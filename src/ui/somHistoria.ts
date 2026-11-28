@@ -410,6 +410,18 @@ const VOZES: Partial<Record<Falante, Voz>> = {
   contramestre: { base: 120, varia: 0.08, tipo: 'square', dur: 0.06, vol: 0.06, corte: 850 },
   feirante: { base: 330, varia: 0.3, tipo: 'triangle', dur: 0.05, vol: 0.1 },
   zelador: { base: 210, varia: 0.15, tipo: 'triangle', dur: 0.08, vol: 0.1, vibrato: 4 },
+  // As vozes que faltavam (28/11/2026, pedido do Lucas: "vozes em vez de só ler").
+  narrador: { base: 150, varia: 0.06, tipo: 'sine', dur: 0.08, vol: 0.03, corte: 800 },
+  sibila: { base: 260, varia: 0.08, tipo: 'sine', dur: 0.12, vol: 0.09, vibrato: 7, coro: 8 },
+  lumen: { base: 900, varia: 0.1, tipo: 'sine', dur: 0.1, vol: 0.05, vibrato: 4 },
+  caio: { base: 230, varia: 0.2, tipo: 'triangle', dur: 0.06, vol: 0.1 },
+  cobrador: { base: 100, varia: 0.35, tipo: 'square', dur: 0.07, vol: 0.06, corte: 900, coro: 6 },
+  imediato: { base: 145, varia: 0.1, tipo: 'square', dur: 0.06, vol: 0.06, corte: 900 },
+  cacador: { base: 90, varia: 0.05, tipo: 'sawtooth', dur: 0.1, vol: 0.07, corte: 500, sopro: true },
+  guardiao: { base: 65, varia: 0.02, tipo: 'sawtooth', dur: 0.14, vol: 0.09, corte: 450, coro: 20 },
+  sacerdote: { base: 135, varia: 0.08, tipo: 'triangle', dur: 0.1, vol: 0.09, vibrato: 3 },
+  rufus: { base: 170, varia: 0.3, tipo: 'square', dur: 0.06, vol: 0.06, corte: 1200 },
+  pintora: { base: 380, varia: 0.2, tipo: 'triangle', dur: 0.07, vol: 0.1, vibrato: 5 },
   // O Núcleo: grave, eletrônico, com eco de muitas vozes.
   nucleo: { base: 55, varia: 0.02, tipo: 'square', dur: 0.14, vol: 0.09, corte: 420, coro: 40, vibrato: 3 },
 };
@@ -418,9 +430,10 @@ const VOZES: Partial<Record<Falante, Voz>> = {
  * Um "pedacinho" de fala: chame a cada letra que aparece. A voz só faz barulho de
  * tantas em tantas letras e pula espaço e pontuação, para soar como fala e não como chuva.
  */
-export function voz(quem: Falante | undefined, letra: string, indice: number) {
-  if (!quem || quem === 'narrador') return;
-  if (!/[\p{L}\p{N}]/u.test(letra) || indice % 2 !== 0) return;
+export function voz(quem: Falante | undefined, letra: string, indice: number, j: JeitoDaVoz = {}) {
+  if (!quem || !vozesEstaoLigadas()) return;
+  const passo = quem === 'narrador' ? 3 : 2;
+  if (!/[\p{L}\p{N}]/u.test(letra) || indice % passo !== 0) return;
   const v = VOZES[quem];
   if (!v) return;
   const a = saidaDeAudio();
@@ -428,10 +441,75 @@ export function voz(quem: Falante | undefined, letra: string, indice: number) {
   try {
     // A mesma letra sempre dá o mesmo tom (a fala parece ter "jeito", não sorteio puro).
     const codigo = letra.toLowerCase().charCodeAt(0);
-    const freq = v.escala ? v.escala[codigo % v.escala.length]! : v.base * (1 + (((codigo * 7) % 11) / 10 - 0.5) * v.varia);
-    nota(a, { freq, dur: v.dur, tipo: v.tipo, vol: v.vol, corte: v.corte, coro: v.coro, vibrato: v.vibrato, ataque: 0.004 });
-    if (v.sopro) ruido(a, { dur: v.dur, vol: v.vol * 0.8, freq: freq * 3, q: 2 });
+    let freq = v.escala ? v.escala[codigo % v.escala.length]! : v.base * (1 + (((codigo * 7) % 11) / 10 - 0.5) * v.varia);
+    let vol = v.vol;
+    let dur = v.dur;
+    let vibrato = v.vibrato;
+    let corte = v.corte;
+    let sopro = v.sopro;
+    // A ENTONAÇÃO (28/11/2026): sobe no fim da pergunta, desce no fim da frase, mais forte no "!".
+    if (j.texto) {
+      const resto = j.texto.slice(indice);
+      const m = /[.?!]/.exec(resto);
+      if (m) {
+        const falta = resto.slice(0, m.index).replace(/[^\p{L}\p{N}]/gu, '').length;
+        if (m[0] === '?' && falta <= 6) freq *= 1 + (6 - falta) * 0.05;
+        else if (m[0] === '.' && falta <= 5) freq *= 1 - (5 - falta) * 0.035;
+        else if (m[0] === '!' && falta <= 4) vol *= 1.25;
+      }
+    }
+    // O jeito: grito alto e agudo; sussurro baixinho e com sopro; devagar, sílabas compridas.
+    if (j.jeito === 'grito') {
+      vol *= 1.5;
+      freq *= 1.15;
+      dur *= 0.8;
+    } else if (j.jeito === 'sussurro') {
+      vol *= 0.45;
+      freq *= 0.92;
+      sopro = true;
+    } else if (j.jeito === 'devagar') dur *= 1.4;
+    // A emoção: bravo mais grave, triste mais baixo e tremido, feliz e surpreso mais agudos, medo tremendo.
+    if (j.emocao === 'bravo') {
+      freq *= 0.9;
+      corte = corte ? corte * 0.8 : 1200;
+    } else if (j.emocao === 'triste') {
+      freq *= 0.88;
+      dur *= 1.2;
+      vibrato = (vibrato ?? 0) + 3;
+    } else if (j.emocao === 'feliz') freq *= 1.1;
+    else if (j.emocao === 'medo') vibrato = 10;
+    else if (j.emocao === 'surpreso') freq *= 1.18;
+    nota(a, { freq, dur, tipo: v.tipo, vol: Math.min(vol, 0.2), corte, coro: v.coro, vibrato, ataque: 0.004 });
+    if (sopro) ruido(a, { dur, vol: vol * 0.8, freq: freq * 3, q: 2 });
   } catch {
     /* enfeite */
   }
+}
+
+/** Ligar e desligar só as vozes (o resto do som continua). Fica lembrado neste aparelho. */
+let vozesLigadas: boolean | null = null;
+export function vozesEstaoLigadas(): boolean {
+  if (vozesLigadas === null) {
+    try {
+      vozesLigadas = localStorage.getItem('coliseu.vozes') !== '0';
+    } catch {
+      vozesLigadas = true;
+    }
+  }
+  return vozesLigadas;
+}
+export function ligarVozes(sim: boolean) {
+  vozesLigadas = sim;
+  try {
+    localStorage.setItem('coliseu.vozes', sim ? '1' : '0');
+  } catch {
+    /* vale só agora */
+  }
+}
+
+/** O jeito da fala: o texto inteiro (para a entonação), grito/sussurro/devagar e a emoção. */
+export interface JeitoDaVoz {
+  texto?: string;
+  jeito?: string;
+  emocao?: string;
 }

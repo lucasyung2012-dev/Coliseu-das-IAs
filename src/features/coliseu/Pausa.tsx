@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { alternarSom, desbloquear, mudarVolume, useSomLigado, useVolume } from '@/ui/som';
-import { tocar } from '@/ui/somHistoria';
+import { ligarVozes, tocar, vozesEstaoLigadas } from '@/ui/somHistoria';
 import { alternarMusica, useMusicaLigada } from '@/ui/musica';
 
 /**
@@ -17,6 +17,7 @@ type Aba = 'menu' | 'controles' | 'opcoes' | 'mapa';
 /** O menu de pausa. O Mapa de Roma mora aqui dentro (22/11/2026): é por ele que se vê onde a história está. */
 export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => void; onSaves: () => void; mapa?: ReactNode }) {
   const [aba, setAba] = useState<Aba>('menu');
+  const [vozes, setVozes] = useState(() => vozesEstaoLigadas());
   const [salvo, setSalvo] = useState(false);
   const som = useSomLigado();
   const volume = useVolume();
@@ -106,6 +107,17 @@ export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => v
           <div className="flex flex-col gap-3">
             <button type="button" className={item} onClick={() => (alternarSom(), clique())}>
               {som ? 'SOM: LIGADO' : 'SOM: DESLIGADO'}
+            </button>
+            <button
+              type="button"
+              className={item}
+              onClick={() => {
+                clique();
+                ligarVozes(!vozes);
+                setVozes(!vozes);
+              }}
+            >
+              {vozes ? 'VOZES: LIGADAS' : 'VOZES: DESLIGADAS'}
             </button>
             <button type="button" className={item} onClick={() => (alternarMusica(), clique())}>
               {musica ? 'MÚSICA: LIGADA' : 'MÚSICA: DESLIGADA'}

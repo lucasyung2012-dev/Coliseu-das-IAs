@@ -77,7 +77,7 @@ const ZoomContexto = createContext<(z: ZoomFala | null) => void>(() => undefined
 
 export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void }) {
   const { emocao, jeito } = emocaoDa(fala);
-  const [mostrado, completo, completar] = useDigitando(fala.texto, 0, fala.quem, jeito === 'devagar' ? 70 : jeito === 'grito' ? 22 : 28);
+  const [mostrado, completo, completar] = useDigitando(fala.texto, 0, fala.quem, jeito === 'devagar' ? 70 : jeito === 'grito' ? 22 : 28, { jeito, emocao });
   const mudarZoom = useContext(ZoomContexto);
   useEffect(() => {
     mudarZoom(fala.zoom ?? null);
@@ -144,7 +144,7 @@ export function Palco({ lugar, children, className = '' }: { lugar: Lugar; child
 }
 
 /** Texto aparecendo letra por letra (o toque completa na hora), com a voz de quem fala. */
-function useDigitando(texto: string, chave: number, quem?: Falante, msPorLetra = 28): [string, boolean, () => void] {
+function useDigitando(texto: string, chave: number, quem?: Falante, msPorLetra = 28, jeitoDaVoz: { jeito?: string; emocao?: string } = {}): [string, boolean, () => void] {
   const [n, setN] = useState(0);
   useEffect(() => {
     setN(0);
@@ -158,7 +158,7 @@ function useDigitando(texto: string, chave: number, quem?: Falante, msPorLetra =
   // Cada letra nova faz a "voz" (só enquanto está digitando, não quando o toque completa).
   const anterior = useRef(0);
   useEffect(() => {
-    if (n === anterior.current + 1) voz(quem, texto.charAt(n - 1), n);
+    if (n === anterior.current + 1) voz(quem, texto.charAt(n - 1), n, { texto, ...jeitoDaVoz });
     anterior.current = n;
   }, [n]);
   return [texto.slice(0, n), n >= texto.length, () => setN(texto.length)];
@@ -248,7 +248,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
   const [i, setI] = useState(0);
   const q = quadros[i];
   const emocaoQ = q ? emocaoDa(q) : { emocao: 'normal' as Emocao, jeito: undefined };
-  const [mostrado, completo, completar] = useDigitando(q?.texto ?? '', i, q?.quem, emocaoQ.jeito === 'devagar' ? 70 : emocaoQ.jeito === 'grito' ? 22 : 28);
+  const [mostrado, completo, completar] = useDigitando(q?.texto ?? '', i, q?.quem ?? (q ? 'narrador' : undefined), emocaoQ.jeito === 'devagar' ? 70 : emocaoQ.jeito === 'grito' ? 22 : 28, { jeito: emocaoQ.jeito, emocao: emocaoQ.emocao });
   // AUTO: a cena segue sozinha depois de ler (fica lembrado neste aparelho).
   const [auto, setAuto] = useState(() => {
     try {
