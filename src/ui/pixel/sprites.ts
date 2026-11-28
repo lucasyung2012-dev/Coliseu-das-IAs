@@ -13,7 +13,8 @@ import type { JuradoId } from '@/game/jurados';
 // OS TRÊS COM CARA DE IA (28/11/2026, pedido do Lucas: "deixar eles mais com cara de IA", na História e
 // no Arcade). Cada um continua com o seu jeito (capacete de crista, tridente, coroa de sol), mas agora:
 // - pele de liga metálica (S, prateada) em vez de pele humana;
-// - OLHOS ACESOS na cor de cada IA (L), vivos, nunca brancos (o branco parecia olho de morto);
+// - olhos escuros e normais, com bochechas rosadas (os olhos acesos deixaram eles com cara de
+//   "possuídos", disse o Lucas; os brancos pareciam olho de morto);
 // - um NÚCLEO de luz no peito (L);
 // - JUNTAS de robô no pescoço, nos ombros e nos joelhos (J);
 // - o símbolo de cada um no escudo ou no corpo: a estrela de raios do Cassius, a faixa de LED e a antena
@@ -28,10 +29,11 @@ const PASSOS_CASSIUS: Passo[] = [
   ['W', 8, 5, 1, 2],
   ['M', 6, 8, 10, 1],
   ['S', 9, 6, 4, 3],
-  // os olhos acesos e a grade da boca
-  ['L', 10, 7],
-  ['L', 12, 7],
-  ['J', 10, 8, 2, 1],
+  // olhos escuros e bochechas rosadas
+  ['K', 10, 7],
+  ['K', 12, 7],
+  ['R', 9, 8],
+  ['R', 12, 8],
   // pescoço de junta
   ['J', 10, 10, 2, 1],
   ['B', 8, 11, 6, 5],
@@ -87,9 +89,11 @@ const PASSOS_OCTAVIUS: Passo[] = [
   // a faixa de LED na testa
   ['L', 8, 5, 6, 1],
   ['D', 7, 5],
-  ['L', 9, 7],
-  ['L', 12, 7],
-  ['J', 10, 9, 2, 1],
+  ['K', 9, 7],
+  ['K', 12, 7],
+  ['R', 8, 8],
+  ['R', 13, 8],
+  ['K', 10, 9, 2, 1],
   ['J', 10, 10, 2, 1],
   ['S', 8, 11, 6, 5],
   ['s', 10, 13, 1, 2],
@@ -139,9 +143,9 @@ const PASSOS_HELIOS: Passo[] = [
   ['G', 15, 4, 2, 1],
   ['M', 8, 4, 6, 6],
   ['W', 8, 5],
-  // a viseira acesa
-  ['L', 8, 7, 6, 1],
-  ['W', 10, 7],
+  // a viseira (na cor dele, com um brilho)
+  ['C', 8, 7, 6, 1],
+  ['W', 9, 7],
   ['S', 9, 9, 4, 1],
   ['J', 10, 10, 2, 1],
   ['M', 8, 11, 6, 5],
@@ -455,7 +459,7 @@ export function paletaGladiador(corIa: string, armadura: Armadura = 'padrao', ia
   const metal: Paleta =
     armadura === 'ouro' ? ((ia && OURO_DA_IA[ia]) || { M: '#e8b84a', W: '#fff1b0' }) : armadura === 'cor' ? { M: rgb(corIa, 0.85), W: rgb(corIa, 1.25) } : {};
   // A pele de liga (prateada), as juntas (J), os cabos do Octavius (H) e a LUZ de cada IA (L): olhos e núcleo.
-  return { ...BASE, S: '#c3cde0', s: '#8e99b3', J: '#343c52', L: luz(corIa), C: rgb(corIa), D: rgb(corIa, 0.55), H: '#26303f', ...metal };
+  return { ...BASE, S: '#d8dee9', s: '#a3adc2', J: '#343c52', L: luz(corIa), C: rgb(corIa), D: rgb(corIa, 0.55), H: '#26303f', ...metal };
 }
 
 export function paletaBusto(cores: { toga: string; cabelo: string; acessorio: string; objeto: string }): Paleta {
