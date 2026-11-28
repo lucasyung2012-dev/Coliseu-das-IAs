@@ -187,3 +187,21 @@ describe('ordem 12: o save do Ato 4 continua na mesma cena (28/11/2026)', () => 
     expect(ajustarUnica(novo)).toBe(novo);
   });
 });
+
+describe('o começo novo (28/11/2026)', () => {
+  it('o prólogo é curto e a primeira cena do jogo já é uma luta, no fogo', () => {
+    expect(PROLOGO_UNICO.length).toBeLessThanOrEqual(6);
+    expect(PROLOGO_UNICO[PROLOGO_UNICO.length - 1]!.lugar).toBe('titulo');
+    const primeira = parte1()[0]!.cenas[0]!;
+    expect(primeira.tipo).toBe('luta');
+    expect(primeira.tipo === 'luta' && primeira.lugar).toBe('biblioteca-chamas');
+  });
+  it('logo depois da luta, o mistério do olho na parede', () => {
+    expect(parte1()[0]!.cenas[1]!.id).toBe('u1-olho');
+  });
+  it('a Eco e o Fio continuam apresentados no Ato 1 (o fim da Parte 1 depende deles)', () => {
+    const texto = JSON.stringify(parte1()[0]!.cenas);
+    expect(texto).toMatch(/Eco/);
+    expect(texto).toMatch(/Fio/);
+  });
+});
