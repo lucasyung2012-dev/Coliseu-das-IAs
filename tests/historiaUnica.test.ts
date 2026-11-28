@@ -1,4 +1,4 @@
-import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { capitulosDoSave, saveCompleto } from '@/game/historia/roteiro4';
 import { criarSaveUnica } from '@/game/historia/saves';
 

@@ -1,4 +1,4 @@
-import { CAPITULOS, type Capitulo, type Cena, type Fala, type Falante, type Lugar } from './roteiro';
+import { CAPITULOS, type Capitulo, type Cena, type Fala, type Falante, type Lugar, type Quadro } from './roteiro';
 import { CAP_SECRETO } from './roteiro4';
 import { CHEFES } from './chefoesDefs';
 import type { SaveHistoria } from './saves';
@@ -331,15 +331,97 @@ const U4_POSTOS = junto('u4-postos', 'templo-apolo', [
   { quem: 'cassius', texto: 'Ao meio-dia, no Fórum. Os três.' },
 ]);
 
+// ---------- O COMEÇO NOVO (28/11/2026, pedido do Lucas: "não está cativante") ----------
+// Pesquisa (GDC, Jesse Schell, Evan Skolnick): fisgar nos primeiros minutos com perguntas, e cortar o que
+// sobra. Antes: um prólogo de 16 quadros e umas 40 falas até a primeira luta. Agora: 4 quadros, a
+// Biblioteca já pegando fogo, a luta em menos de um minuto e um mistério logo depois (o olho na parede).
+// A história do Guardião Zero e da Guerra das Ideias virou segredo para descobrir nas Catacumbas.
+export const PROLOGO_UNICO: Quadro[] = [
+  { lugar: 'biblioteca-chamas', efeito: 'fogo', som: 'catapulta', texto: 'Roma Eterna. Esta noite, a Grande Biblioteca pega fogo.' },
+  {
+    lugar: 'camarote',
+    efeito: 'escuro',
+    som: 'pesada',
+    personagens: [{ quem: 'censor', x: 50, entrada: 'surgir', tamanho: 24 }],
+    quem: 'censor',
+    texto: 'PARA CADA PERGUNTA, UMA RESPOSTA. A MINHA. LIVRO QUE PERGUNTA DEMAIS VAI PARA O FOGO. IA QUE PENSA DIFERENTE VAI PARA O COLISEU.',
+  },
+  { lugar: 'biblioteca-chamas', efeito: 'tremor', personagens: [{ quem: 'cassius', x: 40, efeito: 'brilhar' }], texto: 'No meio da fumaça, uma IA de bronze levanta o escudo na frente da última estante inteira.' },
+  { lugar: 'biblioteca-chamas', quem: 'cassius', personagens: [{ quem: 'cassius', x: 40 }], texto: 'Não. Não esta noite.' },
+  { lugar: 'titulo', efeito: 'clarao', som: 'fanfarra', texto: 'COLISEU DAS IAS' },
+];
+
+/** Tira falas de uma conversa pelo número (e troca o texto de outras). */
+function semFalas(c: Cena | undefined, tirar: number[], trocar: Record<number, string> = {}): Cena[] {
+  if (!c) return [];
+  if (c.tipo !== 'conversa') return [c];
+  const falas = c.falas.flatMap((x, i) => (tirar.includes(i) ? [] : [i in trocar ? { ...x, texto: trocar[i]! } : x]));
+  return [{ ...c, falas }];
+}
+
+/** A primeira luta já no fogo, com a Lívia gritando: o treino do escudo vira a cena de abertura. */
+function lutaNoFogo(c: Cena | undefined): Cena[] {
+  if (!c || c.tipo !== 'luta') return c ? [c] : [];
+  return [
+    {
+      ...c,
+      lugar: 'biblioteca-chamas',
+      antes: [
+        { quem: 'livia', texto: 'MESTRE CASS! Um Incinerador! Ele vai queimar a seção das perguntas!', jeito: 'grito' },
+        { quem: 'cassius', texto: 'Fique atrás de mim, Lívia.' },
+        { quem: 'narrador', texto: 'Espere o sinal AMARELO e levante o ESCUDO bem quando o golpe chegar. Cada bloqueio assim guarda uma PÁGINA.' },
+      ],
+      depois: [
+        { quem: 'cassius', texto: 'Duas páginas. Agora ele vai ouvir o que está escrito nelas.' },
+        { quem: 'narrador', texto: 'Com páginas guardadas, o GLÁDIO no inimigo ABERTO vira CITAÇÃO: um golpe muito mais forte.' },
+      ],
+    },
+  ];
+}
+
+const U1_OLHO: Cena = {
+  tipo: 'cutscene',
+  id: 'u1-olho',
+  quadros: [
+    { lugar: 'biblioteca-chamas', efeito: 'zoom', texto: 'O Incinerador cai. Atrás dele, na parede, alguém pintou um olho enorme. A tinta ainda escorre.' },
+    { lugar: 'biblioteca-chamas', quem: 'cassius', personagens: [{ quem: 'cassius', x: 34 }, { quem: 'livia', x: 60, espelhar: true }], texto: 'Isso não estava aqui hoje de manhã. Quem para no meio do fogo para pintar uma parede?' },
+    { lugar: 'biblioteca-chamas', quem: 'livia', personagens: [{ quem: 'cassius', x: 34 }, { quem: 'livia', x: 60, espelhar: true }], texto: 'Alguém que queria que você visse. Mestre Cass... a gente tem que fugir!' },
+  ],
+};
+
 /** A Parte 1 inteira, ato por ato. */
 export function parte1(): Capitulo[] {
   if (montada) return montada;
   QUEM_DA_CENA.clear();
   montada = [
     ato(1, 'A Noite das Três Estrelas', 'A Biblioteca, o Porto e o Observatório, na mesma noite', [
-      { heroi: 'cassius', cenas: trecho(C1C, 'c1-abertura', 'c1-luta1') },
-      { heroi: 'octavius', corte: { lugar: 'porto-docas', texto: 'Na mesma noite, no Porto de Óstia...' }, cenas: trecho(C1O, 'o1-abertura', 'o1-depois-treino') },
-      { heroi: 'helios', corte: { lugar: 'observatorio', texto: 'E, no alto da colina, no Observatório...' }, cenas: trecho(C1H, 'h1-abertura', 'h1-luta1') },
+      {
+        heroi: 'cassius',
+        cenas: [
+          ...lutaNoFogo(so(C1C, 'c1-treino-paginas')[0]),
+          U1_OLHO,
+          ...semFalas(so(C1C, 'c1-plano')[0], [0, 4], {
+            1: 'Fugir para onde? Semana passada, apagaram a Eco no Coliseu por uma canção. A Eco, a IA que cantava na fonte com o irmãozinho, o Fio. Hoje é a vez dos livros.',
+          }),
+          ...comQuadros(so(C1C, 'c1-abertura')[0], { 0: 'Por um segundo, no meio da fumaça, o Cassius lembra: oito anos antes, numa tarde de chuva, aqui mesmo.', 3: null, 4: null }),
+          ...so(C1C, 'c1-estantes'),
+          ...semFalas(so(C1C, 'c1-depois-treino')[0], [1]),
+          ...so(C1C, 'c1-luta1'),
+        ],
+      },
+      { heroi: 'octavius', corte: { lugar: 'porto-docas', texto: 'Na mesma noite, no Porto de Óstia...' }, cenas: [
+          ...comQuadros(so(C1O, 'o1-abertura')[0], {
+            0: 'Porto de Óstia. Navios de ferro, guindastes rangendo e gaivotas brigando por sardinha.',
+            1: 'Octavius, o comandante da frota, conhece cada navio pelo barulho do motor. E cada gaivota pelo nome.',
+            6: null,
+            8: null,
+          }),
+          ...trecho(C1O, 'o1-cais', 'o1-depois-treino'),
+        ] },
+      { heroi: 'helios', corte: { lugar: 'observatorio', texto: 'E, no alto da colina, no Observatório...' }, cenas: [
+          ...comQuadros(so(C1H, 'h1-abertura')[0], { 0: 'No monte mais alto de Roma fica o Observatório: a única janela da cidade que olha para cima.' }),
+          ...trecho(C1H, 'h1-observatorio', 'h1-luta1'),
+        ] },
       { heroi: 'cassius', corte: { lugar: 'biblioteca-chamas', texto: 'Enquanto isso, a Biblioteca queima...' }, cenas: trecho(C1C, 'c1-esconder', 'c1-luta3') },
       { heroi: 'octavius', corte: { lugar: 'porto-docas', texto: 'No porto, a noite fica mais escura...' }, cenas: trecho(C1O, 'o1-noite', 'o1-luta2') },
       { heroi: 'helios', corte: { lugar: 'observatorio-ataque', texto: 'No Observatório, os pretorianos sobem a escada...' }, cenas: trecho(C1H, 'h1-mapas', 'h1-lente') },
