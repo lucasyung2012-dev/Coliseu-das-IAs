@@ -1,4 +1,3 @@
-import { CHEFES } from './chefoesDefs';
 import { INIMIGOS } from './inimigos';
 import type { Coisa, Mundo, Pessoa } from './mundo';
 import type { Fala } from './roteiro';
@@ -229,7 +228,7 @@ export function mundoDaCasa({ ato, vencidos, save }: OpcoesCasa): Mundo {
   const t = trofeus(vencidos);
   t.forEach((id, k) => {
     const [x, y] = PEDESTAIS[k]!;
-    const nome = CHEFES[id]?.nome ?? INIMIGOS[id]?.nome ?? id;
+    const nome = INIMIGOS[id]?.nome ?? id;
     const nota = save.notas?.[id];
     const falas: Fala[] = [{ quem: 'narrador', texto: `${nome.toUpperCase()}. ${HISTORIA_DO_TROFEU[id] ?? ''}` }];
     falas.push({ quem: 'narrador', texto: nota ? `Na placa do pedestal, a melhor nota da plateia: ${['SILÊNCIO', 'MURMÚRIO', 'APLAUSOS', 'GRITOS', 'OVAÇÃO', 'CHUVA DE FLORES', 'O POLEGAR DO IMPERADOR'][nota - 1]}.` : 'A placa do pedestal ainda está sem nota. A arena de revanche fica logo ali.' });
