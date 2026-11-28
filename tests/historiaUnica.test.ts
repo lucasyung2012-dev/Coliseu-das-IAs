@@ -1,4 +1,4 @@
-import { chefoesVencidos, heroiDaCena, parte1, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { capitulosDoSave, saveCompleto } from '@/game/historia/roteiro4';
 import { criarSaveUnica } from '@/game/historia/saves';
 
@@ -138,5 +138,32 @@ describe('o Censor muda uma vez só (28/11/2026)', () => {
     const porta = a6.findIndex((c) => c.id === 's-porta-nucleo');
     const primeiroAzul = a6.findIndex((c) => (c.tipo === 'cutscene' ? c.quadros.map((q) => q.texto) : c.tipo === 'conversa' ? c.falas.map((f) => f.texto) : []).some((t) => /AZUL/.test(t)));
     expect(primeiroAzul).toBeGreaterThan(porta);
+  });
+});
+
+describe('os três juntos no Ato 4 (28/11/2026)', () => {
+  const a4 = parte1()[3]!.cenas;
+  const a5 = parte1()[4]!.cenas;
+  const textos = (cs: typeof a4) => JSON.stringify(cs);
+  it('nas explorações, os três falam (não só o dono do lugar)', () => {
+    for (const id of ['u4-sub-chega', 'u4-aq-chega', 'u4-templo-chega']) {
+      const c = a4.find((x) => x.id === id);
+      expect(c?.tipo).toBe('conversa');
+      const quem = new Set(c?.tipo === 'conversa' ? c.falas.map((f) => f.quem) : []);
+      expect(quem.size).toBeGreaterThanOrEqual(2);
+    }
+  });
+  it('ninguém fica para trás "segurando a porta"', () => {
+    expect(textos(a4)).not.toMatch(/eu seguro a porta/i);
+    expect(textos(a4)).not.toMatch(/Helios sai pela passagem/);
+  });
+  it('no último dia, cada um no seu posto: a frota e o Fórum são sem troca; as explorações, com troca', () => {
+    expect(semTroca(a4.find((c) => c.id === 'o5-chefao'))).toBe(true);
+    expect(semTroca(a4.find((c) => c.id === 'c5-chefao'))).toBe(true);
+    expect(semTroca(a4.find((c) => c.id === 'o4-chefao'))).toBe(false);
+    expect(a4.findIndex((c) => c.id === 'u4-postos')).toBeLessThan(a4.findIndex((c) => c.id === 'o5-frota'));
+  });
+  it('no Ato 5, os outros esperam na beirada da arena, não nas celas do Ludus', () => {
+    expect(textos(a5)).not.toMatch(/Nas celas do Ludus|Das celas, pela grade|sair desta cela/);
   });
 });

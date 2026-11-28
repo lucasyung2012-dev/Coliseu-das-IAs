@@ -33,9 +33,12 @@ interface Pedaco {
   heroi: Heroi;
   cenas: Cena[];
   corte?: { lugar: Lugar; texto: string };
+  /** Cada um no seu posto (o último dia do Ato 4): nas lutas deste pedaço não dá para trocar. */
+  sozinho?: boolean;
 }
 
 const QUEM_DA_CENA = new Map<string, Heroi>();
+const SEM_TROCA = new Set<string>();
 
 function ato(numero: number, titulo: string, lugar: string, pedacos: Pedaco[]): Capitulo {
   const cenas: Cena[] = [];
@@ -47,6 +50,7 @@ function ato(numero: number, titulo: string, lugar: string, pedacos: Pedaco[]): 
       if (!c1) continue;
       for (const c of ludusCurto(c1)) {
         QUEM_DA_CENA.set(c.id, p.heroi);
+        if (p.sozinho) SEM_TROCA.add(c.id);
         cenas.push(c);
       }
     }
@@ -244,6 +248,88 @@ const CENA_DO_CANO: Cena = {
 
 let montada: Capitulo[] | null = null;
 
+// ---------- OS TRÊS JUNTOS NO ATO 4 (28/11/2026, decidido com o Lucas; rascunho: o Lucas reescreve) ----------
+// Nas quatro explorações (Catacumbas, Subura, Aqueduto, Templo) os três vão juntos, e o dono do lugar
+// vai na frente. No último dia, cada um vai para o seu posto (a frota, os espelhos, o Fórum): sem troca.
+const junto = (id: string, lugar: Lugar, falas: Fala[]): Cena => ({ tipo: 'conversa', id, lugar, falas });
+
+/** Ato 5: no intervalo, os outros dois esperam na beirada da arena (a regra do Brutus), não nas celas do Ludus. */
+function naBeirada(c: Cena): Cena {
+  if (c.id !== 'c6-intervalo' || c.tipo !== 'cutscene') return c;
+  return {
+    ...c,
+    quadros: [
+      ...c.quadros.slice(0, 2),
+      { lugar: 'coliseu-tunel', personagens: [{ quem: 'octavius', x: 36 }, { quem: 'helios', x: 62, espelhar: true }], texto: 'No mesmo túnel, atrás da grade do portão, Octavius e Helios esperam a vez de entrar.' },
+      { lugar: 'coliseu-tunel', quem: 'octavius', personagens: [{ quem: 'octavius', x: 36, efeito: 'brilhar' }, { quem: 'brutus', x: 66, espelhar: true, tamanho: 18 }], texto: 'Ouviu isso? Estão gritando o nome dele. Eu quero que gritem o meu também. Brutus, quando é a minha vez?' },
+      { lugar: 'coliseu-tunel', quem: 'brutus', personagens: [{ quem: 'helios', x: 36 }, { quem: 'brutus', x: 66, espelhar: true, tamanho: 18 }], texto: 'Quando ele precisar. Nem antes, nem depois. Hoje a arena é do Lata de Biblioteca.' },
+    ],
+  };
+}
+
+const U4_CATA_SAIDA = junto('c4-ludus', 'ludus-patio', [
+  { quem: 'octavius', texto: 'Túnel escuro, cheio de ossos e ratos de metal? Que programa maravilhoso. Quem vai na frente?' },
+  { quem: 'cassius', texto: 'Eu. É uma biblioteca, mesmo que seja de ossos. Biblioteca é comigo.' },
+  { quem: 'helios', texto: 'Lá embaixo, alguém guarda tudo o que Roma esqueceu. E também o que o Censor quer que Roma esqueça. Cuidado com o que é falso: nem tudo que ataca é de verdade.' },
+  { quem: 'brutus', texto: 'Lembrem da regra: na areia, um por vez. E cada lugar tem um dono. Lá embaixo, quem conhece o chão é o Lata de Biblioteca: ele bate mais forte lá. Vocês dois, um pouco menos.' },
+  { quem: 'octavius', texto: 'Ótimo. Então eu vou de mochila.' },
+  { quem: 'brutus', texto: 'Juntem as peças das máquinas que derrubarem. O ferreiro aqui do lado transforma sucata em armadura. E não morram. Eu odeio ter que arrumar outro aluno.' },
+]);
+const U4_CATA_CHEFE = junto('u4-cata-chefe', 'catacumbas-arquivo', [
+  { quem: 'octavius', texto: 'Ele disse "adivinhe"? Eu odeio quando o chefe propõe joguinho.' },
+  { quem: 'helios', texto: 'As cópias não têm sombra. Eu olho. Cassius, você bate.' },
+]);
+const U4_CATA_FIM = junto('u4-cata-fim', 'catacumbas-arquivo', [
+  { quem: 'octavius', texto: 'Um guardião de biblioteca com medo de briga. Cassius, isso parece alguém que eu conheço.' },
+  { quem: 'cassius', texto: 'Por isso mesmo eu entendo ele. E por isso mesmo ele vai ter que ouvir.' },
+  { quem: 'helios', texto: 'Tem mais olhos desenhados pela cidade. O próximo aponta para a Subura.' },
+]);
+const U4_SUB_CHEGA = junto('u4-sub-chega', 'subura-mercado', [
+  { quem: 'cassius', texto: 'Roubar? Octavius, a gente veio aqui para...' },
+  { quem: 'octavius', texto: 'Para PEGAR DE VOLTA os selos que o Cobrador tirou dos pescadores. É diferente. Muito diferente.' },
+  { quem: 'helios', texto: 'Aqui é a casa do Octavius. Ele conhece cada beco. A gente vai atrás dele.' },
+  { quem: 'octavius', texto: 'Finalmente alguém disse isso em voz alta.' },
+]);
+const U4_SUB_CHEFE = junto('u4-sub-chefe', 'cofre-cobrador', [
+  { quem: 'cassius', texto: 'Eu seguro as moedas que ele jogar.' },
+  { quem: 'helios', texto: 'E eu vejo para onde ele vai pular. Octavius, a pergunta foi sua. A resposta também.' },
+]);
+const U4_SUB_FIM = junto('u4-sub-fim', 'frota-noite', [
+  { quem: 'cassius', texto: 'Então esse é o capitão Marco. Ele fala igualzinho a você.' },
+  { quem: 'octavius', texto: 'Ele que fala igual a mim. Eu falei primeiro.' },
+  { quem: 'helios', texto: 'A frota pode sair. Mas, no escuro, os navios precisam de luz para não bater nas pedras. Eu sei onde tem espelhos grandes o bastante: no Templo de Apolo. E o caminho até lá é o Aqueduto.' },
+]);
+const U4_AQ_CHEGA = junto('u4-aq-chega', 'aqueduto', [
+  { quem: 'octavius', texto: 'Um rio em cima de uma ponte. Quem inventou isso nunca caiu de um.' },
+  { quem: 'helios', texto: 'Aqui em cima, a luz bate primeiro. É o meu chão. Se eu disser "pula", pula.' },
+  { quem: 'cassius', texto: 'E se você disser "pula" e não tiver chão?' },
+  { quem: 'helios', texto: 'Aí eu digo "pula mais longe".' },
+]);
+const U4_AQ_CHEFE = junto('u4-aq-chefe', 'aqueduto', [
+  { quem: 'octavius', texto: 'Um gigante de pedra com água nos ombros. Cassius, você enferruja?' },
+  { quem: 'cassius', texto: 'Eu NÃO enferrujo. ...Acho.' },
+]);
+const U4_AQ_FIM = junto('u4-aq-fim', 'templo-apolo', [
+  { quem: 'cassius', texto: 'As fontes voltaram. Olha as crianças lá embaixo.' },
+  { quem: 'helios', texto: 'A Sibila espera uma IA de luz há quinhentos anos. Vai ter que se contentar com três.' },
+]);
+const U4_TEMPLO_CHEGA = junto('u4-templo-chega', 'templo-apolo', [
+  { quem: 'octavius', texto: 'Ela disse quinhentos anos? Eu me atraso cinco minutos e já levo bronca.' },
+  { quem: 'cassius', texto: 'Pensar de lado. Eu passei a vida inteira lendo de cima para baixo.' },
+  { quem: 'helios', texto: 'Os enigmas são comigo. Mas, se algum for sobre livros, Cassius, eu te chamo.' },
+]);
+const U4_TEMPLO_CHEFE = junto('u4-templo-chefe', 'templo-oraculo', [
+  { quem: 'octavius', texto: 'Uma Sibila que só sabe uma resposta. Isso é um papagaio com lei.' },
+  { quem: 'helios', texto: 'Ela é cópia, e cópia treme diferente. Eu olho. Vocês me cobrem.' },
+]);
+const U4_POSTOS = junto('u4-postos', 'templo-apolo', [
+  { quem: 'octavius', texto: 'A frota precisa de um comandante no mar. Esse sou eu.' },
+  { quem: 'cassius', texto: 'E o Fórum precisa de alguém na tribuna, para o povo ouvir as perguntas. Esse sou eu.' },
+  { quem: 'helios', texto: 'E os espelhos precisam de alguém aqui em cima, guiando os navios no escuro. Esse sou eu.' },
+  { quem: 'octavius', texto: 'Então amanhã, pela primeira vez desde o Ludus, cada um no seu posto. Sem troca. Sem ninguém na beirada.' },
+  { quem: 'cassius', texto: 'Ao meio-dia, no Fórum. Os três.' },
+]);
+
 /** A Parte 1 inteira, ato por ato. */
 export function parte1(): Capitulo[] {
   if (montada) return montada;
@@ -277,7 +363,9 @@ export function parte1(): Capitulo[] {
           'u3-estatua',
           [
             { quem: 'brutus', texto: 'De pé, os três! Essa estátua de mármore treinou dez gerações de gladiadores. Sozinho, ninguém derruba.', jeito: 'grito' },
-            { quem: 'brutus', texto: 'Um segura, um prende, um enxerga. TROQUEM quando precisar! (Toque nos retratos ou aperte 1, 2 e 3 para trocar de gladiador.)' },
+            { quem: 'brutus', texto: 'Um segura, um prende, um enxerga. Mas prestem atenção na regra: na areia, só pisa um por vez. Lei do Coliseu. Os outros esperam na beirada.' },
+            { quem: 'brutus', texto: 'Quem entra chega frio e meio cansado. E depois de trocar, tem que esperar o fôlego da equipe voltar. Trocar na hora errada é apanhar em dobro.' },
+            { quem: 'brutus', texto: 'Agora, trocar LOGO DEPOIS de uma boa defesa... quem entra já chega batendo. É isso que separa três gladiadores de uma EQUIPE. (Toque nos retratos ou aperte 1, 2 e 3. Depois de trocar, espere a barrinha encher.)', jeito: 'grito' },
             { quem: 'octavius', texto: 'Trocar no meio da luta? Isso é tão maluco que pode dar certo.' },
           ],
           [
@@ -306,17 +394,35 @@ export function parte1(): Capitulo[] {
       { heroi: 'cassius', cenas: [U3_POLUX] },
     ]),
     ato(4, 'A Marca do Olho', 'Roma à noite', [
-      { heroi: 'cassius', corte: { lugar: 'catacumbas', texto: 'Um olho desenhado. Na Biblioteca, no porto, no céu. Hora de descobrir o que ele quer dizer.' }, cenas: trecho(C4C, 'c4-ludus') },
-      { heroi: 'octavius', corte: { lugar: 'subura-mercado', texto: 'Na noite seguinte, na Subura...' }, cenas: trecho(C4O, 'o4-tunel') },
-      { heroi: 'helios', corte: { lugar: 'aqueduto', texto: 'Na outra noite, no Aqueduto...' }, cenas: trecho(C4H, 'h4-abertura') },
-      { heroi: 'helios', corte: { lugar: 'templo-apolo', texto: 'No Templo de Apolo...' }, cenas: [...trecho(C5H, 'h5-sibila', 'h5-chefao'), ...comQuadros(so(C5H, 'h5-fim')[0], { 2: null, 3: null })] },
-      { heroi: 'octavius', corte: { lugar: 'frota-noite', texto: 'No mar, a Frota Fantasma...' }, cenas: trecho(C5O, 'o5-frota', 'o5-chefao') },
-      { heroi: 'cassius', corte: { lugar: 'forum', texto: 'E, por fim, o Fórum.' }, cenas: trecho(C5C, 'c5-plano') },
+      { heroi: 'cassius', corte: { lugar: 'catacumbas', texto: 'Um olho desenhado. Na Biblioteca, no porto, no céu. Hora de descobrir o que ele quer dizer.' }, cenas: [U4_CATA_SAIDA, ...trecho(C4C, 'c4-descida', 'c4-arquivista-entra'), U4_CATA_CHEFE, ...trecho(C4C, 'c4-chefao'), U4_CATA_FIM] },
+      { heroi: 'octavius', corte: { lugar: 'subura-mercado', texto: 'Na noite seguinte, na Subura...' }, cenas: [
+          ...comQuadros(so(C4O, 'o4-tunel')[0], {
+            1: 'O túnel se divide em três. À esquerda, as catacumbas, que vocês já conhecem. Lá em cima, o aqueduto. À direita, o esgoto da Subura. Eu não vi nada, Tagarela. Eu estava dormindo.',
+            2: 'Brutus... obrigado. Você ronca muito alto, aliás. Dá para ouvir daqui. (Atrás dele, o Cassius e o Helios já estão com os pés no túnel.)',
+          }),
+          ...so(C4O, 'o4-selos'),
+          U4_SUB_CHEGA,
+          ...trecho(C4O, 'o4-feira', 'o4-cobrador'),
+          U4_SUB_CHEFE,
+          ...trecho(C4O, 'o4-chefao'),
+          U4_SUB_FIM,
+        ] },
+      { heroi: 'helios', corte: { lugar: 'aqueduto', texto: 'Na outra noite, no Aqueduto...' }, cenas: [
+          ...comQuadros(so(C4H, 'h4-abertura')[0], { 0: 'Antes do sol nascer, os três saem pela passagem atrás da forja. O Brutus ronca de propósito, alto, para ninguém ouvir.' }),
+          U4_AQ_CHEGA,
+          ...trecho(C4H, 'h4-canal', 'h4-guardiao'),
+          U4_AQ_CHEFE,
+          ...trecho(C4H, 'h4-chefao'),
+          U4_AQ_FIM,
+        ] },
+      { heroi: 'helios', corte: { lugar: 'templo-apolo', texto: 'No Templo de Apolo...' }, cenas: [...so(C5H, 'h5-sibila'), U4_TEMPLO_CHEGA, ...trecho(C5H, 'h5-enigmas', 'h5-corrompida'), U4_TEMPLO_CHEFE, ...so(C5H, 'h5-chefao'), ...comQuadros(so(C5H, 'h5-fim')[0], { 2: null, 3: null }), U4_POSTOS] },
+      { heroi: 'octavius', sozinho: true, corte: { lugar: 'frota-noite', texto: 'O último dia. No mar, a Frota Fantasma...' }, cenas: trecho(C5O, 'o5-frota', 'o5-chefao') },
+      { heroi: 'cassius', sozinho: true, corte: { lugar: 'forum', texto: 'E, ao meio-dia, o Fórum.' }, cenas: trecho(C5C, 'c5-plano') },
     ]),
     ato(5, 'Os Grandes Jogos', 'O Coliseu', [
-      { heroi: 'cassius', corte: { lugar: 'coliseu-arena', texto: 'Primeira noite dos Grandes Jogos.' }, cenas: [...trecho(C6C, 'c6-ludus', 'c6-chefao'), ...comQuadros(so(C6C, 'c6-fim')[0], { 1: null, 2: 'Amanhã, a Naumaquia. Vamos ver se o mar apaga vocês.' })] },
+      { heroi: 'cassius', corte: { lugar: 'coliseu-arena', texto: 'Primeira noite dos Grandes Jogos.' }, cenas: [...trecho(C6C, 'c6-ludus', 'c6-chefao').map(naBeirada), ...comQuadros(so(C6C, 'c6-fim')[0], { 1: null, 2: 'Amanhã, a Naumaquia. Vamos ver se o mar apaga vocês.' })] },
       { heroi: 'octavius', corte: { lugar: 'coliseu-inundado', texto: 'Segunda noite: a Naumaquia.' }, cenas: [...semElmo(so(C6O, 'o6-ludus')[0]), ...trecho(C6O, 'o6-arena', 'o6-chefao'), ...comQuadros(so(C6O, 'o6-fim')[0], { 1: null, 2: 'Amanhã é o eclipse. No escuro, nenhuma estrela ajuda vocês.' })] },
-      { heroi: 'helios', corte: { lugar: 'coliseu-eclipse', texto: 'Terceira noite: o eclipse.' }, cenas: [...semElmo(so(C6H, 'h6-ludus')[0]), ...trecho(C6H, 'h6-arena', 'h6-chefao'), ...comQuadros(so(C6H, 'h6-fim')[0], { 1: 'Cassius e Octavius correm para o meio da arena. Os três juntos, na frente de Roma inteira, debaixo do sol.' })] },
+      { heroi: 'helios', corte: { lugar: 'coliseu-eclipse', texto: 'Terceira noite: o eclipse.' }, cenas: [...semElmo(so(C6H, 'h6-ludus')[0]), ...trecho(C6H, 'h6-arena', 'h6-chefao').map((c) => (JSON.stringify(c).includes('(Das celas, pela grade)') ? (JSON.parse(JSON.stringify(c).replace('(Das celas, pela grade)', '(Da beirada, pela grade)')) as Cena) : c)), ...comQuadros(so(C6H, 'h6-fim')[0], { 1: 'Cassius e Octavius correm para o meio da arena. Os três juntos, na frente de Roma inteira, debaixo do sol.' })] },
     ]),
     ato(6, 'A Queda do Censor', 'O Coliseu e o Hipogeu', [
       { heroi: 'cassius', cenas: [...trecho(FIM_C, 'f-tunel', 'f-chefao'), ...titaCai(so(FIM_C, 'f-desfecho')[0])] },
@@ -344,6 +450,12 @@ export function parte1(): Capitulo[] {
 export function heroiDaCena(c: Cena | undefined): Falante {
   if (!montada) parte1();
   return (c && QUEM_DA_CENA.get(c.id)) ?? 'cassius';
+}
+
+/** O último dia do Ato 4 (a frota e o Fórum): cada um no seu posto, sem troca. */
+export function semTroca(c: Cena | undefined): boolean {
+  if (!montada) parte1();
+  return !!c && SEM_TROCA.has(c.id);
 }
 
 /** A partir do Encontro (ato 3), os três lutam juntos e dá para trocar de gladiador. */

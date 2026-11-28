@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
-import { heroiDaCena, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { heroiDaCena, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma, MapaRoma } from './MapaRoma';
@@ -526,7 +526,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   const atributos: AtributosLuta =
     save.unica && (heroi === 'cassius' || heroi === 'octavius' || heroi === 'helios') ? { ...atributosDoSave(save), estilo: ESTILO_DO_HEROI[heroi] } : atributosDoSave(save);
   // No capítulo secreto (e na história única, depois do Encontro), os três lutam juntos (troca no meio da luta).
-  const timeUnico = !!save.unica && save.capitulo >= TIME_DESDE_O_ATO;
+  const timeUnico = !!save.unica && save.capitulo >= TIME_DESDE_O_ATO && !semTroca(cap?.cenas[save.cena]);
   const equipe = save.secreto
     ? equipeDoSecreto(p.historia ?? [])
     : timeUnico
