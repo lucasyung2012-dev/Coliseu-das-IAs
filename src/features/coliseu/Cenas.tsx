@@ -67,7 +67,7 @@ export function RetratoGrande({ quem, emocao }: { quem: Falante; emocao: Emocao 
           <Emote emocao={emocao} />
         </span>
       )}
-      <Retrato quem={quem} />
+      <Retrato quem={quem} expressao={emocao} />
     </span>
   );
 }
@@ -184,7 +184,7 @@ function Poeira() {
  * Um personagem na cutscene: entra, anda de `de` até `x` (marchando e virado
  * para onde vai, levantando poeira) e depois fica respirando ou com o efeito dele.
  */
-function Ator({ p, falando, outrosFalam }: { p: EmCena; falando?: boolean; outrosFalam?: boolean }) {
+function Ator({ p, falando, outrosFalam, expressao }: { p: EmCena; falando?: boolean; outrosFalam?: boolean; expressao?: Emocao }) {
   const anda = p.de !== undefined && p.de !== p.x && !prefereMenosMovimento();
   const [pos, setPos] = useState(anda ? (p.de ?? p.x) : p.x);
   const [andando, setAndando] = useState(anda);
@@ -231,7 +231,7 @@ function Ator({ p, falando, outrosFalam }: { p: EmCena; falando?: boolean; outro
         {/* sombra no chão */}
         {p.efeito !== 'apagar' && <span className="absolute -bottom-[3%] left-1/2 h-[6%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />}
         <div className={andando ? 'andar' : p.efeito ? EFEITO_PERSONAGEM[p.efeito] : 'respirar'}>
-          <Retrato quem={p.quem} espelhar={espelhar} azul={p.azul} />
+          <Retrato quem={p.quem} espelhar={espelhar} azul={p.azul} expressao={expressao} />
         </div>
         {andando && <Poeira />}
       </div>
@@ -290,7 +290,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
       </div>
       {/* os personagens em cena (quem continua no quadro seguinte anda até o novo lugar) */}
       {elenco.map((p, k) => (
-        <Ator key={`${plano}-${p.quem}-${elenco.slice(0, k).filter((x) => x.quem === p.quem).length}`} p={p} falando={p.quem === q.quem} outrosFalam={variosEmCena && p.quem !== q.quem} />
+        <Ator key={`${plano}-${p.quem}-${elenco.slice(0, k).filter((x) => x.quem === p.quem).length}`} p={p} falando={p.quem === q.quem} outrosFalam={variosEmCena && p.quem !== q.quem} expressao={p.quem === q.quem ? emocaoQ.emocao : undefined} />
       ))}
       {/* troca de lugar: escurece e clareia */}
       <div key={`fade-${plano}`} className="troca-plano pointer-events-none absolute inset-0 z-[16] bg-black" aria-hidden />

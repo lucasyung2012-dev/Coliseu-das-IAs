@@ -119,6 +119,7 @@ import {
 } from '@/ui/pixel/historia5';
 import { GUARDIAO_NUCLEO, NUCLEO, PALETA_GUARDIAO_NUCLEO, paletaNucleo } from '@/ui/pixel/historia6';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
+import type { Expressao } from '@/ui/pixel/expressoes';
 import type { IaId } from '@/game/personagens';
 import { desbloquear } from '@/ui/som';
 import { tocar, type SomHistoria } from '@/ui/somHistoria';
@@ -505,7 +506,7 @@ function CinemaEspecial({ tipo, heroi, cor }: { tipo: EventoLuta['tipo']; heroi:
       )}
       <div className="corte-faixa absolute inset-x-0 top-[62%] h-[26%]" style={{ background: `linear-gradient(100deg, transparent 0%, ${cor}dd 12%, #120806ee 45%, ${cor}dd 88%, transparent 100%)` }} />
       <div className="cinema-heroi absolute bottom-[4%] left-[4%] w-[30%]">
-        <Retrato quem={heroi} />
+        <Retrato quem={heroi} expressao="bravo" />
       </div>
       <span className="cinema-nome absolute left-[38%] top-[66%] font-pixel text-base text-white [text-shadow:3px_3px_0_#000] sm:text-4xl">{NOME_ESPECIAL[tipo]}!</span>
     </div>
@@ -788,6 +789,10 @@ export function LutaHistoria({
   const rec = e.estilo;
   const naMuralha = e.tempo < rec.muralhaAte;
   const naRede = e.tempo < rec.redeAte;
+  // A CARA DO GLADIADOR NA LUTA (28/11/2026): dor quando apanha, bravo no especial, medo com pouca vida,
+  // determinado quando o inimigo abre a guarda, feliz na vitÃ³ria, triste na derrota.
+  const expressaoHeroi: Expressao =
+    acaoJ === 'ferido' ? 'dor' : acaoJ === 'especial' ? 'bravo' : fase === 'depois' && vencido ? 'feliz' : fase === 'derrota' ? 'triste' : j.vida / j.vidaMax < 0.3 ? 'medo' : i.estado === 'aberto' || i.estado === 'atordoado' ? 'determinado' : sinal && at.tipo === 'fogo' ? 'surpreso' : 'normal';
 
   // Treino: chegou no objetivo, acabou (as falas de "depois" aparecem).
   useEffect(() => {
@@ -912,7 +917,7 @@ export function LutaHistoria({
           }}
         >
           <div className={acaoJ === 'esquiva' ? (estilo === 'estrategista' ? 'esquiva-rolar' : estilo === 'vidente' ? 'esquiva-lampejo' : '') : ''}>
-            <Retrato quem={heroi} />
+            <Retrato quem={heroi} expressao={expressaoHeroi} />
           </div>
           {acaoJ === 'escudo' && (
             <span className={`absolute -right-[40%] top-[15%] text-3xl sm:text-5xl ${estilo === 'vidente' ? 'drop-shadow-[0_0_10px_#ffe08a]' : 'drop-shadow-[0_0_8px_#9fe8ff]'}`} aria-hidden>

@@ -1,4 +1,5 @@
 import type { Falante, Lugar } from '@/game/historia/roteiro';
+import type { Expressao } from '@/ui/pixel/expressoes';
 import { ARAUTO, FEIRANTE, PALETA_ARAUTO, PALETA_FEIRANTE, PALETA_PINTORA, PALETA_POVO, PALETA_ZELADOR, PINTORA, POVO, ZELADOR } from '@/ui/pixel/povo';
 import { CenaColiseu } from '../arcade/cenas/Cenarios';
 import { desenhoCapitulo } from './cenarios/capitulos';
@@ -448,14 +449,15 @@ const ESCALA: Partial<Record<Falante, number>> = {
 export const escalaDe = (quem: Falante): number => ESCALA[quem] ?? 1;
 
 /** O boneco de quem fala ou aparece em cena. */
-export function Retrato({ quem, espelhar = false, azul = false }: { quem: Falante; espelhar?: boolean; azul?: boolean }) {
+/** O retrato de cada personagem. Os três gladiadores mudam a expressão do rosto (`expressao`). */
+export function Retrato({ quem, espelhar = false, azul = false, expressao }: { quem: Falante; espelhar?: boolean; azul?: boolean; expressao?: Expressao }) {
   switch (quem) {
     case 'cassius':
-      return <GladiadorPixel ia="claude" espelhar={espelhar} />;
+      return <GladiadorPixel ia="claude" espelhar={espelhar} expressao={expressao} />;
     case 'octavius':
-      return <GladiadorPixel ia="chatgpt" espelhar={espelhar} />;
+      return <GladiadorPixel ia="chatgpt" espelhar={espelhar} expressao={expressao} />;
     case 'helios':
-      return <GladiadorPixel ia="gemini" espelhar={espelhar} />;
+      return <GladiadorPixel ia="gemini" espelhar={espelhar} expressao={expressao} />;
     case 'livia':
     case 'livia-pequena':
       return <Sprite grade={LIVIA} paleta={PALETA_LIVIA} espelhar={espelhar} />;
