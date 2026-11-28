@@ -162,7 +162,10 @@ export interface EventoLuta {
     | 'lampejo'
     | 'escapou'
     // a sequência perfeita (o valor diz de quem: 0 Cassius, 1 Octavius, 2 Helios)
-    | 'arremate';
+    | 'arremate'
+    // o time de três: a troca (quem entra se firma) e o golpe de revezamento
+    | 'troca'
+    | 'revezamento';
   valor?: number;
   lado: 'jogador' | 'inimigo';
   ate: number;
@@ -186,6 +189,10 @@ export interface EstadoLuta {
     redePronta: number;
     /** A SEQUÊNCIA PERFEITA: golpes logo depois de uma boa defesa, sem levar dano (3 = o arremate). */
     combo?: number;
+    /** O TIME DE TRÊS: quando dá para trocar de gladiador de novo. */
+    trocaPronta?: number;
+    /** Até quando a troca vira GOLPE DE REVEZAMENTO (logo depois de uma boa defesa). */
+    revezamentoAte?: number;
   };
   inimigo: {
     vida: number;
@@ -554,7 +561,7 @@ export function passoLuta(s0: EstadoLuta, a: AtributosLuta = ATRIBUTOS_INICIAIS,
   s = { ...s, jogador: { ...j, folego, acao: j.acaoAte <= tempo && j.acao !== 'parado' ? 'parado' : j.acao } };
   const i = s.inimigo;
   const fase = s.def.fases[i.fase]!;
-  if (i.estado === 'sinal' && tempo >= i.estadoAte) return impacto(s, ataqueAtual(s), a);
+  if (i.estado === 'sinal' && tempo >= i.estadoAte) return marcarRevezamento(s, impacto(s, ataqueAtual(s), a));
   if ((i.estado === 'aberto' || i.estado === 'atordoado') && tempo >= i.estadoAte) {
     const [min, max] = fase.pausaMs;
     return { ...s, inimigo: { ...i, estado: 'espera', guardas: 0, proximoEm: tempo + min + aleatorio() * (max - min) } };
@@ -563,6 +570,60 @@ export function passoLuta(s0: EstadoLuta, a: AtributosLuta = ATRIBUTOS_INICIAIS,
     return { ...s, inimigo: { ...i, estado: 'sinal', estadoAte: tempo + ataqueAtual(s).sinalMs } };
   }
   return s;
+}
+
+// ---------- O TIME DE TRÊS (28/11/2026, pedido do Lucas: "fica muito fácil jogar com os três") ----------
+// Antes, a troca era de graça e na hora: dava para pôr sempre o melhor gladiador contra cada golpe.
+// Agora: a troca recarrega em 6 s; quem entra chega com metade do fôlego e leva meio segundo para se
+// firmar (trocar bem na hora do golpe é apanhar); o dono do lugar bate mais forte e os outros, um
+// pouco mais fraco; e os inimigos do time são mais fortes. O prêmio para quem troca bem: trocar logo
+// depois de uma boa defesa vira o GOLPE DE REVEZAMENTO (quem entra já chega batendo).
+export const TROCA_RECARGA_MS = 6000;
+export const TROCA_FIRMAR_MS = 500;
+export const REVEZAMENTO_JANELA_MS = 1200;
+
+export function podeTrocar(s: EstadoLuta): boolean {
+  return !s.fim && s.tempo >= (s.jogador.trocaPronta ?? 0);
+}
+
+/** Trocou de gladiador: `novo` são os atributos de quem entra. */
+export function trocar(s: EstadoLuta, novo: AtributosLuta): EstadoLuta {
+  if (!podeTrocar(s)) return s;
+  const j = s.jogador;
+  const base = { ...j, folego: Math.min(j.folego, FOLEGO_MAX / 2), combo: 0, ripostaAte: 0, trocaPronta: s.tempo + TROCA_RECARGA_MS, revezamentoAte: 0 };
+  if (s.tempo < (j.revezamentoAte ?? 0) && s.inimigo.estado !== 'sinal') {
+    const forca = 1 + (novo.forca - 1) * 0.2;
+    let r: EstadoLuta = { ...s, jogador: { ...base, acao: 'golpe', acaoDesde: s.tempo, acaoAte: s.tempo + GOLPE_MS, golpePronto: s.tempo + RECARGA_GOLPE_MS } };
+    r = bater({ ...r, inimigo: { ...r.inimigo, guardas: 0 } }, 7 * forca * 2.2, true);
+    if (!r.fim) r = { ...r, inimigo: { ...r.inimigo, estado: 'atordoado', estadoAte: Math.max(r.inimigo.estado === 'atordoado' ? r.inimigo.estadoAte : 0, s.tempo + 900), combo: 0, contra: false } };
+    return ganharAnimo(evento(r, 'revezamento', 'inimigo'), 10, novo);
+  }
+  return evento({ ...s, jogador: { ...base, acao: 'parado', acaoDesde: s.tempo, acaoAte: s.tempo + TROCA_FIRMAR_MS } }, 'troca', 'jogador');
+}
+
+/** Depois do golpe do inimigo: se o jogador se defendeu bem e ele ficou aberto, abre a janela do revezamento. */
+function marcarRevezamento(antes: EstadoLuta, r: EstadoLuta): EstadoLuta {
+  if (r.fim || r.inimigo.estado !== 'aberto') return r;
+  const novos = r.eventos.filter((ev) => ev.id > antes.seq);
+  if (novos.some((ev) => ev.tipo === 'dano')) return r;
+  if (!novos.some((ev) => ev.tipo === 'bloqueio' || ev.tipo === 'esquiva' || ev.tipo === 'reflexo')) return r;
+  return { ...r, jogador: { ...r.jogador, revezamentoAte: r.tempo + REVEZAMENTO_JANELA_MS } };
+}
+
+/** O DONO DO LUGAR (Atos 4 e 5): ele bate mais forte; os outros dois, um pouco mais fraco. */
+export function noTerreno(a: AtributosLuta, heroi: string, dono?: string): AtributosLuta {
+  if (!dono) return a;
+  return { ...a, forca: a.forca + (heroi === dono ? 1 : -0.75) };
+}
+
+/** Os inimigos de quem luta em time: 30% mais vida e golpes 15% mais fortes. */
+export function defDoTime(def: DefInimigo): DefInimigo {
+  return {
+    ...def,
+    vida: Math.round(def.vida * 1.3),
+    contra: def.contra === undefined ? undefined : Math.round(def.contra * 1.15),
+    fases: def.fases.map((f) => ({ ...f, ataques: f.ataques.map((at) => ({ ...at, dano: Math.round(at.dano * 1.15) })) })),
+  };
 }
 
 /**

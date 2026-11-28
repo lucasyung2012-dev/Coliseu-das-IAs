@@ -2114,3 +2114,8 @@
 .circuito-ia { animation: circuito-ia 1.4s linear infinite; }
 @keyframes circuito-ia { to { stroke-dashoffset: -4; } }
 .menos-movimento .olhos-ia, .menos-movimento .circuito-ia { animation: none; }
+
+/* O TIME DE TRÊS (28/11/2026): o botão de troca pisca quando dá para fazer o GOLPE DE REVEZAMENTO. */
+.revezar { animation: revezar 0.35s steps(2) infinite; box-shadow: 0 0 0 2px #f2c14e, 0 0 10px #f2c14e; }
+@keyframes revezar { 50% { filter: brightness(1.5); } }
+.menos-movimento .revezar { animation: none; }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import { INIMIGOS } from '@/game/historia/inimigos';
-import { agir, modoDaLuta, usarPlano, ANIMO_MAX, ataqueAtual, ATRIBUTOS_INICIAIS, FOLEGO_MAX, novaLuta, passoLuta, TICK_LUTA, type AtributosLuta, type Estilo, type EstadoLuta, type EventoLuta } from '@/game/historia/luta';
+import { agir, defDoTime, modoDaLuta, noTerreno, podeTrocar, trocar, TROCA_RECARGA_MS, usarPlano, ANIMO_MAX, ataqueAtual, ATRIBUTOS_INICIAIS, FOLEGO_MAX, novaLuta, passoLuta, TICK_LUTA, type AtributosLuta, type Estilo, type EstadoLuta, type EventoLuta } from '@/game/historia/luta';
 import { CLIMA_DO_LUGAR, ClimaDaArena } from './Clima';
 import { CORES_NOTA, DEFESAS_PERFEITAS, FRASES_NOTA, NOMES_NOTA, notaDosPontos, pontosDaLuta } from '@/game/historia/notas';
 import { NOMES, type EntradaInimigo, type Fala, type Falante, type Lugar } from '@/game/historia/roteiro';
@@ -252,6 +252,7 @@ function Barra({ valor, max, cor, rotulo, fina = false }: { valor: number; max: 
 
 const SOM: Partial<Record<string, SomHistoria>> = {
   arremate: 'quebra',
+  revezamento: 'quebra',
   acerto: 'espadas',
   bloqueio: 'escudoMetal',
   esquiva: 'esquiva',
@@ -356,6 +357,8 @@ const TEXTO: Record<string, string> = {
   planob: '',
   lampejo: 'LAMPEJO! CANCELOU!',
   escapou: 'ESCAPOU DA REDE',
+  troca: 'ENTRANDO...',
+  revezamento: '',
 };
 
 /** O que pode aparecer no cenário para o Octavius usar (no porto, no navio...). */
@@ -532,6 +535,7 @@ export function LutaHistoria({
   vantagem,
   vidaInicial,
   semEntrada,
+  dono,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -559,10 +563,13 @@ export function LutaHistoria({
   vidaInicial?: number;
   /** Segunda etapa do chefão: ele já está na arena (sem a chegada). */
   semEntrada?: boolean;
+  /** O TIME DE TRÊS nos Atos 4 e 5: o dono do lugar bate mais forte (os outros, um pouco mais fraco). */
+  dono?: Falante;
 }) {
-  const def = INIMIGOS[inimigo]!;
+  // Contra o time de três, o inimigo é mais forte (o mesmo objeto a luta inteira).
+  const [def] = useState(() => (equipe && !treino ? defDoTime(INIMIGOS[inimigo]!) : INIMIGOS[inimigo]!));
   const [heroi, setHeroi] = useState<Falante>(heroiInicial);
-  const atributos = equipe?.[heroi] ?? atributosDoHeroi;
+  const atributos = equipe ? noTerreno(equipe[heroi] ?? atributosDoHeroi, heroi, dono) : atributosDoHeroi;
   // O relógio da luta e o teclado leem sempre o gladiador que está lutando agora.
   const atributosRef = useRef(atributos);
   atributosRef.current = atributos;
@@ -577,9 +584,11 @@ export function LutaHistoria({
   // Trocar de gladiador (capítulo secreto): o novo entra no lugar, com a vida e o fôlego de agora.
   const trocarRef = useRef<(q: Falante) => void>(() => undefined);
   trocarRef.current = (q: Falante) => {
-    if (fase !== 'luta' || q === heroi) return;
+    if (fase !== 'luta' || q === heroi || !podeTrocar(e) || !equipe?.[q]) return;
     desbloquear();
     tocar('selecionar');
+    const novo = noTerreno(equipe[q]!, q, dono);
+    setE((s) => trocar(s, novo));
     setHeroi(q);
     setLuzAte(0);
   };
@@ -653,7 +662,7 @@ export function LutaHistoria({
       if (NOME_ESPECIAL[ev.tipo] && !treino) especialAgora = true;
       const som = SOM[ev.tipo];
       if (som) tocar(som);
-      if (ev.tipo === 'acerto' || ev.tipo === 'especial' || ev.tipo === 'plano' || ev.tipo === 'citacao' || ev.tipo === 'arremate') setCombo((c) => c + 1);
+      if (ev.tipo === 'acerto' || ev.tipo === 'especial' || ev.tipo === 'plano' || ev.tipo === 'citacao' || ev.tipo === 'arremate' || ev.tipo === 'revezamento') setCombo((c) => c + 1);
       if (ev.tipo === 'dano' || ev.tipo === 'contra') setCombo(0);
       if (DEFESAS_PERFEITAS.has(ev.tipo)) perfeitas.current += 1;
       if (ev.tipo === 'fase' && !treino) {
@@ -1114,6 +1123,13 @@ export function LutaHistoria({
                 </span>
               </span>
             );
+          if (ev.tipo === 'revezamento')
+            return (
+              <span key={`fx${ev.id}`}>
+                <Impacto x="70%" cor="#f2c14e" corte grande />
+                <span className="lute-entra pointer-events-none absolute left-1/2 top-[30%] z-30 -translate-x-1/2 whitespace-nowrap font-pixel text-base text-[#f2c14e] [text-shadow:3px_3px_0_#000] sm:text-3xl">REVEZAMENTO!</span>
+              </span>
+            );
           if (ev.tipo === 'pagina') return <Impacto key={`fx${ev.id}`} x="30%" cor="#f0dcae" />;
           if (ev.tipo === 'luz') return <Impacto key={`fx${ev.id}`} x="22%" cor="#ffe08a" />;
           if (ev.tipo === 'muralha' || ev.tipo === 'rede' || ev.tipo === 'eclipse') return <Impacto key={`fx${ev.id}`} x="70%" cor={bot.cor} corte grande />;
@@ -1290,25 +1306,41 @@ export function LutaHistoria({
         ))}
       </div>
       {/* Capítulo secreto: trocar de gladiador no meio da luta (teclas 1, 2 e 3) */}
+      {equipe && fase === 'luta' && (
+        <p className="text-center font-pixel text-[6px] leading-relaxed text-[#f4e2b4]/70 sm:text-[8px]">
+          {e.tempo < (j.revezamentoAte ?? 0)
+            ? 'DEFENDEU! TROQUE AGORA: QUEM ENTRA JÁ CHEGA BATENDO!'
+            : dono
+              ? `AQUI QUEM MANDA É ${NOMES[dono].toUpperCase()}: ELE BATE MAIS FORTE. QUEM ENTRA CHEGA CANSADO.`
+              : 'QUEM ENTRA CHEGA CANSADO. TROQUE LOGO DEPOIS DE DEFENDER!'}
+        </p>
+      )}
       {equipe && (
         <div className="grid grid-cols-3 gap-2">
           {(Object.keys(equipe) as Falante[]).map((q, k) => (
             <button
               key={q}
               type="button"
-              disabled={fase !== 'luta' || q === heroi}
+              disabled={fase !== 'luta' || q === heroi || e.tempo < (j.trocaPronta ?? 0)}
               onPointerDown={(ev) => {
                 ev.preventDefault();
                 trocarRef.current(q);
               }}
-              className={`pixel-box flex select-none items-center justify-center gap-2 py-2 font-pixel text-[8px] sm:text-[10px] ${q === heroi ? 'troca-ativa text-[#f2c14e]' : 'text-[#f4e2b4]'}`}
-              style={{ opacity: q === heroi ? 1 : 0.85 }}
+              className={`pixel-box relative flex select-none items-center justify-center gap-2 overflow-hidden py-2 font-pixel text-[8px] sm:text-[10px] ${q === heroi ? 'troca-ativa text-[#f2c14e]' : 'text-[#f4e2b4]'} ${q !== heroi && e.tempo < (j.revezamentoAte ?? 0) && e.tempo >= (j.trocaPronta ?? 0) ? 'revezar' : ''}`}
+              style={{ opacity: q === heroi ? 1 : e.tempo < (j.trocaPronta ?? 0) ? 0.55 : 0.9 }}
               aria-label={`Trocar para ${NOMES[q]}`}
             >
               <span className="w-6 sm:w-8" aria-hidden>
                 <Retrato quem={q} />
               </span>
-              {q === heroi ? `▶ ${NOMES[q].toUpperCase()}` : `${k + 1}: ${NOMES[q].toUpperCase()}`}
+              <span className="flex flex-col items-start leading-tight">
+                {q === heroi ? `▶ ${NOMES[q].toUpperCase()}` : `${k + 1}: ${NOMES[q].toUpperCase()}`}
+                {dono && <span className={`text-[5px] sm:text-[7px] ${q === dono ? 'text-[#9fe85a]' : 'text-white/45'}`}>{q === dono ? 'FORTE AQUI' : 'MAIS FRACO AQUI'}</span>}
+              </span>
+              {/* a recarga da troca: a barra enche em 6 s */}
+              {q !== heroi && e.tempo < (j.trocaPronta ?? 0) && (
+                <span className="absolute bottom-0 left-0 h-[3px] bg-[#f2c14e]" style={{ width: `${100 - (((j.trocaPronta ?? 0) - e.tempo) / TROCA_RECARGA_MS) * 100}%` }} aria-hidden />
+              )}
             </button>
           ))}
         </div>

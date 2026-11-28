@@ -532,6 +532,8 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     : timeUnico
       ? { cassius: { ...atributosDoSave(save), estilo: ESTILO_DO_HEROI.cassius }, octavius: { ...atributosDoSave(save), estilo: ESTILO_DO_HEROI.octavius }, helios: { ...atributosDoSave(save), estilo: ESTILO_DO_HEROI.helios } }
       : undefined;
+  // O DONO DO LUGAR (Atos 4 e 5): o gladiador de cada pedaço da história bate mais forte ali.
+  const dono = timeUnico && (save.capitulo === 4 || save.capitulo === 5) ? heroi : undefined;
   const [aberturaCapitulo, setAberturaCapitulo] = useState(save.cena === 0);
 
   if (!cap) {
@@ -683,6 +685,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
             depois={cena.depois}
             atributos={equipe?.[heroi as 'cassius'] ?? atributos}
             equipe={equipe}
+            dono={dono}
             vidaInicial={chefe.vidaNoDuelo}
             semEntrada
             onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
@@ -706,6 +709,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
             : (equipe?.[heroi as 'cassius'] ?? atributos)
         }
         equipe={cena.aprende ? undefined : equipe}
+        dono={dono}
         treino={cena.treino}
         entrada={cena.entrada}
         explicarNota={!save.notaVista}
