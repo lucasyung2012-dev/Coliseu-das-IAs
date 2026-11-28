@@ -473,7 +473,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt: number): EstadoAcao {
     return true;
   });
 
-  if (!s.fim && s.inimigos.every((i) => i.tipo === 'boneco' || i.estado === 'morto')) s.fim = 'vitoria';
+  const lutadores = s.inimigos.filter((i) => i.tipo !== 'boneco');
+  if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) s.fim = 'vitoria';
   s.antes = e;
   return s;
 }
