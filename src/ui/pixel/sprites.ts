@@ -10,7 +10,16 @@ import type { JuradoId } from '@/game/jurados';
 
 // ---------- Gladiadores (22 × 26) ----------
 
-/** Cassius (Claude), o Estrategista: capacete de crista alta, escudo retangular grande e gládio. */
+// OS TRÊS COM CARA DE IA (28/11/2026, pedido do Lucas: "deixar eles mais com cara de IA", na História e
+// no Arcade). Cada um continua com o seu jeito (capacete de crista, tridente, coroa de sol), mas agora:
+// - pele de liga metálica (S, prateada) em vez de pele humana;
+// - OLHOS ACESOS na cor de cada IA (L), vivos, nunca brancos (o branco parecia olho de morto);
+// - um NÚCLEO de luz no peito (L);
+// - JUNTAS de robô no pescoço, nos ombros e nos joelhos (J);
+// - o símbolo de cada um no escudo ou no corpo: a estrela de raios do Cassius, a faixa de LED e a antena
+//   do Octavius, a estrela de quatro pontas do Helios.
+
+/** Cassius (Claude), o Guardião: capacete de crista alta, escudo retangular grande e gládio. */
 const PASSOS_CASSIUS: Passo[] = [
   ['C', 9, 1, 5, 1],
   ['C', 8, 2, 7, 1],
@@ -19,12 +28,18 @@ const PASSOS_CASSIUS: Passo[] = [
   ['W', 8, 5, 1, 2],
   ['M', 6, 8, 10, 1],
   ['S', 9, 6, 4, 3],
-  ['K', 10, 7],
-  ['K', 12, 7],
-  ['S', 10, 10, 2, 1],
+  // os olhos acesos e a grade da boca
+  ['L', 10, 7],
+  ['L', 12, 7],
+  ['J', 10, 8, 2, 1],
+  // pescoço de junta
+  ['J', 10, 10, 2, 1],
   ['B', 8, 11, 6, 5],
   ['M', 9, 11, 4, 3],
   ['W', 9, 11],
+  // o núcleo de luz no peito
+  ['L', 11, 12],
+  ['J', 9, 14, 4, 1],
   ['G', 8, 16, 6, 1],
   ['C', 8, 17, 6, 2],
   ['D', 9, 17, 1, 2],
@@ -32,16 +47,22 @@ const PASSOS_CASSIUS: Passo[] = [
   ['D', 13, 17, 1, 2],
   ['S', 9, 19, 1, 4],
   ['S', 12, 19, 1, 4],
+  ['J', 9, 20],
+  ['J', 12, 20],
   ['M', 9, 21, 1, 2],
+  ['M', 12, 21, 1, 2],
   ['B', 8, 23, 2, 1],
   ['B', 12, 23, 2, 1],
-  // escudo (scutum) na frente do corpo
+  // escudo (scutum) na frente do corpo, com a estrela de raios
   ['D', 2, 10, 6, 11],
   ['C', 3, 11, 4, 9],
   ['W', 3, 11, 1, 3],
-  ['G', 4, 14, 2, 2],
-  // braço da espada, com a manica de metal
-  ['S', 14, 11, 2, 1],
+  ['L', 4, 13, 2, 4],
+  ['L', 3, 14, 4, 2],
+  ['W', 4, 14, 2, 2],
+  // braço da espada, com a manica de metal e a junta do ombro
+  ['J', 14, 11],
+  ['S', 15, 11],
   ['M', 14, 12, 1, 3],
   ['S', 15, 14],
   ['G', 16, 14],
@@ -51,25 +72,35 @@ const PASSOS_CASSIUS: Passo[] = [
   ['W', 20, 10],
 ];
 
-/** Octavius (ChatGPT), o Versátil: sem capacete, faixa na testa, tridente e rede. */
+/** Octavius (ChatGPT), o Estrategista: sem capacete, faixa de luz na testa, antena, tridente e rede. */
 const PASSOS_OCTAVIUS: Passo[] = [
+  // o "cabelo" de cabos, com fios acesos
   ['H', 8, 3, 6, 2],
   ['H', 7, 4, 1, 3],
   ['H', 14, 4, 1, 3],
+  ['L', 9, 3],
+  ['L', 12, 4],
+  // a antena do lado da cabeça
+  ['M', 6, 2, 1, 3],
+  ['L', 6, 1],
   ['S', 8, 5, 6, 5],
-  ['C', 8, 5, 6, 1],
+  // a faixa de LED na testa
+  ['L', 8, 5, 6, 1],
   ['D', 7, 5],
-  ['K', 9, 7],
-  ['K', 12, 7],
-  ['K', 10, 9, 2, 1],
-  ['S', 10, 10, 2, 1],
+  ['L', 9, 7],
+  ['L', 12, 7],
+  ['J', 10, 9, 2, 1],
+  ['J', 10, 10, 2, 1],
   ['S', 8, 11, 6, 5],
   ['s', 10, 13, 1, 2],
   ['s', 12, 13, 1, 2],
-  // proteção de ombro (galerus)
+  // o núcleo de luz no peito
+  ['L', 10, 12, 2, 1],
+  // proteção de ombro (galerus) e a junta do braço
   ['M', 6, 10, 3, 3],
   ['W', 6, 10],
-  ['S', 6, 13, 2, 3],
+  ['J', 6, 13, 2, 1],
+  ['S', 6, 14, 2, 2],
   // rede pendurada na mão esquerda
   ...xadrez('N', 1, 15, 6, 7),
   ['G', 8, 16, 6, 1],
@@ -77,12 +108,14 @@ const PASSOS_OCTAVIUS: Passo[] = [
   ['D', 10, 17, 2, 2],
   ['S', 9, 19, 1, 4],
   ['S', 12, 19, 1, 4],
-  ['B', 9, 21, 1, 1],
-  ['B', 12, 21, 1, 1],
+  ['J', 9, 21],
+  ['J', 12, 21],
   ['B', 8, 23, 2, 1],
   ['B', 12, 23, 2, 1],
   // tridente
-  ['S', 14, 11, 2, 3],
+  ['J', 14, 11],
+  ['S', 15, 11, 1, 3],
+  ['S', 14, 12, 1, 2],
   ['M', 17, 4, 1, 19],
   ['S', 16, 13, 2, 2],
   ['M', 15, 4, 5, 1],
@@ -94,7 +127,7 @@ const PASSOS_OCTAVIUS: Passo[] = [
   ['W', 19, 1],
 ];
 
-/** Helios (Gemini), o Observador: coroa de raios de sol, viseira brilhante, escudo com olho e lança. */
+/** Helios (Gemini), o Vidente: coroa de raios de sol, viseira acesa, escudo com a estrela e lança. */
 const PASSOS_HELIOS: Passo[] = [
   // capa atrás do corpo
   ['D', 6, 11, 10, 10],
@@ -106,33 +139,41 @@ const PASSOS_HELIOS: Passo[] = [
   ['G', 15, 4, 2, 1],
   ['M', 8, 4, 6, 6],
   ['W', 8, 5],
-  ['C', 8, 7, 6, 1],
-  ['W', 9, 7],
+  // a viseira acesa
+  ['L', 8, 7, 6, 1],
+  ['W', 10, 7],
   ['S', 9, 9, 4, 1],
-  ['S', 10, 10, 2, 1],
+  ['J', 10, 10, 2, 1],
   ['M', 8, 11, 6, 5],
-  ['C', 10, 12, 2, 2],
+  // o núcleo de luz no peito
+  ['L', 10, 12, 2, 2],
   ['W', 10, 12],
+  ['J', 8, 15, 6, 1],
   ['G', 8, 16, 6, 1],
   ['M', 8, 17, 6, 2],
   ['C', 8, 18, 6, 1],
   ['S', 9, 19, 1, 4],
   ['S', 12, 19, 1, 4],
+  ['J', 9, 19],
+  ['J', 12, 19],
   ['M', 9, 20, 1, 3],
   ['M', 12, 20, 1, 3],
   ['B', 8, 23, 2, 1],
   ['B', 12, 23, 2, 1],
-  // escudo redondo com o olho que tudo vê
+  // escudo redondo com a estrela de quatro pontas
   ['G', 3, 11, 3, 1],
   ['G', 2, 12, 5, 1],
   ['G', 1, 13, 7, 4],
   ['G', 2, 17, 5, 1],
   ['G', 3, 18, 3, 1],
   ['C', 2, 13, 5, 4],
-  ['W', 3, 14, 3, 2],
-  ['K', 4, 14, 1, 2],
+  ['L', 4, 13, 1, 4],
+  ['L', 3, 14, 3, 2],
+  ['W', 4, 14, 1, 2],
   // lança longa
-  ['S', 14, 11, 2, 3],
+  ['J', 14, 11],
+  ['S', 15, 11, 1, 3],
+  ['S', 14, 12, 1, 2],
   ['B', 17, 3, 1, 21],
   ['M', 17, 0, 1, 3],
   ['W', 17, 0],
@@ -387,6 +428,12 @@ function rgb(cor: string, fator = 1): string {
   return `rgb(${r} ${g} ${b})`;
 }
 
+/** A luz acesa de cada IA: a cor dela, mais clara (sem passar de 255). */
+function luz(cor: string): string {
+  const [r, g, b] = cor.split(' ').map((n) => Math.min(255, Math.round(Number(n) * 1.15 + 40)));
+  return `rgb(${r} ${g} ${b})`;
+}
+
 /** "#rrggbb" escurecido, para a dobra da toga. */
 function escurecer(hex: string, fator = 0.7): string {
   const n = parseInt(hex.slice(1), 16);
@@ -407,7 +454,8 @@ const OURO_DA_IA: Record<string, Paleta> = {
 export function paletaGladiador(corIa: string, armadura: Armadura = 'padrao', ia?: string): Paleta {
   const metal: Paleta =
     armadura === 'ouro' ? ((ia && OURO_DA_IA[ia]) || { M: '#e8b84a', W: '#fff1b0' }) : armadura === 'cor' ? { M: rgb(corIa, 0.85), W: rgb(corIa, 1.25) } : {};
-  return { ...BASE, C: rgb(corIa), D: rgb(corIa, 0.55), H: '#3a2414', ...metal };
+  // A pele de liga (prateada), as juntas (J), os cabos do Octavius (H) e a LUZ de cada IA (L): olhos e núcleo.
+  return { ...BASE, S: '#c3cde0', s: '#8e99b3', J: '#343c52', L: luz(corIa), C: rgb(corIa), D: rgb(corIa, 0.55), H: '#26303f', ...metal };
 }
 
 export function paletaBusto(cores: { toga: string; cabelo: string; acessorio: string; objeto: string }): Paleta {
