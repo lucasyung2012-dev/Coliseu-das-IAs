@@ -623,7 +623,7 @@ export const MapaDesenhado = memo(function MapaDesenhado({ mundo }: { mundo: Mun
           </g>
         );
       };
-      if ('.PTSpvftgxMDFbkrqAUOhQYZLzlueRji12345678y*&'.includes(c)) fundo.push(chao(cor.chao1, cor.chao2));
+      if ('.PTSpvftgxMDFbkrqAUOhQYZLzlueRji12345678y*&+-!|'.includes(c)) fundo.push(chao(cor.chao1, cor.chao2));
       // Água (cais, aqueduto, arena inundada): fundo azul com ondinhas e a espuma na beirada.
       if (c === 'w' || c === 'n' || c === 'H')
         fundo.push(
@@ -1107,6 +1107,59 @@ export const MapaDesenhado = memo(function MapaDesenhado({ mundo }: { mundo: Mun
             <rect x={X + 3} y={Y + 11} width="10" height="1.2" fill="#3a3a44" />
             <ellipse cx={X + 8} cy={Y + 3.5} rx="5" ry="1.6" fill="#4a7ab8" />
             <path d={`M${X + 3} ${Y + 3} Q${X + 8} ${Y - 5} ${X + 13} ${Y + 3}`} fill="none" stroke="#3a3a44" strokeWidth="0.8" />
+          </g>,
+        );
+      // ---- O Ludus melhor (28/11/2026) ----
+      // O pedestal de pedra (vazio, ou com o troféu dourado do chefão vencido, brilhando).
+      if (c === '+' || c === '-')
+        pecas.push(
+          <g key={`tf${k}`}>
+            <ellipse cx={X + 8} cy={Y + 15} rx="6" ry="1.5" fill="#000" opacity="0.35" />
+            <rect x={X + 3} y={Y + 8} width="10" height="7" fill="#8a8276" />
+            <rect x={X + 2} y={Y + 7} width="12" height="2" fill="#b8b0a2" />
+            <rect x={X + 2} y={Y + 14} width="12" height="1.5" fill="#5a544c" />
+            <rect x={X + 5} y={Y + 10} width="6" height="2" fill={c === '+' ? '#d8b860' : '#6a645a'} />
+            {c === '+' && (
+              <>
+                <circle cx={X + 8} cy={Y + 1} r="6" fill="#ffe08a" opacity="0.18" className="brilho-trofeu" />
+                <rect x={X + 7} y={Y + 4} width="2" height="3" fill="#c8962a" />
+                <rect x={X + 5} y={Y + 6} width="6" height="1.5" fill="#c8962a" />
+                <path d={`M${X + 4} ${Y - 3} h8 l-1 5 q-3 2 -6 0 z`} fill="#f2c14e" />
+                <rect x={X + 5} y={Y - 3} width="1.5" height="4" fill="#fff0a8" opacity="0.8" />
+                <rect x={X + 2.5} y={Y - 2} width="1.5" height="3" fill="#f2c14e" />
+                <rect x={X + 12} y={Y - 2} width="1.5" height="3" fill="#f2c14e" />
+              </>
+            )}
+          </g>,
+        );
+      // O quadro do Brutus: tábua de madeira em dois pés, com os papéis dos desafios pregados.
+      if (c === '!')
+        pecas.push(
+          <g key={`qd${k}`}>
+            <ellipse cx={X + 8} cy={Y + 15} rx="7" ry="1.5" fill="#000" opacity="0.3" />
+            <rect x={X + 2} y={Y + 6} width="1.5" height="9" fill="#5a3a1a" />
+            <rect x={X + 12.5} y={Y + 6} width="1.5" height="9" fill="#5a3a1a" />
+            <rect x={X} y={Y - 4} width="16" height="11" fill="#8a5a2a" />
+            <rect x={X} y={Y - 4} width="16" height="1.5" fill="#6a4220" />
+            <rect x={X + 2} y={Y - 2} width="5" height="6" fill="#f0e6cc" transform={`rotate(-6 ${X + 4} ${Y + 1})`} />
+            <rect x={X + 9} y={Y - 1} width="5" height="5" fill="#e8d8b0" transform={`rotate(5 ${X + 11} ${Y + 1})`} />
+            <rect x={X + 3} y={Y} width="3" height="0.8" fill="#6a4220" />
+            <rect x={X + 3} y={Y + 2} width="2" height="0.8" fill="#6a4220" />
+            <circle cx={X + 4.5} cy={Y - 1.5} r="0.8" fill="#c0283c" />
+            <circle cx={X + 11.5} cy={Y - 0.5} r="0.8" fill="#c0283c" />
+          </g>,
+        );
+      // O poste do revezamento: madeira com três faixas (as cores dos três) e o sino no alto.
+      if (c === '|')
+        pecas.push(
+          <g key={`rv${k}`}>
+            <ellipse cx={X + 8} cy={Y + 15} rx="5" ry="1.5" fill="#000" opacity="0.3" />
+            <rect x={X + 6.5} y={Y - 10} width="3" height="25" fill="#6a4220" />
+            <rect x={X + 5.5} y={Y - 6} width="5" height="2.5" fill="#e0782c" />
+            <rect x={X + 5.5} y={Y - 1} width="5" height="2.5" fill="#2aa08a" />
+            <rect x={X + 5.5} y={Y + 4} width="5" height="2.5" fill="#f2c14e" />
+            <path d={`M${X + 5} ${Y - 10} q3 -5 6 0 z`} fill="#c8962a" />
+            <rect x={X + 7.5} y={Y - 9} width="1" height="1.5" fill="#5a3a1a" />
           </g>,
         );
       // ---- O Fórum (22/11/2026): a tribuna, o povo e os estandartes do Censor ----

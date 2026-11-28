@@ -18,6 +18,7 @@ import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { MundoAberto } from './MundoAberto';
 import { mundoDoLudus } from '@/game/historia/mundos';
+import type { Mundo } from '@/game/historia/mundo';
 import { LutaHistoria } from './Luta';
 
 /**
@@ -109,6 +110,9 @@ export function Ludus({
   presente,
   onGravar,
   onFim,
+  mundo,
+  onCoisaExtra,
+  onSairRua,
 }: {
   save: SaveHistoria;
   heroi: Falante;
@@ -119,13 +123,19 @@ export function Ludus({
   presente?: Equipamento;
   onGravar: (s: SaveHistoria) => void;
   onFim: () => void;
+  /** A casa nova (o Ludus melhor): o mapa maior, com troféus, cantos e visitas. */
+  mundo?: Mundo;
+  /** O que mais dá para examinar na casa (o poste, o quadro, o portão da revanche). */
+  onCoisaExtra?: (id: string) => boolean;
+  /** Saiu pela porta da rua. */
+  onSairRua?: () => void;
 }) {
   const [treinando, setTreinando] = useState<DefTreino | null>(null);
   const [painel, setPainel] = useState<'treinos' | 'ferreiro'>('treinos');
   const [ganhou, setGanhou] = useState<Equipamento | null>(null);
   // O pátio visto de cima (22/11/2026): anda livre, fala com quem está lá, examina o boneco
   // (abre os treinos) e a forja (abre o ferreiro).
-  const patio = useMemo(() => mundoDoLudus(conversas, lugar, objetivo), [conversas, lugar, objetivo]);
+  const patio = useMemo(() => mundo ?? mundoDoLudus(conversas, lugar, objetivo), [mundo, conversas, lugar, objetivo]);
   const abrirPainel = (p: 'treinos' | 'ferreiro') => {
     desbloquear();
     tocar('selecionar');
@@ -179,17 +189,22 @@ export function Ludus({
         </button>
       )}
       <MundoAberto
+        key={patio.mapa.join('')}
         mundo={patio}
         heroi={heroi}
-        onFim={() => undefined}
+        onFim={onSairRua ?? (() => undefined)}
         onCoisa={(id) => {
           if (id === 'boneco') abrirPainel('treinos');
           else if (id === 'forja') abrirPainel('ferreiro');
-          else return false;
+          else return onCoisaExtra?.(id) ?? false;
           return true;
         }}
       />
-      <p className="text-center text-xs text-muted">Examine o BONECO para treinar com o Brutus e a FORJA para falar com o ferreiro. Quando estiver pronto, siga lá embaixo.</p>
+      <p className="text-center text-xs text-muted">
+        {mundo
+          ? 'BONECO: treinos · FORJA: ferreiro · POSTE COLORIDO: revezamento com medalha · QUADRO: o desafio do Brutus · PORTÃO DE GRADE: revanche. Os troféus ficam no salão, lá em cima.'
+          : 'Examine o BONECO para treinar com o Brutus e a FORJA para falar com o ferreiro. Quando estiver pronto, siga lá embaixo.'}
+      </p>
 
       {/* Os atributos do gladiador */}
       <div id="paineis-ludus" className="pixel-box flex flex-wrap items-center justify-center gap-x-4 gap-y-1 p-2 font-pixel text-[8px] sm:text-[10px]">

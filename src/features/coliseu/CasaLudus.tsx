@@ -1,11 +1,12 @@
-import { useState } from 'react';
+import { useMemo, useRef, useState } from 'react';
 import { CHEFES } from '@/game/historia/chefoesDefs';
 import { chefoesVencidos } from '@/game/historia/historiaUnica';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
 import { CORES_NOTA, NOMES_NOTA } from '@/game/historia/notas';
 import type { ConversaLudus, Falante } from '@/game/historia/roteiro';
-import { atributosDoSave, guardarNota, type SaveHistoria } from '@/game/historia/saves';
+import { atributosDoSave, cobrarDesafio, ganharMedalha, guardarNota, type SaveHistoria } from '@/game/historia/saves';
+import { desafioDoAto, MEDALHAS, medalhaDoTempo, mundoDaCasa } from '@/game/historia/ludusCasa';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { ChefaoEmEtapas } from './ChefaoEmEtapas';
@@ -41,8 +42,84 @@ function equipeDoSave(save: SaveHistoria): Record<'cassius' | 'octavius' | 'heli
 export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistoria; heroi: Falante; onGravar: (s: SaveHistoria) => void; onSair: () => void }) {
   const [aba, setAba] = useState<'patio' | 'revanche'>('patio');
   const [lutando, setLutando] = useState<string | null>(null);
+  const [revezando, setRevezando] = useState(false);
+  const segundosRef = useRef(0);
+  // O aviso por cima da casa (o desafio do quadro, a medalha nova).
+  const [aviso, setAviso] = useState<{ titulo: string; texto: string } | null>(null);
   const vencidos = chefoesVencidos(save.capitulo, save.cena);
   const equipe = equipeDoSave(save);
+  // A casa muda quando muda o ato, os troféus, as notas ou a medalha.
+  const chave = `${save.capitulo}|${vencidos.join(',')}|${JSON.stringify(save.notas ?? {})}|${save.ludus?.medalha ?? 0}`;
+  const casa = useMemo(() => {
+    const m = mundoDaCasa({ ato: save.capitulo, vencidos, save });
+    // os outros dois gladiadores ficam cada um no seu canto, com a conversa de sempre
+    const cantos: Record<string, [number, number]> = { cassius: [3, 3], octavius: [7, 3], helios: [14, 3] };
+    const deles = CONVERSAS_DA_CASA.filter((c) => c.quem !== heroi && cantos[c.quem]).map((c) => ({ id: `canto-de-${c.quem}`, quem: c.quem, rota: [cantos[c.quem]!], falas: c.falas }));
+    return { ...m, pessoas: [...m.pessoas, ...deles] };
+  }, [chave, heroi]);
+
+  const examinar = (id: string): boolean => {
+    if (id === 'revanche') {
+      desbloquear();
+      tocar('portao');
+      setAba('revanche');
+      return true;
+    }
+    if (id === 'revezamento') {
+      desbloquear();
+      tocar('trombeta');
+      setRevezando(true);
+      return true;
+    }
+    if (id === 'quadro') {
+      desbloquear();
+      const d = desafioDoAto(save.capitulo);
+      if (!d) return false;
+      const cobrado = (save.ludus?.desafios ?? []).includes(d.id);
+      if (!cobrado && d.feito(save, vencidos)) {
+        tocar('fanfarra');
+        onGravar(cobrarDesafio(save, d.id, d.pecas));
+        setAviso({ titulo: `DESAFIO CUMPRIDO: +${d.pecas} PEÇAS`, texto: `"${d.texto}" O Brutus risca o papel do quadro e resmunga: "Hunf. Amanhã tem outro."` });
+      } else {
+        tocar('pagina');
+        setAviso({ titulo: cobrado ? 'DESAFIO DESTE ATO: FEITO' : `DESAFIO DO BRUTUS (+${d.pecas} PEÇAS)`, texto: cobrado ? `"${d.texto}" Riscado. O próximo aparece no ato seguinte.` : `"${d.texto}"` });
+      }
+      return true;
+    }
+    return false;
+  };
+
+  // O POSTE DO REVEZAMENTO: três golpes de revezamento; a medalha sai pelo tempo.
+  if (revezando) {
+    return (
+      <LutaHistoria
+        key="revezamento"
+        lugar="ludus-patio"
+        inimigo="boneco-de-treino"
+        heroi={heroi}
+        atributos={equipe[heroi as 'cassius'] ?? atributosDoSave(save)}
+        equipe={equipe}
+        treino={{ evento: 'revezamento', quantos: 3, rotulo: 'REVEZAMENTOS' }}
+        antes={[
+          { quem: 'brutus', texto: 'O poste do revezamento. Defendam BEM o meu golpe e, logo depois, TROQUEM. Quem entra chega batendo.' },
+          { quem: 'brutus', texto: 'Três revezamentos. Rápido é ouro, devagar é bronze. Lerdo é mingau dobrado.' },
+        ]}
+        depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver que medalha isso vale.' }]}
+        onTreinoFeito={(s) => {
+          segundosRef.current = s;
+        }}
+        onFim={() => {
+          const segundos = segundosRef.current;
+          const m = medalhaDoTempo(segundos || 999);
+          const melhor = m > (save.ludus?.medalha ?? 0);
+          onGravar(ganharMedalha(save, m));
+          tocar(m === 3 ? 'fanfarra' : 'palmas');
+          setAviso({ titulo: `MEDALHA DE ${MEDALHAS[m - 1]}${melhor ? '!' : ''}`, texto: `${Math.round(segundos)} segundos. ${m === 3 ? 'O Brutus fica olhando a medalha de ouro um tempão antes de entregar. "Eu nunca tinha dado uma dessas."' : m === 2 ? 'Prata. Ouro é até 45 segundos.' : 'Bronze. Prata é até 80 segundos; ouro, até 45.'}${melhor ? '' : ' (A sua melhor medalha continua a mesma.)'}` });
+          setRevezando(false);
+        }}
+      />
+    );
+  }
 
   if (lutando && CHEFES[lutando]) {
     const def = CHEFES[lutando]!;
@@ -95,15 +172,32 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
         {botaoAba('revanche', 'ARENA DE REVANCHE')}
       </div>
       {aba === 'patio' ? (
-        <Ludus
-          save={save}
-          heroi={heroi}
-          lugar="ludus-patio"
-          objetivo="O Ludus é a casa de vocês. Treine com o Brutus, fale com o ferreiro e converse com quem estiver por aí."
-          conversas={CONVERSAS_DA_CASA.filter((c) => c.quem !== heroi)}
-          onGravar={onGravar}
-          onFim={onSair}
-        />
+        <>
+          {aviso && (
+            <button type="button" onClick={() => setAviso(null)} className="border-2 border-[#f2c14e] bg-black/90 p-3 text-center">
+              <span className="block font-pixel text-[10px] text-[#f2c14e] sm:text-sm">{aviso.titulo}</span>
+              <span className="mt-1 block text-xs text-white/85">{aviso.texto}</span>
+              <span className="mt-1 block text-[10px] text-white/50">toque para fechar</span>
+            </button>
+          )}
+          <p className="pixel-box flex flex-wrap items-center justify-center gap-x-4 gap-y-1 p-2 font-pixel text-[8px] sm:text-[9px]">
+            <span className="text-[#f2c14e]">TROFÉUS {vencidos.filter((v) => casa.coisas.some((c) => c.id === `trofeu-${v}`)).length}</span>
+            <span style={{ color: ['#8a8276', '#c8864a', '#c8d0d8', '#f2c14e'][save.ludus?.medalha ?? 0] }}>MEDALHA: {save.ludus?.medalha ? MEDALHAS[save.ludus.medalha - 1] : 'NENHUMA'}</span>
+            <span>DESAFIOS {(save.ludus?.desafios ?? []).length}</span>
+          </p>
+          <Ludus
+            save={save}
+            heroi={heroi}
+            lugar="ludus-patio"
+            objetivo={casa.objetivo}
+            conversas={CONVERSAS_DA_CASA.filter((c) => c.quem !== heroi)}
+            mundo={casa}
+            onCoisaExtra={examinar}
+            onSairRua={onSair}
+            onGravar={onGravar}
+            onFim={onSair}
+          />
+        </>
       ) : (
         <div className="flex flex-col gap-2">
           <p className="text-xs text-muted">Lute de novo com um chefão que você já venceu. A história não muda: só a nota da plateia (fica sempre a melhor).</p>

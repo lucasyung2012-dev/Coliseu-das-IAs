@@ -536,6 +536,7 @@ export function LutaHistoria({
   vidaInicial,
   semEntrada,
   dono,
+  onTreinoFeito,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -565,6 +566,8 @@ export function LutaHistoria({
   semEntrada?: boolean;
   /** O TIME DE TRÊS nos Atos 4 e 5: o dono do lugar bate mais forte (os outros, um pouco mais fraco). */
   dono?: Falante;
+  /** O treino acabou: quantos segundos levou (o poste do revezamento dá medalha pelo tempo). */
+  onTreinoFeito?: (segundos: number) => void;
 }) {
   // Contra o time de três, o inimigo é mais forte (o mesmo objeto a luta inteira).
   const [def] = useState(() => (equipe && !treino ? defDoTime(INIMIGOS[inimigo]!) : INIMIGOS[inimigo]!));
@@ -789,6 +792,7 @@ export function LutaHistoria({
   // Treino: chegou no objetivo, acabou (as falas de "depois" aparecem).
   useEffect(() => {
     if (treino && fase === 'luta' && feitos >= treino.quantos) {
+      onTreinoFeito?.(e.tempo / 1000);
       tocar('vitoria');
       setFase('depois');
     }

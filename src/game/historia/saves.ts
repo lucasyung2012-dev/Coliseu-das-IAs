@@ -42,6 +42,8 @@ export interface SaveHistoria {
   notaVista?: boolean;
   /** Os bairros vivos de Roma: segredos achados e pedidos feitos (pelo id do bairro). */
   roma?: { segredos?: string[]; pedidos?: string[] };
+  /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
+  ludus?: { medalha?: number; desafios?: string[] };
   /** Versão da ordem das cenas (2 = capítulo 1 do Cassius com o treino no começo; 3 = a fuga do mercado no capítulo 2). */
   ordem?: number;
 }
@@ -169,6 +171,18 @@ export function guardarNota(s: SaveHistoria, inimigo: string, nota?: number): Sa
   if (!nota) return s;
   const antes = s.notas?.[inimigo] ?? 0;
   return { ...s, notaVista: true, notas: { ...s.notas, [inimigo]: Math.max(antes, nota) } };
+}
+
+/** O treino do revezamento: guarda a melhor medalha (1 bronze, 2 prata, 3 ouro). */
+export function ganharMedalha(s: SaveHistoria, m: number): SaveHistoria {
+  if ((s.ludus?.medalha ?? 0) >= m) return s;
+  return { ...s, ludus: { ...s.ludus, medalha: m } };
+}
+
+/** O desafio do Brutus cumprido: as peças entram uma vez só. */
+export function cobrarDesafio(s: SaveHistoria, id: string, pecas: number): SaveHistoria {
+  if ((s.ludus?.desafios ?? []).includes(id)) return s;
+  return { ...s, pecas: (s.pecas ?? 0) + pecas, ludus: { ...s.ludus, desafios: [...(s.ludus?.desafios ?? []), id] } };
 }
 
 export function ganharPecas(s: SaveHistoria, n: number): SaveHistoria {

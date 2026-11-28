@@ -2119,3 +2119,8 @@
 .revezar { animation: revezar 0.35s steps(2) infinite; box-shadow: 0 0 0 2px #f2c14e, 0 0 10px #f2c14e; }
 @keyframes revezar { 50% { filter: brightness(1.5); } }
 .menos-movimento .revezar { animation: none; }
+
+/* O Ludus melhor (28/11/2026): o troféu brilha devagar no pedestal. */
+.brilho-trofeu { animation: brilho-trofeu 2.4s ease-in-out infinite; }
+@keyframes brilho-trofeu { 50% { opacity: 0.4; } }
+.menos-movimento .brilho-trofeu { animation: none; }
