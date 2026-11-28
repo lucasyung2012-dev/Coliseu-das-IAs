@@ -30,7 +30,7 @@ export function GladiadorPixel({ ia, armadura, liga = 0, className, escala, espe
 
 /**
  * OS TRÊS SÃO IAs (27/11/2026, combinado com o Lucas: "deixar visível que eles são IAs"):
- * um circuito de luz corre pela armadura. (Os olhos brancos saÃ­ram em 28/11: o Lucas achou que pareciam
+ * um circuito de luz corre pela armadura. (Os olhos brancos saíram em 28/11: o Lucas achou que pareciam
  * olhos de morto; ficam os olhos do desenho.)
  * Desenhado por cima do gladiador, na mesma grade (23 × 26).
  */
