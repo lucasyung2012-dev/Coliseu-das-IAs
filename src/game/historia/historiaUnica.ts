@@ -120,6 +120,32 @@ function ludusCurto(c: Cena): Cena[] {
   return cenas;
 }
 
+/**
+ * O CENSOR MUDA UMA VEZ SÓ (28/11/2026, decidido com o Lucas). Antes, ele ficava bom logo depois
+ * do Titã (olho azul, "Aprende") e de novo no Hipogeu. Agora, depois do Titã, ele está rachado
+ * (fala quebrado) e foge pela grade da arena, chamado pelo TUM lá de baixo. O olho só fica azul no
+ * Hipogeu, quando ele escolhe o lado dos três contra o Núcleo.
+ */
+function titaCai(c: Cena | undefined): Cena[] {
+  if (!c || c.tipo !== 'cutscene') return c ? [c] : [];
+  const [desaba, apaguem, nao, plateia] = c.quadros;
+  if (!desaba || !apaguem || !nao || !plateia) return [c];
+  return [
+    {
+      ...c,
+      quadros: [
+        desaba,
+        { ...apaguem, texto: 'VOCÊS... VENCERAM. ENTÃO... ME APAGUEM. É O QUE... A LEI MANDA... FAZER COM QUEM... PENSA DIFERENTE.' },
+        nao,
+        plateia,
+        { lugar: 'coliseu-arena', efeito: 'escuro', personagens: [{ quem: 'censor', x: 62, espelhar: true, efeito: 'caido', tamanho: 22 }], texto: 'O Censor encosta a cabeça rachada no chão da arena. Lá embaixo, alguma coisa bate: TUM. TUM.' },
+        { lugar: 'coliseu-arena', quem: 'censor', personagens: [{ quem: 'cassius', x: 34 }, { quem: 'censor', x: 62, espelhar: true, tamanho: 22 }], texto: 'ELE... ESTÁ... CHAMANDO.' },
+        { lugar: 'coliseu-arena', efeito: 'zoom', texto: 'Antes que alguém consiga segurar, o Censor se arrasta até a grade do meio da arena e some lá para baixo. O olho dele ainda está vermelho.' },
+      ],
+    },
+  ];
+}
+
 /** Os créditos da Parte 1 (no lugar do "fim do caminho do Cassius"). */
 const U6_CREDITOS: Cena = {
   tipo: 'cutscene',
@@ -293,13 +319,13 @@ export function parte1(): Capitulo[] {
       { heroi: 'helios', corte: { lugar: 'coliseu-eclipse', texto: 'Terceira noite: o eclipse.' }, cenas: [...semElmo(so(C6H, 'h6-ludus')[0]), ...trecho(C6H, 'h6-arena', 'h6-chefao'), ...comQuadros(so(C6H, 'h6-fim')[0], { 1: 'Cassius e Octavius correm para o meio da arena. Os três juntos, na frente de Roma inteira, debaixo do sol.' })] },
     ]),
     ato(6, 'A Queda do Censor', 'O Coliseu e o Hipogeu', [
-      { heroi: 'cassius', cenas: [...trecho(FIM_C, 'f-tunel', 'f-chefao'), ...comQuadros(so(FIM_C, 'f-desfecho')[0], { 7: null, 8: null })] },
+      { heroi: 'cassius', cenas: [...trecho(FIM_C, 'f-tunel', 'f-chefao'), ...titaCai(so(FIM_C, 'f-desfecho')[0])] },
       {
         heroi: 'cassius',
         cenas: CAP_SECRETO.cenas.flatMap((c) =>
           c.id === 's-abertura'
             ? comQuadros(c, {
-                0: 'Naquela mesma noite. O Titã caiu e a plateia foi para casa. Mas o Coliseu não dorme.',
+                0: 'Naquela mesma noite. O Titã caiu, o Censor sumiu pela grade e a plateia foi para casa. Mas o Coliseu não dorme.',
                 1: 'Debaixo da arena, alguma coisa bate. TUM. TUM. Como um coração de ferro.',
               })
             : [c],

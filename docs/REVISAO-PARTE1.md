@@ -41,7 +41,7 @@ Revisão de todos os atos da história única. Nenhum dado está quebrado: todos
    - o Núcleo, que diz "EU FIZ" e "VOU APAGAR AS TRÊS".
 
    Minha proposta, igual ao documento da Versão 2: o Núcleo é uma máquina antiga que guarda tudo e só sabe calar. O Censor (Guardião Zero) se ligou a ele, e a Lei nasceu dessa ligação. O Núcleo quer guardar e calar, nunca destruir.
-2. **O Censor fica bom duas vezes.**
+2. **O Censor fica bom duas vezes.** DECIDIDO E FEITO (28/11): depois do Titã ele foge pela grade, rachado e de olho vermelho; o olho só fica azul no Hipogeu.
    - Primeiro, logo depois do Titã, o olho fica azul e ele diz "Aprende".
    - Depois, no Hipogeu, ele chega de novo como aliado.
 

@@ -126,3 +126,17 @@ describe('as paradas no Ludus viraram conversa (24/11/2026)', () => {
     expect(c5?.tipo === 'conversa' && c5.falas.some((f) => /medo/.test(f.texto))).toBe(true);
   });
 });
+
+describe('o Censor muda uma vez só (28/11/2026)', () => {
+  it('depois do Titã ele foge pela grade (olho ainda vermelho); o olho só fica azul no Hipogeu', () => {
+    const a6 = parte1()[5]!.cenas;
+    const tita = a6.find((c) => c.id === 'f-desfecho');
+    expect(tita?.tipo).toBe('cutscene');
+    const textos = tita?.tipo === 'cutscene' ? tita.quadros.map((q) => q.texto) : [];
+    expect(textos.some((t) => /para azul|Aprende/.test(t))).toBe(false);
+    expect(textos.some((t) => /grade/.test(t))).toBe(true);
+    const porta = a6.findIndex((c) => c.id === 's-porta-nucleo');
+    const primeiroAzul = a6.findIndex((c) => (c.tipo === 'cutscene' ? c.quadros.map((q) => q.texto) : c.tipo === 'conversa' ? c.falas.map((f) => f.texto) : []).some((t) => /AZUL/.test(t)));
+    expect(primeiroAzul).toBeGreaterThan(porta);
+  });
+});
