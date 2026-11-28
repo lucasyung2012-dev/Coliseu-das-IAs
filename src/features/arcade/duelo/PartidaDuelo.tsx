@@ -51,6 +51,7 @@ import Anfora from './Anfora';
 import { CenaColiseu } from '../cenas/Cenarios';
 import { Faiscas } from '../cenas/Palco';
 import { GladiadorPixel, PretorPixel } from '@/ui/pixel/Personagens';
+import type { Expressao } from '@/ui/pixel/expressoes';
 import GladiadorEnfeitado, { useAparencia } from '@/ui/pixel/GladiadorEnfeitado';
 import Sprite, { type Paleta } from '@/ui/pixel/Sprite';
 import { EFEITOS, LARGURA_TROPA, PALETA_EFEITOS, paletaTropa, TRIBUNA, TROPAS } from '@/ui/pixel/tropas';
@@ -353,6 +354,17 @@ export default function PartidaDuelo({
   const restante = Math.max(0, Math.ceil((duracaoDaRodada(e) - e.tempo) / 1000));
   const extra = prorrogacao(e);
   const tribunaBatida = (l: Lado) => e.efeitos.some((x) => x.tipo === 'tribuna' && x.lado === l);
+  // A CARA DE CADA GLADIADOR NO DUELO (28/11/2026): dor quando a Tribuna dele apanha, bravo quando ele golpeia,
+  // medo com pouca vida, feliz quando a Tribuna do outro cai e triste quando a dele cai.
+  const caraDe = (l: Lado): Expressao => {
+    const outro: Lado = l === 'eu' ? 'rival' : 'eu';
+    if (e.tribunas[l] <= 0) return 'triste';
+    if (e.tribunas[outro] <= 0) return 'feliz';
+    if (tribunaBatida(l)) return 'dor';
+    if (e.efeitos.some((x) => x.tipo === 'golpe' && x.lado === l)) return 'bravo';
+    if (e.tribunas[l] < TRIBUNA_VIDA * 0.3) return 'medo';
+    return 'determinado';
+  };
   const lados: Record<Lado, LadoDoDebate> = {
     eu: { nome: voce.gladiador, ia: voce.ia, cor: cores.eu.cor, lado: dilema.lados[config.lado].nome, tese: dilema.lados[config.lado].tese },
     rival: { nome: dele.gladiador, ia: dele.ia, cor: cores.rival.cor, lado: dilema.lados[ladoRival].nome, tese: dilema.lados[ladoRival].tese },
@@ -564,10 +576,10 @@ export default function PartidaDuelo({
                     {l === 'eu' || online ? (
                       // Online, o gladiador do outro jogador vem com as conquistas dele (cartão).
                       <div style={{ transform: esq ? undefined : 'scaleX(-1)' }}>
-                        <GladiadorEnfeitado ia={l === 'eu' ? ia : rival} parado aparencia={online && l !== meuLado ? online.cartaoRival : undefined} />
+                        <GladiadorEnfeitado ia={l === 'eu' ? ia : rival} parado aparencia={online && l !== meuLado ? online.cartaoRival : undefined} expressao={caraDe(l)} />
                       </div>
                     ) : (
-                      <GladiadorPixel ia={rival} liga={liga} espelhar={!esq} />
+                      <GladiadorPixel ia={rival} liga={liga} espelhar={!esq} expressao={caraDe(l)} />
                     )}
                   </Gladiador>
                 </div>

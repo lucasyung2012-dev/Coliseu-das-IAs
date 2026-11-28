@@ -23,6 +23,7 @@ import { escolher, espelhar, habilidadeDoLado, podeEscolher, tempoEsgotado, type
 import type { CartaoCombatente } from '@/game/duelo/online';
 import type { Sala } from '@/services/sala';
 import { GladiadorPixel, JuradoPixel, PretorPixel } from '@/ui/pixel/Personagens';
+import type { Expressao } from '@/ui/pixel/expressoes';
 import GladiadorEnfeitado, { useAparencia } from '@/ui/pixel/GladiadorEnfeitado';
 import { PATENTES } from '@/game/ligas';
 import { PretorDestaque, VERDE, VERMELHO } from './visual';
@@ -509,11 +510,20 @@ function CartaView(props: {
 function FaixaCombatentes({ e, comTese = false, aparenciaRival }: { e: EstadoTribunal; comTese?: boolean; aparenciaRival?: CartaoCombatente }) {
   // O rival luta na mesma liga do jogador.
   const { liga } = useAparencia(e.ia);
+  // A CARA DE CADA UM NO TRIBUNAL (28/11/2026): pensando na hora de escolher; quando os jurados pendem para
+  // um lado, ele fica feliz e o outro bravo; no veredito, feliz quem venceu e triste quem perdeu.
+  const placar = Object.values(e.ponteiros).reduce<number>((a, b) => a + (b ?? 0), 0);
+  const cara = (quem: 'voce' | 'rival'): Expressao => {
+    const s = quem === 'voce' ? placar : -placar;
+    if (e.fase === 'fim') return s > 0 ? 'feliz' : s < 0 ? 'triste' : 'normal';
+    if (e.fase === 'escolha') return 'pensando';
+    return s >= 2 ? 'feliz' : s <= -2 ? 'bravo' : 'determinado';
+  };
   return (
     <div className="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2 sm:gap-3">
-      <Combatente id={e.ia} quem="voce" liga={liga} lado={e.dilema.lados[e.ladoJogador]} comTese={comTese} />
+      <Combatente id={e.ia} quem="voce" liga={liga} lado={e.dilema.lados[e.ladoJogador]} comTese={comTese} expressao={cara('voce')} />
       <p className="self-center font-pixel text-sm text-[rgb(242_193_78)] sm:text-xl">VS</p>
-      <Combatente id={e.rival} quem="rival" liga={liga} lado={e.dilema.lados[ladoRival(e.ladoJogador)]} comTese={comTese} aparencia={aparenciaRival} />
+      <Combatente id={e.rival} quem="rival" liga={liga} lado={e.dilema.lados[ladoRival(e.ladoJogador)]} comTese={comTese} aparencia={aparenciaRival} expressao={cara('rival')} />
     </div>
   );
 }
@@ -525,7 +535,9 @@ function Combatente({
   lado,
   comTese,
   aparencia,
+  expressao,
 }: {
+  expressao?: Expressao;
   id: IaId;
   quem: 'voce' | 'rival';
   liga: number;
@@ -542,7 +554,7 @@ function Combatente({
       style={{ boxShadow: `0 0 0 3px ${cor}, 0 0 22px -6px ${cor}` }}
     >
       <div className="w-9 shrink-0 sm:w-14">
-        {quem === 'voce' ? <GladiadorEnfeitado ia={id} parado /> : aparencia ? <GladiadorEnfeitado ia={id} parado espelhar aparencia={aparencia} /> : <GladiadorPixel ia={id} liga={liga} espelhar />}
+        {quem === 'voce' ? <GladiadorEnfeitado ia={id} parado expressao={expressao} /> : aparencia ? <GladiadorEnfeitado ia={id} parado espelhar aparencia={aparencia} expressao={expressao} /> : <GladiadorPixel ia={id} liga={liga} espelhar expressao={expressao} />}
       </div>
       <div className="min-w-0">
         <p className="font-pixel text-[8px] sm:text-[10px]" style={{ color: cor }}>

@@ -15,6 +15,7 @@ import { BotaoSeta, MapaDesenhado } from './MundoAberto';
 import { usePausado } from './Pausa';
 import { ClimaDaArena } from './Clima';
 import { usePerto } from './usePerto';
+import type { Expressao } from '@/ui/pixel/expressoes';
 
 /** Os chefões grandes ocupam mais espaço no mapa. */
 const GRANDES = new Set(['censor-tita', 'censor-tita-octavius', 'censor-tita-helios', 'leviata', 'gigante-sombras', 'nucleo', 'leao-mecanico']);
@@ -227,6 +228,9 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
   const naRede = cansado && st.eventos.some((e) => e.tipo === 'rede' && st.tempo - e.em < def.cansaMs);
   const recarga = Math.max(0, st.habPronta - st.tempo) / RECARGA[hab];
   const bh = BOTAO_HAB[hab];
+  // A cara do gladiador na arena (28/11/2026): dor quando apanha, medo com pouca vida, determinado quando o
+  // chefÃ£o cansa (hora de bater), surpreso quando ele mira ou explode o chÃ£o.
+  const expressaoHeroi: Expressao = ferido ? 'dor' : st.vida / st.vidaMax < 0.3 ? 'medo' : cansado ? 'determinado' : mira || recente?.tipo === 'explode' ? 'surpreso' : 'normal';
   // O chefão pisca branco quando perde uma placa.
   const levouPlaca = st.eventos.some((e) => (e.tipo === 'placa' || e.tipo === 'furia') && st.tempo - e.em < 160);
   const bossFiltro = levouPlaca ? 'brightness(2.6)' : cansado ? 'saturate(0.35) brightness(0.9)' : `drop-shadow(0 0 ${raiva ? 8 : def.escuro ? 6 : 0}px ${raiva ? '#ff3a3a' : def.cor})`;
@@ -331,7 +335,7 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
           <div className={`absolute ${ferido && !escudo ? 'piscar' : ''} ${sombra ? 'passo-sombra' : ''}`} style={{ ...emMapa(s.x, s.y), width: `${((1.15 * escalaDe(heroi)) / VIS) * 100}%`, translate: '-50% -100%', zIndex: Math.hypot(s.x - st.x, s.y - st.y) < 1.8 ? 299 : 260 + Math.floor(s.y * 4) }}>
             <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
             <div className={s.andando ? 'andar' : 'respirar'}>
-              <Retrato quem={heroi} espelhar={s.dir === 'esq'} />
+              <Retrato quem={heroi} espelhar={s.dir === 'esq'} expressao={expressaoHeroi} />
             </div>
             {escudo && (
               <span className={`escudo-ergue absolute top-[30%] block w-[70%] ${s.dir === 'esq' ? '-left-[25%]' : '-right-[25%]'}`} aria-hidden>

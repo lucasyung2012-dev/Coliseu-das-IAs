@@ -5,6 +5,7 @@ import { visualDoNivel, type Visual } from '@/game/maestria';
 import type { IaId } from '@/game/personagens';
 import type { VisualHistoria } from '@/game/premiosHistoria';
 import { GladiadorPixel } from './Personagens';
+import type { Expressao } from './expressoes';
 import Sprite from './Sprite';
 import { LOUROS, PALETA_OURO } from './sprites';
 
@@ -59,7 +60,7 @@ interface Props {
  * O gladiador com tudo o que ele conquistou: equipamento e tamanho da liga
  * (troféus) e armadura, aura, moldura e coroa da Maestria.
  */
-export default function GladiadorEnfeitado({ ia, comMoldura, espelhar, parado, aparencia }: Props) {
+export default function GladiadorEnfeitado({ ia, comMoldura, espelhar, parado, aparencia, expressao }: Props & { expressao?: Expressao }) {
   const daqui = useAparencia(ia);
   const { liga, visual, imperador } = aparencia ?? daqui;
   // Prêmios da História (só deste aparelho: no Duelo online, o rival não mostra os dele).
@@ -70,7 +71,7 @@ export default function GladiadorEnfeitado({ ia, comMoldura, espelhar, parado, a
       {visual.aura !== 'nenhuma' && <div className={`aura-${visual.aura} aura-${ia} pointer-events-none absolute inset-[-12%] rounded-full`} aria-hidden />}
       <div style={{ transform: `scale(${ESCALA_POR_LIGA[liga]})`, transformOrigin: '50% 100%' }}>
         <div className={parado ? '' : 'respirar'}>
-          <GladiadorPixel ia={ia} liga={liga} armadura={visual.armadura} espelhar={espelhar} />
+          <GladiadorPixel ia={ia} liga={liga} armadura={visual.armadura} espelhar={espelhar} expressao={expressao} />
         </div>
       </div>
       {hist.companheiro && (
