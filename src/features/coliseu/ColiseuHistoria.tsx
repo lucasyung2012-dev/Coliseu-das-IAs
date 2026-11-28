@@ -3,7 +3,7 @@ import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
-import { heroiDaCena, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { ajustarUnica, heroiDaCena, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma, MapaRoma } from './MapaRoma';
@@ -258,7 +258,7 @@ export default function ColiseuHistoria() {
                         desbloquear();
                         tocar('start');
                         // Save de antes da ordem nova do capítulo 1: acha a cena equivalente.
-                        const ajustado = ajustarOrdem(s);
+                        const ajustado = ajustarOrdem(ajustarUnica(s));
                         if (ajustado !== s) gravarSaveHistoria(ajustado);
                         setTela({ tipo: 'jogo', id: s.id });
                       }}

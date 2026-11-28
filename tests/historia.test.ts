@@ -143,7 +143,7 @@ describe('saves e roteiro', () => {
     // Outro capítulo ou outro gladiador: não muda a cena.
     expect(ajustarOrdem({ ...antigo, capitulo: 2, cena: 4 }).cena).toBe(4);
     expect(ajustarOrdem({ ...antigo, gladiador: 'chatgpt', cena: 4 }).cena).toBe(4);
-    expect(criarSave('claude').ordem).toBe(11);
+    expect(criarSave('claude').ordem).toBe(12);
     expect(ajustarOrdem({ ...antigo, ordem: 10, gladiador: 'gemini', capitulo: 1, cena: 9 }).cena).toBe(10);
     expect(ajustarOrdem({ ...antigo, ordem: 10, gladiador: 'gemini', capitulo: 1, cena: 8 }).cena).toBe(8);
     expect(ajustarOrdem({ ...antigo, ordem: 10, gladiador: 'gemini', capitulo: 3, cena: 9 }).cena).toBe(9);

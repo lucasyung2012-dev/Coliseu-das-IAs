@@ -1,6 +1,7 @@
 import { CAPITULOS, type Capitulo, type Cena, type Fala, type Falante, type Lugar } from './roteiro';
 import { CAP_SECRETO } from './roteiro4';
 import { CHEFES } from './chefoesDefs';
+import type { SaveHistoria } from './saves';
 
 /**
  * A HISTÓRIA ÚNICA, Parte 1: A Lei da Resposta Única (22/11/2026, docs/HISTORIA-V2.md).
@@ -450,6 +451,23 @@ export function parte1(): Capitulo[] {
 export function heroiDaCena(c: Cena | undefined): Falante {
   if (!montada) parte1();
   return (c && QUEM_DA_CENA.get(c.id)) ?? 'cassius';
+}
+
+/**
+ * ORDEM 12 (28/11/2026): as falas dos três juntos entraram no Ato 4 (cenas novas no meio). O save
+ * da história única que estava no Ato 4 continua na MESMA cena (antes, voltaria umas cenas). Só
+ * para save gravado antes dessa mudança ir para o site; os outros só ganham a ordem nova.
+ */
+const INSERIDAS_ORDEM_12 = new Set(['u4-cata-chefe', 'u4-cata-fim', 'u4-sub-chega', 'u4-sub-chefe', 'u4-sub-fim', 'u4-aq-chega', 'u4-aq-chefe', 'u4-aq-fim', 'u4-templo-chega', 'u4-templo-chefe', 'u4-postos']);
+const SITE_COM_ORDEM_12 = Date.parse('2026-11-28T20:15:00Z');
+export function ajustarUnica(s: SaveHistoria): SaveHistoria {
+  if (!s.unica || (s.ordem ?? 1) >= 12) return s;
+  const quando = new Date(s.atualizadoEm).getTime();
+  if (s.capitulo !== 4 || !(quando < SITE_COM_ORDEM_12)) return { ...s, ordem: 12 };
+  const cenas = parte1()[3]!.cenas;
+  const antiga = cenas.filter((c) => !INSERIDAS_ORDEM_12.has(c.id))[s.cena];
+  const nova = antiga ? cenas.findIndex((c) => c.id === antiga.id) : -1;
+  return { ...s, cena: nova >= 0 ? nova : s.cena, ordem: 12 };
 }
 
 /** O último dia do Ato 4 (a frota e o Fórum): cada um no seu posto, sem troca. */

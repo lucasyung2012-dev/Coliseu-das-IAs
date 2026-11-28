@@ -1,4 +1,4 @@
-import { chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { capitulosDoSave, saveCompleto } from '@/game/historia/roteiro4';
 import { criarSaveUnica } from '@/game/historia/saves';
 
@@ -165,5 +165,25 @@ describe('os três juntos no Ato 4 (28/11/2026)', () => {
   });
   it('no Ato 5, os outros esperam na beirada da arena, não nas celas do Ludus', () => {
     expect(textos(a5)).not.toMatch(/Nas celas do Ludus|Das celas, pela grade|sair desta cela/);
+  });
+});
+
+describe('ordem 12: o save do Ato 4 continua na mesma cena (28/11/2026)', () => {
+  const cenas = parte1()[3]!.cenas;
+  const novas = new Set(['u4-cata-chefe', 'u4-cata-fim', 'u4-sub-chega', 'u4-sub-chefe', 'u4-sub-fim', 'u4-aq-chega', 'u4-aq-chefe', 'u4-aq-fim', 'u4-templo-chega', 'u4-templo-chefe', 'u4-postos']);
+  const antigas = cenas.filter((c) => !novas.has(c.id));
+  const save = (cena: number, atualizadoEm = '2026-11-27T11:10:00.000Z') => ({ ...criarSaveUnica(), capitulo: 4, cena, ordem: 11, atualizadoEm });
+  it('a cena antiga vira a mesma cena na ordem nova', () => {
+    for (const k of [0, 10, 20, 40, 51, 60]) {
+      const s = ajustarUnica(save(k));
+      expect(cenas[s.cena]!.id).toBe(antigas[k]!.id);
+      expect(s.ordem).toBe(12);
+    }
+    expect(ajustarUnica(save(51)).cena).toBeGreaterThan(51);
+  });
+  it('save gravado depois da mudança não anda; save já na ordem 12 não muda', () => {
+    expect(ajustarUnica(save(51, '2026-11-28T22:00:00.000Z')).cena).toBe(51);
+    const novo = { ...save(51), ordem: 12 };
+    expect(ajustarUnica(novo)).toBe(novo);
   });
 });
