@@ -12,6 +12,7 @@ import SalaDoDuelo from './features/arcade/duelo/MeuBaralho';
 import DoisJogadores from './features/arcade/duelo/DoisJogadores';
 import DueloOnline from './features/arcade/duelo/DueloOnline';
 import ColiseuHistoria from './features/coliseu/ColiseuHistoria';
+import LutaAcao from './features/acao/LutaAcao';
 import { registrarAbandono } from './game/progresso';
 import AberturaApp, { precisaAbertura } from './features/abertura/AberturaApp';
 
@@ -41,6 +42,7 @@ export default function App() {
         {/* O Ludus fica dentro do Coliseu (a base do modo História). */}
         <Route path="/ludus" element={<Navigate to="/coliseu" replace />} />
         <Route path="/coliseu" element={<ColiseuHistoria />} />
+        <Route path="/luta-acao" element={<LutaAcao />} />
         <Route path="*" element={<Home />} />
       </Routes>
       <BotaoSom />

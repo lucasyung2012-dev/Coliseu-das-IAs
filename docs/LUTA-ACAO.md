@@ -52,7 +52,7 @@ O Lucas achou a luta de hoje chata ("só tem um gládio") e escolheu o caminho B
 
 - **A troca de gladiador continua com recarga.** Quem entra chega cansado.
 - **Golpe de revezamento:** trocar logo depois de uma boa defesa faz quem entra já chegar batendo.
-- **Chamar um amigo:** os outros dois entram por um instante, dão um golpe e saem, com recarga longa. Isso serve para combinar golpes, por exemplo a rede do Octavius prende e a lança do Helios acerta.
+- **Chamar um amigo, só nas lutas de um gladiador específico:** quando a luta é de um só (o dono do lugar ou uma luta pessoal dele), os outros dois entram por um instante, dão um golpe e saem, com recarga longa. Por exemplo, a rede do Octavius prende e a lança do Helios acerta. Nas lutas que precisam dos três, continua a troca de gladiador, como hoje (decidido com o Lucas em 28/11/2026).
 - **Resposta Única:** as máquinas do Censor aprendem o golpe que você repete.
   - Repetiu 3 vezes, aparece "APRENDEU" e aquele golpe tira só um terço do dano.
   - Os chefões também aprendem a sua defesa.
