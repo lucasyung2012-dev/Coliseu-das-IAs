@@ -2,6 +2,7 @@ import { CAPITULOS, type Capitulo, type Cena, type Fala, type Falante, type Luga
 import { CAP_SECRETO } from './roteiro4';
 import { CHEFES } from './chefoesDefs';
 import type { SaveHistoria } from './saves';
+import { CORTE_LEVE } from './corteLeve';
 
 /**
  * A HISTÓRIA ÚNICA, Parte 1: A Lei da Resposta Única (22/11/2026, docs/HISTORIA-V2.md).
@@ -47,7 +48,7 @@ function ato(numero: number, titulo: string, lugar: string, pedacos: Pedaco[]): 
     if (p.corte) QUEM_DA_CENA.set(`u${numero}-corte-${k}`, p.heroi);
     if (p.corte) cenas.push({ tipo: 'cutscene', id: `u${numero}-corte-${k}`, quadros: [{ lugar: p.corte.lugar, texto: p.corte.texto, efeito: 'panoramica' }] });
     for (const c0 of p.cenas) {
-      const c1 = semCartaoAntigo(c0);
+      const c1 = semCartaoAntigo(cortar(c0));
       if (!c1) continue;
       for (const c of ludusCurto(c1)) {
         QUEM_DA_CENA.set(c.id, p.heroi);
@@ -62,6 +63,27 @@ function ato(numero: number, titulo: string, lugar: string, pedacos: Pedaco[]): 
 // ---------- REVISÃO DE CONTINUIDADE (24/11/2026) ----------
 // As cenas vêm dos caminhos antigos; aqui elas são ajustadas só para a história única (os
 // caminhos antigos continuam iguais).
+
+/**
+ * O CORTE LEVE (28/11/2026, decidido com o Lucas): tira as falas que repetem (a mesma explicação duas
+ * vezes, o narrador contando o que a cena já mostra) e encurta as compridas. Vale só na história única.
+ * Uma lista que esvaziaria uma conversa (ou um quadro) fica como estava.
+ */
+function cortar<T>(x: T, cena = (x as { id?: string }).id ?? ''): T {
+  if (Array.isArray(x)) {
+    const todos = x.map((y) => cortar(y, cena));
+    const ficam = todos.filter((y) => !(y && typeof y === 'object' && typeof (y as { texto?: unknown }).texto === 'string' && CORTE_LEVE.get(`${cena}|${(y as { texto: string }).texto}`) === null));
+    return (ficam.length ? ficam : todos) as T;
+  }
+  if (x && typeof x === 'object') {
+    const novo: Record<string, unknown> = {};
+    for (const [k, v] of Object.entries(x as Record<string, unknown>)) {
+      novo[k] = k === 'texto' && typeof v === 'string' && typeof CORTE_LEVE.get(`${cena}|${v}`) === 'string' ? CORTE_LEVE.get(`${cena}|${v}`) : cortar(v, cena);
+    }
+    return novo as T;
+  }
+  return x;
+}
 
 /** Tira os cartões do jeito antigo ("FIM DO CAPÍTULO 3...", "FIM DO CAMINHO DO..."). */
 function semCartaoAntigo(c: Cena): Cena | null {

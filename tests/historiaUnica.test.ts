@@ -1,4 +1,5 @@
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { CORTE_LEVE } from '@/game/historia/corteLeve';
 import { capitulosDoSave, saveCompleto } from '@/game/historia/roteiro4';
 import { criarSaveUnica } from '@/game/historia/saves';
 
@@ -203,5 +204,27 @@ describe('o começo novo (28/11/2026)', () => {
     const texto = JSON.stringify(parte1()[0]!.cenas);
     expect(texto).toMatch(/Eco/);
     expect(texto).toMatch(/Fio/);
+  });
+});
+
+describe('o corte leve (28/11/2026)', () => {
+  const todas = parte1().flatMap((a) => a.cenas);
+  it('as falas cortadas não aparecem mais na cena delas', () => {
+    let conferidas = 0;
+    for (const [chave, novo] of CORTE_LEVE) {
+      const [cena, ...resto] = chave.split('|');
+      const texto = resto.join('|');
+      const c = todas.find((x) => x.id === cena);
+      if (!c) continue;
+      const j = JSON.stringify(c);
+      if (novo === null) continue;
+      expect(j.includes(JSON.stringify(texto).slice(1, -1)), chave).toBe(false);
+      conferidas++;
+    }
+    expect(conferidas).toBeGreaterThan(30);
+  });
+  it('o corte vale só na cena certa: a pausa "..." do Octavius lendo a ordem continua', () => {
+    const cais = todas.find((x) => x.id === 'o1-cais');
+    expect(JSON.stringify(cais)).toContain('"..."');
   });
 });
