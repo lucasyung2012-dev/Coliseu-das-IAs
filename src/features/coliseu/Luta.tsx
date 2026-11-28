@@ -1308,7 +1308,7 @@ export function LutaHistoria({
       {/* Capítulo secreto: trocar de gladiador no meio da luta (teclas 1, 2 e 3) */}
       {equipe && fase === 'luta' && (
         <p className="text-center font-pixel text-[6px] leading-relaxed text-[#f4e2b4]/70 sm:text-[8px]">
-          {e.tempo < (j.revezamentoAte ?? 0)
+          {e.tempo < (j.revezamentoAte ?? 0) && e.tempo >= (j.trocaPronta ?? 0)
             ? 'DEFENDEU! TROQUE AGORA: QUEM ENTRA JÁ CHEGA BATENDO!'
             : dono
               ? `AQUI QUEM MANDA É ${NOMES[dono].toUpperCase()}: ELE BATE MAIS FORTE. QUEM ENTRA CHEGA CANSADO.`
