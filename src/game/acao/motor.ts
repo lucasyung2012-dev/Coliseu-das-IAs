@@ -2,6 +2,7 @@ import type { DefInimigo } from '../historia/luta';
 import { GLADIADORES_ACAO, type DefGolpe, type Momento, type Quem } from './golpes';
 import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
 import { CHEFES_ACAO, novoChefeFeito, passoFeito } from './chefesAcao';
+import { FAMILIAS, familiaDe, passoFamilia } from './familias';
 
 /**
  * Uma coisa do cenário que dá para usar batendo nela. MACHUCA DE FORMA JUSTA (28/11/2026, decidido com o Lucas):
@@ -65,6 +66,8 @@ export const TROCA_RECARGA = 6;
 const RECARGA_REDE = 2.5;
 
 export interface Heroi {
+  /** Preso na rede (ou agarrado): anda devagar até quando. */
+  lentoAte?: number;
   quem: Quem;
   x: number;
   y: number;
@@ -142,6 +145,8 @@ export interface AtaqueGenerico {
   combo: number;
 }
 export interface Generico {
+  /** A família (familias.ts): o golpe e o jeito que só ela tem. */
+  familia?: string;
   defId: string;
   nome: string;
   vel: number;
@@ -175,7 +180,7 @@ export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera
     vida,
     vidaMax: vida,
     fase: 0,
-    gen: { defId: def.id, nome: def.nome, vel: def.chefao ? 1.8 : 1.5, tamanho: def.chefao ? 3.2 : 2, escudo: !!def.escudoGigante, chefe: !!def.chefao, fases, trocas: def.trocaDeFase ?? [] },
+    gen: { defId: def.id, nome: def.nome, vel: def.chefao ? 1.8 : 1.5, tamanho: def.chefao ? 3.2 : 2, escudo: !!def.escudoGigante, chefe: !!def.chefao, fases, trocas: def.trocaDeFase ?? [], familia: def.chefao ? undefined : familiaDe(def.id) },
   };
 }
 /**
@@ -259,6 +264,8 @@ export interface Projetil {
   forma?: string;
   gravidade?: number;
   fogo?: boolean;
+  /** A rede: quem leva fica lento. */
+  prende?: boolean;
   acertou: string[];
 }
 
@@ -445,6 +452,7 @@ function lembrar(s: EstadoAcao, r: string) {
 /** Dano num inimigo, com a citação (cargas), a Resposta Única e o atordoamento. */
 function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: number, usaCarga: boolean) {
   const h = s.heroi;
+  if (i.escondido) return;
   let dano = g.dano;
   if (usaCarga && h.cargas > 0) {
     dano *= 1 + 0.6 * h.cargas;
@@ -473,6 +481,13 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
   if (i.tipo === 'feito') {
     const c = CHEFES_ACAO[i.chefe ?? '']!;
     const r = c.apanhou?.(s, i, dano, resposta);
+    if (r !== undefined) {
+      if (r <= 0) return;
+      dano = r;
+    }
+  }
+  if (i.gen?.familia) {
+    const r = FAMILIAS[i.gen.familia]?.apanhou?.(s, i, dano, resposta);
     if (r !== undefined) {
       if (r <= 0) return;
       dano = r;
@@ -549,6 +564,7 @@ function morreu(s: EstadoAcao, i: Inimigo) {
     i.vida = 0;
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
+    if (i.gen?.familia) FAMILIAS[i.gen.familia]?.morreu?.(s, i);
     // o Arquivista caiu: as cópias e o apagão vão junto
     if ((i.tipo === 'arquivista' || i.tipo === 'feito') && !i.copia)
       for (const c of s.inimigos)
@@ -762,7 +778,7 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (i.tipo === 'fornalha') return passoFornalha(s, i, dist, dt);
   if (i.tipo === 'arquivista') return i.copia ? passoCopia(s, i, dist) : passoArquivista(s, i, dist);
   if (i.tipo === 'feito') return passoFeito(s, i, dist, dt);
-  if (i.tipo === 'generico') return passoGenerico(s, i, dist);
+  if (i.tipo === 'generico') return passoGenerico(s, i, dist, dt);
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
       i.estado = 'anda';
@@ -941,9 +957,10 @@ function passoBesteiro(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
 }
 
 /** O INIMIGO DA HISTÓRIA: anda até perto e usa os golpes que tinha na luta antiga, um de cada vez. */
-function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number) {
+function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   const h = s.heroi;
   const gen = i.gen!;
+  if (passoFamilia(s, i, dist, dt)) return;
   const lista = gen.fases[Math.min(i.fase ?? 0, gen.fases.length - 1)] ?? gen.fases[0] ?? [];
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
@@ -1522,7 +1539,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const caindoDeGolpe = !!(h.golpe && golpeDe(h, h.golpe.momento).queda && !h.golpe.caiu);
   const avancando = !!(h.golpe && golpeDe(h, h.golpe.momento).avanco && h.golpe.t >= golpeDe(h, h.golpe.momento).antes && h.golpe.t <= golpeDe(h, h.golpe.momento).antes + golpeDe(h, h.golpe.momento).ativo);
   if (s.t >= h.esquivaAte && livre && !caindoDeGolpe && !avancando) {
-    const fator = h.defendendo ? 0.4 : h.golpe ? 0.25 : 1;
+    const fator = (h.defendendo ? 0.4 : h.golpe ? 0.25 : 1) * (s.t < (h.lentoAte ?? 0) ? 0.45 : 1);
     h.vx = querAndar * g0.velocidade * fator;
   } else if (!livre) h.vx *= Math.pow(0.05, dt);
   if (livre && apertou('pular') && !h.golpe) {
@@ -1587,6 +1604,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
       if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
         const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda' || !!p.fogo, undefined);
+        if (r === 'acertou' && p.prende) {
+          h.lentoAte = s.t + 1.6;
+          evento(s, 'preso', h.x, 2.4);
+        }
         if (r === 'refletiu') {
           p.vx = -p.vx;
           p.de = 'heroi';

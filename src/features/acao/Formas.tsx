@@ -32,6 +32,18 @@ export function DesenhoForma({ forma }: { forma: string }) {
           ))}
         </svg>
       );
+    case 'rede':
+      return (
+        <svg viewBox="0 0 12 12" className={base} aria-hidden>
+          <rect x="0.5" y="0.5" width="11" height="11" rx="1" fill="#d8cfb422" stroke="#d8cfb4" strokeWidth="0.8" />
+          {[3, 6, 9].map((k) => (
+            <g key={k}>
+              <line x1={k} y1="0.5" x2={k} y2="11.5" stroke="#d8cfb4" strokeWidth="0.6" />
+              <line x1="0.5" y1={k} x2="11.5" y2={k} stroke="#d8cfb4" strokeWidth="0.6" />
+            </g>
+          ))}
+        </svg>
+      );
     case 'moeda':
       return (
         <svg viewBox="0 0 10 10" className={base} aria-hidden>
