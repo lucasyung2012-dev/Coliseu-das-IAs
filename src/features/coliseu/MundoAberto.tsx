@@ -68,6 +68,7 @@ export function MundoAberto({
 
   // O relógio do mundo.
   const [camera, setCamera] = useState<[number, number]>([0, 0]);
+  const perseguindo = useRef('');
   const cam = useRef<[number, number] | null>(null);
   useEffect(() => {
     let ultimo = performance.now();
@@ -79,6 +80,10 @@ export function MundoAberto({
         const novo = passoMundo(mundo, estado.current, entrada.current, dt, !!conversaRef.current || !!lutaRef.current);
         estado.current = novo;
         setS(novo);
+        // a ronda começou a correr atrás de você: o som do susto
+        const correndo = mundo.pessoas.filter((p) => p.inimigo && novo.pessoas[p.id]?.persegue !== undefined).map((p) => p.id).join(',');
+        if (correndo && correndo !== perseguindo.current) tocar('pergunta');
+        perseguindo.current = correndo;
         if (lutar && !conversaRef.current && !lutaRef.current) {
           const viu = inimigoQueViu(mundo, novo);
           if (viu) {
@@ -238,13 +243,13 @@ export function MundoAberto({
           {/* Pessoas e o gladiador, na ordem de quem está mais na frente */}
           {[
             ...mundo.pessoas.filter((p) => !(p.inimigo && s.vistos.includes(p.id))).map((p) => ({ id: p.id, quem: p.quem, ...s.pessoas[p.id]!, andando: false, inimigo: p.inimigo })),
-            { id: '__heroi', quem: heroi, x: s.x, y: s.y, dir: s.dir, andando: s.andando, inimigo: undefined as string | undefined },
+            { id: '__heroi', quem: heroi, x: s.x, y: s.y, dir: s.dir, andando: s.andando, inimigo: undefined as string | undefined, persegue: undefined as number | undefined, perdeu: undefined as number | undefined },
           ]
             .sort((a, b) => a.y - b.y)
             .map((p) => (
               <div key={p.id} className="absolute" style={{ ...emMundo(p.x, p.y), width: `${((p.inimigo ? Math.max(0.95, (1.15 * larguraDoInimigo(p.inimigo)) / 21) : 1.15 * escalaDe(p.quem)) / W) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: 5 + Math.floor(p.y * 10) }}>
                 <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
-                <div className={p.andando || p.inimigo ? 'andar' : 'respirar'}>
+                <div className={p.andando || p.inimigo ? 'andar' : 'respirar'} style={p.id === '__heroi' && s.escondido ? { opacity: 0.45, filter: 'brightness(0.6)' } : undefined}>
                   {p.inimigo ? <InimigoNoMapa id={p.inimigo} espelhar={p.dir !== 'esq'} /> : <Retrato quem={p.quem} espelhar={p.dir === 'esq'} />}
                 </div>
                 {/* O inimigo que te pegou: o "!" bravo em cima dele */}
@@ -252,6 +257,20 @@ export function MundoAberto({
                   <span className="emote-pula absolute -top-[30%] left-1/2 block w-[45%] -translate-x-1/2">
                     <Emote emocao={luta.pelasCostas ? 'surpreso' : 'bravo'} />
                   </span>
+                )}
+                {/* A ronda correndo atrás de você ("!" bravo) ou procurando depois de perder você ("?") */}
+                {luta?.id !== p.id && p.persegue !== undefined && (
+                  <span className="emote-pula absolute -top-[30%] left-1/2 block w-[45%] -translate-x-1/2">
+                    <Emote emocao="bravo" />
+                  </span>
+                )}
+                {p.persegue === undefined && p.perdeu !== undefined && s.tempo < p.perdeu && (
+                  <span className="emote-pula absolute -top-[30%] left-1/2 block w-[45%] -translate-x-1/2">
+                    <Emote emocao="pensando" />
+                  </span>
+                )}
+                {p.id === '__heroi' && s.escondido && mundo.pessoas.some((x) => x.inimigo && !s.vistos.includes(x.id)) && (
+                  <span className="absolute -top-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 font-pixel text-[6px] text-[#a8f0d8] sm:text-[8px]">ESCONDIDO</span>
                 )}
                 {/* O "!" de quando dá para interagir */}
                 {alvo?.tipo === 'pessoa' && alvo.p.id === p.id && (

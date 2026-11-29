@@ -116,9 +116,11 @@ export interface EstadoMundo {
   andando: boolean;
   /** Quem e o que já viu ou falou. */
   vistos: string[];
-  /** Onde cada pessoa está (vai e volta na rota). */
-  pessoas: Record<string, { x: number; y: number; alvo: number; esperaAte: number; dir: Direcao }>;
+  /** Onde cada pessoa está (vai e volta na rota). O inimigo de ronda: até quando PERSEGUE e até quando fica procurando ("?"). */
+  pessoas: Record<string, { x: number; y: number; alvo: number; esperaAte: number; dir: Direcao; persegue?: number; perdeu?: number }>;
   fim: boolean;
+  /** ESCONDIDO (29/11/2026): parado colado num barril, caixote, estante, coluna... a ronda não vê. */
+  escondido?: boolean;
 }
 
 export interface EntradaMundo {
@@ -132,6 +134,14 @@ export interface EntradaMundo {
 }
 
 export const VELOCIDADE_MUNDO = 3.4; // ladrilhos por segundo
+/** A ronda correndo atrás de você: um pouco mais devagar que você (dá para fugir e se esconder). */
+export const VELOCIDADE_PERSEGUE = 2.7;
+/** Onde dá para se esconder: colado num destes (barril, caixote, sucata, barraca, estante, ossos, estátua, coluna, mesa). */
+const ESCONDE = new Set<string>(['b', 'k', 'x', 't', 'E', 'o', 'S', 'p', 'T', 'H']);
+/** Parado aqui, dá para se esconder? (tem um esconderijo colado do lado, em cima ou embaixo) */
+export function esconderijoEm(m: Mundo, x: number, y: number): boolean {
+  return ([[-0.75, -0.15], [0.75, -0.15], [0, -0.8], [0, 0.45]] as const).some(([dx, dy]) => ESCONDE.has(ladrilhoEm(m, x + dx, y + dy)));
+}
 const VELOCIDADE_PESSOA = 1.2;
 const PERTO = 1.25;
 
@@ -197,11 +207,38 @@ export function passoMundo(m: Mundo, s: EstadoMundo, e: EntradaMundo, dt: number
       if (dx && dy && !joystick) dir = dx > 0 ? 'dir' : 'esq';
     }
   }
+  const escondido = !andando && esconderijoEm(m, x, y);
   // As pessoas vão e voltam na rota, com uma pausa em cada ponto.
   const pessoas = { ...s.pessoas };
   if (!parado) {
     for (const p of m.pessoas) {
       const at = pessoas[p.id]!;
+      // A RONDA QUE PERSEGUE (29/11/2026): viu você, corre atrás; perde você se você se esconder, correr longe
+      // ou demorar demais (aí fica procurando um pouco e volta para a ronda).
+      if (p.inimigo && !s.vistos.includes(p.id)) {
+        const hx = x - at.x;
+        const hy = y - at.y;
+        const d = Math.hypot(hx, hy);
+        if (at.persegue !== undefined) {
+          if ((escondido && d > 1.2) || tempo > at.persegue || d > 7) {
+            pessoas[p.id] = { ...at, persegue: undefined, perdeu: tempo + 1600, esperaAte: tempo + 1600 };
+            continue;
+          }
+          const passo = Math.min(d, VELOCIDADE_PERSEGUE * seg);
+          let nx = at.x;
+          let ny = at.y;
+          if (d > 0 && livre(m, at.x + (hx / d) * passo, at.y)) nx += (hx / d) * passo;
+          if (d > 0 && livre(m, nx, at.y + (hy / d) * passo)) ny += (hy / d) * passo;
+          pessoas[p.id] = { ...at, x: nx, y: ny, dir: Math.abs(hx) > Math.abs(hy) ? (hx > 0 ? 'dir' : 'esq') : hy > 0 ? 'baixo' : 'cima' };
+          continue;
+        }
+        const [fx, fy] = { cima: [0, -1], baixo: [0, 1], esq: [-1, 0], dir: [1, 0] }[at.dir];
+        const olhando = d > 0 ? (hx * fx! + hy * fy!) / d : 1;
+        if (!escondido && d < 3 && olhando > 0.9 && tempo >= (at.perdeu ?? 0)) {
+          pessoas[p.id] = { ...at, persegue: tempo + 6000 };
+          continue;
+        }
+      }
       if (p.rota.length < 2 || tempo < at.esperaAte || s.vistos.includes(p.id)) continue;
       // Perto do gladiador, a pessoa para e olha para ele (o inimigo de ronda não: segue a ronda).
       if (!p.inimigo && Math.hypot(at.x - x, at.y - y) < PERTO + 0.4) continue;
@@ -219,7 +256,7 @@ export function passoMundo(m: Mundo, s: EstadoMundo, e: EntradaMundo, dt: number
       pessoas[p.id] = { ...at, x: at.x + (ddx / d) * passo, y: at.y + (ddy / d) * passo, dir: Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : ddy > 0 ? 'baixo' : 'cima' };
     }
   }
-  let r: EstadoMundo = { ...s, tempo, x, y, dir, andando, pessoas };
+  let r: EstadoMundo = { ...s, tempo, x, y, dir, andando, pessoas, escondido };
   // A saída: pisou nela com tudo o que precisava visto.
   if (ladrilhoEm(m, x, y - 0.1) === 'P' && saidaAbertaMundo(m, r)) r = { ...r, fim: true };
   return r;
@@ -246,7 +283,8 @@ export function pertoDe(m: Mundo, s: EstadoMundo): { tipo: 'coisa'; c: Coisa } |
 
 /**
  * Algum inimigo de ronda pegou o gladiador? Encostou (de frente ou de lado: ele te viu; por
- * trás: ATAQUE SURPRESA, você começa com vantagem) ou te viu na frente dele, até 3 ladrilhos.
+ * trás: ATAQUE SURPRESA, você começa com vantagem). Desde 29/11/2026, ver de longe não começa o duelo:
+ * ele PERSEGUE (passoMundo) e só pega encostando. Escondido, a ronda passa do lado sem te pegar.
  */
 export function inimigoQueViu(m: Mundo, s: EstadoMundo): { id: string; inimigo: string; pelasCostas: boolean } | null {
   const frente = { cima: [0, -1], baixo: [0, 1], esq: [-1, 0], dir: [1, 0] } as const;
@@ -258,8 +296,8 @@ export function inimigoQueViu(m: Mundo, s: EstadoMundo): { id: string; inimigo: 
     const d = Math.hypot(dx, dy);
     const [fx, fy] = frente[at.dir];
     const olhando = d > 0 ? (dx * fx + dy * fy) / d : 1;
-    if (d < 0.85) return { id: p.id, inimigo: p.inimigo, pelasCostas: olhando < -0.3 };
-    if (d < 3 && olhando > 0.9) return { id: p.id, inimigo: p.inimigo, pelasCostas: false };
+    const correndo = at.persegue !== undefined;
+    if (d < 0.85 && (correndo || !s.escondido)) return { id: p.id, inimigo: p.inimigo, pelasCostas: !correndo && olhando < -0.3 };
   }
   return null;
 }

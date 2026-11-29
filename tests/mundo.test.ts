@@ -1,4 +1,4 @@
-import { inimigoQueViu, ladrilhoEm, livre, marcarVisto, vencerInimigo, novoMundo, passoMundo, pertoDe, saidaAbertaMundo, type EntradaMundo } from '@/game/historia/mundo';
+import { esconderijoEm, inimigoQueViu, ladrilhoEm, livre, marcarVisto, vencerInimigo, novoMundo, passoMundo, pertoDe, saidaAbertaMundo, type EntradaMundo } from '@/game/historia/mundo';
 import { MAPAS, MUNDOS, mundoDoExplorar, mundoDoLudus } from '@/game/historia/mundos';
 import { CAPITULOS } from '@/game/historia/roteiro';
 import { CAP_SECRETO } from '@/game/historia/roteiro4';
@@ -110,10 +110,30 @@ describe('os inimigos de ronda', () => {
     expect(rato.inimigo).toBe('rato-engrenagem');
   });
 
-  it('na frente dele, até 3 ladrilhos: ele te vê; longe ou atrás: não', () => {
-    expect(inimigoQueViu(m, comRato(16.5, 6.8, 'dir'))?.pelasCostas).toBe(false);
-    expect(inimigoQueViu(m, comRato(16.5, 6.8, 'esq'))).toBeNull();
-    expect(inimigoQueViu(m, comRato(19.5, 6.8, 'dir'))).toBeNull();
+  it('na frente dele, até 3 ladrilhos: ele te vê e CORRE ATRÁS; longe ou atrás: não', () => {
+    const viu = passoMundo(m, comRato(16.5, 6.8, 'dir'), nada, 16);
+    expect(viu.pessoas[rato.id]!.persegue).toBeDefined();
+    expect(inimigoQueViu(m, viu)).toBeNull(); // ver de longe ainda não é duelo
+    expect(passoMundo(m, comRato(16.5, 6.8, 'esq'), nada, 16).pessoas[rato.id]!.persegue).toBeUndefined();
+    expect(passoMundo(m, comRato(19.5, 6.8, 'dir'), nada, 16).pessoas[rato.id]!.persegue).toBeUndefined();
+  });
+  it('a ronda corre atrás e pega quem fica parado longe de esconderijo', () => {
+    let s = passoMundo(m, comRato(16.5, 6.8, 'dir'), nada, 16);
+    for (let k = 0; k < 120 && !inimigoQueViu(m, s); k++) s = passoMundo(m, s, nada, 16);
+    expect(inimigoQueViu(m, s)?.pelasCostas).toBe(false);
+  });
+  it('escondido (parado colado num esconderijo), a ronda perde você', () => {
+    // acha um lugar livre colado num esconderijo neste mapa
+    let lugar: [number, number] | null = null;
+    for (let yy = 1; yy < m.mapa.length && !lugar; yy++) for (let xx = 1; xx < m.mapa[0]!.length && !lugar; xx++) if (livre(m, xx + 0.5, yy + 0.8) && esconderijoEm(m, xx + 0.5, yy + 0.8)) lugar = [xx + 0.5, yy + 0.8];
+    expect(lugar).not.toBeNull();
+    const [ex, ey] = lugar!;
+    const s0 = novoMundo(m);
+    const s = { ...s0, x: ex, y: ey, pessoas: { ...s0.pessoas, [rato.id]: { ...s0.pessoas[rato.id]!, x: ex + 3, y: ey, persegue: 99999 } } };
+    const r = passoMundo(m, s, nada, 16);
+    expect(r.escondido).toBe(true);
+    expect(r.pessoas[rato.id]!.persegue).toBeUndefined();
+    expect(r.pessoas[rato.id]!.perdeu).toBeDefined();
   });
 
   it('encostar por trás é ataque surpresa; venceu, ele some', () => {
