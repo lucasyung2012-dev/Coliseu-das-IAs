@@ -802,7 +802,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
             if (q.tipo === 'tiro')
               return (
-                <span key={q.id} className="absolute block w-[3%]" style={{ ...estilo, rotate: q.gravidade ? `${Math.atan2(-q.vy, q.vx) * (180 / Math.PI)}deg` : q.vx < 0 ? '180deg' : undefined }}>
+                <span
+                  key={q.id}
+                  className={`absolute block ${q.acertou.includes('segue') ? 'w-[4.5%]' : 'w-[3%]'}`}
+                  style={{
+                    ...estilo,
+                    rotate: q.gravidade ? `${Math.atan2(-q.vy, q.vx) * (180 / Math.PI)}deg` : q.vx < 0 ? '180deg' : undefined,
+                    // os orbes que seguem (Eclipse): brilham em roxo para dar para ver no escuro
+                    filter: q.acertou.includes('segue') ? `drop-shadow(0 0 1.4vmin #c8a0ff) brightness(${1.4 + 0.4 * Math.sin(t * 12)})` : undefined,
+                  }}
+                >
                   <DesenhoForma forma={q.forma ?? 'bola'} />
                 </span>
               );
