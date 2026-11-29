@@ -268,3 +268,31 @@ describe('as lutas da história na luta de ação', () => {
     expect(s.fim).toBe('vitoria');
   });
 });
+
+describe('os chefões da história na luta de ação', () => {
+  it('o duelo começa com o chefão enfraquecido e na fase certa', () => {
+    const def = INIMIGOS['censor-tita']!;
+    const s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [def], vidaInicial: 0.5 });
+    const i = s.inimigos[0]!;
+    expect(i.vida).toBe(Math.round(i.vidaMax * 0.5));
+    if (def.trocaDeFase?.length) expect(i.fase).toBeGreaterThan(0);
+  });
+  it('o Leão Mecânico da história é o Leão feito à mão', () => {
+    const s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS['leao-mecanico']!] });
+    expect(s.inimigos[0]!.tipo).toBe('leao');
+  });
+  it('o chefão não fica tonto com golpe comum, mas cansa sozinho de vez em quando', () => {
+    const def = Object.values(INIMIGOS).find((d) => d.chefao && d.id !== 'leao-mecanico')!;
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [def] });
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, estado: 'anda' as const, estadoAte: 99 })) };
+    const depois = rodar(tocar(s), {}, 0.3);
+    expect(depois.inimigos[0]!.estado).not.toBe('atordoado');
+    let longo = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [def], treino: true });
+    let cansou = false;
+    for (let k = 0; k < 40 && !cansou; k++) {
+      longo = rodar(longo, {}, 0.5);
+      cansou = longo.eventos.some((ev) => ev.tipo === 'cansado');
+    }
+    expect(cansou).toBe(true);
+  });
+});

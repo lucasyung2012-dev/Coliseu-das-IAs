@@ -3,6 +3,7 @@ import type { Quem } from '@/game/acao/golpes';
 import { novaLutaHistoria } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import type { AtributosLuta, EventoLuta } from '@/game/historia/luta';
+import { CORES_NOTA, FRASES_NOTA, NOMES_NOTA, notaDosPontos, pontosDaLuta } from '@/game/historia/notas';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import { Falas, Palco } from '../coliseu/Cenas';
 import { ArenaAcao } from './LutaAcao';
@@ -41,6 +42,8 @@ export function LutaAcaoHistoria({
   antes,
   depois,
   treino,
+  vidaInicial,
+  quedasAntes = 0,
   onVitoria,
   onFim,
 }: {
@@ -52,10 +55,16 @@ export function LutaAcaoHistoria({
   antes?: Fala[];
   depois?: Fala[];
   treino?: { evento: EventoLuta['tipo']; quantos: number; rotulo: string };
-  onVitoria?: (pecas: number) => void;
+  /** Duelo do chefão: ele começa já enfraquecido (a armadura caiu na primeira etapa). */
+  vidaInicial?: number;
+  /** Quantas vezes caiu na primeira etapa (entra na nota da plateia). */
+  quedasAntes?: number;
+  onVitoria?: (pecas: number, nota?: number) => void;
   onFim: () => void;
 }) {
-  const [fase, setFase] = useState<'antes' | 'luta' | 'depois'>(antes?.length ? 'antes' : 'luta');
+  const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
+  const [nota, setNota] = useState<number | null>(null);
+  const [quedas, setQuedas] = useState(quedasAntes);
   const def = INIMIGOS[inimigo];
   const quem: Quem = (TRES as string[]).includes(heroi) ? (heroi as Quem) : 'cassius';
 
@@ -63,6 +72,24 @@ export function LutaAcaoHistoria({
     return (
       <Palco lugar={lugar}>
         <Falas falas={antes} onFim={() => setFase('luta')} />
+      </Palco>
+    );
+  // A NOTA DA PLATEIA (só nos chefões): a vida que sobrou, a rapidez, as defesas perfeitas e as quedas.
+  if (fase === 'nota' && nota !== null)
+    return (
+      <Palco lugar={lugar}>
+        <button
+          type="button"
+          className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-2 bg-black/60 p-4 text-center"
+          onClick={() => (depois?.length ? setFase('depois') : onFim())}
+        >
+          <span className="font-pixel text-[10px] text-white/70 sm:text-xs">A PLATEIA</span>
+          <span className="font-pixel text-xl sm:text-4xl" style={{ color: CORES_NOTA[nota - 1], textShadow: '3px 3px 0 #000' }}>
+            {NOMES_NOTA[nota - 1]}
+          </span>
+          <span className="max-w-md text-sm text-white/85">{FRASES_NOTA[nota - 1]}</span>
+          <span className="font-pixel text-[9px] text-[#f2c14e]">toque para continuar ▶</span>
+        </button>
       </Palco>
     );
   if (fase === 'depois' && depois?.length)
@@ -83,13 +110,20 @@ export function LutaAcaoHistoria({
           defesa: atributos.defesa,
           treino: !!treino,
           escuro: !!def?.escuro,
+          vidaInicial,
         })
       }
+      onCaiu={() => setQuedas((q) => q + 1)}
       lugar={lugar}
       objetivo={treino ? { eventos: EVENTOS_DO_TREINO[treino.evento] ?? ['acerto'], quantos: treino.quantos, rotulo: treino.rotulo } : undefined}
-      onFim={() => {
-        if (!treino) onVitoria?.(def?.pecas ?? (def?.chefao ? 6 : 2));
-        if (depois?.length) setFase('depois');
+      onFim={(r) => {
+        if (treino) return depois?.length ? setFase('depois') : onFim();
+        const n = def?.chefao ? notaDosPontos(pontosDaLuta({ vidaPct: r.vidaPct, segundos: r.segundos, perfeitas: r.perfeitas, quedas })) : undefined;
+        onVitoria?.(def?.pecas ?? (def?.chefao ? 6 : 2), n);
+        if (n) {
+          setNota(n);
+          setFase('nota');
+        } else if (depois?.length) setFase('depois');
         else onFim();
       }}
     />

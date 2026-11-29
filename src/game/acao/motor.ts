@@ -96,6 +96,8 @@ export interface Generico {
   vel: number;
   tamanho: number;
   escudo: boolean;
+  /** Chefão: não fica tonto com golpe comum; cansa depois da corrida e a cada 4 golpes (aí o dano entra 50% mais). */
+  chefe: boolean;
   /** Os golpes de cada fase (o chefão troca de fase em `trocas`). */
   fases: AtaqueGenerico[][];
   trocas: number[];
@@ -103,6 +105,8 @@ export interface Generico {
 export const VIDA_DA_HISTORIA = 3.2;
 
 export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera = 1.4): Inimigo {
+  // O Leão Mecânico tem a versão de ação feita à mão (bote, rugido, investida, garra que quebra).
+  if (def.id === 'leao-mecanico') return { ...novoInimigo('leao', x, id, espera), fase: 0, garraDano: 0, garraQuebrada: false };
   const fases = def.fases.map((f) =>
     f.ataques.map((a) => ({
       tipo: a.tipo === 'corpo' ? ('soco' as const) : a.tipo,
@@ -117,7 +121,7 @@ export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera
     vida,
     vidaMax: vida,
     fase: 0,
-    gen: { defId: def.id, nome: def.nome, vel: def.chefao ? 1.8 : 1.5, tamanho: def.chefao ? 3.2 : 2, escudo: !!def.escudoGigante, fases, trocas: def.trocaDeFase ?? [] },
+    gen: { defId: def.id, nome: def.nome, vel: def.chefao ? 1.8 : 1.5, tamanho: def.chefao ? 3.2 : 2, escudo: !!def.escudoGigante, chefe: !!def.chefao, fases, trocas: def.trocaDeFase ?? [] },
   };
 }
 /**
@@ -294,7 +298,7 @@ function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, v
 }
 
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
-export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean }): EstadoAcao {
+export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number }): EstadoAcao {
   const s = novaLutaAcao(o.quem, 'ondas');
   const vida = Math.round((o.vida ?? 100) * 1.2);
   return {
@@ -302,7 +306,15 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     modo: 'historia',
     equipe: o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe],
     heroi: { ...s.heroi, vida, vidaMax: vida },
-    inimigos: o.inimigos.map((d, k) => inimigoDaHistoria(d, 11 + k * 1.8, `${d.id}-${k}`, 1.4 + k * 0.5)),
+    inimigos: o.inimigos.map((d, k) => {
+      const i = inimigoDaHistoria(d, 11 + k * 1.8, `${d.id}-${k}`, 1.4 + k * 0.5);
+      // O duelo do chefão começa com ele já enfraquecido (a armadura caiu na primeira etapa), na fase certa.
+      if (o.vidaInicial === undefined || o.vidaInicial >= 1) return i;
+      const vida = Math.round(i.vidaMax * o.vidaInicial);
+      const fr = vida / i.vidaMax;
+      const fase = i.gen ? Math.min(i.gen.fases.length - 1, i.gen.trocas.filter((lim) => fr <= lim).length) : fr <= 0.33 ? 2 : fr <= 0.66 ? 1 : 0;
+      return { ...i, vida, fase };
+    }),
     mult: { dano: 1 + ((o.forca ?? 1) - 1) * 0.2, defesa: 1 + ((o.defesa ?? 1) - 1) * 0.15 },
     naoPerde: !!o.treino,
     escuro: !!o.escuro,
@@ -346,6 +358,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     h.animo = Math.min(ANIMO_MAX, h.animo + 2);
     return;
   }
+  if (i.gen?.chefe && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
   if (i.tipo === 'leao') {
     if (i.estado === 'atordoado') dano = Math.round(dano * 1.5);
     if (deFrente && !i.noAr && !i.garraQuebrada) {
@@ -383,8 +396,8 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     evento(s, 'cego', i.x, 2.2);
   }
   if (i.tipo === 'boneco') i.vida = i.vidaMax;
-  else if (i.tipo === 'leao') {
-    /* o chefão não fica tonto com golpe: só cansa depois do bote e da investida */
+  else if (i.tipo === 'leao' || i.gen?.chefe) {
+    /* o chefão não fica tonto com golpe: só cansa (depois do bote, da investida, ou de vários golpes) */
   } else if (i.estado !== 'ataca') {
     i.estado = 'atordoado';
     i.estadoAte = s.t + g.atordoa;
@@ -719,7 +732,7 @@ function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number) {
     i.acertou = false;
     i.vx = 0;
     i.comboResta = proximo.combo - 1;
-    i.estadoAte = s.t + proximo.aviso;
+    i.estadoAte = s.t + proximo.aviso * (1 - 0.12 * (i.fase ?? 0));
     i.vez += 1;
     return;
   }
@@ -770,6 +783,14 @@ function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number) {
       i.estado = 'aviso';
       i.estadoAte = s.t + 0.32;
       i.acertou = false;
+      return;
+    }
+    const corrida = i.ataque === 'investida';
+    if (gen.chefe && (corrida || i.vez % 4 === 0)) {
+      i.estado = 'atordoado';
+      i.ataque = null;
+      i.estadoAte = s.t + (corrida ? 1.3 : 1.1);
+      evento(s, 'cansado', i.x, 3);
       return;
     }
     i.estado = 'anda';

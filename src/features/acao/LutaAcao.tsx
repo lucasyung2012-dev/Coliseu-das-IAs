@@ -137,17 +137,20 @@ export interface PropsArena {
   /** Treino: o que precisa fazer (os eventos que contam) e quantas vezes. */
   objetivo?: { eventos: string[]; quantos: number; rotulo: string };
   /** Venceu (ou terminou o treino): quanto tempo levou. */
-  onFim?: (segundos: number) => void;
+  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number }) => void;
+  /** Caiu e vai tentar de novo (conta para a nota da plateia). */
+  onCaiu?: () => void;
 }
 
 export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsArena = {}) {
   const [estado, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   const historia = !!inicial;
   const [feitos, setFeitos] = useState(0);
+  const perfeitas = useRef(0);
   const spritesGen = useRef(new Map<string, EstadoLuta>());
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA });
   const [pausado, setPausado] = useState(false);
@@ -206,6 +209,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim }: PropsArena = {}) 
       if (ev.id <= vistos.current) continue;
       const som = SONS[ev.tipo];
       if (som) tocar(som);
+      if (ev.tipo === 'perfeito') perfeitas.current += 1;
       if (objetivo) {
         const chave = ev.tipo === 'golpe' ? `golpe:${ev.texto}` : ev.tipo;
         if (objetivo.eventos.includes(chave)) setFeitos((n) => n + 1);
@@ -401,7 +405,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim }: PropsArena = {}) 
             PRÓXIMO: {Math.abs(h.x - i.x) > 3 || i.vez % 3 === 2 ? 'FOGO' : 'SOCO'}
           </span>
         )}
-        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.8vmin] text-[#ffe08a]">{i.tipo === 'leao' ? 'CANSADO! BATA AGORA!' : 'TONTO'}</span>}
+        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.8vmin] text-[#ffe08a]">{i.tipo === 'leao' || i.gen?.chefe ? 'CANSADO! BATA AGORA!' : 'TONTO'}</span>}
       </div>
     );
   };
@@ -658,12 +662,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim }: PropsArena = {}) 
           </div>
           <div className="flex w-[30%] flex-col gap-[0.6vmin] rounded-lg bg-black/55 p-[1%]">
             <span className="flex justify-between font-pixel text-[1.8vmin] text-[#ff8a6a]">
-              <span className="text-white/60">{modo === 'chefe' ? `FASE ${faseChefe + 1}/3` : historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
-              <span>{modo === 'chefe' ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
+              <span className="text-white/60">{modo === 'chefe' || chefe ? `FASE ${faseChefe + 1}/3` : historia && lutadores[0]?.gen?.trocas.length ? `FASE ${(lutadores[0].fase ?? 0) + 1}/${lutadores[0].gen.fases.length}` : historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
+              <span>{modo === 'chefe' || chefe ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
             </span>
             <div className="relative">
               {barra(vidaInimigos, vidaMaxInimigos, modo === 'chefe' ? '#ff3a2a' : '#ff5a3a')}
-              {modo === 'chefe' && [33, 66].map((m) => <span key={m} className="absolute top-0 block h-full w-[0.4vmin] bg-white/80" style={{ left: `${m}%` }} />)}
+              {(modo === 'chefe' || chefe ? [33, 66] : (lutadores[0]?.gen?.trocas ?? []).map((x) => x * 100)).map((m) => <span key={m} className="absolute top-0 block h-full w-[0.4vmin] bg-white/80" style={{ left: `${m}%` }} />)}
             </div>
             {chefe?.garraQuebrada && <span className="text-right font-pixel text-[1.4vmin] text-[#9fe85a]">GARRA QUEBRADA</span>}
             {estado.memoria.aprendidos.length > 0 && <span className="text-right font-pixel text-[1.4vmin] text-[#ff8a6a]">APRENDEU: {estado.memoria.aprendidos.map((r) => (r === 'golpe' ? 'SEQUÊNCIA' : r === 'especial' ? 'ESPECIAL' : golpeDe(h, r as Momento).nome)).join(', ')}</span>}
@@ -731,7 +735,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim }: PropsArena = {}) 
         {objetivo && feitos >= objetivo.quantos && !estado.fim && (
           <div className="absolute inset-0 z-[61] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
             <p className="font-pixel text-[5vmin] text-[#9fe85a]">TREINO FEITO!</p>
-            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => onFim?.(estado.t)}>
+            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current })}>
               CONTINUAR ▶
             </button>
           </div>
@@ -810,12 +814,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim }: PropsArena = {}) 
               className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]"
               onClick={() => {
                 if (historia && estado.fim === 'vitoria') {
-                  onFim?.(estado.t);
+                  onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current });
                   return;
                 }
                 if (estado.fim) {
+                  if (estado.fim === 'derrota') onCaiu?.();
                   vistos.current = 0;
                   setFeitos(0);
+                  perfeitas.current = 0;
                   setEstado(inicial ? inicial() : novaLutaAcao(h.quem, modo === 'chefe' ? 'chefe' : 'ondas'));
                 }
                 setPausado(false);

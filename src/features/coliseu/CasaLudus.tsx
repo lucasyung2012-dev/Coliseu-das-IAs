@@ -12,6 +12,8 @@ import { tocar } from '@/ui/somHistoria';
 import { ChefaoEmEtapas } from './ChefaoEmEtapas';
 import { LutaHistoria } from './Luta';
 import { Ludus } from './Ludus';
+import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
+import { lutaAcaoLigada } from '../acao/modoLuta';
 
 /**
  * O LUDUS COMO CASA (24/11/2026, combinado com o Lucas): depois do Encontro, o Ludus é a casa
@@ -129,7 +131,22 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
         def={def}
         heroi={heroi}
         antes={[{ quem: 'brutus', texto: 'REVANCHE! A plateia quer ver de novo. Aqui só vale a nota.', jeito: 'grito' }]}
-        duelo={(quedas) => (
+        duelo={(quedas) =>
+          lutaAcaoLigada() ? (
+            <LutaAcaoHistoria
+              lugar={def.arena.lugar}
+              inimigo={lutando}
+              heroi={heroi}
+              equipe={['cassius', 'octavius', 'helios']}
+              atributos={equipe[heroi as 'cassius'] ?? atributosDoSave(save)}
+              antes={[{ quem: heroi, texto: 'Mais uma vez. Agora pela plateia.' }]}
+              depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver o que a plateia achou desta vez.' }]}
+              vidaInicial={def.vidaNoDuelo}
+              quedasAntes={quedas}
+              onVitoria={(_pecas, nota) => onGravar(guardarNota(save, lutando, nota))}
+              onFim={() => setLutando(null)}
+            />
+          ) : (
           <LutaHistoria
             lugar={def.arena.lugar}
             inimigo={lutando}
@@ -144,7 +161,8 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
             onVitoria={(_pecas, nota) => onGravar(guardarNota(save, lutando, nota))}
             onFim={() => setLutando(null)}
           />
-        )}
+          )
+        }
       />
     );
   }

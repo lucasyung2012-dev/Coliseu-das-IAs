@@ -680,7 +680,22 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         def={chefe}
         heroi={heroi}
         antes={[{ quem: heroi, texto: `Primeiro, a armadura. ${chefe.dica}` }, ...(FALA_HABILIDADE[heroi] ? [{ quem: heroi, texto: FALA_HABILIDADE[heroi]! }] : [])]}
-        duelo={(quedas) => (
+        duelo={(quedas) =>
+          lutaAcaoLigada() ? (
+            <LutaAcaoHistoria
+              lugar={cena.lugar}
+              inimigo={cena.inimigo}
+              heroi={heroi}
+              equipe={equipe ? (Object.keys(equipe) as Quem[]) : [heroi as Quem]}
+              atributos={equipe?.[heroi as 'cassius'] ?? atributos}
+              antes={[{ quem: heroi, texto: 'A armadura caiu. Agora é cara a cara!', jeito: 'grito' }, ...(cena.antes ?? [])]}
+              depois={cena.depois}
+              vidaInicial={chefe.vidaNoDuelo}
+              quedasAntes={quedas}
+              onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
+              onFim={() => proxima()}
+            />
+          ) : (
           <LutaHistoria
             quedasAntes={quedas}
             explicarNota={!save.notaVista}
@@ -697,7 +712,8 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
             onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
             onFim={() => proxima()}
           />
-        )}
+          )
+        }
       />
     );
   }
