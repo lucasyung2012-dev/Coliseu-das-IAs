@@ -1,4 +1,4 @@
-import { vestir, ARVORES, comprarNo, ganharRara, nivelDe, PARA_O_FINAL, podeComprar, poderesDe, PRECO, rarasDoPassado, rarasLivres, trocarEscolha, NOME_DA_RARA } from '@/game/historia/arvore';
+import { equiparEmblema, vestir, ARVORES, comprarNo, ganharRara, nivelDe, PARA_O_FINAL, podeComprar, poderesDe, PRECO, rarasDoPassado, rarasLivres, trocarEscolha, NOME_DA_RARA } from '@/game/historia/arvore';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { INIMIGOS } from '@/game/historia/inimigos';
 
@@ -74,5 +74,27 @@ describe('vestir a peça do chefão (29/11/2026)', () => {
   });
   it('só veste peça que já ganhou', () => {
     expect(vestir(base, 'cassius', 'nucleo').vestidas).toBeUndefined();
+  });
+});
+
+describe('os emblemas (29/11/2026)', () => {
+  const base = { ...criarSaveUnica(), raras: ['fornalha', 'leao-mecanico', 'nucleo', 'fornalha+'] } as SaveHistoria;
+  it('cada gladiador equipa até 2; o terceiro tira o mais antigo', () => {
+    let s = equiparEmblema(base, 'cassius', 'fornalha');
+    s = equiparEmblema(s, 'cassius', 'leao-mecanico');
+    s = equiparEmblema(s, 'cassius', 'nucleo');
+    expect(s.emblemas?.cassius).toEqual(['leao-mecanico', 'nucleo']);
+  });
+  it('um emblema fica em um gladiador só, e a peça da revanche não é emblema', () => {
+    let s = equiparEmblema(base, 'cassius', 'fornalha');
+    s = equiparEmblema(s, 'helios', 'fornalha');
+    expect(s.emblemas?.cassius).toEqual([]);
+    expect(s.emblemas?.helios).toEqual(['fornalha']);
+    expect(equiparEmblema(base, 'cassius', 'fornalha+')).toBe(base);
+  });
+  it('o emblema equipado vira poder na luta', () => {
+    const s = equiparEmblema(base, 'octavius', 'fornalha');
+    expect(poderesDe(s).octavius.poderes).toContain('emblema.fornalha');
+    expect(poderesDe(s).cassius.poderes).not.toContain('emblema.fornalha');
   });
 });

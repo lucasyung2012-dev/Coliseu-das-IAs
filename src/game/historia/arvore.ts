@@ -204,7 +204,11 @@ export function poderesDe(s: SaveHistoria): Record<Quem, { nivel: number; podere
   const a = arvoreDo(s);
   const de = (quem: Quem) => ({
     nivel: nivelDe(s, quem),
-    poderes: a.nos.filter((id) => quemDe(id) === quem).map((id) => (noDe(id)?.opcoes ? `${id}${a.escolhas[id] ?? 'a'}` : id)),
+    poderes: [
+      ...a.nos.filter((id) => quemDe(id) === quem).map((id) => (noDe(id)?.opcoes ? `${id}${a.escolhas[id] ?? 'a'}` : id)),
+      // os emblemas equipados viram poderes também ("emblema.fornalha")
+      ...(s.emblemas?.[quem] ?? []).filter((r) => (s.raras ?? []).includes(r)).map((r) => `emblema.${r}`),
+    ],
   });
   return { cassius: de('cassius'), octavius: de('octavius'), helios: de('helios') };
 }
@@ -261,4 +265,41 @@ export function vestir(s: SaveHistoria, quem: Quem, rara: string): SaveHistoria 
     v[quem] = rara;
   }
   return { ...s, vestidas: v };
+}
+
+/**
+ * OS EMBLEMAS (29/11/2026, no jeito dos amuletos do Hollow Knight): cada peça rara de chefão também é um
+ * EMBLEMA com um poder. Cada gladiador equipa até 2; um emblema só pode estar em um gladiador por vez.
+ * (A peça "+" da revanche não é emblema: ela vale para a forja.)
+ */
+export const MAX_EMBLEMAS = 2;
+export const EMBLEMAS: Record<string, string> = {
+  fornalha: 'O golpe forte bate 20% mais.',
+  arquivista: 'A defesa perfeita dá mais Ânimo.',
+  'pretor-de-aco': 'Você recebe 10% menos dano.',
+  'leao-mecanico': 'O golpe correndo bate 25% mais.',
+  'censor-tita': 'O especial bate 20% mais.',
+  'almirante-ferrugem': 'A esquiva gasta menos fôlego.',
+  'feitor-tambor': 'O terceiro golpe da sequência bate 20% mais.',
+  cobrador: 'As peças vêm de mais longe (ímã maior).',
+  'almirante-aco': 'As coisas do cenário machucam 30% mais.',
+  leviata: 'Mais vida no começo da luta.',
+  'censor-tita-octavius': 'O golpe no ar bate 20% mais.',
+  eclipse: 'A defesa perfeita deixa quem atacou cego.',
+  'cacador-sombras': 'Golpe pelas costas bate 30% mais.',
+  'guardiao-aqueduto': 'O fôlego volta mais rápido.',
+  'sibila-corrompida': 'Tiros e o cenário machucam 15% menos.',
+  'gigante-sombras': 'Com pouca vida, você bate 20% mais.',
+  'censor-tita-helios': 'O contra-ataque (devolver) bate 25% mais.',
+  nucleo: 'Todo golpe bate 6% mais.',
+};
+/** Equipa (ou tira) o emblema no gladiador. Com 2 já equipados, o mais antigo sai. */
+export function equiparEmblema(s: SaveHistoria, quem: Quem, rara: string): SaveHistoria {
+  if (!EMBLEMAS[rara] || !(s.raras ?? []).includes(rara)) return s;
+  const e: Partial<Record<Quem, string[]>> = {};
+  for (const q of ['cassius', 'octavius', 'helios'] as Quem[]) e[q] = (s.emblemas?.[q] ?? []).filter((r) => r !== rara || q === quem);
+  const meus = e[quem]!;
+  if (meus.includes(rara)) e[quem] = meus.filter((r) => r !== rara);
+  else e[quem] = [...meus, rara].slice(-MAX_EMBLEMAS);
+  return { ...s, emblemas: e };
 }

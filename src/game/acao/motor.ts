@@ -512,7 +512,8 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
   const s = novaLutaAcao(o.quem, 'ondas');
   const equipe = o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe];
   const nivelMedio = equipe.reduce((n, q) => n + (o.arvore?.[q]?.nivel ?? 0), 0) / Math.max(1, equipe.length);
-  const vida = Math.round((o.vida ?? 100) * 1.2 + 6 * nivelMedio);
+  const leviata = equipe.some((q) => o.arvore?.[q]?.poderes.includes('emblema.leviata'));
+  const vida = Math.round((o.vida ?? 100) * 1.2 + 6 * nivelMedio + (leviata ? 12 : 0));
   return {
     ...s,
     modo: 'historia',
@@ -581,6 +582,17 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   if (tem(s, 'cassius.livros.3') && i.estado === 'atordoado') dano *= 1.3;
   if (tem(s, 'octavius.tridente.3') && s.t < i.presoAte) dano *= 1.5;
   if (tem(s, 'cassius.escudo.3') && resposta === 'forte') g = { ...g, empurra: g.empurra * 2, atordoa: g.atordoa + 0.4 };
+  // OS EMBLEMAS (29/11/2026): as peças raras equipadas
+  if (resposta === 'forte' && tem(s, 'emblema.fornalha')) dano *= 1.2;
+  if (resposta === 'correndo' && tem(s, 'emblema.leao-mecanico')) dano *= 1.25;
+  if (resposta === 'especial' && tem(s, 'emblema.censor-tita')) dano *= 1.2;
+  if (resposta === 'cenario' && tem(s, 'emblema.almirante-aco')) dano *= 1.3;
+  if (resposta === 'ar' && tem(s, 'emblema.censor-tita-octavius')) dano *= 1.2;
+  if (resposta === 'devolver' && tem(s, 'emblema.censor-tita-helios')) dano *= 1.25;
+  if (h.golpe?.momento === 'seq3' && tem(s, 'emblema.feitor-tambor')) dano *= 1.2;
+  if (tem(s, 'emblema.cacador-sombras') && Math.sign(h.x - i.x) !== i.dir) dano *= 1.3;
+  if (tem(s, 'emblema.gigante-sombras') && h.vida < h.vidaMax * 0.3) dano *= 1.2;
+  if (tem(s, 'emblema.nucleo')) dano *= 1.06;
   // PERFURAR (Helios): a lança passa por qualquer escudo e armadura
   const perfura = tem(s, 'helios.lanca.3') && resposta !== 'cenario';
   const guarda = perfura ? 'especial' : resposta;
@@ -933,6 +945,11 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
         de.cego += 1;
         evento(s, 'cego', de.x, 2.2);
       }
+      if (tem(s, 'emblema.arquivista')) h.animo = Math.min(ANIMO_MAX, h.animo + 8);
+      if (de && tem(s, 'emblema.eclipse')) {
+        de.cego += 1;
+        evento(s, 'cego', de.x, 2.2);
+      }
       evento(s, 'perfeito', h.x, 2.4, h.cargas);
       return 'falhou';
     }
@@ -954,6 +971,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     if (h.vida <= 0) s.fim = 'derrota';
     return 'falhou';
   }
+  if (tem(s, 'emblema.pretor-de-aco')) dano *= 0.9;
+  if (!de && tem(s, 'emblema.sibila-corrompida')) dano *= 0.85;
   const real = Math.round((dano * d.fragil) / s.mult.defesa);
   h.vida = Math.max(s.naoPerde ? 1 : 0, h.vida - real);
   h.feridoAte = s.t + 0.3;
@@ -1711,7 +1730,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const g0 = GLADIADORES_ACAO[h.quem];
 
   // Esquiva: cada um do seu jeito.
-  const custoEsquiva = tem(s, 'helios.sombra.1') ? 9 : 18;
+  const custoEsquiva = (tem(s, 'helios.sombra.1') ? 9 : 18) - (tem(s, 'emblema.almirante-ferrugem') ? 5 : 0);
   if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && h.folego >= custoEsquiva) {
     h.folego -= custoEsquiva;
     // SOMBRA FALSA: quem está perto ataca a sombra e erra
@@ -1858,7 +1877,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       }
     }
   }
-  if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * dt);
+  if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * (tem(s, 'emblema.guardiao-aqueduto') ? 1.35 : 1) * dt);
 
   for (const i of s.inimigos) passoInimigo(s, i, dt);
   if (s.pecas?.length) {
@@ -1867,7 +1886,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       .filter((p) => {
         const dx = h.x - p.x;
         const dy = h.y + 0.8 - p.y;
-        if (Math.abs(dx) < 1.6 && Math.abs(dy) < 2.5) {
+        if (Math.abs(dx) < (tem(s, 'emblema.cobrador') ? 3.2 : 1.6) && Math.abs(dy) < 2.5) {
           // o ímã: perto do gladiador, a peça voa até ele
           p.vx = Math.sign(dx) * 9;
           p.vy = Math.sign(dy) * 6;

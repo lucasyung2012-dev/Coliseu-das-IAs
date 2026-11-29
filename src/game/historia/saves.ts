@@ -49,6 +49,8 @@ export interface SaveHistoria {
   raras?: string[];
   /** A PEÇA DO CHEFÃO que cada gladiador está VESTINDO (29/11/2026): aparece no ombro dele. */
   vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
+  /** OS EMBLEMAS (29/11/2026): até 2 peças raras equipadas em cada gladiador, cada uma com um poder. */
+  emblemas?: Partial<Record<'cassius' | 'octavius' | 'helios', string[]>>;
   rarasGastas?: number;
   /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
   ludus?: { medalha?: number; desafios?: string[] };

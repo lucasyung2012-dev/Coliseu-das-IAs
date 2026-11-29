@@ -1,6 +1,6 @@
 import { useState, type CSSProperties } from 'react';
 import type { Quem } from '@/game/acao/golpes';
-import { ARVORES, comprarNo, nivelDe, noDe, nomeDaRara, podeComprar, PRECO, rarasLivres, trocarEscolha, vestir, type NoArvore } from '@/game/historia/arvore';
+import { ARVORES, comprarNo, EMBLEMAS, equiparEmblema, MAX_EMBLEMAS, nivelDe, noDe, nomeDaRara, podeComprar, PRECO, rarasLivres, trocarEscolha, vestir, type NoArvore } from '@/game/historia/arvore';
 import { GladiadorVestido, visualDaRara } from './PecaVestida';
 import type { SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
@@ -243,6 +243,43 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar 
           {aviso && <p className="forja-aviso font-pixel text-[10px] text-[#f2c14e]" aria-live="polite">{aviso}</p>}
         </div>
 
+        {/* OS EMBLEMAS: cada peça rara também é um emblema com um poder; 2 por gladiador */}
+        {raras.some((r) => EMBLEMAS[r]) && (
+          <div className="flex flex-col gap-1.5 rounded-md border-2 border-[#3a2a1c] bg-[#120c14] p-2">
+            <p className="font-pixel text-[9px] text-[#f2c14e]">
+              EMBLEMAS DO {NOMES[quem]}: {(save.emblemas?.[quem] ?? []).length}/{MAX_EMBLEMAS} (TOQUE PARA EQUIPAR OU TIRAR)
+            </p>
+            <div className="grid gap-1.5 sm:grid-cols-2">
+              {raras
+                .filter((r) => EMBLEMAS[r])
+                .map((r) => {
+                  const de = (Object.keys(save.emblemas ?? {}) as Quem[]).find((q) => save.emblemas?.[q]?.includes(r));
+                  const v = visualDaRara(r);
+                  return (
+                    <button
+                      key={`em-${r}`}
+                      type="button"
+                      onClick={() => {
+                        tocar(de === quem ? 'selecionar' : 'martelo');
+                        onGravar(equiparEmblema(save, quem, r));
+                        setAviso(de === quem ? `${NOMES[quem]} TIROU O EMBLEMA: ${nomeDaRara(r)}.` : `EMBLEMA EQUIPADO NO ${NOMES[quem]}: ${EMBLEMAS[r]}`);
+                      }}
+                      className="flex items-center gap-2 rounded border bg-[#1a1028] p-1.5 text-left"
+                      style={{ borderColor: de ? COR[de] : '#3a2a4a', boxShadow: de === quem ? `0 0 10px ${COR[quem]}` : undefined, opacity: de && de !== quem ? 0.6 : 1 }}
+                    >
+                      <span className="block w-6 shrink-0 rounded-full border-2 p-0.5" style={{ borderColor: v.cor, background: `${v.cor}33` }}>
+                        <Icone nome={v.icone} className="w-full" />
+                      </span>
+                      <span className="flex flex-col">
+                        <span className="font-pixel text-[8px]" style={{ color: v.cor }}>{nomeDaRara(r)}{de ? ` · ${NOMES[de]}` : ''}</span>
+                        <span className="text-[11px] leading-tight text-white/75">{EMBLEMAS[r]}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+            </div>
+          </div>
+        )}
         {/* as peças raras ganhas */}
         {raras.length > 0 && (
           <div className="flex flex-col gap-1.5">
