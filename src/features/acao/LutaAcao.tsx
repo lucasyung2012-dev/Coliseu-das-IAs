@@ -297,7 +297,7 @@ export default function LutaAcao() {
       </Palco>
 
       {/* os botões do celular */}
-      <div className="grid grid-cols-[1fr_1.4fr] gap-3">
+      <div className="controle-toque grid grid-cols-[1fr_1.4fr] gap-3">
         <div className="grid grid-cols-3 gap-2">
           {botao('esq', '◀')}
           {botao('pular', '▲ PULAR')}

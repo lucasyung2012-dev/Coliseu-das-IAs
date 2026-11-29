@@ -3,11 +3,15 @@ import { createRoot } from 'react-dom/client';
 import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { iniciarConta } from './game/conta';
+import { semSelecaoNemZoom } from './ui/semSelecao';
 import './styles/index.css';
 import './styles/arcade.css';
 
 // Antes do roteador: a volta do login do Dropbox chega no endereço e precisa ser lida primeiro.
 iniciarConta();
+
+// Segurar o dedo num botÃ£o nÃ£o seleciona texto nem dÃ¡ zoom (iPad e celular).
+semSelecaoNemZoom();
 
 // Funcionar sem internet: depois da primeira visita, o jogo fica guardado no aparelho (public/sw.js).
 // Só no site publicado: no desenvolvimento e nos testes, o service worker atrapalharia.
