@@ -236,6 +236,7 @@ describe('as lutas da história na luta de ação', () => {
   it('todos os inimigos da história têm pelo menos um golpe na luta de ação', () => {
     for (const def of Object.values(INIMIGOS)) {
       const i = inimigoDaHistoria(def, 10, 'x');
+      if (i.tipo === 'leao') continue; // o Leao tem a versao feita a mao
       expect(i.gen!.fases.every((f) => f.length > 0), def.id).toBe(true);
     }
   });
