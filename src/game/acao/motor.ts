@@ -97,8 +97,18 @@ export interface Heroi {
  *   contra-ataque ou especial (ou batendo nas costas).
  * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
  */
-export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'generico';
-export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, generico: 100 };
+export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'arquivista' | 'generico';
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, arquivista: 340, generico: 100 };
+/**
+ * O ARQUIVISTA SOMBRIO, feito à mão (29/11/2026, o segundo chefão da história). Ele apaga os nomes e se COPIA:
+ * - CÓPIAS: some numa nuvem de tinta e aparece em 2, 3 ou 4 lugares (mais a cada fase). Só o VERDADEIRO tem
+ *   SOMBRA no chão. Bater numa cópia: ela estoura ("ERA FALSA!"). Bater no verdadeiro: as cópias somem e ele
+ *   CANSA. A luz (o LUSTRE ou a TOCHA do cenário) desfaz todas as cópias de perto;
+ * - PÁGINAS: três páginas voando reto; as BAIXAS você pula, nas ALTAS você fica no chão;
+ * - GAVETAS: marca três lugares no chão e as gavetas de bronze despencam (saia das marcas);
+ * - fase 3: APAGÃO: a arena escurece, só a sombra dele aparece, e ele avança no escuro.
+ */
+export const COPIAS_POR_FASE = [2, 3, 4];
 /**
  * A FORNALHA, feita à mão (29/11/2026, o primeiro chefão da história). Ela esquenta sem parar (o CALOR na tela):
  * - BAFO: o chão marca dois lugares e, logo depois, sobe uma coluna de fogo em cada um (saia das marcas);
@@ -139,6 +149,7 @@ export const VIDA_DA_HISTORIA = 3.2;
 export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera = 1.4): Inimigo {
   // O Leão Mecânico tem a versão de ação feita à mão (bote, rugido, investida, garra que quebra).
   if (def.id === 'fornalha') return novaFornalha(x, id, espera);
+  if (def.id === 'arquivista') return novoArquivista(x, id, espera);
   if (def.id === 'leao-mecanico') return { ...novoInimigo('leao', x, id, espera), fase: 0, garraDano: 0, garraQuebrada: false };
   const fases = def.fases.map((f) =>
     f.ataques.map((a) => ({
@@ -187,11 +198,14 @@ export interface Inimigo {
   vidaMax: number;
   estado: 'anda' | 'aviso' | 'ataca' | 'atordoado' | 'morto';
   estadoAte: number;
-  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | 'garra' | 'bote' | 'rugido' | 'investida' | 'fogo3' | 'finta' | 'bafo' | 'rolar' | 'brasas' | 'explosao' | 'onda' | null;
+  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | 'garra' | 'bote' | 'rugido' | 'investida' | 'fogo3' | 'finta' | 'bafo' | 'rolar' | 'brasas' | 'explosao' | 'onda' | 'paginas' | 'gavetas' | 'copias' | 'apagao' | null;
   /** Só a Fornalha: o calor, quando explode e os lugares marcados do bafo. */
   calor?: number;
   superAte?: number;
   alvos?: number[];
+  /** Só o Arquivista: se é uma CÓPIA (ilusão, sem sombra) e até quando dura o apagão. */
+  copia?: boolean;
+  apagaoAte?: number;
   /** Só o chefão: a fase (0, 1, 2), quanto a garra já apanhou, se quebrou e onde o bote vai cair. */
   fase?: number;
   garraDano?: number;
@@ -213,7 +227,7 @@ export interface Inimigo {
 
 export interface Projetil {
   id: number;
-  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa';
+  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa' | 'pagina';
   x: number;
   y: number;
   vx: number;
@@ -228,7 +242,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao';
   x: number;
   y: number;
   valor?: number;
@@ -282,6 +296,11 @@ export function novaFornalha(x: number, id: string, espera = 2): Inimigo {
   return { ...novoInimigo('fornalha', x, id, espera), fase: 0, calor: 0 };
 }
 /** Os barris de água da luta da Fornalha (um de cada lado da arena). */
+export function novoArquivista(x: number, id: string, espera = 2): Inimigo {
+  return { ...novoInimigo('arquivista', x, id, espera), fase: 0 };
+}
+export type QualChefe = 'leao' | 'fornalha' | 'arquivista';
+
 function barrisDeAgua(): Adereco[] {
   const def = { nome: 'BARRIL DE ÁGUA', efeito: 'agua' as const, desenho: 'barril' as const };
   return [
@@ -290,7 +309,7 @@ function barrisDeAgua(): Adereco[] {
   ];
 }
 
-export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = 'ondas', qualChefe: 'leao' | 'fornalha' = 'leao'): EstadoAcao {
+export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = 'ondas', qualChefe: QualChefe = 'leao'): EstadoAcao {
   return {
     t: 0,
     heroi: {
@@ -325,7 +344,7 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
       pousouEm: -9,
       trocaPronta: 0,
     },
-    inimigos: modo === 'chefe' ? [qualChefe === 'fornalha' ? novaFornalha(15, 'fornalha') : { ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
+    inimigos: modo === 'chefe' ? [qualChefe === 'fornalha' ? novaFornalha(15, 'fornalha') : qualChefe === 'arquivista' ? novoArquivista(15, 'arquivista') : { ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
     projeteis: [],
     eventos: [],
     seq: 0,
@@ -339,8 +358,8 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
     mult: { dano: 1, defesa: 1 },
     naoPerde: false,
     escuro: false,
-    tema: modo === 'chefe' ? (qualChefe === 'fornalha' ? 'biblioteca' : 'coliseu') : 'ludus',
-    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : criarAderecos(modo === 'chefe' ? 'coliseu' : 'ludus'),
+    tema: modo === 'chefe' ? (qualChefe === 'leao' ? 'coliseu' : qualChefe === 'arquivista' ? 'subterraneo' : 'biblioteca') : 'ludus',
+    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : criarAderecos(modo === 'chefe' ? (qualChefe === 'arquivista' ? 'subterraneo' : 'coliseu') : 'ludus'),
     paradaAte: 0,
     combo: 0,
     comboAte: 0,
@@ -374,7 +393,10 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     naoPerde: !!o.treino,
     escuro: !!o.escuro,
     tema: temaDoLugar(o.lugar),
-    aderecos: o.inimigos.some((d) => d.id === 'fornalha') ? barrisDeAgua() : criarAderecos(temaDoLugar(o.lugar)),
+    aderecos: o.inimigos.some((d) => d.id === 'fornalha')
+      ? barrisDeAgua()
+      : // o Arquivista precisa de uma LUZ no cenário (ela desfaz as cópias)
+        criarAderecos(o.inimigos.some((d) => d.id === 'arquivista') && !ADERECOS[temaDoLugar(o.lugar)].some((a) => a.efeito === 'clarao') ? 'subterraneo' : temaDoLugar(o.lugar)),
   };
 }
 
@@ -415,7 +437,30 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     h.animo = Math.min(ANIMO_MAX, h.animo + 2);
     return;
   }
-  if ((i.gen?.chefe || i.tipo === 'fornalha') && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
+  if (i.copia) {
+    // a CÓPIA estoura em tinta: era falsa
+    i.vida = 0;
+    i.estado = 'morto';
+    evento(s, 'falsa', i.x, 2.4);
+    return;
+  }
+  if (i.tipo === 'arquivista') {
+    const copias = s.inimigos.filter((c) => c.copia && c.estado !== 'morto');
+    if (copias.length) {
+      // ACHOU O VERDADEIRO: as cópias somem e ele cansa
+      for (const c of copias) {
+        c.estado = 'morto';
+        c.vida = 0;
+        evento(s, 'sumiu', c.x, 1.4);
+      }
+      i.estado = 'atordoado';
+      i.ataque = null;
+      i.vx = 0;
+      i.estadoAte = s.t + 2.2;
+      evento(s, 'achou', i.x, 3);
+    }
+  }
+  if ((i.gen?.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista') && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
   if (i.tipo === 'leao') {
     if (i.estado === 'atordoado') dano = Math.round(dano * 1.5);
     if (deFrente && !i.noAr && !i.garraQuebrada) {
@@ -431,7 +476,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
   s.comboAte = s.t + 1.6;
   dano = Math.max(1, Math.round(dano * s.mult.dano));
   i.vida -= dano;
-  i.vx = dir * g.empurra * (i.tipo === 'leao' || i.tipo === 'fornalha' ? 0.15 : 1);
+  i.vx = dir * g.empurra * (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' ? 0.15 : 1);
   i.apanhouEm = s.t;
   if (i.gen && i.gen.trocas.length) {
     const fr = i.vida / i.vidaMax;
@@ -441,7 +486,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
       evento(s, 'fase', i.x, 3, nf + 1);
     }
   }
-  if (i.tipo === 'leao' || i.tipo === 'fornalha') {
+  if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista') {
     const novaFase = i.vida / i.vidaMax <= 0.33 ? 2 : i.vida / i.vidaMax <= 0.66 ? 1 : 0;
     if (novaFase > (i.fase ?? 0) && i.vida > 0) {
       i.fase = novaFase;
@@ -453,7 +498,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     evento(s, 'cego', i.x, 2.2);
   }
   if (i.tipo === 'boneco') i.vida = i.vidaMax;
-  else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.gen?.chefe) {
+  else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.gen?.chefe) {
     /* o chefão não fica tonto com golpe: só cansa (depois do bote, da investida, ou de vários golpes) */
   } else if (i.estado !== 'ataca') {
     i.estado = 'atordoado';
@@ -470,6 +515,13 @@ function morreu(s: EstadoAcao, i: Inimigo) {
     i.vida = 0;
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
+    // o Arquivista caiu: as cópias e o apagão vão junto
+    if (i.tipo === 'arquivista' && !i.copia)
+      for (const c of s.inimigos)
+        if (c.copia && c.estado !== 'morto') {
+          c.estado = 'morto';
+          c.vida = 0;
+        }
   }
 }
 
@@ -520,8 +572,12 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
     // a luz deixa tontos (ou cegos, se for chefão) os inimigos por perto
     evento(s, 'clarao', a.x, 2.4, undefined, a.def.nome);
     for (const i of s.inimigos) {
-      if (i.estado === 'morto' || i.tipo === 'boneco' || Math.abs(i.x - a.x) > 4) continue;
-      if (i.tipo === 'leao' || i.gen?.chefe) i.cego = Math.max(i.cego, forca);
+      if (i.estado === 'morto' || i.tipo === 'boneco' || Math.abs(i.x - a.x) > (i.copia ? 6 : 4)) continue;
+      if (i.copia) {
+        i.estado = 'morto';
+        i.vida = 0;
+        evento(s, 'sumiu', i.x, 1.4);
+      } else if (i.tipo === 'leao' || i.tipo === 'arquivista' || i.gen?.chefe) i.cego = Math.max(i.cego, forca);
       else {
         i.estado = 'atordoado';
         i.estadoAte = s.t + 1.5 * forca;
@@ -661,6 +717,7 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
   if (i.tipo === 'leao') return passoLeao(s, i, dist);
   if (i.tipo === 'fornalha') return passoFornalha(s, i, dist, dt);
+  if (i.tipo === 'arquivista') return i.copia ? passoCopia(s, i, dist) : passoArquivista(s, i, dist);
   if (i.tipo === 'generico') return passoGenerico(s, i, dist);
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
@@ -1041,6 +1098,155 @@ function passoFornalha(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   }
 }
 
+/** Uma página voando reto: baixa (pule) ou alta (fique no chão). */
+function pagina(s: EstadoAcao, i: Inimigo, alta: boolean, dano: number) {
+  s.seq += 1;
+  const dir = s.heroi.x < i.x ? -1 : 1;
+  s.projeteis.push({ id: s.seq, tipo: 'pagina', x: i.x + dir * 0.8, y: alta ? 1.9 : 0.6, vx: dir * 7.5, vy: 0, dano, de: 'inimigo', resta: 22, acertou: [] });
+}
+
+/** A CÓPIA do Arquivista: flutua, joga páginas fracas e some sozinha depois de um tempo. */
+function passoCopia(s: EstadoAcao, i: Inimigo, dist: number) {
+  const h = s.heroi;
+  if (s.t >= (i.alvoX ?? 0)) {
+    i.estado = 'morto';
+    i.vida = 0;
+    evento(s, 'sumiu', i.x, 1.4);
+    return;
+  }
+  i.dir = h.x < i.x ? -1 : 1;
+  i.vx = dist > 4.5 ? i.dir * 1 : dist < 2.5 ? -i.dir * 1 : 0;
+  if (i.estado === 'anda' && s.t >= i.estadoAte) {
+    i.estado = 'aviso';
+    i.ataque = 'paginas';
+    i.estadoAte = s.t + 0.75;
+  } else if (i.estado === 'aviso' && s.t >= i.estadoAte) {
+    pagina(s, i, i.vez % 2 === 1, 6);
+    i.vez += 1;
+    i.estado = 'anda';
+    i.ataque = null;
+    i.estadoAte = s.t + 2.4;
+  }
+}
+
+/** O ARQUIVISTA SOMBRIO. */
+function passoArquivista(s: EstadoAcao, i: Inimigo, dist: number) {
+  const h = s.heroi;
+  const fase = i.fase ?? 0;
+  if (i.estado === 'atordoado') {
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.estadoAte = s.t + 0.6;
+    }
+    return;
+  }
+  if (i.estado === 'anda') {
+    i.dir = h.x < i.x ? -1 : 1;
+    // ele gosta de distância: chega perto só um pouco e foge quando você encosta
+    i.vx = dist > 5.5 ? i.dir * 1.4 : dist < 2.6 ? -i.dir * 2.2 : 0;
+    if (s.t < i.estadoAte) return;
+    const temCopias = s.inimigos.some((c) => c.copia && c.estado !== 'morto');
+    const lista: NonNullable<Inimigo['ataque']>[] = fase === 0 ? ['paginas', 'gavetas', 'copias'] : fase === 1 ? ['copias', 'paginas', 'gavetas'] : ['apagao', 'paginas', 'copias', 'gavetas'];
+    let ataque = lista[i.vez % lista.length]!;
+    if (ataque === 'copias' && temCopias) ataque = 'paginas';
+    if (ataque === 'apagao' && s.t < (i.apagaoAte ?? 0)) ataque = 'gavetas';
+    i.vez += 1;
+    i.estado = 'aviso';
+    i.ataque = ataque;
+    i.acertou = false;
+    i.vx = 0;
+    i.estadoAte = s.t + { paginas: 0.7, gavetas: 0.95, copias: 0.8, apagao: 0.9 }[ataque as 'paginas'] * (fase === 2 ? 0.85 : 1);
+    if (ataque === 'gavetas') {
+      const lado = i.vez % 2 ? 2.3 : -2.3;
+      i.alvos = [h.x, h.x + lado, h.x - lado * 2].map((x) => Math.max(1, Math.min(ARENA.largura - 1, x)));
+    }
+    return;
+  }
+  if (i.estado === 'aviso' && s.t >= i.estadoAte) {
+    const a = i.ataque as string;
+    if (a === 'paginas') {
+      // três páginas, uma atrás da outra (o combo conta quantas faltam)
+      i.estado = 'ataca';
+      i.comboResta = 3;
+      i.estadoAte = s.t;
+    } else if (a === 'gavetas') {
+      i.estado = 'ataca';
+      i.estadoAte = s.t + 0.4;
+      for (const x of i.alvos ?? []) {
+        evento(s, 'gaveta', x, 0);
+        if (Math.abs(h.x - x) < 0.9 && h.y < 2.4) golpearHeroi(s, 15, x, false, i);
+      }
+      i.alvos = undefined;
+    } else if (a === 'copias') {
+      // some na tinta e aparece em vários lugares: só o verdadeiro tem sombra
+      const n = COPIAS_POR_FASE[fase] ?? 2;
+      const lugares = [3, 7, 12, 16.5].map((x) => (x + i.vez * 1.7) % (ARENA.largura - 2) + 1).filter((x) => Math.abs(x - h.x) > 2.2);
+      while (lugares.length < n) lugares.push(h.x < ARENA.largura / 2 ? ARENA.largura - 1.5 - lugares.length : 1.5 + lugares.length);
+      evento(s, 'sumiu', i.x, 1.4);
+      const real = (i.vez * 7) % n;
+      i.x = lugares[real]!;
+      let k = 0;
+      for (let c = 0; c < n; c++) {
+        if (c === real) continue;
+        s.seq += 1;
+        k += 1;
+        s.inimigos.push({ ...novoInimigo('arquivista', lugares[c]!, `copia-${s.seq}`, s.t + 0.8 + k * 0.5), vida: 1, vidaMax: 1, copia: true, alvoX: s.t + 7 + fase, dir: h.x < lugares[c]! ? -1 : 1 });
+        evento(s, 'sumiu', lugares[c]!, 1.4);
+      }
+      evento(s, 'sumiu', i.x, 1.4);
+      i.estado = 'anda';
+      i.ataque = null;
+      i.estadoAte = s.t + 1.2;
+      return;
+    } else if (a === 'apagao') {
+      i.apagaoAte = s.t + 4.5;
+      evento(s, 'apagao', i.x, 3);
+      i.estado = 'ataca';
+      i.dir = h.x < i.x ? -1 : 1;
+      i.vx = i.dir * 8;
+      i.estadoAte = s.t + 1.1;
+    }
+    return;
+  }
+  if (i.estado !== 'ataca') return;
+  if (i.ataque === 'paginas') {
+    if (s.t >= i.estadoAte && (i.comboResta ?? 0) > 0) {
+      const n = 3 - (i.comboResta ?? 0);
+      // fase 1: só baixas; depois, misturadas (alta no meio)
+      pagina(s, i, fase >= 1 && n === 1, 9);
+      i.comboResta = (i.comboResta ?? 0) - 1;
+      i.estadoAte = s.t + 0.32;
+      return;
+    }
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.ataque = null;
+      i.estadoAte = s.t + 0.9;
+    }
+    return;
+  }
+  if (i.ataque === 'apagao') {
+    i.vx = i.dir * 8;
+    if (!i.acertou && Math.abs(h.x - i.x) < 1.2 && h.y < 1.6) {
+      i.acertou = true;
+      golpearHeroi(s, 18, i.x, false, i);
+    }
+    if (s.t >= i.estadoAte || i.x <= 1 || i.x >= ARENA.largura - 1) {
+      i.vx = 0;
+      i.estado = 'atordoado';
+      i.ataque = null;
+      i.estadoAte = s.t + 1.2;
+      evento(s, 'cansado', i.x, 3);
+    }
+    return;
+  }
+  if (s.t >= i.estadoAte) {
+    i.estado = 'anda';
+    i.ataque = null;
+    i.estadoAte = s.t + 0.9;
+  }
+}
+
 /** O LEÃO MECÂNICO. */
 function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   const h = s.heroi;
@@ -1330,7 +1536,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
       const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
       if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
-        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda');
+        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda', undefined);
         if (r === 'refletiu') {
           p.vx = -p.vx;
           p.de = 'heroi';

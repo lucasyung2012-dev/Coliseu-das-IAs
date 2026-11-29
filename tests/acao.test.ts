@@ -1,5 +1,5 @@
 import { GLADIADORES_ACAO, type Quem } from '@/game/acao/golpes';
-import { inimigoDaHistoria, novaLutaHistoria, novaFornalha, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { inimigoDaHistoria, novaLutaHistoria, novaFornalha, novoArquivista, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 
 /** A luta de ação, protótipo 2 (28/11/2026): os três gladiadores e os golpes por combinação. */
@@ -283,7 +283,7 @@ describe('os chefões da história na luta de ação', () => {
     expect(s.inimigos[0]!.tipo).toBe('leao');
   });
   it('o chefão não fica tonto com golpe comum, mas cansa sozinho de vez em quando', () => {
-    const def = Object.values(INIMIGOS).find((d) => d.chefao && d.id !== 'leao-mecanico' && d.id !== 'fornalha')!;
+    const def = Object.values(INIMIGOS).find((d) => d.chefao && !['leao-mecanico', 'fornalha', 'arquivista'].includes(d.id))!;
     let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [def] });
     s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, estado: 'anda' as const, estadoAte: 99 })) };
     const depois = rodar(tocar(s), {}, 0.3);
@@ -374,5 +374,75 @@ describe('o chefão feito à mão: a Fornalha', () => {
     let s = comForno({ vida: 252, estado: 'atordoado', estadoAte: 99 }, 5);
     s = rodar(tocar(s), {}, 0.2);
     expect(s.inimigos[0]!.fase ?? 0).toBeGreaterThanOrEqual(1);
+  });
+});
+
+describe('o chefão feito à mão: o Arquivista', () => {
+  const comArq = (f: Partial<Inimigo>, x = 10): EstadoAcao => {
+    const s = novaLutaAcao('cassius', 'chefe', 'arquivista');
+    return { ...s, heroi: { ...s.heroi, x: 8 }, inimigos: [{ ...novoArquivista(x, 'arq', 0), ...f }] };
+  };
+  it('o chefão do protótipo e o da história viram o Arquivista, com uma luz no cenário', () => {
+    const p = novaLutaAcao('cassius', 'chefe', 'arquivista');
+    expect(p.inimigos[0]!.tipo).toBe('arquivista');
+    expect(p.aderecos.some((a) => a.def.efeito === 'clarao')).toBe(true);
+    const h = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.arquivista!], lugar: 'forum' });
+    expect(h.inimigos[0]!.tipo).toBe('arquivista');
+    expect(h.aderecos.some((a) => a.def.efeito === 'clarao')).toBe(true);
+  });
+  it('ele se copia: aparecem cópias (sem vida de verdade) e o verdadeiro continua um só', () => {
+    let s = comArq({ estado: 'anda', estadoAte: 0, vez: 2 });
+    s = rodar(s, {}, 1);
+    const copias = s.inimigos.filter((i) => i.copia);
+    expect(copias.length).toBe(1);
+    expect(s.inimigos.filter((i) => i.tipo === 'arquivista' && !i.copia).length).toBe(1);
+  });
+  it('bater numa cópia: ela estoura e era falsa', () => {
+    let s = comArq({ estado: 'atordoado', estadoAte: 99 }, 16);
+    s = { ...s, inimigos: [...s.inimigos, { ...novoInimigo('arquivista', 9, 'copia-x', 99), vida: 1, vidaMax: 1, copia: true, alvoX: 99, estado: 'atordoado' as const, estadoAte: 99 }] };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(s.eventos.some((ev) => ev.tipo === 'falsa')).toBe(true);
+    expect(s.inimigos.find((i) => i.id === 'copia-x')!.estado).toBe('morto');
+    expect(s.inimigos.find((i) => i.id === 'arq')!.vida).toBe(VIDA_INIMIGO.arquivista);
+  });
+  it('bater no verdadeiro: as cópias somem e ele cansa', () => {
+    let s = comArq({ estado: 'anda', estadoAte: 99 }, 9);
+    s = { ...s, inimigos: [...s.inimigos, { ...novoInimigo('arquivista', 14, 'copia-y', 99), vida: 1, vidaMax: 1, copia: true, alvoX: 99 }] };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(s.eventos.some((ev) => ev.tipo === 'achou')).toBe(true);
+    expect(s.inimigos.find((i) => i.id === 'copia-y')!.estado).toBe('morto');
+    expect(s.inimigos.find((i) => i.id === 'arq')!.estado).toBe('atordoado');
+  });
+  it('as páginas baixas acertam quem fica no chão; pulando, passa por cima', () => {
+    const base = comArq({ estado: 'anda', estadoAte: 0, vez: 0 }, 13);
+    const parado = rodar(base, {}, 2.4);
+    expect(parado.heroi.vida).toBeLessThan(parado.heroi.vidaMax);
+  });
+  it('ele cai e as cópias vão junto: a luta acaba', () => {
+    let s = comArq({ estado: 'atordoado', estadoAte: 99, vida: 1 }, 9);
+    s = { ...s, inimigos: [...s.inimigos, { ...novoInimigo('arquivista', 15, 'copia-z', 99), vida: 1, vidaMax: 1, copia: true, alvoX: 99 }] };
+    s = rodar(tocar(s), {}, 0.5);
+    expect(s.fim).toBe('vitoria');
+  });
+});
+
+describe('a entrada de cinema', () => {
+  it('chefão: nome, título e cor do chefão; comum: os nomes juntos', async () => {
+    const { apresentacaoDe } = await import('@/game/acao/entrada');
+    const c = apresentacaoDe(novaLutaAcao('cassius', 'chefe', 'fornalha').inimigos)!;
+    expect(c.chefao).toBe(true);
+    expect(c.nome).toBe('A FORNALHA');
+    expect(c.titulo).toBeTruthy();
+    const r = apresentacaoDe(['rato', 'rato', 'rato'].map((tipo, k) => novoInimigo(tipo as 'rato', 10 + k, `r${k}`)))!;
+    expect(r.chefao).toBe(false);
+    expect(r.nome).toContain('x3');
+    expect(apresentacaoDe([novoInimigo('boneco', 5, 'b')])).toBeNull();
+  });
+  it('as cópias do Arquivista não mudam quem já foi apresentado', async () => {
+    const { apresentacaoDe } = await import('@/game/acao/entrada');
+    const s = novaLutaAcao('cassius', 'chefe', 'arquivista');
+    const antes = apresentacaoDe(s.inimigos)!.chave;
+    const depois = apresentacaoDe([...s.inimigos, { ...novoInimigo('arquivista', 3, 'copia-1'), copia: true }])!.chave;
+    expect(depois).toBe(antes);
   });
 });

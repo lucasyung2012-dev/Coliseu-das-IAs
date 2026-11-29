@@ -2124,3 +2124,16 @@
 .brilho-trofeu { animation: brilho-trofeu 2.4s ease-in-out infinite; }
 @keyframes brilho-trofeu { 50% { opacity: 0.4; } }
 .menos-movimento .brilho-trofeu { animation: none; }
+
+/* A entrada de cinema da luta de ação (29/11/2026): faixas, clarão, risco de luz e o cartão do nome. */
+.entra-barra { animation: entra-barra 0.35s ease-out both; }
+@keyframes entra-barra { from { scale: 1 0; } to { scale: 1 1; } }
+.entra-escuro { animation: entra-escuro 0.5s ease-out both; }
+@keyframes entra-escuro { from { opacity: 0; } to { opacity: 1; } }
+.entra-risco { animation: entra-risco var(--dura) ease-out both; }
+@keyframes entra-risco { 0%, 25% { translate: -100% 0; opacity: 0; } 35% { opacity: 1; } 55% { translate: 0 0; opacity: 1; } 100% { translate: 0 0; opacity: 0.2; } }
+.entra-cartao { animation: entra-cartao var(--dura) cubic-bezier(.2,.9,.3,1) both; }
+@keyframes entra-cartao { 0%, 30% { translate: -130% 0; opacity: 0; } 42% { translate: 4% 0; opacity: 1; } 48%, 90% { translate: 0 0; opacity: 1; } 100% { translate: 0 0; opacity: 0; } }
+.entra-faixa { animation: entra-faixa var(--dura) ease-out both; }
+@keyframes entra-faixa { 0%, 15% { translate: 0 -40%; opacity: 0; } 30%, 85% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }
+.menos-movimento .entra-barra, .menos-movimento .entra-risco, .menos-movimento .entra-cartao, .menos-movimento .entra-faixa, .menos-movimento .entra-escuro { animation-duration: 0.01s; }

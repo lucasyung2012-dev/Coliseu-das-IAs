@@ -405,7 +405,7 @@ function entradaDe(id: string, chefao: boolean): EntradaInimigo {
   return 'andando';
 }
 const DURACAO_ENTRADA: Record<EntradaInimigo, number> = { janela: 2700, voando: 1700, pesado: 2100, rapido: 900, agua: 1500, andando: 1400, sombra: 1900, teto: 1300, estatua: 2300 };
-const SONS_ENTRADA: Record<EntradaInimigo, [SomHistoria, number][]> = {
+export const SONS_ENTRADA: Record<EntradaInimigo, [SomHistoria, number][]> = {
   janela: [['escudoMetal', 800], ['catapulta', 1050], ['pesada', 1900]],
   voando: [['galope', 200], ['escudoMetal', 1350]],
   pesado: [['pesada', 150], ['pesada', 650], ['pesada', 1150], ['pesada', 1650]],
