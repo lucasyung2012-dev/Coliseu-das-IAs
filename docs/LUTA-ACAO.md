@@ -87,3 +87,18 @@ O Lucas achou a luta de hoje chata ("só tem um gládio") e escolheu o caminho B
 
 - A luta passa a rodar a 60 quadros por segundo, com física: gravidade, pulo, empurrão e área de acerto de cada golpe.
 - O que já existe aproveita: os avisos dos ataques, os números de dano, as expressões, o Ânimo, as notas da plateia e a troca com recarga.
+
+## Noite de 29/11/2026: tudo feito à mão
+
+- **Entrada de cinema** (`src/game/acao/entrada.ts`, `EntradaCinema.tsx`): todo inimigo chega do jeito dele; chefão com cartão (nome, título, cor) e a câmera fechando nele. Toque ou tecla pula. Não repete no "tentar de novo".
+- **Chefões feitos à mão** (`src/game/acao/chefesAcao.ts`): a base comum (aviso numa faixa no alto, marcas no chão, pilares, coisas que despencam, raio que varre, cópias sem sombra, coisas paradas no cenário como coluna, mastro, caixote e chaminé) e um truque de cada um:
+  - Fornalha (calor e barris de água), Arquivista (cópias, páginas altas e baixas, apagão), Leão (já era);
+  - Pretor de Aço (escudo de frente, investida que bate na coluna, testudo);
+  - Titã nas três versões (pisões, raio do olho, Resposta Única que revida; correntes do Octavius; cópias no escuro do Helios);
+  - Almirante Ferrugem (âncora e corrente que puxa, caixotes seguram a rajada), Feitor do Tambor (ondas no ritmo, o tambor quebra o ritmo), Almirante de Aço (mastros), Leviatã (mergulho com a sombra);
+  - Cobrador (rouba o Ânimo, sacos falsos, chuva de moedas), Eclipse (brilho no escuro, a lanterna mostra ele), Caçador de Sombras (bote na chaminé), Guardião do Aqueduto (a comporta devolve o jato);
+  - Sibila (profecia numerada, ao contrário na fase 3), Gigante de Sombras (só apanha na luz do espelho), Núcleo (o truque de cada chefão).
+- **Famílias de inimigos** (`src/game/acao/familias.ts`): cada inimigo comum ganha o golpe e o jeito da família (cão cerca, gato salta, morcego voa, estátua só anda de costas, sacerdote cura, jacaré mergulha, touro bate na parede, rede deixa lento, armadura, sucata desmonta, apito do líder, apagador some...).
+- **Roma à noite** (`src/game/historia/ruas.ts`, `mundoDasRuasNoite`): a cidade escura com lampiões e lua, rondas com facho de lanterna (luta de ação; por trás, ataque surpresa) e 6 foragidos para achar (eles vão morar no Ludus).
+- **Joystick** (`src/ui/Joystick.tsx`) no passeio, nos mapas de chefão e nas fases de andar de lado.
+- **Nunca emoji** (`src/pixeljsx`): o JSX do projeto troca todo emoji por ícone de pixel.
