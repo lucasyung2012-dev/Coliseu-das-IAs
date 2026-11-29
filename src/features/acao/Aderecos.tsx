@@ -110,6 +110,58 @@ export function DesenhoAdereco({ desenho }: { desenho: DefAdereco['desenho'] }) 
           <path d="M4 6 L 7 4" stroke="#fff" strokeWidth="1.2" />
         </svg>
       );
+    case 'coluna':
+      return (
+        <svg viewBox="0 0 20 80" className={base} shapeRendering="crispEdges" aria-hidden>
+          <rect x="1" y="2" width="18" height="6" fill="#e8e0d0" stroke="#140c22" strokeWidth="1" />
+          <rect x="3" y="8" width="14" height="64" fill="#d8ccb4" stroke="#140c22" strokeWidth="1" />
+          {[6, 10, 14].map((x) => (
+            <rect key={x} x={x} y="10" width="1.2" height="60" fill="#b8ac94" />
+          ))}
+          <rect x="1" y="72" width="18" height="7" fill="#e8e0d0" stroke="#140c22" strokeWidth="1" />
+        </svg>
+      );
+    case 'mastro':
+      return (
+        <svg viewBox="0 0 20 90" className={base} shapeRendering="crispEdges" aria-hidden>
+          <rect x="7" y="0" width="6" height="90" fill="#6a4220" stroke="#140c22" strokeWidth="1" />
+          <rect x="0" y="14" width="20" height="3" fill="#5a3418" />
+          <path d="M2 17 L 18 17 L 16 46 L 4 46 Z" fill="#e8dcc0" stroke="#140c22" strokeWidth="0.8" />
+          {[30, 60, 78].map((y) => (
+            <rect key={y} x="6" y={y} width="8" height="1.6" fill="#3a3a44" />
+          ))}
+        </svg>
+      );
+    case 'chamine':
+      return (
+        <svg viewBox="0 0 24 40" className={base} shapeRendering="crispEdges" aria-hidden>
+          <rect x="3" y="6" width="18" height="34" fill="#a84a32" stroke="#140c22" strokeWidth="1" />
+          {[10, 16, 22, 28, 34].map((y) => (
+            <rect key={y} x="3" y={y} width="18" height="1" fill="#6a2a1a" />
+          ))}
+          <rect x="1" y="2" width="22" height="5" fill="#7a3422" stroke="#140c22" strokeWidth="1" />
+          <circle cx="12" cy="0" r="3" fill="#8a8a9a" opacity="0.5" />
+        </svg>
+      );
+    case 'tambor':
+      return (
+        <svg viewBox="0 0 24 24" className={base} shapeRendering="crispEdges" aria-hidden>
+          <rect x="2" y="6" width="20" height="16" fill="#8a3a2a" stroke="#140c22" strokeWidth="1" />
+          <ellipse cx="12" cy="6" rx="10" ry="3" fill="#e8d8b0" stroke="#140c22" strokeWidth="1" />
+          <path d="M2 10 L 12 20 L 22 10" fill="none" stroke="#e8d8b0" strokeWidth="1" />
+          <rect x="16" y="0" width="1.4" height="7" fill="#6a4220" />
+        </svg>
+      );
+    case 'comporta':
+      return (
+        <svg viewBox="0 0 24 30" className={base} shapeRendering="crispEdges" aria-hidden>
+          <rect x="1" y="0" width="3" height="30" fill="#6a6a7a" stroke="#140c22" strokeWidth="0.8" />
+          <rect x="20" y="0" width="3" height="30" fill="#6a6a7a" stroke="#140c22" strokeWidth="0.8" />
+          <rect x="4" y="8" width="16" height="20" fill="#6a4a2a" stroke="#140c22" strokeWidth="1" />
+          <circle cx="12" cy="4" r="3.4" fill="none" stroke="#c8962a" strokeWidth="1.4" />
+          <rect x="4" y="22" width="16" height="6" fill="#4a7ab8" opacity="0.8" />
+        </svg>
+      );
     case 'pedra':
       return (
         <svg viewBox="0 0 20 16" className={base} shapeRendering="crispEdges" aria-hidden>

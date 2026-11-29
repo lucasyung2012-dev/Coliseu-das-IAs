@@ -32,7 +32,7 @@ const DEF_DO_TIPO: Partial<Record<Inimigo['tipo'], string>> = {
   fornalha: 'fornalha',
   arquivista: 'arquivista',
 };
-export const defIdDe = (i: Inimigo) => i.gen?.defId ?? DEF_DO_TIPO[i.tipo] ?? 'incinerador';
+export const defIdDe = (i: Inimigo) => i.gen?.defId ?? i.chefe ?? DEF_DO_TIPO[i.tipo] ?? 'incinerador';
 
 /** O jeito de chegar de cada bicho (o mesmo da luta antiga). */
 export function estiloDeEntrada(id: string, chefao: boolean): EntradaInimigo {

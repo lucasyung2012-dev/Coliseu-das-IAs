@@ -1,6 +1,7 @@
 import type { DefInimigo } from '../historia/luta';
 import { GLADIADORES_ACAO, type DefGolpe, type Momento, type Quem } from './golpes';
-import { ADERECOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
+import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
+import { CHEFES_ACAO, novoChefeFeito, passoFeito } from './chefesAcao';
 
 /**
  * Uma coisa do cenário que dá para usar batendo nela. MACHUCA DE FORMA JUSTA (28/11/2026, decidido com o Lucas):
@@ -16,9 +17,17 @@ export interface Adereco {
   /** Armado: explode (ou cai) quando chegar a hora, no centro marcado. */
   armadoAte?: number;
   centro?: number;
+  /** A luz acesa (espelho do Gigante): até quando ilumina em volta. */
+  luzAte?: number;
 }
 export const AVISO_ADERECO = 0.7;
 export const RECARGA_ADERECO = 9;
+/** As coisas do cenário do chefão feito à mão (as dele, se ele tiver; senão, as do lugar dele). */
+export function aderecosDoChefe(id: string): Adereco[] {
+  const c = CHEFES_ACAO[id]!;
+  if (!c.aderecos) return criarAderecos(c.tema);
+  return c.aderecos.map(([def, x], k) => ({ id: `adereco-${k}`, def, x, prontoEm: 0 }));
+}
 function criarAderecos(tema: TemaArena): Adereco[] {
   return ADERECOS[tema].map((def, k) => ({ id: `adereco-${k}`, def, x: k === 0 ? 5.5 : 14.5, prontoEm: 0 }));
 }
@@ -97,8 +106,8 @@ export interface Heroi {
  *   contra-ataque ou especial (ou batendo nas costas).
  * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
  */
-export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'arquivista' | 'generico';
-export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, arquivista: 340, generico: 100 };
+export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'arquivista' | 'feito' | 'generico';
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, arquivista: 340, feito: 360, generico: 100 };
 /**
  * O ARQUIVISTA SOMBRIO, feito à mão (29/11/2026, o segundo chefão da história). Ele apaga os nomes e se COPIA:
  * - CÓPIAS: some numa nuvem de tinta e aparece em 2, 3 ou 4 lugares (mais a cada fase). Só o VERDADEIRO tem
@@ -150,6 +159,7 @@ export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera
   // O Leão Mecânico tem a versão de ação feita à mão (bote, rugido, investida, garra que quebra).
   if (def.id === 'fornalha') return novaFornalha(x, id, espera);
   if (def.id === 'arquivista') return novoArquivista(x, id, espera);
+  if (CHEFES_ACAO[def.id]) return novoChefeFeito(def.id, x, id, espera);
   if (def.id === 'leao-mecanico') return { ...novoInimigo('leao', x, id, espera), fase: 0, garraDano: 0, garraQuebrada: false };
   const fases = def.fases.map((f) =>
     f.ataques.map((a) => ({
@@ -206,6 +216,13 @@ export interface Inimigo {
   /** Só o Arquivista: se é uma CÓPIA (ilusão, sem sombra) e até quando dura o apagão. */
   copia?: boolean;
   apagaoAte?: number;
+  /** Os chefões feitos à mão (chefesAcao.ts): quem é, o golpe de agora, um medidor, um relógio, o raio que varre e o desenho da cópia. */
+  chefe?: string;
+  golpe?: string;
+  medidor?: number;
+  ate?: number;
+  varre?: { x: number; vx: number; ate: number; alto: boolean; dano: number; acertou: boolean; forma: string };
+  forma?: string;
   /** Só o chefão: a fase (0, 1, 2), quanto a garra já apanhou, se quebrou e onde o bote vai cair. */
   fase?: number;
   garraDano?: number;
@@ -227,7 +244,7 @@ export interface Inimigo {
 
 export interface Projetil {
   id: number;
-  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa' | 'pagina';
+  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa' | 'pagina' | 'tiro';
   x: number;
   y: number;
   vx: number;
@@ -236,13 +253,17 @@ export interface Projetil {
   de: 'inimigo' | 'heroi';
   /** Até onde vai (distância que falta). */
   resta: number;
+  /** O tiro dos chefões feitos à mão: o desenho, se cai (gravidade) e se é fogo (o espelho devolve). */
+  forma?: string;
+  gravidade?: number;
+  fogo?: boolean;
   acertou: string[];
 }
 
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou';
   x: number;
   y: number;
   valor?: number;
@@ -299,7 +320,8 @@ export function novaFornalha(x: number, id: string, espera = 2): Inimigo {
 export function novoArquivista(x: number, id: string, espera = 2): Inimigo {
   return { ...novoInimigo('arquivista', x, id, espera), fase: 0 };
 }
-export type QualChefe = 'leao' | 'fornalha' | 'arquivista';
+/** Qual chefão no protótipo: o Leão, a Fornalha, o Arquivista ou qualquer um dos feitos à mão (o id da história). */
+export type QualChefe = string;
 
 function barrisDeAgua(): Adereco[] {
   const def = { nome: 'BARRIL DE ÁGUA', efeito: 'agua' as const, desenho: 'barril' as const };
@@ -344,7 +366,7 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
       pousouEm: -9,
       trocaPronta: 0,
     },
-    inimigos: modo === 'chefe' ? [qualChefe === 'fornalha' ? novaFornalha(15, 'fornalha') : qualChefe === 'arquivista' ? novoArquivista(15, 'arquivista') : { ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
+    inimigos: modo === 'chefe' ? [qualChefe === 'fornalha' ? novaFornalha(15, 'fornalha') : qualChefe === 'arquivista' ? novoArquivista(15, 'arquivista') : CHEFES_ACAO[qualChefe] ? novoChefeFeito(qualChefe, 15, qualChefe) : { ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
     projeteis: [],
     eventos: [],
     seq: 0,
@@ -357,16 +379,16 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
     equipe: ['cassius', 'octavius', 'helios'],
     mult: { dano: 1, defesa: 1 },
     naoPerde: false,
-    escuro: false,
-    tema: modo === 'chefe' ? (qualChefe === 'leao' ? 'coliseu' : qualChefe === 'arquivista' ? 'subterraneo' : 'biblioteca') : 'ludus',
-    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : criarAderecos(modo === 'chefe' ? (qualChefe === 'arquivista' ? 'subterraneo' : 'coliseu') : 'ludus'),
+    tema: modo === 'chefe' ? (CHEFES_ACAO[qualChefe]?.tema ?? (qualChefe === 'leao' ? 'coliseu' : qualChefe === 'arquivista' ? 'subterraneo' : 'biblioteca')) : 'ludus',
+    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : modo === 'chefe' && CHEFES_ACAO[qualChefe] ? aderecosDoChefe(qualChefe) : criarAderecos(modo === 'chefe' ? (qualChefe === 'arquivista' ? 'subterraneo' : 'coliseu') : 'ludus'),
+    escuro: modo === 'chefe' && !!CHEFES_ACAO[qualChefe]?.escuro,
     paradaAte: 0,
     combo: 0,
     comboAte: 0,
   };
 }
 
-function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, valor?: number, texto?: string) {
+export function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, valor?: number, texto?: string) {
   s.seq += 1;
   s.eventos.push({ id: s.seq, t: s.t, tipo, x, y, valor, texto });
 }
@@ -391,10 +413,12 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     }),
     mult: { dano: 1 + ((o.forca ?? 1) - 1) * 0.2, defesa: 1 + ((o.defesa ?? 1) - 1) * 0.15 },
     naoPerde: !!o.treino,
-    escuro: !!o.escuro,
+    escuro: !!o.escuro || o.inimigos.some((d) => CHEFES_ACAO[d.id]?.escuro),
     tema: temaDoLugar(o.lugar),
     aderecos: o.inimigos.some((d) => d.id === 'fornalha')
       ? barrisDeAgua()
+      : o.inimigos.some((d) => CHEFES_ACAO[d.id])
+      ? aderecosDoChefe(o.inimigos.find((d) => CHEFES_ACAO[d.id])!.id)
       : // o Arquivista precisa de uma LUZ no cenário (ela desfaz as cópias)
         criarAderecos(o.inimigos.some((d) => d.id === 'arquivista') && !ADERECOS[temaDoLugar(o.lugar)].some((a) => a.efeito === 'clarao') ? 'subterraneo' : temaDoLugar(o.lugar)),
   };
@@ -444,8 +468,16 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     evento(s, 'falsa', i.x, 2.4);
     return;
   }
-  if (i.tipo === 'arquivista') {
-    const copias = s.inimigos.filter((c) => c.copia && c.estado !== 'morto');
+  if (i.tipo === 'feito') {
+    const c = CHEFES_ACAO[i.chefe ?? '']!;
+    const r = c.apanhou?.(s, i, dano, resposta);
+    if (r !== undefined) {
+      if (r <= 0) return;
+      dano = r;
+    }
+  }
+  if (i.tipo === 'arquivista' || i.tipo === 'feito') {
+    const copias = s.inimigos.filter((c) => c.copia && c.tipo === i.tipo && c.chefe === i.chefe && c.estado !== 'morto');
     if (copias.length) {
       // ACHOU O VERDADEIRO: as cópias somem e ele cansa
       for (const c of copias) {
@@ -460,7 +492,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
       evento(s, 'achou', i.x, 3);
     }
   }
-  if ((i.gen?.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista') && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
+  if ((i.gen?.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito') && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
   if (i.tipo === 'leao') {
     if (i.estado === 'atordoado') dano = Math.round(dano * 1.5);
     if (deFrente && !i.noAr && !i.garraQuebrada) {
@@ -476,7 +508,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
   s.comboAte = s.t + 1.6;
   dano = Math.max(1, Math.round(dano * s.mult.dano));
   i.vida -= dano;
-  i.vx = dir * g.empurra * (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' ? 0.15 : 1);
+  i.vx = dir * g.empurra * (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? 0.15 : 1);
   i.apanhouEm = s.t;
   if (i.gen && i.gen.trocas.length) {
     const fr = i.vida / i.vidaMax;
@@ -486,7 +518,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
       evento(s, 'fase', i.x, 3, nf + 1);
     }
   }
-  if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista') {
+  if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito') {
     const novaFase = i.vida / i.vidaMax <= 0.33 ? 2 : i.vida / i.vidaMax <= 0.66 ? 1 : 0;
     if (novaFase > (i.fase ?? 0) && i.vida > 0) {
       i.fase = novaFase;
@@ -498,7 +530,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     evento(s, 'cego', i.x, 2.2);
   }
   if (i.tipo === 'boneco') i.vida = i.vidaMax;
-  else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.gen?.chefe) {
+  else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe) {
     /* o chefão não fica tonto com golpe: só cansa (depois do bote, da investida, ou de vários golpes) */
   } else if (i.estado !== 'ataca') {
     i.estado = 'atordoado';
@@ -516,9 +548,9 @@ function morreu(s: EstadoAcao, i: Inimigo) {
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
     // o Arquivista caiu: as cópias e o apagão vão junto
-    if (i.tipo === 'arquivista' && !i.copia)
+    if ((i.tipo === 'arquivista' || i.tipo === 'feito') && !i.copia)
       for (const c of s.inimigos)
-        if (c.copia && c.estado !== 'morto') {
+        if (c.copia && c.tipo === i.tipo && c.estado !== 'morto') {
           c.estado = 'morto';
           c.vida = 0;
         }
@@ -547,6 +579,15 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
   a.prontoEm = s.t + (mestre ? RECARGA_ADERECO / 2 : RECARGA_ADERECO);
   const efeito = a.def.efeito;
   const golpe: DefGolpe = { nome: a.def.nome, dano: 0, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
+  for (const b of s.inimigos) {
+    if (b.tipo !== 'feito' || b.copia || b.estado === 'morto') continue;
+    if (CHEFES_ACAO[b.chefe ?? '']?.usouAdereco?.(s, b, a)) return;
+  }
+  if (efeito === 'tambor' || efeito === 'comporta') {
+    evento(s, 'errou', a.x, 2.4);
+    a.prontoEm = s.t + 1;
+    return;
+  }
   if (efeito === 'agua') {
     const forno = s.inimigos.find((i) => i.tipo === 'fornalha' && i.estado !== 'morto' && Math.abs(i.x - a.x) < 4);
     if (!forno) {
@@ -622,7 +663,7 @@ function acertarDePerto(s: EstadoAcao) {
   if (g.queda || g.tiro) return;
   if (golpe.t < g.antes || golpe.t > g.antes + g.ativo) return;
   for (const a of s.aderecos) {
-    if (s.t < a.prontoEm || a.armadoAte !== undefined || golpe.acertou.includes(a.id)) continue;
+    if (s.t < a.prontoEm || a.armadoAte !== undefined || golpe.acertou.includes(a.id) || PARADOS.includes(a.def.efeito)) continue;
     const dx = (a.x - h.x) * h.dir;
     if (dx > -0.3 && dx <= g.alcance + 0.6) {
       golpe.acertou.push(a.id);
@@ -640,7 +681,7 @@ function acertarDePerto(s: EstadoAcao) {
 }
 
 /** O golpe do inimigo chega no herói: esquiva, muralha, defesa (perfeita ou não) ou dano. */
-function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
+export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
   const d = def(h);
   if (de && de.cego > 0) {
@@ -718,6 +759,7 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (i.tipo === 'leao') return passoLeao(s, i, dist);
   if (i.tipo === 'fornalha') return passoFornalha(s, i, dist, dt);
   if (i.tipo === 'arquivista') return i.copia ? passoCopia(s, i, dist) : passoArquivista(s, i, dist);
+  if (i.tipo === 'feito') return passoFeito(s, i, dist, dt);
   if (i.tipo === 'generico') return passoGenerico(s, i, dist);
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
@@ -1530,13 +1572,19 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     p.y += p.vy * dt;
     if (p.tipo === 'barril') p.vy -= 18 * dt;
     if (p.tipo === 'brasa') p.vy -= 12 * dt;
+    if (p.gravidade) p.vy -= p.gravidade * dt;
     p.resta -= Math.abs(p.vx * dt);
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5) return false;
     if (p.de === 'inimigo') {
       const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
       const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
       if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
-        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda', undefined);
+        // o mastro (ou outra coisa parada) entre o tiro e você segura o tiro
+      if (p.tipo === 'tiro' && s.aderecos.some((a) => (a.def.efeito === 'mastro' || a.def.efeito === 'coluna') && Math.abs(a.x - p.x) < 0.45 && p.y < 3)) {
+        evento(s, 'bloqueio', p.x, p.y + 0.6);
+        return false;
+      }
+      const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda' || !!p.fogo, undefined);
         if (r === 'refletiu') {
           p.vx = -p.vx;
           p.de = 'heroi';
