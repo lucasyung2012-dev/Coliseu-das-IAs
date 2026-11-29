@@ -10,7 +10,8 @@ import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { FundoArena, temaDoLugar } from './FundoArena';
-import { SpriteInimigo } from '../coliseu/Luta';
+import { CinemaEspecial, SpriteInimigo } from '../coliseu/Luta';
+import type { EventoLuta } from '@/game/historia/luta';
 
 /**
  * O PROTÓTIPO DA LUTA DE AÇÃO, versão 2 (28/11/2026, pedido do Lucas: "tela mais limpa, personagens maiores,
@@ -152,6 +153,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
   const historia = !!inicial;
   const [feitos, setFeitos] = useState(0);
   const perfeitas = useRef(0);
+  // O ESPECIAL DE CINEMA (28/11/2026): a luta para, entra a faixa na diagonal com o gladiador grande e o nome do golpe.
+  const [cinema, setCinema] = useState<{ tipo: EventoLuta['tipo']; id: number } | null>(null);
+  const cinemaRef = useRef(false);
+  cinemaRef.current = !!cinema;
   const spritesGen = useRef(new Map<string, EstadoLuta>());
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA });
   const [pausado, setPausado] = useState(false);
@@ -197,7 +202,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
       antes = agora;
       const e = { ...entrada.current };
       entrada.current.troca = null;
-      setEstado((s) => passoAcao(s, e, dt));
+      if (!cinemaRef.current) setEstado((s) => passoAcao(s, e, dt));
       id = requestAnimationFrame(quadro);
     };
     id = requestAnimationFrame(quadro);
@@ -211,6 +216,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
       const som = SONS[ev.tipo];
       if (som) tocar(som);
       if (ev.tipo === 'perfeito') perfeitas.current += 1;
+      if (ev.tipo === 'especial') {
+        const id = ev.id;
+        setCinema({ tipo: (ev.texto ?? 'especial') as EventoLuta['tipo'], id });
+        window.setTimeout(() => setCinema((c) => (c?.id === id ? null : c)), 1600);
+      }
       if (objetivo) {
         const chave = ev.tipo === 'golpe' ? `golpe:${ev.texto}` : ev.tipo;
         if (objetivo.eventos.includes(chave)) setFeitos((n) => n + 1);
@@ -478,6 +488,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             )}
           </div>
 
+          {/* a MURALHA DE LIVROS: uma parede de livros na frente do Cassius enquanto dura */}
+          {t < h.muralhaAte && (
+            <div className="pointer-events-none absolute z-[21] flex flex-col-reverse" style={{ left: emX(h.x + h.dir * 1.1), bottom: emY(0), width: larg(0.5), height: '42%', translate: '-50% 0' }}>
+              {['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0'].map((c, k) => (
+                <span key={k} className="block w-full flex-1 border border-black" style={{ background: c, translate: `${Math.sin(t * 6 + k) * 6}% 0`, opacity: Math.min(1, (h.muralhaAte - t) * 2) }} />
+              ))}
+            </div>
+          )}
           {/* tiros e coisas que voam */}
           {estado.projeteis.map((q) => {
             const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
@@ -530,7 +548,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
               return <span key={`${ev.id}-${lado}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full bg-[#e8d8b0]" style={{ left: emX(ev.x + lado * k * (1 + n * 0.6)), bottom: emY(0.15 + Math.sin(k * Math.PI) * (0.4 + n * 0.2)), width: `${2.4 - n * 0.5}%`, opacity: 1 - k, zIndex: 26 }} />;
             })}
           {/* o eclipse escurece tudo por um instante */}
-          {estado.eventos.some((ev) => ev.tipo === 'especial' && ev.texto === 'eclipse' && t - ev.t < 1) && <div className="pointer-events-none absolute inset-0 z-[35] bg-black/60" />}
+          {estado.eventos.some((ev) => ev.tipo === 'especial' && ev.texto === 'eclipse' && t - ev.t < 2.5) && (
+            <div className="pointer-events-none absolute inset-0 z-[35]" style={{ background: 'radial-gradient(circle at 70% 18%, #0000 0 5%, #fff6c055 6%, #000a 12%, #000c 60%)' }}>
+              <span className="absolute left-[70%] top-[18%] block aspect-square w-[9%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a0814] shadow-[0_0_3vmin_1vmin_#fff6c0]" />
+            </div>
+          )}
 
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
@@ -694,6 +716,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
           );
         })()}
 
+        {cinema && (
+          <div className="pointer-events-none absolute inset-0 z-[58]">
+            <CinemaEspecial key={cinema.id} tipo={cinema.tipo} heroi={h.quem} cor={gd.cor} />
+          </div>
+        )}
         {/* o treino: o que falta fazer */}
         {objetivo && (
           <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 text-center">

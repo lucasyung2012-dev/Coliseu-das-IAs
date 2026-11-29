@@ -478,7 +478,7 @@ function EfeitoEntrada({ entrada }: { entrada: EntradaInimigo }) {
  * enormes e o efeito de cada um. Muralha: livros caindo do céu. Plano B: o plano desenhado a giz
  * (setas e o X). Eclipse: a lua cobrindo o sol e as estrelas aparecendo.
  */
-function CinemaEspecial({ tipo, heroi, cor }: { tipo: EventoLuta['tipo']; heroi: Falante; cor: string }) {
+export function CinemaEspecial({ tipo, heroi, cor }: { tipo: EventoLuta['tipo']; heroi: Falante; cor: string }) {
   const livros = ['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0', '#3a8a4a', '#e0782c'];
   return (
     <div className="cinema-especial pointer-events-none absolute inset-0 z-[26] overflow-hidden" aria-hidden>
