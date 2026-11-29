@@ -2238,3 +2238,31 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 @media (orientation: landscape) and (max-height: 520px) {
   main .pagina-tribunal-jogo { max-width: none; padding: 0.35rem 0.6rem; gap: 0.3rem; }
 }
+
+/* 2 JOGADORES NO IPAD (29/11/2026, o Lucas: "não dá para jogar local, está muito grande o duelo de 2"): cada metade
+   (a do Jogador 2, girada, em cima; a do Jogador 1 embaixo) tem a arena à esquerda e o painel de cartas à direita,
+   e as duas metades cabem juntas na altura da tela. */
+@media (min-width: 600px) {
+  .duelo-2j-mesa { width: min(100%, calc((100dvh - 8rem) * 2.2)); margin-inline: auto; }
+  .duelo-2j-mesa .dp-metade {
+    display: grid;
+    grid-template-columns: minmax(0, 1.45fr) minmax(0, 1fr);
+    grid-template-areas: "placar painel" "arena painel";
+    grid-template-rows: auto 1fr;
+    gap: 0.5rem;
+    align-items: start;
+  }
+  .duelo-2j-mesa .dp-metade .dp-placar { grid-area: placar; padding: 0.25rem 0.5rem; }
+  .duelo-2j-mesa .dp-metade .dp-arena { grid-area: arena; }
+  .duelo-2j-mesa .dp-metade .dp-painel { grid-area: painel; align-self: stretch; padding: 0.4rem; gap: 0.35rem; }
+  .duelo-2j-mesa .dp-dica { display: none; }
+  main .pagina-duelo-jogo:has(.duelo-2j-mesa) { padding-top: 0.5rem; padding-bottom: 0.5rem; gap: 0.4rem; }
+}
+@media (min-width: 600px) {
+  /* o cabeçalho do painel (jogador, ânfora, manga e golpe) quebra a linha em vez de vazar para fora */
+  .duelo-2j-mesa .dp-metade .dp-painel > div:first-child { flex-wrap: wrap; justify-content: center; }
+}
+@media (min-width: 600px) and (orientation: portrait) {
+  /* iPad em pé: sobra altura, então a arena de cada um fica mais alta */
+  .duelo-2j-mesa .dp-metade .dp-arena { aspect-ratio: 2 / 1; }
+}

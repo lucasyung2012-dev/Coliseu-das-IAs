@@ -163,3 +163,4 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - **celular deitado**: o júri e o tema à esquerda e as cartas à direita, com o botão APRESENTAR CARTA sempre à vista;
   - **celular em pé**: o botão fica grudado embaixo.
 - Não testei o 2 jogadores no computador jogando de verdade, nem o Duelo online.
+- **2 jogadores no iPad** (o Lucas: "não dá para jogar local, está muito grande"): cada metade tem a arena à esquerda e as cartas à direita, e as duas metades cabem na tela, com o iPad deitado ou em pé.

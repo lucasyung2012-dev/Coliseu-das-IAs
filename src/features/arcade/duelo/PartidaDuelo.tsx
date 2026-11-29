@@ -472,7 +472,7 @@ export default function PartidaDuelo({
     return (
       <section
         aria-label={lado === 'eu' ? 'Jogador 1' : 'Jogador 2'}
-        className="flex flex-col gap-2 rounded-md border-2 p-2 sm:p-3"
+        className="dp-painel flex flex-col gap-2 rounded-md border-2 p-2 sm:p-3"
         style={{ borderColor: c.cor, background: `color-mix(in srgb, ${c.cor} 10%, rgb(20 14 30))` }}
       >
         <div className={`flex items-center justify-between gap-2 ${espelhado ? 'flex-row-reverse' : ''}`}>
@@ -546,7 +546,7 @@ export default function PartidaDuelo({
         </div>
 
         {/* A arena (no modo 2 jogadores, mais baixa, para caberem as duas na tela) */}
-        <div className={`dp-arena pixel-box relative w-full overflow-hidden ${doisJogadores ? (mesa ? 'aspect-[4/1]' : 'aspect-[16/9] sm:aspect-[5/2]') : 'aspect-[3/2] sm:aspect-[5/2]'}`}>
+        <div className={`dp-arena pixel-box relative w-full overflow-hidden ${doisJogadores ? (mesa ? 'aspect-[4/1] min-[600px]:aspect-[3/1]' : 'aspect-[16/9] sm:aspect-[5/2]') : 'aspect-[3/2] sm:aspect-[5/2]'}`}>
           <CenaColiseu corA={cores[meu].cor} corB={cores[outro].cor} viva festa={tribunaBatida('eu') || tribunaBatida('rival')} arena={(inv ? visRival : visEu).arena} tema={inv ? rival : ia} historia={online && inv ? undefined : historiaDe(p, inv ? rival : ia).arena} />
 
           <p className="absolute inset-x-0 top-[3%] z-10 truncate px-3 text-center text-[9px] text-white/80 [text-shadow:1px_1px_0_#000] sm:text-xs">
@@ -740,7 +740,7 @@ export default function PartidaDuelo({
   }
 
   return (
-    <div className={doisJogadores ? 'flex flex-col gap-3' : 'duelo-partida flex flex-col gap-3'}>
+    <div className={doisJogadores ? 'duelo-2j-mesa flex flex-col gap-3' : 'duelo-partida flex flex-col gap-3'}>
       {tutorial.aberto && <ComoJogar titulo="DUELO" slides={TUTORIAL_DUELO} onFechar={tutorial.fechar} />}
       <div className="dp-topo flex justify-end">
         <BotaoComoJogar onClick={tutorial.abrir} />
@@ -750,16 +750,24 @@ export default function PartidaDuelo({
           a SUA arena (a mesma luta, com a Tribuna dele à esquerda) e o seu painel, tudo
           girado para o lado dele; o Jogador 1 fica embaixo, do jeito normal. */}
       {doisJogadores && (
-        <div className="flex rotate-180 flex-col gap-3 border-t-4 border-dashed border-white/15 pt-3">
+        <div className="dp-metade flex rotate-180 flex-col gap-3 border-t-4 border-dashed border-white/15 pt-3">
           {cena(true)}
           {controles('rival')}
         </div>
       )}
 
-      {cena(meuLado === 'rival')}
-
-      {/* O Jogador 1 joga do lado de baixo. */}
-      {controles(meuLado)}
+      {/* O Jogador 1 joga do lado de baixo (no 2 jogadores, a metade dele: arena e cartas lado a lado). */}
+      {doisJogadores ? (
+        <div className="dp-metade flex flex-col gap-3">
+          {cena(meuLado === 'rival')}
+          {controles(meuLado)}
+        </div>
+      ) : (
+        <>
+          {cena(meuLado === 'rival')}
+          {controles(meuLado)}
+        </>
+      )}
       <p className="dp-dica text-center text-[10px] text-muted sm:text-xs">{mesa ? 'Toque para lançar · segure até a barrinha encher: +1 de força (custa +1 💧)' : 'Clique ou tecla 1 a 4 para lançar · segure até a barrinha encher: +1 de força (custa +1 💧) · G: golpe'}</p>
     </div>
   );
