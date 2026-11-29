@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import Icone from '@/ui/pixel/Icones';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, ARENA, golpeDe, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, ARENA, golpeDe, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
 import type { Lugar } from '@/game/historia/roteiro';
@@ -146,7 +147,9 @@ export interface PropsArena {
   /** Treino: o que precisa fazer (os eventos que contam) e quantas vezes. */
   objetivo?: { eventos: string[]; quantos: number; rotulo: string };
   /** Venceu (ou terminou o treino): quanto tempo levou. */
-  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number }) => void;
+  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number }) => void;
+  /** O prêmio raro desta luta (a peça rara do chefão), para mostrar no fim. */
+  premio?: string;
   /** Caiu e vai tentar de novo (conta para a nota da plateia). */
   onCaiu?: () => void;
 }
@@ -155,7 +158,7 @@ export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: PropsArena = {}) {
   const [estado, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   const historia = !!inicial;
   const [feitos, setFeitos] = useState(0);
@@ -548,6 +551,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
           {t < (h.lentoAte ?? 0) && (
             <span className="pointer-events-none absolute block" style={{ left: emX(h.x), bottom: emY(h.y), width: larg(1.4), height: '30%', translate: '-50% 0', backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb466 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, #d8cfb466 0 2px, transparent 2px 9px)', zIndex: 21 }} />
           )}
+          {/* as peças no chão: engrenagens douradas girando */}
+          {(estado.pecas ?? []).map((p) => (
+            <span key={`peca-${p.id}`} className="pointer-events-none absolute block" style={{ left: emX(p.x), bottom: emY(p.y), width: larg(0.38), translate: '-50% 50%', rotate: `${(t * 400 + p.id * 37) % 360}deg`, zIndex: 22, filter: 'drop-shadow(0 0 0.6vmin #f2c14e)' }}>
+              <Icone nome="engrenagem" className="w-full" />
+            </span>
+          ))}
           {/* os chefões feitos à mão: as marcas do chão (na cor dele), os pilares, as coisas que despencam e o raio que varre */}
           {feito && (feito.estado === 'aviso' || feito.estado === 'ataca') &&
             (feito.alvos ?? []).map((x, k) => (
@@ -959,6 +968,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             </span>
           </div>
         )}
+        {/* quantas peças você já pegou nesta luta */}
+        {(estado.pegas ?? 0) > 0 && !estado.fim && (
+          <div className="pointer-events-none absolute right-[2%] top-[14%] z-50 flex items-center gap-[0.8vmin] rounded bg-black/60 px-[1vmin] py-[0.4vmin] font-pixel text-[1.9vmin] text-[#f2c14e]">
+            <span className="block w-[2.4vmin]"><Icone nome="engrenagem" className="w-full" /></span>
+            {estado.pegas}
+          </div>
+        )}
         {/* as cópias: a dica de como achar o verdadeiro */}
         {copiasVivas > 0 && !apresenta && (
           <div className="pointer-events-none absolute inset-x-0 top-[13%] z-50 text-center">
@@ -984,7 +1000,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
         {objetivo && feitos >= objetivo.quantos && !estado.fim && (
           <div className="absolute inset-0 z-[61] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
             <p className="font-pixel text-[5vmin] text-[#9fe85a]">TREINO FEITO!</p>
-            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current })}>
+            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) })}>
               CONTINUAR ▶
             </button>
           </div>
@@ -1069,12 +1085,30 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
         {(estado.fim || pausado) && (
           <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
             <p className="font-pixel text-[5vmin] text-[#f2c14e]">{estado.fim === 'vitoria' ? 'VENCEU!' : estado.fim === 'derrota' ? 'CAIU...' : 'PAUSA'}</p>
+            {/* a conta do fim: as peças que você pegou (e metade das que ficaram no chão) e a peça rara */}
+            {estado.fim === 'vitoria' && (
+              <div className="conta-pecas flex flex-col items-center gap-[1vmin]">
+                <span className="flex items-center gap-[1vmin] font-pixel text-[3vmin] text-[#f2c14e]">
+                  <span className="block w-[3.6vmin]"><Icone nome="engrenagem" className="w-full" /></span>
+                  PEÇAS +{pecasDoFim(estado)}
+                </span>
+                <span className="font-pixel text-[1.7vmin] text-white/60">
+                  PEGOU {estado.pegas ?? 0}{(estado.pecas?.length ?? 0) > 0 ? ` · O BRUTUS RECOLHE METADE DAS ${estado.pecas!.length} QUE FICARAM` : ''}
+                </span>
+                {premio && (
+                  <span className="peca-rara flex items-center gap-[1vmin] rounded border-2 border-[#a86ad8] bg-[#1a1028] px-[1.6vmin] py-[0.8vmin] font-pixel text-[2.4vmin] text-[#c8a0ff]">
+                    <span className="block w-[3.4vmin]"><Icone nome="lampejo" className="w-full" /></span>
+                    PEÇA RARA: {premio}
+                  </span>
+                )}
+              </div>
+            )}
             <button
               type="button"
               className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]"
               onClick={() => {
                 if (historia && estado.fim === 'vitoria') {
-                  onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current });
+                  onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) });
                   return;
                 }
                 if (estado.fim) {

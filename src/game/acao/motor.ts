@@ -272,7 +272,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca';
   x: number;
   y: number;
   valor?: number;
@@ -306,6 +306,9 @@ export interface EstadoAcao {
   mult: { dano: number; defesa: number };
   /** A ÁRVORE da forja (historia/arvore.ts): o nível e os poderes de cada gladiador. */
   arvore?: Partial<Record<Quem, { nivel: number; poderes: string[] }>>;
+  /** AS PEÇAS NO CHÃO (29/11/2026): caem de quem cai; passando perto, vêm até você. E quantas você já pegou. */
+  pecas?: { id: number; x: number; y: number; vx: number; vy: number }[];
+  pegas?: number;
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -583,11 +586,32 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   morreu(s, i);
 }
 
+/** Quantas peças cada um solta quando cai (chefão solta muito mais). */
+export function pecasDe(i: Inimigo): number {
+  if (i.copia || i.tipo === 'boneco') return 0;
+  if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe) return 12;
+  if (i.id.startsWith('pedaco-') || i.id.startsWith('escudeiro-')) return 1;
+  return 3;
+}
+function soltarPecas(s: EstadoAcao, i: Inimigo) {
+  const n = pecasDe(i);
+  if (!n) return;
+  s.pecas = s.pecas ?? [];
+  for (let k = 0; k < n; k++) {
+    s.seq += 1;
+    const ang = (k / n) * Math.PI + 0.3;
+    s.pecas.push({ id: s.seq, x: i.x, y: 1.2, vx: Math.cos(ang) * (2 + (k % 3)), vy: 4 + (k % 4) });
+  }
+}
+/** As peças que sobraram no chão no fim: o Brutus recolhe metade. */
+export const pecasDoFim = (s: EstadoAcao) => (s.pegas ?? 0) + Math.floor((s.pecas?.length ?? 0) / 2);
+
 function morreu(s: EstadoAcao, i: Inimigo) {
   if (i.vida <= 0 && i.tipo !== 'boneco' && i.estado !== 'morto') {
     i.vida = 0;
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
+    soltarPecas(s, i);
     if (i.gen?.familia) FAMILIAS[i.gen.familia]?.morreu?.(s, i);
     // o Arquivista caiu: as cópias e o apagão vão junto
     if ((i.tipo === 'arquivista' || i.tipo === 'feito') && !i.copia)
@@ -1658,6 +1682,34 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * dt);
 
   for (const i of s.inimigos) passoInimigo(s, i, dt);
+  if (s.pecas?.length) {
+    s.pecas = s.pecas
+      .map((p) => ({ ...p }))
+      .filter((p) => {
+        const dx = h.x - p.x;
+        const dy = h.y + 0.8 - p.y;
+        if (Math.abs(dx) < 1.6 && Math.abs(dy) < 2.5) {
+          // o ímã: perto do gladiador, a peça voa até ele
+          p.vx = Math.sign(dx) * 9;
+          p.vy = Math.sign(dy) * 6;
+          if (Math.abs(dx) < 0.45 && Math.abs(dy) < 1.2) {
+            s.pegas = (s.pegas ?? 0) + 1;
+            evento(s, 'peca', h.x, 2.2, s.pegas);
+            return false;
+          }
+        } else {
+          p.vy -= GRAVIDADE * 0.6 * dt;
+          if (p.y <= 0.1 && p.vy < 0) {
+            p.y = 0.1;
+            p.vy = Math.abs(p.vy) > 2 ? -p.vy * 0.4 : 0;
+            p.vx *= 0.6;
+          }
+        }
+        p.x = Math.max(0.3, Math.min(ARENA.largura - 0.3, p.x + p.vx * dt));
+        p.y = Math.max(0.1, p.y + p.vy * dt);
+        return true;
+      });
+  }
   for (const a of s.aderecos) if (a.armadoAte !== undefined && s.t >= a.armadoAte) detonar(s, a);
 
   // Os tiros.
@@ -1744,7 +1796,12 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const lutadores = s.inimigos.filter((i) => i.tipo !== 'boneco');
   if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
     // A próxima onda chega pela direita (ou a luta acaba, se era a última).
-    if (s.modo !== 'ondas' || s.onda >= ONDAS.length - 1) s.fim = 'vitoria';
+    if (s.modo !== 'ondas' || s.onda >= ONDAS.length - 1) {
+      s.fim = 'vitoria';
+      // venceu: as peças que ficaram no chão voam todas para o gladiador
+      s.pegas = (s.pegas ?? 0) + (s.pecas?.length ?? 0);
+      s.pecas = [];
+    }
     else if (s.proximaOndaEm === null) s.proximaOndaEm = s.t + 1.6;
     else if (s.t >= s.proximaOndaEm) {
       s.onda += 1;

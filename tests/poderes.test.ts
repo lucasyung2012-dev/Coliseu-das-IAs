@@ -79,3 +79,22 @@ describe('os poderes da árvore na luta', () => {
     expect(d.inimigos[0]!.estado).toBe('atordoado');
   });
 });
+
+describe('as peças caindo na luta (29/11/2026)', () => {
+  it('quem cai solta peças; passando perto, elas vêm até você', async () => {
+    const { pecasDoFim, pecasDe } = await import('@/game/acao/motor');
+    let s = alvo(luta('cassius', [], 0), { vida: 1 });
+    s = rodar(tocar(s), {}, 0.1);
+    expect(s.inimigos[0]!.estado).toBe('morto');
+    const soltas = pecasDe({ ...s.inimigos[0]!, estado: 'anda' });
+    expect(soltas).toBeGreaterThan(0);
+    // era o ultimo: venceu, e as pecas do chao voaram todas para o gladiador
+    expect(s.fim).toBe('vitoria');
+    expect(s.pegas).toBe(soltas);
+    expect(pecasDoFim(s)).toBe(soltas);
+  });
+  it('chefão solta muito mais que inimigo comum', async () => {
+    const { pecasDe, novoInimigo: novo } = await import('@/game/acao/motor');
+    expect(pecasDe(novo('leao', 5, 'l'))).toBeGreaterThan(pecasDe(novo('incinerador', 5, 'i')));
+  });
+});

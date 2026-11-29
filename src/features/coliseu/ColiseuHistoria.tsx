@@ -457,6 +457,7 @@ export default function ColiseuHistoria() {
                               lutaAcaoLigada() ? (
                                 <LutaAcaoHistoria
                                   arvore={poderesDe(save)}
+                                  rarasJa={save.raras ?? []}
                                   key={`ronda-noite-${inimigo}`}
                                   lugar="roma-noite"
                                   inimigo={inimigo}
@@ -679,6 +680,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
           lutaAcaoLigada() ? (
             <LutaAcaoHistoria
               arvore={poderesDe(save)}
+              rarasJa={save.raras ?? []}
               key={`ronda-${inimigo}`}
               lugar={cena.lugar}
               inimigo={inimigo}
@@ -757,6 +759,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
           lutaAcaoLigada() ? (
             <LutaAcaoHistoria
               arvore={poderesDe(save)}
+              rarasJa={save.raras ?? []}
               lugar={cena.lugar}
               inimigo={cena.inimigo}
               heroi={heroi}
@@ -796,6 +799,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     return (
       <LutaAcaoHistoria
         arvore={poderesDe(save)}
+        rarasJa={save.raras ?? []}
         key={cena.id}
         lugar={cena.lugar}
         inimigo={cena.inimigo}

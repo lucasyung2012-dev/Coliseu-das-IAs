@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { nomeDaRara } from '@/game/historia/arvore';
 import type { EstadoAcao } from '@/game/acao/motor';
 import type { Quem } from '@/game/acao/golpes';
 import { novaLutaHistoria } from '@/game/acao/motor';
@@ -48,6 +49,7 @@ export function LutaAcaoHistoria({
   onVitoria,
   onFim,
   arvore,
+  rarasJa,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -65,11 +67,14 @@ export function LutaAcaoHistoria({
   onFim: () => void;
   /** Os níveis e poderes da árvore da forja (poderesDe do save). */
   arvore?: EstadoAcao['arvore'];
+  /** As peças raras que o save já tem (a do chefão aparece na conta do fim só na primeira vitória). */
+  rarasJa?: string[];
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
   const [quedas, setQuedas] = useState(quedasAntes);
   const def = INIMIGOS[inimigo];
+  const premio = def?.chefao && rarasJa && !rarasJa.includes(inimigo) ? nomeDaRara(inimigo) : undefined;
   const quem: Quem = (TRES as string[]).includes(heroi) ? (heroi as Quem) : 'cassius';
 
   if (fase === 'antes' && antes?.length)
@@ -120,12 +125,13 @@ export function LutaAcaoHistoria({
         })
       }
       onCaiu={() => setQuedas((q) => q + 1)}
+      premio={premio}
       lugar={lugar}
       objetivo={treino ? { eventos: EVENTOS_DO_TREINO[treino.evento] ?? ['acerto'], quantos: treino.quantos, rotulo: treino.rotulo } : undefined}
       onFim={(r) => {
         if (treino) return depois?.length ? setFase('depois') : onFim();
         const n = def?.chefao ? notaDosPontos(pontosDaLuta({ vidaPct: r.vidaPct, segundos: r.segundos, perfeitas: r.perfeitas, quedas })) : undefined;
-        onVitoria?.(def?.pecas ?? (def?.chefao ? 6 : 2), n);
+        onVitoria?.(r.pecas, n);
         if (n) {
           setNota(n);
           setFase('nota');

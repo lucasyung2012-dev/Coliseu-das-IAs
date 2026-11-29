@@ -129,6 +129,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
     return (
       <LutaAcaoHistoria
         arvore={poderesDe(save)}
+        rarasJa={save.raras ?? []}
         key={`revanche-${lutando}`}
         lugar={CHEFES[lutando]!.arena.lugar}
         inimigo={lutando}
@@ -153,6 +154,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
           lutaAcaoLigada() ? (
             <LutaAcaoHistoria
               arvore={poderesDe(save)}
+              rarasJa={save.raras ?? []}
               lugar={def.arena.lugar}
               inimigo={lutando}
               heroi={heroi}
