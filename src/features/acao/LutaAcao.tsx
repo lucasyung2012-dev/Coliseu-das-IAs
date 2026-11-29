@@ -211,6 +211,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
       const e = { ...entrada.current };
       entrada.current.troca = null;
       if (!cinemaRef.current && !apresentaRef.current) setEstado((s) => passoAcao(s, e, dt));
+      // na entrada, a luta espera, mas a tela continua desenhando (a camera vai ate o chefao)
+      else if (apresentaRef.current) setEstado((s) => ({ ...s }));
       id = requestAnimationFrame(quadro);
     };
     id = requestAnimationFrame(quadro);
@@ -558,7 +560,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
               if (ev.tipo === 'queda') return <span key={ev.id} className="pointer-events-none absolute block rounded-sm border-[0.4vmin] border-black bg-[#8a6a4a]" style={{ left: emX(ev.x), bottom: `${CHAO + Math.max(0, 1 - k * 3) * 70}%`, width: larg(1.2), height: '9%', translate: '-50% 0', zIndex: 32 }} />;
               return <span key={ev.id} className="pointer-events-none absolute block rounded-full" style={{ left: emX(ev.x), bottom: emY(0.6), width: larg(4.4 * (0.4 + k)), aspectRatio: '1', translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c0, #ff8a3a 40%, #c0283c88 65%, transparent 70%)', opacity: 1 - k, zIndex: 32 }} />;
             })}
-          {estado.inimigos.map(desenhoInimigo)}
+          {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
 
           {/* rastro da investida e da esquiva */}
           {(t < h.esquivaAte || (g?.avanco && ativo)) &&
