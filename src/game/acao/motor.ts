@@ -74,8 +74,17 @@ export interface Heroi {
  *   contra-ataque ou especial (ou batendo nas costas).
  * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
  */
-export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro';
-export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60 };
+export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao';
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420 };
+/**
+ * O CHEFÃO: o LEÃO MECÂNICO (28/11/2026). Três fases (troca em 66% e 33% da vida):
+ * - fase 1: GARRA (de perto) e BOTE (pula onde você estava; a marca aparece no chão);
+ * - fase 2: + RUGIDO (ondas pelo chão dos dois lados: pule!) e INVESTIDA (atravessa a arena);
+ * - fase 3: + FOGO DO PEITO (três bolas em alturas diferentes), e tudo mais rápido.
+ * Depois do bote e da investida ele fica CANSADO (aberto: o dano entra 50% mais forte).
+ * A GARRA quebra: 60 de dano de frente nela e ele perde esse golpe. Ele não fica tonto com golpe comum.
+ */
+export const DANO_PARA_QUEBRAR_GARRA = 60;
 /** As ondas da arena de treino. */
 export const ONDAS: TipoInimigo[][] = [['incinerador'], ['rato', 'rato', 'rato'], ['pretoriano', 'besteiro']];
 /** Os golpes que quebram a guarda do Pretoriano. */
@@ -97,7 +106,13 @@ export interface Inimigo {
   vidaMax: number;
   estado: 'anda' | 'aviso' | 'ataca' | 'atordoado' | 'morto';
   estadoAte: number;
-  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | null;
+  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | 'garra' | 'bote' | 'rugido' | 'investida' | 'fogo3' | null;
+  /** Só o chefão: a fase (0, 1, 2), quanto a garra já apanhou, se quebrou e onde o bote vai cair. */
+  fase?: number;
+  garraDano?: number;
+  garraQuebrada?: boolean;
+  alvoX?: number;
+  noAr?: boolean;
   acertou: boolean;
   vez: number;
   /** Preso na rede até quando. */
@@ -110,7 +125,7 @@ export interface Inimigo {
 
 export interface Projetil {
   id: number;
-  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote';
+  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda';
   x: number;
   y: number;
   vx: number;
@@ -125,7 +140,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado';
   x: number;
   y: number;
   valor?: number;
@@ -151,6 +166,8 @@ export interface EstadoAcao {
   /** Em que onda está (0, 1, 2) e quando chega a próxima. */
   onda: number;
   proximaOndaEm: number | null;
+  /** Treino com ondas ou o chefão. */
+  modo: 'ondas' | 'chefe';
   /** A "batida": o jogo quase para por um instante quando um golpe acerta (dá peso ao golpe). */
   paradaAte: number;
   /** Golpes seguidos sem apanhar (o COMBO na tela). */
@@ -161,7 +178,7 @@ export interface EstadoAcao {
 const def = (h: Heroi) => GLADIADORES_ACAO[h.quem];
 export const golpeDe = (h: Heroi, m: Momento): DefGolpe => def(h).golpes[m];
 
-export function novaLutaAcao(quem: Quem = 'cassius'): EstadoAcao {
+export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = 'ondas'): EstadoAcao {
   return {
     t: 0,
     heroi: {
@@ -196,7 +213,7 @@ export function novaLutaAcao(quem: Quem = 'cassius'): EstadoAcao {
       pousouEm: -9,
       trocaPronta: 0,
     },
-    inimigos: [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
+    inimigos: modo === 'chefe' ? [{ ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
     projeteis: [],
     eventos: [],
     seq: 0,
@@ -205,6 +222,7 @@ export function novaLutaAcao(quem: Quem = 'cassius'): EstadoAcao {
     antes: SEM_ENTRADA,
     onda: 0,
     proximaOndaEm: null,
+    modo,
     paradaAte: 0,
     combo: 0,
     comboAte: 0,
@@ -253,19 +271,38 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     h.animo = Math.min(ANIMO_MAX, h.animo + 2);
     return;
   }
+  if (i.tipo === 'leao') {
+    if (i.estado === 'atordoado') dano = Math.round(dano * 1.5);
+    if (deFrente && !i.noAr && !i.garraQuebrada) {
+      i.garraDano = (i.garraDano ?? 0) + dano;
+      if (i.garraDano >= DANO_PARA_QUEBRAR_GARRA) {
+        i.garraQuebrada = true;
+        evento(s, 'quebrou', i.x, 2.6);
+      }
+    }
+  }
   s.paradaAte = s.t + (g.dano >= 12 ? 0.08 : 0.045);
   s.combo = s.t < s.comboAte ? s.combo + 1 : 1;
   s.comboAte = s.t + 1.6;
   dano = Math.max(1, Math.round(dano));
   i.vida -= dano;
-  i.vx = dir * g.empurra;
+  i.vx = dir * g.empurra * (i.tipo === 'leao' ? 0.15 : 1);
   i.apanhouEm = s.t;
+  if (i.tipo === 'leao') {
+    const novaFase = i.vida / i.vidaMax <= 0.33 ? 2 : i.vida / i.vidaMax <= 0.66 ? 1 : 0;
+    if (novaFase > (i.fase ?? 0) && i.vida > 0) {
+      i.fase = novaFase;
+      evento(s, 'fase', i.x, 3, novaFase + 1);
+    }
+  }
   if (g.cega) {
     i.cego = Math.max(i.cego, g.cega);
     evento(s, 'cego', i.x, 2.2);
   }
   if (i.tipo === 'boneco') i.vida = i.vidaMax;
-  else if (i.estado !== 'ataca') {
+  else if (i.tipo === 'leao') {
+    /* o chefão não fica tonto com golpe: só cansa depois do bote e da investida */
+  } else if (i.estado !== 'ataca') {
     i.estado = 'atordoado';
     i.estadoAte = s.t + g.atordoa;
     i.ataque = null;
@@ -391,6 +428,7 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (i.tipo === 'rato') return passoRato(s, i, dist);
   if (i.tipo === 'pretoriano') return passoPretoriano(s, i, dist, dt);
   if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
+  if (i.tipo === 'leao') return passoLeao(s, i, dist);
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
       i.estado = 'anda';
@@ -565,6 +603,105 @@ function passoBesteiro(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
     i.estado = 'anda';
     i.ataque = null;
     i.estadoAte = s.t + 2;
+  }
+}
+
+/** O LEÃO MECÂNICO. */
+function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
+  const h = s.heroi;
+  const fase = i.fase ?? 0;
+  const rapido = fase === 2 ? 0.8 : 1;
+  if (i.estado === 'atordoado') {
+    // cansado: parado, aberto
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.estadoAte = s.t + 0.5 * rapido;
+    }
+    return;
+  }
+  if (i.estado === 'anda') {
+    i.dir = h.x < i.x ? -1 : 1;
+    if (dist > 2.2) i.vx = i.dir * (fase === 0 ? 1.6 : 2.2);
+    else i.vx = 0;
+    if (s.t < i.estadoAte) return;
+    const lista: NonNullable<Inimigo['ataque']>[] = fase === 0 ? ['garra', 'bote'] : fase === 1 ? ['garra', 'rugido', 'bote', 'investida'] : ['garra', 'fogo3', 'investida', 'rugido', 'bote'];
+    const possiveis = lista.filter((a) => !(a === 'garra' && (i.garraQuebrada || dist > 2.6)));
+    const ataque = possiveis[i.vez % possiveis.length]!;
+    i.vez += 1;
+    i.estado = 'aviso';
+    i.ataque = ataque;
+    i.acertou = false;
+    i.vx = 0;
+    i.estadoAte = s.t + { garra: 0.65, bote: 0.8, rugido: 0.9, investida: 0.8, fogo3: 0.7 }[ataque as 'garra'] * rapido;
+    if (ataque === 'bote') i.alvoX = h.x;
+    return;
+  }
+  if (i.estado === 'aviso' && s.t >= i.estadoAte) {
+    i.estado = 'ataca';
+    const a = i.ataque;
+    if (a === 'garra') i.estadoAte = s.t + 0.2;
+    else if (a === 'bote') {
+      i.estadoAte = s.t + 2;
+      i.vy = 11;
+      i.vx = ((i.alvoX ?? h.x) - i.x) / 0.85;
+      i.y = 0.01;
+      i.noAr = true;
+    } else if (a === 'rugido') {
+      i.estadoAte = s.t + 0.5;
+      for (const lado of [-1, 1]) {
+        s.seq += 1;
+        s.projeteis.push({ id: s.seq, tipo: 'onda', x: i.x + lado * 1.2, y: 0.3, vx: lado * 7, vy: 0, dano: 12, de: 'inimigo', resta: 20, acertou: [] });
+      }
+    } else if (a === 'investida') {
+      i.estadoAte = s.t + 3;
+      i.vx = i.dir * 10;
+    } else if (a === 'fogo3') {
+      i.estadoAte = s.t + 0.4;
+      for (const y of [0.5, 1.3, 2.1]) {
+        s.seq += 1;
+        s.projeteis.push({ id: s.seq, tipo: 'fogo', x: i.x + i.dir * 1.4, y, vx: i.dir * 7, vy: 0, dano: 13, de: 'inimigo', resta: 20, acertou: [] });
+      }
+    }
+    return;
+  }
+  if (i.estado !== 'ataca') return;
+  const a = i.ataque;
+  if (a === 'garra') {
+    const dx = (h.x - i.x) * i.dir;
+    if (!i.acertou && dx > -0.3 && dx < 2.7 && h.y < 1.8) {
+      i.acertou = true;
+      golpearHeroi(s, 16, i.x, false, i);
+    }
+  } else if (a === 'bote') {
+    if (i.noAr && i.y <= 0 && i.vy <= 0) {
+      i.noAr = false;
+      i.vx = 0;
+      evento(s, 'impacto', i.x, 0, 1.8);
+      if (Math.abs(h.x - i.x) < 1.8 && h.y < 1) golpearHeroi(s, 20, i.x, false, i);
+      i.estado = 'atordoado';
+      i.estadoAte = s.t + 1.4 * rapido;
+      evento(s, 'cansado', i.x, 3);
+      return;
+    }
+  } else if (a === 'investida') {
+    i.vx = i.dir * 10;
+    if (!i.acertou && Math.abs(h.x - i.x) < 1.2 && h.y < 1.2) {
+      i.acertou = true;
+      golpearHeroi(s, 18, i.x, false, i);
+    }
+    if (i.x <= 1.3 || i.x >= ARENA.largura - 1.3) {
+      i.vx = 0;
+      i.estado = 'atordoado';
+      i.estadoAte = s.t + 1.5 * rapido;
+      evento(s, 'impacto', i.x, 0, 1);
+      evento(s, 'cansado', i.x, 3);
+      return;
+    }
+  }
+  if (s.t >= i.estadoAte && i.estado === 'ataca') {
+    i.estado = 'anda';
+    i.ataque = null;
+    i.estadoAte = s.t + 0.9 * rapido;
   }
 }
 
@@ -752,8 +889,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     p.resta -= Math.abs(p.vx * dt);
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5) return false;
     if (p.de === 'inimigo') {
-      if (Math.abs(p.x - h.x) < 0.5 && h.y < 1.3) {
-        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo');
+      const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
+      const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
+      if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
+        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda');
         if (r === 'refletiu') {
           p.vx = -p.vx;
           p.de = 'heroi';
@@ -798,7 +937,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const lutadores = s.inimigos.filter((i) => i.tipo !== 'boneco');
   if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
     // A próxima onda chega pela direita (ou a luta acaba, se era a última).
-    if (s.onda >= ONDAS.length - 1) s.fim = 'vitoria';
+    if (s.modo === 'chefe' || s.onda >= ONDAS.length - 1) s.fim = 'vitoria';
     else if (s.proximaOndaEm === null) s.proximaOndaEm = s.t + 1.6;
     else if (s.t >= s.proximaOndaEm) {
       s.onda += 1;

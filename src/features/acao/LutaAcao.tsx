@@ -129,6 +129,7 @@ export default function LutaAcao() {
   const [estado, setEstado] = useState<EstadoAcao>(() => novaLutaAcao());
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA });
   const [pausado, setPausado] = useState(false);
+  const [modo, setModo] = useState<'ondas' | 'chefe' | null>(null);
   const [ajuda, setAjuda] = useState(false);
   const vistos = useRef(0);
   const camRef = useRef(0);
@@ -143,6 +144,7 @@ export default function LutaAcao() {
       rato: novaLuta(INIMIGOS['rato-engrenagem']!),
       pretoriano: novaLuta(INIMIGOS['pretoriano-escudeiro']!),
       besteiro: novaLuta(INIMIGOS['pretoriano-besteiro']!),
+      leao: novaLuta(INIMIGOS['leao-mecanico']!),
     }),
     [],
   );
@@ -160,7 +162,7 @@ export default function LutaAcao() {
 
   // O relógio: 60 quadros por segundo.
   useEffect(() => {
-    if (pausado || ajuda) return;
+    if (pausado || ajuda || !modo) return;
     let id = 0;
     let antes = performance.now();
     const quadro = (agora: number) => {
@@ -173,7 +175,7 @@ export default function LutaAcao() {
     };
     id = requestAnimationFrame(quadro);
     return () => cancelAnimationFrame(id);
-  }, [pausado, ajuda]);
+  }, [pausado, ajuda, modo]);
 
   // Os sons.
   useEffect(() => {
@@ -220,6 +222,8 @@ export default function LutaAcao() {
   const lutadores = estado.inimigos.filter((i) => i.tipo !== 'boneco');
   const vidaInimigos = lutadores.reduce((n, i) => n + Math.max(0, i.vida), 0);
   const vidaMaxInimigos = Math.max(1, lutadores.reduce((n, i) => n + i.vidaMax, 0));
+  const chefe = estado.inimigos.find((i) => i.tipo === 'leao');
+  const faseChefe = chefe?.fase ?? 0;
   const NOME_INIMIGO: Record<string, string> = { incinerador: 'INCINERADOR', rato: 'RATOS DE ENGRENAGEM', pretoriano: 'PRETORIANO E BESTEIRO', besteiro: 'PRETORIANO E BESTEIRO' };
 
   // A câmera segue o gladiador, devagarinho; a tela treme no impacto.
@@ -287,7 +291,7 @@ export default function LutaAcao() {
 
   const desenhoInimigo = (i: Inimigo) => {
     const aviso = i.estado === 'aviso';
-    const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' ? '#ff3a3a' : '#ffd04a';
+    const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
     const apanhou = t - i.apanhouEm < 0.12;
     const preso = t < i.presoAte;
     const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
@@ -296,14 +300,14 @@ export default function LutaAcao() {
     const avanca = i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda), width: { boneco: '9%', incinerador: '20%', rato: '10%', pretoriano: '18%', besteiro: '16%' }[i.tipo], translate: '-50% 0', zIndex: 10 }}>
+      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda), width: { boneco: '9%', incinerador: '20%', rato: '10%', pretoriano: '18%', besteiro: '16%', leao: '36%' }[i.tipo], translate: '-50% 0', zIndex: 10 }}>
         <span className="absolute -bottom-[3%] left-1/2 h-[7%] w-[80%] -translate-x-1/2 rounded-[50%] bg-black/40" />
         {/* onde o golpe vai pegar: a área pisca no chão */}
         {aviso && (
           <span
             className="pointer-events-none absolute -bottom-[4%] block h-[9%] rounded-[50%]"
             style={{
-              width: i.ataque === 'fogo' || i.ataque === 'virote' ? '420%' : i.ataque === 'lanca' ? '150%' : i.ataque === 'pulo' ? '220%' : '110%',
+              width: i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'fogo3' ? '420%' : i.ataque === 'investida' ? '600%' : i.ataque === 'lanca' ? '150%' : i.ataque === 'garra' ? '80%' : i.ataque === 'pulo' ? '220%' : i.ataque === 'bote' || i.ataque === 'rugido' ? '0%' : '110%',
               [i.dir > 0 ? 'left' : 'right']: '40%',
               background: `linear-gradient(${i.dir > 0 ? 90 : 270}deg, ${cor}cc, ${cor}22)`,
               opacity: 0.35 + 0.45 * Math.abs(Math.sin(t * 18)),
@@ -319,7 +323,7 @@ export default function LutaAcao() {
             translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
-          {i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={sprites[i.tipo]} />}
+          {i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
         </div>
         {i.tipo === 'pretoriano' && i.estado !== 'atordoado' && i.estado !== 'morto' && !preso && (
           <span className="pointer-events-none absolute top-[28%] block h-[46%] w-[22%] rounded-md border-[0.4vmin] border-black" style={{ [i.dir > 0 ? 'right' : 'left']: '-6%', background: 'linear-gradient(90deg, #8a2a2a, #c8962a 50%, #8a2a2a)', boxShadow: t - i.apanhouEm < 0.2 ? '0 0 2vmin #fff' : undefined } as CSSProperties} />
@@ -337,7 +341,7 @@ export default function LutaAcao() {
         {aviso && (
           <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
             <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
-            <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{{ fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA' }[i.ataque ?? 'soco']}</span>
+            <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{{ fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!' }[i.ataque ?? 'soco']}</span>
           </span>
         )}
         {/* O Helios vê o PRÓXIMO ataque antes */}
@@ -346,19 +350,23 @@ export default function LutaAcao() {
             PRÓXIMO: {Math.abs(h.x - i.x) > 3 || i.vez % 3 === 2 ? 'FOGO' : 'SOCO'}
           </span>
         )}
-        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 font-pixel text-[1.8vmin] text-[#ffe08a]">TONTO</span>}
+        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.8vmin] text-[#ffe08a]">{i.tipo === 'leao' ? 'CANSADO! BATA AGORA!' : 'TONTO'}</span>}
       </div>
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
 
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3">
       <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* céu do fim de tarde */}
-          <div className="absolute inset-0" style={{ background: 'linear-gradient(#1a1440 0%, #5a3a6a 55%, #c87a5a 100%)' }} />
+          <div className="absolute inset-0" style={{ background: modo === 'chefe' ? 'linear-gradient(#05040e 0%, #1a1030 50%, #4a2030 100%)' : 'linear-gradient(#1a1440 0%, #5a3a6a 55%, #c87a5a 100%)' }} />
+          {/* no chefão: a plateia do Coliseu lá em cima, mexendo */}
+          {modo === 'chefe' && (
+            <div className="absolute inset-x-0 top-[12%] h-[16%]" style={{ backgroundImage: 'radial-gradient(circle, #e8c8a0 0 1.2px, transparent 1.6px), radial-gradient(circle, #c8786a 0 1.2px, transparent 1.6px)', backgroundSize: '9px 7px, 11px 8px', backgroundPosition: `${-cam * 2 + Math.sin(t * 6) * 2}px 0, ${-cam * 2.5}px 3px`, opacity: 0.6 }} />
+          )}
           {/* lá longe: o Coliseu (anda devagar) */}
           <div
             className="absolute inset-x-0 top-[24%] h-[34%]"
@@ -380,6 +388,17 @@ export default function LutaAcao() {
           <div className="absolute inset-x-0 bottom-0 h-[19%]" style={{ background: 'linear-gradient(#c8a060, #8a6a3a 60%, #5a3e22)' }} />
           <div className="absolute inset-x-0 bottom-[17%] h-[2%] bg-black/25" />
 
+          {/* a marca do bote: onde o Leão vai cair */}
+          {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
+            <span className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(chefe.alvoX), bottom: emY(0), width: '34%', translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 16)), zIndex: 9 }} />
+          )}
+          {/* fase 2: o chão racha; fase 3: luz vermelha na arena */}
+          {modo === 'chefe' && faseChefe >= 1 && (
+            <svg viewBox="0 0 100 20" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 bottom-0 h-[19%]" aria-hidden>
+              <path d="M5 2 L12 9 L9 14 L16 20 M40 1 L37 8 L44 13 L41 20 M70 3 L76 10 L72 16 M90 2 L86 9 L93 15" stroke="#2a1a10" strokeWidth="0.8" fill="none" />
+            </svg>
+          )}
+          {modo === 'chefe' && faseChefe >= 2 && <div className="pointer-events-none absolute inset-0 z-[8]" style={{ background: `radial-gradient(circle at 50% 120%, #ff2a2a${Math.round(40 + 20 * Math.sin(t * 3)).toString(16)}, transparent 70%)` }} />}
           {estado.inimigos.map(desenhoInimigo)}
 
           {/* rastro da investida e da esquiva */}
@@ -432,6 +451,7 @@ export default function LutaAcao() {
             const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
             if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
             if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
+            if (q.tipo === 'onda') return <span key={q.id} className="absolute block h-[5%] w-[6%] rounded-t-full border-t-[0.6vmin] border-[#ffe08a]" style={{ ...estilo, translate: '-50% 0', bottom: emY(0), background: 'linear-gradient(#ffe08a66, transparent)', boxShadow: '0 -0.6vmin 1.4vmin #ff8a3a' }} />;
             if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
             if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
             if (q.tipo === 'barril') return <span key={q.id} className="absolute block aspect-[3/4] w-[5%] rounded-md border-[0.4vmin] border-black" style={{ ...estilo, background: 'repeating-linear-gradient(#8a5a2a 0 30%, #3a3a44 30% 36%)' }} />;
@@ -484,6 +504,18 @@ export default function LutaAcao() {
               COMBO x{estado.combo}
             </span>
           )}
+          {/* a fase nova do chefão */}
+          {(() => {
+            const ev = [...estado.eventos].reverse().find((x) => x.tipo === 'fase');
+            if (!ev || t - ev.t > 1.6) return null;
+            return (
+              <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center" style={{ background: `rgba(255,40,40,${Math.max(0, 0.35 - (t - ev.t) * 0.4)})` }}>
+                <span className="font-pixel text-[7vmin] text-[#ff5a3a]" style={{ textShadow: '0.5vmin 0.5vmin 0 #000', opacity: 1 - (t - ev.t) / 1.6 }}>
+                  FASE {ev.valor}!
+                </span>
+              </div>
+            );
+          })()}
           {/* a onda nova chegando */}
           {(() => {
             const ev = [...estado.eventos].reverse().find((x) => x.tipo === 'onda');
@@ -530,10 +562,14 @@ export default function LutaAcao() {
           </div>
           <div className="flex w-[30%] flex-col gap-[0.6vmin] rounded-lg bg-black/55 p-[1%]">
             <span className="flex justify-between font-pixel text-[1.8vmin] text-[#ff8a6a]">
-              <span className="text-white/60">ONDA {estado.onda + 1}/{ONDAS.length}</span>
-              <span>{NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
+              <span className="text-white/60">{modo === 'chefe' ? `FASE ${faseChefe + 1}/3` : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
+              <span>{modo === 'chefe' ? 'LEÃO MECÂNICO' : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
             </span>
-            {barra(vidaInimigos, vidaMaxInimigos, '#ff5a3a')}
+            <div className="relative">
+              {barra(vidaInimigos, vidaMaxInimigos, modo === 'chefe' ? '#ff3a2a' : '#ff5a3a')}
+              {modo === 'chefe' && [33, 66].map((m) => <span key={m} className="absolute top-0 block h-full w-[0.4vmin] bg-white/80" style={{ left: `${m}%` }} />)}
+            </div>
+            {chefe?.garraQuebrada && <span className="text-right font-pixel text-[1.4vmin] text-[#9fe85a]">GARRA QUEBRADA</span>}
             {estado.memoria.aprendidos.length > 0 && <span className="text-right font-pixel text-[1.4vmin] text-[#ff8a6a]">APRENDEU: {estado.memoria.aprendidos.map((r) => (r === 'golpe' ? 'SEQUÊNCIA' : r === 'especial' ? 'ESPECIAL' : golpeDe(h, r as Momento).nome)).join(', ')}</span>}
           </div>
         </div>
@@ -638,6 +674,21 @@ export default function LutaAcao() {
           </div>
         )}
 
+        {/* o começo: escolher a luta */}
+        {!modo && (
+          <div className="absolute inset-0 z-[66] flex flex-col items-center justify-center gap-[2.4vmin] bg-black/80 p-[3%] text-center">
+            <p className="font-pixel text-[4vmin] text-[#f2c14e]">ESCOLHA A LUTA</p>
+            <div className="flex flex-wrap justify-center gap-[2vmin]">
+              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
+                TREINO: 3 ONDAS
+              </button>
+              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ff8a6a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'chefe')); setModo('chefe'); }}>
+                CHEFÃO: LEÃO MECÂNICO
+              </button>
+            </div>
+            <p className="max-w-[80%] text-[1.8vmin] text-white/60">O Leão tem 3 fases. Depois do bote e da investida, ele cansa: é a hora de bater. Bata na garra de frente para quebrar.</p>
+          </div>
+        )}
         {/* pausa e fim */}
         {(estado.fim || pausado) && (
           <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
@@ -648,12 +699,15 @@ export default function LutaAcao() {
               onClick={() => {
                 if (estado.fim) {
                   vistos.current = 0;
-                  setEstado(novaLutaAcao(h.quem));
+                  setEstado(novaLutaAcao(h.quem, modo ?? 'ondas'));
                 }
                 setPausado(false);
               }}
             >
               {estado.fim ? '↻ DE NOVO' : '▶ CONTINUAR'}
+            </button>
+            <button type="button" className="font-pixel text-[9px] text-[#f4e2b4] underline" onClick={() => { setPausado(false); setModo(null); }}>
+              TROCAR DE LUTA
             </button>
             <Link to="/coliseu" className="font-pixel text-[9px] text-white/70 underline">
               SAIR DO PROTÓTIPO

@@ -183,3 +183,43 @@ describe('os inimigos novos e as ondas', () => {
     expect(s.fim).toBeNull();
   });
 });
+
+describe('o chefão: o Leão Mecânico', () => {
+  const chefe = () => novaLutaAcao('cassius', 'chefe');
+  it('começa com o Leão na arena, sem ondas', () => {
+    const s = chefe();
+    expect(s.inimigos.map((i) => i.tipo)).toEqual(['leao']);
+  });
+  it('muda de fase com 66% e 33% da vida', () => {
+    let s = chefe();
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, vida: Math.round(i.vidaMax * 0.67), estado: 'atordoado' as const, estadoAte: 99 })) };
+    s = rodar(tocar(s), {}, 0.3);
+    expect(s.inimigos[0]!.fase).toBe(1);
+    expect(s.eventos.some((ev) => ev.tipo === 'fase')).toBe(true);
+  });
+  it('a garra quebra depois de apanhar bastante de frente', () => {
+    let s = chefe();
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, dir: -1 as const, garraDano: 55, estado: 'atordoado' as const, estadoAte: 99 })) };
+    s = rodar(tocar(s), {}, 0.3);
+    expect(s.inimigos[0]!.garraQuebrada).toBe(true);
+  });
+  it('cansado, o dano entra mais forte', () => {
+    let s = chefe();
+    const base = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, garraQuebrada: true })) };
+    const cansado = rodar(tocar({ ...base, inimigos: base.inimigos.map((i) => ({ ...i, estado: 'atordoado' as const, estadoAte: 99 })) }), {}, 0.3);
+    const andando = rodar(tocar({ ...base, inimigos: base.inimigos.map((i) => ({ ...i, estado: 'anda' as const, estadoAte: 99 })) }), {}, 0.3);
+    expect(VIDA_INIMIGO.leao - cansado.inimigos[0]!.vida).toBeGreaterThan(VIDA_INIMIGO.leao - andando.inimigos[0]!.vida);
+  });
+  it('o bote cai onde o gladiador estava e bate no chão', () => {
+    let s = chefe();
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: 9, estadoAte: 0, vez: 1 })) }; // vez 1 = bote (de longe, a garra não vale)
+    s = rodar(s, {}, 2.2);
+    expect(s.eventos.some((ev) => ev.tipo === 'impacto') || s.inimigos[0]!.estado === 'atordoado' || s.heroi.vida < 120).toBe(true);
+  });
+  it('quando o Leão cai, a luta acaba em vitória', () => {
+    let s = chefe();
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, vida: 1, estado: 'atordoado' as const, estadoAte: 99 })) };
+    s = rodar(tocar(s), {}, 0.3);
+    expect(s.fim).toBe('vitoria');
+  });
+});
