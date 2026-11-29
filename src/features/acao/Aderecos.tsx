@@ -61,6 +61,20 @@ export function DesenhoAdereco({ desenho }: { desenho: DefAdereco['desenho'] }) 
           ))}
         </svg>
       );
+    case 'grade':
+      return (
+        <svg viewBox="0 0 24 48" className={base} aria-hidden>
+          <rect x="0" y="0" width="24" height="4" fill="#4a3a2a" stroke="#140c22" strokeWidth="0.8" />
+          {[3, 9, 15, 21].map((x) => (
+            <g key={x}>
+              <rect x={x - 1} y="4" width="2" height="38" fill="#7a808e" stroke="#140c22" strokeWidth="0.5" />
+              <path d={`M${x - 2} 42 L${x} 47 L${x + 2} 42 Z`} fill="#b9c2dc" stroke="#140c22" strokeWidth="0.5" />
+            </g>
+          ))}
+          <rect x="0" y="16" width="24" height="2" fill="#5a606e" />
+          <rect x="0" y="30" width="24" height="2" fill="#5a606e" />
+        </svg>
+      );
     case 'gancho':
       return (
         <svg viewBox="0 0 20 40" className={base} aria-hidden>

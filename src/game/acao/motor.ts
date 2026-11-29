@@ -33,6 +33,15 @@ export function aderecosDoChefe(id: string): Adereco[] {
   if (!c.aderecos) return criarAderecos(c.tema);
   return c.aderecos.map(([def, x], k) => ({ id: `adereco-${k}`, def, x, prontoEm: 0 }));
 }
+/** A LUTA DO LEÃO (29/11/2026): as GRADES dos portões nas pontas (a investida dele termina embaixo) e as flores. */
+const GRADE: Adereco['def'] = { nome: 'GRADE DO PORTÃO', efeito: 'cai', desenho: 'grade' };
+export function aderecosDoLeao(): Adereco[] {
+  return [
+    { id: 'adereco-0', def: GRADE, x: 1.4, prontoEm: 0 },
+    { id: 'adereco-1', def: ADERECOS.coliseu[0]!, x: 10, prontoEm: 0 },
+    { id: 'adereco-2', def: GRADE, x: ARENA.largura - 1.4, prontoEm: 0 },
+  ];
+}
 function criarAderecos(tema: TemaArena): Adereco[] {
   return ADERECOS[tema].map((def, k) => ({ id: `adereco-${k}`, def, x: k === 0 ? 5.5 : 14.5, prontoEm: 0 }));
 }
@@ -251,6 +260,10 @@ export interface Inimigo {
   cego: number;
   /** Quando apanhou (para piscar). */
   apanhouEm: number;
+  /** Só o Leão: a PLATEIA (0 a 100), o último evento que ela viu e se os filhotes já saíram. */
+  plateia?: number;
+  vistoEv?: number;
+  filhotes?: boolean;
 }
 
 export interface Projetil {
@@ -300,7 +313,8 @@ const AVISO_FUNDO = 1.5;
 
 /** O fundo mexe na luta: avisa, depois o corredor atravessa (ou as coisas caem) e pega gladiador e inimigos. */
 function passoFundo(s: EstadoAcao, dt: number) {
-  const def = FUNDO[s.tema];
+  const leao = s.inimigos.some((i) => i.tipo === 'leao' && i.estado !== 'morto');
+  const def: Omit<EventoFundo, 'em' | 'alvos' | 'corredor'> | undefined = leao ? { tipo: 'chuva', forma: 'pedra', texto: 'A ARQUIBANCADA TREMEU: PEDRAS! SAIA DAS MARCAS!', dano: 14 } : FUNDO[s.tema];
   if (!def || s.naoPerde) return;
   const h = s.heroi;
   const chefao = s.inimigos.some((i) => i.estado !== 'morto' && (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe));
@@ -350,7 +364,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade';
   x: number;
   y: number;
   valor?: number;
@@ -388,6 +402,8 @@ export interface EstadoAcao {
   pecas?: { id: number; x: number; y: number; vx: number; vy: number }[];
   /** O FUNDO QUE MEXE NA LUTA (29/11/2026): o próximo evento do cenário de trás e o de agora. */
   fundo?: { proximo: number; atual?: EventoFundo };
+  /** O CHÃO EM BRASA (o fogo do Leão na fase 3): queima quem pisa, de `desde` até `ate`. */
+  chamas?: { x: number; desde: number; ate: number }[];
   pegas?: number;
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
@@ -474,7 +490,7 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
     mult: { dano: 1, defesa: 1 },
     naoPerde: false,
     tema: modo === 'chefe' ? (CHEFES_ACAO[qualChefe]?.tema ?? (qualChefe === 'leao' ? 'coliseu' : qualChefe === 'arquivista' ? 'subterraneo' : 'biblioteca')) : 'ludus',
-    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : modo === 'chefe' && CHEFES_ACAO[qualChefe] ? aderecosDoChefe(qualChefe) : criarAderecos(modo === 'chefe' ? (qualChefe === 'arquivista' ? 'subterraneo' : 'coliseu') : 'ludus'),
+    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : modo === 'chefe' && CHEFES_ACAO[qualChefe] ? aderecosDoChefe(qualChefe) : modo === 'chefe' && qualChefe === 'leao' ? aderecosDoLeao() : criarAderecos(modo === 'chefe' ? (qualChefe === 'arquivista' ? 'subterraneo' : 'coliseu') : 'ludus'),
     escuro: modo === 'chefe' && !!CHEFES_ACAO[qualChefe]?.escuro,
     paradaAte: 0,
     combo: 0,
@@ -520,6 +536,8 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
       ? barrisDeAgua()
       : o.inimigos.some((d) => CHEFES_ACAO[d.id])
       ? aderecosDoChefe(o.inimigos.find((d) => CHEFES_ACAO[d.id])!.id)
+      : o.inimigos.some((d) => d.id === 'leao-mecanico')
+      ? aderecosDoLeao()
       : // o Arquivista precisa de uma LUZ no cenário (ela desfaz as cópias)
         criarAderecos(o.inimigos.some((d) => d.id === 'arquivista') && !ADERECOS[temaDoLugar(o.lugar)].some((a) => a.efeito === 'clarao') ? 'subterraneo' : temaDoLugar(o.lugar)),
   };
@@ -1499,10 +1517,47 @@ function passoArquivista(s: EstadoAcao, i: Inimigo, dist: number) {
 }
 
 /** O LEÃO MECÂNICO. */
+/**
+ * O LEÃO MECÂNICO, O CHEFÃO MAIS MARCANTE (29/11/2026, o Lucas: "a arena entra na luta"):
+ * - A PLATEIA: torce por quem dá show (defesa perfeita, esquiva, usar o cenário, acertar); com a barra cheia, joga
+ *   flores (vida e Ânimo). Apanhar faz a plateia esfriar.
+ * - AS GRADES DOS PORTÕES: a investida dele termina na parede; se a grade daquele lado estiver pronta, ela CAI NELE.
+ * - FASE 3: o fogo dele deixa o CHÃO EM BRASA por uns segundos, e os PORTÕES se abrem: saem dois filhotes de engrenagem.
+ */
+function plateiaDoLeao(s: EstadoAcao, i: Inimigo) {
+  const h = s.heroi;
+  let p = i.plateia ?? 40;
+  for (const ev of s.eventos) {
+    if (ev.id <= (i.vistoEv ?? 0)) continue;
+    i.vistoEv = ev.id;
+    if (ev.tipo === 'perfeito') p += 16;
+    else if (ev.tipo === 'esquivou' && s.t - h.esquivaDesde < 0.8) p += 6;
+    else if (ev.tipo === 'acerto') p += 2.5;
+    else if (ev.tipo === 'empurrou' || ev.tipo === 'fisgou' || ev.tipo === 'acendeu' || ev.tipo === 'grade' || ev.tipo === 'especial') p += 12;
+    else if (ev.tipo === 'dano') p -= 10;
+  }
+  if (p >= 100) {
+    p = 30;
+    h.vida = Math.min(h.vidaMax, h.vida + Math.round(h.vidaMax * 0.15));
+    h.animo = Math.min(ANIMO_MAX, h.animo + 35);
+    evento(s, 'plateia', h.x, 3, undefined, 'A PLATEIA ESTÁ COM VOCÊ! FLORES!');
+  }
+  i.plateia = Math.max(0, p);
+}
 function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   const h = s.heroi;
   const fase = i.fase ?? 0;
   const rapido = fase === 2 ? 0.8 : 1;
+  plateiaDoLeao(s, i);
+  // FASE 3: os portões abrem e saem os filhotes
+  if (fase === 2 && !i.filhotes) {
+    i.filhotes = true;
+    for (const x of [0.8, ARENA.largura - 0.8]) {
+      s.seq += 1;
+      s.inimigos.push({ ...novoInimigo('rato', x, `filhote-${s.seq}`, s.t + 0.6), vida: 26, vidaMax: 26 });
+    }
+    evento(s, 'plateia', i.x, 3.4, undefined, 'OS PORTÕES ABRIRAM: FILHOTES DE ENGRENAGEM!');
+  }
   if (i.estado === 'atordoado') {
     // cansado: parado, aberto
     if (s.t >= i.estadoAte) {
@@ -1553,6 +1608,8 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
         s.seq += 1;
         s.projeteis.push({ id: s.seq, tipo: 'fogo', x: i.x + i.dir * 1.4, y, vx: i.dir * 7, vy: 0, dano: 13, de: 'inimigo', resta: 20, acertou: [] });
       }
+      // O CHÃO EM BRASA: o fogo cai no chão em três lugares (avisa, depois queima por 5 segundos)
+      s.chamas = [...(s.chamas ?? []), ...[h.x, h.x + 2.6, h.x - 2.6].map((x) => ({ x: Math.max(0.8, Math.min(ARENA.largura - 0.8, x)), desde: s.t + 0.9, ate: s.t + 5.9 }))];
     }
     return;
   }
@@ -1587,6 +1644,27 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
       i.estadoAte = s.t + 1.5 * rapido;
       evento(s, 'impacto', i.x, 0, 1);
       evento(s, 'cansado', i.x, 3);
+      // A GRADE DO PORTÃO: se está pronta daquele lado, cai em cima dele
+      const grade = s.aderecos.find((a) => a.def.desenho === 'grade' && Math.abs(a.x - i.x) < 2.4 && s.t >= a.prontoEm && a.armadoAte === undefined);
+      if (grade) {
+        grade.prontoEm = s.t + RECARGA_ADERECO * 1.5;
+        const dano = 40;
+        i.vida = Math.max(0, i.vida - dano);
+        i.apanhouEm = s.t;
+        i.estadoAte = s.t + 3;
+        evento(s, 'queda', i.x, 0);
+        evento(s, 'acerto', i.x, 2, dano);
+        evento(s, 'grade', i.x, 3, undefined, 'A GRADE CAIU NELE!');
+        s.paradaAte = s.t + 0.25;
+        if (i.vida <= 0) morreu(s, i);
+        else {
+          const nf = i.vida / i.vidaMax <= 0.33 ? 2 : i.vida / i.vidaMax <= 0.66 ? 1 : 0;
+          if (nf > (i.fase ?? 0)) {
+            i.fase = nf;
+            evento(s, 'fase', i.x, 3, nf + 1);
+          }
+        }
+      }
       return;
     }
   }
@@ -1829,6 +1907,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
   }
   passoFundo(s, dt);
+  if (s.chamas?.length) {
+    s.chamas = s.chamas.filter((c) => c.ate > s.t);
+    for (const c of s.chamas) if (s.t >= c.desde && s.t >= h.invulAte && s.t >= h.esquivaAte && Math.abs(h.x - c.x) < 0.8 && h.y < 0.4) golpearHeroi(s, 6, c.x, true);
+  }
 
   // Os tiros.
   s.projeteis = s.projeteis.filter((p) => {

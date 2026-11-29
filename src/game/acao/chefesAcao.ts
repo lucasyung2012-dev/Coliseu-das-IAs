@@ -1,4 +1,4 @@
-import { ARENA, evento, golpearHeroi, novoInimigo, type Adereco, type EstadoAcao, type Inimigo } from './motor';
+import { ARENA, evento, golpearHeroi, novoInimigo, type Adereco, type EstadoAcao, type Inimigo, type Projetil } from './motor';
 import type { DefAdereco, TemaArena } from './temas';
 
 /**
@@ -129,6 +129,18 @@ export function chamarCopias(s: EstadoAcao, i: Inimigo, n: number, dura = 7) {
   evento(s, 'sumiu', i.x, 1.4);
 }
 const vivos = (s: EstadoAcao, tipo: Inimigo['tipo']) => s.inimigos.filter((x) => x.tipo === tipo && x.estado !== 'morto').length;
+
+/** Um tiro solto: sai de (x, y) com velocidade (vx, vy). `marca` vai em `acertou` (o golpe acha o tiro dele depois). */
+function tiro(s: EstadoAcao, x: number, y: number, vx: number, vy: number, dano: number, forma: string, extra: Partial<Projetil> = {}) {
+  s.seq += 1;
+  s.projeteis.push({ id: s.seq, tipo: 'tiro', x, y, vx, vy, dano, de: 'inimigo', resta: 40, acertou: [], forma, ...extra });
+}
+const tirosCom = (s: EstadoAcao, marca: string) => s.projeteis.filter((p) => p.de === 'inimigo' && p.acertou.includes(marca));
+/** Uma coluna que sobe só ali (pulo escapa quando `baixo`). */
+function pilarAqui(s: EstadoAcao, i: Inimigo, x: number, dano: number, forma: string, raio: number, baixo = false) {
+  evento(s, 'pilar', x, 0, raio, forma);
+  if (Math.abs(s.heroi.x - x) < raio && s.heroi.y < (baixo ? 1.2 : 2.4)) golpearHeroi(s, dano, x, forma === 'fogo', i);
+}
 
 // ---------- os chefões ----------
 const COLUNA: DefAdereco = { nome: 'COLUNA', efeito: 'coluna', desenho: 'coluna' };
@@ -415,7 +427,25 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
       ['canhonaco', 'rajada', 'ancora', 'corrente', 'canhonaco'],
     ],
     golpes: {
-      rajada: { aviso: 0.8, dura: 1.2, ...rajada(3, () => 1, 11, 'bola', 9, 0.3) },
+      // O GANCHO (29/11/2026, golpe só dele): joga o gancho da âncora reto e ele VOLTA (pule na ida e na volta)
+      rajada: {
+        aviso: 0.8,
+        dura: 1.7,
+        comeca: (s, i) => {
+          const dir = s.heroi.x < i.x ? -1 : 1;
+          i.ate = s.t;
+          tiro(s, i.x + dir * 0.9, 1, dir * 11, 0, 12, 'ancora', { resta: 60, acertou: ['gancho'] });
+        },
+        passo: (s, i) => {
+          for (const p of tirosCom(s, 'gancho')) {
+            if (!p.acertou.includes('volta') && s.t - (i.ate ?? 0) > 0.7) {
+              p.vx = -p.vx;
+              p.acertou.push('volta');
+            }
+            if (p.acertou.includes('volta') && Math.abs(p.x - i.x) < 0.8) p.resta = 0;
+          }
+        },
+      },
       ancora: {
         aviso: 1,
         dura: 0.5,
@@ -456,12 +486,12 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
       },
     },
     avisos: {
-      rajada: 'RAJADA: ESCONDA NOS CAIXOTES OU PULE!',
+      rajada: 'GANCHO: PULE NA IDA E NA VOLTA (OU ESCONDA NOS CAIXOTES)!',
       ancora: 'ÂNCORA: SAIA DA MARCA!',
       corrente: 'CORRENTE: PULE OU DEFENDA, SENÃO ELE PUXA!',
       canhonaco: 'CANHONAÇO: CORRA DAS SOMBRAS!',
     },
-    dica: 'Esconda atrás dos caixotes na rajada, saia da âncora e pule quando ele puxar a corrente. O barril explode nele.',
+    dica: 'O gancho vai e volta: pule duas vezes (ou fique atrás dos caixotes), saia da âncora e pule quando ele puxar a corrente. O barril explode nele.',
   },
 
   /**
@@ -518,16 +548,33 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
       },
       raios: {
-        aviso: 1,
-        dura: 0.5,
-        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 3.2, s.heroi.x - 3.2]),
-        comeca: (s, i) => pilares(s, i, 16, 'luz', 0.9),
+        // NO COMPASSO (29/11/2026): a arena inteira marca e os raios caem um por um, de um lado ao outro, no ritmo
+        aviso: 1.1,
+        dura: 2.2,
+        prepara: (s, i) => {
+          const xs: number[] = [];
+          for (let x = i.vez % 2 ? 1.4 : 2.8; x < ARENA.largura - 0.5; x += 2.8) xs.push(x);
+          marcar(i, s.heroi.x < ARENA.largura / 2 ? xs : xs.reverse());
+        },
+        comeca: (s, i) => {
+          i.comboResta = i.alvos?.length ?? 0;
+          i.ate = s.t;
+        },
+        passo: (s, i) => {
+          if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0) && i.alvos) {
+            const x = i.alvos[i.alvos.length - (i.comboResta ?? 0)]!;
+            pilarAqui(s, i, x, 16, 'luz', 0.8);
+            i.comboResta = (i.comboResta ?? 0) - 1;
+            i.ate = s.t + 0.24;
+            if (i.comboResta === 0) i.alvos = undefined;
+          }
+        },
       },
     },
     avisos: {
       chicote: 'CHICOTE: SAIA DE PERTO OU DEFENDA!',
       avanco: 'AVANÇO: PULE OU ESQUIVE!',
-      raios: 'RAIOS DA TEMPESTADE: SAIA DAS MARCAS!',
+      raios: 'RAIOS NO COMPASSO: FIQUE ENTRE AS MARCAS!',
     },
     usouAdereco: (s, i, a) => {
       if (a.def.efeito !== 'tambor') return false;
@@ -563,9 +610,17 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
       gira: {
         aviso: 1,
         dura: 2.4,
+        // A BALA QUE QUICA (29/11/2026): quica pelo convés; passe por baixo quando ela subir
         comeca: (s, i) => {
-          const daqui = i.x < ARENA.largura / 2 ? 0 : ARENA.largura;
-          varrer(s, i, daqui, ARENA.largura - daqui, 2.2, false, 15, 'fogo');
+          const dir = s.heroi.x < i.x ? -1 : 1;
+          tiro(s, i.x + dir, 1.2, dir * 5.5, 6, 15, 'bola', { gravidade: 14, resta: 60, acertou: ['quica'], fogo: true });
+        },
+        passo: (s) => {
+          for (const p of tirosCom(s, 'quica'))
+            if (p.y <= 0.35 && p.vy < 0) {
+              p.vy = 7.5;
+              evento(s, 'impacto', p.x, 0, 0.6);
+            }
         },
       },
       abordagem: {
@@ -576,23 +631,28 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
           i.x = i.alvos?.[0] ?? i.x;
           pilares(s, i, 18, 'pedra', 1.3);
           evento(s, 'impacto', i.x, 0, 1.6);
+          // o convés treme: sai uma onda pequena para cada lado (pule depois de sair da marca)
+          ondas(s, i, 9, 6);
         },
       },
+      // BOMBARDEIO EM LINHA (29/11/2026): as balas caem uma atrás da outra, vindo do fundo até ele (espere e entre atrás)
       bombardeio: {
         aviso: 1,
-        dura: 0.8,
+        dura: 2,
         comeca: (s, i) => {
-          for (const off of [-3, -1, 1, 3]) tiroArco(s, i, s.heroi.x + off, 12, 'bola', 1.2);
+          const fundo = i.x < ARENA.largura / 2 ? ARENA.largura - 1 : 1;
+          const passo = fundo > i.x ? -2.2 : 2.2;
+          for (let k = 0; k < 6; k++) tiroArco(s, i, fundo + passo * k, 12, 'bola', 0.9 + k * 0.25);
         },
       },
     },
     avisos: {
       rajada: 'RAJADA: ESCONDA ATRÁS DO MASTRO!',
-      gira: 'O TIRO QUE GIRA: PULE QUANDO CHEGAR!',
-      abordagem: 'ABORDAGEM: SAIA DA MARCA!',
-      bombardeio: 'BOMBARDEIO: CORRA DAS SOMBRAS!',
+      gira: 'BALA QUE QUICA: PASSE POR BAIXO QUANDO ELA SUBIR!',
+      abordagem: 'ABORDAGEM: SAIA DA MARCA E PULE O TREMOR!',
+      bombardeio: 'BOMBARDEIO EM LINHA: ESPERE A BALA CAIR E ENTRE ATRÁS!',
     },
-    dica: 'Fique atrás de um mastro nas rajadas, pule o tiro que gira e saia da marca da abordagem.',
+    dica: 'Fique atrás de um mastro nas rajadas, passe por baixo da bala que quica e saia da marca da abordagem.',
   },
 
   /**
@@ -615,12 +675,34 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
     ],
     golpes: {
       ondas: { aviso: 0.8, dura: 0.5, comeca: (s, i) => ondas(s, i, 12) },
-      jato: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'agua', 9, 0.32) },
-      tentaculos: {
+      // A ONDA GIGANTE (29/11/2026): alta demais para pular e baixa demais para ficar: só ESQUIVANDO através dela
+      jato: {
         aviso: 1,
         dura: 0.6,
-        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.6, s.heroi.x - 2.6]),
-        comeca: (s, i) => pilares(s, i, 16, 'agua', 0.9),
+        comeca: (s, i) => {
+          const dir = s.heroi.x < i.x ? -1 : 1;
+          s.seq += 1;
+          s.projeteis.push({ id: s.seq, tipo: 'onda', x: i.x + dir * 1.4, y: 0.3, vx: dir * 7, vy: 0, dano: 14, de: 'inimigo', resta: 24, acertou: [] });
+          for (const y of [1.5, 2.7]) tiro(s, i.x + dir * 1.4, y, dir * 7, 0, 14, 'agua', { resta: 24 });
+        },
+      },
+      // OS TENTÁCULOS PELO CHÃO (29/11/2026): saem um atrás do outro, vindo dele até você (pule quando chegar)
+      tentaculos: {
+        aviso: 0.9,
+        dura: 2,
+        comeca: (s, i) => {
+          i.comboResta = 8;
+          i.ate = s.t;
+          i.alvoX = i.x;
+        },
+        passo: (s, i) => {
+          if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0)) {
+            i.alvoX = (i.alvoX ?? i.x) + i.dir * 1.5;
+            if (i.alvoX > 0.3 && i.alvoX < ARENA.largura - 0.3) pilarAqui(s, i, i.alvoX, 15, 'agua', 0.7, true);
+            i.comboResta = (i.comboResta ?? 0) - 1;
+            i.ate = s.t + 0.2;
+          }
+        },
       },
       mergulho: {
         aviso: 0.6,
@@ -649,8 +731,8 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
     },
     avisos: {
       ondas: 'ONDAS: PULE!',
-      jato: 'JATO: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
-      tentaculos: 'TENTÁCULOS: SAIA DAS MARCAS!',
+      jato: 'ONDA GIGANTE: ESQUIVE ATRAVÉS DELA!',
+      tentaculos: 'TENTÁCULOS PELO CHÃO: PULE QUANDO CHEGAR!',
       mergulho: 'MERGULHOU: CORRA DA SOMBRA!',
     },
     apanhou: (_s, i, dano) => (i.escondido ? 0 : dano),
@@ -767,23 +849,68 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
       ['apagar', 'estrelas', 'raio', 'apagar', 'orbes'],
     ],
     golpes: {
-      orbes: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'sombra', 8, 0.3) },
+      // ORBES QUE SEGUEM (29/11/2026): duas bolas de sombra lentas que vão atrás de você (esquive na hora)
+      orbes: {
+        aviso: 0.8,
+        dura: 3,
+        comeca: (s, i) => {
+          for (const lado of [-1, 1]) tiro(s, i.x + lado * 0.9, 2.4, lado * 1.5, 1, 11, 'sombra', { resta: 14, acertou: ['segue'] });
+        },
+        passo: (s, _i, dt) => {
+          const h = s.heroi;
+          for (const p of tirosCom(s, 'segue')) {
+            const dx = h.x - p.x;
+            const dy = h.y + 1 - p.y;
+            const d = Math.hypot(dx, dy) || 1;
+            const k = Math.min(1, 2.2 * dt);
+            p.vx += ((dx / d) * 4 - p.vx) * k;
+            p.vy += ((dy / d) * 4 - p.vy) * k;
+          }
+        },
+      },
+      // O RAIO DO CÉU (29/11/2026): a marca persegue você (mais devagar que você) e o raio cai três vezes
       raio: {
-        aviso: 1,
-        dura: 1.8,
-        comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 1.6, false, 16, 'sombra'),
-        passo: (s, i) => {
-          if (s.t >= i.estadoAte - 0.05) {
+        aviso: 0.6,
+        dura: 3.6,
+        comeca: (s, i) => {
+          i.comboResta = 3;
+          i.ate = s.t + 0.9;
+          marcar(i, [s.heroi.x]);
+        },
+        passo: (s, i, dt) => {
+          if (!i.alvos) return;
+          const x = i.alvos[0]!;
+          i.alvos[0] = x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 3.4 * dt);
+          if (s.t < (i.ate ?? 0)) return;
+          pilarAqui(s, i, i.alvos[0]!, 16, 'sombra', 0.9);
+          i.comboResta = (i.comboResta ?? 0) - 1;
+          i.ate = s.t + 0.85;
+          if ((i.comboResta ?? 0) <= 0) {
+            i.alvos = undefined;
             cansar(s, i, 1.4);
             return true;
           }
         },
       },
+      // AS ESTRELAS (29/11/2026): caem de fora para dentro, uma de cada vez (saia pelo lado de onde já caiu)
       estrelas: {
         aviso: 1,
-        dura: 0.5,
-        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.8, s.heroi.x - 2.8, s.heroi.x + 5.6]),
-        comeca: (s, i) => despencar(s, i, 14, 'luz', 0.9),
+        dura: 1.8,
+        prepara: (s, i) => marcar(i, [s.heroi.x - 5.6, s.heroi.x + 5.6, s.heroi.x - 2.8, s.heroi.x + 2.8, s.heroi.x]),
+        comeca: (s, i) => {
+          i.comboResta = i.alvos?.length ?? 0;
+          i.ate = s.t;
+        },
+        passo: (s, i) => {
+          if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0) && i.alvos) {
+            const x = i.alvos[i.alvos.length - (i.comboResta ?? 0)]!;
+            evento(s, 'cai', x, 0, 0.9, 'luz');
+            if (Math.abs(s.heroi.x - x) < 0.9 && s.heroi.y < 2.4) golpearHeroi(s, 14, x, false, i);
+            i.comboResta = (i.comboResta ?? 0) - 1;
+            i.ate = s.t + 0.3;
+            if (i.comboResta === 0) i.alvos = undefined;
+          }
+        },
       },
       apagar: {
         aviso: 0.6,
@@ -815,9 +942,9 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
       },
     },
     avisos: {
-      orbes: 'ORBES: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
-      raio: 'RAIO DE SOMBRA: PULE QUANDO CHEGAR!',
-      estrelas: 'ESTRELAS CAINDO: SAIA DAS MARCAS!',
+      orbes: 'ORBES QUE SEGUEM: CORRA E ESQUIVE NA HORA!',
+      raio: 'O RAIO TE SEGUE: NÃO PARE DE ANDAR!',
+      estrelas: 'ESTRELAS DE FORA PARA DENTRO: SAIA PELO LADO!',
       apagar: 'ELE APAGOU: BATA NA LANTERNA OU OLHE PARA TRÁS!',
     },
     apanhou: (_s, i, dano) => (i.escondido ? 0 : dano),
@@ -935,12 +1062,38 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 3, false, 16, 'agua'),
         passo: (_s, i) => !i.varre,
       },
-      ondas: { aviso: 0.8, dura: 0.5, comeca: (s, i) => ondas(s, i, 12, 6) },
+      // A ONDA QUE VOLTA (29/11/2026): vai até a parede e volta (pule na ida e na volta)
+      ondas: {
+        aviso: 0.8,
+        dura: 3.4,
+        comeca: (s, i) => {
+          const dir = s.heroi.x < i.x ? -1 : 1;
+          const x0 = i.x + dir * 1.4;
+          s.seq += 1;
+          s.projeteis.push({ id: s.seq, tipo: 'onda', x: x0, y: 0.3, vx: dir * 6.5, vy: 0, dano: 12, de: 'inimigo', resta: 40, acertou: [] });
+          i.comboResta = dir;
+          i.ate = s.t + Math.abs((dir > 0 ? ARENA.largura : 0) - x0) / 6.5;
+        },
+        passo: (s, i) => {
+          if (!i.comboResta || s.t < (i.ate ?? 0)) return;
+          const dir = i.comboResta;
+          s.seq += 1;
+          s.projeteis.push({ id: s.seq, tipo: 'onda', x: dir > 0 ? ARENA.largura - 0.6 : 0.6, y: 0.3, vx: -dir * 6.5, vy: 0, dano: 12, de: 'inimigo', resta: 40, acertou: [] });
+          evento(s, 'impacto', dir > 0 ? ARENA.largura - 0.6 : 0.6, 0, 1);
+          i.comboResta = 0;
+          return true;
+        },
+      },
+      // A CASCATA DOS ARCOS (29/11/2026): a água cai embaixo de cada arco do aqueduto; fique ENTRE os arcos
       cascata: {
-        aviso: 1,
+        aviso: 1.1,
         dura: 0.5,
-        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.6, s.heroi.x - 2.6]),
-        comeca: (s, i) => pilares(s, i, 15, 'agua', 0.9),
+        prepara: (_s, i) => {
+          const xs: number[] = [];
+          for (let x = i.vez % 2 ? 1.5 : 4; x < ARENA.largura - 0.5; x += 5) xs.push(x);
+          marcar(i, xs);
+        },
+        comeca: (s, i) => pilares(s, i, 15, 'agua', 1.5),
       },
       redemoinho: {
         aviso: 0.9,
@@ -960,8 +1113,8 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
     },
     avisos: {
       jato: 'JATO DE ÁGUA: PULE OU BATA NA COMPORTA!',
-      ondas: 'ONDAS DO CANAL: PULE!',
-      cascata: 'CASCATA: SAIA DAS MARCAS!',
+      ondas: 'A ONDA VAI E VOLTA: PULE DUAS VEZES!',
+      cascata: 'CASCATA DOS ARCOS: FIQUE ENTRE OS ARCOS!',
       redemoinho: 'REDEMOINHO: CORRA PARA LONGE DELE!',
     },
     usouAdereco: (s, i, a) => {
@@ -1022,20 +1175,53 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
           }
         },
       },
-      orbes: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'visao', 8, 0.3) },
+      // OLHOS DOS DOIS LADOS (29/11/2026): os olhos saem das duas pontas do templo ao mesmo tempo
+      orbes: {
+        aviso: 0.8,
+        dura: 1.8,
+        comeca: (s, i) => {
+          i.comboResta = 3;
+          i.ate = s.t;
+        },
+        passo: (s, i) => {
+          if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0)) {
+            const y = i.comboResta === 2 ? 1.9 : 0.6;
+            tiro(s, 0.3, y, 8, 0, 10, 'visao', { resta: 24 });
+            tiro(s, ARENA.largura - 0.3, y, -8, 0, 10, 'visao', { resta: 24 });
+            i.comboResta = (i.comboResta ?? 0) - 1;
+            i.ate = s.t + 0.5;
+          }
+        },
+      },
       visao: {
         // o olho dela abre e a visão passa pela arena na altura da cabeça: quem fica no chão escapa
         aviso: 0.9,
         dura: 1.8,
         comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 1.6, true, 14, 'luz'),
       },
-      voz: { aviso: 0.8, dura: 0.6, comeca: (s, i) => ondas(s, i, 13, 7) },
+      // A VOZ QUE ECOA (29/11/2026): baixa, alta, baixa (pule, fique no chão, pule)
+      voz: {
+        aviso: 0.8,
+        dura: 1.4,
+        comeca: (s, i) => {
+          i.comboResta = 3;
+          i.ate = s.t;
+        },
+        passo: (s, i) => {
+          if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0)) {
+            if (i.comboResta === 2) for (const lado of [-1, 1]) tiro(s, i.x + lado * 1.2, 1.9, lado * 7, 0, 12, 'visao', { resta: 24 });
+            else ondas(s, i, 12, 7);
+            i.comboResta = (i.comboResta ?? 0) - 1;
+            i.ate = s.t + 0.45;
+          }
+        },
+      },
     },
     avisos: {
       profecia: 'PROFECIA: A LUZ CAI NA ORDEM 1, 2, 3!',
-      orbes: 'ORBES: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
+      orbes: 'OLHOS DOS DOIS LADOS: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
       visao: 'A VISÃO: FIQUE NO CHÃO, NÃO PULE!',
-      voz: 'A VOZ: PULE AS ONDAS!',
+      voz: 'A VOZ ECOA: PULE, FIQUE NO CHÃO, PULE!',
     },
     dica: 'Na profecia, saia de cada marca na vez dela (1, 2, 3; na fase 3 é ao contrário). Na visão, fique no chão: ela passa por cima.',
   },
@@ -1079,26 +1265,44 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
       },
       circulos: {
-        aviso: 1,
         dura: 0.5,
-        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.4, s.heroi.x - 2.4, s.heroi.x + 4.8]),
-        comeca: (s, i) => pilares(s, i, 15, 'sombra', 0.9),
+        // A SOMBRA QUE ENGOLE (29/11/2026): a arena inteira escurece; só perto de um ESPELHO não pega
+        aviso: 1.3,
+        prepara: (s, i) => {
+          const espelhos = s.aderecos.filter((a) => a.def.efeito === 'clarao').map((a) => a.x);
+          const xs: number[] = [];
+          for (let x = 1; x < ARENA.largura - 0.4; x += 1.7) if (!espelhos.some((e) => Math.abs(e - x) < 1.7)) xs.push(x);
+          marcar(i, xs);
+        },
+        comeca: (s, i) => pilares(s, i, 14, 'sombra', 0.95),
       },
       sopro: {
         aviso: 1,
-        dura: 0.6,
+        dura: 1.8,
+        // O SOPRO (29/11/2026): apaga os espelhos e EMPURRA você para a parede (defenda no chão para segurar)
         comeca: (s, i) => {
           for (const a of s.aderecos) a.luzAte = undefined;
           evento(s, 'apagao', i.x, 3);
-          ondas(s, i, 12, 7);
+          i.acertou = false;
+        },
+        passo: (s, i, dt) => {
+          const h = s.heroi;
+          if (h.defendendo && h.y < 0.3) return;
+          const lado = Math.sign(h.x - i.x) || 1;
+          h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + lado * 5 * dt));
+          if (!i.acertou && (h.x <= 0.5 || h.x >= ARENA.largura - 0.5)) {
+            i.acertou = true;
+            golpearHeroi(s, 12, h.x - lado, false, i);
+            evento(s, 'impacto', h.x, 0.6, 1);
+          }
         },
       },
     },
     avisos: {
       pulo: 'PULO: SAIA DA SOMBRA!',
       punho: 'PUNHO: SAIA DE PERTO OU DEFENDA!',
-      circulos: 'CÍRCULOS ESCUROS: SAIA DAS MARCAS!',
-      sopro: 'SOPRO: ELE APAGOU OS ESPELHOS! PULE AS ONDAS!',
+      circulos: 'A SOMBRA ENGOLE A ARENA: CORRA PARA PERTO DE UM ESPELHO!',
+      sopro: 'SOPRO: APAGOU OS ESPELHOS! DEFENDA PARA NÃO VOAR!',
     },
     apanhou: (s, i, dano) => {
       if (!iluminado(s, i.x)) {

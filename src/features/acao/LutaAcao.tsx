@@ -525,7 +525,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+  const nomesEvento: Partial<Record<string, string>> = { grade: 'A GRADE CAIU NELE!', empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
@@ -726,6 +726,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
               </div>
             );
           })()}
+          {/* o chão em brasa (o fogo do Leão): pisca antes de pegar fogo */}
+          {(estado.chamas ?? []).map((c, k) => (
+            <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emX(c.x), bottom: emY(0), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
+          ))}
           {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
           {/* na frente de todo mundo: as silhuetas que dão profundidade */}
           <FrenteArena tema={estado.tema} cam={cam} vista={vista} t={t} />
@@ -962,6 +966,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
               {(modo === 'chefe' || chefe ? [33, 66] : (lutadores[0]?.gen?.trocas ?? []).map((x) => x * 100)).map((m) => <span key={m} className="absolute top-0 block h-full w-[0.4vmin] bg-white/80" style={{ left: `${m}%` }} />)}
             </div>
             {chefe?.garraQuebrada && <span className="text-right font-pixel text-[1.4vmin] text-[#9fe85a]">GARRA QUEBRADA</span>}
+            {/* a PLATEIA do Leão: com a barra cheia, ela joga flores */}
+            {estado.inimigos.some((i) => i.tipo === 'leao' && i.estado !== 'morto') && (
+              <div className="mt-[0.6vmin] flex items-center justify-end gap-[0.8vmin]">
+                <span className="font-pixel text-[1.4vmin] text-[#ffb0c8]">PLATEIA</span>
+                <div className="h-[1vmin] w-[14vmin] rounded-sm bg-black/50">
+                  <div className="h-full rounded-sm transition-[width]" style={{ width: `${Math.min(100, estado.inimigos.find((i) => i.tipo === 'leao')?.plateia ?? 40)}%`, background: 'linear-gradient(90deg, #c0283c, #ffb0c8)' }} />
+                </div>
+              </div>
+            )}
             {feito && defFeito?.medidor && (
               <div className="flex items-center gap-[0.8vmin]">
                 <span className="font-pixel text-[1.4vmin]" style={{ color: defFeito.medidor.cor }}>{defFeito.medidor.nome}</span>

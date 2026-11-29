@@ -29,7 +29,7 @@ export interface DefAdereco {
   nome: string;
   efeito: EfeitoAdereco;
   /** O jeito de desenhar. */
-  desenho: 'barril' | 'estante' | 'lustre' | 'balde' | 'flores' | 'gancho' | 'canhao' | 'telha' | 'tocha' | 'fonte' | 'espelho' | 'pedra' | 'armas' | 'coluna' | 'mastro' | 'chamine' | 'tambor' | 'comporta' | 'caixote';
+  desenho: 'barril' | 'estante' | 'lustre' | 'balde' | 'flores' | 'gancho' | 'canhao' | 'telha' | 'tocha' | 'fonte' | 'espelho' | 'pedra' | 'armas' | 'coluna' | 'mastro' | 'chamine' | 'tambor' | 'comporta' | 'caixote' | 'grade';
 }
 
 export const ADERECOS: Record<TemaArena, [DefAdereco, DefAdereco]> = {

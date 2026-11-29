@@ -295,3 +295,68 @@ describe('menos cópias (29/11/2026): só o Arquivista, o Cobrador e o Núcleo s
     expect(s.heroi.vida).toBe(s.heroi.vidaMax);
   });
 });
+
+describe('cada chefão com golpes só dele (29/11/2026)', () => {
+  it('Sibila: os olhos saem das duas pontas do templo ao mesmo tempo', () => {
+    let s = arena('sibila-corrompida', proximo('sibila-corrompida', 'orbes'), 14, 8);
+    s = rodar(s, {}, 1);
+    const xs = s.projeteis.filter((p) => p.de === 'inimigo').map((p) => p.vx);
+    expect(xs.some((v) => v > 0) && xs.some((v) => v < 0)).toBe(true);
+  });
+  it('Eclipse: os orbes vão atrás de você', () => {
+    let s = arena('eclipse', proximo('eclipse', 'orbes'), 14, 4);
+    s = rodar(s, {}, 1.6);
+    const orbes = s.projeteis.filter((p) => p.acertou.includes('segue'));
+    expect(orbes.length).toBeGreaterThan(0);
+    expect(orbes.every((p) => p.vx < 0)).toBe(true);
+  });
+  it('Ferrugem: o gancho vai e volta', () => {
+    let s = arena('almirante-ferrugem', proximo('almirante-ferrugem', 'rajada'), 14, 8);
+    s = { ...s, aderecos: [] };
+    s = rodar(s, { pular: true }, 1.7);
+    expect(s.projeteis.some((p) => p.acertou.includes('volta') && p.vx > 0) || s.eventos.some((ev) => ev.tipo === 'dano')).toBe(true);
+  });
+  it('Leviatã: a onda gigante só passa esquivando', () => {
+    let s = arena('leviata', proximo('leviata', 'jato'), 14, 9);
+    s = rodar(s, { pular: true }, 1.6);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+  it('Gigante: a sombra que engole deixa só perto dos espelhos', () => {
+    let s = arena('gigante-sombras', proximo('gigante-sombras', 'circulos'), 14, 10.2);
+    s = rodar(s, {}, 0.8);
+    const alvos = chefe(s).alvos ?? [];
+    expect(alvos.length).toBeGreaterThanOrEqual(5);
+    expect(alvos.every((x) => Math.abs(x - 10) >= 1.7)).toBe(true);
+  });
+});
+
+describe('o Leão Mecânico: a arena entra na luta', () => {
+  const leao = (s: EstadoAcao) => s.inimigos.find((i) => i.tipo === 'leao')!;
+  it('tem as grades dos portões nas pontas', () => {
+    const s = novaLutaAcao('cassius', 'chefe', 'leao');
+    expect(s.aderecos.filter((a) => a.def.desenho === 'grade').length).toBe(2);
+  });
+  it('a investida que bate na parede embaixo da grade: a grade cai nele', () => {
+    let s = novaLutaAcao('cassius', 'chefe', 'leao');
+    const l = leao(s);
+    s = { ...s, heroi: { ...s.heroi, x: 6 }, inimigos: [{ ...l, x: 3, dir: -1, estado: 'ataca', ataque: 'investida', estadoAte: 99, vx: -10 }] };
+    s = rodar(s, {}, 0.4);
+    expect(s.eventos.some((ev) => ev.tipo === 'grade')).toBe(true);
+    expect(leao(s).vida).toBeLessThan(l.vidaMax - 30);
+  });
+  it('a plateia cheia joga flores (vida)', () => {
+    let s = novaLutaAcao('cassius', 'chefe', 'leao');
+    s = { ...s, heroi: { ...s.heroi, vida: 50 }, inimigos: [{ ...leao(s), plateia: 99.5, estado: 'atordoado', estadoAte: 99 }] };
+    s = { ...s, eventos: [...s.eventos, { id: 9999, tipo: 'perfeito', x: 5, y: 2, t: s.t }] };
+    s = rodar(s, {}, 0.1);
+    expect(s.heroi.vida).toBeGreaterThan(50);
+    expect(s.eventos.some((ev) => ev.tipo === 'plateia')).toBe(true);
+  });
+  it('fase 3: os portões abrem (filhotes) e o chão em brasa queima', () => {
+    let s = novaLutaAcao('cassius', 'chefe', 'leao');
+    s = { ...s, heroi: { ...s.heroi, x: 5 }, inimigos: [{ ...leao(s), fase: 2, estado: 'atordoado', estadoAte: 99 }], chamas: [{ x: 5, desde: 0, ate: 99 }] };
+    s = rodar(s, {}, 0.3);
+    expect(s.inimigos.filter((i) => i.tipo === 'rato').length).toBe(2);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+});
