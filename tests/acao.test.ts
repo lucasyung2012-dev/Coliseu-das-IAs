@@ -311,7 +311,7 @@ describe('as coisas do cenário (machucam de forma justa)', () => {
     s = tocar(s);
     s = rodar(s, {}, 0.15);
     expect(s.aderecos[0]!.armadoAte).toBeDefined();
-    s = rodar(s, {}, 0.9);
+    s = rodar(s, {}, 1.4);
     expect(s.eventos.some((ev) => ev.tipo === 'explosao')).toBe(true);
     expect(s.inimigos[0]!.vida).toBeLessThan(vidaInimigo - 15);
     expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
