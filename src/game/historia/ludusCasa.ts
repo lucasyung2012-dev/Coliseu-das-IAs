@@ -1,4 +1,5 @@
 import { INIMIGOS } from './inimigos';
+import { FORAGIDOS } from './ruas';
 import type { Coisa, Mundo, Pessoa } from './mundo';
 import type { Fala } from './roteiro';
 import type { SaveHistoria } from './saves';
@@ -210,6 +211,19 @@ export interface OpcoesCasa {
   save: SaveHistoria;
 }
 
+/**
+ * Os FORAGIDOS que vocês acharam em Roma à noite vêm morar no Ludus (29/11/2026). Cada um num canto do pátio,
+ * com uma fala de casa nova. (Rascunho: o Lucas reescreve.)
+ */
+const FORAGIDOS_NO_LUDUS: Record<string, { onde: [number, number]; fala: string }> = {
+  'foragido-ferrolho': { onde: [14, 5], fala: 'O Brutus me deixou cuidar do portão da revanche. Abro e fecho cem vezes por dia. Feliz.' },
+  'foragido-pavio': { onde: [19, 5], fala: 'Eu acendo a forja todo dia. Hoje queimei o pão de três jeitos diferentes. Progresso!' },
+  'foragido-tecla': { onde: [23, 5], fala: 'Estou copiando os livros do canto do Cassius. Devagar. Com letra bonita.' },
+  'foragido-garoa': { onde: [27, 5], fala: 'Aqui não tem navio para limpar, então eu limpo o balde do Brutus. Ele nunca soube quem enchia.' },
+  'foragido-bigorna': { onde: [11, 12], fala: 'O Brutus me deu outra moeda. Agora são duas. Vou guardar as duas para sempre.' },
+  'foragido-parafusinha': { onde: [17, 12], fala: 'Eu treino no boneco quando ninguém está olhando. Ele ainda não caiu. Mas balançou!' },
+};
+
 /** A casa inteira, montada para o ato de agora. */
 export function mundoDaCasa({ ato, vencidos, save }: OpcoesCasa): Mundo {
   const coisas: Coisa[] = [
@@ -254,6 +268,11 @@ export function mundoDaCasa({ ato, vencidos, save }: OpcoesCasa): Mundo {
     if (ato < v.desde) continue;
     const fala = falaDoAto(v.falas, ato);
     if (fala) pessoas.push({ id: `visita-${v.quem}`, quem: v.quem, rota: v.onde, falas: [{ quem: v.quem, texto: fala }] });
+  }
+  for (const fg of FORAGIDOS) {
+    const casa = FORAGIDOS_NO_LUDUS[fg.id];
+    if (!casa || !(save.roma?.foragidos ?? []).includes(fg.id)) continue;
+    pessoas.push({ id: `morador-${fg.id}`, quem: fg.quem, rota: [casa.onde], falas: [{ quem: fg.quem, texto: `${fg.nome.toUpperCase()}: ${casa.fala}` }] });
   }
   return {
     id: 'ludus-casa',

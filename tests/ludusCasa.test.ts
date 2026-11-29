@@ -87,3 +87,18 @@ describe('O Ludus melhor', () => {
     expect(desafioDoAto(6)!.id).toBe('desafio-6');
   });
 });
+
+describe('os foragidos de Roma à noite moram no Ludus', () => {
+  it('quem foi achado aparece no pátio, em chão livre', async () => {
+    const { mundoDaCasa } = await import('@/game/historia/ludusCasa');
+    const { criarSaveUnica } = await import('@/game/historia/saves');
+    const { livre } = await import('@/game/historia/mundo');
+    const save = { ...criarSaveUnica(), capitulo: 4, roma: { foragidos: ['foragido-pavio', 'foragido-tecla', 'foragido-ferrolho', 'foragido-garoa', 'foragido-bigorna', 'foragido-parafusinha'] } };
+    const m = mundoDaCasa({ ato: 4, vencidos: [], save });
+    const moradores = m.pessoas.filter((p) => p.id.startsWith('morador-'));
+    expect(moradores.length).toBe(6);
+    for (const p of moradores) expect(livre(m, p.rota[0]![0] + 0.5, p.rota[0]![1] + 0.8), p.id).toBe(true);
+    const sem = mundoDaCasa({ ato: 4, vencidos: [], save: { ...save, roma: {} } });
+    expect(sem.pessoas.some((p) => p.id.startsWith('morador-'))).toBe(false);
+  });
+});
