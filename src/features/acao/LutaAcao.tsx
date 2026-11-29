@@ -427,7 +427,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
         <div
           className={apresenta?.ids.includes(i.id) ? `entrada-${apresenta.estilo}` : undefined}
           style={{
-            opacity: i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
+            opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
             transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${1 + preparo * 0.08}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
@@ -435,7 +435,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
-          {i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
+          {(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma) ? <DesenhoForma forma={(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma)!} /> : i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
         </div>
         {i.tipo === 'pretoriano' && i.estado !== 'atordoado' && i.estado !== 'morto' && !preso && (
           <span className="pointer-events-none absolute top-[28%] block h-[46%] w-[22%] rounded-md border-[0.4vmin] border-black" style={{ [i.dir > 0 ? 'right' : 'left']: '-6%', background: 'linear-gradient(90deg, #8a2a2a, #c8962a 50%, #8a2a2a)', boxShadow: t - i.apanhouEm < 0.2 ? '0 0 2vmin #fff' : undefined } as CSSProperties} />
@@ -524,9 +524,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             <span className="pointer-events-none absolute block h-[5%] rounded-[50%]" style={{ left: emX(arq.x), bottom: emY(0), width: larg(2.4), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000 40%, #a86ad8aa 70%, transparent)', boxShadow: '0 0 2vmin #a86ad8', zIndex: 35 }} />
           )}
           {/* os chefões feitos à mão: as marcas do chão (na cor dele), os pilares, as coisas que despencam e o raio que varre */}
-          {feito && feito.estado === 'aviso' &&
+          {feito && (feito.estado === 'aviso' || feito.estado === 'ataca') &&
             (feito.alvos ?? []).map((x, k) => (
-              <span key={`marca-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin]" style={{ left: emX(x), bottom: emY(0), width: larg(1.9), translate: '-50% 50%', borderColor: defFeito?.cor, background: `${defFeito?.cor ?? '#fff'}44`, opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />
+              <span key={`marca-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin]" style={{ left: emX(x), bottom: emY(0), width: larg(1.9), translate: '-50% 50%', borderColor: defFeito?.cor, background: `${defFeito?.cor ?? '#fff'}44`, opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }}>
+                {feito.golpe === 'profecia' && <span className="absolute bottom-[120%] left-1/2 -translate-x-1/2 font-pixel text-[3vmin]" style={{ color: defFeito?.cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>{k + 1}</span>}
+              </span>
             ))}
           {estado.eventos
             .filter((ev) => ev.tipo === 'pilar' && ev.texto && t - ev.t < 0.55)
@@ -547,6 +549,22 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             .filter((i) => i.varre)
             .map((i) => (
               <span key={`varre-${i.id}`} className="pointer-events-none absolute block rounded-full" style={{ left: emX(i.varre!.x), bottom: emY(i.varre!.alto ? 1 : 0), width: larg(0.9), height: i.varre!.alto ? '22%' : '14%', translate: '-50% 0', background: FORMA_PILAR[i.varre!.forma] ?? FORMA_PILAR.olho, boxShadow: `0 0 3vmin ${defFeito?.cor ?? '#ff3a3a'}`, zIndex: 31 }} />
+            ))}
+          {/* o ECLIPSE brilha no escuro (siga o brilho) */}
+          {feito?.chefe === 'eclipse' && !feito.escondido && feito.estado !== 'morto' && (
+            <span className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(feito.x), bottom: emY(0.6), width: larg(4), translate: '-50% 25%', background: 'radial-gradient(circle, #c8a0ff66, #8a5ad833 45%, transparent 70%)', zIndex: 35 }} />
+          )}
+          {/* escondido (mergulhado): só a sombra dele, embaixo da água, seguindo você */}
+          {estado.inimigos
+            .filter((i) => i.escondido && i.alvoX !== undefined && i.estado !== 'morto')
+            .map((i) => (
+              <span key={`sombra-${i.id}`} className="pointer-events-none absolute block h-[6%] rounded-[50%]" style={{ left: emX(i.alvoX!), bottom: emY(0), width: larg(3), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000a 40%, #1a3a6a88 70%, transparent)', opacity: i.alvos ? 0.6 + 0.4 * Math.abs(Math.sin(t * 20)) : 0.9, zIndex: 9 }} />
+            ))}
+          {/* o ritmo do tambor: a tela pulsa em cada batida (forte na terceira) */}
+          {estado.eventos
+            .filter((ev) => ev.tipo === 'batida' && t - ev.t < 0.25)
+            .map((ev) => (
+              <div key={ev.id} className="pointer-events-none absolute inset-0 z-[8]" style={{ boxShadow: `inset 0 0 ${ev.valor === 3 ? 10 : 5}vmin #e8d8b0${ev.valor === 3 ? '88' : '44'}` }} />
             ))}
           {/* a marca do bote: onde o Leão vai cair */}
           {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
@@ -686,6 +704,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
               const k = (t - ev.t) / 0.5;
               return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={{ left: emX(ev.x), bottom: emY(0), width: `${(ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k) * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
             })}
+          {estado.aderecos
+            .filter((a) => (a.luzAte ?? 0) > t)
+            .map((a) => (
+              <span key={`luz-${a.id}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(a.x), bottom: emY(0), width: larg(7), translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c055, #ffe08a22 50%, transparent 70%)', zIndex: 35 }} />
+            ))}
           {(estado.escuro || apagao) && (
             <div className="pointer-events-none absolute inset-0 z-[34]" style={{ background: `radial-gradient(circle at ${((h.x - cam) / vista) * 100}% 70%, transparent 0, transparent ${h.quem === 'helios' ? 34 : 20}%, rgba(4,2,10,0.9) ${h.quem === 'helios' ? 52 : 36}%)` }} />
           )}
@@ -716,7 +739,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
 
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : nomesEvento[ev.tipo];
+            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou') && ev.texto ? ev.texto : nomesEvento[ev.tipo];
             if (!texto) return null;
             const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? '#fff' : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;

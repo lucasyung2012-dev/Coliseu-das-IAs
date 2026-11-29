@@ -110,6 +110,17 @@ export function DesenhoAdereco({ desenho }: { desenho: DefAdereco['desenho'] }) 
           <path d="M4 6 L 7 4" stroke="#fff" strokeWidth="1.2" />
         </svg>
       );
+    case 'caixote':
+      return (
+        <svg viewBox="0 0 20 40" className={base} shapeRendering="crispEdges" aria-hidden>
+          {[22, 4].map((y) => (
+            <g key={y}>
+              <rect x="1" y={y} width="18" height="17" fill="#8a5a2a" stroke="#140c22" strokeWidth="1" />
+              <path d={`M1 ${y} L 19 ${y + 17} M19 ${y} L 1 ${y + 17}`} stroke="#5a3418" strokeWidth="1.4" />
+            </g>
+          ))}
+        </svg>
+      );
     case 'coluna':
       return (
         <svg viewBox="0 0 20 80" className={base} shapeRendering="crispEdges" aria-hidden>

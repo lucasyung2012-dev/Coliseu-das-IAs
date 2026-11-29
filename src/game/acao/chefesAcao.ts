@@ -135,6 +135,57 @@ const FONTE: DefAdereco = { nome: 'FONTE', efeito: 'cura', desenho: 'fonte' };
 const FLORES: DefAdereco = { nome: 'FLORES DA PLATEIA', efeito: 'cura', desenho: 'flores' };
 const JARRO: DefAdereco = { nome: 'JARRO DE ÓLEO', efeito: 'explode', desenho: 'barril' };
 const ESPELHO: DefAdereco = { nome: 'ESPELHO DE BRONZE', efeito: 'clarao', desenho: 'espelho' };
+const BARRIL: DefAdereco = { nome: 'BARRIL DE PÓLVORA', efeito: 'explode', desenho: 'barril' };
+const CAIXOTES: DefAdereco = { nome: 'CAIXOTES', efeito: 'mastro', desenho: 'caixote' };
+const GANCHO: DefAdereco = { nome: 'GANCHO DO GUINDASTE', efeito: 'cai', desenho: 'gancho' };
+const TAMBOR: DefAdereco = { nome: 'TAMBOR DAS GALÉS', efeito: 'tambor', desenho: 'tambor' };
+const AGUA_DOCE: DefAdereco = { nome: 'BARRIL DE ÁGUA', efeito: 'cura', desenho: 'barril' };
+const MASTRO: DefAdereco = { nome: 'MASTRO', efeito: 'mastro', desenho: 'mastro' };
+const CANHAO: DefAdereco = { nome: 'CANHÃO DO CONVÉS', efeito: 'explode', desenho: 'canhao' };
+const BARRACA: DefAdereco = { nome: 'BARRIL DA FEIRA', efeito: 'explode', desenho: 'barril' };
+const LANTERNA: DefAdereco = { nome: 'LANTERNA', efeito: 'clarao', desenho: 'tocha' };
+const CHAMINE: DefAdereco = { nome: 'CHAMINÉ', efeito: 'chamine', desenho: 'chamine' };
+const COMPORTA: DefAdereco = { nome: 'COMPORTA', efeito: 'comporta', desenho: 'comporta' };
+const CANAL: DefAdereco = { nome: 'ÁGUA DO CANAL', efeito: 'cura', desenho: 'fonte' };
+const BRASEIRO: DefAdereco = { nome: 'BRASEIRO', efeito: 'explode', desenho: 'tocha' };
+const TOCHA: DefAdereco = { nome: 'TOCHA', efeito: 'clarao', desenho: 'tocha' };
+const PEDRA_SOLTA: DefAdereco = { nome: 'PEDRA SOLTA', efeito: 'cai', desenho: 'pedra' };
+/** Perto de um espelho aceso (a luz do Gigante)? */
+const iluminado = (s: EstadoAcao, x: number) => s.aderecos.some((a) => (a.luzAte ?? 0) > s.t && Math.abs(a.x - x) < 3.5);
+
+/** O golpe dele que acerta e ROUBA (o Cobrador): leva o seu Ânimo para a cobiça dele. */
+function cobrar(s: EstadoAcao, i: Inimigo, dano: number) {
+  if (golpearHeroi(s, dano, i.x, false, i) === 'acertou') {
+    const leva = Math.min(s.heroi.animo, 25);
+    s.heroi.animo -= leva;
+    i.medidor = Math.min(100, (i.medidor ?? 0) + 20 + leva);
+    evento(s, 'roubou', s.heroi.x, 2.8);
+  }
+}
+
+/** Ondas pelo chão, saindo dele para os dois lados (pule). */
+function ondas(s: EstadoAcao, i: Inimigo, dano: number, vel = 6.5) {
+  for (const lado of [-1, 1]) {
+    s.seq += 1;
+    s.projeteis.push({ id: s.seq, tipo: 'onda', x: i.x + lado * 1.4, y: 0.3, vx: lado * vel, vy: 0, dano, de: 'inimigo', resta: 22, acertou: [] });
+  }
+}
+/** Uma rajada de tiros retos, um atrás do outro (comboResta conta quantos faltam). */
+function rajada(n: number, y: (k: number) => number, dano: number, forma: string, vel = 9, intervalo = 0.3): Pick<GolpeChefe, 'comeca' | 'passo'> {
+  return {
+    comeca: (s, i) => {
+      i.comboResta = n;
+      i.ate = s.t;
+    },
+    passo: (s, i) => {
+      if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0)) {
+        tiroReto(s, i, y(n - (i.comboResta ?? 0)), dano, forma, vel);
+        i.comboResta = (i.comboResta ?? 0) - 1;
+        i.ate = s.t + intervalo;
+      }
+    },
+  };
+}
 
 /** O TITÃ (o Censor): um jeito para as três versões (Cassius, Octavius com correntes, Helios no escuro com cópias). */
 function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
@@ -268,7 +319,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         prepara: (s, i) => {
           i.dir = s.heroi.x < i.x ? -1 : 1;
         },
-        comeca: (s, i) => {
+        comeca: (_s, i) => {
           i.vx = i.dir * 11;
           i.acertou = false;
         },
@@ -282,7 +333,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
           if (coluna) {
             i.vx = 0;
             i.x = coluna.x - i.dir * 0.9;
-            evento(s, 'bateu', i.x, 3);
+            evento(s, 'bateu', i.x, 3, undefined, 'BATEU NA COLUNA! AGORA!');
             evento(s, 'impacto', coluna.x, 0, 1.4);
             cansar(s, i, 3);
             return true;
@@ -338,7 +389,793 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
   'censor-tita': tita('cassius'),
   'censor-tita-octavius': tita('octavius'),
   'censor-tita-helios': tita('helios'),
+
+  /**
+   * O ALMIRANTE FERRUGEM (porto): "o dono do porto". RAJADA de canhão na altura do peito (esconda atrás dos
+   * CAIXOTES), ÂNCORA que despenca e fica presa no chão, e depois a CORRENTE da âncora: puxa você até ele (pule
+   * ou segure com a defesa). Fase 2: CANHONAÇO em arco. O BARRIL DE PÓLVORA perto dele explode nele.
+   */
+  'almirante-ferrugem': {
+    tema: 'porto',
+    vida: 420,
+    tamanho: 2.6,
+    cor: '#c87a3a',
+    distancia: 5,
+    vel: 1.3,
+    aderecos: [[CAIXOTES, 5], [BARRIL, 10.5], [GANCHO, 15]],
+    ordem: [
+      ['rajada', 'ancora', 'corrente'],
+      ['rajada', 'canhonaco', 'ancora', 'corrente'],
+      ['canhonaco', 'rajada', 'ancora', 'corrente', 'canhonaco'],
+    ],
+    golpes: {
+      rajada: { aviso: 0.8, dura: 1.2, ...rajada(3, () => 1, 11, 'bola', 9, 0.3) },
+      ancora: {
+        aviso: 1,
+        dura: 0.5,
+        prepara: (s, i) => marcar(i, [s.heroi.x]),
+        comeca: (s, i) => {
+          const x = i.alvos?.[0];
+          despencar(s, i, 22, 'ancora', 1.1);
+          i.alvoX = x;
+          evento(s, 'impacto', x ?? i.x, 0, 1.4);
+        },
+      },
+      corrente: {
+        aviso: 0.7,
+        dura: 0.5,
+        pode: (_s, i) => i.alvoX !== undefined,
+        comeca: (s, i) => {
+          const h = s.heroi;
+          i.alvoX = undefined;
+          if (h.y > 0.3 || s.t < h.esquivaAte) {
+            evento(s, 'esquivou', h.x, 2.2);
+            return;
+          }
+          if (h.defendendo) {
+            evento(s, 'bloqueio', h.x, 2.2);
+            return;
+          }
+          h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, i.x + (h.x < i.x ? -1.3 : 1.3)));
+          evento(s, 'puxou', h.x, 2.2);
+          golpearHeroi(s, 8, i.x, false, i);
+        },
+      },
+      canhonaco: {
+        aviso: 0.9,
+        dura: 0.6,
+        comeca: (s, i) => {
+          for (const off of [0, -2.2, 2.2]) tiroArco(s, i, s.heroi.x + off, 14, 'bola', 1.1 + Math.abs(off) * 0.05);
+        },
+      },
+    },
+    avisos: {
+      rajada: 'RAJADA: ESCONDA NOS CAIXOTES OU PULE!',
+      ancora: 'ÂNCORA: SAIA DA MARCA!',
+      corrente: 'CORRENTE: PULE OU DEFENDA, SENÃO ELE PUXA!',
+      canhonaco: 'CANHONAÇO: CORRA DAS SOMBRAS!',
+    },
+    dica: 'Esconda atrás dos caixotes na rajada, saia da âncora e pule quando ele puxar a corrente. O barril explode nele.',
+  },
+
+  /**
+   * O FEITOR DO TAMBOR (galera na tempestade): "o ritmo das galés". Tudo acontece no RITMO do tambor: a cada
+   * batida sai uma onda pequena; na TERCEIRA, uma onda grande. Perto dele, o CHICOTE. Fase 3: os RAIOS da
+   * tempestade. Bata no TAMBOR DAS GALÉS: o ritmo quebra e ele fica perdido (cansado).
+   */
+  'feitor-tambor': {
+    tema: 'navio',
+    vida: 400,
+    tamanho: 2.4,
+    cor: '#e8d8b0',
+    distancia: 3.5,
+    vel: 1.4,
+    aderecos: [[AGUA_DOCE, 4], [TAMBOR, 16]],
+    medidor: { nome: 'RITMO', cor: '#e8d8b0', max: 3 },
+    ordem: [
+      ['chicote', 'avanco'],
+      ['chicote', 'avanco', 'chicote'],
+      ['raios', 'chicote', 'avanco', 'raios'],
+    ],
+    antes: (s, i) => {
+      if (i.estado === 'atordoado' || i.escondido) return false;
+      if (s.t >= (i.ate ?? 0)) {
+        const fase = i.fase ?? 0;
+        i.ate = s.t + (fase === 2 ? 0.85 : fase === 1 ? 1 : 1.15);
+        i.medidor = ((i.medidor ?? 0) % 3) + 1;
+        evento(s, 'batida', i.x, 3, i.medidor);
+        ondas(s, i, i.medidor === 3 ? 16 : 7, i.medidor === 3 ? 8 : 6);
+      }
+      return false;
+    },
+    golpes: {
+      chicote: {
+        aviso: 0.6,
+        dura: 0.35,
+        comeca: (s, i) => {
+          const dx = (s.heroi.x - i.x) * i.dir;
+          if (dx > -0.2 && dx < 3.4 && s.heroi.y < 2) golpearHeroi(s, 15, i.x, false, i);
+        },
+      },
+      avanco: {
+        aviso: 0.7,
+        dura: 0.9,
+        comeca: (_s, i) => {
+          i.vx = i.dir * 6;
+          i.acertou = false;
+        },
+        passo: (s, i) => {
+          if (!i.acertou && Math.abs(s.heroi.x - i.x) < 1.1 && s.heroi.y < 1.4) {
+            i.acertou = true;
+            golpearHeroi(s, 13, i.x, false, i);
+          }
+        },
+      },
+      raios: {
+        aviso: 1,
+        dura: 0.5,
+        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 3.2, s.heroi.x - 3.2]),
+        comeca: (s, i) => pilares(s, i, 16, 'luz', 0.9),
+      },
+    },
+    avisos: {
+      chicote: 'CHICOTE: SAIA DE PERTO OU DEFENDA!',
+      avanco: 'AVANÇO: PULE OU ESQUIVE!',
+      raios: 'RAIOS DA TEMPESTADE: SAIA DAS MARCAS!',
+    },
+    usouAdereco: (s, i, a) => {
+      if (a.def.efeito !== 'tambor') return false;
+      i.ate = s.t + 3.2;
+      i.medidor = 0;
+      evento(s, 'quebrou', a.x, 2.6);
+      cansar(s, i, 2.6);
+      return true;
+    },
+    dica: 'As ondas vêm no ritmo: pule cada uma, a terceira é grande. Bata no tambor das galés para quebrar o ritmo dele.',
+  },
+
+  /**
+   * O ALMIRANTE DE AÇO (convés): "o canhão que não dorme". RAJADAS longas na altura do peito: esconda atrás
+   * dos MASTROS (o tiro bate na madeira). O TIRO QUE GIRA varre o convés de ponta a ponta (pule quando chegar).
+   * ABORDAGEM: pula em cima de você. Fase 2: BOMBARDEIO em arco.
+   */
+  'almirante-aco': {
+    tema: 'navio',
+    vida: 440,
+    tamanho: 2.6,
+    cor: '#5ab0ff',
+    distancia: 6,
+    vel: 1.2,
+    aderecos: [[MASTRO, 6], [CANHAO, 10], [MASTRO, 14]],
+    ordem: [
+      ['rajada', 'abordagem', 'gira'],
+      ['rajada', 'gira', 'abordagem', 'bombardeio'],
+      ['bombardeio', 'rajada', 'gira', 'abordagem', 'rajada'],
+    ],
+    golpes: {
+      rajada: { aviso: 0.9, dura: 1.8, ...rajada(5, () => 1.1, 10, 'bola', 10, 0.28) },
+      gira: {
+        aviso: 1,
+        dura: 2.4,
+        comeca: (s, i) => {
+          const daqui = i.x < ARENA.largura / 2 ? 0 : ARENA.largura;
+          varrer(s, i, daqui, ARENA.largura - daqui, 2.2, false, 15, 'fogo');
+        },
+      },
+      abordagem: {
+        aviso: 0.9,
+        dura: 0.7,
+        prepara: (s, i) => marcar(i, [s.heroi.x]),
+        comeca: (s, i) => {
+          i.x = i.alvos?.[0] ?? i.x;
+          pilares(s, i, 18, 'pedra', 1.3);
+          evento(s, 'impacto', i.x, 0, 1.6);
+        },
+      },
+      bombardeio: {
+        aviso: 1,
+        dura: 0.8,
+        comeca: (s, i) => {
+          for (const off of [-3, -1, 1, 3]) tiroArco(s, i, s.heroi.x + off, 12, 'bola', 1.2);
+        },
+      },
+    },
+    avisos: {
+      rajada: 'RAJADA: ESCONDA ATRÁS DO MASTRO!',
+      gira: 'O TIRO QUE GIRA: PULE QUANDO CHEGAR!',
+      abordagem: 'ABORDAGEM: SAIA DA MARCA!',
+      bombardeio: 'BOMBARDEIO: CORRA DAS SOMBRAS!',
+    },
+    dica: 'Fique atrás de um mastro nas rajadas, pule o tiro que gira e saia da marca da abordagem.',
+  },
+
+  /**
+   * O LEVIATÃ (Coliseu inundado): "o monstro da Naumaquia". MERGULHA e some: só a SOMBRA dele aparece,
+   * seguindo você embaixo da água; ela para, pisca e ele sai de baixo (corra!). Depois de sair, fica CANSADO.
+   * Também: ONDAS pelo chão, JATO de água e, na fase 2, TENTÁCULOS que saem das marcas.
+   */
+  leviata: {
+    tema: 'coliseu',
+    vida: 460,
+    tamanho: 3.4,
+    cor: '#4a9ad8',
+    distancia: 4,
+    vel: 1,
+    aderecos: [[FLORES, 4.5], [AGUA_DOCE, 15.5]],
+    ordem: [
+      ['ondas', 'mergulho', 'jato'],
+      ['tentaculos', 'mergulho', 'ondas', 'jato'],
+      ['mergulho', 'tentaculos', 'ondas', 'mergulho', 'jato'],
+    ],
+    golpes: {
+      ondas: { aviso: 0.8, dura: 0.5, comeca: (s, i) => ondas(s, i, 12) },
+      jato: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'agua', 9, 0.32) },
+      tentaculos: {
+        aviso: 1,
+        dura: 0.6,
+        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.6, s.heroi.x - 2.6]),
+        comeca: (s, i) => pilares(s, i, 16, 'agua', 0.9),
+      },
+      mergulho: {
+        aviso: 0.6,
+        dura: 3.4,
+        comeca: (s, i) => {
+          i.escondido = true;
+          i.alvoX = i.x;
+          i.ate = s.t;
+          evento(s, 'sumiu', i.x, 0.6);
+        },
+        passo: (s, i, dt) => {
+          const passou = s.t - (i.ate ?? s.t);
+          const x = i.alvoX ?? i.x;
+          if (passou < 2.2) i.alvoX = x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 4.5 * dt);
+          else if (!i.alvos) marcar(i, [x]);
+          if (passou >= 2.9) {
+            i.escondido = false;
+            i.x = x;
+            pilares(s, i, 22, 'agua', 1.4);
+            evento(s, 'impacto', x, 0, 1.6);
+            cansar(s, i, 2.2);
+            return true;
+          }
+        },
+      },
+    },
+    avisos: {
+      ondas: 'ONDAS: PULE!',
+      jato: 'JATO: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
+      tentaculos: 'TENTÁCULOS: SAIA DAS MARCAS!',
+      mergulho: 'MERGULHOU: CORRA DA SOMBRA!',
+    },
+    apanhou: (_s, i, dano) => (i.escondido ? 0 : dano),
+    dica: 'Quando ele mergulhar, a sombra segue você: espere ela parar e corra. Depois de sair da água, ele cansa.',
+  },
+
+  /**
+   * O COBRADOR (Subura): "tudo tem preço". Cada golpe dele que acerta ROUBA o seu Ânimo e enche a COBIÇA dele;
+   * bater nele devolve um pouco. O JATO DE MOEDAS abre em arcos (perto dele é seguro). SACOS FALSOS: ele se
+   * esconde num de três sacos (só o verdadeiro tem sombra). COBIÇA cheia: CHUVA DE MOEDAS na arena inteira.
+   */
+  cobrador: {
+    tema: 'rua',
+    vida: 400,
+    tamanho: 2.4,
+    cor: '#f2c14e',
+    distancia: 4,
+    vel: 1.5,
+    aderecos: [[FONTE, 4], [BARRACA, 15]],
+    medidor: { nome: 'COBIÇA', cor: '#f2c14e', max: 100 },
+    copia: { forma: 'saco', tiro: (s, c) => tiroArco(s, c, s.heroi.x, 6, 'moeda', 1) },
+    ordem: [
+      ['jato', 'cobranca', 'sacos'],
+      ['jato', 'sacos', 'cobranca', 'jato'],
+      ['chuva', 'jato', 'sacos', 'cobranca'],
+    ],
+    antes: (s, i) => {
+      if (i.forma && !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto')) i.forma = undefined;
+      // a cobiça cheia: a próxima é a chuva de moedas, em qualquer fase
+      if ((i.medidor ?? 0) >= 100 && i.estado === 'anda' && s.t >= i.estadoAte) {
+        i.medidor = 0;
+        i.estado = 'aviso';
+        i.golpe = 'chuva';
+        i.estadoAte = s.t + 1.1;
+        CHEFES_ACAO.cobrador!.golpes.chuva!.prepara!(s, i);
+        return true;
+      }
+      return false;
+    },
+    golpes: {
+      jato: {
+        aviso: 0.8,
+        dura: 0.6,
+        comeca: (s, i) => {
+          const lado = Math.sign(s.heroi.x - i.x) || 1;
+          for (const d of [2.4, 4.2, 6]) tiroArco(s, i, i.x + lado * d, 10, 'moeda', 0.8 + d * 0.06);
+        },
+      },
+      cobranca: {
+        aviso: 0.7,
+        dura: 0.9,
+        comeca: (_s, i) => {
+          i.vx = i.dir * 8;
+          i.acertou = false;
+        },
+        passo: (s, i) => {
+          i.vx = i.dir * 8;
+          if (!i.acertou && Math.abs(s.heroi.x - i.x) < 1.1 && s.heroi.y < 1.5) {
+            i.acertou = true;
+            cobrar(s, i, 14);
+          }
+          if (i.x <= 1.2 || i.x >= ARENA.largura - 1.2) return true;
+        },
+      },
+      sacos: {
+        aviso: 0.9,
+        dura: 0.4,
+        pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
+        comeca: (s, i) => {
+          chamarCopias(s, i, 3, 8);
+          i.forma = 'saco';
+        },
+      },
+      chuva: {
+        aviso: 1.1,
+        dura: 0.6,
+        prepara: (_s, i) => marcar(i, [2, 5, 8, 11, 14, 17].map((x) => x + ((i.vez % 2) * 1.5 - 0.75))),
+        comeca: (s, i) => despencar(s, i, 12, 'moeda', 0.9),
+      },
+    },
+    avisos: {
+      jato: 'JATO DE MOEDAS: FIQUE PERTO DELE!',
+      cobranca: 'COBRANÇA: PULE OU ESQUIVE (ELE ROUBA SEU ÂNIMO)!',
+      sacos: 'SACOS: ACHE O VERDADEIRO (TEM SOMBRA)!',
+      chuva: 'CHUVA DE MOEDAS: FIQUE ENTRE AS MARCAS!',
+    },
+    apanhou: (s, i, dano) => {
+      if ((i.medidor ?? 0) > 0) {
+        i.medidor = Math.max(0, (i.medidor ?? 0) - 6);
+        s.heroi.animo = Math.min(100, s.heroi.animo + 4);
+      }
+      return dano;
+    },
+    dica: 'Fique perto dele no jato de moedas. Nos sacos, o verdadeiro tem sombra. Não deixe a cobiça encher.',
+  },
+
+  /**
+   * O ECLIPSE (observatório): "a sombra que come as estrelas". A arena é ESCURA e ele BRILHA (siga o brilho).
+   * APAGAR: o brilho some, ele vai para trás de você e ataca (bata na LANTERNA enquanto ele está apagado: a luz
+   * mostra ele e ele cansa). RAIO DE SOMBRA varre o chão. ESTRELAS caem nas marcas. ORBES de sombra.
+   */
+  eclipse: {
+    tema: 'telhados',
+    escuro: true,
+    vida: 420,
+    tamanho: 2.6,
+    cor: '#c8a0ff',
+    distancia: 5,
+    vel: 1.2,
+    aderecos: [[LANTERNA, 5], [LANTERNA, 15]],
+    ordem: [
+      ['orbes', 'apagar', 'raio'],
+      ['raio', 'estrelas', 'apagar', 'orbes'],
+      ['apagar', 'estrelas', 'raio', 'apagar', 'orbes'],
+    ],
+    golpes: {
+      orbes: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'sombra', 8, 0.3) },
+      raio: {
+        aviso: 1,
+        dura: 1.8,
+        comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 1.6, false, 16, 'sombra'),
+        passo: (s, i) => {
+          if (s.t >= i.estadoAte - 0.05) {
+            cansar(s, i, 1.4);
+            return true;
+          }
+        },
+      },
+      estrelas: {
+        aviso: 1,
+        dura: 0.5,
+        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.8, s.heroi.x - 2.8, s.heroi.x + 5.6]),
+        comeca: (s, i) => despencar(s, i, 14, 'luz', 0.9),
+      },
+      apagar: {
+        aviso: 0.6,
+        dura: 2.6,
+        comeca: (s, i) => {
+          i.escondido = true;
+          i.alvoX = undefined;
+          i.ate = s.t;
+          evento(s, 'sumiu', i.x, 1.4);
+        },
+        passo: (s, i) => {
+          const passou = s.t - (i.ate ?? s.t);
+          if (passou >= 1.6 && i.escondido) {
+            // aparece atrás de você e ataca
+            i.escondido = false;
+            i.x = Math.max(1, Math.min(ARENA.largura - 1, s.heroi.x - s.heroi.dir * 1.6));
+            i.dir = s.heroi.x < i.x ? -1 : 1;
+            evento(s, 'sumiu', i.x, 1.4);
+            i.ate = s.t;
+            i.medidor = 1;
+          }
+          if (i.medidor === 1 && s.t - (i.ate ?? 0) >= 0.45) {
+            i.medidor = 0;
+            if (Math.abs(s.heroi.x - i.x) < 2.2 && s.heroi.y < 1.8) golpearHeroi(s, 18, i.x, false, i);
+            evento(s, 'impacto', i.x, 0, 1.2);
+            return true;
+          }
+        },
+      },
+    },
+    avisos: {
+      orbes: 'ORBES: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
+      raio: 'RAIO DE SOMBRA: PULE QUANDO CHEGAR!',
+      estrelas: 'ESTRELAS CAINDO: SAIA DAS MARCAS!',
+      apagar: 'ELE APAGOU: BATA NA LANTERNA OU OLHE PARA TRÁS!',
+    },
+    apanhou: (_s, i, dano) => (i.escondido ? 0 : dano),
+    usouAdereco: (s, i, a) => {
+      if (a.def.efeito !== 'clarao' || !i.escondido) return false;
+      i.escondido = false;
+      i.medidor = 0;
+      evento(s, 'clarao', a.x, 2.4, undefined, a.def.nome);
+      cansar(s, i, 3);
+      a.prontoEm = s.t + 6;
+      return true;
+    },
+    dica: 'Siga o brilho dele no escuro. Quando ele apagar, bata na lanterna (ele aparece e cansa) ou vire para trás.',
+  },
+
+  /**
+   * O CAÇADOR DE SOMBRAS (telhados): "ninguém escapa dos telhados". O BOTE cai onde você estava: se terminar
+   * numa CHAMINÉ, ele bate nela e fica tonto (fique perto de uma e saia na hora). FACAS rápidas no peito,
+   * SOMBRAS FALSAS (só o verdadeiro tem sombra; a LANTERNA desfaz). Fase 3: CAÇADA, dois botes seguidos.
+   */
+  'cacador-sombras': {
+    tema: 'telhados',
+    vida: 400,
+    tamanho: 2.2,
+    cor: '#8a8aaa',
+    distancia: 5,
+    vel: 2,
+    aderecos: [[CHAMINE, 6], [LANTERNA, 10], [CHAMINE, 14]],
+    copia: { tiro: (s, c) => tiroReto(s, c, 1, 6, 'faca', 11) },
+    ordem: [
+      ['bote', 'facas', 'sombras'],
+      ['bote', 'sombras', 'facas', 'bote'],
+      ['caca', 'facas', 'sombras', 'bote'],
+    ],
+    golpes: {
+      bote: {
+        aviso: 0.8,
+        dura: 0.6,
+        prepara: (s, i) => marcar(i, [s.heroi.x]),
+        comeca: (s, i) => botar(s, i),
+      },
+      caca: {
+        aviso: 0.7,
+        dura: 1.4,
+        prepara: (s, i) => marcar(i, [s.heroi.x]),
+        comeca: (s, i) => {
+          botar(s, i);
+          i.ate = s.t;
+          i.comboResta = 1;
+        },
+        passo: (s, i) => {
+          if (i.estado !== 'ataca') return true;
+          if (i.comboResta === 1 && s.t - (i.ate ?? 0) > 0.35 && !i.alvos) marcar(i, [s.heroi.x]);
+          if (i.comboResta === 1 && s.t - (i.ate ?? 0) > 0.95) {
+            i.comboResta = 0;
+            botar(s, i);
+            return true;
+          }
+        },
+      },
+      facas: { aviso: 0.6, dura: 1, ...rajada(3, () => 1, 10, 'faca', 12, 0.25) },
+      sombras: {
+        aviso: 0.8,
+        dura: 0.3,
+        pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
+        comeca: (s, i) => chamarCopias(s, i, (i.fase ?? 0) >= 2 ? 3 : 2, 6),
+      },
+    },
+    avisos: {
+      bote: 'BOTE: FIQUE PERTO DA CHAMINÉ E SAIA NA HORA!',
+      caca: 'CAÇADA: DOIS BOTES!',
+      facas: 'FACAS: PULE OU DEFENDA!',
+      sombras: 'SOMBRAS FALSAS: SÓ O VERDADEIRO TEM SOMBRA!',
+    },
+    dica: 'Fique perto de uma chaminé no bote e saia na hora: ele bate nela e fica tonto. A lanterna desfaz as sombras falsas.',
+  },
+
+  /**
+   * O GUARDIÃO DO AQUEDUTO: "a água de Roma é dele". O JATO DE ÁGUA varre o canal devagar (pule quando chegar).
+   * Bata numa COMPORTA enquanto o jato corre: a água volta nele, ele apanha e cansa. ONDAS do canal, CASCATA
+   * nas marcas e, na fase 3, o REDEMOINHO que puxa você para perto dele (corra para o outro lado).
+   */
+  'guardiao-aqueduto': {
+    tema: 'aqueduto',
+    vida: 440,
+    tamanho: 3,
+    cor: '#4ac8ff',
+    distancia: 5,
+    vel: 1,
+    aderecos: [[COMPORTA, 4], [CANAL, 10], [COMPORTA, 16]],
+    ordem: [
+      ['jato', 'ondas', 'cascata'],
+      ['jato', 'cascata', 'ondas', 'jato'],
+      ['redemoinho', 'jato', 'cascata', 'ondas', 'jato'],
+    ],
+    golpes: {
+      jato: {
+        aviso: 1,
+        dura: 3.2,
+        comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 3, false, 16, 'agua'),
+        passo: (_s, i) => !i.varre,
+      },
+      ondas: { aviso: 0.8, dura: 0.5, comeca: (s, i) => ondas(s, i, 12, 6) },
+      cascata: {
+        aviso: 1,
+        dura: 0.5,
+        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.6, s.heroi.x - 2.6]),
+        comeca: (s, i) => pilares(s, i, 15, 'agua', 0.9),
+      },
+      redemoinho: {
+        aviso: 0.9,
+        dura: 2.6,
+        comeca: (_s, i) => {
+          i.acertou = false;
+        },
+        passo: (s, i, dt) => {
+          const h = s.heroi;
+          if (h.y < 0.3 && s.t >= h.esquivaAte) h.x += Math.sign(i.x - h.x) * 2.4 * dt;
+          if (!i.acertou && Math.abs(h.x - i.x) < 1.3 && h.y < 1.5) {
+            i.acertou = true;
+            golpearHeroi(s, 16, i.x, false, i);
+          }
+        },
+      },
+    },
+    avisos: {
+      jato: 'JATO DE ÁGUA: PULE OU BATA NA COMPORTA!',
+      ondas: 'ONDAS DO CANAL: PULE!',
+      cascata: 'CASCATA: SAIA DAS MARCAS!',
+      redemoinho: 'REDEMOINHO: CORRA PARA LONGE DELE!',
+    },
+    usouAdereco: (s, i, a) => {
+      if (a.def.efeito !== 'comporta' || !i.varre) return false;
+      i.varre = undefined;
+      evento(s, 'quebrou', a.x, 2.6, undefined, 'A ÁGUA VOLTOU NELE!');
+      i.vida = Math.max(1, i.vida - 30);
+      evento(s, 'acerto', i.x, 1.8, 30);
+      cansar(s, i, 3);
+      return true;
+    },
+    dica: 'Quando o jato vier, bata numa comporta: a água volta nele e ele cansa. No redemoinho, corra para longe.',
+  },
+
+  /**
+   * A SIBILA CORROMPIDA (templo do oráculo): "a profecia errada". A PROFECIA mostra três marcas NUMERADAS e
+   * depois a luz cai nelas, uma de cada vez, na ordem 1, 2, 3 (saia de cada uma na vez dela). Na fase 3, a
+   * profecia fica ERRADA: cai na ordem contrária (3, 2, 1). VISÕES (cópias; o espelho desfaz), ORBES e, na
+   * fase 3, a VOZ que sai em ondas.
+   */
+  'sibila-corrompida': {
+    tema: 'templo',
+    vida: 420,
+    tamanho: 2.4,
+    cor: '#a8f0d8',
+    distancia: 5,
+    vel: 1.2,
+    aderecos: [[ESPELHO, 5], [BRASEIRO, 15]],
+    copia: { tiro: (s, c) => tiroReto(s, c, 0.6, 6, 'visao', 7) },
+    ordem: [
+      ['profecia', 'orbes', 'visoes'],
+      ['profecia', 'visoes', 'orbes', 'profecia'],
+      ['profecia', 'voz', 'visoes', 'profecia', 'orbes'],
+    ],
+    golpes: {
+      profecia: {
+        aviso: 1.4,
+        dura: 1.6,
+        prepara: (s, i) => {
+          const h = s.heroi.x;
+          const ordem = [[h - 2.6, h, h + 2.6], [h, h + 2.6, h - 2.6], [h + 2.6, h - 2.6, h]][i.vez % 3]!;
+          marcar(i, ordem);
+        },
+        comeca: (s, i) => {
+          i.comboResta = 3;
+          i.ate = s.t;
+        },
+        passo: (s, i) => {
+          if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0) && i.alvos) {
+            const errada = (i.fase ?? 0) >= 2;
+            const k = errada ? (i.comboResta ?? 1) - 1 : 3 - (i.comboResta ?? 0);
+            const x = i.alvos[k]!;
+            evento(s, 'pilar', x, 0, 1, 'luz');
+            if (Math.abs(s.heroi.x - x) < 1 && s.heroi.y < 2.4) golpearHeroi(s, 15, x, false, i);
+            i.comboResta = (i.comboResta ?? 0) - 1;
+            i.ate = s.t + 0.42;
+            if (i.comboResta === 0) i.alvos = undefined;
+          }
+        },
+      },
+      orbes: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'visao', 8, 0.3) },
+      visoes: {
+        aviso: 0.8,
+        dura: 0.3,
+        pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
+        comeca: (s, i) => chamarCopias(s, i, (i.fase ?? 0) >= 1 ? 3 : 2, 7),
+      },
+      voz: { aviso: 0.8, dura: 0.6, comeca: (s, i) => ondas(s, i, 13, 7) },
+    },
+    avisos: {
+      profecia: 'PROFECIA: A LUZ CAI NA ORDEM 1, 2, 3!',
+      orbes: 'ORBES: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
+      visoes: 'VISÕES: SÓ A VERDADEIRA TEM SOMBRA!',
+      voz: 'A VOZ: PULE AS ONDAS!',
+    },
+    dica: 'Na profecia, saia de cada marca na vez dela (1, 2, 3; na fase 3 é ao contrário). O espelho desfaz as visões.',
+  },
+
+  /**
+   * O GIGANTE DE SOMBRAS (Coliseu no eclipse): no ESCURO, nada entra nele. Bata num ESPELHO: ele acende e
+   * ilumina em volta por um tempo; com o Gigante dentro da luz, o golpe entra (e mais forte). Ele vem atrás de
+   * você: espere perto do espelho aceso. PULO com a sombra no chão, CÍRCULOS escuros, PUNHO. Fase 3: SOPRO que
+   * APAGA os espelhos.
+   */
+  'gigante-sombras': {
+    tema: 'coliseu',
+    escuro: true,
+    vida: 500,
+    tamanho: 4.2,
+    cor: '#8a7ab8',
+    distancia: 2.6,
+    vel: 1.3,
+    aderecos: [[ESPELHO, 4], [ESPELHO, 10], [ESPELHO, 16]],
+    ordem: [
+      ['pulo', 'punho', 'circulos'],
+      ['pulo', 'circulos', 'punho', 'pulo'],
+      ['sopro', 'pulo', 'circulos', 'punho', 'pulo'],
+    ],
+    golpes: {
+      pulo: {
+        aviso: 1,
+        dura: 0.7,
+        prepara: (s, i) => marcar(i, [s.heroi.x]),
+        comeca: (s, i) => {
+          i.x = i.alvos?.[0] ?? i.x;
+          pilares(s, i, 20, 'sombra', 1.5);
+          evento(s, 'impacto', i.x, 0, 2);
+        },
+      },
+      punho: {
+        aviso: 0.7,
+        dura: 0.35,
+        comeca: (s, i) => {
+          if (Math.abs(s.heroi.x - i.x) < 3.2 && s.heroi.y < 1.8) golpearHeroi(s, 20, i.x, false, i);
+        },
+      },
+      circulos: {
+        aviso: 1,
+        dura: 0.5,
+        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.4, s.heroi.x - 2.4, s.heroi.x + 4.8]),
+        comeca: (s, i) => pilares(s, i, 15, 'sombra', 0.9),
+      },
+      sopro: {
+        aviso: 1,
+        dura: 0.6,
+        comeca: (s, i) => {
+          for (const a of s.aderecos) a.luzAte = undefined;
+          evento(s, 'apagao', i.x, 3);
+          ondas(s, i, 12, 7);
+        },
+      },
+    },
+    avisos: {
+      pulo: 'PULO: SAIA DA SOMBRA!',
+      punho: 'PUNHO: SAIA DE PERTO OU DEFENDA!',
+      circulos: 'CÍRCULOS ESCUROS: SAIA DAS MARCAS!',
+      sopro: 'SOPRO: ELE APAGOU OS ESPELHOS! PULE AS ONDAS!',
+    },
+    apanhou: (s, i, dano) => {
+      if (!iluminado(s, i.x)) {
+        evento(s, 'escuro', i.x, 2.6);
+        return 0;
+      }
+      return Math.round(dano * 1.3);
+    },
+    usouAdereco: (s, _i, a) => {
+      if (a.def.efeito !== 'clarao') return false;
+      a.luzAte = s.t + 6;
+      evento(s, 'clarao', a.x, 2.4, undefined, a.def.nome);
+      return true;
+    },
+    dica: 'No escuro nada entra nele. Bata num espelho para acender e espere ele chegar perto da luz: aí bata.',
+  },
 };
+
+/**
+ * O NÚCLEO (o segredo, no hipogeu): "ele muda de jeito a cada ataque". Cada golpe é o truque de outro chefão:
+ * o BAFO da Fornalha, as PÁGINAS do Arquivista, a ÂNCORA do Ferrugem, o RAIO do Titã, o MERGULHO do Leviatã e
+ * as CÓPIAS. Leia o aviso de cada um.
+ */
+CHEFES_ACAO.nucleo = {
+  tema: 'subterraneo',
+  vida: 520,
+  tamanho: 3,
+  cor: '#4ad4a8',
+  distancia: 4.5,
+  vel: 1.3,
+  aderecos: [[TOCHA, 5], [PEDRA_SOLTA, 15]],
+  copia: { tiro: (s, c) => tiroReto(s, c, 0.6, 6, 'olho', 7) },
+  ordem: [
+    ['bafo', 'paginas', 'ancora', 'raio'],
+    ['raio', 'copias', 'bafo', 'mergulho', 'paginas'],
+    ['mergulho', 'raio', 'copias', 'ancora', 'bafo', 'paginas'],
+  ],
+  golpes: {
+    bafo: {
+      aviso: 0.9,
+      dura: 0.5,
+      prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + (i.vez % 2 ? 2.4 : -2.4)]),
+      comeca: (s, i) => pilares(s, i, 15, 'fogo', 0.9),
+    },
+    paginas: { aviso: 0.7, dura: 1.1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 10, 'olho', 8, 0.32) },
+    ancora: {
+      aviso: 1,
+      dura: 0.5,
+      prepara: (s, i) => marcar(i, [s.heroi.x]),
+      comeca: (s, i) => despencar(s, i, 20, 'ancora', 1.1),
+    },
+    raio: {
+      aviso: 1.1,
+      dura: 1.6,
+      comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 1.5, false, 16, 'olho'),
+      passo: (s, i) => {
+        if (s.t >= i.estadoAte - 0.05) {
+          cansar(s, i, 1.6);
+          return true;
+        }
+      },
+    },
+    mergulho: CHEFES_ACAO.leviata!.golpes.mergulho!,
+    copias: {
+      aviso: 0.9,
+      dura: 0.3,
+      pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
+      comeca: (s, i) => chamarCopias(s, i, 3, 6),
+    },
+  },
+  avisos: {
+    bafo: 'BAFO (DA FORNALHA): SAIA DAS MARCAS!',
+    paginas: 'PÁGINAS (DO ARQUIVISTA): PULE A BAIXA, FIQUE NA ALTA!',
+    ancora: 'ÂNCORA (DO FERRUGEM): SAIA DA MARCA!',
+    raio: 'RAIO (DO TITÃ): PULE QUANDO CHEGAR!',
+    mergulho: 'MERGULHO (DO LEVIATÃ): CORRA DA SOMBRA!',
+    copias: 'CÓPIAS: SÓ O VERDADEIRO TEM SOMBRA!',
+  },
+  apanhou: (_s, i, dano) => (i.escondido ? 0 : dano),
+  dica: 'Ele usa o truque de cada chefão: leia o aviso e lembre como venceu cada um.',
+};
+
+/** O bote do Caçador: cai na marca; se tiver uma chaminé perto, bate nela e fica tonto. */
+function botar(s: EstadoAcao, i: Inimigo) {
+  const x = i.alvos?.[0] ?? s.heroi.x;
+  const chamine = s.aderecos.find((a) => a.def.efeito === 'chamine' && Math.abs(a.x - x) < 1.3);
+  if (chamine) {
+    i.alvos = undefined;
+    i.x = chamine.x + (i.x < chamine.x ? -0.9 : 0.9);
+    evento(s, 'bateu', i.x, 3, undefined, 'BATEU NA CHAMINÉ! AGORA!');
+    evento(s, 'impacto', chamine.x, 0, 1.2);
+    cansar(s, i, 3);
+    return;
+  }
+  i.x = x;
+  pilares(s, i, 18, 'sombra', 1.1);
+  evento(s, 'impacto', x, 0, 1.2);
+}
 
 // ---------- o jeito de sempre ----------
 export function novoChefeFeito(id: string, x: number, idInst: string, espera = 2): Inimigo {

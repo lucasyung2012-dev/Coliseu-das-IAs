@@ -221,6 +221,8 @@ export interface Inimigo {
   golpe?: string;
   medidor?: number;
   ate?: number;
+  /** Escondido (mergulhado, sumido no escuro): não aparece e não apanha; a sombra fica em alvoX. */
+  escondido?: boolean;
   varre?: { x: number; vx: number; ate: number; alto: boolean; dano: number; acertou: boolean; forma: string };
   forma?: string;
   /** Só o chefão: a fase (0, 1, 2), quanto a garra já apanhou, se quebrou e onde o bote vai cair. */
@@ -1576,15 +1578,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     p.resta -= Math.abs(p.vx * dt);
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5) return false;
     if (p.de === 'inimigo') {
-      const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
-      const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
-      if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
-        // o mastro (ou outra coisa parada) entre o tiro e você segura o tiro
+      // o mastro, os caixotes ou a coluna no caminho seguram o tiro (esconda atrás)
       if (p.tipo === 'tiro' && s.aderecos.some((a) => (a.def.efeito === 'mastro' || a.def.efeito === 'coluna') && Math.abs(a.x - p.x) < 0.45 && p.y < 3)) {
         evento(s, 'bloqueio', p.x, p.y + 0.6);
         return false;
       }
-      const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda' || !!p.fogo, undefined);
+      const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
+      const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
+      if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
+        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda' || !!p.fogo, undefined);
         if (r === 'refletiu') {
           p.vx = -p.vx;
           p.de = 'heroi';

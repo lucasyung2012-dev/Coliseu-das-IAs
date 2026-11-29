@@ -54,6 +54,7 @@ describe('todos os chefões feitos à mão', () => {
   it('cada um cai: a luta acaba em vitória', () => {
     for (const id of Object.keys(CHEFES_ACAO)) {
       let s = arena(id, { vida: 1, estado: 'atordoado', estadoAte: 99 }, 9, 8);
+      s = { ...s, aderecos: s.aderecos.map((a) => ({ ...a, luzAte: 99 })) }; // o Gigante so apanha na luz
       s = rodar(tocar(s), {}, 0.6);
       expect(s.fim, id).toBe('vitoria');
     }
@@ -67,11 +68,8 @@ describe('o Pretor de Aço', () => {
     expect(chefe(s).vida).toBe(CHEFES_ACAO['pretor-de-aco']!.vida);
     expect(s.eventos.some((ev) => ev.tipo === 'defendeu')).toBe(true);
   });
-  it('pelas costas, entra', () => {
-    let s = arena('pretor-de-aco', { estado: 'anda', estadoAte: 99, dir: 1 }, 9, 8);
-    s = { ...s, heroi: { ...s.heroi, x: 8 } };
-    // ele olha para longe (dir 1) e o herói bate nas costas: força o olhar no próximo quadro
-    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, estado: 'atordoado' as const, estadoAte: 0.05 })) };
+  it('cansado (depois de bater na coluna), entra', () => {
+    let s = arena('pretor-de-aco', { estado: 'atordoado', estadoAte: 99, dir: -1 }, 9, 8);
     s = rodar(tocar(s), {}, 0.2);
     expect(chefe(s).vida).toBeLessThan(CHEFES_ACAO['pretor-de-aco']!.vida);
   });
@@ -132,5 +130,146 @@ describe('as cópias dos chefões feitos à mão', () => {
     s = rodar(tocar(s), {}, 0.2);
     expect(s.eventos.some((ev) => ev.tipo === 'achou')).toBe(true);
     expect(s.inimigos.find((i) => i.id === 'copia-a')!.estado).toBe('morto');
+  });
+});
+
+describe('os chefões do mar', () => {
+  it('Ferrugem: a âncora cai na marca e a corrente puxa quem fica no chão', () => {
+    let s = arena('almirante-ferrugem', proximo('almirante-ferrugem', 'ancora'), 14, 4);
+    s = rodar(s, {}, 1.5);
+    expect(s.eventos.some((ev) => ev.tipo === 'cai' && ev.texto === 'ancora') || chefe(s).alvoX !== undefined).toBe(true);
+    const antes = s.heroi.x;
+    s = rodar(s, {}, 2.5);
+    expect(s.heroi.x).toBeGreaterThan(antes + 3);
+  });
+  it('Ferrugem: os caixotes seguram a rajada', () => {
+    // caixotes em 5: o herói em 3 (atrás), o Almirante em 14
+    let s = arena('almirante-ferrugem', proximo('almirante-ferrugem', 'rajada'), 14, 3);
+    s = rodar(s, {}, 2.4);
+    expect(s.heroi.vida).toBe(s.heroi.vidaMax);
+    expect(s.eventos.some((ev) => ev.tipo === 'bloqueio')).toBe(true);
+  });
+  it('Feitor: as ondas vêm no ritmo do tambor (a terceira é grande)', () => {
+    let s = arena('feitor-tambor', { estado: 'anda', estadoAte: 99 }, 12, 3);
+    s = rodar(s, {}, 3.6);
+    expect(chefe(s).medidor).toBeGreaterThanOrEqual(1);
+    expect(s.projeteis.some((p) => p.tipo === 'onda') || s.heroi.vida < s.heroi.vidaMax).toBe(true);
+  });
+  it('Feitor: bater no tambor quebra o ritmo e ele cansa', () => {
+    // tambor em 16: o herói em 15 olhando para a direita
+    let s = arena('feitor-tambor', { estado: 'anda', estadoAte: 99 }, 6, 15);
+    s = { ...s, heroi: { ...s.heroi, dir: 1 } };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(chefe(s).estado).toBe('atordoado');
+  });
+  it('Almirante de Aço: o mastro segura a rajada', () => {
+    let s = arena('almirante-aco', proximo('almirante-aco', 'rajada'), 17, 4.5);
+    s = rodar(s, {}, 3);
+    expect(s.eventos.some((ev) => ev.tipo === 'bloqueio')).toBe(true);
+  });
+  it('Leviatã: mergulha (não apanha), a sombra segue, ele sai e cansa', () => {
+    let s = arena('leviata', proximo('leviata', 'mergulho'), 12, 6);
+    s = rodar(s, {}, 1.2);
+    expect(chefe(s).escondido).toBe(true);
+    const vida = chefe(s).vida;
+    s = rodar(s, {}, 3.4);
+    expect(chefe(s).escondido).toBe(false);
+    expect(chefe(s).vida).toBe(vida);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+});
+
+describe('os chefões da noite', () => {
+  it('Cobrador: o golpe dele rouba o Ânimo e enche a cobiça', () => {
+    let s = arena('cobrador', proximo('cobrador', 'cobranca'), 10, 7);
+    s = { ...s, heroi: { ...s.heroi, animo: 60 } };
+    s = rodar(s, {}, 1.4);
+    expect(s.heroi.animo).toBeLessThan(60);
+    expect(chefe(s).medidor).toBeGreaterThan(0);
+  });
+  it('Cobrador: nos sacos, ele vira saco e as cópias também', () => {
+    let s = arena('cobrador', proximo('cobrador', 'sacos'));
+    s = rodar(s, {}, 1.2);
+    expect(chefe(s).forma).toBe('saco');
+    expect(s.inimigos.filter((i) => i.copia).length).toBe(2);
+  });
+  it('Eclipse: apaga (não apanha) e volta atrás de você', () => {
+    let s = arena('eclipse', proximo('eclipse', 'apagar'), 14, 8);
+    s = rodar(s, {}, 1);
+    expect(chefe(s).escondido).toBe(true);
+    s = rodar(s, {}, 2);
+    expect(chefe(s).escondido).toBe(false);
+    expect(Math.abs(chefe(s).x - s.heroi.x)).toBeLessThan(4.5);
+  });
+  it('Eclipse: a lanterna mostra ele apagado e ele cansa', () => {
+    // lanterna em 5: o herói em 4 olhando para a direita
+    let s = arena('eclipse', proximo('eclipse', 'apagar'), 14, 4);
+    s = rodar(s, {}, 0.9);
+    s = { ...s, heroi: { ...s.heroi, dir: 1 } };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(chefe(s).estado).toBe('atordoado');
+  });
+  it('Caçador: o bote perto da chaminé termina nela (ele fica tonto)', () => {
+    // chaminé em 6: o herói em 6.5
+    let s = arena('cacador-sombras', proximo('cacador-sombras', 'bote'), 13, 6.5);
+    s = rodar(s, {}, 1.2);
+    expect(s.eventos.some((ev) => ev.tipo === 'bateu') || chefe(s).estado === 'atordoado').toBe(true);
+  });
+  it('Guardião: a comporta devolve o jato e ele cansa', () => {
+    // comporta em 4: o herói em 3 olhando para a direita, o jato vem
+    let s = arena('guardiao-aqueduto', proximo('guardiao-aqueduto', 'jato'), 14, 3);
+    s = rodar(s, {}, 1.2);
+    expect(chefe(s).varre).toBeDefined();
+    s = { ...s, heroi: { ...s.heroi, dir: 1 } };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(chefe(s).estado).toBe('atordoado');
+    expect(chefe(s).vida).toBeLessThan(CHEFES_ACAO['guardiao-aqueduto']!.vida);
+  });
+  it('Guardião: o redemoinho puxa quem fica parado', () => {
+    let s = arena('guardiao-aqueduto', proximo('guardiao-aqueduto', 'redemoinho', 2), 14, 8);
+    const x0 = s.heroi.x;
+    s = rodar(s, {}, 2.2);
+    expect(s.heroi.x).toBeGreaterThan(x0 + 1);
+  });
+});
+
+describe('os chefões finais', () => {
+  it('Sibila: a profecia cai nas marcas numa ordem (e ao contrário na fase 3)', () => {
+    let s = arena('sibila-corrompida', proximo('sibila-corrompida', 'profecia'), 14, 8);
+    s = rodar(s, {}, 0.5);
+    const marcas = [...(chefe(s).alvos ?? [])];
+    expect(marcas.length).toBe(3);
+    s = rodar(s, {}, 1.2);
+    const primeiro = s.eventos.find((ev) => ev.tipo === 'pilar');
+    expect(primeiro?.x).toBeCloseTo(marcas[0]!, 3);
+    let e = arena('sibila-corrompida', proximo('sibila-corrompida', 'profecia', 2), 14, 8);
+    e = rodar(e, {}, 0.5);
+    const m2 = [...(chefe(e).alvos ?? [])];
+    e = rodar(e, {}, 1.1);
+    expect(e.eventos.find((ev) => ev.tipo === 'pilar')?.x).toBeCloseTo(m2[2]!, 3);
+  });
+  it('Gigante: no escuro o golpe não entra; perto do espelho aceso, entra', () => {
+    let s = arena('gigante-sombras', { estado: 'atordoado', estadoAte: 99 }, 8.3, 7.3);
+    s = rodar(tocar(s), {}, 0.2);
+    expect(chefe(s).vida).toBe(CHEFES_ACAO['gigante-sombras']!.vida);
+    expect(s.eventos.some((ev) => ev.tipo === 'escuro')).toBe(true);
+    let l = arena('gigante-sombras', { estado: 'atordoado', estadoAte: 99 }, 9, 8);
+    l = { ...l, aderecos: l.aderecos.map((a) => (a.x === 10 ? { ...a, luzAte: 99 } : a)) };
+    l = rodar(tocar(l), {}, 0.2);
+    expect(chefe(l).vida).toBeLessThan(CHEFES_ACAO['gigante-sombras']!.vida);
+  });
+  it('Gigante: bater no espelho acende a luz', () => {
+    // espelho em 4: o herói em 3 olhando para a direita
+    let s = arena('gigante-sombras', { estado: 'anda', estadoAte: 99 }, 14, 3);
+    s = { ...s, heroi: { ...s.heroi, dir: 1 } };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(s.aderecos.some((a) => (a.luzAte ?? 0) > s.t)).toBe(true);
+  });
+  it('Núcleo: usa o truque de vários chefões', () => {
+    const c = CHEFES_ACAO.nucleo!;
+    expect(Object.keys(c.golpes)).toEqual(expect.arrayContaining(['bafo', 'paginas', 'ancora', 'raio', 'mergulho', 'copias']));
+    let s = arena('nucleo', proximo('nucleo', 'mergulho', 1), 12, 6);
+    s = rodar(s, {}, 1.2);
+    expect(chefe(s).escondido).toBe(true);
   });
 });
