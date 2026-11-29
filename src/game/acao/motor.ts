@@ -1657,7 +1657,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
       i.acertou = true;
       golpearHeroi(s, 18, i.x, false, i);
     }
-    if (i.x <= 1.3 || i.x >= ARENA.largura - 1.3) {
+    if ((i.x <= 1.3 && i.vx <= 0) || (i.x >= ARENA.largura - 1.3 && i.vx >= 0)) {
       i.vx = 0;
       i.estado = 'atordoado';
       i.estadoAte = s.t + 1.5 * rapido;
@@ -1711,6 +1711,14 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     inimigos: s0.inimigos.map((i) => ({ ...i })),
     projeteis: s0.projeteis.map((p) => ({ ...p, acertou: [...p.acertou] })),
     aderecos: s0.aderecos.map((a) => ({ ...a })),
+    fundo: s0.fundo && {
+      ...s0.fundo,
+      atual: s0.fundo.atual && {
+        ...s0.fundo.atual,
+        alvos: s0.fundo.atual.alvos && [...s0.fundo.atual.alvos],
+        corredor: s0.fundo.atual.corredor && { ...s0.fundo.atual.corredor, acertou: [...s0.fundo.atual.corredor.acertou] },
+      },
+    },
     eventos: s0.eventos.filter((ev) => s0.t - ev.t < 1.4),
     memoria: { ultimos: [...s0.memoria.ultimos], aprendidos: [...s0.memoria.aprendidos] },
   };
@@ -1928,7 +1936,12 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   passoFundo(s, dt);
   if (s.chamas?.length) {
     s.chamas = s.chamas.filter((c) => c.ate > s.t);
-    for (const c of s.chamas) if (s.t >= c.desde && s.t >= h.invulAte && s.t >= h.esquivaAte && Math.abs(h.x - c.x) < 0.8 && h.y < 0.4) golpearHeroi(s, 6, c.x, true);
+    for (const c of s.chamas)
+      if (s.t >= c.desde && s.t >= h.invulAte && s.t >= h.esquivaAte && Math.abs(h.x - c.x) < 0.8 && h.y < 0.4) {
+        golpearHeroi(s, 6, c.x, true);
+        // defendendo ou não, a próxima queimadura só vem daqui a meio segundo
+        h.invulAte = Math.max(h.invulAte, s.t + 0.5);
+      }
   }
 
   // Os tiros.
@@ -1939,7 +1952,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     if (p.tipo === 'brasa') p.vy -= 12 * dt;
     if (p.gravidade) p.vy -= p.gravidade * dt;
     p.resta -= Math.abs(p.vx * dt);
-    if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5) return false;
+    if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5 || p.y > 9) return false;
     if (p.de === 'inimigo') {
       // o mastro, os caixotes ou a coluna no caminho seguram o tiro (esconda atrás)
       if (p.tipo === 'tiro' && s.aderecos.some((a) => (a.def.efeito === 'mastro' || a.def.efeito === 'coluna') && Math.abs(a.x - p.x) < 0.45 && p.y < 3)) {

@@ -2,7 +2,7 @@
 
 Tudo o que a gente tinha combinado, na ordem. Conferi aqui no navegador do app antes de mandar:
 - a checagem de tipos (0 erros);
-- os testes (615 passando, 0 falhando);
+- os testes (617 passando, 0 falhando);
 - uma prévia do jogo inteiro, com saves separados que não tocam no save do Lucas.
 
 Todas as falas novas são **rascunho**: o Lucas reescreve do jeito dele.

@@ -360,3 +360,19 @@ describe('o Leão Mecânico: a arena entra na luta', () => {
     expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
   });
 });
+
+describe('revisão (29/11/2026)', () => {
+  const leao = (s: EstadoAcao) => s.inimigos.find((i) => i.tipo === 'leao')!;
+  it('defender em cima da brasa não tira vida a cada quadro', () => {
+    let s = novaLutaAcao('cassius', 'chefe', 'leao');
+    s = { ...s, heroi: { ...s.heroi, x: 5, dir: 1 }, inimigos: [{ ...leao(s), x: 15, estado: 'atordoado', estadoAte: 99 }], chamas: [{ x: 5.3, desde: 0, ate: 99 }] };
+    s = rodar(s, { defesa: true }, 1);
+    expect(s.heroi.vida).toBeGreaterThan(s.heroi.vidaMax - 15);
+  });
+  it('a investida que começa encostada na parede, indo para longe dela, não para na hora', () => {
+    let s = novaLutaAcao('cassius', 'chefe', 'leao');
+    s = { ...s, heroi: { ...s.heroi, x: 10 }, inimigos: [{ ...leao(s), x: 1.2, dir: 1, estado: 'ataca', ataque: 'investida', estadoAte: 99, vx: 10 }] };
+    s = rodar(s, {}, 0.1);
+    expect(s.eventos.some((ev) => ev.tipo === 'grade')).toBe(false);
+  });
+});

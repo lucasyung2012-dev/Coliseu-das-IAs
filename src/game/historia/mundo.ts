@@ -239,7 +239,7 @@ export function passoMundo(m: Mundo, s: EstadoMundo, e: EntradaMundo, dt: number
           continue;
         }
       }
-      if (p.rota.length < 2 || tempo < at.esperaAte || s.vistos.includes(p.id)) continue;
+      if ((p.rota.length < 2 && !p.inimigo) || p.rota.length === 0 || tempo < at.esperaAte || s.vistos.includes(p.id)) continue;
       // Perto do gladiador, a pessoa para e olha para ele (o inimigo de ronda não: segue a ronda).
       if (!p.inimigo && Math.hypot(at.x - x, at.y - y) < PERTO + 0.4) continue;
       const [ax, ay] = p.rota[at.alvo]!;
@@ -253,7 +253,18 @@ export function passoMundo(m: Mundo, s: EstadoMundo, e: EntradaMundo, dt: number
         continue;
       }
       const passo = Math.min(d, VELOCIDADE_PESSOA * seg);
-      pessoas[p.id] = { ...at, x: at.x + (ddx / d) * passo, y: at.y + (ddy / d) * passo, dir: Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : ddy > 0 ? 'baixo' : 'cima' };
+      let nx = at.x + (ddx / d) * passo;
+      let ny = at.y + (ddy / d) * passo;
+      // a ronda que voltou de uma perseguição anda desviando das paredes (eixo por eixo); presa, volta direto
+      if (p.inimigo && !livre(m, nx, ny)) {
+        nx = livre(m, nx, at.y) ? nx : at.x;
+        ny = livre(m, nx, ny) ? ny : at.y;
+        if (nx === at.x && ny === at.y) {
+          nx = tx;
+          ny = ty;
+        }
+      }
+      pessoas[p.id] = { ...at, x: nx, y: ny, dir: Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : ddy > 0 ? 'baixo' : 'cima' };
     }
   }
   let r: EstadoMundo = { ...s, tempo, x, y, dir, andando, pessoas, escondido };

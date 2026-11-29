@@ -880,7 +880,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         passo: (s, i, dt) => {
           if (!i.alvos) return;
           const x = i.alvos[0]!;
-          i.alvos[0] = x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 3.4 * dt);
+          i.alvos = [x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 3.4 * dt)];
           if (s.t < (i.ate ?? 0)) return;
           pilarAqui(s, i, i.alvos[0]!, 16, 'sombra', 0.9);
           i.comboResta = (i.comboResta ?? 0) - 1;
