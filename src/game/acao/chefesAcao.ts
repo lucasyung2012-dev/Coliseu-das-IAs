@@ -204,8 +204,8 @@ function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
     aderecos: copias ? [[ESPELHO, 4.5], [FLORES, 10], [ESPELHO, 15.5]] : [[FLORES, 4.5], [JARRO, 15]],
     ordem: [
       ['pisoes', 'punho', 'raio', ...(correntes ? ['correntes'] : [])],
-      ['raio', 'pisoes', ...(copias ? ['copias'] : []), 'chuva', 'punho', ...(correntes ? ['correntes'] : [])],
-      ['pisoes', ...(correntes ? ['correntes'] : []), 'raio', ...(copias ? ['copias'] : []), 'chuva', 'pisoes', 'punho'],
+      ['raio', 'pisoes', ...(copias ? ['reflexos'] : []), 'chuva', 'punho', ...(correntes ? ['correntes'] : [])],
+      ['pisoes', ...(correntes ? ['correntes'] : []), 'raio', ...(copias ? ['reflexos'] : []), 'chuva', 'pisoes', 'punho'],
     ],
     golpes: {
       pisoes: {
@@ -260,11 +260,16 @@ function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
           }
         },
       },
-      copias: {
+      reflexos: {
+        // os espelhos da arena devolvem a luz do olho: um reflexo baixo vem da esquerda e um alto vem da direita
         aviso: 0.9,
-        dura: 0.3,
-        pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
-        comeca: (s, i) => chamarCopias(s, i, (i.fase ?? 0) >= 2 ? 3 : 2),
+        dura: 1.4,
+        comeca: (s) => {
+          for (const [x, vx, y] of [[0.3, 8, 0.6], [ARENA.largura - 0.3, -8, 1.9]] as const) {
+            s.seq += 1;
+            s.projeteis.push({ id: s.seq, tipo: 'tiro', x, y, vx, vy: 0, dano: 12, de: 'inimigo', resta: 24, acertou: [], forma: 'luz' });
+          }
+        },
       },
     },
     avisos: {
@@ -273,7 +278,7 @@ function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
       raio: 'RAIO DO OLHO: PULE QUANDO ELE CHEGAR!',
       chuva: 'A ARQUIBANCADA CAI: SAIA DAS MARCAS!',
       correntes: 'CORRENTES: PULE A BAIXA, FIQUE NA ALTA!',
-      copias: 'VÁRIOS TITÃS: SÓ O VERDADEIRO TEM SOMBRA!',
+      reflexos: 'REFLEXOS DOS DOIS LADOS: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
     },
     copia: { tiro: (s, c) => tiroReto(s, c, 0.6, 6, 'olho', 7) },
     // A RESPOSTA ÚNICA: o golpe que ele já aprendeu não entra, e ele revida na hora
@@ -286,7 +291,7 @@ function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
       return dano;
     },
     dica: copias
-      ? 'No escuro, bata nos espelhos para clarear: a luz desfaz as cópias. Varie os golpes (ele aprende).'
+      ? 'No escuro, bata nos espelhos para clarear. Os reflexos vêm dos dois lados: pule o baixo, fique no chão no alto. Varie os golpes.'
       : correntes
         ? 'Correntes: pule a baixa e fique no chão na alta. Varie os golpes: o que ele aprende não entra.'
         : 'Saia dos círculos, pule o raio do olho e bata quando ele parar. Varie os golpes: ele aprende.',
@@ -843,9 +848,9 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
     aderecos: [[CHAMINE, 6], [LANTERNA, 10], [CHAMINE, 14]],
     copia: { tiro: (s, c) => tiroReto(s, c, 1, 6, 'faca', 11) },
     ordem: [
-      ['bote', 'facas', 'sombras'],
-      ['bote', 'sombras', 'facas', 'bote'],
-      ['caca', 'facas', 'sombras', 'bote'],
+      ['bote', 'facas', 'telhas'],
+      ['bote', 'telhas', 'facas', 'bote'],
+      ['caca', 'facas', 'telhas', 'bote'],
     ],
     golpes: {
       bote: {
@@ -874,20 +879,35 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
       },
       facas: { aviso: 0.6, dura: 1, ...rajada(3, () => 1, 10, 'faca', 12, 0.25) },
-      sombras: {
+      telhas: {
+        // ele pula para o alto do telhado (some), derruba telhas nas marcas e desce longe de você
         aviso: 0.8,
-        dura: 0.3,
-        pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
-        comeca: (s, i) => chamarCopias(s, i, (i.fase ?? 0) >= 2 ? 3 : 2, 6),
+        dura: 1.6,
+        prepara: (s, i) => marcar(i, [s.heroi.x, s.heroi.x + 2.2, s.heroi.x - 2.2, s.heroi.x + (i.vez % 2 ? 4.4 : -4.4)]),
+        comeca: (s, i) => {
+          i.escondido = true;
+          i.ate = s.t;
+          evento(s, 'sumiu', i.x, 1.4);
+        },
+        passo: (s, i) => {
+          const passou = s.t - (i.ate ?? s.t);
+          if (passou >= 0.5 && i.alvos) despencar(s, i, 13, 'pedra', 0.9);
+          if (passou >= 1.2) {
+            i.escondido = false;
+            i.x = borda(s.heroi.x - s.heroi.dir * 3.5);
+            evento(s, 'pousou', i.x, 0, 1);
+            return true;
+          }
+        },
       },
     },
     avisos: {
       bote: 'BOTE: FIQUE PERTO DA CHAMINÉ E SAIA NA HORA!',
       caca: 'CAÇADA: DOIS BOTES!',
       facas: 'FACAS: PULE OU DEFENDA!',
-      sombras: 'SOMBRAS FALSAS: SÓ O VERDADEIRO TEM SOMBRA!',
+      telhas: 'TELHAS: ELE SUBIU NO TELHADO! SAIA DAS MARCAS!',
     },
-    dica: 'Fique perto de uma chaminé no bote e saia na hora: ele bate nela e fica tonto. A lanterna desfaz as sombras falsas.',
+    dica: 'Fique perto de uma chaminé no bote e saia na hora: ele bate nela e fica tonto. Quando ele sobe no telhado, saia das marcas.',
   },
 
   /**
@@ -972,9 +992,9 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
     aderecos: [[ESPELHO, 5], [BRASEIRO, 15]],
     copia: { tiro: (s, c) => tiroReto(s, c, 0.6, 6, 'visao', 7) },
     ordem: [
-      ['profecia', 'orbes', 'visoes'],
-      ['profecia', 'visoes', 'orbes', 'profecia'],
-      ['profecia', 'voz', 'visoes', 'profecia', 'orbes'],
+      ['profecia', 'orbes', 'visao'],
+      ['profecia', 'visao', 'orbes', 'profecia'],
+      ['profecia', 'voz', 'visao', 'profecia', 'orbes'],
     ],
     golpes: {
       profecia: {
@@ -1003,21 +1023,21 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
       },
       orbes: { aviso: 0.7, dura: 1, ...rajada(3, (k) => (k === 1 ? 1.9 : 0.6), 11, 'visao', 8, 0.3) },
-      visoes: {
-        aviso: 0.8,
-        dura: 0.3,
-        pode: (s, i) => !s.inimigos.some((c) => c.copia && c.chefe === i.chefe && c.estado !== 'morto'),
-        comeca: (s, i) => chamarCopias(s, i, (i.fase ?? 0) >= 1 ? 3 : 2, 7),
+      visao: {
+        // o olho dela abre e a visão passa pela arena na altura da cabeça: quem fica no chão escapa
+        aviso: 0.9,
+        dura: 1.8,
+        comeca: (s, i) => varrer(s, i, i.x, i.dir < 0 ? 0 : ARENA.largura, 1.6, true, 14, 'luz'),
       },
       voz: { aviso: 0.8, dura: 0.6, comeca: (s, i) => ondas(s, i, 13, 7) },
     },
     avisos: {
       profecia: 'PROFECIA: A LUZ CAI NA ORDEM 1, 2, 3!',
       orbes: 'ORBES: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
-      visoes: 'VISÕES: SÓ A VERDADEIRA TEM SOMBRA!',
+      visao: 'A VISÃO: FIQUE NO CHÃO, NÃO PULE!',
       voz: 'A VOZ: PULE AS ONDAS!',
     },
-    dica: 'Na profecia, saia de cada marca na vez dela (1, 2, 3; na fase 3 é ao contrário). O espelho desfaz as visões.',
+    dica: 'Na profecia, saia de cada marca na vez dela (1, 2, 3; na fase 3 é ao contrário). Na visão, fique no chão: ela passa por cima.',
   },
 
   /**

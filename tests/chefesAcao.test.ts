@@ -115,11 +115,13 @@ describe('o Titã (Censor)', () => {
     expect(alturas.length).toBeGreaterThanOrEqual(2);
     expect(alturas.some((y) => y > 1.5)).toBe(true);
   });
-  it('a versão do Helios é no escuro e se copia (a luz do espelho desfaz)', () => {
-    let s = arena('censor-tita-helios', proximo('censor-tita-helios', 'copias', 1));
+  it('a versão do Helios é no escuro, com reflexos de luz vindo dos dois lados (baixo e alto)', () => {
+    let s = arena('censor-tita-helios', proximo('censor-tita-helios', 'reflexos', 1), 10, 8);
     expect(s.escuro).toBe(true);
-    s = rodar(s, {}, 1.2);
-    expect(s.inimigos.filter((i) => i.copia).length).toBeGreaterThanOrEqual(1);
+    s = rodar(s, {}, 1);
+    const luz = s.projeteis.filter((p) => p.forma === 'luz');
+    expect(luz.some((p) => p.vx > 0 && p.y < 1)).toBe(true);
+    expect(luz.some((p) => p.vx < 0 && p.y > 1.5)).toBe(true);
   });
 });
 
@@ -271,5 +273,25 @@ describe('os chefões finais', () => {
     let s = arena('nucleo', proximo('nucleo', 'mergulho', 1), 12, 6);
     s = rodar(s, {}, 1.2);
     expect(chefe(s).escondido).toBe(true);
+  });
+});
+
+describe('menos cópias (29/11/2026): só o Arquivista, o Cobrador e o Núcleo se copiam', () => {
+  it('quem se copia', () => {
+    const copiam = Object.entries(CHEFES_ACAO).filter(([, c]) => Object.values(c.golpes).some((g) => String(g.comeca).includes('chamarCopias'))).map(([id]) => id);
+    expect(copiam.sort()).toEqual(['cobrador', 'nucleo']);
+  });
+  it('Caçador: sobe no telhado (some) e as telhas caem nas marcas', () => {
+    let s = arena('cacador-sombras', proximo('cacador-sombras', 'telhas'), 13, 8);
+    s = rodar(s, {}, 1.2);
+    expect(chefe(s).escondido).toBe(true);
+    s = rodar(s, {}, 1.4);
+    expect(chefe(s).escondido).toBe(false);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+  it('Sibila: a visão passa alto (quem fica no chão não leva)', () => {
+    let s = arena('sibila-corrompida', proximo('sibila-corrompida', 'visao'), 14, 6);
+    s = rodar(s, {}, 2.6);
+    expect(s.heroi.vida).toBe(s.heroi.vidaMax);
   });
 });
