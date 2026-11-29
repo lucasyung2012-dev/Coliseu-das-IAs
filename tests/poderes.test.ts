@@ -98,3 +98,24 @@ describe('as peças caindo na luta (29/11/2026)', () => {
     expect(pecasDe(novo('leao', 5, 'l'))).toBeGreaterThan(pecasDe(novo('incinerador', 5, 'i')));
   });
 });
+
+describe('cada gladiador mexe no cenário do seu jeito (29/11/2026)', () => {
+  const forte = (s: EstadoAcao) => rodar(rodar(s, { golpe: true }, 0.45), {}, 0.6);
+  const arena = (quem: Quem, lugar: string, hx: number, ix: number) => {
+    const s = novaLutaHistoria({ quem, equipe: [quem], inimigos: [INIMIGOS.incinerador!], lugar });
+    return { ...s, heroi: { ...s.heroi, x: hx, dir: 1 as const }, inimigos: s.inimigos.map((i) => ({ ...i, x: ix, vida: 300, vidaMax: 300, estado: 'atordoado' as const, estadoAte: 99 })) };
+  };
+  it('Cassius: a pancada de escudo empurra a estante para longe', () => {
+    const s = forte(arena('cassius', 'biblioteca', 4.6, 12));
+    expect(s.eventos.some((ev) => ev.tipo === 'empurrou') || s.aderecos.some((a) => (a.centro ?? 0) > 7)).toBe(true);
+  });
+  it('Octavius: o arpão fisga o barril e manda no inimigo', () => {
+    let s = forte(arena('octavius', 'porto-docas', 3, 9.5));
+    s = rodar(s, {}, 1);
+    expect(s.inimigos[0]!.vida).toBeLessThan(300);
+  });
+  it('Helios: o raio de luz acende a lanterna de longe', () => {
+    const s = forte(arena('helios', 'telhados-noite', 9, 18));
+    expect(s.eventos.some((ev) => ev.tipo === 'acendeu' || ev.tipo === 'clarao')).toBe(true);
+  });
+});

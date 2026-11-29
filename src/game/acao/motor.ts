@@ -272,7 +272,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu';
   x: number;
   y: number;
   valor?: number;
@@ -700,6 +700,12 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
   // explode (em volta) ou cai (na frente): primeiro avisa (pisca e marca o chão), depois acontece
   a.armadoAte = s.t + AVISO_ADERECO;
   a.centro = efeito === 'explode' ? a.x : a.x + h.dir * 1.2;
+  // O JEITO DO CASSIUS (29/11/2026): com o escudo, ele EMPURRA o que cai para longe, e cai mais rápido
+  if (efeito === 'cai' && h.quem === 'cassius' && h.golpe?.momento === 'forte') {
+    a.centro = a.x + h.dir * 2.8;
+    a.armadoAte = s.t + 0.4;
+    evento(s, 'empurrou', a.x, 2.4, undefined, a.def.nome);
+  }
   // PLANO GUIADO: a explosão (ou a queda) vai parar em cima do inimigo mais perto
   if (tem(s, 'octavius.planos.2a')) {
     const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))[0];
@@ -1744,6 +1750,28 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         return r === 'falhou' && s.t < h.esquivaAte;
       }
       return true;
+    }
+    // O JEITO DO OCTAVIUS (29/11/2026): o ARPÃO fisga o barril, o gancho ou a estante e manda em cima do inimigo mais perto
+    if (p.tipo === 'arpao') {
+      const coisa = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && (a.def.efeito === 'explode' || a.def.efeito === 'cai'));
+      const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - p.x) - Math.abs(y.x - p.x))[0];
+      if (coisa && alvo) {
+        coisa.prontoEm = s.t + RECARGA_ADERECO;
+        coisa.armadoAte = s.t + 0.55;
+        coisa.centro = alvo.x;
+        evento(s, 'fisgou', coisa.x, 2.4, undefined, coisa.def.nome);
+        evento(s, 'armado', alvo.x, 2, raioDe(coisa), coisa.def.nome);
+        return false;
+      }
+    }
+    // O JEITO DO HELIOS (29/11/2026): o RAIO DE LUZ acende de longe a tocha, a lanterna, o lustre e o espelho
+    if (p.tipo === 'raio') {
+      const luz = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && a.def.efeito === 'clarao' && !p.acertou.includes(a.id));
+      if (luz) {
+        p.acertou.push(luz.id);
+        evento(s, 'acendeu', luz.x, 2.6, undefined, luz.def.nome);
+        usarAdereco(s, luz);
+      }
     }
     // REDE QUE PUXA: a rede pega a coisa do cenário e leva até o inimigo mais perto (ela explode ou cai lá)
     if (p.tipo === 'rede' && tem(s, 'octavius.rede.3')) {

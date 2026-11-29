@@ -32,6 +32,31 @@ import type { EventoLuta } from '@/game/historia/luta';
  *   e os botões em arco na direita. No celular em pé, pede para virar. No computador, só o teclado.
  */
 /** A largura da vista: 10 perto; a câmera abre até 16 para mostrar você e o inimigo ao mesmo tempo. */
+/** As falas de luta de cada gladiador (rascunho: o Lucas reescreve do jeito dele). */
+const FALAS_DE_LUTA: Record<Quem, Record<'entrar' | 'perfeito' | 'cenario' | 'especial' | 'dano', string[]>> = {
+  cassius: {
+    entrar: ['Deixa comigo. Eu li sobre isso.', 'Capítulo um: não cair.'],
+    perfeito: ['Está escrito!', 'Página doze: defender.', 'Previsível.'],
+    cenario: ['Uma estante bem colocada vale mil golpes.', 'Física também é estudo.'],
+    especial: ['MURALHA DE LIVROS!'],
+    dano: ['Isso não estava no livro...', 'Anotado. Não vai se repetir.'],
+  },
+  octavius: {
+    entrar: ['Minha vez. Tenho um plano.', 'Relaxa, eu tenho três planos.'],
+    perfeito: ['Tudo conforme o plano.', 'Plano A funcionou!'],
+    cenario: ['Plano B: barril!', 'Eu adoro quando um plano dá certo.', 'Pescaria!'],
+    especial: ['PLANO B!'],
+    dano: ['Ok... isso não era o plano.', 'Plano C. Plano C!'],
+  },
+  helios: {
+    entrar: ['A luz entra em cena.', 'Fiquem atrás de mim. Ou na frente. Tanto faz.'],
+    perfeito: ['A luz devolve.', 'Refletido!'],
+    cenario: ['Que se faça luz!', 'Toda sombra tem um interruptor.'],
+    especial: ['ECLIPSE!'],
+    dano: ['Nem toda sombra é fácil...', 'Isso foi... escuro.'],
+  },
+};
+
 const VISTA_PERTO = 10;
 const VISTA_LONGE = 16;
 /** O tamanho de cada inimigo (em unidades da arena). */
@@ -254,6 +279,23 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
     window.addEventListener('keydown', pularEntrada);
     return () => window.removeEventListener('keydown', pularEntrada);
   }, [apresenta]);
+
+  // AS FALAS DE LUTA (29/11/2026): cada gladiador fala do jeito dele quando entra, defende perfeito, usa o cenário,
+  // solta o especial ou apanha forte. Uma de cada vez, sem encher a tela. (Rascunho: o Lucas reescreve.)
+  const [fala, setFala] = useState<{ texto: string; ate: number; n: number } | null>(null);
+  const ultimaFala = useRef(-9);
+  const vistaFala = useRef(0);
+  useEffect(() => {
+    for (const ev of estado.eventos) {
+      if (ev.id <= vistaFala.current) continue;
+      vistaFala.current = Math.max(vistaFala.current, ev.id);
+      const tipo = ev.tipo === 'troca' ? 'entrar' : ev.tipo === 'perfeito' ? 'perfeito' : ev.tipo === 'especial' ? 'especial' : ev.tipo === 'empurrou' || ev.tipo === 'fisgou' || ev.tipo === 'acendeu' || (ev.tipo === 'armado' && ev.texto) ? 'cenario' : ev.tipo === 'dano' && (ev.valor ?? 0) >= 15 ? 'dano' : null;
+      if (!tipo || (tipo !== 'especial' && estado.t - ultimaFala.current < 4)) continue;
+      const lista = FALAS_DE_LUTA[estado.heroi.quem][tipo];
+      ultimaFala.current = estado.t;
+      setFala({ texto: lista[(ev.id * 7) % lista.length]!, ate: estado.t + 1.8, n: ev.id });
+    }
+  }, [estado.eventos]);
 
   // Os sons.
   useEffect(() => {
@@ -483,7 +525,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+  const nomesEvento: Partial<Record<string, string>> = { empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
@@ -966,6 +1008,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
             <span className="rounded border-[0.4vmin] bg-black/85 px-[1.6vmin] py-[0.8vmin] text-center font-pixel text-[2.3vmin]" style={{ borderColor: defFeito.cor, color: '#fff6e0', textShadow: '0.3vmin 0.3vmin 0 #000' }}>
               {defFeito.avisos[feito.golpe ?? ''] ?? '!'}
             </span>
+          </div>
+        )}
+        {/* a fala de luta, num balão em cima do gladiador */}
+        {fala && estado.t < fala.ate && !apresenta && (
+          <div key={fala.n} className="fala-luta pointer-events-none absolute z-40 -translate-x-1/2 whitespace-nowrap rounded border-2 border-black bg-[#f4f0e0] px-[1vmin] py-[0.4vmin] font-pixel text-[1.7vmin] text-[#140c22]" style={{ left: emX(h.x), bottom: emY(h.y + 2.7) }}>
+            {fala.texto}
           </div>
         )}
         {/* quantas peças você já pegou nesta luta */}

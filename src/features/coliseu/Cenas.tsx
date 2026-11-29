@@ -451,6 +451,22 @@ export function Explorar({
           </div>
           {andando && <Poeira />}
         </div>
+        {/* SEM BOTÕES EMBAIXO (29/11/2026): a dica e a placa de seguir ficam dentro da cena */}
+        {!falando && faltam.length > 0 && (
+          <span className="pointer-events-none absolute left-[3%] top-[4%] z-20 rounded bg-black/60 px-2 py-1 font-pixel text-[8px] text-[#f4e2b4] sm:text-[10px]">TOQUE NOS PONTOS PARA ANDAR ATÉ ELES</span>
+        )}
+        {!falando && faltam.length === 0 && (
+          <button
+            type="button"
+            onClick={() => {
+              tocar('selecionar');
+              onFim();
+            }}
+            className="botao-seguir pixel-box absolute bottom-[4%] right-[3%] z-20 px-3 py-2 font-pixel text-[9px] text-[#f2c14e] sm:text-xs"
+          >
+            SEGUIR ▶
+          </button>
+        )}
         {falando && (
           <Falas
             falas={falando.falas}
@@ -462,20 +478,6 @@ export function Explorar({
           />
         )}
       </Palco>
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted">Toque nos pontos para andar até eles.</p>
-        <button
-          type="button"
-          disabled={faltam.length > 0 || !!falando}
-          onClick={() => {
-            tocar('selecionar');
-            onFim();
-          }}
-          className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent disabled:opacity-40"
-        >
-          SEGUIR ▶
-        </button>
-      </div>
     </div>
   );
 }
