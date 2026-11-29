@@ -1133,8 +1133,33 @@ function BotaoRedondo({
   onClick: () => void;
 }) {
   const graus = Math.max(0, Math.min(1, progresso)) * 360;
+  // O golpe sai quando o dedo solta (no iPad, com outro dedo na tela, o "clique" não chega: 2 jogadores).
+  const apertou = useRef(false);
   return (
-    <button type="button" disabled={!pronto} onClick={onClick} aria-label={dica} title={dica} className="group flex flex-col items-center gap-1 disabled:cursor-not-allowed">
+    <button
+      type="button"
+      disabled={!pronto}
+      onPointerDown={(ev) => {
+        if (!pronto) return;
+        ev.currentTarget.setPointerCapture?.(ev.pointerId);
+        apertou.current = true;
+      }}
+      onPointerUp={() => {
+        if (!apertou.current) return;
+        apertou.current = false;
+        onClick();
+      }}
+      onPointerCancel={() => {
+        apertou.current = false;
+      }}
+      onClick={(ev) => {
+        if (ev.detail === 0) onClick();
+      }}
+      aria-label={dica}
+      title={dica}
+      style={{ touchAction: 'none' }}
+      className="group flex flex-col items-center gap-1 disabled:cursor-not-allowed"
+    >
       <span
         className={`grid h-14 w-14 place-items-center rounded-full p-1 sm:h-20 sm:w-20 ${pronto ? 'piscar' : ''}`}
         style={{ background: `conic-gradient(${cor} ${graus}deg, rgb(255 255 255 / 0.12) 0)`, boxShadow: pronto ? `0 0 18px ${cor}` : undefined }}
