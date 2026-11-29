@@ -20,7 +20,8 @@ export default {
       fontFamily: {
         display: ['Cinzel', 'Georgia', 'serif'],
         arcade: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
-        pixel: ['"Press Start 2P"', '"Courier New"', 'monospace'],
+        // a fonte de pixel: Silkscreen ampliada (src/styles/index.css); a Silkscreen do Google fica de reserva
+        pixel: ['"Pixel Coliseu"', 'Silkscreen', '"Courier New"', 'monospace'],
         sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       keyframes: {

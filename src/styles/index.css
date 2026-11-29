@@ -2,6 +2,25 @@
 @tailwind components;
 @tailwind utilities;
 
+/* A FONTE DE PIXEL (29/11/2026, escolha do Lucas): Silkscreen, que tem as maiúsculas com acento certas
+   (a Press Start 2P desenhava "TROFéUS"). Ampliada 30% para as letras ficarem da mesma altura de antes. */
+@font-face {
+  font-family: 'Pixel Coliseu';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  size-adjust: 130%;
+  src: url(https://fonts.gstatic.com/s/silkscreen/v6/m8JXjfVPf62XiF7kO-i9YLNlaw.woff2) format('woff2');
+}
+@font-face {
+  font-family: 'Pixel Coliseu';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  size-adjust: 130%;
+  src: url(https://fonts.gstatic.com/s/silkscreen/v6/m8JUjfVPf62XiF7kO-i9aAhAfmyi2A.woff2) format('woff2');
+}
+
 /* Tokens em RGB separado por espaço, para o Tailwind aplicar transparência.
    Padrão = Coliseu (mármore escuro e ouro). Cada área redefine pelo data-area. */
 :root {
