@@ -2266,3 +2266,7 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
   /* iPad em pé: sobra altura, então a arena de cada um fica mais alta */
   .duelo-2j-mesa .dp-metade .dp-arena { aspect-ratio: 2 / 1; }
 }
+
+/* A pista escondida no mapa: um brilho que aparece de vez em quando (dá para achar quem procura) */
+.pista-brilho { animation: pista-brilho 2.6s ease-in-out infinite; filter: drop-shadow(0 0 3px #f2c14e); }
+@keyframes pista-brilho { 0%, 60%, 100% { opacity: 0.15; scale: 0.6; } 75% { opacity: 1; scale: 1.2; } 85% { opacity: 0.6; scale: 0.9; } }

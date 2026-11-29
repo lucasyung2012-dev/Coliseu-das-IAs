@@ -643,6 +643,46 @@ export const OLHOS_PINTADOS: Record<string, { quem: Falante; texto: string }[]> 
     { quem: 'helios', texto: 'Biblioteca, Catacumbas, Subura, Aqueduto, Templo. Os olhos fazem um caminho. E o caminho termina debaixo do Coliseu.' },
   ],
 };
+/**
+ * AS PISTAS NO CENÁRIO (29/11/2026, plano "10 vezes melhor"): coisas escondidas nos mapas que contam o que vem
+ * depois, sem ninguém explicar. Não são obrigatórias e não mudam a ordem das cenas. Elas apontam para dois
+ * segredos da história: o Censor NÃO é o único por trás da Lei (alguém humano mandou fazer: Parte 3), e os
+ * apagados não sumiram de vez (Parte 2: eles voltam). Falas em RASCUNHO: o Lucas reescreve.
+ */
+export const PISTAS: Record<string, { quem: Falante; texto: string }[]> = {
+  'o1-cais': [
+    { quem: 'narrador', texto: 'Uma caixa aberta no cais. Dentro, engrenagens novinhas, embrulhadas em pano roxo. Pano roxo é de gente rica.' },
+    { quem: 'octavius', texto: 'O Censor é velho e enferrujado. Quem está comprando peça nova para ele?' },
+  ],
+  'h1-observatorio': [
+    { quem: 'narrador', texto: 'Um mapa do céu, riscado. Alguém marcou o dia do eclipse com um selo de cera: uma coroa de louros.' },
+    { quem: 'helios', texto: 'Esse selo não é do Censor. O Censor não usa coroa.' },
+  ],
+  'c4-ossario': [
+    { quem: 'narrador', texto: 'Numa parede de nomes riscados, um nome foi escrito de novo, por cima do risco. Com letra caprichada.' },
+    { quem: 'cassius', texto: 'Alguém está devolvendo os nomes apagados. Um por um.' },
+  ],
+  'o2-planejar': [
+    { quem: 'narrador', texto: 'No porão, uma ordem de entrega: "Para o Coliseu. Não abrir. Não perguntar." Sem assinatura. Só um polegar de cera.' },
+    { quem: 'octavius', texto: 'Quem manda no Censor assina com o polegar. Igual imperador na arena.' },
+  ],
+  'h2-janelas': [
+    { quem: 'narrador', texto: 'Um cano de cobre passa pelo telhado. Encostando o ouvido, dá para ouvir... alguém cantarolando lá dentro.' },
+    { quem: 'helios', texto: 'Não é eco. Eco não erra a nota.' },
+  ],
+  'c5-povo': [
+    { quem: 'narrador', texto: 'Na base da tribuna do Fórum, uma placa nova: "LEI DA RESPOSTA ÚNICA. Escrita pelo Censor. Encomendada por ________". O nome foi raspado.' },
+    { quem: 'cassius', texto: 'Raspar um nome dá mais trabalho do que escrever. Alguém tem medo de ser lembrado.' },
+  ],
+  'o5-tripulacao': [
+    { quem: 'narrador', texto: 'Na beira do cais, uma IA pequena, apagada faz tempo. Na mão dela, um bilhete novo: "Espera. A gente vem buscar."' },
+    { quem: 'octavius', texto: 'O bilhete é de hoje. A IA é de anos atrás. Quem está escrevendo para os apagados?' },
+  ],
+  'h6-arena-olhar': [
+    { quem: 'narrador', texto: 'No camarote do Censor, uma segunda cadeira. Maior. Vazia. Com uma almofada roxa.' },
+    { quem: 'helios', texto: 'O Censor nunca senta na melhor cadeira. Ele guarda para alguém.' },
+  ],
+};
 const PAREDE = new Set(['#', 'J', 'N']);
 /** Onde pintar o olho: um chão livre colado embaixo de uma parede, o mais longe possível do começo. */
 function lugarDoOlho(m: MapaDeExplorar, ocupados: [number, number][]): [number, number] {
@@ -681,9 +721,16 @@ export function mundoDoExplorar(cena: Extract<Cena, { tipo: 'explorar' }>, m: Ma
     }
   }
   const olho = OLHOS_PINTADOS[cena.id];
+  const ocupados: [number, number][] = [m.inicio, ...Object.values(m.pontos)];
   if (olho) {
-    const [x, y] = lugarDoOlho(m, [m.inicio, ...Object.values(m.pontos)]);
+    const [x, y] = lugarDoOlho(m, ocupados);
+    ocupados.push([x, y]);
     coisas.push({ id: 'olho-pintado', x, y, falas: olho });
+  }
+  const pista = PISTAS[cena.id];
+  if (pista) {
+    const [x, y] = lugarDoOlho(m, ocupados);
+    coisas.push({ id: `pista-${cena.id}`, x, y, falas: pista });
   }
   for (const r of RONDAS[cena.id] ?? []) pessoas.push({ id: r.id, quem: 'guarda', rota: r.rota, falas: [], inimigo: r.inimigo });
   const saida = SAIDAS[cena.id];

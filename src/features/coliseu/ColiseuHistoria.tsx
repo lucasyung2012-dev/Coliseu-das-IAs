@@ -3,7 +3,8 @@ import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
-import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
+import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
+import { comLembranca } from '@/game/historia/lembrancas';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
@@ -628,7 +629,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     // Pega as peças, as notas e Roma do save mais novo gravado, para nada se perder (29/11/2026).
     const gravado = obterProgresso().historia?.find((x) => x.id === s0.id);
     const s: SaveHistoria = gravado
-      ? { ...s0, pecas: Math.max(s0.pecas ?? 0, gravado.pecas ?? 0), notas: { ...gravado.notas, ...s0.notas }, roma: s0.roma ?? gravado.roma }
+      ? { ...s0, pecas: Math.max(s0.pecas ?? 0, gravado.pecas ?? 0), notas: { ...gravado.notas, ...s0.notas }, quedas: { ...gravado.quedas, ...s0.quedas }, roma: s0.roma ?? gravado.roma }
       : s0;
     const i = proximaCena(cap, s.cena, s.escolhas);
     const fimDoCapitulo = i >= cap.cenas.length;
@@ -671,12 +672,22 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
       />
     );
   if (cena.tipo === 'cutscene') return <Cutscene quadros={cena.quadros} onFim={() => proxima()} />;
-  if (cena.tipo === 'conversa')
+  if (cena.tipo === 'conversa') {
+    // AS FALAS QUE LEMBRAM (lembrancas.ts): às vezes alguém comenta o que aconteceu com você; fica guardado no save.
+    const lem = comLembranca(save, cena, heroi === 'cassius' || heroi === 'octavius' || heroi === 'helios' ? heroi : undefined);
+    const falas = lem.cena.tipo === 'conversa' ? lem.cena.falas : cena.falas;
     return (
       <Palco lugar={cena.lugar}>
-        <Falas falas={cena.falas} onFim={() => proxima(cena.presente ? ganharEquipamento(save, cena.presente) : save)} />
+        <Falas
+          falas={falas}
+          onFim={() => {
+            const base = cena.presente ? ganharEquipamento(save, cena.presente) : save;
+            proxima(lem.id ? { ...base, lembrou: [...(base.lembrou ?? []), lem.id] } : base);
+          }}
+        />
       </Palco>
     );
+  }
   if (cena.tipo === 'explorar' && cena.mapa && MAPAS[cena.mapa])
     return (
       <MundoAberto
@@ -781,7 +792,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
               depois={cena.depois}
               vidaInicial={chefe.vidaNoDuelo}
               quedasAntes={quedas}
-              onVitoria={(n, nota) => gravarSaveHistoria(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo))}
+              onVitoria={(n, nota, quedas) => gravarSaveHistoria(guardarQuedas(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo), cena.inimigo, quedas))}
               onFim={() => proxima()}
             />
           ) : (
@@ -822,7 +833,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         antes={cena.antes}
         depois={cena.depois}
         treino={cena.treino}
-        onVitoria={(n, nota) => gravarSaveHistoria(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo))}
+        onVitoria={(n, nota, quedas) => gravarSaveHistoria(guardarQuedas(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo), cena.inimigo, quedas))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />
     );

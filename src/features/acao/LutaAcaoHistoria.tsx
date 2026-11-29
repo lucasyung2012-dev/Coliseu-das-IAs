@@ -64,7 +64,7 @@ export function LutaAcaoHistoria({
   vidaInicial?: number;
   /** Quantas vezes caiu na primeira etapa (entra na nota da plateia). */
   quedasAntes?: number;
-  onVitoria?: (pecas: number, nota?: number) => void;
+  onVitoria?: (pecas: number, nota?: number, quedas?: number) => void;
   onFim: () => void;
   /** Os níveis e poderes da árvore da forja (poderesDe do save). */
   arvore?: EstadoAcao['arvore'];
@@ -135,7 +135,7 @@ export function LutaAcaoHistoria({
       onFim={(r) => {
         if (treino) return depois?.length ? setFase('depois') : onFim();
         const n = def?.chefao ? notaDosPontos(pontosDaLuta({ vidaPct: r.vidaPct, segundos: r.segundos, perfeitas: r.perfeitas, quedas })) : undefined;
-        onVitoria?.(r.pecas, n);
+        onVitoria?.(r.pecas, n, quedas);
         if (n) {
           setNota(n);
           setFase('nota');

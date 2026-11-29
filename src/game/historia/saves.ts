@@ -39,6 +39,10 @@ export interface SaveHistoria {
   teste?: boolean;
   /** A melhor nota da plateia (1 a 7) em cada chefão já vencido. */
   notas?: Record<string, number>;
+  /** Quantas vezes caiu (e levantou) em cada luta vencida, pelo id do inimigo (o pior dia fica). As falas que lembram usam. */
+  quedas?: Record<string, number>;
+  /** As lembranças que os personagens já comentaram (lembrancas.ts): cada uma aparece uma vez. */
+  lembrou?: string[];
   /** Já viu a explicação das notas. */
   notaVista?: boolean;
   /** Os bairros vivos de Roma: segredos achados e pedidos feitos (pelo id do bairro). */
@@ -189,6 +193,13 @@ export function guardarNota(s: SaveHistoria, inimigo: string, nota?: number): Sa
   if (!nota) return s;
   const antes = s.notas?.[inimigo] ?? 0;
   return { ...s, notaVista: true, notas: { ...s.notas, [inimigo]: Math.max(antes, nota) } };
+}
+
+/** Guarda quantas vezes caiu numa luta que venceu (fica o maior número). */
+export function guardarQuedas(s: SaveHistoria, inimigo: string, quedas?: number): SaveHistoria {
+  if (!quedas) return s;
+  const antes = s.quedas?.[inimigo] ?? 0;
+  return quedas > antes ? { ...s, quedas: { ...s.quedas, [inimigo]: quedas } } : s;
 }
 
 /** O treino do revezamento: guarda a melhor medalha (1 bronze, 2 prata, 3 ouro). */

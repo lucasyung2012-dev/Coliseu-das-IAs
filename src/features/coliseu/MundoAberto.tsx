@@ -292,6 +292,16 @@ export function MundoAberto({
                 <Icone nome="olho" className="w-full" />
               </span>
             ))}
+          {/* AS PISTAS NO CENÁRIO (mundos.ts PISTAS): um brilho pequeno que pisca de vez em quando; depois de vista, apaga */}
+          {mundo.coisas
+            .filter((c) => c.id.startsWith('pista-') && !s.vistos.includes(c.id))
+            .map((c) => (
+              <span key={c.id} className="pista-brilho pointer-events-none absolute block" style={{ ...emMundo(c.x + 0.5, c.y + 0.4), width: `${(0.34 / W) * 100}%`, transform: 'translate(-50%, -50%)', zIndex: 3 }} aria-hidden>
+                <svg viewBox="-5 -5 10 10" className="block w-full">
+                  <path d="M0 -5 L1 -1 L5 0 L1 1 L0 5 L-1 1 L-5 0 L-1 -1 Z" fill="#fff6c0" />
+                </svg>
+              </span>
+            ))}
           {alvo?.tipo === 'coisa' && (
             <span className="emote-pula absolute z-[300] block" style={{ ...emMundo(alvo.c.x + 0.5, alvo.c.y - 0.2), width: `${(0.6 / W) * 100}%`, transform: 'translate(-50%, -100%)' }}>
               <Emote emocao="surpreso" />

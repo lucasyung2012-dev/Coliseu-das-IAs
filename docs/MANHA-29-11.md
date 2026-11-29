@@ -164,3 +164,18 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - **celular em pé**: o botão fica grudado embaixo.
 - Não testei o 2 jogadores no computador jogando de verdade, nem o Duelo online.
 - **2 jogadores no iPad** (o Lucas: "não dá para jogar local, está muito grande"): cada metade tem a arena à esquerda e as cartas à direita, e as duas metades cabem na tela, com o iPad deitado ou em pé.
+
+## As falas que lembram e as pistas no cenário (29/11/2026, fim da tarde)
+
+- **Os personagens lembram do que aconteceu com você** (`src/game/historia/lembrancas.ts`). Nas conversas a partir do Encontro, o Brutus (ou um companheiro, se ele não estiver) comenta:
+  - a luta em que você caiu duas vezes ou mais e levantou (agora o save guarda as quedas);
+  - a nota da plateia contra um chefão (6 ou 7, ou 1 e 2);
+  - a ombreira do chefão que alguém está vestindo;
+  - o foragido que você trouxe para o Ludus;
+  - o ouro no revezamento;
+  - o nível 5 na forja.
+- No máximo uma lembrança por conversa, e cada uma aparece uma vez só.
+- **Pistas escondidas** em 8 mapas (`PISTAS` em `mundos.ts`): um brilho pequeno que pisca de vez em quando. Elas apontam para dois segredos:
+  - alguém humano mandou fazer a Lei (o selo de louros, o polegar de cera, a cadeira roxa no camarote);
+  - os apagados não sumiram de vez (o nome reescrito, o bilhete "a gente vem buscar", a voz no cano).
+- Nada disso muda a ordem das cenas. Todas as falas são rascunho para o Lucas reescrever.
