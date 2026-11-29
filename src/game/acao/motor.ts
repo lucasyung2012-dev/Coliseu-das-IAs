@@ -382,7 +382,7 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
       if (dx > -0.2 && dx < 1.7 && h.y < 1.5) {
         i.acertou = true;
         golpearHeroi(s, 12, i.x, false, i);
-        if (i.estado === 'morto') return;
+        if ((i.estado as Inimigo['estado']) === 'morto') return;
       }
     }
     if (s.t >= i.estadoAte) {
