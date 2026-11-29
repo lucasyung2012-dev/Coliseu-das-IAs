@@ -20,9 +20,11 @@ import { SpriteInimigo } from '../coliseu/Luta';
  * - No toque (iPad e celular), os controles ficam por cima da tela, transparentes: o direcional na esquerda
  *   e os botões em arco na direita. No celular em pé, pede para virar. No computador, só o teclado.
  */
-const VISTA = 10;
-/** Altura da vista em unidades (a tela é 16:9). */
-const VISTA_ALT = (VISTA * 9) / 16;
+/** A largura da vista: 10 perto; a câmera abre até 16 para mostrar você e o inimigo ao mesmo tempo. */
+const VISTA_PERTO = 10;
+const VISTA_LONGE = 16;
+/** O tamanho de cada inimigo (em unidades da arena). */
+const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6 };
 const CHAO = 17; // % da altura onde fica o chão
 
 const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esquiva' | 'especial'> = {
@@ -133,6 +135,7 @@ export default function LutaAcao() {
   const [ajuda, setAjuda] = useState(false);
   const vistos = useRef(0);
   const camRef = useRef(0);
+  const vistaRef = useRef(VISTA_PERTO);
   const [toque, setToque] = useState(false);
   const [emPe, setEmPe] = useState(false);
   const direcional = useRef<HTMLDivElement>(null);
@@ -227,13 +230,27 @@ export default function LutaAcao() {
   const NOME_INIMIGO: Record<string, string> = { incinerador: 'INCINERADOR', rato: 'RATOS DE ENGRENAGEM', pretoriano: 'PRETORIANO E BESTEIRO', besteiro: 'PRETORIANO E BESTEIRO' };
 
   // A câmera segue o gladiador, devagarinho; a tela treme no impacto.
-  const alvoCam = Math.max(0, Math.min(ARENA.largura - VISTA, h.x - VISTA * 0.42));
+  // A CÂMERA (28/11/2026, o Lucas: "não consigo ver o adversário"): enquadra você e o inimigo mais perto.
+  // Se ele está longe, a câmera abre (até 16 de largura); perto, fecha de novo e os personagens crescem.
+  const vivos = estado.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco');
+  const maisPerto = [...vivos].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+  const alvoVista = maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 5)) : VISTA_PERTO;
+  vistaRef.current += (alvoVista - vistaRef.current) * 0.06;
+  const vista = vistaRef.current;
+  const VISTA_ALT = (vista * 9) / 16;
+  const centro = maisPerto ? h.x * 0.6 + maisPerto.x * 0.4 : h.x + h.dir * 0.8;
+  let alvoCam = Math.max(0, Math.min(ARENA.largura - vista, centro - vista / 2));
+  alvoCam = Math.min(alvoCam, h.x - 1.2);
+  alvoCam = Math.max(alvoCam, h.x + 1.2 - vista);
+  alvoCam = Math.max(0, Math.min(ARENA.largura - vista, alvoCam));
   camRef.current += (alvoCam - camRef.current) * 0.12;
   const cam = camRef.current;
+  const larg = (u: number) => `${(u / vista) * 100}%`;
   const impacto = [...estado.eventos].reverse().find((ev) => ev.tipo === 'impacto' || ev.tipo === 'dano');
-  const tremor = impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0;
+  const rugindo = estado.inimigos.some((i) => i.tipo === 'leao' && i.ataque === 'rugido' && (i.estado === 'aviso' || i.estado === 'ataca'));
+  const tremor = rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0;
   const treme = tremor ? `translate(${Math.sin(t * 90) * tremor}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
-  const emX = (x: number) => `${((x - cam) / VISTA) * 100}%`;
+  const emX = (x: number) => `${((x - cam) / vista) * 100}%`;
   const emY = (y: number) => `${CHAO + (y / VISTA_ALT) * 100}%`;
 
   const expressao: Expressao =
@@ -300,7 +317,7 @@ export default function LutaAcao() {
     const avanca = i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda), width: { boneco: '9%', incinerador: '20%', rato: '10%', pretoriano: '18%', besteiro: '16%', leao: '36%' }[i.tipo], translate: '-50% 0', zIndex: 10 }}>
+      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda), width: larg(TAMANHO[i.tipo] ?? 2), translate: '-50% 0', zIndex: 10 }}>
         <span className="absolute -bottom-[3%] left-1/2 h-[7%] w-[80%] -translate-x-1/2 rounded-[50%] bg-black/40" />
         {/* onde o golpe vai pegar: a área pisca no chão */}
         {aviso && (
@@ -379,7 +396,7 @@ export default function LutaAcao() {
           />
           {/* no meio: as colunas do Ludus (andam mais devagar que o chão) */}
           {Array.from({ length: 9 }, (_, k) => k * 3.2).map((x) => (
-            <div key={x} className="absolute bottom-[17%] h-[58%] w-[3.6%] rounded-t-sm border-x-2 border-[#5a4030]" style={{ left: `${((x - cam * 0.6) / VISTA) * 100}%`, background: 'linear-gradient(90deg, #a88a68, #d8b888 40%, #a88a68)' }}>
+            <div key={x} className="absolute bottom-[17%] h-[58%] rounded-t-sm border-x-2 border-[#5a4030]" style={{ width: larg(0.36), left: `${((x - cam * 0.6) / vista) * 100}%`, background: 'linear-gradient(90deg, #a88a68, #d8b888 40%, #a88a68)' }}>
               <span className="absolute -top-[4%] left-[-25%] h-[5%] w-[150%] bg-[#c8a878] shadow-[0_2px_0_#5a4030]" />
               <span className="absolute left-1/2 top-[18%] h-[6%] w-[60%] -translate-x-1/2 rounded-full bg-[#ff9a3a] opacity-80 blur-[2px]" />
             </div>
@@ -404,12 +421,12 @@ export default function LutaAcao() {
           {/* rastro da investida e da esquiva */}
           {(t < h.esquivaAte || (g?.avanco && ativo)) &&
             [1, 2, 3].map((k) => (
-              <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y), width: '18%', translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
+              <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y), width: larg(1.8), translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
                 <Retrato quem={h.quem} espelhar={h.dir < 0} expressao={expressao} />
               </div>
             ))}
           {/* o gladiador */}
-          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + p.dy), width: '18%', translate: '-50% 0', zIndex: 20 }}>
+          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + p.dy), width: larg(1.8), translate: '-50% 0', zIndex: 20 }}>
             <span className="absolute -bottom-[2%] left-1/2 h-[6%] -translate-x-1/2 rounded-[50%] bg-black/45" style={{ width: `${Math.max(30, 70 - h.y * 12)}%` }} />
             <div
               style={{
@@ -451,7 +468,18 @@ export default function LutaAcao() {
             const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
             if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
             if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
-            if (q.tipo === 'onda') return <span key={q.id} className="absolute block h-[5%] w-[6%] rounded-t-full border-t-[0.6vmin] border-[#ffe08a]" style={{ ...estilo, translate: '-50% 0', bottom: emY(0), background: 'linear-gradient(#ffe08a66, transparent)', boxShadow: '0 -0.6vmin 1.4vmin #ff8a3a' }} />;
+            if (q.tipo === 'onda')
+              return (
+                <span key={q.id} className="absolute block" style={{ left: emX(q.x), bottom: emY(0), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: 30 }}>
+                  {/* o rastro de poeira atrás */}
+                  <span className="absolute bottom-0 block h-[30%] w-[160%] rounded-full" style={{ [q.vx > 0 ? 'right' : 'left']: '40%', background: `linear-gradient(${q.vx > 0 ? 270 : 90}deg, #e8d8b0aa, transparent)` } as CSSProperties} />
+                  {/* a onda: um arco alto e brilhante */}
+                  <span className="absolute inset-0 block rounded-t-[50%] border-x-[0.6vmin] border-t-[0.8vmin] border-[#fff2a0]" style={{ background: 'linear-gradient(#ffe08a00, #ffb04a99 60%, #ff6a2acc)', boxShadow: '0 0 2.4vmin #ff8a3a, inset 0 0 1.4vmin #fff2a0', scale: `1 ${0.85 + 0.15 * Math.abs(Math.sin(t * 20))}`, transformOrigin: 'bottom' }} />
+                  <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 font-pixel text-[2vmin] text-[#fff2a0]" style={{ textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+                    PULE!
+                  </span>
+                </span>
+              );
             if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
             if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
             if (q.tipo === 'barril') return <span key={q.id} className="absolute block aspect-[3/4] w-[5%] rounded-md border-[0.4vmin] border-black" style={{ ...estilo, background: 'repeating-linear-gradient(#8a5a2a 0 30%, #3a3a44 30% 36%)' }} />;
@@ -534,6 +562,30 @@ export default function LutaAcao() {
           )}
         </div>
 
+        {/* quem está fora da tela: uma seta na beirada, com a distância */}
+        {vivos
+          .filter((i) => i.x < cam - 0.3 || i.x > cam + vista + 0.3)
+          .map((i) => {
+            const esquerda = i.x < cam;
+            const dist = Math.round(Math.abs(i.x - h.x));
+            return (
+              <div key={`seta-${i.id}`} className="pointer-events-none absolute top-[48%] z-50 flex items-center gap-[0.6vmin] rounded bg-black/60 px-[1vmin] py-[0.6vmin] font-pixel text-[1.8vmin] text-[#ff8a6a]" style={{ [esquerda ? 'left' : 'right']: '1%', opacity: 0.65 + 0.35 * Math.abs(Math.sin(t * 6)) } as CSSProperties}>
+                {esquerda && <span className="text-[3vmin]">◀</span>}
+                <span>{dist}m</span>
+                {!esquerda && <span className="text-[3vmin]">▶</span>}
+              </div>
+            );
+          })}
+        {/* o mapinha da arena: onde você está, onde estão eles e o pedaço que aparece na tela */}
+        <div className="pointer-events-none absolute left-1/2 top-[15%] z-50 h-[2.6vmin] w-[34%] -translate-x-1/2 rounded-full border border-white/30 bg-black/50">
+          <span className="absolute top-0 block h-full rounded-full border border-white/50 bg-white/10" style={{ left: `${(cam / ARENA.largura) * 100}%`, width: `${(vista / ARENA.largura) * 100}%` }} />
+          {estado.inimigos
+            .filter((i) => i.estado !== 'morto')
+            .map((i) => (
+              <span key={`mapa-${i.id}`} className="absolute top-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${(i.x / ARENA.largura) * 100}%`, width: i.tipo === 'leao' ? '2.4vmin' : '1.4vmin', height: i.tipo === 'leao' ? '2.4vmin' : '1.4vmin', background: i.tipo === 'boneco' ? '#d8b860' : '#ff3a3a' }} />
+            ))}
+          <span className="absolute top-1/2 block h-[1.6vmin] w-[1.6vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black" style={{ left: `${(h.x / ARENA.largura) * 100}%`, background: gd.cor }} />
+        </div>
         {/* HUD limpo, em cima */}
         <div className="pointer-events-none absolute inset-x-[2%] top-[3%] z-50 flex items-start justify-between gap-[2%]">
           <div className="flex w-[34%] items-center gap-[4%] rounded-lg bg-black/55 p-[1%]">
@@ -614,7 +666,7 @@ export default function LutaAcao() {
           const quem = GLADIADORES_ACAO[(tr.texto ?? h.quem) as Quem];
           return (
             <>
-              <div className="pointer-events-none absolute inset-0 z-[45]" style={{ background: `radial-gradient(circle at ${((h.x - cam) / VISTA) * 100}% 70%, ${quem.cor}aa, transparent 55%)`, opacity: 1 - k }} />
+              <div className="pointer-events-none absolute inset-0 z-[45]" style={{ background: `radial-gradient(circle at ${((h.x - cam) / vista) * 100}% 70%, ${quem.cor}aa, transparent 55%)`, opacity: 1 - k }} />
               <div className="pointer-events-none absolute inset-x-0 top-[38%] z-[55] text-center">
                 <span className="font-pixel text-[6vmin]" style={{ color: quem.cor, textShadow: '0.5vmin 0.5vmin 0 #000', opacity: k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3, scale: `${k < 0.15 ? 1.6 - k * 4 : 1}` }}>
                   {quem.nome.toUpperCase()} ENTRA!
