@@ -638,6 +638,8 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
         evento(s, 'sumiu', i.x, 1.4);
       } else if (i.tipo === 'leao' || i.tipo === 'arquivista' || i.gen?.chefe) i.cego = Math.max(i.cego, forca);
       else {
+        i.escondido = false;
+        i.golpe = undefined;
         i.estado = 'atordoado';
         i.estadoAte = s.t + 1.5 * forca;
         i.ataque = null;

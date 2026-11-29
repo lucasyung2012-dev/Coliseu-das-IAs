@@ -101,6 +101,7 @@ export function varrer(s: EstadoAcao, i: Inimigo, de: number, para: number, dur:
 }
 /** Fica cansado (o dano entra 50% mais). */
 export function cansar(s: EstadoAcao, i: Inimigo, seg: number) {
+  i.escondido = false;
   i.estado = 'atordoado';
   i.ataque = null;
   i.golpe = undefined;

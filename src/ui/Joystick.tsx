@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { desbloquear } from './som';
 
 /**
@@ -10,6 +10,8 @@ export function Joystick({ onMover, tamanho = '9rem' }: { onMover: (x: number, y
   const ref = useRef<HTMLDivElement>(null);
   const arrastando = useRef(false);
   const [polegar, setPolegar] = useState<[number, number]>([0, 0]);
+  // Sumiu da tela com o dedo em cima (começou uma luta): para de andar.
+  useEffect(() => () => onMover(0, 0), []);
   const mover = (cx: number, cy: number) => {
     const el = ref.current;
     if (!el) return;

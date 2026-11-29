@@ -84,6 +84,8 @@ export function MundoAberto({
           if (viu) {
             tocar(viu.pelasCostas ? 'escudoMetal' : 'pergunta');
             const l = { ...viu, ja: false };
+            // o joystick some com o dedo ainda em cima: zera o andar para ele não continuar sozinho depois
+            entrada.current = { cima: false, baixo: false, esq: false, dir: false };
             lutaRef.current = l;
             setLuta(l);
             window.setTimeout(() => setLuta((x) => (x && x.id === l.id ? { ...x, ja: true } : x)), 750);
@@ -207,6 +209,7 @@ export function MundoAberto({
     return (
       <>
         {lutar(luta.inimigo, luta.pelasCostas, () => {
+          entrada.current = { cima: false, baixo: false, esq: false, dir: false };
           estado.current = vencerInimigo(estado.current, luta.id);
           setS(estado.current);
           lutaRef.current = null;

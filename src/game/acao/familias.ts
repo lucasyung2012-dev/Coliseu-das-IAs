@@ -466,6 +466,7 @@ export function passoFamilia(s: EstadoAcao, i: Inimigo, dist: number, dt: number
     }
     if (i.estado === 'aviso') return true;
     i.golpe = undefined;
+    i.escondido = false;
   }
   if (i.estado === 'anda' && s.t >= i.estadoAte && i.vez % fam.cada === fam.cada - 1 && (fam.pode?.(s, i, dist) ?? dist < 8)) {
     i.vez += 1;

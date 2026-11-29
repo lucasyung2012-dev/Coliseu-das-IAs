@@ -91,7 +91,7 @@ const ORDEM_NOVA_CAP1_CASSIUS = [0, 1, 2, 5, 6, 8, 9, 3, 4, 10, 11, 12];
 export function ajustarOrdem(s: SaveHistoria): SaveHistoria {
   const ordem = s.ordem ?? 1;
   if (ordem >= ORDEM_ATUAL) return s;
-  const cassius = s.gladiador === 'claude' && !s.secreto;
+  const cassius = s.gladiador === 'claude' && !s.secreto && !s.unica;
   let cena = s.cena;
   if (ordem < 2 && cassius && s.capitulo === 1) cena = ORDEM_NOVA_CAP1_CASSIUS[cena] ?? cena + 1;
   // 3: a fuga do mercado entrou no capítulo 2 antes da luta no mercado (que era a cena 6).

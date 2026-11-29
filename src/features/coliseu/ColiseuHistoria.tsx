@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
-import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, useProgresso } from '@/game/progresso';
+import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { ajustarUnica, heroiDaCena, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
@@ -362,7 +362,7 @@ export default function ColiseuHistoria() {
         )}
 
         {tela.tipo === 'jogo' && save && (
-          <PausaContexto.Provider value={pausado || mapaAberto}>
+          <PausaContexto.Provider value={pausado || mapaAberto || !!ruas || !!passeio || ludusAberto}>
             <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
           </PausaContexto.Provider>
         )}
@@ -427,7 +427,7 @@ export default function ColiseuHistoria() {
                       ◀ VOLTAR AO MAPA
                     </button>
                   </div>
-                  <PausaContexto.Provider value={!!passeio || ludusAberto}>
+                  <PausaContexto.Provider value={pausado || !!passeio || ludusAberto}>
                     <MundoAberto
                       key="ruas"
                       mundo={mundo}
@@ -609,7 +609,13 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
 
   const cena: Cena | undefined = cap.cenas[save.cena];
   // A próxima cena que vale (as cenas de uma rota que o jogador não escolheu são puladas).
-  const proxima = (s: SaveHistoria = save) => {
+  const proxima = (s0: SaveHistoria = save) => {
+    // A luta acabou de dar peças (ou nota) e logo depois a história avança: o save daqui ainda é o de antes.
+    // Pega as peças, as notas e Roma do save mais novo gravado, para nada se perder (29/11/2026).
+    const gravado = obterProgresso().historia?.find((x) => x.id === s0.id);
+    const s: SaveHistoria = gravado
+      ? { ...s0, pecas: Math.max(s0.pecas ?? 0, gravado.pecas ?? 0), notas: { ...gravado.notas, ...s0.notas }, roma: s0.roma ?? gravado.roma }
+      : s0;
     const i = proximaCena(cap, s.cena, s.escolhas);
     const fimDoCapitulo = i >= cap.cenas.length;
     gravarSaveHistoria(fimDoCapitulo ? avancarSave(s, s.capitulo + 1, 0) : avancarSave(s, s.capitulo, i));

@@ -17,6 +17,7 @@ import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { FAMILIAS } from '@/game/acao/familias';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
 import { EntradaCinema } from './EntradaCinema';
+import { usePausado } from '../coliseu/Pausa';
 import type { EventoLuta } from '@/game/historia/luta';
 
 /**
@@ -168,6 +169,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
   const apresentaRef = useRef(false);
   apresentaRef.current = !!apresenta;
   const apresentados = useRef(new Set<string>());
+  const sonsEntrada = useRef<number[]>([]);
+  const pularEntrada = () => {
+    sonsEntrada.current.forEach((id) => window.clearTimeout(id));
+    sonsEntrada.current = [];
+    setApresenta(null);
+  };
+  // A pausa de fora (o MENU da história, o mapa, Roma à noite por cima): a luta espera.
+  const pausaExterna = usePausado();
   const spritesGen = useRef(new Map<string, EstadoLuta>());
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA });
   const [pausado, setPausado] = useState(false);
@@ -205,7 +214,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
 
   // O relógio: 60 quadros por segundo.
   useEffect(() => {
-    if (pausado || ajuda || !modo) return;
+    // parada também com o celular em pé (o aviso de virar cobre a tela)
+    if (pausado || ajuda || !modo || pausaExterna || (toque && emPe)) return;
     let id = 0;
     let antes = performance.now();
     const quadro = (agora: number) => {
@@ -220,7 +230,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
     };
     id = requestAnimationFrame(quadro);
     return () => cancelAnimationFrame(id);
-  }, [pausado, ajuda, modo]);
+  }, [pausado, ajuda, modo, pausaExterna, toque, emPe]);
 
   // A entrada: na primeira vez que cada grupo de inimigos aparece (no "tentar de novo" não repete).
   useEffect(() => {
@@ -231,14 +241,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
     const n = Date.now();
     setApresenta({ ...a, n });
     const ids = [...(a.chefao ? ([['trombeta', 0]] as const) : []), ...SONS_ENTRADA[a.estilo]].map(([som, ms]) => window.setTimeout(() => tocar(som), ms));
+    sonsEntrada.current = ids;
     window.setTimeout(() => setApresenta((x) => (x?.n === n ? null : x)), a.dura * 1000);
     return () => ids.forEach((id) => window.clearTimeout(id));
-  }, [modo, estado.onda, estado.inimigos.length]);
+    // só no começo e a cada onda nova: quem entra no meio da luta (escudeiros, pedaços da sucata) não ganha entrada
+  }, [modo, estado.onda]);
   useEffect(() => {
     if (!apresenta) return;
-    const pular = () => setApresenta(null);
-    window.addEventListener('keydown', pular);
-    return () => window.removeEventListener('keydown', pular);
+    window.addEventListener('keydown', pularEntrada);
+    return () => window.removeEventListener('keydown', pularEntrada);
   }, [apresenta]);
 
   // Os sons.
@@ -271,7 +282,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
       }
       const k = TECLAS[tecla];
       if (!k) {
-        if (ev.key === 'Escape') setPausado((p) => !p);
+        // na história, o Esc é da pausa da história (uma pausa só)
+        if (ev.key === 'Escape' && !historia) setPausado((p) => !p);
         return;
       }
       ev.preventDefault();
@@ -955,7 +967,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             </span>
           </div>
         )}
-        {apresenta && <EntradaCinema key={apresenta.n} a={apresenta} onPular={() => setApresenta(null)} />}
+        {apresenta && <EntradaCinema key={apresenta.n} a={apresenta} onPular={pularEntrada} />}
         {cinema && (
           <div className="pointer-events-none absolute inset-0 z-[58]">
             <CinemaEspecial key={cinema.id} tipo={cinema.tipo} heroi={h.quem} cor={gd.cor} />

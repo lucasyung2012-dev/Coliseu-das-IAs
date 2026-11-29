@@ -228,3 +228,13 @@ describe('o corte leve (28/11/2026)', () => {
     expect(JSON.stringify(cais)).toContain('"..."');
   });
 });
+
+describe('as regras antigas de ordem do Cassius não mexem em save da história única (29/11/2026)', () => {
+  it('save da história única com ordem velha fica na mesma cena', async () => {
+    const { ajustarOrdem, criarSaveUnica } = await import('@/game/historia/saves');
+    const s = { ...criarSaveUnica(), ordem: 3, capitulo: 2, cena: 7 };
+    expect(ajustarOrdem(s).cena).toBe(7);
+    const t = { ...criarSaveUnica(), ordem: 4, capitulo: 4, cena: 51 };
+    expect(ajustarOrdem(t).cena).toBe(51);
+  });
+});
