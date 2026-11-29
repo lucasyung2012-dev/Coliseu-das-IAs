@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { CHEFOES_MAPA, furioso, golpearChefao, novoChefao, passoChefao, type EstadoChefao } from '@/game/historia/chefaoMapa';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta } from '@/game/historia/luta';
@@ -7,11 +7,12 @@ import type { Fala, Falante } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
+import { Joystick } from '@/ui/Joystick';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from './Cenas';
 import { escalaDe, Retrato } from './Cenarios';
 import { SpriteInimigo } from './Luta';
-import { BotaoSeta, MapaDesenhado } from './MundoAberto';
+import { MapaDesenhado } from './MundoAberto';
 import { usePausado } from './Pausa';
 
 /**
@@ -96,21 +97,6 @@ export function ChefaoNoMapa({ heroi, antes, depois, onFim, chefe = 'rato-rei' }
     };
   }, []);
 
-  const botao = (tecla: keyof EntradaMundo) => ({
-    onPointerDown: (ev: PointerEvent) => {
-      ev.preventDefault();
-      ev.currentTarget.setPointerCapture?.(ev.pointerId);
-      desbloquear();
-      entrada.current = { ...entrada.current, [tecla]: true };
-    },
-    onPointerUp: () => {
-      entrada.current = { ...entrada.current, [tecla]: false };
-    },
-    onPointerCancel: () => {
-      entrada.current = { ...entrada.current, [tecla]: false };
-    },
-    onContextMenu: (ev: MouseEvent) => ev.preventDefault(),
-  });
 
   const rei = useMemo(() => novaLuta(INIMIGOS[def.id]!), [def.id]);
   const c = st.chefe;
@@ -229,17 +215,7 @@ export function ChefaoNoMapa({ heroi, antes, depois, onFim, chefe = 'rato-rei' }
 
         {/* Os controles: setas à esquerda, GOLPE à direita */}
         <div className="controles-jogo flex items-center justify-between gap-3">
-          <div className="grid w-[46%] max-w-[13rem] grid-cols-3 grid-rows-3 gap-1">
-            <span />
-            <BotaoSeta nome="cima" props={botao('cima')} />
-            <span />
-            <BotaoSeta nome="esq" props={botao('esq')} />
-            <span />
-            <BotaoSeta nome="dir" props={botao('dir')} />
-            <span />
-            <BotaoSeta nome="baixo" props={botao('baixo')} />
-            <span />
-          </div>
+          <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <button
             type="button"
             onPointerDown={(ev) => {

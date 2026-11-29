@@ -138,3 +138,21 @@ describe('o pátio do Ludus visto de cima', () => {
     for (const linha of m.mapa) expect(linha.length).toBe(largura);
   });
 });
+
+describe('o passeio com joystick (29/11/2026)', () => {
+  it('anda na direção exata do joystick, e mais devagar com o dedo perto do meio', () => {
+    const s0 = novoMundo(m);
+    const forte = passoMundo(m, s0, { ...nada, vx: 1, vy: 0 }, 200);
+    const fraco = passoMundo(m, s0, { ...nada, vx: 0.25, vy: 0 }, 200);
+    expect(forte.x).toBeGreaterThan(s0.x);
+    expect(fraco.x - s0.x).toBeLessThan(forte.x - s0.x);
+    expect(fraco.x).toBeGreaterThan(s0.x);
+    expect(forte.andando).toBe(true);
+  });
+  it('joystick no meio: fica parado', () => {
+    const s0 = novoMundo(m);
+    const s = passoMundo(m, s0, { ...nada, vx: 0, vy: 0 }, 200);
+    expect(s.x).toBe(s0.x);
+    expect(s.y).toBe(s0.y);
+  });
+});

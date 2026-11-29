@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { furiosoChefe, golpearChefe, HABILIDADE, novoEstadoChefe, passoChefe, RECARGA, usarHabilidade, type DefChefe, type EstadoChefe } from '@/game/historia/chefoes';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta } from '@/game/historia/luta';
@@ -7,11 +7,12 @@ import type { Fala, Falante } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
+import { Joystick } from '@/ui/Joystick';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from './Cenas';
 import { escalaDe, Retrato } from './Cenarios';
 import { SpriteInimigo } from './Luta';
-import { BotaoSeta, MapaDesenhado } from './MundoAberto';
+import { MapaDesenhado } from './MundoAberto';
 import { usePausado } from './Pausa';
 import { ClimaDaArena } from './Clima';
 import { usePerto } from './usePerto';
@@ -187,21 +188,6 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
     };
   }, []);
 
-  const botao = (tecla: keyof EntradaMundo) => ({
-    onPointerDown: (ev: PointerEvent) => {
-      ev.preventDefault();
-      ev.currentTarget.setPointerCapture?.(ev.pointerId);
-      desbloquear();
-      entrada.current = { ...entrada.current, [tecla]: true };
-    },
-    onPointerUp: () => {
-      entrada.current = { ...entrada.current, [tecla]: false };
-    },
-    onPointerCancel: () => {
-      entrada.current = { ...entrada.current, [tecla]: false };
-    },
-    onContextMenu: (ev: MouseEvent) => ev.preventDefault(),
-  });
 
   const sprite = useMemo(() => novaLuta(INIMIGOS[def.inimigo]!), [def.inimigo]);
   if (fase === 'duelo') return <>{duelo(quedas)}</>;
@@ -427,17 +413,7 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
         </div>
 
         <div className="controles-jogo flex items-center justify-between gap-3">
-          <div className="grid w-[46%] max-w-[13rem] grid-cols-3 grid-rows-3 gap-1">
-            <span />
-            <BotaoSeta nome="cima" props={botao('cima')} />
-            <span />
-            <BotaoSeta nome="esq" props={botao('esq')} />
-            <span />
-            <BotaoSeta nome="dir" props={botao('dir')} />
-            <span />
-            <BotaoSeta nome="baixo" props={botao('baixo')} />
-            <span />
-          </div>
+          <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
           <button
             type="button"

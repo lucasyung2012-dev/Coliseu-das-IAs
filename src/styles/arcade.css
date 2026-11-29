@@ -2137,3 +2137,12 @@
 .entra-faixa { animation: entra-faixa var(--dura) ease-out both; }
 @keyframes entra-faixa { 0%, 15% { translate: 0 -40%; opacity: 0; } 30%, 85% { translate: 0 0; opacity: 1; } 100% { opacity: 0; } }
 .menos-movimento .entra-barra, .menos-movimento .entra-risco, .menos-movimento .entra-cartao, .menos-movimento .entra-faixa, .menos-movimento .entra-escuro { animation-duration: 0.01s; }
+
+/* O passeio com JOYSTICK (29/11/2026): o círculo de arrastar e o botão de interagir redondo, que pulsa. */
+.botao-interagir { touch-action: none; background: none; border: 0; }
+.interagir-roda { display: flex; align-items: center; justify-content: center; width: 5.2rem; height: 5.2rem; border-radius: 9999px; border: 3px solid #140c22; background: radial-gradient(circle at 35% 30%, #ffe8a0, #f2c14e 55%, #a8761a); box-shadow: 0 4px 0 #000, inset 0 0 0 3px #fff6; transition: scale 0.08s; }
+.botao-interagir:active:not(:disabled) .interagir-roda { scale: 0.9; }
+.botao-interagir:disabled .interagir-roda { background: radial-gradient(circle at 35% 30%, #8a8070, #5a5448 60%, #3a362e); }
+.botao-interagir.pronto .interagir-roda { animation: interagir-pulsa 0.9s ease-in-out infinite; }
+@keyframes interagir-pulsa { 0%, 100% { box-shadow: 0 4px 0 #000, 0 0 0 0 #f2c14eaa; } 50% { box-shadow: 0 4px 0 #000, 0 0 0 0.7rem #f2c14e00; } }
+@media (prefers-reduced-motion: reduce) { .botao-interagir.pronto .interagir-roda { animation: none; } }

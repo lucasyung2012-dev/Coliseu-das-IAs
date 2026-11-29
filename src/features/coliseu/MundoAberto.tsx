@@ -4,6 +4,7 @@ import type { Fala, Falante } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
+import { Joystick } from '@/ui/Joystick';
 import { tocar } from '@/ui/somHistoria';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta } from '@/game/historia/luta';
@@ -201,22 +202,6 @@ export function MundoAberto({
   }, [aberta]);
   const emMundo = (x: number, y: number): CSSProperties => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
 
-  const botao = (tecla: keyof EntradaMundo) => ({
-    onPointerDown: (ev: PointerEvent) => {
-      ev.preventDefault();
-      // Segura o dedo no botão: escorregar um pouco não solta (antes, andar travava no celular).
-      ev.currentTarget.setPointerCapture?.(ev.pointerId);
-      desbloquear();
-      entrada.current = { ...entrada.current, [tecla]: true };
-    },
-    onPointerUp: () => {
-      entrada.current = { ...entrada.current, [tecla]: false };
-    },
-    onPointerCancel: () => {
-      entrada.current = { ...entrada.current, [tecla]: false };
-    },
-    onContextMenu: (ev: MouseEvent) => ev.preventDefault(),
-  });
 
   if (luta?.ja && lutar)
     return (
@@ -372,17 +357,7 @@ export function MundoAberto({
 
       {/* Os controles na tela: as setas à esquerda e a mão de interagir à direita */}
       <div className="controles-jogo flex items-center justify-between gap-3">
-        <div className="grid w-[46%] max-w-[13rem] grid-cols-3 grid-rows-3 gap-1">
-          <span />
-          <BotaoSeta nome="cima" props={botao('cima')} />
-          <span />
-          <BotaoSeta nome="esq" props={botao('esq')} />
-          <span />
-          <BotaoSeta nome="dir" props={botao('dir')} />
-          <span />
-          <BotaoSeta nome="baixo" props={botao('baixo')} />
-          <span />
-        </div>
+        <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
         <button
           type="button"
           onPointerDown={(ev) => {
@@ -390,14 +365,14 @@ export function MundoAberto({
             interagir();
           }}
           disabled={!alvo}
-          className="pixel-box botao-luta flex flex-col items-center gap-1 px-5 py-3 disabled:opacity-40"
+          className={`botao-interagir controle-toque flex flex-col items-center gap-1 disabled:opacity-35 ${alvo ? 'pronto' : ''}`}
           style={{ '--cor': '#f2c14e' } as CSSProperties}
           aria-label="Interagir"
         >
-          <span className="medalhao">
-            <Icone nome="acao" className="w-[62%]" />
+          <span className="interagir-roda">
+            <Icone nome="acao" className="w-[55%]" />
           </span>
-          <span className="font-pixel text-[8px] text-[#f4e2b4]">{alvo ? (alvo.tipo === 'pessoa' ? 'FALAR' : 'EXAMINAR') : 'INTERAGIR'}</span>
+          <span className="rounded bg-black/70 px-1.5 py-0.5 font-pixel text-[9px] text-[#f4e2b4]">{alvo ? (alvo.tipo === 'pessoa' ? 'FALAR' : 'EXAMINAR') : 'INTERAGIR'}</span>
         </button>
       </div>
       </div>

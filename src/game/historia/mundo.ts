@@ -120,6 +120,9 @@ export interface EntradaMundo {
   baixo: boolean;
   esq: boolean;
   dir: boolean;
+  /** O JOYSTICK (29/11/2026): para qualquer lado, de -1 a 1 (y para baixo). Mais longe do meio = mais rápido. */
+  vx?: number;
+  vy?: number;
 }
 
 export const VELOCIDADE_MUNDO = 3.4; // ladrilhos por segundo
@@ -167,17 +170,25 @@ export function passoMundo(m: Mundo, s: EstadoMundo, e: EntradaMundo, dt: number
   let { x, y, dir } = s;
   let andando = false;
   if (!parado) {
-    const dx = (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
-    const dy = (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
+    let dx = (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
+    let dy = (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
+    let n = dx && dy ? Math.SQRT1_2 : 1;
+    const forca = Math.hypot(e.vx ?? 0, e.vy ?? 0);
+    const joystick = forca > 0.05;
+    if (joystick) {
+      // o joystick: a direção exata; a velocidade cresce com a distância do meio (devagar até 45%, cheia no fim)
+      dx = (e.vx ?? 0) / forca;
+      dy = (e.vy ?? 0) / forca;
+      n = Math.min(1, 0.45 + forca * 0.7);
+    }
     if (dx || dy) {
       andando = true;
-      const n = dx && dy ? Math.SQRT1_2 : 1;
       const passo = VELOCIDADE_MUNDO * seg * n;
       // Anda em x e em y separados: encostando numa parede, desliza ao longo dela.
       if (dx && livre(m, x + dx * passo, y, s.pessoas)) x += dx * passo;
       if (dy && livre(m, x, y + dy * passo, s.pessoas)) y += dy * passo;
       dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
-      if (dx && dy) dir = dx > 0 ? 'dir' : 'esq';
+      if (dx && dy && !joystick) dir = dx > 0 ? 'dir' : 'esq';
     }
   }
   // As pessoas vão e voltam na rota, com uma pausa em cada ponto.
