@@ -205,7 +205,7 @@ function DesenhoDetalhe({ tipo, cor, luz, t, k }: { tipo: Detalhe; cor: string; 
 }
 
 /** O fundo inteiro: céu, lá longe, o meio (com profundidade) e o chão. */
-export function FundoArena({ tema, cam, vista, t, chuva, fogo }: { tema: TemaArena; cam: number; vista: number; t: number; chuva?: boolean; fogo?: boolean }) {
+export function FundoArena({ tema, cam, vista, t, chuva, fogo, palco }: { tema: TemaArena; cam: number; vista: number; t: number; chuva?: boolean; fogo?: boolean; palco?: ReactNode }) {
   const v = VISUAIS[tema];
   const p = PROFUNDO[tema];
   return (
@@ -216,6 +216,8 @@ export function FundoArena({ tema, cam, vista, t, chuva, fogo }: { tema: TemaAre
         <path d={p.morro ? 'M0 100 L0 60 Q30 30 60 55 T130 45 T200 60 T270 40 T340 58 T400 50 L400 100 Z' : 'M0 100 L0 55 L20 55 L20 35 L34 35 L34 50 L60 50 L60 25 L70 20 L80 25 L80 52 L110 52 L110 38 L140 38 L140 58 L170 58 L170 30 L190 30 L190 48 L230 48 L230 22 L245 15 L260 22 L260 50 L300 50 L300 36 L330 36 L330 56 L360 56 L360 28 L380 28 L380 52 L400 52 L400 100 Z'} fill={p.horizonte} />
       </svg>
       <div className="absolute inset-x-0 top-[22%] h-[38%]" style={{ ...v.longe, backgroundPosition: `${-cam * 3}% 0` }} />
+      {/* a arquibancada do Coliseu (ArenaPalco), entre o longe e as colunas */}
+      {palco}
       {/* raios de luz entrando (nos lugares fechados) */}
       {p.raios && [0.15, 0.45, 0.78].map((x, k) => (
         <span key={`raio-${k}`} className="pointer-events-none absolute top-0 block h-[85%] w-[9%]" style={{ left: `${((x * 26 - cam * 0.3) % 26) * (100 / 26) + 5}%`, background: `linear-gradient(${p.luz}22, transparent 85%)`, transform: 'skewX(-18deg)', opacity: 0.6 + 0.25 * Math.sin(t * 0.7 + k) }} aria-hidden />

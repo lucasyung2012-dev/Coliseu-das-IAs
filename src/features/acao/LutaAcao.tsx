@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import Icone from '@/ui/pixel/Icones';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, ARENA, golpeDe, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, chaoEm, golpeDe, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
 import type { Lugar } from '@/game/historia/roteiro';
@@ -12,6 +12,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { FrenteArena, FundoArena } from './FundoArena';
+import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
 import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
 import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada';
@@ -58,8 +59,12 @@ const FALAS_DE_LUTA: Record<Quem, Record<'entrar' | 'perfeito' | 'cenario' | 'es
   },
 };
 
-const VISTA_PERTO = 10;
-const VISTA_LONGE = 16;
+// 29/11/2026, o Lucas: "os bonecos estão muito gigantes; se eu deixar o bicho no canto, não vejo a parede".
+// A câmera mostra mais da arena (13 perto, até 19 longe): todo mundo um pouco menor e as paredes aparecem.
+const VISTA_PERTO = 13;
+const VISTA_LONGE = 19;
+/** Quanto da PAREDE aparece quando você está no canto (o limite da arena fica à vista). */
+const MARGEM = 1.6;
 /** O tamanho de cada inimigo (em unidades da arena). */
 const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6, fornalha: 3.4, arquivista: 2.6 };
 const CHAO = 17; // % da altura onde fica o chão
@@ -189,6 +194,13 @@ export default function LutaAcao() {
 export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, vestidas }: PropsArena = {}) {
   const [estado, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   const historia = !!inicial;
+  // A LUTA NA TELA INTEIRA (29/11/2026, o Lucas no iPad: "está muito pequenininho"): na história, enquanto a luta
+  // está aberta, a página larga (arcade.css: body.luta-acao-aberta) e só fica a barrinha do MENU e do mapa em cima.
+  useEffect(() => {
+    if (!historia) return;
+    document.body.classList.add('luta-acao-aberta');
+    return () => document.body.classList.remove('luta-acao-aberta');
+  }, [historia]);
   const [feitos, setFeitos] = useState(0);
   const perfeitas = useRef(0);
   // O ESPECIAL DE CINEMA (28/11/2026): a luta para, entra a faixa na diagonal com o gladiador grande e o nome do golpe.
@@ -352,6 +364,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
   const h = estado.heroi;
   const t = estado.t;
+  // a arena desta luta: a largura e a altura do chão em cada ponto (os degraus)
+  const L = estado.largura ?? 20;
+  const cx = (x: number) => chaoEm(estado, x);
   const gd = GLADIADORES_ACAO[h.quem];
   const lutadores = estado.inimigos.filter((i) => i.tipo !== 'boneco');
   const vidaInimigos = lutadores.reduce((n, i) => n + Math.max(0, i.vida), 0);
@@ -374,22 +389,26 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   const vivos = estado.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco');
   const maisPerto = [...vivos].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
   const chegando = apresenta?.chefao ? estado.inimigos.find((i) => i.id === apresenta.ids[0]) : undefined;
-  const alvoVista = chegando ? 8 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 5)) : VISTA_PERTO;
+  const alvoVista = Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
   vistaRef.current += (alvoVista - vistaRef.current) * 0.06;
   const vista = vistaRef.current;
   const VISTA_ALT = (vista * 9) / 16;
   const centro = maisPerto ? h.x * 0.6 + maisPerto.x * 0.4 : h.x + h.dir * 0.8;
-  let alvoCam = Math.max(0, Math.min(ARENA.largura - vista, centro - vista / 2));
+  let alvoCam = Math.max(-MARGEM, Math.min(L - vista + MARGEM, centro - vista / 2));
   if (chegando) alvoCam = chegando.x - vista * 0.6;
   else {
     alvoCam = Math.min(alvoCam, h.x - 1.2);
     alvoCam = Math.max(alvoCam, h.x + 1.2 - vista);
   }
-  alvoCam = Math.max(0, Math.min(ARENA.largura - vista, alvoCam));
+  alvoCam = Math.max(-MARGEM, Math.min(L - vista + MARGEM, alvoCam));
   camRef.current += (alvoCam - camRef.current) * 0.12;
   const cam = camRef.current;
   const larg = (u: number) => `${(u / vista) * 100}%`;
   const impacto = [...estado.eventos].reverse().find((ev) => ev.tipo === 'impacto' || ev.tipo === 'dano');
+  // a plateia: pula quando acontece algo bonito (defesa perfeita, cenário, grade, especial) e joga flores
+  const showEv = [...estado.eventos].reverse().find((ev) => ['perfeito', 'grade', 'empurrou', 'fisgou', 'acendeu', 'especial', 'plateia', 'quebrou'].includes(ev.tipo));
+  const festa = showEv ? Math.max(0, 1 - (t - showEv.t) / 1) : 0;
+  const florEv = [...estado.eventos].reverse().find((ev) => ev.tipo === 'plateia');
   const rugindo = estado.inimigos.some((i) => i.tipo === 'leao' && i.ataque === 'rugido' && (i.estado === 'aviso' || i.estado === 'ataca'));
   const tremor = rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0;
   const treme = tremor ? `translate(${Math.sin(t * 90) * tremor}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
@@ -470,7 +489,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     const avanca = i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda), width: larg(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2), translate: '-50% 0', zIndex: 10 }}>
+      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda + cx(i.x)), width: larg(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2), translate: '-50% 0', zIndex: 10 }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
@@ -532,23 +551,45 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
-      <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
+      <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: historia ? 'min(100%, calc((100dvh - var(--topo-luta, 0px)) * 16 / 9))' : 'min(100%, calc((100dvh - 1.5rem) * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
-          <FundoArena tema={estado.tema} cam={cam} vista={vista} t={t} chuva={/tempestade/.test(lugar ?? '')} fogo={/chamas/.test(lugar ?? '')} />
+          <FundoArena
+            tema={estado.tema}
+            cam={cam}
+            vista={vista}
+            t={t}
+            chuva={/tempestade/.test(lugar ?? '')}
+            fogo={/chamas/.test(lugar ?? '')}
+            palco={estado.tema === 'coliseu' ? <Arquibancada cam={cam} vista={vista} t={t} animo={chefe?.plateia ?? 45} festa={festa} escura={estado.escuro} /> : undefined}
+          />
+          {/* as paredes das pontas (o limite da arena) e os degraus do chão */}
+          <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={CHAO} />
+          {estado.degraus?.length ? <DegrausArena degraus={estado.degraus} emX={emX} larg={larg} altura={(u) => `${(u / VISTA_ALT) * 100}%`} /> : null}
+          {/* os PORTÕES DAS JAULAS (a grade da luta do Leão), dentro da parede */}
+          {estado.aderecos
+            .filter((a) => a.def.desenho === 'grade')
+            .map((a) => {
+              const falta = a.prontoEm - t;
+              const total = 9 * 1.5;
+              // acabou de cair: fica no chão 3 segundos; depois sobe devagar até ficar pronta de novo
+              const aberta = falta <= 0 ? 1 : falta > total - 3 ? 0 : 1 - falta / (total - 3);
+              return <PortaoJaula key={a.id} x={a.x} lado={a.x < L / 2 ? 'esq' : 'dir'} aberta={aberta} pronta={falta <= 0} avisar={!!chefe && chefe.estado !== 'morto' && Math.abs(chefe.x - a.x) < 7} olhos={!!chefe && !chefe.filhotes} t={t} emX={emX} larg={larg} />;
+            })}
+          {florEv && <FloresDaPlateia t={t} desde={florEv.t} alvo={emX(h.x)} />}
 
           {/* a FORNALHA: as marcas do bafo, os pilares de fogo, o anel da explosão e o vapor quando esfria */}
           {forno && forno.ataque === 'bafo' && forno.estado === 'aviso' &&
             (forno.alvos ?? []).map((x, k) => (
-              <span key={`bafo-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff6a1a]" style={{ left: emX(x), bottom: emY(0), width: larg(1.8), translate: '-50% 50%', background: '#ff6a1a44', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />
+              <span key={`bafo-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff6a1a]" style={{ left: emX(x), bottom: emY(cx(x)), width: larg(1.8), translate: '-50% 50%', background: '#ff6a1a44', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />
             ))}
           {estado.eventos
             .filter((ev) => ev.tipo === 'pilar' && t - ev.t < 0.55)
             .map((ev) => (
-              <span key={ev.id} className="pointer-events-none absolute block rounded-t-full" style={{ left: emX(ev.x), bottom: emY(0), width: larg(1.2), height: `${60 * Math.min(1, (t - ev.t) * 8)}%`, translate: '-50% 0', background: 'linear-gradient(#fff6c0, #ffb04a 30%, #ff5a1acc 70%, #c0283c00)', boxShadow: '0 0 3vmin #ff6a1a', opacity: 1 - (t - ev.t) / 0.55, zIndex: 31 }} />
+              <span key={ev.id} className="pointer-events-none absolute block rounded-t-full" style={{ left: emX(ev.x), bottom: emY(cx(ev.x)), width: larg(1.2), height: `${60 * Math.min(1, (t - ev.t) * 8)}%`, translate: '-50% 0', background: 'linear-gradient(#fff6c0, #ffb04a 30%, #ff5a1acc 70%, #c0283c00)', boxShadow: '0 0 3vmin #ff6a1a', opacity: 1 - (t - ev.t) / 0.55, zIndex: 31 }} />
             ))}
           {forno && forno.superAte !== undefined && (
-            <span className="pointer-events-none absolute block h-[8%] rounded-[50%] border-[0.6vmin] border-[#ff3a1a]" style={{ left: emX(forno.x), bottom: emY(0), width: larg(8), translate: '-50% 50%', background: '#ff3a1a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 22)), zIndex: 9 }} />
+            <span className="pointer-events-none absolute block h-[8%] rounded-[50%] border-[0.6vmin] border-[#ff3a1a]" style={{ left: emX(forno.x), bottom: emY(cx(forno.x)), width: larg(8), translate: '-50% 50%', background: '#ff3a1a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 22)), zIndex: 9 }} />
           )}
           {estado.eventos
             .filter((ev) => ev.tipo === 'esfriou' && t - ev.t < 1.4)
@@ -560,7 +601,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {/* o ARQUIVISTA: as marcas das gavetas, as gavetas despencando e a nuvem de tinta quando ele some ou se copia */}
           {arq && arq.ataque === 'gavetas' && arq.estado === 'aviso' &&
             (arq.alvos ?? []).map((x, k) => (
-              <span key={`gav-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#a86ad8]" style={{ left: emX(x), bottom: emY(0), width: larg(1.8), translate: '-50% 50%', background: '#a86ad844', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />
+              <span key={`gav-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#a86ad8]" style={{ left: emX(x), bottom: emY(cx(x)), width: larg(1.8), translate: '-50% 50%', background: '#a86ad844', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />
             ))}
           {estado.eventos
             .filter((ev) => ev.tipo === 'gaveta' && t - ev.t < 0.6)
@@ -582,7 +623,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             })}
           {/* no apagão, só a sombra dele aparece (uma mancha de tinta que anda no chão) */}
           {apagao && arq && (
-            <span className="pointer-events-none absolute block h-[5%] rounded-[50%]" style={{ left: emX(arq.x), bottom: emY(0), width: larg(2.4), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000 40%, #a86ad8aa 70%, transparent)', boxShadow: '0 0 2vmin #a86ad8', zIndex: 35 }} />
+            <span className="pointer-events-none absolute block h-[5%] rounded-[50%]" style={{ left: emX(arq.x), bottom: emY(cx(arq.x)), width: larg(2.4), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000 40%, #a86ad8aa 70%, transparent)', boxShadow: '0 0 2vmin #a86ad8', zIndex: 35 }} />
           )}
           {/* as marcas do golpe da família (rastro de fogo, salto do gato, lanterna...) */}
           {estado.inimigos
@@ -590,29 +631,29 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             .flatMap((i) => (i.alvos ?? []).map((x, k) => ({ i, x, k })))
             .map(({ i, x, k }) => {
               const cor = FAMILIAS[i.gen?.familia ?? '']?.cor ?? '#ffd04a';
-              return <span key={`fam-${i.id}-${k}`} className="pointer-events-none absolute block h-[5%] rounded-[50%] border-[0.4vmin]" style={{ left: emX(x), bottom: emY(0), width: larg(1.6), translate: '-50% 50%', borderColor: cor, background: `${cor}44`, opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />;
+              return <span key={`fam-${i.id}-${k}`} className="pointer-events-none absolute block h-[5%] rounded-[50%] border-[0.4vmin]" style={{ left: emX(x), bottom: emY(cx(x)), width: larg(1.6), translate: '-50% 50%', borderColor: cor, background: `${cor}44`, opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />;
             })}
           {/* lento (rede ou agarrão): a rede em volta do gladiador */}
           {t < (h.lentoAte ?? 0) && (
-            <span className="pointer-events-none absolute block" style={{ left: emX(h.x), bottom: emY(h.y), width: larg(1.4), height: '30%', translate: '-50% 0', backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb466 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, #d8cfb466 0 2px, transparent 2px 9px)', zIndex: 21 }} />
+            <span className="pointer-events-none absolute block" style={{ left: emX(h.x), bottom: emY(h.y + cx(h.x) + cx(h.x)), width: larg(1.4), height: '30%', translate: '-50% 0', backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb466 0 2px, transparent 2px 9px), repeating-linear-gradient(-45deg, #d8cfb466 0 2px, transparent 2px 9px)', zIndex: 21 }} />
           )}
           {/* as peças no chão: engrenagens douradas girando */}
           {(estado.pecas ?? []).map((p) => (
-            <span key={`peca-${p.id}`} className="pointer-events-none absolute block" style={{ left: emX(p.x), bottom: emY(p.y), width: larg(0.38), translate: '-50% 50%', rotate: `${(t * 400 + p.id * 37) % 360}deg`, zIndex: 22, filter: 'drop-shadow(0 0 0.6vmin #f2c14e)' }}>
+            <span key={`peca-${p.id}`} className="pointer-events-none absolute block" style={{ left: emX(p.x), bottom: emY(p.y + cx(p.x)), width: larg(0.38), translate: '-50% 50%', rotate: `${(t * 400 + p.id * 37) % 360}deg`, zIndex: 22, filter: 'drop-shadow(0 0 0.6vmin #f2c14e)' }}>
               <Icone nome="engrenagem" className="w-full" />
             </span>
           ))}
           {/* os chefões feitos à mão: as marcas do chão (na cor dele), os pilares, as coisas que despencam e o raio que varre */}
           {feito && (feito.estado === 'aviso' || feito.estado === 'ataca') &&
             (feito.alvos ?? []).map((x, k) => (
-              <span key={`marca-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin]" style={{ left: emX(x), bottom: emY(0), width: larg(1.9), translate: '-50% 50%', borderColor: defFeito?.cor, background: `${defFeito?.cor ?? '#fff'}44`, opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }}>
+              <span key={`marca-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin]" style={{ left: emX(x), bottom: emY(cx(x)), width: larg(1.9), translate: '-50% 50%', borderColor: defFeito?.cor, background: `${defFeito?.cor ?? '#fff'}44`, opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }}>
                 {feito.golpe === 'profecia' && <span className="absolute bottom-[120%] left-1/2 -translate-x-1/2 font-pixel text-[3vmin]" style={{ color: defFeito?.cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>{k + 1}</span>}
               </span>
             ))}
           {estado.eventos
             .filter((ev) => ev.tipo === 'pilar' && ev.texto && t - ev.t < 0.55)
             .map((ev) => (
-              <span key={ev.id} className="pointer-events-none absolute block rounded-t-full" style={{ left: emX(ev.x), bottom: emY(0), width: larg((ev.valor ?? 0.9) * 1.3), height: `${60 * Math.min(1, (t - ev.t) * 8)}%`, translate: '-50% 0', background: FORMA_PILAR[ev.texto ?? ''] ?? FORMA_PILAR.fogo, opacity: 1 - (t - ev.t) / 0.55, zIndex: 31 }} />
+              <span key={ev.id} className="pointer-events-none absolute block rounded-t-full" style={{ left: emX(ev.x), bottom: emY(cx(ev.x)), width: larg((ev.valor ?? 0.9) * 1.3), height: `${60 * Math.min(1, (t - ev.t) * 8)}%`, translate: '-50% 0', background: FORMA_PILAR[ev.texto ?? ''] ?? FORMA_PILAR.fogo, opacity: 1 - (t - ev.t) / 0.55, zIndex: 31 }} />
             ))}
           {estado.eventos
             .filter((ev) => ev.tipo === 'cai' && t - ev.t < 0.6)
@@ -637,7 +678,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
                 const tam = CHEFES_ACAO[i.chefe ?? '']?.tamanho ?? 2;
                 const forte = i.estado === 'aviso' && Math.floor(t * 10) % 2 === 0;
                 return [-1, 1].map((lado) => (
-                  <span key={`olho-${i.id}-${lado}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(i.x + lado * tam * 0.09 + i.dir * tam * 0.06), bottom: emY(i.y + tam * 0.78), width: larg(tam * 0.06), translate: '-50% 0', background: forte ? '#ffffff' : '#ff4a6a', boxShadow: `0 0 ${forte ? 2.4 : 1.2}vmin #ff2a4a`, zIndex: 35 }} />
+                  <span key={`olho-${i.id}-${lado}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(i.x + lado * tam * 0.09 + i.dir * tam * 0.06), bottom: emY(i.y + tam * 0.78 + cx(i.x)), width: larg(tam * 0.06), translate: '-50% 0', background: forte ? '#ffffff' : '#ff4a6a', boxShadow: `0 0 ${forte ? 2.4 : 1.2}vmin #ff2a4a`, zIndex: 35 }} />
                 ));
               })}
           {/* o ECLIPSE brilha no escuro (siga o brilho) */}
@@ -648,7 +689,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {estado.inimigos
             .filter((i) => i.escondido && i.alvoX !== undefined && i.estado !== 'morto')
             .map((i) => (
-              <span key={`sombra-${i.id}`} className="pointer-events-none absolute block h-[6%] rounded-[50%]" style={{ left: emX(i.alvoX!), bottom: emY(0), width: larg(3), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000a 40%, #1a3a6a88 70%, transparent)', opacity: i.alvos ? 0.6 + 0.4 * Math.abs(Math.sin(t * 20)) : 0.9, zIndex: 9 }} />
+              <span key={`sombra-${i.id}`} className="pointer-events-none absolute block h-[6%] rounded-[50%]" style={{ left: emX(i.alvoX!), bottom: emY(cx(i.alvoX!)), width: larg(3), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000a 40%, #1a3a6a88 70%, transparent)', opacity: i.alvos ? 0.6 + 0.4 * Math.abs(Math.sin(t * 20)) : 0.9, zIndex: 9 }} />
             ))}
           {/* o ritmo do tambor: a tela pulsa em cada batida (forte na terceira) */}
           {estado.eventos
@@ -658,7 +699,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             ))}
           {/* a marca do bote: onde o Leão vai cair */}
           {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
-            <span className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(chefe.alvoX), bottom: emY(0), width: '34%', translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 16)), zIndex: 9 }} />
+            <span className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(chefe.alvoX), bottom: emY(cx(chefe.alvoX)), width: '34%', translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 16)), zIndex: 9 }} />
           )}
           {/* fase 2: o chão racha; fase 3: luz vermelha na arena */}
           {modo === 'chefe' && faseChefe >= 1 && (
@@ -669,13 +710,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {modo === 'chefe' && faseChefe >= 2 && <div className="pointer-events-none absolute inset-0 z-[8]" style={{ background: `radial-gradient(circle at 50% 120%, #ff2a2a${Math.round(40 + 20 * Math.sin(t * 3)).toString(16)}, transparent 70%)` }} />}
           {/* as coisas do cenário: brilham quando dá para usar (bata nelas com um golpe) */}
           {estado.aderecos.map((a) => {
+            if (a.def.desenho === 'grade') return null; // o portão da jaula é desenhado na parede (PortaoJaula)
             const pronto = t >= a.prontoEm;
             const armado = a.armadoAte !== undefined;
             const parado = a.def.efeito === 'coluna' || a.def.efeito === 'mastro' || a.def.efeito === 'chamine';
             const perto = pronto && Math.abs(a.x - h.x) < 2.4 && !parado;
             const largura = a.def.efeito === 'coluna' || a.def.efeito === 'mastro' ? 1.1 : a.def.efeito === 'chamine' ? 1.2 : 0.9;
             return (
-              <div key={a.id} className="absolute" style={{ left: emX(a.x), bottom: emY(0), width: larg(largura), translate: '-50% 0', zIndex: 9, opacity: pronto || armado ? 1 : 0.35, filter: armado ? `drop-shadow(0 0 1.4vmin #ff3a3a) brightness(${Math.floor(t * 14) % 2 ? 2 : 1})` : perto ? 'drop-shadow(0 0 1.2vmin #f2c14e)' : undefined }}>
+              <div key={a.id} className="absolute" style={{ left: emX(a.x), bottom: emY(cx(a.x)), width: larg(largura), translate: '-50% 0', zIndex: 9, opacity: pronto || armado ? 1 : 0.35, filter: armado ? `drop-shadow(0 0 1.4vmin #ff3a3a) brightness(${Math.floor(t * 14) % 2 ? 2 : 1})` : perto ? 'drop-shadow(0 0 1.2vmin #f2c14e)' : undefined }}>
                 {a.luzAte !== undefined && a.luzAte > t && <span className="pointer-events-none absolute bottom-0 left-1/2 block aspect-square -translate-x-1/2 translate-y-1/3 rounded-full" style={{ width: `${(3.5 * 2 * 100) / largura}%`, background: 'radial-gradient(circle, #fff6c088, #ffe08a33 50%, transparent 70%)' }} />}
                 <div style={{ transformOrigin: a.rolando ? '50% 60%' : 'bottom center', rotate: a.rolando ? `${(a.x - (a.origem ?? a.x)) * 110}deg` : armado && a.def.efeito === 'cai' && a.armadoAte !== undefined ? `${Math.sign((a.centro ?? a.x) - a.x || 1) * Math.min(1, Math.max(0, 1 - (a.armadoAte - t) / 0.9)) * 28}deg` : undefined }}>
                   <DesenhoAdereco desenho={a.def.desenho} />
@@ -693,7 +735,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {estado.aderecos
             .filter((a) => a.armadoAte !== undefined)
             .map((a) => (
-              <span key={`marca-${a.id}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(a.centro ?? a.x), bottom: emY(0), width: larg((a.def.efeito === 'explode' ? 2.2 : 1.7) * 2), translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 20)), zIndex: 8 }} />
+              <span key={`marca-${a.id}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(a.centro ?? a.x), bottom: emY(cx(a.centro ?? a.x)), width: larg((a.def.efeito === 'explode' ? 2.2 : 1.7) * 2), translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 20)), zIndex: 8 }} />
             ))}
           {/* o que a coisa do cenário fez */}
           {estado.eventos
@@ -711,7 +753,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             const avisando = t < ev.em;
             if (ev.tipo === 'chuva')
               return (ev.alvos ?? []).map((x, k) => (
-                <span key={`fundo-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-dashed border-[#ff8a3a]" style={{ left: emX(x), bottom: emY(0), width: larg(2.2), translate: '-50% 50%', background: '#ff5a2a33', opacity: 0.45 + 0.55 * Math.abs(Math.sin(t * 12)), zIndex: 8 }} />
+                <span key={`fundo-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-dashed border-[#ff8a3a]" style={{ left: emX(x), bottom: emY(cx(x)), width: larg(2.2), translate: '-50% 50%', background: '#ff5a2a33', opacity: 0.45 + 0.55 * Math.abs(Math.sin(t * 12)), zIndex: 8 }} />
               ));
             const c = ev.corredor;
             if (!c) return null;
@@ -726,7 +768,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             }
             const vira = c.vx < 0 ? 'scaleX(-1)' : undefined;
             return (
-              <div className="pointer-events-none absolute" style={{ left: emX(c.x), bottom: emY(0), width: larg(ev.forma === 'onda' ? 2.6 : 1.9), translate: '-50% 0', zIndex: 19 }}>
+              <div className="pointer-events-none absolute" style={{ left: emX(c.x), bottom: emY(cx(c.x)), width: larg(ev.forma === 'onda' ? 2.6 : 1.9), translate: '-50% 0', zIndex: 19 }}>
                 {ev.forma === 'leao' && <div style={{ transform: vira }}><SpriteInimigo e={sprites.leao} /></div>}
                 {ev.forma === 'onda' && <span className="block aspect-[2/1] w-full rounded-t-[80%_100%]" style={{ background: 'linear-gradient(#e8f6ff, #4aa0e0 30%, #1a5a9a)', transform: vira, clipPath: 'polygon(0 100%, 0 40%, 30% 10%, 60% 0, 80% 20%, 70% 35%, 100% 30%, 100% 100%)' }} />}
                 {ev.forma === 'carroca' && <div style={{ transform: vira }}><Icone nome="carroca" className="w-full" /></div>}
@@ -736,7 +778,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           })()}
           {/* o chão em brasa (o fogo do Leão): pisca antes de pegar fogo */}
           {(estado.chamas ?? []).map((c, k) => (
-            <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emX(c.x), bottom: emY(0), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
+            <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emX(c.x), bottom: emY(cx(c.x)), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
           ))}
           {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
           {/* na frente de todo mundo: as silhuetas que dão profundidade */}
@@ -745,12 +787,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {/* rastro da investida e da esquiva */}
           {(t < h.esquivaAte || (g?.avanco && ativo)) &&
             [1, 2, 3].map((k) => (
-              <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y), width: larg(1.8), translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
+              <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y + cx(h.x) + cx(h.x)), width: larg(1.8), translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
                 <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
               </div>
             ))}
           {/* o gladiador */}
-          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + p.dy), width: larg(1.8), translate: '-50% 0', zIndex: 20 }}>
+          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + cx(h.x) + p.dy), width: larg(1.8), translate: '-50% 0', zIndex: 20 }}>
             <span className="absolute -bottom-[2%] left-1/2 h-[6%] -translate-x-1/2 rounded-[50%] bg-black/45" style={{ width: `${Math.max(30, 70 - h.y * 12)}%` }} />
             <div
               style={{
@@ -789,7 +831,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
           {/* a MURALHA DE LIVROS: uma parede de livros na frente do Cassius enquanto dura */}
           {t < h.muralhaAte && (
-            <div className="pointer-events-none absolute z-[21] flex flex-col-reverse" style={{ left: emX(h.x + h.dir * 1.1), bottom: emY(0), width: larg(0.5), height: '42%', translate: '-50% 0' }}>
+            <div className="pointer-events-none absolute z-[21] flex flex-col-reverse" style={{ left: emX(h.x + h.dir * 1.1), bottom: emY(cx(h.x + h.dir * 1.1)), width: larg(0.5), height: '42%', translate: '-50% 0' }}>
               {['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0'].map((c, k) => (
                 <span key={k} className="block w-full flex-1 border border-black" style={{ background: c, translate: `${Math.sin(t * 6 + k) * 6}% 0`, opacity: Math.min(1, (h.muralhaAte - t) * 2) }} />
               ))}
@@ -819,7 +861,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             if (q.tipo === 'brasa') return <span key={q.id} className="absolute block aspect-square w-[2.6%] rounded-full" style={{ ...estilo, background: 'radial-gradient(circle, #fff6c0, #ff8a3a 50%, #c0283c)', boxShadow: '0 0 1.6vmin #ff6a1a' }} />;
             if (q.tipo === 'onda')
               return (
-                <span key={q.id} className="absolute block" style={{ left: emX(q.x), bottom: emY(0), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: 30 }}>
+                <span key={q.id} className="absolute block" style={{ left: emX(q.x), bottom: emY(cx(q.x)), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: 30 }}>
                   {/* o rastro de poeira atrás */}
                   <span className="absolute bottom-0 block h-[30%] w-[160%] rounded-full" style={{ [q.vx > 0 ? 'right' : 'left']: '40%', background: `linear-gradient(${q.vx > 0 ? 270 : 90}deg, #e8d8b0aa, transparent)` } as CSSProperties} />
                   {/* a onda: um arco alto e brilhante */}
@@ -840,12 +882,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             .filter((ev) => (ev.tipo === 'impacto' || (ev.tipo === 'pousou' && ev.valor)) && t - ev.t < 0.5)
             .map((ev) => {
               const k = (t - ev.t) / 0.5;
-              return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={{ left: emX(ev.x), bottom: emY(0), width: `${(ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k) * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
+              return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={{ left: emX(ev.x), bottom: emY(cx(ev.x)), width: `${(ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k) * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
             })}
           {estado.aderecos
             .filter((a) => (a.luzAte ?? 0) > t)
             .map((a) => (
-              <span key={`luz-${a.id}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(a.x), bottom: emY(0), width: larg(7), translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c055, #ffe08a22 50%, transparent 70%)', zIndex: 35 }} />
+              <span key={`luz-${a.id}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(a.x), bottom: emY(cx(a.x)), width: larg(7), translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c055, #ffe08a22 50%, transparent 70%)', zIndex: 35 }} />
             ))}
           {(estado.escuro || apagao) && (
             <div className="pointer-events-none absolute inset-0 z-[34]" style={{ background: `radial-gradient(circle at ${((h.x - cam) / vista) * 100}% 70%, transparent 0, transparent ${h.quem === 'helios' ? 34 : 20}%, rgba(4,2,10,0.9) ${h.quem === 'helios' ? 52 : 36}%)` }} />
@@ -854,7 +896,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {estado.eventos.some((ev) => ev.tipo === 'dano' && t - ev.t < 0.35) && <div className="pointer-events-none absolute inset-0 z-[36]" style={{ boxShadow: 'inset 0 0 8vmin 2vmin #ff2a2acc' }} />}
           {/* caindo com tudo (golpe no ar): linhas de velocidade em cima dele */}
           {h.golpe && g?.queda && !h.golpe.caiu && (
-            <div className="pointer-events-none absolute z-[19]" style={{ left: emX(h.x), bottom: emY(h.y + 1.6), width: '10%', height: '30%', translate: '-50% 0' }}>
+            <div className="pointer-events-none absolute z-[19]" style={{ left: emX(h.x), bottom: emY(h.y + cx(h.x) + 1.6), width: '10%', height: '30%', translate: '-50% 0' }}>
               {[0.2, 0.5, 0.8].map((x) => (
                 <span key={x} className="absolute bottom-0 block w-[6%] rounded-full" style={{ left: `${x * 100}%`, height: `${60 + Math.sin(t * 50 + x * 9) * 30}%`, background: `linear-gradient(transparent, ${gd.cor})` }} />
               ))}
@@ -937,16 +979,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
               </div>
             );
           })}
-        {/* o mapinha da arena: onde você está, onde estão eles e o pedaço que aparece na tela */}
-        <div className="pointer-events-none absolute left-1/2 top-[15%] z-50 h-[2.6vmin] w-[34%] -translate-x-1/2 rounded-full border border-white/30 bg-black/50">
-          <span className="absolute top-0 block h-full rounded-full border border-white/50 bg-white/10" style={{ left: `${(cam / ARENA.largura) * 100}%`, width: `${(vista / ARENA.largura) * 100}%` }} />
-          {estado.inimigos
-            .filter((i) => i.estado !== 'morto')
-            .map((i) => (
-              <span key={`mapa-${i.id}`} className="absolute top-1/2 block -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${(i.x / ARENA.largura) * 100}%`, width: i.tipo === 'leao' ? '2.4vmin' : '1.4vmin', height: i.tipo === 'leao' ? '2.4vmin' : '1.4vmin', background: i.tipo === 'boneco' ? '#d8b860' : '#ff3a3a' }} />
-            ))}
-          <span className="absolute top-1/2 block h-[1.6vmin] w-[1.6vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border border-black" style={{ left: `${(h.x / ARENA.largura) * 100}%`, background: gd.cor }} />
-        </div>
+        {/* o mapinha da arena, desenhado: as paredes, os degraus, os portões, você e eles */}
+        <MapaArena
+          largura={L}
+          degraus={estado.degraus ?? []}
+          cam={cam}
+          vista={vista}
+          nome={estado.nomeArena}
+          heroi={{ x: h.x, cor: gd.cor }}
+          inimigos={estado.inimigos.filter((i) => i.estado !== 'morto').map((i) => ({ id: i.id, x: i.x, chefe: i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe, boneco: i.tipo === 'boneco' }))}
+          coisas={estado.aderecos.map((a) => ({ id: a.id, x: a.x, pronta: t >= a.prontoEm, grade: a.def.desenho === 'grade' }))}
+        />
         {/* HUD limpo, em cima */}
         <div className="pointer-events-none absolute inset-x-[2%] top-[3%] z-50 flex items-start justify-between gap-[2%]">
           <div className="flex w-[34%] items-center gap-[4%] rounded-lg bg-black/55 p-[1%]">
@@ -972,23 +1015,67 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             <button type="button" className="rounded-lg bg-black/55 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => setPausado(true)} aria-label="Pausa">
               II
             </button>
+            {/* fora da história: SAIR sempre à vista (o Lucas: "não consegui sair do protótipo") */}
+            {!historia && (
+              <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={() => { setPausado(false); setModo(null); }} aria-label="Sair desta luta">
+                SAIR
+              </button>
+            )}
           </div>
-          <div className="flex w-[30%] flex-col gap-[0.6vmin] rounded-lg bg-black/55 p-[1%]">
-            <span className="flex justify-between font-pixel text-[1.8vmin] text-[#ff8a6a]">
-              <span className="text-white/60">{modo === 'chefe' || chefe || forno || arq || feito ? `FASE ${faseChefe + 1}/3` : historia && lutadores[0]?.gen?.trocas.length ? `FASE ${(lutadores[0].fase ?? 0) + 1}/${lutadores[0].gen.fases.length}` : historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
-              <span>{feito ? (INIMIGOS[feito.chefe ?? '']?.nome ?? '').toUpperCase() : arq ? 'O ARQUIVISTA' : forno ? 'A FORNALHA' : modo === 'chefe' || chefe ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
+          {/* O QUADRO DO INIMIGO (29/11/2026, o Lucas: "reformular esse negócio aqui em cima"): o nome grande numa
+              linha, a barra de vida com as fases em pedaços (I, II, III) e os estados em etiquetas embaixo. */}
+          <div className="flex w-[32%] flex-col gap-[0.6vmin] rounded-lg border border-white/10 bg-black/60 px-[1.2vmin] py-[0.9vmin]">
+            <span className="truncate text-right font-pixel text-[2.1vmin] leading-none text-[#ff8a6a]" style={{ textShadow: '0.2vmin 0.2vmin 0 #000' }}>
+              {feito ? (INIMIGOS[feito.chefe ?? '']?.nome ?? '').toUpperCase() : arq ? 'O ARQUIVISTA' : forno ? 'A FORNALHA' : modo === 'chefe' || chefe ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}
             </span>
-            <div className="relative">
-              {barra(vidaInimigos, vidaMaxInimigos, modo === 'chefe' ? '#ff3a2a' : '#ff5a3a')}
-              {(modo === 'chefe' || chefe ? [33, 66] : (lutadores[0]?.gen?.trocas ?? []).map((x) => x * 100)).map((m) => <span key={m} className="absolute top-0 block h-full w-[0.4vmin] bg-white/80" style={{ left: `${m}%` }} />)}
-            </div>
-            {chefe?.garraQuebrada && <span className="text-right font-pixel text-[1.4vmin] text-[#9fe85a]">GARRA QUEBRADA</span>}
-            {/* a PLATEIA do Leão: com a barra cheia, ela joga flores */}
-            {estado.inimigos.some((i) => i.tipo === 'leao' && i.estado !== 'morto') && (
-              <div className="mt-[0.6vmin] flex items-center justify-end gap-[0.8vmin]">
-                <span className="font-pixel text-[1.4vmin] text-[#ffb0c8]">PLATEIA</span>
-                <div className="h-[1vmin] w-[14vmin] rounded-sm bg-black/50">
-                  <div className="h-full rounded-sm transition-[width]" style={{ width: `${Math.min(100, estado.inimigos.find((i) => i.tipo === 'leao')?.plateia ?? 40)}%`, background: 'linear-gradient(90deg, #c0283c, #ffb0c8)' }} />
+            {(() => {
+              const ehChefe = modo === 'chefe' || !!chefe || !!forno || !!arq || !!feito;
+              const gen = historia ? lutadores[0]?.gen : undefined;
+              const total = ehChefe ? 3 : gen?.trocas.length ? gen.fases.length : 0;
+              const agora = ehChefe ? faseChefe : (lutadores[0]?.fase ?? 0);
+              const cortes = ehChefe ? [1 / 3, 2 / 3] : (gen?.trocas ?? []);
+              const fr = Math.max(0, vidaInimigos / vidaMaxInimigos);
+              const cor = modo === 'chefe' || ehChefe ? '#ff3a2a' : '#ff5a3a';
+              return (
+                <>
+                  {/* a barra em pedaços: cada pedaço é uma fase (o pedaço de agora pisca de leve) */}
+                  <div className="relative h-[1.8vmin] overflow-hidden rounded-sm border-[0.25vmin] border-black bg-black/70">
+                    <div className="absolute inset-y-0 left-0 transition-[width] duration-150" style={{ width: `${fr * 100}%`, background: `linear-gradient(${cor}, ${cor}aa)` }} />
+                    {cortes.map((m) => (
+                      <span key={m} className="absolute inset-y-0 block w-[0.35vmin] bg-black" style={{ left: `${m * 100}%` }} />
+                    ))}
+                  </div>
+                  <div className="flex items-center justify-between gap-[0.8vmin]">
+                    {total > 1 ? (
+                      <span className="flex items-center gap-[0.5vmin]">
+                        <span className="font-pixel text-[1.2vmin] text-white/50">FASE</span>
+                        {Array.from({ length: total }, (_, k) => (
+                          <span key={k} className="rounded-sm border-[0.2vmin] px-[0.6vmin] font-pixel text-[1.25vmin] leading-tight" style={{ borderColor: k <= agora ? cor : '#ffffff33', background: k === agora ? cor : k < agora ? `${cor}44` : 'transparent', color: k === agora ? '#fff' : k < agora ? '#ffffffaa' : '#ffffff55' }}>
+                            {['I', 'II', 'III', 'IV', 'V'][k]}
+                          </span>
+                        ))}
+                      </span>
+                    ) : (
+                      <span className="font-pixel text-[1.3vmin] text-white/60">{historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
+                    )}
+                    {/* as etiquetas do que está acontecendo com ele */}
+                    <span className="flex flex-wrap justify-end gap-[0.5vmin]">
+                      {chefe?.garraQuebrada && <span className="rounded-sm bg-[#3a8a2a] px-[0.6vmin] font-pixel text-[1.2vmin] text-white">GARRA QUEBRADA</span>}
+                      {[chefe, forno, arq, feito].some((c) => c && c.estado === 'atordoado') && <span className="rounded-sm bg-[#c8962a] px-[0.6vmin] font-pixel text-[1.2vmin] text-black">CANSADO</span>}
+                    </span>
+                  </div>
+                </>
+              );
+            })()}
+            {/* a PLATEIA do Leão: enche com show (defesa perfeita, esquiva, cenário, grade); cheia, joga flores */}
+            {chefe && chefe.estado !== 'morto' && (
+              <div className="mt-[0.3vmin] flex items-center gap-[0.8vmin] border-t border-white/10 pt-[0.6vmin]">
+                <span className="font-pixel text-[1.25vmin] text-[#ffb0c8]">PLATEIA</span>
+                <div className="flex flex-1 gap-[0.3vmin]">
+                  {Array.from({ length: 10 }, (_, k) => {
+                    const cheio = (chefe.plateia ?? 40) >= (k + 1) * 10;
+                    return <span key={k} className="block h-[1.3vmin] flex-1 rounded-[0.3vmin]" style={{ background: cheio ? (k >= 8 ? '#ff6a9a' : '#c0283c') : '#ffffff1a', boxShadow: cheio && k >= 8 ? '0 0 0.8vmin #ff6a9a' : undefined }} />;
+                  })}
                 </div>
               </div>
             )}
@@ -1072,7 +1159,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
         )}
         {/* a fala de luta, num balão em cima do gladiador */}
         {fala && estado.t < fala.ate && !apresenta && (
-          <div key={fala.n} className="fala-luta pointer-events-none absolute z-40 -translate-x-1/2 whitespace-nowrap rounded border-2 border-black bg-[#f4f0e0] px-[1vmin] py-[0.4vmin] font-pixel text-[1.7vmin] text-[#140c22]" style={{ left: emX(h.x), bottom: emY(h.y + 2.7) }}>
+          <div key={fala.n} className="fala-luta pointer-events-none absolute z-40 -translate-x-1/2 whitespace-nowrap rounded border-2 border-black bg-[#f4f0e0] px-[1vmin] py-[0.4vmin] font-pixel text-[1.7vmin] text-[#140c22]" style={{ left: emX(h.x), bottom: emY(h.y + cx(h.x) + 2.7) }}>
             {fala.texto}
           </div>
         )}
@@ -1171,7 +1258,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
         {/* o começo: escolher a luta */}
         {!modo && (
-          <div className="absolute inset-0 z-[66] flex flex-col items-center justify-center gap-[2.4vmin] bg-black/80 p-[3%] text-center">
+          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[2.4vmin] overflow-y-auto bg-black/80 p-[3%] text-center">
+            <Link to="/coliseu" className="self-start rounded bg-[#c0283c] px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-white shadow-[2px_2px_0_#000]">
+              ◀ SAIR DO PROTÓTIPO
+            </Link>
             <p className="font-pixel text-[4vmin] text-[#f2c14e]">ESCOLHA A LUTA</p>
             <div className="flex flex-wrap justify-center gap-[2vmin]">
               <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>

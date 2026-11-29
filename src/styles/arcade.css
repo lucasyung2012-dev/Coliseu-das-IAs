@@ -2174,3 +2174,14 @@
 /* O aviso do fundo: chega tremendo. */
 .aviso-fundo { animation: aviso-fundo 0.4s ease-out; }
 @keyframes aviso-fundo { 0% { scale: 1.4; opacity: 0; } 60% { scale: 0.95; opacity: 1; } 100% { scale: 1; } }
+
+/* A LUTA DE AÇÃO NA TELA INTEIRA (29/11/2026): na história, a página larga enquanto a luta está aberta.
+   Fica só a barrinha de cima (MENU e o mapa de Roma); no celular deitado (pouca altura) o mapa some. */
+body.luta-acao-aberta { --topo-luta: 3.4rem; }
+body.luta-acao-aberta .coliseu-conteudo { max-width: none; padding: 0.4rem 0.5rem 0.25rem; gap: 0.35rem; }
+body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
+@media (max-height: 520px) {
+  body.luta-acao-aberta { --topo-luta: 2.3rem; }
+  body.luta-acao-aberta .coliseu-conteudo .minimapa { display: none; }
+  body.luta-acao-aberta .coliseu-conteudo { padding-top: 0.2rem; }
+}

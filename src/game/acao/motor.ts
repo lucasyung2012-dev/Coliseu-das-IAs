@@ -3,6 +3,7 @@ import { GLADIADORES_ACAO, type DefGolpe, type Momento, type Quem } from './golp
 import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
 import { CHEFES_ACAO, novoChefeFeito, passoFeito } from './chefesAcao';
 import { FAMILIAS, familiaDe, passoFamilia } from './familias';
+import { arenaDe, chaoNos, SOBE_ANDANDO, type Degrau } from './arenas';
 
 /**
  * Uma coisa do cenário que dá para usar batendo nela. MACHUCA DE FORMA JUSTA (28/11/2026, decidido com o Lucas):
@@ -379,6 +380,10 @@ export interface Memoria {
 
 export interface EstadoAcao {
   t: number;
+  /** A ARENA DESTA LUTA (arenas.ts): a largura, os degraus do chão e o nome do lugar. Sem isso, 20 e chão reto. */
+  largura?: number;
+  degraus?: Degrau[];
+  nomeArena?: string;
   heroi: Heroi;
   inimigos: Inimigo[];
   projeteis: Projetil[];
@@ -441,7 +446,34 @@ function barrisDeAgua(): Adereco[] {
   ];
 }
 
+/**
+ * Põe a luta na ARENA certa: a largura e os degraus. As coisas do cenário e os inimigos foram postos numa arena
+ * de 20; aqui eles vão para o mesmo lugar, proporcional, na arena nova.
+ */
+export function naArena(s: EstadoAcao, chefe: string | undefined): EstadoAcao {
+  const a = arenaDe(chefe, s.tema);
+  const k = a.largura / 20;
+  ARENA.largura = a.largura;
+  return {
+    ...s,
+    largura: a.largura,
+    degraus: a.degraus,
+    nomeArena: a.nome,
+    aderecos: s.aderecos.map((d) => ({ ...d, x: d.def.desenho === 'grade' ? (d.x < 10 ? d.x : a.largura - (20 - d.x)) : d.x * k })),
+    inimigos: s.inimigos.map((i) => ({ ...i, x: i.x * k })),
+  };
+}
+
+/** A altura do chão desta luta em x. */
+export const chaoEm = (s: EstadoAcao, x: number) => chaoNos(s.degraus, x);
+
 export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = 'ondas', qualChefe: QualChefe = 'leao'): EstadoAcao {
+  ARENA.largura = 20;
+  const s = lutaAcaoBase(quem, modo, qualChefe);
+  return modo === 'chefe' ? naArena(s, qualChefe) : s;
+}
+
+function lutaAcaoBase(quem: Quem, modo: 'ondas' | 'chefe', qualChefe: QualChefe): EstadoAcao {
   return {
     t: 0,
     heroi: {
@@ -510,11 +542,12 @@ export function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: nu
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
 export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore'] }): EstadoAcao {
   const s = novaLutaAcao(o.quem, 'ondas');
+  const chefeDaArena = o.inimigos.find((d) => CHEFES_ACAO[d.id] || d.id === 'leao-mecanico' || d.id === 'fornalha' || d.id === 'arquivista')?.id;
   const equipe = o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe];
   const nivelMedio = equipe.reduce((n, q) => n + (o.arvore?.[q]?.nivel ?? 0), 0) / Math.max(1, equipe.length);
   const leviata = equipe.some((q) => o.arvore?.[q]?.poderes.includes('emblema.leviata'));
   const vida = Math.round((o.vida ?? 100) * 1.2 + 6 * nivelMedio + (leviata ? 12 : 0));
-  return {
+  const pronto: EstadoAcao = {
     ...s,
     modo: 'historia',
     equipe: o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe],
@@ -542,6 +575,7 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
       : // o Arquivista precisa de uma LUZ no cenário (ela desfaz as cópias)
         criarAderecos(o.inimigos.some((d) => d.id === 'arquivista') && !ADERECOS[temaDoLugar(o.lugar)].some((a) => a.efeito === 'clarao') ? 'subterraneo' : temaDoLugar(o.lugar)),
   };
+  return naArena(pronto, chefeDaArena);
 }
 
 /** O "tipo de resposta" de cada golpe (a sequência conta como uma resposta só). */
@@ -1703,6 +1737,7 @@ function atirar(s: EstadoAcao, tipo: Projetil['tipo'], dano: number, vel: number
 /** Um passo da luta. `e` é o que está apertado agora. */
 export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (s0.fim) return s0;
+  ARENA.largura = s0.largura ?? 20;
   const dt = s0.t < s0.paradaAte ? dt0 * 0.12 : dt0;
   const s: EstadoAcao = {
     ...s0,
@@ -1858,7 +1893,21 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
   }
   h.vy -= GRAVIDADE * dt;
-  h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + h.vx * dt));
+  {
+    // OS DEGRAUS: o y do gladiador é a altura acima do chão onde ele está. Mudando de chão, ele sobe (se der) ou cai.
+    const x0 = h.x;
+    let x1 = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + h.vx * dt));
+    const c0 = chaoEm(s, x0);
+    const c1 = chaoEm(s, x1);
+    if (c1 > c0 + h.y + SOBE_ANDANDO) {
+      x1 = x0; // a parede do degrau: só pulando
+      h.vx = 0;
+    } else if (c1 !== c0) {
+      h.y = Math.max(0, h.y + c0 - c1);
+      if (h.y > 0) h.noChao = false;
+    }
+    h.x = x1;
+  }
   h.y += h.vy * dt;
   if (h.y <= 0) {
     const caiuForte = h.vy < -12;

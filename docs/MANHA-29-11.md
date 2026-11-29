@@ -120,3 +120,23 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - As falas novas: as de luta, as da chave, as do olho e as do revezamento.
 - Se o revezamento está fácil ou difícil demais. Ele tem 12 coisas e 3 corações, e acelera aos poucos.
 - Se a plateia do Leão enche rápido ou devagar.
+
+## Depois do primeiro teste do Lucas (29/11/2026, tarde)
+
+- **Cada arena do seu jeito** (`src/game/acao/arenas.ts`):
+  - **largura** diferente: o túnel do Arquivista tem 16, o Coliseu 24 e o canal do Aqueduto 26;
+  - **degraus** presos no chão (sobe pulando, desce andando): a tribuna do Fórum, o tombadilho e a proa do navio, os telhados de alturas diferentes, o altar do Templo, a ilha do Coliseu alagado e as caixas do cais.
+- **As paredes aparecem**: a câmera mostra um pedaço da parede no canto, e todo mundo ficou um pouco menor (dá para ver mais da arena).
+- **A plateia de verdade** no Coliseu:
+  - quatro fileiras de gente, as bandeiras e o camarote do Censor;
+  - ela balança e pula quando você dá show, e joga flores quando a barra enche.
+- **A grade do Leão** virou o **portão da jaula dentro da parede**: o arco de pedra, os olhos dos filhotes no escuro e a grade lá em cima. O aviso "GRADE PRONTA" aparece quando o Leão chega perto.
+- **O quadro do inimigo, em cima**:
+  - o nome numa linha;
+  - a barra com as fases em pedaços (I, II, III);
+  - etiquetas como GARRA QUEBRADA e CANSADO;
+  - a barra da plateia em 10 quadradinhos.
+- **O mapinha da arena desenhado**: o nome do lugar, as paredes, os degraus, os portões, as coisas do cenário, você e eles.
+- **Tela inteira na história**: a luta usa a tela toda no iPad. Em cima fica só a barrinha do MENU e do mapa de Roma, e no celular deitado o mapa some.
+- **Sair do protótipo**: botão SAIR na luta e "SAIR DO PROTÓTIPO" na escolha da luta.
+- **Roma**: um botão só, de dia ou de noite conforme a história (no Ato 4 é de noite), e ninguém nasce em cima do gladiador.

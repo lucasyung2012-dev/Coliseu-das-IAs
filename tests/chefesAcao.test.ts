@@ -16,6 +16,8 @@ function arena(id: string, f: Partial<Inimigo> = {}, x = 12, hx = 8): EstadoAcao
   return { ...s, heroi: { ...s.heroi, x: hx }, inimigos: [{ ...novoChefeFeito(id, x, 'chefe', 0), ...f }] };
 }
 const chefe = (s: EstadoAcao) => s.inimigos.find((i) => i.id === 'chefe')!;
+/** Onde está a coisa do cenário (cada arena tem a sua largura: as coisas vão junto, proporcionais). */
+const ondeEsta = (id: string, desenho: string) => novaLutaAcao('cassius', 'chefe', id).aderecos.filter((a) => a.def.desenho === desenho).map((a) => a.x);
 /** Força o próximo golpe: o nome tem que estar na ordem da fase. */
 function proximo(id: string, golpe: string, fase = 0): Partial<Inimigo> {
   const ordem = CHEFES_ACAO[id]!.ordem[fase]!;
@@ -158,8 +160,9 @@ describe('os chefões do mar', () => {
     expect(s.projeteis.some((p) => p.tipo === 'onda') || s.heroi.vida < s.heroi.vidaMax).toBe(true);
   });
   it('Feitor: bater no tambor quebra o ritmo e ele cansa', () => {
-    // tambor em 16: o herói em 15 olhando para a direita
-    let s = arena('feitor-tambor', { estado: 'anda', estadoAte: 99 }, 6, 15);
+    // o herói logo à esquerda do tambor, olhando para a direita
+    const tx = ondeEsta('feitor-tambor', 'tambor')[0]!;
+    let s = arena('feitor-tambor', { estado: 'anda', estadoAte: 99 }, 6, tx - 1);
     s = { ...s, heroi: { ...s.heroi, dir: 1 } };
     s = rodar(tocar(s), {}, 0.2);
     expect(chefe(s).estado).toBe('atordoado');
@@ -218,8 +221,9 @@ describe('os chefões da noite', () => {
     expect(s.eventos.some((ev) => ev.tipo === 'bateu') || chefe(s).estado === 'atordoado').toBe(true);
   });
   it('Guardião: a comporta devolve o jato e ele cansa', () => {
-    // comporta em 4: o herói em 3 olhando para a direita, o jato vem
-    let s = arena('guardiao-aqueduto', proximo('guardiao-aqueduto', 'jato'), 14, 3);
+    // o herói logo à esquerda da comporta, olhando para a direita; o jato vem
+    const cx = ondeEsta('guardiao-aqueduto', 'comporta')[0]!;
+    let s = arena('guardiao-aqueduto', proximo('guardiao-aqueduto', 'jato'), 14 * 1.3, cx - 1);
     s = rodar(s, {}, 1.2);
     expect(chefe(s).varre).toBeDefined();
     s = { ...s, heroi: { ...s.heroi, dir: 1 } };
@@ -255,8 +259,9 @@ describe('os chefões finais', () => {
     s = rodar(tocar(s), {}, 0.2);
     expect(chefe(s).vida).toBe(CHEFES_ACAO['gigante-sombras']!.vida);
     expect(s.eventos.some((ev) => ev.tipo === 'escuro')).toBe(true);
-    let l = arena('gigante-sombras', { estado: 'atordoado', estadoAte: 99 }, 9, 8);
-    l = { ...l, aderecos: l.aderecos.map((a) => (a.x === 10 ? { ...a, luzAte: 99 } : a)) };
+    const meio = ondeEsta('gigante-sombras', 'espelho').sort((a, b) => Math.abs(a - 12) - Math.abs(b - 12))[0]!;
+    let l = arena('gigante-sombras', { estado: 'atordoado', estadoAte: 99 }, meio - 1, meio - 2);
+    l = { ...l, aderecos: l.aderecos.map((a) => (a.x === meio ? { ...a, luzAte: 99 } : a)) };
     l = rodar(tocar(l), {}, 0.2);
     expect(chefe(l).vida).toBeLessThan(CHEFES_ACAO['gigante-sombras']!.vida);
   });
@@ -322,11 +327,12 @@ describe('cada chefão com golpes só dele (29/11/2026)', () => {
     expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
   });
   it('Gigante: a sombra que engole deixa só perto dos espelhos', () => {
-    let s = arena('gigante-sombras', proximo('gigante-sombras', 'circulos'), 14, 10.2);
+    const espelhos = ondeEsta('gigante-sombras', 'espelho');
+    let s = arena('gigante-sombras', proximo('gigante-sombras', 'circulos'), 16, espelhos[1]! + 0.2);
     s = rodar(s, {}, 0.8);
     const alvos = chefe(s).alvos ?? [];
     expect(alvos.length).toBeGreaterThanOrEqual(5);
-    expect(alvos.every((x) => Math.abs(x - 10) >= 1.7)).toBe(true);
+    expect(alvos.every((x) => espelhos.every((e) => Math.abs(x - e) >= 1.7))).toBe(true);
   });
 });
 

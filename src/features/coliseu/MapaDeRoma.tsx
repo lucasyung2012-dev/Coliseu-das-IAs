@@ -837,7 +837,8 @@ export function MapaDeRoma({ estado, titulo, roma, total, entrar, onEntrar, onLu
           )}
           {onRuasNoite && estado.juntos && (
             <button type="button" onClick={onRuasNoite} className="pointer-events-auto mt-1 w-full border-2 border-[#3a2412] bg-[#1a2450] px-2 py-1.5 font-pixel text-[8px] text-[#f4f0d8] shadow-[2px_2px_0_#000] sm:text-[9px]">
-              ROMA À NOITE (RONDAS E FORAGIDOS)
+              ANDAR POR ROMA À NOITE
+              <span className="block text-[7px] opacity-80 sm:text-[8px]">FUJA DAS RONDAS E ACHE OS FORAGIDOS</span>
             </button>
           )}
         </div>

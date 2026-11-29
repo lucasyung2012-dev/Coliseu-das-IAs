@@ -551,13 +551,15 @@ export default function ColiseuHistoria() {
               tocar('clique');
               setMapaAberto(false);
             }}
-            onRuas={() => {
+            // UM BOTÃO SÓ (29/11/2026, o Lucas: "como assim andar pelas ruas e Roma à noite? não entendi"): Roma
+            // é de dia ou de noite conforme a história. No Ato 4 (A Marca do Olho, Roma à noite) é de noite.
+            onRuas={save.capitulo === 4 ? undefined : () => {
               desbloquear();
               tocar('passos');
               const e = estadoRoma(save.capitulo, save.cena);
               setRuas({ inicio: e.atual, semente: Date.now() % 100000 });
             }}
-            onRuasNoite={() => {
+            onRuasNoite={save.capitulo !== 4 ? undefined : () => {
               desbloquear();
               tocar('passos');
               const e = estadoRoma(save.capitulo, save.cena);

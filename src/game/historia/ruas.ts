@@ -146,7 +146,10 @@ export function mundoDasRuas(o: OpcoesRuas): Mundo {
       ruas.push([x, y]);
     }),
   );
-  const escolhe = () => ruas[Math.floor(r() * ruas.length)] ?? [PORTAS.coliseu[0], PORTAS.coliseu[1] + 1];
+  // ninguém nasce em cima de você: o povo fica a pelo menos 4 ladrilhos de onde você começa (29/11/2026)
+  const [sx, sy] = PORTAS[o.inicio];
+  const longeDoInicio = ruas.filter(([x, y]) => Math.hypot(x - sx, y - (sy + 1)) >= 4);
+  const escolhe = () => longeDoInicio[Math.floor(r() * longeDoInicio.length)] ?? ruas[Math.floor(r() * ruas.length)] ?? [PORTAS.coliseu[0], PORTAS.coliseu[1] + 1];
   // As portas: tocar nelas entra no lugar (o Ludus é a casa de vocês).
   const coisas: Coisa[] = (Object.keys(PORTAS) as BairroId[]).map((b) => {
     const nome = BAIRROS.find((x) => x.id === b)?.nome ?? '';
