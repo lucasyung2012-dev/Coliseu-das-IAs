@@ -4,7 +4,7 @@ Tudo foi feito no branch `noite` e ainda **não está no site**: para mandar, o 
 
 Como não deu para usar o GitHub, conferi tudo aqui mesmo, no navegador do app:
 - a checagem de tipos (o mesmo TypeScript do GitHub);
-- os testes (559 passando, 0 falhando);
+- os testes (565 passando, 0 falhando);
 - uma prévia do jogo inteiro rodando, para ver as telas (os saves dessa prévia ficam separados e não tocam no seu save).
 
 ## 1. Cada chefão feito à mão (os 15 que faltavam)
@@ -80,6 +80,17 @@ Tinha uns 120 emojis no app, a maior parte no Arcade. Agora todo emoji vira um �
 - O aviso no meio da arena quebra a linha em celular estreito.
 - Os sons da entrada não vazam mais para a tela seguinte.
 - Com teclado, o espaço não atrapalha mais a tela do fim.
+
+## 8. Modo História revisado (problemas que já existiam antes, achados na revisão)
+
+- **Pausa:** a luta de ação agora para com o MENU, com o mapa aberto, com Roma à noite por cima e com o celular em pé. Antes ela continuava rodando por trás, e você voltava caído.
+- **Peças:** quando a história avançava logo depois de uma luta comum sem falas no fim, as peças ganhas se perdiam. Agora não se perdem mais.
+- **Entrada:** não repete quando entram inimigos no meio da luta (os escudeiros do Pretor, os pedaços da sucata).
+- **Sons:** pular a entrada também cala os sons dela.
+- **Ronda:** depois da luta com a ronda, o gladiador não sai mais andando sozinho.
+- **Inimigo invisível:** um inimigo que mergulhou ou sumiu e depois ficou tonto aparece de novo.
+- **MENU:** fica por cima de Roma à noite.
+- **Seu save:** uma regra antiga de mudança de ordem dos saves nunca vai mexer num save da história única como o seu. Ele continua no Ato 4, cena 51.
 
 ## O que precisa de você
 
