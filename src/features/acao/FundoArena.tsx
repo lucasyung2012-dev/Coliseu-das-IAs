@@ -135,21 +135,111 @@ const VISUAIS: Record<TemaArena, Visual> = {
   },
 };
 
+/**
+ * A PROFUNDIDADE, NO ESTILO DO HOLLOW KNIGHT (29/11/2026, o Lucas: "o cenário atrás, a profundidade"): o horizonte
+ * bem lá longe (anda quase nada), os detalhes perto da parede (estandartes, tochas com a luz tremendo, lampiões,
+ * estátuas, correntes), neblina no chão, poeira no ar, raios de luz nos lugares fechados e, NA FRENTE dos lutadores,
+ * silhuetas escuras que passam mais rápido que a câmera (é isso que dá a sensação de estar "dentro").
+ */
+type Detalhe = 'estandarte' | 'tocha' | 'lampiao' | 'estatua' | 'corrente' | 'caixas' | 'arco';
+type Frente = 'coluna' | 'corrente' | 'folhagem' | 'corda' | 'grade' | 'estalactite';
+const PROFUNDO: Record<TemaArena, { horizonte: string; morro: boolean; detalhe: Detalhe; cor: string; luz: string; neblina: string; poeira: string; raios?: boolean; frente: Frente }> = {
+  ludus: { horizonte: '#3a2a3a', morro: true, detalhe: 'estandarte', cor: '#c0283c', luz: '#ff9a3a', neblina: '#c87a5a33', poeira: '#f4d8a0', frente: 'folhagem' },
+  coliseu: { horizonte: '#1a0e1a', morro: false, detalhe: 'tocha', cor: '#c0283c', luz: '#ff8a3a', neblina: '#4a203055', poeira: '#ffcf8a', raios: true, frente: 'coluna' },
+  biblioteca: { horizonte: '#140a08', morro: false, detalhe: 'tocha', cor: '#8a2a2a', luz: '#ff9a3a', neblina: '#5a2a1444', poeira: '#ffb04a', raios: true, frente: 'corrente' },
+  porto: { horizonte: '#2a1a3a', morro: true, detalhe: 'caixas', cor: '#8a5a2a', luz: '#ffd86a', neblina: '#8ab0d044', poeira: '#e8f0ff', frente: 'corda' },
+  navio: { horizonte: '#0a1428', morro: false, detalhe: 'lampiao', cor: '#3a2410', luz: '#ffd86a', neblina: '#2a4a7a55', poeira: '#c8e0ff', frente: 'corda' },
+  telhados: { horizonte: '#0e0a1a', morro: false, detalhe: 'lampiao', cor: '#5a2a22', luz: '#ffcf6a', neblina: '#2a1a4044', poeira: '#fff8d0', frente: 'grade' },
+  subterraneo: { horizonte: '#080606', morro: false, detalhe: 'tocha', cor: '#3a3430', luz: '#ff8a3a', neblina: '#2a242055', poeira: '#c8b8a0', raios: true, frente: 'estalactite' },
+  rua: { horizonte: '#100c1c', morro: false, detalhe: 'lampiao', cor: '#2a2a34', luz: '#ffd86a', neblina: '#3a304844', poeira: '#ffe8b0', frente: 'grade' },
+  forum: { horizonte: '#a8c0d8', morro: true, detalhe: 'estatua', cor: '#e8e0d0', luz: '#fff8e0', neblina: '#ffffff33', poeira: '#ffffff', frente: 'coluna' },
+  templo: { horizonte: '#3a2408', morro: false, detalhe: 'estatua', cor: '#c8962a', luz: '#fff0a8', neblina: '#8a5a1a44', poeira: '#fff0a8', raios: true, frente: 'coluna' },
+  aqueduto: { horizonte: '#6a6a9a', morro: true, detalhe: 'arco', cor: '#a8968a', luz: '#ffd8a0', neblina: '#8ad0ff33', poeira: '#ffffff', frente: 'folhagem' },
+};
+
+function DesenhoDetalhe({ tipo, cor, luz, t, k }: { tipo: Detalhe; cor: string; luz: string; t: number; k: number }) {
+  const treme = 0.85 + 0.15 * Math.sin(t * 13 + k * 2.1) + 0.08 * Math.sin(t * 31 + k);
+  switch (tipo) {
+    case 'estandarte':
+      return (
+        <>
+          <span className="absolute left-1/2 top-0 block h-[8%] w-[120%] -translate-x-1/2 bg-[#3a2410]" />
+          <span className="absolute left-[10%] top-[8%] block h-[60%] w-[80%]" style={{ background: cor, clipPath: 'polygon(0 0, 100% 0, 100% 100%, 50% 85%, 0 100%)', transform: `skewX(${Math.sin(t * 1.5 + k) * 4}deg)` }} />
+          <span className="absolute left-[38%] top-[25%] block h-[12%] w-[24%] rounded-full bg-[#f2c14e]" />
+        </>
+      );
+    case 'tocha':
+    case 'lampiao':
+      return (
+        <>
+          {/* a luz na parede: treme como fogo de verdade */}
+          <span className="absolute left-1/2 top-[18%] block aspect-square w-[520%] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ background: `radial-gradient(circle, ${luz}55, ${luz}18 40%, transparent 70%)`, opacity: treme }} />
+          <span className="absolute left-[40%] top-[22%] block h-[40%] w-[20%] bg-[#3a2410]" />
+          {tipo === 'tocha' ? (
+            <span className="absolute left-1/2 top-[6%] block h-[18%] w-[45%] -translate-x-1/2 rounded-[50%_50%_40%_40%]" style={{ background: `radial-gradient(circle at 50% 70%, #fff6c0, ${luz} 50%, #c0283c)`, transform: `scaleY(${treme}) scaleX(${2 - treme})` }} />
+          ) : (
+            <span className="absolute left-1/2 top-[8%] block h-[16%] w-[50%] -translate-x-1/2 rounded-sm border-2 border-[#1a1018]" style={{ background: luz, opacity: treme }} />
+          )}
+        </>
+      );
+    case 'estatua':
+      return (
+        <>
+          <span className="absolute bottom-0 left-[15%] block h-[18%] w-[70%]" style={{ background: cor, filter: 'brightness(0.8)' }} />
+          <span className="absolute bottom-[18%] left-[30%] block h-[45%] w-[40%] rounded-t-full" style={{ background: cor }} />
+          <span className="absolute bottom-[60%] left-[36%] block aspect-square w-[28%] rounded-full" style={{ background: cor }} />
+        </>
+      );
+    case 'corrente':
+      return <span className="absolute left-1/2 top-0 block h-[70%] w-[12%] -translate-x-1/2" style={{ backgroundImage: 'repeating-linear-gradient(#5a5e6a 0 6px, #2a2a34 6px 9px)', transform: `rotate(${Math.sin(t + k) * 3}deg)`, transformOrigin: 'top' }} />;
+    case 'caixas':
+      return (
+        <>
+          <span className="absolute bottom-0 left-0 block h-[28%] w-[70%] border-2 border-black/50" style={{ background: cor }} />
+          <span className="absolute bottom-[28%] left-[15%] block h-[22%] w-[55%] border-2 border-black/50" style={{ background: cor, filter: 'brightness(1.2)' }} />
+        </>
+      );
+    default:
+      return <span className="absolute inset-x-[-40%] top-0 block h-[60%]" style={{ background: `radial-gradient(ellipse at 50% 100%, transparent 0 48%, ${cor} 49%)` }} />;
+  }
+}
+
 /** O fundo inteiro: céu, lá longe, o meio (com profundidade) e o chão. */
 export function FundoArena({ tema, cam, vista, t, chuva, fogo }: { tema: TemaArena; cam: number; vista: number; t: number; chuva?: boolean; fogo?: boolean }) {
   const v = VISUAIS[tema];
+  const p = PROFUNDO[tema];
   return (
-    <>
+    <div className="absolute inset-0 overflow-hidden">
       <div className="absolute inset-0" style={{ background: v.ceu }} />
+      {/* o horizonte bem lá longe: morros (ou a cidade) que quase não andam */}
+      <svg viewBox="0 0 400 100" preserveAspectRatio="none" className="pointer-events-none absolute inset-x-0 top-[26%] h-[30%] w-[200%]" style={{ transform: `translateX(${-cam * 0.6}%)` }} aria-hidden>
+        <path d={p.morro ? 'M0 100 L0 60 Q30 30 60 55 T130 45 T200 60 T270 40 T340 58 T400 50 L400 100 Z' : 'M0 100 L0 55 L20 55 L20 35 L34 35 L34 50 L60 50 L60 25 L70 20 L80 25 L80 52 L110 52 L110 38 L140 38 L140 58 L170 58 L170 30 L190 30 L190 48 L230 48 L230 22 L245 15 L260 22 L260 50 L300 50 L300 36 L330 36 L330 56 L360 56 L360 28 L380 28 L380 52 L400 52 L400 100 Z'} fill={p.horizonte} />
+      </svg>
       <div className="absolute inset-x-0 top-[22%] h-[38%]" style={{ ...v.longe, backgroundPosition: `${-cam * 3}% 0` }} />
+      {/* raios de luz entrando (nos lugares fechados) */}
+      {p.raios && [0.15, 0.45, 0.78].map((x, k) => (
+        <span key={`raio-${k}`} className="pointer-events-none absolute top-0 block h-[85%] w-[9%]" style={{ left: `${((x * 26 - cam * 0.3) % 26) * (100 / 26) + 5}%`, background: `linear-gradient(${p.luz}22, transparent 85%)`, transform: 'skewX(-18deg)', opacity: 0.6 + 0.25 * Math.sin(t * 0.7 + k) }} aria-hidden />
+      ))}
       {Array.from({ length: 9 }, (_, k) => k * 3.2).map((x, k) => (
         <div key={x} className="absolute bottom-[17%] h-[58%]" style={{ width: `${(0.5 / vista) * 100}%`, left: `${((x - cam * 0.6) / vista) * 100}%` }}>
           {v.meio(k)}
         </div>
       ))}
+      {/* os detalhes perto da parede: andam quase junto com o chão */}
+      {Array.from({ length: 6 }, (_, k) => k * 4.6 + 2.2).map((x, k) => (
+        <div key={`det-${x}`} className="pointer-events-none absolute bottom-[17%] h-[46%]" style={{ width: `${(0.55 / vista) * 100}%`, left: `${((x - cam * 0.85) / vista) * 100}%` }} aria-hidden>
+          <DesenhoDetalhe tipo={p.detalhe} cor={p.cor} luz={p.luz} t={t} k={k} />
+        </div>
+      ))}
       <div className="absolute inset-x-0 bottom-0 h-[19%]" style={{ background: v.chao }} />
       {v.riscos && <div className="absolute inset-x-0 bottom-0 h-[19%] opacity-60" style={{ backgroundImage: v.riscos, backgroundPosition: `${-cam * 10}% 0` }} />}
       <div className="absolute inset-x-0 bottom-[17%] h-[2%] bg-black/25" />
+      {/* a neblina no chão, andando devagar */}
+      <div className="pointer-events-none absolute inset-x-0 bottom-[10%] h-[22%]" style={{ backgroundImage: `radial-gradient(ellipse at 20% 60%, ${p.neblina}, transparent 60%), radial-gradient(ellipse at 70% 50%, ${p.neblina}, transparent 55%)`, backgroundSize: '60% 100%', backgroundPosition: `${(t * 2 - cam * 4) % 100}% 0`, zIndex: 6 }} aria-hidden />
+      {/* a poeira no ar */}
+      {Array.from({ length: 14 }, (_, k) => (
+        <span key={`po-${k}`} className="pointer-events-none absolute block aspect-square w-[0.5%] min-w-[2px] rounded-full" style={{ left: `${(k * 41 + 7 + Math.sin(t * 0.4 + k) * 3) % 100}%`, top: `${(k * 23 + 11 + t * (2 + (k % 3))) % 70 + 8}%`, background: p.poeira, opacity: 0.25 + 0.2 * Math.sin(t + k), zIndex: 6 }} aria-hidden />
+      ))}
       {/* a chuva da tempestade e o fogo da biblioteca */}
       {chuva && <div className="pointer-events-none absolute inset-0 z-[5]" style={{ backgroundImage: 'repeating-linear-gradient(100deg, #0000 0 18px, #9fc8ff55 18px 19px)', backgroundPosition: `${t * 120}px ${t * 600}px`, opacity: 0.7 }} />}
       {fogo && (
@@ -160,6 +250,29 @@ export function FundoArena({ tema, cam, vista, t, chuva, fogo }: { tema: TemaAre
           ))}
         </>
       )}
-    </>
+    </div>
+  );
+}
+
+/** NA FRENTE DOS LUTADORES: silhuetas escuras que passam mais rápido que a câmera (a sensação de estar dentro). */
+export function FrenteArena({ tema, cam, vista, t }: { tema: TemaArena; cam: number; vista: number; t: number }) {
+  const tipo = PROFUNDO[tema].frente;
+  return (
+    <div className="pointer-events-none absolute inset-0 overflow-hidden">
+      {Array.from({ length: 4 }, (_, k) => k * 8 + 3).map((x, k) => {
+        const left = `${((x - cam * 1.35) / vista) * 100}%`;
+        const base = 'pointer-events-none absolute block';
+        const sombra: CSSProperties = { left, zIndex: 34, filter: 'blur(1px)', opacity: 0.7 };
+        if (tipo === 'corrente' || tipo === 'estalactite' || tipo === 'corda')
+          return (
+            <span key={k} className={base} style={{ ...sombra, top: 0, width: `${(tipo === 'estalactite' ? 1.4 : 0.35) * (100 / vista)}%`, height: `${12 + (k % 2) * 8}%`, background: tipo === 'estalactite' ? '#050304' : tipo === 'corda' ? '#1a1008' : 'repeating-linear-gradient(#0a0a0e 0 8px, #000 8px 12px)', clipPath: tipo === 'estalactite' ? 'polygon(0 0, 100% 0, 50% 100%)' : undefined, transform: tipo === 'estalactite' ? undefined : `rotate(${Math.sin(t * 0.8 + k) * 4}deg)`, transformOrigin: 'top' }} aria-hidden />
+          );
+        if (tipo === 'folhagem')
+          return <span key={k} className={base} style={{ ...sombra, bottom: 0, width: `${2.4 * (100 / vista)}%`, height: '15%', background: 'radial-gradient(ellipse at 30% 100%, #06100a 40%, transparent 41%), radial-gradient(ellipse at 70% 100%, #06100a 45%, transparent 46%)', transform: `skewX(${Math.sin(t * 1.2 + k) * 5}deg)` }} aria-hidden />;
+        if (tipo === 'grade')
+          return <span key={k} className={base} style={{ ...sombra, bottom: 0, width: `${1.6 * (100 / vista)}%`, height: '16%', backgroundImage: 'repeating-linear-gradient(90deg, #050308 0 5px, transparent 5px 16px)', borderTop: '6px solid #050308' }} aria-hidden />;
+        return <span key={k} className={base} style={{ ...sombra, bottom: 0, width: `${0.9 * (100 / vista)}%`, height: `${14 + (k % 2) * 6}%`, background: 'linear-gradient(90deg, #050304, #120c10 50%, #050304)', clipPath: 'polygon(0 100%, 0 12%, 30% 0, 60% 8%, 100% 3%, 100% 100%)' }} aria-hidden />;
+      })}
+    </div>
   );
 }

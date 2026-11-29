@@ -10,7 +10,7 @@ import type { Expressao } from '@/ui/pixel/expressoes';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
-import { FundoArena } from './FundoArena';
+import { FrenteArena, FundoArena } from './FundoArena';
 import { DesenhoAdereco } from './Aderecos';
 import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
 import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada';
@@ -674,10 +674,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
             return (
               <div key={a.id} className="absolute" style={{ left: emX(a.x), bottom: emY(0), width: larg(largura), translate: '-50% 0', zIndex: 9, opacity: pronto || armado ? 1 : 0.35, filter: armado ? `drop-shadow(0 0 1.4vmin #ff3a3a) brightness(${Math.floor(t * 14) % 2 ? 2 : 1})` : perto ? 'drop-shadow(0 0 1.2vmin #f2c14e)' : undefined }}>
                 {a.luzAte !== undefined && a.luzAte > t && <span className="pointer-events-none absolute bottom-0 left-1/2 block aspect-square -translate-x-1/2 translate-y-1/3 rounded-full" style={{ width: `${(3.5 * 2 * 100) / largura}%`, background: 'radial-gradient(circle, #fff6c088, #ffe08a33 50%, transparent 70%)' }} />}
-                <DesenhoAdereco desenho={a.def.desenho} />
+                <div style={{ transformOrigin: a.rolando ? '50% 60%' : 'bottom center', rotate: a.rolando ? `${(a.x - (a.origem ?? a.x)) * 110}deg` : armado && a.def.efeito === 'cai' && a.armadoAte !== undefined ? `${Math.sign((a.centro ?? a.x) - a.x || 1) * Math.min(1, Math.max(0, 1 - (a.armadoAte - t) / 0.9)) * 28}deg` : undefined }}>
+                  <DesenhoAdereco desenho={a.def.desenho} />
+                </div>
+                {a.rolando && <span className="pointer-events-none absolute -bottom-[4%] block h-[14%] w-[60%] rounded-full bg-[#c8a878]/50 blur-[2px]" style={{ [a.rolando.vx > 0 ? 'right' : 'left']: '70%' }} />}
                 {perto && (
                   <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-[0.6vmin] font-pixel text-[1.4vmin] text-[#f2c14e]">
-                    {a.def.nome}: BATA!{a.def.efeito === 'agua' ? ' PERTO DELA' : ''}{a.def.efeito === 'tambor' ? ' (QUEBRA O RITMO)' : ''}{a.def.efeito === 'comporta' ? ' (DEVOLVE O JATO)' : ''}{a.def.efeito === 'explode' || a.def.efeito === 'cai' ? ' E SAIA DE PERTO' : ''}{h.quem === 'octavius' ? ' (x2)' : ''}
+                    {a.def.nome}: BATA!{a.def.efeito === 'agua' ? ' PERTO DELA' : ''}{a.def.efeito === 'tambor' ? ' (QUEBRA O RITMO)' : ''}{a.def.efeito === 'comporta' ? ' (DEVOLVE O JATO)' : ''}{a.def.efeito === 'explode' || a.def.efeito === 'cai' ? ' E SAIA DE PERTO' : ''}
                   </span>
                 )}
               </div>
@@ -698,7 +701,34 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
               if (ev.tipo === 'queda') return <span key={ev.id} className="pointer-events-none absolute block rounded-sm border-[0.4vmin] border-black bg-[#8a6a4a]" style={{ left: emX(ev.x), bottom: `${CHAO + Math.max(0, 1 - k * 3) * 70}%`, width: larg(1.2), height: '9%', translate: '-50% 0', zIndex: 32 }} />;
               return <span key={ev.id} className="pointer-events-none absolute block rounded-full" style={{ left: emX(ev.x), bottom: emY(0.6), width: larg(4.4 * (0.4 + k)), aspectRatio: '1', translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c0, #ff8a3a 40%, #c0283c88 65%, transparent 70%)', opacity: 1 - k, zIndex: 32 }} />;
             })}
+          {/* O FUNDO QUE MEXE NA LUTA: as marcas de onde vai cair e o corredor que atravessa a arena */}
+          {(() => {
+            const ev = estado.fundo?.atual;
+            if (!ev) return null;
+            const avisando = t < ev.em;
+            if (ev.tipo === 'chuva')
+              return (ev.alvos ?? []).map((x, k) => (
+                <span key={`fundo-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-dashed border-[#ff8a3a]" style={{ left: emX(x), bottom: emY(0), width: larg(2.2), translate: '-50% 50%', background: '#ff5a2a33', opacity: 0.45 + 0.55 * Math.abs(Math.sin(t * 12)), zIndex: 8 }} />
+              ));
+            const c = ev.corredor;
+            if (!c) return null;
+            if (avisando) {
+              const daEsquerda = c.vx > 0;
+              return <span className="fundo-seta pointer-events-none absolute z-30 block font-pixel text-[6vmin] text-[#ff5a2a]" style={{ [daEsquerda ? 'left' : 'right']: '2%', bottom: emY(0.6), opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 10)) }}>{daEsquerda ? '▶▶' : '◀◀'}</span>;
+            }
+            const vira = c.vx < 0 ? 'scaleX(-1)' : undefined;
+            return (
+              <div className="pointer-events-none absolute" style={{ left: emX(c.x), bottom: emY(0), width: larg(ev.forma === 'onda' ? 2.6 : 1.9), translate: '-50% 0', zIndex: 19 }}>
+                {ev.forma === 'leao' && <div style={{ transform: vira }}><SpriteInimigo e={sprites.leao} /></div>}
+                {ev.forma === 'onda' && <span className="block aspect-[2/1] w-full rounded-t-[80%_100%]" style={{ background: 'linear-gradient(#e8f6ff, #4aa0e0 30%, #1a5a9a)', transform: vira, clipPath: 'polygon(0 100%, 0 40%, 30% 10%, 60% 0, 80% 20%, 70% 35%, 100% 30%, 100% 100%)' }} />}
+                {ev.forma === 'carroca' && <div style={{ transform: vira }}><Icone nome="carroca" className="w-full" /></div>}
+                {[1, 2, 3].map((k) => <span key={k} className="absolute bottom-0 block aspect-square rounded-full bg-[#c8a878]/50" style={{ width: `${30 - k * 5}%`, [c.vx > 0 ? 'right' : 'left']: `${90 + k * 15}%`, opacity: 0.6 - k * 0.15 }} />)}
+              </div>
+            );
+          })()}
           {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
+          {/* na frente de todo mundo: as silhuetas que dão profundidade */}
+          <FrenteArena tema={estado.tema} cam={cam} vista={vista} t={t} />
 
           {/* rastro da investida e da esquiva */}
           {(t < h.esquivaAte || (g?.avanco && ativo)) &&
@@ -1014,6 +1044,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
         {fala && estado.t < fala.ate && !apresenta && (
           <div key={fala.n} className="fala-luta pointer-events-none absolute z-40 -translate-x-1/2 whitespace-nowrap rounded border-2 border-black bg-[#f4f0e0] px-[1vmin] py-[0.4vmin] font-pixel text-[1.7vmin] text-[#140c22]" style={{ left: emX(h.x), bottom: emY(h.y + 2.7) }}>
             {fala.texto}
+          </div>
+        )}
+        {/* o aviso do fundo: o que vai acontecer (pule ou saia das marcas) */}
+        {estado.fundo?.atual && t < estado.fundo.atual.em && !estado.fim && (
+          <div className="aviso-fundo pointer-events-none absolute left-1/2 top-[22%] z-50 -translate-x-1/2 whitespace-nowrap rounded border-2 border-[#ff5a2a] bg-black/80 px-[1.6vmin] py-[0.6vmin] font-pixel text-[2vmin] text-[#ffcf8a]">
+            {estado.fundo.atual.texto}
           </div>
         )}
         {/* quantas peças você já pegou nesta luta */}

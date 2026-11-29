@@ -2170,3 +2170,7 @@
 /* A fala de luta: o balão aparece com um pulinho. */
 .fala-luta { animation: fala-luta 0.3s ease-out; }
 @keyframes fala-luta { from { scale: 0.6; opacity: 0; } to { scale: 1; opacity: 1; } }
+
+/* O aviso do fundo: chega tremendo. */
+.aviso-fundo { animation: aviso-fundo 0.4s ease-out; }
+@keyframes aviso-fundo { 0% { scale: 1.4; opacity: 0; } 60% { scale: 0.95; opacity: 1; } 100% { scale: 1; } }
