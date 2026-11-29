@@ -123,6 +123,22 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
     );
   }
 
+  // Com a luta de ação, a revanche vai direto para a arena de ação.
+  if (lutando && CHEFES[lutando] && lutaAcaoLigada())
+    return (
+      <LutaAcaoHistoria
+        key={`revanche-${lutando}`}
+        lugar={CHEFES[lutando]!.arena.lugar}
+        inimigo={lutando}
+        heroi={heroi}
+        equipe={['cassius', 'octavius', 'helios']}
+        atributos={equipe[heroi as 'cassius'] ?? atributosDoSave(save)}
+        antes={[{ quem: 'brutus', texto: 'REVANCHE! A plateia quer ver de novo. Aqui só vale a nota.', jeito: 'grito' }]}
+        depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver o que a plateia achou desta vez.' }]}
+        onVitoria={(_pecas, nota) => onGravar(guardarNota(save, lutando, nota))}
+        onFim={() => setLutando(null)}
+      />
+    );
   if (lutando && CHEFES[lutando]) {
     const def = CHEFES[lutando]!;
     return (

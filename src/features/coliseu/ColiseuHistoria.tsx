@@ -672,7 +672,9 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
       />
     );
   // Os chefões em duas etapas (22/11/2026): primeiro o mapa (quebrar a armadura), depois o duelo.
-  if (cena.tipo === 'luta' && !cena.treino && CHEFES[cena.inimigo]) {
+  // Com a luta de ação, o chefão vai direto para a arena de ação (com as fases e o cansaço): a corrida antiga
+  // pela arena só existe na luta clássica (o Lucas: "todas as lutas no estilo que a gente fez").
+  if (cena.tipo === 'luta' && !cena.treino && CHEFES[cena.inimigo] && !lutaAcaoLigada()) {
     const chefe = CHEFES[cena.inimigo]!;
     return (
       <ChefaoEmEtapas
@@ -730,7 +732,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         antes={cena.antes}
         depois={cena.depois}
         treino={cena.treino}
-        onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+        onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />
     );

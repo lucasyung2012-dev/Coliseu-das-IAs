@@ -8,7 +8,8 @@ import type { Lugar } from '@/game/historia/roteiro';
 import type { Expressao } from '@/ui/pixel/expressoes';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
-import { CenarioHistoria, Retrato } from '../coliseu/Cenarios';
+import { Retrato } from '../coliseu/Cenarios';
+import { FundoArena, temaDoLugar } from './FundoArena';
 import { SpriteInimigo } from '../coliseu/Luta';
 
 /**
@@ -416,39 +417,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
       <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
-          {lugar && (
-            <div className="absolute inset-[-6%]" style={{ transform: `translateX(${-cam * 0.6}%)` }}>
-              <CenarioHistoria lugar={lugar} />
-            </div>
-          )}
-          {/* céu do fim de tarde */}
-          {!lugar && (<>
-          <div className="absolute inset-0" style={{ background: modo === 'chefe' ? 'linear-gradient(#05040e 0%, #1a1030 50%, #4a2030 100%)' : 'linear-gradient(#1a1440 0%, #5a3a6a 55%, #c87a5a 100%)' }} />
-          {/* no chefão: a plateia do Coliseu lá em cima, mexendo */}
-          {modo === 'chefe' && (
-            <div className="absolute inset-x-0 top-[12%] h-[16%]" style={{ backgroundImage: 'radial-gradient(circle, #e8c8a0 0 1.2px, transparent 1.6px), radial-gradient(circle, #c8786a 0 1.2px, transparent 1.6px)', backgroundSize: '9px 7px, 11px 8px', backgroundPosition: `${-cam * 2 + Math.sin(t * 6) * 2}px 0, ${-cam * 2.5}px 3px`, opacity: 0.6 }} />
-          )}
-          {/* lá longe: o Coliseu (anda devagar) */}
-          <div
-            className="absolute inset-x-0 top-[24%] h-[34%]"
-            style={{
-              backgroundImage: 'repeating-linear-gradient(90deg, #6a4a46 0 7%, #3a2632 7% 9%), linear-gradient(#7a5a4a, #5a3a3a)',
-              backgroundPosition: `${-cam * 3}% 0`,
-              backgroundSize: '50% 100%, 100% 100%',
-              opacity: 0.55,
-            }}
-          />
-          {/* no meio: as colunas do Ludus (andam mais devagar que o chão) */}
-          {Array.from({ length: 9 }, (_, k) => k * 3.2).map((x) => (
-            <div key={x} className="absolute bottom-[17%] h-[58%] rounded-t-sm border-x-2 border-[#5a4030]" style={{ width: larg(0.36), left: `${((x - cam * 0.6) / vista) * 100}%`, background: 'linear-gradient(90deg, #a88a68, #d8b888 40%, #a88a68)' }}>
-              <span className="absolute -top-[4%] left-[-25%] h-[5%] w-[150%] bg-[#c8a878] shadow-[0_2px_0_#5a4030]" />
-              <span className="absolute left-1/2 top-[18%] h-[6%] w-[60%] -translate-x-1/2 rounded-full bg-[#ff9a3a] opacity-80 blur-[2px]" />
-            </div>
-          ))}
-          </>)}
-          {/* o chão (na história, uma faixa escura por cima do cenário, para os pés terem onde pisar) */}
-          <div className="absolute inset-x-0 bottom-0 h-[19%]" style={{ background: lugar ? 'linear-gradient(#0008, #000c)' : 'linear-gradient(#c8a060, #8a6a3a 60%, #5a3e22)' }} />
-          <div className="absolute inset-x-0 bottom-[17%] h-[2%] bg-black/25" />
+          {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
+          <FundoArena tema={modo === 'chefe' ? 'coliseu' : temaDoLugar(lugar)} cam={cam} vista={vista} t={t} chuva={/tempestade/.test(lugar ?? '')} fogo={/chamas/.test(lugar ?? '')} />
 
           {/* a marca do bote: onde o Leão vai cair */}
           {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
