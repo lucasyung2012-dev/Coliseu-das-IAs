@@ -1044,7 +1044,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           {/* O QUADRO DO INIMIGO (29/11/2026, o Lucas: "reformular esse negócio aqui em cima"): o nome grande numa
               linha, a barra de vida com as fases em pedaços (I, II, III) e os estados em etiquetas embaixo. */}
           <div className="flex w-[32%] flex-col gap-[0.6vmin] rounded-lg border border-white/10 bg-black/60 px-[1.2vmin] py-[0.9vmin]">
-            <span className="truncate text-right font-pixel text-[2.1vmin] leading-none text-[#ff8a6a]" style={{ textShadow: '0.2vmin 0.2vmin 0 #000' }}>
+            <span className="truncate text-right font-pixel text-[2.1vmin] leading-[1.6] text-[#ff8a6a]" style={{ textShadow: '0.2vmin 0.2vmin 0 #000' }}>
               {feito ? (INIMIGOS[feito.chefe ?? '']?.nome ?? '').toUpperCase() : arq ? 'O ARQUIVISTA' : forno ? 'A FORNALHA' : modo === 'chefe' || chefe ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}
             </span>
             {(() => {

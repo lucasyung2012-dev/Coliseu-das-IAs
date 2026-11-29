@@ -94,3 +94,7 @@ html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout
 input, textarea, [contenteditable='true'] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button, a, [role='button'] { touch-action: manipulation; }
 .controle-toque, .controle-toque * { touch-action: none; }
+
+/* As maiúsculas com acento (Ã, Â, É...) passam um pouco do topo da letra: texto em pixel que corta o que sobra
+   (truncate) precisa de linha alta, senão o til e o chapéu somem (29/11/2026: "LEAO MECANICO" no quadro do chefão). */
+.font-pixel.truncate { line-height: 1.6; }
