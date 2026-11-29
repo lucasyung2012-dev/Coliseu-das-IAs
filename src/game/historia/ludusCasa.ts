@@ -261,6 +261,18 @@ export function mundoDaCasa({ ato, vencidos, save }: OpcoesCasa): Mundo {
       falas: [
         { quem: 'brutus', texto: 'Treino no boneco, forja no canto, revanche no portão. E o quadro ali tem o desafio de hoje.' },
         { quem: 'brutus', texto: 'O poste do revezamento é novo. Três trocas na hora certa, e eu dou medalha. De bronze, prata ou ouro. Ouro, eu nunca dei.' },
+        // o Brutus lembra dos foragidos que vocês trouxeram de Roma à noite (rascunho)
+        ...((save.roma?.foragidos ?? []).length
+          ? [
+              {
+                quem: 'brutus' as const,
+                texto:
+                  (save.roma?.foragidos ?? []).length >= 6
+                    ? 'Seis foragidos morando no meu Ludus. Seis! ...Tá bom. Eles trabalham melhor que muito gladiador que eu conheço.'
+                    : 'Vocês andam trazendo IA da rua para cá? ...Tudo bem. Ninguém dorme na rua enquanto eu tiver um teto.',
+              },
+            ]
+          : []),
       ],
     },
   ];
