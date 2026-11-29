@@ -151,3 +151,15 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - **O acerto**: um clarão, a estrela do impacto, faíscas para o lado do golpe, pedacinhos de engrenagem caindo e o risco do corte. No golpe forte, a tela pisca e o número sai maior e dourado.
 - **A defesa perfeita**: um anel dourado com estrelas.
 - **O inimigo preparando o golpe**: faíscas da cor do ataque sendo puxadas para ele. Quando ele apanha, solta fumacinha.
+
+## O Arcade em cada aparelho (29/11/2026, tarde)
+
+- **Duelo**:
+  - **computador e iPad**: a partida inteira cabe na altura da tela (arena, cartas e golpe sem rolar);
+  - **celular deitado**: a arena à esquerda; à direita, a ânfora, a manga e o golpe numa linha, com as 4 cartas embaixo;
+  - **celular em pé**: a arena mais alta e as cartas grudadas embaixo;
+  - **2 jogadores no computador** (sem tela de toque): uma arena só e os dois painéis lado a lado, cada um com as suas teclas (1 a 4 e G; 7, 8, 9, 0 e H). No iPad e no celular continua o "frente a frente" com o aparelho na mesa.
+- **Tribunal**:
+  - **celular deitado**: o júri e o tema à esquerda e as cartas à direita, com o botão APRESENTAR CARTA sempre à vista;
+  - **celular em pé**: o botão fica grudado embaixo.
+- Não testei o 2 jogadores no computador jogando de verdade, nem o Duelo online.

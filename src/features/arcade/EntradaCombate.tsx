@@ -85,7 +85,7 @@ export default function EntradaCombate({ modo }: { modo: 'duelo' | 'tribunal' })
   return (
     <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
       <div className="crt-overlay" />
-      <div className={`relative mx-auto flex ${modo === 'duelo' && jogando ? 'max-w-[1600px]' : 'max-w-4xl'} flex-col gap-5 px-4 pb-16 pt-6 sm:px-8`}>
+      <div className={`relative mx-auto flex ${modo === 'duelo' && jogando ? 'pagina-duelo-jogo max-w-[1600px]' : modo === 'tribunal' && jogando ? 'pagina-tribunal-jogo max-w-4xl' : 'max-w-4xl'} flex-col gap-5 px-4 pb-16 pt-6 sm:px-8`}>
         <div className="flex items-center justify-between">
           <Link
             to={voltarPara}

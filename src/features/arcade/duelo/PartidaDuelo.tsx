@@ -300,6 +300,8 @@ export default function PartidaDuelo({
   // Teclado. Jogador 1: segure 1 a 4 para carregar e solte para lançar; G ou espaço = golpe.
   // Jogador 2 (no modo 2 jogadores): 7, 8, 9 e 0 para as cartas; H = golpe.
   const TECLAS_J2 = ['7', '8', '9', '0'];
+  // Aparelho de toque (iPad, celular)? É o que permite o "frente a frente" com o aparelho na mesa.
+  const [mesa] = useState(() => typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);
   useEffect(() => {
     if (pausado || e.fase === 'fim') return;
     const cartaDaTecla = (k: string): [Lado, CartaDuelo] | null => {
@@ -420,7 +422,7 @@ export default function PartidaDuelo({
       />
     );
     const cartas = (
-      <section aria-label={lado === meuLado ? 'Suas cartas' : 'Cartas do Jogador 2'} className={`grid grid-cols-4 ${doisJogadores ? 'gap-1.5' : 'gap-2'}`}>
+      <section aria-label={lado === meuLado ? 'Suas cartas' : 'Cartas do Jogador 2'} className={`dp-cartas grid grid-cols-4 ${doisJogadores ? 'gap-1.5' : 'gap-2'}`}>
         {l.mao.map((carta, i) => {
           const voando = saindo[`${lado}-${i}`];
           return (
@@ -456,7 +458,7 @@ export default function PartidaDuelo({
 
     if (!doisJogadores) {
       return (
-        <div className="grid grid-cols-[auto_1fr_auto] items-stretch gap-2 sm:gap-3">
+        <div className="dp-controles grid grid-cols-[auto_1fr_auto] items-stretch gap-2 sm:gap-3">
           {anfora}
           {cartas}
           <div className="flex flex-col items-center justify-around gap-2">
@@ -533,7 +535,7 @@ export default function PartidaDuelo({
     return (
       <>
         {/* Placar: a vida das duas Tribunas, a rodada e o relógio */}
-        <div className="pixel-box grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2">
+        <div className="dp-placar pixel-box grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-3 py-2">
           <VidaTribuna nome={nomeDe(meu)} cor={cores[meu].cor} vida={e.tribunas[meu]} lado={lados[meu].lado} batida={tribunaBatida(meu)} minha />
           <p className="text-center font-pixel text-[8px] leading-relaxed text-muted sm:text-[10px]">
             {extra ? <span className="piscar text-[rgb(242_193_78)]">⚡ PRORROGAÇÃO</span> : `RODADA ${e.rodada}/${RODADAS}`}
@@ -544,7 +546,7 @@ export default function PartidaDuelo({
         </div>
 
         {/* A arena (no modo 2 jogadores, mais baixa, para caberem as duas na tela) */}
-        <div className={`pixel-box relative w-full overflow-hidden ${doisJogadores ? 'aspect-[4/1]' : 'aspect-[16/9] sm:aspect-[5/2]'}`}>
+        <div className={`dp-arena pixel-box relative w-full overflow-hidden ${doisJogadores ? (mesa ? 'aspect-[4/1]' : 'aspect-[16/9] sm:aspect-[5/2]') : 'aspect-[3/2] sm:aspect-[5/2]'}`}>
           <CenaColiseu corA={cores[meu].cor} corB={cores[outro].cor} viva festa={tribunaBatida('eu') || tribunaBatida('rival')} arena={(inv ? visRival : visEu).arena} tema={inv ? rival : ia} historia={online && inv ? undefined : historiaDe(p, inv ? rival : ia).arena} />
 
           <p className="absolute inset-x-0 top-[3%] z-10 truncate px-3 text-center text-[9px] text-white/80 [text-shadow:1px_1px_0_#000] sm:text-xs">
@@ -712,10 +714,35 @@ export default function PartidaDuelo({
     );
   };
 
+  // 2 JOGADORES NO COMPUTADOR (29/11/2026, o Lucas: "adaptar cada um pro iPad, pro celular, pro computador"):
+  // sem tela de toque não dá para pôr o aparelho na mesa entre os dois. Então uma arena só e os dois painéis lado a
+  // lado, cada um com as suas teclas (Jogador 1: 1 a 4 e G; Jogador 2: 7, 8, 9, 0 e H).
+  if (doisJogadores && !mesa) {
+    return (
+      <div className="duelo-2j-pc flex flex-col gap-3">
+        {tutorial.aberto && <ComoJogar titulo="DUELO" slides={TUTORIAL_DUELO} onFechar={tutorial.fechar} />}
+        <div className="flex justify-end">
+          <BotaoComoJogar onClick={tutorial.abrir} />
+        </div>
+        {cena(false)}
+        <div className="grid grid-cols-2 gap-3">
+          <div className="flex flex-col gap-1">
+            {controles('eu')}
+            <p className="text-center font-pixel text-[9px] text-muted">TECLAS: 1 2 3 4 · GOLPE: G</p>
+          </div>
+          <div className="flex flex-col gap-1">
+            {controles('rival')}
+            <p className="text-center font-pixel text-[9px] text-muted">TECLAS: 7 8 9 0 · GOLPE: H</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="flex flex-col gap-3">
+    <div className={doisJogadores ? 'flex flex-col gap-3' : 'duelo-partida flex flex-col gap-3'}>
       {tutorial.aberto && <ComoJogar titulo="DUELO" slides={TUTORIAL_DUELO} onFechar={tutorial.fechar} />}
-      <div className="flex justify-end">
+      <div className="dp-topo flex justify-end">
         <BotaoComoJogar onClick={tutorial.abrir} />
       </div>
 
@@ -733,7 +760,7 @@ export default function PartidaDuelo({
 
       {/* O Jogador 1 joga do lado de baixo. */}
       {controles(meuLado)}
-      <p className="text-center text-[10px] text-muted sm:text-xs">Toque para lançar · segure até a barrinha encher: +1 de força (custa +1 💧)</p>
+      <p className="dp-dica text-center text-[10px] text-muted sm:text-xs">{mesa ? 'Toque para lançar · segure até a barrinha encher: +1 de força (custa +1 💧)' : 'Clique ou tecla 1 a 4 para lançar · segure até a barrinha encher: +1 de força (custa +1 💧) · G: golpe'}</p>
     </div>
   );
 }

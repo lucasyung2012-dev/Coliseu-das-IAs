@@ -180,11 +180,14 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    // EM CADA APARELHO (29/11/2026): no celular deitado, o júri à esquerda e as cartas à direita; no celular em pé,
+    // o botão de apresentar fica grudado embaixo (arcade.css: .tribunal-partida).
+    <div className="tribunal-partida flex flex-col gap-4">
       {modalTutorial}
-      <div className="flex justify-end">
+      <div className="tp-topo flex justify-end">
         <BotaoComoJogar onClick={tutorial.abrir} />
       </div>
+      <div className="tp-info flex flex-col gap-4">
       {/* Quem é quem: você (verde) contra o rival (vermelho), com a IA e o lado de cada um */}
       <FaixaCombatentes e={e} aparenciaRival={online?.cartaoRival} />
 
@@ -231,6 +234,8 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
           />
         ))}
       </section>
+      </div>
+      <div className="tp-jogo flex flex-col gap-4">
 
       {e.fase === 'escolha' && (
         <>
@@ -280,7 +285,7 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
             ))}
           </section>
 
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <div className="tp-acoes flex flex-wrap items-center justify-between gap-3">
             <button
               type="button"
               onClick={habilidade}
@@ -338,6 +343,7 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
           )}
         </>
       )}
+      </div>
     </div>
   );
 }

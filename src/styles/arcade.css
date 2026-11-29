@@ -2185,3 +2185,56 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
   body.luta-acao-aberta .coliseu-conteudo .minimapa { display: none; }
   body.luta-acao-aberta .coliseu-conteudo { padding-top: 0.2rem; }
 }
+
+/* O DUELO EM CADA APARELHO (29/11/2026, o Lucas: "adaptar cada um pro iPad, pro celular, pro computador").
+   Computador e iPad deitados: a partida inteira cabe na altura da tela (arena e cartas sem rolar).
+   Celular deitado: a arena à esquerda e as cartas (2 por 2) à direita.
+   Celular em pé: a arena mais alta e as cartas grudadas embaixo. */
+.duelo-partida { position: relative; width: 100%; margin-inline: auto; }
+@media (min-width: 640px) and (orientation: landscape) and (min-height: 521px) {
+  .duelo-partida { width: min(100%, calc((100dvh - 11.5rem) * 1.5)); }
+  main .pagina-duelo-jogo { padding-top: 0.75rem; padding-bottom: 0.75rem; gap: 0.6rem; }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main .pagina-duelo-jogo { padding: 0.35rem 0.6rem; gap: 0.3rem; }
+  .pagina-duelo-jogo .duelo-partida {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(15rem, 42%);
+    grid-template-areas: "placar controles" "arena controles" "dica controles";
+    grid-template-rows: auto auto 1fr;
+    align-items: start;
+    column-gap: 0.6rem;
+    row-gap: 0.35rem;
+  }
+  .duelo-partida .dp-topo { position: absolute; right: 0.6rem; top: 0.35rem; z-index: 5; }
+  .duelo-partida .dp-placar { grid-area: placar; padding: 0.2rem 0.5rem; }
+  .duelo-partida .dp-arena { grid-area: arena; }
+  .duelo-partida .dp-dica { grid-area: dica; font-size: 9px; }
+  .pagina-duelo-jogo .duelo-partida .dp-controles { grid-area: controles; align-self: center; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 0.4rem 0.8rem; }
+  .duelo-partida .dp-controles > :nth-child(2) { order: 3; flex-basis: 100%; }
+  .duelo-partida .dp-controles > :nth-child(3) { flex-direction: row; gap: 0.8rem; }
+  .duelo-partida .dp-controles > :nth-child(1), .duelo-partida .dp-controles > :nth-child(3) { zoom: 0.72; }
+  .duelo-partida .dp-cartas { height: calc(100dvh - 8.6rem); }
+  .duelo-partida .dp-cartas > div { min-height: 0; overflow: hidden; }
+  .duelo-partida .dp-topo { display: none; }
+}
+@media (max-width: 639px) and (orientation: portrait) {
+  .duelo-partida { min-height: calc(100dvh - 5.5rem); }
+  .duelo-partida .dp-controles { margin-top: auto; }
+}
+
+/* O TRIBUNAL EM CADA APARELHO (29/11/2026). Celular em pé: o botão de apresentar fica grudado embaixo.
+   Celular deitado: o júri (e o tema) à esquerda, as cartas à direita, rolando só elas. */
+@media (max-width: 639px) and (orientation: portrait) {
+  .tribunal-partida .tp-acoes { position: sticky; bottom: 0; z-index: 10; margin-inline: -0.5rem; padding: 0.5rem; background: rgb(var(--bg) / 0.94); border-top: 2px solid rgb(255 255 255 / 0.1); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main .tribunal-partida { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: 0.6rem; align-items: start; }
+  .tribunal-partida .tp-topo { display: none; }
+  .tribunal-partida .tp-info { gap: 0.5rem; }
+  .tribunal-partida .tp-jogo { max-height: calc(100dvh - 3.2rem); overflow-y: auto; gap: 0.6rem; padding-right: 0.2rem; }
+  .tribunal-partida .tp-acoes { position: sticky; bottom: 0; z-index: 10; padding: 0.4rem 0; background: rgb(var(--bg) / 0.94); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  main .pagina-tribunal-jogo { max-width: none; padding: 0.35rem 0.6rem; gap: 0.3rem; }
+}
