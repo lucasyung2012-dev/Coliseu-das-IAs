@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { EstadoAcao } from '@/game/acao/motor';
 import type { Quem } from '@/game/acao/golpes';
 import { novaLutaHistoria } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
@@ -46,6 +47,7 @@ export function LutaAcaoHistoria({
   quedasAntes = 0,
   onVitoria,
   onFim,
+  arvore,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -61,6 +63,8 @@ export function LutaAcaoHistoria({
   quedasAntes?: number;
   onVitoria?: (pecas: number, nota?: number) => void;
   onFim: () => void;
+  /** Os níveis e poderes da árvore da forja (poderesDe do save). */
+  arvore?: EstadoAcao['arvore'];
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
@@ -112,6 +116,7 @@ export function LutaAcaoHistoria({
           escuro: !!def?.escuro,
           vidaInicial,
           lugar,
+          arvore,
         })
       }
       onCaiu={() => setQuedas((q) => q + 1)}

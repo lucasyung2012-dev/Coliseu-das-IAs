@@ -1,4 +1,5 @@
 import { useMemo, useRef, useState } from 'react';
+import { ganharRara, poderesDe } from '@/game/historia/arvore';
 import { CHEFES } from '@/game/historia/chefoesDefs';
 import { chefoesVencidos } from '@/game/historia/historiaUnica';
 import { INIMIGOS } from '@/game/historia/inimigos';
@@ -127,6 +128,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
   if (lutando && CHEFES[lutando] && lutaAcaoLigada())
     return (
       <LutaAcaoHistoria
+        arvore={poderesDe(save)}
         key={`revanche-${lutando}`}
         lugar={CHEFES[lutando]!.arena.lugar}
         inimigo={lutando}
@@ -135,7 +137,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
         atributos={equipe[heroi as 'cassius'] ?? atributosDoSave(save)}
         antes={[{ quem: 'brutus', texto: 'REVANCHE! A plateia quer ver de novo. Aqui só vale a nota.', jeito: 'grito' }]}
         depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver o que a plateia achou desta vez.' }]}
-        onVitoria={(_pecas, nota) => onGravar(guardarNota(save, lutando, nota))}
+        onVitoria={(_pecas, nota) => onGravar(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0))}
         onFim={() => setLutando(null)}
       />
     );
@@ -150,6 +152,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
         duelo={(quedas) =>
           lutaAcaoLigada() ? (
             <LutaAcaoHistoria
+              arvore={poderesDe(save)}
               lugar={def.arena.lugar}
               inimigo={lutando}
               heroi={heroi}
@@ -159,7 +162,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
               depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver o que a plateia achou desta vez.' }]}
               vidaInicial={def.vidaNoDuelo}
               quedasAntes={quedas}
-              onVitoria={(_pecas, nota) => onGravar(guardarNota(save, lutando, nota))}
+              onVitoria={(_pecas, nota) => onGravar(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0))}
               onFim={() => setLutando(null)}
             />
           ) : (
@@ -174,7 +177,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
             vidaInicial={def.vidaNoDuelo}
             semEntrada
             quedasAntes={quedas}
-            onVitoria={(_pecas, nota) => onGravar(guardarNota(save, lutando, nota))}
+            onVitoria={(_pecas, nota) => onGravar(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0))}
             onFim={() => setLutando(null)}
           />
           )
@@ -183,30 +186,10 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
     );
   }
 
-  const botaoAba = (id: 'patio' | 'revanche', nome: string) => (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={aba === id}
-      onClick={() => {
-        desbloquear();
-        tocar('pagina');
-        setAba(id);
-      }}
-      className={`pixel-box py-2 font-pixel text-[9px] sm:text-[10px] ${aba === id ? 'aba-ativa text-[#f2c14e]' : 'text-[#f4e2b4]/70'}`}
-    >
-      {nome}
-    </button>
-  );
-
   return (
     <div className="flex flex-col gap-2">
-      <div role="tablist" aria-label="Partes do Ludus" className="grid grid-cols-2 gap-2">
-        {botaoAba('patio', 'PÁTIO: TREINO E FORJA')}
-        {botaoAba('revanche', 'ARENA DE REVANCHE')}
-      </div>
-      {aba === 'patio' ? (
-        <>
+      {/* O LUDUS SEM BOTÕES (29/11/2026): tudo é coisa do pátio; o portão de grade abre a arena de revanche por cima */}
+      <>
           {aviso && (
             <button type="button" onClick={() => setAviso(null)} className="border-2 border-[#f2c14e] bg-black/90 p-3 text-center">
               <span className="block font-pixel text-[10px] text-[#f2c14e] sm:text-sm">{aviso.titulo}</span>
@@ -214,7 +197,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
               <span className="mt-1 block text-[10px] text-white/50">toque para fechar</span>
             </button>
           )}
-          <p className="pixel-box flex flex-wrap items-center justify-center gap-x-4 gap-y-1 p-2 font-pixel text-[8px] sm:text-[9px]">
+          <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1 font-pixel text-[8px] sm:text-[9px]">
             <span className="text-[#f2c14e]">TROFÉUS {vencidos.filter((v) => casa.coisas.some((c) => c.id === `trofeu-${v}`)).length}</span>
             <span style={{ color: ['#8a8276', '#c8864a', '#c8d0d8', '#f2c14e'][save.ludus?.medalha ?? 0] }}>MEDALHA: {save.ludus?.medalha ? MEDALHAS[save.ludus.medalha - 1] : 'NENHUMA'}</span>
             <span>DESAFIOS {(save.ludus?.desafios ?? []).length}</span>
@@ -231,10 +214,19 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
             onGravar={onGravar}
             onFim={onSair}
           />
-        </>
-      ) : (
-        <div className="flex flex-col gap-2">
-          <p className="text-xs text-muted">Lute de novo com um chefão que você já venceu. A história não muda: só a nota da plateia (fica sempre a melhor).</p>
+      </>
+      {aba === 'revanche' && (
+        <div className="fixed inset-0 z-[85] overflow-y-auto bg-[#0b0810]/95 p-3" role="dialog" aria-modal="true" aria-label="A arena de revanche">
+        <div className="mx-auto flex max-w-2xl flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-pixel text-sm text-[#f2c14e] sm:text-base">A ARENA DE REVANCHE</p>
+              <p className="text-[11px] text-white/60">Lute de novo com um chefão já vencido. Nota OVAÇÃO ou melhor dá uma PEÇA RARA a mais (uma vez por chefão).</p>
+            </div>
+            <button type="button" onClick={() => setAba('patio')} className="pixel-box px-3 py-1.5 font-pixel text-[10px] text-[#f4e2b4]">
+              VOLTAR
+            </button>
+          </div>
           {vencidos.length === 0 ? (
             <p className="pixel-box p-3 text-center text-sm text-muted">Nenhum chefão vencido ainda.</p>
           ) : (
@@ -265,6 +257,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
               })}
             </ul>
           )}
+        </div>
         </div>
       )}
     </div>

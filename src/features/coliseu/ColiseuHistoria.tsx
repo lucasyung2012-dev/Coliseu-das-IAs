@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
+import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
-import { ajustarUnica, heroiDaCena, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { ajustarUnica, chefoesVencidos, heroiDaCena, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma, MapaRoma } from './MapaRoma';
@@ -264,7 +265,9 @@ export default function ColiseuHistoria() {
                         desbloquear();
                         tocar('start');
                         // Save de antes da ordem nova do capítulo 1: acha a cena equivalente.
-                        const ajustado = ajustarOrdem(ajustarUnica(s));
+                        let ajustado = ajustarOrdem(ajustarUnica(s));
+                        // A forja nova (29/11/2026): os chefões já vencidos viram peças raras (uma vez só).
+                        if (ajustado.unica && !ajustado.raras) ajustado = rarasDoPassado(ajustado, chefoesVencidos(ajustado.capitulo, ajustado.cena));
                         if (ajustado !== s) gravarSaveHistoria(ajustado);
                         setTela({ tipo: 'jogo', id: s.id });
                       }}
@@ -453,6 +456,7 @@ export default function ColiseuHistoria() {
                           ? (inimigo, pelasCostas, onVenceu) =>
                               lutaAcaoLigada() ? (
                                 <LutaAcaoHistoria
+                                  arvore={poderesDe(save)}
                                   key={`ronda-noite-${inimigo}`}
                                   lugar="roma-noite"
                                   inimigo={inimigo}
@@ -674,6 +678,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         lutar={(inimigo, pelasCostas, onVenceu) =>
           lutaAcaoLigada() ? (
             <LutaAcaoHistoria
+              arvore={poderesDe(save)}
               key={`ronda-${inimigo}`}
               lugar={cena.lugar}
               inimigo={inimigo}
@@ -751,6 +756,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         duelo={(quedas) =>
           lutaAcaoLigada() ? (
             <LutaAcaoHistoria
+              arvore={poderesDe(save)}
               lugar={cena.lugar}
               inimigo={cena.inimigo}
               heroi={heroi}
@@ -760,7 +766,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
               depois={cena.depois}
               vidaInicial={chefe.vidaNoDuelo}
               quedasAntes={quedas}
-              onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
+              onVitoria={(n, nota) => gravarSaveHistoria(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo))}
               onFim={() => proxima()}
             />
           ) : (
@@ -777,7 +783,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
             dono={dono}
             vidaInicial={chefe.vidaNoDuelo}
             semEntrada
-            onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
+            onVitoria={(n, nota) => gravarSaveHistoria(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo))}
             onFim={() => proxima()}
           />
           )
@@ -789,6 +795,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.tipo === 'luta' && lutaAcaoLigada())
     return (
       <LutaAcaoHistoria
+        arvore={poderesDe(save)}
         key={cena.id}
         lugar={cena.lugar}
         inimigo={cena.inimigo}
@@ -798,7 +805,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         antes={cena.antes}
         depois={cena.depois}
         treino={cena.treino}
-        onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
+        onVitoria={(n, nota) => gravarSaveHistoria(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />
     );
@@ -820,7 +827,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         treino={cena.treino}
         entrada={cena.entrada}
         explicarNota={!save.notaVista}
-        onVitoria={(n, nota) => gravarSaveHistoria(guardarNota(ganharPecas(save, n), cena.inimigo, nota))}
+        onVitoria={(n, nota) => gravarSaveHistoria(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />
     );

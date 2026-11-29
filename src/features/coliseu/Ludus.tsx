@@ -5,8 +5,6 @@ import type { ConversaLudus, Falante, Lugar } from '@/game/historia/roteiro';
 import {
   aprender,
   atributosDoSave,
-  FERREIRO,
-  forjar,
   ganharEquipamento,
   treinar,
   treinoFeito,
@@ -18,6 +16,12 @@ import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { MundoAberto } from './MundoAberto';
 import { mundoDoLudus } from '@/game/historia/mundos';
+import { nivelDe, rarasLivres } from '@/game/historia/arvore';
+import type { Quem } from '@/game/acao/golpes';
+import { ArvoreForja } from './ArvoreForja';
+
+/** O gladiador da forja: o herói da cena (o povo e os outros caem no Cassius). */
+const quemDe = (f: Falante): Quem => (f === 'octavius' || f === 'helios' ? f : 'cassius');
 import type { Mundo } from '@/game/historia/mundo';
 import { LutaHistoria } from './Luta';
 
@@ -131,16 +135,22 @@ export function Ludus({
   onSairRua?: () => void;
 }) {
   const [treinando, setTreinando] = useState<DefTreino | null>(null);
-  const [painel, setPainel] = useState<'treinos' | 'ferreiro'>('treinos');
+  const [painel, setPainel] = useState<'treinos' | 'ferreiro' | null>(null);
   const [ganhou, setGanhou] = useState<Equipamento | null>(null);
   // O pátio visto de cima (22/11/2026): anda livre, fala com quem está lá, examina o boneco
   // (abre os treinos) e a forja (abre o ferreiro).
-  const patio = useMemo(() => mundo ?? mundoDoLudus(conversas, lugar, objetivo), [mundo, conversas, lugar, objetivo]);
+  const faltaGolpe = !!obrigatorio && !(save.tecnicas ?? []).includes(obrigatorio);
+  // SEM BOTÕES EMBAIXO (29/11/2026): no Ludus da história, seguir é uma placa dentro do mapa; se falta aprender
+  // um golpe, o boneco é obrigatório (a placa só aparece depois de passar nele).
+  const patio = useMemo(() => {
+    if (mundo) return mundo;
+    const m = mundoDoLudus(conversas, lugar, objetivo);
+    return { ...m, saida: { rotulo: 'SEGUIR A HISTÓRIA' }, coisas: m.coisas.map((c) => (c.id === 'boneco' && faltaGolpe ? { ...c, obrigatorio: true } : c)) };
+  }, [mundo, conversas, lugar, objetivo, faltaGolpe]);
   const abrirPainel = (p: 'treinos' | 'ferreiro') => {
     desbloquear();
     tocar('selecionar');
     setPainel(p);
-    window.setTimeout(() => document.getElementById('paineis-ludus')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
   };
 
   // O presente (o elmo do Brutus): entra no save assim que chega no Ludus.
@@ -192,7 +202,7 @@ export function Ludus({
         key={patio.mapa.join('')}
         mundo={patio}
         heroi={heroi}
-        onFim={onSairRua ?? (() => undefined)}
+        onFim={onSairRua ?? onFim}
         onCoisa={(id) => {
           if (id === 'boneco') abrirPainel('treinos');
           else if (id === 'forja') abrirPainel('ferreiro');
@@ -200,119 +210,80 @@ export function Ludus({
           return true;
         }}
       />
-      <p className="text-center text-xs text-muted">
-        {mundo
-          ? 'BONECO: treinos · FORJA: ferreiro · POSTE COLORIDO: revezamento com medalha · QUADRO: o desafio do Brutus · PORTÃO DE GRADE: revanche. Os troféus ficam no salão, lá em cima.'
-          : 'Examine o BONECO para treinar com o Brutus e a FORJA para falar com o ferreiro. Quando estiver pronto, siga lá embaixo.'}
-      </p>
-
-      {/* Os atributos do gladiador */}
-      <div id="paineis-ludus" className="pixel-box flex flex-wrap items-center justify-center gap-x-4 gap-y-1 p-2 font-pixel text-[8px] sm:text-[10px]">
-        <span>VIDA {at.vida}</span>
-        <span>FORÇA {at.forca}</span>
-        <span>DEFESA {at.defesa}</span>
-        <span>CARISMA {at.carisma}</span>
+      {/* o que tem no Ludus e o que você já juntou (dentro da tela, sem botões embaixo) */}
+      <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-pixel text-[8px] text-white/70 sm:text-[9px]">
         <span className="text-[#f2c14e]">PEÇAS {save.pecas ?? 0}</span>
-        {(save.tecnicas ?? []).length > 0 && <span className="text-accent">GOLPES: {(save.tecnicas ?? []).map((t) => TREINOS_GOLPE[t].nome).join(', ')}</span>}
+        <span className="text-[#c8a0ff]">RARAS {rarasLivres(save)}</span>
+        <span>NV {nivelDe(save, quemDe(heroi))}</span>
+        <span className="text-white/45">· BONECO: treinos · FORJA: a árvore{mundo ? ' · POSTE: revezamento · QUADRO: desafio · PORTÃO: revanche' : ''}</span>
       </div>
 
-      <div className="flex gap-2">
-        {(['treinos', 'ferreiro'] as const).map((p) => (
-          <button
-            key={p}
-            type="button"
-            onClick={() => setPainel(p)}
-            className={`pixel-box flex-1 py-2 font-pixel text-[9px] sm:text-[10px] ${painel === p ? 'text-[#f2c14e]' : 'text-muted'}`}
-            aria-pressed={painel === p}
-          >
-            {p === 'treinos' ? 'TREINAR COM O BRUTUS' : 'FERREIRO'}
-          </button>
-        ))}
-      </div>
-
+      {/* os treinos com o Brutus: abre quando você examina o boneco */}
       {painel === 'treinos' && (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {[...golpes, ...TREINOS_ATRIBUTO.map((x) => treinoDoHeroi(x, heroi))].map((t) => {
-            const feito = treinoFeito(save, t.id);
-            const ehGolpe = t.id in TREINOS_GOLPE;
-            return (
-              <li key={t.id}>
-                <button
-                  type="button"
-                  disabled={feito}
-                  onClick={() => {
-                    desbloquear();
-                    tocar('start');
-                    setTreinando(t);
-                  }}
-                  className={`pixel-box pixel-hover flex w-full items-center gap-2 p-2 text-left disabled:opacity-50`}
-                  style={ehGolpe && !feito ? { boxShadow: '0 0 0 2px #f2c14e' } : undefined}
-                >
-                  <span className="text-2xl" aria-hidden>
-                    <Icone nome={t.icone} className="inline-block w-[1.4em]" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-pixel text-[9px] text-[#f2c14e]">
-                      {ehGolpe ? 'GOLPE NOVO: ' : ''}
-                      {t.nome}
-                      {ehGolpe && t.id === obrigatorio && !feito && ' (OBRIGATÓRIO)'}
-                    </span>
-                    <span className="block text-xs text-muted">{t.efeito}</span>
-                  </span>
-                  <span className="font-pixel text-[8px]">{feito ? (ehGolpe ? '✔ APRENDIDO' : '✔ HOJE JÁ FOI') : '▶'}</span>
-                </button>
-              </li>
-            );
-          })}
-        </ul>
+        <div className="fixed inset-0 z-[85] overflow-y-auto bg-[#0b0810]/95 p-3" role="dialog" aria-modal="true" aria-label="Treinar com o Brutus">
+          <div className="mx-auto flex max-w-2xl flex-col gap-3">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2">
+                <span className="block h-9 w-9" aria-hidden>
+                  <Icone nome="boneco" className="w-full" />
+                </span>
+                <div>
+                  <p className="font-pixel text-sm text-[#f2c14e] sm:text-base">O BONECO DO BRUTUS</p>
+                  <p className="text-[11px] text-white/60">Golpes novos e treinos do dia. Cada treino vale uma vez por ato.</p>
+                </div>
+              </div>
+              <button type="button" onClick={() => setPainel(null)} className="pixel-box px-3 py-1.5 font-pixel text-[10px] text-[#f4e2b4]">
+                VOLTAR
+              </button>
+            </div>
+            <div className="flex flex-wrap justify-center gap-x-4 gap-y-1 font-pixel text-[9px] text-white/75">
+              <span>VIDA {at.vida}</span>
+              <span>FORÇA {at.forca}</span>
+              <span>DEFESA {at.defesa}</span>
+              <span>CARISMA {at.carisma}</span>
+            </div>
+            {falta && <p className="text-center text-xs text-[#f2c14e]">Antes de seguir, aprenda o {TREINOS_GOLPE[obrigatorio!].nome}.</p>}
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {[...golpes, ...TREINOS_ATRIBUTO.map((x) => treinoDoHeroi(x, heroi))].map((t) => {
+                const feito = treinoFeito(save, t.id);
+                const ehGolpe = t.id in TREINOS_GOLPE;
+                return (
+                  <li key={t.id}>
+                    <button
+                      type="button"
+                      disabled={feito}
+                      onClick={() => {
+                        desbloquear();
+                        tocar('start');
+                        setPainel(null);
+                        setTreinando(t);
+                      }}
+                      className="pixel-box pixel-hover flex w-full items-center gap-2 p-2 text-left disabled:opacity-50"
+                      style={ehGolpe && !feito ? { boxShadow: '0 0 0 2px #f2c14e' } : undefined}
+                    >
+                      <span className="text-2xl" aria-hidden>
+                        <Icone nome={t.icone} className="inline-block w-[1.4em]" />
+                      </span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block font-pixel text-[9px] text-[#f2c14e]">
+                          {ehGolpe ? 'GOLPE NOVO: ' : ''}
+                          {t.nome}
+                          {ehGolpe && t.id === obrigatorio && !feito && ' (OBRIGATÓRIO)'}
+                        </span>
+                        <span className="block text-xs text-white/60">{t.efeito}</span>
+                      </span>
+                      <span className="font-pixel text-[8px]">{feito ? (ehGolpe ? 'APRENDIDO' : 'HOJE JÁ FOI') : 'TREINAR'}</span>
+                    </button>
+                  </li>
+                );
+              })}
+            </ul>
+          </div>
+        </div>
       )}
 
-      {painel === 'ferreiro' && (
-        <ul className="grid gap-2 sm:grid-cols-2">
-          {FERREIRO.map((f) => {
-            const tem = (save.equipamento ?? []).includes(f.id);
-            const da = (save.pecas ?? 0) >= f.custo;
-            return (
-              <li key={f.id}>
-                <button
-                  type="button"
-                  disabled={tem || !da}
-                  onClick={() => {
-                    tocar('escudoMetal');
-                    onGravar(forjar(save, f.id));
-                  }}
-                  className="pixel-box pixel-hover flex w-full items-center gap-2 p-2 text-left disabled:opacity-50"
-                >
-                  <span className="text-2xl" aria-hidden>
-                    <Icone nome={f.icone} className="inline-block w-[1.4em]" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="block font-pixel text-[9px] text-[#f2c14e]">{f.nome}</span>
-                    <span className="block text-xs text-muted">{f.efeito}</span>
-                  </span>
-                  <span className="font-pixel text-[8px]">{tem ? '✔ SEU' : `${f.custo}`}</span>
-                </button>
-              </li>
-            );
-          })}
-          <li className="text-center text-xs text-muted sm:col-span-2">As máquinas que você derrota deixam peças (chefões deixam mais). O equipamento só vale no modo História.</li>
-        </ul>
-      )}
-
-      <div className="flex items-center justify-between gap-2">
-        <p className="text-xs text-muted">{falta ? `Antes de seguir, aprenda o ${TREINOS_GOLPE[obrigatorio!].nome} com o Brutus.` : 'Quando estiver pronto, siga em frente.'}</p>
-        <button
-          type="button"
-          disabled={!!falta}
-          onClick={() => {
-            tocar('selecionar');
-            onFim();
-          }}
-          className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent disabled:opacity-40"
-        >
-          SEGUIR ▶
-        </button>
-      </div>
+      {/* a forja: a árvore de cada gladiador */}
+      {painel === 'ferreiro' && <ArvoreForja save={save} quemInicial={quemDe(heroi)} onGravar={onGravar} onFechar={() => setPainel(null)} />}
     </div>
   );
 }

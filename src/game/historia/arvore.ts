@@ -1,5 +1,6 @@
 import type { Quem } from '../acao/golpes';
 import type { SaveHistoria } from './saves';
+import { INIMIGOS } from './inimigos';
 
 /**
  * A ÁRVORE DE CADA GLADIADOR, NA FORJA DO LUDUS (29/11/2026, combinado com o Lucas; pesquisa: o ferro do Hollow
@@ -211,6 +212,7 @@ export function poderesDe(s: SaveHistoria): Record<Quem, { nivel: number; podere
 /** A peça rara de um chefão: na primeira vitória ("fornalha") e na revanche com nota 5 ou mais ("fornalha+"). */
 export function ganharRara(s: SaveHistoria, chefao: string, revanche = false, nota = 0): SaveHistoria {
   const id = revanche ? `${chefao}+` : chefao;
+  if (!INIMIGOS[chefao]?.chefao) return s;
   if (revanche && nota < 5) return s;
   if ((s.raras ?? []).includes(id)) return s;
   return { ...s, raras: [...(s.raras ?? []), id] };
