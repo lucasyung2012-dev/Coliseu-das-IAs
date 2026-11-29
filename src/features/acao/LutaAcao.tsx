@@ -279,13 +279,28 @@ export default function LutaAcao() {
     const apanhou = t - i.apanhouEm < 0.12;
     const preso = t < i.presoAte;
     const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
+    // preparando o golpe: encolhe para trás; na hora do golpe, avança
+    const preparo = aviso ? Math.min(1, 1 - (i.estadoAte - t) / (i.ataque === 'fogo' ? 0.75 : 0.6)) : 0;
+    const avanca = i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ left: emX(i.x), bottom: emY(i.y + anda), width: i.tipo === 'boneco' ? '9%' : '20%', translate: '-50% 0', zIndex: 10 }}>
+      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda), width: i.tipo === 'boneco' ? '9%' : '20%', translate: '-50% 0', zIndex: 10 }}>
         <span className="absolute -bottom-[3%] left-1/2 h-[7%] w-[80%] -translate-x-1/2 rounded-[50%] bg-black/40" />
+        {/* onde o golpe vai pegar: a área pisca no chão */}
+        {aviso && (
+          <span
+            className="pointer-events-none absolute -bottom-[4%] block h-[9%] rounded-[50%]"
+            style={{
+              width: i.ataque === 'fogo' ? '420%' : '110%',
+              [i.dir > 0 ? 'left' : 'right']: '40%',
+              background: `linear-gradient(${i.dir > 0 ? 90 : 270}deg, ${cor}cc, ${cor}22)`,
+              opacity: 0.35 + 0.45 * Math.abs(Math.sin(t * 18)),
+            } as CSSProperties}
+          />
+        )}
         <div
           style={{
-            transform: `scaleX(${i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1}) rotate(${i.estado === 'morto' ? 85 : balanco}deg)`,
+            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${1 + preparo * 0.08}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
             filter: i.estado === 'morto' ? 'grayscale(1) brightness(0.5)' : apanhou ? 'brightness(3)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
@@ -305,8 +320,9 @@ export default function LutaAcao() {
           </svg>
         )}
         {aviso && (
-          <span className="absolute -top-[16%] left-1/2 -translate-x-1/2 font-pixel text-[4vmin]" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
-            !
+          <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+            <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
+            <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.ataque === 'fogo' ? 'FOGO: PULE OU DEFENDA' : 'SOCO: DEFENDA OU ESQUIVE'}</span>
           </span>
         )}
         {/* O Helios vê o PRÓXIMO ataque antes */}
@@ -324,7 +340,7 @@ export default function LutaAcao() {
 
   return (
     <main className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3">
-      <div className="controle-toque relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
+      <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* céu do fim de tarde */}
           <div className="absolute inset-0" style={{ background: 'linear-gradient(#1a1440 0%, #5a3a6a 55%, #c87a5a 100%)' }} />
@@ -413,6 +429,24 @@ export default function LutaAcao() {
               const k = (t - ev.t) / 0.5;
               return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={{ left: emX(ev.x), bottom: emY(0), width: `${(ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k) * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
             })}
+          {/* levou dano: as bordas da tela ficam vermelhas por um instante */}
+          {estado.eventos.some((ev) => ev.tipo === 'dano' && t - ev.t < 0.35) && <div className="pointer-events-none absolute inset-0 z-[36]" style={{ boxShadow: 'inset 0 0 8vmin 2vmin #ff2a2acc' }} />}
+          {/* caindo com tudo (golpe no ar): linhas de velocidade em cima dele */}
+          {h.golpe && g?.queda && !h.golpe.caiu && (
+            <div className="pointer-events-none absolute z-[19]" style={{ left: emX(h.x), bottom: emY(h.y + 1.6), width: '10%', height: '30%', translate: '-50% 0' }}>
+              {[0.2, 0.5, 0.8].map((x) => (
+                <span key={x} className="absolute bottom-0 block w-[6%] rounded-full" style={{ left: `${x * 100}%`, height: `${60 + Math.sin(t * 50 + x * 9) * 30}%`, background: `linear-gradient(transparent, ${gd.cor})` }} />
+              ))}
+            </div>
+          )}
+          {/* poeira dos dois lados quando bate no chão */}
+          {estado.eventos
+            .filter((ev) => ev.tipo === 'impacto' && t - ev.t < 0.45)
+            .flatMap((ev) => [-1, 1].flatMap((lado) => [0, 1, 2].map((n) => ({ ev, lado, n }))))
+            .map(({ ev, lado, n }) => {
+              const k = (t - ev.t) / 0.45;
+              return <span key={`${ev.id}-${lado}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full bg-[#e8d8b0]" style={{ left: emX(ev.x + lado * k * (1 + n * 0.6)), bottom: emY(0.15 + Math.sin(k * Math.PI) * (0.4 + n * 0.2)), width: `${2.4 - n * 0.5}%`, opacity: 1 - k, zIndex: 26 }} />;
+            })}
           {/* o eclipse escurece tudo por um instante */}
           {estado.eventos.some((ev) => ev.tipo === 'especial' && ev.texto === 'eclipse' && t - ev.t < 1) && <div className="pointer-events-none absolute inset-0 z-[35] bg-black/60" />}
 
@@ -469,29 +503,55 @@ export default function LutaAcao() {
           </div>
         </div>
         {/* troca de gladiador: os retratos */}
-        <div className="absolute left-[2%] top-[22%] z-50 flex flex-col gap-[1vmin]">
+        <div className="controle-toque absolute left-[2%] top-[21%] z-50 flex flex-col gap-[1.4vmin]">
           {ORDEM.filter((q) => q !== h.quem).map((q) => {
             const falta = Math.max(0, h.trocaPronta - t);
+            const cor = GLADIADORES_ACAO[q].cor;
             return (
               <button
                 key={q}
                 type="button"
                 aria-label={`Trocar para ${GLADIADORES_ACAO[q].nome}`}
-                className="relative w-[7vmin] overflow-hidden rounded-full border-[0.4vmin] bg-[#2a2238]"
-                style={{ borderColor: GLADIADORES_ACAO[q].cor, opacity: falta ? 0.45 : 1, touchAction: 'none' }}
+                className={`relative flex flex-col items-center ${falta ? '' : 'revezar'}`}
+                style={{ touchAction: 'none', opacity: falta ? 0.55 : 1 }}
                 onPointerDown={(ev) => {
                   ev.preventDefault();
                   entrada.current.troca = q;
                 }}
               >
-                <div className="translate-y-[8%] scale-[1.6]">
-                  <Retrato quem={q} />
-                </div>
-                {falta > 0 && <span className="absolute inset-x-0 bottom-0 bg-black/70" style={{ height: `${(falta / TROCA_RECARGA) * 100}%` }} />}
+                <span className="relative block w-[10vmin] overflow-hidden rounded-full border-[0.5vmin] bg-[#2a2238]" style={{ borderColor: cor, boxShadow: falta ? undefined : `0 0 1.6vmin ${cor}` }}>
+                  <span className="block translate-y-[8%] scale-[1.6]">
+                    <Retrato quem={q} />
+                  </span>
+                  {falta > 0 && <span className="absolute inset-x-0 bottom-0 bg-black/75" style={{ height: `${(falta / TROCA_RECARGA) * 100}%` }} />}
+                </span>
+                <span className="absolute -right-[18%] -top-[6%] flex h-[3.6vmin] w-[3.6vmin] items-center justify-center rounded-full border-2 border-black font-pixel text-[1.8vmin] text-black" style={{ background: cor }}>
+                  {ORDEM.indexOf(q) + 1}
+                </span>
+                <span className="mt-[0.4vmin] rounded bg-black/70 px-[0.8vmin] font-pixel text-[1.4vmin]" style={{ color: falta ? '#bbb' : cor }}>
+                  {falta ? `${Math.ceil(falta)}s` : GLADIADORES_ACAO[q].nome.toUpperCase()}
+                </span>
               </button>
             );
           })}
         </div>
+        {/* a entrada de quem trocou: clarão na cor dele e o nome grande */}
+        {(() => {
+          const tr = [...estado.eventos].reverse().find((ev) => ev.tipo === 'troca');
+          if (!tr || t - tr.t > 0.9) return null;
+          const k = (t - tr.t) / 0.9;
+          const quem = GLADIADORES_ACAO[(tr.texto ?? h.quem) as Quem];
+          return (
+            <>
+              <div className="pointer-events-none absolute inset-0 z-[45]" style={{ background: `radial-gradient(circle at ${((h.x - cam) / VISTA) * 100}% 70%, ${quem.cor}aa, transparent 55%)`, opacity: 1 - k }} />
+              <div className="pointer-events-none absolute inset-x-0 top-[38%] z-[55] text-center">
+                <span className="font-pixel text-[6vmin]" style={{ color: quem.cor, textShadow: '0.5vmin 0.5vmin 0 #000', opacity: k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3, scale: `${k < 0.15 ? 1.6 - k * 4 : 1}` }}>
+                  {quem.nome.toUpperCase()} ENTRA!
+                </span>
+              </div>
+            </>
+          );
+        })()}
 
         {/* a Resposta Única */}
         {avisoMemoria && t - avisoMemoria.t < 2 && (
@@ -507,7 +567,7 @@ export default function LutaAcao() {
           <>
             <div
               ref={direcional}
-              className="absolute bottom-[5%] left-[3%] z-50 h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/40 bg-white/10"
+              className="controle-toque absolute bottom-[5%] left-[3%] z-50 h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/40 bg-white/10"
               style={{ touchAction: 'none' }}
               onPointerDown={(ev) => {
                 ev.preventDefault();
@@ -525,7 +585,7 @@ export default function LutaAcao() {
               <span className="absolute left-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">◀</span>
               <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
             </div>
-            <div className="absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
+            <div className="controle-toque absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
               {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' })}
               {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' })}
               {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' })}
