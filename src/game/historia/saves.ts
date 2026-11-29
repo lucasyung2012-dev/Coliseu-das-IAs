@@ -1,4 +1,5 @@
 import type { IaId } from '../personagens';
+import type { ArvoreSave } from './arvore';
 import { ATRIBUTOS_INICIAIS, type AtributosLuta, type Estilo, type Tecnica } from './luta';
 
 /** O jeito de lutar de cada gladiador (Cassius guardião, Octavius estrategista, Helios vidente). */
@@ -42,6 +43,11 @@ export interface SaveHistoria {
   notaVista?: boolean;
   /** Os bairros vivos de Roma: segredos achados e pedidos feitos (pelo id do bairro). */
   roma?: { segredos?: string[]; pedidos?: string[]; foragidos?: string[] };
+  /** A ÁRVORE de cada gladiador na forja do Ludus (arvore.ts): os degraus comprados e as escolhas. */
+  arvore?: ArvoreSave;
+  /** As PEÇAS RARAS dos chefões ("fornalha", e "fornalha+" pela revanche com nota 5 ou mais) e quantas já foram usadas. */
+  raras?: string[];
+  rarasGastas?: number;
   /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
   ludus?: { medalha?: number; desafios?: string[] };
   /** Versão da ordem das cenas (2 = capítulo 1 do Cassius com o treino no começo; 3 = a fuga do mercado no capítulo 2). */

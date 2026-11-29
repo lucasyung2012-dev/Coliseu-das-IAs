@@ -304,6 +304,8 @@ export interface EstadoAcao {
   equipe: Quem[];
   /** Os atributos do save: o dano do gladiador e quanto ele aguenta. */
   mult: { dano: number; defesa: number };
+  /** A ÁRVORE da forja (historia/arvore.ts): o nível e os poderes de cada gladiador. */
+  arvore?: Partial<Record<Quem, { nivel: number; poderes: string[] }>>;
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -397,15 +399,21 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
   };
 }
 
+/** O gladiador que está lutando agora tem este poder da árvore? */
+const tem = (s: EstadoAcao, id: string) => !!s.arvore?.[s.heroi.quem]?.poderes.includes(id);
+const nivelAgora = (s: EstadoAcao) => s.arvore?.[s.heroi.quem]?.nivel ?? 0;
+
 export function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, valor?: number, texto?: string) {
   s.seq += 1;
   s.eventos.push({ id: s.seq, t: s.t, tipo, x, y, valor, texto });
 }
 
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
-export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string }): EstadoAcao {
+export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore'] }): EstadoAcao {
   const s = novaLutaAcao(o.quem, 'ondas');
-  const vida = Math.round((o.vida ?? 100) * 1.2);
+  const equipe = o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe];
+  const nivelMedio = equipe.reduce((n, q) => n + (o.arvore?.[q]?.nivel ?? 0), 0) / Math.max(1, equipe.length);
+  const vida = Math.round((o.vida ?? 100) * 1.2 + 6 * nivelMedio);
   return {
     ...s,
     modo: 'historia',
@@ -421,6 +429,7 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
       return { ...i, vida, fase };
     }),
     mult: { dano: 1 + ((o.forca ?? 1) - 1) * 0.2, defesa: 1 + ((o.defesa ?? 1) - 1) * 0.15 },
+    arvore: o.arvore,
     naoPerde: !!o.treino,
     escuro: !!o.escuro || o.inimigos.some((d) => CHEFES_ACAO[d.id]?.escuro),
     tema: temaDoLugar(o.lugar),
@@ -450,22 +459,37 @@ function lembrar(s: EstadoAcao, r: string) {
 }
 
 /** Dano num inimigo, com a citação (cargas), a Resposta Única e o atordoamento. */
-function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: number, usaCarga: boolean) {
+function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: number, usaCarga: boolean) {
+  let g = g0;
   const h = s.heroi;
   if (i.escondido) return;
   let dano = g.dano;
   if (usaCarga && h.cargas > 0) {
-    dano *= 1 + 0.6 * h.cargas;
+    dano *= 1 + (tem(s, 'cassius.livros.2a') ? 0.8 : 0.6) * h.cargas;
+    // CITAÇÃO QUE CURA: cada citação usada cura um pouco
+    if (tem(s, 'cassius.livros.2b')) {
+      const cura = 6 * h.cargas;
+      h.vida = Math.min(h.vidaMax, h.vida + cura);
+      evento(s, 'cura', h.x, 2.4, cura);
+    }
     evento(s, 'carga', i.x, 2.2, h.cargas);
     h.cargas = 0;
   }
+  // os poderes da árvore que mudam o golpe
+  dano *= 1 + 0.04 * nivelAgora(s);
+  if (tem(s, 'cassius.livros.3') && i.estado === 'atordoado') dano *= 1.3;
+  if (tem(s, 'octavius.tridente.3') && s.t < i.presoAte) dano *= 1.5;
+  if (tem(s, 'cassius.escudo.3') && resposta === 'forte') g = { ...g, empurra: g.empurra * 2, atordoa: g.atordoa + 0.4 };
+  // PERFURAR (Helios): a lança passa por qualquer escudo e armadura
+  const perfura = tem(s, 'helios.lanca.3') && resposta !== 'cenario';
+  const guarda = perfura ? 'especial' : resposta;
   if (i.tipo !== 'boneco' && s.memoria.aprendidos.includes(resposta)) {
     dano /= 3;
     evento(s, 'previsto', i.x, 2.4);
   }
   // O PRETORIANO ESCUDEIRO defende de frente: só os golpes que quebram a guarda passam (ou nas costas).
   const deFrente = Math.sign(h.x - i.x) === i.dir;
-  if ((i.tipo === 'pretoriano' || i.gen?.escudo) && i.estado !== 'atordoado' && s.t >= i.presoAte && deFrente && !QUEBRA_GUARDA.has(resposta)) {
+  if ((i.tipo === 'pretoriano' || i.gen?.escudo) && i.estado !== 'atordoado' && s.t >= i.presoAte && deFrente && !QUEBRA_GUARDA.has(guarda)) {
     i.vx = dir * 1;
     evento(s, 'defendeu', i.x, 2.2);
     h.animo = Math.min(ANIMO_MAX, h.animo + 2);
@@ -480,14 +504,14 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
   }
   if (i.tipo === 'feito') {
     const c = CHEFES_ACAO[i.chefe ?? '']!;
-    const r = c.apanhou?.(s, i, dano, resposta);
+    const r = c.apanhou?.(s, i, dano, guarda);
     if (r !== undefined) {
       if (r <= 0) return;
       dano = r;
     }
   }
   if (i.gen?.familia) {
-    const r = FAMILIAS[i.gen.familia]?.apanhou?.(s, i, dano, resposta);
+    const r = FAMILIAS[i.gen.familia]?.apanhou?.(s, i, dano, guarda);
     if (r !== undefined) {
       if (r <= 0) return;
       dano = r;
@@ -592,8 +616,10 @@ function comecarGolpe(s: EstadoAcao, m: Momento) {
 /** A COISA DO CENÁRIO foi usada: só ajuda (o Octavius faz valer o dobro, e ela volta mais rápido). */
 function usarAdereco(s: EstadoAcao, a: Adereco) {
   const h = s.heroi;
-  const mestre = h.quem === 'octavius';
-  const forca = mestre ? 2 : 1;
+  // ENGENHEIRO e ACENDER (árvore): a coisa volta mais rápido; MESTRE DOS PLANOS: vale o dobro
+  const luz = a.def.efeito === 'clarao' && tem(s, 'helios.luz.3');
+  const mestre = tem(s, 'octavius.planos.1') || luz;
+  const forca = tem(s, 'octavius.planos.3') ? 2 : 1;
   a.prontoEm = s.t + (mestre ? RECARGA_ADERECO / 2 : RECARGA_ADERECO);
   const efeito = a.def.efeito;
   const golpe: DefGolpe = { nome: a.def.nome, dano: 0, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
@@ -631,7 +657,7 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
     // a luz deixa tontos (ou cegos, se for chefão) os inimigos por perto
     evento(s, 'clarao', a.x, 2.4, undefined, a.def.nome);
     for (const i of s.inimigos) {
-      if (i.estado === 'morto' || i.tipo === 'boneco' || Math.abs(i.x - a.x) > (i.copia ? 6 : 4)) continue;
+      if (i.estado === 'morto' || i.tipo === 'boneco' || Math.abs(i.x - a.x) > (i.copia ? 6 : luz ? 6 : 4)) continue;
       if (i.copia) {
         i.estado = 'morto';
         i.vida = 0;
@@ -650,6 +676,11 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
   // explode (em volta) ou cai (na frente): primeiro avisa (pisca e marca o chão), depois acontece
   a.armadoAte = s.t + AVISO_ADERECO;
   a.centro = efeito === 'explode' ? a.x : a.x + h.dir * 1.2;
+  // PLANO GUIADO: a explosão (ou a queda) vai parar em cima do inimigo mais perto
+  if (tem(s, 'octavius.planos.2a')) {
+    const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))[0];
+    if (alvo) a.centro = alvo.x;
+  }
   evento(s, 'armado', a.centro, 2, raioDe(a), a.def.nome);
   void golpe;
 }
@@ -659,7 +690,7 @@ const raioDe = (a: Adereco) => (a.def.efeito === 'explode' ? 2.2 : 1.7);
 /** A hora chegou: explode (ou cai) e pega todo mundo perto, inclusive o gladiador (metade do dano nele). */
 function detonar(s: EstadoAcao, a: Adereco) {
   const h = s.heroi;
-  const forca = h.quem === 'octavius' ? 2 : 1;
+  const forca = s.arvore?.octavius?.poderes.includes('octavius.planos.3') && h.quem === 'octavius' ? 2 : 1;
   const centro = a.centro ?? a.x;
   const raio = raioDe(a);
   const explode = a.def.efeito === 'explode';
@@ -671,7 +702,23 @@ function detonar(s: EstadoAcao, a: Adereco) {
     if (i.estado === 'morto' || Math.abs(i.x - centro) > raio) continue;
     bater(s, i, golpe, 'cenario', Math.sign(i.x - centro || 1), false);
   }
-  if (Math.abs(h.x - centro) <= raio && h.y < 1.6) golpearHeroi(s, Math.round(dano / 2), centro, explode);
+  // PLANO SEGURO: a explosão do cenário não machuca o Octavius
+  if (Math.abs(h.x - centro) <= raio && h.y < 1.6 && !tem(s, 'octavius.planos.2b')) golpearHeroi(s, Math.round(dano / 2), centro, explode);
+}
+
+/** O golpe com os poderes da árvore do gladiador de agora. */
+function golpeDaArvore(s: EstadoAcao, m: Momento): DefGolpe {
+  let g = golpeDe(s.heroi, m);
+  const seq = m === 'seq1' || m === 'seq2' || m === 'seq3';
+  if (m === 'seq3' && tem(s, 'cassius.gladio.1')) g = { ...g, dano: g.dano * 1.5, empurra: g.empurra + 2 };
+  if (m === 'forte' && tem(s, 'cassius.gladio.2b')) g = { ...g, dano: g.dano * 1.4 };
+  if (m === 'correndo' && tem(s, 'cassius.gladio.3')) g = { ...g, atordoa: Math.max(g.atordoa, 1.2) };
+  if (seq && (tem(s, 'octavius.tridente.1') || tem(s, 'helios.lanca.1'))) g = { ...g, alcance: g.alcance + 0.6 };
+  if (m === 'correndo' && tem(s, 'octavius.tridente.2a')) g = { ...g, ambos: true };
+  if (m === 'giro' && tem(s, 'helios.sombra.3')) g = { ...g, dano: g.dano * 2 };
+  if (m === 'ar' && tem(s, 'helios.lanca.2a')) g = { ...g, dano: g.dano * 1.6 };
+  if (m === 'forte' && tem(s, 'helios.lanca.2b')) g = { ...g, dano: g.dano * 1.5 };
+  return g;
 }
 
 /** O golpe de perto pega quem está na frente (ou dos dois lados, no giro), dentro do alcance. */
@@ -679,7 +726,7 @@ function acertarDePerto(s: EstadoAcao) {
   const h = s.heroi;
   const golpe = h.golpe;
   if (!golpe) return;
-  const g = golpeDe(h, golpe.momento);
+  const g = golpeDaArvore(s, golpe.momento);
   if (g.queda || g.tiro) return;
   if (golpe.t < g.antes || golpe.t > g.antes + g.ativo) return;
   for (const a of s.aderecos) {
@@ -729,20 +776,36 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   }
   if (h.defendendo && deFrente) {
     h.devolverAte = s.t + 0.6;
-    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA;
-    if (d.defesa.tipo === 'espelho' && fogo) {
+    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1);
+    if ((d.defesa.tipo === 'espelho' || tem(s, 'cassius.escudo.2b')) && fogo) {
       evento(s, 'reflexo', h.x, 2.2);
+      if (tem(s, 'helios.luz.1')) h.animo = Math.min(ANIMO_MAX, h.animo + 10);
       return 'refletiu';
     }
     if (perfeita) {
-      h.cargas = Math.min(3, h.cargas + 1);
-      h.animo = Math.min(ANIMO_MAX, h.animo + 12);
+      h.cargas = Math.min(tem(s, 'cassius.livros.1') ? 4 : 3, h.cargas + 1);
+      h.animo = Math.min(ANIMO_MAX, h.animo + (tem(s, 'cassius.livros.1') ? 18 : 12));
+      // LAMPEJO: a defesa perfeita do espelho cega quem atacou
+      if (de && tem(s, 'helios.luz.2a')) {
+        de.cego += 1;
+        evento(s, 'cego', de.x, 2.2);
+      }
       evento(s, 'perfeito', h.x, 2.4, h.cargas);
       return 'falhou';
     }
     h.animo = Math.min(ANIMO_MAX, h.animo + 5);
+    // MURALHA VIVA: quem bate no escudo é empurrado e fica tonto (chefão só é empurrado)
+    if (de && !fogo && tem(s, 'cassius.escudo.2a')) {
+      de.vx = Math.sign(de.x - h.x || 1) * 7;
+      if (!(de.tipo === 'leao' || de.tipo === 'fornalha' || de.tipo === 'arquivista' || de.tipo === 'feito' || de.gen?.chefe) && de.estado !== 'morto') {
+        de.estado = 'atordoado';
+        de.ataque = null;
+        de.estadoAte = s.t + 0.8;
+      }
+      evento(s, 'defendeu', de.x, 2.2);
+    }
     // O escudo do Cassius segura o soco inteiro e 75% do fogo; o espelho do Helios segura metade do soco.
-    const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * 0.5 : fogo ? dano * 0.25 : 0);
+    const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * (tem(s, 'helios.luz.2b') ? 0.25 : 0.5) : fogo ? dano * 0.25 : 0);
     if (passa) h.vida = Math.max(0, h.vida - passa);
     evento(s, 'bloqueio', h.x, 2.2, passa || undefined);
     if (h.vida <= 0) s.fim = 'derrota';
@@ -1445,8 +1508,12 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const g0 = GLADIADORES_ACAO[h.quem];
 
   // Esquiva: cada um do seu jeito.
-  if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && h.folego >= 18) {
-    h.folego -= 18;
+  const custoEsquiva = tem(s, 'helios.sombra.1') ? 9 : 18;
+  if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && h.folego >= custoEsquiva) {
+    h.folego -= custoEsquiva;
+    // SOMBRA FALSA: quem está perto ataca a sombra e erra
+    if (tem(s, 'helios.sombra.2a'))
+      for (const i of s.inimigos) if (i.estado !== 'morto' && Math.abs(i.x - h.x) < 3) i.cego = Math.max(i.cego, 1);
     h.esquivaDesde = s.t;
     h.esquivaAte = s.t + g0.esquiva.dura;
     h.invulAte = Math.max(h.invulAte, s.t + g0.esquiva.dura + 0.08);
@@ -1454,7 +1521,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.golpe = null;
     const lado = e.esq ? -1 : e.dir ? 1 : h.dir;
     if (g0.esquiva.tipo === 'sombra') {
-      h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + lado * g0.esquiva.vel));
+      h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + lado * g0.esquiva.vel * (tem(s, 'helios.sombra.2b') ? 1.5 : 1)));
       h.vx = 0;
     } else h.vx = lado * g0.esquiva.vel;
   }
@@ -1463,15 +1530,19 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.animo = 0;
     evento(s, 'especial', h.x, 2.4, undefined, g0.especial.tipo);
     if (g0.especial.tipo === 'muralha') {
-      h.muralhaAte = s.t + 3.5;
+      const ii = tem(s, 'cassius.final');
+      h.muralhaAte = s.t + (ii ? 5.5 : 3.5);
       for (const i of s.inimigos) {
-        if (i.estado === 'morto' || Math.abs(i.x - h.x) > 2.6) continue;
-        bater(s, i, { ...g0.golpes.forte, dano: 14, empurra: 7, atordoa: 1 }, 'especial', Math.sign(i.x - h.x || 1), false);
+        if (i.estado === 'morto' || Math.abs(i.x - h.x) > (ii ? 3.6 : 2.6)) continue;
+        bater(s, i, { ...g0.golpes.forte, dano: ii ? 26 : 14, empurra: 7, atordoa: 1 }, 'especial', Math.sign(i.x - h.x || 1), false);
       }
     } else if (g0.especial.tipo === 'planob') {
       // PLANO B: um barril cai do alto em cima do inimigo mais perto.
-      const alvo = s.inimigos.filter((i) => i.estado !== 'morto').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
-      if (alvo) {
+      const vivos = s.inimigos.filter((i) => i.estado !== 'morto').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
+      // PLANO B GIGANTE (árvore): três barris, um em cada inimigo (ou em volta do único)
+      const alvos = tem(s, 'octavius.final') ? [0, 1, 2].map((k) => vivos[k] ?? (vivos[0] ? { ...vivos[0], x: vivos[0].x + (k === 1 ? -1.4 : 1.4) } : undefined)) : [vivos[0]];
+      for (const alvo of alvos) {
+        if (!alvo) continue;
         s.seq += 1;
         s.projeteis.push({ id: s.seq, tipo: 'barril', x: alvo.x, y: 7, vx: 0, vy: -4, dano: 24, de: 'heroi', resta: 99, acertou: [] });
       }
@@ -1479,8 +1550,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       // ECLIPSE: tudo escurece; os inimigos erram os próximos 3 ataques e ficam tontos.
       for (const i of s.inimigos) {
         if (i.estado === 'morto') continue;
-        i.cego = 3;
-        bater(s, i, { ...g0.golpes.forte, dano: 10, empurra: 1, atordoa: 0.8 }, 'especial', Math.sign(i.x - h.x || 1), false);
+        const total = tem(s, 'helios.final');
+        i.cego = total ? 5 : 3;
+        bater(s, i, { ...g0.golpes.forte, dano: total ? 18 : 10, empurra: 1, atordoa: 0.8 }, 'especial', Math.sign(i.x - h.x || 1), false);
       }
     }
   }
@@ -1489,8 +1561,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.defesaDesde = s.t;
     if (g0.defesa.tipo === 'rede' && livre && s.t >= h.redePronta && h.folego >= 12 && !h.golpe) {
       h.folego -= 12;
-      h.redePronta = s.t + RECARGA_REDE;
-      atirar(s, 'rede', 2, 11, 7);
+      const longa = tem(s, 'octavius.rede.1');
+      h.redePronta = s.t + (longa ? 1.8 : RECARGA_REDE);
+      atirar(s, 'rede', 2, 11, longa ? 10 : 7);
     }
   }
   h.defendendo = g0.defesa.tipo !== 'rede' && livre && e.defesa && !h.golpe && s.t >= h.esquivaAte;
@@ -1504,7 +1577,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     const segurou = s.t - h.segurandoDesde;
     h.segurandoDesde = null;
     if (livre && !h.golpe && !h.defendendo) {
-      if (segurou >= SEGURAR_FORTE) comecarGolpe(s, 'forte');
+      if (segurou >= SEGURAR_FORTE * (tem(s, 'cassius.gladio.2a') ? 0.6 : 1)) comecarGolpe(s, 'forte');
       else if (s.t < h.devolverAte) {
         h.devolverAte = 0;
         comecarGolpe(s, 'devolver');
@@ -1569,7 +1642,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.pulosNoAr = 0;
     // A QUEDA chegou no chão: bate em volta e a tela treme.
     if (h.golpe && !h.golpe.caiu) {
-      const g = golpeDe(h, h.golpe.momento);
+      const g = golpeDaArvore(s, h.golpe.momento);
       if (g.queda) {
         h.golpe.caiu = true;
         h.golpe.t = g.antes;
@@ -1620,24 +1693,41 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       }
       return true;
     }
+    // REDE QUE PUXA: a rede pega a coisa do cenário e leva até o inimigo mais perto (ela explode ou cai lá)
+    if (p.tipo === 'rede' && tem(s, 'octavius.rede.3')) {
+      const coisa = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && (a.def.efeito === 'explode' || a.def.efeito === 'cai'));
+      const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - p.x) - Math.abs(y.x - p.x))[0];
+      if (coisa && alvo) {
+        coisa.prontoEm = s.t + RECARGA_ADERECO;
+        coisa.armadoAte = s.t + 0.5;
+        coisa.centro = alvo.x;
+        evento(s, 'puxou', coisa.x, 2.4, undefined, coisa.def.nome);
+        evento(s, 'armado', alvo.x, 2, raioDe(coisa), coisa.def.nome);
+        return false;
+      }
+    }
     for (const i of s.inimigos) {
       if (i.estado === 'morto' || p.acertou.includes(i.id)) continue;
       const perto = p.tipo === 'barril' ? Math.abs(i.x - p.x) < 0.9 && p.y < 2 : Math.abs(i.x - p.x) < 0.6;
       if (!perto) continue;
       p.acertou.push(i.id);
       if (p.tipo === 'rede') {
-        if (i.tipo !== 'boneco') i.presoAte = s.t + 1.6;
+        const preso = tem(s, 'octavius.rede.2b') ? 2.6 : 1.6;
+        if (i.tipo !== 'boneco') i.presoAte = s.t + preso;
         i.estado = i.tipo === 'boneco' ? i.estado : 'atordoado';
-        i.estadoAte = s.t + 1.6;
+        i.estadoAte = s.t + preso;
         i.ataque = null;
         evento(s, 'preso', i.x, 2.2);
+        // REDE DUPLA: atravessa o primeiro e ainda prende o segundo
+        if (tem(s, 'octavius.rede.2a') && p.acertou.length < 2) continue;
         return false;
       }
       if (p.tipo === 'arpao') {
         // O ARPÃO puxa o inimigo para perto do Octavius.
         i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, h.x + h.dir * 1.3));
         evento(s, 'puxou', i.x, 2.2);
-        bater(s, i, golpeDe(h, 'forte'), 'forte', h.dir, false);
+        const fisga = tem(s, 'octavius.tridente.2b');
+        bater(s, i, fisga ? { ...golpeDe(h, 'forte'), atordoa: 1.4 } : golpeDe(h, 'forte'), 'forte', h.dir, false);
         return false;
       }
       const g = p.tipo === 'barril' ? { ...golpeDe(h, 'forte'), dano: p.dano, empurra: 2, atordoa: 1.2 } : { ...golpeDe(h, 'forte'), dano: p.dano };
