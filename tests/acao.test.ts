@@ -1,5 +1,5 @@
 import { GLADIADORES_ACAO, type Quem } from '@/game/acao/golpes';
-import { novaLutaAcao, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { novoInimigo, novaLutaAcao, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 
 /** A luta de ação, protótipo 2 (28/11/2026): os três gladiadores e os golpes por combinação. */
 const DT = 1 / 60;
@@ -12,11 +12,11 @@ const tocar = (s: EstadoAcao, extra: Partial<Entrada> = {}) => rodar(rodar(s, { 
 /** Só o boneco na arena (o Incinerador não atrapalha). */
 const sozinho = (quem: Quem = 'cassius') => {
   const s = novaLutaAcao(quem);
-  return { ...s, inimigos: s.inimigos.filter((i) => i.tipo === 'boneco') };
+  return { ...s, inimigos: [] as Inimigo[] };
 };
 /** Um alvo parado na frente do herói. */
 const alvo = (s: EstadoAcao, dx: number, vida = 200): EstadoAcao => {
-  const i: Inimigo = { ...s.inimigos[0]!, id: 'alvo', tipo: 'incinerador', x: s.heroi.x + dx, vida, vidaMax: vida, estado: 'atordoado', estadoAte: 999 };
+  const i: Inimigo = { ...novoInimigo('incinerador', s.heroi.x + dx, 'alvo'), vida, vidaMax: vida, estado: 'atordoado', estadoAte: 999 };
   return { ...s, inimigos: [i] };
 };
 
@@ -151,8 +151,35 @@ describe('defesa, troca e Resposta Única', () => {
   });
   it('o Incinerador cai e a luta termina em vitória', () => {
     let s = novaLutaAcao();
-    s = { ...s, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, vida: 1, x: 4.2 } : i)) };
+    s = { ...s, onda: 2, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, vida: 1, x: 4.2 } : i)) };
     s = rodar(tocar(s), {}, 0.3);
     expect(s.fim).toBe('vitoria');
+  });
+});
+
+describe('os inimigos novos e as ondas', () => {
+  it('o Pretoriano defende de frente o golpe comum, mas a pancada forte quebra a guarda', () => {
+    let s = sozinho();
+    const p = { ...novoInimigo('pretoriano', s.heroi.x + 1.2, 'p', 99), estado: 'anda' as const, estadoAte: 99, dir: -1 as const };
+    s = { ...s, inimigos: [p] };
+    const comum = rodar(tocar(s), {}, 0.3);
+    expect(comum.inimigos[0]!.vida).toBe(VIDA_INIMIGO.pretoriano);
+    expect(comum.eventos.some((ev) => ev.tipo === 'defendeu')).toBe(true);
+    const forte = rodar(rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05), {}, 0.5);
+    expect(forte.inimigos[0]!.vida).toBeLessThan(VIDA_INIMIGO.pretoriano);
+  });
+  it('o rato pula em quem está perto', () => {
+    let s = sozinho();
+    s = { ...s, inimigos: [{ ...novoInimigo('rato', s.heroi.x + 2.5, 'r', 0) }] };
+    s = rodar(s, {}, 0.6);
+    expect(s.inimigos[0]!.estado === 'ataca' || s.heroi.vida < 120).toBe(true);
+  });
+  it('quando a onda acaba, vem a próxima', () => {
+    let s = novaLutaAcao();
+    s = { ...s, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, vida: 1, x: 4.2 } : i)) };
+    s = rodar(tocar(s), {}, 2.6);
+    expect(s.onda).toBe(1);
+    expect(s.inimigos.filter((i) => i.tipo === 'rato')).toHaveLength(3);
+    expect(s.fim).toBeNull();
   });
 });

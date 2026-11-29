@@ -66,18 +66,38 @@ export interface Heroi {
   trocaPronta: number;
 }
 
+/**
+ * OS INIMIGOS (28/11/2026, "mais inimigos"): cada um pede um jeito de lutar.
+ * - Incinerador: devagar; soco de perto e fogo de longe (pule por cima ou defenda).
+ * - Rato de Engrenagem: pequeno e rápido; pula em você (esquive ou bata no ar).
+ * - Pretoriano Escudeiro: defende tudo de frente; só quebra com golpe forte, queda, giro, investida,
+ *   contra-ataque ou especial (ou batendo nas costas).
+ * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
+ */
+export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro';
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60 };
+/** As ondas da arena de treino. */
+export const ONDAS: TipoInimigo[][] = [['incinerador'], ['rato', 'rato', 'rato'], ['pretoriano', 'besteiro']];
+/** Os golpes que quebram a guarda do Pretoriano. */
+const QUEBRA_GUARDA = new Set(['forte', 'ar', 'giro', 'correndo', 'devolver', 'especial']);
+
+export function novoInimigo(tipo: TipoInimigo, x: number, id: string, espera = 1.2): Inimigo {
+  return { id, tipo, x, y: 0, vx: 0, vy: 0, dir: -1, vida: VIDA_INIMIGO[tipo], vidaMax: VIDA_INIMIGO[tipo], estado: 'anda', estadoAte: espera, ataque: null, acertou: false, vez: 0, presoAte: 0, cego: 0, apanhouEm: -9 };
+}
+
 export interface Inimigo {
   id: string;
-  tipo: 'boneco' | 'incinerador';
+  tipo: TipoInimigo;
   x: number;
   y: number;
   vx: number;
+  vy: number;
   dir: 1 | -1;
   vida: number;
   vidaMax: number;
   estado: 'anda' | 'aviso' | 'ataca' | 'atordoado' | 'morto';
   estadoAte: number;
-  ataque: 'soco' | 'fogo' | null;
+  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | null;
   acertou: boolean;
   vez: number;
   /** Preso na rede até quando. */
@@ -90,7 +110,7 @@ export interface Inimigo {
 
 export interface Projetil {
   id: number;
-  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril';
+  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote';
   x: number;
   y: number;
   vx: number;
@@ -105,7 +125,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda';
   x: number;
   y: number;
   valor?: number;
@@ -128,6 +148,14 @@ export interface EstadoAcao {
   memoria: Memoria;
   fim: null | 'vitoria' | 'derrota';
   antes: Entrada;
+  /** Em que onda está (0, 1, 2) e quando chega a próxima. */
+  onda: number;
+  proximaOndaEm: number | null;
+  /** A "batida": o jogo quase para por um instante quando um golpe acerta (dá peso ao golpe). */
+  paradaAte: number;
+  /** Golpes seguidos sem apanhar (o COMBO na tela). */
+  combo: number;
+  comboAte: number;
 }
 
 const def = (h: Heroi) => GLADIADORES_ACAO[h.quem];
@@ -168,16 +196,18 @@ export function novaLutaAcao(quem: Quem = 'cassius'): EstadoAcao {
       pousouEm: -9,
       trocaPronta: 0,
     },
-    inimigos: [
-      { id: 'boneco', tipo: 'boneco', x: 7, y: 0, vx: 0, dir: -1, vida: 999, vidaMax: 999, estado: 'anda', estadoAte: 0, ataque: null, acertou: false, vez: 0, presoAte: 0, cego: 0, apanhouEm: -9 },
-      { id: 'incinerador', tipo: 'incinerador', x: 15, y: 0, vx: 0, dir: -1, vida: 140, vidaMax: 140, estado: 'anda', estadoAte: 1.8, ataque: null, acertou: false, vez: 0, presoAte: 0, cego: 0, apanhouEm: -9 },
-    ],
+    inimigos: [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
     projeteis: [],
     eventos: [],
     seq: 0,
     memoria: { ultimos: [], aprendidos: [] },
     fim: null,
     antes: SEM_ENTRADA,
+    onda: 0,
+    proximaOndaEm: null,
+    paradaAte: 0,
+    combo: 0,
+    comboAte: 0,
   };
 }
 
@@ -215,6 +245,17 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     dano /= 3;
     evento(s, 'previsto', i.x, 2.4);
   }
+  // O PRETORIANO ESCUDEIRO defende de frente: só os golpes que quebram a guarda passam (ou nas costas).
+  const deFrente = Math.sign(h.x - i.x) === i.dir;
+  if (i.tipo === 'pretoriano' && i.estado !== 'atordoado' && s.t >= i.presoAte && deFrente && !QUEBRA_GUARDA.has(resposta)) {
+    i.vx = dir * 1;
+    evento(s, 'defendeu', i.x, 2.2);
+    h.animo = Math.min(ANIMO_MAX, h.animo + 2);
+    return;
+  }
+  s.paradaAte = s.t + (g.dano >= 12 ? 0.08 : 0.045);
+  s.combo = s.t < s.comboAte ? s.combo + 1 : 1;
+  s.comboAte = s.t + 1.6;
   dano = Math.max(1, Math.round(dano));
   i.vida -= dano;
   i.vx = dir * g.empurra;
@@ -328,6 +369,8 @@ function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, d
   h.invulAte = s.t + 0.6;
   h.vx = Math.sign(h.x - deX || -h.dir) * 4;
   h.golpe = null;
+  s.combo = 0;
+  s.paradaAte = s.t + 0.06;
   evento(s, 'dano', h.x, 2.2, real);
   if (h.vida <= 0) s.fim = 'derrota';
   return 'acertou';
@@ -336,10 +379,18 @@ function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, d
 function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   const h = s.heroi;
   i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, i.x + i.vx * dt));
-  i.vx *= Math.pow(0.02, dt);
+  // gravidade (o rato pula)
+  if (i.y > 0 || i.vy > 0) {
+    i.vy -= GRAVIDADE * dt;
+    i.y = Math.max(0, i.y + i.vy * dt);
+    if (i.y === 0) i.vy = 0;
+  } else i.vx *= Math.pow(0.02, dt);
   if (i.tipo === 'boneco' || i.estado === 'morto') return;
   if (s.t < i.presoAte) return;
   const dist = Math.abs(h.x - i.x);
+  if (i.tipo === 'rato') return passoRato(s, i, dist);
+  if (i.tipo === 'pretoriano') return passoPretoriano(s, i, dist, dt);
+  if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
       i.estado = 'anda';
@@ -393,6 +444,130 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   }
 }
 
+/** O RATO: corre até perto e pula em você. */
+function passoRato(s: EstadoAcao, i: Inimigo, dist: number) {
+  const h = s.heroi;
+  if (i.estado === 'atordoado') {
+    if (s.t >= i.estadoAte && i.y === 0) {
+      i.estado = 'anda';
+      i.estadoAte = s.t + 0.4;
+    }
+    return;
+  }
+  if (i.estado === 'anda') {
+    i.dir = h.x < i.x ? -1 : 1;
+    if (dist > 2.2) i.vx = i.dir * 3;
+    else i.vx = 0;
+    if (dist < 3.2 && s.t >= i.estadoAte) {
+      i.estado = 'aviso';
+      i.ataque = 'pulo';
+      i.estadoAte = s.t + 0.4;
+      i.vx = 0;
+      i.acertou = false;
+    }
+    return;
+  }
+  if (i.estado === 'aviso' && s.t >= i.estadoAte) {
+    i.estado = 'ataca';
+    i.estadoAte = s.t + 0.7;
+    i.vy = 6.5;
+    i.vx = i.dir * 7;
+    return;
+  }
+  if (i.estado === 'ataca') {
+    if (!i.acertou && Math.abs(h.x - i.x) < 0.7 && Math.abs(h.y - i.y) < 1.2) {
+      i.acertou = true;
+      golpearHeroi(s, 7, i.x, false, i);
+    }
+    if (s.t >= i.estadoAte && i.y === 0) {
+      i.estado = 'anda';
+      i.ataque = null;
+      i.estadoAte = s.t + 0.9;
+    }
+  }
+}
+
+/** O PRETORIANO ESCUDEIRO: anda devagar com o escudo na frente e dá uma estocada de lança. */
+function passoPretoriano(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
+  const h = s.heroi;
+  if (i.estado === 'atordoado') {
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.estadoAte = s.t + 0.6;
+    }
+    return;
+  }
+  if (i.estado === 'anda') {
+    i.dir = h.x < i.x ? -1 : 1;
+    if (dist > 2) i.x += i.dir * 1.2 * dt;
+    if (dist < 2.5 && s.t >= i.estadoAte) {
+      i.estado = 'aviso';
+      i.ataque = 'lanca';
+      i.estadoAte = s.t + 0.7;
+      i.acertou = false;
+    }
+    return;
+  }
+  if (i.estado === 'aviso' && s.t >= i.estadoAte) {
+    i.estado = 'ataca';
+    i.estadoAte = s.t + 0.2;
+    return;
+  }
+  if (i.estado === 'ataca') {
+    const dx = (h.x - i.x) * i.dir;
+    if (!i.acertou && dx > -0.2 && dx < 2.5 && h.y < 1.5) {
+      i.acertou = true;
+      golpearHeroi(s, 14, i.x, false, i);
+      if ((i.estado as Inimigo['estado']) === 'morto') return;
+    }
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.ataque = null;
+      i.estadoAte = s.t + 1.1;
+    }
+  }
+}
+
+/** O BESTEIRO: fica longe (foge se você chega perto) e atira virotes retos. */
+function passoBesteiro(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
+  const h = s.heroi;
+  if (i.estado === 'atordoado') {
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.estadoAte = s.t + 0.6;
+    }
+    return;
+  }
+  if (i.estado === 'anda') {
+    i.dir = h.x < i.x ? -1 : 1;
+    if (dist < 4) i.x -= i.dir * 2 * dt;
+    else if (dist > 7.5) i.x += i.dir * 1.6 * dt;
+    if (s.t >= i.estadoAte && dist > 2) {
+      i.estado = 'aviso';
+      i.ataque = 'virote';
+      i.estadoAte = s.t + 0.65;
+    }
+    return;
+  }
+  if (i.estado === 'aviso' && s.t >= i.estadoAte) {
+    i.estado = 'ataca';
+    i.estadoAte = s.t + 0.15;
+    if (i.cego > 0) {
+      i.cego -= 1;
+      evento(s, 'errou', i.x, 2.2);
+    } else {
+      s.seq += 1;
+      s.projeteis.push({ id: s.seq, tipo: 'virote', x: i.x + i.dir * 0.6, y: 1.1, vx: i.dir * 9, vy: 0, dano: 10, de: 'inimigo', resta: 20, acertou: [] });
+    }
+    return;
+  }
+  if (i.estado === 'ataca' && s.t >= i.estadoAte) {
+    i.estado = 'anda';
+    i.ataque = null;
+    i.estadoAte = s.t + 2;
+  }
+}
+
 function atirar(s: EstadoAcao, tipo: Projetil['tipo'], dano: number, vel: number, alcance: number) {
   const h = s.heroi;
   s.seq += 1;
@@ -400,8 +575,9 @@ function atirar(s: EstadoAcao, tipo: Projetil['tipo'], dano: number, vel: number
 }
 
 /** Um passo da luta. `e` é o que está apertado agora. */
-export function passoAcao(s0: EstadoAcao, e: Entrada, dt: number): EstadoAcao {
+export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (s0.fim) return s0;
+  const dt = s0.t < s0.paradaAte ? dt0 * 0.12 : dt0;
   const s: EstadoAcao = {
     ...s0,
     t: s0.t + dt,
@@ -577,7 +753,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt: number): EstadoAcao {
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5) return false;
     if (p.de === 'inimigo') {
       if (Math.abs(p.x - h.x) < 0.5 && h.y < 1.3) {
-        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), true);
+        const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo');
         if (r === 'refletiu') {
           p.vx = -p.vx;
           p.de = 'heroi';
@@ -620,7 +796,18 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt: number): EstadoAcao {
   });
 
   const lutadores = s.inimigos.filter((i) => i.tipo !== 'boneco');
-  if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) s.fim = 'vitoria';
+  if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
+    // A próxima onda chega pela direita (ou a luta acaba, se era a última).
+    if (s.onda >= ONDAS.length - 1) s.fim = 'vitoria';
+    else if (s.proximaOndaEm === null) s.proximaOndaEm = s.t + 1.6;
+    else if (s.t >= s.proximaOndaEm) {
+      s.onda += 1;
+      s.proximaOndaEm = null;
+      const novos = ONDAS[s.onda]!.map((tipo, k) => novoInimigo(tipo, Math.min(ARENA.largura - 0.8, Math.max(h.x + 6, 12) + k * 1.8), `${tipo}-${s.onda}-${k}`, 1 + k * 0.4));
+      s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
+      evento(s, 'onda', h.x, 3, s.onda + 1);
+    }
+  }
   s.antes = e;
   return s;
 }
