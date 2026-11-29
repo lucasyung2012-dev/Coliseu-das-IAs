@@ -236,7 +236,7 @@ describe('as lutas da história na luta de ação', () => {
   it('todos os inimigos da história têm pelo menos um golpe na luta de ação', () => {
     for (const def of Object.values(INIMIGOS)) {
       const i = inimigoDaHistoria(def, 10, 'x');
-      if (i.tipo === 'leao') continue; // o Leao tem a versao feita a mao
+      if (i.tipo !== 'generico') continue; // Leao e Fornalha tem a versao feita a mao
       expect(i.gen!.fases.every((f) => f.length > 0), def.id).toBe(true);
     }
   });
@@ -283,7 +283,7 @@ describe('os chefões da história na luta de ação', () => {
     expect(s.inimigos[0]!.tipo).toBe('leao');
   });
   it('o chefão não fica tonto com golpe comum, mas cansa sozinho de vez em quando', () => {
-    const def = Object.values(INIMIGOS).find((d) => d.chefao && d.id !== 'leao-mecanico')!;
+    const def = Object.values(INIMIGOS).find((d) => d.chefao && d.id !== 'leao-mecanico' && d.id !== 'fornalha')!;
     let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [def] });
     s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, estado: 'anda' as const, estadoAte: 99 })) };
     const depois = rodar(tocar(s), {}, 0.3);
