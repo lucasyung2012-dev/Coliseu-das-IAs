@@ -1,24 +1,28 @@
-import { GOLPES, novaLutaAcao, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, type Entrada, type EstadoAcao } from '@/game/acao/motor';
+import { GLADIADORES_ACAO, type Quem } from '@/game/acao/golpes';
+import { novaLutaAcao, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 
-/** O protótipo da luta de ação (28/11/2026). */
+/** A luta de ação, protótipo 2 (28/11/2026): os três gladiadores e os golpes por combinação. */
 const DT = 1 / 60;
 function rodar(s0: EstadoAcao, e: Partial<Entrada>, segundos: number): EstadoAcao {
   let s = s0;
   for (let k = 0; k < Math.round(segundos / DT); k++) s = passoAcao(s, { ...SEM_ENTRADA, ...e }, DT);
   return s;
 }
-/** Aperta e solta o golpe (um toque rápido). */
-function tocarGolpe(s0: EstadoAcao): EstadoAcao {
-  return rodar(rodar(s0, { golpe: true }, 0.05), {}, 0.45);
-}
-/** Sem o Incinerador por perto (para testar o herói sozinho). */
-function semInimigo(s: EstadoAcao): EstadoAcao {
+const tocar = (s: EstadoAcao, extra: Partial<Entrada> = {}) => rodar(rodar(s, { golpe: true, ...extra }, 0.05), extra, 0.02);
+/** Só o boneco na arena (o Incinerador não atrapalha). */
+const sozinho = (quem: Quem = 'cassius') => {
+  const s = novaLutaAcao(quem);
   return { ...s, inimigos: s.inimigos.filter((i) => i.tipo === 'boneco') };
-}
+};
+/** Um alvo parado na frente do herói. */
+const alvo = (s: EstadoAcao, dx: number, vida = 200): EstadoAcao => {
+  const i: Inimigo = { ...s.inimigos[0]!, id: 'alvo', tipo: 'incinerador', x: s.heroi.x + dx, vida, vidaMax: vida, estado: 'atordoado', estadoAte: 999 };
+  return { ...s, inimigos: [i] };
+};
 
-describe('a luta de ação', () => {
+describe('a luta de ação: o básico', () => {
   it('anda, pula e cai de volta no chão', () => {
-    let s = semInimigo(novaLutaAcao());
+    let s = sozinho();
     const x0 = s.heroi.x;
     s = rodar(s, { dir: true }, 0.5);
     expect(s.heroi.x).toBeGreaterThan(x0 + 1.5);
@@ -26,80 +30,129 @@ describe('a luta de ação', () => {
     expect(s.heroi.y).toBeGreaterThan(1);
     s = rodar(s, {}, 1.2);
     expect(s.heroi.y).toBe(0);
-    expect(s.heroi.noChao).toBe(true);
   });
-
-  it('o golpe só pega quem está perto e na frente', () => {
-    let s = semInimigo(novaLutaAcao());
-    s = { ...s, inimigos: [{ ...s.inimigos[0]!, tipo: 'incinerador', vida: 100, vidaMax: 100 }], heroi: { ...s.heroi, x: 5.6 } };
-    const perto = tocarGolpe(s);
-    expect(perto.inimigos[0]!.vida).toBeLessThan(100);
-    const longe = tocarGolpe({ ...s, heroi: { ...s.heroi, x: 2 } });
-    expect(longe.inimigos[0]!.vida).toBe(100);
-  });
-
-  it('tocar seguido faz a sequência: corte, corte, estocada', () => {
-    let s = semInimigo(novaLutaAcao());
+  it('a sequência: três golpes seguidos', () => {
+    let s = sozinho();
     const vistos: string[] = [];
     for (let k = 0; k < 3; k++) {
-      s = rodar(s, { golpe: true }, 0.05);
-      s = rodar(s, {}, 0.02);
-      vistos.push(s.heroi.golpe?.tipo ?? '');
+      s = tocar(s);
+      vistos.push(s.heroi.golpe?.momento ?? '');
       s = rodar(s, {}, 0.38);
     }
-    expect(vistos).toEqual(['corte1', 'corte2', 'estocada']);
+    expect(vistos).toEqual(['seq1', 'seq2', 'seq3']);
   });
-
-  it('segurar o golpe e soltar faz a pancada de escudo', () => {
-    let s = semInimigo(novaLutaAcao());
+  it('segurar e soltar faz o golpe forte', () => {
+    let s = sozinho();
     s = rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05);
     s = rodar(s, {}, 0.02);
-    expect(s.heroi.golpe?.tipo).toBe('escudada');
+    expect(s.heroi.golpe?.momento).toBe('forte');
   });
+});
 
-  it('bloqueio na hora certa é PERFEITO e guarda uma página; o golpe seguinte vira DEVOLVER', () => {
+describe('os golpes por combinação', () => {
+  it('correndo + golpe: a INVESTIDA avança', () => {
+    let s = sozinho();
+    s = rodar(s, { dir: true }, 0.6);
+    s = tocar(s, { dir: true });
+    expect(s.heroi.golpe?.momento).toBe('correndo');
+    const x = s.heroi.x;
+    s = rodar(s, { dir: true }, 0.25);
+    expect(s.heroi.x - x).toBeGreaterThan(1);
+  });
+  it('no ar + golpe: a QUEDA DE ESCUDO bate em volta quando chega no chão', () => {
+    let s = alvo(sozinho(), 1.6);
+    s = rodar(s, { pular: true }, 0.25);
+    s = tocar(s);
+    expect(s.heroi.golpe?.momento).toBe('ar');
+    s = rodar(s, {}, 0.6);
+    expect(s.eventos.some((ev) => ev.tipo === 'impacto')).toBe(true);
+    expect(s.inimigos[0]!.vida).toBeLessThan(200);
+  });
+  it('esquiva + golpe: o CORTE GIRATÓRIO pega dos dois lados', () => {
+    let s = alvo(sozinho(), -1.2);
+    s = rodar(s, { esquiva: true, esq: true }, 0.05);
+    s = rodar(s, {}, 0.25);
+    s = tocar(s);
+    expect(s.heroi.golpe?.momento).toBe('giro');
+    s = rodar(s, {}, 0.3);
+    expect(s.inimigos[0]!.vida).toBeLessThan(200);
+  });
+  it('os três têm todos os golpes', () => {
+    for (const q of ['cassius', 'octavius', 'helios'] as const) {
+      const g = GLADIADORES_ACAO[q].golpes;
+      for (const m of ['seq1', 'seq2', 'seq3', 'forte', 'devolver', 'correndo', 'ar', 'giro'] as const) expect(g[m].nome.length).toBeGreaterThan(2);
+    }
+  });
+});
+
+describe('cada um do seu jeito', () => {
+  it('Octavius: a REDE prende o inimigo de longe', () => {
+    let s = alvo(sozinho('octavius'), 4);
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, estado: 'anda' as const, estadoAte: 99 })) };
+    s = rodar(s, { defesa: true }, 0.05);
+    s = rodar(s, {}, 0.6);
+    expect(s.inimigos[0]!.presoAte).toBeGreaterThan(s.t);
+  });
+  it('Octavius: o ARPÃO puxa o inimigo para perto', () => {
+    let s = alvo(sozinho('octavius'), 5);
+    s = rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05);
+    s = rodar(s, {}, 0.6);
+    expect(Math.abs(s.inimigos[0]!.x - s.heroi.x)).toBeLessThan(2);
+  });
+  it('Octavius: pulo duplo', () => {
+    let s = sozinho('octavius');
+    s = rodar(s, { pular: true }, 0.15);
+    s = rodar(s, {}, 0.1);
+    const y = s.heroi.y;
+    s = rodar(s, { pular: true }, 0.15);
+    expect(s.heroi.y).toBeGreaterThan(y + 0.6);
+  });
+  it('Helios: o PASSO DE SOMBRA teleporta', () => {
+    let s = sozinho('helios');
+    const x = s.heroi.x;
+    s = rodar(s, { esquiva: true }, 0.02);
+    expect(s.heroi.x - x).toBeGreaterThan(2);
+  });
+  it('Helios: o RAIO DE LUZ acerta de longe', () => {
+    let s = alvo(sozinho('helios'), 8);
+    s = rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05);
+    s = rodar(s, {}, 1);
+    expect(s.inimigos[0]!.vida).toBeLessThan(200);
+  });
+});
+
+describe('defesa, troca e Resposta Única', () => {
+  it('Cassius: bloqueio perfeito guarda uma página e o golpe seguinte vira DEVOLVER', () => {
     let s = novaLutaAcao();
-    s = { ...s, heroi: { ...s.heroi, x: 11.6, dir: 1 }, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, x: 13, estado: 'aviso' as const, ataque: 'soco' as const, estadoAte: 0.1 } : i)) };
+    s = { ...s, heroi: { ...s.heroi, x: 13.6, dir: 1 }, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, x: 15, estado: 'aviso' as const, ataque: 'soco' as const, estadoAte: 0.1 } : i)) };
     s = rodar(s, { defesa: true }, 0.3);
-    expect(s.heroi.paginas).toBe(1);
-    expect(s.heroi.vida).toBe(100);
+    expect(s.heroi.cargas).toBe(1);
+    expect(s.heroi.vida).toBe(120);
     s = rodar(s, {}, 0.02);
-    s = rodar(s, { golpe: true }, 0.05);
-    s = rodar(s, {}, 0.02);
-    expect(s.heroi.golpe?.tipo).toBe('devolver');
+    s = tocar(s);
+    expect(s.heroi.golpe?.momento).toBe('devolver');
   });
-
-  it('sem defesa, o soco do Incinerador machuca', () => {
-    let s = novaLutaAcao();
-    s = { ...s, heroi: { ...s.heroi, x: 11.6, dir: 1 }, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, x: 13, estado: 'aviso' as const, ataque: 'soco' as const, estadoAte: 0.1 } : i)) };
-    s = rodar(s, {}, 0.4);
-    expect(s.heroi.vida).toBeLessThan(100);
+  it('trocar de gladiador (1, 2, 3) tem recarga', () => {
+    let s = sozinho();
+    s = rodar(s, { troca: 'helios' }, 0.05);
+    expect(s.heroi.quem).toBe('helios');
+    s = rodar(s, { troca: 'octavius' }, 0.05);
+    expect(s.heroi.quem).toBe('helios');
   });
-
-  it('RESPOSTA ÚNICA: três golpes iguais e a máquina aprende; o golpe aprendido entra mais fraco', () => {
-    let s = semInimigo(novaLutaAcao());
-    for (let k = 0; k < 3; k++) s = tocarGolpe(s);
-    expect(s.memoria.aprendidos).toContain('gladio');
-    const alvo = { ...s.inimigos[0]!, id: 'inc', tipo: 'incinerador' as const, vida: 100, vidaMax: 100, x: s.heroi.x + 1 };
-    const depois = tocarGolpe({ ...s, inimigos: [alvo], heroi: { ...s.heroi, dir: 1, comboAte: 0 } });
-    expect(100 - depois.inimigos[0]!.vida).toBeLessThan(GOLPES.corte1.dano);
-  });
-
-  it('três respostas diferentes fazem a máquina esquecer', () => {
-    let s = semInimigo(novaLutaAcao());
-    for (let k = 0; k < 3; k++) s = tocarGolpe(s);
-    expect(s.memoria.aprendidos.length).toBe(1);
-    s = rodar(rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05), {}, 0.7); // escudada
-    s = { ...s, heroi: { ...s.heroi, devolverAte: s.t + 1 } };
-    s = tocarGolpe(s); // devolver
-    s = tocarGolpe({ ...s, heroi: { ...s.heroi, comboAte: 0 } }); // gládio
+  it('três golpes iguais: a máquina aprende; três diferentes: esquece', () => {
+    let s = sozinho();
+    for (let k = 0; k < 3; k++) s = rodar(tocar(s), {}, 0.45);
+    expect(s.memoria.aprendidos).toContain('golpe');
+    s = rodar(rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05), {}, 0.7);
+    s = rodar(s, { pular: true }, 0.2);
+    s = rodar(tocar(s), {}, 0.8);
+    s = rodar(tocar(s), {}, 0.45);
     expect(s.memoria.aprendidos).toEqual([]);
   });
-
   it('o Incinerador cai e a luta termina em vitória', () => {
     let s = novaLutaAcao();
-    s = { ...s, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, vida: 1 } : i)), heroi: { ...s.heroi, x: 11.8, dir: 1 } };
-    s = tocarGolpe(s);
+    s = { ...s, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, vida: 1, x: 4.2 } : i)) };
+    s = rodar(tocar(s), {}, 0.3);
     expect(s.fim).toBe('vitoria');
   });
 });

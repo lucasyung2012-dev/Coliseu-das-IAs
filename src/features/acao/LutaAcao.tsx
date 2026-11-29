@@ -1,21 +1,31 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { ANIMO_MAX, ARENA, GOLPES, novaLutaAcao, passoAcao, SEM_ENTRADA, type Entrada, type EstadoAcao } from '@/game/acao/motor';
+import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
+import { ANIMO_MAX, ARENA, golpeDe, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta } from '@/game/historia/luta';
 import type { Expressao } from '@/ui/pixel/expressoes';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
-import { Palco } from '../coliseu/Cenas';
 import { SpriteInimigo } from '../coliseu/Luta';
 
 /**
- * O PROTÓTIPO DA LUTA DE AÇÃO (28/11/2026, pedido do Lucas; docs/LUTA-ACAO.md). Só o Cassius, na arena de
- * treino do Ludus, contra o boneco e um Incinerador. Serve para o Lucas testar o jeito de lutar antes de
- * levar para a história inteira.
+ * O PROTÓTIPO DA LUTA DE AÇÃO, versão 2 (28/11/2026, pedido do Lucas: "tela mais limpa, personagens maiores,
+ * animações suaves, golpes por combinação para os três, botões gostosos no iPad e no celular").
+ * - A câmera acompanha o gladiador (só 10 de largura aparecem), então os personagens ficam grandes.
+ * - O fundo tem camadas que andam em velocidades diferentes (profundidade).
+ * - Cada gladiador é animado quadro a quadro: anda balançando, estica no pulo, amassa ao cair, inclina no
+ *   golpe, gira no corte giratório, deixa rastro na investida e a tela treme na queda.
+ * - No toque (iPad e celular), os controles ficam por cima da tela, transparentes: o direcional na esquerda
+ *   e os botões em arco na direita. No celular em pé, pede para virar. No computador, só o teclado.
  */
-const TECLAS: Record<string, keyof Entrada> = {
+const VISTA = 10;
+/** Altura da vista em unidades (a tela é 16:9). */
+const VISTA_ALT = (VISTA * 9) / 16;
+const CHAO = 17; // % da altura onde fica o chão
+
+const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esquiva' | 'especial'> = {
   a: 'esq',
   arrowleft: 'esq',
   d: 'dir',
@@ -28,48 +38,140 @@ const TECLAS: Record<string, keyof Entrada> = {
   l: 'esquiva',
   u: 'especial',
 };
+type Botao = (typeof TECLAS)[string];
+const TROCAS: Record<string, Quem> = { '1': 'cassius', '2': 'octavius', '3': 'helios' };
+const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
+const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'espadas', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo' };
 
-const NOME_GOLPE: Record<string, string> = { corte1: 'CORTE', corte2: 'CORTE', estocada: 'ESTOCADA!', escudada: 'PANCADA DE ESCUDO!', devolver: 'DEVOLVER!' };
-const NOME_TIPO: Record<string, string> = { gladio: 'GLÁDIO', escudada: 'PANCADA DE ESCUDO', devolver: 'DEVOLVER' };
+/** A pose do gladiador agora: deslocamento, giro e esticada (tudo calculado do estado, quadro a quadro). */
+function pose(h: Heroi, t: number) {
+  let dx = 0;
+  let dy = 0;
+  let rot = 0;
+  let sx = 1;
+  let sy = 1;
+  let giroY = 0;
+  const g = h.golpe ? golpeDe(h, h.golpe.momento) : null;
+  if (t < h.feridoAte) {
+    rot = -10;
+    dx = -0.1;
+  } else if (h.golpe && g) {
+    const p = h.golpe.t;
+    if (p < g.antes) {
+      const k = p / Math.max(0.01, g.antes);
+      rot = -8 * k;
+      sx = 1 - 0.04 * k;
+    } else if (p <= g.antes + g.ativo) {
+      const k = (p - g.antes) / Math.max(0.01, g.ativo);
+      rot = g.ambos ? 0 : 10;
+      dx = g.ambos ? 0 : 0.18;
+      sx = 1.06;
+      sy = 0.96;
+      if (g.ambos) giroY = k * 360;
+    } else {
+      const k = (p - g.antes - g.ativo) / Math.max(0.01, g.depois);
+      rot = 10 * (1 - k);
+      dx = 0.18 * (1 - k);
+    }
+    if (g.queda && !h.golpe.caiu) {
+      sy = 1.12;
+      sx = 0.9;
+      rot = 0;
+    }
+    if (g.avanco && p >= g.antes && p <= g.antes + g.ativo) {
+      sx = 1.12;
+      sy = 0.92;
+      rot = 6;
+    }
+  } else if (!h.noChao) {
+    sy = h.vy > 0 ? 1.08 : 0.97;
+    sx = h.vy > 0 ? 0.94 : 1.02;
+    rot = h.vy > 0 ? -3 : 3;
+  } else if (h.defendendo) {
+    sy = 0.94;
+    sx = 1.03;
+    rot = -2;
+  } else if (Math.abs(h.vx) > 0.5) {
+    dy = Math.abs(Math.sin(t * 13)) * 0.08;
+    rot = 4;
+    sy = 1 - Math.abs(Math.sin(t * 13)) * 0.03;
+  } else {
+    sy = 1 + Math.sin(t * 3) * 0.015;
+  }
+  const desdePouso = t - h.pousouEm;
+  if (h.noChao && desdePouso < 0.14 && !h.golpe) {
+    const k = 1 - desdePouso / 0.14;
+    sy *= 1 - 0.12 * k;
+    sx *= 1 + 0.1 * k;
+  }
+  return { dx, dy, rot, sx, sy, giroY };
+}
 
-const emX = (x: number) => `${(x / ARENA.largura) * 100}%`;
-const emY = (y: number) => `${14 + (y / ARENA.altura) * 100}%`;
+/** O boneco de palha (no lugar do Brutus, que aparecia como "boneco de treino"). */
+function BonecoDePalha() {
+  return (
+    <svg viewBox="0 0 24 40" className="block w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x="11" y="14" width="2" height="26" fill="#6a4220" />
+      <rect x="6" y="9" width="12" height="18" fill="#d8b860" />
+      <rect x="6" y="9" width="12" height="2" fill="#b89840" />
+      <rect x="2" y="13" width="20" height="4" fill="#c8a850" />
+      <rect x="9" y="15" width="6" height="6" fill="#c0283c" />
+      <rect x="11" y="17" width="2" height="2" fill="#f0e6cc" />
+      <rect x="8" y="2" width="8" height="7" fill="#d8b860" />
+      <rect x="7" y="3" width="1" height="5" fill="#b89840" />
+      <rect x="16" y="3" width="1" height="5" fill="#b89840" />
+      <rect x="6" y="38" width="12" height="2" fill="#4a3018" />
+    </svg>
+  );
+}
 
 export default function LutaAcao() {
   const [estado, setEstado] = useState<EstadoAcao>(() => novaLutaAcao());
-  const estadoRef = useRef(estado);
-  estadoRef.current = estado;
   const entrada = useRef<Entrada>({ ...SEM_ENTRADA });
   const [pausado, setPausado] = useState(false);
+  const [ajuda, setAjuda] = useState(false);
   const vistos = useRef(0);
+  const camRef = useRef(0);
+  const [toque, setToque] = useState(false);
+  const [emPe, setEmPe] = useState(false);
+  const direcional = useRef<HTMLDivElement>(null);
+  const [polegar, setPolegar] = useState(0);
+  const spriteInc = useMemo(() => novaLuta(INIMIGOS.incinerador!), []);
 
-  // O relógio: 60 quadros por segundo, com o tempo de verdade entre um quadro e outro.
+  // Toque (iPad e celular) ou teclado? E o celular está em pé?
   useEffect(() => {
-    if (pausado) return;
+    const medir = () => {
+      setToque(window.matchMedia('(pointer: coarse)').matches);
+      setEmPe(window.innerHeight > window.innerWidth && window.innerWidth < 700);
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    return () => window.removeEventListener('resize', medir);
+  }, []);
+
+  // O relógio: 60 quadros por segundo.
+  useEffect(() => {
+    if (pausado || ajuda) return;
     let id = 0;
     let antes = performance.now();
     const quadro = (agora: number) => {
       const dt = Math.min(0.05, (agora - antes) / 1000);
       antes = agora;
-      setEstado((s) => passoAcao(s, { ...entrada.current }, dt));
+      const e = { ...entrada.current };
+      entrada.current.troca = null;
+      setEstado((s) => passoAcao(s, e, dt));
       id = requestAnimationFrame(quadro);
     };
     id = requestAnimationFrame(quadro);
     return () => cancelAnimationFrame(id);
-  }, [pausado]);
+  }, [pausado, ajuda]);
 
-  // Os sons de cada acontecimento.
+  // Os sons.
   useEffect(() => {
     for (const ev of estado.eventos) {
       if (ev.id <= vistos.current) continue;
-      if (ev.tipo === 'acerto') tocar('espadas');
-      else if (ev.tipo === 'dano') tocar('dano');
-      else if (ev.tipo === 'bloqueio') tocar('escudoMetal');
-      else if (ev.tipo === 'perfeito') tocar('reflexo');
-      else if (ev.tipo === 'esquivou') tocar('esquiva');
-      else if (ev.tipo === 'muralha') tocar('especial');
-      else if (ev.tipo === 'aprendeu') tocar('fase');
-      else if (ev.tipo === 'caiu') tocar('vitoria');
+      const som = SONS[ev.tipo];
+      if (som) tocar(som);
       vistos.current = Math.max(vistos.current, ev.id);
     }
   }, [estado.eventos]);
@@ -77,7 +179,12 @@ export default function LutaAcao() {
   // O teclado.
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
-      const k = TECLAS[ev.key.toLowerCase()];
+      const tecla = ev.key.toLowerCase();
+      if (TROCAS[tecla]) {
+        entrada.current.troca = TROCAS[tecla];
+        return;
+      }
+      const k = TECLAS[tecla];
       if (!k) {
         if (ev.key === 'Escape') setPausado((p) => !p);
         return;
@@ -100,220 +207,403 @@ export default function LutaAcao() {
 
   const h = estado.heroi;
   const t = estado.t;
+  const gd = GLADIADORES_ACAO[h.quem];
   const incinerador = estado.inimigos.find((i) => i.tipo === 'incinerador')!;
-  const spriteInc = useMemo(() => novaLuta(INIMIGOS.incinerador!), []);
-  const spriteBoneco = useMemo(() => novaLuta(INIMIGOS['boneco-de-treino']!), []);
-  const golpe = h.golpe ? GOLPES[h.golpe.tipo] : null;
-  const ativo = !!(h.golpe && golpe && h.golpe.t >= golpe.antes && h.golpe.t <= golpe.antes + golpe.ativo);
-  const expressao: Expressao =
-    estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe?.tipo === 'escudada' || t < h.muralhaAte ? 'bravo' : h.vida < 30 ? 'medo' : h.defendendo ? 'determinado' : 'normal';
-  const aprendeu = [...estado.eventos].reverse().find((ev) => ev.tipo === 'aprendeu' || ev.tipo === 'esqueceu');
 
-  const botao = (k: keyof Entrada, nome: string, cor = '#f4e2b4') => (
+  // A câmera segue o gladiador, devagarinho; a tela treme no impacto.
+  const alvoCam = Math.max(0, Math.min(ARENA.largura - VISTA, h.x - VISTA * 0.42));
+  camRef.current += (alvoCam - camRef.current) * 0.12;
+  const cam = camRef.current;
+  const impacto = [...estado.eventos].reverse().find((ev) => ev.tipo === 'impacto' || ev.tipo === 'dano');
+  const tremor = impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0;
+  const treme = tremor ? `translate(${Math.sin(t * 90) * tremor}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
+  const emX = (x: number) => `${((x - cam) / VISTA) * 100}%`;
+  const emY = (y: number) => `${CHAO + (y / VISTA_ALT) * 100}%`;
+
+  const expressao: Expressao =
+    estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe && h.golpe.momento !== 'seq1' && h.golpe.momento !== 'seq2' ? 'bravo' : h.vida < h.vidaMax * 0.25 ? 'medo' : h.defendendo ? 'determinado' : 'normal';
+  const p = pose(h, t);
+  const g = h.golpe ? golpeDe(h, h.golpe.momento) : null;
+  const ativo = !!(h.golpe && g && h.golpe.t >= g.antes && h.golpe.t <= g.antes + g.ativo + 0.04);
+  const ultimoGolpe = [...estado.eventos].reverse().find((ev) => ev.tipo === 'golpe');
+  const avisoMemoria = [...estado.eventos].reverse().find((ev) => ev.tipo === 'aprendeu' || ev.tipo === 'esqueceu');
+
+  const solta = (k: Botao) => () => {
+    entrada.current[k] = false;
+  };
+  const botao = (k: Botao, nome: string, cor: string, tam: number, pos: CSSProperties): ReactNode => (
     <button
+      key={k}
       type="button"
-      className="pixel-box select-none py-3 font-pixel text-[9px] sm:text-[10px]"
-      style={{ color: cor, touchAction: 'none' }}
+      aria-label={nome}
+      className="absolute flex select-none items-center justify-center rounded-full border-[3px] font-pixel text-white active:scale-95"
+      style={{ ...pos, width: `${tam}vmin`, height: `${tam}vmin`, background: `${cor}55`, borderColor: cor, fontSize: `${Math.max(1.6, tam / 7)}vmin`, textShadow: '1px 1px 0 #000', touchAction: 'none' }}
       onPointerDown={(ev) => {
         ev.preventDefault();
         desbloquear();
         entrada.current[k] = true;
       }}
-      onPointerUp={() => (entrada.current[k] = false)}
-      onPointerLeave={() => (entrada.current[k] = false)}
-      onPointerCancel={() => (entrada.current[k] = false)}
+      onPointerUp={solta(k)}
+      onPointerLeave={solta(k)}
+      onPointerCancel={solta(k)}
     >
       {nome}
     </button>
   );
 
-  const barra = (valor: number, max: number, cor: string, rotulo: string) => (
-    <div className="flex items-center gap-1">
-      <span className="w-14 font-pixel text-[6px] text-white/70 sm:text-[8px]">{rotulo}</span>
-      <div className="h-2 flex-1 border border-black bg-black/60">
-        <div className="h-full transition-[width] duration-100" style={{ width: `${Math.max(0, (valor / max) * 100)}%`, background: cor }} />
-      </div>
+  // O direcional: arrastar o dedo para os lados.
+  const moverDirecional = (clientX: number) => {
+    const el = direcional.current;
+    if (!el) return;
+    const r = el.getBoundingClientRect();
+    const v = Math.max(-1, Math.min(1, (clientX - (r.left + r.width / 2)) / (r.width / 2)));
+    setPolegar(v);
+    entrada.current.esq = v < -0.25;
+    entrada.current.dir = v > 0.25;
+  };
+  const soltarDirecional = () => {
+    setPolegar(0);
+    entrada.current.esq = false;
+    entrada.current.dir = false;
+  };
+
+  const barra = (valor: number, max: number, cor: string) => (
+    <div className="h-[1.6vmin] min-h-[6px] w-full rounded-sm border border-black/80 bg-black/60">
+      <div className="h-full rounded-sm transition-[width] duration-150" style={{ width: `${Math.max(0, (valor / max) * 100)}%`, background: cor }} />
     </div>
   );
 
-  return (
-    <main className="mx-auto flex max-w-4xl flex-col gap-2 p-3">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">PROTÓTIPO · LUTA DE AÇÃO</p>
-        <Link to="/coliseu" className="pixel-box px-3 py-1.5 font-pixel text-[9px] text-[#f4e2b4]">
-          ◀ VOLTAR
-        </Link>
-      </div>
-
-      <div className="grid grid-cols-2 gap-3">
-        <div className="flex flex-col gap-1">
-          {barra(h.vida, h.vidaMax, '#4ad46a', 'CASSIUS')}
-          {barra(h.folego, 100, '#5ab0ff', 'FÔLEGO')}
-          {barra(h.animo, ANIMO_MAX, h.animo >= ANIMO_MAX ? '#f2c14e' : '#c8962a', h.animo >= ANIMO_MAX ? 'ÂNIMO! (U)' : 'ÂNIMO')}
-        </div>
-        <div className="flex flex-col gap-1">
-          {barra(incinerador.vida, incinerador.vidaMax, '#ff5a3a', 'INCINERADOR')}
-          <p className="font-pixel text-[6px] text-white/70 sm:text-[8px]">
-            PÁGINAS: <span className="text-[#f0dcae]">{'■'.repeat(h.paginas)}{'□'.repeat(3 - h.paginas)}</span>
-          </p>
-          <p className="font-pixel text-[6px] text-white/70 sm:text-[8px]">
-            MEMÓRIA DO CENSOR: <span className="text-[#ff8a6a]">{estado.memoria.aprendidos.length ? estado.memoria.aprendidos.map((x) => NOME_TIPO[x]).join(', ') : 'nada aprendido'}</span>
-          </p>
-        </div>
-      </div>
-
-      <Palco lugar="ludus-patio" className="aspect-[16/9]">
-        {/* o boneco e o Incinerador */}
-        {estado.inimigos.map((i) => {
-          const aviso = i.estado === 'aviso';
-          const cor = i.ataque === 'fogo' ? '#ff3a3a' : '#ffd04a';
-          const estilo: CSSProperties = {
-            left: emX(i.x),
-            bottom: emY(i.y),
-            width: i.tipo === 'boneco' ? '9%' : '13%',
-            translate: '-50% 0',
-            filter: i.estado === 'morto' ? 'grayscale(1) brightness(0.5)' : aviso ? `drop-shadow(0 0 8px ${cor}) drop-shadow(0 0 4px ${cor})` : i.estado === 'atordoado' ? 'brightness(1.6)' : undefined,
-            rotate: i.estado === 'morto' ? '80deg' : undefined,
-            transition: 'rotate 400ms',
-          };
-          return (
-            <div key={i.id} className={`absolute z-10 ${aviso ? 'tremer' : ''}`} style={estilo}>
-              <div style={{ transform: i.dir > 0 ? 'scaleX(-1)' : undefined }}>
-                <SpriteInimigo e={i.tipo === 'boneco' ? spriteBoneco : spriteInc} />
-              </div>
-              {aviso && <span className="absolute -top-[18%] left-1/2 -translate-x-1/2 font-pixel text-base sm:text-2xl" style={{ color: cor, textShadow: '2px 2px 0 #000' }}>!</span>}
-              {i.estado === 'atordoado' && <span className="absolute -top-[14%] left-1/2 -translate-x-1/2 font-pixel text-[8px] text-[#ffe08a] sm:text-xs">TONTO</span>}
-            </div>
-          );
-        })}
-
-        {/* o Cassius */}
+  const desenhoInimigo = (i: Inimigo) => {
+    const aviso = i.estado === 'aviso';
+    const cor = i.ataque === 'fogo' ? '#ff3a3a' : '#ffd04a';
+    const apanhou = t - i.apanhouEm < 0.12;
+    const preso = t < i.presoAte;
+    const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
+    const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
+    return (
+      <div key={i.id} className="absolute" style={{ left: emX(i.x), bottom: emY(i.y + anda), width: i.tipo === 'boneco' ? '9%' : '20%', translate: '-50% 0', zIndex: 10 }}>
+        <span className="absolute -bottom-[3%] left-1/2 h-[7%] w-[80%] -translate-x-1/2 rounded-[50%] bg-black/40" />
         <div
-          className="absolute z-20"
           style={{
-            left: emX(h.x),
-            bottom: emY(h.y),
-            width: '10%',
-            translate: '-50% 0',
-            opacity: t < h.esquivaAte ? 0.45 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
-            filter: t < h.muralhaAte ? 'drop-shadow(0 0 10px #e0782c)' : t < h.feridoAte ? 'brightness(2.2) saturate(0)' : undefined,
+            transform: `scaleX(${i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1}) rotate(${i.estado === 'morto' ? 85 : balanco}deg)`,
+            transformOrigin: 'bottom center',
+            transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
+            filter: i.estado === 'morto' ? 'grayscale(1) brightness(0.5)' : apanhou ? 'brightness(3)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
+            translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
-          <div className={h.golpe ? '' : h.noChao && Math.abs(h.vx) > 0.5 ? 'andar' : 'respirar'}>
-            <Retrato quem="cassius" espelhar={h.dir < 0} expressao={expressao} />
-          </div>
-          {h.defendendo && (
-            <span className="absolute top-[22%] block h-[55%] w-[16%] rounded-sm border-2 border-black bg-[#e0782c]" style={{ [h.dir > 0 ? 'right' : 'left']: '-12%' } as CSSProperties} aria-hidden />
-          )}
-          {ativo && golpe && (
-            <span
-              className="absolute top-[18%] block h-[50%] rounded-full"
+          {i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={spriteInc} />}
+        </div>
+        {preso && (
+          <svg viewBox="0 0 20 20" className="absolute inset-[10%] h-[80%] w-[80%] opacity-80" aria-hidden>
+            {[2, 6, 10, 14, 18].map((k) => (
+              <g key={k}>
+                <line x1={k} y1="0" x2={k} y2="20" stroke="#d8cfb4" strokeWidth="0.6" />
+                <line x1="0" y1={k} x2="20" y2={k} stroke="#d8cfb4" strokeWidth="0.6" />
+              </g>
+            ))}
+          </svg>
+        )}
+        {aviso && (
+          <span className="absolute -top-[16%] left-1/2 -translate-x-1/2 font-pixel text-[4vmin]" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+            !
+          </span>
+        )}
+        {/* O Helios vê o PRÓXIMO ataque antes */}
+        {h.quem === 'helios' && i.estado === 'anda' && i.tipo !== 'boneco' && (
+          <span className="absolute -top-[12%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/60 px-1 font-pixel text-[1.6vmin] text-[#ffe08a]">
+            PRÓXIMO: {Math.abs(h.x - i.x) > 3 || i.vez % 3 === 2 ? 'FOGO' : 'SOCO'}
+          </span>
+        )}
+        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 font-pixel text-[1.8vmin] text-[#ffe08a]">TONTO</span>}
+      </div>
+    );
+  };
+
+  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+
+  return (
+    <main className="mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3">
+      <div className="controle-toque relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
+        <div className="absolute inset-0" style={{ transform: treme }}>
+          {/* céu do fim de tarde */}
+          <div className="absolute inset-0" style={{ background: 'linear-gradient(#1a1440 0%, #5a3a6a 55%, #c87a5a 100%)' }} />
+          {/* lá longe: o Coliseu (anda devagar) */}
+          <div
+            className="absolute inset-x-0 top-[24%] h-[34%]"
+            style={{
+              backgroundImage: 'repeating-linear-gradient(90deg, #6a4a46 0 7%, #3a2632 7% 9%), linear-gradient(#7a5a4a, #5a3a3a)',
+              backgroundPosition: `${-cam * 3}% 0`,
+              backgroundSize: '50% 100%, 100% 100%',
+              opacity: 0.55,
+            }}
+          />
+          {/* no meio: as colunas do Ludus (andam mais devagar que o chão) */}
+          {Array.from({ length: 9 }, (_, k) => k * 3.2).map((x) => (
+            <div key={x} className="absolute bottom-[17%] h-[58%] w-[3.6%] rounded-t-sm border-x-2 border-[#5a4030]" style={{ left: `${((x - cam * 0.6) / VISTA) * 100}%`, background: 'linear-gradient(90deg, #a88a68, #d8b888 40%, #a88a68)' }}>
+              <span className="absolute -top-[4%] left-[-25%] h-[5%] w-[150%] bg-[#c8a878] shadow-[0_2px_0_#5a4030]" />
+              <span className="absolute left-1/2 top-[18%] h-[6%] w-[60%] -translate-x-1/2 rounded-full bg-[#ff9a3a] opacity-80 blur-[2px]" />
+            </div>
+          ))}
+          {/* o chão de areia */}
+          <div className="absolute inset-x-0 bottom-0 h-[19%]" style={{ background: 'linear-gradient(#c8a060, #8a6a3a 60%, #5a3e22)' }} />
+          <div className="absolute inset-x-0 bottom-[17%] h-[2%] bg-black/25" />
+
+          {estado.inimigos.map(desenhoInimigo)}
+
+          {/* rastro da investida e da esquiva */}
+          {(t < h.esquivaAte || (g?.avanco && ativo)) &&
+            [1, 2, 3].map((k) => (
+              <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y), width: '18%', translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
+                <Retrato quem={h.quem} espelhar={h.dir < 0} expressao={expressao} />
+              </div>
+            ))}
+          {/* o gladiador */}
+          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + p.dy), width: '18%', translate: '-50% 0', zIndex: 20 }}>
+            <span className="absolute -bottom-[2%] left-1/2 h-[6%] -translate-x-1/2 rounded-[50%] bg-black/45" style={{ width: `${Math.max(30, 70 - h.y * 12)}%` }} />
+            <div
               style={{
-                [h.dir > 0 ? 'left' : 'right']: '70%',
-                width: `${(golpe.alcance / 1.6) * 100}%`,
-                background: h.golpe?.tipo === 'escudada' ? 'radial-gradient(ellipse at left, #ffb060cc, transparent 70%)' : `linear-gradient(${h.dir > 0 ? 90 : 270}deg, #ffffffcc, #9fe8ff55 60%, transparent)`,
-              } as CSSProperties}
-              aria-hidden
-            />
+                transform: `perspective(400px) rotateY(${p.giroY}deg) rotate(${p.rot * h.dir}deg) scale(${p.sx}, ${p.sy})`,
+                transformOrigin: 'bottom center',
+                opacity: t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
+                filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? 'brightness(2.4) saturate(0)' : undefined,
+              }}
+            >
+              <Retrato quem={h.quem} espelhar={h.dir < 0} expressao={expressao} />
+            </div>
+            {/* defesa: escudo ou espelho */}
+            {h.defendendo && (
+              <span
+                className="absolute top-[24%] block h-[52%] w-[22%] rounded-md border-[0.4vmin] border-black"
+                style={{ [h.dir > 0 ? 'right' : 'left']: '-14%', background: gd.defesa.tipo === 'espelho' ? 'linear-gradient(135deg, #fff8, #9fe8ff, #fff8)' : `linear-gradient(90deg, ${gd.cor}, #f2c14e 50%, ${gd.cor})`, boxShadow: t - h.defesaDesde < 0.18 ? '0 0 2vmin #fff' : undefined } as CSSProperties}
+                aria-hidden
+              />
+            )}
+            {/* o rastro do golpe */}
+            {ativo && g && !g.tiro && !g.queda && (
+              <svg
+                viewBox="0 0 100 100"
+                className="pointer-events-none absolute"
+                style={{ top: '0%', height: '100%', width: g.ambos ? '220%' : `${60 + g.alcance * 40}%`, [g.ambos ? 'left' : h.dir > 0 ? 'left' : 'right']: g.ambos ? '-60%' : '55%', transform: h.dir < 0 && !g.ambos ? 'scaleX(-1)' : undefined } as CSSProperties}
+                aria-hidden
+              >
+                {g.ambos ? (
+                  <ellipse cx="50" cy="55" rx="46" ry="22" fill="none" stroke={gd.cor} strokeWidth="5" opacity="0.8" strokeDasharray="60 20" style={{ transform: `rotate(${t * 900}deg)`, transformOrigin: '50px 55px' }} />
+                ) : (
+                  <path d="M 5 25 Q 70 20 95 60" fill="none" stroke="#fff" strokeWidth={g.avanco ? 4 : 7} strokeLinecap="round" opacity="0.85" />
+                )}
+              </svg>
+            )}
+          </div>
+
+          {/* tiros e coisas que voam */}
+          {estado.projeteis.map((q) => {
+            const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
+            if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
+            if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
+            if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
+            if (q.tipo === 'barril') return <span key={q.id} className="absolute block aspect-[3/4] w-[5%] rounded-md border-[0.4vmin] border-black" style={{ ...estilo, background: 'repeating-linear-gradient(#8a5a2a 0 30%, #3a3a44 30% 36%)' }} />;
+            return <span key={q.id} className="absolute block aspect-square w-[3.4%] rounded-full" style={{ ...estilo, background: q.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 1.5vmin #ff8a3a' }} />;
+          })}
+
+          {/* o impacto no chão */}
+          {estado.eventos
+            .filter((ev) => (ev.tipo === 'impacto' || (ev.tipo === 'pousou' && ev.valor)) && t - ev.t < 0.5)
+            .map((ev) => {
+              const k = (t - ev.t) / 0.5;
+              return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={{ left: emX(ev.x), bottom: emY(0), width: `${(ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k) * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
+            })}
+          {/* o eclipse escurece tudo por um instante */}
+          {estado.eventos.some((ev) => ev.tipo === 'especial' && ev.texto === 'eclipse' && t - ev.t < 1) && <div className="pointer-events-none absolute inset-0 z-[35] bg-black/60" />}
+
+          {/* números e avisos */}
+          {estado.eventos.map((ev) => {
+            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : nomesEvento[ev.tipo];
+            if (!texto) return null;
+            const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? '#fff' : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
+            const idade = t - ev.t;
+            return (
+              <span key={ev.id} className="pointer-events-none absolute z-40 whitespace-nowrap font-pixel" style={{ left: emX(ev.x), bottom: emY(ev.y + idade * 1.3), translate: '-50% 0', color: cor, fontSize: ev.tipo === 'acerto' || ev.tipo === 'dano' ? '3.4vmin' : '2.4vmin', textShadow: '0.3vmin 0.3vmin 0 #000', opacity: Math.max(0, 1 - idade / 1.2), scale: `${idade < 0.08 ? 1.4 : 1}` }}>
+                {texto}
+              </span>
+            );
+          })}
+          {/* o nome do golpe de combinação */}
+          {ultimoGolpe && t - ultimoGolpe.t < 0.8 && !['seq1', 'seq2'].includes(ultimoGolpe.texto ?? '') && (
+            <span className="pointer-events-none absolute left-1/2 top-[22%] z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[3.6vmin]" style={{ color: gd.cor, textShadow: '0.4vmin 0.4vmin 0 #000', opacity: 1 - (t - ultimoGolpe.t) / 0.8 }}>
+              {golpeDe(h, ultimoGolpe.texto as Momento).nome}!
+            </span>
           )}
         </div>
 
-        {/* os tiros de fogo */}
-        {estado.projeteis.map((p, k) => (
-          <span
-            key={k}
-            className="absolute z-30 block aspect-square w-[3%] rounded-full"
-            style={{ left: emX(p.x), bottom: emY(p.y), translate: '-50% 0', background: p.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 10px #ff8a3a' }}
-          />
-        ))}
+        {/* HUD limpo, em cima */}
+        <div className="pointer-events-none absolute inset-x-[2%] top-[3%] z-50 flex items-start justify-between gap-[2%]">
+          <div className="flex w-[34%] items-center gap-[4%] rounded-lg bg-black/55 p-[1%]">
+            <div className="w-[22%] shrink-0 overflow-hidden rounded-full border-[0.4vmin]" style={{ borderColor: gd.cor, background: '#2a2238' }}>
+              <div className="translate-y-[8%] scale-[1.6]">
+                <Retrato quem={h.quem} expressao={expressao} />
+              </div>
+            </div>
+            <div className="flex flex-1 flex-col gap-[0.6vmin]">
+              <div className="flex items-center justify-between font-pixel text-[1.8vmin] text-[#f4e2b4]">
+                <span>{gd.nome.toUpperCase()}</span>
+                <span className="text-[#f0dcae]">{'■'.repeat(h.cargas)}{'□'.repeat(3 - h.cargas)}</span>
+              </div>
+              {barra(h.vida, h.vidaMax, '#4ad46a')}
+              {barra(h.folego, 100, '#5ab0ff')}
+              {barra(h.animo, ANIMO_MAX, h.animo >= ANIMO_MAX ? '#f2c14e' : '#a8862a')}
+            </div>
+          </div>
+          <div className="pointer-events-auto flex gap-[1vmin]">
+            <button type="button" className="rounded-lg bg-black/55 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => setAjuda(true)}>
+              GOLPES
+            </button>
+            <button type="button" className="rounded-lg bg-black/55 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => setPausado(true)} aria-label="Pausa">
+              II
+            </button>
+          </div>
+          <div className="flex w-[30%] flex-col gap-[0.6vmin] rounded-lg bg-black/55 p-[1%]">
+            <span className="text-right font-pixel text-[1.8vmin] text-[#ff8a6a]">INCINERADOR</span>
+            {barra(incinerador.vida, incinerador.vidaMax, '#ff5a3a')}
+            {estado.memoria.aprendidos.length > 0 && <span className="text-right font-pixel text-[1.4vmin] text-[#ff8a6a]">APRENDEU: {estado.memoria.aprendidos.map((r) => (r === 'golpe' ? 'SEQUÊNCIA' : r === 'especial' ? 'ESPECIAL' : golpeDe(h, r as Momento).nome)).join(', ')}</span>}
+          </div>
+        </div>
+        {/* troca de gladiador: os retratos */}
+        <div className="absolute left-[2%] top-[22%] z-50 flex flex-col gap-[1vmin]">
+          {ORDEM.filter((q) => q !== h.quem).map((q) => {
+            const falta = Math.max(0, h.trocaPronta - t);
+            return (
+              <button
+                key={q}
+                type="button"
+                aria-label={`Trocar para ${GLADIADORES_ACAO[q].nome}`}
+                className="relative w-[7vmin] overflow-hidden rounded-full border-[0.4vmin] bg-[#2a2238]"
+                style={{ borderColor: GLADIADORES_ACAO[q].cor, opacity: falta ? 0.45 : 1, touchAction: 'none' }}
+                onPointerDown={(ev) => {
+                  ev.preventDefault();
+                  entrada.current.troca = q;
+                }}
+              >
+                <div className="translate-y-[8%] scale-[1.6]">
+                  <Retrato quem={q} />
+                </div>
+                {falta > 0 && <span className="absolute inset-x-0 bottom-0 bg-black/70" style={{ height: `${(falta / TROCA_RECARGA) * 100}%` }} />}
+              </button>
+            );
+          })}
+        </div>
 
-        {/* os números e os avisos */}
-        {estado.eventos.map((ev) => {
-          const texto =
-            ev.tipo === 'acerto'
-              ? `-${ev.valor}`
-              : ev.tipo === 'dano'
-                ? `-${ev.valor}`
-                : ev.tipo === 'perfeito'
-                  ? 'PERFEITO! +PÁGINA'
-                  : ev.tipo === 'bloqueio'
-                    ? ev.valor
-                      ? `BLOQUEOU (-${ev.valor})`
-                      : 'BLOQUEOU!'
-                    : ev.tipo === 'esquivou'
-                      ? 'ESQUIVOU!'
-                      : ev.tipo === 'citacao'
-                        ? 'CITAÇÃO!'
-                        : ev.tipo === 'previsto'
-                          ? 'ELE JÁ ESPERAVA!'
-                          : ev.tipo === 'muralha'
-                            ? 'MURALHA DE LIVROS!'
-                            : ev.tipo === 'reflexo'
-                              ? 'VOLTOU!'
-                              : ev.tipo === 'golpe' && (ev.texto === 'estocada' || ev.texto === 'escudada' || ev.texto === 'devolver')
-                                ? NOME_GOLPE[ev.texto]
-                                : null;
-          if (!texto) return null;
-          const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? '#fff' : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
-          return (
-            <span
-              key={ev.id}
-              className="pointer-events-none absolute z-40 whitespace-nowrap font-pixel text-[9px] sm:text-sm"
-              style={{ left: emX(ev.x), bottom: emY(ev.y + (t - ev.t) * 1.2), translate: '-50% 0', color: cor, textShadow: '2px 2px 0 #000', opacity: Math.max(0, 1 - (t - ev.t) / 1.1) }}
-            >
-              {texto}
-            </span>
-          );
-        })}
-
-        {/* a Resposta Única: aprendeu / esqueceu */}
-        {aprendeu && t - aprendeu.t < 2 && (
-          <div className="pointer-events-none absolute inset-x-0 top-[8%] z-50 text-center">
-            <span className="border-2 border-black bg-black/80 px-2 py-1 font-pixel text-[9px] sm:text-sm" style={{ color: aprendeu.tipo === 'aprendeu' ? '#ff5a3a' : '#4ad46a' }}>
-              {aprendeu.tipo === 'aprendeu' ? `O CENSOR APRENDEU: ${NOME_TIPO[aprendeu.texto ?? ''] ?? ''}! VARIE OS GOLPES!` : 'ELE ESQUECEU! TRÊS RESPOSTAS DIFERENTES CONFUNDEM A MÁQUINA.'}
+        {/* a Resposta Única */}
+        {avisoMemoria && t - avisoMemoria.t < 2 && (
+          <div className="pointer-events-none absolute inset-x-0 top-[32%] z-50 text-center">
+            <span className="rounded bg-black/80 px-[1.4vmin] py-[0.8vmin] font-pixel text-[2.2vmin]" style={{ color: avisoMemoria.tipo === 'aprendeu' ? '#ff5a3a' : '#4ad46a' }}>
+              {avisoMemoria.tipo === 'aprendeu' ? 'O CENSOR APRENDEU ESSE GOLPE! VARIE!' : 'ELE ESQUECEU! TRÊS RESPOSTAS DIFERENTES.'}
             </span>
           </div>
         )}
 
-        {/* fim */}
+        {/* os controles por cima da tela (só no toque) */}
+        {toque && (
+          <>
+            <div
+              ref={direcional}
+              className="absolute bottom-[5%] left-[3%] z-50 h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/40 bg-white/10"
+              style={{ touchAction: 'none' }}
+              onPointerDown={(ev) => {
+                ev.preventDefault();
+                ev.currentTarget.setPointerCapture?.(ev.pointerId);
+                desbloquear();
+                moverDirecional(ev.clientX);
+              }}
+              onPointerMove={(ev) => {
+                if (ev.buttons) moverDirecional(ev.clientX);
+              }}
+              onPointerUp={soltarDirecional}
+              onPointerCancel={soltarDirecional}
+            >
+              <span className="absolute left-1/2 top-1/2 h-[45%] w-[45%] rounded-full bg-white/35" style={{ translate: `calc(-50% + ${polegar * 60}%) -50%` }} />
+              <span className="absolute left-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">◀</span>
+              <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
+            </div>
+            <div className="absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
+              {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' })}
+              {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' })}
+              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' })}
+              {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' })}
+              {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 10, { right: '40%', bottom: '70%' })}
+            </div>
+          </>
+        )}
+
+        {/* celular em pé */}
+        {toque && emPe && (
+          <div className="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-2 bg-black/90 p-4 text-center">
+            <span className="font-pixel text-sm text-[#f2c14e]">VIRE O CELULAR</span>
+            <span className="text-xs text-white/70">Deitado, a arena e os botões cabem melhor.</span>
+          </div>
+        )}
+
+        {/* pausa e fim */}
         {(estado.fim || pausado) && (
-          <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-3 bg-black/70">
-            <p className="font-pixel text-lg text-[#f2c14e] sm:text-3xl">{estado.fim === 'vitoria' ? 'VENCEU!' : estado.fim === 'derrota' ? 'CAIU...' : 'PAUSA'}</p>
+          <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
+            <p className="font-pixel text-[5vmin] text-[#f2c14e]">{estado.fim === 'vitoria' ? 'VENCEU!' : estado.fim === 'derrota' ? 'CAIU...' : 'PAUSA'}</p>
             <button
               type="button"
               className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]"
               onClick={() => {
                 if (estado.fim) {
                   vistos.current = 0;
-                  setEstado(novaLutaAcao());
+                  setEstado(novaLutaAcao(h.quem));
                 }
                 setPausado(false);
               }}
             >
               {estado.fim ? '↻ DE NOVO' : '▶ CONTINUAR'}
             </button>
+            <Link to="/coliseu" className="font-pixel text-[9px] text-white/70 underline">
+              SAIR DO PROTÓTIPO
+            </Link>
           </div>
         )}
-      </Palco>
+        {/* a lista de golpes do gladiador */}
+        {ajuda && (
+          <div className="absolute inset-0 z-[65] overflow-y-auto bg-black/90 p-[3%] text-[#f4e2b4]">
+            <div className="mx-auto flex max-w-2xl flex-col gap-2">
+              <p className="font-pixel text-xs text-[#f2c14e]">OS GOLPES DE {gd.nome.toUpperCase()}</p>
+              <ul className="grid gap-1 text-sm sm:grid-cols-2">
+                {(['seq1', 'forte', 'devolver', 'correndo', 'ar', 'giro'] as Momento[]).map((m) => (
+                  <li key={m} className="rounded bg-white/5 px-2 py-1">
+                    <b style={{ color: gd.cor }}>{m === 'seq1' ? `${gd.golpes.seq1.nome}, ${gd.golpes.seq2.nome}, ${gd.golpes.seq3.nome}` : gd.golpes[m].nome}</b>
+                    <span className="block text-xs text-white/70">{COMO_FAZER[m]}</span>
+                  </li>
+                ))}
+                <li className="rounded bg-white/5 px-2 py-1">
+                  <b style={{ color: gd.cor }}>{gd.defesa.nome}</b>
+                  <span className="block text-xs text-white/70">{gd.defesa.tipo === 'rede' ? 'DEFESA: atira a rede e prende de longe' : 'DEFESA (segurar). Na hora certa = PERFEITO'}</span>
+                </li>
+                <li className="rounded bg-white/5 px-2 py-1">
+                  <b style={{ color: gd.cor }}>{gd.esquiva.nome}</b>
+                  <span className="block text-xs text-white/70">ESQUIVA{gd.puloDuplo ? ' · e ele tem PULO DUPLO' : ''}</span>
+                </li>
+                <li className="rounded bg-white/5 px-2 py-1">
+                  <b style={{ color: gd.cor }}>{gd.especial.nome}</b>
+                  <span className="block text-xs text-white/70">ESPECIAL, com o Ânimo cheio</span>
+                </li>
+              </ul>
+              <p className="text-xs text-white/60">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa. Repetir o mesmo golpe 3 vezes faz o Censor aprender: varie!</p>
+              <button type="button" className="pixel-box self-center px-4 py-2 font-pixel text-[10px]" onClick={() => setAjuda(false)}>
+                ▶ VOLTAR À LUTA
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
-      {/* os botões do celular */}
-      <div className="controle-toque grid grid-cols-[1fr_1.4fr] gap-3">
-        <div className="grid grid-cols-3 gap-2">
-          {botao('esq', '◀')}
-          {botao('pular', '▲ PULAR')}
-          {botao('dir', '▶')}
-        </div>
-        <div className="grid grid-cols-4 gap-2">
-          {botao('golpe', 'GOLPE (J)', '#ffd2a0')}
-          {botao('defesa', 'ESCUDO (K)', '#9fe8ff')}
-          {botao('esquiva', 'ESQUIVA (L)', '#a0ffe0')}
-          {botao('especial', 'ESPECIAL (U)', h.animo >= ANIMO_MAX ? '#f2c14e' : '#8a8276')}
-        </div>
-      </div>
-      <div className="pixel-box p-2 text-xs leading-relaxed text-white/80">
-        <b className="font-pixel text-[9px] text-[#f2c14e]">COMO LUTAR: </b>
-        A/D anda, W pula. J toca rápido: CORTE, CORTE, ESTOCADA. Segure J e solte: PANCADA DE ESCUDO (empurra longe). K segura o ESCUDO; levantado bem na hora do golpe = PERFEITO (guarda uma PÁGINA). Depois de bloquear, J vira DEVOLVER. Com página guardada, o GLÁDIO vira CITAÇÃO. L esquiva (fica invencível por um instante). Pule por cima do fogo! U com o Ânimo cheio: MURALHA DE LIVROS. Cuidado: repetir o mesmo golpe 3 vezes faz o Censor APRENDER. Esc pausa.
-      </div>
+      {!toque && (
+        <p className="px-3 text-center text-xs text-white/60">
+          A/D anda · W pula · J golpe (segure para o forte) · K defesa · L esquiva · U especial · 1, 2, 3 troca de gladiador · Esc pausa. Combinações: correndo + J, no ar + J, L + J. Toque em GOLPES para ver todos.
+        </p>
+      )}
     </main>
   );
 }
