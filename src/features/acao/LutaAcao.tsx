@@ -453,7 +453,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
         {aviso && (
           <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
             <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
-            <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>
+            {!(i.tipo === 'feito' && !i.copia) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
           </span>
         )}
         {/* O Helios vê o PRÓXIMO ataque antes */}
@@ -550,6 +550,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             .map((i) => (
               <span key={`varre-${i.id}`} className="pointer-events-none absolute block rounded-full" style={{ left: emX(i.varre!.x), bottom: emY(i.varre!.alto ? 1 : 0), width: larg(0.9), height: i.varre!.alto ? '22%' : '14%', translate: '-50% 0', background: FORMA_PILAR[i.varre!.forma] ?? FORMA_PILAR.olho, boxShadow: `0 0 3vmin ${defFeito?.cor ?? '#ff3a3a'}`, zIndex: 31 }} />
             ))}
+          {/* no escuro, os OLHOS dos chefões brilham (dá para saber onde estão); piscam forte no aviso */}
+          {(estado.escuro || apagao) &&
+            estado.inimigos
+              .filter((i) => i.tipo === 'feito' && !i.escondido && i.estado !== 'morto' && i.chefe !== 'eclipse')
+              .map((i) => {
+                const tam = CHEFES_ACAO[i.chefe ?? '']?.tamanho ?? 2;
+                const forte = i.estado === 'aviso' && Math.floor(t * 10) % 2 === 0;
+                return [-1, 1].map((lado) => (
+                  <span key={`olho-${i.id}-${lado}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(i.x + lado * tam * 0.09 + i.dir * tam * 0.06), bottom: emY(i.y + tam * 0.78), width: larg(tam * 0.06), translate: '-50% 0', background: forte ? '#ffffff' : '#ff4a6a', boxShadow: `0 0 ${forte ? 2.4 : 1.2}vmin #ff2a4a`, zIndex: 35 }} />
+                ));
+              })}
           {/* o ECLIPSE brilha no escuro (siga o brilho) */}
           {feito?.chefe === 'eclipse' && !feito.escondido && feito.estado !== 'morto' && (
             <span className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(feito.x), bottom: emY(0.6), width: larg(4), translate: '-50% 25%', background: 'radial-gradient(circle, #c8a0ff66, #8a5ad833 45%, transparent 70%)', zIndex: 35 }} />
@@ -915,6 +926,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
           );
         })()}
 
+        {/* o aviso do chefão feito à mão: uma faixa no alto, no meio, com a cor dele */}
+        {feito && feito.estado === 'aviso' && defFeito && !apresenta && (
+          <div className="pointer-events-none absolute inset-x-0 top-[19%] z-50 flex justify-center px-[2%]">
+            <span className="rounded border-[0.4vmin] bg-black/85 px-[1.6vmin] py-[0.8vmin] text-center font-pixel text-[2.3vmin]" style={{ borderColor: defFeito.cor, color: '#fff6e0', textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+              {defFeito.avisos[feito.golpe ?? ''] ?? '!'}
+            </span>
+          </div>
+        )}
         {/* as cópias: a dica de como achar o verdadeiro */}
         {copiasVivas > 0 && !apresenta && (
           <div className="pointer-events-none absolute inset-x-0 top-[13%] z-50 text-center">
@@ -1014,7 +1033,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
               </button>
               {Object.keys(CHEFES_ACAO).map((id) => (
                 <button key={id} type="button" className="pixel-box px-[2vmin] py-[1.4vmin] font-pixel text-[2vmin]" style={{ color: CHEFES_ACAO[id]!.cor }} onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe(id); setEstado(novaLutaAcao(h.quem, 'chefe', id)); setModo('chefe'); }}>
-                  {(INIMIGOS[id]?.nome ?? id).toUpperCase()}
+                  {(INIMIGOS[id]?.nome ?? id).toUpperCase()}{id.endsWith('-octavius') ? ' (OCTAVIUS)' : id.endsWith('-helios') ? ' (HELIOS)' : ''}
                 </button>
               ))}
             </div>
