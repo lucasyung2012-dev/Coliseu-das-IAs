@@ -304,13 +304,13 @@ describe('as coisas do cenário (machucam de forma justa)', () => {
     expect(s.tema).toBe('porto');
     expect(s.aderecos.map((a) => a.def.nome)).toEqual(['BARRIL', 'GANCHO DO GUINDASTE']);
   });
-  it('bater no barril arma (com aviso) e depois explode em quem estiver perto, inclusive em você', () => {
+  it('bater no barril: ele sai rolando e explode quando encosta no inimigo, pegando quem estiver perto, inclusive você', () => {
     let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'porto-docas' });
     s = { ...s, heroi: { ...s.heroi, x: 4.5 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 6, estado: 'atordoado' as const, estadoAte: 99 })) };
     const vidaInimigo = s.inimigos[0]!.vida;
     s = tocar(s);
     s = rodar(s, {}, 0.15);
-    expect(s.aderecos[0]!.armadoAte).toBeDefined();
+    expect(s.eventos.some((ev) => ev.tipo === 'rolou')).toBe(true);
     s = rodar(s, {}, 1.4);
     expect(s.eventos.some((ev) => ev.tipo === 'explosao')).toBe(true);
     expect(s.inimigos[0]!.vida).toBeLessThan(vidaInimigo - 15);

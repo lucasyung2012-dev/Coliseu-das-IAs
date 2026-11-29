@@ -17,6 +17,10 @@ export interface Adereco {
   prontoEm: number;
   /** Armado: explode (ou cai) quando chegar a hora, no centro marcado. */
   armadoAte?: number;
+  /** O BARRIL ROLANDO (29/11/2026): sai rolando para o lado do golpe e explode quando encosta num inimigo. */
+  rolando?: { vx: number; ate: number };
+  /** Onde a coisa fica (o barril volta para cá depois de explodir). */
+  origem?: number;
   centro?: number;
   /** A luz acesa (espelho do Gigante): até quando ilumina em volta. */
   luzAte?: number;
@@ -269,10 +273,84 @@ export interface Projetil {
   acertou: string[];
 }
 
+/** Um evento do fundo: um CORREDOR atravessa a arena (pule) ou coisas CAEM nas marcas (saia). Pega todo mundo. */
+export interface EventoFundo {
+  tipo: 'corredor' | 'chuva';
+  forma: string;
+  texto: string;
+  /** Quando acontece (antes disso, é o aviso). */
+  em: number;
+  alvos?: number[];
+  corredor?: { x: number; vx: number; acertou: string[] };
+  dano: number;
+}
+const FUNDO: Partial<Record<TemaArena, Omit<EventoFundo, 'em' | 'alvos' | 'corredor'>>> = {
+  coliseu: { tipo: 'corredor', forma: 'leao', texto: 'O PORTÃO DO FUNDO ABRIU: UM LEÃO VEM AÍ! PULE!', dano: 16 },
+  biblioteca: { tipo: 'chuva', forma: 'gaveta', texto: 'A ESTANTE DO FUNDO VAI DESABAR! SAIA DAS MARCAS!', dano: 15 },
+  porto: { tipo: 'chuva', forma: 'bola', texto: 'O NAVIO LÁ ATRÁS DISPAROU! SAIA DAS MARCAS!', dano: 16 },
+  navio: { tipo: 'corredor', forma: 'onda', texto: 'ONDA GIGANTE NO CONVÉS! PULE!', dano: 14 },
+  telhados: { tipo: 'chuva', forma: 'pedra', texto: 'TELHAS ESCORREGANDO DO TELHADO! SAIA DAS MARCAS!', dano: 12 },
+  subterraneo: { tipo: 'chuva', forma: 'pedra', texto: 'O TETO ESTÁ DESMORONANDO! SAIA DAS MARCAS!', dano: 14 },
+  rua: { tipo: 'corredor', forma: 'carroca', texto: 'UMA CARROÇA DESGOVERNADA! PULE!', dano: 15 },
+  forum: { tipo: 'chuva', forma: 'pedra', texto: 'A ESTÁTUA DO FUNDO RACHOU! SAIA DAS MARCAS!', dano: 15 },
+  templo: { tipo: 'chuva', forma: 'fogo', texto: 'O BRASEIRO DO TEMPLO TRANSBORDOU! SAIA DAS MARCAS!', dano: 13 },
+  aqueduto: { tipo: 'chuva', forma: 'agua', texto: 'A ÁGUA DO ARCO VAI CAIR! SAIA DAS MARCAS!', dano: 13 },
+};
+const AVISO_FUNDO = 1.5;
+
+/** O fundo mexe na luta: avisa, depois o corredor atravessa (ou as coisas caem) e pega gladiador e inimigos. */
+function passoFundo(s: EstadoAcao, dt: number) {
+  const def = FUNDO[s.tema];
+  if (!def || s.naoPerde) return;
+  const h = s.heroi;
+  const chefao = s.inimigos.some((i) => i.estado !== 'morto' && (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe));
+  s.fundo = s.fundo ?? { proximo: 9 };
+  const f = s.fundo;
+  if (!f.atual) {
+    if (s.t < f.proximo) return;
+    const ev: EventoFundo = { ...def, em: s.t + AVISO_FUNDO };
+    if (def.tipo === 'chuva') {
+      const lado = s.seq % 2 ? 2.6 : -2.6;
+      ev.alvos = [h.x, h.x + lado, h.x - lado * 1.8].map((x) => Math.max(1, Math.min(ARENA.largura - 1, x)));
+    } else {
+      const daEsquerda = h.x > ARENA.largura / 2;
+      ev.corredor = { x: daEsquerda ? -1.5 : ARENA.largura + 1.5, vx: daEsquerda ? 10 : -10, acertou: [] };
+    }
+    f.atual = ev;
+    evento(s, 'fundo', h.x, 3, undefined, def.forma);
+    return;
+  }
+  const ev = f.atual;
+  if (s.t < ev.em) return;
+  const golpe: DefGolpe = { nome: ev.forma, dano: ev.dano, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 5, atordoa: 1, folego: 0 };
+  if (ev.tipo === 'chuva') {
+    for (const x of ev.alvos ?? []) {
+      evento(s, ev.forma === 'fogo' || ev.forma === 'agua' ? 'pilar' : 'cai', x, 0, 1.1, ev.forma);
+      if (Math.abs(h.x - x) < 1.1 && h.y < 2.4) golpearHeroi(s, ev.dano, x, ev.forma === 'fogo');
+      for (const i of s.inimigos) if (i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - x) < 1.1) bater(s, i, golpe, 'cenario', Math.sign(i.x - x || 1), false);
+    }
+    f.atual = undefined;
+  } else if (ev.corredor) {
+    const c = ev.corredor;
+    c.x += c.vx * dt;
+    if (!c.acertou.includes('heroi') && Math.abs(h.x - c.x) < 0.8 && h.y < 1.2) {
+      c.acertou.push('heroi');
+      golpearHeroi(s, ev.dano, c.x - Math.sign(c.vx), false);
+    }
+    for (const i of s.inimigos) {
+      if (i.estado === 'morto' || i.tipo === 'boneco' || c.acertou.includes(i.id) || Math.abs(i.x - c.x) > 0.9 || i.y > 1.2) continue;
+      c.acertou.push(i.id);
+      bater(s, i, golpe, 'cenario', Math.sign(c.vx), false);
+    }
+    if (c.x < -2 || c.x > ARENA.largura + 2) f.atual = undefined;
+  }
+  if (!f.atual) f.proximo = s.t + (chefao ? 17 : 13) + (s.seq % 4);
+}
+
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou';
   x: number;
   y: number;
   valor?: number;
@@ -308,6 +386,8 @@ export interface EstadoAcao {
   arvore?: Partial<Record<Quem, { nivel: number; poderes: string[] }>>;
   /** AS PEÇAS NO CHÃO (29/11/2026): caem de quem cai; passando perto, vêm até você. E quantas você já pegou. */
   pecas?: { id: number; x: number; y: number; vx: number; vy: number }[];
+  /** O FUNDO QUE MEXE NA LUTA (29/11/2026): o próximo evento do cenário de trás e o de agora. */
+  fundo?: { proximo: number; atual?: EventoFundo };
   pegas?: number;
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
@@ -695,6 +775,21 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
         i.ataque = null;
       }
     }
+    return;
+  }
+  // O BARRIL ROLA (29/11/2026): sai rolando para o lado do golpe e explode quando encosta num inimigo
+  if (efeito === 'explode' && a.def.desenho === 'barril' && !tem(s, 'octavius.planos.2a')) {
+    a.origem = a.origem ?? a.x;
+    a.rolando = { vx: h.dir * 6.5, ate: s.t + 1.8 };
+    evento(s, 'rolou', a.x, 2.4, undefined, a.def.nome);
+    return;
+  }
+  // O CANHÃO DISPARA uma bala de verdade para o lado que você está olhando
+  if (efeito === 'explode' && a.def.desenho === 'canhao') {
+    s.seq += 1;
+    s.projeteis.push({ id: s.seq, tipo: 'tiro', x: a.x + h.dir * 0.8, y: 0.9, vx: h.dir * 13, vy: 0, dano: 22 * forca, de: 'heroi', resta: 22, acertou: [], forma: 'bola' });
+    evento(s, 'disparou', a.x, 2.4, undefined, a.def.nome);
+    evento(s, 'impacto', a.x, 0, 1);
     return;
   }
   // explode (em volta) ou cai (na frente): primeiro avisa (pisca e marca o chão), depois acontece
@@ -1716,7 +1811,24 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         return true;
       });
   }
-  for (const a of s.aderecos) if (a.armadoAte !== undefined && s.t >= a.armadoAte) detonar(s, a);
+  for (const a of s.aderecos) {
+    // o barril rolando: encostou num inimigo, na parede ou acabou o pavio, explode ali
+    if (a.rolando) {
+      a.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, a.x + a.rolando.vx * dt));
+      const bateu = s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - a.x) < 0.8 && i.y < 1.5);
+      if (bateu || s.t >= a.rolando.ate || a.x <= 0.6 || a.x >= ARENA.largura - 0.6) {
+        a.rolando = undefined;
+        a.centro = a.x;
+        a.armadoAte = s.t;
+      }
+    }
+    if (a.armadoAte !== undefined && s.t >= a.armadoAte) {
+      detonar(s, a);
+      // o barril volta para o lugar dele (aparece de novo quando ficar pronto)
+      if (a.origem !== undefined) a.x = a.origem;
+    }
+  }
+  passoFundo(s, dt);
 
   // Os tiros.
   s.projeteis = s.projeteis.filter((p) => {

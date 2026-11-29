@@ -119,3 +119,32 @@ describe('cada gladiador mexe no cenário do seu jeito (29/11/2026)', () => {
     expect(s.eventos.some((ev) => ev.tipo === 'acendeu' || ev.tipo === 'clarao')).toBe(true);
   });
 });
+
+describe('o fundo mexe na luta e as coisas têm física (29/11/2026)', () => {
+  it('Coliseu: o portão do fundo abre e o leão atravessa, pegando quem está no chão (gladiador e inimigo)', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'coliseu-arena' });
+    s = { ...s, heroi: { ...s.heroi, x: 8 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 12, vida: 300, vidaMax: 300, estado: 'atordoado' as const, estadoAte: 99 })), fundo: { proximo: 0 } };
+    s = rodar(s, {}, 0.1);
+    expect(s.fundo?.atual?.tipo).toBe('corredor');
+    s = rodar(s, {}, 4);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+    expect(s.inimigos[0]!.vida).toBeLessThan(300);
+  });
+  it('quem pula o leão não leva', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'coliseu-arena' });
+    s = { ...s, heroi: { ...s.heroi, x: 4 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 18, estado: 'atordoado' as const, estadoAte: 99 })), fundo: { proximo: 0 } };
+    s = rodar(s, {}, 0.1);
+    const c = s.fundo!.atual!.corredor!;
+    // espera o leão chegar perto e pula na hora
+    for (let k = 0; k < 400 && Math.abs((s.fundo?.atual?.corredor?.x ?? 99) - s.heroi.x) > 2.8 && s.fundo?.atual; k++) s = rodar(s, {}, 1 / 60);
+    void c;
+    s = rodar(s, { pular: true }, 0.6);
+    expect(s.heroi.vida).toBe(s.heroi.vidaMax);
+  });
+  it('no treino o fundo não atrapalha', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'coliseu-arena', treino: true });
+    s = { ...s, fundo: { proximo: 0 } };
+    s = rodar(s, {}, 0.5);
+    expect(s.fundo?.atual).toBeUndefined();
+  });
+});
