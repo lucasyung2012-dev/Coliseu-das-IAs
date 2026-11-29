@@ -1,5 +1,6 @@
 import { GLADIADORES_ACAO, type Quem } from '@/game/acao/golpes';
-import { novoInimigo, novaLutaAcao, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { inimigoDaHistoria, novaLutaHistoria, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { INIMIGOS } from '@/game/historia/inimigos';
 
 /** A luta de ação, protótipo 2 (28/11/2026): os três gladiadores e os golpes por combinação. */
 const DT = 1 / 60;
@@ -220,6 +221,50 @@ describe('o chefão: o Leão Mecânico', () => {
     let s = chefe();
     s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, x: s.heroi.x + 1.2, vida: 1, estado: 'atordoado' as const, estadoAte: 99 })) };
     s = rodar(tocar(s), {}, 0.3);
+    expect(s.fim).toBe('vitoria');
+  });
+});
+
+describe('as lutas da história na luta de ação', () => {
+  it('qualquer inimigo da história vira inimigo de ação, com os golpes dele', () => {
+    const def = INIMIGOS.incinerador!;
+    const i = inimigoDaHistoria(def, 10, 'x');
+    expect(i.tipo).toBe('generico');
+    expect(i.vida).toBe(Math.round(def.vida * VIDA_DA_HISTORIA));
+    expect(i.gen?.fases[0]?.length).toBe(def.fases[0]!.ataques.length);
+  });
+  it('todos os inimigos da história têm pelo menos um golpe na luta de ação', () => {
+    for (const def of Object.values(INIMIGOS)) {
+      const i = inimigoDaHistoria(def, 10, 'x');
+      expect(i.gen!.fases.every((f) => f.length > 0), def.id).toBe(true);
+    }
+  });
+  it('sozinho (Atos 1 e 2), não dá para trocar de gladiador', () => {
+    let s = novaLutaHistoria({ quem: 'octavius', equipe: ['octavius'], inimigos: [INIMIGOS.incinerador!] });
+    s = rodar(s, { troca: 'helios' }, 0.05);
+    expect(s.heroi.quem).toBe('octavius');
+  });
+  it('no time, dá para trocar', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius', 'octavius', 'helios'], inimigos: [INIMIGOS.incinerador!] });
+    s = rodar(s, { troca: 'helios' }, 0.05);
+    expect(s.heroi.quem).toBe('helios');
+  });
+  it('o inimigo da história anda até o gladiador e ataca', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!] });
+    s = rodar(s, {}, 8);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+  it('no treino não dá para perder', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], treino: true });
+    s = { ...s, heroi: { ...s.heroi, vida: 3 } };
+    s = rodar(s, {}, 12);
+    expect(s.fim).not.toBe('derrota');
+    expect(s.heroi.vida).toBeGreaterThanOrEqual(1);
+  });
+  it('vencer a luta da história termina a luta (sem ondas)', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!] });
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, vida: 1, x: 4.2, estado: 'atordoado' as const, estadoAte: 99 })) };
+    s = rodar(tocar(s), {}, 2.5);
     expect(s.fim).toBe('vitoria');
   });
 });

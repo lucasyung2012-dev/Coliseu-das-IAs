@@ -2,6 +2,7 @@ import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
 import { alternarSom, desbloquear, mudarVolume, useSomLigado, useVolume } from '@/ui/som';
 import { ligarVozes, tocar, vozesEstaoLigadas } from '@/ui/somHistoria';
+import { ligarLutaAcao, lutaAcaoLigada } from '../acao/modoLuta';
 import { alternarMusica, useMusicaLigada } from '@/ui/musica';
 
 /**
@@ -18,6 +19,7 @@ type Aba = 'menu' | 'controles' | 'opcoes' | 'mapa';
 export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => void; onSaves: () => void; mapa?: ReactNode }) {
   const [aba, setAba] = useState<Aba>('menu');
   const [vozes, setVozes] = useState(() => vozesEstaoLigadas());
+  const [acao, setAcao] = useState(() => lutaAcaoLigada());
   const [salvo, setSalvo] = useState(false);
   const som = useSomLigado();
   const volume = useVolume();
@@ -118,6 +120,17 @@ export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => v
               }}
             >
               {vozes ? 'VOZES: LIGADAS' : 'VOZES: DESLIGADAS'}
+            </button>
+            <button
+              type="button"
+              className={item}
+              onClick={() => {
+                clique();
+                ligarLutaAcao(!acao);
+                setAcao(!acao);
+              }}
+            >
+              {acao ? 'LUTAS: AÇÃO (NOVA)' : 'LUTAS: CLÁSSICAS'}
             </button>
             <button type="button" className={item} onClick={() => (alternarMusica(), clique())}>
               {musica ? 'MÚSICA: LIGADA' : 'MÚSICA: DESLIGADA'}

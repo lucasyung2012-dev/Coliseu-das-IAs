@@ -44,6 +44,9 @@ import { DesafioMarcas, DesafioPlanos } from './Desafios2';
 import { DesafioArmadilhas, DesafioFurtivo, DesafioProteger, DesafioRitmo } from './Desafios3';
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
+import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
+import { lutaAcaoLigada } from '../acao/modoLuta';
+import type { Quem } from '@/game/acao/golpes';
 import { EscolhaRota } from './EscolhaRota';
 import { MinigameBarcos, MinigameCanhoes, MinigameEstrelas, MinigamePerseguicao } from './MinigamesOctavius';
 import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos, MinigameTelescopio } from './MinigamesHelios';
@@ -698,6 +701,23 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
       />
     );
   }
+  // A LUTA DE AÇÃO na história (28/11/2026): as lutas comuns e os treinos (os chefões ainda usam o duelo antigo).
+  if (cena.tipo === 'luta' && lutaAcaoLigada())
+    return (
+      <LutaAcaoHistoria
+        key={cena.id}
+        lugar={cena.lugar}
+        inimigo={cena.inimigo}
+        heroi={heroi}
+        equipe={cena.aprende || !equipe ? [heroi as Quem] : (Object.keys(equipe) as Quem[])}
+        atributos={equipe?.[heroi as 'cassius'] ?? atributos}
+        antes={cena.antes}
+        depois={cena.depois}
+        treino={cena.treino}
+        onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+        onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
+      />
+    );
   if (cena.tipo === 'luta')
     return (
       <LutaHistoria
