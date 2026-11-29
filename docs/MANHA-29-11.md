@@ -140,3 +140,14 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - **Tela inteira na história**: a luta usa a tela toda no iPad. Em cima fica só a barrinha do MENU e do mapa de Roma, e no celular deitado o mapa some.
 - **Sair do protótipo**: botão SAIR na luta e "SAIR DO PROTÓTIPO" na escolha da luta.
 - **Roma**: um botão só, de dia ou de noite conforme a história (no Ato 4 é de noite), e ninguém nasce em cima do gladiador.
+
+## Mais detalhe nos golpes (29/11/2026, tarde)
+
+- **O rastro tem o jeito da arma** (`src/features/acao/EfeitosGolpe.tsx`):
+  - Cassius: meia-lua dourada do gládio, com faíscas na ponta; o escudo solta uma onda em forma de escudo;
+  - Octavius: os três riscos do tridente (curvos na varredura, retos na estocada), com gotinhas de água;
+  - Helios: o feixe reto da lança de luz, com estrelinhas;
+  - os giros viram anéis girando (a rasteira do Octavius fica rente ao chão).
+- **O acerto**: um clarão, a estrela do impacto, faíscas para o lado do golpe, pedacinhos de engrenagem caindo e o risco do corte. No golpe forte, a tela pisca e o número sai maior e dourado.
+- **A defesa perfeita**: um anel dourado com estrelas.
+- **O inimigo preparando o golpe**: faíscas da cor do ataque sendo puxadas para ele. Quando ele apanha, solta fumacinha.
