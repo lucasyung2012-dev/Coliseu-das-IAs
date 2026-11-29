@@ -87,4 +87,4 @@ Tinha uns 120 emojis no app, a maior parte no Arcade. Agora todo emoji vira um �
 - **Falas:** reescrever as dos foragidos (e as do Ludus) do seu jeito.
 - **Parte 2:** como combinado, não mexi.
 - **Decisões que ainda estão abertas:** em docs/REVISAO-PARTE1.md.
-- **Detalhe de fonte (já existia antes):** o "Ú" e o "Í" maiúsculos da fonte de pixel parecem minúsculos.
+- **Detalhe de fonte (já existia antes):** na fonte de pixel, toda maiúscula com acento aparece como minúscula ("TROFéUS", "MéDIO", "DIFíCIL", "ÚNICA"). Para resolver, dá para trocar a fonte por outra de pixel que tenha os acentos, ou tirar os acentos só dos títulos em pixel. É uma mudança visual grande: decide você.
