@@ -1,5 +1,27 @@
 import type { DefInimigo } from '../historia/luta';
 import { GLADIADORES_ACAO, type DefGolpe, type Momento, type Quem } from './golpes';
+import { ADERECOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
+
+/**
+ * Uma coisa do cenário que dá para usar batendo nela. MACHUCA DE FORMA JUSTA (28/11/2026, decidido com o Lucas):
+ * nada acontece sozinho (quem dispara é você); a explosão e a queda avisam antes (piscam e marcam o chão) e pegam
+ * quem estiver perto, INCLUSIVE você, mas em você o dano é a metade (e dá para defender ou esquivar).
+ * A fonte, o balde e as flores só curam; a tocha, a lanterna e o espelho só deixam os inimigos tontos.
+ */
+export interface Adereco {
+  id: string;
+  def: DefAdereco;
+  x: number;
+  prontoEm: number;
+  /** Armado: explode (ou cai) quando chegar a hora, no centro marcado. */
+  armadoAte?: number;
+  centro?: number;
+}
+export const AVISO_ADERECO = 0.7;
+export const RECARGA_ADERECO = 9;
+function criarAderecos(tema: TemaArena): Adereco[] {
+  return ADERECOS[tema].map((def, k) => ({ id: `adereco-${k}`, def, x: k === 0 ? 5.5 : 14.5, prontoEm: 0 }));
+}
 
 /**
  * A LUTA DE AÇÃO (protótipo 2, 28/11/2026; docs/LUTA-ACAO.md). Câmera de lado, estilo Hollow Knight: o gladiador
@@ -191,7 +213,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado';
   x: number;
   y: number;
   valor?: number;
@@ -227,6 +249,9 @@ export interface EstadoAcao {
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
   escuro: boolean;
+  /** O lugar da arena e as coisas do cenário que dá para usar. */
+  tema: TemaArena;
+  aderecos: Adereco[];
   /** A "batida": o jogo quase para por um instante quando um golpe acerta (dá peso ao golpe). */
   paradaAte: number;
   /** Golpes seguidos sem apanhar (o COMBO na tela). */
@@ -286,6 +311,8 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
     mult: { dano: 1, defesa: 1 },
     naoPerde: false,
     escuro: false,
+    tema: modo === 'chefe' ? 'coliseu' : 'ludus',
+    aderecos: criarAderecos(modo === 'chefe' ? 'coliseu' : 'ludus'),
     paradaAte: 0,
     combo: 0,
     comboAte: 0,
@@ -298,7 +325,7 @@ function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, v
 }
 
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
-export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number }): EstadoAcao {
+export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string }): EstadoAcao {
   const s = novaLutaAcao(o.quem, 'ondas');
   const vida = Math.round((o.vida ?? 100) * 1.2);
   return {
@@ -318,6 +345,8 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     mult: { dano: 1 + ((o.forca ?? 1) - 1) * 0.2, defesa: 1 + ((o.defesa ?? 1) - 1) * 0.15 },
     naoPerde: !!o.treino,
     escuro: !!o.escuro,
+    tema: temaDoLugar(o.lugar),
+    aderecos: criarAderecos(temaDoLugar(o.lugar)),
   };
 }
 
@@ -430,6 +459,61 @@ function comecarGolpe(s: EstadoAcao, m: Momento) {
   }
 }
 
+/** A COISA DO CENÁRIO foi usada: só ajuda (o Octavius faz valer o dobro, e ela volta mais rápido). */
+function usarAdereco(s: EstadoAcao, a: Adereco) {
+  const h = s.heroi;
+  const mestre = h.quem === 'octavius';
+  const forca = mestre ? 2 : 1;
+  a.prontoEm = s.t + (mestre ? RECARGA_ADERECO / 2 : RECARGA_ADERECO);
+  const efeito = a.def.efeito;
+  const golpe: DefGolpe = { nome: a.def.nome, dano: 0, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
+  if (efeito === 'cura') {
+    const cura = 18 * forca;
+    h.vida = Math.min(h.vidaMax, h.vida + cura);
+    evento(s, 'cura', a.x, 2.4, cura, a.def.nome);
+    return;
+  }
+  if (efeito === 'clarao') {
+    // a luz deixa tontos (ou cegos, se for chefão) os inimigos por perto
+    evento(s, 'clarao', a.x, 2.4, undefined, a.def.nome);
+    for (const i of s.inimigos) {
+      if (i.estado === 'morto' || i.tipo === 'boneco' || Math.abs(i.x - a.x) > 4) continue;
+      if (i.tipo === 'leao' || i.gen?.chefe) i.cego = Math.max(i.cego, forca);
+      else {
+        i.estado = 'atordoado';
+        i.estadoAte = s.t + 1.5 * forca;
+        i.ataque = null;
+      }
+    }
+    return;
+  }
+  // explode (em volta) ou cai (na frente): primeiro avisa (pisca e marca o chão), depois acontece
+  a.armadoAte = s.t + AVISO_ADERECO;
+  a.centro = efeito === 'explode' ? a.x : a.x + h.dir * 1.2;
+  evento(s, 'armado', a.centro, 2, raioDe(a), a.def.nome);
+  void golpe;
+}
+
+const raioDe = (a: Adereco) => (a.def.efeito === 'explode' ? 2.2 : 1.7);
+
+/** A hora chegou: explode (ou cai) e pega todo mundo perto, inclusive o gladiador (metade do dano nele). */
+function detonar(s: EstadoAcao, a: Adereco) {
+  const h = s.heroi;
+  const forca = h.quem === 'octavius' ? 2 : 1;
+  const centro = a.centro ?? a.x;
+  const raio = raioDe(a);
+  const explode = a.def.efeito === 'explode';
+  const dano = explode ? 18 : 22;
+  a.armadoAte = undefined;
+  evento(s, explode ? 'explosao' : 'queda', centro, 0, raio, a.def.nome);
+  const golpe: DefGolpe = { nome: a.def.nome, dano: dano * forca, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
+  for (const i of s.inimigos) {
+    if (i.estado === 'morto' || Math.abs(i.x - centro) > raio) continue;
+    bater(s, i, golpe, 'cenario', Math.sign(i.x - centro || 1), false);
+  }
+  if (Math.abs(h.x - centro) <= raio && h.y < 1.6) golpearHeroi(s, Math.round(dano / 2), centro, explode);
+}
+
 /** O golpe de perto pega quem está na frente (ou dos dois lados, no giro), dentro do alcance. */
 function acertarDePerto(s: EstadoAcao) {
   const h = s.heroi;
@@ -438,6 +522,14 @@ function acertarDePerto(s: EstadoAcao) {
   const g = golpeDe(h, golpe.momento);
   if (g.queda || g.tiro) return;
   if (golpe.t < g.antes || golpe.t > g.antes + g.ativo) return;
+  for (const a of s.aderecos) {
+    if (s.t < a.prontoEm || a.armadoAte !== undefined || golpe.acertou.includes(a.id)) continue;
+    const dx = (a.x - h.x) * h.dir;
+    if (dx > -0.3 && dx <= g.alcance + 0.6) {
+      golpe.acertou.push(a.id);
+      usarAdereco(s, a);
+    }
+  }
   for (const i of s.inimigos) {
     if (i.estado === 'morto' || golpe.acertou.includes(i.id)) continue;
     const dx = (i.x - h.x) * h.dir;
@@ -914,6 +1006,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     heroi: { ...s0.heroi, golpe: s0.heroi.golpe ? { ...s0.heroi.golpe, acertou: [...s0.heroi.golpe.acertou] } : null },
     inimigos: s0.inimigos.map((i) => ({ ...i })),
     projeteis: s0.projeteis.map((p) => ({ ...p, acertou: [...p.acertou] })),
+    aderecos: s0.aderecos.map((a) => ({ ...a })),
     eventos: s0.eventos.filter((ev) => s0.t - ev.t < 1.4),
     memoria: { ultimos: [...s0.memoria.ultimos], aprendidos: [...s0.memoria.aprendidos] },
   };
@@ -1073,6 +1166,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * dt);
 
   for (const i of s.inimigos) passoInimigo(s, i, dt);
+  for (const a of s.aderecos) if (a.armadoAte !== undefined && s.t >= a.armadoAte) detonar(s, a);
 
   // Os tiros.
   s.projeteis = s.projeteis.filter((p) => {

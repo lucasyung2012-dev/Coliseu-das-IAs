@@ -9,7 +9,8 @@ import type { Expressao } from '@/ui/pixel/expressoes';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
-import { FundoArena, temaDoLugar } from './FundoArena';
+import { FundoArena } from './FundoArena';
+import { DesenhoAdereco } from './Aderecos';
 import { CinemaEspecial, SpriteInimigo } from '../coliseu/Luta';
 import type { EventoLuta } from '@/game/historia/luta';
 
@@ -421,14 +422,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
       <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: 'min(100%, calc(100dvh * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
-          <FundoArena tema={modo === 'chefe' ? 'coliseu' : temaDoLugar(lugar)} cam={cam} vista={vista} t={t} chuva={/tempestade/.test(lugar ?? '')} fogo={/chamas/.test(lugar ?? '')} />
+          <FundoArena tema={estado.tema} cam={cam} vista={vista} t={t} chuva={/tempestade/.test(lugar ?? '')} fogo={/chamas/.test(lugar ?? '')} />
 
           {/* a marca do bote: onde o Leão vai cair */}
           {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
@@ -441,6 +442,37 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             </svg>
           )}
           {modo === 'chefe' && faseChefe >= 2 && <div className="pointer-events-none absolute inset-0 z-[8]" style={{ background: `radial-gradient(circle at 50% 120%, #ff2a2a${Math.round(40 + 20 * Math.sin(t * 3)).toString(16)}, transparent 70%)` }} />}
+          {/* as coisas do cenário: brilham quando dá para usar (bata nelas com um golpe) */}
+          {estado.aderecos.map((a) => {
+            const pronto = t >= a.prontoEm;
+            const armado = a.armadoAte !== undefined;
+            const perto = pronto && Math.abs(a.x - h.x) < 2.4;
+            return (
+              <div key={a.id} className="absolute" style={{ left: emX(a.x), bottom: emY(0), width: larg(0.9), translate: '-50% 0', zIndex: 9, opacity: pronto || armado ? 1 : 0.35, filter: armado ? `drop-shadow(0 0 1.4vmin #ff3a3a) brightness(${Math.floor(t * 14) % 2 ? 2 : 1})` : perto ? 'drop-shadow(0 0 1.2vmin #f2c14e)' : undefined }}>
+                <DesenhoAdereco desenho={a.def.desenho} />
+                {perto && (
+                  <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-[0.6vmin] font-pixel text-[1.4vmin] text-[#f2c14e]">
+                    {a.def.nome}: BATA!{a.def.efeito === 'explode' || a.def.efeito === 'cai' ? ' E SAIA DE PERTO' : ''}{h.quem === 'octavius' ? ' (x2)' : ''}
+                  </span>
+                )}
+              </div>
+            );
+          })}
+          {/* armado: a marca no chão mostra até onde vai pegar (saia dela!) */}
+          {estado.aderecos
+            .filter((a) => a.armadoAte !== undefined)
+            .map((a) => (
+              <span key={`marca-${a.id}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(a.centro ?? a.x), bottom: emY(0), width: larg((a.def.efeito === 'explode' ? 2.2 : 1.7) * 2), translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 20)), zIndex: 8 }} />
+            ))}
+          {/* o que a coisa do cenário fez */}
+          {estado.eventos
+            .filter((ev) => (ev.tipo === 'explosao' || ev.tipo === 'queda' || ev.tipo === 'clarao') && t - ev.t < 0.7)
+            .map((ev) => {
+              const k = (t - ev.t) / 0.7;
+              if (ev.tipo === 'clarao') return <div key={ev.id} className="pointer-events-none absolute inset-0 z-[33]" style={{ background: `radial-gradient(circle at ${((ev.x - cam) / vista) * 100}% 60%, #fff8 0, #fff4 ${20 + k * 30}%, transparent ${40 + k * 40}%)`, opacity: 1 - k }} />;
+              if (ev.tipo === 'queda') return <span key={ev.id} className="pointer-events-none absolute block rounded-sm border-[0.4vmin] border-black bg-[#8a6a4a]" style={{ left: emX(ev.x), bottom: `${CHAO + Math.max(0, 1 - k * 3) * 70}%`, width: larg(1.2), height: '9%', translate: '-50% 0', zIndex: 32 }} />;
+              return <span key={ev.id} className="pointer-events-none absolute block rounded-full" style={{ left: emX(ev.x), bottom: emY(0.6), width: larg(4.4 * (0.4 + k)), aspectRatio: '1', translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c0, #ff8a3a 40%, #c0283c88 65%, transparent 70%)', opacity: 1 - k, zIndex: 32 }} />;
+            })}
           {estado.inimigos.map(desenhoInimigo)}
 
           {/* rastro da investida e da esquiva */}

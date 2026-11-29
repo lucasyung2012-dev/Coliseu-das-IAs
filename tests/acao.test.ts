@@ -297,3 +297,36 @@ describe('os chefões da história na luta de ação', () => {
     expect(cansou).toBe(true);
   });
 });
+
+describe('as coisas do cenário (machucam de forma justa)', () => {
+  it('cada arena tem duas coisas para usar', () => {
+    const s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'porto-docas' });
+    expect(s.tema).toBe('porto');
+    expect(s.aderecos.map((a) => a.def.nome)).toEqual(['BARRIL', 'GANCHO DO GUINDASTE']);
+  });
+  it('bater no barril arma (com aviso) e depois explode em quem estiver perto, inclusive em você', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'porto-docas' });
+    s = { ...s, heroi: { ...s.heroi, x: 4.5 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 6, estado: 'atordoado' as const, estadoAte: 99 })) };
+    const vidaInimigo = s.inimigos[0]!.vida;
+    s = tocar(s);
+    s = rodar(s, {}, 0.15);
+    expect(s.aderecos[0]!.armadoAte).toBeDefined();
+    s = rodar(s, {}, 0.9);
+    expect(s.eventos.some((ev) => ev.tipo === 'explosao')).toBe(true);
+    expect(s.inimigos[0]!.vida).toBeLessThan(vidaInimigo - 15);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+  it('quem sai de perto antes da explosão não se machuca', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'porto-docas' });
+    s = { ...s, heroi: { ...s.heroi, x: 4.5 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 15, estado: 'atordoado' as const, estadoAte: 99 })) };
+    s = tocar(s);
+    s = rodar(s, { esq: true }, 1.2);
+    expect(s.heroi.vida).toBe(s.heroi.vidaMax);
+  });
+  it('a fonte só cura', () => {
+    let s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.incinerador!], lugar: 'rua-noite' });
+    s = { ...s, heroi: { ...s.heroi, x: 4.5, vida: 50 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 15, estado: 'atordoado' as const, estadoAte: 99 })) };
+    s = rodar(tocar(s), {}, 0.3);
+    expect(s.heroi.vida).toBeGreaterThan(50);
+  });
+});

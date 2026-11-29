@@ -111,6 +111,7 @@ export function LutaAcaoHistoria({
           treino: !!treino,
           escuro: !!def?.escuro,
           vidaInicial,
+          lugar,
         })
       }
       onCaiu={() => setQuedas((q) => q + 1)}

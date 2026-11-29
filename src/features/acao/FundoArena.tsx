@@ -6,22 +6,8 @@ import type { CSSProperties, ReactNode } from 'react';
  * com o jeito de cada lugar da história: Ludus, Coliseu, Biblioteca, porto, navio, telhados, subterrâneo, ruas,
  * Fórum, Templo e Aqueduto.
  */
-export type TemaArena = 'ludus' | 'coliseu' | 'biblioteca' | 'porto' | 'navio' | 'telhados' | 'subterraneo' | 'rua' | 'forum' | 'templo' | 'aqueduto';
-
-export function temaDoLugar(lugar?: string): TemaArena {
-  const l = lugar ?? '';
-  if (/coliseu|arena|camarote/.test(l)) return 'coliseu';
-  if (/biblioteca/.test(l)) return 'biblioteca';
-  if (/navio|galera|frota|mar-|conves/.test(l)) return 'navio';
-  if (/porto|cais|docas|praia/.test(l)) return 'porto';
-  if (/observatorio|telhado/.test(l)) return 'telhados';
-  if (/catacumba|hipogeu|esgoto|tunel|cofre|cela|porao/.test(l)) return 'subterraneo';
-  if (/templo|oraculo/.test(l)) return 'templo';
-  if (/aqueduto/.test(l)) return 'aqueduto';
-  if (/forum|tribuna/.test(l)) return 'forum';
-  if (/rua|beco|mercado|subura|roma|jaula|praca/.test(l)) return 'rua';
-  return 'ludus';
-}
+import type { TemaArena } from '@/game/acao/temas';
+export { temaDoLugar, type TemaArena } from '@/game/acao/temas';
 
 interface Visual {
   ceu: string;
