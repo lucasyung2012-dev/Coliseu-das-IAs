@@ -2,7 +2,7 @@ name: CI e publicação
 
 on:
   push:
-    branches: [main, noite]
+    branches: [main]
   pull_request:
   workflow_dispatch:
 
