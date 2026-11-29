@@ -717,7 +717,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             if (!c) return null;
             if (avisando) {
               const daEsquerda = c.vx > 0;
-              return <span className="fundo-seta pointer-events-none absolute z-30 block font-pixel text-[6vmin] text-[#ff5a2a]" style={{ [daEsquerda ? 'left' : 'right']: '2%', bottom: emY(0.6), opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 10)) }}>{daEsquerda ? '▶▶' : '◀◀'}</span>;
+              return (
+                <span className="fundo-seta pointer-events-none absolute z-30 flex w-[9vmin]" style={{ [daEsquerda ? 'left' : 'right']: '2%', bottom: emY(0.6), opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 10)), filter: 'drop-shadow(0 0 0.8vmin #ff5a2a)' }}>
+                  <Icone nome={daEsquerda ? 'dir' : 'esq'} className="w-1/2" />
+                  <Icone nome={daEsquerda ? 'dir' : 'esq'} className="w-1/2" />
+                </span>
+              );
             }
             const vira = c.vx < 0 ? 'scaleX(-1)' : undefined;
             return (
@@ -863,7 +868,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou') && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade') && ev.texto ? ev.texto : nomesEvento[ev.tipo];
             if (!texto) return null;
             const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? '#fff' : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;

@@ -4,6 +4,10 @@ Leia este arquivo primeiro em qualquer conversa nova sobre o Coliseu das IAs.
 
 **Versão 2 da História (22/11/2026):** a história virou uma só, com os três juntos, em três partes (roteiro aprovado com o Lucas em [HISTORIA-V2.md](HISTORIA-V2.md)). A Parte 1 está sendo montada a partir dos capítulos que já existem; as Partes 2 e 3 são rascunho.
 
+**Últimas mudanças (29/11/2026):**
+- noite: [NOITE-29-11.md](NOITE-29-11.md);
+- manhã: [MANHA-29-11.md](MANHA-29-11.md), com a forja (árvore, peças raras, emblemas, peça do chefão no ombro), as peças caindo na luta, o fundo que mexe na luta, a profundidade, os chefões sem golpe repetido, o Leão com a arena, as rondas que perseguem, o revezamento, a chave e o olho.
+
 ## Ideias guardadas (para fazer depois)
 - **Montar o baralho no Duelo** (ideia do Lucas, 20/11/2026, inspirada no Clash Royale): o **Tribunal vira o modo principal** e o Duelo é uma área onde você escolhe o combatente e **monta o seu baralho** com tropas diferentes (arqueiro, tropa pesada, tropa leve…); as IAs rivais vêm com baralhos variados. Quantas cartas: **definir junto com o Lucas depois** (sugestão inicial: uma coleção de ~10 a 12 tipos de tropa e baralho de 8 cartas, como no Clash Royale). Nada pode dar vantagem por tempo jogado.
 - **Eventos da arena no Duelo** (leão em pixel art de verdade, não emoji) e **modo 2 jogadores local**: pacotes 2 e 3 combinados com o Lucas.

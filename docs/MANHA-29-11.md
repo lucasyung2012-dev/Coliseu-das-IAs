@@ -1,0 +1,122 @@
+# O que foi feito na manhã de 29/11/2026
+
+Tudo o que a gente tinha combinado, na ordem. Conferi aqui no navegador do app antes de mandar:
+- a checagem de tipos (0 erros);
+- os testes (615 passando, 0 falhando);
+- uma prévia do jogo inteiro, com saves separados que não tocam no save do Lucas.
+
+Todas as falas novas são **rascunho**: o Lucas reescreve do jeito dele.
+
+## 1. A forja do Brutus: a árvore de cada gladiador
+
+- Cada gladiador tem uma árvore com **3 galhos de 3 degraus** e um **golpe final** no topo.
+  - Cassius: Escudo, Livros e Gládio.
+  - Octavius: Rede, Planos e Tridente.
+  - Helios: Luz, Lança e Sombra.
+- No 2º degrau de cada galho tem uma **escolha A ou B**, e dá para trocar de graça.
+- Cada degrau sobe o **nível** (NV) do gladiador: mais vida e mais dano.
+- Os degraus custam peças. Os mais altos também custam **peças raras**.
+- Cada chefão dá uma peça rara na primeira vitória. A revanche com nota 5 ou mais dá a peça "+".
+- O save antigo ganha as raras dos chefões que já venceu.
+
+## 2. As peças caem na luta
+
+- Quem cai solta **engrenagens**, e o chefão solta muito mais.
+- Passando perto, elas voam até o gladiador.
+- No fim da luta aparece a conta: as peças que você pegou, mais metade das que ficaram no chão, que o Brutus recolhe. Aparece também a **peça rara**, quando é a primeira vitória contra aquele chefão.
+
+## 3. O Ludus sem botões embaixo
+
+- O **boneco** abre os treinos, a **forja** abre a árvore e o **portão** abre a revanche.
+- A exploração por pontos também ficou sem a barra embaixo.
+
+## 4. Cada gladiador usa o cenário do seu jeito
+
+- **Cassius**: com o golpe forte, o escudo empurra a estante ou o gancho para longe.
+- **Octavius**: o **arpão fisga** o barril ou o gancho e joga no inimigo mais perto.
+- **Helios**: o **raio de luz** acende de longe a tocha, a lanterna e o espelho.
+- Cada um tem **falas de luta** (entrar, defesa perfeita, usar o cenário, especial, apanhar forte).
+
+## 5. Física, profundidade e o fundo que mexe na luta
+
+- **Física**:
+  - o barril sai **rolando** e explode no inimigo;
+  - o canhão dispara uma bala de verdade;
+  - a estante tomba para o lado em que vai cair.
+- **Profundidade, no estilo do Hollow Knight**:
+  - o horizonte bem longe;
+  - tochas com a luz tremendo, estandartes e estátuas perto da parede;
+  - neblina no chão, poeira no ar e raios de luz;
+  - silhuetas escuras **na frente** dos lutadores.
+- **O fundo entra na luta**, sempre com aviso e pegando os inimigos também:
+  - Coliseu: o portão do fundo abre e um leão atravessa a arena (pule);
+  - Biblioteca: a estante desaba;
+  - Porto: o navio dispara;
+  - Convés: uma onda gigante;
+  - Telhados: telhas;
+  - Subterrâneo: o teto desmorona;
+  - Rua: uma carroça desgovernada;
+  - Fórum: a estátua racha;
+  - Templo: o braseiro transborda;
+  - Aqueduto: a água do arco cai.
+- Nenhuma plataforma solta no ar: o chão é a arena.
+
+## 6. Chefões sem golpe repetido e o Leão mais marcante
+
+Os golpes que vários chefões copiavam (o raio que varre, as três marcas em volta de você, a rajada alto e baixo) viraram golpes que só aquele chefão tem:
+
+| Chefão | Golpe novo |
+|---|---|
+| Almirante Ferrugem | **Gancho** que vai e volta (pule duas vezes) |
+| Feitor do Tambor | **Raios no compasso**: caem um por um, de um lado ao outro (fique entre as marcas) |
+| Almirante de Aço | **Bala que quica** (passe por baixo), **bombardeio em linha** e a abordagem que treme o convés |
+| Leviatã | **Onda gigante** (só passa esquivando) e **tentáculos pelo chão** |
+| Eclipse | **Orbes que seguem** você, o **raio do céu** que persegue e as **estrelas** de fora para dentro |
+| Guardião do Aqueduto | **Cascata dos arcos** (fique entre os arcos) e a **onda que volta** |
+| Sibila | **Olhos dos dois lados** e a **voz que ecoa** (baixa, alta, baixa) |
+| Gigante de Sombras | A **sombra que engole** a arena (só perto do espelho escapa) e o **sopro** que empurra você para a parede |
+
+**O Leão Mecânico, com a arena entrando na luta:**
+- **as grades dos portões**: a investida dele termina na parede e, se a grade daquele lado está pronta, ela **cai nele**;
+- **a plateia** torce por quem dá show (defesa perfeita, esquiva, usar o cenário). Com a barra cheia, ela joga flores, que dão vida e Ânimo;
+- **na fase 3**, o fogo dele deixa o **chão em brasa**, e os portões abrem e soltam **dois filhotes de engrenagem**;
+- o leão do fundo não aparece nessa luta. No lugar dele, a arquibancada treme e caem pedras.
+
+## 7. As rondas perseguem, e dá para se esconder
+
+- A ronda que vê você **corre atrás**, um pouco mais devagar que você. Ela só pega encostando.
+- Parado, colado num barril, caixote, estante, coluna ou estátua, você fica **ESCONDIDO**. A ronda perde você, procura um pouco ("?") e volta para a ronda.
+
+## 8. A peça do chefão, o minigame da troca, a chave e o olho
+
+- **Vestir**: na forja, toque numa peça rara e o gladiador usa a **ombreira do chefão** no ombro, na cor e com o símbolo dele. Ela aparece na luta, no Ludus e nos mapas.
+- **O revezamento das três trancas** (no capítulo dos três, no lugar do trio repetido):
+  - só cabe UM na frente;
+  - pedra rolando: o Cassius segura;
+  - rato de engrenagem: o Octavius prende;
+  - buraco no escuro: o Helios ilumina;
+  - troque antes de chegar: teclas 1, 2 e 3, ou os retratos dentro da cena.
+- **A chave**: um pedaço no fim de cada linha do Ato 4:
+  - a página rasgada (Catacumbas);
+  - a moeda do olho riscado (Subura);
+  - o pedaço do mapa do Lumen (Aqueduto).
+- **O olho pintado**: um olho vermelho numa parede das Catacumbas, da Subura, do Aqueduto e do Templo. Não é obrigatório, e juntos eles mostram o caminho até debaixo do Coliseu.
+- Nada disso mudou a ordem das cenas: o save do Lucas continua na mesma cena.
+
+## 9. Os emblemas
+
+- Cada peça rara também é um **emblema com um poder**, no jeito dos amuletos do Hollow Knight.
+- Cada gladiador equipa **2** na forja, e um emblema fica em um gladiador só.
+- Exemplos:
+  - Fornalha: o golpe forte bate mais;
+  - Pretor: você recebe menos dano;
+  - Cobrador: ímã de peças maior;
+  - Eclipse: a defesa perfeita cega quem atacou;
+  - Leviatã: mais vida.
+- São 18 no total.
+
+## Para o Lucas decidir
+
+- As falas novas: as de luta, as da chave, as do olho e as do revezamento.
+- Se o revezamento está fácil ou difícil demais. Ele tem 12 coisas e 3 corações, e acelera aos poucos.
+- Se a plateia do Leão enche rápido ou devagar.
