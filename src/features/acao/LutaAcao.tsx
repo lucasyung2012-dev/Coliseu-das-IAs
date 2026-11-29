@@ -28,7 +28,7 @@ import type { EventoLuta } from '@/game/historia/luta';
 const VISTA_PERTO = 10;
 const VISTA_LONGE = 16;
 /** O tamanho de cada inimigo (em unidades da arena). */
-const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6 };
+const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6, fornalha: 3.4 };
 const CHAO = 17; // % da altura onde fica o chão
 
 const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esquiva' | 'especial'> = {
@@ -266,7 +266,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
   const vidaInimigos = lutadores.reduce((n, i) => n + Math.max(0, i.vida), 0);
   const vidaMaxInimigos = Math.max(1, lutadores.reduce((n, i) => n + i.vidaMax, 0));
   const chefe = estado.inimigos.find((i) => i.tipo === 'leao');
-  const faseChefe = chefe?.fase ?? 0;
+  const forno = estado.inimigos.find((i) => i.tipo === 'fornalha');
+  const faseChefe = (chefe ?? forno)?.fase ?? 0;
+  const [qualChefe, setQualChefe] = useState<'leao' | 'fornalha'>('leao');
   const NOME_INIMIGO: Record<string, string> = { incinerador: 'INCINERADOR', rato: 'RATOS DE ENGRENAGEM', pretoriano: 'PRETORIANO E BESTEIRO', besteiro: 'PRETORIANO E BESTEIRO' };
 
   // A câmera segue o gladiador, devagarinho; a tela treme no impacto.
@@ -348,7 +350,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
 
   /** O desenho do inimigo da história (o mesmo da luta antiga), na fase em que ele está. */
   const spriteDaHistoria = (i: Inimigo): EstadoLuta => {
-    const id = i.gen?.defId ?? 'incinerador';
+    const id = i.gen?.defId ?? (i.tipo === 'fornalha' ? 'fornalha' : 'incinerador');
     let e = spritesGen.current.get(id);
     if (!e) {
       e = novaLuta(INIMIGOS[id] ?? INIMIGOS.incinerador!);
@@ -386,11 +388,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${1 + preparo * 0.08}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
-            filter: i.estado === 'morto' ? 'grayscale(1) brightness(0.5)' : apanhou ? 'brightness(3)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
+            filter: i.estado === 'morto' ? 'grayscale(1) brightness(0.5)' : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
             translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
-          {i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
+          {i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' || i.tipo === 'fornalha' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
         </div>
         {i.tipo === 'pretoriano' && i.estado !== 'atordoado' && i.estado !== 'morto' && !preso && (
           <span className="pointer-events-none absolute top-[28%] block h-[46%] w-[22%] rounded-md border-[0.4vmin] border-black" style={{ [i.dir > 0 ? 'right' : 'left']: '-6%', background: 'linear-gradient(90deg, #8a2a2a, #c8962a 50%, #8a2a2a)', boxShadow: t - i.apanhouEm < 0.2 ? '0 0 2vmin #fff' : undefined } as CSSProperties} />
@@ -408,7 +410,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
         {aviso && (
           <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
             <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
-            <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{{ fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!' }[i.ataque ?? 'soco']}</span>
+            <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{{ fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!' }[i.ataque ?? 'soco']}</span>
           </span>
         )}
         {/* O Helios vê o PRÓXIMO ataque antes */}
@@ -422,7 +424,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+  const nomesEvento: Partial<Record<string, string>> = { perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
@@ -431,6 +433,26 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
           {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
           <FundoArena tema={estado.tema} cam={cam} vista={vista} t={t} chuva={/tempestade/.test(lugar ?? '')} fogo={/chamas/.test(lugar ?? '')} />
 
+          {/* a FORNALHA: as marcas do bafo, os pilares de fogo, o anel da explosão e o vapor quando esfria */}
+          {forno && forno.ataque === 'bafo' && forno.estado === 'aviso' &&
+            (forno.alvos ?? []).map((x, k) => (
+              <span key={`bafo-${k}`} className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff6a1a]" style={{ left: emX(x), bottom: emY(0), width: larg(1.8), translate: '-50% 50%', background: '#ff6a1a44', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 18)), zIndex: 9 }} />
+            ))}
+          {estado.eventos
+            .filter((ev) => ev.tipo === 'pilar' && t - ev.t < 0.55)
+            .map((ev) => (
+              <span key={ev.id} className="pointer-events-none absolute block rounded-t-full" style={{ left: emX(ev.x), bottom: emY(0), width: larg(1.2), height: `${60 * Math.min(1, (t - ev.t) * 8)}%`, translate: '-50% 0', background: 'linear-gradient(#fff6c0, #ffb04a 30%, #ff5a1acc 70%, #c0283c00)', boxShadow: '0 0 3vmin #ff6a1a', opacity: 1 - (t - ev.t) / 0.55, zIndex: 31 }} />
+            ))}
+          {forno && forno.superAte !== undefined && (
+            <span className="pointer-events-none absolute block h-[8%] rounded-[50%] border-[0.6vmin] border-[#ff3a1a]" style={{ left: emX(forno.x), bottom: emY(0), width: larg(8), translate: '-50% 50%', background: '#ff3a1a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 22)), zIndex: 9 }} />
+          )}
+          {estado.eventos
+            .filter((ev) => ev.tipo === 'esfriou' && t - ev.t < 1.4)
+            .flatMap((ev) => [0, 1, 2, 3, 4].map((n) => ({ ev, n })))
+            .map(({ ev, n }) => {
+              const k = (t - ev.t) / 1.4;
+              return <span key={`${ev.id}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full bg-white/70 blur-[2px]" style={{ left: emX(ev.x + (n - 2) * 0.5), bottom: emY(1.4 + k * 2.5 + n * 0.15), width: larg(0.6 + k * 0.6), opacity: 1 - k, zIndex: 31 }} />;
+            })}
           {/* a marca do bote: onde o Leão vai cair */}
           {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
             <span className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emX(chefe.alvoX), bottom: emY(0), width: '34%', translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 16)), zIndex: 9 }} />
@@ -452,7 +474,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
                 <DesenhoAdereco desenho={a.def.desenho} />
                 {perto && (
                   <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-[0.6vmin] font-pixel text-[1.4vmin] text-[#f2c14e]">
-                    {a.def.nome}: BATA!{a.def.efeito === 'explode' || a.def.efeito === 'cai' ? ' E SAIA DE PERTO' : ''}{h.quem === 'octavius' ? ' (x2)' : ''}
+                    {a.def.nome}: BATA!{a.def.efeito === 'agua' ? ' PERTO DELA' : ''}{a.def.efeito === 'explode' || a.def.efeito === 'cai' ? ' E SAIA DE PERTO' : ''}{h.quem === 'octavius' ? ' (x2)' : ''}
                   </span>
                 )}
               </div>
@@ -533,6 +555,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
             const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
             if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
             if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
+            if (q.tipo === 'brasa') return <span key={q.id} className="absolute block aspect-square w-[2.6%] rounded-full" style={{ ...estilo, background: 'radial-gradient(circle, #fff6c0, #ff8a3a 50%, #c0283c)', boxShadow: '0 0 1.6vmin #ff6a1a' }} />;
             if (q.tipo === 'onda')
               return (
                 <span key={q.id} className="absolute block" style={{ left: emX(q.x), bottom: emY(0), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: 30 }}>
@@ -686,14 +709,22 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
           </div>
           <div className="flex w-[30%] flex-col gap-[0.6vmin] rounded-lg bg-black/55 p-[1%]">
             <span className="flex justify-between font-pixel text-[1.8vmin] text-[#ff8a6a]">
-              <span className="text-white/60">{modo === 'chefe' || chefe ? `FASE ${faseChefe + 1}/3` : historia && lutadores[0]?.gen?.trocas.length ? `FASE ${(lutadores[0].fase ?? 0) + 1}/${lutadores[0].gen.fases.length}` : historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
-              <span>{modo === 'chefe' || chefe ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
+              <span className="text-white/60">{modo === 'chefe' || chefe || forno ? `FASE ${faseChefe + 1}/3` : historia && lutadores[0]?.gen?.trocas.length ? `FASE ${(lutadores[0].fase ?? 0) + 1}/${lutadores[0].gen.fases.length}` : historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
+              <span>{forno ? 'A FORNALHA' : modo === 'chefe' || chefe ? 'LEÃO MECÂNICO' : historia ? (lutadores.find((i) => i.estado !== 'morto') ?? lutadores[0])?.gen?.nome.toUpperCase() : NOME_INIMIGO[lutadores[0]?.tipo ?? 'incinerador']}</span>
             </span>
             <div className="relative">
               {barra(vidaInimigos, vidaMaxInimigos, modo === 'chefe' ? '#ff3a2a' : '#ff5a3a')}
               {(modo === 'chefe' || chefe ? [33, 66] : (lutadores[0]?.gen?.trocas ?? []).map((x) => x * 100)).map((m) => <span key={m} className="absolute top-0 block h-full w-[0.4vmin] bg-white/80" style={{ left: `${m}%` }} />)}
             </div>
             {chefe?.garraQuebrada && <span className="text-right font-pixel text-[1.4vmin] text-[#9fe85a]">GARRA QUEBRADA</span>}
+            {forno && (
+              <div className="flex items-center gap-[0.8vmin]">
+                <span className="font-pixel text-[1.4vmin] text-[#ffb04a]">CALOR</span>
+                <div className="h-[1.2vmin] flex-1 rounded-sm border border-black bg-black/60">
+                  <div className="h-full rounded-sm" style={{ width: `${forno.calor ?? 0}%`, background: forno.superAte !== undefined ? (Math.floor(t * 12) % 2 ? '#fff' : '#ff3a1a') : 'linear-gradient(90deg, #ffd04a, #ff6a1a, #c0283c)' }} />
+                </div>
+              </div>
+            )}
             {estado.memoria.aprendidos.length > 0 && <span className="text-right font-pixel text-[1.4vmin] text-[#ff8a6a]">APRENDEU: {estado.memoria.aprendidos.map((r) => (r === 'golpe' ? 'SEQUÊNCIA' : r === 'especial' ? 'ESPECIAL' : golpeDe(h, r as Momento).nome)).join(', ')}</span>}
           </div>
         </div>
@@ -827,11 +858,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
               <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
                 TREINO: 3 ONDAS
               </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ff8a6a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'chefe')); setModo('chefe'); }}>
+              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ff8a6a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('leao'); setEstado(novaLutaAcao(h.quem, 'chefe', 'leao')); setModo('chefe'); }}>
                 CHEFÃO: LEÃO MECÂNICO
               </button>
+              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ffb04a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('fornalha'); setEstado(novaLutaAcao(h.quem, 'chefe', 'fornalha')); setModo('chefe'); }}>
+                CHEFÃO: A FORNALHA
+              </button>
             </div>
-            <p className="max-w-[80%] text-[1.8vmin] text-white/60">O Leão tem 3 fases. Depois do bote e da investida, ele cansa: é a hora de bater. Bata na garra de frente para quebrar.</p>
+            <p className="max-w-[80%] text-[1.8vmin] text-white/60">A Fornalha esquenta sem parar: quando o CALOR enche, ela explode (fuja!) e depois cansa. Os barris de água esfriam ela na hora. O Leão tem 3 fases. Depois do bote e da investida, ele cansa: é a hora de bater. Bata na garra de frente para quebrar.</p>
           </div>
         )}
         {/* pausa e fim */}
@@ -851,7 +885,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu }: PropsAren
                   vistos.current = 0;
                   setFeitos(0);
                   perfeitas.current = 0;
-                  setEstado(inicial ? inicial() : novaLutaAcao(h.quem, modo === 'chefe' ? 'chefe' : 'ondas'));
+                  setEstado(inicial ? inicial() : novaLutaAcao(h.quem, modo === 'chefe' ? 'chefe' : 'ondas', qualChefe));
                 }
                 setPausado(false);
               }}

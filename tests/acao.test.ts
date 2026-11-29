@@ -1,5 +1,5 @@
 import { GLADIADORES_ACAO, type Quem } from '@/game/acao/golpes';
-import { inimigoDaHistoria, novaLutaHistoria, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { inimigoDaHistoria, novaLutaHistoria, novaFornalha, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 
 /** A luta de ação, protótipo 2 (28/11/2026): os três gladiadores e os golpes por combinação. */
@@ -328,5 +328,51 @@ describe('as coisas do cenário (machucam de forma justa)', () => {
     s = { ...s, heroi: { ...s.heroi, x: 4.5, vida: 50 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 15, estado: 'atordoado' as const, estadoAte: 99 })) };
     s = rodar(tocar(s), {}, 0.3);
     expect(s.heroi.vida).toBeGreaterThan(50);
+  });
+});
+
+describe('o chefão feito à mão: a Fornalha', () => {
+  const comForno = (f: Partial<Inimigo>, x = 10): EstadoAcao => {
+    const s = novaLutaAcao('cassius', 'chefe', 'fornalha');
+    return { ...s, heroi: { ...s.heroi, x: 4 }, inimigos: [{ ...novaFornalha(x, 'f', 0), ...f }] };
+  };
+  it('o chefão do protótipo e o da história viram a Fornalha, com os barris de água', () => {
+    const p = novaLutaAcao('cassius', 'chefe', 'fornalha');
+    expect(p.inimigos[0]!.tipo).toBe('fornalha');
+    expect(p.aderecos.every((a) => a.def.efeito === 'agua')).toBe(true);
+    const h = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS.fornalha!] });
+    expect(h.inimigos[0]!.tipo).toBe('fornalha');
+    expect(h.aderecos.map((a) => a.def.efeito)).toEqual(['agua', 'agua']);
+  });
+  it('o bafo marca o chão e depois sobe o pilar de fogo onde você estava', () => {
+    let s = comForno({ estado: 'anda', estadoAte: 0, vez: 0 }, 8);
+    s = rodar(s, {}, 1.4);
+    expect(s.eventos.some((ev) => ev.tipo === 'pilar')).toBe(true);
+    expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+  it('quando o calor enche, ela superaquece, explode em volta e depois cansa', () => {
+    let perto = comForno({ calor: 99.9, estado: 'anda', estadoAte: 99 }, 6);
+    perto = rodar(perto, {}, 0.1);
+    expect(perto.inimigos[0]!.superAte).toBeDefined();
+    perto = rodar(perto, {}, 1.8);
+    expect(perto.heroi.vida).toBeLessThan(perto.heroi.vidaMax);
+    expect(perto.inimigos[0]!.estado).toBe('atordoado');
+    expect(perto.inimigos[0]!.calor).toBe(0);
+    let longe = comForno({ calor: 99.9, estado: 'anda', estadoAte: 99 }, 14);
+    longe = rodar(longe, {}, 1.9);
+    expect(longe.heroi.vida).toBe(longe.heroi.vidaMax);
+  });
+  it('bater no barril de água perto dela esfria e deixa ela cansada', () => {
+    let s = comForno({ calor: 80, estado: 'anda', estadoAte: 99 }, 6);
+    s = { ...s, heroi: { ...s.heroi, x: 2.6, dir: 1 } };
+    s = rodar(tocar(s), {}, 0.2);
+    expect(s.eventos.some((ev) => ev.tipo === 'esfriou')).toBe(true);
+    expect(s.inimigos[0]!.calor).toBe(0);
+    expect(s.inimigos[0]!.estado).toBe('atordoado');
+  });
+  it('muda de fase quando perde vida', () => {
+    let s = comForno({ vida: 252, estado: 'atordoado', estadoAte: 99 }, 5);
+    s = rodar(tocar(s), {}, 0.2);
+    expect(s.inimigos[0]!.fase ?? 0).toBeGreaterThanOrEqual(1);
   });
 });

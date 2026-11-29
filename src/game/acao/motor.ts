@@ -97,8 +97,18 @@ export interface Heroi {
  *   contra-ataque ou especial (ou batendo nas costas).
  * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
  */
-export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'generico';
-export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, generico: 100 };
+export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'generico';
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, generico: 100 };
+/**
+ * A FORNALHA, feita à mão (29/11/2026, o primeiro chefão da história). Ela esquenta sem parar (o CALOR na tela):
+ * - BAFO: o chão marca dois lugares e, logo depois, sobe uma coluna de fogo em cada um (saia das marcas);
+ * - ROLAR: ela rola pela arena inteira (pule ou esquive);
+ * - fase 2: + ONDA DE CALOR pelo chão, dos dois lados (pule);
+ * - fase 3: + BRASAS que caem em arco em volta de você, e ela esquenta mais rápido.
+ * Quando o calor enche, ela SUPERAQUECE: brilha, avisa e explode em volta (fuja!). Depois da explosão, fica
+ * CANSADA (o dano entra 50% mais). Os BARRIS DE ÁGUA da arena esfriam ela na hora (se ela estiver perto) e ela cansa.
+ */
+export const CALOR_MAX = 100;
 
 /**
  * QUALQUER INIMIGO DA HISTÓRIA NA LUTA DE AÇÃO (28/11/2026, "levar para a história"): o inimigo genérico usa os
@@ -128,6 +138,7 @@ export const VIDA_DA_HISTORIA = 3.2;
 
 export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera = 1.4): Inimigo {
   // O Leão Mecânico tem a versão de ação feita à mão (bote, rugido, investida, garra que quebra).
+  if (def.id === 'fornalha') return novaFornalha(x, id, espera);
   if (def.id === 'leao-mecanico') return { ...novoInimigo('leao', x, id, espera), fase: 0, garraDano: 0, garraQuebrada: false };
   const fases = def.fases.map((f) =>
     f.ataques.map((a) => ({
@@ -176,7 +187,11 @@ export interface Inimigo {
   vidaMax: number;
   estado: 'anda' | 'aviso' | 'ataca' | 'atordoado' | 'morto';
   estadoAte: number;
-  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | 'garra' | 'bote' | 'rugido' | 'investida' | 'fogo3' | 'finta' | null;
+  ataque: 'soco' | 'fogo' | 'pulo' | 'lanca' | 'virote' | 'garra' | 'bote' | 'rugido' | 'investida' | 'fogo3' | 'finta' | 'bafo' | 'rolar' | 'brasas' | 'explosao' | 'onda' | null;
+  /** Só a Fornalha: o calor, quando explode e os lugares marcados do bafo. */
+  calor?: number;
+  superAte?: number;
+  alvos?: number[];
   /** Só o chefão: a fase (0, 1, 2), quanto a garra já apanhou, se quebrou e onde o bote vai cair. */
   fase?: number;
   garraDano?: number;
@@ -198,7 +213,7 @@ export interface Inimigo {
 
 export interface Projetil {
   id: number;
-  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda';
+  tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa';
   x: number;
   y: number;
   vx: number;
@@ -213,7 +228,7 @@ export interface Projetil {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou';
   x: number;
   y: number;
   valor?: number;
@@ -262,7 +277,20 @@ export interface EstadoAcao {
 const def = (h: Heroi) => GLADIADORES_ACAO[h.quem];
 export const golpeDe = (h: Heroi, m: Momento): DefGolpe => def(h).golpes[m];
 
-export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = 'ondas'): EstadoAcao {
+/** A Fornalha pronta para lutar. */
+export function novaFornalha(x: number, id: string, espera = 2): Inimigo {
+  return { ...novoInimigo('fornalha', x, id, espera), fase: 0, calor: 0 };
+}
+/** Os barris de água da luta da Fornalha (um de cada lado da arena). */
+function barrisDeAgua(): Adereco[] {
+  const def = { nome: 'BARRIL DE ÁGUA', efeito: 'agua' as const, desenho: 'barril' as const };
+  return [
+    { id: 'agua-0', def, x: 3.5, prontoEm: 0 },
+    { id: 'agua-1', def, x: 16.5, prontoEm: 0 },
+  ];
+}
+
+export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = 'ondas', qualChefe: 'leao' | 'fornalha' = 'leao'): EstadoAcao {
   return {
     t: 0,
     heroi: {
@@ -297,7 +325,7 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
       pousouEm: -9,
       trocaPronta: 0,
     },
-    inimigos: modo === 'chefe' ? [{ ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
+    inimigos: modo === 'chefe' ? [qualChefe === 'fornalha' ? novaFornalha(15, 'fornalha') : { ...novoInimigo('leao', 15, 'leao', 2), fase: 0, garraDano: 0, garraQuebrada: false }] : [novoInimigo('boneco', 7, 'boneco', 0), novoInimigo('incinerador', 15, 'incinerador', 1.8)],
     projeteis: [],
     eventos: [],
     seq: 0,
@@ -311,8 +339,8 @@ export function novaLutaAcao(quem: Quem = 'cassius', modo: 'ondas' | 'chefe' = '
     mult: { dano: 1, defesa: 1 },
     naoPerde: false,
     escuro: false,
-    tema: modo === 'chefe' ? 'coliseu' : 'ludus',
-    aderecos: criarAderecos(modo === 'chefe' ? 'coliseu' : 'ludus'),
+    tema: modo === 'chefe' ? (qualChefe === 'fornalha' ? 'biblioteca' : 'coliseu') : 'ludus',
+    aderecos: modo === 'chefe' && qualChefe === 'fornalha' ? barrisDeAgua() : criarAderecos(modo === 'chefe' ? 'coliseu' : 'ludus'),
     paradaAte: 0,
     combo: 0,
     comboAte: 0,
@@ -346,7 +374,7 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     naoPerde: !!o.treino,
     escuro: !!o.escuro,
     tema: temaDoLugar(o.lugar),
-    aderecos: criarAderecos(temaDoLugar(o.lugar)),
+    aderecos: o.inimigos.some((d) => d.id === 'fornalha') ? barrisDeAgua() : criarAderecos(temaDoLugar(o.lugar)),
   };
 }
 
@@ -387,7 +415,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     h.animo = Math.min(ANIMO_MAX, h.animo + 2);
     return;
   }
-  if (i.gen?.chefe && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
+  if ((i.gen?.chefe || i.tipo === 'fornalha') && i.estado === 'atordoado') dano = Math.round(dano * 1.5);
   if (i.tipo === 'leao') {
     if (i.estado === 'atordoado') dano = Math.round(dano * 1.5);
     if (deFrente && !i.noAr && !i.garraQuebrada) {
@@ -403,7 +431,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
   s.comboAte = s.t + 1.6;
   dano = Math.max(1, Math.round(dano * s.mult.dano));
   i.vida -= dano;
-  i.vx = dir * g.empurra * (i.tipo === 'leao' ? 0.15 : 1);
+  i.vx = dir * g.empurra * (i.tipo === 'leao' || i.tipo === 'fornalha' ? 0.15 : 1);
   i.apanhouEm = s.t;
   if (i.gen && i.gen.trocas.length) {
     const fr = i.vida / i.vidaMax;
@@ -413,7 +441,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
       evento(s, 'fase', i.x, 3, nf + 1);
     }
   }
-  if (i.tipo === 'leao') {
+  if (i.tipo === 'leao' || i.tipo === 'fornalha') {
     const novaFase = i.vida / i.vidaMax <= 0.33 ? 2 : i.vida / i.vidaMax <= 0.66 ? 1 : 0;
     if (novaFase > (i.fase ?? 0) && i.vida > 0) {
       i.fase = novaFase;
@@ -425,7 +453,7 @@ function bater(s: EstadoAcao, i: Inimigo, g: DefGolpe, resposta: string, dir: nu
     evento(s, 'cego', i.x, 2.2);
   }
   if (i.tipo === 'boneco') i.vida = i.vidaMax;
-  else if (i.tipo === 'leao' || i.gen?.chefe) {
+  else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.gen?.chefe) {
     /* o chefão não fica tonto com golpe: só cansa (depois do bote, da investida, ou de vários golpes) */
   } else if (i.estado !== 'ataca') {
     i.estado = 'atordoado';
@@ -467,6 +495,21 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
   a.prontoEm = s.t + (mestre ? RECARGA_ADERECO / 2 : RECARGA_ADERECO);
   const efeito = a.def.efeito;
   const golpe: DefGolpe = { nome: a.def.nome, dano: 0, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
+  if (efeito === 'agua') {
+    const forno = s.inimigos.find((i) => i.tipo === 'fornalha' && i.estado !== 'morto' && Math.abs(i.x - a.x) < 4);
+    if (!forno) {
+      evento(s, 'errou', a.x, 2.4);
+      a.prontoEm = s.t + 1;
+      return;
+    }
+    forno.calor = 0;
+    forno.superAte = undefined;
+    forno.estado = 'atordoado';
+    forno.ataque = null;
+    forno.estadoAte = s.t + (mestre ? 3 : 2.2);
+    evento(s, 'esfriou', forno.x, 3);
+    return;
+  }
   if (efeito === 'cura') {
     const cura = 18 * forca;
     h.vida = Math.min(h.vidaMax, h.vida + cura);
@@ -617,6 +660,7 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (i.tipo === 'pretoriano') return passoPretoriano(s, i, dist, dt);
   if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
   if (i.tipo === 'leao') return passoLeao(s, i, dist);
+  if (i.tipo === 'fornalha') return passoFornalha(s, i, dist, dt);
   if (i.tipo === 'generico') return passoGenerico(s, i, dist);
   if (i.estado === 'atordoado') {
     if (s.t >= i.estadoAte) {
@@ -885,6 +929,112 @@ function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number) {
       evento(s, 'cansado', i.x, 3);
       return;
     }
+    i.estado = 'anda';
+    i.ataque = null;
+    i.estadoAte = s.t + 0.9;
+  }
+}
+
+/** A FORNALHA. */
+function passoFornalha(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
+  const h = s.heroi;
+  const fase = i.fase ?? 0;
+  // a explosão do superaquecimento
+  if (i.superAte !== undefined) {
+    if (s.t >= i.superAte) {
+      i.superAte = undefined;
+      i.calor = 0;
+      evento(s, 'impacto', i.x, 0, 4);
+      if (Math.abs(h.x - i.x) < 4 && h.y < 2.2) golpearHeroi(s, 22, i.x, true, i);
+      i.estado = 'atordoado';
+      i.ataque = null;
+      i.estadoAte = s.t + 2.5;
+      evento(s, 'cansado', i.x, 3);
+    }
+    return;
+  }
+  if (i.estado === 'atordoado') {
+    if (s.t >= i.estadoAte) {
+      i.estado = 'anda';
+      i.estadoAte = s.t + 0.6;
+    }
+    return;
+  }
+  i.calor = Math.min(CALOR_MAX, (i.calor ?? 0) + dt * (fase === 2 ? 9 : fase === 1 ? 7 : 5));
+  if ((i.calor ?? 0) >= CALOR_MAX && i.estado === 'anda') {
+    i.superAte = s.t + 1.6;
+    i.estado = 'aviso';
+    i.ataque = 'explosao';
+    i.vx = 0;
+    evento(s, 'superaquecida', i.x, 3);
+    return;
+  }
+  if (i.estado === 'anda') {
+    i.dir = h.x < i.x ? -1 : 1;
+    i.vx = dist > 3.2 ? i.dir * 1.1 : 0;
+    if (s.t < i.estadoAte) return;
+    const lista: NonNullable<Inimigo['ataque']>[] = fase === 0 ? ['bafo', 'rolar'] : fase === 1 ? ['bafo', 'onda', 'rolar'] : ['brasas', 'bafo', 'onda', 'rolar'];
+    const ataque = lista[i.vez % lista.length]!;
+    i.vez += 1;
+    i.estado = 'aviso';
+    i.ataque = ataque;
+    i.acertou = false;
+    i.vx = 0;
+    i.estadoAte = s.t + { bafo: 0.9, rolar: 0.7, brasas: 0.7, onda: 0.8 }[ataque as 'bafo'] * (fase === 2 ? 0.85 : 1);
+    if (ataque === 'bafo') i.alvos = [h.x, Math.max(1, Math.min(ARENA.largura - 1, h.x + (i.vez % 2 ? 2.4 : -2.4)))];
+    return;
+  }
+  if (i.estado === 'aviso' && i.ataque !== 'explosao' && s.t >= i.estadoAte) {
+    i.estado = 'ataca';
+    const a = i.ataque as string;
+    if (a === 'bafo') {
+      i.estadoAte = s.t + 0.35;
+      for (const x of i.alvos ?? []) {
+        evento(s, 'pilar', x, 0);
+        if (Math.abs(h.x - x) < 0.9 && h.y < 2.4) golpearHeroi(s, 14, x, true, i);
+      }
+      i.alvos = undefined;
+      i.calor = Math.min(CALOR_MAX, (i.calor ?? 0) + 8);
+    } else if (a === 'onda') {
+      i.estadoAte = s.t + 0.5;
+      for (const lado of [-1, 1]) {
+        s.seq += 1;
+        s.projeteis.push({ id: s.seq, tipo: 'onda', x: i.x + lado * 1.4, y: 0.3, vx: lado * 6.5, vy: 0, dano: 11, de: 'inimigo', resta: 20, acertou: [] });
+      }
+      i.calor = Math.min(CALOR_MAX, (i.calor ?? 0) + 6);
+    } else if (a === 'rolar') {
+      i.estadoAte = s.t + 3;
+      i.vx = i.dir * 9;
+    } else if (a === 'brasas') {
+      i.estadoAte = s.t + 0.5;
+      for (const off of [-1.6, 0, 1.6]) {
+        const alvo = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + off));
+        const tempo = 1.2;
+        s.seq += 1;
+        s.projeteis.push({ id: s.seq, tipo: 'brasa', x: i.x, y: 2.6, vx: (alvo - i.x) / tempo, vy: 5, dano: 10, de: 'inimigo', resta: 40, acertou: [] });
+      }
+      i.calor = Math.min(CALOR_MAX, (i.calor ?? 0) + 6);
+    }
+    return;
+  }
+  if (i.estado !== 'ataca') return;
+  if (i.ataque === 'rolar') {
+    i.vx = i.dir * 9;
+    if (!i.acertou && Math.abs(h.x - i.x) < 1.3 && h.y < 1.4) {
+      i.acertou = true;
+      golpearHeroi(s, 16, i.x, false, i);
+    }
+    if (i.x <= 1.4 || i.x >= ARENA.largura - 1.4) {
+      i.vx = 0;
+      i.estado = 'anda';
+      i.ataque = null;
+      i.estadoAte = s.t + 0.8;
+      i.calor = Math.min(CALOR_MAX, (i.calor ?? 0) + 15);
+      evento(s, 'impacto', i.x, 0, 1);
+      return;
+    }
+  }
+  if (s.t >= i.estadoAte && i.estado === 'ataca') {
     i.estado = 'anda';
     i.ataque = null;
     i.estadoAte = s.t + 0.9;
@@ -1173,6 +1323,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (p.tipo === 'barril') p.vy -= 18 * dt;
+    if (p.tipo === 'brasa') p.vy -= 12 * dt;
     p.resta -= Math.abs(p.vx * dt);
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5) return false;
     if (p.de === 'inimigo') {

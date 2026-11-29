@@ -22,7 +22,7 @@ export function temaDoLugar(lugar?: string): TemaArena {
 }
 
 /** O que a coisa faz quando você bate nela. */
-export type EfeitoAdereco = 'explode' | 'cai' | 'cura' | 'clarao';
+export type EfeitoAdereco = 'explode' | 'cai' | 'cura' | 'clarao' | 'agua';
 export interface DefAdereco {
   nome: string;
   efeito: EfeitoAdereco;
