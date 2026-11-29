@@ -1,3 +1,4 @@
+/** @jsxImportSource react */
 import type { CSSProperties } from 'react';
 
 export type Paleta = Record<string, string>;

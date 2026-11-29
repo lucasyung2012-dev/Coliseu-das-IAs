@@ -8,7 +8,8 @@ const base = process.env.COLISEU_BASE ?? '/Coliseu-das-IAs/';
 
 export default defineConfig({
   base,
-  plugins: [react()],
+  // jsxImportSource: o JSX do projeto troca todo emoji por ícone de pixel (src/pixeljsx; regra do Lucas: nunca emoji).
+  plugins: [react({ jsxImportSource: '@/pixeljsx' })],
   resolve: {
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },

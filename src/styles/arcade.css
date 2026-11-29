@@ -2146,3 +2146,7 @@
 .botao-interagir.pronto .interagir-roda { animation: interagir-pulsa 0.9s ease-in-out infinite; }
 @keyframes interagir-pulsa { 0%, 100% { box-shadow: 0 4px 0 #000, 0 0 0 0 #f2c14eaa; } 50% { box-shadow: 0 4px 0 #000, 0 0 0 0.7rem #f2c14e00; } }
 @media (prefers-reduced-motion: reduce) { .botao-interagir.pronto .interagir-roda { animation: none; } }
+
+/* O emoji que virou ícone de pixel no meio do texto (src/pixeljsx/emoji.ts): do tamanho da letra. */
+.icone-texto { display: inline-block; width: 1.1em; height: 1.1em; vertical-align: -0.18em; line-height: 0; }
+.icone-texto > * { display: block; width: 100%; height: 100%; }

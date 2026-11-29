@@ -10,6 +10,7 @@ import { CenarioHistoria, escalaDe, Retrato } from './Cenarios';
 import { usePausado } from './Pausa';
 import Icone from '@/ui/pixel/Icones';
 import { usePerto } from './usePerto';
+import { Joystick } from '@/ui/Joystick';
 
 /**
  * A FASE ABERTA (teste, 22/11/2026): o lugar é maior que a tela e a câmera segue o
@@ -24,6 +25,8 @@ const LARGURA_HEROI = 14; // bem maior (pedido do Lucas: "os bonecos ainda estã
 export function FaseAberta({ fase, heroi, onFim }: { fase: Fase; heroi: Falante; onFim: () => void }) {
   const [s, setS] = useState(novaFase);
   const entrada = useRef<Entrada>({ esq: false, dir: false, pular: false });
+  // Arrastar o joystick para cima pula (uma vez por puxada).
+  const puloDoJoystick = useRef(false);
   const [acabou, setAcabou] = useState(false);
   const largura = larguraDa(fase);
   // No celular em pé, a câmera mostra 70 de largura (os bonecos ficam maiores); no resto, 100.
@@ -389,14 +392,18 @@ export function FaseAberta({ fase, heroi, onFim }: { fase: Fase; heroi: Falante;
         )}
       </div>
 
-      {/* Os controles na tela (bons para o celular): segure ◀ ▶ e toque ⤒ para pular */}
-      <div className="controles-jogo controles-fase grid grid-cols-[1fr_1fr_1.4fr] gap-2">
-        <button type="button" {...botao('esq')} className="pixel-box botao-luta flex items-center justify-center py-3" style={{ '--cor': '#c8962a' } as CSSProperties} aria-label="Andar para a esquerda">
-          <span className="medalhao"><Icone nome="esq" className="w-[62%]" /></span>
-        </button>
-        <button type="button" {...botao('dir')} className="pixel-box botao-luta flex items-center justify-center py-3" style={{ '--cor': '#c8962a' } as CSSProperties} aria-label="Andar para a direita">
-          <span className="medalhao"><Icone nome="dir" className="w-[62%]" /></span>
-        </button>
+      {/* Os controles na tela (29/11/2026): o JOYSTICK (arraste para os lados; para cima também pula) e o botão de pular */}
+      <div className="controles-jogo flex items-center justify-between gap-3">
+        <Joystick
+          onMover={(x, y) => {
+            entrada.current.esq = x < -0.3;
+            entrada.current.dir = x > 0.3;
+            if (y < -0.75 && !puloDoJoystick.current) {
+              puloDoJoystick.current = true;
+              entrada.current.pular = true;
+            } else if (y > -0.4) puloDoJoystick.current = false;
+          }}
+        />
         <button type="button" {...botao('pular')} className="pixel-box botao-luta flex items-center justify-center gap-2 py-3" style={{ '--cor': '#4ad46a' } as CSSProperties} aria-label="Pular">
           <span className="medalhao"><Icone nome="pular" className="w-[62%]" /></span>
           <span className="font-pixel text-[8px] text-[#f4e2b4] sm:text-[10px]">PULAR</span>
