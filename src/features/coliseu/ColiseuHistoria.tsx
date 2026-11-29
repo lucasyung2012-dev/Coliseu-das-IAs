@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, useProgresso } from '@/game/progresso';
-import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
+import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { ajustarUnica, heroiDaCena, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
@@ -26,7 +26,7 @@ import { INIMIGOS } from '@/game/historia/inimigos';
 import { FASES } from '@/game/historia/fases';
 import { MAPAS, MUNDOS, mundoDoExplorar } from '@/game/historia/mundos';
 import { MundoAberto } from './MundoAberto';
-import { mundoDasRuas } from '@/game/historia/ruas';
+import { FORAGIDOS, mundoDasRuas, mundoDasRuasNoite } from '@/game/historia/ruas';
 import type { Mundo } from '@/game/historia/mundo';
 import { LutaHistoria } from './Luta';
 import { ChefaoNoMapa } from './ChefaoNoMapa';
@@ -113,7 +113,7 @@ export default function ColiseuHistoria() {
   // O Ludus, a casa dos três (pátio e arena de revanche), aberto pelo mapa de Roma.
   const [ludusAberto, setLudusAberto] = useState(false);
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
-  const [ruas, setRuas] = useState<{ inicio: BairroId; semente: number } | null>(null);
+  const [ruas, setRuas] = useState<{ inicio: BairroId; semente: number; noite?: boolean } | null>(null);
   const ruasMundo = useRef<{ chave: object; mundo: Mundo } | null>(null);
   useEffect(() => {
     if (tela.tipo !== 'jogo') return;
@@ -412,7 +412,8 @@ export default function ColiseuHistoria() {
             const e = estadoRoma(save.capitulo, save.cena);
             if (ruasMundo.current?.chave !== ruas) {
               const abertos = [...bairrosParaPassear(e), ...(e.juntos ? (['ludus'] as BairroId[]) : [])];
-              ruasMundo.current = { chave: ruas, mundo: mundoDasRuas({ ato: save.capitulo, inicio: ruas.inicio, visitados: e.visitados, segredos: save.roma?.segredos ?? [], abertos, semente: ruas.semente }) };
+              const opcoes = { ato: save.capitulo, inicio: ruas.inicio, visitados: e.visitados, segredos: save.roma?.segredos ?? [], abertos, semente: ruas.semente };
+              ruasMundo.current = { chave: ruas, mundo: ruas.noite ? mundoDasRuasNoite({ ...opcoes, foragidos: save.roma?.foragidos ?? [] }) : mundoDasRuas(opcoes) };
             }
             const mundo = ruasMundo.current.mundo;
             const atual = capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena];
@@ -421,7 +422,7 @@ export default function ColiseuHistoria() {
               <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10] p-3" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
                 <div className="mx-auto flex max-w-4xl flex-col gap-2">
                   <div className="flex items-center justify-between gap-2">
-                    <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">AS RUAS DE ROMA</p>
+                    <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">{ruas.noite ? `ROMA À NOITE · FORAGIDOS ${(save.roma?.foragidos ?? []).length}/${FORAGIDOS.length}` : 'AS RUAS DE ROMA'}</p>
                     <button type="button" onClick={() => setRuas(null)} className="pixel-box px-3 py-1.5 font-pixel text-[9px] text-[#f4e2b4]">
                       ◀ VOLTAR AO MAPA
                     </button>
@@ -442,6 +443,41 @@ export default function ColiseuHistoria() {
                         return true;
                       }}
                       onFim={() => setRuas(null)}
+                      onSegredo={(id) => {
+                        if (!id.startsWith('foragido-')) return;
+                        tocar('vitoria');
+                        gravarSaveHistoria({ ...acharForagido(save, id), atualizadoEm: new Date().toISOString() });
+                      }}
+                      lutar={
+                        ruas.noite
+                          ? (inimigo, pelasCostas, onVenceu) =>
+                              lutaAcaoLigada() ? (
+                                <LutaAcaoHistoria
+                                  key={`ronda-noite-${inimigo}`}
+                                  lugar="roma-noite"
+                                  inimigo={inimigo}
+                                  heroi={heroiDaCena(atual)}
+                                  equipe={(e.juntos ? ['cassius', 'octavius', 'helios'] : [heroiDaCena(atual)]) as Quem[]}
+                                  atributos={atributosDoSave(save)}
+                                  vidaInicial={pelasCostas ? 0.7 : undefined}
+                                  antes={[pelasCostas ? { quem: 'narrador', texto: 'ATAQUE SURPRESA! Você chegou por trás: ele começa com menos vida.' } : { quem: 'narrador', texto: 'A ronda te viu! Da próxima, chegue por trás, longe da lanterna.' }]}
+                                  onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+                                  onFim={onVenceu}
+                                />
+                              ) : (
+                                <LutaHistoria
+                                  key={`ronda-noite-${inimigo}`}
+                                  lugar="roma-noite"
+                                  inimigo={inimigo}
+                                  heroi={heroiDaCena(atual)}
+                                  vantagem={pelasCostas}
+                                  atributos={atributosDoSave(save)}
+                                  onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+                                  onFim={onVenceu}
+                                />
+                              )
+                          : undefined
+                      }
                     />
                   </PausaContexto.Provider>
                 </div>
@@ -508,6 +544,12 @@ export default function ColiseuHistoria() {
               tocar('passos');
               const e = estadoRoma(save.capitulo, save.cena);
               setRuas({ inicio: e.atual, semente: Date.now() % 100000 });
+            }}
+            onRuasNoite={() => {
+              desbloquear();
+              tocar('passos');
+              const e = estadoRoma(save.capitulo, save.cena);
+              setRuas({ inicio: e.atual, semente: Date.now() % 100000, noite: true });
             }}
           />
         )}
@@ -623,7 +665,25 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         heroi={heroi}
         onSegredo={ganharSegredoHistoria}
         onFim={() => proxima()}
-        lutar={(inimigo, pelasCostas, onVenceu) => (
+        lutar={(inimigo, pelasCostas, onVenceu) =>
+          lutaAcaoLigada() ? (
+            <LutaAcaoHistoria
+              key={`ronda-${inimigo}`}
+              lugar={cena.lugar}
+              inimigo={inimigo}
+              heroi={heroi}
+              equipe={equipe ? (Object.keys(equipe) as Quem[]) : [heroi as Quem]}
+              atributos={equipe?.[heroi as 'cassius'] ?? atributos}
+              vidaInicial={pelasCostas ? 0.7 : undefined}
+              antes={[
+                pelasCostas
+                  ? { quem: 'narrador', texto: 'ATAQUE SURPRESA! Você chegou por trás: ele começa a luta com menos vida.' }
+                  : { quem: 'narrador', texto: 'Ele te viu! Da próxima, passe por trás dele, sem ele olhar.' },
+              ]}
+              onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+              onFim={onVenceu}
+            />
+          ) : (
           <LutaHistoria
             key={`ronda-${inimigo}`}
             lugar={cena.lugar}

@@ -41,7 +41,7 @@ export interface SaveHistoria {
   /** Já viu a explicação das notas. */
   notaVista?: boolean;
   /** Os bairros vivos de Roma: segredos achados e pedidos feitos (pelo id do bairro). */
-  roma?: { segredos?: string[]; pedidos?: string[] };
+  roma?: { segredos?: string[]; pedidos?: string[]; foragidos?: string[] };
   /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
   ludus?: { medalha?: number; desafios?: string[] };
   /** Versão da ordem das cenas (2 = capítulo 1 do Cassius com o treino no começo; 3 = a fuga do mercado no capítulo 2). */
@@ -164,6 +164,14 @@ export function achouEmRoma(s: SaveHistoria, id: string): SaveHistoria {
   const ja = s.roma?.[tipo] ?? [];
   if (ja.includes(bairro)) return s;
   return { ...s, pecas: (s.pecas ?? 0) + (tipo === 'segredos' ? 3 : 5), roma: { ...s.roma, [tipo]: [...ja, bairro] } };
+}
+
+/** Achou um foragido em Roma à noite (id "foragido-x"): guarda e dá 5 peças (uma vez cada). */
+export function acharForagido(s: SaveHistoria, id: string): SaveHistoria {
+  if (!id.startsWith('foragido-')) return s;
+  const ja = s.roma?.foragidos ?? [];
+  if (ja.includes(id)) return s;
+  return { ...s, pecas: (s.pecas ?? 0) + 5, roma: { ...s.roma, foragidos: [...ja, id] } };
 }
 
 /** Guarda a nota da plateia (fica a melhor de cada chefão). */

@@ -115,7 +115,7 @@ export function MundoAberto({
     if (!alvo) return;
     desbloquear();
     tocar('pagina');
-    if (alvo.tipo === 'pessoa') setConversa({ id: alvo.p.id, falas: alvo.p.falas });
+    if (alvo.tipo === 'pessoa') setConversa({ id: alvo.p.id, falas: alvo.p.falas, segredo: alvo.p.segredo });
     else if (onCoisa?.(alvo.c.id)) {
       estado.current = marcarVisto(estado.current, alvo.c.id);
       setS(estado.current);
@@ -341,10 +341,38 @@ export function MundoAberto({
             <span className="inline-flex items-center gap-1">{mundo.saida.rotulo} <Icone nome="dir" className="w-3 sm:w-4" /></span>
           </button>
         )}
+        {/* ROMA À NOITE: a cidade azul-escura; luz só em volta do gladiador, nos lampiões e na lanterna das rondas */}
+        {mundo.noite && (() => {
+          const naTela = (x: number, y: number) => ({ left: `${((x - camera[0]) / VISIVEL) * 100}%`, top: `${((y - camera[1]) / alturaVisivel) * 100}%` });
+          const hx = ((s.x - camera[0]) / VISIVEL) * 100;
+          const hy = ((s.y - 0.6 - camera[1]) / alturaVisivel) * 100;
+          const visivel = (x: number, y: number) => x > camera[0] - 3 && x < camera[0] + VISIVEL + 3 && y > camera[1] - 3 && y < camera[1] + alturaVisivel + 3;
+          const cone = { cima: 270, baixo: 90, esq: 180, dir: 0 } as const;
+          return (
+            <>
+              <div className="pointer-events-none absolute inset-0 z-[396]" style={{ background: `radial-gradient(circle at ${hx}% ${hy}%, transparent 0, transparent 7%, rgba(8,12,40,0.62) 20%, rgba(4,6,22,0.88) 34%)` }} aria-hidden />
+              {(mundo.luzes ?? []).filter(([x, y]) => visivel(x, y)).map(([x, y]) => (
+                <span key={`luz-${x}-${y}`} className="lampiao pointer-events-none absolute z-[397] block aspect-square rounded-full" style={{ ...naTela(x + 0.5, y + 0.5), width: `${(3.4 / VISIVEL) * 100}%`, translate: '-50% -50%', background: 'radial-gradient(circle, #ffd88a99 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }} aria-hidden />
+              ))}
+              {mundo.pessoas
+                .filter((p) => p.inimigo && !s.vistos.includes(p.id) && s.pessoas[p.id] && visivel(s.pessoas[p.id]!.x, s.pessoas[p.id]!.y))
+                .map((p) => {
+                  const at = s.pessoas[p.id]!;
+                  return (
+                    <span key={`cone-${p.id}`} className="pointer-events-none absolute z-[397] block" style={{ ...naTela(at.x, at.y - 0.5), width: `${(3.2 / VISIVEL) * 100}%`, height: `${(1.6 / alturaVisivel) * 100}%`, translate: '0 -50%', transformOrigin: 'left center', rotate: `${cone[at.dir]}deg`, background: 'linear-gradient(90deg, #fff0a088, #ffd04a22 70%, transparent)', clipPath: 'polygon(0 45%, 100% 0, 100% 100%, 0 55%)', mixBlendMode: 'screen' }} aria-hidden />
+                  );
+                })}
+              <span className="pointer-events-none absolute right-[3%] top-[4%] z-[398] block aspect-square w-[6%] max-w-[2.6rem] rounded-full bg-[#f4f0d8] shadow-[0_0_14px_#f4f0d8aa]" aria-hidden>
+                <span className="absolute left-[22%] top-[30%] block aspect-square w-[22%] rounded-full bg-[#d8d0b0]" />
+                <span className="absolute left-[55%] top-[55%] block aspect-square w-[14%] rounded-full bg-[#d8d0b0]" />
+              </span>
+            </>
+          );
+        })()}
         {/* A luz: escuro em volta, como uma noite de verdade */}
         <div
           className="pointer-events-none absolute inset-0 z-[400]"
-          style={{ background: `radial-gradient(ellipse at 50% 55%, transparent ${mundo.tema === 'catacumbas' ? 28 : 45}%, rgba(4,2,12,${mundo.claro ? 0.12 : Math.min(0.9, CORES[mundo.tema].escuro + (mundo.lugar.includes('noite') || mundo.lugar.includes('eclipse') || mundo.lugar.includes('ataque') ? 0.35 : 0))}) 100%)` }}
+          style={{ background: `radial-gradient(ellipse at 50% 55%, transparent ${mundo.tema === 'catacumbas' ? 28 : 45}%, rgba(4,2,12,${mundo.noite ? 0.25 : mundo.claro ? 0.12 : Math.min(0.9, CORES[mundo.tema].escuro + (mundo.lugar.includes('noite') || mundo.lugar.includes('eclipse') || mundo.lugar.includes('ataque') ? 0.35 : 0))}) 100%)` }}
           aria-hidden
         />
 

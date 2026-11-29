@@ -122,3 +122,29 @@ describe('os interiores únicos (25/11/2026)', () => {
     expect(desenhos.size).toBe(lugares.length);
   });
 });
+
+describe('Roma à noite (29/11/2026)', () => {
+  const opcoes = { ato: 4, inicio: 'coliseu' as const, visitados: [], segredos: [], abertos: [], semente: 5, foragidos: [] as string[] };
+  it('é a mesma cidade, de noite, com lampiões, rondas e os 6 foragidos', async () => {
+    const { mundoDasRuasNoite, mapaDasRuas, FORAGIDOS } = await import('@/game/historia/ruas');
+    const m = mundoDasRuasNoite(opcoes);
+    expect(m.mapa).toEqual(mapaDasRuas());
+    expect(m.noite).toBe(true);
+    expect((m.luzes ?? []).length).toBeGreaterThan(5);
+    const rondas = m.pessoas.filter((p) => p.inimigo);
+    expect(rondas.length).toBeGreaterThanOrEqual(6);
+    const foragidos = m.pessoas.filter((p) => p.id.startsWith('foragido-'));
+    expect(foragidos.length).toBe(FORAGIDOS.length);
+    for (const p of [...rondas, ...foragidos]) for (const [x, y] of p.rota) expect(m.mapa[y]![x], `${p.id} em ${x},${y}`).toBe('.');
+  });
+  it('quem já foi achado não aparece de novo, e achar dá peças uma vez só', async () => {
+    const { mundoDasRuasNoite } = await import('@/game/historia/ruas');
+    const { acharForagido, criarSaveUnica } = await import('@/game/historia/saves');
+    const m = mundoDasRuasNoite({ ...opcoes, foragidos: ['foragido-pavio'] });
+    expect(m.pessoas.some((p) => p.id === 'foragido-pavio')).toBe(false);
+    const s = criarSaveUnica();
+    const um = acharForagido(s, 'foragido-tecla');
+    expect(um.pecas).toBe((s.pecas ?? 0) + 5);
+    expect(acharForagido(um, 'foragido-tecla').pecas).toBe(um.pecas);
+  });
+});

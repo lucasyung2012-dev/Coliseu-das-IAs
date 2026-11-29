@@ -587,10 +587,12 @@ export interface MapaDeRomaProps {
   onFechar: () => void;
   /** Andar a pé pela cidade (a Roma caminhável), depois do Encontro. */
   onRuas?: () => void;
+  /** ROMA À NOITE: o mundo aberto de noite, com rondas e foragidos. */
+  onRuasNoite?: () => void;
 }
 
 /** O mapa grande, na tela inteira. */
-export function MapaDeRoma({ estado, titulo, roma, total, entrar, onEntrar, onLudus, onFechar, onRuas }: MapaDeRomaProps) {
+export function MapaDeRoma({ estado, titulo, roma, total, entrar, onEntrar, onLudus, onFechar, onRuas, onRuasNoite }: MapaDeRomaProps) {
   const ato = estado.ato;
   const noite = ato <= 2;
   const eclipse = ato >= 6;
@@ -831,6 +833,11 @@ export function MapaDeRoma({ estado, titulo, roma, total, entrar, onEntrar, onLu
           {onRuas && estado.juntos && (
             <button type="button" onClick={onRuas} className="pointer-events-auto mt-1 w-full border-2 border-[#3a2412] bg-[#3a8a4a] px-2 py-1.5 font-pixel text-[8px] text-white shadow-[2px_2px_0_#000] sm:text-[9px]">
               ANDAR PELAS RUAS DE ROMA
+            </button>
+          )}
+          {onRuasNoite && estado.juntos && (
+            <button type="button" onClick={onRuasNoite} className="pointer-events-auto mt-1 w-full border-2 border-[#3a2412] bg-[#1a2450] px-2 py-1.5 font-pixel text-[8px] text-[#f4f0d8] shadow-[2px_2px_0_#000] sm:text-[9px]">
+              ROMA À NOITE (RONDAS E FORAGIDOS)
             </button>
           )}
         </div>

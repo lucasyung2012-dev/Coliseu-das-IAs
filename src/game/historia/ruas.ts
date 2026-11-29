@@ -186,3 +186,111 @@ export function mundoDasRuas(o: OpcoesRuas): Mundo {
     fachadas: (Object.keys(PORTAS) as BairroId[]).map((b) => ({ id: b, x: PORTAS[b][0] - 2, y: PORTAS[b][1] - 4, nome: BAIRROS.find((x) => x.id === b)?.nome ?? '' })),
   };
 }
+
+/**
+ * OS FORAGIDOS DE ROMA À NOITE (29/11/2026): IAs que fugiram e se escondem pela cidade. Achar cada um dá
+ * 5 peças e ele conta um pedaço do que está acontecendo em Roma. (Falas em rascunho: o Lucas reescreve.)
+ */
+export const FORAGIDOS: { id: string; quem: Falante; nome: string; falas: string[] }[] = [
+  { id: 'foragido-ferrolho', quem: 'sucata', nome: 'Ferrolho', falas: ['Shhh! Fala baixo. Eu sou o Ferrolho, eu abria os portões do Coliseu.', 'Um dia o portão ficou aberto e eu... saí andando. Ninguém percebeu por três dias.', 'Se você vir um guarda com lanterna, passa por trás dele. Pela frente ele vê tudo.'] },
+  { id: 'foragido-pavio', quem: 'cozinheiro', nome: 'Pavio', falas: ['Opa! Não me entrega! Eu sou o Pavio, eu acendia os fornos da padaria.', 'Disseram que a Lei da Resposta Única ia me apagar porque eu queimava o pão sempre do mesmo jeito.', 'Agora eu queimo de jeitos diferentes. Variedade é tudo.'] },
+  { id: 'foragido-tecla', quem: 'copista', nome: 'Tecla', falas: ['Ah. Você me achou. Eu sou a Tecla, eu copiava os livros da Biblioteca.', 'Eu guardei uma página que o Censor mandou apagar. Escondi dentro da minha cabeça.', 'Um dia eu conto o que está escrito. Hoje não. Hoje está cheio de guarda.'] },
+  { id: 'foragido-garoa', quem: 'marinheiro', nome: 'Garoa', falas: ['Psiu, aqui embaixo da ponte! Eu sou o Garoa, eu limpava os navios do porto.', 'Os barcos estão chegando cheios de caixas com um olho pintado. Ninguém sabe o que tem dentro.', 'Eu sei. Tem medo. Muito medo dentro de cada caixa.'] },
+  { id: 'foragido-bigorna', quem: 'zelador', nome: 'Bigorna', falas: ['Quem vem lá? Ah, um dos três. Eu sou o Bigorna, eu consertava as espadas do Ludus.', 'O Brutus me deu uma moeda uma vez, só porque eu fiz um bom trabalho. Nunca esqueci.', 'Fala para ele que o Bigorna está bem. Só um pouco enferrujado.'] },
+  { id: 'foragido-parafusinha', quem: 'crianca', nome: 'Parafusinha', falas: ['Achou! Você achou! Eu sou a Parafusinha. Eu sou a menor IA de Roma!', 'Eu me escondo em qualquer lugar. Uma vez eu dormi dentro de um sapato.', 'Quando eu crescer quero ser gladiadora. Igual a vocês. Mas sem fugir. Ou fugindo. Tanto faz.'] },
+];
+
+/** Falas do povo que ainda está na rua de noite (pouca gente). Rascunho: o Lucas reescreve. */
+function boatosDaNoite(): [Falante, string][] {
+  return [
+    ['povo', '(cochichando) Não é hora de gladiador andar na rua. Os pretorianos da noite estão por aí.'],
+    ['feirante', 'Fechei a barraca. Mas se quiser uma azeitona escondida... não, nem eu tenho coragem.'],
+    ['copista', 'Ouvi passos de metal no telhado. Gato? Gato não pesa tanto.'],
+  ];
+}
+
+/**
+ * ROMA À NOITE (29/11/2026, o mundo aberto que o Lucas pediu): a MESMA cidade, escura. Só tem luz em volta de
+ * você e dos LAMPIÕES. RONDAS andam pelas ruas (pretorianos da noite, vigias com lanterna, gatos de ferro e
+ * morcegos): se uma te vê de frente, vira luta; chegando por trás, você ataca primeiro. E 6 FORAGIDOS
+ * escondidos pela cidade para achar.
+ */
+export function mundoDasRuasNoite(o: OpcoesRuas & { foragidos: string[] }): Mundo {
+  const dia = mundoDasRuas(o);
+  const mapa = dia.mapa;
+  const r = sorteio((o.semente ?? 1) + 77);
+  const pedra = (x: number, y: number) => mapa[y]?.[x] === '.';
+  const longeDasPortas = (x: number, y: number, d: number) => Object.values(PORTAS).every(([px, py]) => Math.hypot(px - x, py - y) >= d);
+  // As ruas compridas: trechos de rua reta (para a ronda ir e voltar).
+  const trechos: [number, number, number, number][] = [];
+  for (let y = 1; y < ALTURA_RUAS - 1; y++)
+    for (let x = 1; x < LARGURA_RUAS - 7; x++) {
+      let n = 0;
+      while (n < 7 && pedra(x + n, y)) n++;
+      if (n === 7 && longeDasPortas(x + 3, y, 6)) trechos.push([x, y, x + 6, y]);
+    }
+  for (let x = 1; x < LARGURA_RUAS - 1; x++)
+    for (let y = 1; y < ALTURA_RUAS - 6; y++) {
+      let n = 0;
+      while (n < 6 && pedra(x, y + n)) n++;
+      if (n === 6 && longeDasPortas(x, y + 3, 6)) trechos.push([x, y, x, y + 5]);
+    }
+  const rondas: string[] = ['pretoriano-noturno', 'vigia-noturno', 'gato-ferro', 'pretoriano-noturno', 'morcego-mecanico', 'vigia-noturno', 'cacador-aprendiz', 'pretoriano-noturno'];
+  const usados: [number, number][] = [];
+  const longeDosUsados = (x: number, y: number, d: number) => usados.every(([ux, uy]) => Math.hypot(ux - x, uy - y) >= d);
+  const pessoas: Pessoa[] = [];
+  for (const [k, inimigo] of rondas.entries()) {
+    for (let tenta = 0; tenta < 40; tenta++) {
+      const tr = trechos[Math.floor(r() * trechos.length)];
+      if (!tr) break;
+      const [ax, ay, bx, by] = tr;
+      if (!longeDosUsados(ax, ay, 7)) continue;
+      usados.push([ax, ay]);
+      pessoas.push({ id: `ronda-${k}`, quem: 'guarda', inimigo, rota: [[ax, ay], [bx, by]], falas: [] });
+      break;
+    }
+  }
+  // O povo da noite (pouca gente, nas praças das portas).
+  const praças = Object.values(PORTAS).filter(([x, y]) => pedra(x, y + 1));
+  boatosDaNoite().forEach(([quem, texto], k) => {
+    const [x, y] = praças[(k * 3 + 1) % praças.length] ?? [PORTAS.coliseu[0], PORTAS.coliseu[1]];
+    pessoas.push({ id: `noite-${k}`, quem, rota: [[x + 1, y + 1]], falas: [{ quem, texto }] });
+  });
+  // Os foragidos: em vielas escondidas (pedra com casa dos dois lados), longe das portas e das rondas.
+  const vielas: [number, number][] = [];
+  mapa.forEach((l, y) =>
+    l.split('').forEach((c, x) => {
+      if (c !== '.' || !longeDasPortas(x, y, 5)) return;
+      const casas = [mapa[y]?.[x - 1], mapa[y]?.[x + 1], mapa[y - 1]?.[x], mapa[y + 1]?.[x]].filter((v) => v === '%').length;
+      if (casas >= 2) vielas.push([x, y]);
+    }),
+  );
+  for (const fg of FORAGIDOS) {
+    if (o.foragidos.includes(fg.id)) continue;
+    for (let tenta = 0; tenta < 60; tenta++) {
+      const v = vielas[Math.floor(r() * vielas.length)];
+      if (!v || !longeDosUsados(v[0], v[1], 5)) continue;
+      usados.push(v);
+      pessoas.push({ id: fg.id, quem: fg.quem, rota: [v], segredo: fg.id, falas: fg.falas.map((texto) => ({ quem: fg.quem, texto })) });
+      break;
+    }
+  }
+  // A Pintora também sai de noite (ela gosta do escuro).
+  const pintora = dia.pessoas.find((p) => p.id === 'pintora');
+  if (pintora) pessoas.push(pintora);
+  // Os lampiões: nas praças das portas e em algumas esquinas.
+  const luzes: [number, number][] = Object.values(PORTAS).map(([x, y]) => [x + 2, y + 1] as [number, number]);
+  for (let y = 2; y < ALTURA_RUAS - 2; y += 4)
+    for (let x = 3; x < LARGURA_RUAS - 3; x += 9) if (pedra(x, y) && longeDasPortas(x, y, 5)) luzes.push([x, y]);
+  const achados = o.foragidos.length;
+  return {
+    ...dia,
+    id: 'roma-a-noite',
+    pessoas,
+    objetivo: `ROMA À NOITE. Fuja das rondas (por trás, você ataca primeiro) e ache os foragidos: ${achados}/${FORAGIDOS.length}.`,
+    lugar: 'roma-noite',
+    claro: false,
+    noite: true,
+    luzes,
+  };
+}

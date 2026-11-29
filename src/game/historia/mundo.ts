@@ -62,6 +62,8 @@ export interface Pessoa {
   rota: [number, number][];
   falas: Fala[];
   obrigatorio?: boolean;
+  /** Segredo que esta pessoa dá quando você termina de conversar (um foragido de Roma à noite, por exemplo). */
+  segredo?: string;
   /** Inimigo de ronda (22/11/2026): anda e olha para a frente; se vê o gladiador, começa o duelo. */
   inimigo?: string;
 }
@@ -89,6 +91,10 @@ export interface Mundo {
   fachadas?: { id: string; x: number; y: number; nome: string }[];
   /** De dia (a Biblioteca reaberta): pouco escuro em volta e o sol nas janelas. */
   claro?: boolean;
+  /** ROMA À NOITE: tudo escuro, a luz só em volta do gladiador e dos lampiões. */
+  noite?: boolean;
+  /** Os lampiões acesos (ladrilhos). */
+  luzes?: [number, number][];
 }
 
 export type EstiloSaida = 'escada' | 'arco' | 'portao' | 'prancha' | 'escadaMao' | 'grade' | 'porta';
