@@ -139,13 +139,14 @@ export default function EntradaCombate({ modo }: { modo: 'duelo' | 'tribunal' })
         )}
         {modo === 'duelo' ? (
           jogando ? (
-            <PartidaDuelo key={sorteio.rodada} ia={iaAtual} rival={sorteio.rival} onDeNovo={revanche} onSair={() => navegar('/arena/duelo')} />
+            <PartidaDuelo key={sorteio.rodada} ia={iaAtual} rival={sorteio.rival} pausadoExterno={confirmarSaida} onDeNovo={revanche} onSair={() => navegar('/arena/duelo')} />
           ) : (
             <IntroDuelo key={sorteio.rodada} ia={iaAtual} rival={sorteio.rival} fim={fim} />
           )
         ) : jogando ? (
           <PartidaTribunal
             key={sorteio.rodada}
+            pausadoExterno={confirmarSaida}
             ia={iaAtual}
             rival={sorteio.rival}
             jurados={sorteio.jurados}

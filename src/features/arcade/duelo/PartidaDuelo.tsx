@@ -36,6 +36,7 @@ import {
   TICK,
   TRIBUNA_VIDA,
   validarBaralho,
+  CUSTO_CARGA,
   type CartaDuelo,
   type EfeitoVisual,
   type EstadoDuelo,
@@ -114,11 +115,14 @@ export default function PartidaDuelo({
   onSair,
   doisJogadores = false,
   online,
+  pausadoExterno = false,
 }: {
   ia: IaId;
   rival: IaId;
   onDeNovo: () => void;
   onSair: () => void;
+  /** A janela "SAIR DA PARTIDA?" está aberta: a partida espera (29/11/2026). */
+  pausadoExterno?: boolean;
   /** Modo 2 jogadores no mesmo aparelho: o "rival" é o Jogador 2. */
   doisJogadores?: boolean;
   /**
@@ -175,20 +179,24 @@ export default function PartidaDuelo({
   // Online: os dois já leram o tema na sala; começa direto na entrada dos gladiadores.
   const [abertura, setAbertura] = useState<Abertura>(online ? 'entrada' : 'tema');
   // Online, o tutorial de um não pode parar a luta do outro.
-  const pausado = (!online && tutorial.aberto) || abertura !== null;
+  const pausado = (!online && tutorial.aberto) || abertura !== null || (!online && pausadoExterno);
 
   // A contagem anda sozinha; o tema espera o jogador ler com calma e apertar ESTOU PRONTO.
   useEffect(() => {
     if (abertura === null || abertura === 'tema' || tutorial.aberto) return;
+    const sons: number[] = [];
     if (abertura === 'entrada') {
       tocar('portao');
-      window.setTimeout(() => tocar('passos'), 400);
-      window.setTimeout(() => tocar('plateia'), 1600);
+      sons.push(window.setTimeout(() => tocar('passos'), 400));
+      sons.push(window.setTimeout(() => tocar('plateia'), 1600));
     }
     if (typeof abertura === 'number') tocar('roleta');
     if (abertura === 'lutem') tocar('vs');
     const id = window.setTimeout(() => setAbertura(PROXIMA[abertura]), TEMPO_ABERTURA[abertura]);
-    return () => window.clearTimeout(id);
+    return () => {
+      window.clearTimeout(id);
+      sons.forEach((s) => window.clearTimeout(s));
+    };
   }, [abertura, tutorial.aberto]);
 
   useEffect(() => {
@@ -293,7 +301,7 @@ export default function PartidaDuelo({
   // Jogador 2 (no modo 2 jogadores): 7, 8, 9 e 0 para as cartas; H = golpe.
   const TECLAS_J2 = ['7', '8', '9', '0'];
   useEffect(() => {
-    if (pausado) return;
+    if (pausado || e.fase === 'fim') return;
     const cartaDaTecla = (k: string): [Lado, CartaDuelo] | null => {
       const n = Number(k);
       if (n >= 1 && n <= 4 && e[meuLado].mao[n - 1]) return [meuLado, e[meuLado].mao[n - 1]!];
@@ -303,6 +311,7 @@ export default function PartidaDuelo({
     };
     const desce = (ev: KeyboardEvent) => {
       if (ev.repeat) return;
+      if ((ev.target as Element | null)?.closest?.('[role="dialog"]')) return;
       const achou = cartaDaTecla(ev.key);
       if (achou && podeJogar(e, achou[0], achou[1].id)) comecarCarga(achou[0], achou[1]);
       else if (ev.key === 'g' || ev.key === 'G' || ev.key === ' ') {
@@ -430,6 +439,7 @@ export default function PartidaDuelo({
                   custo={custoAgora(l, carta.tipo)}
                   pode={podeJogar(e, lado, carta.id) && !pausado}
                   carregando={segurando[lado]?.id === carta.id}
+                  podeCarregar={!!CARTAS[carta.tipo].carrega && l.folego - custoAgora(l, carta.tipo) >= CUSTO_CARGA}
                   cores={c}
                   compacto={doisJogadores}
                   onSegurar={() => comecarCarga(lado, carta)}
@@ -669,7 +679,7 @@ export default function PartidaDuelo({
           {e.aviso && e.fase === 'luta' && (
             <p
               key={e.aviso.texto + e.aviso.ate}
-              className="pancada neon absolute left-1/2 top-[16%] z-20 -translate-x-1/2 whitespace-nowrap bg-black/60 px-2 py-1 font-pixel text-[9px] sm:text-sm"
+              className="pancada neon absolute left-1/2 top-[16%] z-20 max-w-[94%] -translate-x-1/2 bg-black/60 px-2 py-1 text-center font-pixel text-[9px] leading-snug sm:text-sm"
               style={{ color: e.aviso.lado ? cores[e.aviso.lado].cor : OURO }}
             >
               {e.aviso.texto}
@@ -842,6 +852,8 @@ function CartaNaMao(props: {
   custo: number;
   pode: boolean;
   carregando: boolean;
+  /** Tem gota sobrando para a carga valer (+1 de força). */
+  podeCarregar?: boolean;
   cores: Cores;
   /** 2 jogadores: carta um pouco menor, para caberem as duas mãos. */
   compacto?: boolean;
@@ -852,36 +864,40 @@ function CartaNaMao(props: {
 }) {
   const { carta, numero, custo, pode, carregando, cores } = props;
   const info = CARTAS[carta.tipo];
-  // Depois de segurar e soltar, o navegador ainda manda um clique: este ignora.
-  const ignorarClique = useRef(false);
+  // O dedo que apertou esta carta (cada dedo é um "ponteiro": dois jogadores tocam ao mesmo tempo sem perder toque).
+  const apertou = useRef(false);
   const carrega = !!info.carrega;
   return (
     <button
       type="button"
       disabled={!pode}
       onPointerDown={(ev) => {
-        if (!pode || !carrega) return;
+        if (!pode) return;
         ev.currentTarget.setPointerCapture?.(ev.pointerId);
-        props.onSegurar();
+        apertou.current = true;
+        if (carrega) props.onSegurar();
       }}
       onPointerUp={() => {
-        if (!carregando) return;
-        ignorarClique.current = true;
-        props.onSoltar();
+        if (!apertou.current) return;
+        apertou.current = false;
+        // a carta sai quando o dedo solta (no iPad, o "clique" não vem se outro dedo estiver na tela)
+        if (carregando) props.onSoltar();
+        else props.onTocar();
       }}
-      onPointerCancel={props.onCancelar}
-      onClick={() => {
-        if (ignorarClique.current) {
-          ignorarClique.current = false;
-          return;
-        }
+      onPointerCancel={() => {
+        apertou.current = false;
+        props.onCancelar();
+      }}
+      onClick={(ev) => {
+        // só o teclado (Enter ou espaço com a carta em foco): o toque e o mouse já jogaram no "soltar"
+        if (ev.detail !== 0) return;
         props.onTocar();
       }}
       onContextMenu={(ev) => ev.preventDefault()}
       aria-label={`${info.nome}, ${info.forca ? `força ${info.forca}, ` : ''}custa ${custo}`}
       title={info.dica}
       className={`relative block h-full w-full select-none transition-transform duration-200 ease-out [-webkit-touch-callout:none] enabled:hover:-translate-y-1 disabled:cursor-not-allowed disabled:opacity-40 ${carregando ? 'z-20 -translate-y-2 scale-105' : ''}`}
-      style={carregando ? { filter: `drop-shadow(0 0 8px ${OURO})` } : undefined}
+      style={{ touchAction: 'none', ...(carregando ? { filter: `drop-shadow(0 0 8px ${OURO})` } : {}) }}
     >
       {/* Selo nas cartas que dá para carregar: avisa que segurar dá +1 de força */}
       {carrega && !carregando && (
@@ -890,7 +906,7 @@ function CartaNaMao(props: {
         </span>
       )}
       {/* Enquanto segura: o "+1 FORÇA" aparece quando a barra enche */}
-      {carregando && (
+      {carregando && props.podeCarregar && (
         <span
           className="carga-pronta pointer-events-none absolute -top-5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] text-[rgb(242_193_78)] [text-shadow:2px_2px_0_#000] sm:text-sm"
           style={{ animationDelay: `${CARGA_MS}ms` }}
@@ -1039,7 +1055,22 @@ function FimDuelo({
         <span className="pancada absolute -right-10 top-1/3 text-5xl sm:text-6xl">{r === 'vitoria' ? '👍' : r === 'derrota' ? '👎' : '✋'}</span>
       </div>
       <p className="font-pixel text-[9px] text-[rgb(242_193_78)]">O CÉSAR DECIDIU</p>
-      {e.aviso && <p className="font-pixel text-[9px] text-muted">{e.aviso.texto}</p>}
+      {(() => {
+        // quem caiu, do ponto de vista de quem está olhando (o convidado vê ao contrário; 2 jogadores diz o número)
+        const eu = e.tribunas.eu <= 0;
+        const rv = e.tribunas.rival <= 0;
+        const texto =
+          eu && rv
+            ? 'AS DUAS TRIBUNAS CAÍRAM!'
+            : !eu && !rv
+              ? e.aviso?.texto
+              : doisJogadores
+                ? `A TRIBUNA DO JOGADOR ${eu ? 1 : 2} CAIU!`
+                : (eu ? papel !== 'convidado' : papel === 'convidado')
+                  ? 'SUA TRIBUNA CAIU!'
+                  : 'A TRIBUNA DO RIVAL CAIU!';
+        return texto ? <p className="font-pixel text-[9px] text-muted">{texto}</p> : null;
+      })()}
       <h2 className={`pancada neon font-pixel text-3xl sm:text-5xl ${r === 'derrota' ? 'text-accent-2' : 'text-accent'}`}>
         {doisJogadores
           ? r === 'vitoria'

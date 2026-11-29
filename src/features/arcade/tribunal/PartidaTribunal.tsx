@@ -48,9 +48,11 @@ interface Props {
    * a partida; o convidado (lado "rival") vê a partida espelhada e só manda as jogadas.
    */
   online?: { papel: 'anfitriao' | 'convidado'; sala: Sala; inicial: EstadoTribunal; cartaoRival: CartaoCombatente };
+  /** A janela "SAIR DA PARTIDA?" está aberta: o relógio para (29/11/2026). */
+  pausadoExterno?: boolean;
 }
 
-export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair, online }: Props) {
+export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair, online, pausadoExterno = false }: Props) {
   const { trofeus } = useProgresso();
   const dificuldade = useDificuldade();
   const convidado = online?.papel === 'convidado';
@@ -78,10 +80,10 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
   // Online, só o juiz conta o tempo (o convidado recebe o relógio junto com a partida)
   // e o tutorial de um não para o relógio do outro.
   useEffect(() => {
-    if (!comecou || e.fase !== 'escolha' || (!online && tutorial.aberto) || convidado) return;
+    if (!comecou || e.fase !== 'escolha' || (!online && (tutorial.aberto || pausadoExterno)) || convidado) return;
     const id = window.setInterval(() => setRestante((r) => r - 1), 1000);
     return () => window.clearInterval(id);
-  }, [comecou, e.fase, e.tempo, tutorial.aberto]);
+  }, [comecou, e.fase, e.tempo, tutorial.aberto, pausadoExterno]);
 
   useEffect(() => {
     if (restante <= 0 && e.fase === 'escolha' && comecou && !convidado) {
@@ -267,6 +269,7 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
                   if (modoHabilidade && ia === 'chatgpt') {
                     tocar('selecionar');
                     usarMinha({ tipo: 'improviso', cartaId: c.id });
+                    if (escolhida === c.id) setEscolhida(null);
                     setModoHabilidade(false);
                     return;
                   }
@@ -290,7 +293,7 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
             <button
               type="button"
               onClick={apresentar}
-              disabled={!escolhida || !possoEscolher}
+              disabled={!escolhida || !possoEscolher || !e.mao.some((c) => c.id === escolhida)}
               className="pixel-box pixel-hover px-5 py-3 font-pixel text-xs text-accent disabled:opacity-40"
             >
               {jaEscolhi ? '✔ CARTA APRESENTADA' : '⚖ APRESENTAR CARTA'}
