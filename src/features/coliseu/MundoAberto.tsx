@@ -362,6 +362,9 @@ export function MundoAberto({
                     <span key={`cone-${p.id}`} className="pointer-events-none absolute z-[397] block" style={{ ...naTela(at.x, at.y - 0.5), width: `${(3.2 / VISIVEL) * 100}%`, height: `${(1.6 / alturaVisivel) * 100}%`, translate: '0 -50%', transformOrigin: 'left center', rotate: `${cone[at.dir]}deg`, background: 'linear-gradient(90deg, #fff0a088, #ffd04a22 70%, transparent)', clipPath: 'polygon(0 45%, 100% 0, 100% 100%, 0 55%)', mixBlendMode: 'screen' }} aria-hidden />
                   );
                 })}
+              {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
+                <span key={`vagalume-${k}`} className="vagalume pointer-events-none absolute z-[397] block aspect-square w-[0.7%] min-w-[3px] rounded-full bg-[#e8ff8a]" style={{ left: `${(k * 37 + 11) % 94 + 3}%`, top: `${(k * 53 + 17) % 84 + 8}%`, animationDelay: `${(k * 0.73) % 4}s`, animationDuration: `${3 + (k % 3)}s` }} aria-hidden />
+              ))}
               <span className="pointer-events-none absolute right-[3%] top-[4%] z-[398] block aspect-square w-[6%] max-w-[2.6rem] rounded-full bg-[#f4f0d8] shadow-[0_0_14px_#f4f0d8aa]" aria-hidden>
                 <span className="absolute left-[22%] top-[30%] block aspect-square w-[22%] rounded-full bg-[#d8d0b0]" />
                 <span className="absolute left-[55%] top-[55%] block aspect-square w-[14%] rounded-full bg-[#d8d0b0]" />
