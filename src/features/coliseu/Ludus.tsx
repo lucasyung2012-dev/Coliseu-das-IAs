@@ -202,6 +202,7 @@ export function Ludus({
         key={patio.mapa.join('')}
         mundo={patio}
         heroi={heroi}
+        pecaHeroi={save.vestidas?.[quemDe(heroi)]}
         onFim={onSairRua ?? onFim}
         onCoisa={(id) => {
           if (id === 'boneco') abrirPainel('treinos');

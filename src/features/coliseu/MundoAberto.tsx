@@ -10,6 +10,7 @@ import { INIMIGOS } from '@/game/historia/inimigos';
 import { novaLuta } from '@/game/historia/luta';
 import { Falas } from './Cenas';
 import { larguraDoInimigo, SpriteInimigo } from './Luta';
+import { GladiadorVestido } from './PecaVestida';
 import { escalaDe, Retrato } from './Cenarios';
 import { usePausado } from './Pausa';
 
@@ -24,11 +25,14 @@ const PX = 16; // pixels de um ladrilho no desenho
 export function MundoAberto({
   mundo,
   heroi,
+  pecaHeroi,
   onFim,
   onSegredo,
   onCoisa, lutar }: {
   mundo: Mundo;
   heroi: Falante;
+  /** A peça do chefão que o gladiador veste (aparece no ombro). */
+  pecaHeroi?: string;
   onFim: () => void;
   onSegredo?: (id: string) => void;
   /** Coisa especial (o boneco de treino, a forja): se devolver true, não abre conversa. */
@@ -250,7 +254,7 @@ export function MundoAberto({
               <div key={p.id} className="absolute" style={{ ...emMundo(p.x, p.y), width: `${((p.inimigo ? Math.max(0.95, (1.15 * larguraDoInimigo(p.inimigo)) / 21) : 1.15 * escalaDe(p.quem)) / W) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: 5 + Math.floor(p.y * 10) }}>
                 <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
                 <div className={p.andando || p.inimigo ? 'andar' : 'respirar'} style={p.id === '__heroi' && s.escondido ? { opacity: 0.45, filter: 'brightness(0.6)' } : undefined}>
-                  {p.inimigo ? <InimigoNoMapa id={p.inimigo} espelhar={p.dir !== 'esq'} /> : <Retrato quem={p.quem} espelhar={p.dir === 'esq'} />}
+                  {p.inimigo ? <InimigoNoMapa id={p.inimigo} espelhar={p.dir !== 'esq'} /> : p.id === '__heroi' ? <GladiadorVestido quem={p.quem} espelhar={p.dir === 'esq'} peca={pecaHeroi} /> : <Retrato quem={p.quem} espelhar={p.dir === 'esq'} />}
                 </div>
                 {/* O inimigo que te pegou: o "!" bravo em cima dele */}
                 {luta?.id === p.id && (
@@ -279,6 +283,14 @@ export function MundoAberto({
                   </span>
                 )}
               </div>
+            ))}
+          {/* O OLHO PINTADO na parede (um em cada lugar do Ato 4) */}
+          {mundo.coisas
+            .filter((c) => c.id === 'olho-pintado')
+            .map((c) => (
+              <span key="olho-pintado" className="pointer-events-none absolute block rounded-full" style={{ ...emMundo(c.x + 0.5, c.y), width: `${(0.62 / W) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: 3, background: 'radial-gradient(circle, #c0283c 0 45%, #c0283c88 60%, transparent 72%)', padding: '0.15%', opacity: s.vistos.includes(c.id) ? 0.7 : 1 }} aria-hidden>
+                <Icone nome="olho" className="w-full" />
+              </span>
             ))}
           {alvo?.tipo === 'coisa' && (
             <span className="emote-pula absolute z-[300] block" style={{ ...emMundo(alvo.c.x + 0.5, alvo.c.y - 0.2), width: `${(0.6 / W) * 100}%`, transform: 'translate(-50%, -100%)' }}>

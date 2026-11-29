@@ -1,5 +1,5 @@
-import type { Coisa, Mundo, Pessoa, SaidaMundo, TemaMundo } from './mundo';
-import type { Cena, ConversaLudus, Lugar } from './roteiro';
+import { livre, type Coisa, type Mundo, type Pessoa, type SaidaMundo, type TemaMundo } from './mundo';
+import type { Cena, ConversaLudus, Falante, Lugar } from './roteiro';
 
 /**
  * Os mapas do mundo visto de cima. O primeiro (22/11/2026) é a Grande Biblioteca à
@@ -620,6 +620,55 @@ export const RONDAS: Record<string, { id: string; inimigo: string; rota: [number
   'h4-canal': [{ id: 'ronda-guarda', inimigo: 'guarda-aqueduto', rota: [[3, 5], [15, 5]] }],
 };
 
+/**
+ * O OLHO PINTADO (29/11/2026, REVISAO-PARTE1 item 9): em cada lugar do Ato 4, um olho vermelho pintado numa
+ * parede. Não é obrigatório: quem acha entende que os olhos fazem um caminho até debaixo do Coliseu.
+ * Falas de rascunho (o Lucas reescreve).
+ */
+export const OLHOS_PINTADOS: Record<string, { quem: Falante; texto: string }[]> = {
+  'c4-tuneis': [
+    { quem: 'narrador', texto: 'Na parede do túnel, um OLHO pintado de vermelho. A tinta ainda está fresca.' },
+    { quem: 'helios', texto: 'O mesmo olho da Biblioteca. Alguém está marcando um caminho.' },
+  ],
+  'o4-feira': [
+    { quem: 'narrador', texto: 'Atrás das barracas, um OLHO pintado no muro. A pupila é uma moeda.' },
+    { quem: 'octavius', texto: 'Na Subura, olho pintado quer dizer "cuidado, estão vigiando". Ou "promoção". Depende do dia.' },
+  ],
+  'h4-canal': [
+    { quem: 'narrador', texto: 'Na pedra do arco, um OLHO pintado, olhando para o Templo de Apolo.' },
+    { quem: 'cassius', texto: 'Ele não está olhando para a gente. Está apontando.' },
+  ],
+  'h5-oraculo': [
+    { quem: 'narrador', texto: 'Na parede do oráculo, o último OLHO pintado. Igual a todos os outros.' },
+    { quem: 'helios', texto: 'Biblioteca, Catacumbas, Subura, Aqueduto, Templo. Os olhos fazem um caminho. E o caminho termina debaixo do Coliseu.' },
+  ],
+};
+const PAREDE = new Set(['#', 'J', 'N']);
+/** Onde pintar o olho: um chão livre colado embaixo de uma parede, o mais longe possível do começo. */
+function lugarDoOlho(m: MapaDeExplorar, ocupados: [number, number][]): [number, number] {
+  let melhor: [number, number] = m.inicio;
+  let longe = -1;
+  const so = { mapa: m.mapa } as Mundo;
+  // primeiro numa parede de verdade; se o mapa não tiver, em qualquer coisa sólida
+  for (const exigeParede of [true, false]) {
+    if (longe >= 0) break;
+    m.mapa.forEach((linha, y) => {
+      for (let x = 1; x < linha.length - 1; x++) {
+        if (!livre(so, x + 0.5, y + 0.8)) continue;
+        const cima = m.mapa[y - 1]?.[x] ?? '';
+        if (exigeParede ? !PAREDE.has(cima) : livre(so, x + 0.5, y - 0.2)) continue;
+        if (ocupados.some(([ox, oy]) => Math.abs(ox - x) + Math.abs(oy - y) < 3)) continue;
+        const d = Math.abs(x - m.inicio[0]) + Math.abs(y - m.inicio[1]);
+        if (d > longe) {
+          longe = d;
+          melhor = [x, y];
+        }
+      }
+    });
+  }
+  return melhor;
+}
+
 export function mundoDoExplorar(cena: Extract<Cena, { tipo: 'explorar' }>, m: MapaDeExplorar): Mundo {
   const coisas: Coisa[] = [];
   const pessoas: Pessoa[] = [];
@@ -630,6 +679,11 @@ export function mundoDoExplorar(cena: Extract<Cena, { tipo: 'explorar' }>, m: Ma
     } else {
       coisas.push({ id: p.id, x, y, falas: p.falas, obrigatorio: p.obrigatorio, segredo: p.segredo });
     }
+  }
+  const olho = OLHOS_PINTADOS[cena.id];
+  if (olho) {
+    const [x, y] = lugarDoOlho(m, [m.inicio, ...Object.values(m.pontos)]);
+    coisas.push({ id: 'olho-pintado', x, y, falas: olho });
   }
   for (const r of RONDAS[cena.id] ?? []) pessoas.push({ id: r.id, quem: 'guarda', rota: r.rota, falas: [], inimigo: r.inimigo });
   const saida = SAIDAS[cena.id];

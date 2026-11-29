@@ -47,8 +47,8 @@ describe('o capítulo secreto', () => {
     expect(new Set(CAP_SECRETO.cenas.map((c) => c.id)).size).toBe(CAP_SECRETO.cenas.length);
   });
 
-  it('tem o trio no Ludus (controlando os três) e termina no Coliseu Livre', () => {
-    expect(CAP_SECRETO.cenas.some((c) => c.tipo === 'desafio' && c.desafio === 'trio')).toBe(true);
+  it('tem o REVEZAMENTO das três trancas (trocar de gladiador) e termina no Coliseu Livre', () => {
+    expect(CAP_SECRETO.cenas.some((c) => c.tipo === 'desafio' && c.desafio === 'revezamento')).toBe(true);
     const ultima = CAP_SECRETO.cenas[CAP_SECRETO.cenas.length - 1]!;
     expect(ultima.tipo === 'cutscene' && ultima.quadros.every((q) => q.lugar === 'coliseu-livre')).toBe(true);
   });

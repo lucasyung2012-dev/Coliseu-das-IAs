@@ -250,3 +250,15 @@ export const NOME_DA_RARA: Record<string, string> = {
   nucleo: 'CORAÇÃO DO NÚCLEO',
 };
 export const nomeDaRara = (id: string) => `${NOME_DA_RARA[id.replace(/\+$/, '')] ?? 'PEÇA RARA'}${id.endsWith('+') ? ' (OVAÇÃO)' : ''}`;
+
+/** VESTIR (29/11/2026): o gladiador veste a peça rara (só enfeite). Tocar de novo tira; se outro vestia, passa para este. */
+export function vestir(s: SaveHistoria, quem: Quem, rara: string): SaveHistoria {
+  if (!(s.raras ?? []).includes(rara)) return s;
+  const v = { ...(s.vestidas ?? {}) };
+  if (v[quem] === rara) delete v[quem];
+  else {
+    for (const q of Object.keys(v) as Quem[]) if (v[q] === rara) delete v[q];
+    v[quem] = rara;
+  }
+  return { ...s, vestidas: v };
+}

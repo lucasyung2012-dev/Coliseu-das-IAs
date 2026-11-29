@@ -1,11 +1,11 @@
 import { useState, type CSSProperties } from 'react';
 import type { Quem } from '@/game/acao/golpes';
-import { ARVORES, comprarNo, nivelDe, noDe, nomeDaRara, podeComprar, PRECO, rarasLivres, trocarEscolha, type NoArvore } from '@/game/historia/arvore';
+import { ARVORES, comprarNo, nivelDe, noDe, nomeDaRara, podeComprar, PRECO, rarasLivres, trocarEscolha, vestir, type NoArvore } from '@/game/historia/arvore';
+import { GladiadorVestido, visualDaRara } from './PecaVestida';
 import type { SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
-import { Retrato } from './Cenarios';
 
 /**
  * A FORJA DO BRUTUS (29/11/2026): a árvore de cada gladiador. Em cima, os três (com o nível de cada um); no meio,
@@ -144,7 +144,7 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar 
               style={{ boxShadow: quem === q ? `0 0 0 2px ${COR[q]}, 0 0 16px ${COR[q]}66` : undefined, opacity: quem === q ? 1 : 0.7 }}
             >
               <span className="block w-10 shrink-0 sm:w-12">
-                <Retrato quem={q} />
+                <GladiadorVestido quem={q} peca={save.vestidas?.[q]} />
               </span>
               <span className="flex flex-col items-start">
                 <span className="font-pixel text-[10px]" style={{ color: COR[q] }}>{NOMES[q]}</span>
@@ -245,12 +245,33 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar 
 
         {/* as peças raras ganhas */}
         {raras.length > 0 && (
-          <div className="flex flex-wrap gap-1.5" aria-label="Peças raras ganhas">
-            {raras.map((r) => (
-              <span key={r} className="rounded border border-[#6a4aa0] bg-[#1a1028] px-2 py-0.5 font-pixel text-[8px] text-[#c8a0ff]">
-                {nomeDaRara(r)}
-              </span>
-            ))}
+          <div className="flex flex-col gap-1.5">
+            <p className="font-pixel text-[9px] text-[#c8a0ff]">VESTIR: TOQUE NUMA PEÇA RARA E O {NOMES[quem]} USA NO OMBRO (TOQUE DE NOVO PARA TIRAR)</p>
+            <div className="flex flex-wrap gap-1.5" aria-label="Peças raras ganhas">
+              {raras.map((r) => {
+                const de = (Object.keys(save.vestidas ?? {}) as Quem[]).find((q) => save.vestidas?.[q] === r);
+                const v = visualDaRara(r);
+                return (
+                  <button
+                    key={r}
+                    type="button"
+                    onClick={() => {
+                      tocar('selecionar');
+                      onGravar(vestir(save, quem, r));
+                      setAviso(de === quem ? `${NOMES[quem]} TIROU: ${nomeDaRara(r)}.` : `${NOMES[quem]} VESTIU: ${nomeDaRara(r)}!`);
+                    }}
+                    className="flex items-center gap-1 rounded border bg-[#1a1028] px-2 py-0.5 font-pixel text-[8px] text-[#c8a0ff]"
+                    style={{ borderColor: de ? COR[de] : '#6a4aa0', boxShadow: de === quem ? `0 0 8px ${COR[quem]}` : undefined }}
+                  >
+                    <span className="block w-3 shrink-0 rounded-sm" style={{ background: v.cor }}>
+                      <Icone nome={v.icone} className="w-full" />
+                    </span>
+                    {nomeDaRara(r)}
+                    {de && <span style={{ color: COR[de] }}> · {NOMES[de]}</span>}
+                  </button>
+                );
+              })}
+            </div>
           </div>
         )}
       </div>

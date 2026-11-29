@@ -1,4 +1,4 @@
-import { ARVORES, comprarNo, ganharRara, nivelDe, PARA_O_FINAL, podeComprar, poderesDe, PRECO, rarasDoPassado, rarasLivres, trocarEscolha, NOME_DA_RARA } from '@/game/historia/arvore';
+import { vestir, ARVORES, comprarNo, ganharRara, nivelDe, PARA_O_FINAL, podeComprar, poderesDe, PRECO, rarasDoPassado, rarasLivres, trocarEscolha, NOME_DA_RARA } from '@/game/historia/arvore';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { INIMIGOS } from '@/game/historia/inimigos';
 
@@ -58,5 +58,21 @@ describe('a árvore de cada gladiador', () => {
   });
   it('todo chefão tem nome de peça rara', () => {
     for (const d of Object.values(INIMIGOS)) if (d.chefao) expect(NOME_DA_RARA[d.id], d.id).toBeTruthy();
+  });
+});
+
+describe('vestir a peça do chefão (29/11/2026)', () => {
+  const base = { ...criarSaveUnica(), raras: ['leao-mecanico', 'fornalha'] } as SaveHistoria;
+  it('o gladiador veste, tira, e a peça passa de um para outro', () => {
+    let s = vestir(base, 'cassius', 'leao-mecanico');
+    expect(s.vestidas?.cassius).toBe('leao-mecanico');
+    s = vestir(s, 'helios', 'leao-mecanico');
+    expect(s.vestidas?.cassius).toBeUndefined();
+    expect(s.vestidas?.helios).toBe('leao-mecanico');
+    s = vestir(s, 'helios', 'leao-mecanico');
+    expect(s.vestidas?.helios).toBeUndefined();
+  });
+  it('só veste peça que já ganhou', () => {
+    expect(vestir(base, 'cassius', 'nucleo').vestidas).toBeUndefined();
   });
 });

@@ -47,6 +47,8 @@ export interface SaveHistoria {
   arvore?: ArvoreSave;
   /** As PEÇAS RARAS dos chefões ("fornalha", e "fornalha+" pela revanche com nota 5 ou mais) e quantas já foram usadas. */
   raras?: string[];
+  /** A PEÇA DO CHEFÃO que cada gladiador está VESTINDO (29/11/2026): aparece no ombro dele. */
+  vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
   rarasGastas?: number;
   /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
   ludus?: { medalha?: number; desafios?: string[] };

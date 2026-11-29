@@ -50,6 +50,7 @@ export function LutaAcaoHistoria({
   onFim,
   arvore,
   rarasJa,
+  vestidas,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -69,6 +70,8 @@ export function LutaAcaoHistoria({
   arvore?: EstadoAcao['arvore'];
   /** As peças raras que o save já tem (a do chefão aparece na conta do fim só na primeira vitória). */
   rarasJa?: string[];
+  /** A peça do chefão que cada gladiador veste. */
+  vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
@@ -126,6 +129,7 @@ export function LutaAcaoHistoria({
       }
       onCaiu={() => setQuedas((q) => q + 1)}
       premio={premio}
+      vestidas={vestidas}
       lugar={lugar}
       objetivo={treino ? { eventos: EVENTOS_DO_TREINO[treino.evento] ?? ['acerto'], quantos: treino.quantos, rotulo: treino.rotulo } : undefined}
       onFim={(r) => {

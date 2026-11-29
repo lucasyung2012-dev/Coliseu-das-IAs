@@ -306,6 +306,9 @@ const U4_CATA_FIM = junto('u4-cata-fim', 'catacumbas-arquivo', [
   { quem: 'octavius', texto: 'Um guardião de biblioteca com medo de briga. Cassius, isso parece alguém que eu conheço.' },
   { quem: 'cassius', texto: 'Por isso mesmo eu entendo ele. E por isso mesmo ele vai ter que ouvir.' },
   { quem: 'helios', texto: 'Tem mais olhos desenhados pela cidade. O próximo aponta para a Subura.' },
+  // A CHAVE (29/11/2026): o primeiro pedaço. Rascunho: o Lucas reescreve.
+  { quem: 'cassius', texto: '(No chão do Arquivo, onde o Arquivista caiu, sobrou uma página rasgada. No meio dela, um furo no formato de dente de chave.) Isso não é uma página qualquer. Guardem.' },
+  { quem: 'narrador', texto: 'PEDAÇO DA CHAVE 1 DE 3: A PÁGINA RASGADA.' },
 ]);
 const U4_SUB_CHEGA = junto('u4-sub-chega', 'subura-mercado', [
   { quem: 'cassius', texto: 'Roubar? Octavius, a gente veio aqui para...' },
@@ -321,6 +324,9 @@ const U4_SUB_FIM = junto('u4-sub-fim', 'frota-noite', [
   { quem: 'cassius', texto: 'Então esse é o capitão Marco. Ele fala igualzinho a você.' },
   { quem: 'octavius', texto: 'Ele que fala igual a mim. Eu falei primeiro.' },
   { quem: 'helios', texto: 'A frota pode sair. Mas, no escuro, os navios precisam de luz para não bater nas pedras. Eu sei onde tem espelhos grandes o bastante: no Templo de Apolo. E o caminho até lá é o Aqueduto.' },
+  // A CHAVE (29/11/2026): o segundo pedaço. Rascunho: o Lucas reescreve.
+  { quem: 'octavius', texto: '(No fundo do cofre do Cobrador, uma moeda com um olho riscado. A borda tem dentes, igual chave.) Essa eu não devolvo. Essa é pista.' },
+  { quem: 'narrador', texto: 'PEDAÇO DA CHAVE 2 DE 3: A MOEDA DO OLHO RISCADO.' },
 ]);
 const U4_AQ_CHEGA = junto('u4-aq-chega', 'aqueduto', [
   { quem: 'octavius', texto: 'Um rio em cima de uma ponte. Quem inventou isso nunca caiu de um.' },
@@ -335,6 +341,10 @@ const U4_AQ_CHEFE = junto('u4-aq-chefe', 'aqueduto', [
 const U4_AQ_FIM = junto('u4-aq-fim', 'templo-apolo', [
   { quem: 'cassius', texto: 'As fontes voltaram. Olha as crianças lá embaixo.' },
   { quem: 'helios', texto: 'A Sibila espera uma IA de luz há quinhentos anos. Vai ter que se contentar com três.' },
+  // A CHAVE (29/11/2026): o terceiro pedaço. Rascunho: o Lucas reescreve.
+  { quem: 'helios', texto: '(Preso na grade da comporta, um pedaço de mapa com o traço do Lumen e um olho no meio.) Uma página, uma moeda e um mapa. Juntos, têm forma de chave.' },
+  { quem: 'octavius', texto: 'Chave de quê? Toda vez que eu acho uma chave, aparece uma porta pior.' },
+  { quem: 'narrador', texto: 'PEDAÇO DA CHAVE 3 DE 3: O PEDAÇO DO MAPA DO LUMEN.' },
 ]);
 const U4_TEMPLO_CHEGA = junto('u4-templo-chega', 'templo-apolo', [
   { quem: 'octavius', texto: 'Ela disse quinhentos anos? Eu me atraso cinco minutos e já levo bronca.' },

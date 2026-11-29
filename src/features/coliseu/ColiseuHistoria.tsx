@@ -52,6 +52,7 @@ import { EscolhaRota } from './EscolhaRota';
 import { MinigameBarcos, MinigameCanhoes, MinigameEstrelas, MinigamePerseguicao } from './MinigamesOctavius';
 import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos, MinigameTelescopio } from './MinigamesHelios';
 import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre, MinigameTrio } from './MinigamesLudus';
+import { MinigameRevezamento } from './MinigameRevezamento';
 import { DesafioRemar, DesafioTempestade } from './MinigamesMar';
 
 /**
@@ -67,6 +68,9 @@ const CRIME: Record<IaId, string> = {
 };
 
 type Tela = { tipo: 'prologo' } | { tipo: 'saves' } | { tipo: 'escolher' } | { tipo: 'jogo'; id: string };
+
+/** A peça do chefão que o gladiador desta cena está vestindo (aparece no ombro dele). */
+const pecaVestida = (s: SaveHistoria, f: Falante) => s.vestidas?.[f === 'octavius' || f === 'helios' ? f : 'cassius'];
 
 export default function ColiseuHistoria() {
   const p = useProgresso();
@@ -435,6 +439,7 @@ export default function ColiseuHistoria() {
                       key="ruas"
                       mundo={mundo}
                       heroi={heroiDaCena(atual)}
+                      pecaHeroi={pecaVestida(save, heroiDaCena(atual))}
                       onCoisa={(id) => {
                         if (!id.startsWith('porta-')) return false;
                         const b = id.slice('porta-'.length) as BairroId;
@@ -458,6 +463,7 @@ export default function ColiseuHistoria() {
                                 <LutaAcaoHistoria
                                   arvore={poderesDe(save)}
                                   rarasJa={save.raras ?? []}
+                                  vestidas={save.vestidas}
                                   key={`ronda-noite-${inimigo}`}
                                   lugar="roma-noite"
                                   inimigo={inimigo}
@@ -510,6 +516,7 @@ export default function ColiseuHistoria() {
                     key={passeio}
                     mundo={mundo}
                     heroi={heroiDaCena(atual)}
+                    pecaHeroi={pecaVestida(save, heroiDaCena(atual))}
                     onSegredo={(id) => {
                       if (id.startsWith('roma-')) {
                         tocar('fanfarra');
@@ -674,6 +681,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         key={cena.id}
         mundo={mundoDoExplorar(cena, MAPAS[cena.mapa]!)}
         heroi={heroi}
+        pecaHeroi={pecaVestida(save, heroi)}
         onSegredo={ganharSegredoHistoria}
         onFim={() => proxima()}
         lutar={(inimigo, pelasCostas, onVenceu) =>
@@ -681,6 +689,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
             <LutaAcaoHistoria
               arvore={poderesDe(save)}
               rarasJa={save.raras ?? []}
+              vestidas={save.vestidas}
               key={`ronda-${inimigo}`}
               lugar={cena.lugar}
               inimigo={inimigo}
@@ -760,6 +769,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
             <LutaAcaoHistoria
               arvore={poderesDe(save)}
               rarasJa={save.raras ?? []}
+              vestidas={save.vestidas}
               lugar={cena.lugar}
               inimigo={cena.inimigo}
               heroi={heroi}
@@ -800,6 +810,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
       <LutaAcaoHistoria
         arvore={poderesDe(save)}
         rarasJa={save.raras ?? []}
+        vestidas={save.vestidas}
         key={cena.id}
         lugar={cena.lugar}
         inimigo={cena.inimigo}
@@ -837,7 +848,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     );
   if (cena.tipo === 'mundo') {
     const mundo = MUNDOS[cena.mundo];
-    return mundo ? <MundoAberto key={cena.id} mundo={mundo} heroi={heroi} onSegredo={ganharSegredoHistoria} onFim={() => proxima()} /> : null;
+    return mundo ? <MundoAberto key={cena.id} mundo={mundo} heroi={heroi} pecaHeroi={pecaVestida(save, heroi)} onSegredo={ganharSegredoHistoria} onFim={() => proxima()} /> : null;
   }
   if (cena.tipo === 'fase') {
     const fase = FASES[cena.fase];
@@ -887,6 +898,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'memoria') return <MinigameMemoria lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'corrida') return <MinigameCorrida lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'torre') return <MinigameTorre lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
+  if (cena.desafio === 'revezamento') return <MinigameRevezamento lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'trio') return <MinigameTrio lugar={cena.lugar} heroi={heroi} todos={!!save.secreto || timeUnico} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'remar') return <DesafioRemar lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'tempestade') return <DesafioTempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;

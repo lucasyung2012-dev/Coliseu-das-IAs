@@ -176,3 +176,17 @@ describe('o passeio com joystick (29/11/2026)', () => {
     expect(s.y).toBe(s0.y);
   });
 });
+
+describe('o olho pintado (29/11/2026)', () => {
+  it('cada lugar do Ato 4 tem um olho pintado num chão livre, colado na parede', () => {
+    for (const id of ['c4-tuneis', 'o4-feira', 'h4-canal', 'h5-oraculo']) {
+      const cena = [...CAPITULOS.claude, ...CAPITULOS.chatgpt, ...CAPITULOS.gemini].flatMap((c) => c.cenas).find((c) => c.id === id);
+      if (!cena || cena.tipo !== 'explorar') throw new Error(`sem cena ${id}`);
+      const mm = mundoDoExplorar(cena, MAPAS[cena.mapa!]!);
+      const olho = mm.coisas.find((c) => c.id === 'olho-pintado');
+      expect(olho, id).toBeDefined();
+      expect(livre(mm, olho!.x + 0.5, olho!.y + 0.8), id).toBe(true);
+      expect(livre(mm, olho!.x + 0.5, olho!.y - 0.2), id).toBe(false); // pintado em cima de algo sólido
+    }
+  });
+});

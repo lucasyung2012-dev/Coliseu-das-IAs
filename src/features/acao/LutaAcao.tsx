@@ -10,6 +10,7 @@ import type { Expressao } from '@/ui/pixel/expressoes';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
+import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { FrenteArena, FundoArena } from './FundoArena';
 import { DesenhoAdereco } from './Aderecos';
 import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
@@ -175,6 +176,8 @@ export interface PropsArena {
   onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number }) => void;
   /** O prêmio raro desta luta (a peça rara do chefão), para mostrar no fim. */
   premio?: string;
+  /** A peça do chefão que cada gladiador veste (aparece no ombro). */
+  vestidas?: Partial<Record<Quem, string>>;
   /** Caiu e vai tentar de novo (conta para a nota da plateia). */
   onCaiu?: () => void;
 }
@@ -183,7 +186,7 @@ export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, vestidas }: PropsArena = {}) {
   const [estado, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   const historia = !!inicial;
   const [feitos, setFeitos] = useState(0);
@@ -738,7 +741,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
           {(t < h.esquivaAte || (g?.avanco && ativo)) &&
             [1, 2, 3].map((k) => (
               <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y), width: larg(1.8), translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
-                <Retrato quem={h.quem} espelhar={h.dir < 0} expressao={expressao} />
+                <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
               </div>
             ))}
           {/* o gladiador */}
@@ -752,7 +755,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio }: P
                 filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? 'brightness(2.4) saturate(0)' : undefined,
               }}
             >
-              <Retrato quem={h.quem} espelhar={h.dir < 0} expressao={expressao} />
+              <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
             </div>
             {/* defesa: escudo ou espelho */}
             {h.defendendo && (
