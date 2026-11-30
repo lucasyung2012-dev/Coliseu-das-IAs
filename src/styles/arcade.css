@@ -2273,3 +2273,30 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 
 /* No replay e na foto da vitória, o HUD da luta some (fica só a cena, as faixas de cinema e a legenda) */
 .luta-em-replay .z-50 { display: none !important; }
+
+/* A VIDA NO MAPA (VidaNoMapa.tsx, 29/11/2026) */
+.faisca-forja { animation: faisca-forja 2.4s ease-out infinite; opacity: 0; box-shadow: 0 0 4px #ff8a2a; }
+@keyframes faisca-forja { 0% { opacity: 0; translate: 0 0; } 10% { opacity: 1; } 100% { opacity: 0; translate: 6px -38px; } }
+.treino-boneco { animation: treino-boneco 1.4s ease-in-out infinite; }
+@keyframes treino-boneco { 0%, 55%, 100% { translate: 0 0; } 65% { translate: 18% 0; rotate: 6deg; } 75% { translate: 0 0; } }
+.poeira-boneco { animation: poeira-boneco 1.4s ease-out infinite; opacity: 0; }
+@keyframes poeira-boneco { 0%, 62% { opacity: 0; scale: 0.3; } 68% { opacity: 0.8; scale: 1; } 90%, 100% { opacity: 0; scale: 1.8; } }
+.duelo-treino-a { animation: duelo-treino-a 2s ease-in-out infinite; }
+.duelo-treino-b { animation: duelo-treino-b 2s ease-in-out infinite; }
+@keyframes duelo-treino-a { 0%, 100% { translate: -50% -100%; } 20% { translate: -10% -100%; } 30% { translate: -50% -100%; } 70% { translate: -70% -104%; } }
+@keyframes duelo-treino-b { 0%, 100% { translate: -50% -100%; } 20% { translate: -70% -104%; } 50% { translate: -50% -100%; } 70% { translate: -90% -100%; } 80% { translate: -50% -100%; } }
+.passeio-mapa { animation-name: passeio-mapa; animation-timing-function: linear; animation-iteration-count: infinite; animation-direction: alternate; }
+@keyframes passeio-mapa { from { left: var(--de); } to { left: var(--ate); } }
+.virar-mapa { animation-name: virar-mapa; animation-timing-function: steps(1); animation-iteration-count: infinite; }
+@keyframes virar-mapa { 0% { transform: scaleX(-1); } 50% { transform: scaleX(1); } }
+.passaros-mapa { animation: passaros-mapa 28s linear infinite; left: -10%; }
+@keyframes passaros-mapa { from { left: -10%; } to { left: 110%; } }
+.asa-mapa { animation: asa-mapa 0.5s ease-in-out infinite alternate; }
+@keyframes asa-mapa { from { transform: scaleY(1); } to { transform: scaleY(-0.6); } }
+.nuvem-mapa { animation: nuvem-mapa 70s linear infinite; left: -25%; }
+@keyframes nuvem-mapa { from { left: -25%; } to { left: 115%; } }
+.luz-do-dia { animation: luz-do-dia 90s ease-in-out infinite alternate; mix-blend-mode: soft-light; }
+@keyframes luz-do-dia { from { background: rgb(255 248 220 / 0.05); } to { background: rgb(255 150 60 / 0.22); } }
+@media (prefers-reduced-motion: reduce) {
+  .faisca-forja, .treino-boneco, .poeira-boneco, .duelo-treino-a, .duelo-treino-b, .passeio-mapa, .virar-mapa, .passaros-mapa, .asa-mapa, .nuvem-mapa, .luz-do-dia { animation: none; }
+}

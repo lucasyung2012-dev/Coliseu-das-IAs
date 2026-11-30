@@ -13,6 +13,7 @@ import { larguraDoInimigo, SpriteInimigo } from './Luta';
 import { GladiadorVestido } from './PecaVestida';
 import { escalaDe, Retrato } from './Cenarios';
 import { usePausado } from './Pausa';
+import { VidaNoMapa } from './VidaNoMapa';
 
 /**
  * O MUNDO VISTO DE CIMA (Undertale + Stardew Valley, pedido do Lucas em 22/11/2026):
@@ -243,6 +244,8 @@ export function MundoAberto({
           }}
         >
           <MapaDesenhado mundo={mundo} />
+          {/* a vida no mapa: aprendizes no Ludus, gente e carroças em Roma (só enfeite) */}
+          <VidaNoMapa mundo={mundo} />
 
           {/* Pessoas e o gladiador, na ordem de quem está mais na frente */}
           {[

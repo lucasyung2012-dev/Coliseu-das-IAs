@@ -15,7 +15,10 @@ import type { TemaArena } from '@/game/acao/temas';
  */
 
 /** Quanto a plateia está animada: de 0 a 100 (a barra) e se acabou de acontecer algo bonito. */
-export function Arquibancada({ cam, t, animo, festa, escura }: { cam: number; vista?: number; t: number; animo: number; festa: number; escura?: boolean }) {
+export function Arquibancada({ cam, t, animo, festa, escura, nome }: { cam: number; vista?: number; t: number; animo: number; festa: number; escura?: boolean; nome?: string }) {
+  // A OLA (29/11/2026, "plateia mais viva"): com a plateia animada, uma onda de gente de pé corre pela arquibancada
+  const ola = animo >= 55 || festa > 0.4 ? ((t * 38) % 170) - 35 : -999;
+  const CARTAZES = [nome ? `${nome.toUpperCase()}!` : 'VAI!', 'BIS!', 'UAU!', 'DE NOVO!', nome ? `${nome.toUpperCase()} REI` : 'GLÓRIA'];
   // 4 fileiras, cada uma mais perto (maior e andando mais rápido com a câmera)
   const fileiras = [0, 1, 2, 3];
   const ROUPAS = ['#c0283c', '#e8c8a0', '#3a6aa8', '#f2c14e', '#6a3a8a', '#3a8a4a', '#d87a3a', '#e8e0d0', '#8a2a4a', '#4aa0c8'];
@@ -44,12 +47,20 @@ export function Arquibancada({ cam, t, animo, festa, escura }: { cam: number; vi
               const roupa = ROUPAS[sorte % ROUPAS.length]!;
               const pele = PELES[(sorte >> 2) % PELES.length]!;
               // balança devagar; quando tem festa, pula e levanta os braços
-              const sobe = Math.max(0, Math.sin(t * (2 + (sorte % 5) * 0.4) + sorte)) * (animo / 100) * 0.9 + pula * Math.abs(Math.sin(t * 14 + sorte)) * 1.6;
-              const bracos = pula > 0.2 || (animo > 70 && sorte % 3 === 0);
+              const naOla = Math.max(0, 1 - Math.abs(x - ola) / 7);
+              const sobe = Math.max(0, Math.sin(t * (2 + (sorte % 5) * 0.4) + sorte)) * (animo / 100) * 0.9 + pula * Math.abs(Math.sin(t * 14 + sorte)) * 1.6 + naOla * 2.2;
+              const bracos = pula > 0.2 || naOla > 0.3 || (animo > 70 && sorte % 3 === 0);
+              // alguns seguram CARTAZES (nas fileiras de trás, de vez em quando levantam)
+              const cartaz = f >= 1 && sorte % 19 === 0 ? CARTAZES[(sorte >> 1) % CARTAZES.length] : null;
               const estilo: CSSProperties = { left: `${x}%`, bottom: '30%', width: `${tam}%`, transform: `translateY(${-sobe * 18}%)` };
               return (
                 <span key={k} className="absolute block" style={estilo}>
                   {bracos && <span className="absolute -top-[55%] left-[-15%] block h-[60%] w-[130%]" style={{ background: `linear-gradient(90deg, ${pele} 0 18%, transparent 18% 82%, ${pele} 82%)`, clipPath: 'polygon(0 100%, 10% 0, 22% 0, 25% 100%, 75% 100%, 78% 0, 90% 0, 100% 100%)' }} />}
+                  {cartaz && (
+                    <span className="absolute bottom-[115%] left-1/2 block -translate-x-1/2 whitespace-nowrap border border-black bg-[#f4e2b4] px-[0.3vmin] font-pixel text-[0.9vmin] leading-tight text-[#8a1a2a]" style={{ transform: `translate(-50%, ${-Math.max(0, Math.sin(t * 3 + sorte)) * 30}%) rotate(${Math.sin(t * 2 + sorte) * 6}deg)` }}>
+                      {cartaz}
+                    </span>
+                  )}
                   <span className="relative mx-auto block aspect-square w-[70%] rounded-full" style={{ background: pele, boxShadow: '0 1px 0 #0006' }} />
                   <span className="mt-[-8%] block aspect-[1/1.1] w-full rounded-t-[40%]" style={{ background: roupa }} />
                 </span>
@@ -68,6 +79,24 @@ export function Arquibancada({ cam, t, animo, festa, escura }: { cam: number; vi
         <span className="absolute inset-x-[8%] bottom-0 top-[30%] block border-x-2 border-[#3a2410] bg-[#4a2030]" />
         <span className="absolute bottom-[10%] left-1/2 block aspect-square w-[34%] -translate-x-1/2 rounded-full bg-[#ff3a3a] shadow-[0_0_1vmin_#ff3a3a]" />
       </div>
+      {/* O GRITO: quando você dá show, a plateia canta o seu nome (as letras pulam no ritmo) */}
+      {nome && (festa > 0.25 || animo >= 80) && (
+        <div className="absolute inset-x-0 top-[26%] flex justify-center gap-[3vmin]" style={{ opacity: Math.min(1, Math.max(festa, (animo - 70) / 30)) }}>
+          {[0, 1].map((k) => (
+            <span key={k} className="font-pixel text-[2.6vmin] text-[#fff2c0]" style={{ textShadow: '0.3vmin 0.3vmin 0 #8a1a2a, 0 0 2vmin #f2c14e', transform: `translateY(${-Math.abs(Math.sin(t * 6 + k * 1.6)) * 30}%) scale(${1 + 0.08 * Math.abs(Math.sin(t * 6 + k * 1.6))})` }}>
+              {nome.toUpperCase()}!
+            </span>
+          ))}
+        </div>
+      )}
+      {/* confete quando acontece algo bonito */}
+      {festa > 0.1 &&
+        Array.from({ length: 18 }, (_, n) => {
+          const cor = ['#f2c14e', '#c0283c', '#ffffff', '#4aa0c8', '#ff6a9a'][n % 5]!;
+          const x = (n * 53) % 100;
+          const queda = (1 - festa) * 160 + ((n * 17) % 30);
+          return <span key={`conf-${n}`} className="absolute block h-[1.2%] w-[0.5%]" style={{ left: `${x + Math.sin(t * 5 + n) * 2}%`, top: `${queda - 20}%`, background: cor, rotate: `${t * 400 + n * 40}deg`, opacity: festa }} />;
+        })}
       {/* a sombra no pé da arquibancada (separa da areia) */}
       <div className="absolute inset-x-0 bottom-0 h-[12%] bg-gradient-to-b from-transparent to-black/50" />
     </div>

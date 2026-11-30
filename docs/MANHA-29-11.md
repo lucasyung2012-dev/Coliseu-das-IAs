@@ -208,3 +208,19 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - quando um inimigo comum fica com 35% de vida, ele avisa com o nome do especial da família ("ÚLTIMO RECURSO: MATILHA!", "SETE VIDAS", "REVOADA", "ESTOURO DA BOIADA"...);
   - ele solta o golpe da família três vezes seguidas, 25% mais forte, com uma aura vermelha e dourada;
   - acontece uma vez só por inimigo. Os nomes são rascunho para o Lucas trocar.
+
+## Mais vida em tudo (29/11/2026, noite)
+
+- **A foto não é obrigatória**: o replay do golpe final acaba e volta para a tela da vitória. A foto só aparece tocando em FOTO.
+- **Plateia**:
+  - a "ola" corre pela arquibancada quando ela está animada;
+  - cartazes com o nome do gladiador;
+  - o grito do nome quando você dá show;
+  - confete nos momentos bonitos.
+- **Ludus** (`VidaNoMapa.tsx`): faíscas saindo da forja, aprendizes batendo nos bonecos com poeira no golpe e uma dupla treinando na areia. Vale no Ludus da história e na casa.
+- **Roma livre de dia**: gente andando pelas ruas, carroças, bandos de pássaros, a sombra das nuvens e a luz que vai da manhã para a tarde. É só enfeite: não atrapalha o caminho.
+- **Animações da luta**:
+  - o golpe tem preparo (agacha e puxa), passa um pouco do ponto e volta macio;
+  - andando, o gladiador inclina para a frente; parado, respira;
+  - apanhando, ele balança e assenta;
+  - os inimigos recuam e amassam com o golpe.

@@ -97,26 +97,37 @@ function pose(h: Heroi, t: number) {
   let sy = 1;
   let giroY = 0;
   const g = h.golpe ? golpeDe(h, h.golpe.momento) : null;
+  // ANIMAÇÕES MAIS SUAVES (29/11/2026): curvas em vez de saltos. O golpe tem preparo (agacha e puxa para trás),
+  // o ataque passa um pouquinho do ponto e volta (como uma mola) e a volta é macia. Apanhando, ele balança e assenta.
+  const sai = (k: number) => 1 - (1 - k) * (1 - k); // começa rápido, termina devagar
+  const mola = (k: number) => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2); // passa do ponto e volta
+  const macio = (k: number) => k * k * (3 - 2 * k);
   if (t < h.feridoAte) {
-    rot = -10;
-    dx = -0.1;
+    const resta = Math.max(0, Math.min(1, (h.feridoAte - t) / 0.35));
+    rot = -12 * resta + Math.sin(t * 40) * 3 * resta;
+    dx = -0.14 * resta;
+    sy = 1 - 0.05 * resta;
   } else if (h.golpe && g) {
     const p = h.golpe.t;
     if (p < g.antes) {
-      const k = p / Math.max(0.01, g.antes);
-      rot = -8 * k;
-      sx = 1 - 0.04 * k;
+      const k = sai(p / Math.max(0.01, g.antes));
+      rot = -12 * k;
+      dx = -0.06 * k;
+      sx = 1 - 0.05 * k;
+      sy = 1 - 0.04 * k;
     } else if (p <= g.antes + g.ativo) {
-      const k = (p - g.antes) / Math.max(0.01, g.ativo);
-      rot = g.ambos ? 0 : 10;
-      dx = g.ambos ? 0 : 0.18;
-      sx = 1.06;
-      sy = 0.96;
-      if (g.ambos) giroY = k * 360;
+      const k = Math.min(1, (p - g.antes) / Math.max(0.01, g.ativo));
+      const m = mola(k);
+      rot = g.ambos ? 0 : -12 + 26 * m;
+      dx = g.ambos ? 0 : 0.22 * m;
+      sx = 1 + 0.08 * m;
+      sy = 1 - 0.05 * m;
+      if (g.ambos) giroY = macio(k) * 360;
     } else {
-      const k = (p - g.antes - g.ativo) / Math.max(0.01, g.depois);
-      rot = 10 * (1 - k);
-      dx = 0.18 * (1 - k);
+      const k = macio(Math.min(1, (p - g.antes - g.ativo) / Math.max(0.01, g.depois)));
+      rot = 14 * (1 - k);
+      dx = 0.22 * (1 - k);
+      sx = 1 + 0.03 * (1 - k);
     }
     if (g.queda && !h.golpe.caiu) {
       sy = 1.12;
@@ -137,11 +148,17 @@ function pose(h: Heroi, t: number) {
     sx = 1.03;
     rot = -2;
   } else if (Math.abs(h.vx) > 0.5) {
-    dy = Math.abs(Math.sin(t * 13)) * 0.08;
-    rot = 4;
-    sy = 1 - Math.abs(Math.sin(t * 13)) * 0.03;
+    // andando: o passo sobe e desce macio, e ele inclina para a frente (mais quanto mais rápido)
+    const passo = Math.sin(t * 13);
+    dy = Math.abs(passo) * 0.08;
+    rot = 3 + Math.min(4, Math.abs(h.vx) * 0.6) + passo * 1.2;
+    sy = 1 - Math.abs(passo) * 0.035;
+    sx = 1 + Math.abs(passo) * 0.015;
   } else {
-    sy = 1 + Math.sin(t * 3) * 0.015;
+    // parado: respira (o peito sobe e desce) e balança um tiquinho
+    sy = 1 + Math.sin(t * 2.6) * 0.018;
+    sx = 1 - Math.sin(t * 2.6) * 0.006;
+    rot = Math.sin(t * 1.3) * 0.8;
   }
   const desdePouso = t - h.pousouEm;
   if (h.noChao && desdePouso < 0.14 && !h.golpe) {
@@ -375,8 +392,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
       let k = 0;
       while (k < g.length - 1 && g[k]!.t < alvo) k++;
       if (k >= g.length - 1) {
-        setQuadroReplay(quadroDaFoto());
-        setReplay((r) => (r ? { ...r, foto: true } : r));
+        // acabou: volta para a tela da vitória (a foto só se o jogador quiser, tocando em FOTO)
+        setReplay(null);
         return;
       }
       setQuadroReplay(k);
@@ -571,7 +588,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
     // preparando o golpe: encolhe para trás; na hora do golpe, avança
     const preparo = aviso ? Math.min(1, 1 - (i.estadoAte - t) / (i.ataque === 'fogo' ? 0.75 : 0.6)) : 0;
-    const avanca = i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0;
+    const avanca = (i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0) - (t - i.apanhouEm < 0.25 && i.estado !== 'morto' ? (1 - (t - i.apanhouEm) / 0.25) * 0.18 : 0);
+    // o recuo do golpe: inclina para trás e amassa um pouco, voltando macio
+    const recuo = t - i.apanhouEm < 0.3 && i.estado !== 'morto' && i.tipo !== 'boneco' ? Math.pow(1 - (t - i.apanhouEm) / 0.3, 2) : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
       <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emX(i.x + avanca * i.dir + ch.dx), bottom: emY(i.y + anda + cx(i.x) + ch.dy - ch.afunda), width: larg(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2), translate: '-50% 0', zIndex: 10 }}>
@@ -593,7 +612,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           className={apresenta?.ids.includes(i.id) ? `entrada-${apresenta.estilo}` : undefined}
           style={{
             opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
-            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir}deg)`,
+            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.06) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir + recuo * 9}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
             filter: i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
@@ -666,7 +685,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             t={t}
             chuva={/tempestade/.test(lugar ?? '')}
             fogo={/chamas/.test(lugar ?? '')}
-            palco={estado.tema === 'coliseu' ? <Arquibancada cam={cam} vista={vista} t={t} animo={chefe?.plateia ?? 45} festa={festa} escura={estado.escuro} /> : undefined}
+            palco={estado.tema === 'coliseu' ? <Arquibancada cam={cam} vista={vista} t={t} animo={chefe?.plateia ?? 45} festa={festa} escura={estado.escuro} nome={gd.nome} /> : undefined}
           />
           {/* as paredes das pontas (o limite da arena) e os degraus do chão */}
           <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={CHAO} />
@@ -1467,7 +1486,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
                   {replay.foto ? (
                     <>
                       <span className="font-pixel text-[2.6vmin] text-[#f2c14e]">{gd.nome.toUpperCase()} VENCEU {nomeChefe.toUpperCase()}</span>
-                      <span className="font-pixel text-[1.6vmin] text-white/60">{tempo} DE LUTA · {hoje} · TIRE UM PRINT PARA GUARDAR</span>
+                      <span className="font-pixel text-[1.6vmin] text-white/60">{tempo} DE LUTA · {hoje}</span>
                     </>
                   ) : (
                     <span className="font-pixel text-[1.8vmin] text-white/60">O GOLPE FINAL</span>
@@ -1484,7 +1503,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             {/* a conta do fim: as peças que você pegou (e metade das que ficaram no chão) e a peça rara */}
             {estado.fim === 'vitoria' && gravacao.current.length > 30 && estado.inimigos.some((i) => i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe) && (
               <button type="button" className="rounded border-2 border-[#f2c14e] bg-black/60 px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-[#f2c14e]" onClick={() => { desbloquear(); tocar('clique'); setQuadroReplay(0); setReplay({ comeco: performance.now(), foto: false }); }}>
-                VER O GOLPE FINAL (E TIRAR A FOTO)
+                VER O GOLPE FINAL
               </button>
             )}
             {estado.fim === 'vitoria' && (
