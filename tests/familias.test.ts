@@ -1,4 +1,4 @@
-import { FAMILIAS, familiaDe } from '@/game/acao/familias';
+import { FAMILIAS, familiaDe, LIMITE_ULTIMO, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { novaLutaHistoria, passoAcao, SEM_ENTRADA, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 
@@ -99,5 +99,28 @@ describe('as famílias de inimigos', () => {
     s = rodar(s, {}, 2);
     expect(ele(s).escondido).toBe(false);
     expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);
+  });
+});
+
+describe('o último recurso de cada família (29/11/2026)', () => {
+  it('toda família tem o nome do seu especial', () => {
+    for (const f of Object.keys(FAMILIAS)) expect(ULTIMO_RECURSO[f], f).toBeTruthy();
+  });
+  it('com pouca vida, ele avisa com o nome e bate três vezes, uma vez só', () => {
+    let s = arena('pretoriano-lanceiro', { vez: 0, estadoAte: 0 }, 9.6, 8);
+    s = { ...s, inimigos: s.inimigos.map((i) => ({ ...i, vida: Math.floor(i.vidaMax * (LIMITE_ULTIMO - 0.05)) })) };
+    s = rodar(s, {}, 0.05);
+    expect(s.eventos.some((ev) => ev.tipo === 'ultimo' && /FALANGE/.test(ev.texto ?? ''))).toBe(true);
+    expect(ele(s).ultimo).toBe(3);
+    const visto: number[] = [];
+    for (let k = 0; k < 80 && (ele(s).ultimo ?? 0) > 0; k++) {
+      s = rodar(s, {}, 0.1);
+      visto.push(ele(s).ultimo ?? -1);
+    }
+    expect(visto).toEqual(expect.arrayContaining([2, 1, 0]));
+    // depois de usado, não volta
+    s = rodar(s, {}, 2);
+    expect(s.eventos.filter((ev) => ev.tipo === 'ultimo').length).toBe(0);
+    expect(ele(s).ultimo).toBe(0);
   });
 });

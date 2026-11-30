@@ -261,6 +261,8 @@ export interface Inimigo {
   cego: number;
   /** Quando apanhou (para piscar). */
   apanhouEm: number;
+  /** O ÚLTIMO RECURSO da família (familias.ts): quantos golpes faltam (0 = já usou; sem isso = ainda não). */
+  ultimo?: number;
   /** Só o Leão: a PLATEIA (0 a 100), o último evento que ela viu e se os filhotes já saíram. */
   plateia?: number;
   vistoEv?: number;
@@ -365,7 +367,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo';
   x: number;
   y: number;
   valor?: number;
@@ -940,6 +942,8 @@ function acertarDePerto(s: EstadoAcao) {
 export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
   const d = def(h);
+  // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
+  if (de && (de.ultimo ?? 0) > 0) dano = Math.round(dano * 1.25);
   if (de && de.cego > 0) {
     de.cego -= 1;
     evento(s, 'errou', h.x, 2.2);

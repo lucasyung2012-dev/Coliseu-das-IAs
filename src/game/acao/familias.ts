@@ -442,9 +442,60 @@ export function familiaDe(id: string): string | undefined {
 }
 
 /** O golpe da família: devolve true quando cuidou do quadro (o jeito de sempre não roda). */
+/**
+ * O ÚLTIMO RECURSO (29/11/2026, o Lucas: "cada família com um ataque especial que aparece só na fase final").
+ * Quando o inimigo comum fica com pouca vida (35%), ele avisa com o nome do especial da família e solta o golpe
+ * dela TRÊS VEZES seguidas, 25% mais forte. Uma vez só por inimigo. O nome aparece grande na tela.
+ */
+export const ULTIMO_RECURSO: Record<string, string> = {
+  incinerador: 'INFERNO TRIPLO',
+  lancachamas: 'MURALHA DE FOGO',
+  pretoriano: 'FALANGE',
+  escudeiro: 'AVALANCHE DE ESCUDOS',
+  incendiario: 'TUDO EM CHAMAS',
+  cozinheiro: 'BANQUETE FERVENDO',
+  besteiro: 'CHUVA DE VIROTES',
+  cao: 'MATILHA',
+  gato: 'SETE VIDAS',
+  morcego: 'REVOADA',
+  estatua: 'MÁRMORE QUE ANDA',
+  sacerdote: 'ORAÇÃO FINAL',
+  jacare: 'BOCA DO RIO',
+  touro: 'ESTOURO DA BOIADA',
+  retiario: 'REDE TRIPLA',
+  arpoador: 'PESCARIA GRANDE',
+  artilheiro: 'BARRAGEM',
+  chicote: 'TEMPESTADE DE CHICOTE',
+  mirmilao: 'ARMADURA EM FÚRIA',
+  dimaquero: 'DUAS LÂMINAS, TRÊS VEZES',
+  lider: 'TODOS AO ATAQUE',
+  apagador: 'APAGÃO TOTAL',
+  vigia: 'ALARME GERAL',
+  feirante: 'LIQUIDAÇÃO',
+  valentao: 'BRIGA DE RUA',
+  guardiao: 'ÚLTIMA GUARDA',
+  sucata: 'FERRO-VELHO VIVO',
+};
+export const LIMITE_ULTIMO = 0.35;
+
 export function passoFamilia(s: EstadoAcao, i: Inimigo, dist: number, dt: number): boolean {
   const fam = FAMILIAS[i.gen?.familia ?? ''];
   if (!fam) return false;
+  // pouca vida pela primeira vez: o ÚLTIMO RECURSO começa (aviso mais longo, com o nome na tela)
+  if (i.ultimo === undefined && i.vida > 0 && i.vida / i.vidaMax <= LIMITE_ULTIMO && i.estado === 'anda') {
+    i.ultimo = 3;
+    i.dir = s.heroi.x < i.x ? -1 : 1;
+    i.estado = 'aviso';
+    i.golpe = 'familia';
+    i.ataque = null;
+    i.acertou = false;
+    i.vx = 0;
+    i.escondido = false;
+    i.estadoAte = s.t + Math.max(fam.aviso, 1);
+    evento(s, 'ultimo', i.x, 3.4, undefined, `ÚLTIMO RECURSO: ${ULTIMO_RECURSO[i.gen?.familia ?? ''] ?? 'FÚRIA'}!`);
+    fam.prepara?.(s, i);
+    return true;
+  }
   if (fam.passivo?.(s, i, dist, dt)) return true;
   if (i.golpe === 'familia') {
     if (i.estado === 'aviso' && s.t >= i.estadoAte) {
@@ -456,6 +507,19 @@ export function passoFamilia(s: EstadoAcao, i: Inimigo, dist: number, dt: number
     if (i.estado === 'ataca') {
       const acabou = fam.passo?.(s, i, dt);
       if ((acabou || s.t >= i.estadoAte) && i.estado === 'ataca') {
+        // no último recurso, emenda o próximo golpe (são três)
+        if ((i.ultimo ?? 0) > 1 && i.vida > 0) {
+          i.ultimo! -= 1;
+          i.estado = 'aviso';
+          i.acertou = false;
+          i.vx = 0;
+          i.escondido = false;
+          i.dir = s.heroi.x < i.x ? -1 : 1;
+          i.estadoAte = s.t + Math.min(fam.aviso, 0.45);
+          fam.prepara?.(s, i);
+          return true;
+        }
+        if (i.ultimo !== undefined) i.ultimo = 0;
         i.estado = 'anda';
         i.golpe = undefined;
         i.vx = 0;

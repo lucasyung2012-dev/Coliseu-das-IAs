@@ -2270,3 +2270,6 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 /* A pista escondida no mapa: um brilho que aparece de vez em quando (dá para achar quem procura) */
 .pista-brilho { animation: pista-brilho 2.6s ease-in-out infinite; filter: drop-shadow(0 0 3px #f2c14e); }
 @keyframes pista-brilho { 0%, 60%, 100% { opacity: 0.15; scale: 0.6; } 75% { opacity: 1; scale: 1.2; } 85% { opacity: 0.6; scale: 0.9; } }
+
+/* No replay e na foto da vitória, o HUD da luta some (fica só a cena, as faixas de cinema e a legenda) */
+.luta-em-replay .z-50 { display: none !important; }

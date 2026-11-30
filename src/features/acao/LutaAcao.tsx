@@ -18,7 +18,7 @@ import { DesenhoAdereco } from './Aderecos';
 import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
 import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
-import { FAMILIAS } from '@/game/acao/familias';
+import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
 import { EntradaCinema } from './EntradaCinema';
 import { usePausado } from '../coliseu/Pausa';
@@ -193,7 +193,17 @@ export default function LutaAcao() {
 }
 
 export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, vestidas }: PropsArena = {}) {
-  const [estado, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
+  const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
+  /**
+   * O REPLAY DO GOLPE FINAL E A FOTO DA VITÓRIA (29/11/2026, o Lucas: "modo foto ou replay depois de vencer um
+   * chefão, para mostrar para os amigos"). A luta guarda os últimos 4 segundos; depois de vencer um chefão, VER O
+   * GOLPE FINAL passa esse pedaço em câmera lenta, com as faixas de cinema, e para numa FOTO com moldura e legenda
+   * (para tirar print no iPad). Enquanto isso, a tela desenha o quadro guardado no lugar da luta de verdade.
+   */
+  const gravacao = useRef<EstadoAcao[]>([]);
+  const [replay, setReplay] = useState<{ comeco: number; foto: boolean } | null>(null);
+  const [quadroReplay, setQuadroReplay] = useState(0);
+  const estado: EstadoAcao = replay ? (gravacao.current[Math.min(quadroReplay, gravacao.current.length - 1)] ?? estadoVivo) : estadoVivo;
   const historia = !!inicial;
   // A LUTA NA TELA INTEIRA (29/11/2026, o Lucas no iPad: "está muito pequenininho"): na história, enquanto a luta
   // está aberta, a página larga (arcade.css: body.luta-acao-aberta) e só fica a barrinha do MENU e do mapa em cima.
@@ -270,7 +280,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
       antes = agora;
       const e = { ...entrada.current };
       entrada.current.troca = null;
-      if (!cinemaRef.current && !apresentaRef.current) setEstado((s) => passoAcao(s, e, dt));
+      if (!cinemaRef.current && !apresentaRef.current)
+        setEstado((s) => {
+          const novo = passoAcao(s, e, dt);
+          if (novo !== s) {
+            const g = gravacao.current;
+            if (g.length && novo.t < g[g.length - 1]!.t) g.length = 0; // luta nova (tentar de novo)
+            g.push(novo);
+            while (g.length > 2 && novo.t - g[0]!.t > 4) g.shift();
+          }
+          return novo;
+        });
       // na entrada, a luta espera, mas a tela continua desenhando (a camera vai ate o chefao)
       else if (apresentaRef.current) setEstado((s) => ({ ...s }));
       id = requestAnimationFrame(quadro);
@@ -281,8 +301,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
   // A entrada: na primeira vez que cada grupo de inimigos aparece (no "tentar de novo" não repete).
   useEffect(() => {
-    if (!modo || estado.naoPerde) return;
-    const a = apresentacaoDe(estado.inimigos);
+    if (!modo || estadoVivo.naoPerde) return;
+    const a = apresentacaoDe(estadoVivo.inimigos);
     if (!a || apresentados.current.has(a.chave)) return;
     apresentados.current.add(a.chave);
     const n = Date.now();
@@ -292,7 +312,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     window.setTimeout(() => setApresenta((x) => (x?.n === n ? null : x)), a.dura * 1000);
     return () => ids.forEach((id) => window.clearTimeout(id));
     // só no começo e a cada onda nova: quem entra no meio da luta (escudeiros, pedaços da sucata) não ganha entrada
-  }, [modo, estado.onda]);
+  }, [modo, estadoVivo.onda]);
   useEffect(() => {
     if (!apresenta) return;
     window.addEventListener('keydown', pularEntrada);
@@ -305,20 +325,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   const ultimaFala = useRef(-9);
   const vistaFala = useRef(0);
   useEffect(() => {
-    for (const ev of estado.eventos) {
+    for (const ev of estadoVivo.eventos) {
       if (ev.id <= vistaFala.current) continue;
       vistaFala.current = Math.max(vistaFala.current, ev.id);
       const tipo = ev.tipo === 'troca' ? 'entrar' : ev.tipo === 'perfeito' ? 'perfeito' : ev.tipo === 'especial' ? 'especial' : ev.tipo === 'empurrou' || ev.tipo === 'fisgou' || ev.tipo === 'acendeu' || (ev.tipo === 'armado' && ev.texto) ? 'cenario' : ev.tipo === 'dano' && (ev.valor ?? 0) >= 15 ? 'dano' : null;
-      if (!tipo || (tipo !== 'especial' && estado.t - ultimaFala.current < 4)) continue;
-      const lista = FALAS_DE_LUTA[estado.heroi.quem][tipo];
-      ultimaFala.current = estado.t;
-      setFala({ texto: lista[(ev.id * 7) % lista.length]!, ate: estado.t + 1.8, n: ev.id });
+      if (!tipo || (tipo !== 'especial' && estadoVivo.t - ultimaFala.current < 4)) continue;
+      const lista = FALAS_DE_LUTA[estadoVivo.heroi.quem][tipo];
+      ultimaFala.current = estadoVivo.t;
+      setFala({ texto: lista[(ev.id * 7) % lista.length]!, ate: estadoVivo.t + 1.8, n: ev.id });
     }
-  }, [estado.eventos]);
+  }, [estadoVivo.eventos]);
 
   // Os sons.
   useEffect(() => {
-    for (const ev of estado.eventos) {
+    for (const ev of estadoVivo.eventos) {
       if (ev.id <= vistos.current) continue;
       const som = SONS[ev.tipo];
       if (som) tocar(som);
@@ -334,7 +354,37 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
       }
       vistos.current = Math.max(vistos.current, ev.id);
     }
-  }, [estado.eventos]);
+  }, [estadoVivo.eventos]);
+
+  /** O quadro da FOTO: logo depois do último golpe que tirou vida do chefão. */
+  const quadroDaFoto = () => {
+    const g = gravacao.current;
+    const vidaChefe = (s: EstadoAcao) => s.inimigos.filter((i) => i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe).reduce((n, i) => n + i.vida, 0);
+    for (let k = g.length - 1; k > 0; k--) if (vidaChefe(g[k]!) < vidaChefe(g[k - 1]!)) return Math.min(g.length - 1, k + 4);
+    return Math.max(0, g.length - 9);
+  };
+  // O REPLAY: passa os quadros guardados em câmera lenta (0,35x); no fim, para na FOTO (no golpe final).
+  useEffect(() => {
+    if (!replay || replay.foto) return;
+    const g = gravacao.current;
+    if (g.length < 2) return;
+    let id = 0;
+    const quadro = (agora: number) => {
+      const passou = ((agora - replay.comeco) / 1000) * 0.35;
+      const alvo = g[0]!.t + passou;
+      let k = 0;
+      while (k < g.length - 1 && g[k]!.t < alvo) k++;
+      if (k >= g.length - 1) {
+        setQuadroReplay(quadroDaFoto());
+        setReplay((r) => (r ? { ...r, foto: true } : r));
+        return;
+      }
+      setQuadroReplay(k);
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [replay]);
 
   // O teclado.
   useEffect(() => {
@@ -394,7 +444,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   const maisPerto = [...vivos].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
   const chegando = apresenta?.chefao ? estado.inimigos.find((i) => i.id === apresenta.ids[0]) : undefined;
   const alvoVista = Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
-  vistaRef.current += (alvoVista - vistaRef.current) * 0.06;
+  // no replay e na foto, a câmera vai direto (sem andar devagar): a foto parada precisa enquadrar a cena
+  vistaRef.current += (alvoVista - vistaRef.current) * (replay ? 1 : 0.06);
   const vista = vistaRef.current;
   const VISTA_ALT = (vista * 9) / 16;
   const centro = maisPerto ? h.x * 0.6 + maisPerto.x * 0.4 : h.x + h.dir * 0.8;
@@ -405,7 +456,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     alvoCam = Math.max(alvoCam, h.x + 1.2 - vista);
   }
   alvoCam = Math.max(-MARGEM, Math.min(L - vista + MARGEM, alvoCam));
-  camRef.current += (alvoCam - camRef.current) * 0.12;
+  camRef.current += (alvoCam - camRef.current) * (replay ? 1 : 0.12);
   const cam = camRef.current;
   const larg = (u: number) => `${(u / vista) * 100}%`;
   const impacto = [...estado.eventos].reverse().find((ev) => ev.tipo === 'impacto' || ev.tipo === 'dano');
@@ -567,8 +618,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
         {aviso && (
           <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
             <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
-            {!(i.tipo === 'feito' && !i.copia) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.tipo === 'generico' && i.golpe === 'familia' ? FAMILIAS[i.gen?.familia ?? '']?.texto : i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
+            {!(i.tipo === 'feito' && !i.copia) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.tipo === 'generico' && i.golpe === 'familia' ? ((i.ultimo ?? 0) > 0 ? `${ULTIMO_RECURSO[i.gen?.familia ?? ''] ?? 'FÚRIA'}: CUIDADO, SÃO TRÊS!` : FAMILIAS[i.gen?.familia ?? '']?.texto) : i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
           </span>
+        )}
+        {/* O ÚLTIMO RECURSO: uma aura vermelha e dourada pulsando em volta dele enquanto dura */}
+        {(i.ultimo ?? 0) > 0 && i.estado !== 'morto' && (
+          <span className="pointer-events-none absolute -inset-[18%] block rounded-full" style={{ background: 'radial-gradient(circle, transparent 35%, #ff3a1a55 55%, #f2c14e33 70%, transparent 75%)', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 10)), zIndex: -1 }} />
         )}
         {/* PREPARANDO O GOLPE (29/11/2026, mais detalhe): faíscas da cor do ataque sendo puxadas para ele, cada vez mais perto */}
         {aviso &&
@@ -601,7 +656,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
-      <div className="relative overflow-hidden bg-black sm:rounded-lg" style={{ width: historia ? 'min(100%, calc((100dvh - var(--topo-luta, 0px)) * 16 / 9))' : 'min(100%, calc((100dvh - 1.5rem) * 16 / 9))', aspectRatio: '16 / 9' }}>
+      <div className={`relative overflow-hidden bg-black sm:rounded-lg ${replay ? 'luta-em-replay' : ''}`} style={{ width: historia ? 'min(100%, calc((100dvh - var(--topo-luta, 0px)) * 16 / 9))' : 'min(100%, calc((100dvh - 1.5rem) * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
           <FundoArena
@@ -927,6 +982,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             const base = cx(i.x);
             const partes: ReactNode[] = [];
             const ida = t - a;
+            if (ida < 0) return null; // no replay, antes de ele chegar
             if (jeito === 'cai' && ida >= 0.55 && ida < 1)
               for (const lado of [-1, 1])
                 for (let n = 0; n < 3; n++) {
@@ -941,7 +997,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             if (jeito === 'corre' && ida < 0.6)
               for (let n = 0; n < 3; n++)
                 partes.push(<span key={`r-${i.id}-${n}`} className="pointer-events-none absolute block h-[0.5vmin] rounded-full bg-white/70" style={{ left: emX(i.x + i.dir * (0.6 + n * 0.3) * -1 - i.dir * (1 - ida / 0.6) * 5), bottom: emY(base + 0.4 + n * 0.35), width: larg(1.2), translate: '-50% 0', opacity: 1 - ida / 0.6, zIndex: 11 }} />);
-            if (m !== undefined && t - m < 1.4) {
+            if (m !== undefined && t >= m && t - m < 1.4) {
               const morte = t - m;
               partes.push(<FaiscasAcerto key={`m-${i.id}`} x={emX(i.x)} y={emY(base + 0.9)} idade={morte} dano={20} lado={-i.dir} cor="#b9c2dc" />);
               for (let n = 0; n < 4; n++) {
@@ -1006,7 +1062,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade') && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo') && ev.texto ? ev.texto : nomesEvento[ev.tipo];
             if (!texto) return null;
             const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;
@@ -1373,10 +1429,64 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           </div>
         )}
         {/* pausa e fim */}
-        {(estado.fim || pausado) && (
+        {/* O REPLAY E A FOTO DA VITÓRIA */}
+        {replay &&
+          (() => {
+            const ch = estadoVivo.inimigos.find((i) => i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe);
+            const nomeChefe = !ch ? '' : ch.tipo === 'feito' ? (INIMIGOS[ch.chefe ?? '']?.nome ?? '') : ch.tipo === 'leao' ? 'Leão Mecânico' : ch.tipo === 'fornalha' ? 'a Fornalha' : ch.tipo === 'arquivista' ? 'o Arquivista' : (ch.gen?.nome ?? '');
+            const seg = Math.round(estadoVivo.t);
+            const tempo = `${Math.floor(seg / 60)}:${String(seg % 60).padStart(2, '0')}`;
+            const hoje = new Date().toLocaleDateString('pt-BR');
+            return (
+              <div className="pointer-events-none absolute inset-0 z-[62]">
+                {/* as faixas de cinema (cobrem o HUD) */}
+                <div className="pointer-events-auto absolute inset-x-0 top-0 flex h-[13%] items-center justify-between gap-[2vmin] bg-black px-[2.4vmin]">
+                  {replay.foto ? (
+                    <span className="font-pixel text-[2.2vmin] text-[#f2c14e]">FOTO DA VITÓRIA</span>
+                  ) : (
+                    <span className="flex items-center gap-[1vmin] font-pixel text-[2.2vmin] text-white">
+                      <span className="block h-[1.6vmin] w-[1.6vmin] rounded-full bg-[#ff3a3a]" style={{ opacity: Math.floor(performance.now() / 400) % 2 ? 1 : 0.3 }} />
+                      REPLAY · CÂMERA LENTA
+                    </span>
+                  )}
+                  <span className="flex gap-[1.2vmin]">
+                    <button type="button" className="rounded bg-white/10 px-[1.6vmin] py-[0.8vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); tocar('clique'); setQuadroReplay(0); setReplay({ comeco: performance.now(), foto: false }); }}>
+                      VER DE NOVO
+                    </button>
+                    {!replay.foto && (
+                      <button type="button" className="rounded bg-white/10 px-[1.6vmin] py-[0.8vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => { setQuadroReplay(quadroDaFoto()); setReplay((r) => (r ? { ...r, foto: true } : r)); }}>
+                        FOTO
+                      </button>
+                    )}
+                    <button type="button" className="rounded bg-[#c0283c] px-[1.6vmin] py-[0.8vmin] font-pixel text-[1.8vmin] text-white" onClick={() => { tocar('clique'); setReplay(null); }}>
+                      VOLTAR
+                    </button>
+                  </span>
+                </div>
+                <div className="absolute inset-x-0 bottom-0 flex h-[13%] flex-col items-center justify-center bg-black px-[2vmin] text-center">
+                  {replay.foto ? (
+                    <>
+                      <span className="font-pixel text-[2.6vmin] text-[#f2c14e]">{gd.nome.toUpperCase()} VENCEU {nomeChefe.toUpperCase()}</span>
+                      <span className="font-pixel text-[1.6vmin] text-white/60">{tempo} DE LUTA · {hoje} · TIRE UM PRINT PARA GUARDAR</span>
+                    </>
+                  ) : (
+                    <span className="font-pixel text-[1.8vmin] text-white/60">O GOLPE FINAL</span>
+                  )}
+                </div>
+                {/* a moldura da foto */}
+                {replay.foto && <div className="absolute inset-x-[1.2vmin] bottom-[13%] top-[13%] border-[0.8vmin] border-double border-[#f2c14e]" style={{ boxShadow: 'inset 0 0 4vmin #0008' }} />}
+              </div>
+            );
+          })()}
+        {(estado.fim || pausado) && !replay && (
           <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
             <p className="font-pixel text-[5vmin] text-[#f2c14e]">{estado.fim === 'vitoria' ? 'VENCEU!' : estado.fim === 'derrota' ? 'CAIU...' : 'PAUSA'}</p>
             {/* a conta do fim: as peças que você pegou (e metade das que ficaram no chão) e a peça rara */}
+            {estado.fim === 'vitoria' && gravacao.current.length > 30 && estado.inimigos.some((i) => i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe) && (
+              <button type="button" className="rounded border-2 border-[#f2c14e] bg-black/60 px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-[#f2c14e]" onClick={() => { desbloquear(); tocar('clique'); setQuadroReplay(0); setReplay({ comeco: performance.now(), foto: false }); }}>
+                VER O GOLPE FINAL (E TIRAR A FOTO)
+              </button>
+            )}
             {estado.fim === 'vitoria' && (
               <div className="conta-pecas flex flex-col items-center gap-[1vmin]">
                 <span className="flex items-center gap-[1vmin] font-pixel text-[3vmin] text-[#f2c14e]">

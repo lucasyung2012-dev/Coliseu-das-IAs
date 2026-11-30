@@ -197,3 +197,14 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - Configurações ganhou "INSTALAR E JOGAR SEM INTERNET": o botão de instalar (Chrome e Android), o passo a passo do iPad (Compartilhar, Adicionar à Tela de Início) e o aviso "PRONTO PARA JOGAR SEM INTERNET";
   - o build gera `lista-offline.json` com todos os arquivos do jogo, e o `sw.js` guarda todos, inclusive os cenários que carregam depois;
   - os arquivos velhos saem do aparelho, e o `sw.js` ganha um carimbo de versão a cada publicação.
+
+## Replay da vitória e o último recurso (29/11/2026, noite)
+
+- **Replay e foto da vitória**:
+  - depois de vencer um chefão, o botão VER O GOLPE FINAL passa os últimos segundos da luta em câmera lenta, com faixas de cinema e sem o HUD;
+  - depois, a cena para na FOTO: o quadro logo depois do golpe que derrubou o chefão, com moldura dourada e a legenda "CASSIUS VENCEU LEÃO MECÂNICO · tempo · data";
+  - para guardar, é só tirar um print. Dá para ver de novo quantas vezes quiser.
+- **O último recurso de cada família** (`ULTIMO_RECURSO` em `familias.ts`):
+  - quando um inimigo comum fica com 35% de vida, ele avisa com o nome do especial da família ("ÚLTIMO RECURSO: MATILHA!", "SETE VIDAS", "REVOADA", "ESTOURO DA BOIADA"...);
+  - ele solta o golpe da família três vezes seguidas, 25% mais forte, com uma aura vermelha e dourada;
+  - acontece uma vez só por inimigo. Os nomes são rascunho para o Lucas trocar.
