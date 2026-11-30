@@ -5,6 +5,7 @@ import { alternarSom, desbloquear, mudarVolume, tocar, useSomLigado, useVolume }
 import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
 import ApagarProgresso from '../arcade/ApagarProgresso';
 import SecaoConta from './SecaoConta';
+import SecaoAplicativo from './SecaoAplicativo';
 
 const VERSAO = '0.3';
 
@@ -27,6 +28,10 @@ export default function Configuracoes() {
 
         <Secao titulo="☁ CONTA">
           <SecaoConta />
+        </Secao>
+
+        <Secao titulo="📱 INSTALAR E JOGAR SEM INTERNET">
+          <SecaoAplicativo />
         </Secao>
 
         <Secao titulo="🎯 MODO TREINO">

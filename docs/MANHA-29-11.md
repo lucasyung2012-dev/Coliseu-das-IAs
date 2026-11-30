@@ -179,3 +179,21 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - alguém humano mandou fazer a Lei (o selo de louros, o polegar de cera, a cadeira roxa no camarote);
   - os apagados não sumiram de vez (o nome reescrito, o bilhete "a gente vem buscar", a voz no cano).
 - Nada disso muda a ordem das cenas. Todas as falas são rascunho para o Lucas reescrever.
+
+## Ganchos, inimigos e o aplicativo (29/11/2026, noite)
+
+- **Ganchos no fim dos Atos 1 a 5** (cenas `u1-gancho` a `u5-gancho` em `historiaUnica.ts`), cada um com uma pergunta no ar:
+  - Ato 1: a segunda cadeira no camarote do Censor;
+  - Ato 2: o cartaz de PROCURADOS;
+  - Ato 3: o olho pintado dentro da cela trancada;
+  - Ato 4: a porta de três fechaduras debaixo do Coliseu;
+  - Ato 5: as luzes azuis acordando no Hipogeu.
+
+  Entram depois da última cena do ato, então nenhum save muda de lugar. O mapa de Roma não conta os ganchos como lugar visitado. As falas são rascunho.
+- **Inimigos comuns**:
+  - cada família chega do seu jeito: os pesados caem do alto com poeira, os de fogo e de água sobem do chão na fumaça, os rápidos entram correndo e os morcegos chegam voando;
+  - na queda, a máquina pisca, solta pedaços e fumaça, desaba e some.
+- **Aplicativo e sem internet**:
+  - Configurações ganhou "INSTALAR E JOGAR SEM INTERNET": o botão de instalar (Chrome e Android), o passo a passo do iPad (Compartilhar, Adicionar à Tela de Início) e o aviso "PRONTO PARA JOGAR SEM INTERNET";
+  - o build gera `lista-offline.json` com todos os arquivos do jogo, e o `sw.js` guarda todos, inclusive os cenários que carregam depois;
+  - os arquivos velhos saem do aparelho, e o `sw.js` ganha um carimbo de versão a cada publicação.

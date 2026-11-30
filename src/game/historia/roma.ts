@@ -113,15 +113,19 @@ export function estadoRoma(ato: number, cena: number): EstadoRoma {
   let proximo: BairroId | null = null;
   const sequencia = atos.flatMap((a, i) => a.cenas.map((c, j) => ({ c, i: i + 1, j })));
   const agora = terminou ? sequencia.length - 1 : sequencia.findIndex((x) => x.i === ato && x.j === cena);
+  // os GANCHOS do fim dos atos acontecem em outro lugar (o camarote, o Hipogeu): não mudam onde vocês estão
+  const gancho = (c: { id: string }) => /-gancho$/.test(c.id);
   for (let k = 0; k <= agora && k < sequencia.length; k++) {
     const c = sequencia[k]!.c;
+    if (gancho(c)) continue;
     const b = bairroDaCena(c);
     visitados.add(b);
     const h = heroiDaCena(c);
     if (h === 'cassius' || h === 'octavius' || h === 'helios') herois[h] = b;
-    if (k === agora) atual = b;
+    atual = b; // o último lugar de verdade até a cena de agora (um gancho não muda)
   }
   for (let k = Math.max(0, agora) + 1; k < sequencia.length; k++) {
+    if (gancho(sequencia[k]!.c)) continue;
     const b = bairroDaCena(sequencia[k]!.c);
     if (b !== atual) {
       proximo = b;

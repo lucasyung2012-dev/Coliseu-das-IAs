@@ -7,7 +7,10 @@
  * - Fontes do Google: usa a guardada e atualiza por trás.
  * - Dropbox (a conta): nunca guarda; sem internet, o progresso espera e sincroniza depois.
  */
-const CACHE = 'coliseu-v1';
+const CACHE = 'coliseu-v2';
+// O build troca este carimbo a cada versão publicada (vite.config.ts): o sw.js muda, o navegador reinstala e guarda
+// os arquivos novos (e apaga os velhos).
+const CARIMBO = '__VERSAO_DO_BUILD__';
 const BASE = new URL('./', self.location).pathname;
 const ESSENCIAIS = ['./', './index.html', './manifest.webmanifest', './logo.svg', './icone-192.png', './icone-512.png', './icone-180.png'];
 
@@ -16,11 +19,24 @@ self.addEventListener('install', (evento) => {
     (async () => {
       const cache = await caches.open(CACHE);
       await cache.addAll(ESSENCIAIS);
-      // Guarda também o código e o estilo que a página usa (os nomes mudam a cada versão).
+      // Guarda TODO o código do jogo (29/11/2026): a lista-offline.json vem do build e tem até os pedaços que só
+      // carregam depois (cenários da História, jogo online). Sem a lista, guarda o que a página usa.
       try {
-        const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
-        const arquivos = [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((m) => m[1]);
+        let arquivos = [];
+        try {
+          const lista = await (await fetch('./lista-offline.json', { cache: 'no-store' })).json();
+          arquivos = lista.map((nome) => './' + nome);
+        } catch {
+          const html = await (await fetch('./index.html', { cache: 'no-store' })).text();
+          arquivos = [...html.matchAll(/(?:src|href)="([^"]*\/assets\/[^"]+)"/g)].map((m) => m[1]);
+        }
         await cache.addAll(arquivos);
+        // Os arquivos da versão anterior (com outro nome) saem do aparelho: não ficam ocupando espaço.
+        const novos = new Set(arquivos.map((a) => new URL(a, self.location).pathname));
+        for (const pedido of await cache.keys()) {
+          const caminho = new URL(pedido.url).pathname;
+          if (caminho.includes('/assets/') && !novos.has(caminho)) await cache.delete(pedido);
+        }
       } catch {
         /* sem conexão na instalação: guarda na próxima visita */
       }

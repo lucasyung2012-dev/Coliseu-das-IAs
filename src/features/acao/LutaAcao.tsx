@@ -229,6 +229,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   const vistos = useRef(0);
   const camRef = useRef(0);
   const vistaRef = useRef(VISTA_PERTO);
+  // quando cada inimigo apareceu e quando caiu (para a ENTRADA e a QUEDA de cada família)
+  const apareceu = useRef(new Map<string, number>());
+  const caiuEm = useRef(new Map<string, number>());
   const [toque, setToque] = useState(false);
   const [emPe, setEmPe] = useState(false);
   const direcional = useRef<HTMLDivElement>(null);
@@ -479,7 +482,37 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     }
     return (i.fase ?? 0) ? { ...e, inimigo: { ...e.inimigo, fase: i.fase ?? 0 } } : e;
   };
+  /**
+   * A ENTRADA E A QUEDA DOS INIMIGOS COMUNS (29/11/2026, o Lucas: "mais detalhe em tudo"). Cada família chega do
+   * seu jeito: os pesados CAEM do alto e levantam poeira; os de fogo e de água SOBEM do chão no meio da fumaça; os
+   * rápidos ENTRAM CORRENDO pela beirada; os morcegos chegam VOANDO. Na queda, a máquina pisca, solta pedaços e
+   * fumaça, desaba e some (antes ela ficava deitada, cinza, até o fim da luta). Os chefões têm a entrada de cinema.
+   */
+  const JEITO_DE_CHEGAR: Record<string, 'cai' | 'sobe' | 'corre' | 'voa'> = { incinerador: 'sobe', lancachamas: 'sobe', incendiario: 'sobe', sacerdote: 'sobe', jacare: 'sobe', cozinheiro: 'sobe', cao: 'corre', gato: 'corre', besteiro: 'corre', rato: 'corre', morcego: 'voa' };
+  const chegadaDe = (i: Inimigo) => {
+    const chefeLike = i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe || i.tipo === 'boneco';
+    if (!apareceu.current.has(i.id)) apareceu.current.set(i.id, t);
+    if (i.estado === 'morto' && !caiuEm.current.has(i.id)) caiuEm.current.set(i.id, t);
+    const jeito = JEITO_DE_CHEGAR[i.gen?.familia ?? i.tipo] ?? 'cai';
+    const k = chefeLike ? 1 : Math.min(1, (t - apareceu.current.get(i.id)!) / 0.6);
+    const m = caiuEm.current.get(i.id);
+    const queda = m === undefined ? 0 : Math.min(1, (t - m) / 1.6);
+    const resto = 1 - k;
+    return {
+      jeito,
+      k,
+      queda,
+      dx: jeito === 'corre' ? -i.dir * resto * 5 : jeito === 'voa' ? -i.dir * resto * 3 : 0,
+      dy: jeito === 'cai' ? resto * resto * 7 : jeito === 'voa' ? resto * 5 : 0,
+      // subindo do chão: cresce de baixo para cima
+      sobe: jeito === 'sobe' ? k : 1,
+      // a queda: some devagar e afunda um pouco no chão no fim
+      opacidade: queda > 0.55 ? Math.max(0, 1 - (queda - 0.55) / 0.45) : 1,
+      afunda: queda > 0.55 ? (queda - 0.55) * 0.8 : 0,
+    };
+  };
   const desenhoInimigo = (i: Inimigo) => {
+    const ch = chegadaDe(i);
     const aviso = i.estado === 'aviso';
     const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
     const apanhou = t - i.apanhouEm < 0.12;
@@ -490,7 +523,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     const avanca = i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ left: emX(i.x + avanca * i.dir), bottom: emY(i.y + anda + cx(i.x)), width: larg(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2), translate: '-50% 0', zIndex: 10 }}>
+      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emX(i.x + avanca * i.dir + ch.dx), bottom: emY(i.y + anda + cx(i.x) + ch.dy - ch.afunda), width: larg(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2), translate: '-50% 0', zIndex: 10 }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
@@ -509,10 +542,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           className={apresenta?.ids.includes(i.id) ? `entrada-${apresenta.estilo}` : undefined}
           style={{
             opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
-            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${1 + preparo * 0.08}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir}deg)`,
+            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
-            filter: i.estado === 'morto' ? 'grayscale(1) brightness(0.5)' : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
+            filter: i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
             translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
@@ -883,6 +916,41 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             return <span key={q.id} className="absolute block aspect-square w-[3.4%] rounded-full" style={{ ...estilo, background: q.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 1.5vmin #ff8a3a' }} />;
           })}
 
+          {/* A CHEGADA E A QUEDA DOS INIMIGOS COMUNS: poeira de quem cai do alto, fumaça de quem sobe do chão, riscos de
+              quem chega correndo; e, na queda, pedaços de engrenagem e uma coluna de fumaça */}
+          {estado.inimigos.map((i) => {
+            const a = apareceu.current.get(i.id);
+            const m = caiuEm.current.get(i.id);
+            const chefeLike = i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe || i.tipo === 'boneco';
+            if (chefeLike || a === undefined) return null;
+            const jeito = JEITO_DE_CHEGAR[i.gen?.familia ?? i.tipo] ?? 'cai';
+            const base = cx(i.x);
+            const partes: ReactNode[] = [];
+            const ida = t - a;
+            if (jeito === 'cai' && ida >= 0.55 && ida < 1)
+              for (const lado of [-1, 1])
+                for (let n = 0; n < 3; n++) {
+                  const k = (ida - 0.55) / 0.45;
+                  partes.push(<span key={`p-${i.id}-${lado}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full bg-[#d8c8a0]" style={{ left: emX(i.x + lado * (0.4 + k * (0.9 + n * 0.5))), bottom: emY(base + Math.sin(k * Math.PI) * (0.3 + n * 0.15)), width: larg(0.5 - n * 0.1), opacity: (1 - k) * 0.8, zIndex: 11 }} />);
+                }
+            if (jeito === 'sobe' && ida < 0.9)
+              for (let n = 0; n < 5; n++) {
+                const k = ida / 0.9;
+                partes.push(<span key={`f-${i.id}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(i.x + (n - 2) * 0.35), bottom: emY(base + k * (0.6 + n * 0.25)), width: larg(0.7 + k * 0.5), background: i.gen?.familia === 'jacare' ? '#4a9ad8aa' : '#3a3044cc', opacity: 1 - k, filter: 'blur(1px)', zIndex: 11 }} />);
+              }
+            if (jeito === 'corre' && ida < 0.6)
+              for (let n = 0; n < 3; n++)
+                partes.push(<span key={`r-${i.id}-${n}`} className="pointer-events-none absolute block h-[0.5vmin] rounded-full bg-white/70" style={{ left: emX(i.x + i.dir * (0.6 + n * 0.3) * -1 - i.dir * (1 - ida / 0.6) * 5), bottom: emY(base + 0.4 + n * 0.35), width: larg(1.2), translate: '-50% 0', opacity: 1 - ida / 0.6, zIndex: 11 }} />);
+            if (m !== undefined && t - m < 1.4) {
+              const morte = t - m;
+              partes.push(<FaiscasAcerto key={`m-${i.id}`} x={emX(i.x)} y={emY(base + 0.9)} idade={morte} dano={20} lado={-i.dir} cor="#b9c2dc" />);
+              for (let n = 0; n < 4; n++) {
+                const k = Math.min(1, morte / 1.4);
+                partes.push(<span key={`mf-${i.id}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full bg-[#5a5a66]" style={{ left: emX(i.x + Math.sin(n * 2.1 + k * 3) * 0.3), bottom: emY(base + 0.6 + k * (1.6 + n * 0.4)), width: larg(0.5 + k * 0.6), opacity: (1 - k) * 0.6, filter: 'blur(1.5px)', zIndex: 12 }} />);
+              }
+            }
+            return partes.length ? <span key={`ch-${i.id}`}>{partes}</span> : null;
+          })}
           {/* O ACERTO: clarão, faíscas para o lado do golpe, pedacinhos de engrenagem e o risco do corte */}
           {estado.eventos
             .filter((ev) => ev.tipo === 'acerto' && t - ev.t < 0.45)

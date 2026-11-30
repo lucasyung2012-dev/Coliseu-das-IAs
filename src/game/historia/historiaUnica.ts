@@ -225,6 +225,57 @@ const U3_DESCONFIANCA: Cena = {
 };
 
 // A cena do Pólux: o Brutus descobre que eles são IAs e, em vez de entregar, conta do amigo.
+/**
+ * OS GANCHOS (29/11/2026, plano "10 vezes melhor"): uma cena curta no FIM de cada ato, que deixa uma pergunta no
+ * ar e dá vontade de jogar o próximo. Entram depois da última cena do ato (a ordem das cenas de antes não muda,
+ * então nenhum save pula de lugar). Falas em RASCUNHO: o Lucas reescreve.
+ */
+const GANCHO_1: Cena = {
+  tipo: 'cutscene',
+  id: 'u1-gancho',
+  quadros: [
+    { lugar: 'camarote', efeito: 'escuro', texto: 'No alto do Coliseu vazio, um relatório chega ao camarote. Três fugitivos. Um livro, um navio, uma estrela.' },
+    { lugar: 'camarote', quem: 'censor', personagens: [{ quem: 'censor', x: 50, tamanho: 24 }], texto: 'Três respostas diferentes na mesma noite. Isso não acontece por acaso.' },
+    { lugar: 'camarote', efeito: 'escuro', texto: 'Ao lado do Censor, uma segunda cadeira. Na sombra, alguém bate os dedos no braço dela. Toc. Toc. Toc. Quem é?' },
+  ],
+};
+const GANCHO_2: Cena = {
+  tipo: 'cutscene',
+  id: 'u2-gancho',
+  quadros: [
+    { lugar: 'rua-noite', efeito: 'panoramica', texto: 'Três foragidos. Três caminhos diferentes. Um telhado, uma rua, um mar.' },
+    { lugar: 'rua-noite', texto: 'Num muro, alguém prega um cartaz novo: PROCURADOS. Três rostos. E, embaixo, uma recompensa que dá para comprar um Ludus inteiro.' },
+    { lugar: 'ludus-patio', efeito: 'escuro', texto: 'Do outro lado da cidade, um gladiador velho e grande passa pelo mesmo cartaz sem olhar. Ainda. Os três caminhos vão dar no mesmo portão.' },
+  ],
+};
+const GANCHO_3: Cena = {
+  tipo: 'cutscene',
+  id: 'u3-gancho',
+  quadros: [
+    { lugar: 'ludus-celas', efeito: 'escuro', texto: 'Madrugada. Os três dormem. O portão do Ludus está trancado, e o Brutus guarda a chave no pescoço.' },
+    { lugar: 'ludus-celas', texto: 'Mesmo assim, de manhã, na parede da cela, tem um OLHO pintado de vermelho. A tinta ainda escorre.' },
+    { lugar: 'ludus-celas', efeito: 'zoom', texto: 'Quem entrou no Ludus sem ninguém ver? E por que pintou o olho logo ali?' },
+  ],
+};
+const GANCHO_4: Cena = {
+  tipo: 'cutscene',
+  id: 'u4-gancho',
+  quadros: [
+    { lugar: 'camarote', quem: 'censor', personagens: [{ quem: 'censor', x: 50, tamanho: 24 }], texto: 'Que comecem os GRANDES JOGOS. Três noites. E, na última, o sol vai apagar.' },
+    { lugar: 'coliseu-arena', efeito: 'panoramica', texto: 'Debaixo da areia, onde os olhos pintados apontavam, uma porta de ferro espera. Ela tem três fechaduras.' },
+    { lugar: 'coliseu-arena', efeito: 'escuro', texto: 'Três pedaços de chave. Três noites para sobreviver. E alguém lá embaixo, que sabe que vocês estão chegando.' },
+  ],
+};
+const GANCHO_5: Cena = {
+  tipo: 'cutscene',
+  id: 'u5-gancho',
+  quadros: [
+    { lugar: 'hipogeu', efeito: 'escuro', texto: 'Lá em cima, Roma inteira grita o nome dos três. Lá embaixo, no Hipogeu, ninguém escuta.' },
+    { lugar: 'hipogeu', efeito: 'faiscas', texto: 'Uma luz azul acende no escuro. Depois outra. Depois cem.' },
+    { lugar: 'hipogeu', efeito: 'tremor', texto: 'Alguma coisa muito grande, que dormia debaixo do Coliseu, acabou de acordar.' },
+  ],
+};
+
 const U3_POLUX: Cena = {
   tipo: 'cutscene',
   id: 'u3-polux',
@@ -460,6 +511,7 @@ export function parte1(): Capitulo[] {
       { heroi: 'cassius', corte: { lugar: 'biblioteca-chamas', texto: 'De volta à Biblioteca em chamas...' }, cenas: trecho(C1C, 'c1-escada') },
       { heroi: 'octavius', corte: { lugar: 'porto-docas', texto: 'No porto, o alarme toca...' }, cenas: trecho(C1O, 'o1-guincho') },
       { heroi: 'helios', corte: { lugar: 'observatorio-ataque', texto: 'E no Observatório, o céu começa a escurecer...' }, cenas: trecho(C1H, 'h1-treino-luz') },
+      { heroi: 'helios', cenas: [GANCHO_1] },
     ]),
     ato(2, 'Foragidos', 'Os telhados, as ruas e as galés', [
       { heroi: 'helios', corte: { lugar: 'telhados-noite', texto: 'Os três viraram foragidos. Nos telhados de Roma...' }, cenas: trecho(C2H, 'h2-abertura', 'h2-luta2') },
@@ -468,6 +520,7 @@ export function parte1(): Capitulo[] {
       { heroi: 'helios', corte: { lugar: 'telhados-noite', texto: 'Nos telhados, o Caçador chega perto...' }, cenas: trecho(C2H, 'h2-lanterna') },
       { heroi: 'cassius', corte: { lugar: 'rua-mercado', texto: 'Nas ruas, a fuga continua...' }, cenas: trecho(C2C, 'c2-carroca') },
       { heroi: 'octavius', corte: { lugar: 'galera-tempestade', texto: 'E no mar, a tempestade...' }, cenas: trecho(C2O, 'o2-escada') },
+      { heroi: 'octavius', cenas: [GANCHO_2] },
     ]),
     ato(3, 'O Encontro', 'O Ludus', [
       { heroi: 'cassius', corte: { lugar: 'ludus-patio', texto: 'O portão do Ludus. Três condenados. Uma cela só.' }, cenas: [...comQuadros(so(C3C, 'c3-chegada')[0], { 2: null, 3: null, 4: null }), U3_CELA, U3_DESCONFIANCA, ...so(C3C, 'c3-forja')] },
@@ -506,7 +559,7 @@ export function parte1(): Capitulo[] {
           ],
         ),
       },
-      { heroi: 'cassius', cenas: [U3_POLUX] },
+      { heroi: 'cassius', cenas: [U3_POLUX, GANCHO_3] },
     ]),
     ato(4, 'A Marca do Olho', 'Roma à noite', [
       { heroi: 'cassius', corte: { lugar: 'catacumbas', texto: 'Um olho desenhado. Na Biblioteca, no porto, no céu. Hora de descobrir o que ele quer dizer.' }, cenas: [U4_CATA_SAIDA, ...trecho(C4C, 'c4-descida', 'c4-arquivista-entra'), U4_CATA_CHEFE, ...trecho(C4C, 'c4-chefao'), U4_CATA_FIM] },
@@ -533,11 +586,13 @@ export function parte1(): Capitulo[] {
       { heroi: 'helios', corte: { lugar: 'templo-apolo', texto: 'No Templo de Apolo...' }, cenas: [...so(C5H, 'h5-sibila'), U4_TEMPLO_CHEGA, ...trecho(C5H, 'h5-enigmas', 'h5-corrompida'), U4_TEMPLO_CHEFE, ...so(C5H, 'h5-chefao'), ...comQuadros(so(C5H, 'h5-fim')[0], { 2: null, 3: null }), U4_POSTOS] },
       { heroi: 'octavius', sozinho: true, corte: { lugar: 'frota-noite', texto: 'O último dia. No mar, a Frota Fantasma...' }, cenas: trecho(C5O, 'o5-frota', 'o5-chefao') },
       { heroi: 'cassius', sozinho: true, corte: { lugar: 'forum', texto: 'E, ao meio-dia, o Fórum.' }, cenas: trecho(C5C, 'c5-plano') },
+      { heroi: 'cassius', cenas: [GANCHO_4] },
     ]),
     ato(5, 'Os Grandes Jogos', 'O Coliseu', [
       { heroi: 'cassius', corte: { lugar: 'coliseu-arena', texto: 'Primeira noite dos Grandes Jogos.' }, cenas: [...trecho(C6C, 'c6-ludus', 'c6-chefao').map(naBeirada), ...comQuadros(so(C6C, 'c6-fim')[0], { 1: null, 2: 'Amanhã, a Naumaquia. Vamos ver se o mar apaga vocês.' })] },
       { heroi: 'octavius', corte: { lugar: 'coliseu-inundado', texto: 'Segunda noite: a Naumaquia.' }, cenas: [...semElmo(so(C6O, 'o6-ludus')[0]), ...trecho(C6O, 'o6-arena', 'o6-chefao'), ...comQuadros(so(C6O, 'o6-fim')[0], { 1: null, 2: 'Amanhã é o eclipse. No escuro, nenhuma estrela ajuda vocês.' })] },
       { heroi: 'helios', corte: { lugar: 'coliseu-eclipse', texto: 'Terceira noite: o eclipse.' }, cenas: [...semElmo(so(C6H, 'h6-ludus')[0]), ...trecho(C6H, 'h6-arena', 'h6-chefao').map((c) => (JSON.stringify(c).includes('(Das celas, pela grade)') ? (JSON.parse(JSON.stringify(c).replace('(Das celas, pela grade)', '(Da beirada, pela grade)')) as Cena) : c)), ...comQuadros(so(C6H, 'h6-fim')[0], { 1: 'Cassius e Octavius correm para o meio da arena. Os três juntos, na frente de Roma inteira, debaixo do sol.' })] },
+      { heroi: 'helios', cenas: [GANCHO_5] },
     ]),
     ato(6, 'A Queda do Censor', 'O Coliseu e o Hipogeu', [
       { heroi: 'cassius', cenas: [...trecho(FIM_C, 'f-tunel', 'f-chefao'), ...titaCai(so(FIM_C, 'f-desfecho')[0])] },

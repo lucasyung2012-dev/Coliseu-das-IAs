@@ -66,7 +66,9 @@ describe('o Encontro (as cenas novas)', () => {
   const ato3 = parte1()[2]!.cenas.map((c) => c.id);
   it('os três desconfiados na cela, a primeira luta juntos, a muralha e o Brutus contando do Pólux', () => {
     expect(ato3).toEqual(expect.arrayContaining(['u3-cela', 'u3-desconfianca', 'u3-estatua', 'u3-trio', 'u3-polux']));
-    expect(ato3[ato3.length - 1]).toBe('u3-polux');
+    // depois do Pólux, só o gancho do fim do ato (29/11/2026)
+    expect(ato3[ato3.length - 2]).toBe('u3-polux');
+    expect(ato3[ato3.length - 1]).toBe('u3-gancho');
     expect(ato3.indexOf('u3-cela')).toBeLessThan(ato3.indexOf('u3-estatua'));
   });
 });

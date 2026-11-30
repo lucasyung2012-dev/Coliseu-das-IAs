@@ -4,6 +4,7 @@ import { HashRouter } from 'react-router-dom';
 import App from './App';
 import { iniciarConta } from './game/conta';
 import { semSelecaoNemZoom } from './ui/semSelecao';
+import { ouvirInstalacao } from './ui/instalar';
 import './styles/index.css';
 import './styles/arcade.css';
 
@@ -12,6 +13,9 @@ iniciarConta();
 
 // Segurar o dedo num botÃ£o nÃ£o seleciona texto nem dÃ¡ zoom (iPad e celular).
 semSelecaoNemZoom();
+
+// O aviso de "instalar como aplicativo" (Chrome/Android) chega cedo: guardamos para o botão das Configurações.
+ouvirInstalacao();
 
 // Funcionar sem internet: depois da primeira visita, o jogo fica guardado no aparelho (public/sw.js).
 // Só no site publicado: no desenvolvimento e nos testes, o service worker atrapalharia.
