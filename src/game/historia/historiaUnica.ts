@@ -551,7 +551,7 @@ export function parte1(): Capitulo[] {
             { quem: 'brutus', texto: 'Agora, a muralha! Trinta bonecos de treino, três faixas. Se uma faixa cair, caem os três.' },
             { quem: 'cassius', texto: 'Eu seguro a de cima, com o escudo.' },
             { quem: 'octavius', texto: 'Eu fico com o meio. Daqui dá para ver tudo.' },
-            { quem: 'helios', texto: 'E eu ilumino a de baixo: lá os bonecos se escondem no escuro. (Agora você controla os três.)' },
+            { quem: 'helios', texto: 'E eu ilumino a de baixo: lá os bonecos se escondem no escuro. (Agora você controla os três: escudo segurando, armadilha no X, clarão quando os olhinhos chegarem perto.)' },
           ],
           [
             { quem: 'brutus', texto: 'Nenhuma faixa caiu. Em trinta anos de Ludus, eu nunca vi isso.' },

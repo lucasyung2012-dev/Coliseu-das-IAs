@@ -60,7 +60,8 @@ import { EscolhaRota } from './EscolhaRota';
 import { MinigameCanhoes, MinigameEstrelas, MinigamePerseguicao } from './MinigamesOctavius';
 import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos } from './MinigamesHelios';
 import { Luneta } from './minigames/Luneta';
-import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre, MinigameTrio } from './MinigamesLudus';
+import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre } from './MinigamesLudus';
+import { MuralhaPalha } from './minigames/MuralhaPalha';
 import { MinigameRevezamento } from './MinigameRevezamento';
 import { DesafioRemar } from './MinigamesMar';
 import { Tempestade } from './minigames/Tempestade';
@@ -949,7 +950,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'corrida') return <MinigameCorrida lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'torre') return <MinigameTorre lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'revezamento') return <MinigameRevezamento lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'trio') return <MinigameTrio lugar={cena.lugar} heroi={heroi} todos={!!save.secreto || timeUnico} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
+  if (cena.desafio === 'trio') return <MuralhaPalha lugar={cena.lugar} heroi={heroi} todos={!!save.secreto || timeUnico} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'remar') return <DesafioRemar lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'tempestade') return <Tempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'telescopio') return <Luneta lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;

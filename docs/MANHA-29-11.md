@@ -543,3 +543,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - A manivela tem embalo: soltou, ainda roda um tiquinho. Tem que soltar um pouco antes do bloco acabar.
 - Medidor de BARULHO no topo: enche com rangido descoberto e esvazia devagar. Cheio: "O PORTO OUVIU!" e tenta de novo.
 - Teclado: segure espaço (ou →). Toque: botão GIRAR grande. Lógica em src/game/historia/minigames/manivela.ts.
+
+## Minigames, lote 4a: a Muralha de Palha (o trio)
+
+- O trio (cap 3, Ludus) virou "A Muralha de Palha": três faixas, 30 bonecos de treino vindo, cada herói com um jeito diferente.
+- Cassius (em cima): o boneco encosta no escudo e empurra. SEGURE até ele cair (barrinha verde). Soltou cedo, a barra vermelha enche e ele passa.
+- Octavius (meio): há uma armadilha marcada com X no chão. Toque quando o boneco pisar no X. Ela demora para armar de novo (apertar sem parar não funciona).
+- Helios (embaixo): a faixa é escura. Só dá para ver os olhinhos piscando. O clarão derruba os bonecos perto, mas precisa recarregar.
+- Cada faixa tem um muro de 3 partes; se uma faixa cair, caem os três. Na história única você joga os três ao mesmo tempo (A, S, D no teclado, ou os três botões). No caminho de um gladiador só, os outros dois jogam sozinhos.
+- As instruções entre parênteses nas falas antes mudaram (rascunho). Lógica em src/game/historia/minigames/trio.ts.

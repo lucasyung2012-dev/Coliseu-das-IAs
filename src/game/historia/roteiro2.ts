@@ -218,7 +218,7 @@ export const CAP3_CASSIUS: Capitulo = {
         { quem: 'brutus', texto: 'A muralha! Trinta bonecos de treino, três faixas. Cada um cuida da sua. Se uma faixa cair, caem os três.' },
         { quem: 'octavius', texto: 'Eu fico com o meio! O meio é o lugar dos planos.', emocao: 'feliz' },
         { quem: 'helios', texto: 'Eu ilumino a faixa de baixo. Os bonecos de lá gostam de se esconder.' },
-        { quem: 'cassius', texto: 'E eu seguro a de cima. Com o escudo, do meu jeito. (Você controla o Cassius: aperte quando o boneco da SUA faixa entrar na zona.)' },
+        { quem: 'cassius', texto: 'E eu seguro a de cima. Com o escudo, do meu jeito. (Você controla o Cassius: segure o ESCUDO até o boneco cair.)' },
       ],
       depois: [
         { quem: 'brutus', texto: '...' },
@@ -2356,7 +2356,7 @@ export const CAP3_OCTAVIUS: Capitulo = {
         { quem: 'brutus', texto: 'A muralha! Trinta bonecos de treino, três faixas. Cada um cuida da sua. Se uma faixa cair, caem os três.' },
         { quem: 'cassius', texto: 'Eu seguro a de cima, com o escudo.' },
         { quem: 'helios', texto: 'Eu ilumino a de baixo. Os bonecos de lá gostam de se esconder no escuro.' },
-        { quem: 'octavius', texto: 'E eu fico com o meio! O meio é o lugar dos planos. (Você controla o Octavius: derrube os bonecos da faixa do meio.)' },
+        { quem: 'octavius', texto: 'E eu fico com o meio! O meio é o lugar dos planos. (Você controla o Octavius: dispare a armadilha quando o boneco pisar no X.)' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Três jeitos diferentes. E nenhuma faixa caiu. Em trinta anos de Ludus, eu nunca vi isso.' },

@@ -1,0 +1,150 @@
+/**
+ * A MURALHA DE PALHA (o "trio", Cap. 3 no Ludus; refeito em 03/12/2026). Antes eram 3 botões
+ * iguais. Agora são três faixas de bonecos de treino vindo da direita, e cada herói tem um jeito:
+ *  - CASSIUS (em cima): o boneco encosta no escudo e empurra. SEGURE até ele cair.
+ *    Soltou cedo, ele vai empurrando; empurrou demais, passa.
+ *  - OCTAVIUS (meio): há uma armadilha marcada no chão (o X). TOQUE quando o boneco pisar
+ *    no X. A armadilha demora para armar de novo.
+ *  - HELIOS (embaixo): a faixa é escura; os bonecos só aparecem com o clarão. TOQUE para o
+ *    clarão: derruba os bonecos perto. O clarão tem recarga, e só dá para ver os olhinhos.
+ * Cada faixa aguenta 3 bonecos passando. Se uma cair, caem os três.
+ * Quando você não controla uma faixa, o companheiro joga ela sozinho (sem errar).
+ */
+
+export type Heroi = 'cassius' | 'octavius' | 'helios';
+export const FAIXAS: Heroi[] = ['cassius', 'octavius', 'helios'];
+
+export const FIM = 6; // o boneco que chega aqui passou
+export const ESCUDO = 18; // onde o boneco encosta no escudo do Cassius
+export const SEGURAR_DURA = 0.55;
+export const EMPURRA_DURA = 1.3;
+export const ARMADILHA: [number, number] = [30, 42];
+export const ARMA_DE_NOVO = 0.7;
+export const CLARAO_ALCANCE = 46;
+export const CLARAO_RECARGA = 1.4;
+export const MURO = 3;
+
+export interface Boneco {
+  id: number;
+  faixa: number;
+  x: number;
+  vel: number;
+  /** Cassius: segurando / empurrando */
+  contato: number;
+  empurrao: number;
+}
+
+/** Os 30 bonecos: quando entram e em que faixa (cada vez mais juntos). */
+export const ENTRADAS: { t: number; faixa: number; vel: number }[] = (() => {
+  const out: { t: number; faixa: number; vel: number }[] = [];
+  const ordem = [0, 1, 2, 1, 0, 2, 2, 0, 1, 0, 1, 2, 1, 2, 0, 0, 2, 1, 2, 1, 0, 1, 0, 2, 0, 2, 1, 2, 0, 1];
+  let t = 2;
+  ordem.forEach((faixa, k) => {
+    out.push({ t, faixa, vel: 15 + k * 0.45 });
+    // às vezes dois quase juntos em faixas diferentes (aí tem que dar conta dos dois)
+    t += k % 5 === 4 ? 0.5 : Math.max(1.1, 2.4 - k * 0.045);
+  });
+  return out;
+})();
+
+export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo';
+
+export interface Jogo {
+  t: number;
+  bonecos: Boneco[];
+  prox: number;
+  muros: number[];
+  derrubados: number;
+  armadilhaPronta: number; // quando pode de novo
+  armadilhaT: number; // quando disparou (para o desenho)
+  claraoPronto: number;
+  claraoT: number;
+  avisos: { tipo: Aviso; t: number; faixa: number; x?: number }[];
+  fim: 'ganhou' | 'perdeu' | null;
+}
+
+export function novoJogo(): Jogo {
+  return { t: 0, bonecos: [], prox: 0, muros: [MURO, MURO, MURO], derrubados: 0, armadilhaPronta: 0, armadilhaT: -9, claraoPronto: 0, claraoT: -9, avisos: [], fim: null };
+}
+
+export interface Entrada {
+  /** Cassius: segurando o escudo */
+  escudo: boolean;
+  /** Octavius: tocou na armadilha neste quadro */
+  armadilha: boolean;
+  /** Helios: tocou no clarão neste quadro */
+  clarao: boolean;
+}
+
+/** O que o companheiro faria (joga sem errar) numa faixa que você não controla. */
+export function automatico(j: Jogo, faixa: number): Partial<Entrada> {
+  const bs = j.bonecos.filter((b) => b.faixa === faixa);
+  if (faixa === 0) return { escudo: bs.some((b) => b.x <= ESCUDO + 0.5) };
+  if (faixa === 1) return { armadilha: j.t >= j.armadilhaPronta && bs.some((b) => b.x >= ARMADILHA[0] + 2 && b.x <= ARMADILHA[1] - 2) };
+  return { clarao: j.t >= j.claraoPronto && bs.some((b) => b.x < CLARAO_ALCANCE - 8) };
+}
+
+export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
+  if (j0.fim) return j0;
+  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
+  const avisar = (tipo: Aviso, faixa: number, x?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, faixa, x }]);
+
+  while (j.prox < ENTRADAS.length && j.t >= ENTRADAS[j.prox]!.t) {
+    const e = ENTRADAS[j.prox]!;
+    j.bonecos = [...j.bonecos, { id: j.prox, faixa: e.faixa, x: 100, vel: e.vel, contato: 0, empurrao: 0 }];
+    j.prox++;
+  }
+
+  const derrubar = new Set<number>();
+  const passaram: Boneco[] = [];
+
+  // Octavius: a armadilha
+  if (ent.armadilha && j.t >= j.armadilhaPronta) {
+    j.armadilhaPronta = j.t + ARMA_DE_NOVO;
+    j.armadilhaT = j.t;
+    const pegos = j.bonecos.filter((b) => b.faixa === 1 && b.x >= ARMADILHA[0] && b.x <= ARMADILHA[1]);
+    pegos.forEach((b) => derrubar.add(b.id));
+    avisar(pegos.length ? 'armadilha' : 'errou', 1);
+  }
+  // Helios: o clarão
+  if (ent.clarao && j.t >= j.claraoPronto) {
+    j.claraoPronto = j.t + CLARAO_RECARGA;
+    j.claraoT = j.t;
+    const pegos = j.bonecos.filter((b) => b.faixa === 2 && b.x < CLARAO_ALCANCE);
+    pegos.forEach((b) => derrubar.add(b.id));
+    avisar(pegos.length ? 'clarao' : 'errou', 2);
+  }
+
+  j.bonecos = j.bonecos.map((b0) => {
+    const b = { ...b0 };
+    if (b.faixa === 0 && b.x <= ESCUDO) {
+      b.x = ESCUDO;
+      if (ent.escudo) {
+        b.contato += dt;
+        if (b.contato >= SEGURAR_DURA) derrubar.add(b.id);
+      } else {
+        b.empurrao += dt;
+        b.contato = Math.max(0, b.contato - dt * 2);
+        if (b.empurrao >= EMPURRA_DURA) passaram.push(b);
+      }
+    } else {
+      b.x -= b.vel * dt;
+      if (b.x <= FIM) passaram.push(b);
+    }
+    return b;
+  });
+
+  for (const b of passaram) {
+    if (derrubar.has(b.id)) continue;
+    j.muros = j.muros.map((m, k) => (k === b.faixa ? m - 1 : m));
+    avisar('passou', b.faixa);
+  }
+  for (const b of j.bonecos) if (derrubar.has(b.id)) avisar('derrubou', b.faixa, b.x);
+  j.derrubados += j.bonecos.filter((b) => derrubar.has(b.id)).length;
+  const fora = new Set([...derrubar, ...passaram.map((b) => b.id)]);
+  j.bonecos = j.bonecos.filter((b) => !fora.has(b.id));
+
+  if (j.muros.some((m) => m <= 0)) j.fim = 'perdeu';
+  else if (j.prox >= ENTRADAS.length && j.bonecos.length === 0) j.fim = 'ganhou';
+  return j;
+}
