@@ -23,6 +23,50 @@ const ALTO = 80;
 const px = (x: number) => ESQ + (x / LARGURA) * (DIR - ESQ);
 const py = (y: number) => BAIXO + (y / ALCAPAO.y) * (ALTO - BAIXO);
 const ALTURA_PRAT = (1 / ALCAPAO.y) * (ALTO - BAIXO);
+/** O livro que a mão mostra no começo: o dourado mais baixo. */
+const DICA = LIVROS.filter((l) => l.tipo === 'ouro').sort((a, b) => a.r - b.r)[0]!;
+
+/**
+ * A dica do "perdeu", desenhada: à esquerda, a estante com o fogo embaixo e a mão no livro de baixo
+ * (bom); à direita, o Cassius no ponto que pisca com a brasa caindo (ruim).
+ */
+function DicaDesenhada() {
+  const prat = (bottom: string) => <div className="absolute inset-x-0 h-[6%] bg-[#7a4a26]" style={{ bottom }} />;
+  const livro = (left: string, bottom: string, cor: string) => <div className="absolute h-[18%] w-[12%] rounded-sm" style={{ left, bottom, background: cor, boxShadow: '0 0 0 1px #140c08' }} />;
+  return (
+    <div className="flex items-stretch gap-3" aria-label="Dica: salve primeiro os livros de baixo, e fique longe do ponto que pisca">
+      <div className="pixel-box relative h-24 w-28 overflow-hidden bg-[#3a2416] sm:h-28 sm:w-32">
+        {prat('22%')}
+        {prat('52%')}
+        {prat('82%')}
+        {livro('18%', '28%', '#ffd04a')}
+        {livro('55%', '28%', '#3a6a9a')}
+        {livro('30%', '58%', '#a83a2a')}
+        {livro('62%', '88%', '#4a8a3a')}
+        <div className="absolute inset-x-0 bottom-0 h-[22%]" style={{ background: 'linear-gradient(to top, #ff5014, #ffb03a)' }} />
+        <div className="marchar absolute left-[22%] top-[60%] w-[26%]">
+          <Icone nome="mao" className="w-full" />
+        </div>
+        <span className="absolute right-1 top-1 w-[22%]">
+          <Icone nome="check" className="w-full" />
+        </span>
+      </div>
+      <div className="pixel-box relative h-24 w-28 overflow-hidden bg-[#3a2416] sm:h-28 sm:w-32">
+        {prat('22%')}
+        <div className="piscar-suave absolute left-[25%] h-[30%] w-[50%] rounded-full" style={{ bottom: '28%', background: 'rgba(255,90,40,0.5)', boxShadow: '0 0 0 2px #ff6a3a' }} />
+        <div className="absolute bottom-[28%] left-[34%] w-[32%]">
+          <Retrato quem="cassius" />
+        </div>
+        <div className="absolute left-[38%] top-[6%] w-[24%]">
+          <Icone nome="brasa" className="w-full" />
+        </div>
+        <span className="absolute right-1 top-1 w-[22%]">
+          <Icone nome="xis" className="w-full" />
+        </span>
+      </div>
+    </div>
+  );
+}
 
 export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois?: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
@@ -193,13 +237,18 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                 />
               )}
             </div>
-            {etapa === 'jogo' && j.t < 4 && (
-              <p className="pointer-events-none absolute inset-x-0 bottom-[2%] z-[6] text-center font-pixel text-[9px] text-white drop-shadow sm:text-[11px]">TOQUE NUM LIVRO. COMECE PELOS DE BAIXO!</p>
+            {/* a dica do começo, sem texto: a mão toca no livro dourado de baixo */}
+            {etapa === 'jogo' && j.salvos.length === 0 && j.carregando === null && j.alvo === null && (
+              <div className="pointer-events-none absolute z-[6] -translate-x-1/2" style={{ left: `${px(DICA.c) + 2}%`, bottom: `${py(DICA.r) - ALTURA_PRAT * 0.4}%`, width: '5%', minWidth: '1.6rem' }} aria-hidden>
+                <div className="marchar">
+                  <Icone nome="mao" className="w-full" />
+                </div>
+              </div>
             )}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a]">{motivo}</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: o fogo come de baixo para cima. Salve primeiro os livros de baixo e não pegue livro perto do ponto que pisca.</p>
+                <DicaDesenhada />
                 <button
                   type="button"
                   autoFocus

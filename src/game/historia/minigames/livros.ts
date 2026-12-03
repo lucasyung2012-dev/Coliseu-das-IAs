@@ -42,11 +42,11 @@ export const RAIO_BRASA = 0.75;
 export const BRASAS: { t: number; r: number; c: number }[] = (() => {
   const out: { t: number; r: number; c: number }[] = [];
   const ordem = [1, 2, 3, 1, 2, 4, 3, 2, 4, 3, 4, 4, 3, 4, 4, 4];
-  ordem.forEach((r, k) => out.push({ t: 4 + k * 3.2, r, c: 0.6 + ((k * 2.3) % 4.8) }));
+  ordem.forEach((r, k) => out.push({ t: 7 + k * 3.2, r, c: 0.6 + ((k * 2.3) % 4.8) }));
   return out;
 })();
 
-export const FOGO_INICIO = 5; // segundos antes do fogo começar a subir
+export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma: dá tempo de ver e pensar)
 export const fogo = (t: number) => (t - FOGO_INICIO) / POR_PRATELEIRA - 0.3; // até onde o fogo chegou (em prateleiras)
 export const queimada = (r: number, t: number) => fogo(t) >= r + 0.35;
 export const tremendo = (r: number, t: number) => !queimada(r, t) && fogo(t) >= r - 0.45;

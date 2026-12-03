@@ -193,7 +193,11 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     return () => ro.disconnect();
   }, [etapa]);
 
-  const diametro = Math.min(tela.w * 0.86, tela.h * 0.88);
+  // o mapa e a Lumen ficam numa coluna à esquerda; a lente fica no centro do resto (não embaixo deles)
+  const coluna = Math.min(150, Math.max(84, tela.w * 0.19));
+  const larguraLivre = tela.w - coluna;
+  const diametro = Math.min(larguraLivre * 0.94, tela.h * 0.92);
+  const centroX = coluna + larguraLivre / 2; // em pixels, onde fica o centro da lente
   const escala = diametro / (2 * LENTE); // pixels por unidade do céu
   const pedirDica = () => {
     if (jogoRef.current.t - dica < 6) return;
@@ -278,7 +282,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   const alvo = ALVOS[Math.min(jogo.achados, ALVOS.length - 1)]!;
   const nomeAlvo = GRUPOS.find((g) => g.id === alvo)!.nome;
   const focoProg = jogo.foco?.prog ?? 0;
-  const vb = `${jogo.cx - tela.w / 2 / escala} ${jogo.cy - tela.h / 2 / escala} ${tela.w / escala} ${tela.h / escala}`;
+  const vb = `${jogo.cx - centroX / escala} ${jogo.cy - tela.h / 2 / escala} ${tela.w / escala} ${tela.h / escala}`;
   const r = LENTE;
   const dir = direcaoDoAlvo(jogo);
 
@@ -301,7 +305,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
-          A LUNETA · {Math.min(jogo.achados + 1, ALVOS.length)}/{ALVOS.length} · ACHE {nomeAlvo}
+          A LUNETA - {Math.min(jogo.achados + 1, ALVOS.length)}/{ALVOS.length} - ACHE {nomeAlvo}
         </p>
         <span className="inline-flex shrink-0 items-center gap-1" aria-label={`Falta ${Math.round(noite * 100)}% da noite`}>
           <Icone nome="lua" className="inline-block w-3.5 align-middle" />
@@ -386,35 +390,37 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
                 </g>
               )}
             </svg>
-            {/* o mapa do Helios (a constelação da vez) */}
-            <div className="pointer-events-none absolute left-2 top-12 z-[6] flex w-[min(22%,7rem)] flex-col items-center rounded border-2 border-[#5a3418] bg-[#e8d3a0] p-1 shadow-[0_3px_0_#140c08]">
-              <span className="font-pixel text-[6px] text-[#5a3418] sm:text-[7px]">O MAPA</span>
-              <div className="aspect-square w-full">
-                <DesenhoDoMapa id={alvo} />
+            {/* a coluna da esquerda: o mapa do Helios (a constelação da vez) e a Lumen */}
+            <div className="pointer-events-none absolute bottom-2 left-2 top-2 z-[6] flex flex-col items-center justify-between gap-2" style={{ width: coluna - 12 }}>
+              <div className="flex w-full flex-col items-center gap-1 rounded border-2 border-[#5a3418] bg-[#e8d3a0] p-1 shadow-[0_3px_0_#140c08]" aria-label={`O mapa: ${nomeAlvo}`}>
+                <div className="aspect-square w-full max-w-[7rem]">
+                  <DesenhoDoMapa id={alvo} />
+                </div>
+                <span className="inline-flex gap-1" aria-label={`${jogo.achados} de ${ALVOS.length} achadas`}>
+                  {ALVOS.map((id, k) => (
+                    <span key={id} className={k < jogo.achados ? '' : 'opacity-30 grayscale'}>
+                      <Icone nome="estrela" className="block w-4 sm:w-5" />
+                    </span>
+                  ))}
+                </span>
               </div>
-              <span className="text-center font-pixel text-[7px] text-[#2a1a40] sm:text-[8px]">{nomeAlvo}</span>
-              <span className="mt-0.5 inline-flex gap-0.5">
-                {ALVOS.map((id, k) => (
-                  <span key={id} className={`block h-1.5 w-3 rounded-sm ${k < jogo.achados ? 'bg-[#c8862a]' : 'bg-[#5a3418]/30'}`} />
-                ))}
-              </span>
+              <button
+                type="button"
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={pedirDica}
+                aria-label="Pedir dica para a Lumen"
+                className="pointer-events-auto flex w-[80%] max-w-[5.5rem] flex-col items-center rounded-lg border-2 border-[#5a8aa0] bg-black/50 p-1"
+              >
+                <div className={mostrandoDica || achouAgora ? 'pulos-vitoria' : 'respirar'}>
+                  <Retrato quem="lumen" />
+                </div>
+                <span className="font-pixel text-[9px] text-[#9fe8ff]">DICA{!toque && ' (L)'}</span>
+              </button>
             </div>
-            {/* a Lumen no canto */}
-            <button
-              type="button"
-              onPointerDown={(ev) => ev.stopPropagation()}
-              onClick={pedirDica}
-              aria-label="Pedir dica para a Lumen"
-              className="absolute bottom-2 right-2 z-[6] flex w-[min(16%,5.5rem)] flex-col items-center rounded-lg border-2 border-[#5a8aa0] bg-black/50 p-1"
-            >
-              <div className={mostrandoDica || achouAgora ? 'pulos-vitoria' : 'respirar'}>
-                <Retrato quem="lumen" />
-              </div>
-              <span className="font-pixel text-[7px] text-[#9fe8ff]">DICA{!toque && ' (L)'}</span>
-            </button>
             {(achouAgora || falsaAgora || nuvemAgora || mostrandoDica) && (
               <p
-                className={`pointer-events-none absolute left-1/2 top-[8%] z-[7] max-w-[80%] -translate-x-1/2 rounded px-2 py-1 text-center font-pixel text-[9px] sm:text-[10px] ${
+                style={{ left: centroX }}
+                className={`pointer-events-none absolute top-[8%] z-[7] max-w-[70%] -translate-x-1/2 rounded px-2 py-1 text-center font-pixel text-[9px] sm:text-[10px] ${
                   achouAgora ? 'bg-black/70 text-[#ffe08a]' : falsaAgora ? 'bg-[#3a1010]/85 text-[#ffb0a0]' : 'bg-black/70 text-[#9fe8ff]'
                 }`}
               >
@@ -452,7 +458,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
         )}
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Arraste o céu ou use setas · pare em cima e segure parado para focar · L pede dica</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Arraste o céu ou use setas - pare em cima e segure parado para focar - L pede dica</p>}
     </div>
   );
 }

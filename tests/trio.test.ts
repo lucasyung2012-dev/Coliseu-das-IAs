@@ -26,4 +26,15 @@ describe('A muralha de palha', () => {
     for (let k = 0; k < 30 * 120 && !j.fim; k++) j = passo(j, { ...todos(j), armadilha: k % 2 === 0 }, DT);
     expect(j.muros[1]).toBeLessThan(3);
   });
+  it('apertar S e D sem parar (a cada 0,25 s) perde: errar enrosca a armadilha e cansa o Helios', () => {
+    let j = novoJogo();
+    for (let k = 0; k < 30 * 120 && !j.fim; k++) j = passo(j, { ...automatico(j, 0), escudo: automatico(j, 0).escudo ?? false, armadilha: k % 8 === 0, clarao: k % 8 === 4 }, DT);
+    expect(j.fim).toBe('perdeu');
+  });
+  it('segurar o escudo o tempo todo cansa o Cassius e a faixa de cima cai', () => {
+    let j = novoJogo();
+    for (let k = 0; k < 30 * 120 && !j.fim; k++) j = passo(j, { ...todos(j), escudo: true }, DT);
+    expect(j.fim).toBe('perdeu');
+    expect(j.muros[0]).toBe(0);
+  });
 });

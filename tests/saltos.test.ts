@@ -38,6 +38,16 @@ describe('Os Saltos do Helios', () => {
     });
   }
 
+  it('segurar sempre o mesmo tempo não passa: cada vão pede uma força', () => {
+    for (const nivel of [1, 2, 3]) {
+      for (let hold = 0.1; hold < 2.5; hold += 0.05) {
+        let j = novoJogo(nivel);
+        for (let k = 0; k < 60 * 120 && !j.fim && j.vidas === 3; k++) j = passo(j, j.carga !== null ? j.carga < hold : pronto(j), DT);
+        expect(j.telhado).toBeLessThan(5);
+      }
+    }
+  });
+
   it('pulo fraco cai no vão e tira um coração', () => {
     let j = novoJogo(1);
     j = passo(j, true, 0.05);

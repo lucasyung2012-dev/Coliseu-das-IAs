@@ -28,17 +28,18 @@ export const ANDA = 2.4; // velocidade andando até a beira
 const T = (x: number, w: number, y = 0, extra: Partial<Telhado> = {}): Telhado => ({ x, w, y, ...extra });
 
 export const NIVEIS: Record<number, Telhado[]> = {
-  1: [T(0, 4), T(6, 4, 0.3), T(12.5, 3.5, -0.2), T(18.5, 3, 0.4), T(24.5, 3.5), T(31, 2.5, 0.5), T(36, 3, -0.3), T(42, 2.5, 0.2), T(48, 4)],
+  // vãos bem diferentes (curto, longo, curtinho...) e telhados estreitos: um pulo igual para todos não passa
+  1: [T(0, 4), T(5.45, 3, 0.3), T(12.3, 2, -0.2), T(15.45, 1.6, 0.4), T(19.7, 2.4), T(26.95, 1.8, 0.5), T(30.4, 1.4, -0.3), T(35.45, 2.2, 0.2), T(39.9, 4)],
   2: [
     T(0, 4, 0, { vento: 0.6 }),
-    T(7, 3.5, 0.3, { vento: -0.5 }),
-    T(13, 3, -0.2, { vento: 0.9 }),
-    T(20.5, 2.5, 0.4, { vento: -0.9 }),
-    T(26, 3, 0, { vento: 0.3 }),
-    T(33, 2.2, 0.5, { vento: -0.7 }),
-    T(38.5, 2.5, -0.3, { vento: 1 }),
-    T(46, 2.2, 0.2, { vento: -0.4 }),
-    T(52, 4),
+    T(6.49, 2.6, 0.3, { vento: -0.5 }),
+    T(12.64, 2, -0.2, { vento: 0.9 }),
+    T(17.15, 1.8, 0.4, { vento: -0.9 }),
+    T(20.74, 1.6, 0, { vento: 0.3 }),
+    T(27.41, 2, 0.5, { vento: -0.7 }),
+    T(30.28, 1.5, -0.3, { vento: 1 }),
+    T(36.63, 1.8, 0.2, { vento: -0.4 }),
+    T(41.92, 4),
   ],
   3: [
     T(0, 4, 0, { vento: 0.4 }),

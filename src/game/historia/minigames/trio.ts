@@ -8,6 +8,9 @@
  *  - HELIOS (embaixo): a faixa é escura; os bonecos só aparecem com o clarão. TOQUE para o
  *    clarão: derruba os bonecos perto. O clarão tem recarga, e só dá para ver os olhinhos.
  * Cada faixa aguenta 3 bonecos passando. Se uma cair, caem os três.
+ * ERRAR CUSTA (03/12/2026): armadilha disparada no vazio enrosca (demora muito mais para armar);
+ * clarão no vazio cansa o Helios (recarga longa); e o escudo do Cassius tem fôlego: segurar o
+ * tempo todo cansa o braço, e o escudo cai até ele recuperar.
  * Quando você não controla uma faixa, o companheiro joga ela sozinho (sem errar).
  */
 
@@ -20,8 +23,16 @@ export const SEGURAR_DURA = 0.55;
 export const EMPURRA_DURA = 1.3;
 export const ARMADILHA: [number, number] = [30, 42];
 export const ARMA_DE_NOVO = 0.7;
+/** armadilha disparada sem boneco no X: a corda enrosca */
+export const ARMA_ENROSCOU = 2.2;
 export const CLARAO_ALCANCE = 46;
 export const CLARAO_RECARGA = 1.4;
+/** clarão no vazio: o Helios fica ofuscado */
+export const CLARAO_CANSOU = 3;
+/** o fôlego do escudo: gasta segurando, volta solto; zerou, o escudo cai até voltar a VOLTA_ESCUDO */
+export const FOLEGO_GASTA = 0.55;
+export const FOLEGO_VOLTA = 0.45;
+export const VOLTA_ESCUDO = 0.9;
 export const MURO = 3;
 
 export interface Boneco {
@@ -47,7 +58,7 @@ export const ENTRADAS: { t: number; faixa: number; vel: number }[] = (() => {
   return out;
 })();
 
-export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo';
+export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo' | 'cansou';
 
 export interface Jogo {
   t: number;
@@ -59,12 +70,15 @@ export interface Jogo {
   armadilhaT: number; // quando disparou (para o desenho)
   claraoPronto: number;
   claraoT: number;
+  /** o fôlego do Cassius (0 a 1) e se o escudo caiu de cansaço */
+  folego: number;
+  cansado: boolean;
   avisos: { tipo: Aviso; t: number; faixa: number; x?: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
 export function novoJogo(): Jogo {
-  return { t: 0, bonecos: [], prox: 0, muros: [MURO, MURO, MURO], derrubados: 0, armadilhaPronta: 0, armadilhaT: -9, claraoPronto: 0, claraoT: -9, avisos: [], fim: null };
+  return { t: 0, bonecos: [], prox: 0, muros: [MURO, MURO, MURO], derrubados: 0, armadilhaPronta: 0, armadilhaT: -9, claraoPronto: 0, claraoT: -9, folego: 1, cansado: false, avisos: [], fim: null };
 }
 
 export interface Entrada {
@@ -100,26 +114,39 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   // Octavius: a armadilha
   if (ent.armadilha && j.t >= j.armadilhaPronta) {
-    j.armadilhaPronta = j.t + ARMA_DE_NOVO;
     j.armadilhaT = j.t;
     const pegos = j.bonecos.filter((b) => b.faixa === 1 && b.x >= ARMADILHA[0] && b.x <= ARMADILHA[1]);
+    j.armadilhaPronta = j.t + (pegos.length ? ARMA_DE_NOVO : ARMA_ENROSCOU);
     pegos.forEach((b) => derrubar.add(b.id));
     avisar(pegos.length ? 'armadilha' : 'errou', 1);
   }
   // Helios: o clarão
   if (ent.clarao && j.t >= j.claraoPronto) {
-    j.claraoPronto = j.t + CLARAO_RECARGA;
     j.claraoT = j.t;
     const pegos = j.bonecos.filter((b) => b.faixa === 2 && b.x < CLARAO_ALCANCE);
+    j.claraoPronto = j.t + (pegos.length ? CLARAO_RECARGA : CLARAO_CANSOU);
     pegos.forEach((b) => derrubar.add(b.id));
     avisar(pegos.length ? 'clarao' : 'errou', 2);
   }
+
+  // Cassius: o fôlego do escudo
+  if (j.cansado) {
+    j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
+    if (j.folego >= VOLTA_ESCUDO) j.cansado = false;
+  } else if (ent.escudo) {
+    j.folego = Math.max(0, j.folego - FOLEGO_GASTA * dt);
+    if (j.folego <= 0) {
+      j.cansado = true;
+      avisar('cansou', 0);
+    }
+  } else j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
+  const escudo = ent.escudo && !j.cansado;
 
   j.bonecos = j.bonecos.map((b0) => {
     const b = { ...b0 };
     if (b.faixa === 0 && b.x <= ESCUDO) {
       b.x = ESCUDO;
-      if (ent.escudo) {
+      if (escudo) {
         b.contato += dt;
         if (b.contato >= SEGURAR_DURA) derrubar.add(b.id);
       } else {
