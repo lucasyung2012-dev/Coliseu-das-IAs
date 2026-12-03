@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { HudContexto } from './HudJogo';
+import { AlbumRoma, GladiadoresDoSave, MissoesDoSave } from './AlbumRoma';
 import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
@@ -383,6 +384,7 @@ export default function ColiseuHistoria() {
             <HudContexto.Provider
               value={{
                 registrar: registrarHud,
+                oculto: pausado || mapaAberto || ludusAberto || !!ruas || !!passeio,
                 abrirMenu: () => {
                   desbloquear();
                   tocar('clique');
@@ -414,6 +416,9 @@ export default function ColiseuHistoria() {
                 <LinhaDoTempo saves={(p.historia ?? []).filter((s) => !s.unica)} segredos={p.historiaSegredos} />
               ) : undefined
             }
+            missoes={save?.unica ? <MissoesDoSave save={save} /> : undefined}
+            gladiadores={save?.unica ? <GladiadoresDoSave save={save} /> : undefined}
+            album={save?.unica ? <AlbumRoma save={save} /> : undefined}
             onContinuar={() => setPausado(false)}
             onSaves={() => {
               setPausado(false);

@@ -245,3 +245,16 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - **MENU e minimapa dentro da tela** (`HudJogo.tsx`): cada tela de jogo (luta, mapa aberto, fases, chefões no mapa, conversas, cenas e minigames) mostra o MENU num canto e o minimapa no outro; a barra de fora some. Na luta, só o desenho de pausa, entre a vida do herói e o contador. Nas cenas, AUTO e PULAR foram para a faixa preta de baixo.
 - **Menu de pausa em cartões** (`Pausa.tsx`): CONTINUAR em cima e cartões com desenho (Mapa de Roma, Salvar, Controles, Opções, Saves, Início).
 - A proposta do novo mundo aberto está em [VISAO-MUNDO-ABERTO.md](VISAO-MUNDO-ABERTO.md).
+
+## O Álbum de Roma, as Missões e os Gladiadores no menu (03/12/2026)
+
+- **Menu com 9 cartões:** Mapa de Roma, Missões, Gladiadores, Álbum, Salvar, Controles, Opções, Saves e Início (as três páginas novas só na história única).
+- **Álbum de Roma** (`AlbumRoma.tsx`), tudo tirado do save:
+  - quem você conheceu (retrato, nome e uma frase; quem falta aparece como "?"). As frases são **rascunho** para o Lucas reescrever;
+  - chefões vencidos, com a melhor nota da plateia;
+  - objetos: os pedaços da chave, o elmo do Brutus, o que o ferreiro fez e as peças raras;
+  - segredos de Roma (segredos, pedidos e foragidos achados);
+  - lembranças que o Brutus já comentou.
+- **Missões:** o ato de agora (nome, lugar e quanto falta) e a lista dos atos (feito, agora e os que faltam, com "???").
+- **Gladiadores:** vida, força, defesa e carisma; os três de corpo inteiro com a peça que vestem, defesa, esquiva, especial, nível da forja e emblemas.
+- Com o menu ou o mapa aberto, o MENU e o minimapa de dentro da tela somem.

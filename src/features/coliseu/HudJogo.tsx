@@ -14,6 +14,8 @@ export interface Hud {
   abrirMenu: () => void;
   abrirMapa?: () => void;
   mini?: ReactNode;
+  /** Algo abriu por cima (o menu, o mapa grande, o Ludus): o HUD some, mas a barra de fora continua escondida. */
+  oculto?: boolean;
 }
 export const HudContexto = createContext<Hud | null>(null);
 
@@ -21,7 +23,7 @@ export function HudNoQuadro({ luta = false }: { luta?: boolean }) {
   const hud = useContext(HudContexto);
   const registrar = hud?.registrar;
   useEffect(() => registrar?.(), [registrar]);
-  if (!hud) return null;
+  if (!hud || hud.oculto) return null;
   return (
     <>
       <button

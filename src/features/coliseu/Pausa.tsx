@@ -14,10 +14,25 @@ import Icone from '@/ui/pixel/Icones';
 export const PausaContexto = createContext(false);
 export const usePausado = () => useContext(PausaContexto);
 
-type Aba = 'menu' | 'controles' | 'opcoes' | 'mapa';
+type Aba = 'menu' | 'controles' | 'opcoes' | 'mapa' | 'missoes' | 'gladiadores' | 'album';
 
 /** O menu de pausa. O Mapa de Roma mora aqui dentro (22/11/2026): é por ele que se vê onde a história está. */
-export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => void; onSaves: () => void; mapa?: ReactNode }) {
+export function MenuPausa({
+  onContinuar,
+  onSaves,
+  mapa,
+  missoes,
+  gladiadores,
+  album,
+}: {
+  onContinuar: () => void;
+  onSaves: () => void;
+  mapa?: ReactNode;
+  /** As páginas novas do menu (03/12/2026): só na história única. */
+  missoes?: ReactNode;
+  gladiadores?: ReactNode;
+  album?: ReactNode;
+}) {
   const [aba, setAba] = useState<Aba>('menu');
   const [vozes, setVozes] = useState(() => vozesEstaoLigadas());
   const [acao, setAcao] = useState(() => lutaAcaoLigada());
@@ -47,9 +62,9 @@ export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => v
   );
   return (
     <div className="menu-pausa fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Menu de pausa">
-      <div className={`flex w-full ${aba === 'mapa' ? 'max-h-[92vh] max-w-3xl overflow-y-auto' : aba === 'menu' ? 'max-h-[94vh] max-w-md overflow-y-auto' : 'max-w-sm'} flex-col gap-3 border-4 border-[#c8962a] bg-[linear-gradient(180deg,#2a1a10,#120806)] p-4 shadow-[0_0_40px_rgba(242,193,78,0.25)]`}>
+      <div className={`flex w-full ${aba === 'mapa' || aba === 'album' || aba === 'missoes' || aba === 'gladiadores' ? 'max-h-[92vh] max-w-3xl overflow-y-auto' : aba === 'menu' ? 'max-h-[94vh] max-w-md overflow-y-auto' : 'max-w-sm'} flex-col gap-3 border-4 border-[#c8962a] bg-[linear-gradient(180deg,#2a1a10,#120806)] p-4 shadow-[0_0_40px_rgba(242,193,78,0.25)]`}>
         <p className="text-center font-pixel text-base text-[#f2c14e] [text-shadow:2px_2px_0_#5a2a12] sm:text-xl">
-          {aba === 'menu' ? 'PAUSA' : aba === 'controles' ? 'CONTROLES' : aba === 'mapa' ? 'MAPA DE ROMA' : 'OPÇÕES'}
+          {aba === 'menu' ? 'PAUSA' : aba === 'controles' ? 'CONTROLES' : aba === 'mapa' ? 'MAPA DE ROMA' : aba === 'album' ? 'ÁLBUM DE ROMA' : aba === 'missoes' ? 'MISSÕES' : aba === 'gladiadores' ? 'GLADIADORES' : 'OPÇÕES'}
         </p>
 
         {aba === 'menu' && (
@@ -65,6 +80,24 @@ export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => v
                 <button type="button" className={cartao} onClick={() => (clique(), tocar('pagina'), setAba('mapa'))}>
                   {desenho('mapa')}
                   MAPA DE ROMA
+                </button>
+              )}
+              {missoes && (
+                <button type="button" className={cartao} onClick={() => (clique(), tocar('pagina'), setAba('missoes'))}>
+                  {desenho('bandeira')}
+                  MISSÕES
+                </button>
+              )}
+              {gladiadores && (
+                <button type="button" className={cartao} onClick={() => (clique(), tocar('pagina'), setAba('gladiadores'))}>
+                  {desenho('gladio')}
+                  GLADIADORES
+                </button>
+              )}
+              {album && (
+                <button type="button" className={cartao} onClick={() => (clique(), tocar('pagina'), setAba('album'))}>
+                  {desenho('quadro')}
+                  ÁLBUM
                 </button>
               )}
               <button
@@ -117,6 +150,14 @@ export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => v
           </div>
         )}
 
+        {(aba === 'album' || aba === 'missoes' || aba === 'gladiadores') && (
+          <>
+            {aba === 'album' ? album : aba === 'missoes' ? missoes : gladiadores}
+            <button type="button" autoFocus className={`${item} text-center`} onClick={() => (clique(), setAba('menu'))}>
+              ◀ VOLTAR
+            </button>
+          </>
+        )}
         {aba === 'mapa' && (
           <>
             {mapa}
