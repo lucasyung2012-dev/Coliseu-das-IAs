@@ -9,7 +9,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | escolher-plano | cap 1, porto | 2 | prova de leitura com tempo | Mesa do Estrategista: ícones no mapa do porto, o plano acontece |
 | telescopio | cap 1, observatório | 2 | alvo debaixo do minimapa, "céu" é a parede | A Luneta: arrastar a lente no céu, as três estrelas no fim |
 | segurar-carroca | cap 2, mercado | 2 | 3 toques sem pressa | Pare a carroça: alcançar, segurar (cabo de guerra), desligar |
-| barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | Anéis da Naumaquia (de cima). O Lucas pediu: refazer |
+| barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | FEITO: Os Anéis da Naumaquia (de cima, 3 anéis girando, barcos que afundam) |
 | tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | Segura o mastro: equilíbrio, ondas avisadas, cordas arrebentando |
 | furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | FEITO: Sombras (farol no porto, Caçador nos telhados, patrulhas nas catacumbas) |
 | ritmo | cap 1 guincho, cap 6 hipogeu | 3 | não tem ritmo; 7 segundos | Catraca: notas no compasso do TUM |

@@ -489,3 +489,10 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Teclado: ← → andam, ↓ esconde, ↑/espaço pula, G gaivota. Toque: botões grandes.
 - Lógica em src/game/historia/minigames/furtivo.ts, com um "jogador cuidadoso" nos testes provando que dá para passar.
 - Corrigido de verdade o bug dos corações empilhados (agora em linha em todos os minigames).
+
+## Minigames, lote 2b: os Anéis da Naumaquia (os barcos)
+
+- O minigame dos barcos (cap 5, arena inundada) foi refeito: a arena vista de cima, o Mergulhador esperando no barco do meio, e 3 anéis de barcos girando (cada um para um lado). A câmera gira com o Octavius, então pular é sempre para cima.
+- Anel 1 lento; anel 2 mais rápido e ao contrário; anel 3 com barcos que borbulham e afundam (dá para pular de volta para fora). Cair na água: TCHIBUM, volta para a beira e perde uma chance.
+- Teclado: ← → andam, ↑/espaço pula para dentro, ↓ pula para fora. Toque: botões grandes.
+- Lógica em src/game/historia/minigames/naumaquia.ts (testes em tests/naumaquia.test.ts). Fala do Octavius antes (rascunho) mudou para explicar as rodas.

@@ -3114,7 +3114,7 @@ export const CAP6_OCTAVIUS: Capitulo = {
       desafio: 'barcos',
       antes: [
         { quem: 'arauto', texto: 'O próximo campeão espera no barco do meio da arena. Para chegar lá: pulando de barco em barco!' },
-        { quem: 'octavius', texto: 'Pular só quando o barco de cima estiver bem na minha frente. Igual atravessar o porto em dia de festa.' },
+        { quem: 'octavius', texto: 'Três rodas de barcos girando, cada uma para um lado. Pular só quando o barco de dentro passar bem na minha frente.' },
       ],
       depois: [{ quem: 'octavius', texto: 'Cheguei! Seco! Quer dizer, quase seco.' }],
     },
