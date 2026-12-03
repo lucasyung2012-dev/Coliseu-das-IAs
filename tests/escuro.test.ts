@@ -13,11 +13,12 @@ const ativos = (j: Jogo) => j.bonecos.filter((b) => b.estado === 'anda');
  * de alvo joga fora o ofuscado), e acende o clarão quando vêm dois de uma vez.
  */
 let alvoAtual = -1;
+let usaClarao = true;
 export function cuidadoso(j: Jogo): Entrada {
   const vivos = ativos(j);
   const urg = vivos.map((b) => ({ b, t: tempoAteMuro(j, b) })).sort((a, b) => a.t - b.t);
   const perigo = urg.filter((u) => u.t < 1.6 && !u.b.aceso).length;
-  if (perigo >= 2 && j.oleo > 0 && j.t >= j.claraoAte) return { clarao: true };
+  if (usaClarao && perigo >= 2 && j.oleo > 0 && j.t >= j.claraoAte) return { clarao: true };
   const visiveis = urg.filter((u) => !atrasDoPoste(j.postes, u.b.x, u.b.y));
   let alvo = vivos.find((b) => b.id === alvoAtual);
   const critico = visiveis.find((u) => u.t < 0.9 && u.b !== alvo && !u.b.aceso);
@@ -82,6 +83,30 @@ describe('Bonecos no escuro', () => {
       if (tent <= 3) ok++;
     }
     expect(ok).toBeGreaterThanOrEqual(28);
+  });
+  it('sem o clarão, o bando passa: o mesmo jogador de verdade, guardando o óleo, perde', () => {
+    usaClarao = false;
+    let perdeu = 0;
+    for (let s = 1; s <= 20; s++) {
+      const bot = humano(s);
+      if (jogar(novoJogo(s, 150 + (s % 3) * 30), bot, 30 * 300).fim === 'perdeu') perdeu++;
+    }
+    usaClarao = true;
+    expect(perdeu).toBeGreaterThanOrEqual(19);
+  });
+  it('o bando junta no portão (batendo o pé) antes de correr, e o clarão não se gasta à toa', () => {
+    const j = novoJogo(3);
+    const bando = j.fases[1]!.bonecos.filter((b) => b.bando);
+    expect(bando.length).toBe(3);
+    expect(new Set(bando.map((b) => b.entra)).size).toBe(1);
+    expect(bando.every((b) => b.rota[0]!.espera > 1)).toBe(true);
+    expect(j.fases[2]!.bonecos.filter((b) => b.bando).length).toBe(8);
+    // dois toques seguidos no clarão: o segundo não gasta (ainda tem gente tonta)
+    let x: Jogo = { ...j, bonecos: j.bonecos.map((b) => ({ ...b, estado: 'anda' as const })), oleo: 2 };
+    x = passo(x, { clarao: true }, DT);
+    for (let k = 0; k < 60; k++) x = passo(x, {}, DT);
+    x = passo(x, { clarao: true }, DT);
+    expect(x.oleo).toBe(1);
   });
   it('tocar a esmo pelo pátio (e o clarão logo que dá) perde', () => {
     let perdeu = 0;

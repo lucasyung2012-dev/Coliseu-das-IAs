@@ -217,7 +217,6 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
-  (window as any).__mg = (f: (j: Jogo) => Jogo) => { jogoRef.current = f(jogoRef.current); }; // TEMP-HOOK
   const quer = useRef(0);
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);

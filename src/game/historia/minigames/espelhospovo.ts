@@ -30,9 +30,9 @@ export const FILAS = [
 ];
 export const PALICADA = 50; // raio (no chão) da paliçada em volta do meio
 export const ABERTURA = (34 * Math.PI) / 180; // meia abertura da paliçada
-export const DUR_ECLIPSE = 85;
+export const DUR_ECLIPSE = 105;
 export const ERRO = 4; // segundos que o eclipse avança num toque errado
-export const CARGA = 5.5; // segundos de luz no meio para encher o grande espelho (em cada volta)
+export const CARGA = 10; // segundos de luz no meio para encher o grande espelho (em cada volta)
 export const ENTRADA = 0; // a primeira pessoa (a da esquerda, na fila de trás) pega o sol
 
 export interface Pessoa {
@@ -59,6 +59,8 @@ export interface Jogo {
   etapa: 0 | 1 | 2;
   semente: number;
   erro: { de: number; para: { x: number; y: number }; t: number } | null;
+  /** O quanto do eclipse foi perdido nesta tentativa por toque errado e por corrente quebrada (para dizer o que deu errado). */
+  perdas: { erro: number; caiu: number };
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
@@ -175,12 +177,12 @@ function montar(semente: number) {
 /** Dá para fazer as três voltas, saindo de qualquer escudo que acerte o meio na volta anterior? */
 function bomColiseu(pessoas: Pessoa[], aberturas: [number, number, number]) {
   const c0 = caminho({ pessoas, abertura: aberturas[0] }, ENTRADA);
-  if (!c0 || c0.length < 4 || c0.length > 9) return false;
+  if (!c0 || c0.length < 5 || c0.length > 9) return false;
   for (let e = 0; e < 2; e++) {
     const saidas = pessoas.filter((p) => reflete(p.coisa) && podeMeio({ pessoas, abertura: aberturas[e]! }, p.id) === 'ok');
     for (const p of saidas) {
       const c = caminho({ pessoas, abertura: aberturas[e + 1]! }, p.id);
-      if (!c || c.length < 3 || c.length > 10) return false;
+      if (!c || c.length < 4 || c.length > 10) return false;
     }
   }
   return true;
@@ -205,6 +207,7 @@ export function novoJogo(semente?: number): Jogo {
         etapa: 0,
         semente: m.s,
         erro: null,
+        perdas: { erro: 0, caiu: 0 },
         avisos: [],
         fim: null,
       };
@@ -215,12 +218,22 @@ export function novoJogo(semente?: number): Jogo {
 
 /** Volta ao ponto de controle (o começo da volta em que perdeu): a corrente que já existia continua, e o eclipse volta um pouquinho. */
 export function retomar(c: Jogo): Jogo {
-  return { ...c, distraidos: {}, cansados: {}, avisos: [], erro: null, fim: null, noMeio: false, carga: 0, eclipse: Math.max(0, c.eclipse - 0.06) };
+  // nunca volta tão tarde que não dê mais tempo: cada volta que falta tem pelo menos FOLGA do eclipse
+  const eclipse = Math.max(0, Math.min(c.eclipse - 0.06, 1 - (3 - c.etapa) * FOLGA));
+  return { ...c, distraidos: {}, cansados: {}, avisos: [], erro: null, fim: null, noMeio: false, carga: 0, eclipse, perdas: { erro: 0, caiu: 0 } };
+}
+export const FOLGA = 0.3;
+
+/** Por que perdeu: toques errados demais, a corrente quebrando (ninguém acordou quem baixava o espelho), ou devagar. */
+export function causa(j: Pick<Jogo, 'perdas'>): 'erro' | 'caiu' | 'lento' {
+  const { erro, caiu } = j.perdas;
+  if (erro < 0.08 && caiu < 0.08) return 'lento';
+  return erro >= caiu ? 'erro' : 'caiu';
 }
 
 /** 0, 1 ou 2: o povo se distrai mais a cada volta. */
 export const fase = (j: Pick<Jogo, 'etapa'>) => j.etapa;
-export const tempoDeBaixar = (j: Pick<Jogo, 'etapa'>) => (j.etapa === 2 ? 1.6 : 2.1);
+export const tempoDeBaixar = (j: Pick<Jogo, 'etapa'>) => [2.2, 1.8, 1.4][j.etapa]!;
 export const ultimo = (j: Jogo) => j.corrente[j.corrente.length - 1]!;
 
 /** Entrada: tocar numa pessoa (id) ou no espelho do meio ('meio'). */
@@ -228,7 +241,7 @@ export type Toque = number | 'meio' | null;
 
 export function passo(j0: Jogo, toque: Toque, dt: number): Jogo {
   if (j0.fim) return j0;
-  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5), distraidos: { ...j0.distraidos } };
+  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5), distraidos: { ...j0.distraidos }, perdas: { ...j0.perdas } };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   j.eclipse = Math.min(1, j.eclipse + dt / DUR_ECLIPSE);
   if (j.erro && j.t - j.erro.t > 0.7) j.erro = null;
@@ -241,6 +254,7 @@ export function passo(j0: Jogo, toque: Toque, dt: number): Jogo {
 
   const errar = (tipo: Aviso, para: { x: number; y: number }) => {
     j.eclipse = Math.min(1, j.eclipse + ERRO / DUR_ECLIPSE);
+    j.perdas.erro += ERRO / DUR_ECLIPSE;
     j.erro = { de: ultimo(j), para, t: j.t };
     avisar(tipo);
     avisar('errou');
@@ -280,7 +294,7 @@ export function passo(j0: Jogo, toque: Toque, dt: number): Jogo {
 
   // o povo se distrai: cada um da corrente (menos o primeiro) pode começar a baixar o espelho
   const ph = fase(j);
-  const taxa = [0.012, 0.045, 0.065][ph]! * (j.noMeio ? 1.5 : 1);
+  const taxa = [0.02, 0.06, 0.09][ph]! * (j.noMeio ? 1.8 : 1);
   for (const id of j.corrente.slice(1)) {
     if (j.distraidos[id] === undefined && r() < taxa * dt) {
       j.distraidos[id] = 0;
@@ -305,6 +319,8 @@ export function passo(j0: Jogo, toque: Toque, dt: number): Jogo {
       j.corrente = j.corrente.slice(0, i);
       j.noMeio = false;
       j.eclipse = Math.min(1, j.eclipse + ERRO / 2 / DUR_ECLIPSE);
+      // a corrente quebrada também custa o caminho todo de novo: conta mais que um toque errado
+      j.perdas.caiu += ERRO / DUR_ECLIPSE + 0.02 * (j.corrente.length + 1);
       avisar('caiu');
     }
   }
@@ -318,6 +334,7 @@ export function passo(j0: Jogo, toque: Toque, dt: number): Jogo {
     j.abertura = j.aberturas[j.etapa];
     j.carga = 0;
     j.noMeio = false;
+    j.perdas = { erro: 0, caiu: 0 };
     avisar('virou');
   } else if (j.carga >= 1) {
     j.fim = 'ganhou';

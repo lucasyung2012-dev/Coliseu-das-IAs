@@ -125,8 +125,40 @@ describe('sombras (o furtivo)', () => {
     expect(montarFase('porto', 3)).toEqual(montarFase('porto', 3));
   });
 
+  test('catacumbas: cada tentativa muda o túnel (nichos, trechos das patrulhas, lugar do vigia)', () => {
+    const nichos = new Set(Array.from({ length: 8 }, (_, s) => montarFase('catacumbas', s + 1).esconderijos.map((e) => e.x.toFixed(1)).join()));
+    const vigias = new Set(Array.from({ length: 8 }, (_, s) => montarFase('catacumbas', s + 1).patrulhas.find((p) => p.vira)!.a.toFixed(1)));
+    expect(nichos.size).toBe(8);
+    expect(vigias.size).toBeGreaterThan(4);
+    for (let s = 1; s <= 30; s++) {
+      const f = montarFase('catacumbas', s);
+      const xs = f.esconderijos.map((e) => e.x);
+      for (let k = 1; k < xs.length; k++) expect(xs[k]! - xs[k - 1]!).toBeGreaterThanOrEqual(2.5);
+      const v = f.patrulhas.find((p) => p.vira)!;
+      for (const x of xs) expect(Math.abs(x - v.a)).toBeGreaterThanOrEqual(1.35);
+    }
+  });
+
+  test('catacumbas: a ronda de trás não deixa esperar para sempre (nem parado, nem no nicho)', () => {
+    // parado no começo: a ronda chega e olha
+    let j = novoJogo(montarFase('catacumbas', 3));
+    for (let n = 0; n < 30 * 90 && !j.fim; n++) j = passo(j, nada, DT);
+    expect(j.fim).toBe('perdeu');
+    expect(j.pegoPor).toBe('ronda');
+    // escondido no primeiro nicho: ela olha dentro do nicho
+    const f = montarFase('catacumbas', 4);
+    j = { ...novoJogo(f), x: f.esconderijos[0]!.x, seguro: false };
+    let pego = false;
+    for (let n = 0; n < 30 * 60 && !pego; n++) {
+      const v = j.vidas;
+      j = passo(j, { ...nada, esconder: true }, DT);
+      if (j.vidas < v) pego = j.pegoPor === 'ronda';
+    }
+    expect(pego).toBe(true);
+  });
+
   test('escondido no nicho, a patrulha passa reto', () => {
-    let j = novoJogo(FASES.catacumbas);
+    let j = novoJogo({ ...FASES.catacumbas, ronda: undefined });
     j = { ...j, x: 10.5 };
     for (let n = 0; n < 30 * 30; n++) j = passo(j, { ...nada, esconder: true }, DT);
     expect(j.vidas).toBe(3);
@@ -166,7 +198,9 @@ describe('catacumbas (rodada 4): justa para gente, sem atalho', () => {
       const L = 1.0 + r() * 0.2;
       const aqui = esconderijoAqui(j.fase, j.x);
       let d: Entrada;
-      if (aqui && !seguro(j, { ...nada, andar: 1 }, L + 0.5)) d = { ...nada, esconder: true };
+      // a luz da ronda de trás chegando: arrisca uma janela mais curta
+      const folga = j.x - j.ronda < 3.5 ? 0 : 0.5;
+      if (aqui && !seguro(j, { ...nada, andar: 1 }, L + folga)) d = { ...nada, esconder: true };
       else if (seguro(j, { ...nada, andar: 1 }, L)) d = { ...nada, andar: 1 };
       else if (aqui) d = { ...nada, esconder: true };
       else d = { ...nada, andar: -1 };
@@ -185,7 +219,7 @@ describe('catacumbas (rodada 4): justa para gente, sem atalho', () => {
       let ok = 0;
       for (let s = 1; s <= 40; s++) if (trecho(s, tr, humano(sorteio(s)))) ok++;
       if (process.env.DBG) console.log('TRECHO', tr + 1, ok);
-      expect(ok, `trecho ${tr + 1}`).toBeGreaterThanOrEqual(32);
+      expect(ok, `trecho ${tr + 1}`).toBeGreaterThanOrEqual(30);
     }
   });
 

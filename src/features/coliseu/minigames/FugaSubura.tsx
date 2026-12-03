@@ -55,7 +55,57 @@ const MEIO_FIO = ladrilho(24, 6, [
 ]);
 
 const emX = (j: Jogo, x: number) => HEROI_X + (x - j.x) * S;
-const emY = (y: number) => CHAO - y * H; // topo de uma coisa a y metros
+/** No alto, a altura aparece achatada (o quique no toldo não some debaixo do placar). */
+const ALTO = 1.5;
+const vis = (y: number) => (y <= ALTO ? y : ALTO + (y - ALTO) * 0.5);
+const emY = (y: number) => CHAO - vis(y) * H; // topo de uma coisa a y metros
+
+/** Um muro de tijolos em pixels (`fileiras` fileiras, tijolos desencontrados). */
+function Tijolos({ fileiras, cor, junta }: { fileiras: number; cor: string; junta: string }) {
+  const a = fileiras * 4;
+  return (
+    <svg viewBox={`0 0 8 ${a}`} preserveAspectRatio="none" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x="0" y="0" width="8" height={a} fill={junta} />
+      {Array.from({ length: fileiras }, (_, f) =>
+        [-4, 0, 4, 8].map((d) => {
+          const ini = d + (f % 2 ? 2 : 0);
+          const x = Math.max(0, ini + 0.25);
+          const w = Math.min(8, ini + 3.75) - x;
+          return w > 0 ? <rect key={`${f}:${d}`} x={x} y={f * 4 + 0.6} width={w} height="3.4" fill={cor} /> : null;
+        }),
+      )}
+      {Array.from({ length: fileiras }, (_, f) => (
+        <rect key={`l${f}`} x="0" y={f * 4 + 0.6} width="8" height="0.6" fill="#ffffff22" />
+      ))}
+    </svg>
+  );
+}
+
+/** O toldo listrado em pixels: lona em degraus (inclinada), franja recortada e duas estacas. */
+function DesenhoToldo() {
+  return (
+    <svg viewBox="0 0 56 16" preserveAspectRatio="none" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      {/* as estacas */}
+      <rect x="2" y="5" width="3" height="11" fill="#3a1a10" />
+      <rect x="3" y="5" width="1" height="11" fill="#7a4a24" />
+      <rect x="51" y="7" width="3" height="9" fill="#3a1a10" />
+      <rect x="52" y="7" width="1" height="9" fill="#7a4a24" />
+      {/* a lona: quatro degraus, cada um um pouco mais baixo */}
+      {[0, 1, 2, 3].map((d) => (
+        <g key={d}>
+          <rect x={d * 14} y={d * 0.75} width="14" height="5" fill="#3a1a10" />
+          {[0, 1, 2, 3, 4, 5, 6].map((n) => (
+            <rect key={n} x={d * 14 + n * 2} y={d * 0.75 + 1} width="2" height="3" fill={(d * 7 + n) % 2 ? '#f4e2b4' : '#c8382a'} />
+          ))}
+        </g>
+      ))}
+      {/* a franja recortada na ponta de baixo */}
+      {Array.from({ length: 14 }, (_, n) => (
+        <rect key={`f${n}`} x={n * 4} y={4.5 + Math.floor(n / 3.5) * 0.75} width="2" height="1.5" fill={n % 2 ? '#f4e2b4' : '#c8382a'} />
+      ))}
+    </svg>
+  );
+}
 
 function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
   const feito = j.feitos.includes(k);
@@ -66,22 +116,22 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
     return (
       <div
         className="absolute border-2 border-[#3a2a1a]"
+        data-obst="muro"
         style={{
           left: `${x}%`,
           width: `${m.largura * S}%`,
           top: `${emY(m.altura)}%`,
-          height: `${m.altura * H}%`,
-          background: '#9a8a70',
-          backgroundImage: 'linear-gradient(#6a5a44 2px, transparent 2px), linear-gradient(90deg, #6a5a44 2px, transparent 2px)',
-          backgroundSize: '100% 33%, 50% 100%',
+          height: `${vis(m.altura) * H}%`,
         }}
-      />
+      >
+        <Tijolos fileiras={2} cor="#9a8a70" junta="#6a5a44" />
+      </div>
     );
   }
   if (o.tipo === 'carroca') {
     const m = MEDIDA.carroca;
     return (
-      <div className="absolute" style={{ left: `${x}%`, width: `${m.largura * S}%`, top: `${emY(2.5)}%`, height: `${2.5 * H}%` }}>
+      <div className="absolute" data-obst="carroca" style={{ left: `${x}%`, width: `${m.largura * S}%`, top: `${emY(2.5)}%`, height: `${vis(2.5) * H}%`, zIndex: 5 }}>
         <svg viewBox="0 0 30 25" preserveAspectRatio="none" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
           {/* a carga */}
           <rect x="3" y="1" width="9" height="6" fill="#3a2a1a" />
@@ -121,7 +171,7 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
     const m = MEDIDA.caixas;
     if (feito) return null;
     return (
-      <div className="absolute flex flex-col items-center" style={{ left: `${x}%`, width: `${m.largura * S}%`, top: `${emY(m.altura)}%`, height: `${m.altura * H}%` }}>
+      <div className="absolute flex flex-col items-center" data-obst="caixas" style={{ left: `${x}%`, width: `${m.largura * S}%`, top: `${emY(m.altura)}%`, height: `${m.altura * H}%` }}>
         <Icone nome="caixote" className="h-1/2" />
         <div className="flex h-1/2">
           <Icone nome="caixote" className="h-full" />
@@ -134,10 +184,8 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
   return (
     <>
       {/* o toldo listrado (inclinado) e as estacas */}
-      <div className="absolute" style={{ left: `${x}%`, width: `${t.largura * S}%`, top: `${emY(t.altura + 0.35)}%`, height: `${(t.altura + 0.35) * H}%` }}>
-        <div className="absolute inset-x-0 top-0 h-[24%] -skew-y-3 border-2 border-[#3a1a10]" style={{ background: 'repeating-linear-gradient(90deg, #c8382a 0 10px, #f4e2b4 10px 20px)' }} />
-        <div className="absolute bottom-0 left-[4%] top-[20%] w-[4%] bg-[#5a3418]" />
-        <div className="absolute bottom-0 right-[4%] top-[20%] w-[4%] bg-[#5a3418]" />
+      <div className="absolute" data-obst="toldo" style={{ left: `${x}%`, width: `${t.largura * S}%`, top: `${emY(t.altura + 0.35)}%`, height: `${vis(t.altura + 0.35) * H}%` }}>
+        <DesenhoToldo />
       </div>
       {/* o muro alto atrás */}
       <div
@@ -146,12 +194,11 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
           left: `${emX(j, o.x + t.muroX)}%`,
           width: `${1 * S}%`,
           top: `${emY(t.muroAltura)}%`,
-          height: `${t.muroAltura * H}%`,
-          background: '#8a7a60',
-          backgroundImage: 'linear-gradient(#5a4a34 2px, transparent 2px), linear-gradient(90deg, #5a4a34 2px, transparent 2px)',
-          backgroundSize: '100% 14%, 50% 100%',
+          height: `${vis(t.muroAltura) * H}%`,
         }}
-      />
+      >
+        <Tijolos fileiras={6} cor="#8a7a60" junta="#5a4a34" />
+      </div>
     </>
   );
 }
@@ -416,12 +463,27 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // a vitória: um instante de festa antes das falas
+  // a vitória: o Octavius some na esquina, a Guarda fica tonta para trás; depois as falas
+  const [festa, setFesta] = useState(0);
   useEffect(() => {
     if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 2000);
-    return () => window.clearTimeout(id);
+    let id = 0;
+    const t0 = performance.now();
+    const anima = (a: number) => {
+      setFesta((a - t0) / 1000);
+      id = requestAnimationFrame(anima);
+    };
+    id = requestAnimationFrame(anima);
+    const sino = window.setTimeout(() => tocar('vitoria'), 900);
+    const fim = window.setTimeout(() => setEtapa('fim'), 2700);
+    return () => {
+      cancelAnimationFrame(id);
+      window.clearTimeout(sino);
+      window.clearTimeout(fim);
+    };
   }, [etapa]);
+  const ganhou = etapa === 'ganhou';
+  const fugindo = ganhou ? festa * 42 : 0;
   const deNovo = () => {
     const n = novoJogo();
     jogoRef.current = n;
@@ -445,7 +507,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   // a Guarda: longe, fica quase fora da tela; perto, encosta no Octavius
   const guardaLonge = -7 + vj.guarda * (HEROI_X - 7 + 7);
   const guardaX = guardaLonge + capP * (HEROI_X - 7 - guardaLonge);
-  const tonta = !!caixas;
+  const tonta = !!caixas || etapa === 'ganhou';
   const botao = (rotulo: ReactNode, aria: string, fazer: () => void, extra = '') => (
     <button
       type="button"
@@ -526,7 +588,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 <Obstaculo key={`${vj.trecho}-${k}`} j={vj} o={o} k={k} />
               ))}
               {/* a saída do trecho */}
-              {emX(vj, vj.comprimento[vj.trecho]!) < 110 && <div className="absolute w-[3%] bg-[#f2c14e]/40" style={{ left: `${emX(vj, vj.comprimento[vj.trecho]!)}%`, top: `${emY(3)}%`, height: `${3 * H}%` }} />}
+              {emX(vj, vj.comprimento[vj.trecho]!) < 110 && <div className="absolute w-[3%] bg-[#f2c14e]/40" style={{ left: `${emX(vj, vj.comprimento[vj.trecho]!)}%`, top: `${emY(3)}%`, height: `${vis(3) * H}%` }} />}
               {/* onde ele vai cair: uma sombra no chão, ou uma marca amarela em cima do toldo */}
               {cai && emX(vj, cai.x) < 104 && (
                 <div
@@ -548,7 +610,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 ))}
               </div>
               {[0, 1, 2].map((g) => (
-                <div key={g} className="absolute" style={{ width: `${ATOR}%`, left: `${guardaX - g * 5.5}%`, bottom: `${100 - CHAO}%`, transition: captura ? undefined : 'left 350ms ease-out', zIndex: 3 - g }}>
+                <div key={g} className="absolute" style={{ width: `${ATOR}%`, left: `${guardaX - g * 5.5 - (ganhou ? Math.min(1, festa) * 6 : 0)}%`, bottom: `${100 - CHAO}%`, transition: captura || ganhou ? undefined : 'left 350ms ease-out', zIndex: 3 - g }}>
                   <div className={tonta ? 'tremer-forte' : captura && capP >= 1 ? '' : 'andar'}>
                     <Retrato quem="guarda" />
                   </div>
@@ -562,15 +624,24 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 </div>
               ))}
               {caixas && <CaixotesVoando de={HEROI_X + 2} ate={Math.max(3, guardaX + 3)} p={(vj.t - caixas.t) / 0.7} />}
+              {/* a poeira do deslize, em pixels, atrás dele */}
+              {deslizando && !captura && (
+                <div className="pointer-events-none absolute flex items-end gap-[3px]" style={{ left: `${HEROI_X - 4}%`, bottom: `${100 - CHAO}%`, zIndex: 4 }} aria-hidden>
+                  {[0, 1, 2, 3].map((n) => (
+                    <i key={n} className="block bg-[#c8b898]" style={{ width: 6 - n, height: 6 - n, opacity: 0.9 - n * 0.2, translate: `0 ${-((Math.floor(vj.t * 12) + n) % 3) * 3}px` }} />
+                  ))}
+                </div>
+              )}
               {/* o Octavius */}
               <div
                 className="absolute"
                 style={{
                   width: `${ATOR}%`,
-                  left: `${HEROI_X}%`,
-                  bottom: `${100 - CHAO + vj.y * H}%`,
-                  transform: captura ? `rotate(${capP * 12}deg)` : deslizando ? 'translateY(30%) rotate(-70deg) scale(0.9)' : undefined,
-                  transformOrigin: '50% 100%',
+                  left: `${HEROI_X + fugindo}%`,
+                  bottom: `${100 - CHAO + vis(vj.y) * H}%`,
+                  // deslizando: deitado de costas no chão, pés na frente (gira no pé de trás e anda para a frente)
+                  transform: captura ? `rotate(${capP * 12}deg)` : deslizando ? 'translateX(100%) rotate(-82deg) scale(0.74, 0.92)' : undefined,
+                  transformOrigin: captura || !deslizando ? '50% 100%' : '0% 100%',
                   opacity: tropecando && !captura && Math.floor(vj.t * 10) % 2 ? 0.5 : 1,
                   zIndex: 4,
                 }}
@@ -580,7 +651,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 </div>
               </div>
               {/* a Bússola avisando */}
-              <div className="absolute w-[5%]" style={{ left: `${HEROI_X + 14 + Math.sin(vj.t * 3) * 1.5}%`, top: `${22 + Math.sin(vj.t * 5) * 2}%` }}>
+              <div className="absolute w-[5%]" style={{ left: `${HEROI_X + 14 + fugindo * 1.1 + Math.sin(vj.t * 3) * 1.5}%`, top: `${22 + Math.sin(vj.t * 5) * 2}%` }}>
                 <Icone nome="ave" className="w-full" />
                 {avisa && (
                   <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-0.5 rounded border-2 border-[#ffe08a] bg-black/80 p-0.5" aria-hidden>
@@ -592,14 +663,28 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 )}
               </div>
               {captura && capP >= 1 && <span className="pointer-events-none absolute left-1/2 top-[12%] -translate-x-1/2 rounded bg-[#3a1010]/85 px-3 py-1 text-center font-pixel text-[10px] text-[#ffb0a0]">PEGO!</span>}
-              {etapa === 'ganhou' && (
-                <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/45">
-                  <div className="surgir w-[12%] min-w-14">
-                    <Retrato quem="octavius" />
-                  </div>
-                  <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+              {ganhou && (
+                <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-start gap-[3%] overflow-hidden pt-[11%]" aria-hidden={false}>
+                  {Array.from({ length: 20 }, (_, k) => (
+                    <span
+                      key={k}
+                      className="comemora-cair absolute top-0 h-2 w-2"
+                      style={{ left: `${(k * 37 + 11) % 100}%`, animationDelay: `${(k * 173) % 1100}ms`, background: ['#c8382a', '#f4e2b4', '#3a7aa8', '#ffe08a'][k % 4] }}
+                      aria-hidden
+                    />
+                  ))}
+                  <p
+                    className="surgir border-4 border-[#3a1a10] bg-[#c8382a] px-5 py-2 font-pixel text-xl text-[#ffe08a] sm:px-8 sm:py-3 sm:text-4xl"
+                    style={{ textShadow: '3px 3px 0 #3a1a10', boxShadow: '0 0 0 3px #ffe08a, 6px 6px 0 3px #00000088' }}
+                  >
                     ESCAPOU!
                   </p>
+                  {/* as chances que sobraram, grandes */}
+                  <span className="surgir flex items-center gap-2 rounded bg-black/70 px-3 py-1.5" style={{ animationDelay: '500ms' }} aria-label={`Sobraram ${PEGOS_MAX - jogo.pegos} chances`}>
+                    {Array.from({ length: PEGOS_MAX }, (_, k) => (
+                      <Icone key={k} nome="coracao" className={`w-6 sm:w-10 ${k < PEGOS_MAX - jogo.pegos ? '' : 'opacity-25 grayscale'}`} />
+                    ))}
+                  </span>
                 </div>
               )}
               {trechoNovo && !captura && etapa === 'jogo' && (
@@ -613,18 +698,20 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
             <p className="font-pixel text-sm text-[#ff8a6a] sm:text-2xl">A GUARDA PEGOU!</p>
             <p className="font-pixel text-[10px] leading-relaxed text-[#f4e2b4] sm:text-base">{jogo.ultimaBatida ? CULPA[jogo.ultimaBatida] : 'NÃO PARE DE CORRER'}</p>
             {/* a dica, desenhada: o que te derrubou, grande e em vermelho; os outros, pequenos */}
-            <div className="flex items-end justify-center gap-[2%]" style={{ width: 'min(64%, 48rem)' }} aria-hidden>
+            <div className="flex shrink-0 items-end justify-center gap-[2%]" style={{ width: 'min(64%, 48rem)' }} aria-hidden>
               {(['muro', 'toldo', 'carroca', 'caixas'] as const).map((t) => {
                 const foi = t === jogo.ultimaBatida;
                 return (
                   <div
                     key={t}
-                    className={`relative flex flex-col items-center gap-[6%] rounded border-[3px] p-[1.5%] ${foi ? 'bg-[#3a1418]' : 'bg-[#1a1420] opacity-45'}`}
+                    className={`relative flex flex-col items-center gap-1.5 rounded border-[3px] p-[1.5%] sm:gap-3 ${foi ? 'bg-[#3a1418]' : 'bg-[#1a1420] opacity-45'}`}
                     style={{ borderColor: foi ? '#ff5a4a' : '#5a4a34', width: foi ? '30%' : '17%' }}
                   >
-                    <span className="block w-full shrink-0" style={{ aspectRatio: "1.2" }}>
+                    <span className="block w-full shrink-0" style={{ aspectRatio: '1.2' }}>
                       <MiniObst tipo={t} />
                     </span>
+                    {/* o chão embaixo do obstáculo */}
+                    <span className="-mt-1.5 block h-1 w-full shrink-0 bg-[#6a5a44] sm:-mt-3" />
                     <span className="flex w-[60%] items-center justify-center rounded border-2 py-[6%]" style={{ borderColor: DICA[t] === 'cima' ? '#f2c14e' : '#c8962a' }}>
                       <Icone nome={DICA[t]} className="w-[38%]" />
                     </span>

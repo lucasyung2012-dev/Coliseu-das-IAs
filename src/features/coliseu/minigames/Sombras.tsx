@@ -59,6 +59,48 @@ const OSSOS = `data:image/svg+xml,${encodeURIComponent(
   '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 6" shape-rendering="crispEdges"><rect width="14" height="6" fill="#14110f"/><rect x="1" y="1" width="1" height="1" fill="#a89e88"/><rect x="2" y="1" width="1" height="1" fill="#a89e88"/><rect x="3" y="1" width="1" height="1" fill="#a89e88"/><rect x="10" y="1" width="1" height="1" fill="#a89e88"/><rect x="11" y="1" width="1" height="1" fill="#a89e88"/><rect x="12" y="1" width="1" height="1" fill="#a89e88"/><rect x="0" y="2" width="1" height="1" fill="#a89e88"/><rect x="2" y="2" width="1" height="1" fill="#a89e88"/><rect x="4" y="2" width="1" height="1" fill="#a89e88"/><rect x="9" y="2" width="1" height="1" fill="#a89e88"/><rect x="11" y="2" width="1" height="1" fill="#a89e88"/><rect x="13" y="2" width="1" height="1" fill="#a89e88"/><rect x="0" y="3" width="1" height="1" fill="#a89e88"/><rect x="1" y="3" width="1" height="1" fill="#a89e88"/><rect x="2" y="3" width="1" height="1" fill="#a89e88"/><rect x="3" y="3" width="1" height="1" fill="#a89e88"/><rect x="4" y="3" width="1" height="1" fill="#a89e88"/><rect x="6" y="3" width="1" height="1" fill="#a89e88"/><rect x="7" y="3" width="1" height="1" fill="#a89e88"/><rect x="9" y="3" width="1" height="1" fill="#a89e88"/><rect x="10" y="3" width="1" height="1" fill="#a89e88"/><rect x="11" y="3" width="1" height="1" fill="#a89e88"/><rect x="12" y="3" width="1" height="1" fill="#a89e88"/><rect x="13" y="3" width="1" height="1" fill="#a89e88"/><rect x="1" y="4" width="1" height="1" fill="#a89e88"/><rect x="3" y="4" width="1" height="1" fill="#a89e88"/><rect x="5" y="4" width="1" height="1" fill="#a89e88"/><rect x="6" y="4" width="1" height="1" fill="#a89e88"/><rect x="7" y="4" width="1" height="1" fill="#a89e88"/><rect x="8" y="4" width="1" height="1" fill="#a89e88"/><rect x="10" y="4" width="1" height="1" fill="#a89e88"/><rect x="12" y="4" width="1" height="1" fill="#a89e88"/><rect x="5" y="5" width="1" height="1" fill="#a89e88"/><rect x="8" y="5" width="1" height="1" fill="#a89e88"/></svg>',
 )}`;
 
+/** As prateleiras de crânios (lóculos) da parede de cima das catacumbas (24 x 12, repete). */
+const LOCULOS = (() => {
+  const r: string[] = ['<rect width="24" height="12" fill="#1a1714"/>'];
+  const px = (x: number, y: number, w: number, h: number, c: string) => r.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`);
+  for (const [lx, cranios] of [
+    [1, 2],
+    [13, 1],
+  ] as const) {
+    px(lx, 2, 10, 8, '#0a0807');
+    px(lx, 10, 10, 1, '#3a342c');
+    for (let k = 0; k < cranios; k++) {
+      const cx = lx + 1 + k * 5;
+      px(cx, 6, 3, 3, '#8a806c');
+      px(cx, 7, 1, 1, '#0a0807');
+      px(cx + 2, 7, 1, 1, '#0a0807');
+      px(cx + 1, 9, 1, 1, '#6a604e');
+    }
+    if (cranios === 1) px(lx + 5, 9, 4, 1, '#6a604e');
+  }
+  px(0, 0, 24, 1, '#24201b');
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 12" shape-rendering="crispEdges">${r.join('')}</svg>`)}`;
+})();
+/** O teto em abóbada das catacumbas: pedras e as nervuras dos arcos (32 x 16, repete). */
+const ABOBADA = (() => {
+  const r: string[] = ['<rect width="32" height="16" fill="#110e0c"/>'];
+  const px = (x: number, y: number, w: number, h: number, c: string) => r.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}"/>`);
+  for (let y = 0; y < 16; y += 4) for (let x = (y / 4) % 2 ? 0 : 4; x < 32; x += 8) px(x, y, 7, 3, '#17130f');
+  // o arco: desce em degraus dos dois lados até o pilar
+  [
+    [0, 10, 3],
+    [3, 12, 3],
+    [6, 13, 4],
+    [10, 14, 12],
+    [22, 13, 4],
+    [26, 12, 3],
+    [29, 10, 3],
+  ].forEach(([x, y, w]) => px(x!, y!, w!, 2, '#2a241e'));
+  px(0, 0, 2, 16, '#2a241e');
+  px(30, 0, 2, 16, '#2a241e');
+  return `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 16" shape-rendering="crispEdges">${r.join('')}</svg>`)}`;
+})();
+
 /** A lua em pixel (só no porto: os telhados já têm a do cenário). */
 function LuaPixel() {
   const g = ['..WWWW..', '.WWWWWW.', 'WWWGWWWW', 'WWWWWGWW', 'WGWWWWWW', 'WWWWWWWW', '.WWWGWW.', '..WWWW..'];
@@ -403,7 +445,8 @@ export function Sombras({
   // A câmera: o herói um pouco à esquerda do meio (para ver o que vem).
   // o tamanho das coisas vem da ALTURA da tela, e sempre cabem uns 13 de fase de lado (no iPad, o
   // herói não fica gigante; no celular deitado, cabe mais fase)
-  const VIS = tela.w / Math.min(tela.h / 7.4, tela.w / 13);
+  // (rodada 5) na tela alta (iPad) as coisas crescem: cabem ~10,5 de fase de lado em vez de 13
+  const VIS = tela.w / Math.min(tela.h / (tela.w / tela.h < 1.8 ? 6.4 : 7.4), tela.w / 10.5);
   const u = tela.w / VIS; // pixels por unidade
   // no toque, a faixa da esquerda é do joystick: o herói (e o farol) ficam à direita dela
   const folga = toque && tela.w > tela.h ? Math.min(VIS * 0.3, 176 / u) : 0;
@@ -507,6 +550,13 @@ export function Sombras({
                 style={{ top: '18%', bottom: `${100 - chao}%`, backgroundColor: '#1e1b18', backgroundImage: 'repeating-linear-gradient(#00000055 0 2px, transparent 2px 100%), repeating-linear-gradient(90deg, #00000044 0 2px, transparent 2px 100%)', backgroundSize: `100% ${u * 0.5}px, ${u * 0.9}px 100%`, backgroundPosition: `0 0, ${-camX * u}px 0` }}
                 aria-hidden
               />
+            )}
+            {/* o teto em abóbada e, na parede de cima, as prateleiras de crânios (andam com a câmera) */}
+            {variante === 'catacumbas' && (
+              <>
+                <div className="pointer-events-none absolute inset-x-0 top-0" style={{ height: '18%', backgroundImage: `url("${ABOBADA}")`, backgroundSize: `${u * 3.2}px 100%`, backgroundPosition: `${-camX * u * 0.8}px 0`, imageRendering: 'pixelated' }} aria-hidden />
+                <div className="pointer-events-none absolute inset-x-0" style={{ top: '18%', height: `max(0px, ${chao - ((u * 3.1) / tela.h) * 100 - 18}%)`, backgroundImage: `url("${LOCULOS}")`, backgroundSize: `${u * 2.4}px ${u * 1.2}px`, backgroundPosition: `${-camX * u}px bottom`, imageRendering: 'pixelated', opacity: 0.8 }} aria-hidden />
+              </>
             )}
             {/* o ossuário: uma faixa de crânios e ossos na parede (anda com a câmera) */}
             {variante === 'catacumbas' && (

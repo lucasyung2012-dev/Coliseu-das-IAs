@@ -16,6 +16,7 @@ import {
   novoJogo,
   passo,
   recomecarFase,
+  tontos,
   travado,
   type Boneco,
   type Entrada,
@@ -66,6 +67,83 @@ function Facho({ j }: { j: Jogo }) {
   return <g>{cel}</g>;
 }
 
+/** O chão e as coisas do pátio de treino à noite (só enfeite, escuro, sem olhos: não confunde com boneco). */
+function PatioEscuro({ W, t }: { W: number; t: number }) {
+  const y0 = FAIXA[0];
+  const alto = 100 - y0;
+  const lajes: ReactNode[] = [];
+  for (let l = 0; l < Math.ceil(alto / 7); l++) {
+    const y = y0 + l * 7;
+    lajes.push(<rect key={`h${l}`} x={PORTAO_X} y={y} width={W - PORTAO_X} height={0.5} fill="#11131b" />);
+    for (let c = 0; c < Math.ceil(W / 11) + 1; c++) {
+      const x = PORTAO_X + c * 11 + (l % 2) * 5.5;
+      lajes.push(<rect key={`v${l}-${c}`} x={x} y={y} width={0.5} height={7} fill="#11131b" />);
+      if ((l * 7 + c * 13) % 5 === 0) lajes.push(<rect key={`m${l}-${c}`} x={x + 2} y={y + 2} width={6} height={3.5} fill="#0d0e15" />);
+    }
+  }
+  const tocha = (x: number, k: number) => {
+    const f = Math.floor(t * 7 + k * 3) % 3;
+    return (
+      <g key={`t${k}`}>
+        <rect x={x - 4} y={y0 - 3} width={8} height={6} fill="#ff9a3a" opacity={0.05} />
+        <rect x={x - 2.5} y={y0 - 2} width={5} height={4} fill="#ff9a3a" opacity={0.08} />
+        <rect x={x - 0.5} y={y0 + 0.5} width={1} height={3} fill="#3a2414" />
+        <rect x={x - 1} y={y0 - 1.2 - f * 0.3} width={2} height={1.8} fill={f === 1 ? '#ffd23a' : '#ff8a2a'} />
+      </g>
+    );
+  };
+  // rack de armas, barris, fardo de palha, balde: nas beiradas de cima e de baixo
+  const rack = (x: number) => (
+    <g key="rack" fill="#2a1e14">
+      <rect x={x} y={y0 + 1.5} width={12} height={0.8} />
+      <rect x={x} y={y0 + 4.5} width={12} height={0.8} />
+      <rect x={x} y={y0 + 1} width={0.8} height={5.5} />
+      <rect x={x + 11.2} y={y0 + 1} width={0.8} height={5.5} />
+      {[2, 4.5, 7, 9.5].map((d) => (
+        <rect key={d} x={x + d} y={y0 + 0.5} width={0.6} height={6} fill="#3a3a44" />
+      ))}
+    </g>
+  );
+  const barril = (x: number, y: number, k: number) => (
+    <g key={`b${k}`}>
+      <rect x={x} y={y} width={5} height={5.5} fill="#2a1c10" />
+      <rect x={x} y={y + 1} width={5} height={0.6} fill="#3a3a44" />
+      <rect x={x} y={y + 4} width={5} height={0.6} fill="#3a3a44" />
+      <rect x={x + 1} y={y} width={0.6} height={5.5} fill="#22160c" />
+    </g>
+  );
+  const fardo = (x: number, y: number) => (
+    <g key="fardo">
+      <rect x={x} y={y} width={9} height={4} fill="#3a3016" />
+      <rect x={x} y={y + 1.5} width={9} height={0.5} fill="#2a2210" />
+      <rect x={x + 3} y={y} width={0.5} height={4} fill="#4a3c1a" />
+      <rect x={x + 6} y={y} width={0.5} height={4} fill="#4a3c1a" />
+    </g>
+  );
+  return (
+    <g>
+      <rect y={y0} width={W} height={alto} fill="#0a0b10" />
+      {lajes}
+      {/* a luz da lua que entra pela beirada do muro de cima */}
+      {Array.from({ length: Math.ceil(W / 26) }, (_, k) => (
+        <rect key={`l${k}`} x={PORTAO_X + 6 + k * 26} y={y0 + 0.7} width={13} height={2} fill="#3a4a78" opacity={0.12} />
+      ))}
+      {rack(W * 0.5)}
+      {barril(W * 0.78, y0 + 1, 0)}
+      {barril(W * 0.78 + 5.5, y0 + 1.6, 1)}
+      {barril(W * 0.62, 94.2, 2)}
+      {fardo(W * 0.38, 95.5)}
+      {fardo(W * 0.86, 95)}
+      {/* a cerca do fundo, por onde os bonecos entram */}
+      {Array.from({ length: Math.ceil(alto / 5) }, (_, k) => (
+        <rect key={`c${k}`} x={W - 2.2} y={y0 + k * 5 + 0.5} width={2.2} height={3.4} fill="#1c140c" />
+      ))}
+      {tocha(W * 0.42, 0)}
+      {tocha(W * 0.9, 1)}
+    </g>
+  );
+}
+
 function Poste({ x, y }: { x: number; y: number }) {
   return (
     <g>
@@ -91,11 +169,22 @@ function BonecoEscuro({ j, b, dica }: { j: Jogo; b: Boneco; dica: boolean }) {
   const aceso = b.aceso;
   const pronto = travado(j, b);
   const tremor = b.amassado && j.t - b.amassado < 0.3 ? Math.sin(j.t * 80) * 0.8 : 0;
+  // o bando, juntando no portão: bate o pé (pula no lugar) e levanta poeira
+  const juntando = b.bando && b.idx === 0 && b.espera > 0;
+  const pulo = juntando ? (Math.floor(j.t * 6 + b.id) % 2) * 1.2 : 0;
+  const tonto = j.t < b.tontoAte;
   return (
-    <g>
+    <g transform={pulo ? `translate(0 ${-pulo})` : undefined}>
+      {b.bando && !aceso && (
+        <g fill="#8a6a4a" opacity={0.7}>
+          {[0, 1, 2].map((k) => (
+            <rect key={k} x={b.x + 2 + k * 2.2 + ((j.t * 9 + k) % 2)} y={pes - 0.6 - (k % 2) * 0.8 + pulo} width={1} height={0.8} />
+          ))}
+        </g>
+      )}
       <BonecoPx tipo={b.tipo} cor={COR_TIPO[b.tipo]} x={b.x + tremor} y={pes} h={h} opacidade={aceso ? 1 : 0.28} paleta={aceso ? undefined : { K: '#000000', y: '#1a1a24', Y: '#14141c', w: '#14141c', i: '#1a1a24', I: '#14141c' }} />
       {!aceso && (
-        <g fill={b.tipo === 'ligeiro' ? '#ff8a6a' : '#ffe08a'} opacity={Math.floor(j.t * 3 + b.id) % 4 ? 0.95 : 0.35}>
+        <g fill={b.bando ? '#ff2a2a' : b.tipo === 'ligeiro' ? '#ff8a6a' : '#ffe08a'} opacity={b.bando ? 1 : Math.floor(j.t * 3 + b.id) % 4 ? 0.95 : 0.35}>
           <rect x={b.x - 1.4} y={pes - h * 0.86} width={0.9} height={0.9} />
           <rect x={b.x + 0.5} y={pes - h * 0.86} width={0.9} height={0.9} />
         </g>
@@ -121,6 +210,15 @@ function BonecoEscuro({ j, b, dica }: { j: Jogo; b: Boneco; dica: boolean }) {
           ].map(([dx, dy, w, hh], k) => (
             <rect key={k} x={b.x + dx!} y={pes + dy!} width={w} height={hh} />
           ))}
+        </g>
+      )}
+      {/* tonto do clarão: estrelinhas de pixel girando na cabeça */}
+      {tonto && (
+        <g fill="#fff4a0">
+          {[0, 1, 2].map((k) => {
+            const a = j.t * 6 + (k * Math.PI * 2) / 3;
+            return <rect key={k} x={b.x + Math.cos(a) * 3.2 - 0.5} y={pes - h - 1.2 + Math.sin(a) * 0.9} width={1} height={1} />;
+          })}
         </g>
       )}
       {pronto && dica && (
@@ -280,6 +378,8 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
   const lan = { x: LANTERNA.x, y: LANTERNA.y };
   const ponta = { x: lan.x + Math.cos((j.ang * Math.PI) / 180) * 4, y: lan.y + Math.sin((j.ang * Math.PI) / 180) * 4 };
   const recarga = Math.max(0, j.recargaAte - j.t);
+  // o bando está vindo (juntando no portão ou correndo) e ainda dá para acender: o botão chama
+  const chama = j.oleo > 0 && !clarao(j) && !tontos(j) && j.bonecos.some((b) => b.bando && b.estado === 'anda');
 
   return (
     <div className="flex flex-col gap-2">
@@ -320,15 +420,10 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
             >
               {/* o céu e, lá no alto, as faixas do Cassius e do Octavius (de longe) */}
               <rect width={W} height={100} fill="#0c0a14" />
-              <FaixaCompanheiro quem="cassius" x0={PORTAO_X - 1} x1={W} y0={9.5} y1={16} t={relogio} />
-              <FaixaCompanheiro quem="octavius" x0={PORTAO_X - 1} x1={W} y0={16.5} y1={23} t={relogio + 0.8} />
-              {/* o pátio escuro */}
-              <rect y={FAIXA[0]} width={W} height={100 - FAIXA[0]} fill="#0a0b10" />
-              {Array.from({ length: Math.ceil(W / 7) * 10 }, (_, k) => {
-                const x = (k * 37) % W;
-                const y = FAIXA[0] + ((k * 53) % (100 - FAIXA[0]));
-                return <rect key={k} x={x} y={y} width={1} height={0.6} fill="#14161e" />;
-              })}
+              <FaixaCompanheiro quem="cassius" x0={PORTAO_X - 1} x1={W} y0={8.5} y1={19.5} t={relogio} />
+              <FaixaCompanheiro quem="octavius" x0={PORTAO_X - 1} x1={W} y0={20} y1={FAIXA[0] - 0.5} t={relogio + 0.8} />
+              {/* o pátio escuro, com o que tem num pátio de treino */}
+              <PatioEscuro W={W} t={relogio} />
               <rect y={FAIXA[0]} width={W} height={0.7} fill="#5ab0ff" opacity={0.8} />
               <Facho j={j} />
               {flash > 0 && <rect y={FAIXA[0]} width={W} height={100 - FAIXA[0]} fill="#fff4c8" opacity={0.15 + flash * 0.4} />}
@@ -351,7 +446,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
                 );
               })}
               {/* a muralha (o Helios em cima dela) */}
-              <rect x={0} y={9.5} width={PORTAO_X - 1} height={100 - 9.5} fill="#4a3c30" />
+              <rect x={0} y={8.5} width={PORTAO_X - 1} height={100 - 8.5} fill="#4a3c30" />
               {Array.from({ length: 12 }, (_, k) => (
                 <rect key={k} x={(k % 2) * 6} y={FAIXA[0] + k * 6.5} width={10} height={0.6} fill="#2e241c" />
               ))}
@@ -379,13 +474,14 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
               <button
                 type="button"
                 aria-label={`Clarão (${j.oleo})`}
+                data-chama={chama ? '1' : undefined}
                 onPointerDown={(ev) => {
                   ev.preventDefault();
                   desbloquear();
                   ent.current.clarao = true;
                 }}
-                className={`controle-toque absolute bottom-[2%] left-[1%] flex flex-col items-center justify-center gap-[0.5cqh] rounded border-2 px-2 font-pixel text-[10px] sm:text-[12px] ${j.oleo > 0 ? 'border-[#ffe08a] bg-black/75 text-[#ffe08a]' : 'border-white/20 bg-black/70 text-white/40'}`}
-                style={{ touchAction: 'none', height: 'max(17cqh, 3.4rem)', minWidth: 'max(15cqh, 4.4rem)' }}
+                className={`controle-toque absolute bottom-[2%] left-[1%] flex flex-col items-center justify-center gap-[0.5cqh] rounded border-2 px-2 font-pixel text-[10px] sm:text-[12px] ${j.oleo > 0 && !tontos(j) ? 'border-[#ffe08a] text-[#ffe08a]' : 'border-white/20 bg-black/70 text-white/40'}`}
+                style={{ touchAction: 'none', height: 'max(17cqh, 3.4rem)', minWidth: 'max(15cqh, 4.4rem)', background: chama && Math.floor(relogio * 5) % 2 ? '#ffe08a55' : j.oleo > 0 ? '#000000bf' : undefined, boxShadow: chama && Math.floor(relogio * 5) % 2 ? '0 0 0 3px #ff2a2a' : undefined }}
               >
                 <span className="flex items-end gap-1">
                   <Icone nome="sol" className="h-[6cqh] min-h-4 w-auto" />
@@ -405,7 +501,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo="A FAIXA DE BAIXO CAIU"
-                linha={j.motivo === 'poste' ? 'ATRÁS DO POSTE A LUZ NÃO PEGA. ESPERE ELE SAIR.' : j.motivo === 'ligeiro' ? 'O LIGEIRO PRIMEIRO: ELE CORRE NO ESCURO.' : 'VÁRIOS DE UMA VEZ? CLARÃO.'}
+                linha={j.motivo === 'poste' ? 'ATRÁS DO POSTE A LUZ NÃO PEGA. ESPERE ELE SAIR.' : j.motivo === 'ligeiro' ? 'O LIGEIRO PRIMEIRO: ELE CORRE NO ESCURO.' : j.motivo === 'perto' ? 'O MAIS PERTO PRIMEIRO: LUZ NELE ATÉ CAIR.' : 'OLHOS VERMELHOS JUNTOS? GUARDE O CLARÃO PARA O BANDO.'}
                 desenho={<DicaEscuro motivo={j.motivo ?? 'muitos'} />}
                 onDeNovo={() => {
                   const nj = recomecarFase(jogoRef.current);
@@ -425,7 +521,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
   );
 }
 
-function DicaEscuro({ motivo }: { motivo: 'poste' | 'ligeiro' | 'muitos' }) {
+function DicaEscuro({ motivo }: { motivo: 'poste' | 'ligeiro' | 'muitos' | 'perto' }) {
   return (
     <svg viewBox="0 0 64 26" className="h-[26cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
       <rect width={64} height={26} fill="#0a0b10" />
@@ -435,7 +531,11 @@ function DicaEscuro({ motivo }: { motivo: 'poste' | 'ligeiro' | 'muitos' }) {
         <>
           <rect x={14} y={0} width={50} height={26} fill="#fff4c8" opacity={0.35} />
           {[24, 38, 52].map((x, k) => (
-            <BonecoPx key={x} tipo={k === 1 ? 'ligeiro' : 'palha'} cor="#ffd23a" x={x} y={10 + k * 6} h={9} />
+            <g key={x}>
+              <BonecoPx tipo={k === 1 ? 'ligeiro' : 'palha'} cor="#ffd23a" x={x} y={10 + k * 6} h={9} />
+              <rect x={x + 3} y={k * 6 - 1} width={1} height={1} fill="#fff4a0" />
+              <rect x={x - 4} y={k * 6} width={1} height={1} fill="#fff4a0" />
+            </g>
           ))}
         </>
       ) : (
@@ -447,6 +547,12 @@ function DicaEscuro({ motivo }: { motivo: 'poste' | 'ligeiro' | 'muitos' }) {
             <>
               <Poste x={36} y={14} />
               <BonecoPx tipo="palha" cor="#ffd23a" x={44} y={17} h={10} opacidade={0.35} />
+            </>
+          ) : motivo === 'perto' ? (
+            <>
+              <BonecoPx tipo="palha" cor="#ffd23a" x={28} y={15} h={10} />
+              <rect x={23} y={2} width={10} height={1.4} fill="#ffe08a" />
+              <BonecoPx tipo="palha" cor="#ffd23a" x={56} y={21} h={10} opacidade={0.35} />
             </>
           ) : (
             <>

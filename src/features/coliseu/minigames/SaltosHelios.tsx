@@ -458,7 +458,9 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
     const dist = Math.abs(j.pulo.ate - j.pulo.de);
     hy = topoDe(aqui.y + (prox.y - aqui.y) * k) - Math.sin(Math.PI * k) * (3 + dist * 2.8);
   }
-  if (j.caindo) hy += j.caindo * j.caindo * 90;
+  // pego pelas lanternas: não cai, pisca (escapou por pouco); nas outras falhas, cai
+  const pego = j.caindo > 0 && j.ultimaFalha === 'pego';
+  if (j.caindo && !pego) hy += j.caindo * j.caindo * 90;
 
   return (
     <div className="flex flex-col gap-2">
@@ -712,7 +714,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 top: `${hy}%`,
                 width: `${(1.1 / VIS) * 100}%`,
                 minWidth: '2.6rem',
-                opacity: j.caindo ? Math.max(0, 1 - j.caindo) : 1,
+                opacity: pego ? (Math.floor(j.caindo * 10) % 2 ? 0.25 : 1) : j.caindo ? Math.max(0, 1 - j.caindo) : 1,
               }}
               aria-hidden
             >

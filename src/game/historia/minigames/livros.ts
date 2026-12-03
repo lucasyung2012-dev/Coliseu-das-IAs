@@ -26,13 +26,21 @@ export const PRATELEIRAS = 5;
 export const LARGURA = 6;
 export const COLUNAS = 3;
 export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
-export const VEL = 2.8;
-export const VEL_TOMO = 1.7;
-export const POR_PRATELEIRA = 10; // segundos para o fogo subir uma prateleira (no ritmo 1)
+export const VEL = 3.5;
+export const VEL_TOMO = 2.2;
+export const POR_PRATELEIRA = 12; // segundos para o fogo subir uma prateleira (no ritmo 1)
 export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6;
 export const RAIO_BRASA = 0.75;
 export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma)
+/** As três fases: 1) só o fogo (aprende as colunas); 2) começam as brasas; 3) o fogo aperta e as brasas vêm mais. */
+export const FASE2 = 15;
+export const FASE3 = 30;
+export const ACELERA = 1.3; // na fase 3 o fogo sobe 30% mais rápido
+export const fase = (t: number) => (t < FASE2 ? 1 : t < FASE3 ? 2 : 3);
+/** Quanto o fogo já subiu (em segundos de "ritmo 1"), contando a aceleração da fase 3. */
+const avanco = (t: number) => (t < FOGO_INICIO ? 0 : t < FASE3 ? t - FOGO_INICIO : FASE3 - FOGO_INICIO + (t - FASE3) * ACELERA);
+const avancoInv = (a: number) => (a <= FASE3 - FOGO_INICIO ? FOGO_INICIO + a : FASE3 + (a - (FASE3 - FOGO_INICIO)) / ACELERA);
 
 export const colunaDe = (c: number) => Math.max(0, Math.min(COLUNAS - 1, Math.floor((c / LARGURA) * COLUNAS)));
 export const yDe = (r: number) => r + 0.5;
@@ -46,8 +54,9 @@ export interface Estante {
   livros: Livro[];
   /** o ritmo do fogo em cada coluna */
   ritmo: number[];
-  /** quando cada brasa cai (segundos) */
+  /** quando cada brasa cai (segundos) e se ela mira o livro que você vai buscar (senão, o mais ameaçado) */
   brasas: number[];
+  mira: boolean[];
   meta: number;
 }
 
@@ -79,18 +88,22 @@ function montar(semente: number): Estante {
   }
   livros.sort((a, b) => a.r - b.r || a.c - b.c).forEach((l, id) => (l.id = id));
   const brasas: number[] = [];
-  for (let t = 6 + rnd() * 1.5; t < 120; t += 2.2 + rnd() * 1.4) brasas.push(t);
-  return { livros, ritmo: ritmos, brasas, meta: livros.length - FALTA_PERMITIDA };
+  const mira: boolean[] = [];
+  for (let t = FASE2 + 0.5 + rnd() * 1.5; t < 120; t += t < FASE3 ? 3.6 + rnd() * 1.2 : 2.6 + rnd() * 1.0) {
+    brasas.push(t);
+    mira.push(rnd() < (t < FASE3 ? 0.4 : 0.55));
+  }
+  return { livros, ritmo: ritmos, brasas, mira, meta: livros.length - FALTA_PERMITIDA };
 }
 
 /** Até onde o fogo chegou numa coluna (em prateleiras). */
-export const fogoNa = (e: Estante, col: number, t: number) => ((t - FOGO_INICIO) / POR_PRATELEIRA) * e.ritmo[col]! - 0.3;
+export const fogoNa = (e: Estante, col: number, t: number) => (avanco(t) / POR_PRATELEIRA) * e.ritmo[col]! - 0.3;
 export const queimada = (e: Estante, l: Livro, t: number) => fogoNa(e, colunaDe(l.c), t) >= l.r + 0.35;
 export const tremendo = (e: Estante, l: Livro, t: number) => !queimada(e, l, t) && fogoNa(e, colunaDe(l.c), t) >= l.r - 0.45;
 /** Quando o livro queima (segundos). */
-export const queimaEm = (e: Estante, l: Livro) => FOGO_INICIO + ((l.r + 0.35 + 0.3) / e.ritmo[colunaDe(l.c)]!) * POR_PRATELEIRA;
+export const queimaEm = (e: Estante, l: Livro) => avancoInv(((l.r + 0.35 + 0.3) / e.ritmo[colunaDe(l.c)]!) * POR_PRATELEIRA);
 
-export type Aviso = 'pegou' | 'salvou' | 'queimou' | 'brasa' | 'ai' | 'acabou';
+export type Aviso = 'pegou' | 'salvou' | 'queimou' | 'brasa' | 'ai' | 'acabou' | 'fase';
 
 export interface Jogo {
   t: number;
@@ -114,11 +127,11 @@ export const ourosSalvos = (j: Jogo) => j.salvos.filter((id) => j.estante.livros
 /** A brasa que está avisando agora (o ponto pisca). */
 export const brasaAvisando = (j: Jogo) => j.mira;
 
-/** Onde a brasa mira: o livro que você vai buscar; senão, o livro mais ameaçado. */
+/** Onde a brasa mira: às vezes o livro que você vai buscar; senão, o livro mais ameaçado. */
 function mirar(j: Jogo): { r: number; c: number } | null {
   const e = j.estante;
   const vivos = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t + AVISO_BRASA));
-  const alvo = j.alvo !== null ? e.livros[j.alvo]! : null;
+  const alvo = j.alvo !== null && e.mira[j.brasaProx] ? e.livros[j.alvo]! : null;
   const l = alvo && vivos.includes(alvo) ? alvo : [...vivos].sort((a, b) => queimaEm(e, a) - queimaEm(e, b))[0];
   return l ? { r: l.r, c: l.c } : null;
 }
@@ -128,6 +141,7 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
   const e = j.estante;
   const avisar = (tipo: Aviso, r?: number, c?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, r, c }]);
+  if (fase(j.t) !== fase(j0.t)) avisar('fase');
 
   if (escolher !== null && j.carregando === null && disponivel(j, escolher) && !queimada(e, e.livros[escolher]!, j.t)) j.alvo = escolher;
 
@@ -197,6 +211,11 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
   const ouroPerdido = j.perdidos.some((id) => e.livros[id]!.tipo === 'ouro');
   if (ouroPerdido || e.livros.length - j.perdidos.length < e.meta) {
     j.fim = 'perdeu';
+    avisar('acabou');
+  } else if (ourosSalvos(j) === 3 && j.salvos.length >= e.meta) {
+    // salvou o que precisava: a Lívia fecha o alçapão
+    j.fim = 'ganhou';
+    j.mira = null;
     avisar('acabou');
   } else if (restam === 0 && j.carregando === null) {
     j.fim = j.salvos.length >= e.meta ? 'ganhou' : 'perdeu';

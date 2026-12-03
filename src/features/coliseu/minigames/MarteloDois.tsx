@@ -86,7 +86,6 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
-  (window as any).__mg = (f: (j: Jogo) => Jogo) => { jogoRef.current = f(jogoRef.current); }; // TEMP-HOOK
   const martelou = useRef(false);
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);

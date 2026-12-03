@@ -37,8 +37,8 @@ export const RECARGA = 0.5;
 export const VOO = 0.12;
 export const CLARAO = 1.6;
 /** depois do clarão, quem ele pegou fica TONTO: anda devagar e continua ofuscado (basta a luz para bater) */
-export const TONTO = 2.2;
-export const VEL_TONTO = 0.4;
+export const TONTO = 3;
+export const VEL_TONTO = 0.3;
 export const OLEO_INICIO = 1;
 export const OLEO_MAX = 2;
 export const MURO = 3;
@@ -136,7 +136,8 @@ function embaralhar<T>(r: R, xs: T[]): T[] {
   return a;
 }
 
-export const velocidade = (j: Pick<Jogo, 'W'>, tipo: Tipo, bando = false) => VEL[tipo] * ((j.W - PORTAO_X) / 150) * (bando ? BANDO_VEL : 1);
+/** O bando corre junto, em linha (todos no mesmo passo, mais rápido que o de palha). */
+export const velocidade = (j: Pick<Jogo, 'W'>, tipo: Tipo, bando = false) => (bando ? VEL.palha * BANDO_VEL : VEL[tipo]) * ((j.W - PORTAO_X) / 150);
 const angulo = (x: number, y: number) => (Math.atan2(y - LANTERNA.y, x - LANTERNA.x) * 180) / Math.PI;
 /** O ângulo (graus) que mira o ponto (x, y), dentro do que a lanterna alcança. */
 export const mirar = (x: number, y: number) => Math.max(-MIRA_MAX, Math.min(MIRA_MAX, angulo(x, y)));
@@ -168,6 +169,8 @@ export function noFacho(j: Pick<Jogo, 'ang' | 'postes' | 'W'>, x: number, y: num
   return dif <= MEIO_FACHO && !atrasDoPoste(j.postes, x, y);
 }
 export const clarao = (j: Pick<Jogo, 't' | 'claraoAte'>) => j.t < j.claraoAte;
+/** Alguém ainda tonto do último clarão? (aí o botão do clarão espera) */
+export const tontos = (j: Pick<Jogo, 't' | 'bonecos'>) => j.bonecos.some((b) => b.estado === 'anda' && j.t < b.tontoAte);
 export const iluminado = (j: Pick<Jogo, 't' | 'claraoAte' | 'ang' | 'postes' | 'W'>, x: number, y: number) => clarao(j) || noFacho(j, x, y);
 
 /** Quanto falta (segundos de escuro) para o boneco chegar na muralha. */
@@ -234,7 +237,7 @@ const GRUPOS: { t: number; tipos: Tipo[]; esconde: number; bando?: boolean }[][]
 ];
 /** o bando junta no portão (batendo o pé) por este tempo antes de correr */
 export const BANDO_JUNTA = 1.5;
-export const BANDO_VEL = 1.0;
+export const BANDO_VEL = 1.35;
 function moldes(fase: number, r: R): Molde[] {
   const alto = FAIXA[1] - FAIXA[0];
   const faixas = [() => FAIXA[0] + 3 + r() * alto * 0.2, () => FAIXA[0] + alto * 0.38 + r() * alto * 0.26, () => FAIXA[1] - 3 - r() * alto * 0.2];
@@ -374,7 +377,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   j.tFase += dt;
 
   if (ent.clarao) {
-    if (j.oleo > 0 && !clarao(j)) {
+    // enquanto o último clarão ainda deixa alguém tonto, a lanterna não gasta outro frasco (não desperdiça)
+    if (j.oleo > 0 && !clarao(j) && !tontos(j)) {
       j.oleo -= 1;
       j.claraoAte = j.t + CLARAO;
       // o clarão ofusca todo mundo na hora: dá para derrubar um atrás do outro enquanto dura
