@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BALAS, CARGA, LARGURA, RECARGA, X_MAX, X_MIN, alcance, forcaDa, gerarFrota, novoJogo, passo, pronto, voo, type Entrada, type Jogo } from '@/game/historia/minigames/canhoes';
+import { BALAS, CARGA, FAIXAS, LARGURA, RECARGA, X_MAX, X_MIN, alcance, forcaDa, gerarFrota, novoJogo, passo, pronto, voo, type Entrada, type Jogo } from '@/game/historia/minigames/canhoes';
 
 function rng(s: number) {
   let a = s;
@@ -86,6 +86,19 @@ describe('A Bordada', () => {
     }
   });
 
+  it('um padrão fixo (segurar sempre o mesmo tempo, ou alternar forças num ritmo fixo) não afunda a frota', () => {
+    const ritmo = (holds: number[]) => (j: Jogo): Entrada => {
+      if (j.balas.some((b) => b.de !== 'nos')) return { fogo: false, abaixar: true };
+      const k = Math.floor(j.t / 2) % holds.length;
+      return { fogo: j.t % 2 < holds[k]!, abaixar: false };
+    };
+    for (const hs of [[0.3], [0.7], [1.2], [0.35, 0.85, 1.4], [0.4, 1.0]]) {
+      let ganhou = 0;
+      for (let s = 1; s <= 40; s++) if (jogar(ritmo(hs), s * 7).fim === 'ganhou') ganhou++;
+      expect(ganhou).toBeLessThanOrEqual(3);
+    }
+  });
+
   it('uma bala por vez, e o canhão recarrega (só em pé)', () => {
     let j = novoJogo(5);
     j = passo(j, { fogo: true, abaixar: false }, 0.3);
@@ -113,7 +126,7 @@ describe('A Bordada', () => {
     expect(grandeAtirou).toBeGreaterThanOrEqual(2);
   });
 
-  it('cada tentativa sorteia outra frota; os navios ficam na tela, param às vezes e nunca se encostam', () => {
+  it('cada tentativa sorteia outra frota; cada galera fica na sua faixa, param às vezes e duas nunca dividem a faixa', () => {
     expect(JSON.stringify(gerarFrota(3))).not.toBe(JSON.stringify(gerarFrota(4)));
     for (let s = 1; s <= 10; s++) {
       let j = novoJogo(s);
@@ -123,7 +136,8 @@ describe('A Bordada', () => {
         const vivos = j.navios.filter((n) => !n.afundando);
         if (vivos.some((n) => n.parado)) parou = true;
         for (const n of vivos) expect(n.x > X_MIN - 2 && n.x < X_MAX + 2).toBe(true);
-        for (const a of vivos) for (const b of vivos) if (a.id < b.id) expect(Math.abs(a.x - b.x)).toBeGreaterThan((LARGURA[a.tam] + LARGURA[b.tam]) / 2 - 1);
+        for (const n of vivos) expect(n.x > FAIXAS[n.faixa]![0] - 1 && n.x < FAIXAS[n.faixa]![1] + 1).toBe(true);
+        for (const a of vivos) for (const b of vivos) if (a.id < b.id) expect(a.faixa).not.toBe(b.faixa);
       }
       expect(parou).toBe(true);
     }

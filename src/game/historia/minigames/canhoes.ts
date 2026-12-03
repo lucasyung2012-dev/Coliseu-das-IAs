@@ -28,7 +28,7 @@ export const AVISO_MIN = 1.15;
 /** A segunda bala da galera grande. */
 export const RAJADA = 0.6;
 export const RECARGA = 1.5;
-export const BALAS = 15;
+export const BALAS = 14;
 export const PARADA = 2.4;
 /**
  * As três faixas do mar (perto, meio, longe) onde as galeras patrulham. Entre uma faixa e outra há

@@ -29,7 +29,7 @@ export const MURO = 3;
 export const ONDAS = 3;
 export const TEMPO_PLANO = [35, 35, 40];
 /** ladrilhos por segundo */
-export const VEL: Record<TipoBoneco, number> = { palha: 1.9, pesado: 1.35, ligeiro: 3.2 };
+export const VEL: Record<TipoBoneco, number> = { palha: 1.9, pesado: 1.35, ligeiro: 2.9 };
 /** quem cada armadilha derruba */
 export const DERRUBA: Record<TipoArmadilha, TipoBoneco[]> = {
   corda: ['palha', 'ligeiro'],
@@ -189,7 +189,7 @@ export function comecar(j: Jogo): Jogo {
 }
 
 /** A tábua da catapulta alcança quem está em cima dela ou chegando/saindo (meio ladrilho de folga). */
-export const FOLGA_CATAPULTA = 0.85;
+export const FOLGA_CATAPULTA = 1.05;
 export function naCatapulta(b: Pick<Boneco, 's' | 'caminho'>, cat: Pick<Armadilha, 'c' | 'r'>): boolean {
   return b.caminho.some((c, k) => c.c === cat.c && c.r === cat.r && Math.abs(b.s - (k + 1)) <= FOLGA_CATAPULTA);
 }
@@ -350,7 +350,7 @@ export function disparoObvio(j: Jogo): boolean {
   return !!cat && j.bonecos.some((b) => b.estado === 'anda' && ladrilho(b) >= 0 && b.caminho[ladrilho(b)]!.c === cat.c && b.caminho[ladrilho(b)]!.r === cat.r);
 }
 
-function tentarOnda(n: number, r: R, exigirTruque: boolean): Onda | null {
+function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
   const qtd = n === 2 ? 4 : 3;
   const tipos: TipoBoneco[] =
     n === 0 ? embaralhar(r, ['palha', 'palha', 'pesado']) : n === 1 ? embaralhar(r, ['ligeiro', 'pesado', pegar(r, ['palha', 'ligeiro'] as TipoBoneco[])]) : embaralhar(r, ['palha', 'pesado', 'ligeiro', pegar(r, ['palha', 'pesado', 'ligeiro'] as TipoBoneco[])]);
@@ -400,13 +400,13 @@ function tentarOnda(n: number, r: R, exigirTruque: boolean): Onda | null {
   const onda: Onda = { bonecos, kit, solucao: sol, alvoCatapulta: alvo };
   if (simularOnda(onda, sol, (j) => disparoNaHora(j, alvo)) > 0) return null;
   // o jeito óbvio precisa falhar (deixar passar alguém)
-  if (exigirTruque && simularOnda(onda, planoObvio(onda), disparoObvio) === 0) return null;
+  if (exigirTruque && simularOnda(onda, planoObvio(onda), disparoObvio) < exigirTruque) return null;
   return onda;
 }
 
 export function montarOnda(n: number, r: R): Onda {
-  for (let k = 0; k < 600; k++) {
-    const o = tentarOnda(n, r, n > 0 && k < 500);
+  for (let k = 0; k < 2000; k++) {
+    const o = tentarOnda(n, r, n === 0 ? 0 : k < 1500 ? 2 : k < 1900 ? 1 : 0);
     if (o) return o;
   }
   throw new Error('sem onda');
