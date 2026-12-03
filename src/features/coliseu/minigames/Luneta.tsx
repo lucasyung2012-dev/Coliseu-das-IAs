@@ -408,9 +408,11 @@ function TituloProfecia({ onFim }: { onFim: () => void }) {
     return () => window.clearTimeout(id);
   }, []);
   return (
-    <p className="surgir pointer-events-none absolute bottom-[4%] left-1/2 z-[40] -translate-x-1/2 whitespace-nowrap bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
-      A PROFECIA!
-    </p>
+    <div className="pointer-events-none absolute inset-x-0 bottom-[4%] z-[40] flex justify-center">
+      <p className="surgir whitespace-nowrap bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+        A PROFECIA!
+      </p>
+    </div>
   );
 }
 
