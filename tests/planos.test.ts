@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { antesDaParte, apagadasEm, executar, guardaEm, montarRodada, PARTES, solucoes, type Plano, type Rodada } from '@/game/historia/minigames/planos';
+import { antesDaParte, apagadasEm, executar, feitosAoComecar, guardaEm, montarRodada, PARTES, solucoes, type Plano, type Rodada } from '@/game/historia/minigames/planos';
 
 describe('Mesa do Estrategista: o plano na linha do tempo', () => {
   it('toda parte sorteada tem solução, poucas, e o jeito óbvio falha', () => {
@@ -89,5 +89,12 @@ describe('Mesa do Estrategista: o plano na linha do tempo', () => {
   it('falta ferramenta na linha: o plano não fecha', () => {
     const r: Rodada = { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, guarda: [null, null, null, null], antes: antesDaParte(0) };
     expect(executar(r, ['chave', 'gota', null, null]).ok).toBe(false);
+  });
+  it('cada parte começa com o mapa sem as próprias ferramentas feitas (a parte 2 refaz porta, lanternas e carvão)', () => {
+    expect([...feitosAoComecar(0)]).toEqual([]);
+    expect([...feitosAoComecar(1)]).toEqual([]);
+    const p3 = feitosAoComecar(2);
+    expect([...p3].sort()).toEqual(['chave', 'gota', 'saco']);
+    for (let n = 0; n < PARTES; n++) for (const f of montarRodada(n, 5).ferramentas) expect(feitosAoComecar(n).has(f)).toBe(false);
   });
 });

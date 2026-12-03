@@ -38,9 +38,9 @@ export interface Fase {
 }
 export const FASES: Fase[] = [
   { meta: 9, enche: [0.6, 1.1], folga: [0.3, 0.5], eco: 0.3, falta: 0, tropeco: 0 },
-  { meta: 11, enche: [0.5, 1.05], folga: [0.22, 0.42], eco: 0.4, falta: 0.15, tropeco: 0 },
-  { meta: 12, enche: [0.48, 1.1], folga: [0.18, 0.36], eco: 0.4, falta: 0.12, tropeco: 0.2 },
-  { meta: 13, enche: [0.45, 1.1], folga: [0.15, 0.3], eco: 0.45, falta: 0.14, tropeco: 0.24 },
+  { meta: 10, enche: [0.5, 1.05], folga: [0.22, 0.42], eco: 0.4, falta: 0.15, tropeco: 0 },
+  { meta: 11, enche: [0.48, 1.1], folga: [0.18, 0.36], eco: 0.4, falta: 0.12, tropeco: 0.2 },
+  { meta: 12, enche: [0.45, 1.1], folga: [0.15, 0.3], eco: 0.45, falta: 0.14, tropeco: 0.24 },
 ];
 
 export type TipoBatida = 'tum' | 'eco' | 'falta';
@@ -106,7 +106,7 @@ export function gerarBatidas(f: Fase, t0: number, semente: number): Batida[] {
     semTropeco = parada > 0 ? 0 : semTropeco + 1;
     // a velocidade de cada luz: sorteada, mas nunca quase igual à anterior (para não virar relógio)
     let enche = entre(f.enche);
-    if (k > 0 && Math.abs(enche - ultEnche) < 0.12) enche = enche + 0.2 > f.enche[1] ? enche - 0.2 : enche + 0.2;
+    if (k > 0 && Math.abs(enche - ultEnche) < 0.15) enche = (enche < ultEnche && ultEnche - 0.2 >= f.enche[0]) || ultEnche + 0.2 > f.enche[1] ? ultEnche - 0.2 : ultEnche + 0.2;
     enche = Math.max(f.enche[0], Math.min(f.enche[1], enche));
     ultEnche = enche;
     const folga = entre(f.folga);

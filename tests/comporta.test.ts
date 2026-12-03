@@ -121,8 +121,8 @@ describe('A Comporta do TUM', () => {
   });
 
   it('a velocidade da luz muda de uma batida para a outra (não dá para contar o tempo)', () => {
-    const bs = gerarBatidas(FASES[3]!, 0, 5).filter((b) => b.tipo === 'tum');
-    for (let k = 1; k < bs.length; k++) expect(Math.abs(bs[k]!.enche - bs[k - 1]!.enche)).toBeGreaterThan(0.05);
+    const bs = gerarBatidas(FASES[3]!, 0, 5).filter((b) => b.tipo !== 'eco');
+    for (let k = 1; k < bs.length; k++) expect(Math.abs(bs[k]!.enche - bs[k]!.parada - (bs[k - 1]!.enche - bs[k - 1]!.parada))).toBeGreaterThan(0.1);
     const enches = bs.map((b) => b.enche - b.parada);
     expect(Math.max(...enches) - Math.min(...enches)).toBeGreaterThan(0.5);
   });

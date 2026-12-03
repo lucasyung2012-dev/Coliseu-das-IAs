@@ -121,21 +121,26 @@ function CordaPx({ a, b, y, cor = '#e8d4a6', sombra = '#5a4a2a', grossa = false 
   return <g>{out}</g>;
 }
 
-/** A roupa pendurada no varal de cima: balança com o vento (v com sinal) e tremula no aviso. */
+/**
+ * A roupa pendurada no varal de cima: estufa para o lado do vento (v com sinal; já no aviso, junto com
+ * a bandeira) e, na rajada forte, o lençol vira um balão quase deitado.
+ */
 function Roupa({ p, x, y, v, t, aviso, dentro }: { p: Pano; x: number; y: number; v: number; t: number; aviso: number; dentro: boolean }) {
-  const forte = Math.min(1, Math.abs(v) / 3.6);
+  const forte = Math.min(1.25, Math.abs(v) / 3.6);
   const lado = Math.sign(v) || 1;
-  const trem = aviso * Math.sin(t * 22 + x) * 1.2;
+  const trem = (aviso + forte) * Math.sin(t * (16 + forte * 14) + x) * 1.2;
   if (p.tipo === 'lencol') {
     const w = Math.round(p.w * U);
     const h = 40;
     const linhas: ReactNode[] = [];
     for (let r = 0; r < h; r += 2) {
       const f = r / h;
-      // em pixel: cada faixa de 2 linhas se desloca com o vento (mais embaixo, mais) e a barriga com o Helios dentro
-      const dx = Math.round(lado * forte * f * f * 14 + trem * f + (dentro ? Math.sin(f * Math.PI) * 3 : 0));
-      linhas.push(<rect key={r} x={x - w / 2 + dx} y={y + r} width={w} height={2} fill={r % 8 < 2 ? '#d8d0c0' : '#ece6d8'} />);
-      linhas.push(<rect key={`s${r}`} x={x - w / 2 + dx + w - 2} y={y + r} width={2} height={2} fill="#b8b0a0" />);
+      // em pixel: cada faixa de 2 linhas se desloca com o vento (mais embaixo, mais) e estufa no meio (a barriga)
+      const dx = Math.round(lado * forte * f * f * 18 + trem * f + (dentro ? Math.sin(f * Math.PI) * 3 : 0));
+      const barriga = Math.round(Math.sin(f * Math.PI) * forte * 8);
+      const x0 = x - w / 2 + dx + (lado < 0 ? -barriga : 0);
+      linhas.push(<rect key={r} x={x0} y={y + r} width={w + barriga} height={2} fill={r % 8 < 2 ? '#d8d0c0' : '#ece6d8'} />);
+      linhas.push(<rect key={`s${r}`} x={lado > 0 ? x0 + w + barriga - 2 : x0} y={y + r} width={2} height={2} fill="#b8b0a0" />);
     }
     return (
       <g>
@@ -145,51 +150,70 @@ function Roupa({ p, x, y, v, t, aviso, dentro }: { p: Pano; x: number; y: number
       </g>
     );
   }
-  const dx = Math.round(lado * forte * 5 + trem);
+  const dx = Math.round(lado * forte * 9 + trem);
   if (p.tipo === 'tunica')
     return (
       <g>
-        <rect x={x - 4 + dx * 0.4} y={y} width={9} height={4} fill="#4a7ab8" />
-        <rect x={x - 3 + dx * 0.7} y={y + 4} width={7} height={8} fill="#4a7ab8" />
-        <rect x={x - 3 + dx * 0.7} y={y + 4} width={7} height={1} fill="#7aa8e0" />
-        <rect x={x - 3 + dx} y={y + 11} width={7} height={1} fill="#2a4a7a" />
+        <rect x={x - 4 + dx * 0.3} y={y} width={9} height={4} fill="#4a7ab8" />
+        <rect x={x - 3 + dx * 0.6} y={y + 4} width={7 + Math.round(forte * 3)} height={8 - Math.round(forte * 2)} fill="#4a7ab8" />
+        <rect x={x - 3 + dx * 0.6} y={y + 4} width={7} height={1} fill="#7aa8e0" />
+        <rect x={x - 3 + dx} y={y + 11 - Math.round(forte * 2)} width={7} height={1} fill="#2a4a7a" />
       </g>
     );
   return (
     <g>
-      <rect x={x + dx * 0.4} y={y} width={3} height={5} fill="#c84a3a" />
-      <rect x={x + dx * 0.8} y={y + 5} width={5} height={2} fill="#c84a3a" />
+      <rect x={x + dx * 0.3} y={y} width={3} height={5} fill="#c84a3a" />
+      <rect x={x + dx * 0.8} y={y + 5 - Math.round(forte * 2)} width={5} height={2} fill="#c84a3a" />
       <rect x={x} y={y} width={3} height={1} fill="#e8e0d0" />
     </g>
   );
 }
 
-/** A bandeira do próximo telhado: caída na calmaria; esticada para o lado do vento, maior quanto mais forte. */
+/**
+ * A bandeira do próximo telhado, grande (pixels de 2): caída na calmaria; esticada para o lado do vento.
+ * Média: laranja, curta, uma ponta. FORTE: vermelha com faixa branca, comprida, de duas pontas, batendo
+ * rápido, com o mastro tremendo. Cai um pouco antes de a rajada acabar (hora de soltar).
+ */
 function Bandeira({ x, j }: { x: number; j: Jogo }) {
   const b = j.noTelhado > 0 || j.caindo ? null : bandeira(j);
-  const topo = CIMA_Y - 16;
+  const topo = CIMA_Y - 26;
   const out: ReactNode[] = [];
+  const P = 2;
+  const forte = !!b && b.forca >= FORTE;
+  const treme = forte ? Math.floor(j.t * 20) % 2 : 0;
+  const mx = x + treme;
   if (!b) {
-    for (let r = 0; r < 14; r++) out.push(<rect key={r} x={x + 2 + (r > 9 ? 1 : 0)} y={topo + 1 + r} width={4 - (r > 11 ? 1 : 0)} height={1} fill={r % 4 < 2 ? '#c83a3a' : '#a82a2a'} />);
+    for (let r = 0; r < 9; r++) out.push(<rect key={r} x={mx + 2} y={topo + 1 + r * P} width={P * 3 - (r > 6 ? P : 0)} height={P} fill={r % 3 < 2 ? '#c86a3a' : '#a84a2a'} />);
   } else {
-    // três tamanhos: fraca, forte e muito forte (a de duas pontas)
-    const comp = b.forca < 1.0 ? 12 : b.forca < FORTE ? 18 : 26;
-    const bate = 14 + b.forca * 4;
+    const comp = forte ? 22 : 13;
+    const alto = forte ? 7 : 4;
+    const bate = forte ? 26 : 13;
     for (let c = 0; c < comp; c++) {
-      const onda = Math.round(Math.sin(j.t * bate - c * 0.6) * (0.4 + c / comp) * 2);
-      const xx = b.lado > 0 ? x + 2 + c : x - 1 - c;
-      const cor = c % 6 < 3 ? '#ff5a3a' : '#c82a2a';
-      if (b.forca >= FORTE && c > comp - 7) {
-        out.push(<rect key={c} x={xx} y={topo + 1 + onda} width={1} height={2} fill={cor} />);
-        out.push(<rect key={`p${c}`} x={xx} y={topo + 5 + onda} width={1} height={2} fill={cor} />);
-      } else out.push(<rect key={c} x={xx} y={topo + 1 + onda} width={1} height={6} fill={cor} />);
+      const onda = Math.round(Math.sin(j.t * bate - c * 0.7) * (0.3 + c / comp) * (forte ? 1.5 : 1));
+      const xx = b.lado > 0 ? mx + 2 + c * P : mx - P - c * P;
+      const y0 = topo + 1 + onda * P;
+      if (forte) {
+        const cauda = c >= comp - 7;
+        for (let r = 0; r < alto; r++) {
+          if (cauda && r >= 2 && r <= 4) continue; // as duas pontas
+          const cor = r === 3 ? '#ffffff' : c % 6 < 3 ? '#ff3a2a' : '#c81a1a';
+          out.push(<rect key={`${c}-${r}`} x={xx} y={y0 + r * P} width={P} height={P} fill={cor} />);
+        }
+      } else out.push(<rect key={c} x={xx} y={y0} width={P} height={alto * P} fill={c % 6 < 3 ? '#ffa03a' : '#e8702a'} />);
     }
+    // na forte, riscos de vento passando pela bandeira
+    if (forte)
+      for (let i = 0; i < 3; i++) {
+        const fase = (j.t * 3 + i / 3) % 1;
+        const rx = b.lado > 0 ? mx + 10 + fase * 60 : mx - 10 - fase * 60 - 10;
+        out.push(<rect key={`r${i}`} x={Math.round(rx)} y={topo - 4 + i * 9} width={10} height={1} fill="#e4f2ff" />);
+      }
   }
   return (
     <g>
-      <rect x={x} y={topo} width={2} height={TETO_Y - topo} fill="#8a8a98" />
-      <rect x={x} y={topo} width={1} height={TETO_Y - topo} fill="#c8c8d8" />
-      <rect x={x - 1} y={topo - 2} width={4} height={2} fill="#f2c14e" />
+      <rect x={mx} y={topo} width={2} height={TETO_Y - topo} fill="#8a8a98" />
+      <rect x={mx} y={topo} width={1} height={TETO_Y - topo} fill="#c8c8d8" />
+      <rect x={mx - 1} y={topo - 3} width={4} height={3} fill="#f2c14e" />
       {out}
     </g>
   );

@@ -152,6 +152,16 @@ const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]
   { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 6, ronda: ['guincho', 'navio', 'esperanca', null], maxSol: 3, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
 export const PARTES = MOLDE.length;
+/**
+ * O que já está pronto no mapa quando a parte n começa: o que as partes anteriores fizeram, MENOS o
+ * que esta parte vai refazer (a parte 2 refaz chave, balde e carvão: o mapa volta a mostrar a porta
+ * trancada, as lanternas acesas e o carvão no depósito).
+ */
+export function feitosAoComecar(n: number): Set<Ferramenta> {
+  const antes = new Set(MOLDE.slice(0, n).flatMap((m) => m.ferramentas));
+  for (const f of MOLDE[n]?.ferramentas ?? []) antes.delete(f);
+  return antes;
+}
 /** O que cada ferramenta precisa na parte n (para a tela desenhar nas fichas). */
 export const antesDaParte = (n: number) => MOLDE[n]!.antes;
 
