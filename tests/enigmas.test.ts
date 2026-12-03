@@ -29,7 +29,7 @@ describe('Portas da Sibila', () => {
       const f = FORMA[e.nivel];
       expect(e.certas.length).toBeGreaterThanOrEqual(Math.min(3, f.cadeados));
       expect(e.erradas.length + (e.quase?.length ?? 0)).toBeGreaterThanOrEqual(f.cartas - Math.min(f.cadeados, e.certas.length));
-      if (e.nivel > 0 && e.enigma !== 'MOSTRO O CAMINHO.') expect(e.quase?.length).toBeGreaterThan(0);
+      if (e.nivel > 0) expect(e.quase?.length).toBeGreaterThan(0);
       const certas = new Set(e.certas.map(([i]) => i));
       for (const [i] of [...e.erradas, ...(e.quase ?? [])]) expect(certas.has(i)).toBe(false);
       for (const [i] of [...e.certas, ...e.erradas, ...(e.quase ?? [])]) {
@@ -192,5 +192,26 @@ describe('Portas da Sibila', () => {
       if (j.fim === 'ganhou') ganhou++;
     }
     expect(ganhou).toBeGreaterThanOrEqual(34);
+  });
+
+  it('a causa da derrota é a de verdade: duas erradas, uma errada numa vela já gasta, ou o tempo', () => {
+    const errada = (j: Jogo) => portaDe(j).cartas.findIndex((c, i) => !c.certa && !j.viradas.includes(i));
+    // duas erradas
+    let j = novoJogo(4);
+    j = tocarCarta(j, errada(j));
+    j = tocarCarta(j, errada(j));
+    expect(j.fim).toBe('perdeu');
+    expect(j.causa).toBe('duas');
+    // uma errada com a vela já abaixo da metade
+    j = novoJogo(4);
+    for (let k = 0; k < 60 * 20; k++) j = passo(j, 1 / 60);
+    expect(j.vela).toBeLessThan(50);
+    j = tocarCarta(j, errada(j));
+    expect(j.fim).toBe('perdeu');
+    expect(j.causa).toBe('misto');
+    // sem tocar em nada
+    j = novoJogo(4);
+    for (let k = 0; k < 60 * 60 && !j.fim; k++) j = passo(j, 1 / 60);
+    expect(j.causa).toBe('vela');
   });
 });

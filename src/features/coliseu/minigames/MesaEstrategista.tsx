@@ -515,7 +515,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                           <BrilhoPx cor={k! % 2 ? '#ffffff' : '#f2c14e'} className="pulos-vitoria w-full" />
                         </span>
                       ))}
-                      <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-base text-[#f2c14e] sm:text-3xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                      <p className="surgir whitespace-nowrap rounded bg-black/80 px-4 py-2 font-pixel text-[#f2c14e]" style={{ textShadow: '3px 3px 0 #000', fontSize: 'clamp(12px, 3.6cqw, 30px)' }}>
                         O PLANO ESTÁ PRONTO!
                       </p>
                       <span className="surgir flex items-center gap-1 rounded bg-black/70 px-2 py-1" style={{ animationDelay: '300ms' }}>
@@ -546,7 +546,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                       disabled={travado}
                       aria-label={`Vaga ${v + 1}${f ? `: ${NOME[f]}` : ' vazia'}${g ? `; o guarda vai estar em ${g}` : '; o guarda longe'}${apagadasEm(plano, v) ? '; lanternas apagadas' : ''}`}
                       aria-pressed={v === cursor}
-                      className={`flex flex-col items-center justify-between border-2 p-[3px] ${lado ? 'w-[3.4rem]' : 'w-[3.1rem] sm:w-[4.6rem] lg:w-[5.4rem]'} ${ruim ? 'border-[#ff5a4a] bg-[#3a1010]' : rodando ? 'border-[#7aff8a] bg-[#1a3a20]' : v === cursor && !exec ? 'border-[#f2c14e] bg-[#f4e2b4]/25' : 'border-[#8a5a2a] bg-[#2a1a10]'}`}
+                      className={`flex flex-col items-center justify-between border-2 p-[3px] ${lado ? (rodada.vagas > 5 ? 'w-[3rem]' : 'w-[3.4rem]') : 'w-[3.1rem] sm:w-[4.6rem] lg:w-[5.4rem]'} ${ruim ? 'border-[#ff5a4a] bg-[#3a1010]' : rodando ? 'border-[#7aff8a] bg-[#1a3a20]' : v === cursor && !exec ? 'border-[#f2c14e] bg-[#f4e2b4]/25' : 'border-[#8a5a2a] bg-[#2a1a10]'}`}
                     >
                       {/* as vagas com as lanternas apagadas (depois do balde): o carvão vai numa delas */}
                       <span className={`mb-[2px] flex h-[0.7rem] w-full items-center justify-center gap-[2px] sm:h-[0.95rem] ${apagadasEm(plano, v) ? 'bg-[#1a2a4a]' : ''}`} aria-hidden>
@@ -575,13 +575,16 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                     <Ficha f={f} className="w-[56%]" />
                     {/* o que ela precisa antes (desenhado: nada se aprende só errando) */}
                     {(rodada.antes[f] ?? []).length > 0 && (
-                      <span className="flex items-center gap-[2px] bg-black/50 px-[2px] py-[1px]" aria-hidden>
+                      <span className="flex items-center gap-[2px] bg-black/50 px-[2px] py-[2px]" aria-hidden>
                         <SetaAntes />
-                        {(rodada.antes[f] ?? []).map((x) => (
-                          <span key={x} className="block w-[0.8rem] sm:w-[1.1rem]">
-                            <Ficha f={x} className="w-full" />
-                          </span>
-                        ))}
+                        {/* no celular deitado a ficha é estreita: três desenhos vão em 2 x 2 (grandes o bastante para ler) */}
+                        <span className={`grid gap-[2px] ${lado && (rodada.antes[f] ?? []).length > 2 ? 'grid-cols-2' : 'grid-flow-col'}`}>
+                          {(rodada.antes[f] ?? []).map((x) => (
+                            <span key={x} className="block w-[1.05rem] lg:w-[1.45rem]">
+                              <Ficha f={x} className="w-full" />
+                            </span>
+                          ))}
+                        </span>
                       </span>
                     )}
                     {f === 'gota' && (

@@ -59,6 +59,33 @@ describe('Mesa do Estrategista: o plano na linha do tempo', () => {
     expect(executar(r, ['corda', 'corrente', 'barril', 'ave', null]).passos[1]!.falha).toBe('guarda');
     expect(executar(r, ['barril', 'corrente', 'corda', 'ave', null]).passos[1]!.falha).toBe('cedo');
   });
+  it('a gaivota também não pousa no Esperança com o guarda lá', () => {
+    const r: Rodada = { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 6, guarda: ['esperanca', null, null, null, null, null], antes: antesDaParte(1) };
+    expect(executar(r, ['ave', 'chave', 'gota', 'saco', null, null]).passos[0]!.falha).toBe('guarda');
+    expect(executar(r, [null, 'ave', 'chave', 'gota', 'saco', null]).ok).toBe(true);
+  });
+  it('decorar um plano não serve: nenhum plano fixo resolve muitas noites, e a parte 3 varia', () => {
+    for (let n = 0; n < PARTES; n++) {
+      const conta = new Map<string, number>();
+      const N = 120;
+      for (let s = 1; s <= N; s++) for (const p of solucoes(montarRodada(n, s * 7 + 1))) conta.set(p.join(), (conta.get(p.join()) ?? 0) + 1);
+      const maior = Math.max(...conta.values());
+      expect(maior / N, `parte ${n + 1}`).toBeLessThan(n === 0 ? 0.5 : 0.45);
+      expect(conta.size, `parte ${n + 1}`).toBeGreaterThanOrEqual(n === 0 ? 6 : 10);
+    }
+  });
+  it('quem lê o mapa (guarda e fichas) resolve toda parte de primeira; o chute raramente', () => {
+    // o "humano" monta a solução lendo tudo; o chute escolhe uma ordem que respeita as fichas mas ignora o guarda
+    let chute = 0;
+    for (let s = 1; s <= 60; s++)
+      for (let n = 0; n < PARTES; n++) {
+        const r = montarRodada(n, s);
+        expect(executar(r, solucoes(r)[0]!).ok).toBe(true);
+        const livres = solucoes({ ...r, guarda: r.guarda.map(() => null) });
+        if (executar(r, livres[s % livres.length]!).ok) chute++;
+      }
+    expect(chute / (60 * PARTES)).toBeLessThan(0.15);
+  });
   it('falta ferramenta na linha: o plano não fecha', () => {
     const r: Rodada = { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, guarda: [null, null, null, null], antes: antesDaParte(0) };
     expect(executar(r, ['chave', 'gota', null, null]).ok).toBe(false);

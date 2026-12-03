@@ -9,7 +9,7 @@
  *  - Há dependências que o mapa mostra: o carvão só sai com o depósito aberto e as lanternas
  *    apagadas; o Marco só pode ser avisado depois (do carvão a bordo / da corrente baixada); a
  *    corrente só baixa com o leme do navio de guerra já amarrado.
- *  - O BARRIL (3ª parte) faz o guarda correr atrás dele nas duas vagas seguintes.
+ *  - O BARRIL (3ª parte) faz o guarda correr atrás dele na vaga seguinte.
  * A ronda do guarda é sorteada a cada noite (semente opcional para os testes), e cada plano que
  * falha custa uma hora: à meia-noite, a noite recomeça do começo. Chutar não dá tempo.
  *
@@ -17,9 +17,12 @@
  *  - O BALDE apaga as lanternas só por BALDE_DURA vagas: o acendedor passa e acende de novo. O carvão
  *    tem que sair nessa janela (a linha do tempo mostra as vagas escuras).
  *  - Parte 2: a BÚSSOLA (a gaivota do Octavius) leva o recado ao Marco para ABRIR O PORÃO: ela vai
- *    ANTES do carvão (ela voa por cima do guarda), e ocupa uma vaga.
+ *    ANTES do carvão, e ocupa uma vaga.
  *  - Parte 3: a corrente só baixa com o leme amarrado; a Bússola avisa o Marco que o mar abriu.
  *  - Cada parte diz, em `antes`, o que cada ficha precisa (as fichas desenham isso).
+ *
+ * (rodada 5) Contra o plano decorado: mais vagas (5, 6, 6), a gaivota também não pousa no Esperança
+ * com o guarda lá, e a resposta de cada noite é sorteada entre todas as possíveis (ver montarRodada).
  */
 
 export type Ferramenta = 'chave' | 'gota' | 'saco' | 'ave' | 'barril' | 'corrente' | 'corda';
@@ -142,11 +145,11 @@ function sorteio(semente: number) {
 /** As três partes do plano: cada uma com mais vagas e uma coisa nova. */
 const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]; maxSol: number; antes: Rodada['antes'] }[] = [
   // 1: a chave e o balde antes do carvão (e o carvão enquanto as lanternas estão apagadas)
-  { ferramentas: ['chave', 'gota', 'saco'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3, antes: { saco: ['chave', 'gota'] } },
+  { ferramentas: ['chave', 'gota', 'saco'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca'], maxSol: 3, antes: { saco: ['chave', 'gota'] } },
   // 2: a Bússola avisa o Marco para abrir o porão ANTES do carvão chegar
-  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 6, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 2, antes: { saco: ['chave', 'gota', 'ave'] } },
+  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 6, ronda: ['deposito', 'lanternas', 'esperanca'], maxSol: 3, antes: { saco: ['chave', 'gota', 'ave'] } },
   // 3: o barril tira o guarda do guincho; a corrente só com o leme amarrado; a Bússola avisa o Marco
-  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 6, ronda: ['guincho', 'navio', 'esperanca', null], maxSol: 2, antes: { corrente: ['corda'], ave: ['corrente'] } },
+  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 6, ronda: ['guincho', 'navio', 'esperanca', null], maxSol: 3, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
 export const PARTES = MOLDE.length;
 /** O que cada ferramenta precisa na parte n (para a tela desenhar nas fichas). */
@@ -169,8 +172,6 @@ function rondasBoas(n: number) {
     const chave = guarda.join();
     if (vistas.has(chave)) continue;
     vistas.add(chave);
-    // o guarda anda: não fica no mesmo lugar duas vagas seguidas (menos no guincho)
-    if (n < 2 && guarda.some((g, k) => k > 0 && g && g === guarda[k - 1])) continue;
     const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda, antes: m.antes };
     if (executar(rod, obvio).ok) continue;
     const sol = formas.filter((p) => executar(rod, p).ok);

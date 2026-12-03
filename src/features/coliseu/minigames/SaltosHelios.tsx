@@ -662,9 +662,10 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               (() => {
                 const perto = j.x - j.lanternas;
                 const naTela = j.lanternas > camX - 0.6;
+                // em cima de um telhado, corre; em cima de um vão, está pulando
                 const chao = (x: number) => {
-                  const sob = ts.find((t) => x >= t.x && x <= t.x + t.w) ?? [...ts].reverse().find((t) => t.x <= x) ?? ts[0]!;
-                  return topoDe(sob.y);
+                  const sob = ts.find((t) => x >= t.x && x <= t.x + t.w);
+                  return sob ? topoDe(sob.y) : topoDe(([...ts].reverse().find((t) => t.x <= x) ?? ts[0]!).y) - 6;
                 };
                 return (
                   <>
@@ -686,15 +687,15 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                         </div>
                       ))}
                     {/* a beirada esquerda: o brilho das lanternas chegando (mais forte quanto mais perto) */}
-                    {jogando && (
-                      <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[7%]" aria-hidden>
+                    {jogando && !naTela && (
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[6%]" aria-hidden>
                         {[0, 1, 2].map((n) => (
                           <span
                             key={n}
                             className="h-full flex-1"
                             style={{
                               background: perto < 3 && Math.floor(j.t * 6) % 2 ? '#ff5a3a' : '#ffb84a',
-                              opacity: Math.max(0, (1 - perto / LANTERNA_MAX) * (0.42 - n * 0.13)),
+                              opacity: Math.max(0, (1.15 - perto / LANTERNA_MAX) * (0.3 - n * 0.1)),
                             }}
                           />
                         ))}

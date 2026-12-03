@@ -147,6 +147,8 @@ export const ENIGMAS: Enigma[] = [
       ['estrela', 'ESTRELA'],
       ['lanterna', 'LANTERNA'],
     ],
+    // o olho VÊ o caminho, mas não mostra
+    quase: [['olho', 'OLHO']],
     erradas: [
       ['muro', 'MURO'],
       ['corrente', 'CORRENTE'],
@@ -261,7 +263,7 @@ export const ENIGMAS: Enigma[] = [
 /** Desenhos que não estão nos ícones comuns (a tela desenha estes). */
 export const ICONES_PROPRIOS = ['funda'];
 /** Desenhos que podem ser lidos como outra coisa: só estes levam o nome escrito na carta. */
-export const COM_NOME = new Set(['engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio']);
+export const COM_NOME = new Set(['olho', 'engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio']);
 
 export const NUM_PORTAS = 6;
 export const VELA = 100;
@@ -321,7 +323,14 @@ export interface Jogo {
   viradas: number[]; // cartas já tocadas nesta porta
   abrindo: number; // >0: a porta está abrindo (segundos restantes)
   avisos: { tipo: Aviso; t: number; carta?: number }[];
+  /** cartas erradas nesta porta */
+  erros: number;
   fim: 'ganhou' | 'perdeu' | null;
+  /**
+   * por que apagou: 'duas' (duas erradas), 'misto' (uma errada derreteu o que a vela ainda tinha)
+   * ou 'vela' (queimou até o fim sem errar)
+   */
+  causa: 'duas' | 'misto' | 'vela' | null;
 }
 
 export function novoJogo(semente = Math.random() * 1e9): Jogo {
@@ -342,7 +351,9 @@ export function novoJogo(semente = Math.random() * 1e9): Jogo {
     viradas: [],
     abrindo: 0,
     avisos: [],
+    erros: 0,
     fim: null,
+    causa: null,
   };
 }
 
@@ -358,6 +369,7 @@ export function tocarCarta(j0: Jogo, k: number): Jogo {
   const j: Jogo = { ...j0, viradas: [...j0.viradas, k] };
   if (!carta.certa) {
     j.vela = Math.max(0, j.vela - ERRO);
+    j.erros = j0.erros + 1;
     j.avisos = [...j.avisos, { tipo: 'errada', t: j.t, carta: k }];
     return apagou(j);
   }
@@ -375,6 +387,7 @@ function apagou(j: Jogo): Jogo {
   return {
     ...j,
     fim: 'perdeu',
+    causa: j.erros >= 2 ? 'duas' : j.erros === 1 ? 'misto' : 'vela',
     avisos: [...j.avisos, { tipo: 'apagou', t: j.t }],
   };
 }
@@ -391,7 +404,9 @@ export function tentarDeNovo(j: Jogo, semente = Math.random() * 1e9): Jogo {
     viradas: [],
     abrindo: 0,
     avisos: [],
+    erros: 0,
     fim: null,
+    causa: null,
   };
 }
 
@@ -410,6 +425,7 @@ export function passo(j0: Jogo, dt: number): Jogo {
       else {
         j.porta++;
         j.viradas = [];
+        j.erros = 0;
       }
     }
     return j;

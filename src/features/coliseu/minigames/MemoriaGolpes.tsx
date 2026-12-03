@@ -99,8 +99,8 @@ function ArcoPx({ cx, cy, g, raio, finta }: { cx: number; cy: number; g: Golpe; 
  * Quem segura a espada: o arco do golpe vai ATRÁS do corpo (centrado em ax,ay, maior que a silhueta,
  * para não tapar o rosto) e a espada sai da mão (mx,my), na frente. `corpo` é o sprite.
  */
-function Golpeando({ ax, ay, mx, my, g, finta = false, tam, raio, corpo }: { ax: number; ay: number; mx: number; my: number; g: Golpe | null; finta?: boolean; tam: number; raio: number; corpo: ReactNode }) {
-  const ang = g ? ANGULO[g] : -55;
+function Golpeando({ ax, ay, mx, my, g, finta = false, tam, raio, corpo, repouso = -55 }: { ax: number; ay: number; mx: number; my: number; g: Golpe | null; finta?: boolean; tam: number; raio: number; corpo: ReactNode; repouso?: number }) {
+  const ang = g ? ANGULO[g] : repouso;
   const dx = g ? Math.cos((ang * Math.PI) / 180) * 1.5 : 0;
   const dy = g ? Math.sin((ang * Math.PI) / 180) * 1.5 : 0;
   return (
@@ -386,6 +386,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   finta={!!lance?.finta}
                   tam={15}
                   raio={21}
+                  repouso={-125}
                   corpo={<SpriteG grade={BRUTUS} paleta={PALETA_BRUTUS} x={56} y={20} />}
                 />
                 {/* só na primeira rodada: a placa com a seta em cima do Brutus, para ensinar as cores */}

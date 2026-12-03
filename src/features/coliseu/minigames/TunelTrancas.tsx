@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import { DONOS, ENSINA, FASES, ORDEM, TEMPO_TRANCA, VIDAS, ZONA, folego, novoJogo, passo, tocar as tocarRetrato, type Coisa, type Erro, type Jogo, type Quem } from '@/game/historia/minigames/tunel';
-import { desenhar } from '@/ui/pixel/desenho';
+import { desenhar, type Passo } from '@/ui/pixel/desenho';
 import Icone from '@/ui/pixel/Icones';
 import Sprite from '@/ui/pixel/Sprite';
 import { desbloquear } from '@/ui/som';
@@ -157,7 +157,7 @@ function Caixote() {
 }
 
 // ---- o Brutus na boca do túnel: joga a pedra, solta o rato de corda, cava o buraco ----
-const PALETA_BRUTUS_TUNEL = { ...PALETA_POSE, G: '#a8a8b4', g: '#55555f', W: '#7a5030', E: '#9a9aa4', Y: '#c8962a' };
+const PALETA_BRUTUS_TUNEL = { ...PALETA_POSE, G: '#a8a8b4', g: '#55555f', W: '#7a5030', E: '#9a9aa4', Y: '#c8962a', L: '#9a72c0', r: '#ff4a3a', N: '#a8743a', n: '#5a3414' };
 const BRUTUS_PEDRA = desenhar(28, 45, [
   ['G', 18, 0, 8, 6],
   ['g', 20, 3, 5, 2],
@@ -196,7 +196,53 @@ const BRUTUS_PA = desenhar(28, 45, [
   ['g', 22, D + 33, 6, 1],
   ...PERNAS,
 ]);
-const BRUTUS_POSE: Record<Coisa, string[]> = { pedra: BRUTUS_PEDRA, rato: BRUTUS_RATO, buraco: BRUTUS_PA, morcego: BRUTUS_PEDRA, caixote: BRUTUS_RATO };
+// a gaiola erguida por cima da cabeça, a portinha aberta, os morcegos saindo para a frente
+const BRUTUS_MORCEGO = desenhar(28, 45, [
+  ['g', 3, 0, 15, 1],
+  ['g', 3, 7, 15, 1],
+  ['g', 3, 0, 1, 8],
+  ['g', 7, 1, 1, 6],
+  ['g', 11, 1, 1, 6],
+  ['g', 15, 1, 1, 6],
+  ['L', 9, 3, 2, 2],
+  ['g', 18, 0, 1, 3],
+  ['L', 19, 1, 1, 1],
+  ['L', 20, 2, 3, 1],
+  ['L', 23, 1, 1, 1],
+  ['r', 21, 2, 1, 1],
+  ['L', 22, 5, 1, 1],
+  ['L', 23, 6, 3, 1],
+  ['L', 26, 5, 1, 1],
+  ['r', 24, 6, 1, 1],
+  ['P', 1, 8, 4, D + 4],
+  ['M', 18, 8, 4, D + 4],
+  ['m', 18, 12, 4, 1],
+  ...CABECA,
+  ...TRONCO,
+  ...PERNAS,
+]);
+// agachado, empurrando o caixote para dentro do túnel com os dois braços
+const BRUTUS_CAIXOTE = desenhar(28, 45, [
+  ...desce(CABECA, 7).map(([c, x, y, w, h]) => [c, x - 3, y, w, h] as Passo),
+  ['P', 1, D + 17, 15, 4],
+  ['T', 3, D + 20, 11, 9],
+  ['t', 3, D + 24, 11, 1],
+  ['P', 0, D + 28, 6, 4],
+  ['P', 10, D + 28, 6, 4],
+  ['T', 0, D + 31, 7, 2],
+  ['T', 9, D + 31, 8, 2],
+  ['M', 13, D + 19, 5, 3],
+  ['P', 12, D + 23, 6, 3],
+  ['N', 17, D + 18, 10, 15],
+  ['n', 17, D + 22, 10, 1],
+  ['n', 17, D + 27, 10, 1],
+  ['n', 18, D + 31, 2, 1],
+  ['n', 20, D + 29, 2, 1],
+  ['n', 22, D + 26, 2, 1],
+  ['n', 24, D + 23, 2, 1],
+  ['n', 25, D + 20, 2, 1],
+]);
+const BRUTUS_POSE: Record<Coisa, string[]> = { pedra: BRUTUS_PEDRA, rato: BRUTUS_RATO, buraco: BRUTUS_PA, morcego: BRUTUS_MORCEGO, caixote: BRUTUS_CAIXOTE };
 const BRUTUS_PARADO = BRUTUS_TUNEL_PARADO;
 const DESENHO: Record<Coisa, (p: { x: number; claro?: boolean }) => JSX.Element> = { pedra: Pedra, rato: Rato, buraco: Buraco, morcego: Morcego, caixote: Caixote };
 const LARG: Record<Coisa, string> = { pedra: '14cqh', rato: '18cqh', buraco: '30cqh', morcego: '26cqh', caixote: '18cqh' };
@@ -210,7 +256,8 @@ function dicaDaDerrota(e: Erro | null): { linha: string; coisa: Coisa | null } {
   if (e.tipo === 'tranca-errada') return { linha: 'NA TRANCA, A ORDEM DOS DESENHOS.', coisa: null };
   if (e.tipo === 'tranca-tempo') return { linha: 'A AREIA ACABOU: TOQUE MAIS RÁPIDO.', coisa: null };
   if (e.tipo === 'trocando') return { linha: 'TROQUE MAIS CEDO, NÃO EM CIMA DA HORA.', coisa: e.coisa };
-  if (e.cansado || DONOS[e.coisa].length > 1) return { linha: 'TROCAR CANSA: NA FRENTE, QUEM SERVE PARA AS DUAS.', coisa: e.coisa };
+  if (DONOS[e.coisa].length > 1 || e.armadilha) return { linha: 'TROCAR CANSA: NA FRENTE, QUEM SERVE PARA AS DUAS.', coisa: e.coisa };
+  if (e.cansado) return { linha: 'TROCAR CANSA: SÓ TROQUE QUANDO PRECISAR.', coisa: e.coisa };
   return { linha: 'TROQUE ANTES DE A COISA CHEGAR.', coisa: e.coisa };
 }
 const BAIXO_BURACO = (30 * 6) / 24 - 1.4; // o buraco fica afundado no chão (só a borda de cima no nível do chão)
@@ -419,7 +466,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                   <Icone nome="cadeado" className="w-6 shrink-0 sm:w-9" />
                   <Ampulheta resta={Math.max(0, Math.min(1, (tr.ate - j.t) / TEMPO_TRANCA))} parada={mostrando} />
                   <span className="flex-1" />
-                  <span className="shrink-0 font-pixel text-[8px] sm:text-[10px]" style={{ color: mostrando ? '#ffe08a' : '#9fe8a0' }}>
+                  <span className="shrink-0 font-pixel text-[9px] sm:text-[11px]" style={{ color: mostrando ? '#ffe08a' : '#9fe8a0' }}>
                     {mostrando ? 'GUARDE!' : 'DE MEMÓRIA!'}
                   </span>
                 </div>

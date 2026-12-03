@@ -169,7 +169,8 @@ export interface Vindo {
   x: number;
 }
 /** O que deu errado por último (para a dica da derrota). */
-export type Erro = { tipo: 'errado'; coisa: Coisa; cansado: boolean } | { tipo: 'trocando'; coisa: Coisa } | { tipo: 'tranca-errada' } | { tipo: 'tranca-tempo' };
+/** armadilha: logo antes veio uma coisa de dois, e foi na frente o que não serve para esta. */
+export type Erro = { tipo: 'errado'; coisa: Coisa; cansado: boolean; armadilha?: boolean } | { tipo: 'trocando'; coisa: Coisa } | { tipo: 'tranca-errada' } | { tipo: 'tranca-tempo' };
 export interface Jogo {
   t: number;
   fase: number;
@@ -306,7 +307,9 @@ export function passo(j0: Jogo, dt: number): Jogo {
     if (certo) avisar('certo');
     else {
       j.vidas--;
-      j.erro = trocando ? { tipo: 'trocando', coisa: v.tipo } : { tipo: 'errado', coisa: v.tipo, cansado: j.t - j.cansadoEm < 1.2 };
+      const ant = j.resolvidos[j.resolvidos.length - 2];
+      const armadilha = !!ant && ant.certo && j.t - ant.t < 1.6 && DONOS[ant.tipo].length > 1 && DONOS[ant.tipo].some((q) => sabe(q, v.tipo)) && !sabe(ant.quem, v.tipo);
+      j.erro = trocando ? { tipo: 'trocando', coisa: v.tipo } : { tipo: 'errado', coisa: v.tipo, cansado: j.t - j.cansadoEm < 1.2, armadilha };
       avisar('ai');
     }
   }
