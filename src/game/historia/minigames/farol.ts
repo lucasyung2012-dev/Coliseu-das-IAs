@@ -28,9 +28,10 @@ export const MEIO_FACHO = 12; // graus
 export const ESTATUA = 0.8; // segundos parado na luz até ser visto
 export const ANDANDO = 0.6;
 export const ACHA = 0.35; // segundos no facho que procura (parado ou não) até ser visto // segundos andando na luz até ser visto
+export const BUSCA = 85; // graus por segundo: o facho que procura vira até você
 export const ESQUECE = 0.5; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
-export const AVISO = 1.5; // a lâmpada pisca antes de o facho ficar perigoso
+export const AVISO = 1.8; // a lâmpada pisca antes de o facho ficar perigoso
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -259,7 +260,9 @@ export function girar(tr: Trecho, ang: number, t: number, dt: number, x: number,
   const seg = tr.programa[segmentoEm(tr, t).k]!;
   if (!seg.procura) return ang + seg.vel * dt;
   const d = difBraco(tr, ang, x, y);
-  return ang + Math.sign(d) * Math.min(Math.abs(d), seg.vel * dt);
+  // longe, ele vira depressa até você; em cima, segue devagar
+  const v = Math.abs(d) > MEIO_FACHO ? BUSCA : seg.vel;
+  return ang + Math.sign(d) * Math.min(Math.abs(d), v * dt);
 }
 
 const toca = (r: Retangulo, x: number, y: number, raio: number) => x + raio > r.x && x - raio < r.x + r.w && y + raio > r.y && y - raio < r.y + r.h;
