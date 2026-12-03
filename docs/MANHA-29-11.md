@@ -449,3 +449,14 @@ A barricada da Via Sacra saiu. A rua agora chega na praça do Coliseu. Tudo segu
   - no Ludus só se entra pelo portão e dá para chegar em todo mundo;
   - as celas têm o canto de cada um.
 - **No celular:** continua a 60 quadros por segundo.
+
+## Os controles duplicados no iPad (05/12/2026)
+
+O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo escuro por cima do jogo toda vez que abria o mapa ou outra tela.
+
+- **A causa:** o jogo de baixo continuava na tela, e os controles e a sombra dele passavam por cima da tela aberta (o Ludus, o mapa, os treinos, a forja e a pausa).
+- **A correção:**
+  - cada tela de jogo agora guarda as suas camadas dentro dela, e a tela que abre por cima cobre tudo;
+  - enquanto uma tela está aberta por cima, os controles do jogo de baixo somem;
+  - os controles da própria tela aberta (o Ludus, por exemplo) continuam funcionando.
+- **Conferido no navegador** com o tamanho do iPad: antes, o joystick de baixo ficava por cima da tela aberta; agora não fica.

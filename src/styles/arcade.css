@@ -2337,3 +2337,12 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 .relogio-correndo { animation: relogio-correndo 0.6s ease-in-out infinite alternate; }
 @keyframes relogio-correndo { from { filter: brightness(1); } to { filter: brightness(1.35) drop-shadow(0 0 2px #f2c14e); } }
 @media (prefers-reduced-motion: reduce) { .relogio-correndo { animation: none; } }
+
+/* OS CONTROLES DUPLICADOS NO IPAD (05/12/2026, o Lucas: "a interface de andar e interagir fica bugada toda vez
+   que abre o mapa ou outra tela"). Cada tela de jogo guarda as suas camadas DENTRO dela: antes, os controles
+   (camada 600) e a sombra da noite (camada 400) do jogo de baixo furavam as telas que abrem por cima (o Ludus,
+   o mapa, os treinos, a forja e a pausa, nas camadas 60 a 90). Aparecia um segundo joystick, um segundo botão
+   de interagir e um retângulo escuro. E, com uma tela aberta por cima, os controles do jogo de baixo somem. */
+.area-jogo { isolation: isolate; }
+body:has([aria-modal='true']:not(:has(.area-jogo))) .area-jogo .controles-jogo { visibility: hidden; pointer-events: none; }
+body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .area-jogo) .controles-jogo { visibility: hidden; pointer-events: none; }
