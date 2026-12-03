@@ -2852,8 +2852,8 @@ export const CAP5_OCTAVIUS: Capitulo = {
       desafio: 'estrelas',
       antes: [
         { quem: 'octavius', texto: 'Neblina. Não dá para ver o farol. Como a gente acha o caminho?' },
-        { quem: 'helios', texto: '(Uma luz pisca no alto do Templo, longe, como um espelho refletindo a lua.) Siga as estrelas que eu mostrar, Octavius. Na ordem.' },
-        { quem: 'octavius', texto: 'O Helios está mandando sinais do Templo! Ele mostra, eu repito. Tripulação: olhos no céu!' },
+        { quem: 'helios', texto: '(Uma luz pisca no alto do Templo, longe, como um espelho refletindo a lua.) Vou piscar o espelho numa estrela. Aponte a proa para ela, Octavius. E cuidado com as rochas.' },
+        { quem: 'octavius', texto: 'O Helios está mandando sinais do Templo! Ele mostra, eu piloto. Tripulação: olhos no céu e nas rochas!' },
       ],
       depois: [{ quem: 'octavius', texto: 'Lá está ele! O porto de Óstia. E quase ninguém acordado.' }],
     },

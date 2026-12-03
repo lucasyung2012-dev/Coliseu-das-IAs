@@ -582,3 +582,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Na tela da história, embaixo de "PROTÓTIPO" e "EM OBRAS: A ROMA NOVA", tem o botão "TESTE: TODOS OS MINIGAMES (SEM SAVE)".
 - Ele abre uma lista com os 32 minigames da história (os refeitos primeiro, com a marca NOVO). Toque num para jogar com as falas de verdade da cena. Nada grava em save.
 - Para voltar à lista: o botão MENU (ou "◀ MINIGAMES") no canto, ou terminar o minigame.
+
+## Minigames, lote 4e: a Rota de Óstia (as estrelas)
+
+- O "Simon" de estrelas virou pilotar o navio. Você vê o céu pela proa e gira o leme (◀ ▶). O céu gira junto.
+- O Helios, no Templo, pisca o espelho e uma estrela brilha forte por um instante ("AQUELA!"). Decore e aponte a proa para ela: na rota certa o navio anda depressa (a ponta da proa fica dourada).
+- Rochas aparecem na neblina bem na rota: desvie um pouco e volte. 3 batidas: volta ao começo do trecho. São 4 trechos, cada um com uma estrela nova.
+- Esqueceu a estrela? O botão SINAL DO HELIOS pisca de novo, mas precisa recarregar.
+- Teclado: ← → leme, L ou espaço pede o sinal. As falas do Helios e do Octavius antes mudaram (rascunho).

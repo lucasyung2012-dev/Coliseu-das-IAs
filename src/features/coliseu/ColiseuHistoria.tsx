@@ -57,7 +57,8 @@ import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
 import { lutaAcaoLigada } from '../acao/modoLuta';
 import type { Quem } from '@/game/acao/golpes';
 import { EscolhaRota } from './EscolhaRota';
-import { MinigameCanhoes, MinigameEstrelas } from './MinigamesOctavius';
+import { MinigameCanhoes } from './MinigamesOctavius';
+import { RotaOstia } from './minigames/RotaOstia';
 import { FugaSubura } from './minigames/FugaSubura';
 import { MinigameMapaCeu, MinigameSaltos } from './MinigamesHelios';
 import { PortasSibila } from './minigames/PortasSibila';
@@ -1253,7 +1254,7 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
   if (cena.desafio === 'enigmas') return <PortasSibila lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'perseguicao') return <FugaSubura lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'canhoes') return <MinigameCanhoes lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
-  if (cena.desafio === 'estrelas') return <MinigameEstrelas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'estrelas') return <RotaOstia lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'barcos') return <Naumaquia lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'ler-marcas') return <LabirintoPenas lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
   if (cena.desafio === 'escolher-plano') return <MesaEstrategista lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
@@ -1268,10 +1269,10 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
 const NOME_MINIGAME: Record<string, string> = {
   'esconder-livros': 'Esconder os Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
   furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'Proteger', armadilhas: 'As Armadilhas', forja: 'A Forja', memoria: 'A Memória', corrida: 'A Corrida', torre: 'A Torre',
-  trio: 'A Muralha de Palha', remar: 'Remar', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'Os Canhões', estrelas: 'As Estrelas', barcos: 'A Naumaquia',
+  trio: 'A Muralha de Palha', remar: 'Remar', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'Os Canhões', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
   telescopio: 'A Luneta', saltos: 'Os Saltos', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', enigmas: 'As Portas da Sibila', revezamento: 'O Revezamento',
 };
-const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas'];
+const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas'];
 
 type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
 const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = (() => {
