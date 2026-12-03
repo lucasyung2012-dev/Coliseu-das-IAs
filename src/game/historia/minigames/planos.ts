@@ -144,9 +144,9 @@ const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]
   // 1: a chave e o balde antes do carvão (e o carvão enquanto as lanternas estão apagadas)
   { ferramentas: ['chave', 'gota', 'saco'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3, antes: { saco: ['chave', 'gota'] } },
   // 2: a Bússola avisa o Marco para abrir o porão ANTES do carvão chegar
-  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3, antes: { saco: ['chave', 'gota', 'ave'] } },
+  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 6, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 2, antes: { saco: ['chave', 'gota', 'ave'] } },
   // 3: o barril tira o guarda do guincho; a corrente só com o leme amarrado; a Bússola avisa o Marco
-  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 6, ronda: ['guincho', 'navio', 'esperanca', null], maxSol: 3, antes: { corrente: ['corda'], ave: ['corrente'] } },
+  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 6, ronda: ['guincho', 'navio', 'esperanca', null], maxSol: 2, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
 export const PARTES = MOLDE.length;
 /** O que cada ferramenta precisa na parte n (para a tela desenhar nas fichas). */
