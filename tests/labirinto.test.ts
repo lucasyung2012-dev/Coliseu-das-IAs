@@ -46,7 +46,7 @@ describe('o labirinto das penas', () => {
         expect(j.oleo).toBeGreaterThan(20);
         // mas sem folga de sobra: o caminho certo já gasta boa parte do óleo (sem a tocha)
         const semTocha = andarPeloCaminho({ ...a, tochas: [] });
-        expect(semTocha.oleo).toBeLessThan(n === 3 ? 76 : 70); // o 3º tem um pouco mais (a ronda dupla e o rato)
+        expect(semTocha.oleo).toBeLessThan(n === 3 ? 80 : 70); // o 3º tem um pouco mais (a ronda dupla e o rato)
       }
   });
 

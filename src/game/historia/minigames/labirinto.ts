@@ -258,7 +258,7 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
   }
 
   // O óleo: o caminho certo mais uma folga de uns dois erros (e o tempo de esperar as rondas).
-  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.6 + 9 + rondas.length * 5 + (numero === 3 ? 8 : 0));
+  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.6 + 9 + rondas.length * 5 + (numero === 3 ? 14 : 0));
 
   // A luz da patrulha (3º andar): varre uma encruzilhada fora das rondas.
   const luzes: LuzPatrulha[] = [];
@@ -315,7 +315,7 @@ function bfs(de: [number, number], livre: (x: number, y: number) => boolean, W: 
 
 export const VELOCIDADE = 3.4; // ladrilhos por segundo
 const RAIO = 0.28;
-export const VELOCIDADE_RATO = 2.55;
+export const VELOCIDADE_RATO = 2.35;
 
 export type Aviso = 'ratos' | 'visto' | 'mordida' | 'tocha' | 'saida' | 'apagou';
 /** o que gastou o óleo (para a derrota dizer o que deu errado) */
@@ -552,8 +552,9 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
       if (j.t > j.imuneAte && Math.hypot(p[0] - j.x, p[1] - j.y) < 0.55) {
         gastar('mordida', CUSTO_MORDIDA);
         j.perda = { q: CUSTO_MORDIDA, t: j.t };
-        s.i = Math.max(0, s.i - 14);
-        j.imuneAte = j.t + 1.5;
+        // (rodada 4) ele foge para longe depois de morder: dá tempo de esperar uma ronda sem levar outra
+        s.i = Math.max(0, s.i - 30);
+        j.imuneAte = j.t + 2;
         avisar('mordida');
       }
     }
