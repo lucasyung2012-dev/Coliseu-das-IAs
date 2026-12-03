@@ -1,3 +1,4 @@
+import type { Visual } from '@/ui/pixel/gente';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala, Falante } from '@/game/historia/roteiro';
 
@@ -49,6 +50,12 @@ export const RUA = {
   ESCADARIA: 19, // a escada que desce para o porão do Fórum
   MURETA: 20, // a grade baixa de mármore em volta da escada
   SEBE: 21, // a cerca viva dos jardins (só se entra pelo portão)
+  // os chãos da Subura (05/12, o Lucas: "não reutilizar pisos"): cada rua com o seu
+  SEIXO: 22, // a rua de cima: pedrinhas redondas do rio, apertadas
+  LAJOTA: 23, // a rua grande: lajes claras e gastas, com a canaleta no meio
+  TIJOLO: 24, // a rua de baixo: tijolo em espinha de peixe
+  LADEIRA: 25, // o Argileto: a rua que sobe, com degrauzinhos de pedra atravessados
+  CACO: 26, // o canto do altar: chão de caco de telha vermelho com pedrinhas brancas
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -129,6 +136,8 @@ export interface Predio {
   sala?: string;
   /** Casa em que não dá para entrar: o que se vê ao tentar a porta (cada uma com o seu motivo). */
   fechada?: string;
+  /** A lanterna de bronze do lado da porta (acesa de noite). */
+  lanterna?: boolean;
 }
 
 /** Linha de baixo do prédio (a frente) e o topo do desenho. */
@@ -159,6 +168,34 @@ export interface Enfeite {
   ate?: number;
 }
 
+/** Os móveis de dentro dos prédios (cada prédio com os seus: quase nenhum se repete de um para outro). */
+export type TipoMovel =
+  | 'barril' | 'mesa' | 'balcao' | 'banco' | 'mesa-cambio' | 'coluna-interna' | 'altar' | 'estatua-maos' | 'estante' | 'cama' | 'escrivaninha' | 'mesa-oficina' | 'canos'
+  // 05/12: os de dentro de todos os prédios abertos
+  | 'estante-lamparinas' | 'mesa-pavio' | 'jarra-oleo'
+  | 'prateleira-frascos' | 'alambique' | 'cesto-flores'
+  | 'forno-fundicao' | 'molde-censor' | 'cadinho' | 'lingotes'
+  | 'mesa-copista' | 'pilha-rolos'
+  | 'tina-azul' | 'tina-vermelha' | 'tina-amarela' | 'panos-secando'
+  | 'fogo-sagrado' | 'jarro-sagrado' | 'banquinho-vestal'
+  | 'escada-interna' | 'gaiola-pombos' | 'cama-palha' | 'nichos-cartas'
+  | 'tanque-lavar' | 'prensa-roupa' | 'cesto-roupa'
+  | 'banco-sapateiro' | 'forma-sandalias' | 'couro-rolos'
+  | 'forja' | 'bigorna' | 'ferramentas-parede' | 'balde-tempera'
+  | 'escada-flores' | 'mesa-flores' | 'vaso-grande' | 'cama-florida'
+  | 'forno-pao' | 'mo-grao' | 'mesa-massa' | 'sacos-farinha'
+  | 'prateleira-vasos' | 'roda-oleiro' | 'monte-argila' | 'vasos-secando'
+  | 'espelho-bronze' | 'cadeira-barbeiro' | 'bacia-barbeiro' | 'banco-espera'
+  | 'piscina' | 'banco-banho' | 'pilha-toalhas' | 'braseiro'
+  | 'beliche' | 'fogareiro' | 'bau-remendado' | 'escada-remendada'
+  | 'tear' | 'novelos' | 'roca'
+  | 'ninhos-pombo' | 'mesa-bilhetes' | 'saco-milho'
+  | 'fogao' | 'anforas-vinho' | 'balcao-potes' | 'pilha-lenha'
+  | 'ervas-penduradas' | 'potes-ervas' | 'pilao' | 'cesto-ervas'
+  | 'tanque-agua' | 'cama-crianca' | 'mesa-familia' | 'cesto-brinquedos'
+  | 'tabuas-empilhadas' | 'bancada-serra' | 'banco-porta-velha' | 'serragem'
+  | 'baia-mula' | 'feno' | 'cocho' | 'sela';
+
 export interface PessoaRoma {
   id: string;
   /** O nome dela (cada pessoa é alguém). */
@@ -170,6 +207,8 @@ export interface PessoaRoma {
   pausa: number;
   velocidade: number;
   falas: Fala[];
+  /** O desenho próprio dela (corpo, cabelo, rosto, roupa, cores e o que carrega). */
+  visual?: Visual;
 }
 
 export interface CoisaRoma {
@@ -214,7 +253,7 @@ export interface Roma {
   passagens: Passagem[];
   salas: Record<string, SalaRoma>;
   /** Os móveis de dentro das casas (cada um desenhado do seu jeito). */
-  moveis: { x: number; y: number; tipo: 'barril' | 'mesa' | 'balcao' | 'banco' | 'mesa-cambio' | 'coluna-interna' | 'altar' | 'estatua-maos' | 'estante' | 'cama' | 'escrivaninha' | 'mesa-oficina' | 'canos' }[];
+  moveis: { x: number; y: number; tipo: TipoMovel }[];
   /** Os bancos e a beira da fonte: sentar e esperar. */
   descansos: Descanso[];
   inicio: [number, number];

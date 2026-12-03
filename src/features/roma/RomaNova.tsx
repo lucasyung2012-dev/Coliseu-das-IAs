@@ -15,6 +15,8 @@ import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from '../coliseu/Cenas';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
+import Sprite from '@/ui/pixel/Sprite';
+import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { MINI, PX, caixaDoEnfeite, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
 
@@ -415,12 +417,12 @@ export default function RomaNova() {
     ...ro.predios.filter((p) => p.jeito === 'lamparinas').flatMap((p) => [0.25, 0.75].map((f) => [p.x + p.w * f, baseDe(p) - 1.6] as [number, number])),
     ...ro.predios.filter((p) => p.jeito === 'vesta').map((p) => [p.x + p.w / 2, baseDe(p) - 0.6] as [number, number]),
     // a lanterna ao lado de cada porta em que dá para entrar
-    ...ro.predios.filter((p) => p.tipo !== 'casa' && p.porta !== undefined).map((p) => [p.porta! + 1.35, baseDe(p) - 1.2] as [number, number]),
+    ...ro.predios.filter((p) => p.lanterna && p.porta !== undefined).map((p) => [p.porta! + 1.35, baseDe(p) - 1.2] as [number, number]),
   ];
   const heroiNaTela = naTela(s.x, s.y - 0.6);
 
-  const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties) => (
-    <div className="absolute" style={{ ...emMundo(x, y), width: `${((1.15 * escalaDe(quem)) / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: z, ...extra }}>
+  const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala = escalaDe(quem)) => (
+    <div className="absolute" style={{ ...emMundo(x, y), width: `${((1.15 * escala) / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: z, ...extra }}>
       <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
       {conteudo}
     </div>
@@ -482,7 +484,7 @@ export default function RomaNova() {
                     z,
                     <>
                       <div className={at.andando ? 'andar' : 'respirar'}>
-                        <Retrato quem={p.quem} espelhar={at.dir === 'esq'} />
+                        {p.visual ? <PessoaDesenhada v={p.visual} espelhar={at.dir === 'esq'} /> : <Retrato quem={p.quem} espelhar={at.dir === 'esq'} />}
                       </div>
                       {perto && (
                         <span className="emote-pula absolute -top-[30%] left-1/2 block w-[45%] -translate-x-1/2">
@@ -491,6 +493,7 @@ export default function RomaNova() {
                       )}
                     </>,
                     embaixo ? { filter: 'brightness(0.5) saturate(0.7)' } : undefined,
+                    p.visual ? (p.visual.corpo === 'crianca' ? 0.6 : 0.8) : undefined,
                   )}
                 </div>
               );
@@ -645,4 +648,12 @@ export default function RomaNova() {
       <p className="dica-teclado text-center text-[10px] text-muted">Teclado: setas ou WASD para andar · E, Z ou espaço para usar</p>
     </main>
   );
+}
+
+/** Uma pessoa com o desenho próprio (montado uma vez só e guardado). */
+const desenhos = new Map<Visual, ReturnType<typeof montarPessoa>>();
+function PessoaDesenhada({ v, espelhar }: { v: Visual; espelhar: boolean }) {
+  let d = desenhos.get(v);
+  if (!d) desenhos.set(v, (d = montarPessoa(v)));
+  return <Sprite grade={d.grade} paleta={d.paleta} espelhar={espelhar} />;
 }

@@ -1,3 +1,5 @@
+import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
+import { VISUAIS } from './visuais';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
 import {
   ALTURA, BAIXO, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
@@ -33,7 +35,8 @@ const PREDIOS: Predio[] = [
   // o Jardim de Vesta (a frente dá para dentro do jardim)
   { id: 'vesta', nome: 'Templo de Vesta', x: 96, y: 81, w: 6, h: 5, alto: 2, tipo: 'casa', jeito: 'vesta', telhado: '#8a7a5a', parede: '#f0e8d8', porta: 98 },
   // a Via Sacra: as lojas do lado norte, uma colada na outra (a frente na linha 64)
-  { id: 'livreiro', nome: 'Livraria do Hermes (fechada)', x: 116, y: 58, w: 7, h: 6, alto: 3, tipo: 'casa', jeito: 'livreiro', telhado: '#6e5a4a', parede: '#c4b49a', porta: 119 },
+  { id: 'livreiro', nome: 'Livraria do Hermes (fechada)', x: 116, y: 58, w: 7, h: 6, alto: 3, tipo: 'casa', jeito: 'livreiro', telhado: '#6e5a4a', parede: '#c4b49a', porta: 119,
+    fechada: 'Tábuas pregadas na porta da livraria. Um aviso: FECHADA POR VENDER RESPOSTAS DEMAIS.' },
   {
     id: 'perfumista', nome: 'Perfumaria da Selene', x: 123, y: 58, w: 7, h: 6, alto: 3, tipo: 'casa', jeito: 'perfumista', telhado: '#7a4a6a', parede: '#eadcd0', porta: 126,
     fechada: 'Trancada. Pela fresta sai um cheiro de jasmim tão forte que dá vontade de espirrar.',
@@ -50,7 +53,7 @@ const PREDIOS: Predio[] = [
   },
 ];
 
-const TODOS: Predio[] = [...PREDIOS, ...SUBURA];
+const TODOS: Predio[] = [...PREDIOS, ...SUBURA].map(abrir);
 
 // ------------------------------------------------------------------ as salas
 function salaDoSenado(): SalaRoma {
@@ -105,7 +108,7 @@ export function criarRoma(): Roma {
   R(116, 64, 159, 71, RUA.PEDRA);
   R(116, 65, 159, 70, RUA.BASALTO);
   // o Argileto: a rua que sobe do fim da Via Sacra para a Subura
-  R(157, 54, 159, 63, RUA.PEDRA);
+  R(157, 54, 159, 63, RUA.LADEIRA);
   montarSubura(R);
   // a praça: um degrau acima da rua, de mármore
   R(73, 60, 107, 76, RUA.DEGRAU);
@@ -160,6 +163,7 @@ export function criarRoma(): Roma {
     { x: 131, y: 61, tipo: 'mesa' },
     { x: 131, y: 62, tipo: 'banco' },
     ...moveisDaSubura,
+    ...moveisDeDentro(TODOS),
   ];
   for (const m of moveis) rua[m.y * W + m.x] = RUA.MOVEL;
 
@@ -406,12 +410,12 @@ export function criarRoma(): Roma {
   const coisas: CoisaRoma[] = [
     { id: 'estatua', andar: 'rua', x: 89, y: 68, falas: [{ quem: 'narrador', texto: 'O Censor de mármore, com a mão estendida como quem diz "pare". Na base: UMA PERGUNTA, UMA RESPOSTA.' }, { quem: 'narrador', texto: 'O mosaico em volta, visto daqui de baixo, parece só um desenho de pedras. Mas tem a forma de um olho.' }] },
     { id: 'palanque', andar: 'rua', x: 77, y: 67, falas: [{ quem: 'narrador', texto: 'O palanque das proclamações. A madeira da frente está riscada de unha: alguém escreveu "POR QUÊ?" bem pequeno.' }] },
-    { id: 'aviso-livreiro', andar: 'rua', x: 119, y: 63, falas: [{ quem: 'narrador', texto: 'Tábuas pregadas na porta da livraria. Um aviso: FECHADA POR VENDER RESPOSTAS DEMAIS.' }] },
     { id: 'censor-bronze', andar: 'rua', x: 143, y: 63, falas: [{ quem: 'narrador', texto: 'A porta da fundição está trancada. Do lado, um Censor de bronze pela metade, sem a cabeça. A cabeça está na carroça lá atrás.' }] },
     { id: 'inscricao-arco', andar: 'rua', x: 139, y: 64, falas: [{ quem: 'narrador', texto: 'No arco, letras de bronze: ARCO DA RESPOSTA ÚNICA. Por baixo, dá para ver as letras velhas que tiraram: ARCO DA CONCÓRDIA.' }] },
     { id: 'placa-via', andar: 'rua', x: 159, y: 66, falas: [{ quem: 'narrador', texto: 'EM OBRAS. O caminho do Coliseu e do Ludus chega no próximo lote.' }] },
     { id: 'placa-subura', andar: 'rua', x: 157, y: 57, falas: [{ quem: 'narrador', texto: 'Uma placa torta, com uma seta para cima: SUBURA. Embaixo, alguém riscou: "SEGURE A CARTEIRA".' }] },
     ...coisasDaSubura,
+    ...coisasDeDentro(TODOS),
     { id: 'cartaz-1', andar: 'rua', x: 121, y: 72, falas: [{ quem: 'narrador', texto: 'Um cartaz com o olho do Censor: QUEM PERGUNTA, ATRAPALHA. Alguém desenhou um bigode no olho.' }] },
     { id: 'cartaz-2', andar: 'rua', x: 135, y: 72, falas: [{ quem: 'narrador', texto: 'GRANDES JOGOS EM BREVE. Por baixo, um cartaz mais velho, quase arrancado: um gladiador com três estrelas no escudo.' }] },
     { id: 'cartaz-3', andar: 'rua', x: 148, y: 72, falas: [{ quem: 'narrador', texto: 'PROCURA-SE: livros, cadernos, cartas, bilhetes e qualquer coisa escrita à mão. Recompensa.' }] },
@@ -429,7 +433,7 @@ export function criarRoma(): Roma {
     grades: { rua, telhado, baixo },
     predios: TODOS,
     enfeites,
-    pessoas,
+    pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
     salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre() },

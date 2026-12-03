@@ -388,3 +388,28 @@ O bairro apertado do morro, ao norte da Via Sacra. Já foi feito do jeito novo: 
   - pelos telhados, uma escada leva até a outra;
   - o cofre tem entrada e saída;
   - cada casa trancada tem o seu motivo.
+
+## A Roma nova: nada repetido, mais detalhe fora e dentro (05/12/2026)
+
+O Lucas pediu mais detalhe e para não repetir casas, pisos, pessoas e modelos.
+
+- **Pessoas:**
+  - cada uma é montada das suas partes: corpo, cabelo, rosto, roupa, cores e o que leva na mão;
+  - são 28, e nenhuma repete o jeito (um teste confere);
+  - a Lívia, o Fio, o Cobrador e a Pintora continuam com o desenho da história.
+- **Pisos:**
+  - na Subura, cada rua tem o seu chão: pedrinhas de rio em cima, lajes claras com canaleta na rua grande e tijolo em espinha de peixe embaixo;
+  - o Argileto tem degrauzinhos atravessados;
+  - o canto do altar tem chão de caco de telha.
+- **Prédios por fora:**
+  - cada um tem o seu telhado (telha, telha velha com buraco e musgo, tábua, terraço com vasos, telha listrada ou laje de pedra);
+  - a sua parede (reboco, tijolo, pedra, madeira e reboco, faixa pintada ou cal);
+  - a sua janela e a sua porta;
+  - nenhum repete as quatro coisas (um teste confere).
+- **Por dentro:**
+  - quase todo prédio abre agora: são 30;
+  - cada um tem o seu chão, a parede do fundo e os móveis dele, quase todos desenhados só para ele: o forno da padaria, a piscina quente dos banhos, a mula do estábulo, o tear, o fogo de Vesta, a forja e muitos outros;
+  - cada um tem uma coisa para olhar (as falas são rascunho);
+  - continuam trancados só os quatro em que a porta fechada é a história: a livraria, a Ínsula Escura, a Ínsula Rachada e a escola.
+- **Lanternas:** agora só algumas portas têm lanterna do lado (antes todas iguais).
+- **No celular:** continua a 60 quadros por segundo.

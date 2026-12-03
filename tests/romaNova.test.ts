@@ -4,7 +4,9 @@ import {
   pertoRoma, sairDaSala, solido, topoDe, type EstadoRoma,
 } from '@/game/roma/romaNova';
 import { criarRoma } from '@/game/roma/criarRoma';
-import { SUBURA } from '@/game/roma/subura';
+import { PISOS, TRANCADOS } from '@/game/roma/interiores';
+import { montarPessoa } from '@/ui/pixel/gente';
+import { ESTILOS } from '@/features/roma/desenhoRoma';
 
 /** A Roma nova (03/12/2026): o motor do mapa aberto (Lote 1) com o Fórum e a Via Sacra (Lote 2). */
 const ro = criarRoma();
@@ -209,12 +211,59 @@ describe('a Roma nova: o motor', () => {
     expect(sairDaSala(ro, s).andar).toBe('rua');
   });
 
-  it('a Subura: as casas trancadas dizem cada uma o seu motivo (nenhum repetido)', () => {
-    const motivos = SUBURA.filter((p) => p.tipo === 'casa').map((p) => p.fechada);
-    expect(motivos.length).toBeGreaterThan(15);
-    for (const m of motivos) expect(m?.length).toBeGreaterThan(10);
-    const todos = ro.predios.filter((p) => p.fechada).map((p) => p.fechada);
-    expect(new Set(todos).size).toBe(todos.length);
+  it('quase tudo abre: só os quatro trancados da história continuam fechados, cada um com o seu motivo', () => {
+    const casas = ro.predios.filter((p) => p.tipo === 'casa');
+    expect(casas.map((p) => p.jeito).sort()).toEqual([...TRANCADOS].sort());
+    for (const p of casas) expect(p.fechada?.length, p.id).toBeGreaterThan(10);
+    const motivos = casas.map((p) => p.fechada);
+    expect(new Set(motivos).size).toBe(motivos.length);
+    expect(ro.predios.filter((p) => p.tipo === 'pequeno').length).toBeGreaterThan(25);
+  });
+
+  it('dentro de cada prédio aberto: o chão é só dele, os móveis são dele, e dá para chegar perto de tudo', () => {
+    const chega = alcance('rua', ro.inicio[0], ro.inicio[1]);
+    const abertos = ro.predios.filter((p) => p.tipo === 'pequeno');
+    for (const p of abertos) expect(PISOS[p.jeito], p.id).toBeDefined();
+    const pisos = abertos.map((p) => JSON.stringify(PISOS[p.jeito]));
+    expect(new Set(pisos).size).toBe(pisos.length);
+    // cada móvel novo fica num prédio só
+    const ondeFica = new Map<string, Set<string>>();
+    for (const m of ro.moveis) {
+      const p = ro.predios.find((k) => m.x >= k.x && m.x < k.x + k.w && m.y >= k.y && m.y < k.y + k.h)!;
+      expect(p, `${m.tipo} em ${m.x},${m.y}`).toBeDefined();
+      if (!ondeFica.has(m.tipo)) ondeFica.set(m.tipo, new Set());
+      ondeFica.get(m.tipo)!.add(p.id);
+      // (um móvel grande, como a piscina, conta junto: basta um pedaço dele estar ao alcance)
+      const vizinhos = [[0, 1], [1, 0], [-1, 0], [0, -1]].map(([dx, dy]) => [m.x + dx!, m.y + dy!] as const);
+      const perto = vizinhos.some(([x, y]) => chega(x, y)) || (m.tipo === 'piscina' && vizinhos.some(([x, y]) => ro.moveis.some((k) => k.tipo === 'piscina' && k.x === x && k.y === y && [[0, 1], [1, 0], [-1, 0], [0, -1]].some(([a, b]) => chega(x + a!, y + b!)))));
+      expect(perto, `${m.tipo} em ${m.x},${m.y}`).toBe(true);
+    }
+    const antigos = new Set(['coluna-interna', 'mesa-cambio', 'barril', 'mesa', 'balcao', 'banco']);
+    for (const [tipo, onde] of ondeFica) if (!antigos.has(tipo)) expect(onde.size, tipo).toBe(1);
+    // cada prédio aberto tem alguma coisa para olhar ou alguém dentro
+    for (const p of abertos) {
+      const dentro = (x: number, y: number) => x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h;
+      const tem = ro.coisas.some((c) => c.andar === 'rua' && dentro(c.x, c.y)) || ro.pessoas.some((k) => k.rota.some(([x, y]) => dentro(x, y)));
+      if (p.jeito !== 'basilica' && p.jeito !== 'concordia') expect(tem, p.id).toBe(true);
+    }
+  });
+
+  it('cada pessoa tem o seu desenho (ninguém repete o corpo, o cabelo, a roupa e o que carrega)', () => {
+    const daHistoria = new Set(['pintora', 'livia', 'fio', 'cobrador']);
+    for (const p of ro.pessoas) if (!daHistoria.has(p.quem)) expect(p.visual, p.id).toBeDefined();
+    const com = ro.pessoas.filter((p) => p.visual);
+    const jeitos = com.map((p) => `${p.visual!.corpo}|${p.visual!.cabelo}|${p.visual!.roupa}|${p.visual!.carrega}`);
+    expect(new Set(jeitos).size).toBe(jeitos.length);
+    const desenhos = com.map((p) => JSON.stringify(montarPessoa(p.visual!)));
+    expect(new Set(desenhos).size).toBe(desenhos.length);
+  });
+
+  it('cada prédio tem o seu jeito por fora (nenhum repete telhado, parede, janela e porta)', () => {
+    const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta']);
+    const comuns = ro.predios.filter((p) => !proprios.has(p.jeito));
+    for (const p of comuns) expect(ESTILOS[p.jeito], p.id).toBeDefined();
+    const chaves = comuns.map((p) => JSON.stringify(ESTILOS[p.jeito]));
+    expect(new Set(chaves).size).toBe(chaves.length);
   });
 
   it('só os pedaços perto da tela são desenhados', () => {

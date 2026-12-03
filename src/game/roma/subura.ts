@@ -112,14 +112,14 @@ export const SUBURA: Predio[] = [
 
 /** As ruas, os becos e o canto (antes dos prédios). */
 export function montarSubura(R: (x0: number, y0: number, x1: number, y1: number, v: number) => void) {
-  R(130, 26, 196, 28, RUA.PEDRA); // a rua de cima
-  R(130, 38, 196, 41, RUA.PEDRA); // a rua grande
-  R(130, 51, 196, 53, RUA.PEDRA); // a rua de baixo
+  R(130, 26, 196, 28, RUA.SEIXO); // a rua de cima
+  R(130, 38, 196, 41, RUA.LAJOTA); // a rua grande
+  R(130, 51, 196, 53, RUA.TIJOLO); // a rua de baixo
   // os becos que ligam uma rua na outra
   for (const x of [137, 163, 181]) R(x, 29, x + 1, 37, RUA.TERRA);
   for (const x of [139, 162, 181]) R(x, 42, x + 1, 50, RUA.TERRA);
   R(145, 20, 146, 25, RUA.TERRA); // o beco sem saída da lavanderia
-  R(192, 20, 196, 25, RUA.PEDRA); // o canto do altar
+  R(192, 20, 196, 25, RUA.CACO); // o canto do altar
 }
 
 export const moveisDaSubura: Roma['moveis'] = [
@@ -129,7 +129,7 @@ export const moveisDaSubura: Roma['moveis'] = [
   { x: 166, y: 21, tipo: 'balcao' },
   { x: 167, y: 21, tipo: 'balcao' },
   { x: 163, y: 23, tipo: 'mesa' },
-  { x: 168, y: 21, tipo: 'mesa' },
+  { x: 166, y: 23, tipo: 'mesa' },
   { x: 168, y: 22, tipo: 'banco' },
   // a casa da Lívia: a estante escondida atrás da cortina, a cama e a escrivaninha
   { x: 140, y: 33, tipo: 'estante' },
