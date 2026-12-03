@@ -341,7 +341,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
         const dx = al.x - velho.x;
         const dy = al.y - velho.y;
         const d = Math.hypot(dx, dy);
-        if (d < 0.03 || velho.t > al.ate || velho.ratos) alvo.current = null;
+        if (d < 0.03 || velho.t > al.ate || velho.empurrao) alvo.current = null;
         else {
           const s = Math.max(0.06, Math.min(1, d / (VELOCIDADE * Math.max(dt, 0.001))));
           ent = { vx: (dx / d) * s, vy: (dy / d) * s };
@@ -518,14 +518,15 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
             ))}
 
             {/* os ratos saindo do beco atrás de você */}
-            {jogo.ratos && jogo.ratos.ramo >= 0 &&
+            {jogo.empurrao?.motivo === 'ratos' &&
               [0, 1, 2].map((k) => {
-                const f = Math.min(1, 1 - (jogo.ratos!.ate - jogo.t) / 0.9 + k * 0.08);
-                const x = jogo.ratos!.x + 0.5 + (jogo.x - jogo.ratos!.x - 0.5) * f + (k - 1) * 0.22;
-                const y = jogo.ratos!.y + 0.5 + (jogo.y - jogo.ratos!.y - 0.5) * f + (k % 2) * 0.2;
+                const e = jogo.empurrao!;
+                const f = Math.min(1, 1 - (e.ate - jogo.t) / 0.9 + k * 0.08);
+                const x = e.x + 0.5 + (jogo.x - e.x - 0.5) * f + (k - 1) * 0.22;
+                const y = e.y + 0.5 + (jogo.y - e.y - 0.5) * f + (k % 2) * 0.2;
                 return (
                   <span key={`rato-${k}`} className="pointer-events-none absolute z-[9] block" style={{ ...emTela(x, y), width: tam(0.5), translate: '-50% -50%' }} aria-hidden>
-                    <Rato virado={jogo.x < jogo.ratos!.x} />
+                    <Rato virado={jogo.x < e.x} />
                   </span>
                 );
               })}
