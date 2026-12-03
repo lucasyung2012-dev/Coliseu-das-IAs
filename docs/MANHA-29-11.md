@@ -666,3 +666,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Tomate (devagar, em arco), pedra (rápida), tocha (arco alto), flecha (reta e muito rápida) e barril (rola pelo chão: escudo lá embaixo).
 - 4 ondas, uma por PERGUNTA que a Lívia lê. O que passa acerta a Lívia: ela tem 3 de VOZ. Perdeu: volta na pergunta em que estava.
 - Nenhuma fala mudou.
+
+## Minigames, lote 4n: a Memória dos Golpes (Cap. 3 do Cassius, no Ludus)
+
+- O Brutus golpeia com a espada de pau de um LADO (cima, direita, baixo, esquerda). Cada lado tem a sua cor, o seu som e o risco do golpe no ar.
+- Depois: "SUA VEZ!" e você repete na ordem com as 4 setas (aqui elas fazem falta: são 4 lados) ou no teclado. As plaquinhas de cima acendem com o que você acertou.
+- Errou: perde um coração e o Brutus mostra a MESMA sequência de novo. Ficou parado 5 segundos: conta como erro.
+- 5 rodadas (3 a 7 golpes), cada uma mais rápida. Nenhuma fala mudou.
+- Guardado em ESTADO.md (ideias para depois): a conversa sobre os finais, a ordem das partes e o trailer.

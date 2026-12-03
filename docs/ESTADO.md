@@ -9,6 +9,11 @@ Leia este arquivo primeiro em qualquer conversa nova sobre o Coliseu das IAs.
 - manhã: [MANHA-29-11.md](MANHA-29-11.md), com a forja (árvore, peças raras, emblemas, peça do chefão no ombro), as peças caindo na luta, o fundo que mexe na luta, a profundidade, os chefões sem golpe repetido, o Leão com a arena, as rondas que perseguem, o revezamento, a chave e o olho.
 
 ## Ideias guardadas (para fazer depois)
+- **Para conversar quando os minigames acabarem (pedido do Lucas, 03/12/2026), no chat, sem documento:**
+  1. Primeiro, terminar e melhorar tudo da Parte 1: minigames, história, mapa, Roma, como flui, animações, detalhes, personagens, nomes, profundidade, tamanho.
+  2. Depois, definir os FINAIS. Eles foram pensados antes da divisão em partes; ver como ficam (hoje só a Parte 1 tem final).
+  3. Organizar as partes: melhorar a Parte 2, fazer a Parte 3 (e uma Parte 4, se tiver), e onde entram as lendas.
+  4. **TRAILER** (ideia para o futuro): estilo trailer de jogo grande (o do GTA é só referência). Dois trailers: um para os amigos e a família, outro mais "público geral" (sem plano de publicar o jogo). O Lucas vai detalhar depois.
 - **Montar o baralho no Duelo** (ideia do Lucas, 20/11/2026, inspirada no Clash Royale): o **Tribunal vira o modo principal** e o Duelo é uma área onde você escolhe o combatente e **monta o seu baralho** com tropas diferentes (arqueiro, tropa pesada, tropa leve…); as IAs rivais vêm com baralhos variados. Quantas cartas: **definir junto com o Lucas depois** (sugestão inicial: uma coleção de ~10 a 12 tipos de tropa e baralho de 8 cartas, como no Clash Royale). Nada pode dar vantagem por tempo jogado.
 - **Eventos da arena no Duelo** (leão em pixel art de verdade, não emoji) e **modo 2 jogadores local**: pacotes 2 e 3 combinados com o Lucas.
 - **Diferença maior entre A FAVOR e CONTRA** no Duelo: perguntar ao Lucas o que ele imagina (tropas com cara diferente por lado? carta especial de cada lado?).

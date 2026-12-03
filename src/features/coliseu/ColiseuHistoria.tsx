@@ -63,13 +63,14 @@ import { SaltosHelios } from './minigames/SaltosHelios';
 import { PortasSibila } from './minigames/PortasSibila';
 import { FeixeSol } from './minigames/FeixeSol';
 import { Luneta } from './minigames/Luneta';
-import { MinigameCorrida, MinigameMemoria, MinigameTorre } from './MinigamesLudus';
+import { MinigameCorrida, MinigameTorre } from './MinigamesLudus';
 import { MarteloDois } from './minigames/MarteloDois';
 import { CorrenteLivros } from './minigames/CorrenteLivros';
 import { DancaEspetos } from './minigames/DancaEspetos';
 import { MuralhaPalha } from './minigames/MuralhaPalha';
 import { TunelTrancas } from './minigames/TunelTrancas';
 import { EscudoTribuna } from './minigames/EscudoTribuna';
+import { MemoriaGolpes } from './minigames/MemoriaGolpes';
 import { TamborFeitor } from './minigames/TamborFeitor';
 import { Tempestade } from './minigames/Tempestade';
 
@@ -1242,7 +1243,7 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
   if (cena.desafio === 'proteger') return <EscudoTribuna lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'armadilhas') return <DancaEspetos lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'forja') return <MarteloDois lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
-  if (cena.desafio === 'memoria') return <MinigameMemoria lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'memoria') return <MemoriaGolpes lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'corrida') return <MinigameCorrida lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'torre') return <MinigameTorre lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'revezamento') return <TunelTrancas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
@@ -1271,11 +1272,11 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
  */
 const NOME_MINIGAME: Record<string, string> = {
   'esconder-livros': 'A Corrente de Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
-  furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'O Escudo da Tribuna', armadilhas: 'A Dança dos Espetos', forja: 'Martelo a Dois', memoria: 'A Memória', corrida: 'A Corrida', torre: 'A Torre',
+  furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'O Escudo da Tribuna', armadilhas: 'A Dança dos Espetos', forja: 'Martelo a Dois', memoria: 'A Memória dos Golpes', corrida: 'A Corrida', torre: 'A Torre',
   trio: 'A Muralha de Palha', remar: 'O Tambor do Feitor', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'A Bordada', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
   telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', enigmas: 'As Portas da Sibila', revezamento: 'O Túnel das Três Trancas',
 };
-const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger'];
+const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria'];
 
 type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
 const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = (() => {
