@@ -153,28 +153,32 @@ const MAPAS: Omit<Trecho, 'programa' | 'ang0' | 'bracos'>[][] = [
   ],
 ];
 
-/** O jeito do facho em cada trecho (sorteado): giros rápidos, procuras, voltas e (no fim) paradas. */
+/** O jeito do facho em cada trecho (sorteado): giros rápidos e, depois de CADA giro, uma procura
+ *  (ninguém atravessa o cais inteiro sem passar por uma). No meio, às vezes, ele volta ou para. */
 function programa(n: number, r: R): Segmento[] {
   const out: Segmento[] = [];
   let lado = r() < 0.5 ? 1 : -1;
   while (out.reduce((s, x) => s + x.dur, 0) < 150) {
     if (n === 0) {
-      // um braço: gira depressa e, de vez em quando, procura
-      out.push({ dur: 3 + r() * 1.5, vel: lado * (55 + r() * 10) });
-      out.push({ dur: 2.6, vel: 40, procura: true });
+      // um braço: gira depressa e procura
+      out.push({ dur: 2.6 + r() * 1.2, vel: lado * (55 + r() * 10) });
     } else if (n === 1) {
-      // dois braços: procura ou volta
-      out.push({ dur: 2.6 + r() * 1.4, vel: lado * (55 + r() * 12) });
-      if (r() < 0.8) out.push({ dur: 2.6, vel: 40, procura: true });
-      else lado = -lado;
+      // dois braços: às vezes dá meia-volta antes de procurar
+      out.push({ dur: 2.4 + r() * 1.2, vel: lado * (55 + r() * 12) });
+      if (r() < 0.3) {
+        lado = -lado;
+        out.push({ dur: 1 + r() * 0.6, vel: lado * (55 + r() * 12) });
+      }
     } else {
-      // dois braços que também PARAM
-      out.push({ dur: 2.4 + r() * 1.4, vel: lado * (58 + r() * 14) });
-      const q = r();
-      if (q < 0.6) out.push({ dur: 2.6, vel: 42, procura: true });
-      else if (q < 0.9) out.push({ dur: 1.6 + r() * 0.6, vel: 0 });
-      else lado = -lado;
+      // dois braços que também PARAM antes de procurar
+      out.push({ dur: 2.2 + r() * 1.2, vel: lado * (58 + r() * 14) });
+      if (r() < 0.35) out.push({ dur: 1.2 + r() * 0.5, vel: 0 });
+      else if (r() < 0.3) {
+        lado = -lado;
+        out.push({ dur: 1 + r() * 0.6, vel: lado * (58 + r() * 14) });
+      }
     }
+    out.push({ dur: 2.4, vel: n === 2 ? 42 : 40, procura: true });
   }
   return out;
 }
