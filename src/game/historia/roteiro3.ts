@@ -983,7 +983,7 @@ export const CAP5_HELIOS: Capitulo = {
       lugar: 'templo-apolo',
       desafio: 'enigmas',
       antes: [
-        { quem: 'sibila', texto: 'Seis enigmas. Responda antes da vela apagar. Cada resposta abre uma porta da sua cabeça.' },
+        { quem: 'sibila', texto: 'Seis portas, seis enigmas. Cada porta tem mais de um cadeado, porque cada enigma tem mais de uma resposta. Responda antes da vela apagar.' },
         { quem: 'helios', texto: 'Enigmas. Claro. Por que uma profetisa falaria de um jeito simples?' },
       ],
       depois: [

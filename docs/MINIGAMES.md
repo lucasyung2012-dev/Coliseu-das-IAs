@@ -16,7 +16,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | trio | cap 3, pátio | 3 | 3 botões iguais, layout quebrado no celular | FEITO: A Muralha de Palha (escudo segurando, armadilha no X, clarão no escuro; na história única, os três juntos) |
 | perseguicao | cap 4, Subura | 3 | ninguém corre | FEITO: Fuga pela Subura (corrida de lado: pular muro, deslizar sob carroça, quicar no toldo, derrubar caixotes na Guarda) |
 | espelhos | cap 4 aqueduto, cap 5 eclipse | 3 | quebra-cabeça de 1 toque, alvo escondido | FEITO (lote 4c): Feixe de Sol, luz desenhada, cristais que dividem, vários alvos |
-| enigmas | cap 4, templo | 3 | quiz de texto contra o tema da história | Portas da Sibila: cartas com mais de uma resposta certa |
+| enigmas | cap 4, templo | 3 | quiz de texto contra o tema da história | FEITO (lote 4d): Portas da Sibila, 6 portas com cadeados, cartas de desenho, mais de uma certa |
 | estrelas | cap 4, frota | 3 | Simon; Helios no lugar errado | Rota de Óstia: pilotar o navio pela estrela que o Helios acende |
 | canhoes | cap 4, batalha | 3 | navio gigante no nosso convés | Bordada: carregar o tiro em arco, desviar da bala |
 | remar | cap 2, porão | 4 | não é ritmo, mesmo som dos dois lados | O tambor do Feitor: ritmo de 2 pistas |

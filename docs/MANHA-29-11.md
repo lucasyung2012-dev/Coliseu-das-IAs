@@ -568,3 +568,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Toque num espelho de bronze e ele gira. Pedras bloqueiam. Cristais dividem a luz em duas. Cada fase tem vários alvos (carvão, rodas da comporta, estrelas) e todos precisam acender.
 - 2 fases por cena, cada uma resolvível com 2 ou 3 giros. Em cima aparece "DÁ COM N" e, se você acertar no mínimo, "DO JEITO MAIS CURTO!". DESFAZER TUDO volta a fase.
 - Lógica em src/game/historia/minigames/espelhos.ts; tela em minigames/FeixeSol.tsx.
+
+## Minigames, lote 4d: as Portas da Sibila (os enigmas)
+
+- O quiz de texto (uma resposta certa, justo o que o Censor quer) virou 6 portas. Cada porta tem um enigma curto ("Brilho no escuro.", "Tenho dentes, mas não mordo.", ...) e 6 cartas com desenho.
+- Mais de uma carta serve. A porta mostra quantos cadeados tem; cada carta certa vira uma chave. Quando abrem todos, a porta abre e a vela ganha cera.
+- A vela queima sozinha e derrete mais a cada carta errada. Se apagar, a porta tranca de novo (volta só para o começo daquela porta).
+- Teclado: 1 a 6 escolhem a carta. Os enigmas e as cartas são rascunho, em src/game/historia/minigames/enigmas.ts.
+- A 1ª fala da Sibila antes mudou (rascunho).
