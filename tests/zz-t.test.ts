@@ -16,7 +16,7 @@ const bots: Record<string, (j: Jogo) => Entrada> = {
 it('s', () => {
   for (const [n, b] of Object.entries(bots)) {
     const r: string[] = [];
-    for (let s = 1; s <= 20; s++) { let j = novoJogo(s * 97); let quedas = 0; for (let k = 0; k < 3600 && !j.fim; k++) { j = passo(j, b(j), DT); if (j.avisos.some((a) => a.tipo === 'barril' && a.t === j.t)) quedas++; } r.push(`${j.fim![1]}${j.casco}o${j.proxOnda}b${quedas}`); }
+    for (let s = 1; s <= 20; s++) { let j = novoJogo(s * 97); if (process.env.SEMB) j = { ...j, tBarris: [] }; let quedas = 0; for (let k = 0; k < 3600 && !j.fim; k++) { j = passo(j, b(j), DT); if (j.avisos.some((a) => a.tipo === 'barril' && a.t === j.t)) quedas++; } r.push(`${j.fim![1]}${j.casco}o${j.proxOnda}b${quedas}`); }
     console.log(n, r.filter((x) => x[0] === 'g').length, r.join(' '));
   }
 });

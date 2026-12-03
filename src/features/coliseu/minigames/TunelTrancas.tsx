@@ -361,7 +361,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                   {f.tranca.map((q, k) => {
                     const feito = k < tr.feitos;
                     return (
-                      <span key={k} data-segredo={mostrando ? q : undefined} className="flex h-[12cqh] w-[12cqh] max-w-[17%] shrink-0 items-center justify-center rounded border-2 p-[1cqh]" style={{ borderColor: feito ? '#9fe8a0' : mostrando ? COR[q] : '#6a5a48', background: feito ? '#2a5a2a' : '#000000aa' }}>
+                      <span key={k} data-segredo={mostrando ? q : undefined} className="flex h-[17cqh] w-[17cqh] max-w-[17%] shrink-0 items-center justify-center rounded border-2 p-[1cqh]" style={{ borderColor: feito ? '#9fe8a0' : mostrando ? COR[q] : '#6a5a48', background: feito ? '#2a5a2a' : '#000000aa' }}>
                         {(feito || mostrando) && <Ferramenta q={q} className="w-full" />}
                         {!feito && !mostrando && <span className="block h-[18%] w-[18%] bg-[#6a5a48]" />}
                       </span>
