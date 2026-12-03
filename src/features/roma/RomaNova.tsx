@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, LARGURA, NOME_DA_HORA, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, fracaoDoDia, horaDe, livreRoma,
+  ALTURA, LARGURA, NOME_DA_HORA, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
@@ -344,10 +344,10 @@ export default function RomaNova() {
       trocou();
     } else {
       tocar('portao');
-      const novo = entrarNaSala(ro, estado.current, alvo.predio);
+      const novo = alvo.predio.tipo === 'pequeno' ? entrarNoPredio(estado.current, alvo.predio) : entrarNaSala(ro, estado.current, alvo.predio);
       estado.current = novo;
       setS(novo);
-      trocou();
+      if (alvo.predio.tipo !== 'pequeno') trocou();
     }
   };
   const interagirRef = useRef(interagir);
@@ -414,6 +414,8 @@ export default function RomaNova() {
     ...ro.enfeites.filter((e) => e.tipo === 'lampiao').map((e) => [e.x + 0.5, e.y - 1.4] as [number, number]),
     ...ro.predios.filter((p) => p.jeito === 'lamparinas').flatMap((p) => [0.25, 0.75].map((f) => [p.x + p.w * f, baseDe(p) - 1.6] as [number, number])),
     ...ro.predios.filter((p) => p.jeito === 'vesta').map((p) => [p.x + p.w / 2, baseDe(p) - 0.6] as [number, number]),
+    // a lanterna ao lado de cada porta em que dá para entrar
+    ...ro.predios.filter((p) => p.tipo !== 'casa' && p.porta !== undefined).map((p) => [p.porta! + 1.35, baseDe(p) - 1.2] as [number, number]),
   ];
   const heroiNaTela = naTela(s.x, s.y - 0.6);
 

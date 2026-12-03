@@ -48,6 +48,7 @@ export const RUA = {
   BASALTO: 18, // as lajes grandes da Via Sacra, gastas pelas rodas
   ESCADARIA: 19, // a escada que desce para o porão do Fórum
   MURETA: 20, // a grade baixa de mármore em volta da escada
+  SEBE: 21, // a cerca viva dos jardins (só se entra pelo portão)
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -57,7 +58,7 @@ export const BAIXO = { ROCHA: 0, TUNEL: 1, CANAL: 2 } as const;
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
-  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA]),
+  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE]),
   telhado: new Set([CIMA.VAZIO]),
   baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
@@ -104,6 +105,8 @@ export interface Predio {
   andavel?: boolean;
   /** A sala própria (prédio grande). */
   sala?: string;
+  /** Casa em que não dá para entrar: o que se vê ao tentar a porta (cada uma com o seu motivo). */
+  fechada?: string;
 }
 
 /** Linha de baixo do prédio (a frente) e o topo do desenho. */
@@ -122,10 +125,13 @@ export interface Enfeite {
     | 'arco-pilar' // um pé do Arco da Resposta Única
     | 'arco-viga' // a parte de cima do arco, por cima da Via Sacra
     | 'carroca'
-    | 'barricada'; // a cerca de tábuas que fecha a rua (o resto de Roma está em obras)
+    | 'barricada' // a cerca de tábuas que fecha a rua (o resto de Roma está em obras)
+    | 'vaso' // um vaso grande de pedra com planta
+    | 'cartaz' // um cartaz colado no muro
+    | 'portao'; // o arco de trepadeira em cima do portão do jardim
   x: number;
   y: number;
-  /** Só o varal: de onde até onde vai (de uma parede a outra). */
+  /** O varal, o alto do arco e a barricada: até onde vão. */
   ate?: number;
 }
 
@@ -468,8 +474,9 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
     }
   }
   if (s.andar === 'rua') for (const d of r.descansos) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
-  if (s.andar === 'rua')
-    for (const p of r.predios) if (p.tipo === 'grande' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
+  // as portas: a do prédio grande leva para a sala; a do pequeno, para dentro (quem já está dentro, só sai andando)
+  if (s.andar === 'rua' && !dentroDe(r, s))
+    for (const p of r.predios) if (p.tipo !== 'casa' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
   return (melhor as { d: number; r: AlvoRoma } | null)?.r ?? null;
 }
 
@@ -477,6 +484,12 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
 export function atravessar(s: EstadoRoma, g: Passagem): EstadoRoma {
   const destino = g.a.andar === s.andar && Math.hypot(g.a.x + 0.5 - s.x, g.a.y + 0.6 - s.y) < 1.2 ? g.b : g.a;
   return { ...s, andar: destino.andar, x: destino.x + 0.5, y: destino.y + 0.8, andando: false };
+}
+
+/** Entrar num prédio pequeno pela porta: o gladiador passa da soleira e fica lá dentro. */
+export function entrarNoPredio(s: EstadoRoma, p: Predio): EstadoRoma {
+  if (p.porta === undefined) return s;
+  return { ...s, x: p.porta + 0.5, y: baseDe(p) - 1.2, dir: 'cima', andando: false };
 }
 
 /** Entrar na sala de um prédio grande e sair dela (de volta na frente da porta). */

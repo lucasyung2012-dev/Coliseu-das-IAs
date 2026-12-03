@@ -1,6 +1,6 @@
 import type { EntradaMundo } from '@/game/historia/mundo';
 import {
-  ALTURA, DIA, LARGURA, PARTE_DO_DIA, PEDACO, horaDe, luzDoDia, proximasHoras, relogioAte, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, entrarNaSala, ladrilho, livreRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis,
+  ALTURA, DIA, LARGURA, PARTE_DO_DIA, PEDACO, horaDe, luzDoDia, proximasHoras, relogioAte, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, entrarNoPredio, entrarNaSala, ladrilho, livreRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis,
   pertoRoma, sairDaSala, solido, topoDe, type EstadoRoma,
 } from '@/game/roma/romaNova';
 import { criarRoma } from '@/game/roma/criarRoma';
@@ -53,21 +53,41 @@ describe('a Roma nova: o motor', () => {
     s = anda(s, { cima: true }, 10);
     expect(s.y).toBeLessThan(y0 - 1);
     // o muro do sul segura (atrás das casas do sul)
-    s = anda(em(s, 95, 88), { baixo: true }, 20);
+    s = anda(em(s, 90, 88), { baixo: true }, 20);
     expect(s.y).toBeLessThan(90);
     // a barricada fecha a Via Sacra
     s = anda(em(s, 152, 68), { dir: true }, 40);
     expect(s.x).toBeLessThan(157);
   });
 
-  it('passando atrás de um prédio, ele cobre o gladiador', () => {
-    const casa = ro.predios.find((p) => p.id === 'senado')!;
-    const s = em(novaRoma(vazia), casa.x + 2, casa.y - 1);
-    expect(livreRoma(ro, 'rua', s.x, s.y)).toBe(true);
-    expect(s.y).toBeGreaterThan(topoDe(casa));
-    expect(atrasDe(ro, s)?.id).toBe('senado');
-    // na frente dela, não
-    expect(atrasDe(ro, em(s, casa.x + 2, baseDe(casa) + 1))).toBeNull();
+  it('ninguém passa por trás dos prédios (antes parecia que o gladiador subia no telhado)', () => {
+    for (const p of ro.predios)
+      for (let y = topoDe(p); y < p.y; y++) for (let x = p.x; x < p.x + p.w; x++) expect(solido(ro, 'rua', x + 0.5, y + 0.5), `${p.id} em ${x},${y}`).toBe(true);
+    expect(atrasDe(ro, em(novaRoma(vazia), 90, 73))).toBeNull();
+  });
+
+  it('toda porta é de verdade: a do prédio pequeno e a do grande dizem ENTRAR; a casa trancada diz por quê', () => {
+    for (const p of ro.predios.filter((k) => k.tipo !== 'casa')) {
+      const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
+      expect(pertoRoma(vazia, s)?.tipo, p.id).toBe('porta');
+    }
+    const pequeno = ro.predios.find((k) => k.id === 'vinhos')!;
+    const dentro = entrarNoPredio(em(novaRoma(vazia), pequeno.porta!, baseDe(pequeno)), pequeno);
+    expect(livreRoma(ro, 'rua', dentro.x, dentro.y)).toBe(true);
+    expect(dentroDe(ro, dentro)?.id).toBe('vinhos');
+    for (const p of ro.predios.filter((k) => k.tipo === 'casa' && k.fechada)) {
+      const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
+      expect(pertoRoma(vazia, s), p.id).toMatchObject({ tipo: 'coisa' });
+    }
+  });
+
+  it('o jardim só abre pelo portão', () => {
+    // pela cerca viva não passa
+    let s = anda(em(novaRoma(vazia), 75, 77), { baixo: true }, 20, vazia);
+    expect(s.y).toBeLessThan(79);
+    // pelo portão, entra
+    s = anda(em(novaRoma(vazia), 89, 77), { baixo: true }, 30, vazia);
+    expect(s.y).toBeGreaterThan(81);
   });
 
   it('nos prédios pequenos (templo, basílica, vinhos), entra pela porta e o telhado some', () => {
@@ -80,9 +100,9 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('atrás da estátua e embaixo do arco, só o contorno do gladiador aparece', () => {
-    expect(atrasDeEnfeite(ro, em(novaRoma(vazia), 92, 66))?.id).toBe('estatua');
-    expect(atrasDeEnfeite(ro, em(novaRoma(vazia), 139, 69))?.id).toBe('arco-viga');
-    expect(atrasDeEnfeite(ro, em(novaRoma(vazia), 93, 76))).toBeNull();
+    expect(atrasDeEnfeite(ro, em(novaRoma(vazia), 89, 65))?.id).toBe('estatua');
+    expect(atrasDeEnfeite(ro, em(novaRoma(vazia), 139, 67))?.id).toMatch(/^arco/);
+    expect(atrasDeEnfeite(ro, em(novaRoma(vazia), 90, 73))).toBeNull();
   });
 
   it('na Cúria (prédio grande), entra na sala própria e sai pela porta', () => {
@@ -125,10 +145,10 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('no telhado da Basílica dá para andar de ponta a ponta (e não cai para fora)', () => {
-    let s = em(novaRoma(vazia), 110, 51, 'telhado');
+    let s = em(novaRoma(vazia), 108, 51, 'telhado');
     s = anda(s, { esq: true }, 120, vazia);
-    expect(s.x).toBeLessThan(93);
-    expect(s.x).toBeGreaterThan(92);
+    expect(s.x).toBeLessThan(91);
+    expect(s.x).toBeGreaterThan(90);
     expect(ladrilho(ro, 'telhado', 100, 70)).toBe(0);
   });
 
@@ -168,7 +188,7 @@ describe('a Roma nova: o motor', () => {
     expect(luzDoDia(PARTE_DO_DIA * 2.5).sol).toBe(0);
   });
 
-  it('dá para sentar nos bancos da praça', () => {
+  it('dá para sentar nos bancos e na beira das fontes', () => {
     for (const d of ro.descansos) {
       const s = { ...em(novaRoma(vazia), d.x, d.y + 1), dir: 'cima' as const };
       expect(livreRoma(ro, 'rua', s.x, s.y), d.id).toBe(true);

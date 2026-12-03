@@ -335,3 +335,23 @@ O bairro de teste saiu e entrou o Fórum de verdade (o mapa fica em `src/game/ro
 - **De noite:** os lampiões, as lanternas da loja de lamparinas e o fogo de Vesta acendem.
 - **No celular:** roda a 60 quadros por segundo.
 - **Testes:** os da Roma nova foram refeitos para o Fórum: passar atrás, entrar nos prédios pequenos, a Cúria, o porão, o telhado, a estátua e o arco.
+
+## A Roma nova: o Fórum arrumado (04/12/2026)
+
+O Lucas testou o Fórum e achou que estava grande, vazio e confuso. Arrumado antes da Subura:
+
+- **Mais junto e cheio de coisas:**
+  - a praça ficou menor e ganhou uma feira (frutas e peixe), vasos, lampiões e bancos grandes de mármore com encosto (amarelos no minimapa);
+  - a rua do oeste tem bancas e barris, e a do leste tem uma fonte;
+  - a Via Sacra ficou mais estreita, com bancas, cartazes no muro e as lojas coladas uma na outra;
+  - mais 4 pessoas: a fruteira Marta, o jardineiro Cneu, a vestal Cláudia e a perfumista Selene.
+- **Ninguém passa por trás dos prédios:** antes parecia que o boneco subia no telhado. Telhado agora só pela escada (a da Basílica).
+- **Toda porta é de verdade:**
+  - nos prédios em que dá para entrar, aparece **ENTRAR**, e a porta tem soleira e uma lanterna (acesa de noite);
+  - as casas trancadas têm barra e cadeado, e cada uma diz por que não abre.
+- **A praça encontra a rua:** meio-fio, sarjeta, degrau e uma faixa de mármore vermelho contornando a praça por dentro.
+- **O Jardim de Vesta:**
+  - tem cerca viva em volta e só se entra pelo portão (com arco de trepadeira);
+  - um caminho de terra leva ao templo;
+  - tem fonte, banco, ciprestes e o pinheiro velho.
+- **Profundidade:** as beiradas dos prédios ficaram mais escuras, os arcos da Basílica ficaram alinhados com a porta e o portão passa por cima do boneco.
