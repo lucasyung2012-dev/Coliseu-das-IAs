@@ -590,3 +590,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Rochas aparecem na neblina bem na rota: desvie um pouco e volte. 3 batidas: volta ao começo do trecho. São 4 trechos, cada um com uma estrela nova.
 - Esqueceu a estrela? O botão SINAL DO HELIOS pisca de novo, mas precisa recarregar.
 - Teclado: ← → leme, L ou espaço pede o sinal. As falas do Helios e do Octavius antes mudaram (rascunho).
+
+## Minigames, lote 4f: a Bordada (os canhões)
+
+- A batalha no mar agora é de lado: o nosso navio na esquerda (Octavius e o canhão), os navios do Censor no mar, indo e vindo.
+- Segure FOGO: a força sobe e desce, e um risquinho dourado na água mostra onde a bala vai cair. Solte para atirar. A bala demora, então mire um pouco À FRENTE do navio.
+- Quando um navio deles solta faísca, a bala vem em arco: segure ABAIXAR até ela passar. 4 batidas no casco: tenta de novo.
+- Navio pequeno afunda com 1 tiro; o grande (com 2 marquinhas vermelhas) com 2. Afunde 5.
+- Teclado: segure espaço (ou ↑) e solte para atirar; segure ↓ para abaixar. A fala do Octavius antes mudou (rascunho).

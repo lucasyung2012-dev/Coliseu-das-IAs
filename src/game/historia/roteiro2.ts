@@ -2904,7 +2904,7 @@ export const CAP5_OCTAVIUS: Capitulo = {
       desafio: 'canhoes',
       antes: [
         { quem: 'marco', texto: 'GAROTO! Os navios que sobraram acordaram! Estão virando os canhões para a gente!' },
-        { quem: 'octavius', texto: 'Então é batalha. A mira balança: atira um pouco ANTES do navio chegar nela. E quando eles atirarem: ABAIXA!' },
+        { quem: 'octavius', texto: 'Então é batalha. Segura o FOGO, solta na força certa, um pouco À FRENTE do navio. E quando eles soltarem faísca: ABAIXA!' },
       ],
       depois: [
         { quem: 'marco', texto: 'Cinco navios fora de combate! Hahaha! Eu não me divertia assim desde a enchente de 1037!' },
