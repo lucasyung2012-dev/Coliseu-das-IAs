@@ -146,3 +146,77 @@ describe('o começo do trecho é seguro (03/12/2026)', () => {
     }
   });
 });
+
+describe('catacumbas (rodada 4): justa para gente, sem atalho', () => {
+  const sorteio = (s: number) => {
+    let a = s >>> 0 || 1;
+    return () => {
+      a = (a + 0x6d2b79f5) >>> 0;
+      let t = a;
+      t = Math.imul(t ^ (t >>> 15), t | 1);
+      t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+      return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+    };
+  };
+  /** O jogador humano: olha ~1 s à frente (as lanternas), mas age com 0,5 s de atraso; no nicho,
+   *  fica escondido até ver o caminho limpo por mais tempo. */
+  const humano = (r: () => number) => {
+    const fila: Entrada[] = [];
+    return (j: Jogo): Entrada => {
+      const L = 1.0 + r() * 0.2;
+      const aqui = esconderijoAqui(j.fase, j.x);
+      let d: Entrada;
+      if (aqui && !seguro(j, { ...nada, andar: 1 }, L + 0.5)) d = { ...nada, esconder: true };
+      else if (seguro(j, { ...nada, andar: 1 }, L)) d = { ...nada, andar: 1 };
+      else if (aqui) d = { ...nada, esconder: true };
+      else d = { ...nada, andar: -1 };
+      fila.push(d);
+      return fila.length > 15 ? fila.shift()! : { ...nada, esconder: true };
+    };
+  };
+  const trecho = (semente: number, tr: number, bot: (j: Jogo) => Entrada) => {
+    let j = novoJogo(montarFase('catacumbas', semente), tr);
+    for (let n = 0; n < 30 * 120 && !j.fim && j.trecho === tr; n++) j = passo(j, bot(j), DT);
+    return j.trecho > tr || j.fim === 'chegou';
+  };
+
+  test('o jogador humano (0,5 s de reação) passa cada trecho na maioria das tentativas', () => {
+    for (const tr of [0, 1, 2]) {
+      let ok = 0;
+      for (let s = 1; s <= 40; s++) if (trecho(s, tr, humano(sorteio(s)))) ok++;
+      expect(ok, `trecho ${tr + 1}`).toBeGreaterThanOrEqual(32);
+    }
+  });
+
+  test('segurar a seta para a direita (sem se esconder) não passa nenhum trecho', () => {
+    for (const tr of [0, 1, 2]) {
+      let ok = 0;
+      for (let s = 1; s <= 40; s++) if (trecho(s, tr, () => ({ ...nada, andar: 1 }))) ok++;
+      expect(ok, `trecho ${tr + 1}`).toBeLessThanOrEqual(1);
+    }
+  });
+
+  test('depois de ser pego, volta ao nicho e só fica seguro até se mexer', () => {
+    let j = { ...novoJogo(FASES.catacumbas), x: 12, volta: 10.5, seguro: false };
+    while (j.vidas === 3) j = passo(j, nada, DT);
+    expect(j.x).toBe(10.5);
+    expect(j.seguro).toBe(true);
+    expect(j.imuneAte).toBeLessThanOrEqual(j.paradoAte);
+    // (sem guardas por perto) andou: acabou a proteção na hora
+    j = { ...j, fase: { ...j.fase, patrulhas: [] } };
+    for (let n = 0; n < 30; n++) j = passo(j, { ...nada, andar: 1 }, DT);
+    expect(j.seguro).toBe(false);
+  });
+
+  test('o vigia avisa (a lanterna treme) antes de voltar a olhar o corredor', () => {
+    const p = FASES.catacumbas.patrulhas.find((x) => x.vira)!;
+    let viuAviso = false;
+    for (let t = 0; t < 20; t += 0.05) {
+      const g = posicaoDaPatrulha(p, t);
+      const depois = posicaoDaPatrulha(p, t + 0.06);
+      if (g.volta) viuAviso = true;
+      if (g.cego && !depois.cego) expect(g.volta).toBe(true);
+    }
+    expect(viuAviso).toBe(true);
+  });
+});

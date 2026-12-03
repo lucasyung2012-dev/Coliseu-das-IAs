@@ -43,8 +43,10 @@ export interface Patrulha {
   t0?: number;
   /** SENTINELA (a === b): parada, olhando para este lado (-1 = para quem vem) */
   olha?: 1 | -1;
-  /** VIGIA que vira: a cada `vira` segundos, vira para o túnel do lado (e não vê o corredor) */
+  /** VIGIA que vira: fica `vira` segundos virado para o túnel do lado (e não vê o corredor)... */
   vira?: number;
+  /** ...e `ve` segundos olhando o corredor (padrão: igual a `vira`). Antes de voltar, a lanterna treme. */
+  ve?: number;
 }
 export interface Vao {
   x: number;
@@ -123,14 +125,14 @@ export const FASES: Record<Variante, Fase> = {
     variante: 'catacumbas',
     comprimento: 56,
     trechos: trechos3(56, 19, 38),
-    esconderijos: E('nicho', [5, 10.5, 15.5, 22, 27, 32.5, 41, 46.5, 51.5], 1.4),
+    esconderijos: E('nicho', [5, 10.5, 15.5, 22, 26.5, 30, 33.5, 41, 46.5, 51.5], 1.4),
     fachos: [],
     patrulhas: [
       { a: 7, b: 17, vel: 1.1, alcance: 4 },
       { a: 21, b: 35, vel: 1.3, alcance: 4 },
       { a: 24, b: 34, vel: 0.9, alcance: 3.6, t0: 5 },
-      { a: 44, b: 44, vel: 0, alcance: 3.6, olha: -1, vira: 3.2 },
-      { a: 48, b: 55, vel: 1.5, alcance: 3.6 },
+      { a: 44, b: 44, vel: 0, alcance: 4, olha: -1, vira: 2.4, ve: 3.4 },
+      { a: 48, b: 55, vel: 1.6, alcance: 3.8 },
     ],
     vaos: [],
     cacador: false,
@@ -152,7 +154,7 @@ export function montarFase(v: Variante, semente = Math.floor(Math.random() * 1e9
   return {
     ...base,
     fachos: base.fachos.map((f) => ({ ...f, periodo: f.periodo * (0.9 + r() * 0.2), fase: r() * f.periodo })),
-    patrulhas: base.patrulhas.map((p) => ({ ...p, vel: p.vel * (0.88 + r() * 0.24), t0: (p.t0 ?? 0) + r() * 6, vira: p.vira ? p.vira * (0.85 + r() * 0.3) : undefined })),
+    patrulhas: base.patrulhas.map((p) => ({ ...p, vel: p.vel * (0.88 + r() * 0.24), t0: (p.t0 ?? 0) + r() * 6, vira: p.vira ? p.vira * (0.9 + r() * 0.2) : undefined, ve: p.ve ? p.ve * (0.9 + r() * 0.2) : undefined })),
   };
 }
 
@@ -231,12 +233,18 @@ export function centroDoFacho(f: Facho, t: number) {
 }
 
 /** Onde está o guarda e para que lado olha (ele para um instante em cada ponta, olhando). */
-export function posicaoDaPatrulha(p: Patrulha, t0: number): { x: number; dir: 1 | -1; parado: boolean; cego?: boolean } {
+/** quanto tempo antes de o vigia voltar a olhar o corredor a lanterna dele treme (o aviso) */
+export const AVISO_VOLTA = 0.9;
+
+export function posicaoDaPatrulha(p: Patrulha, t0: number): { x: number; dir: 1 | -1; parado: boolean; cego?: boolean; volta?: boolean } {
   const t = t0 + (p.t0 ?? 0);
   if (p.a === p.b) {
     const olha = p.olha ?? -1;
     if (!p.vira) return { x: p.a, dir: olha, parado: true };
-    return { x: p.a, dir: olha, parado: true, cego: Math.floor(t / p.vira) % 2 === 1 };
+    const ve = p.ve ?? p.vira;
+    const f = ((t % (ve + p.vira)) + ve + p.vira) % (ve + p.vira);
+    const cego = f >= ve;
+    return { x: p.a, dir: olha, parado: true, cego, volta: cego && ve + p.vira - f < AVISO_VOLTA };
   }
   const ida = (p.b - p.a) / p.vel;
   const PAUSA = 1.1;
@@ -400,9 +408,11 @@ function pego(j: Jogo, tipo: 'visto' | 'caiu', por: PegoPor): Jogo {
     j.fim = 'perdeu';
     return j;
   }
+  // (rodada 4) volta para o último nicho, SEGURO só até se mexer: quem segura a seta e sai
+  // correndo é visto de novo (antes, 2,2 s de imunidade deixavam passar correndo pelos guardas)
   j.x = j.volta;
   j.seguro = true;
   j.paradoAte = j.t + 0.7;
-  j.imuneAte = j.t + 2.2;
+  j.imuneAte = j.t + 0.7;
   return j;
 }

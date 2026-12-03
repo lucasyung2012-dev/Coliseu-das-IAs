@@ -98,7 +98,7 @@ function Tabua() {
 /** A dica da derrota: o Cassius no degrau do alvo que chega primeiro. */
 function DicaDegrau() {
   return (
-    <svg viewBox="0 0 48 30" className="w-40 sm:w-48" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 48 30" className="w-44 sm:w-56 lg:w-96" shapeRendering="crispEdges" aria-hidden>
       <rect x={0} y={0} width={48} height={30} fill="#1e1610" />
       {/* andaime */}
       <rect x={6} y={4} width={2} height={26} fill="#5a3418" />
@@ -154,11 +154,11 @@ function Coracoes({ meios, total, className = 'w-3.5' }: { meios: number; total:
 function DicaEscolha() {
   const caixa = (tipo: Tipo, certo: boolean) => (
     <div className="flex items-center gap-2">
-      <span className="flex h-12 w-12 items-center justify-center border-[3px] bg-black/60" style={{ borderColor: COR[tipo], opacity: certo ? 1 : 0.55 }}>
+      <span className="flex h-14 w-14 items-center justify-center border-[3px] bg-black/60 lg:h-24 lg:w-24" style={{ borderColor: COR[tipo], opacity: certo ? 1 : 0.55 }}>
         <Icone nome={ICONE[tipo]} className="w-[70%]" />
       </span>
-      <Coracoes meios={DANO[tipo]} total={DANO[tipo]} className="w-4" />
-      <span className="w-7">{certo ? <Icone nome="escudo" className="w-full" /> : null}</span>
+      <Coracoes meios={DANO[tipo]} total={DANO[tipo]} className="w-6 lg:w-9" />
+      <span className="w-9 lg:w-14">{certo ? <Icone nome="escudo" className="w-full" /> : null}</span>
     </div>
   );
   return (
@@ -197,6 +197,7 @@ const XANDAIME = sx(XESCUDO) - 2;
 /** Onde começa a rua (os pés do Cassius na tábua de baixo). */
 const RUA = pes(NIVEIS[0]!);
 
+const DBG = (() => { try { return localStorage.getItem('dbg') ?? ''; } catch { return ''; } })(); // DBG-TEMP
 export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -206,6 +207,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const perdeuEm = useRef(0);
   const area = useRef<HTMLDivElement>(null);
   const pausado = usePausado();
+  useEffect(() => { const fx = (n: Jogo) => { jogoRef.current = n; setJogo(n); }; if (DBG === 'venceu') setEtapa('venceu'); if (DBG.startsWith('perdeu')) { fx({ ...novoJogo(), trocas: DBG === 'perdeu:troca' ? 1 : 0 }); setEtapa('perdeu'); } if (DBG === 'p1') fx(novoJogo(1)); }, []); // DBG-TEMP
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {
@@ -607,9 +609,9 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             )}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a]">A LÍVIA PERDEU A VOZ</p>
+                <p className="font-pixel text-sm text-[#ffb84a] lg:text-xl">A LÍVIA PERDEU A VOZ</p>
                 {j.trocas > 0 ? <DicaEscolha /> : <DicaDegrau />}
-                <p className="font-pixel text-[9px] text-white/85 sm:text-[10px]">{j.trocas > 0 ? 'JUNTOS? ESCUDO NO QUE DÓI MAIS' : 'PULE PARA O ALVO QUE ENCHE PRIMEIRO'}</p>
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px] lg:text-sm">{j.trocas > 0 ? 'JUNTOS? ESCUDO NO QUE DÓI MAIS' : 'PULE PARA O ALVO QUE ENCHE PRIMEIRO'}</p>
                 <button
                   type="button"
                   autoFocus
@@ -621,7 +623,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     setJogo(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
+                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent lg:px-7 lg:py-4 lg:text-sm"
                 >
                   TENTAR DE NOVO
                 </button>

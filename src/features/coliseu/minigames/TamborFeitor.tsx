@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ERROS, FIM_ENSAIO, INICIO_TRECHO, TEMPOS, TRECHOS, novoJogo, passo, type Entrada, type Jogo, type Lado } from '@/game/historia/minigames/remar';
+import { ERROS, FIM_ENSAIO, INICIO_TRECHO, TEMPOS, TRECHOS, causa, novoJogo, passo, trechoEm, type Entrada, type Jogo, type Lado } from '@/game/historia/minigames/remar';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -20,9 +20,9 @@ const TOPO_PISTA = 13; // abaixo do letreiro do topo
 const LARG = 'min(26rem, 52cqh)'; // a largura das duas pistas juntas
 const COLUNA = 'calc((50% - min(13rem, 26cqh)) / 2)'; // o meio das colunas dos lados
 
-const COR: Record<Lado, { fundo: string; borda: string; nome: string }> = {
-  e: { fundo: '#c83a2a', borda: '#ff8a6a', nome: 'TUM' },
-  d: { fundo: '#2a6ac8', borda: '#8ac8ff', nome: 'TA' },
+const COR: Record<Lado, { fundo: string; borda: string; nome: string; pista: string }> = {
+  e: { fundo: '#c83a2a', borda: '#ff8a6a', nome: 'TUM', pista: '#24100e' },
+  d: { fundo: '#2a6ac8', borda: '#8ac8ff', nome: 'TA', pista: '#0e1626' },
 };
 
 /** O tambor do Feitor, com a maça (TUM, no couro) e a baqueta (TA, na borda). */
@@ -201,6 +201,24 @@ function Remador({ quem, lados, puxou, className, style }: { quem: 'octavius' | 
   );
 }
 
+/** O TENTAR DE NOVO: com foco, mas ignora o clique nos primeiros 400 ms (a tecla que você apertava ao perder). */
+function BotaoDeNovo({ onClick }: { onClick: () => void }) {
+  const desde = useRef(performance.now());
+  return (
+    <button
+      type="button"
+      autoFocus
+      onClick={() => {
+        if (performance.now() - desde.current < 400) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm"
+    >
+      TENTAR DE NOVO
+    </button>
+  );
+}
+
 export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'ganhou' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(novoJogo);
@@ -266,14 +284,14 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   // a vitória: um instante de festa antes das falas
   useEffect(() => {
     if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    const id = window.setTimeout(() => setEtapa('fim'), 1800);
     return () => window.clearTimeout(id);
   }, [etapa]);
 
   const j = jogo;
   const NOTAS = j.notas;
   const jogando = etapa === 'jogo';
-  const trecho = Math.max(0, INICIO_TRECHO.filter((t) => t - 1.5 <= j.t).length - 1);
+  const trecho = trechoEm(j.t);
   const ultimo = (lado: Lado | undefined, tipos: string[], s: number) => [...j.avisos].reverse().find((a) => (lado === undefined || a.lado === lado) && tipos.includes(a.tipo) && j.t - a.t < s);
   const remou = (lado: Lado) => !!ultimo(lado, ['remou'], 0.22);
   const bateu = (lado: Lado) => !!ultimo(lado, [lado === 'e' ? 'tum' : 'ta'], 0.14);
@@ -324,11 +342,11 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
             {!toque && 'O TAMBOR DO FEITOR - '}
-            {ensaio ? 'ENSAIO' : `TRECHO ${trecho + 1}/${TRECHOS.length}`}
+            {`TRECHO ${trecho + 1}/${TRECHOS.length}`}
           </p>
         </div>
       )}
@@ -379,7 +397,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             {/* as duas pistas (a estrada das batidas), no meio da tela */}
             <div className="absolute inset-y-0 left-1/2 -translate-x-1/2" style={{ width: LARG }}>
               <div
-                className="absolute inset-x-0 bg-[#0a0608]/70"
+                className="absolute inset-x-0 bg-[#0a0608]"
                 style={{
                   top: `${TOPO_PISTA}%`,
                   height: `${LINHA - TOPO_PISTA + 9}%`,
@@ -411,7 +429,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                       style={{
                         top: `${TOPO_PISTA}%`,
                         height: `${LINHA - TOPO_PISTA + 9}%`,
-                        background: `${COR[lado].fundo}22`,
+                        background: COR[lado].pista,
                         borderLeft: `2px solid ${COR[lado].fundo}88`,
                         borderRight: `2px solid ${COR[lado].fundo}88`,
                       }}
@@ -459,7 +477,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             </div>
             {etapa === 'ganhou' && (
               <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/55">
-                <div className="surgir flex h-14 items-end gap-2 sm:h-20">
+                <div className="surgir flex h-[30cqh] items-end gap-[2cqh]">
                   <div className="h-[70%]" style={{ aspectRatio: '14/12' }}>
                     <NotaTum />
                   </div>
@@ -470,50 +488,53 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                     <NotaTa />
                   </div>
                 </div>
-                <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                <p className="surgir rounded border-2 border-[#ffe08a] bg-black/85 px-5 py-3 font-pixel text-xl text-[#ffe08a] sm:text-3xl" style={{ textShadow: '3px 3px 0 #000' }}>
                   BOA REMADA!
                 </p>
               </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0c0a10] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-base">VAI LIMPAR O CASCO!</p>
-                <div className="flex h-8 gap-1.5 sm:h-10" aria-hidden>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#0c0a10] p-3 text-center">
+                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{causa(j) === 'perdeu' ? 'DEIXOU A BATIDA PASSAR!' : 'REMOU FORA DO TEMPO!'}</p>
+                <div className="flex h-[9cqh] gap-1.5" aria-hidden>
                   {Array.from({ length: ERROS }, (_, k) => (
                     <Marca key={k} cheia />
                   ))}
                 </div>
-                {/* a dica, desenhada: o tamborzinho vermelho é o remo da esquerda, o bloco azul é o da direita */}
-                <div className="flex items-center gap-8" aria-hidden>
+                {/* a dica, desenhada: a batida em cima do quadrado, e o botão do lado dela */}
+                <div className="flex h-[24cqh] items-center gap-[8cqh]" aria-hidden>
                   {(['e', 'd'] as Lado[]).map((lado) => (
-                    <div key={lado} className={`flex items-center gap-2 ${lado === 'd' ? 'flex-row-reverse' : ''}`}>
-                      <span className="block h-10 w-12 sm:h-12 sm:w-14">{lado === 'e' ? <NotaTum /> : <NotaTa />}</span>
+                    <div key={lado} className={`flex h-full items-center gap-[2cqh] ${lado === 'd' ? 'flex-row-reverse' : ''}`}>
+                      <div className="relative h-full" style={{ aspectRatio: '1' }}>
+                        <Alvo cor={COR[lado].borda} aceso={false} />
+                        <div className="absolute inset-[18%]">{lado === 'e' ? <NotaTum /> : <NotaTa />}</div>
+                      </div>
                       <span
-                        className="flex h-10 items-center rounded border-2 px-3"
+                        className="flex h-[70%] items-center rounded-lg border-2 px-[4cqh]"
                         style={{
                           borderColor: COR[lado].borda,
                           color: COR[lado].borda,
                           background: '#000',
                         }}
                       >
-                        <Icone nome={lado === 'e' ? 'esq' : 'dir'} className="w-4" />
+                        <Icone nome={lado === 'e' ? 'esq' : 'dir'} className="w-[6cqh] min-w-4" />
                       </span>
                     </div>
                   ))}
                 </div>
-                <button
-                  type="button"
-                  autoFocus
+                <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-xs">
+                  {causa(j) === 'perdeu' ? 'Reme quando a batida chegar no quadrado.' : 'Espere a batida chegar no quadrado.'}
+                  {trechoEm(j.t) > 0 && <span className="block text-[#ffe08a]">Volta do trecho {trechoEm(j.t) + 1}.</span>}
+                </p>
+                <BotaoDeNovo
                   onClick={() => {
-                    const n = novoJogo();
+                    const n = novoJogo(undefined, trechoEm(jogoRef.current.t));
                     jogoRef.current = n;
+                    ent.current = { e: false, d: false };
                     setJogo(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

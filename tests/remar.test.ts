@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ACERTOS_PERDOA, BOM, ERROS, FIM_ENSAIO, NOTAS, TRECHOS, gerarNotas, novoJogo, passo, type Entrada, type Jogo } from '@/game/historia/minigames/remar';
+import { ACERTOS_PERDOA, BOM, ERROS, FIM_ENSAIO, INICIO_TRECHO, NOTAS, TRECHOS, causa, gerarNotas, novoJogo, passo, trechoEm, type Entrada, type Jogo } from '@/game/historia/minigames/remar';
 
 const DT = 1 / 60;
 function rodar(decide: (j: Jogo) => Entrada, semente = 1): Jogo {
@@ -138,5 +138,72 @@ describe('O Tambor do Feitor', () => {
     expect(j.erros).toBe(0);
     expect(ACERTOS_PERDOA).toBeGreaterThan(4);
     expect(menor).toBeLessThanOrEqual(3);
+  });
+
+  /** Remador humano: cada remada sai com um erro de tempo sorteado (até `erro` s) e às vezes esquece uma batida. */
+  function humano(semente: number, erro: number, esquece = 0.03) {
+    let a = semente;
+    const r = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const quando = new Map<number, number>();
+    const feito = new Set<number>();
+    return (j: Jogo): Entrada => {
+      const ent = { e: false, d: false };
+      for (const n of j.notas) {
+        if (n.t - j.t > 0.5) break;
+        if (feito.has(n.id)) continue;
+        if (!quando.has(n.id)) quando.set(n.id, r() < esquece ? Infinity : n.t + (r() * 2 - 1) * erro);
+        if (j.t >= quando.get(n.id)!) {
+          feito.add(n.id);
+          ent[n.lado] = true;
+        }
+      }
+      return ent;
+    };
+  }
+
+  it('um remador humano (erra o tempo em até 0,15 s e esquece 3% das batidas) chega ao fim quase sempre', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) if (rodar(humano(s * 7, 0.15), s).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeGreaterThanOrEqual(30);
+  });
+
+  it('sempre um pouco atrasado (0,12 s) também chega', () => {
+    for (let s = 1; s <= 10; s++) {
+      const notas = gerarNotas(s);
+      const feito = new Set<number>();
+      const j = rodar((j) => {
+        const ent = { e: false, d: false };
+        for (const n of notas) if (!feito.has(n.id) && j.t >= n.t + 0.12) (feito.add(n.id), (ent[n.lado] = true));
+        return ent;
+      }, s);
+      expect(j.fim).toBe('ganhou');
+    }
+  });
+
+  it('perdeu? a nova tentativa começa no trecho em que estava', () => {
+    // rema certo até o trecho 3 e então para
+    const notas = gerarNotas(4);
+    const feito = new Set<number>();
+    const j = rodar((j) => {
+      const ent = { e: false, d: false };
+      for (const n of notas) if (n.trecho < 2 && !feito.has(n.id) && Math.abs(n.t - j.t) < DT / 2 + 0.001) (feito.add(n.id), (ent[n.lado] = true));
+      return ent;
+    }, 4);
+    expect(j.fim).toBe('perdeu');
+    expect(causa(j)).toBe('perdeu');
+    const desde = trechoEm(j.t);
+    expect(desde).toBe(2);
+    const n = novoJogo(9, desde);
+    expect(n.t).toBeLessThan(INICIO_TRECHO[2]!);
+    expect(n.t).toBeGreaterThan(INICIO_TRECHO[1]!);
+    expect(n.notas.every((x) => x.trecho >= 2)).toBe(true);
+    expect(trechoEm(n.t + 2)).toBe(2);
+  });
+
+  it('remar a esmo é "fora do tempo"', () => {
+    let k = 0;
+    const j = rodar(() => ({ e: ++k % 9 === 0, d: k % 9 === 4 }));
+    expect(j.fim).toBe('perdeu');
+    expect(causa(j)).toBe('fora');
   });
 });

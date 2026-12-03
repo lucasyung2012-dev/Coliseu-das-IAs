@@ -667,6 +667,7 @@ const LINHA_MOTIVO: Record<Motivo, string> = {
   'oleo-ligeiro': 'O LIGEIRO PULA O ÓLEO. NELE, CORDA.',
   catapulta: 'A CATAPULTA: TOQUE COM ELE EM CIMA.',
   vazio: 'CORDA E REDE SÓ PEGAM O PRIMEIRO QUE PISA.',
+  nada: 'PONHA UMA ARMADILHA NO CAMINHO DE CADA UM.',
 };
 function DicaMotivo({ motivo }: { motivo: Motivo }) {
   const quadro = (filhos: ReactNode, vb = '0 0 60 22') => (
@@ -699,6 +700,21 @@ function DicaMotivo({ motivo }: { motivo: Motivo }) {
           '0 0 20 22',
         )}
         <Icone nome="mao" className="h-[14cqh] w-auto" />
+      </div>
+    );
+  if (motivo === 'nada')
+    return (
+      <div className="flex items-center gap-[2cqh]">
+        {quadro(
+          <>
+            {[2, 6, 10, 14, 18, 22, 26, 30, 34, 38, 42, 46, 50, 54].map((x) => (
+              <rect key={x} x={x} y={15} width={1.5} height={1.5} fill={CORES_BONECO[1]} />
+            ))}
+            <ArmadilhaPx tipo="corda" x={22} y={7} t={14} />
+            <BonecoPx tipo="palha" cor={CORES_BONECO[1]!} x={48} y={20} h={16} />
+          </>,
+        )}
+        <Icone nome="mao" className="h-[12cqh] w-auto" />
       </div>
     );
   // dois no mesmo caminho: a corda pega só o primeiro

@@ -176,7 +176,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const errou = !!j.caindo;
   const idadeErro = j.caindo ? Math.min(1, j.t - j.caindo.t) : 1;
   // a queda do caixote solto e o pulinho do Octavius para cima dele
-  const q = Math.min(1, (j.t - j.soltouEm) / QUEDA);
+  const q = etapa === 'venceu' ? 1 : Math.min(1, (j.t - j.soltouEm) / QUEDA);
   const caindoAgora = q < 1 && j.avisos.some((a) => a.tipo === 'soltou' && a.t === j.soltouEm);
   const n = j.pilha.length;
   const topoY = CHAO + n * H; // onde o Octavius pisa

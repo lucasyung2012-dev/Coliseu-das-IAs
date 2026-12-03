@@ -36,7 +36,7 @@ function MarteloBotao() {
 function Rosto({ quem, ativo, cor }: { quem: 'brutus' | 'cassius'; ativo: boolean; cor: string }) {
   return (
     <span
-      className="relative block h-10 w-10 shrink-0 overflow-hidden border-[3px] bg-[#1a120c] sm:h-14 sm:w-14"
+      className="relative block h-10 w-10 shrink-0 overflow-hidden border-[3px] bg-[#1a120c] sm:h-14 sm:w-14 lg:h-20 lg:w-20"
       style={{
         borderColor: ativo ? cor : '#3a2a20',
         opacity: ativo ? 1 : 0.45,
@@ -82,6 +82,7 @@ function DicaRitmo({ erro }: { erro: Erro }) {
     </svg>
   );
 }
+const DBG = (() => { try { return localStorage.getItem('dbg') ?? ''; } catch { return ''; } })(); // DBG-TEMP
 export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -90,6 +91,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);
   const pausado = usePausado();
+  useEffect(() => { const fx = (n: Jogo) => { jogoRef.current = n; setJogo(n); }; if (DBG === 'venceu') setEtapa('venceu'); if (DBG.startsWith('perdeu')) { fx({ ...novoJogo(), ultimo: { certo: false, acertos: 0, sobra: 0, erro: DBG.split(':')[1] as 'tempo' } }); setEtapa('perdeu'); } if (DBG === 'f3') { const n = novoJogo(); fx({ ...n, retas: 3, rodada: { frase: 3, inicio: 1.2 } }); } }, []); // DBG-TEMP
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {
@@ -195,10 +197,10 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
             <div className="absolute inset-x-0 bottom-[3%] top-[11%] flex flex-col items-center justify-center gap-2" style={{ containerType: 'size' }}>
               {/* a régua: quem martela (retrato), as marcas e o resultado (certo/xis) */}
               {etapa === 'jogo' && (
-                <div className="flex w-[min(92%,48rem)] shrink-0 items-center gap-2">
+                <div className="flex w-[min(92%,48rem)] lg:w-[min(94%,66rem)] shrink-0 items-center gap-2">
                   <Rosto quem={naVez || contagem ? 'cassius' : 'brutus'} ativo={!certo && !torto} cor={naVez || contagem ? '#9fe8a0' : '#ffb84a'} />
                   <div
-                    className="relative h-10 flex-1 border-[3px] bg-black/80 sm:h-14"
+                    className="relative h-10 flex-1 border-[3px] bg-black/80 sm:h-14 lg:h-20"
                     style={{
                       borderColor: certo ? '#6ad86a' : torto ? '#ff5a4a' : naVez ? '#9fe8a0' : '#8a5a2a',
                     }}
@@ -213,7 +215,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                       return (
                         <span
                           key={k}
-                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 border-[3px] sm:h-6 sm:w-6"
+                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 border-[3px] sm:h-6 sm:w-6 lg:h-9 lg:w-9"
                           style={{
                             left: `${((b + 0.5) / largura) * 100}%`,
                             borderColor: naVez ? '#ffe08a' : '#ffb84a',
@@ -268,7 +270,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                       </span>
                     )}
                   </div>
-                  <span className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-14 sm:w-14" aria-live="polite">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-14 sm:w-14 lg:h-20 lg:w-20" aria-live="polite">
                     {certo ? <Icone nome="check" className="surgir w-full" /> : torto ? <Icone nome="xis" className="surgir w-[85%]" /> : null}
                   </span>
                 </div>

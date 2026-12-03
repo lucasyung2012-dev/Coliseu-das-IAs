@@ -288,7 +288,7 @@ function PortoNoite({ prog, afunda, t }: { prog: number; afunda: number; t: numb
             <rect x={x - 3} y={topoT - 8} width={tw + 6} height={8} fill="#ff9a3a" opacity={0.08} />
             <rect x={x - 1} y={topoT - 6} width={tw + 2} height={5} fill="#ff9a3a" opacity={0.12} />
             {/* a roldana da corrente */}
-            <rect x={x === torres[0] ? x + tw - 1 : x - 1} y={Math.round(a) - 1} width={2} height={3} fill="#5a5a68" />
+            {a < hz - 2 && <rect x={x === torres[0] ? x + tw - 1 : x - 1} y={Math.round(a) - 1} width={2} height={3} fill="#5a5a68" />}
           </g>
         ))}
         {/* a corrente do porto */}
@@ -368,7 +368,7 @@ function DicaPerdeu({ c, variante, alto }: { c: Causa; variante: Variante; alto:
     );
   // rangeu fora do barulho: a faixa com o bloco e o ponto certo de soltar (antes do fim)
   return (
-    <div className="relative border-2 border-[#3a2a1a] bg-black/60" style={{ height: alto * 0.32, width: alto * 1.5 }} aria-hidden>
+    <div className="relative border-2 border-[#3a2a1a] bg-black/60" style={{ height: alto * 0.4, width: alto * 2 }} aria-hidden>
       <div className={`absolute inset-y-[18%] left-[20%] w-[55%] ${variante === 'tum' ? 'bg-[#c85a2a]' : 'bg-[#2a7aba]'}`} />
       <span className="absolute left-[22%] top-1/2 block h-[50%] -translate-y-1/2">
         <Icone nome={variante === 'tum' ? 'tambor' : 'respingo'} className="h-full w-auto" />
@@ -709,7 +709,7 @@ export function Manivela({
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3cqh] bg-[#0a0806] p-3 text-center" style={{ containerType: 'size' }}>
                 <p className="font-pixel text-sm text-[#ff7a6a] sm:text-xl">{TITULO_PERDEU[c][variante]}</p>
-                <DicaPerdeu c={c} variante={variante} alto={Math.max(70, tela.h * 0.36)} />
+                <DicaPerdeu c={c} variante={variante} alto={Math.max(70, tela.h * 0.4)} />
                 <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-[13px]">{TITULO_PERDEU[c].dica}</p>
                 <BotaoDeNovo
                   onClick={() => {

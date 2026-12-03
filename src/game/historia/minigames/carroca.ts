@@ -151,7 +151,7 @@ export function novoJogo(semente = Math.random() * 1e9): Jogo {
     y: 0,
     faixa: 1,
     xFaixa: 1,
-    carrocaY: 22,
+    carrocaY: 18,
     tropecaAte: 0,
     caidos: [],
     proxQueda: 0,

@@ -3,6 +3,7 @@ import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import {
   CAIS,
   LARGURA,
+  MEIO_FACHO,
   TRECHOS,
   VIDAS,
   anguloEm,
@@ -35,7 +36,7 @@ import { useTamanho } from './MeioMuralha';
 const CEL = 2.5;
 const PAL_OCT = paletaDe('chatgpt');
 const G_OCT = gradeGladiador('chatgpt');
-const ALT_OCT = 10;
+const ALT_OCT = 13;
 
 function ObstaculoPx({ o }: { o: Obstaculo }) {
   const { x, y, w, h } = o;
@@ -138,28 +139,28 @@ function CaisFixo({ tr, x0, x1, y0, y1 }: { tr: Trecho; x0: number; x1: number; 
   );
 }
 
-function Facho({ tr, t, x0, x1 }: { tr: Trecho; t: number; x0: number; x1: number }) {
+function Facho({ tr, t, x0, x1, y0, y1 }: { tr: Trecho; t: number; x0: number; x1: number; y0: number; y1: number }) {
   const cel: ReactNode[] = [];
   const base = anguloEm(tr, t);
-  const MEIO = 12;
-  for (let k = 0; k < tr.bracos; k++) {
-    const a = base + (k * 360) / tr.bracos;
-    const rad = (a * Math.PI) / 180;
-    const cx = Math.cos(rad);
-    const cy = Math.sin(rad);
-    // percorre o facho do farol para fora, em quadradinhos
-    for (let d = 6; d < 260; d += CEL) {
-      const meio = Math.tan((MEIO * Math.PI) / 180) * d;
-      for (let s = -meio; s <= meio; s += CEL) {
-        const x = Math.floor((tr.farol.x + cx * d - cy * s) / CEL) * CEL;
-        const y = Math.floor((tr.farol.y + cy * d + cx * s) / CEL) * CEL;
-        if (x < x0 - CEL || x > x1 || y < -40 || y > 140) continue;
-        const sobreCais = y >= CAIS[0] && y < CAIS[1];
-        if (sobreCais && naSombra(tr, x + CEL / 2, y + CEL / 2)) continue;
-        cel.push(<rect key={`${k}-${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill="#fff0b0" opacity={sobreCais ? 0.34 : 0.18} />);
+  const xi = Math.floor(x0 / CEL) * CEL;
+  const yi = Math.floor(y0 / CEL) * CEL;
+  for (let x = xi; x < x1; x += CEL)
+    for (let y = yi; y < y1; y += CEL) {
+      const cx = x + CEL / 2;
+      const cy = y + CEL / 2;
+      if (Math.hypot(cx - tr.farol.x, cy - tr.farol.y) < 7) continue;
+      const a = (Math.atan2(cy - tr.farol.y, cx - tr.farol.x) * 180) / Math.PI;
+      let dentro = false;
+      for (let k = 0; k < tr.bracos && !dentro; k++) {
+        let d = (((a - base - (k * 360) / tr.bracos) % 360) + 360) % 360;
+        if (d > 180) d = 360 - d;
+        dentro = d <= MEIO_FACHO;
       }
+      if (!dentro) continue;
+      const sobreCais = cy >= CAIS[0] && cy < CAIS[1];
+      if (sobreCais && naSombra(tr, cx, cy)) continue;
+      cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill="#fff0b0" opacity={sobreCais ? 0.42 : 0.22} />);
     }
-  }
   return <g>{cel}</g>;
 }
 
@@ -325,7 +326,7 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
               {Array.from({ length: 16 }, (_, k) => (
                 <rect key={k} x={vx + ((k * 29 + j.t * 3) % vbW)} y={vy + 3 + ((k * 7) % Math.max(4, CAIS[0] - vy - 6))} width={3} height={0.6} fill="#2a4a7a" />
               ))}
-              <Facho tr={tr} t={j.tTrecho} x0={vx} x1={vx + vbW} />
+              <Facho tr={tr} t={j.tTrecho} x0={vx} x1={vx + vbW} y0={vy} y1={vy + vbH} />
               <FarolPx x={tr.farol.x} y={tr.farol.y} pisca={pisca} t={j.t} />
               {/* o Octavius (de cima, em pé) */}
               <g opacity={visto && Math.floor(j.t * 8) % 2 ? 0.4 : 1}>

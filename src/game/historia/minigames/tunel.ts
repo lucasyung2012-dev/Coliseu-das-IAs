@@ -1,34 +1,42 @@
 /**
  * O TÚNEL DAS TRÊS TRANCAS (o revezamento do capítulo secreto; refeito em 03/12/2026).
- * Antes: bolinhas coloridas em cima das coisas, dois botões (trocar e agir) e o minimapa cobrindo a troca.
- * Agora: só cabe UM na frente. Quem está na frente resolve sozinho o que chega nele, se for a coisa dele:
+ * Só cabe UM na frente. Quem está na frente resolve sozinho o que chega nele, se souber:
  *  - PEDRA rolando: o Cassius segura com o escudo;
  *  - RATO de corda: o Octavius prende na rede;
- *  - BURACO no escuro: o Helios ilumina e eles pulam.
- * Chegou na pessoa errada (ou no meio da troca): perde um coração. Você só escolhe quem vai na frente.
- * Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): toque nos três na ordem, antes da
- * areia da ampulheta acabar. Abriu a tranca: recupera um coração. Três trancas, três fases.
- * (03/12/2026, revisão) A TRANCA SÓ MOSTRA O SEGREDO UM INSTANTE: os desenhos piscam e somem; depois é de
- * memória (errou: piscam de novo, e custa um coração). E o túnel ENSINA jogando: na primeira tranca, a
- * primeira pedra, o primeiro rato (e, na segunda, o primeiro buraco) esperam parados até você trocar.
- * (rodada 2) Cada tentativa é diferente: a ordem das coisas, os espaços entre elas e o segredo das
- * trancas são sorteados (FASES é o molde: velocidade, quantas coisas e o tamanho da tranca).
+ *  - BURACO no escuro: o Helios ilumina e eles pulam;
+ *  - (rodada 3) MORCEGOS: o Helios espanta com a luz OU o Octavius pega na rede;
+ *  - (rodada 3) CAIXOTE no caminho: o Cassius arrebenta com o escudo OU o Octavius escala.
+ * Chegou em quem não sabe (ou no meio da troca): perde um coração. Você só escolhe quem vai na frente.
+ * FÔLEGO (rodada 3): trocar cansa. Depois de uma troca, a próxima só sai depois de RECARGA segundos
+ * (os retratos ficam apagados, enchendo). Por isso não basta trocar para o dono da coisa mais perto: quando
+ * vem uma coisa que dois sabem resolver e, logo atrás, a de um deles, quem vai na frente tem que ser
+ * ESSE (o que serve para as duas). O Brutus monta essas armadilhas de propósito.
+ * Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): os desenhos piscam e somem; depois
+ * é de memória, antes de a areia da ampulheta acabar. Abriu: recupera um coração. Três trancas.
+ * O túnel ENSINA jogando: a primeira pedra, o primeiro rato e o primeiro buraco esperam parados até
+ * você trocar; os primeiros morcegos e caixotes mostram quem sabe resolver.
+ * Cada tentativa é diferente (sorteio com semente); toda sequência sorteada é conferida: dá para passar.
  */
 
 export type Quem = 'cassius' | 'octavius' | 'helios';
-export type Coisa = 'pedra' | 'rato' | 'buraco';
-export const DONO: Record<Coisa, Quem> = { pedra: 'cassius', rato: 'octavius', buraco: 'helios' };
+export type Coisa = 'pedra' | 'rato' | 'buraco' | 'morcego' | 'caixote';
+/** Quem sabe resolver cada coisa (o primeiro é o "de sempre"). */
+export const DONOS: Record<Coisa, Quem[]> = { pedra: ['cassius'], rato: ['octavius'], buraco: ['helios'], morcego: ['helios', 'octavius'], caixote: ['cassius', 'octavius'] };
+/** O "de sempre" de cada coisa. */
+export const DONO: Record<Coisa, Quem> = { pedra: 'cassius', rato: 'octavius', buraco: 'helios', morcego: 'helios', caixote: 'cassius' };
+export const sabe = (q: Quem, c: Coisa) => DONOS[c].includes(q);
 export const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
 
 export const ZONA = 26; // onde quem está na frente encontra a coisa (em % da tela)
-export const TROCA = 0.25;
+export const TROCA = 0.25; // a troca leva isto (no meio dela, qualquer coisa pega)
+export const RECARGA = 1.0; // o fôlego: depois de trocar, a próxima troca só depois disto
 export const VIDAS = 3;
 export const TEMPO_TRANCA = 7;
 /** Quanto tempo o segredo da tranca fica à vista (depois some). */
 export const mostraTranca = (fase: number) => 1.2 + FASES[fase]!.tranca.length * 0.3;
 /** Onde a coisa de ensinar espera parada (em % da tela). */
 export const ESPERA_X = ZONA + 16;
-/** As coisas que ensinam (a primeira de cada tipo): esperam você trocar. */
+/** As coisas que ensinam esperando (a primeira pedra, o primeiro rato, o primeiro buraco). */
 export const ENSINA = new Set([0, 1, 100]);
 
 export interface Fase {
@@ -36,37 +44,68 @@ export interface Fase {
   coisas: { tipo: Coisa; t: number }[]; // quando cada coisa entra (segundos desde o começo da fase)
   tranca: Quem[];
 }
-const seq = (inicio: number, itens: [Coisa, number][]) => {
-  let t = inicio;
-  return itens.map(([tipo, gap]) => {
-    t += gap;
-    return { tipo, t };
-  });
-};
-export const FASES: Fase[] = [
-  {
-    vel: 24,
-    coisas: seq(0, [['pedra', 1.4], ['rato', 2.6], ['pedra', 2.4], ['rato', 2.2], ['rato', 1.6], ['pedra', 2.2], ['rato', 1.9], ['pedra', 1.9]]),
-    tranca: ['cassius', 'octavius', 'cassius'],
-  },
-  {
-    vel: 28,
-    coisas: seq(0, [['buraco', 1.4], ['pedra', 2.2], ['buraco', 2], ['rato', 1.8], ['pedra', 1.6], ['buraco', 1.6], ['buraco', 1.2], ['rato', 1.6], ['pedra', 1.5], ['rato', 1.4]]),
-    tranca: ['helios', 'cassius', 'octavius', 'helios'],
-  },
-  {
-    vel: 32,
-    coisas: seq(0, [['rato', 1.4], ['buraco', 1.5], ['pedra', 1.3], ['pedra', 0.9], ['rato', 1.3], ['buraco', 1.1], ['rato', 1.2], ['pedra', 1.1], ['buraco', 1.2], ['buraco', 0.8], ['rato', 1.1], ['pedra', 1.1]]),
-    tranca: ['octavius', 'helios', 'cassius', 'octavius', 'helios'],
-  },
+/** O molde de cada fase: velocidade, quantas coisas, quantas armadilhas (coisa de dois + a de um deles), tranca. */
+interface Molde {
+  vel: number;
+  n: number;
+  armadilhas: number;
+  soltas: Coisa[];
+  duplas: Coisa[];
+  gap: [number, number];
+  tranca: number;
+}
+const MOLDES: Molde[] = [
+  { vel: 24, n: 8, armadilhas: 0, soltas: ['pedra', 'rato'], duplas: [], gap: [1.6, 2.4], tranca: 3 },
+  { vel: 28, n: 11, armadilhas: 3, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego'], gap: [1.35, 1.9], tranca: 4 },
+  { vel: 32, n: 13, armadilhas: 4, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego', 'caixote'], gap: [1.2, 1.7], tranca: 5 },
 ];
+/** Na armadilha: da coisa de um até a de dois, e da de dois até a seguinte (justinho: sem tempo de trocar no meio). */
+export const ARMADILHA_G1: [number, number] = [1.05, 1.25];
+export const ARMADILHA_G2: [number, number] = [0.75, 0.85];
 
-/** O molde sorteado: mesma velocidade e quantidade de cada coisa, outra ordem, outros espaços, outra tranca. */
+/** As fases de referência (semente 1): o tamanho de cada uma (FASES.length = 3 trancas). */
+export let FASES: Fase[] = [];
+
 function rnd(s: number): [number, number] {
   const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
   const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
   return [((m ^ (m >>> 16)) >>> 0) / 4294967296, n];
 }
+
+/**
+ * Quem deve ir na frente para cada coisa (o plano de quem olha adiante): fica quem está se souber;
+ * senão, entre os que sabem, o que também sabe a próxima.
+ */
+export function planejar(coisas: Coisa[], frente: Quem): Quem[] {
+  const out: Quem[] = [];
+  let f = frente;
+  coisas.forEach((c, k) => {
+    if (!sabe(f, c)) {
+      const prox = coisas[k + 1];
+      f = DONOS[c].find((q) => prox && sabe(q, prox)) ?? DONOS[c][0]!;
+    }
+    out.push(f);
+  });
+  return out;
+}
+
+/** Confere se a fase dá para passar trocando `atraso` s depois da coisa anterior (gente de verdade). */
+export function daParaPassar(f: Fase, frente: Quem, atraso = 0.5): boolean {
+  const plano = planejar(f.coisas.map((c) => c.tipo), frente);
+  let ultimaTroca = -9;
+  let atual = frente;
+  for (let k = 0; k < f.coisas.length; k++) {
+    if (plano[k] === atual) continue;
+    const chega = f.coisas[k]!.t; // chegam na mesma ordem e com os mesmos espaços em que entram
+    const anterior = k > 0 ? f.coisas[k - 1]!.t : -9;
+    const troca = Math.max(anterior + atraso, ultimaTroca + RECARGA);
+    if (troca + TROCA + 0.08 > chega) return false;
+    ultimaTroca = troca;
+    atual = plano[k]!;
+  }
+  return true;
+}
+
 export function sortearFases(semente: number): Fase[] {
   let s = semente >>> 0;
   const r = () => {
@@ -74,35 +113,58 @@ export function sortearFases(semente: number): Fase[] {
     s = n;
     return v;
   };
-  return FASES.map((f, fi) => {
-    const tipos = f.coisas.map((c) => c.tipo);
-    // as primeiras que ensinam ficam no lugar (fase 1: pedra e rato; fase 2: buraco)
-    const fixas = fi === 0 ? 2 : fi === 1 ? 1 : 0;
-    const resto = tipos.slice(fixas);
-    for (let k = resto.length - 1; k > 0; k--) {
-      const i = Math.floor(r() * (k + 1));
-      [resto[k], resto[i]] = [resto[i]!, resto[k]!];
+  const entre = ([a, b]: [number, number]) => a + (b - a) * r();
+  const escolha = <T,>(xs: T[]) => xs[Math.floor(r() * xs.length)]!;
+  return MOLDES.map((m, fi) => {
+    const frente: Quem = fi === 0 ? 'octavius' : 'cassius';
+    for (let tentativa = 0; ; tentativa++) {
+      const tipos: Coisa[] = [];
+      const gaps: number[] = [];
+      // as que ensinam (fase 1: pedra e rato; fase 2: buraco) vêm primeiro, com folga
+      if (fi === 0) tipos.push('pedra', 'rato'), gaps.push(1.4, 2.6);
+      if (fi === 1) tipos.push('buraco'), gaps.push(1.4);
+      // onde ficam as armadilhas (espalhadas, nunca no começo)
+      const onde = new Set<number>();
+      while (onde.size < m.armadilhas) onde.add(2 + Math.floor(r() * (m.n - 4)));
+      while (tipos.length < m.n) {
+        const ant = tipos[tipos.length - 1];
+        if (onde.has(tipos.length) && tipos.length + 3 <= m.n && m.duplas.length) {
+          // X (de um) -> D (de dois: o dono de Y e um terceiro que não é o dono de X) -> Y
+          const d = escolha(m.duplas);
+          const [p, q] = DONOS[d] as [Quem, Quem];
+          const terceiro = ORDEM.find((o) => o !== p && o !== q)!;
+          const x = (['pedra', 'rato', 'buraco'] as Coisa[]).find((c) => DONO[c] === terceiro)!;
+          const yDono = r() < 0.5 ? p : q;
+          const y = (['pedra', 'rato', 'buraco'] as Coisa[]).find((c) => DONO[c] === yDono)!;
+          tipos.push(x, d, y);
+          gaps.push(entre(m.gap), entre(ARMADILHA_G1), entre(ARMADILHA_G2));
+          continue;
+        }
+        let c = escolha([...m.soltas, ...m.soltas, ...m.duplas]);
+        if (c === ant && r() < 0.5) c = escolha(m.soltas);
+        tipos.push(c);
+        gaps.push(entre(m.gap));
+      }
+      let t = 0;
+      const coisas = tipos.slice(0, m.n).map((tipo, k) => ({ tipo, t: (t += gaps[k]!) }));
+      const tranca = Array.from({ length: m.tranca }, () => ORDEM[Math.floor(r() * 3)]!);
+      // nunca o mesmo desenho três vezes seguidas
+      for (let k = 2; k < tranca.length; k++) if (tranca[k] === tranca[k - 1] && tranca[k] === tranca[k - 2]) tranca[k] = ORDEM[(ORDEM.indexOf(tranca[k]!) + 1) % 3]!;
+      const fase = { vel: m.vel, coisas, tranca };
+      if (daParaPassar(fase, frente) || tentativa > 40) return fase;
     }
-    const gaps = f.coisas.map((c, k) => (k === 0 ? c.t : c.t - f.coisas[k - 1]!.t));
-    let t = 0;
-    const coisas = [...tipos.slice(0, fixas), ...resto].map((tipo, k) => {
-      const g = k < fixas ? gaps[k]! : Math.max(0.8, gaps[k]! * (0.8 + r() * 0.4));
-      t += g;
-      return { tipo, t };
-    });
-    const tranca = f.tranca.map(() => ORDEM[Math.floor(r() * 3)]!);
-    // nunca o mesmo desenho três vezes seguidas
-    for (let k = 2; k < tranca.length; k++) if (tranca[k] === tranca[k - 1] && tranca[k] === tranca[k - 2]) tranca[k] = ORDEM[(ORDEM.indexOf(tranca[k]!) + 1) % 3]!;
-    return { vel: f.vel, coisas, tranca };
   });
 }
+FASES = sortearFases(1);
 
-export type Aviso = 'troca' | 'certo' | 'ai' | 'tranca' | 'clique' | 'abriu' | 'errou-tranca' | 'acabou';
+export type Aviso = 'troca' | 'cansado' | 'certo' | 'ai' | 'tranca' | 'clique' | 'abriu' | 'errou-tranca' | 'acabou';
 export interface Vindo {
   id: number;
   tipo: Coisa;
   x: number;
 }
+/** O que deu errado por último (para a dica da derrota). */
+export type Erro = { tipo: 'errado'; coisa: Coisa; cansado: boolean } | { tipo: 'trocando'; coisa: Coisa } | { tipo: 'tranca-errada' } | { tipo: 'tranca-tempo' };
 export interface Jogo {
   t: number;
   fase: number;
@@ -111,21 +173,29 @@ export interface Jogo {
   vindo: Vindo[];
   frente: Quem;
   trocandoAte: number;
+  /** A próxima troca só a partir daqui (o fôlego). */
+  podeTrocarEm: number;
+  /** Quando tentou trocar sem fôlego (para a dica). */
+  cansadoEm: number;
   vidas: number;
   tranca: { feitos: number; ate: number; mostraAte: number } | null;
   /** A coisa de ensinar parada esperando quem resolve (ou null). */
   esperando: Quem | null;
-  resolvidos: { id: number; tipo: Coisa; t: number; certo: boolean }[];
+  resolvidos: { id: number; tipo: Coisa; t: number; certo: boolean; quem: Quem }[];
   /** As fases desta tentativa (sorteadas). */
   plano: Fase[];
+  erro: Erro | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
 export function novoJogo(fase = 0, semente?: number): Jogo {
   const plano = sortearFases(semente ?? Math.floor(Math.random() * 1e9));
-  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: fase === 0 ? 'octavius' : 'cassius', trocandoAte: 0, vidas: VIDAS, tranca: null, esperando: null, resolvidos: [], plano, avisos: [], fim: null };
+  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: fase === 0 ? 'octavius' : 'cassius', trocandoAte: 0, podeTrocarEm: 0, cansadoEm: -9, vidas: VIDAS, tranca: null, esperando: null, resolvidos: [], plano, erro: null, avisos: [], fim: null };
 }
+
+/** Quanto do fôlego já voltou (0 a 1). */
+export const folego = (j: Jogo) => Math.max(0, Math.min(1, 1 - (j.podeTrocarEm - j.t) / RECARGA));
 
 /** Toque num retrato: na tranca, é o próximo desenho; no túnel, troca quem vai na frente. */
 export function tocar(j0: Jogo, quem: Quem): Jogo {
@@ -142,15 +212,23 @@ export function tocar(j0: Jogo, quem: Quem): Jogo {
     } else {
       j.tranca = novaTranca(j);
       j.vidas--;
+      j.erro = { tipo: 'tranca-errada' };
       avisar('errou-tranca');
     }
     j.frente = quem;
     return conferir(j);
   }
   if (quem === j.frente) return j;
+  // a coisa de ensinar parada: a troca para quem resolve sempre sai (é a primeira vez)
+  if (j.t < j.podeTrocarEm && j.esperando !== quem) {
+    j.cansadoEm = j.t;
+    avisar('cansado');
+    return j;
+  }
   j.frente = quem;
   if (j.esperando === quem) j.esperando = null;
   j.trocandoAte = j.t + TROCA;
+  j.podeTrocarEm = j.t + RECARGA;
   avisar('troca');
   return j;
 }
@@ -180,6 +258,7 @@ function conferir(j: Jogo): Jogo {
     j.faseT = j.t;
     j.saiu = 0;
     j.vindo = [];
+    j.podeTrocarEm = j.t;
   }
   return j;
 }
@@ -194,6 +273,7 @@ export function passo(j0: Jogo, dt: number): Jogo {
     if (j.t >= j.tranca.ate) {
       j.vidas--;
       j.tranca = novaTranca(j);
+      j.erro = { tipo: 'tranca-tempo' };
       avisar('errou-tranca');
     }
     return conferir(j);
@@ -205,20 +285,23 @@ export function passo(j0: Jogo, dt: number): Jogo {
     j.saiu++;
   }
   // a coisa de ensinar para antes de chegar e espera a troca (tudo para junto)
-  const ensina = j.vindo.find((v) => ENSINA.has(v.id) && v.x <= ESPERA_X && DONO[v.tipo] !== j.frente);
+  const ensina = j.vindo.find((v) => ENSINA.has(v.id) && v.x <= ESPERA_X && !sabe(j.frente, v.tipo));
   j.esperando = ensina ? DONO[ensina.tipo] : null;
   if (ensina) {
     j.faseT += dt;
+    j.podeTrocarEm = Math.min(j.podeTrocarEm, j.t);
     return conferir(j);
   }
   // andam até quem está na frente
   j.vindo = j.vindo.map((v) => ({ ...v, x: v.x - f.vel * dt }));
   for (const v of j.vindo.filter((v) => v.x <= ZONA)) {
-    const certo = j.t >= j.trocandoAte && DONO[v.tipo] === j.frente;
-    j.resolvidos = [...j.resolvidos, { id: v.id, tipo: v.tipo, t: j.t, certo }];
+    const trocando = j.t < j.trocandoAte;
+    const certo = !trocando && sabe(j.frente, v.tipo);
+    j.resolvidos = [...j.resolvidos, { id: v.id, tipo: v.tipo, t: j.t, certo, quem: j.frente }];
     if (certo) avisar('certo');
     else {
       j.vidas--;
+      j.erro = trocando ? { tipo: 'trocando', coisa: v.tipo } : { tipo: 'errado', coisa: v.tipo, cansado: j.t - j.cansadoEm < 1.2 };
       avisar('ai');
     }
   }

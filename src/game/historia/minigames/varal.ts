@@ -2,8 +2,10 @@
  * O VARAL DO VENTO (Cap. 2 do Helios, os telhados à noite; novo em 03/12/2026).
  * O Helios atravessa de telhado em telhado andando nos VARAIS (corda bamba), de lado.
  *  - O EQUILÍBRIO: o Helios pende para um lado ou para o outro e, como todo equilibrista, quanto mais
- *    pende, mais rápido cai. Você INCLINA (segure esquerda ou direita) para voltar ao meio.
- *  - ANDAR é com outro botão (segure). Andando, cada passo balança um pouco; parado, é mais firme.
+ *    pende, mais rápido cai. Você INCLINA (segure esquerda ou direita) para voltar ao meio. O corpo
+ *    (e o cajado) leva um tempinho para ir para o lado: quem espera a rajada bater chega tarde.
+ *  - ANDAR é com outro botão (segure). Andando, cada passo balança um pouco. PARADO, com os pés
+ *    firmes, o vento empurra bem menos: na rajada FORTE (a bandeira comprida, de duas pontas), pare.
  *  - A RAJADA: a bandeira do próximo telhado (e a roupa no varal) avisa ANTES de onde vem o vento e
  *    a força dele. As fortes empurram mais do que o Helios consegue inclinar: é preciso já estar
  *    pendendo CONTRA o vento quando ela chega (e soltar quando ela acaba, senão cai para o outro lado).
@@ -17,20 +19,23 @@
  */
 
 export const VIDAS = 3;
-export const G = 1.6; // quanto pender faz pender mais (a instabilidade do equilibrista)
+export const G = 0.25; // quanto pender faz pender mais (a instabilidade do equilibrista)
 export const AMORTECE = 2.6;
-export const INCLINA = 2.6; // a força de inclinar
-export const PASSO_BALANCA = 0.35; // o balanço de cada passo andando
+export const INCLINA = 1.4; // a força de inclinar (com o corpo todo para o lado)
+export const POSE_T = 0.6; // segundos para levar o corpo (e o cajado) de um lado ao meio
+export const PASSO_BALANCA = 0.15; // o balanço de cada passo andando
 export const ANDA = 0.95; // unidades por segundo
-export const ANDA_PANO = 0.7; // atravessando o lençol
-export const VELA = 1.6; // o lençol multiplica o vento
-export const AVISO = 1.5; // a bandeira avisa antes da rajada chegar
-export const VIRA_ANTES = 0.75; // na virada, a bandeira troca de lado este tanto antes
+export const ANDA_PANO = 0.85; // atravessando o lençol
+export const VELA = 1.8; // o lençol multiplica o vento
+export const FIRME = 0.55; // parado (pés firmes), o vento empurra só isto
+export const FORTE = 1.35; // daqui para cima, andando não dá para segurar: a bandeira de duas pontas
+export const AVISO = 2.0; // a bandeira avisa antes da rajada chegar
+export const VIRA_ANTES = 0.9; // na virada, a bandeira troca de lado este tanto antes
 export const RAMPA = 0.12; // a rajada cresce e some neste tempo
 export const QUEDA = 1.2; // a queda (animação) antes de voltar
 export const PAUSA_TELHADO = 0.9;
-export const ZONA_GATO = 1.7; // a ponta do varal que o gato alcança
-export const AVISO_GATO = 0.95; // o gato agacha antes do bote
+export const ZONA_GATO = 1.6; // a ponta do varal que o gato alcança
+export const AVISO_GATO = 1.1; // o gato agacha antes do bote
 export const BOTE = 0.35; // o bote dura
 
 export interface Pano {
@@ -60,6 +65,7 @@ export interface Jogo {
   botes: number[]; // os botes do gato (tempo tc em que ele cai na ponta)
   x: number;
   th: number; // quanto pende (-1 a 1; passou de 1, caiu)
+  pose: number; // para onde o corpo está inclinado (-1 a 1); vai devagar até o lado que você segura
   w: number; // a velocidade com que pende
   andando: boolean;
   vidas: number;
@@ -112,13 +118,13 @@ function gerarRajadas(corda: number, r: () => number): Rajada[] {
   let t = 2.2 + r() * 1.2;
   let ladoAnt: 1 | -1 = r() < 0.5 ? 1 : -1;
   while (t < 200) {
-    const forca = corda === 0 ? 1.5 + r() * 0.9 : corda === 3 ? 2.8 + r() * 0.8 : 3.15 + r() * 0.65;
+    const forca = corda === 0 ? 0.55 + r() * 0.35 : 1.0 + r() * 1.0;
     // o lado: mais troca do que repete, mas não sempre
     const lado: 1 | -1 = r() < 0.65 ? (-ladoAnt as 1 | -1) : ladoAnt;
     ladoAnt = lado;
     const dur = 1.1 + r() * 1.1;
     out.push({ t, dur, forca, lado, vira: corda === 2 && r() < 0.4 });
-    t += dur + (corda === 0 ? 2.4 : 2.7) + r() * 1.3;
+    t += dur + (corda === 0 ? 2.8 : 3.2) + r() * 1.4;
   }
   return out;
 }
@@ -128,7 +134,7 @@ function gerarBotes(r: () => number): number[] {
   let t = 3 + r() * 1.5;
   while (t < 200) {
     out.push(t);
-    t += 2.6 + r() * 1.4;
+    t += 3.8 + r() * 1.4;
   }
   return out;
 }
@@ -139,7 +145,7 @@ export function novoJogo(semente?: number): Jogo {
   const cordas = gerarCordas(r);
   const sv = Math.floor(r() * 4294967296) >>> 0;
   return comCorda(
-    { t: 0, tc: 0, corda: 0, cordas, rajadas: [], botes: [], x: 0, th: 0, w: 0, andando: false, vidas: VIDAS, caindo: null, noTelhado: 0, semente: sv, avisos: [], fim: null },
+    { t: 0, tc: 0, corda: 0, cordas, rajadas: [], botes: [], x: 0, th: 0, w: 0, pose: 0, andando: false, vidas: VIDAS, caindo: null, noTelhado: 0, semente: sv, avisos: [], fim: null },
     0,
   );
 }
@@ -149,7 +155,7 @@ function comCorda(j: Jogo, k: number): Jogo {
   const r = gerador(j.semente);
   const rajadas = gerarRajadas(k, r);
   const botes = j.cordas[k]!.gato ? gerarBotes(r) : [];
-  return { ...j, corda: k, tc: 0, x: 0, th: 0, w: 0, rajadas, botes, semente: Math.floor(r() * 4294967296) >>> 0 };
+  return { ...j, corda: k, tc: 0, x: 0, th: 0, w: 0, pose: 0, rajadas, botes, semente: Math.floor(r() * 4294967296) >>> 0 };
 }
 
 export const cordaAtual = (j: Jogo) => j.cordas[j.corda]!;
@@ -202,7 +208,7 @@ export function gato(j: Pick<Jogo, 'botes' | 'tc'>): { fase: 'espera' | 'agacha'
 
 /** O balancinho que sempre tem (ninguém fica parado em cima de uma corda). */
 export function balancinho(t: number, andando: boolean): number {
-  const base = 0.22 * Math.sin(t * 1.3 + 0.7) + 0.14 * Math.sin(t * 2.9 + 2.1);
+  const base = 0.1 * Math.sin(t * 1.3 + 0.7) + 0.06 * Math.sin(t * 2.9 + 2.1);
   return base + (andando ? PASSO_BALANCA * Math.sin(t * Math.PI * 2 * 1.7) : 0);
 }
 
@@ -254,9 +260,11 @@ export function passo(j0: Jogo, e: Entrada, dt: number): Jogo {
   }
 
   const pano = panoEm(c, j.x);
-  const vento = ventoEm(j.rajadas, j.tc) * (pano ? VELA : 1);
+  const vento = ventoEm(j.rajadas, j.tc) * (pano ? VELA : 1) * (e.andar ? 1 : FIRME);
   j.andando = e.andar;
-  const acc = G * j.th + vento + INCLINA * e.lado + balancinho(j.t, e.andar) - AMORTECE * j.w;
+  const dp = dt / POSE_T;
+  j.pose = e.lado > j.pose ? Math.min(e.lado, j.pose + dp) : Math.max(e.lado, j.pose - dp);
+  const acc = G * j.th + vento + INCLINA * j.pose + balancinho(j.t, e.andar) - AMORTECE * j.w;
   j.w += acc * dt;
   j.th += j.w * dt;
   if (e.andar) {

@@ -73,7 +73,7 @@ export interface Onda {
   /** na solução, a catapulta é para este boneco */
   alvoCatapulta: number | null;
 }
-export type Motivo = 'corda-pesado' | 'oleo-ligeiro' | 'catapulta' | 'vazio';
+export type Motivo = 'corda-pesado' | 'oleo-ligeiro' | 'catapulta' | 'vazio' | 'nada';
 export type Aviso = 'derrubou' | 'quebrou' | 'pulou' | 'passou' | 'disparou' | 'falhou' | 'onda' | 'comecou';
 export interface Jogo {
   t: number;
@@ -229,7 +229,7 @@ function motivoDe(j: Jogo, b: Boneco): Motivo {
   if (j.armadilhas.some((a) => a.tipo === 'corda' && a.estado === 'quebrada' && noCaminho(a)) && b.tipo === 'pesado') return 'corda-pesado';
   if (j.armadilhas.some((a) => a.tipo === 'oleo' && noCaminho(a)) && b.tipo === 'ligeiro') return 'oleo-ligeiro';
   if (j.armadilhas.some((a) => a.tipo === 'catapulta' && noCaminho(a))) return 'catapulta';
-  return 'vazio';
+  return j.armadilhas.some(noCaminho) ? 'vazio' : 'nada';
 }
 
 function andar(j: Jogo, dt: number, disparar: boolean) {

@@ -67,7 +67,7 @@ function SetaPlaca({ className }: { className?: string }) {
 /** A dica da derrota por pulo: com os espetos em pé, espere na placa livre (não pule neles). */
 function DicaEspera() {
   return (
-    <svg viewBox="0 0 54 24" className="w-52 sm:w-64 lg:w-80" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 54 24" className="w-52 sm:w-64 lg:w-[28rem]" shapeRendering="crispEdges" aria-hidden>
       {/* a placa livre, com você */}
       <rect x={0} y={12} width={18} height={10} fill="#54545e" />
       <rect x={0} y={12} width={18} height={1} fill="#74747e" />
@@ -112,7 +112,7 @@ function EspetoPixel() {
 function DicaPlaca() {
   const p = 'XXX..XXXXXXX';
   return (
-    <svg viewBox="0 0 64 26" className="w-52 sm:w-64 lg:w-80" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 64 26" className="w-52 sm:w-64 lg:w-[28rem]" shapeRendering="crispEdges" aria-hidden>
       {/* a placa do arauto */}
       <rect x={0} y={2} width={24} height={20} fill="#f4e2b4" />
       <rect x={0} y={2} width={24} height={1} fill="#8a6a3a" />
@@ -133,6 +133,7 @@ function DicaPlaca() {
   );
 }
 
+const DBG = (() => { try { return localStorage.getItem('dbg') ?? ''; } catch { return ''; } })(); // DBG-TEMP
 export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lugar; heroi: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -141,6 +142,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);
   const pausado = usePausado();
+  useEffect(() => { const fx = (n: Jogo) => { jogoRef.current = n; setJogo(n); }; if (DBG === 'venceu') setEtapa('venceu'); if (DBG.startsWith('perdeu')) { fx({ ...novoJogo(), causa: DBG === 'perdeu:pulou' ? 'pulou' : 'parado' }); setEtapa('perdeu'); } }, []); // DBG-TEMP
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
@@ -408,9 +410,9 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             )}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a] sm:text-base">OS ESPETOS TE PEGARAM</p>
+                <p className="font-pixel text-sm text-[#ffb84a] sm:text-base lg:text-xl">OS ESPETOS TE PEGARAM</p>
                 {j.causa === 'pulou' ? <DicaEspera /> : <DicaPlaca />}
-                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px]">{j.causa === 'pulou' ? 'ESPETO EM PÉ: ESPERE ELE DESCER' : 'OLHE A PLACA DO ARAUTO E JÁ VÁ'}</p>
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px] lg:text-sm">{j.causa === 'pulou' ? 'ESPETO EM PÉ: ESPERE ELE DESCER' : 'OLHE A PLACA DO ARAUTO E JÁ VÁ'}</p>
                 <button
                   type="button"
                   autoFocus
@@ -422,7 +424,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                     setJogo(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
+                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent lg:px-7 lg:py-4 lg:text-sm"
                 >
                   TENTAR DE NOVO
                 </button>

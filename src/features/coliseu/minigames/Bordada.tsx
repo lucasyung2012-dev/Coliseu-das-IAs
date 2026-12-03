@@ -537,7 +537,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                   </div>
                 ) : (
                   // a dica, desenhada: a galera solta faísca, a bala vem, e o Octavius abaixa
-                  <div className="flex h-[38cqh] items-end gap-[3cqh] rounded border-2 border-[#2a4a64] bg-[#0e2a40] px-[4cqh] py-[2cqh]" aria-hidden>
+                  <div className="flex h-[38cqh] items-end overflow-hidden gap-[3cqh] rounded border-2 border-[#2a4a64] bg-[#0e2a40] px-[4cqh] py-[2cqh]" aria-hidden>
                     <div className="relative h-full overflow-hidden" style={{ aspectRatio: '1 / 1' }}>
                       <div className="absolute bottom-0 left-[10%] w-[56%] translate-y-[8%]">
                         <Retrato quem="octavius" />
