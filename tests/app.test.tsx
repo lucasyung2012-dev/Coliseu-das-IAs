@@ -60,7 +60,7 @@ describe('App', () => {
     // O save foi criado e aparece na lista ao voltar.
     // O menu de pausa (☰ MENU) tem a saída para os saves.
     fireEvent.click(screen.getByRole('button', { name: /Abrir o menu/ }));
-    fireEvent.click(screen.getByRole('button', { name: /SAIR PARA OS SAVES/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^SAVES$/ }));
     expect(screen.getByRole('button', { name: /CONTINUAR/ })).toBeInTheDocument();
   });
 
