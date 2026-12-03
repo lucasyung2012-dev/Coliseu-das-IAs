@@ -39,6 +39,12 @@ describe('A manivela', () => {
       for (let s = 1; s <= 25; s++) if (rodar(novoJogo(v, 8, s), faixa).fim === 'pego') pegos++;
       expect(pegos).toBe(25);
     });
+    it(`${v}: quem solta antes do fim mas ignora o calor também é pego (quase sempre)`, () => {
+      const semCalor = (j: Jogo, t: number) => faixa(j, t) && dentro(j.padrao.cobre, t + embalo + 0.05) && !dentro(j.padrao.vigia, t + embalo + 0.05);
+      let pegos = 0;
+      for (let s = 1; s <= 30; s++) if (rodar(novoJogo(v, 8, s), semCalor).fim === 'pego') pegos++;
+      expect(pegos).toBeGreaterThanOrEqual(25);
+    });
     it(`${v}: girando sem parar, é pego`, () => {
       const j = rodar(novoJogo(v, 8, 3), () => true);
       expect(j.fim).toBe('pego');

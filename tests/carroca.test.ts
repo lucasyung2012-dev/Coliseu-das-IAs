@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { faixaDaCarroca, MENINO, novoJogo, OBSTACULOS, passo, puxao, FAIXAS, type Jogo } from '@/game/historia/minigames/carroca';
+import { faixaDaCarroca, MENINO, novoJogo, passo, puxao, FAIXAS, todosObstaculos, trancoAvisando, type Entrada, type Jogo } from '@/game/historia/minigames/carroca';
 
 const DT = 1 / 30;
+const SEMENTES = [1, 2, 3, 7, 42, 99, 1234, 98765];
 
 function correrBem(j: Jogo): number {
-  const livre = (f: number) => !OBSTACULOS.some((o) => o.faixa === f && o.y > j.y - 0.5 && o.y < j.y + 4);
-  const alvo = j.carrocaY - j.y < 8 ? faixaDaCarroca(j.t) : j.faixa;
+  const obs = todosObstaculos(j);
+  const livre = (f: number) => !obs.some((o) => o.faixa === f && o.y > j.y - 0.5 && o.y < j.y + 4);
+  const alvo = j.carrocaY - j.y < 8 ? faixaDaCarroca(j, j.t) : j.faixa;
   if (!livre(j.faixa) || alvo !== j.faixa) {
     for (const d of [Math.sign(alvo - j.faixa) || 1, -(Math.sign(alvo - j.faixa) || 1)]) {
       const f = j.faixa + d;
@@ -15,51 +17,81 @@ function correrBem(j: Jogo): number {
   return 0;
 }
 
-function jogar(segurarBem: boolean): Jogo {
-  let j = novoJogo();
+type Segurar = (j: Jogo, k: number) => Entrada;
+/** contra o puxão e contra o ponteiro */
+const equilibrar = (j: Jogo) => Math.max(-1, Math.min(1, -((puxao(j, j.t - j.tSegurar) * 0.9) / 1.15 + j.equilibrio * 2)));
+const forcaNoVerde = (j: Jogo) => Math.abs(j.equilibrio) < 0.4 && j.folego > 0.05;
+/** atento: vê o cavalo empinar e inclina para o outro lado na hora do tranco */
+const atento: Segurar = (j) => {
+  const tr = trancoAvisando(j);
+  const lado = tr && tr.falta < 0.3 ? -tr.lado : equilibrar(j);
+  return { lado, trocar: 0, forca: forcaNoVerde(j) };
+};
+/** só reage ao ponteiro (não olha o cavalo empinar) */
+const soReage: Segurar = (j) => ({ lado: equilibrar(j), trocar: 0, forca: forcaNoVerde(j) });
+/** sacode para os dois lados sem parar, fazendo força no verde */
+const sacode: Segurar = (j, k) => ({ lado: k % 2 ? 1 : -1, trocar: 0, forca: forcaNoVerde(j) });
+
+function jogar(semente: number, segurar: Segurar): Jogo {
+  let j = novoJogo(semente);
   let ultimaTroca = -1;
   for (let k = 0; k < 30 * 120 && !j.fim; k++) {
     if (j.parte === 'correr') {
       const d = j.t - ultimaTroca > 0.2 ? correrBem(j) : 0;
       if (d) ultimaTroca = j.t;
       j = passo(j, { lado: 0, trocar: d, forca: false }, DT);
-    } else {
-      const p = puxao(j.t - j.tSegurar);
-      // inclina contra o puxão (e contra o ponteiro)
-      const lado = segurarBem ? Math.max(-1, Math.min(1, -((p * 0.9) / 1.15 + j.equilibrio * 2))) : 0;
-      j = passo(j, { lado, trocar: 0, forca: segurarBem ? Math.abs(j.equilibrio) < 0.4 && j.folego > 0.05 : true }, DT);
-    }
+    } else j = passo(j, segurar(j, k), DT);
   }
   return j;
 }
 
 describe('A carroça desgovernada', () => {
   it('sempre sobra uma faixa livre na rua', () => {
-    for (const o of OBSTACULOS) {
-      const mesmas = OBSTACULOS.filter((x) => Math.abs(x.y - o.y) < 1);
-      expect(new Set(mesmas.map((x) => x.faixa)).size).toBeLessThan(FAIXAS);
+    for (const s of SEMENTES) {
+      const { obstaculos } = novoJogo(s).rua;
+      for (const o of obstaculos) {
+        const mesmas = obstaculos.filter((x) => Math.abs(x.y - o.y) < 1);
+        expect(new Set(mesmas.map((x) => x.faixa)).size).toBeLessThan(FAIXAS);
+      }
     }
   });
-  it('quem corre bem e segura com equilíbrio para a carroça antes do menino', () => {
-    const j = jogar(true);
-    expect(j.fim).toBe('parou');
-    expect(j.carrocaY).toBeLessThan(MENINO);
+  it('cada tentativa tem outra rua, outro caminho e outros trancos', () => {
+    const a = novoJogo(1).rua;
+    const b = novoJogo(2).rua;
+    expect(a.obstaculos.map((o) => o.faixa).join()).not.toBe(b.obstaculos.map((o) => o.faixa).join());
+    expect(a.trancos.map((t) => t.lado).join()).not.toBe(b.trancos.map((t) => t.lado).join());
+    expect(a.puxa).not.toEqual(b.puxa);
+  });
+  it('quem corre bem, se equilibra e vê o cavalo empinar para a carroça antes do menino', () => {
+    for (const s of SEMENTES) {
+      const j = jogar(s, atento);
+      expect(j.fim, `semente ${s}`).toBe('parou');
+      expect(j.carrocaY).toBeLessThan(MENINO);
+      // e não é rápido demais: segurar leva um tempo
+      expect(j.t - j.tSegurar).toBeGreaterThan(8);
+    }
+  });
+  it('quem só reage ao ponteiro (sem olhar o cavalo) é arrastado até o menino', () => {
+    for (const s of SEMENTES) expect(jogar(s, soReage).fim, `semente ${s}`).toBe('menino');
+  });
+  it('sacudir para os dois lados sem parar não aguenta os trancos', () => {
+    for (const s of SEMENTES) expect(jogar(s, sacode).fim, `semente ${s}`).toBe('menino');
   });
   it('só fazendo força, sem se equilibrar, a carroça chega no menino', () => {
-    expect(jogar(false).fim).toBe('menino');
+    for (const s of SEMENTES) expect(jogar(s, () => ({ lado: 0, trocar: 0, forca: true })).fim).toBe('menino');
   });
   it('inclinar para o lado do puxão estoura o equilíbrio (arrastado)', () => {
-    let j: Jogo = { ...novoJogo(), parte: 'segurar', carrocaY: 40, tSegurar: 0 };
+    let j: Jogo = { ...novoJogo(5), parte: 'segurar', carrocaY: 40, tSegurar: 0 };
     let arrastado = false;
     for (let k = 0; k < 30 * 6 && !arrastado; k++) {
-      const p = puxao(j.t - j.tSegurar);
+      const p = puxao(j, j.t - j.tSegurar);
       j = passo(j, { lado: Math.sign(p), trocar: 0, forca: true }, DT);
       arrastado = j.avisos.some((a) => a.tipo === 'arrastado');
     }
     expect(arrastado).toBe(true);
   });
   it('parado no começo, a carroça foge até o menino', () => {
-    let j = novoJogo();
+    let j = novoJogo(3);
     for (let k = 0; k < 30 * 60 && !j.fim; k++) j = passo(j, { lado: 0, trocar: 0, forca: false }, DT);
     expect(j.fim).toBe('menino');
   });

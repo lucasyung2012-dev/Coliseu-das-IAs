@@ -1,17 +1,19 @@
 /**
- * A CARROÇA DESGOVERNADA (Capítulo 2 do Cassius, rua do mercado; refeito em 03/12/2026). Antes
- * era um ponteiro para tocar no verde. Agora são duas partes:
- *  1. CORRER: a rua vista de cima, 3 faixas. A carroça vai na frente, trocando de faixa; você
- *     corre atrás desviando das barracas, cestos e galinhas. Encostou na carroça (mesma faixa,
- *     bem perto): agarra o varal.
+ * A CARROÇA DESGOVERNADA (Capítulo 2 do Cassius, rua do mercado; refeito em 03/12/2026). Duas partes:
+ *  1. CORRER: a rua vista de cima, 3 faixas. A carroça vai na frente, trocando de faixa, e de vez
+ *     em quando cai um cesto dela. Você corre atrás desviando das barracas, cestos e galinhas.
+ *     Encostou na carroça (mesma faixa, bem perto): agarra o varal.
  *  2. SEGURAR: os cavalos puxam para um lado e para o outro. Incline para o lado contrário (o
- *     ponteiro vai para o lado que você inclina; contra o puxão, ele fica no meio) e segure FORÇA para cravar os pés. Força só freia com equilíbrio;
- *     sem fôlego, não freia. Se o equilíbrio estoura, a carroça te arrasta e acelera.
+ *     ponteiro vai para o lado que você inclina) e segure FORÇA para cravar os pés. Força só freia
+ *     com equilíbrio; sem fôlego, não freia; soltando a força, os cavalos voltam a correr.
+ *     De vez em quando um cavalo EMPINA (o aviso) e dá um tranco para um lado: quem inclinou para
+ *     o outro lado bem na hora do tranco aguenta; quem não, é arrastado.
  * O menino está parado no meio da rua lá na frente: se a carroça chegar nele, recomeça.
+ * (Round 2) Cada tentativa tem outra rua, outro caminho da carroça, outro puxão e outros trancos.
  */
 
 export const FAIXAS = 3;
-export const MENINO = 150; // onde o menino está (metros)
+export const MENINO = 175; // onde o menino está (metros)
 export const VEL_CARROCA = 7;
 export const VEL_CORRER = 10.5;
 export const TROPECO = 0.8; // segundos devagar depois de bater
@@ -24,42 +26,91 @@ export interface Obstaculo {
   tipo: TipoObstaculo;
 }
 
-/** Os obstáculos da rua (sempre os mesmos; sempre há uma faixa livre). */
-export const OBSTACULOS: Obstaculo[] = (() => {
-  const out: Obstaculo[] = [];
-  const tipos: TipoObstaculo[] = ['barraca', 'cesto', 'galinha', 'anfora'];
-  let s = 11;
-  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  for (let y = 14; y < MENINO - 10; y += 7 + rnd() * 5) {
-    const f = Math.floor(rnd() * FAIXAS);
-    out.push({ y, faixa: f, tipo: tipos[Math.floor(rnd() * tipos.length)]! });
-    if (rnd() < 0.3) out.push({ y: y + 0.5, faixa: (f + 1 + Math.floor(rnd() * 2)) % FAIXAS, tipo: 'cesto' });
-  }
-  return out;
-})();
-
-/** A faixa da carroça (ela desvia sozinha de tempos em tempos). */
-export function faixaDaCarroca(t: number): number {
-  const k = Math.floor(t / 2.6);
-  return [1, 0, 1, 2, 2, 1, 0, 0, 2, 1, 2, 0][k % 12]!;
+/** Um sorteio simples e repetível (o mesmo número dá a mesma rua). */
+export function sorteio(semente: number) {
+  let s = (Math.abs(Math.floor(semente)) % 2147483646) + 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
+
+/** Tudo o que muda de uma tentativa para outra. */
+export interface Rua {
+  obstaculos: Obstaculo[];
+  /** o caminho da carroça: até quando ela fica em cada faixa */
+  rota: { ate: number; faixa: number }[];
+  /** quando cai um cesto da carroça (segundos) */
+  quedas: number[];
+  /** o puxão: duas ondas com força, ritmo e fase sorteados */
+  puxa: [number, number, number, number, number, number];
+  /** os trancos (segundos depois de agarrar) e para que lado */
+  trancos: { t: number; lado: number }[];
+}
+
+export function novaRua(semente: number): Rua {
+  const rnd = sorteio(semente);
+  const tipos: TipoObstaculo[] = ['barraca', 'cesto', 'galinha', 'anfora'];
+  const obstaculos: Obstaculo[] = [];
+  for (let y = 14; y < MENINO - 10; y += 6.5 + rnd() * 5) {
+    const f = Math.floor(rnd() * FAIXAS);
+    obstaculos.push({ y, faixa: f, tipo: tipos[Math.floor(rnd() * tipos.length)]! });
+    if (rnd() < 0.35) obstaculos.push({ y: y + 0.5, faixa: (f + 1 + Math.floor(rnd() * 2)) % FAIXAS, tipo: 'cesto' });
+  }
+  const rota: Rua['rota'] = [];
+  let f = 1;
+  for (let t = 0; t < 120; ) {
+    t += 1.5 + rnd() * 2;
+    rota.push({ ate: t, faixa: f });
+    f = (f + 1 + Math.floor(rnd() * 2)) % FAIXAS;
+  }
+  const quedas: number[] = [];
+  for (let t = 3 + rnd() * 2; t < 60; t += 2.8 + rnd() * 2.4) quedas.push(t);
+  const puxa: Rua['puxa'] = [0.55 + rnd() * 0.25, 0.7 + rnd() * 0.5, rnd() * 6.3, 0.25 + rnd() * 0.15, 1.9 + rnd() * 0.9, rnd() * 6.3];
+  const trancos: Rua['trancos'] = [];
+  for (let t = 1.4 + rnd() * 1; t < 90; t += 1.9 + rnd() * 1.6) trancos.push({ t, lado: rnd() < 0.5 ? -1 : 1 });
+  return { obstaculos, rota, quedas, puxa, trancos };
+}
+
+/** A faixa da carroça no tempo t (ela desvia sozinha de tempos em tempos). */
+export function faixaDaCarroca(j: Pick<Jogo, 'rua'>, t: number): number {
+  for (const r of j.rua.rota) if (t < r.ate) return r.faixa;
+  return 1;
+}
+
+/** Os obstáculos da rua mais os cestos que já caíram da carroça. */
+export const todosObstaculos = (j: Pick<Jogo, 'rua' | 'caidos'>) => (j.caidos.length ? [...j.rua.obstaculos, ...j.caidos] : j.rua.obstaculos);
 
 // ---- parte 2: segurar ----
-export const FREIO = 1.9; // m/s² com força e equilíbrio
-export const ACELERA_ARRASTO = 2.2;
-export const FOLEGO_GASTO = 0.32; // por segundo segurando força
-export const FOLEGO_VOLTA = 0.45;
+export const FREIO = 1.05; // m/s² com força e equilíbrio
+export const RETOMA = 0.3; // m/s² que os cavalos ganham quando você solta a força
+export const ACELERA_ARRASTO = 3.5;
+export const FOLEGO_GASTO = 0.36; // por segundo segurando força
+export const FOLEGO_VOLTA = 0.5;
 export const LIMITE_EQUILIBRIO = 0.45; // dentro disso a força freia
+/** quanto tempo antes do tranco o cavalo empina (o aviso) */
+export const EMPINA = 0.9;
+/** inclinar para o lado contrário até esse tempo antes do tranco aguenta ele */
+export const JANELA_TRANCO = 0.45;
+export const TRANCO = 1.15;
 
-/** O puxão dos cavalos (-1 esquerda .. 1 direita), muda com o tempo. */
-export function puxao(t: number): number {
-  return Math.max(-1, Math.min(1, Math.sin(t * 0.9) * 0.7 + Math.sin(t * 2.3 + 1) * 0.35));
+/** O puxão dos cavalos (-1 esquerda .. 1 direita), muda com o tempo (s = segundos segurando). */
+export function puxao(j: Pick<Jogo, 'rua'>, s: number): number {
+  const [a1, f1, p1, a2, f2, p2] = j.rua.puxa;
+  return Math.max(-1, Math.min(1, Math.sin(s * f1 + p1) * a1 + Math.sin(s * f2 + p2) * a2));
 }
 
-export type Aviso = 'bateu' | 'pegou' | 'arrastado' | 'menino' | 'parou';
+/** O tranco que está avisando agora (o cavalo empinando), e quanto falta. */
+export function trancoAvisando(j: Jogo): { lado: number; falta: number } | null {
+  if (j.parte !== 'segurar') return null;
+  const tr = j.rua.trancos[j.proxTranco];
+  if (!tr) return null;
+  const falta = tr.t - (j.t - j.tSegurar);
+  return falta <= EMPINA ? { lado: tr.lado, falta } : null;
+}
+
+export type Aviso = 'bateu' | 'pegou' | 'arrastado' | 'menino' | 'parou' | 'caiu' | 'aguentou' | 'tranco';
 
 export interface Jogo {
   t: number;
+  rua: Rua;
   parte: 'correr' | 'segurar';
   // correr
   y: number; // onde você está
@@ -68,36 +119,47 @@ export interface Jogo {
   xFaixa: number;
   carrocaY: number;
   tropecaAte: number;
+  caidos: Obstaculo[];
+  proxQueda: number;
   // segurar
   vel: number;
   equilibrio: number; // -1..1 (0 = no meio)
   folego: number; // 0..1
   tSegurar: number;
-  avisos: { tipo: Aviso; t: number }[];
+  proxTranco: number;
+  /** a última vez que inclinou para a esquerda e para a direita */
+  inclinou: { e: number; d: number };
+  avisos: { tipo: Aviso; t: number; lado?: number }[];
   fim: 'parou' | 'menino' | null;
 }
 
-export function novoJogo(): Jogo {
+export function novoJogo(semente = Math.random() * 1e9): Jogo {
   return {
     t: 0,
+    rua: novaRua(semente),
     parte: 'correr',
     y: 0,
     faixa: 1,
     xFaixa: 1,
     carrocaY: 22,
     tropecaAte: 0,
+    caidos: [],
+    proxQueda: 0,
     vel: VEL_CARROCA,
     equilibrio: 0,
     folego: 1,
     tSegurar: 0,
+    proxTranco: 0,
+    inclinou: { e: -99, d: -99 },
     avisos: [],
     fim: null,
   };
 }
 
 export interface Entrada {
-  /** correr: -1/1 troca de faixa (um toque); segurar: inclinar (segurando) */
+  /** segurar: inclinar (segurando) */
   lado: number;
+  /** correr: -1/1 troca de faixa (um toque) */
   trocar: number;
   forca: boolean;
 }
@@ -105,7 +167,7 @@ export interface Entrada {
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
-  const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
+  const avisar = (tipo: Aviso, lado?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, lado }]);
 
   if (j.parte === 'correr') {
     if (ent.trocar) j.faixa = Math.max(0, Math.min(FAIXAS - 1, j.faixa + ent.trocar));
@@ -114,9 +176,18 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     const antes = j.y;
     j.y += vel * dt;
     j.carrocaY += VEL_CARROCA * dt;
+    // cai um cesto da carroça (fica na rua, na faixa dela)
+    const q = j.rua.quedas[j.proxQueda];
+    if (q !== undefined && j.t >= q) {
+      j.proxQueda++;
+      if (j.carrocaY - j.y > 6) {
+        j.caidos = [...j.caidos, { y: j.carrocaY - 1.2, faixa: faixaDaCarroca(j, j.t), tipo: 'cesto' }];
+        avisar('caiu');
+      }
+    }
     // bateu num obstáculo (na faixa onde você está de verdade)
     const faixaReal = Math.round(j.xFaixa);
-    if (j.t >= j.tropecaAte && OBSTACULOS.some((o) => o.faixa === faixaReal && o.y > antes && o.y <= j.y + 0.6)) {
+    if (j.t >= j.tropecaAte && todosObstaculos(j).some((o) => o.faixa === faixaReal && o.y > antes && o.y <= j.y + 0.6)) {
       j.tropecaAte = j.t + TROPECO;
       avisar('bateu');
     }
@@ -125,7 +196,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       avisar('menino');
       return j;
     }
-    if (j.carrocaY - j.y <= PEGAR && Math.round(j.xFaixa) === faixaDaCarroca(j.t)) {
+    if (j.carrocaY - j.y <= PEGAR && Math.round(j.xFaixa) === faixaDaCarroca(j, j.t)) {
       j.parte = 'segurar';
       j.tSegurar = j.t;
       j.vel = VEL_CARROCA;
@@ -137,14 +208,33 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   }
 
   // segurar
-  const p = puxao(j.t - j.tSegurar);
-  // (03/12/2026) inclinar para um lado leva o ponteiro para esse lado: contra o puxão, ele volta ao meio
+  const s = j.t - j.tSegurar;
+  const p = puxao(j, s);
+  if (ent.lado < -0.3 || ent.lado > 0.3) j.inclinou = ent.lado < 0 ? { ...j.inclinou, e: j.t } : { ...j.inclinou, d: j.t };
+  // inclinar para um lado leva o ponteiro para esse lado: contra o puxão, ele volta ao meio
   j.equilibrio += (p * 0.9 + ent.lado * 1.15) * dt * 1.3;
+  // o tranco: aguenta quem inclinou para o lado contrário bem na hora (e não para o outro depois)
+  const tr = j.rua.trancos[j.proxTranco];
+  if (tr && s >= tr.t) {
+    j.proxTranco++;
+    const contra = tr.lado > 0 ? j.inclinou.e : j.inclinou.d;
+    const aFavor = tr.lado > 0 ? j.inclinou.d : j.inclinou.e;
+    if (j.t - contra <= JANELA_TRANCO && contra >= aFavor) {
+      j.equilibrio += tr.lado * 0.1;
+      avisar('aguentou', tr.lado);
+    } else {
+      j.equilibrio += tr.lado * TRANCO;
+      avisar('tranco', tr.lado);
+    }
+  }
   const firme = Math.abs(j.equilibrio) < LIMITE_EQUILIBRIO;
   if (ent.forca && j.folego > 0) {
     j.folego = Math.max(0, j.folego - FOLEGO_GASTO * dt);
     if (firme) j.vel = Math.max(0, j.vel - FREIO * dt);
-  } else j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
+  } else {
+    j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
+    j.vel = Math.min(VEL_CARROCA, j.vel + RETOMA * dt);
+  }
   if (Math.abs(j.equilibrio) >= 1) {
     j.equilibrio = 0;
     j.vel = Math.min(VEL_CARROCA, j.vel + ACELERA_ARRASTO);

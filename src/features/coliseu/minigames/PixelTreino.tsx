@@ -1,4 +1,4 @@
-import type { CSSProperties, ReactNode } from 'react';
+import { useEffect, useRef, type CSSProperties, type ReactNode } from 'react';
 import type { Paleta } from '@/ui/pixel/Sprite';
 import { gradeGladiador, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
@@ -93,5 +93,67 @@ export function FaiscasPx({ x, y, idade, n = 9 }: { x: number; y: number; idade:
         return <rect key={k} x={px} y={py} width={k % 3 ? 1 : 1.5} height={k % 3 ? 1 : 1.5} fill={k % 2 ? '#ffe08a' : '#ff8a3a'} opacity={1 - idade / 0.45} />;
       })}
     </g>
+  );
+}
+
+/**
+ * A tela de quando perde (treinos do Ludus e do Helios): opaca (nada do jogo aparece atrás), um título
+ * curto, um desenho de dica e no máximo uma linha. O botão TENTAR DE NOVO já vem com o foco.
+ */
+export function DerrotaTreino({ titulo, linha, desenho, onDeNovo, cor = '#ffb84a' }: { titulo: string; linha?: string; desenho?: ReactNode; onDeNovo: () => void; cor?: string }) {
+  return (
+    <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3cqh] p-3 text-center" style={{ background: '#0c0a10', containerType: 'size' }}>
+      <p className="font-pixel text-sm sm:text-base" style={{ color: cor }}>
+        {titulo}
+      </p>
+      {desenho && <div className="flex max-h-[42cqh] items-center justify-center">{desenho}</div>}
+      {linha && <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-[11px]">{linha}</p>}
+      <button type="button" autoFocus onClick={onDeNovo} className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent">
+        TENTAR DE NOVO
+      </button>
+    </div>
+  );
+}
+
+/** Uma cruz de pixel (brilho), para festas e dicas. */
+export function BrilhoPx({ cor = '#ffe08a', className, style }: { cor?: string; className?: string; style?: CSSProperties }) {
+  return (
+    <svg viewBox="0 0 5 5" className={className} style={style} shapeRendering="crispEdges" aria-hidden>
+      <rect x={2} y={0} width={1} height={5} fill={cor} />
+      <rect x={0} y={2} width={5} height={1} fill={cor} />
+      <rect x={2} y={2} width={1} height={1} fill="#ffffff" />
+    </svg>
+  );
+}
+
+/**
+ * O instante da vitória: um letreiro grande em pixel com brilhos, por `ms`, e então `onFim` (as falas).
+ * Fica por cima da cena (que continua à vista, parada).
+ */
+export function VitoriaTreino({ titulo, onFim, ms = 1500, cor = '#ffe08a', children }: { titulo: string; onFim: () => void; ms?: number; cor?: string; children?: ReactNode }) {
+  const fim = useRef(onFim);
+  fim.current = onFim;
+  useEffect(() => {
+    const id = window.setTimeout(() => fim.current(), ms);
+    return () => window.clearTimeout(id);
+  }, [ms]);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-2" style={{ background: 'rgba(8,6,12,0.35)' }}>
+      {[
+        [18, 22, 0],
+        [80, 18, 1],
+        [28, 70, 2],
+        [74, 66, 3],
+        [50, 12, 4],
+      ].map(([x, y, k]) => (
+        <span key={k} className="surgir absolute block w-[4%] min-w-4" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k! * 90}ms` }}>
+          <BrilhoPx cor={k! % 2 ? '#ffffff' : cor} className="pulos-vitoria w-full" />
+        </span>
+      ))}
+      <p className="surgir rounded bg-black/75 px-4 py-2 font-pixel text-lg sm:text-2xl" style={{ color: cor, textShadow: '3px 3px 0 #000' }}>
+        {titulo}
+      </p>
+      {children}
+    </div>
   );
 }

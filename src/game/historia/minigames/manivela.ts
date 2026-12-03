@@ -24,15 +24,15 @@ export interface Padrao {
   falsas: number[];
 }
 
-export const VEL_MAX = 480; // graus por segundo
-export const ACELERA = 2000;
-export const FREIA = 1250; // o embalo: VEL_MAX / FREIA segundos para parar
+export const VEL_MAX = 680; // graus por segundo
+export const ACELERA = 2800;
+export const FREIA = 1750; // o embalo: VEL_MAX / FREIA segundos para parar
 export const RANGE = 0.62; // barulho por segundo girando sem cobertura
 export const RANGE_VIGIA = 1.4; // girando com o vigia perto
-export const ESVAZIA = 0.05;
-export const ESQUENTA = 0.62; // calor da engrenagem por segundo girando
-export const ESFRIA = 0.3;
-export const ESTALO = 0.4; // barulho de um estalo (nem a onda cobre)
+export const ESVAZIA = 0.02;
+export const ESQUENTA = 0.85; // calor da engrenagem por segundo girando
+export const ESFRIA = 0.42;
+export const ESTALO = 0.5; // barulho de um estalo (nem a onda cobre)
 /** quanto tempo antes o vigia dá sinal (passos, a luz da lanterna; o olho tremendo) */
 export const AVISO_VIGIA = 2.6;
 
@@ -74,14 +74,14 @@ export function gerar(variante: Variante, semente: number): Padrao {
       t += vao;
     } else {
       // o TUM: batida que vai acelerando, com tropeços (às vezes um TUM-TUM)
-      const dura = entre(0.85, 1.3) - aperta * 0.15;
+      const dura = entre(0.95, 1.45) - aperta * 0.15;
       cobre.push({ ini: t, fim: t + dura });
       t += dura;
       if (k >= 3 && r() < 0.22) {
         cobre.push({ ini: t + 0.45, fim: t + 1.05 });
         t += 1.05;
       }
-      const vao = entre(0.9, 1.5) - aperta * 0.2;
+      const vao = entre(0.75, 1.25) - aperta * 0.15;
       if (k >= 3 && r() < 0.4) falsas.push(t + vao * 0.5);
       t += vao;
     }
@@ -172,7 +172,7 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
   // a engrenagem esquenta girando e esfria parada; no topo, estala (nem a onda cobre)
   j.calor = j.vel > 5 ? j.calor + ESQUENTA * dt : Math.max(0, j.calor - ESFRIA * dt);
   if (j.calor >= 1) {
-    j.calor = 0.5;
+    j.calor = 0.6;
     j.barulho += ESTALO;
     j.culpa.estalo += ESTALO;
     avisar('estalo');

@@ -1,34 +1,47 @@
 /**
- * A CORRIDA DO PÁTIO (Cap. 3 do Octavius, no Ludus; refeito em 03/12/2026).
- * Antes: dois botões e coisas sorteadas passando, sem sair do lugar.
- * Agora o Octavius corre de verdade de um lado do pátio até o Brutus, que está no outro lado jogando coisas.
+ * A CORRIDA DO PÁTIO (Cap. 3 do Octavius, no Ludus; refeito em 03/12/2026, rodada 2).
+ * O Octavius corre de um lado do pátio até o Brutus, que está no outro lado jogando coisas.
  *  - ANTES de cada arremesso o Brutus faz a pose: AGACHADO com o barril = vem barril rolando (PULE);
  *    BRAÇOS PARA CIMA com o saco = vem saco voando na altura da cabeça (ABAIXE, e não pule!).
- *  - Quanto mais perto do Brutus, menos tempo para reagir.
+ *  - Quanto mais perto do Brutus, menos tempo para reagir; e ele joga até o fim.
+ *  - FINTA: depois das primeiras, às vezes ele começa uma pose e troca no último instante.
+ *    Vale a pose FINAL (a de quando a coisa sai da mão).
+ *  - Cada corrida é diferente: a ordem, a velocidade das coisas, as fintas e as rajadas são sorteadas.
  *  - Levou: tropeça, perde um coração e volta uns passos. Chegou no Brutus: ganhou.
  */
 
 export type Coisa = 'barril' | 'saco';
-export const META = 90; // metros do pátio (o Brutus está lá)
-export const VEL = 3.8; // metros por segundo do Octavius
-export const VEL_COISA: Record<Coisa, number> = { barril: 9, saco: 12 };
-export const POSE = 0.7; // o Brutus mostra a pose antes de jogar
-export const PULO = 0.62; // tempo no ar
-export const ALTURA_PULO = 1.3; // metros
-export const ALTURA_LIVRE = 0.55; // acima disso o barril passa por baixo
-export const VOLTA = 4; // metros que o tropeço devolve
+export const META = 120; // metros do pátio (o Brutus está lá)
+export const VEL = 3.6; // metros por segundo do Octavius
+export const VEL_COISA: Record<Coisa, [number, number]> = { barril: [7.5, 10.5], saco: [10, 13.5] };
+export const POSE = 0.75; // o Brutus mostra a pose antes de jogar
+export const FINTA_TROCA = 0.42; // na finta, a primeira pose dura isto; depois vem a de verdade
+export const POSE_FINTA = 0.5; // e a de verdade dura isto antes de jogar
+export const PULO = 0.6; // tempo no ar
+export const ALTURA_PULO = 0.9; // metros
+export const ALTURA_LIVRE = 0.45; // acima disso o barril passa por baixo
+export const VOLTA = 5; // metros que o tropeço devolve
 export const TROPECO = 0.9;
 export const VIDAS = 3;
-export const PARA_DE_JOGAR = 9; // perto assim, o Brutus para e espera
+export const PARA_DE_JOGAR = 3.5; // só colado nele o Brutus para
+/** De onde as coisas saem (as mãos do Brutus). */
+export const SAIDA = META + 3;
+/** Quantos arremessos antes da primeira finta. */
+export const SEM_FINTA = 4;
 
-/** A ordem do Brutus (fixa). 'pausa' = ele respira um pouco. */
-export const ORDEM: (Coisa | 'pausa')[] = ['barril', 'pausa', 'saco', 'barril', 'saco', 'pausa', 'barril', 'barril', 'saco', 'saco', 'barril', 'saco', 'pausa', 'barril', 'saco', 'barril', 'saco', 'saco', 'barril', 'barril', 'saco', 'barril'];
-
-export type Aviso = 'pose' | 'jogou' | 'pulou' | 'passou' | 'ai' | 'acabou';
+export type Aviso = 'pose' | 'finta' | 'jogou' | 'pulou' | 'passou' | 'ai' | 'acabou';
 export interface Voando {
   id: number;
   tipo: Coisa;
   x: number;
+  vel: number;
+}
+export interface Pose {
+  tipo: Coisa; // a que aparece agora
+  real: Coisa; // a que ele vai jogar
+  t: number; // quando começou
+  trocaEm: number | null; // finta: quando troca para a real
+  jogaEm: number; // quando a coisa sai da mão
 }
 export interface Jogo {
   t: number;
@@ -37,16 +50,25 @@ export interface Jogo {
   abaixado: boolean;
   tropecoAte: number;
   voando: Voando[];
-  proxima: number; // índice na ORDEM
-  poseDe: { tipo: Coisa; t: number } | null; // o Brutus fazendo a pose
+  jogadas: number; // quantos arremessos já começaram
+  poseDe: Pose | null; // o Brutus fazendo a pose
   proximaEm: number; // quando começa a próxima pose
   vidas: number;
+  semente: number;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], proxima: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, avisos: [], fim: null };
+/** Sorteio com semente (o mesmo em todo lugar: dá para repetir nos testes). */
+function rnd(s: number): [number, number] {
+  const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+  const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
+  return [(m ^ (m >>> 16)) / 4294967296, n];
+}
+
+export function novoJogo(semente?: number): Jogo {
+  const s = semente ?? Math.floor(Math.random() * 1e9);
+  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, semente: s >>> 0, avisos: [], fim: null };
 }
 
 export function altura(j: Jogo) {
@@ -55,12 +77,19 @@ export function altura(j: Jogo) {
   return p >= 1 ? 0 : Math.sin(Math.PI * p) * ALTURA_PULO;
 }
 /** Intervalo entre arremessos: diminui conforme ele chega perto. */
-export const intervalo = (gap: number) => 0.5 + Math.min(1, gap / META) * 0.75;
+export const intervalo = (gap: number) => 0.5 + Math.min(1, gap / META) * 0.8;
+/** A coisa que o Brutus vai jogar de verdade agora (a pose final), ou null. */
+export const poseFinal = (j: Jogo): Coisa | null => j.poseDe?.real ?? null;
 
 export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
+  const sorte = () => {
+    const [r, s] = rnd(j.semente);
+    j.semente = s;
+    return r;
+  };
   const tropecando = j.t < j.tropecoAte;
 
   // o corpo
@@ -70,22 +99,37 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
     j.puloT = j.t;
     avisar('pulou');
   }
-  if (!tropecando) j.x = Math.min(META, j.x + VEL * (j.abaixado ? 0.6 : 1) * dt);
+  if (!tropecando) j.x = Math.min(META, j.x + VEL * (j.abaixado ? 0.55 : 1) * dt);
 
-  // o Brutus: pose, depois arremesso
+  // o Brutus: pose (às vezes uma finta), depois arremesso
   const gap = META - j.x;
-  if (j.poseDe && j.t - j.poseDe.t >= POSE) {
-    j.voando = [...j.voando, { id: j.proxima, tipo: j.poseDe.tipo, x: META - 0.8 }];
-    j.poseDe = null;
-    avisar('jogou');
+  const p = j.x / META;
+  if (j.poseDe) {
+    const ps = j.poseDe;
+    if (ps.trocaEm !== null && j.t >= ps.trocaEm && ps.tipo !== ps.real) {
+      j.poseDe = { ...ps, tipo: ps.real };
+      avisar('finta');
+    }
+    if (j.t >= ps.jogaEm) {
+      const [a, b] = VEL_COISA[ps.real];
+      const vel = a + (b - a) * sorte() + p * 1.2;
+      j.voando = [...j.voando, { id: j.jogadas, tipo: ps.real, x: SAIDA, vel }];
+      j.poseDe = null;
+      // às vezes uma rajada: a próxima vem logo em seguida
+      const rajada = j.jogadas > SEM_FINTA && sorte() < 0.12 + p * 0.2;
+      j.proximaEm = j.t + (rajada ? 0.2 : intervalo(gap) * (0.75 + sorte() * 0.5));
+      avisar('jogou');
+    }
   }
-  if (!j.poseDe && j.t >= j.proximaEm && j.proxima < ORDEM.length && gap > PARA_DE_JOGAR) {
-    const o = ORDEM[j.proxima]!;
-    j.proxima++;
-    if (o === 'pausa') j.proximaEm = j.t + 1.2;
+  if (!j.poseDe && j.t >= j.proximaEm && gap > PARA_DE_JOGAR) {
+    if (j.jogadas > 1 && p < 0.7 && sorte() < 0.1) j.proximaEm = j.t + 0.9; // ele respira
     else {
-      j.poseDe = { tipo: o, t: j.t };
-      j.proximaEm = j.t + POSE + intervalo(gap);
+      const real: Coisa = sorte() < 0.5 ? 'barril' : 'saco';
+      const finta = j.jogadas >= SEM_FINTA && sorte() < 0.18 + p * 0.22;
+      j.jogadas++;
+      j.poseDe = finta
+        ? { tipo: real === 'barril' ? 'saco' : 'barril', real, t: j.t, trocaEm: j.t + FINTA_TROCA, jogaEm: j.t + FINTA_TROCA + POSE_FINTA }
+        : { tipo: real, real, t: j.t, trocaEm: null, jogaEm: j.t + POSE };
       avisar('pose');
     }
   }
@@ -93,7 +137,7 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
   // as coisas vêm
   const ficam: Voando[] = [];
   for (const v of j.voando) {
-    const x = v.x - VEL_COISA[v.tipo] * dt;
+    const x = v.x - v.vel * dt;
     if (x <= j.x + 0.3) {
       const h = altura(j);
       const livre = v.tipo === 'barril' ? h > ALTURA_LIVRE : j.abaixado;
@@ -114,7 +158,7 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
   if (j.vidas <= 0) {
     j.fim = 'perdeu';
     avisar('acabou');
-  } else if (j.x >= META - 1.2) {
+  } else if (j.x >= META) {
     j.fim = 'ganhou';
     avisar('acabou');
   }

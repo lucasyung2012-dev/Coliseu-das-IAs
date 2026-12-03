@@ -45,23 +45,79 @@ export interface Boneco {
   empurrao: number;
 }
 
-/** Os 30 bonecos: quando entram e em que faixa (cada vez mais juntos). */
-export const ENTRADAS: { t: number; faixa: number; vel: number }[] = (() => {
-  const out: { t: number; faixa: number; vel: number }[] = [];
-  const ordem = [0, 1, 2, 1, 0, 2, 2, 0, 1, 0, 1, 2, 1, 2, 0, 0, 2, 1, 2, 1, 0, 1, 0, 2, 0, 2, 1, 2, 0, 1];
-  let t = 2;
+/** Um sorteio repetível (a mesma semente dá a mesma muralha: os testes usam isso). */
+export function sorteador(semente: number) {
+  let a = semente >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** o menor intervalo entre dois bonecos da mesma faixa (s) */
+export const MESMA_FAIXA = 1.45;
+
+export type EntradaBoneco = { t: number; faixa: number; vel: number };
+
+/**
+ * Os 30 bonecos (10 por faixa): quando entram e em que faixa. Cada tentativa sorteia outra
+ * ordem (nunca 3 seguidos na mesma faixa), outros intervalos e velocidades um pouco diferentes.
+ * Começa já com movimento (o primeiro entra logo) e vai ficando cada vez mais junto.
+ */
+export function gerarEntradas(semente: number): EntradaBoneco[] {
+  const r = sorteador(semente);
+  let resta = [10, 10, 10];
+  let ordem: number[] = [];
+  while (ordem.length < 30) {
+    const n = ordem.length;
+    const proibida = n >= 2 && ordem[n - 1] === ordem[n - 2] ? ordem[n - 1] : -1;
+    const opcoes = [0, 1, 2].filter((f) => resta[f]! > 0 && f !== proibida);
+    if (!opcoes.length) {
+      // sobrou só a faixa proibida: sorteia de novo
+      resta = [10, 10, 10];
+      ordem = [];
+      continue;
+    }
+    const pesos = opcoes.map((f) => resta[f]!);
+    let x = r() * pesos.reduce((a, b) => a + b, 0);
+    let f = opcoes[opcoes.length - 1]!;
+    for (let k = 0; k < opcoes.length; k++) {
+      x -= pesos[k]!;
+      if (x < 0) {
+        f = opcoes[k]!;
+        break;
+      }
+    }
+    ordem.push(f);
+    resta[f]!--;
+  }
+  const out: EntradaBoneco[] = [];
+  let t = 0.6;
+  const ultima = [-9, -9, -9];
   ordem.forEach((faixa, k) => {
-    out.push({ t, faixa, vel: 15 + k * 0.45 });
+    // na mesma faixa, sempre um respiro (a armadilha e o clarão precisam recarregar)
+    t = Math.max(t, ultima[faixa]! + MESMA_FAIXA);
+    ultima[faixa] = t;
+    out.push({ t, faixa, vel: (15 + k * 0.45) * (0.92 + r() * 0.16) });
     // às vezes dois quase juntos em faixas diferentes (aí tem que dar conta dos dois)
-    t += k % 5 === 4 ? 0.5 : Math.max(1.1, 2.4 - k * 0.045);
+    const junto = r() < 0.2 + k * 0.006 && ordem[k + 1] !== faixa;
+    t += junto ? 0.35 + r() * 0.25 : Math.max(0.85, 1.45 - k * 0.025) * (0.85 + r() * 0.3);
   });
   return out;
-})();
+}
+
+/** Uma muralha de exemplo (para contar e para os testes). */
+export const ENTRADAS: EntradaBoneco[] = gerarEntradas(1);
 
 export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo' | 'cansou';
 
 export interface Jogo {
   t: number;
+  /** os bonecos desta tentativa */
+  entradas: EntradaBoneco[];
   bonecos: Boneco[];
   prox: number;
   muros: number[];
@@ -77,8 +133,8 @@ export interface Jogo {
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, bonecos: [], prox: 0, muros: [MURO, MURO, MURO], derrubados: 0, armadilhaPronta: 0, armadilhaT: -9, claraoPronto: 0, claraoT: -9, folego: 1, cansado: false, avisos: [], fim: null };
+export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+  return { t: 0, entradas: gerarEntradas(semente), bonecos: [], prox: 0, muros: [MURO, MURO, MURO], derrubados: 0, armadilhaPronta: 0, armadilhaT: -9, claraoPronto: 0, claraoT: -9, folego: 1, cansado: false, avisos: [], fim: null };
 }
 
 export interface Entrada {
@@ -103,8 +159,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
   const avisar = (tipo: Aviso, faixa: number, x?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, faixa, x }]);
 
-  while (j.prox < ENTRADAS.length && j.t >= ENTRADAS[j.prox]!.t) {
-    const e = ENTRADAS[j.prox]!;
+  while (j.prox < j.entradas.length && j.t >= j.entradas[j.prox]!.t) {
+    const e = j.entradas[j.prox]!;
     j.bonecos = [...j.bonecos, { id: j.prox, faixa: e.faixa, x: 100, vel: e.vel, contato: 0, empurrao: 0 }];
     j.prox++;
   }
@@ -172,6 +228,6 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   j.bonecos = j.bonecos.filter((b) => !fora.has(b.id));
 
   if (j.muros.some((m) => m <= 0)) j.fim = 'perdeu';
-  else if (j.prox >= ENTRADAS.length && j.bonecos.length === 0) j.fim = 'ganhou';
+  else if (j.prox >= j.entradas.length && j.bonecos.length === 0) j.fim = 'ganhou';
   return j;
 }
