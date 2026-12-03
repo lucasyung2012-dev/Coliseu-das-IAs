@@ -8,7 +8,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | ler-marcas | cap 4, catacumbas | 2 | pena ilegível, regra só em texto, 6 rodadas iguais | FEITO: Labirinto das Penas (andar de lamparina, 3 andares) |
 | escolher-plano | cap 1, porto | 2 | prova de leitura com tempo | FEITO: Mesa do Estrategista (ferramentas no mapa do porto, ordem da noite, cada coisa uma vez) |
 | telescopio | cap 1, observatório | 2 | alvo debaixo do minimapa, "céu" é a parede | FEITO: A Luneta (lente no céu grande, falsas parecidas, nuvens, Lumen dá dica, três estrelas sobre o Coliseu) |
-| segurar-carroca | cap 2, mercado | 2 | 3 toques sem pressa | Pare a carroça: alcançar, segurar (cabo de guerra), desligar |
+| segurar-carroca | cap 2, mercado | 2 | 3 toques sem pressa | FEITO: A Carroça Desgovernada (correr desviando na rua do mercado, depois segurar o varal com equilíbrio e força) |
 | barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | FEITO: Os Anéis da Naumaquia (de cima, 3 anéis girando, barcos que afundam) |
 | tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | Segura o mastro: equilíbrio, ondas avisadas, cordas arrebentando |
 | furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | FEITO: Sombras (farol no porto, Caçador nos telhados, patrulhas nas catacumbas) |

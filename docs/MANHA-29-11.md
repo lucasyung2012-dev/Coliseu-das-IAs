@@ -516,3 +516,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - A Lumen (canto, ou tecla L) aponta com uma seta para onde está a próxima; se você ficar perdido 25 s, ela aponta sozinha.
 - No fim, as três estrelas alinhadas aparecem bem em cima dos arcos do Coliseu, no horizonte, como na fala do Helios depois.
 - Lógica em src/game/historia/minigames/luneta.ts (testes com um jogador que acha as 4 antes de amanhecer).
+
+## Minigames, lote 3c: a Carroça Desgovernada (Cassius)
+
+- O "segurar a carroça" (cap 2, mercado) não é mais um ponteiro. Agora tem duas partes.
+- Correr: a rua do mercado vista de cima, 3 faixas. A carroça vai na frente trocando de faixa; o Cassius corre atrás desviando de barracas, caixotes, barris e galinhas (bater = tropeça e perde tempo). Encostou na carroça na mesma faixa: pega o varal.
+- Segurar: de lado, o Cassius na frente dos cavalos cravando os pés. Os cavalos puxam para um lado e para o outro; incline para o lado contrário (o ponteiro do equilíbrio fica no verde) e segure FORÇA. Força só freia no verde, e gasta fôlego. Se o equilíbrio estoura, a carroça te arrasta e acelera.
+- O menino está parado lá na frente, com a distância sempre no topo. Se a carroça chegar nele, o Fio puxa o menino no último segundo e você tenta de novo.
+- Teclado: ← → trocam de faixa / inclinam; espaço faz força. Toque: botões grandes.
+- A fala de instrução do Cassius antes mudou (rascunho). Lógica em src/game/historia/minigames/carroca.ts, com teste provando que só fazer força sem se equilibrar não basta.
