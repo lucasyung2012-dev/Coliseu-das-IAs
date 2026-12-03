@@ -52,7 +52,7 @@ function Peca({ c, className, style }: { c: Pick<Caixote, 'tipo' | 'w'>; classNa
 
 export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); for (let k = 0; k < 7; k++) n.pilha.push({ tipo: 'normal', x: 0, w: 1.1, peso: 1 }); n.proximo = 7; return n; });
+  const [jogo, setJogo] = useState<Jogo>(novoJogo);
   const jogoRef = useRef(jogo);
   const soltar = useRef(false);
   const pausado = usePausado();
@@ -178,9 +178,6 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               <div className="absolute right-[2cqw] w-[10cqw] border-4 border-[#4a3020] bg-[#1a120c]" style={{ bottom: `${CHAO}cqh`, height: '34cqh' }}>
                 <span className="absolute inset-x-[30%] top-[12%] h-[14%] bg-black" style={{ boxShadow: r !== 'longe' ? 'inset 0 0 6px #ffd04a' : undefined }} />
               </div>
-              {r === 'luz' && (
-                <div className="pointer-events-none absolute right-[11cqw]" style={{ bottom: `${CHAO}cqh`, width: '60cqw', height: '30cqh', background: 'linear-gradient(to left, rgba(255,208,74,0.45), rgba(255,208,74,0))', clipPath: 'polygon(100% 0, 100% 100%, 0 100%, 40% 70%)' }} />
-              )}
               {/* a pilha (inclina um pouco com o peso) */}
               <div className="absolute inset-0" style={{ rotate: `${inclina * 2.5}deg`, transformOrigin: `50% calc(100% - ${CHAO}cqh)` }}>
                 {j.pilha.map((c, k) => (
@@ -199,6 +196,10 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 <Peca key={`c${j.caindo!.t}-${k}`} c={c} className="pedaco-cai absolute" style={{ left: `${sx(c.x - c.w / 2)}cqw`, width: `${c.w * UNI}cqw`, bottom: `${CHAO + (j.caindo!.de + k) * H}cqh`, height: `${H}cqh` }} />
               ))}
             </div>
+            {/* a luz do guarda passando pela porta: varre a cela inteira (em qualquer altura da torre) */}
+            {r === 'luz' && etapa === 'jogo' && (
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-[75%]" style={{ background: 'linear-gradient(to left, rgba(255,208,74,0.42), rgba(255,208,74,0.12) 60%, rgba(255,208,74,0))' }} />
+            )}
             {r === 'passos' && etapa === 'jogo' && (
               <span className="piscar-suave pointer-events-none absolute right-[3%] top-[14%] flex items-center gap-1 rounded bg-black/80 px-1.5 py-0.5 font-pixel text-[8px] text-[#ffd04a] sm:text-[10px]">PASSOS...</span>
             )}

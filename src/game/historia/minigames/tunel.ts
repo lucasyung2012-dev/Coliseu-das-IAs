@@ -8,6 +8,9 @@
  * Chegou na pessoa errada (ou no meio da troca): perde um coração. Você só escolhe quem vai na frente.
  * Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): toque nos três na ordem, antes da
  * areia da ampulheta acabar. Abriu a tranca: recupera um coração. Três trancas, três fases.
+ * (03/12/2026, revisão) A TRANCA SÓ MOSTRA O SEGREDO UM INSTANTE: os desenhos piscam e somem; depois é de
+ * memória (errou: piscam de novo, e custa um coração). E o túnel ENSINA jogando: na primeira tranca, a
+ * primeira pedra, o primeiro rato (e, na segunda, o primeiro buraco) esperam parados até você trocar.
  */
 
 export type Quem = 'cassius' | 'octavius' | 'helios';
@@ -19,6 +22,12 @@ export const ZONA = 26; // onde quem está na frente encontra a coisa (em % da t
 export const TROCA = 0.25;
 export const VIDAS = 3;
 export const TEMPO_TRANCA = 7;
+/** Quanto tempo o segredo da tranca fica à vista (depois some). */
+export const mostraTranca = (fase: number) => 1.2 + FASES[fase]!.tranca.length * 0.3;
+/** Onde a coisa de ensinar espera parada (em % da tela). */
+export const ESPERA_X = ZONA + 16;
+/** As coisas que ensinam (a primeira de cada tipo): esperam você trocar. */
+export const ENSINA = new Set([0, 1, 100]);
 
 export interface Fase {
   vel: number; // % da tela por segundo
@@ -65,14 +74,16 @@ export interface Jogo {
   frente: Quem;
   trocandoAte: number;
   vidas: number;
-  tranca: { feitos: number; ate: number } | null;
+  tranca: { feitos: number; ate: number; mostraAte: number } | null;
+  /** A coisa de ensinar parada esperando quem resolve (ou null). */
+  esperando: Quem | null;
   resolvidos: { id: number; tipo: Coisa; t: number; certo: boolean }[];
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
 export function novoJogo(fase = 0): Jogo {
-  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: 'cassius', trocandoAte: 0, vidas: VIDAS, tranca: null, resolvidos: [], avisos: [], fim: null };
+  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: fase === 0 ? 'octavius' : 'cassius', trocandoAte: 0, vidas: VIDAS, tranca: null, esperando: null, resolvidos: [], avisos: [], fim: null };
 }
 
 /** Toque num retrato: na tranca, é o próximo desenho; no túnel, troca quem vai na frente. */
@@ -81,12 +92,14 @@ export function tocar(j0: Jogo, quem: Quem): Jogo {
   const j: Jogo = { ...j0 };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   if (j.tranca) {
+    // enquanto o segredo está à vista, a tranca não aceita (é para olhar e guardar)
+    if (j.t < j.tranca.mostraAte) return j;
     const precisa = FASES[j.fase]!.tranca[j.tranca.feitos];
     if (quem === precisa) {
       j.tranca = { ...j.tranca, feitos: j.tranca.feitos + 1 };
       avisar('clique');
     } else {
-      j.tranca = { feitos: 0, ate: j.t + TEMPO_TRANCA };
+      j.tranca = novaTranca(j);
       j.vidas--;
       avisar('errou-tranca');
     }
@@ -95,9 +108,15 @@ export function tocar(j0: Jogo, quem: Quem): Jogo {
   }
   if (quem === j.frente) return j;
   j.frente = quem;
+  if (j.esperando === quem) j.esperando = null;
   j.trocandoAte = j.t + TROCA;
   avisar('troca');
   return j;
+}
+
+function novaTranca(j: Jogo) {
+  const m = mostraTranca(j.fase);
+  return { feitos: 0, ate: j.t + m + TEMPO_TRANCA, mostraAte: j.t + m };
 }
 
 function conferir(j: Jogo): Jogo {
@@ -133,7 +152,7 @@ export function passo(j0: Jogo, dt: number): Jogo {
   if (j.tranca) {
     if (j.t >= j.tranca.ate) {
       j.vidas--;
-      j.tranca = { feitos: 0, ate: j.t + TEMPO_TRANCA };
+      j.tranca = novaTranca(j);
       avisar('errou-tranca');
     }
     return conferir(j);
@@ -143,6 +162,13 @@ export function passo(j0: Jogo, dt: number): Jogo {
   while (j.saiu < f.coisas.length && j.t - j.faseT >= f.coisas[j.saiu]!.t) {
     j.vindo = [...j.vindo, { id: j.fase * 100 + j.saiu, tipo: f.coisas[j.saiu]!.tipo, x: 100 }];
     j.saiu++;
+  }
+  // a coisa de ensinar para antes de chegar e espera a troca (tudo para junto)
+  const ensina = j.vindo.find((v) => ENSINA.has(v.id) && v.x <= ESPERA_X && DONO[v.tipo] !== j.frente);
+  j.esperando = ensina ? DONO[ensina.tipo] : null;
+  if (ensina) {
+    j.faseT += dt;
+    return conferir(j);
   }
   // andam até quem está na frente
   j.vindo = j.vindo.map((v) => ({ ...v, x: v.x - f.vel * dt }));
@@ -159,7 +185,7 @@ export function passo(j0: Jogo, dt: number): Jogo {
 
   // acabaram as coisas: chega a tranca
   if (j.saiu >= f.coisas.length && j.vindo.length === 0 && j.vidas > 0) {
-    j.tranca = { feitos: 0, ate: j.t + TEMPO_TRANCA };
+    j.tranca = novaTranca(j);
     avisar('tranca');
   }
   return conferir(j);

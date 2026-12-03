@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DONO, FASES, TEMPO_TRANCA, VIDAS, ZONA, novoJogo, passo, proximaCoisa, tocar, type Jogo } from '@/game/historia/minigames/tunel';
+import { DONO, ESPERA_X, FASES, TEMPO_TRANCA, VIDAS, ZONA, mostraTranca, novoJogo, passo, proximaCoisa, tocar, type Jogo } from '@/game/historia/minigames/tunel';
 
 const DT = 1 / 60;
 
@@ -38,8 +38,8 @@ describe('O Túnel das Três Trancas', () => {
       }
   });
 
-  it('quem nunca troca perde', () => {
-    let j = novoJogo();
+  it('quem nunca troca perde (na última tranca, onde nada espera)', () => {
+    let j = novoJogo(2);
     for (let k = 0; k < 60 * 60 && !j.fim; k++) j = passo(j, DT);
     expect(j.fim).toBe('perdeu');
   });
@@ -49,20 +49,41 @@ describe('O Túnel das Três Trancas', () => {
     j = { ...j, saiu: FASES[0]!.coisas.length };
     j = passo(j, DT);
     expect(j.tranca).not.toBeNull();
+    // o segredo à vista: a tranca ainda não aceita
+    j = tocar(j, FASES[0]!.tranca[0]!);
+    expect(j.tranca!.feitos).toBe(0);
+    for (let k = 0; k < 60 * (mostraTranca(0) + 0.05); k++) j = passo(j, DT);
     j = tocar(j, FASES[0]!.tranca[0]!);
     expect(j.tranca!.feitos).toBe(1);
     j = tocar(j, 'helios');
     expect(j.tranca!.feitos).toBe(0);
     expect(j.vidas).toBe(VIDAS - 1);
-    for (let k = 0; k < 60 * (TEMPO_TRANCA + 0.1); k++) j = passo(j, DT);
+    for (let k = 0; k < 60 * (mostraTranca(0) + TEMPO_TRANCA + 0.1); k++) j = passo(j, DT);
     expect(j.vidas).toBe(VIDAS - 2);
   });
 
   it('abrir a tranca devolve um coração e começa a próxima fase', () => {
     let j = { ...novoJogo(), vidas: 2, saiu: FASES[0]!.coisas.length };
     j = passo(j, DT);
+    for (let k = 0; k < 60 * (mostraTranca(0) + 0.05); k++) j = passo(j, DT);
     for (const q of FASES[0]!.tranca) j = tocar(j, q);
     expect(j.fase).toBe(1);
     expect(j.vidas).toBe(3);
+  });
+
+  it('a primeira pedra espera parada até você trocar para o Cassius (ensina jogando)', () => {
+    let j = novoJogo();
+    expect(j.frente).not.toBe('cassius');
+    for (let k = 0; k < 60 * 12; k++) j = passo(j, DT);
+    expect(j.vidas).toBe(VIDAS);
+    expect(j.esperando).toBe('cassius');
+    expect(j.vindo[0]!.x).toBeLessThanOrEqual(ESPERA_X);
+    j = tocar(j, 'cassius');
+    let segurou = false;
+    for (let k = 0; k < 60 * 2; k++) {
+      j = passo(j, DT);
+      segurou ||= j.resolvidos.some((r) => r.id === 0 && r.certo);
+    }
+    expect(segurou).toBe(true);
   });
 });

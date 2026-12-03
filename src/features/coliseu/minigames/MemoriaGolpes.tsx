@@ -159,7 +159,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               </p>
             </div>
             {/* o Cassius e o Brutus, frente a frente, cada um com a sua espada de pau */}
-            <div className="pointer-events-none absolute bottom-[3%] left-[2%] top-[30%] flex items-end justify-center" style={{ right: temToque ? '11.5rem' : '2%' }}>
+            <div className="pointer-events-none absolute bottom-[3%] left-[2%] flex items-end justify-center" style={{ top: 'max(30%, 8rem)', right: temToque ? '11.5rem' : '2%' }}>
               <CenaPx vb="0 6 104 50" className="max-h-full max-w-full">
                 <rect x="0" y="53" width="104" height="3" fill="#000" opacity="0.25" />
                 <g opacity={errei && Math.floor((j.t - j.etapaT) * 10) % 2 === 0 ? 0.45 : 1}>
@@ -171,10 +171,10 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 {/* só na primeira rodada: a placa com a seta em cima do Brutus, para ensinar as cores */}
                 {brutus && j.rodada === 0 && (
                   <g>
-                    <rect x="62" y="6" width="14" height="13" fill="#000" />
-                    <rect x="63" y="7" width="12" height="11" fill={COR[brutus]} />
-                    <g transform={`rotate(${ANGULO[brutus] + 90} 69 12.5)`}>
-                      <SpriteG grade={SETA} paleta={{ K: '#140c22' }} x={65} y={8.5} />
+                    <rect x="86" y="12" width="14" height="13" fill="#000" />
+                    <rect x="87" y="13" width="12" height="11" fill={COR[brutus]} />
+                    <g transform={`rotate(${ANGULO[brutus] + 90} 93 18.5)`}>
+                      <SpriteG grade={SETA} paleta={{ K: '#140c22' }} x={89} y={14.5} />
                     </g>
                   </g>
                 )}
