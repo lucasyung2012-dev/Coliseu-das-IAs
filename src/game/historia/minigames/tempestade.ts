@@ -23,13 +23,13 @@ export const PERTO = 5;
 export const AMARRAR_DURA = 0.65;
 export const VEL = 30;
 export const DESLIZA = 10;
-export const PULO_DURA = 0.55;
-export const CASCO = 5;
+export const PULO_DURA = 0.6;
+export const CASCO = 6;
 /** quanto tempo um nó aguenta antes de se soltar sozinho (segundos) */
-export const NO_DURA = 5.4;
+export const NO_DURA = 6;
 /** os últimos segundos do nó: a corda desfia (o aviso) */
 export const DESFIA = 1.6;
-export const CAIDO = 1.4; // segundos no chão depois do barril
+export const CAIDO = 1.1; // segundos no chão depois do barril
 
 export interface Onda {
   t: number;
@@ -55,7 +55,7 @@ export function sortearOndas(semente: number): { ondas: Onda[]; barris: number[]
     let alvos = todas.slice(0, n).sort();
     if (n < 4 && alvos.join() === antes.join()) alvos = todas.slice(1, n + 1).sort();
     antes = alvos;
-    const aviso = [0, 3.6, 4.4, 5.2][alvos.length]! - (k > 6 ? 0.3 : 0);
+    const aviso = [0, 4, 5, 5.8][alvos.length]! - (k > 6 ? 0.3 : 0);
     ondas.push({ t, alvos, aviso });
     t += 6.4 + rnd() * 1.4 - k * 0.1;
   });
@@ -210,7 +210,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (bateu) {
       j.caidoAte = j.t + CAIDO;
       j.amarrando = null;
-      j.x = Math.max(2, Math.min(LARGURA - 2, j.x + Math.sign(bateu.v) * 9));
+      j.x = Math.max(2, Math.min(LARGURA - 2, j.x + Math.sign(bateu.v) * 7));
       avisar('barril');
     }
   }

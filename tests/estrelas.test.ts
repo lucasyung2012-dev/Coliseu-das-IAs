@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CEU, COMPRIMENTO, MIRA, NOITE, ROCHA_LARGURA, alvo, dif, novaRota, novoJogo, passo, trechoDe, type Jogo } from '@/game/historia/minigames/estrelas';
+import { ACEL, CEU, COMPRIMENTO, MIRA, NOITE, ROCHA_LARGURA, alvo, dif, novaRota, novoJogo, passo, trechoDe, type Jogo } from '@/game/historia/minigames/estrelas';
 
 const DT = 1 / 60;
 
@@ -15,9 +15,12 @@ function rumoSeguro(j: Jogo, folga = 3): number {
   return est.az + candidatos[0]!;
 }
 
+/** Vira para o rumo, soltando o leme antes (o navio continua girando um pouco depois de soltar). */
 function virarPara(j: Jogo, quero: number): number {
   const e = dif(quero, j.rumo);
-  return Math.abs(e) < 1.2 ? 0 : Math.sign(e);
+  const freia = (j.giro * j.giro) / (2 * ACEL);
+  if (Math.abs(e) < 1 || (Math.sign(e) === Math.sign(j.giro) && Math.abs(e) <= freia)) return 0;
+  return Math.sign(e);
 }
 
 function viagem(semente: number, bot: (j: Jogo, mem: Record<string, number>) => number) {
