@@ -543,9 +543,9 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               {subindoFase && (
                 <g className="piscar">
                   {[0, 1, 2].map((k) => (
-                    <rect key={k} x={gateX + 12 + k * 8} y={gateTopo - 22} width={4} height={6} fill="#9fe8a0" />
+                    <rect key={k} x={gateX + 12 + k * 8} y={gateTopo - 46} width={4} height={6} fill="#9fe8a0" />
                   ))}
-                  <rect x={gateX + 10} y={gateTopo - 16} width={24} height={2} fill="#9fe8a0" />
+                  <rect x={gateX + 10} y={gateTopo - 40} width={24} height={2} fill="#9fe8a0" />
                 </g>
               )}
             </svg>

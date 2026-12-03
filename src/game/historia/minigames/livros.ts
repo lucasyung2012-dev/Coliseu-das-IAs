@@ -33,8 +33,9 @@ export const LARGURA = 6;
 export const COLUNAS = 3;
 export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
 export const VEL = 3.2;
-export const VEL_TOMO = 2.1;
-export const POR_PRATELEIRA = 15; // segundos para o fogo descer uma prateleira (no ritmo 1)
+export const VEL_LEVA = 2.5; // levando um livro, ele anda mais devagar
+export const VEL_TOMO = 1.8;
+export const POR_PRATELEIRA = 13; // segundos para o fogo descer uma prateleira (no ritmo 1)
 export const FALTA_PERMITIDA = 4; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6; // aviso da brasa que mira um livro parado
 export const AVISO_MIN = 1.1; // a brasa que mira o seu livro avisa pelo menos isso antes
@@ -182,7 +183,7 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
   // anda: até o livro, ou de volta ao alçapão com ele
   const destino = j.carregando !== null ? ALCAPAO : j.alvo !== null ? { x: e.livros[j.alvo]!.c, y: yDe(e.livros[j.alvo]!.r) } : null;
   if (destino) {
-    const vel = j.carregando !== null && e.livros[j.carregando]!.tipo === 'tomo' ? VEL_TOMO : VEL;
+    const vel = j.carregando === null ? VEL : e.livros[j.carregando]!.tipo === 'tomo' ? VEL_TOMO : VEL_LEVA;
     const dx = destino.x - j.x;
     const dy = destino.y - j.y;
     const d = Math.hypot(dx, dy);

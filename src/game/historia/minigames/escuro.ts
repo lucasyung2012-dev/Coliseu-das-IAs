@@ -40,7 +40,7 @@ export const RECARGA = 0.5;
 export const VOO = 0.12;
 export const CLARAO = 1.6;
 /** depois do clarão, quem ele pegou fica TONTO: anda devagar e continua ofuscado (basta a luz para bater) */
-export const TONTO = 3;
+export const TONTO = 4;
 export const VEL_TONTO = 0.3;
 export const OLEO_INICIO = 1;
 export const OLEO_MAX = 2;
@@ -85,6 +85,8 @@ export interface Boneco {
   bando: boolean;
   /** tonto do clarão até este instante */
   tontoAte: number;
+  /** já pegou luz alguma vez (para a dica da derrota dizer o que faltou de verdade) */
+  foiAceso: boolean;
 }
 export interface Fase {
   bonecos: Boneco[];
@@ -227,7 +229,7 @@ const GRUPOS: { t: number; tipos: Tipo[]; esconde: number; bando?: boolean }[][]
   ],
   [
     { t: 0, tipos: ['palha', 'ligeiro'], esconde: 0.9 },
-    { t: 4.5, tipos: ['palha', 'palha'], esconde: 0.9 },
+    { t: 4.5, tipos: ['palha', 'pesado'], esconde: 0.9 },
     // o primeiro BANDO: três de uma vez, em cima, no meio e embaixo
     { t: 9, tipos: ['ligeiro', 'palha', 'ligeiro'], esconde: 0, bando: true },
   ],
@@ -235,7 +237,7 @@ const GRUPOS: { t: number; tipos: Tipo[]; esconde: number; bando?: boolean }[][]
     { t: 0, tipos: ['ligeiro', 'palha'], esconde: 0.9 },
     { t: 4, tipos: ['ligeiro', 'palha', 'ligeiro', 'palha'], esconde: 0, bando: true },
     { t: 9.5, tipos: ['palha', 'pesado'], esconde: 0.9 },
-    { t: 14, tipos: ['ligeiro', 'palha', 'palha', 'ligeiro'], esconde: 0, bando: true },
+    { t: 14, tipos: ['ligeiro', 'palha', 'ligeiro'], esconde: 0, bando: true },
   ],
 ];
 /** o bando junta no portão (batendo o pé) por este tempo antes de correr */
@@ -283,7 +285,7 @@ function gerarFase(fase: number, r: R, W: number, id0: number): Fase {
     // o bando corre reto (cada um na sua faixa); os outros escolhem onde bater na muralha
     const yg = m.bando ? m.y0 + (r() - 0.5) * 8 : FAIXA[0] + 4 + r() * (FAIXA[1] - FAIXA[0] - 8);
     rota.push({ x: PORTAO_X - 0.5, y: yg, espera: 0 });
-    return { id: id0 + k, tipo: m.tipo, x: x0, y: m.y0, rota, idx: 0, espera: 0, vida: VIDA[m.tipo], estado: 'fila', entra: m.entra, ofusca: 0, fimEm: 0, aceso: false, amassado: 0, naLuz: 0, bando: m.bando, tontoAte: 0 };
+    return { id: id0 + k, tipo: m.tipo, x: x0, y: m.y0, rota, idx: 0, espera: 0, vida: VIDA[m.tipo], estado: 'fila', entra: m.entra, ofusca: 0, fimEm: 0, aceso: false, amassado: 0, naLuz: 0, bando: m.bando, tontoAte: 0, foiAceso: false };
   });
   return { bonecos, postes };
 }
@@ -401,6 +403,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (b.estado !== 'anda') continue;
     const antes = b.ofusca;
     b.aceso = iluminado(j, b.x, b.y);
+    if (b.aceso) b.foiAceso = true;
     let fator = 1;
     if (b.aceso) {
       b.ofusca = Math.min(1, b.ofusca + dt / TRAVA);
@@ -439,8 +442,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       b.estado = 'chegou';
       b.fimEm = j.t;
       j.muro -= 1;
-      // a dica da derrota diz o que faltou de verdade
-      j.motivo = b.bando ? 'muitos' : b.rota.length > 1 ? 'poste' : b.tipo === 'ligeiro' ? 'ligeiro' : 'perto';
+      // a dica da derrota diz o que faltou de verdade (quem nunca pegou luz: faltou cuidar do mais perto)
+      j.motivo = b.bando ? 'muitos' : b.tipo === 'ligeiro' ? 'ligeiro' : b.foiAceso && b.rota.length > 1 ? 'poste' : 'perto';
       j.avisos.push({ tipo: 'chegou', t: j.t, x: b.x, y: b.y });
     }
   }
