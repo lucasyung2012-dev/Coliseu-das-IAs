@@ -80,7 +80,7 @@ describe('A luz do farol', () => {
     for (let s = 1; s <= 20; s++) {
       const j = jogar(novoJogo(s), (j) => {
         const tr = j.trechos[j.trecho]!;
-        if (iluminado(tr, j.tTrecho, j.x, j.y)) return { dx: 0, dy: 0 };
+        if (iluminado(tr, j.ang, j.x, j.y)) return { dx: 0, dy: 0 };
         // anda para a direita, contornando o que estiver na frente
         if (livre(tr, j.x + 1, j.y)) return { dx: 1, dy: (alvoY(j) - j.y) * 0.05 };
         return { dx: 0, dy: j.y < 62 ? -1 : 1 };

@@ -76,6 +76,7 @@ describe('A Luneta', () => {
     const ts: number[] = [];
     for (let s = 1; s <= 40; s++) {
       const j = humano(s);
+      if (j.fim !== 'achou') console.log('perdeu', s, j.achados, j.falsasVistas.length, j.cx.toFixed(0), j.cy.toFixed(0), j.multa);
       if (j.fim === 'achou') {
         v++;
         ts.push(j.t);
