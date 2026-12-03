@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
+import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
 import { ANIMO_MAX, chaoEm, golpeDe, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
@@ -498,13 +499,24 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   const solta = (k: Botao) => () => {
     entrada.current[k] = false;
   };
-  const botao = (k: Botao, nome: string, cor: string, tam: number, pos: CSSProperties): ReactNode => (
+  // OS BOTÕES COM DESENHO (02/12/2026, o Lucas: "só botões escritos e com cor diferente"): cada um tem um
+  // desenho em pixel e um FORMATO próprio, para reconhecer sem ler. Golpe: redondo e grande, com a arma.
+  // Defesa: formato de escudo. Esquiva: losango. Pular: seta para cima. Especial: octógono (brilha cheio).
+  const FORMAS = {
+    circulo: 'M50 3 A47 47 0 1 1 49.9 3 Z',
+    escudo: 'M50 4 L92 15 L89 56 Q82 84 50 97 Q18 84 11 56 L8 15 Z',
+    losango: 'M50 3 L97 50 L50 97 L3 50 Z',
+    seta: 'M50 3 L97 42 L85 97 L15 97 L3 42 Z',
+    octogono: 'M30 3 L70 3 L97 30 L97 70 L70 97 L30 97 L3 70 L3 30 Z',
+  } as const;
+  const ARMA: Record<string, string> = { cassius: 'gladio', octavius: 'tridente', helios: 'lanca' };
+  const botao = (k: Botao, nome: string, cor: string, tam: number, pos: CSSProperties, icone: string, forma: keyof typeof FORMAS, extra = ''): ReactNode => (
     <button
       key={k}
       type="button"
       aria-label={nome}
-      className="absolute flex select-none items-center justify-center rounded-full border-[3px] font-pixel text-white active:scale-95"
-      style={{ ...pos, width: `${tam}vmin`, height: `${tam}vmin`, background: `${cor}55`, borderColor: cor, fontSize: `${Math.max(1.6, tam / 7)}vmin`, textShadow: '1px 1px 0 #000', touchAction: 'none' }}
+      className={`absolute flex select-none flex-col items-center justify-center font-pixel text-white active:scale-95 ${extra}`}
+      style={{ ...pos, width: `${tam}vmin`, height: `${tam}vmin`, touchAction: 'none' }}
       onPointerDown={(ev) => {
         ev.preventDefault();
         desbloquear();
@@ -514,7 +526,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
       onPointerLeave={solta(k)}
       onPointerCancel={solta(k)}
     >
-      {nome}
+      <svg viewBox="0 0 100 100" className="pointer-events-none absolute inset-0 h-full w-full" aria-hidden>
+        <path d={FORMAS[forma]} fill={`${cor}55`} stroke={cor} strokeWidth="6" strokeLinejoin="round" />
+      </svg>
+      <span className="pointer-events-none relative block w-[44%]">
+        <Icone nome={icone} className="w-full" />
+      </span>
+      <span className="pointer-events-none relative mt-[3%] leading-none" style={{ fontSize: `${Math.max(1.3, tam / 9)}vmin`, textShadow: '1px 1px 0 #000' }}>
+        {nome}
+      </span>
     </button>
   );
 
@@ -1377,6 +1397,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           </div>
         )}
 
+        {/* o MENU dentro da tela (só na história) */}
+        {historia && <HudNoQuadro luta />}
+
         {/* os controles por cima da tela (só no toque) */}
         {toque && (
           <>
@@ -1401,11 +1424,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
               <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
             </div>
             <div className="controle-toque absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
-              {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' })}
-              {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' })}
-              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' })}
-              {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' })}
-              {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 10, { right: '40%', bottom: '70%' })}
+              {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' }, ARMA[h.quem] ?? 'gladio', 'circulo')}
+              {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' }, gd.defesa.tipo, 'escudo')}
+              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' }, 'esquiva', 'losango')}
+              {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' }, 'pular', 'seta')}
+              {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 11, { right: '40%', bottom: '70%' }, 'especial', 'octogono', h.animo >= ANIMO_MAX ? 'especial-cheio' : 'opacity-70')}
             </div>
           </>
         )}

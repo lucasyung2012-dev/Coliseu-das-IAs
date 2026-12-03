@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
+import { HudNoQuadro } from './HudJogo';
 import { NOMES, type EmCena, type Emocao, type Fala, type Falante, type JeitoFala, type Lugar, type PontoExplorar, type Quadro, type ZoomFala } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import { prefereMenosMovimento } from '@/ui/movimento';
@@ -138,6 +139,7 @@ export function Palco({ lugar, children, className = '' }: { lugar: Lugar; child
         </div>
         {zoom && <div className="vinheta-zoom pointer-events-none absolute inset-0 z-[9]" aria-hidden />}
         {children}
+        <HudNoQuadro />
       </div>
     </ZoomContexto.Provider>
   );
@@ -288,6 +290,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
       <div key={`bg-${plano}`} className={`absolute inset-0 transition-transform duration-700 ease-out ${q.zoom === "perto" ? "scale-[1.18]" : q.zoom === "susto" ? "scale-[1.28] duration-150" : ""} ${efeitoPlano === 'zoom' ? 'cena-aproxima' : efeitoPlano === 'panoramica' ? 'cena-panorama' : 'cena-respira'}`}>
         <CenarioHistoria lugar={q.lugar} />
       </div>
+      <HudNoQuadro />
       {/* os personagens em cena (quem continua no quadro seguinte anda até o novo lugar) */}
       {elenco.map((p, k) => (
         <Ator key={`${plano}-${p.quem}-${elenco.slice(0, k).filter((x) => x.quem === p.quem).length}`} p={p} falando={p.quem === q.quem} outrosFalam={variosEmCena && p.quem !== q.quem} expressao={p.quem === q.quem ? emocaoQ.emocao : undefined} />
@@ -320,7 +323,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
           <span className="piscar mt-4 font-pixel text-[8px] text-[#f2c14e]">TOQUE PARA COMEÇAR ▶</span>
         </button>
       )}
-      <div className="absolute right-2 top-[8%] z-30 flex gap-1">
+      <div className="absolute bottom-[0.6%] right-2 z-30 flex gap-1">
         <button
           type="button"
           onClick={() => {

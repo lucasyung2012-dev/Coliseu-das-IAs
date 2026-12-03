@@ -4,6 +4,7 @@ import { alternarSom, desbloquear, mudarVolume, useSomLigado, useVolume } from '
 import { ligarVozes, tocar, vozesEstaoLigadas } from '@/ui/somHistoria';
 import { ligarLutaAcao, lutaAcaoLigada } from '../acao/modoLuta';
 import { alternarMusica, useMusicaLigada } from '@/ui/musica';
+import Icone from '@/ui/pixel/Icones';
 
 /**
  * O MENU DE PAUSA do modo História (pedido do Lucas, 22/11/2026: "como todos os jogos têm,
@@ -36,47 +37,66 @@ export function MenuPausa({ onContinuar, onSaves, mapa }: { onContinuar: () => v
     tocar('clique');
   };
   const item = 'pixel-box w-full px-4 py-3 text-left font-pixel text-[10px] text-[#f4e2b4] sm:text-xs';
+  // O MENU COM DESENHOS (02/12/2026, o Lucas: "não só botões escritos, alguma coisa visual"): cada opção é um
+  // cartão com um desenho em pixel grande em cima e o nome embaixo.
+  const cartao = 'cartao-menu pixel-box flex flex-col items-center justify-center gap-2 px-2 py-3 text-center font-pixel text-[9px] text-[#f4e2b4] sm:text-[10px]';
+  const desenho = (nome: string) => (
+    <span className="block w-9 sm:w-11">
+      <Icone nome={nome} className="w-full" />
+    </span>
+  );
   return (
     <div className="menu-pausa fixed inset-0 z-[90] flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Menu de pausa">
-      <div className={`flex w-full ${aba === 'mapa' ? 'max-h-[92vh] max-w-3xl overflow-y-auto' : 'max-w-sm'} flex-col gap-3 border-4 border-[#c8962a] bg-[linear-gradient(180deg,#2a1a10,#120806)] p-4 shadow-[0_0_40px_rgba(242,193,78,0.25)]`}>
+      <div className={`flex w-full ${aba === 'mapa' ? 'max-h-[92vh] max-w-3xl overflow-y-auto' : aba === 'menu' ? 'max-h-[94vh] max-w-md overflow-y-auto' : 'max-w-sm'} flex-col gap-3 border-4 border-[#c8962a] bg-[linear-gradient(180deg,#2a1a10,#120806)] p-4 shadow-[0_0_40px_rgba(242,193,78,0.25)]`}>
         <p className="text-center font-pixel text-base text-[#f2c14e] [text-shadow:2px_2px_0_#5a2a12] sm:text-xl">
           {aba === 'menu' ? 'PAUSA' : aba === 'controles' ? 'CONTROLES' : aba === 'mapa' ? 'MAPA DE ROMA' : 'OPÇÕES'}
         </p>
 
         {aba === 'menu' && (
           <>
-            <button type="button" autoFocus className={item} onClick={() => (clique(), onContinuar())}>
-              ▶ CONTINUAR
+            <button type="button" autoFocus className="cartao-menu pixel-box flex items-center justify-center gap-3 px-4 py-3 font-pixel text-xs text-[#f2c14e] sm:text-sm" onClick={() => (clique(), onContinuar())}>
+              <span className="block w-6 sm:w-7">
+                <Icone nome="dir" className="w-full" />
+              </span>
+              CONTINUAR
             </button>
-            <button
-              type="button"
-              className={item}
-              onClick={() => {
-                clique();
-                tocar('pagina');
-                setSalvo(true);
-              }}
-            >
-              SALVAR {salvo && <span className="ml-2 text-[#4ad46a]">✓ SALVO!</span>}
-            </button>
-            {salvo && <p className="-mt-2 text-center text-[11px] text-muted">O jogo também salva sozinho no começo de cada cena.</p>}
-            {mapa && (
-              <button type="button" className={item} onClick={() => (clique(), tocar('pagina'), setAba('mapa'))}>
-                MAPA DE ROMA
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+              {mapa && (
+                <button type="button" className={cartao} onClick={() => (clique(), tocar('pagina'), setAba('mapa'))}>
+                  {desenho('mapa')}
+                  MAPA DE ROMA
+                </button>
+              )}
+              <button
+                type="button"
+                className={cartao}
+                onClick={() => {
+                  clique();
+                  tocar('pagina');
+                  setSalvo(true);
+                }}
+              >
+                {desenho(salvo ? 'check' : 'livro')}
+                {salvo ? 'SALVO!' : 'SALVAR'}
               </button>
-            )}
-            <button type="button" className={item} onClick={() => (clique(), setAba('controles'))}>
-              CONTROLES
-            </button>
-            <button type="button" className={item} onClick={() => (clique(), setAba('opcoes'))}>
-              OPÇÕES
-            </button>
-            <button type="button" className={item} onClick={() => (clique(), onSaves())}>
-              SAIR PARA OS SAVES
-            </button>
-            <Link to="/" className={`${item} block`} onClick={clique}>
-              SAIR PARA O INÍCIO
-            </Link>
+              <button type="button" className={cartao} onClick={() => (clique(), setAba('controles'))}>
+                {desenho('mao')}
+                CONTROLES
+              </button>
+              <button type="button" className={cartao} onClick={() => (clique(), setAba('opcoes'))}>
+                {desenho('engrenagem')}
+                OPÇÕES
+              </button>
+              <button type="button" className={cartao} onClick={() => (clique(), onSaves())}>
+                {desenho('pagina')}
+                SAVES
+              </button>
+              <Link to="/" className={cartao} onClick={clique}>
+                {desenho('voltar')}
+                INÍCIO
+              </Link>
+            </div>
+            {salvo && <p className="text-center text-[11px] text-muted">O jogo também salva sozinho no começo de cada cena.</p>}
           </>
         )}
 

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { HudContexto } from './HudJogo';
 import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
@@ -114,6 +115,12 @@ export default function ColiseuHistoria() {
   const [pausado, setPausado] = useState(false);
   // O mapa de Roma aberto pelo minimapa do canto (a história fica parada enquanto isso).
   const [mapaAberto, setMapaAberto] = useState(false);
+  // Quantas telas estão mostrando o MENU e o minimapa DENTRO do quadro (HudJogo). Com alguma, a barra de cima some.
+  const [hudNoQuadro, setHudNoQuadro] = useState(0);
+  const registrarHud = useCallback(() => {
+    setHudNoQuadro((n) => n + 1);
+    return () => setHudNoQuadro((n) => n - 1);
+  }, []);
   // Passeando por um bairro de Roma (a Roma livre), aberto pelo mapa grande.
   const [passeio, setPasseio] = useState<BairroId | null>(null);
   // O Ludus, a casa dos três (pátio e arena de revanche), aberto pelo mapa de Roma.
@@ -151,9 +158,10 @@ export default function ColiseuHistoria() {
   }, [tela, save]);
 
   return (
-    <main data-area="coliseu" className="relative min-h-screen bg-[#0c0a10] text-fg">
+    <main data-area="coliseu" className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
       {portao && <Portoes modo="abre" />}
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
+        {!(tela.tipo === 'jogo' && hudNoQuadro > 0) && (
         <div className="flex items-center justify-between">
           {tela.tipo === 'jogo' ? (
             <button
@@ -191,6 +199,7 @@ export default function ColiseuHistoria() {
             <p className="font-pixel text-[10px] text-[#f2c14e]">COLISEU · MODO HISTÓRIA</p>
           )}
         </div>
+        )}
 
         {tela.tipo === 'prologo' && <Cutscene quadros={PROLOGO_UNICO} onFim={fimDoPrologo} />}
 
@@ -371,7 +380,26 @@ export default function ColiseuHistoria() {
 
         {tela.tipo === 'jogo' && save && (
           <PausaContexto.Provider value={pausado || mapaAberto || !!ruas || !!passeio || ludusAberto}>
-            <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
+            <HudContexto.Provider
+              value={{
+                registrar: registrarHud,
+                abrirMenu: () => {
+                  desbloquear();
+                  tocar('clique');
+                  setPausado(true);
+                },
+                abrirMapa: save.unica
+                  ? () => {
+                      desbloquear();
+                      tocar('pagina');
+                      setMapaAberto(true);
+                    }
+                  : undefined,
+                mini: save.unica ? <MapaRoma estado={estadoRoma(save.capitulo, save.cena)} mini /> : undefined,
+              }}
+            >
+              <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
+            </HudContexto.Provider>
           </PausaContexto.Provider>
         )}
         {tela.tipo === 'jogo' && pausado && (

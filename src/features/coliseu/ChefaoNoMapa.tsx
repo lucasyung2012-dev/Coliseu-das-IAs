@@ -6,6 +6,7 @@ import { novoMundo, passoMundo, type EntradaMundo, type EstadoMundo } from '@/ga
 import type { Fala, Falante } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
+import { HudNoQuadro } from './HudJogo';
 import { desbloquear } from '@/ui/som';
 import { Joystick } from '@/ui/Joystick';
 import { tocar } from '@/ui/somHistoria';
@@ -134,6 +135,7 @@ export function ChefaoNoMapa({ heroi, antes, depois, onFim, chefe = 'rato-rei' }
       </div>
       <div className="area-jogo relative flex flex-col gap-2">
         <div className={`pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-black ${recente?.tipo === 'parede' ? 'tremer-forte' : ''}`} style={{ aspectRatio: `${W} / ${H}`, touchAction: 'none' }}>
+          <HudNoQuadro />
           <MapaDesenhado mundo={m} />
           {/* A mira: a linha vermelha piscando até você */}
           {mira && (

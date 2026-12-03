@@ -13,6 +13,7 @@ import { larguraDoInimigo, SpriteInimigo } from './Luta';
 import { GladiadorVestido } from './PecaVestida';
 import { escalaDe, Retrato } from './Cenarios';
 import { usePausado } from './Pausa';
+import { HudNoQuadro } from './HudJogo';
 import { VidaNoMapa } from './VidaNoMapa';
 
 /**
@@ -361,6 +362,9 @@ export function MundoAberto({
           ))}
         </div>
 
+        {/* O MENU e o minimapa, dentro da tela */}
+        <HudNoQuadro />
+
         {/* A saída aberta fora da tela: uma seta na beirada aponta o caminho */}
         {aberta && setaSaida && (
           <span className="seta-borda pointer-events-none absolute z-[450] block w-[7%]" style={{ left: `${setaSaida.x}%`, top: `${setaSaida.y}%`, transform: `translate(-50%, -50%) rotate(${setaSaida.angulo}deg)` }} aria-hidden>
@@ -412,7 +416,7 @@ export function MundoAberto({
               {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (
                 <span key={`vagalume-${k}`} className="vagalume pointer-events-none absolute z-[397] block aspect-square w-[0.7%] min-w-[3px] rounded-full bg-[#e8ff8a]" style={{ left: `${(k * 37 + 11) % 94 + 3}%`, top: `${(k * 53 + 17) % 84 + 8}%`, animationDelay: `${(k * 0.73) % 4}s`, animationDuration: `${3 + (k % 3)}s` }} aria-hidden />
               ))}
-              <span className="pointer-events-none absolute right-[3%] top-[4%] z-[398] block aspect-square w-[6%] max-w-[2.6rem] rounded-full bg-[#f4f0d8] shadow-[0_0_14px_#f4f0d8aa]" aria-hidden>
+              <span className="pointer-events-none absolute right-[24%] top-[4%] z-[398] block aspect-square w-[6%] max-w-[2.6rem] rounded-full bg-[#f4f0d8] shadow-[0_0_14px_#f4f0d8aa]" aria-hidden>
                 <span className="absolute left-[22%] top-[30%] block aspect-square w-[22%] rounded-full bg-[#d8d0b0]" />
                 <span className="absolute left-[55%] top-[55%] block aspect-square w-[14%] rounded-full bg-[#d8d0b0]" />
               </span>
@@ -448,9 +452,9 @@ export function MundoAberto({
           aria-label="Interagir"
         >
           <span className="interagir-roda">
-            <Icone nome="acao" className="w-[55%]" />
+            <Icone nome={!alvo ? 'acao' : alvo.tipo === 'pessoa' ? 'balao' : alvo.c.segredo ? 'mao' : 'lupa'} className="w-[55%]" />
           </span>
-          <span className="rounded bg-black/70 px-1.5 py-0.5 font-pixel text-[9px] text-[#f4e2b4]">{alvo ? (alvo.tipo === 'pessoa' ? 'FALAR' : 'EXAMINAR') : 'INTERAGIR'}</span>
+          <span className="rounded bg-black/70 px-1.5 py-0.5 font-pixel text-[9px] text-[#f4e2b4]">{!alvo ? 'INTERAGIR' : alvo.tipo === 'pessoa' ? 'FALAR' : alvo.c.segredo ? 'PEGAR' : 'EXAMINAR'}</span>
         </button>
       </div>
       </div>

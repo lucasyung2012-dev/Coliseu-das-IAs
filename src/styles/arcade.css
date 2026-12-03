@@ -2315,3 +2315,13 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .janela-noite, .fumaca-chamine, .gota-cai, .poeira-flutua, .nevoa-flutua { animation: none; }
 }
+
+/* O HUD DENTRO DA TELA, OS BOTÕES COM DESENHO E O MENU EM CARTÕES (02/12/2026) */
+.hud-minimapa svg { display: block; width: 100%; height: auto; }
+.controle-toque .especial-cheio { animation: especial-cheio 1.1s ease-in-out infinite; }
+@keyframes especial-cheio { 50% { filter: drop-shadow(0 0 1.4vmin #f2c14e); scale: 1.06; } }
+.menu-pausa .cartao-menu { transition: translate 0.12s, box-shadow 0.12s; }
+.menu-pausa .cartao-menu:hover, .menu-pausa .cartao-menu:focus-visible { translate: 0 -2px; box-shadow: 0 0 0 2px #f2c14e; outline: none; }
+@media (prefers-reduced-motion: reduce) {
+  .controle-toque .especial-cheio { animation: none; }
+}

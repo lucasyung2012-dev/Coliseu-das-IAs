@@ -237,3 +237,11 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - Biblioteca: poeira na luz e copistas;
   - telhados e observatório: morcegos.
 - É tudo enfeite: não bloqueia o caminho nem conversa. Fica parado para quem pede menos movimento no aparelho.
+
+## Botões com desenho, MENU e minimapa dentro da tela, menu em cartões (02/12/2026)
+
+- **Botões da luta** (`LutaAcao.tsx`): cada um com desenho em pixel e formato próprio. Golpe redondo e grande com a arma do gladiador (gládio, tridente, lança); defesa em formato de escudo (escudo, rede ou espelho); esquiva em losango; pular em seta; especial em octógono, que brilha quando está cheio.
+- **Botão de interagir** (`MundoAberto.tsx`): muda de desenho conforme a ação: balão (FALAR), lupa (EXAMINAR), mão (PEGAR).
+- **MENU e minimapa dentro da tela** (`HudJogo.tsx`): cada tela de jogo (luta, mapa aberto, fases, chefões no mapa, conversas, cenas e minigames) mostra o MENU num canto e o minimapa no outro; a barra de fora some. Na luta, só o desenho de pausa, entre a vida do herói e o contador. Nas cenas, AUTO e PULAR foram para a faixa preta de baixo.
+- **Menu de pausa em cartões** (`Pausa.tsx`): CONTINUAR em cima e cartões com desenho (Mapa de Roma, Salvar, Controles, Opções, Saves, Início).
+- A proposta do novo mundo aberto está em [VISAO-MUNDO-ABERTO.md](VISAO-MUNDO-ABERTO.md).

@@ -6,6 +6,7 @@ import { novoMundo, passoMundo, type EntradaMundo, type EstadoMundo } from '@/ga
 import type { Fala, Falante } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
+import { HudNoQuadro } from './HudJogo';
 import { desbloquear } from '@/ui/som';
 import { Joystick } from '@/ui/Joystick';
 import { tocar } from '@/ui/somHistoria';
@@ -261,6 +262,7 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
       </div>
       <div className="area-jogo relative flex flex-col gap-2">
         <div className={`pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-black ${recente?.tipo === 'parede' || recente?.tipo === 'explode' ? 'tremer-forte' : ''}`} style={{ aspectRatio: `${VIS} / ${H}`, touchAction: 'none' }}>
+          <HudNoQuadro />
           <div className="absolute inset-y-0 left-0" style={{ width: `${(W / VIS) * 100}%`, transform: `translateX(${(-camX / W) * 100}%)` }}>
             <MapaDesenhado mundo={m} />
           </div>

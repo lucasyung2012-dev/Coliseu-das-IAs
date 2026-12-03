@@ -9,6 +9,7 @@ import { tocar, voz } from '@/ui/somHistoria';
 import { CenarioHistoria, escalaDe, Retrato } from './Cenarios';
 import { usePausado } from './Pausa';
 import Icone from '@/ui/pixel/Icones';
+import { HudNoQuadro } from './HudJogo';
 import { usePerto } from './usePerto';
 import { Joystick } from '@/ui/Joystick';
 
@@ -164,6 +165,7 @@ export function FaseAberta({ fase, heroi, onFim }: { fase: Fase; heroi: Falante;
       </div>
       <div className="area-jogo relative flex flex-col gap-2">
       <div ref={palcoRef} className="pixel-box fase-aberta relative w-full select-none overflow-hidden" style={{ touchAction: 'none' }}>
+        <HudNoQuadro />
         {/* O mundo inteiro, que anda com a câmera */}
         <div
           className="absolute inset-y-0 left-0"
