@@ -2413,7 +2413,8 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   .cena-jogo .caixa-cutscene { max-width: 46rem; align-self: center; margin-bottom: 1.4rem; background: rgb(0 0 0 / 0.82); }
   /* No jogo, o som fica no MENU (o botão solto cobria a fala) */
   body:has(.cena-jogo) .botao-som { display: none; }
-  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :first-child:not(.palco-historia):not(:has(.palco-historia)):not(.arena-acao) p { font-size: 8px !important; line-height: 1.5; }
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :first-child:not(.palco-historia):not(:has(.palco-historia)):not(.arena-acao) p { font-size: 10px !important; line-height: 1.5; }
+  @media (min-width: 1000px) { .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :first-child:not(.palco-historia):not(:has(.palco-historia)):not(.arena-acao) p { font-size: 12px !important; } }
   /* Quem guarda o palco não pode prender ele (nem os botões que flutuam sobre ele) */
   .cena-jogo > * :has(.palco-historia) { position: static !important; z-index: auto !important; }
   .cena-jogo .palco-historia { position: fixed !important; inset: 0; z-index: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; aspect-ratio: auto !important; border: 0; border-radius: 0; box-shadow: none; }
