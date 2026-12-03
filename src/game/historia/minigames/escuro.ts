@@ -217,7 +217,7 @@ interface Molde {
 /** Cada fase: grupos que entram juntos (de lados diferentes), com quem vem e a chance de se esconder. */
 const GRUPOS: { t: number; tipos: Tipo[]; esconde: number; bando?: boolean }[][] = [
   [
-    { t: 0, tipos: ['palha'], esconde: 0 },
+    { t: 0, tipos: ['palha', 'ligeiro', 'palha'], esconde: 0, bando: true },
     { t: 2.4, tipos: ['palha'], esconde: 0.9 },
     { t: 4.8, tipos: ['palha'], esconde: 0.9 },
     { t: 7.2, tipos: ['palha'], esconde: 0.9 },

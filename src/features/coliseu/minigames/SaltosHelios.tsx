@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { LANTERNA_MAX, PARTES_1, VOO, acesa, forcaDa, novoJogo, passo, rachando, telhados, type Falha, type Jogo } from '@/game/historia/minigames/saltos';
+import { LANTERNA_MAX, PARTES_1, VOO, acesa, alcance, forcaDa, novoJogo, passo, rachando, telhados, type Falha, type Jogo } from '@/game/historia/minigames/saltos';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -268,77 +268,190 @@ function GuardaLanterna({ passo }: { passo: number }) {
   );
 }
 
-/** A dica do fim: o que deu errado, desenhado. */
+/** A sombra de onde o pulo vai cair (com a força de agora, sem o vento): a marca amarela em cima. */
+function SombraPouso() {
+  return (
+    <svg viewBox="0 0 10 7" className="w-full overflow-visible" shapeRendering="crispEdges" aria-hidden>
+      <rect x="3" y="0" width="5" height="1" fill="#000" />
+      <rect x="3" y="0" width="4" height="1" fill="#ffe08a" />
+      <rect x="4" y="1" width="2" height="1" fill="#ffe08a" />
+      <rect x="6" y="1" width="1" height="1" fill="#000" />
+      <rect x="4" y="2" width="1" height="1" fill="#ffe08a" />
+      <rect x="5" y="2" width="1" height="1" fill="#000" />
+      <rect x="2" y="5" width="6" height="1" fill="#000" opacity="0.55" />
+      <rect x="1" y="6" width="8" height="1" fill="#000" opacity="0.7" />
+      <rect x="3" y="6" width="4" height="1" fill="#ffe08a" opacity="0.55" />
+    </svg>
+  );
+}
+
+/** Um pedaço de telhado (para as dicas do fim), no desenho de 40x16. */
+function TelhadoDica({ x, w, y = 10, rachado = false }: { x: number; w: number; y?: number; rachado?: boolean }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={w} height={16 - y} fill="#3a2a2a" />
+      <rect x={x} y={y + 3} width={w} height="0.5" fill="#2e2020" />
+      <rect x={x} y={y - 1.5} width={w} height="1.5" fill={rachado ? '#c8a878' : '#a04a2a'} />
+      <rect x={x} y={y - 1.5} width={w} height="0.5" fill={rachado ? '#e8d0a0' : '#c86a3a'} />
+      {Array.from({ length: Math.floor(w / 1.5) }, (_, n) => (
+        <rect key={n} x={x + 0.5 + n * 1.5} y={y - 1} width="0.5" height="1" fill={rachado ? '#6a5040' : '#7a3420'} />
+      ))}
+      {w > 6 && <rect x={x + w / 2 - 1} y={y + 1.5} width="2" height="2" fill="#ffd07a" />}
+    </g>
+  );
+}
+
+/** O arco do pulo, pontilhado em pixel: de (x0,y0) até (x1,y1), subindo `alto`. */
+function ArcoDica({ x0, y0, x1, y1, alto, cor = '#ffffff' }: { x0: number; y0: number; x1: number; y1: number; alto: number; cor?: string }) {
+  return (
+    <g fill={cor}>
+      {Array.from({ length: 9 }, (_, n) => {
+        const k = (n + 0.5) / 9;
+        return <rect key={n} x={Math.round((x0 + (x1 - x0) * k) * 2) / 2} y={Math.round((y0 + (y1 - y0) * k - Math.sin(Math.PI * k) * alto) * 2) / 2} width="0.5" height="0.5" />;
+      })}
+    </g>
+  );
+}
+
+/** Uma figura (Helios, guarda) em cima do desenho da dica: x e base em unidades do desenho de 40x16. */
+function FiguraDica({ x, base, w, children, opacidade = 1 }: { x: number; base: number; w: number; children: ReactNode; opacidade?: number }) {
+  return (
+    <div className="absolute -translate-x-1/2" style={{ left: `${(x / 40) * 100}%`, bottom: `${((16 - base) / 16) * 100}%`, width: `${(w / 40) * 100}%`, opacity: opacidade }}>
+      {children}
+    </div>
+  );
+}
+
+/** A dica do fim: o que deu errado, desenhado (o Helios, os telhados, a sombra de onde devia cair). */
 function DicaFalha({ falha }: { falha: Falha }) {
-  if (falha === 'caiu' || falha === 'passou') {
-    const mais = falha === 'caiu';
-    return (
-      <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
-        <rect x="2" y="5" width="28" height="6" fill="#000" />
-        <rect x="3" y="6" width={mais ? 12 : 22} height="4" fill={mais ? '#ffe08a' : '#ff8a4a'} />
-        <rect x="18" y="3" width="2" height="10" fill="#fff" />
-        {/* a seta: para mais (direita) ou para menos (esquerda) */}
-        <g fill="#9fe8a0" transform={mais ? undefined : 'translate(40 0) scale(-1 1)'}>
-          <rect x="31" y="7" width="5" height="2" />
-          <rect x="35" y="5" width="2" height="6" />
-          <rect x="37" y="6" width="1" height="4" />
-          <rect x="38" y="7" width="1" height="2" />
-        </g>
-      </svg>
+  const helios = (x: number, base: number, op = 1) => (
+    <FiguraDica x={x} base={base} w={4.2} opacidade={op}>
+      <Retrato quem="helios" />
+    </FiguraDica>
+  );
+  const sombra = (x: number) => (
+    <FiguraDica x={x} base={9} w={3}>
+      <SombraPouso />
+    </FiguraDica>
+  );
+  let fundo: ReactNode = null;
+  let figuras: ReactNode = null;
+  if (falha === 'caiu') {
+    fundo = (
+      <>
+        <TelhadoDica x={0} w={13} />
+        <TelhadoDica x={26} w={14} />
+        <ArcoDica x0={11} y0={6} x1={20} y1={11} alto={4} cor="#ff8a6a" />
+        <ArcoDica x0={11} y0={6} x1={32} y1={7} alto={6} cor="#9fe8a0" />
+      </>
+    );
+    figuras = (
+      <>
+        {sombra(32)}
+        {helios(20.5, 16.5, 0.85)}
+      </>
+    );
+  } else if (falha === 'passou') {
+    fundo = (
+      <>
+        <TelhadoDica x={0} w={11} />
+        <TelhadoDica x={17} w={8} />
+        <TelhadoDica x={34} w={6} />
+        <ArcoDica x0={9} y0={6} x1={29} y1={11} alto={6} cor="#ff8a6a" />
+        <ArcoDica x0={9} y0={6} x1={21} y1={7} alto={4} cor="#9fe8a0" />
+      </>
+    );
+    figuras = (
+      <>
+        {sombra(21)}
+        {helios(29.5, 16.5, 0.85)}
+      </>
+    );
+  } else if (falha === 'pego') {
+    fundo = (
+      <>
+        <TelhadoDica x={0} w={24} />
+        <TelhadoDica x={30} w={10} />
+        <rect x="9" y="1" width="14" height="8" fill="#ffd07a" opacity="0.14" />
+        <rect x="13" y="3" width="9" height="6" fill="#ffd07a" opacity="0.18" />
+        <ArcoDica x0={21} y0={6} x1={35} y1={7} alto={4} cor="#9fe8a0" />
+      </>
+    );
+    figuras = (
+      <>
+        {[3, 7.5, 12].map((x, n) => (
+          <FiguraDica key={n} x={x} base={8.5} w={3.6} opacidade={n === 2 ? 1 : 0.85}>
+            <GuardaLanterna passo={n} />
+          </FiguraDica>
+        ))}
+        {helios(19, 8.5)}
+      </>
+    );
+  } else if (falha === 'quebrou') {
+    fundo = (
+      <>
+        <TelhadoDica x={0} w={8} />
+        <TelhadoDica x={13} w={6} rachado />
+        <TelhadoDica x={22} w={5} rachado />
+        <TelhadoDica x={32} w={8} />
+        {/* os cacos caindo do buraco */}
+        <rect x="19.5" y="12" width="1" height="1" fill="#c8a878" />
+        <rect x="21" y="14" width="1" height="1" fill="#e8d0a0" />
+        <rect x="18.5" y="15" width="1" height="0.5" fill="#c8a878" />
+        <ArcoDica x0={17} y0={6} x1={36} y1={7} alto={5} cor="#9fe8a0" />
+      </>
+    );
+    figuras = helios(20.5, 15.5, 0.85);
+  } else {
+    fundo = (
+      <>
+        <TelhadoDica x={0} w={12} />
+        <TelhadoDica x={17} w={12} />
+        <TelhadoDica x={33} w={7} />
+        <rect x="30" y="0" width="3" height="16" fill="#2a2430" />
+        {Array.from({ length: 11 }, (_, r) => (
+          <rect key={r} x={28 - r * 0.9} y={2 + r * 0.7} width={2 + r * 0.9} height="0.7" fill="#ffe08a" opacity={0.25 + r * 0.03} />
+        ))}
+      </>
+    );
+    figuras = (
+      <>
+        <FiguraDica x={31.5} base={1.5} w={3.4}>
+          <Retrato quem="guarda" espelhar />
+        </FiguraDica>
+        {helios(22, 8.5)}
+      </>
     );
   }
-  if (falha === 'pego')
-    return (
-      <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
-        <rect x="0" y="12" width="40" height="4" fill="#a04a2a" />
-        {/* a lanterna e o guarda, atrás; o Helios correndo para a frente */}
-        <rect x="2" y="2" width="9" height="9" fill="#ffd07a" opacity="0.2" />
-        <rect x="5" y="5" width="3" height="3" fill="#ffd07a" />
-        <rect x="2" y="6" width="3" height="6" fill="#7a2a2a" />
-        <rect x="2" y="4" width="3" height="2" fill="#8a8aa0" />
-        <rect x="20" y="6" width="3" height="6" fill="#f4e2b4" />
-        <rect x="20" y="4" width="3" height="2" fill="#ffe08a" />
-        <g fill="#9fe8a0">
-          <rect x="26" y="8" width="7" height="2" />
-          <rect x="32" y="6" width="2" height="6" />
-          <rect x="34" y="7" width="1" height="4" />
-          <rect x="35" y="8" width="1" height="2" />
-        </g>
-      </svg>
-    );
-  if (falha === 'visto')
-    return (
-      <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
-        <rect x="4" y="2" width="6" height="6" fill="#3a3040" />
-        <rect x="5" y="3" width="4" height="4" fill="#6a5a3a" />
-        <rect x="24" y="2" width="6" height="6" fill="#3a3040" />
-        <rect x="25" y="3" width="4" height="4" fill="#ffe08a" />
-        <rect x="23" y="8" width="8" height="1" fill="#ffe08a" opacity="0.6" />
-        <rect x="0" y="12" width="40" height="4" fill="#a04a2a" />
-        <rect x="6" y="10" width="2" height="2" fill="#f4e2b4" />
-        <rect x="14" y="10" width="2" height="2" fill="#9fe8a0" />
-        <rect x="16" y="6" width="1" height="2" fill="#fff" />
-        <rect x="17" y="5" width="1" height="1" fill="#fff" />
-        <rect x="18" y="6" width="1" height="2" fill="#fff" />
-      </svg>
-    );
   return (
-    <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
-      <rect x="4" y="8" width="20" height="4" fill="#a04a2a" />
-      <rect x="10" y="8" width="1" height="3" fill="#1a0e0a" />
-      <rect x="11" y="10" width="2" height="1" fill="#1a0e0a" />
-      <rect x="17" y="8" width="1" height="4" fill="#1a0e0a" />
-      <rect x="12" y="13" width="2" height="2" fill="#a04a2a" />
-      <rect x="18" y="14" width="1" height="1" fill="#a04a2a" />
-      <rect x="20" y="4" width="2" height="4" fill="#f4e2b4" />
-      <g fill="#9fe8a0">
-        <rect x="24" y="2" width="2" height="2" />
-        <rect x="26" y="1" width="3" height="2" />
-        <rect x="29" y="2" width="2" height="2" />
-        <rect x="31" y="4" width="2" height="2" />
-      </g>
-      <rect x="32" y="8" width="8" height="4" fill="#a04a2a" />
-    </svg>
+    <div className="relative w-full" style={{ aspectRatio: '40 / 16' }}>
+      <svg viewBox="0 0 40 16" preserveAspectRatio="none" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges">
+        <rect x="0" y="0" width="40" height="16" fill="#0c1024" />
+        <rect x="5" y="2" width="1" height="0.5" fill="#ffffff" opacity="0.5" />
+        <rect x="27" y="1" width="1" height="0.5" fill="#ffffff" opacity="0.4" />
+        <rect x="36" y="3" width="0.5" height="0.5" fill="#ffffff" opacity="0.5" />
+        {fundo}
+      </svg>
+      {figuras}
+    </div>
+  );
+}
+
+/** Onde volta: as três partes do caminho, com o estandarte na parte de onde recomeça. */
+function VoltaBandeira({ parte }: { parte: number }) {
+  return (
+    <div className="flex items-end gap-[2cqh]" aria-label={`Volta para a bandeira da parte ${parte + 1}`}>
+      {[0, 1, 2].map((p) => (
+        <div key={p} className="relative h-[5cqh] min-h-3 w-[13cqh] min-w-10 border-t-4 border-[#c86a3a] bg-[#3a2a2a]" style={{ opacity: p <= parte ? 1 : 0.35 }}>
+          {p === parte && (
+            <span className="absolute bottom-full left-[8%] w-[7cqh] min-w-5">
+              <Icone nome="bandeira" className="w-full" />
+            </span>
+          )}
+          {p < parte && <span className="absolute inset-x-[20%] top-[30%] h-1 bg-[#9fe8a0]/70" />}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -664,21 +777,34 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               (() => {
                 const perto = j.x - j.lanternas;
                 const naTela = j.lanternas > camX - 0.6;
-                // em cima de um telhado, corre; em cima de um vão, está pulando
-                const chao = (x: number) => {
+                // em cima de um telhado, corre; num vão, espera na beira e só pula (num arco curto) quando dá
+                const SALTO = 0.8;
+                const chao = (x: number, n: number): { x: number; top: number } => {
                   const sob = ts.find((t) => x >= t.x && x <= t.x + t.w);
-                  return sob ? topoDe(sob.y) : topoDe(([...ts].reverse().find((t) => t.x <= x) ?? ts[0]!).y) - 6;
+                  if (sob) return { x, top: topoDe(sob.y) };
+                  const a = [...ts].reverse().find((t) => t.x + t.w < x) ?? ts[0]!;
+                  const b = ts.find((t) => t.x > x) ?? a;
+                  const g0 = a.x + a.w;
+                  const g1 = b.x;
+                  if (x < g1 - SALTO) return { x: g0 - 0.2 - n * 0.3, top: topoDe(a.y) };
+                  const k = Math.min(1, (x - (g1 - SALTO)) / SALTO);
+                  return {
+                    x: g0 - 0.2 - n * 0.3 + (g1 + 0.3 - (g0 - 0.2 - n * 0.3)) * k,
+                    top: topoDe(a.y) + (topoDe(b.y) - topoDe(a.y)) * k - Math.sin(Math.PI * k) * 9,
+                  };
                 };
                 return (
                   <>
                     {naTela &&
-                      [0, 0.9, 1.7].map((d, n) => (
+                      [0, 0.9, 1.7].map((d, n) => {
+                        const g = chao(j.lanternas! - d, n);
+                        return (
                         <div
                           key={`g${n}`}
                           className="absolute -translate-x-1/2 -translate-y-full"
                           style={{
-                            left: px(j.lanternas! - d),
-                            top: `${chao(j.lanternas! - d) - (Math.floor(j.t * 8 + n) % 2) * 0.6}%`,
+                            left: px(g.x),
+                            top: `${g.top - (Math.floor(j.t * 8 + n) % 2) * 0.6}%`,
                             width: `${(0.95 / VIS) * 100}%`,
                             minWidth: '2rem',
                             opacity: n ? 0.8 : 1,
@@ -687,7 +813,8 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                         >
                           <GuardaLanterna passo={Math.floor(j.t * 8 + n)} />
                         </div>
-                      ))}
+                        );
+                      })}
                     {/* a beirada esquerda: o brilho das lanternas chegando (mais forte quanto mais perto) */}
                     {jogando && !naTela && (
                       <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[6%]" aria-hidden>
@@ -704,6 +831,29 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                       </div>
                     )}
                   </>
+                );
+              })()}
+            {/* carregando: a sombra de onde ele cai com esta força (sem o vento: o vento empurra, veja as setas) */}
+            {jogando && j.carga !== null &&
+              (() => {
+                const cx = j.x + alcance(forca);
+                const prox = ts[j.telhado + 1];
+                const sob = ts.find((t) => cx >= t.x && cx <= t.x + t.w) ?? prox ?? aqui;
+                return (
+                  <div
+                    className="pointer-events-none absolute -translate-x-1/2 -translate-y-full"
+                    style={{ left: px(cx), top: `${topoDe(sob.y) + 0.8}%`, width: `${(0.9 / VIS) * 100}%`, minWidth: '1.6rem' }}
+                    aria-hidden
+                  >
+                    {vento !== 0 && (
+                      <span className="absolute bottom-full left-1/2 mb-1 flex h-4 -translate-x-1/2 items-center gap-0.5 sm:h-5">
+                        {Array.from({ length: Math.ceil(Math.abs(vento) * 3) }, (_, k) => (
+                          <SetaVento key={k} esq={vento < 0} />
+                        ))}
+                      </span>
+                    )}
+                    <SombraPouso />
+                  </div>
                 );
               })()}
             {/* o Helios */}
@@ -756,18 +906,13 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#07060c] p-3 text-center" style={{ containerType: 'size' }}>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3.5cqh] bg-[#07060c] p-3 text-center" style={{ containerType: 'size' }}>
                 <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{FALHA[j.ultimaFalha ?? 'caiu'].titulo}</p>
-                {/* os três corações, gastos */}
-                <span className="flex gap-1" aria-hidden>
-                  {[0, 1, 2].map((k) => (
-                    <Icone key={k} nome="coracao" className="w-[6cqh] min-w-4 opacity-25" />
-                  ))}
-                </span>
-                <div className="w-[min(70%,90cqh)]" aria-hidden>
+                <div className="w-[min(72%,100cqh)]" aria-hidden>
                   <DicaFalha falha={j.ultimaFalha ?? 'caiu'} />
                 </div>
                 <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
+                {nivel === 1 && <VoltaBandeira parte={PARTES_1.indexOf(marco.current)} />}
                 <BotaoDeNovo
                   onClick={() => {
                     // volta do começo da parte que já alcançou

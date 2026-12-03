@@ -8,6 +8,7 @@ import {
   VIDAS,
   avisando,
   iluminado,
+  livre,
   naSombra,
   novoJogo,
   passo,
@@ -307,6 +308,31 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
   const sombra = naSombra(tr, j.x, j.y);
   const passoAnim = j.andando ? Math.abs(Math.sin(j.t * 14)) * 0.8 : 0;
   const trechoNovo = j.tTrecho < 1.3 && etapa === 'jogo';
+  // a primeira vez que a lâmpada pisca (no primeiro cais), a mãozinha mostra a sombra mais perto
+  const [ensinou, setEnsinou] = useState(false);
+  const ensinando = etapa === 'jogo' && j.trecho === 0 && !ensinou && (pisca || alerta) && !visto;
+  useEffect(() => {
+    if (!ensinou && j.trecho > 0) setEnsinou(true);
+    if (!ensinou && j.trecho === 0 && j.vistoEm !== null) setEnsinou(true);
+  }, [ensinou, j.trecho, j.vistoEm]);
+  const ensinoTerminou = useRef(false);
+  useEffect(() => {
+    if (ensinando) ensinoTerminou.current = true;
+    else if (ensinoTerminou.current && !ensinou) setEnsinou(true);
+  }, [ensinando, ensinou]);
+  let sombraPerto: { x: number; y: number } | null = null;
+  if (ensinando) {
+    let melhor = Infinity;
+    for (let x = 2; x < LARGURA; x += 2.5)
+      for (let y = CAIS[0] + 3; y < CAIS[1] - 2; y += 2.5) {
+        if (!naSombra(tr, x, y) || !naSombra(tr, x + 2, y) || !naSombra(tr, x - 2, y) || !livre(tr, x, y)) continue;
+        const d = Math.hypot(x - j.x, y - j.y);
+        if (d < melhor) {
+          melhor = d;
+          sombraPerto = { x, y };
+        }
+      }
+  }
 
   return (
     <div className="flex flex-col gap-2">
@@ -357,6 +383,7 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
               ))}
               <Facho tr={tr} ang={j.ang} alerta={alerta} x0={vx} x1={vx + vbW} y0={vy} y1={vy + vbH} />
               <FarolPx x={tr.farol.x} y={tr.farol.y} pisca={pisca} t={j.t} />
+              {sombraPerto && <rect x={sombraPerto.x - 3.5} y={sombraPerto.y - 3.5} width={7} height={7} fill="none" stroke="#ffe08a" strokeWidth={0.7} opacity={Math.floor(j.t * 5) % 2 ? 1 : 0.35} />}
               {/* o Octavius (visto de cima, como o cais) */}
               <g opacity={visto && Math.floor(j.t * 8) % 2 ? 0.4 : 1}>
                 <rect x={j.x - 5} y={j.y + 1.6} width={10} height={1.2} fill="#000000" opacity={0.4} />
@@ -378,7 +405,12 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
             </svg>
             {visto && etapa === 'jogo' && <p className="pointer-events-none absolute inset-x-0 top-[38%] text-center font-pixel text-base text-[#ff5a4a] [text-shadow:2px_2px_0_#000] sm:text-2xl">VISTO!</p>}
             {trechoNovo && j.trecho > 0 && !visto && <p className="surgir pointer-events-none absolute left-1/2 top-[42%] -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#4ef0dc] sm:text-lg">CAIS {j.trecho + 1}</p>}
-            {etapa === 'jogo' && j.trecho === 0 && j.tTrecho < 4 && (
+            {sombraPerto && (
+              <span className="piscar pointer-events-none absolute block w-[5%] min-w-6" style={{ left: `${((sombraPerto.x + 1 - vx) / vbW) * 100}%`, top: `${((sombraPerto.y - 2 - vy) / vbH) * 100}%` }} aria-hidden>
+                <Icone nome="mao" className="w-full" />
+              </span>
+            )}
+            {etapa === 'jogo' && j.trecho === 0 && j.tTrecho < 4 && !sombraPerto && (
               <span className="piscar pointer-events-none absolute block w-[5%] min-w-6" style={{ left: `${((j.x + 6 - vx) / vbW) * 100}%`, top: `${((j.y - 8 - vy) / vbH) * 100}%` }} aria-hidden>
                 <Icone nome="mao" className="w-full" />
               </span>

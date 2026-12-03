@@ -497,7 +497,7 @@ function Parelha({ j, empina, desce }: { j: Jogo; empina: number; desce: boolean
 }
 
 /** De lado: o Cassius cravando os pés na frente dos cavalos. */
-function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; folga: string; chao: number; largura: number }) {
+function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; forca: boolean; folga: string; chao: number; largura: number; ganhou?: boolean }) {
   const falta = Math.max(0, MENINO - j.carrocaY);
   const p = puxao(j, j.t - j.tSegurar);
   const arrastado = j.avisos.some((a) => a.tipo === 'arrastado' && j.t - a.t < 1);
@@ -505,7 +505,7 @@ function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; 
   const empina = tr ? Math.min(1, 1 - tr.falta / EMPINA) : 0;
   const desce = j.avisos.some((a) => (a.tipo === 'tranco' || a.tipo === 'aguentou') && j.t - a.t < 0.3);
   const aguentou = j.avisos.find((a) => a.tipo === 'aguentou' && j.t - a.t < 0.8);
-  const inclina = Math.max(-1, Math.min(1, j.equilibrio)) * 9;
+  const inclina = ganhou ? 0 : Math.max(-1, Math.min(1, j.equilibrio)) * 9;
   return (
     <div className="absolute inset-0 overflow-hidden">
       <div className="absolute inset-0 bg-black/30" />
@@ -518,7 +518,7 @@ function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; 
       {/* o menino (chega mais perto conforme a carroça anda) e quantos metros faltam: na faixa entre o Cassius e a borda */}
       <div className="absolute right-[2%]" style={{ left: `calc(${folga} + ${largura}% + 1%)`, bottom: `${chao}%` }}>
         <div className="absolute bottom-0 w-[22%] min-w-[2rem] max-w-[5rem]" style={{ left: `${Math.round(Math.min(1, falta / Math.max(1, MENINO - j.yPegou)) * 76)}%` }}>
-          <div className={falta < 25 ? 'tremer-forte' : ''}>
+          <div className={ganhou ? 'pulos-vitoria' : falta < 25 ? 'tremer-forte' : ''}>
             <Menino className="w-full" />
           </div>
         </div>
@@ -529,8 +529,8 @@ function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; 
           <Parelha j={j} empina={empina} desce={desce} />
         </div>
         <div className={`relative w-[18%] shrink-0 ${arrastado ? 'tremer-forte' : ''}`}>
-          {/* em cima da cabeça: o equilíbrio e o fôlego */}
-          <div className="absolute bottom-[124%] left-1/2 w-[300%] -translate-x-1/2">
+          {/* em cima da cabeça: o equilíbrio e o fôlego (somem quando a carroça para) */}
+          <div className={`absolute bottom-[124%] left-1/2 w-[300%] -translate-x-1/2 ${ganhou ? 'hidden' : ''}`}>
             <Equilibrio eq={j.equilibrio} puxa={p} arrastado={arrastado} tranco={tr ? tr.lado : 0} />
             <div className="mx-auto mt-[5%] w-[40%]">
               <Folego folego={j.folego} forca={forca} />
@@ -819,18 +819,14 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
             {/* no toque, o joystick fica na esquerda: a rua começa depois dele (ali ficam os telhados) */}
             {!segurando && toque && <div className="absolute inset-0" style={{ backgroundImage: TELHADOS, backgroundSize: '48px 48px', imageRendering: 'pixelated' }} aria-hidden />}
             {segurando ? (
-              <Segurar j={jogo} forca={forca} folga={toque ? (curto ? 'max(2%, 10.5rem)' : '2%') : '4%'} chao={chao} largura={curto ? 54 : 64} />
+              <Segurar j={jogo} forca={forca} ganhou={etapa === 'parou'} folga={toque ? (curto ? 'max(2%, 10.5rem)' : '2%') : '4%'} chao={chao} largura={curto ? 54 : 64} />
             ) : (
               <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} topo={topo} m={escalaRua(jogo, topo)} />
             )}
             {pegou && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[max(16%,3.6rem)] z-[8] -translate-x-1/2 bg-black/75 px-3 py-1 font-pixel text-sm text-[#f2c14e]">PEGOU!</span>}
             {arrastado && etapa === 'jogo' && <span className="pointer-events-none absolute inset-0 z-[7] block bg-[#ff2a1a]/15" aria-hidden />}
             {etapa === 'parou' && (
-              <VitoriaTreino titulo="PAROU!" onFim={onFim} ms={2000} cor="#4ad46a">
-                <span className="pulos-vitoria surgir block w-[7%] min-w-8 max-w-[5rem]">
-                  <Menino className="w-full" />
-                </span>
-              </VitoriaTreino>
+              <VitoriaTreino titulo="PAROU!" onFim={onFim} ms={2000} cor="#4ad46a" />
             )}
             {etapa === 'perdeu' && (
               <DerrotaTreino

@@ -159,8 +159,7 @@ function programa(n: number, r: R): Segmento[] {
   while (out.reduce((s, x) => s + x.dur, 0) < 150) {
     if (n === 0) {
       // um braço: gira depressa e, de vez em quando, procura
-      // (a primeira volta é comprida: dá para ver o facho girar antes da primeira procura)
-      out.push({ dur: out.length ? 3 + r() * 1.5 : 4.5 + r() * 0.5, vel: lado * (55 + r() * 10) });
+      out.push({ dur: 3 + r() * 1.5, vel: lado * (55 + r() * 10) });
       out.push({ dur: 2.6, vel: 40, procura: true });
     } else if (n === 1) {
       // dois braços: procura ou volta

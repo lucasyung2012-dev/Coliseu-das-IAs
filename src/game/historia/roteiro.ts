@@ -934,7 +934,7 @@ const CAP2_CASSIUS: Capitulo = {
         { quem: 'fio', texto: 'Cassius, o menino da rua! Ele está bem no caminho!', emocao: 'medo', jeito: 'grito' },
         { quem: 'fio', texto: 'Se você parar, a Guarda pega a gente. Se não parar...' },
         { quem: 'cassius', texto: 'Não tem escolha nenhuma, Fio.' },
-        { quem: 'cassius', texto: '(Corra atrás da carroça desviando das barracas. Pegou o varal: incline contra o puxão e faça FORÇA. Cavalo empinou: incline para o outro lado quando ele descer.)' },
+        { quem: 'cassius', texto: '(Corra atrás da carroça desviando das barracas. Pegou o varal: incline para manter o ponteiro no verde e faça FORÇA. Cavalo empinou: incline para o outro lado quando ele descer.)' },
       ],
     },
     {

@@ -28,7 +28,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
-import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
+import { DerrotaTreino } from './PixelTreino';
 
 /**
  * A LUNETA (refeito em 03/12/2026): o céu inteiro, visto por uma lente. Arraste o céu (ou use as
@@ -365,8 +365,8 @@ function Profecia() {
         <rect key={k} x={x} y={y} width={1} height={1} fill={c} />
       ))}
       {/* as três estrelas, uma em cima da outra, com as linhas douradas */}
-      <rect x={79} y={8} width={2} height={26} fill="#c8a040" />
-      {[6, 18, 30].map((y) => (
+      <rect x={79} y={17} width={2} height={24} fill="#c8a040" />
+      {[15, 26, 37].map((y) => (
         <g key={y}>
           <rect x={77} y={y + 1} width={6} height={2} fill="#f2c14e" />
           <rect x={79} y={y - 1} width={2} height={6} fill="#f2c14e" />
@@ -396,6 +396,21 @@ function Profecia() {
         <rect key={`j${k}`} x={45 + k * 6} y={61} width={3} height={3} fill="#0c0a08" />
       ))}
     </svg>
+  );
+}
+
+/** O título da vitória, embaixo (no chão, abaixo do Coliseu): não cobre as três estrelas. */
+function TituloProfecia({ onFim }: { onFim: () => void }) {
+  const fim = useRef(onFim);
+  fim.current = onFim;
+  useEffect(() => {
+    const id = window.setTimeout(() => fim.current(), 2600);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <p className="surgir pointer-events-none absolute bottom-[4%] left-1/2 z-[40] -translate-x-1/2 whitespace-nowrap bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+      A PROFECIA!
+    </p>
   );
 }
 
@@ -728,7 +743,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
             {etapa === 'ganhou' && (
               <>
                 <Profecia />
-                <VitoriaTreino titulo="A PROFECIA!" onFim={() => setEtapa('fim')} ms={2600} />
+                <TituloProfecia onFim={() => setEtapa('fim')} />
               </>
             )}
             {recado && etapa === 'jogo' && (
