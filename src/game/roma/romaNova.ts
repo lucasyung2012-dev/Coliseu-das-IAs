@@ -532,6 +532,7 @@ export function atrasDeEnfeite(r: Roma, s: EstadoRoma): Enfeite | null {
     r.enfeites.find((e) => {
       if (e.tipo === 'arco-viga') return s.x > e.x - 0.3 && s.x < e.x + 3.3 && s.y > e.y && s.y < (e.ate ?? e.y) + 0.6;
       if (e.tipo === 'arco-pilar') return s.x > e.x - 0.3 && s.x < e.x + 3.3 && s.y < e.y + 0.6 && s.y > e.y - 4.5;
+      if (e.tipo === 'portao-ludus') return s.x > e.x && s.x < e.x + 5 && s.y > e.y - 1 && s.y < e.y + 0.6;
       if (e.tipo === 'estatua-censor') return s.x > e.x - 0.5 && s.x < e.x + 2.5 && s.y < e.y + 0.6 && s.y > e.y - 3.5;
       return (e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'coluna') && Math.abs(s.x - (e.x + 0.5)) < 1 && s.y < e.y + 0.6 && s.y > e.y - 2.4;
     }) ?? null

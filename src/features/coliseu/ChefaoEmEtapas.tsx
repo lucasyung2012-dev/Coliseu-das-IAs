@@ -242,7 +242,8 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="tela-jogo flex flex-col gap-2">
+      <div className="faixa-jogo flex flex-col gap-2">
       <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{m.objetivo}</p>
       <div className="grid grid-cols-2 gap-3 font-pixel text-[8px] sm:text-[10px]">
         <div>
@@ -260,8 +261,9 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
           </div>
         </div>
       </div>
+      </div>
       <div className="area-jogo relative flex flex-col gap-2">
-        <div className={`pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-black ${recente?.tipo === 'parede' || recente?.tipo === 'explode' ? 'tremer-forte' : ''}`} style={{ aspectRatio: `${VIS} / ${H}`, touchAction: 'none' }}>
+        <div className={`pixel-box mundo-aberto relative w-full select-none proporcao-fixa overflow-hidden bg-black ${recente?.tipo === 'parede' || recente?.tipo === 'explode' ? 'tremer-forte' : ''}`} style={{ aspectRatio: `${VIS} / ${H}`, '--prop': VIS / H, touchAction: 'none' } as CSSProperties}>
           <HudNoQuadro />
           <div className="absolute inset-y-0 left-0" style={{ width: `${(W / VIS) * 100}%`, transform: `translateX(${(-camX / W) * 100}%)` }}>
             <MapaDesenhado mundo={m} />

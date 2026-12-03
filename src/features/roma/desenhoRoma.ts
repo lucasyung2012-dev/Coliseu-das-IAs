@@ -2855,7 +2855,7 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
     case 'colosso':
       return { w: 3, h: 8, dx: 0, dy: -7 };
     case 'portao-ludus':
-      return { w: 5, h: 3, dx: 0, dy: -2 };
+      return { w: 5, h: 2, dx: 0, dy: -1 };
     case 'boneco':
       return { w: 1, h: 3, dx: 0, dy: -2 };
     case 'poste':
@@ -3231,20 +3231,21 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       break;
     }
     case 'portao-ludus': {
-      // O PORTÃO DO LUDUS: dois pilares de pedra, a viga com o nome e a bandeira dos três em cima
+      // O PORTÃO DO LUDUS: dois pilares de pedra, a viga com o nome e a bandeirinha dos três no meio da viga
+      // (baixo, para não tapar quem passa na rua de cima)
       for (const px of [0, W - PX]) {
-        r(c, px + 1, PX, PX - 2, H - PX, '#9a8e78');
-        r(c, px + 1, PX, PX - 2, 2, '#b8ac94');
-        for (let y = PX + 6; y < H; y += 7) r(c, px + 1, y, PX - 2, 1, '#7a6e5a');
+        r(c, px + 1, 6, PX - 2, H - 6, '#9a8e78');
+        r(c, px + 1, 6, PX - 2, 2, '#b8ac94');
+        for (let y = 12; y < H; y += 7) r(c, px + 1, y, PX - 2, 1, '#7a6e5a');
       }
-      r(c, 0, 8, W, 10, '#6a4424');
-      r(c, 0, 8, W, 2, '#8a5a30');
-      for (let k = 0; k < 6; k++) r(c, 20 + k * 7, 12, 5, 3, '#e8dcc0'); // LUDUS
-      r(c, W / 2 - 12, 0, 24, 9, '#a42a2a');
-      r(c, W / 2 - 9, 2, 4, 5, '#c8a040'); // o escudo
-      r(c, W / 2 - 2, 3, 4, 4, '#e8dcc0'); // a rede
-      r(c, W / 2 + 5, 3, 3, 3, '#f2c14e'); // o sol, bordado pela metade
-      r(c, W / 2 + 7, 3, 1, 3, '#a42a2a');
+      r(c, 0, 2, W, 9, '#6a4424');
+      r(c, 0, 2, W, 2, '#8a5a30');
+      for (let k = 0; k < 5; k++) r(c, 18 + k * 6, 6, 4, 3, '#e8dcc0'); // LUDUS
+      r(c, W / 2 + 14, 0, 18, 14, '#a42a2a');
+      r(c, W / 2 + 16, 3, 3, 4, '#c8a040'); // o escudo
+      r(c, W / 2 + 21, 4, 3, 3, '#e8dcc0'); // a rede
+      r(c, W / 2 + 26, 4, 3, 3, '#f2c14e'); // o sol, bordado pela metade
+      r(c, W / 2 + 28, 4, 1, 3, '#a42a2a');
       break;
     }
     case 'boneco': {

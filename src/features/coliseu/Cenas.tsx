@@ -86,7 +86,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
   }, []);
   const comRetrato = fala.quem !== 'narrador' && fala.quem !== 'povo';
   return (
-    <div className="absolute inset-x-2 bottom-2 z-20 flex items-end gap-2 sm:inset-x-4 sm:bottom-4 sm:gap-3">
+    <div className="linha-fala absolute inset-x-2 bottom-2 z-20 flex items-end gap-2 sm:inset-x-4 sm:bottom-4 sm:gap-3">
       {/* O personagem grande, do lado da caixa (no zoom, ele fica ainda maior) */}
       {comRetrato && (
         <span className={`retrato-fala shrink-0 ${fala.zoom ? 'w-[30%] sm:w-[24%]' : 'w-[24%] sm:w-[19%]'}`}>

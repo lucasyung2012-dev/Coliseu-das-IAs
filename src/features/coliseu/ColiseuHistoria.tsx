@@ -163,7 +163,7 @@ export default function ColiseuHistoria() {
       {portao && <Portoes modo="abre" />}
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
         {!(tela.tipo === 'jogo' && hudNoQuadro > 0) && (
-        <div className="flex items-center justify-between">
+        <div className={`flex items-center justify-between ${tela.tipo === 'jogo' ? 'topo-historia' : ''}`}>
           {tela.tipo === 'jogo' ? (
             <button
               type="button"
@@ -403,7 +403,9 @@ export default function ColiseuHistoria() {
                 mini: save.unica ? <MapaRoma estado={estadoRoma(save.capitulo, save.cena)} mini /> : undefined,
               }}
             >
-              <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
+              <div className="cena-jogo">
+                <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
+              </div>
             </HudContexto.Provider>
           </PausaContexto.Provider>
         )}
@@ -433,7 +435,7 @@ export default function ColiseuHistoria() {
         {tela.tipo === 'jogo' && save?.unica && ludusAberto && (
           <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0c0a10] p-3" role="dialog" aria-modal="true" aria-label="O Ludus">
             <div className="mx-auto flex max-w-4xl flex-col gap-2">
-              <div className="flex items-center justify-between gap-2">
+              <div className="topo-modal-jogo flex items-center justify-between gap-2">
                 <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">O LUDUS · A CASA DE VOCÊS</p>
                 <button type="button" onClick={() => setLudusAberto(false)} className="pixel-box px-3 py-1.5 font-pixel text-[9px] text-[#f4e2b4]">
                   ◀ VOLTAR AO MAPA
@@ -465,7 +467,7 @@ export default function ColiseuHistoria() {
             return (
               <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10] p-3" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
                 <div className="mx-auto flex max-w-4xl flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="topo-modal-jogo flex items-center justify-between gap-2">
                     <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">{ruas.noite ? `ROMA À NOITE · FORAGIDOS ${(save.roma?.foragidos ?? []).length}/${FORAGIDOS.length}` : 'AS RUAS DE ROMA'}</p>
                     <button type="button" onClick={() => setRuas(null)} className="pixel-box px-3 py-1.5 font-pixel text-[9px] text-[#f4e2b4]">
                       ◀ VOLTAR AO MAPA
@@ -543,7 +545,7 @@ export default function ColiseuHistoria() {
             return (
               <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0c0a10] p-3" role="dialog" aria-modal="true" aria-label={`Passeio por ${passeio}`}>
                 <div className="mx-auto flex max-w-4xl flex-col gap-2">
-                  <div className="flex items-center justify-between gap-2">
+                  <div className="topo-modal-jogo flex items-center justify-between gap-2">
                     <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">PASSEIO · {BAIRROS.find((x) => x.id === passeio)?.nome}</p>
                     <button type="button" onClick={() => setPasseio(null)} className="pixel-box px-3 py-1.5 font-pixel text-[9px] text-[#f4e2b4]">
                       {ruas ? '◀ VOLTAR PARA A RUA' : '◀ VOLTAR AO MAPA'}

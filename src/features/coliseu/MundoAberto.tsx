@@ -61,11 +61,22 @@ export function MundoAberto({
 
   // O tamanho da tela em ladrilhos (a altura depende do celular em pé ou deitado).
   const palcoRef = useRef<HTMLDivElement>(null);
+  // Com a tela em pé (o celular na vertical), mostra menos ladrilhos de largura, para o mapa encher a tela
+  // de cima a baixo sem sobrar faixa preta (e o gladiador fica maior).
+  const [largura, setLargura] = useState(VISIVEL);
+  const larguraRef = useRef(largura);
+  larguraRef.current = largura;
   const [alturaVisivel, setAlturaVisivel] = useState(VISIVEL * 0.6);
   useEffect(() => {
     const el = palcoRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const medir = () => el.clientWidth > 0 && setAlturaVisivel((el.clientHeight / el.clientWidth) * VISIVEL);
+    const medir = () => {
+      if (el.clientWidth <= 0) return;
+      const proporcao = el.clientHeight / el.clientWidth;
+      const larg = Math.max(6.5, Math.min(VISIVEL, H / proporcao));
+      setLargura(larg);
+      setAlturaVisivel(proporcao * larg);
+    };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
@@ -103,8 +114,10 @@ export function MundoAberto({
           }
         }
         // A câmera segue com suavidade, sem sair do mapa.
-        const alvoX = Math.max(0, Math.min(W - VISIVEL, novo.x - VISIVEL / 2));
-        const alvoY = Math.max(0, Math.min(H - alturaRef.current, novo.y - 0.6 - alturaRef.current / 2));
+        // (o mapa menor que a tela fica no meio dela)
+        const centro = (tam: number, vis: number, alvo: number) => (tam <= vis ? (tam - vis) / 2 : Math.max(0, Math.min(tam - vis, alvo)));
+        const alvoX = centro(W, larguraRef.current, novo.x - larguraRef.current / 2);
+        const alvoY = centro(H, alturaRef.current, novo.y - 0.6 - alturaRef.current / 2);
         const c = cam.current ?? [alvoX, alvoY];
         const k = Math.min(1, dt / 140);
         cam.current = [c[0] + (alvoX - c[0]) * k, c[1] + (alvoY - c[1]) * k];
@@ -190,11 +203,11 @@ export function MundoAberto({
     if (!saida) return null;
     const ex = saida[0] + 0.5 - camera[0];
     const ey = saida[1] + 0.5 - camera[1];
-    if (ex >= 0 && ex <= VISIVEL && ey >= 0 && ey <= alturaVisivel) return null;
-    const dx = ex - VISIVEL / 2;
+    if (ex >= 0 && ex <= largura && ey >= 0 && ey <= alturaVisivel) return null;
+    const dx = ex - largura / 2;
     const dy = ey - alturaVisivel / 2;
-    const k = Math.min((0.43 * VISIVEL) / Math.max(0.001, Math.abs(dx)), (0.4 * alturaVisivel) / Math.max(0.001, Math.abs(dy)));
-    return { x: ((VISIVEL / 2 + dx * k) / VISIVEL) * 100, y: ((alturaVisivel / 2 + dy * k) / alturaVisivel) * 100, angulo: (Math.atan2(dy, dx) * 180) / Math.PI };
+    const k = Math.min((0.43 * largura) / Math.max(0.001, Math.abs(dx)), (0.4 * alturaVisivel) / Math.max(0.001, Math.abs(dy)));
+    return { x: ((largura / 2 + dx * k) / largura) * 100, y: ((alturaVisivel / 2 + dy * k) / alturaVisivel) * 100, angulo: (Math.atan2(dy, dx) * 180) / Math.PI };
   })();
   // Depois de falar com quem precisava: uma seta grande em volta do gladiador aponta a saída.
   const guia = (() => {
@@ -229,8 +242,8 @@ export function MundoAberto({
       </>
     );
   return (
-    <div className="flex flex-col gap-2">
-      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+    <div className="tela-jogo flex flex-col gap-2">
+      <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
         {mundo.objetivo}{aberta && mundo.mapa.some((l) => l.includes('P')) ? ' · a saída está aberta' : ''}
       </p>
       <div className="area-jogo relative flex flex-col gap-2">
@@ -239,7 +252,7 @@ export function MundoAberto({
         <div
           className="absolute left-0 top-0"
           style={{
-            width: `${(W / VISIVEL) * 100}%`,
+            width: `${(W / largura) * 100}%`,
             aspectRatio: `${W} / ${H}`,
             transform: `translate(${(-camera[0] / W) * 100}%, ${(-camera[1] / H) * 100}%)`,
           }}
@@ -394,23 +407,23 @@ export function MundoAberto({
         )}
         {/* ROMA À NOITE: a cidade azul-escura; luz só em volta do gladiador, nos lampiões e na lanterna das rondas */}
         {mundo.noite && (() => {
-          const naTela = (x: number, y: number) => ({ left: `${((x - camera[0]) / VISIVEL) * 100}%`, top: `${((y - camera[1]) / alturaVisivel) * 100}%` });
-          const hx = ((s.x - camera[0]) / VISIVEL) * 100;
+          const naTela = (x: number, y: number) => ({ left: `${((x - camera[0]) / largura) * 100}%`, top: `${((y - camera[1]) / alturaVisivel) * 100}%` });
+          const hx = ((s.x - camera[0]) / largura) * 100;
           const hy = ((s.y - 0.6 - camera[1]) / alturaVisivel) * 100;
-          const visivel = (x: number, y: number) => x > camera[0] - 3 && x < camera[0] + VISIVEL + 3 && y > camera[1] - 3 && y < camera[1] + alturaVisivel + 3;
+          const visivel = (x: number, y: number) => x > camera[0] - 3 && x < camera[0] + largura + 3 && y > camera[1] - 3 && y < camera[1] + alturaVisivel + 3;
           const cone = { cima: 270, baixo: 90, esq: 180, dir: 0 } as const;
           return (
             <>
               <div className="pointer-events-none absolute inset-0 z-[396]" style={{ background: `radial-gradient(circle at ${hx}% ${hy}%, transparent 0, transparent 7%, rgba(8,12,40,0.62) 20%, rgba(4,6,22,0.88) 34%)` }} aria-hidden />
               {(mundo.luzes ?? []).filter(([x, y]) => visivel(x, y)).map(([x, y]) => (
-                <span key={`luz-${x}-${y}`} className="lampiao pointer-events-none absolute z-[397] block aspect-square rounded-full" style={{ ...naTela(x + 0.5, y + 0.5), width: `${(3.4 / VISIVEL) * 100}%`, translate: '-50% -50%', background: 'radial-gradient(circle, #ffd88a99 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }} aria-hidden />
+                <span key={`luz-${x}-${y}`} className="lampiao pointer-events-none absolute z-[397] block aspect-square rounded-full" style={{ ...naTela(x + 0.5, y + 0.5), width: `${(3.4 / largura) * 100}%`, translate: '-50% -50%', background: 'radial-gradient(circle, #ffd88a99 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }} aria-hidden />
               ))}
               {mundo.pessoas
                 .filter((p) => p.inimigo && !s.vistos.includes(p.id) && s.pessoas[p.id] && visivel(s.pessoas[p.id]!.x, s.pessoas[p.id]!.y))
                 .map((p) => {
                   const at = s.pessoas[p.id]!;
                   return (
-                    <span key={`cone-${p.id}`} className="pointer-events-none absolute z-[397] block" style={{ ...naTela(at.x, at.y - 0.5), width: `${(3.2 / VISIVEL) * 100}%`, height: `${(1.6 / alturaVisivel) * 100}%`, translate: '0 -50%', transformOrigin: 'left center', rotate: `${cone[at.dir]}deg`, background: 'linear-gradient(90deg, #fff0a088, #ffd04a22 70%, transparent)', clipPath: 'polygon(0 45%, 100% 0, 100% 100%, 0 55%)', mixBlendMode: 'screen' }} aria-hidden />
+                    <span key={`cone-${p.id}`} className="pointer-events-none absolute z-[397] block" style={{ ...naTela(at.x, at.y - 0.5), width: `${(3.2 / largura) * 100}%`, height: `${(1.6 / alturaVisivel) * 100}%`, translate: '0 -50%', transformOrigin: 'left center', rotate: `${cone[at.dir]}deg`, background: 'linear-gradient(90deg, #fff0a088, #ffd04a22 70%, transparent)', clipPath: 'polygon(0 45%, 100% 0, 100% 100%, 0 55%)', mixBlendMode: 'screen' }} aria-hidden />
                   );
                 })}
               {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((k) => (

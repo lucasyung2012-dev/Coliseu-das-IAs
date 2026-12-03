@@ -120,7 +120,8 @@ export function ChefaoNoMapa({ heroi, antes, depois, onFim, chefe = 'rato-rei' }
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="tela-jogo flex flex-col gap-2">
+      <div className="faixa-jogo flex flex-col gap-2">
       <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{m.objetivo}</p>
       {/* As vidas: o gladiador e o Rato-Rei */}
       <div className="grid grid-cols-2 gap-3 font-pixel text-[8px] sm:text-[10px]">
@@ -133,8 +134,9 @@ export function ChefaoNoMapa({ heroi, antes, depois, onFim, chefe = 'rato-rei' }
           <div className="mt-1 h-2 bg-black/60"><div className="ml-auto h-full bg-[#e04a3a] transition-[width]" style={{ width: `${(c.vida / def.vida) * 100}%` }} /></div>
         </div>
       </div>
+      </div>
       <div className="area-jogo relative flex flex-col gap-2">
-        <div className={`pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-black ${recente?.tipo === 'parede' ? 'tremer-forte' : ''}`} style={{ aspectRatio: `${W} / ${H}`, touchAction: 'none' }}>
+        <div className={`pixel-box mundo-aberto relative w-full select-none proporcao-fixa overflow-hidden bg-black ${recente?.tipo === 'parede' ? 'tremer-forte' : ''}`} style={{ aspectRatio: `${W} / ${H}`, '--prop': W / H, touchAction: 'none' } as CSSProperties}>
           <HudNoQuadro />
           <MapaDesenhado mundo={m} />
           {/* A mira: a linha vermelha piscando até você */}

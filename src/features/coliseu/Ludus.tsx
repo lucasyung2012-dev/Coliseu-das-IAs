@@ -193,7 +193,7 @@ export function Ludus({
     <div className="flex flex-col gap-2">
       {/* O presente (o elmo do Brutus) aparece por cima de tudo até tocar */}
       {ganhou && (
-        <button type="button" onClick={() => setGanhou(null)} className="border-2 border-[#f2c14e] bg-black/90 p-3 text-center">
+        <button type="button" onClick={() => setGanhou(null)} className="aviso-sobre-jogo border-2 border-[#f2c14e] bg-black/90 p-3 text-center">
           <span className="block font-pixel text-[10px] text-[#f2c14e] sm:text-sm">VOCÊ GANHOU: {ganhou === 'elmo-brutus' ? 'O ELMO DAS 99 VITÓRIAS' : ganhou.toUpperCase()}</span>
           <span className="mt-1 block text-xs text-white/80">+20 Vida · +1 Defesa · toque para fechar</span>
         </button>

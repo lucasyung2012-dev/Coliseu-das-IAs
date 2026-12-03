@@ -2346,3 +2346,101 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 .area-jogo { isolation: isolate; }
 body:has([aria-modal='true']:not(:has(.area-jogo))) .area-jogo .controles-jogo { visibility: hidden; pointer-events: none; }
 body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .area-jogo) .controles-jogo { visibility: hidden; pointer-events: none; }
+
+/* TELA CHEIA NO CELULAR E NO IPAD (05/12/2026, o Lucas: "não quero o joystick na parte preta; mesmo na vertical,
+   a melhor interface no celular e no iPad, sem nada fora da tela, sem a rebarba preta em volta").
+   Em toda tela de andar (o mapa aberto, a Roma nova, as fases e os chefões no mapa), em qualquer aparelho de
+   toque e em pé ou deitado:
+   - o jogo ocupa a tela inteira (sem borda, sem faixa preta em volta);
+   - o joystick e o botão de usar ficam POR CIMA do jogo, nos cantos de baixo, longe do entalhe do aparelho;
+   - o objetivo (e, nos chefões, as vidas) fica numa faixa pequena no alto, entre o MENU e o minimapa;
+   - no Ludus, nas ruas e no passeio, o VOLTAR da tela de cima continua por cima do jogo.
+   Os chefões no mapa precisam da arena inteira à vista: ficam do maior tamanho que cabe, no meio. */
+@media (hover: none) and (pointer: coarse) {
+  .tela-jogo { position: fixed; inset: 0; z-index: 50; margin: 0 !important; max-width: none !important; min-height: 0 !important; padding: 0 !important; display: block !important; background: #000; overflow: hidden; }
+  .tela-jogo > :not(.area-jogo):not(.faixa-jogo) { display: none !important; }
+  .tela-jogo > .area-jogo { position: absolute; inset: 0; display: block; }
+  .tela-jogo > .area-jogo > .pixel-box:first-child { position: absolute; inset: 0; width: 100%; height: 100%; aspect-ratio: auto !important; border: 0; border-radius: 0; box-shadow: none; }
+  .tela-jogo > .area-jogo > .proporcao-fixa:first-child { inset: auto; left: 50%; top: 50%; translate: -50% -50%; width: min(100vw, calc(100dvh * var(--prop))); height: auto; aspect-ratio: var(--prop) !important; }
+  .tela-jogo .controles-jogo {
+    position: absolute; z-index: 600; display: flex; align-items: flex-end; justify-content: space-between; gap: 0.75rem;
+    left: max(3%, calc(env(safe-area-inset-left) + 0.5rem)); right: max(3%, calc(env(safe-area-inset-right) + 0.5rem));
+    bottom: max(4%, calc(env(safe-area-inset-bottom) + 0.6rem));
+    pointer-events: none; opacity: 0.85;
+  }
+  .tela-jogo .controles-jogo > * { pointer-events: auto; }
+  .faixa-jogo {
+    position: absolute; z-index: 700; left: 50%; translate: -50% 0; top: max(2.5%, calc(env(safe-area-inset-top) + 0.4rem));
+    width: max-content; max-width: 48%; margin: 0 !important; padding: 0.3rem 0.55rem; border-radius: 3px;
+    background: rgb(0 0 0 / 0.62); text-align: center; line-height: 1.5; font-size: 8px !important; pointer-events: none;
+  }
+  .faixa-jogo p { font-size: 8px !important; }
+  .faixa-jogo:has(.grid) { width: 54%; }
+  .faixa-jogo .grid { gap: 0.5rem; }
+  /* a barra de cima da tela que abriu por cima do mapa (o Ludus, as ruas, o passeio): por cima do jogo */
+  .topo-modal-jogo { position: fixed; z-index: 60; top: max(0.4rem, env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left)); right: max(0.5rem, env(safe-area-inset-right)); pointer-events: none; }
+  .topo-modal-jogo > * { pointer-events: auto; }
+  .topo-modal-jogo > p { background: rgb(0 0 0 / 0.62); padding: 0.3rem 0.5rem; border-radius: 3px; font-size: 8px; }
+  body:has(.topo-modal-jogo) [aria-modal='true'] .faixa-jogo { top: calc(max(0.4rem, env(safe-area-inset-top)) + 2.4rem); }
+  /* o presente do Brutus (o elmo) aparece no meio da tela, por cima do jogo */
+  .aviso-sobre-jogo { position: fixed; z-index: 65; left: 50%; top: 30%; translate: -50% 0; width: min(90vw, 24rem); }
+}
+/* celular deitado (pouca altura): os controles um pouco menores, para sobrar jogo */
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  .tela-jogo .controles-jogo .joystick { width: 7.5rem !important; }
+  .tela-jogo .interagir-roda { width: 4.3rem; height: 4.3rem; }
+}
+
+/* AS CENAS DA HISTÓRIA EM TELA CHEIA (celular e iPad): o cenário enche a tela inteira (ele já corta as
+   sobras sozinho), e os textos e botões da cena ficam por cima dele, sem faixa preta em volta. */
+@media (hover: none) and (pointer: coarse) {
+  .cena-jogo { position: fixed; inset: 0; z-index: 40; background: #000; overflow: hidden; }
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) {
+    position: absolute !important; inset: 0; display: flex !important; flex-direction: column; justify-content: flex-end; gap: 0.4rem !important;
+    padding: max(0.5rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
+    pointer-events: none;
+  }
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > * { pointer-events: auto; position: relative; z-index: 10; }
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :first-child:not(.palco-historia):not(:has(.palco-historia)):not(.arena-acao) {
+    align-self: center; max-width: 64%; padding: 0.3rem 0.55rem; border-radius: 3px; background: rgb(0 0 0 / 0.62); margin-bottom: auto;
+  }
+  /* O texto do filminho fica embaixo, por cima da cena; as faixas pretas de cinema saem */
+  .cena-jogo .palco-historia > .bg-black.h-\[7\%\] { display: none; }
+  .cena-jogo .caixa-cutscene { max-width: 46rem; align-self: center; margin-bottom: 1.4rem; background: rgb(0 0 0 / 0.82); }
+  /* No jogo, o som fica no MENU (o botão solto cobria a fala) */
+  body:has(.cena-jogo) .botao-som { display: none; }
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :first-child:not(.palco-historia):not(:has(.palco-historia)):not(.arena-acao) p { font-size: 8px !important; line-height: 1.5; }
+  /* Quem guarda o palco não pode prender ele (nem os botões que flutuam sobre ele) */
+  .cena-jogo > * :has(.palco-historia) { position: static !important; z-index: auto !important; }
+  .cena-jogo .palco-historia { position: fixed !important; inset: 0; z-index: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; aspect-ratio: auto !important; border: 0; border-radius: 0; box-shadow: none; }
+  .cena-jogo .palco-historia .linha-fala { bottom: calc(var(--folga-baixo, 0px) + max(0.6rem, env(safe-area-inset-bottom))); left: max(0.6rem, env(safe-area-inset-left)); right: max(0.6rem, env(safe-area-inset-right)); max-width: 46rem; margin-inline: auto; }
+  /* Quando há botões embaixo da cena, a fala sobe para não ficar atrás deles */
+  .cena-jogo > :has(> :is(.palco-historia, :has(.palco-historia)) ~ *) { --folga-baixo: 5rem; }
+  .topo-historia { position: fixed; z-index: 45; top: max(0.4rem, env(safe-area-inset-top)); left: max(0.5rem, env(safe-area-inset-left)); right: max(0.5rem, env(safe-area-inset-right)); pointer-events: none; }
+  .topo-historia > * { pointer-events: auto; }
+}
+
+/* As arenas dos chefões têm tamanho fixo (a luta precisa da arena inteira à vista). Em pé no celular,
+   o que sobra em cima e embaixo vira muro de pedra da arena, e não faixa preta. */
+@media (hover: none) and (pointer: coarse) {
+  .tela-jogo:has(> .area-jogo > .proporcao-fixa) {
+    background-color: #2b2320;
+    background-image:
+      linear-gradient(#1b1513 3px, transparent 3px),
+      linear-gradient(90deg, #1b1513 3px, transparent 3px),
+      linear-gradient(90deg, #1b1513 3px, transparent 3px),
+      linear-gradient(180deg, rgb(0 0 0 / 0.35), transparent 30%, transparent 70%, rgb(0 0 0 / 0.45));
+    background-size: 100% 24px, 48px 48px, 48px 48px, 100% 100%;
+    background-position: 0 0, 0 0, 24px 24px, 0 0;
+  }
+  .tela-jogo > .area-jogo > .proporcao-fixa:first-child { box-shadow: 0 0 0 3px #6a5a48, 0 0 0 6px #1b1513, 0 8px 24px rgb(0 0 0 / 0.6); }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  .tela-jogo > .area-jogo > .proporcao-fixa:first-child { top: 44%; }
+}
+
+/* A LUTA DE AÇÃO no celular e no iPad: a arena enche a tela inteira (deitado, sem faixas pretas dos lados).
+   Em pé, o aviso de virar o celular também cobre a tela toda. */
+@media (hover: none) and (pointer: coarse) {
+  .arena-acao { position: fixed !important; inset: 0; z-index: 41; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+}

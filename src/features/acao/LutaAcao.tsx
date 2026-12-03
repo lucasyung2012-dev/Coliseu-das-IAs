@@ -262,6 +262,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   const caiuEm = useRef(new Map<string, number>());
   const [toque, setToque] = useState(false);
   const [emPe, setEmPe] = useState(false);
+  // A forma da arena na tela (altura ÷ largura): 9/16 no computador; no toque ela enche a tela.
+  const arenaRef = useRef<HTMLDivElement>(null);
+  const [proporcao, setProporcao] = useState(9 / 16);
+  useEffect(() => {
+    const el = arenaRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const medir = () => {
+      if (el.clientWidth > 0 && el.clientHeight > 0) setProporcao(Math.min(0.8, el.clientHeight / el.clientWidth));
+    };
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const direcional = useRef<HTMLDivElement>(null);
   const [polegar, setPolegar] = useState(0);
   // Os desenhos de cada inimigo (os mesmos da história).
@@ -280,7 +294,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   useEffect(() => {
     const medir = () => {
       setToque(window.matchMedia('(pointer: coarse)').matches);
-      setEmPe(window.innerHeight > window.innerWidth && window.innerWidth < 700);
+      setEmPe(window.innerHeight > window.innerWidth);
     };
     medir();
     window.addEventListener('resize', medir);
@@ -465,7 +479,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   // no replay e na foto, a câmera vai direto (sem andar devagar): a foto parada precisa enquadrar a cena
   vistaRef.current += (alvoVista - vistaRef.current) * (replay ? 1 : 0.06);
   const vista = vistaRef.current;
-  const VISTA_ALT = (vista * 9) / 16;
+  // a altura que cabe na tela: no celular deitado a arena enche a tela toda (mais larga que 16:9)
+  const VISTA_ALT = vista * proporcao;
   const centro = maisPerto ? h.x * 0.6 + maisPerto.x * 0.4 : h.x + h.dir * 0.8;
   let alvoCam = Math.max(-MARGEM, Math.min(L - vista + MARGEM, centro - vista / 2));
   if (chegando) alvoCam = chegando.x - vista * 0.6;
@@ -695,7 +710,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
-      <div className={`relative overflow-hidden bg-black sm:rounded-lg ${replay ? 'luta-em-replay' : ''}`} style={{ width: historia ? 'min(100%, calc((100dvh - var(--topo-luta, 0px)) * 16 / 9))' : 'min(100%, calc((100dvh - 1.5rem) * 16 / 9))', aspectRatio: '16 / 9' }}>
+      <div ref={arenaRef} className={`arena-acao relative overflow-hidden bg-black sm:rounded-lg ${replay ? 'luta-em-replay' : ''}`} style={{ width: historia ? 'min(100%, calc((100dvh - var(--topo-luta, 0px)) * 16 / 9))' : 'min(100%, calc((100dvh - 1.5rem) * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
           <FundoArena

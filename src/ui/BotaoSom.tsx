@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { alternarSom, tocar, useSomLigado, type NomeSom } from './som';
+import Icone from './pixel/Icones';
 
 /** Botão fixo no canto para ligar e desligar todos os sons. */
 export default function BotaoSom() {
@@ -13,10 +14,11 @@ export default function BotaoSom() {
       }}
       aria-label={ligado ? 'Desligar sons' : 'Ligar sons'}
       aria-pressed={ligado}
-      className="fixed z-40 bg-black/70 px-2 py-1.5 font-pixel text-[10px] text-fg shadow-[0_0_0_2px_rgb(var(--line))] hover:text-accent"
+      className="botao-som fixed z-40 inline-flex items-center gap-1.5 bg-black/70 px-2 py-1.5 font-pixel text-[10px] text-fg shadow-[0_0_0_2px_rgb(var(--line))] hover:text-accent"
       style={{ right: 'max(12px, env(safe-area-inset-right, 0px))', bottom: 'calc(12px + env(safe-area-inset-bottom, 0px))' }}
     >
-      {ligado ? '🔊 SOM' : '🔇 MUDO'}
+      <Icone nome="som" className={`inline-block w-[1.2em] ${ligado ? '' : 'opacity-35'}`} />
+      {ligado ? 'SOM' : 'MUDO'}
     </button>
   );
 }

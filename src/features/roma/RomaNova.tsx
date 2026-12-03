@@ -266,13 +266,23 @@ export default function RomaNova() {
   const esperaAte = useRef<number | null>(null);
 
   const palcoRef = useRef<HTMLDivElement>(null);
+  // Quantos quadradinhos cabem na largura: 16 com a tela deitada; com a tela em pé (o celular na vertical),
+  // 10, para o gladiador e as pessoas não ficarem pequenos demais.
+  const [larguraVisivel, setLarguraVisivel] = useState(VISIVEL);
+  const larguraRef = useRef(larguraVisivel);
+  larguraRef.current = larguraVisivel;
   const [alturaVisivel, setAlturaVisivel] = useState(VISIVEL * 0.62);
   const alturaRef = useRef(alturaVisivel);
   alturaRef.current = alturaVisivel;
   useEffect(() => {
     const el = palcoRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const medir = () => el.clientWidth > 0 && setAlturaVisivel((el.clientHeight / el.clientWidth) * VISIVEL);
+    const medir = () => {
+      if (el.clientWidth <= 0) return;
+      const larg = el.clientHeight > el.clientWidth * 1.1 ? 10 : VISIVEL;
+      setLarguraVisivel(larg);
+      setAlturaVisivel((el.clientHeight / el.clientWidth) * larg);
+    };
     medir();
     const ro2 = new ResizeObserver(medir);
     ro2.observe(el);
@@ -309,7 +319,7 @@ export default function RomaNova() {
       const [w, h] = tamanhoDo(ro, novo.andar);
       const alturaTela = alturaRef.current;
       const centro = (tam: number, vis: number, alvo: number) => (tam <= vis ? (tam - vis) / 2 : Math.max(0, Math.min(tam - vis, alvo)));
-      const alvoX = centro(w, VISIVEL, novo.x - VISIVEL / 2);
+      const alvoX = centro(w, larguraRef.current, novo.x - larguraRef.current / 2);
       const alvoY = centro(h, alturaTela, novo.y - 0.6 - alturaTela / 2);
       const pula = andarAnterior.current !== novo.andar;
       andarAnterior.current = novo.andar;
@@ -397,14 +407,14 @@ export default function RomaNova() {
   const rotulo = rotuloDe(alvo);
   const [w, h] = tamanhoDo(ro, s.andar);
   const emMundo = (x: number, y: number): CSSProperties => ({ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` });
-  const naTela = (x: number, y: number) => ({ x: ((x - camera[0]) / VISIVEL) * 100, y: ((y - camera[1]) / alturaVisivel) * 100 });
-  const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 && x0 < camera[0] + VISIVEL + 1 && y1 > camera[1] - 1 && y0 < camera[1] + alturaVisivel + 1;
+  const naTela = (x: number, y: number) => ({ x: ((x - camera[0]) / larguraVisivel) * 100, y: ((y - camera[1]) / alturaVisivel) * 100 });
+  const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 && x0 < camera[0] + larguraVisivel + 1 && y1 > camera[1] - 1 && y0 < camera[1] + alturaVisivel + 1;
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaAgora = useMemo(
     () => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala, ro.passagens.filter((g) => g.b.andar === `sala:${sala.id}`).map((g) => g.b)) : null),
     [sala, ro],
   );
-  const pedacos = pedacosVisiveis(camera[0], camera[1], VISIVEL, alturaVisivel, w, h);
+  const pedacos = pedacosVisiveis(camera[0], camera[1], larguraVisivel, alturaVisivel, w, h);
   const dentro = dentroDe(ro, s);
   const escondido = atrasDe(ro, s) ?? atrasDeEnfeite(ro, s);
   const naRua = s.andar === 'rua' || s.andar === 'telhado';
@@ -429,11 +439,11 @@ export default function RomaNova() {
   );
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum, a Subura e o Coliseu</p>
+    <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
+      <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum, a Subura e o Coliseu</p>
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
-          <div className="absolute left-0 top-0" style={{ width: `${(w / VISIVEL) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
+          <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
             {/* A RUA (e, de cima dos telhados, a rua lá embaixo mais escura) */}
             {naRua && (
               <>
@@ -563,7 +573,7 @@ export default function RomaNova() {
                   <span
                     key={`luz-${x}-${y}`}
                     className="lampiao pointer-events-none absolute z-[397] block aspect-square rounded-full"
-                    style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${(4.2 / VISIVEL) * 100}%`, translate: '-50% -50%', opacity: luz.noite, background: 'radial-gradient(circle, #ffd88aaa 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }}
+                    style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${(4.2 / larguraVisivel) * 100}%`, translate: '-50% -50%', opacity: luz.noite, background: 'radial-gradient(circle, #ffd88aaa 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }}
                     aria-hidden
                   />
                 );

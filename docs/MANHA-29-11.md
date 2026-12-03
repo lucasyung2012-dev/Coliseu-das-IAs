@@ -460,3 +460,13 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
   - enquanto uma tela está aberta por cima, os controles do jogo de baixo somem;
   - os controles da própria tela aberta (o Ludus, por exemplo) continuam funcionando.
 - **Conferido no navegador** com o tamanho do iPad: antes, o joystick de baixo ficava por cima da tela aberta; agora não fica.
+
+## Tela cheia no celular e no iPad
+
+- No toque (celular e iPad), o jogo agora ocupa a tela inteira, em pé e deitado, sem a faixa preta em volta. Os controles (joystick, INTERAGIR, botões dos desafios) ficam por cima do jogo.
+- Roma, os mapas da história e as fases: em pé, o mapa mostra menos ladrilhos de largura para encher a tela de cima a baixo. Um mapa menor que a tela fica no meio.
+- Cenas da história (filminhos, conversas, desafios, escolhas): o cenário enche a tela, e o texto do objetivo e os botões ficam por cima. A fala sobe quando há botões embaixo. As faixas pretas de cinema saem no toque.
+- Chefões com arena fixa: a arena fica inteira à vista. Em pé, o espaço que sobra vira um muro de pedra, não preto.
+- Luta de ação: deitada, a arena enche a tela toda. Em pé, o aviso "VIRE O CELULAR" cobre a tela inteira (também no iPad em pé).
+- O botão SOM some durante o jogo no toque (o som continua no MENU) e trocou o emoji pelo ícone em pixel.
+- O portão do Ludus ficou mais baixo e o gladiador passa por trás dele.
