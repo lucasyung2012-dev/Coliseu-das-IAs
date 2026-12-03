@@ -12,6 +12,14 @@
  *  - O BARRIL (3ª parte) faz o guarda correr atrás dele nas duas vagas seguintes.
  * A ronda do guarda é sorteada a cada noite (semente opcional para os testes), e cada plano que
  * falha custa uma hora: à meia-noite, a noite recomeça do começo. Chutar não dá tempo.
+ *
+ * (rodada 4) Mais o que pensar, tudo desenhado nas fichas (nada se aprende só errando):
+ *  - O BALDE apaga as lanternas só por BALDE_DURA vagas: o acendedor passa e acende de novo. O carvão
+ *    tem que sair nessa janela (a linha do tempo mostra as vagas escuras).
+ *  - Parte 2: a BÚSSOLA (a gaivota do Octavius) leva o recado ao Marco para ABRIR O PORÃO: ela vai
+ *    ANTES do carvão (ela voa por cima do guarda), e ocupa uma vaga.
+ *  - Parte 3: a corrente só baixa com o leme amarrado; a Bússola avisa o Marco que o mar abriu.
+ *  - Cada parte diz, em `antes`, o que cada ficha precisa (as fichas desenham isso).
  */
 
 export type Ferramenta = 'chave' | 'gota' | 'saco' | 'ave' | 'barril' | 'corrente' | 'corda';
@@ -43,6 +51,8 @@ export const LUGARES: Record<Ponto | 'cais', { x: number; y: number }> = {
 export interface Rodada {
   ferramentas: Ferramenta[];
   vagas: number;
+  /** o que cada ferramenta precisa já feito antes (as fichas desenham isso) */
+  antes: Partial<Record<Ferramenta, Ferramenta[]>>;
   /** onde o guarda está em cada vaga (null = longe, no fim do cais) */
   guarda: (Ponto | null)[];
 }
@@ -52,6 +62,14 @@ export const HORA_INICIO = 21;
 export const MEIA_NOITE = 24;
 /** quantas vagas o barril tira o guarda do caminho (as seguintes) */
 export const BARRIL_DURA = 1;
+/** quantas vagas as lanternas ficam apagadas depois do balde (as seguintes) */
+export const BALDE_DURA = 2;
+
+/** As vagas em que as lanternas estão apagadas (depois do balde, por BALDE_DURA vagas). */
+export function apagadasEm(plano: Plano, v: number) {
+  const b = plano.indexOf('gota');
+  return b >= 0 && v > b && v <= b + BALDE_DURA;
+}
 
 /** Onde o guarda está na vaga v, com o plano (o barril o leva para longe). */
 export function guardaEm(r: Rodada, plano: Plano, v: number): Ponto | null {
@@ -76,13 +94,12 @@ export function executar(r: Rodada, plano: Plano): { ok: boolean; passos: Passo[
     if (!f) continue;
     let falha: Falha | undefined;
     const alvo = ALVO[f];
+    const precisa = r.antes[f] ?? [];
     if (alvo && f !== 'ave' && guardaEm(r, plano, v) === alvo) falha = 'guarda';
-    else if (f === 'saco' && !feito.has('chave')) falha = 'trancado';
-    else if (f === 'saco' && !feito.has('gota')) falha = 'luz';
-    else if (f === 'ave' && r.ferramentas.includes('saco') && !feito.has('saco')) falha = 'cedo';
-    // baixar a corrente com o navio de guerra solto: ele sai atrás do Esperança
-    else if (f === 'corrente' && r.ferramentas.includes('corda') && !feito.has('corda')) falha = 'cedo';
-    else if (f === 'ave' && r.ferramentas.includes('corrente') && !feito.has('corrente')) falha = 'cedo';
+    else if (precisa.includes('chave') && !feito.has('chave')) falha = 'trancado';
+    // o carvão passa pelas lanternas: só com elas apagadas AGORA (o balde dura BALDE_DURA vagas)
+    else if (precisa.includes('gota') && !apagadasEm(plano, v)) falha = 'luz';
+    else if (precisa.some((x) => !feito.has(x))) falha = 'cedo';
     passos.push({ vaga: v, f, ok: !falha, falha });
     if (falha) return { ok: false, passos };
     feito.add(f);
@@ -123,13 +140,14 @@ function sorteio(semente: number) {
 }
 
 /** As três partes do plano: cada uma com mais vagas e uma coisa nova. */
-const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]; maxSol: number }[] = [
-  { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3 },
-  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 4 },
-  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, ronda: ['guincho', 'guincho', 'navio'], maxSol: 4 },
+const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]; maxSol: number; antes: Rodada['antes'] }[] = [
+  // 1: a chave e o balde antes do carvão (e o carvão enquanto as lanternas estão apagadas)
+  { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3, antes: { saco: ['chave', 'gota'] } },
+  // 2: a Bússola avisa o Marco para abrir o porão ANTES do carvão chegar
+  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 4, antes: { saco: ['chave', 'gota', 'ave'] } },
+  // 3: o barril tira o guarda do guincho; a corrente só com o leme amarrado; a Bússola avisa o Marco
+  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, ronda: ['guincho', 'guincho', 'navio'], maxSol: 4, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
-export const PARTES = MOLDE.length;
-
 /**
  * Monta a parte n do plano com uma ronda sorteada: tem que ter solução, mas poucas, e o jeito
  * "óbvio" (as ferramentas na ordem da bandeja, uma em cada vaga) não pode funcionar.
@@ -142,7 +160,7 @@ export function montarRodada(n: number, semente = Math.floor(Math.random() * 1e9
     const guarda = Array.from({ length: m.vagas }, () => m.ronda[Math.floor(r() * m.ronda.length)]!);
     // o guarda anda: não fica no mesmo lugar duas vagas seguidas (menos no guincho)
     if (guarda.some((g, k) => k > 0 && g && g === guarda[k - 1] && g !== 'guincho')) continue;
-    const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda };
+    const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda, antes: m.antes };
     const sol = solucoes(rod);
     if (!sol.length || sol.length > m.maxSol) continue;
     const obvio: Plano = Array.from({ length: m.vagas }, (_, k) => m.ferramentas[k] ?? null);
@@ -152,5 +170,5 @@ export function montarRodada(n: number, semente = Math.floor(Math.random() * 1e9
   }
   if (melhor) return melhor;
   // (nunca deveria chegar aqui) uma ronda que sempre tem solução
-  return { ferramentas: m.ferramentas, vagas: m.vagas, guarda: Array.from({ length: m.vagas }, () => null) };
+  return { ferramentas: m.ferramentas, vagas: m.vagas, guarda: Array.from({ length: m.vagas }, () => null), antes: m.antes };
 }
