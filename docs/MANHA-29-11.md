@@ -310,6 +310,28 @@ Pedidos do Lucas depois de ver o Lote 1:
   - por baixo, o mapa dos túneis; numa sala, a sala inteira.
 - Para conferir uma hora direto: `#/roma-nova?hora=noite`.
 
-## A Roma nova, Lote 2: em andamento (03/12/2026)
+## A Roma nova, Lote 2: o Fórum e a Via Sacra (03/12/2026)
 
-O Fórum e a Via Sacra estão sendo montados no lugar do bairro de teste. Teste de envio feito pelo celular: o GitHub está conectado.
+O bairro de teste saiu e entrou o Fórum de verdade (o mapa fica em `src/game/roma/criarRoma.ts`). Aberto para todo mundo pelo link "EM OBRAS: A ROMA NOVA (O FÓRUM E A VIA SACRA)".
+
+- **A praça:** mármore, um degrau acima da rua. No meio, a estátua do Censor com um olho na testa; em volta dela, o mosaico do olho no chão (só dá para ver a forma inteira de cima ou no minimapa). O palanque das proclamações tem faixas com o olho. Há bancos para esperar a hora.
+- **Os prédios grandes, cada um com o seu desenho:**
+  - Cúria do Senado: tem sala própria, com as bancadas vazias, a cadeira do Censor e a Vitória coberta com um pano.
+  - Basílica Júlia: dá para entrar e ver os cambistas, e uma escada sobe para o telhado, onde a pintora de estrelas trabalha.
+  - Templo da Concórdia: dá para entrar; dentro está a estátua das mãos dadas.
+  - Templo de Vesta: redondo, com a fumaça do fogo que nunca apaga.
+- **O porão do Fórum:** uma escada na praça desce até ele. Lá estão:
+  - os caixotes de livros recolhidos;
+  - o caderno com a letra da Lívia;
+  - um túnel tapado com tijolos novos, para o lado do Coliseu;
+  - o Sargento Décio, de guarda.
+- **A Via Sacra:**
+  - as lajes grandes de basalto, com os sulcos das rodas;
+  - as lojas, cada uma com a sua cara: lamparinas, livraria fechada, perfumaria, vinhos (dá para entrar), fundição, escribas e tinturaria;
+  - o Arco da Resposta Única (passa por baixo dele);
+  - a carroça quebrada com a cabeça do Censor;
+  - a barricada para a Subura.
+- **As pessoas:** 14, cada uma com nome, jeito de andar e falas próprias (todas são rascunho).
+- **De noite:** os lampiões, as lanternas da loja de lamparinas e o fogo de Vesta acendem.
+- **No celular:** roda a 60 quadros por segundo.
+- **Testes:** os da Roma nova foram refeitos para o Fórum: passar atrás, entrar nos prédios pequenos, a Cúria, o porão, o telhado, a estátua e o arco.

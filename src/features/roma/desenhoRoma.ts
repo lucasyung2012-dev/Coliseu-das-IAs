@@ -67,24 +67,75 @@ function marmore(c: Ctx, X: number, Y: number, x: number, y: number) {
     r(c, X, Y, PX, 1, '#bdb39f');
     r(c, X + 1, Y + 1, PX - 2, 1, tom(base, 0.35));
   }
-  // O MOSAICO EM VOLTA DA FONTE: um anel fino de pedra escura e, nele, as três estrelas
-  const dx = x + 0.5 - 100;
-  const dy = y + 0.5 - 65;
-  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) return;
+  // O MOSAICO DO OLHO em volta da estátua do Censor: a amêndoa do olho em pedra escura, a íris em
+  // volta da estátua e os cílios. De perto parece só um desenho; do telhado, é um olho olhando o céu.
+  const dx = x + 0.5 - OLHO[0];
+  const dy = y + 0.5 - OLHO[1];
+  if (Math.abs(dx) > 9 || Math.abs(dy) > 5) return;
   for (let j = 0; j < PX; j++) {
     for (let i = 0; i < PX; i++) {
       const px = dx + (i - 7.5) / PX;
       const py = dy + (j - 7.5) / PX;
+      const borda = 3.6 * (1 - (px / 8) ** 2);
       const d = Math.hypot(px, py);
-      if (d > 2.9 && d < 3.02) r(c, X + i, Y + j, 1, 1, '#8a7c66');
-      for (let k = 0; k < 3; k++) {
-        const ang = (-Math.PI / 2) + (k * 2 * Math.PI) / 3;
-        const sx = px - Math.cos(ang) * 3.45;
-        const sy = py - Math.sin(ang) * 3.45;
-        // uma estrela de quatro pontas pequena
-        if ((Math.abs(sx) < 0.06 && Math.abs(sy) < 0.32) || (Math.abs(sy) < 0.06 && Math.abs(sx) < 0.32) || Math.abs(sx) + Math.abs(sy) < 0.14) r(c, X + i, Y + j, 1, 1, '#b8862a');
-      }
+      if (Math.abs(px) < 8 && Math.abs(Math.abs(py) - borda) < 0.04) r(c, X + i, Y + j, 1, 1, '#a49882');
+      else if (d > 2.6 && d < 3.05 && Math.abs(py) < borda) r(c, X + i, Y + j, 1, 1, (Math.floor(Math.atan2(py, px) * 8) & 1) ? '#d6cab2' : '#cdbfa4');
     }
+  }
+}
+
+/** O centro do olho no chão da praça (é onde fica a estátua do Censor). */
+const OLHO: [number, number] = [93, 69];
+
+function basalto(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // A VIA SACRA: lajes grandes de basalto, cada uma de um comprimento (de um a três quadradinhos), com
+  // as juntas tortas, os cantos gastos e os sulcos que as rodas cavaram em séculos
+  const junta = (k: number) => k <= 113 || sorte(k, y, 1) < 0.45;
+  let inicio = x;
+  while (!junta(inicio) && inicio > x - 3) inicio--;
+  const cor = escolhe(['#5a5850', '#55534a', '#615e55', '#4f4d46', '#5c5a52'], sorte(inicio, y, 8));
+  r(c, X, Y, PX, PX, cor);
+  const fundo = '#34322d';
+  const torto = Math.floor(sorte(inicio, y, 2) * 3) - 1;
+  r(c, X, Y, PX, 1, fundo); // a junta de cima
+  r(c, X, Y + 1, PX, 1, tom(cor, 0.14)); // o brilho da beirada
+  if (junta(x)) {
+    r(c, X, Y, 1, 8, fundo);
+    r(c, X + 1 + torto, Y + 8, 1, 8, fundo);
+    r(c, X + 1, Y + 1, 1, 2, fundo); // o canto gasto
+  }
+  if (junta(x + 1)) r(c, X + 14, Y + 13, 2, 3, tom(cor, -0.15));
+  // os sulcos das rodas, contínuos ao longo da rua
+  if (y === 67 || y === 69) {
+    r(c, X, Y + 7, PX, 2, tom(cor, -0.18));
+    r(c, X, Y + 9, PX, 1, tom(cor, 0.08));
+  }
+}
+
+function escadaria(c: Ctx, X: number, Y: number, y: number) {
+  // A ESCADA QUE DESCE PARA O PORÃO: cada degrau mais escuro que o de cima, até sumir no escuro
+  const fundo = y === 76 ? 1 : 0;
+  for (let k = 0; k < 4; k++) {
+    const t = fundo * 4 + k;
+    r(c, X, Y + k * 4, PX, 4, tom('#a89c84', -0.12 * t));
+    r(c, X, Y + k * 4, PX, 1, tom('#c8bca4', -0.12 * t));
+  }
+  if (fundo) r(c, X, Y + 8, PX, 8, 'rgba(8,6,4,0.6)');
+}
+
+function mureta(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  // a grade baixa de mármore em volta da escada: o corrimão em cima e os balaústres
+  marmore(c, X, Y, x, y);
+  const lado = ladrilho(ro, 'rua', x, y + 1) === RUA.MURETA;
+  if (lado) {
+    r(c, X + 5, Y, 6, PX, '#f2ece0');
+    r(c, X + 5, Y, 1, PX, '#fffaf0');
+    r(c, X + 10, Y, 1, PX, '#b8ae98');
+  } else {
+    r(c, X, Y + 4, PX, 4, '#f2ece0');
+    r(c, X, Y + 4, PX, 1, '#fffaf0');
+    for (let k = 0; k < 4; k++) r(c, X + 1 + k * 4, Y + 8, 2, 6, '#e0d8c8');
+    r(c, X, Y + 14, PX, 2, '#9a907c');
   }
 }
 
@@ -92,7 +143,8 @@ function degrau(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
   // o degrau da praça: pedra clara em cima e a face que desce para a rua com sombra
   r(c, X, Y, PX, PX, '#d6cdb8');
   r(c, X, Y, PX, 1, '#ebe3d2');
-  const rua = (dx: number, dy: number) => ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.MARMORE && ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.DEGRAU && ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.FONTE;
+  const PRACA = new Set<number>([RUA.MARMORE, RUA.DEGRAU, RUA.FONTE, RUA.COLUNA, RUA.ARVORE, RUA.BANCO, RUA.BANCA, RUA.MURETA, RUA.ESCADARIA]);
+  const rua = (dx: number, dy: number) => !PRACA.has(ladrilho(ro, 'rua', x + dx, y + dy));
   if (rua(0, 1)) {
     r(c, X, Y + 9, PX, 7, '#a89e88');
     r(c, X, Y + 9, PX, 1, '#f2ebdc');
@@ -202,7 +254,7 @@ function chaoEmVolta(ro: Roma, x: number, y: number): number {
   const conta = new Map<number, number>();
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]] as const) {
     const t = ladrilho(ro, 'rua', x + dx, y + dy);
-    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU) conta.set(t, (conta.get(t) ?? 0) + 1);
+    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO) conta.set(t, (conta.get(t) ?? 0) + 1);
   }
   let melhor: number = RUA.PEDRA;
   let n = 0;
@@ -229,7 +281,14 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
       grama(c, X, Y, x, y);
       return bordaDoJardim(c, ro, X, Y, x, y);
     case RUA.MADEIRA:
-      return madeira(c, X, Y, x, y);
+      // o chão de dentro: tábuas na loja de vinhos, mármore nos templos e na Basílica
+      return ro.predios.some((p) => p.tipo === 'pequeno' && p.jeito !== 'vinhos' && x >= p.x && x < p.x + p.w && y >= p.y && y < p.y + p.h) ? marmore(c, X, Y, x, y) : madeira(c, X, Y, x, y);
+    case RUA.BASALTO:
+      return basalto(c, X, Y, x, y);
+    case RUA.ESCADARIA:
+      return escadaria(c, X, Y, y);
+    case RUA.MURETA:
+      return mureta(c, ro, X, Y, x, y);
     case RUA.MURO:
       return muro(c, X, Y, x, y, !SEM_FACE.has(ladrilho(ro, 'rua', x, y + 1)));
     case RUA.BUEIRO:
@@ -239,7 +298,8 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
     case RUA.MOVEL: {
       const m = ro.moveis.find((k) => k.x === x && k.y === y);
       if (!m) return chaoRua(c, ro, chaoEmVolta(ro, x, y), X, Y, x, y);
-      madeira(c, X, Y, x, y);
+      if (m.tipo === 'coluna-interna' || m.tipo === 'altar' || m.tipo === 'estatua-maos' || m.tipo === 'mesa-cambio') marmore(c, X, Y, x, y);
+      else madeira(c, X, Y, x, y);
       return movelDaCasa(c, m.tipo, X, Y);
     }
     default:
@@ -269,6 +329,36 @@ function movelDaCasa(c: Ctx, tipo: Roma['moveis'][number]['tipo'], X: number, Y:
     r(c, X + 9, Y + 5, 4, 3, '#d8d0b8');
     r(c, X + 10, Y + 6, 1, 1, '#3a4a20');
     r(c, X + 11, Y + 6, 1, 1, '#3a4a20');
+  } else if (tipo === 'mesa-cambio') {
+    // a mesa do cambista: pano verde, pilhas de moedas de cores diferentes e a balança
+    r(c, X, Y + 3, PX, 10, '#5a3418');
+    r(c, X, Y + 3, PX, 8, '#2e5a3a');
+    r(c, X, Y + 3, PX, 1, '#4a7a52');
+    for (let k = 0; k < 4; k++) r(c, X + 2 + k * 3, Y + 6 - (k % 2), 2, 3 + (k % 2), escolhe(['#d8b040', '#c0c0c8', '#b87a40'], k / 3));
+    r(c, X + 13, Y + 4, 1, 5, '#8a7a4a');
+    r(c, X + 11, Y + 4, 5, 1, '#8a7a4a');
+  } else if (tipo === 'coluna-interna') {
+    // a coluna vista de cima, de dentro: a base quadrada e o fuste redondo
+    r(c, X + 1, Y + 1, 14, 14, '#bdb29e');
+    r(c, X + 3, Y + 3, 10, 10, '#ece4d4');
+    r(c, X + 4, Y + 4, 8, 8, '#f6f0e4');
+    r(c, X + 5, Y + 11, 7, 2, '#c8bea8');
+  } else if (tipo === 'altar') {
+    // o altar de pedra com a chama pequena e as cinzas
+    r(c, X + 1, Y + 4, 14, 11, '#d8cfbc');
+    r(c, X + 1, Y + 4, 14, 2, '#ece4d2');
+    r(c, X + 2, Y + 12, 12, 1, '#a89e88');
+    r(c, X + 5, Y + 6, 6, 4, '#6a6258');
+    r(c, X + 6, Y + 3, 4, 4, '#f2a03a');
+    r(c, X + 7, Y + 1, 2, 3, '#f8e070');
+  } else if (tipo === 'estatua-maos') {
+    // A CONCÓRDIA: a estátua de duas pessoas de mãos dadas (de bronze, verde de tempo)
+    r(c, X - 1, Y + 10, 18, 6, '#c8bea8');
+    r(c, X + 2, Y - 10, 5, 20, '#5f8a76');
+    r(c, X + 9, Y - 10, 5, 20, '#527a68');
+    r(c, X + 3, Y - 14, 4, 4, '#6f9a86');
+    r(c, X + 9, Y - 14, 4, 4, '#628a78');
+    r(c, X + 6, Y - 4, 4, 2, '#8ab09c'); // as mãos dadas, polidas de tanta gente tocar
   } else {
     r(c, X + 1, Y + 6, 14, 4, '#7a4a24');
     r(c, X + 1, Y + 6, 14, 1, '#9a6a3a');
@@ -348,61 +438,57 @@ export function pintarPedaco(c: Ctx, ro: Roma, andar: 'rua' | 'telhado' | 'baixo
 // ------------------------------------------------------------------ os prédios
 
 function telhas(c: Ctx, p: Predio, w: number, h: number) {
-  const ardosia = p.jeito === 'salao';
+  // o bronze do templo é de chapas com rebite (verde de tempo); o resto, telha de barro
+  const bronze = p.jeito === 'concordia' || p.jeito === 'vesta';
   for (let y = 0; y < h; y += 4) {
     for (let x = -((y / 4) % 2) * 3; x < w; x += 6) {
-      const cor = tom(p.telhado, (sorte(x, y, p.x) - 0.5) * 0.22);
+      const cor = tom(p.telhado, (sorte(x, y, p.x) - 0.5) * (bronze ? 0.12 : 0.22));
       r(c, Math.max(0, x), y, Math.min(6, w - x), 4, cor);
       r(c, Math.max(0, x), y + 3, Math.min(6, w - x), 1, tom(p.telhado, -0.35));
-      if (!ardosia) r(c, Math.max(0, x) + 1, y, 1, 3, tom(p.telhado, 0.25));
+      if (!bronze) r(c, Math.max(0, x) + 1, y, 1, 3, tom(p.telhado, 0.25));
+      else if (sorte(x, y, 3) < 0.3) r(c, Math.max(0, x) + 2, y + 1, 1, 1, '#9ac0aa');
     }
   }
   r(c, 0, 0, w, 2, tom(p.telhado, -0.45)); // a cumeeira lá atrás
   r(c, 0, h - 2, w, 2, tom(p.telhado, -0.5)); // a beirada que faz sombra na parede
-  // musgo e uma telha quebrada aqui e ali
-  for (let k = 0; k < 3; k++) if (sorte(p.x, p.y, k) < 0.5) r(c, Math.floor(sorte(p.x, k, 1) * (w - 4)), Math.floor(sorte(p.y, k, 2) * (h - 6)) + 2, 3, 2, ardosia ? '#4a5a5a' : '#5a6a38');
+  for (let k = 0; k < 3; k++) if (sorte(p.x, p.y, k) < 0.5) r(c, Math.floor(sorte(p.x, k, 1) * (w - 4)), Math.floor(sorte(p.y, k, 2) * (h - 6)) + 2, 3, 2, bronze ? '#3e6a58' : '#5a6a38');
 }
 
 function janela(c: Ctx, x: number, y: number, p: Predio, k: number) {
-  const tapada = p.jeito === 'vazio' || (p.jeito === 'remendado' && k === 1);
+  const tapada = p.jeito === 'livreiro';
   r(c, x - 1, y - 1, 8, 10, tom(p.parede, -0.3));
   r(c, x, y, 6, 8, tapada ? '#6a4a2a' : '#1e1a22');
   if (tapada) {
-    r(c, x, y + 2, 6, 1, '#3a2410');
-    r(c, x, y + 5, 6, 1, '#3a2410');
+    // a livraria fechada: tábuas pregadas por cima das venezianas
+    r(c, x - 2, y + 2, 10, 2, '#8a6a40');
+    r(c, x - 2, y + 5, 10, 2, '#7a5a34');
     return;
   }
-  r(c, x + 2, y + 1, 2, 2, '#3a3448'); // um reflexo fraco
-  // as venezianas de madeira, abertas
+  r(c, x + 2, y + 1, 2, 2, '#3a3448');
   r(c, x - 3, y, 2, 8, '#5a3a1e');
   r(c, x + 7, y, 2, 8, '#5a3a1e');
-  if (p.jeito === 'flores') {
-    r(c, x - 1, y + 8, 8, 3, '#7a4a28');
-    for (let f = 0; f < 4; f++) r(c, x + f * 2, y + 6 + (f % 2), 2, 2, escolhe(['#e85a6a', '#f4d04a', '#e88ac0', '#f0f0f0'], sorte(p.x + k, f, 4)));
-  }
-  if (p.jeito === 'tecelao') r(c, x - 1, y + 8, 8, 6, escolhe(['#3a6ab4', '#c84a3a', '#e8b83a', '#4a9a5a'], sorte(p.x, k, 9))); // um pano secando
-  if (p.jeito === 'padeiro' && k === 0) {
-    r(c, x + 1, y + 5, 2, 2, '#d89a4a');
-    r(c, x + 3, y + 5, 3, 2, '#c8823a');
-  }
+  if (p.jeito === 'tecelao') r(c, x - 1, y + 8, 8, 6, escolhe(['#3a6ab4', '#c84a3a', '#e8b83a', '#4a9a5a'], sorte(p.x, k, 9)));
+  if (p.jeito === 'perfumista') for (let f = 0; f < 3; f++) r(c, x + f * 2, y + 5, 1, 3, escolhe(['#c060c0', '#60a0e0', '#e0a040', '#e06080'], sorte(p.x + k, f, 4)));
+  if (p.jeito === 'escriba') r(c, x + 1, y + 4, 4, 3, '#e8dcc0'); // alguém copiando na janela
 }
 
 function porta(c: Ctx, x: number, y: number, p: Predio, aberta: boolean) {
-  const alta = p.tipo === 'grande' ? 26 : 22;
+  const alta = 22;
   r(c, x - 1, y - alta - 1, PX + 2, alta + 1, tom(p.parede, -0.4));
   r(c, x + 1, y - alta, PX - 2, alta, aberta ? '#140e0a' : '#5a3418');
   if (!aberta) {
     for (let k = 0; k < 3; k++) r(c, x + 3 + k * 4, y - alta, 1, alta, '#3a2010');
     r(c, x + 11, y - alta / 2, 2, 2, '#c8a040');
-  } else {
-    r(c, x + 1, y - 6, PX - 2, 6, 'rgba(255,200,120,0.25)'); // a luz que escapa de dentro
-  }
-  if (p.jeito === 'vazio') {
-    // tábuas pregadas em X: ninguém entra aqui
+  } else r(c, x + 1, y - 6, PX - 2, 6, 'rgba(255,200,120,0.25)');
+  if (p.jeito === 'livreiro') {
     for (let k = 0; k < alta - 2; k++) {
       r(c, x + 2 + Math.floor((k * 11) / alta), y - alta + 1 + k, 2, 1, '#8a6a40');
       r(c, x + 12 - Math.floor((k * 11) / alta), y - alta + 1 + k, 2, 1, '#8a6a40');
     }
+    r(c, x + 4, y - 15, 8, 7, '#f0e8d0'); // o aviso
+    r(c, x + 5, y - 13, 6, 1, '#4a3a2a');
+    r(c, x + 5, y - 11, 4, 1, '#4a3a2a');
+    r(c, x + 7, y - 9, 2, 2, '#b83a2a'); // o selo do Censor
   }
 }
 
@@ -412,16 +498,20 @@ export function pintarPredio(c: Ctx, p: Predio) {
   const total = (p.h + p.alto) * PX;
   const fachadaY = total - FACHADA * PX;
   c.clearRect(0, 0, w, total);
-  if (p.jeito === 'salao') return pintarSalao(c, p, w, total, fachadaY);
+  if (p.jeito === 'senado') return pintarCuria(c, p, w, total);
+  if (p.jeito === 'concordia') return pintarConcordia(c, p, w, total);
+  if (p.jeito === 'basilica') return pintarBasilica(c, p, w, total, fachadaY);
+  if (p.jeito === 'vesta') return pintarVesta(c, p, w, total);
   telhas(c, p, w, fachadaY);
   // a fachada: reboco com manchas, tijolos aparecendo onde caiu o reboco e a barra suja embaixo
   r(c, 0, fachadaY, w, FACHADA * PX, p.parede);
   for (let k = 0; k < 12; k++) r(c, Math.floor(sorte(p.x, k, 3) * (w - 3)), fachadaY + 3 + Math.floor(sorte(p.y, k, 5) * 22), 3, 2, tom(p.parede, -0.08));
-  const tijolos = Math.floor(sorte(p.x, p.y, 7) * (w - 16));
-  for (let k = 0; k < 3; k++) r(c, tijolos + (k % 2) * 3, fachadaY + 6 + k * 3, 9, 2, '#a05a3a');
+  if (p.jeito !== 'perfumista' && p.jeito !== 'escriba') {
+    const tijolos = Math.floor(sorte(p.x, p.y, 7) * (w - 16));
+    for (let k = 0; k < 3; k++) r(c, tijolos + (k % 2) * 3, fachadaY + 6 + k * 3, 9, 2, '#a05a3a');
+  }
   r(c, 0, total - 4, w, 4, tom(p.parede, -0.3));
   r(c, 0, fachadaY, w, 2, 'rgba(0,0,0,0.35)');
-  // janelas (fugindo da porta) e a porta
   const portaX = (p.porta !== undefined ? p.porta - p.x : Math.floor(p.w / 2)) * PX;
   let k = 0;
   for (let jx = 6; jx < w - 10; jx += 22) {
@@ -429,89 +519,276 @@ export function pintarPredio(c: Ctx, p: Predio) {
     janela(c, jx, fachadaY + 6, p, k++);
   }
   porta(c, portaX, total - 2, p, p.tipo === 'pequeno');
-  // o que só este prédio tem
-  if (p.jeito === 'sapateiro') {
-    for (let b = 0; b < 2; b++) {
-      r(c, portaX + 18 + b * 5, fachadaY + 4, 1, 6, '#3a2a1a');
-      r(c, portaX + 16 + b * 5, fachadaY + 10, 4, 6, '#6a3a1a');
-      r(c, portaX + 16 + b * 5, fachadaY + 14, 6, 2, '#4a2410');
+  jeitoDaLoja(c, p, w, total, fachadaY, portaX);
+}
+
+/** O que só cada loja tem na frente. */
+function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: number, portaX: number) {
+  const chamine = (cx: number, brasa: boolean) => {
+    r(c, cx, 2, 8, 12, '#7a5040');
+    r(c, cx - 1, 1, 10, 3, '#5a3a2c');
+    r(c, cx + 2, 1, 4, 2, brasa ? '#e8762a' : '#1a1410');
+  };
+  switch (p.jeito) {
+    case 'lamparinas':
+      // AS LAMPARINAS: uma fileira de lanternas penduradas numa vara, cada uma de um feitio
+      r(c, 2, fachadaY + 1, w - 4, 1, '#3a2a1a');
+      for (let k = 0; k < 5; k++) {
+        const lx = 6 + k * Math.floor((w - 14) / 4);
+        r(c, lx + 2, fachadaY + 2, 1, 2 + (k % 2) * 2, '#3a2a1a');
+        const ly = fachadaY + 4 + (k % 2) * 2;
+        r(c, lx, ly, 5, 6, '#2a2420');
+        r(c, lx + 1, ly + 1, 3, 4, escolhe(['#f2c14e', '#f0a040', '#f8e080'], k / 3));
+        if (k % 2) r(c, lx - 1, ly, 7, 1, '#5a4030');
+      }
+      break;
+    case 'livreiro':
+      // o escrito apagado com tinta: ainda dá para ler LIVROS por baixo
+      r(c, 8, fachadaY + 3, w - 16, 3, '#2a2420');
+      r(c, 10, fachadaY + 4, w - 20, 1, '#5a5040');
+      break;
+    case 'perfumista': {
+      // o toldo roxo listrado e um vaso de jasmim do lado da porta
+      for (let k = 0; k < w; k += 6) r(c, k, fachadaY, 3, 6, '#7a3a8a');
+      for (let k = 3; k < w; k += 6) r(c, k, fachadaY, 3, 6, '#e8d8f0');
+      r(c, 0, fachadaY + 6, w, 1, 'rgba(0,0,0,0.35)');
+      r(c, portaX + 19, total - 10, 6, 7, '#a0603a');
+      for (let k = 0; k < 5; k++) r(c, portaX + 18 + (k % 3) * 3, total - 15 + Math.floor(k / 3) * 3, 2, 2, k % 2 ? '#f4f4f0' : '#4a7a2a');
+      break;
     }
-  }
-  if (p.jeito === 'taverna') {
-    // a placa do caneco torto pendurada e a lanterna acesa
-    r(c, portaX + 17, fachadaY + 2, 10, 1, '#3a2410');
-    r(c, portaX + 18, fachadaY + 3, 1, 3, '#3a2410');
-    r(c, portaX + 17, fachadaY + 6, 10, 9, '#8a5a2a');
-    r(c, portaX + 19, fachadaY + 8, 5, 5, '#e0d0a0');
-    r(c, portaX + 24, fachadaY + 9, 2, 3, '#e0d0a0');
-    r(c, portaX - 7, fachadaY + 4, 4, 6, '#f2c14e');
-    r(c, portaX - 8, fachadaY + 3, 6, 1, '#3a2a1a');
-  }
-  if (p.jeito === 'padeiro' || p.jeito === 'taverna') {
-    // a chaminé
-    const cx = w - 18;
-    r(c, cx, 2, 8, 12, '#8a5a44');
-    r(c, cx - 1, 1, 10, 3, '#6a4030');
-    r(c, cx + 2, 1, 4, 2, '#1a1410');
-  }
-  if (p.jeito === 'pombal') {
-    const cx = Math.floor(w / 2) - 8;
-    r(c, cx, 4, 16, 12, '#c8a878');
-    r(c, cx - 2, 2, 20, 3, '#6a4a2a');
-    for (let k2 = 0; k2 < 3; k2++) r(c, cx + 2 + k2 * 5, 9, 3, 3, '#1a1410');
-    for (let k2 = 0; k2 < 4; k2++) r(c, cx - 6 + k2 * 9, 18 + (k2 % 2) * 3, 3, 2, '#f0f0f0'); // os pombos
-  }
-  if (p.jeito === 'remendado') {
-    r(c, 8, 10, 20, 4, '#9a7a4a');
-    r(c, 8, 10, 20, 1, '#b89a64');
-    r(c, w - 30, 22, 16, 4, '#8a6a3e');
-  }
-  if (p.jeito === 'flores') {
-    // a trepadeira subindo pela parede
-    for (let k2 = 0; k2 < 14; k2++) r(c, 2 + (k2 % 3), fachadaY + 30 - k2 * 2, 2, 2, k2 % 4 === 0 ? '#e85a6a' : '#4a7a2a');
+    case 'vinhos':
+      // ânforas encostadas e o ramo de folhas pendurado em cima da porta (o sinal de vinho)
+      for (let k = 0; k < 3; k++) {
+        const ax = 4 + k * 7;
+        r(c, ax + 1, total - 18, 4, 2, '#a85a32');
+        r(c, ax, total - 16, 6, 10, '#b8683a');
+        r(c, ax + 2, total - 6, 2, 3, '#8a4a28');
+        r(c, ax + 1, total - 15, 1, 6, '#d08a52');
+      }
+      r(c, portaX + 4, fachadaY - 2, 8, 6, '#3e6a2a');
+      r(c, portaX + 6, fachadaY + 3, 4, 3, '#5a8a3a');
+      r(c, portaX + 7, fachadaY + 6, 2, 3, '#6a2a5a'); // um cacho de uva
+      break;
+    case 'bronze': {
+      // a fundição: fuligem na parede, a chaminé com brasa e um Censor de bronze pela metade na porta
+      for (let k = 0; k < 6; k++) r(c, Math.floor(sorte(p.x, k, 30) * (w - 8)), fachadaY + 2, 8, 6 + (k % 3) * 3, 'rgba(30,24,20,0.35)');
+      chamine(w - 18, true);
+      const sx = portaX + 20;
+      r(c, sx, total - 22, 9, 18, '#a8743a');
+      r(c, sx + 1, total - 22, 2, 18, '#c8944a');
+      r(c, sx + 2, total - 26, 5, 4, '#2a2420'); // sem cabeça
+      r(c, sx - 1, total - 4, 11, 3, '#5a4a40');
+      break;
+    }
+    case 'escriba':
+      // pilhas de pergaminho na porta e o tinteiro pintado na placa
+      for (let k = 0; k < 4; k++) r(c, portaX - 14 + (k % 2) * 4, total - 6 - Math.floor(k / 2) * 4, 7, 4, k % 2 ? '#e8dcc0' : '#d8c8a0');
+      r(c, portaX + 20, fachadaY + 3, 12, 9, '#5a3418');
+      r(c, portaX + 24, fachadaY + 6, 4, 4, '#1a1a2a');
+      r(c, portaX + 27, fachadaY + 3, 1, 4, '#f0f0f0'); // a pena
+      break;
+    case 'tinturaria':
+      // as tinas de cor na frente e os panos tingidos pendurados no alto
+      for (let k = 0; k < 3; k++) {
+        const tx = 4 + k * 12 + (k > 0 && Math.abs(4 + k * 12 - portaX) < 16 ? 20 : 0);
+        if (tx > w - 12) continue;
+        r(c, tx, total - 9, 10, 7, '#6a4a2a');
+        r(c, tx + 1, total - 9, 8, 3, escolhe(['#3a4aa4', '#a42a4a', '#d8a020'], k / 3));
+      }
+      r(c, 2, fachadaY + 2, w - 4, 1, '#d8c8a0');
+      for (let k = 0; k < 6; k++) r(c, 4 + k * Math.floor((w - 12) / 5), fachadaY + 3, 6, 10, escolhe(['#3a4aa4', '#a42a4a', '#d8a020', '#2a7a5a', '#7a3a8a'], sorte(p.x, k, 40)));
+      break;
+    case 'oleiro':
+      // vasos e ânforas na calçada e o forno com fumaça
+      for (let k = 0; k < 5; k++) {
+        const vx = 3 + k * 9 + (Math.abs(3 + k * 9 - portaX) < 18 ? 24 : 0);
+        if (vx > w - 8) continue;
+        const alto = 6 + (k % 3) * 3;
+        r(c, vx, total - alto - 2, 6, alto, escolhe(['#b8683a', '#a85a32', '#c8784a'], k / 5));
+        r(c, vx + 1, total - alto - 3, 4, 1, '#8a4a28');
+      }
+      chamine(8, false);
+      break;
+    case 'barbeiro':
+      // a cadeira na porta e a navalha pintada na placa
+      r(c, portaX + 20, total - 14, 10, 3, '#7a4a24');
+      r(c, portaX + 28, total - 24, 2, 12, '#5a3418');
+      r(c, portaX + 21, total - 11, 2, 8, '#4a2a10');
+      r(c, portaX + 27, total - 11, 2, 8, '#4a2a10');
+      r(c, portaX - 16, fachadaY + 3, 12, 8, '#e8d8b0');
+      r(c, portaX - 14, fachadaY + 6, 8, 2, '#a8b0b8');
+      r(c, portaX - 7, fachadaY + 5, 2, 4, '#5a3418');
+      break;
   }
 }
 
-function pintarSalao(c: Ctx, p: Predio, w: number, total: number, fachadaY: number) {
-  // O SALÃO DAS VOZES: telhado de ardósia, frontão triangular com as três estrelas apagadas,
-  // colunas de mármore na frente e a escadaria.
-  telhas(c, p, w, fachadaY - 10);
-  const meio = w / 2;
-  for (let k = 0; k < 18; k++) r(c, meio - k * (w / 2 / 18) - 2, fachadaY - 10 - (18 - k) + 4, k * (w / 18) + 4, 2, k % 5 === 0 ? '#c8c0b0' : '#ddd6c6');
-  for (let s = -1; s <= 1; s++) r(c, meio + s * 12 - 2, fachadaY - 14, 4, 4, '#7a7a80'); // as estrelas apagadas
-  r(c, 0, fachadaY - 10, w, 10, '#d8d0c0');
-  r(c, 0, fachadaY - 10, w, 2, '#f0eadc');
-  r(c, 0, fachadaY - 2, w, 2, '#a8a090');
-  r(c, 0, fachadaY, w, FACHADA * PX, '#3a3430'); // a sombra entre as colunas
+/** Um frontão (o triângulo em cima das colunas), com um desenho no meio. */
+function frontao(c: Ctx, x0: number, w: number, base: number, altura: number, cor: string, desenho: (cx: number, cy: number) => void) {
+  for (let k = 0; k < altura; k++) {
+    const meia = Math.round((w / 2) * (1 - k / altura));
+    r(c, x0 + w / 2 - meia, base - k - 1, meia * 2, 1, k === 0 ? tom(cor, -0.2) : cor);
+    r(c, x0 + w / 2 - meia, base - k - 1, 2, 1, tom(cor, 0.25));
+    r(c, x0 + w / 2 + meia - 2, base - k - 1, 2, 1, tom(cor, 0.25));
+  }
+  desenho(x0 + w / 2, base - altura / 3);
+}
+
+function colunata(c: Ctx, x0: number, x1: number, topo: number, base: number, n: number, cor: string, pular: number | null = null) {
+  for (let k = 0; k < n; k++) {
+    const cx = Math.round(x0 + ((x1 - x0 - 8) * k) / (n - 1));
+    if (pular !== null && Math.abs(cx + 4 - pular) < 6) continue;
+    r(c, cx, topo + 3, 8, base - topo - 5, cor);
+    r(c, cx + 2, topo + 3, 1, base - topo - 5, tom(cor, -0.15));
+    r(c, cx + 5, topo + 3, 1, base - topo - 5, tom(cor, -0.15));
+    r(c, cx + 1, topo + 3, 1, base - topo - 5, tom(cor, 0.4));
+    r(c, cx - 1, topo, 10, 3, tom(cor, 0.2));
+    r(c, cx - 1, base - 3, 10, 3, tom(cor, -0.1));
+  }
+}
+
+function pintarCuria(c: Ctx, p: Predio, w: number, total: number) {
+  // A CÚRIA DO SENADO: um caixote alto de tijolo com reboco imitando mármore em baixo, a porta de bronze
+  // enorme, três janelas lá no alto e o frontão simples. A fachada é alta: o prédio mais sério do Fórum.
+  const fachada = total - 5 * PX;
+  telhas(c, p, w, fachada - 14);
+  frontao(c, 0, w, fachada, 14, '#c88a64', (cx, cy) => {
+    r(c, cx - 4, cy - 2, 8, 4, '#e8dcc8');
+    r(c, cx - 1, cy - 1, 2, 2, '#3a2a20'); // o olho do Censor, posto por cima do que tinha antes
+  });
+  r(c, 0, fachada, w, total - fachada, p.parede);
+  // os tijolos aparecendo no alto, onde o reboco caiu
+  for (let y = fachada + 2; y < fachada + 40; y += 4) for (let x = (y % 8) * 1.5; x < w; x += 12) if (sorte(x, y, 21) < 0.35) r(c, x, y, 10, 3, tom(p.parede, -0.12 + sorte(x, y, 22) * 0.1));
+  r(c, 0, fachada, w, 3, tom(p.parede, 0.25));
+  // as três janelas altas
+  for (let k = 0; k < 3; k++) {
+    const jx = Math.round(w / 2 - 54 + k * 46);
+    r(c, jx - 1, fachada + 8, 18, 22, tom(p.parede, -0.35));
+    r(c, jx, fachada + 9, 16, 20, '#1e1a22');
+    r(c, jx + 7, fachada + 9, 2, 20, tom(p.parede, -0.35));
+    r(c, jx, fachada + 18, 16, 1, tom(p.parede, -0.35));
+  }
+  // o reboco imitando mármore na parte de baixo e a barra
+  r(c, 0, total - 36, w, 32, '#e0d6c4');
+  for (let k = 0; k < w; k += 24) r(c, k, total - 36, 1, 32, '#c4b8a0');
+  r(c, 0, total - 36, w, 2, '#f4ecdc');
+  r(c, 0, total - 4, w, 4, '#a89c84');
+  // a porta de bronze, com os pregos em fileira
+  const px = ((p.porta ?? p.x) - p.x) * PX;
+  r(c, px - 6, total - 40, PX + 12, 38, '#5a4a3a');
+  r(c, px - 4, total - 38, PX + 8, 36, '#7a5a2a');
+  r(c, px + 7, total - 38, 2, 36, '#4a3418');
+  for (let y = total - 34; y < total - 4; y += 5) for (let x = px - 2; x < px + PX + 2; x += 4) if (Math.abs(x - px - 7) > 2) r(c, x, y, 1, 1, '#d8b060');
+  r(c, px - 8, total - 4, PX + 16, 4, '#d8cfbc'); // o degrau
+}
+
+function pintarConcordia(c: Ctx, p: Predio, w: number, total: number) {
+  // O TEMPLO DA CONCÓRDIA: o telhado de bronze verde, o frontão com as duas mãos e seis colunas na
+  // frente, com a sombra da cela atrás. A porta fica no meio das colunas.
+  const base = total - 2 * PX;
+  telhas(c, p, w, base - 26);
+  frontao(c, 0, w, base - 12, 14, '#ece4d4', (cx, cy) => {
+    r(c, cx - 7, cy, 5, 3, '#8ab09c');
+    r(c, cx + 2, cy, 5, 3, '#8ab09c');
+    r(c, cx - 2, cy + 1, 4, 2, '#b8d8c4');
+  });
+  r(c, 0, base - 12, w, 10, '#ece4d4');
+  r(c, 0, base - 12, w, 2, '#fbf6ec');
+  for (let k = 4; k < w; k += 10) r(c, k, base - 8, 6, 3, '#d4cab6'); // o friso
+  r(c, 0, base - 2, w, 2, '#c8bea8');
+  r(c, 0, base, w, 2 * PX, '#2e2824'); // a sombra da cela
   const portaX = ((p.porta ?? p.x) - p.x) * PX;
-  r(c, portaX - 4, fachadaY + 2, 24, 26, '#1a1410');
-  r(c, portaX, fachadaY + 22, 16, 6, 'rgba(255,210,140,0.2)');
-  for (let k = 0; k < 6; k++) {
-    const cx = 6 + k * Math.floor((w - 20) / 5);
-    r(c, cx, fachadaY, 8, FACHADA * PX - 6, '#ece4d4');
-    r(c, cx + 2, fachadaY, 1, FACHADA * PX - 6, '#c8c0b0');
-    r(c, cx + 5, fachadaY, 1, FACHADA * PX - 6, '#c8c0b0');
-    r(c, cx - 1, fachadaY, 10, 3, '#f8f2e6');
-    if (k === 4) r(c, cx + 3, fachadaY + 8, 1, 7, '#8a8070'); // uma rachadura numa coluna só
-  }
-  for (let k = 0; k < 3; k++) r(c, 0, total - 6 + k * 2, w, 2, k % 2 ? '#cfc6b4' : '#e2dac8'); // os degraus
+  r(c, portaX, base + 6, PX, 2 * PX - 10, '#140e0a');
+  r(c, portaX + 1, total - 10, PX - 2, 4, 'rgba(255,200,120,0.25)');
+  colunata(c, 2, w - 2, base, total - 4, 6, '#f2ece0', portaX + 8);
+  for (let k = 0; k < 2; k++) r(c, 0, total - 4 + k * 2, w, 2, k ? '#cfc6b4' : '#e2dac8');
 }
 
-/** O prédio pequeno com o telhado tirado: só as paredes, para ver dentro. */
+function pintarBasilica(c: Ctx, p: Predio, w: number, total: number, fachadaY: number) {
+  // A BASÍLICA JÚLIA: comprida, o telhado em duas águas e a fachada de duas fileiras de arcos (a de
+  // cima com gente olhando, a de baixo aberta para a praça). O canto da direita tem a escada do telhado.
+  telhas(c, p, w, fachadaY - 8);
+  r(c, 0, fachadaY - 8, w, 8, '#d8cfbc');
+  r(c, 0, fachadaY - 8, w, 2, '#ece4d4');
+  r(c, 0, fachadaY, w, FACHADA * PX, p.parede);
+  const portaX = ((p.porta ?? p.x) - p.x) * PX;
+  for (let fila = 0; fila < 2; fila++) {
+    const y = fachadaY - 6 + fila * 18;
+    for (let x = 4; x < w - 12; x += 16) {
+      const porta = fila === 1 && Math.abs(x + 6 - portaX - 8) < 8;
+      r(c, x, y + 3, 12, 12, porta ? '#140e0a' : '#2a2420');
+      r(c, x + 2, y + 1, 8, 2, porta ? '#140e0a' : '#2a2420');
+      r(c, x - 1, y + 2, 1, 13, tom(p.parede, -0.2));
+      if (fila === 0 && sorte(x, p.y, 3) < 0.25) r(c, x + 4, y + 7, 4, 6, escolhe(['#c8784a', '#6a8ab4', '#b8a070'], sorte(x, 1, 4))); // alguém olhando a praça
+      if (fila === 1 && !porta) r(c, x + 1, y + 13, 10, 2, '#4a3e34');
+      if (porta) r(c, x + 1, y + 11, 10, 4, 'rgba(255,200,120,0.3)');
+    }
+    r(c, 0, y + 15, w, 2, tom(p.parede, 0.2));
+  }
+  r(c, 0, total - 2, w, 2, '#bdb29e');
+}
+
+function pintarVesta(c: Ctx, p: Predio, w: number, total: number) {
+  // O TEMPLO DE VESTA: redondo, com o telhado em cone, colunas em volta e a fumaça do fogo que nunca
+  // apaga saindo pelo buraco de cima.
+  const cx = w / 2;
+  const raio = w / 2 - 4;
+  const base = total - 2 * PX;
+  const topo = base - 4 * PX;
+  // o corpo redondo (linha por linha, para ficar em pixel)
+  for (let y = base - 6; y < total - 4; y++) {
+    const t = (y - (base - 6)) / (total - 4 - (base - 6));
+    const meia = Math.round(raio * Math.sqrt(Math.max(0, 1 - (1 - t) ** 2 * 0.04)));
+    r(c, cx - meia, y, meia * 2, 1, '#2e2824');
+  }
+  for (let k = -3; k <= 3; k++) {
+    const x = Math.round(cx + Math.sin((k / 3.4) * (Math.PI / 2)) * raio) - 3;
+    const claro = 0.45 - Math.abs(k) * 0.08;
+    r(c, x, base - 4, 6, total - base, tom('#e8e0cc', claro - 0.2));
+    r(c, x + 1, base - 4, 1, total - base, '#fffaf0');
+  }
+  // a porta, entre as colunas do meio
+  r(c, cx - 5, base + 6, 10, total - base - 10, '#140e0a');
+  r(c, cx - 3, total - 10, 6, 4, 'rgba(255,170,80,0.55)');
+  // o cone do telhado
+  for (let y = topo; y < base - 4; y++) {
+    const t = (y - topo) / (base - 4 - topo);
+    const meia = Math.round(4 + (raio + 2 - 4) * t);
+    r(c, cx - meia, y, meia * 2, 1, tom(p.telhado, (y % 4 === 0 ? -0.2 : 0) + (0.2 - t * 0.3)));
+    r(c, cx - meia, y, 2, 1, tom(p.telhado, -0.35));
+  }
+  r(c, cx - 4, topo - 2, 8, 3, '#4a4038');
+  // a fumaça
+  for (let k = 0; k < 6; k++) r(c, cx - 3 + Math.round(Math.sin(k * 1.3) * 3), topo - 6 - k * 5, 6 - (k >> 1), 4, `rgba(220,220,220,${0.55 - k * 0.08})`);
+  for (let k = 0; k < 2; k++) r(c, 2, total - 4 + k * 2, w - 4, 2, k ? '#cfc6b4' : '#e2dac8');
+}
+
+/** O prédio pequeno com o telhado tirado: só as paredes, para ver dentro (cada um do seu jeito). */
 export function pintarPredioAberto(c: Ctx, p: Predio) {
   const w = p.w * PX;
   const total = (p.h + p.alto) * PX;
   c.clearRect(0, 0, w, total);
-  const y0 = p.alto * PX; // a linha da parede de trás
+  const y0 = p.alto * PX;
   const cor = tom(p.parede, -0.15);
-  // a parede de trás, vista por dentro: prateleiras com canecos e garrafas (a taverna)
   r(c, 0, y0 - 10, w, PX + 10, cor);
   r(c, 0, y0 - 12, w, 3, tom(p.parede, 0.15));
-  if (p.jeito === 'taverna') {
-    r(c, 18, y0 - 2, w - 36, 2, '#5a3418');
-    for (let k = 0; k < 9; k++) r(c, 20 + k * 9, y0 - 8, 3, 6, escolhe(['#4a6a3a', '#8a3a2a', '#c8c0a0', '#6a4a8a'], sorte(k, 1, 3)));
+  if (p.jeito === 'vinhos') {
+    // as prateleiras com ânforas e jarras
+    r(c, 14, y0 - 2, w - 28, 2, '#5a3418');
+    for (let k = 0; k < 8; k++) r(c, 16 + k * 12, y0 - 9, 5, 7, escolhe(['#b8683a', '#a85a32', '#6a2a3a', '#c8c0a0'], sorte(k, 2, 3)));
+  } else if (p.jeito === 'concordia') {
+    // a parede da cela, com os nichos dos deuses e as oferendas
+    for (let k = 0; k < 4; k++) {
+      const nx = 12 + k * Math.floor((w - 30) / 3);
+      r(c, nx, y0 - 8, 10, 12, tom(p.parede, -0.35));
+      r(c, nx + 3, y0 - 6, 4, 8, '#d8cfbc');
+    }
+  } else if (p.jeito === 'basilica') {
+    // a parede do fundo com as portas das lojinhas e os avisos de câmbio
+    for (let x = 8; x < w - 16; x += 24) {
+      r(c, x, y0 - 8, 12, 12, '#2a2420');
+      r(c, x + 14, y0 - 6, 6, 5, '#e8dcc0');
+    }
   }
-  // as paredes dos lados e a mureta da frente (com o vão da porta)
   r(c, 0, y0, 4, p.h * PX, cor);
   r(c, w - 4, y0, 4, p.h * PX, cor);
   r(c, 0, y0, 4, 2, tom(p.parede, 0.15));
@@ -522,6 +799,10 @@ export function pintarPredioAberto(c: Ctx, p: Predio) {
   r(c, portaX + PX, frente, w - portaX - PX, 10, cor);
   r(c, 0, frente, portaX, 2, tom(p.parede, 0.15));
   r(c, portaX + PX, frente, w - portaX - PX, 2, tom(p.parede, 0.15));
+  if (p.jeito === 'concordia' || p.jeito === 'basilica') {
+    // as bases das colunas da frente continuam lá, mesmo sem o telhado
+    for (let x = 6; x < w - 8; x += p.jeito === 'basilica' ? 16 : 26) if (Math.abs(x + 4 - portaX - 8) > 10) r(c, x, frente - 2, 8, 12, '#f2ece0');
+  }
 }
 
 // ------------------------------------------------------------------ os enfeites
@@ -551,6 +832,18 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: (e.ate ?? e.x + 1) - e.x, h: 2, dx: 0, dy: -1 };
     case 'banco':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'estatua-censor':
+      return { w: 2, h: 6, dx: 0, dy: -5 };
+    case 'palanque':
+      return { w: 5, h: 6, dx: 0, dy: -1 };
+    case 'arco-pilar':
+      return { w: 3, h: 6, dx: 0, dy: -5 };
+    case 'arco-viga':
+      return { w: 3, h: (e.ate ?? e.y) - e.y + 1, dx: 0, dy: -5 };
+    case 'carroca':
+      return { w: 3, h: 2, dx: 0, dy: -1 };
+    case 'barricada':
+      return { w: 1, h: 12, dx: 0, dy: -1 };
   }
 }
 
@@ -674,6 +967,118 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       }
       break;
     }
+    case 'estatua-censor': {
+      // A ESTÁTUA DO CENSOR: o pedestal alto com a inscrição, o manto de mármore caindo reto e a mão
+      // estendida como quem manda parar. O rosto é liso, sem boca. Só um olho no meio da testa.
+      r(c, 1, H - 4, W - 2, 4, 'rgba(0,0,0,0.3)');
+      r(c, 2, H - 26, W - 4, 22, '#cfc6b4');
+      r(c, 2, H - 26, W - 4, 2, '#e8e0d0');
+      r(c, 0, H - 6, W, 4, '#b8ae98');
+      r(c, 0, H - 28, W, 3, '#e0d8c6');
+      for (let k = 0; k < 5; k++) r(c, 6 + k * 4, H - 18, 3, 1, '#6a5e4a'); // a inscrição
+      for (let k = 0; k < 4; k++) r(c, 8 + k * 4, H - 14, 3, 1, '#6a5e4a');
+      // o corpo
+      r(c, 9, 22, 14, H - 50, '#ece6da');
+      for (let k = 0; k < 4; k++) r(c, 11 + k * 3, 28, 1, H - 58, '#d0c8b8'); // as dobras do manto
+      r(c, 8, 22, 16, 6, '#f6f2ea');
+      r(c, 22, 26, 9, 4, '#ece6da'); // o braço estendido
+      r(c, 28, 22, 4, 6, '#f6f2ea'); // a mão aberta
+      r(c, 11, 8, 10, 14, '#f2ede2');
+      r(c, 12, 9, 8, 2, '#ffffff');
+      r(c, 15, 13, 3, 2, '#3a3a44'); // o olho
+      r(c, 16, 13, 1, 1, '#8ab0d8');
+      break;
+    }
+    case 'palanque': {
+      // O PALANQUE DAS PROCLAMAÇÕES: tábuas grossas, o púlpito com a Lei aberta e as faixas com o olho
+      r(c, 0, PX, W, H - PX, '#6a4224');
+      for (let y = PX; y < H - 18; y += 5) {
+        r(c, 0, y, W, 4, escolhe(['#8a5a30', '#7e5030', '#94623a'], sorte(e.x, y, 2)));
+        r(c, 0, y + 4, W, 1, '#4a2a14');
+      }
+      r(c, 0, H - 18, W, 16, '#5a3418');
+      for (let k = 0; k < W; k += 16) r(c, k, H - 18, 2, 16, '#3a2010');
+      r(c, 0, H - 18, W, 2, '#a87444');
+      r(c, 0, H - 2, W, 2, 'rgba(0,0,0,0.35)');
+      // as faixas vermelhas penduradas na frente, cada uma com o olho
+      for (const fx of [10, W - 22]) {
+        r(c, fx, H - 18, 12, 14, '#a42a2a');
+        r(c, fx, H - 6, 4, 3, '#a42a2a');
+        r(c, fx + 8, H - 6, 4, 3, '#a42a2a');
+        r(c, fx + 3, H - 13, 6, 3, '#f2c14e');
+        r(c, fx + 5, H - 12, 2, 1, '#1a1410');
+      }
+      // o púlpito no fundo do palanque, com a Lei aberta
+      r(c, W / 2 - 9, 4, 18, 18, '#4a2a14');
+      r(c, W / 2 - 11, 2, 22, 4, '#7a4a24');
+      r(c, W / 2 - 8, 1, 16, 4, '#f0e8d0');
+      r(c, W / 2, 1, 1, 4, '#a89a7a');
+      break;
+    }
+    case 'arco-pilar': {
+      // O PÉ DO ARCO: blocos de travertino, o relevo do povo em fila e o capitel
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.3)');
+      r(c, 2, 8, W - 4, H - 10, '#d8ccb0');
+      for (let y = 12; y < H - 4; y += 8) {
+        r(c, 2, y, W - 4, 1, '#b8aa8c');
+        r(c, 2 + ((y / 8) % 2) * 20, y, 1, 8, '#b8aa8c');
+      }
+      r(c, 2, 8, 3, H - 10, '#ece2c8');
+      r(c, W - 6, 8, 4, H - 10, '#b4a688');
+      // o relevo: gente em fila, todos iguais, olhando para o mesmo lado
+      for (let k = 0; k < 6; k++) {
+        r(c, 8 + k * 6, 40, 3, 3, '#b0a284');
+        r(c, 8 + k * 6, 43, 3, 7, '#b0a284');
+      }
+      r(c, 0, 2, W, 6, '#ece2c8');
+      r(c, 0, 0, W, 2, '#c8bca0');
+      break;
+    }
+    case 'arco-viga': {
+      // A PARTE DE CIMA DO ARCO, por cima da Via Sacra: o ático de pedra com as letras de bronze novas
+      r(c, 0, 0, W, H, '#d4c8ac');
+      r(c, 0, 0, 3, H, '#ece2c8');
+      r(c, W - 4, 0, 4, H, '#b0a284');
+      for (let y = 6; y < H - 6; y += 10) r(c, 3, y, W - 7, 1, '#bcae90');
+      // a inscrição, em pé (corre ao longo do arco)
+      for (let y = 14; y < H - 14; y += 5) r(c, 18, y, 12, 3, sorte(e.x, y, 3) < 0.15 ? '#a8986c' : '#c8962a');
+      // as marcas das letras antigas, arrancadas
+      for (let y = 16; y < H - 16; y += 9) r(c, 34, y, 6, 3, '#c0b294');
+      r(c, 0, H - 6, W, 6, '#a89a7c');
+      r(c, 0, H - 2, W, 2, 'rgba(0,0,0,0.35)');
+      break;
+    }
+    case 'carroca': {
+      // A CARROÇA QUEBRADA: tombada para um lado, com uma cabeça de Censor de bronze amarrada em cima
+      r(c, 0, H - 5, W, 5, 'rgba(0,0,0,0.25)');
+      r(c, 2, 10, W - 6, 14, '#7a4a24');
+      for (let k = 0; k < 4; k++) r(c, 2, 11 + k * 3, W - 6, 1, '#5a3418');
+      r(c, 2, 10, W - 6, 2, '#9a6a3a');
+      r(c, W - 6, 18, 6, 2, '#5a3418'); // o cabo
+      r(c, 4, H - 10, 9, 9, '#3a2410'); // a roda
+      r(c, 6, H - 8, 5, 5, '#6a4a2a');
+      r(c, W - 14, H - 6, 9, 4, '#3a2410'); // a outra roda, caída
+      r(c, 16, 0, 12, 12, '#a8743a');
+      r(c, 18, 2, 8, 3, '#c8944a');
+      r(c, 21, 5, 2, 2, '#2a2420');
+      r(c, 14, 6, 16, 1, '#d8c8a0'); // a corda
+      break;
+    }
+    case 'barricada': {
+      // A BARRICADA: tábuas pregadas atravessando a rua, com uma faixa de aviso
+      r(c, 0, 0, W, H, 'rgba(0,0,0,0)');
+      r(c, 3, 4, 10, H - 6, '#8a6a40');
+      for (let y = 6; y < H - 4; y += 7) {
+        r(c, 1, y, 14, 3, escolhe(['#9a7a4a', '#8a6a40', '#a8844e'], sorte(e.x, y, 5)));
+        r(c, 1, y + 3, 14, 1, '#4a3418');
+      }
+      for (let y = 20; y < H - 10; y += 40) {
+        r(c, 0, y, W, 6, '#f0e0c0');
+        r(c, 0, y + 2, W, 2, '#c03a2a');
+      }
+      r(c, 2, H - 3, 12, 3, 'rgba(0,0,0,0.3)');
+      break;
+    }
   }
 }
 
@@ -702,10 +1107,11 @@ export function pintarSubida(c: Ctx, tipo: 'escada' | 'escadaMao', altura: numbe
 
 // ------------------------------------------------------------------ as salas
 
-export function pintarSala(c: Ctx, sala: SalaRoma) {
+export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: number }[] = []) {
   const W = sala.w * PX;
   const H = sala.h * PX;
   c.clearRect(0, 0, W, H);
+  const porao = sala.estilo === 'porao';
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
   for (let y = 0; y < sala.h; y++) {
     for (let x = 0; x < sala.w; x++) {
@@ -713,30 +1119,47 @@ export function pintarSala(c: Ctx, sala: SalaRoma) {
       const Y = y * PX;
       const v = t(x, y);
       if (v === SALA.PAREDE) {
-        // a parede de cima é alta, com um friso; as dos lados só o topo
-        if (y < 2) {
-          r(c, X, Y, PX, PX, y === 0 ? '#3a3430' : '#d8cfbe');
-          if (y === 1) {
-            r(c, X, Y + 2, PX, 2, '#a89a7a');
-            if (x % 3 === 1) r(c, X + 6, Y + 6, 4, 6, '#b8ac94'); // os nichos com lugar de lamparina
-            if (x % 6 === 4) r(c, X + 7, Y + 7, 2, 3, '#f2c14e');
-            r(c, X, Y + 14, PX, 2, '#9a8e76');
+        if (y < 2 && x > 0 && x < sala.w - 1) {
+          if (porao) {
+            // a abóbada de tijolo do porão, úmida embaixo
+            r(c, X, Y, PX, PX, y === 0 ? '#1a1412' : '#5a3e2e');
+            if (y === 1) {
+              for (let f = 0; f < 4; f++) for (let k = -1; k < 3; k++) {
+                const bx = X + k * 7 + (f % 2) * 3;
+                const x0 = Math.max(X, bx);
+                const x1 = Math.min(X + PX, bx + 6);
+                if (x1 > x0) r(c, x0, Y + f * 4, x1 - x0, 3, escolhe(['#6a4a36', '#5e402e', '#74523c'], sorte(x * 3 + k, f, 2)));
+              }
+              r(c, X, Y + 13, PX, 3, '#2e3a30');
+            }
+          } else {
+            // a parede alta da Cúria: o friso, os nichos e as faixas de mármore colorido
+            r(c, X, Y, PX, PX, y === 0 ? '#3a3430' : '#d8cfbe');
+            if (y === 1) {
+              r(c, X, Y + 2, PX, 2, '#a89a7a');
+              r(c, X, Y + 8, PX, 3, x % 2 ? '#8a4a4a' : '#4a6a5a');
+              r(c, X, Y + 14, PX, 2, '#9a8e76');
+            }
           }
-        } else r(c, X, Y, PX, PX, '#3a3430');
+        } else r(c, X, Y, PX, PX, porao ? '#1a1412' : '#3a3430');
         continue;
       }
       if (v === SALA.NADA) continue;
-      // o piso: mármore em xadrez gasto e o tapete vermelho do meio
-      r(c, X, Y, PX, PX, (x + y) % 2 ? '#cfc6b4' : '#bdb29e');
-      if (v === SALA.TAPETE || (v === SALA.MOVEL && x >= 6 && x <= 10 && y >= 3)) {
-        r(c, X, Y, PX, PX, '#8a2a2a');
-        if (x === 6) r(c, X, Y, 2, PX, '#d8a840');
-        if (x === 10) r(c, X + 14, Y, 2, PX, '#d8a840');
-        // o desenho tecido no tapete: um losango dourado a cada quadradinho
-        r(c, X + 7, Y + 4, 2, 2, '#b8862a');
-        r(c, X + 5, Y + 6, 2, 2, '#b8862a');
-        r(c, X + 9, Y + 6, 2, 2, '#b8862a');
-        r(c, X + 7, Y + 8, 2, 2, '#b8862a');
+      if (porao) {
+        // o chão de terra batida e lajes velhas, com poças
+        r(c, X, Y, PX, PX, '#4a4036');
+        for (let k = 0; k < 4; k++) r(c, X + Math.floor(sorte(x, y, k) * 12), Y + Math.floor(sorte(x, y, k + 9) * 12), 4, 3, escolhe(['#544a3e', '#40382e'], sorte(x, y, k + 3)));
+      } else {
+        r(c, X, Y, PX, PX, (x + y) % 2 ? '#cfc6b4' : '#bdb29e');
+        if (v === SALA.TAPETE || (v === SALA.MOVEL && x >= 8 && x <= 10 && y >= 3)) {
+          r(c, X, Y, PX, PX, '#8a2a2a');
+          if (x === 8) r(c, X, Y, 2, PX, '#d8a840');
+          if (x === 10) r(c, X + 14, Y, 2, PX, '#d8a840');
+          r(c, X + 7, Y + 4, 2, 2, '#b8862a');
+          r(c, X + 5, Y + 6, 2, 2, '#b8862a');
+          r(c, X + 9, Y + 6, 2, 2, '#b8862a');
+          r(c, X + 7, Y + 8, 2, 2, '#b8862a');
+        }
       }
       if (v === SALA.SAIDA) {
         r(c, X, Y, PX, PX, '#1a1410');
@@ -744,29 +1167,66 @@ export function pintarSala(c: Ctx, sala: SalaRoma) {
       }
     }
   }
+  // a escada que sobe de volta para a rua (no porão)
+  for (const g of saidas) {
+    const X = g.x * PX;
+    const Y = g.y * PX;
+    for (let k = 0; k < 6; k++) r(c, X - 4, Y + 4 + k * 4, PX + 8, 4, tom('#a89c84', 0.05 * k - 0.1));
+    r(c, X - 4, Y + 24, PX + 8, 4, 'rgba(255,230,170,0.35)');
+  }
   for (const m of sala.moveis) {
     const X = m.x * PX;
     const Y = m.y * PX;
-    if (m.tipo === 'mesa-longa') {
-      r(c, X, Y + 2, PX, 12, '#6a3e1e');
-      r(c, X, Y + 2, PX, 3, '#8a5a30');
-      if (m.x === 8) r(c, X + 4, Y + 4, 8, 5, '#e8dcc0'); // um pergaminho aberto
-    } else if (m.tipo === 'estante') {
-      r(c, X, Y - 6, PX, 22, '#4a2a14');
-      for (let k = 0; k < 3; k++) for (let l = 0; l < 4; l++) r(c, X + 1 + l * 4, Y - 4 + k * 7, 3, 5, escolhe(['#8a3a2a', '#3a5a8a', '#6a6a2a', '#c8b890'], sorte(m.x + l, k, 5)));
-    } else if (m.tipo === 'tribuna') {
-      r(c, X - 2, Y + 2, PX + 4, 14, '#e4dccc');
-      r(c, X - 2, Y + 2, PX + 4, 2, '#f8f2e6');
-      r(c, X + 3, Y + 6, 10, 2, '#a89a7a');
-    } else if (m.tipo === 'busto') {
-      r(c, X + 3, Y + 6, 10, 10, '#d8d0c0');
-      r(c, X + 4, Y - 4, 8, 10, '#ece4d4');
-      r(c, X + 5, Y - 2, 6, 4, '#c8c0b0');
-    } else {
-      r(c, X + 1, Y + 4, 14, 11, '#6a3e1e');
-      r(c, X + 1, Y + 4, 14, 3, '#8a5a30');
-      r(c, X + 6, Y + 8, 4, 4, '#c8a040');
-      r(c, X + 7, Y + 9, 2, 2, '#1a1410'); // a fechadura em forma de olho
+    switch (m.tipo) {
+      case 'bancada':
+        // a bancada dos senadores: três degraus de mármore com almofadas (todas sem ninguém)
+        r(c, X, Y + 1, PX, 14, '#d8cfbc');
+        r(c, X, Y + 1, PX, 3, '#ece4d4');
+        r(c, X, Y + 8, PX, 2, '#bcb29e');
+        r(c, X + 3, Y + 4, 10, 3, sorte(m.x, m.y, 1) < 0.2 ? '#6a2a2a' : '#8a3a3a');
+        break;
+      case 'cadeira-censor':
+        r(c, X - 2, Y - 10, PX + 4, 24, '#3a3438');
+        r(c, X, Y - 8, PX, 6, '#4a444a');
+        r(c, X + 6, Y - 6, 4, 2, '#c8a040');
+        r(c, X - 2, Y + 4, 4, 10, '#2a2428');
+        r(c, X + PX - 2, Y + 4, 4, 10, '#2a2428');
+        break;
+      case 'altar':
+        r(c, X + 1, Y + 6, 14, 9, '#d8cfbc');
+        r(c, X + 1, Y + 6, 14, 2, '#ece4d2');
+        r(c, X + 3, Y - 10, 10, 16, '#e8e0d0'); // a Vitória coberta com um pano
+        r(c, X + 2, Y - 2, 12, 8, '#d0c6b2');
+        r(c, X + 12, Y - 12, 2, 6, '#c8a040'); // a ponta da pena aparecendo
+        break;
+      case 'busto':
+        r(c, X + 3, Y + 6, 10, 10, '#d8d0c0');
+        r(c, X + 4, Y - 4, 8, 10, '#ece4d4');
+        r(c, X + 5, Y - 2, 6, 4, '#c8c0b0');
+        break;
+      case 'caixotes':
+        // caixotes pregados, cada um de um jeito, com livros aparecendo pelas frestas
+        r(c, X + 1, Y + 1, 14, 14, escolhe(['#7a5a34', '#6e5030', '#86643a'], sorte(m.x, m.y, 4)));
+        r(c, X + 1, Y + 1, 14, 2, '#9a7a4a');
+        r(c, X + 1, Y + 7, 14, 1, '#4a3418');
+        r(c, X + 2 + Math.floor(sorte(m.x, m.y, 5) * 8), Y + 4, 4, 2, escolhe(['#8a3a2a', '#3a5a8a', '#c8b890'], sorte(m.x, m.y, 6)));
+        r(c, X + 4, Y + 10, 8, 2, '#c8b890'); // RECOLHIDO
+        break;
+      case 'tijolos':
+        // o túnel tapado com tijolos novos (claros no meio da parede velha)
+        r(c, X, Y, PX, PX, '#2a1e18');
+        for (let f = 0; f < 4; f++) for (let k = -1; k < 3; k++) {
+          const bx = X + k * 7 + (f % 2) * 3;
+          const x0 = Math.max(X, bx);
+          const x1 = Math.min(X + PX, bx + 6);
+          if (x1 > x0) r(c, x0, Y + f * 4, x1 - x0, 3, escolhe(['#b07050', '#a86848', '#b87858'], sorte(m.y + k, f, 3)));
+        }
+        break;
+      case 'tocha':
+        r(c, X + 7, Y + 6, 2, 8, '#4a2a14');
+        r(c, X + 5, Y + 2, 6, 5, '#f2a03a');
+        r(c, X + 6, Y, 4, 3, '#f8e070');
+        break;
     }
   }
 }
@@ -815,9 +1275,24 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
           break;
         case RUA.MARMORE:
         case RUA.FONTE:
+        case RUA.COLUNA:
+        case RUA.BANCA:
+        case RUA.BANCO:
           r(c, X, Y, M, M, '#e4ddcc');
           if (x % 2 === 0) r(c, X, Y, 1, M, '#c8bfac');
           if (y % 2 === 0) r(c, X, Y, M, 1, '#c8bfac');
+          break;
+        case RUA.BASALTO:
+          r(c, X, Y, M, M, '#55534a');
+          if (y === 67 || y === 69) r(c, X, Y + 2, M, 1, '#3e3c36');
+          if (x % 2 === 0) r(c, X, Y, 1, M, '#45433c');
+          break;
+        case RUA.ESCADARIA:
+          r(c, X, Y, M, M, '#1a1410');
+          r(c, X, Y + (y % 2) * 3, M, 1, '#6a6050');
+          break;
+        case RUA.MURETA:
+          r(c, X, Y, M, M, '#f4eee2');
           break;
         case RUA.DEGRAU:
           r(c, X, Y, M, M, '#c4baa4');
@@ -840,11 +1315,14 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
         case RUA.MOVEL:
           r(c, X, Y, M, M, '#7a5030');
           break;
+        case RUA.PLACA:
+          r(c, X, Y, M, M, '#6e6a62');
+          break;
         default:
           r(c, X, Y, M, M, '#6e6a62');
       }
       // o contorno da rua: uma linha escura onde ela encosta num jardim, na praça ou num muro
-      if (v === RUA.PEDRA) {
+        if (v === RUA.PEDRA || v === RUA.BASALTO) {
         const borda = (k: number) => k === RUA.GRAMA || k === RUA.DEGRAU || k === RUA.MURO;
         if (borda(t(x, y - 1))) r(c, X, Y, M, 1, '#4a463e');
         if (borda(t(x, y + 1))) r(c, X, Y + M - 1, M, 1, '#4a463e');
@@ -857,7 +1335,17 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     for (const g of ro.passagens) if (g.tipo === 'bueiro') iconeBueiro(c, g.b.x * M, g.b.y * M);
     return;
   }
-  // a fonte, as árvores e as colunas
+  // o olho desenhado no chão da praça (do minimapa, dá para ver a forma inteira)
+  for (let k = 0; k <= 160; k++) {
+    const px = -8 + (16 * k) / 160;
+    const borda = 3.6 * (1 - (px / 8) ** 2);
+    for (const sy of [-1, 1]) r(c, Math.round((OLHO[0] + px) * M), Math.round((OLHO[1] + sy * borda) * M), 1, 1, '#9a8e78');
+  }
+  for (let k = 0; k < 64; k++) {
+    const a = (k / 64) * Math.PI * 2;
+    r(c, Math.round((OLHO[0] + Math.cos(a) * 2.6) * M), Math.round((OLHO[1] + Math.sin(a) * 2.6) * M), 1, 1, '#b08a4a');
+  }
+  // a fonte, as árvores, as colunas e as coisas grandes da praça e da rua
   for (const e of ro.enfeites) {
     const X = e.x * M;
     const Y = e.y * M;
@@ -881,7 +1369,28 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     } else if (e.tipo === 'banca') {
       for (let k = 0; k < 3; k++) r(c, X + k * M, Y, M, M - 1, k % 2 ? '#e8d8b0' : '#c84a3a');
     } else if (e.tipo === 'banco') {
-      r(c, X, Y + 1, M * 2, M - 2, '#d8cfbc');
+      r(c, X, Y + 1, M * 2, M - 2, '#b8ae98');
+    } else if (e.tipo === 'estatua-censor') {
+      r(c, X, Y - M, M * 2, M * 2, '#f4eee2');
+      r(c, X + 2, Y - M + 2, M * 2 - 4, M * 2 - 4, '#c8a040');
+      r(c, X + M - 1, Y - 1, 2, 2, '#1a1410');
+    } else if (e.tipo === 'palanque') {
+      r(c, X, Y, M * 5, M * 5, '#7a4a24');
+      for (let k = 2; k < M * 5; k += 4) r(c, X, Y + k, M * 5, 1, '#5a3418');
+      r(c, X + M * 2, Y + 1, M, M - 1, '#a42a2a');
+    } else if (e.tipo === 'arco-pilar') {
+      r(c, X, Y - M, M * 3, M * 2, '#d8ccb0');
+      r(c, X, Y - M, M * 3, 1, '#ece2c8');
+    } else if (e.tipo === 'arco-viga') {
+      r(c, X, Y + M, M * 3, ((e.ate ?? e.y) - e.y - 1) * M, 'rgba(216,204,176,0.55)');
+    } else if (e.tipo === 'carroca') {
+      r(c, X, Y, M * 3, M, '#7a4a24');
+      r(c, X + M, Y + 1, M, M - 2, '#c8944a');
+    } else if (e.tipo === 'barricada' || e.tipo === 'entulho') {
+      r(c, X - (e.tipo === 'entulho' ? M : 0), Y, e.tipo === 'entulho' ? M * 4 : M, e.tipo === 'entulho' ? M * 2 : M * 11, '#8a6a40');
+    } else if (e.tipo === 'placa') {
+      r(c, X + 1, Y + 1, M - 2, M - 2, '#f0e0c0');
+      r(c, X + 2, Y + 2, M - 4, M - 4, '#c03a2a');
     }
   }
   // os prédios: a sombra, o telhado com a cor dele, a cumeeira e o contorno
@@ -890,6 +1399,16 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     const Y = topoDe(p) * M;
     const w = p.w * M;
     const h = (baseDe(p) - topoDe(p)) * M;
+    if (p.jeito === 'vesta') {
+      for (const [cor, d] of [['rgba(0,0,0,0.35)', 3], [p.telhado, 0]] as const) {
+        c.fillStyle = cor;
+        c.beginPath();
+        c.arc(X + w / 2 + d, Y + h / 2 + d, w / 2, 0, Math.PI * 2);
+        c.fill();
+      }
+      r(c, X + w / 2 - 2, Y + h / 2 - 2, 4, 4, '#e8762a'); // o fogo
+      continue;
+    }
     c.fillStyle = 'rgba(0,0,0,0.35)';
     c.fillRect(X + 3, Y + 3, w, h);
     r(c, X, Y, w, h, p.telhado);

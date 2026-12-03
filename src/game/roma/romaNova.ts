@@ -11,8 +11,8 @@ import type { Fala, Falante } from '@/game/historia/roteiro';
  * sua personalidade. Por isso cada prédio tem um `jeito` (o que o desenho mostra só nele) e cada
  * pessoa, um nome e um jeito de andar e de falar. Todas as falas são RASCUNHO para o Lucas reescrever.
  *
- * O Lote 1 traz só um bairro de teste (no lugar onde o Fórum vai ficar); o resto de Roma fica na
- * névoa até os próximos lotes. Funções puras, para dar para testar.
+ * O Lote 2 troca o bairro de teste pelo Fórum e pela Via Sacra (o mapa fica em criarRoma.ts); o
+ * resto de Roma fica na névoa até os próximos lotes. Funções puras, para dar para testar.
  */
 export const LARGURA = 200;
 export const ALTURA = 140;
@@ -150,10 +150,10 @@ export interface CoisaRoma {
   falas: Fala[];
 }
 
-/** Escada, escada de mão ou bueiro: liga dois andares. */
+/** Escada, escada de mão, bueiro ou a descida para um porão: liga dois andares. */
 export interface Passagem {
   id: string;
-  tipo: 'escada' | 'escadaMao' | 'bueiro';
+  tipo: 'escada' | 'escadaMao' | 'bueiro' | 'descida';
   a: { andar: Andar; x: number; y: number };
   b: { andar: Andar; x: number; y: number };
 }
@@ -419,6 +419,7 @@ export function atrasDeEnfeite(r: Roma, s: EstadoRoma): Enfeite | null {
   return (
     r.enfeites.find((e) => {
       if (e.tipo === 'arco-viga') return s.x > e.x - 0.3 && s.x < e.x + 3.3 && s.y > e.y && s.y < (e.ate ?? e.y) + 0.6;
+      if (e.tipo === 'arco-pilar') return s.x > e.x - 0.3 && s.x < e.x + 3.3 && s.y < e.y + 0.6 && s.y > e.y - 4.5;
       if (e.tipo === 'estatua-censor') return s.x > e.x - 0.5 && s.x < e.x + 2.5 && s.y < e.y + 0.6 && s.y > e.y - 3.5;
       return (e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'coluna') && Math.abs(s.x - (e.x + 0.5)) < 1 && s.y < e.y + 0.6 && s.y > e.y - 2.4;
     }) ?? null

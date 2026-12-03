@@ -4,9 +4,10 @@ import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, LARGURA, NOME_DA_HORA, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, fracaoDoDia, horaDe, livreRoma,
-  luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, romaNova, sairDaSala, tamanhoDo, topoDe,
+  luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
+import { romaNova } from '@/game/roma/criarRoma';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
 import { Joystick } from '@/ui/Joystick';
@@ -76,8 +77,8 @@ const DesenhoPredio = memo(function DesenhoPredio({ p, aberto }: { p: Predio; ab
 const DesenhoEnfeite = memo(function DesenhoEnfeite({ e }: { e: Enfeite }) {
   const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarEnfeite(c, e), [e]);
   const k = caixaDoEnfeite(e);
-  // o varal fica no primeiro plano: por cima de quem passa embaixo, meio transparente
-  const frente = e.tipo === 'varal';
+  // o varal e o alto do arco ficam no primeiro plano: por cima de quem passa embaixo
+  const frente = e.tipo === 'varal' || e.tipo === 'arco-viga';
   return (
     <Tela
       largura={k.w * PX}
@@ -88,8 +89,8 @@ const DesenhoEnfeite = memo(function DesenhoEnfeite({ e }: { e: Enfeite }) {
         top: `${((e.y + k.dy) / ALTURA) * 100}%`,
         width: `${(k.w / LARGURA) * 100}%`,
         height: `${(k.h / ALTURA) * 100}%`,
-        zIndex: frente ? 2900 : 10 + Math.floor((e.y + 1) * 10),
-        opacity: frente ? 0.85 : 1,
+        zIndex: frente ? 2900 : 10 + Math.floor((e.y + k.dy + k.h) * 10),
+        opacity: e.tipo === 'varal' ? 0.85 : 1,
       }}
     />
   );
@@ -129,11 +130,12 @@ function Sombras({ ro, luz, visivel }: { ro: Roma; luz: LuzDoDia; visivel: (x0: 
           />
         ))}
       {ro.enfeites
-        .filter((e) => (e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'coluna' || e.tipo === 'lampiao') && visivel(e.x - 4, e.y - 4, e.x + 4, e.y + 3))
+        .filter((e) => (e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'coluna' || e.tipo === 'lampiao' || e.tipo === 'estatua-censor') && visivel(e.x - 4, e.y - 4, e.x + 4, e.y + 3))
         .map((e) => {
-          const largo = e.tipo === 'pinheiro' ? 1.8 : 0.45;
-          const alto = e.tipo === 'pinheiro' ? 3 : e.tipo === 'lampiao' ? 1.8 : 2.6;
-          return <ellipse key={e.id} cx={e.x + 0.5 + dx * (alto / 3)} cy={e.y + 0.9 + dy * 0.5} rx={largo + Math.abs(dx) * 0.25} ry={0.45 + dy * 0.2} fill="#140c04" />;
+          const estatua = e.tipo === 'estatua-censor';
+          const largo = e.tipo === 'pinheiro' ? 1.8 : estatua ? 1.1 : 0.45;
+          const alto = e.tipo === 'pinheiro' ? 3 : e.tipo === 'lampiao' ? 1.8 : estatua ? 4.5 : 2.6;
+          return <ellipse key={e.id} cx={e.x + (estatua ? 1 : 0.5) + dx * (alto / 3)} cy={e.y + 0.9 + dy * 0.5} rx={largo + Math.abs(dx) * 0.25} ry={0.45 + dy * 0.2} fill="#140c04" />;
         })}
     </svg>
   );
@@ -396,7 +398,10 @@ export default function RomaNova() {
   const naTela = (x: number, y: number) => ({ x: ((x - camera[0]) / VISIVEL) * 100, y: ((y - camera[1]) / alturaVisivel) * 100 });
   const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 && x0 < camera[0] + VISIVEL + 1 && y1 > camera[1] - 1 && y0 < camera[1] + alturaVisivel + 1;
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
-  const pintarSalaAgora = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala) : null), [sala]);
+  const pintarSalaAgora = useMemo(
+    () => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala, ro.passagens.filter((g) => g.b.andar === `sala:${sala.id}`).map((g) => g.b)) : null),
+    [sala, ro],
+  );
   const pedacos = pedacosVisiveis(camera[0], camera[1], VISIVEL, alturaVisivel, w, h);
   const dentro = dentroDe(ro, s);
   const escondido = atrasDe(ro, s) ?? atrasDeEnfeite(ro, s);
@@ -404,10 +409,11 @@ export default function RomaNova() {
   const luz = luzDoDia(s.relogio);
   // quem aparece: as pessoas do andar (no telhado, as da rua também, lá embaixo e mais escuras)
   const pessoas = ro.pessoas.filter((p) => p.andar === s.andar || (s.andar === 'telhado' && p.andar === 'rua'));
-  // as luzes da noite: os lampiões e a lanterna da taverna
+  // as luzes da noite: os lampiões, as lanternas da loja das lamparinas e o fogo de Vesta
   const luzes: [number, number][] = [
     ...ro.enfeites.filter((e) => e.tipo === 'lampiao').map((e) => [e.x + 0.5, e.y - 1.4] as [number, number]),
-    ...ro.predios.filter((p) => p.jeito === 'taverna').map((p) => [p.porta! - 0.1, baseDe(p) - 1.5] as [number, number]),
+    ...ro.predios.filter((p) => p.jeito === 'lamparinas').flatMap((p) => [0.25, 0.75].map((f) => [p.x + p.w * f, baseDe(p) - 1.6] as [number, number])),
+    ...ro.predios.filter((p) => p.jeito === 'vesta').map((p) => [p.x + p.w / 2, baseDe(p) - 0.6] as [number, number]),
   ];
   const heroiNaTela = naTela(s.x, s.y - 0.6);
 
@@ -420,7 +426,7 @@ export default function RomaNova() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o motor (bairro de teste)</p>
+      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum e a Via Sacra</p>
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           <div className="absolute left-0 top-0" style={{ width: `${(w / VISIVEL) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
@@ -433,7 +439,7 @@ export default function RomaNova() {
                 <Sombras ro={ro} luz={luz} visivel={visivel} />
                 {ro.predios.filter((p) => visivel(p.x, topoDe(p) - 2, p.x + p.w, baseDe(p))).map((p) => <DesenhoPredio key={p.id} p={p} aberto={dentro?.id === p.id} />)}
                 {ro.enfeites.filter((e) => visivel(e.x - 2, e.y - 4, e.x + 4, e.y + 2)).map((e) => <DesenhoEnfeite key={e.id} e={e} />)}
-                {ro.passagens.filter((g) => g.tipo !== 'bueiro' && visivel(g.a.x, g.b.y, g.a.x + 1, g.a.y + 1)).map((g) => <DesenhoSubida key={g.id} g={g} />)}
+                {ro.passagens.filter((g) => (g.tipo === 'escada' || g.tipo === 'escadaMao') && visivel(g.a.x, g.b.y, g.a.x + 1, g.a.y + 1)).map((g) => <DesenhoSubida key={g.id} g={g} />)}
               </>
             )}
             {/* DENTRO DE UMA CASA: a rua em volta escurece e uma luz quente de lamparina acende lá dentro */}
@@ -558,10 +564,14 @@ export default function RomaNova() {
                 );
               })}
           {s.andar === 'telhado' && <div className="pointer-events-none absolute inset-0 z-[396] bg-[linear-gradient(180deg,rgba(140,180,255,0.18),transparent_40%)]" aria-hidden />}
-          {s.andar === 'baixo' && (
+          {(s.andar === 'baixo' || sala?.embaixo) && (
             <div
               className="pointer-events-none absolute inset-0 z-[396]"
-              style={{ background: `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 13%, rgba(4,6,10,0.55) 28%, rgba(2,3,6,0.9) 48%)` }}
+              style={{
+                background: sala?.embaixo
+                  ? `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 22%, rgba(10,6,4,0.3) 40%, rgba(6,4,2,0.62) 70%)`
+                  : `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 13%, rgba(4,6,10,0.55) 28%, rgba(2,3,6,0.9) 48%)`,
+              }}
               aria-hidden
             />
           )}
