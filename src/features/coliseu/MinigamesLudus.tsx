@@ -1,5 +1,4 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import Icone from '@/ui/pixel/Icones';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -15,18 +14,6 @@ import { Retrato } from './Cenarios';
  */
 
 type Fase = 'antes' | 'jogo' | 'ok' | 'perdeu';
-
-function Vidas({ n, max }: { n: number; max: number; icone?: string }) {
-  return (
-    <span className="inline-flex shrink-0 items-center gap-0.5 font-pixel text-[10px] sm:text-xs" aria-label={`${n} chances`}>
-      {Array.from({ length: max }, (_, k) => (
-        <span key={k} className={k < n ? '' : 'opacity-25'}>
-          <Icone nome="coracao" className="inline-block w-[1.1em] align-middle" />
-        </span>
-      ))}
-    </span>
-  );
-}
 
 function Perdeu({ titulo, dica, onDeNovo }: { titulo: string; dica: string; onDeNovo: () => void }) {
   return (
@@ -73,152 +60,6 @@ interface Base {
   antes?: Fala[];
   depois: Fala[];
   onFim: () => void;
-}
-
-// ---------- OCTAVIUS 1: CORRIDA DO PÁTIO ----------
-// O Brutus joga coisas: barril rolando (PULE) e saco voando (ABAIXE).
-interface Obstaculo {
-  id: number;
-  tipo: 'barril' | 'saco';
-  nasceu: number;
-}
-const TOTAL_CORRIDA = 16;
-
-export function MinigameCorrida({ lugar, antes, depois, onFim }: Base) {
-  const [fase, setFase] = useState<Fase>(antes?.length ? 'antes' : 'jogo');
-  const [obs, setObs] = useState<Obstaculo[]>([]);
-  const [agora, setAgora] = useState(0);
-  const [pose, setPose] = useState<'corre' | 'pulo' | 'abaixa'>('corre');
-  const [passados, setPassados] = useState(0);
-  const [vidas, setVidas] = useState(3);
-  const seq = useRef(0);
-  const proximo = useRef(0);
-  const poseAte = useRef(0);
-  const VOO = 2200;
-
-  const comecar = () => {
-    setObs([]);
-    setPassados(0);
-    setVidas(3);
-    seq.current = 0;
-    proximo.current = Date.now() + 1000;
-    setFase('jogo');
-  };
-  useEffect(() => {
-    if (fase === 'jogo' && seq.current === 0) proximo.current = Date.now() + 1000;
-  }, [fase]);
-
-  useTique(fase === 'jogo', 40, () => {
-    const t = Date.now();
-    setAgora(t);
-    if (t > poseAte.current && pose !== 'corre') setPose('corre');
-    if (seq.current < TOTAL_CORRIDA && t >= proximo.current) {
-      seq.current += 1;
-      setObs((o) => [...o, { id: seq.current, tipo: Math.random() < 0.5 ? 'barril' : 'saco', nasceu: t }]);
-      proximo.current = t + Math.max(700, 1500 - seq.current * 45);
-    }
-    // Chegou no Octavius (posição 20%): ele estava na pose certa?
-    for (const o of obs) {
-      if (t - o.nasceu >= VOO * 0.86) {
-        const certo = (o.tipo === 'barril' && pose === 'pulo') || (o.tipo === 'saco' && pose === 'abaixa');
-        setObs((x) => x.filter((y) => y.id !== o.id));
-        if (certo) {
-          tocar('selecionar');
-          setPassados((p) => p + 1);
-        } else {
-          tocar('falha');
-          if (vidas <= 1) {
-            setFase('perdeu');
-            return;
-          }
-          setVidas((v) => v - 1);
-          setPassados((p) => p + 1);
-        }
-      }
-    }
-    if (passados >= TOTAL_CORRIDA) {
-      tocar('fanfarra');
-      setFase('ok');
-    }
-  });
-
-  const fazer = (p: 'pulo' | 'abaixa') => {
-    if (fase !== 'jogo') return;
-    setPose(p);
-    poseAte.current = Date.now() + 450;
-  };
-
-  return (
-    <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-2">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          CORRIDA DO PÁTIO: barril, PULE! Saco voando, ABAIXE! {Math.min(passados, TOTAL_CORRIDA)}/{TOTAL_CORRIDA}
-        </p>
-        <Vidas n={vidas} max={3} icone="" />
-      </div>
-      <Palco lugar={lugar}>
-        {/* A CORRIDA (redesenhada, 22/11/2026): a areia passando embaixo, a poeira dos pés, a sombra
-            de cada coisa no chão e o Brutus arremessando. */}
-        <div className="chao-corre pointer-events-none absolute inset-x-0 bottom-[6%] z-[5] h-[8%]" aria-hidden />
-        <span className="pointer-events-none absolute bottom-[10%] left-[20%] z-[6] block h-[3%] w-[10%] -translate-x-1/2 rounded-[50%] bg-black/40" style={{ scale: pose === 'pulo' ? '0.6' : '1' }} aria-hidden />
-        {pose === 'corre' && fase === 'jogo' && (
-          <span className="poeira-corre pointer-events-none absolute bottom-[11%] left-[13%] z-[6] block h-[5%] w-[5%] rounded-full bg-[#d8c8a0]" aria-hidden />
-        )}
-        <div
-          className="absolute left-[20%] z-10 w-[14%] -translate-x-1/2 transition-[bottom] duration-100"
-          style={{ bottom: pose === 'pulo' ? '34%' : '12%', scale: pose === 'abaixa' ? '1 0.6' : undefined, transformOrigin: 'bottom' }}
-          aria-hidden
-        >
-          <div className={pose === 'corre' ? 'andar' : ''}>
-            <Retrato quem="octavius" />
-          </div>
-        </div>
-        <div className="absolute bottom-[12%] right-[4%] z-10 w-[16%]" aria-hidden>
-          <div key={obs.length ? obs[obs.length - 1]!.id : 0} className={obs.length ? 'arremessa' : 'respirar'}>
-            <Retrato quem="brutus" espelhar />
-          </div>
-        </div>
-        {fase === 'jogo' &&
-          obs.map((o) => {
-            const p = Math.min(1, (agora - o.nasceu) / VOO);
-            return (
-              <span
-                key={o.id}
-                className="absolute z-20 -translate-x-1/2 text-3xl sm:text-5xl"
-                style={{ left: `${88 - p * 80}%`, bottom: o.tipo === 'barril' ? '12%' : '40%', rotate: o.tipo === 'barril' ? `${-p * 900}deg` : undefined }}
-                aria-hidden
-              >
-                <Icone nome={o.tipo === 'barril' ? 'barril' : 'saco'} className="inline-block w-[1em]" />
-              </span>
-            );
-          })}
-        {/* a sombra de cada coisa no chão (o saco voa alto: a sombra fica pequena) */}
-        {fase === 'jogo' &&
-          obs.map((o) => {
-            const p = Math.min(1, (agora - o.nasceu) / VOO);
-            return (
-              <span
-                key={`s${o.id}`}
-                className="pointer-events-none absolute bottom-[10%] z-[6] block h-[3%] -translate-x-1/2 rounded-[50%] bg-black/40"
-                style={{ left: `${88 - p * 80}%`, width: o.tipo === 'barril' ? '7%' : '4%' }}
-                aria-hidden
-              />
-            );
-          })}
-        {fase === 'antes' && antes && <Falas falas={antes} onFim={() => setFase('jogo')} />}
-        {fase === 'perdeu' && <Perdeu titulo="DERRUBADO NA AREIA" dica="Barril rola no chão: PULE. Saco voa alto: ABAIXE. Aperte quando estiver bem perto." onDeNovo={comecar} />}
-        {fase === 'ok' && <Falas falas={depois} onFim={onFim} />}
-      </Palco>
-      <div className="grid grid-cols-2 gap-2">
-        <BotaoGrande disabled={fase !== 'jogo'} onApertar={() => fazer('pulo')}>
-          PULAR
-        </BotaoGrande>
-        <BotaoGrande disabled={fase !== 'jogo'} onApertar={() => fazer('abaixa')} cor="#5ab0ff">
-          ABAIXAR
-        </BotaoGrande>
-      </div>
-    </div>
-  );
 }
 
 // ---------- OCTAVIUS 2: TORRE DE CAIXOTES ----------

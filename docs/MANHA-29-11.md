@@ -674,3 +674,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Errou: perde um coração e o Brutus mostra a MESMA sequência de novo. Ficou parado 5 segundos: conta como erro.
 - 5 rodadas (3 a 7 golpes), cada uma mais rápida. Nenhuma fala mudou.
 - Guardado em ESTADO.md (ideias para depois): a conversa sobre os finais, a ordem das partes e o trailer.
+
+## Minigames, lote 4o: a Corrida do Pátio (Cap. 3 do Octavius, no Ludus)
+
+- Agora o Octavius corre de verdade os 90 metros do pátio até o Brutus (a areia passa, o Brutus vai ficando perto).
+- ANTES de jogar, o Brutus faz a POSE: agachado com o barril = vem barril rolando, PULE; braços para cima com o saco = vem saco na altura da cabeça, ABAIXE (e não pule!). Nas primeiras vezes aparece a dica em cima dele.
+- Quanto mais perto do Brutus, mais rápido ele joga.
+- Levou: tropeça, perde um coração e volta uns passos. Botões: ABAIXAR (segure) à esquerda e PULAR à direita; teclado: setas ou espaço.
+- Nenhuma fala mudou.
