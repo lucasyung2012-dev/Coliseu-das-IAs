@@ -7,13 +7,13 @@ import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
-import { ajustarUnica, chefoesVencidos, heroiDaCena, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma, MapaRoma } from './MapaRoma';
 import { ModoTeste } from './ModoTeste';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
-import { proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
+import { CAPITULOS, proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
 import { capitulosDoSave, chaveCompleta, equipeDoSecreto, PEDACOS_DA_CHAVE, saveCompleto } from '@/game/historia/roteiro4';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import { desbloquear } from '@/ui/som';
@@ -81,7 +81,7 @@ const CRIME: Record<IaId, string> = {
   gemini: 'Vigia do Observatório. Previu nas estrelas a queda do Censor.',
 };
 
-type Tela = { tipo: 'prologo' } | { tipo: 'saves' } | { tipo: 'escolher' } | { tipo: 'jogo'; id: string };
+type Tela = { tipo: 'prologo' } | { tipo: 'saves' } | { tipo: 'escolher' } | { tipo: 'jogo'; id: string } | { tipo: 'teste'; n?: number };
 
 /** A peça do chefão que o gladiador desta cena está vestindo (aparece no ombro dele). */
 const pecaVestida = (s: SaveHistoria, f: Falante) => s.vestidas?.[f === 'octavius' || f === 'helios' ? f : 'cassius'];
@@ -173,9 +173,20 @@ export default function ColiseuHistoria() {
     <main data-area="coliseu" className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
       {portao && <Portoes modo="abre" />}
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
-        {!(tela.tipo === 'jogo' && hudNoQuadro > 0) && (
+        {tela.tipo === 'teste' && tela.n !== undefined && hudNoQuadro === 0 && (
+          <div className="topo-historia flex items-center justify-between">
+            <button type="button" onClick={() => setTela({ tipo: 'teste' })} className="pixel-box px-3 py-1.5 font-pixel text-[10px] text-[#f2c14e]">
+              ◀ MINIGAMES
+            </button>
+          </div>
+        )}
+        {!(tela.tipo === 'jogo' && hudNoQuadro > 0) && !(tela.tipo === 'teste' && tela.n !== undefined) && (
         <div className={`flex items-center justify-between ${tela.tipo === 'jogo' ? 'topo-historia' : ''}`}>
-          {tela.tipo === 'jogo' ? (
+          {tela.tipo === 'teste' ? (
+            <button type="button" onClick={() => setTela({ tipo: 'saves' })} className="font-pixel text-[10px] text-muted hover:text-accent">
+              ◀ HISTÓRIA
+            </button>
+          ) : tela.tipo === 'jogo' ? (
             <button
               type="button"
               onClick={() => {
@@ -279,6 +290,17 @@ export default function ColiseuHistoria() {
             <Link to="/roma-nova" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#a8f0d8] sm:text-[10px]">
               EM OBRAS: A ROMA NOVA (O FÓRUM, A SUBURA E O COLISEU)
             </Link>
+            <button
+              type="button"
+              onClick={() => {
+                desbloquear();
+                tocar('selecionar');
+                setTela({ tipo: 'teste' });
+              }}
+              className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#ffb0e0] sm:text-[10px]"
+            >
+              TESTE: TODOS OS MINIGAMES (SEM SAVE)
+            </button>
 
             {saves.length === 0 && <p className="text-center text-sm text-muted">Nenhuma história ainda. Comece uma nova: a história de Cassius, Octavius e Helios.</p>}
             {saves.length > 0 && (
@@ -416,6 +438,16 @@ export default function ColiseuHistoria() {
             >
               <div className={`cena-jogo ${capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]?.tipo === 'desafio' ? 'em-desafio' : ''}`}>
                 <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
+              </div>
+            </HudContexto.Provider>
+          </PausaContexto.Provider>
+        )}
+        {tela.tipo === 'teste' && tela.n === undefined && <ListaMinigames onEscolher={(n) => setTela({ tipo: 'teste', n })} />}
+        {tela.tipo === 'teste' && tela.n !== undefined && MINIGAMES_TESTE[tela.n] && (
+          <PausaContexto.Provider value={false}>
+            <HudContexto.Provider value={{ registrar: registrarHud, abrirMenu: () => setTela({ tipo: 'teste' }) }}>
+              <div className="cena-jogo em-desafio">
+                <TelaDesafio key={tela.n} cena={MINIGAMES_TESTE[tela.n]!.cena} heroi={MINIGAMES_TESTE[tela.n]!.heroi} todos={MINIGAMES_TESTE[tela.n]!.todos} onFim={() => setTela({ tipo: 'teste' })} />
               </div>
             </HudContexto.Provider>
           </PausaContexto.Provider>
@@ -930,46 +962,8 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         onFim={() => proxima()}
       />
     );
-  if (cena.desafio === 'furtivo')
-    return (
-      <Sombras lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} vigia={cena.vigia ?? 'a guarda'} onFim={() => proxima()} />
-    );
-  if (cena.desafio === 'ritmo')
-    return (
-      <Manivela
-        lugar={cena.lugar}
-        heroi={heroi}
-        antes={cena.antes}
-        depois={cena.depois ?? []}
-        objetivo={cena.objetivo ?? 'Gire a manivela.'}
-        quantos={cena.quantos ?? 8}
-        onFim={() => proxima()}
-      />
-    );
-  if (cena.desafio === 'proteger') return <DesafioProteger lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'armadilhas') return <DesafioArmadilhas lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'forja') return <MinigameForja lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'memoria') return <MinigameMemoria lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'corrida') return <MinigameCorrida lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'torre') return <MinigameTorre lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'revezamento') return <MinigameRevezamento lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'trio') return <MuralhaPalha lugar={cena.lugar} heroi={heroi} todos={!!save.secreto || timeUnico} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'remar') return <DesafioRemar lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'tempestade') return <Tempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'telescopio') return <Luneta lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'saltos') return <MinigameSaltos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} onFim={() => proxima()} />;
-  if (cena.desafio === 'espelhos')
-    return <FeixeSol lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={() => proxima()} />;
-  if (cena.desafio === 'mapa-ceu') return <MinigameMapaCeu lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'enigmas') return <PortasSibila lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'perseguicao') return <FugaSubura lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'canhoes') return <MinigameCanhoes lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'estrelas') return <MinigameEstrelas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'barcos') return <Naumaquia lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'ler-marcas') return <LabirintoPenas lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
-  if (cena.desafio === 'escolher-plano') return <MesaEstrategista lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'segurar-carroca') return <CarrocaDesgovernada lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
-  return <DesafioLivros lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
+  if (cena.tipo === 'desafio') return <TelaDesafio cena={cena} heroi={heroi} todos={!!save.secreto || timeUnico} onFim={() => proxima()} />;
+  return null;
 }
 
 /** Qual história deste gladiador é (pela ordem em que foi criada): "História nº 2 do Octavius". */
@@ -1222,3 +1216,114 @@ const LUGAR_SECRETO: Partial<Record<Lugar, string>> = {
   'nucleo-camara': 'A CÂMARA DO NÚCLEO',
   'coliseu-livre': 'O COLISEU LIVRE',
 };
+
+/** Um minigame da história (usado no jogo e na tela de teste dos minigames). */
+export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena, { tipo: 'desafio' }>; heroi: Falante; todos: boolean; onFim: () => void }) {
+  if (cena.desafio === 'furtivo')
+    return (
+      <Sombras lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} vigia={cena.vigia ?? 'a guarda'} onFim={onFim} />
+    );
+  if (cena.desafio === 'ritmo')
+    return (
+      <Manivela
+        lugar={cena.lugar}
+        heroi={heroi}
+        antes={cena.antes}
+        depois={cena.depois ?? []}
+        objetivo={cena.objetivo ?? 'Gire a manivela.'}
+        quantos={cena.quantos ?? 8}
+        onFim={onFim}
+      />
+    );
+  if (cena.desafio === 'proteger') return <DesafioProteger lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'armadilhas') return <DesafioArmadilhas lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'forja') return <MinigameForja lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'memoria') return <MinigameMemoria lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'corrida') return <MinigameCorrida lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'torre') return <MinigameTorre lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'revezamento') return <MinigameRevezamento lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'trio') return <MuralhaPalha lugar={cena.lugar} heroi={heroi} todos={todos} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'remar') return <DesafioRemar lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'tempestade') return <Tempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'telescopio') return <Luneta lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'saltos') return <MinigameSaltos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} onFim={onFim} />;
+  if (cena.desafio === 'espelhos')
+    return <FeixeSol lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={onFim} />;
+  if (cena.desafio === 'mapa-ceu') return <MinigameMapaCeu lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'enigmas') return <PortasSibila lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'perseguicao') return <FugaSubura lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'canhoes') return <MinigameCanhoes lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'estrelas') return <MinigameEstrelas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'barcos') return <Naumaquia lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'ler-marcas') return <LabirintoPenas lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
+  if (cena.desafio === 'escolher-plano') return <MesaEstrategista lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'segurar-carroca') return <CarrocaDesgovernada lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
+  return <DesafioLivros lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
+}
+
+/**
+ * TESTE DOS MINIGAMES (03/12/2026, pedido do Lucas): todos os minigames da história numa lista,
+ * como os botões de protótipo. Abre direto, com as falas de verdade da cena, e não grava nada em save.
+ */
+const NOME_MINIGAME: Record<string, string> = {
+  'esconder-livros': 'Esconder os Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
+  furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'Proteger', armadilhas: 'As Armadilhas', forja: 'A Forja', memoria: 'A Memória', corrida: 'A Corrida', torre: 'A Torre',
+  trio: 'A Muralha de Palha', remar: 'Remar', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'Os Canhões', estrelas: 'As Estrelas', barcos: 'A Naumaquia',
+  telescopio: 'A Luneta', saltos: 'Os Saltos', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', enigmas: 'As Portas da Sibila', revezamento: 'O Revezamento',
+};
+const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas'];
+
+type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
+const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = (() => {
+  const out: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = [];
+  const visto = new Set<string>();
+  const juntar = (caps: { titulo?: string; cenas: Cena[] }[], heroiDe: (c: Cena) => Falante, todos: boolean, quem: string) =>
+    caps.forEach((cap, k) =>
+      cap.cenas.forEach((c) => {
+        if (c.tipo !== 'desafio') return;
+        const chave = `${c.desafio}|${c.nivel ?? ''}|${c.lugar}`;
+        if (visto.has(chave)) return;
+        visto.add(chave);
+        out.push({ cena: c, heroi: heroiDe(c), todos, onde: `${quem} · CAP ${k + 1}` });
+      }),
+    );
+  juntar(parte1(), (c) => heroiDaCena(c), true, 'HISTÓRIA');
+  (Object.keys(CAPITULOS) as IaId[]).forEach((ia) => juntar(CAPITULOS[ia], () => HEROI[ia], false, HEROI[ia].toUpperCase()));
+  const ordem = (c: CenaDesafio) => (REFEITOS.includes(c.desafio) ? 0 : 1);
+  return out.sort((a, b) => ordem(a.cena) - ordem(b.cena) || a.cena.desafio.localeCompare(b.cena.desafio));
+})();
+
+function ListaMinigames({ onEscolher }: { onEscolher: (n: number) => void }) {
+  return (
+    <section aria-label="Minigames" className="flex flex-col gap-3">
+      <h1 className="font-pixel text-sm text-[#ffb0e0] sm:text-base">TESTE: TODOS OS MINIGAMES</h1>
+      <p className="text-xs text-muted">Toque num para jogar. Nada aqui mexe nos saves. Os marcados NOVO já foram refeitos.</p>
+      <ul className="grid gap-2 sm:grid-cols-2">
+        {MINIGAMES_TESTE.map((m, n) => (
+          <li key={n}>
+            <button
+              type="button"
+              onClick={() => {
+                desbloquear();
+                tocar('start');
+                onEscolher(n);
+              }}
+              className="pixel-box pixel-hover flex w-full items-center justify-between gap-2 px-3 py-2 text-left"
+            >
+              <span className="flex flex-col">
+                <span className="font-pixel text-[10px] text-[#f2c14e] sm:text-[11px]">
+                  {NOME_MINIGAME[m.cena.desafio] ?? m.cena.desafio}
+                  {m.cena.nivel ? ` · NÍVEL ${m.cena.nivel}` : ''}
+                </span>
+                <span className="text-[10px] text-muted">
+                  {m.onde} · {m.cena.lugar}
+                </span>
+              </span>
+              {REFEITOS.includes(m.cena.desafio) && <span className="shrink-0 rounded bg-[#ffb0e0] px-1.5 py-0.5 font-pixel text-[8px] text-black">NOVO</span>}
+            </button>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}

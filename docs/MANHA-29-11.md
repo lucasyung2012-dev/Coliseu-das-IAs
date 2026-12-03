@@ -576,3 +576,9 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - A vela queima sozinha e derrete mais a cada carta errada. Se apagar, a porta tranca de novo (volta só para o começo daquela porta).
 - Teclado: 1 a 6 escolhem a carta. Os enigmas e as cartas são rascunho, em src/game/historia/minigames/enigmas.ts.
 - A 1ª fala da Sibila antes mudou (rascunho).
+
+## Teste: todos os minigames (sem save)
+
+- Na tela da história, embaixo de "PROTÓTIPO" e "EM OBRAS: A ROMA NOVA", tem o botão "TESTE: TODOS OS MINIGAMES (SEM SAVE)".
+- Ele abre uma lista com os 32 minigames da história (os refeitos primeiro, com a marca NOVO). Toque num para jogar com as falas de verdade da cena. Nada grava em save.
+- Para voltar à lista: o botão MENU (ou "◀ MINIGAMES") no canto, ou terminar o minigame.
