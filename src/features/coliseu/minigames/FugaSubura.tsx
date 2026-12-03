@@ -99,7 +99,7 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
   );
 }
 
-const DICA: Record<Obst['tipo'], string> = { muro: '↑ PULA!', carroca: '↓ POR BAIXO!', caixas: '↓ DERRUBA!', toldo: '↑ NO TOLDO!' };
+const DICA: Record<Obst['tipo'], [string, string]> = { muro: ['cima', 'PULA!'], carroca: ['baixo', 'POR BAIXO!'], caixas: ['baixo', 'DERRUBA!'], toldo: ['cima', 'NO TOLDO!'] };
 
 export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'fim'>(antes?.length ? 'antes' : 'jogo');
@@ -246,7 +246,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
             <div className="absolute w-[5%]" style={{ left: `${HEROI_X + 14 + Math.sin(jogo.t * 3) * 1.5}%`, top: `${22 + Math.sin(jogo.t * 5) * 2}%` }}>
               <Icone nome="ave" className="w-full" />
               {avisa && (
-                <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 font-pixel text-[8px] text-[#ffe08a] sm:text-[9px]">{DICA[prox!.tipo]}</span>
+                <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 font-pixel text-[8px] text-[#ffe08a] sm:text-[9px]"><Icone nome={DICA[prox!.tipo][0]} className="inline-block w-3 align-middle" /> {DICA[prox!.tipo][1]}</span>
               )}
             </div>
             {caixas && <span className="pointer-events-none absolute left-[10%] top-[40%] font-pixel text-[9px] text-[#4ad46a]">CAIXOTES! A GUARDA TROPEÇOU</span>}
@@ -263,11 +263,11 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
       </Palco>
       {etapa === 'jogo' && (
         <div className="flex items-end justify-between gap-3">
-          {botao('↓ DESLIZAR', 'Deslizar', () => (ent.current.deslizar = true))}
-          {botao('↑ PULAR', 'Pular', () => (ent.current.pular = true), 'border-[#f2c14e] text-[#f2c14e]')}
+          {botao(<><Icone nome="baixo" className="inline-block w-4 align-middle" /> DESLIZAR</>, 'Deslizar', () => (ent.current.deslizar = true))}
+          {botao(<><Icone nome="cima" className="inline-block w-4 align-middle" /> PULAR</>, 'Pular', () => (ent.current.pular = true), 'border-[#f2c14e] text-[#f2c14e]')}
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: ↑ ou espaço pula · ↓ desliza (no ar, desce rápido) · pule NO toldo para quicar por cima do muro alto</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: seta p/ cima ou espaço pula · seta p/ baixo desliza (no ar, desce rápido) · pule NO toldo para quicar por cima do muro alto</p>}
     </div>
   );
 }

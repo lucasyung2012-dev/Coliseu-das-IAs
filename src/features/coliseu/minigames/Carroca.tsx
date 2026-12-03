@@ -88,7 +88,7 @@ function Rua({ j }: { j: Jogo }) {
       {/* a carroça lá na frente, fora da vista */}
       {tela(j.carrocaY) < 4 && (
         <span className="absolute top-1 -translate-x-1/2 rounded bg-black/70 px-2 py-0.5 font-pixel text-[9px] text-[#f2c14e]" style={{ left: `${X_FAIXA[faixaDaCarroca(j.t)]}%` }}>
-          ▲ CARROÇA
+          <Icone nome="cima" className="inline-block w-3 align-middle" /> CARROÇA
         </span>
       )}
       {/* o Cassius */}
@@ -142,9 +142,9 @@ function Segurar({ j, forca }: { j: Jogo; forca: boolean }) {
       {/* o equilíbrio */}
       <div className="absolute left-1/2 top-[14%] w-[min(70%,22rem)] -translate-x-1/2">
         <div className="mb-1 flex justify-between font-pixel text-[7px] text-[#f4e2b4] sm:text-[8px]">
-          <span className={p < -0.3 ? 'text-[#ff9a5a]' : 'opacity-40'}>◀ PUXÃO</span>
+          <span className={p < -0.3 ? 'text-[#ff9a5a]' : 'opacity-40'}><Icone nome="esq" className="inline-block w-3 align-middle" /> PUXÃO</span>
           <span>EQUILÍBRIO</span>
-          <span className={p > 0.3 ? 'text-[#ff9a5a]' : 'opacity-40'}>PUXÃO ▶</span>
+          <span className={p > 0.3 ? 'text-[#ff9a5a]' : 'opacity-40'}>PUXÃO <Icone nome="dir" className="inline-block w-3 align-middle" /></span>
         </div>
         <div className="relative h-4 overflow-hidden rounded border-2 border-[#3a2a1a] bg-[#5a2a1a]">
           <div className="absolute inset-y-0 bg-[#3a8a4a]" style={{ left: `${50 - LIMITE_EQUILIBRIO * 50}%`, right: `${50 - LIMITE_EQUILIBRIO * 50}%` }} />
@@ -325,7 +325,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
       )}
       {!toque && etapa === 'jogo' && (
         <p className="text-center text-[10px] text-muted">
-          {segurando ? 'Teclado: segure ← → para inclinar contra o puxão · segure espaço para fazer força (só freia no verde)' : 'Teclado: ← → trocam de faixa · encoste na carroça para agarrar o varal'}
+          {segurando ? 'Teclado: segure setas para inclinar contra o puxão · segure espaço para fazer força (só freia no verde)' : 'Teclado: setas trocam de faixa · encoste na carroça para agarrar o varal'}
         </p>
       )}
     </div>

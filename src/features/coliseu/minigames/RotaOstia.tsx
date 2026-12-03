@@ -221,7 +221,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
           )}
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: ← → giram o leme · L ou espaço pede o sinal do Helios de novo</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas giram o leme · L ou espaço pede o sinal do Helios de novo</p>}
     </div>
   );
 }

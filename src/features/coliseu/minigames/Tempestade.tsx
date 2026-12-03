@@ -249,7 +249,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               </div>
               {perto >= 0 && !jogo.amarradas[perto] && !jogo.amarrando && (
                 <span className="pointer-events-none absolute bottom-[45%] -translate-x-1/2 rounded bg-black/70 px-1 font-pixel text-[7px] text-[#ffe08a]" style={{ left: `${ESTACOES[perto]!.x}%` }}>
-                  {toque ? 'SEGURE AMARRAR' : 'SEGURE ↓'}
+                  {toque ? 'SEGURE AMARRAR' : 'SEGURE SETA P/ BAIXO'}
                 </span>
               )}
               {[...danos, ...segurou].map((a) => (
@@ -308,7 +308,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
           </div>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: ← → andam · segure ↓ (ou E) perto da corda para amarrar · ↑ ou espaço pula os barris</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas andam · segure seta p/ baixo (ou E) perto da corda para amarrar · seta p/ cima ou espaço pula os barris</p>}
     </div>
   );
 }

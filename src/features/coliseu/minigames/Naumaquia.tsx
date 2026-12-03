@@ -307,7 +307,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
           </div>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: ← → andam · ↑ ou espaço pula para dentro · ↓ pula para fora</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas andam · seta p/ cima ou espaço pula para dentro · seta p/ baixo pula para fora</p>}
     </div>
   );
 }

@@ -452,7 +452,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
         )}
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Arraste o céu ou use ← ↑ → ↓ · pare em cima e segure parado para focar · L pede dica</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Arraste o céu ou use setas · pare em cima e segure parado para focar · L pede dica</p>}
     </div>
   );
 }

@@ -76,7 +76,7 @@ export function Manivela({
   };
 
   useEffect(() => {
-    const teclas = [' ', 'enter', 'arrowup', 'arrowright', 'w', 'd', 'g'];
+    const teclas = [' ', 'arrowup', 'arrowright', 'w', 'd', 'g'];
     const baixo = (ev: KeyboardEvent) => {
       // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
@@ -283,7 +283,7 @@ export function Manivela({
           </button>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou →) para girar · gire só no bloco {cobertoNome.toLowerCase()} da faixa · pare no vermelho</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou seta dir.) para girar · gire só no bloco {cobertoNome.toLowerCase()} da faixa · pare no vermelho</p>}
     </div>
   );
 }

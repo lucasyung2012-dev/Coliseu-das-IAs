@@ -172,7 +172,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                   <Icone nome="bandeira" className="w-full" />
                 </span>
                 <span className="whitespace-nowrap rounded bg-black/50 px-1 font-pixel text-[10px] text-[#9fd0ff] sm:text-xs">
-                  VENTO {vento > 0 ? '→'.repeat(Math.ceil(Math.abs(vento) * 3)) : '←'.repeat(Math.ceil(Math.abs(vento) * 3))}
+                  VENTO {Array.from({ length: Math.ceil(Math.abs(vento) * 3) }, (_, k) => <Icone key={k} nome={vento > 0 ? 'dir' : 'esq'} className="inline-block w-3 align-middle" />)}
                 </span>
               </div>
             )}
@@ -232,7 +232,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
           </BotaoSegurar>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou ↑) para carregar e solte para pular</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou seta p/ cima) para carregar e solte para pular</p>}
     </div>
   );
 }

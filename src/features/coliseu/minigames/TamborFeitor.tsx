@@ -100,7 +100,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       }}
       onContextMenu={(ev) => ev.preventDefault()}
     >
-      {lado === 'e' ? `◀ ${COR.e.nome}` : `${COR.d.nome} ▶`}
+      {lado === 'e' ? <><Icone nome="esq" className="inline-block w-4 align-middle" /> {COR.e.nome}</> : <>{COR.d.nome} <Icone nome="dir" className="inline-block w-4 align-middle" /></>}
     </button>
   );
 
@@ -201,7 +201,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
           {remo('d')}
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: ← (ou A) remo da esquerda · → (ou D) remo da direita</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: seta esq. (ou A) remo da esquerda · seta dir. (ou D) remo da direita</p>}
     </div>
   );
 }

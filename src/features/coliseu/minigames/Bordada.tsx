@@ -238,7 +238,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
           {botao('FOGO', 'Fogo: segure para carregar, solte para atirar', () => (ent.current.fogo = true), () => (ent.current.fogo = false), 'border-[#f2c14e] text-[#f2c14e]')}
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou ↑) para carregar e solte para atirar · segure ↓ para abaixar</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou seta p/ cima) para carregar e solte para atirar · segure seta p/ baixo para abaixar</p>}
     </div>
   );
 }

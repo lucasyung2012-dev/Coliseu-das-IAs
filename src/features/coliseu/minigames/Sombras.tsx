@@ -154,7 +154,7 @@ export function Sombras({
 
   const atualizarAndar = () => (ent.current.andar = (dir.current.dir ? 1 : 0) - (dir.current.esq ? 1 : 0));
 
-  // Teclado: ← → andam, ↓ esconde (segurando), ↑ ou espaço pula, G solta a gaivota.
+  // Teclado: setas andam, seta p/ baixo esconde (segurando), seta p/ cima ou espaço pula, G solta a gaivota.
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
       // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
@@ -357,7 +357,7 @@ export function Sombras({
                 <div className="absolute inset-x-0 bottom-0 flex h-full items-end">
                   <DesenhoEsconderijo e={e} />
                 </div>
-                {aqui === e && !jogo.escondido && <span className="absolute -top-[16%] left-1/2 block w-[40%] -translate-x-1/2 animate-bounce font-pixel text-[9px] text-[#f2c14e]">▼</span>}
+                {aqui === e && !jogo.escondido && <span className="absolute -top-[16%] left-1/2 block w-[40%] -translate-x-1/2 animate-bounce font-pixel text-[9px] "><Icone nome="baixo" className="block w-full" /></span>}
               </div>
             ))}
 
@@ -496,7 +496,7 @@ export function Sombras({
       )}
       {!toque && etapa === 'jogo' && (
         <p className="text-center text-[10px] text-muted">
-          Teclado: ← → andam · ↓ esconde (segure){fase.vaos.length ? ' · ↑ ou espaço pula' : ''}{fase.gaivota ? ' · G solta a gaivota' : ''}
+          Teclado: setas andam · seta p/ baixo esconde (segure){fase.vaos.length ? ' · seta p/ cima ou espaço pula' : ''}{fase.gaivota ? ' · G solta a gaivota' : ''}
         </p>
       )}
     </div>

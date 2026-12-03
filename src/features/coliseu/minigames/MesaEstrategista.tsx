@@ -319,7 +319,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
     setResultado(null);
   };
 
-  // teclado: 1..6 pegam a ficha; Enter executa (ou segue)
+  // teclado: 1..6 pegam a ficha (o Enter fica com os botões)
   useEffect(() => {
     if (etapa !== 'jogo') return;
     const baixo = (ev: KeyboardEvent) => {
@@ -328,10 +328,6 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
       const k = Number(ev.key);
       if (k >= 1 && k <= bandeja.length) {
         pegar(bandeja[k - 1]!);
-        ev.preventDefault();
-      } else if (ev.key === 'Enter' && (resultado || completo) && !(ev.target instanceof HTMLButtonElement)) {
-        if (resultado) seguir();
-        else executar();
         ev.preventDefault();
       }
     };

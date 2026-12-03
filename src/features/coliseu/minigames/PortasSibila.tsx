@@ -37,6 +37,8 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   useEffect(() => {
     if (etapa !== 'jogo') return;
     const tecla = (ev: KeyboardEvent) => {
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
+      if (ev.repeat) return;
       const n = Number(ev.key);
       if (n >= 1 && n <= 6) escolher(n - 1);
     };
