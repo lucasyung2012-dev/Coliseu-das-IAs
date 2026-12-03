@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { chave, ladrilhosDaRonda, montarAndar, novoJogo, passo, posicaoDaRonda, type Andar } from '@/game/historia/minigames/labirinto';
+import { chave, ladrilhosDaRonda, montarAndar, novoJogo, passo, posicaoDaRonda, type Andar, type Jogo } from '@/game/historia/minigames/labirinto';
 
 /** Anda pelo caminho certo, ladrilho por ladrilho (como um jogador que só segue as penas certas). */
 function andarPeloCaminho(a: Andar) {
@@ -46,7 +46,7 @@ describe('o labirinto das penas', () => {
         expect(j.oleo).toBeGreaterThan(20);
         // mas sem folga de sobra: o caminho certo já gasta boa parte do óleo (sem a tocha)
         const semTocha = andarPeloCaminho({ ...a, tochas: [] });
-        expect(semTocha.oleo).toBeLessThan(70);
+        expect(semTocha.oleo).toBeLessThan(n === 3 ? 76 : 70); // o 3º tem um pouco mais (a ronda dupla e o rato)
       }
   });
 
@@ -92,11 +92,11 @@ describe('o labirinto das penas', () => {
     for (const [k, [r, d]] of a.ramoDe) if (r === falsa.ramo && d === a.fundoDoRamo[r]) fundo = k.split(',').map(Number);
     let j = { ...novoJogo(a), x: fundo[0]! + 0.5, y: fundo[1]! + 0.5 };
     j = passo(j, { vx: 0, vy: 0 }, 0.05);
-    expect(j.ratos).not.toBeNull();
+    expect(j.empurrao).not.toBeNull();
     expect(j.oleo).toBeLessThan(90);
     expect(j.descobertos).toContain(falsa.ramo);
     for (let k = 0; k < 40; k++) j = passo(j, { vx: 0, vy: 0 }, 0.05);
-    expect(j.ratos).toBeNull();
+    expect(j.empurrao).toBeNull();
     expect(a.ramoDe.has(chave(Math.floor(j.x), Math.floor(j.y)))).toBe(false);
   });
 
@@ -104,5 +104,72 @@ describe('o labirinto das penas', () => {
     let j = novoJogo({ ...montarAndar(1, 2), tochas: [] });
     for (let k = 0; k < 200 && !j.fim; k++) j = passo(j, { vx: 0, vy: 0 }, 0.5);
     expect(j.fim).toBe('apagou');
+  });
+});
+
+describe('o labirinto: justo para gente (rodada 4)', () => {
+  /** O jogador humano: segue as penas certas, para ~0,5 s em cada encruzilhada (lendo as penas) e,
+   *  olhando ~1,2 s à frente, espera a lanterna passar, ou se enfia na boca de um beco, ou recua. */
+  function humano(a: Andar) {
+    const DT = 1 / 30;
+    const rumo = (j: Jogo, alvo: [number, number]) => {
+      const dx = alvo[0] + 0.5 - j.x;
+      const dy = alvo[1] + 0.5 - j.y;
+      return { vx: Math.sign(dx) * Math.min(1, Math.abs(dx) * 8), vy: Math.sign(dy) * Math.min(1, Math.abs(dy) * 8) };
+    };
+    const seguro = (j: Jogo, alvo: [number, number] | null, h: number) => {
+      let k = j;
+      for (let t = 0; t < h; t += DT) {
+        const r = k.gastos.ronda + k.gastos.ratos;
+        k = passo(k, alvo ? rumo(k, alvo) : { vx: 0, vy: 0 }, DT);
+        if (k.gastos.ronda + k.gastos.ratos > r) return false;
+      }
+      return true;
+    };
+    let j = novoJogo(a);
+    let pausa = 0;
+    const lidas = new Set<number>();
+    for (let n = 0; n < 30 * 240 && !j.fim; n++) {
+      const tx = Math.floor(j.x);
+      const ty = Math.floor(j.y);
+      let i = a.caminho.findIndex(([x, y]) => x === tx && y === ty);
+      if (j.empurrao || i < 0) {
+        // fora do caminho (na boca do beco): volta para o caminho quando for seguro
+        const perto = a.caminho.find(([x, y]) => Math.abs(x - tx) + Math.abs(y - ty) === 1) ?? null;
+        j = passo(j, perto && seguro(j, perto, 1.2) ? rumo(j, perto) : { vx: 0, vy: 0 }, DT);
+        continue;
+      }
+      if (!lidas.has(i) && a.penas.some((q) => Math.abs(q.x - tx) + Math.abs(q.y - ty) === 1 && q.ramo !== undefined)) {
+        lidas.add(i);
+        pausa = 0.5;
+      }
+      if (pausa > 0) {
+        pausa -= DT;
+        if (seguro(j, null, 0.6)) {
+          j = passo(j, { vx: 0, vy: 0 }, DT);
+          continue;
+        }
+        pausa = 0;
+      }
+      const frente = a.caminho[Math.min(i + 1, a.caminho.length - 1)]!;
+      const tras = a.caminho[Math.max(0, i - 1)]!;
+      const boca = a.penas.find((q) => q.ramo !== undefined && Math.abs(q.x - tx) + Math.abs(q.y - ty) === 1 && a.fundoDoRamo[q.ramo]! >= 1);
+      const opcoes: ([number, number] | null)[] = [frente, null, ...(boca ? [[boca.x, boca.y] as [number, number]] : []), tras];
+      const escolha = opcoes.find((o) => seguro(j, o, 1.2));
+      j = passo(j, escolha === undefined ? rumo(j, tras) : escolha ? rumo(j, escolha) : { vx: 0, vy: 0 }, DT);
+    }
+    return j;
+  }
+  test('quem lê as penas e espera a ronda passa cada andar na maioria das vezes', () => {
+    for (const n of [1, 2, 3] as const) {
+      let ok = 0;
+      for (let s = 1; s <= 20; s++) {
+        const j = humano(montarAndar(n, s * 31));
+        if (j.fim === 'saiu') ok++;
+        else if (process.env.DBG) console.log('FALHA', n, s, j.fim, j.t.toFixed(1), JSON.stringify(j.gastos));
+      }
+      if (process.env.DBG) console.log('ANDAR', n, ok);
+      expect(ok, `andar ${n}`).toBeGreaterThanOrEqual(16);
+    }
   });
 });

@@ -176,8 +176,8 @@ function DicaDesenhada({ causa }: { causa: Causa }) {
         {livro('62%', '57%', 'ouro', '')}
         {livro('16%', '13%', 'normal', '#a83a2a', true)}
         {livro('62%', '13%', 'ouro', '', true)}
-        {fogo('50%', '50%', '40%')}
-        {fogo('0%', '50%', '22%')}
+        {fogo('50%', '50%', '50%')}
+        {fogo('0%', '50%', '9%')}
         <div className="marchar absolute right-[6%] top-[22%] w-[16%]">
           <Icone nome="mao" className="w-full" />
         </div>

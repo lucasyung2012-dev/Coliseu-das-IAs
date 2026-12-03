@@ -15,6 +15,8 @@
  *  - no 2º e 3º andar, uma RONDA anda de lá para cá no caminho certo com a lanterna. Para deixar
  *    ela passar, entre um passo na boca de um beco (fundo demais, acorda os ratos);
  *  - a derrota diz o que mais gastou o óleo.
+ * (rodada 4) o empurrão de volta (ratos ou ronda) é `empurrao`; `perda` diz quanto óleo custou na hora;
+ * o 3º andar tem um pouco mais de óleo (estava apertado).
  */
 
 export type TipoPena = 'verdadeira' | 'vermelha' | 'dois-riscos' | 'virada';
@@ -256,7 +258,7 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
   }
 
   // O óleo: o caminho certo mais uma folga de uns dois erros (e o tempo de esperar as rondas).
-  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.6 + 9 + rondas.length * 5);
+  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.6 + 9 + rondas.length * 5 + (numero === 3 ? 8 : 0));
 
   // A luz da patrulha (3º andar): varre uma encruzilhada fora das rondas.
   const luzes: LuzPatrulha[] = [];
@@ -332,8 +334,11 @@ export interface Jogo {
   t: number;
   /** os ramos falsos já descobertos (a pena ganha um risco por cima) */
   descobertos: number[];
-  /** a corrida dos ratos saindo do beco: de onde, até quando */
-  ratos: { ramo: number; x: number; y: number; ate: number; alvo: [number, number] } | null;
+  /** o EMPURRÃO de volta (os ratos saindo do beco, ou a ronda/patrulha que viu): por quê, de onde,
+   *  até quando e para onde. Durante ele, você não anda. */
+  empurrao: { motivo: 'ratos' | 'ronda'; ramo: number; x: number; y: number; ate: number; alvo: [number, number] } | null;
+  /** o último gole de óleo perdido de uma vez (para a tela mostrar na hora quanto custou) */
+  perda: { q: number; t: number } | null;
   /** o último lugar seguro (a última encruzilhada certa por onde você passou) */
   seguro: [number, number];
   /** o rastro (para o rato seguidor) */
@@ -385,7 +390,8 @@ export function novoJogo(andar: Andar): Jogo {
     oleo: 100,
     t: 0,
     descobertos: [],
-    ratos: null,
+    empurrao: null,
+    perda: null,
     seguro: [x, y],
     rastro: [[x + 0.5, y + 0.5]],
     seguidor: andar.ratoSeguidor ? { i: 0, ativo: false } : null,
@@ -421,16 +427,16 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
   // o óleo queima
   gastar('tempo', (100 / a.duracaoOleo) * dt);
 
-  // os ratos empurrando você de volta: durante a corrida, você não anda
-  if (j.ratos) {
-    if (j.t >= j.ratos.ate) {
-      j.x = j.ratos.alvo[0] + 0.5;
-      j.y = j.ratos.alvo[1] + 0.5;
-      j.ratos = null;
+  // o empurrão de volta (ratos ou ronda): durante ele, você não anda
+  if (j.empurrao) {
+    if (j.t >= j.empurrao.ate) {
+      j.x = j.empurrao.alvo[0] + 0.5;
+      j.y = j.empurrao.alvo[1] + 0.5;
+      j.empurrao = null;
     } else {
       const k = Math.min(1, dt * 6);
-      j.x += (j.ratos.alvo[0] + 0.5 - j.x) * k;
-      j.y += (j.ratos.alvo[1] + 0.5 - j.y) * k;
+      j.x += (j.empurrao.alvo[0] + 0.5 - j.x) * k;
+      j.y += (j.empurrao.alvo[1] + 0.5 - j.y) * k;
     }
   } else {
     // andar, escorregando nas paredes
@@ -472,36 +478,39 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
 
   // entrou fundo num ramo falso: os ratos acordam e empurram você de volta
   const ramo = a.ramoDe.get(aqui);
-  if (ramo && !j.ratos) {
+  if (ramo && !j.empurrao) {
     const [r, prof] = ramo;
     if (prof >= Math.min(2, a.fundoDoRamo[r]!)) {
       if (!j.descobertos.includes(r)) j.descobertos = [...j.descobertos, r];
       gastar('ratos', CUSTO_RATOS);
-      j.ratos = { ramo: r, x: tx, y: ty, ate: j.t + 0.9, alvo: j.seguro };
+      j.perda = { q: CUSTO_RATOS, t: j.t };
+      j.empurrao = { motivo: 'ratos', ramo: r, x: tx, y: ty, ate: j.t + 0.9, alvo: j.seguro };
       avisar('ratos');
     }
   }
 
   // a luz da patrulha
-  if (j.t > j.imuneAte && !j.ratos)
+  if (j.t > j.imuneAte && !j.empurrao)
     for (const l of a.luzes)
       if (estadoDaLuz(l, j.t) === 'acesa' && l.ladrilhos.some(([x, y]) => x === tx && y === ty)) {
         gastar('ronda', CUSTO_RONDA);
         // volta para o último lugar seguro ANTES da luz
         const iLuz = a.caminho.findIndex(([x, y]) => x === l.x && y === l.y);
         const volta = a.caminho[Math.max(0, iLuz - 3)]!;
-        j.ratos = { ramo: -1, x: tx, y: ty, ate: j.t + 0.7, alvo: volta };
+        j.perda = { q: CUSTO_RONDA, t: j.t };
+        j.empurrao = { motivo: 'ronda', ramo: -1, x: tx, y: ty, ate: j.t + 0.7, alvo: volta };
         j.imuneAte = j.t + 2;
         avisar('visto');
         break;
       }
   // a ronda: a lanterna dela pega você no caminho; ela leva você de volta para antes do trecho dela
-  if (j.t > j.imuneAte && !j.ratos)
+  if (j.t > j.imuneAte && !j.empurrao)
     for (const rd of a.rondas)
       if (ladrilhosDaRonda(a, rd, j.t).some(([x, y]) => x === tx && y === ty)) {
         gastar('ronda', CUSTO_RONDA);
         const volta = a.caminho[Math.max(0, rd.i0 - 2)]!;
-        j.ratos = { ramo: -1, x: tx, y: ty, ate: j.t + 0.7, alvo: volta };
+        j.perda = { q: CUSTO_RONDA, t: j.t };
+        j.empurrao = { motivo: 'ronda', ramo: -1, x: tx, y: ty, ate: j.t + 0.7, alvo: volta };
         j.seguro = volta;
         j.imuneAte = j.t + 2.2;
         avisar('visto');
@@ -524,7 +533,7 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
   if (j.seguidor) {
     const s = { ...j.seguidor };
     if (!s.ativo && j.t > 6) s.ativo = true;
-    if (s.ativo && !j.ratos) {
+    if (s.ativo && !j.empurrao) {
       let anda = VELOCIDADE_RATO * dt;
       while (anda > 0 && s.i < j.rastro.length - 1) {
         const [ax, ay] = j.rastro[Math.floor(s.i)]!;
@@ -542,6 +551,7 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
       const p = posicaoNoRastro(j.rastro, s.i);
       if (j.t > j.imuneAte && Math.hypot(p[0] - j.x, p[1] - j.y) < 0.55) {
         gastar('mordida', CUSTO_MORDIDA);
+        j.perda = { q: CUSTO_MORDIDA, t: j.t };
         s.i = Math.max(0, s.i - 14);
         j.imuneAte = j.t + 1.5;
         avisar('mordida');
