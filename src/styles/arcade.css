@@ -2325,3 +2325,11 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .controle-toque .especial-cheio { animation: none; }
 }
+
+/* ---- A ROMA NOVA (03/12/2026) ---- */
+/* Atrás de um prédio ou de uma árvore: só o contorno dourado do gladiador aparece por cima. */
+.roma-contorno { opacity: 0.55; filter: brightness(0) invert(1) sepia(1) saturate(4) hue-rotate(-10deg) drop-shadow(0 0 1px #f2c14e); }
+/* Trocou de andar ou entrou numa sala: escurece um instante. */
+.roma-escurece { animation: roma-escurece 0.45s ease-out forwards; }
+@keyframes roma-escurece { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .roma-escurece { animation-duration: 0.01s; } }

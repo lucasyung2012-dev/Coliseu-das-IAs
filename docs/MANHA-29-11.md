@@ -258,3 +258,24 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - **Missões:** o ato de agora (nome, lugar e quanto falta) e a lista dos atos (feito, agora e os que faltam, com "???").
 - **Gladiadores:** vida, força, defesa e carisma; os três de corpo inteiro com a peça que vestem, defesa, esquiva, especial, nível da forja e emblemas.
 - Com o menu ou o mapa aberto, o MENU e o minimapa de dentro da tela somem.
+
+## A Roma nova, Lote 1: o motor (03/12/2026)
+
+- **Onde abrir:** no Coliseu, o botão "EM OBRAS: A ROMA NOVA" (endereço `#/roma-nova`). Fica aberto para todo mundo testar. A Roma caminhável de hoje continua no jogo até o mapa novo ficar pronto, e nenhum save muda.
+- **O tamanho:** 200 × 140 quadradinhos do tamanho de uma pessoa, desenhados em pedaços de 16 × 16 (só os pedaços perto da tela existem, para o iPad aguentar). A tela mostra 16 quadradinhos de largura.
+- **O bairro de teste:** fica no lugar do Fórum e vai ser trocado pelo Fórum de verdade no Lote 2. O resto de Roma aparece como a planta azul da cidade que ainda vai ser construída. A rua fechada tem entulho, uma placa e o guarda das obras.
+- **A profundidade:**
+  - passando atrás de um prédio, de uma árvore ou de uma coluna, aparece só o contorno do gladiador;
+  - o varal fica na frente de quem passa embaixo.
+- **Os prédios:**
+  - pequeno: na Taverna do Caneco Torto, o telhado some quando você entra;
+  - grande: o Salão das Vozes tem sala própria (mesa longa, estantes, tribuna, bustos e um baú com fechadura de olho);
+  - casa só de fora: as outras.
+- **Personalidade em cada coisa:** cada prédio tem um jeito só dele (flores, sapateiro, pombal, padaria, tecelão, casa remendada, casa fechada com tábuas). Cada pessoa tem nome e jeito de andar: Tíbulo, o aguadeiro; Dona Aurélia; Marcelo, o taverneiro; Nico; o guarda das obras; a pintora de estrelas no telhado; Sexto, o copista. O nome aparece quando você chega perto.
+- **Três andares:**
+  - escada de pedra e escada de mão sobem aos telhados, e uma tábua liga dois telhados por cima do beco. Lá de cima, a rua fica escura;
+  - dois bueiros ligam o túnel por baixo do bairro, um atalho com um canal e um nicho com três estrelas riscadas.
+- **O botão de usar** muda: FALAR, EXAMINAR, SUBIR, DESCER e ENTRAR. O minimapa mostra o bairro em volta.
+- **Arquivos:** `src/game/roma/romaNova.ts` (mapa, andares, colisão), `src/features/roma/desenhoRoma.ts` (o desenho pixel por pixel) e `src/features/roma/RomaNova.tsx` (a tela). Testes em `tests/romaNova.test.ts`.
+- **Para conferir um lugar direto:** `#/roma-nova?x=93&y=52` (também com `&andar=telhado`).
+- Todas as falas e nomes são rascunho para o Lucas reescrever.

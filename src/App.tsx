@@ -13,6 +13,7 @@ import DoisJogadores from './features/arcade/duelo/DoisJogadores';
 import DueloOnline from './features/arcade/duelo/DueloOnline';
 import ColiseuHistoria from './features/coliseu/ColiseuHistoria';
 import LutaAcao from './features/acao/LutaAcao';
+import RomaNova from './features/roma/RomaNova';
 import { registrarAbandono } from './game/progresso';
 import AberturaApp, { precisaAbertura } from './features/abertura/AberturaApp';
 
@@ -43,6 +44,8 @@ export default function App() {
         <Route path="/ludus" element={<Navigate to="/coliseu" replace />} />
         <Route path="/coliseu" element={<ColiseuHistoria />} />
         <Route path="/luta-acao" element={<LutaAcao />} />
+        {/* A Roma nova (03/12/2026): o mapa aberto em construção, aberto para todo mundo testar. */}
+        <Route path="/roma-nova" element={<RomaNova />} />
         <Route path="*" element={<Home />} />
       </Routes>
       <BotaoSom />

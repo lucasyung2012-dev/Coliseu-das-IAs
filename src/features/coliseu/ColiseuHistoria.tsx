@@ -265,6 +265,9 @@ export default function ColiseuHistoria() {
             <Link to="/luta-acao" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#9fe8ff] sm:text-[10px]">
               PROTÓTIPO: A LUTA DE AÇÃO (TESTE COM O CASSIUS)
             </Link>
+            <Link to="/roma-nova" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#a8f0d8] sm:text-[10px]">
+              EM OBRAS: A ROMA NOVA (ANDAR PELO BAIRRO DE TESTE)
+            </Link>
 
             {saves.length === 0 && <p className="text-center text-sm text-muted">Nenhuma história ainda. Comece uma nova: a história de Cassius, Octavius e Helios.</p>}
             {saves.length > 0 && (
