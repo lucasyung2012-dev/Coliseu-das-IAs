@@ -421,7 +421,7 @@ function PecaDica() {
 
 export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'ganhou' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); const w = window as unknown as { __teste?: number }; if (w.__teste === 1) { const g = n.ceu.grupos.find((x) => x.de === ALVOS - 1 && !x.falsa)!; return { ...n, achados: ALVOS - 1, cx: g.x, cy: g.y }; } if (w.__teste === 2) return { ...n, multa: 108, falsasVistas: [n.ceu.grupos.find((x) => x.falsa)!.id] }; if (w.__teste === 3) return { ...n, multa: 108 }; return n; }); // TEMP
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();

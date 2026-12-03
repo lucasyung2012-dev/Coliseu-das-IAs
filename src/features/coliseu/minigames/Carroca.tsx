@@ -647,7 +647,7 @@ const LINHA: Record<Causa, string> = {
 
 export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; antes?: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'parou'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); const w = window as unknown as { __teste?: number }; return w.__teste === 3 ? { ...n, parte: 'segurar', carrocaY: 70, tSegurar: 0, y: 68, vel: 0.4, rua: { ...n.rua, puxa: [0, 1, 0, 0, 1, 0], trancos: [] } } : w.__teste === 2 ? { ...n, carrocaY: 150 } : w.__teste ? { ...n, parte: 'segurar', carrocaY: 70, tSegurar: 0, y: 68 } : n; }); // TEMP
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();

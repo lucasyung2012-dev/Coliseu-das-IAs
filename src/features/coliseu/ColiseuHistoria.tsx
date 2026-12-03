@@ -1295,7 +1295,7 @@ const NOME_MINIGAME: Record<string, string> = {
   trio: 'A Muralha de Palha', remar: 'O Tambor do Feitor', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'A Bordada', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
   telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', 'trio-meio': 'O Meio da Muralha', 'trio-escuro': 'Bonecos no Escuro', 'varal': 'O Varal do Vento', 'pedras-aqueduto': 'As Pedras do Aqueduto', 'farol': 'A Luz do Farol', 'chamines': 'As Sombras das Chaminés', 'roda-sol': 'A Roda de Sol', 'espelhos-povo': 'Os Espelhos do Povo', 'comporta': 'A Comporta do TUM', enigmas: 'As Portas da Sibila', revezamento: 'O Túnel das Três Trancas',
 };
-const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria', 'corrida', 'torre', 'mapa-ceu'];
+const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria', 'corrida', 'torre', 'mapa-ceu', 'trio-meio', 'trio-escuro', 'varal', 'pedras-aqueduto', 'farol', 'chamines', 'roda-sol', 'espelhos-povo', 'comporta'];
 
 type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
 const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = (() => {

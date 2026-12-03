@@ -48,7 +48,45 @@ const atento = (j: Jogo): Entrada => {
   return { ...nada, andar: opcoes[0]!.n < Infinity ? opcoes[0]!.a : 0 };
 };
 
+/** Um jogador de verdade: antecipa o barco, mas pula com um atraso de até 0,35 s; nota o barco borbulhando meio segundo depois. */
+function humano(sem: number): Jogo {
+  let r = sem * 31 + 7;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  let j = novoJogo(sem);
+  let pend: { at: number; e: Entrada } | null = null;
+  let viuAviso = -1;
+  for (let n = 0; n < 30 * 180 && !j.fim; n++) {
+    let e = nada;
+    if (pend && j.t >= pend.at) {
+      e = pend.e;
+      pend = null;
+    } else if (!pend && !j.pulo) {
+      const meu = barcoDoHeroi(j);
+      const avisa = meu && estadoDoBarco(meu, j.t) !== 'boia';
+      if (avisa && viuAviso < 0) viuAviso = j.t;
+      if (!avisa) viuAviso = -1;
+      const notou = avisa && j.t - viuAviso > 0.5;
+      const atraso = Math.max(0, (rnd() - 0.5) * 0.7);
+      if (pousaria(j, j.anel + 1, 6, 1.6)) pend = { at: j.t + atraso, e: { ...nada, dentro: true } };
+      else if (notou && pousaria(j, j.anel - 1, 6, 0.8)) pend = { at: j.t + atraso, e: { ...nada, fora: true } };
+      else {
+        const opcoes = [0, -1, 1].map((a) => ({ a, n: quandoDa(j, a, j.anel + 1) }));
+        if (notou) opcoes.push(...[0, -1, 1].map((a) => ({ a, n: quandoDa(j, a, j.anel - 1) + 2 })));
+        opcoes.sort((x, y) => x.n - y.n);
+        e = { ...nada, andar: opcoes[0]!.n < Infinity ? opcoes[0]!.a : 0 };
+      }
+    }
+    j = passo(j, e, DT);
+  }
+  return j;
+}
+
 describe('os anéis da naumaquia', () => {
+  test('um jogador atento (antecipa, mas com atraso e erro) chega quase sempre', () => {
+    let v = 0;
+    for (let s = 1; s <= 30; s++) if (humano(s).fim === 'chegou') v++;
+    expect(v).toBeGreaterThanOrEqual(24);
+  });
   test('cada tentativa é outra arena', () => {
     const a = sortearAneis(1);
     const b = sortearAneis(2);

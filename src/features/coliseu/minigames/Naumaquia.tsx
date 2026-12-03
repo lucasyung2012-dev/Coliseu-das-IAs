@@ -269,6 +269,7 @@ function DicaDesenhada({ afundou }: { afundou: boolean }) {
         <rect x={2} y={0} width={1} height={7} fill="#4ad46a" />
         <rect x={1} y={1} width={3} height={1} fill="#4ad46a" />
         <rect x={0} y={2} width={5} height={1} fill="#4ad46a" />
+        <rect x={1} y={2} width={3} height={1} fill="#4ad46a" />
       </svg>
     </div>
   );

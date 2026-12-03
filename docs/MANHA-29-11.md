@@ -710,3 +710,10 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Falas mudadas (rascunho): Mapa do Céu (Helios, o cartão), Saltos ("Oito telhados"), Tribuna ("barris"), Martelo ("Eu bato primeiro, você repete"), Memória ("De cabeça"), Túnel (duas falas de regra tiradas, "Quem fica parado vira panqueca"), Sibila (enigma "Voo sem asas e acerto o alvo").
 - Carroça: as setas do equilíbrio estavam invertidas; agora você inclina CONTRA o puxão.
 - Próximo: nova rodada de notas, até todos terem 10.
+
+## Minigames, rodadas 2 e 3 + os 9 jogos novos (todos únicos)
+
+- Agora cada um dos 34 lugares da história tem um minigame só seu. Novos: O Meio da Muralha, Bonecos no Escuro, A Luz do Farol, As Sombras das Chaminés, A Roda de Sol, Os Espelhos do Povo, O Varal do Vento, As Pedras do Aqueduto, A Comporta do TUM.
+- Os 25 antigos foram consertados de novo a partir das notas (5 a 8,5): não dá mais para ganhar apertando sem parar; jogos do começo ficaram mais fáceis; tela de derrota curta, com desenho e o motivo; comemoração na vitória; TENTAR DE NOVO não aperta sozinho; tudo em pixel; conferido no iPhone 15 Plus e no iPad 10.
+- Falas mudadas (rascunho): Livros (Cassius, o fogo), Carroça (cavalo empinou), Tribuna (tomate/pedra/tocha), Mesa (na hora certa), Tempestade (nó não dura), Corrida (Brutus, areia), Meio da Muralha, Naumaquia (quatro rodas), Luneta (três parecidas), Saltos (telha rachada, "Dez telhados"), Varal, Bonecos no Escuro, Pedras do Aqueduto, Túnel (trocar cansa), Comporta (veias e eco).
+- Próximo: notas com avaliador fixo por jogo e lista de 14 exigências; quando chegar a 9,5, um avaliador novo confere.
