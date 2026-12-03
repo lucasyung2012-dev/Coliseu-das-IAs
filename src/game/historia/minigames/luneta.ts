@@ -21,7 +21,7 @@ export const FOCO_RAIO = 9;
 export const FOCO_DURA = 1.1;
 export const VEL = 75; // unidades por segundo (teclado)
 export const NOITE = 115; // segundos até amanhecer
-export const MULTA_FALSA = 35; // segundos que a noite anda quando você foca uma falsa
+export const MULTA_FALSA = 25; // segundos que a noite anda quando você foca uma falsa
 export const TAM = 22;
 
 export interface Grupo {
@@ -58,6 +58,8 @@ export interface Nuvem {
   rx: number;
   ry: number;
   vel: number;
+  /** a nuvem só chega depois de achar esta quantidade de constelações (o céu vai fechando) */
+  de: number;
 }
 
 export interface Ceu {
@@ -72,11 +74,22 @@ export function sorteio(semente: number) {
   return () => (s = (s * 16807) % 2147483647) / 2147483647;
 }
 
-/** Uma parecida: a mesma forma com uma estrela fora do lugar (bem visível, mas só comparando). */
-function parecida(forma: Ponto[], qual: number, rnd: () => number): Ponto[] {
+/** Quanto a estrela fora do lugar se mexe, por constelação: cada vez mais sutil (a última é a mais difícil). */
+export const DESVIO: [number, number][] = [
+  [0.34, 0.4],
+  [0.29, 0.34],
+  [0.25, 0.29],
+  [0.21, 0.24],
+];
+
+/** Uma parecida: a mesma forma com uma estrela fora do lugar (visível, mas só comparando). */
+function parecida(forma: Ponto[], qual: number, rnd: () => number, de: number): Ponto[] {
+  const [d0, d1] = DESVIO[de]!;
+  const alinhada = de === 3;
   for (let tent = 0; tent < 40; tent++) {
-    const ang = rnd() * Math.PI * 2;
-    const d = 0.26 + rnd() * 0.08;
+    // no alinhamento, a estrela sai para o lado (a linha entorta)
+    const ang = alinhada ? (rnd() < 0.5 ? 0 : Math.PI) + (rnd() - 0.5) * 0.5 : rnd() * Math.PI * 2;
+    const d = d0 + rnd() * (d1 - d0);
     const [x, y] = forma[qual]!;
     const nx = x + Math.cos(ang) * d;
     const ny = y + Math.sin(ang) * d;
@@ -102,7 +115,7 @@ export function novoCeu(semente: number): Ceu {
   const cantos: Ponto[] = [...outros.map(([x, y]) => [x + (rnd() - 0.5) * 24, y + (rnd() - 0.5) * 4] as Ponto), cantoAlinhado];
   const grupos: Grupo[] = [];
   cantos.forEach(([cx, cy], de) => {
-    const vagas: Ponto[] = [[-22, -20], [22, -20], [-22, 20], [22, 20]];
+    const vagas: Ponto[] = [[-24, -21], [24, -21], [-24, 21], [24, 21]];
     const real = Math.floor(rnd() * 4);
     const mexidas = [0, 1, 2, 3, 4].slice(0, FORMAS[de]!.length).sort(() => rnd() - 0.5);
     let f = 0;
@@ -111,20 +124,22 @@ export function novoCeu(semente: number): Ceu {
       grupos.push({
         id: `${IDS[de]}-${k}`,
         nome: NOMES[de]!,
-        x: cx + dx + (rnd() - 0.5) * 4,
-        y: cy + dy + (rnd() - 0.5) * 4,
-        forma: falsa ? parecida(FORMAS[de]!, mexidas[f++ % mexidas.length]!, rnd) : FORMAS[de]!,
+        x: cx + dx + (rnd() - 0.5) * 3,
+        y: cy + dy + (rnd() - 0.5) * 3,
+        forma: falsa ? parecida(FORMAS[de]!, mexidas[f++ % mexidas.length]!, rnd, de) : FORMAS[de]!,
         de,
         falsa,
       });
     });
   });
-  const nuvens: Nuvem[] = Array.from({ length: 3 }, (_, k) => ({
+  // o céu vai fechando: uma nuvem no começo, mais uma a cada constelação achada (a última passa sobre o Coliseu)
+  const nuvens: Nuvem[] = Array.from({ length: 4 }, (_, k) => ({
     x0: rnd() * LARGURA,
-    y: 30 + k * 40 + rnd() * 20,
+    y: k === 3 ? cantoAlinhado[1] - 6 + rnd() * 12 : 30 + k * 40 + rnd() * 20,
     rx: 20 + rnd() * 10,
     ry: 8 + rnd() * 4,
-    vel: (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 2.5),
+    vel: (rnd() < 0.5 ? -1 : 1) * (3 + k * 0.8 + rnd() * 2),
+    de: k,
   }));
   return { grupos, nuvens, cantos };
 }
@@ -139,8 +154,9 @@ export function nuvemX(n: Nuvem, t: number) {
   return ((((n.x0 + n.vel * t + 40) % VOLTA) + VOLTA) % VOLTA) - 40;
 }
 /** Se o ponto está escondido por alguma nuvem agora. */
-export function coberto(ceu: Ceu, x: number, y: number, t: number) {
+export function coberto(ceu: Ceu, x: number, y: number, t: number, achados = ALVOS) {
   return ceu.nuvens.some((n) => {
+    if (n.de > achados) return false;
     const dx = (x - nuvemX(n, t)) / n.rx;
     const dy = (y - n.y) / n.ry;
     return dx * dx + dy * dy < 1;
@@ -210,7 +226,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   // só foca o que é da vez (a certa ou uma parecida dela) e ainda não foi revelado
   const pode = g && !mexendo && g.de === j.achados && !j.falsasVistas.includes(g.id);
   if (!g || !pode) j.foco = null;
-  else if (estrelas(g).some(([x, y]) => coberto(j.ceu, x, y, j.t))) {
+  else if (estrelas(g).some(([x, y]) => coberto(j.ceu, x, y, j.t, j.achados))) {
     if (j.foco?.id === g.id && j.foco.prog > 0.2) avisar('nuvem', g.id);
     j.foco = null;
   } else {

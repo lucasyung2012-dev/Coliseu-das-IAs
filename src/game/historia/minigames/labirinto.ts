@@ -534,15 +534,19 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
     const s = { ...j.seguidor };
     if (!s.ativo && j.t > 6) s.ativo = true;
     if (s.ativo && !j.empurrao) {
-      let anda = VELOCIDADE_RATO * dt;
+      // (rodada 5) ele tem medo da luz: chega até a beira dela pelo rastro e espera ali. Só morde
+      // quem VOLTA pelo caminho em cima dele (recuar da ronda pelo corredor; o certo é a boca do beco).
+      const parada = Math.max(1.3, raioDaLuz(j.oleo) * 0.55);
+      const falta = (j.rastro.length - 1 - s.i) * 0.25;
+      let anda = Math.min(VELOCIDADE_RATO * dt, Math.max(0, falta - parada));
       while (anda > 0 && s.i < j.rastro.length - 1) {
         const [ax, ay] = j.rastro[Math.floor(s.i)]!;
         const [bx, by] = j.rastro[Math.floor(s.i) + 1]!;
         const seg = Math.max(0.01, Math.hypot(bx - ax, by - ay));
-        const falta = (1 - (s.i % 1)) * seg;
-        if (anda >= falta) {
+        const resto = (1 - (s.i % 1)) * seg;
+        if (anda >= resto) {
           s.i = Math.floor(s.i) + 1;
-          anda -= falta;
+          anda -= resto;
         } else {
           s.i += anda / seg;
           anda = 0;
@@ -553,11 +557,13 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
         gastar('mordida', CUSTO_MORDIDA);
         j.perda = { q: CUSTO_MORDIDA, t: j.t };
         // (rodada 4) ele foge para longe depois de morder: dá tempo de esperar uma ronda sem levar outra
-        s.i = Math.max(0, s.i - 30);
+        s.i = Math.max(0, s.i - 24);
         j.imuneAte = j.t + 2;
         avisar('mordida');
       }
     }
+    // empurrado de volta (ratos do beco ou a ronda): ele foge na frente, para não ficar no caminho
+    if (j.empurrao && !j0.empurrao) s.i = Math.max(0, s.i - 40);
     j.seguidor = s;
   }
 

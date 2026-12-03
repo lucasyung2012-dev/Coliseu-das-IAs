@@ -28,6 +28,7 @@ export const ANDA = 0.95; // unidades por segundo
 export const ANDA_PANO = 0.85; // atravessando o lençol
 export const VELA = 1.4; // o lençol multiplica o vento
 export const FIRME = 0.45; // parado (pés firmes), o vento empurra só isto
+export const FIRMA_T = 0.8; // segundos para firmar os pés depois de parar (parar quando a rajada já bateu é tarde)
 export const FORTE = 1.6; // daqui para cima, andando não dá para segurar: a bandeira de duas pontas
 export const AVISO = 2.0; // a bandeira avisa antes da rajada chegar
 export const VIRA_ANTES = 1.3; // na virada, a bandeira troca de lado este tanto antes
@@ -68,6 +69,7 @@ export interface Jogo {
   pose: number; // para onde o corpo está inclinado (-1 a 1); vai devagar até o lado que você segura
   w: number; // a velocidade com que pende
   andando: boolean;
+  firme: number; // 0 a 1: o quanto os pés já estão firmes (parado)
   vidas: number;
   caindo: { t: number; lado: 1 | -1; porGato: boolean } | null;
   noTelhado: number; // > 0: parado no telhado (chegou), contando
@@ -145,7 +147,7 @@ export function novoJogo(semente?: number): Jogo {
   const cordas = gerarCordas(r);
   const sv = Math.floor(r() * 4294967296) >>> 0;
   return comCorda(
-    { t: 0, tc: 0, corda: 0, cordas, rajadas: [], botes: [], x: 0, th: 0, w: 0, pose: 0, andando: false, vidas: VIDAS, caindo: null, noTelhado: 0, semente: sv, avisos: [], fim: null },
+    { t: 0, tc: 0, corda: 0, cordas, rajadas: [], botes: [], x: 0, th: 0, w: 0, pose: 0, andando: false, firme: 1, vidas: VIDAS, caindo: null, noTelhado: 0, semente: sv, avisos: [], fim: null },
     0,
   );
 }
@@ -155,7 +157,7 @@ function comCorda(j: Jogo, k: number): Jogo {
   const r = gerador(j.semente);
   const rajadas = gerarRajadas(k, r);
   const botes = j.cordas[k]!.gato ? gerarBotes(r) : [];
-  return { ...j, corda: k, tc: 0, x: 0, th: 0, w: 0, pose: 0, rajadas, botes, semente: Math.floor(r() * 4294967296) >>> 0 };
+  return { ...j, corda: k, tc: 0, x: 0, th: 0, w: 0, pose: 0, firme: 1, rajadas, botes, semente: Math.floor(r() * 4294967296) >>> 0 };
 }
 
 export const cordaAtual = (j: Jogo) => j.cordas[j.corda]!;
@@ -261,7 +263,9 @@ export function passo(j0: Jogo, e: Entrada, dt: number): Jogo {
 
   const pano = panoEm(c, j.x);
   // empurrando o lençol (andando nele), ele vira vela; parado, o pano balança solto
-  const vento = ventoEm(j.rajadas, j.tc) * (e.andar ? (pano ? VELA : 1) : FIRME);
+  // parado, os pés vão firmando aos poucos: quem para só quando a rajada já bateu ainda leva quase tudo
+  j.firme = e.andar ? 0 : Math.min(1, j.firme + dt / FIRMA_T);
+  const vento = ventoEm(j.rajadas, j.tc) * (e.andar ? (pano ? VELA : 1) : 1 - (1 - FIRME) * j.firme);
   j.andando = e.andar;
   const dp = dt / POSE_T;
   j.pose = e.lado > j.pose ? Math.min(e.lado, j.pose + dp) : Math.max(e.lado, j.pose - dp);

@@ -32,6 +32,7 @@ export const POR_PRATELEIRA = 12; // segundos para o fogo subir uma prateleira (
 export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6;
 export const RAIO_BRASA = 0.75;
+export const QUEIMA_BRASA = 1.1; // depois de cair, a brasa fica queimando ali esse tempo
 export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma)
 /** As três fases: 1) só o fogo (aprende as colunas); 2) começam as brasas; 3) o fogo aperta e as brasas vêm mais. */
 export const FASE2 = 15;
@@ -60,7 +61,7 @@ export interface Estante {
   meta: number;
 }
 
-function montar(semente: number): Estante {
+export function montar(semente: number): Estante {
   const rnd = sorteio(semente);
   const ritmos = [1.5, 1.05, 0.72];
   for (let k = ritmos.length - 1; k > 0; k--) {
@@ -89,9 +90,9 @@ function montar(semente: number): Estante {
   livros.sort((a, b) => a.r - b.r || a.c - b.c).forEach((l, id) => (l.id = id));
   const brasas: number[] = [];
   const mira: boolean[] = [];
-  for (let t = FASE2 + 0.5 + rnd() * 1.5; t < 120; t += t < FASE3 ? 3.6 + rnd() * 1.2 : 2.6 + rnd() * 1.0) {
+  for (let t = FASE2 + 0.5 + rnd() * 1.5; t < 120; t += t < FASE3 ? 3.8 + rnd() * 1.2 : 3.0 + rnd() * 0.8) {
     brasas.push(t);
-    mira.push(rnd() < (t < FASE3 ? 0.4 : 0.55));
+    mira.push(rnd() < (t < FASE3 ? 0.6 : 0.75));
   }
   return { livros, ritmo: ritmos, brasas, mira, meta: livros.length - FALTA_PERMITIDA };
 }
@@ -116,7 +117,7 @@ export interface Jogo {
   perdidos: number[];
   brasaProx: number;
   /** a brasa avisando agora: onde vai cair */
-  mira: { r: number; c: number } | null;
+  mira: { r: number; c: number; cai: number; caiu: boolean; acertou: boolean } | null;
   vidas: number;
   avisos: { tipo: Aviso; t: number; r?: number; c?: number }[];
   fim: 'ganhou' | 'perdeu' | null;
@@ -180,26 +181,31 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     }
   }
 
-  // as brasas: começam a avisar (mirando), e caem
+  // as brasas: começam a avisar (mirando), caem e ficam queimando ali um instante
   const tb = e.brasas[j.brasaProx];
-  if (tb !== undefined && !j.mira && j.t >= tb - AVISO_BRASA) j.mira = mirar(j);
-  if (tb !== undefined && j.t >= tb) {
+  if (tb !== undefined && !j.mira && j.t >= tb - AVISO_BRASA) {
+    const m = mirar(j);
+    if (m) j.mira = { ...m, cai: Math.max(tb, j.t + 0.8), caiu: false, acertou: false };
     j.brasaProx++;
-    const b = j.mira;
-    j.mira = null;
-    if (b) {
+  }
+  if (j.mira && j.t >= j.mira.cai) {
+    let b = j.mira;
+    if (!b.caiu) {
+      b = j.mira = { ...b, caiu: true };
       avisar('brasa', b.r, b.c);
-      if (Math.abs(j.y - yDe(b.r)) < 0.55 && Math.abs(j.x - b.c) < RAIO_BRASA) {
-        j.vidas--;
-        avisar('ai', b.r, b.c);
-        if (j.carregando !== null) {
-          // o livro cai de volta no lugar (se a prateleira ainda existir)
-          const l = e.livros[j.carregando]!;
-          if (queimada(e, l, j.t)) j.perdidos = [...j.perdidos, l.id];
-          j.carregando = null;
-        }
-        j.alvo = null;
+    }
+    if (j.t >= b.cai + QUEIMA_BRASA) j.mira = null;
+    else if (!b.acertou && Math.abs(j.y - yDe(b.r)) < 0.55 && Math.abs(j.x - b.c) < RAIO_BRASA) {
+      j.mira = { ...b, acertou: true };
+      j.vidas--;
+      avisar('ai', b.r, b.c);
+      if (j.carregando !== null) {
+        // o livro cai de volta no lugar (se a prateleira ainda existir)
+        const l = e.livros[j.carregando]!;
+        if (queimada(e, l, j.t)) j.perdidos = [...j.perdidos, l.id];
+        j.carregando = null;
       }
+      j.alvo = null;
     }
   }
 
@@ -254,12 +260,46 @@ export const semOlharBrasa: Jogador = (j) => {
   return l ? l.id : null;
 };
 
+/** Gente de verdade: demora meio segundo para ver a brasa e para escolher, erra um pouco a conta de
+ * quanto falta para o fogo chegar e às vezes toca no livro "errado" (mas que ainda dá tempo). */
+export function humano(semente: number, reacao = 0.5, ruido = 0.2, erro = 0.08, bonusOuro = 6): Jogador {
+  const rnd = sorteio(semente * 13 + 5);
+  let decide = 0;
+  let viuMira = -1;
+  let livre = -1;
+  const estima = new Map<number, number>();
+  return (j) => {
+    const e = j.estante;
+    if (j.mira) {
+      if (viuMira < 0) viuMira = j.t;
+    } else viuMira = -1;
+    const ve = j.mira && j.t - viuMira >= reacao;
+    const perto = (l: Livro) => !!(ve && j.mira && l.r === j.mira.r && Math.abs(l.c - j.mira.c) < 1.3);
+    if (j.carregando !== null) {
+      livre = -1;
+      return null;
+    }
+    if (livre < 0) livre = j.t;
+    if (j.alvo !== null && !perto(e.livros[j.alvo]!)) return null;
+    if (j.alvo === null && j.t - livre < reacao * 0.6) return null;
+    if (j.t < decide) return null;
+    decide = j.t + reacao;
+    const valor = (l: Livro) => {
+      if (!estima.has(l.id)) estima.set(l.id, 1 + (rnd() - 0.5) * 2 * ruido);
+      return (queimaEm(e, l) - j.t) * estima.get(l.id)! - Math.hypot(l.c - j.x, yDe(l.r) - j.y) / VEL - (l.tipo === 'ouro' ? bonusOuro : 0);
+    };
+    const ok = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t) && !perto(l) && valor(l) > -0.5).sort((a, b) => valor(a) - valor(b));
+    if (!ok.length) return null;
+    return (rnd() < erro ? ok[Math.floor(rnd() * ok.length)]! : ok[0]!).id;
+  };
+}
+
 export function jogarAte(j: Jogo, quem: Jogador, dt = 1 / 30): Jogo {
   for (let k = 0; k < 240 / dt && !j.fim; k++) j = passo(j, quem(j), dt);
   return j;
 }
 
-const inicio = (estante: Estante): Jogo => ({
+export const inicio = (estante: Estante): Jogo => ({
   t: 0,
   estante,
   x: ALCAPAO.x,
@@ -279,7 +319,11 @@ const inicio = (estante: Estante): Jogo => ({
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
   for (let k = 0; k < 40; k++) {
     const e = montar(semente + k * 7919);
-    const ok = jogarAte(inicio(e), atento).fim === 'ganhou' && jogarAte(inicio(e), deBaixo).fim === 'perdeu' && jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu';
+    const ok =
+      jogarAte(inicio(e), atento).fim === 'ganhou' &&
+      jogarAte(inicio(e), deBaixo).fim === 'perdeu' &&
+      jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu' &&
+      [1, 2].every((h) => jogarAte(inicio(e), humano(semente + h, 0.6, 0.25, 0.1)).fim === 'ganhou');
     if (ok) return inicio(e);
   }
   return inicio(montar(semente));

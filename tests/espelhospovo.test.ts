@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { ALCANCE, CENTRO, ENTRADA, anguloNoChao, caminho, distancia, novoJogo, passo, podeMandar, podeMeio, ultimo, type Jogo, type Toque } from '@/game/historia/minigames/espelhospovo';
+import { ALCANCE, CENTRO, ENTRADA, FOLGA, anguloNoChao, caminho, causa, distancia, novoJogo, passo, podeMandar, podeMeio, retomar, ultimo, type Jogo, type Toque } from '@/game/historia/minigames/espelhospovo';
 
 const DT = 1 / 30;
-const CADA = 27; // um toque a cada 0,9 s (gente pensando)
+const CADA = 15; // um toque a cada 0,5 s
 
 /** Quem cuida da corrente: primeiro acorda quem está baixando o espelho; depois segue o melhor caminho. */
 function esperto(j: Jogo): Toque {
@@ -78,7 +78,8 @@ describe('Os Espelhos do Povo', () => {
     for (let s = 1; s <= 10; s++) {
       const j = rodar(s, esperto);
       expect(j.fim).toBe('ganhou');
-      expect(j.t).toBeGreaterThan(14);
+      // mesmo sem errar nada, leva mais de meio minuto (é o clímax do capítulo)
+      expect(j.t).toBeGreaterThan(32);
     }
   });
 
@@ -111,8 +112,37 @@ describe('Os Espelhos do Povo', () => {
     }
   });
 
-  it('não fazer nada: o eclipse fecha', () => {
-    expect(rodar(1, () => null).fim).toBe('perdeu');
+  it('não fazer nada: o eclipse fecha (e a causa é a demora)', () => {
+    const j = rodar(1, () => null);
+    expect(j.fim).toBe('perdeu');
+    expect(causa(j)).toBe('lento');
+  });
+
+  it('a derrota diz a causa certa: toques errados ou corrente quebrada', () => {
+    let x = 7;
+    const errado = rodar(2, (jj) => {
+      x = (x * 9301 + 49297) % 233280;
+      return x % jj.pessoas.length;
+    }, 12);
+    expect(causa(errado)).toBe('erro');
+    const quebrou = rodar(3, semCuidar);
+    expect(quebrou.fim).toBe('perdeu');
+    expect(causa(quebrou)).toBe('caiu');
+  });
+
+  it('todo Coliseu tem caminho nas três voltas (a primeira curta, as outras atravessando a arena)', () => {
+    for (let s = 1; s <= 30; s++) {
+      const j = novoJogo(s);
+      const c0 = caminho(j, ENTRADA);
+      expect(c0).not.toBeNull();
+      expect(c0!.length).toBeGreaterThanOrEqual(2);
+      expect(c0!.length).toBeLessThanOrEqual(5);
+    }
+  });
+
+  it('voltar ao ponto de controle sempre deixa tempo para as voltas que faltam', () => {
+    const j = { ...novoJogo(4), etapa: 2 as const, eclipse: 0.95 };
+    expect(retomar(j).eclipse).toBeLessThanOrEqual(1 - FOLGA + 1e-9);
   });
 
   it('cada coisa tem o seu alcance; quem não tem espelho não reflete; a paliçada só deixa passar pela abertura', () => {
@@ -134,7 +164,8 @@ describe('Os Espelhos do Povo', () => {
     const sem = j.pessoas.find((p) => ALCANCE[p.coisa] === 0)!;
     const antes = j.eclipse;
     j = passo(j, sem.id, DT);
-    expect(j.eclipse - antes).toBeGreaterThan(0.04);
+    expect(j.eclipse - antes).toBeGreaterThan(0.03);
+    expect(causa(j)).toBe('lento'); // um toque só ainda não é a causa
     expect(j.corrente).toEqual([ENTRADA]);
   });
 

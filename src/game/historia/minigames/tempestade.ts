@@ -60,7 +60,7 @@ export const GRUPOS: number[][][] = [
   ],
 ];
 /** quanto tempo antes a onda avisa, por número de cordas */
-export const AVISO = [0, 5, 6, 7];
+export const AVISO = [0, 5.6, 6.2, 7];
 
 /** As ondas, cada vez mais juntas e pegando mais cordas (quais e quando: sorteado).
  *  Toda onda dá para segurar: as cordas são vizinhas e o aviso cobre a corrida + os nós. */

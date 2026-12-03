@@ -8,7 +8,9 @@ import {
   PALICADA,
   cansado,
   caminho,
+  causa,
   novoJogo,
+  podeMandar,
   passo,
   retomar,
   tempoDeBaixar,
@@ -199,6 +201,37 @@ function ElipsePx({ rx, ry, cor, cy = CENTRO.y, cx = CENTRO.x }: { rx: number; r
   return <g>{out}</g>;
 }
 
+/** A abertura da paliçada: dois postes com tocha nas pontas e um leque de luz pontilhado no chão, para fora. */
+function Abertura({ ang, t, forte }: { ang: number; t: number; forte: number }) {
+  const pt = (a: number, r: number) => ({ x: Math.round(CENTRO.x + Math.cos(a) * r), y: Math.round(CENTRO.y + (Math.sin(a) * r) / ACHATA) });
+  const out: ReactNode[] = [];
+  // o leque: fileiras de pontos entre a paliçada e a beira da arena, mais fortes no meio
+  for (let r = PALICADA + 6; r < 112; r += 7) {
+    const n = Math.max(3, Math.round((r * ABERTURA * 2) / 9));
+    for (let k = 0; k <= n; k++) {
+      const a = ang - ABERTURA * 0.92 + ((ABERTURA * 1.84) * k) / n;
+      const p = pt(a, r);
+      const borda = k === 0 || k === n;
+      const pisca = Math.floor(t * 3 - r / 14) % 3 === 0;
+      out.push(<rect key={`${r}-${k}`} x={p.x - 1} y={p.y} width={2} height={1} fill={borda ? '#ffe890' : '#ffd04a'} opacity={(borda ? 0.85 : pisca ? 0.55 : 0.3) * forte} />);
+    }
+  }
+  // os dois postes da porta, com tocha
+  for (const lado of [-1, 1]) {
+    const p = pt(ang + lado * ABERTURA, PALICADA);
+    const chama = Math.floor(t * 8 + lado) % 2;
+    out.push(
+      <g key={`poste${lado}`}>
+        <rect x={p.x - 2} y={p.y - 14} width={4} height={15} fill="#4a2e18" />
+        <rect x={p.x - 2} y={p.y - 14} width={4} height={1} fill="#c8902a" />
+        <rect x={p.x - 2} y={p.y - 19} width={4} height={4} fill="#ff8a2a" />
+        <rect x={p.x - 1 + chama} y={p.y - 21} width={2} height={3} fill="#ffe080" />
+      </g>,
+    );
+  }
+  return <g>{out}</g>;
+}
+
 /** O Coliseu por fora e as arquibancadas (parado: desenhado uma vez). */
 const Coliseu = memo(function Coliseu() {
   return (
@@ -258,6 +291,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
       }
       jogoRef.current = novo;
       setJogo(novo);
+      (window as any).__DBG = { j: novo, svg: svg.current }; // DBGTEMP
       if (novo.fim === 'ganhou') {
         tocar('plateia');
         tocar('fanfarra');
@@ -285,16 +319,22 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
     const q = pt.matrixTransform(m.inverse());
     const py = q.y + 5; // o meio do corpo fica um pouco acima dos pés
     const j = jogoRef.current;
+    // no celular o dedo cobre duas ou três pessoas: entre as que estão perto do dedo, vale primeiro quem
+    // está baixando o espelho, depois quem pode receber a luz agora, e só então a mais perto
     let melhor: Toque = null;
-    let dm = 15;
+    let dm = Infinity;
     for (const p of j.pessoas) {
       const d = Math.hypot(p.x - q.x, p.y - py);
-      if (d < dm) {
-        dm = d;
+      if (d > 16) continue;
+      const bonus = j.distraidos[p.id] !== undefined ? 12 : !j.noMeio && !j.corrente.includes(p.id) && podeMandar(j, ultimo(j), p.id) === 'ok' ? 6 : 0;
+      if (d - bonus < dm) {
+        dm = d - bonus;
         melhor = p.id;
       }
     }
-    if (Math.hypot(CENTRO.x - q.x, CENTRO.y - q.y) < Math.max(14, dm)) melhor = 'meio';
+    const dMeio = Math.hypot(CENTRO.x - q.x, CENTRO.y - 6 - q.y);
+    const distraidoPerto = typeof melhor === 'number' && j.distraidos[melhor] !== undefined;
+    if (dMeio < 16 && !distraidoPerto && dMeio < dm + 4) melhor = 'meio';
     if (melhor !== null) {
       desbloquear();
       toqueRef.current = melhor;
@@ -318,6 +358,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa !== 'antes' && etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
           A LUZ ATÉ O MEIO
@@ -334,6 +375,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
           </span>
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={recente('caiu', 0.5) ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(jogando || venceu || etapa === 'perdeu') && (
@@ -379,6 +421,8 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
                   </g>
                 );
               })()}
+              {/* a abertura da paliçada: um leque de luz no chão até a arquibancada (quem está nele, com escudo, acerta o meio) */}
+              <Abertura ang={j.abertura} t={j.t} forte={virou ? 1 : 0.75} />
               {/* a paliçada e o grande espelho do meio */}
               {estacas.map((t, k) => {
                 const x = CENTRO.x + Math.cos(t) * PALICADA;
@@ -455,9 +499,9 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
             {venceu && <VitoriaTreino titulo="LUZ NA ARENA!" ms={1700} onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
-                titulo="O ECLIPSE FECHOU"
-                linha={ponto.current ? 'DE NOVO DESTA VOLTA. QUEM PISCA EM VERMELHO: TOQUE NELE.' : 'QUEM PISCA EM VERMELHO ESTÁ BAIXANDO O ESPELHO: TOQUE NELE.'}
-                desenho={<DicaCorrente />}
+                titulo={{ erro: 'A LUZ SE PERDEU', caiu: 'A CORRENTE QUEBROU', lento: 'O ECLIPSE FECHOU' }[causa(j)]}
+                linha={{ erro: 'SÓ QUEM TEM ESPELHO, DENTRO DO ANEL DE LUZ.', caiu: 'QUEM PISCA EM VERMELHO: TOQUE NELE.', lento: 'UM ESCUDO NA ABERTURA ACERTA O MEIO.' }[causa(j)]}
+                desenho={{ erro: <DicaAlcance />, caiu: <DicaCorrente />, lento: <DicaAbertura /> }[causa(j)]}
                 onDeNovo={() => {
                   const nj = ponto.current ? retomar(ponto.current) : novoJogo();
                   jogoRef.current = nj;
@@ -471,6 +515,63 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
     </div>
+  );
+}
+
+/** A dica do toque errado: o anel de luz de quem está com ela; dentro dele, um espelho (sim); fora, ou sem espelho (não). */
+function DicaAlcance() {
+  const de: Pessoa = { id: 1, fila: 0, ang: 0, x: 20, y: 38, coisa: 'bandeja', cor: 1 };
+  const sim: Pessoa = { id: 2, fila: 0, ang: 0, x: 46, y: 38, coisa: 'panela', cor: 3 };
+  const pao: Pessoa = { id: 3, fila: 0, ang: 0, x: 70, y: 30, coisa: 'pao', cor: 4 };
+  const longe: Pessoa = { id: 4, fila: 0, ang: 0, x: 96, y: 38, coisa: 'escudo', cor: 2 };
+  const nao = (x: number, y: number) => (
+    <g>
+      {[-3, -2, -1, 0, 1, 2, 3].map((k) => (
+        <g key={k}>
+          <rect x={x + k} y={y + k} width={2} height={2} fill="#ff4a3a" />
+          <rect x={x + k} y={y - k} width={2} height={2} fill="#ff4a3a" />
+        </g>
+      ))}
+    </g>
+  );
+  return (
+    <svg viewBox="0 0 112 52" className="block h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+      <rect width={112} height={52} fill="#1a1424" />
+      <rect y={40} width={112} height={12} fill="#c8a870" />
+      <AnelChao x={20} y={36} r={40} cor="#ffe08a" n={40} />
+      <LinhaLuz de={{ x: 20, y: 22 }} ate={{ x: 46, y: 22 }} />
+      {[de, sim, pao, longe].map((p) => (
+        <PessoaPx key={p.id} p={p} naCorrente={p.id <= 2} distraida={false} baixada={false} festa={false} aceso={p.id <= 2} />
+      ))}
+      {nao(70, 8)}
+      {nao(96, 16)}
+    </svg>
+  );
+}
+
+/** A dica da demora: a paliçada com a abertura, um escudo de frente para ela, a luz passando até o meio. */
+function DicaAbertura() {
+  const esc: Pessoa = { id: 1, fila: 1, ang: 0, x: 16, y: 40, coisa: 'escudo', cor: 3 };
+  return (
+    <svg viewBox="0 0 112 52" className="block h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+      <rect width={112} height={52} fill="#1a1424" />
+      <rect y={34} width={112} height={18} fill="#c8a870" />
+      {[46, 52, 58, 82, 88, 94, 100].map((x) => (
+        <rect key={x} x={x} y={26 + (x > 70 ? 0 : 2)} width={3} height={12} fill="#6a4426" />
+      ))}
+      {[62, 76].map((x) => (
+        <g key={x}>
+          <rect x={x} y={22} width={4} height={16} fill="#4a2e18" />
+          <rect x={x} y={18} width={4} height={4} fill="#ff8a2a" />
+          <rect x={x + 1} y={16} width={2} height={2} fill="#ffe080" />
+        </g>
+      ))}
+      <rect x={68} y={16} width={2} height={20} fill="#4a3a2a" />
+      <ElipsePx cx={69} cy={12} rx={7} ry={6} cor="#6a4a1a" />
+      <ElipsePx cx={69} cy={12} rx={5} ry={4} cor="#ffe890" />
+      <LinhaLuz de={{ x: 16, y: 24 }} ate={{ x: 66, y: 13 }} />
+      <PessoaPx p={esc} naCorrente distraida={false} baixada={false} festa={false} aceso />
+    </svg>
   );
 }
 

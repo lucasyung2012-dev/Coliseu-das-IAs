@@ -185,9 +185,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const topoY = CHAO + n * H; // onde o Octavius pisa
   const octY = caindoAgora ? topoY - H + H * q + Math.sin(Math.PI * q) * H * 0.9 : topoY;
   // a câmera: o caixote na mão do Octavius fica sempre bem abaixo do letreiro de cima
-  // (lá em cima a janela fica abaixo do letreiro do celular)
-  const cam = Math.max(0, topoY + ALT_OCT + H - 66);
   const janelaY = CHAO + (ALTURA + 1) * H + 8;
+  // perto do fim a câmera mostra a janela inteira, abaixo do letreiro de cima (no celular ele fica por cima do palco)
+  const cam = Math.max(0, topoY + ALT_OCT + H - 66, n >= ALTURA - 3 ? janelaY + 17 - 88 : 0);
   const fimJogo = etapa === 'venceu';
 
   return (

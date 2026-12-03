@@ -14,7 +14,8 @@
  *  - A RONDA: de tempos em tempos a luz do guarda passa pela porta (a sombra dele aparece antes, por
  *    baixo da porta). Soltar caixote nessa hora faz barulho: o guarda grita e você perde um coração.
  * Cada torre é diferente (a ordem dos caixotes, o lado do peso e a ronda são sorteados).
- * Chegar com ALTURA caixotes na janela: ganhou.
+ * Chegar com ALTURA (14) caixotes na janela: ganhou. O peso desce pelas paredes do caixote (até no quebrado),
+ * e o Octavius pisa no lugar seguro do caixote de cima (não é ele que derruba a torre).
  */
 
 export type Tipo = 'grande' | 'normal' | 'barril' | 'quebrado';
@@ -27,7 +28,7 @@ export const TIPOS: Record<Tipo, { w: number; peso: number }> = {
 /** No quebrado, a tampa arrebentada vai do meio até a beirada, mais esta folga para o lado inteiro. */
 export const FOLGA_QUEBRADO = 0.12;
 export const BASE = { x: 0, w: 1.7, peso: 3, quebra: 0 as const };
-export const ALTURA = 12;
+export const ALTURA = 14;
 export const VIDAS = 3;
 export const PESO_OCTAVIUS = 1.8;
 /** Quanto (em larguras de caixote normal) o caixote escorrega com a torre pendendo de todo (±1). */
@@ -118,8 +119,8 @@ export const subidos = (j: Jogo) => j.pilha.length - 1;
 export function balanco(j: Jogo) {
   const n = subidos(j);
   const topo = j.pilha[j.pilha.length - 1]!;
-  const amp = Math.min(0.3 + n * 0.045, 0.75);
-  const vel = 1.6 + n * 0.12;
+  const amp = Math.min(0.3 + n * 0.04, 0.6);
+  const vel = 1.6 + Math.min(n, 10) * 0.1;
   // o meio do balanço escorrega devagar para um lado e para o outro
   const meio = topo.x + Math.min(0.28, 0.06 + n * 0.02) * Math.sin(j.t * 0.53 + j.fase);
   return meio + amp * Math.sin(j.t * vel + j.fase);

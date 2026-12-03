@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { CASCO, desfiando, ESTACOES, estacaoPerto, inclinacao, novoJogo, ondaAvisando, passo, PULO_DURA, type Entrada, type Jogo } from '@/game/historia/minigames/tempestade';
+import { barrilChegando, CASCO, desfiando, ESTACOES, estacaoPerto, inclinacao, novoJogo, ondaAvisando, passo, PULO_DURA, type Entrada, type Jogo } from '@/game/historia/minigames/tempestade';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -76,6 +76,25 @@ function Navio({ j }: { j: Jogo }) {
           </g>
         );
       })}
+    </svg>
+  );
+}
+
+/** O barril solto, em pixels, claro e contornado (para ver bem no convés escuro). */
+function BarrilPx({ alerta = false }: { alerta?: boolean }) {
+  const borda = alerta ? '#fff0a0' : '#120804';
+  return (
+    <svg viewBox="0 0 10 12" shapeRendering="crispEdges" className="block w-full" aria-hidden>
+      <rect x={2} y={0} width={6} height={12} fill={borda} />
+      <rect x={1} y={1} width={8} height={10} fill={borda} />
+      <rect x={0} y={2} width={10} height={8} fill={borda} />
+      <rect x={2} y={1} width={6} height={10} fill="#d08a3a" />
+      <rect x={1} y={2} width={8} height={8} fill="#d08a3a" />
+      <rect x={3} y={1} width={1} height={10} fill="#f0b45a" />
+      <rect x={6} y={1} width={1} height={10} fill="#a8642a" />
+      <rect x={1} y={3} width={8} height={1} fill="#c8d0d8" />
+      <rect x={1} y={8} width={8} height={1} fill="#c8d0d8" />
+      <rect x={2} y={3} width={2} height={1} fill="#ffffff" />
     </svg>
   );
 }
@@ -238,7 +257,7 @@ function Chuva({ t }: { t: number }) {
 function DicaDesenhada({ barris }: { barris: boolean }) {
   if (barris)
     return (
-      <div className="flex w-[min(60cqw,90cqh)] items-end justify-center gap-[4cqw]" aria-label="Pule os barris: caído, você não amarra">
+      <div className="flex w-[min(60cqw,90cqh)] items-end justify-center gap-[4cqw]" aria-label="Pule os barris quando a ponta do convés piscar">
         <div className="relative w-[26%]">
           <div className="-translate-y-[22%]">
             <Retrato quem="octavius" />
@@ -283,6 +302,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const lados = useRef({ e: false, d: false });
   const olhar = useRef(1);
   const quedas = useRef(0);
+  const rachas = useRef(0);
   const nos = useRef(0);
   const [toque, setToque] = useState(false);
   const [raio, setRaio] = useState(false);
@@ -345,9 +365,13 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
           nos.current++;
         }
         if (av.tipo === 'onda') tocar('onda');
-        if (av.tipo === 'dano') tocar('dano');
+        if (av.tipo === 'dano') {
+          tocar('dano');
+          rachas.current++;
+        }
         if (av.tipo === 'barril') {
           tocar('pesada');
+          tocar('dano');
           quedas.current++;
         }
         if (av.tipo === 'pulou') tocar('esquiva');
@@ -385,6 +409,13 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const noAr = jogo.pulo !== null && jogo.t - jogo.pulo < PULO_DURA ? Math.sin(((jogo.t - jogo.pulo) / PULO_DURA) * Math.PI) : 0;
   const caido = jogo.t < jogo.caidoAte;
   const perto = estacaoPerto(jogo.x);
+  // o barril que vem: o aviso pisca até ele aparecer no convés
+  const chegando = barrilChegando(jogo);
+  const foraDoConves = jogo.barris.find((b) => b.x <= -1 || b.x >= 101);
+  const ladoBarril = chegando ? chegando.lado : foraDoConves ? (foraDoConves.x < 50 ? -1 : 1) : 0;
+  // perdeu mais casco nos barris do que nas ondas: a dica é pular
+  const barrisCulpa = quedas.current > rachas.current;
+  const batidaBarril = jogo.avisos.some((a) => a.tipo === 'barril' && jogo.t - a.t < 0.9);
   // a onda vem do lado das cordas que ela pega
   const ladosOnda = aviso ? (['esq', 'dir'] as const).filter((l) => aviso.onda.alvos.some((i) => ESTACOES[i]!.x < 50 === (l === 'esq'))) : [];
   const cresce = aviso ? 1 - aviso.falta / aviso.onda.aviso : 0;
@@ -471,18 +502,44 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 </span>
               ))}
               {/* barris soltos (giram de 90 em 90 graus) */}
-              {jogo.barris.map((b, k) => (
+              {jogo.barris
+                .filter((b) => b.x > -1 && b.x < 101)
+                .map((b, k) => (
+                  <div
+                    key={k}
+                    className="absolute bottom-[25%] w-[6%] min-w-[1.8rem] max-w-[3.4rem]"
+                    style={{
+                      left: `${b.x}%`,
+                      transform: `translateX(-50%) rotate(${(((Math.floor(b.x / 3) % 4) + 4) % 4) * 90}deg)`,
+                    }}
+                  >
+                    <BarrilPx />
+                  </div>
+                ))}
+              {/* o aviso do barril: ele aparece piscando na ponta do convés por onde vai entrar */}
+              {emJogo && ladoBarril !== 0 && (
                 <div
-                  key={k}
-                  className="absolute bottom-[25%] w-[6%] min-w-[1.8rem] max-w-[3.4rem] -translate-x-1/2"
-                  style={{
-                    left: `${b.x}%`,
-                    transform: `translateX(-50%) rotate(${(Math.floor(b.x / 3) % 4) * 90}deg)`,
-                  }}
+                  className="pointer-events-none absolute bottom-[25%] w-[6%] min-w-[1.8rem] max-w-[3.4rem]"
+                  style={{ [ladoBarril < 0 ? 'left' : 'right']: '-1%', opacity: Math.floor(jogo.t * 8) % 2 ? 1 : 0.45 }}
+                  aria-label="Barril vindo"
                 >
-                  <Icone nome="barril" className="w-full" />
+                  <svg viewBox="0 0 7 5" shapeRendering="crispEdges" className="absolute bottom-[120%] left-1/2 block w-[70%] -translate-x-1/2" aria-hidden>
+                    <rect x={0} y={0} width={7} height={1} fill="#ffd84a" />
+                    <rect x={1} y={1} width={5} height={1} fill="#ffd84a" />
+                    <rect x={2} y={2} width={3} height={1} fill="#ffd84a" />
+                    <rect x={3} y={3} width={1} height={1} fill="#ffd84a" />
+                  </svg>
+                  <BarrilPx alerta />
                 </div>
-              ))}
+              )}
+              {emJogo && batidaBarril && (
+                <span
+                  className="pointer-events-none absolute bottom-[62%] -translate-x-1/2 bg-black/70 px-1 font-pixel text-[9px] text-[#ff7a6a]"
+                  style={{ left: `${jogo.x}%` }}
+                >
+                  CRACK!
+                </span>
+              )}
               {/* o Octavius */}
               <div
                 className={`absolute bottom-[25%] -translate-x-1/2 ${toque && curto ? 'w-[11%]' : 'w-[8%]'}`}
@@ -537,12 +594,13 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               <DerrotaTreino
                 titulo="O CASCO RACHOU!"
                 cor="#7ac8ff"
-                desenho={<DicaDesenhada barris={quedas.current >= 4 && nos.current >= 3} />}
-                linha={quedas.current >= 4 && nos.current >= 3 ? 'Pule os barris: caído, você não amarra.' : 'Amarre as cordas que piscam antes da onda.'}
+                desenho={<DicaDesenhada barris={barrisCulpa} />}
+                linha={barrisCulpa ? 'Pule os barris quando a ponta do convés piscar.' : 'Amarre as cordas que piscam antes da onda.'}
                 onDeNovo={() => {
                   const n = novoJogo();
                   jogoRef.current = n;
                   quedas.current = 0;
+                  rachas.current = 0;
                   nos.current = 0;
                   setJogo(n);
                   setEtapa('jogo');

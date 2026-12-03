@@ -172,7 +172,11 @@ function NavioFrota({ t, fase }: { t: number; fase: number }) {
 }
 
 /** O convés da proa, visto de quem pilota: tábuas, amurada, gurupés, cordas, a lanterna e um rolo de corda. */
-function Conves({ t, bateu }: { t: number; bateu: boolean }) {
+function Conves({ t, bateu, vel }: { t: number; bateu: boolean; vel: number }) {
+  // a espuma na proa: quanto mais depressa o navio, mais espuma (o único jeito de sentir o rumo certo)
+  const forca = Math.max(0, Math.min(1, (vel - 0.6) / 2.4));
+  const espuma = Math.round(forca * 7);
+  const pulo = Math.floor(t * 10) % 2;
   const chama = Math.floor(t * 5) % 3;
   const linhas = Array.from({ length: 17 }, (_, k) => 6 + k * 2);
   const larg = (y: number) => 40 + (y - 6) * 10.6;
@@ -182,7 +186,21 @@ function Conves({ t, bateu }: { t: number; bateu: boolean }) {
       return <rect key={k} x={Math.round(x1 + (x2 - x1) * q)} y={Math.round(y1 + (y2 - y1) * q)} width={Math.ceil(Math.abs(x2 - x1) / 24) + 1} height="1" fill="#2a1808" />;
     });
   return (
-    <svg viewBox="0 0 400 40" preserveAspectRatio="xMidYMax meet" className={`h-full w-full ${bateu ? 'tremer-forte' : ''}`} shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 400 40" preserveAspectRatio="xMidYMax meet" className={`h-full w-full overflow-visible ${bateu ? 'tremer-forte' : ''}`} shapeRendering="crispEdges" aria-hidden>
+      {/* a espuma que a proa levanta, abrindo em V para os lados */}
+      {Array.from({ length: espuma }, (_, k) =>
+        [-1, 1].map((lado) => (
+          <rect
+            key={`e${k}${lado}`}
+            x={200 + lado * (5 + k * 6) - (lado < 0 ? 4 : 0) + ((k + pulo) % 2) * lado}
+            y={-1 - k * 0.9 + ((k + pulo) % 2) * 0.6}
+            width={k < 2 ? 5 : 4}
+            height={k < 3 ? 2 : 1}
+            fill={k % 3 === 2 ? '#9fd0ff' : '#e8f4ff'}
+            opacity={0.95 - k * 0.1}
+          />
+        )),
+      )}
       {linhas.map((y, k) => {
         const w = larg(y);
         return <rect key={k} x={200 - w / 2} y={y} width={w} height="2" fill={k % 2 ? '#6a3a1a' : '#5e341a'} />;
@@ -303,6 +321,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const jogoRef = useRef(jogo);
   const ent = useRef<Entrada>({ leme: 0, sinal: false });
   const lados = useRef({ e: false, d: false });
+  const embalado = useRef(false);
   const [tFesta, setTFesta] = useState(0);
   const pausado = usePausado();
   const podeDeNovo = useCarencia(etapa === 'perdeu');
@@ -354,6 +373,11 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
         if (av.tipo === 'bateu') tocar('quebra');
         if (av.tipo === 'trecho') tocar('trombeta');
       }
+      // pegou o vento: o navio chegou na velocidade máxima (um som de onda, uma vez)
+      if (!embalado.current && novo.v > 2.7) {
+        embalado.current = true;
+        tocar('onda');
+      } else if (embalado.current && novo.v < 2.2) embalado.current = false;
       jogoRef.current = novo;
       setJogo(novo);
       if (novo.fim === 'chegou') {
@@ -412,10 +436,17 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   // o céu em faixas (sem degradê liso); clareia quando o sol está para nascer
   const faixas = Array.from({ length: 7 }, (_, k) => mistura(mistura('#03041a', '#2a2050', madrugada), mistura('#1a2440', '#b8604a', madrugada), k / 6));
   const ceu = faixas.map((c, k) => `${c} ${(k * HORIZONTE) / 7}% ${((k + 1) * HORIZONTE) / 7}%`).join(', ');
+  // o mar também em faixas: mais claro no horizonte, escurecendo para perto
+  const MAR = ['#0e2234', '#0c1e2e', '#0a1a2a', '#091726', '#081422', '#07111e', '#06101a'];
+  const mar = MAR.map((c, k) => {
+    const a = HORIZONTE + ((100 - HORIZONTE) * (k * k)) / (MAR.length * MAR.length);
+    const b = HORIZONTE + ((100 - HORIZONTE) * ((k + 1) * (k + 1))) / (MAR.length * MAR.length);
+    return `${c} ${a}% ${b}%`;
+  }).join(', ');
   const fase = (j.p * 0.55) % 1;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
-    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}>
+    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 min-h-[3.6rem] min-w-[3.6rem] px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none' }}>
       {rotulo}
     </BotaoSegurar>
   );
@@ -424,20 +455,27 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-pixel text-[9px] text-[#9fd0ff] sm:text-[10px]">
+          <p className="font-pixel text-[10px] text-[#9fd0ff] sm:text-xs lg:text-sm">
             {!toque && 'A ROTA DE ÓSTIA - '}TRECHO {j.trecho + 1}/{j.rota.length}
           </p>
-          <span className="inline-flex shrink-0 items-center gap-2">
+          <span className="inline-flex shrink-0 items-center gap-2 sm:gap-3">
+            {/* o caminho até o fim do trecho */}
+            <span className="inline-flex items-center gap-1" aria-label="Caminho do trecho">
+              <span className="relative inline-block h-2 w-12 border border-[#7ac8ff]/60 bg-black/60 sm:h-2.5 sm:w-20">
+                <span className="absolute inset-y-0 left-0 bg-[#7ac8ff]" style={{ width: `${(j.p / COMPRIMENTO) * 100}%` }} />
+              </span>
+              <Icone nome="bandeira" className="inline-block w-3.5 align-middle sm:w-5" />
+            </span>
             <span className="inline-flex items-center gap-1" aria-label="Tempo até o sol nascer">
-              <Icone nome="lua" className="inline-block w-3.5 align-middle" />
-              <span className="relative inline-block h-2 w-12 border border-[#9fd0ff]/60 bg-black/60 sm:w-16">
+              <Icone nome="lua" className="inline-block w-3.5 align-middle sm:w-5" />
+              <span className="relative inline-block h-2 w-12 border border-[#9fd0ff]/60 bg-black/60 sm:h-2.5 sm:w-20">
                 <span className="absolute inset-y-0 left-0" style={{ width: `${noite * 100}%`, background: noite < 0.2 ? '#ff8a4a' : '#9fd0ff' }} />
               </span>
             </span>
             <span className="inline-flex items-center gap-0.5" aria-label={`Casco: ${j.casco} de ${CASCO}`}>
               {Array.from({ length: CASCO }, (_, k) => (
                 <span key={k} className={k < j.casco ? '' : 'opacity-25 grayscale'}>
-                  <Icone nome="barco" className="inline-block w-3.5 align-middle" />
+                  <Icone nome="barco" className="inline-block w-3.5 align-middle sm:w-5" />
                 </span>
               ))}
             </span>
@@ -447,7 +485,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       <Palco lugar={lugar} className={recente('bateu', 0.4) ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(jogando || etapa === 'chegou' || etapa === 'perdeu') && (
-          <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: `linear-gradient(${ceu}, #0a1a2a ${HORIZONTE}%, #06121c 100%)` }}>
+          <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: `linear-gradient(${ceu}, ${mar})` }}>
             {POEIRA.map((e, k) => {
               const x = xDe(e.az);
               if (x < 0 || x > 100) return null;
@@ -506,7 +544,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             })}
             {/* a estrela do sinal fora da vista: uma seta na borda (só enquanto pisca) */}
             {pisca && Math.abs(dif(est.az, j.rumo)) > FOV && (
-              <span className={`absolute top-[24%] w-8 sm:w-12 ${dif(est.az, j.rumo) < 0 ? 'left-[3%]' : 'right-[9%]'} respirar`}>
+              <span className={`absolute top-[24%] w-8 sm:w-12 ${dif(est.az, j.rumo) < 0 ? 'left-[3%]' : 'right-[3%]'} respirar`}>
                 <Icone nome={dif(est.az, j.rumo) < 0 ? 'esq' : 'dir'} />
               </span>
             )}
@@ -606,32 +644,8 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             <div className="absolute w-px -translate-x-1/2 border-l border-dashed border-white/20" style={{ left: '50%', top: '14%', bottom: `${100 - PROA_Y}%` }} aria-hidden />
             {/* o convés da proa */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[24%]">
-              <Conves t={j.t} bateu={recente('bateu', 0.35)} />
+              <Conves t={j.t} bateu={recente('bateu', 0.35)} vel={jogando ? j.v : 0.6} />
             </div>
-            {/* o caminho até o fim do trecho (de pé, na borda direita) */}
-            {jogando && (
-              <div className="absolute right-[2.5%] flex w-4 flex-col items-center gap-1" style={{ top: 'max(5.2rem, 18%)', bottom: 'max(5.4rem, 24%)' }} aria-label="Caminho do trecho">
-                <Icone nome="bandeira" className="w-4 shrink-0" />
-                <div className="relative w-2 flex-1 border border-black bg-black/60">
-                  <div className="absolute inset-x-0 bottom-0 bg-[#7ac8ff]" style={{ height: `${(j.p / COMPRIMENTO) * 100}%` }} />
-                </div>
-                <Icone nome="barco" className="w-4 shrink-0" />
-              </div>
-            )}
-            {/* o sinal do Helios de novo (no alto, à direita: os controles de baixo são do leme) */}
-            {jogando &&
-              botao(
-                <span className="flex flex-col items-center gap-1">
-                  <Icone nome="espelho" className="w-6" />
-                  <span className="relative block h-1.5 w-8 bg-black/70">
-                    <span className="absolute inset-y-0 left-0 bg-[#f2c14e]" style={{ width: `${carga * 100}%` }} />
-                  </span>
-                </span>,
-                'Pedir o sinal do Helios de novo',
-                () => (ent.current.sinal = true),
-                undefined,
-                `absolute right-[2%] top-[max(0.6rem,2.5%)] z-10 ${falta > 0 ? 'opacity-50' : 'border-[#f2c14e] respirar'}`,
-              )}
             {recente('trecho', 1.8) && !pisca && (
               <div className="pointer-events-none absolute left-1/2 top-[22%] flex -translate-x-1/2 items-center gap-2 bg-black/70 px-3 py-1.5" aria-hidden>
                 <Icone nome="bandeira" className="w-6 sm:w-8" />
@@ -676,7 +690,20 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             'Virar o leme para a esquerda (segure)',
             () => ((lados.current.e = true), atualizar()),
             () => ((lados.current.e = false), atualizar()),
-            'min-w-[7rem]',
+            'min-w-[7rem] sm:min-w-[11rem] sm:min-h-[4.6rem] sm:text-sm',
+          )}
+          {/* o sinal do Helios de novo, no meio (o céu fica todo livre) */}
+          {botao(
+            <span className="flex flex-col items-center gap-1">
+              <Icone nome="espelho" className="w-6 sm:w-8" />
+              <span className="relative block h-1.5 w-8 bg-black/70 sm:w-12">
+                <span className="absolute inset-y-0 left-0 bg-[#f2c14e]" style={{ width: `${carga * 100}%` }} />
+              </span>
+            </span>,
+            'Pedir o sinal do Helios de novo',
+            () => (ent.current.sinal = true),
+            undefined,
+            `min-w-[5rem] sm:min-w-[7rem] sm:min-h-[4.6rem] ${falta > 0 ? 'opacity-50' : 'border-[#f2c14e] respirar'}`,
           )}
           {botao(
             <>
@@ -685,7 +712,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             'Virar o leme para a direita (segure)',
             () => ((lados.current.d = true), atualizar()),
             () => ((lados.current.d = false), atualizar()),
-            'min-w-[7rem]',
+            'min-w-[7rem] sm:min-w-[11rem] sm:min-h-[4.6rem] sm:text-sm',
           )}
         </div>
       )}

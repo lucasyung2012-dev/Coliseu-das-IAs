@@ -30,7 +30,7 @@ export const FILAS = [
 ];
 export const PALICADA = 50; // raio (no chão) da paliçada em volta do meio
 export const ABERTURA = (34 * Math.PI) / 180; // meia abertura da paliçada
-export const DUR_ECLIPSE = 105;
+export const DUR_ECLIPSE = 112;
 export const ERRO = 4; // segundos que o eclipse avança num toque errado
 export const CARGA = 10; // segundos de luz no meio para encher o grande espelho (em cada volta)
 export const ENTRADA = 0; // a primeira pessoa (a da esquerda, na fila de trás) pega o sol
@@ -137,7 +137,7 @@ export function caminho(j: Pick<Jogo, 'pessoas' | 'abertura'> & { cansados?: Rec
   return null;
 }
 
-function montar(semente: number) {
+export function montar(semente: number) {
   let s = semente >>> 0;
   const r = () => {
     const [v, n] = rnd(s);
@@ -177,12 +177,13 @@ function montar(semente: number) {
 /** Dá para fazer as três voltas, saindo de qualquer escudo que acerte o meio na volta anterior? */
 function bomColiseu(pessoas: Pessoa[], aberturas: [number, number, number]) {
   const c0 = caminho({ pessoas, abertura: aberturas[0] }, ENTRADA);
-  if (!c0 || c0.length < 5 || c0.length > 9) return false;
+  // a primeira volta é curta (para aprender); as outras duas atravessam meia arena
+  if (!c0 || c0.length < 2 || c0.length > 5) return false;
   for (let e = 0; e < 2; e++) {
     const saidas = pessoas.filter((p) => reflete(p.coisa) && podeMeio({ pessoas, abertura: aberturas[e]! }, p.id) === 'ok');
     for (const p of saidas) {
       const c = caminho({ pessoas, abertura: aberturas[e + 1]! }, p.id);
-      if (!c || c.length < 4 || c.length > 10) return false;
+      if (!c || c.length < 4 || c.length > 11) return false;
     }
   }
   return true;

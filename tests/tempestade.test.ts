@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { CASCO, ESTACOES, novoJogo, ondaAvisando, passo, PERTO, vidaDoNo, desfiando, NO_DURA, type Entrada, type Jogo } from '@/game/historia/minigames/tempestade';
+import { barrilChegando, CASCO, ESTACOES, sortearOndas, VEL, AMARRAR_DURA, novoJogo, ondaAvisando, passo, PERTO, vidaDoNo, desfiando, NO_DURA, type Entrada, type Jogo } from '@/game/historia/minigames/tempestade';
 
 const DT = 1 / 30;
 const SEMENTES = [1, 2, 3, 42, 777, 2024, 31337, 99999];
@@ -120,6 +120,31 @@ describe('A tempestade', () => {
   it('mesmo pulando os barris, amarrar sem ler o aviso quase sempre afunda', () => {
     const afundou = SEMENTES.filter((s) => jogar(s, guloso(true)).fim === 'afundou').length;
     expect(afundou).toBeGreaterThanOrEqual(SEMENTES.length - 2);
+  });
+  it('toda onda dá para segurar: cordas vizinhas, e o aviso cobre a corrida mais os nós', () => {
+    for (let s = 1; s <= 200; s++)
+      for (const o of sortearOndas(s).ondas) {
+        const xs = o.alvos.map((i) => ESTACOES[i]!.x);
+        const sorted = [...o.alvos].sort();
+        expect(sorted[sorted.length - 1]! - sorted[0]!).toBe(o.alvos.length - 1);
+        // do pior lugar do convés (a outra ponta), com 0,5 s para ler, correndo e amarrando todas
+        const longe = Math.max(Math.max(...xs) - 2, 98 - Math.min(...xs));
+        expect(0.5 + longe / VEL + o.alvos.length * AMARRAR_DURA).toBeLessThanOrEqual(o.aviso + 0.05);
+      }
+  });
+  it('lendo o aviso mas sem pular os barris, o casco racha', () => {
+    const sem: Bot = (j) => ({ ...atento(j), pular: false });
+    const afundou = SEMENTES.filter((s) => jogar(s, sem).fim === 'afundou').length;
+    expect(afundou).toBeGreaterThanOrEqual(SEMENTES.length - 1);
+  });
+  it('o barril avisa antes, do lado por onde vai entrar', () => {
+    let j = novoJogo(9);
+    let viu = false;
+    while (j.proxBarril === 0) {
+      if (barrilChegando(j)) viu = true;
+      j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
+    }
+    expect(viu).toBe(true);
   });
   it('cada tentativa tem outras ondas', () => {
     expect(
