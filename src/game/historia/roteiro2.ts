@@ -215,7 +215,7 @@ export const CAP3_CASSIUS: Capitulo = {
       lugar: 'ludus-patio-noite',
       desafio: 'trio',
       antes: [
-        { quem: 'brutus', texto: 'A muralha! Trinta bonecos de treino, três faixas. Cada um cuida da sua. Se uma faixa cair, caem os três.' },
+        { quem: 'brutus', texto: 'A muralha! Quarenta e dois bonecos de treino, três faixas, em três levas. Cada um cuida da sua. Se uma faixa cair, caem os três.' },
         { quem: 'octavius', texto: 'Eu fico com o meio! O meio é o lugar dos planos.', emocao: 'feliz' },
         { quem: 'helios', texto: 'Eu ilumino a faixa de baixo. Os bonecos de lá gostam de se esconder.' },
         { quem: 'cassius', texto: 'E eu seguro a de cima. Com o escudo, do meu jeito. (Você controla o Cassius: segure o ESCUDO até o boneco cair.)' },

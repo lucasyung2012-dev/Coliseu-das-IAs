@@ -587,7 +587,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   const mostrandoDica = jogo.t - dica < 2.6 && !jogo.fim;
   // o ensino (sem texto): a mão puxa o céu para o lado da constelação; quando um grupo entra na lente, a mão fica parada
   const grupoNaLente = jogo.ceu.grupos.some((g) => g.de === jogo.achados && Math.hypot(g.x - jogo.cx, g.y - jogo.cy) < 9);
-  const ensinarArrasto = etapa === 'jogo' && jogo.achados === 0 && !grupoNaLente && jogo.t < 14 && (jogo.t < 4 || Math.hypot(jogo.cx - 160, jogo.cy - 80) < 30);
+  const ensinarArrasto = etapa === 'jogo' && jogo.achados === 0 && !grupoNaLente && (jogo.t < 14 || mostrandoDica) && (jogo.t < 4 || Math.hypot(jogo.cx - 160, jogo.cy - 80) < 30);
   const ensinarSegurar = etapa === 'jogo' && jogo.achados === 0 && grupoNaLente && !jogo.falsasVistas.length;
   const longe = distanciaDoAlvo(jogo) > 14;
 

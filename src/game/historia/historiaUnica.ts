@@ -548,7 +548,7 @@ export function parte1(): Capitulo[] {
           so(C3C, 'c3-trio')[0],
           'u3-trio',
           [
-            { quem: 'brutus', texto: 'Agora, a muralha! Trinta bonecos de treino, três faixas. Se uma faixa cair, caem os três.' },
+            { quem: 'brutus', texto: 'Agora, a muralha! Quarenta e dois bonecos de treino, três faixas, em três levas. Se uma faixa cair, caem os três.' },
             { quem: 'cassius', texto: 'Eu seguro a de cima, com o escudo.' },
             { quem: 'octavius', texto: 'Eu fico com o meio. Daqui dá para ver tudo.' },
             { quem: 'helios', texto: 'E eu ilumino a de baixo: lá os bonecos se escondem no escuro. (Agora você controla os três: escudo segurando, armadilha no X, clarão quando os olhinhos chegarem perto.)' },

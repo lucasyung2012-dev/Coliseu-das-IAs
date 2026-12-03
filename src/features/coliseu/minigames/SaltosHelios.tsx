@@ -329,7 +329,7 @@ function FiguraDica({ x, base, w, children, opacidade = 1 }: { x: number; base: 
 }
 
 /** A dica do fim: o que deu errado, desenhado (o Helios, os telhados, a sombra de onde devia cair). */
-function DicaFalha({ falha }: { falha: Falha }) {
+function DicaFalha({ falha, vento = 0 }: { falha: Falha; vento?: number }) {
   const helios = (x: number, base: number, op = 1) => (
     <FiguraDica x={x} base={base} w={4.2} opacidade={op}>
       <Retrato quem="helios" />
@@ -378,8 +378,8 @@ function DicaFalha({ falha }: { falha: Falha }) {
       <>
         <TelhadoDica x={0} w={24} />
         <TelhadoDica x={30} w={10} />
-        <rect x="9" y="1" width="14" height="8" fill="#ffd07a" opacity="0.14" />
-        <rect x="13" y="3" width="9" height="6" fill="#ffd07a" opacity="0.18" />
+        <rect x="11" y="3" width="11" height="6" fill="#ffb84a" opacity="0.16" />
+        <rect x="14" y="4" width="7" height="5" fill="#ffd07a" opacity="0.2" />
         <ArcoDica x0={21} y0={6} x1={35} y1={7} alto={4} cor="#9fe8a0" />
       </>
     );
@@ -439,6 +439,13 @@ function DicaFalha({ falha }: { falha: Falha }) {
         {fundo}
       </svg>
       {figuras}
+      {vento !== 0 && (falha === 'caiu' || falha === 'passou') && (
+        <span className="absolute left-1/2 top-[4%] flex h-[16%] -translate-x-1/2 items-center gap-0.5" aria-hidden>
+          {Array.from({ length: Math.ceil(Math.abs(vento) * 3) }, (_, k) => (
+            <SetaVento key={k} esq={vento < 0} />
+          ))}
+        </span>
+      )}
     </div>
   );
 }
@@ -446,13 +453,17 @@ function DicaFalha({ falha }: { falha: Falha }) {
 /** Onde volta: as três partes do caminho, com o estandarte na parte de onde recomeça. */
 function VoltaBandeira({ parte }: { parte: number }) {
   return (
-    <div className="flex items-end gap-[2cqh]" aria-label={`Volta para a bandeira da parte ${parte + 1}`}>
+    <div className="mt-[6cqh] flex items-end gap-[2cqh]" aria-label={`Volta para a bandeira da parte ${parte + 1}`}>
       {[0, 1, 2].map((p) => (
         <div key={p} className="relative h-[5cqh] min-h-3 w-[13cqh] min-w-10 border-t-4 border-[#c86a3a] bg-[#3a2a2a]" style={{ opacity: p <= parte ? 1 : 0.35 }}>
           {p === parte && (
-            <span className="absolute bottom-full left-[8%] w-[7cqh] min-w-5">
-              <Icone nome="bandeira" className="w-full" />
-            </span>
+            <svg viewBox="0 0 8 12" className="absolute bottom-full left-[8%] w-[5cqh] min-w-4" shapeRendering="crispEdges" aria-hidden>
+              {/* o mesmo estandarte do telhado de volta */}
+              <rect x="0" y="0" width="1" height="12" fill="#c8962a" />
+              <rect x="1" y="0" width="7" height="5" fill="#2a6ac8" />
+              <rect x="1" y="4" width="7" height="1" fill="#ffe08a" />
+              <rect x="3" y="1" width="2" height="2" fill="#ffe08a" />
+            </svg>
           )}
           {p < parte && <span className="absolute inset-x-[20%] top-[30%] h-1 bg-[#9fe8a0]/70" />}
         </div>
@@ -566,6 +577,8 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   const forca = j.carga !== null ? forcaDa(j.carga) : 0;
   const aqui = ts[j.telhado]!;
   const vento = aqui.vento ?? 0;
+  // a última queda foi num pulo com vento? (a dica do fim mostra o vento)
+  const ventoFalha = j.ultimaFalha === 'caiu' || j.ultimaFalha === 'passou' ? vento : 0;
   const recente = (tipo: string, s: number) => jogando && j.avisos.some((a) => a.tipo === tipo && j.t - a.t < s);
 
   // a altura do Helios: no telhado, no arco do pulo, ou caindo
@@ -788,6 +801,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 const chao = (x: number, n: number): { x: number; top: number } => {
                   const sob = ts.find((t) => x >= t.x && x <= t.x + t.w);
                   if (sob) return { x, top: topoDe(sob.y) };
+                  if (x < ts[0]!.x) return { x, top: topoDe(ts[0]!.y) };
                   const a = [...ts].reverse().find((t) => t.x + t.w < x) ?? ts[0]!;
                   const b = ts.find((t) => t.x > x) ?? a;
                   const g0 = a.x + a.w;
@@ -915,9 +929,9 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3.5cqh] bg-[#07060c] p-3 text-center" style={{ containerType: 'size' }}>
                 <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{FALHA[j.ultimaFalha ?? 'caiu'].titulo}</p>
                 <div className="w-[min(72%,100cqh)]" aria-hidden>
-                  <DicaFalha falha={j.ultimaFalha ?? 'caiu'} />
+                  <DicaFalha falha={j.ultimaFalha ?? 'caiu'} vento={ventoFalha} />
                 </div>
-                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
+                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{ventoFalha ? 'O VENTO EMPURRA' : FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
                 {nivel === 1 && <VoltaBandeira parte={PARTES_1.indexOf(marco.current)} />}
                 <BotaoDeNovo
                   onClick={() => {
