@@ -56,6 +56,11 @@ export const RUA = {
   TIJOLO: 24, // a rua de baixo: tijolo em espinha de peixe
   LADEIRA: 25, // o Argileto: a rua que sobe, com degrauzinhos de pedra atravessados
   CACO: 26, // o canto do altar: chão de caco de telha vermelho com pedrinhas brancas
+  // o Coliseu e o Ludus (Lote 4)
+  TRAVERTINO: 27, // a praça do Coliseu: lajes grandes de travertino, em leque
+  AREIA: 28, // o pátio de treino do Ludus
+  PISADO: 29, // a terra pisada dos corredores do Ludus e do caminho da Via Ápia
+  ALCAPAO: 30, // o alçapão aberto do pátio do Ludus, com a escada para o túnel da arena
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -110,7 +115,21 @@ export type JeitoPredio =
   | 'escola' // a escola fechada pela Lei
   | 'insula-varais' // o prédio com varais de janela a janela
   | 'carpintaria' // tábuas encostadas e serragem na porta
-  | 'estabulo'; // o estábulo das mulas, com feno saindo pela porta
+  | 'estabulo' // o estábulo das mulas, com feno saindo pela porta
+  // o Coliseu e o Ludus (Lote 4)
+  | 'coliseu' // o Coliseu: a arena enorme, vista de cima, com os três andares de arcos
+  | 'lembrancas' // a loja de lembranças dos Jogos: bonequinhos de gladiador na vitrine
+  | 'apostas' // a banca de apostas: a lousa com os nomes e os números
+  | 'casa-arauto' // a casa do arauto dos Jogos (ele ensaia o dia inteiro)
+  | 'almofadas' // almofadas e toldos para a arquibancada
+  | 'hospedaria' // a hospedaria dos lutadores que vêm de longe
+  | 'refeitorio' // a cozinha e o refeitório do Ludus
+  | 'enfermaria' // a enfermaria do Ludus
+  | 'armaria' // a armaria: escudos, lanças e redes
+  | 'sala-brutus' // a casa do Brutus, no canto do pátio
+  | 'forja-ludus' // a forja grande do Ludus
+  | 'celas' // as celas (onde os três se conheceram)
+  | 'trofeus'; // o salão dos troféus
 
 export interface Predio {
   id: string;
@@ -161,7 +180,18 @@ export interface Enfeite {
     | 'cartaz' // um cartaz colado no muro
     | 'portao' // o arco de trepadeira em cima do portão do jardim
     | 'altar-esquina' // o altarzinho dos deuses da esquina, com velas e flores
-    | 'lixo'; // um monte de lixo e caixotes quebrados
+    | 'lixo' // um monte de lixo e caixotes quebrados
+    // o Coliseu e o Ludus (Lote 4)
+    | 'meta' // a fonte cônica da praça do Coliseu
+    | 'colosso' // a estátua gigante do Censor, ainda no andaime
+    | 'portao-ludus' // o portão do Ludus, com a bandeira
+    | 'boneco' // o boneco de treino (de palha e couro)
+    | 'poste' // o poste do revezamento
+    | 'quadro' // o quadro do Brutus, com o desafio
+    | 'bandeira' // a bandeira do Ludus num mastro alto
+    | 'pesos' // as pedras de levantar
+    | 'bebedouro' // o cocho de água do pátio
+    | 'tapume'; // o tapume de tábuas que fecha o caminho da Via Ápia (em obras)
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -194,7 +224,19 @@ export type TipoMovel =
   | 'ervas-penduradas' | 'potes-ervas' | 'pilao' | 'cesto-ervas'
   | 'tanque-agua' | 'cama-crianca' | 'mesa-familia' | 'cesto-brinquedos'
   | 'tabuas-empilhadas' | 'bancada-serra' | 'banco-porta-velha' | 'serragem'
-  | 'baia-mula' | 'feno' | 'cocho' | 'sela';
+  | 'baia-mula' | 'feno' | 'cocho' | 'sela'
+  // o Coliseu e o Ludus (Lote 4)
+  | 'prateleira-miniaturas' | 'mesa-pintura' | 'cesto-estrelas'
+  | 'lousa-apostas' | 'mesa-apostas' | 'cofrinho'
+  | 'pulpito' | 'cortina-ensaio' | 'cama-arauto'
+  | 'pilha-almofadas' | 'toldos-enrolados'
+  | 'cama-hospedaria' | 'livro-hospedes' | 'bau-viajante'
+  | 'caldeirao' | 'mesa-comprida' | 'banco-comprido'
+  | 'maca' | 'prateleira-unguentos'
+  | 'suporte-armas' | 'escudos-parede' | 'manequim-armadura'
+  | 'cama-grande' | 'bau-brutus' | 'estatua-polux' | 'mesa-mapa' | 'pesos-pedra'
+  | 'forja-grande' | 'amolador' | 'armaduras-penduradas'
+  | 'pedestal' | 'estandarte';
 
 export interface PessoaRoma {
   id: string;
@@ -232,7 +274,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -241,7 +283,8 @@ export interface SalaRoma {
   /** Onde você aparece ao entrar (na frente da saída). */
   entrada: [number, number];
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
-  moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas' }[];
+  moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
+    | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio' }[];
 }
 
 export interface Roma {

@@ -58,9 +58,12 @@ describe('a Roma nova: o motor', () => {
     // o muro do sul segura (atrás das casas do sul)
     s = anda(em(s, 90, 88), { baixo: true }, 20);
     expect(s.y).toBeLessThan(90);
-    // a barricada fecha a Via Sacra
-    s = anda(em(s, 152, 68), { dir: true }, 60);
-    expect(s.x).toBeLessThan(160);
+    // sem a barricada, a Via Sacra chega na praça do Coliseu
+    s = anda(em(s, 152, 68), { dir: true }, 100);
+    expect(s.x).toBeGreaterThan(165);
+    // e o tapume fecha o caminho da Via Ápia (é o próximo lote)
+    s = anda(em(s, 162, 118), { baixo: true }, 60);
+    expect(s.y).toBeLessThan(124);
   });
 
   it('ninguém passa por trás dos prédios (antes parecia que o gladiador subia no telhado)', () => {
@@ -211,6 +214,57 @@ describe('a Roma nova: o motor', () => {
     expect(sairDaSala(ro, s).andar).toBe('rua');
   });
 
+  it('o Coliseu: entra pela porta grande na arena, e pelo túnel do Ludus também se chega lá', () => {
+    const coliseu = ro.predios.find((p) => p.id === 'coliseu')!;
+    let s: EstadoRoma = { ...em(novaRoma(vazia), coliseu.porta!, baseDe(coliseu)), dir: 'cima' };
+    expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
+    s = entrarNaSala(ro, s, coliseu);
+    expect(s.andar).toBe('sala:arena');
+    expect(ro.pessoas.filter((p) => p.andar === 'sala:arena').length).toBe(2);
+    // as pessoas e as coisas da arena ficam na areia (ou encostadas nela)
+    const arena = ro.salas.arena!;
+    for (const p of ro.pessoas.filter((k) => k.andar === 'sala:arena')) for (const [x, y] of p.rota) expect(solido(ro, 'sala:arena', x + 0.5, y + 0.5), `${p.id} ${x},${y}`).toBe(false);
+    for (const c of ro.coisas.filter((k) => k.andar === 'sala:arena')) {
+      const perto = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => !solido(ro, 'sala:arena', c.x + dx! + 0.5, c.y + dy! + 0.5));
+      expect(perto, c.id).toBe(true);
+    }
+    expect(arena.w).toBeGreaterThan(30);
+    s = anda(s, { baixo: true }, 10, vazia);
+    expect(naSaida(ro, s)).toBe(true);
+    expect(sairDaSala(ro, s).andar).toBe('rua');
+    // o alçapão do pátio desce no túnel, e o túnel vai dar embaixo da arena
+    const alcapao = ro.passagens.find((g) => g.id === 'alcapao-ludus')!;
+    const tunel = ro.passagens.find((g) => g.id === 'tunel-arena')!;
+    expect(alcance('baixo', alcapao.b.x, alcapao.b.y)(tunel.b.x, tunel.b.y)).toBe(true);
+    expect(solido(ro, 'sala:arena', tunel.a.x + 0.5, tunel.a.y + 0.5)).toBe(false);
+    const embaixo = atravessar(em(novaRoma(vazia), alcapao.a.x, alcapao.a.y), alcapao);
+    expect(embaixo.andar).toBe('baixo');
+  });
+
+  it('o Ludus: só se entra pelo portão; lá dentro dá para chegar em todo mundo e em toda porta; as celas têm o canto de cada um', () => {
+    const chega = alcance('rua', ro.inicio[0], ro.inicio[1]);
+    // o muro em volta do Ludus: de fora, o pátio só é alcançado passando pelo portão
+    for (const x of [178, 179, 180]) expect(chega(x, 98), `portão ${x}`).toBe(true);
+    expect(solido(ro, 'rua', 165.5, 110.5)).toBe(true);
+    expect(solido(ro, 'rua', 176.5, 98.5)).toBe(true);
+    for (const id of ['brutus', 'gala', 'taurino', 'ticio', 'cipiao', 'fabricio']) {
+      const p = ro.pessoas.find((k) => k.id === id)!;
+      for (const [x, y] of p.rota) expect(chega(x, y), `${id} ${x},${y}`).toBe(true);
+    }
+    const celas = ro.predios.find((p) => p.id === 'celas')!;
+    let s: EstadoRoma = { ...em(novaRoma(vazia), celas.porta!, baseDe(celas)), dir: 'cima' };
+    expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
+    s = entrarNaSala(ro, s, celas);
+    expect(s.andar).toBe('sala:celas');
+    for (const id of ['cela-cassius', 'cela-octavius', 'cela-helios']) {
+      const c = ro.coisas.find((k) => k.id === id)!;
+      expect(c.andar).toBe('sala:celas');
+      expect(solido(ro, 'sala:celas', c.x + 0.5, c.y + 0.5), id).toBe(false);
+    }
+    s = anda(s, { baixo: true }, 10, vazia);
+    expect(naSaida(ro, s)).toBe(true);
+  });
+
   it('quase tudo abre: só os quatro trancados da história continuam fechados, cada um com o seu motivo', () => {
     const casas = ro.predios.filter((p) => p.tipo === 'casa');
     expect(casas.map((p) => p.jeito).sort()).toEqual([...TRANCADOS].sort());
@@ -249,7 +303,7 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('cada pessoa tem o seu desenho (ninguém repete o corpo, o cabelo, a roupa e o que carrega)', () => {
-    const daHistoria = new Set(['pintora', 'livia', 'fio', 'cobrador']);
+    const daHistoria = new Set(['pintora', 'livia', 'fio', 'cobrador', 'brutus']);
     for (const p of ro.pessoas) if (!daHistoria.has(p.quem)) expect(p.visual, p.id).toBeDefined();
     const com = ro.pessoas.filter((p) => p.visual);
     const jeitos = com.map((p) => `${p.visual!.corpo}|${p.visual!.cabelo}|${p.visual!.roupa}|${p.visual!.carrega}`);
@@ -259,7 +313,7 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('cada prédio tem o seu jeito por fora (nenhum repete telhado, parede, janela e porta)', () => {
-    const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta']);
+    const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta', 'coliseu']);
     const comuns = ro.predios.filter((p) => !proprios.has(p.jeito));
     for (const p of comuns) expect(ESTILOS[p.jeito], p.id).toBeDefined();
     const chaves = comuns.map((p) => JSON.stringify(ESTILOS[p.jeito]));

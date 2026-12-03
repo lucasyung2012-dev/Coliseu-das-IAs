@@ -16,7 +16,7 @@ import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from '
 export const TRANCADOS = new Set(['livreiro', 'insula-escura', 'insula-rachada', 'escola']);
 
 /** As portas com a lanterna de bronze do lado (acesa de noite). As outras têm só a soleira. */
-export const COM_LANTERNA = new Set(['concordia', 'senado', 'basilica', 'vinhos', 'taverna', 'cofre', 'lamparinas', 'padaria', 'termopolio', 'banhos', 'casa-livia', 'oficina-fio']);
+export const COM_LANTERNA = new Set(['concordia', 'senado', 'basilica', 'vinhos', 'taverna', 'cofre', 'lamparinas', 'padaria', 'termopolio', 'banhos', 'casa-livia', 'oficina-fio', 'coliseu', 'hospedaria', 'refeitorio']);
 
 /** O chão de dentro de cada prédio: o tipo e as cores (nenhum repete o par). */
 export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha';
@@ -55,6 +55,18 @@ export const PISOS: Record<string, Piso> = {
   'insula-varais': { tipo: 'xadrez', cor: '#c8b08a', cor2: '#9a5040' },
   carpintaria: { tipo: 'tabuas', cor: '#b08048', cor2: '#d8b878' },
   estabulo: { tipo: 'palha', cor: '#d8b848', cor2: '#7a5a3a' },
+  // o Coliseu e o Ludus (Lote 4)
+  lembrancas: { tipo: 'ladrilho', cor: '#e0b070', cor2: '#a4523a' },
+  apostas: { tipo: 'xadrez', cor: '#3a4a3a', cor2: '#c8b898' },
+  'casa-arauto': { tipo: 'tabuas', cor: '#8a3a4a', cor2: '#5a2430' },
+  almofadas: { tipo: 'palha', cor: '#e8c890', cor2: '#c86a4a' },
+  hospedaria: { tipo: 'tabuas', cor: '#9a7048', cor2: '#6a4a2a' },
+  refeitorio: { tipo: 'terra', cor: '#8a6a4a', cor2: '#6a4a30' },
+  enfermaria: { tipo: 'ladrilho', cor: '#ece4d4', cor2: '#8aa48a' },
+  armaria: { tipo: 'pedra', cor: '#5a5650', cor2: '#3a3834' },
+  'sala-brutus': { tipo: 'mosaico', cor: '#c8a880', cor2: '#7a3a2a' },
+  'forja-ludus': { tipo: 'terra', cor: '#2a2420', cor2: '#c8501a' },
+  trofeus: { tipo: 'marmore', cor: '#e8dcc0', cor2: '#c8a040' },
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -84,6 +96,18 @@ const DENTRO: Record<string, Lugar[]> = {
   'insula-varais': [[0, 0, 'tanque-agua'], [5, 0, 'cama-crianca'], [6, 0, 'cama-crianca'], [0, 3, 'mesa-familia'], [6, 3, 'cesto-brinquedos']],
   carpintaria: [[0, 0, 'tabuas-empilhadas'], [4, 0, 'bancada-serra'], [4, 1, 'bancada-serra'], [0, 3, 'banco-porta-velha'], [4, 3, 'serragem']],
   estabulo: [[0, 0, 'baia-mula'], [1, 0, 'baia-mula'], [4, 0, 'feno'], [4, 1, 'feno'], [0, 3, 'cocho'], [4, 3, 'sela']],
+  // o Coliseu e o Ludus (Lote 4)
+  lembrancas: [[0, 0, 'prateleira-miniaturas'], [1, 0, 'prateleira-miniaturas'], [4, 0, 'mesa-pintura'], [4, 2, 'cesto-estrelas']],
+  apostas: [[0, 0, 'lousa-apostas'], [3, 0, 'mesa-apostas'], [3, 2, 'cofrinho']],
+  'casa-arauto': [[0, 0, 'pulpito'], [3, 0, 'cortina-ensaio'], [3, 2, 'cama-arauto']],
+  almofadas: [[0, 0, 'pilha-almofadas'], [3, 0, 'pilha-almofadas'], [3, 2, 'toldos-enrolados']],
+  hospedaria: [[0, 0, 'cama-hospedaria'], [1, 0, 'cama-hospedaria'], [6, 0, 'cama-hospedaria'], [7, 0, 'cama-hospedaria'], [5, 2, 'livro-hospedes'], [0, 2, 'bau-viajante']],
+  refeitorio: [[0, 0, 'caldeirao'], [3, 0, 'mesa-comprida'], [4, 0, 'mesa-comprida'], [3, 1, 'banco-comprido']],
+  enfermaria: [[0, 0, 'maca'], [2, 0, 'maca'], [2, 2, 'prateleira-unguentos']],
+  armaria: [[0, 0, 'suporte-armas'], [2, 0, 'escudos-parede'], [3, 0, 'escudos-parede'], [3, 2, 'manequim-armadura']],
+  'sala-brutus': [[0, 0, 'cama-grande'], [1, 0, 'cama-grande'], [7, 0, 'bau-brutus'], [8, 0, 'estatua-polux'], [2, 2, 'mesa-mapa'], [7, 2, 'pesos-pedra']],
+  'forja-ludus': [[0, 0, 'forja-grande'], [1, 0, 'forja-grande'], [4, 0, 'amolador'], [5, 0, 'armaduras-penduradas']],
+  trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -111,6 +135,18 @@ const OLHAR: Record<string, [number, number, string]> = {
   'insula-varais': [6, 3, 'Um cesto de brinquedos: um cavalinho de madeira, uma bola de pano e um gladiador de barro sem cabeça.'],
   carpintaria: [0, 3, 'O banco feito com a porta velha. Ainda tem a fechadura. Ainda tranca. Ninguém sabe o quê.'],
   estabulo: [0, 0, 'A mula olha para você. Você olha para a mula. A mula ganha.'],
+  // o Coliseu e o Ludus (Lote 4)
+  lembrancas: [0, 0, 'Bonequinhos de barro dos três, pintados à mão. Nos do Helios, o sol é uma bolinha amarela meio torta.'],
+  apostas: [0, 0, 'A lousa das apostas. "Os três contra o Censor": ninguém apostou. Embaixo, uma moedinha solitária, sem nome.'],
+  'casa-arauto': [0, 0, 'O púlpito de ensaio. Riscado na madeira: "falar devagar, respirar no fim, nunca dizer o nome do Censor errado".'],
+  almofadas: [3, 2, 'Os toldos enrolados, de todas as cores. Um deles é todo remendado: era o toldo do lugar dos pobres.'],
+  hospedaria: [5, 2, 'O livro dos hóspedes. Lutadores de tudo quanto é canto. Uma página tem só uma marca de mão, grande.'],
+  refeitorio: [0, 0, 'O caldeirão de mingau. Tão grande que o Fabrício precisa subir num banquinho para mexer.'],
+  enfermaria: [2, 2, 'Potes de unguento com o nome de cada gladiador. O do Brutus é o maior e está quase vazio.'],
+  armaria: [0, 0, 'Gládios, tridentes e lanças, cada um no seu gancho. Um gancho está vazio, com uma plaquinha: "a rede".'],
+  'sala-brutus': [8, 0, 'A estátua do Pólux, o melhor amigo do Brutus. Alguém deixou uma flor na mão dela. Todo dia uma flor nova.'],
+  'forja-ludus': [5, 0, 'Armaduras penduradas esperando conserto. Cada amassado tem uma história, e o Taurino sabe todas.'],
+  trofeus: [7, 0, 'O estandarte do Ludus, rasgado e costurado de volta. Embaixo, noventa e nove riscos numa tábua. E um espaço.'],
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */

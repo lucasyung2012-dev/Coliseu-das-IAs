@@ -1,5 +1,6 @@
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { VISUAIS } from './visuais';
+import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDasCelas } from './coliseu';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
 import {
   ALTURA, BAIXO, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
@@ -53,7 +54,7 @@ const PREDIOS: Predio[] = [
   },
 ];
 
-const TODOS: Predio[] = [...PREDIOS, ...SUBURA].map(abrir);
+const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU].map(abrir);
 
 // ------------------------------------------------------------------ as salas
 function salaDoSenado(): SalaRoma {
@@ -99,7 +100,7 @@ export function criarRoma(): Roma {
   const rua = criarGrade(W, ALTURA, RUA.FORA);
   const telhado = criarGrade(W, ALTURA, CIMA.VAZIO);
   const baixo = criarGrade(W, ALTURA, BAIXO.ROCHA);
-  const pronto = { x0: 67, y0: 15, x1: 197, y1: 89 };
+  const pronto = { x0: 67, y0: 15, x1: 197, y1: 126 };
   const R = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(rua, W, x0, y0, x1, y1, v);
   const t = (x: number, y: number) => rua[y * W + x]!;
 
@@ -110,6 +111,7 @@ export function criarRoma(): Roma {
   // o Argileto: a rua que sobe do fim da Via Sacra para a Subura
   R(157, 54, 159, 63, RUA.LADEIRA);
   montarSubura(R);
+  montarColiseu(R);
   // a praça: um degrau acima da rua, de mármore
   R(73, 60, 107, 76, RUA.DEGRAU);
   R(74, 61, 106, 75, RUA.MARMORE);
@@ -215,10 +217,10 @@ export function criarRoma(): Roma {
     { id: 'cartaz-1', tipo: 'cartaz', x: 121, y: 72 },
     { id: 'cartaz-2', tipo: 'cartaz', x: 135, y: 72 },
     { id: 'cartaz-3', tipo: 'cartaz', x: 148, y: 72 },
-    { id: 'barricada', tipo: 'barricada', x: 160, y: 64, ate: 71 },
     { id: 'placa-via', tipo: 'placa', x: 159, y: 66 },
     { id: 'placa-subura', tipo: 'placa', x: 157, y: 57 },
     ...enfeitesDaSubura,
+    ...enfeitesDoColiseu,
   ];
   for (const e of enfeites) {
     const um = (x: number, y: number, v: number) => (rua[y * W + x] = v);
@@ -235,6 +237,14 @@ export function criarRoma(): Roma {
     if (e.tipo === 'barricada') R(e.x, e.y, e.x, e.ate!, RUA.ENTULHO);
     if (e.tipo === 'altar-esquina') um(e.x, e.y, RUA.ARVORE);
     if (e.tipo === 'lixo') R(e.x, e.y, e.x + 1, e.y, RUA.ENTULHO);
+    // o Coliseu e o Ludus
+    if (e.tipo === 'meta') R(e.x, e.y, e.x + 1, e.y + 1, RUA.FONTE);
+    if (e.tipo === 'colosso') R(e.x, e.y - 1, e.x + 2, e.y, RUA.COLUNA);
+    if (e.tipo === 'portao-ludus') { um(e.x, e.y, RUA.COLUNA); um(e.x + 4, e.y, RUA.COLUNA); }
+    if (e.tipo === 'boneco' || e.tipo === 'poste' || e.tipo === 'bandeira' || e.tipo === 'quadro') um(e.x, e.y, RUA.ARVORE);
+    if (e.tipo === 'pesos') R(e.x, e.y, e.x + 1, e.y, RUA.MOVEL);
+    if (e.tipo === 'bebedouro') R(e.x, e.y, e.x + 1, e.y, RUA.FONTE);
+    if (e.tipo === 'tapume') R(e.x, e.y, e.x + 4, e.y, RUA.ENTULHO);
   }
 
   // o muro: em volta de tudo que foi feito (o resto de Roma, mais para lá, ainda é planta)
@@ -252,6 +262,7 @@ export function criarRoma(): Roma {
     { id: 'escada-basilica', tipo: 'escada', a: { andar: 'rua', x: 109, y: 58 }, b: { andar: 'telhado', x: 109, y: 55 } },
     { id: 'descida-porao', tipo: 'descida', a: { andar: 'rua', x: 102, y: 74 }, b: { andar: 'sala:porao', x: 10, y: 10 } },
     ...passagensDaSubura,
+    ...passagensDoColiseu,
   ];
   // o esgoto da Subura, por baixo das ruas
   const B = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(baixo, W, x0, y0, x1, y1, v);
@@ -260,6 +271,8 @@ export function criarRoma(): Roma {
   B(187, 41, 188, 53, BAIXO.TUNEL);
   B(150, 36, 152, 38, BAIXO.TUNEL); // o nicho da música
   B(157, 36, 158, 38, BAIXO.TUNEL); // embaixo do cofre
+  // o túnel do Ludus: do alçapão do pátio até embaixo da arena
+  B(189, 88, 190, 112, BAIXO.TUNEL);
   for (const g of passagensDaSubura) if (g.tipo === 'bueiro') rua[g.a.y * W + g.a.x] = RUA.BUEIRO;
 
   const pessoas: PessoaRoma[] = [
@@ -396,15 +409,8 @@ export function criarRoma(): Roma {
         { quem: 'copista', texto: 'O livreiro do outro lado copiava poesia. Agora a livraria tem tábua na porta.', emocao: 'triste' },
       ],
     },
-    {
-      id: 'flavio', nome: 'Flávio, o guarda da barricada', quem: 'guarda', andar: 'rua', pausa: 5000, velocidade: 0.6,
-      rota: [[158, 67], [158, 69]],
-      falas: [
-        { quem: 'guarda', texto: 'Daqui não passa. Para lá é o Coliseu, e o caminho ainda está em obras. A Subura é subindo a rua ali, à esquerda.' },
-        { quem: 'guarda', texto: 'Ordens de cima. Bem de cima. De quem desenha a cidade.' },
-      ],
-    },
     ...pessoasDaSubura,
+    ...pessoasDoColiseu,
   ];
 
   const coisas: CoisaRoma[] = [
@@ -412,9 +418,10 @@ export function criarRoma(): Roma {
     { id: 'palanque', andar: 'rua', x: 77, y: 67, falas: [{ quem: 'narrador', texto: 'O palanque das proclamações. A madeira da frente está riscada de unha: alguém escreveu "POR QUÊ?" bem pequeno.' }] },
     { id: 'censor-bronze', andar: 'rua', x: 143, y: 63, falas: [{ quem: 'narrador', texto: 'A porta da fundição está trancada. Do lado, um Censor de bronze pela metade, sem a cabeça. A cabeça está na carroça lá atrás.' }] },
     { id: 'inscricao-arco', andar: 'rua', x: 139, y: 64, falas: [{ quem: 'narrador', texto: 'No arco, letras de bronze: ARCO DA RESPOSTA ÚNICA. Por baixo, dá para ver as letras velhas que tiraram: ARCO DA CONCÓRDIA.' }] },
-    { id: 'placa-via', andar: 'rua', x: 159, y: 66, falas: [{ quem: 'narrador', texto: 'EM OBRAS. O caminho do Coliseu e do Ludus chega no próximo lote.' }] },
+    { id: 'placa-via', andar: 'rua', x: 159, y: 66, falas: [{ quem: 'narrador', texto: 'Uma placa de pedra com duas setas: COLISEU, em frente. SUBURA, subindo à esquerda. Alguém riscou embaixo da primeira: "vai com fome não".' }] },
     { id: 'placa-subura', andar: 'rua', x: 157, y: 57, falas: [{ quem: 'narrador', texto: 'Uma placa torta, com uma seta para cima: SUBURA. Embaixo, alguém riscou: "SEGURE A CARTEIRA".' }] },
     ...coisasDaSubura,
+    ...coisasDoColiseu,
     ...coisasDeDentro(TODOS),
     { id: 'cartaz-1', andar: 'rua', x: 121, y: 72, falas: [{ quem: 'narrador', texto: 'Um cartaz com o olho do Censor: QUEM PERGUNTA, ATRAPALHA. Alguém desenhou um bigode no olho.' }] },
     { id: 'cartaz-2', andar: 'rua', x: 135, y: 72, falas: [{ quem: 'narrador', texto: 'GRANDES JOGOS EM BREVE. Por baixo, um cartaz mais velho, quase arrancado: um gladiador com três estrelas no escudo.' }] },
@@ -436,7 +443,7 @@ export function criarRoma(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre() },
+    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas() },
     moveis,
     descansos: [
       { id: 'banco-estatua-oeste', x: 84, y: 62 },
@@ -446,6 +453,7 @@ export function criarRoma(): Roma {
       { id: 'beira-da-fonte-jardim', x: 76, y: 84 },
       { id: 'beira-da-fonte-subura', x: 148, y: 40 },
       { id: 'banco-da-taverna', x: 168, y: 22 },
+      { id: 'beira-da-meta', x: 170, y: 67 },
     ],
     inicio: [90, 73],
     pronto,

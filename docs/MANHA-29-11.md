@@ -413,3 +413,39 @@ O Lucas pediu mais detalhe e para não repetir casas, pisos, pessoas e modelos.
   - continuam trancados só os quatro em que a porta fechada é a história: a livraria, a Ínsula Escura, a Ínsula Rachada e a escola.
 - **Lanternas:** agora só algumas portas têm lanterna do lado (antes todas iguais).
 - **No celular:** continua a 60 quadros por segundo.
+
+## Lote 4 da Roma nova: o Coliseu e o Ludus (05/12/2026)
+
+A barricada da Via Sacra saiu. A rua agora chega na praça do Coliseu. Tudo segue o jeito novo: nada repetido e mais detalhe fora e dentro.
+
+- **A praça:**
+  - chão de lajes grandes de travertino;
+  - a fonte cônica alta e o Colosso do Censor, ainda no andaime (só a cabeça pronta);
+  - duas bancas novas (figurinhas e pão doce) e lampiões;
+  - uma escadinha sobe para a rua de baixo da Subura;
+  - cinco lojas: Lembranças dos Jogos, Apostas do Tércio, Casa do Arauto, Almofadas da Víbia e Hospedaria dos Lutadores.
+- **O Coliseu:**
+  - visto meio de cima: a arquibancada em anéis, o camarote do Censor, a areia e os mastros do toldo;
+  - por fora, a parede curva com três andares de arcos e a porta grande com tochas.
+- **A arena por dentro (sala própria):**
+  - a areia oval, a arquibancada em volta e o camarote com a cadeira maior vazia;
+  - três alçapões do Hipogeu (trancados) e o portão do túnel com os 99 riscos;
+  - o arauto Albino ensaiando e o Sabino passando o rastelo;
+  - a estrela de pano perdida do Quintino.
+- **O Ludus (atrás do Coliseu, só se entra pelo portão):**
+  - o pátio de areia com o boneco de treino, o poste do revezamento, o quadro do Brutus, a bandeira, as pedras de levantar e o cocho;
+  - a cozinha, a enfermaria, a armaria, a casa do Brutus, a forja e o salão dos troféus abrem por dentro;
+  - cada um tem o seu chão, os seus móveis e uma coisa para olhar;
+  - as celas são sala própria, com o canto de cada um dos três: os livros do Cassius, a rede do Octavius e o telescópio do Helios;
+  - o alçapão do pátio desce para um túnel que vai dar dentro da arena.
+- **Pessoas:**
+  - 15 novas, cada uma com o seu desenho;
+  - o Brutus aparece no pátio com o desenho da história;
+  - o Flávio agora guarda o tapume da Via Ápia (o próximo lote).
+- **As falas novas são rascunho:** o Lucas reescreve do jeito dele.
+- **Testes novos:**
+  - a Via Sacra passa e o tapume segura;
+  - a arena tem entrada e saída, e o túnel liga o pátio à arena;
+  - no Ludus só se entra pelo portão e dá para chegar em todo mundo;
+  - as celas têm o canto de cada um.
+- **No celular:** continua a 60 quadros por segundo.

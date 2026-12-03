@@ -200,6 +200,51 @@ function caco(c: Ctx, X: number, Y: number, x: number, y: number) {
   if ((x + y) % 2) r(c, X + 7, Y + 7, 2, 2, '#e8d8b0');
 }
 
+function travertino(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // A PRAÇA DO COLISEU: lajes grandes de travertino (dois por dois quadradinhos), cor de mel, cheias de
+  // furinhos, com a junta larga e uma ou outra laje rachada
+  const lx = Math.floor(x / 2);
+  const ly = Math.floor(y / 2);
+  const cor = escolhe(['#d8c8a0', '#d0c098', '#e0d0a8', '#ccbc94', '#d4c49c'], sorte(lx, ly, 41));
+  r(c, X, Y, PX, PX, cor);
+  if (x % 2 === 0) r(c, X, Y, 2, PX, tom(cor, -0.28));
+  if (y % 2 === 0) r(c, X, Y, PX, 2, tom(cor, -0.28));
+  if (x % 2 === 0 && y % 2 === 0) r(c, X + 2, Y + 2, PX - 2, 1, tom(cor, 0.12));
+  for (let k = 0; k < 5; k++) r(c, X + 2 + Math.floor(sorte(x, y, k + 50) * 12), Y + 3 + Math.floor(sorte(x, y, k + 60) * 11), 2, 1, tom(cor, -0.18));
+  if (sorte(lx, ly, 43) < 0.08 && x % 2 === 1) for (let k = 0; k < 8; k++) r(c, X + k * 2 - 2, Y + 4 + k, 2, 1, tom(cor, -0.35));
+}
+
+function areia(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // O PÁTIO DO LUDUS: areia batida, marcada de pés, com uns riscos de treino e pedrinhas
+  r(c, X, Y, PX, PX, '#d8bc84');
+  for (let k = 0; k < 7; k++) r(c, X + Math.floor(sorte(x, y, k) * 14), Y + Math.floor(sorte(x, y, k + 9) * 14), 2, 2, escolhe(['#c8aa72', '#e4cc98', '#bea068'], sorte(x, y, k + 18)));
+  if (sorte(x, y, 30) < 0.25) {
+    r(c, X + 4, Y + 5, 3, 4, '#c2a26c'); // pegada
+    r(c, X + 9, Y + 9, 3, 4, '#c2a26c');
+  }
+  if ((x + y * 3) % 11 === 0) r(c, X + 2, Y + 8, 12, 1, '#b8985e'); // risco de espada na areia
+}
+
+function pisado(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // OS CORREDORES DO LUDUS E O CAMINHO DA ÁPIA: terra socada e escura, com cascalho e capim nas beiradas
+  r(c, X, Y, PX, PX, '#7a6448');
+  for (let k = 0; k < 6; k++) r(c, X + Math.floor(sorte(x, y, k + 3) * 14), Y + Math.floor(sorte(x, y, k + 13) * 14), 2, 2, escolhe(['#8e7656', '#6a5640', '#9a8a70'], sorte(x, y, k + 23)));
+  if (sorte(x, y, 33) < 0.18) {
+    r(c, X + 3, Y + 12, 1, 3, '#6a7a3a');
+    r(c, X + 5, Y + 11, 1, 4, '#5a6a30');
+  }
+}
+
+function alcapao(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // O ALÇAPÃO DO PÁTIO: tampa de madeira grossa com argola de ferro, na areia (desce para o túnel)
+  areia(c, X, Y, x, y);
+  r(c, X + 1, Y + 1, 14, 14, '#4a3018');
+  for (let k = 0; k < 3; k++) r(c, X + 2, Y + 2 + k * 4, 12, 3, k % 2 ? '#6a4424' : '#7a5030');
+  r(c, X + 1, Y + 7, 14, 2, '#3a3a40');
+  r(c, X + 6, Y + 9, 4, 4, '#5a5a62');
+  r(c, X + 7, Y + 10, 2, 2, '#4a3018');
+}
+
 function escadaria(c: Ctx, X: number, Y: number, y: number) {
   // A ESCADA QUE DESCE PARA O PORÃO: cada degrau mais escuro que o de cima, até sumir no escuro
   const fundo = y === 76 ? 1 : 0;
@@ -379,7 +424,7 @@ function chaoEmVolta(ro: Roma, x: number, y: number): number {
   const conta = new Map<number, number>();
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]] as const) {
     const t = ladrilho(ro, 'rua', x + dx, y + dy);
-    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO) conta.set(t, (conta.get(t) ?? 0) + 1);
+    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO) conta.set(t, (conta.get(t) ?? 0) + 1);
   }
   let melhor: number = RUA.PEDRA;
   let n = 0;
@@ -428,6 +473,17 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
     case RUA.CACO:
       caco(c, X, Y, x, y);
       return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.TRAVERTINO:
+      travertino(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.AREIA:
+      areia(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.PISADO:
+      pisado(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.ALCAPAO:
+      return alcapao(c, X, Y, x, y);
     case RUA.ESCADARIA:
       return escadaria(c, X, Y, y);
     case RUA.MURETA:
@@ -1014,6 +1070,286 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
     r(c, X + 4, Y + 4, 8, 5, '#8a4a28');
     r(c, X + 5, Y + 4, 6, 1, '#a85a32');
     r(c, X + 7, Y + 9, 2, 5, '#5a3a1e');
+  },  // ---- Lembranças dos Jogos
+  'prateleira-miniaturas': (c, X, Y) => {
+    // bonequinhos de barro dos três em fila na prateleira: escudo, rede e sol
+    r(c, X, Y + 6, PX, 2, '#6a4424');
+    r(c, X, Y + 13, PX, 2, '#6a4424');
+    for (let k = 0; k < 4; k++) {
+      r(c, X + 1 + k * 4, Y + 1, 2, 5, '#b8683a');
+      r(c, X + 1 + k * 4, Y, 2, 2, '#e0a878');
+      r(c, X + 1 + k * 4, Y + 8, 2, 5, '#a85a32');
+      r(c, X + 1 + k * 4, Y + 7, 2, 2, '#e0a878');
+    }
+    r(c, X + 3, Y + 3, 1, 2, '#c8a040');
+    r(c, X + 7, Y + 10, 2, 1, '#e8e0cc');
+    r(c, X + 11, Y + 9, 2, 2, '#f2c14e');
+  },
+  'mesa-pintura': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 7, '#8a5a34');
+    r(c, X, Y + 5, PX, 1, '#a8744a');
+    for (let k = 0; k < 4; k++) r(c, X + 1 + k * 3, Y + 7, 2, 2, ['#c84a3a', '#3a6ab4', '#f2c14e', '#4a8a4a'][k]!);
+    r(c, X + 13, Y + 2, 1, 6, '#5a3418'); // o pincel em pé no copo
+    r(c, X + 12, Y + 7, 3, 3, '#c8c0a0');
+    r(c, X + 1, Y + 12, 2, 3, '#5a3418');
+    r(c, X + 13, Y + 12, 2, 3, '#5a3418');
+  },
+  'cesto-estrelas': (c, X, Y) => {
+    r(c, X + 2, Y + 8, 12, 7, '#a87a40');
+    for (let k = 0; k < 3; k++) {
+      const sx = X + 3 + k * 4;
+      r(c, sx, Y + 5, 3, 1, '#f2c14e');
+      r(c, sx + 1, Y + 4, 1, 3, '#f2c14e');
+    }
+    r(c, X + 2, Y + 10, 12, 1, '#8a5a2a');
+  },
+  // ---- as Apostas do Tércio
+  'lousa-apostas': (c, X, Y) => {
+    r(c, X, Y, PX, 13, '#5a3a1e');
+    r(c, X + 1, Y + 1, 14, 11, '#2e3a2e');
+    for (let k = 0; k < 4; k++) r(c, X + 2, Y + 2 + k * 3, 5 + ((k * 3) % 6), 1, '#d8d8d0');
+    for (let k = 0; k < 4; k++) r(c, X + 11, Y + 2 + k * 3, 2, 1, '#e8b840');
+    r(c, X + 3, Y + 13, 2, 3, '#3a2410');
+  },
+  'mesa-apostas': (c, X, Y) => {
+    r(c, X, Y + 4, PX, 8, '#5a3418');
+    r(c, X, Y + 4, PX, 6, '#6a2a2a');
+    r(c, X + 2, Y + 6, 3, 2, '#e8e0cc'); // os dados
+    r(c, X + 3, Y + 6, 1, 1, '#1a1410');
+    r(c, X + 6, Y + 7, 3, 2, '#e8e0cc');
+    for (let k = 0; k < 3; k++) r(c, X + 11, Y + 8 - k, 3, 1, '#d8b040');
+    r(c, X + 1, Y + 12, 2, 3, '#3a2010');
+    r(c, X + 13, Y + 12, 2, 3, '#3a2010');
+  },
+  cofrinho: (c, X, Y) => {
+    r(c, X + 3, Y + 6, 10, 9, '#a8743a');
+    r(c, X + 4, Y + 5, 8, 2, '#c8944a');
+    r(c, X + 6, Y + 6, 4, 1, '#2a1a0a'); // a fenda
+    r(c, X + 3, Y + 10, 10, 1, '#6a4a2a');
+    r(c, X + 7, Y + 11, 2, 2, '#4a4a50'); // o cadeado
+  },
+  // ---- a Casa do Arauto
+  pulpito: (c, X, Y) => {
+    r(c, X + 3, Y + 5, 10, 10, '#7a3a2a');
+    r(c, X + 2, Y + 3, 12, 3, '#9a4a3a');
+    r(c, X + 4, Y + 1, 8, 3, '#f0e8d0');
+    r(c, X + 8, Y + 1, 1, 3, '#a89a7a');
+    r(c, X + 5, Y + 8, 6, 2, '#c8a040');
+  },
+  'cortina-ensaio': (c, X, Y) => {
+    r(c, X, Y, PX, 2, '#5a3418');
+    for (let k = 0; k < 4; k++) r(c, X + k * 4, Y + 2, 3, 13, k % 2 ? '#8a2a3a' : '#a43a4a');
+    r(c, X + 3, Y + 2, 1, 13, '#6a1a2a');
+    r(c, X + 11, Y + 2, 1, 13, '#6a1a2a');
+  },
+  'cama-arauto': (c, X, Y) => {
+    r(c, X + 1, Y + 2, 14, 12, '#6a4424');
+    r(c, X + 2, Y + 3, 12, 10, '#e8dcc0');
+    r(c, X + 3, Y + 4, 5, 3, '#f8f4ea');
+    r(c, X + 2, Y + 8, 12, 5, '#8a3a4a');
+    r(c, X + 11, Y + 9, 2, 2, '#c8a040'); // a corneta em cima da coberta
+  },
+  // ---- Almofadas e Toldos da Víbia
+  'pilha-almofadas': (c, X, Y) => {
+    const cores = ['#c86a4a', '#e8c890', '#4a7aa4', '#8a3a6a', '#6a9a4a'];
+    for (let k = 0; k < 5; k++) {
+      r(c, X + 1 + (k % 2), Y + 13 - k * 3, 13, 3, cores[k]!);
+      r(c, X + 1 + (k % 2), Y + 13 - k * 3, 13, 1, tom(cores[k]!, 0.2));
+    }
+    r(c, X + 7, Y + 1, 2, 1, '#f0d890'); // a borla
+  },
+  'toldos-enrolados': (c, X, Y) => {
+    const cores = ['#c84a3a', '#e8d8b0', '#3a6ab4', '#d8a020'];
+    for (let k = 0; k < 4; k++) {
+      r(c, X + 1, Y + 2 + k * 3, 14, 3, cores[k]!);
+      r(c, X + 1, Y + 4 + k * 3, 14, 1, tom(cores[k]!, -0.3));
+      r(c, X + 13, Y + 2 + k * 3, 2, 3, tom(cores[k]!, -0.15));
+    }
+    r(c, X + 4, Y + 12, 4, 2, '#7a6a5a'); // o remendo
+  },
+  // ---- a Hospedaria dos Lutadores
+  'cama-hospedaria': (c, X, Y) => {
+    r(c, X + 1, Y + 1, 14, 14, '#7a5030');
+    r(c, X + 2, Y + 2, 12, 12, '#c8b890');
+    r(c, X + 3, Y + 3, 4, 3, '#e8e0cc');
+    r(c, X + 2, Y + 7, 12, 7, escolhe(['#6a7a4a', '#7a4a3a', '#4a5a7a', '#8a6a3a'], (X * 7 + Y) % 97 / 97));
+    r(c, X + 2, Y + 7, 12, 1, 'rgba(255,255,255,0.2)');
+  },
+  'livro-hospedes': (c, X, Y) => {
+    r(c, X + 1, Y + 5, 14, 9, '#5a3418');
+    r(c, X + 2, Y + 3, 12, 7, '#f0e8d0');
+    r(c, X + 8, Y + 3, 1, 7, '#c8b890');
+    for (let k = 0; k < 3; k++) r(c, X + 3, Y + 4 + k * 2, 4, 1, '#4a3a2a');
+    r(c, X + 10, Y + 4, 3, 4, '#7a4a2a'); // a marca de mão
+    r(c, X + 13, Y + 1, 1, 5, '#e8e0cc'); // a pena
+  },
+  'bau-viajante': (c, X, Y) => {
+    r(c, X + 1, Y + 4, 14, 11, '#6a4a2a');
+    r(c, X + 1, Y + 4, 14, 3, '#8a6a3a');
+    r(c, X + 3, Y + 4, 1, 11, '#3a2a1a');
+    r(c, X + 12, Y + 4, 1, 11, '#3a2a1a');
+    r(c, X + 5, Y + 9, 6, 3, '#c8b890'); // as etiquetas das cidades
+    r(c, X + 6, Y + 10, 4, 1, '#8a3a2a');
+  },
+  // ---- a Cozinha do Ludus
+  caldeirao: (c, X, Y) => {
+    r(c, X + 2, Y + 4, 12, 10, '#2a2a2e');
+    r(c, X + 1, Y + 4, 14, 2, '#4a4a50');
+    r(c, X + 3, Y + 5, 10, 2, '#c8b078'); // o mingau
+    r(c, X + 4, Y + 14, 8, 2, '#e8762a');
+    r(c, X + 6, Y + 14, 4, 1, '#f2c14e');
+    r(c, X + 11, Y, 1, 6, '#7a5030'); // a colher grande
+  },
+  'mesa-comprida': (c, X, Y) => {
+    r(c, X, Y + 4, PX, 8, '#7a5030');
+    r(c, X, Y + 4, PX, 1, '#9a6a3a');
+    r(c, X + 2, Y + 6, 4, 3, '#a87a4a'); // as tigelas de madeira
+    r(c, X + 3, Y + 6, 2, 1, '#c8b078');
+    r(c, X + 10, Y + 6, 4, 3, '#a87a4a');
+    r(c, X + 11, Y + 6, 2, 1, '#c8b078');
+    r(c, X + 7, Y + 12, 2, 3, '#4a2a10');
+  },
+  'banco-comprido': (c, X, Y) => {
+    r(c, X, Y + 6, PX, 4, '#6a4424');
+    r(c, X, Y + 6, PX, 1, '#8a5a30');
+    r(c, X + 1, Y + 10, 2, 5, '#4a2a10');
+    r(c, X + 13, Y + 10, 2, 5, '#4a2a10');
+  },
+  // ---- a Enfermaria da Gala
+  maca: (c, X, Y) => {
+    r(c, X + 2, Y + 1, 12, 14, '#8a6a4a');
+    r(c, X + 3, Y + 2, 10, 12, '#f0ece0');
+    r(c, X + 4, Y + 3, 8, 3, '#ffffff');
+    r(c, X + 3, Y + 9, 10, 1, '#8aa48a');
+    r(c, X + 3, Y + 11, 10, 1, '#8aa48a');
+  },
+  'prateleira-unguentos': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 2, '#7a5a3a');
+    r(c, X, Y + 12, PX, 2, '#7a5a3a');
+    for (let k = 0; k < 4; k++) r(c, X + 1 + k * 4, Y + 1, 3, 4, ['#8aa48a', '#e8e0cc', '#a85a32', '#6a7aa4'][k]!);
+    for (let k = 0; k < 3; k++) r(c, X + 2 + k * 5, Y + 8, k === 2 ? 4 : 3, 4, ['#c8b078', '#5a8a5a', '#f0d890'][k]!);
+    r(c, X + 12, Y + 8, 1, 1, '#1a1410');
+  },
+  // ---- a Armaria do Ludus
+  'suporte-armas': (c, X, Y) => {
+    r(c, X, Y + 13, PX, 2, '#5a3418');
+    r(c, X, Y + 2, PX, 2, '#5a3418');
+    r(c, X + 2, Y, 1, 13, '#b8b8c0'); // o gládio
+    r(c, X + 1, Y + 9, 3, 1, '#8a6a3a');
+    r(c, X + 6, Y - 3, 1, 16, '#7a5a34'); // o tridente
+    r(c, X + 5, Y - 3, 3, 1, '#a8a8b0');
+    r(c, X + 5, Y - 4, 1, 2, '#a8a8b0');
+    r(c, X + 7, Y - 4, 1, 2, '#a8a8b0');
+    r(c, X + 11, Y - 4, 1, 17, '#6a4a2a'); // a lança
+    r(c, X + 10, Y - 6, 3, 3, '#b8b8c0');
+  },
+  'escudos-parede': (c, X, Y) => {
+    r(c, X + 1, Y, 14, 14, '#8a2a2a');
+    r(c, X + 2, Y + 1, 12, 12, '#a43a2a');
+    r(c, X + 7, Y + 1, 2, 12, '#c8a040');
+    r(c, X + 2, Y + 6, 12, 2, '#c8a040');
+    r(c, X + 6, Y + 5, 4, 4, '#d8b860');
+  },
+  'manequim-armadura': (c, X, Y) => {
+    r(c, X + 7, Y + 8, 2, 8, '#6a4a2a');
+    r(c, X + 3, Y - 2, 10, 10, '#8a8a92');
+    r(c, X + 4, Y - 1, 8, 2, '#a8a8b0');
+    for (let k = 0; k < 3; k++) r(c, X + 4, Y + 2 + k * 2, 8, 1, '#5a5a62');
+    r(c, X + 5, Y - 6, 6, 5, '#9a9aa2'); // o elmo
+    r(c, X + 6, Y - 4, 4, 1, '#1a1410');
+    r(c, X + 7, Y - 8, 2, 3, '#a42a2a'); // a crina
+  },
+  // ---- a Casa do Brutus
+  'cama-grande': (c, X, Y) => {
+    r(c, X, Y + 1, PX, 14, '#5a3418');
+    r(c, X + 1, Y + 2, 14, 12, '#a88a5a');
+    r(c, X + 2, Y + 3, 5, 4, '#d8c8a0');
+    r(c, X + 1, Y + 8, 14, 6, '#7a3a2a');
+    r(c, X + 1, Y + 8, 14, 1, '#9a4a3a');
+  },
+  'bau-brutus': (c, X, Y) => {
+    r(c, X + 1, Y + 4, 14, 11, '#4a2a14');
+    r(c, X + 1, Y + 4, 14, 3, '#6a4020');
+    r(c, X + 1, Y + 7, 14, 1, '#2a1a0a');
+    r(c, X + 6, Y + 8, 4, 4, '#c8a040'); // a fivela
+    for (let k = 0; k < 9; k++) r(c, X + 2 + k, Y + 13, 1, 1, '#c8a040'); // noventa e nove pregos, de longe parecem nove
+  },
+  'estatua-polux': (c, X, Y) => {
+    r(c, X + 3, Y + 10, 10, 5, '#b8ae98');
+    r(c, X + 5, Y - 4, 6, 14, '#e0d8c8');
+    r(c, X + 6, Y - 8, 4, 5, '#ece6da');
+    r(c, X + 4, Y - 2, 2, 8, '#d0c8b8');
+    r(c, X + 10, Y - 2, 3, 2, '#d0c8b8'); // a mão estendida
+    r(c, X + 12, Y - 4, 2, 2, '#e06080'); // a flor
+    r(c, X + 12, Y - 2, 1, 2, '#4a7a34');
+  },
+  'mesa-mapa': (c, X, Y) => {
+    r(c, X - 2, Y + 3, PX + 4, 10, '#6a4424');
+    r(c, X - 1, Y + 4, PX + 2, 7, '#e8dcc0');
+    r(c, X + 2, Y + 6, 10, 1, '#8a6a4a'); // as ruas de Roma
+    r(c, X + 6, Y + 5, 1, 5, '#8a6a4a');
+    r(c, X + 9, Y + 6, 3, 3, '#a43a2a'); // o Coliseu marcado
+    for (let k = 0; k < 3; k++) r(c, X + 1 + k * 3, Y + 9, 2, 1, '#3a3a6a');
+    r(c, X, Y + 13, 2, 3, '#3a2010');
+    r(c, X + 14, Y + 13, 2, 3, '#3a2010');
+  },
+  'pesos-pedra': (c, X, Y) => {
+    r(c, X + 1, Y + 8, 7, 7, '#7a7468');
+    r(c, X + 2, Y + 8, 5, 2, '#9a9488');
+    r(c, X + 9, Y + 10, 6, 5, '#6a645a');
+    r(c, X + 10, Y + 10, 4, 1, '#8a8478');
+    r(c, X + 4, Y + 3, 8, 6, '#8a8478');
+    r(c, X + 7, Y + 1, 2, 3, '#5a3418'); // a alça de corda
+  },
+  // ---- a Forja do Ludus
+  'forja-grande': (c, X, Y) => {
+    r(c, X, Y, PX, 15, '#5a4a40');
+    r(c, X + 1, Y + 1, 14, 3, '#6a5a50');
+    r(c, X + 2, Y + 5, 12, 7, '#1a1410');
+    r(c, X + 3, Y + 8, 10, 4, '#e8762a');
+    r(c, X + 5, Y + 9, 6, 2, '#f8d060');
+    r(c, X + 6, Y - 6, 4, 6, '#4a3e36'); // a chaminé
+  },
+  amolador: (c, X, Y) => {
+    r(c, X + 2, Y + 10, 12, 3, '#6a4424');
+    r(c, X + 3, Y + 2, 9, 9, '#8a8478');
+    r(c, X + 4, Y + 3, 7, 7, '#a8a294');
+    r(c, X + 7, Y + 6, 1, 1, '#3a3430');
+    r(c, X + 12, Y + 5, 3, 1, '#5a3418'); // a manivela
+    r(c, X + 2, Y + 13, 2, 3, '#4a2a10');
+    r(c, X + 12, Y + 13, 2, 3, '#4a2a10');
+  },
+  'armaduras-penduradas': (c, X, Y) => {
+    r(c, X, Y, PX, 1, '#3a2a1a');
+    for (let k = 0; k < 2; k++) {
+      r(c, X + 1 + k * 8, Y + 1, 6, 8, k ? '#8a7a5a' : '#8a8a92');
+      r(c, X + 2 + k * 8, Y + 2, 4, 1, 'rgba(255,255,255,0.3)');
+      r(c, X + 3 + k * 8, Y + 5, 2, 2, '#4a4a50'); // o amassado
+    }
+    r(c, X + 2, Y + 11, 5, 4, '#9a9aa2'); // um elmo no chão
+    r(c, X + 10, Y + 11, 5, 4, '#7a5a34'); // uma caneleira de couro
+  },
+  // ---- o Salão dos Troféus
+  pedestal: (c, X, Y) => {
+    r(c, X + 3, Y + 9, 10, 6, '#d8ccb0');
+    r(c, X + 2, Y + 8, 12, 2, '#ece2c8');
+    const k = (X / PX) % 6;
+    if (k < 1) { r(c, X + 4, Y + 2, 8, 6, '#c8a040'); r(c, X + 6, Y, 4, 2, '#e8c860'); } // uma coroa de louro de bronze
+    else if (k < 2) { r(c, X + 6, Y - 4, 4, 12, '#b8b8c0'); r(c, X + 4, Y + 4, 8, 1, '#8a6a3a'); } // um gládio de madeira
+    else if (k < 3) { r(c, X + 4, Y + 1, 8, 7, '#8a2a2a'); r(c, X + 7, Y + 1, 2, 7, '#c8a040'); } // um escudo pequeno
+    else if (k < 4) { r(c, X + 5, Y, 6, 8, '#9a9aa2'); r(c, X + 6, Y + 3, 4, 1, '#1a1410'); } // um elmo velho
+    else if (k < 5) { for (let f = 0; f < 3; f++) r(c, X + 4 + f * 3, Y + 4, 2, 4, '#7a5a34'); } // as sandálias da primeira vitória
+    else { r(c, X + 5, Y + 2, 6, 6, '#e8dcc0'); r(c, X + 7, Y + 4, 2, 2, '#a43a2a'); } // um pergaminho com selo
+  },
+  estandarte: (c, X, Y) => {
+    r(c, X + 7, Y - 8, 2, 23, '#6a4424');
+    r(c, X + 2, Y - 8, 12, 2, '#c8a040');
+    r(c, X + 2, Y - 6, 12, 14, '#8a2a2a');
+    r(c, X + 2, Y - 6, 12, 14, '#a43a2a');
+    r(c, X + 4, Y - 3, 8, 1, '#e8dcc0'); // a costura
+    r(c, X + 6, Y + 1, 4, 4, '#c8a040');
+    r(c, X + 2, Y + 8, 3, 3, '#a43a2a');
+    r(c, X + 11, Y + 8, 3, 3, '#a43a2a');
   },
 };
 
@@ -1245,6 +1581,19 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'insula-varais': { teto: 'listrada', parede: 'tijolo', janela: 'dupla', porta: 'tabuas' },
   carpintaria: { teto: 'tabuas', parede: 'tijolo', janela: 'veneziana', porta: 'dupla' },
   estabulo: { teto: 'tabuas', parede: 'pedra', janela: 'tabuas', porta: 'meia' },
+  // o Coliseu e o Ludus
+  lembrancas: { teto: 'listrada', parede: 'faixa', janela: 'dupla', porta: 'tabuas' },
+  apostas: { teto: 'tabuas', parede: 'reboco', janela: 'grade', porta: 'meia' },
+  'casa-arauto': { teto: 'telha', parede: 'cal', janela: 'arco', porta: 'cortina' },
+  almofadas: { teto: 'listrada', parede: 'enxaimel', janela: 'pano', porta: 'cortina' },
+  hospedaria: { teto: 'velha', parede: 'tijolo', janela: 'dupla', porta: 'arco' },
+  refeitorio: { teto: 'telha', parede: 'pedra', janela: 'veneziana', porta: 'meia' },
+  enfermaria: { teto: 'terraco', parede: 'cal', janela: 'redonda', porta: 'cortina' },
+  armaria: { teto: 'lajes', parede: 'pedra', janela: 'tabuas', porta: 'ferro' },
+  'sala-brutus': { teto: 'lajes', parede: 'reboco', janela: 'arco', porta: 'dupla' },
+  'forja-ludus': { teto: 'lajes', parede: 'enxaimel', janela: 'grade', porta: 'ferro' },
+  celas: { teto: 'velha', parede: 'pedra', janela: 'grade', porta: 'ferro' },
+  trofeus: { teto: 'terraco', parede: 'tijolo', janela: 'arco', porta: 'dupla' },
 };
 const PADRAO: Estilo = { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'tabuas' };
 export const estiloDe = (p: Predio): Estilo => ESTILOS[p.jeito] ?? PADRAO;
@@ -1544,6 +1893,7 @@ export function pintarPredio(c: Ctx, p: Predio) {
   if (p.jeito === 'concordia') return pintarConcordia(c, p, w, total);
   if (p.jeito === 'basilica') return pintarBasilica(c, p, w, total, fachadaY);
   if (p.jeito === 'vesta') return pintarVesta(c, p, w, total);
+  if (p.jeito === 'coliseu') return pintarColiseu(c, p, w, total);
   const estilo = estiloDe(p);
   teto(c, p, w, fachadaY, estilo.teto);
   // a fachada (cada prédio com a sua) e a barra suja embaixo
@@ -1858,7 +2208,251 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, portaX - 14, fachadaY + 6, 8, 2, '#a8b0b8');
       r(c, portaX - 7, fachadaY + 5, 2, 4, '#5a3418');
       break;
+    case 'lembrancas':
+      // as miniaturas penduradas no toldo e a placa com a máscara de gladiador
+      r(c, 4, fachadaY - 2, w - 8, 3, '#a4523a');
+      for (let k = 0; k < 6; k++) {
+        const mx = 8 + k * 16;
+        if (Math.abs(mx - portaX - 6) < 12) continue;
+        r(c, mx + 2, fachadaY + 1, 1, 4, '#3a2a1a');
+        r(c, mx, fachadaY + 5, 5, 7, ['#b8683a', '#c8a040', '#e8e0cc'][k % 3]!);
+        r(c, mx + 1, fachadaY + 4, 3, 2, '#e0a878');
+      }
+      r(c, portaX - 2, fachadaY - 12, 20, 9, '#e8d8b8');
+      r(c, portaX + 4, fachadaY - 11, 8, 7, '#8a8a92');
+      r(c, portaX + 5, fachadaY - 9, 6, 1, '#1a1410');
+      break;
+    case 'apostas':
+      // a lousa das apostas na parede, com os três nomes e as chances
+      r(c, w - 34, fachadaY + 2, 28, 18, '#5a3a1e');
+      r(c, w - 33, fachadaY + 3, 26, 16, '#2e3a2e');
+      for (let k = 0; k < 4; k++) r(c, w - 31, fachadaY + 5 + k * 3, 12 + ((k * 7) % 8), 1, '#d8d8d0');
+      for (let k = 0; k < 4; k++) r(c, w - 15, fachadaY + 5 + k * 3, 5, 1, k === 3 ? '#e84a3a' : '#e8b840');
+      r(c, 4, total - 9, 6, 6, '#e8e0cc'); // um dado gigante de pedra na porta
+      r(c, 6, total - 7, 2, 2, '#1a1410');
+      break;
+    case 'casa-arauto':
+      // a corneta grande pendurada na fachada e o pano listrado de anunciar
+      r(c, 6, fachadaY + 3, 22, 4, '#c8a040');
+      r(c, 4, fachadaY + 1, 4, 8, '#e8c860');
+      r(c, 26, fachadaY + 4, 4, 2, '#8a6a20');
+      r(c, w - 26, fachadaY - 8, 20, 30, '#8a3a4a');
+      for (let k = 0; k < 4; k++) r(c, w - 26, fachadaY - 6 + k * 7, 20, 2, '#e8d8b8');
+      break;
+    case 'almofadas':
+      // almofadas empilhadas na porta e o toldo de amostra aberto
+      r(c, 2, fachadaY - 4, w - 4, 6, '#c86a4a');
+      for (let k = 0; k < w - 4; k += 8) r(c, 2 + k, fachadaY - 4, 4, 6, '#ecdcc0');
+      for (let k = 0; k < 4; k++) r(c, w - 26 + (k % 2) * 2, total - 8 - k * 4, 18, 4, ['#4a7aa4', '#e8c890', '#8a3a6a', '#6a9a4a'][k]!);
+      break;
+    case 'hospedaria':
+      // a placa com a cama e a espada, as botas na porta e a varanda com a roupa dos lutadores
+      r(c, portaX - 24, fachadaY - 14, 20, 12, '#e8d8b8');
+      r(c, portaX - 21, fachadaY - 8, 14, 4, '#7a4a32');
+      r(c, portaX - 16, fachadaY - 13, 2, 9, '#a8a8b0');
+      r(c, 4, fachadaY - 3, w - 8, 2, '#5a3418');
+      for (let k = 0; k < 5; k++) r(c, 10 + k * 28, fachadaY - 1, 10, 8, ['#a43a2a', '#e8e0cc', '#5a6a8a', '#c8a040', '#6a7a4a'][k]!);
+      for (let k = 0; k < 3; k++) r(c, portaX + 20 + k * 6, total - 7, 4, 5, '#5a3a1e');
+      break;
+    case 'refeitorio':
+      // a chaminé com fumaça, o sino do almoço e os sacos de feijão
+      chamine(w - 22, true);
+      r(c, w - 20, 0, 6, 2, "rgba(220,220,220,0.4)");
+      r(c, portaX + 20, fachadaY + 1, 1, 5, '#3a2a1a');
+      r(c, portaX + 17, fachadaY + 6, 7, 6, '#c8a040');
+      r(c, portaX + 20, fachadaY + 12, 1, 2, '#8a6a20');
+      for (let k = 0; k < 3; k++) r(c, 4 + k * 8, total - 12, 7, 9, '#c8b078');
+      break;
+    case 'enfermaria':
+      // o pano branco estendido na porta, as ervas secando e o cajado com a cobra pintado
+      r(c, 4, fachadaY + 2, 10, 14, '#e8e0cc');
+      r(c, 8, fachadaY + 3, 2, 12, '#6a4a2a');
+      for (let k = 0; k < 4; k++) r(c, 6 + (k % 2) * 4, fachadaY + 4 + k * 3, 2, 2, '#4a8a4a');
+      r(c, w - 14, fachadaY - 4, 1, 6, '#3a2a1a');
+      for (let k = 0; k < 4; k++) r(c, w - 18 + k * 2, fachadaY + 2, 2, 6, '#6a8a3a');
+      break;
+    case 'armaria':
+      // os escudos pendurados na fachada, cada um com uma pintura, e a grade de ferro
+      for (let k = 0; k < 3; k++) {
+        const sx = 4 + k * 12;
+        if (Math.abs(sx - portaX) < 14) continue;
+        r(c, sx, fachadaY + 2, 10, 12, ['#8a2a2a', '#3a5a8a', '#6a6a3a'][k]!);
+        r(c, sx + 4, fachadaY + 3, 2, 10, '#c8a040');
+      }
+      r(c, w - 22, fachadaY - 10, 1, 30, '#a8a8b0'); // a lança encostada
+      r(c, w - 23, fachadaY - 13, 3, 4, '#c8c8d0');
+      break;
+    case 'sala-brutus':
+      // a porta com os noventa e nove riscos, o banco de pedra e a coroa de louros murcha
+      for (let k = 0; k < 11; k++) r(c, portaX - 14 + k * 2, fachadaY + 4, 1, 6, '#3a2418');
+      r(c, portaX - 15, fachadaY + 7, 22, 1, '#3a2418');
+      r(c, w - 44, total - 10, 30, 6, '#a89c84');
+      r(c, w - 44, total - 10, 30, 2, '#c8bca4');
+      r(c, portaX + 3, fachadaY - 12, 10, 8, '#6a8a3a');
+      r(c, portaX + 5, fachadaY - 10, 6, 4, tom(p.parede, -0.2));
+      break;
+    case 'forja-ludus':
+      // as duas chaminés acesas, a bigorna na porta e o barril de água da têmpera
+      chamine(10, true);
+      chamine(26, true);
+      r(c, portaX + 20, total - 10, 12, 4, '#3a3a40');
+      r(c, portaX + 23, total - 6, 6, 4, '#2a2a30');
+      r(c, 4, total - 12, 9, 10, '#5a3a1e');
+      r(c, 5, total - 11, 7, 2, '#3a5a6a');
+      break;
+    case 'celas':
+      // as janelinhas de grade, a placa e a corrente na porta
+      for (let k = 0; k < 4; k++) {
+        const jx = 10 + k * 36;
+        if (Math.abs(jx - portaX) < 20) continue;
+        r(c, jx, fachadaY + 4, 10, 6, '#1a1410');
+        for (let f = 0; f < 3; f++) r(c, jx + 2 + f * 3, fachadaY + 4, 1, 6, '#6a6a72');
+      }
+      r(c, portaX - 2, fachadaY - 4, 20, 4, '#4a4a50');
+      r(c, portaX + 14, total - 20, 2, 14, '#6a6a72');
+      break;
+    case 'trofeus':
+      // o frontão com a coroa de louros de bronze e as duas tochas da entrada
+      r(c, portaX - 8, fachadaY - 6, 32, 4, '#d8ccb0');
+      r(c, portaX + 2, fachadaY - 14, 12, 8, '#c8a040');
+      r(c, portaX + 5, fachadaY - 11, 6, 3, tom(p.telhado, -0.3));
+      for (const tx of [portaX - 8, portaX + PX + 6]) {
+        r(c, tx, total - 22, 3, 18, '#4a3a2a');
+        r(c, tx - 1, total - 26, 5, 5, '#f2a03a');
+      }
+      break;
   }
+}
+
+/**
+ * O COLISEU (Lote 4): visto meio de cima, como tudo em Roma. Em cima, a arquibancada em anéis (cada
+ * setor de uma cor de pedra, com as escadinhas cortando), o camarote do Censor, a areia da arena no meio e
+ * os mastros do toldo em volta. Embaixo, a parede curva de fora com os três andares de arcos e o sótão
+ * com as janelinhas quadradas; no meio, a porta grande com as tochas.
+ */
+function pintarColiseu(c: Ctx, p: Predio, w: number, total: number) {
+  const cx = w / 2;
+  const rx = w / 2 - 4;
+  const cy = 118;
+  const ry = 110;
+  const faixa = total - 4 - (cy + ry); // a altura da parede de fora (no meio)
+  const px = (x: number, y: number, cor: string) => r(c, x, y, 1, 1, cor);
+  // o chão em volta (o pódio de travertino nas pontas, onde a parede curva não chega)
+  r(c, 0, cy, w, total - cy, '#c8b890');
+  for (let y = cy; y < total; y += 8) r(c, 0, y, w, 1, '#b4a47c');
+  for (let x = 0; x < w; x += 16) r(c, x, cy, 1, total - cy, '#b4a47c');
+  // a arquibancada: anéis, de fora para dentro
+  const aneis: [number, string, string][] = [
+    [1.0, '#b8a888', '#a0906e'], // o alto da parede (o sótão)
+    [0.93, '#8a7a64', '#7a6a54'], // a galeria de cima (de madeira, dos pobres)
+    [0.86, '#cfc2a4', '#bcae8e'], // o povo
+    [0.74, '#ddd2b6', '#c8bca0'], // os cavaleiros
+    [0.62, '#ece4d0', '#d8ceb8'], // os senadores (mármore)
+    [0.53, '#8a7a64', '#6a5a44'], // a mureta do pódio
+  ];
+  for (let y = cy - ry; y <= cy + ry; y++) {
+    for (let x = cx - rx; x <= cx + rx; x++) {
+      const u = (x - cx) / rx;
+      const v = (y - cy) / ry;
+      const d = Math.sqrt(u * u + v * v);
+      if (d > 1) continue;
+      let cor = '';
+      for (const [lim, a, b] of aneis) if (d <= lim) cor = Math.floor(d * 60) % 2 ? a : b;
+      if (d <= 0.5) {
+        // a areia da arena
+        cor = (Math.floor(x / 3) + Math.floor(y / 3)) % 5 === 0 ? '#d0b078' : '#dcc08a';
+      } else if (d > 0.53 && d < 0.93) {
+        // as escadinhas que cortam a arquibancada, em raios
+        const ang = Math.atan2(v, u);
+        if (Math.abs(((ang * 12) / Math.PI) % 1) < 0.08) cor = '#a89a7c';
+        // as fileiras de assento
+        if (Math.floor(d * 90) % 3 === 0) cor = tom(cor, -0.12);
+        // gente sentada aqui e ali (dia sem luta: pouca)
+        if (sorte(Math.floor(x / 3), Math.floor(y / 3), 7) < 0.025) cor = escolhe(['#a43a2a', '#3a6ab4', '#e8e0cc', '#6a8a3a'], sorte(x, y, 8));
+      }
+      px(x, y, cor);
+    }
+  }
+  // os riscos da areia (o rastelo do Sabino) e os alçapões do Hipogeu
+  for (let k = -3; k <= 3; k++) r(c, cx - 70, cy + k * 12, 140, 1, '#cfb07a');
+  for (const [ax, ay] of [[-40, 6], [0, -22], [44, 14]] as const) {
+    r(c, cx + ax - 6, cy + ay - 4, 12, 8, '#6a4a2a');
+    r(c, cx + ax - 6, cy + ay, 12, 1, '#3a2a1a');
+  }
+  // o camarote do Censor, no lado de cima, com o toldo roxo e as duas cadeiras
+  r(c, cx - 22, cy - ry * 0.62 - 4, 44, 16, '#e8e0cc');
+  r(c, cx - 22, cy - ry * 0.62 - 8, 44, 5, '#5a2a6a');
+  for (let k = 0; k < 44; k += 6) r(c, cx - 22 + k, cy - ry * 0.62 - 3, 3, 2, '#5a2a6a');
+  r(c, cx - 10, cy - ry * 0.62 + 2, 6, 7, '#3a3438');
+  r(c, cx + 2, cy - ry * 0.62, 9, 9, '#5a2a6a'); // a cadeira maior, vazia
+  // os mastros do toldo em volta, com as cordas indo para o meio
+  for (let k = 0; k < 28; k++) {
+    const a = (k / 28) * Math.PI * 2;
+    const mx = Math.round(cx + Math.cos(a) * rx * 0.97);
+    const my = Math.round(cy + Math.sin(a) * ry * 0.97);
+    if (my > cy + ry * 0.7) continue; // os da frente ficam escondidos pela parede
+    r(c, mx - 1, my - 10, 2, 11, '#6a4a2a');
+    for (let s = 1; s < 8; s++) px(Math.round(mx + (cx - mx) * s * 0.03), Math.round(my - 10 + (cy - my) * s * 0.03), '#e8dcc0');
+  }
+  // a parede de fora, curva: três andares de arcos e o sótão
+  const andar = Math.floor((faixa - 22) / 3);
+  for (let x = Math.ceil(cx - rx); x <= cx + rx; x++) {
+    const u = (x - cx) / rx;
+    if (Math.abs(u) > 1) continue;
+    const yb = Math.round(cy + ry * Math.sqrt(1 - u * u));
+    const sombra = Math.abs(u) ** 2 * 0.35;
+    const ang = Math.asin(u);
+    const fr = (((ang / Math.PI) * 40) % 1 + 1) % 1; // a posição dentro de cada arco
+    const pilar = fr < 0.32;
+    for (let ly = 0; ly < faixa; ly++) {
+      const y = yb + ly - 6;
+      if (y >= total - 4) break;
+      let cor = tom(p.parede, -sombra);
+      if (ly < 22) {
+        // o sótão: parede lisa com janelinhas quadradas e as mísulas dos mastros
+        if (ly < 2) cor = tom(p.parede, 0.18 - sombra);
+        else if (ly >= 8 && ly < 14 && fr > 0.45 && fr < 0.7 && Math.floor(((ang / Math.PI) * 40)) % 2 === 0) cor = '#2a2420';
+        else if (ly === 20 || ly === 21) cor = tom(p.parede, -0.25 - sombra);
+      } else {
+        const a = (ly - 22) % andar;
+        const n = Math.floor((ly - 22) / andar);
+        if (a < 3) cor = tom(p.parede, (a === 0 ? 0.15 : -0.18) - sombra); // a cornija entre os andares
+        else if (!pilar) {
+          const meio = (fr - 0.32) / 0.68;
+          const curva = 7 * (1 - Math.sin(Math.PI * meio));
+          if (a > 4 + curva) {
+            cor = n === 2 && sorte(Math.floor((ang / Math.PI) * 40), 1, 3) < 0.15 ? '#3a2a20' : '#2a2420';
+            if (a > andar - 5 && n < 2) cor = '#403630'; // o chão dentro do arco
+            // as estátuas nos arcos do andar do meio
+            if (n === 1 && meio > 0.35 && meio < 0.65 && a > andar - 14) cor = tom('#e8e0cc', -sombra);
+          } else if (a > 2 + curva) cor = tom(p.parede, 0.12 - sombra); // a borda do arco
+        } else if (fr > 0.12 && fr < 0.2) cor = tom(p.parede, 0.1 - sombra); // a meia coluna
+      }
+      px(x, y, cor);
+    }
+  }
+  // a porta grande, no meio de baixo: o arco mais alto, o número e as tochas
+  const portaX = ((p.porta ?? p.x) - p.x) * PX;
+  r(c, portaX - 6, total - 44, PX + 12, 40, tom(p.parede, 0.05));
+  r(c, portaX - 2, total - 38, PX + 4, 34, '#1a1410');
+  r(c, portaX + 1, total - 42, PX - 2, 4, '#c8a040'); // o número da porta, de bronze
+  r(c, portaX, total - 12, PX, 8, 'rgba(255,190,110,0.35)');
+  for (const tx of [portaX - 14, portaX + PX + 10]) {
+    r(c, tx, total - 26, 3, 20, '#4a3a2a');
+    r(c, tx - 1, total - 30, 5, 5, '#f2a03a');
+    r(c, tx, total - 32, 3, 3, '#f8e070');
+  }
+  // as faixas vermelhas dos Jogos penduradas no sótão, com o olho
+  for (const fx of [cx - 120, cx - 60, cx + 52, cx + 112]) {
+    const u = (fx - cx) / rx;
+    const yb = Math.round(cy + ry * Math.sqrt(1 - u * u)) - 4;
+    r(c, fx, yb, 10, 26, '#a42a2a');
+    r(c, fx + 3, yb + 8, 4, 3, '#f2c14e');
+    r(c, fx + 4, yb + 9, 2, 1, '#1a1410');
+  }
+  // a base: o degrau de travertino em toda a frente
+  r(c, 0, total - 4, w, 4, '#b4a47c');
+  r(c, 0, total - 4, w, 1, '#d8c8a0');
 }
 
 /** Um frontão (o triângulo em cima das colunas), com um desenho no meio. */
@@ -2098,6 +2692,48 @@ const PAREDES_DE_DENTRO: Partial<Record<Predio['jeito'], (c: Ctx, w: number, y0:
     r(c, 6, y0 - 9, 12, 2, '#5a3a1e');
     r(c, w - 22, y0 - 10, 10, 9, '#7a5a3a');
   },
+  // o Coliseu e o Ludus
+  lembrancas: (c, w, y0) => {
+    for (let x = 8; x < w - 8; x += 10) r(c, x, y0 - 9, 6, 8, escolhe(['#c84a3a', '#3a6ab4', '#f2c14e'], sorte(x, 1, 3)));
+  },
+  apostas: (c, w, y0) => {
+    r(c, 8, y0 - 10, w - 16, 9, '#2e3a2e');
+    for (let k = 0; k < 6; k++) r(c, 10 + k * 12, y0 - 7, 8, 1, '#d8d8d0');
+  },
+  'casa-arauto': (c, w, y0) => {
+    r(c, 10, y0 - 10, 18, 10, '#e8d8b8');
+    r(c, w - 26, y0 - 8, 14, 4, '#c8a040');
+  },
+  almofadas: (c, w, y0) => {
+    for (let x = 6; x < w - 6; x += 6) r(c, x, y0 - 10, 4, 12, escolhe(['#c86a4a', '#e8c890', '#4a7aa4', '#8a3a6a'], sorte(x, 2, 5)));
+  },
+  hospedaria: (c, w, y0) => {
+    for (let x = 10; x < w - 10; x += 20) r(c, x, y0 - 8, 4, 4, '#5a3418');
+    r(c, w / 2 - 10, y0 - 10, 20, 8, '#e8dcc0');
+  },
+  refeitorio: (c, w, y0) => {
+    r(c, 6, y0 - 3, w - 12, 2, '#5a3418');
+    for (let k = 0; k < 7; k++) r(c, 8 + k * 12, y0 - 9, 6, 6, '#a87a4a');
+  },
+  enfermaria: (c, w, y0) => {
+    for (let x = 8; x < w - 8; x += 8) r(c, x, y0 - 9, 2, 8, '#6a8a3a');
+  },
+  armaria: (c, w, y0) => {
+    for (let x = 8; x < w - 8; x += 9) r(c, x, y0 - 10, 1, 12, '#b8b8c0');
+  },
+  'sala-brutus': (c, w, y0) => {
+    for (let k = 0; k < 20; k++) r(c, 10 + k * 3, y0 - 8, 1, 6, '#3a2418'); // os riscos dos dias
+    r(c, w - 30, y0 - 10, 16, 10, '#6a8a3a');
+  },
+  'forja-ludus': (c, _w, y0) => {
+    for (let k = 0; k < 6; k++) r(c, 8 + k * 14, y0 - 9, 8, 8, 'rgba(30,24,20,0.5)');
+  },
+  trofeus: (c, w, y0) => {
+    for (let x = 10; x < w - 10; x += 18) {
+      r(c, x, y0 - 10, 10, 10, '#c8a040');
+      r(c, x + 3, y0 - 7, 4, 4, '#e8dcc0');
+    }
+  },
 };
 
 /** O prédio pequeno com o telhado tirado: só as paredes, para ver dentro (cada um do seu jeito). */
@@ -2214,6 +2850,26 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 1, h: 2, dx: 0, dy: -1 };
     case 'lixo':
       return { w: 2, h: 1, dx: 0, dy: 0 };
+    case 'meta':
+      return { w: 2, h: 5, dx: 0, dy: -3 };
+    case 'colosso':
+      return { w: 3, h: 8, dx: 0, dy: -7 };
+    case 'portao-ludus':
+      return { w: 5, h: 3, dx: 0, dy: -2 };
+    case 'boneco':
+      return { w: 1, h: 3, dx: 0, dy: -2 };
+    case 'poste':
+      return { w: 1, h: 4, dx: 0, dy: -3 };
+    case 'quadro':
+      return { w: 2, h: 3, dx: -0.5, dy: -2 };
+    case 'bandeira':
+      return { w: 2, h: 6, dx: 0, dy: -5 };
+    case 'pesos':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'bebedouro':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'tapume':
+      return { w: 5, h: 3, dx: 0, dy: -2 };
   }
 }
 
@@ -2296,6 +2952,8 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
         'banca-amuletos': { toldo: '#7a3a8a', coisas: ['#d8b040', '#c0c0c8', '#e06080', '#60a0e0'] },
         'banca-velas': { toldo: '#d8a020', coisas: ['#f0ece0', '#e8d8b0', '#f2c14e'] },
         'banca-sucata': { toldo: '#6a6a5a', coisas: ['#8a8a90', '#a8743a', '#5a5a62', '#7a5a34'] },
+        'banca-figurinhas': { toldo: '#a42a2a', coisas: ['#e8dcc0', '#c8a040', '#3a6ab4', '#f2c14e'] },
+        'banca-pao-doce': { toldo: '#d8a868', coisas: ['#c8944a', '#e8c070', '#8a5a2a', '#f0e0b0'] },
       };
       const b = tipos[e.id] ?? tipos['banca-frutas']!;
       r(c, 0, 0, W, 8, '#e8d8b0');
@@ -2535,6 +3193,149 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       r(c, W - 4, H - 5, 3, 1, '#5a5a62');
       break;
     }
+    case 'meta': {
+      // A FONTE CÔNICA DA PRAÇA: um cone alto de tijolo com a água escorrendo pelos lados até a bacia redonda
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.3)');
+      r(c, 1, H - 18, W - 2, 14, '#a89c84');
+      r(c, 1, H - 18, W - 2, 2, '#c8bca4');
+      r(c, 3, H - 15, W - 6, 9, '#3a7ab0');
+      r(c, 5, H - 13, 6, 1, '#8ac0e0');
+      for (let y = 6; y < H - 14; y++) {
+        const meia = Math.round(3 + ((y - 6) / (H - 20)) * 9);
+        r(c, W / 2 - meia, y, meia * 2, 1, (y >> 2) % 2 ? '#b8683a' : '#a85a32');
+        if (y % 3 === 0) r(c, W / 2 - meia + 2 + (y % 5), y, 1, 3, '#7ab0d8'); // a água escorrendo
+      }
+      r(c, W / 2 - 4, 2, 8, 5, '#c8a040'); // a bola de bronze lá em cima
+      r(c, W / 2 - 2, 0, 4, 2, '#8ac0e0');
+      break;
+    }
+    case 'colosso': {
+      // O COLOSSO DO CENSOR: a cabeça enorme de bronze pronta, o resto ainda só o andaime de madeira
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.3)');
+      r(c, 4, H - 14, W - 8, 12, '#a89c84'); // o pedestal
+      r(c, 4, H - 14, W - 8, 2, '#c8bca4');
+      for (const ax of [6, W / 2 - 1, W - 8]) r(c, ax, 30, 2, H - 44, '#7a5a34'); // o andaime
+      for (let y = 40; y < H - 14; y += 14) {
+        r(c, 4, y, W - 8, 2, '#8a6a40');
+        for (let k = 0; k < W - 10; k += 6) r(c, 6 + k, y + 2, 1, 1, '#5a3a1e');
+      }
+      for (let y = 44; y < H - 18; y += 28) for (let k = 0; k < 14; k++) r(c, 8 + k * 2, y + k, 2, 1, '#6a4a2a'); // as escoras em X
+      // a cabeça, em cima do andaime, olhando para o Coliseu
+      r(c, 8, 4, W - 16, 30, '#a8743a');
+      r(c, 10, 6, W - 20, 6, '#c8944a');
+      r(c, 12, 18, 8, 4, '#3a2a1a');
+      r(c, 14, 19, 3, 2, '#8ab0d8'); // o olho
+      r(c, W - 18, 14, 4, 10, '#8a5a2a');
+      r(c, 8, 30, W - 16, 4, '#7a5028');
+      r(c, W - 10, 40, 3, 6, '#e8e8e0'); // a meia pendurada para secar
+      break;
+    }
+    case 'portao-ludus': {
+      // O PORTÃO DO LUDUS: dois pilares de pedra, a viga com o nome e a bandeira dos três em cima
+      for (const px of [0, W - PX]) {
+        r(c, px + 1, PX, PX - 2, H - PX, '#9a8e78');
+        r(c, px + 1, PX, PX - 2, 2, '#b8ac94');
+        for (let y = PX + 6; y < H; y += 7) r(c, px + 1, y, PX - 2, 1, '#7a6e5a');
+      }
+      r(c, 0, 8, W, 10, '#6a4424');
+      r(c, 0, 8, W, 2, '#8a5a30');
+      for (let k = 0; k < 6; k++) r(c, 20 + k * 7, 12, 5, 3, '#e8dcc0'); // LUDUS
+      r(c, W / 2 - 12, 0, 24, 9, '#a42a2a');
+      r(c, W / 2 - 9, 2, 4, 5, '#c8a040'); // o escudo
+      r(c, W / 2 - 2, 3, 4, 4, '#e8dcc0'); // a rede
+      r(c, W / 2 + 5, 3, 3, 3, '#f2c14e'); // o sol, bordado pela metade
+      r(c, W / 2 + 7, 3, 1, 3, '#a42a2a');
+      break;
+    }
+    case 'boneco': {
+      // O BONECO DE TREINO: um poste com braço, o corpo de palha amarrado no couro e a cara simpática
+      r(c, 2, H - 3, 12, 3, 'rgba(0,0,0,0.3)');
+      r(c, 7, 10, 2, H - 12, '#6a4a2a');
+      r(c, 3, 14, 10, 16, '#c8a858');
+      for (let y = 16; y < 30; y += 4) r(c, 3, y, 10, 1, '#7a5a34'); // as amarras
+      r(c, 0, 16, 16, 3, '#8a6a3a'); // os braços
+      r(c, 4, 3, 8, 10, '#d8b868');
+      r(c, 5, 6, 2, 2, '#1a1410');
+      r(c, 9, 6, 2, 2, '#1a1410');
+      r(c, 6, 10, 4, 1, '#7a3a2a'); // o sorriso
+      r(c, 3, 22, 4, 3, '#7a5a34'); // um remendo
+      break;
+    }
+    case 'poste': {
+      // O POSTE DO REVEZAMENTO: madeira alta com as três marcas (bronze, prata e ouro)
+      r(c, 3, H - 3, 10, 3, 'rgba(0,0,0,0.3)');
+      r(c, 5, 2, 6, H - 4, '#7a5a34');
+      r(c, 5, 2, 2, H - 4, '#9a7a4a');
+      r(c, 4, 0, 8, 3, '#5a3a1e');
+      r(c, 4, 10, 8, 2, '#f2c14e'); // o ouro, lá em cima, sozinho
+      r(c, 4, 34, 8, 2, '#c0c0c8');
+      r(c, 4, 42, 8, 2, '#b87a40');
+      r(c, 11, 36, 2, 12, '#e8dcc0'); // uma fita amarrada
+      break;
+    }
+    case 'quadro': {
+      // O QUADRO DO BRUTUS: tábua grande num cavalete, escrita de carvão
+      r(c, 2, H - 3, W - 4, 3, 'rgba(0,0,0,0.3)');
+      r(c, 4, 12, 2, H - 14, '#5a3a1e');
+      r(c, W - 6, 12, 2, H - 14, '#5a3a1e');
+      r(c, 0, 4, W, 26, '#5a3418');
+      r(c, 2, 6, W - 4, 22, '#d8c8a0');
+      for (let k = 0; k < 3; k++) r(c, 4, 9 + k * 4, 14 + ((k * 7) % 9), 2, '#2a2420');
+      r(c, 4, 23, 10, 1, '#2a2420');
+      r(c, 16, 22, 10, 3, '#a43a2a'); // "falhou"
+      break;
+    }
+    case 'bandeira': {
+      // A BANDEIRA DO LUDUS: o mastro alto e o pano vermelho gasto, balançando
+      r(c, 2, H - 3, 10, 3, 'rgba(0,0,0,0.3)');
+      r(c, 6, 2, 3, H - 4, '#8a7a5a');
+      r(c, 5, 0, 5, 3, '#c8a040');
+      for (let y = 4; y < 30; y++) r(c, 9, y, 18 + Math.round(Math.sin(y / 4) * 2), 1, y % 7 === 0 ? '#8a2020' : '#a42a2a');
+      r(c, 14, 12, 6, 6, '#c8a040');
+      r(c, 22, 24, 3, 3, tom('#a42a2a', -0.3)); // o furo
+      r(c, 3, H - 12, 9, 9, '#9a8e78'); // a base de pedra
+      break;
+    }
+    case 'pesos': {
+      // AS PEDRAS DE LEVANTAR: de todos os tamanhos, cada uma com o peso riscado
+      r(c, 0, H - 3, W, 3, 'rgba(0,0,0,0.25)');
+      r(c, 2, H - 14, 12, 11, '#7a7468');
+      r(c, 3, H - 14, 10, 3, '#9a9488');
+      r(c, 16, H - 10, 9, 7, '#6a645a');
+      r(c, 17, H - 10, 7, 2, '#8a8478');
+      r(c, 26, H - 8, 5, 5, '#8a8478');
+      r(c, 6, H - 9, 4, 1, '#3a3430');
+      r(c, 8, 4, 16, 3, '#6a4a2a'); // a barra de madeira com duas pedras
+      r(c, 4, 2, 6, 8, '#7a7468');
+      r(c, 22, 2, 6, 8, '#7a7468');
+      break;
+    }
+    case 'bebedouro': {
+      // O COCHO DE ÁGUA DO PÁTIO: pedra comprida, água e as três moedas no fundo
+      r(c, 0, H - 3, W, 3, 'rgba(0,0,0,0.25)');
+      r(c, 1, H - 18, W - 2, 15, '#9a8e78');
+      r(c, 1, H - 18, W - 2, 2, '#b8ac94');
+      r(c, 3, H - 15, W - 6, 8, '#3a6a8a');
+      r(c, 5, H - 14, 10, 1, '#7ab0d8');
+      for (let k = 0; k < 3; k++) r(c, 8 + k * 6, H - 10, 2, 2, '#d8b040');
+      r(c, W - 8, H - 26, 3, 10, '#6a6a72'); // a bica
+      break;
+    }
+    case 'tapume': {
+      // O TAPUME DA VIA ÁPIA: tábuas pregadas, a placa EM OBRAS e uma fresta por onde aparece o cipreste
+      r(c, 0, H - 3, W, 3, 'rgba(0,0,0,0.3)');
+      for (let k = 0; k < W; k += 7) {
+        const alto = 6 + Math.floor(s(k) * 6);
+        r(c, k, alto, 6, H - alto - 3, escolhe(['#9a7a4a', '#8a6a40', '#a8844e'], s(k + 30)));
+        r(c, k + 6, alto, 1, H - alto - 3, '#4a3418');
+        r(c, k + 2, alto + 4, 2, 2, '#4a4a50');
+      }
+      r(c, 34, 16, 2, H - 20, '#1e3a1c'); // a fresta com o cipreste lá atrás
+      r(c, 0, 22, W, 3, '#6a4a2a');
+      r(c, W / 2 - 18, 10, 36, 12, '#f0e0c0');
+      r(c, W / 2 - 18, 14, 36, 4, '#c03a2a');
+      break;
+    }
   }
 }
 
@@ -2567,6 +3368,7 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
   const W = sala.w * PX;
   const H = sala.h * PX;
   c.clearRect(0, 0, W, H);
+  if (sala.estilo === 'arena' || sala.estilo === 'celas') return pintarSalaDoColiseu(c, sala);
   const porao = sala.estilo === 'porao';
   const cofre = sala.estilo === 'cofre';
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
@@ -2740,6 +3542,145 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
   }
 }
 
+/**
+ * DENTRO DO COLISEU (Lote 4): a arena e as celas.
+ * - A ARENA: a areia oval no meio, a mureta do pódio, a arquibancada subindo em volta (a cor de cada setor),
+ *   o camarote do Censor em cima, os alçapões do Hipogeu na areia e o portão do túnel com os riscos.
+ * - AS CELAS: pedra escura, palha no chão, a grade de ferro e o canto de cada um dos três.
+ */
+function pintarSalaDoColiseu(c: Ctx, sala: SalaRoma) {
+  const arena = sala.estilo === 'arena';
+  const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
+  for (let y = 0; y < sala.h; y++) {
+    for (let x = 0; x < sala.w; x++) {
+      const X = x * PX;
+      const Y = y * PX;
+      const v = t(x, y);
+      if (arena) {
+        const d = Math.sqrt(((x + 0.5 - 18) / 15.6) ** 2 + ((y + 0.5 - 12) / 9.6) ** 2);
+        if (v === SALA.PAREDE) {
+          // a arquibancada: quanto mais longe da areia, mais alto (e mais pobre) o lugar
+          const cor = d < 1.12 ? '#6a5a44' : d < 1.4 ? '#ece4d0' : d < 1.7 ? '#d8ccb0' : '#9a8a70';
+          r(c, X, Y, PX, PX, cor);
+          for (let k = 0; k < 4; k++) r(c, X, Y + k * 4 + 3, PX, 1, tom(cor, -0.18)); // as fileiras de assento
+          if ((x * 5 + y * 3) % 11 === 0) r(c, X + 6, Y, 4, PX, tom(cor, -0.1)); // uma escadinha
+          if (d < 1.12) {
+            r(c, X, Y, PX, PX, '#5a4a38'); // a mureta do pódio
+            r(c, X, Y + 2, PX, 2, '#8a7a5a');
+          }
+          if (sorte(x, y, 4) < 0.06 && d > 1.12) r(c, X + 5, Y + 4, 5, 7, escolhe(['#a43a2a', '#3a6ab4', '#e8e0cc'], sorte(x, y, 5))); // alguém esquecido
+          continue;
+        }
+        if (v === SALA.NADA) continue;
+        r(c, X, Y, PX, PX, '#dcc08a');
+        for (let k = 0; k < 9; k++) r(c, X + Math.floor(sorte(x, y, k) * 15), Y + Math.floor(sorte(x, y, k + 7) * 15), 1 + (k % 2), 1, escolhe(['#c8a870', '#e6cc98', '#d0b47c'], sorte(x, y, k + 20)));
+        if (y % 2 === 0) r(c, X, Y + 8, PX, 1, '#d2b47e'); // o rastelo do Sabino
+        if (sorte(x, y, 40) < 0.12) { r(c, X + 4, Y + 3, 3, 4, '#c8aa74'); r(c, X + 9, Y + 9, 3, 4, '#c8aa74'); } // pegadas
+        if (d > 0.9) r(c, X, Y, PX, PX, 'rgba(60,40,20,0.12)'); // a sombra da mureta
+        if (x === 18 && y >= 21) {
+          r(c, X, Y, PX, PX, '#a89a7c'); // o corredor de pedra da porta grande
+          r(c, X, Y + 7, PX, 1, '#8a7c60');
+        }
+      } else {
+        if (v === SALA.PAREDE) {
+          r(c, X, Y, PX, PX, y < 2 ? '#2a2622' : '#3a3632');
+          if (y === 1) {
+            for (let k = 0; k < 2; k++) r(c, X + ((x + k) % 2) * 8, Y + k * 8, 1, 8, '#24201c');
+            r(c, X, Y + 7, PX, 1, '#24201c');
+            if (x === 2 || x === 7 || x === 12) r(c, X + 4, Y + 2, 8, 5, '#6a7a9a'); // a janelinha alta (o céu)
+            if (x === 12) r(c, X + 9, Y + 3, 1, 1, '#ffffff'); // a única estrela que dá para ver
+          }
+          continue;
+        }
+        if (v === SALA.NADA) continue;
+        r(c, X, Y, PX, PX, (x + y) % 2 ? '#5a554e' : '#524d46');
+        if (y < 6) for (let k = 0; k < 6; k++) r(c, X + Math.floor(sorte(x, y, k) * 14), Y + Math.floor(sorte(x, y, k + 5) * 14), 3, 1, '#a8904a'); // a palha
+      }
+      if (v === SALA.SAIDA) {
+        r(c, X, Y, PX, PX, '#1a1410');
+        r(c, X + 2, Y + 8, 12, 8, 'rgba(255,230,170,0.5)');
+      }
+    }
+  }
+  if (arena) {
+    // o camarote do Censor, lá em cima no meio da arquibancada
+    const X = 15 * PX;
+    r(c, X, 0, 6 * PX, 2 * PX + 4, '#e8e0cc');
+    r(c, X, 0, 6 * PX, 6, '#5a2a6a');
+    for (let k = 0; k < 6 * PX; k += 8) r(c, X + k, 6, 4, 3, '#5a2a6a');
+    r(c, X + 30, 12, 12, 16, '#3a3438');
+    r(c, X + 52, 10, 16, 18, '#5a2a6a'); // a cadeira maior, vazia
+    r(c, X + 54, 14, 12, 6, '#8a4a9a'); // a almofada roxa
+    r(c, X, 2 * PX, 6 * PX, 4, '#a89a7a');
+  }
+  for (const m of sala.moveis) {
+    const X = m.x * PX;
+    const Y = m.y * PX;
+    switch (m.tipo) {
+      case 'alcapao-arena':
+        // o alçapão do Hipogeu, trancado por baixo
+        r(c, X, Y + 1, PX, 14, '#5a3a1e');
+        for (let k = 0; k < 4; k++) r(c, X + 1 + k * 4, Y + 2, 3, 12, k % 2 ? '#6a4424' : '#7a5030');
+        r(c, X, Y + 7, PX, 2, '#3a3a40');
+        r(c, X + 6, Y + 3, 4, 2, '#4a4a50');
+        break;
+      case 'portao-tunel':
+        // o portão do túnel: a grade de ferro levantada, a boca escura e os noventa e nove riscos
+        r(c, X - 4, Y - 6, PX + 8, PX * 3 + 6, '#6a5a44');
+        r(c, X, Y, PX, PX * 3, '#140e0a');
+        for (let k = 0; k < 4; k++) r(c, X + 1 + k * 4, Y, 1, 10, '#5a5a62');
+        r(c, X, Y + 10, PX, 1, '#5a5a62');
+        for (let k = 0; k < 10; k++) r(c, X - 3, Y + 18 + k * 2, 3, 1, '#2a2420'); // os riscos
+        break;
+      case 'grade-cela':
+        r(c, X, Y + 2, PX, 2, '#4a4a50');
+        r(c, X, Y + 12, PX, 2, '#4a4a50');
+        for (let k = 0; k < 4; k++) r(c, X + 1 + k * 4, Y, 2, PX, '#6a6a72');
+        break;
+      case 'cama-cela': {
+        // a cama de palha de cada um, com a coberta dele: a do Cassius vermelha e dobrada, a do Octavius
+        // azul de marinheiro (e jogada de qualquer jeito), a do Helios amarela, com um sol remendado
+        const dono = m.x < 5 ? 0 : m.x < 10 ? 1 : 2;
+        r(c, X + 1, Y + 2, 14, 12, '#6a5030');
+        r(c, X + 2, Y + 3, 12, 10, '#c8b078');
+        r(c, X + 3, Y + 4, 4, 3, '#e8dcc0');
+        if (dono === 0) {
+          r(c, X + 2, Y + 8, 12, 5, '#8a2a2a');
+          r(c, X + 2, Y + 10, 12, 1, '#6a1a1a');
+        } else if (dono === 1) {
+          r(c, X + 4, Y + 7, 10, 6, '#3a5a8a');
+          r(c, X + 2, Y + 11, 5, 2, '#3a5a8a');
+          r(c, X + 6, Y + 9, 6, 1, '#e8e0cc');
+        } else {
+          r(c, X + 2, Y + 8, 12, 5, '#d8a020');
+          r(c, X + 7, Y + 9, 3, 3, '#f2c14e');
+        }
+        break;
+      }
+      case 'pilha-livros':
+        // os livros do Cassius, todos com a lombada para dentro
+        for (let k = 0; k < 4; k++) r(c, X + 2 + (k % 2), Y + 12 - k * 3, 11, 3, ['#e8dcc0', '#d8ccb0', '#c8bca0', '#e0d4b8'][k]!);
+        r(c, X + 3, Y + 1, 10, 2, '#8a3a2a');
+        break;
+      case 'rede-pendurada':
+        // a rede de pesca do Octavius, pendurada como cama, e o navio riscado na parede
+        r(c, X, Y + 2, 1, 6, '#5a3a1e');
+        r(c, X + 15, Y + 2, 1, 6, '#5a3a1e');
+        for (let k = 0; k < 14; k++) r(c, X + 1 + k, Y + 4 + Math.round(Math.sin((k / 13) * Math.PI) * 5), 1, 2, '#a88a5a');
+        for (let k = 0; k < 7; k++) r(c, X + 2 + k * 2, Y + 5, 1, 4, '#8a6a3a');
+        break;
+      case 'telescopio':
+        // o telescópio do Helios, de canos, apontado para a janelinha
+        r(c, X + 4, Y + 10, 1, 6, '#6a4a2a');
+        r(c, X + 11, Y + 10, 1, 6, '#6a4a2a');
+        r(c, X + 7, Y + 9, 2, 6, '#6a4a2a');
+        for (let k = 0; k < 8; k++) r(c, X + 3 + k, Y + 9 - k, 3, 3, k < 4 ? '#8a6a3a' : '#a8743a');
+        r(c, X + 11, Y, 3, 2, '#f2c14e');
+        break;
+    }
+  }
+}
+
 // ------------------------------------------------------------------ o minimapa
 
 /** Quantos pixels cada quadradinho tem no minimapa (bem mais detalhado que um pixel por quadradinho). */
@@ -2816,6 +3757,23 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
         case RUA.CACO:
           r(c, X, Y, M, M, '#a65a40');
           if ((x + y) % 2) r(c, X + 2, Y + 2, 2, 2, '#ece4d2');
+          break;
+        case RUA.TRAVERTINO:
+          r(c, X, Y, M, M, '#d4c49c');
+          if (x % 2 === 0) r(c, X, Y, 1, M, '#b8a880');
+          if (y % 2 === 0) r(c, X, Y, M, 1, '#b8a880');
+          break;
+        case RUA.AREIA:
+          r(c, X, Y, M, M, '#d8bc84');
+          if ((x + y) % 3 === 0) r(c, X + 2, Y + 2, 1, 1, '#c2a26c');
+          break;
+        case RUA.PISADO:
+          r(c, X, Y, M, M, '#7a6448');
+          if ((x * 3 + y) % 5 === 0) r(c, X + 3, Y + 1, 1, 1, '#9a8a70');
+          break;
+        case RUA.ALCAPAO:
+          r(c, X, Y, M, M, '#4a3018');
+          r(c, X + 1, Y + 2, M - 2, 1, '#5a5a62');
           break;
         case RUA.ESCADARIA:
           r(c, X, Y, M, M, '#1a1410');
@@ -2934,6 +3892,24 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     } else if (e.tipo === 'altar-esquina') {
       r(c, X + 1, Y + 1, M - 2, M - 2, '#c8b090');
       r(c, X + 2, Y + 2, M - 4, M - 4, '#f2a03a');
+    } else if (e.tipo === 'meta' || e.tipo === 'bebedouro') {
+      const ww = M * 2;
+      const hh = e.tipo === 'meta' ? M * 2 : M;
+      r(c, X + 1, Y + 1, ww - 2, hh - 2, '#8a8272');
+      r(c, X + 2, Y + 2, ww - 4, hh - 4, '#3a7ab0');
+      if (e.tipo === 'meta') r(c, X + M - 2, Y + M - 2, 4, 4, '#b8683a');
+    } else if (e.tipo === 'colosso') {
+      r(c, X, Y - M, M * 3, M * 2, '#7a5a34');
+      r(c, X + M, Y - M + 1, M, M, '#a8743a');
+    } else if (e.tipo === 'tapume') {
+      r(c, X, Y, M * 5, M, '#8a6a40');
+      r(c, X + M * 2, Y + 1, M, M - 2, '#c03a2a');
+    } else if (e.tipo === 'portao-ludus') {
+      r(c, X, Y, M, M, '#9a8e78');
+      r(c, X + M * 4, Y, M, M, '#9a8e78');
+      r(c, X + M, Y + 1, M * 3, 2, '#a42a2a');
+    } else if (e.tipo === 'boneco' || e.tipo === 'poste' || e.tipo === 'quadro' || e.tipo === 'bandeira' || e.tipo === 'pesos') {
+      r(c, X + 1, Y + 1, M - 2, M - 2, e.tipo === 'bandeira' ? '#a42a2a' : e.tipo === 'boneco' ? '#c8a858' : '#7a5a34');
     } else if (e.tipo === 'placa') {
       r(c, X + 1, Y + 1, M - 2, M - 2, '#f0e0c0');
       r(c, X + 2, Y + 2, M - 4, M - 4, '#c03a2a');
@@ -2945,6 +3921,17 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     const Y = topoDe(p) * M;
     const w = p.w * M;
     const h = (baseDe(p) - topoDe(p)) * M;
+    if (p.jeito === 'coliseu') {
+      // o Coliseu no minimapa: o oval da arquibancada e a areia no meio
+      for (const [cor, k, d] of [['rgba(0,0,0,0.35)', 1, 3], ['#b8a888', 1, 0], ['#ddd2b6', 0.82, 0], ['#8a7a64', 0.56, 0], ['#dcc08a', 0.5, 0]] as const) {
+        c.fillStyle = cor;
+        c.beginPath();
+        c.ellipse(X + w / 2 + d, Y + h / 2 + d, (w / 2) * k, (h / 2) * k, 0, 0, Math.PI * 2);
+        c.fill();
+      }
+      iconePorta(c, p.porta! * M, baseDe(p) * M - M, true);
+      continue;
+    }
     if (p.jeito === 'vesta') {
       for (const [cor, d] of [['rgba(0,0,0,0.35)', 3], [p.telhado, 0]] as const) {
         c.fillStyle = cor;
@@ -2967,6 +3954,7 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     if (p.tipo !== 'casa' && p.porta !== undefined) iconePorta(c, p.porta * M, baseDe(p) * M - M, p.tipo === 'grande');
   }
   for (const g of ro.passagens) {
+    if (g.a.andar !== 'rua') continue;
     if (g.tipo === 'bueiro') iconeBueiro(c, g.a.x * M, g.a.y * M);
     else iconeEscada(c, g.a.x * M, (g.a.y - 1) * M);
   }
