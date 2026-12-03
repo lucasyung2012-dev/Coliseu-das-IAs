@@ -294,7 +294,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
       <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {naTela && (
-          <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: '#1c1210' }}>
+          <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: '#1c1210', containerType: 'size' }}>
             {/* a estante: fundo de madeira, as três colunas e as prateleiras */}
             <div className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, background: '#3a2416', boxShadow: 'inset 0 0 0 3px #22140c' }} />
             {[1, 2].map((k) => (
@@ -352,6 +352,12 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                     style={{ height: l.tipo === 'tomo' ? '86%' : '78%', aspectRatio: l.tipo === 'tomo' ? '10 / 11' : '7 / 10', outline: alvo ? '3px solid #ffffff' : undefined, outlineOffset: 1 }}
                   >
                     <CapaLivro tipo={l.tipo} cor={cor} queimado={perdido} />
+                    {/* fumaça subindo do livro queimado */}
+                    {perdido &&
+                      [0, 1].map((k) => {
+                        const f = (j.t * 0.6 + k * 0.5 + l.id * 0.17) % 1;
+                        return <span key={k} className="absolute block aspect-square w-[22%] bg-[#6a5a54]" style={{ left: `${30 + k * 25 + Math.round(Math.sin(f * 6) * 2) * 6}%`, bottom: `${100 + Math.round(f * 6) * 12}%`, opacity: f < 0.7 ? 0.7 : 0.3 }} />;
+                      })}
                     {l.tipo === 'ouro' && !perdido && (
                       <>
                         <span className="brilho-x absolute -left-[22%] top-[8%] block h-[12%] w-[16%] bg-[#fff6c0]" />
@@ -366,9 +372,17 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
             {Array.from({ length: COLUNAS }, (_, col) => (
               <FogoColuna key={col} col={col} t={j.t} alto={Math.max(BAIXO * 0.45, py(Math.max(0, fogoNa(e, col, j.t))) - ALTURA_PRAT * 0.5)} />
             ))}
-            {/* o alçapão (no alto, à direita) e a Lívia */}
-            <div className="absolute -translate-x-1/2" style={{ left: `${px(ALCAPAO.x)}%`, top: 0, width: '13%', height: `${100 - ALTO + 3}%`, background: '#0c0806', boxShadow: 'inset 0 -4px 0 #a8743a' }} />
-            <div className="absolute -translate-x-1/2" style={{ left: `${px(ALCAPAO.x) - 11}%`, top: `${100 - ALTO - 12}%`, width: '5.5%', minWidth: '1.8rem' }} aria-hidden>
+            {/* o sótão em cima (escuro, com caibros), o piso dele com o alçapão aberto, e a Lívia em pé ali */}
+            <div className="absolute inset-x-0 top-0 bg-[#100a08]" style={{ height: `${100 - ALTO}%` }} aria-hidden>
+              {[8, 30, 52, 74].map((x) => (
+                <span key={x} className="absolute top-0 h-full w-[1.6%] bg-[#24160e]" style={{ left: `${x}%` }} />
+              ))}
+            </div>
+            <div className="absolute inset-x-0" style={{ bottom: `${ALTO - 2.5}%`, height: '2.5%', background: '#7a4a26', boxShadow: 'inset 0 -3px 0 #4a2a14, inset 0 2px 0 #a8743a' }} aria-hidden />
+            <div className="absolute -translate-x-1/2 bg-[#060404]" style={{ left: `${px(ALCAPAO.x)}%`, bottom: `${ALTO - 2.5}%`, height: '2.5%', width: '9%' }} aria-hidden />
+            {/* a tampa do alçapão, aberta em pé */}
+            <div className="absolute" style={{ left: `${px(ALCAPAO.x) + 4.5}%`, bottom: `${ALTO}%`, width: '1.6%', height: `${Math.min(12, 100 - ALTO - 2)}%`, background: '#8a5a2a', boxShadow: 'inset -3px 0 0 #5a3418, 0 0 0 2px #22140c' }} aria-hidden />
+            <div className="absolute -translate-x-full" style={{ left: `${px(ALCAPAO.x) - 4}%`, bottom: `${ALTO}%`, width: 'min(5.5cqw, 10cqh)' }} aria-hidden>
               <div className={etapa === 'ganhou' ? 'pulos-vitoria' : ''}>
                 <Retrato quem="livia" espelhar />
               </div>
