@@ -43,7 +43,6 @@ const FALA_HABILIDADE: Partial<Record<Falante, string>> = {
   octavius: 'E a REDE: de perto, prende ele na hora e some com as cópias.',
   helios: 'E o PASSO DE SOMBRA: sumo e apareço mais à frente, sem levar nada.',
 };
-import { DesafioLivros } from './Desafio';
 import { CarrocaDesgovernada } from './minigames/Carroca';
 import { LabirintoPenas } from './minigames/LabirintoPenas';
 import { MesaEstrategista } from './minigames/MesaEstrategista';
@@ -67,6 +66,7 @@ import { FeixeSol } from './minigames/FeixeSol';
 import { Luneta } from './minigames/Luneta';
 import { MinigameCorrida, MinigameMemoria, MinigameTorre } from './MinigamesLudus';
 import { MarteloDois } from './minigames/MarteloDois';
+import { CorrenteLivros } from './minigames/CorrenteLivros';
 import { MuralhaPalha } from './minigames/MuralhaPalha';
 import { MinigameRevezamento } from './MinigameRevezamento';
 import { TamborFeitor } from './minigames/TamborFeitor';
@@ -1261,7 +1261,7 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
   if (cena.desafio === 'ler-marcas') return <LabirintoPenas lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
   if (cena.desafio === 'escolher-plano') return <MesaEstrategista lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'segurar-carroca') return <CarrocaDesgovernada lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
-  return <DesafioLivros lugar={cena.lugar} antes={cena.antes} onFim={onFim} />;
+  return <CorrenteLivros lugar={cena.lugar} antes={cena.antes} depois={cena.depois} onFim={onFim} />;
 }
 
 /**
@@ -1269,12 +1269,12 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
  * como os botões de protótipo. Abre direto, com as falas de verdade da cena, e não grava nada em save.
  */
 const NOME_MINIGAME: Record<string, string> = {
-  'esconder-livros': 'Esconder os Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
+  'esconder-livros': 'A Corrente de Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
   furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'Proteger', armadilhas: 'As Armadilhas', forja: 'Martelo a Dois', memoria: 'A Memória', corrida: 'A Corrida', torre: 'A Torre',
   trio: 'A Muralha de Palha', remar: 'O Tambor do Feitor', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'A Bordada', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
   telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', enigmas: 'As Portas da Sibila', revezamento: 'O Revezamento',
 };
-const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja'];
+const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros'];
 
 type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
 const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = (() => {

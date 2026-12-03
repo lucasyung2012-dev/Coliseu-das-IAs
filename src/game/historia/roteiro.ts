@@ -558,8 +558,8 @@ const CAP1_CASSIUS: Capitulo = {
       desafio: 'esconder-livros',
       antes: [
         { quem: 'livia', texto: 'As faíscas estão chegando nas estantes do salão!', emocao: 'medo', jeito: 'grito' },
-        { quem: 'cassius', texto: 'Toque nos livros para levá-los ao alçapão. Os tomos grandes são pesados: dois toques.' },
-        { quem: 'cassius', texto: 'O fogo sobe de baixo. Livro tremendo vai queimar. E nada de tocar nas brasas!' },
+        { quem: 'cassius', texto: 'Toque num livro e eu subo a escada com ele até o alçapão. Os três dourados não podem queimar!' },
+        { quem: 'cassius', texto: 'O fogo sobe de baixo, então os de baixo primeiro. Viu um ponto piscando? É brasa: fique longe.' },
       ],
     },
     {

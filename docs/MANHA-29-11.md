@@ -628,3 +628,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - "SUA VEZ EM 2... 1...": a linha branca corre pela régua e você martela igual, quando ela passa nas bolinhas (botão MARTELAR, ou tocar em qualquer lugar da forja).
 - Igual: um amassado da armadura some ("RETO!"). Faltou ou sobrou martelada: "TORTO!", e o Brutus repete. São 6 frases, cada uma mais enrolada; o CALOR (4 foguinhos) é quantas vezes dá para errar.
 - Teclado: espaço ou J.
+
+## Minigames, lote 4j: a Corrente de Livros (esconder os livros, Cap. 1)
+
+- Uma estante de 5 prateleiras com escada de correr. Toque num livro: o Cassius desce a escada, pega e sobe até o alçapão, onde a Lívia recebe. Um livro por vez.
+- O fogo sobe de baixo, uma prateleira a cada 10 segundos (livro tremendo = vai queimar). Por isso a ordem importa: quem começa pelos de cima perde os de baixo.
+- 3 LIVROS DOURADOS (brilham): se um queimar, perdeu. Os TOMOS (grandes) deixam o Cassius lento na subida. Precisa salvar 12 de 16.
+- BRASAS: um ponto da estante pisca e logo cai brasa ali. Se o Cassius estiver ali, perde um coração (3 corações) e o livro cai.
+- As duas falas do Cassius antes do minigame mudaram (rascunho).

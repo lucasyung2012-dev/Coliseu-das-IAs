@@ -22,7 +22,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | remar | cap 2, porão | 4 | não é ritmo, mesmo som dos dois lados | FEITO (lote 4g): O Tambor do Feitor, ritmo de 2 pistas, TUM grave e TÁ agudo |
 | saltos | caps 2 e 4 | 4 | mesmo pulo 10 vezes numa barra | FEITO (lote 4h): Os Saltos do Helios, arco de lado, câmera andando, vento e lanterna |
 | forja | cap 3, Ludus | 4 | sem ritmo, 2 bigornas | FEITO (lote 4i): Martelo a Dois, o Brutus martela um ritmo e você responde igual |
-| esconder-livros | cap 1, biblioteca | 4 | ganha tocando qualquer coisa | Corrente de Livros: escada, 3 livros dourados, fogo subindo |
+| esconder-livros | cap 1, biblioteca | 4 | ganha tocando qualquer coisa | FEITO (lote 4j): Corrente de Livros: escada, 3 livros dourados, fogo subindo |
 | armadilhas | cap 5, arena | 5 | no celular as placas ficam atrás dos botões | Dança dos Espetos: piso 4x3, padrões no canto da plateia |
 | revezamento | cap 6, pátio | 5 | minimapa cobria os botões de troca | as 3 trancas viram as 3 fases; objetos com formato |
 | proteger | cap 4, Fórum | 6 | você não é o Cassius | Escudo da Tribuna: mover o escudo, ondas por pergunta |
