@@ -355,3 +355,36 @@ O Lucas testou o Fórum e achou que estava grande, vazio e confuso. Arrumado ant
   - um caminho de terra leva ao templo;
   - tem fonte, banco, ciprestes e o pinheiro velho.
 - **Profundidade:** as beiradas dos prédios ficaram mais escuras, os arcos da Basílica ficaram alinhados com a porta e o portão passa por cima do boneco.
+
+## A Roma nova: Lote 3, a Subura (04/12/2026)
+
+O bairro apertado do morro, ao norte da Via Sacra. Já foi feito do jeito novo: tudo junto, ninguém passa por trás dos prédios e toda porta é de verdade.
+
+- **Como chega:** pelo Argileto, a rua que sobe da Via Sacra (a barricada foi para mais longe, depois do Argileto).
+- **Três ruas e becos:**
+  - a rua de cima, a rua grande (com a fonte do leão sem nariz) e a rua de baixo;
+  - becos de terra ligam uma rua na outra, com varais atravessados;
+  - um canto com o altarzinho da esquina.
+- **24 prédios, cada um com a sua cara:**
+  - ínsulas mais altas, com sacada (a dos pombos, a rachada escorada por uma viga, a das flores, a remendada, a escura de janelas pregadas, a dos varais);
+  - lojas e oficinas: lavanderia, sapataria, ferraria, padaria, oleiro, barbearia, banhos, tecelão, pombal, comida de rua, ervanária, escola fechada, carpintaria e estábulo.
+- **Dá para entrar em quatro:**
+  - a Taverna do Caneco Torto (banco para esperar a noite);
+  - a casa da Lívia (a estante escondida);
+  - a oficina do Fio (os canos que tocam);
+  - o Cofre do Cobrador (sala própria, com baús, sacos de moeda e o livro de contas).
+- **As casas trancadas:** cada uma diz o seu motivo, e nenhum se repete.
+- **Os telhados:**
+  - sobe pela escada de mão da lavanderia ou pela escada da sapataria;
+  - uma tábua passa por cima do beco, de um telhado para o outro;
+  - o Nico, um menino, corre lá em cima.
+- **O esgoto:**
+  - três bueiros descem para baixo;
+  - lá estão a música riscada na parede (ECO) e o barulho de moeda embaixo do cofre.
+- **As pessoas:** mais 14, cada uma com nome e falas próprias (todas são rascunho).
+- **No celular:** roda a 60 quadros por segundo.
+- **Testes novos:**
+  - do começo dá para chegar andando em toda pessoa e em toda porta;
+  - pelos telhados, uma escada leva até a outra;
+  - o cofre tem entrada e saída;
+  - cada casa trancada tem o seu motivo.

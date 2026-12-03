@@ -81,7 +81,29 @@ export type JeitoPredio =
   | 'tinturaria' // a tinturaria: tinas de cor e panos tingidos pendurados
   | 'oleiro' // o oleiro: vasos e ânforas na calçada
   | 'barbeiro' // o barbeiro: uma cadeira na porta e uma navalha pintada na placa
-  | 'tecelao'; // o tecelão: panos coloridos secando na janela
+  | 'tecelao' // o tecelão: panos coloridos secando na janela
+  // a Subura (Lote 3): cada casa do bairro com a sua cara
+  | 'insula-pombos' // o prédio de apartamentos com pombos em todas as janelas
+  | 'lavanderia' // a lavanderia: tinas, vapor e lençóis
+  | 'insula-rachada' // o prédio rachado, escorado com vigas
+  | 'sapataria' // sandálias penduradas e a forma de madeira na placa
+  | 'taverna' // a Taverna do Caneco Torto
+  | 'ferraria' // a forja com fagulhas saindo da chaminé
+  | 'insula-flores' // o prédio com vasos em todas as sacadas
+  | 'padaria' // o forno, os pães na janela e a fumaça cheirosa
+  | 'casa-livia' // a casa da Lívia: simples, com uma janela sempre com luz
+  | 'cofre' // o Cofre do Cobrador: pedra, grade de ferro e o olho do Censor na porta
+  | 'oficina-fio' // a oficina do Fio: canos, engrenagens e um cata-vento torto
+  | 'banhos' // os banhos baratos: vapor saindo pelas frestas
+  | 'insula-remendada' // o prédio remendado com tábuas de todas as cores
+  | 'insula-escura' // o prédio de janelas pregadas (ninguém mora mais)
+  | 'pombal' // a casinha de pombos-correio no telhado
+  | 'termopolio' // a comida de rua: o balcão com os potes no meio
+  | 'ervanaria' // as ervas penduradas secando de cabeça para baixo
+  | 'escola' // a escola fechada pela Lei
+  | 'insula-varais' // o prédio com varais de janela a janela
+  | 'carpintaria' // tábuas encostadas e serragem na porta
+  | 'estabulo'; // o estábulo das mulas, com feno saindo pela porta
 
 export interface Predio {
   id: string;
@@ -128,7 +150,9 @@ export interface Enfeite {
     | 'barricada' // a cerca de tábuas que fecha a rua (o resto de Roma está em obras)
     | 'vaso' // um vaso grande de pedra com planta
     | 'cartaz' // um cartaz colado no muro
-    | 'portao'; // o arco de trepadeira em cima do portão do jardim
+    | 'portao' // o arco de trepadeira em cima do portão do jardim
+    | 'altar-esquina' // o altarzinho dos deuses da esquina, com velas e flores
+    | 'lixo'; // um monte de lixo e caixotes quebrados
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -169,7 +193,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao';
+  estilo: 'senado' | 'porao' | 'cofre';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -178,7 +202,7 @@ export interface SalaRoma {
   /** Onde você aparece ao entrar (na frente da saída). */
   entrada: [number, number];
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
-  moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' }[];
+  moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas' }[];
 }
 
 export interface Roma {
@@ -190,7 +214,7 @@ export interface Roma {
   passagens: Passagem[];
   salas: Record<string, SalaRoma>;
   /** Os móveis de dentro das casas (cada um desenhado do seu jeito). */
-  moveis: { x: number; y: number; tipo: 'barril' | 'mesa' | 'balcao' | 'banco' | 'mesa-cambio' | 'coluna-interna' | 'altar' | 'estatua-maos' }[];
+  moveis: { x: number; y: number; tipo: 'barril' | 'mesa' | 'balcao' | 'banco' | 'mesa-cambio' | 'coluna-interna' | 'altar' | 'estatua-maos' | 'estante' | 'cama' | 'escrivaninha' | 'mesa-oficina' | 'canos' }[];
   /** Os bancos e a beira da fonte: sentar e esperar. */
   descansos: Descanso[];
   inicio: [number, number];

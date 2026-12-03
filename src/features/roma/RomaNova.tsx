@@ -428,7 +428,7 @@ export default function RomaNova() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum e a Via Sacra</p>
+      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum, a Via Sacra e a Subura</p>
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           <div className="absolute left-0 top-0" style={{ width: `${(w / VISIVEL) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>

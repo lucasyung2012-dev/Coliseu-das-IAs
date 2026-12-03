@@ -4,6 +4,7 @@ import {
   pertoRoma, sairDaSala, solido, topoDe, type EstadoRoma,
 } from '@/game/roma/romaNova';
 import { criarRoma } from '@/game/roma/criarRoma';
+import { SUBURA } from '@/game/roma/subura';
 
 /** A Roma nova (03/12/2026): o motor do mapa aberto (Lote 1) com o Fórum e a Via Sacra (Lote 2). */
 const ro = criarRoma();
@@ -56,8 +57,8 @@ describe('a Roma nova: o motor', () => {
     s = anda(em(s, 90, 88), { baixo: true }, 20);
     expect(s.y).toBeLessThan(90);
     // a barricada fecha a Via Sacra
-    s = anda(em(s, 152, 68), { dir: true }, 40);
-    expect(s.x).toBeLessThan(157);
+    s = anda(em(s, 152, 68), { dir: true }, 60);
+    expect(s.x).toBeLessThan(160);
   });
 
   it('ninguém passa por trás dos prédios (antes parecia que o gladiador subia no telhado)', () => {
@@ -150,6 +151,70 @@ describe('a Roma nova: o motor', () => {
     expect(s.x).toBeLessThan(91);
     expect(s.x).toBeGreaterThan(90);
     expect(ladrilho(ro, 'telhado', 100, 70)).toBe(0);
+  });
+
+  // ------------------------------------------------------------ a Subura (Lote 3)
+  /** Todos os quadradinhos aonde dá para chegar andando, a partir de um ponto (sem passar por parede). */
+  const alcance = (andar: EstadoRoma['andar'], x0: number, y0: number) => {
+    const visto = new Set<number>([y0 * LARGURA + x0]);
+    const fila = [[x0, y0]];
+    while (fila.length) {
+      const [x, y] = fila.pop()!;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x! + dx!;
+        const ny = y! + dy!;
+        const k = ny * LARGURA + nx;
+        if (visto.has(k) || solido(ro, andar, nx + 0.5, ny + 0.5)) continue;
+        visto.add(k);
+        fila.push([nx, ny]);
+      }
+    }
+    return (x: number, y: number) => visto.has(y * LARGURA + x);
+  };
+
+  it('a Subura: do começo dá para chegar andando em toda pessoa e em toda porta (subindo pelo Argileto)', () => {
+    const chega = alcance('rua', ro.inicio[0], ro.inicio[1]);
+    for (const p of ro.pessoas.filter((k) => k.andar === 'rua')) for (const [x, y] of p.rota) expect(chega(x, y), `${p.id} em ${x},${y}`).toBe(true);
+    for (const p of ro.predios) expect(chega(p.porta!, baseDe(p)), `porta de ${p.id}`).toBe(true);
+    for (const c of ro.coisas.filter((k) => k.andar === 'rua')) {
+      const perto = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => chega(c.x + dx!, c.y + dy!));
+      expect(perto, c.id).toBe(true);
+    }
+    // anda de verdade: sai da Via Sacra, sobe o Argileto e chega na rua de baixo da Subura
+    const s = anda(em(novaRoma(vazia), 158, 62), { cima: true }, 120, vazia);
+    expect(s.y).toBeLessThan(54);
+  });
+
+  it('a Subura: pelos telhados, a escada da sapataria leva até a escada de mão da lavanderia (pela tábua)', () => {
+    const sapataria = ro.passagens.find((g) => g.id === 'escada-sapataria')!;
+    const lavanderia = ro.passagens.find((g) => g.id === 'escada-mao-lavanderia')!;
+    const chega = alcance('telhado', sapataria.b.x, sapataria.b.y);
+    expect(chega(lavanderia.b.x, lavanderia.b.y)).toBe(true);
+    expect(chega(132, 18)).toBe(true); // o telhado da Ínsula dos Pombos, do outro lado do beco
+    expect(ladrilho(ro, 'telhado', 145, 18)).not.toBe(0); // a tábua
+    for (const [x, y] of ro.pessoas.find((p) => p.id === 'nico')!.rota) expect(chega(x, y), `nico ${x},${y}`).toBe(true);
+    // a taverna não é de pisar: o telhado acaba antes dela
+    expect(chega(165, 20)).toBe(false);
+  });
+
+  it('a Subura: no cofre do Cobrador entra na sala própria, o Cobrador está lá, e sai pela porta', () => {
+    const cofre = ro.predios.find((p) => p.id === 'cofre')!;
+    let s: EstadoRoma = { ...em(novaRoma(vazia), cofre.porta!, baseDe(cofre)), dir: 'cima' };
+    expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
+    s = entrarNaSala(ro, s, cofre);
+    expect(s.andar).toBe('sala:cofre');
+    expect(ro.pessoas.some((p) => p.andar === 'sala:cofre')).toBe(true);
+    s = anda(s, { baixo: true }, 10, vazia);
+    expect(naSaida(ro, s)).toBe(true);
+    expect(sairDaSala(ro, s).andar).toBe('rua');
+  });
+
+  it('a Subura: as casas trancadas dizem cada uma o seu motivo (nenhum repetido)', () => {
+    const motivos = SUBURA.filter((p) => p.tipo === 'casa').map((p) => p.fechada);
+    expect(motivos.length).toBeGreaterThan(15);
+    for (const m of motivos) expect(m?.length).toBeGreaterThan(10);
+    const todos = ro.predios.filter((p) => p.fechada).map((p) => p.fechada);
+    expect(new Set(todos).size).toBe(todos.length);
   });
 
   it('só os pedaços perto da tela são desenhados', () => {
