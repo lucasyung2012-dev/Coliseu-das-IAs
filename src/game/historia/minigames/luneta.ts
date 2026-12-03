@@ -222,7 +222,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const vy = ent.dy * VEL * dt + ent.ay;
   j.cx = prender(j.cx + vx, LENTE * 0.4, LARGURA - LENTE * 0.4);
   j.cy = prender(j.cy + vy, LENTE * 0.4, ALTURA - LENTE * 0.6);
-  const mexendo = Math.hypot(vx, vy) / Math.max(dt, 1e-3) > 12;
+  // conta o quanto a lente andou de verdade (empurrar contra a borda do céu não é mexer)
+  const mexendo = Math.hypot(j.cx - j0.cx, j.cy - j0.cy) / Math.max(dt, 1e-3) > 12;
 
   const g = enquadrado(j);
   // só foca o que é da vez (a certa ou uma parecida dela) e ainda não foi revelado

@@ -26,7 +26,7 @@ export const RAIO = 2.2;
 export const VEL = 22;
 export const MEIO_FACHO = 12; // graus
 export const ESTATUA = 0.8; // segundos parado na luz até ser visto
-export const ANDANDO = 0.25; // segundos andando na luz até ser visto
+export const ANDANDO = 0.45; // segundos andando na luz até ser visto
 export const ESQUECE = 0.35; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
 export const AVISO = 1.5; // a lâmpada pisca antes de o facho ficar perigoso
@@ -157,17 +157,17 @@ function programa(n: number, r: R): Segmento[] {
     if (n === 0) {
       // um braço: gira depressa e, de vez em quando, procura
       out.push({ dur: 3.5 + r() * 2, vel: lado * (55 + r() * 10) });
-      out.push({ dur: 2.6, vel: 20, procura: true });
+      out.push({ dur: 3.2, vel: 30, procura: true });
     } else if (n === 1) {
       // dois braços: procura ou volta
       out.push({ dur: 2.8 + r() * 1.8, vel: lado * (55 + r() * 12) });
-      if (r() < 0.6) out.push({ dur: 2.6, vel: 22, procura: true });
+      if (r() < 0.6) out.push({ dur: 3.2, vel: 32, procura: true });
       else lado = -lado;
     } else {
       // dois braços que também PARAM
       out.push({ dur: 2.6 + r() * 1.6, vel: lado * (58 + r() * 14) });
       const q = r();
-      if (q < 0.45) out.push({ dur: 2.6, vel: 24, procura: true });
+      if (q < 0.45) out.push({ dur: 3.2, vel: 34, procura: true });
       else if (q < 0.75) out.push({ dur: 1.6 + r() * 0.6, vel: 0 });
       else lado = -lado;
     }

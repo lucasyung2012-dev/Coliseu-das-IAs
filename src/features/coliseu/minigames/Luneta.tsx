@@ -11,6 +11,7 @@ import {
   LARGURA,
   LENTE,
   LINHAS,
+  multaDa,
   NOMES,
   novoJogo,
   nuvemX,
@@ -215,8 +216,32 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
     }
   g.globalAlpha = 1;
   if (fundo) g.drawImage(fundo, ox - MARGEM, oy - MARGEM);
+  // focou uma parecida: a noite pula (um clarão de madrugada passa pela lente)
+  const falsa = j.avisos.find((a) => a.tipo === 'falsa' && j.t - a.t < 1.2);
+  if (falsa) {
+    const f = (j.t - falsa.t) / 1.2;
+    g.globalAlpha = 0.45 * (1 - f);
+    g.fillStyle = '#ff8a3a';
+    g.fillRect(lx - R, ly - R + Math.round(f * 2 * R), 2 * R + 1, 2 * R + 1);
+    g.globalAlpha = 1;
+  }
+  // o grupo mais perto do centro é o que está na lente: ele fica aceso e ganha cantoneiras (o "quadro" do grupo);
+  // os vizinhos que aparecem na borda ficam apagados, para não misturar as formas
+  let perto: (typeof j.ceu.grupos)[number] | null = null;
+  for (const gr of j.ceu.grupos) if (Math.hypot(gr.x - j.cx, gr.y - j.cy) < 18 && (!perto || Math.hypot(gr.x - j.cx, gr.y - j.cy) < Math.hypot(perto.x - j.cx, perto.y - j.cy))) perto = gr;
+  if (perto) {
+    const bx = Math.round(perto.x) + ox;
+    const by = Math.round(perto.y) + oy;
+    const m = 15;
+    g.fillStyle = j.foco?.id === perto.id ? '#ffe08a' : '#6a6040';
+    for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
+      g.fillRect(bx + sx * m - (sx > 0 ? 3 : 0), by + sy * m, 4, 1);
+      g.fillRect(bx + sx * m, by + sy * m - (sy > 0 ? 3 : 0), 1, 4);
+    }
+  }
   // os grupos: estrela em cruz; as achadas douradas com as linhas; as falsas reveladas apagadas e riscadas
   for (const gr of j.ceu.grupos) {
+    const vizinho = perto !== null && gr !== perto;
     const es = estrelas(gr).map(([x, y]) => [Math.round(x) + ox, Math.round(y) + oy] as [number, number]);
     const achado = !gr.falsa && gr.de < j.achados;
     const falsa = j.falsasVistas.includes(gr.id);
@@ -227,7 +252,9 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
       for (const [a, b] of LINHAS[gr.de]!) linha(g, es[a]![0], es[a]![1], es[b]![0], es[b]![1]);
     }
     const aceso = focando > 0 ? (Math.floor(j.t * 8) % 2 ? '#fff6c0' : '#ffffff') : '#ffffff';
-    for (const [x, y] of es) estrela(x, y, achado ? '#fff0b0' : falsa ? '#6a3a3a' : aceso, achado ? '#f2c14e' : falsa ? null : focando > 0 ? '#d8c88a' : '#8aa0e8');
+    for (const [x, y] of es)
+      if (vizinho && !achado) estrela(x, y, falsa ? '#4a2a2a' : '#7a84b8', null);
+      else estrela(x, y, achado ? '#fff0b0' : falsa ? '#6a3a3a' : aceso, achado ? '#f2c14e' : falsa ? null : focando > 0 ? '#d8c88a' : '#8aa0e8');
     if (falsa) {
       g.fillStyle = '#c83a2a';
       const x = Math.round(gr.x) + ox;
@@ -238,8 +265,9 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
       }
     }
   }
-  // as nuvens: elipses em degraus (duas cores)
+  // as nuvens: elipses em degraus (duas cores). O céu vai fechando: cada constelação achada traz mais uma
   for (const n of j.ceu.nuvens) {
+    if (n.de > j.achados) continue;
     const nx = Math.round(nuvemX(n, j.t)) + ox;
     const ny = Math.round(n.y) + oy;
     for (let y = -Math.ceil(n.ry); y <= Math.ceil(n.ry); y++) {
@@ -248,12 +276,12 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
       g.fillRect(nx - w, ny + y, 2 * w + 1, 1);
     }
   }
-  // a mira: quatro tracinhos
-  g.fillStyle = 'rgba(255,224,138,0.35)';
-  g.fillRect(lx - 4, ly, 3, 1);
-  g.fillRect(lx + 2, ly, 3, 1);
-  g.fillRect(lx, ly - 4, 1, 3);
-  g.fillRect(lx, ly + 2, 1, 3);
+  // a mira: quatro tracinhos na borda da lente (longe das estrelas do meio)
+  g.fillStyle = 'rgba(255,224,138,0.45)';
+  g.fillRect(lx - R + 1, ly, 4, 1);
+  g.fillRect(lx + R - 4, ly, 4, 1);
+  g.fillRect(lx, ly - R + 1, 1, 4);
+  g.fillRect(lx, ly + R - 4, 1, 4);
   g.restore();
 
   // ---- o tubo de latão e o foco enchendo (em volta, pixel por pixel) ----
@@ -448,11 +476,11 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   const larguraLivre = tela.w - coluna;
   const topo = toque ? 44 : 10;
   // a lente ocupa a altura da tela (só a borda de latão pode passar embaixo da faixa do título)
-  const P = Math.max(2, Math.floor(Math.min(larguraLivre * 0.75, tela.h - 6) / (2 * LENTE + 9))); // pixels de tela por pixel do céu
+  const P = Math.max(2, Math.floor(Math.min(larguraLivre * 0.75, tela.h - topo - 4) / (2 * LENTE + 9))); // pixels de tela por pixel do céu
   const W = Math.ceil(tela.w / P);
   const H = Math.ceil(tela.h / P);
   const lx = Math.round((coluna + larguraLivre / 2) / P);
-  const ly = Math.round(Math.min((topo + (tela.h - topo) / 2) / P, (tela.h - 3) / P - LENTE - 4.5));
+  const ly = Math.round(Math.max((topo + 2) / P + LENTE + 4.5, Math.min((topo + (tela.h - topo) / 2) / P, (tela.h - 3) / P - LENTE - 4.5)));
   const pedirDica = () => {
     if (jogoRef.current.t - dica < 6) return;
     setDica(jogoRef.current.t);

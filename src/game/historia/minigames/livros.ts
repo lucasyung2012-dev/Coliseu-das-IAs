@@ -84,7 +84,7 @@ export function montar(semente: number): Estante {
   const escolhido = alto[Math.floor(rnd() * alto.length)] ?? livros.filter((l) => l.r >= 3)[0]!;
   escolhido.tipo = 'ouro';
   for (let n = 0; n < 2; n++) {
-    const resto = livros.filter((l) => l.tipo !== 'ouro' && l.r >= 1 && l.r <= 2 && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
+    const resto = livros.filter((l) => l.tipo !== 'ouro' && l.r <= 2 && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
     resto[Math.floor(rnd() * resto.length)]!.tipo = 'ouro';
   }
   livros.sort((a, b) => a.r - b.r || a.c - b.c).forEach((l, id) => (l.id = id));
@@ -92,16 +92,14 @@ export function montar(semente: number): Estante {
   const mira: boolean[] = [];
   for (let t = FASE2 + 0.5 + rnd() * 1.5; t < 120; t += t < FASE3 ? 3.8 + rnd() * 1.2 : 3.0 + rnd() * 0.8) {
     brasas.push(t);
-    mira.push(rnd() < (t < FASE3 ? 0.6 : 0.75));
+    mira.push(rnd() < (t < FASE3 ? 0.75 : 0.9));
   }
   return { livros, ritmo: ritmos, brasas, mira, meta: livros.length - FALTA_PERMITIDA };
 }
 
 /** Até onde o fogo chegou numa coluna (em prateleiras). */
 export const fogoNa = (e: Estante, col: number, t: number) => (avanco(t) / POR_PRATELEIRA) * e.ritmo[col]! - 0.3;
-/** O dourado tem capa de couro grosso: aguenta o fogo um pouco mais. */
-export const RESISTE_OURO = 0.4;
-const limite = (l: Livro) => l.r + 0.35 + (l.tipo === 'ouro' ? RESISTE_OURO : 0);
+const limite = (l: Livro) => l.r + 0.35;
 export const queimada = (e: Estante, l: Livro, t: number) => fogoNa(e, colunaDe(l.c), t) >= limite(l);
 export const tremendo = (e: Estante, l: Livro, t: number) => !queimada(e, l, t) && fogoNa(e, colunaDe(l.c), t) >= l.r - 0.45;
 /** Quando o livro queima (segundos). */

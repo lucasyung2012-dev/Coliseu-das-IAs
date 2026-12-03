@@ -247,7 +247,7 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
     const cruzes = caminho
       .map(([x, y], i) => [x, y, i] as const)
       .filter(([x, y, i]) => i > 6 && i < caminho.length - 6 && grau(x, y) >= 3 && penas.some((p) => p.ramo !== undefined && Math.abs(p.x - x) + Math.abs(p.y - y) === 1));
-    const quantas = numero === 2 ? 1 : 2;
+    const quantas = 1;
     let ultimo = -99;
     for (const [, , i] of cruzes) {
       if (rondas.length >= quantas || i - ultimo < 12) continue;
@@ -270,7 +270,7 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
       const [[x, y]] = cruz.splice(Math.floor(((q + 0.5) / quantas) * cruz.length), 1)[0]!;
       const ladrilhos: [number, number][] = [[x, y]];
       for (const [dx, dy] of VIZ) if (livre(x + dx, y + dy)) ladrilhos.push([x + dx, y + dy]);
-      luzes.push({ x, y, ladrilhos, periodo: 4.2 - numero * 0.3, defasagem: r() * 3 });
+      luzes.push({ x, y, ladrilhos, periodo: 5, defasagem: r() * 3 });
     }
   }
 
@@ -324,6 +324,8 @@ export const CUSTO_RATOS = 22;
 export const CUSTO_RONDA = 20;
 export const CUSTO_MORDIDA = 16;
 export const OLEO_TOCHA = 35;
+/** abaixo deste óleo (a luz fraca), o rato do 3º andar perde o medo e vem morder */
+export const OLEO_RATO = 40;
 
 export interface Jogo {
   andar: Andar;
@@ -534,9 +536,9 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
     const s = { ...j.seguidor };
     if (!s.ativo && j.t > 6) s.ativo = true;
     if (s.ativo && !j.empurrao) {
-      // (rodada 5) ele tem medo da luz: chega até a beira dela pelo rastro e espera ali. Só morde
-      // quem VOLTA pelo caminho em cima dele (recuar da ronda pelo corredor; o certo é a boca do beco).
-      const parada = Math.max(1.3, raioDaLuz(j.oleo) * 0.55);
+      // (rodada 5) ele tem medo da luz: com a lamparina forte, fica longe (lá atrás no rastro, só os
+      // olhos); com pouco óleo (luz fraca), ele chega e morde. Errar pena ou tomar ronda chama o rato.
+      const parada = j.oleo > OLEO_RATO ? 4.5 : 0;
       const falta = (j.rastro.length - 1 - s.i) * 0.25;
       let anda = Math.min(VELOCIDADE_RATO * dt, Math.max(0, falta - parada));
       while (anda > 0 && s.i < j.rastro.length - 1) {
@@ -553,17 +555,11 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
         }
       }
       const p = posicaoNoRastro(j.rastro, s.i);
-      // morde só quem voltou para trás dele no rastro (pisou onde ele já passou)
-      let atras = false;
-      for (let k = Math.max(0, Math.floor(s.i) - 10); k <= Math.floor(s.i) && !atras; k++) {
-        const q = j.rastro[k]!;
-        if (Math.hypot(q[0] - j.x, q[1] - j.y) < 0.4) atras = true;
-      }
-      if (j.t > j.imuneAte && atras && Math.hypot(p[0] - j.x, p[1] - j.y) < 1.2) {
+      if (j.t > j.imuneAte && Math.hypot(p[0] - j.x, p[1] - j.y) < 0.55) {
         gastar('mordida', CUSTO_MORDIDA);
         j.perda = { q: CUSTO_MORDIDA, t: j.t };
         // (rodada 4) ele foge para longe depois de morder: dá tempo de esperar uma ronda sem levar outra
-        s.i = Math.max(0, s.i - 24);
+        s.i = Math.max(0, s.i - 30);
         j.imuneAte = j.t + 2;
         avisar('mordida');
       }

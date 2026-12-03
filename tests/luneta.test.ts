@@ -76,7 +76,6 @@ describe('A Luneta', () => {
     const ts: number[] = [];
     for (let s = 1; s <= 40; s++) {
       const j = humano(s);
-      if (j.fim !== 'achou') console.log('perdeu', s, j.achados, j.falsasVistas.length, j.cx.toFixed(0), j.cy.toFixed(0), j.multa);
       if (j.fim === 'achou') {
         v++;
         ts.push(j.t);
@@ -85,7 +84,6 @@ describe('A Luneta', () => {
     expect(v).toBeGreaterThanOrEqual(32);
     // e leva um tempo razoável (nem 15 s, nem a noite toda)
     expect(Math.min(...ts)).toBeGreaterThan(20);
-    console.log("luneta humano", v, Math.round(Math.min(...ts)), Math.round(Math.max(...ts)));
   });
   it('as parecidas ficam mais sutis a cada constelação (a última é a mais difícil)', () => {
     for (let de = 1; de < ALVOS; de++) expect(DESVIO[de]![1]).toBeLessThanOrEqual(DESVIO[de - 1]![0]);
