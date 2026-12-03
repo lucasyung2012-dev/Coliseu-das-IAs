@@ -15,11 +15,11 @@
 export const VIDAS = 3;
 export const VEL = 1.8; // unidades por segundo (uma unidade = a largura de uma chaminé)
 export const LARG_FEIXE = 2.6;
-export const DUR_LUA = 64; // segundos da lua cruzar o céu
-export const AMANHECE = 64; // o céu começa a clarear
-export const DUR_NOITE = 80; // amanheceu: perdeu
-export const EXPOSTO_MAX = 0.28; // segundos na luz até ser visto
-export const INVULNERAVEL = 2.2;
+export const DUR_LUA = 82; // segundos da lua cruzar o céu
+export const AMANHECE = 86; // o céu começa a clarear
+export const DUR_NOITE = 102; // amanheceu: perdeu
+export const EXPOSTO_MAX = 0.35; // segundos na luz até ser visto
+export const INVULNERAVEL = 1.2;
 export const CHEGADA_NUVEM = 5; // segundos que a nuvem leva chegando até a lua
 export const OLHADA = 0.8; // a lanterna parada olhando, no meio da varrida
 
@@ -78,16 +78,16 @@ export function novoJogo(semente?: number): Jogo {
   const r = sorteador(s0);
   const chamines: Chamine[] = [];
   let x = 2.2;
-  while (x < 70) {
+  while (x < 60) {
     // no meio do caminho (lua alta) as chaminés ficam mais juntas: as sombras são curtas
-    const meio = x > 22 && x < 50;
+    const meio = x > 18 && x < 44;
     chamines.push({ x, w: 0.9 + r() * 0.35, h: 1.25 + r() * 1.0 });
     x += meio ? 3.0 + r() * 1.5 : 4.3 + r() * 2.0;
   }
   const fimX = x + 0.5;
   const nuvens: Nuvem[] = [];
   let tn = 18 + r() * 8;
-  while (tn < 58) {
+  while (tn < 66) {
     nuvens.push({ t0: tn, dur: 3 + r() * 1.6 });
     tn += 13 + r() * 9;
   }
@@ -154,7 +154,8 @@ function moverFeixe(j: Jogo, dt: number) {
     return;
   }
   if (f.pausa > 0) {
-    f.pausa -= dt;
+    // quem anda no claro chama atenção: a lanterna descansa menos
+    f.pausa -= dt * (j.andando && !escondido(j) ? 3 : 1);
     // longe demais do Helios, a lanterna não espera: vem atrás dele
     if (Math.abs(f.x - j.x) > 8.5) f.pausa = Math.min(f.pausa, 0.2);
     j.feixe = f;
@@ -182,7 +183,7 @@ function moverFeixe(j: Jogo, dt: number) {
   };
   // chegou do outro lado: descansa longe (e, mais adiante, às vezes volta na hora)
   const volta = ph === 2 && r() < 0.35;
-  f.pausa = volta ? 0.3 : [2.0, 1.5, 1.1][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
+  f.pausa = volta ? 0.4 : [2.4, 1.8, 1.3][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
   // a próxima varrida: passa por cima do Helios (de onde ele vai estar) e vai até o outro lado dele
   const lado = f.x > j.x ? -1 : 1;
   const dur = [2.4, 2.0, 1.7][ph]! * (0.9 + r() * 0.25);

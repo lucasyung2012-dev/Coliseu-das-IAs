@@ -831,7 +831,7 @@ export const CAP5_CASSIUS: Capitulo = {
       desafio: 'proteger',
       antes: [
         { quem: 'livia', texto: '"Pergunta número quatro: por que a gente tem medo de quem pensa diferente?"' },
-        { quem: 'cassius', texto: 'Tomates, pedras, tochas, barris... e flechas! Ninguém interrompe essa leitura.' },
+        { quem: 'cassius', texto: 'Tomate só suja. Pedra dói. Tocha queima a página! Se vierem juntos, o fogo primeiro.' },
       ],
       depois: [
         { quem: 'livia', texto: '"...e se o medo for só falta de conversa?" Página virada, Mestre Cass!' },
@@ -2247,7 +2247,7 @@ export const CAP3_OCTAVIUS: Capitulo = {
       antes: [
         { quem: 'brutus', texto: 'Bom dia, Tagarela! Primeiro treino: atravessar o pátio. Eu vou jogar barris e sacos de areia em você.' },
         { quem: 'octavius', texto: 'Isso é um treino ou uma vingança?' },
-        { quem: 'brutus', texto: 'Os dois. Barril no chão: PULA. Saco voando: ABAIXA. Vai!' },
+        { quem: 'brutus', texto: 'Os dois. E eu chuto areia junto: olha pra MIM. Agachei com barril: PULA. Braço pra cima: ABAIXA. Vai!' },
       ],
       depois: [
         { quem: 'brutus', texto: '...Hunf. Rápido mesmo. Mais rápido que a boca, até.' },

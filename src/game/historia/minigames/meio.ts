@@ -13,11 +13,11 @@
  *  - CORDA e REDE servem uma vez só (a primeira que pisar leva). A corda que o pesado arrebentou
  *    também acabou. O ÓLEO fica a onda inteira. A CATAPULTA de tábua é a única que você dispara
  *    na hora: derruba quem estiver em cima dela quando você toca; disparou no vazio, gastou.
- *  - Boneco que chega na muralha derruba um bloco do meio (são MURO = 2). Acabou o muro: perdeu.
+ *  - Boneco que chega na muralha derruba um bloco do meio (são MURO). Acabou o muro: perdeu.
  * As ondas são sorteadas a cada tentativa (semente opcional para os testes) e cada uma tem solução
  * com as armadilhas que vêm nela (a primeira traz uma corda a mais). A partir da segunda, o jeito
  * óbvio (uma armadilha que serve logo no começo de cada caminho) deixa passar alguém: é preciso ler
- * a ordem em que eles pisam. O muro aguenta um erro só.
+ * a ordem em que eles pisam. O muro aguenta dois erros.
  */
 
 export type TipoBoneco = 'palha' | 'pesado' | 'ligeiro';
@@ -25,7 +25,7 @@ export type TipoArmadilha = 'corda' | 'oleo' | 'rede' | 'catapulta';
 export const TIPOS_ARMADILHA: TipoArmadilha[] = ['corda', 'oleo', 'rede', 'catapulta'];
 export const COLS = 8;
 export const LINHAS = 3;
-export const MURO = 2;
+export const MURO = 3;
 export const ONDAS = 3;
 export const TEMPO_PLANO = [35, 35, 40];
 /** ladrilhos por segundo */
@@ -188,6 +188,12 @@ export function comecar(j: Jogo): Jogo {
   return { ...j, fase: 'anda', tFase: 0, avisos: [...j.avisos, { tipo: 'comecou', t: j.t }] };
 }
 
+/** A tábua da catapulta alcança quem está em cima dela ou chegando/saindo (meio ladrilho de folga). */
+export const FOLGA_CATAPULTA = 0.85;
+export function naCatapulta(b: Pick<Boneco, 's' | 'caminho'>, cat: Pick<Armadilha, 'c' | 'r'>): boolean {
+  return b.caminho.some((c, k) => c.c === cat.c && c.r === cat.r && Math.abs(b.s - (k + 1)) <= FOLGA_CATAPULTA);
+}
+
 export interface Entrada {
   disparar?: boolean;
 }
@@ -233,7 +239,7 @@ function andar(j: Jogo, dt: number, disparar: boolean) {
     if (cat) {
       cat.estado = 'usada';
       cat.em = j.tFase;
-      const alvos = j.bonecos.filter((b) => b.estado === 'anda' && ladrilho(b) >= 0 && b.caminho[ladrilho(b)]!.c === cat.c && b.caminho[ladrilho(b)]!.r === cat.r);
+      const alvos = j.bonecos.filter((b) => b.estado === 'anda' && naCatapulta(b, cat));
       for (const b of alvos) {
         b.estado = 'caiu';
         b.fimEm = j.tFase;
@@ -302,6 +308,15 @@ export function disparoNaHora(j: Jogo, alvo: number | null): boolean {
   if (!cat || !b || b.estado !== 'anda') return false;
   const k = ladrilho(b);
   return k >= 0 && b.caminho[k]!.c === cat.c && b.caminho[k]!.r === cat.r && b.s - (k + 1) > -0.1;
+}
+/** Disparo de gente: quando o alvo passa do meio da catapulta + um atraso (segundos; pode ser negativo, adiantado). */
+export function disparoComAtraso(j: Jogo, alvo: number | null, atraso: number): boolean {
+  if (alvo === null || j.fase !== 'anda') return false;
+  const cat = j.armadilhas.find((a) => a.tipo === 'catapulta' && a.estado === 'armada');
+  const b = j.bonecos.find((x) => x.id === alvo);
+  if (!cat || !b || b.estado !== 'anda') return false;
+  const k = b.caminho.findIndex((c) => c.c === cat.c && c.r === cat.r);
+  return k >= 0 && b.s >= k + 1 + atraso * VEL[b.tipo];
 }
 
 /** Joga uma onda inteira com um plano (para o sorteio e os testes): quantos bonecos passaram. */

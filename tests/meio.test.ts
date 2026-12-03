@@ -7,6 +7,9 @@ import {
   colocar,
   comecar,
   disparoNaHora,
+  disparoComAtraso,
+  DERRUBA,
+  type Onda,
   disparoObvio,
   novoJogo,
   passo,
@@ -34,7 +37,57 @@ function jogar(j: Jogo, planejar: (j: Jogo) => Plano[], disparo: (j: Jogo) => bo
 }
 const daOnda = (j: Jogo) => j.ondas[j.onda]!;
 
+/**
+ * Um jogador de verdade: olha os fantasmas e testa de cabeça alguns planos (sorteia quem leva o quê e onde,
+ * no máximo 200 ideias) até achar um que segura todo mundo; e dispara a catapulta com 0,2 s de erro.
+ */
+function planoPensado(o: Onda, r: () => number): { plano: Plano[]; alvo: number | null } {
+  const tipos = (Object.entries(o.kit) as [Plano['tipo'], number][]).flatMap(([t, n]) => Array.from({ length: n }, () => t));
+  for (let k = 0; k < 200; k++) {
+    const plano: Plano[] = [];
+    let alvo: number | null = null;
+    const mao = [...tipos];
+    for (const b of [...o.bonecos].sort(() => r() - 0.5)) {
+      const ok = mao.filter((t) => DERRUBA[t].includes(b.tipo));
+      if (!ok.length) continue;
+      const t = ok[Math.floor(r() * ok.length)]!;
+      const livres = b.caminho.filter((c) => !plano.some((p) => p.c === c.c && p.r === c.r));
+      const c = livres[Math.floor(r() * livres.length)]!;
+      mao.splice(mao.indexOf(t), 1);
+      plano.push({ tipo: t, c: c.c, r: c.r });
+      if (t === 'catapulta') alvo = b.id;
+    }
+    if (simularOnda(o, plano, (j) => disparoNaHora(j, alvo)) === 0) return { plano, alvo };
+  }
+  return { plano: o.solucao, alvo: o.alvoCatapulta };
+}
+
 describe('O meio da muralha', () => {
+  it('um jogador de verdade (pensa nos caminhos, erra o tempo da catapulta em até 0,2 s) ganha quase sempre de primeira', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 30; s++) {
+      let semente = s * 977;
+      const r = () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
+      let j = novoJogo(s);
+      let onda = -1;
+      let alvo: number | null = null;
+      let atraso = 0;
+      for (let k = 0; k < 30 * 400 && !j.fim; k++) {
+        if (j.fase === 'plano' && j.onda !== onda) {
+          onda = j.onda;
+          const p = planoPensado(daOnda(j), r);
+          alvo = p.alvo;
+          atraso = (r() - 0.5) * 0.4;
+          for (const x of p.plano) j = colocar(j, x.tipo, x.c, x.r);
+          j = comecar(j);
+        }
+        j = passo(j, { disparar: disparoComAtraso(j, alvo, atraso) }, DT);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(27);
+  });
+
   it('quem lê os caminhos e põe cada armadilha no lugar certo segura as 3 ondas (em qualquer sorteio)', () => {
     for (let s = 1; s <= 40; s++) {
       const j = jogar(novoJogo(s), (x) => daOnda(x).solucao, (x) => disparoNaHora(x, daOnda(x).alvoCatapulta));
@@ -57,10 +110,13 @@ describe('O meio da muralha', () => {
     expect(j.t).toBeGreaterThan(TEMPO_PLANO[0]!);
   });
 
-  it('o plano óbvio (uma armadilha que serve, logo no começo de cada caminho) não segura as 3 ondas', () => {
+  it('o plano óbvio (uma armadilha que serve, logo no começo de cada caminho) sempre deixa passar alguém', () => {
     let perdeu = 0;
-    for (let s = 1; s <= 30; s++) if (jogar(novoJogo(s), (x) => planoObvio(daOnda(x)), disparoObvio).fim === 'perdeu') perdeu++;
-    expect(perdeu).toBeGreaterThanOrEqual(27);
+    for (let s = 1; s <= 30; s++) {
+      const j = jogar(novoJogo(s), (x) => planoObvio(daOnda(x)), disparoObvio);
+      if (j.fim === 'perdeu' || j.muro < MURO) perdeu++;
+    }
+    expect(perdeu).toBeGreaterThanOrEqual(28);
     // e da segunda onda em diante, ele (quase) sempre deixa passar alguém
     let furos = 0;
     for (let s = 1; s <= 30; s++) for (const o of novoJogo(s).ondas.slice(1)) if (simularOnda(o, planoObvio(o), disparoObvio) > 0) furos++;

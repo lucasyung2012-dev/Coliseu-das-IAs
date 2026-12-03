@@ -299,9 +299,6 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   }, [etapa, pausado]);
 
   const j = jogo;
-  const z = zoom(j.x);
-  // dentro da câmera tudo é medido como se ela estivesse perto (escala 1); a câmera encolhe por fora
-  const sx = (x: number) => XOCT + (x - j.x) * ESC;
   const h = altura(j);
   const tropeca = j.t < j.tropecoAte;
   const pose = j.poseDe?.tipo ?? null;
@@ -309,90 +306,121 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   // dica só nas primeiras poses (nunca numa finta)
   const comDica = pose && j.jogadas <= 3 && j.poseDe?.trocaEm === null;
   const jogouHa = j.t - j.avisos.reduce((m, a) => (a.tipo === 'jogou' && a.t > m ? a.t : m), -99);
-  const chao = andou(j.x);
+  // o chão anda sob o Octavius na escala de perto
+  const chao = (j.x * LONGE) / FUNDO;
   const venceu = etapa === 'venceu';
+  const dBrutus = META + 5 - j.x;
+  const dica = dicaDaDerrota(j.erros[j.erros.length - 1]);
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          ATÉ O BRUTUS - {Math.max(0, Math.round(META - j.x))} m
-        </p>
-        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
-          {Array.from({ length: VIDAS }, (_, k) => (
-            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+            ATÉ O BRUTUS - {Math.max(0, Math.round(META - j.x))} m
+          </p>
+          <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
+            {Array.from({ length: VIDAS }, (_, k) => (
+              <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={tropeca && j.t - j.tropecoAte > -0.75 ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || venceu) && (
-          <div className="absolute inset-0 z-[5] overflow-hidden bg-black/10" style={{ containerType: 'size' }}>
-            {/* longe: a cerca do pátio, passando mais devagar (parece longe) */}
-            <div className="absolute inset-x-0" style={{ bottom: CHAO, height: '7cqw', backgroundImage: 'linear-gradient(#6a4426 0 0), linear-gradient(90deg, #5a3a20 0 1.2cqw, transparent 1.2cqw)', backgroundSize: '100% 0.8cqw, 9cqw 100%', backgroundRepeat: 'repeat-x', backgroundPosition: `0 35%, ${-chao * 0.45}cqw 0`, opacity: 0.85 }} />
-            {/* a areia do pátio passando (as marcas andam com o Octavius) */}
-            <div className="absolute inset-x-0 bottom-0" style={{ height: CHAO, background: '#c8a46a', backgroundImage: 'linear-gradient(90deg, transparent 0 90%, #b08a50 90% 100%), linear-gradient(90deg, transparent 0 40%, #9a7440 40% 52%, transparent 52%)', backgroundSize: `${6 * z}cqw 100%, ${4.5 * z}cqw 0.6cqw`, backgroundRepeat: 'repeat, repeat-x', backgroundPosition: `${-chao}cqw 0, ${-chao}cqw 35%` }} />
+          <div className="absolute inset-0 z-[5] overflow-hidden" style={{ containerType: 'size' }}>
+            {/* longe: a cerca do pátio com bonecos e cavaletes, passando mais devagar (parece longe) */}
+            <div className="absolute inset-x-0" style={{ bottom: CHAO, height: '6cqw', backgroundImage: 'linear-gradient(#6a4426 0 0), linear-gradient(90deg, #5a3a20 0 1.2cqw, transparent 1.2cqw)', backgroundSize: '100% 0.8cqw, 9cqw 100%', backgroundRepeat: 'repeat-x', backgroundPosition: `0 35%, ${-chao * 0.3}cqw 0`, opacity: 0.9 }} />
+            {FUNDO_PROPS.map((p, k) => {
+              const left = p.x * 3.2 - ((chao * 0.3) % (16 * 13 * 3.2)) + 4;
+              if (left < -8 || left > 108) return null;
+              return (
+                <span key={k} className="absolute -translate-x-1/2 opacity-80" style={{ left: `${left}cqw`, bottom: CHAO, width: `${p.w}cqw`, filter: 'brightness(0.8)' }}>
+                  <Sprite grade={p.g} paleta={PALETA_PATIO} />
+                </span>
+              );
+            })}
+            {/* a areia do pátio (as marcas andam com o Octavius) */}
+            <div className="absolute inset-x-0 bottom-0" style={{ height: CHAO, background: '#c8a46a', backgroundImage: 'linear-gradient(90deg, transparent 0 88%, #b8945a 88% 100%), linear-gradient(#b08a50 0 0)', backgroundSize: '7cqw 100%, 100% 0.5cqw', backgroundRepeat: 'repeat, no-repeat', backgroundPosition: `${-chao}cqw 0, 0 18%` }} />
+            {PEDRAS.map((p, k) => {
+              const left = (((p.x * 1.4 - chao) % 130) + 130) % 130 - 15;
+              return <span key={k} className="absolute block bg-[#8a6a3a]" style={{ left: `${left}cqw`, bottom: `calc(${CHAO} * ${(100 - p.y) / 100} - 1cqw)`, width: `${p.w}cqw`, height: `${p.w * 0.6}cqw`, boxShadow: `${p.w * 0.4}cqw ${-p.w * 0.3}cqw 0 #d8b880` }} />;
+            })}
             <span className="absolute inset-x-0 h-[0.6cqw] bg-[#8a6a3a]" style={{ bottom: CHAO }} />
-            {/* a câmera: aberta longe do Brutus, fechando conforme chega perto (tudo cresce) */}
-            <div className="absolute inset-0" style={{ transform: `scale(${z})`, transformOrigin: `${XOCT}cqw calc(100% - ${CHAO})` }}>
-              {/* perto: bonecos de treino, cavaletes e as estacas de 10 em 10 metros */}
-              {PROPS.map((p, k) => {
-                const left = sx(p.x);
-                if (left < -40 || left > 150) return null;
-                return (
-                  <span key={k} className="absolute -translate-x-1/2" style={{ left: `${left}cqw`, bottom: CHAO, width: `${p.w}cqw` }}>
-                    <Sprite grade={p.g} paleta={PALETA_PATIO} />
-                  </span>
-                );
-              })}
-              {/* a linha de chegada aos pés do Brutus */}
-              <span className="absolute w-[1cqw] bg-white/80" style={{ left: `${sx(META)}cqw`, bottom: `calc(${CHAO} - 3cqw)`, height: '3cqw' }} />
-              {/* o Brutus e a pose (ele segura o que vai jogar) */}
-              <div className="absolute -translate-x-1/2" style={{ left: `${sx(META + 6.5)}cqw`, bottom: CHAO, width: '11cqw' }}>
-                <div className={jogouHa < 0.25 || fintou ? 'tremer' : ''}>
-                  <Sprite grade={pose === 'saco' ? BRUTUS_SACO : pose === 'barril' ? BRUTUS_BARRIL : BRUTUS_PARADO} paleta={PALETA_POSE} espelhar />
-                </div>
-                {comDica && (
-                  <span className="absolute bottom-full left-1/2 mb-[4%] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded bg-black/80 px-1.5 py-0.5">
-                    <Icone nome={pose === 'barril' ? 'cima' : 'baixo'} className="w-4 sm:w-6" />
-                    <span className="font-pixel text-[9px] text-white sm:text-[11px]">{pose === 'barril' ? 'PULE' : 'ABAIXE'}</span>
-                  </span>
-                )}
+            {/* na linha da corrida: só as estacas de 20 em 20 m */}
+            {ESTACAS.map((x) => {
+              const d = x - j.x;
+              if (d < -12) return null;
+              return (
+                <span key={x} className="absolute -translate-x-1/2" style={{ left: `${sxd(d)}cqw`, bottom: CHAO, width: `${1.9 * tam(d)}cqw` }}>
+                  <Sprite grade={ESTACA} paleta={PALETA_PATIO} />
+                </span>
+              );
+            })}
+            {/* a linha de chegada aos pés do Brutus */}
+            <span className="absolute bg-white/85" style={{ left: `${sxd(META - j.x)}cqw`, bottom: `calc(${CHAO} - ${2.4 * tam(META - j.x)}cqw)`, height: `${2.4 * tam(META - j.x)}cqw`, width: `${0.9 * tam(META - j.x)}cqw` }} />
+            {/* o Brutus e a pose (ele segura o que vai jogar): pequeno lá no fundo, crescendo conforme chega perto */}
+            <div className="absolute -translate-x-1/2" style={{ left: `${sxd(dBrutus)}cqw`, bottom: CHAO, width: `${LARG_BRUTUS * tam(dBrutus)}cqw` }}>
+              <div className={jogouHa < 0.25 || fintou ? 'tremer' : ''}>
+                <Sprite grade={pose === 'saco' ? BRUTUS_SACO : pose === 'barril' ? BRUTUS_BARRIL : BRUTUS_PARADO} paleta={PALETA_POSE} espelhar />
               </div>
-              {/* o que vem voando ou rolando */}
-              {j.voando.map((v) => {
-                const rolou = (META + 3 - v.x) * 2.2;
-                return (
-                  <span key={v.id} className="absolute -translate-x-1/2" style={{ left: `${sx(v.x)}cqw`, bottom: v.tipo === 'barril' ? CHAO : `calc(${CHAO} + ${SACO_ALT * PX + (Math.floor(rolou) % 2) * PX}cqw)`, width: `${16 * PX}cqw` }}>
-                    {v.tipo === 'barril' ? <Sprite grade={BARRIL_QUADROS[Math.floor(rolou) % 4]!} paleta={PALETA_BARRIL} /> : <Sprite grade={SACO} paleta={PALETA_SACO} />}
+              {/* a areia que ele chuta quando joga */}
+              {jogouHa < 0.3 && (
+                <span className="absolute bottom-0 right-full block" style={{ width: '60%' }}>
+                  <Sprite grade={POEIRA_QUADROS[Math.floor(jogouHa * 10) % 3]!.slice(40)} paleta={PALETA_POEIRA} />
+                </span>
+              )}
+              {comDica && (
+                <span className="absolute bottom-full left-1/2 mb-[4%] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded bg-black/80 px-1.5 py-0.5">
+                  <Icone nome={pose === 'barril' ? 'cima' : 'baixo'} className="w-4 sm:w-6" />
+                  <span className="font-pixel text-[9px] text-white sm:text-[11px]">{pose === 'barril' ? 'PULE' : 'ABAIXE'}</span>
+                </span>
+              )}
+            </div>
+            {/* o que vem: uma nuvem de poeira da altura de um homem; a coisa só aparece colada no Octavius */}
+            {j.voando.map((v) => {
+              const d = v.x - j.x;
+              const e = tam(d);
+              const rolou = (META + 3 - v.x) * 2.2;
+              const viu = revelado(j, v);
+              return (
+                <div key={v.id} className="absolute" style={{ left: `${sxd(d)}cqw`, bottom: CHAO }}>
+                  {viu && (
+                    <span className="absolute -translate-x-1/2" style={{ bottom: v.tipo === 'barril' ? 0 : `${(SACO_ALT * PX + (Math.floor(rolou) % 2) * PX) * e}cqw`, width: `${16 * PX * e}cqw` }}>
+                      {v.tipo === 'barril' ? <Sprite grade={BARRIL_QUADROS[Math.floor(rolou) % 4]!} paleta={PALETA_BARRIL} /> : <Sprite grade={SACO} paleta={PALETA_SACO} />}
+                    </span>
+                  )}
+                  <span className="absolute bottom-[-0.5cqw] -translate-x-1/2" style={{ width: `${26 * PX * e}cqw`, opacity: viu ? 0.3 : 1 }}>
+                    <Sprite grade={POEIRA_QUADROS[Math.floor(j.t * 9 + v.id) % 3]!} paleta={PALETA_POEIRA} />
                   </span>
-                );
-              })}
-              {/* a sombra (pixel) e o Octavius */}
-              <span className="absolute -translate-x-1/2 bg-black/35" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${PX * 2}cqw)`, width: `${(22 - h * 8) * PX}cqw`, height: `${PX * 3}cqw` }} />
-              <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} + ${h * PX_POR_METRO * PX}cqw)`, width: `${LARG_OCT}cqw` }}>
-                <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '10deg' : h > 0 ? '-6deg' : undefined }}>
-                  <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
                 </div>
-                {j.abaixado && (
-                  <span className="absolute bottom-0 block" style={{ left: '-30%', width: `${PX * 8}cqw`, height: `${PX * 4}cqw` }}>
-                    <span className="absolute bottom-0 left-0 block bg-[#e8d0a0]/80" style={{ width: `${PX * 4}cqw`, height: `${PX * 2}cqw` }} />
-                    <span className="absolute left-[40%] top-0 block bg-[#e8d0a0]/60" style={{ width: `${PX * 2}cqw`, height: `${PX * 2}cqw` }} />
-                  </span>
-                )}
+              );
+            })}
+            {/* a sombra (pixel) e o Octavius */}
+            <span className="absolute -translate-x-1/2 bg-black/35" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${PX * 2}cqw)`, width: `${(22 - h * 8) * PX}cqw`, height: `${PX * 3}cqw` }} />
+            <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} + ${h * PX_POR_METRO * PX}cqw)`, width: `${LARG_OCT}cqw` }}>
+              <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '10deg' : h > 0 ? '-6deg' : undefined }}>
+                <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
               </div>
+              {j.abaixado && (
+                <span className="absolute bottom-0 block" style={{ left: '-30%', width: `${PX * 8}cqw`, height: `${PX * 4}cqw` }}>
+                  <span className="absolute bottom-0 left-0 block bg-[#e8d0a0]/80" style={{ width: `${PX * 4}cqw`, height: `${PX * 2}cqw` }} />
+                  <span className="absolute left-[40%] top-0 block bg-[#e8d0a0]/60" style={{ width: `${PX * 2}cqw`, height: `${PX * 2}cqw` }} />
+                </span>
+              )}
             </div>
             {venceu && <VitoriaTreino titulo="CHEGOU!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo="TROPEÇOU TRÊS VEZES"
-                linha="VALE A POSE FINAL: O BRUTUS FINGE."
+                linha={dica.linha}
                 desenho={
                   <div className="flex items-end gap-6">
                     {(['barril', 'saco'] as const).map((c) => (
-                      <div key={c} className="flex flex-col items-center gap-1">
+                      <div key={c} className={`flex flex-col items-center gap-1 ${c === dica.certa ? '' : 'opacity-35'}`}>
                         <div className="w-14 sm:w-20">
                           <Sprite grade={c === 'barril' ? BRUTUS_BARRIL : BRUTUS_SACO} paleta={PALETA_POSE} espelhar />
                         </div>

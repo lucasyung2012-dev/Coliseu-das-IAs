@@ -16,7 +16,7 @@ function segura(j: Jogo, c: number, l: number, t0: number, t1: number) {
 let PAUSA = 0;
 function planejar(j: Jogo): Dir | null {
   type No = { c: number; l: number; k: number; s: number; primeiro: Dir | 'esperar' | null };
-  const K = 36;
+  const K = PAUSA > 0 ? 50 : 36;
   const fila: No[] = [{ c: j.pos.c, l: j.pos.l, k: 0, s: Math.round(j.pisou / S), primeiro: null }];
   const visto = new Set<string>();
   let melhor: No = fila[0]!;
@@ -50,7 +50,7 @@ function planejar(j: Jogo): Dir | null {
       const chega = t + passos * S;
       // tem que poder ficar lá pelo menos um pouquinho
       if (!segura(j, n.c, n.l, t, t + PAUSA)) continue;
-      if (!segura(j, dd.para.c, dd.para.l, t + PAUSA + dur, chega + 0.05)) continue;
+      if (!segura(j, dd.para.c, dd.para.l, t + PAUSA + dur, chega + (PAUSA > 0 ? PAUSA + 0.4 : 0.05))) continue;
       fila.push({ c: dd.para.c, l: dd.para.l, k: n.k + passos, s: 0, primeiro: n.primeiro ?? d });
     }
   }
@@ -81,8 +81,10 @@ function reage(j: Jogo): Dir | null {
 }
 
 /** Decide, e só pula `pausa` segundos depois (o tempo de reação de gente). */
-function comPausa(pausa: number) {
+function comPausa(pausa: number, erros = 0, semente = 1) {
   let marcado: { d: Dir; em: number } | null = null;
+  let x = semente * 9301 + 49297;
+  const acaso = () => ((x = (x * 9301 + 49297) % 233280) / 233280);
   return (j: Jogo): Dir | null => {
     PAUSA = pausa;
     if (marcado) {
@@ -92,7 +94,8 @@ function comPausa(pausa: number) {
       return d;
     }
     const d = planejar(j);
-    if (d) marcado = { d, em: j.t + pausa };
+    // às vezes demora mais um pouco para decidir (gente se distrai)
+    if (d) marcado = { d, em: j.t + pausa + (acaso() < erros ? acaso() * 0.4 : 0) };
     return null;
   };
 }
@@ -105,6 +108,14 @@ function rodar(semente: number, bot: (j: Jogo) => Dir | null) {
   }
   return j;
 }
+
+it('stats', () => {
+  for (const [nome, bot] of [['humano', (s: number) => comPausa(0.5, 0.25, s)], ['gul', () => guloso], ['reage', () => reage]] as const) {
+    const r: string[] = [];
+    for (let s = 1; s <= 8; s++) { let j = novoJogo(s); const b = bot(s); const cs: string[] = []; for (let k = 0; k < 60 * 115 && !j.fim; k++) { const n = passo(j, !j.pulo && !j.caindo ? b(j) : null, DT); if (n.caindo && !j.caindo) cs.push(n.caindo.por[0] + n.caindo.onde.c + ':' + (tipoEm(j, n.caindo.onde.c, n.caindo.onde.l) ?? 'agua')[0]); j = n; } r.push(`${j.fim}:${Math.round(j.t)}[${cs}]`); }
+    console.log(nome, r.join(' '));
+  }
+});
 
 describe('As Pedras do Aqueduto', () => {
   it('quem olha as ondas, as pedras e a névoa chega do outro lado antes do sol (vários canais)', () => {
@@ -119,16 +130,16 @@ describe('As Pedras do Aqueduto', () => {
     expect(tempo / 10).toBeGreaterThan(10);
   });
 
-  it('dá para jogar no ritmo de gente (pensando um terço de segundo antes de cada pulo), e leva perto de um minuto', () => {
+  it('gente de verdade (meio segundo para reagir a cada pulo, e às vezes mais) ganha, em perto de um minuto', () => {
     let ganhou = 0;
     let tempo = 0;
     for (let s = 1; s <= 8; s++) {
-      const j = rodar(s, comPausa(0.35));
+      const j = rodar(s, comPausa(0.5, 0.25, s));
       if (j.fim === 'ganhou') ganhou++;
       tempo += j.t;
     }
     PAUSA = 0;
-    expect(ganhou).toBeGreaterThanOrEqual(6);
+    expect(ganhou).toBeGreaterThanOrEqual(7);
     expect(tempo / 8).toBeGreaterThan(25);
     expect(tempo / 8).toBeLessThan(90);
   });

@@ -63,7 +63,7 @@ describe('As Sombras das Chaminés', () => {
       const j = rodar(s, esperto, 9);
       expect(j.fim).toBe('ganhou');
       vidasPerdidas += VIDAS - j.vidas;
-      expect(j.t).toBeGreaterThan(40);
+      expect(j.t).toBeGreaterThan(30);
     }
     expect(vidasPerdidas).toBeLessThanOrEqual(2);
   });
@@ -89,8 +89,8 @@ describe('As Sombras das Chaminés', () => {
   it('a sombra anda com a lua: comprida para a frente, curta no alto, comprida para trás', () => {
     const c = { x: 10, w: 1, h: 2 };
     const [a0, b0] = sombra(c, 0);
-    const [a1, b1] = sombra(c, 32);
-    const [a2, b2] = sombra(c, 63);
+    const [a1, b1] = sombra(c, 37);
+    const [a2, b2] = sombra(c, 73);
     expect(b0 - 10).toBeGreaterThan(4);
     expect(b1 - a1).toBeLessThan(2);
     expect(10 - a2).toBeGreaterThan(4);

@@ -15,7 +15,8 @@
  *  - Bonecos diferentes: o de PALHA, o LIGEIRO (corre muito no escuro) e o PESADO (dois golpes).
  *  - Luz demais cansa o susto: depois de ACOSTUMA segundos no facho, o boneco volta a andar devagar
  *    (parar o facho num só não segura a faixa para sempre).
- *  - Boneco que chega na muralha derruba um bloco (são MURO). Acabou: perdeu.
+ *  - Boneco que chega na muralha derruba um bloco (são MURO). Acabou: perdeu. Cada fase começa com a
+ *    muralha remendada, e TENTAR DE NOVO volta para o começo da fase em que você estava.
  * Três fases, cada vez mais bonecos ao mesmo tempo e de lados diferentes. Cada tentativa sorteia de
  * novo os postes, de onde eles vêm e quem se esconde (semente opcional para os testes).
  * A largura do pátio acompanha a tela (passe `largura`); a velocidade acompanha a largura.
@@ -26,12 +27,12 @@ export const ALTURA = 100;
 export const LANTERNA = { x: 13, y: 60 };
 export const PORTAO_X = 26; // chegou aqui: bateu na muralha (o Helios fica em cima dela, com a lanterna)
 export const FAIXA: [number, number] = [24, 95]; // de cima a baixo do pátio escuro
-export const MEIO_FACHO = 7;
-export const GIRO = 100;
+export const MEIO_FACHO = 10;
+export const GIRO = 140;
 export const MIRA_MAX = 76;
 /** a luz chega até esta fração do pátio */
 export const ALCANCE = 0.55;
-export const TRAVA = 0.7; // segundos no facho até poder derrubar
+export const TRAVA = 0.5; // segundos no facho até poder derrubar
 export const RECARGA = 0.5;
 export const VOO = 0.12;
 export const CLARAO = 1.3;
@@ -40,10 +41,10 @@ export const OLEO_MAX = 2;
 export const MURO = 3;
 export const PAUSA_FASE = 1.6;
 /** luz demais: depois disso no facho, o boneco se acostuma e volta a andar (devagar) */
-export const ACOSTUMA = 2.4;
+export const ACOSTUMA = 3.2;
 export const VEL_ACOSTUMADO = 0.35;
 export const RAIO_TOQUE = 9;
-const VEL: Record<Tipo, number> = { palha: 40, ligeiro: 66, pesado: 30 };
+const VEL: Record<Tipo, number> = { palha: 22, ligeiro: 38, pesado: 17 };
 const VIDA: Record<Tipo, number> = { palha: 1, ligeiro: 1, pesado: 2 };
 
 export interface Poste {
@@ -212,13 +213,13 @@ const GRUPOS: { t: number; tipos: Tipo[]; esconde: number }[][] = [
   ],
   [
     { t: 0, tipos: ['palha', 'ligeiro'], esconde: 0.9 },
-    { t: 4, tipos: ['palha', 'palha', 'ligeiro'], esconde: 0.9 },
-    { t: 8, tipos: ['ligeiro', 'palha'], esconde: 0.9 },
+    { t: 4.5, tipos: ['palha', 'palha'], esconde: 0.9 },
+    { t: 9, tipos: ['ligeiro', 'palha', 'palha'], esconde: 0.9 },
   ],
   [
-    { t: 0, tipos: ['ligeiro', 'palha', 'pesado'], esconde: 0.9 },
-    { t: 5.2, tipos: ['ligeiro', 'palha', 'palha', 'ligeiro'], esconde: 0.9 },
-    { t: 10.5, tipos: ['pesado', 'ligeiro'], esconde: 0.9 },
+    { t: 0, tipos: ['ligeiro', 'palha'], esconde: 0.9 },
+    { t: 5, tipos: ['palha', 'pesado', 'ligeiro'], esconde: 0.9 },
+    { t: 11, tipos: ['ligeiro', 'palha', 'palha'], esconde: 0.9 },
   ],
 ];
 function moldes(fase: number, r: R): Molde[] {
@@ -289,6 +290,14 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), larg
     fim: null,
   };
 }
+/** Recomeça a fase em que estava (o TENTAR DE NOVO): outra fase sorteada do mesmo jeito, muralha inteira. */
+export function recomecarFase(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+  const novo = novoJogo(semente, j.W);
+  const f = j.fase;
+  const fase = novo.fases[f]!;
+  const fases = j.fases.map((x, k) => (k === f ? fase : x));
+  return { ...novo, fases, fase: f, bonecos: fase.bonecos.map((b) => ({ ...b })), postes: fase.postes, oleo: Math.min(OLEO_MAX, OLEO_INICIO + f), derrubados: j.fases.slice(0, f).reduce((s, x) => s + x.bonecos.length, 0) };
+}
 export const totalBonecos = (j: Pick<Jogo, 'fases'>) => j.fases.reduce((s, f) => s + f.bonecos.length, 0);
 
 // ---------- o passo ----------
@@ -334,6 +343,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       j.postes = j.fases[f]!.postes;
       j.golpes = [];
       j.oleo = Math.min(OLEO_MAX, j.oleo + 1);
+      j.muro = MURO; // cada fase é uma luta nova: o Brutus remenda a muralha
       j.avisos.push({ tipo: 'fase', t: j.t });
     }
     return j;

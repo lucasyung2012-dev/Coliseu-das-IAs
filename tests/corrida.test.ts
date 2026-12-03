@@ -77,7 +77,37 @@ const chuta = (): Bot => {
   };
 };
 
+/** Gente de verdade: vê a pose com 0,5 s de atraso, e erra um pouco o tempo do pulo e do abaixar. */
+const gente = (semente: number): Bot => {
+  let r = semente * 7919 + 1;
+  const sorte = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const poses: { t: number; n: number; tipo: Coisa }[] = [];
+  const mira = new Map<number, [number, number]>();
+  return (j) => {
+    if (j.poseDe) poses.push({ t: j.t, n: j.jogadas, tipo: j.poseDe.tipo });
+    let pular = false;
+    let abaixar = false;
+    for (const v of j.voando) {
+      // a última pose daquele arremesso que ela já tinha visto (0,5 s atrás)
+      const vista = poses.filter((p) => p.n === v.id && p.t <= j.t - 0.5).pop() ?? poses.filter((p) => p.n === v.id)[0];
+      if (!vista) continue;
+      if (!mira.has(v.id)) mira.set(v.id, [0.3 + (sorte() - 0.5) * 0.24, 0.45 + (sorte() - 0.5) * 0.2]);
+      const [quandoPula, quandoAbaixa] = mira.get(v.id)!;
+      const chega = falta(j, v);
+      if (vista.tipo === 'barril' && chega < quandoPula) pular = true;
+      if (vista.tipo === 'saco' && chega < quandoAbaixa) abaixar = true;
+    }
+    return { pular, abaixar };
+  };
+};
+
 describe('A Corrida do Pátio', () => {
+  it('gente atenta (reação de 0,5 s, errando um pouco) ganha na maioria das corridas', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) if (rodar(s, gente(s)).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeGreaterThanOrEqual(34);
+  });
+
   it('quem olha a pose final e a poeira chega no Brutus sem tropeçar, em várias corridas', () => {
     for (let s = 1; s <= 12; s++) {
       const j = rodar(s, atento);

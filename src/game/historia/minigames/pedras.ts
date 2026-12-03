@@ -26,7 +26,7 @@ export const VAO = [18, 19];
 export const PATAMAR = 20; // o bloco do arco do outro lado
 export const PULO = 0.3;
 export const PULO_VAO = 0.55;
-export const AFUNDA = 1.1; // segundos em cima até afundar
+export const AFUNDA = 2.0; // segundos em cima até afundar
 export const LARG_ONDA = 1.5; // colunas que a espuma cobre
 export const NEVOA_AVISO = 0.9;
 export const NEVOA_DUR = 1.0;
@@ -97,11 +97,13 @@ function gerarGrade(r: () => number): (Tipo | null)[][] {
     }
     // nunca a coluna toda de água
     if (col.every((x) => x === null)) col[Math.floor(r() * 3)] = 'baixa';
+    // o começo ensina: só pedra baixa e alta
+    if (c < 6) for (let l = 0; l < LINHAS; l++) if (col[l] === 'limo' || col[l] === 'afunda') col[l] = 'baixa';
     g.push(col);
   }
   // uma pedra alta a cada 2 ou 3 colunas (o lugar de esperar a onda), sem repetir a linha
   let ult = -1;
-  for (let c = 1; c < N; c += 2 + (r() < 0.5 ? 1 : 0)) {
+  for (let c = 1; c < N; c += 2) {
     if (g[c]![0] === 'arco' || g[c]![0] === null && VAO.includes(c)) continue;
     let l = Math.floor(r() * 3);
     if (l === ult) l = (l + 1) % 3;
@@ -130,8 +132,8 @@ function gerarOndas(r: () => number): Onda[] {
   let t = 2.5 + r();
   while (t < AMANHECER + 20) {
     const grande = r() < 0.5;
-    out.push({ t0: t, vel: 3.2 + r() * 1.0, grande });
-    t += 1.0 + r() * 1.3;
+    out.push({ t0: t, vel: 2.4 + r() * 0.7, grande });
+    t += 2.2 + r() * 1.4;
   }
   return out;
 }

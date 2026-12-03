@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { MURO, atrasDoPoste, mirar, novoJogo, passo, tempoAteMuro, totalBonecos, travado, type Entrada, type Jogo } from '@/game/historia/minigames/escuro';
+import { MURO, recomecarFase, atrasDoPoste, mirar, novoJogo, passo, tempoAteMuro, totalBonecos, travado, type Entrada, type Jogo } from '@/game/historia/minigames/escuro';
 
 const DT = 1 / 30;
 function jogar(j: Jogo, bot: (j: Jogo, k: number) => Entrada, max = 30 * 240): Jogo {
@@ -29,6 +29,24 @@ export function cuidadoso(j: Jogo): Entrada {
   return ent;
 }
 
+/** Um jogador de verdade: decide olhando a tela de 0,5 s atrás, mira com um errinho, às vezes se distrai. */
+export function humano(seed: number) {
+  let s = (seed * 7919) % 233280;
+  const r = () => (s = (s * 9301 + 49297) % 233280) / 233280;
+  const fila: Jogo[] = [];
+  let erro = 0;
+  return (j: Jogo): Entrada => {
+    fila.push(j);
+    if (fila.length < 16) return {};
+    const visto = fila.shift()!;
+    const e = cuidadoso(visto);
+    if (r() < 0.03) erro = (r() - 0.5) * 10;
+    const out: Entrada = { ...e };
+    if (typeof e.mira === 'number') out.mira = e.mira + erro;
+    return out;
+  };
+}
+
 describe('Bonecos no escuro', () => {
   it('quem cuida primeiro de quem chega antes (e acende o clarão na hora certa) segura a faixa, em qualquer sorteio e largura', () => {
     let inteiro = 0;
@@ -47,30 +65,41 @@ describe('Bonecos no escuro', () => {
     for (let s = 1; s <= 20; s++) if (jogar(novoJogo(s), (_j, k) => ({ mira: Math.sin(k / 9) * 70, golpe: 'auto' })).fim === 'perdeu') perdeu++;
     expect(perdeu).toBe(20);
   });
-  it('o guloso (sempre no mais perto da muralha, sem clarão) perde muito e quase nunca sai inteiro', () => {
-    let perdeu = 0;
-    let inteiro = 0;
+  it('um jogador de verdade (0,5 s de reação, mira com erro) ganha em até 3 tentativas (voltando para a fase em que estava)', () => {
+    let ok = 0;
     for (let s = 1; s <= 30; s++) {
-      const j = jogar(novoJogo(s), (j) => {
-        const b = ativos(j).sort((a, b) => a.x - b.x)[0];
-        return { mira: b ? mirar(b.x, b.y) : null, golpe: 'auto' };
-      });
-      if (j.fim === 'perdeu') perdeu++;
-      else if (j.muro === MURO) inteiro++;
+      let j = novoJogo(s, 150 + (s % 3) * 30);
+      let tent = 1;
+      let bot = humano(s);
+      for (let k = 0; k < 30 * 600 && j.fim !== 'ganhou'; k++) {
+        if (j.fim === 'perdeu') {
+          tent++;
+          j = recomecarFase(j, s * 100 + tent);
+          bot = humano(s + tent);
+        }
+        j = passo(j, bot(j), DT);
+      }
+      if (tent <= 3) ok++;
     }
-    expect(perdeu).toBeGreaterThanOrEqual(9);
-    expect(inteiro).toBeLessThanOrEqual(9);
+    expect(ok).toBeGreaterThanOrEqual(28);
   });
-  it('o clarão logo que dá (gastando o óleo à toa) quase nunca sai inteiro', () => {
-    let inteiro = 0;
-    for (let s = 1; s <= 30; s++) {
-      const j = jogar(novoJogo(s), (j) => {
-        const b = ativos(j).sort((a, b) => a.x - b.x)[0];
-        return { mira: b ? mirar(b.x, b.y) : null, golpe: 'auto', clarao: ativos(j).length > 0 };
-      });
-      if (j.muro === MURO) inteiro++;
+  it('tocar a esmo pelo pátio (e o clarão logo que dá) perde', () => {
+    let perdeu = 0;
+    for (let s = 1; s <= 20; s++) {
+      let semente = s * 31;
+      const r = () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
+      const j = jogar(novoJogo(s), (_j, k) => (k % 6 === 0 ? { mira: (r() - 0.5) * 150, golpe: { x: 30 + r() * 140, y: 25 + r() * 70 }, clarao: true } : {}));
+      if (j.fim === 'perdeu') perdeu++;
     }
-    expect(inteiro).toBeLessThanOrEqual(10);
+    expect(perdeu).toBeGreaterThanOrEqual(18);
+  });
+  it('recomeçar a fase volta com a muralha inteira, na mesma fase', () => {
+    let j = novoJogo(4);
+    for (let k = 0; k < 30 * 60 && j.fase === 0; k++) j = passo(j, cuidadoso(j), DT);
+    const r = recomecarFase({ ...j, muro: 0, fim: 'perdeu' }, 9);
+    expect(r.fase).toBe(j.fase);
+    expect(r.muro).toBe(MURO);
+    expect(r.fim).toBe(null);
   });
   it('cada tentativa sorteia outros postes e outros caminhos', () => {
     const a = novoJogo(1);
