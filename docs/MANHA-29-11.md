@@ -506,3 +506,13 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Cada erro faz a noite andar uma hora (21h → meia-noite). À meia-noite, recomeça a rodada. O que deu certo fica no mapa (lanternas apagadas, depósito aberto, guarda longe, leme amarrado).
 - Teclado: 1 a 6 pegam a ficha, Tab/Enter nos círculos, Enter executa. Toque: fichas grandes.
 - Falas antes mudaram e entrou uma fala depois (rascunho). Lógica em src/game/historia/minigames/planos.ts.
+
+## Minigames, lote 3b: a Luneta (o telescópio do Helios)
+
+- O telescópio (cap 1, observatório) virou "A Luneta": o céu inteiro é grande, e você vê por uma lente redonda de latão. Arraste o céu com o dedo (ou setas) e pare em cima de um grupo de estrelas.
+- Segurando parado, o anel da lente enche e as linhas da constelação vão se desenhando. Se for a do mapa do Helios (Coroa, Cisne, Lira), ela fica dourada no céu.
+- Perto de cada uma há uma falsa parecida (uma estrela fora do lugar). Focar a falsa dá "UH-UH!" da Lumen e a noite anda 10 segundos.
+- Nuvens passam devagar; com nuvem na frente, o foco não fecha. Tem barra da noite: ao amanhecer, recomeça.
+- A Lumen (canto, ou tecla L) aponta com uma seta para onde está a próxima; se você ficar perdido 25 s, ela aponta sozinha.
+- No fim, as três estrelas alinhadas aparecem bem em cima dos arcos do Coliseu, no horizonte, como na fala do Helios depois.
+- Lógica em src/game/historia/minigames/luneta.ts (testes com um jogador que acha as 4 antes de amanhecer).

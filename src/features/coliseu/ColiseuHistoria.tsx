@@ -56,7 +56,8 @@ import { lutaAcaoLigada } from '../acao/modoLuta';
 import type { Quem } from '@/game/acao/golpes';
 import { EscolhaRota } from './EscolhaRota';
 import { MinigameCanhoes, MinigameEstrelas, MinigamePerseguicao } from './MinigamesOctavius';
-import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos, MinigameTelescopio } from './MinigamesHelios';
+import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos } from './MinigamesHelios';
+import { Luneta } from './minigames/Luneta';
 import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre, MinigameTrio } from './MinigamesLudus';
 import { MinigameRevezamento } from './MinigameRevezamento';
 import { DesafioRemar, DesafioTempestade } from './MinigamesMar';
@@ -948,7 +949,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'trio') return <MinigameTrio lugar={cena.lugar} heroi={heroi} todos={!!save.secreto || timeUnico} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'remar') return <DesafioRemar lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'tempestade') return <DesafioTempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'telescopio') return <MinigameTelescopio lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
+  if (cena.desafio === 'telescopio') return <Luneta lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'saltos') return <MinigameSaltos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} onFim={() => proxima()} />;
   if (cena.desafio === 'espelhos')
     return <MinigameEspelhos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={() => proxima()} />;
