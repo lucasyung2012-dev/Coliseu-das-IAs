@@ -30,9 +30,9 @@ export interface Anel {
 }
 
 export const RAIO_BEIRA = 9.3;
-export const RAIO_CENTRO = 1.5;
-export const RAIOS = [7.4, 5.4, 3.5];
-export const N_ANEIS = 3;
+export const RAIO_CENTRO = 1.4;
+export const RAIOS = [7.6, 6.0, 4.4, 2.9];
+export const N_ANEIS = 4;
 
 export const VEL_ANDAR = 2.6; // unidades por segundo
 export const PULO_DURA = 0.5;
@@ -58,7 +58,8 @@ export function sortearAneis(semente: number): Anel[] {
   const formas = [
     { n: rnd() < 0.5 ? 4 : 3, tam: [30, 42], vel: [10, 16], afunda: [16, 26] },
     { n: 3, tam: [32, 44], vel: [18, 27], afunda: [10, 18] },
-    { n: rnd() < 0.5 ? 3 : 2, tam: [42, 58], vel: [25, 36], afunda: [8, 15] },
+    { n: 3, tam: [40, 52], vel: [22, 32], afunda: [9, 16] },
+    { n: rnd() < 0.5 ? 3 : 2, tam: [50, 64], vel: [28, 40], afunda: [8, 14] },
   ];
   return formas.map((f, k) => {
     const passo = 360 / f.n;

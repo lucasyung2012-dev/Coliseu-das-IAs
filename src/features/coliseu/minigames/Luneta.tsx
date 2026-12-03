@@ -26,6 +26,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
+import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
 
 /**
  * A LUNETA (refeito em 03/12/2026): o céu inteiro, visto por uma lente. Arraste o céu (ou use as
@@ -147,6 +148,54 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
   // os grupos fraquinhos (a olho nu, fora da lente)
   for (const gr of j.ceu.grupos) for (const [x, y] of estrelas(gr)) estrela(Math.round(x) + ox, Math.round(y) + oy, '#4a5078', null);
 
+  // ---- o observatório em volta: a fenda da cúpula (onde se vê o céu), as paredes de pedra, as costelas de madeira e o piso ----
+  const fenda = R + 9;
+  const parede = (x0: number, x1: number) => {
+    if (x1 <= x0) return;
+    g.fillStyle = '#16110e';
+    g.fillRect(x0, 0, x1 - x0, H);
+    for (let y = 0; y < H; y += 5) {
+      const des = (y / 5) % 2 ? 0 : 5;
+      for (let x = x0 - 10 + des; x < x1; x += 10) {
+        g.fillStyle = ((x + y) / 5) % 3 < 1 ? '#221a15' : '#1d1612';
+        g.fillRect(Math.max(x0, x + 1), y + 1, Math.min(x1, x + 10) - Math.max(x0, x + 1), 4);
+      }
+    }
+  };
+  parede(0, lx - fenda);
+  parede(lx + fenda + 1, W);
+  // as costelas de madeira da cúpula, nas bordas da fenda
+  g.fillStyle = '#3a2414';
+  g.fillRect(lx - fenda - 3, 0, 3, H);
+  g.fillRect(lx + fenda + 1, 0, 3, H);
+  g.fillStyle = '#5a3a1c';
+  g.fillRect(lx - fenda - 2, 0, 1, H);
+  g.fillRect(lx + fenda + 2, 0, 1, H);
+  // o piso de tábuas
+  g.fillStyle = '#24160c';
+  g.fillRect(0, H - 6, W, 6);
+  g.fillStyle = '#3a2414';
+  for (let x = 0; x < W; x += 9) g.fillRect(x, H - 6, 8, 1);
+  // o tripé da luneta, embaixo da lente (se couber)
+  g.fillStyle = '#4a2e16';
+  for (let k = 0; k < 14; k++) {
+    g.fillRect(lx - 8 - k, ly + R + 4 + k * 2, 2, 2);
+    g.fillRect(lx + 7 + k, ly + R + 4 + k * 2, 2, 2);
+    g.fillRect(lx, ly + R + 4 + k * 2, 2, 2);
+  }
+  // uma vela na parede da direita (pisca)
+  if (W - (lx + fenda + 4) > 8) {
+    const vx = Math.round((lx + fenda + 4 + W) / 2);
+    const vy = H - 14;
+    g.fillStyle = '#e8d8b0';
+    g.fillRect(vx, vy, 2, 6);
+    g.fillStyle = Math.floor(j.t * 6) % 2 ? '#ffd04a' : '#ff9a2a';
+    g.fillRect(vx, vy - 2, 2, 2);
+    g.fillRect(vx + (Math.floor(j.t * 4) % 2), vy - 3, 1, 1);
+    g.fillStyle = '#5a3418';
+    g.fillRect(vx - 2, vy + 6, 6, 1);
+  }
+
   // ---- dentro da lente ----
   g.save();
   g.beginPath();
@@ -223,19 +272,11 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
       g.fillStyle = cor;
       g.fillRect(lx + x, ly + y, 1, 1);
     }
-  // a dica da Lumen: uma seta de pixels na borda da lente, apontando o canto do céu
+  // a dica da Lumen: um rastro de pontinhos do centro até a borda (a Lumen voa até lá)
   if (dica !== null) {
     const a = (dica * Math.PI) / 180;
-    const bx = Math.round(lx + Math.cos(a) * (R - 6));
-    const by = Math.round(ly + Math.sin(a) * (R - 6));
     g.fillStyle = '#9fe8ff';
-    for (let k = 0; k < 5; k++) {
-      const t = 2 - k * 0.9;
-      const px = bx + Math.round(Math.cos(a) * t);
-      const py = by + Math.round(Math.sin(a) * t);
-      const w = k;
-      for (let s2 = -w; s2 <= w; s2++) g.fillRect(px + Math.round(-Math.sin(a) * s2), py + Math.round(Math.cos(a) * s2), 1, 1);
-    }
+    for (const f of [0.35, 0.55, 0.75]) g.fillRect(Math.round(lx + Math.cos(a) * R * f), Math.round(ly + Math.sin(a) * R * f), 2, 2);
   }
 }
 
@@ -265,41 +306,122 @@ function DesenhoDoMapa({ de }: { de: number }) {
   );
 }
 
+/** A vitória: as três estrelas alinhadas, uma em cima da outra, sobre o Coliseu (em pixels). */
+function Profecia() {
+  const W = 160;
+  const H = 90;
+  const arcos: [number, number][] = [];
+  for (let k = 0; k < 9; k++) arcos.push([46 + k * 7.6, 68], [46 + k * 7.6, 77]);
+  const fundo: [number, number, string][] = [];
+  let s = 11;
+  const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
+  for (let k = 0; k < 120; k++) fundo.push([Math.floor(rnd() * W), Math.floor(rnd() * 62), rnd() > 0.85 ? '#c8d4ff' : '#4a5488']);
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMax slice" shapeRendering="crispEdges" className="absolute inset-0 z-[30] block h-full w-full" aria-label="As três estrelas alinhadas sobre o Coliseu">
+      {/* o céu em faixas (a noite no fim) */}
+      {['#05060c', '#080a1a', '#0c0e24', '#14142e', '#1e1a3a'].map((c, k) => (
+        <rect key={c} x={0} y={k * 14} width={W} height={H} fill={c} />
+      ))}
+      {fundo.map(([x, y, c], k) => (
+        <rect key={k} x={x} y={y} width={1} height={1} fill={c} />
+      ))}
+      {/* as três estrelas, uma em cima da outra, com as linhas douradas */}
+      <rect x={79} y={8} width={2} height={26} fill="#c8a040" />
+      {[6, 18, 30].map((y) => (
+        <g key={y}>
+          <rect x={77} y={y + 1} width={6} height={2} fill="#f2c14e" />
+          <rect x={79} y={y - 1} width={2} height={6} fill="#f2c14e" />
+          <rect x={79} y={y + 1} width={2} height={2} fill="#fff6c0" />
+          <rect x={75} y={y + 1.5} width={1} height={1} fill="#f2c14e" opacity={0.6} />
+          <rect x={84} y={y + 1.5} width={1} height={1} fill="#f2c14e" opacity={0.6} />
+        </g>
+      ))}
+      {/* os morros e Roma */}
+      <rect x={0} y={78} width={W} height={12} fill="#06070f" />
+      {[8, 20, 30, 118, 130, 146].map((x, k) => (
+        <rect key={x} x={x} y={72 - (k % 3) * 2} width={7 + (k % 2) * 3} height={10} fill="#0a0b16" />
+      ))}
+      {/* o Coliseu: três andares de arcos */}
+      <rect x={42} y={60} width={76} height={22} fill="#2a2418" />
+      <rect x={44} y={57} width={72} height={3} fill="#3a3220" />
+      <rect x={42} y={66} width={76} height={1} fill="#4a4028" />
+      <rect x={42} y={75} width={76} height={1} fill="#4a4028" />
+      {arcos.map(([x, y], k) => (
+        <g key={k}>
+          <rect x={x} y={y} width={4} height={6} fill="#0c0a08" />
+          <rect x={x + 0.5} y={y - 1} width={3} height={1} fill="#0c0a08" />
+          {y === 68 && k % 4 === 0 && <rect x={x + 1} y={y + 2} width={2} height={3} fill="#c8862a" />}
+        </g>
+      ))}
+      {Array.from({ length: 12 }, (_, k) => (
+        <rect key={`j${k}`} x={45 + k * 6} y={61} width={3} height={3} fill="#0c0a08" />
+      ))}
+    </svg>
+  );
+}
+
 /** A dica do "perdeu", desenhada: a forma do mapa (certa) e a parecida, com a estrela fora do lugar em vermelho. */
 function Comparar() {
   const forma = FORMAS[0]!;
   const quadro = (fora: boolean) => (
-    <div className="pixel-box relative h-20 w-24 bg-[#070b20] p-2 sm:h-24 sm:w-28">
-      <svg viewBox="0 0 30 30" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+    <div className="pixel-box relative aspect-[6/5] w-[min(26cqw,36cqh)] p-[4%]" style={{ background: '#070b20' }}>
+      <svg viewBox="0 2 30 20" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
         {forma.map(([x, y], k) => {
           const mexe = fora && k === 2;
           const px = Math.round(3 + x * 23);
           const py = Math.round(3 + (mexe ? y - 0.32 : y) * 23);
           return (
             <g key={k}>
-              <rect x={px - 1} y={py} width={3} height={1} fill={mexe ? '#ff5a4a' : '#8aa0e8'} />
-              <rect x={px} y={py - 1} width={1} height={3} fill={mexe ? '#ff5a4a' : '#8aa0e8'} />
+              <rect x={px - 2} y={py} width={5} height={1} fill={mexe ? '#ff5a4a' : '#8aa0e8'} />
+              <rect x={px} y={py - 2} width={1} height={5} fill={mexe ? '#ff5a4a' : '#8aa0e8'} />
+              <rect x={px - 1} y={py - 1} width={3} height={3} fill={mexe ? '#ff8a7a' : '#c8d4ff'} />
               <rect x={px} y={py} width={1} height={1} fill="#ffffff" />
             </g>
           );
         })}
       </svg>
-      <span className="absolute right-1 top-1 w-5">
+      <span className="absolute right-[4%] top-[4%] w-[18%]">
         <Icone nome={fora ? 'xis' : 'check'} className="w-full" />
       </span>
     </div>
   );
   return (
-    <div className="flex gap-3" aria-label="Dica: as parecidas têm uma estrela fora do lugar; compare com o mapa">
+    <div className="flex gap-[3cqw]" aria-label="Dica: as parecidas têm uma estrela fora do lugar; compare com o mapa">
       {quadro(false)}
       {quadro(true)}
     </div>
   );
 }
 
+/** A outra dica do "perdeu" (quem não errou nenhuma, mas demorou): a Lumen mostra o caminho. */
+function PecaDica() {
+  return (
+    <div className="flex items-center gap-[3cqw]" aria-label="Dica: toque na Lumen e ela voa para o lado da constelação">
+      <div className="w-[min(14cqw,22cqh)]">
+        <Retrato quem="lumen" />
+      </div>
+      <svg viewBox="0 0 7 7" shapeRendering="crispEdges" className="w-[min(8cqw,12cqh)]" aria-hidden>
+        {[
+          [0, 3, 4, 1],
+          [4, 1, 1, 5],
+          [5, 2, 1, 3],
+          [6, 3, 1, 1],
+        ].map(([x, y, w, h], k) => (
+          <rect key={k} x={x} y={y} width={w} height={h} fill="#9fe8ff" />
+        ))}
+      </svg>
+      <div className="aspect-square w-[min(20cqw,30cqh)] border-2 border-[#5a3418] bg-[#e8d3a0] p-[4%]">
+        <div className="h-full w-full bg-[#d8c08a]">
+          <DesenhoDoMapa de={1} />
+        </div>
+      </div>
+    </div>
+  );
+}
+
 export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'ganhou' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
+  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); const w = window as unknown as { __teste?: number }; if (w.__teste === 1) { const g = n.ceu.grupos.find((x) => x.de === ALVOS - 1 && !x.falsa)!; return { ...n, achados: ALVOS - 1, cx: g.x, cy: g.y }; } if (w.__teste === 2) return { ...n, multa: 108, falsasVistas: [n.ceu.grupos.find((x) => x.falsa)!.id] }; if (w.__teste === 3) return { ...n, multa: 108 }; return n; }); // TEMP
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();
@@ -322,14 +444,15 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   }, [etapa]);
 
   // o mapa e a Lumen ficam numa coluna à esquerda; a lente fica no centro do resto, abaixo da faixa do título
-  const coluna = Math.min(150, Math.max(84, tela.w * 0.17));
+  const coluna = Math.min(270, Math.max(84, tela.w * (tela.w > 1000 ? 0.21 : 0.17)));
   const larguraLivre = tela.w - coluna;
   const topo = toque ? 44 : 10;
-  const P = Math.max(2, Math.floor(Math.min(larguraLivre * 0.62, tela.h - topo - 10) / (2 * LENTE + 9))); // pixels de tela por pixel do céu
+  // a lente ocupa a altura da tela (só a borda de latão pode passar embaixo da faixa do título)
+  const P = Math.max(2, Math.floor(Math.min(larguraLivre * 0.75, tela.h - 6) / (2 * LENTE + 9))); // pixels de tela por pixel do céu
   const W = Math.ceil(tela.w / P);
   const H = Math.ceil(tela.h / P);
   const lx = Math.round((coluna + larguraLivre / 2) / P);
-  const ly = Math.round((topo + (tela.h - topo) / 2) / P);
+  const ly = Math.round(Math.min((topo + (tela.h - topo) / 2) / P, (tela.h - 3) / P - LENTE - 4.5));
   const pedirDica = () => {
     if (jogoRef.current.t - dica < 6) return;
     setDica(jogoRef.current.t);
@@ -399,12 +522,6 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // a vitória: as três estrelas sobre o Coliseu por um instante, depois a conversa
-  useEffect(() => {
-    if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 2200);
-    return () => window.clearTimeout(id);
-  }, [etapa]);
 
   // a Lumen dá a dica sozinha se você ficar perdido muito tempo
   const perdido = jogo.t - Math.max(jogo.ultimoAchado, dica) > 25;
@@ -412,6 +529,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     if (perdido && etapa === 'jogo' && !jogo.fim) setDica(jogo.t);
   }, [perdido]);
   const mostrandoDica = jogo.t - dica < 2.6 && !jogo.fim;
+  const longe = distanciaDoAlvo(jogo) > 14;
 
   // desenha o quadro no canvas
   useEffect(() => {
@@ -445,19 +563,17 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   };
   const onUp = () => (dedo.current = null);
   // o recado fica ao lado da lente (não em cima dela, nem embaixo da faixa do título)
-  const recadoX = (lx + LENTE + 6) * P;
   const recado = achouAgora
     ? { txt: jogo.fim ? 'SOBRE O COLISEU!' : `${NOMES[jogo.achados - 1]}!`, cor: 'text-[#ffe08a]', fundo: 'bg-black/80' }
     : falsaAgora
-      ? { txt: 'PARECIDA! A NOITE ANDOU.', cor: 'text-[#ffb0a0]', fundo: 'bg-[#3a1010]/90' }
+      ? { txt: 'PARECIDA!', cor: 'text-[#ffb0a0]', fundo: 'bg-[#3a1010]/90' }
       : nuvemAgora
         ? { txt: 'NUVEM!', cor: 'text-[#9fe8ff]', fundo: 'bg-black/80' }
-        : mostrandoDica
-          ? { txt: distanciaDoAlvo(jogo) > 14 ? 'UUH! POR ALI.' : 'UUH! É AQUI PERTO.', cor: 'text-[#9fe8ff]', fundo: 'bg-black/80' }
-          : null;
+        : null;
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
           A LUNETA - {Math.min(jogo.achados + 1, ALVOS)}/{ALVOS}
@@ -470,6 +586,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
           <Icone nome="sol" className="inline-block w-3.5 align-middle opacity-60" />
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={falsaAgora && jogo.t - falsaAgora.t < 0.4 ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'ganhou') && (
@@ -485,7 +602,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
             {/* a coluna da esquerda: o mapa do Helios (a constelação da vez) e a Lumen */}
             <div className="pointer-events-none absolute bottom-2 left-2 z-[6] flex flex-col items-center justify-between gap-2" style={{ width: coluna - 12, top: toque ? '3.2rem' : '0.5rem' }}>
               <div className="flex w-full flex-col items-center gap-1 border-2 border-[#5a3418] bg-[#e8d3a0] p-1 shadow-[0_3px_0_#140c08]" aria-label={`O mapa: ${nomeAlvo}`}>
-                <div className="aspect-square w-full max-w-[6.5rem] bg-[#d8c08a]">
+                <div className="aspect-square w-full max-w-[6.5rem] bg-[#d8c08a] lg:max-w-[13rem]">
                   <DesenhoDoMapa de={daVez} />
                 </div>
                 <span className="inline-flex gap-1" aria-label={`${jogo.achados} de ${ALVOS} achadas`}>
@@ -501,7 +618,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
                 onPointerDown={(ev) => ev.stopPropagation()}
                 onClick={pedirDica}
                 aria-label="Pedir dica para a Lumen"
-                className="pointer-events-auto flex w-[80%] max-w-[5.5rem] flex-col items-center border-2 border-[#5a8aa0] bg-black/50 p-1"
+                className="pointer-events-auto flex w-[80%] max-w-[5.5rem] flex-col items-center border-2 border-[#5a8aa0] bg-black/50 p-1 lg:max-w-[8rem]"
               >
                 <div className={mostrandoDica || achouAgora ? 'pulos-vitoria' : 'respirar'}>
                   <Retrato quem="lumen" />
@@ -509,45 +626,53 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
                 <span className="font-pixel text-[9px] text-[#9fe8ff]">DICA{!toque && ' (L)'}</span>
               </button>
             </div>
-            {etapa === 'ganhou' && (
-              <div className="pointer-events-none absolute z-[8] flex flex-col items-center gap-1 bg-black/80 px-3 py-2" style={{ left: recadoX, top: Math.max(topo, ly * P - 50) }}>
-                <span className="flex flex-col items-center gap-0.5">
-                  {[0, 1, 2].map((k) => (
-                    <span key={k} className="pulos-vitoria block w-6" style={{ animationDelay: `${k * 0.15}s` }}>
-                      <Icone nome="estrela" className="w-full" />
-                    </span>
-                  ))}
-                </span>
-                <span className="font-pixel text-[10px] text-[#ffe08a]">A PROFECIA!</span>
+            {/* a dica da Lumen, sem texto: ela voa até a borda da lente, do lado do canto do céu da vez
+                (ou pousa em cima da lente e pula, quando já está perto) */}
+            {mostrandoDica && etapa === 'jogo' && (
+              <div
+                className="pointer-events-none absolute z-[7] -translate-x-1/2 -translate-y-1/2"
+                style={{
+                  width: Math.max(44, P * 12),
+                  ...(longe
+                    ? { left: (lx + Math.cos((direcaoDoAlvo(jogo) * Math.PI) / 180) * (LENTE + 2)) * P, top: (ly + Math.sin((direcaoDoAlvo(jogo) * Math.PI) / 180) * (LENTE + 2)) * P }
+                    : { left: lx * P, top: (ly - LENTE - 2) * P }),
+                }}
+                aria-label={longe ? 'A Lumen aponta para lá' : 'A Lumen diz: é aqui perto'}
+              >
+                <div className={longe ? 'respirar' : 'pulos-vitoria'}>
+                  <Retrato quem="lumen" />
+                </div>
               </div>
+            )}
+            {etapa === 'ganhou' && (
+              <>
+                <Profecia />
+                <VitoriaTreino titulo="A PROFECIA!" onFim={() => setEtapa('fim')} ms={2600} />
+              </>
             )}
             {recado && etapa === 'jogo' && (
               <p
-                style={{ left: recadoX, top: ly * P - 14, maxWidth: Math.max(90, tela.w - recadoX - 8) }}
-                className={`pointer-events-none absolute z-[7] px-2 py-1 font-pixel text-[9px] sm:text-[10px] ${recado.cor} ${recado.fundo}`}
+                style={{ left: lx * P, top: (ly - LENTE + 7) * P }}
+                className={`pointer-events-none absolute z-[7] -translate-x-1/2 whitespace-nowrap px-2 py-1 font-pixel text-[9px] sm:text-[10px] ${recado.cor} ${recado.fundo}`}
               >
                 {recado.txt}
               </p>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#05060c] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff9a5a]">AMANHECEU!</p>
-                <Comparar />
-                <button
-                  type="button"
-                  autoFocus
-                  onPointerDown={(ev) => ev.stopPropagation()}
-                  onClick={() => {
+              <div className="contents" onPointerDown={(ev) => ev.stopPropagation()}>
+                <DerrotaTreino
+                  titulo="AMANHECEU!"
+                  cor="#ff9a5a"
+                  desenho={jogo.falsasVistas.length ? <Comparar /> : <PecaDica />}
+                  linha={jogo.falsasVistas.length ? 'A parecida tem uma estrela fora do lugar.' : 'Perdido? Toque na Lumen.'}
+                  onDeNovo={() => {
                     const n = novoJogo();
                     jogoRef.current = n;
                     setJogo(n);
                     setDica(-99);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

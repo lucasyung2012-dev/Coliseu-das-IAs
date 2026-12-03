@@ -17,6 +17,7 @@ import {
   raioDoHeroi,
   RAIO_BEIRA,
   RAIO_CENTRO,
+  N_ANEIS,
   type Entrada,
   type Jogo,
 } from '@/game/historia/minigames/naumaquia';
@@ -27,6 +28,7 @@ import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar, JoystickLado } from './Controles';
+import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
 
 /**
  * OS ANÉIS DA NAUMAQUIA (refeito em 03/12/2026; Round 2 no mesmo dia): a arena inundada vista de
@@ -66,6 +68,10 @@ const C = {
   bolha: cor('#e8f6ff'),
   espuma: cor('#7ac8ff'),
 };
+/** A plateia em volta da arena (um ladrilho de pixels: degraus de pedra e cabeças coloridas). */
+const PLATEIA = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='#4a3c2e'/><rect y='7' width='16' height='1' fill='#2a2018'/><rect y='15' width='16' height='1' fill='#2a2018'/><rect x='1' y='3' width='2' height='2' fill='#c0283c'/><rect x='5' y='4' width='2' height='2' fill='#e8dcc0'/><rect x='9' y='3' width='2' height='2' fill='#4aa0e0'/><rect x='13' y='4' width='2' height='2' fill='#f2c14e'/><rect x='3' y='11' width='2' height='2' fill='#8a5ad8'/><rect x='7' y='12' width='2' height='2' fill='#4ad46a'/><rect x='11' y='11' width='2' height='2' fill='#e07a3a'/><rect x='15' y='12' width='1' height='2' fill='#e8dcc0'/><rect x='1' y='5' width='2' height='2' fill='#e0a878'/><rect x='5' y='6' width='2' height='1' fill='#e0a878'/><rect x='9' y='5' width='2' height='2' fill='#c88a5a'/><rect x='13' y='6' width='2' height='1' fill='#e0a878'/><rect x='3' y='13' width='2' height='2' fill='#c88a5a'/><rect x='7' y='14' width='2' height='1' fill='#e0a878'/><rect x='11' y='13' width='2' height='2' fill='#e0a878'/></svg>`,
+)}")`;
 const hash = (a: number, b: number, c = 0) => (((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) >>> 0) % 997;
 
 /** Desenha a arena inteira (pixel a pixel) no buffer do canvas N x N. */
@@ -125,7 +131,7 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
       if (ha % 41 === 0) c = C.aguaClara;
       else if (ha % 53 === 0) c = C.aguaFunda;
       // os barcos
-      for (const { anel, giro, barcos } of aneis) {
+      for (const [ia, { anel, giro, barcos }] of aneis.entries()) {
         const dr = r - anel.raio;
         if (Math.abs(dr) > 1.15) continue;
         const grau = (u / r) * (180 / Math.PI); // um pixel, em graus
@@ -140,7 +146,7 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
             const proa = anel.vel > 0 ? d > b.tam - 3 : d < 3;
             const beira = Math.abs(dr) > 0.62 - u * 1.1 || d < grau * 1.1 || d > b.tam - grau * 1.1;
             if (beira) c = C.borda;
-            else if (proa) c = anel.raio > 5 && anel.raio < 6 ? C.vermelho : C.ouro;
+            else if (proa) c = ia % 2 ? C.vermelho : C.ouro;
             else if (Math.abs(dr - 0.18) < u * 0.5) c = C.tabua;
             else c = e === 'avisa' && pisca ? C.cascoClaro : C.casco;
             break;
@@ -208,42 +214,13 @@ function Pix({ linhas, cores, className }: { linhas: string[]; cores: Record<str
 }
 const CORES_DICA = { a: '#1a5a8a', o: '#2a74a8', k: '#3a220e', c: '#7a4a24', t: '#a87a48', y: '#f2c14e', g: '#9fb8c8', w: '#e8f6ff', s: '#f4e2b4' };
 
-/** A dica do "perdeu", desenhada: pule ANTES do barco chegar na marca; barco borbulhando: saia dele. */
-function DicaDesenhada() {
-  const caixa = (filhos: ReactNode, marca: 'check' | 'xis') => (
-    <div className="pixel-box relative flex h-20 w-28 items-center justify-center bg-[#0f1a2a] p-2 sm:h-24 sm:w-32">
-      {filhos}
-      <span className="absolute right-1 top-1 w-5">
-        <Icone nome={marca} className="w-full" />
-      </span>
-    </div>
-  );
+/** A dica do "perdeu", desenhada: pule ANTES do barco chegar na marca (ou: barco borbulhando, saia dele). */
+function DicaDesenhada({ afundou }: { afundou: boolean }) {
   return (
-    <div className="flex gap-3" aria-label="Dica: pule quando o barco ainda está chegando na marca; barco borbulhando afunda, saia dele">
-      {caixa(
+    <div className="pixel-box relative w-[min(56cqw,80cqh)] bg-[#0f1a2a] p-[2%]" aria-label={afundou ? 'Barco borbulhando afunda: pule para fora dele' : 'Pule quando o barco ainda está chegando na marca'}>
+      {afundou ? (
         <Pix
-          className="w-full"
-          cores={CORES_DICA}
-          linhas={[
-            'aaaaaaaaaaaaaaaaaaaaaaaa',
-            'aaaaaaaaaaaaaaaaaaaaaaaa',
-            'aaaaaaaaaaaaaaaaaaaaaaaa',
-            'aaaaaaaaaaaaaaaaaaaaaaaa',
-            'aakkkkkkkkkkaaagagagaaaa',
-            'sskccccccccykaaaaaaaaoaa',
-            'aakttttttttykaagaaagaaaa',
-            'sskccccccccykaaaaaaaaaaa',
-            'aakkkkkkkkkkaaagagagaaaa',
-            'aaaaaaaaaaaaaaaaaaaaaaaa',
-            'aaaoaaaaaaaaaaaaaaaaaaaa',
-            'aaaaaaaaaaaaaaaaaaaaaaaa',
-          ]}
-        />,
-        'check',
-      )}
-      {caixa(
-        <Pix
-          className="w-full"
+          className="block w-full"
           cores={CORES_DICA}
           linhas={[
             'aaaaaaaaaaaaaaaaaaaaaaaa',
@@ -258,27 +235,58 @@ function DicaDesenhada() {
             'aaaaaawaaaaaawaaaaaaaaaa',
             'aaaaaaaaaawaaaaaaawaaaaa',
             'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'kkkkkkkkkkkkkkkkkkkkkkkk',
+            'ssssssssssssssssssssssss',
           ]}
-        />,
-        'xis',
+        />
+      ) : (
+        <Pix
+          className="block w-full"
+          cores={CORES_DICA}
+          linhas={[
+            'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'aakkkkkkkkkkaaayyyyyaaaa',
+            'aakccccccccykaaaaaaaaoaa',
+            'aaktttttttttyaayaaayaaaa',
+            'aakccccccccykaaaaaaaaaaa',
+            'aakkkkkkkkkkaaayyyyyaaaa',
+            'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'aaaoaaaaaaaaaaaaaaaaaaaa',
+            'aaaaaaaaaaaaaaaaaaaaaaaa',
+            'kkkkkkkkkkkkkkkkkkkkkkkk',
+            'ssssssssssssssssssssssss',
+          ]}
+        />
       )}
+      {/* o Octavius pulando: para dentro (barco chegando) ou para fora (barco afundando) */}
+      <div className="absolute w-[16%]" style={afundou ? { left: '36%', bottom: '2%' } : { left: '62%', bottom: '30%' }}>
+        <Retrato quem="octavius" />
+      </div>
+      <svg viewBox="0 0 5 7" shapeRendering="crispEdges" className="absolute w-[6%]" style={afundou ? { left: '54%', bottom: '8%', transform: 'scaleY(-1)' } : { left: '79%', bottom: '60%' }} aria-hidden>
+        <rect x={2} y={0} width={1} height={7} fill="#4ad46a" />
+        <rect x={1} y={1} width={3} height={1} fill="#4ad46a" />
+        <rect x={0} y={2} width={5} height={1} fill="#4ad46a" />
+      </svg>
     </div>
   );
 }
 
 /** A escada de anéis (nas laterais largas): onde você está, da beira até o campeão. */
-function Escada({ j }: { j: Jogo }) {
+function Escada({ j, compacta }: { j: Jogo; compacta: boolean }) {
   const onde = j.pulo ? j.pulo.de : j.anel;
   return (
-    <div className="flex flex-col items-center gap-1.5" aria-hidden>
-      {[3, 2, 1, 0, -1].map((k) => (
-        <div key={k} className={`flex h-11 w-16 items-center justify-center border-2 ${onde === k ? 'border-[#f2c14e] bg-[#c8962a]/30' : 'border-[#5a4c3c] bg-black/40'} ${k > j.melhor + 1 && k < 3 ? 'opacity-50' : ''}`}>
-          {k === 3 ? (
-            <Icone nome="trofeu" className="w-7" />
+    <div className={`flex flex-col items-center ${compacta ? 'gap-[3px]' : 'gap-1.5'}`} aria-hidden>
+      {Array.from({ length: N_ANEIS + 2 }, (_, n) => N_ANEIS - n).map((k) => (
+        <div key={k} className={`flex items-center justify-center border-2 ${compacta ? 'h-7 w-12' : 'h-11 w-16'} ${onde === k ? 'border-[#f2c14e] bg-[#c8962a]/30' : 'border-[#5a4c3c] bg-black/40'} ${k > j.melhor + 1 && k < N_ANEIS ? 'opacity-50' : ''}`}>
+          {k === N_ANEIS ? (
+            <Icone nome="trofeu" className={compacta ? 'w-5' : 'w-7'} />
           ) : k === -1 ? (
-            <Icone nome="muro" className="w-7" />
+            <Icone nome="muro" className={compacta ? 'w-5' : 'w-7'} />
           ) : (
-            <span className="flex w-9 flex-col items-center gap-0.5">
+            <span className={`flex flex-col items-center gap-0.5 ${compacta ? 'w-6' : 'w-9'}`}>
               <Icone nome="barco" className="w-full" />
               <span className="flex gap-0.5">
                 {Array.from({ length: k + 1 }, (_, n) => (
@@ -302,6 +310,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const ent = useRef<Entrada>({ andar: 0, dentro: false, fora: false });
   const lados = useRef({ esq: false, dir: false });
   const olhar = useRef(1);
+  const afundados = useRef(0);
   const [toque, setToque] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
   const atualizar = () => {
@@ -362,6 +371,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       for (const av of novo.avisos) {
         if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo)) continue;
         if (av.tipo === 'caiu') tocar('onda');
+        if (av.tipo === 'afundou') afundados.current++;
         if (av.tipo === 'pulou') tocar('esquiva');
         if (av.tipo === 'anel') tocar('selecionar');
       }
@@ -383,21 +393,20 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // a vitória: o Octavius pulando no barco do campeão, depois a conversa
-  useEffect(() => {
-    if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1600);
-    return () => window.clearTimeout(id);
-  }, [etapa]);
-
-  // o tamanho da arena: o círculo inteiro abaixo da faixa do topo, em pixels inteiros
-  const topo = toque ? 42 : 8;
-  const livre = Math.max(160, Math.min(tela.h - topo - 8, tela.w - 16));
+  // o tamanho da arena: o círculo inteiro abaixo da faixa do topo, em pixels inteiros. Na tela baixa
+  // (celular deitado) a arena usa a altura toda: em cima só fica a plateia do outro lado embaixo da faixa
+  const baixa = tela.h < 520;
+  const topoBase = toque && !baixa ? 42 : baixa ? 2 : 8;
+  const livre = Math.max(160, Math.min(tela.h - topoBase - (baixa ? 2 : 8), tela.w - 16));
   const P = Math.max(2, Math.round(livre / 112));
   const N = Math.floor(livre / P);
   const S = N * P;
   const lateral = (tela.w - S) / 2;
   const V = S < 460 ? V_BAIXA : V_TODA;
+  const larguraHeroi = S * (S < 460 ? 0.12 : 0.08);
+  // os pés do Octavius (na beira, embaixo) nunca saem da tela
+  const yPes = S * (0.5 + RAIO_BEIRA / (2 * V)) + larguraHeroi * 0.55;
+  const topo = Math.min(topoBase, tela.h - 4 - yPes);
   const emJogo = etapa === 'jogo';
 
   const r = raioDoHeroi(jogo);
@@ -410,19 +419,20 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const emY = (raio: number) => `${50 + (raio / (2 * V)) * 100}%`;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, extra = '') => (
-    <BotaoSegurar aria={aria} onDown={onDown} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '4.6rem' }}>
+    <BotaoSegurar aria={aria} onDown={onDown} className={`controle-toque flex select-none items-center justify-center gap-1 border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '4.6rem' }}>
       {rotulo}
     </BotaoSegurar>
   );
 
   return (
     <div className="flex flex-col gap-2">
+      {emJogo && (
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
           ANÉIS
           {/* onde você está agora: um barquinho por anel */}
-          <span className="inline-flex items-center gap-0.5" aria-label={`Anel ${Math.max(0, Math.min(3, jogo.anel + 1))} de 3`}>
-            {[0, 1, 2].map((k) => (
+          <span className="inline-flex items-center gap-0.5" aria-label={`Anel ${Math.max(0, Math.min(N_ANEIS, jogo.anel + 1))} de ${N_ANEIS}`}>
+            {Array.from({ length: N_ANEIS }, (_, k) => k).map((k) => (
               <span key={k} className={k <= jogo.anel ? '' : 'opacity-25 grayscale'}>
                 <Icone nome="barco" className="inline-block w-3.5 align-middle" />
               </span>
@@ -437,18 +447,22 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
           ))}
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={caiu && emJogo ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {etapa !== 'antes' && etapa !== 'fim' && (
           <div ref={caixaRef} className="absolute inset-0 z-[5] overflow-hidden bg-[#2a2018]">
             {/* nas laterais largas: a escada dos anéis e o campeão esperando */}
-            {lateral > 130 && tela.h > 520 && (
+            {/* a plateia nas laterais (fora da arena) */}
+            <div className="absolute inset-0" style={{ backgroundImage: PLATEIA, backgroundSize: '48px 48px', imageRendering: 'pixelated' }} aria-hidden />
+            <div className="absolute inset-0 bg-[#140e0a]/60" aria-hidden />
+            {lateral > 90 && (
               <>
-                <div className="absolute left-0 flex justify-center" style={{ top: topo + 8, width: lateral }}>
-                  <Escada j={jogo} />
+                <div className="absolute left-0 flex justify-center" style={{ top: baixa ? 46 : Math.max(topo, 0) + 8, width: lateral }}>
+                  <Escada j={jogo} compacta={baixa} />
                 </div>
-                <div className="absolute right-0 flex flex-col items-center gap-1" style={{ top: topo + 8, width: lateral }} aria-hidden>
-                  <div className="pixel-box flex w-24 items-end justify-center bg-[#1a5a8a] px-2 pt-2">
+                <div className="absolute right-0 flex flex-col items-center gap-1" style={{ top: baixa ? 8 : Math.max(topo, 0) + 8, width: lateral }} aria-hidden>
+                  <div className={`pixel-box flex items-end justify-center bg-[#1a5a8a] px-2 pt-2 ${baixa ? 'w-16' : 'w-24'}`}>
                     <div className="w-full">
                       <Campeao />
                     </div>
@@ -467,8 +481,9 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               </div>
               {/* o Octavius (sempre embaixo; a arena gira em volta dele) */}
               <div
-                className={`pointer-events-none absolute left-1/2 z-[5] ${S < 460 ? 'w-[12%]' : 'w-[8%]'}`}
+                className="pointer-events-none absolute left-1/2 z-[5]"
                 style={{
+                  width: larguraHeroi,
                   top: emY(etapa === 'ganhou' ? RAIO_CENTRO : r),
                   translate: `-50% calc(-62% - ${pulando * 40}%)`,
                   scale: `${1 + pulando * 0.25}`,
@@ -502,31 +517,26 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               </span>
             )}
             {etapa === 'ganhou' && (
-              <div className="pointer-events-none absolute left-1/2 z-[30] flex -translate-x-1/2 flex-col items-center gap-1 bg-black/80 px-5 py-2" style={{ top: topo + S * 0.18 }}>
-                <span className="pulos-vitoria block w-10">
+              <VitoriaTreino titulo="CHEGOU!" cor="#4ad46a" ms={1600} onFim={() => setEtapa('fim')}>
+                <span className="pulos-vitoria surgir block w-[8%] min-w-10 max-w-[5rem]">
                   <Icone nome="trofeu" className="w-full" />
                 </span>
-                <span className="font-pixel text-sm text-[#4ad46a]">CHEGOU!</span>
-              </div>
+              </VitoriaTreino>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0a1420] p-3 text-center">
-                <p className="font-pixel text-sm text-[#7ac8ff]">ENSOPADO!</p>
-                <DicaDesenhada />
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    const n = novoJogo();
-                    jogoRef.current = n;
-                    setJogo(n);
-                    setEtapa('jogo');
-                  }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
-              </div>
+              <DerrotaTreino
+                titulo="ENSOPADO!"
+                cor="#7ac8ff"
+                desenho={<DicaDesenhada afundou={afundados.current >= 2} />}
+                linha={afundados.current >= 2 ? 'Barco borbulhando afunda: pule fora dele.' : 'Pule quando o barco vem chegando na marca.'}
+                onDeNovo={() => {
+                  const n = novoJogo();
+                  jogoRef.current = n;
+                  afundados.current = 0;
+                  setJogo(n);
+                  setEtapa('jogo');
+                }}
+              />
             )}
           </div>
         )}
@@ -543,7 +553,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
           </div>
         </div>
       )}
-      {!toque && emJogo && <p className="text-center text-[10px] text-muted">Teclado: setas de lado andam - seta p/ cima ou espaço pula para dentro - seta p/ baixo pula para fora</p>}
+      {!toque && emJogo && <p className="text-center text-[10px] text-muted">Setas de lado: andar - Espaço ou seta p/ cima: pular - Seta p/ baixo: voltar</p>}
     </div>
   );
 }

@@ -26,6 +26,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
+import { BrilhoPx } from './PixelTreino';
 
 /**
  * O LABIRINTO DAS PENAS (Capítulo 4, catacumbas). Refeito em 03/12/2026: antes era escolher uma
@@ -154,7 +155,7 @@ const RODA_SEMENTE = () => Math.floor(Math.random() * 100000);
  * A escuridão em pixel: a tela em quadradinhos de meio ladrilho, cada um com 5 tons de escuro
  * conforme a distância da lamparina (e das tochas acesas). Nada de degradê redondo.
  */
-function Escuridao({ camX, camY, visL, visA, lado, luzes }: { camX: number; camY: number; visL: number; visA: number; lado: number; luzes: { x: number; y: number; r: number }[] }) {
+function Escuridao({ camX, camY, visL, visA, lado, luzes, vistos }: { camX: number; camY: number; visL: number; visA: number; lado: number; luzes: { x: number; y: number; r: number }[]; vistos?: Set<string> }) {
   const C = 0.5;
   const tons = [0, 0.32, 0.58, 0.8, 0.95];
   const x0 = Math.floor(camX / C) * C;
@@ -173,6 +174,8 @@ function Escuridao({ camX, camY, visL, visA, lado, luzes }: { camX: number; camY
         const t = d < 0.62 ? 0 : d < 0.78 ? 1 : d < 0.9 ? 2 : d < 1 ? 3 : 4;
         tom = Math.min(tom, t);
       }
+      // o que você já viu fica na lembrança: bem fraquinho, mas dá para saber por onde passou
+      if (tom === 4 && vistos?.has(`${Math.floor(x + C / 2)},${Math.floor(y + C / 2)}`)) tom = 3;
       if (tom !== tomIni) {
         fechar(x);
         ini = x;
@@ -195,43 +198,106 @@ const GASTO: Record<Gasto, string> = {
   mordida: 'O rato mordeu demais. Não pare.',
   tempo: 'Demorou demais. Siga as penas sem parar.',
 };
-function DicaGasto({ g }: { g: Gasto }) {
+function DicaGasto({ g, tam }: { g: Gasto; tam: number }) {
+  const caixa = (no: ReactNode, f = 1, extra = '') => (
+    <span className={`block ${extra}`} style={{ width: tam * f }}>
+      {no}
+    </span>
+  );
   return (
-    <span className="flex items-end gap-4" aria-hidden>
-      <span className="block w-12 opacity-50 grayscale">
-        <Icone nome="lanterna" className="w-full" />
-      </span>
+    <span className="flex items-end" style={{ gap: tam * 0.3 }} aria-hidden>
+      {caixa(<Icone nome="lanterna" className="w-full" />, 0.9, 'opacity-50 grayscale')}
       {g === 'ratos' && (
         <>
-          <span className="block w-14">
-            <DesenhoPena tipo="vermelha" riscada />
-          </span>
-          <span className="block w-12">
-            <Rato />
-          </span>
+          {caixa(<DesenhoPena tipo="vermelha" riscada />, 1.1)}
+          {caixa(<Rato />)}
         </>
       )}
       {g === 'ronda' && (
         <>
-          <span className="block w-12">
-            <Retrato quem="guarda" />
-          </span>
-          <span className="block w-10">
-            <Icone nome="lanterna" className="w-full" />
-          </span>
+          {caixa(<Retrato quem="guarda" />)}
+          {caixa(<Icone nome="lanterna" className="w-full" />, 0.7)}
         </>
       )}
-      {g === 'mordida' && (
-        <span className="block w-14">
+      {g === 'mordida' && caixa(<Rato />, 1.1)}
+      {g === 'tempo' && caixa(<Icone nome="relogio" className="w-full" />)}
+    </span>
+  );
+}
+
+/** O cartão do 2º/3º andar: a ronda vem pelo corredor com a lanterna; o Cassius espera na BOCA do
+ *  beco (um passo só: mais fundo, os ratos acordam) até ela passar. No 3º, o rato fareja atrás. */
+function CartaoRonda({ rato, tam }: { rato: boolean; tam: number }) {
+  return (
+    <span className="relative block" style={{ width: tam * 3.2, height: tam * 1.9 }} aria-hidden>
+      <svg viewBox="0 0 32 19" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges">
+        <rect x={0} y={0} width={32} height={19} fill="#1b1815" />
+        {/* o corredor e a boca do beco (para cima) */}
+        <rect x={0} y={11} width={32} height={6} fill="#3d3833" />
+        <rect x={11} y={4} width={6} height={7} fill="#3d3833" />
+        <rect x={11} y={1} width={6} height={3} fill="#2a2622" />
+        {/* a luz da lanterna no corredor */}
+        <rect x={20} y={11} width={9} height={6} fill="#ffd66e" opacity={0.4} />
+        {/* o caminho da ronda: setinha para a esquerda */}
+        <rect x={20} y={18} width={7} height={1} fill="#f2c14e" />
+        <rect x={19} y={17} width={1} height={2} fill="#f2c14e" />
+        <rect x={18} y={18} width={1} height={1} fill="#f2c14e" />
+        {/* os olhos dos ratos lá no fundo do beco */}
+        <rect x={13} y={2} width={1} height={1} fill="#ff2a2a" />
+        <rect x={15} y={2} width={1} height={1} fill="#ff2a2a" />
+      </svg>
+      <span className="absolute block" style={{ left: '36%', top: '18%', width: tam * 0.62 }}>
+        <Retrato quem="cassius" />
+      </span>
+      <span className="absolute block" style={{ left: '74%', top: '30%', width: tam * 0.62 }}>
+        <Retrato quem="guarda" espelhar />
+      </span>
+      {rato && (
+        <span className="absolute block" style={{ left: '4%', top: '64%', width: tam * 0.55 }}>
           <Rato />
         </span>
       )}
-      {g === 'tempo' && (
-        <span className="block w-12">
-          <Icone nome="relogio" className="w-full" />
-        </span>
-      )}
     </span>
+  );
+}
+
+/** Um pouquinho de óleo caindo (âmbar) e a lamparina com o pedaço que se foi. */
+function PerdaOleo({ oleo, q }: { oleo: number; q: number }) {
+  return (
+    <span className="flex items-center gap-[3px] rounded-sm bg-black/80 px-[3px] py-[2px]" aria-hidden>
+      <svg viewBox="0 0 4 6" className="block w-[18%]" shapeRendering="crispEdges">
+        <rect x={1} y={0} width={2} height={1} fill="#ffc23a" />
+        <rect x={0} y={1} width={4} height={4} fill="#ffc23a" />
+        <rect x={1} y={5} width={2} height={1} fill="#c8862a" />
+        <rect x={1} y={2} width={1} height={1} fill="#fff0b0" />
+      </svg>
+      <span className="relative block h-[7px] flex-1 border border-[#c8962a] bg-black sm:h-[10px]">
+        <span className="absolute inset-y-0 left-0 block bg-[#ffc23a]" style={{ width: `${oleo}%` }} />
+        <span className="absolute inset-y-0 block bg-[#ff3a2a]" style={{ left: `${oleo}%`, width: `${Math.min(q, 100 - oleo)}%` }} />
+      </span>
+    </span>
+  );
+}
+
+/** TENTAR DE NOVO: com o foco, mas ignora o clique dos primeiros 400 ms e o soltar da tecla que já
+ *  estava presa quando perdeu (o espaço segurado, ao soltar, "clicaria" o botão com foco). */
+function BotaoDeNovo({ onClick, rotulo }: { onClick: () => void; rotulo: string }) {
+  const t0 = useRef(performance.now());
+  const presa = useRef(false);
+  return (
+    <button
+      type="button"
+      autoFocus
+      onKeyDown={(ev) => (presa.current = ev.repeat)}
+      onClick={(ev) => {
+        if (performance.now() - t0.current < 400) return;
+        if (ev.detail === 0 && presa.current) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:text-[13px]"
+    >
+      {rotulo}
+    </button>
   );
 }
 
@@ -243,8 +309,13 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo(montarAndar(1, RODA_SEMENTE())));
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
+  /** os ladrilhos que a lamparina já mostrou neste andar (ficam fraquinhos na lembrança) */
+  const vistos = useRef(new Set<string>());
+  /** a vitória: de 0 a 1, o Cassius descendo a escada e a luz de tocha lá de baixo subindo */
+  const [fimT, setFimT] = useState(0);
   /** um andar novo (o próximo, ou o mesmo de novo com outro desenho): o jogo zera NA HORA */
   const novoAndar = (n: 1 | 2 | 3) => {
+    vistos.current = new Set();
     const j = novoJogo(montarAndar(n, RODA_SEMENTE()));
     jogoRef.current = j;
     setJogo(j);
@@ -348,6 +419,11 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
         }
       }
       const novo = passo(velho, ent, dt);
+      {
+        const r = raioDaLuz(novo.oleo) * 0.7;
+        for (let y = Math.floor(novo.y - r); y <= Math.floor(novo.y + r); y++)
+          for (let x = Math.floor(novo.x - r); x <= Math.floor(novo.x + r); x++) if (Math.hypot(x + 0.5 - novo.x, y + 0.5 - novo.y) <= r) vistos.current.add(`${x},${y}`);
+      }
       for (const av of novo.avisos) {
         if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo)) continue;
         if (av.tipo === 'ratos') tocar('falha');
@@ -378,15 +454,34 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
 
   // O cartão do começo de cada andar some sozinho (ou com um toque). A vitória: um instante de festa.
   useEffect(() => {
-    if (fase !== 'cartao' && fase !== 'venceu') return;
-    const id = window.setTimeout(() => setFase(fase === 'cartao' ? 'jogo' : 'fim'), fase === 'cartao' ? 3000 : 1500);
+    if (fase !== 'cartao') return;
+    // o 2º e o 3º andar mostram a ronda (e o rato): um pouco mais de tempo para ver
+    const id = window.setTimeout(() => setFase('jogo'), numero > 1 ? 4200 : 3000);
     return () => window.clearTimeout(id);
   }, [fase, numero]);
+  useEffect(() => {
+    if (fase !== 'venceu' || pausado) return;
+    let id = 0;
+    const t0 = performance.now() - fimT * 2200;
+    const quadro = (agora: number) => {
+      const f = (agora - t0) / 2200;
+      setFimT(Math.min(1, f));
+      if (f >= 1) {
+        setFase('fim');
+        return;
+      }
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [fase, pausado]);
 
   // A câmera: uns 11 ladrilhos de largura (ou 6,5 de altura, o que couber), presa dentro do mapa
   // (nada de borda preta). No toque, o Cassius fica no meio do espaço à direita do joystick.
   const a = jogo.andar;
-  const ladrilho = Math.max(24, tela.h > tela.w ? tela.w / 7 : Math.min(tela.w / 11.5, tela.h / 6.5));
+  // (rodada 4) no iPad cabe mais labirinto: uns 15 x 8,6 ladrilhos (antes, 11 x 7 e quase tudo escuro)
+  const grande = tela.w >= 900 && tela.h >= 520;
+  const ladrilho = Math.max(24, tela.h > tela.w ? tela.w / 7 : grande ? Math.min(tela.w / 15, tela.h / 8.6) : Math.min(tela.w / 11.5, tela.h / 6.5));
   const visL = tela.w / ladrilho;
   const visA = tela.h / ladrilho;
   const folgaE = toque && tela.h <= tela.w ? Math.min(visL * 0.3, 172 / ladrilho) : 0;
@@ -402,7 +497,10 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
     ...a.tochas.filter((t) => !t.usada).map((t) => ({ x: t.x + 0.5, y: t.y + 0.55, r: 1.7 })),
     ...a.rondas.flatMap((rd) => ladrilhosDaRonda(a, rd, jogo.t).map(([x, y]) => ({ x: x + 0.5, y: y + 0.5, r: 1.1 }))),
     ...a.luzes.filter((l) => estadoDaLuz(l, jogo.t) !== 'apagada').map((l) => ({ x: l.x + 0.5, y: l.y + 0.5, r: 2 })),
+    // a vitória: a luz de tocha sobe pela escada da saída e clareia o andar
+    ...(fase === 'venceu' ? [{ x: a.saida[0] + 0.5, y: a.saida[1] + 0.5, r: 1.5 + fimT * 6 }] : []),
   ];
+  const perdaViva = jogo.perda && jogo.t - jogo.perda.t < 1.3 && fase === 'jogo' ? jogo.perda : null;
   const tremor = jogo.avisos.some((av) => (av.tipo === 'ratos' || av.tipo === 'visto' || av.tipo === 'mordida') && jogo.t - av.t < 0.4);
   const ultimoAviso = [...jogo.avisos].reverse().find((av) => av.tipo !== 'saida' && jogo.t - av.t < 1.4);
 
@@ -410,16 +508,20 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
 
   return (
     <div className="flex flex-col gap-2">
+      {fase === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ANDAR {numero}/3</p>
         {/* o óleo da lamparina */}
         <span className="flex shrink-0 items-center gap-1.5" aria-label={`Óleo da lamparina: ${Math.round(jogo.oleo)}%`}>
           <Icone nome="lanterna" className="w-4" />
-          <span className="block h-2 w-16 border border-[#c8962a] bg-black/60 sm:w-24">
+          <span className="relative block h-2 w-16 border border-[#c8962a] bg-black/60 sm:w-24">
             <span className="block h-full transition-[width] duration-200" style={{ width: `${jogo.oleo}%`, background: jogo.oleo < 25 ? '#ff5a3a' : '#ffc23a' }} />
+            {/* o pedaço de óleo que acabou de ir embora (pisca vermelho) */}
+            {perdaViva && <span className="absolute inset-y-0 block bg-[#ff3a2a]" style={{ left: `${jogo.oleo}%`, width: `${Math.min(perdaViva.q, 100 - jogo.oleo)}%` }} />}
           </span>
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={tremor ? 'tremer-forte' : ''}>
         {fase === 'antes' && antes && <Falas falas={antes} onFim={() => setFase('cartao')} />}
 
@@ -544,14 +646,32 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
               })()}
 
             {/* o Cassius de lamparina */}
-            <div className="pointer-events-none absolute z-[10]" style={{ ...emTela(jogo.x, jogo.y + 0.32), width: tam(0.95), translate: '-50% -100%' }}>
-              <div className={Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 || alvo.current ? 'andar' : 'respirar'}>
+            <div
+              className="pointer-events-none absolute z-[10]"
+              style={{
+                ...emTela(fase === 'venceu' ? jogo.x + (a.saida[0] + 0.5 - jogo.x) * Math.min(1, fimT * 3) : jogo.x, jogo.y + 0.32 + (fase === 'venceu' ? Math.max(0, fimT - 0.35) * 0.5 : 0)),
+                width: tam(0.95 * (fase === 'venceu' ? 1 - Math.max(0, fimT - 0.35) * 0.6 : 1)),
+                translate: '-50% -100%',
+                opacity: fase === 'venceu' ? Math.max(0, 1 - Math.max(0, fimT - 0.55) * 2.4) : 1,
+              }}
+            >
+              <div className={fase === 'venceu' || Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 || alvo.current ? 'andar' : 'respirar'}>
                 <Retrato quem="cassius" espelhar={jogo.dir === 'e'} />
               </div>
             </div>
+            {/* quanto óleo aquilo custou, na hora (em cima da cabeça) */}
+            {perdaViva && (
+              <span className="pointer-events-none absolute z-[24] block" style={{ ...emTela(jogo.x, jogo.y - 0.85 - (jogo.t - perdaViva.t) * 0.3), width: tam(1.7), translate: '-50% -100%' }}>
+                <PerdaOleo oleo={jogo.oleo} q={perdaViva.q} />
+              </span>
+            )}
 
             {/* a escuridão: só a luz da lamparina (e as tochas acesas) deixam ver */}
-            <Escuridao camX={camX} camY={camY} visL={visL} visA={visA} lado={ladrilho} luzes={luzesDaCena} />
+            <Escuridao camX={camX} camY={camY} visL={visL} visA={visA} lado={ladrilho} luzes={luzesDaCena} vistos={vistos.current} />
+            {/* a vitória: a escada da saída acesa por baixo (a luz de tocha do próximo salão) */}
+            {fase === 'venceu' && (
+              <span className="pointer-events-none absolute z-[21] block" style={{ ...emTela(a.saida[0], a.saida[1]), width: tam(1), height: `${(1 / visA) * 100}%`, background: `rgba(255,170,60,${0.25 + fimT * 0.35})` }} aria-hidden />
+            )}
 
             {/* o que aconteceu (curtinho) */}
             {ultimoAviso && fase === 'jogo' && (
@@ -560,11 +680,20 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
               </span>
             )}
             {fase === 'venceu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/45" aria-live="polite">
-                <span className="respirar block w-20 sm:w-28">
-                  <Icone nome="check" className="w-full" />
-                </span>
-                <p className="font-pixel text-sm text-[#7aff8a] sm:text-lg">TRÊS ANDARES!</p>
+              <div className="pointer-events-none absolute inset-x-0 top-[12%] z-[40] flex flex-col items-center" aria-live="polite">
+                {[
+                  [14, 0, 0],
+                  [84, 10, 1],
+                  [26, 140, 2],
+                  [74, 130, 3],
+                ].map(([x, y, k]) => (
+                  <span key={k} className="surgir absolute block w-[3.5%] min-w-4" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k! * 120}ms` }}>
+                    <BrilhoPx cor={k! % 2 ? '#ffffff' : '#ffb84a'} className="pulos-vitoria w-full" />
+                  </span>
+                ))}
+                <p className="surgir rounded bg-black/75 px-4 py-2 font-pixel text-base text-[#ffd66e] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                  TRÊS ANDARES!
+                </p>
               </div>
             )}
 
@@ -574,38 +703,26 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
                 <span className="font-pixel text-sm text-[#f2c14e] sm:text-lg">ANDAR {numero}</span>
                 <span className="flex items-end gap-6 sm:gap-10">
                   <span className="flex flex-col items-center gap-2">
-                    <span className="block w-20 sm:w-36">
+                    <span className="block" style={{ width: Math.max(64, tela.h * 0.26) }}>
                       <DesenhoPena tipo="verdadeira" />
                     </span>
-                    <span className="block w-8 sm:w-10">
+                    <span className="block" style={{ width: Math.max(30, tela.h * 0.075) }}>
                       <Icone nome="check" className="w-full" />
                     </span>
                   </span>
                   <span className="flex flex-col items-center gap-2">
-                    <span className="block w-20 sm:w-36">
+                    <span className="block" style={{ width: Math.max(64, tela.h * 0.26) }}>
                       <DesenhoPena tipo={FALSA_NOVA[numero]} dir={FALSA_NOVA[numero] === 'virada' ? 'e' : 'd'} />
                     </span>
-                    <span className="block w-8 sm:w-10">
+                    <span className="block" style={{ width: Math.max(30, tela.h * 0.075) }}>
                       <Icone nome="proibido" className="w-full" />
                     </span>
                   </span>
                   {/* o perigo novo do andar, desenhado: a ronda de lanterna (2º) e o rato que fareja (3º) */}
                   {numero > 1 && (
                     <span className="flex flex-col items-center gap-2 border-l-2 border-[#3a2a1a] pl-6 sm:pl-10">
-                      <span className="flex items-end gap-1">
-                        <span className="block w-12 sm:w-16">
-                          <Retrato quem="guarda" espelhar />
-                        </span>
-                        <span className="block w-6 sm:w-8">
-                          <Icone nome="lanterna" className="w-full" />
-                        </span>
-                        {numero === 3 && (
-                          <span className="ml-2 block w-12 sm:w-16">
-                            <Rato />
-                          </span>
-                        )}
-                      </span>
-                      <span className="block w-8 sm:w-10">
+                      <CartaoRonda rato={numero === 3} tam={Math.max(40, tela.h * 0.17)} />
+                      <span className="block" style={{ width: Math.max(30, tela.h * 0.075) }}>
                         <Icone nome="aviso" className="w-full" />
                       </span>
                     </span>
@@ -615,13 +732,11 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
             )}
 
             {fase === 'apagou' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0a0807] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff5a5a]">A LAMPARINA APAGOU</p>
-                <DicaGasto g={maiorGasto(jogo)} />
-                <p className="max-w-sm text-xs text-white/80 sm:text-sm">{GASTO[maiorGasto(jogo)]}</p>
-                <button type="button" autoFocus onClick={recomecarAndar} className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent">
-                  TENTAR O ANDAR {numero} DE NOVO
-                </button>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3cqh] bg-[#0a0807] p-3 text-center" style={{ containerType: 'size' }}>
+                <p className="font-pixel text-sm text-[#ff5a5a] sm:text-xl">A LAMPARINA APAGOU</p>
+                <DicaGasto g={maiorGasto(jogo)} tam={Math.max(40, tela.h * 0.17)} />
+                <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-[13px]">{GASTO[maiorGasto(jogo)]}</p>
+                <BotaoDeNovo onClick={recomecarAndar} rotulo={`TENTAR O ANDAR ${numero} DE NOVO`} />
               </div>
             )}
           </div>
