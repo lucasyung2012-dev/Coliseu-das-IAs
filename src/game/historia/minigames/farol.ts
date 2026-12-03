@@ -2,16 +2,17 @@
  * A LUZ DO FAROL (Cap. 1 do Octavius, o cais à meia-noite; 03/12/2026). A lógica pura.
  *
  * O cais visto DE CIMA. O farol fica numa pedra no mar e o facho gira em volta dele como o ponteiro
- * de um relógio (às vezes mais rápido, às vezes devagar, às vezes volta, às vezes PARA).
+ * de um relógio, depressa. De vez em quando o vigia DESCONFIA: a lâmpada pisca e o facho vem
+ * devagar NA SUA DIREÇÃO (procura). Aí, parado no aberto, ele te acha: só a sombra salva.
  * O Octavius atravessa o cais até o guincho da corrente:
  *  - Caixotes, barris e redes fazem SOMBRA, sempre para o lado de longe do farol (o caixote, alto,
  *    faz sombra comprida; a rede, baixinha, curta). Na sombra, a luz não pega.
  *  - "Quando a luz vier, eu viro estátua": parado na luz, o vigia demora a desconfiar (ESTATUA
  *    segundos). Com o facho rápido, a estátua aguenta ele passar por cima. Andando na luz, ele vê
- *    logo (ANDANDO). Se o facho for devagar ou parar em cima de você, só a sombra salva. E o vigia
- *    não esquece logo: no escuro a desconfiança passa devagar; escondido numa sombra, passa depressa.
- *  - O farol AVISA antes de mudar (a lâmpada pisca): devagar, voltar ou parar. É a hora de ir para
- *    uma sombra.
+ *    logo (ANDANDO). Quando o facho procura (devagar, vindo para você) ou para em cima de você, só
+ *    a sombra salva. No escuro a desconfiança passa; escondido numa sombra, passa depressa.
+ *  - O farol AVISA antes (a lâmpada pisca): vai procurar, voltar ou parar. É a hora de ir para uma
+ *    sombra. Quem fica parado no aberto é achado na primeira ou segunda procura.
  *  - Visto: perde um coração e volta para o começo do trecho. Três trechos, cada um com o farol num
  *    lugar (as sombras viram para o outro lado) e um facho mais esperto: um braço; dois braços que
  *    mudam de velocidade e voltam; dois braços que param. Acabaram os corações: recomeça o trecho.
@@ -22,13 +23,13 @@ export const LARGURA = 170;
 export const ALTURA = 100;
 export const CAIS: [number, number] = [27, 97]; // de onde até onde se anda (y)
 export const RAIO = 2.2;
-export const VEL = 17;
+export const VEL = 22;
 export const MEIO_FACHO = 12; // graus
-export const ESTATUA = 1.0; // segundos parado na luz até ser visto
-export const ANDANDO = 0.22; // segundos andando na luz até ser visto
-export const ESQUECE = 0.2; // por segundo, no escuro
-export const ESQUECE_SOMBRA = 1.2; // por segundo, na sombra
-export const AVISO = 1.0; // a lâmpada pisca antes de o facho ficar perigoso
+export const ESTATUA = 0.8; // segundos parado na luz até ser visto
+export const ANDANDO = 0.25; // segundos andando na luz até ser visto
+export const ESQUECE = 0.35; // por segundo, no escuro
+export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
+export const AVISO = 1.5; // a lâmpada pisca antes de o facho ficar perigoso
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -51,6 +52,8 @@ export interface Retangulo {
 export interface Segmento {
   dur: number;
   vel: number; // graus por segundo (negativo: volta)
+  /** o vigia desconfia: o braço mais perto vira devagar (|vel|) na direção do Octavius */
+  procura?: boolean;
 }
 export interface Trecho {
   farol: { x: number; y: number };
@@ -68,6 +71,8 @@ export interface Jogo {
   trecho: number;
   trechos: Trecho[];
   tTrecho: number;
+  /** para onde aponta o primeiro braço do facho (graus) */
+  ang: number;
   x: number;
   y: number;
   andando: boolean;
@@ -144,26 +149,27 @@ const MAPAS: Omit<Trecho, 'programa' | 'ang0' | 'bracos'>[][] = [
   ],
 ];
 
-/** O jeito do facho em cada trecho (sorteado): segmentos de velocidade, com pausas e voltas. */
+/** O jeito do facho em cada trecho (sorteado): giros rápidos, procuras, voltas e (no fim) paradas. */
 function programa(n: number, r: R): Segmento[] {
   const out: Segmento[] = [];
   let lado = r() < 0.5 ? 1 : -1;
   while (out.reduce((s, x) => s + x.dur, 0) < 150) {
     if (n === 0) {
-      // um braço: rápido, e de vez em quando bem devagar
-      out.push({ dur: 4 + r() * 3, vel: lado * (40 + r() * 10) });
-      out.push({ dur: 2.5 + r(), vel: lado * 10 });
+      // um braço: gira depressa e, de vez em quando, procura
+      out.push({ dur: 3.5 + r() * 2, vel: lado * (55 + r() * 10) });
+      out.push({ dur: 2.6, vel: 20, procura: true });
     } else if (n === 1) {
-      // dois braços: muda de velocidade e volta
-      out.push({ dur: 2.8 + r() * 2, vel: lado * (40 + r() * 14) });
-      if (r() < 0.6) out.push({ dur: 2 + r(), vel: lado * 11 });
+      // dois braços: procura ou volta
+      out.push({ dur: 2.8 + r() * 1.8, vel: lado * (55 + r() * 12) });
+      if (r() < 0.6) out.push({ dur: 2.6, vel: 22, procura: true });
       else lado = -lado;
     } else {
-      // dois braços que param em cima do cais
-      out.push({ dur: 2.4 + r() * 1.8, vel: lado * (44 + r() * 16) });
-      if (r() < 0.6) out.push({ dur: 1.6 + r() * 0.8, vel: 0 });
-      else out.push({ dur: 2 + r(), vel: lado * 11 });
-      if (r() < 0.5) lado = -lado;
+      // dois braços que também PARAM
+      out.push({ dur: 2.6 + r() * 1.6, vel: lado * (58 + r() * 14) });
+      const q = r();
+      if (q < 0.45) out.push({ dur: 2.6, vel: 24, procura: true });
+      else if (q < 0.75) out.push({ dur: 1.6 + r() * 0.6, vel: 0 });
+      else lado = -lado;
     }
   }
   return out;
@@ -171,22 +177,13 @@ function programa(n: number, r: R): Segmento[] {
 
 function montarTrecho(n: number, r: R): Trecho {
   const m = MAPAS[n]![Math.floor(r() * 2)]!;
-  return { ...m, obstaculos: m.obstaculos.map((o) => ({ ...o })), bracos: n === 0 ? 1 : 2, programa: programa(n, r), ang0: r() * 360 };
+  // o facho começa longe de onde o Octavius entra
+  const aInicio = (Math.atan2(m.inicio.y - m.farol.y, m.inicio.x - m.farol.x) * 180) / Math.PI;
+  return { ...m, obstaculos: m.obstaculos.map((o) => ({ ...o })), bracos: n === 0 ? 1 : 2, programa: programa(n, r), ang0: aInicio + 70 + r() * 40 };
 }
 
-/** O ângulo do facho (graus) no tempo t do trecho, o segmento em que está e quando ele acaba. */
-export function anguloEm(tr: Trecho, t: number): number {
-  const total = tr.programa.reduce((s, x) => s + x.dur, 0);
-  let tt = t % total;
-  let a = tr.ang0;
-  for (const s of tr.programa) {
-    if (tt <= s.dur) return a + s.vel * tt;
-    a += s.vel * s.dur;
-    tt -= s.dur;
-  }
-  return a;
-}
-function segmentoEm(tr: Trecho, t: number): { k: number; resta: number } {
+/** O segmento do programa em que o facho está no tempo t do trecho, e quanto falta para acabar. */
+export function segmentoEm(tr: Trecho, t: number): { k: number; resta: number } {
   const total = tr.programa.reduce((s, x) => s + x.dur, 0);
   let tt = t % total;
   for (let k = 0; k < tr.programa.length; k++) {
@@ -200,10 +197,23 @@ function segmentoEm(tr: Trecho, t: number): { k: number; resta: number } {
 export function avisando(tr: Trecho, t: number): boolean {
   const { k, resta } = segmentoEm(tr, t);
   const ag = tr.programa[k]!;
-  if (Math.abs(ag.vel) < 25) return true; // já está devagar ou parado
+  if (ag.procura || Math.abs(ag.vel) < 25) return true; // já está procurando ou parado
   if (resta > AVISO) return false;
   const prox = tr.programa[(k + 1) % tr.programa.length]!;
-  return Math.abs(prox.vel) < 25 || Math.sign(prox.vel) !== Math.sign(ag.vel);
+  return !!prox.procura || Math.abs(prox.vel) < 25 || Math.sign(prox.vel) !== Math.sign(ag.vel);
+}
+/** O facho está procurando você agora? */
+export const procurando = (tr: Trecho, t: number) => !!tr.programa[segmentoEm(tr, t).k]!.procura;
+/** A diferença (graus, com sinal) do braço mais perto até o ponto. */
+export function difBraco(tr: Trecho, ang: number, x: number, y: number): number {
+  const a = (Math.atan2(y - tr.farol.y, x - tr.farol.x) * 180) / Math.PI;
+  let melhor = 999;
+  for (let k = 0; k < tr.bracos; k++) {
+    let d = (((a - ang - (k * 360) / tr.bracos) % 360) + 360) % 360;
+    if (d > 180) d -= 360;
+    if (Math.abs(d) < Math.abs(melhor)) melhor = d;
+  }
+  return melhor;
 }
 
 /** O ponto está na sombra de algum obstáculo (vista do farol)? */
@@ -238,18 +248,16 @@ export function naSombra(tr: Trecho, x: number, y: number): boolean {
   }
   return false;
 }
-/** O ponto está dentro de algum braço do facho? */
-export function noFacho(tr: Trecho, t: number, x: number, y: number): boolean {
-  const a = (Math.atan2(y - tr.farol.y, x - tr.farol.x) * 180) / Math.PI;
-  const base = anguloEm(tr, t);
-  for (let k = 0; k < tr.bracos; k++) {
-    let d = (((a - base - (k * 360) / tr.bracos) % 360) + 360) % 360;
-    if (d > 180) d = 360 - d;
-    if (d <= MEIO_FACHO) return true;
-  }
-  return false;
+/** O ponto está dentro de algum braço do facho (apontado para `ang`)? */
+export const noFacho = (tr: Trecho, ang: number, x: number, y: number) => Math.abs(difBraco(tr, ang, x, y)) <= MEIO_FACHO;
+export const iluminado = (tr: Trecho, ang: number, x: number, y: number) => noFacho(tr, ang, x, y) && !naSombra(tr, x, y);
+/** O facho anda: gira com o programa, ou (procurando) o braço mais perto vira devagar para (x, y). */
+export function girar(tr: Trecho, ang: number, t: number, dt: number, x: number, y: number): number {
+  const seg = tr.programa[segmentoEm(tr, t).k]!;
+  if (!seg.procura) return ang + seg.vel * dt;
+  const d = difBraco(tr, ang, x, y);
+  return ang + Math.sign(d) * Math.min(Math.abs(d), seg.vel * dt);
 }
-export const iluminado = (tr: Trecho, t: number, x: number, y: number) => noFacho(tr, t, x, y) && !naSombra(tr, x, y);
 
 const toca = (r: Retangulo, x: number, y: number, raio: number) => x + raio > r.x && x - raio < r.x + r.w && y + raio > r.y && y - raio < r.y + r.h;
 export function livre(tr: Trecho, x: number, y: number): boolean {
@@ -259,13 +267,13 @@ export function livre(tr: Trecho, x: number, y: number): boolean {
 
 function noTrecho(j: Omit<Jogo, 'x' | 'y'> & Partial<Pick<Jogo, 'x' | 'y'>>, n: number): Jogo {
   const tr = j.trechos[n]!;
-  return { ...j, trecho: n, tTrecho: 0, x: tr.inicio.x, y: tr.inicio.y, andando: false, susp: 0, vistoEm: null } as Jogo;
+  return { ...j, trecho: n, tTrecho: 0, ang: tr.ang0, x: tr.inicio.x, y: tr.inicio.y, andando: false, susp: 0, vistoEm: null } as Jogo;
 }
 
 export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
   const r = rng(semente);
   const trechos = Array.from({ length: TRECHOS }, (_, n) => montarTrecho(n, r));
-  return noTrecho({ t: 0, trecho: 0, trechos, tTrecho: 0, andando: false, susp: 0, vidas: VIDAS, vistoEm: null, avisos: [], fim: null }, 0);
+  return noTrecho({ t: 0, trecho: 0, trechos, tTrecho: 0, ang: 0, andando: false, susp: 0, vidas: VIDAS, vistoEm: null, avisos: [], fim: null }, 0);
 }
 /** TENTAR DE NOVO: o mesmo trecho, com outro jeito de facho e os corações cheios. */
 export function recomecarTrecho(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
@@ -284,6 +292,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, tTrecho: j0.tTrecho + dt, avisos: j0.avisos.filter((a) => j0.t + dt - a.t < 3) };
   const tr = j.trechos[j.trecho]!;
+  j.ang = girar(tr, j0.ang, j0.tTrecho, dt, j0.x, j0.y);
   if (j.vistoEm !== null) {
     if (j.t - j.vistoEm < PAUSA_VISTO) return j;
     if (j.vidas <= 0) return { ...j, fim: 'perdeu' };
@@ -297,7 +306,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (livre(tr, j.x + vx, j.y)) j.x += vx;
     if (livre(tr, j.x, j.y + vy)) j.y += vy;
   }
-  if (iluminado(tr, j.tTrecho, j.x, j.y)) j.susp += dt / (j.andando ? ANDANDO : ESTATUA);
+  if (iluminado(tr, j.ang, j.x, j.y)) j.susp += dt / (j.andando ? ANDANDO : ESTATUA);
   // a desconfiança do vigia passa devagar no escuro, e depressa escondido na sombra
   else j.susp = Math.max(0, j.susp - dt * (naSombra(tr, j.x, j.y) ? ESQUECE_SOMBRA : ESQUECE));
   if (avisando(tr, j.tTrecho) && !avisando(tr, j.tTrecho - dt)) j.avisos.push({ tipo: 'pisca', t: j.t });

@@ -84,7 +84,7 @@ export function montar(semente: number): Estante {
   const escolhido = alto[Math.floor(rnd() * alto.length)] ?? livros.filter((l) => l.r >= 3)[0]!;
   escolhido.tipo = 'ouro';
   for (let n = 0; n < 2; n++) {
-    const resto = livros.filter((l) => l.tipo !== 'ouro' && l.r <= 2 && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
+    const resto = livros.filter((l) => l.tipo !== 'ouro' && l.r >= 1 && l.r <= 2 && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
     resto[Math.floor(rnd() * resto.length)]!.tipo = 'ouro';
   }
   livros.sort((a, b) => a.r - b.r || a.c - b.c).forEach((l, id) => (l.id = id));

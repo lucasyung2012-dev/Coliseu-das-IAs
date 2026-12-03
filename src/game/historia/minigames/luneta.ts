@@ -21,7 +21,7 @@ export const FOCO_RAIO = 9;
 export const FOCO_DURA = 1.1;
 export const VEL = 75; // unidades por segundo (teclado)
 export const NOITE = 115; // segundos até amanhecer
-export const MULTA_FALSA = 25; // segundos que a noite anda quando você foca uma falsa
+export const MULTA_FALSA = 30; // segundos que a noite anda quando você foca uma falsa
 export const TAM = 22;
 
 export interface Grupo {

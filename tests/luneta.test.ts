@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALVOS, FORMAS, LENTE, MULTA_FALSA, alvoDaVez, estrelas, novoJogo, passo, sorteio, type Entrada, type Grupo, type Jogo } from '@/game/historia/minigames/luneta';
+import { ALVOS, DESVIO, FORMAS, LENTE, MULTA_FALSA, alvoDaVez, estrelas, novoJogo, passo, sorteio, type Entrada, type Grupo, type Jogo } from '@/game/historia/minigames/luneta';
 
 const parado: Entrada = { dx: 0, dy: 0, ax: 0, ay: 0 };
 const DT = 1 / 30;
@@ -35,7 +35,59 @@ function chutando(semente: number, sorte: number): Jogo {
   return j;
 }
 
+/** Um jogador de verdade: procura um pouco (3-6 s por constelação), mira com o dedo meio torto,
+ *  e às vezes confunde a parecida (mais nas últimas, que são mais sutis). Leva 0,5 s para reagir. */
+function humano(semente: number): Jogo {
+  const rnd = sorteio(semente * 7 + 3);
+  const erra = [0.15, 0.2, 0.3, 0.4];
+  let j = novoJogo(semente);
+  let alvo: Grupo | null = null;
+  let procurandoAte = 3 + rnd() * 3;
+  let esperaAte = 0;
+  let mira: [number, number] = [0, 0];
+  for (let k = 0; k < 30 * 200 && !j.fim; k++) {
+    if (j.t < procurandoAte) {
+      // procurando: passeia pelo céu
+      j = passo(j, { dx: Math.cos(j.t), dy: Math.sin(j.t * 0.7) * 0.5, ax: 0, ay: 0 }, DT);
+      continue;
+    }
+    if (!alvo || j.falsasVistas.includes(alvo.id) || alvo.de !== j.achados) {
+      if (alvo && alvo.de !== j.achados) procurandoAte = j.t + 0.5 + 2 + rnd() * 3;
+      const opcoes = j.ceu.grupos.filter((g) => g.de === j.achados && !j.falsasVistas.includes(g.id));
+      const real = opcoes.find((g) => !g.falsa)!;
+      const falsas = opcoes.filter((g) => g.falsa);
+      alvo = falsas.length && rnd() < erra[j.achados]! ? falsas[Math.floor(rnd() * falsas.length)]! : real;
+      mira = [(rnd() - 0.5) * 6, (rnd() - 0.5) * 6];
+      esperaAte = j.t + 0.5;
+      if (j.t < procurandoAte) continue;
+    }
+    if (j.t < esperaAte) {
+      j = passo(j, parado, DT);
+      continue;
+    }
+    j = passo(j, irE(j, { ...alvo, x: alvo.x + mira[0], y: alvo.y + mira[1] }), DT);
+  }
+  return j;
+}
+
 describe('A Luneta', () => {
+  it('um jogador de verdade (procura, erra a mira e às vezes a parecida) acha as quatro quase sempre', () => {
+    let v = 0;
+    const ts: number[] = [];
+    for (let s = 1; s <= 40; s++) {
+      const j = humano(s);
+      if (j.fim === 'achou') {
+        v++;
+        ts.push(j.t);
+      }
+    }
+    expect(v).toBeGreaterThanOrEqual(32);
+    // e leva um tempo razoável (nem 15 s, nem a noite toda)
+    expect(Math.min(...ts)).toBeGreaterThan(25);
+  });
+  it('as parecidas ficam mais sutis a cada constelação (a última é a mais difícil)', () => {
+    for (let de = 1; de < ALVOS; de++) expect(DESVIO[de]![1]).toBeLessThanOrEqual(DESVIO[de - 1]![0]);
+  });
   it('as estrelas de cada grupo cabem na lente, e dois grupos nunca cabem juntos no centro', () => {
     for (const s of SEMENTES) {
       const { grupos } = novoJogo(s).ceu;
