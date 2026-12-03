@@ -530,7 +530,7 @@ function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; 
         </div>
         <div className={`relative w-[18%] shrink-0 ${arrastado ? 'tremer-forte' : ''}`}>
           {/* em cima da cabeça: o equilíbrio e o fôlego */}
-          <div className="absolute bottom-[128%] left-1/2 w-[260%] -translate-x-1/2">
+          <div className="absolute bottom-[124%] left-1/2 w-[300%] -translate-x-1/2">
             <Equilibrio eq={j.equilibrio} puxa={p} arrastado={arrastado} tranco={tr ? tr.lado : 0} />
             <div className="mx-auto mt-[5%] w-[40%]">
               <Folego folego={j.folego} forca={forca} />
@@ -780,7 +780,8 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
   const arrastado = jogo.avisos.find((a) => a.tipo === 'arrastado' && jogo.t - a.t < 1);
   // no celular deitado os controles tomam mais da altura: o chão sobe
   const curto = typeof window !== 'undefined' && window.innerHeight < 560;
-  const chao = !toque ? 16 : curto ? 23 : 17;
+  // no iPad o chão fica acima do joystick, e a cena vai da beira esquerda (maior)
+  const chao = !toque ? 16 : curto ? 23 : 25;
   const topo = toque ? (curto ? 15 : 10) : 4;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
@@ -818,7 +819,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
             {/* no toque, o joystick fica na esquerda: a rua começa depois dele (ali ficam os telhados) */}
             {!segurando && toque && <div className="absolute inset-0" style={{ backgroundImage: TELHADOS, backgroundSize: '48px 48px', imageRendering: 'pixelated' }} aria-hidden />}
             {segurando ? (
-              <Segurar j={jogo} forca={forca} folga={toque ? 'max(2%, 10.5rem)' : '6%'} chao={chao} largura={curto ? 54 : 60} />
+              <Segurar j={jogo} forca={forca} folga={toque ? (curto ? 'max(2%, 10.5rem)' : '2%') : '4%'} chao={chao} largura={curto ? 54 : 64} />
             ) : (
               <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} topo={topo} m={escalaRua(jogo, topo)} />
             )}

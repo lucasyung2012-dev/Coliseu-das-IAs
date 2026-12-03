@@ -302,7 +302,6 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
       }
       jogoRef.current = novo;
       setJogo(novo);
-      (window as any).__DBG = { j: novo }; // DBGTEMP
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
         setEtapa('venceu');

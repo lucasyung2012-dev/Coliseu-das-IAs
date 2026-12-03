@@ -31,7 +31,7 @@ export const VOO = 0.75;
 export const VENTO_FORCA = 1.4; // quanto o vento máximo empurra (unidades)
 export const ANDA = 2.4; // velocidade andando até a beira
 /** Quanto a telha rachada aguenta depois que o Helios chega na beira dela (segundos). */
-export const RACHA = 1.55;
+export const RACHA = 1.8;
 export const NUM_TELHADOS = 11;
 /** O nível 1 (a fuga pelos telhados de Roma) é mais comprido: 20 vãos. */
 export const NUM_TELHADOS_1 = 21;
@@ -44,6 +44,8 @@ export const VENTOS_NIVEL1 = [15, 18];
 export const PERSEGUE = [0.95, 1.2, 1.45];
 export const LANTERNA_ATRAS = 8;
 export const LANTERNA_MAX = 10;
+/** Depois de uma queda, as lanternas ficam pelo menos isto atrás. */
+export const LANTERNA_VOLTA = 5;
 export const parteDe = (telhado: number) => PARTES_1.filter((p) => telhado >= p).length - 1;
 
 /** Aleatório com semente (a mesma semente dá os mesmos telhados: dá para testar). */
@@ -212,8 +214,8 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
     if (j.caindo > 0.9) {
       j.caindo = 0;
       j.x = beiraDe(aqui);
-      // voltou para o telhado: as lanternas não estão em cima dele
-      if (j.lanternas !== null) j.lanternas = Math.min(j.lanternas, j.x - 3);
+      // voltou para o telhado: as lanternas ficam bem atrás (uma queda não vira também um "pego")
+      if (j.lanternas !== null) j.lanternas = Math.min(j.lanternas, j.x - LANTERNA_VOLTA);
       if (j.vidas <= 0) j.fim = 'perdeu';
       else if (aqui.fragil) j.quebraEm = j.t + RACHA + 0.4;
     }

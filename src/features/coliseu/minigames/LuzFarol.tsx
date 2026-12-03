@@ -53,7 +53,7 @@ const PE_B = ['...FF.....FF..', '..........FF..'];
 const PAL_CIMA = { K: '#141824', h: '#d8dce8', T: '#4ef0dc', a: '#a8b0c0', w: '#2ab8a8', p: '#8a6a3a', P: '#c8ccd8', F: '#3a2a1a' };
 function OctCima({ x, y, passo, pulo }: { x: number; y: number; passo: number; pulo: number }) {
   const grade = [...OCT_CIMA, ...(passo % 2 ? PE_B : PE_A)];
-  return <SpriteG grade={grade} paleta={PAL_CIMA} x={x - 7} y={y - 9 - pulo} escala={1} />;
+  return <SpriteG grade={grade} paleta={PAL_CIMA} x={x - 8.4} y={y - 10.8 - pulo} escala={1.2} />;
 }
 
 function ObstaculoPx({ o }: { o: Obstaculo }) {

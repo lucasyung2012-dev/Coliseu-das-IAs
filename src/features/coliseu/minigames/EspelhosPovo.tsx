@@ -291,7 +291,6 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
       }
       jogoRef.current = novo;
       setJogo(novo);
-      (window as any).__DBG = { j: novo, svg: svg.current }; // DBGTEMP
       if (novo.fim === 'ganhou') {
         tocar('plateia');
         tocar('fanfarra');

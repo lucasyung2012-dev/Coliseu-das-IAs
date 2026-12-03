@@ -137,7 +137,7 @@ export function caminho(j: Pick<Jogo, 'pessoas' | 'abertura'> & { cansados?: Rec
   return null;
 }
 
-export function montar(semente: number) {
+function montar(semente: number) {
   let s = semente >>> 0;
   const r = () => {
     const [v, n] = rnd(s);

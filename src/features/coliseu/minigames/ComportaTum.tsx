@@ -271,7 +271,6 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
       }
       jogoRef.current = novo;
       setJogo(novo);
-      (window as any).__DBG = { j: novo }; // DBGTEMP
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
         setEtapa('venceu');
