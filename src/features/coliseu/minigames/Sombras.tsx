@@ -48,6 +48,7 @@ const LIVRE_TOQUE = 132;
 /** O que a tela de derrota diz (e desenha) sobre quem pegou. */
 const PEGO: Record<PegoPor, { titulo: string; dica: string }> = {
   farol: { titulo: 'O FAROL TE VIU!', dica: 'Espere a luz passar atrás de um caixote.' },
+  ronda: { titulo: 'A RONDA TE ALCANÇOU!', dica: 'Não espere demais: a ronda vem atrás.' },
   sentinela: { titulo: 'A SENTINELA TE VIU!', dica: 'Solte a gaivota e passe enquanto ele olha para ela.' },
   patrulha: { titulo: 'A PATRULHA TE VIU!', dica: 'Passe pelas costas da lanterna.' },
   cacador: { titulo: 'O CAÇADOR TE VIU!', dica: 'A coruja piou: fique atrás da chaminé.' },
@@ -153,6 +154,21 @@ function DicaPego({ por, heroi, variante, tam }: { por: PegoPor; heroi: Falante;
   if (variante === 'catacumbas') {
     // o vigia: passe quando ele vira a lanterna para o túnel do lado
     if (por === 'sentinela') return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{guarda(true)}{quem()}{ic('dir', 0.6)}</div>;
+    // a ronda de trás: ela vem andando atrás, não fique parado
+    if (por === 'ronda')
+      return (
+        <div className="flex items-end" style={{ gap: tam * 0.25 }}>
+          <span className="relative block" style={{ width: tam }}>
+            <Retrato quem={GUARDA[variante]} />
+            <span className="absolute block w-[34%]" style={{ top: '38%', right: '-14%' }}>
+              <Icone nome="lanterna" className="w-full" />
+            </span>
+          </span>
+          {ic('dir', 0.6)}
+          {quem()}
+          {ic('dir', 0.6)}
+        </div>
+      );
     // a patrulha: espere no nicho a luz passar
     return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{guarda()}{ic('esq', 0.6)}{nicho(true)}</div>;
   }
@@ -164,6 +180,7 @@ function DicaPego({ por, heroi, variante, tam }: { por: PegoPor; heroi: Falante;
 
 /** O que a tela de derrota diz nas catacumbas (lá a "sentinela" é o vigia que vira). */
 const PEGO_CATACUMBAS: Partial<Record<PegoPor, { titulo: string; dica: string }>> = {
+  ronda: { titulo: 'A RONDA TE ALCANÇOU!', dica: 'Não espere demais: a ronda vem atrás.' },
   sentinela: { titulo: 'O VIGIA TE VIU!', dica: 'Passe quando ele virar a lanterna para o lado.' },
   patrulha: { titulo: 'A PATRULHA TE VIU!', dica: 'Espere no nicho a luz passar.' },
 };
@@ -685,6 +702,40 @@ export function Sombras({
                 </div>
               );
             })}
+
+            {/* a ronda de trás (catacumbas): a luz vem varrendo o túnel e olha dentro dos nichos */}
+            {fase.ronda && (() => {
+              const frente = (jogo.ronda - camX) * u;
+              const ps = Math.max(2, Math.round(u / 10));
+              if (frente < -u * 7) return null;
+              if (frente < 0) {
+                // ainda fora da tela: um brilho na beirada esquerda que cresce quando ela chega perto
+                const perto = 1 - Math.min(1, -frente / (u * 7));
+                return (
+                  <span className={`pointer-events-none absolute left-0 z-[8] block ${perto > 0.6 ? 'piscar' : ''}`} style={{ top: '18%', bottom: `${100 - chao}%`, width: Math.max(ps * 2, u * 0.5 * perto), background: `rgba(255,190,90,${0.12 + perto * 0.3})` }} aria-hidden />
+                );
+              }
+              return (
+                <>
+                  <svg className="pointer-events-none absolute inset-0 z-[8] h-full w-full" shapeRendering="crispEdges" aria-hidden>
+                    <rect x={0} y={tela.h * 0.18} width={Math.max(0, frente - u * 0.6)} height={chaoPx - tela.h * 0.18} fill="rgba(255,190,90,0.2)" />
+                    {[0, 1, 2].map((k) => (
+                      <rect key={k} x={Math.round((frente - u * 0.6 + k * u * 0.2) / ps) * ps} y={tela.h * 0.18 + k * ps * 2} width={Math.round((u * 0.2) / ps) * ps} height={chaoPx - tela.h * 0.18 - k * ps * 2} fill={`rgba(255,200,100,${0.16 - k * 0.04})`} />
+                    ))}
+                  </svg>
+                  {[0, 1.3].map((d) => (
+                    <div key={d} className="pointer-events-none absolute z-[9]" style={{ left: xs(jogo.ronda - 0.7 - d), bottom: `${100 - chao}%`, width: larg(1.15), translate: '-50% 0', filter: d ? 'brightness(0.7)' : undefined }} aria-hidden>
+                      <div className="andar">
+                        <Retrato quem={GUARDA[variante]} />
+                      </div>
+                      <span className="absolute block w-[34%]" style={{ top: '38%', right: '-14%' }}>
+                        <Icone nome="lanterna" className="w-full" />
+                      </span>
+                    </div>
+                  ))}
+                </>
+              );
+            })()}
 
             {/* o Caçador, de longe: a lanterna vermelha no alto */}
             {fase.cacador && (

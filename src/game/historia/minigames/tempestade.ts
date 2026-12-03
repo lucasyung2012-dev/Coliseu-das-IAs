@@ -26,7 +26,7 @@ export const DESLIZA = 10;
 export const PULO_DURA = 0.75;
 export const CASCO = 8;
 /** quanto tempo um nó aguenta antes de se soltar sozinho (segundos) */
-export const NO_DURA = 7.5;
+export const NO_DURA = 5.5;
 /** os últimos segundos do nó: a corda desfia (o aviso) */
 export const DESFIA = 1.6;
 export const CAIDO = 1.1;
