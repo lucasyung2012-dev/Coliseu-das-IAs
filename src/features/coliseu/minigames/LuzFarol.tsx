@@ -35,26 +35,29 @@ import { useTamanho } from './MeioMuralha';
  */
 
 const CEL = 2.5;
-const ALT_OCT = 13;
-/** O Octavius visto DE CIMA (o mapa é de cima): capacete com a crista, ombreiras, o tridente do lado. */
+/** O Octavius visto DE CIMA (o mapa é de cima), virado para onde anda: a capa atrás, as duas ombreiras,
+ *  o capacete com a crista verde de trás para a frente, o rosto na frente e o tridente deitado na mão. */
 const OCT_CIMA = [
-  '.....KKKK..P.P',
-  '....KhTThK.PPP',
-  '...KhhTThhK.p.',
-  '...KhhTThhK.p.',
-  '..KKKhTThKKKp.',
-  '.KaaaKKKKaaaKp',
-  '.KaTaaaaaaTaKp',
-  '.KaaaaaaaaaaKp',
-  '..KaaawwaaaK.p',
-  '...KKK..KKK..p',
+  '......KKK.........',
+  '.....KaaaK........',
+  '..cc.KaTaK........',
+  '.cCcKKKKKKK.......',
+  '.cCKhhhhhhhK......',
+  '.cCKTTTTTTTsK.....',
+  '.cCKhhhhhhhK......',
+  '.cCcKKKKKKK.......',
+  '..cc.KaTaK....PPP.',
+  '.....KaaaKbbbbP...',
+  '......KKK.....PPP.',
 ];
-const PE_A = ['...FF.....FF..', '...FF.........'];
-const PE_B = ['...FF.....FF..', '..........FF..'];
-const PAL_CIMA = { K: '#141824', h: '#d8dce8', T: '#4ef0dc', a: '#a8b0c0', w: '#2ab8a8', p: '#8a6a3a', P: '#c8ccd8', F: '#3a2a1a' };
-function OctCima({ x, y, passo, pulo }: { x: number; y: number; passo: number; pulo: number }) {
-  const grade = [...OCT_CIMA, ...(passo % 2 ? PE_B : PE_A)];
-  return <SpriteG grade={grade} paleta={PAL_CIMA} x={x - 8.4} y={y - 10.8 - pulo} escala={1.2} />;
+const PE_A = { 3: '.cCcKKKKKKKFF.....', 7: '.cCcKKKKKKK.......' };
+const PE_B = { 3: '.cCcKKKKKKK.......', 7: '.cCcKKKKKKKFF.....' };
+const PAL_CIMA = { K: '#141824', h: '#e8ecf4', T: '#4ef0dc', a: '#a8b0c0', s: '#e0a878', c: '#0e4a48', C: '#1f8a80', b: '#8a6a3a', P: '#e8ecf4', F: '#5a3a1a' };
+const ESC_OCT = 1.15;
+function OctCima({ x, y, passo, pulo, esq = false }: { x: number; y: number; passo: number; pulo: number; esq?: boolean }) {
+  const pes: Record<number, string> = passo % 2 ? PE_B : PE_A;
+  const grade = OCT_CIMA.map((l, k) => pes[k] ?? l);
+  return <SpriteG grade={grade} paleta={PAL_CIMA} x={x - (esq ? 11 : 7) * ESC_OCT} y={y - 5.5 * ESC_OCT - pulo} escala={ESC_OCT} espelhar={esq} />;
 }
 
 function ObstaculoPx({ o }: { o: Obstaculo }) {
@@ -158,9 +161,9 @@ function CaisFixo({ tr, x0, x1, y0, y1 }: { tr: Trecho; x0: number; x1: number; 
   );
 }
 
-/** O facho em quadradinhos: no cais, aceso (mais forte nas beiradas, apagado nas sombras); no mar, pontilhado.
- *  Procurando (o vigia desconfiou), a luz fica laranja. */
-function Facho({ tr, ang, alerta, x0, x1, y0, y1 }: { tr: Trecho; ang: number; alerta: boolean; x0: number; x1: number; y0: number; y1: number }) {
+/** O facho em quadradinhos: no cais, aceso (mais forte nas beiradas, apagado nas sombras); no mar, um
+ *  brilho fraco com risquinhos de onda acesos que correm. Procurando (o vigia desconfiou), a luz fica laranja. */
+function Facho({ tr, ang, alerta, t, x0, x1, y0, y1 }: { tr: Trecho; ang: number; alerta: boolean; t: number; x0: number; x1: number; y0: number; y1: number }) {
   const cel: ReactNode[] = [];
   const base = ang;
   const cor = alerta ? '#ffb070' : '#fff0b0';
@@ -184,11 +187,15 @@ function Facho({ tr, ang, alerta, x0, x1, y0, y1 }: { tr: Trecho; ang: number; a
       const beira = dmin > MEIO_FACHO - 2.5;
       const ix = Math.round(x / CEL);
       const iy = Math.round(y / CEL);
-      // no mar, só um quadradinho sim, outro não (e a beirada inteira): nada de bloco liso
-      if (!sobreCais && !beira && (ix + iy) % 2) continue;
       const dist = Math.hypot(cx - tr.farol.x, cy - tr.farol.y);
       const forca = dist < 40 ? 1 : dist < 90 ? 0.8 : 0.62;
-      cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={beira ? '#fff8d8' : cor} opacity={(sobreCais ? (beira ? 0.55 : 0.4) : beira ? 0.4 : 0.3) * forca} />);
+      if (!sobreCais) {
+        // no mar: a luz fraca na água e as cristas das ondas acesas (risquinhos que andam com o tempo)
+        cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={cor} opacity={(beira ? 0.26 : 0.16) * forca} />);
+        if ((((ix * 5 + iy * 3 + Math.floor(t * 2.5)) % 7) + 7) % 7 === 0) cel.push(<rect key={`o${x}-${y}`} x={x} y={y + CEL * 0.4} width={CEL * 2} height={CEL * 0.3} fill="#fff8d8" opacity={0.7 * forca} />);
+        continue;
+      }
+      cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={beira ? '#fff8d8' : cor} opacity={(beira ? 0.55 : 0.4) * forca} />);
     }
   return <g>{cel}</g>;
 }
@@ -260,7 +267,7 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
       let dy = (k.baixo ? 1 : 0) - (k.cima ? 1 : 0);
       if (dedo.current) {
         dx = dedo.current.x - velho.x;
-        dy = dedo.current.y - (velho.y - ALT_OCT * 0.4);
+        dy = dedo.current.y - (velho.y - 5); // o dedo fica um pouco acima dele, sem cobrir
         if (Math.hypot(dx, dy) < 2) dx = dy = 0;
       }
       const novo = passo(velho, { dx, dy }, dt);
@@ -306,6 +313,12 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
   const aceso = iluminado(tr, j.ang, j.x, j.y);
   const alerta = procurando(tr, j.tTrecho) || tr.programa[segmentoEm(tr, j.tTrecho).k]!.vel === 0;
   const sombra = naSombra(tr, j.x, j.y);
+  // para que lado ele olha (o último lado para onde andou)
+  const ultX = useRef({ x: j.x, esq: false });
+  if (j.x < ultX.current.x - 0.05) ultX.current.esq = true;
+  else if (j.x > ultX.current.x + 0.05) ultX.current.esq = false;
+  ultX.current.x = j.x;
+  const esq = ultX.current.esq;
   const passoAnim = j.andando ? Math.abs(Math.sin(j.t * 14)) * 0.8 : 0;
   const trechoNovo = j.tTrecho < 1.3 && etapa === 'jogo';
   // a primeira vez que a lâmpada pisca (no primeiro cais), a mãozinha mostra a sombra mais perto
@@ -381,13 +394,13 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
               {Array.from({ length: 16 }, (_, k) => (
                 <rect key={k} x={vx + ((k * 29 + j.t * 3) % vbW)} y={vy + 3 + ((k * 7) % Math.max(4, CAIS[0] - vy - 6))} width={3} height={0.6} fill="#2a4a7a" />
               ))}
-              <Facho tr={tr} ang={j.ang} alerta={alerta} x0={vx} x1={vx + vbW} y0={vy} y1={vy + vbH} />
+              <Facho tr={tr} ang={j.ang} alerta={alerta} t={j.t} x0={vx} x1={vx + vbW} y0={vy} y1={vy + vbH} />
               <FarolPx x={tr.farol.x} y={tr.farol.y} pisca={pisca} t={j.t} />
               {sombraPerto && <rect x={sombraPerto.x - 3.5} y={sombraPerto.y - 3.5} width={7} height={7} fill="none" stroke="#ffe08a" strokeWidth={0.7} opacity={Math.floor(j.t * 5) % 2 ? 1 : 0.35} />}
               {/* o Octavius (visto de cima, como o cais) */}
               <g opacity={visto && Math.floor(j.t * 8) % 2 ? 0.4 : 1}>
-                <rect x={j.x - 5} y={j.y + 1.6} width={10} height={1.2} fill="#000000" opacity={0.4} />
-                <OctCima x={j.x} y={j.y + 2} passo={j.andando ? Math.floor(j.t * 8) : 0} pulo={passoAnim * 0.5 + (etapa === 'venceu' ? Math.abs(Math.sin(j.t * 7)) * 3 : 0)} />
+                <rect x={j.x - 5} y={j.y + 5.5} width={10} height={1.2} fill="#000000" opacity={0.4} />
+                <OctCima x={j.x} y={j.y} esq={esq} passo={j.andando ? Math.floor(j.t * 8) : 0} pulo={passoAnim * 0.5 + (etapa === 'venceu' ? Math.abs(Math.sin(j.t * 7)) * 3 : 0)} />
               </g>
               {/* a desconfiança do vigia: um olho que vai enchendo */}
               {j.susp > 0.02 && !visto && (
