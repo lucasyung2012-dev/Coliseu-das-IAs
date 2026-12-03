@@ -1,3 +1,4 @@
+import Icone from '@/ui/pixel/Icones';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HudNoQuadro } from './HudJogo';
 import { NOMES, type EmCena, type Emocao, type Fala, type Falante, type JeitoFala, type Lugar, type PontoExplorar, type Quadro, type ZoomFala } from '@/game/historia/roteiro';
@@ -110,7 +111,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
         >
           <TextoComEmocao texto={fala.texto} n={mostrado.length} jeito={jeito} />
         </span>
-        <span className={`mt-1 block text-right font-pixel text-[9px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}>▼</span>
+        <span className={`mt-1 block text-right font-pixel text-[9px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}><Icone nome="baixo" className="ml-auto inline-block w-2.5" /></span>
       </button>
     </div>
   );
@@ -364,7 +365,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
           >
             <TextoComEmocao texto={q.texto} n={mostrado.length} jeito={emocaoQ.jeito} />
           </span>
-          <span className={`mt-1 block font-pixel text-[8px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}>{auto ? 'AUTO' : 'TOQUE PARA SEGUIR ▼'}</span>
+          <span className={`mt-1 block font-pixel text-[8px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}>{auto ? 'AUTO' : <>TOQUE PARA SEGUIR <Icone nome="baixo" className="inline-block w-2.5 align-middle" /></>}</span>
         </span>
       </button>
     )}
