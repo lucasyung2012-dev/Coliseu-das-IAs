@@ -354,7 +354,6 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
         if (av.tipo === 'trecho') tocar('trombeta');
       }
       jogoRef.current = novo;
-      (window as unknown as Record<string, unknown>).__DBG = novo; // DEBUG-TMP
       setJogo(novo);
       if (novo.fim === 'chegou') {
         tocar('fanfarra');

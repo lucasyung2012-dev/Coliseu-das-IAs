@@ -2044,7 +2044,7 @@ export const CAP2_OCTAVIUS: Capitulo = {
       desafio: 'tempestade',
       antes: [
         { quem: 'octavius', texto: 'Proa, mastro, vela, popa. A onda avisa onde vai bater: as cordas daquele lado ficam piscando.' },
-        { quem: 'octavius', texto: 'E o convés não para de balançar. Morro acima eu corro devagar. E esses barris soltos...' },
+        { quem: 'octavius', texto: 'Com essa chuva, nó nenhum dura: amarrar cedo demais não adianta. E esses barris soltos...' },
       ],
       depois: [{ quem: 'octavius', texto: 'O mastro aguentou! O navio aguentou! Eu aguentei! Mais ou menos!' }],
     },

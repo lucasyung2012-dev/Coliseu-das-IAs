@@ -351,7 +351,12 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               t.lanterna ? (
                 <div key={`l${k}`} className="absolute" style={{ left: px(t.x + t.w / 2 - 0.45), width: larg(0.9), top: `${topoDe(t.y) - 29}%`, height: '29%' }} aria-hidden>
                   {acesa(t, j.t) && (
-                    <span className="absolute inset-x-[-60%] bottom-0 top-[6%]" style={{ background: 'linear-gradient(#ffe08a00, #ffe08a80)', clipPath: 'polygon(58% 0, 72% 0, 100% 100%, 0 100%)' }} />
+                    <svg viewBox="0 0 20 12" preserveAspectRatio="none" className="absolute inset-x-[-60%] bottom-0 top-[6%] h-[94%] w-[220%]" shapeRendering="crispEdges">
+                      {Array.from({ length: 12 }, (_, r) => {
+                        const w = 2 + (r * 18) / 11;
+                        return <rect key={r} x={12.5 - (r * 12.5) / 11 - 1} y={r} width={w} height={1} fill="#ffe08a" opacity={0.18 + r * 0.03} />;
+                      })}
+                    </svg>
                   )}
                   <span className="absolute left-[55%] top-0 w-[38%]" style={{ minWidth: '0.9rem', opacity: acesa(t, j.t) ? 1 : 0.45, filter: acesa(t, j.t) ? undefined : 'grayscale(1)' }}>
                     <Icone nome="lanterna" className="w-full" />
@@ -370,7 +375,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 />
               ))}
             {vento !== 0 && !j.pulo && (
-              <div className="absolute flex items-center gap-1" style={{ left: px(aqui.x + 0.2), top: `${topoDe(aqui.y) - 17}%` }} aria-label={`Vento ${vento > 0 ? 'a favor' : 'contra'}`}>
+              <div className="absolute flex items-center gap-1" style={{ left: px(aqui.x + 0.2), top: `${topoDe(aqui.y) - 27}%` }} aria-label={`Vento ${vento > 0 ? 'a favor' : 'contra'}`}>
                 <span className="w-6 sm:w-8" style={{ transform: vento < 0 ? 'scaleX(-1)' : undefined }}>
                   <Icone nome="bandeira" className="w-full" />
                 </span>
@@ -395,7 +400,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               {(() => {
                 const f = recente('caiu', 1.4) ? 'caiu' : recente('passou', 1.4) ? 'passou' : recente('visto', 1.4) ? 'visto' : recente('quebrou', 1.4) ? 'quebrou' : null;
                 const boa = !f && recente('pousou', 0.7);
-                if (!f && !boa) return null;
+                if ((!f && !boa) || j.pulo) return null;
                 return (
                   <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap bg-black/80 px-1.5 py-0.5 font-pixel text-[10px] sm:text-xs" style={{ color: boa ? '#9fe8a0' : '#ff8a6a' }}>
                     {f === 'visto' && <Icone nome="olho" className="w-4" />}
@@ -445,7 +450,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             className="controle-toque flex select-none flex-col items-center justify-center gap-1 rounded-xl border-4 border-[#f2c14e] bg-black/60 px-5 font-pixel text-[10px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-xs"
             style={{ touchAction: 'none', minHeight: toque ? 'clamp(5rem, 22vh, 9rem)' : '4rem', minWidth: toque ? 'clamp(8rem, 18vw, 13rem)' : '8rem' }}
           >
-            <Icone nome="pular" className="w-8 sm:w-10" />
+            <Icone nome="pular" className={toque ? 'w-12 lg:w-16' : 'w-8'} />
             SEGURE
           </BotaoSegurar>
         </div>
