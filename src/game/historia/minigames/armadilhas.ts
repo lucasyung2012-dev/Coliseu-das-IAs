@@ -155,6 +155,11 @@ export function proxima(j: Jogo): Onda | null {
 }
 /** A onda que vem a seguir (a que vai acender agora, ou a que está acesa). */
 export const aSeguir = (j: Jogo): Onda | null => (j.fase === 'espera' || j.fase === 'aviso' ? ondaAtual(j) : j.fase === 'pausa' ? proxima(j) : ondaAtual(j));
+/**
+ * O desenho que a placa do arauto mostra: antes da primeira onda, a primeira (é ela que vai acender);
+ * daí em diante, sempre a PRÓXIMA (troca quando a atual acende, para dar tempo de ir andando).
+ */
+export const naPlaca = (j: Jogo): Onda | null => (j.fase === 'espera' ? ondaAtual(j) : proxima(j));
 export const totalOndas = (j: Jogo) => j.trechos.reduce((s, t) => s + t.ondas.length, 0);
 export const ondasFeitas = (j: Jogo) => j.trechos.slice(0, j.trecho).reduce((s, t) => s + t.ondas.length, 0) + j.onda;
 

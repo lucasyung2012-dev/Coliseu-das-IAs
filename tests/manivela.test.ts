@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { causa, dentro, ESQUENTA, FREIA, gerar, novoJogo, passo, sorteio, VEL_MAX, type Jogo, type Variante } from '@/game/historia/minigames/manivela';
+import { CALOR_ALERTA, causa, dentro, ESQUENTA, FREIA, gerar, novoJogo, passo, sorteio, VEL_MAX, type Jogo, type Variante } from '@/game/historia/minigames/manivela';
 
 const DT = 1 / 30;
 const embalo = VEL_MAX / FREIA; // segundos até parar
@@ -110,6 +110,49 @@ describe('A manivela: justa para gente (cap. 1)', () => {
     const j = rodar(novoJogo('onda', 8, 4), humano(4));
     expect(j.t).toBeGreaterThan(22);
     expect(j.t).toBeLessThan(65);
+  });
+});
+
+/** O humano de 0,5 s: entra/solta com erro e só PARA meio segundo depois de ver a chama piscar. */
+function humanoMeioSegundo(semente: number, reage = 0.5) {
+  const r = sorteio(semente * 31 + 5);
+  let onda: { ini: number; fim: number } | null = null;
+  let entra = 0;
+  let solta = 0;
+  let viu = -1;
+  return (j: Jogo, t: number) => {
+    const p = j.padrao;
+    const w = p.cobre.find((c) => t >= c.ini - 0.2 && t < c.fim + 0.5) ?? null;
+    if (!w) return (onda = null), false;
+    if (w !== onda) {
+      onda = w;
+      entra = w.ini + (r() - 0.3) * 0.3;
+      solta = w.fim - 0.4 + (r() - 0.5) * 0.3;
+      viu = -1;
+    }
+    if (dentro(p.vigia, t) || dentro(p.vigia, t + 0.3)) return false;
+    if (j.calor > CALOR_ALERTA && viu < 0) viu = t;
+    if (viu >= 0 && t > viu + reage) return false;
+    return t >= entra && t < solta;
+  };
+}
+
+describe('A manivela: a chama dá tempo de gente reagir', () => {
+  it('quem para 0,5 s depois de a chama piscar vence em 3/4 das sementes, em uns 45 s (11 voltas)', () => {
+    let ganhou = 0;
+    let tempo = 0;
+    for (let s = 1; s <= 60; s++) {
+      const j = rodar(novoJogo('onda', 11, s), humanoMeioSegundo(s));
+      if (j.fim === 'feito') (ganhou++, (tempo += j.t));
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(45);
+    expect(tempo / ganhou).toBeGreaterThan(38);
+    expect(tempo / ganhou).toBeLessThan(60);
+  });
+  it('quem nunca olha a chama é pego na maioria', () => {
+    let pegos = 0;
+    for (let s = 1; s <= 60; s++) if (rodar(novoJogo('onda', 11, s), humanoMeioSegundo(s, 99)).fim === 'pego') pegos++;
+    expect(pegos).toBeGreaterThanOrEqual(36);
   });
 });
 

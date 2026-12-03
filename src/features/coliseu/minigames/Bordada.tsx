@@ -479,16 +479,28 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
               ))}
             {/* onde a bala vai cair, se soltar agora (a galera que rema anda até a bala chegar: mire à frente) */}
             {j.carga !== null && (
-              <span
-                className="absolute h-3 w-1 -translate-x-1/2 -translate-y-full bg-[#ffe08a] sm:h-4"
+              <svg
+                viewBox="0 0 13 8"
+                className="absolute z-[2] -translate-x-1/2 -translate-y-[85%]"
+                shapeRendering="crispEdges"
                 style={{
+                  width: `max(${4.2 * escala(alcance(forca))}%, ${1.7 * escala(alcance(forca))}rem)`,
                   left: `${telaX(alcance(forca))}%`,
                   top: `${marY(alcance(forca))}%`,
                 }}
                 aria-hidden
               >
-                <span className="absolute -left-1.5 bottom-0 h-1 w-4 bg-[#ffe08a]" />
-              </span>
+                {/* a mira na água: o poste no meio e os cantos, com contorno escuro */}
+                <rect x="5" y="0" width="3" height="7" fill="#1a1008" />
+                <rect x="0" y="5" width="13" height="3" fill="#1a1008" />
+                <rect x="0" y="3" width="3" height="5" fill="#1a1008" />
+                <rect x="10" y="3" width="3" height="5" fill="#1a1008" />
+                <rect x="6" y="1" width="1" height="5" fill="#ffe08a" />
+                <rect x="1" y="6" width="11" height="1" fill="#ffe08a" />
+                <rect x="1" y="4" width="1" height="2" fill="#ffe08a" />
+                <rect x="11" y="4" width="1" height="2" fill="#ffe08a" />
+                <rect x="6" y="1" width="1" height="1" fill="#ffffff" />
+              </svg>
             )}
             {/* as balas no ar */}
             {j.balas.map((b, k) => (

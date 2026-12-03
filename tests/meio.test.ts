@@ -124,6 +124,30 @@ describe('O meio da muralha', () => {
     expect(furos).toBeGreaterThanOrEqual(56);
   });
 
+  it('o plano óbvio nunca ganha, nem tentando de novo 8 vezes', () => {
+    for (let s = 1; s <= 25; s++) {
+      let j = novoJogo(s);
+      for (let tent = 0; tent < 8 && j.fim !== 'ganhou'; tent++) {
+        if (j.fim === 'perdeu') j = recomecarOnda(j, s * 100 + tent);
+        j = jogar(j, (x) => planoObvio(daOnda(x)), disparoObvio);
+      }
+      expect(j.fim).toBe('perdeu');
+    }
+  });
+
+  it('gente de verdade (catapulta 0,5 s atrasada ou 0,3 s adiantada) ainda acerta a catapulta', () => {
+    for (const atraso of [0.3, -0.3]) {
+      let limpas = 0;
+      let total = 0;
+      for (let s = 1; s <= 20; s++)
+        for (const o of novoJogo(s).ondas.slice(1)) {
+          total++;
+          if (simularOnda(o, o.solucao, (j) => disparoComAtraso(j, o.alvoCatapulta, atraso)) === 0) limpas++;
+        }
+      expect(limpas / total).toBeGreaterThan(0.8);
+    }
+  });
+
   it('armadilhas em ladrilhos sorteados perdem', () => {
     let perdeu = 0;
     for (let s = 1; s <= 30; s++) {
@@ -193,11 +217,11 @@ describe('O meio da muralha', () => {
     expect(j.kit.corda).toBe(n);
     expect(colocar(j, 'rede', 1, 1).armadilhas.length).toBe(j.kit.rede > 0 ? 1 : 0);
   });
-  it('tentar de novo volta para a mesma onda, com o muro inteiro', () => {
+  it('tentar de novo volta para a mesma onda, com o muro que tinha quando ela começou', () => {
     const j = novoJogo(8);
-    const r = recomecarOnda({ ...j, onda: 2, muro: 0, fim: 'perdeu' }, 3);
+    const r = recomecarOnda({ ...j, onda: 2, muro: 0, muroOnda: 1, fim: 'perdeu' }, 3);
     expect(r.onda).toBe(2);
-    expect(r.muro).toBe(MURO);
+    expect(r.muro).toBe(1);
     expect(r.fase).toBe('plano');
     expect(r.bonecos.length).toBe(4);
   });

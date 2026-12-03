@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { MODOS, VIDAS, mostrando, novoJogo, passo, relogio, resposta, type Golpe, type Jogo } from '@/game/historia/minigames/memoria';
+import { FINTAS, MODOS, VIDAS, mostrando, novoJogo, passo, relogio, resposta, type Golpe, type Jogo } from '@/game/historia/minigames/memoria';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar, type SomHistoria } from '@/ui/somHistoria';
@@ -95,15 +95,19 @@ function ArcoPx({ cx, cy, g, raio, finta }: { cx: number; cy: number; g: Golpe; 
   );
 }
 
-/** Quem segura a espada (o punho em cx,cy) e o arco do golpe em volta. */
-function Golpeando({ cx, cy, g, finta = false, tam, raio }: { cx: number; cy: number; g: Golpe | null; finta?: boolean; tam: number; raio: number }) {
+/**
+ * Quem segura a espada: o arco do golpe vai ATRÁS do corpo (centrado em ax,ay, maior que a silhueta,
+ * para não tapar o rosto) e a espada sai da mão (mx,my), na frente. `corpo` é o sprite.
+ */
+function Golpeando({ ax, ay, mx, my, g, finta = false, tam, raio, corpo }: { ax: number; ay: number; mx: number; my: number; g: Golpe | null; finta?: boolean; tam: number; raio: number; corpo: ReactNode }) {
   const ang = g ? ANGULO[g] : -55;
   const dx = g ? Math.cos((ang * Math.PI) / 180) * 1.5 : 0;
   const dy = g ? Math.sin((ang * Math.PI) / 180) * 1.5 : 0;
   return (
     <g>
-      {g && <ArcoPx cx={cx} cy={cy} g={g} raio={raio} finta={finta} />}
-      <EspadaPau x={cx + dx} y={cy + dy} angulo={ang} tam={tam} />
+      {g && <ArcoPx cx={ax} cy={ay} g={g} raio={raio} finta={finta} />}
+      {corpo}
+      <EspadaPau x={mx + dx} y={my + dy} angulo={ang} tam={tam} />
     </g>
   );
 }
@@ -178,6 +182,8 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const perdeuEm = useRef(0);
   const pausado = usePausado();
   const temToque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  // iPad e telas largas: o D-pad cresce (lg), então a cena abre mais espaço à direita
+  const largo = typeof window !== 'undefined' && window.matchMedia?.('(min-width: 1024px)').matches;
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
@@ -276,7 +282,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             <div className="pointer-events-none absolute left-1/2 top-[12%] flex -translate-x-1/2 flex-col items-center gap-1 border-[3px] border-[#6a5a48] bg-[#140e0a] px-2 py-1.5 sm:px-3 sm:py-2">
               <div className="flex items-center justify-center gap-1 sm:gap-2">
                 {/* quem está jogando: o olho (olhe o Brutus) ou o resultado */}
-                <span className="mr-1 flex w-6 items-center justify-center sm:w-9 lg:w-12" aria-label={errei ? 'Errou' : j.etapa === 'certo' ? 'Certo' : vez ? 'Sua vez' : 'Olhe o Brutus'}>
+                <span className="mr-1 flex w-6 items-center justify-center sm:w-9 lg:w-16" aria-label={errei ? 'Errou' : j.etapa === 'certo' ? 'Certo' : vez ? 'Sua vez' : 'Olhe o Brutus'}>
                   {errei ? (
                     <Icone nome="xis" className="w-[85%]" />
                   ) : j.etapa === 'certo' ? (
@@ -287,12 +293,12 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     <Icone nome="olho" className="w-full" />
                   )}
                 </span>
-                {reverso && <Icone nome="voltar" className="w-6 sm:w-9 lg:w-12" />}
+                {reverso && <Icone nome="voltar" className="w-6 sm:w-9 lg:w-16" />}
                 <div className={`flex items-center gap-1 sm:gap-2 ${reverso ? 'flex-row-reverse' : ''}`}>
                   {casas.map((c, k) => (
                     <span
                       key={k}
-                      className="flex aspect-square w-7 items-center justify-center border-[3px] sm:w-10 lg:w-14"
+                      className="flex aspect-square w-7 items-center justify-center border-[3px] sm:w-10 lg:w-[4.5rem]"
                       style={{
                         borderColor: c.g ? COR[c.g] : j.etapa === 'mostra' ? '#f4e2b4' : '#8a7a62',
                         background: c.g ? `${COR[c.g]}66` : j.etapa === 'mostra' ? '#f4e2b433' : '#000',
@@ -304,7 +310,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 </div>
               </div>
               {/* o relógio do golpe: blocos que apagam (na sua vez) */}
-              <div className="flex h-2 w-full gap-[2px] sm:h-2.5" aria-hidden>
+              <div className="flex h-2 w-full gap-[2px] sm:h-2.5 lg:h-4" aria-hidden>
                 {Array.from({ length: 12 }, (_, k) => {
                   const resta = vez ? 1 - relogio(j) : j.etapa === 'mostra' ? 1 : 0;
                   const acesa = k < Math.ceil(resta * 12);
@@ -330,22 +336,57 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 <span className="font-pixel text-[9px] text-[#f2c14e] sm:text-xs">AO CONTRÁRIO</span>
               </div>
             )}
+            {/* a primeira rodada com fintas: o aviso de que o golpe cinza não vale */}
+            {FINTAS[j.rodada]! > 0 && (j.rodada === 0 || FINTAS[j.rodada - 1] === 0) && j.etapa === 'mostra' && etapa === 'jogo' && (
+              <div className="surgir pointer-events-none absolute right-[3%] top-[12%] z-[6] flex items-center gap-2 border-[3px] border-[#9a9aa8] bg-[#140e0a] px-2 py-1.5" aria-label="Golpe cinza é finta">
+                <svg viewBox="0 0 9 9" className="w-7 sm:w-10" shapeRendering="crispEdges" aria-hidden>
+                  <rect x={0} y={0} width={9} height={9} fill="#000" />
+                  <rect x={1} y={1} width={7} height={7} fill={CINZA} />
+                  {[0, 1, 2, 3, 4].map((d) => (
+                    <g key={d}>
+                      <rect x={2 + d} y={2 + d} width={1} height={1} fill="#e0282c" />
+                      <rect x={6 - d} y={2 + d} width={1} height={1} fill="#e0282c" />
+                    </g>
+                  ))}
+                </svg>
+                <span className="font-pixel text-[9px] text-[#c8c8d4] sm:text-xs">FINTA</span>
+              </div>
+            )}
             {/* o Cassius e o Brutus, frente a frente, cada um com a sua espada de pau */}
             <div
               className="pointer-events-none absolute bottom-[3%] left-[2%] flex items-end justify-center"
               style={{
                 top: 'max(30%, 8rem)',
-                right: temToque ? '11.5rem' : '2%',
+                right: temToque ? (largo ? '17.5rem' : '11.5rem') : '2%',
               }}
             >
-              <CenaPx vb="0 6 104 50" className="max-h-full max-w-full">
+              <CenaPx vb="0 4 104 56" className="max-h-full max-w-full">
                 <rect x="0" y="53" width="104" height="3" fill="#000" opacity="0.25" />
-                <g opacity={errei && Math.floor((j.t - j.etapaT) * 10) % 2 === 0 ? 0.45 : 1}>
-                  <SpriteG grade={gladiadorSemArma('claude')} paleta={paletaDe('claude')} x={10} y={22} escala={0.6} />
-                </g>
-                <Golpeando cx={23.5} cy={41} g={meu} tam={12} raio={13} />
-                <SpriteG grade={BRUTUS} paleta={PALETA_BRUTUS} x={56} y={20} />
-                <Golpeando cx={69} cy={38} g={brutus} finta={!!lance?.finta} tam={15} raio={19} />
+                <Golpeando
+                  ax={23.5}
+                  ay={37}
+                  mx={31}
+                  my={40}
+                  g={meu}
+                  tam={12}
+                  raio={18}
+                  corpo={
+                    <g opacity={errei && Math.floor((j.t - j.etapaT) * 10) % 2 === 0 ? 0.45 : 1}>
+                      <SpriteG grade={gladiadorSemArma('claude')} paleta={paletaDe('claude')} x={10} y={22} escala={0.6} />
+                    </g>
+                  }
+                />
+                <Golpeando
+                  ax={69}
+                  ay={37}
+                  mx={59}
+                  my={40}
+                  g={brutus}
+                  finta={!!lance?.finta}
+                  tam={15}
+                  raio={21}
+                  corpo={<SpriteG grade={BRUTUS} paleta={PALETA_BRUTUS} x={56} y={20} />}
+                />
                 {/* só na primeira rodada: a placa com a seta em cima do Brutus, para ensinar as cores */}
                 {brutus && j.rodada === 0 && (
                   <g>
@@ -387,7 +428,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       </Palco>
       {etapa === 'jogo' && (
         <div className="flex justify-end">
-          <div className="grid grid-cols-3 gap-1" style={{ touchAction: 'none' }}>
+          <div className="grid grid-cols-3 gap-1 lg:gap-2" style={{ touchAction: 'none' }}>
             {(
               [
                 [null, 'cima', null],
@@ -407,7 +448,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                       apertar(g);
                     }}
                     onContextMenu={(ev) => ev.preventDefault()}
-                    className="controle-toque flex h-12 w-12 select-none items-center justify-center rounded-lg border-[3px] sm:h-14 sm:w-14"
+                    className="controle-toque flex h-12 w-12 select-none items-center justify-center rounded-lg border-[3px] sm:h-14 sm:w-14 lg:h-20 lg:w-20"
                     style={{
                       borderColor: vez ? COR[g] : '#5a4a3a',
                       background: vez ? '#000000b0' : '#1a1410e0',
@@ -415,13 +456,13 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     }}
                   >
                     <span style={{ opacity: vez ? 1 : 0.3 }}>
-                      <Icone nome={g} className="w-6" />
+                      <Icone nome={g} className="w-6 lg:w-10" />
                     </span>
                   </button>
                 ) : r === 1 && c === 1 ? (
                   // o meio do D-pad: o olho enquanto o Brutus mostra (espere), nada na sua vez
                   <span key="meio" className="flex items-center justify-center" aria-hidden>
-                    {!vez && <Icone nome="olho" className="w-7 sm:w-8" />}
+                    {!vez && <Icone nome="olho" className="w-7 sm:w-8 lg:w-12" />}
                   </span>
                 ) : (
                   <span key={`${r}${c}`} />

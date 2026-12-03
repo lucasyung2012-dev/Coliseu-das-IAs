@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
-import { COLS, LINHAS, PULO, novoJogo, ondaAtual, ondasFeitas, passo, proxima, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
+import { COLS, LINHAS, PULO, naPlaca, novoJogo, ondaAtual, ondasFeitas, passo, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { BotaoDeNovo } from './PixelTreino';
 
 /**
  * A DANÇA DOS ESPETOS (refeito em 03/12/2026; eram "as armadilhas").
@@ -119,9 +120,11 @@ function DicaPlaca() {
       {[...p].map((x, k) => (
         <rect key={k} x={2 + (k % 4) * 5} y={5 + Math.floor(k / 4) * 5} width={4} height={4} fill={x === 'X' ? '#ff4a3a' : '#5a5a64'} />
       ))}
-      {/* a seta de pixel */}
-      <rect x={27} y={11} width={8} height={2} fill="#f2c14e" />
-      <rect x={35} y={9} width={2} height={6} fill="#f2c14e" />
+      {/* a seta de pixel: haste e ponta em degraus */}
+      <rect x={26} y={11} width={8} height={2} fill="#f2c14e" />
+      <rect x={34} y={8} width={1} height={8} fill="#f2c14e" />
+      <rect x={35} y={9} width={1} height={6} fill="#f2c14e" />
+      <rect x={36} y={10} width={1} height={4} fill="#f2c14e" />
       <rect x={37} y={11} width={1} height={2} fill="#f2c14e" />
       {/* o piso de verdade: você já está na placa livre */}
       {[...p].map((x, k) => (
@@ -129,6 +132,30 @@ function DicaPlaca() {
       ))}
       <rect x={41 + 3 * 6 + 1} y={4 + 1} width={3} height={4} fill="#f2c14e" />
       <rect x={41 + 3 * 6 + 1} y={4} width={3} height={1} fill="#ff8a4a" />
+    </svg>
+  );
+}
+
+/** A dica do primeiro trecho: placa vermelha vira espeto, pule para uma cinza antes. */
+function DicaVermelho() {
+  const p = 'XX..XX..XX..';
+  return (
+    <svg viewBox="0 0 44 26" className="w-48 sm:w-60 lg:w-[24rem]" shapeRendering="crispEdges" aria-hidden>
+      {[...p].map((x, k) => (
+        <g key={k}>
+          <rect x={2 + (k % 4) * 10} y={3 + Math.floor(k / 4) * 7} width={9} height={6} fill={x === 'X' ? '#962828' : '#54545e'} />
+          <rect x={2 + (k % 4) * 10} y={3 + Math.floor(k / 4) * 7} width={9} height={1} fill={x === 'X' ? '#ff5a4a' : '#74747e'} />
+        </g>
+      ))}
+      {/* o pulo: da vermelha para a cinza (pontinhos em arco) */}
+      <rect x={10} y={8} width={2} height={2} fill="#f2c14e" />
+      <rect x={14} y={6} width={2} height={2} fill="#f2c14e" />
+      <rect x={18} y={6} width={2} height={2} fill="#f2c14e" />
+      <rect x={22} y={7} width={1} height={4} fill="#f2c14e" />
+      <rect x={23} y={8} width={1} height={2} fill="#f2c14e" />
+      {/* você, já na placa cinza */}
+      <rect x={25} y={5} width={4} height={7} fill="#d8dce4" />
+      <rect x={25} y={3} width={4} height={2} fill="#ff8a4a" />
     </svg>
   );
 }
@@ -207,7 +234,8 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
   };
   const j = jogo;
   const onda = ondaAtual(j);
-  const prox = proxima(j);
+  // a placa do arauto: a primeira onda antes de começar; depois, sempre a próxima
+  const prox = naPlaca(j);
   const acesa = j.fase === 'aviso';
   const emPe = j.fase === 'sobe';
   const ai = j.avisos.some((a) => a.tipo === 'ai' && j.t - a.t < 0.5);
@@ -409,11 +437,11 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a] sm:text-base lg:text-xl">OS ESPETOS TE PEGARAM</p>
-                {j.causa === 'pulou' ? <DicaEspera /> : <DicaPlaca />}
-                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px] lg:text-sm">{j.causa === 'pulou' ? 'ESPETO EM PÉ: ESPERE ELE DESCER' : 'OLHE A PLACA DO ARAUTO E JÁ VÁ'}</p>
-                <button
-                  type="button"
-                  autoFocus
+                {j.causa === 'pulou' ? <DicaEspera /> : j.trecho === 0 ? <DicaVermelho /> : <DicaPlaca />}
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px] lg:text-sm">
+                  {j.causa === 'pulou' ? 'ESPETO EM PÉ: ESPERE ELE DESCER' : j.trecho === 0 ? 'ACENDEU VERMELHO: PULE PARA A CINZA' : 'OLHE A PLACA DO ARAUTO E JÁ VÁ'}
+                </p>
+                <BotaoDeNovo
                   onClick={() => {
                     if (performance.now() - perdeuEm.current < 400) return;
                     const n = novoJogo(j.trecho);
@@ -423,9 +451,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                     setEtapa('jogo');
                   }}
                   className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent lg:px-7 lg:py-4 lg:text-sm"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

@@ -201,7 +201,7 @@ export const CAP3_CASSIUS: Capitulo = {
       antes: [
         { quem: 'brutus', texto: 'Força todo mundo tem. Gladiador bom tem memória. Eu faço uma sequência de golpes; você repete. Sem errar.' },
         { quem: 'cassius', texto: 'Memorizar uma sequência? Eu decorei a Grande Biblioteca inteira, Brutus.' },
-        { quem: 'brutus', texto: 'Ótimo. Então não vai ter desculpa.' },
+        { quem: 'brutus', texto: 'Ótimo. Então não vai ter desculpa. Golpe cinza é finta: não se repete. E uma rodada é de trás pra frente.' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Sete golpes. De cabeça. Igual ao Pólux.' },
@@ -1713,7 +1713,7 @@ export const CAP1_OCTAVIUS: Capitulo = {
       desafio: 'ritmo',
       objetivo: 'Gire o guincho no tempo certo para baixar a corrente.',
       acao: 'GIRAR',
-      quantos: 8,
+      quantos: 11,
       antes: [{ quem: 'octavius', texto: 'O guincho tem engrenagens velhas. Se eu girar fora do tempo, ele trava e faz um barulho que acorda Roma inteira.' }],
       depois: [
         { quem: 'octavius', texto: 'CREC... CREC... CRAAAANC! A corrente afunda na água. O mar está aberto!' },

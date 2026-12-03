@@ -37,7 +37,7 @@ export const ESTALO = 0.6;
 /** quanto a corrente escorrega de volta quando a engrenagem trava (graus) */
 export const DESLIZE = 300; // barulho de um estalo (nem a onda cobre)
 /** a chama pisca a partir daqui (hora de soltar) */
-export const CALOR_ALERTA = 0.6;
+export const CALOR_ALERTA = 0.45;
 /** quanto tempo antes o vigia dá sinal (passos, a luz da lanterna; o olho tremendo) */
 export const AVISO_VIGIA = 3.4;
 

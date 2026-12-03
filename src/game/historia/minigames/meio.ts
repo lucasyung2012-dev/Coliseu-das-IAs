@@ -17,7 +17,8 @@
  * As ondas são sorteadas a cada tentativa (semente opcional para os testes) e cada uma tem solução
  * com as armadilhas que vêm nela (a primeira traz uma corda a mais). A partir da segunda, o jeito
  * óbvio (uma armadilha que serve logo no começo de cada caminho) deixa passar alguém: é preciso ler
- * a ordem em que eles pisam. O muro aguenta dois erros.
+ * a ordem em que eles pisam. O muro aguenta UM erro no jogo todo, e o TENTAR DE NOVO volta para a
+ * onda com o muro que você tinha quando ela começou (sem conserto: o plano óbvio nunca chega ao fim).
  */
 
 export type TipoBoneco = 'palha' | 'pesado' | 'ligeiro';
@@ -25,7 +26,7 @@ export type TipoArmadilha = 'corda' | 'oleo' | 'rede' | 'catapulta';
 export const TIPOS_ARMADILHA: TipoArmadilha[] = ['corda', 'oleo', 'rede', 'catapulta'];
 export const COLS = 8;
 export const LINHAS = 3;
-export const MURO = 3;
+export const MURO = 2;
 export const ONDAS = 3;
 export const TEMPO_PLANO = [35, 35, 40];
 /** ladrilhos por segundo */
@@ -85,6 +86,8 @@ export interface Jogo {
   armadilhas: Armadilha[];
   bonecos: Boneco[];
   muro: number;
+  /** o muro quando esta onda começou (o TENTAR DE NOVO volta com ele) */
+  muroOnda: number;
   resolvidoEm: number | null;
   /** o que deixou passar o último boneco (a dica da derrota) */
   motivo: Motivo | null;
@@ -162,6 +165,7 @@ function jogoDaOnda(ondas: Onda[], onda: number, muro: number, t: number, avisos
     armadilhas: [],
     bonecos: o.bonecos.map((b) => ({ ...b, caminho: b.caminho.map((c) => ({ ...c })) })),
     muro,
+    muroOnda: muro,
     resolvidoEm: null,
     motivo: null,
     avisos,
@@ -406,7 +410,7 @@ function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
 
 export function montarOnda(n: number, r: R): Onda {
   for (let k = 0; k < 2000; k++) {
-    const o = tentarOnda(n, r, n === 0 ? 0 : k < 1500 ? 2 : k < 1900 ? 1 : 0);
+    const o = tentarOnda(n, r, n > 0 && k < 1900 ? 1 : 0);
     if (o) return o;
   }
   throw new Error('sem onda');
@@ -418,9 +422,9 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jog
   return jogoDaOnda(ondas, 0, MURO, 0, []);
 }
 
-/** TENTAR DE NOVO: volta para o planejamento da onda em que estava (sorteada de novo), com o muro inteiro. */
+/** TENTAR DE NOVO: volta para o planejamento da onda em que estava (sorteada de novo), com o muro do começo dela. */
 export function recomecarOnda(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
   const r = rng(semente);
   const ondas = j.ondas.map((o, n) => (n === j.onda ? montarOnda(n, r) : o));
-  return jogoDaOnda(ondas, j.onda, MURO, 0, []);
+  return jogoDaOnda(ondas, j.onda, j.muroOnda, 0, []);
 }

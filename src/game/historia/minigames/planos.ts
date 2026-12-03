@@ -146,7 +146,7 @@ const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]
   // 2: a Bússola avisa o Marco para abrir o porão ANTES do carvão chegar
   { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 4, antes: { saco: ['chave', 'gota', 'ave'] } },
   // 3: o barril tira o guarda do guincho; a corrente só com o leme amarrado; a Bússola avisa o Marco
-  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, ronda: ['guincho', 'guincho', 'navio'], maxSol: 4, antes: { corrente: ['corda'], ave: ['corrente'] } },
+  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, ronda: ['guincho', 'guincho', 'navio', null], maxSol: 3, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
 export const PARTES = MOLDE.length;
 /** O que cada ferramenta precisa na parte n (para a tela desenhar nas fichas). */
@@ -155,24 +155,28 @@ export const antesDaParte = (n: number) => MOLDE[n]!.antes;
 /**
  * Monta a parte n do plano com uma ronda sorteada: tem que ter solução, mas poucas, e o jeito
  * "óbvio" (as ferramentas na ordem da bandeja, uma em cada vaga) não pode funcionar.
+ * (rodada 5) Primeiro sorteia QUAL ordem vai ser a resposta (entre todas as que respeitam as
+ * fichas), depois uma ronda que só deixa essa (e poucas outras) passar: decorar um plano não serve.
  */
 export function montarRodada(n: number, semente = Math.floor(Math.random() * 1e9)): Rodada {
   const m = MOLDE[n]!;
   const r = sorteio(semente);
-  let melhor: Rodada | null = null;
-  for (let t = 0; t < 400; t++) {
-    const guarda = Array.from({ length: m.vagas }, () => m.ronda[Math.floor(r() * m.ronda.length)]!);
-    // o guarda anda: não fica no mesmo lugar duas vagas seguidas (menos no guincho)
-    if (guarda.some((g, k) => k > 0 && g && g === guarda[k - 1] && g !== 'guincho')) continue;
-    const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda, antes: m.antes };
-    const sol = solucoes(rod);
-    if (!sol.length || sol.length > m.maxSol) continue;
-    const obvio: Plano = Array.from({ length: m.vagas }, (_, k) => m.ferramentas[k] ?? null);
-    if (executar(rod, obvio).ok) continue;
-    melhor = rod;
-    break;
+  const livre: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda: Array.from({ length: m.vagas }, () => null), antes: m.antes };
+  const obvio: Plano = Array.from({ length: m.vagas }, (_, k) => m.ferramentas[k] ?? null);
+  const formas = solucoes(livre).filter((p) => p.join() !== obvio.join());
+  for (let rep = 0; rep < 6; rep++) {
+    const alvo = formas[Math.floor(r() * formas.length)]!;
+    for (let t = 0; t < 600; t++) {
+      const guarda = Array.from({ length: m.vagas }, () => m.ronda[Math.floor(r() * m.ronda.length)]!);
+      // o guarda anda: não fica no mesmo lugar duas vagas seguidas (menos no guincho)
+      if (guarda.some((g, k) => k > 0 && g && g === guarda[k - 1] && g !== 'guincho')) continue;
+      const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda, antes: m.antes };
+      if (!executar(rod, alvo).ok || executar(rod, obvio).ok) continue;
+      const sol = solucoes(rod);
+      if (sol.length > m.maxSol) continue;
+      return rod;
+    }
   }
-  if (melhor) return melhor;
   // (nunca deveria chegar aqui) uma ronda que sempre tem solução
-  return { ferramentas: m.ferramentas, vagas: m.vagas, guarda: Array.from({ length: m.vagas }, () => null), antes: m.antes };
+  return livre;
 }

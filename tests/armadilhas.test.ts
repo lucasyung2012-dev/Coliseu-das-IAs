@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, LINHAS, aSeguir, caminho, distancia, montarTrechos, novoJogo, ondaAtual, passo, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
+import { COLS, LINHAS, aSeguir, caminho, distancia, montarTrechos, naPlaca, novoJogo, ondaAtual, passo, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
 
 const DT = 1 / 60;
 
@@ -106,5 +106,17 @@ describe('A Dança dos Espetos', () => {
     const p = ondaAtual(j).p;
     if (temEspeto(p, 1, 1)) expect(j.vidas).toBe(2);
     else expect(j.vidas).toBe(3);
+  });
+
+  it('a placa do arauto: antes de começar mostra a PRIMEIRA onda; depois, sempre a próxima', () => {
+    let j = novoJogo(0, 7);
+    expect(j.fase).toBe('espera');
+    expect(naPlaca(j)).toBe(ondaAtual(j));
+    while (j.fase === 'espera') j = passo(j, null, DT);
+    // a primeira acendeu: a placa já troca para a segunda
+    expect(j.fase).toBe('aviso');
+    expect(naPlaca(j)).toBe(j.trechos[0]!.ondas[1]);
+    while (j.fase !== 'pausa') j = passo(j, null, DT);
+    expect(naPlaca(j)).toBe(j.trechos[0]!.ondas[1]);
   });
 });
