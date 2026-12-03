@@ -1,0 +1,284 @@
+/**
+ * O VARAL DO VENTO (Cap. 2 do Helios, os telhados à noite; novo em 03/12/2026).
+ * O Helios atravessa de telhado em telhado andando nos VARAIS (corda bamba), de lado.
+ *  - O EQUILÍBRIO: o Helios pende para um lado ou para o outro e, como todo equilibrista, quanto mais
+ *    pende, mais rápido cai. Você INCLINA (segure esquerda ou direita) para voltar ao meio.
+ *  - ANDAR é com outro botão (segure). Andando, cada passo balança um pouco; parado, é mais firme.
+ *  - A RAJADA: a bandeira do próximo telhado (e a roupa no varal) avisa ANTES de onde vem o vento e
+ *    a força dele. As fortes empurram mais do que o Helios consegue inclinar: é preciso já estar
+ *    pendendo CONTRA o vento quando ela chega (e soltar quando ela acaba, senão cai para o outro lado).
+ *  - O LENÇOL: roupa grande no varal vira vela. Passar por baixo dele numa rajada é cair na certa,
+ *    e atravessar o pano é devagar: espere a rajada passar e atravesse entre uma e outra.
+ *  - A VIRADA (3o varal): às vezes o vento vira no meio do aviso. Olhe a bandeira até o fim.
+ *  - O GATO DE FERRO (último varal): no último telhado, ele dá o bote na ponta do varal num ritmo
+ *    (agacha e mexe o rabo antes). Estar na ponta na hora do bote é ir para o chão.
+ * Caiu: perde um coração e volta para o começo do varal. 3 corações. Ventos, lençóis e o gato são
+ * sorteados a cada tentativa (semente opcional para os testes).
+ */
+
+export const VIDAS = 3;
+export const G = 1.6; // quanto pender faz pender mais (a instabilidade do equilibrista)
+export const AMORTECE = 2.6;
+export const INCLINA = 2.6; // a força de inclinar
+export const PASSO_BALANCA = 0.35; // o balanço de cada passo andando
+export const ANDA = 0.95; // unidades por segundo
+export const ANDA_PANO = 0.7; // atravessando o lençol
+export const VELA = 1.6; // o lençol multiplica o vento
+export const AVISO = 1.5; // a bandeira avisa antes da rajada chegar
+export const VIRA_ANTES = 0.75; // na virada, a bandeira troca de lado este tanto antes
+export const RAMPA = 0.12; // a rajada cresce e some neste tempo
+export const QUEDA = 1.2; // a queda (animação) antes de voltar
+export const PAUSA_TELHADO = 0.9;
+export const ZONA_GATO = 1.7; // a ponta do varal que o gato alcança
+export const AVISO_GATO = 0.95; // o gato agacha antes do bote
+export const BOTE = 0.35; // o bote dura
+
+export interface Pano {
+  x: number; // o meio
+  w: number;
+  tipo: 'lencol' | 'tunica' | 'meia';
+}
+export interface Rajada {
+  t: number; // quando chega no Helios (tempo do varal)
+  dur: number;
+  forca: number;
+  lado: 1 | -1; // para onde o vento empurra (+1 = para a direita)
+  vira: boolean; // a bandeira mostra o outro lado até VIRA_ANTES
+}
+export interface Corda {
+  L: number;
+  panos: Pano[];
+  gato: boolean;
+}
+export type Aviso = 'rajada' | 'caiu' | 'chegou' | 'bote' | 'agacha' | 'acabou' | 'vira';
+export interface Jogo {
+  t: number; // tempo total
+  tc: number; // tempo neste varal (volta a zero quando cai)
+  corda: number; // qual varal (0..3)
+  cordas: Corda[];
+  rajadas: Rajada[]; // deste varal, em tempo tc
+  botes: number[]; // os botes do gato (tempo tc em que ele cai na ponta)
+  x: number;
+  th: number; // quanto pende (-1 a 1; passou de 1, caiu)
+  w: number; // a velocidade com que pende
+  andando: boolean;
+  vidas: number;
+  caindo: { t: number; lado: 1 | -1; porGato: boolean } | null;
+  noTelhado: number; // > 0: parado no telhado (chegou), contando
+  semente: number;
+  avisos: { tipo: Aviso; t: number }[];
+  fim: 'ganhou' | 'perdeu' | null;
+}
+export interface Entrada {
+  lado: -1 | 0 | 1; // inclinar
+  andar: boolean;
+}
+
+function rnd(s: number): [number, number] {
+  const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+  const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
+  return [((m ^ (m >>> 16)) >>> 0) / 4294967296, n];
+}
+function gerador(semente: number) {
+  let s = semente >>> 0;
+  return () => {
+    const [v, n] = rnd(s);
+    s = n;
+    return v;
+  };
+}
+
+/** Os 4 varais: o 1o para aprender; lençóis a partir do 2o; o gato no último. */
+function gerarCordas(r: () => number): Corda[] {
+  const Ls = [6, 7, 7.5, 7];
+  return Ls.map((L, k) => {
+    const panos: Pano[] = [];
+    const nLenc = k === 0 ? 0 : k === 1 ? 1 : 2;
+    // os lençóis no meio do varal, longe das pontas e um do outro
+    const lugares = k === 3 ? [2.4, 4.2] : [2.2 + r() * 0.8, 4.6 + r() * 1.2];
+    for (let i = 0; i < nLenc; i++) panos.push({ x: lugares[i]!, w: 0.8 + r() * 0.2, tipo: 'lencol' });
+    // roupa pequena (só enfeite e vento à vista)
+    for (let x = 1.1; x < L - 1; x += 1.2 + r() * 0.8) {
+      if (panos.some((p) => Math.abs(p.x - x) < p.w / 2 + 0.45)) continue;
+      panos.push({ x, w: 0.45, tipo: r() < 0.5 ? 'tunica' : 'meia' });
+    }
+    return { L, panos: panos.sort((a, b) => a.x - b.x), gato: k === 3 };
+  });
+}
+
+/** As rajadas de um varal (bastantes, para quem esperar muito). */
+function gerarRajadas(corda: number, r: () => number): Rajada[] {
+  const out: Rajada[] = [];
+  let t = 2.2 + r() * 1.2;
+  let ladoAnt: 1 | -1 = r() < 0.5 ? 1 : -1;
+  while (t < 200) {
+    const forca = corda === 0 ? 1.5 + r() * 0.9 : corda === 3 ? 2.8 + r() * 0.8 : 3.15 + r() * 0.65;
+    // o lado: mais troca do que repete, mas não sempre
+    const lado: 1 | -1 = r() < 0.65 ? (-ladoAnt as 1 | -1) : ladoAnt;
+    ladoAnt = lado;
+    const dur = 1.1 + r() * 1.1;
+    out.push({ t, dur, forca, lado, vira: corda === 2 && r() < 0.4 });
+    t += dur + (corda === 0 ? 2.4 : 2.7) + r() * 1.3;
+  }
+  return out;
+}
+
+function gerarBotes(r: () => number): number[] {
+  const out: number[] = [];
+  let t = 3 + r() * 1.5;
+  while (t < 200) {
+    out.push(t);
+    t += 2.6 + r() * 1.4;
+  }
+  return out;
+}
+
+export function novoJogo(semente?: number): Jogo {
+  const s = (semente ?? Math.floor(Math.random() * 1e9)) >>> 0;
+  const r = gerador(s ^ 0x2c1b3c6d);
+  const cordas = gerarCordas(r);
+  const sv = Math.floor(r() * 4294967296) >>> 0;
+  return comCorda(
+    { t: 0, tc: 0, corda: 0, cordas, rajadas: [], botes: [], x: 0, th: 0, w: 0, andando: false, vidas: VIDAS, caindo: null, noTelhado: 0, semente: sv, avisos: [], fim: null },
+    0,
+  );
+}
+
+/** Começa (ou recomeça) o varal k: ventos e gato novos. */
+function comCorda(j: Jogo, k: number): Jogo {
+  const r = gerador(j.semente);
+  const rajadas = gerarRajadas(k, r);
+  const botes = j.cordas[k]!.gato ? gerarBotes(r) : [];
+  return { ...j, corda: k, tc: 0, x: 0, th: 0, w: 0, rajadas, botes, semente: Math.floor(r() * 4294967296) >>> 0 };
+}
+
+export const cordaAtual = (j: Jogo) => j.cordas[j.corda]!;
+
+/** A força do vento agora (com a rampa de chegar e de ir embora), com sinal. */
+export function ventoEm(rajadas: Rajada[], tc: number): number {
+  let v = 0;
+  for (const r of rajadas) {
+    if (r.t - RAMPA > tc) break;
+    const d = tc - r.t;
+    if (d < -RAMPA || d > r.dur + RAMPA) continue;
+    const k = d < 0 ? 1 + d / RAMPA : d > r.dur ? 1 - (d - r.dur) / RAMPA : 1;
+    v += r.forca * r.lado * Math.max(0, Math.min(1, k));
+  }
+  return v;
+}
+
+/** O lençol em que o Helios está (passando por baixo/através), ou null. */
+export function panoEm(c: Corda, x: number): Pano | null {
+  return c.panos.find((p) => p.tipo === 'lencol' && Math.abs(p.x - x) < p.w / 2 + 0.15) ?? null;
+}
+
+/**
+ * O que a bandeira do próximo telhado mostra: a próxima rajada (ou a que está soprando).
+ * `falta` < 0: está soprando agora. `lado` é o que a bandeira mostra (na virada, o lado errado até
+ * VIRA_ANTES antes de chegar). null: calmaria (a bandeira caída).
+ */
+export function bandeira(j: Pick<Jogo, 'rajadas' | 'tc'>): { lado: 1 | -1; forca: number; falta: number; dur: number } | null {
+  for (const r of j.rajadas) {
+    if (r.t + r.dur + RAMPA < j.tc) continue;
+    const falta = r.t - j.tc;
+    if (falta > AVISO) return null;
+    const lado = r.vira && falta > VIRA_ANTES ? (-r.lado as 1 | -1) : r.lado;
+    return { lado, forca: r.forca, falta, dur: r.dur };
+  }
+  return null;
+}
+
+/** O gato: 'espera', 'agacha' (vai dar o bote) ou 'bote' (na ponta do varal). */
+export function gato(j: Pick<Jogo, 'botes' | 'tc'>): { fase: 'espera' | 'agacha' | 'bote'; p: number; proximo: number } {
+  for (const b of j.botes) {
+    if (b + BOTE < j.tc) continue;
+    const d = j.tc - b;
+    if (d >= 0) return { fase: 'bote', p: d / BOTE, proximo: b };
+    if (d > -AVISO_GATO) return { fase: 'agacha', p: 1 + d / AVISO_GATO, proximo: b };
+    return { fase: 'espera', p: 0, proximo: b };
+  }
+  return { fase: 'espera', p: 0, proximo: Infinity };
+}
+
+/** O balancinho que sempre tem (ninguém fica parado em cima de uma corda). */
+export function balancinho(t: number, andando: boolean): number {
+  const base = 0.22 * Math.sin(t * 1.3 + 0.7) + 0.14 * Math.sin(t * 2.9 + 2.1);
+  return base + (andando ? PASSO_BALANCA * Math.sin(t * Math.PI * 2 * 1.7) : 0);
+}
+
+export function passo(j0: Jogo, e: Entrada, dt: number): Jogo {
+  if (j0.fim) return j0;
+  let j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
+  const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
+
+  if (j.caindo) {
+    if (j.t - j.caindo.t >= QUEDA) {
+      j = comCorda({ ...j, caindo: null }, j.corda);
+    }
+    return j;
+  }
+  if (j.noTelhado > 0) {
+    j.noTelhado -= dt;
+    if (j.noTelhado <= 0) {
+      j.noTelhado = 0;
+      j = comCorda(j, j.corda + 1);
+    }
+    return j;
+  }
+
+  const c = cordaAtual(j);
+  const tc0 = j.tc;
+  j.tc += dt;
+  // avisos de som: a bandeira começou a bater; o vento virou; o gato agachou / deu o bote
+  const b0 = bandeira({ rajadas: j.rajadas, tc: tc0 });
+  const b1 = bandeira(j);
+  if (b1 && !b0) avisar('rajada');
+  if (b1 && b0 && b1.lado !== b0.lado && b1.falta > 0) avisar('vira');
+  if (c.gato) {
+    const g0 = gato({ botes: j.botes, tc: tc0 }).fase;
+    const g1 = gato(j).fase;
+    if (g1 === 'agacha' && g0 === 'espera') avisar('agacha');
+    if (g1 === 'bote' && g0 !== 'bote') avisar('bote');
+    if (g1 === 'bote') {
+      if (j.x > c.L - ZONA_GATO) {
+        j.vidas--;
+        j.caindo = { t: j.t, lado: 1, porGato: true };
+        avisar('caiu');
+        if (j.vidas <= 0) {
+          j.fim = 'perdeu';
+          avisar('acabou');
+        }
+        return j;
+      }
+    }
+  }
+
+  const pano = panoEm(c, j.x);
+  const vento = ventoEm(j.rajadas, j.tc) * (pano ? VELA : 1);
+  j.andando = e.andar;
+  const acc = G * j.th + vento + INCLINA * e.lado + balancinho(j.t, e.andar) - AMORTECE * j.w;
+  j.w += acc * dt;
+  j.th += j.w * dt;
+  if (e.andar) {
+    const v = (pano ? ANDA_PANO : ANDA) * (1 - 0.45 * Math.min(1, Math.abs(j.th)));
+    j.x = Math.min(c.L, j.x + v * dt);
+  }
+  if (Math.abs(j.th) >= 1) {
+    j.vidas--;
+    j.caindo = { t: j.t, lado: j.th > 0 ? 1 : -1, porGato: false };
+    avisar('caiu');
+    if (j.vidas <= 0) {
+      j.fim = 'perdeu';
+      avisar('acabou');
+    }
+    return j;
+  }
+  if (j.x >= c.L) {
+    avisar('chegou');
+    if (j.corda >= j.cordas.length - 1) {
+      j.fim = 'ganhou';
+      avisar('acabou');
+    } else j.noTelhado = PAUSA_TELHADO;
+  }
+  return j;
+}

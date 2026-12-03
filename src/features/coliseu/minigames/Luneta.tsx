@@ -299,7 +299,7 @@ function Comparar() {
 
 export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'ganhou' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); /*DEV*/ const g = n.ceu.grupos.find((x) => x.de === 0 && (typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dev.lun') === '1' ? x.falsa : !x.falsa))!; return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dev.lun') ? { ...n, cx: g.x, cy: g.y } : n; });
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();

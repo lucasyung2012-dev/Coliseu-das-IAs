@@ -390,7 +390,7 @@ function DicaDesenhada() {
 
 export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; antes?: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'parou'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); /*DEV*/ return typeof sessionStorage !== 'undefined' && sessionStorage.getItem('dev.seg') ? { ...n, parte: 'segurar', carrocaY: 90, y: 88 } : n; });
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();
