@@ -199,7 +199,7 @@ describe('A luz do farol', () => {
   it('as sombras ficam do lado de longe do farol, e a rede faz sombra curta', () => {
     const j = novoJogo(1);
     const tr = j.trechos[0]!;
-    const o = tr.obstaculos.find((x) => x.tipo === 'caixote')!;
+    const o = tr.obstaculos.find((x) => x.tipo === 'caixote' && x.x > 40)!;
     const cx = o.x + o.w / 2;
     const cy = o.y + o.h / 2;
     const dx = cx - tr.farol.x;

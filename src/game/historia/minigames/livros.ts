@@ -1,27 +1,29 @@
 /**
  * A CORRENTE DE LIVROS (Cap. 1 do Cassius, o salão da biblioteca pegando fogo; refeito em 03/12/2026).
- * Uma estante alta com escada de correr. O fogo sobe de baixo, mas NÃO sobe igual: cada uma das três
- * colunas da estante queima num ritmo (onde tem mais papel, mais rápido).
- *  - Toque num livro: o Cassius corre a escada até ele, pega e sobe até o alçapão, onde a Lívia
- *    recebe. Um livro por vez.
- *  - TOMO (grande) pesa: ele sobe devagar. LIVRO DOURADO: os 3 precisam ser salvos, e um deles
- *    sempre fica no alto da coluna que queima mais rápido (ir buscar custa os de baixo).
+ * O teto do salão pegou fogo e as chamas DESCEM pela estante alta. No chão, ao pé da estante, o
+ * alçapão está aberto: a escada de pedra desce para as catacumbas e a Lívia, nos degraus, recebe
+ * os livros (a cena seguinte, c1-alcapao, é ela descendo com eles).
+ * Na lógica, a prateleira 0 é a de cima (a primeira que o fogo pega) e o alçapão fica depois da
+ * última (y = PRATELEIRAS + 0,4): "y" cresce para baixo, do teto até o chão.
+ *  - Cada uma das três colunas da estante queima num ritmo (onde tem mais papel, mais rápido).
+ *  - Toque num livro: o Cassius corre a escada até ele, pega e leva ao alçapão. Um livro por vez.
+ *  - TOMO (grande) pesa: ele anda devagar. LIVRO DOURADO: os 3 precisam ser salvos.
  *  - Livro tremendo: o fogo está chegando nele.
- *  - BRASAS: um ponto pisca antes e a brasa cai ali, e fica queimando um instante. Quase sempre
- *    mira o livro que você está indo buscar (às vezes o mais ameaçado). Estar ali queima: perde um
- *    coração e o livro que levava cai.
- *  - TRÊS FASES (03/12): 1) só o fogo, para aprender as colunas; 2) começam as brasas; 3) o fogo
- *    sobe 30% mais rápido e as brasas vêm mais seguidas.
- * Ganha quem salvar os 3 dourados e pelo menos META livros (aí a Lívia fecha o alçapão).
- * (Round 2) Cada tentativa tem outra estante (livros, dourados, ritmo do fogo e brasas sorteados);
- * só valem estantes em que pegar sempre o de baixo PERDE, ignorar a brasa PERDE, e o jogador atento
- * e duas pessoas "de verdade" (reação de 0,6 s, contas erradas) ganham.
+ *  - BRASAS caem do teto: um ponto pisca antes e a brasa cai ali, e fica queimando um instante.
+ *    Quase sempre mira o livro que você está indo buscar e cai JUSTO quando você chegaria (quem não
+ *    troca de livro leva a brasa e perde um coração). Nunca cai no caminho de quem leva um livro.
+ *  - TRÊS FASES: 1) só o fogo, para aprender as colunas; 2) começam as brasas; 3) o fogo desce
+ *    mais rápido e as brasas vêm mais seguidas.
+ * Ganha quem salvar os 3 dourados e pelo menos META livros.
+ * Cada tentativa tem outra estante (livros, dourados, ritmo do fogo e brasas sorteados); só valem
+ * estantes em que pegar sempre o de cima PERDE, "dourados primeiro e depois o de cima" PERDE,
+ * ignorar a brasa PERDE, e o jogador atento e duas pessoas "de verdade" ganham.
  */
 
 export type TipoLivro = 'normal' | 'tomo' | 'ouro';
 export interface Livro {
   id: number;
-  r: number; // prateleira (0 = embaixo)
+  r: number; // prateleira (0 = a de cima, a primeira que o fogo pega)
   c: number; // coluna (x)
   tipo: TipoLivro;
 }
@@ -30,20 +32,22 @@ export const PRATELEIRAS = 5;
 export const LARGURA = 6;
 export const COLUNAS = 3;
 export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
-export const VEL = 3.5;
-export const VEL_TOMO = 2.2;
-export const POR_PRATELEIRA = 14; // segundos para o fogo subir uma prateleira (no ritmo 1)
-export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
-export const AVISO_BRASA = 1.6;
+export const VEL = 3.2;
+export const VEL_TOMO = 2.1;
+export const POR_PRATELEIRA = 15; // segundos para o fogo descer uma prateleira (no ritmo 1)
+export const FALTA_PERMITIDA = 4; // quantos livros podem queimar (sem contar os dourados)
+export const AVISO_BRASA = 1.6; // aviso da brasa que mira um livro parado
+export const AVISO_MIN = 1.1; // a brasa que mira o seu livro avisa pelo menos isso antes
+export const ESPERA_BRASA = 2.5; // quanto a brasa espera você ir buscar um livro longe
 export const RAIO_BRASA = 0.75;
 export const QUEIMA_BRASA = 1.1; // depois de cair, a brasa fica queimando ali esse tempo
-export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma)
+export const FOGO_INICIO = 8; // segundos antes do fogo começar a descer (a primeira leva é mais calma)
 /** As três fases: 1) só o fogo (aprende as colunas); 2) começam as brasas; 3) o fogo aperta e as brasas vêm mais. */
-export const FASE2 = 16;
-export const FASE3 = 34;
-export const ACELERA = 1.3; // na fase 3 o fogo sobe 30% mais rápido
+export const FASE2 = 15;
+export const FASE3 = 40;
+export const ACELERA = 1.3; // na fase 3 o fogo desce 30% mais rápido
 export const fase = (t: number) => (t < FASE2 ? 1 : t < FASE3 ? 2 : 3);
-/** Quanto o fogo já subiu (em segundos de "ritmo 1"), contando a aceleração da fase 3. */
+/** Quanto o fogo já desceu (em segundos de "ritmo 1"), contando a aceleração da fase 3. */
 const avanco = (t: number) => (t < FOGO_INICIO ? 0 : t < FASE3 ? t - FOGO_INICIO : FASE3 - FOGO_INICIO + (t - FASE3) * ACELERA);
 const avancoInv = (a: number) => (a <= FASE3 - FOGO_INICIO ? FOGO_INICIO + a : FASE3 + (a - (FASE3 - FOGO_INICIO)) / ACELERA);
 
@@ -65,43 +69,47 @@ export interface Estante {
   meta: number;
 }
 
+export const VAGAS = [0.55, 1.75, 3.0, 4.2, 5.4];
+
 export function montar(semente: number): Estante {
   const rnd = sorteio(semente);
-  const ritmos = [1.5, 1.05, 0.72];
+  const ritmos = [1.6, 1.0, 0.62];
   for (let k = ritmos.length - 1; k > 0; k--) {
     const i = Math.floor(rnd() * (k + 1));
     [ritmos[k], ritmos[i]] = [ritmos[i]!, ritmos[k]!];
   }
-  const vagas = [0.55, 1.75, 3.0, 4.2, 5.4];
   const livros: Livro[] = [];
   for (let r = 0; r < PRATELEIRAS; r++) {
-    const quantos = r === PRATELEIRAS - 1 ? 3 : 3 + (rnd() < 0.5 ? 1 : 0);
-    const livres = [...vagas];
+    const quantos = r === 0 ? 3 + (rnd() < 0.5 ? 1 : 0) : 4;
+    const livres = [...VAGAS];
     for (let k = 0; k < quantos; k++) {
       const c = livres.splice(Math.floor(rnd() * livres.length), 1)[0]! + (rnd() - 0.5) * 0.3;
-      livros.push({ id: 0, r, c, tipo: rnd() < 0.16 ? 'tomo' : 'normal' });
+      livros.push({ id: 0, r, c, tipo: rnd() < 0.15 ? 'tomo' : 'normal' });
     }
   }
-  // os dourados: um no alto da coluna mais rápida; os outros dois sorteados mais embaixo
+  // os dourados: um embaixo (perto do alçapão) na coluna mais rápida; os outros dois nas colunas
+  // mais lentas, mais em cima (quem corre atrás deles primeiro deixa a coluna rápida queimar)
   const rapida = ritmos.indexOf(Math.max(...ritmos));
-  const alto = livros.filter((l) => l.r >= 3 && colunaDe(l.c) === rapida);
-  const escolhido = alto[Math.floor(rnd() * alto.length)] ?? livros.filter((l) => l.r >= 3)[0]!;
+  const baixo = livros.filter((l) => l.r >= 3 && colunaDe(l.c) === rapida);
+  const escolhido = baixo[Math.floor(rnd() * baixo.length)] ?? livros.filter((l) => l.r >= 3)[0]!;
   escolhido.tipo = 'ouro';
   for (let n = 0; n < 2; n++) {
-    const resto = livros.filter((l) => l.tipo !== 'ouro' && l.r <= 2 && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
+    const livres = (lentas: boolean) =>
+      livros.filter((l) => l.tipo !== 'ouro' && l.r <= 2 && (!lentas || colunaDe(l.c) !== rapida) && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
+    const resto = livres(true).length ? livres(true) : livres(false);
     resto[Math.floor(rnd() * resto.length)]!.tipo = 'ouro';
   }
   livros.sort((a, b) => a.r - b.r || a.c - b.c).forEach((l, id) => (l.id = id));
   const brasas: number[] = [];
   const mira: boolean[] = [];
-  for (let t = FASE2 + 0.5 + rnd() * 1.5; t < 120; t += t < FASE3 ? 3.8 + rnd() * 1.2 : 3.0 + rnd() * 0.8) {
+  for (let t = FASE2 + 0.5 + rnd() * 1.5; t < 150; t += t < FASE3 ? 4.6 + rnd() * 1.4 : 3.6 + rnd() * 1.0) {
     brasas.push(t);
-    mira.push(rnd() < (t < FASE3 ? 0.75 : 0.9));
+    mira.push(rnd() < (t < FASE3 ? 0.8 : 0.9));
   }
   return { livros, ritmo: ritmos, brasas, mira, meta: livros.length - FALTA_PERMITIDA };
 }
 
-/** Até onde o fogo chegou numa coluna (em prateleiras). */
+/** Até onde o fogo chegou numa coluna (em prateleiras, contando do teto). */
 export const fogoNa = (e: Estante, col: number, t: number) => (avanco(t) / POR_PRATELEIRA) * e.ritmo[col]! - 0.3;
 const limite = (l: Livro) => l.r + 0.35;
 export const queimada = (e: Estante, l: Livro, t: number) => fogoNa(e, colunaDe(l.c), t) >= limite(l);
@@ -121,8 +129,8 @@ export interface Jogo {
   salvos: number[];
   perdidos: number[];
   brasaProx: number;
-  /** a brasa avisando agora: onde vai cair */
-  mira: { r: number; c: number; cai: number; caiu: boolean; acertou: boolean } | null;
+  /** a brasa avisando agora: onde vai cair (de: quando começou a piscar) */
+  mira: { r: number; c: number; de: number; cai: number; caiu: boolean; acertou: boolean } | null;
   vidas: number;
   avisos: { tipo: Aviso; t: number; r?: number; c?: number }[];
   fim: 'ganhou' | 'perdeu' | null;
@@ -133,12 +141,23 @@ export const ourosSalvos = (j: Jogo) => j.salvos.filter((id) => j.estante.livros
 /** A brasa que está avisando agora (o ponto pisca). */
 export const brasaAvisando = (j: Jogo) => j.mira;
 
-/** Onde a brasa mira: às vezes o livro que você vai buscar; senão, o livro mais ameaçado. */
-function mirar(j: Jogo): { r: number; c: number } | null {
+const naCaixa = (x: number, y: number, r: number, c: number, folga = 0) => Math.abs(y - yDe(r)) < 0.55 + folga && Math.abs(x - c) < RAIO_BRASA + folga;
+/** O caminho de agora (até o livro ou até o alçapão) passa pela caixa da brasa? */
+function noCaminho(j: Jogo, r: number, c: number) {
+  const destino = j.carregando !== null ? ALCAPAO : j.alvo !== null ? { x: j.estante.livros[j.alvo]!.c, y: yDe(j.estante.livros[j.alvo]!.r) } : null;
+  if (!destino) return naCaixa(j.x, j.y, r, c, 0.3);
+  for (let k = 0; k <= 20; k++) {
+    const f = k / 20;
+    if (naCaixa(j.x + (destino.x - j.x) * f, j.y + (destino.y - j.y) * f, r, c, 0.3)) return true;
+  }
+  return false;
+}
+
+/** Onde mira a brasa que não vai no seu livro: o livro mais ameaçado que não está no seu caminho. */
+function mirarAmeacado(j: Jogo): { r: number; c: number } | null {
   const e = j.estante;
-  const vivos = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t + AVISO_BRASA));
-  const alvo = j.alvo !== null && e.mira[j.brasaProx] ? e.livros[j.alvo]! : null;
-  const l = alvo && vivos.includes(alvo) ? alvo : [...vivos].sort((a, b) => queimaEm(e, a) - queimaEm(e, b))[0];
+  const vivos = e.livros.filter((l) => disponivel(j, l.id) && l.id !== j.alvo && !queimada(e, l, j.t + AVISO_BRASA) && !noCaminho(j, l.r, l.c));
+  const l = vivos.sort((a, b) => queimaEm(e, a) - queimaEm(e, b))[0];
   return l ? { r: l.r, c: l.c } : null;
 }
 
@@ -186,12 +205,21 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     }
   }
 
-  // as brasas: começam a avisar (mirando), caem e ficam queimando ali um instante
+  // as brasas: começam a avisar (mirando), caem e ficam queimando ali um instante.
+  // A que mira o seu livro espera você ir buscar um longe e cai bem quando você chegaria.
   const tb = e.brasas[j.brasaProx];
   if (tb !== undefined && !j.mira && j.t >= tb - AVISO_BRASA) {
-    const m = mirar(j);
-    if (m) j.mira = { ...m, cai: Math.max(tb, j.t + 0.8), caiu: false, acertou: false };
-    j.brasaProx++;
+    const alvo = j.alvo !== null ? e.livros[j.alvo]! : null;
+    const eta = alvo ? Math.hypot(alvo.c - j.x, yDe(alvo.r) - j.y) / VEL : 0;
+    const esperou = j.t - (tb - AVISO_BRASA);
+    if (e.mira[j.brasaProx] && alvo && eta >= AVISO_MIN && !queimada(e, alvo, j.t + eta + QUEIMA_BRASA)) {
+      j.mira = { r: alvo.r, c: alvo.c, de: j.t, cai: j.t + eta, caiu: false, acertou: false };
+      j.brasaProx++;
+    } else if (!e.mira[j.brasaProx] || esperou >= ESPERA_BRASA) {
+      const m = mirarAmeacado(j);
+      if (m) j.mira = { ...m, de: j.t, cai: j.t + AVISO_BRASA, caiu: false, acertou: false };
+      j.brasaProx++;
+    }
   }
   if (j.mira && j.t >= j.mira.cai) {
     let b = j.mira;
@@ -200,7 +228,7 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
       avisar('brasa', b.r, b.c);
     }
     if (j.t >= b.cai + QUEIMA_BRASA) j.mira = null;
-    else if (!b.acertou && Math.abs(j.y - yDe(b.r)) < 0.55 && Math.abs(j.x - b.c) < RAIO_BRASA) {
+    else if (!b.acertou && naCaixa(j.x, j.y, b.r, b.c)) {
       j.mira = { ...b, acertou: true };
       j.vidas--;
       avisar('ai', b.r, b.c);
@@ -224,7 +252,6 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     j.fim = 'perdeu';
     avisar('acabou');
   } else if (ourosSalvos(j) === 3 && j.salvos.length >= e.meta) {
-    // salvou o que precisava: a Lívia fecha o alçapão
     j.fim = 'ganhou';
     j.mira = null;
     avisar('acabou');
@@ -251,12 +278,19 @@ export const atento: Jogador = (j) => {
   const l = possiveis[0];
   return l ? l.id : null;
 };
-/** Sempre o de baixo (não olha o fogo nem a brasa). */
-export const deBaixo: Jogador = (j) => {
-  if (j.carregando !== null || j.alvo !== null) return null;
-  const l = j.estante.livros.filter((l) => disponivel(j, l.id) && !queimada(j.estante, l, j.t)).sort((a, b) => a.r - b.r || a.c - b.c)[0];
+const deCima = (j: Jogo, ouroAntes: boolean, desvia: boolean) => {
+  if (j.carregando !== null) return null;
+  if (j.alvo !== null && (!desvia || longeDaBrasa(j, j.estante.livros[j.alvo]!))) return null;
+  const vivos = j.estante.livros.filter((l) => disponivel(j, l.id) && !queimada(j.estante, l, j.t) && (!desvia || longeDaBrasa(j, l)));
+  const l = vivos.sort((a, b) => (ouroAntes ? (a.tipo === 'ouro' ? 0 : 1) - (b.tipo === 'ouro' ? 0 : 1) : 0) || a.r - b.r || a.c - b.c)[0];
   return l ? l.id : null;
 };
+/** Sempre o de cima, onde o fogo chega primeiro (não olha o ritmo das colunas nem a brasa). */
+export const deBaixo: Jogador = (j) => deCima(j, false, false);
+/** Regra fixa: os dourados primeiro, depois sempre o de cima; nunca desvia da brasa. */
+export const ourosDepoisCima: Jogador = (j) => deCima(j, true, false);
+/** A mesma regra fixa, mas fugindo da brasa (não lê o ritmo das colunas). */
+export const ourosDepoisCimaDesvia: Jogador = (j) => deCima(j, true, true);
 /** Sempre o que vai queimar antes, sem olhar a brasa. */
 export const semOlharBrasa: Jogador = (j) => {
   if (j.carregando !== null || j.alvo !== null) return null;
@@ -287,7 +321,7 @@ export function humano(semente: number, reacao = 0.5, ruido = 0.2, erro = 0.08, 
     if (livre < 0) livre = j.t;
     if (j.alvo !== null && !perto(e.livros[j.alvo]!)) return null;
     if (j.alvo === null && j.t - livre < reacao * 0.6) return null;
-    if (j.t < decide) return null;
+    if (j.t < decide && !(j.alvo !== null && perto(e.livros[j.alvo]!))) return null;
     decide = j.t + reacao;
     const valor = (l: Livro) => {
       if (!estima.has(l.id)) estima.set(l.id, 1 + (rnd() - 0.5) * 2 * ruido);
@@ -320,13 +354,14 @@ export const inicio = (estante: Estante): Jogo => ({
   fim: null,
 });
 
-/** Uma estante nova. Só vale se o atento ganha, e perde quem pega sempre o de baixo ou não olha a brasa. */
+/** Uma estante nova. Só vale se o atento e duas pessoas ganham, e perdem as regras fixas e quem não olha a brasa. */
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
   for (let k = 0; k < 150; k++) {
     const e = montar(semente + k * 7919);
     const ok =
       jogarAte(inicio(e), atento).fim === 'ganhou' &&
       jogarAte(inicio(e), deBaixo).fim === 'perdeu' &&
+      jogarAte(inicio(e), ourosDepoisCima).fim === 'perdeu' &&
       jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu' &&
       [1, 2].every((h) => jogarAte(inicio(e), humano(semente + h, 0.6, 0.25, 0.1)).fim === 'ganhou');
     if (ok) return inicio(e);

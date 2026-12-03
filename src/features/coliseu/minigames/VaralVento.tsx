@@ -358,6 +358,8 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
   const vento = j.noTelhado > 0 || j.caindo ? 0 : ventoEm(j.rajadas, j.tc);
   const band = j.noTelhado > 0 || j.caindo ? null : bandeira(j);
   const aviso = band && band.falta > 0 ? 1 - band.falta / AVISO : 0;
+  // a roupa já estufa no aviso, junto com a bandeira (o segundo sinal): mais quanto mais forte e mais perto
+  const sopro = band && band.falta > 0 ? band.lado * band.forca * (0.3 + 0.6 * aviso) : vento;
   const g = c.gato ? gato(j) : null;
   // a rajada forte vindo: o botão de andar fica vermelho (pare!)
   const forteVindo = !!band && band.forca >= FORTE;
@@ -429,7 +431,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
                     {cc.panos.map((p, i) => {
                       const px = ca + p.x * U;
                       const py = CIMA_Y + 1 + 4 * Math.sin(Math.PI * p.x / cc.L);
-                      return <Roupa key={i} p={p} x={px} y={py} v={k === j.corda ? vento : 0} t={j.t} aviso={k === j.corda ? aviso : 0} dentro={k === j.corda && pano === p} />;
+                      return <Roupa key={i} p={p} x={px} y={py} v={k === j.corda ? sopro : 0} t={j.t} aviso={k === j.corda ? aviso : 0} dentro={k === j.corda && pano === p} />;
                     })}
                     {/* a zona do bote do gato: a ponta do varal fica vermelha quando ele agacha */}
                     {cc.gato && k === j.corda && g && g.fase !== 'espera' && (
@@ -476,6 +478,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
                 <g transform={`translate(${hx} ${hy}) rotate(${ang})`}>
                   <SpriteG grade={HELIOS} paleta={PALETA_HELIOS} x={-23} y={-50} />
                   {!j.caindo && <SpriteG grade={LUMEN} paleta={PALETA_LUMEN} x={-20} y={-60} escala={0.7} />}
+                  {!j.caindo && !noTeto && <Vara pose={j.pose} />}
                 </g>
               )}
               {/* a Lumen voa quando ele cai */}
@@ -483,7 +486,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
               {/* atravessando o lençol: o pano passa por cima dele, arrastando */}
               {pano && etapa === 'jogo' && (
                 <g opacity={0.6}>
-                  <Roupa p={pano} x={a + pano.x * U} y={CIMA_Y + 1 + 4 * Math.sin((Math.PI * pano.x) / c.L)} v={vento} t={j.t} aviso={aviso} dentro />
+                  <Roupa p={pano} x={a + pano.x * U} y={CIMA_Y + 1 + 4 * Math.sin((Math.PI * pano.x) / c.L)} v={sopro} t={j.t} aviso={aviso} dentro />
                 </g>
               )}
               {/* o equilíbrio: a barrinha em cima da cabeça (vermelho nas pontas) */}
@@ -514,7 +517,8 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
                 linha={causa.current === 'gato' ? 'SAIA DA PONTA ANTES DO BOTE.' : causa.current === 'lencol' ? 'ATRAVESSE O LENÇOL ENTRE AS RAJADAS.' : causa.current === 'balanco' ? 'PENDEU? INCLINE PARA O OUTRO LADO.' : causa.current === 'forte' ? 'BANDEIRA COMPRIDA: PARE ANTES E INCLINE.' : 'INCLINE CONTRA O VENTO ANTES DE ELE CHEGAR.'}
                 desenho={<DicaVaral causa={causa.current} />}
                 onDeNovo={() => {
-                  const nj = novoJogo();
+                  // recomeça no varal em que caiu (os varais de antes já foram)
+                  const nj = novoJogo(undefined, jogoRef.current.corda);
                   jogoRef.current = nj;
                   camRef.current = null;
                   setJogo(nj);
@@ -547,21 +551,56 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
   );
 }
 
+/**
+ * A vara de equilibrista na mão do Helios: para o lado em que ele inclina, a ponta desce (em degraus
+ * de pixel). É o que mostra o corpo indo para o lado antes de ele pender.
+ */
+function Vara({ pose }: { pose: number }) {
+  const out: ReactNode[] = [];
+  const meia = 30;
+  for (let i = -meia; i < meia; i += 2) {
+    const dy = Math.round((i / meia) * pose * 7);
+    out.push(<rect key={i} x={i} y={-27 + dy} width={2} height={2} fill={Math.abs(i) > meia - 5 ? '#f2c14e' : '#8a5a32'} />);
+  }
+  return <g>{out}</g>;
+}
+
+/** Uma seta grossa de pixel (haste e ponta em degraus), para a esquerda ou a direita. */
+function SetaPx({ x, y, lado, cor = '#9fe8a0', comp = 22 }: { x: number; y: number; lado: 1 | -1; cor?: string; comp?: number }) {
+  const out: ReactNode[] = [];
+  // a haste
+  out.push(<rect key="h" x={lado > 0 ? x : x - comp + 8} y={y - 2} width={comp - 8} height={5} fill={cor} />);
+  // a ponta: colunas cada vez mais baixas
+  for (let c = 0; c < 8; c++) {
+    const meio = 7 - c;
+    const xx = lado > 0 ? x + comp - 8 + c : x - comp + 7 - c;
+    out.push(<rect key={c} x={xx} y={y - meio} width={1} height={meio * 2 + 1} fill={cor} />);
+  }
+  return <g>{out}</g>;
+}
+
+/** A barrinha do equilíbrio (como em cima da cabeça), com a marca branca em `th`. */
+function BarraPx({ x, y, th }: { x: number; y: number; th: number }) {
+  return (
+    <g>
+      {Array.from({ length: 11 }, (_, k) => (
+        <rect key={k} x={x + k * 4} y={y} width={4} height={3} fill={k === 0 || k === 10 ? '#c83a2a' : k === 1 || k === 9 ? '#c8883a' : '#3a8a4a'} />
+      ))}
+      <rect x={x + 22 + Math.round(th * 21) - 1} y={y - 2} width={2} height={7} fill="#ffffff" />
+    </g>
+  );
+}
+
 /** O desenho da dica na derrota. */
 function DicaVaral({ causa }: { causa: 'vento' | 'forte' | 'lencol' | 'gato' | 'balanco' }) {
   if (causa === 'balanco')
     return (
-      <svg viewBox="0 0 70 44" className="h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
-        {Array.from({ length: 11 }, (_, k) => (
-          <rect key={k} x={13 + k * 4} y={4} width={4} height={3} fill={k === 0 || k === 10 ? '#c83a2a' : k === 1 || k === 9 ? '#c8883a' : '#3a8a4a'} />
-        ))}
-        <rect x={50} y={2} width={2} height={7} fill="#ffffff" />
-        {/* a setinha: inclinar para o outro lado */}
-        <rect x={30} y={13} width={10} height={2} fill="#9fe8a0" />
-        <rect x={28} y={11} width={2} height={6} fill="#9fe8a0" />
-        <rect x={26} y={13} width={2} height={2} fill="#9fe8a0" />
-        <rect x={0} y={42} width={70} height={1} fill="#d8c49a" />
-        <g transform="translate(35 42) rotate(16)">
+      <svg viewBox="0 0 70 50" className="h-[32cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+        {/* pendeu para a direita (a marca no vermelho): a seta grande manda inclinar para a esquerda */}
+        <BarraPx x={13} y={4} th={0.85} />
+        <SetaPx x={46} y={18} lado={-1} comp={26} />
+        <rect x={0} y={48} width={70} height={1} fill="#d8c49a" />
+        <g transform="translate(35 48) rotate(16)">
           <SpriteG grade={HELIOS} paleta={PALETA_HELIOS} x={-11.5} y={-25} escala={0.5} />
         </g>
       </svg>
@@ -575,27 +614,34 @@ function DicaVaral({ causa }: { causa: 'vento' | 'forte' | 'lencol' | 'gato' | '
         <g transform="translate(26 30)">
           <SpriteG grade={HELIOS} paleta={PALETA_HELIOS} x={-11.5} y={-25} escala={0.5} />
         </g>
-        <rect x={38} y={14} width={8} height={2} fill="#9fe8a0" />
-        <rect x={36} y={12} width={2} height={6} fill="#9fe8a0" />
-        <rect x={34} y={14} width={2} height={2} fill="#9fe8a0" />
+        <SetaPx x={46} y={14} lado={-1} comp={16} />
       </svg>
     );
+  const forte = causa === 'forte';
   return (
-    <svg viewBox="0 0 90 44" className="h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
-      {/* a bandeira para a direita */}
-      <rect x={70} y={4} width={2} height={40} fill="#c8c8d8" />
-      {Array.from({ length: 14 }, (_, c) => (
-        <rect key={c} x={72 + c} y={5 + (c % 3 === 1 ? 1 : 0)} width={1} height={4} fill={c % 4 < 2 ? '#e84a3a' : '#b82a2a'} />
+    <svg viewBox="0 0 96 50" className="h-[32cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+      {/* a bandeira batendo para a direita (comprida, de duas pontas, na forte) */}
+      <rect x={76} y={4} width={2} height={46} fill="#c8c8d8" />
+      {Array.from({ length: forte ? 18 : 12 }, (_, c) =>
+        forte && c >= 12 ? (
+          <g key={c}>
+            <rect x={78 + c} y={5} width={1} height={2} fill="#ff3a2a" />
+            <rect x={78 + c} y={10} width={1} height={2} fill="#ff3a2a" />
+          </g>
+        ) : (
+          <rect key={c} x={78 + c} y={5} width={1} height={forte ? 7 : 4} fill={forte ? (c % 4 < 2 ? '#ff3a2a' : '#c81a1a') : c % 4 < 2 ? '#ffa03a' : '#e8702a'} />
+        ),
+      )}
+      {[10, 20, 30].map((y, i) => (
+        <rect key={y} x={4 + i * 3} y={y} width={14} height={1} fill="#cfe6ff" />
       ))}
-      {[10, 18, 26].map((y, i) => (
-        <rect key={y} x={6 + i * 4} y={y} width={14} height={1} fill="#cfe6ff" />
-      ))}
-      {causa === 'lencol' && <rect x={40} y={8} width={16} height={22} fill="#ece6d8" />}
-      <rect x={0} y={38} width={66} height={1} fill="#d8c49a" />
-      {/* o Helios pendendo CONTRA o vento (para a esquerda) */}
-      <g transform={`translate(${causa === 'lencol' ? 24 : 40} 38) rotate(-14)`}>
+      {causa === 'lencol' && <rect x={44} y={8} width={18} height={24} fill="#ece6d8" />}
+      <rect x={0} y={44} width={72} height={1} fill="#d8c49a" />
+      {/* o Helios inclinado CONTRA o vento (para a esquerda), com a seta: incline antes */}
+      <g transform={`translate(${causa === 'lencol' ? 28 : 42} 44) rotate(-14)`}>
         <SpriteG grade={HELIOS} paleta={PALETA_HELIOS} x={-11.5} y={-25} escala={0.5} />
       </g>
+      <SetaPx x={causa === 'lencol' ? 20 : 34} y={12} lado={-1} comp={18} />
     </svg>
   );
 }

@@ -5,6 +5,7 @@ import {
   apagadasEm,
   BALDE_DURA,
   executar,
+  feitosAoComecar,
   guardaEm,
   HORA_INICIO,
   LUGARES,
@@ -200,6 +201,101 @@ function DesenhoFalha({ p, falta, tam }: { p: Passo; falta?: Ferramenta; tam: nu
     </span>
   );
 }
+/** Um "é igual a" desenhado (dois tracinhos de pixel), sem caractere. */
+function Igual({ u }: { u: string }) {
+  return (
+    <span className="flex shrink-0 flex-col" style={{ gap: `calc(${u} * 0.8)` }} aria-hidden>
+      <span className="block bg-[#f4e2b4]" style={{ width: `calc(${u} * 3)`, height: `calc(${u} * 0.8)` }} />
+      <span className="block bg-[#f4e2b4]" style={{ width: `calc(${u} * 3)`, height: `calc(${u} * 0.8)` }} />
+    </span>
+  );
+}
+
+/**
+ * O cartão da primeira vez (parte 1, uns 3 s, some ao tocar): três linhas desenhadas, sem frase.
+ *  - a faixa vermelha (olho + lugar) da vaga = o guarda está naquele lugar nessa vaga;
+ *  - a seta com a chave e o balde no carvão = esses vão ANTES (1, 2, depois o carvão);
+ *  - a faixa escura (lanterna apagada) = as vagas depois do balde, quando o carvão passa no escuro.
+ * As mesmas peças pulsam embaixo, na linha do tempo e nas fichas, enquanto o cartão está aberto.
+ */
+function EnsinoMesa({ onFechar }: { onFechar: () => void }) {
+  const u = 'min(1cqw, 1.6cqh)';
+  const tam = (k: number) => ({ width: `calc(${u} * ${k})` });
+  const ic = (no: ReactNode, k = 6.5) => (
+    <span className="block shrink-0" style={tam(k)}>
+      {no}
+    </span>
+  );
+  const vagaEscura = (dentro?: ReactNode) => (
+    <span className="flex shrink-0 flex-col items-center justify-center border-2 border-[#8a5a2a] bg-[#1a2a4a]" style={{ ...tam(7.5), height: `calc(${u} * 7.5)` }}>
+      {dentro ?? <LanternaApagada />}
+    </span>
+  );
+  const linha = (esq: ReactNode, dir: ReactNode, k: number) => (
+    <div className="surgir flex items-center" style={{ gap: `calc(${u} * 2.2)`, animationDelay: `${k * 250}ms` }}>
+      <span className="flex w-[34%] justify-end">{esq}</span>
+      <Igual u={u} />
+      <span className="flex w-[52%] items-end" style={{ gap: `calc(${u} * 1.2)` }}>
+        {dir}
+      </span>
+    </div>
+  );
+  return (
+    <button type="button" onClick={onFechar} aria-label="Como ler o plano (toque para fechar)" className="absolute inset-[5%] z-[8] flex flex-col justify-around border-4 border-[#c8962a] bg-[#1e140c]/95 px-[3%] py-[2%] shadow-[0_4px_0_#000]">
+      <style>{'.ensino-pulso { animation: ensinoPulso 0.7s steps(1) infinite; } @keyframes ensinoPulso { 50% { outline: 2px solid #f2c14e; outline-offset: 1px; } }'}</style>
+      {linha(
+        <span className="flex items-center bg-[#8a1c24] px-[4px] py-[3px]" style={{ gap: `calc(${u} * 0.8)` }}>
+          {ic(<Icone nome="olho" className="w-full" />, 5)}
+          {ic(<Icone nome="caixote" className="w-full" />, 6)}
+        </span>,
+        <>
+          {ic(<Retrato quem="guarda" espelhar />, 7)}
+          {ic(<Icone nome="caixote" className="w-full" />)}
+          {ic(<Icone nome="explosao" className="w-full" />, 5)}
+          {ic(<Retrato quem="octavius" />, 7)}
+        </>,
+        0,
+      )}
+      {linha(
+        <span className="flex items-center border-2 border-[#c8962a] bg-[#2a1a10] px-[4px] py-[3px]" style={{ gap: `calc(${u} * 0.8)` }}>
+          {ic(<Ficha f="saco" className="w-full" />)}
+          <span className="flex items-center bg-black/50 p-[2px]" style={{ gap: `calc(${u} * 0.5)` }}>
+            <SetaAntes />
+            {ic(<Ficha f="chave" className="w-full" />, 4)}
+            {ic(<Ficha f="gota" className="w-full" />, 4)}
+          </span>
+        </span>,
+        <>
+          {(['chave', 'gota', 'saco'] as Ferramenta[]).map((f, k) => (
+            <span key={f} className="flex shrink-0 flex-col items-center gap-[2px]">
+              {ic(<Ficha f={f} className="w-full" />)}
+              <Pips n={k + 1} cor="#f4e2b4" />
+            </span>
+          ))}
+        </>,
+        1,
+      )}
+      {linha(
+        <span className="flex items-center bg-[#1a2a4a] px-[5px] py-[3px]" style={{ gap: `calc(${u} * 0.8)` }}>
+          <LanternaApagada />
+          <Pips n={BALDE_DURA} cor="#bfe6ff" />
+        </span>,
+        <>
+          <span className="flex shrink-0 items-center justify-center border-2 border-[#8a5a2a] bg-[#2a1a10]" style={{ ...tam(7.5), height: `calc(${u} * 7.5)` }}>
+            {ic(<Ficha f="gota" className="w-full" />, 5)}
+          </span>
+          {vagaEscura(ic(<Ficha f="saco" className="w-full" />, 5))}
+          {vagaEscura()}
+          <span className="flex shrink-0 items-center justify-center border-2 border-[#8a5a2a] bg-[#2a1a10]" style={{ ...tam(7.5), height: `calc(${u} * 7.5)` }}>
+            {ic(<Icone nome="lanterna" className="w-full" />, 5)}
+          </span>
+        </>,
+        2,
+      )}
+    </button>
+  );
+}
+
 const TITULO_FALHA: Record<Falha, string> = { guarda: 'O GUARDA VIU!', trancado: 'TRANCADO!', luz: 'AS LANTERNAS ESTAVAM ACESAS!', cedo: 'CEDO DEMAIS!' };
 
 /** TENTAR DE NOVO: com o foco, mas ignora o clique dos primeiros 400 ms e o soltar da tecla que já
@@ -238,6 +334,19 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   const [resultado, setResultado] = useState<'parte' | 'falhou' | 'meia-noite' | null>(null);
   const [toque, setToque] = useState(false);
   const pausado = usePausado();
+  /** a primeira vez na parte 1: um cartão desenhado ensina a vaga (guarda), a seta (antes) e a faixa escura */
+  const [ensinar, setEnsinar] = useState(false);
+  const ensinou = useRef(false);
+  useEffect(() => {
+    if (etapa !== 'jogo' || n !== 0 || ensinou.current) return;
+    ensinou.current = true;
+    setEnsinar(true);
+  }, [etapa, n]);
+  useEffect(() => {
+    if (!ensinar || pausado) return;
+    const id = window.setTimeout(() => setEnsinar(false), 3600);
+    return () => window.clearTimeout(id);
+  }, [ensinar, pausado]);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
   // celular deitado (bem mais largo que alto): o mapa à esquerda e o painel do plano à direita
   const raizRef = useRef<HTMLDivElement>(null);
@@ -257,13 +366,16 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
     return () => ro.disconnect();
   }, [etapa]);
 
-  const comecarParte = (k: number, feitosAntes: Set<Feito>) => {
+  // (rodada 6) cada parte tem a sua noite: o relógio volta às 21h e só esta parte recomeça à
+  // meia-noite. O mapa começa sem as ferramentas desta parte feitas (a parte 2 refaz porta e lanternas).
+  const comecarParte = (k: number) => {
     const r = montarRodada(k);
     setN(k);
     setRodada(r);
+    setHora(HORA_INICIO);
     setPlano(Array.from({ length: r.vagas }, () => null));
     setCursor(0);
-    setFeitos(feitosAntes);
+    setFeitos(feitosAoComecar(k));
     setExec(null);
     setResultado(null);
   };
@@ -275,6 +387,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   const pegar = (f: Ferramenta) => {
     if (travado) return;
     desbloquear();
+    setEnsinar(false);
     const novo = plano.map((x) => (x === f ? null : x));
     novo[cursor] = f;
     setPlano(novo);
@@ -287,6 +400,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   const tocarVaga = (v: number) => {
     if (travado) return;
     desbloquear();
+    setEnsinar(false);
     if (v === cursor && plano[v]) {
       const novo = [...plano];
       novo[v] = null;
@@ -299,6 +413,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   const rodar = () => {
     if (!completo || travado) return;
     desbloquear();
+    setEnsinar(false);
     tocar('tambor');
     const res = executar(rodada, plano);
     setExec({ v: -1, passos: res.passos, ok: res.ok });
@@ -339,10 +454,9 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   useEffect(() => {
     if (resultado !== 'parte' || pausado) return;
     const id = window.setTimeout(() => {
-      const juntos = new Set([...feitos, ...rodada.ferramentas]);
-      if (n + 1 < PARTES) comecarParte(n + 1, juntos);
+      if (n + 1 < PARTES) comecarParte(n + 1);
       else {
-        setFeitos(juntos);
+        setFeitos(new Set([...feitos, ...rodada.ferramentas]));
         setEtapa('venceu');
       }
     }, 1400);
@@ -360,10 +474,8 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
     const falhou = exec?.passos[exec.passos.length - 1];
     if (falhou) setCursor(falhou.vaga);
   };
-  const recomecarNoite = () => {
-    setHora(HORA_INICIO);
-    comecarParte(0, new Set());
-  };
+  /** meia-noite: só esta parte recomeça (outra ronda); as partes já prontas ficam prontas */
+  const recomecarNoite = () => comecarParte(n);
 
   // teclado: 1..4 pegam a ficha, setas escolhem a vaga, Delete tira (o Enter fica com os botões)
   useEffect(() => {
@@ -477,6 +589,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                   </div>
                 </div>
 
+                {ensinar && <EnsinoMesa onFechar={() => setEnsinar(false)} />}
                 {resultado === 'parte' && n + 1 < PARTES && (
                   <div className="pointer-events-none absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-black/35" aria-live="polite">
                     {[
@@ -554,9 +667,9 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                       </span>
                       <span className={`flex aspect-square w-[78%] items-center justify-center ${f ? 'bg-[#f4e2b4]' : 'border-2 border-dashed border-[#8a5a2a]'}`}>{f && <Ficha f={f} className="w-[80%]" />}</span>
                       {/* onde o guarda vai estar nesta vaga */}
-                      <span className="mt-[3px] flex w-full items-center justify-center gap-[2px] bg-[#8a1c24]/70 py-[2px]">
-                        <Icone nome="olho" className="w-[34%]" />
-                        {g ? <Icone nome={ICONE_LUGAR[g]} className="w-[34%]" /> : <span className="block h-[3px] w-[30%] bg-[#f4e2b4]/40" />}
+                      <span className={`mt-[3px] flex w-full items-center justify-center gap-[2px] bg-[#8a1c24]/70 py-[2px] ${ensinar ? 'ensino-pulso' : ''}`}>
+                        <Icone nome="olho" className="w-[28%]" />
+                        {g ? <Icone nome={ICONE_LUGAR[g]} className="w-[46%]" /> : <span className="block h-[3px] w-[30%] bg-[#f4e2b4]/40" />}
                       </span>
                     </button>
                   );
@@ -575,7 +688,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                     <Ficha f={f} className="w-[56%]" />
                     {/* o que ela precisa antes (desenhado: nada se aprende só errando) */}
                     {(rodada.antes[f] ?? []).length > 0 && (
-                      <span className="flex items-center gap-[2px] bg-black/50 px-[2px] py-[2px]" aria-hidden>
+                      <span className={`flex items-center gap-[2px] bg-black/50 px-[2px] py-[2px] ${ensinar ? 'ensino-pulso' : ''}`} aria-hidden>
                         <SetaAntes />
                         {/* no celular deitado a ficha é estreita: três desenhos vão em 2 x 2 (grandes o bastante para ler) */}
                         <span className={`grid gap-[2px] ${lado && (rodada.antes[f] ?? []).length > 2 ? 'grid-cols-2' : 'grid-flow-col'}`}>
@@ -588,7 +701,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                       </span>
                     )}
                     {f === 'gota' && (
-                      <span className="flex items-center gap-[2px] bg-[#1a2a4a] px-[3px] py-[2px]" aria-hidden>
+                      <span className={`flex items-center gap-[2px] bg-[#1a2a4a] px-[3px] py-[2px] ${ensinar ? 'ensino-pulso' : ''}`} aria-hidden>
                         <LanternaApagada />
                         <Pips n={BALDE_DURA} cor="#bfe6ff" />
                       </span>

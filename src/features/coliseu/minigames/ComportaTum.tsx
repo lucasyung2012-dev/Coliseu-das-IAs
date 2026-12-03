@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
-import { FASES, VIDAS, altura, novoJogo, passo, veias, type Jogo } from '@/game/historia/minigames/comporta';
+import { DEIXOU_MAX, FASES, VIDAS, altura, novoJogo, passo, veiaEco, veias, type Jogo } from '@/game/historia/minigames/comporta';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -12,15 +12,17 @@ import { DerrotaTreino, SpriteG, VitoriaTreino, gladiadorSemArma, paletaDe } fro
 
 /**
  * A COMPORTA DO TUM (novo em 03/12/2026). No fundo do hipogeu, o coração de pedra bate; as veias da
- * parede enchem de luz antes de cada TUM de verdade. O Octavius gira a manivela da comporta em cada
- * TUM (toque), e não no eco das pedras do lado. O Cassius e o Helios olham (e torcem).
+ * parede enchem de luz antes de cada TUM de verdade (cada luz na sua velocidade: o TUM é quando ela
+ * chega no coração). O Octavius puxa a alavanca da catraca da comporta em cada TUM (toque), e não no
+ * eco das pedras do lado (que tem a sua veia falsa). A água no chão (e as quatro gotas em cima da
+ * comporta) mostram os TUM perdidos. O Cassius e o Helios olham (e torcem).
  * Lógica em game/historia/minigames/comporta.ts.
  *
- * Um <svg> só, em pixels de arte: altura 180, largura acompanhando a tela. O chão fica acima da
- * faixa do botão de toque.
+ * Um <svg> só, em pixels de arte: altura 180, largura acompanhando a tela. O chão (e a base da
+ * comporta) fica acima da faixa do botão de toque.
  */
 const VH = 180;
-const CHAO = 144;
+const CHAO = 132;
 const OCT = gladiadorSemArma('chatgpt');
 const CAS = gradeGladiador('claude');
 const HEL = gradeGladiador('gemini');
@@ -87,30 +89,70 @@ function caminhosVeias(cx: number, cy: number, W: number): [number, number][][] 
   ];
 }
 
-/** A roda da manivela em pixel: aro, raios (quadradinhos ao longo do ângulo) e o cabo. */
-function Roda({ x, y, ang, travada, t }: { x: number; y: number; ang: number; travada: boolean; t: number }) {
-  const R = 15;
+/** As veias falsas: uma de cada lado, de baixo até a pedra do eco (a luz corre nelas antes do eco). */
+function caminhosEco(cx: number): [number, number][][] {
+  const passos = (pts: [number, number][]) => {
+    const out: [number, number][] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i]!;
+      const [x1, y1] = pts[i + 1]!;
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2;
+      for (let k = 0; k < n; k++) out.push([Math.round((x0 + ((x1 - x0) * k) / n) / 2) * 2, Math.round((y0 + ((y1 - y0) * k) / n) / 2) * 2]);
+    }
+    return out;
+  };
+  return [passos([[cx - 30, CHAO - 2], [cx - 30, 96], [cx - 54, 84], [cx - 54, 72]]), passos([[cx + 30, CHAO - 2], [cx + 30, 96], [cx + 54, 84], [cx + 54, 72]])];
+}
+
+/** Uma linha de pixels quadrados do ponto (x, y) no ângulo a, de d0 até d1. */
+function linhaPx(x: number, y: number, a: number, d0: number, d1: number, lado: number, cor: string, chave: string) {
   const out: ReactNode[] = [];
-  const tremor = travada ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0;
-  for (let k = 0; k < 28; k++) {
-    const a = (k / 28) * Math.PI * 2;
-    out.push(<rect key={`a${k}`} x={Math.round(x + tremor + Math.cos(a) * R) - 1} y={Math.round(y + Math.sin(a) * R) - 1} width={3} height={3} fill={travada ? '#c83a2a' : '#6a5a4a'} />);
-  }
-  for (let s = 0; s < 4; s++) {
-    const a = ang + (s * Math.PI) / 2;
-    for (let d = 3; d < R; d += 2) out.push(<rect key={`r${s}-${d}`} x={Math.round(x + tremor + Math.cos(a) * d) - 1} y={Math.round(y + Math.sin(a) * d) - 1} width={2} height={2} fill="#8a7a62" />);
-  }
-  // o cabo, na ponta de um raio
-  const hx = Math.round(x + tremor + Math.cos(ang) * R);
-  const hy = Math.round(y + Math.sin(ang) * R);
+  for (let d = d0; d <= d1; d += 1.5) out.push(<rect key={`${chave}${d}`} x={Math.round(x + Math.cos(a) * d - lado / 2)} y={Math.round(y + Math.sin(a) * d - lado / 2)} width={lado} height={lado} fill={cor} />);
+  return out;
+}
+
+/**
+ * A alavanca da catraca, num bloco de pedra: em pé (inclinada para a direita) esperando; no puxão
+ * desce para a esquerda (para o Octavius) e volta. Escapou: treme vermelha. Atrasada: desce pela metade.
+ */
+function Alavanca({ x, y, puxou, escapou, tarde, t }: { x: number; y: number; puxou: number; escapou: number; tarde: number; t: number }) {
+  const solta = escapou < 0.6;
+  const tremor = solta ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0;
+  // o ângulo: em pé -70 graus; puxada -165 graus
+  const ida = (k: number) => (k < 0.12 ? k / 0.12 : k < 0.45 ? 1 - (k - 0.12) / 0.33 : 0);
+  const f = Math.max(ida(puxou), ida(tarde) * 0.45);
+  const a = ((-70 - f * 95) * Math.PI) / 180;
+  const ax = x + tremor;
+  const cabo = solta ? '#c83a2a' : '#8a6a42';
   return (
     <g>
-      {out}
-      <rect x={x + tremor - 3} y={y - 3} width={6} height={6} fill="#3a2e22" />
-      <rect x={x + tremor - 1} y={y - 1} width={2} height={2} fill="#c8a868" />
-      <rect x={hx - 2} y={hy - 2} width={5} height={5} fill="#c8a868" />
-      <rect x={hx - 1} y={hy - 1} width={3} height={1} fill="#f2d898" />
+      {/* o bloco de pedra com a fenda */}
+      <rect x={x - 10} y={y} width={20} height={CHAO - y} fill="#3e3640" />
+      <rect x={x - 10} y={y} width={20} height={2} fill="#5a4e54" />
+      <rect x={x + 8} y={y} width={2} height={CHAO - y} fill="#221c26" />
+      <rect x={x - 6} y={y + 6} width={12} height={2} fill="#221c26" />
+      {/* o braço e o punho */}
+      {linhaPx(ax, y, a, 0, 22, 3, cabo, 'b')}
+      {linhaPx(ax, y, a, 0, 22, 1, solta ? '#ff8a6a' : '#b08a5a', 'l')}
+      <rect x={Math.round(ax + Math.cos(a) * 24) - 3} y={Math.round(y + Math.sin(a) * 24) - 3} width={6} height={6} fill={solta ? '#ff5a3a' : '#c8a868'} />
+      <rect x={Math.round(ax + Math.cos(a) * 24) - 2} y={Math.round(y + Math.sin(a) * 24) - 2} width={3} height={1} fill="#f2d898" />
+      {/* o eixo */}
+      <rect x={ax - 3} y={y - 3} width={6} height={6} fill="#2a2228" />
+      <rect x={ax - 1} y={y - 1} width={2} height={2} fill="#c8a868" />
     </g>
+  );
+}
+
+/** O desenho da alavanca no botão de toque (em pixel). */
+function IconeAlavanca({ puxada }: { puxada: boolean }) {
+  return (
+    <svg viewBox="0 0 14 14" className="w-6" shapeRendering="crispEdges" aria-hidden>
+      <rect x={3} y={10} width={8} height={4} fill="currentColor" opacity={0.6} />
+      {(puxada ? [[6, 9], [5, 8], [4, 7], [3, 6], [2, 5]] : [[7, 9], [8, 8], [8, 7], [9, 6], [9, 5]]).map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={2} height={2} fill="currentColor" />
+      ))}
+      <rect x={puxada ? 0 : 8} y={puxada ? 2 : 1} width={4} height={4} fill="currentColor" />
+    </svg>
   );
 }
 
@@ -215,8 +257,8 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
-  const girar = useRef(false);
-  const causa = useRef<'travou' | 'enchente'>('travou');
+  const puxar = useRef(false);
+  const causa = useRef<'escapou' | 'enchente'>('escapou');
   const pausado = usePausado();
   const [caixa, ar] = useTamanho();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -227,7 +269,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
       if (ev.repeat || ![' ', 'arrowdown', 'arrowup', 's', 'j'].includes(ev.key.toLowerCase())) return;
       ev.preventDefault();
       desbloquear();
-      girar.current = true;
+      puxar.current = true;
     };
     window.addEventListener('keydown', baixo);
     return () => window.removeEventListener('keydown', baixo);
@@ -252,17 +294,19 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
         return;
       }
       const velho = jogoRef.current;
-      const novo = passo(velho, girar.current, dt);
-      girar.current = false;
+      const novo = passo(velho, puxar.current, dt);
+      puxar.current = false;
       for (const av of novo.avisos) {
         if (av.t <= velho.t) continue;
         if (av.tipo === 'tum') tocar('tambor');
         if (av.tipo === 'eco') tocar('remo');
-        if (av.tipo === 'girou') tocar('martelo');
+        if (av.tipo === 'puxou') tocar('martelo');
+        if (av.tipo === 'tarde') tocar('finta');
+        if (av.tipo === 'deixou') tocar('cansado');
         if (av.tipo === 'fase') tocar('portao');
-        if (av.tipo === 'travou') {
+        if (av.tipo === 'escapou') {
           tocar('quebra');
-          causa.current = 'travou';
+          causa.current = 'escapou';
         }
         if (av.tipo === 'enchente') {
           tocar('onda');
@@ -295,9 +339,12 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   };
   const tum = idade('tum');
   const eco = idade('eco');
-  const girou = idade('girou');
-  const travou = idade('travou');
+  const puxou = idade('puxou');
+  const escapou = idade('escapou');
+  const tarde = idade('tarde');
+  const deixouIdade = idade('deixou');
   const enchente = idade('enchente');
+  const ve = veiaEco(j);
   const subindoFase = j.t < j.pausaAte && j.fase > 0;
   const h = altura(j);
   const fimJogo = etapa === 'venceu';
@@ -307,19 +354,19 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const cx = Math.round(W * 0.4);
   const cy = 54;
   const gateX = W - 64;
-  const rodaX = gateX - 30;
-  const octX = rodaX - 40;
+  const alavX = gateX - 30;
+  const octX = alavX - 36;
   const pulsa = tum < 0.25 ? 1 - tum / 0.25 : 0;
   const esc = 2 + pulsa * 0.35 + (v.luz > 0.6 ? (v.luz - 0.6) * 0.3 : 0);
   const tremor = v.treme && !v.apagada ? (Math.floor(j.t * 24) % 2 ? 1 : -1) : 0;
   const corRacha = v.apagada ? '#3a3a40' : pulsa > 0 ? '#fff0a0' : v.treme ? (Math.floor(j.t * 10) % 2 ? '#ff2a2a' : '#5a1010') : v.luz > 0.05 ? '#ff7a3a' : '#5a2010';
   const palCor = { K: '#140c10', P: v.apagada ? '#3a3a42' : pulsa > 0 ? '#9a4a3a' : '#6a3a34', p: '#4a2a26', R: corRacha };
-  // a roda gira um quarto de volta em cada TUM certo
-  const voltas = j.fase * 100 + j.progresso;
-  const ang = (voltas * Math.PI) / 2 + (girou < 0.2 ? -(1 - girou / 0.2) * (Math.PI / 2) : 0) - Math.PI / 2;
-  const travada = travou < 0.6;
+  const solta = escapou < 0.6;
   const caminhos = caminhosVeias(cx, cy, W);
-  const gateTopo = 64;
+  const falsas = caminhosEco(cx);
+  // a água no chão: sobe um tanto a cada TUM perdido (some com um puxão certo)
+  const agua = morreu ? 0 : j.deixou;
+  const gateTopo = 58;
   const gateAlto = CHAO - gateTopo;
   const abre = Math.round(h * (gateAlto - 10));
 
@@ -327,7 +374,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
     if (etapa !== 'jogo') return;
     ev.preventDefault();
     desbloquear();
-    girar.current = true;
+    puxar.current = true;
   };
 
   return (
@@ -346,7 +393,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
         </span>
       </div>
       )}
-      <Palco lugar={lugar} className={travou < 0.25 || enchente < 0.3 ? 'tremer' : ''}>
+      <Palco lugar={lugar} className={escapou < 0.25 || enchente < 0.3 ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || morreu || fimJogo) && (
           <div ref={caixa} className="absolute inset-0 z-[5] touch-none overflow-hidden bg-black" style={{ containerType: 'size' }} onPointerDown={tocarTela}>
@@ -363,12 +410,25 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               {[cx - 54, cx + 54].map((px, i) => (
                 <PedraEco key={i} x={px} eco={eco} lado={i ? 1 : -1} />
               ))}
-              {/* as veias: enchem de luz de fora para dentro, até o coração */}
+              {/* as veias falsas: a luz corre até a pedra do eco (não até o coração) */}
+              {falsas.map((cam, i) => {
+                const acesas = ve.lado === i ? Math.round(cam.length * ve.luz) : 0;
+                return cam.map(([px, py], k) => {
+                  const cabeca = acesas > 0 && k >= acesas - 3 && k < acesas;
+                  return <rect key={`f${i}-${k}`} x={px} y={py} width={2} height={2} fill={cabeca ? '#fff0b0' : k < acesas ? '#ff6a3a' : '#2a1414'} />;
+                });
+              })}
+              {/* as veias: a luz corre de fora para dentro e o TUM é quando ela chega no coração */}
               {caminhos.map((cam, i) => {
                 const acesas = v.apagada ? 0 : Math.round(cam.length * v.luz);
                 return cam.map(([px, py], k) => {
                   const acesa = pulsa > 0 || k < acesas;
-                  const cor = v.apagada ? '#2e2e34' : acesa ? (v.treme ? (Math.floor(j.t * 10 + k) % 2 ? '#ff3a2a' : '#7a1a10') : pulsa > 0 ? '#ffd07a' : '#ff6a3a') : '#3a1414';
+                  const cabeca = !v.apagada && pulsa === 0 && acesas > 0 && k >= acesas - 3 && k < acesas;
+                  const cor = v.apagada
+                    ? '#2e2e34'
+                    : cabeca
+                      ? v.parada ? (Math.floor(j.t * 12) % 2 ? '#ff2a2a' : '#ffffff') : '#fff0b0'
+                      : acesa ? (v.treme ? (Math.floor(j.t * 10 + k) % 2 ? '#ff3a2a' : '#7a1a10') : pulsa > 0 ? '#ffd07a' : '#ff6a3a') : '#3a1414';
                   return <rect key={`${i}-${k}`} x={px} y={py} width={2} height={2} fill={cor} />;
                 });
               })}
@@ -421,26 +481,59 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               )}
               <rect x={gateX - 8} y={gateTopo - 4} width={60} height={4} fill="#5a4e54" />
               <rect x={gateX + 16} y={gateTopo - 10} width={12} height={8} fill="#6a5e64" />
-              {/* o medidor da água: os três terços (marcas) e quanto já subiu */}
+              {/* o medidor da comporta: os quatro quartos (marcas) e quanto já subiu */}
               <rect x={gateX + 48} y={gateTopo} width={6} height={gateAlto} fill="#0a0a10" />
               <rect x={gateX + 49} y={CHAO - Math.round(h * gateAlto)} width={4} height={Math.round(h * gateAlto)} fill="#4a9ad8" />
-              {[1, 2, 3].map((k) => (
-                <rect key={k} x={gateX + 46} y={CHAO - Math.round((k / 3) * gateAlto)} width={10} height={1} fill={h >= k / 3 - 0.001 ? '#9fe8a0' : '#f2c14e'} />
+              {[1, 2, 3, 4].map((k) => (
+                <rect key={k} x={gateX + 46} y={CHAO - Math.round((k / 4) * gateAlto)} width={10} height={1} fill={h >= k / 4 - 0.001 ? '#9fe8a0' : '#f2c14e'} />
               ))}
-              {/* a corrente da roda até a comporta */}
-              {Array.from({ length: 6 }, (_, k) => (
-                <rect key={k} x={rodaX + 4 + k * 4} y={110 - k * 7} width={2} height={3} fill="#8a8a98" />
+              {/* a catraca: os dentes no batente da comporta e a lingueta (vermelha quando escapa) */}
+              {Array.from({ length: 9 }, (_, k) => (
+                <rect key={`dente${k}`} x={gateX - 6} y={gateTopo + 4 + k * 8 - (abre % 8)} width={4} height={3} fill="#8a8a98" />
               ))}
-              {/* a roda da manivela, num poste */}
-              <rect x={rodaX - 2} y={110} width={4} height={CHAO - 110} fill="#4a3a2a" />
-              <Roda x={rodaX} y={110} ang={ang} travada={travada} t={j.t} />
-              {travada &&
+              <rect x={gateX - 12} y={gateTopo + 2} width={8} height={4} fill={solta ? '#ff4a3a' : puxou < 0.15 ? '#fff0b0' : '#c8a868'} transform={solta ? `rotate(-30 ${gateX - 12} ${gateTopo + 4})` : undefined} />
+              {/* as quatro gotas em cima da comporta: os TUM perdidos (a quarta é a água passando por cima) */}
+              {Array.from({ length: DEIXOU_MAX }, (_, k) => {
+                const cheia = k < agua;
+                const pisca = k === agua - 1 && deixouIdade < 0.5 && Math.floor(deixouIdade * 12) % 2 === 0;
+                const gx = gateX + 1 + k * 11;
+                const borda = k === DEIXOU_MAX - 1 ? '#ff5a4a' : '#6a8ab0';
+                return (
+                  <g key={`gota${k}`}>
+                    <rect x={gx + 3} y={gateTopo - 30} width={2} height={2} fill={borda} />
+                    <rect x={gx + 2} y={gateTopo - 28} width={4} height={2} fill={borda} />
+                    <rect x={gx + 1} y={gateTopo - 26} width={6} height={5} fill={borda} />
+                    <rect x={gx + 2} y={gateTopo - 21} width={4} height={1} fill={borda} />
+                    <rect x={gx + 2} y={gateTopo - 26} width={4} height={4} fill={pisca ? '#ffffff' : cheia ? '#4aa8f0' : '#1a1820'} />
+                  </g>
+                );
+              })}
+              {/* a água no chão, subindo a cada TUM perdido (e o respingo na hora) */}
+              {agua > 0 && (
+                <g>
+                  <rect x={0} y={CHAO - agua * 3} width={W} height={agua * 3 + 2} fill="#2a6a9a" opacity={0.55} />
+                  {Array.from({ length: Math.ceil(W / 22) }, (_, k) => (
+                    <rect key={`ag${k}`} x={k * 22 + Math.round((j.t * 14 + k * 5) % 12)} y={CHAO - agua * 3} width={6} height={1} fill="#8ac8f0" opacity={0.8} />
+                  ))}
+                </g>
+              )}
+              {deixouIdade < 0.5 &&
+                Array.from({ length: 6 }, (_, k) => (
+                  <rect key={`resp${k}`} x={gateX + 4 + k * 7} y={CHAO - 6 - Math.round(Math.sin((deixouIdade / 0.5) * Math.PI) * (8 + (k % 3) * 5))} width={3} height={3} fill="#8ac8f0" />
+                ))}
+              {/* o cabo de ferro da alavanca até a lingueta da catraca */}
+              {Array.from({ length: 7 }, (_, k) => (
+                <rect key={`cabo${k}`} x={alavX + 6 + k * 4} y={CHAO - 22 - Math.round(k * ((CHAO - 22 - gateTopo - 6) / 6))} width={2} height={3} fill="#8a8a98" />
+              ))}
+              {/* a alavanca */}
+              <Alavanca x={alavX} y={CHAO - 20} puxou={puxou} escapou={escapou} tarde={tarde} t={j.t} />
+              {solta &&
                 Array.from({ length: 8 }, (_, k) => {
                   const a = (k / 8) * Math.PI * 2;
-                  return <rect key={k} x={Math.round(rodaX + Math.cos(a) * (16 + travou * 40))} y={Math.round(110 + Math.sin(a) * (16 + travou * 40))} width={2} height={2} fill={k % 2 ? '#ff5a3a' : '#ffd04a'} opacity={1 - travou / 0.6} />;
+                  return <rect key={k} x={Math.round(gateX - 8 + Math.cos(a) * (6 + escapou * 40))} y={Math.round(gateTopo + 4 + Math.sin(a) * (6 + escapou * 40))} width={2} height={2} fill={k % 2 ? '#ff5a3a' : '#ffd04a'} opacity={1 - escapou / 0.6} />;
                 })}
-              {/* o Octavius na manivela (dá o tranco no TUM) */}
-              <SpriteG grade={OCT} paleta={PAL_OCT} x={octX - 15 + (girou < 0.15 ? 2 : 0)} y={CHAO - 52 + (girou < 0.15 ? 1 : 0)} />
+              {/* o Octavius na alavanca (dá o puxão no TUM) */}
+              <SpriteG grade={OCT} paleta={PAL_OCT} x={octX - 15 - (puxou < 0.15 ? 2 : 0)} y={CHAO - 52 + (puxou < 0.15 ? 2 : 0)} />
               {/* o Cassius e o Helios olhando o coração */}
               <SpriteG grade={CAS} paleta={PAL_CAS} x={Math.round(W * 0.06)} y={CHAO - 52 + (pulsa > 0.5 ? -1 : 0)} />
               <SpriteG grade={HEL} paleta={PAL_HEL} x={Math.round(W * 0.06) + 34} y={CHAO - 52} />
@@ -459,8 +552,8 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
             {fimJogo && <VitoriaTreino titulo="ABRIU!" onFim={() => setEtapa('fim')} />}
             {morreu && (
               <DerrotaTreino
-                titulo={causa.current === 'travou' ? 'A MANIVELA TRAVOU' : 'A ÁGUA VENCEU'}
-                linha={causa.current === 'travou' ? 'GIRE SÓ QUANDO AS VEIAS ACENDEREM.' : 'NÃO DEIXE O TUM PASSAR.'}
+                titulo={causa.current === 'escapou' ? 'A CATRACA ESCAPOU' : 'A ÁGUA VENCEU'}
+                linha={causa.current === 'escapou' ? 'PUXE QUANDO A LUZ CHEGAR NO CORAÇÃO.' : 'NÃO DEIXE O TUM PASSAR.'}
                 desenho={<DicaComporta />}
                 onDeNovo={() => {
                   // volta do começo da parte em que estava (a comporta não desce o que subiu)
@@ -478,12 +571,12 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
       {etapa === 'jogo' && (
         <div className="flex items-end justify-end gap-3">
           <BotaoSegurar
-            aria="Girar"
-            onDown={() => (girar.current = true)}
-            className={`controle-toque relative flex select-none items-center justify-center gap-2 rounded-lg border-2 bg-black/55 px-5 font-pixel text-xs ${v.luz > 0.5 && !v.apagada ? 'border-[#ff7a3a] text-[#ff7a3a]' : 'border-[#f2c14e] text-[#f2c14e]'}`}
-            style={{ touchAction: 'none', minHeight: '4.5rem', minWidth: '8.5rem' }}
+            aria="Puxar"
+            onDown={() => (puxar.current = true)}
+            className={`controle-toque relative flex select-none items-center justify-center gap-2 rounded-lg border-2 bg-black/55 px-4 font-pixel text-xs ${v.luz > 0.5 && !v.apagada ? 'border-[#ff7a3a] text-[#ff7a3a]' : 'border-[#f2c14e] text-[#f2c14e]'}`}
+            style={{ touchAction: 'none', minHeight: '3.75rem', minWidth: '7.5rem' }}
           >
-            <Icone nome="engrenagem" className="w-5" /> GIRAR
+            <IconeAlavanca puxada={puxou < 0.2} /> PUXAR
             {j.fase === 0 && j.progresso < 2 && (
               <span className="piscar absolute -top-9 left-1/2 block w-7 -translate-x-1/2 -scale-y-100" aria-hidden>
                 <Icone nome="mao" className="w-full" />
@@ -492,7 +585,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
           </BotaoSegurar>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço (ou clique) gira a manivela no TUM</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço (ou clique) puxa a alavanca no TUM</p>}
     </div>
   );
 }

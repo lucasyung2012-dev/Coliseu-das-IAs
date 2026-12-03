@@ -29,6 +29,7 @@ export const ESTATUA = 0.8; // segundos parado na luz até ser visto
 export const ANDANDO = 0.6;
 export const ACHA = 0.35; // segundos no facho que procura (parado ou não) até ser visto // segundos andando na luz até ser visto
 export const BUSCA = 85; // graus por segundo: o facho que procura vira até você
+export const ABRIGO = 15; // até aqui (x) é a escada coberta do começo de cada cais
 export const MARGEM = 1; // a sombra é um pouco mais larga que a coisa (menor que RAIO: do lado da luz não muda nada)
 export const DESISTE = 0.8; // segundos olhando o seu esconderijo até o vigia desistir da procura
 export const ESQUECE = 0.5; // por segundo, no escuro
@@ -230,6 +231,7 @@ export function difBraco(tr: Trecho, ang: number, x: number, y: number): number 
 
 /** O ponto está na sombra de algum obstáculo (vista do farol)? */
 export function naSombra(tr: Trecho, x: number, y: number): boolean {
+  if (x < ABRIGO) return true; // a escada do cais, debaixo do telhadinho: o começo é sempre seguro
   const fx = tr.farol.x;
   const fy = tr.farol.y;
   const dx = x - fx;
@@ -310,7 +312,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j.vistoEm !== null) {
     if (j.t - j.vistoEm < PAUSA_VISTO) return j;
     if (j.vidas <= 0) return { ...j, fim: 'perdeu' };
-    return { ...j, x: tr.inicio.x, y: tr.inicio.y, susp: 0, vistoEm: null, andando: false };
+    return { ...j, x: tr.inicio.x, y: tr.inicio.y, susp: 0, olhou: 0, vistoEm: null, andando: false };
   }
   const m = Math.hypot(ent.dx, ent.dy);
   j.andando = m > 0.05;

@@ -12,6 +12,12 @@
  * clarão no vazio cansa o Helios (recarga longa); e o escudo do Cassius tem fôlego: segurar o
  * tempo todo cansa o braço, e o escudo cai até ele recuperar.
  * Quando você não controla uma faixa, o companheiro joga ela sozinho (sem errar).
+ * O ESCUDO DE VERDADE (03/12/2026, rodada 2): o boneco só cai com o escudo segurado SEM SOLTAR
+ * (soltou, ele se levanta e a barra zera); os bonecos PESADOS (maiores, com a cinta de ferro)
+ * precisam do dobro; segurar sem boneco encostado cansa muito mais rápido; e soltar com o boneco
+ * encostado deixa ele empurrar (o empurrão só desce devagar enquanto segura). Um boneco atrás do
+ * outro espera a vez (não encosta dois de uma vez). No capítulo do Cassius (só o escudo), a faixa
+ * de cima tem mais bonecos, pares colados e pesados: é preciso olhar quem vem, e não bater no ritmo.
  */
 
 export type Heroi = 'cassius' | 'octavius' | 'helios';
@@ -20,7 +26,13 @@ export const FAIXAS: Heroi[] = ['cassius', 'octavius', 'helios'];
 export const FIM = 6; // o boneco que chega aqui passou
 export const ESCUDO = 18; // onde o boneco encosta no escudo do Cassius
 export const SEGURAR_DURA = 0.55;
+/** o boneco pesado precisa do escudo segurado por mais tempo, sem soltar */
+export const SEGURAR_PESADO = 1.15;
 export const EMPURRA_DURA = 1.3;
+/** enquanto segura, o empurrão acumulado desce devagar (por segundo) */
+export const EMPURRA_DESCE = 0.5;
+/** um boneco atrás do outro espera a esta distância (não encostam dois de uma vez) */
+export const FILA = 5;
 export const ARMADILHA: [number, number] = [29, 44];
 export const ARMA_DE_NOVO = 0.7;
 /** armadilha disparada sem boneco no X: a corda enrosca */
@@ -31,6 +43,9 @@ export const CLARAO_RECARGA = 1.4;
 export const CLARAO_CANSOU = 3;
 /** o fôlego do escudo: gasta segurando, volta solto; zerou, o escudo cai até voltar a VOLTA_ESCUDO */
 export const FOLEGO_GASTA = 0.4;
+/** segurando com boneco encostado, gasta pouco; segurando no vazio, gasta muito */
+export const FOLEGO_GASTA_EMPURRANDO = 0.12;
+export const FOLEGO_GASTA_VAZIO = 0.6;
 export const FOLEGO_VOLTA = 0.5;
 export const VOLTA_ESCUDO = 0.9;
 /** cansado de verdade (o braço caiu), o fôlego volta mais devagar */
@@ -45,7 +60,12 @@ export interface Boneco {
   /** Cassius: segurando / empurrando */
   contato: number;
   empurrao: number;
+  /** Cassius: o boneco pesado (precisa de SEGURAR_PESADO) */
+  pesado: boolean;
 }
+
+/** quanto tempo segurando, sem soltar, derruba este boneco */
+export const segurarDe = (b: { pesado?: boolean }) => (b.pesado ? SEGURAR_PESADO : SEGURAR_DURA);
 
 /** Um sorteio repetível (a mesma semente dá a mesma muralha: os testes usam isso). */
 export function sorteador(semente: number) {
@@ -69,14 +89,18 @@ export const TOTAL = POR_FAIXA * 3;
 export const LEVAS = [12, 27];
 export const RESPIRO = 1.6;
 
-export type EntradaBoneco = { t: number; faixa: number; vel: number };
+export type EntradaBoneco = { t: number; faixa: number; vel: number; pesado?: boolean };
+
+/** No capítulo do Cassius (só o escudo): quantos bonecos em cada faixa (somam os mesmos 42). */
+export const POR_FAIXA_SOLO = [20, 11, 11];
 
 /**
  * Os 42 bonecos (14 por faixa), em três levas: quando entram e em que faixa. Cada tentativa sorteia outra
  * ordem (nunca 3 seguidos na mesma faixa), outros intervalos e velocidades um pouco diferentes.
  * Começa já com movimento (o primeiro entra logo) e vai ficando cada vez mais junto.
  */
-export function gerarEntradas(semente: number): EntradaBoneco[] {
+export function gerarEntradas(semente: number, solo = false): EntradaBoneco[] {
+  if (solo) return gerarSolo(semente);
   const r = sorteador(semente);
   let resta = [POR_FAIXA, POR_FAIXA, POR_FAIXA];
   let ordem: number[] = [];
@@ -121,11 +145,46 @@ export function gerarEntradas(semente: number): EntradaBoneco[] {
   return out;
 }
 
+/**
+ * O capítulo do Cassius: você só tem o escudo, então a faixa de cima é a que importa. 20 bonecos
+ * nela (11 em cada uma das outras, que os companheiros cuidam), com ritmo quebrado: às vezes um
+ * colado no outro (não solte entre eles!), às vezes uma pausa longa (solte e descanse), e bonecos
+ * pesados cada vez mais (segure o dobro). Nenhum ritmo fixo dá conta: tem que olhar.
+ */
+function gerarSolo(semente: number): EntradaBoneco[] {
+  const r = sorteador(semente);
+  const out: EntradaBoneco[] = [];
+  const n = POR_FAIXA_SOLO[0]!;
+  // a faixa de cima: os tempos de chegada
+  let t = 0.8;
+  for (let k = 0; k < n; k++) {
+    const f = k / (n - 1);
+    const pesado = k >= 3 && r() < 0.2 + f * 0.35;
+    const vel = (14 + f * 8) * (0.9 + r() * 0.2) * (pesado ? 0.8 : 1);
+    out.push({ t, faixa: 0, vel, pesado });
+    const sorte = r();
+    const colado = k >= 2 && sorte < 0.18 + f * 0.17;
+    const pausa = !colado && sorte > 0.78;
+    t += colado ? 0.35 + r() * 0.25 : pausa ? 2.6 + r() * 0.9 : (1.75 - f * 0.45) * (0.75 + r() * 0.55);
+    if (k + 1 === 7 || k + 1 === 14) t += RESPIRO;
+  }
+  const fim = t;
+  // as outras faixas: espalhadas no mesmo tempo (é só para a muralha estar viva)
+  for (const faixa of [1, 2]) {
+    const m = POR_FAIXA_SOLO[faixa]!;
+    for (let k = 0; k < m; k++) {
+      const f = k / (m - 1);
+      out.push({ t: 1.2 + faixa * 0.6 + (k / m) * (fim - 2) + r() * 0.5, faixa, vel: (15 + f * 9) * (0.92 + r() * 0.16) });
+    }
+  }
+  return out.sort((a, b) => a.t - b.t);
+}
+
 /** Uma muralha de exemplo (para contar e para os testes). */
 export const ENTRADAS: EntradaBoneco[] = gerarEntradas(1);
 
 /** Por que o boneco passou (a tela de quando perde mostra isso). */
-export type Motivo = 'soltou' | 'cansou' | 'atrasou' | 'enroscou' | 'escuro' | 'ofuscado';
+export type Motivo = 'soltou' | 'cansou' | 'vazio' | 'atrasou' | 'enroscou' | 'escuro' | 'ofuscado';
 
 export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo' | 'cansou';
 
@@ -133,6 +192,10 @@ export interface Jogo {
   t: number;
   /** os bonecos desta tentativa */
   entradas: EntradaBoneco[];
+  /** o capítulo do Cassius (você só tem o escudo) */
+  solo: boolean;
+  /** segurou no vazio há pouco (para a tela de quando perde) */
+  vazioT: number;
   bonecos: Boneco[];
   prox: number;
   muros: number[];
@@ -150,10 +213,12 @@ export interface Jogo {
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), solo = false): Jogo {
   return {
     t: 0,
-    entradas: gerarEntradas(semente),
+    entradas: gerarEntradas(semente, solo),
+    solo,
+    vazioT: -9,
     bonecos: [],
     prox: 0,
     muros: [MURO, MURO, MURO],
@@ -194,7 +259,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   while (j.prox < j.entradas.length && j.t >= j.entradas[j.prox]!.t) {
     const e = j.entradas[j.prox]!;
-    j.bonecos = [...j.bonecos, { id: j.prox, faixa: e.faixa, x: 100, vel: e.vel, contato: 0, empurrao: 0 }];
+    j.bonecos = [...j.bonecos, { id: j.prox, faixa: e.faixa, x: 100, vel: e.vel, contato: 0, empurrao: 0, pesado: !!e.pesado }];
     j.prox++;
   }
 
@@ -218,12 +283,14 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     avisar(pegos.length ? 'clarao' : 'errou', 2);
   }
 
-  // Cassius: o fôlego do escudo
+  // Cassius: o fôlego do escudo (segurar no vazio gasta muito mais)
+  const encostado = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + 0.01);
   if (j.cansado) {
     j.folego = Math.min(1, j.folego + FOLEGO_VOLTA_CANSADO * dt);
     if (j.folego >= VOLTA_ESCUDO) j.cansado = false;
   } else if (ent.escudo) {
-    j.folego = Math.max(0, j.folego - FOLEGO_GASTA * dt);
+    if (!encostado) j.vazioT = j.t;
+    j.folego = Math.max(0, j.folego - (encostado ? FOLEGO_GASTA_EMPURRANDO : FOLEGO_GASTA_VAZIO) * dt);
     if (j.folego <= 0) {
       j.cansado = true;
       avisar('cansou', 0);
@@ -231,16 +298,28 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   } else j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
   const escudo = ent.escudo && !j.cansado;
 
+  // a fila da faixa de cima: só o da frente encosta; os outros esperam atrás
+  const fila = new Map<number, number>();
+  let limite = ESCUDO;
+  for (const b of j.bonecos.filter((b) => b.faixa === 0).sort((a, b) => a.x - b.x)) {
+    fila.set(b.id, limite);
+    limite = Math.max(limite, b.x - b.vel * dt) + FILA;
+  }
   j.bonecos = j.bonecos.map((b0) => {
     const b = { ...b0 };
-    if (b.faixa === 0 && b.x <= ESCUDO) {
+    if (b.faixa === 0) {
+      const min = fila.get(b.id) ?? ESCUDO;
+      b.x = Math.max(min, b.x - b.vel * dt);
+      if (b.x > ESCUDO + 0.01) return b;
       b.x = ESCUDO;
       if (escudo) {
         b.contato += dt;
-        if (b.contato >= SEGURAR_DURA) derrubar.add(b.id);
+        b.empurrao = Math.max(0, b.empurrao - EMPURRA_DESCE * dt);
+        if (b.contato >= segurarDe(b)) derrubar.add(b.id);
       } else {
+        // soltou: ele se levanta (a barra zera) e empurra
+        b.contato = 0;
         b.empurrao += dt;
-        b.contato = Math.max(0, b.contato - dt * 2);
         if (b.empurrao >= EMPURRA_DURA) passaram.push(b);
       }
     } else {
@@ -255,7 +334,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.causa = {
       faixa: b.faixa,
       motivo:
-        b.faixa === 0 ? (j.cansado || j.avisos.some((a) => a.tipo === 'cansou') ? 'cansou' : 'soltou') : b.faixa === 1 ? (j.armadilhaPronta - j.t > ARMA_DE_NOVO ? 'enroscou' : 'atrasou') : j.claraoPronto - j.t > CLARAO_RECARGA ? 'ofuscado' : 'escuro',
+        b.faixa === 0 ? (j.cansado || j.avisos.some((a) => a.tipo === 'cansou') ? (j.t - j.vazioT < 4 ? 'vazio' : 'cansou') : 'soltou') : b.faixa === 1 ? (j.armadilhaPronta - j.t > ARMA_DE_NOVO ? 'enroscou' : 'atrasou') : j.claraoPronto - j.t > CLARAO_RECARGA ? 'ofuscado' : 'escuro',
     };
     j.muros = j.muros.map((m, k) => (k === b.faixa ? m - 1 : m));
     avisar('passou', b.faixa);

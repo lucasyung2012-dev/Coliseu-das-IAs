@@ -52,7 +52,7 @@ const OCT_CIMA = [
 ];
 const PE_A = { 3: '.cCcKKKKKKKFF.....', 7: '.cCcKKKKKKK.......' };
 const PE_B = { 3: '.cCcKKKKKKK.......', 7: '.cCcKKKKKKKFF.....' };
-const PAL_CIMA = { K: '#141824', h: '#e8ecf4', T: '#4ef0dc', a: '#a8b0c0', s: '#e0a878', c: '#0e4a48', C: '#1f8a80', b: '#8a6a3a', P: '#e8ecf4', F: '#5a3a1a' };
+const PAL_CIMA = { K: '#141824', h: '#e8ecf4', T: '#4ef0dc', a: '#a8b0c0', s: '#e0a878', c: '#0e4a48', C: '#1f8a80', b: '#d8a860', P: '#e8ecf4', F: '#5a3a1a' };
 const ESC_OCT = 1.15;
 function OctCima({ x, y, passo, pulo, esq = false }: { x: number; y: number; passo: number; pulo: number; esq?: boolean }) {
   const pes: Record<number, string> = passo % 2 ? PE_B : PE_A;
@@ -191,8 +191,8 @@ function Facho({ tr, ang, alerta, t, x0, x1, y0, y1 }: { tr: Trecho; ang: number
       const forca = dist < 40 ? 1 : dist < 90 ? 0.8 : 0.62;
       if (!sobreCais) {
         // no mar: a luz fraca na água e as cristas das ondas acesas (risquinhos que andam com o tempo)
-        cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={cor} opacity={(beira ? 0.26 : 0.16) * forca} />);
-        if ((((ix * 5 + iy * 3 + Math.floor(t * 2.5)) % 7) + 7) % 7 === 0) cel.push(<rect key={`o${x}-${y}`} x={x} y={y + CEL * 0.4} width={CEL * 2} height={CEL * 0.3} fill="#fff8d8" opacity={0.7 * forca} />);
+        cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={cor} opacity={(beira ? 0.2 : 0.1) * forca} />);
+        if ((((ix * 3 + iy * 2 + Math.floor(t * 2.5)) % 5) + 5) % 5 === 0) cel.push(<rect key={`o${x}-${y}`} x={x} y={y + CEL * 0.35} width={CEL * 1.6} height={CEL * 0.35} fill={cor} opacity={0.85 * forca} />);
         continue;
       }
       cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={beira ? '#fff8d8' : cor} opacity={(beira ? 0.55 : 0.4) * forca} />);

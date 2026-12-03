@@ -19,11 +19,14 @@
  *    muralha remendada, e TENTAR DE NOVO volta para o começo da fase em que você estava.
  * Três fases, cada vez mais bonecos ao mesmo tempo e de lados diferentes. Cada tentativa sorteia de
  * novo os postes, de onde eles vêm e quem se esconde (semente opcional para os testes).
- * A largura do pátio acompanha a tela (passe `largura`); a velocidade acompanha a largura.
+ * O pátio tem sempre a mesma largura (MUNDO): a tela só aumenta ou diminui o desenho, então a
+ * dificuldade é a mesma no celular e no tablet (o que sobra de altura vira céu e as faixas de cima).
  */
 
 export type Tipo = 'palha' | 'ligeiro' | 'pesado';
 export const ALTURA = 100;
+/** a largura do pátio (fixa: a tela escala o desenho) */
+export const MUNDO = 200;
 export const LANTERNA = { x: 13, y: 64 };
 export const PORTAO_X = 26; // chegou aqui: bateu na muralha (o Helios fica em cima dela, com a lanterna)
 export const FAIXA: [number, number] = [31, 96]; // de cima a baixo do pátio escuro (em cima, as faixas dos outros)
@@ -286,8 +289,9 @@ function gerarFase(fase: number, r: R, W: number, id0: number): Fase {
 }
 
 export const FASES = 3;
-export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), largura = 170): Jogo {
-  const W = Math.max(130, Math.min(230, largura));
+/** `_largura` fica por compatibilidade: o pátio é sempre MUNDO (a tela escala o desenho). */
+export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), _largura?: number): Jogo {
+  const W = MUNDO;
   const r = rng(semente);
   let id = 0;
   const fases = Array.from({ length: FASES }, (_, f) => {
@@ -318,7 +322,7 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), larg
 }
 /** Recomeça a fase em que estava (o TENTAR DE NOVO): outra fase sorteada do mesmo jeito, muralha inteira. */
 export function recomecarFase(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
-  const novo = novoJogo(semente, j.W);
+  const novo = novoJogo(semente);
   const f = j.fase;
   const fase = novo.fases[f]!;
   const fases = j.fases.map((x, k) => (k === f ? fase : x));
