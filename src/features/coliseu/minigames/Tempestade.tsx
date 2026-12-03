@@ -27,11 +27,6 @@ import { BotaoSegurar, JoystickLado } from './Controles';
  * pula os barris soltos. Lógica em game/historia/minigames/tempestade.ts.
  */
 
-const nomes = (alvos: number[]) => {
-  const n = alvos.map((i) => ESTACOES[i]!.nome);
-  return n.length > 1 ? `${n.slice(0, -1).join(', ')} E ${n[n.length - 1]}` : n[0]!;
-};
-
 /** O navio de lado (convés de 0 a 100 de largura). */
 function Navio({ j }: { j: Jogo }) {
   const aviso = ondaAvisando(j);
