@@ -309,3 +309,7 @@ Pedidos do Lucas depois de ver o Lote 1:
   - pessoas como pontinhos e o gladiador como uma seta;
   - por baixo, o mapa dos túneis; numa sala, a sala inteira.
 - Para conferir uma hora direto: `#/roma-nova?hora=noite`.
+
+## A Roma nova, Lote 2: em andamento (03/12/2026)
+
+O Fórum e a Via Sacra estão sendo montados no lugar do bairro de teste. Teste de envio feito pelo celular: o GitHub está conectado.
