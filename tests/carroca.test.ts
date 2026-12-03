@@ -25,7 +25,8 @@ function jogar(segurarBem: boolean): Jogo {
       j = passo(j, { lado: 0, trocar: d, forca: false }, DT);
     } else {
       const p = puxao(j.t - j.tSegurar);
-      const lado = segurarBem ? Math.max(-1, Math.min(1, (p * 0.9) / 1.15 + j.equilibrio * 2)) : 0;
+      // inclina contra o puxão (e contra o ponteiro)
+      const lado = segurarBem ? Math.max(-1, Math.min(1, -((p * 0.9) / 1.15 + j.equilibrio * 2))) : 0;
       j = passo(j, { lado, trocar: 0, forca: segurarBem ? Math.abs(j.equilibrio) < 0.4 && j.folego > 0.05 : true }, DT);
     }
   }
@@ -46,6 +47,16 @@ describe('A carroça desgovernada', () => {
   });
   it('só fazendo força, sem se equilibrar, a carroça chega no menino', () => {
     expect(jogar(false).fim).toBe('menino');
+  });
+  it('inclinar para o lado do puxão estoura o equilíbrio (arrastado)', () => {
+    let j: Jogo = { ...novoJogo(), parte: 'segurar', carrocaY: 40, tSegurar: 0 };
+    let arrastado = false;
+    for (let k = 0; k < 30 * 6 && !arrastado; k++) {
+      const p = puxao(j.t - j.tSegurar);
+      j = passo(j, { lado: Math.sign(p), trocar: 0, forca: true }, DT);
+      arrastado = j.avisos.some((a) => a.tipo === 'arrastado');
+    }
+    expect(arrastado).toBe(true);
   });
   it('parado no começo, a carroça foge até o menino', () => {
     let j = novoJogo();

@@ -8,7 +8,6 @@ import {
   OBSTACULOS,
   passo,
   puxao,
-  VEL_CARROCA,
   type Entrada,
   type Jogo,
   type TipoObstaculo,
@@ -34,11 +33,11 @@ const ICONE_OBST: Record<TipoObstaculo, NomeIcone> = { barraca: 'toldo', cesto: 
 const TOLDOS = ['#c8382a', '#2a6a9a', '#c8962a', '#3a8a4a', '#8a3a8a'];
 
 /** A rua do mercado vista de cima, rolando com você. */
-function Rua({ j }: { j: Jogo }) {
+function Rua({ j, folga }: { j: Jogo; folga: string }) {
   const desl = (j.y * M) % 12.8;
   const tela = (y: number) => 84 - (y - j.y) * M;
   return (
-    <div className="absolute inset-0 overflow-hidden bg-[#7a6a52]">
+    <div className="absolute inset-y-0 right-0 overflow-hidden bg-[#7a6a52]" style={{ left: folga }}>
       {/* pedras da rua */}
       <div
         className="absolute inset-x-[16%] -top-[13%] bottom-0"
@@ -101,68 +100,99 @@ function Rua({ j }: { j: Jogo }) {
   );
 }
 
+/**
+ * O medidor de equilíbrio EM CIMA do Cassius: um arco de blocos (verde no meio, vermelho nas
+ * pontas) com um ponteiro. As setas dos lados acendem do lado para onde os cavalos puxam.
+ */
+function Equilibrio({ eq, puxa, arrastado }: { eq: number; puxa: number; arrastado: boolean }) {
+  const blocos = 11;
+  const ang = Math.max(-1, Math.min(1, eq)) * 80; // graus
+  return (
+    <div className="relative w-full" aria-label={`Equilíbrio ${Math.round(eq * 100)}`}>
+      <svg viewBox="-24 -22 48 24" className="block w-full overflow-visible" shapeRendering="crispEdges" aria-hidden>
+        {Array.from({ length: blocos }, (_, k) => {
+          const f = k / (blocos - 1) - 0.5; // -0.5 .. 0.5
+          const a = (f * 160 * Math.PI) / 180;
+          const x = Math.round(Math.sin(a) * 18) - 2;
+          const y = -Math.round(Math.cos(a) * 18) - 2;
+          const verde = Math.abs(f * 2) < LIMITE_EQUILIBRIO;
+          return <rect key={k} x={x} y={y} width={4} height={4} fill={arrastado ? '#ff3a2a' : verde ? '#4ad46a' : '#c83a2a'} stroke="#1a0e08" strokeWidth={0.6} />;
+        })}
+        {/* o ponteiro */}
+        <g transform={`rotate(${ang})`}>
+          <rect x={-1} y={-15} width={2} height={15} fill="#ffe08a" stroke="#1a0e08" strokeWidth={0.5} />
+        </g>
+        <rect x={-2.5} y={-2.5} width={5} height={5} fill="#c8962a" stroke="#1a0e08" strokeWidth={0.6} />
+      </svg>
+      {/* para onde os cavalos estão puxando */}
+      <span className={`absolute -left-[22%] top-[30%] block w-[22%] ${puxa < -0.5 ? 'piscar' : ''}`} style={{ opacity: puxa < -0.2 ? 1 : 0.15 }}>
+        <Icone nome="esq" className="w-full" />
+      </span>
+      <span className={`absolute -right-[22%] top-[30%] block w-[22%] ${puxa > 0.5 ? 'piscar' : ''}`} style={{ opacity: puxa > 0.2 ? 1 : 0.15 }}>
+        <Icone nome="dir" className="w-full" />
+      </span>
+    </div>
+  );
+}
+
+/** O fôlego: 5 bolhinhas de ar que somem enquanto ele faz força. */
+function Folego({ folego, forca }: { folego: number; forca: boolean }) {
+  const n = 5;
+  const cheias = Math.ceil(folego * n - 0.001);
+  return (
+    <svg viewBox={`0 0 ${n * 6} 6`} className={`block w-full ${folego < 0.2 && forca ? 'piscar' : ''}`} shapeRendering="crispEdges" aria-label={`Fôlego ${Math.round(folego * 100)}%`}>
+      {Array.from({ length: n }, (_, k) => (
+        <g key={k}>
+          <rect x={k * 6 + 1} y={0} width={4} height={6} fill={k < cheias ? '#7ad0ff' : '#1a2a3a'} />
+          <rect x={k * 6} y={1} width={6} height={4} fill={k < cheias ? '#7ad0ff' : '#1a2a3a'} />
+          {k < cheias && <rect x={k * 6 + 1} y={1} width={2} height={2} fill="#e8f8ff" />}
+        </g>
+      ))}
+    </svg>
+  );
+}
+
 /** De lado: o Cassius cravando os pés na frente dos cavalos. */
-function Segurar({ j, forca }: { j: Jogo; forca: boolean }) {
+function Segurar({ j, forca, folga }: { j: Jogo; forca: boolean; folga: string }) {
   const falta = Math.max(0, MENINO - j.carrocaY);
   const inclina = j.equilibrio * 16;
   const p = puxao(j.t - j.tSegurar);
+  const arrastado = j.avisos.some((a) => a.tipo === 'arrastado' && j.t - a.t < 1);
   return (
     <div className="absolute inset-0 overflow-hidden">
       <div className="absolute inset-0 bg-black/25" />
-      {/* o chão andando */}
+      {/* o chão andando (mais rápido = carroça mais rápida) */}
       <div className="absolute inset-x-0 bottom-0 h-[22%] bg-[#8f7d60]" style={{ backgroundImage: 'linear-gradient(90deg, #6a5a44 2px, transparent 2px)', backgroundSize: '40px 100%', backgroundPositionX: `${-(j.carrocaY * 60) % 40}px` }} />
       {/* o menino (chega mais perto conforme a carroça anda) */}
-      <div className="absolute bottom-[20%] w-[8%]" style={{ left: `${Math.min(92, 60 + falta * 1.6)}%` }}>
+      <div className="absolute bottom-[20%] w-[8%]" style={{ left: `${Math.min(90, 62 + falta * 1.4)}%` }}>
         <Retrato quem="crianca" />
+        {falta < 40 && <span className="absolute -top-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 font-pixel text-[9px] text-[#ffe08a]">{Math.ceil(falta)} m</span>}
       </div>
-      {falta < 40 && (
-        <span className="absolute bottom-[46%] font-pixel text-[9px] text-[#ffe08a]" style={{ left: `${Math.min(90, 60 + falta * 1.6)}%` }}>
-          {Math.ceil(falta)} m
-        </span>
-      )}
-      {/* carroça, cavalos e Cassius, inclinando juntos */}
-      <div className="absolute bottom-[18%] left-[2%] flex w-[82%] sm:left-[4%] sm:w-[56%] origin-bottom items-end" style={{ transform: `rotate(${inclina}deg)`, transition: 'transform 80ms linear' }}>
+      {/* carroça, cavalos e Cassius, inclinando juntos (à direita do joystick) */}
+      <div className="absolute bottom-[18%] flex w-[56%] origin-bottom items-end" style={{ left: folga, transform: `rotate(${inclina}deg)`, transition: 'transform 80ms linear' }}>
         <Icone nome="carroca" className="w-[40%]" />
         <div className={`-ml-[4%] flex w-[36%] ${j.vel > 0.5 ? 'andar' : ''}`}>
           <Icone nome="cavalo" className="w-full" />
         </div>
-        <div className="relative -ml-[6%] w-[26%]">
+        <div className={`relative -ml-[6%] w-[26%] ${arrastado ? 'tremer-forte' : ''}`}>
+          {/* em cima da cabeça: o equilíbrio e o fôlego (sem girar junto) */}
+          <div className="absolute bottom-[104%] left-1/2 w-[130%] -translate-x-1/2" style={{ transform: `translateX(-50%) rotate(${-inclina}deg)`, translate: 'none' }}>
+            <Equilibrio eq={j.equilibrio} puxa={p} arrastado={arrastado} />
+            <div className="mx-auto mt-[6%] w-[62%]">
+              <Folego folego={j.folego} forca={forca} />
+            </div>
+          </div>
           <div style={{ transform: `rotate(${-12 + (forca ? -8 : 0)}deg)`, transformOrigin: '50% 100%' }}>
             <Retrato quem="cassius" espelhar />
           </div>
-          {forca && j.vel > 0 && (
+          {/* a poeira: pés cravados (força) ou sendo arrastado */}
+          {((forca && j.vel > 0) || arrastado) && (
             <div className="absolute -bottom-1 left-1/2 flex -translate-x-1/2 gap-1" aria-hidden>
-              {[0, 1, 2].map((k) => (
-                <span key={k} className="block h-2 w-2 rounded-full bg-[#c8b890] opacity-70" style={{ transform: `translate(${((j.t * 90 + k * 30) % 40) - 20}px, ${-((j.t * 50 + k * 13) % 10)}px)` }} />
+              {[0, 1, 2, 3].map((k) => (
+                <span key={k} className="block h-2 w-2 bg-[#c8b890] opacity-70" style={{ transform: `translate(${((j.t * 90 + k * 30) % 40) - 20}px, ${-((j.t * 50 + k * 13) % 10)}px)` }} />
               ))}
             </div>
           )}
-        </div>
-      </div>
-      {/* o equilíbrio */}
-      <div className="absolute left-1/2 top-[14%] w-[min(70%,22rem)] -translate-x-1/2">
-        <div className="mb-1 flex justify-between font-pixel text-[7px] text-[#f4e2b4] sm:text-[8px]">
-          <span className={p < -0.3 ? 'text-[#ff9a5a]' : 'opacity-40'}><Icone nome="esq" className="inline-block w-3 align-middle" /> PUXÃO</span>
-          <span>EQUILÍBRIO</span>
-          <span className={p > 0.3 ? 'text-[#ff9a5a]' : 'opacity-40'}>PUXÃO <Icone nome="dir" className="inline-block w-3 align-middle" /></span>
-        </div>
-        <div className="relative h-4 overflow-hidden rounded border-2 border-[#3a2a1a] bg-[#5a2a1a]">
-          <div className="absolute inset-y-0 bg-[#3a8a4a]" style={{ left: `${50 - LIMITE_EQUILIBRIO * 50}%`, right: `${50 - LIMITE_EQUILIBRIO * 50}%` }} />
-          <div className="absolute inset-y-0 w-1.5 -translate-x-1/2 bg-[#ffe08a]" style={{ left: `${50 + j.equilibrio * 50}%` }} />
-        </div>
-        <div className="mt-1 grid grid-cols-2 gap-2 font-pixel text-[7px] text-[#f4e2b4] sm:text-[8px]">
-          <div>
-            VELOCIDADE
-            <div className="h-2 overflow-hidden rounded bg-black/50">
-              <div className="h-full bg-[#ff7a5a]" style={{ width: `${(j.vel / VEL_CARROCA) * 100}%` }} />
-            </div>
-          </div>
-          <div>
-            FÔLEGO
-            <div className="h-2 overflow-hidden rounded bg-black/50">
-              <div className={`h-full ${j.folego < 0.2 ? 'bg-[#ff5a4a]' : 'bg-[#7ad0ff]'}`} style={{ width: `${j.folego * 100}%` }} />
-            </div>
-          </div>
         </div>
       </div>
     </div>
@@ -279,7 +309,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          {segurando ? 'SEGURE A CARROÇA!' : `ALCANCE A CARROÇA · ${distancia} m`}
+          {segurando ? 'SEGURE A CARROÇA!' : `ALCANCE A CARROÇA - ${distancia} m`}
         </p>
         <span className="inline-flex shrink-0 items-center gap-1 font-pixel text-[9px] text-[#ffb0a0]">
           <Icone nome="aviso" className="inline-block w-3.5 align-middle" />
@@ -290,9 +320,11 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {etapa !== 'antes' && (
           <div className="absolute inset-0 z-[5]">
-            {segurando ? <Segurar j={jogo} forca={forca} /> : <Rua j={jogo} />}
-            {pegou && <span className="pointer-events-none absolute left-1/2 top-[34%] z-[8] -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#f2c14e]">PEGOU O VARAL!</span>}
-            {arrastado && <span className="pointer-events-none absolute left-1/2 top-[34%] z-[8] -translate-x-1/2 rounded bg-[#3a1010]/85 px-3 py-1 font-pixel text-[10px] text-[#ffb0a0]">ARRASTADO! INCLINE CONTRA O PUXÃO</span>}
+            {/* no toque, o joystick fica na esquerda: a rua e a carroça começam depois dele */}
+            {!segurando && toque && <div className="absolute inset-0 bg-[#5a4a38]" style={{ backgroundImage: 'repeating-linear-gradient(#4a3a2a 0 3px, transparent 3px 24px)' }} aria-hidden />}
+            {segurando ? <Segurar j={jogo} forca={forca} folga={toque ? 'max(2%, 10.5rem)' : '4%'} /> : <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} />}
+            {pegou && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[max(12%,2.6rem)] z-[8] -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#f2c14e]">PEGOU O VARAL!</span>}
+            {arrastado && etapa === 'jogo' && <span className="pointer-events-none absolute inset-0 z-[7] block bg-[#ff2a1a]/15" aria-hidden />}
             {etapa === 'parou' && <span className="pointer-events-none absolute left-1/2 top-[34%] z-[8] -translate-x-1/2 rounded bg-black/80 px-4 py-2 font-pixel text-sm text-[#4ad46a]">PAROU!</span>}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
@@ -325,7 +357,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
       )}
       {!toque && etapa === 'jogo' && (
         <p className="text-center text-[10px] text-muted">
-          {segurando ? 'Teclado: segure setas para inclinar contra o puxão · segure espaço para fazer força (só freia no verde)' : 'Teclado: setas trocam de faixa · encoste na carroça para agarrar o varal'}
+          {segurando ? 'Teclado: setas inclinam (contra o puxão), espaço faz força (só freia no verde)' : 'Teclado: setas trocam de faixa'}
         </p>
       )}
     </div>

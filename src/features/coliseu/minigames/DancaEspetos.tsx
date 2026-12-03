@@ -102,6 +102,8 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
   const emPe = j.fase === 'sobe';
   const ai = j.avisos.some((a) => a.tipo === 'ai' && j.t - a.t < 0.5);
   const piscando = j.t - j.machucou < 1;
+  // o pulinho de dor: sobe e desce em meio segundo
+  const dorPulo = Math.max(0, Math.sin(Math.min(1, (j.t - j.machucou) / 0.5) * Math.PI));
   const trechoNovo = j.avisos.find((a) => a.tipo === 'trecho' && j.t - a.t < 1.6);
   // posição do herói (no meio de um pulo, entre as duas placas, com um arco)
   const fr = j.pulo ? Math.min(1, (j.t - j.pulo.t) / PULO) : 1;
@@ -134,7 +136,9 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             {Array.from({ length: LINHAS }, (_, r) =>
               Array.from({ length: COLS }, (_, c) => {
                 const x = temEspeto(onda.p, c, r);
+                // acesa: vermelho piscando; com os espetos em pé: vermelho escuro (não volta a ser cinza)
                 const vermelho = x && acesa;
+                const sangue = x && emPe;
                 const pontas = x && quase;
                 return (
                   <button
@@ -156,18 +160,24 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                       top: `${cy(r)}%`,
                       width: `${(PISO_LARG / COLS) * 0.92}%`,
                       height: `${(PISO_ALT / LINHAS) * 0.88}%`,
-                      background: vermelho ? 'linear-gradient(180deg,#a83030,#6a1818)' : 'linear-gradient(180deg,#6a6a74,#3a3a44)',
+                      background: vermelho ? 'linear-gradient(180deg,#a83030,#6a1818)' : sangue ? 'linear-gradient(180deg,#5a1818,#2a0808)' : 'linear-gradient(180deg,#6a6a74,#3a3a44)',
                       boxShadow: '0 4px 0 #22222a',
                       touchAction: 'none',
                     }}
                   >
-                    <span className="absolute inset-[18%] grid grid-cols-3 gap-[12%]">
-                      {Array.from({ length: 6 }, (_, f) => (
-                        <span key={f} className={`relative block rounded-full ${vermelho ? 'furo-alerta' : ''}`} style={{ background: vermelho ? '#ff5a4a' : '#16161c' }}>
-                          {pontas && <span className="absolute inset-x-[15%] bottom-[40%] h-[90%] bg-[#d8d8e0]" style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />}
-                        </span>
-                      ))}
-                    </span>
+                    {/* os furos: quadrados de pixel que nunca esticam (o SVG mantém a proporção) */}
+                    <svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid meet" className={`absolute inset-[12%] h-[76%] w-[76%] ${vermelho ? 'furo-alerta' : ''}`} shapeRendering="crispEdges" aria-hidden>
+                      {Array.from({ length: 6 }, (_, f) => {
+                        const fx = 3 + (f % 3) * 9;
+                        const fy = 3 + Math.floor(f / 3) * 9;
+                        return (
+                          <g key={f}>
+                            <rect x={fx} y={fy} width={6} height={6} fill={vermelho ? '#ff5a4a' : sangue ? '#1a0404' : '#16161c'} />
+                            {pontas && <path d={`M${fx + 1} ${fy + 4} L${fx + 3} ${fy - 1} L${fx + 5} ${fy + 4} Z`} fill="#d8d8e0" />}
+                          </g>
+                        );
+                      })}
+                    </svg>
                   </button>
                 );
               }),
@@ -185,14 +195,28 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                   ) : null,
                 ),
               )}
-            {/* o herói */}
+            {/* o herói (espetado: pula de dor, fica vermelho e pisca) */}
             <div
               data-pos={`${j.c},${j.r}`}
-              className={`pointer-events-none absolute -translate-x-1/2 ${piscando ? 'piscar-suave' : ''}`}
-              style={{ left: `${cx(hc)}%`, top: `${cy(hr) - arco}%`, width: '9%', minWidth: '2.4rem', transform: 'translate(-50%, -88%)', zIndex: 11 + Math.round(hr) * 2 }}
+              className="pointer-events-none absolute -translate-x-1/2"
+              style={{ left: `${cx(hc)}%`, top: `${cy(hr) - arco - (ai ? dorPulo * 9 : 0)}%`, width: '9%', minWidth: '2.4rem', transform: 'translate(-50%, -88%)', zIndex: 11 + Math.round(hr) * 2 }}
               aria-hidden
             >
-              <Retrato quem={heroi} />
+              <div
+                style={{
+                  transform: ai ? `rotate(${-14 * dorPulo}deg)` : undefined,
+                  transformOrigin: 'bottom center',
+                  filter: ai ? 'sepia(1) saturate(6) hue-rotate(-40deg) brightness(0.95)' : undefined,
+                  opacity: piscando && !ai && Math.floor(j.t * 10) % 2 ? 0.35 : 1,
+                }}
+              >
+                <Retrato quem={heroi} expressao={ai ? 'dor' : undefined} />
+              </div>
+              {ai && (
+                <span className="absolute -top-[20%] left-1/2 w-[45%] -translate-x-1/2">
+                  <Icone nome="explosao" className="w-full" />
+                </span>
+              )}
             </div>
             {/* o arauto, no canto da plateia, mostra a próxima onda */}
             <div className="pointer-events-none absolute right-[2%] top-[4%] flex items-end gap-1" aria-hidden>
@@ -210,12 +234,12 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a]">OS ESPETOS TE PEGARAM</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: a placa do arauto mostra a próxima onda. Vá para uma placa cinza dela antes de acender.</p>
+                <p className="max-w-sm text-sm text-white/80">Dica: a placa do arauto mostra a próxima onda. Vá para uma placa cinza dela antes de acender. Você volta no começo deste trecho.</p>
                 <button
                   type="button"
                   autoFocus
                   onClick={() => {
-                    const n = novoJogo();
+                    const n = novoJogo(j.trecho);
                     jogoRef.current = n;
                     pedido.current = null;
                     setJogo(n);
@@ -264,7 +288,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
           </div>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas ou WASD · ou clique na placa do lado</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas ou WASD - ou clique na placa do lado</p>}
     </div>
   );
 }

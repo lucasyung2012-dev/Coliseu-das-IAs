@@ -5,6 +5,7 @@
  * os espetos sobem nelas. Você pula de placa em placa (uma por vez) para uma que não acendeu.
  * O ARAUTO, no canto da plateia, levanta uma plaquinha com o desenho da PRÓXIMA onda: quem olha
  * já vai se posicionando. Três trechos, cada um com menos tempo de aviso. 3 corações.
+ * (04/12/2026) 16 ondas em vez de 23, e perdeu = recomeça no trecho em que estava (não do zero).
  */
 
 export const COLS = 4;
@@ -43,9 +44,9 @@ export interface Trecho {
 }
 const ondas = (aviso: number, ...ps: string[]) => ps.map((p) => ({ p, aviso }));
 export const TRECHOS: Trecho[] = [
-  { nome: 'AQUECIMENTO', ondas: ondas(1.6, LINHA_1, ESQ, DIR, LINHA_0, LINHA_2, MIOLO) },
-  { nome: 'A PLATEIA QUER MAIS', ondas: [...ondas(1.2, XADREZ_A, XADREZ_B, BORDA, FRENTE_FUNDO), ...ondas(0.75, COL(0), COL(1), COL(2), COL(3))] },
-  { nome: 'GRANDE FINAL', ondas: ondas(0.95, ZIGUE, ZAGUE, CANTOS, XADREZ_A, XADREZ_B, XADREZ_A, SO_MEIO_LIVRE, DIR, ESQ) },
+  { nome: 'AQUECIMENTO', ondas: ondas(1.6, LINHA_1, ESQ, LINHA_0, DIR, LINHA_2) },
+  { nome: 'A PLATEIA QUER MAIS', ondas: [...ondas(1.2, XADREZ_A, MIOLO, BORDA, FRENTE_FUNDO), ...ondas(0.75, COL(0), COL(3))] },
+  { nome: 'GRANDE FINAL', ondas: ondas(0.95, ZIGUE, ZAGUE, CANTOS, XADREZ_B, SO_MEIO_LIVRE) },
 ];
 
 export const temEspeto = (p: string, c: number, r: number) => p[r * COLS + c] === 'X';
@@ -66,8 +67,9 @@ export interface Jogo {
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, trecho: 0, onda: 0, fase: 'espera', faseT: 0, c: 1, r: 1, pulo: null, vidas: 3, machucou: -9, avisos: [], fim: null };
+/** `trecho`: de onde começa (TENTAR DE NOVO volta para o começo do trecho em que perdeu). */
+export function novoJogo(trecho = 0): Jogo {
+  return { t: 0, trecho, onda: 0, fase: 'espera', faseT: 0, c: 1, r: 1, pulo: null, vidas: 3, machucou: -9, avisos: [], fim: null };
 }
 
 export const ondaAtual = (j: Jogo) => TRECHOS[j.trecho]!.ondas[j.onda]!;

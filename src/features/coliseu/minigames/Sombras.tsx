@@ -194,6 +194,7 @@ export function Sombras({
       // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
+      if (ev.repeat && ['arrowup', 'w', ' ', 'g', 'e'].includes(k)) return void ev.preventDefault();
       if (['arrowleft', 'a'].includes(k)) dir.current.esq = true;
       else if (['arrowright', 'd'].includes(k)) dir.current.dir = true;
       else if (['arrowdown', 's'].includes(k)) {

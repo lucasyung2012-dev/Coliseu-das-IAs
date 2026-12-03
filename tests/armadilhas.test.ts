@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, LINHAS, TRECHOS, caminho, novoJogo, ondaAtual, passo, temEspeto, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
+import { COLS, LINHAS, TRECHOS, caminho, totalOndas, novoJogo, ondaAtual, passo, temEspeto, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
 
 const DT = 1 / 60;
 
@@ -43,6 +43,13 @@ describe('A Dança dos Espetos', () => {
   it('parado no meio, leva espeto e perde', () => {
     const j = rodar(null);
     expect(j.fim).toBe('perdeu');
+  });
+
+  it('16 ondas, e tentar de novo começa no trecho em que perdeu', () => {
+    expect(totalOndas).toBe(16);
+    const j = novoJogo(2);
+    expect(j.trecho).toBe(2);
+    expect(j.onda).toBe(0);
   });
 
   it('ficar na placa acesa machuca', () => {

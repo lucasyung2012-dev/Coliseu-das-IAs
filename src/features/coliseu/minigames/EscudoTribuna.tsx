@@ -31,8 +31,14 @@ function TribunaPixel() {
       {/* o pano */}
       <rect x={12} y={3} width={16} height={10} fill="#a8242a" />
       <rect x={12} y={3} width={16} height={1} fill="#d8443a" />
-      <rect x={19} y={5} width={2} height={6} fill="#f2c14e" />
-      <rect x={17} y={7} width={6} height={2} fill="#f2c14e" />
+      {/* a coroa de louros dourada */}
+      <rect x={16} y={6} width={1} height={4} fill="#f2c14e" />
+      <rect x={23} y={6} width={1} height={4} fill="#f2c14e" />
+      <rect x={17} y={5} width={1} height={1} fill="#f2c14e" />
+      <rect x={22} y={5} width={1} height={1} fill="#f2c14e" />
+      <rect x={17} y={10} width={2} height={1} fill="#f2c14e" />
+      <rect x={21} y={10} width={2} height={1} fill="#f2c14e" />
+      <rect x={19} y={11} width={2} height={1} fill="#f2c14e" />
       {Array.from({ length: 8 }, (_, k) => (
         <rect key={k} x={12 + k * 2} y={13} width={1} height={1.5} fill="#f2c14e" />
       ))}

@@ -260,7 +260,8 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const dist = prox ? prox.x - vj.x : 99;
   const avisa = !captura && prox && dist < 9 && dist > -1;
   // a Guarda: longe, fica quase fora da tela; perto, encosta no Octavius
-  const guardaX = -12 + vj.guarda * (HEROI_X - 6 + 12) + capP * (HEROI_X - 6 - (-12 + vj.guarda * (HEROI_X - 6 + 12)));
+  const guardaLonge = -6 + vj.guarda * (HEROI_X - 6 + 6);
+  const guardaX = guardaLonge + capP * (HEROI_X - 6 - guardaLonge);
   const tonta = !!caixas;
   const botao = (rotulo: ReactNode, aria: string, fazer: () => void, extra = '') => (
     <button
@@ -332,7 +333,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 )}
               </div>
             ))}
-            {caixas && <CaixotesVoando de={HEROI_X + 2} ate={guardaX + 2} p={(vj.t - caixas.t) / 0.7} />}
+            {caixas && <CaixotesVoando de={HEROI_X + 2} ate={Math.max(3, guardaX + 3)} p={(vj.t - caixas.t) / 0.7} />}
             {/* o Octavius */}
             <div
               className="absolute w-[9%]"

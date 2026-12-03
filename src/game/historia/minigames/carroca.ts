@@ -5,7 +5,7 @@
  *     corre atrás desviando das barracas, cestos e galinhas. Encostou na carroça (mesma faixa,
  *     bem perto): agarra o varal.
  *  2. SEGURAR: os cavalos puxam para um lado e para o outro. Incline para o lado contrário (o
- *     equilíbrio fica no meio) e segure FORÇA para cravar os pés. Força só freia com equilíbrio;
+ *     ponteiro vai para o lado que você inclina; contra o puxão, ele fica no meio) e segure FORÇA para cravar os pés. Força só freia com equilíbrio;
  *     sem fôlego, não freia. Se o equilíbrio estoura, a carroça te arrasta e acelera.
  * O menino está parado no meio da rua lá na frente: se a carroça chegar nele, recomeça.
  */
@@ -138,7 +138,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   // segurar
   const p = puxao(j.t - j.tSegurar);
-  j.equilibrio += (p * 0.9 - ent.lado * 1.15) * dt * 1.3;
+  // (03/12/2026) inclinar para um lado leva o ponteiro para esse lado: contra o puxão, ele volta ao meio
+  j.equilibrio += (p * 0.9 + ent.lado * 1.15) * dt * 1.3;
   const firme = Math.abs(j.equilibrio) < LIMITE_EQUILIBRIO;
   if (ent.forca && j.folego > 0) {
     j.folego = Math.max(0, j.folego - FOLEGO_GASTO * dt);
