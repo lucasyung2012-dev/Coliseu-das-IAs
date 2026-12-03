@@ -29,7 +29,7 @@ export const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
 
 export const ZONA = 26; // onde quem está na frente encontra a coisa (em % da tela)
 export const TROCA = 0.25; // a troca leva isto (no meio dela, qualquer coisa pega)
-export const RECARGA = 1.0; // o fôlego: depois de trocar, a próxima troca só depois disto
+export const RECARGA = 1.3; // o fôlego: depois de trocar, a próxima troca só depois disto
 export const VIDAS = 3;
 export const TEMPO_TRANCA = 7;
 /** Quanto tempo o segredo da tranca fica à vista (depois some). */
@@ -57,11 +57,11 @@ interface Molde {
 const MOLDES: Molde[] = [
   { vel: 24, n: 8, armadilhas: 0, soltas: ['pedra', 'rato'], duplas: [], gap: [1.6, 2.4], tranca: 3 },
   { vel: 28, n: 11, armadilhas: 3, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego'], gap: [1.35, 1.9], tranca: 4 },
-  { vel: 32, n: 13, armadilhas: 4, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego', 'caixote'], gap: [1.2, 1.7], tranca: 5 },
+  { vel: 32, n: 13, armadilhas: 4, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego', 'caixote'], gap: [1.3, 1.75], tranca: 5 },
 ];
 /** Na armadilha: da coisa de um até a de dois, e da de dois até a seguinte (justinho: sem tempo de trocar no meio). */
-export const ARMADILHA_G1: [number, number] = [1.05, 1.25];
-export const ARMADILHA_G2: [number, number] = [0.75, 0.85];
+export const ARMADILHA_G1: [number, number] = [0.92, 1.02];
+export const ARMADILHA_G2: [number, number] = [0.62, 0.72];
 
 /** As fases de referência (semente 1): o tamanho de cada uma (FASES.length = 3 trancas). */
 export let FASES: Fase[] = [];
@@ -125,6 +125,7 @@ export function sortearFases(semente: number): Fase[] {
       if (fi === 1) tipos.push('buraco'), gaps.push(1.4);
       // onde ficam as armadilhas (espalhadas, nunca no começo)
       const onde = new Set<number>();
+      let armou = Math.floor(r() * 2);
       while (onde.size < m.armadilhas) onde.add(2 + Math.floor(r() * (m.n - 4)));
       while (tipos.length < m.n) {
         const ant = tipos[tipos.length - 1];
@@ -134,7 +135,7 @@ export function sortearFases(semente: number): Fase[] {
           const [p, q] = DONOS[d] as [Quem, Quem];
           const terceiro = ORDEM.find((o) => o !== p && o !== q)!;
           const x = (['pedra', 'rato', 'buraco'] as Coisa[]).find((c) => DONO[c] === terceiro)!;
-          const yDono = r() < 0.5 ? p : q;
+          const yDono = armou++ % 2 ? p : q;
           const y = (['pedra', 'rato', 'buraco'] as Coisa[]).find((c) => DONO[c] === yDono)!;
           tipos.push(x, d, y);
           gaps.push(entre(m.gap), entre(ARMADILHA_G1), entre(ARMADILHA_G2));

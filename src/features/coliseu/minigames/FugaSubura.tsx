@@ -333,8 +333,8 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const baixinho = typeof window !== 'undefined' && window.innerHeight < 560;
   // no celular o chão sobe (os botões ficam embaixo) e tudo fica maior; no iPad, um pouco maior também
   CHAO = toque ? (baixinho ? 78 : 84) : 82;
-  H = toque ? (baixinho ? 10.5 : 9.5) : 9;
-  ATOR = toque ? (baixinho ? 11.5 : 10.5) : 10;
+  H = toque ? (baixinho ? 10.5 : 10.5) : 9.5;
+  ATOR = toque ? (baixinho ? 11.5 : 12) : 11;
   const podeDeNovo = useCarencia(etapa === 'perdeu');
 
   useEffect(() => {
@@ -584,10 +584,10 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 <Icone nome="ave" className="w-full" />
                 {avisa && (
                   <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-0.5 rounded border-2 border-[#ffe08a] bg-black/80 p-0.5" aria-hidden>
-                    <span className="block h-4 w-5 sm:h-6 sm:w-7">
+                    <span className="block h-5 w-6 sm:h-10 sm:w-12">
                       <MiniObst tipo={prox!.tipo} />
                     </span>
-                    <Icone nome={DICA[prox!.tipo]} className="w-3 sm:w-4" />
+                    <Icone nome={DICA[prox!.tipo]} className="w-3.5 sm:w-6" />
                   </span>
                 )}
               </div>
@@ -613,14 +613,14 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
             <p className="font-pixel text-sm text-[#ff8a6a] sm:text-2xl">A GUARDA PEGOU!</p>
             <p className="font-pixel text-[10px] leading-relaxed text-[#f4e2b4] sm:text-base">{jogo.ultimaBatida ? CULPA[jogo.ultimaBatida] : 'NÃO PARE DE CORRER'}</p>
             {/* a dica, desenhada: o que te derrubou, grande e em vermelho; os outros, pequenos */}
-            <div className="flex items-end justify-center gap-[2%]" style={{ width: 'min(84%, 50rem)' }} aria-hidden>
+            <div className="flex items-end justify-center gap-[2%]" style={{ width: 'min(64%, 48rem)' }} aria-hidden>
               {(['muro', 'toldo', 'carroca', 'caixas'] as const).map((t) => {
                 const foi = t === jogo.ultimaBatida;
                 return (
                   <div
                     key={t}
                     className={`relative flex flex-col items-center gap-[6%] rounded border-[3px] p-[1.5%] ${foi ? 'bg-[#3a1418]' : 'bg-[#1a1420] opacity-45'}`}
-                    style={{ borderColor: foi ? '#ff5a4a' : '#5a4a34', width: foi ? '34%' : '18%' }}
+                    style={{ borderColor: foi ? '#ff5a4a' : '#5a4a34', width: foi ? '30%' : '17%' }}
                   >
                     <span className="block w-full" style={{ aspectRatio: '1.2' }}>
                       <MiniObst tipo={t} />

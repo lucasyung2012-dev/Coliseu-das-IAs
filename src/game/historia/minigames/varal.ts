@@ -26,7 +26,7 @@ export const POSE_T = 0.6; // segundos para levar o corpo (e o cajado) de um lad
 export const PASSO_BALANCA = 0.15; // o balanço de cada passo andando
 export const ANDA = 0.95; // unidades por segundo
 export const ANDA_PANO = 0.85; // atravessando o lençol
-export const VELA = 1.8; // o lençol multiplica o vento
+export const VELA = 1.4; // o lençol multiplica o vento
 export const FIRME = 0.55; // parado (pés firmes), o vento empurra só isto
 export const FORTE = 1.35; // daqui para cima, andando não dá para segurar: a bandeira de duas pontas
 export const AVISO = 2.0; // a bandeira avisa antes da rajada chegar
@@ -118,7 +118,7 @@ function gerarRajadas(corda: number, r: () => number): Rajada[] {
   let t = 2.2 + r() * 1.2;
   let ladoAnt: 1 | -1 = r() < 0.5 ? 1 : -1;
   while (t < 200) {
-    const forca = corda === 0 ? 0.55 + r() * 0.35 : 1.0 + r() * 1.0;
+    const forca = corda === 0 ? 0.55 + r() * 0.35 : corda === 3 ? 0.6 + r() * 0.6 : 1.0 + r() * 1.0;
     // o lado: mais troca do que repete, mas não sempre
     const lado: 1 | -1 = r() < 0.65 ? (-ladoAnt as 1 | -1) : ladoAnt;
     ladoAnt = lado;
