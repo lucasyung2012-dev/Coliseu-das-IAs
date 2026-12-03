@@ -7,6 +7,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { BotaoSegurar } from './Controles';
 
 /**
  * A BORDADA (refeito em 03/12/2026; eram os "canhões"). De lado: o nosso navio na esquerda, os
@@ -89,24 +90,9 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
   const vindo = j.balas.some((b) => b.de !== 'nos');
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void, extra = '') => (
-    <button
-      type="button"
-      aria-label={aria}
-      className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 bg-black/55 px-4 font-pixel text-[10px] active:bg-[#c8962a]/40 ${extra}`}
-      style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '5.5rem' }}
-      onPointerDown={(ev) => {
-        ev.preventDefault();
-        ev.currentTarget.setPointerCapture?.(ev.pointerId);
-        desbloquear();
-        onDown();
-      }}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
-      onContextMenu={(ev) => ev.preventDefault()}
-    >
+    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 bg-black/55 px-4 font-pixel text-[10px] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '5.5rem' }}>
       {rotulo}
-    </button>
+    </BotaoSegurar>
   );
 
   return (

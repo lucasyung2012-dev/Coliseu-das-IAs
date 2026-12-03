@@ -72,7 +72,7 @@ describe('sombras (o furtivo)', () => {
 
   test('parado no aberto não salva: a patrulha vê', () => {
     let j = novoJogo(FASES.catacumbas);
-    j = { ...j, x: 12 };
+    j = { ...j, x: 12, seguro: false };
     let visto = false;
     for (let n = 0; n < 30 * 30; n++) {
       const v = j.vidas;
@@ -90,5 +90,19 @@ describe('sombras (o furtivo)', () => {
     j = { ...j, x: 9.5 };
     for (let n = 0; n < 30 * 30; n++) j = passo(j, { ...nada, esconder: true }, DT);
     expect(j.vidas).toBe(3);
+  });
+});
+
+describe('o começo do trecho é seguro (03/12/2026)', () => {
+  test('em todo começo de trecho, parado, ninguém vê; depois de mexer, valem as regras', () => {
+    for (const f of Object.values(FASES)) {
+      f.trechos.forEach((_, k) => {
+        let j = novoJogo(f, k);
+        for (let n = 0; n < 30 * 8; n++) j = passo(j, { andar: 0, esconder: false, pular: false, gaivota: false }, 1 / 30);
+        expect(j.vidas).toBe(3);
+        j = passo(j, { andar: 1, esconder: false, pular: false, gaivota: false }, 1 / 30);
+        expect(!j.seguro || j.vidas < 3).toBe(true);
+      });
+    }
   });
 });

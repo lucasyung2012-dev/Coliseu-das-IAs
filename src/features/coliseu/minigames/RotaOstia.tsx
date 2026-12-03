@@ -7,6 +7,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { BotaoSegurar, JoystickLado } from './Controles';
 
 /**
  * A ROTA DE ÓSTIA (refeito em 03/12/2026; eram as "estrelas"). Você vê o céu pela proa e gira o
@@ -95,24 +96,9 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const falta = Math.max(0, j.prontoEm - j.t);
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
-    <button
-      type="button"
-      aria-label={aria}
-      className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`}
-      style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}
-      onPointerDown={(ev) => {
-        ev.preventDefault();
-        ev.currentTarget.setPointerCapture?.(ev.pointerId);
-        desbloquear();
-        onDown();
-      }}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
-      onContextMenu={(ev) => ev.preventDefault()}
-    >
+    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}>
       {rotulo}
-    </button>
+    </BotaoSegurar>
   );
 
   return (
@@ -222,8 +208,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       {etapa === 'jogo' && (
         <div className="flex items-end justify-between gap-3">
           <div className="flex gap-2">
-            {botao(<span className="text-base">◀</span>, 'Leme para a esquerda', () => ((lados.current.e = true), atualizar()), () => ((lados.current.e = false), atualizar()))}
-            {botao(<span className="text-base">▶</span>, 'Leme para a direita', () => ((lados.current.d = true), atualizar()), () => ((lados.current.d = false), atualizar()))}
+            <JoystickLado onLado={(l) => ((lados.current.e = l < 0), (lados.current.d = l > 0), atualizar())} />
           </div>
           {botao(
             falta > 0 && !pisca ? `SINAL ${Math.ceil(falta)}` : 'SINAL DO HELIOS',

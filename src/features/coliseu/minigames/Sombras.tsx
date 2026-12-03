@@ -19,6 +19,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
+import { BotaoSegurar, JoystickLado } from './Controles';
 
 /**
  * SOMBRAS (refeito em 03/12/2026): passar sem ser visto, numa fase de lado que anda com a câmera.
@@ -237,24 +238,9 @@ export function Sombras({
   const andando = ent.current.andar !== 0 && !jogo.escondido && jogo.t >= jogo.paradoAte;
 
   const botaoSegurar = (rotulo: ReactNode, onDown: () => void, onUp: () => void, extra = '', aria = '') => (
-    <button
-      type="button"
-      aria-label={aria}
-      className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`}
-      style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}
-      onPointerDown={(ev) => {
-        ev.preventDefault();
-        ev.currentTarget.setPointerCapture?.(ev.pointerId);
-        desbloquear();
-        onDown();
-      }}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
-      onContextMenu={(ev) => ev.preventDefault()}
-    >
+    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}>
       {rotulo}
-    </button>
+    </BotaoSegurar>
   );
 
   return (
@@ -497,8 +483,7 @@ export function Sombras({
       {etapa === 'jogo' && (
         <div className="controles-sombras flex items-end justify-between gap-3">
           <div className="flex gap-2">
-            {botaoSegurar(<span className="text-base">◀</span>, () => ((dir.current.esq = true), atualizarAndar()), () => ((dir.current.esq = false), atualizarAndar()), '', 'Andar para a esquerda')}
-            {botaoSegurar(<span className="text-base">▶</span>, () => ((dir.current.dir = true), atualizarAndar()), () => ((dir.current.dir = false), atualizarAndar()), '', 'Andar para a direita')}
+            <JoystickLado onLado={(l) => ((dir.current.esq = l < 0), (dir.current.dir = l > 0), atualizarAndar())} />
           </div>
           <div className="flex gap-2">
             {fase.gaivota && !jogo.gaivotaUsada && botaoSegurar(<><Icone nome="ave" className="w-5" />GAIVOTA</>, () => (ent.current.gaivota = true), () => {}, '', 'Soltar a gaivota para distrair o guarda')}

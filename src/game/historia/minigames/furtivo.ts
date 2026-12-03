@@ -156,6 +156,8 @@ export interface Jogo {
   fim: 'chegou' | 'perdeu' | null;
   /** quantas vezes foi visto (para a frase do fim) */
   vistos: number;
+  /** (03/12/2026) no começo do trecho e depois de ser pego: ninguém vê você até você se mexer */
+  seguro: boolean;
 }
 
 export function novoJogo(fase: Fase, trecho = 0, vistos = 0): Jogo {
@@ -178,6 +180,7 @@ export function novoJogo(fase: Fase, trecho = 0, vistos = 0): Jogo {
     avisos: [],
     fim: null,
     vistos,
+    seguro: true,
   };
 }
 
@@ -255,6 +258,9 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     avisar('gaivota');
   }
 
+  // mexeu (ou pediu a gaivota): acabou o começo seguro
+  if (j.seguro && j.t >= j.paradoAte && (ent.andar !== 0 || ent.pular)) j.seguro = false;
+
   // andar, esconder, pular
   if (j.t >= j.paradoAte) {
     if (j.pulo) {
@@ -296,7 +302,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   }
 
   // fui visto?
-  if (j.t >= j.imuneAte && !j.escondido) {
+  if (j.t >= j.imuneAte && !j.escondido && !j.seguro) {
     const noAlto = alturaDoPulo(j) > 0.2;
     for (const fa of f.fachos) if (Math.abs(centroDoFacho(fa, j.t) - j.x) < fa.w / 2) return pego(j, 'visto');
     for (const p of f.patrulhas) {
@@ -325,6 +331,7 @@ function pego(j: Jogo, tipo: 'visto' | 'caiu'): Jogo {
     return j;
   }
   j.x = j.volta;
+  j.seguro = true;
   j.paradoAte = j.t + 0.7;
   j.imuneAte = j.t + 2.2;
   return j;

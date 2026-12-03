@@ -24,6 +24,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
+import { BotaoSegurar, JoystickLado } from './Controles';
 
 /**
  * OS ANÉIS DA NAUMAQUIA (refeito em 03/12/2026, o Lucas pediu para refazer): a arena inundada vista
@@ -220,24 +221,9 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const emY = (raio: number) => `${50 + (raio / (2 * V)) * 100}%`;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
-    <button
-      type="button"
-      aria-label={aria}
-      className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`}
-      style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}
-      onPointerDown={(ev) => {
-        ev.preventDefault();
-        ev.currentTarget.setPointerCapture?.(ev.pointerId);
-        desbloquear();
-        onDown();
-      }}
-      onPointerUp={onUp}
-      onPointerCancel={onUp}
-      onLostPointerCapture={onUp}
-      onContextMenu={(ev) => ev.preventDefault()}
-    >
+    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}>
       {rotulo}
-    </button>
+    </BotaoSegurar>
   );
 
   return (
@@ -311,8 +297,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       {etapa === 'jogo' && (
         <div className="flex items-end justify-between gap-3">
           <div className="flex gap-2">
-            {botao(<span className="text-base">◀</span>, 'Andar para a esquerda', () => ((lados.current.esq = true), atualizar()), () => ((lados.current.esq = false), atualizar()))}
-            {botao(<span className="text-base">▶</span>, 'Andar para a direita', () => ((lados.current.dir = true), atualizar()), () => ((lados.current.dir = false), atualizar()))}
+            <JoystickLado onLado={(l) => ((lados.current.esq = l < 0), (lados.current.dir = l > 0), atualizar())} />
           </div>
           <div className="flex gap-2">
             {jogo.anel >= 0 && botao('VOLTAR', 'Pular para fora', () => (ent.current.fora = true), undefined, 'opacity-80')}

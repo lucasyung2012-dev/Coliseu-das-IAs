@@ -604,3 +604,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - No iPhone, a barra de cima (hora, bateria) e o recorte da câmera ficam por cima da tela. Nos minigames e nas cenas da história, o título e o começo do jogo ficavam escondidos ali.
 - Agora a cena da história (minigames, falas, filminhos) começa logo abaixo dessa barra, e longe do recorte quando o celular está deitado. Nos mapas e na luta de ação, o MENU e o minimapa descem para baixo da barra.
 - Vale para tudo de uma vez (um ajuste só, em src/styles/arcade.css).
+
+## Minigames, lote 4g: o Tambor do Feitor (remar) e correções do vídeo
+
+- Remar virou jogo de ritmo de 2 pistas: as batidas descem até os círculos. TUM (vermelho, som grave) é o remo da esquerda; TÁ (azul, som agudo) é o da direita; às vezes vêm as duas juntas. 3 trechos, cada um mais rápido.
+- No tempo certo o RITMO da galé sobe (PERFEITO, BOM); perdeu a batida ou remou à toa, cai. Se zerar: "VAI LIMPAR O CASCO POR FORA!" e tenta de novo.
+- Herói andando sozinho (visto no vídeo das Sombras, e podia acontecer em outros): era o dedo no botão quando a tela mudava (DESCOBERTO!, TENTAR DE NOVO). Agora todo botão de segurar dos minigames avisa que soltou quando some, quando o app sai da tela ou perde o foco.
+- Setinhas viraram JOYSTICK onde é andar ou virar: Sombras, Tempestade, Naumaquia, Carroça (empurrar o joystick troca de faixa e inclina) e Rota de Óstia (leme). As setinhas ficaram só onde são o jogo (TUM e TÁ do tambor).
+- Sombras: no começo de cada trecho, e depois de ser pego, ninguém vê você até você se mexer. Antes o trecho 2 do porto começava bem no caminho do farol e você era pego na hora.
+- Conferi os outros minigames parados no começo: em nenhum dá para perder nos 2 primeiros segundos.
