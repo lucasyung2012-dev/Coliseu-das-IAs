@@ -42,6 +42,31 @@ function guloso(j: Jogo): Toque {
   return melhor !== null && dif(anguloNoChao(j.pessoas[melhor]!)) < dif(anguloNoChao(j.pessoas[u]!)) ? melhor : 'meio';
 }
 
+/**
+ * Gente: leva 1,2 s para escolher o próximo, percebe quem está baixando o espelho depois de meio
+ * segundo, e às vezes (1 em 10) toca no vizinho sem querer.
+ */
+function humano(seed: number) {
+  let x = seed * 4099 + 1;
+  const r = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  let espera = 0;
+  return (j: Jogo, k: number): Toque => {
+    if (k % 3) return null; // olha a cada 0,1 s
+    espera -= 0.1;
+    if (espera > 0) return null;
+    const dist = Object.entries(j.distraidos).filter(([, t]) => t >= 0.5).sort((a, b) => b[1] - a[1]);
+    if (dist.length) {
+      espera = 0.45;
+      return +dist[0]![0];
+    }
+    const t = esperto({ ...j, distraidos: {} });
+    if (t === null) return null;
+    espera = 1.2;
+    if (typeof t === 'number' && r() < 0.1) return (t + (r() < 0.5 ? 1 : j.pessoas.length - 1)) % j.pessoas.length;
+    return t;
+  };
+}
+
 function rodar(semente: number, bot: (j: Jogo, k: number) => Toque, cada = CADA) {
   let j = novoJogo(semente);
   for (let k = 0; k < 120 / DT && !j.fim; k++) j = passo(j, k % cada === 0 ? bot(j, k) : null, DT);
@@ -55,6 +80,12 @@ describe('Os Espelhos do Povo', () => {
       expect(j.fim).toBe('ganhou');
       expect(j.t).toBeGreaterThan(14);
     }
+  });
+
+  it('uma pessoa atenta (mais devagar, erra às vezes) acende a arena na maioria das vezes', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 12; s++) if (rodar(s, humano(s), 1).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeGreaterThanOrEqual(8);
   });
 
   it('sem cuidar de quem se distrai, a corrente quebra', () => {

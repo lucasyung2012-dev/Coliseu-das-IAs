@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import {
   ARMADILHA,
@@ -18,6 +18,7 @@ import {
   type Entrada,
   type Heroi,
   type Jogo,
+  type Motivo,
 } from '@/game/historia/minigames/trio';
 import Icone, { type NomeIcone } from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
@@ -54,6 +55,84 @@ const TECLAS: Record<Heroi, string[]> = {
   octavius: ['s', '2', 'w'],
   helios: ['d', '3', 'e'],
 };
+
+/** Um ladrilho em pixels (SVG em data URI): a areia do pátio, a cerca. Cada item: [x, y, l, a, cor]. */
+function ladrilho(l: number, a: number, rects: [number, number, number, number, string][]) {
+  const corpo = rects.map(([x, y, w, h, c]) => `<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${c}'/>`).join('');
+  return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${l}' height='${a}' shape-rendering='crispEdges'>${corpo}</svg>`)}")`;
+}
+/** A areia batida do pátio: pedrinhas, marcas de pé e palha solta. */
+const AREIA = ladrilho(40, 24, [
+  [0, 0, 40, 24, '#6a5434'],
+  [3, 4, 2, 1, '#4e3c24'],
+  [22, 2, 1, 1, '#8a7048'],
+  [30, 9, 2, 2, '#4e3c24'],
+  [31, 9, 1, 1, '#8a7048'],
+  [9, 14, 4, 1, '#7a6240'],
+  [16, 19, 1, 1, '#4e3c24'],
+  [36, 18, 2, 1, '#8a7048'],
+  [5, 20, 3, 1, '#c8a850'],
+  [6, 19, 1, 1, '#c8a850'],
+  [26, 15, 1, 2, '#c8a850'],
+  [14, 7, 2, 1, '#5e4a2e'],
+]);
+/** O chão escuro da faixa do Helios (só umas pedras apagadas). */
+const ESCURO = ladrilho(40, 24, [
+  [0, 0, 40, 24, '#0c0e18'],
+  [6, 6, 2, 1, '#161a2a'],
+  [27, 15, 3, 1, '#161a2a'],
+  [17, 20, 1, 1, '#1c2032'],
+  [34, 4, 1, 1, '#1c2032'],
+]);
+/** A cerca de madeira no fundo de cada faixa (mourão e duas travessas). */
+const CERCA = ladrilho(16, 12, [
+  [0, 2, 16, 2, '#4a2e14'],
+  [0, 3, 16, 1, '#2e1c0c'],
+  [0, 7, 16, 2, '#4a2e14'],
+  [0, 8, 16, 1, '#2e1c0c'],
+  [1, 0, 3, 12, '#5a3a1a'],
+  [1, 0, 1, 12, '#7a5228'],
+  [3, 0, 1, 12, '#2e1c0c'],
+]);
+
+/** O monte de palha na entrada da faixa (os bonecos saem de trás dele). */
+function MontePalha({ escuro }: { escuro?: boolean }) {
+  return (
+    <svg viewBox="0 0 22 20" preserveAspectRatio="xMaxYMax meet" className="h-full w-full" shapeRendering="crispEdges" aria-hidden style={{ filter: escuro ? 'brightness(0.28)' : undefined }}>
+      <rect x="4" y="6" width="16" height="14" fill="#7a5a20" />
+      <rect x="2" y="10" width="20" height="10" fill="#7a5a20" />
+      <rect x="6" y="4" width="10" height="3" fill="#7a5a20" />
+      <rect x="5" y="7" width="14" height="12" fill="#d8b860" />
+      <rect x="3" y="11" width="18" height="8" fill="#d8b860" />
+      <rect x="7" y="5" width="8" height="3" fill="#e8cc78" />
+      {[
+        [6, 9],
+        [11, 8],
+        [15, 10],
+        [8, 13],
+        [13, 14],
+        [18, 13],
+        [5, 16],
+        [10, 17],
+        [16, 17],
+      ].map(([x, y]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width="2" height="1" fill="#a88a40" />
+      ))}
+      <rect x="1" y="19" width="21" height="1" fill="#3a2410" />
+    </svg>
+  );
+}
+
+/** O clarão em degraus (sem degradê): quatro faixas cada vez mais fracas. */
+function Clarao({ forca, largura }: { forca: number; largura: number }) {
+  return (
+    <div className="pointer-events-none absolute inset-y-0 left-0 flex" style={{ width: `${largura}%` }} aria-hidden>
+      {[1, 0.7, 0.45, 0.22].map((a, n) => (
+        <div key={n} className="h-full flex-1" style={{ background: `rgba(255,240,170,${(0.05 + forca * 0.7) * a})` }} />
+      ))}
+    </div>
+  );
+}
 
 /** Um boneco de palha (poste, saco de palha, cabeça com X nos olhos). */
 function DesenhoBoneco({ apertado = 0 }: { apertado?: number }) {
@@ -133,15 +212,10 @@ function Faixa({ j, k, minha, escudo, parado }: { j: Jogo; k: number; minha: boo
         borderColor: COR[quem],
       }}
     >
-      {/* o chão */}
-      <div
-        className="absolute inset-0"
-        style={{
-          background: quem === 'helios' ? '#0a0c14' : '#5a4a30',
-          backgroundImage: 'linear-gradient(90deg, #00000022 2px, transparent 2px)',
-          backgroundSize: '36px 100%',
-        }}
-      />
+      {/* o chão do pátio (areia com pedrinhas e palha) e a cerca no fundo */}
+      <div className="absolute inset-0" style={{ backgroundImage: quem === 'helios' ? ESCURO : AREIA, backgroundSize: '80px 48px' }} />
+      <div className="absolute inset-x-0 top-0 h-[24%]" style={{ backgroundImage: CERCA, backgroundSize: 'auto 100%', filter: quem === 'helios' ? 'brightness(0.3)' : undefined }} />
+      <div className="absolute inset-x-0 top-[24%] h-[3px] bg-black/25" />
       {/* o muro de cada faixa */}
       <div className="absolute inset-y-[8%] left-[1%] flex w-[2.5%] flex-col gap-[6%]">
         {Array.from({ length: MURO }, (_, m) => (
@@ -197,15 +271,7 @@ function Faixa({ j, k, minha, escudo, parado }: { j: Jogo; k: number; minha: boo
         </div>
       )}
       {/* o alcance do clarão do Helios */}
-      {quem === 'helios' && (
-        <div
-          className="pointer-events-none absolute inset-y-0 left-0"
-          style={{
-            width: `${CLARAO_ALCANCE}%`,
-            background: `linear-gradient(90deg, rgba(255,240,170,${0.06 + clarao * 0.7}), rgba(255,240,170,${0.03 + clarao * 0.35}) 80%, transparent)`,
-          }}
-        />
-      )}
+      {quem === 'helios' && <Clarao forca={clarao} largura={CLARAO_ALCANCE} />}
       {/* o herói (o Cassius fica com o escudo encostado onde os bonecos param) */}
       <div
         className="absolute bottom-[3%] h-[94%] transition-transform duration-100"
@@ -259,6 +325,10 @@ function Faixa({ j, k, minha, escudo, parado }: { j: Jogo; k: number; minha: boo
           )}
         </div>
       ))}
+      {/* o monte de palha de onde eles saem */}
+      <div className="pointer-events-none absolute bottom-[2%] right-0 h-[62%] w-[9%]">
+        <MontePalha escuro={quem === 'helios'} />
+      </div>
       {/* os olhinhos no escuro (a dica do Helios) */}
       {quem === 'helios' &&
         bs
@@ -286,90 +356,144 @@ function Faixa({ j, k, minha, escudo, parado }: { j: Jogo; k: number; minha: boo
   );
 }
 
-/** O instante da vitória: a muralha de pé (três blocos por faixa) e um letreiro grande. */
-function Vitoria({ muros }: { muros: number[] }) {
+/** O instante da vitória: os três heróis em cima da muralha de pé, confete e o letreiro grande. */
+function Vitoria({ muros, derrubados }: { muros: number[]; derrubados: number }) {
   return (
-    <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/55">
-      <div className="flex items-end gap-3">
+    <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3%] overflow-hidden bg-black/60">
+      {Array.from({ length: 22 }, (_, k) => (
+        <span
+          key={k}
+          className="comemora-cair absolute top-0 h-2 w-2"
+          style={{ left: `${(k * 37 + 11) % 100}%`, animationDelay: `${(k * 173) % 1200}ms`, background: ['#f08c50', '#4ef0dc', '#5ab0ff', '#ffe08a'][k % 4] }}
+          aria-hidden
+        />
+      ))}
+      <div className="flex items-end gap-[4%]" style={{ width: 'min(70%, 34rem)' }}>
         {FAIXAS.map((h, k) => (
-          <div key={h} className="surgir flex flex-col-reverse gap-1" style={{ animationDelay: `${k * 120}ms` }}>
-            {Array.from({ length: MURO }, (_, m) => (
-              <i key={m} className="block h-4 w-10 border-2 border-[#2a1408] sm:h-6 sm:w-14" style={{ background: m < muros[k]! ? COR[h] : '#ffffff22' }} />
-            ))}
+          <div key={h} className="surgir flex flex-1 flex-col items-center" style={{ animationDelay: `${k * 160}ms` }}>
+            <div className="w-[62%]" style={{ aspectRatio: '0.7' }}>
+              <div className="flex h-full items-end">
+                <Retrato quem={h} />
+              </div>
+            </div>
+            <div className="flex w-full flex-col-reverse gap-[3px]">
+              {Array.from({ length: MURO }, (_, m) => (
+                <i key={m} className="block h-[1.1rem] w-full border-2 border-[#2a1408] sm:h-7" style={{ background: m < muros[k]! ? COR[h] : '#ffffff22' }} />
+              ))}
+            </div>
           </div>
         ))}
       </div>
-      <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+      <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-3xl" style={{ textShadow: '3px 3px 0 #000', animationDelay: '450ms' }}>
         MURALHA DE PÉ!
+      </p>
+      <p className="surgir font-pixel text-[10px] text-[#f4e2b4] sm:text-sm" style={{ animationDelay: '650ms' }}>
+        {derrubados} BONECOS NO CHÃO
       </p>
     </div>
   );
 }
 
-/** A dica do fim, desenhada: uma faixinha de cada herói mostrando o jeito certo. */
-function Dica({ quem, caiu }: { quem: Heroi; caiu: boolean }) {
-  return (
-    <div
-      className="flex items-center gap-2 rounded border-2 px-2 py-1"
-      style={{
-        borderColor: caiu ? '#ff5a4a' : COR[quem],
-        background: quem === 'helios' ? '#0a0c14' : '#3a2e1e',
-      }}
-    >
-      <div className="h-10 w-8 shrink-0">
-        <div className="flex h-full items-end">
-          <Retrato quem={quem} />
-        </div>
-      </div>
-      <div className="relative h-10 w-28">
-        {quem === 'cassius' && (
-          <>
-            <div className="absolute bottom-0 left-1 h-9 w-6">
-              <DesenhoBoneco apertado={0.7} />
-            </div>
-            <div className="absolute bottom-3 left-9 right-1 h-2 bg-black/60">
-              <div className="h-full w-[80%] bg-[#4ad46a]" />
-            </div>
-            <span className="absolute left-9 top-0 font-pixel text-[7px] text-[#f08c50]">SEGURE</span>
-          </>
-        )}
-        {quem === 'octavius' && (
-          <>
-            <div className="absolute bottom-0 left-6 h-3 w-12 border-2 border-[#4ef0dc] bg-[#4ef0dc22]" />
-            <div className="absolute bottom-0.5 left-[2.45rem] h-2 w-2">
-              <XPixel cor="#4ef0dc" />
-            </div>
-            <div className="absolute bottom-1 left-8 h-9 w-6">
-              <DesenhoBoneco />
-            </div>
-            <span className="absolute right-0 top-0 flex items-center gap-1 font-pixel text-[7px] text-[#4ef0dc]">
-              NO
-              <span className="block h-2 w-2">
-                <XPixel cor="#4ef0dc" />
-              </span>
-            </span>
-          </>
-        )}
-        {quem === 'helios' && (
-          <>
-            <div
-              className="absolute inset-y-0 left-0 w-16"
-              style={{
-                background: 'linear-gradient(90deg, rgba(255,240,170,0.55), transparent)',
-              }}
-            />
-            <div className="absolute bottom-0 left-5 h-9 w-6">
-              <DesenhoBoneco />
-            </div>
-            <span className="absolute right-3 top-4">
-              <Olhos forte />
-            </span>
-            <span className="absolute left-14 top-0 font-pixel text-[7px] text-[#5ab0ff]">PERTO</span>
-          </>
-        )}
-      </div>
+const TITULO_FAIXA = ['A FAIXA DE CIMA CAIU!', 'A FAIXA DO MEIO CAIU!', 'A FAIXA DE BAIXO CAIU!'];
+const EXPLICA: Record<Motivo, string> = {
+  soltou: 'SOLTOU CEDO: SEGURE ATÉ O BONECO CAIR',
+  cansou: 'SEGUROU DEMAIS: SOLTE PARA O BRAÇO DESCANSAR',
+  atrasou: 'TOQUE QUANDO O BONECO PISAR NO X',
+  enroscou: 'ARMADILHA NO VAZIO ENROSCA A CORDA',
+  escuro: 'ACENDA QUANDO OS OLHOS CHEGAREM PERTO',
+  ofuscado: 'CLARÃO NO VAZIO OFUSCA O HELIOS',
+};
+
+/** A dica do fim, desenhada: uma faixa grande mostrando o que deu errado e o jeito certo. */
+function Dica({ quem, motivo }: { quem: Heroi; motivo: Motivo }) {
+  const pe = (left: string, h: string, filho: ReactNode, extra?: CSSProperties) => (
+    <div className="absolute bottom-[4%]" style={{ left, height: h, aspectRatio: '0.62', ...extra }}>
+      {filho}
     </div>
   );
+  return (
+    <div className="relative w-full overflow-hidden rounded border-[3px]" style={{ aspectRatio: '4 / 1', borderColor: COR[quem], backgroundImage: quem === 'helios' ? ESCURO : AREIA, backgroundSize: '80px 48px' }}>
+      <div className="absolute inset-x-0 top-0 h-[22%]" style={{ backgroundImage: CERCA, backgroundSize: 'auto 100%', filter: quem === 'helios' ? 'brightness(0.3)' : undefined }} />
+      {quem === 'helios' && motivo === 'escuro' && <Clarao forca={0.8} largura={48} />}
+      {/* o herói */}
+      <div
+        className="absolute bottom-[4%] h-[90%]"
+        style={{
+          left: quem === 'cassius' ? '8%' : '4%',
+          aspectRatio: '0.7',
+          rotate: motivo === 'cansou' ? '-8deg' : undefined,
+          filter: motivo === 'ofuscado' ? 'brightness(0.5)' : undefined,
+        }}
+      >
+        <div className="flex h-full items-end">
+          <Retrato quem={quem} espelhar={quem === 'cassius'} />
+        </div>
+        {motivo === 'cansou' && <Suor />}
+        {quem === 'cassius' && (
+          <div className="absolute -top-[4%] left-[8%] right-[8%] flex h-[8%] gap-[4%] bg-black/70 p-[2%]">
+            {[0, 1, 2, 3, 4].map((n) => (
+              <i key={n} className="block flex-1" style={{ background: motivo === 'cansou' ? (n === 0 ? '#ff5a4a' : '#ffffff22') : '#4ad46a' }} />
+            ))}
+          </div>
+        )}
+      </div>
+      {quem === 'cassius' && (
+        <>
+          {pe('21%', '80%', <DesenhoBoneco apertado={motivo === 'soltou' ? 0.8 : 0.3} />)}
+          {motivo === 'soltou' && (
+            <div className="absolute left-[19%] top-[6%] h-[8%] w-[12%] bg-black/70">
+              <div className="h-full w-[85%] bg-[#4ad46a]" />
+            </div>
+          )}
+        </>
+      )}
+      {quem === 'octavius' && (
+        <>
+          <div className="absolute bottom-[4%] left-[36%] h-[40%] w-[22%] border-[3px]" style={{ borderColor: motivo === 'enroscou' ? '#ff5a4a' : '#4ef0dc', background: motivo === 'enroscou' ? '#ff5a4a2a' : '#4ef0dc33' }} />
+          <div className="absolute bottom-[10%] left-[43%] h-[28%]" style={{ aspectRatio: '1' }}>
+            <XPixel cor={motivo === 'enroscou' ? '#ff5a4a' : '#4ef0dc'} />
+          </div>
+          {motivo === 'enroscou' ? (
+            <>
+              <div className="absolute bottom-[46%] left-[38%] flex h-[8%] w-[18%] gap-[8%]">
+                {[0, 1, 2, 3].map((n) => (
+                  <i key={n} className="block flex-1 bg-[#c8a060]" style={{ translate: `0 ${n % 2 ? 60 : -60}%` }} />
+                ))}
+              </div>
+              {pe('78%', '78%', <DesenhoBoneco />)}
+            </>
+          ) : (
+            pe('43%', '78%', <DesenhoBoneco />, { bottom: '14%' })
+          )}
+        </>
+      )}
+      {quem === 'helios' && (
+        <>
+          {motivo === 'escuro' && pe('30%', '78%', <DesenhoBoneco />)}
+          <span className="absolute top-[34%] scale-150" style={{ left: motivo === 'escuro' ? '70%' : '55%' }}>
+            <Olhos forte />
+          </span>
+          {motivo === 'ofuscado' && (
+            <span className="absolute left-[80%] top-[34%] scale-150">
+              <Olhos forte />
+            </span>
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
+/** O botão de tentar de novo só vale depois de um instante (a tecla que estava apertada, solta, não clica nele). */
+function useCarencia(ativo: boolean) {
+  const pronto = useRef(false);
+  useEffect(() => {
+    pronto.current = false;
+    if (!ativo) return;
+    const id = window.setTimeout(() => (pronto.current = true), 400);
+    return () => window.clearTimeout(id);
+  }, [ativo]);
+  return pronto;
 }
 
 export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lugar: Lugar; heroi: Falante; todos: boolean; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
@@ -386,6 +510,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
   });
   const [escudo, setEscudo] = useState(false);
   const pausado = usePausado();
+  const podeDeNovo = useCarencia(etapa === 'perdeu');
   const [toque, setToque] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
 
@@ -463,7 +588,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
   // a vitória: um instante de festa antes das falas
   useEffect(() => {
     if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    const id = window.setTimeout(() => setEtapa('fim'), 2400);
     return () => window.clearTimeout(id);
   }, [etapa]);
 
@@ -471,7 +596,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
             {!toque && 'A MURALHA DE PALHA - '}
@@ -509,26 +634,34 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
                 <Faixa key={h} j={jogo} k={k} minha={controla(k)} escudo={escudo} parado={etapa !== 'jogo'} />
               ))}
             </div>
-            {!todos && !toque && <p className="pointer-events-none absolute bottom-[1%] left-1/2 -translate-x-1/2 font-pixel text-[7px] text-[#f4e2b4]/70">AS OUTRAS FAIXAS SÃO DOS COMPANHEIROS</p>}
-            {etapa === 'ganhou' && <Vitoria muros={jogo.muros} />}
+            {!todos && !toque && etapa === 'jogo' && <p className="pointer-events-none absolute bottom-[1%] left-1/2 -translate-x-1/2 font-pixel text-[9px] text-[#f4e2b4]/70">AS OUTRAS FAIXAS SÃO DOS COMPANHEIROS</p>}
+            {etapa === 'ganhou' && <Vitoria muros={jogo.muros} derrubados={jogo.derrubados} />}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0c0a10] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff7a6a] sm:text-base">UMA FAIXA CAIU!</p>
-                {/* só a faixa que caiu, com o jeito certo desenhado */}
-                <div className="flex flex-col gap-1.5 sm:scale-125">
-                  {FAIXAS.filter((_, k) => jogo.muros[k]! <= 0).map((h) => (
-                    <Dica key={h} quem={h} caiu />
-                  ))}
-                </div>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3%] bg-[#0c0a10] p-3 text-center">
+                {(() => {
+                  const k = jogo.causa?.faixa ?? Math.max(0, jogo.muros.findIndex((m) => m <= 0));
+                  const motivo: Motivo = jogo.causa?.motivo ?? (['soltou', 'atrasou', 'escuro'] as const)[k]!;
+                  return (
+                    <>
+                      <p className="font-pixel text-sm text-[#ff7a6a] sm:text-2xl">{TITULO_FAIXA[k]}</p>
+                      <p className="font-pixel text-[10px] leading-relaxed text-[#f4e2b4] sm:text-base">{EXPLICA[motivo]}</p>
+                      {/* a faixa que caiu, desenhada: o que aconteceu e o jeito certo */}
+                      <div style={{ width: 'min(64%, 46rem)' }}>
+                        <Dica quem={FAIXAS[k]!} motivo={motivo} />
+                      </div>
+                    </>
+                  );
+                })()}
                 <button
                   type="button"
                   autoFocus
                   onClick={() => {
+                    if (!podeDeNovo.current) return;
                     setJogo(novoJogo());
                     acionar('cassius', false);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent"
+                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-8 sm:py-4 sm:text-base"
                 >
                   TENTAR DE NOVO
                 </button>
@@ -574,7 +707,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
                 {h === 'cassius' && jogo.cansado && <span className="absolute inset-0 bg-[#ff5a4a33]" />}
                 <Icone nome={ICONE[h]} className="w-5 sm:w-7" />
                 {ACAO[h]}
-                {!toque && <span className="text-[7px] opacity-70">{TECLAS[h][0]!.toUpperCase()}</span>}
+                {!toque && <span className="text-[9px] opacity-70">{TECLAS[h][0]!.toUpperCase()}</span>}
               </button>
             ) : null,
           )}

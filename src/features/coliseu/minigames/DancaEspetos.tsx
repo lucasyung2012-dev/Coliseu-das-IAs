@@ -15,12 +15,21 @@ import { usePausado } from '../Pausa';
  * Pulos de uma placa por vez: setas (aqui elas fazem falta: é um tabuleiro), teclado ou tocar
  * na placa vizinha. Lógica em game/historia/minigames/armadilhas.ts.
  */
-const TECLAS: Record<string, Direcao> = { arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir', arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo' };
+const TECLAS: Record<string, Direcao> = {
+  arrowleft: 'esq',
+  a: 'esq',
+  arrowright: 'dir',
+  d: 'dir',
+  arrowup: 'cima',
+  w: 'cima',
+  arrowdown: 'baixo',
+  s: 'baixo',
+};
 // o piso na tela (em %)
-const PISO_ESQ = 6;
-const PISO_LARG = 62;
-const PISO_TOPO = 36;
-const PISO_ALT = 58;
+const PISO_ESQ = 4;
+const PISO_LARG = 64;
+const PISO_TOPO = 26;
+const PISO_ALT = 68;
 const cx = (c: number) => PISO_ESQ + ((c + 0.5) / COLS) * PISO_LARG;
 const cy = (r: number) => PISO_TOPO + ((r + 0.5) / LINHAS) * PISO_ALT;
 
@@ -28,9 +37,61 @@ function MiniPiso({ p, className }: { p: string; className?: string }) {
   return (
     <div className={`grid grid-cols-4 gap-[2px] ${className ?? ''}`}>
       {Array.from({ length: COLS * LINHAS }, (_, k) => (
-        <span key={k} className="block aspect-square" style={{ background: p[k] === 'X' ? '#ff4a3a' : '#5a5a64', boxShadow: p[k] === 'X' ? undefined : 'inset 0 0 0 2px #f4e2b4' }} />
+        <span
+          key={k}
+          className="block aspect-square"
+          style={{
+            background: p[k] === 'X' ? '#ff4a3a' : '#5a5a64',
+            boxShadow: p[k] === 'X' ? undefined : 'inset 0 0 0 2px #f4e2b4',
+          }}
+        />
       ))}
     </div>
+  );
+}
+
+/** A seta de pixel da placa do arauto: aponta para o piso (é ali que essa onda vai cair). */
+function SetaPlaca({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 8 7" className={className} shapeRendering="crispEdges" aria-hidden>
+      <rect x={3} y={2} width={5} height={3} fill="#f2c14e" />
+      <rect x={2} y={1} width={1} height={5} fill="#f2c14e" />
+      <rect x={1} y={2} width={1} height={3} fill="#f2c14e" />
+      <rect x={0} y={3} width={1} height={1} fill="#f2c14e" />
+      <rect x={3} y={0} width={1} height={7} fill="#f2c14e" />
+      <rect x={3} y={5} width={5} height={1} fill="#8a6a3a" />
+    </svg>
+  );
+}
+
+/** A dica da derrota por pulo: com os espetos em pé, espere na placa livre (não pule neles). */
+function DicaEspera() {
+  return (
+    <svg viewBox="0 0 54 24" className="w-52 sm:w-64 lg:w-80" shapeRendering="crispEdges" aria-hidden>
+      {/* a placa livre, com você */}
+      <rect x={0} y={12} width={18} height={10} fill="#54545e" />
+      <rect x={0} y={12} width={18} height={1} fill="#74747e" />
+      <rect x={7} y={4} width={4} height={8} fill="#d8dce4" />
+      <rect x={7} y={2} width={4} height={2} fill="#ff8a4a" />
+      {/* o pulo cortado */}
+      <rect x={21} y={8} width={2} height={2} fill="#f2c14e" />
+      <rect x={25} y={6} width={2} height={2} fill="#f2c14e" />
+      <rect x={29} y={8} width={2} height={2} fill="#f2c14e" />
+      {[0, 1, 2, 3, 4, 5].map((d) => (
+        <g key={d}>
+          <rect x={23 + d} y={3 + d} width={1} height={1} fill="#ff4a3a" />
+          <rect x={28 - d} y={3 + d} width={1} height={1} fill="#ff4a3a" />
+        </g>
+      ))}
+      {/* a placa com os espetos em pé */}
+      <rect x={36} y={12} width={18} height={10} fill="#4a1212" />
+      {[38, 42, 46, 50].map((x) => (
+        <g key={x}>
+          <rect x={x + 1} y={3} width={1} height={10} fill="#f0f0f8" />
+          <rect x={x} y={7} width={3} height={6} fill="#b8b8c4" />
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -51,7 +112,7 @@ function EspetoPixel() {
 function DicaPlaca() {
   const p = 'XXX..XXXXXXX';
   return (
-    <svg viewBox="0 0 64 26" className="w-48 sm:w-56" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 64 26" className="w-52 sm:w-64 lg:w-80" shapeRendering="crispEdges" aria-hidden>
       {/* a placa do arauto */}
       <rect x={0} y={2} width={24} height={20} fill="#f4e2b4" />
       <rect x={0} y={2} width={24} height={1} fill="#8a6a3a" />
@@ -77,6 +138,8 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const pedido = useRef<Direcao>(null);
+  // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
+  const perdeuEm = useRef(0);
   const pausado = usePausado();
 
   useEffect(() => {
@@ -120,6 +183,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
       }
       if (novo.fim === 'perdeu') {
         tocar('derrota');
+        perdeuEm.current = performance.now();
         setEtapa('perdeu');
         return;
       }
@@ -164,24 +228,36 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          ONDA {Math.min(ondasFeitas(j) + 1, total)}/{total}
-        </p>
-        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de 3`}>
-          {[0, 1, 2].map((k) => (
-            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+            ONDA {Math.min(ondasFeitas(j) + 1, total)}/{total}
+          </p>
+          <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de 3`}>
+            {[0, 1, 2].map((k) => (
+              <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
           <div className="absolute inset-0 z-[5] overflow-hidden">
             {/* o piso: placas de ferro furadas na areia */}
-            <div className="absolute rounded-sm" style={{ left: `${PISO_ESQ - 2}%`, top: `${PISO_TOPO - 2}%`, width: `${PISO_LARG + 4}%`, height: `${PISO_ALT + 4}%`, background: '#c8a46a', boxShadow: 'inset 0 0 0 3px #8a6a3a' }} />
+            <div
+              className="absolute rounded-sm"
+              style={{
+                left: `${PISO_ESQ - 2}%`,
+                top: `${PISO_TOPO - 2}%`,
+                width: `${PISO_LARG + 4}%`,
+                height: `${PISO_ALT + 4}%`,
+                background: '#c8a46a',
+                boxShadow: 'inset 0 0 0 3px #8a6a3a',
+              }}
+            />
             {Array.from({ length: LINHAS }, (_, r) =>
               Array.from({ length: COLS }, (_, c) => {
                 const x = temEspeto(onda.p, c, r);
@@ -215,7 +291,13 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                     }}
                   >
                     {/* os furos: quadrados de pixel que nunca esticam (o SVG mantém a proporção) */}
-                    <svg viewBox="0 0 30 20" preserveAspectRatio="xMidYMid meet" className={`absolute inset-[12%] h-[76%] w-[76%] ${vermelho ? 'furo-alerta' : ''}`} shapeRendering="crispEdges" aria-hidden>
+                    <svg
+                      viewBox="0 0 30 20"
+                      preserveAspectRatio="xMidYMid meet"
+                      className={`absolute inset-[12%] h-[76%] w-[76%] ${vermelho ? 'furo-alerta' : ''}`}
+                      shapeRendering="crispEdges"
+                      aria-hidden
+                    >
                       {Array.from({ length: 6 }, (_, f) => {
                         const fx = 3 + (f % 3) * 9;
                         const fy = 3 + Math.floor(f / 3) * 9;
@@ -241,7 +323,17 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
               Array.from({ length: LINHAS }, (_, r) =>
                 Array.from({ length: COLS }, (_, c) =>
                   temEspeto(onda.p, c, r) ? (
-                    <div key={`e${c}${r}`} className="espetos-sobem pointer-events-none absolute flex -translate-x-1/2 items-end justify-around" style={{ left: `${cx(c)}%`, top: `${cy(r) - (PISO_ALT / LINHAS) * 0.75}%`, width: `${(PISO_LARG / COLS) * 0.8}%`, height: `${(PISO_ALT / LINHAS) * 0.95}%`, zIndex: 10 + r * 2 }}>
+                    <div
+                      key={`e${c}${r}`}
+                      className="espetos-sobem pointer-events-none absolute flex -translate-x-1/2 items-end justify-around"
+                      style={{
+                        left: `${cx(c)}%`,
+                        top: `${cy(r) - (PISO_ALT / LINHAS) * 0.75}%`,
+                        width: `${(PISO_LARG / COLS) * 0.8}%`,
+                        height: `${(PISO_ALT / LINHAS) * 0.95}%`,
+                        zIndex: 10 + r * 2,
+                      }}
+                    >
                       {Array.from({ length: 5 }, (_, f) => (
                         <span key={f} className="block w-[15%]" style={{ height: f % 2 ? '80%' : '100%' }}>
                           <EspetoPixel />
@@ -255,7 +347,14 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             <div
               data-pos={`${j.c},${j.r}`}
               className="pointer-events-none absolute -translate-x-1/2"
-              style={{ left: `${cx(hc)}%`, top: `${cy(hr) - arco - (ai ? dorPulo * 9 : 0)}%`, width: '9%', minWidth: '2.4rem', transform: 'translate(-50%, -88%)', zIndex: 11 + Math.round(hr) * 2 }}
+              style={{
+                left: `${cx(hc)}%`,
+                top: `${cy(hr) - arco - (ai ? dorPulo * 9 : 0)}%`,
+                width: '9%',
+                minWidth: '2.4rem',
+                transform: 'translate(-50%, -88%)',
+                zIndex: 11 + Math.round(hr) * 2,
+              }}
               aria-hidden
             >
               <div
@@ -274,13 +373,25 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                 </span>
               )}
             </div>
-            {/* o arauto, no canto da plateia, mostra a próxima onda */}
-            <div className="pointer-events-none absolute right-[2%] top-[4%] flex items-end gap-1" aria-hidden>
-              <div className={`flex flex-col items-center gap-0.5 border-[3px] bg-[#f4e2b4] p-1 sm:p-1.5 ${placaNova ? 'border-[#ffe08a] shadow-[0_0_0_3px_#ff4a3a]' : 'border-[#8a6a3a]'}`}>
-                <span className="font-pixel text-[9px] text-black">{prox ? 'DEPOIS' : 'FIM'}</span>
-                {prox ? <MiniPiso p={prox.p} className="w-16 sm:w-24" /> : <Icone nome="trofeu" className="w-10 sm:w-14" />}
+            {/* o arauto, do lado do piso, levanta a placa com a PRÓXIMA onda (a seta aponta para o piso) */}
+            <div
+              className="pointer-events-none absolute flex flex-col items-center"
+              style={{
+                left: `${PISO_ESQ + PISO_LARG + 2.5}%`,
+                right: '1.5%',
+                top: '11%',
+              }}
+              aria-hidden
+            >
+              <div className="flex w-full items-center gap-[4%]">
+                <SetaPlaca className={`w-[16%] shrink-0 ${placaNova ? 'furo-alerta' : ''}`} />
+                <div className={`flex-1 border-[3px] bg-[#f4e2b4] p-[4%] ${placaNova ? 'border-[#ffe08a] shadow-[0_0_0_3px_#ff4a3a]' : 'border-[#8a6a3a]'}`}>
+                  {prox ? <MiniPiso p={prox.p} className="w-full" /> : <Icone nome="trofeu" className="mx-auto w-1/2" />}
+                </div>
               </div>
-              <div className="w-[2.6rem] sm:w-20">
+              {/* o cabo da placa e o arauto segurando */}
+              <span className="ml-[20%] block h-2 w-[4%] min-w-[4px] bg-[#6a4020]" />
+              <div className="ml-[20%] w-[28%] max-w-[6.5rem]">
                 <Retrato quem="arauto" />
               </div>
             </div>
@@ -297,13 +408,14 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             )}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a]">OS ESPETOS TE PEGARAM</p>
-                <DicaPlaca />
-                <p className="font-pixel text-[9px] text-white/85 sm:text-[10px]">OLHE A PLACA DO ARAUTO E JÁ VÁ</p>
+                <p className="font-pixel text-sm text-[#ffb84a] sm:text-base">OS ESPETOS TE PEGARAM</p>
+                {j.causa === 'pulou' ? <DicaEspera /> : <DicaPlaca />}
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px]">{j.causa === 'pulou' ? 'ESPETO EM PÉ: ESPERE ELE DESCER' : 'OLHE A PLACA DO ARAUTO E JÁ VÁ'}</p>
                 <button
                   type="button"
                   autoFocus
                   onClick={() => {
+                    if (performance.now() - perdeuEm.current < 400) return;
                     const n = novoJogo(j.trecho);
                     jogoRef.current = n;
                     pedido.current = null;
@@ -335,7 +447,14 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                   <button
                     key={`${r}${c}`}
                     type="button"
-                    aria-label={{ cima: 'Pular para trás', baixo: 'Pular para a frente', esq: 'Pular para a esquerda', dir: 'Pular para a direita' }[d]}
+                    aria-label={
+                      {
+                        cima: 'Pular para trás',
+                        baixo: 'Pular para a frente',
+                        esq: 'Pular para a esquerda',
+                        dir: 'Pular para a direita',
+                      }[d]
+                    }
                     onPointerDown={(ev) => {
                       ev.preventDefault();
                       pedir(d);

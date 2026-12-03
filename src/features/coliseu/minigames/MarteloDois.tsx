@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { BOM, ERROS, N_FRASES, escondida, novoJogo, passo, tempos, type Jogo } from '@/game/historia/minigames/forja';
+import { BOM, ERROS, N_FRASES, escondida, novoJogo, passo, tempos, type Erro, type Jogo } from '@/game/historia/minigames/forja';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -35,7 +35,13 @@ function MarteloBotao() {
 /** O rosto de quem martela agora (um recorte do retrato). */
 function Rosto({ quem, ativo, cor }: { quem: 'brutus' | 'cassius'; ativo: boolean; cor: string }) {
   return (
-    <span className="relative block h-10 w-10 shrink-0 overflow-hidden border-[3px] bg-[#1a120c] sm:h-14 sm:w-14" style={{ borderColor: ativo ? cor : '#3a2a20', opacity: ativo ? 1 : 0.45 }}>
+    <span
+      className="relative block h-10 w-10 shrink-0 overflow-hidden border-[3px] bg-[#1a120c] sm:h-14 sm:w-14"
+      style={{
+        borderColor: ativo ? cor : '#3a2a20',
+        opacity: ativo ? 1 : 0.45,
+      }}
+    >
       <span className="absolute left-1/2 top-[2%] block w-[150%] -translate-x-1/2">
         <Retrato quem={quem} espelhar={quem === 'cassius'} />
       </span>
@@ -43,20 +49,36 @@ function Rosto({ quem, ativo, cor }: { quem: 'brutus' | 'cassius'; ativo: boolea
   );
 }
 
-/** A dica da derrota: as marcas do Brutus em cima, as suas embaixo, uma em cada. */
-function DicaRitmo() {
+/** A dica da derrota: as marcas do Brutus em cima, as suas embaixo; em vermelho, o que deu errado. */
+function DicaRitmo({ erro }: { erro: Erro }) {
   const marcas = [2, 10, 14, 22];
   return (
-    <svg viewBox="0 0 30 18" className="w-44 sm:w-52" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 30 18" className="w-52 sm:w-64 lg:w-96" shapeRendering="crispEdges" aria-hidden>
       <rect x={0} y={0} width={30} height={7} fill="#2a1a10" />
       <rect x={0} y={10} width={30} height={7} fill="#2a1a10" />
-      {marcas.map((x) => (
-        <g key={x}>
-          <rect x={x} y={2} width={3} height={3} fill="#ff8a3a" />
-          <rect x={x} y={12} width={3} height={3} fill="#9fe8a0" />
-          <rect x={x + 1} y={7} width={1} height={3} fill="#f4e2b4" opacity={0.5} />
-        </g>
-      ))}
+      {marcas.map((x, k) => {
+        // fora do tempo: a terceira martelada caiu atrasada; faltando: a terceira não veio
+        const ruim = k === 2 && (erro === 'tempo' || erro === 'menos');
+        const dx = ruim && erro === 'tempo' ? 3 : 0;
+        return (
+          <g key={x}>
+            <rect x={x} y={2} width={3} height={3} fill="#ff8a3a" />
+            {ruim && erro === 'menos' ? (
+              <g>
+                <rect x={x} y={12} width={3} height={1} fill="#ff5a4a" />
+                <rect x={x} y={14} width={3} height={1} fill="#ff5a4a" />
+                <rect x={x} y={13} width={1} height={1} fill="#ff5a4a" />
+                <rect x={x + 2} y={13} width={1} height={1} fill="#ff5a4a" />
+              </g>
+            ) : (
+              <rect x={x + dx} y={12} width={3} height={3} fill={ruim ? '#ff5a4a' : '#9fe8a0'} />
+            )}
+            <rect x={x + 1} y={7} width={1} height={3} fill="#f4e2b4" opacity={0.5} />
+          </g>
+        );
+      })}
+      {/* a mais: uma martelada onde o Brutus não bateu */}
+      {erro === 'mais' && <rect x={6} y={12} width={3} height={3} fill="#ff5a4a" />}
     </svg>
   );
 }
@@ -65,6 +87,8 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const martelou = useRef(false);
+  // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
+  const perdeuEm = useRef(0);
   const pausado = usePausado();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
@@ -107,6 +131,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
       }
       if (novo.fim === 'perdeu') {
         tocar('derrota');
+        perdeuEm.current = performance.now();
         setEtapa('perdeu');
         return;
       }
@@ -148,19 +173,21 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px]">
-          MARTELO A DOIS - RETAS {j.retas}/{N_FRASES}
-        </p>
-        <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Calor do ferro: ${ERROS - j.erros} de ${ERROS}`}>
-          <span className="mr-1 font-pixel text-[9px] text-[#f4e2b4]">CALOR</span>
-          {Array.from({ length: ERROS }, (_, k) => (
-            <span key={k} className={k < ERROS - j.erros ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="fogo" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px]">
+            MARTELO A DOIS - RETAS {j.retas}/{N_FRASES}
+          </p>
+          <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Calor do ferro: ${ERROS - j.erros} de ${ERROS}`}>
+            <span className="mr-1 font-pixel text-[9px] text-[#f4e2b4]">CALOR</span>
+            {Array.from({ length: ERROS }, (_, k) => (
+              <span key={k} className={k < ERROS - j.erros ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="fogo" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={brutusBate || euBato ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
@@ -172,12 +199,13 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                   <Rosto quem={naVez || contagem ? 'cassius' : 'brutus'} ativo={!certo && !torto} cor={naVez || contagem ? '#9fe8a0' : '#ffb84a'} />
                   <div
                     className="relative h-10 flex-1 border-[3px] bg-black/80 sm:h-14"
-                    style={{ borderColor: certo ? '#6ad86a' : torto ? '#ff5a4a' : naVez ? '#9fe8a0' : '#8a5a2a' }}
+                    style={{
+                      borderColor: certo ? '#6ad86a' : torto ? '#ff5a4a' : naVez ? '#9fe8a0' : '#8a5a2a',
+                    }}
                     aria-label={naVez ? 'Sua vez' : 'Vez do Brutus'}
                   >
-                    {Array.from({ length: Math.ceil(largura) + 1 }, (_, b) => (
-                      <span key={b} className="absolute inset-y-1 w-[2px] bg-white/15" style={{ left: `${(b / largura) * 100}%` }} />
-                    ))}
+                    {!(naVez && esconde) &&
+                      Array.from({ length: Math.ceil(largura) + 1 }, (_, b) => <span key={b} className="absolute inset-y-1 w-[2px] bg-white/15" style={{ left: `${(b / largura) * 100}%` }} />)}
                     {frase.map((b, k) => {
                       const ouvida = k < j.tocadas;
                       const mostrada = naVez ? !esconde : ouvida;
@@ -186,22 +214,50 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                         <span
                           key={k}
                           className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 border-[3px] sm:h-6 sm:w-6"
-                          style={{ left: `${((b + 0.5) / largura) * 100}%`, borderColor: naVez ? '#ffe08a' : '#ffb84a', background: mostrada && !naVez ? '#ff8a3a' : 'transparent', opacity: mostrada ? 1 : 0.12 }}
+                          style={{
+                            left: `${((b + 0.5) / largura) * 100}%`,
+                            borderColor: naVez ? '#ffe08a' : '#ffb84a',
+                            background: mostrada && !naVez ? '#ff8a3a' : 'transparent',
+                            opacity: mostrada ? 1 : 0.12,
+                          }}
                         />
                       );
                     })}
                     {naVez &&
+                      !esconde &&
                       j.batidas.map((t, k) => {
                         const b = (t - tp.vez) / BATIDA;
                         const perto = tp.suas.some((x) => Math.abs(x - t) <= BOM);
-                        return <span key={`b${k}`} className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 sm:h-3.5 sm:w-3.5" style={{ left: `${((b + 0.5) / largura) * 100}%`, background: perto ? '#9fe8a0' : '#ff5a4a' }} />;
+                        return (
+                          <span
+                            key={`b${k}`}
+                            className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 sm:h-3.5 sm:w-3.5"
+                            style={{
+                              left: `${((b + 0.5) / largura) * 100}%`,
+                              background: perto ? '#9fe8a0' : '#ff5a4a',
+                            }}
+                          />
+                        );
                       })}
-                    {linhaVisivel && <span className="absolute inset-y-0 w-[3px] bg-white/90" style={{ left: `${((batidaAgora + 0.5) / largura) * 100}%` }} />}
+                    {linhaVisivel && !(naVez && esconde) && (
+                      <span
+                        className="absolute inset-y-0 w-[3px] bg-white/90"
+                        style={{
+                          left: `${((batidaAgora + 0.5) / largura) * 100}%`,
+                        }}
+                      />
+                    )}
                     {/* a contagem para a sua vez: pontos que acendem */}
                     {contagem > 0 && (
                       <span className="absolute inset-0 flex items-center justify-center gap-2">
                         {[2, 1].map((n) => (
-                          <span key={n} className="block h-3 w-3 sm:h-4 sm:w-4" style={{ background: contagem <= n ? '#9fe8a0' : '#ffffff22' }} />
+                          <span
+                            key={n}
+                            className="block h-3 w-3 sm:h-4 sm:w-4"
+                            style={{
+                              background: contagem <= n ? '#9fe8a0' : '#ffffff22',
+                            }}
+                          />
                         ))}
                       </span>
                     )}
@@ -221,7 +277,10 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
               <CenaPx
                 vb="12 4 106 43"
                 className="min-h-0 shrink"
-                style={{ width: `min(${toque ? '100cqw - 19rem' : '100cqw - 2rem'}, (100cqh - 5.5rem) * 2.465)`, maxHeight: 'calc(100cqh - 5rem)' }}
+                style={{
+                  width: `min(${toque ? '100cqw - 19rem' : '100cqw - 2rem'}, (100cqh - 5.5rem) * 2.465)`,
+                  maxHeight: 'calc(100cqh - 5rem)',
+                }}
               >
                 {/* o brilho da forja no chão */}
                 <rect x="12" y="45" width="106" height="2" fill="#1a0e08" opacity="0.6" />
@@ -262,9 +321,12 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo="O FERRO ESFRIOU"
-                desenho={<DicaRitmo />}
-                linha={j.ultimo && j.ultimo.sobra > 0 ? 'MARTELADA A MAIS: SÓ ONDE O BRUTUS BATEU' : 'FALTOU MARTELADA: UMA EM CADA MARCA'}
+                desenho={<DicaRitmo erro={j.ultimo?.erro ?? 'menos'} />}
+                linha={
+                  j.ultimo?.erro === 'mais' ? 'MARTELADA A MAIS: SÓ ONDE O BRUTUS BATEU' : j.ultimo?.erro === 'tempo' ? 'FORA DO TEMPO: NO RITMO DO BRUTUS' : 'FALTOU MARTELADA: UMA EM CADA MARCA'
+                }
                 onDeNovo={() => {
+                  if (performance.now() - perdeuEm.current < 400) return;
                   const n = novoJogo();
                   jogoRef.current = n;
                   setJogo(n);
@@ -282,7 +344,11 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
             type="button"
             aria-label="Martelar"
             className="controle-toque flex select-none flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#ffb84a] bg-black/55 px-5 font-pixel text-[10px] text-[#ffb84a] active:bg-[#c8962a]/40"
-            style={{ touchAction: 'none', minHeight: '4.5rem', minWidth: '7.5rem' }}
+            style={{
+              touchAction: 'none',
+              minHeight: '4.5rem',
+              minWidth: '7.5rem',
+            }}
             onPointerDown={(ev) => {
               ev.preventDefault();
               ev.stopPropagation();
@@ -326,5 +392,17 @@ const COURACA = [
   '...KddddddddddddddK...',
   '....KKKKKKKKKKKKKK....',
 ];
-const COURACA_QUENTE = { K: '#5a1a08', O: '#ff8a3a', h: '#ffd08a', L: '#ffb84a', d: '#d0501a' };
-const COURACA_FRIA = { K: '#2a2a36', O: '#c8ccd8', h: '#ffffff', L: '#eef0f6', d: '#8a8e9c' };
+const COURACA_QUENTE = {
+  K: '#5a1a08',
+  O: '#ff8a3a',
+  h: '#ffd08a',
+  L: '#ffb84a',
+  d: '#d0501a',
+};
+const COURACA_FRIA = {
+  K: '#2a2a36',
+  O: '#c8ccd8',
+  h: '#ffffff',
+  L: '#eef0f6',
+  d: '#8a8e9c',
+};

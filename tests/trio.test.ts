@@ -51,3 +51,55 @@ describe('A muralha de palha', () => {
     expect(j.muros[0]).toBe(0);
   });
 });
+
+describe('A muralha de palha: gente de verdade', () => {
+  /** Um jogador humano: vê com 0,5 s de atraso, erra um pouco o tempo, e lê as dicas (o X, os olhinhos, o fôlego). */
+  function humano(semente: number) {
+    let j = novoJogo(semente);
+    let rnd = semente * 7919;
+    const r = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    const fila: { t: number; ent: Partial<Entrada> }[] = [];
+    let soltaEm = -1;
+    let armar = -9;
+    let clarear = -9;
+    for (let k = 0; k < 30 * 150 && !j.fim; k++) {
+      const visto = j; // decide agora, a mão chega 0,5 s depois (com erro)
+      const bs = (f: number) => visto.bonecos.filter((b) => b.faixa === f);
+      // Cassius: o boneco encostando no escudo, segura até cair (soltando um pouco depois)
+      // (aperta quando ele está chegando; solta uns 0,5 s depois de ver ele cair)
+      const encostando = bs(0).some((b) => b.x <= 18 + b.vel * (0.15 + r() * 0.2));
+      if (encostando && !visto.cansado) soltaEm = visto.t + 0.4 + r() * 0.2;
+      // Octavius: prevê quando o boneco vai estar no meio do X
+      if (visto.t > armar + 0.5) {
+        const b = bs(1).find((b) => b.x > 36 && (b.x - 36) / b.vel < 1.2);
+        if (b && visto.t >= visto.armadilhaPronta - 0.4) {
+          armar = visto.t + (b.x - 36) / b.vel + (r() - 0.5) * 0.24;
+          fila.push({ t: Math.max(visto.t + 0.5, armar), ent: { armadilha: true } });
+        }
+      }
+      // Helios: quando os olhinhos passam do meio, acende (depois de reagir)
+      if (visto.t > clarear + 0.6 && visto.t >= visto.claraoPronto - 0.5 && bs(2).some((b) => b.x < 53 && b.x > 24)) {
+        clarear = visto.t + 0.5 + r() * 0.2;
+        fila.push({ t: clarear, ent: { clarao: true } });
+      }
+      const ent: Entrada = { escudo: j.t < soltaEm, armadilha: false, clarao: false };
+      while (fila.length && fila[0]!.t <= j.t) Object.assign(ent, fila.shift()!.ent);
+      fila.sort((a, b) => a.t - b.t);
+      j = passo(j, ent, DT);
+    }
+    return j;
+  }
+  it('um jogador atento (reação de 0,5 s, errinhos) ganha na maioria das muralhas', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 20; s++) if (humano(s).fim === "ganhou") ganhou++;
+    expect(ganhou).toBeGreaterThanOrEqual(15);
+  });
+  it('quando perde, diz por quê (segurar sempre: o braço cansou)', () => {
+    let j = novoJogo(3);
+    for (let k = 0; k < 30 * 120 && !j.fim; k++) j = passo(j, { ...todos(j), escudo: true }, DT);
+    expect(j.causa).toEqual({ faixa: 0, motivo: 'cansou' });
+    j = novoJogo(3);
+    for (let k = 0; k < 30 * 120 && !j.fim; k++) j = passo(j, { ...todos(j), clarao: false }, DT);
+    expect(j.causa).toEqual({ faixa: 2, motivo: 'escuro' });
+  });
+});

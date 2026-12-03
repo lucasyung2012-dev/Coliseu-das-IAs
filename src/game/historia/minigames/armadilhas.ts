@@ -4,9 +4,11 @@
  * sobem nelas. Você pula de placa em placa (uma por vez) para uma que não acendeu.
  * O ARAUTO, no canto da plateia, levanta uma plaquinha com o desenho da PRÓXIMA onda.
  * Rodada 2 (03/12/2026): a placa do arauto passou a ser NECESSÁRIA. No último trecho o chão acende
- * tarde demais para quem só reage ao vermelho (0,35 s) e a placa livre fica a 2 ou 3 pulos de onde
+ * tarde demais para quem só reage ao vermelho (0,4 s) e a placa livre fica a 2 ou 3 pulos de onde
  * você está; quem leu a placa já foi andando na pausa. No meio, a VARREDURA: a fileira livre anda
  * uma coluna por onda, quase sem pausa. Cada tentativa sorteia (e espelha) as ondas de novo.
+ * Rodada 3: o final dá 1 s de pausa para quem leu a placa ir andando (um jogador de verdade chega);
+ * `causa` diz se o último espeto pegou quem ficou parado ou quem pulou neles já em pé.
  * Perdeu = recomeça no trecho em que estava.
  */
 
@@ -132,13 +134,16 @@ export interface Jogo {
   pulo: { de: [number, number]; t: number } | null;
   vidas: number;
   machucou: number; // quando levou o último espeto
+  ultimoPulo: number; // quando pulou pela última vez
+  /** O último espeto: ficou parado na placa acesa, ou pulou nos espetos já em pé. */
+  causa: 'parado' | 'pulou' | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
 /** `trecho`: de onde começa (TENTAR DE NOVO volta para o começo do trecho em que perdeu). */
 export function novoJogo(trecho = 0, semente = Math.floor(Math.random() * 1e6)): Jogo {
-  return { t: 0, trechos: montarTrechos(semente), trecho, onda: 0, fase: 'espera', faseT: 0, c: 1, r: 1, pulo: null, vidas: 3, machucou: -9, avisos: [], fim: null };
+  return { t: 0, trechos: montarTrechos(semente), trecho, onda: 0, fase: 'espera', faseT: 0, c: 1, r: 1, pulo: null, vidas: 3, machucou: -9, ultimoPulo: -9, causa: null, avisos: [], fim: null };
 }
 
 export const ondaAtual = (j: Jogo) => j.trechos[j.trecho]!.ondas[j.onda]!;
@@ -168,6 +173,7 @@ export function passo(j0: Jogo, dir: Direcao, dt: number): Jogo {
     const r = j.r + dr;
     if (c >= 0 && c < COLS && r >= 0 && r < LINHAS) {
       j.pulo = { de: [j.c, j.r], t: j.t };
+      j.ultimoPulo = j.t;
       j.c = c;
       j.r = r;
       avisar('pulo');
@@ -207,6 +213,7 @@ export function passo(j0: Jogo, dir: Direcao, dt: number): Jogo {
   // os espetos em pé machucam quem está (ou cai) na placa
   if (j.fase === 'sobe' && temEspeto(ondaAtual(j).p, j.c, j.r) && j.t - j.machucou >= INVULNERAVEL) {
     j.machucou = j.t;
+    j.causa = j.ultimoPulo > j.faseT ? 'pulou' : 'parado';
     j.vidas--;
     avisar('ai');
     if (j.vidas <= 0) {

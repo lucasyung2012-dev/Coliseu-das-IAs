@@ -17,7 +17,7 @@ export const ALCANCE_MAX = 100;
 export const CARGA = 1.3; // segundos de 0 a 100%
 export const LARGURA = { pequeno: 11, grande: 17 };
 /** Só o meio do casco conta: a bala tem que cair a menos de MIOLO * largura do centro. */
-export const MIOLO = 0.4;
+export const MIOLO = 0.36;
 /** Onde os navios deles andam (vão e voltam): sempre inteiros na tela. */
 export const X_MIN = 32;
 export const X_MAX = 90;
@@ -27,7 +27,7 @@ export const AVISO_MIN = 1.15;
 /** A segunda bala da galera grande. */
 export const RAJADA = 0.6;
 export const RECARGA = 1.5;
-export const BALAS = 16;
+export const BALAS = 15;
 export const PARADA = 2.4;
 export const CASCO = 4;
 export const META = 5;

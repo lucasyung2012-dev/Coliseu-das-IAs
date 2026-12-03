@@ -5,9 +5,10 @@
  *    (porto) ou o TUM (hipogeu). Esses barulhos vêm numa faixa que você vê chegando.
  *  - A manivela tem EMBALO: soltou, ela ainda gira um pouco (e range). Solte antes de o barulho acabar.
  *  - Com o guarda perto (porto) ou o olho aberto (hipogeu), nem o barulho cobre: pare.
- *  - A ENGRENAGEM ESQUENTA girando e esfria parada. No topo, dá um ESTALO que nem a onda cobre. As
- *    ondas vêm mais seguidas do que ela aguenta: é preciso DEIXAR PASSAR umas (de preferência as
- *    pequenas) para esfriar e guardar o calor para as grandes.
+ *  - A ENGRENAGEM ESQUENTA girando e esfria parada. No topo, dá um ESTALO que nem a onda cobre. Uma
+ *    onda grande dura mais do que ela aguenta (rodada 4: a decisão é OLHAR A CHAMA e soltar antes do
+ *    fim da onda quando ela pisca; nas ondas duplas, o calor da primeira passa para a segunda).
+ *  - Cap. 1 do Octavius (cedo): tudo generoso; o barulho do porto esvazia aos poucos.
  *  - Ondas FALSAS (um respingo que não chega ao cais) só enganam quem olha a água e não a faixa.
  *  - O padrão é sorteado a cada tentativa (semente opcional para os testes).
  */
@@ -24,17 +25,21 @@ export interface Padrao {
   falsas: number[];
 }
 
-export const VEL_MAX = 680; // graus por segundo
-export const ACELERA = 2800;
-export const FREIA = 1750; // o embalo: VEL_MAX / FREIA segundos para parar
-export const RANGE = 0.62; // barulho por segundo girando sem cobertura
-export const RANGE_VIGIA = 1.4; // girando com o vigia perto
-export const ESVAZIA = 0.02;
-export const ESQUENTA = 0.85; // calor da engrenagem por segundo girando
-export const ESFRIA = 0.42;
-export const ESTALO = 0.5; // barulho de um estalo (nem a onda cobre)
+export const VEL_MAX = 330; // graus por segundo (quase uma volta por segundo)
+export const ACELERA = 1400;
+export const FREIA = 940; // o embalo: VEL_MAX / FREIA segundos para parar (~0,35 s)
+export const RANGE = 0.5; // barulho por segundo girando sem cobertura
+export const RANGE_VIGIA = 1.0; // girando com o vigia perto
+export const ESVAZIA = 0.025; // o porto esquece um rangido aos poucos
+export const ESQUENTA = 0.6; // calor da engrenagem por segundo girando (1,7 s seguidos: estala)
+export const ESFRIA = 0.6;
+export const ESTALO = 0.6;
+/** quanto a corrente escorrega de volta quando a engrenagem trava (graus) */
+export const DESLIZE = 300; // barulho de um estalo (nem a onda cobre)
+/** a chama pisca a partir daqui (hora de soltar) */
+export const CALOR_ALERTA = 0.6;
 /** quanto tempo antes o vigia dá sinal (passos, a luz da lanterna; o olho tremendo) */
-export const AVISO_VIGIA = 2.6;
+export const AVISO_VIGIA = 3.4;
 
 /** Sorteio com semente (mulberry32). */
 export function sorteio(semente: number) {
@@ -58,19 +63,18 @@ export function gerar(variante: Variante, semente: number): Padrao {
   for (let k = 0; t < 150; k++) {
     const aperta = Math.min(1, k / 14); // vai ficando mais apertado
     if (variante === 'onda') {
-      const tipo = r();
-      // grande (vale a pena), média, ou pequena (quase não paga o embalo: melhor deixar passar)
-      const dura = tipo < 0.34 ? entre(1.7, 2.2) : tipo < 0.72 ? entre(1.1, 1.4) : entre(0.6, 0.8);
-      if (k >= 3 && r() < 0.25) {
-        // a onda dupla: duas batidas com um vão curto entre elas
-        cobre.push({ ini: t, fim: t + 0.9 }, { ini: t + 1.4, fim: t + 2.3 });
-        t += 2.3;
+      // grande (dá para girar quase tudo, mas a engrenagem esquenta: olhe a chama) ou média
+      const dura = r() < 0.55 ? entre(2.0, 2.6) : entre(1.1, 1.5);
+      if (k >= 4 && r() < 0.3) {
+        // a onda dupla: duas batidas com um vão curto entre elas (o calor de uma passa para a outra)
+        cobre.push({ ini: t, fim: t + 1.2 }, { ini: t + 1.8, fim: t + 3.0 });
+        t += 3.0;
       } else {
         cobre.push({ ini: t, fim: t + dura });
         t += dura;
       }
-      const vao = entre(1.0, 1.9) - aperta * 0.3;
-      if (k >= 2 && vao > 1.2 && r() < 0.6) falsas.push(t + vao * entre(0.4, 0.6));
+      const vao = entre(1.3, 2.2) - aperta * 0.3;
+      if (k >= 2 && vao > 1.3 && r() < 0.6) falsas.push(t + vao * entre(0.4, 0.6));
       t += vao;
     } else {
       // o TUM: batida que vai acelerando, com tropeços (às vezes um TUM-TUM)
@@ -86,7 +90,8 @@ export function gerar(variante: Variante, semente: number): Padrao {
       t += vao;
     }
   }
-  for (let v = entre(6.5, 9); v < t; v += entre(9, 13)) vigia.push({ ini: v, fim: v + entre(2.8, 3.8) });
+  for (let v = variante === 'onda' ? entre(9, 11) : entre(6.5, 9); v < t; v += variante === 'onda' ? entre(10, 14) : entre(9, 13))
+    vigia.push({ ini: v, fim: v + entre(2.6, 3.4) });
   // a falsa nunca cai dentro de um barulho de verdade nem com o vigia
   return { cobre, vigia, falsas: falsas.filter((f) => !dentro(cobre, f) && !dentro(vigia, f)) };
 }
@@ -170,9 +175,12 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
   } else j.barulho = Math.max(0, j.barulho - ESVAZIA * dt);
 
   // a engrenagem esquenta girando e esfria parada; no topo, estala (nem a onda cobre)
-  j.calor = j.vel > 5 ? j.calor + ESQUENTA * dt : Math.max(0, j.calor - ESFRIA * dt);
+  j.calor = j.vel > 5 ? j.calor + ESQUENTA * (j.vel / VEL_MAX) * dt : Math.max(0, j.calor - ESFRIA * dt);
   if (j.calor >= 1) {
-    j.calor = 0.6;
+    // TRAVA: estala, a corrente escorrega um pouco de volta e a manivela para no tranco
+    j.calor = 0.75;
+    j.ang = Math.max(0, j.ang - DESLIZE);
+    j.vel = 0;
     j.barulho += ESTALO;
     j.culpa.estalo += ESTALO;
     avisar('estalo');

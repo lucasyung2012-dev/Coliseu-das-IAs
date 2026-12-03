@@ -77,10 +77,10 @@ describe('A Dança dos Espetos', () => {
     expect(ganhou).toBeGreaterThanOrEqual(16);
   });
 
-  it('quem só reage ao chão vermelho (mesmo em 0,2 s) leva espeto no final e quase sempre perde', () => {
+  it('quem só reage ao chão vermelho (mesmo em 0,3 s) leva espeto no final e quase sempre perde', () => {
     let perdeu = 0;
     for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
-      const j = rodar(s, soVermelho(0.2));
+      const j = rodar(s, soVermelho(0.3));
       expect(j.vidas).toBeLessThan(3);
       if (j.fim === 'perdeu') perdeu++;
     }

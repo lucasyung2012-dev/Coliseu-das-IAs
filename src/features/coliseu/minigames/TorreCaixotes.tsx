@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ALTURA, AVISO_RONDA, VIDAS, apoio, balanco, caixoteEm, novoJogo, passo, pende, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, novoJogo, passo, pende, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -173,6 +173,8 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const mao = caixoteEm(j, x);
   const barulho = etapa === 'jogo' && j.avisos.some((a) => a.tipo === 'barulho' && j.t - a.t < 1.2);
   const caiu = j.avisos.some((a) => (a.tipo === 'desabou' || a.tipo === 'caiu-fora') && j.t - a.t < 0.5);
+  const errou = !!j.caindo;
+  const idadeErro = j.caindo ? Math.min(1, j.t - j.caindo.t) : 1;
   // a queda do caixote solto e o pulinho do Octavius para cima dele
   const q = Math.min(1, (j.t - j.soltouEm) / QUEDA);
   const caindoAgora = q < 1 && j.avisos.some((a) => a.tipo === 'soltou' && a.t === j.soltouEm);
@@ -186,18 +188,20 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          ATÉ A JANELA - {subidos(j)}/{ALTURA}
-        </p>
-        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
-          {Array.from({ length: VIDAS }, (_, k) => (
-            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+            ATÉ A JANELA - {subidos(j)}/{ALTURA}
+          </p>
+          <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
+            {Array.from({ length: VIDAS }, (_, k) => (
+              <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={caiu || barulho ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || fimJogo) && (
@@ -265,18 +269,31 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 {j.pilha.map((c, k) => {
                   const nova = caindoAgora && k === n - 1;
                   const y = nova ? CHAO + k * H + (ALT_OCT * 0.9) * (1 - q * q) : CHAO + k * H;
-                  return <Peca key={k} c={c} className="absolute" style={{ left: `calc(${sx(c.x)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }} />;
+                  // o caixote novo cai de onde estavam as mãos e escorrega até onde parou (torre torta)
+                  const cx = nova ? j.soltouDe + (c.x - j.soltouDe) * q * q : c.x;
+                  return <Peca key={k} c={c} className="absolute" style={{ left: `calc(${sx(cx)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }} />;
                 })}
                 {/* o Octavius em cima, balançando, com o próximo caixote seguro por cima da cabeça */}
-                {(etapa === 'jogo' || fimJogo) && !j.caindo && (
-                  <div className="pointer-events-none absolute" style={{ left: `calc(${sx(caindoAgora ? apoioMeio(j.pilha[n - 1]!) : x)} - ${LARG_OCT / 2}cqh)`, bottom: `${octY}cqh`, height: `${ALT_OCT}cqh`, width: `${LARG_OCT}cqh` }}>
-                    {!caindoAgora && !fimJogo && (
+                {(etapa === 'jogo' || fimJogo) && (
+                  <div
+                    className="pointer-events-none absolute origin-bottom"
+                    style={{
+                      left: `calc(${sx(caindoAgora || errou ? apoioMeio(j.pilha[n - 1]!) : x)} - ${LARG_OCT / 2}cqh)`,
+                      bottom: `${octY}cqh`,
+                      height: `${ALT_OCT}cqh`,
+                      width: `${LARG_OCT}cqh`,
+                      // depois de um erro ele cambaleia (perdeu o caixote) ou se encolhe (a luz do guarda)
+                      rotate: errou && !barulho ? `${Math.round(Math.sin(idadeErro * 22) * 9 * (1 - idadeErro))}deg` : undefined,
+                      scale: barulho && idadeErro < 1 ? '1.06 0.82' : undefined,
+                    }}
+                  >
+                    {!caindoAgora && !fimJogo && !errou && (
                       <Peca c={mao} className="absolute left-1/2 -translate-x-1/2" style={{ bottom: '94%', width: `${mao.w * UNI}cqh`, height: `${H}cqh` }} />
                     )}
                     <div className={fimJogo ? 'pulos-vitoria' : ''}>
                       <Sprite grade={OCT_ERGUE} paleta={PALETA_OCT} />
                     </div>
-                    {etapa === 'jogo' && j.soltos === 0 && !j.caindo && (
+                    {etapa === 'jogo' && j.soltos === 0 && !errou && (
                       <span className="piscar absolute left-[105%] top-[-30%] block w-[70%]" aria-hidden>
                         <Icone nome="mao" className="w-full" />
                       </span>
@@ -289,17 +306,19 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 <Peca key={`c${j.caindo!.t}-${k}`} c={c} className="pedaco-cai absolute" style={{ left: `calc(${sx(c.x)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${CHAO + (j.caindo!.de + k) * H}cqh`, height: `${H}cqh` }} />
               ))}
             </div>
-            {/* a luz do guarda passando pela porta: faixas de luz (em degraus) varrendo a cela */}
-            {r === 'luz' && etapa === 'jogo' && (
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-[75%]">
-                <span className="absolute inset-y-0 right-0 w-[34%] bg-[#ffd04a]/40" />
-                <span className="absolute inset-y-0 right-[34%] w-[33%] bg-[#ffd04a]/25" />
-                <span className="absolute inset-y-0 right-[67%] w-[33%] bg-[#ffd04a]/10" />
+            {/* a luz do guarda passando pela porta: um facho estreito, em degraus de pixel, que varre a cela */}
+            {r === 'luz' && etapa === 'jogo' && <FachoPx p={(j.t - j.rondaEm - AVISO_RONDA) / LUZ_RONDA} />}
+            {/* com a câmera lá em cima a porta sai da tela: a portinha no canto mostra a fresta (sombra e luz) */}
+            {cam > 12 && etapa === 'jogo' && (
+              <div className="pointer-events-none absolute border-[3px] border-[#4a3020] bg-[#1a120c]" style={{ right: '1.5cqw', bottom: '3cqh', width: '9cqh', height: '15cqh' }}>
+                <span className="absolute inset-x-[25%] top-[14%] h-[18%]" style={{ background: r === 'luz' ? '#ffd04a' : '#000' }} />
+                <span className="absolute inset-x-0 bottom-0 h-[10%] bg-[#ffd04a]" style={{ opacity: passosP }} />
+                {passosP > 0 && r !== 'luz' && <span className="absolute bottom-0 h-[10%] w-[22%] bg-black" style={{ left: `${(1 - passosP) * 70}%` }} />}
               </div>
             )}
             {barulho && <p className="pointer-events-none absolute inset-x-0 top-[30%] text-center font-pixel text-xs text-[#ff5a4a] [text-shadow:2px_2px_0_#000] sm:text-base">"QUE BARULHO É ESSE?!"</p>}
             {/* o medidor de equilíbrio (em pixel): para onde a torre pende */}
-            <div className="pointer-events-none absolute flex items-center gap-[1cqh] rounded bg-black/70 px-[1cqh] py-[0.6cqh]" style={{ left: 'calc(50cqw - 22cqh)', bottom: '1cqh', width: '44cqh' }}>
+            <div className="pointer-events-none absolute flex items-center gap-[1cqh] rounded bg-black/70 px-[1cqh] py-[0.6cqh]" style={{ left: '1.5cqw', top: 'max(15cqh, 3.2rem)', width: '36cqh' }}>
               <Icone nome="balanca" className="w-[5cqh] min-w-4 shrink-0" />
               <div className="relative flex h-[3cqh] min-h-2.5 flex-1">
                 {Array.from({ length: 10 }, (_, k) => (
@@ -311,21 +330,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {fimJogo && <VitoriaTreino titulo="A JANELA!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
-                titulo="A TORRE DESABOU"
-                linha="NO QUEBRADO, SOLTE NA METADE INTEIRA."
-                desenho={
-                  <div className="flex items-end gap-1" style={{ height: '30cqh' }}>
-                    <div className="flex h-full flex-col justify-end">
-                      <div className="mx-auto" style={{ width: '13cqh', height: '8.5cqh', marginLeft: '-2cqh' }}>
-                        <CaixotePx c={{ tipo: 'normal', w: 1, quebra: 0 }} />
-                      </div>
-                      <div style={{ width: '14.3cqh', height: '8.5cqh' }}>
-                        <CaixotePx c={{ tipo: 'quebrado', w: 1.1, quebra: 1 }} />
-                      </div>
-                    </div>
-                    <Icone nome="check" className="mb-[4cqh] w-[6cqh] min-w-5" />
-                  </div>
-                }
+                titulo={j.erro === 'barulho' ? 'O GUARDA OUVIU' : 'A TORRE DESABOU'}
+                linha={DICA[j.erro ?? 'fora']}
+                desenho={<DesenhoDica erro={j.erro ?? 'fora'} />}
                 onDeNovo={() => {
                   const nj = novoJogo();
                   jogoRef.current = nj;
@@ -346,4 +353,78 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
 function apoioMeio(c: Caixote) {
   const [a, b] = apoio(c);
   return (a + b) / 2;
+}
+
+const DICA: Record<NonNullable<Jogo['erro']>, string> = {
+  'fora-quebrado': 'NO QUEBRADO, SOLTE NA METADE INTEIRA.',
+  fora: 'SOLTE COM O MEIO EM CIMA DO DE BAIXO.',
+  desabou: 'TORRE TORTA: SOLTE DO LADO ALTO.',
+  barulho: 'LUZ NA PORTA: ESPERE ELA PASSAR.',
+};
+
+/** O desenho da dica, conforme o que derrubou a torre. */
+function DesenhoDica({ erro }: { erro: NonNullable<Jogo['erro']> }) {
+  const cx = (c: Pick<Caixote, 'tipo' | 'w' | 'quebra'>, dx: number) => (
+    <div style={{ width: `${c.w * 13}cqh`, height: '8.5cqh', marginLeft: `${dx}cqh` }}>
+      <CaixotePx c={c} />
+    </div>
+  );
+  if (erro === 'barulho')
+    return (
+      <div className="flex items-end gap-[3cqh]" style={{ height: '32cqh' }}>
+        <div className="relative border-4 border-[#4a3020] bg-[#1a120c]" style={{ width: '14cqh', height: '28cqh' }}>
+          <span className="absolute inset-x-[28%] top-[12%] h-[14%] bg-[#ffd04a]" />
+          <span className="absolute inset-x-0 bottom-0 h-[6%] bg-[#ffd04a]" />
+        </div>
+        <Icone nome="relogio" className="mb-[6cqh] w-[8cqh] min-w-6" />
+      </div>
+    );
+  if (erro === 'desabou')
+    return (
+      <div className="flex items-end gap-[2cqh]" style={{ height: '32cqh' }}>
+        <div className="flex h-full flex-col justify-end">
+          {cx({ tipo: 'normal', w: 1, quebra: 0 }, -1)}
+          {cx({ tipo: 'normal', w: 1, quebra: 0 }, 2.5)}
+          {cx({ tipo: 'normal', w: 1, quebra: 0 }, 5)}
+        </div>
+        <Icone nome="esq" className="mb-[18cqh] w-[7cqh] min-w-5" />
+      </div>
+    );
+  return (
+    <div className="flex items-end gap-1" style={{ height: '30cqh' }}>
+      <div className="flex h-full flex-col justify-end">
+        {erro === 'fora-quebrado' ? cx({ tipo: 'normal', w: 1, quebra: 0 }, -2) : cx({ tipo: 'normal', w: 1, quebra: 0 }, 0.6)}
+        {erro === 'fora-quebrado' ? cx({ tipo: 'quebrado', w: 1.1, quebra: 1 }, 0) : cx({ tipo: 'normal', w: 1, quebra: 0 }, 0)}
+      </div>
+      <Icone nome="check" className="mb-[4cqh] w-[6cqh] min-w-5" />
+    </div>
+  );
+}
+
+/** O facho da lanterna do guarda: sai da porta (embaixo, à direita) e varre a cela; degraus de pixel. */
+function FachoPx({ p }: { p: number }) {
+  // p de 0 a 1: o facho vai da porta até o outro lado e volta um pouco
+  const ang = 0.15 + Math.sin(Math.min(1, p) * Math.PI * 0.9) * 0.75;
+  const cols = 48;
+  const rows = 30;
+  const steps: { x: number; y: number; h: number }[] = [];
+  for (let c = 0; c < cols; c++) {
+    // da porta (canto de baixo à direita) para a esquerda e para cima: um cone estreito
+    const d = cols - c;
+    const meio = rows - d * ang;
+    const larg = 0.8 + d * 0.07;
+    const y0 = Math.max(0, Math.round(meio - larg));
+    const y1 = Math.min(rows, Math.round(meio + larg));
+    if (y1 > y0) steps.push({ x: c, y: y0, h: y1 - y0 });
+  }
+  return (
+    <svg viewBox={`0 0 ${cols} ${rows}`} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      {steps.map((s) => (
+        <g key={s.x}>
+          <rect x={s.x} y={s.y} width={1.02} height={s.h} fill="#ffd04a" opacity={0.18} />
+          <rect x={s.x} y={s.y + Math.floor(s.h / 3)} width={1.02} height={Math.max(1, Math.round(s.h / 3))} fill="#fff0a0" opacity={0.22} />
+        </g>
+      ))}
+    </svg>
+  );
 }

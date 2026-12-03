@@ -28,19 +28,19 @@ const HELIOS = gradeGladiador('gemini');
 const xc = (c: number) => c * CEL + CEL / 2; // o meio da coluna
 const yl = (l: number) => Y_AGUA + l * CEL + CEL / 2;
 
+/** A proporção da caixa do jogo (a largura do <svg> acompanha a tela). Ref de callback: a caixa só aparece no jogo. */
 function useTamanho() {
-  const ref = useRef<HTMLDivElement | null>(null);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [ar, setAr] = useState(1.8);
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const medir = () => el.clientHeight > 0 && setAr(el.clientWidth / el.clientHeight);
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, ar] as const;
+  }, [el]);
+  return [setEl, ar] as const;
 }
 
 /** Mistura duas cores (#rrggbb) em degraus (pixel: sem gradiente liso). */
@@ -269,8 +269,18 @@ export function PedrasAqueduto({ lugar, antes, depois, onFim }: { lugar: Lugar; 
         <rect x={x0 + (c % 2 ? 16 : 0)} y={Y_FUNDO + 2} width={1} height={10} fill="#5a4c3a" />
         {/* o arco embaixo do canal (o aqueduto de pé) */}
         <rect x={x0} y={Y_FUNDO + 12} width={CEL} height={VH} fill="#5a4a3a" />
-        {c % 3 === 1 && <rect x={x0 + 4} y={Y_FUNDO + 18} width={CEL - 8} height={VH} fill="#120c18" />}
-        {c % 3 === 1 && <rect x={x0 + 8} y={Y_FUNDO + 15} width={CEL - 16} height={3} fill="#120c18" />}
+        <rect x={x0} y={Y_FUNDO + 12} width={CEL} height={1} fill="#3a2e22" />
+        <rect x={x0 + (c % 2 ? 10 : 24)} y={Y_FUNDO + 13} width={1} height={8} fill="#3a2e22" />
+        {c % 3 === 1 && (
+          <g>
+            {/* o vão do arco: lá embaixo, a cidade ainda dormindo */}
+            <rect x={x0 + 4} y={Y_FUNDO + 20} width={CEL - 8} height={VH} fill={ceu[0]} />
+            <rect x={x0 + 7} y={Y_FUNDO + 17} width={CEL - 14} height={3} fill={ceu[0]} />
+            <rect x={x0 + 4} y={Y_FUNDO + 30} width={CEL - 8} height={VH} fill={misturar('#0c0a18', '#3a2a3a', dia)} />
+            <rect x={x0 + 8 + (c % 4)} y={Y_FUNDO + 32} width={2} height={2} fill="#ffb84a" opacity={1 - dia * 0.8} />
+            <rect x={x0 + 18 - (c % 3)} y={Y_FUNDO + 36} width={2} height={2} fill="#ffb84a" opacity={1 - dia * 0.8} />
+          </g>
+        )}
       </g>,
     );
     if (margem || arco) {

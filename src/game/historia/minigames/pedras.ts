@@ -19,7 +19,7 @@
  */
 
 export type Tipo = 'baixa' | 'limo' | 'alta' | 'afunda' | 'arco';
-export const VIDAS = 3;
+export const VIDAS = 4;
 export const LINHAS = 3;
 export const N = 38; // colunas (0..N-1); -1 é a margem do começo e N a do fim
 export const BEIRA = 17; // o último bloco do arco antes do vão
@@ -93,11 +93,11 @@ function gerarGrade(r: () => number): (Tipo | null)[][] {
       if (v < (depois ? 0.3 : 0.22)) col.push(null);
       else if (v < (depois ? 0.48 : 0.52)) col.push('baixa');
       else if (v < (depois ? 0.68 : 0.62)) col.push('limo');
-      else if (v < (depois ? 0.82 : 0.76)) col.push('afunda');
+      else if (v < (depois ? 0.86 : 0.84)) col.push('afunda');
       else col.push('alta');
     }
     // nunca a coluna toda de água
-    if (col.every((x) => x === null)) col[Math.floor(r() * 3)] = 'baixa';
+    if (!col.some(Boolean)) col[Math.floor(r() * 3)] = 'baixa';
     // o começo ensina: só pedra baixa e alta
     if (c < 6) for (let l = 0; l < LINHAS; l++) if (col[l] === 'limo' || col[l] === 'afunda') col[l] = 'baixa';
     g.push(col);
@@ -130,7 +130,7 @@ const bom = (t: Tipo | null) => t === 'baixa' || t === 'alta' || t === 'arco' ||
 
 function gerarOndas(r: () => number): Onda[] {
   const out: Onda[] = [];
-  let t = 2.5 + r();
+  let t = -14 + r(); // o canal já começa com ondas descendo
   while (t < AMANHECER + 20) {
     const grande = r() < 0.4;
     out.push({ t0: t, vel: 2.4 + r() * 0.7, grande });
@@ -251,9 +251,9 @@ export function passo(j0: Jogo, mover: Dir | null, dt: number): Jogo {
     }
   };
 
-  // sons: a névoa vai subir; uma onda entrou no canal
+  // sons: a névoa vai subir; uma onda vem chegando perto do Helios
   if (nevoaEm(j, j.t).fase === 'ronco' && nevoaEm(j, j0.t).fase === 'calma') avisar('ronco');
-  for (const o of j.ondas) if (frente(o, j0.t) > N + 1 && frente(o, j.t) <= N + 1) avisar('onda');
+  for (const o of j.ondas) if (frente(o, j0.t) > j.pos.c + 6 && frente(o, j.t) <= j.pos.c + 6) avisar('onda');
 
   if (j.t >= AMANHECER) {
     j.fim = 'perdeu';

@@ -1,6 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { DANO, LANCADORES, NIVEIS, PAUSA, PERGUNTAS_N, PREPARO, TIPOS, VOZ, XESCUDO, XLIVIA, alvoY, nivelDe, novoJogo, passo, pEscudo, posicao, type Jogo, type Tipo } from '@/game/historia/minigames/tribuna';
+import {
+  DANO,
+  LANCADORES,
+  NIVEIS,
+  PAUSA,
+  PERGUNTAS_N,
+  PREPARO,
+  TIPOS,
+  VOZ,
+  XESCUDO,
+  XLIVIA,
+  alvoY,
+  nivelDe,
+  novoJogo,
+  passo,
+  pEscudo,
+  posicao,
+  type Jogo,
+  type Tipo,
+} from '@/game/historia/minigames/tribuna';
 import Icone, { type NomeIcone } from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -152,8 +171,20 @@ function DicaEscolha() {
 
 /** Onde cada guarda fica: o telhado (o da rua, no chão). */
 const TELHADO = [0, 0.1, 0.32, 0.46];
-const ICONE: Record<Tipo, NomeIcone> = { tomate: 'tomate', pedra: 'pedra', tocha: 'fogo', flecha: 'flecha', barril: 'barril' };
-const COR: Record<Tipo, string> = { tomate: '#e0282c', pedra: '#b8b0a0', tocha: '#ffb03a', flecha: '#f4e2b4', barril: '#a8743a' };
+const ICONE: Record<Tipo, NomeIcone> = {
+  tomate: 'tomate',
+  pedra: 'pedra',
+  tocha: 'fogo',
+  flecha: 'flecha',
+  barril: 'barril',
+};
+const COR: Record<Tipo, string> = {
+  tomate: '#e0282c',
+  pedra: '#b8b0a0',
+  tocha: '#ffb03a',
+  flecha: '#f4e2b4',
+  barril: '#a8743a',
+};
 const BAIXO = 18;
 const ALTO = 87;
 const sy = (y: number) => BAIXO + y * (ALTO - BAIXO); // altura -> % de baixo
@@ -171,6 +202,8 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const quer = useRef(0);
+  // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
+  const perdeuEm = useRef(0);
   const area = useRef<HTMLDivElement>(null);
   const pausado = usePausado();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -215,6 +248,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       }
       if (novo.fim === 'perdeu') {
         tocar('derrota');
+        perdeuEm.current = performance.now();
         setEtapa('perdeu');
         return;
       }
@@ -261,7 +295,13 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             PERGUNTA {j.pergunta + PRIMEIRA}
             <span className="inline-flex gap-[3px]" aria-label={`Pergunta ${j.pergunta + 1} de ${PERGUNTAS_N}`}>
               {Array.from({ length: PERGUNTAS_N }, (_, k) => (
-                <span key={k} className="block h-2 w-2" style={{ background: k < j.pergunta ? '#f2c14e' : k === j.pergunta ? '#f4e2b4' : '#ffffff33' }} />
+                <span
+                  key={k}
+                  className="block h-2 w-2"
+                  style={{
+                    background: k < j.pergunta ? '#f2c14e' : k === j.pergunta ? '#f4e2b4' : '#ffffff33',
+                  }}
+                />
               ))}
             </span>
           </p>
@@ -287,7 +327,14 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             onPointerMove={(ev) => ev.buttons && etapa === 'jogo' && dedo(ev)}
           >
             {/* a rua de pedra (o barril rola nela) */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0 border-t-[3px] border-[#5a4a3a] bg-[#7a6a58]" style={{ height: `${RUA}%`, backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 22px, #5a4a3a 22px 25px)' }} aria-hidden />
+            <div
+              className="pointer-events-none absolute inset-x-0 bottom-0 border-t-[3px] border-[#5a4a3a] bg-[#7a6a58]"
+              style={{
+                height: `${RUA}%`,
+                backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 22px, #5a4a3a 22px 25px)',
+              }}
+              aria-hidden
+            />
             {/* os telhados e os guardas da Guarda: cada um levanta a coisa antes de jogar */}
             {LANCADORES.map((l, q) => {
               const prepara = proximas.find((p) => p.quem === q);
@@ -296,14 +343,40 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               return (
                 <div key={`g${q}`} className="pointer-events-none" aria-hidden>
                   {q > 0 && (
-                    <div className="absolute bottom-0 border-x-2 border-t-2 border-[#3a2a20] bg-[#7a5a44]" style={{ left: `${sx(l.x) - 4.5}%`, width: '9%', height: `${sy(TELHADO[q]!)}%` }}>
-                      <span className="absolute inset-x-[-6%] -top-2 h-2 bg-[#a04a2a]" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #a04a2a 0 8px, #7a3420 8px 10px)' }} />
+                    <div
+                      className="absolute bottom-0 border-x-2 border-t-2 border-[#3a2a20] bg-[#7a5a44]"
+                      style={{
+                        left: `${sx(l.x) - 4.5}%`,
+                        width: '9%',
+                        height: `${sy(TELHADO[q]!)}%`,
+                      }}
+                    >
+                      <span
+                        className="absolute inset-x-[-6%] -top-2 h-2 bg-[#a04a2a]"
+                        style={{
+                          backgroundImage: 'repeating-linear-gradient(90deg, #a04a2a 0 8px, #7a3420 8px 10px)',
+                        }}
+                      />
                       <span className="absolute left-[25%] top-[20%] h-[12%] w-[20%] bg-[#2a1a10]" />
                       <span className="absolute right-[20%] top-[20%] h-[12%] w-[20%] bg-[#2a1a10]" />
                     </div>
                   )}
-                  <div className="absolute -translate-x-1/2" style={{ left: `${sx(l.x)}%`, bottom: `${q === 0 ? RUA : sy(TELHADO[q]!)}%`, width: '6.5%', minWidth: '2rem' }}>
-                    <div style={{ transform: `rotate(${giro}deg)`, transformOrigin: 'bottom center', transition: 'transform 90ms' }}>
+                  <div
+                    className="absolute -translate-x-1/2"
+                    style={{
+                      left: `${sx(l.x)}%`,
+                      bottom: `${q === 0 ? RUA : sy(TELHADO[q]!)}%`,
+                      width: '6.5%',
+                      minWidth: '2rem',
+                    }}
+                  >
+                    <div
+                      style={{
+                        transform: `rotate(${giro}deg)`,
+                        transformOrigin: 'bottom center',
+                        transition: 'transform 90ms',
+                      }}
+                    >
                       <Retrato quem="guarda" espelhar />
                     </div>
                     {prepara && (
@@ -316,21 +389,53 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               );
             })}
             {/* a tribuna e a Lívia lendo na estante */}
-            <div className="pointer-events-none absolute" style={{ left: `${sx(XLIVIA) - 10}%`, width: '20%', bottom: 0, height: `${sy(0.22)}%` }}>
+            <div
+              className="pointer-events-none absolute"
+              style={{
+                left: `${sx(XLIVIA) - 10}%`,
+                width: '20%',
+                bottom: 0,
+                height: `${sy(0.22)}%`,
+              }}
+            >
               <TribunaPixel />
             </div>
-            <div className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${sx(XLIVIA)}%`, bottom: `${sy(0.22) - 1}%`, width: '9%', minWidth: '2.4rem' }}>
+            <div
+              className="pointer-events-none absolute -translate-x-1/2"
+              style={{
+                left: `${sx(XLIVIA)}%`,
+                bottom: `${sy(0.22) - 1}%`,
+                width: '9%',
+                minWidth: '2.4rem',
+              }}
+            >
               <div className={ai ? 'tremer' : 'respirar'}>
                 <Retrato quem="livia" />
               </div>
             </div>
-            <div className="pointer-events-none absolute" style={{ left: `${sx(XLIVIA) + 3}%`, bottom: `${sy(0.22) - 1}%`, width: '4%', height: '13%' }}>
+            <div
+              className="pointer-events-none absolute"
+              style={{
+                left: `${sx(XLIVIA) + 3}%`,
+                bottom: `${sy(0.22) - 1}%`,
+                width: '4%',
+                height: '13%',
+              }}
+            >
               <Estante />
             </div>
             {/* o andaime: dois postes e as tábuas dos três degraus de cima */}
             <div className="pointer-events-none absolute inset-0" aria-hidden>
               {[-6, 5].map((dx) => (
-                <span key={dx} className="absolute block w-[0.8%] min-w-[5px] border-x border-[#2a1a10] bg-[#6a4020]" style={{ left: `${XANDAIME + dx}%`, bottom: `${RUA}%`, height: `${pes(NIVEIS[3]!) - RUA + 3}%` }} />
+                <span
+                  key={dx}
+                  className="absolute block w-[0.8%] min-w-[5px] border-x border-[#2a1a10] bg-[#6a4020]"
+                  style={{
+                    left: `${XANDAIME + dx}%`,
+                    bottom: `${RUA}%`,
+                    height: `${pes(NIVEIS[3]!) - RUA + 3}%`,
+                  }}
+                />
               ))}
               {NIVEIS.map((y, n) => (
                 <span key={n} className="absolute block h-[3%] min-h-[8px] w-[13%]" style={{ left: `${XANDAIME - 7}%`, bottom: `${pes(y) - 3}%` }}>
@@ -345,7 +450,12 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 <span
                   key={`m${j.saiu + k}`}
                   className="pointer-events-none absolute h-10 w-10 -translate-x-1/2 translate-y-1/2 border-[3px] border-dashed sm:h-12 sm:w-12 lg:h-[3.8rem] lg:w-[3.8rem]"
-                  style={{ left: `${sx(XESCUDO) + 6}%`, bottom: `${sy(alvoY(p.nivel))}%`, borderColor: COR[p.tipo], opacity: 0.5 }}
+                  style={{
+                    left: `${sx(XESCUDO) + 6}%`,
+                    bottom: `${sy(alvoY(p.nivel))}%`,
+                    borderColor: COR[p.tipo],
+                    opacity: 0.5,
+                  }}
                 />
               ))}
             {/* os alvos: onde cada coisa vai cruzar a linha do escudo (enche até a hora) e quanto dói */}
@@ -355,12 +465,29 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 const p = Math.min(1, (j.t - v.t0) / TIPOS[v.tipo].dur / pEscudo(v.quem));
                 const fogo = v.tipo === 'tocha' && Math.floor(j.t * 8) % 2 === 0;
                 return (
-                  <span key={`a${v.id}`} className="pointer-events-none absolute flex -translate-x-[1.25rem] translate-y-1/2 items-center gap-1 sm:-translate-x-[1.5rem] lg:-translate-x-[1.9rem]" style={{ left: `${sx(XESCUDO) + 6}%`, bottom: `${sy(alvoY(v.nivel))}%` }}>
+                  <span
+                    key={`a${v.id}`}
+                    className="pointer-events-none absolute flex -translate-x-[1.25rem] translate-y-1/2 items-center gap-1 sm:-translate-x-[1.5rem] lg:-translate-x-[1.9rem]"
+                    style={{
+                      left: `${sx(XESCUDO) + 6}%`,
+                      bottom: `${sy(alvoY(v.nivel))}%`,
+                    }}
+                  >
                     <span
                       className="relative flex h-10 w-10 items-center justify-center overflow-hidden border-[3px] bg-black/60 sm:h-12 sm:w-12 lg:h-[3.8rem] lg:w-[3.8rem]"
-                      style={{ borderColor: fogo ? '#fff0a0' : COR[v.tipo], boxShadow: DANO[v.tipo] >= 3 ? `0 0 0 3px ${fogo ? '#ff5a1a' : '#a02a10'}` : undefined }}
+                      style={{
+                        borderColor: fogo ? '#fff0a0' : COR[v.tipo],
+                        boxShadow: DANO[v.tipo] >= 3 ? `0 0 0 3px ${fogo ? '#ff5a1a' : '#a02a10'}` : undefined,
+                      }}
                     >
-                      <span className="absolute inset-x-0 bottom-0 block" style={{ height: `${Math.floor(p * 6) * (100 / 6)}%`, background: COR[v.tipo], opacity: 0.45 }} />
+                      <span
+                        className="absolute inset-x-0 bottom-0 block"
+                        style={{
+                          height: `${Math.floor(p * 6) * (100 / 6)}%`,
+                          background: COR[v.tipo],
+                          opacity: 0.45,
+                        }}
+                      />
                       <Icone nome={ICONE[v.tipo]} className="relative w-[70%]" />
                     </span>
                     <span className="block bg-black/55 px-0.5 py-0.5">
@@ -370,11 +497,31 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 );
               })}
             {/* o Cassius com o escudo (a sombra no degrau de baixo quando ele pula) */}
-            {noAr && <span className="pointer-events-none absolute h-[2%] w-[5%] -translate-x-1/2 bg-black/45" style={{ left: `${XANDAIME}%`, bottom: `${pes(NIVEIS[pisoAbaixo]!)}%` }} />}
-            <div className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${XANDAIME}%`, bottom: `${pes(j.y)}%`, height: `${ALTURA}%`, aspectRatio: '23 / 25' }}>
+            {noAr && (
+              <span
+                className="pointer-events-none absolute h-[2%] w-[5%] -translate-x-1/2 bg-black/45"
+                style={{
+                  left: `${XANDAIME}%`,
+                  bottom: `${pes(NIVEIS[pisoAbaixo]!)}%`,
+                }}
+              />
+            )}
+            <div
+              className="pointer-events-none absolute -translate-x-1/2"
+              style={{
+                left: `${XANDAIME}%`,
+                bottom: `${pes(j.y)}%`,
+                height: `${ALTURA}%`,
+                aspectRatio: '23 / 25',
+              }}
+            >
               <div
                 className={bateu ? 'pose-escudo' : ''}
-                style={{ filter: bateu ? 'drop-shadow(0 0 6px #ffe08a)' : undefined, transform: noAr ? 'scaleY(0.92) rotate(-6deg)' : undefined, transformOrigin: 'bottom center' }}
+                style={{
+                  filter: bateu ? 'drop-shadow(0 0 6px #ffe08a)' : undefined,
+                  transform: noAr ? 'scaleY(0.92) rotate(-6deg)' : undefined,
+                  transformOrigin: 'bottom center',
+                }}
               >
                 <Retrato quem="cassius" espelhar />
               </div>
@@ -385,7 +532,17 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               const pos = posicao(v.tipo, v.quem, v.nivel, p);
               const gira = v.tipo === 'flecha' ? 180 : v.tipo === 'barril' ? -p * 900 : Math.round(p * 8) * 90;
               return (
-                <span key={v.id} className={`pointer-events-none absolute -translate-x-1/2 ${v.tipo === 'barril' ? '' : 'translate-y-1/2'}`} style={{ left: `${sx(pos.x)}%`, bottom: v.tipo === 'barril' ? `${RUA}%` : `${sy(pos.y)}%`, width: v.tipo === 'barril' ? '6%' : '4.5%', minWidth: '1.4rem', rotate: `${gira}deg` }}>
+                <span
+                  key={v.id}
+                  className={`pointer-events-none absolute -translate-x-1/2 ${v.tipo === 'barril' ? '' : 'translate-y-1/2'}`}
+                  style={{
+                    left: `${sx(pos.x)}%`,
+                    bottom: v.tipo === 'barril' ? `${RUA}%` : `${sy(pos.y)}%`,
+                    width: v.tipo === 'barril' ? '6%' : '4.5%',
+                    minWidth: '1.4rem',
+                    rotate: `${gira}deg`,
+                  }}
+                >
                   <Icone nome={ICONE[v.tipo]} className="w-full" />
                 </span>
               );
@@ -394,7 +551,16 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {j.bloqueados.map((b) => (
               <span key={`b${b.id}`} className="pointer-events-none absolute" style={{ left: `${sx(XESCUDO) + 3}%`, bottom: `${sy(b.y)}%` }}>
                 {[-60, -20, 20, 60, 100, 140].map((a, k) => (
-                  <span key={k} className="faisca-forja absolute block h-[5px] w-[5px]" style={{ '--ang': `${a}deg`, background: COR[b.tipo] } as React.CSSProperties} />
+                  <span
+                    key={k}
+                    className="faisca-forja absolute block h-[5px] w-[5px]"
+                    style={
+                      {
+                        '--ang': `${a}deg`,
+                        background: COR[b.tipo],
+                      } as React.CSSProperties
+                    }
+                  />
                 ))}
               </span>
             ))}
@@ -421,7 +587,11 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             )}
             {/* como mexer (só na primeira pergunta): a mão e as setas do lado do andaime */}
             {naPausa && etapa === 'jogo' && j.pergunta === 0 && (
-              <div className="pointer-events-none absolute flex flex-col items-center gap-1" style={{ left: `${XANDAIME + 9}%`, bottom: `${RUA}%` }} aria-label={toque ? 'Toque na altura do degrau' : 'Setas para cima e para baixo'}>
+              <div
+                className="pointer-events-none absolute flex flex-col items-center gap-1"
+                style={{ left: `${XANDAIME + 9}%`, bottom: `${RUA}%` }}
+                aria-label={toque ? 'Toque na altura do degrau' : 'Setas para cima e para baixo'}
+              >
                 <Icone nome="cima" className="w-5 sm:w-7" />
                 {toque ? <Icone nome="mao" className="w-6 sm:w-8" /> : <span className="block h-2" />}
                 <Icone nome="baixo" className="w-5 sm:w-7" />
@@ -444,6 +614,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   type="button"
                   autoFocus
                   onClick={() => {
+                    if (performance.now() - perdeuEm.current < 400) return;
                     const n = novoJogo(j.pergunta);
                     jogoRef.current = n;
                     quer.current = 0;

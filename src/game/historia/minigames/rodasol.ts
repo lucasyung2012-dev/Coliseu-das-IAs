@@ -58,13 +58,13 @@ export const CHAO = 160;
 export const PAREDES: Caixa[] = [
   { x0: 26, y0: 96, x1: 72, y1: 104 }, // o arco quebrado por cima do Helios (sombra da manhã no espelho do chão)
   { x0: 26, y0: 104, x1: 34, y1: 180 }, // a coluna que segura o arco
-  { x0: 166, y0: 72, x1: 184, y1: 180 }, // o pilar
+  { x0: 166, y0: 80, x1: 184, y1: 180 }, // o pilar
   { x0: 186, y0: 128, x1: 232, y1: 180 }, // o monte de pedras
   { x0: 158, y0: 52, x1: 178, y1: 58 }, // a laje por cima do espelho do pilar (sombra do meio-dia nele)
 ];
 export const GIRO_SOBE = 0.7;
 export const GIRO_DESCE = 0.35;
-export const PRECISA = 46; // segundos de roda girando no máximo para abrir
+export const PRECISA = 52; // segundos de roda girando no máximo para abrir
 export const ROT_MAX = (300 * Math.PI) / 180; // o espelho gira no máximo isso por segundo
 export const ROT_TECLA = (55 * Math.PI) / 180;
 
@@ -95,7 +95,7 @@ export function novoJogo(semente?: number): Jogo {
     sol: 0.04 + 0.02 * r(),
     espelhos: [
       { x: 74, y: 148, L: 28, ang: -Math.PI / 2 + 0.5, alvo: -Math.PI / 2 + 0.5 },
-      { x: 175, y: 64, L: 24, ang: Math.PI / 2 - 0.3, alvo: Math.PI / 2 - 0.3 },
+      { x: 175, y: 64, L: 30, ang: Math.PI / 2 - 0.3, alvo: Math.PI / 2 - 0.3 },
     ],
     ativo: 1,
     giro: 0,
@@ -159,7 +159,7 @@ function bateEspelho(o: Ponto, d: Ponto, e: Espelho) {
   if (Math.abs(den) < 1e-9) return Infinity;
   const t = ((a.x - o.x) * ey - (a.y - o.y) * ex) / den;
   const u = ((a.x - o.x) * d.y - (a.y - o.y) * d.x) / den;
-  return t > 1e-6 && u >= 0 && u <= 1 ? t : Infinity;
+  return t > 1e-6 && u >= -0.1 && u <= 1.1 ? t : Infinity; // um pouco de folga nas pontas
 }
 function bateRoda(o: Ponto, d: Ponto) {
   const fx = o.x - RODA.x;

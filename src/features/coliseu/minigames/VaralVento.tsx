@@ -49,19 +49,19 @@ function alturaCorda(a: number, b: number, x: number, hx: number | null) {
   return y;
 }
 
+/** A proporção da caixa do jogo (a largura do <svg> acompanha a tela). Ref de callback: a caixa só aparece no jogo. */
 function useTamanho() {
-  const ref = useRef<HTMLDivElement | null>(null);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
   const [ar, setAr] = useState(1.8);
   useEffect(() => {
-    const el = ref.current;
     if (!el) return;
     const medir = () => el.clientHeight > 0 && setAr(el.clientWidth / el.clientHeight);
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, ar] as const;
+  }, [el]);
+  return [setEl, ar] as const;
 }
 
 /** Um prédio com telhado de telhas, janelas acesas e a chaminé. */

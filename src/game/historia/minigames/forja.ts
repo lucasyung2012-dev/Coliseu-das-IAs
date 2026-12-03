@@ -8,6 +8,7 @@
  * Rodada 2 (03/12/2026): sete frases sorteadas a cada tentativa (de níveis cada vez mais enrolados),
  * o andamento sobe de 88 até 124 BPM, e da 4ª frase em diante as marcas SOMEM na sua vez: você
  * repete de ouvido/memória, não lendo a régua.
+ * Rodada 3: o erro diz o que foi: martelada A MAIS, martelada FALTANDO ou o número certo FORA DO TEMPO.
  */
 
 export const PERFEITO = 0.07;
@@ -90,7 +91,7 @@ export interface Jogo {
   vezAvisada: boolean;
   retas: number;
   erros: number;
-  ultimo: { certo: boolean; acertos: number; sobra: number } | null;
+  ultimo: { certo: boolean; acertos: number; sobra: number; erro: Erro } | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
@@ -102,8 +103,11 @@ export function novoJogo(semente = Math.floor(Math.random() * 1e6)): Jogo {
 /** Na sua vez desta frase, as marcas da régua ficam escondidas? */
 export const escondida = (j: Jogo) => j.rodada.frase >= ESCONDE_DESDE;
 
+/** O que deu errado numa frase: martelada a mais, faltando, ou o número certo mas fora do tempo. */
+export type Erro = 'mais' | 'menos' | 'tempo' | null;
+
 /** Confere os toques contra as marcas: cada marca aceita um toque perto dela. */
-export function conferir(suas: number[], batidas: number[]) {
+export function conferir(suas: number[], batidas: number[]): { acertos: number; sobra: number; certo: boolean; erro: Erro } {
   const usadas = new Set<number>();
   let acertos = 0;
   for (const s of suas) {
@@ -114,7 +118,9 @@ export function conferir(suas: number[], batidas: number[]) {
     }
   }
   const sobra = batidas.length - usadas.size;
-  return { acertos, sobra, certo: acertos === suas.length && sobra === 0 };
+  const certo = acertos === suas.length && sobra === 0;
+  const erro: Erro = certo ? null : batidas.length > suas.length ? 'mais' : batidas.length < suas.length ? 'menos' : 'tempo';
+  return { acertos, sobra, certo, erro };
 }
 
 export function passo(j0: Jogo, martelou: boolean, dt: number): Jogo {

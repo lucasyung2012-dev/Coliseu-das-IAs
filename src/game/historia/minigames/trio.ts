@@ -30,9 +30,11 @@ export const CLARAO_RECARGA = 1.4;
 /** clarão no vazio: o Helios fica ofuscado */
 export const CLARAO_CANSOU = 3;
 /** o fôlego do escudo: gasta segurando, volta solto; zerou, o escudo cai até voltar a VOLTA_ESCUDO */
-export const FOLEGO_GASTA = 0.55;
-export const FOLEGO_VOLTA = 0.45;
+export const FOLEGO_GASTA = 0.4;
+export const FOLEGO_VOLTA = 0.5;
 export const VOLTA_ESCUDO = 0.9;
+/** cansado de verdade (o braço caiu), o fôlego volta mais devagar */
+export const FOLEGO_VOLTA_CANSADO = 0.32;
 export const MURO = 3;
 
 export interface Boneco {
@@ -112,6 +114,9 @@ export function gerarEntradas(semente: number): EntradaBoneco[] {
 /** Uma muralha de exemplo (para contar e para os testes). */
 export const ENTRADAS: EntradaBoneco[] = gerarEntradas(1);
 
+/** Por que o boneco passou (a tela de quando perde mostra isso). */
+export type Motivo = 'soltou' | 'cansou' | 'atrasou' | 'enroscou' | 'escuro' | 'ofuscado';
+
 export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo' | 'cansou';
 
 export interface Jogo {
@@ -130,6 +135,8 @@ export interface Jogo {
   folego: number;
   cansado: boolean;
   avisos: { tipo: Aviso; t: number; faixa: number; x?: number }[];
+  /** o último boneco que passou: em que faixa e por quê */
+  causa: { faixa: number; motivo: Motivo } | null;
   fim: 'ganhou' | 'perdeu' | null;
 }
 
@@ -148,6 +155,7 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jog
     folego: 1,
     cansado: false,
     avisos: [],
+    causa: null,
     fim: null,
   };
 }
@@ -202,7 +210,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   // Cassius: o fôlego do escudo
   if (j.cansado) {
-    j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
+    j.folego = Math.min(1, j.folego + FOLEGO_VOLTA_CANSADO * dt);
     if (j.folego >= VOLTA_ESCUDO) j.cansado = false;
   } else if (ent.escudo) {
     j.folego = Math.max(0, j.folego - FOLEGO_GASTA * dt);
@@ -234,6 +242,11 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   for (const b of passaram) {
     if (derrubar.has(b.id)) continue;
+    j.causa = {
+      faixa: b.faixa,
+      motivo:
+        b.faixa === 0 ? (j.cansado || j.avisos.some((a) => a.tipo === 'cansou') ? 'cansou' : 'soltou') : b.faixa === 1 ? (j.armadilhaPronta - j.t > ARMA_DE_NOVO ? 'enroscou' : 'atrasou') : j.claraoPronto - j.t > CLARAO_RECARGA ? 'ofuscado' : 'escuro',
+    };
     j.muros = j.muros.map((m, k) => (k === b.faixa ? m - 1 : m));
     avisar('passou', b.faixa);
   }

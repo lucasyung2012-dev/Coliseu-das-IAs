@@ -9,6 +9,8 @@
  *    certinho nele) e o QUEBRADO, com a tampa arrebentada de um lado: só a metade inteira aguenta o
  *    próximo, que precisa cair puxado para esse lado. Puxou para um lado, a torre entorta: o próximo
  *    caixote que puder vai para o outro (o medidor e a própria torre mostram para onde ela pende).
+ *  - TORTA ESCORREGA (rodada 3): com a torre pendendo, o caixote que cai escorrega para o lado em que ela
+ *    pende (tanto mais quanto mais torta). Soltar sempre no meio só piora; é preciso soltar do lado alto.
  *  - A RONDA: de tempos em tempos a luz do guarda passa pela porta (a sombra dele aparece antes, por
  *    baixo da porta). Soltar caixote nessa hora faz barulho: o guarda grita e você perde um coração.
  * Cada torre é diferente (a ordem dos caixotes, o lado do peso e a ronda são sorteados).
@@ -23,11 +25,13 @@ export const TIPOS: Record<Tipo, { w: number; peso: number }> = {
   quebrado: { w: 1.1, peso: 0.9 },
 };
 /** No quebrado, a tampa arrebentada vai do meio até a beirada, mais esta folga para o lado inteiro. */
-export const FOLGA_QUEBRADO = 0.06;
+export const FOLGA_QUEBRADO = 0.12;
 export const BASE = { x: 0, w: 1.7, peso: 3, quebra: 0 as const };
 export const ALTURA = 12;
 export const VIDAS = 3;
-export const PESO_OCTAVIUS = 1.2;
+export const PESO_OCTAVIUS = 1.8;
+/** Quanto (em larguras de caixote normal) o caixote escorrega com a torre pendendo de todo (±1). */
+export const DESLIZE = 0.4;
 export const AVISO_RONDA = 1.8; // a sombra do guarda por baixo da porta, antes da luz
 export const LUZ_RONDA = 2.4;
 /** Os primeiros caixotes (para aprender); depois é sorteado. */
@@ -50,6 +54,10 @@ export interface Jogo {
   caindo: { caixotes: Caixote[]; de: number; t: number } | null;
   /** Quando o último caixote foi solto (a animação da queda dele e do pulinho do Octavius). */
   soltouEm: number;
+  /** Onde estavam as mãos quando soltou (o caixote cai dali e escorrega até onde parou). */
+  soltouDe: number;
+  /** O último erro (para a dica da derrota): caiu fora (no quebrado ou não), desabou, ou barulho na ronda. */
+  erro: 'fora-quebrado' | 'fora' | 'desabou' | 'barulho' | null;
   /** A ronda: quando começa a próxima sombra na porta. */
   rondaEm: number;
   fase: number; // fase do balanço (sorteada)
@@ -86,7 +94,7 @@ export function novoJogo(semente?: number): Jogo {
   const s = (semente ?? Math.floor(Math.random() * 1e9)) >>> 0;
   const [f, s2] = rnd(s ^ 0x5bd1e995);
   const [rr, s3] = rnd(s2);
-  return { t: 0, pilha: [{ tipo: 'base', ...BASE }], fila: sortearFila(s), soltos: 0, vidas: VIDAS, caindo: null, soltouEm: -9, rondaEm: 6 + rr * 3, fase: f * 6.28, semente: s3, avisos: [], fim: null };
+  return { t: 0, pilha: [{ tipo: 'base', ...BASE }], fila: sortearFila(s), soltos: 0, vidas: VIDAS, caindo: null, soltouEm: -9, soltouDe: 0, erro: null, rondaEm: 6 + rr * 3, fase: f * 6.28, semente: s3, avisos: [], fim: null };
 }
 
 export const naMao = (j: Jogo) => j.fila[0]!;
@@ -156,6 +164,11 @@ export function comOctavius(pilha: Caixote[]): Caixote[] {
   return [...pilha, { tipo: 'base', x: (a + b) / 2, w: 0.4, peso: PESO_OCTAVIUS, quebra: 0 }];
 }
 
+/** Onde o caixote solto em x vai parar: a torre torta faz ele escorregar para o lado em que pende. */
+export function pousa(pilha: Caixote[], x: number) {
+  return x + DESLIZE * pende(pilha);
+}
+
 export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
@@ -171,6 +184,7 @@ export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
   if (j.caindo || !soltar || j.t - j.soltouEm < 0.3) return j;
   if (r === 'luz') {
     j.vidas--;
+    j.erro = 'barulho';
     avisar('barulho');
     j.caindo = { caixotes: [], de: j.pilha.length, t: j.t };
     if (j.vidas <= 0) {
@@ -180,7 +194,8 @@ export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
     return j;
   }
 
-  const novo = caixoteEm(j, balanco(j));
+  j.soltouDe = balanco(j);
+  const novo = caixoteEm(j, pousa(j.pilha, j.soltouDe));
   const topo = j.pilha[j.pilha.length - 1]!;
   j.fila = j.fila.slice(1);
   j.soltos++;
@@ -189,6 +204,7 @@ export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
   const [a, b] = apoio(topo);
   if (novo.x < a || novo.x > b) {
     j.vidas--;
+    j.erro = topo.quebra && Math.abs(novo.x - topo.x) <= topo.w / 2 ? 'fora-quebrado' : 'fora';
     j.caindo = { caixotes: [novo], de: j.pilha.length, t: j.t };
     avisar('caiu-fora');
   } else {
@@ -196,6 +212,7 @@ export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
     const k = nivelQueCede(comOctavius(pilha));
     if (k >= 0) {
       j.vidas--;
+      j.erro = 'desabou';
       j.caindo = { caixotes: pilha.slice(k + 1), de: k + 1, t: j.t };
       j.pilha = pilha.slice(0, k + 1);
       avisar('desabou');

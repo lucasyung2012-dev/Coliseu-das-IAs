@@ -701,7 +701,7 @@ export const CAP3_HELIOS: Capitulo = {
         { quem: 'brutus', texto: 'A muralha! Trinta bonecos de treino, três faixas. Cada um cuida da sua.' },
         { quem: 'cassius', texto: 'Eu seguro a de cima, com o escudo.' },
         { quem: 'octavius', texto: 'Eu fico com o meio! O meio é o lugar dos planos.' },
-        { quem: 'helios', texto: 'E eu ilumino a de baixo: os bonecos de lá se escondem no escuro. (Você controla o Helios: derrube os bonecos da faixa de baixo.)' },
+        { quem: 'helios', texto: 'E eu ilumino a de baixo: os bonecos de lá se escondem no escuro. (Você controla o Helios: na luz eles congelam. Segure a luz num boneco e derrube.)' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Três jeitos diferentes. E nenhuma faixa caiu.' },

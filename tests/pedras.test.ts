@@ -109,6 +109,7 @@ function rodar(semente: number, bot: (j: Jogo) => Dir | null) {
   return j;
 }
 
+it('stats', () => { for (const [nome, bot] of [['humano', (s: number) => comPausa(0.5, 0.25, s)], ['gul', () => guloso], ['reage', () => reage]] as const) { const r: string[] = []; for (let s = 1; s <= 8; s++) { const j = rodar(s, bot(s)); r.push(`${j.fim}:${j.vidas}:${Math.round(j.t)}`); } console.log(nome, r.join(' ')); } });
 describe('As Pedras do Aqueduto', () => {
   it('quem olha as ondas, as pedras e a névoa chega do outro lado antes do sol (vários canais)', () => {
     let tempo = 0;

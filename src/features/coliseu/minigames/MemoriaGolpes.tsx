@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { VIDAS, mostrando, novoJogo, passo, reais, relogio, type Golpe, type Jogo } from '@/game/historia/minigames/memoria';
+import { MODOS, VIDAS, mostrando, novoJogo, passo, relogio, resposta, type Golpe, type Jogo } from '@/game/historia/minigames/memoria';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar, type SomHistoria } from '@/ui/somHistoria';
@@ -15,13 +15,42 @@ import { CenaPx, DerrotaTreino, SpriteG, VitoriaTreino, gladiadorSemArma, paleta
  * Rodada 2: arcos em pixel, sequências sorteadas, relógio por golpe e FINTAS cinzas no fim.
  * Lógica em game/historia/minigames/memoria.ts.
  */
-const COR: Record<Golpe, string> = { cima: '#ffd04a', dir: '#e04a3a', baixo: '#4ad46a', esq: '#5ab0ff' };
-const SOM: Record<Golpe, SomHistoria> = { cima: 'espadas', dir: 'escudoMetal', baixo: 'tambor', esq: 'martelo' };
-const NOME: Record<Golpe, string> = { cima: 'de cima', dir: 'da direita', baixo: 'de baixo', esq: 'da esquerda' };
-const TECLA: Record<string, Golpe> = { arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo', arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir' };
+const COR: Record<Golpe, string> = {
+  cima: '#ffd04a',
+  dir: '#e04a3a',
+  baixo: '#4ad46a',
+  esq: '#5ab0ff',
+};
+const SOM: Record<Golpe, SomHistoria> = {
+  cima: 'espadas',
+  dir: 'escudoMetal',
+  baixo: 'tambor',
+  esq: 'martelo',
+};
+const NOME: Record<Golpe, string> = {
+  cima: 'de cima',
+  dir: 'da direita',
+  baixo: 'de baixo',
+  esq: 'da esquerda',
+};
+const TECLA: Record<string, Golpe> = {
+  arrowup: 'cima',
+  w: 'cima',
+  arrowdown: 'baixo',
+  s: 'baixo',
+  arrowleft: 'esq',
+  a: 'esq',
+  arrowright: 'dir',
+  d: 'dir',
+};
 const CINZA = '#9a9aa8';
 const SETA = ['...KK...', '..KKKK..', '.KKKKKK.', 'KKKKKKKK', '..KKKK..', '..KKKK..', '..KKKK..', '..KKKK..'];
-const ANGULO: Record<Golpe, number> = { cima: -90, dir: 0, baixo: 90, esq: 180 };
+const ANGULO: Record<Golpe, number> = {
+  cima: -90,
+  dir: 0,
+  baixo: 90,
+  esq: 180,
+};
 
 /** A espada de pau, deitada no eixo x a partir do punho; o golpe vira para o lado dele. */
 function EspadaPau({ x, y, angulo, tam }: { x: number; y: number; angulo: number; tam: number }) {
@@ -83,7 +112,7 @@ function Golpeando({ cx, cy, g, finta = false, tam, raio }: { cx: number; cy: nu
 function DicaCores() {
   const cores = [COR.cima, COR.dir, CINZA, COR.baixo, COR.esq];
   return (
-    <svg viewBox="0 0 54 14" className="w-48 sm:w-56" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 54 14" className="w-52 sm:w-64 lg:w-96" shapeRendering="crispEdges" aria-hidden>
       {cores.map((c, k) => (
         <g key={k}>
           <rect x={1 + k * 11} y={2} width={9} height={9} fill="#000" />
@@ -104,11 +133,49 @@ function DicaCores() {
   );
 }
 
+/** A dica da derrota por lado errado: cada lado, a sua cor. */
+function DicaLados() {
+  return (
+    <div className="flex gap-2" aria-hidden>
+      {(['cima', 'dir', 'baixo', 'esq'] as const).map((g) => (
+        <span key={g} className="flex aspect-square w-12 items-center justify-center border-[3px] bg-black sm:w-14 lg:w-20" style={{ borderColor: COR[g], background: `${COR[g]}55` }}>
+          <Icone nome={g} className="w-[65%]" />
+        </span>
+      ))}
+    </div>
+  );
+}
+
+/** A dica da rodada ao contrário: a fila do Brutus e, embaixo, a sua, de trás para a frente. */
+function DicaOrdem() {
+  const fila: Golpe[] = ['cima', 'dir', 'baixo'];
+  const linha = (l: Golpe[]) => (
+    <div className="flex gap-1.5">
+      {l.map((g, k) => (
+        <span key={k} className="flex aspect-square w-10 items-center justify-center border-[3px] sm:w-12 lg:w-16" style={{ borderColor: COR[g], background: `${COR[g]}55` }}>
+          <Icone nome={g} className="w-[65%]" />
+        </span>
+      ))}
+    </div>
+  );
+  return (
+    <div className="flex items-center gap-3" aria-hidden>
+      <div className="flex flex-col gap-2">
+        {linha(fila)}
+        {linha([...fila].reverse())}
+      </div>
+      <Icone nome="voltar" className="w-10 sm:w-12 lg:w-16" />
+    </div>
+  );
+}
+
 export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const toque = useRef<Golpe | null>(null);
+  // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
+  const perdeuEm = useRef(0);
   const pausado = usePausado();
   const temToque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
@@ -153,6 +220,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       }
       if (novo.fim === 'perdeu') {
         tocar('derrota');
+        perdeuEm.current = performance.now();
         setEtapa('perdeu');
         return;
       }
@@ -164,13 +232,18 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
 
   const j = jogo;
   const lances = j.sequencias[j.rodada]!;
-  const seq = reais(lances);
+  const seq = resposta(lances, j.rodada);
+  const reverso = MODOS[j.rodada] === 'reverso';
   const lance = mostrando(j);
   const brutus = lance?.g ?? null;
-  // quantos golpes de verdade o Brutus já mostrou (as fintas não acendem placa)
-  const vistos = lances.slice(0, j.mostrado).filter((l) => !l.finta).length;
-  const temFinta = lances.some((l) => l.finta);
-  const demorou = j.avisos.some((a) => a.tipo === 'demorou');
+  // as casinhas não contam quantos golpes valem: na vez do Brutus, uma por golpe mostrado (fintas
+  // também); na sua, as que você já acertou e a próxima
+  const casas: { g: Golpe | null; feito: boolean }[] =
+    j.etapa === 'mostra'
+      ? lances.slice(0, j.mostrado).map(() => ({ g: null, feito: false }))
+      : j.etapa === 'certo'
+        ? seq.map((g) => ({ g, feito: true }))
+        : [...j.resposta.map((g) => ({ g: g as Golpe | null, feito: true })), { g: null, feito: false }];
   const meu = j.avisos.filter((a) => a.tipo === 'acertou' && j.t - a.t < 0.35).pop()?.g ?? null;
   const errei = j.etapa === 'errou';
   const vez = j.etapa === 'vez';
@@ -181,18 +254,20 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          MEMÓRIA - RODADA {j.rodada + 1}/{j.sequencias.length}
-        </p>
-        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
-          {Array.from({ length: VIDAS }, (_, k) => (
-            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+            MEMÓRIA - RODADA {j.rodada + 1}/{j.sequencias.length}
+          </p>
+          <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
+            {Array.from({ length: VIDAS }, (_, k) => (
+              <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={errei && j.t - j.etapaT < 0.4 ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
@@ -202,29 +277,67 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               <div className="flex items-center justify-center gap-1 sm:gap-2">
                 {/* quem está jogando: o olho (olhe o Brutus) ou o resultado */}
                 <span className="mr-1 flex w-6 items-center justify-center sm:w-9" aria-label={errei ? 'Errou' : j.etapa === 'certo' ? 'Certo' : vez ? 'Sua vez' : 'Olhe o Brutus'}>
-                  {errei ? <Icone nome="xis" className="w-[85%]" /> : j.etapa === 'certo' ? <Icone nome="check" className="w-full" /> : vez ? <Icone nome="mao" className="w-full" /> : <Icone nome="olho" className="w-full" />}
+                  {errei ? (
+                    <Icone nome="xis" className="w-[85%]" />
+                  ) : j.etapa === 'certo' ? (
+                    <Icone nome="check" className="w-full" />
+                  ) : vez ? (
+                    <Icone nome="mao" className="w-full" />
+                  ) : (
+                    <Icone nome="olho" className="w-full" />
+                  )}
                 </span>
-                {seq.map((g, k) => {
-                  const feito = k < j.resposta.length;
-                  const vista = j.etapa === 'mostra' && k < vistos;
-                  return (
-                    <span key={k} className="flex aspect-square w-7 items-center justify-center border-[3px] sm:w-10" style={{ borderColor: feito ? COR[g] : vista ? '#f4e2b4' : '#8a7a62', background: feito ? `${COR[g]}66` : vista ? '#f4e2b433' : '#000' }}>
-                      {feito && <Icone nome={g} className="w-[70%]" />}
+                {reverso && <Icone nome="voltar" className="w-6 sm:w-9" />}
+                <div className={`flex items-center gap-1 sm:gap-2 ${reverso ? 'flex-row-reverse' : ''}`}>
+                  {casas.map((c, k) => (
+                    <span
+                      key={k}
+                      className="flex aspect-square w-7 items-center justify-center border-[3px] sm:w-10"
+                      style={{
+                        borderColor: c.g ? COR[c.g] : j.etapa === 'mostra' ? '#f4e2b4' : '#8a7a62',
+                        background: c.g ? `${COR[c.g]}66` : j.etapa === 'mostra' ? '#f4e2b433' : '#000',
+                      }}
+                    >
+                      {c.g && c.feito && <Icone nome={c.g} className="w-[70%]" />}
                     </span>
-                  );
-                })}
+                  ))}
+                </div>
               </div>
               {/* o relógio do golpe: blocos que apagam (na sua vez) */}
               <div className="flex h-2 w-full gap-[2px] sm:h-2.5" aria-hidden>
                 {Array.from({ length: 12 }, (_, k) => {
                   const resta = vez ? 1 - relogio(j) : j.etapa === 'mostra' ? 1 : 0;
                   const acesa = k < Math.ceil(resta * 12);
-                  return <span key={k} className="block h-full flex-1" style={{ background: acesa ? (resta < 0.34 ? '#ff5a4a' : vez ? '#ffe08a' : '#4a3a2a') : '#2a2018' }} />;
+                  return (
+                    <span
+                      key={k}
+                      className="block h-full flex-1"
+                      style={{
+                        background: acesa ? (resta < 0.34 ? '#ff5a4a' : vez ? '#ffe08a' : '#4a3a2a') : '#2a2018',
+                      }}
+                    />
+                  );
                 })}
               </div>
             </div>
+            {/* a rodada ao contrário: o aviso enquanto o Brutus mostra */}
+            {reverso && j.etapa === 'mostra' && etapa === 'jogo' && (
+              <div
+                className="surgir pointer-events-none absolute right-[3%] top-[12%] z-[6] flex items-center gap-2 border-[3px] border-[#f2c14e] bg-[#140e0a] px-2 py-1.5"
+                aria-label="Repita ao contrário"
+              >
+                <Icone nome="voltar" className="w-7 sm:w-10" />
+                <span className="font-pixel text-[9px] text-[#f2c14e] sm:text-xs">AO CONTRÁRIO</span>
+              </div>
+            )}
             {/* o Cassius e o Brutus, frente a frente, cada um com a sua espada de pau */}
-            <div className="pointer-events-none absolute bottom-[3%] left-[2%] flex items-end justify-center" style={{ top: 'max(30%, 8rem)', right: temToque ? '11.5rem' : '2%' }}>
+            <div
+              className="pointer-events-none absolute bottom-[3%] left-[2%] flex items-end justify-center"
+              style={{
+                top: 'max(30%, 8rem)',
+                right: temToque ? '11.5rem' : '2%',
+              }}
+            >
               <CenaPx vb="0 6 104 50" className="max-h-full max-w-full">
                 <rect x="0" y="53" width="104" height="3" fill="#000" opacity="0.25" />
                 <g opacity={errei && Math.floor((j.t - j.etapaT) * 10) % 2 === 0 ? 0.45 : 1}>
@@ -248,10 +361,19 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {etapa === 'venceu' && <VitoriaTreino titulo="DE CABEÇA!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
-                titulo="ESQUECEU, LATA?"
-                desenho={<DicaCores />}
-                linha={demorou ? 'DEMOROU: RESPONDA ANTES DO RELÓGIO APAGAR' : temFinta ? 'O GOLPE CINZA É FINTA: NÃO REPITA' : 'CADA LADO TEM UMA COR E UM SOM'}
+                titulo={j.causa === 'demorou' ? 'DEVAGAR DEMAIS, LATA!' : 'ESQUECEU, LATA?'}
+                desenho={j.causa === 'demorou' ? <Icone nome="relogio" className="w-20 sm:w-24 lg:w-36" /> : j.causa === 'finta' ? <DicaCores /> : j.causa === 'ordem' ? <DicaOrdem /> : <DicaLados />}
+                linha={
+                  j.causa === 'demorou'
+                    ? 'RESPONDA ANTES DO RELÓGIO APAGAR'
+                    : j.causa === 'finta'
+                      ? 'O GOLPE CINZA É FINTA: NÃO REPITA'
+                      : j.causa === 'ordem'
+                        ? 'AO CONTRÁRIO: DO ÚLTIMO PARA O PRIMEIRO'
+                        : 'CADA LADO TEM UMA COR E UM SOM'
+                }
                 onDeNovo={() => {
+                  if (performance.now() - perdeuEm.current < 400) return;
                   const n = novoJogo();
                   jogoRef.current = n;
                   setJogo(n);
@@ -286,7 +408,11 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     }}
                     onContextMenu={(ev) => ev.preventDefault()}
                     className="controle-toque flex h-12 w-12 select-none items-center justify-center rounded-lg border-[3px] sm:h-14 sm:w-14"
-                    style={{ borderColor: vez ? COR[g] : '#5a4a3a', background: vez ? '#000000b0' : '#1a1410e0', boxShadow: meu === g ? `0 0 0 3px ${COR[g]}` : undefined }}
+                    style={{
+                      borderColor: vez ? COR[g] : '#5a4a3a',
+                      background: vez ? '#000000b0' : '#1a1410e0',
+                      boxShadow: meu === g ? `0 0 0 3px ${COR[g]}` : undefined,
+                    }}
                   >
                     <span style={{ opacity: vez ? 1 : 0.3 }}>
                       <Icone nome={g} className="w-6" />

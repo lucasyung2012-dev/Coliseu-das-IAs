@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { ALTURA, VIDAS, apoio, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pendencias, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, DESLIZE, VIDAS, apoio, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pendencias, pousa, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 
 const DT = 1 / 60;
 
 /** O quanto a torre fica torta (o pior nível) se soltar em x; Infinity se cai. */
 function nota(j: Jogo, x: number) {
-  const novo = caixoteEm(j, x);
+  const novo = caixoteEm(j, pousa(j.pilha, x));
   const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
   if (novo.x < a + 0.02 || novo.x > b - 0.02) return Infinity;
   const r = pendencias(comOctavius([...j.pilha, novo]));
@@ -25,6 +25,42 @@ function esperto(j: Jogo): boolean {
 function noMeio(j: Jogo, antes: Jogo): boolean {
   const topo = j.pilha[j.pilha.length - 1]!.x;
   return ronda(j) !== 'luz' && Math.sign(balanco(j) - topo) !== Math.sign(balanco(antes) - topo);
+}
+
+/** Solta quando as mãos passam pelo meio da parte INTEIRA do caixote de cima (sem olhar a torre torta). */
+function noApoio(j: Jogo, antes: Jogo): boolean {
+  const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
+  const c = (a + b) / 2;
+  return !j.caindo && ronda(j) !== 'luz' && Math.sign(balanco(j) - c) !== Math.sign(balanco(antes) - c);
+}
+/** Gente de verdade: escolhe com calma onde soltar (lendo a torre), mas erra o tempo em até 0,07 s. */
+function gente(semente: number) {
+  let r = semente * 99991 + 7;
+  const sorte = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+  let alvo: number | null = null;
+  let n = -1;
+  return (j: Jogo) => {
+    if (j.caindo || n !== j.soltos) {
+      alvo = null;
+      n = j.soltos;
+      if (j.caindo) return false;
+    }
+    if (alvo === null) {
+      let melhor = Infinity;
+      let quando = 0;
+      for (let dt = 0.6; dt < 5; dt += 0.03) {
+        const jj = { ...j, t: j.t + dt };
+        if (ronda(jj) === 'luz' || ronda({ ...jj, t: jj.t + 0.25 }) === 'luz') continue;
+        const v = nota(j, balanco(jj));
+        if (v < melhor - 0.03) {
+          melhor = v;
+          quando = j.t + dt;
+        }
+      }
+      alvo = quando + (sorte() - 0.5) * 0.14;
+    }
+    return j.t >= alvo;
+  };
 }
 
 function rodar(semente: number, bot: (j: Jogo, antes: Jogo) => boolean) {
@@ -51,6 +87,26 @@ describe('A Torre de Caixotes', () => {
     let perdidas = 0;
     for (let s = 1; s <= 8; s++) perdidas += VIDAS - Math.max(0, rodar(s, noMeio).vidas);
     expect(perdidas).toBeGreaterThanOrEqual(10);
+  });
+
+  it('gente atenta (errando um pouco o tempo) chega na janela na maioria das torres', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) if (rodar(s, gente(s)).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeGreaterThanOrEqual(34);
+  });
+
+  it('soltar sempre no meio da parte inteira, sem olhar a torre torta, perde quase sempre', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) if (rodar(s, noApoio).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeLessThanOrEqual(8);
+  });
+
+  it('com a torre torta, o caixote escorrega para o lado em que ela pende', () => {
+    const base = novoJogo(1).pilha[0]!;
+    const torta: Caixote[] = [base, { tipo: 'normal', x: 0.5, w: 1, peso: 1, quebra: 0 }];
+    expect(pousa(torta, 0.5)).toBeGreaterThan(0.5);
+    expect(pousa([base], 0)).toBe(0);
+    expect(DESLIZE).toBeGreaterThan(0);
   });
 
   it('quem solta num ritmo fixo derruba a torre', () => {

@@ -59,7 +59,7 @@ function Facho({ j }: { j: Jogo }) {
       const a = Math.atan2(cy - LANTERNA.y, cx - LANTERNA.x);
       if (a < a0 || a > a1) continue;
       if (atrasDoPoste(j.postes, cx, cy)) continue;
-      const faixa = d < al * 0.45 ? 0.34 : d < al * 0.75 ? 0.24 : 0.14;
+      const faixa = d < al * 0.45 ? 0.44 : d < al * 0.75 ? 0.32 : 0.2;
       cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CELULA} height={CELULA} fill="#fff0b0" opacity={faixa} />);
     }
   }
@@ -320,8 +320,8 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
             >
               {/* o céu e, lá no alto, as faixas do Cassius e do Octavius (de longe) */}
               <rect width={W} height={100} fill="#0c0a14" />
-              <FaixaCompanheiro quem="cassius" x0={28} x1={W} y0={9.5} y1={16} t={relogio} />
-              <FaixaCompanheiro quem="octavius" x0={28} x1={W} y0={16.5} y1={23} t={relogio + 0.8} />
+              <FaixaCompanheiro quem="cassius" x0={PORTAO_X - 1} x1={W} y0={9.5} y1={16} t={relogio} />
+              <FaixaCompanheiro quem="octavius" x0={PORTAO_X - 1} x1={W} y0={16.5} y1={23} t={relogio + 0.8} />
               {/* o pátio escuro */}
               <rect y={FAIXA[0]} width={W} height={100 - FAIXA[0]} fill="#0a0b10" />
               {Array.from({ length: Math.ceil(W / 7) * 10 }, (_, k) => {
@@ -351,7 +351,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
                 );
               })}
               {/* a muralha (o Helios em cima dela) */}
-              <rect x={0} y={FAIXA[0]} width={PORTAO_X - 1} height={100 - FAIXA[0]} fill="#4a3c30" />
+              <rect x={0} y={9.5} width={PORTAO_X - 1} height={100 - 9.5} fill="#4a3c30" />
               {Array.from({ length: 12 }, (_, k) => (
                 <rect key={k} x={(k % 2) * 6} y={FAIXA[0] + k * 6.5} width={10} height={0.6} fill="#2e241c" />
               ))}

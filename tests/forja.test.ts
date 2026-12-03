@@ -39,6 +39,31 @@ describe('Martelo a Dois', () => {
     expect(rodar(todaBatida(true)).fim).toBe('perdeu');
   });
 
+  it('o erro diz o que foi: a mais, faltando ou fora do tempo', () => {
+    expect(conferir([1, 2], [1, 1.5, 2]).erro).toBe('mais');
+    expect(conferir([1, 2], [1]).erro).toBe('menos');
+    expect(conferir([1, 2], [1, 2.4]).erro).toBe('tempo');
+    expect(conferir([1, 2], [1, 2.05]).erro).toBe(null);
+  });
+
+  it('um jogador de verdade (erra o tempo em até 0,09 s) endireita a armadura na maioria dos sorteios', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 20; s++) {
+      let r = s * 733 + 1;
+      const sorte = () => ((r = (r * 9301 + 49297) % 233280), r / 233280);
+      // cada marca vira uma martelada com um errinho de tempo
+      const planos = new Map<string, number[]>();
+      const j = rodar((j) => {
+        const tp = tempos(j.rodada, j.frases);
+        const chave = `${j.rodada.frase}-${j.rodada.inicio}`;
+        if (!planos.has(chave)) planos.set(chave, tp.suas.map((x) => x + (sorte() * 2 - 1) * 0.09));
+        return planos.get(chave)!.some((x) => j.t < x && j.t + DT >= x);
+      }, s);
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(17);
+  });
+
   it('martelada a mais deixa torto', () => {
     expect(conferir([1, 2], [1, 1.5, 2]).certo).toBe(false);
     expect(conferir([1, 2], [1 + BOM * 0.8, 2 - BOM * 0.5]).certo).toBe(true);

@@ -33,8 +33,8 @@ function misturar(a: string, b: string, t: number) {
   const c = (s: number) => Math.round(((pa >> s) & 255) * (1 - t) + ((pb >> s) & 255) * t);
   return `#${((c(16) << 16) | (c(8) << 8) | c(0)).toString(16).padStart(6, '0')}`;
 }
-/** Arrastar 1 px gira o espelho isto (fino o bastante para acertar a roda lá longe). */
-const POR_PX = 0.32 * GRAU;
+/** Arrastar devagar gira fino (0,2 grau por px); arrastar rápido gira mais (até 4 vezes). */
+const POR_PX = 0.2 * GRAU;
 
 /** Uma linha de luz em pixel: quadradinhos em degrau ao longo do caminho (com um brilho largo por trás). */
 function LinhaLuz({ de, ate, cor = '#fff2a0', brilho = '#ffd04a', forte = 1 }: { de: Ponto; ate: Ponto; cor?: string; brilho?: string; forte?: number }) {
@@ -67,7 +67,7 @@ function EspelhoPx({ e, ativo, aceso, base }: { e: Jogo['espelhos'][number]; ati
           <rect x={e.x - 7} y={CHAO - 3} width={14} height={3} fill="#3a2a18" />
         </>
       ) : (
-        <rect x={e.x - 2} y={e.y} width={4} height={72 - e.y} fill="#5a4a3a" />
+        <rect x={e.x - 2} y={e.y} width={4} height={80 - e.y} fill="#5a4a3a" />
       )}
       {ativo && (
         <g opacity={0.9}>
@@ -309,7 +309,10 @@ export function RodaSol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?:
             onPointerMove={(ev) => {
               const a = arraste.current;
               if (!a || a.id !== ev.pointerId || !jogando) return;
-              ent.current.mirar = { espelho: a.espelho, ang: a.ang + (ev.clientX - a.x) * POR_PX };
+              const d = ev.clientX - a.x;
+              a.x = ev.clientX;
+              a.ang += d * POR_PX * (1 + Math.min(3, Math.abs(d) / 10));
+              ent.current.mirar = { espelho: a.espelho, ang: a.ang };
             }}
             onPointerUp={() => (arraste.current = null)}
             onPointerCancel={() => (arraste.current = null)}

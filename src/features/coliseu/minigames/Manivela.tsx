@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
-import { AVISO_VIGIA, causa, dentro, novoJogo, passo, progresso, type Causa, type Jogo, type Variante } from '@/game/historia/minigames/manivela';
+import { AVISO_VIGIA, CALOR_ALERTA, causa, dentro, novoJogo, passo, progresso, type Causa, type Jogo, type Variante } from '@/game/historia/minigames/manivela';
 import Icone from '@/ui/pixel/Icones';
 import Sprite from '@/ui/pixel/Sprite';
 import { desbloquear } from '@/ui/som';
@@ -8,6 +8,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
+import { BrilhoPx } from './PixelTreino';
 
 /**
  * A MANIVELA (refeito em 03/12/2026; era o "ritmo"): segure GIRAR, mas a engrenagem range. Gire só
@@ -104,7 +105,7 @@ function Calor({ calor, altura }: { calor: number; altura: number }) {
   const larg = Math.max(14, altura * 0.13);
   return (
     <div className="flex flex-col items-center gap-[3px]" aria-label={`Calor da engrenagem ${Math.round(calor * 100)}%`}>
-      <span className={`block ${calor > 0.75 ? 'piscar' : ''}`} style={{ width: larg }}>
+      <span className={`block ${calor > CALOR_ALERTA ? 'piscar' : ''}`} style={{ width: larg }}>
         <Sprite grade={CHAMA} paleta={{ R: '#ff5a2a', Y: '#ffd060' }} />
       </span>
       <div className="flex flex-col-reverse gap-[2px] border-2 border-[#3a2a1a] bg-black/70 p-[2px]" style={{ height: altura, width: larg }}>
@@ -173,45 +174,215 @@ function LuzLanterna({ forca, de }: { forca: number; de: number }) {
   );
 }
 
-/** As dicas da tela de derrota: um desenhinho do que deu errado. */
-function DicaPerdeu({ c, variante }: { c: Causa; variante: Variante }) {
+/** Mede um elemento (para desenhar o cenário em pixel do tamanho certo). */
+function useTamanho<T extends HTMLElement>(dep?: unknown) {
+  const ref = useRef<T>(null);
+  const [tam, setTam] = useState({ w: 800, h: 450 });
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const medir = () => el.clientWidth > 0 && setTam({ w: el.clientWidth, h: el.clientHeight });
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [dep]);
+  return [ref, tam] as const;
+}
+
+/** Uma lua de pixel (linhas de um círculo). */
+function luaPx(cx: number, cy: number, r: number) {
+  const out: { x: number; y: number; w: number }[] = [];
+  for (let y = -r; y <= r; y++) {
+    const m = Math.floor(Math.sqrt(r * r - y * y));
+    out.push({ x: cx - m, y: cy + y, w: m * 2 + 1 });
+  }
+  return out;
+}
+
+/**
+ * O porto À NOITE (21h): céu com estrelas e lua, Roma escura no horizonte, as duas torres da boca do
+ * porto com os braseiros e a CORRENTE do porto entre elas. A corrente afunda na água conforme o guincho
+ * gira (`prog`), e na vitória (`afunda`) some de vez, com respingos.
+ */
+function PortoNoite({ prog, afunda, t }: { prog: number; afunda: number; t: number }) {
+  const [ref, tam] = useTamanho<HTMLDivElement>();
+  const u = Math.max(2, Math.round(tam.h / 150));
+  const W = Math.ceil(tam.w / u);
+  const H = Math.ceil(tam.h / u);
+  const hz = Math.round(H * 0.5); // o horizonte
+  const cais = Math.round(H * 0.59); // onde começa o cais (na frente)
+  const ceu = ['#060918', '#0a0e24', '#0e1430', '#121a3c', '#18224a'];
+  const estrelas = Array.from({ length: Math.round(W / 5) }, (_, k) => ({ x: (k * 53 + 17) % W, y: (k * 29 + 7) % Math.round(hz * 0.85), b: k % 7 === 0 }));
+  const lua = luaPx(Math.round(W * 0.16), Math.round(H * 0.13), Math.max(5, Math.round(H * 0.055)));
+  const torres = [Math.round(W * 0.4), Math.round(W * 0.9)];
+  const tw = Math.max(6, Math.round(W * 0.045));
+  const topoT = Math.round(H * 0.12);
+  // a corrente: das torres, pendurada, descendo com o progresso
+  const a = H * (0.2 + prog * 0.26 + afunda * 0.3);
+  const sag = H * 0.12;
+  const x0 = torres[0]! + tw;
+  const x1 = torres[1]!;
+  const elos: { x: number; y: number; k: number }[] = [];
+  const cruza: number[] = [];
+  let antes = a;
+  for (let x = x0, k = 0; x < x1; x += 3, k++) {
+    const f = (x - x0) / (x1 - x0);
+    const y = Math.round(a + sag * 4 * f * (1 - f));
+    if (y < hz - 1) elos.push({ x, y, k });
+    if ((antes < hz) !== (y < hz)) cruza.push(x);
+    antes = y;
+  }
+  const fogo = Math.floor(t * 6) % 2;
+  return (
+    <div ref={ref} className="pointer-events-none absolute inset-0 z-[1]" aria-hidden>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="xMidYMid slice" shapeRendering="crispEdges" className="absolute inset-0 h-full w-full">
+        {ceu.map((c, k) => (
+          <rect key={c} x={0} y={Math.round((hz * k) / ceu.length)} width={W} height={Math.ceil(hz / ceu.length) + 1} fill={c} />
+        ))}
+        {estrelas.map((e, k) => (
+          <rect key={k} x={e.x} y={e.y} width={1} height={1} fill={e.b ? '#fff6d0' : '#8a94c8'} opacity={e.b && Math.floor(t * 2 + k) % 3 === 0 ? 0.4 : 1} />
+        ))}
+        {lua.map((l) => (
+          <rect key={l.y} x={l.x} y={l.y} width={l.w} height={1} fill="#efe6c0" />
+        ))}
+        <rect x={lua[0]!.x - 1} y={lua[Math.floor(lua.length / 3)]!.y} width={2} height={2} fill="#cfc59c" />
+        <rect x={Math.round(W * 0.16) + 1} y={Math.round(H * 0.13) + 1} width={2} height={1} fill="#cfc59c" />
+        {/* Roma dormindo no horizonte (telhados escuros, umas janelas acesas) */}
+        {Array.from({ length: Math.ceil(W / 9) }, (_, k) => {
+          const alt = 3 + ((k * 7) % 5);
+          return <rect key={k} x={k * 9} y={hz - alt} width={9} height={alt} fill="#0a0d22" />;
+        })}
+        {Array.from({ length: Math.ceil(W / 23) }, (_, k) => (
+          <rect key={k} x={k * 23 + 4} y={hz - 2} width={1} height={1} fill="#d8a040" />
+        ))}
+        {/* o mar ao longe, com o reflexo da lua */}
+        <rect x={0} y={hz} width={W} height={cais - hz + 2} fill="#0a1a34" />
+        {Array.from({ length: 6 }, (_, k) => (
+          <rect key={k} x={((k * 41 + Math.floor(t * 3)) % W) | 0} y={hz + 2 + ((k * 3) % Math.max(1, cais - hz - 3))} width={5} height={1} fill="#1e3a66" />
+        ))}
+        {[0, 1, 2, 3].map((k) => (
+          <rect key={k} x={Math.round(W * 0.16) - 2 + ((k + Math.floor(t * 2)) % 3)} y={hz + 1 + k * 2} width={5 - k} height={1} fill="#8a8a70" />
+        ))}
+        {/* o cais de madeira, na frente (à noite) */}
+        <rect x={0} y={cais} width={W} height={H - cais} fill="#2e2014" />
+        {Array.from({ length: Math.ceil((H - cais) / 6) }, (_, k) => (
+          <rect key={k} x={0} y={cais + 3 + k * 6} width={W} height={1} fill="#20160c" />
+        ))}
+        {Array.from({ length: Math.ceil(W / 31) }, (_, k) => (
+          <rect key={k} x={k * 31 + ((k * 13) % 11)} y={cais} width={1} height={H - cais} fill="#24180e" />
+        ))}
+        <rect x={0} y={cais} width={W} height={1} fill="#4a3420" />
+        {/* as torres da boca do porto */}
+        {torres.map((x) => (
+          <g key={x}>
+            <rect x={x} y={topoT} width={tw} height={hz - topoT} fill="#1c1a2a" />
+            <rect x={x} y={topoT} width={1} height={hz - topoT} fill="#2c2a40" />
+            {Array.from({ length: Math.floor((hz - topoT) / 5) }, (_, k) => (
+              <rect key={k} x={x} y={topoT + k * 5 + 4} width={tw} height={1} fill="#121020" />
+            ))}
+            <rect x={x - 1} y={topoT - 2} width={tw + 2} height={2} fill="#2a2638" />
+            {/* o braseiro: uma chama que pisca em dois quadros */}
+            <rect x={x + Math.floor(tw / 2) - 2} y={topoT - 5 - fogo} width={4} height={3 + fogo} fill="#ff7a2a" />
+            <rect x={x + Math.floor(tw / 2) - 1} y={topoT - 4} width={2} height={2} fill="#ffd060" />
+            <rect x={x - 3} y={topoT - 8} width={tw + 6} height={8} fill="#ff9a3a" opacity={0.08} />
+            <rect x={x - 1} y={topoT - 6} width={tw + 2} height={5} fill="#ff9a3a" opacity={0.12} />
+            {/* a roldana da corrente */}
+            <rect x={x === torres[0] ? x + tw - 1 : x - 1} y={Math.round(a) - 1} width={2} height={3} fill="#5a5a68" />
+          </g>
+        ))}
+        {/* a corrente do porto */}
+        {elos.map((e) => (
+          <rect key={e.x} x={e.x} y={e.y - (e.k % 2)} width={e.k % 2 ? 2 : 3} height={e.k % 2 ? 2 : 1} fill={e.k % 2 ? '#3a3a48' : '#7a7a8a'} />
+        ))}
+        {/* onde ela entra na água: respingos */}
+        {cruza.map((x) => (
+          <g key={x}>
+            <rect x={x - 2} y={hz - 1 - (Math.floor(t * 5) % 2)} width={1} height={1} fill="#cfe6ff" />
+            <rect x={x + 2} y={hz - 1 - ((Math.floor(t * 5) + 1) % 2)} width={1} height={1} fill="#cfe6ff" />
+            <rect x={x - 3} y={hz} width={7} height={1} fill="#3a6a9a" />
+          </g>
+        ))}
+        {afunda > 0 && afunda < 1 && (
+          <g>
+            <rect x={Math.round((x0 + x1) / 2 - 10 - afunda * 14)} y={hz + 1} width={Math.round(20 + afunda * 28)} height={1} fill="#6a9aca" opacity={1 - afunda} />
+            <rect x={Math.round((x0 + x1) / 2 - 4 - afunda * 6)} y={hz - 3 - Math.round(afunda * 3)} width={2} height={2} fill="#e8f4ff" opacity={1 - afunda} />
+            <rect x={Math.round((x0 + x1) / 2 + 4 + afunda * 6)} y={hz - 2 - Math.round(afunda * 4)} width={2} height={2} fill="#e8f4ff" opacity={1 - afunda} />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}
+
+/** TENTAR DE NOVO: com o foco, mas ignora o clique dos primeiros 400 ms e o soltar da tecla que já
+ *  estava presa quando perdeu (o espaço segurado, ao soltar, "clicaria" o botão com foco). */
+function BotaoDeNovo({ onClick }: { onClick: () => void }) {
+  const t0 = useRef(performance.now());
+  const presa = useRef(false);
+  return (
+    <button
+      type="button"
+      autoFocus
+      onKeyDown={(ev) => (presa.current = ev.repeat)}
+      onClick={(ev) => {
+        if (performance.now() - t0.current < 400) return;
+        if (ev.detail === 0 && presa.current) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:text-[13px]"
+    >
+      TENTAR DE NOVO
+    </button>
+  );
+}
+
+/** As dicas da tela de derrota: um desenhinho do que deu errado (cresce com a tela). */
+function DicaPerdeu({ c, variante, alto }: { c: Causa; variante: Variante; alto: number }) {
+  const ic = alto * 0.42;
   if (c === 'estalo')
     return (
-      <div className="flex items-end gap-3">
-        <Calor calor={1} altura={64} />
-        <span className="block w-12 sm:w-16">
-          <Icone nome="engrenagem" className="w-full" />
+      <div className="flex items-end" style={{ gap: alto * 0.08 }}>
+        <Calor calor={1} altura={alto * 0.8} />
+        <span className="relative block" style={{ width: alto * 0.8 }}>
+          <Engrenagem ang={0} quente={1} />
+          <span className="absolute left-1/2 top-1/2 block w-[45%] -translate-x-1/2 -translate-y-1/2">
+            <Icone nome="explosao" className="w-full" />
+          </span>
         </span>
       </div>
     );
   if (c === 'vigia')
     return (
-      <div className="flex items-center gap-3">
-        <span className="block w-12 sm:w-16">
+      <div className="flex items-center" style={{ gap: alto * 0.08 }}>
+        <span className="block" style={{ width: ic }}>
           <Icone nome={variante === 'tum' ? 'olho' : 'lanterna'} className="w-full" />
         </span>
-        <span className="block w-10 sm:w-14">
+        <span className="block" style={{ width: ic * 0.8 }}>
           <Icone nome="proibido" className="w-full" />
         </span>
-        <span className="block w-10 sm:w-14">
+        <span className="block" style={{ width: ic }}>
           <Icone nome="engrenagem" className="w-full" />
         </span>
       </div>
     );
   // rangeu fora do barulho: a faixa com o bloco e o ponto certo de soltar (antes do fim)
   return (
-    <div className="relative h-10 w-48 border-2 sm:h-12 sm:w-64 border-[#3a2a1a] bg-black/60" aria-hidden>
+    <div className="relative border-2 border-[#3a2a1a] bg-black/60" style={{ height: alto * 0.32, width: alto * 1.5 }} aria-hidden>
       <div className={`absolute inset-y-[18%] left-[20%] w-[55%] ${variante === 'tum' ? 'bg-[#c85a2a]' : 'bg-[#2a7aba]'}`} />
-      <div className="absolute inset-y-0 left-[62%] w-1 bg-[#7aff8a]" />
-      <div className="absolute inset-y-0 left-[78%] w-1 bg-[#ff5a4a]" />
+      <span className="absolute left-[22%] top-1/2 block h-[50%] -translate-y-1/2">
+        <Icone nome={variante === 'tum' ? 'tambor' : 'respingo'} className="h-full w-auto" />
+      </span>
+      <div className="absolute inset-y-0 left-[62%] w-[3%] bg-[#7aff8a]" />
+      <div className="absolute inset-y-0 left-[80%] w-[3%] bg-[#ff5a4a]" />
     </div>
   );
 }
 
 const TITULO_PERDEU: Record<Causa, { onda: string; tum: string; dica: string }> = {
-  estalo: { onda: 'A ENGRENAGEM ESTALOU!', tum: 'A ENGRENAGEM ESTALOU!', dica: 'Quente demais: deixe passar uma onda para esfriar.' },
-  vigia: { onda: 'O GUARDA OUVIU!', tum: 'O OLHO VIU!', dica: 'Bloco vermelho na faixa: pare de girar.' },
-  rangido: { onda: 'RANGEU FORA DA ONDA!', tum: 'RANGEU FORA DO TUM!', dica: 'Solte antes do fim do bloco: ela ainda gira um pouco.' },
+  estalo: { onda: 'A ENGRENAGEM TRAVOU!', tum: 'A ENGRENAGEM TRAVOU!', dica: 'A chama piscou? Solte e deixe esfriar.' },
+  vigia: { onda: 'O GUARDA OUVIU!', tum: 'O OLHO VIU!', dica: 'Faixa vermelha: pare de girar.' },
+  rangido: { onda: 'RANGEU FORA DA ONDA!', tum: 'RANGEU FORA DO TUM!', dica: 'Solte um pouco antes do fim da onda.' },
 };
 
 export function Manivela({
@@ -306,11 +477,23 @@ export function Manivela({
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // o momento da vitória: um instante de festa antes das falas
+  // o momento da vitória: a corrente afunda de vez na água (1,2 s), um instante de festa, e as falas
+  const [afunda, setAfunda] = useState(0);
   useEffect(() => {
     if (etapa !== 'venceu' || pausado) return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1500);
-    return () => window.clearTimeout(id);
+    let id = 0;
+    const t0 = performance.now() - afunda * 1200;
+    const quadro = (agora: number) => {
+      const f = (agora - t0) / 1200;
+      setAfunda(Math.min(1, f));
+      if (f >= 1.6) {
+        setEtapa('fim');
+        return;
+      }
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
   const p = jogo.padrao;
@@ -364,11 +547,12 @@ export function Manivela({
   const calorW = Math.max(14, engPx * 0.8 * 0.13);
   const fimGrupo = tela.w * 0.03 + calorW + engPx + heroiPx + engPx * 0.12; // px
   const guincho = Math.min(62, ((fimGrupo + 10) / tela.w) * 100); // % do guincho (o braço e a corrente)
-  const paradaGuarda = guincho + 9;
+  const paradaGuarda = Math.max(guincho + 9, 78); // longe da corrente do porto (que afunda no meio)
   const c = causa(jogo);
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
           {variante === 'tum' ? 'A COMPORTA' : 'O GUINCHO'} - {Math.round(prog * 100)}%
@@ -382,15 +566,17 @@ export function Manivela({
           </span>
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={(rangeu && jogo.barulho > 0.7) || estalo ? 'tremer' : ''}>
+        {variante === 'onda' && <PortoNoite prog={etapa === 'antes' ? 0 : etapa === 'fim' ? 1 : prog} afunda={etapa === 'fim' ? 1 : afunda} t={jogo.t + afunda * 3} />}
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
-          <div ref={palcoRef} aria-label={objetivo} className={`absolute inset-0 z-[5] overflow-hidden ${variante === 'tum' ? 'bg-[#0a0806]/75' : 'bg-[#06101e]/35'}`}>
+          <div ref={palcoRef} aria-label={objetivo} className={`absolute inset-0 z-[5] overflow-hidden ${variante === 'tum' ? 'bg-[#0a0806]/75' : ''}`}>
             {variante === 'onda' ? (
               <>
                 {/* a água e o cais (todos de pé no cais) */}
-                <div className="absolute inset-x-0 bottom-0 h-[36%] bg-[#0e2a44]" style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 40px, #1e4a6e 40px 64px)', backgroundSize: '100% 6px', backgroundRepeat: 'repeat-x', backgroundPosition: `${-(jogo.t * 18) % 64}px 30%` }} />
-                <div className="absolute inset-x-0 bottom-[36%] h-[5%] border-b-4 border-[#3a2410] bg-[#6a4a2a]" style={{ backgroundImage: 'linear-gradient(90deg, #4a2a10 3px, transparent 3px)', backgroundSize: '28px 100%' }} />
+                <div className="absolute inset-x-0 bottom-0 h-[36%] bg-[#0a1e36]" style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 40px, #1e4a6e 40px 64px)', backgroundSize: '100% 6px', backgroundRepeat: 'repeat-x', backgroundPosition: `${-(jogo.t * 18) % 64}px 30%` }} />
+                <div className="absolute inset-x-0 bottom-[36%] h-[5%] border-b-4 border-[#24160a] bg-[#4a3420]" style={{ backgroundImage: 'linear-gradient(90deg, #4a2a10 3px, transparent 3px)', backgroundSize: '28px 100%' }} />
                 {[8, 24, 40, 70, 88].map((x) => (
                   <div key={x} className="absolute bottom-[17%] h-[19%] w-[1.6%] bg-[#3a2410]" style={{ left: `${x}%` }} />
                 ))}
@@ -504,30 +690,34 @@ export function Manivela({
               <span className="absolute left-[10%] top-0 block h-1.5 w-3 -translate-x-1/2 bg-[#ffe08a]" aria-hidden />
             </div>
             {etapa === 'venceu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/45" aria-live="polite">
-                <span className="respirar block w-20 sm:w-28">
-                  <Icone nome="check" className="w-full" />
-                </span>
-                <p className="font-pixel text-sm text-[#7aff8a] sm:text-lg">{variante === 'tum' ? 'COMPORTA ABERTA!' : 'CORRENTE NO FUNDO!'}</p>
+              <div className="pointer-events-none absolute inset-x-0 top-[8%] z-[40] flex flex-col items-center gap-2" aria-live="polite">
+                {[
+                  [14, 10, 0],
+                  [84, 6, 1],
+                  [30, 50, 2],
+                  [70, 46, 3],
+                ].map(([x, y, k]) => (
+                  <span key={k} className="surgir absolute block w-[3.5%] min-w-4" style={{ left: `${x}%`, top: `${y! * 2}%`, animationDelay: `${k! * 120}ms` }}>
+                    <BrilhoPx cor={k! % 2 ? '#ffffff' : '#7aff8a'} className="pulos-vitoria w-full" />
+                  </span>
+                ))}
+                <p className="surgir rounded bg-black/75 px-4 py-2 font-pixel text-base text-[#7aff8a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                  {variante === 'tum' ? 'COMPORTA ABERTA!' : 'CORRENTE NO FUNDO!'}
+                </p>
               </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0a0806] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff7a6a]">{TITULO_PERDEU[c][variante]}</p>
-                <DicaPerdeu c={c} variante={variante} />
-                <p className="max-w-sm text-xs text-white/80 sm:text-sm">{TITULO_PERDEU[c].dica}</p>
-                <button
-                  type="button"
-                  autoFocus
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3cqh] bg-[#0a0806] p-3 text-center" style={{ containerType: 'size' }}>
+                <p className="font-pixel text-sm text-[#ff7a6a] sm:text-xl">{TITULO_PERDEU[c][variante]}</p>
+                <DicaPerdeu c={c} variante={variante} alto={Math.max(70, tela.h * 0.36)} />
+                <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-[13px]">{TITULO_PERDEU[c].dica}</p>
+                <BotaoDeNovo
                   onClick={() => {
                     setJogo(novoJogo(variante, quantos));
                     segurar(false);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

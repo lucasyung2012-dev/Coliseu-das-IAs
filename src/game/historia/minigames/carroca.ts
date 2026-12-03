@@ -65,7 +65,12 @@ export function novaRua(semente: number): Rua {
   for (let t = 3 + rnd() * 2; t < 60; t += 2.8 + rnd() * 2.4) quedas.push(t);
   const puxa: Rua['puxa'] = [0.55 + rnd() * 0.25, 0.7 + rnd() * 0.5, rnd() * 6.3, 0.25 + rnd() * 0.15, 1.9 + rnd() * 0.9, rnd() * 6.3];
   const trancos: Rua['trancos'] = [];
-  for (let t = 1.4 + rnd() * 1; t < 90; t += 1.9 + rnd() * 1.6) trancos.push({ t, lado: rnd() < 0.5 ? -1 : 1 });
+  // o cavalo dá o tranco para o lado CONTRÁRIO do puxão de agora (quem só vai contra o puxão é pego;
+  // quem olha o cavalo empinando vê para que lado ele vai)
+  for (let t = 1.4 + rnd() * 1; t < 90; t += 1.9 + rnd() * 1.6) {
+    const pz = puxao({ rua: { puxa } as Rua }, t);
+    trancos.push({ t, lado: Math.abs(pz) > 0.15 ? -Math.sign(pz) : rnd() < 0.5 ? -1 : 1 });
+  }
   return { obstaculos, rota, quedas, puxa, trancos };
 }
 
@@ -79,19 +84,21 @@ export function faixaDaCarroca(j: Pick<Jogo, 'rua'>, t: number): number {
 export const todosObstaculos = (j: Pick<Jogo, 'rua' | 'caidos'>) => (j.caidos.length ? [...j.rua.obstaculos, ...j.caidos] : j.rua.obstaculos);
 
 // ---- parte 2: segurar ----
-export const FREIO = 1.05; // m/s² com força e equilíbrio
+export const FREIO = 1.3; // m/s² com força e equilíbrio
 export const RETOMA = 0.3; // m/s² que os cavalos ganham quando você solta a força
-export const ACELERA_ARRASTO = 3.5;
-export const FOLEGO_GASTO = 0.36; // por segundo segurando força
+export const ACELERA_ARRASTO = 2.5;
+export const FOLEGO_GASTO = 0.3; // por segundo segurando força
 export const FOLEGO_VOLTA = 0.5;
 export const LIMITE_EQUILIBRIO = 0.5; // dentro disso a força freia
 /** quanto tempo antes do tranco o cavalo empina (o aviso) */
-export const EMPINA = 0.9;
+export const EMPINA = 1.0;
 /** inclinar para o lado contrário até esse tempo antes do tranco aguenta ele */
-export const JANELA_TRANCO = 0.45;
-export const TRANCO = 1.15;
+export const JANELA_TRANCO = 0.55;
+export const TRANCO = 1.3;
+/** o arranco dos cavalos quando o tranco não é aguentado (m/s) */
+export const TRANCO_VEL = 1.2;
 /** quanto inclinar mexe o ponteiro enquanto o cavalo empina (e logo depois do tranco) */
-export const INCLINA_EMPINANDO = 0.25;
+export const INCLINA_EMPINANDO = 0.15;
 export const DEPOIS_TRANCO = 0.9;
 
 /** O puxão dos cavalos (-1 esquerda .. 1 direita), muda com o tempo (s = segundos segurando). */
@@ -220,17 +227,19 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const tr = j.rua.trancos[j.proxTranco];
   const ultimo = j.rua.trancos[j.proxTranco - 1];
   const empinando = (tr && tr.t - s <= EMPINA) || (ultimo && s - ultimo.t < DEPOIS_TRANCO);
-  j.equilibrio += (p * 0.9 + ent.lado * 1.15) * (empinando ? INCLINA_EMPINANDO : 1) * dt * 1.3;
+  j.equilibrio += (p * 0.75 * (empinando ? 0.2 : 1) + ent.lado * 1.0 * (empinando ? INCLINA_EMPINANDO : 1)) * dt * 1.3;
   // o tranco: aguenta quem inclinou para o lado contrário bem na hora (e não para o outro depois)
   if (tr && s >= tr.t) {
     j.proxTranco++;
     const contra = tr.lado > 0 ? j.inclinou.e : j.inclinou.d;
     const aFavor = tr.lado > 0 ? j.inclinou.d : j.inclinou.e;
-    if (j.t - contra <= JANELA_TRANCO && contra >= aFavor) {
+    // (quem sacode para os dois lados inclinou para o lado errado agora há pouco: não aguenta)
+    if (j.t - contra <= JANELA_TRANCO && j.t - aFavor > 0.25) {
       j.equilibrio = j.equilibrio * 0.6 + tr.lado * 0.05;
       avisar('aguentou', tr.lado);
     } else {
       j.equilibrio += tr.lado * TRANCO;
+      j.vel = Math.min(VEL_CARROCA, j.vel + TRANCO_VEL); // e os cavalos dão um arranco
       avisar('tranco', tr.lado);
     }
   }

@@ -213,6 +213,11 @@ export function novoJogo(semente?: number): Jogo {
   }
 }
 
+/** Volta ao ponto de controle (o começo da volta em que perdeu): a corrente que já existia continua, e o eclipse volta um pouquinho. */
+export function retomar(c: Jogo): Jogo {
+  return { ...c, distraidos: {}, cansados: {}, avisos: [], erro: null, fim: null, noMeio: false, carga: 0, eclipse: Math.max(0, c.eclipse - 0.06) };
+}
+
 /** 0, 1 ou 2: o povo se distrai mais a cada volta. */
 export const fase = (j: Pick<Jogo, 'etapa'>) => j.etapa;
 export const tempoDeBaixar = (j: Pick<Jogo, 'etapa'>) => (j.etapa === 2 ? 1.6 : 2.1);
