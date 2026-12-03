@@ -1,0 +1,169 @@
+/**
+ * O TÚNEL DAS TRÊS TRANCAS (o revezamento do capítulo secreto; refeito em 03/12/2026).
+ * Antes: bolinhas coloridas em cima das coisas, dois botões (trocar e agir) e o minimapa cobrindo a troca.
+ * Agora: só cabe UM na frente. Quem está na frente resolve sozinho o que chega nele, se for a coisa dele:
+ *  - PEDRA rolando: o Cassius segura com o escudo;
+ *  - RATO de corda: o Octavius prende na rede;
+ *  - BURACO no escuro: o Helios ilumina e eles pulam.
+ * Chegou na pessoa errada (ou no meio da troca): perde um coração. Você só escolhe quem vai na frente.
+ * Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): toque nos três na ordem, antes da
+ * areia da ampulheta acabar. Abriu a tranca: recupera um coração. Três trancas, três fases.
+ */
+
+export type Quem = 'cassius' | 'octavius' | 'helios';
+export type Coisa = 'pedra' | 'rato' | 'buraco';
+export const DONO: Record<Coisa, Quem> = { pedra: 'cassius', rato: 'octavius', buraco: 'helios' };
+export const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
+
+export const ZONA = 26; // onde quem está na frente encontra a coisa (em % da tela)
+export const TROCA = 0.25;
+export const VIDAS = 3;
+export const TEMPO_TRANCA = 7;
+
+export interface Fase {
+  vel: number; // % da tela por segundo
+  coisas: { tipo: Coisa; t: number }[]; // quando cada coisa entra (segundos desde o começo da fase)
+  tranca: Quem[];
+}
+const seq = (inicio: number, itens: [Coisa, number][]) => {
+  let t = inicio;
+  return itens.map(([tipo, gap]) => {
+    t += gap;
+    return { tipo, t };
+  });
+};
+export const FASES: Fase[] = [
+  {
+    vel: 24,
+    coisas: seq(0, [['pedra', 1.4], ['rato', 2.6], ['pedra', 2.4], ['rato', 2.2], ['rato', 1.6], ['pedra', 2.2], ['rato', 1.9], ['pedra', 1.9]]),
+    tranca: ['cassius', 'octavius', 'cassius'],
+  },
+  {
+    vel: 28,
+    coisas: seq(0, [['buraco', 1.4], ['pedra', 2.2], ['buraco', 2], ['rato', 1.8], ['pedra', 1.6], ['buraco', 1.6], ['buraco', 1.2], ['rato', 1.6], ['pedra', 1.5], ['rato', 1.4]]),
+    tranca: ['helios', 'cassius', 'octavius', 'helios'],
+  },
+  {
+    vel: 32,
+    coisas: seq(0, [['rato', 1.4], ['buraco', 1.5], ['pedra', 1.3], ['pedra', 0.9], ['rato', 1.3], ['buraco', 1.1], ['rato', 1.2], ['pedra', 1.1], ['buraco', 1.2], ['buraco', 0.8], ['rato', 1.1], ['pedra', 1.1]]),
+    tranca: ['octavius', 'helios', 'cassius', 'octavius', 'helios'],
+  },
+];
+
+export type Aviso = 'troca' | 'certo' | 'ai' | 'tranca' | 'clique' | 'abriu' | 'errou-tranca' | 'acabou';
+export interface Vindo {
+  id: number;
+  tipo: Coisa;
+  x: number;
+}
+export interface Jogo {
+  t: number;
+  fase: number;
+  faseT: number; // quando a fase começou
+  saiu: number; // quantas coisas da fase já entraram
+  vindo: Vindo[];
+  frente: Quem;
+  trocandoAte: number;
+  vidas: number;
+  tranca: { feitos: number; ate: number } | null;
+  resolvidos: { id: number; tipo: Coisa; t: number; certo: boolean }[];
+  avisos: { tipo: Aviso; t: number }[];
+  fim: 'ganhou' | 'perdeu' | null;
+}
+
+export function novoJogo(fase = 0): Jogo {
+  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: 'cassius', trocandoAte: 0, vidas: VIDAS, tranca: null, resolvidos: [], avisos: [], fim: null };
+}
+
+/** Toque num retrato: na tranca, é o próximo desenho; no túnel, troca quem vai na frente. */
+export function tocar(j0: Jogo, quem: Quem): Jogo {
+  if (j0.fim) return j0;
+  const j: Jogo = { ...j0 };
+  const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
+  if (j.tranca) {
+    const precisa = FASES[j.fase]!.tranca[j.tranca.feitos];
+    if (quem === precisa) {
+      j.tranca = { ...j.tranca, feitos: j.tranca.feitos + 1 };
+      avisar('clique');
+    } else {
+      j.tranca = { feitos: 0, ate: j.t + TEMPO_TRANCA };
+      j.vidas--;
+      avisar('errou-tranca');
+    }
+    j.frente = quem;
+    return conferir(j);
+  }
+  if (quem === j.frente) return j;
+  j.frente = quem;
+  j.trocandoAte = j.t + TROCA;
+  avisar('troca');
+  return j;
+}
+
+function conferir(j: Jogo): Jogo {
+  if (j.vidas <= 0) {
+    j.fim = 'perdeu';
+    j.avisos = [...j.avisos, { tipo: 'acabou', t: j.t }];
+    return j;
+  }
+  const f = FASES[j.fase]!;
+  if (j.tranca && j.tranca.feitos >= f.tranca.length) {
+    j.avisos = [...j.avisos, { tipo: 'abriu', t: j.t }];
+    j.vidas = Math.min(VIDAS, j.vidas + 1);
+    j.tranca = null;
+    if (j.fase + 1 >= FASES.length) {
+      j.fim = 'ganhou';
+      j.avisos = [...j.avisos, { tipo: 'acabou', t: j.t }];
+      return j;
+    }
+    j.fase++;
+    j.faseT = j.t;
+    j.saiu = 0;
+    j.vindo = [];
+  }
+  return j;
+}
+
+export function passo(j0: Jogo, dt: number): Jogo {
+  if (j0.fim) return j0;
+  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2), resolvidos: j0.resolvidos.filter((r) => j0.t - r.t < 1.2) };
+  const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
+  const f = FASES[j.fase]!;
+
+  if (j.tranca) {
+    if (j.t >= j.tranca.ate) {
+      j.vidas--;
+      j.tranca = { feitos: 0, ate: j.t + TEMPO_TRANCA };
+      avisar('errou-tranca');
+    }
+    return conferir(j);
+  }
+
+  // entram as coisas
+  while (j.saiu < f.coisas.length && j.t - j.faseT >= f.coisas[j.saiu]!.t) {
+    j.vindo = [...j.vindo, { id: j.fase * 100 + j.saiu, tipo: f.coisas[j.saiu]!.tipo, x: 100 }];
+    j.saiu++;
+  }
+  // andam até quem está na frente
+  j.vindo = j.vindo.map((v) => ({ ...v, x: v.x - f.vel * dt }));
+  for (const v of j.vindo.filter((v) => v.x <= ZONA)) {
+    const certo = j.t >= j.trocandoAte && DONO[v.tipo] === j.frente;
+    j.resolvidos = [...j.resolvidos, { id: v.id, tipo: v.tipo, t: j.t, certo }];
+    if (certo) avisar('certo');
+    else {
+      j.vidas--;
+      avisar('ai');
+    }
+  }
+  j.vindo = j.vindo.filter((v) => v.x > ZONA);
+
+  // acabaram as coisas: chega a tranca
+  if (j.saiu >= f.coisas.length && j.vindo.length === 0 && j.vidas > 0) {
+    j.tranca = { feitos: 0, ate: j.t + TEMPO_TRANCA };
+    avisar('tranca');
+  }
+  return conferir(j);
+}
+
+/** A próxima coisa que vai chegar (a mais perto). */
+export const proximaCoisa = (j: Jogo) => j.vindo.reduce<Vindo | null>((m, v) => (!m || v.x < m.x ? v : m), null);

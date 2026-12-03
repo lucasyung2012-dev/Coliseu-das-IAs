@@ -644,3 +644,17 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - O ARAUTO, no canto da plateia, levanta uma plaquinha com o desenho da PRÓXIMA onda. Quem olha já vai se posicionando.
 - 23 ondas em 3 trechos (AQUECIMENTO, A PLATEIA QUER MAIS, GRANDE FINAL), cada um com menos tempo de aviso. 3 corações.
 - A fala do Brutus antes do minigame mudou (rascunho): ele agora fala da placa do arauto.
+
+## Correção: as faixas de controle engoliam toques (todos os minigames, no celular)
+
+- Na tela cheia do celular, a fileira dos controles fica por cima da cena. A fileira INTEIRA pegava o toque, não só os botões: na Dança dos Espetos, tocar nas placas da frente não fazia nada.
+- Agora a fileira deixa o toque passar e só os botões e o joystick pegam. Conferido nos 18 minigames da história: todos os botões e joysticks continuam funcionando.
+- Testado nos Espetos (celular e iPad): segurar o botão ou a tecla anda só 1 placa, na borda ele não anda sozinho, dois toques rápidos andam 2 placas, e parado ele não se mexe.
+
+## Minigames, lote 4l: o Túnel das Três Trancas (o revezamento)
+
+- Só cabe um na frente. Você só escolhe QUEM vai na frente (os três retratos embaixo, ou 1, 2, 3). Quem está na frente resolve sozinho a coisa dele.
+- As coisas têm formato, sem bolinha colorida: PEDRA rolando (Cassius segura), RATO de corda (Octavius prende na rede), BURACO no chão (Helios ilumina). Só as primeiras mostram o desenho de quem resolve.
+- Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): toque nos retratos na ordem antes da ampulheta acabar. Abriu: volta um coração. Três trancas = três fases, cada uma mais rápida e mais escura.
+- Perdeu: volta no começo da tranca em que estava (não do zero).
+- A fala do Cassius antes do minigame mudou (rascunho).

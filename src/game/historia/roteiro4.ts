@@ -157,7 +157,7 @@ export const CAP_SECRETO: Capitulo = {
         { quem: 'brutus', texto: 'Lá embaixo, o túnel até a grade é estreito: só cabe UM na frente. Então hoje o pátio vira túnel. E eu jogo de tudo em vocês.' },
         { quem: 'brutus', texto: 'Pedra rolando, o Cassius segura. Rato de engrenagem, o Octavius prende. Buraco no escuro, o Helios ilumina.' },
         { quem: 'octavius', texto: 'Ou seja: troca ANTES de chegar. Quem fica parado esperando vira panqueca.' },
-        { quem: 'cassius', texto: 'Teclas 1, 2 e 3 (ou os retratos lá em cima) para trocar. Espaço (ou o botão) para agir. (Eu anotei.)' },
+        { quem: 'cassius', texto: 'Toque no retrato de quem vai na frente: ele resolve sozinho. Nas trancas, toquem os desenhos na ordem. (Eu anotei.)' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Hunf. Nenhum tropeção. ...Tá bom. Pode ir. E voltem os três, ouviram? OS TRÊS.' },

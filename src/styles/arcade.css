@@ -2400,7 +2400,11 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
     padding: max(0.5rem, env(safe-area-inset-top)) max(0.6rem, env(safe-area-inset-right)) max(0.6rem, env(safe-area-inset-bottom)) max(0.6rem, env(safe-area-inset-left));
     pointer-events: none;
   }
-  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > * { pointer-events: auto; position: relative; z-index: 10; }
+  /* As faixas (o título, a fileira dos controles) não pegam toque: ficam por cima da cena e engoliam os
+     toques nela (03/12/2026, as placas da frente na Dança dos Espetos). Só o que está dentro delas pega. */
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > * { pointer-events: none; position: relative; z-index: 10; }
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > * > *,
+  .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :is(button, a, input, select, textarea, [role='button']) { pointer-events: auto; }
   .cena-jogo > :not(.tela-jogo):not(.palco-historia) > :first-child:not(.palco-historia):not(:has(.palco-historia)):not(.arena-acao) {
     align-self: center; max-width: 64%; padding: 0.3rem 0.55rem; border-radius: 3px; background: rgb(0 0 0 / 0.62); margin-bottom: auto;
   }

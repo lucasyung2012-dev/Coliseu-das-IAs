@@ -187,6 +187,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
               )}
             {/* o herói */}
             <div
+              data-pos={`${j.c},${j.r}`}
               className={`pointer-events-none absolute -translate-x-1/2 ${piscando ? 'piscar-suave' : ''}`}
               style={{ left: `${cx(hc)}%`, top: `${cy(hr) - arco}%`, width: '9%', minWidth: '2.4rem', transform: 'translate(-50%, -88%)', zIndex: 11 + Math.round(hr) * 2 }}
               aria-hidden
