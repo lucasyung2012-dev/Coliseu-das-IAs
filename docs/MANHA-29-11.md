@@ -478,3 +478,14 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Lógica em src/game/historia/minigames/labirinto.ts (testes em tests/labirinto.test.ts); tela em src/features/coliseu/minigames/LabirintoPenas.tsx.
 - Para todos os minigames: os corações ficam em linha (antes empilhavam) e o minimapa some durante o minigame (cobria peças do jogo).
 - Fala nova (rascunho) do copista antes do labirinto.
+
+## Minigames, lote 2: Sombras (o furtivo)
+
+- O furtivo foi refeito como "Sombras": uma fase de lado, com câmera, em 3 trechos. Você só fica seguro ESCONDIDO atrás de algo (segurar ESCONDER ou ↓); parado no aberto, te veem.
+- Porto (Octavius): de noite, o facho do farol varre o cais (caixotes e barris protegem); guardas com lanterna; a gaivota distrai um guarda uma vez.
+- Telhados (Helios): a lanterna vermelha do Caçador olha de longe e às vezes finge; a coruja Lumen só pia quando é de verdade. Vãos para pular; sombras das chaminés.
+- Catacumbas (Cassius): patrulhas com lanterna; nichos na parede; no fim, uma sentinela com facho.
+- Ponto de volta no último esconderijo; 3 chances por trecho (perdeu: recomeça só o trecho).
+- Teclado: ← → andam, ↓ esconde, ↑/espaço pula, G gaivota. Toque: botões grandes.
+- Lógica em src/game/historia/minigames/furtivo.ts, com um "jogador cuidadoso" nos testes provando que dá para passar.
+- Corrigido de verdade o bug dos corações empilhados (agora em linha em todos os minigames).

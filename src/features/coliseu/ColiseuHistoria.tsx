@@ -46,7 +46,8 @@ const FALA_HABILIDADE: Partial<Record<Falante, string>> = {
 import { DesafioCarroca, DesafioLivros } from './Desafio';
 import { LabirintoPenas } from './minigames/LabirintoPenas';
 import { DesafioPlanos } from './Desafios2';
-import { DesafioArmadilhas, DesafioFurtivo, DesafioProteger, DesafioRitmo } from './Desafios3';
+import { DesafioArmadilhas, DesafioProteger, DesafioRitmo } from './Desafios3';
+import { Sombras } from './minigames/Sombras';
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
 import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
@@ -922,15 +923,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     );
   if (cena.desafio === 'furtivo')
     return (
-      <DesafioFurtivo
-        lugar={cena.lugar}
-        heroi={heroi}
-        antes={cena.antes}
-        depois={cena.depois ?? []}
-        vigia={cena.vigia ?? 'a guarda'}
-        objetivo={cena.objetivo ?? 'Atravesse sem ser visto.'}
-        onFim={() => proxima()}
-      />
+      <Sombras lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} vigia={cena.vigia ?? 'a guarda'} onFim={() => proxima()} />
     );
   if (cena.desafio === 'ritmo')
     return (

@@ -9,9 +9,9 @@ Nota de 1 a 10. "Feito" = já refeito.
 | escolher-plano | cap 1, porto | 2 | prova de leitura com tempo | Mesa do Estrategista: ícones no mapa do porto, o plano acontece |
 | telescopio | cap 1, observatório | 2 | alvo debaixo do minimapa, "céu" é a parede | A Luneta: arrastar a lente no céu, as três estrelas no fim |
 | segurar-carroca | cap 2, mercado | 2 | 3 toques sem pressa | Pare a carroça: alcançar, segurar (cabo de guerra), desligar |
-| barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | Anéis da Naumaquia (de cima) ou cortar |
+| barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | Anéis da Naumaquia (de cima). O Lucas pediu: refazer |
 | tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | Segura o mastro: equilíbrio, ondas avisadas, cordas arrebentando |
-| furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | Sombras: cone de luz de verdade, esconder só atrás de algo, 3 versões |
+| furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | FEITO: Sombras (farol no porto, Caçador nos telhados, patrulhas nas catacumbas) |
 | ritmo | cap 1 guincho, cap 6 hipogeu | 3 | não tem ritmo; 7 segundos | Catraca: notas no compasso do TUM |
 | trio | cap 3, pátio | 3 | 3 botões iguais, layout quebrado no celular | Muralha de Palha: segurar / tocar na hora / acender a luz |
 | perseguicao | cap 4, Subura | 3 | ninguém corre | Fuga pela Subura: corrida de lado com pulo e deslizar |
@@ -27,5 +27,5 @@ Nota de 1 a 10. "Feito" = já refeito.
 | revezamento | cap 6, pátio | 5 | minimapa cobria os botões de troca | as 3 trancas viram as 3 fases; objetos com formato |
 | proteger | cap 4, Fórum | 6 | você não é o Cassius | Escudo da Tribuna: mover o escudo, ondas por pergunta |
 
-Correções que valem para todos (feitas): corações em linha, minimapa some nos minigames.
+Correções que valem para todos (feitas): corações em linha (o ícone é display:block, então a linha usa inline-flex), minimapa some nos minigames.
 Falta em quase todos: teclado. Cada minigame refeito já vem com teclado.

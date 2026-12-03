@@ -18,7 +18,7 @@ function embaralhar<T>(xs: T[]): T[] {
 /** Corações (chances) no canto. */
 function Vidas({ n, max }: { n: number; max: number; icone?: string }) {
   return (
-    <span className="shrink-0 whitespace-nowrap font-pixel text-[10px] sm:text-xs" aria-label={`${n} chances`}>
+    <span className="inline-flex shrink-0 items-center gap-0.5 font-pixel text-[10px] sm:text-xs" aria-label={`${n} chances`}>
       {Array.from({ length: max }, (_, k) => (
         <span key={k} className={k < n ? '' : 'opacity-25'}>
           <Icone nome="coracao" className="inline-block w-[1.1em] align-middle" />
