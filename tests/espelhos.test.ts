@@ -195,4 +195,12 @@ describe('Feixe de Sol', () => {
     expect(girar(['|'], 0, 0)).toEqual(['/']);
     expect(girar(['f'], 0, 0)).toEqual(['f']);
   });
+  it('a forja (nível 1) nunca pede mais de 10 toques no mínimo: os giros cabem no topo (<= 15)', () => {
+    for (const idx of [0, 1])
+      for (let s = 0; s < 400; s++) {
+        const m = montarFase(1, idx, s * 2654435.761);
+        expect(m.minimo).toBeLessThanOrEqual(10);
+        expect(m.limite).toBeLessThanOrEqual(15);
+      }
+  });
 });

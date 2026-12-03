@@ -210,6 +210,8 @@ export const FASES: Record<number, FaseDef[]> = {
 
 /** Quantos giros sobram além do mínimo (o sol não espera). */
 export const FOLGA: Record<number, number> = { 1: 5, 2: 3, 3: 3 };
+/** O mínimo de toques mais alto que uma fase pode pedir (nível 1: começo da história). */
+export const TETO_MINIMO: Record<number, number> = { 1: 10 };
 
 /** Aleatório com semente (a mesma semente dá a mesma fase: dá para testar). */
 export function sorteio(semente: number) {
@@ -282,11 +284,21 @@ export function montarFase(nivel: number, idx: number, semente: number): Montada
   const gs = giraveisDe(v.grade);
   let grade = v.grade;
   let minimo = 0;
-  for (let t = 0; t < 200; t++) {
+  // nível 1 (a forja) é o começo da história: no máximo ~10 toques de mínimo (giros <= 15).
+  const teto = TETO_MINIMO[nivel] ?? Infinity;
+  let reserva: { grade: string[]; minimo: number } | null = null;
+  for (let t = 0; t < 400; t++) {
     grade = comEstados(v.grade, gs, gs.map(() => Math.floor(rnd() * 4)));
     minimo = minimoDe(grade, sols);
-    if (minimo >= Math.max(3, gs.length) && !resolvido(grade, v.fontes)) break;
+    if (minimo >= Math.max(3, gs.length) && !resolvido(grade, v.fontes)) {
+      if (minimo <= teto) {
+        reserva = null;
+        break;
+      }
+      if (!reserva || minimo < reserva.minimo) reserva = { grade, minimo };
+    }
   }
+  if (reserva) ({ grade, minimo } = reserva);
   return { nome: def.nome, grade, fontes: v.fontes, minimo, limite: minimo + (FOLGA[nivel] ?? 3), sols };
 }
 
