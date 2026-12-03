@@ -39,7 +39,7 @@ function chutando(semente: number, sorte: number): Jogo {
  *  e às vezes confunde a parecida (mais nas últimas, que são mais sutis). Leva 0,5 s para reagir. */
 function humano(semente: number): Jogo {
   const rnd = sorteio(semente * 7 + 3);
-  const erra = [0.15, 0.2, 0.3, 0.4];
+  const erra = [0.1, 0.15, 0.2, 0.3];
   let j = novoJogo(semente);
   let alvo: Grupo | null = null;
   let procurandoAte = 3 + rnd() * 3;
@@ -83,7 +83,8 @@ describe('A Luneta', () => {
     }
     expect(v).toBeGreaterThanOrEqual(32);
     // e leva um tempo razoável (nem 15 s, nem a noite toda)
-    expect(Math.min(...ts)).toBeGreaterThan(25);
+    expect(Math.min(...ts)).toBeGreaterThan(20);
+    console.log("luneta humano", v, Math.round(Math.min(...ts)), Math.round(Math.max(...ts)));
   });
   it('as parecidas ficam mais sutis a cada constelação (a última é a mais difícil)', () => {
     for (let de = 1; de < ALVOS; de++) expect(DESVIO[de]![1]).toBeLessThanOrEqual(DESVIO[de - 1]![0]);

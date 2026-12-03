@@ -12,6 +12,7 @@
  *    (dando a volta pelo pilar). Parte 3 (lua descendo): de novo o do pilar, com a lua mais rápida.
  *  - A comporta tem três marcas, uma por parte da noite. Se a lua passa para a próxima parte antes de a
  *    comporta chegar na marca, perdeu, e a tentativa nova começa do começo DESSA parte (o ponto de volta).
+ *    A comporta para na marca da parte; chegou nela antes, a lua corre até a próxima parte (sem espera).
  *  - A lua anda o tempo todo: o reflexo escorrega e precisa ser corrigido. Nuvem na frente da lua: sem
  *    luz, mas o raio que a lua mandaria continua à vista (apagadinho). Quem mantém a mira durante a nuvem
  *    deixa a roda rodando no embalo; quem larga, perde o embalo.
@@ -69,7 +70,7 @@ export const CHAO = 160;
 export const PAREDES: Caixa[] = [
   { x0: 26, y0: 96, x1: 72, y1: 104 }, // o arco quebrado por cima do Helios (sombra no espelho do chão no começo)
   { x0: 26, y0: 104, x1: 34, y1: 180 }, // a coluna que segura o arco
-  { x0: 166, y0: 80, x1: 184, y1: 180 }, // o pilar
+  { x0: 166, y0: 86, x1: 184, y1: 180 }, // o pilar
   { x0: 186, y0: 128, x1: 232, y1: 180 }, // o monte de pedras
   { x0: 158, y0: 52, x1: 178, y1: 58 }, // a laje por cima do espelho do pilar (sombra com a lua alta)
 ];
@@ -81,11 +82,13 @@ export const PRECISA = 33; // segundos de roda girando no máximo para abrir a c
 /** As marcas da comporta: onde ela tem que estar no fim de cada parte da noite. */
 export const MARCAS: [number, number, number] = [1 / 3, 2 / 3, 1];
 /** Onde cada parte da noite começa (no caminho da lua). */
-export const COMECO: [number, number, number] = [0.04, 0.3, 0.57];
+export const COMECO: [number, number, number] = [0.04, 0.335, 0.565];
 export const ROT_MAX = (300 * Math.PI) / 180; // o espelho gira no máximo isso por segundo
 export const ROT_TECLA = (55 * Math.PI) / 180;
 /** Quanto dura cada parte da noite (segundos, antes do sorteio de +-8%). */
-export const DURA: [number, number, number] = [21, 30, 24];
+export const DURA: [number, number, number] = [24, 30, 24];
+/** Comporta já na marca desta parte: a lua corre (sem tempo morto) até a próxima parte. */
+export const CORRE = 5;
 
 function rnd(s: number): [number, number] {
   const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
@@ -120,7 +123,7 @@ export function novoJogo(semente?: number, desde?: { parte: Parte; comporta: num
     inicio: { parte, comporta: desde?.comporta ?? 0 },
     espelhos: [
       { x: 74, y: 148, L: 30, ang: -Math.PI / 2 + 0.5, alvo: -Math.PI / 2 + 0.5 },
-      { x: 175, y: 64, L: 36, ang: Math.PI / 2 - 0.3, alvo: Math.PI / 2 - 0.3 },
+      { x: 175, y: 64, L: 46, ang: -Math.PI / 2 - 0.7, alvo: -Math.PI / 2 - 0.7 },
     ],
     ativo: parte === 1 ? 0 : 1,
     giro: 0,
@@ -305,7 +308,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
-  j.lua = Math.min(1, j.lua + j.vel[parteDaNoite(j.lua)] * dt);
+  const naMarca = j0.parte < 2 && j0.comporta >= MARCAS[j0.parte] - 1e-9;
+  j.lua = Math.min(1, j.lua + j.vel[parteDaNoite(j.lua)] * dt * (naMarca ? CORRE : 1));
   if (ent.trocar) j.ativo = j.ativo === 0 ? 1 : 0;
   const esp = j.espelhos.map((e) => ({ ...e })) as [Espelho, Espelho];
   if (ent.mirar) {
@@ -330,7 +334,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const embalo = coberta && luz(j, true).roda;
   j.giro = Math.max(0, Math.min(1, j.giro + (l.roda ? GIRO_SOBE : embalo ? -GIRO_EMBALO : -GIRO_DESCE) * dt));
   j.angRoda += j.giro * dt * 5;
-  j.comporta = Math.max(0, Math.min(1, j.comporta + (j.giro * dt) / PRECISA));
+  // a comporta para na marca desta parte (a próxima marca é trabalho da próxima parte da noite)
+  j.comporta = Math.max(0, Math.min(MARCAS[j.parte], j.comporta + (j.giro * dt) / PRECISA));
   for (const m of [MARCAS[0], MARCAS[1]]) if (j0.comporta < m && j.comporta >= m) avisar('marca');
   if (j.comporta >= 1) {
     j.fim = 'ganhou';

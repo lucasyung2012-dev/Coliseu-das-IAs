@@ -99,10 +99,13 @@ export function montar(semente: number): Estante {
 
 /** Até onde o fogo chegou numa coluna (em prateleiras). */
 export const fogoNa = (e: Estante, col: number, t: number) => (avanco(t) / POR_PRATELEIRA) * e.ritmo[col]! - 0.3;
-export const queimada = (e: Estante, l: Livro, t: number) => fogoNa(e, colunaDe(l.c), t) >= l.r + 0.35;
+/** O dourado tem capa de couro grosso: aguenta o fogo um pouco mais. */
+export const RESISTE_OURO = 0.4;
+const limite = (l: Livro) => l.r + 0.35 + (l.tipo === 'ouro' ? RESISTE_OURO : 0);
+export const queimada = (e: Estante, l: Livro, t: number) => fogoNa(e, colunaDe(l.c), t) >= limite(l);
 export const tremendo = (e: Estante, l: Livro, t: number) => !queimada(e, l, t) && fogoNa(e, colunaDe(l.c), t) >= l.r - 0.45;
 /** Quando o livro queima (segundos). */
-export const queimaEm = (e: Estante, l: Livro) => avancoInv(((l.r + 0.35 + 0.3) / e.ritmo[colunaDe(l.c)]!) * POR_PRATELEIRA);
+export const queimaEm = (e: Estante, l: Livro) => avancoInv(((limite(l) + 0.3) / e.ritmo[colunaDe(l.c)]!) * POR_PRATELEIRA);
 
 export type Aviso = 'pegou' | 'salvou' | 'queimou' | 'brasa' | 'ai' | 'acabou' | 'fase';
 

@@ -553,7 +553,13 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
         }
       }
       const p = posicaoNoRastro(j.rastro, s.i);
-      if (j.t > j.imuneAte && Math.hypot(p[0] - j.x, p[1] - j.y) < 0.55) {
+      // morde só quem voltou para trás dele no rastro (pisou onde ele já passou)
+      let atras = false;
+      for (let k = Math.max(0, Math.floor(s.i) - 10); k <= Math.floor(s.i) && !atras; k++) {
+        const q = j.rastro[k]!;
+        if (Math.hypot(q[0] - j.x, q[1] - j.y) < 0.4) atras = true;
+      }
+      if (j.t > j.imuneAte && atras && Math.hypot(p[0] - j.x, p[1] - j.y) < 1.2) {
         gastar('mordida', CUSTO_MORDIDA);
         j.perda = { q: CUSTO_MORDIDA, t: j.t };
         // (rodada 4) ele foge para longe depois de morder: dá tempo de esperar uma ronda sem levar outra

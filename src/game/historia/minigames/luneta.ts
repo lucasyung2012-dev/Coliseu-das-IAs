@@ -20,8 +20,10 @@ export const LENTE = 30;
 export const FOCO_RAIO = 9;
 export const FOCO_DURA = 1.1;
 export const VEL = 75; // unidades por segundo (teclado)
-export const NOITE = 115; // segundos até amanhecer
-export const MULTA_FALSA = 30; // segundos que a noite anda quando você foca uma falsa
+export const NOITE = 105; // segundos até amanhecer
+/** segundos que a noite anda quando você foca uma falsa: a primeira custa pouco, e cada outra custa mais */
+export const MULTA_FALSA = 20;
+export const multaDa = (vistas: number) => MULTA_FALSA + 10 * vistas;
 export const TAM = 22;
 
 export interface Grupo {
@@ -243,7 +245,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
           return j;
         }
       } else {
-        j.multa += MULTA_FALSA;
+        j.multa += multaDa(j.falsasVistas.length);
         j.falsasVistas = [...j.falsasVistas, g.id];
         avisar('falsa', g.id);
       }
