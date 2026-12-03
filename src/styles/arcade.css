@@ -2333,3 +2333,7 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 .roma-escurece { animation: roma-escurece 0.45s ease-out forwards; }
 @keyframes roma-escurece { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .roma-escurece { animation-duration: 0.01s; } }
+/* Esperando no banco: o relógio pulsa enquanto as horas correm. */
+.relogio-correndo { animation: relogio-correndo 0.6s ease-in-out infinite alternate; }
+@keyframes relogio-correndo { from { filter: brightness(1); } to { filter: brightness(1.35) drop-shadow(0 0 2px #f2c14e); } }
+@media (prefers-reduced-motion: reduce) { .relogio-correndo { animation: none; } }

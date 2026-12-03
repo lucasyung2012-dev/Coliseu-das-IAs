@@ -104,7 +104,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
         }}
         className={`caixa-fala min-w-0 flex-1 border-4 border-double bg-black/90 p-2 text-left sm:p-3 ${jeito === 'grito' ? 'border-[#ff7a5a]' : 'border-[#e8d8b0]'}`}
       >
-        {NOMES[fala.quem] && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]">{NOMES[fala.quem].toUpperCase()}</span>}
+        {(fala.nome ?? NOMES[fala.quem]) && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]">{(fala.nome ?? NOMES[fala.quem]!).toUpperCase()}</span>}
         <span
           className={`mt-1 block leading-snug ${fala.quem === 'narrador' ? 'italic text-white/70' : 'text-white'} ${jeito === 'sussurro' ? 'text-xs italic text-white/70 sm:text-sm' : jeito === 'grito' ? 'text-base font-bold sm:text-lg' : 'text-sm sm:text-base'}`}
         >

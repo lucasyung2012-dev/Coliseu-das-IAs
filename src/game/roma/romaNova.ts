@@ -43,6 +43,8 @@ export const RUA = {
   ENTULHO: 13,
   PLACA: 14,
   BANCA: 15, // a banca de um vendedor
+  DEGRAU: 16, // os degraus que sobem para a praça
+  BANCO: 17, // um banco de pedra (dá para sentar e esperar a hora passar)
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -52,7 +54,7 @@ export const BAIXO = { ROCHA: 0, TUNEL: 1, CANAL: 2 } as const;
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
-  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA]),
+  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO]),
   telhado: new Set([CIMA.VAZIO]),
   baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
@@ -103,7 +105,7 @@ export const FACHADA = 2;
 /** As coisas altas que ficam na frente ou atrás de quem passa (árvore, coluna, fonte...). */
 export interface Enfeite {
   id: string;
-  tipo: 'pinheiro' | 'cipreste' | 'coluna' | 'fonte' | 'placa' | 'entulho' | 'banca' | 'varal' | 'barris' | 'lampiao';
+  tipo: 'pinheiro' | 'cipreste' | 'coluna' | 'fonte' | 'placa' | 'entulho' | 'banca' | 'varal' | 'barris' | 'lampiao' | 'banco';
   x: number;
   y: number;
   /** Só o varal: de onde até onde vai (de uma parede a outra). */
@@ -162,6 +164,8 @@ export interface Roma {
   salas: Record<string, SalaRoma>;
   /** Os móveis de dentro das casas (cada um desenhado do seu jeito). */
   moveis: { x: number; y: number; tipo: 'barril' | 'mesa' | 'balcao' | 'banco' }[];
+  /** Os bancos e a beira da fonte: sentar e esperar. */
+  descansos: Descanso[];
   inicio: [number, number];
   /** O bairro pronto (o resto é névoa). */
   pronto: { x0: number; y0: number; x1: number; y1: number };
@@ -202,8 +206,85 @@ export interface EstadoPessoa {
   andando: boolean;
 }
 
+// ---------------------------------------------------------------------------------------------
+// O RELÓGIO DE ROMA (03/12/2026, o Lucas: "pode ir passando devagar, bem mais devagar; e você
+// escolhe acelerar"). O dia tem manhã, tarde e noite, com 20 minutos de jogo cada. Ele para nas
+// conversas. Sentado num banco ou na beira da fonte, dá para esperar a próxima parte do dia.
+// ---------------------------------------------------------------------------------------------
+export type Hora = 'manha' | 'tarde' | 'noite';
+export const PARTE_DO_DIA = 20 * 60 * 1000;
+export const DIA = 3 * PARTE_DO_DIA;
+export const HORAS: Hora[] = ['manha', 'tarde', 'noite'];
+export const NOME_DA_HORA: Record<Hora, string> = { manha: 'MANHÃ', tarde: 'TARDE', noite: 'NOITE' };
+/** Que parte do dia é (o relógio vai de 0 até DIA e volta). */
+export const horaDe = (relogio: number): Hora => HORAS[Math.floor((((relogio % DIA) + DIA) % DIA) / PARTE_DO_DIA)]!;
+/** Quanto do dia já passou (de 0 a 1). */
+export const fracaoDoDia = (relogio: number) => (((relogio % DIA) + DIA) % DIA) / DIA;
+/** Quando começa a próxima vez que chega essa hora (sempre para a frente). */
+export function relogioAte(relogio: number, hora: Hora): number {
+  const inicio = HORAS.indexOf(hora) * PARTE_DO_DIA;
+  const dia = Math.floor(relogio / DIA) * DIA;
+  let alvo = dia + inicio;
+  while (alvo <= relogio) alvo += DIA;
+  return alvo;
+}
+/** As horas que dá para esperar a partir de agora, na ordem em que chegam. */
+export function proximasHoras(relogio: number): Hora[] {
+  const agora = HORAS.indexOf(horaDe(relogio));
+  return [1, 2, 3].map((k) => HORAS[(agora + k) % 3]!);
+}
+
+/**
+ * A luz de cada momento do dia: a cor por cima da cidade, a força do sol (as sombras) e de que lado
+ * ele está, e o quanto é noite (as lanternas acendem). A cor muda devagar, sem pulo.
+ */
+export interface LuzDoDia {
+  cor: [number, number, number];
+  forca: number;
+  /** Para onde a sombra cai (em quadradinhos): de manhã para a esquerda, de tarde para a direita. */
+  sombraX: number;
+  sombraY: number;
+  sol: number;
+  noite: number;
+}
+const QUADROS: [number, [number, number, number, number]][] = [
+  [0.0, [255, 170, 120, 0.22]], // o amanhecer
+  [0.08, [255, 236, 200, 0.06]],
+  [0.33, [255, 250, 240, 0.0]], // meio do dia
+  [0.55, [255, 200, 140, 0.1]],
+  [0.64, [255, 120, 60, 0.26]], // o pôr do sol
+  [0.7, [70, 40, 110, 0.42]],
+  [0.78, [10, 16, 50, 0.6]], // noite fechada
+  [0.95, [18, 22, 64, 0.56]],
+  [1.0, [255, 170, 120, 0.22]],
+];
+export function luzDoDia(relogio: number): LuzDoDia {
+  const f = fracaoDoDia(relogio);
+  let k = 0;
+  while (k < QUADROS.length - 2 && QUADROS[k + 1]![0] <= f) k++;
+  const [fa, a] = QUADROS[k]!;
+  const [fb, b] = QUADROS[k + 1]!;
+  const t = fb > fa ? (f - fa) / (fb - fa) : 0;
+  const mix = (i: number) => a[i]! + (b[i]! - a[i]!) * t;
+  // o sol anda de manhã (0) até o fim da tarde (2/3)
+  const dia = f < 2 / 3;
+  const q = dia ? f / (2 / 3) : 0;
+  const sol = dia ? Math.sin(Math.PI * q) : 0;
+  const noite = f < 2 / 3 ? 0 : Math.min(1, (f - 2 / 3) / 0.08) * (f > 0.97 ? (1 - f) / 0.03 : 1);
+  return {
+    cor: [Math.round(mix(0)), Math.round(mix(1)), Math.round(mix(2))],
+    forca: mix(3),
+    sombraX: dia ? -3 + 6 * q : 0,
+    sombraY: dia ? 0.5 + Math.abs(q - 0.5) * 1.4 : 0,
+    sol: dia ? Math.min(1, sol * 1.6) : 0,
+    noite,
+  };
+}
+
 export interface EstadoRoma {
   tempo: number;
+  /** O relógio de Roma (ms desde o começo do primeiro dia). */
+  relogio: number;
   andar: Andar;
   x: number;
   y: number;
@@ -234,6 +315,7 @@ export function livreRoma(r: Roma, a: Andar, x: number, y: number, pessoas: Esta
 export function novaRoma(r: Roma): EstadoRoma {
   return {
     tempo: 0,
+    relogio: PARTE_DO_DIA * 0.15, // começa no meio da manhã
     andar: 'rua',
     x: r.inicio[0] + 0.5,
     y: r.inicio[1] + 0.8,
@@ -294,7 +376,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       pessoas[p.id] = { ...at, x: at.x + (ddx / d) * passo, y: at.y + (ddy / d) * passo, dir: Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : ddy > 0 ? 'baixo' : 'cima', andando: true };
     }
   }
-  return { ...s, tempo, x, y, dir, andando, pessoas };
+  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas };
 }
 
 /** O prédio pequeno em que o gladiador está dentro (o telhado dele some). */
@@ -320,7 +402,15 @@ export type AlvoRoma =
   | { tipo: 'pessoa'; p: PessoaRoma }
   | { tipo: 'coisa'; c: CoisaRoma }
   | { tipo: 'passagem'; g: Passagem; sobe: boolean }
-  | { tipo: 'porta'; predio: Predio };
+  | { tipo: 'porta'; predio: Predio }
+  | { tipo: 'descanso'; d: Descanso };
+
+/** Onde dá para sentar e esperar a hora passar. */
+export interface Descanso {
+  id: string;
+  x: number;
+  y: number;
+}
 
 const ORDEM: Andar[] = ['baixo', 'rua', 'telhado'];
 const altura = (a: Andar) => (ehSala(a) ? 1 : ORDEM.indexOf(a));
@@ -349,6 +439,7 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
       if (ponta.andar === s.andar) tenta(Math.hypot(ponta.x + 0.5 - s.x, ponta.y + 0.6 - s.y), { tipo: 'passagem', g, sobe: altura(outra.andar) > altura(ponta.andar) }, 0.9);
     }
   }
+  if (s.andar === 'rua') for (const d of r.descansos) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
   if (s.andar === 'rua')
     for (const p of r.predios) if (p.tipo === 'grande' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
   return (melhor as { d: number; r: AlvoRoma } | null)?.r ?? null;
@@ -454,6 +545,7 @@ export function criarRomaTeste(): Roma {
   // o chão de pedra, o muro em volta e a praça de mármore
   retangulo(rua, W, pronto.x0, pronto.y0, pronto.x1, pronto.y1, RUA.MURO);
   retangulo(rua, W, pronto.x0 + 1, pronto.y0 + 1, pronto.x1 - 1, pronto.y1 - 1, RUA.PEDRA);
+  retangulo(rua, W, 87, 57, 113, 73, RUA.DEGRAU); // a praça fica um degrau acima da rua
   retangulo(rua, W, 88, 58, 112, 72, RUA.MARMORE);
   retangulo(rua, W, 80, 44, 81, 52, RUA.TERRA); // o beco entre as casas
   retangulo(rua, W, 73, 59, 83, 73, RUA.GRAMA); // o jardim do oeste
@@ -497,12 +589,15 @@ export function criarRomaTeste(): Roma {
     { id: 'varal', tipo: 'varal', x: 80, y: 49, ate: 82 },
     { id: 'lampiao-1', tipo: 'lampiao', x: 87, y: 56 },
     { id: 'lampiao-2', tipo: 'lampiao', x: 113, y: 56 },
+    { id: 'banco-oeste', tipo: 'banco', x: 93, y: 69 },
+    { id: 'banco-leste', tipo: 'banco', x: 106, y: 69 },
   ];
   for (const e of enfeites) {
     if (e.tipo === 'coluna' || e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'lampiao') rua[e.y * W + e.x] = e.tipo === 'coluna' ? RUA.COLUNA : RUA.ARVORE;
     if (e.tipo === 'placa') rua[e.y * W + e.x] = RUA.PLACA;
     if (e.tipo === 'banca') retangulo(rua, W, e.x, e.y, e.x + 2, e.y, RUA.BANCA);
     if (e.tipo === 'barris') retangulo(rua, W, e.x, e.y, e.x + 1, e.y, RUA.MOVEL);
+    if (e.tipo === 'banco') retangulo(rua, W, e.x, e.y, e.x + 1, e.y, RUA.BANCO);
     if (e.tipo === 'entulho') retangulo(rua, W, e.x - 1, e.y, e.x + 2, e.y, RUA.ENTULHO);
   }
   // os bueiros e o túnel por baixo (um atalho do oeste até o leste)
@@ -595,6 +690,11 @@ export function criarRomaTeste(): Roma {
     passagens,
     salas: { salao: salaDoSalao() },
     moveis,
+    descansos: [
+      { id: 'banco-oeste', x: 93, y: 69 },
+      { id: 'banco-leste', x: 106, y: 69 },
+      { id: 'beira-da-fonte', x: 99, y: 65 },
+    ],
     inicio: [100, 77],
     pronto,
   };

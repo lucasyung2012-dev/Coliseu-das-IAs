@@ -1,10 +1,11 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import type { EntradaMundo } from '@/game/historia/mundo';
+import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, LARGURA, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, marcarVistoRoma, naSaida, novaRoma,
-  livreRoma, passoRoma, pedacosVisiveis, pertoRoma, romaNova, sairDaSala, tamanhoDo, topoDe, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Passagem, type Predio, type Roma,
+  ALTURA, LARGURA, NOME_DA_HORA, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, fracaoDoDia, horaDe, livreRoma,
+  luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, romaNova, sairDaSala, tamanhoDo, topoDe,
+  type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
@@ -14,13 +15,14 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas } from '../coliseu/Cenas';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
-import { NOME_DO_ANDAR, PX, caixaDoEnfeite, pintarEnfeite, pintarSubida, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala } from './desenhoRoma';
+import { MINI, PX, caixaDoEnfeite, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
 
 /**
- * A ROMA NOVA (03/12/2026, Lote 1: o motor). Andar pelas ruas, passar atrás dos prédios (aparece
- * só o contorno), entrar numa casa pequena (o telhado some), entrar num prédio grande (sala
- * própria), subir aos telhados e descer pelo bueiro. Por enquanto com o Cassius e um bairro de
- * teste; o resto de Roma é a planta azul da cidade que ainda vai ser construída.
+ * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
+ * telhado some, sala própria, telhados e túnel). Acabamento (pedido do Lucas no mesmo dia):
+ * sem caixas de texto soltas na tela; o chão ligado ao mundo; o relógio de Roma passando devagar
+ * (dá para esperar num banco); as sombras andando com o sol; entrar numa casa com destaque; e o
+ * minimapa detalhado.
  */
 
 /** Um canvas pintado uma vez (o desenho só muda se mudar o que ele recebe). */
@@ -59,7 +61,14 @@ const DesenhoPredio = memo(function DesenhoPredio({ p, aberto }: { p: Predio; ab
   return (
     <>
       {p.tipo === 'pequeno' && <Tela largura={p.w * PX} altura={alto * PX} pintar={vazado} style={{ ...caixa, opacity: aberto ? 1 : 0 }} />}
-      <Tela largura={p.w * PX} altura={alto * PX} pintar={fechado} className="transition-opacity duration-300" style={{ ...caixa, opacity: aberto ? 0 : 1 }} />
+      {/* entrando, o telhado sobe e some; saindo, ele desce de volta */}
+      <Tela
+        largura={p.w * PX}
+        altura={alto * PX}
+        pintar={fechado}
+        className="transition-[opacity,transform] duration-500 ease-out"
+        style={{ ...caixa, opacity: aberto ? 0 : 1, transform: aberto ? 'translateY(-28%) scale(1.04)' : 'none', zIndex: aberto ? 2850 : caixa.zIndex }}
+      />
     </>
   );
 });
@@ -101,25 +110,112 @@ const DesenhoSubida = memo(function DesenhoSubida({ g }: { g: Passagem }) {
   );
 });
 
-function Minimapa({ ro, s }: { ro: Roma; s: EstadoRoma }) {
-  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro), [ro]);
-  // mostra uma janela de 44 × 30 quadradinhos em volta do gladiador
-  const JW = 44;
-  const JH = 30;
-  const sala = ehSala(s.andar);
-  const cx = Math.max(0, Math.min(LARGURA - JW, s.x - JW / 2));
-  const cy = Math.max(0, Math.min(ALTURA - JH, s.y - JH / 2));
+/**
+ * AS SOMBRAS QUE ANDAM COM O SOL: cada prédio e cada árvore joga a sombra no chão, para a esquerda
+ * de manhã e para a direita de tarde, mais comprida no começo e no fim do dia. De noite, nenhuma.
+ */
+function Sombras({ ro, luz, visivel }: { ro: Roma; luz: LuzDoDia; visivel: (x0: number, y0: number, x1: number, y1: number) => boolean }) {
+  if (luz.sol <= 0.02) return null;
+  const { sombraX: dx, sombraY: dy } = luz;
   return (
-    <div className="roma-minimapa absolute right-[2%] top-[2.5%] z-[480] aspect-[44/30] w-[20%] min-w-[5rem] max-w-[10rem] overflow-hidden rounded border-2 border-[#c8962a] bg-[#121722] opacity-85" aria-label="Minimapa">
-      {!sala && (
-        <>
-          <div className="absolute left-0 top-0" style={{ width: `${(LARGURA / JW) * 100}%`, height: `${(ALTURA / JH) * 100}%`, transform: `translate(${(-cx / LARGURA) * 100}%, ${(-cy / ALTURA) * 100}%)` }}>
-            <Tela largura={LARGURA} altura={ALTURA} pintar={pintar} className="inset-0 h-full w-full" />
-          </div>
-          <span className="absolute block aspect-square w-[7%] rounded-full border border-black bg-[#f2c14e]" style={{ left: `${((s.x - cx) / JW) * 100}%`, top: `${((s.y - cy) / JH) * 100}%`, translate: '-50% -50%' }} />
-        </>
-      )}
-      {sala && <span className="absolute inset-0 flex items-center justify-center font-pixel text-[7px] text-[#f2c14e]">DENTRO</span>}
+    <svg className="pointer-events-none absolute inset-0 h-full w-full" viewBox={`0 0 ${LARGURA} ${ALTURA}`} preserveAspectRatio="none" style={{ zIndex: 6, opacity: 0.32 * luz.sol }} aria-hidden>
+      {ro.predios
+        .filter((p) => visivel(p.x - 4, topoDe(p), p.x + p.w + 4, baseDe(p) + 3))
+        .map((p) => (
+          <polygon
+            key={p.id}
+            points={`${p.x},${baseDe(p)} ${p.x + p.w},${baseDe(p)} ${p.x + p.w + dx},${baseDe(p) + dy} ${p.x + dx},${baseDe(p) + dy} ${p.x + dx},${topoDe(p) + dy} ${p.x},${topoDe(p)}`}
+            fill="#140c04"
+          />
+        ))}
+      {ro.enfeites
+        .filter((e) => (e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'coluna' || e.tipo === 'lampiao') && visivel(e.x - 4, e.y - 4, e.x + 4, e.y + 3))
+        .map((e) => {
+          const largo = e.tipo === 'pinheiro' ? 1.8 : 0.45;
+          const alto = e.tipo === 'pinheiro' ? 3 : e.tipo === 'lampiao' ? 1.8 : 2.6;
+          return <ellipse key={e.id} cx={e.x + 0.5 + dx * (alto / 3)} cy={e.y + 0.9 + dy * 0.5} rx={largo + Math.abs(dx) * 0.25} ry={0.45 + dy * 0.2} fill="#140c04" />;
+        })}
+    </svg>
+  );
+}
+
+/**
+ * O MINIMAPA (estilo, não cópia, do GTA): o bairro em volta, desenhado com detalhe, e o gladiador
+ * como uma seta que aponta para onde ele está olhando. As pessoas são pontinhos.
+ */
+const GIRO: Record<Direcao, number> = { cima: 0, dir: 90, baixo: 180, esq: 270 };
+function Minimapa({ ro, s }: { ro: Roma; s: EstadoRoma }) {
+  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
+  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
+  const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
+  const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarMiniSala(c, sala) : null), [sala]);
+  const [w, h] = tamanhoDo(ro, s.andar);
+  // numa sala, o minimapa mostra a sala inteira, grande; na rua, 34 × 23 quadradinhos em volta
+  const JW = sala ? Math.max(w + 2, ((h + 2) * 34) / 23) : 34;
+  const JH = (JW * 23) / 34;
+  const cx = sala ? (w - JW) / 2 : Math.max(0, Math.min(LARGURA - JW, s.x - JW / 2));
+  const cy = sala ? (h - JH) / 2 : Math.max(0, Math.min(ALTURA - JH, s.y - JH / 2));
+  const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void) => (
+    <div className="absolute left-0 top-0" style={{ width: `${(largura / JW) * 100}%`, height: `${(altura / JH) * 100}%`, transform: `translate(${(-cx / largura) * 100}%, ${(-cy / altura) * 100}%)` }}>
+      <Tela largura={largura * MINI} altura={altura * MINI} pintar={pintar} className="inset-0 h-full w-full" />
+    </div>
+  );
+  const ponto = (x: number, y: number): CSSProperties => ({ left: `${((x - cx) / JW) * 100}%`, top: `${((y - cy) / JH) * 100}%` });
+  return (
+    <div className="relative aspect-[34/23] w-full overflow-hidden rounded-[3px] border-2 border-[#c8962a] bg-[#121826]" aria-label="Minimapa">
+      {sala && pintarSalaMini ? camada(sala.w, sala.h, pintarSalaMini) : s.andar === 'baixo' ? camada(LARGURA, ALTURA, pintarBaixo) : camada(LARGURA, ALTURA, pintarRua)}
+      {ro.pessoas
+        .filter((p) => p.andar === s.andar)
+        .map((p) => {
+          const at = s.pessoas[p.id]!;
+          return <span key={p.id} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
+        })}
+      <span className="absolute block w-[9%]" style={{ ...ponto(s.x, s.y - 0.3), translate: '-50% -50%', rotate: `${GIRO[s.dir]}deg` }}>
+        <svg viewBox="0 0 10 10" className="block w-full drop-shadow-[0_0_1px_#000]">
+          <path d="M5 0 L9.5 9 L5 7 L0.5 9 Z" fill="#f2c14e" stroke="#1a1410" strokeWidth="0.8" />
+        </svg>
+      </span>
+      {s.andar === 'telhado' && <span className="absolute inset-0 bg-[#9ab8ff]/10" aria-hidden />}
+    </div>
+  );
+}
+
+/**
+ * O RELÓGIO DE ROMA, embaixo do minimapa: um mostrador redondo dividido em manhã (dourado),
+ * tarde (laranja) e noite (azul), com o sol e a lua desenhados e o ponteiro andando devagar.
+ */
+function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) {
+  const f = fracaoDoDia(relogio);
+  const ang = f * 360;
+  const setor = (k: number, cor: string) => {
+    const a0 = ((k * 120 - 90) * Math.PI) / 180;
+    const a1 = (((k + 1) * 120 - 90) * Math.PI) / 180;
+    return <path key={k} d={`M16 16 L${16 + 12 * Math.cos(a0)} ${16 + 12 * Math.sin(a0)} A12 12 0 0 1 ${16 + 12 * Math.cos(a1)} ${16 + 12 * Math.sin(a1)} Z`} fill={cor} />;
+  };
+  const hora = horaDe(relogio);
+  return (
+    <div className="flex items-center gap-1.5 rounded-[3px] border-2 border-[#c8962a] bg-black/60 px-1 py-0.5" aria-label={`Relógio de Roma: ${NOME_DA_HORA[hora]}`}>
+      <svg viewBox="0 0 32 32" className={`block w-[38%] max-w-[2.6rem] ${correndo ? 'relogio-correndo' : ''}`} shapeRendering="crispEdges">
+        <circle cx="16" cy="16" r="15" fill="#5a3a12" />
+        <circle cx="16" cy="16" r="13.5" fill="#c8962a" />
+        {setor(0, '#f4e2a0')}
+        {setor(1, '#e89a58')}
+        {setor(2, '#2a3a6e')}
+        {/* o sol da manhã, o sol baixo da tarde e a lua */}
+        <circle cx={16 + 7.5 * Math.cos((-30 * Math.PI) / 180)} cy={16 + 7.5 * Math.sin((-30 * Math.PI) / 180)} r="2" fill="#f2c14e" />
+        <circle cx={16 + 7.5 * Math.cos((90 * Math.PI) / 180)} cy={16 + 7.5 * Math.sin((90 * Math.PI) / 180)} r="2" fill="#c84a2a" />
+        <circle cx={16 + 7.5 * Math.cos((210 * Math.PI) / 180)} cy={16 + 7.5 * Math.sin((210 * Math.PI) / 180)} r="2" fill="#e8ecf4" />
+        <circle cx={16 + 7.5 * Math.cos((210 * Math.PI) / 180) + 0.9} cy={16 + 7.5 * Math.sin((210 * Math.PI) / 180) - 0.6} r="1.6" fill="#2a3a6e" />
+        {[0, 1, 2].map((k) => (
+          <rect key={k} x="15.5" y="2.5" width="1" height="2.5" fill="#5a3a12" transform={`rotate(${k * 120} 16 16)`} />
+        ))}
+        <g transform={`rotate(${ang} 16 16)`}>
+          <rect x="15.2" y="5" width="1.6" height="11.5" fill="#1a1410" />
+          <rect x="15.6" y="5.5" width="0.8" height="9" fill="#f8f0d8" />
+        </g>
+        <circle cx="16" cy="16" r="1.8" fill="#1a1410" />
+      </svg>
+      <span className="font-pixel text-[7px] leading-none text-[#f4e2b4] sm:text-[9px]">{NOME_DA_HORA[hora]}</span>
     </div>
   );
 }
@@ -130,16 +226,22 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
   if (a.tipo === 'coisa') return { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
+  if (a.tipo === 'descanso') return { icone: 'relogio', texto: 'ESPERAR' };
   return { icone: a.sobe ? 'cima' : 'baixo', texto: a.sobe ? 'SUBIR' : 'DESCER' };
 }
+
+/** Esperando no banco: o relógio corre 240 vezes mais rápido (uma parte do dia em uns 5 segundos). */
+const ACELERA = 240;
 
 export default function RomaNova() {
   const ro = romaNova();
   const navegar = useNavigate();
-  // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado (começa ali).
+  // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
   const [busca] = useSearchParams();
   const [s, setS] = useState<EstadoRoma>(() => {
-    const s0 = novaRoma(ro);
+    let s0 = novaRoma(ro);
+    const hora = busca.get('hora') as Hora | null;
+    if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     const x = Number(busca.get('x'));
     const y = Number(busca.get('y'));
     const andar = (busca.get('andar') ?? 'rua') as Andar;
@@ -152,17 +254,12 @@ export default function RomaNova() {
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[] } | null>(null);
   const conversaRef = useRef(conversa);
   conversaRef.current = conversa;
-  // o nome do lugar aparece um pouco quando você troca de andar ou entra num prédio
-  const [placa, setPlaca] = useState<{ texto: string; n: number } | null>(null);
   const [escuro, setEscuro] = useState(0);
-  const mostrarPlaca = (texto: string) => {
-    setPlaca((p) => ({ texto, n: (p?.n ?? 0) + 1 }));
-  };
-  useEffect(() => {
-    if (!placa) return;
-    const id = window.setTimeout(() => setPlaca(null), 2600);
-    return () => window.clearTimeout(id);
-  }, [placa?.n]);
+  // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
+  const [escolhendo, setEscolhendo] = useState(false);
+  const escolhendoRef = useRef(escolhendo);
+  escolhendoRef.current = escolhendo;
+  const esperaAte = useRef<number | null>(null);
 
   const palcoRef = useRef<HTMLDivElement>(null);
   const [alturaVisivel, setAlturaVisivel] = useState(VISIVEL * 0.62);
@@ -178,6 +275,9 @@ export default function RomaNova() {
     return () => ro2.disconnect();
   }, []);
 
+  /** Trocou de andar ou de sala: escurece um instante. */
+  const trocou = () => setEscuro((n) => n + 1);
+
   // A câmera segue com suavidade, sem sair do mapa (numa sala menor que a tela, fica no meio).
   const [camera, setCamera] = useState<[number, number]>([0, 0]);
   const cam = useRef<[number, number] | null>(null);
@@ -188,10 +288,17 @@ export default function RomaNova() {
     const quadro = (agora: number) => {
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
-      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current);
+      const esperando = esperaAte.current !== null;
+      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando);
+      if (esperando) {
+        const alvo = esperaAte.current!;
+        const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
+        novo = { ...novo, relogio };
+        if (relogio >= alvo) esperaAte.current = null;
+      }
       if (naSaida(ro, novo)) {
         novo = sairDaSala(ro, novo);
-        trocou(novo);
+        trocou();
       }
       estado.current = novo;
       setS(novo);
@@ -212,36 +319,33 @@ export default function RomaNova() {
     return () => cancelAnimationFrame(id);
   }, [ro]);
 
-  /** Trocou de andar ou de sala: escurece um instante e mostra o nome do lugar. */
-  const trocou = (novo: EstadoRoma) => {
-    setEscuro((n) => n + 1);
-    if (ehSala(novo.andar)) mostrarPlaca(ro.salas[novo.andar.slice(5)]?.nome.toUpperCase() ?? '');
-    else mostrarPlaca(NOME_DO_ANDAR[novo.andar]);
-  };
-
   const interagir = () => {
-    if (conversaRef.current) return;
+    if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo) return;
     desbloquear();
     if (alvo.tipo === 'pessoa') {
       tocar('pagina');
-      setConversa({ id: alvo.p.id, falas: alvo.p.falas });
+      // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
+      setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => ({ ...f, nome: alvo.p.nome })) });
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
       setConversa({ id: alvo.c.id, falas: alvo.c.falas });
+    } else if (alvo.tipo === 'descanso') {
+      tocar('selecionar');
+      setEscolhendo(true);
     } else if (alvo.tipo === 'passagem') {
       tocar(alvo.g.tipo === 'bueiro' ? 'escudoMetal' : 'passos');
       const novo = atravessar(estado.current, alvo.g);
       estado.current = novo;
       setS(novo);
-      trocou(novo);
+      trocou();
     } else {
       tocar('portao');
       const novo = entrarNaSala(ro, estado.current, alvo.predio);
       estado.current = novo;
       setS(novo);
-      trocou(novo);
+      trocou();
     }
   };
   const interagirRef = useRef(interagir);
@@ -254,6 +358,12 @@ export default function RomaNova() {
     }
     setConversa(null);
   };
+  const esperar = (hora: Hora | null) => {
+    setEscolhendo(false);
+    if (!hora) return;
+    tocar('pagina');
+    esperaAte.current = relogioAte(estado.current.relogio, hora);
+  };
 
   // Teclado: setas ou WASD para andar; E, Z, espaço ou Enter para usar.
   useEffect(() => {
@@ -263,7 +373,7 @@ export default function RomaNova() {
       if (mapa[k]) {
         ev.preventDefault();
         entrada.current = { ...entrada.current, [mapa[k]!]: valor };
-      } else if (valor && !conversaRef.current && (k === 'e' || k === 'z' || k === ' ' || k === 'enter')) {
+      } else if (valor && !conversaRef.current && !escolhendoRef.current && (k === 'e' || k === 'z' || k === ' ' || k === 'enter')) {
         ev.preventDefault();
         interagirRef.current();
       }
@@ -278,10 +388,12 @@ export default function RomaNova() {
     };
   }, []);
 
-  const alvo = conversa ? null : pertoRoma(ro, s);
+  const esperando = esperaAte.current !== null;
+  const alvo = conversa || escolhendo || esperando ? null : pertoRoma(ro, s);
   const rotulo = rotuloDe(alvo);
   const [w, h] = tamanhoDo(ro, s.andar);
   const emMundo = (x: number, y: number): CSSProperties => ({ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` });
+  const naTela = (x: number, y: number) => ({ x: ((x - camera[0]) / VISIVEL) * 100, y: ((y - camera[1]) / alturaVisivel) * 100 });
   const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 && x0 < camera[0] + VISIVEL + 1 && y1 > camera[1] - 1 && y0 < camera[1] + alturaVisivel + 1;
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaAgora = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala) : null), [sala]);
@@ -289,8 +401,15 @@ export default function RomaNova() {
   const dentro = dentroDe(ro, s);
   const escondido = atrasDe(ro, s) ?? atrasDeEnfeite(ro, s);
   const naRua = s.andar === 'rua' || s.andar === 'telhado';
+  const luz = luzDoDia(s.relogio);
   // quem aparece: as pessoas do andar (no telhado, as da rua também, lá embaixo e mais escuras)
   const pessoas = ro.pessoas.filter((p) => p.andar === s.andar || (s.andar === 'telhado' && p.andar === 'rua'));
+  // as luzes da noite: os lampiões e a lanterna da taverna
+  const luzes: [number, number][] = [
+    ...ro.enfeites.filter((e) => e.tipo === 'lampiao').map((e) => [e.x + 0.5, e.y - 1.4] as [number, number]),
+    ...ro.predios.filter((p) => p.jeito === 'taverna').map((p) => [p.porta! - 0.1, baseDe(p) - 1.5] as [number, number]),
+  ];
+  const heroiNaTela = naTela(s.x, s.y - 0.6);
 
   const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties) => (
     <div className="absolute" style={{ ...emMundo(x, y), width: `${((1.15 * escalaDe(quem)) / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: z, ...extra }}>
@@ -301,7 +420,7 @@ export default function RomaNova() {
 
   return (
     <main className="mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · Lote 1: o motor (bairro de teste)</p>
+      <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o motor (bairro de teste)</p>
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           <div className="absolute left-0 top-0" style={{ width: `${(w / VISIVEL) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
@@ -311,10 +430,26 @@ export default function RomaNova() {
                 {pedacos.map(([px, py]) => (
                   <Pedaco key={`r${px}-${py}`} ro={ro} andar="rua" px={px} py={py} w={w} h={h} style={s.andar === 'telhado' ? { filter: 'brightness(0.5) saturate(0.7)' } : undefined} />
                 ))}
-                {ro.predios.filter((p) => visivel(p.x, topoDe(p), p.x + p.w, baseDe(p))).map((p) => <DesenhoPredio key={p.id} p={p} aberto={dentro?.id === p.id} />)}
+                <Sombras ro={ro} luz={luz} visivel={visivel} />
+                {ro.predios.filter((p) => visivel(p.x, topoDe(p) - 2, p.x + p.w, baseDe(p))).map((p) => <DesenhoPredio key={p.id} p={p} aberto={dentro?.id === p.id} />)}
                 {ro.enfeites.filter((e) => visivel(e.x - 2, e.y - 4, e.x + 4, e.y + 2)).map((e) => <DesenhoEnfeite key={e.id} e={e} />)}
                 {ro.passagens.filter((g) => g.tipo !== 'bueiro' && visivel(g.a.x, g.b.y, g.a.x + 1, g.a.y + 1)).map((g) => <DesenhoSubida key={g.id} g={g} />)}
               </>
+            )}
+            {/* DENTRO DE UMA CASA: a rua em volta escurece e uma luz quente de lamparina acende lá dentro */}
+            {dentro && (
+              <div
+                className="roma-dentro pointer-events-none absolute"
+                style={{
+                  ...emMundo(dentro.x, dentro.y - 0.9),
+                  width: `${(dentro.w / w) * 100}%`,
+                  height: `${((dentro.h + 0.9) / h) * 100}%`,
+                  zIndex: 2800,
+                  boxShadow: '0 0 0 300vmax rgba(6,4,10,0.55)',
+                  background: 'radial-gradient(ellipse at 50% 45%, rgba(255,190,110,0.22), rgba(255,160,80,0.06) 60%, transparent 80%)',
+                }}
+                aria-hidden
+              />
             )}
             {/* OS TELHADOS: as tábuas por cima de tudo */}
             {s.andar === 'telhado' && pedacos.map(([px, py]) => <Pedaco key={`t${px}-${py}`} ro={ro} andar="telhado" px={px} py={py} w={w} h={h} style={{ zIndex: 3000 }} />)}
@@ -323,7 +458,7 @@ export default function RomaNova() {
             {/* A SALA PRÓPRIA de um prédio grande */}
             {sala && pintarSalaAgora && <Tela largura={sala.w * PX} altura={sala.h * PX} pintar={pintarSalaAgora} className="inset-0 h-full w-full" />}
 
-            {/* As pessoas, cada uma com o seu nome quando você chega perto */}
+            {/* As pessoas */}
             {pessoas.map((p) => {
               const at = s.pessoas[p.id]!;
               if (!visivel(at.x - 1, at.y - 2, at.x + 1, at.y + 1)) return null;
@@ -342,12 +477,9 @@ export default function RomaNova() {
                         <Retrato quem={p.quem} espelhar={at.dir === 'esq'} />
                       </div>
                       {perto && (
-                        <>
-                          <span className="emote-pula absolute -top-[30%] left-1/2 block w-[45%] -translate-x-1/2">
-                            <Emote emocao="surpreso" />
-                          </span>
-                          <span className="absolute -top-[48%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-1 font-pixel text-[6px] text-[#f4e2b4] sm:text-[8px]">{p.nome}</span>
-                        </>
+                        <span className="emote-pula absolute -top-[30%] left-1/2 block w-[45%] -translate-x-1/2">
+                          <Emote emocao="surpreso" />
+                        </span>
                       )}
                     </>,
                     embaixo ? { filter: 'brightness(0.5) saturate(0.7)' } : undefined,
@@ -378,10 +510,16 @@ export default function RomaNova() {
                 </div>,
                 { pointerEvents: 'none' },
               )}
-            {/* a coisa que dá para examinar ou a passagem: o "!" em cima */}
+            {/* a coisa que dá para usar: o "!" em cima */}
             {alvo && alvo.tipo !== 'pessoa' && (() => {
               const [x, y] =
-                alvo.tipo === 'coisa' ? [alvo.c.x + 0.5, alvo.c.y] : alvo.tipo === 'porta' ? [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6] : [s.x, s.y - 1.7];
+                alvo.tipo === 'coisa'
+                  ? [alvo.c.x + 0.5, alvo.c.y]
+                  : alvo.tipo === 'porta'
+                    ? [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
+                    : alvo.tipo === 'descanso'
+                      ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
+                      : [s.x, s.y - 1.7];
               return (
                 <span className="emote-pula absolute block" style={{ ...emMundo(x, y), width: `${(0.6 / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: 4300 }}>
                   <Emote emocao="surpreso" />
@@ -390,18 +528,46 @@ export default function RomaNova() {
             })()}
           </div>
 
-          {/* A luz de cada andar: o céu aberto nos telhados, o escuro por baixo de Roma */}
+          {/* A LUZ DO DIA: a cor de cada hora por cima da cidade (de noite, só a luz em volta do gladiador e das lanternas) */}
+          {naRua && (
+            <div
+              className="pointer-events-none absolute inset-0 z-[395]"
+              style={{
+                background:
+                  luz.noite > 0.05
+                    ? `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, rgba(${luz.cor.join(',')},${luz.forca * 0.35}) 0, rgba(${luz.cor.join(',')},${luz.forca * 0.35}) 6%, rgba(${luz.cor.join(',')},${luz.forca}) 22%)`
+                    : `rgba(${luz.cor.join(',')},${luz.forca})`,
+                mixBlendMode: luz.noite > 0.05 ? 'normal' : 'multiply',
+              }}
+              aria-hidden
+            />
+          )}
+          {naRua &&
+            luz.noite > 0.05 &&
+            luzes
+              .filter(([x, y]) => visivel(x - 3, y - 3, x + 3, y + 3))
+              .map(([x, y]) => {
+                const p = naTela(x, y);
+                return (
+                  <span
+                    key={`luz-${x}-${y}`}
+                    className="lampiao pointer-events-none absolute z-[397] block aspect-square rounded-full"
+                    style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${(4.2 / VISIVEL) * 100}%`, translate: '-50% -50%', opacity: luz.noite, background: 'radial-gradient(circle, #ffd88aaa 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }}
+                    aria-hidden
+                  />
+                );
+              })}
           {s.andar === 'telhado' && <div className="pointer-events-none absolute inset-0 z-[396] bg-[linear-gradient(180deg,rgba(140,180,255,0.18),transparent_40%)]" aria-hidden />}
           {s.andar === 'baixo' && (
             <div
               className="pointer-events-none absolute inset-0 z-[396]"
-              style={{ background: `radial-gradient(circle at ${((s.x - camera[0]) / VISIVEL) * 100}% ${((s.y - 0.6 - camera[1]) / alturaVisivel) * 100}%, transparent 0, transparent 13%, rgba(4,6,10,0.55) 28%, rgba(2,3,6,0.9) 48%)` }}
+              style={{ background: `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 13%, rgba(4,6,10,0.55) 28%, rgba(2,3,6,0.9) 48%)` }}
               aria-hidden
             />
           )}
           {escuro > 0 && <div key={`escuro-${escuro}`} className="roma-escurece pointer-events-none absolute inset-0 z-[470] bg-black" aria-hidden />}
 
-          {/* O VOLTAR e o minimapa, dentro da tela */}
+          {/* O VOLTAR, o minimapa e o relógio, dentro da tela */}
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
@@ -413,12 +579,28 @@ export default function RomaNova() {
             </span>
             VOLTAR
           </button>
-          <Minimapa ro={ro} s={s} />
+          <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
+            <Minimapa ro={ro} s={s} />
+            <Relogio relogio={s.relogio} correndo={esperando} />
+          </div>
 
-          {placa && (
-            <span key={`placa-${placa.n}`} className="aviso-saida placa-ponto pointer-events-none absolute left-1/2 top-[12%] z-[460] whitespace-nowrap px-2 py-1 font-pixel text-[9px] sm:text-xs" style={{ translate: '-50% 0' }} aria-live="polite">
-              {placa.texto}
-            </span>
+          {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
+          {escolhendo && (
+            <div className="absolute inset-x-0 bottom-[6%] z-[490] flex justify-center px-3">
+              <div className="pixel-box flex flex-col gap-1.5 bg-[#1a120a]/95 p-2 sm:p-3" role="dialog" aria-label="Esperar a hora passar">
+                {proximasHoras(s.relogio).map((hora, k) => (
+                  <button key={hora} type="button" autoFocus={k === 0} onClick={() => esperar(hora)} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
+                    <span className="block w-4">
+                      <Icone nome={hora === 'noite' ? 'lua' : 'sol'} className="w-full" />
+                    </span>
+                    ESPERAR ATÉ A {NOME_DA_HORA[hora]}
+                  </button>
+                ))}
+                <button type="button" onClick={() => esperar(null)} className="pixel-hover border-2 border-[#6a5a3a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#c8b890] sm:text-xs">
+                  LEVANTAR
+                </button>
+              </div>
+            </div>
           )}
 
           {conversa && (

@@ -279,3 +279,33 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - **Arquivos:** `src/game/roma/romaNova.ts` (mapa, andares, colisão), `src/features/roma/desenhoRoma.ts` (o desenho pixel por pixel) e `src/features/roma/RomaNova.tsx` (a tela). Testes em `tests/romaNova.test.ts`.
 - **Para conferir um lugar direto:** `#/roma-nova?x=93&y=52` (também com `&andar=telhado`).
 - Todas as falas e nomes são rascunho para o Lucas reescrever.
+
+## A Roma nova: acabamento do motor (03/12/2026)
+
+Pedidos do Lucas depois de ver o Lote 1:
+- **Sem caixas de texto soltas:** saíram a placa com o nome do lugar e o nome em cima das pessoas. O nome de quem fala aparece na própria caixa de fala (campo novo `nome` na fala).
+- **Sem traços aleatórios:** saíram os veios do mármore, as rachaduras, as moedas e os risquinhos do piso do salão. Cada marca agora tem motivo:
+  - o mosaico em volta da fonte, um anel com as três estrelas;
+  - o desenho tecido no tapete;
+  - o musgo só na sombra das paredes.
+- **O chão ligado ao mundo:**
+  - a praça fica um degrau acima da rua;
+  - os jardins têm meio-fio;
+  - junto das paredes, a rua fica na sombra, com sarjeta e musgo;
+  - cada prédio e cada árvore jogam sombra no chão.
+- **O relógio de Roma:**
+  - manhã, tarde e noite, 20 minutos de jogo cada;
+  - para nas conversas;
+  - um relógio redondo embaixo do minimapa, com o sol, o sol baixo e a lua;
+  - a luz da cidade muda devagar: amanhecer, meio-dia, pôr do sol e noite com lampiões e a lanterna da taverna acesos;
+  - as sombras andam com o sol, para a esquerda de manhã e para a direita à tarde;
+  - nos bancos de pedra e na beira da fonte: ESPERAR ATÉ A TARDE, A NOITE ou A MANHÃ. O relógio corre rápido e a luz muda na frente de você.
+- **Entrar numa casa com destaque:** o telhado sobe e some, a rua em volta escurece e acende uma luz quente de lamparina lá dentro.
+- **Minimapa detalhado:**
+  - ruas com contorno, praça com lajes e jardins;
+  - cada telhado com a sua cor, cumeeira e sombra;
+  - árvores, colunas, fonte e banca;
+  - ícones de porta, escada e bueiro;
+  - pessoas como pontinhos e o gladiador como uma seta;
+  - por baixo, o mapa dos túneis; numa sala, a sala inteira.
+- Para conferir uma hora direto: `#/roma-nova?hora=noite`.

@@ -56,31 +56,51 @@ function pedra(c: Ctx, X: number, Y: number, x: number, y: number) {
     }
     py += h;
   });
-  if (sorte(x, y, 90) < 0.16) r(c, X + Math.floor(sorte(x, y, 91) * 14), Y + Math.floor(sorte(x, y, 92) * 14), 2, 1, '#62723e'); // musgo entre as pedras
-  if (sorte(x, y, 93) < 0.05) {
-    const cx = X + 3 + Math.floor(sorte(x, y, 94) * 9);
-    r(c, cx, Y + 3, 1, 3, '#33302a');
-    r(c, cx + 1, Y + 6, 1, 3, '#33302a');
-  }
-  if (sorte(x, y, 95) < 0.006) r(c, X + 6, Y + 7, 2, 1, '#c8a040'); // uma moeda perdida (rara)
 }
 
 function marmore(c: Ctx, X: number, Y: number, x: number, y: number) {
-  const base = escolhe(['#e6dfcf', '#e1d9c7', '#ebe4d4'], sorte(x >> 1, y >> 1, 3));
+  // lajes de 2 × 2, cada uma num tom; o brilho do polido no canto de cima
+  const base = escolhe(['#e6dfcf', '#e1d9c7', '#ebe4d4', '#ded6c4'], sorte(x >> 1, y >> 1, 3));
   r(c, X, Y, PX, PX, base);
-  if (x % 2 === 0) r(c, X, Y, 1, PX, '#b6ac98');
-  if (y % 2 === 0) r(c, X, Y, PX, 1, '#b6ac98');
-  // os veios do mármore: uma linha torta que atravessa a laje
-  const v = sorte(x >> 1, y >> 1, 7);
-  if (v < 0.6) {
-    let vy = Math.floor(sorte(x, y, 8) * 12) + 2;
-    for (let k = 0; k < PX; k += 2) {
-      r(c, X + k, Y + vy, 2, 1, '#cbbfa8');
-      vy += sorte(x, y, 20 + k) < 0.5 ? 1 : -1;
-      vy = Math.max(1, Math.min(14, vy));
+  if (x % 2 === 0) r(c, X, Y, 1, PX, '#bdb39f');
+  if (y % 2 === 0) {
+    r(c, X, Y, PX, 1, '#bdb39f');
+    r(c, X + 1, Y + 1, PX - 2, 1, tom(base, 0.35));
+  }
+  // O MOSAICO EM VOLTA DA FONTE: um anel fino de pedra escura e, nele, as três estrelas
+  const dx = x + 0.5 - 100;
+  const dy = y + 0.5 - 65;
+  if (Math.abs(dx) > 4 || Math.abs(dy) > 4) return;
+  for (let j = 0; j < PX; j++) {
+    for (let i = 0; i < PX; i++) {
+      const px = dx + (i - 7.5) / PX;
+      const py = dy + (j - 7.5) / PX;
+      const d = Math.hypot(px, py);
+      if (d > 2.9 && d < 3.02) r(c, X + i, Y + j, 1, 1, '#8a7c66');
+      for (let k = 0; k < 3; k++) {
+        const ang = (-Math.PI / 2) + (k * 2 * Math.PI) / 3;
+        const sx = px - Math.cos(ang) * 3.45;
+        const sy = py - Math.sin(ang) * 3.45;
+        // uma estrela de quatro pontas pequena
+        if ((Math.abs(sx) < 0.06 && Math.abs(sy) < 0.32) || (Math.abs(sy) < 0.06 && Math.abs(sx) < 0.32) || Math.abs(sx) + Math.abs(sy) < 0.14) r(c, X + i, Y + j, 1, 1, '#b8862a');
+      }
     }
   }
-  if (sorte(x, y, 9) < 0.05) r(c, X + 6, Y + 7, 3, 2, '#d0c4ac'); // uma mancha gasta de tanto pisar
+}
+
+function degrau(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  // o degrau da praça: pedra clara em cima e a face que desce para a rua com sombra
+  r(c, X, Y, PX, PX, '#d6cdb8');
+  r(c, X, Y, PX, 1, '#ebe3d2');
+  const rua = (dx: number, dy: number) => ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.MARMORE && ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.DEGRAU && ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.FONTE;
+  if (rua(0, 1)) {
+    r(c, X, Y + 9, PX, 7, '#a89e88');
+    r(c, X, Y + 9, PX, 1, '#f2ebdc');
+    r(c, X, Y + 15, PX, 1, '#6e6656');
+  }
+  if (rua(0, -1)) r(c, X, Y, PX, 3, '#bfb5a0');
+  if (rua(-1, 0)) r(c, X, Y, 3, PX, '#b8ae98');
+  if (rua(1, 0)) r(c, X + 13, Y, 3, PX, '#9e947e');
 }
 
 function terra(c: Ctx, X: number, Y: number, x: number, y: number) {
@@ -98,6 +118,35 @@ function grama(c: Ctx, X: number, Y: number, x: number, y: number) {
   }
   const flor = sorte(x, y, 99);
   if (flor < 0.12) r(c, X + 4 + Math.floor(flor * 50), Y + 6, 2, 2, escolhe(['#f4e7a0', '#f0f0f0', '#e88aa0'], sorte(x, y, 98)));
+}
+
+/** A borda de pedra do jardim (o meio-fio), só nos lados que dão para a rua. */
+function bordaDoJardim(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  const fora = (dx: number, dy: number) => ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.GRAMA && ladrilho(ro, 'rua', x + dx, y + dy) !== RUA.ARVORE;
+  const meioFio = '#b4aa94';
+  if (fora(0, -1)) {
+    r(c, X, Y, PX, 3, meioFio);
+    r(c, X, Y, PX, 1, '#d4cab4');
+  }
+  if (fora(0, 1)) {
+    r(c, X, Y + 12, PX, 4, meioFio);
+    r(c, X, Y + 15, PX, 1, '#6a6252');
+  }
+  if (fora(-1, 0)) r(c, X, Y, 3, PX, meioFio);
+  if (fora(1, 0)) r(c, X + 13, Y, 3, PX, tom(meioFio, -0.12));
+}
+
+/** Junto da parede (ou do muro), a rua fica na sombra: mais escura, com musgo e a sarjeta por onde a água da chuva escorre. */
+function sombraDaParede(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  const acima = ladrilho(ro, 'rua', x, y - 1);
+  if (acima !== RUA.PAREDE && acima !== RUA.MURO) return;
+  c.fillStyle = 'rgba(20,14,8,0.32)';
+  c.fillRect(X, Y, PX, 5);
+  c.fillStyle = 'rgba(20,14,8,0.15)';
+  c.fillRect(X, Y + 5, PX, 4);
+  r(c, X, Y + 9, PX, 2, '#3e3a32'); // a sarjeta
+  r(c, X, Y + 9, PX, 1, '#4c5a5a');
+  if (sorte(x, y, 90) < 0.5) r(c, X + Math.floor(sorte(x, y, 91) * 12), Y + 2, 3, 2, '#55663a'); // musgo na sombra
 }
 
 function madeira(c: Ctx, X: number, Y: number, x: number, y: number) {
@@ -153,7 +202,7 @@ function chaoEmVolta(ro: Roma, x: number, y: number): number {
   const conta = new Map<number, number>();
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]] as const) {
     const t = ladrilho(ro, 'rua', x + dx, y + dy);
-    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA) conta.set(t, (conta.get(t) ?? 0) + 1);
+    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU) conta.set(t, (conta.get(t) ?? 0) + 1);
   }
   let melhor: number = RUA.PEDRA;
   let n = 0;
@@ -168,13 +217,17 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
     case RUA.FORA:
       return fora(c, X, Y, x, y);
     case RUA.PEDRA:
-      return pedra(c, X, Y, x, y);
+      pedra(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
     case RUA.MARMORE:
       return marmore(c, X, Y, x, y);
+    case RUA.DEGRAU:
+      return degrau(c, ro, X, Y, x, y);
     case RUA.TERRA:
       return terra(c, X, Y, x, y);
     case RUA.GRAMA:
-      return grama(c, X, Y, x, y);
+      grama(c, X, Y, x, y);
+      return bordaDoJardim(c, ro, X, Y, x, y);
     case RUA.MADEIRA:
       return madeira(c, X, Y, x, y);
     case RUA.MURO:
@@ -496,6 +549,8 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 1, h: 3, dx: 0, dy: -2 };
     case 'varal':
       return { w: (e.ate ?? e.x + 1) - e.x, h: 2, dx: 0, dy: -1 };
+    case 'banco':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
   }
 }
 
@@ -596,6 +651,18 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       r(c, 3, 1, 10, 2, '#2a2a2e');
       break;
     }
+    case 'banco': {
+      // o banco de pedra com pés de leão (gasto no meio, de tanta gente sentada)
+      r(c, 2, H - 4, W - 4, 4, 'rgba(0,0,0,0.25)');
+      r(c, 3, 18, 6, 12, '#a89e88');
+      r(c, W - 9, 18, 6, 12, '#a89e88');
+      r(c, 4, 26, 2, 3, '#7a705e');
+      r(c, W - 8, 26, 2, 3, '#7a705e');
+      r(c, 1, 12, W - 2, 7, '#d8cfbc');
+      r(c, 1, 12, W - 2, 2, '#ece4d2');
+      r(c, W / 2 - 6, 14, 12, 2, '#c8bea8');
+      break;
+    }
     case 'varal': {
       // O VARAL: uma corda de parede a parede com roupa colorida (fica na frente de quem passa embaixo)
       r(c, 0, 4, W, 1, '#d8c8a0');
@@ -661,12 +728,15 @@ export function pintarSala(c: Ctx, sala: SalaRoma) {
       if (v === SALA.NADA) continue;
       // o piso: mármore em xadrez gasto e o tapete vermelho do meio
       r(c, X, Y, PX, PX, (x + y) % 2 ? '#cfc6b4' : '#bdb29e');
-      if (sorte(x, y, 1) < 0.15) r(c, X + 4, Y + 5, 6, 1, '#a89e88');
       if (v === SALA.TAPETE || (v === SALA.MOVEL && x >= 6 && x <= 10 && y >= 3)) {
         r(c, X, Y, PX, PX, '#8a2a2a');
         if (x === 6) r(c, X, Y, 2, PX, '#d8a840');
         if (x === 10) r(c, X + 14, Y, 2, PX, '#d8a840');
-        if (sorte(x, y, 2) < 0.3) r(c, X + 5, Y + 6, 4, 3, '#7a2222');
+        // o desenho tecido no tapete: um losango dourado a cada quadradinho
+        r(c, X + 7, Y + 4, 2, 2, '#b8862a');
+        r(c, X + 5, Y + 6, 2, 2, '#b8862a');
+        r(c, X + 9, Y + 6, 2, 2, '#b8862a');
+        r(c, X + 7, Y + 8, 2, 2, '#b8862a');
       }
       if (v === SALA.SAIDA) {
         r(c, X, Y, PX, PX, '#1a1410');
@@ -703,40 +773,175 @@ export function pintarSala(c: Ctx, sala: SalaRoma) {
 
 // ------------------------------------------------------------------ o minimapa
 
-const COR_MINI: Record<number, string> = {
-  [RUA.FORA]: '#121722',
-  [RUA.PEDRA]: '#8a8270',
-  [RUA.MARMORE]: '#e2dac8',
-  [RUA.TERRA]: '#80623f',
-  [RUA.GRAMA]: '#5a843a',
-  [RUA.MADEIRA]: '#8a5a34',
-  [RUA.MURO]: '#4e4436',
-  [RUA.FONTE]: '#3a6a8a',
-  [RUA.ARVORE]: '#2e5a26',
-  [RUA.COLUNA]: '#ece4d4',
-  [RUA.BUEIRO]: '#26262a',
-  [RUA.ENTULHO]: '#7a5a3a',
-};
+/** Quantos pixels cada quadradinho tem no minimapa (bem mais detalhado que um pixel por quadradinho). */
+export const MINI = 6;
 
-/** O minimapa inteiro de Roma: um pixel por quadradinho. */
-export function pintarMinimapa(c: Ctx, ro: Roma) {
-  const img = c.createImageData(LARGURA, ALTURA);
+/**
+ * O MINIMAPA DE ROMA (03/12/2026, o Lucas: "detalhado como o do GTA"): as ruas com contorno, a praça
+ * com as lajes, os jardins com a borda, cada telhado com a sua cor e a cumeeira, as árvores, a fonte e os
+ * desenhos das portas, das escadas e dos bueiros. Pintado uma vez só para cada andar.
+ */
+export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
+  const M = MINI;
+  c.clearRect(0, 0, LARGURA * M, ALTURA * M);
+  const t = (x: number, y: number) => ladrilho(ro, andar, x, y);
   for (let y = 0; y < ALTURA; y++) {
     for (let x = 0; x < LARGURA; x++) {
-      const cor = COR_MINI[ladrilho(ro, 'rua', x, y)] ?? '#8a8270';
-      const n = parseInt(cor.slice(1), 16);
-      const i = (y * LARGURA + x) * 4;
-      img.data[i] = (n >> 16) & 255;
-      img.data[i + 1] = (n >> 8) & 255;
-      img.data[i + 2] = n & 255;
-      img.data[i + 3] = 255;
+      const X = x * M;
+      const Y = y * M;
+      const v = t(x, y);
+      if (andar === 'baixo') {
+        if (v === BAIXO.ROCHA) {
+          r(c, X, Y, M, M, '#0e1014');
+          continue;
+        }
+        r(c, X, Y, M, M, v === BAIXO.CANAL ? '#1e4a44' : '#4a443a');
+        if (t(x, y - 1) === BAIXO.ROCHA) r(c, X, Y, M, 1, '#8a7a5a');
+        if (t(x, y + 1) === BAIXO.ROCHA) r(c, X, Y + M - 1, M, 1, '#8a7a5a');
+        if (t(x - 1, y) === BAIXO.ROCHA) r(c, X, Y, 1, M, '#8a7a5a');
+        if (t(x + 1, y) === BAIXO.ROCHA) r(c, X + M - 1, Y, 1, M, '#8a7a5a');
+        continue;
+      }
+      switch (v) {
+        case RUA.FORA:
+          r(c, X, Y, M, M, '#121826');
+          if (x % 4 === 0) r(c, X, Y, 1, M, '#1a2436');
+          if (y % 4 === 0) r(c, X, Y, M, 1, '#1a2436');
+          break;
+        case RUA.PEDRA:
+        case RUA.BUEIRO:
+          r(c, X, Y, M, M, '#6e6a62');
+          if ((x + y) % 3 === 0) r(c, X + 2, Y + 2, 1, 1, '#7c776d');
+          break;
+        case RUA.MARMORE:
+        case RUA.FONTE:
+          r(c, X, Y, M, M, '#e4ddcc');
+          if (x % 2 === 0) r(c, X, Y, 1, M, '#c8bfac');
+          if (y % 2 === 0) r(c, X, Y, M, 1, '#c8bfac');
+          break;
+        case RUA.DEGRAU:
+          r(c, X, Y, M, M, '#c4baa4');
+          r(c, X, Y + M - 2, M, 2, '#9a907a');
+          break;
+        case RUA.TERRA:
+          r(c, X, Y, M, M, '#7a5e3e');
+          break;
+        case RUA.GRAMA:
+        case RUA.ARVORE:
+          r(c, X, Y, M, M, '#4e7a32');
+          if ((x * 3 + y) % 4 === 0) r(c, X + 1, Y + 3, 1, 1, '#68984a');
+          break;
+        case RUA.MURO:
+        case RUA.ENTULHO:
+          r(c, X, Y, M, M, '#3e3628');
+          r(c, X, Y, M, 1, '#5e5444');
+          break;
+        case RUA.MADEIRA:
+        case RUA.MOVEL:
+          r(c, X, Y, M, M, '#7a5030');
+          break;
+        default:
+          r(c, X, Y, M, M, '#6e6a62');
+      }
+      // o contorno da rua: uma linha escura onde ela encosta num jardim, na praça ou num muro
+      if (v === RUA.PEDRA) {
+        const borda = (k: number) => k === RUA.GRAMA || k === RUA.DEGRAU || k === RUA.MURO;
+        if (borda(t(x, y - 1))) r(c, X, Y, M, 1, '#4a463e');
+        if (borda(t(x, y + 1))) r(c, X, Y + M - 1, M, 1, '#4a463e');
+        if (borda(t(x - 1, y))) r(c, X, Y, 1, M, '#4a463e');
+        if (borda(t(x + 1, y))) r(c, X + M - 1, Y, 1, M, '#4a463e');
+      }
     }
   }
-  c.putImageData(img, 0, 0);
-  for (const p of ro.predios) {
-    c.fillStyle = p.telhado;
-    c.fillRect(p.x, topoDe(p), p.w, baseDe(p) - topoDe(p));
+  if (andar === 'baixo') {
+    for (const g of ro.passagens) if (g.tipo === 'bueiro') iconeBueiro(c, g.b.x * M, g.b.y * M);
+    return;
   }
+  // a fonte, as árvores e as colunas
+  for (const e of ro.enfeites) {
+    const X = e.x * M;
+    const Y = e.y * M;
+    if (e.tipo === 'fonte') {
+      r(c, X + 1, Y + 1, M * 2 - 2, M * 2 - 2, '#8a8272');
+      r(c, X + 2, Y + 2, M * 2 - 4, M * 2 - 4, '#3a7ab0');
+      r(c, X + M - 1, Y + M - 1, 2, 2, '#c8a040');
+    } else if (e.tipo === 'pinheiro' || e.tipo === 'cipreste') {
+      const raio = e.tipo === 'pinheiro' ? M * 1.4 : M * 0.7;
+      c.fillStyle = 'rgba(0,0,0,0.35)';
+      c.beginPath();
+      c.arc(X + M / 2 + 1, Y + M / 2 + 1, raio, 0, Math.PI * 2);
+      c.fill();
+      c.fillStyle = e.tipo === 'pinheiro' ? '#2e5a26' : '#1e3a1c';
+      c.beginPath();
+      c.arc(X + M / 2, Y + M / 2, raio, 0, Math.PI * 2);
+      c.fill();
+      r(c, X + M / 2 - 1, Y + M / 2 - 2, 2, 1, '#5a8a3a');
+    } else if (e.tipo === 'coluna' || e.tipo === 'lampiao') {
+      r(c, X + 1, Y + 1, M - 2, M - 2, e.tipo === 'coluna' ? '#f4eee2' : '#f2c14e');
+    } else if (e.tipo === 'banca') {
+      for (let k = 0; k < 3; k++) r(c, X + k * M, Y, M, M - 1, k % 2 ? '#e8d8b0' : '#c84a3a');
+    } else if (e.tipo === 'banco') {
+      r(c, X, Y + 1, M * 2, M - 2, '#d8cfbc');
+    }
+  }
+  // os prédios: a sombra, o telhado com a cor dele, a cumeeira e o contorno
+  for (const p of ro.predios) {
+    const X = p.x * M;
+    const Y = topoDe(p) * M;
+    const w = p.w * M;
+    const h = (baseDe(p) - topoDe(p)) * M;
+    c.fillStyle = 'rgba(0,0,0,0.35)';
+    c.fillRect(X + 3, Y + 3, w, h);
+    r(c, X, Y, w, h, p.telhado);
+    for (let k = 3; k < h - 2; k += 3) r(c, X + 1, Y + k, w - 2, 1, tom(p.telhado, -0.18));
+    r(c, X + 1, Y + Math.floor(h / 2) - 1, w - 2, 2, tom(p.telhado, 0.25)); // a cumeeira
+    r(c, X, Y, w, 1, tom(p.telhado, -0.5));
+    r(c, X, Y + h - 1, w, 1, tom(p.telhado, -0.5));
+    r(c, X, Y, 1, h, tom(p.telhado, -0.5));
+    r(c, X + w - 1, Y, 1, h, tom(p.telhado, -0.5));
+    if (p.tipo !== 'casa' && p.porta !== undefined) iconePorta(c, p.porta * M, baseDe(p) * M - M, p.tipo === 'grande');
+  }
+  for (const g of ro.passagens) {
+    if (g.tipo === 'bueiro') iconeBueiro(c, g.a.x * M, g.a.y * M);
+    else iconeEscada(c, g.a.x * M, (g.a.y - 1) * M);
+  }
+}
+
+function iconePorta(c: Ctx, X: number, Y: number, grande: boolean) {
+  // um arco dourado (o prédio grande ganha uma estrela em cima)
+  r(c, X - 1, Y - 2, 8, 9, '#1a1410');
+  r(c, X, Y - 1, 6, 7, '#f2c14e');
+  r(c, X + 1, Y + 1, 4, 5, '#5a3418');
+  if (grande) r(c, X + 2, Y - 4, 2, 2, '#fff4c0');
+}
+function iconeEscada(c: Ctx, X: number, Y: number) {
+  r(c, X, Y, 6, 10, '#1a1410');
+  r(c, X + 1, Y, 1, 10, '#e8d8b0');
+  r(c, X + 4, Y, 1, 10, '#e8d8b0');
+  for (let k = 1; k < 10; k += 3) r(c, X + 1, Y + k, 4, 1, '#e8d8b0');
+}
+function iconeBueiro(c: Ctx, X: number, Y: number) {
+  c.fillStyle = '#e8d8b0';
+  c.beginPath();
+  c.arc(X + 3, Y + 3, 4, 0, Math.PI * 2);
+  c.fill();
+  c.fillStyle = '#1a1410';
+  c.beginPath();
+  c.arc(X + 3, Y + 3, 3, 0, Math.PI * 2);
+  c.fill();
+  r(c, X + 1, Y + 3, 5, 1, '#e8d8b0');
+  r(c, X + 3, Y + 1, 1, 5, '#e8d8b0');
+}
+
+/** O minimapa de uma sala própria: o chão, as paredes, os móveis e a saída. */
+export function pintarMiniSala(c: Ctx, sala: SalaRoma) {
+  const M = MINI;
+  c.clearRect(0, 0, sala.w * M, sala.h * M);
+  for (let y = 0; y < sala.h; y++)
+    for (let x = 0; x < sala.w; x++) {
+      const v = sala.grade[y * sala.w + x]!;
+      r(c, x * M, y * M, M, M, v === SALA.PAREDE ? '#2a2420' : v === SALA.TAPETE ? '#8a2a2a' : v === SALA.MOVEL ? '#6a3e1e' : v === SALA.SAIDA ? '#f2c14e' : v === SALA.NADA ? '#0e0c0a' : '#cfc6b4');
+    }
 }
 
 /** O andar em que dá para ver o desenho (para o nome que aparece ao trocar). */

@@ -69,6 +69,8 @@ export type ZoomFala = 'perto' | 'susto';
 export interface Fala {
   quem: Falante;
   texto: string;
+  /** O nome próprio de quem fala, quando é alguém do povo com nome (Tíbulo, Dona Aurélia...). */
+  nome?: string;
   emocao?: Emocao;
   jeito?: JeitoFala;
   zoom?: ZoomFala;

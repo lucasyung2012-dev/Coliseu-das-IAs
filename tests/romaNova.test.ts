@@ -1,6 +1,6 @@
 import type { EntradaMundo } from '@/game/historia/mundo';
 import {
-  ALTURA, LARGURA, PEDACO, atravessar, atrasDe, baseDe, criarRomaTeste, dentroDe, entrarNaSala, ladrilho, livreRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis,
+  ALTURA, DIA, LARGURA, PARTE_DO_DIA, PEDACO, horaDe, luzDoDia, proximasHoras, relogioAte, atravessar, atrasDe, baseDe, criarRomaTeste, dentroDe, entrarNaSala, ladrilho, livreRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis,
   pertoRoma, sairDaSala, solido, topoDe, type EstadoRoma,
 } from '@/game/roma/romaNova';
 
@@ -118,6 +118,40 @@ describe('a Roma nova: o motor', () => {
     for (const [px, py] of p) {
       expect(px * PEDACO).toBeLessThan(100 + 13);
       expect(py * PEDACO).toBeLessThan(60 + 9);
+    }
+  });
+
+  it('o relógio de Roma: manhã, tarde e noite, 20 minutos cada, e para nas conversas', () => {
+    expect(horaDe(0)).toBe('manha');
+    expect(horaDe(PARTE_DO_DIA + 1)).toBe('tarde');
+    expect(horaDe(2 * PARTE_DO_DIA + 1)).toBe('noite');
+    expect(horaDe(DIA + 1)).toBe('manha');
+    const s = novaRoma(ro);
+    expect(passoRoma(ro, s, nada, 1000).relogio).toBe(s.relogio + 1000);
+    expect(passoRoma(ro, s, nada, 1000, true).relogio).toBe(s.relogio);
+  });
+
+  it('esperar no banco: a próxima hora é sempre para a frente', () => {
+    const agora = PARTE_DO_DIA * 0.5;
+    expect(proximasHoras(agora)).toEqual(['tarde', 'noite', 'manha']);
+    expect(relogioAte(agora, 'tarde')).toBe(PARTE_DO_DIA);
+    expect(relogioAte(agora, 'manha')).toBe(DIA);
+    expect(relogioAte(agora, 'manha')).toBeGreaterThan(agora);
+  });
+
+  it('a luz: de dia tem sombra (de manhã para a esquerda, de tarde para a direita); de noite, lanternas', () => {
+    expect(luzDoDia(PARTE_DO_DIA * 0.3).sombraX).toBeLessThan(0);
+    expect(luzDoDia(PARTE_DO_DIA * 1.7).sombraX).toBeGreaterThan(0);
+    expect(luzDoDia(PARTE_DO_DIA * 0.5).noite).toBe(0);
+    expect(luzDoDia(PARTE_DO_DIA * 2.5).noite).toBe(1);
+    expect(luzDoDia(PARTE_DO_DIA * 2.5).sol).toBe(0);
+  });
+
+  it('dá para sentar nos bancos e na beira da fonte', () => {
+    for (const d of ro.descansos) {
+      const s = { ...em(novaRoma(ro), d.x, d.y + 1), dir: 'cima' as const };
+      expect(livreRoma(ro, 'rua', s.x, s.y), d.id).toBe(true);
+      expect(pertoRoma(ro, s)?.tipo, d.id).toBe('descanso');
     }
   });
 });
