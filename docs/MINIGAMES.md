@@ -25,7 +25,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | esconder-livros | cap 1, biblioteca | 4 | ganha tocando qualquer coisa | FEITO (lote 4j): Corrente de Livros: escada, 3 livros dourados, fogo subindo |
 | armadilhas | cap 5, arena | 5 | no celular as placas ficam atrás dos botões | FEITO (lote 4k): Dança dos Espetos: piso 4x3, padrões no canto da plateia |
 | revezamento | cap 6, pátio | 5 | minimapa cobria os botões de troca | FEITO (lote 4l): as 3 trancas viram as 3 fases; objetos com formato |
-| proteger | cap 4, Fórum | 6 | você não é o Cassius | Escudo da Tribuna: mover o escudo, ondas por pergunta |
+| proteger | cap 4, Fórum | 6 | você não é o Cassius | FEITO (lote 4m): Escudo da Tribuna: mover o escudo, ondas por pergunta |
 
 Correções que valem para todos (feitas): corações em linha (o ícone é display:block, então a linha usa inline-flex), minimapa some nos minigames.
 Falta em quase todos: teclado. Cada minigame refeito já vem com teclado.

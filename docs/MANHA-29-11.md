@@ -658,3 +658,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): toque nos retratos na ordem antes da ampulheta acabar. Abriu: volta um coração. Três trancas = três fases, cada uma mais rápida e mais escura.
 - Perdeu: volta no começo da tranca em que estava (não do zero).
 - A fala do Cassius antes do minigame mudou (rascunho).
+
+## Minigames, lote 4m: o Escudo da Tribuna (o "proteger", Cap. 4 no Fórum)
+
+- Agora você É o Cassius. Arraste o dedo para cima e para baixo (ou setas/WASD) e ele leva o escudo até ali, pulando na frente da tribuna da Lívia.
+- Cada coisa jogada mostra na hora um ANEL na frente do Cassius: é ali que ela vai passar. Leve o escudo até o anel.
+- Tomate (devagar, em arco), pedra (rápida), tocha (arco alto), flecha (reta e muito rápida) e barril (rola pelo chão: escudo lá embaixo).
+- 4 ondas, uma por PERGUNTA que a Lívia lê. O que passa acerta a Lívia: ela tem 3 de VOZ. Perdeu: volta na pergunta em que estava.
+- Nenhuma fala mudou.
