@@ -1,9 +1,11 @@
 /**
- * A LUNETA (Capítulo 1 do Helios, observatório; refeito em 03/12/2026). Antes era "ache o desenho
- * entre 4 quadradinhos". Agora o céu é grande e você olha por uma lente: move a luneta, para em
- * cima de um grupo de estrelas e segura o foco. Se for a constelação do mapa, as linhas aparecem;
- * se for uma parecida (falsa), o foco quebra e a noite anda. Nuvens passam e escondem estrelas.
- * No fim, as três estrelas alinhadas sobre o Coliseu (a profecia).
+ * A LUNETA (Capítulo 1 do Helios, observatório; refeito em 03/12/2026). O céu é grande e você olha
+ * por uma lente: move a luneta, para em cima de um grupo de estrelas e segura o foco. Se for a
+ * constelação do mapa, as linhas aparecem; se for uma parecida (falsa), o foco quebra e a noite anda
+ * muito. Nuvens passam e escondem estrelas. No fim, as três estrelas alinhadas sobre o Coliseu.
+ * (Round 2) Cada noite é outra: as quatro constelações caem em cantos sorteados do céu, e cada uma
+ * vem com TRÊS parecidas bem do lado (uma estrela fora do lugar, sorteada). Para acertar, compare
+ * com o mapa; chutar custa a noite.
  * Coordenadas do céu: 0..LARGURA × 0..ALTURA (y para baixo; o horizonte fica embaixo).
  */
 
@@ -11,62 +13,44 @@ export type Ponto = [number, number];
 
 export const LARGURA = 320;
 export const ALTURA = 170;
+export const HORIZONTE = ALTURA - 14;
 /** o raio da lente (em unidades do céu) */
 export const LENTE = 30;
 /** quanto o centro do grupo pode estar longe do centro da lente para focar */
 export const FOCO_RAIO = 9;
 export const FOCO_DURA = 1.1;
 export const VEL = 75; // unidades por segundo (teclado)
-export const NOITE = 150; // segundos até amanhecer
-export const MULTA_FALSA = 10; // segundos que a noite anda quando você foca uma falsa
+export const NOITE = 115; // segundos até amanhecer
+export const MULTA_FALSA = 35; // segundos que a noite anda quando você foca uma falsa
+export const TAM = 22;
 
 export interface Grupo {
   id: string;
   nome: string;
-  /** o centro do grupo no céu */
   x: number;
   y: number;
   /** as estrelas, de 0 a 1, multiplicadas por TAM em volta do centro */
   forma: Ponto[];
-  /** se é uma das constelações do mapa (e qual), ou uma falsa */
-  alvo: number | null;
+  /** qual constelação do mapa é (ou de qual é a falsa) */
+  de: number;
+  falsa: boolean;
 }
-
-export const TAM = 24;
 
 const COROA: Ponto[] = [[0, 0.6], [0.25, 0.2], [0.5, 0.5], [0.75, 0.2], [1, 0.6]];
-const COROA_FALSA: Ponto[] = [[0, 0.6], [0.25, 0.2], [0.5, 0.15], [0.75, 0.2], [1, 0.6]];
 const CISNE: Ponto[] = [[0.5, 0], [0.5, 0.45], [0.5, 1], [0.05, 0.4], [0.95, 0.4]];
-const CISNE_FALSO: Ponto[] = [[0.5, 0], [0.5, 0.45], [0.5, 1], [0.05, 0.7], [0.95, 0.7]];
-const LIRA: Ponto[] = [[0.5, 0], [0.25, 0.4], [0.75, 0.4], [0.3, 0.95], [0.7, 0.95]];
-const LIRA_FALSA: Ponto[] = [[0.5, 0], [0.25, 0.4], [0.75, 0.4], [0.3, 0.95], [0.7, 0.95], [0.5, 0.65]];
-const ALINHADAS: Ponto[] = [[0.5, 0], [0.5, 0.45], [0.5, 0.9]];
-const TORTAS: Ponto[] = [[0.2, 0], [0.5, 0.45], [0.8, 0.9]];
-
+const LIRA: Ponto[] = [[0.5, 0], [0.2, 0.4], [0.8, 0.4], [0.3, 0.95], [0.7, 0.95]];
+const ALINHADAS: Ponto[] = [[0.5, 0], [0.5, 0.5], [0.5, 1]];
+export const FORMAS = [COROA, CISNE, LIRA, ALINHADAS];
+export const NOMES = ['A COROA', 'O CISNE', 'A LIRA', 'O ALINHAMENTO'];
+export const IDS = ['coroa', 'cisne', 'lira', 'alinhadas'];
 /** As linhas de cada constelação do mapa (pares de índices). */
-export const LINHAS: Record<string, [number, number][]> = {
-  coroa: [[0, 1], [1, 2], [2, 3], [3, 4]],
-  cisne: [[0, 1], [1, 2], [3, 1], [1, 4]],
-  lira: [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]],
-  alinhadas: [[0, 1], [1, 2]],
-};
-
-export const GRUPOS: Grupo[] = [
-  { id: 'coroa', nome: 'A COROA', x: 62, y: 48, forma: COROA, alvo: 0 },
-  { id: 'coroa-falsa', nome: 'A COROA?', x: 132, y: 34, forma: COROA_FALSA, alvo: null },
-  { id: 'cisne', nome: 'O CISNE', x: 212, y: 34, forma: CISNE, alvo: 1 },
-  { id: 'cisne-falso', nome: 'O CISNE?', x: 168, y: 98, forma: CISNE_FALSO, alvo: null },
-  { id: 'lira', nome: 'A LIRA', x: 96, y: 112, forma: LIRA, alvo: 2 },
-  { id: 'lira-falsa', nome: 'A LIRA?', x: 286, y: 64, forma: LIRA_FALSA, alvo: null },
-  { id: 'alinhadas', nome: 'O ALINHAMENTO', x: 252, y: 126, forma: ALINHADAS, alvo: 3 },
-  { id: 'tortas', nome: 'O ALINHAMENTO?', x: 30, y: 116, forma: TORTAS, alvo: null },
+export const LINHAS: [number, number][][] = [
+  [[0, 1], [1, 2], [2, 3], [3, 4]],
+  [[0, 1], [1, 2], [3, 1], [1, 4]],
+  [[0, 1], [0, 2], [1, 2], [1, 3], [2, 4], [3, 4]],
+  [[0, 1], [1, 2]],
 ];
-export const ALVOS = ['coroa', 'cisne', 'lira', 'alinhadas'];
-
-/** As estrelas de um grupo no céu. */
-export function estrelas(g: Grupo): Ponto[] {
-  return g.forma.map(([x, y]) => [g.x + (x - 0.5) * TAM, g.y + (y - 0.5) * TAM]);
-}
+export const ALVOS = 4;
 
 export interface Nuvem {
   x0: number;
@@ -75,18 +59,88 @@ export interface Nuvem {
   ry: number;
   vel: number;
 }
-export const NUVENS: Nuvem[] = [
-  { x0: 262, y: 44, rx: 26, ry: 11, vel: 5 },
-  { x0: 190, y: 110, rx: 30, ry: 12, vel: 4 },
-  { x0: 120, y: 70, rx: 22, ry: 9, vel: -3.5 },
-];
+
+export interface Ceu {
+  grupos: Grupo[];
+  nuvens: Nuvem[];
+  /** o centro de cada canto (onde está cada constelação e suas parecidas) */
+  cantos: Ponto[];
+}
+
+export function sorteio(semente: number) {
+  let s = (Math.abs(Math.floor(semente)) % 2147483646) + 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+/** Uma parecida: a mesma forma com uma estrela fora do lugar (bem visível, mas só comparando). */
+function parecida(forma: Ponto[], qual: number, rnd: () => number): Ponto[] {
+  for (let tent = 0; tent < 40; tent++) {
+    const ang = rnd() * Math.PI * 2;
+    const d = 0.26 + rnd() * 0.08;
+    const [x, y] = forma[qual]!;
+    const nx = x + Math.cos(ang) * d;
+    const ny = y + Math.sin(ang) * d;
+    if (nx < -0.05 || nx > 1.05 || ny < -0.05 || ny > 1.05) continue;
+    if (forma.some(([ox, oy], k) => k !== qual && Math.hypot(ox - nx, oy - ny) < 0.2)) continue;
+    return forma.map((p, k) => (k === qual ? [nx, ny] : p));
+  }
+  return forma.map((p, k) => (k === qual ? [p[0], Math.min(1, p[1] + 0.3)] : p));
+}
+
+export function novoCeu(semente: number): Ceu {
+  const rnd = sorteio(semente);
+  // quatro cantos do céu: dois em cima, dois embaixo. O alinhamento fica num canto de baixo (sobre o Coliseu).
+  const cima: Ponto[] = [[78, 36], [242, 36]];
+  const baixo: Ponto[] = [[78, 120], [242, 120]];
+  const b = rnd() < 0.5 ? 0 : 1;
+  const cantoAlinhado = baixo[b]!;
+  const outros = [...cima, baixo[1 - b]!];
+  for (let k = outros.length - 1; k > 0; k--) {
+    const i = Math.floor(rnd() * (k + 1));
+    [outros[k], outros[i]] = [outros[i]!, outros[k]!];
+  }
+  const cantos: Ponto[] = [...outros.map(([x, y]) => [x + (rnd() - 0.5) * 24, y + (rnd() - 0.5) * 4] as Ponto), cantoAlinhado];
+  const grupos: Grupo[] = [];
+  cantos.forEach(([cx, cy], de) => {
+    const vagas: Ponto[] = [[-22, -20], [22, -20], [-22, 20], [22, 20]];
+    const real = Math.floor(rnd() * 4);
+    const mexidas = [0, 1, 2, 3, 4].slice(0, FORMAS[de]!.length).sort(() => rnd() - 0.5);
+    let f = 0;
+    vagas.forEach(([dx, dy], k) => {
+      const falsa = k !== real;
+      grupos.push({
+        id: `${IDS[de]}-${k}`,
+        nome: NOMES[de]!,
+        x: cx + dx + (rnd() - 0.5) * 4,
+        y: cy + dy + (rnd() - 0.5) * 4,
+        forma: falsa ? parecida(FORMAS[de]!, mexidas[f++ % mexidas.length]!, rnd) : FORMAS[de]!,
+        de,
+        falsa,
+      });
+    });
+  });
+  const nuvens: Nuvem[] = Array.from({ length: 3 }, (_, k) => ({
+    x0: rnd() * LARGURA,
+    y: 30 + k * 40 + rnd() * 20,
+    rx: 20 + rnd() * 10,
+    ry: 8 + rnd() * 4,
+    vel: (rnd() < 0.5 ? -1 : 1) * (3 + rnd() * 2.5),
+  }));
+  return { grupos, nuvens, cantos };
+}
+
+/** As estrelas de um grupo no céu. */
+export function estrelas(g: Grupo): Ponto[] {
+  return g.forma.map(([x, y]) => [g.x + (x - 0.5) * TAM, g.y + (y - 0.5) * TAM]);
+}
+
 const VOLTA = LARGURA + 80;
 export function nuvemX(n: Nuvem, t: number) {
   return ((((n.x0 + n.vel * t + 40) % VOLTA) + VOLTA) % VOLTA) - 40;
 }
 /** Se o ponto está escondido por alguma nuvem agora. */
-export function coberto(x: number, y: number, t: number) {
-  return NUVENS.some((n) => {
+export function coberto(ceu: Ceu, x: number, y: number, t: number) {
+  return ceu.nuvens.some((n) => {
     const dx = (x - nuvemX(n, t)) / n.rx;
     const dy = (y - n.y) / n.ry;
     return dx * dx + dy * dy < 1;
@@ -97,6 +151,7 @@ export type Aviso = 'achou' | 'falsa' | 'nuvem';
 
 export interface Jogo {
   t: number;
+  ceu: Ceu;
   cx: number;
   cy: number;
   foco: { id: string; prog: number } | null;
@@ -110,8 +165,8 @@ export interface Jogo {
   fim: 'achou' | 'amanheceu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, cx: 160, cy: 80, foco: null, achados: 0, multa: 0, falsasVistas: [], ultimoAchado: 0, avisos: [], fim: null };
+export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
+  return { t: 0, ceu: novoCeu(semente), cx: 160, cy: 80, foco: null, achados: 0, multa: 0, falsasVistas: [], ultimoAchado: 0, avisos: [], fim: null };
 }
 
 /** Quanto falta da noite (0..1). */
@@ -130,12 +185,15 @@ const prender = (v: number, a: number, b: number) => Math.max(a, Math.min(b, v))
 
 /** O grupo que a lente está enquadrando agora (todas as estrelas dentro, centro perto). */
 export function enquadrado(j: Jogo): Grupo | null {
-  for (const g of GRUPOS) {
+  for (const g of j.ceu.grupos) {
     if (Math.hypot(g.x - j.cx, g.y - j.cy) > FOCO_RAIO) continue;
     if (estrelas(g).every(([x, y]) => Math.hypot(x - j.cx, y - j.cy) < LENTE - 2)) return g;
   }
   return null;
 }
+
+/** O grupo certo da vez (o que o mapa mostra agora). */
+export const alvoDaVez = (j: Jogo) => j.ceu.grupos.find((g) => g.de === j.achados && !g.falsa)!;
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
@@ -144,14 +202,15 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   const vx = ent.dx * VEL * dt + ent.ax;
   const vy = ent.dy * VEL * dt + ent.ay;
-  j.cx = prender(j.cx + vx, LENTE * 0.6, LARGURA - LENTE * 0.6);
-  j.cy = prender(j.cy + vy, LENTE * 0.6, ALTURA - LENTE * 0.6);
+  j.cx = prender(j.cx + vx, LENTE * 0.4, LARGURA - LENTE * 0.4);
+  j.cy = prender(j.cy + vy, LENTE * 0.4, ALTURA - LENTE * 0.6);
   const mexendo = Math.hypot(vx, vy) / Math.max(dt, 1e-3) > 12;
 
   const g = enquadrado(j);
-  const pode = g && !mexendo && (g.alvo === null ? !j.falsasVistas.includes(g.id) : g.alvo === j.achados);
+  // só foca o que é da vez (a certa ou uma parecida dela) e ainda não foi revelado
+  const pode = g && !mexendo && g.de === j.achados && !j.falsasVistas.includes(g.id);
   if (!g || !pode) j.foco = null;
-  else if (estrelas(g).some(([x, y]) => coberto(x, y, j.t))) {
+  else if (estrelas(g).some(([x, y]) => coberto(j.ceu, x, y, j.t))) {
     if (j.foco?.id === g.id && j.foco.prog > 0.2) avisar('nuvem', g.id);
     j.foco = null;
   } else {
@@ -159,15 +218,15 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.foco = { id: g.id, prog };
     if (prog >= 1) {
       j.foco = null;
-      if (g.alvo === j.achados) {
+      if (!g.falsa) {
         j.achados++;
         j.ultimoAchado = j.t;
         avisar('achou', g.id);
-        if (j.achados >= ALVOS.length) {
+        if (j.achados >= ALVOS) {
           j.fim = 'achou';
           return j;
         }
-      } else if (g.alvo === null) {
+      } else {
         j.multa += MULTA_FALSA;
         j.falsasVistas = [...j.falsasVistas, g.id];
         avisar('falsa', g.id);
@@ -178,8 +237,13 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   return j;
 }
 
-/** A direção (em graus, 0 = direita) do alvo da vez, para a dica da Lumen. */
+/** A direção (em graus, 0 = direita) do canto do céu da vez, para a dica da Lumen (ela não sabe qual dos quatro). */
 export function direcaoDoAlvo(j: Jogo): number {
-  const g = GRUPOS.find((x) => x.id === ALVOS[j.achados])!;
-  return (Math.atan2(g.y - j.cy, g.x - j.cx) * 180) / Math.PI;
+  const [x, y] = j.ceu.cantos[Math.min(j.achados, ALVOS - 1)]!;
+  return (Math.atan2(y - j.cy, x - j.cx) * 180) / Math.PI;
+}
+/** Quão longe está o canto da vez. */
+export function distanciaDoAlvo(j: Jogo): number {
+  const [x, y] = j.ceu.cantos[Math.min(j.achados, ALVOS - 1)]!;
+  return Math.hypot(x - j.cx, y - j.cy);
 }

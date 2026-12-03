@@ -1,39 +1,87 @@
 import { describe, expect, it } from 'vitest';
-import { ALVOS, GRUPOS, LENTE, MULTA_FALSA, novoJogo, passo, estrelas, type Entrada, type Jogo } from '@/game/historia/minigames/luneta';
+import { ALVOS, FORMAS, LENTE, MULTA_FALSA, alvoDaVez, estrelas, novoJogo, passo, sorteio, type Entrada, type Grupo, type Jogo } from '@/game/historia/minigames/luneta';
 
 const parado: Entrada = { dx: 0, dy: 0, ax: 0, ay: 0 };
 const DT = 1 / 30;
+const SEMENTES = [1, 2, 3, 42, 777, 2024, 31337, 99999];
 
-/** Um jogador que vai direto para o alvo da vez e segura parado (espera a nuvem passar). */
-function jogar(): Jogo {
-  let j = novoJogo();
+/** Vai até o grupo e segura parado (espera a nuvem passar). */
+function irE(j: Jogo, g: Grupo): Entrada {
+  const dx = g.x - j.cx;
+  const dy = g.y - j.cy;
+  const d = Math.hypot(dx, dy);
+  return d > 1.5 ? { dx: dx / d, dy: dy / d, ax: 0, ay: 0 } : parado;
+}
+
+/** Quem compara com o mapa: vai direto na certa. */
+function atento(semente: number): Jogo {
+  let j = novoJogo(semente);
+  for (let k = 0; k < 30 * 200 && !j.fim; k++) j = passo(j, irE(j, alvoDaVez(j)), DT);
+  return j;
+}
+
+/** Quem chuta: sabe o canto, mas foca os quatro grupos numa ordem qualquer. */
+function chutando(semente: number, sorte: number): Jogo {
+  const rnd = sorteio(sorte);
+  let j = novoJogo(semente);
+  let alvo: Grupo | null = null;
   for (let k = 0; k < 30 * 200 && !j.fim; k++) {
-    const g = GRUPOS.find((x) => x.id === ALVOS[j.achados])!;
-    const dx = g.x - j.cx;
-    const dy = g.y - j.cy;
-    const d = Math.hypot(dx, dy);
-    j = passo(j, d > 1.5 ? { dx: dx / d, dy: dy / d, ax: 0, ay: 0 } : parado, DT);
+    if (!alvo || j.falsasVistas.includes(alvo.id) || alvo.de !== j.achados) {
+      const opcoes = j.ceu.grupos.filter((g) => g.de === j.achados && !j.falsasVistas.includes(g.id));
+      alvo = opcoes[Math.floor(rnd() * opcoes.length)]!;
+    }
+    j = passo(j, irE(j, alvo), DT);
   }
   return j;
 }
 
 describe('A Luneta', () => {
-  it('as estrelas de cada grupo cabem na lente', () => {
-    for (const g of GRUPOS) for (const [x, y] of estrelas(g)) expect(Math.hypot(x - g.x, y - g.y)).toBeLessThan(LENTE - 2);
+  it('as estrelas de cada grupo cabem na lente, e dois grupos nunca cabem juntos no centro', () => {
+    for (const s of SEMENTES) {
+      const { grupos } = novoJogo(s).ceu;
+      for (const g of grupos) for (const [x, y] of estrelas(g)) expect(Math.hypot(x - g.x, y - g.y)).toBeLessThan(LENTE - 2);
+      for (const a of grupos) for (const b of grupos) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(30);
+    }
   });
-  it('dois grupos nunca cabem juntos no centro da lente', () => {
-    for (const a of GRUPOS) for (const b of GRUPOS) if (a !== b) expect(Math.hypot(a.x - b.x, a.y - b.y)).toBeGreaterThan(30);
+  it('cada constelação tem três parecidas do lado, cada uma com uma estrela fora do lugar', () => {
+    for (const s of SEMENTES) {
+      const { grupos } = novoJogo(s).ceu;
+      for (let de = 0; de < ALVOS; de++) {
+        const daqui = grupos.filter((g) => g.de === de);
+        expect(daqui.filter((g) => !g.falsa)).toHaveLength(1);
+        expect(daqui.filter((g) => g.falsa)).toHaveLength(3);
+        const real = daqui.find((g) => !g.falsa)!;
+        for (const g of daqui) {
+          expect(Math.hypot(g.x - real.x, g.y - real.y)).toBeLessThan(70);
+          if (g.falsa) {
+            const fora = g.forma.filter(([x, y], k) => Math.hypot(x - FORMAS[de]![k]![0], y - FORMAS[de]![k]![1]) > 0.2);
+            expect(fora).toHaveLength(1);
+          }
+        }
+      }
+    }
   });
-  it('um jogador cuidadoso acha as 4 antes de amanhecer', () => {
-    const j = jogar();
-    expect(j.fim).toBe('achou');
-    expect(j.achados).toBe(4);
+  it('cada noite o céu é outro', () => {
+    const a = novoJogo(1).ceu.grupos.filter((g) => !g.falsa).map((g) => Math.round(g.x));
+    const b = novoJogo(2).ceu.grupos.filter((g) => !g.falsa).map((g) => Math.round(g.x));
+    expect(a).not.toEqual(b);
+  });
+  it('quem compara com o mapa acha as 4 antes de amanhecer', () => {
+    for (const s of SEMENTES) {
+      const j = atento(s);
+      expect(j.fim, `semente ${s}`).toBe('achou');
+    }
+  });
+  it('quem chuta (sabe o canto, mas não compara) quase sempre perde a noite', () => {
+    let ganhou = 0;
+    let n = 0;
+    for (const s of SEMENTES) for (let sorte = 1; sorte <= 5; sorte++, n++) if (chutando(s, sorte * 13).fim === 'achou') ganhou++;
+    expect(ganhou / n).toBeLessThan(0.15);
   });
   it('focar uma falsa faz a noite andar, e ela não foca de novo', () => {
-    const f = GRUPOS.find((g) => g.alvo === null)!;
-    let j: Jogo = { ...novoJogo(), cx: f.x, cy: f.y };
-    for (let k = 0; k < 30 * 3; k++) j = passo(j, parado, DT);
-    // se uma nuvem cobrir bem agora, o teste espera mais
+    let j = novoJogo(9);
+    const f = j.ceu.grupos.find((g) => g.de === 0 && g.falsa)!;
+    j = { ...j, cx: f.x, cy: f.y };
     for (let k = 0; k < 30 * 20 && !j.falsasVistas.length; k++) j = passo(j, parado, DT);
     expect(j.multa).toBe(MULTA_FALSA);
     expect(j.avisos.some((a) => a.tipo === 'falsa')).toBe(true);
@@ -41,13 +89,14 @@ describe('A Luneta', () => {
     expect(j.multa).toBe(MULTA_FALSA);
   });
   it('mexendo a lente, o foco não enche', () => {
-    const g = GRUPOS[0]!;
-    let j: Jogo = { ...novoJogo(), cx: g.x, cy: g.y };
+    let j = novoJogo(4);
+    const g = alvoDaVez(j);
+    j = { ...j, cx: g.x, cy: g.y };
     for (let k = 0; k < 60; k++) j = passo(j, { dx: k % 2 ? 1 : -1, dy: 0, ax: 0, ay: 0 }, DT);
     expect(j.achados).toBe(0);
   });
   it('sem achar nada, amanhece', () => {
-    let j = novoJogo();
+    let j = novoJogo(3);
     for (let k = 0; k < 30 * 160 && !j.fim; k++) j = passo(j, { dx: 0, dy: -1, ax: 0, ay: 0 }, DT);
     expect(j.fim).toBe('amanheceu');
   });

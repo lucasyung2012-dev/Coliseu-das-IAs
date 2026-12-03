@@ -830,7 +830,7 @@ export const CAP5_CASSIUS: Capitulo = {
       lugar: 'forum',
       desafio: 'proteger',
       antes: [
-        { quem: 'livia', texto: '"Pergunta número um: quem decide o que a gente pode ler?"' },
+        { quem: 'livia', texto: '"Pergunta número quatro: por que a gente tem medo de quem pensa diferente?"' },
         { quem: 'cassius', texto: 'Tomates, pedras, tochas, barris... e flechas! Ninguém interrompe essa leitura.' },
       ],
       depois: [
@@ -1585,7 +1585,7 @@ export const CAP1_OCTAVIUS: Capitulo = {
       desafio: 'escolher-plano',
       antes: [
         { quem: 'octavius', texto: 'Para o Esperança fugir esta noite, eu preciso de um plano para cada problema. O mapa do porto, as ferramentas, e até a meia-noite.' },
-        { quem: 'octavius', texto: 'Cada coisa no lugar certo. Coisa no lugar errado... geralmente explode.' },
+        { quem: 'octavius', texto: 'Cada coisa na hora certa, longe do guarda. Na hora errada... geralmente explode.' },
       ],
       depois: [
         { quem: 'octavius', texto: 'Chave, balde, carvão, Bússola. Barril para o guarda, corda no leme. O plano está pronto.' },

@@ -28,7 +28,7 @@ const yCeu = (y: number) => 12 + y * (HORIZONTE - 20);
 const mistura = (a: string, b: string, f: number) => {
   const pa = [1, 3, 5].map((i) => parseInt(a.slice(i, i + 2), 16));
   const pb = [1, 3, 5].map((i) => parseInt(b.slice(i, i + 2), 16));
-  return `rgb(${pa.map((v, i) => Math.round(v + (pb[i]! - v) * f)).join(',')})`;
+  return `#${pa.map((v, i) => Math.round(v + (pb[i]! - v) * f).toString(16).padStart(2, '0')).join('')}`;
 };
 
 /** Uma estrela em pixels: uma cruzinha (maior conforme o tamanho); a do sinal ganha raios piscando. */

@@ -62,7 +62,7 @@ export function livre([x, y]: Ponto, aspecto: number) {
   const fy = y / H;
   if (fx < 0.035 || fx > 0.965 || fy < 0.13 || fy > 0.72) return false;
   if (fx < 0.31 && fy > 0.55) return false;
-  if (fx > 0.85 && fy > 0.57) return false;
+  if (fx > 0.83 && fy > 0.57) return false;
   return true;
 }
 
@@ -105,7 +105,7 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
   const C = CONSTELACOES[R.c]!;
   const H = alturaCeu(aspecto);
   const rand = sorteio(semente * 31 + r * 7919 + 17);
-  const angs = R.deriva ? Array.from({ length: 13 }, (_, k) => R.deriva * (k / 6 - 1)) : [0];
+  const angs = R.deriva ? Array.from({ length: 49 }, (_, k) => R.deriva * (k / 24 - 1)) : [0];
   const cabe = (p: Ponto) => angs.every((a) => livre(noCeu(p, a, aspecto), aspecto));
   const tam = Math.min(3.6, Math.max(2.4, H * 0.36));
   const sinal = () => (rand() < 0.5 ? -1 : 1);

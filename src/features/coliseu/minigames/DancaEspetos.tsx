@@ -284,7 +284,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                 <Retrato quem="arauto" />
               </div>
             </div>
-            {(trechoNovo || (j.fase === 'espera' && j.trecho === 0)) && (
+            {etapa === 'jogo' && (trechoNovo || (j.fase === 'espera' && j.trecho === 0)) && (
               <p className="pointer-events-none absolute inset-x-0 top-[20%] text-center font-pixel text-[10px] text-white [text-shadow:2px_2px_0_#000] sm:text-sm">{j.trechos[j.trecho]!.nome}</p>
             )}
             {etapa === 'venceu' && (

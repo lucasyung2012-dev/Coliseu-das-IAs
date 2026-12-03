@@ -88,7 +88,7 @@ export const CAP1_HELIOS: Capitulo = {
       lugar: 'observatorio-dentro',
       desafio: 'telescopio',
       antes: [
-        { quem: 'helios', texto: 'O mapa mostra a forma. O céu não tem as linhas: só as estrelas. Achar é ler.' },
+        { quem: 'helios', texto: 'O mapa mostra a forma. Perto de cada uma há três parecidas: compare estrela por estrela.' },
         { quem: 'lumen', texto: 'Uuh-uuh! (Ela pisca: depressa.)' },
       ],
       depois: [

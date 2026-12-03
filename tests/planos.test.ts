@@ -1,38 +1,49 @@
 import { describe, expect, it } from 'vitest';
-import { conferirOrdem, conferirUso, RODADAS, type Rodada1ou3 } from '@/game/historia/minigames/planos';
+import { executar, guardaEm, montarRodada, PARTES, solucoes, type Plano, type Rodada } from '@/game/historia/minigames/planos';
 
-const r1 = RODADAS[0] as Rodada1ou3;
-const r3 = RODADAS[2] as Rodada1ou3;
-
-describe('Mesa do Estrategista', () => {
-  it('rodada 1: a ferramenta certa em cada problema passa', () => {
-    const res = conferirUso(r1, { deposito: 'chave', lanternas: 'gota', marco: 'ave' });
-    expect(res.every((r) => r.ok)).toBe(true);
+describe('Mesa do Estrategista: o plano na linha do tempo', () => {
+  it('toda parte sorteada tem solução, poucas, e o jeito óbvio falha', () => {
+    for (let n = 0; n < PARTES; n++)
+      for (let s = 1; s <= 30; s++) {
+        const r = montarRodada(n, s);
+        const sol = solucoes(r);
+        expect(sol.length).toBeGreaterThan(0);
+        expect(sol.length).toBeLessThanOrEqual(4);
+        const obvio: Plano = Array.from({ length: r.vagas }, (_, k) => r.ferramentas[k] ?? null);
+        expect(executar(r, obvio).ok).toBe(false);
+      }
   });
-  it('ferramenta errada dá a frase engraçada daquele erro', () => {
-    const res = conferirUso(r1, { deposito: 'fogo', lanternas: 'gota', marco: 'ave' });
-    expect(res[0]!.ok).toBe(false);
-    expect(res[0]!.texto).toMatch(/fogo/);
+  it('a ronda muda de uma noite para outra', () => {
+    const rondas = new Set(Array.from({ length: 10 }, (_, s) => montarRodada(1, s + 1).guarda.join(',')));
+    expect(rondas.size).toBeGreaterThan(4);
   });
-  it('toda ferramenta certa está na bandeja', () => {
-    for (const r of RODADAS) {
-      if (r.tipo !== 'usar') continue;
-      for (const p of r.problemas) expect(p.aceita.some((f) => r.bandeja.includes(f))).toBe(true);
-    }
+  it('agir onde o guarda está naquela vaga: pego', () => {
+    const r: Rodada = { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, guarda: ['deposito', null, null, null] };
+    const res = executar(r, ['chave', 'gota', 'saco', null]);
+    expect(res.ok).toBe(false);
+    expect(res.passos[0]!.falha).toBe('guarda');
+    expect(executar(r, [null, 'chave', 'gota', 'saco']).ok).toBe(true);
   });
-  it('rodada 2: a ordem certa passa e há mais de uma', () => {
-    expect(conferirOrdem(['chave', 'gota', 'saco', 'ave'])).toBeNull();
-    expect(conferirOrdem(['gota', 'chave', 'saco', 'ave'])).toBeNull();
+  it('carvão antes da chave: trancado; antes do balde: as lanternas veem', () => {
+    const r: Rodada = { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, guarda: [null, null, null, null] };
+    expect(executar(r, ['saco', 'chave', 'gota', null]).passos[0]!.falha).toBe('trancado');
+    expect(executar(r, ['chave', 'saco', 'gota', null]).passos[1]!.falha).toBe('luz');
   });
-  it('rodada 2: carvão antes da chave ou Marco antes do carvão falham no passo certo', () => {
-    expect(conferirOrdem(['saco', 'chave', 'gota', 'ave'])?.passo).toBe(0);
-    expect(conferirOrdem(['chave', 'saco', 'gota', 'ave'])?.texto).toMatch(/lanternas/);
-    expect(conferirOrdem(['chave', 'gota', 'ave', 'saco'])?.passo).toBe(2);
+  it('avisar o Marco antes do carvão a bordo: cedo demais', () => {
+    const r: Rodada = { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, guarda: [null, null, null, null, null] };
+    expect(executar(r, ['chave', 'gota', 'ave', 'saco', null]).passos[2]!.falha).toBe('cedo');
   });
-  it('rodada 3: a ave não pode ir em dois lugares; o barril distrai o guarda', () => {
-    const repetida = conferirUso(r3, { guarda: 'ave', sinal: 'ave', navio: 'corda' });
-    expect(repetida[1]!.ok).toBe(false);
-    const certa = conferirUso(r3, { guarda: 'barril', sinal: 'ave', navio: 'corda' });
-    expect(certa.every((r) => r.ok)).toBe(true);
+  it('o barril tira o guarda do guincho na vaga seguinte; a corrente só depois do leme amarrado', () => {
+    const r: Rodada = { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, guarda: ['guincho', 'guincho', 'guincho', 'guincho', 'guincho'] };
+    const plano: Plano = ['corda', 'barril', 'corrente', 'ave', null];
+    expect(guardaEm(r, plano, 2)).toBeNull();
+    expect(guardaEm(r, plano, 3)).toBe('guincho');
+    expect(executar(r, plano).ok).toBe(true);
+    expect(executar(r, ['corda', 'corrente', 'barril', 'ave', null]).passos[1]!.falha).toBe('guarda');
+    expect(executar(r, ['barril', 'corrente', 'corda', 'ave', null]).passos[1]!.falha).toBe('cedo');
+  });
+  it('falta ferramenta na linha: o plano não fecha', () => {
+    const r: Rodada = { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, guarda: [null, null, null, null] };
+    expect(executar(r, ['chave', 'gota', null, null]).ok).toBe(false);
   });
 });

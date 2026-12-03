@@ -427,12 +427,12 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                       const Des = DESENHO[c];
                       return (
                         <div key={c} className="flex flex-col items-center gap-[1.5cqh]">
-                          <div className="flex h-[12cqh] items-end" style={{ width: c === 'buraco' ? '16cqh' : '11cqh' }}>
+                          <div className="flex h-[16cqh] items-end" style={{ width: c === 'buraco' ? '24cqh' : c === 'rato' ? '19cqh' : '15cqh' }}>
                             <div className="w-full">
                               <Des x={0} />
                             </div>
                           </div>
-                          <div className="w-[9cqh] rounded-sm border-2 bg-black/60 p-[1cqh]" style={{ borderColor: COR[DONO[c]] }}>
+                          <div className="w-[12cqh] rounded-sm border-2 bg-black/60 p-[1.2cqh]" style={{ borderColor: COR[DONO[c]] }}>
                             <Ferramenta q={DONO[c]} className="w-full" />
                           </div>
                         </div>

@@ -1,20 +1,22 @@
-import { memo, useEffect, useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import {
   ALTURA,
   ALVOS,
   direcaoDoAlvo,
+  distanciaDoAlvo,
   estrelas,
-  GRUPOS,
+  FORMAS,
+  HORIZONTE,
   LARGURA,
   LENTE,
   LINHAS,
+  NOMES,
   novoJogo,
-  NUVENS,
   nuvemX,
   passo,
   resta,
-  TAM,
+  type Ceu,
   type Entrada,
   type Jogo,
 } from '@/game/historia/minigames/luneta';
@@ -28,152 +30,276 @@ import { usePausado } from '../Pausa';
 /**
  * A LUNETA (refeito em 03/12/2026): o céu inteiro, visto por uma lente. Arraste o céu (ou use as
  * setas), pare em cima de um grupo de estrelas e segure: se for a constelação do mapa, as linhas
- * aparecem. As parecidas (falsas) quebram o foco e a noite anda. A Lumen aponta o caminho.
+ * aparecem. Do lado de cada uma há três parecidas (uma estrela fora do lugar): focar uma delas faz
+ * a noite andar muito. A Lumen aponta o canto do céu (não qual das quatro).
+ * Tudo em pixels: o céu é desenhado num canvas pequeno (1 pixel = 1 unidade do céu) e ampliado.
  * Lógica em game/historia/minigames/luneta.ts.
  */
 
-/** As estrelas do fundo (fixas, sempre as mesmas), longe dos grupos para não confundir a forma. */
-function estrelasDoFundo() {
+const MARGEM = 60; // céu desenhado além das bordas (a lente chega perto delas)
+
+/** O céu parado (estrelas do fundo, a Via Láctea pontilhada e o horizonte com o Coliseu), uma vez por noite. */
+function ceuParado(ceu: Ceu): HTMLCanvasElement | null {
+  if (typeof document === 'undefined') return null;
+  const c = document.createElement('canvas');
+  c.width = LARGURA + MARGEM * 2;
+  c.height = ALTURA + MARGEM * 2;
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const px = (x: number, y: number, cor: string) => {
+    g.fillStyle = cor;
+    g.fillRect(Math.round(x) + MARGEM, Math.round(y) + MARGEM, 1, 1);
+  };
   let s = 7;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
-  const out: { x: number; y: number; r: number; o: number; pisca: boolean }[] = [];
-  while (out.length < 420) {
-    const x = rnd() * LARGURA;
-    const y = rnd() * (ALTURA - 14);
-    const r = rnd();
-    if (GRUPOS.some((g) => Math.hypot(g.x - x, g.y - y) < TAM * 0.75) && r > 0.15) continue;
-    out.push({ x, y, r: 0.18 + r * r * 0.45, o: 0.35 + rnd() * 0.5, pisca: rnd() < 0.08 });
+  // a Via Láctea: uma faixa de pontinhos bem fracos
+  for (let k = 0; k < 900; k++) {
+    const u = rnd();
+    const x = -MARGEM + u * (LARGURA + MARGEM * 2);
+    const y = ALTURA * 0.9 - u * ALTURA * 0.85 + (rnd() - 0.5) * 30;
+    px(x, y, rnd() < 0.5 ? '#1a1e3a' : '#22264a');
   }
-  return out;
+  // as estrelas do fundo, longe dos grupos (para não confundir a forma)
+  for (let k = 0; k < 520; k++) {
+    const x = -MARGEM + rnd() * (LARGURA + MARGEM * 2);
+    const y = -MARGEM + rnd() * (HORIZONTE + MARGEM);
+    const b = rnd();
+    if (ceu.grupos.some((gr) => Math.hypot(gr.x - x, gr.y - y) < 16)) continue;
+    px(x, y, b > 0.92 ? '#c8d4ff' : b > 0.6 ? '#6a74a8' : '#3a4270');
+  }
+  // o horizonte: morros em degraus, casinhas, o observatório e o Coliseu embaixo do alinhamento
+  g.fillStyle = '#06070f';
+  for (let x = -MARGEM; x < LARGURA + MARGEM; x++) {
+    const h = Math.round(3 + Math.sin(x * 0.03) * 2 + Math.sin(x * 0.011 + 1) * 2);
+    g.fillRect(x + MARGEM, HORIZONTE - h + MARGEM, 1, ALTURA - HORIZONTE + h + MARGEM);
+  }
+  [22, 40, 58, 120, 138, 190, 300].forEach((x, k) => g.fillRect(x + MARGEM, HORIZONTE - 6 - (k % 3) + MARGEM, 5 + (k % 2) * 3, 8));
+  g.fillRect(150 + MARGEM, HORIZONTE - 8 + MARGEM, 8, 9);
+  g.fillRect(152 + MARGEM, HORIZONTE - 10 + MARGEM, 4, 2);
+  const [colX] = ceu.cantos[3]!;
+  const x0 = Math.round(colX - 20);
+  g.fillStyle = '#0c0d1a';
+  g.fillRect(x0 + MARGEM, HORIZONTE - 11 + MARGEM, 40, 15);
+  g.fillRect(x0 + 2 + MARGEM, HORIZONTE - 12 + MARGEM, 36, 1);
+  for (let k = 0; k < 8; k++) {
+    g.fillStyle = '#5a4a24';
+    g.fillRect(x0 + 3 + k * 4.6 + MARGEM, HORIZONTE - 9 + MARGEM, 2, 3);
+    g.fillStyle = '#3e3420';
+    g.fillRect(x0 + 3 + k * 4.6 + MARGEM, HORIZONTE - 4 + MARGEM, 2, 3);
+  }
+  return c;
 }
 
-const Fundo = memo(function Fundo() {
-  const pts = useMemo(estrelasDoFundo, []);
-  return (
-    <g>
-      {/* a Via Láctea */}
-      <path d={`M0 ${ALTURA * 0.9} Q${LARGURA * 0.4} ${ALTURA * 0.2} ${LARGURA} ${ALTURA * 0.05}`} stroke="#8aa0ff" strokeOpacity="0.07" strokeWidth="34" fill="none" />
-      <path d={`M0 ${ALTURA * 0.9} Q${LARGURA * 0.4} ${ALTURA * 0.2} ${LARGURA} ${ALTURA * 0.05}`} stroke="#c8d0ff" strokeOpacity="0.05" strokeWidth="14" fill="none" />
-      {pts.map((p, k) => (
-        <circle key={k} cx={p.x} cy={p.y} r={p.r} fill="#e8ecff" opacity={p.o}>
-          {p.pisca && <animate attributeName="opacity" values={`${p.o};0.1;${p.o}`} dur={`${2 + (k % 5) * 0.6}s`} repeatCount="indefinite" />}
-        </circle>
-      ))}
-    </g>
-  );
-});
-
-/** O horizonte: morros, a cidade e o Coliseu embaixo do alinhamento. */
-const Horizonte = memo(function Horizonte() {
-  const y0 = ALTURA - 14;
-  const arcos = Array.from({ length: 8 }, (_, k) => 236 + k * 4.2);
-  return (
-    <g>
-      <path d={`M0 ${y0 + 4} Q40 ${y0 - 4} 80 ${y0 + 2} T160 ${y0} T240 ${y0 + 3} T${LARGURA} ${y0 - 2} L${LARGURA} ${ALTURA} L0 ${ALTURA} Z`} fill="#06070f" />
-      {/* casinhas e o observatório */}
-      {[30, 52, 70, 120, 140, 190, 300].map((x, k) => (
-        <rect key={x} x={x} y={y0 - 3 - (k % 3)} width={5 + (k % 2) * 3} height={8} fill="#06070f" />
-      ))}
-      <path d={`M150 ${y0 + 1} L150 ${y0 - 6} Q154 ${y0 - 11} 158 ${y0 - 6} L158 ${y0 + 1} Z`} fill="#06070f" />
-      {/* o Coliseu */}
-      <path d={`M232 ${y0 + 4} L232 ${y0 - 9} Q252 ${y0 - 13} 272 ${y0 - 9} L272 ${y0 + 4} Z`} fill="#0a0b16" />
-      {arcos.map((x) => (
-        <rect key={x} x={x} y={y0 - 7} width="2" height="3" rx="1" fill="#f2c14e" opacity="0.25" />
-      ))}
-      {arcos.map((x) => (
-        <rect key={`b${x}`} x={x} y={y0 - 2.5} width="2" height="3" rx="1" fill="#f2c14e" opacity="0.18" />
-      ))}
-    </g>
-  );
-});
-
-function Nuvens({ t }: { t: number }) {
-  return (
-    <g>
-      {NUVENS.map((n, k) => {
-        const x = nuvemX(n, t);
-        return (
-          <g key={k} opacity="0.92">
-            <ellipse cx={x} cy={n.y} rx={n.rx} ry={n.ry} fill="#1c2034" />
-            <ellipse cx={x - n.rx * 0.4} cy={n.y - n.ry * 0.5} rx={n.rx * 0.55} ry={n.ry * 0.7} fill="#232840" />
-            <ellipse cx={x + n.rx * 0.35} cy={n.y - n.ry * 0.3} rx={n.rx * 0.5} ry={n.ry * 0.6} fill="#262b44" />
-          </g>
-        );
-      })}
-    </g>
-  );
+/** Uma linha de pixels (Bresenham). */
+function linha(g: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+  let x = Math.round(x1);
+  let y = Math.round(y1);
+  const xf = Math.round(x2);
+  const yf = Math.round(y2);
+  const dx = Math.abs(xf - x);
+  const dy = -Math.abs(yf - y);
+  const sx = x < xf ? 1 : -1;
+  const sy = y < yf ? 1 : -1;
+  let err = dx + dy;
+  for (let n = 0; n < 400; n++) {
+    g.fillRect(x, y, 1, 1);
+    if (x === xf && y === yf) break;
+    const e2 = 2 * err;
+    if (e2 >= dy) {
+      err += dy;
+      x += sx;
+    }
+    if (e2 <= dx) {
+      err += dx;
+      y += sy;
+    }
+  }
 }
 
-/** Os grupos de estrelas (brilhando) e as linhas das constelações já achadas. */
-function Grupos({ j }: { j: Jogo }) {
-  return (
-    <g>
-      {GRUPOS.map((g) => {
-        const es = estrelas(g);
-        const achado = g.alvo !== null && g.alvo < j.achados;
-        const falsa = j.falsasVistas.includes(g.id);
-        const focando = j.foco?.id === g.id ? j.foco.prog : 0;
-        const linhas = LINHAS[g.id];
-        return (
-          <g key={g.id}>
-            {linhas &&
-              (achado || focando > 0) &&
-              linhas.map(([a, b], k) => {
-                const [x1, y1] = es[a]!;
-                const [x2, y2] = es[b]!;
-                const len = Math.hypot(x2 - x1, y2 - y1);
-                return (
-                  <line
-                    key={k}
-                    x1={x1}
-                    y1={y1}
-                    x2={x2}
-                    y2={y2}
-                    stroke="#ffe08a"
-                    strokeWidth="0.5"
-                    strokeOpacity={achado ? 0.75 : 0.5}
-                    strokeDasharray={achado ? undefined : `${len * focando} ${len}`}
-                  />
-                );
-              })}
-            {!linhas && focando > 0 && <circle cx={g.x} cy={g.y} r={TAM * 0.7} fill="none" stroke="#ff8a7a" strokeWidth="0.4" strokeDasharray={`${focando * 100} 200`} opacity="0.6" />}
-            {es.map(([x, y], k) => (
-              <g key={k}>
-                <circle cx={x} cy={y} r={2.2} fill={achado ? '#ffe08a' : falsa ? '#ff7a6a' : '#cfe0ff'} opacity={falsa ? 0.08 : 0.15} />
-                <circle cx={x} cy={y} r={0.85} fill={achado ? '#fff0b0' : falsa ? '#c86a60' : '#ffffff'} />
-              </g>
-            ))}
-            {falsa && (
-              <g stroke="#ff5a4a" strokeWidth="0.8" opacity="0.7">
-                <line x1={g.x - 3} y1={g.y - 3} x2={g.x + 3} y2={g.y + 3} />
-                <line x1={g.x + 3} y1={g.y - 3} x2={g.x - 3} y2={g.y + 3} />
-              </g>
-            )}
-          </g>
-        );
-      })}
-    </g>
-  );
+/** Desenha um quadro: o céu fraquinho em volta, e dentro da lente o céu de verdade. Tudo em pixels inteiros. */
+function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number, ly: number, j: Jogo, fundo: HTMLCanvasElement | null, dica: number | null) {
+  const R = LENTE;
+  const cx = Math.round(j.cx);
+  const cy = Math.round(j.cy);
+  const ox = lx - cx; // céu → canvas
+  const oy = ly - cy;
+  const noite = resta(j);
+  g.imageSmoothingEnabled = false;
+  g.globalAlpha = 1;
+  g.fillStyle = '#05060c';
+  g.fillRect(0, 0, W, H);
+  if (fundo) {
+    g.globalAlpha = 0.28;
+    g.drawImage(fundo, ox - MARGEM, oy - MARGEM);
+    g.globalAlpha = 1;
+  }
+  const estrela = (x: number, y: number, centro: string, braco: string | null) => {
+    g.fillStyle = centro;
+    g.fillRect(x, y, 1, 1);
+    if (braco) {
+      g.fillStyle = braco;
+      g.fillRect(x - 1, y, 1, 1);
+      g.fillRect(x + 1, y, 1, 1);
+      g.fillRect(x, y - 1, 1, 1);
+      g.fillRect(x, y + 1, 1, 1);
+    }
+  };
+  // os grupos fraquinhos (a olho nu, fora da lente)
+  for (const gr of j.ceu.grupos) for (const [x, y] of estrelas(gr)) estrela(Math.round(x) + ox, Math.round(y) + oy, '#4a5078', null);
+
+  // ---- dentro da lente ----
+  g.save();
+  g.beginPath();
+  for (let y = -R; y <= R; y++) {
+    const w = Math.floor(Math.sqrt(R * R - y * y));
+    g.rect(lx - w, ly + y, 2 * w + 1, 1);
+  }
+  g.clip();
+  g.fillStyle = noite > 0.3 ? '#070b20' : noite > 0.12 ? '#141838' : '#2a2448';
+  g.fillRect(lx - R, ly - R, 2 * R + 1, 2 * R + 1);
+  // o amanhecer: faixas laranja embaixo (em degraus)
+  if (noite < 0.5)
+    for (let k = 0; k < 4; k++) {
+      g.fillStyle = ['#2a1a30', '#3a2030', '#5a2a2a', '#7a3a24'][k]!;
+      g.globalAlpha = Math.min(1, (0.5 - noite) * 2.4);
+      g.fillRect(lx - R, HORIZONTE + oy - 34 + k * 8, 2 * R + 1, 8);
+    }
+  g.globalAlpha = 1;
+  if (fundo) g.drawImage(fundo, ox - MARGEM, oy - MARGEM);
+  // os grupos: estrela em cruz; as achadas douradas com as linhas; as falsas reveladas apagadas e riscadas
+  for (const gr of j.ceu.grupos) {
+    const es = estrelas(gr).map(([x, y]) => [Math.round(x) + ox, Math.round(y) + oy] as [number, number]);
+    const achado = !gr.falsa && gr.de < j.achados;
+    const falsa = j.falsasVistas.includes(gr.id);
+    const focando = j.foco?.id === gr.id ? j.foco.prog : 0;
+    // só as achadas ganham as linhas (focando, qualquer grupo acende igual: o foco não entrega a resposta)
+    if (achado) {
+      g.fillStyle = '#c8a040';
+      for (const [a, b] of LINHAS[gr.de]!) linha(g, es[a]![0], es[a]![1], es[b]![0], es[b]![1]);
+    }
+    const aceso = focando > 0 ? (Math.floor(j.t * 8) % 2 ? '#fff6c0' : '#ffffff') : '#ffffff';
+    for (const [x, y] of es) estrela(x, y, achado ? '#fff0b0' : falsa ? '#6a3a3a' : aceso, achado ? '#f2c14e' : falsa ? null : focando > 0 ? '#d8c88a' : '#8aa0e8');
+    if (falsa) {
+      g.fillStyle = '#c83a2a';
+      const x = Math.round(gr.x) + ox;
+      const y = Math.round(gr.y) + oy;
+      for (let k = -3; k <= 3; k++) {
+        g.fillRect(x + k, y + k, 1, 1);
+        g.fillRect(x + k, y - k, 1, 1);
+      }
+    }
+  }
+  // as nuvens: elipses em degraus (duas cores)
+  for (const n of j.ceu.nuvens) {
+    const nx = Math.round(nuvemX(n, j.t)) + ox;
+    const ny = Math.round(n.y) + oy;
+    for (let y = -Math.ceil(n.ry); y <= Math.ceil(n.ry); y++) {
+      const w = Math.floor(n.rx * Math.sqrt(Math.max(0, 1 - (y * y) / (n.ry * n.ry))));
+      g.fillStyle = y < -n.ry * 0.3 ? '#2a3050' : '#1c2034';
+      g.fillRect(nx - w, ny + y, 2 * w + 1, 1);
+    }
+  }
+  // a mira: quatro tracinhos
+  g.fillStyle = 'rgba(255,224,138,0.35)';
+  g.fillRect(lx - 4, ly, 3, 1);
+  g.fillRect(lx + 2, ly, 3, 1);
+  g.fillRect(lx, ly - 4, 1, 3);
+  g.fillRect(lx, ly + 2, 1, 3);
+  g.restore();
+
+  // ---- o tubo de latão e o foco enchendo (em volta, pixel por pixel) ----
+  const prog = j.foco?.prog ?? 0;
+  for (let y = -R - 4; y <= R + 4; y++)
+    for (let x = -R - 4; x <= R + 4; x++) {
+      const d = Math.sqrt(x * x + y * y);
+      if (d < R + 0.5 || d >= R + 4.5) continue;
+      let cor = d < R + 1.5 ? '#2a1a0c' : d < R + 3.5 ? '#c8862a' : '#5a3418';
+      if (d >= R + 1.5 && d < R + 3.5) {
+        if (x + y < -R * 0.9) cor = '#f2c14e';
+        // o foco: o anel acende em volta (do alto, no sentido do relógio); igual para a certa e a parecida
+        const ang = (Math.atan2(x, -y) / (2 * Math.PI) + 1) % 1;
+        if (prog > 0 && ang <= prog) cor = '#fff0b0';
+      }
+      g.fillStyle = cor;
+      g.fillRect(lx + x, ly + y, 1, 1);
+    }
+  // a dica da Lumen: uma seta de pixels na borda da lente, apontando o canto do céu
+  if (dica !== null) {
+    const a = (dica * Math.PI) / 180;
+    const bx = Math.round(lx + Math.cos(a) * (R - 6));
+    const by = Math.round(ly + Math.sin(a) * (R - 6));
+    g.fillStyle = '#9fe8ff';
+    for (let k = 0; k < 5; k++) {
+      const t = 2 - k * 0.9;
+      const px = bx + Math.round(Math.cos(a) * t);
+      const py = by + Math.round(Math.sin(a) * t);
+      const w = k;
+      for (let s2 = -w; s2 <= w; s2++) g.fillRect(px + Math.round(-Math.sin(a) * s2), py + Math.round(Math.cos(a) * s2), 1, 1);
+    }
+  }
 }
 
-/** O desenho do mapa do Helios (as linhas da constelação que falta). */
-function DesenhoDoMapa({ id }: { id: string }) {
-  const g = GRUPOS.find((x) => x.id === id)!;
+/** O desenho do mapa do Helios (a constelação da vez), em pixels: estrelas 3x3 e linhas em degraus. */
+function DesenhoDoMapa({ de }: { de: number }) {
+  const N = 30;
+  const pts = FORMAS[de]!.map(([x, y]) => [Math.round(3 + x * (N - 7)), Math.round(3 + y * (N - 7))] as [number, number]);
+  const rects: [number, number][] = [];
+  for (const [a, b] of LINHAS[de]!) {
+    const [x1, y1] = pts[a]!;
+    const [x2, y2] = pts[b]!;
+    const n = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
+    for (let k = 0; k <= n; k++) rects.push([Math.round(x1 + ((x2 - x1) * k) / n), Math.round(y1 + ((y2 - y1) * k) / n)]);
+  }
   return (
-    <svg viewBox="-12 -12 124 124" className="h-full w-full" aria-hidden>
-      {LINHAS[id]!.map(([a, b], k) => (
-        <line key={k} x1={g.forma[a]![0] * 100} y1={g.forma[a]![1] * 100} x2={g.forma[b]![0] * 100} y2={g.forma[b]![1] * 100} stroke="#5a3418" strokeWidth="4" />
+    <svg viewBox={`0 0 ${N} ${N}`} className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      {rects.map(([x, y], k) => (
+        <rect key={k} x={x} y={y} width={1} height={1} fill="#a87a48" />
       ))}
-      {g.forma.map(([x, y], k) => (
-        <circle key={k} cx={x * 100} cy={y * 100} r="9" fill="#2a1a40" stroke="#5a3418" strokeWidth="2" />
+      {pts.map(([x, y], k) => (
+        <g key={`e${k}`}>
+          <rect x={x - 1} y={y - 1} width={3} height={3} fill="#2a1a40" />
+          <rect x={x} y={y} width={1} height={1} fill="#e8d3a0" />
+        </g>
       ))}
     </svg>
   );
 }
 
+/** A dica do "perdeu", desenhada: a forma do mapa (certa) e a parecida, com a estrela fora do lugar em vermelho. */
+function Comparar() {
+  const forma = FORMAS[0]!;
+  const quadro = (fora: boolean) => (
+    <div className="pixel-box relative h-20 w-24 bg-[#070b20] p-2 sm:h-24 sm:w-28">
+      <svg viewBox="0 0 30 30" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+        {forma.map(([x, y], k) => {
+          const mexe = fora && k === 2;
+          const px = Math.round(3 + x * 23);
+          const py = Math.round(3 + (mexe ? y - 0.32 : y) * 23);
+          return (
+            <g key={k}>
+              <rect x={px - 1} y={py} width={3} height={1} fill={mexe ? '#ff5a4a' : '#8aa0e8'} />
+              <rect x={px} y={py - 1} width={1} height={3} fill={mexe ? '#ff5a4a' : '#8aa0e8'} />
+              <rect x={px} y={py} width={1} height={1} fill="#ffffff" />
+            </g>
+          );
+        })}
+      </svg>
+      <span className="absolute right-1 top-1 w-5">
+        <Icone nome={fora ? 'xis' : 'check'} className="w-full" />
+      </span>
+    </div>
+  );
+  return (
+    <div className="flex gap-3" aria-label="Dica: as parecidas têm uma estrela fora do lugar; compare com o mapa">
+      {quadro(false)}
+      {quadro(true)}
+    </div>
+  );
+}
+
 export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'ganhou' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();
@@ -183,7 +309,9 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   const [dica, setDica] = useState(-99);
   const [toque, setToque] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
+  const tela_ = useRef<HTMLCanvasElement>(null);
   const [tela, setTela] = useState({ w: 800, h: 450 });
+  const fundo = useMemo(() => ceuParado(jogo.ceu), [jogo.ceu]);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
   useEffect(() => {
     const el = caixa.current;
@@ -193,12 +321,15 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     return () => ro.disconnect();
   }, [etapa]);
 
-  // o mapa e a Lumen ficam numa coluna à esquerda; a lente fica no centro do resto (não embaixo deles)
-  const coluna = Math.min(150, Math.max(84, tela.w * 0.19));
+  // o mapa e a Lumen ficam numa coluna à esquerda; a lente fica no centro do resto, abaixo da faixa do título
+  const coluna = Math.min(150, Math.max(84, tela.w * 0.17));
   const larguraLivre = tela.w - coluna;
-  const diametro = Math.min(larguraLivre * 0.94, tela.h * 0.86);
-  const centroX = coluna + larguraLivre / 2; // em pixels, onde fica o centro da lente
-  const escala = diametro / (2 * LENTE); // pixels por unidade do céu
+  const topo = toque ? 44 : 10;
+  const P = Math.max(2, Math.floor(Math.min(larguraLivre * 0.62, tela.h - topo - 10) / (2 * LENTE + 9))); // pixels de tela por pixel do céu
+  const W = Math.ceil(tela.w / P);
+  const H = Math.ceil(tela.h / P);
+  const lx = Math.round((coluna + larguraLivre / 2) / P);
+  const ly = Math.round((topo + (tela.h - topo) / 2) / P);
   const pedirDica = () => {
     if (jogoRef.current.t - dica < 6) return;
     setDica(jogoRef.current.t);
@@ -212,7 +343,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
       if (k === 'l') {
-        pedirDica();
+        if (!ev.repeat) pedirDica();
         return;
       }
       const t = mapa[k];
@@ -251,9 +382,10 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
         if (av.tipo === 'falsa') tocar('falha');
         if (av.tipo === 'nuvem') tocar('pagina');
       }
+      jogoRef.current = novo;
       setJogo(novo);
       if (novo.fim === 'achou') {
-        window.setTimeout(() => setEtapa('fim'), 2200);
+        setEtapa('ganhou');
         return;
       }
       if (novo.fim === 'amanheceu') {
@@ -267,6 +399,13 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
+  // a vitória: as três estrelas sobre o Coliseu por um instante, depois a conversa
+  useEffect(() => {
+    if (etapa !== 'ganhou') return;
+    const id = window.setTimeout(() => setEtapa('fim'), 2200);
+    return () => window.clearTimeout(id);
+  }, [etapa]);
+
   // a Lumen dá a dica sozinha se você ficar perdido muito tempo
   const perdido = jogo.t - Math.max(jogo.ultimoAchado, dica) > 25;
   useEffect(() => {
@@ -274,17 +413,22 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   }, [perdido]);
   const mostrandoDica = jogo.t - dica < 2.6 && !jogo.fim;
 
+  // desenha o quadro no canvas
+  useEffect(() => {
+    const c = tela_.current;
+    const g = c?.getContext('2d');
+    if (!c || !g) return;
+    if (c.width !== W) c.width = W;
+    if (c.height !== H) c.height = H;
+    desenhar(g, W, H, lx, ly, jogo, fundo, mostrandoDica && distanciaDoAlvo(jogo) > 14 ? direcaoDoAlvo(jogo) : null);
+  });
+
   const noite = resta(jogo);
-  const ceu = noite > 0.3 ? '#070b20' : noite > 0.12 ? '#141838' : '#2a2448';
   const achouAgora = jogo.avisos.find((a) => a.tipo === 'achou' && jogo.t - a.t < 2);
   const falsaAgora = jogo.avisos.find((a) => a.tipo === 'falsa' && jogo.t - a.t < 2);
   const nuvemAgora = jogo.avisos.find((a) => a.tipo === 'nuvem' && jogo.t - a.t < 1.6);
-  const alvo = ALVOS[Math.min(jogo.achados, ALVOS.length - 1)]!;
-  const nomeAlvo = GRUPOS.find((g) => g.id === alvo)!.nome;
-  const focoProg = jogo.foco?.prog ?? 0;
-  const vb = `${jogo.cx - centroX / escala} ${jogo.cy - tela.h / 2 / escala} ${tela.w / escala} ${tela.h / escala}`;
-  const r = LENTE;
-  const dir = direcaoDoAlvo(jogo);
+  const daVez = Math.min(jogo.achados, ALVOS - 1);
+  const nomeAlvo = NOMES[daVez]!;
 
   const onDown = (ev: React.PointerEvent) => {
     desbloquear();
@@ -294,111 +438,59 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   const onMove = (ev: React.PointerEvent) => {
     const d = dedo.current;
     if (!d || d.id !== ev.pointerId) return;
-    arrasto.current.ax -= (ev.clientX - d.x) / escala;
-    arrasto.current.ay -= (ev.clientY - d.y) / escala;
+    arrasto.current.ax -= (ev.clientX - d.x) / P;
+    arrasto.current.ay -= (ev.clientY - d.y) / P;
     d.x = ev.clientX;
     d.y = ev.clientY;
   };
   const onUp = () => (dedo.current = null);
+  // o recado fica ao lado da lente (não em cima dela, nem embaixo da faixa do título)
+  const recadoX = (lx + LENTE + 6) * P;
+  const recado = achouAgora
+    ? { txt: jogo.fim ? 'SOBRE O COLISEU!' : `${NOMES[jogo.achados - 1]}!`, cor: 'text-[#ffe08a]', fundo: 'bg-black/80' }
+    : falsaAgora
+      ? { txt: 'PARECIDA! A NOITE ANDOU.', cor: 'text-[#ffb0a0]', fundo: 'bg-[#3a1010]/90' }
+      : nuvemAgora
+        ? { txt: 'NUVEM!', cor: 'text-[#9fe8ff]', fundo: 'bg-black/80' }
+        : mostrandoDica
+          ? { txt: distanciaDoAlvo(jogo) > 14 ? 'UUH! POR ALI.' : 'UUH! É AQUI PERTO.', cor: 'text-[#9fe8ff]', fundo: 'bg-black/80' }
+          : null;
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
-          A LUNETA - {Math.min(jogo.achados + 1, ALVOS.length)}/{ALVOS.length} - ACHE {nomeAlvo}
+          A LUNETA - {Math.min(jogo.achados + 1, ALVOS)}/{ALVOS}
         </p>
         <span className="inline-flex shrink-0 items-center gap-1" aria-label={`Falta ${Math.round(noite * 100)}% da noite`}>
           <Icone nome="lua" className="inline-block w-3.5 align-middle" />
-          <span className="block h-2 w-16 overflow-hidden rounded-full bg-[#2a2448] sm:w-24">
-            <span className={`block h-full ${noite < 0.2 ? 'bg-[#ff9a5a]' : 'bg-[#9fb4ff]'}`} style={{ width: `${noite * 100}%` }} />
+          <span className="block h-2 w-16 bg-[#2a2448] sm:w-24" style={{ boxShadow: '0 0 0 1px #000' }}>
+            <span className={`block h-full ${noite < 0.25 ? 'bg-[#ff9a5a]' : 'bg-[#9fb4ff]'}`} style={{ width: `${Math.round(noite * 24) / 24 * 100}%` }} />
           </span>
           <Icone nome="sol" className="inline-block w-3.5 align-middle opacity-60" />
         </span>
       </div>
       <Palco lugar={lugar} className={falsaAgora && jogo.t - falsaAgora.t < 0.4 ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'ganhou') && (
           <div
             ref={caixa}
-            className="absolute inset-0 z-[5] cursor-grab touch-none select-none overflow-hidden bg-[#1a120c] active:cursor-grabbing"
+            className="absolute inset-0 z-[5] cursor-grab touch-none select-none overflow-hidden bg-[#05060c] active:cursor-grabbing"
             onPointerDown={onDown}
             onPointerMove={onMove}
             onPointerUp={onUp}
             onPointerCancel={onUp}
           >
-            <svg viewBox={vb} className="absolute inset-0 h-full w-full" aria-hidden>
-              <defs>
-                <clipPath id="luneta-lente">
-                  <circle cx={jogo.cx} cy={jogo.cy} r={r} />
-                </clipPath>
-                <radialGradient id="luneta-borda">
-                  <stop offset="80%" stopColor="#000" stopOpacity="0" />
-                  <stop offset="100%" stopColor="#000" stopOpacity="0.75" />
-                </radialGradient>
-                <linearGradient id="luneta-aurora" x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor="#ff9a5a" stopOpacity="0" />
-                  <stop offset="100%" stopColor="#ff9a5a" stopOpacity={Math.max(0, 0.5 - noite)} />
-                </linearGradient>
-              </defs>
-              {/* o céu a olho nu, fraquinho, em volta da luneta */}
-              <g opacity="0.3">
-                <rect x={-400} y={-400} width={LARGURA + 800} height={ALTURA + 800} fill="#05060c" />
-                <Fundo />
-                <Grupos j={jogo} />
-                <Horizonte />
-              </g>
-              <rect x={-400} y={-400} width={LARGURA + 800} height={ALTURA + 800} fill="#05060c" opacity="0.35" />
-              <g clipPath="url(#luneta-lente)">
-                <rect x={-50} y={-50} width={LARGURA + 100} height={ALTURA + 100} fill={ceu} />
-                <rect x={-50} y={ALTURA * 0.5} width={LARGURA + 100} height={ALTURA * 0.5 + 50} fill="url(#luneta-aurora)" />
-                <Fundo />
-                <Grupos j={jogo} />
-                <Nuvens t={jogo.t} />
-                <Horizonte />
-                <circle cx={jogo.cx} cy={jogo.cy} r={r} fill="url(#luneta-borda)" />
-                {/* a mira */}
-                <g stroke="#ffe08a" strokeOpacity="0.25" strokeWidth="0.25">
-                  <line x1={jogo.cx - 4} y1={jogo.cy} x2={jogo.cx - 1.5} y2={jogo.cy} />
-                  <line x1={jogo.cx + 1.5} y1={jogo.cy} x2={jogo.cx + 4} y2={jogo.cy} />
-                  <line x1={jogo.cx} y1={jogo.cy - 4} x2={jogo.cx} y2={jogo.cy - 1.5} />
-                  <line x1={jogo.cx} y1={jogo.cy + 1.5} x2={jogo.cx} y2={jogo.cy + 4} />
-                </g>
-              </g>
-              {/* o tubo de latão em volta da lente */}
-              <circle cx={jogo.cx} cy={jogo.cy} r={r + 1.6} fill="none" stroke="#8a5a2a" strokeWidth="3.2" />
-              <circle cx={jogo.cx} cy={jogo.cy} r={r + 0.4} fill="none" stroke="#e8b04a" strokeWidth="0.8" />
-              <circle cx={jogo.cx} cy={jogo.cy} r={r + 3} fill="none" stroke="#c8862a" strokeWidth="0.6" />
-              {/* o foco enchendo */}
-              {focoProg > 0 && (
-                <circle
-                  cx={jogo.cx}
-                  cy={jogo.cy}
-                  r={r + 1.6}
-                  fill="none"
-                  stroke={GRUPOS.find((g) => g.id === jogo.foco?.id)?.alvo === null ? '#ff7a6a' : '#ffe08a'}
-                  strokeWidth="1.6"
-                  strokeDasharray={`${focoProg * 2 * Math.PI * (r + 1.6)} 999`}
-                  transform={`rotate(-90 ${jogo.cx} ${jogo.cy})`}
-                />
-              )}
-              {/* a dica da Lumen: uma seta na borda da lente */}
-              {mostrandoDica && (
-                <g transform={`translate(${jogo.cx} ${jogo.cy}) rotate(${dir}) translate(${r - 5} 0)`}>
-                  <path d="M0 -2.4 L3.4 0 L0 2.4 Z" fill="#9fe8ff">
-                    <animateTransform attributeName="transform" type="translate" values="-1 0;1 0;-1 0" dur="0.6s" repeatCount="indefinite" />
-                  </path>
-                </g>
-              )}
-            </svg>
+            <canvas ref={tela_} className="absolute left-0 top-0" style={{ width: W * P, height: H * P, imageRendering: 'pixelated' }} aria-hidden />
             {/* a coluna da esquerda: o mapa do Helios (a constelação da vez) e a Lumen */}
-            <div className="pointer-events-none absolute bottom-2 left-2 z-[6] flex flex-col items-center justify-between gap-2" style={{ width: coluna - 12, top: '3.2rem' }}>
-              <div className="flex w-full flex-col items-center gap-1 rounded border-2 border-[#5a3418] bg-[#e8d3a0] p-1 shadow-[0_3px_0_#140c08]" aria-label={`O mapa: ${nomeAlvo}`}>
-                <div className="aspect-square w-full max-w-[6.5rem]">
-                  <DesenhoDoMapa id={alvo} />
+            <div className="pointer-events-none absolute bottom-2 left-2 z-[6] flex flex-col items-center justify-between gap-2" style={{ width: coluna - 12, top: toque ? '3.2rem' : '0.5rem' }}>
+              <div className="flex w-full flex-col items-center gap-1 border-2 border-[#5a3418] bg-[#e8d3a0] p-1 shadow-[0_3px_0_#140c08]" aria-label={`O mapa: ${nomeAlvo}`}>
+                <div className="aspect-square w-full max-w-[6.5rem] bg-[#d8c08a]">
+                  <DesenhoDoMapa de={daVez} />
                 </div>
-                <span className="inline-flex gap-1" aria-label={`${jogo.achados} de ${ALVOS.length} achadas`}>
-                  {ALVOS.map((id, k) => (
-                    <span key={id} className={k < jogo.achados ? '' : 'opacity-30 grayscale'}>
+                <span className="inline-flex gap-1" aria-label={`${jogo.achados} de ${ALVOS} achadas`}>
+                  {Array.from({ length: ALVOS }, (_, k) => (
+                    <span key={k} className={k < jogo.achados ? '' : 'opacity-30 grayscale'}>
                       <Icone nome="estrela" className="block w-4 sm:w-5" />
                     </span>
                   ))}
@@ -409,7 +501,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
                 onPointerDown={(ev) => ev.stopPropagation()}
                 onClick={pedirDica}
                 aria-label="Pedir dica para a Lumen"
-                className="pointer-events-auto flex w-[80%] max-w-[5.5rem] flex-col items-center rounded-lg border-2 border-[#5a8aa0] bg-black/50 p-1"
+                className="pointer-events-auto flex w-[80%] max-w-[5.5rem] flex-col items-center border-2 border-[#5a8aa0] bg-black/50 p-1"
               >
                 <div className={mostrandoDica || achouAgora ? 'pulos-vitoria' : 'respirar'}>
                   <Retrato quem="lumen" />
@@ -417,34 +509,38 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
                 <span className="font-pixel text-[9px] text-[#9fe8ff]">DICA{!toque && ' (L)'}</span>
               </button>
             </div>
-            {(achouAgora || falsaAgora || nuvemAgora || mostrandoDica) && (
+            {etapa === 'ganhou' && (
+              <div className="pointer-events-none absolute z-[8] flex flex-col items-center gap-1 bg-black/80 px-3 py-2" style={{ left: recadoX, top: Math.max(topo, ly * P - 50) }}>
+                <span className="flex flex-col items-center gap-0.5">
+                  {[0, 1, 2].map((k) => (
+                    <span key={k} className="pulos-vitoria block w-6" style={{ animationDelay: `${k * 0.15}s` }}>
+                      <Icone nome="estrela" className="w-full" />
+                    </span>
+                  ))}
+                </span>
+                <span className="font-pixel text-[10px] text-[#ffe08a]">A PROFECIA!</span>
+              </div>
+            )}
+            {recado && etapa === 'jogo' && (
               <p
-                style={{ left: centroX }}
-                className={`pointer-events-none absolute top-[8%] z-[7] max-w-[70%] -translate-x-1/2 rounded px-2 py-1 text-center font-pixel text-[9px] sm:text-[10px] ${
-                  achouAgora ? 'bg-black/70 text-[#ffe08a]' : falsaAgora ? 'bg-[#3a1010]/85 text-[#ffb0a0]' : 'bg-black/70 text-[#9fe8ff]'
-                }`}
+                style={{ left: recadoX, top: ly * P - 14, maxWidth: Math.max(90, tela.w - recadoX - 8) }}
+                className={`pointer-events-none absolute z-[7] px-2 py-1 font-pixel text-[9px] sm:text-[10px] ${recado.cor} ${recado.fundo}`}
               >
-                {achouAgora
-                  ? jogo.fim
-                    ? 'TRÊS ESTRELAS SOBRE O COLISEU!'
-                    : `${GRUPOS.find((g) => g.id === achouAgora.id)!.nome}! UUH!`
-                  : falsaAgora
-                    ? 'UH-UH! PARECIDA, MAS NÃO É. A NOITE ANDOU.'
-                    : nuvemAgora
-                      ? 'UMA NUVEM NA FRENTE. ESPERE ELA PASSAR.'
-                      : 'UUH! (A Lumen aponta com a asa.)'}
+                {recado.txt}
               </p>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff9a5a]">AMANHECEU</p>
-                <p className="max-w-sm text-sm text-white/80">Com o sol, as estrelas somem. Dica: as falsas têm uma estrela fora do lugar. Compare com o mapa antes de segurar.</p>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#05060c] p-3 text-center">
+                <p className="font-pixel text-sm text-[#ff9a5a]">AMANHECEU!</p>
+                <Comparar />
                 <button
                   type="button"
                   autoFocus
                   onPointerDown={(ev) => ev.stopPropagation()}
                   onClick={() => {
-                    setJogo(novoJogo());
+                    const n = novoJogo();
+                    jogoRef.current = n;
+                    setJogo(n);
                     setDica(-99);
                     setEtapa('jogo');
                   }}

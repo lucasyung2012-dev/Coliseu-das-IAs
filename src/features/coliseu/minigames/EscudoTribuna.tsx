@@ -17,8 +17,9 @@ import { usePausado } from '../Pausa';
  * pergaminho da pergunta. Lógica em game/historia/minigames/tribuna.ts.
  */
 
-/** O que a Lívia lê em cada onda (a última é a do medo, que ela responde no fim). */
-const PERGUNTAS_TEXTO = ['QUEM DECIDE O QUE A GENTE LÊ?', 'UMA RESPOSTA SÓ BASTA?', 'POR QUE QUEIMAR UM LIVRO?', 'POR QUE TEMER QUEM PENSA DIFERENTE?'];
+/** O que a Lívia lê em cada onda: as perguntas 4 a 7 do livro (as três primeiras ela leu antes). */
+const PRIMEIRA = 4;
+const PERGUNTAS_TEXTO = ['POR QUE TEMER QUEM PENSA DIFERENTE?', 'QUEM DECIDE O QUE A GENTE LÊ?', 'POR QUE QUEIMAR UM LIVRO?', 'E SE O MEDO FOR FALTA DE CONVERSA?'];
 
 /** A tribuna em pixel: degraus de mármore, o pano vermelho com franja dourada. */
 function TribunaPixel() {
@@ -209,7 +210,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          PERGUNTA {j.pergunta + 1}/{PERGUNTAS_N}
+          PERGUNTA {j.pergunta + PRIMEIRA} - ONDA {j.pergunta + 1}/{PERGUNTAS_N}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Voz da Lívia: ${j.voz} de ${VOZ}`}>
           <span className="mr-1 font-pixel text-[9px] text-[#f4e2b4]">VOZ</span>
@@ -344,7 +345,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {naPausa && etapa === 'jogo' && (
               <div className="pointer-events-none absolute left-[24%] right-[24%] top-[13%] flex flex-col items-center" aria-live="polite">
                 <div className="w-full border-[3px] border-[#6a4020] bg-[#f4e2b4] px-2 py-1.5 text-center shadow-[4px_4px_0_#0008] sm:py-2.5">
-                  <p className="font-pixel text-[9px] text-[#8a2a1a] sm:text-[11px]">PERGUNTA {j.pergunta + 1}</p>
+                  <p className="font-pixel text-[9px] text-[#8a2a1a] sm:text-[11px]">PERGUNTA {j.pergunta + PRIMEIRA}</p>
                   <p className="mt-1 font-pixel text-[10px] leading-snug text-[#2a1a10] sm:text-sm">{PERGUNTAS_TEXTO[j.pergunta]}</p>
                 </div>
                 <span className="block h-2 w-[104%] border-x-[3px] border-b-[3px] border-[#6a4020] bg-[#d8c08a]" />
