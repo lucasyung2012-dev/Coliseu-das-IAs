@@ -187,8 +187,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const octY = caindoAgora ? topoY - H + H * q + Math.sin(Math.PI * q) * H * 0.9 : topoY;
   // a câmera: o caixote na mão do Octavius fica sempre bem abaixo do letreiro de cima
   const janelaY = CHAO + (ALTURA + 1) * H + 8;
-  // perto do fim a câmera mostra a janela inteira, abaixo do letreiro de cima (no celular ele fica por cima do palco)
-  const cam = Math.max(0, topoY + ALT_OCT + H - 66, n >= ALTURA - 3 ? janelaY + 17 - 88 : 0);
+  // assim que a janela aparece, a câmera a mostra inteira, abaixo do letreiro de cima (no celular ele fica por cima do palco)
+  const segue = Math.max(0, topoY + ALT_OCT + H - 66);
+  const cam = janelaY - segue < 104 ? Math.max(segue, janelaY + 17 - 86) : segue;
   const fimJogo = etapa === 'venceu';
 
   return (
@@ -225,7 +226,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               {/* a cela (o mesmo desenho do Ludus) sobe junto; em cima dela, a parede de pedra até a janela */}
               <CenarioHistoria lugar={lugar} />
               <div className="absolute inset-0 bg-[#0a0810]/35" />
-              <div className="absolute inset-x-0" style={{ bottom: '74cqh', height: '120cqh', backgroundColor: '#2e2830', backgroundImage: 'linear-gradient(#1a141c 3px, transparent 3px), linear-gradient(90deg, #1a141c 3px, transparent 3px)', backgroundSize: '12cqw 7cqh', backgroundPosition: '0 0, 6cqw 0', borderBottom: '4px solid #4a4250' }} />
+              <div className="absolute inset-x-0" style={{ bottom: '74cqh', height: '220cqh', backgroundColor: '#2e2830', backgroundImage: 'linear-gradient(#1a141c 3px, transparent 3px), linear-gradient(90deg, #1a141c 3px, transparent 3px)', backgroundSize: '12cqw 7cqh', backgroundPosition: '0 0, 6cqw 0', borderBottom: '4px solid #4a4250' }} />
               {/* a janela (com o luar), lá em cima */}
               <div className="absolute -translate-x-1/2 border-4 border-[#4a3a3a] bg-[#14204a]" style={{ left: '50cqw', bottom: `${janelaY}cqh`, width: '24cqh', height: '17cqh', boxShadow: '0 0 0 3px #1a141c' }}>
                 {[20, 50, 80].map((px) => (
