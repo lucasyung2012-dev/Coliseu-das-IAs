@@ -691,3 +691,13 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Caixotes diferentes: o grande (largo e pesado), o normal e o barrilzinho (estreito).
 - A RONDA: "PASSOS..." avisa, e a luz do guarda passa pela porta. Soltar caixote com a luz na porta faz barulho e custa um coração.
 - Nenhuma fala mudou.
+
+## Minigames, lote 4q: o Mapa do Céu (Cap. 3 do Helios, o pátio à noite)
+
+- Era o último minigame antigo. Antes, o desenho apagado no céu mostrava exatamente onde tocar (e as estrelas eram um símbolo de texto).
+- Agora o Helios segura um CARTÃO com a constelação em pé. No céu ela está GIRADA, de outro tamanho e em outro lugar, no meio de muitas estrelas. Você acha e toca as estrelas dela; as linhas vão ligando.
+- Estrela errada: perde um brilho (3). Ficou parado uns 9 segundos: o Helios acende uma estrela (dica).
+- Três constelações: A Coroa, A Lira, O Escorpião, cada vez mais giradas e com mais estrelas em volta.
+- Estrelas desenhadas em pixel. Testado no celular e no iPad.
+- Nenhuma fala mudou.
+- Com isso, TODOS os minigames foram refeitos.

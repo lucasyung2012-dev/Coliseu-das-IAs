@@ -58,7 +58,7 @@ import { EscolhaRota } from './EscolhaRota';
 import { Bordada } from './minigames/Bordada';
 import { RotaOstia } from './minigames/RotaOstia';
 import { FugaSubura } from './minigames/FugaSubura';
-import { MinigameMapaCeu } from './MinigamesHelios';
+import { MapaCeu } from './minigames/MapaCeu';
 import { SaltosHelios } from './minigames/SaltosHelios';
 import { PortasSibila } from './minigames/PortasSibila';
 import { FeixeSol } from './minigames/FeixeSol';
@@ -1255,7 +1255,7 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
   if (cena.desafio === 'saltos') return <SaltosHelios lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} onFim={onFim} />;
   if (cena.desafio === 'espelhos')
     return <FeixeSol lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={onFim} />;
-  if (cena.desafio === 'mapa-ceu') return <MinigameMapaCeu lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'mapa-ceu') return <MapaCeu lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'enigmas') return <PortasSibila lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'perseguicao') return <FugaSubura lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'canhoes') return <Bordada lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
@@ -1277,7 +1277,7 @@ const NOME_MINIGAME: Record<string, string> = {
   trio: 'A Muralha de Palha', remar: 'O Tambor do Feitor', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'A Bordada', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
   telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', enigmas: 'As Portas da Sibila', revezamento: 'O Túnel das Três Trancas',
 };
-const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria', 'corrida', 'torre'];
+const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria', 'corrida', 'torre', 'mapa-ceu'];
 
 type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
 const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde: string }[] = (() => {
