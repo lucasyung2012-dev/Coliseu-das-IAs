@@ -73,8 +73,8 @@ const C = {
   bolha: cor('#e8f6ff'),
   espuma: cor('#7ac8ff'),
   trilho: cor('#2066a0'),
-  boiaV: cor('#e04a3a'),
-  boiaB: cor('#f0ece0'),
+  boiaV: cor('#b84a3a'),
+  boiaB: cor('#c8c0b0'),
   mastro: cor('#2a1608'),
   pano: cor('#e8303a'),
   panoClaro: cor('#ff8a6a'),
@@ -160,7 +160,7 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
         if (Math.abs(r - ra) < MEIO_BARCO + 0.1) c = c === C.agua ? C.trilho : c;
         const meio = ia === 0 ? (ra + RAIO_BEIRA - 0.6) / 2 : (ra + aneis[ia - 1]!.anel.raio) / 2;
         if (Math.abs(r - meio) < u * 0.6) {
-          const passoB = (0.9 / r) * 57.3;
+          const passoB = (1.6 / r) * 57.3;
           const nb = Math.floor(a / passoB);
           if (a % passoB < (u / r) * 57.3 * 1.5) c = nb % 2 ? C.boiaV : C.boiaB;
         }
@@ -331,16 +331,18 @@ function Chegou({ lateral, largura, topo, onFim }: { lateral: number; largura: n
   const lado = lateral > 90;
   return (
     <div
-      className="surgir pointer-events-none absolute z-[40] flex -translate-x-1/2 flex-col items-center gap-2"
-      style={lado ? { left: largura - lateral / 2, top: topo } : { left: '50%', top: 8 }}
+      className="pointer-events-none absolute z-[40] flex justify-center"
+      style={lado ? { left: largura - lateral, width: lateral, top: topo } : { left: 0, right: 0, top: 8 }}
       aria-label="Chegou ao barco do campeão"
     >
-      <p className="bg-black/80 px-3 py-2 font-pixel text-lg text-[#4ad46a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
-        CHEGOU!
-      </p>
-      <span className="pulos-vitoria block w-12 sm:w-16">
-        <Icone nome="trofeu" className="w-full" />
-      </span>
+      <div className="surgir flex flex-col items-center gap-2">
+        <p className="bg-black/80 px-3 py-2 font-pixel text-lg text-[#4ad46a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+          CHEGOU!
+        </p>
+        <span className="pulos-vitoria block w-12 sm:w-16">
+          <Icone nome="trofeu" className="w-full" />
+        </span>
+      </div>
     </div>
   );
 }
