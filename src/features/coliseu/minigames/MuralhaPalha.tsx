@@ -150,6 +150,8 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
   useEffect(() => {
     const achar = (k: string) => FAIXAS.find((h) => TECLAS[h].includes(k.toLowerCase()));
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const h = achar(ev.key);
       if (!h || ev.repeat) return;
       ev.preventDefault();

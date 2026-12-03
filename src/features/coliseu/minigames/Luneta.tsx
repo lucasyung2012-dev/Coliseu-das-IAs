@@ -204,6 +204,8 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   useEffect(() => {
     const mapa: Record<string, keyof typeof teclas.current> = { arrowleft: 'e', a: 'e', arrowright: 'd', d: 'd', arrowup: 'c', w: 'c', arrowdown: 'b', s: 'b' };
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
       if (k === 'l') {
         pedirDica();

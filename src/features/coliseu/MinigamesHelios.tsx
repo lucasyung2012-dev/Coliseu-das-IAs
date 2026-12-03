@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import { desbloquear } from '@/ui/som';
@@ -41,15 +41,6 @@ function Perdeu({ titulo, dica, onDeNovo }: { titulo: string; dica: string; onDe
   );
 }
 
-function useTique(ligado: boolean, ms: number, fn: () => void) {
-  const ref = useRef(fn);
-  ref.current = fn;
-  useEffect(() => {
-    if (!ligado) return;
-    const id = window.setInterval(() => ref.current(), ms);
-    return () => window.clearInterval(id);
-  }, [ligado, ms]);
-}
 
 interface Base {
   lugar: Lugar;
@@ -86,137 +77,6 @@ function Desenho({ pontos, tam = 1, linhas = true, cor = '#ffe08a' }: { pontos: 
         <circle key={k} cx={x * 100} cy={y * 100} r={6 * tam} fill={cor} />
       ))}
     </svg>
-  );
-}
-
-// ---------- SALTOS NOS TELHADOS ----------
-const VAOS = 10;
-
-/**
- * SALTOS (22/11/2026: os três ficaram diferentes). Nível 1: a força certa para cada vão.
- * Nível 2: o vento mexe a faixa verde enquanto você carrega. Nível 3 (o aqueduto): a força
- * sobe e desce sozinha, mais rápido, e a faixa é mais estreita.
- */
-export function MinigameSaltos({ lugar, antes, depois, onFim, nivel = 1 }: Base & { nivel?: number }) {
-  const [fase, setFase] = useState<Fase>(antes?.length ? 'antes' : 'jogo');
-  const [vao, setVao] = useState(0);
-  const [forca, setForca] = useState(0);
-  const [carregando, setCarregando] = useState(false);
-  const [vidas, setVidas] = useState(3);
-  const [pulo, setPulo] = useState<'ok' | 'caiu' | null>(null);
-  // Cada vão pede uma força: a faixa verde da barra.
-  const faixa = (n: number): [number, number] => {
-    const centro = 25 + ((n * 37) % 60);
-    const largura = Math.max(10, 22 - n);
-    return [centro - largura / 2, centro + largura / 2];
-  };
-  const [tic, setTic] = useState(0);
-  const [subindo, setSubindo] = useState(true);
-  const [min0, max0] = faixa(vao);
-  // Nível 2: o vento empurra a faixa de um lado para o outro. Nível 3: a faixa fica mais estreita.
-  const vento = nivel === 2 ? Math.sin(tic / 14) * 12 : 0;
-  const aperta = nivel === 3 ? 3 : 0;
-  const min = Math.max(2, min0 + vento + aperta);
-  const max = Math.min(98, max0 + vento - aperta);
-  useTique(fase === 'jogo', 30, () => {
-    setTic((n) => n + 1);
-    if (!carregando) return;
-    const passo = nivel === 3 ? 2.6 : nivel === 2 ? 1.9 : 1.6;
-    // Nível 3: a força sobe e desce sozinha (solte na hora certa).
-    if (nivel === 3)
-      setForca((f) => {
-        const n = subindo ? f + passo : f - passo;
-        if (n >= 100) setSubindo(false);
-        if (n <= 0) setSubindo(true);
-        return Math.max(0, Math.min(100, n));
-      });
-    else setForca((f) => (f >= 100 ? 100 : f + passo));
-  });
-
-  const soltar = () => {
-    if (fase !== 'jogo' || !carregando) return;
-    setCarregando(false);
-    if (forca >= min && forca <= max) {
-      tocar('esquiva');
-      setPulo('ok');
-      window.setTimeout(() => {
-        setPulo(null);
-        setForca(0);
-        if (vao + 1 >= VAOS) {
-          tocar('fanfarra');
-          setFase('ok');
-        } else setVao((v) => v + 1);
-      }, 450);
-    } else {
-      tocar('falha');
-      setPulo('caiu');
-      window.setTimeout(() => {
-        setPulo(null);
-        setForca(0);
-        if (vidas <= 1) setFase('perdeu');
-        else setVidas((v) => v - 1);
-      }, 600);
-    }
-  };
-
-  return (
-    <div className="flex flex-col gap-2">
-      <Cabecalho vidas={<Vidas n={vidas} max={3} icone="" />}>
-        SALTOS: segure para carregar e solte com a força na faixa verde. Vão {Math.min(vao + 1, VAOS)}/{VAOS}
-      </Cabecalho>
-      <Palco lugar={lugar}>
-        <div
-          className="absolute bottom-[14%] z-10 w-[10%] -translate-x-1/2 transition-[left,bottom] duration-300"
-          style={{ left: pulo === 'ok' ? '62%' : '28%', bottom: pulo === 'ok' ? '30%' : pulo === 'caiu' ? '-10%' : '14%' }}
-          aria-hidden
-        >
-          <div className={carregando ? 'tremer-t' : 'respirar'}>
-            <Retrato quem="helios" />
-          </div>
-        </div>
-        {/* os dois telhados (de telhas) e o vão entre eles, do tamanho da força que pede */}
-        <div className="pointer-events-none absolute bottom-0 left-0 z-[6] h-[16%] w-[36%] border-t-4 border-[#5a2418] bg-[repeating-linear-gradient(90deg,#9a4a32_0_10px,#8a422c_10px_12px)]" aria-hidden />
-        <div className="pointer-events-none absolute bottom-0 z-[6] h-[22%] bg-[linear-gradient(180deg,#0a0812,#1a1424)]" style={{ left: '36%', width: `${12 + ((min + max) / 2) * 0.2}%` }} aria-hidden />
-        <div className="pointer-events-none absolute bottom-0 right-0 z-[6] h-[30%] border-t-4 border-[#5a2418] bg-[repeating-linear-gradient(90deg,#9a4a32_0_10px,#8a422c_10px_12px)]" style={{ left: `${48 + ((min + max) / 2) * 0.2}%` }} aria-hidden />
-        {nivel === 2 && <div className="vento-fase pointer-events-none absolute inset-0 z-[7] opacity-60" aria-hidden />}
-        {fase === 'jogo' && (
-          <div className="absolute inset-x-[8%] top-[10%] z-20 h-6 border-2 border-black bg-black/70 sm:h-8">
-            <div className="absolute inset-y-0 bg-[#4ad46a]/70" style={{ left: `${min}%`, width: `${max - min}%` }} />
-            <div className="absolute inset-y-0 left-0 bg-[#ffe08a]/80" style={{ width: `${forca}%` }} />
-          </div>
-        )}
-        {fase === 'antes' && antes && <Falas falas={antes} onFim={() => setFase('jogo')} />}
-        {fase === 'perdeu' && (
-          <Perdeu
-            titulo="CAIU DO TELHADO"
-            dica="Cada vão pede uma força diferente: segure o botão e solte quando a barra amarela estiver dentro do verde."
-            onDeNovo={() => {
-              setVidas(3);
-              setVao(0);
-              setForca(0);
-              setFase('jogo');
-            }}
-          />
-        )}
-        {fase === 'ok' && <Falas falas={depois} onFim={onFim} />}
-      </Palco>
-      <button
-        type="button"
-        disabled={fase !== 'jogo' || pulo !== null}
-        onPointerDown={(ev) => {
-          ev.preventDefault();
-          desbloquear();
-          setForca(0);
-          setCarregando(true);
-        }}
-        onPointerUp={soltar}
-        onPointerLeave={soltar}
-        className="pixel-box select-none py-4 font-pixel text-xs text-[#ffe08a] disabled:opacity-40"
-        style={{ boxShadow: '0 0 0 2px #ffe08a' }}
-      >
-        SEGURE E SOLTE PARA PULAR
-      </button>
-    </div>
   );
 }
 

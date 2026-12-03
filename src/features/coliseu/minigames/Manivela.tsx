@@ -78,6 +78,8 @@ export function Manivela({
   useEffect(() => {
     const teclas = [' ', 'enter', 'arrowup', 'arrowright', 'w', 'd', 'g'];
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       if (!teclas.includes(ev.key.toLowerCase()) || ev.target instanceof HTMLButtonElement) return;
       ev.preventDefault();
       desbloquear();

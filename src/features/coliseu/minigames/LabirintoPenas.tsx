@@ -187,6 +187,8 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
       entrada.current = { vx, vy };
     };
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
       if (!MAPA[k]) return;
       ev.preventDefault();

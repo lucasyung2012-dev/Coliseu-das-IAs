@@ -323,6 +323,8 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   useEffect(() => {
     if (etapa !== 'jogo') return;
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = Number(ev.key);
       if (k >= 1 && k <= bandeja.length) {
         pegar(bandeja[k - 1]!);

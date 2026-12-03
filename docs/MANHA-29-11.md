@@ -613,3 +613,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Setinhas viraram JOYSTICK onde é andar ou virar: Sombras, Tempestade, Naumaquia, Carroça (empurrar o joystick troca de faixa e inclina) e Rota de Óstia (leme). As setinhas ficaram só onde são o jogo (TUM e TÁ do tambor).
 - Sombras: no começo de cada trecho, e depois de ser pego, ninguém vê você até você se mexer. Antes o trecho 2 do porto começava bem no caminho do farol e você era pego na hora.
 - Conferi os outros minigames parados no começo: em nenhum dá para perder nos 2 primeiros segundos.
+
+## Minigames, lote 4h: os Saltos do Helios
+
+- Os saltos agora são de lado, de telhado em telhado (no Cap. 4, nos arcos do aqueduto), e a câmera anda junto.
+- SEGURE E SOLTE: o Helios agacha, a força sobe e desce na barra; soltou, ele pula em arco. Curto cai no vão; forte demais passa do telhado. O risquinho branco na barra é a força do último pulo (para acertar o próximo).
+- Nível 2: VENTO (a bandeira mostra o lado e a força) empurra o pulo. Nível 3 (aqueduto): vento e LANTERNAS de vigia que acendem e apagam em alguns arcos; cair na luz é ser visto.
+- 3 corações; caiu, volta para a beira do telhado. A fala do Helios antes do 2º nível mudou (rascunho).
+- Correção para todos os minigames: o Enter e o espaço voltam a passar as falas (os minigames estavam "pegando" a tecla antes da fala).

@@ -436,7 +436,7 @@ export const CAP2_HELIOS: Capitulo = {
       lugar: 'telhados-noite',
       desafio: 'saltos',
       nivel: 2,
-      antes: [{ quem: 'helios', texto: 'Mais telhados. Os vãos ficam maiores perto do Coliseu.' }],
+      antes: [{ quem: 'helios', texto: 'Mais telhados, e agora com vento. Olha a bandeira antes de pular.' }],
       depois: [{ quem: 'lumen', texto: 'Uuh! (Um gato de ferro no último telhado. Olhando para a coruja. Com fome.)' }],
     },
     {

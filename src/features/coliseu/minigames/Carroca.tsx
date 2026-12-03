@@ -188,6 +188,8 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
       if (['arrowleft', 'a'].includes(k)) {
         if (!lados.current.e) ent.current.trocar = -1;

@@ -27,6 +27,8 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
+      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
       if ([' ', 'arrowup', 'w', 'f'].includes(k)) ent.current.fogo = true;
       else if (['arrowdown', 's', 'shift'].includes(k)) ent.current.abaixar = true;
