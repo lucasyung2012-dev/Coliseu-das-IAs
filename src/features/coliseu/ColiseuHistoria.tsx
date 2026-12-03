@@ -45,7 +45,7 @@ const FALA_HABILIDADE: Partial<Record<Falante, string>> = {
 };
 import { DesafioCarroca, DesafioLivros } from './Desafio';
 import { LabirintoPenas } from './minigames/LabirintoPenas';
-import { DesafioPlanos } from './Desafios2';
+import { MesaEstrategista } from './minigames/MesaEstrategista';
 import { DesafioArmadilhas, DesafioProteger, DesafioRitmo } from './Desafios3';
 import { Sombras } from './minigames/Sombras';
 import { Naumaquia } from './minigames/Naumaquia';
@@ -959,7 +959,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'estrelas') return <MinigameEstrelas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'barcos') return <Naumaquia lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'ler-marcas') return <LabirintoPenas lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
-  if (cena.desafio === 'escolher-plano') return <DesafioPlanos lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
+  if (cena.desafio === 'escolher-plano') return <MesaEstrategista lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'segurar-carroca') return <DesafioCarroca lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
   return <DesafioLivros lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
 }

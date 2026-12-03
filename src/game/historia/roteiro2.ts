@@ -1584,8 +1584,12 @@ export const CAP1_OCTAVIUS: Capitulo = {
       lugar: 'porto-docas',
       desafio: 'escolher-plano',
       antes: [
-        { quem: 'octavius', texto: 'Para o Esperança fugir esta noite, eu preciso de um plano para cada problema. Rápido, antes que alguém desconfie.' },
-        { quem: 'octavius', texto: 'Plano A, B ou C. Um deles sempre funciona. Os outros... geralmente explodem.' },
+        { quem: 'octavius', texto: 'Para o Esperança fugir esta noite, eu preciso de um plano para cada problema. O mapa do porto, as ferramentas, e até a meia-noite.' },
+        { quem: 'octavius', texto: 'Cada coisa no lugar certo. Coisa no lugar errado... geralmente explode.' },
+      ],
+      depois: [
+        { quem: 'octavius', texto: 'Chave, balde, carvão, Bússola. Barril para o guarda, corda no leme. O plano está pronto.' },
+        { quem: 'octavius', texto: 'O plano A era obedecer. Esse aqui é o plano B. Bem melhor.' },
       ],
     },
     {

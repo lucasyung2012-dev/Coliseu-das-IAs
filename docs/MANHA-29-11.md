@@ -496,3 +496,13 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Anel 1 lento; anel 2 mais rápido e ao contrário; anel 3 com barcos que borbulham e afundam (dá para pular de volta para fora). Cair na água: TCHIBUM, volta para a beira e perde uma chance.
 - Teclado: ← → andam, ↑/espaço pula para dentro, ↓ pula para fora. Toque: botões grandes.
 - Lógica em src/game/historia/minigames/naumaquia.ts (testes em tests/naumaquia.test.ts). Fala do Octavius antes (rascunho) mudou para explicar as rodas.
+
+## Minigames, lote 3a: a Mesa do Estrategista (escolher o plano)
+
+- O "escolher o plano" (cap 1, porto) deixou de ser prova de leitura. Agora é o mapa do porto em cima da mesa: depósito, lanternas, guincho com guarda, farol, navio de guerra e o Esperança.
+- Rodada 1 (o que usar?): cada problema tem um círculo vazio; você põe a ficha certa (chave, balde, a Bússola...) e aperta EXECUTAR. O Octavius anda pelo mapa testando; o que dá errado explode ali, com uma frase curta.
+- Rodada 2 (em que ordem?): os 4 passos da noite numa linha do tempo. Carvão antes de abrir o depósito ou de apagar as lanternas falha; avisar o Marco antes do carvão também. Mais de uma ordem funciona.
+- Rodada 3 (cada coisa uma vez): a Bússola resolve dois problemas, mas só pode ir em um; o guarda aceita o barril.
+- Cada erro faz a noite andar uma hora (21h → meia-noite). À meia-noite, recomeça a rodada. O que deu certo fica no mapa (lanternas apagadas, depósito aberto, guarda longe, leme amarrado).
+- Teclado: 1 a 6 pegam a ficha, Tab/Enter nos círculos, Enter executa. Toque: fichas grandes.
+- Falas antes mudaram e entrou uma fala depois (rascunho). Lógica em src/game/historia/minigames/planos.ts.
