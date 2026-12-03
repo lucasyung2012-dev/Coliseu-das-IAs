@@ -284,6 +284,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const [sel, setSel] = useState<TipoArmadilha>('corda');
   const [cursor, setCursor] = useState<{ c: number; r: number } | null>(null);
   const [relogio, setRelogio] = useState(0); // as faixas dos companheiros andam sempre
+  const [falhas, setFalhas] = useState<number[]>([]);
   const pausado = usePausado();
   const [medir, largura, altura] = useTamanho();
   const W = Math.max(130, (100 * largura) / altura);
@@ -415,7 +416,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const resta = Math.max(0, TEMPO_PLANO[j.onda]! - j.tFase);
   const catArmada = j.armadilhas.find((a) => a.tipo === 'catapulta' && a.estado === 'armada');
   const tremeu = j.avisos.some((a) => a.tipo === 'passou' && j.t - a.t < 0.45);
-  const ondaNova = plano && j.tFase < 1.6;
+  const ondaNova = plano && j.tFase < 2.6;
   const dur = duracaoOnda(j);
   const tl = j.tFase % (dur + 0.8);
 
@@ -439,11 +440,18 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
     return mesma.indexOf(b);
   };
   const dica = etapa === 'jogo' && plano && j.onda === 0 && j.armadilhas.length === 0;
+  // perdeu nesta onda: os ladrilhos por onde passam vários que caem no óleo piscam (onde vai a poça)
+  const cruzes: { c: number; r: number }[] = [];
+  if (etapa === 'jogo' && plano && j.onda > 0 && falhas.includes(j.onda)) {
+    const nl = j.bonecos.filter((b) => b.tipo !== 'ligeiro');
+    for (let c = 0; c < COLS; c++)
+      for (let r = 0; r < LINHAS; r++) if (nl.filter((b) => b.caminho.some((x) => x.c === c && x.r === r)).length >= (j.onda === 1 ? 2 : 3)) cruzes.push({ c, r });
+  }
   const alvoDica = j.bonecos[0]?.caminho[3];
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa !== 'fim' && etapa !== 'antes' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
             {!toque && 'O MEIO DA MURALHA - '}ONDA {Math.min(ONDAS, j.onda + 1)}/{ONDAS}
@@ -496,6 +504,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                   const pts: ReactNode[] = [];
                   for (let s = 0; s <= b.caminho.length + 1; s += 1 / 3) {
                     const p = pontoEm(b.caminho, s);
+                    if (p.c < -0.45) continue; // para na beira da grade (não passa por cima do Octavius)
                     pts.push(<rect key={s} x={L.gx + (p.c + 0.5) * L.t + off - L.t * 0.06} y={L.gy + (p.r + 0.5) * L.t + off - L.t * 0.06} width={L.t * 0.12} height={L.t * 0.12} fill={CORES_BONECO[b.id % 4]} />);
                   }
                   return (
@@ -567,6 +576,18 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                     </g>
                   );
                 })}
+              {cruzes.map((x) => (
+                <g key={`x${x.c}-${x.r}`} fill="#ffe08a" opacity={Math.floor(relogio * 2.5) % 2 ? 0.9 : 0.25}>
+                  {[0.15, 0.35, 0.55, 0.75].map((f) => (
+                    <g key={f}>
+                      <rect x={L.gx + (x.c + f) * L.t} y={L.gy + x.r * L.t + 0.5} width={L.t * 0.1} height={0.6} />
+                      <rect x={L.gx + (x.c + f) * L.t} y={L.gy + (x.r + 1) * L.t - 1.1} width={L.t * 0.1} height={0.6} />
+                      <rect x={L.gx + x.c * L.t + 0.5} y={L.gy + (x.r + f) * L.t} width={0.6} height={L.t * 0.1} />
+                      <rect x={L.gx + (x.c + 1) * L.t - 1.1} y={L.gy + (x.r + f) * L.t} width={0.6} height={L.t * 0.1} />
+                    </g>
+                  ))}
+                </g>
+              ))}
               {/* primeira vez: a mãozinha mostra onde pôr */}
               {dica && alvoDica && <rect x={L.gx + alvoDica.c * L.t + 0.4} y={L.gy + alvoDica.r * L.t + 0.4} width={L.t - 1.2} height={L.t - 1.2} fill="none" stroke="#ffe08a" strokeWidth={0.7} opacity={Math.floor(relogio * 3) % 2 ? 1 : 0.3} />}
             </svg>
@@ -576,9 +597,12 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               </span>
             )}
             {ondaNova && etapa === 'jogo' && j.onda > 0 && (
-              <p className="surgir pointer-events-none absolute left-1/2 -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#4ef0dc] sm:text-lg" style={{ top: `${L.gy + LINHAS * L.t * 0.5 - 5}%` }}>
-                ONDA {j.onda + 1}
-              </p>
+              <div className="surgir pointer-events-none absolute left-1/2 flex -translate-x-1/2 items-center gap-3 rounded bg-black/80 px-3 py-1" style={{ top: `${L.gy + LINHAS * L.t * 0.5 - 8}%` }}>
+                <p className="font-pixel text-sm text-[#4ef0dc] sm:text-lg">ONDA {j.onda + 1}</p>
+                <svg viewBox="0 0 60 22" className="h-[11cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+                  <PocaPx />
+                </svg>
+              </div>
             )}
             {/* as armadilhas na mão e o PRONTO */}
             {etapa === 'jogo' && (
@@ -635,6 +659,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 linha={LINHA_MOTIVO[j.motivo ?? 'vazio']}
                 desenho={<DicaMotivo motivo={j.motivo ?? 'vazio'} />}
                 onDeNovo={() => {
+                  setFalhas((f) => [...f, jogoRef.current.onda]);
                   const nj = recomecarOnda(jogoRef.current);
                   jogoRef.current = nj;
                   setJogo(nj);
@@ -652,6 +677,25 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   );
 }
 
+/** Dois caminhos que se cruzam numa poça de óleo, e os dois caem nela (viewBox 0 0 60 22). */
+function PocaPx() {
+  const pts = Array.from({ length: 10 }, (_, k) => k);
+  return (
+    <>
+      {pts.map((k) => (
+        <rect key={`a${k}`} x={4 + k * 5.2} y={2 + k * 1.9} width={1.5} height={1.5} fill={CORES_BONECO[1]} />
+      ))}
+      {pts.map((k) => (
+        <rect key={`b${k}`} x={4 + k * 5.2} y={19 - k * 1.9} width={1.5} height={1.5} fill={CORES_BONECO[0]} />
+      ))}
+      <ArmadilhaPx tipo="oleo" x={23} y={5} t={14} />
+      <BonecoPx tipo="palha" cor={CORES_BONECO[1]!} x={20} y={21} h={14} rot={-80} />
+      <BonecoPx tipo="pesado" cor={CORES_BONECO[0]!} x={40} y={21} h={14} rot={80} />
+      <Visto x={50} y={1} t={8} />
+    </>
+  );
+}
+
 /** Um bonequinho com um X vermelho: "neste não funciona". */
 function MiniNao({ tipo }: { tipo: TipoBoneco }) {
   return (
@@ -666,6 +710,7 @@ const LINHA_MOTIVO: Record<Motivo, string> = {
   'corda-pesado': 'O PESADO ARREBENTA A CORDA. NELE, ÓLEO.',
   'oleo-ligeiro': 'O LIGEIRO PULA O ÓLEO. NELE, CORDA.',
   catapulta: 'A CATAPULTA: TOQUE COM ELE EM CIMA.',
+  poca: 'O ÓLEO FICA: UMA POÇA PEGA VÁRIOS. PONHA ONDE SE CRUZAM.',
   vazio: 'CORDA E REDE SÓ PEGAM O PRIMEIRO QUE PISA.',
   nada: 'PONHA UMA ARMADILHA NO CAMINHO DE CADA UM.',
 };
@@ -702,6 +747,7 @@ function DicaMotivo({ motivo }: { motivo: Motivo }) {
         <Icone nome="mao" className="h-[14cqh] w-auto" />
       </div>
     );
+  if (motivo === 'poca') return quadro(<PocaPx />);
   if (motivo === 'nada')
     return (
       <div className="flex items-center gap-[2cqh]">

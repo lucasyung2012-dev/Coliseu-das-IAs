@@ -281,7 +281,7 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa !== 'fim' && etapa !== 'antes' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
             {!toque && 'A LUZ DO FAROL - '}CAIS {j.trecho + 1}/{TRECHOS}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ESPACO, META, SAIDA, VEL, VIDAS, falta, novoJogo, passo, revelado, type Coisa, type Jogo } from '@/game/historia/minigames/corrida';
+import { ESPACO, META, SAIDA, SEGUIDAS_CURA, VEL, VIDAS, falta, novoJogo, passo, revelado, type Coisa, type Jogo } from '@/game/historia/minigames/corrida';
 
 const DT = 1 / 60;
 type Bot = (j: Jogo, mem: Map<number, Coisa>) => { pular: boolean; abaixar: boolean };
@@ -116,7 +116,7 @@ describe('A Corrida do Pátio', () => {
     }
   });
 
-  it('a corrida é comprida (mais de 30 s) e cada uma tem outra ordem', () => {
+  it('a corrida é comprida (mais de 45 s) e cada uma tem outra ordem', () => {
     const ordens = new Set<string>();
     for (let s = 1; s <= 6; s++) {
       let j = novoJogo(s);
@@ -127,8 +127,8 @@ describe('A Corrida do Pátio', () => {
         j = passo(j, atento(j, mem), DT);
         if (j.voando.length > antes) tipos.push(j.voando[j.voando.length - 1]!.tipo);
       }
-      expect(j.t).toBeGreaterThan(30);
-      expect(tipos.length).toBeGreaterThan(14);
+      expect(j.t).toBeGreaterThan(45);
+      expect(tipos.length).toBeGreaterThan(20);
       ordens.add(tipos.slice(0, 10).join(','));
     }
     expect(ordens.size).toBeGreaterThan(4);
@@ -190,6 +190,16 @@ describe('A Corrida do Pátio', () => {
       expect(rodar(s, () => ({ pular: true, abaixar: false })).fim).toBe('perdeu');
       expect(rodar(s, () => ({ pular: false, abaixar: true })).fim).toBe('perdeu');
     }
+  });
+
+  it('desviar de várias seguidas devolve um coração (e nunca passa do máximo)', () => {
+    let j: Jogo = { ...novoJogo(1), vidas: VIDAS - 1, seguidas: SEGUIDAS_CURA - 1, voando: [{ id: 0, tipo: 'saco', x: 2, vel: 12 }], proximaEm: 99 };
+    for (let k = 0; k < 30; k++) j = passo(j, { pular: false, abaixar: true }, DT);
+    expect(j.vidas).toBe(VIDAS);
+    expect(j.avisos.some((a) => a.tipo === 'cura')).toBe(true);
+    let k2: Jogo = { ...novoJogo(1), seguidas: SEGUIDAS_CURA + 3, voando: [{ id: 0, tipo: 'saco', x: 2, vel: 12 }], proximaEm: 99 };
+    for (let k = 0; k < 30; k++) k2 = passo(k2, { pular: false, abaixar: true }, DT);
+    expect(k2.vidas).toBe(VIDAS);
   });
 
   it('pular no saco machuca (ele voa na altura da cabeça)', () => {

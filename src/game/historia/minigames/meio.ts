@@ -15,10 +15,11 @@
  *    na hora: derruba quem estiver em cima dela quando você toca; disparou no vazio, gastou.
  *  - Boneco que chega na muralha derruba um bloco do meio (são MURO). Acabou o muro: perdeu.
  * As ondas são sorteadas a cada tentativa (semente opcional para os testes) e cada uma tem solução
- * com as armadilhas que vêm nela (a primeira traz uma corda a mais). A partir da segunda, o jeito
- * óbvio (uma armadilha que serve logo no começo de cada caminho) deixa passar alguém: é preciso ler
- * a ordem em que eles pisam. O muro aguenta UM erro no jogo todo, e o TENTAR DE NOVO volta para a
- * onda com o muro que você tinha quando ela começou (sem conserto: o plano óbvio nunca chega ao fim).
+ * com as armadilhas que vêm nela (a primeira traz uma corda a mais). Na segunda vem UMA ARMADILHA A
+ * MENOS que bonecos: uma poça de óleo tem de pegar dois (palha/pesado) num ladrilho por onde os dois
+ * passam; na terceira, DUAS a menos: uma poça pega três. Então o jeito óbvio (uma armadilha para cada
+ * um, logo no começo do caminho) deixa passar 1 e depois 2: derruba o muro (3 blocos). O TENTAR DE
+ * NOVO volta para a onda com o muro que você tinha quando ela começou (sem conserto).
  */
 
 export type TipoBoneco = 'palha' | 'pesado' | 'ligeiro';
@@ -26,7 +27,7 @@ export type TipoArmadilha = 'corda' | 'oleo' | 'rede' | 'catapulta';
 export const TIPOS_ARMADILHA: TipoArmadilha[] = ['corda', 'oleo', 'rede', 'catapulta'];
 export const COLS = 8;
 export const LINHAS = 3;
-export const MURO = 2;
+export const MURO = 3;
 export const ONDAS = 3;
 export const TEMPO_PLANO = [35, 35, 40];
 /** ladrilhos por segundo */
@@ -359,7 +360,7 @@ export function disparoObvio(j: Jogo): boolean {
 export function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
   const qtd = n === 2 ? 4 : 3;
   const tipos: TipoBoneco[] =
-    n === 0 ? embaralhar(r, ['palha', 'palha', 'pesado']) : n === 1 ? embaralhar(r, ['ligeiro', 'pesado', pegar(r, ['palha', 'pesado'] as TipoBoneco[])]) : embaralhar(r, ['palha', 'pesado', 'ligeiro', pegar(r, ['palha', 'pesado', 'ligeiro'] as TipoBoneco[])]);
+    n === 0 ? embaralhar(r, ['palha', 'palha', 'pesado']) : n === 1 ? embaralhar(r, ['ligeiro', 'pesado', pegar(r, ['palha', 'pesado'] as TipoBoneco[])]) : embaralhar(r, ['palha', 'pesado', 'ligeiro', pegar(r, ['palha', 'pesado'] as TipoBoneco[])]);
   let linhas: number[];
   if (n === 0) linhas = embaralhar(r, [0, 1, 2]);
   else {
@@ -386,15 +387,16 @@ export function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
   } else {
     // o truque: o ÓLEO fica a onda inteira, então UMA poça pega dois (palha e pesado) num ladrilho
     // por onde os dois passam. Vem uma armadilha a menos que bonecos: quem dá uma para cada um fica sem.
-    const pares: [Boneco, Boneco, Celula[]][] = [];
-    for (const a of bonecos)
-      for (const b of bonecos)
-        if (a.id < b.id && a.tipo !== 'ligeiro' && b.tipo !== 'ligeiro') {
-          const comuns = a.caminho.filter((c) => b.caminho.some((d) => d.c === c.c && d.r === c.r));
-          if (comuns.length) pares.push([a, b, comuns]);
-        }
-    if (!pares.length) return null;
-    const [, , comuns] = pegar(r, pares);
+    // (na terceira onda, três que caem no óleo passam pelo mesmo ladrilho: uma poça pega os três)
+    const nl = bonecos.filter((b) => b.tipo !== 'ligeiro');
+    const quantos = n === 1 ? 2 : 3;
+    if (nl.length < quantos) return null;
+    const comuns: Celula[] = [];
+    for (const c of nl.flatMap((b) => b.caminho)) {
+      if (comuns.some((x) => x.c === c.c && x.r === c.r)) continue;
+      if (nl.filter((b) => b.caminho.some((d) => d.c === c.c && d.r === c.r)).length === quantos) comuns.push(c);
+    }
+    if (!comuns.length) return null;
     const poca = pegar(r, comuns);
     sol.push({ tipo: 'oleo', c: poca.c, r: poca.r });
     const pegos = (b: Boneco) => b.tipo !== 'ligeiro' && b.caminho.some((c) => c.c === poca.c && c.r === poca.r);
@@ -402,7 +404,7 @@ export function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
       r,
       bonecos.filter((b) => !pegos(b)),
     );
-    if (resto.length !== bonecos.length - 2) return null;
+    if (resto.length !== bonecos.length - quantos) return null;
     // a catapulta (a única de tocar na hora): sempre na terceira onda, metade das vezes na segunda
     if (resto.length && (n === 2 || r() < 0.5)) catIdx = resto[0]!.id;
     let redes = 0;
@@ -431,7 +433,7 @@ export function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
 
 export function montarOnda(n: number, r: R): Onda {
   for (let k = 0; k < 2000; k++) {
-    const o = tentarOnda(n, r, n > 0 && k < 1900 ? 1 : 0);
+    const o = tentarOnda(n, r, n === 0 ? 0 : k < 1900 ? n : 0);
     if (o) return o;
   }
   throw new Error('sem onda');

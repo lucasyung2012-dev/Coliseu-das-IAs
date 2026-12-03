@@ -32,6 +32,8 @@ export const VIDAS = 3;
 export const PESO_OCTAVIUS = 1.8;
 /** Quanto (em larguras de caixote normal) o caixote escorrega com a torre pendendo de todo (±1). */
 export const DESLIZE = 0.4;
+/** Um nível desaba quando o peso de cima passa disto (1 = a beirada; a madeira aguenta um pouco além). */
+export const LIMITE = 1;
 export const AVISO_RONDA = 1.8; // a sombra do guarda por baixo da porta, antes da luz
 export const LUZ_RONDA = 2.4;
 /** Os primeiros caixotes (para aprender); depois é sorteado. */
@@ -122,10 +124,18 @@ export function balanco(j: Jogo) {
   const meio = topo.x + Math.min(0.28, 0.06 + n * 0.02) * Math.sin(j.t * 0.53 + j.fase);
   return meio + amp * Math.sin(j.t * vel + j.fase);
 }
-/** Onde estão os pés do Octavius (no meio da parte inteira do caixote de cima). */
+/** Onde o Octavius pisa numa pilha: na parte inteira do caixote de cima, o mais perto possível do meio
+ *  do apoio de baixo (ele se ajeita no lugar seguro; não é ele que derruba a torre). */
+export function pisaEm(pilha: Caixote[]) {
+  const [a, b] = apoio(pilha[pilha.length - 1]!);
+  const baixo = pilha[pilha.length - 2];
+  const alvo = baixo ? (apoio(baixo)[0] + apoio(baixo)[1]) / 2 : (a + b) / 2;
+  const m = Math.min(0.08, (b - a) / 2);
+  return Math.max(a + m, Math.min(b - m, alvo));
+}
+/** Onde estão os pés do Octavius agora. */
 export function pes(j: Jogo) {
-  const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
-  return (a + b) / 2;
+  return pisaEm(j.pilha);
 }
 
 /** Quanto cada nível pende: o centro de peso de tudo em cima, de -1 a 1 da beirada (±1 = desaba). */
@@ -137,13 +147,13 @@ export function pendencias(pilha: Caixote[]) {
       massa += pilha[i]!.peso;
       soma += pilha[i]!.peso * pilha[i]!.x;
     }
-    const [a, b] = apoio(c);
-    return (soma / massa - (a + b) / 2) / ((b - a) / 2);
+    // o peso desce pelas paredes do caixote inteiro (até no quebrado: só a tampa é que arrebentou)
+    return (soma / massa - c.x) / (c.w / 2);
   });
 }
 /** O primeiro nível que não aguenta o que tem em cima (ou -1 se a pilha fica de pé). */
 export function nivelQueCede(pilha: Caixote[]) {
-  return pendencias(pilha).findIndex((r) => Math.abs(r) > 1);
+  return pendencias(pilha).findIndex((r) => Math.abs(r) > LIMITE);
 }
 /** O quanto a torre pende no pior nível (com sinal). */
 export function pende(pilha: Caixote[]) {
@@ -160,8 +170,7 @@ export function ronda(j: Pick<Jogo, 't' | 'rondaEm'>): 'longe' | 'passos' | 'luz
 }
 /** Com o Octavius em cima (o peso dele nos pés). */
 export function comOctavius(pilha: Caixote[]): Caixote[] {
-  const [a, b] = apoio(pilha[pilha.length - 1]!);
-  return [...pilha, { tipo: 'base', x: (a + b) / 2, w: 0.4, peso: PESO_OCTAVIUS, quebra: 0 }];
+  return [...pilha, { tipo: 'base', x: pisaEm(pilha), w: 0.4, peso: PESO_OCTAVIUS, quebra: 0 }];
 }
 
 /** Onde o caixote solto em x vai parar: a torre torta faz ele escorregar para o lado em que pende. */

@@ -95,7 +95,7 @@ export function executar(r: Rodada, plano: Plano): { ok: boolean; passos: Passo[
     let falha: Falha | undefined;
     const alvo = ALVO[f];
     const precisa = r.antes[f] ?? [];
-    if (alvo && f !== 'ave' && guardaEm(r, plano, v) === alvo) falha = 'guarda';
+    if (alvo && guardaEm(r, plano, v) === alvo) falha = 'guarda';
     else if (precisa.includes('chave') && !feito.has('chave')) falha = 'trancado';
     // o carvão passa pelas lanternas: só com elas apagadas AGORA (o balde dura BALDE_DURA vagas)
     else if (precisa.includes('gota') && !apagadasEm(plano, v)) falha = 'luz';
@@ -142,41 +142,58 @@ function sorteio(semente: number) {
 /** As três partes do plano: cada uma com mais vagas e uma coisa nova. */
 const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]; maxSol: number; antes: Rodada['antes'] }[] = [
   // 1: a chave e o balde antes do carvão (e o carvão enquanto as lanternas estão apagadas)
-  { ferramentas: ['chave', 'gota', 'saco'], vagas: 4, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 2, antes: { saco: ['chave', 'gota'] } },
+  { ferramentas: ['chave', 'gota', 'saco'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3, antes: { saco: ['chave', 'gota'] } },
   // 2: a Bússola avisa o Marco para abrir o porão ANTES do carvão chegar
-  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 2, antes: { saco: ['chave', 'gota', 'ave'] } },
+  { ferramentas: ['chave', 'gota', 'saco', 'ave'], vagas: 5, ronda: ['deposito', 'lanternas', 'esperanca', null], maxSol: 3, antes: { saco: ['chave', 'gota', 'ave'] } },
   // 3: o barril tira o guarda do guincho; a corrente só com o leme amarrado; a Bússola avisa o Marco
-  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, ronda: ['guincho', 'guincho', 'navio', null], maxSol: 2, antes: { corrente: ['corda'], ave: ['corrente'] } },
+  { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 6, ronda: ['guincho', 'navio', 'esperanca', null], maxSol: 3, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
 export const PARTES = MOLDE.length;
 /** O que cada ferramenta precisa na parte n (para a tela desenhar nas fichas). */
 export const antesDaParte = (n: number) => MOLDE[n]!.antes;
 
+/** Todas as rondas boas de cada parte (calculadas uma vez): têm solução, poucas, e o óbvio falha. */
+const BOAS: { guarda: (Ponto | null)[]; sol: string[] }[][] = [];
+function rondasBoas(n: number) {
+  if (BOAS[n]) return BOAS[n]!;
+  const m = MOLDE[n]!;
+  const obvio: Plano = Array.from({ length: m.vagas }, (_, k) => m.ferramentas[k] ?? null);
+  const out: { guarda: (Ponto | null)[]; sol: string[] }[] = [];
+  // só as ordens que respeitam as fichas podem dar certo (sem guarda nenhum)
+  const livre: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda: Array.from({ length: m.vagas }, () => null), antes: m.antes };
+  const formas = solucoes(livre);
+  const total = m.ronda.length ** m.vagas;
+  const vistas = new Set<string>();
+  for (let i = 0; i < total; i++) {
+    const guarda = Array.from({ length: m.vagas }, (_, k) => m.ronda[Math.floor(i / m.ronda.length ** k) % m.ronda.length]!);
+    const chave = guarda.join();
+    if (vistas.has(chave)) continue;
+    vistas.add(chave);
+    // o guarda anda: não fica no mesmo lugar duas vagas seguidas (menos no guincho)
+    if (n < 2 && guarda.some((g, k) => k > 0 && g && g === guarda[k - 1])) continue;
+    const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda, antes: m.antes };
+    if (executar(rod, obvio).ok) continue;
+    const sol = formas.filter((p) => executar(rod, p).ok);
+    if (!sol.length || sol.length > m.maxSol) continue;
+    out.push({ guarda, sol: sol.map((p) => p.join()) });
+  }
+  return (BOAS[n] = out);
+}
+
 /**
  * Monta a parte n do plano com uma ronda sorteada: tem que ter solução, mas poucas, e o jeito
  * "óbvio" (as ferramentas na ordem da bandeja, uma em cada vaga) não pode funcionar.
- * (rodada 5) Primeiro sorteia QUAL ordem vai ser a resposta (entre todas as que respeitam as
- * fichas), depois uma ronda que só deixa essa (e poucas outras) passar: decorar um plano não serve.
+ * (rodada 5) Primeiro sorteia QUAL ordem vai ser a resposta (entre todas as possíveis, por igual),
+ * depois uma ronda que a aceita: decorar um plano não serve, cada noite pede outro.
  */
 export function montarRodada(n: number, semente = Math.floor(Math.random() * 1e9)): Rodada {
   const m = MOLDE[n]!;
   const r = sorteio(semente);
-  const livre: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda: Array.from({ length: m.vagas }, () => null), antes: m.antes };
-  const obvio: Plano = Array.from({ length: m.vagas }, (_, k) => m.ferramentas[k] ?? null);
-  const formas = solucoes(livre).filter((p) => p.join() !== obvio.join());
-  for (let rep = 0; rep < 6; rep++) {
-    const alvo = formas[Math.floor(r() * formas.length)]!;
-    for (let t = 0; t < 600; t++) {
-      const guarda = Array.from({ length: m.vagas }, () => m.ronda[Math.floor(r() * m.ronda.length)]!);
-      // o guarda anda: não fica no mesmo lugar duas vagas seguidas (menos no guincho)
-      if (guarda.some((g, k) => k > 0 && g && g === guarda[k - 1] && g !== 'guincho')) continue;
-      const rod: Rodada = { ferramentas: m.ferramentas, vagas: m.vagas, guarda, antes: m.antes };
-      if (!executar(rod, alvo).ok || executar(rod, obvio).ok) continue;
-      const sol = solucoes(rod);
-      if (sol.length > m.maxSol) continue;
-      return rod;
-    }
-  }
-  // (nunca deveria chegar aqui) uma ronda que sempre tem solução
-  return livre;
+  const boas = rondasBoas(n);
+  const respostas = [...new Set(boas.flatMap((b) => b.sol))].sort();
+  const alvo = respostas[Math.floor(r() * respostas.length)];
+  const com = boas.filter((b) => alvo !== undefined && b.sol.includes(alvo));
+  const escolhida = com[Math.floor(r() * com.length)];
+  const guarda = escolhida ? escolhida.guarda : Array.from({ length: m.vagas }, () => null);
+  return { ferramentas: m.ferramentas, vagas: m.vagas, guarda: [...guarda], antes: m.antes };
 }

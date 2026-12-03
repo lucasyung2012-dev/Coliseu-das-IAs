@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, novoJogo, passo, pende, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, comOctavius, novoJogo, passo, pende, pendencias, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -169,6 +169,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const r = ronda(j);
   const passosP = r === 'passos' ? (j.t - j.rondaEm) / AVISO_RONDA : r === 'luz' ? 1 : 0;
   const inclina = pende(j.pilha);
+  // o aviso de que vai desabar: o nível que já está aguentando peso quase na beirada range e racha
+  const perigo = pendencias(comOctavius(j.pilha));
+  const PERIGO = 0.62;
   const x = balanco(j);
   const mao = caixoteEm(j, x);
   const barulho = etapa === 'jogo' && j.avisos.some((a) => a.tipo === 'barulho' && j.t - a.t < 1.2);
@@ -182,7 +185,8 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const topoY = CHAO + n * H; // onde o Octavius pisa
   const octY = caindoAgora ? topoY - H + H * q + Math.sin(Math.PI * q) * H * 0.9 : topoY;
   // a câmera: o caixote na mão do Octavius fica sempre bem abaixo do letreiro de cima
-  const cam = Math.max(0, topoY + ALT_OCT + H - 76);
+  // (lá em cima a janela fica abaixo do letreiro do celular)
+  const cam = Math.max(0, topoY + ALT_OCT + H - 66);
   const janelaY = CHAO + (ALTURA + 1) * H + 8;
   const fimJogo = etapa === 'venceu';
 
@@ -271,7 +275,14 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   const y = nova ? CHAO + k * H + (ALT_OCT * 0.9) * (1 - q * q) : CHAO + k * H;
                   // o caixote novo cai de onde estavam as mãos e escorrega até onde parou (torre torta)
                   const cx = nova ? j.soltouDe + (c.x - j.soltouDe) * q * q : c.x;
-                  return <Peca key={k} c={c} className="absolute" style={{ left: `calc(${sx(cx)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }} />;
+                  const risco = Math.abs(perigo[k] ?? 0);
+                  const range = etapa === 'jogo' && !nova && risco > PERIGO;
+                  return (
+                    <div key={k} className="absolute" style={{ translate: range ? `${(Math.floor(j.t * 14) % 2 ? 1 : -1) * (risco > 0.85 ? 0.5 : 0.25)}cqh 0` : undefined, left: `calc(${sx(cx)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }}>
+                      <CaixotePx c={c} />
+                      {range && <Racha lado={Math.sign(perigo[k]!)} forte={risco > 0.85} t={j.t} />}
+                    </div>
+                  );
                 })}
                 {/* o Octavius em cima, balançando, com o próximo caixote seguro por cima da cabeça */}
                 {(etapa === 'jogo' || fimJogo) && (
@@ -318,7 +329,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             )}
             {barulho && <p className="pointer-events-none absolute inset-x-0 top-[30%] text-center font-pixel text-xs text-[#ff5a4a] [text-shadow:2px_2px_0_#000] sm:text-base">"QUE BARULHO É ESSE?!"</p>}
             {/* o medidor de equilíbrio (em pixel): para onde a torre pende */}
-            <div className="pointer-events-none absolute flex items-center gap-[1cqh] rounded bg-black/70 px-[1cqh] py-[0.6cqh]" style={{ left: '1.5cqw', top: 'max(15cqh, 3.2rem)', width: '36cqh' }}>
+            <div className={`pointer-events-none absolute flex items-center gap-[1cqh] rounded px-[1cqh] py-[0.6cqh] ${perigo.some((v) => Math.abs(v) > PERIGO) && Math.floor(j.t * 4) % 2 === 0 ? 'bg-[#6a1010]/85' : 'bg-black/70'}`} style={{ left: '1.5cqw', top: 'max(15cqh, 3.2rem)', width: '36cqh' }}>
               <Icone nome="balanca" className="w-[5cqh] min-w-4 shrink-0" />
               <div className="relative flex h-[3cqh] min-h-2.5 flex-1">
                 {Array.from({ length: 10 }, (_, k) => (
@@ -330,7 +341,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {fimJogo && <VitoriaTreino titulo="A JANELA!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
-                titulo={j.erro === 'barulho' ? 'O GUARDA OUVIU' : 'A TORRE DESABOU'}
+                titulo={j.erro === 'barulho' ? 'O GUARDA OUVIU' : j.erro === 'desabou' ? 'A TORRE DESABOU' : 'O CAIXOTE CAIU'}
                 linha={DICA[j.erro ?? 'fora']}
                 desenho={<DesenhoDica erro={j.erro ?? 'fora'} />}
                 onDeNovo={() => {
@@ -347,6 +358,34 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       </Palco>
       {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço (ou clique) solta o caixote</p>}
     </div>
+  );
+}
+
+/** A rachadura (pixel) no caixote que range: no lado para onde o peso empurra; pisca forte perto de ceder. */
+function Racha({ lado, forte, t }: { lado: number; forte: boolean; t: number }) {
+  const aceso = !forte || Math.floor(t * 6) % 2 === 0;
+  return (
+    <svg viewBox="0 0 14 9" preserveAspectRatio="none" className="pointer-events-none absolute inset-0 h-full w-full" shapeRendering="crispEdges" aria-hidden style={{ transform: lado < 0 ? 'scaleX(-1)' : undefined }}>
+      <rect x={0} y={0} width={14} height={9} fill="#ff3020" opacity={aceso ? (forte ? 0.38 : 0.2) : 0.08} />
+      {[
+        [13, 1],
+        [12, 2],
+        [11, 3],
+        [11, 4],
+        [10, 5],
+        [9, 6],
+        [10, 7],
+      ].map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill="#140a04" />
+      ))}
+      {forte && (
+        <>
+          <rect x={12} y={5} width={1} height={1} fill="#140a04" />
+          <rect x={13} y={6} width={1} height={1} fill="#140a04" />
+          <rect x={8} y={7} width={1} height={1} fill="#140a04" />
+        </>
+      )}
+    </svg>
   );
 }
 

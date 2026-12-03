@@ -283,7 +283,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa !== 'fim' && etapa !== 'antes' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
             {!toque && 'BONECOS NO ESCURO - '}FASE {j.fase + 1}/{FASES}

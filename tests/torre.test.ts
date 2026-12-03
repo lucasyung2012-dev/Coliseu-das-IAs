@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALTURA, DESLIZE, VIDAS, apoio, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pendencias, pousa, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, DESLIZE, VIDAS, apoio, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pende, pendencias, pousa, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 
 const DT = 1 / 60;
 
@@ -126,10 +126,45 @@ describe('A Torre de Caixotes', () => {
     const c = (x: number, quebra: -1 | 0 | 1 = 0): Caixote => ({ tipo: quebra ? 'quebrado' : 'normal', x, w: 1, peso: 1, quebra });
     expect(nivelQueCede([base, c(0.6), c(1.3)])).toBe(0);
     expect(nivelQueCede([base, c(0.6), c(0.2)])).toBe(-1);
-    // no quebrado, só a metade inteira aguenta: em cima do meio dele, desaba
-    expect(nivelQueCede([base, c(0, 1), c(0)])).toBe(1);
-    expect(nivelQueCede([base, c(0, 1), c(0.1)])).toBe(1);
+    // o quebrado aguenta o peso pelas paredes (só a tampa arrebentou): pesa como um caixote inteiro
     expect(nivelQueCede([base, c(0, 1), c(-0.25)])).toBe(-1);
+    expect(nivelQueCede([base, c(0, 1), c(0.6)])).toBe(1);
+  });
+
+  it('quem solta do lado alto da torre torta (regra simples de gente) ganha quase sempre', () => {
+    // regra de gente: mira na parte inteira do caixote de cima, puxando para o lado alto
+    // (contra o medidor) e um pouco mais para compensar o escorregão
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) {
+      let j = novoJogo(s * 104729);
+      let r = s * 7 + 3;
+      const sorte = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+      let alvoT = -1;
+      while (!j.fim && j.t < 400) {
+        let solta = false;
+        if (!j.caindo && j.t - j.soltouEm > 0.6) {
+          if (alvoT > 0 && j.t >= alvoT) {
+            solta = true;
+            alvoT = -1;
+          } else if (alvoT < 0 && ronda(j) === 'longe' && (j.rondaEm - j.t > 1.2 || j.rondaEm < j.t)) {
+            const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
+            const p = pende(j.pilha); // o que o medidor mostra
+            const alvo = Math.min(b - 0.05, Math.max(a + 0.05, (a + b) / 2 - p * (b - a) * 0.25)) - DESLIZE * p;
+            for (let k = 30; k < 240; k++) {
+              const x0 = balanco({ ...j, t: j.t + (k - 1) * DT });
+              const x1 = balanco({ ...j, t: j.t + k * DT });
+              if ((x0 - alvo) * (x1 - alvo) <= 0) {
+                alvoT = j.t + k * DT + (sorte() - 0.5) * 0.12; // erra o tempo em até 0,06 s
+                break;
+              }
+            }
+          }
+        }
+        j = passo(j, solta, DT);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(28);
   });
 
   it('soltar no quebrado, em cima da parte arrebentada, derruba o caixote', () => {

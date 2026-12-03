@@ -86,6 +86,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
+  (window as any).__mg = (f: (j: Jogo) => Jogo) => { jogoRef.current = f(jogoRef.current); }; // TEMP-HOOK
   const martelou = useRef(false);
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);
@@ -212,7 +213,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                         <span
                           key={b}
                           className="absolute inset-y-1 w-[2px]"
-                          style={{ left: `${((b + 0.5) / largura) * 100}%`, background: pisca ? '#9fe8a0' : naVez && esconde ? 'rgba(159,232,160,0.3)' : 'rgba(255,255,255,0.15)', width: pisca ? 6 : 2, transform: 'translateX(-50%)' }}
+                          style={{ left: `${((b + 0.5) / largura) * 100}%`, background: pisca ? '#9fe8a0' : naVez && esconde ? 'rgba(159,232,160,0.5)' : 'rgba(255,255,255,0.15)', width: pisca ? 6 : 2, transform: 'translateX(-50%)' }}
                         />
                       );
                     })}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DANO, NIVEIS, ONDAS, PREPARO, TIPOS, cruza, montarOnda, novoJogo, pEscudo, passo, viagem, type Jogo } from '@/game/historia/minigames/tribuna';
+import { DANO, NIVEIS, ONDAS, PREPARO, TIPOS, cruza, montarOnda, novoJogo, pEscudo, passo, viagem, type Jogo, culpado } from '@/game/historia/minigames/tribuna';
 
 const DT = 1 / 60;
 const cruzaV = (v: Jogo['voando'][number]) => v.t0 + TIPOS[v.tipo].dur * pEscudo(v.quem);
@@ -110,5 +110,11 @@ describe('O Escudo da Tribuna', () => {
     expect(j.y).toBe(NIVEIS[0]);
     for (let k = 0; k < 30; k++) j = passo(j, 2, DT);
     expect(j.y).toBeCloseTo(NIVEIS[2]!, 5);
+  });
+
+  it('a derrota conta o que mais passou (a causa de verdade)', () => {
+    const j = novoJogo(0, 1);
+    expect(culpado({ ...j, dano: { tomate: 3, pedra: 2, barril: 6, flecha: 0, tocha: 3 } })).toBe('barril');
+    expect(culpado({ ...j, dano: { tomate: 1, pedra: 0, barril: 0, flecha: 0, tocha: 6 } })).toBe('tocha');
   });
 });

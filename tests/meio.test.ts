@@ -10,6 +10,7 @@ import {
   disparoComAtraso,
   DERRUBA,
   type Onda,
+  VEL,
   disparoObvio,
   novoJogo,
   passo,
@@ -63,7 +64,74 @@ function planoPensado(o: Onda, r: () => number): { plano: Plano[]; alvo: number 
   return { plano: o.solucao, alvo: o.alvoCatapulta };
 }
 
+/**
+ * Gente de verdade, sem testar nada de cabeça: lê a mão (uma armadilha a menos? então a poça de óleo vai
+ * onde dois que caem no óleo se cruzam), põe o resto num ladrilho onde aquele boneco chega antes dos
+ * outros (o fantasma mostra) e toca a catapulta com até 0,25 s de erro.
+ */
+function planoDeGente(o: Onda, r: () => number): { plano: Plano[]; alvo: number | null } {
+  const chega = (b: Onda['bonecos'][0], k: number) => b.atraso + (k + 0.5) / VEL[b.tipo];
+  const kit = { ...o.kit };
+  const plano: Plano[] = [];
+  const livre = (c: { c: number; r: number }) => !plano.some((p) => p.c === c.c && p.r === c.r);
+  const cai = (b: Onda['bonecos'][0]) => b.tipo !== 'ligeiro' && plano.some((p) => p.tipo === 'oleo' && b.caminho.some((c) => c.c === p.c && c.r === p.r));
+  const total = Object.values(kit).reduce((a, b) => a + b, 0);
+  if (total < o.bonecos.length && kit.oleo > 0) {
+    const nl = o.bonecos.filter((b) => b.tipo !== 'ligeiro');
+    const cruz = nl.flatMap((a) => a.caminho.filter((c) => nl.some((b) => b !== a && b.caminho.some((d) => d.c === c.c && d.r === c.r))));
+    if (cruz.length) {
+      const c = cruz[Math.floor(r() * cruz.length)]!;
+      plano.push({ tipo: 'oleo', c: c.c, r: c.r });
+      kit.oleo--;
+    }
+  }
+  let alvo: number | null = null;
+  for (const b of [...o.bonecos].sort((a, c) => a.atraso - c.atraso)) {
+    if (cai(b)) continue;
+    const tipo = (['corda', 'oleo', 'rede', 'catapulta'] as Plano['tipo'][]).find((t) => kit[t] > 0 && DERRUBA[t].includes(b.tipo));
+    if (!tipo) continue;
+    const boas = b.caminho.filter((c, k) => livre(c) && !o.bonecos.some((x) => x !== b && x.caminho.some((d, kk) => d.c === c.c && d.r === c.r && chega(x, kk) < chega(b, k) + 0.3)));
+    const cel = boas.length ? boas[Math.floor(r() * boas.length)]! : b.caminho.find(livre);
+    if (!cel) continue;
+    kit[tipo]--;
+    plano.push({ tipo, c: cel.c, r: cel.r });
+    if (tipo === 'catapulta') alvo = b.id;
+  }
+  return { plano, alvo };
+}
+
 describe('O meio da muralha', () => {
+  it('gente de verdade (lê a mão e os fantasmas, erra a catapulta em até 0,25 s) ganha em até 3 tentativas', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) {
+      let semente = s * 613;
+      const r = () => (semente = (semente * 9301 + 49297) % 233280) / 233280;
+      let j = novoJogo(s * 7);
+      let tent = 0;
+      let onda = -1;
+      let alvo: number | null = null;
+      let atraso = 0;
+      for (let k = 0; k < 30 * 1500 && j.fim !== 'ganhou'; k++) {
+        if (j.fim === 'perdeu') {
+          if (++tent >= 3) break;
+          j = recomecarOnda(j, s * 50 + tent);
+          onda = -1;
+        }
+        if (j.fase === 'plano' && j.onda !== onda) {
+          onda = j.onda;
+          const p = planoDeGente(daOnda(j), r);
+          alvo = p.alvo;
+          atraso = (r() - 0.5) * 0.5;
+          for (const x of p.plano) j = colocar(j, x.tipo, x.c, x.r);
+          j = comecar(j);
+        }
+        j = passo(j, { disparar: disparoComAtraso(j, alvo, atraso) }, DT);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(32);
+  });
+
   it('um jogador de verdade (pensa nos caminhos, erra o tempo da catapulta em até 0,2 s) ganha quase sempre de primeira', () => {
     let ganhou = 0;
     for (let s = 1; s <= 30; s++) {

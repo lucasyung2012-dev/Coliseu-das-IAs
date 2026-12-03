@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { VOO, acesa, forcaDa, novoJogo, passo, rachando, telhados, type Falha, type Jogo } from '@/game/historia/minigames/saltos';
+import { LANTERNA_MAX, PARTES_1, VOO, acesa, forcaDa, novoJogo, passo, rachando, telhados, type Falha, type Jogo } from '@/game/historia/minigames/saltos';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -8,6 +8,7 @@ import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar } from './Controles';
+import { BotaoDeNovo } from './PixelTreino';
 
 /**
  * OS SALTOS DO HELIOS (refeito em 03/12/2026). De lado, a câmera anda junto. Segure (a força sobe e
@@ -119,7 +120,153 @@ const FALHA: Record<Falha, { titulo: string; dica: string }> = {
   passou: { titulo: 'LONGE DEMAIS!', dica: 'MENOS FORÇA' },
   visto: { titulo: 'O VIGIA VIU!', dica: 'ESPERE A LUZ APAGAR' },
   quebrou: { titulo: 'A TELHA QUEBROU!', dica: 'NA RACHADA, PULE LOGO' },
+  pego: { titulo: 'AS LANTERNAS PEGARAM!', dica: 'NÃO FIQUE PARADO' },
 };
+
+/** Um pseudo-sorteio fixo por telhado (o desenho de cada um não muda enquanto a câmera anda). */
+const dado = (k: number, n: number) => ((k * 7919 + n * 104729) % 97) / 97;
+
+/**
+ * Um telhado de Roma em pixel (1 unidade do jogo = 10 pixels do desenho): as telhas de barro com a
+ * cumeeira, a parede com fiadas de pedra e janelas (umas acesas, outras com veneziana), e por cima
+ * o que cada casa tem: chaminé soltando vapor, ânfora, vaso de planta, varal, pombo.
+ * `alt`: quanto da parede aparece (em unidades). `fragil`: telhas claras e soltas.
+ */
+function TelhadoPx({ k, w, alt, fragil, marco, t }: { k: number; w: number; alt: number; fragil: boolean; marco: boolean; t: number }) {
+  const W = Math.max(8, Math.round(w * 10));
+  const H = Math.max(10, Math.round(alt * 10));
+  const TOPO = 22; // espaço acima do telhado para a chaminé e as coisas
+  const chamine = !marco && W >= 14 && dado(k, 1) < 0.6;
+  const xc = Math.round(W * (0.55 + dado(k, 2) * 0.25));
+  const coisa = marco ? -1 : Math.floor(dado(k, 3) * 5); // 0 ânfora, 1 vaso, 2 pombo, 3 varal, 4 nada
+  const telha = fragil ? ['#e8d0a0', '#c8a878', '#6a5040'] : ['#c86a3a', '#a04a2a', '#7a3420'];
+  const janelas: { x: number; y: number; acesa: boolean; veneziana: boolean }[] = [];
+  for (let y = 7; y + 7 < H; y += 14)
+    for (let x = 3; x + 6 < W - 2; x += 10) if (dado(k * 13 + x, y) < 0.55) janelas.push({ x, y, acesa: dado(k + x, y + 3) < 0.45, veneziana: dado(k + y, x) < 0.3 });
+  return (
+    <svg viewBox={`0 ${-TOPO} ${W} ${H + TOPO}`} className="absolute left-0 w-full" style={{ top: `-${(TOPO / H) * 100}%`, height: `${((H + TOPO) / H) * 100}%` }} preserveAspectRatio="none" shapeRendering="crispEdges" aria-hidden>
+      {/* a parede: fiadas de pedra, a quina mais escura */}
+      <rect x="0" y="0" width={W} height={H} fill="#3a2a2a" />
+      {Array.from({ length: Math.floor(H / 6) }, (_, r) => (
+        <rect key={`f${r}`} x="0" y={5 + r * 6} width={W} height="1" fill="#2e2020" />
+      ))}
+      {Array.from({ length: Math.floor(H / 6) * 3 }, (_, r) => (
+        <rect key={`p${r}`} x={((r * 7 + (Math.floor(r / 3) % 2) * 4) % (W - 1)) + 0} y={Math.floor(r / 3) * 6} width="1" height="5" fill="#2e2020" />
+      ))}
+      <rect x="0" y="0" width="1" height={H} fill="#2a1c1c" />
+      <rect x={W - 1} y="0" width="1" height={H} fill="#4a3434" />
+      {/* as janelas */}
+      {janelas.map((q, n) => (
+        <g key={`j${n}`}>
+          <rect x={q.x - 1} y={q.y - 1} width="7" height="8" fill="#1a1010" />
+          <rect x={q.x} y={q.y} width="5" height="6" fill={q.acesa ? '#ffd07a' : '#141020'} />
+          {q.acesa && <rect x={q.x} y={q.y} width="5" height="2" fill="#ffe8a8" />}
+          {q.acesa && <rect x={q.x + 2} y={q.y} width="1" height="6" fill="#8a5a2a" />}
+          {q.veneziana && (
+            <>
+              <rect x={q.x - 3} y={q.y} width="2" height="6" fill="#4a6a3a" />
+              <rect x={q.x + 6} y={q.y} width="2" height="6" fill="#4a6a3a" />
+            </>
+          )}
+          <rect x={q.x - 1} y={q.y + 6} width="7" height="1" fill="#6a5040" />
+        </g>
+      ))}
+      {/* a chaminé, com o vapor subindo */}
+      {chamine && (
+        <g>
+          <rect x={xc} y={-13} width="5" height="11" fill="#5a4a48" />
+          <rect x={xc} y={-13} width="1" height="11" fill="#7a6a66" />
+          <rect x={xc - 1} y={-15} width="7" height="2" fill="#3a3030" />
+          <rect x={xc - 1} y={-9} width="7" height="1" fill="#3a3030" />
+          {[0, 1, 2].map((n) => {
+            const f = (t * 0.9 + n / 3 + dado(k, 4)) % 1;
+            return <rect key={n} x={xc + 1 + Math.round(Math.sin(f * 6 + n) * 1.5)} y={-17 - Math.round(f * 14)} width={2 + Math.round(f * 2)} height="2" fill="#b8b8c8" opacity={0.55 * (1 - f)} />;
+          })}
+        </g>
+      )}
+      {/* o que tem em cima */}
+      {coisa === 0 && (
+        <g transform={`translate(${Math.round(W * 0.2)} 0)`}>
+          <rect x="1" y="-8" width="3" height="1" fill="#6a3a1a" />
+          <rect x="0" y="-7" width="5" height="4" fill="#b8683a" />
+          <rect x="1" y="-6" width="3" height="1" fill="#e0a070" />
+        </g>
+      )}
+      {coisa === 1 && (
+        <g transform={`translate(${Math.round(W * 0.22)} 0)`}>
+          <rect x="1" y="-9" width="1" height="2" fill="#4a9a4a" />
+          <rect x="3" y="-10" width="1" height="3" fill="#5ab85a" />
+          <rect x="0" y="-8" width="2" height="1" fill="#3a8a3a" />
+          <rect x="0" y="-6" width="5" height="3" fill="#8a4a2a" />
+        </g>
+      )}
+      {coisa === 2 && (
+        <g transform={`translate(${Math.round(W * 0.3)} 0)`}>
+          {/* o pombo, dormindo no beiral */}
+          <rect x="0" y="-6" width="4" height="2" fill="#8a8aa0" />
+          <rect x="3" y="-7" width="2" height="2" fill="#a0a0b8" />
+          <rect x="5" y="-6" width="1" height="1" fill="#e0a040" />
+          <rect x="1" y="-4" width="1" height="1" fill="#e0a040" />
+        </g>
+      )}
+      {coisa === 3 && W >= 16 && (
+        <g>
+          {/* o varal: dois paus e a roupa */}
+          <rect x="2" y="-11" width="1" height="8" fill="#6a4426" />
+          <rect x={W - 3} y="-11" width="1" height="8" fill="#6a4426" />
+          <rect x="2" y="-11" width={W - 4} height="1" fill="#c8b8a0" opacity="0.6" />
+          <rect x={Math.round(W * 0.3)} y="-10" width="3" height="4" fill="#c83a3a" />
+          <rect x={Math.round(W * 0.55)} y="-10" width="4" height="3" fill="#e8e0c8" />
+        </g>
+      )}
+      {/* o ponto de volta: o estandarte da parte */}
+      {marco && (
+        <g>
+          <rect x="3" y="-20" width="1" height="18" fill="#c8962a" />
+          <rect x="4" y="-20" width="6" height="5" fill="#2a6ac8" />
+          <rect x="4" y="-16" width="6" height="1" fill="#ffe08a" />
+          <rect x="6" y="-19" width="2" height="2" fill="#ffe08a" />
+        </g>
+      )}
+      {/* as telhas de barro: a cumeeira, as canaletas, a sombra embaixo */}
+      <rect x="0" y="-4" width={W} height="4" fill={telha[1]} />
+      <rect x="0" y="-4" width={W} height="1" fill={telha[0]} />
+      {Array.from({ length: Math.ceil(W / 4) }, (_, n) => (
+        <rect key={`t${n}`} x={n * 4 + (fragil ? 0 : 1)} y="-3" width="1" height="3" fill={telha[2]} />
+      ))}
+      <rect x="0" y="0" width={W} height="1" fill="#1a0e0a" />
+    </svg>
+  );
+}
+
+/** Um guarda correndo com a lanterna (as lanternas que vêm atrás do Helios), em pixel. */
+function GuardaLanterna({ passo }: { passo: number }) {
+  const p = passo % 2;
+  return (
+    <svg viewBox="0 0 14 18" className="w-full overflow-visible" shapeRendering="crispEdges" aria-hidden>
+      {/* o brilho da lanterna, em degraus */}
+      <rect x="7" y="0" width="10" height="10" fill="#ffd07a" opacity="0.12" />
+      <rect x="9" y="2" width="6" height="6" fill="#ffd07a" opacity="0.22" />
+      {/* capacete e corpo */}
+      <rect x="3" y="1" width="5" height="2" fill="#8a8aa0" />
+      <rect x="2" y="2" width="1" height="1" fill="#c83a2a" />
+      <rect x="3" y="3" width="4" height="3" fill="#c89070" />
+      <rect x="6" y="4" width="1" height="1" fill="#1a1010" />
+      <rect x="2" y="6" width="6" height="6" fill="#7a2a2a" />
+      <rect x="2" y="9" width="6" height="1" fill="#3a2a1a" />
+      {/* o braço levantando a lanterna */}
+      <rect x="8" y="6" width="3" height="1" fill="#c89070" />
+      <rect x="11" y="3" width="1" height="3" fill="#3a3a3a" />
+      <rect x="10" y="4" width="3" height="3" fill="#ffd07a" />
+      <rect x="11" y="5" width="1" height="1" fill="#ffffff" />
+      {/* as pernas correndo */}
+      <rect x={p ? 2 : 4} y="12" width="2" height="5" fill="#3a2a2a" />
+      <rect x={p ? 6 : 4} y="12" width="2" height="5" fill="#2a1e1e" />
+      <rect x={p ? 1 : 4} y="17" width="3" height="1" fill="#1a1010" />
+      <rect x={p ? 6 : 5} y="17" width="3" height="1" fill="#1a1010" />
+    </svg>
+  );
+}
 
 /** A dica do fim: o que deu errado, desenhado. */
 function DicaFalha({ falha }: { falha: Falha }) {
@@ -140,6 +287,25 @@ function DicaFalha({ falha }: { falha: Falha }) {
       </svg>
     );
   }
+  if (falha === 'pego')
+    return (
+      <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
+        <rect x="0" y="12" width="40" height="4" fill="#a04a2a" />
+        {/* a lanterna e o guarda, atrás; o Helios correndo para a frente */}
+        <rect x="2" y="2" width="9" height="9" fill="#ffd07a" opacity="0.2" />
+        <rect x="5" y="5" width="3" height="3" fill="#ffd07a" />
+        <rect x="2" y="6" width="3" height="6" fill="#7a2a2a" />
+        <rect x="2" y="4" width="3" height="2" fill="#8a8aa0" />
+        <rect x="20" y="6" width="3" height="6" fill="#f4e2b4" />
+        <rect x="20" y="4" width="3" height="2" fill="#ffe08a" />
+        <g fill="#9fe8a0">
+          <rect x="26" y="8" width="7" height="2" />
+          <rect x="32" y="6" width="2" height="6" />
+          <rect x="34" y="7" width="1" height="4" />
+          <rect x="35" y="8" width="1" height="2" />
+        </g>
+      </svg>
+    );
   if (falha === 'visto')
     return (
       <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
@@ -176,28 +342,12 @@ function DicaFalha({ falha }: { falha: Falha }) {
   );
 }
 
-/** O TENTAR DE NOVO: com foco, mas ignora o clique nos primeiros 400 ms (a tecla que você segurava ao perder). */
-function BotaoDeNovo({ onClick }: { onClick: () => void }) {
-  const desde = useRef(performance.now());
-  return (
-    <button
-      type="button"
-      autoFocus
-      onClick={() => {
-        if (performance.now() - desde.current < 400) return;
-        onClick();
-      }}
-      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm"
-    >
-      TENTAR DE NOVO
-    </button>
-  );
-}
-
 export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; nivel?: number; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'chegou' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo(nivel));
   const jogoRef = useRef(jogo);
+  /** nível 1: o começo da parte mais longe que já alcançou (perdeu: volta para lá) */
+  const marco = useRef(0);
   const segura = useRef(false);
   const pausado = usePausado();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -253,9 +403,12 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
         if (av.tipo === 'caiu' || av.tipo === 'passou') tocar('falha');
         if (av.tipo === 'quebrou') tocar('quebra');
         if (av.tipo === 'visto') tocar('refuta');
+        if (av.tipo === 'pego') tocar('guarda');
+        if (av.tipo === 'parte') tocar('fase');
       }
       jogoRef.current = novo;
       setJogo(novo);
+      if (novo.nivel === 1) marco.current = Math.max(marco.current, ...PARTES_1.filter((p) => novo.telhado >= p));
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
         setEtapa('chegou');
@@ -425,16 +578,8 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 {pedra ? (
                   <PilarPedra inteiro={k === 0 || k === ts.length - 1} racha={t.fragil ? (k === j.telhado ? racha : null) : false} />
                 ) : (
-                  <div className={`absolute inset-0 bg-[#3a2a2a] ${t.fragil && k === j.telhado && racha !== null ? 'tremer' : ''}`}>
-                    <span
-                      className="absolute inset-x-[-4%] -top-2 h-3 bg-[#a04a2a] sm:h-4"
-                      style={{
-                        backgroundImage: `repeating-linear-gradient(90deg, ${t.fragil ? '#c8a878' : '#a04a2a'} 0 10px, ${t.fragil ? '#6a5040' : '#7a3420'} 10px 12px)`,
-                      }}
-                    />
-                    <span className="absolute inset-x-[-4%] -top-2 h-1" style={{ background: t.fragil ? '#e8d0a0' : '#c86a3a' }} />
-                    <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] bg-[#ffd07a]/40" />
-                    <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] border-2 border-[#2a1a1a]" />
+                  <div className={`absolute inset-0 ${t.fragil && k === j.telhado && racha !== null ? 'tremer' : ''}`}>
+                    <TelhadoPx k={k} w={t.w} alt={((100 - topoDe(t.y)) / 100) * (tela.h / u)} fragil={!!t.fragil} marco={nivel === 1 && PARTES_1.includes(k) && k > 0} t={j.t} />
                     {t.fragil && <Rachaduras racha={k === j.telhado ? racha : null} />}
                   </div>
                 )}
@@ -512,6 +657,52 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 </span>
               </div>
             )}
+            {/* as lanternas dos guardas, correndo atrás (fora da tela: o brilho na beirada) */}
+            {j.lanternas !== null &&
+              (() => {
+                const perto = j.x - j.lanternas;
+                const naTela = j.lanternas > camX - 0.6;
+                const chao = (x: number) => {
+                  const sob = ts.find((t) => x >= t.x && x <= t.x + t.w) ?? [...ts].reverse().find((t) => t.x <= x) ?? ts[0]!;
+                  return topoDe(sob.y);
+                };
+                return (
+                  <>
+                    {naTela &&
+                      [0, 0.9, 1.7].map((d, n) => (
+                        <div
+                          key={`g${n}`}
+                          className="absolute -translate-x-1/2 -translate-y-full"
+                          style={{
+                            left: px(j.lanternas! - d),
+                            top: `${chao(j.lanternas! - d) - (Math.floor(j.t * 8 + n) % 2) * 0.6}%`,
+                            width: `${(0.95 / VIS) * 100}%`,
+                            minWidth: '2rem',
+                            opacity: n ? 0.8 : 1,
+                          }}
+                          aria-hidden
+                        >
+                          <GuardaLanterna passo={Math.floor(j.t * 8 + n)} />
+                        </div>
+                      ))}
+                    {/* a beirada esquerda: o brilho das lanternas chegando (mais forte quanto mais perto) */}
+                    {jogando && (
+                      <div className="pointer-events-none absolute inset-y-0 left-0 flex w-[7%]" aria-hidden>
+                        {[0, 1, 2].map((n) => (
+                          <span
+                            key={n}
+                            className="h-full flex-1"
+                            style={{
+                              background: perto < 3 && Math.floor(j.t * 6) % 2 ? '#ff5a3a' : '#ffb84a',
+                              opacity: Math.max(0, (1 - perto / LANTERNA_MAX) * (0.42 - n * 0.13)),
+                            }}
+                          />
+                        ))}
+                      </div>
+                    )}
+                  </>
+                );
+              })()}
             {/* o Helios */}
             <div
               className="absolute -translate-x-1/2 -translate-y-full"
@@ -536,7 +727,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               {jogando && !j.pulo && !j.caindo && <BarraForca forca={forca} ultima={j.ultimaForca} />}
               {/* o que aconteceu, numa palavra, em cima da cabeça */}
               {(() => {
-                const f = recente('caiu', 1.4) ? 'caiu' : recente('passou', 1.4) ? 'passou' : recente('visto', 1.4) ? 'visto' : recente('quebrou', 1.4) ? 'quebrou' : null;
+                const f = recente('caiu', 1.4) ? 'caiu' : recente('passou', 1.4) ? 'passou' : recente('visto', 1.4) ? 'visto' : recente('quebrou', 1.4) ? 'quebrou' : recente('pego', 1.4) ? 'pego' : null;
                 const boa = !f && recente('pousou', 0.7);
                 if ((!f && !boa) || j.pulo) return null;
                 return (
@@ -545,7 +736,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                     style={{ color: boa ? '#9fe8a0' : '#ff8a6a' }}
                   >
                     {f === 'visto' && <Icone nome="olho" className="w-4" />}
-                    {boa ? 'BOA!' : f === 'caiu' ? 'CURTO!' : f === 'passou' ? 'LONGE!' : f === 'visto' ? 'VISTO!' : 'QUEBROU!'}
+                    {boa ? 'BOA!' : f === 'caiu' ? 'CURTO!' : f === 'passou' ? 'LONGE!' : f === 'visto' ? 'VISTO!' : f === 'pego' ? 'PEGO!' : 'QUEBROU!'}
                   </span>
                 );
               })()}
@@ -576,7 +767,8 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
                 <BotaoDeNovo
                   onClick={() => {
-                    const n = novoJogo(nivel);
+                    // volta do começo da parte que já alcançou
+                    const n = novoJogo(nivel, undefined, nivel === 1 ? marco.current : 0);
                     jogoRef.current = n;
                     segura.current = false;
                     setJogo(n);
