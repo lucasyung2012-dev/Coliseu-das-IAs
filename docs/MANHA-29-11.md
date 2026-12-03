@@ -682,3 +682,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Quanto mais perto do Brutus, mais rápido ele joga.
 - Levou: tropeça, perde um coração e volta uns passos. Botões: ABAIXAR (segure) à esquerda e PULAR à direita; teclado: setas ou espaço.
 - Nenhuma fala mudou.
+
+## Minigames, lote 4p: a Torre de Caixotes (Cap. 3 do Octavius, a cela)
+
+- Saiu o guindaste (numa cela não tem guindaste). O Octavius empilha caixotes de mingau até a janela, de pé em cima da pilha, balançando com o próximo caixote na cabeça. Toque (ou espaço) para soltar.
+- Pilha com peso de verdade: o peso de tudo que está em cima de um caixote tem que ficar em cima dele. Passou da beirada: a parte de cima desaba (perde um coração).
+- O OCTAVIUS TAMBÉM PESA: numa torre torta, o balanço dele lá em cima derruba tudo. O medidor de equilíbrio embaixo mostra para onde ela pende; soltar do outro lado endireita.
+- Caixotes diferentes: o grande (largo e pesado), o normal e o barrilzinho (estreito).
+- A RONDA: "PASSOS..." avisa, e a luz do guarda passa pela porta. Soltar caixote com a luz na porta faz barulho e custa um coração.
+- Nenhuma fala mudou.
