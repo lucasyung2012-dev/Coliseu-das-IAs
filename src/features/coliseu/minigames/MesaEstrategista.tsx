@@ -76,9 +76,9 @@ function Ficha({ f, className = '' }: { f: Ferramenta; className?: string }) {
 }
 
 /** A lanterna apagada (pequena): as vagas em que o carvão passa no escuro. */
-function LanternaApagada() {
+function LanternaApagada({ className = 'block h-full max-h-[0.8rem] w-auto' }: { className?: string }) {
   return (
-    <svg viewBox="0 0 5 7" className="block h-full max-h-[0.8rem] w-auto" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 5 7" className={className} shapeRendering="crispEdges" aria-hidden>
       <rect x={1} y={0} width={3} height={1} fill="#8a8a94" />
       <rect x={0} y={1} width={5} height={5} fill="#5a5a64" />
       <rect x={1} y={2} width={3} height={3} fill="#1a1a24" />
@@ -228,7 +228,7 @@ function EnsinoMesa({ onFechar }: { onFechar: () => void }) {
   );
   const vagaEscura = (dentro?: ReactNode) => (
     <span className="flex shrink-0 flex-col items-center justify-center border-2 border-[#8a5a2a] bg-[#1a2a4a]" style={{ ...tam(7.5), height: `calc(${u} * 7.5)` }}>
-      {dentro ?? <LanternaApagada />}
+      {dentro ?? ic(<LanternaApagada className="block w-full" />, 3.5)}
     </span>
   );
   const linha = (esq: ReactNode, dir: ReactNode, k: number) => (
@@ -241,7 +241,7 @@ function EnsinoMesa({ onFechar }: { onFechar: () => void }) {
     </div>
   );
   return (
-    <button type="button" onClick={onFechar} aria-label="Como ler o plano (toque para fechar)" className="absolute inset-[5%] z-[8] flex flex-col justify-around border-4 border-[#c8962a] bg-[#1e140c]/95 px-[3%] py-[2%] shadow-[0_4px_0_#000]">
+    <button type="button" onClick={onFechar} aria-label="Como ler o plano (toque para fechar)" className="absolute inset-[5%] z-[8] flex flex-col justify-around border-4 border-[#c8962a] bg-[#1e140c] px-[3%] py-[2%] shadow-[0_4px_0_#000]">
       <style>{'.ensino-pulso { animation: ensinoPulso 0.7s steps(1) infinite; } @keyframes ensinoPulso { 50% { outline: 2px solid #f2c14e; outline-offset: 1px; } }'}</style>
       {linha(
         <span className="flex items-center bg-[#8a1c24] px-[4px] py-[3px]" style={{ gap: `calc(${u} * 0.8)` }}>
@@ -277,7 +277,7 @@ function EnsinoMesa({ onFechar }: { onFechar: () => void }) {
       )}
       {linha(
         <span className="flex items-center bg-[#1a2a4a] px-[5px] py-[3px]" style={{ gap: `calc(${u} * 0.8)` }}>
-          <LanternaApagada />
+          {ic(<LanternaApagada className="block w-full" />, 3.5)}
           <Pips n={BALDE_DURA} cor="#bfe6ff" />
         </span>,
         <>
