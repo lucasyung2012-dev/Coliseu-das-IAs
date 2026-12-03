@@ -2413,6 +2413,12 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   /* Quem guarda o palco não pode prender ele (nem os botões que flutuam sobre ele) */
   .cena-jogo > * :has(.palco-historia) { position: static !important; z-index: auto !important; }
   .cena-jogo .palco-historia { position: fixed !important; inset: 0; z-index: 0 !important; width: 100% !important; height: 100% !important; max-width: none !important; aspect-ratio: auto !important; border: 0; border-radius: 0; box-shadow: none; }
+  /* (03/12/2026) No iPhone, a barra de cima (hora, bateria) e o recorte da câmera ficam POR CIMA da tela.
+     O palco começa abaixo deles (e longe do recorte, deitado): nada do jogo fica escondido ali. */
+  .cena-jogo .palco-historia {
+    top: env(safe-area-inset-top, 0px) !important; left: env(safe-area-inset-left, 0px) !important; right: env(safe-area-inset-right, 0px) !important;
+    width: auto !important; height: auto !important; bottom: 0 !important;
+  }
   .cena-jogo .palco-historia .linha-fala { bottom: calc(var(--folga-baixo, 0px) + max(0.6rem, env(safe-area-inset-bottom))); left: max(0.6rem, env(safe-area-inset-left)); right: max(0.6rem, env(safe-area-inset-right)); max-width: 46rem; margin-inline: auto; }
   /* Quando há botões embaixo da cena, a fala sobe para não ficar atrás deles */
   .cena-jogo > :has(> :is(.palco-historia, :has(.palco-historia)) ~ *) { --folga-baixo: 5rem; }
@@ -2443,6 +2449,14 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
    Em pé, o aviso de virar o celular também cobre a tela toda. */
 @media (hover: none) and (pointer: coarse) {
   .arena-acao { position: fixed !important; inset: 0; z-index: 41; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; border-radius: 0 !important; }
+}
+
+/* (03/12/2026) Nas telas que enchem tudo (mapas, luta de ação), o MENU e o minimapa descem para baixo da
+   barra do iPhone (hora, bateria) e saem de perto do recorte da câmera. */
+@media (hover: none) and (pointer: coarse) {
+  :is(.tela-jogo, .arena-acao) :is(.hud-menu, .hud-minimapa) { top: max(2.5%, calc(env(safe-area-inset-top, 0px) + 0.3rem)); }
+  :is(.tela-jogo, .arena-acao) .hud-menu:not([class*='left-[37%]']) { left: max(2%, calc(env(safe-area-inset-left, 0px) + 0.3rem)); }
+  :is(.tela-jogo, .arena-acao) .hud-minimapa { right: max(2%, calc(env(safe-area-inset-right, 0px) + 0.3rem)); }
 }
 
 /* Nos minigames o minimapa sai (ele cobria peças do jogo); o mapa continua no MENU. */

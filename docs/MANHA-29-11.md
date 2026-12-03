@@ -598,3 +598,9 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Quando um navio deles solta faísca, a bala vem em arco: segure ABAIXAR até ela passar. 4 batidas no casco: tenta de novo.
 - Navio pequeno afunda com 1 tiro; o grande (com 2 marquinhas vermelhas) com 2. Afunde 5.
 - Teclado: segure espaço (ou ↑) e solte para atirar; segure ↓ para abaixar. A fala do Octavius antes mudou (rascunho).
+
+## Correção: a parte de cima cortada no iPhone
+
+- No iPhone, a barra de cima (hora, bateria) e o recorte da câmera ficam por cima da tela. Nos minigames e nas cenas da história, o título e o começo do jogo ficavam escondidos ali.
+- Agora a cena da história (minigames, falas, filminhos) começa logo abaixo dessa barra, e longe do recorte quando o celular está deitado. Nos mapas e na luta de ação, o MENU e o minimapa descem para baixo da barra.
+- Vale para tudo de uma vez (um ajuste só, em src/styles/arcade.css).
