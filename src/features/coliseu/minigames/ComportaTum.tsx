@@ -1,14 +1,424 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
+import { FASES, VIDAS, altura, novoJogo, passo, veias, type Jogo } from '@/game/historia/minigames/comporta';
+import Icone from '@/ui/pixel/Icones';
+import { desbloquear } from '@/ui/som';
+import { tocar } from '@/ui/somHistoria';
+import { gradeGladiador } from '@/ui/pixel/sprites';
 import { Falas, Palco } from '../Cenas';
+import { usePausado } from '../Pausa';
+import { BotaoSegurar } from './Controles';
+import { DerrotaTreino, SpriteG, VitoriaTreino, gladiadorSemArma, paletaDe } from './PixelTreino';
 
-/** PROVISÓRIO: minigame novo em construção (03/12/2026). */
-export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'fim'>(antes?.length ? 'antes' : 'fim');
+/**
+ * A COMPORTA DO TUM (novo em 03/12/2026). No fundo do hipogeu, o coração de pedra bate; as veias da
+ * parede enchem de luz antes de cada TUM de verdade. O Octavius gira a manivela da comporta em cada
+ * TUM (toque), e não no eco das pedras do lado. O Cassius e o Helios olham (e torcem).
+ * Lógica em game/historia/minigames/comporta.ts.
+ *
+ * Um <svg> só, em pixels de arte: altura 180, largura acompanhando a tela. O chão fica acima da
+ * faixa do botão de toque.
+ */
+const VH = 180;
+const CHAO = 144;
+const OCT = gladiadorSemArma('chatgpt');
+const CAS = gradeGladiador('claude');
+const HEL = gradeGladiador('gemini');
+const PAL_OCT = paletaDe('chatgpt');
+const PAL_CAS = paletaDe('claude');
+const PAL_HEL = paletaDe('gemini');
+
+/** A proporção da caixa do jogo (ref de callback: a caixa só aparece no jogo). */
+function useTamanho() {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [ar, setAr] = useState(1.8);
+  useEffect(() => {
+    if (!el) return;
+    const medir = () => el.clientHeight > 0 && setAr(el.clientWidth / el.clientHeight);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, ar] as const;
+}
+
+// o coração de pedra (em grade de pixel): K contorno, P pedra, p sombra, R racha (acende), r racha apagada
+const CORACAO = [
+  '....KKKKK.....KKKKK....',
+  '..KKPPPPPKK.KKPPPPPKK..',
+  '.KPPPPPPPPPKPPPPPPPPPK.',
+  'KPPPpPPPPPPPPPPPPpPPPPK',
+  'KPPPPPRRPPPPPPPPRPPPPPK',
+  'KPPPPPPRRPPPPPPRRPPPPPK',
+  'KPPPPPPPRRPPPPRRPPPPPPK',
+  'KPPPPPPPPRRRRRRPPPPPPPK',
+  '.KPPPPPPPPPRRPPPPPPPPK.',
+  '..KPPPPPPPPRPPPPPPPPK..',
+  '...KPPPPPPPRRPPPPPPK...',
+  '....KPPPPPPPRPPPPPK....',
+  '.....KPPPPPPRPPPPK.....',
+  '......KPPPPPRPPPK......',
+  '.......KPPPPPPPK.......',
+  '........KPPPPPK........',
+  '.........KPPPK.........',
+  '..........KPK..........',
+  '...........K...........',
+];
+
+/** As veias da parede: caminhos em degraus (de fora até o coração). Cada uma é uma lista de pontos. */
+function caminhosVeias(cx: number, cy: number, W: number): [number, number][][] {
+  const passos = (pts: [number, number][]) => {
+    const out: [number, number][] = [];
+    for (let i = 0; i < pts.length - 1; i++) {
+      const [x0, y0] = pts[i]!;
+      const [x1, y1] = pts[i + 1]!;
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) / 2;
+      for (let k = 0; k < n; k++) out.push([Math.round((x0 + ((x1 - x0) * k) / n) / 2) * 2, Math.round((y0 + ((y1 - y0) * k) / n) / 2) * 2]);
+    }
+    return out;
+  };
+  return [
+    passos([[4, 30], [cx - 60, 36], [cx - 34, 50], [cx - 14, cy]]),
+    passos([[4, 110], [cx - 70, 100], [cx - 40, 80], [cx - 10, cy + 10]]),
+    passos([[W - 4, 26], [cx + 70, 30], [cx + 40, 46], [cx + 14, cy]]),
+    passos([[cx + 4, 0], [cx + 10, 14], [cx, cy - 18]]),
+    passos([[W - 4, 96], [cx + 80, 92], [cx + 44, 76], [cx + 10, cy + 10]]),
+  ];
+}
+
+/** A roda da manivela em pixel: aro, raios (quadradinhos ao longo do ângulo) e o cabo. */
+function Roda({ x, y, ang, travada, t }: { x: number; y: number; ang: number; travada: boolean; t: number }) {
+  const R = 15;
+  const out: ReactNode[] = [];
+  const tremor = travada ? (Math.floor(t * 30) % 2 ? 1 : -1) : 0;
+  for (let k = 0; k < 28; k++) {
+    const a = (k / 28) * Math.PI * 2;
+    out.push(<rect key={`a${k}`} x={Math.round(x + tremor + Math.cos(a) * R) - 1} y={Math.round(y + Math.sin(a) * R) - 1} width={3} height={3} fill={travada ? '#c83a2a' : '#6a5a4a'} />);
+  }
+  for (let s = 0; s < 4; s++) {
+    const a = ang + (s * Math.PI) / 2;
+    for (let d = 3; d < R; d += 2) out.push(<rect key={`r${s}-${d}`} x={Math.round(x + tremor + Math.cos(a) * d) - 1} y={Math.round(y + Math.sin(a) * d) - 1} width={2} height={2} fill="#8a7a62" />);
+  }
+  // o cabo, na ponta de um raio
+  const hx = Math.round(x + tremor + Math.cos(ang) * R);
+  const hy = Math.round(y + Math.sin(ang) * R);
   return (
-    <Palco lugar={lugar}>
-      {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('fim')} />}
-      {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
-    </Palco>
+    <g>
+      {out}
+      <rect x={x + tremor - 3} y={y - 3} width={6} height={6} fill="#3a2e22" />
+      <rect x={x + tremor - 1} y={y - 1} width={2} height={2} fill="#c8a868" />
+      <rect x={hx - 2} y={hy - 2} width={5} height={5} fill="#c8a868" />
+      <rect x={hx - 1} y={hy - 1} width={3} height={1} fill="#f2d898" />
+    </g>
+  );
+}
+
+export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
+  const jogoRef = useRef(jogo);
+  const girar = useRef(false);
+  const causa = useRef<'travou' | 'enchente'>('travou');
+  const pausado = usePausado();
+  const [caixa, ar] = useTamanho();
+  const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
+  useEffect(() => {
+    const baixo = (ev: KeyboardEvent) => {
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
+      if (ev.repeat || ![' ', 'arrowdown', 'arrowup', 's', 'j'].includes(ev.key.toLowerCase())) return;
+      ev.preventDefault();
+      desbloquear();
+      girar.current = true;
+    };
+    window.addEventListener('keydown', baixo);
+    return () => window.removeEventListener('keydown', baixo);
+  }, []);
+
+  useEffect(() => {
+    if (etapa !== 'jogo' || pausado) return;
+    let id = 0;
+    let t0 = performance.now();
+    let perdeuEm = 0;
+    const quadro = (agora: number) => {
+      const dt = Math.min(0.05, (agora - t0) / 1000);
+      t0 = agora;
+      if (perdeuEm) {
+        const extra = (agora - perdeuEm) / 1000;
+        setJogo({ ...jogoRef.current, t: jogoRef.current.t + extra });
+        if (extra > 0.8) {
+          setEtapa('perdeu');
+          return;
+        }
+        id = requestAnimationFrame(quadro);
+        return;
+      }
+      const velho = jogoRef.current;
+      const novo = passo(velho, girar.current, dt);
+      girar.current = false;
+      for (const av of novo.avisos) {
+        if (av.t <= velho.t) continue;
+        if (av.tipo === 'tum') tocar('tambor');
+        if (av.tipo === 'eco') tocar('remo');
+        if (av.tipo === 'girou') tocar('martelo');
+        if (av.tipo === 'fase') tocar('portao');
+        if (av.tipo === 'travou') {
+          tocar('quebra');
+          causa.current = 'travou';
+        }
+        if (av.tipo === 'enchente') {
+          tocar('onda');
+          causa.current = 'enchente';
+        }
+      }
+      jogoRef.current = novo;
+      setJogo(novo);
+      if (novo.fim === 'ganhou') {
+        tocar('fanfarra');
+        setEtapa('venceu');
+        return;
+      }
+      if (novo.fim === 'perdeu') {
+        tocar('derrota');
+        perdeuEm = agora;
+      }
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [etapa, pausado]);
+
+  const j = jogo;
+  const W = Math.round(VH * ar);
+  const v = veias(j);
+  const idade = (tipo: string) => {
+    const a = [...j.avisos].reverse().find((x) => x.tipo === tipo);
+    return a ? j.t - a.t : 99;
+  };
+  const tum = idade('tum');
+  const eco = idade('eco');
+  const girou = idade('girou');
+  const travou = idade('travou');
+  const enchente = idade('enchente');
+  const subindoFase = j.t < j.pausaAte && j.fase > 0;
+  const h = altura(j);
+  const fimJogo = etapa === 'venceu';
+  const morreu = etapa === 'perdeu';
+
+  // onde fica cada coisa (o iPad é mais estreito: tudo se aperta um pouco)
+  const cx = Math.round(W * 0.4);
+  const cy = 52;
+  const gateX = W - 64;
+  const rodaX = gateX - 30;
+  const octX = rodaX - 40;
+  const pulsa = tum < 0.25 ? 1 - tum / 0.25 : 0;
+  const esc = 2 + pulsa * 0.35 + (v.luz > 0.6 ? (v.luz - 0.6) * 0.3 : 0);
+  const tremor = v.treme && !v.apagada ? (Math.floor(j.t * 24) % 2 ? 1 : -1) : 0;
+  const corRacha = v.apagada ? '#3a3a40' : pulsa > 0 ? '#fff0a0' : v.treme ? (Math.floor(j.t * 10) % 2 ? '#ff2a2a' : '#5a1010') : v.luz > 0.05 ? '#ff7a3a' : '#5a2010';
+  const palCor = { K: '#140c10', P: v.apagada ? '#3a3a42' : pulsa > 0 ? '#9a4a3a' : '#6a3a34', p: '#4a2a26', R: corRacha };
+  // a roda gira um quarto de volta em cada TUM certo
+  const voltas = j.fase * 100 + j.progresso;
+  const ang = (voltas * Math.PI) / 2 + (girou < 0.2 ? -(1 - girou / 0.2) * (Math.PI / 2) : 0) - Math.PI / 2;
+  const travada = travou < 0.6;
+  const caminhos = caminhosVeias(cx, cy, W);
+  const gateTopo = 64;
+  const gateAlto = CHAO - gateTopo;
+  const abre = Math.round(h * (gateAlto - 10));
+
+  const tocarTela = (ev: React.PointerEvent) => {
+    if (etapa !== 'jogo') return;
+    ev.preventDefault();
+    desbloquear();
+    girar.current = true;
+  };
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          A COMPORTA - {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
+        </p>
+        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
+          {Array.from({ length: VIDAS }, (_, k) => (
+            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+            </span>
+          ))}
+        </span>
+      </div>
+      <Palco lugar={lugar} className={travou < 0.25 || enchente < 0.3 ? 'tremer' : ''}>
+        {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
+        {(etapa === 'jogo' || morreu || fimJogo) && (
+          <div ref={caixa} className="absolute inset-0 z-[5] touch-none overflow-hidden bg-black" style={{ containerType: 'size' }} onPointerDown={tocarTela}>
+            <svg viewBox={`0 0 ${W} ${VH}`} preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges" aria-hidden>
+              {/* a parede da câmara: blocos de pedra escura */}
+              <rect x={0} y={0} width={W} height={VH} fill="#16121a" />
+              {Array.from({ length: Math.ceil(CHAO / 14) }, (_, r) =>
+                Array.from({ length: Math.ceil(W / 24) + 1 }, (_, c) => (
+                  <rect key={`${r}-${c}`} x={c * 24 - (r % 2) * 12} y={r * 14} width={23} height={13} fill={(r * 7 + c * 3) % 5 === 0 ? '#221c26' : '#1c1820'} />
+                )),
+              )}
+              {/* as pedras do eco, nos dois lados: acendem azul no eco */}
+              {[10, W - 14].map((px, i) => (
+                <g key={i}>
+                  <rect x={px - 6} y={40} width={12} height={CHAO - 40} fill={eco < 0.3 ? '#3a5a8a' : '#2a2430'} />
+                  <rect x={px - 6} y={40} width={12} height={2} fill="#4a4250" />
+                  {eco < 0.3 &&
+                    [0, 1, 2].map((k) => {
+                      const d = 4 + eco * 60 + k * 6;
+                      return <rect key={k} x={px + (i ? -d : d) - 1} y={60 + k * 20} width={2} height={8} fill="#8ac8ff" opacity={1 - eco / 0.3} />;
+                    })}
+                </g>
+              ))}
+              {/* as veias: enchem de luz de fora para dentro, até o coração */}
+              {caminhos.map((cam, i) => {
+                const acesas = v.apagada ? 0 : Math.round(cam.length * v.luz);
+                return cam.map(([px, py], k) => {
+                  const acesa = pulsa > 0 || k < acesas;
+                  const cor = v.apagada ? '#2e2e34' : acesa ? (v.treme ? (Math.floor(j.t * 10 + k) % 2 ? '#ff3a2a' : '#7a1a10') : pulsa > 0 ? '#ffd07a' : '#ff6a3a') : '#3a1414';
+                  return <rect key={`${i}-${k}`} x={px} y={py} width={2} height={2} fill={cor} />;
+                });
+              })}
+              {/* o coração de pedra (pulsa no TUM, treme antes do tropeço, fica cinza quando vai faltar) */}
+              <g transform={`translate(${cx + tremor - (CORACAO[0]!.length * esc) / 2} ${cy - (CORACAO.length * esc) / 2})`}>
+                <SpriteG grade={CORACAO} paleta={palCor} x={0} y={0} escala={esc} />
+              </g>
+              {/* o anel de luz do TUM */}
+              {pulsa > 0 &&
+                Array.from({ length: 16 }, (_, k) => {
+                  const a = (k / 16) * Math.PI * 2;
+                  const d = 26 + (1 - pulsa) * 30;
+                  return <rect key={k} x={Math.round(cx + Math.cos(a) * d * 1.3)} y={Math.round(cy + Math.sin(a) * d)} width={3} height={3} fill="#ffb04a" opacity={pulsa} />;
+                })}
+              {/* o chão */}
+              <rect x={0} y={CHAO} width={W} height={VH - CHAO} fill="#2a2228" />
+              <rect x={0} y={CHAO} width={W} height={2} fill="#4a3e44" />
+              {Array.from({ length: Math.ceil(W / 18) }, (_, k) => (
+                <rect key={k} x={k * 18 + (k % 3) * 3} y={CHAO + 6 + (k % 2) * 6} width={6} height={1} fill="#1a1418" />
+              ))}
+              {/* a comporta: o arco de pedra, a água atrás e a grade de ferro subindo */}
+              <rect x={gateX - 8} y={gateTopo - 12} width={60} height={gateAlto + 12} fill="#3a3238" />
+              <rect x={gateX - 8} y={gateTopo - 12} width={60} height={3} fill="#5a4e54" />
+              <rect x={gateX} y={gateTopo} width={44} height={gateAlto} fill="#0a1a3a" />
+              {/* a água do outro lado, aparecendo por baixo da grade conforme ela sobe */}
+              {abre > 0 && (
+                <g>
+                  <rect x={gateX} y={CHAO - abre} width={44} height={abre} fill="#2a6a9a" />
+                  {Array.from({ length: 6 }, (_, k) => (
+                    <rect key={k} x={gateX + 2 + k * 7} y={CHAO - abre + ((j.t * 40 + k * 9) % Math.max(4, abre))} width={4} height={1} fill="#8ac8f0" />
+                  ))}
+                  {/* a água escorrendo pelo chão */}
+                  <rect x={gateX - 20 - abre * 0.6} y={CHAO} width={64 + abre * 0.6} height={3} fill="#2a6a9a" opacity={0.8} />
+                </g>
+              )}
+              <g transform={`translate(0 ${-abre})`}>
+                <rect x={gateX} y={gateTopo} width={44} height={gateAlto - 2} fill="#4a4a54" />
+                {Array.from({ length: 6 }, (_, k) => (
+                  <rect key={k} x={gateX + 3 + k * 7} y={gateTopo} width={3} height={gateAlto - 2} fill="#6a6a78" />
+                ))}
+                {[10, 40, 70].map((yy) => (
+                  <rect key={yy} x={gateX} y={gateTopo + yy} width={44} height={3} fill="#2a2a32" />
+                ))}
+                <rect x={gateX} y={gateTopo + gateAlto - 4} width={44} height={2} fill="#8a8a98" />
+              </g>
+              {/* o medidor da água: os três terços (marcas) e quanto já subiu */}
+              <rect x={gateX + 48} y={gateTopo} width={6} height={gateAlto} fill="#0a0a10" />
+              <rect x={gateX + 49} y={CHAO - Math.round(h * gateAlto)} width={4} height={Math.round(h * gateAlto)} fill="#4a9ad8" />
+              {[1, 2, 3].map((k) => (
+                <rect key={k} x={gateX + 46} y={CHAO - Math.round((k / 3) * gateAlto)} width={10} height={1} fill={h >= k / 3 - 0.001 ? '#9fe8a0' : '#f2c14e'} />
+              ))}
+              {/* a corrente da roda até a comporta */}
+              {Array.from({ length: 6 }, (_, k) => (
+                <rect key={k} x={rodaX + 4 + k * 4} y={110 - k * 7} width={2} height={3} fill="#8a8a98" />
+              ))}
+              {/* a roda da manivela, num poste */}
+              <rect x={rodaX - 2} y={110} width={4} height={CHAO - 110} fill="#4a3a2a" />
+              <Roda x={rodaX} y={110} ang={ang} travada={travada} t={j.t} />
+              {travada &&
+                Array.from({ length: 8 }, (_, k) => {
+                  const a = (k / 8) * Math.PI * 2;
+                  return <rect key={k} x={Math.round(rodaX + Math.cos(a) * (16 + travou * 40))} y={Math.round(110 + Math.sin(a) * (16 + travou * 40))} width={2} height={2} fill={k % 2 ? '#ff5a3a' : '#ffd04a'} opacity={1 - travou / 0.6} />;
+                })}
+              {/* o Octavius na manivela (dá o tranco no TUM) */}
+              <SpriteG grade={OCT} paleta={PAL_OCT} x={octX - 15 + (girou < 0.15 ? 2 : 0)} y={CHAO - 52 + (girou < 0.15 ? 1 : 0)} />
+              {/* o Cassius e o Helios olhando o coração */}
+              <SpriteG grade={CAS} paleta={PAL_CAS} x={Math.round(W * 0.06)} y={CHAO - 52 + (pulsa > 0.5 ? -1 : 0)} />
+              <SpriteG grade={HEL} paleta={PAL_HEL} x={Math.round(W * 0.06) + 34} y={CHAO - 52} />
+              {/* a enchente: a água passa por cima */}
+              {enchente < 0.6 && <rect x={0} y={CHAO - 20 + enchente * 30} width={W} height={40} fill="#2a6a9a" opacity={0.7 * (1 - enchente / 0.6)} />}
+              {/* subindo um terço: a comporta range e o TUM respira */}
+              {subindoFase && (
+                <g className="piscar">
+                  {[0, 1, 2].map((k) => (
+                    <rect key={k} x={gateX + 12 + k * 8} y={gateTopo - 22} width={4} height={6} fill="#9fe8a0" />
+                  ))}
+                  <rect x={gateX + 10} y={gateTopo - 16} width={24} height={2} fill="#9fe8a0" />
+                </g>
+              )}
+            </svg>
+            {fimJogo && <VitoriaTreino titulo="ABRIU!" onFim={() => setEtapa('fim')} />}
+            {morreu && (
+              <DerrotaTreino
+                titulo={causa.current === 'travou' ? 'A MANIVELA TRAVOU' : 'A ÁGUA VENCEU'}
+                linha={causa.current === 'travou' ? 'GIRE SÓ QUANDO AS VEIAS ACENDEREM.' : 'NÃO DEIXE O TUM PASSAR.'}
+                desenho={<DicaComporta />}
+                onDeNovo={() => {
+                  // volta do começo da parte em que estava (a comporta não desce o que subiu)
+                  const nj = novoJogo(undefined, j.fase);
+                  jogoRef.current = nj;
+                  setJogo(nj);
+                  setEtapa('jogo');
+                }}
+              />
+            )}
+          </div>
+        )}
+        {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
+      </Palco>
+      {etapa === 'jogo' && (
+        <div className="flex items-end justify-end gap-3">
+          <BotaoSegurar
+            aria="Girar"
+            onDown={() => (girar.current = true)}
+            className={`controle-toque relative flex select-none items-center justify-center gap-2 rounded-lg border-2 bg-black/55 px-5 font-pixel text-xs ${v.luz > 0.5 && !v.apagada ? 'border-[#ff7a3a] text-[#ff7a3a]' : 'border-[#f2c14e] text-[#f2c14e]'}`}
+            style={{ touchAction: 'none', minHeight: '4.5rem', minWidth: '8.5rem' }}
+          >
+            <Icone nome="engrenagem" className="w-5" /> GIRAR
+            {j.fase === 0 && j.progresso < 2 && (
+              <span className="piscar absolute -top-7 right-2 block w-7" aria-hidden>
+                <Icone nome="mao" className="w-full" />
+              </span>
+            )}
+          </BotaoSegurar>
+        </div>
+      )}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço (ou clique) gira a manivela no TUM</p>}
+    </div>
+  );
+}
+
+/** A dica da derrota: as veias acesas chegando no coração (gire) e o eco azul das pedras (não). */
+function DicaComporta() {
+  return (
+    <svg viewBox="0 0 96 40" className="h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={96} height={40} fill="#16121a" />
+      {Array.from({ length: 10 }, (_, k) => (
+        <rect key={k} x={4 + k * 2} y={8 + k} width={2} height={2} fill="#ff6a3a" />
+      ))}
+      {Array.from({ length: 10 }, (_, k) => (
+        <rect key={`b${k}`} x={44 - k * 2} y={30 - k} width={2} height={2} fill="#ff6a3a" />
+      ))}
+      <g transform="translate(14 8)">
+        <SpriteG grade={CORACAO} paleta={{ K: '#140c10', P: '#9a4a3a', p: '#4a2a26', R: '#fff0a0' }} x={0} y={0} escala={1.2} />
+      </g>
+      {[[48, 20], [50, 22], [52, 24], [54, 22], [56, 20], [58, 18], [60, 16]].map(([px, py]) => (
+        <rect key={`v${px}`} x={px} y={py} width={3} height={3} fill="#9fe8a0" />
+      ))}
+      {/* o eco azul: não */}
+      <rect x={70} y={6} width={10} height={30} fill="#3a5a8a" />
+      <rect x={84} y={14} width={2} height={8} fill="#8ac8ff" />
+      <rect x={66} y={18} width={22} height={3} fill="#ff5a4a" />
+    </svg>
   );
 }

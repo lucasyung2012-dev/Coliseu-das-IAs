@@ -1,17 +1,5 @@
-import { describe, expect, it } from "vitest";
-import {
-  CASCO,
-  ESTACOES,
-  novoJogo,
-  ondaAvisando,
-  passo,
-  PERTO,
-  vidaDoNo,
-  desfiando,
-  NO_DURA,
-  type Entrada,
-  type Jogo,
-} from "@/game/historia/minigames/tempestade";
+import { describe, expect, it } from 'vitest';
+import { CASCO, ESTACOES, novoJogo, ondaAvisando, passo, PERTO, vidaDoNo, desfiando, NO_DURA, type Entrada, type Jogo } from '@/game/historia/minigames/tempestade';
 
 const DT = 1 / 30;
 const SEMENTES = [1, 2, 3, 42, 777, 2024, 31337, 99999];
@@ -20,11 +8,7 @@ type Bot = (j: Jogo) => Entrada;
 const barrilVindo = (j: Jogo) =>
   j.barris.some((b) => {
     const d = Math.abs(b.x - j.x);
-    return (
-      Math.sign(j.x - b.x) === Math.sign(b.v) &&
-      Math.abs(b.v) > 4 &&
-      d < 3.4 + Math.abs(b.v) * 0.22
-    );
+    return Math.sign(j.x - b.x) === Math.sign(b.v) && Math.abs(b.v) > 4 && d < 3.4 + Math.abs(b.v) * 0.22;
   });
 function irAmarrar(j: Jogo, alvo: number | undefined, pular: boolean): Entrada {
   if (alvo === undefined)
@@ -41,10 +25,7 @@ function irAmarrar(j: Jogo, alvo: number | undefined, pular: boolean): Entrada {
     pular: pular && barrilVindo(j),
   };
 }
-const maisPerto = (j: Jogo, is: number[]) =>
-  [...is].sort(
-    (a, b) => Math.abs(ESTACOES[a]!.x - j.x) - Math.abs(ESTACOES[b]!.x - j.x),
-  )[0];
+const maisPerto = (j: Jogo, is: number[]) => [...is].sort((a, b) => Math.abs(ESTACOES[a]!.x - j.x) - Math.abs(ESTACOES[b]!.x - j.x))[0];
 
 /** Lê o aviso: amarra as cordas que a onda vai pegar (e que não vão se soltar antes), pula os barris. */
 const atento: Bot = (j) => {
@@ -61,9 +42,7 @@ const atento: Bot = (j) => {
 const guloso =
   (pula: boolean): Bot =>
   (j) => {
-    const soltas = [0, 1, 2, 3].filter(
-      (i) => vidaDoNo(j, i) === null || desfiando(j, i),
-    );
+    const soltas = [0, 1, 2, 3].filter((i) => vidaDoNo(j, i) === null || desfiando(j, i));
     return irAmarrar(j, maisPerto(j, soltas), pula);
   };
 
@@ -92,9 +71,7 @@ function humano(s: number) {
           return vv === null || (desfiando(j, i) && vv < lido.falta + 0.2);
         })
       : [];
-    const alvo = [...faltam].sort(
-      (a, b) => Math.abs(ESTACOES[a]!.x - j.x) - Math.abs(ESTACOES[b]!.x - j.x),
-    )[0];
+    const alvo = [...faltam].sort((a, b) => Math.abs(ESTACOES[a]!.x - j.x) - Math.abs(ESTACOES[b]!.x - j.x))[0];
     // barril: vê atrasado, pula se vem na direção (erra 10%)
     // barril: vê 0,5 s atrasado mas prevê o movimento; pula quando ele está quase chegando (com erro)
     let pular = false;
@@ -124,52 +101,43 @@ function humano(s: number) {
   }
   return j;
 }
-describe("A tempestade", () => {
-  it("um jogador atento (reação de 0,5 s, com erros) aguenta quase sempre", () => {
+describe('A tempestade', () => {
+  it('um jogador atento (reação de 0,5 s, com erros) aguenta quase sempre', () => {
     let v = 0;
-    for (let s = 1; s <= 40; s++) if (humano(s).fim === "aguentou") v++;
+    for (let s = 1; s <= 40; s++) if (humano(s).fim === 'aguentou') v++;
     expect(v).toBeGreaterThanOrEqual(32);
   });
-  it("quem lê o aviso, amarra as cordas certas e pula os barris aguenta todas as ondas", () => {
+  it('quem lê o aviso, amarra as cordas certas e pula os barris aguenta todas as ondas', () => {
     const fins = SEMENTES.map((s) => jogar(s, atento));
     // o bot não é perfeito nos barris: quase sempre aguenta, e com folga
-    expect(
-      fins.filter((j) => j.fim === "aguentou").length,
-    ).toBeGreaterThanOrEqual(SEMENTES.length - 1);
-    expect(fins.filter((j) => j.casco >= 2).length).toBeGreaterThanOrEqual(
-      SEMENTES.length - 2,
-    );
+    expect(fins.filter((j) => j.fim === 'aguentou').length).toBeGreaterThanOrEqual(SEMENTES.length - 1);
+    expect(fins.filter((j) => j.casco >= 2).length).toBeGreaterThanOrEqual(SEMENTES.length - 2);
   });
-  it("amarrar sempre a corda solta mais perto (sem ler o aviso, sem pular) afunda", () => {
-    const afundou = SEMENTES.filter(
-      (s) => jogar(s, guloso(false)).fim === "afundou",
-    ).length;
+  it('amarrar sempre a corda solta mais perto (sem ler o aviso, sem pular) afunda', () => {
+    const afundou = SEMENTES.filter((s) => jogar(s, guloso(false)).fim === 'afundou').length;
     expect(afundou).toBeGreaterThanOrEqual(SEMENTES.length - 1);
   });
-  it("mesmo pulando os barris, amarrar sem ler o aviso quase sempre afunda", () => {
-    const afundou = SEMENTES.filter(
-      (s) => jogar(s, guloso(true)).fim === "afundou",
-    ).length;
+  it('mesmo pulando os barris, amarrar sem ler o aviso quase sempre afunda', () => {
+    const afundou = SEMENTES.filter((s) => jogar(s, guloso(true)).fim === 'afundou').length;
     expect(afundou).toBeGreaterThanOrEqual(SEMENTES.length - 2);
   });
-  it("cada tentativa tem outras ondas", () => {
+  it('cada tentativa tem outras ondas', () => {
     expect(
       novoJogo(1)
         .ondas.map((o) => o.alvos.join())
-        .join("|"),
+        .join('|'),
     ).not.toBe(
       novoJogo(2)
         .ondas.map((o) => o.alvos.join())
-        .join("|"),
+        .join('|'),
     );
   });
-  it("sem amarrar nada, o navio afunda", () => {
+  it('sem amarrar nada, o navio afunda', () => {
     let j = novoJogo(5);
-    for (let k = 0; k < 30 * 90 && !j.fim; k++)
-      j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
-    expect(j.fim).toBe("afundou");
+    for (let k = 0; k < 30 * 90 && !j.fim; k++) j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
+    expect(j.fim).toBe('afundou');
   });
-  it("corda amarrada segura a onda e depois arrebenta", () => {
+  it('corda amarrada segura a onda e depois arrebenta', () => {
     let j: Jogo = novoJogo(6);
     const o = j.ondas[0]!;
     j = {
@@ -177,15 +145,13 @@ describe("A tempestade", () => {
       t: o.t - 1,
       nos: [0, 1, 2, 3].map((i) => (o.alvos.includes(i) ? o.t - 1 : null)),
     };
-    for (let k = 0; k < 30 * 1.2; k++)
-      j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
+    for (let k = 0; k < 30 * 1.2; k++) j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
     expect(j.casco).toBe(CASCO);
     for (const i of o.alvos) expect(j.nos[i]).toBe(null);
   });
-  it("o nó se solta sozinho depois de um tempo", () => {
+  it('o nó se solta sozinho depois de um tempo', () => {
     let j: Jogo = { ...novoJogo(7), nos: [0, null, null, null] };
-    for (let k = 0; k < 30 * (NO_DURA + 0.2); k++)
-      j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
+    for (let k = 0; k < 30 * (NO_DURA + 0.2); k++) j = passo(j, { andar: 0, amarrar: false, pular: false }, DT);
     expect(j.nos[0]).toBe(null);
   });
 });

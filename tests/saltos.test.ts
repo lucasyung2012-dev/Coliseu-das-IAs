@@ -1,5 +1,23 @@
 import { describe, expect, it } from 'vitest';
-import { ALCANCE_MAX, ALCANCE_MIN, CARGA, NUM_TELHADOS, VENTO_FORCA, VENTO_NIVEL1, VOO, acesa, alcance, forcaDa, gerarNivel, novoJogo, ondeCai, passo, pronto, telhados, type Jogo } from '@/game/historia/minigames/saltos';
+import {
+  ALCANCE_MAX,
+  ALCANCE_MIN,
+  CARGA,
+  NUM_TELHADOS,
+  VENTO_FORCA,
+  VENTO_NIVEL1,
+  VOO,
+  acesa,
+  alcance,
+  forcaDa,
+  gerarNivel,
+  novoJogo,
+  ondeCai,
+  passo,
+  pronto,
+  telhados,
+  type Jogo,
+} from '@/game/historia/minigames/saltos';
 
 const DT = 1 / 60;
 const SEMENTES = [1, 2, 3, 17, 99, 512, 2024, 31337];
@@ -105,7 +123,7 @@ describe('Os Saltos do Helios', () => {
     let ganhou = 0;
     for (let s = 1; s <= 40; s++) {
       let a = s * 17;
-      const r = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+      const r = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
       let j = novoJogo(1, s);
       let alvo = -1;
       let soltarEm = -1;

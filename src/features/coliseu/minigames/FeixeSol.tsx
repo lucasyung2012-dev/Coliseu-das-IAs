@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import { ehGiravel, FASES, girar, montarFase, tracar, type Montada } from '@/game/historia/minigames/espelhos';
 import Icone, { type NomeIcone } from '@/ui/pixel/Icones';
@@ -131,10 +131,85 @@ function SolPixel({ eclipse, t }: { eclipse: boolean; t: number }) {
   );
 }
 
+/**
+ * A boca da forja (o alvo do nível 1): um forno de tijolos com a chaminé. Apagada, a boca é preta
+ * e fria; acesa, o fogo sobe em pixels e a boca brilha.
+ */
+function ForjaPixel({ acesa, t }: { acesa: boolean; t: number }) {
+  const f = Math.floor(t * 6) % 2;
+  return (
+    <svg viewBox="0 0 12 12" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      {/* a chaminé */}
+      <rect x="4" y="0" width="4" height="2" fill="#4a3428" />
+      <rect x="4" y="0" width="4" height="1" fill="#6a4a38" />
+      {acesa && <rect x={f ? 5 : 6} y="-1" width="1" height="1" fill="#ffb020" />}
+      {/* o forno de tijolos */}
+      <rect x="1" y="2" width="10" height="10" fill="#2a1a12" />
+      <rect x="2" y="2" width="8" height="9" fill="#8a4a2a" />
+      {[
+        [2, 4, 3],
+        [6, 4, 4],
+        [2, 9, 2],
+        [8, 9, 2],
+      ].map(([x, y, w]) => (
+        <rect key={`${x}${y}`} x={x} y={y} width={w} height="1" fill="#6a3418" />
+      ))}
+      <rect x="2" y="2" width="8" height="1" fill="#b86a3a" />
+      {/* a boca em arco */}
+      <rect x="4" y="5" width="4" height="6" fill={acesa ? '#ff8a2a' : '#0a0606'} />
+      <rect x="3" y="6" width="6" height="5" fill={acesa ? '#ff8a2a' : '#0a0606'} />
+      {acesa ? (
+        <>
+          <rect x="3" y="9" width="6" height="2" fill="#ffd040" />
+          <rect x={f ? 4 : 5} y="7" width="1" height="2" fill="#ffd040" />
+          <rect x={f ? 6 : 7} y="6" width="1" height="3" fill="#ffd040" />
+          <rect x="5" y="9" width="2" height="1" fill="#fff6c8" />
+          <rect x={f ? 5 : 4} y={f ? 6 : 7} width="1" height="1" fill="#fff6c8" />
+        </>
+      ) : (
+        <>
+          <rect x="3" y="10" width="6" height="1" fill="#2a2420" />
+          <rect x="4" y="10" width="1" height="1" fill="#4a3a30" />
+          <rect x="7" y="10" width="1" height="1" fill="#4a3a30" />
+        </>
+      )}
+      <rect x="1" y="11" width="10" height="1" fill="#1a100a" />
+    </svg>
+  );
+}
+
+/** "O giro não volta": um solzinho apagado com um risco em pixels (vai nos botões de desfazer). */
+function SolGasto() {
+  return (
+    <svg viewBox="0 0 8 8" className="w-3.5 sm:w-4" shapeRendering="crispEdges" aria-hidden>
+      <rect x="2" y="2" width="4" height="4" fill="#6a5a3a" />
+      <rect x="3" y="0" width="2" height="1" fill="#6a5a3a" />
+      <rect x="3" y="7" width="2" height="1" fill="#6a5a3a" />
+      <rect x="0" y="3" width="1" height="2" fill="#6a5a3a" />
+      <rect x="7" y="3" width="1" height="2" fill="#6a5a3a" />
+      {[0, 1, 2, 3, 4, 5, 6, 7].map((k) => (
+        <rect key={k} x={k} y={k} width="1" height="1" fill="#ff5a4a" />
+      ))}
+    </svg>
+  );
+}
+
+/** O botão de tentar de novo só vale depois de um instante (a tecla que estava apertada, solta, não clica nele). */
+function useCarencia(ativo: boolean) {
+  const pronto = useRef(false);
+  useEffect(() => {
+    pronto.current = false;
+    if (!ativo) return;
+    const id = window.setTimeout(() => (pronto.current = true), 400);
+    return () => window.clearTimeout(id);
+  }, [ativo]);
+  return pronto;
+}
+
 /** Ícone de recomeçar: uma seta dando a volta inteira (em pixels). */
 function IconeRecomecar() {
   return (
-    <svg viewBox="0 0 14 14" className="mx-auto w-6" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 14 14" className="w-6" shapeRendering="crispEdges" aria-hidden>
       <g fill="#f4e2b4">
         <rect x="4" y="1" width="6" height="2" />
         <rect x="10" y="3" width="2" height="2" />
@@ -159,29 +234,21 @@ function Mini({ children, rotulo }: { children: ReactNode; rotulo: string }) {
   );
 }
 
-/** A dica do fim: o caminho da luz traçado antes (pontilhado) e o espelho já virado para ele. */
-function DicaPlanejar() {
+/** O que deu errado, desenhado: os giros (sóis) todos gastos e o alvo ainda apagado. */
+function DicaGiros({ limite, nivel, t }: { limite: number; nivel: number; t: number }) {
   return (
-    <svg viewBox="0 0 40 20" className="w-full" shapeRendering="crispEdges">
-      <rect x="0" y="0" width="40" height="20" fill="#2a2018" />
-      {/* o sol, o caminho pontilhado, o espelho já virado e o alvo */}
-      <rect x="1" y="11" width="4" height="4" fill="#ffd040" />
-      {[7, 11, 15].map((x) => (
-        <rect key={x} x={x} y="12" width="2" height="2" fill="#fff6c8" />
-      ))}
-      {[0, 1, 2, 3].map((k) => (
-        <rect key={k} x={19 + k} y={14 - k} width="1" height="2" fill="#e8b04a" />
-      ))}
-      {[4, 8].map((y) => (
-        <rect key={y} x="20" y={y} width="2" height="2" fill="#fff6c8" />
-      ))}
-      <rect x="18" y="0" width="6" height="3" fill="#ffe08a" />
-      <rect x="19" y="1" width="4" height="1" fill="#ff8a4a" />
-      {/* a mão esperando (pensa antes de tocar) */}
-      <rect x="31" y="9" width="5" height="6" fill="#f4e2b4" />
-      <rect x="32" y="5" width="2" height="4" fill="#f4e2b4" />
-      <rect x="30" y="15" width="7" height="2" fill="#c8962a" />
-    </svg>
+    <div className="flex flex-col items-center gap-[6%] rounded border-[3px] border-[#5a3a1a] bg-[#2a2018] p-[4%]">
+      <div className="flex flex-wrap items-center justify-center gap-[3%]">
+        {Array.from({ length: Math.min(limite, 12) }, (_, k) => (
+          <span key={k} className="w-[9%] min-w-4 opacity-30 grayscale">
+            <Icone nome="sol" className="w-full" />
+          </span>
+        ))}
+      </div>
+      <div className="w-[34%]" style={{ aspectRatio: '1' }}>
+        {nivel === 1 ? <ForjaPixel acesa={false} t={t} /> : <Icone nome={ALVO[nivel] ?? 'estrela'} className="w-full opacity-40 grayscale" />}
+      </div>
+    </div>
   );
 }
 
@@ -196,6 +263,7 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
   const [acendeu, setAcendeu] = useState(false);
   const [t, setT] = useState(0);
   const toqueTela = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+  const podeDeNovo = useCarencia(etapa === 'perdeu');
 
   const comecar = (idx: number) => {
     const m = montarFase(nivel, idx, Math.random() * 1e9);
@@ -280,7 +348,7 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]" title={titulo}>
             {fase.nome} - {n + 1}/{total}
@@ -289,7 +357,7 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
           <span className="inline-flex shrink-0 flex-wrap items-center justify-end gap-0.5" aria-label={`Giros: sobram ${Math.max(0, sobra)} de ${fase.limite}`}>
             {Array.from({ length: fase.limite }, (_, k) => (
               <span key={k} className={k < sobra ? '' : 'opacity-20 grayscale'}>
-                <Icone nome="sol" className="inline-block w-3 align-middle sm:w-3.5" />
+                <Icone nome="sol" className="inline-block w-4 align-middle sm:w-5" />
               </span>
             ))}
           </span>
@@ -324,7 +392,9 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
                   const sentido = hz ? Math.sign(x2 - x1) : Math.sign(y2 - y1);
                   return (
                     <g key={k}>
-                      {rect(6 * P, '#ffe08a', 0.3)}
+                      {/* a luz em degraus: borda laranja, meio amarelo, miolo quase branco (sem brilho borrado) */}
+                      {rect(6 * P, '#c86a10', 1)}
+                      {rect(4 * P, '#ffc040', 1)}
                       {rect(2 * P, '#fff6c8', 1)}
                       {Array.from({ length: passos }, (_, i) => {
                         const q = (i + ((t * 3) % 1)) / passos;
@@ -367,8 +437,16 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
                 [...l].map((c, x) =>
                   c === 'A' ? (
                     <div key={`a${x}-${y}`} className="absolute flex items-center justify-center" style={pos(x, y)}>
-                      <span className={`absolute inset-[10%] ${trajeto.acesos.has(`${x},${y}`) ? 'border-[3px] border-[#ffe08a] bg-[#ffe08a]/35' : 'border-2 border-black/60 bg-black/40'}`} />
-                      <Icone nome={icoAlvo} className={`relative w-[60%] ${trajeto.acesos.has(`${x},${y}`) ? 'respirar' : 'opacity-50 grayscale'}`} />
+                      {nivel === 1 ? (
+                        <div className="relative h-[92%] w-[92%]">
+                          <ForjaPixel acesa={trajeto.acesos.has(`${x},${y}`)} t={t} />
+                        </div>
+                      ) : (
+                        <>
+                          <span className={`absolute inset-[10%] ${trajeto.acesos.has(`${x},${y}`) ? 'border-[3px] border-[#ffe08a] bg-[#ffe08a]/35' : 'border-2 border-black/60 bg-black/40'}`} />
+                          <Icone nome={icoAlvo} className={`relative w-[60%] ${trajeto.acesos.has(`${x},${y}`) ? 'respirar' : 'opacity-50 grayscale'}`} />
+                        </>
+                      )}
                     </div>
                   ) : null,
                 ),
@@ -391,36 +469,48 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
                 )}
               {acendeu && (
                 <span className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap bg-black/85 px-4 py-2 font-pixel text-sm text-[#ffe08a] sm:text-lg">
-                  <Icone nome={icoAlvo} className="w-7 sm:w-9" />
+                  {nivel === 1 ? (
+                    <span className="block w-8 sm:w-11" style={{ aspectRatio: '1' }}>
+                      <ForjaPixel acesa t={t} />
+                    </span>
+                  ) : (
+                    <Icone nome={icoAlvo} className="w-7 sm:w-9" />
+                  )}
                   ACENDEU!
                   {toques <= fase.minimo && <Icone nome="trofeu" className="w-7 sm:w-9" />}
                 </span>
               )}
             </div>
             {/* os alvos acesos e as regras, em desenhos, só das peças que estão no tabuleiro */}
-            <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1" style={{ maxWidth: '8rem' }}>
+            <div className="absolute bottom-2 left-2 flex flex-col items-start gap-1" style={{ maxWidth: '6.6rem' }}>
               <Mini rotulo={`${trajeto.acesos.size} de ${trajeto.alvos} acesos`}>
-                {Array.from({ length: trajeto.alvos }, (_, k) => (
-                  <Icone key={k} nome={icoAlvo} className={`w-4 sm:w-5 lg:w-7 ${k < trajeto.acesos.size ? '' : 'opacity-40 grayscale'}`} />
-                ))}
+                {Array.from({ length: trajeto.alvos }, (_, k) =>
+                  nivel === 1 ? (
+                    <span key={k} className="block w-6 sm:w-7 lg:w-8" style={{ aspectRatio: '1' }}>
+                      <ForjaPixel acesa={k < trajeto.acesos.size} t={t} />
+                    </span>
+                  ) : (
+                    <Icone key={k} nome={icoAlvo} className={`w-6 sm:w-7 lg:w-8 ${k < trajeto.acesos.size ? '' : 'opacity-40 grayscale'}`} />
+                  ),
+                )}
               </Mini>
               <Mini rotulo="Toque no espelho para girar">
-                <Icone nome="mao" className="w-4 sm:w-5 lg:w-7" />
-                <svg viewBox="0 0 1 1" className="w-5 sm:w-6 lg:w-8" aria-hidden>
+                <Icone nome="mao" className="w-6 sm:w-7 lg:w-8" />
+                <svg viewBox="0 0 1 1" className="w-7 sm:w-8 lg:w-10" aria-hidden>
                   <Espelho x={0} y={0} c="/" peca={nivel === 3 ? 'escudo' : 'bronze'} />
                 </svg>
               </Mini>
               {temFixo && (
                 <Mini rotulo="Espelho parafusado: não gira">
-                  <svg viewBox="0 0 1 1" className="w-5 sm:w-6 lg:w-8" aria-hidden>
+                  <svg viewBox="0 0 1 1" className="w-7 sm:w-8 lg:w-10" aria-hidden>
                     <Espelho x={0} y={0} c="g" peca="fixo" />
                   </svg>
-                  <Icone nome="cadeado" className="w-4 sm:w-5 lg:w-7" />
+                  <Icone nome="cadeado" className="w-6 sm:w-7 lg:w-8" />
                 </Mini>
               )}
               {temCristal && (
                 <Mini rotulo="Cristal: divide a luz em duas">
-                  <svg viewBox="0 0 24 16" className="w-10 sm:w-12 lg:w-16" shapeRendering="crispEdges" aria-hidden>
+                  <svg viewBox="0 0 24 16" className="w-12 sm:w-14 lg:w-16" shapeRendering="crispEdges" aria-hidden>
                     <rect x="0" y="11" width="24" height="2" fill="#ffe08a" />
                     <rect x="7" y="0" width="2" height="12" fill="#ffe08a" />
                     <rect x="6" y="9" width="4" height="6" fill="#5ab0e0" />
@@ -430,20 +520,21 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
               )}
             </div>
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0c0806] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a] sm:text-base">{nivel === 3 ? 'O SOL SUMIU!' : 'O SOL PASSOU!'}</p>
-                <div className="w-40 sm:w-52" aria-hidden>
-                  <DicaPlanejar />
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3%] bg-[#0c0806] p-3 text-center">
+                <p className="font-pixel text-sm text-[#ffb84a] sm:text-2xl">{nivel === 3 ? 'O SOL SUMIU!' : 'OS GIROS ACABARAM!'}</p>
+                <div style={{ width: 'min(40%, 26rem)' }} aria-hidden>
+                  <DicaGiros limite={fase.limite} nivel={nivel} t={t} />
                 </div>
-                <p className="font-pixel text-[9px] text-white/80 sm:text-[10px]">PLANEJE O CAMINHO ANTES DE GIRAR</p>
+                <p className="font-pixel text-[10px] text-white/85 sm:text-base">{nivel === 1 ? 'A FORJA NÃO ACENDEU: PLANEJE O CAMINHO ANTES DE GIRAR' : 'PLANEJE O CAMINHO ANTES DE GIRAR'}</p>
                 <button
                   type="button"
                   autoFocus
                   onClick={() => {
+                    if (!podeDeNovo.current) return;
                     comecar(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
+                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-8 sm:py-4 sm:text-base"
                 >
                   TENTAR DE NOVO
                 </button>
@@ -454,24 +545,32 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
       {jogando && (
-        <div className="flex justify-end gap-2">
+        <div className={toqueTela ? 'flex flex-col items-end gap-1.5' : 'flex justify-end gap-2'}>
           <button
             type="button"
             onClick={desfazer}
             disabled={!historia.length}
-            className="controle-toque flex min-h-[3.4rem] min-w-[3.6rem] items-center justify-center rounded-lg border-2 border-[#c8962a] bg-black/60 px-3 py-2 disabled:opacity-40"
-            aria-label="Desfazer o último giro"
+            className="controle-toque flex min-h-[3.2rem] min-w-[5.6rem] flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/60 px-2 py-1 disabled:opacity-40"
+            aria-label="Desfazer o último giro (o giro gasto não volta)"
           >
-            <Icone nome="voltar" className="w-6" />
+            <span className="flex items-center gap-1.5">
+              <Icone nome="voltar" className="w-6" />
+              <SolGasto />
+            </span>
+            <span className="font-pixel text-[9px] text-[#f4e2b4] sm:text-[10px]">DESFAZER</span>
           </button>
           <button
             type="button"
             onClick={recomecar}
             disabled={!historia.length}
-            className="controle-toque flex min-h-[3.4rem] min-w-[3.6rem] items-center justify-center rounded-lg border-2 border-[#8a5a2a] bg-black/60 px-3 py-2 disabled:opacity-40"
-            aria-label="Desfazer tudo"
+            className="controle-toque flex min-h-[3.2rem] min-w-[5.6rem] flex-col items-center justify-center gap-1 rounded-lg border-2 border-[#8a5a2a] bg-black/60 px-2 py-1 disabled:opacity-40"
+            aria-label="Desfazer tudo (os giros gastos não voltam)"
           >
-            <IconeRecomecar />
+            <span className="flex items-center gap-1.5">
+              <IconeRecomecar />
+              <SolGasto />
+            </span>
+            <span className="font-pixel text-[9px] text-[#f4e2b4] sm:text-[10px]">TUDO</span>
           </button>
         </div>
       )}

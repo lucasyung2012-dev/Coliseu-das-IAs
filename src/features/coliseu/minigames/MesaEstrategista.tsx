@@ -2,6 +2,8 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import {
   ALVO,
+  apagadasEm,
+  BALDE_DURA,
   executar,
   guardaEm,
   HORA_INICIO,
@@ -22,6 +24,8 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
+import { BrilhoPx } from './PixelTreino';
+import { PortoNoite } from './Manivela';
 
 /**
  * A MESA DO ESTRATEGISTA (refeito em 03/12/2026, rodada 2): o mapa do porto aberto na mesa e,
@@ -33,9 +37,66 @@ import { usePausado } from '../Pausa';
  */
 
 const ICONE: Record<Ferramenta, NomeIcone> = { chave: 'chave', gota: 'gota', saco: 'saco', ave: 'ave', barril: 'barril', corrente: 'corrente', corda: 'corda' };
-const NOME: Record<Ferramenta, string> = { chave: 'Chave', gota: 'Balde', saco: 'Saco de carvão', ave: 'A Bússola', barril: 'Barril', corrente: 'Baixar a corrente', corda: 'Corda no leme' };
+const NOME: Record<Ferramenta, string> = { chave: 'Chave', gota: 'Balde de água', saco: 'Saco de carvão', ave: 'A Bússola (a gaivota)', barril: 'Barril', corrente: 'Baixar a corrente', corda: 'Corda no leme' };
 const ICONE_LUGAR: Record<Ponto, NomeIcone> = { deposito: 'caixote', lanternas: 'lanterna', esperanca: 'barco', guincho: 'engrenagem', navio: 'navio' };
 const PASSO_MS = 950;
+
+/** O balde de água (apaga as lanternas): madeira, aro de ferro, alça e a água em cima. */
+function BaldePx({ className }: { className?: string }) {
+  return (
+    <svg viewBox="0 0 14 14" className={className} shapeRendering="crispEdges" aria-hidden>
+      <rect x={3} y={0} width={8} height={1} fill="#3a3a44" />
+      <rect x={2} y={1} width={1} height={3} fill="#3a3a44" />
+      <rect x={11} y={1} width={1} height={3} fill="#3a3a44" />
+      <rect x={1} y={4} width={12} height={2} fill="#5ab4e8" />
+      <rect x={3} y={4} width={3} height={1} fill="#bfe6ff" />
+      <rect x={1} y={5} width={12} height={8} fill="#8a5a2a" />
+      <rect x={2} y={13} width={10} height={1} fill="#5a3418" />
+      <rect x={1} y={6} width={12} height={1} fill="#4a4a54" />
+      <rect x={1} y={11} width={12} height={1} fill="#4a4a54" />
+      <rect x={4} y={7} width={1} height={4} fill="#6a4020" />
+      <rect x={8} y={7} width={1} height={4} fill="#6a4020" />
+      <rect x={0} y={5} width={1} height={7} fill="#5a3418" />
+      <rect x={13} y={5} width={1} height={7} fill="#5a3418" />
+    </svg>
+  );
+}
+
+/** O desenho de cada ficha: o balde é um balde, a Bússola é a gaivota do Octavius. */
+function Ficha({ f, className = '' }: { f: Ferramenta; className?: string }) {
+  if (f === 'gota') return <BaldePx className={`block ${className}`} />;
+  if (f === 'ave')
+    return (
+      <span className={`block ${className}`}>
+        <Retrato quem="gaivota" />
+      </span>
+    );
+  return <Icone nome={ICONE[f]} className={className} />;
+}
+
+/** A lanterna apagada (pequena): as vagas em que o carvão passa no escuro. */
+function LanternaApagada() {
+  return (
+    <svg viewBox="0 0 5 7" className="block h-full max-h-[0.8rem] w-auto" shapeRendering="crispEdges" aria-hidden>
+      <rect x={1} y={0} width={3} height={1} fill="#8a8a94" />
+      <rect x={0} y={1} width={5} height={5} fill="#5a5a64" />
+      <rect x={1} y={2} width={3} height={3} fill="#1a1a24" />
+      <rect x={1} y={6} width={3} height={1} fill="#5a5a64" />
+    </svg>
+  );
+}
+
+/** "Precisa antes": uma setinha de pixel apontando para trás (para as fichas que vêm antes). */
+function SetaAntes() {
+  return (
+    <svg viewBox="0 0 7 5" className="block w-[0.7rem] sm:w-[0.9rem]" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={2} width={1} height={1} fill="#f2c14e" />
+      <rect x={1} y={1} width={1} height={3} fill="#f2c14e" />
+      <rect x={2} y={0} width={1} height={5} fill="#f2c14e" />
+      <rect x={3} y={2} width={4} height={1} fill="#f2c14e" />
+    </svg>
+  );
+}
 
 /** O que já está feito no mapa (fica desenhado). */
 type Feito = Ferramenta;
@@ -118,35 +179,55 @@ function Pips({ n, cor = '#5a3418' }: { n: number; cor?: string }) {
   );
 }
 
-/** O desenho da falha: quem pegou ou o que faltou. */
-function DesenhoFalha({ p }: { p: Passo }) {
-  const ic = (nome: NomeIcone, extra = '') => (
-    <span className={`block w-10 sm:w-14 ${extra}`}>
-      <Icone nome={nome} className="w-full" />
+/** O desenho da falha: quem pegou ou o que faltou (cresce com a tela: `tam` px por figura). */
+function DesenhoFalha({ p, falta, tam }: { p: Passo; falta?: Ferramenta; tam: number }) {
+  const caixa = (no: ReactNode, k: string, op = 1) => (
+    <span key={k} className="block" style={{ width: tam, opacity: op }}>
+      {no}
     </span>
   );
+  const ic = (nome: NomeIcone, op = 1) => caixa(<Icone nome={nome} className="w-full" />, nome, op);
   const alvo = ALVO[p.f];
-  if (p.falha === 'guarda')
-    return (
-      <span className="flex items-end gap-3">
-        <span className="block w-10 sm:w-14">
-          <Retrato quem="guarda" espelhar />
-        </span>
-        {ic('olho')}
-        {alvo && ic(ICONE_LUGAR[alvo])}
-      </span>
-    );
-  if (p.falha === 'trancado') return <span className="flex items-end gap-3">{ic('cadeado')}{ic('saco')}</span>;
-  if (p.falha === 'luz') return <span className="flex items-end gap-3">{ic('lanterna')}{ic('saco')}</span>;
-  if (p.f === 'corrente') return <span className="flex items-end gap-3">{ic('navio')}{ic('corda', 'opacity-40')}</span>;
-  return <span className="flex items-end gap-3">{ic('ave')}{ic('saco', 'opacity-40')}</span>;
+  let pecas: ReactNode[];
+  if (p.falha === 'guarda') pecas = [caixa(<Retrato quem="guarda" espelhar />, 'g'), ic('olho'), ...(alvo ? [ic(ICONE_LUGAR[alvo])] : [])];
+  else if (p.falha === 'trancado') pecas = [ic('cadeado'), caixa(<Ficha f={p.f} className="w-full" />, 'f')];
+  else if (p.falha === 'luz') pecas = [ic('lanterna'), caixa(<Ficha f={p.f} className="w-full" />, 'f'), caixa(<BaldePx className="block w-full" />, 'b', 0.35)];
+  else if (p.f === 'corrente') pecas = [ic('navio'), caixa(<Ficha f="corda" className="w-full" />, 'c', 0.35)];
+  else pecas = [...(falta ? [caixa(<Ficha f={falta} className="w-full" />, 'falta', 0.35)] : []), caixa(<Ficha f={p.f} className="w-full" />, 'f')];
+  return (
+    <span className="flex items-end" style={{ gap: tam * 0.3 }}>
+      {pecas}
+    </span>
+  );
 }
-const TITULO_FALHA: Record<Falha, string> = { guarda: 'O GUARDA VIU!', trancado: 'TRANCADO!', luz: 'AS LANTERNAS!', cedo: 'CEDO DEMAIS!' };
+const TITULO_FALHA: Record<Falha, string> = { guarda: 'O GUARDA VIU!', trancado: 'TRANCADO!', luz: 'AS LANTERNAS ESTAVAM ACESAS!', cedo: 'CEDO DEMAIS!' };
+
+/** TENTAR DE NOVO: com o foco, mas ignora o clique dos primeiros 400 ms e o soltar da tecla que já
+ *  estava presa (o espaço segurado, ao soltar, "clicaria" o botão com foco). */
+function BotaoDeNovo({ onClick, rotulo }: { onClick: () => void; rotulo: string }) {
+  const t0 = useRef(performance.now());
+  const presa = useRef(false);
+  return (
+    <button
+      type="button"
+      autoFocus
+      onKeyDown={(ev) => (presa.current = ev.repeat)}
+      onClick={(ev) => {
+        if (performance.now() - t0.current < 400) return;
+        if (ev.detail === 0 && presa.current) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:text-[13px]"
+    >
+      {rotulo}
+    </button>
+  );
+}
 
 export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [n, setN] = useState(0);
-  const [rodada, setRodada] = useState<Rodada>(() => montarRodada(0));
+  const [n, setN] = useState(2);
+  const [rodada, setRodada] = useState<Rodada>(() => montarRodada(2));
   const [hora, setHora] = useState(HORA_INICIO);
   const [plano, setPlano] = useState<Plano>(() => Array.from({ length: rodada.vagas }, () => null));
   const [cursor, setCursor] = useState(0);
@@ -161,10 +242,15 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   // celular deitado (bem mais largo que alto): o mapa à esquerda e o painel do plano à direita
   const raizRef = useRef<HTMLDivElement>(null);
   const [lado, setLado] = useState(false);
+  const [altoRaiz, setAltoRaiz] = useState(400);
   useEffect(() => {
     const el = raizRef.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
-    const medir = () => el.clientWidth > 0 && setLado(el.clientWidth / Math.max(1, el.clientHeight) > 1.85);
+    const medir = () => {
+      if (el.clientWidth <= 0) return;
+      setLado(el.clientWidth / Math.max(1, el.clientHeight) > 1.85);
+      setAltoRaiz(el.clientHeight);
+    };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
@@ -264,7 +350,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   }, [resultado, pausado]);
   useEffect(() => {
     if (etapa !== 'venceu' || pausado) return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    const id = window.setTimeout(() => setEtapa('fim'), 1400);
     return () => window.clearTimeout(id);
   }, [etapa, pausado]);
 
@@ -312,6 +398,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
           O PLANO DA NOITE - {n + 1}/{PARTES}
@@ -321,7 +408,10 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
           {relogio}
         </span>
       </div>
+      )}
       <Palco lugar={lugar}>
+        {/* o porto é à noite (21h): o mesmo cais noturno do guincho, com a corrente ainda fechando o porto */}
+        {lugar.startsWith('porto') && (etapa === 'antes' || etapa === 'fim') && <PortoNoite prog={0} afunda={0} t={0} />}
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'venceu') && (
           <div ref={raizRef} className={`absolute inset-0 z-[5] flex gap-1.5 bg-[#2a1a10] p-1.5 pt-10 sm:gap-2 sm:p-2 sm:pt-11 ${lado ? 'flex-row' : 'flex-col'}`} style={{ backgroundImage: 'repeating-linear-gradient(90deg, #2a1a10 0 22px, #301e12 22px 44px)' }}>
@@ -345,7 +435,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                     const mesmos = plano.slice(0, v).filter((g) => g && ALVO[g] === alvo).length;
                     return (
                       <span key={f} className={`pointer-events-none absolute flex -translate-x-1/2 flex-col items-center gap-[2px] border-2 bg-[#f4e2b4] p-[2px] ${v === cursor ? 'border-[#c8962a]' : 'border-[#5a3418]'}`} style={{ left: `${LUGARES[alvo].x + 8 + mesmos * 7}%`, top: `${LUGARES[alvo].y - 17}%`, width: '5.5%' }} aria-hidden>
-                        <Icone nome={ICONE[f]} className="w-full" />
+                        <Ficha f={f} className="w-full" />
                         <Pips n={v + 1} />
                       </span>
                     );
@@ -362,6 +452,12 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                         </span>
                       );
                     })}
+                {/* a Bússola voando até o Esperança com o recado */}
+                {exec && passoAgora?.f === 'ave' && (
+                  <span className="pointer-events-none absolute z-[5] w-[7%] -translate-x-1/2 -translate-y-1/2 animate-bounce" style={{ left: `${LUGARES.esperanca.x + 4}%`, top: `${LUGARES.esperanca.y - 22}%` }} aria-hidden>
+                    <Retrato quem="gaivota" />
+                  </span>
+                )}
                 {/* o barril rolando atrás do guarda */}
                 {exec && passoAgora?.f === 'barril' && (
                   <span className="pointer-events-none absolute z-[4] w-[5%] -translate-x-1/2 -translate-y-1/2 transition-all duration-700" style={{ left: `${posGuarda.x - 4}%`, top: `${posGuarda.y + 4}%` }} aria-hidden>
@@ -381,45 +477,56 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                   </div>
                 </div>
 
-                {resultado === 'parte' && (
-                  <div className="absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-black/40" aria-live="polite">
-                    <span className="respirar block w-16 sm:w-24">
-                      <Icone nome="check" className="w-full" />
-                    </span>
-                    <p className="font-pixel text-sm text-[#7aff8a] sm:text-lg">{n + 1 < PARTES ? 'FUNCIONOU!' : 'O PLANO ESTÁ PRONTO!'}</p>
-                  </div>
-                )}
-                {etapa === 'venceu' && (
-                  <div className="absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-black/40" aria-live="polite">
-                    <span className="respirar block w-16 sm:w-24">
-                      <Icone nome="trofeu" className="w-full" />
-                    </span>
-                    <p className="font-pixel text-sm text-[#7aff8a] sm:text-lg">O PLANO ESTÁ PRONTO!</p>
-                  </div>
-                )}
-                {(resultado === 'falhou' || resultado === 'meia-noite') && falhou && (
-                  <div className="absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-[#140c08] p-3 text-center">
-                    <p className="font-pixel text-sm text-[#ff7a6a] sm:text-lg">{resultado === 'meia-noite' ? 'MEIA-NOITE!' : falhou.falha === 'cedo' && falhou.f === 'corrente' ? 'O NAVIO SAIU ATRÁS!' : TITULO_FALHA[falhou.falha!]}</p>
-                    {resultado === 'meia-noite' ? (
-                      <span className="flex items-end gap-3">
-                        <span className="block w-10 sm:w-14">
-                          <Icone nome="lua" className="w-full" />
-                        </span>
-                        <span className="block w-10 opacity-50 sm:w-14">
-                          <Icone nome="barco" className="w-full" />
-                        </span>
+                {resultado === 'parte' && n + 1 < PARTES && (
+                  <div className="pointer-events-none absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-black/35" aria-live="polite">
+                    {[
+                      [20, 24, 0],
+                      [78, 20, 1],
+                      [30, 72, 2],
+                      [70, 70, 3],
+                    ].map(([x, y, k]) => (
+                      <span key={k} className="surgir absolute block w-[4%]" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k! * 100}ms` }}>
+                        <BrilhoPx cor={k! % 2 ? '#ffffff' : '#7aff8a'} className="pulos-vitoria w-full" />
                       </span>
-                    ) : (
-                      <DesenhoFalha p={falhou} />
-                    )}
-                    <p className="flex items-center gap-1 font-pixel text-[10px] text-[#f4e2b4] sm:text-xs">
-                      <Icone nome="lua" className="w-4" />
-                      {relogio}
+                    ))}
+                    <p className="surgir rounded bg-black/75 px-3 py-1.5 font-pixel text-sm text-[#7aff8a] sm:text-xl" style={{ textShadow: '2px 2px 0 #000' }}>
+                      FUNCIONOU!
                     </p>
-                    <button type="button" autoFocus onClick={resultado === 'meia-noite' ? recomecarNoite : arrumar} className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent sm:text-xs">
-                      {resultado === 'meia-noite' ? 'TENTAR DE NOVO' : 'ARRUMAR O PLANO'}
-                    </button>
                   </div>
+                )}
+                {(etapa === 'venceu' || (resultado === 'parte' && n + 1 >= PARTES)) && (
+                  <>
+                    {/* a Bússola cruza o mapa levando o plano ao Marco */}
+                    <style>{'@keyframes voarMesa { from { left: -10%; top: 30%; } 50% { top: 12%; } to { left: 100%; top: 26%; } }'}</style>
+                    <span className="pointer-events-none absolute z-[7] block w-[9%]" style={{ top: '18%', left: '-10%', animation: 'voarMesa 2.6s steps(26) forwards' }} aria-hidden>
+                      <Retrato quem="gaivota" />
+                    </span>
+                    <div className="pointer-events-none absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-black/30" aria-live="polite">
+                      {[
+                        [14, 14, 0],
+                        [84, 12, 1],
+                        [22, 78, 2],
+                        [78, 76, 3],
+                        [50, 8, 4],
+                        [8, 50, 5],
+                        [92, 48, 6],
+                      ].map(([x, y, k]) => (
+                        <span key={k} className="surgir absolute block w-[4.5%]" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k! * 90}ms` }}>
+                          <BrilhoPx cor={k! % 2 ? '#ffffff' : '#f2c14e'} className="pulos-vitoria w-full" />
+                        </span>
+                      ))}
+                      <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-base text-[#f2c14e] sm:text-3xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                        O PLANO ESTÁ PRONTO!
+                      </p>
+                      <span className="surgir flex items-center gap-1 rounded bg-black/70 px-2 py-1" style={{ animationDelay: '300ms' }}>
+                        {(['chave', 'gota', 'saco', 'ave', 'barril', 'corda', 'corrente'] as Ferramenta[]).map((f) => (
+                          <span key={f} className="block w-6 sm:w-10">
+                            <Ficha f={f} className="w-full" />
+                          </span>
+                        ))}
+                      </span>
+                    </div>
+                  </>
                 )}
               </div>
             </div>
@@ -437,11 +544,15 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                       type="button"
                       onClick={() => tocarVaga(v)}
                       disabled={travado}
-                      aria-label={`Vaga ${v + 1}${f ? `: ${NOME[f]}` : ' vazia'}${g ? `; o guarda vai estar em ${g}` : '; o guarda longe'}`}
+                      aria-label={`Vaga ${v + 1}${f ? `: ${NOME[f]}` : ' vazia'}${g ? `; o guarda vai estar em ${g}` : '; o guarda longe'}${apagadasEm(plano, v) ? '; lanternas apagadas' : ''}`}
                       aria-pressed={v === cursor}
-                      className={`flex w-[3.1rem] flex-col items-center justify-between border-2 p-[3px] sm:w-[4.6rem] lg:w-[5.4rem] ${ruim ? 'border-[#ff5a4a] bg-[#3a1010]' : rodando ? 'border-[#7aff8a] bg-[#1a3a20]' : v === cursor && !exec ? 'border-[#f2c14e] bg-[#f4e2b4]/25' : 'border-[#8a5a2a] bg-[#2a1a10]'}`}
+                      className={`flex flex-col items-center justify-between border-2 p-[3px] ${lado ? 'w-[3.4rem]' : 'w-[3.1rem] sm:w-[4.6rem] lg:w-[5.4rem]'} ${ruim ? 'border-[#ff5a4a] bg-[#3a1010]' : rodando ? 'border-[#7aff8a] bg-[#1a3a20]' : v === cursor && !exec ? 'border-[#f2c14e] bg-[#f4e2b4]/25' : 'border-[#8a5a2a] bg-[#2a1a10]'}`}
                     >
-                      <span className={`flex aspect-square w-[78%] items-center justify-center ${f ? 'bg-[#f4e2b4]' : 'border-2 border-dashed border-[#8a5a2a]'}`}>{f && <Icone nome={ICONE[f]} className="w-[80%]" />}</span>
+                      {/* as vagas com as lanternas apagadas (depois do balde): o carvão vai numa delas */}
+                      <span className={`mb-[2px] flex h-[0.7rem] w-full items-center justify-center gap-[2px] sm:h-[0.95rem] ${apagadasEm(plano, v) ? 'bg-[#1a2a4a]' : ''}`} aria-hidden>
+                        {apagadasEm(plano, v) && <LanternaApagada />}
+                      </span>
+                      <span className={`flex aspect-square w-[78%] items-center justify-center ${f ? 'bg-[#f4e2b4]' : 'border-2 border-dashed border-[#8a5a2a]'}`}>{f && <Ficha f={f} className="w-[80%]" />}</span>
                       {/* onde o guarda vai estar nesta vaga */}
                       <span className="mt-[3px] flex w-full items-center justify-center gap-[2px] bg-[#8a1c24]/70 py-[2px]">
                         <Icone nome="olho" className="w-[34%]" />
@@ -458,10 +569,27 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                     type="button"
                     onClick={() => pegar(f)}
                     disabled={travado}
-                    aria-label={NOME[f]}
-                    className={`relative flex w-[3.1rem] items-center justify-center border-2 ${lado ? 'h-[3.1rem]' : ''} sm:w-[4.6rem] lg:w-[5.4rem] ${naLinha.has(f) ? 'border-[#5a3418] bg-black/30 opacity-40' : 'border-[#c8962a] bg-[#2a1a10]'}`}
+                    aria-label={`${NOME[f]}${(rodada.antes[f] ?? []).length ? `; precisa antes: ${(rodada.antes[f] ?? []).map((x) => NOME[x]).join(', ')}` : ''}${f === 'gota' ? `; apaga as lanternas por ${BALDE_DURA} vagas` : ''}`}
+                    className={`relative flex flex-col items-center justify-center gap-[2px] border-2 py-[3px] ${lado ? 'min-h-[3.1rem] w-[3.4rem]' : 'w-[3.1rem] sm:w-[4.6rem] lg:w-[5.4rem]'} ${naLinha.has(f) ? 'border-[#5a3418] bg-black/30 opacity-40' : 'border-[#c8962a] bg-[#2a1a10]'}`}
                   >
-                    <Icone nome={ICONE[f]} className="w-[62%]" />
+                    <Ficha f={f} className="w-[56%]" />
+                    {/* o que ela precisa antes (desenhado: nada se aprende só errando) */}
+                    {(rodada.antes[f] ?? []).length > 0 && (
+                      <span className="flex items-center gap-[2px] bg-black/50 px-[2px] py-[1px]" aria-hidden>
+                        <SetaAntes />
+                        {(rodada.antes[f] ?? []).map((x) => (
+                          <span key={x} className="block w-[0.8rem] sm:w-[1.1rem]">
+                            <Ficha f={x} className="w-full" />
+                          </span>
+                        ))}
+                      </span>
+                    )}
+                    {f === 'gota' && (
+                      <span className="flex items-center gap-[2px] bg-[#1a2a4a] px-[3px] py-[2px]" aria-hidden>
+                        <LanternaApagada />
+                        <Pips n={BALDE_DURA} cor="#bfe6ff" />
+                      </span>
+                    )}
                     {!toque && <span className="absolute left-1 top-0.5 font-pixel text-[9px] text-[#c8962a]">{k + 1}</span>}
                   </button>
                 ))}
@@ -475,6 +603,28 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                 EXECUTAR
               </button>
             </div>
+            {(resultado === 'falhou' || resultado === 'meia-noite') && falhou && (
+              <div className="absolute inset-0 z-[20] flex flex-col items-center justify-center gap-[3cqh] bg-[#140c08] p-3 text-center" style={{ containerType: 'size' }}>
+                <p className="font-pixel text-sm text-[#ff7a6a] sm:text-xl">{resultado === 'meia-noite' ? 'MEIA-NOITE!' : falhou.falha === 'cedo' && falhou.f === 'corrente' ? 'O NAVIO SAIU ATRÁS!' : TITULO_FALHA[falhou.falha!]}</p>
+                {resultado === 'meia-noite' ? (
+                  <span className="flex items-end" style={{ gap: altoRaiz * 0.05 }}>
+                    <span className="block" style={{ width: altoRaiz * 0.16 }}>
+                      <Icone nome="lua" className="w-full" />
+                    </span>
+                    <span className="block opacity-50" style={{ width: altoRaiz * 0.2 }}>
+                      <Icone nome="barco" className="w-full" />
+                    </span>
+                  </span>
+                ) : (
+                  <DesenhoFalha p={falhou} falta={(rodada.antes[falhou.f] ?? []).find((x) => { const i = plano.indexOf(x); return i < 0 || i > falhou.vaga; })} tam={Math.max(36, altoRaiz * 0.16)} />
+                )}
+                <p className="flex items-center gap-1 font-pixel text-[10px] text-[#f4e2b4] sm:text-sm">
+                  <Icone nome="lua" className="w-4 sm:w-6" />
+                  {relogio}
+                </p>
+                <BotaoDeNovo onClick={resultado === 'meia-noite' ? recomecarNoite : arrumar} rotulo={resultado === 'meia-noite' ? 'TENTAR DE NOVO' : 'ARRUMAR O PLANO'} />
+              </div>
+            )}
           </div>
         )}
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}

@@ -68,13 +68,19 @@ describe('Portas da Sibila', () => {
     const b = novoJogo(2);
     expect(a.enigmas).not.toEqual(b.enigmas);
     // a mesma porta, embaralhada de novo depois de perder, não fica com as certas nos mesmos lugares sempre
-    const lugares = new Set(SEMENTES.map((s) => tentarDeNovo(a, s).portas[0]!.cartas.map((c) => (c.certa ? 1 : 0)).join('')));
+    const lugares = new Set(
+      SEMENTES.map((s) =>
+        tentarDeNovo(a, s)
+          .portas[0]!.cartas.map((c) => (c.certa ? 1 : 0))
+          .join(''),
+      ),
+    );
     expect(lugares.size).toBeGreaterThan(3);
   });
 
   it('tocar a esmo (ou sempre a primeira carta) não passa', () => {
     let seed = 7;
-    const rnd = () => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+    const rnd = () => (seed = (seed * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff;
     let ganhou = 0;
     for (let tentativa = 0; tentativa < 200; tentativa++) {
       let j = novoJogo(tentativa + 1);
@@ -107,7 +113,10 @@ describe('Portas da Sibila', () => {
 
   it('uma certa só não abre a porta', () => {
     let j = novoJogo(4);
-    j = tocarCarta(j, portaDe(j).cartas.findIndex((c) => c.certa));
+    j = tocarCarta(
+      j,
+      portaDe(j).cartas.findIndex((c) => c.certa),
+    );
     expect(j.abrindo).toBe(0);
     for (let k = 0; k < 10; k++) j = passo(j, 0.1);
     expect(j.porta).toBe(0);
@@ -124,7 +133,10 @@ describe('Portas da Sibila', () => {
 
   it('se a vela apagar, perdeu; tentar de novo volta para a mesma porta trancada', () => {
     let j = novoJogo(4);
-    j = tocarCarta(j, portaDe(j).cartas.findIndex((c) => c.certa));
+    j = tocarCarta(
+      j,
+      portaDe(j).cartas.findIndex((c) => c.certa),
+    );
     let apagou = false;
     for (let k = 0; k < 100 && !apagou; k++) {
       j = passo(j, 0.5);
@@ -143,7 +155,7 @@ describe('Portas da Sibila', () => {
     let ganhou = 0;
     for (let s = 1; s <= 40; s++) {
       let a = s * 31;
-      const r = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+      const r = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
       let j = novoJogo(s);
       let tentativas = 1;
       let espera = 0;

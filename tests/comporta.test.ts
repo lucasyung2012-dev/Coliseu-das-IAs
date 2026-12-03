@@ -32,6 +32,7 @@ function humano(semente: number) {
   const acaso = () => (x = (x * 9301 + 49297) % 233280) / 233280;
   const ruido = () => (acaso() + acaso() + acaso() - 1.5) * 0.08; // ~ +-0.07 s
   let plano: { em: number; vaga: number } | null = null;
+  let feita = -1; // a vaga do compasso que já foi decidida
   let ultEco = -1;
   return (j: Jogo) => {
     if (j.t < j.pausaAte) {
@@ -55,17 +56,13 @@ function humano(semente: number) {
     const antes = j.batidas.filter((b) => b.tipo !== 'eco' && b.t < u.t - 0.01).pop();
     const iv = antes ? u.vaga - antes.vaga : 1;
     const vaga = u.vaga + iv;
-    // o que as veias mostravam meio segundo atrás
+    if (Math.abs(vaga - feita) < 0.05) return false;
+    // as veias, olhadas meio segundo depois da última batida
     if (j.t < u.t + 0.5) return false;
-    const v = veias({ batidas: j.batidas, t: j.t - 0.0 });
-    if (v.apagada) {
-      plano = { em: Infinity, vaga };
-      plano = null;
-      // não gira; espera a próxima batida passar
-      return false;
-    }
-    const em = (v.treme ? vaga + iv * 0.4 : vaga) - 0.03 + ruido();
-    plano = { em, vaga };
+    feita = vaga;
+    const v = veias(j);
+    if (v.apagada) return false; // o coração segura: não gira
+    plano = { em: (v.treme ? vaga + iv * 0.4 : vaga) - 0.03 + ruido(), vaga };
     return false;
   };
 }

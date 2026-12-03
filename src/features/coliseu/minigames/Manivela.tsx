@@ -205,7 +205,7 @@ function luaPx(cx: number, cy: number, r: number) {
  * porto com os braseiros e a CORRENTE do porto entre elas. A corrente afunda na água conforme o guincho
  * gira (`prog`), e na vitória (`afunda`) some de vez, com respingos.
  */
-function PortoNoite({ prog, afunda, t }: { prog: number; afunda: number; t: number }) {
+export function PortoNoite({ prog, afunda, t }: { prog: number; afunda: number; t: number }) {
   const [ref, tam] = useTamanho<HTMLDivElement>();
   const u = Math.max(2, Math.round(tam.h / 150));
   const W = Math.ceil(tam.w / u);

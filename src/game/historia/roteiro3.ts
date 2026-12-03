@@ -860,7 +860,7 @@ export const CAP4_HELIOS: Capitulo = {
       lugar: 'aqueduto',
       desafio: 'pedras-aqueduto',
       nivel: 3,
-      antes: [{ quem: 'helios', texto: 'Segura, sente o vão, solta. O céu está olhando.' }],
+      antes: [{ quem: 'helios', texto: 'Pedra alta quando a onda vem. E rápido: o céu já está clareando.' }],
       depois: [{ quem: 'helios', texto: 'Do outro lado. E o Templo está cada vez mais perto.' }],
     },
     {

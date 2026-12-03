@@ -1,18 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import {
-  CASCO,
-  desfiando,
-  ESTACOES,
-  estacaoPerto,
-  inclinacao,
-  novoJogo,
-  ondaAvisando,
-  passo,
-  PULO_DURA,
-  type Entrada,
-  type Jogo,
-} from '@/game/historia/minigames/tempestade';
+import { CASCO, desfiando, ESTACOES, estacaoPerto, inclinacao, novoJogo, ondaAvisando, passo, PULO_DURA, type Entrada, type Jogo } from '@/game/historia/minigames/tempestade';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -20,6 +8,7 @@ import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar, JoystickLado } from './Controles';
+import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
 
 /**
  * A TEMPESTADE (refeito em 03/12/2026): o convés da galé de lado, balançando na chuva. A onda
@@ -74,7 +63,15 @@ function Navio({ j }: { j: Jogo }) {
         const pisca = Math.floor(j.t * 6) % 2;
         return (
           <g key={e.id}>
-            <Pontilhado x1={e.x} y1={-1.5} x2={50 + (e.x - 50) * 0.3} y2={-40} cor={amarrada ? (desfia && pisca ? '#a08a60' : '#e8c060') : '#a08a60'} passo={amarrada ? 0.8 : 2.2} tam={amarrada ? 0.9 : 0.6} />
+            <Pontilhado
+              x1={e.x}
+              y1={-1.5}
+              x2={50 + (e.x - 50) * 0.3}
+              y2={-40}
+              cor={amarrada ? (desfia && pisca ? '#a08a60' : '#e8c060') : '#a08a60'}
+              passo={amarrada ? 0.8 : 2.2}
+              tam={amarrada ? 0.9 : 0.6}
+            />
             <rect x={e.x - 1.8} y="-3" width="3.6" height="2" fill="#3a2a1a" />
           </g>
         );
@@ -83,7 +80,49 @@ function Navio({ j }: { j: Jogo }) {
   );
 }
 
-/** O marcador de cada corda, grande (o dedo e o olho acham fácil): solta, amarrada, desfiando, ou na mira da onda. */
+/** O cunho (o pino de madeira na amurada onde a corda é amarrada), em pixels. */
+function Cunho({ amarrada, desfia, alvo, pisca }: { amarrada: boolean; desfia: boolean; alvo: boolean; pisca: boolean }) {
+  const madeira = alvo && !amarrada && pisca ? '#ff5a3a' : '#8a5a2a';
+  const escura = alvo && !amarrada && pisca ? '#a8281a' : '#5a3418';
+  const corda = desfia && pisca ? '#a08a60' : '#e8c060';
+  return (
+    <svg viewBox="0 0 16 14" shapeRendering="crispEdges" className="block w-full" aria-hidden>
+      {/* o poste e o pino atravessado */}
+      <rect x={6} y={2} width={4} height={12} fill={escura} />
+      <rect x={7} y={2} width={2} height={12} fill={madeira} />
+      <rect x={1} y={3} width={14} height={2} fill={escura} />
+      <rect x={1} y={3} width={14} height={1} fill={madeira} />
+      <rect x={6} y={0} width={4} height={2} fill={madeira} />
+      {amarrada ? (
+        <>
+          {/* a corda bem enrolada no pino (em oito) */}
+          <rect x={4} y={5} width={8} height={1} fill={corda} />
+          <rect x={5} y={7} width={6} height={1} fill={corda} />
+          <rect x={4} y={9} width={8} height={1} fill={corda} />
+          <rect x={5} y={6} width={1} height={1} fill={corda} />
+          <rect x={10} y={8} width={1} height={1} fill={corda} />
+          <rect x={7} y={0} width={2} height={1} fill={corda} />
+          {desfia && (
+            <>
+              <rect x={12} y={6} width={2} height={1} fill="#e8c060" />
+              <rect x={2} y={10} width={2} height={1} fill="#e8c060" />
+              <rect x={13} y={9} width={1} height={1} fill="#e8c060" />
+            </>
+          )}
+        </>
+      ) : (
+        <>
+          {/* a corda solta, caída no convés */}
+          <rect x={10} y={12} width={5} height={1} fill="#a08a60" />
+          <rect x={14} y={11} width={1} height={1} fill="#a08a60" />
+          <rect x={11} y={13} width={3} height={1} fill="#806a40" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+/** Cada corda no convés: o cunho na amurada, o nome embaixo, a mira da onda (piscando) e o progresso do nó. */
 function Marcador({ j, i, perto }: { j: Jogo; i: number; perto: boolean }) {
   const aviso = ondaAvisando(j);
   const alvo = !!aviso?.onda.alvos.includes(i);
@@ -91,24 +130,39 @@ function Marcador({ j, i, perto }: { j: Jogo; i: number; perto: boolean }) {
   const desfia = desfiando(j, i);
   const prog = j.amarrando?.i === i ? j.amarrando.prog : 0;
   const pisca = Math.floor(j.t * 6) % 2 === 0;
-  const borda = alvo && (!amarrada || desfia) ? (pisca ? '#ff3a2a' : '#7a1a10') : amarrada ? '#e8c060' : perto ? '#f4e2b4' : '#5a4a3a';
+  const perigo = alvo && (!amarrada || desfia);
   return (
-    <div className="absolute bottom-[66%] w-[7%] min-w-[2.3rem] max-w-[4rem] -translate-x-1/2" style={{ left: `${ESTACOES[i]!.x}%` }} aria-label={`${ESTACOES[i]!.nome}: ${amarrada ? 'amarrada' : 'solta'}${alvo ? ', a onda vem' : ''}`}>
-      <div className="relative aspect-square w-full p-[12%]" style={{ background: amarrada ? '#3a2a10' : '#1a1410', boxShadow: `inset 0 0 0 3px ${borda}` }}>
-        <span className={`block ${amarrada ? '' : 'opacity-60'} ${desfia && pisca ? 'opacity-40' : ''}`}>
-          <Icone nome="corda" className="w-full" />
-        </span>
-        {/* o nó desfiando: fiapos */}
-        {desfia && (
-          <>
-            <span className="absolute -right-[8%] top-[20%] block h-[10%] w-[18%] bg-[#e8c060]" />
-            <span className="absolute -left-[8%] bottom-[24%] block h-[10%] w-[18%] bg-[#e8c060]" />
-          </>
-        )}
-      </div>
+    <div
+      className="absolute bottom-[23%] w-[9%] min-w-[2.6rem] max-w-[5rem] -translate-x-1/2"
+      style={{ left: `${ESTACOES[i]!.x}%` }}
+      aria-label={`${ESTACOES[i]!.nome}: ${amarrada ? 'amarrada' : 'solta'}${alvo ? ', a onda vem' : ''}`}
+    >
+      {/* a mira da onda: uma seta de pixels vermelha piscando em cima do cunho */}
+      {perigo && (
+        <svg
+          viewBox="0 0 7 5"
+          shapeRendering="crispEdges"
+          className="pointer-events-none absolute bottom-[115%] left-1/2 block w-[60%] -translate-x-1/2"
+          style={{ translate: `-50% ${pisca ? 0 : -20}%` }}
+          aria-hidden
+        >
+          <rect x={0} y={0} width={7} height={1} fill="#ff3a2a" />
+          <rect x={1} y={1} width={5} height={1} fill="#ff3a2a" />
+          <rect x={2} y={2} width={3} height={1} fill="#ff3a2a" />
+          <rect x={3} y={3} width={1} height={1} fill="#ff3a2a" />
+          <rect x={0} y={0} width={7} height={1} fill={pisca ? '#ffb0a0' : '#ff3a2a'} />
+        </svg>
+      )}
+      {perto && !amarrada && <div className="pointer-events-none absolute -inset-x-[10%] bottom-0 top-[10%] border-2 border-dashed border-[#f4e2b4]/70" aria-hidden />}
+      <Cunho amarrada={amarrada} desfia={desfia} alvo={alvo} pisca={pisca} />
       {prog > 0 && (
-        <div className="mt-[6%] h-[0.4rem] w-full bg-black/70">
-          <div className="h-full bg-[#ffe08a]" style={{ width: `${Math.min(100, Math.round(prog * 6) / 6 * 100)}%` }} />
+        <div className="absolute -top-[30%] left-0 h-[0.45rem] w-full border border-black bg-black/70">
+          <div
+            className="h-full bg-[#ffe08a]"
+            style={{
+              width: `${Math.min(100, (Math.round(prog * 6) / 6) * 100)}%`,
+            }}
+          />
         </div>
       )}
     </div>
@@ -173,46 +227,48 @@ function Chuva({ t }: { t: number }) {
     <svg viewBox="0 0 100 60" preserveAspectRatio="none" shapeRendering="crispEdges" className="pointer-events-none absolute inset-0 h-full w-full opacity-60" aria-hidden>
       {Array.from({ length: 46 }, (_, k) => {
         const x = (k * 37.3 + t * 14) % 102;
-        const y = (k * 23.7 + t * 70) % 64 - 4;
+        const y = ((k * 23.7 + t * 70) % 64) - 4;
         return <rect key={k} x={x} y={y} width={0.35} height={3} fill="#9fc0ff" />;
       })}
     </svg>
   );
 }
 
-/** A dica do "perdeu", desenhada: amarrar quando a onda avisa (certo); amarrar cedo demais desfia (errado). */
-function DicaDesenhada() {
-  const caixa = (filhos: ReactNode) => <div className="pixel-box relative flex h-20 w-28 items-end justify-center gap-1 bg-[#0f1a2a] p-2 sm:h-24 sm:w-32">{filhos}</div>;
-  return (
-    <div className="flex gap-3" aria-label="Dica: amarre as cordas que piscam quando a onda avisa; nó feito cedo demais se solta">
-      {caixa(
-        <>
-          <span className="w-[34%]" style={{ boxShadow: 'inset 0 0 0 3px #ff3a2a' }}>
-            <span className="block p-[12%]">
-              <Icone nome="corda" className="w-full" />
-            </span>
-          </span>
-          <span className="w-[34%]">
+/** A dica do "perdeu", desenhada: a onda vem, a corda que pisca amarrada a tempo (ou: pule o barril). */
+function DicaDesenhada({ barris }: { barris: boolean }) {
+  if (barris)
+    return (
+      <div className="flex w-[min(60cqw,90cqh)] items-end justify-center gap-[4cqw]" aria-label="Pule os barris: caído, você não amarra">
+        <div className="relative w-[26%]">
+          <div className="-translate-y-[22%]">
             <Retrato quem="octavius" />
-          </span>
-          <span className="absolute right-1 top-1 w-5">
-            <Icone nome="check" className="w-full" />
-          </span>
-        </>,
-      )}
-      {caixa(
-        <>
-          <span className="w-[30%]">
-            <Icone nome="relogio" className="w-full" />
-          </span>
-          <span className="w-[34%] opacity-50 grayscale">
-            <Icone nome="corda" className="w-full" />
-          </span>
-          <span className="absolute right-1 top-1 w-5">
-            <Icone nome="xis" className="w-full" />
-          </span>
-        </>,
-      )}
+          </div>
+          <div className="absolute bottom-0 left-1/2 w-[70%] -translate-x-1/2">
+            <Icone nome="barril" className="w-full" />
+          </div>
+        </div>
+        <div className="w-[20%]">
+          <Cunho amarrada desfia={false} alvo pisca={false} />
+        </div>
+      </div>
+    );
+  return (
+    <div className="flex w-[min(70cqw,100cqh)] items-end justify-center gap-[2cqw]" aria-label="Amarre as cordas que piscam antes de a onda bater">
+      <div className="h-[min(30cqh,22cqw)] w-[18%] -scale-x-100">
+        <OndaPixel forte />
+      </div>
+      <div className="relative w-[18%]">
+        <svg viewBox="0 0 7 5" shapeRendering="crispEdges" className="piscar absolute bottom-[110%] left-1/2 block w-[60%] -translate-x-1/2" aria-hidden>
+          <rect x={0} y={0} width={7} height={1} fill="#ff3a2a" />
+          <rect x={1} y={1} width={5} height={1} fill="#ff3a2a" />
+          <rect x={2} y={2} width={3} height={1} fill="#ff3a2a" />
+          <rect x={3} y={3} width={1} height={1} fill="#ff3a2a" />
+        </svg>
+        <Cunho amarrada desfia={false} alvo pisca={false} />
+      </div>
+      <div className="w-[20%]">
+        <Retrato quem="octavius" espelhar />
+      </div>
     </div>
   );
 }
@@ -226,6 +282,8 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const ent = useRef<Entrada>({ andar: 0, amarrar: false, pular: false });
   const lados = useRef({ e: false, d: false });
   const olhar = useRef(1);
+  const quedas = useRef(0);
+  const nos = useRef(0);
   const [toque, setToque] = useState(false);
   const [raio, setRaio] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
@@ -282,10 +340,16 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
       ent.current.pular = false;
       for (const av of novo.avisos) {
         if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo && v.i === av.i)) continue;
-        if (av.tipo === 'amarrou') tocar('selecionar');
+        if (av.tipo === 'amarrou') {
+          tocar('selecionar');
+          nos.current++;
+        }
         if (av.tipo === 'onda') tocar('onda');
         if (av.tipo === 'dano') tocar('dano');
-        if (av.tipo === 'barril') tocar('pesada');
+        if (av.tipo === 'barril') {
+          tocar('pesada');
+          quedas.current++;
+        }
         if (av.tipo === 'pulou') tocar('esquiva');
         if (av.tipo === 'soltou') tocar('finta');
       }
@@ -312,13 +376,6 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // a vitória: o navio inteiro por um instante, depois a conversa
-  useEffect(() => {
-    if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1600);
-    return () => window.clearTimeout(id);
-  }, [etapa]);
-
   const incl = inclinacao(jogo.t);
   const aviso = ondaAvisando(jogo);
   const emJogo = etapa === 'jogo';
@@ -329,33 +386,46 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const caido = jogo.t < jogo.caidoAte;
   const perto = estacaoPerto(jogo.x);
   // a onda vem do lado das cordas que ela pega
-  const ladosOnda = aviso ? (['esq', 'dir'] as const).filter((l) => aviso.onda.alvos.some((i) => (ESTACOES[i]!.x < 50) === (l === 'esq'))) : [];
+  const ladosOnda = aviso ? (['esq', 'dir'] as const).filter((l) => aviso.onda.alvos.some((i) => ESTACOES[i]!.x < 50 === (l === 'esq'))) : [];
   const cresce = aviso ? 1 - aviso.falta / aviso.onda.aviso : 0;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
-    <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}>
+    <BotaoSegurar
+      aria={aria}
+      onDown={onDown}
+      onUp={onUp}
+      className={`controle-toque flex select-none items-center justify-center gap-1 border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`}
+      style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}
+    >
       {rotulo}
     </BotaoSegurar>
   );
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#9fd0ff] sm:text-[10px]">
-          ONDA {Math.min(jogo.proxOnda + 1, jogo.ondas.length)}/{jogo.ondas.length}
-        </p>
-        <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Casco: ${jogo.casco} de ${CASCO}`}>
-          {Array.from({ length: CASCO }, (_, k) => (
-            <span key={k} className={k < jogo.casco ? '' : 'opacity-25'}>
-              <Icone nome="barco" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#9fd0ff] sm:text-[10px]">
+            ONDA {Math.min(jogo.proxOnda + 1, jogo.ondas.length)}/{jogo.ondas.length}
+          </p>
+          <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Casco: ${jogo.casco} de ${CASCO}`}>
+            {Array.from({ length: CASCO }, (_, k) => (
+              <span key={k} className={k < jogo.casco ? '' : 'opacity-25'}>
+                <Icone nome="barco" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={bateu ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'ganhou') && (
-          <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: 'linear-gradient(#0a1020 0 30%, #121c30 30% 55%, #1a2a3c 55%)' }}>
+          <div
+            className="absolute inset-0 z-[5] overflow-hidden"
+            style={{
+              background: 'linear-gradient(#0a1020 0 30%, #121c30 30% 55%, #1a2a3c 55%)',
+            }}
+          >
             <Chuva t={jogo.t} />
             {/* a onda chegando: cresce do lado (ou dos lados) das cordas que ela vai pegar. É o relógio dela. */}
             {aviso &&
@@ -364,32 +434,75 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 <div
                   key={lado}
                   className="pointer-events-none absolute bottom-0 w-[26%]"
-                  style={{ [lado === 'esq' ? 'left' : 'right']: '-4%', height: `${convesPct + 6 + Math.round(cresce * 8) / 8 * (82 - convesPct)}%`, transform: lado === 'esq' ? 'scaleX(-1)' : undefined }}
+                  style={{
+                    [lado === 'esq' ? 'left' : 'right']: '-4%',
+                    height: `${convesPct + 6 + (Math.round(cresce * 8) / 8) * (82 - convesPct)}%`,
+                    transform: lado === 'esq' ? 'scaleX(-1)' : undefined,
+                  }}
                   aria-hidden
                 >
                   <OndaPixel forte={cresce > 0.75} />
                 </div>
               ))}
             {/* o navio, balançando */}
-            <div className="absolute inset-x-[4%]" style={{ bottom: `${navioBase}%`, height: `${navioAlt}%`, transform: `rotate(${incl * 6}deg)`, transformOrigin: '50% 100%' }}>
+            <div
+              className="absolute inset-x-[4%]"
+              style={{
+                bottom: `${navioBase}%`,
+                height: `${navioAlt}%`,
+                transform: `rotate(${incl * 6}deg)`,
+                transformOrigin: '50% 100%',
+              }}
+            >
               <div className="absolute inset-0">
                 <Navio j={jogo} />
               </div>
               {ESTACOES.map((_, i) => (
                 <Marcador key={i} j={jogo} i={i} perto={perto === i} />
               ))}
+              {/* os nomes das cordas, pintados no casco */}
+              {ESTACOES.map((e) => (
+                <span
+                  key={e.id}
+                  className="pointer-events-none absolute bottom-[13%] -translate-x-1/2 bg-black/45 px-1 font-pixel text-[9px] text-[#f4e2b4] lg:text-[11px]"
+                  style={{ left: `${e.x}%` }}
+                >
+                  {e.nome}
+                </span>
+              ))}
               {/* barris soltos (giram de 90 em 90 graus) */}
               {jogo.barris.map((b, k) => (
-                <div key={k} className="absolute bottom-[25%] w-[6%] min-w-[1.8rem] max-w-[3.4rem] -translate-x-1/2" style={{ left: `${b.x}%`, transform: `translateX(-50%) rotate(${(Math.floor(b.x / 3) % 4) * 90}deg)` }}>
+                <div
+                  key={k}
+                  className="absolute bottom-[25%] w-[6%] min-w-[1.8rem] max-w-[3.4rem] -translate-x-1/2"
+                  style={{
+                    left: `${b.x}%`,
+                    transform: `translateX(-50%) rotate(${(Math.floor(b.x / 3) % 4) * 90}deg)`,
+                  }}
+                >
                   <Icone nome="barril" className="w-full" />
                 </div>
               ))}
               {/* o Octavius */}
               <div
                 className={`absolute bottom-[25%] -translate-x-1/2 ${toque && curto ? 'w-[11%]' : 'w-[8%]'}`}
-                style={{ left: `${jogo.x}%`, translate: `-50% ${-noAr * 70}%`, opacity: caido && Math.floor(jogo.t * 10) % 2 ? 0.5 : 1 }}
+                style={{
+                  left: `${jogo.x}%`,
+                  translate: `-50% ${-noAr * 70}%`,
+                  opacity: caido && Math.floor(jogo.t * 10) % 2 ? 0.5 : 1,
+                }}
               >
-                <div className={caido ? '' : jogo.amarrando ? 'respirar' : ent.current.andar ? 'andar' : 'respirar'} style={caido ? { transform: `rotate(${olhar.current < 0 ? 90 : -90}deg) translateX(30%)`, transformOrigin: '50% 100%' } : undefined}>
+                <div
+                  className={caido ? '' : jogo.amarrando ? 'respirar' : ent.current.andar ? 'andar' : 'respirar'}
+                  style={
+                    caido
+                      ? {
+                          transform: `rotate(${olhar.current < 0 ? 90 : -90}deg) translateX(30%)`,
+                          transformOrigin: '50% 100%',
+                        }
+                      : undefined
+                  }
+                >
                   <Retrato quem="octavius" espelhar={olhar.current < 0} />
                 </div>
               </div>
@@ -398,7 +511,10 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                   <span
                     key={`${a.tipo}${a.i}${a.t}`}
                     className={`pointer-events-none absolute bottom-[58%] -translate-x-1/2 bg-black/70 px-1 font-pixel text-[9px] ${a.tipo === 'dano' ? 'text-[#ff7a6a]' : 'text-[#4ad46a]'}`}
-                    style={{ left: `${ESTACOES[a.i!]!.x}%`, translate: `-50% ${-Math.round((jogo.t - a.t) * 6) * 10}%` }}
+                    style={{
+                      left: `${ESTACOES[a.i!]!.x}%`,
+                      translate: `-50% ${-Math.round((jogo.t - a.t) * 6) * 10}%`,
+                    }}
                   >
                     {a.tipo === 'dano' ? 'CRACK!' : 'OK!'}
                   </span>
@@ -411,31 +527,27 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
             {bateu && <div className="pointer-events-none absolute inset-0 bg-[#bfe6ff]/30" aria-hidden />}
             {raio && emJogo && <div className="pointer-events-none absolute inset-0 bg-white/50" aria-hidden />}
             {etapa === 'ganhou' && (
-              <div className="pointer-events-none absolute left-1/2 top-[max(16%,3.4rem)] z-[30] flex -translate-x-1/2 flex-col items-center gap-1 bg-black/80 px-5 py-2">
-                <span className="pulos-vitoria block w-10">
+              <VitoriaTreino titulo="AGUENTOU!" onFim={() => setEtapa('fim')} ms={1600} cor="#4ad46a">
+                <span className="pulos-vitoria surgir block w-[10%] min-w-10 max-w-[6rem]">
                   <Icone nome="navio" className="w-full" />
                 </span>
-                <span className="font-pixel text-sm text-[#4ad46a]">AGUENTOU!</span>
-              </div>
+              </VitoriaTreino>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#060a12] p-3 text-center">
-                <p className="font-pixel text-sm text-[#7ac8ff]">O CASCO RACHOU!</p>
-                <DicaDesenhada />
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    const n = novoJogo();
-                    jogoRef.current = n;
-                    setJogo(n);
-                    setEtapa('jogo');
-                  }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
-              </div>
+              <DerrotaTreino
+                titulo="O CASCO RACHOU!"
+                cor="#7ac8ff"
+                desenho={<DicaDesenhada barris={quedas.current >= 4 && nos.current >= 3} />}
+                linha={quedas.current >= 4 && nos.current >= 3 ? 'Pule os barris: caído, você não amarra.' : 'Amarre as cordas que piscam antes da onda.'}
+                onDeNovo={() => {
+                  const n = novoJogo();
+                  jogoRef.current = n;
+                  quedas.current = 0;
+                  nos.current = 0;
+                  setJogo(n);
+                  setEtapa('jogo');
+                }}
+              />
             )}
           </div>
         )}
@@ -448,11 +560,20 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
           </div>
           <div className="flex gap-2">
             {botao('PULAR', 'Pular', () => (ent.current.pular = true), undefined, 'opacity-90')}
-            {botao(<><Icone nome="corda" className="w-5" />AMARRAR</>, 'Amarrar a corda (segure)', () => (ent.current.amarrar = true), () => (ent.current.amarrar = false), 'border-[#f2c14e] text-[#f2c14e]')}
+            {botao(
+              <>
+                <Icone nome="corda" className="w-5" />
+                AMARRAR
+              </>,
+              'Amarrar a corda (segure)',
+              () => (ent.current.amarrar = true),
+              () => (ent.current.amarrar = false),
+              'border-[#f2c14e] text-[#f2c14e]',
+            )}
           </div>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas andam - segure seta p/ baixo (ou E) perto da corda para amarrar - seta p/ cima ou espaço pula os barris</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Setas: andar - Seta p/ baixo (segure): amarrar - Espaço: pular</p>}
     </div>
   );
 }

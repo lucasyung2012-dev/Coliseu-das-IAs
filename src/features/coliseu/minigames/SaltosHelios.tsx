@@ -46,7 +46,12 @@ function PilarPedra({ inteiro, racha }: { inteiro: boolean; racha: number | null
         <>
           <span className="absolute inset-x-0 -top-1 h-2 bg-[#5a4c40]" />
           <span className="absolute inset-x-[6%] -top-1 h-1 bg-[#4a9ad8]" />
-          <span className="absolute inset-x-[18%] bottom-0 top-[38%] bg-[#0a0c1a]" style={{ clipPath: 'polygon(0 30%, 10% 12%, 25% 4%, 50% 0, 75% 4%, 90% 12%, 100% 30%, 100% 100%, 0 100%)' }} />
+          <span
+            className="absolute inset-x-[18%] bottom-0 top-[38%] bg-[#0a0c1a]"
+            style={{
+              clipPath: 'polygon(0 30%, 10% 12%, 25% 4%, 50% 0, 75% 4%, 90% 12%, 100% 30%, 100% 100%, 0 100%)',
+            }}
+          />
         </>
       ) : (
         <>
@@ -94,7 +99,13 @@ function Rachaduras({ racha }: { racha: number | null }) {
 function BarraForca({ forca, ultima }: { forca: number; ultima: number | null }) {
   return (
     <div className="absolute bottom-0 right-full mr-1.5 h-[115%] w-3.5 border-2 border-black bg-black/70 sm:mr-2 sm:w-5" aria-label="Força do pulo">
-      <div className="absolute inset-x-0 bottom-0" style={{ height: `${forca * 100}%`, background: forca > 0.75 ? '#ff8a4a' : forca > 0.4 ? '#ffc04a' : '#ffe08a' }} />
+      <div
+        className="absolute inset-x-0 bottom-0"
+        style={{
+          height: `${forca * 100}%`,
+          background: forca > 0.75 ? '#ff8a4a' : forca > 0.4 ? '#ffc04a' : '#ffe08a',
+        }}
+      />
       {[0.25, 0.5, 0.75].map((m) => (
         <span key={m} className="absolute inset-x-0 h-px bg-white/25" style={{ bottom: `${m * 100}%` }} />
       ))}
@@ -299,39 +310,74 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   return (
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
-          {pedra ? 'O AQUEDUTO' : 'OS TELHADOS'} - {j.telhado}/{ts.length - 1}
-        </p>
-        <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${j.vidas} corações`}>
-          {[0, 1, 2].map((k) => (
-            <span key={k} className={k < j.vidas ? '' : 'opacity-25'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
+            {pedra ? 'O AQUEDUTO' : 'OS TELHADOS'} - {j.telhado}/{ts.length - 1}
+          </p>
+          <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${j.vidas} corações`}>
+            {[0, 1, 2].map((k) => (
+              <span key={k} className={k < j.vidas ? '' : 'opacity-25'}>
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
       )}
       <Palco lugar={lugar} className={recente('visto', 0.4) ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(jogando || etapa === 'chegou' || etapa === 'perdeu') && (
-          <div ref={caixa} className="absolute inset-0 z-[5] overflow-hidden" style={{ background: 'linear-gradient(#060818cc, #101a3acc 60%, #05060fee)' }}>
+          <div
+            ref={caixa}
+            className="absolute inset-0 z-[5] overflow-hidden"
+            style={{
+              background: 'linear-gradient(#060818cc, #101a3acc 60%, #05060fee)',
+            }}
+          >
             {/* as luzes da cidade, longe (andam devagar: parece fundo) */}
             {Array.from({ length: 24 }, (_, k) => (
-              <span key={k} className="absolute h-1 w-1 bg-[#ffd07a]/50" style={{ left: `${(((k * 61 - camX * 6) % 140) + 140) % 140 - 20}%`, top: `${TOPO + 4 + ((k * 37) % 30)}%` }} aria-hidden />
+              <span
+                key={k}
+                className="absolute h-1 w-1 bg-[#ffd07a]/50"
+                style={{
+                  left: `${((((k * 61 - camX * 6) % 140) + 140) % 140) - 20}%`,
+                  top: `${TOPO + 4 + ((k * 37) % 30)}%`,
+                }}
+                aria-hidden
+              />
             ))}
             {/* o aqueduto: o rio lá embaixo e a cachoeira que cai do canal quebrado */}
             {pedra && (
               <>
                 <div className="absolute inset-x-0 bottom-0 h-[9%] bg-[#1a4a7a]" aria-hidden>
                   {Array.from({ length: 10 }, (_, k) => (
-                    <span key={k} className="absolute top-[30%] h-1 w-[5%] bg-[#bfe6ff]/50" style={{ left: `${(((k * 23 - camX * 9 + j.t * 6) % 110) + 110) % 110 - 5}%` }} />
+                    <span
+                      key={k}
+                      className="absolute top-[30%] h-1 w-[5%] bg-[#bfe6ff]/50"
+                      style={{
+                        left: `${((((k * 23 - camX * 9 + j.t * 6) % 110) + 110) % 110) - 5}%`,
+                      }}
+                    />
                   ))}
                 </div>
-                <div className="absolute bottom-0 overflow-hidden" style={{ left: px(ts[0]!.x + ts[0]!.w - 0.05), width: larg(0.7), top: `${topoDe(ts[0]!.y)}%` }} aria-hidden>
+                <div
+                  className="absolute bottom-0 overflow-hidden"
+                  style={{
+                    left: px(ts[0]!.x + ts[0]!.w - 0.05),
+                    width: larg(0.7),
+                    top: `${topoDe(ts[0]!.y)}%`,
+                  }}
+                  aria-hidden
+                >
                   <div className="absolute inset-0 bg-[#4a9ad8]/85" />
                   {Array.from({ length: 6 }, (_, k) => (
-                    <span key={k} className="absolute h-[14%] w-[22%] bg-[#dff4ff]/70" style={{ left: `${(k * 37) % 80}%`, top: `${((k * 17 + j.t * 70) % 110) - 12}%` }} />
+                    <span
+                      key={k}
+                      className="absolute h-[14%] w-[22%] bg-[#dff4ff]/70"
+                      style={{
+                        left: `${(k * 37) % 80}%`,
+                        top: `${((k * 17 + j.t * 70) % 110) - 12}%`,
+                      }}
+                    />
                   ))}
                   <span className="absolute inset-x-0 bottom-0 h-[8%] bg-white/70" />
                 </div>
@@ -340,8 +386,23 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             {/* o vigia: numa torre atrás do trecho, com a lanterna. Virado para cá, a luz acende. */}
             {ts.map((t, k) =>
               t.lanterna ? (
-                <div key={`v${k}`} className="absolute bottom-0" style={{ left: px(t.x + t.w / 2 - 0.45), width: larg(0.9), top: `${topoDe(t.y) - 22}%` }} aria-hidden>
-                  <div className="absolute inset-x-[15%] bottom-0 top-0 bg-[#2a2430]" style={{ backgroundImage: 'linear-gradient(#1a1620 2px, transparent 2px)', backgroundSize: '100% 12px' }} />
+                <div
+                  key={`v${k}`}
+                  className="absolute bottom-0"
+                  style={{
+                    left: px(t.x + t.w / 2 - 0.45),
+                    width: larg(0.9),
+                    top: `${topoDe(t.y) - 22}%`,
+                  }}
+                  aria-hidden
+                >
+                  <div
+                    className="absolute inset-x-[15%] bottom-0 top-0 bg-[#2a2430]"
+                    style={{
+                      backgroundImage: 'linear-gradient(#1a1620 2px, transparent 2px)',
+                      backgroundSize: '100% 12px',
+                    }}
+                  />
                   <div className="absolute inset-x-0 top-0 h-2 bg-[#3a3040]" />
                   <div className="absolute bottom-full left-[-10%] w-[80%]" style={{ minWidth: '1.6rem' }}>
                     <Retrato quem="guarda" espelhar={!acesa(t, j.t)} />
@@ -351,12 +412,26 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             )}
             {/* os telhados (ou as pedras do aqueduto) */}
             {ts.map((t, k) => (
-              <div key={k} className="absolute bottom-0" style={{ left: px(t.x), width: larg(t.w), top: `${topoDe(t.y)}%` }} aria-hidden>
+              <div
+                key={k}
+                className="absolute bottom-0"
+                style={{
+                  left: px(t.x),
+                  width: larg(t.w),
+                  top: `${topoDe(t.y)}%`,
+                }}
+                aria-hidden
+              >
                 {pedra ? (
                   <PilarPedra inteiro={k === 0 || k === ts.length - 1} racha={t.fragil ? (k === j.telhado ? racha : null) : false} />
                 ) : (
                   <div className={`absolute inset-0 bg-[#3a2a2a] ${t.fragil && k === j.telhado && racha !== null ? 'tremer' : ''}`}>
-                    <span className="absolute inset-x-[-4%] -top-2 h-3 bg-[#a04a2a] sm:h-4" style={{ backgroundImage: `repeating-linear-gradient(90deg, ${t.fragil ? '#c8a878' : '#a04a2a'} 0 10px, ${t.fragil ? '#6a5040' : '#7a3420'} 10px 12px)` }} />
+                    <span
+                      className="absolute inset-x-[-4%] -top-2 h-3 bg-[#a04a2a] sm:h-4"
+                      style={{
+                        backgroundImage: `repeating-linear-gradient(90deg, ${t.fragil ? '#c8a878' : '#a04a2a'} 0 10px, ${t.fragil ? '#6a5040' : '#7a3420'} 10px 12px)`,
+                      }}
+                    />
                     <span className="absolute inset-x-[-4%] -top-2 h-1" style={{ background: t.fragil ? '#e8d0a0' : '#c86a3a' }} />
                     <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] bg-[#ffd07a]/40" />
                     <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] border-2 border-[#2a1a1a]" />
@@ -373,7 +448,17 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             {/* a lanterna na mão do vigia: acesa, o facho cai em cima do trecho */}
             {ts.map((t, k) =>
               t.lanterna ? (
-                <div key={`l${k}`} className="absolute" style={{ left: px(t.x + t.w / 2 - 0.45), width: larg(0.9), top: `${topoDe(t.y) - 29}%`, height: '29%' }} aria-hidden>
+                <div
+                  key={`l${k}`}
+                  className="absolute"
+                  style={{
+                    left: px(t.x + t.w / 2 - 0.45),
+                    width: larg(0.9),
+                    top: `${topoDe(t.y) - 29}%`,
+                    height: '29%',
+                  }}
+                  aria-hidden
+                >
                   {acesa(t, j.t) && (
                     <svg viewBox="0 0 20 12" preserveAspectRatio="none" className="absolute inset-x-[-60%] bottom-0 top-[6%] h-[94%] w-[220%]" shapeRendering="crispEdges">
                       {Array.from({ length: 12 }, (_, r) => {
@@ -382,7 +467,14 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                       })}
                     </svg>
                   )}
-                  <span className="absolute left-[55%] top-0 w-[38%]" style={{ minWidth: '0.9rem', opacity: acesa(t, j.t) ? 1 : 0.45, filter: acesa(t, j.t) ? undefined : 'grayscale(1)' }}>
+                  <span
+                    className="absolute left-[55%] top-0 w-[38%]"
+                    style={{
+                      minWidth: '0.9rem',
+                      opacity: acesa(t, j.t) ? 1 : 0.45,
+                      filter: acesa(t, j.t) ? undefined : 'grayscale(1)',
+                    }}
+                  >
                     <Icone nome="lanterna" className="w-full" />
                   </span>
                 </div>
@@ -394,12 +486,22 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 <span
                   key={`r${k}`}
                   className="absolute h-0.5 w-[6%] bg-white/30"
-                  style={{ top: `${18 + ((k * 29) % 40)}%`, left: `${((((k * 41 + j.t * 40 * vento) % 120) + 120) % 120) - 10}%` }}
+                  style={{
+                    top: `${18 + ((k * 29) % 40)}%`,
+                    left: `${((((k * 41 + j.t * 40 * vento) % 120) + 120) % 120) - 10}%`,
+                  }}
                   aria-hidden
                 />
               ))}
             {vento !== 0 && !j.pulo && (
-              <div className="absolute flex items-center gap-1" style={{ left: px(aqui.x + 0.2), top: `${topoDe(aqui.y) - 27}%` }} aria-label={`Vento ${vento > 0 ? 'a favor' : 'contra'}`}>
+              <div
+                className="absolute flex items-center gap-1"
+                style={{
+                  left: px(aqui.x + 0.2),
+                  top: `${topoDe(aqui.y) - 27}%`,
+                }}
+                aria-label={`Vento ${vento > 0 ? 'a favor' : 'contra'}`}
+              >
                 <span className="w-6 sm:w-8" style={{ transform: vento < 0 ? 'scaleX(-1)' : undefined }}>
                   <Icone nome="bandeira" className="w-full" />
                 </span>
@@ -413,10 +515,22 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             {/* o Helios */}
             <div
               className="absolute -translate-x-1/2 -translate-y-full"
-              style={{ left: px(j.x), top: `${hy}%`, width: `${(1.1 / VIS) * 100}%`, minWidth: '2.6rem', opacity: j.caindo ? Math.max(0, 1 - j.caindo) : 1 }}
+              style={{
+                left: px(j.x),
+                top: `${hy}%`,
+                width: `${(1.1 / VIS) * 100}%`,
+                minWidth: '2.6rem',
+                opacity: j.caindo ? Math.max(0, 1 - j.caindo) : 1,
+              }}
               aria-hidden
             >
-              <div style={{ transform: j.carga !== null ? `scaleY(${1 - forca * 0.18})` : undefined, transformOrigin: 'bottom' }} className={etapa === 'chegou' ? 'respirar' : j.pulo || j.carga !== null ? '' : 'respirar'}>
+              <div
+                style={{
+                  transform: j.carga !== null ? `scaleY(${1 - forca * 0.18})` : undefined,
+                  transformOrigin: 'bottom',
+                }}
+                className={etapa === 'chegou' ? 'respirar' : j.pulo || j.carga !== null ? '' : 'respirar'}
+              >
                 <Retrato quem="helios" />
               </div>
               {jogando && !j.pulo && !j.caindo && <BarraForca forca={forca} ultima={j.ultimaForca} />}
@@ -426,7 +540,10 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 const boa = !f && recente('pousou', 0.7);
                 if ((!f && !boa) || j.pulo) return null;
                 return (
-                  <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap bg-black/80 px-1.5 py-0.5 font-pixel text-[10px] sm:text-xs" style={{ color: boa ? '#9fe8a0' : '#ff8a6a' }}>
+                  <span
+                    className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap bg-black/80 px-1.5 py-0.5 font-pixel text-[10px] sm:text-xs"
+                    style={{ color: boa ? '#9fe8a0' : '#ff8a6a' }}
+                  >
                     {f === 'visto' && <Icone nome="olho" className="w-4" />}
                     {boa ? 'BOA!' : f === 'caiu' ? 'CURTO!' : f === 'passou' ? 'LONGE!' : f === 'visto' ? 'VISTO!' : 'QUEBROU!'}
                   </span>
@@ -434,17 +551,25 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               })()}
             </div>
             {etapa === 'chegou' && (
-              <div className="surgir pointer-events-none absolute left-1/2 top-[14%] flex -translate-x-1/2 items-center gap-3 border-2 border-[#ffe08a] bg-black/85 px-5 py-3">
-                <Icone nome="bandeira" className="w-10 sm:w-16" />
-                <span className="font-pixel text-xl text-[#ffe08a] sm:text-4xl" style={{ textShadow: '3px 3px 0 #000' }}>
-                  CHEGOU!
-                </span>
-                <Icone nome="estrela" className="w-8 sm:w-12" />
+              <div className="pointer-events-none absolute inset-x-0 top-[14%] flex justify-center">
+                <div className="surgir flex items-center gap-3 border-2 border-[#ffe08a] bg-black/85 px-5 py-3">
+                  <Icone nome="bandeira" className="w-10 sm:w-16" />
+                  <span className="font-pixel text-xl text-[#ffe08a] sm:text-4xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                    CHEGOU!
+                  </span>
+                  <Icone nome="estrela" className="w-8 sm:w-12" />
+                </div>
               </div>
             )}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#07060c] p-3 text-center" style={{ containerType: 'size' }}>
                 <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{FALHA[j.ultimaFalha ?? 'caiu'].titulo}</p>
+                {/* os três corações, gastos */}
+                <span className="flex gap-1" aria-hidden>
+                  {[0, 1, 2].map((k) => (
+                    <Icone key={k} nome="coracao" className="w-[6cqh] min-w-4 opacity-25" />
+                  ))}
+                </span>
                 <div className="w-[min(70%,90cqh)]" aria-hidden>
                   <DicaFalha falha={j.ultimaFalha ?? 'caiu'} />
                 </div>
@@ -471,7 +596,11 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             onDown={() => (segura.current = true)}
             onUp={() => (segura.current = false)}
             className="controle-toque flex select-none flex-col items-center justify-center gap-1 rounded-xl border-4 border-[#f2c14e] bg-black/60 px-5 font-pixel text-[10px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-xs"
-            style={{ touchAction: 'none', minHeight: toque ? 'clamp(3.8rem, 17vh, 8rem)' : '4rem', minWidth: toque ? 'clamp(7rem, 15vw, 12rem)' : '8rem' }}
+            style={{
+              touchAction: 'none',
+              minHeight: toque ? 'clamp(3.8rem, 17vh, 8rem)' : '4rem',
+              minWidth: toque ? 'clamp(7rem, 15vw, 12rem)' : '8rem',
+            }}
           >
             <Icone nome="pular" className={toque ? 'w-9 lg:w-14' : 'w-8'} />
             SEGURE

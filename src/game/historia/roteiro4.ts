@@ -285,7 +285,7 @@ export const CAP_SECRETO: Capitulo = {
       quantos: 8,
       antes: [
         { quem: 'octavius', texto: 'O túnel está fechado por uma comporta de água. Tem uma manivela. Tem que girar no ritmo, senão trava.' },
-        { quem: 'helios', texto: 'No ritmo do TUM. É o barulho que comanda tudo aqui.' },
+        { quem: 'helios', texto: 'No ritmo do TUM. As veias acendem antes dele. O eco das pedras engana.' },
       ],
       depois: [{ quem: 'cassius', texto: 'Abriu. E o TUM ficou mais alto. Ele sabe que a gente está chegando.' }],
     },

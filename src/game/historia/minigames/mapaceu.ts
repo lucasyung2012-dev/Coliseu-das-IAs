@@ -3,11 +3,13 @@
  * refeito em 03/12/2026, rodada 2).
  * O Helios mostra a constelação no CARTÃO (em pé). No céu ela está GIRADA, de outro tamanho e em outro
  * lugar, no meio de muitas estrelas. Ache e toque as estrelas dela (as linhas vão ligando).
- * Estrela errada: perde um brilho (3). Ficou muito tempo sem achar: o Helios acende uma (dica).
+ * Estrela errada: perde um brilho (3; cada constelação lida devolve um). Ficou muito tempo sem achar: o Helios acende uma (dica). Só a
+ * primeira dica de cada constelação é de graça; as outras gastam um brilho (rodada 3: esperar não ganha).
  * Cinco constelações, cada vez mais giradas e com mais estrelas em volta. Nas do meio para a frente
  * aparece também um ESPELHO dela (o desenho virado do avesso: girar não faz um virar o outro) para
  * enganar; e nas duas últimas o céu gira devagar (vai e volta), mudando o desenho enquanto você procura
- * (as estrelas da beirada se escondem atrás do muro e voltam; a constelação fica sempre à vista).
+ * (as estrelas da beirada se escondem um instante atrás do muro e voltam: as certas também, então sumir
+ * não entrega nada; uma certa nunca fica escondida mais que um quarto do tempo).
  * Cada noite é diferente: o giro, o lugar e as estrelas em volta são sorteados.
  *
  * As medidas: o céu tem LARG unidades de largura e a mesma unidade na vertical (nada estica: o desenho
@@ -49,8 +51,11 @@ export function noCeu([x, y]: Ponto, ang: number, aspecto: number): Ponto {
 export const dist = (p: Ponto, q: Ponto) => Math.hypot(p[0] - q[0], p[1] - q[1]);
 /** Nenhuma estrela fica mais perto que isto de outra (os botões de toque não se encostam). */
 export const PERTO = 0.92;
+/** Uma estrela fica à vista pelo menos esta parte do vai e volta do céu. */
+export const VISIVEL = 0.66;
 export const BRILHOS = 3;
-export const DICA_EM = 9; // segundos sem achar nada
+export const DICA_EM = 9; // segundos sem achar nada: a dica de graça
+export const DICA_PAGA_EM = 12; // depois dela, a cada tanto sem achar: outra dica, que gasta um brilho
 
 /**
  * Onde pode ter estrela: longe das bordas, abaixo do letreiro de cima e fora dos cantos de baixo
@@ -105,8 +110,13 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
   const C = CONSTELACOES[R.c]!;
   const H = alturaCeu(aspecto);
   const rand = sorteio(semente * 31 + r * 7919 + 17);
-  const angs = R.deriva ? Array.from({ length: 49 }, (_, k) => R.deriva * (k / 24 - 1)) : [0];
-  const cabe = (p: Ponto) => angs.every((a) => livre(noCeu(p, a, aspecto), aspecto));
+  // o vai e volta amostrado no tempo (perto das pontas ele demora mais)
+  const angs = R.deriva ? Array.from({ length: 64 }, (_, k) => R.deriva * Math.sin((k / 64) * Math.PI * 2)) : [0];
+  /** Que parte do vai e volta a estrela fica à vista (1 = sempre). */
+  const aVista = (p: Ponto) => angs.filter((a) => livre(noCeu(p, a, aspecto), aspecto)).length / angs.length;
+  const cabe = (p: Ponto) => livre(p, aspecto) && aVista(p) >= VISIVEL;
+  // nas que giram, pelo menos uma certa se esconde um pouco (senão, a que some seria sempre falsa)
+  let exigeEsconde = R.deriva > 0;
   const tam = Math.min(3.6, Math.max(2.4, H * 0.36));
   const sinal = () => (rand() < 0.5 ? -1 : 1);
   for (let tent = 0; tent < 400; tent++) {
@@ -114,6 +124,10 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
     const centro: Ponto = [LARG * (0.2 + rand() * 0.6), H * (0.25 + rand() * 0.35)];
     const v = colocar(C.pontos, giro, tam, centro);
     if (!v.every(cabe)) continue;
+    if (exigeEsconde && v.every((q) => aVista(q) === 1)) {
+      if (tent > 200) exigeEsconde = false;
+      continue;
+    }
     const falsas: Ponto[] = [];
     let espelho = 0;
     if (R.espelho) {
@@ -133,8 +147,8 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
     const todas = () => [...v, ...falsas];
     for (let k = 0; k < 6000 && falsas.length - espelho < R.falsas; k++) {
       const p: Ponto = [rand() * LARG, rand() * H];
-      // as falsas podem sumir atrás do muro (ou do letreiro) quando o céu gira: só precisam caber paradas
-      if (livre(p, aspecto) && todas().every((q) => dist(p, q) >= PERTO) && v.every((q) => dist(p, q) >= PERTO * 1.15)) falsas.push(p);
+      // as falsas: as mesmas regras das certas (se escondem um pouco, nunca muito)
+      if (cabe(p) && todas().every((q) => dist(p, q) >= PERTO) && v.every((q) => dist(p, q) >= PERTO * 1.15)) falsas.push(p);
     }
     return { verdadeiras: v, falsas, espelho, giro, tam };
   }
@@ -148,7 +162,9 @@ export function tamanho(semente: number, r: number, k: number) {
   return [8, 10, 12, 14, 16][Math.floor(v * 5)]!;
 }
 
-export type Aviso = 'achou' | 'errou' | 'completou' | 'dica' | 'acabou';
+export type Aviso = 'achou' | 'errou' | 'completou' | 'dica' | 'dica-paga' | 'acabou';
+/** Por que o último brilho apagou: estrela falsa, o espelho, ou dicas demais. */
+export type Erro = 'falsa' | 'espelho' | 'dicas';
 export interface Jogo {
   t: number;
   rodada: number;
@@ -158,16 +174,17 @@ export interface Jogo {
   dicas: number[];
   completouEm: number | null;
   semente: number;
+  erro: Erro | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
 export function novoJogo(semente?: number, rodada = 0): Jogo {
-  return { t: 0, rodada, achadas: [], brilhos: BRILHOS, ultimoAcerto: 0, dicas: [], completouEm: null, semente: (semente ?? Math.floor(Math.random() * 1e9)) >>> 0, avisos: [], fim: null };
+  return { t: 0, rodada, achadas: [], brilhos: BRILHOS, ultimoAcerto: 0, dicas: [], completouEm: null, semente: (semente ?? Math.floor(Math.random() * 1e9)) >>> 0, erro: null, avisos: [], fim: null };
 }
 
-/** toque: { v: índice da verdadeira } ou { f: índice da falsa } */
-export function passo(j0: Jogo, toque: { v: number } | { f: number } | null, dt: number): Jogo {
+/** toque: { v: índice da verdadeira } ou { f: índice da falsa (espelho: se é do desenho do avesso) } */
+export function passo(j0: Jogo, toque: { v: number } | { f: number; espelho?: boolean } | null, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
@@ -197,11 +214,14 @@ export function passo(j0: Jogo, toque: { v: number } | { f: number } | null, dt:
         avisar('achou');
         if (j.achadas.length >= n) {
           j.completouEm = j.t;
+          // a constelação lida devolve um brilho (quem erra pouco não se perde no fim)
+          j.brilhos = Math.min(BRILHOS, j.brilhos + 1);
           avisar('completou');
         }
       }
     } else {
       j.brilhos--;
+      j.erro = toque.espelho ? 'espelho' : 'falsa';
       avisar('errou');
       if (j.brilhos <= 0) {
         j.fim = 'perdeu';
@@ -210,12 +230,22 @@ export function passo(j0: Jogo, toque: { v: number } | { f: number } | null, dt:
       }
     }
   }
-  // a dica do Helios
-  if (j.t - j.ultimoAcerto > DICA_EM) {
+  // a dica do Helios: a primeira de graça; as outras gastam um brilho
+  const paga = j.dicas.length > 0;
+  if (j.t - j.ultimoAcerto > (paga ? DICA_PAGA_EM : DICA_EM)) {
     const falta = Array.from({ length: n }, (_, k) => k).find((k) => !j.achadas.includes(k) && !j.dicas.includes(k));
     if (falta !== undefined) {
       j.dicas = [...j.dicas, falta];
-      avisar('dica');
+      if (paga) {
+        j.brilhos--;
+        j.erro = 'dicas';
+        avisar('dica-paga');
+        if (j.brilhos <= 0) {
+          j.fim = 'perdeu';
+          avisar('acabou');
+          return j;
+        }
+      } else avisar('dica');
     }
     j.ultimoAcerto = j.t;
   }

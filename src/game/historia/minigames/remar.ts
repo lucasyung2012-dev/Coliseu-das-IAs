@@ -156,7 +156,22 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), desd
   const todas = gerarNotas(semente);
   const notas = todas.filter((n) => n.trecho >= desde);
   const t = desde > 0 ? INICIO_TRECHO[desde]! - ENTRADA : 0;
-  return { t, feitas: {}, erros: 0, seguidos: 0, acertos: 0, proxBatida: 0, notas, duracao: todas[todas.length - 1]!.t + 1, avisos: [], fim: null, desde, perdidas: 0, foraTempo: 0, ultimoErro: null };
+  return {
+    t,
+    feitas: {},
+    erros: 0,
+    seguidos: 0,
+    acertos: 0,
+    proxBatida: 0,
+    notas,
+    duracao: todas[todas.length - 1]!.t + 1,
+    avisos: [],
+    fim: null,
+    desde,
+    perdidas: 0,
+    foraTempo: 0,
+    ultimoErro: null,
+  };
 }
 
 export interface Entrada {
@@ -166,7 +181,12 @@ export interface Entrada {
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
-  const j: Jogo = { ...j0, t: j0.t + dt, feitas: { ...j0.feitas }, avisos: j0.avisos.filter((a) => j0.t - a.t < 1.5) };
+  const j: Jogo = {
+    ...j0,
+    t: j0.t + dt,
+    feitas: { ...j0.feitas },
+    avisos: j0.avisos.filter((a) => j0.t - a.t < 1.5),
+  };
   const avisar = (tipo: Aviso, lado?: Lado) => (j.avisos = [...j.avisos, { tipo, t: j.t, lado }]);
   const ensaio = j.t < FIM_ENSAIO;
   const errar = (lado: Lado, por: 'perdeu' | 'fora') => {

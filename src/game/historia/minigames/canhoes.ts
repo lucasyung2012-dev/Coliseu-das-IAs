@@ -68,7 +68,14 @@ export function sorteador(semente: number) {
   };
 }
 
-export type Entra = { x: number; vx: number; tam: Tam; tiro: number; anda: [number, number]; vira: number[] };
+export type Entra = {
+  x: number;
+  vx: number;
+  tam: Tam;
+  tiro: number;
+  anda: [number, number];
+  vira: number[];
+};
 
 /**
  * A frota do Censor, na ordem em que entra (sorteada a cada tentativa): cada navio é um pouco
@@ -128,7 +135,7 @@ export interface Jogo {
 
 /** Os navios não se encostam: a distância mínima entre dois. */
 const folga = (a: { tam: Tam }, b: { tam: Tam }) => (LARGURA[a.tam] + LARGURA[b.tam]) / 2 + 3;
-const remar = (f: Entra, id: number, t: number) => t + f.anda[0] + ((id * 7 + Math.floor(t)) % 5) / 4 * (f.anda[1] - f.anda[0]);
+const remar = (f: Entra, id: number, t: number) => t + f.anda[0] + (((id * 7 + Math.floor(t)) % 5) / 4) * (f.anda[1] - f.anda[0]);
 
 function entrar(j: Jogo): Jogo {
   const f = j.frota[j.proxNavio % j.frota.length]!;
@@ -138,8 +145,25 @@ function entrar(j: Jogo): Jogo {
   for (let k = 0; k < 12 && vivos.some((n) => Math.abs(n.x - x) < folga(n, f)); k++) x = X_MIN + ((x - X_MIN + 23) % (X_MAX - X_MIN));
   const id = j.proxNavio;
   const aviso = Math.max(AVISO_MIN, AVISO - id * 0.07);
-  const n: Navio = { id, x, vx: f.vx, tam: f.tam, vida: f.tam === 'grande' ? 2 : 1, proxTiro: j.t + f.tiro, rajada: null, aviso, parado: false, ate: remar(f, id, j.t), afundando: 0 };
-  return { ...j, navios: [...j.navios, n], proxNavio: id + 1, avisos: [...j.avisos, { tipo: 'entrou', t: j.t, x: n.x, id }] };
+  const n: Navio = {
+    id,
+    x,
+    vx: f.vx,
+    tam: f.tam,
+    vida: f.tam === 'grande' ? 2 : 1,
+    proxTiro: j.t + f.tiro,
+    rajada: null,
+    aviso,
+    parado: false,
+    ate: remar(f, id, j.t),
+    afundando: 0,
+  };
+  return {
+    ...j,
+    navios: [...j.navios, n],
+    proxNavio: id + 1,
+    avisos: [...j.avisos, { tipo: 'entrou', t: j.t, x: n.x, id }],
+  };
 }
 
 export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
@@ -182,7 +206,11 @@ const viraDepois = (f: Entra, n: Navio, t: number) => f.vira[(n.id + Math.floor(
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
-  let j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
+  let j: Jogo = {
+    ...j0,
+    t: j0.t + dt,
+    avisos: j0.avisos.filter((a) => j0.t - a.t < 2),
+  };
   const avisar = (tipo: Aviso, x?: number, erro?: Erro, id?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, x, erro, id }]);
 
   // abaixar, recarregar, carregar

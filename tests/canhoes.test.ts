@@ -39,7 +39,10 @@ function fixo(forca: number, abaixa: boolean) {
   return (j: Jogo): Entrada => {
     if (abaixa && j.balas.some((b) => b.de !== 'nos' && j.t - b.t0 > 0.5)) return { fogo: false, abaixar: true };
     if (j.carga === null) return { fogo: true, abaixar: false };
-    return { fogo: forcaDa(j.carga) < forca && j.carga < CARGA, abaixar: false };
+    return {
+      fogo: forcaDa(j.carga) < forca && j.carga < CARGA,
+      abaixar: false,
+    };
   };
 }
 

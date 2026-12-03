@@ -67,7 +67,11 @@ export function gerarNivel(nivel: number, semente: number): Telhado[] {
     }
     alcAntes = alc;
     const meio = ultimo ? Math.min(1.2, w / 2) : w / 2;
-    ts.push({ x: beiraDe(ant) + d - meio, w, y: Math.round((rnd() * 0.8 - 0.3) * 10) / 10 });
+    ts.push({
+      x: beiraDe(ant) + d - meio,
+      w,
+      y: Math.round((rnd() * 0.8 - 0.3) * 10) / 10,
+    });
   }
   if (nivel === 3)
     [1, 3, 5, 7].forEach((k) => {
@@ -116,7 +120,22 @@ export interface Jogo {
 
 export function novoJogo(nivel = 1, semente = Math.random() * 1e9): Jogo {
   const ts = gerarNivel(nivel, semente);
-  return { t: 0, nivel, ts, telhado: 0, x: beiraDe(ts[0]!), carga: null, pulo: null, caindo: 0, quebraEm: null, vidas: 3, ultimaForca: null, ultimaFalha: null, avisos: [], fim: null };
+  return {
+    t: 0,
+    nivel,
+    ts,
+    telhado: 0,
+    x: beiraDe(ts[0]!),
+    carga: null,
+    pulo: null,
+    caindo: 0,
+    quebraEm: null,
+    vidas: 3,
+    ultimaForca: null,
+    ultimaFalha: null,
+    avisos: [],
+    fim: null,
+  };
 }
 
 export const telhados = (j: Jogo) => j.ts;
@@ -128,7 +147,11 @@ export const rachando = (j: Jogo) => (j.quebraEm === null ? null : Math.max(0, M
 
 export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
-  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
+  const j: Jogo = {
+    ...j0,
+    t: j0.t + dt,
+    avisos: j0.avisos.filter((a) => j0.t - a.t < 2),
+  };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   const ts = telhados(j);
   const aqui = ts[j.telhado]!;

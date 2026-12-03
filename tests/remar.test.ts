@@ -143,7 +143,7 @@ describe('O Tambor do Feitor', () => {
   /** Remador humano: cada remada sai com um erro de tempo sorteado (até `erro` s) e às vezes esquece uma batida. */
   function humano(semente: number, erro: number, esquece = 0.03) {
     let a = semente;
-    const r = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+    const r = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
     const quando = new Map<number, number>();
     const feito = new Set<number>();
     return (j: Jogo): Entrada => {

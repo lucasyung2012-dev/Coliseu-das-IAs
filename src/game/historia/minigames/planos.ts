@@ -148,6 +148,10 @@ const MOLDE: { ferramentas: Ferramenta[]; vagas: number; ronda: (Ponto | null)[]
   // 3: o barril tira o guarda do guincho; a corrente só com o leme amarrado; a Bússola avisa o Marco
   { ferramentas: ['barril', 'corrente', 'corda', 'ave'], vagas: 5, ronda: ['guincho', 'guincho', 'navio'], maxSol: 4, antes: { corrente: ['corda'], ave: ['corrente'] } },
 ];
+export const PARTES = MOLDE.length;
+/** O que cada ferramenta precisa na parte n (para a tela desenhar nas fichas). */
+export const antesDaParte = (n: number) => MOLDE[n]!.antes;
+
 /**
  * Monta a parte n do plano com uma ronda sorteada: tem que ter solução, mas poucas, e o jeito
  * "óbvio" (as ferramentas na ordem da bandeja, uma em cada vaga) não pode funcionar.

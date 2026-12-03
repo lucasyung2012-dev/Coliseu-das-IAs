@@ -123,7 +123,7 @@ const MORCEGO = (asa: number) =>
   asa
     ? ['KK..........KK', 'KbK...KK...KbK', 'KbbK.KbbK.KbbK', '.KbbKbRRbKbbK.', '..KbbbbbbbbK..', '...KKbbbbKK...', '.....K..K.....']
     : ['..............', '......KK......', '.KKKKKbbKKKKK.', 'KbbbbbRRbbbbbK', 'KbKbbbbbbbbKbK', 'K.KKKbbbbKKK.K', '.....K..K.....'];
-const PALETA_MORCEGO = { K: '#0c0a10', b: '#4a3a5a', R: '#ff4a3a' };
+const PALETA_MORCEGO = { K: '#1a0c24', b: '#9a72c0', R: '#ff4a3a' };
 const CAIXOTE = [
   'KKKKKKKKKKKKKK',
   'KwwwwwwwwwwwwK',
@@ -199,7 +199,7 @@ const BRUTUS_PA = desenhar(28, 45, [
 const BRUTUS_POSE: Record<Coisa, string[]> = { pedra: BRUTUS_PEDRA, rato: BRUTUS_RATO, buraco: BRUTUS_PA, morcego: BRUTUS_PEDRA, caixote: BRUTUS_RATO };
 const BRUTUS_PARADO = BRUTUS_TUNEL_PARADO;
 const DESENHO: Record<Coisa, (p: { x: number; claro?: boolean }) => JSX.Element> = { pedra: Pedra, rato: Rato, buraco: Buraco, morcego: Morcego, caixote: Caixote };
-const LARG: Record<Coisa, string> = { pedra: '14cqh', rato: '18cqh', buraco: '30cqh', morcego: '20cqh', caixote: '17cqh' };
+const LARG: Record<Coisa, string> = { pedra: '14cqh', rato: '18cqh', buraco: '30cqh', morcego: '26cqh', caixote: '18cqh' };
 /** Os morcegos voam na altura da cabeça. */
 const ALTO: Partial<Record<Coisa, string>> = { morcego: '24cqh' };
 const ondeY = (c: Coisa, chao: string) => (c === 'buraco' ? `calc(${chao} - ${BAIXO_BURACO}cqh)` : ALTO[c] ? `calc(${chao} + ${ALTO[c]})` : chao);
@@ -495,14 +495,14 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                       const Des = DESENHO[c];
                       return (
                         <div key={c} className="flex flex-col items-center gap-[1.5cqh]">
-                          <div className="flex h-[16cqh] items-end" style={{ width: c === 'buraco' ? '24cqh' : c === 'rato' || c === 'morcego' ? '19cqh' : '15cqh' }}>
+                          <div className="flex h-[22cqh] items-end" style={{ width: c === 'buraco' ? '32cqh' : c === 'rato' || c === 'morcego' ? '26cqh' : '20cqh' }}>
                             <div className="w-full">
                               <Des x={0} />
                             </div>
                           </div>
                           <div className="flex gap-[1cqh]">
                             {DONOS[c].map((q) => (
-                              <div key={q} className="w-[12cqh] rounded-sm border-2 bg-black/60 p-[1.2cqh]" style={{ borderColor: COR[q] }}>
+                              <div key={q} className="w-[15cqh] rounded-sm border-2 bg-black/60 p-[1.4cqh]" style={{ borderColor: COR[q] }}>
                                 <Ferramenta q={q} className="w-full" />
                               </div>
                             ))}
@@ -533,7 +533,7 @@ function Ampulheta({ resta, parada }: { resta: number; parada: boolean }) {
   const cima = Math.round(resta * 6);
   const baixo = 6 - cima;
   return (
-    <svg viewBox="0 0 12 18" className="h-[9cqh] min-h-8 w-auto shrink-0" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 12 18" className="h-[12cqh] min-h-8 w-auto shrink-0" shapeRendering="crispEdges" aria-hidden>
       <rect x={0} y={0} width={12} height={2} fill="#8a5a2a" />
       <rect x={0} y={16} width={12} height={2} fill="#8a5a2a" />
       {/* o vidro, em degraus */}

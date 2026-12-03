@@ -327,7 +327,13 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               })}
             </div>
             {etapa === 'venceu' && (
-              <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-[3cqh]" style={{ background: 'rgba(255,224,138,0.12)', containerType: 'size' }}>
+              <div
+                className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-[3cqh]"
+                style={{
+                  background: 'rgba(255,224,138,0.12)',
+                  containerType: 'size',
+                }}
+              >
                 <div className="surgir flex items-end gap-[1.5cqh] border-2 border-[#ffe08a] bg-black/85 px-[3cqh] py-[2cqh]">
                   {Array.from({ length: NUM_PORTAS }, (_, k) => (
                     <span key={k} className="block w-[9cqh] min-w-6" style={{ translate: `0 ${k % 2 ? -12 : 0}%` }}>
