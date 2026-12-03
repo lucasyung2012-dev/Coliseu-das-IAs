@@ -4,9 +4,10 @@ import { SEQUENCIAS, VIDAS, mostrando, novoJogo, passo, type Golpe, type Jogo } 
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar, type SomHistoria } from '@/ui/somHistoria';
-import { Retrato } from '../Cenarios';
+import { BRUTUS, PALETA_BRUTUS } from '@/ui/pixel/historia';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { CenaPx, SpriteG, gladiadorSemArma, paletaDe } from './PixelTreino';
 
 /**
  * A MEMÓRIA DOS GOLPES (refeito em 03/12/2026). O Brutus golpeia de um lado (cor e som de cada
@@ -17,17 +18,40 @@ const COR: Record<Golpe, string> = { cima: '#ffd04a', dir: '#e04a3a', baixo: '#4
 const SOM: Record<Golpe, SomHistoria> = { cima: 'espadas', dir: 'escudoMetal', baixo: 'tambor', esq: 'martelo' };
 const NOME: Record<Golpe, string> = { cima: 'de cima', dir: 'da direita', baixo: 'de baixo', esq: 'da esquerda' };
 const TECLA: Record<string, Golpe> = { arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo', arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir' };
-// o risco do golpe (um arco) em volta de quem bate
-const ARCO: Record<Golpe, string> = { cima: 'M10 40 Q40 0 70 40', baixo: 'M10 40 Q40 80 70 40', esq: 'M40 10 Q0 40 40 70', dir: 'M40 10 Q80 40 40 70' };
+// o risco do golpe (um arco) em volta de quem bate, em volta do centro (0,0), raio 1
+const ARCO: Record<Golpe, string> = { cima: 'M-1 -0.3 Q0 -1.7 1 -0.3', baixo: 'M-1 0.3 Q0 1.7 1 0.3', esq: 'M-0.3 -1 Q-1.7 0 -0.3 1', dir: 'M0.3 -1 Q1.7 0 0.3 1' };
+const SETA = ['...KK...', '..KKKK..', '.KKKKKK.', 'KKKKKKKK', '..KKKK..', '..KKKK..', '..KKKK..', '..KKKK..'];
+const ANGULO: Record<Golpe, number> = { cima: -90, dir: 0, baixo: 90, esq: 180 };
 
-function Risco({ g }: { g: Golpe }) {
+/** A espada de pau, deitada no eixo x a partir do punho; o golpe vira para o lado dele. */
+function EspadaPau({ x, y, angulo, tam }: { x: number; y: number; angulo: number; tam: number }) {
   return (
-    <span className="pointer-events-none absolute left-1/2 top-1/2 z-[2] block w-[160%] -translate-x-1/2 -translate-y-1/2">
-      <svg viewBox="0 0 80 80" className="surgir w-full">
-        <path d={ARCO[g]} fill="none" stroke={COR[g]} strokeWidth="7" strokeLinecap="round" opacity="0.9" />
-        <path d={ARCO[g]} fill="none" stroke="#fff" strokeWidth="2" strokeLinecap="round" opacity="0.8" />
-      </svg>
-    </span>
+    <g transform={`translate(${x} ${y}) rotate(${angulo})`}>
+      <rect x={-2} y={-1.5} width={tam + 3} height={3} fill="#3a2010" />
+      <rect x={-1} y={-0.5} width={tam + 1} height={1} fill="#e0b070" />
+      <rect x={-1} y={-0.5} width={3} height={1} fill="#7a4a24" />
+      <rect x={2} y={-3} width={1.5} height={6} fill="#5a3418" />
+      <rect x={-1.5} y={-1.5} width={2.5} height={3} fill="#c88a5a" />
+    </g>
+  );
+}
+
+/** Quem segura a espada (o punho em cx,cy) e o arco colorido do golpe em volta. */
+function Golpeando({ cx, cy, g, tam, raio, chave }: { cx: number; cy: number; g: Golpe | null; tam: number; raio: number; chave: string }) {
+  const ang = g ? ANGULO[g] : -55;
+  const dx = g ? Math.cos((ang * Math.PI) / 180) * 1.5 : 0;
+  const dy = g ? Math.sin((ang * Math.PI) / 180) * 1.5 : 0;
+  return (
+    <g>
+      {g && (
+        <g key={chave} transform={`translate(${cx} ${cy}) scale(${raio})`} opacity="0.9">
+          <animate attributeName="opacity" from="0" to="0.9" dur="0.12s" fill="freeze" />
+          <path d={ARCO[g]} fill="none" stroke={COR[g]} strokeWidth={5 / raio} strokeLinecap="round" opacity="0.85" shapeRendering="auto" />
+          <path d={ARCO[g]} fill="none" stroke="#fff" strokeWidth={1.4 / raio} strokeLinecap="round" opacity="0.85" shapeRendering="auto" />
+        </g>
+      )}
+      <EspadaPau x={cx + dx} y={cy + dy} angulo={ang} tam={tam} />
+    </g>
   );
 }
 
@@ -103,7 +127,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          MEMÓRIA · RODADA {j.rodada + 1}/{SEQUENCIAS.length}
+          MEMÓRIA - RODADA {j.rodada + 1}/{SEQUENCIAS.length}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
           {Array.from({ length: VIDAS }, (_, k) => (
@@ -117,38 +141,44 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu') && (
           <div className="absolute inset-0 z-[5] overflow-hidden bg-black/35">
-            {/* as placas da sequência (acendem com o que você acertou) */}
-            <div className="pointer-events-none absolute inset-x-0 top-[12%] flex justify-center gap-1 sm:gap-2">
-              {seq.map((g, k) => {
-                const feito = k < j.resposta.length;
-                const vista = j.etapa === 'mostra' && k < j.mostrado;
-                return (
-                  <span key={k} className="flex aspect-square w-6 items-center justify-center rounded border-2 sm:w-10" style={{ borderColor: feito ? COR[g] : '#6a5a48', background: feito ? `${COR[g]}55` : vista ? '#ffffff22' : '#00000088' }}>
-                    {feito && <Icone nome={g} className="w-[70%]" />}
-                  </span>
-                );
-              })}
-            </div>
-            <p className="pointer-events-none absolute inset-x-0 top-[23%] text-center font-pixel text-[9px] text-white [text-shadow:2px_2px_0_#000] sm:text-sm">
-              {errei ? 'ERROU! OLHE DE NOVO.' : j.etapa === 'certo' ? 'ISSO!' : vez ? 'SUA VEZ!' : 'OLHE O BRUTUS...'}
-            </p>
-            {/* o Cassius e o Brutus, frente a frente */}
-            <div className="pointer-events-none absolute bottom-[10%] left-[22%] w-[12%] min-w-[2.8rem] -translate-x-1/2">
-              {meu && <Risco key={`m${j.resposta.length}`} g={meu} />}
-              <div className={errei ? 'tropeca' : meu ? 'pose-golpe' : 'respirar'}>
-                <Retrato quem="cassius" />
+            {/* as placas da sequência (acendem com o que você acertou), numa placa escura */}
+            <div className="pointer-events-none absolute left-1/2 top-[12%] flex -translate-x-1/2 flex-col items-center gap-1 rounded-md border-2 border-[#6a5a48] bg-[#140e0a]/95 px-2 py-1.5 sm:px-3 sm:py-2">
+              <div className="flex justify-center gap-1 sm:gap-2">
+                {seq.map((g, k) => {
+                  const feito = k < j.resposta.length;
+                  const vista = j.etapa === 'mostra' && k < j.mostrado;
+                  return (
+                    <span key={k} className="flex aspect-square w-7 items-center justify-center rounded border-2 sm:w-10" style={{ borderColor: feito ? COR[g] : vista ? '#f4e2b4' : '#8a7a62', background: feito ? `${COR[g]}66` : vista ? '#f4e2b433' : '#000' }}>
+                      {feito && <Icone nome={g} className="w-[70%]" />}
+                    </span>
+                  );
+                })}
               </div>
+              <p className="font-pixel text-[9px] sm:text-xs" style={{ color: errei ? '#ff7a6a' : j.etapa === 'certo' ? '#9fe8a0' : vez ? '#ffe08a' : '#f4e2b4' }}>
+                {errei ? 'ERROU! OLHE DE NOVO.' : j.etapa === 'certo' ? 'ISSO!' : vez ? 'SUA VEZ!' : 'OLHE A ESPADA DO BRUTUS...'}
+              </p>
             </div>
-            <div className="pointer-events-none absolute bottom-[10%] left-[58%] w-[13%] min-w-[3rem] -translate-x-1/2">
-              {brutus && <Risco key={`b${j.rodada}-${j.mostrado}`} g={brutus} />}
-              {brutus && (
-                <span className="absolute -top-[42%] left-1/2 flex aspect-square w-[50%] -translate-x-1/2 items-center justify-center rounded-full border-4 border-black" style={{ background: COR[brutus], boxShadow: `0 0 16px ${COR[brutus]}` }}>
-                  <Icone nome={brutus} className="w-[62%]" />
-                </span>
-              )}
-              <div key={`p${j.mostrado}`} className={brutus ? 'pose-golpe' : 'respirar'}>
-                <Retrato quem="brutus" espelhar />
-              </div>
+            {/* o Cassius e o Brutus, frente a frente, cada um com a sua espada de pau */}
+            <div className="pointer-events-none absolute bottom-[3%] left-[2%] top-[30%] flex items-end justify-center" style={{ right: temToque ? '11.5rem' : '2%' }}>
+              <CenaPx vb="0 6 104 50" className="max-h-full max-w-full">
+                <rect x="0" y="53" width="104" height="3" fill="#000" opacity="0.25" />
+                <g opacity={errei && Math.floor((j.t - j.etapaT) * 10) % 2 === 0 ? 0.45 : 1}>
+                  <SpriteG grade={gladiadorSemArma('claude')} paleta={paletaDe('claude')} x={10} y={22} escala={0.6} />
+                </g>
+                <Golpeando cx={23.5} cy={41} g={meu} tam={12} raio={13} chave={`m${j.resposta.length}`} />
+                <SpriteG grade={BRUTUS} paleta={PALETA_BRUTUS} x={56} y={20} />
+                <Golpeando cx={69} cy={38} g={brutus} tam={15} raio={19} chave={`b${j.rodada}-${j.mostrado}`} />
+                {/* só na primeira rodada: a placa com a seta em cima do Brutus, para ensinar as cores */}
+                {brutus && j.rodada === 0 && (
+                  <g>
+                    <rect x="62" y="6" width="14" height="13" fill="#000" />
+                    <rect x="63" y="7" width="12" height="11" fill={COR[brutus]} />
+                    <g transform={`rotate(${ANGULO[brutus] + 90} 69 12.5)`}>
+                      <SpriteG grade={SETA} paleta={{ K: '#140c22' }} x={65} y={8.5} />
+                    </g>
+                  </g>
+                )}
+              </CenaPx>
             </div>
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">

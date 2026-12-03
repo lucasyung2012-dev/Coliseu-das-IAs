@@ -327,7 +327,7 @@ export const CAP2_HELIOS: Capitulo = {
       lugar: 'telhados-noite',
       desafio: 'saltos',
       antes: [{ quem: 'helios', texto: 'Cada vão tem um tamanho. Força de menos, eu caio. Força demais, eu passo do telhado. É só sentir.' }],
-      depois: [{ quem: 'helios', texto: 'Dez telhados. Nenhuma telha quebrada. Quase nenhuma.' }],
+      depois: [{ quem: 'helios', texto: 'Oito telhados. Nenhuma telha quebrada. Quase nenhuma.' }],
     },
     {
       tipo: 'luta',
@@ -674,7 +674,7 @@ export const CAP3_HELIOS: Capitulo = {
       desafio: 'mapa-ceu',
       antes: [
         { quem: 'octavius', texto: 'Tá, Vidente. Me ensina a ler essas estrelas. Se eu tivesse sabido, não tinha batido o navio nas pedras.' },
-        { quem: 'helios', texto: 'O desenho apagado no céu mostra onde ficam as estrelas de verdade. Toque só nelas. As outras só querem te confundir.' },
+        { quem: 'helios', texto: 'Olha o meu cartão. No céu, o mesmo desenho está virado. Ache as estrelas dele e toque só nelas. As outras só querem te confundir.' },
       ],
       depois: [
         { quem: 'octavius', texto: 'A Coroa! O Escorpião! Eu sei ler o céu! Isso é melhor que bússola!' },

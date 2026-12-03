@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOM, NOTAS, TRECHOS, novoJogo, passo, type Entrada, type Jogo } from '@/game/historia/minigames/remar';
+import { ACERTOS_PERDOA, BOM, ERROS, FIM_ENSAIO, NOTAS, TRECHOS, novoJogo, passo, type Entrada, type Jogo } from '@/game/historia/minigames/remar';
 
 const DT = 1 / 60;
 function rodar(decide: (j: Jogo) => Entrada): Jogo {
@@ -52,5 +52,47 @@ describe('O Tambor do Feitor', () => {
   it('remar sem parar dos dois lados também perde', () => {
     let k = 0;
     expect(rodar(() => ({ e: ++k % 4 === 0, d: k % 4 === 2 })).fim).toBe('perdeu');
+  });
+
+  it('o compasso de ensaio não conta erro', () => {
+    let j = novoJogo();
+    let k = 0;
+    while (j.t < FIM_ENSAIO - 0.05) j = passo(j, { e: ++k % 7 === 0, d: false }, DT);
+    expect(j.erros).toBe(0);
+    expect(j.fim).toBeNull();
+    expect(NOTAS.filter((n) => n.ensaio).length).toBeGreaterThan(0);
+  });
+
+  it('errou quatro, vai limpar o casco: perder 4 batidas seguidas perde o jogo', () => {
+    const j = rodar(() => ({ e: false, d: false }));
+    expect(j.fim).toBe('perdeu');
+    expect(j.erros).toBe(ERROS);
+    const primeira = NOTAS.find((n) => !n.ensaio)!;
+    expect(j.t).toBeLessThan(primeira.t + 6);
+  });
+
+  it('uma boa sequência apaga uma marca de erro', () => {
+    const feito = new Set<number>();
+    let pulou = 0;
+    let menor = 99;
+    const j = rodar((j) => {
+      const ent = { e: false, d: false };
+      for (const n of NOTAS) {
+        if (feito.has(n.id) || Math.abs(n.t - j.t) >= DT / 2 + 0.001) continue;
+        feito.add(n.id);
+        // perde 3 batidas do primeiro trecho de verdade, depois rema tudo certo
+        if (!n.ensaio && pulou < 3) {
+          pulou++;
+          continue;
+        }
+        ent[n.lado] = true;
+      }
+      if (pulou === 3) menor = Math.min(menor, j.erros);
+      return ent;
+    });
+    expect(j.fim).toBe('ganhou');
+    expect(j.erros).toBe(0);
+    expect(ACERTOS_PERDOA).toBeGreaterThan(4);
+    expect(menor).toBeLessThanOrEqual(3);
   });
 });

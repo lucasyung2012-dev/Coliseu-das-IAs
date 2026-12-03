@@ -92,6 +92,12 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const [toque, setToque] = useState(false);
   const [raio, setRaio] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
+  // no toque, o convés fica acima do joystick e dos botões (no celular deitado eles tomam mais da altura)
+  const curto = typeof window !== 'undefined' && window.innerHeight < 560;
+  const navioBase = !toque ? 8 : curto ? 36 : 23;
+  const marAlto = !toque ? 20 : curto ? 39 : 26;
+  const navioAlt = toque && curto ? 58 : 66;
+  const convesPct = navioBase + navioAlt * 0.25; // onde fica o convés (% de baixo)
   const atualizar = () => {
     ent.current.andar = (lados.current.d ? 1 : 0) - (lados.current.e ? 1 : 0);
     if (ent.current.andar) olhar.current = ent.current.andar;
@@ -214,8 +220,8 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               ladosOnda.map((lado) => (
                 <div
                   key={lado}
-                  className="pointer-events-none absolute bottom-0 w-[30%]"
-                  style={{ [lado === 'esq' ? 'left' : 'right']: '-6%', height: `${18 + cresce * 72}%`, transition: 'height 100ms linear' }}
+                  className="pointer-events-none absolute bottom-0 w-[34%]"
+                  style={{ [lado === 'esq' ? 'left' : 'right']: '-6%', height: `${convesPct + 10 + cresce * (85 - convesPct)}%`, transition: 'height 100ms linear' }}
                   aria-hidden
                 >
                   <svg viewBox="0 0 30 100" preserveAspectRatio="none" className="h-full w-full" style={{ transform: lado === 'dir' ? 'scaleX(-1)' : undefined }}>
@@ -228,7 +234,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 </div>
               ))}
             {/* o navio, balançando */}
-            <div className="absolute inset-x-[4%]" style={{ bottom: toque ? '36%' : '8%', height: toque ? '58%' : '66%', transform: `rotate(${incl * 7}deg)`, transformOrigin: '50% 100%' }}>
+            <div className="absolute inset-x-[4%]" style={{ bottom: `${navioBase}%`, height: `${navioAlt}%`, transform: `rotate(${incl * 7}deg)`, transformOrigin: '50% 100%' }}>
               <div className="absolute inset-0">
                 <Navio j={jogo} />
               </div>
@@ -263,7 +269,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               ))}
             </div>
             {/* o mar na frente */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: toque ? '39%' : '20%' }} aria-hidden>
+            <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `${marAlto}%` }} aria-hidden>
               <svg viewBox="0 0 200 20" preserveAspectRatio="none" className="h-full w-full">
                 <path d={`M${-((jogo.t * 18) % 40)} 6 ${Array.from({ length: 7 }, () => `q10 -5 20 0 t20 0`).join(' ')} L240 20 L-40 20 Z`} fill="#1a3a5a" />
                 <path d={`M${-((jogo.t * 30) % 40) - 10} 10 ${Array.from({ length: 7 }, () => 'q10 -4 20 0 t20 0').join(' ')} L240 20 L-40 20 Z`} fill="#0f2a44" />

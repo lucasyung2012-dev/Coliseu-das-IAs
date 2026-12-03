@@ -196,7 +196,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   // o mapa e a Lumen ficam numa coluna à esquerda; a lente fica no centro do resto (não embaixo deles)
   const coluna = Math.min(150, Math.max(84, tela.w * 0.19));
   const larguraLivre = tela.w - coluna;
-  const diametro = Math.min(larguraLivre * 0.94, tela.h * 0.92);
+  const diametro = Math.min(larguraLivre * 0.94, tela.h * 0.86);
   const centroX = coluna + larguraLivre / 2; // em pixels, onde fica o centro da lente
   const escala = diametro / (2 * LENTE); // pixels por unidade do céu
   const pedirDica = () => {
@@ -391,9 +391,9 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
               )}
             </svg>
             {/* a coluna da esquerda: o mapa do Helios (a constelação da vez) e a Lumen */}
-            <div className="pointer-events-none absolute bottom-2 left-2 top-2 z-[6] flex flex-col items-center justify-between gap-2" style={{ width: coluna - 12 }}>
+            <div className="pointer-events-none absolute bottom-2 left-2 z-[6] flex flex-col items-center justify-between gap-2" style={{ width: coluna - 12, top: '3.2rem' }}>
               <div className="flex w-full flex-col items-center gap-1 rounded border-2 border-[#5a3418] bg-[#e8d3a0] p-1 shadow-[0_3px_0_#140c08]" aria-label={`O mapa: ${nomeAlvo}`}>
-                <div className="aspect-square w-full max-w-[7rem]">
+                <div className="aspect-square w-full max-w-[6.5rem]">
                   <DesenhoDoMapa id={alvo} />
                 </div>
                 <span className="inline-flex gap-1" aria-label={`${jogo.achados} de ${ALVOS.length} achadas`}>

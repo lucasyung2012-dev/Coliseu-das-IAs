@@ -14,7 +14,51 @@ import { BotaoSegurar } from './Controles';
  * desce), solte e o Helios pula em arco. Vento empurra; a lanterna do vigia ilumina alguns telhados.
  * Lógica em game/historia/minigames/saltos.ts.
  */
-const TOPO = 62; // % da altura onde fica o telhado de altura 0
+const TOPO_PC = 62; // % da altura onde fica o telhado de altura 0
+const TOPO_TOQUE = 55; // no toque, mais alto: o botão fica embaixo e não cobre o telhado
+
+/** Uma seta de vento em pixel (aponta para a direita; espelhe para a esquerda). */
+function SetaVento({ esq }: { esq: boolean }) {
+  return (
+    <svg viewBox="0 0 7 7" className="inline-block h-full w-auto" shapeRendering="crispEdges" style={{ transform: esq ? 'scaleX(-1)' : undefined }} aria-hidden>
+      <rect x="0" y="3" width="5" height="1" fill="#000" />
+      <rect x="0" y="2.5" width="4" height="2" fill="#9fd0ff" />
+      <rect x="4" y="1" width="1" height="5" fill="#9fd0ff" />
+      <rect x="5" y="2" width="1" height="3" fill="#9fd0ff" />
+      <rect x="6" y="3" width="1" height="1" fill="#9fd0ff" />
+    </svg>
+  );
+}
+
+/** As pedras do aqueduto quebrado: um pilar de blocos, com o topo molhado. */
+function PilarPedra({ inteiro }: { inteiro: boolean }) {
+  return (
+    <div className="absolute inset-0">
+      <div
+        className="absolute inset-0 border-x-2 border-[#3a3028] bg-[#7a6a58]"
+        style={{
+          backgroundImage: 'linear-gradient(#4a3e34 2px, transparent 2px), linear-gradient(90deg, #4a3e34 2px, transparent 2px)',
+          backgroundSize: '100% 12px, 22px 24px',
+        }}
+      />
+      {/* o topo: no trecho inteiro, o canal com água; nas pedras soltas, a pedra molhada */}
+      {inteiro ? (
+        <>
+          <span className="absolute inset-x-0 -top-1 h-2 bg-[#5a4c40]" />
+          <span className="absolute inset-x-[6%] -top-1 h-1 bg-[#4a9ad8]" />
+          <span className="absolute inset-x-[18%] bottom-0 top-[38%] bg-[#0a0c1a]" style={{ clipPath: 'polygon(0 30%, 10% 12%, 25% 4%, 50% 0, 75% 4%, 90% 12%, 100% 30%, 100% 100%, 0 100%)' }} />
+        </>
+      ) : (
+        <>
+          <span className="absolute inset-x-0 -top-1 h-2 bg-[#8a7a66]" />
+          <span className="absolute inset-x-[10%] -top-1 h-0.5 bg-[#bfe6ff]/70" />
+          <span className="absolute left-[30%] top-1 h-[30%] w-1 bg-[#4a9ad8]/60" />
+          <span className="absolute right-[22%] top-2 h-[20%] w-1 bg-[#4a9ad8]/50" />
+        </>
+      )}
+    </div>
+  );
+}
 
 export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; nivel?: number; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
@@ -26,6 +70,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   const caixa = useRef<HTMLDivElement>(null);
   const [tela, setTela] = useState({ w: 800, h: 450 });
   const pedra = lugar === 'aqueduto';
+  const TOPO = toque ? TOPO_TOQUE : TOPO_PC;
 
   useEffect(() => {
     const el = caixa.current;
@@ -118,7 +163,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
-          {pedra ? 'O AQUEDUTO' : 'OS TELHADOS'} · {j.telhado}/{ts.length - 1}
+          {pedra ? 'O AQUEDUTO' : 'OS TELHADOS'} - {j.telhado}/{ts.length - 1}
         </p>
         <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${j.vidas} corações`}>
           {[0, 1, 2].map((k) => (
@@ -136,27 +181,45 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             {Array.from({ length: 24 }, (_, k) => (
               <span key={k} className="absolute h-1 w-1 bg-[#ffd07a]/50" style={{ left: `${(((k * 61 - camX * 6) % 140) + 140) % 140 - 20}%`, top: `${TOPO + 4 + ((k * 37) % 30)}%` }} aria-hidden />
             ))}
-            {/* os telhados (ou os arcos do aqueduto) */}
+            {/* o aqueduto: o rio lá embaixo e a cachoeira que cai do canal quebrado */}
+            {pedra && (
+              <>
+                <div className="absolute inset-x-0 bottom-0 h-[9%] bg-[#1a4a7a]" aria-hidden>
+                  {Array.from({ length: 10 }, (_, k) => (
+                    <span key={k} className="absolute top-[30%] h-1 w-[5%] bg-[#bfe6ff]/50" style={{ left: `${(((k * 23 - camX * 9 + j.t * 6) % 110) + 110) % 110 - 5}%` }} />
+                  ))}
+                </div>
+                <div className="absolute bottom-0 overflow-hidden" style={{ left: px(ts[0]!.x + ts[0]!.w - 0.05), width: larg(0.7), top: `${topoDe(ts[0]!.y)}%` }} aria-hidden>
+                  <div className="absolute inset-0 bg-[#4a9ad8]/85" />
+                  {Array.from({ length: 6 }, (_, k) => (
+                    <span key={k} className="absolute h-[14%] w-[22%] bg-[#dff4ff]/70" style={{ left: `${(k * 37) % 80}%`, top: `${((k * 17 + j.t * 70) % 110) - 12}%` }} />
+                  ))}
+                  <span className="absolute inset-x-0 bottom-0 h-[8%] bg-white/70" />
+                </div>
+              </>
+            )}
+            {/* o vigia: numa torre atrás do trecho, com a lanterna. Virado para cá, a luz acende. */}
+            {ts.map((t, k) =>
+              t.lanterna ? (
+                <div key={`v${k}`} className="absolute bottom-0" style={{ left: px(t.x + t.w / 2 - 0.45), width: larg(0.9), top: `${topoDe(t.y) - 22}%` }} aria-hidden>
+                  <div className="absolute inset-x-[15%] bottom-0 top-0 bg-[#2a2430]" style={{ backgroundImage: 'linear-gradient(#1a1620 2px, transparent 2px)', backgroundSize: '100% 12px' }} />
+                  <div className="absolute inset-x-0 top-0 h-2 bg-[#3a3040]" />
+                  <div className="absolute bottom-full left-[-10%] w-[80%]" style={{ minWidth: '1.6rem' }}>
+                    <Retrato quem="guarda" espelhar={!acesa(t, j.t)} />
+                  </div>
+                </div>
+              ) : null,
+            )}
+            {/* os telhados (ou as pedras do aqueduto) */}
             {ts.map((t, k) => (
               <div key={k} className="absolute bottom-0" style={{ left: px(t.x), width: larg(t.w), top: `${topoDe(t.y)}%` }} aria-hidden>
                 {pedra ? (
-                  <div className="absolute inset-0 border-x-2 border-t-4 border-[#4a4038] bg-[#7a6a58]" style={{ backgroundImage: 'linear-gradient(#5a4c40 2px, transparent 2px)', backgroundSize: '100% 14px' }}>
-                    <span className="absolute inset-x-[18%] bottom-0 top-[35%] rounded-t-full bg-[#0a0c1a]" />
-                  </div>
+                  <PilarPedra inteiro={k === 0 || k === ts.length - 1} />
                 ) : (
                   <div className="absolute inset-0 bg-[#3a2a2a]">
                     <span className="absolute inset-x-[-4%] -top-2 h-3 rounded-t-sm bg-[#a04a2a] sm:h-4" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #a04a2a 0 10px, #7a3420 10px 12px)' }} />
                     <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] bg-[#ffd07a]/40" />
                   </div>
-                )}
-                {/* a lanterna do vigia */}
-                {t.lanterna && (
-                  <>
-                    <span className="absolute -top-24 left-1/2 w-6 -translate-x-1/2 sm:-top-32 sm:w-8">
-                      <Icone nome="lanterna" className="w-full" />
-                    </span>
-                    {acesa(t, j.t) && <span className="absolute inset-x-[-15%] -top-20 h-20 sm:-top-28 sm:h-28" style={{ background: 'linear-gradient(#ffe08a00, #ffe08a66)', clipPath: 'polygon(42% 0, 58% 0, 100% 100%, 0 100%)' }} />}
-                  </>
                 )}
                 {k === ts.length - 1 && (
                   <span className="absolute -top-10 right-[10%] w-8 sm:-top-12 sm:w-10">
@@ -165,14 +228,38 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 )}
               </div>
             ))}
-            {/* o vento: a bandeirinha no telhado de agora */}
+            {/* a lanterna na mão do vigia: acesa, o facho cai em cima do trecho */}
+            {ts.map((t, k) =>
+              t.lanterna ? (
+                <div key={`l${k}`} className="absolute" style={{ left: px(t.x + t.w / 2 - 0.45), width: larg(0.9), top: `${topoDe(t.y) - 29}%`, height: '29%' }} aria-hidden>
+                  {acesa(t, j.t) && (
+                    <span className="absolute inset-x-[-60%] bottom-0 top-[6%]" style={{ background: 'linear-gradient(#ffe08a00, #ffe08a80)', clipPath: 'polygon(58% 0, 72% 0, 100% 100%, 0 100%)' }} />
+                  )}
+                  <span className="absolute left-[55%] top-0 w-[38%]" style={{ minWidth: '0.9rem', opacity: acesa(t, j.t) ? 1 : 0.45, filter: acesa(t, j.t) ? undefined : 'grayscale(1)' }}>
+                    <Icone nome="lanterna" className="w-full" />
+                  </span>
+                </div>
+              ) : null,
+            )}
+            {/* o vento: a bandeira e as setas no telhado de agora, e riscos de vento passando na tela */}
+            {vento !== 0 &&
+              Array.from({ length: Math.round(Math.abs(vento) * 8) + 2 }, (_, k) => (
+                <span
+                  key={`r${k}`}
+                  className="absolute h-0.5 w-[6%] bg-white/30"
+                  style={{ top: `${18 + ((k * 29) % 40)}%`, left: `${((((k * 41 + j.t * 40 * vento) % 120) + 120) % 120) - 10}%` }}
+                  aria-hidden
+                />
+              ))}
             {vento !== 0 && !j.pulo && (
-              <div className="absolute flex items-center gap-1" style={{ left: px(aqui.x + 0.3), top: `${topoDe(aqui.y) - 16}%` }} aria-hidden>
+              <div className="absolute flex items-center gap-1" style={{ left: px(aqui.x + 0.2), top: `${topoDe(aqui.y) - 17}%` }} aria-label={`Vento ${vento > 0 ? 'a favor' : 'contra'}`}>
                 <span className="w-6 sm:w-8" style={{ transform: vento < 0 ? 'scaleX(-1)' : undefined }}>
                   <Icone nome="bandeira" className="w-full" />
                 </span>
-                <span className="whitespace-nowrap rounded bg-black/50 px-1 font-pixel text-[10px] text-[#9fd0ff] sm:text-xs">
-                  VENTO {Array.from({ length: Math.ceil(Math.abs(vento) * 3) }, (_, k) => <Icone key={k} nome={vento > 0 ? 'dir' : 'esq'} className="inline-block w-3 align-middle" />)}
+                <span className="flex h-5 items-center gap-0.5 rounded bg-black/60 px-1 py-0.5 sm:h-7">
+                  {Array.from({ length: Math.ceil(Math.abs(vento) * 3) }, (_, k) => (
+                    <SetaVento key={k} esq={vento < 0} />
+                  ))}
                 </span>
               </div>
             )}
@@ -220,7 +307,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
       {etapa === 'jogo' && (
-        <div className="flex items-end justify-end gap-3">
+        <div className={`flex items-end gap-3 ${toque ? 'justify-start' : 'justify-end'}`}>
           <BotaoSegurar
             aria="Pular: segure para carregar, solte para pular"
             onDown={() => (segura.current = true)}

@@ -134,7 +134,7 @@ export const CAP3_CASSIUS: Capitulo = {
       desafio: 'forja',
       antes: [
         { quem: 'brutus', texto: 'De pé, Lata. Olha essa armadura: amassada pelo Gladiador de Sucata. Assim você não dura uma luta.' },
-        { quem: 'brutus', texto: 'Eu esquento, você martela. No meu ritmo. Nem antes, nem depois. Ferro quente não espera ninguém.' },
+        { quem: 'brutus', texto: 'Eu bato primeiro, você repete. No meu ritmo. Nem antes, nem depois. Ferro quente não espera ninguém.' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Hunf. Martelada de bibliotecário. Mas ficou reta.' },
@@ -204,7 +204,7 @@ export const CAP3_CASSIUS: Capitulo = {
         { quem: 'brutus', texto: 'Ótimo. Então não vai ter desculpa.' },
       ],
       depois: [
-        { quem: 'brutus', texto: 'Sete golpes. Sem errar. Igual ao Pólux.' },
+        { quem: 'brutus', texto: 'Sete golpes. De cabeça. Igual ao Pólux.' },
         { quem: 'cassius', texto: 'Quem é Pólux?' },
         { quem: 'brutus', texto: '...Depois. Hoje à noite, no pátio, eu quero ver vocês três juntos.' },
       ],
@@ -831,7 +831,7 @@ export const CAP5_CASSIUS: Capitulo = {
       desafio: 'proteger',
       antes: [
         { quem: 'livia', texto: '"Pergunta número quatro: por que a gente tem medo de quem pensa diferente?"' },
-        { quem: 'cassius', texto: 'Tomates, pedras, tochas... e flechas! Ninguém interrompe essa leitura.' },
+        { quem: 'cassius', texto: 'Tomates, pedras, tochas, barris... e flechas! Ninguém interrompe essa leitura.' },
       ],
       depois: [
         { quem: 'livia', texto: '"...e se o medo for só falta de conversa?" Página virada, Mestre Cass!' },

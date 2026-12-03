@@ -5,6 +5,8 @@
  * Cada coisa jogada mostra, logo que sai, um ALVO na linha do escudo: é ali que ela vai passar.
  *  - tomate (devagar, em arco), pedra (rápida), tocha (gira, arco alto), flecha (reta e muito rápida)
  *    e barril (rola pelo chão: escudo lá embaixo).
+ * (04/12/2026) Quem joga aparece: três guardas nos telhados e um na rua (o dos barris). Cada um se
+ * prepara (PREPARO) antes de jogar. O Cassius pula, mas só até a altura da tribuna (YMAX).
  * Quatro ondas, uma por pergunta que a Lívia lê. O que passa acerta a Lívia: ela perde a VOZ (3).
  * Perdeu: volta na pergunta em que estava.
  */
@@ -13,34 +15,46 @@ export type Tipo = 'tomate' | 'pedra' | 'tocha' | 'flecha' | 'barril';
 export const XLIVIA = 0.12;
 export const XESCUDO = 0.32;
 export const YLIVIA = 0.42;
-export const ESCUDO = 0.11; // meia altura do escudo
+export const ESCUDO = 0.09; // meia altura do escudo
 export const VEL = 2.4; // altura por segundo
 export const VOZ = 3;
 export const PAUSA = 2.2; // entre uma pergunta e outra
+export const YMAX = 0.7; // o pulo mais alto do Cassius
+export const PREPARO = 0.7; // segundos do guarda se preparando antes de jogar
 
 export const TIPOS: Record<Tipo, { dur: number; arco: number }> = {
-  tomate: { dur: 2.6, arco: 0.32 },
-  pedra: { dur: 1.9, arco: 0.22 },
-  tocha: { dur: 2.2, arco: 0.42 },
-  flecha: { dur: 1.15, arco: 0.03 },
+  tomate: { dur: 2.6, arco: 0.18 },
+  pedra: { dur: 1.9, arco: 0.14 },
+  tocha: { dur: 2.2, arco: 0.22 },
+  flecha: { dur: 1.15, arco: 0.02 },
   barril: { dur: 2.4, arco: 0 },
 };
 
-/** Onde a coisa está na fração p do voo (0 = saiu, 1 = chegou na Lívia). */
-export function posicao(tipo: Tipo, y0: number, p: number) {
-  const x = 1 - (1 - XLIVIA) * p;
+/** Quem joga: 0 é o guarda da rua (rola os barris); 1 a 3, os guardas nos telhados. */
+export const LANCADORES: { x: number; y: number }[] = [
+  { x: 0.96, y: 0.06 },
+  { x: 0.88, y: 0.2 },
+  { x: 0.8, y: 0.42 },
+  { x: 0.71, y: 0.56 },
+];
+
+/** Onde a coisa está na fração p do voo (0 = saiu da mão do guarda, 1 = chegou na Lívia). */
+export function posicao(tipo: Tipo, quem: number, p: number) {
+  const l = LANCADORES[quem]!;
+  const x = l.x - (l.x - XLIVIA) * p;
   if (tipo === 'barril') return { x, y: 0.06 };
-  const y = y0 + (YLIVIA - y0) * p + TIPOS[tipo].arco * Math.sin(Math.PI * p);
+  const y = l.y + (YLIVIA - l.y) * p + TIPOS[tipo].arco * Math.sin(Math.PI * p);
   return { x, y };
 }
-export const P_ESCUDO = (1 - XESCUDO) / (1 - XLIVIA);
+/** Em que fração do voo a coisa passa na linha do escudo. */
+export const pEscudo = (quem: number) => (LANCADORES[quem]!.x - XESCUDO) / (LANCADORES[quem]!.x - XLIVIA);
 /** A altura em que a coisa cruza a linha do escudo (o alvo que aparece). */
-export const alvo = (tipo: Tipo, y0: number) => posicao(tipo, y0, P_ESCUDO).y;
+export const alvo = (tipo: Tipo, quem: number) => posicao(tipo, quem, pEscudo(quem)).y;
 
 export interface Lancamento {
   t: number;
   tipo: Tipo;
-  y0: number;
+  quem: number;
 }
 // sorteio fixo (todo mundo joga o mesmo Fórum)
 function sorteio(semente: number) {
@@ -58,11 +72,11 @@ function onda(semente: number, n: number, tipos: Tipo[], gap: [number, number]):
   let yAntes = YLIVIA;
   for (let k = 0; k < n; k++) {
     const tipo = tipos[Math.floor(r() * tipos.length)]!;
-    const y0 = 0.15 + r() * 0.75;
-    const y = alvo(tipo, y0);
+    const quem = tipo === 'barril' ? 0 : 1 + Math.floor(r() * 3);
+    const y = alvo(tipo, quem);
     cruza += gap[0] + r() * (gap[1] - gap[0]) + Math.abs(y - yAntes) / VEL;
     yAntes = y;
-    out.push({ t: cruza - TIPOS[tipo].dur * P_ESCUDO, tipo, y0 });
+    out.push({ t: cruza - TIPOS[tipo].dur * pEscudo(quem), tipo, quem });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -77,7 +91,7 @@ export type Aviso = 'jogou' | 'bloqueou' | 'acertou' | 'pergunta' | 'acabou';
 export interface Voando {
   id: number;
   tipo: Tipo;
-  y0: number;
+  quem: number;
   t0: number;
   passou: boolean; // já passou do escudo sem ser bloqueada
 }
@@ -108,14 +122,14 @@ export function passo(j0: Jogo, quer: number | null, mexe: number, dt: number): 
   const passoMax = VEL * dt;
   if (quer !== null) j.y += Math.max(-passoMax, Math.min(passoMax, quer - j.y));
   else j.y += mexe * passoMax;
-  j.y = Math.max(0.04, Math.min(0.94, j.y));
+  j.y = Math.max(0.04, Math.min(YMAX, j.y));
 
   // as coisas saem
   const lista = PERGUNTAS[j.pergunta]!;
   const tp = j.t - j.perguntaT - PAUSA;
   while (j.saiu < lista.length && tp >= lista[j.saiu]!.t) {
     const l = lista[j.saiu]!;
-    j.voando = [...j.voando, { id: j.pergunta * 100 + j.saiu, tipo: l.tipo, y0: l.y0, t0: j.t, passou: false }];
+    j.voando = [...j.voando, { id: j.pergunta * 100 + j.saiu, tipo: l.tipo, quem: l.quem, t0: j.t, passou: false }];
     j.saiu++;
     avisar('jogou');
   }
@@ -124,8 +138,8 @@ export function passo(j0: Jogo, quer: number | null, mexe: number, dt: number): 
   const ficam: Voando[] = [];
   for (const v of j.voando) {
     const p = (j.t - v.t0) / TIPOS[v.tipo].dur;
-    if (!v.passou && p >= P_ESCUDO) {
-      const y = alvo(v.tipo, v.y0);
+    if (!v.passou && p >= pEscudo(v.quem)) {
+      const y = alvo(v.tipo, v.quem);
       if (Math.abs(y - j.y) <= ESCUDO) {
         j.bloqueados = [...j.bloqueados, { id: v.id, tipo: v.tipo, y, t: j.t }];
         avisar('bloqueou');

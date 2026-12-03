@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ALT, BRILHOS, CONSTELACOES, LARG, RODADAS, falsas, novoJogo, passo, verdadeiras, type Jogo } from '@/game/historia/minigames/mapaceu';
+import { ALT, BRILHOS, CONSTELACOES, LARG, RODADAS, deriva, falsas, noCeu, novoJogo, passo, verdadeiras, type Jogo } from '@/game/historia/minigames/mapaceu';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -26,6 +26,69 @@ function Estrela({ cor, tam, miolo = '#ffffff' }: { cor: string; tam: number; mi
       <span className="absolute" style={{ left: 0, top: u, width: tam, height: u, background: cor }} />
       <span className="absolute" style={{ left: u, top: u, width: u, height: u, background: miolo }} />
     </span>
+  );
+}
+
+/**
+ * O pátio do ludus de madrugada: o muro com ameias, as duas torres (uma janela acesa), o portão e as
+ * tochas tremendo. Fica embaixo do céu; as estrelas ficam por cima dele.
+ */
+function PatioNoite() {
+  const ameias = (x0: number, x1: number, y: number) =>
+    Array.from({ length: Math.floor((x1 - x0) / 6) }, (_, k) => <rect key={`${x0}-${k}`} x={x0 + k * 6} y={y - 3} width={3.4} height={3.2} fill="#241c28" />);
+  const tocha = (x: number) => (
+    <g key={x}>
+      <ellipse cx={x + 1} cy={16} rx={6} ry={5} fill="#ff9a3a" opacity={0.13} />
+      <rect x={x} y={18} width={2} height={7} fill="#4a3020" />
+      <rect x={x - 0.6} y={17.4} width={3.2} height={1.2} fill="#6a4a2a" />
+      <g className="tocha">
+        <rect x={x - 0.4} y={14.4} width={2.8} height={3} fill="#ff7a2a" />
+        <rect x={x + 0.3} y={12.6} width={1.4} height={2} fill="#ffd04a" />
+      </g>
+    </g>
+  );
+  return (
+    <svg className="pointer-events-none absolute inset-x-0 bottom-0 h-[40%] w-full" viewBox="0 0 200 40" preserveAspectRatio="none" aria-hidden shapeRendering="crispEdges">
+      {/* as torres */}
+      {[64, 138].map((x) => (
+        <g key={x}>
+          <rect x={x} y={4} width={16} height={36} fill="#2a2230" />
+          {ameias(x - 1, x + 18, 4)}
+          <rect x={x + 6} y={10} width={4} height={5} fill={x < 100 ? '#f2a03a' : '#120e16'} />
+          <rect x={x + 6} y={22} width={4} height={5} fill="#120e16" />
+        </g>
+      ))}
+      {/* o muro */}
+      <rect x={0} y={15} width={200} height={25} fill="#3a3036" />
+      {ameias(0, 200, 15)}
+      {Array.from({ length: 5 }, (_, k) => (
+        <rect key={`l${k}`} x={0} y={20 + k * 4} width={200} height={0.5} fill="#2a2226" />
+      ))}
+      {Array.from({ length: 34 }, (_, k) => (
+        <rect key={`v${k}`} x={(k * 6 + (k % 2) * 3) % 200} y={20 + (k % 5) * 4} width={0.5} height={4} fill="#2a2226" />
+      ))}
+      {/* os arcos do pátio (uns com luz de lamparina lá dentro) */}
+      {Array.from({ length: 14 }, (_, k) => 6 + k * 14)
+        .filter((x) => x < 82 || x > 112)
+        .map((x, k) => {
+          const luz = k % 3 === 1;
+          return (
+            <g key={`a${x}`}>
+              <rect x={x} y={25} width={7} height={11} fill={luz ? '#5a3a22' : '#161218'} />
+              <rect x={x + 1} y={24} width={5} height={1} fill={luz ? '#5a3a22' : '#161218'} />
+              <rect x={x + 2} y={23} width={3} height={1} fill={luz ? '#5a3a22' : '#161218'} />
+              {luz && <rect x={x + 2} y={29} width={3} height={7} fill="#f2a03a" opacity={0.55} />}
+            </g>
+          );
+        })}
+      {/* o portão */}
+      <rect x={91} y={21} width={18} height={19} fill="#120e16" />
+      <rect x={93} y={19} width={14} height={2} fill="#120e16" />
+      {[94, 98, 102, 106].map((x) => (
+        <rect key={x} x={x} y={21} width={0.8} height={19} fill="#4a3a2a" />
+      ))}
+      {[84, 114, 162].map(tocha)}
+    </svg>
   );
 }
 
@@ -75,8 +138,15 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
   const j = jogo;
   const R = RODADAS[j.rodada]!;
   const C = CONSTELACOES[R.c]!;
-  const v = useMemo(() => verdadeiras(j.rodada), [j.rodada]);
-  const f = useMemo(() => falsas(j.rodada), [j.rodada]);
+  const v0 = useMemo(() => verdadeiras(j.rodada), [j.rodada]);
+  const f0 = useMemo(() => falsas(j.rodada), [j.rodada]);
+  // na última rodada o céu gira devagar (vai e volta)
+  const ang = R.deriva ? deriva(j.rodada, j.t) : 0;
+  const v = ang ? v0.map((p) => noCeu(p, ang)) : v0;
+  const f = ang ? f0.map((p) => noCeu(p, ang)) : f0;
+  // o Octavius reage: pula quando liga uma estrela, encolhe quando erra
+  const achouAgora = j.avisos.some((a) => a.tipo === 'achou' && j.t - a.t < 0.7);
+  const errouAgora = j.avisos.some((a) => a.tipo === 'errou' && j.t - a.t < 0.6);
   // as estrelas falsas têm brilhos diferentes (umas grandes, outras miudinhas), as verdadeiras também
   const tamF = (k: number) => [10, 14, 8, 12, 16][k % 5]!;
   const tamV = (k: number) => [14, 12, 16, 12, 14, 12][k % 6]!;
@@ -94,7 +164,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          {C.nome} · {Math.min(j.rodada + 1, RODADAS.length)}/{RODADAS.length}
+          {C.nome} - {Math.min(j.rodada + 1, RODADAS.length)}/{RODADAS.length}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Brilhos: ${j.brilhos} de ${BRILHOS}`}>
           {Array.from({ length: BRILHOS }, (_, k) => (
@@ -108,6 +178,11 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu') && (
           <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: 'linear-gradient(#05081a, #0d1838 55%, #1c2a52)' }}>
+            {/* a lua */}
+            <span className="pointer-events-none absolute right-[4%] top-[12%] block w-[5%] min-w-[1.4rem] opacity-90" aria-hidden>
+              <Icone nome="lua" className="w-full" />
+            </span>
+            <PatioNoite />
             {/* a poeira de estrelas do fundo (não dá para tocar) */}
             {Array.from({ length: 60 }, (_, k) => (
               <span key={`p${k}`} className="pointer-events-none absolute block h-[2px] w-[2px] bg-white/40" style={{ left: `${(k * 37.3) % 100}%`, top: `${(k * 23.7) % CEU}%` }} />
@@ -170,8 +245,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 {C.nome}!
               </p>
             )}
-            {/* o muro do pátio, o Helios com o cartão e o Octavius olhando para cima */}
-            <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: `${100 - CEU}%`, background: '#3a3036', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 8%, #2a2226 8% 8.6%), repeating-linear-gradient(0deg, transparent 0 45%, #2a2226 45% 50%)', borderTop: '4px solid #4e4248' }} />
+            {/* o Helios com o cartão e o Octavius olhando para cima */}
             <div className="pointer-events-none absolute flex items-end gap-[1%]" style={{ left: '2%', bottom: '3%', height: '36%' }}>
               <div className="h-full" style={{ aspectRatio: '3 / 4' }}>
                 <Retrato quem="helios" />
@@ -189,7 +263,14 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
               </div>
             </div>
             <div className="pointer-events-none absolute" style={{ right: '3%', bottom: '3%', height: '34%', aspectRatio: '3 / 4' }}>
-              <Retrato quem="octavius" espelhar />
+              <div className={completa || achouAgora ? 'pulos-vitoria' : errouAgora ? 'tremer' : 'respirar'}>
+                <Retrato quem="octavius" espelhar />
+              </div>
+              {(achouAgora || completa) && (
+                <span key={j.achadas.length} className="surgir absolute -top-[22%] left-[30%] block w-[40%]" aria-hidden>
+                  <Icone nome="estrela" className="w-full" />
+                </span>
+              )}
             </div>
             {etapa === 'jogo' && j.rodada === 0 && j.achadas.length === 0 && j.t < 6 && (
               <p className="pointer-events-none absolute inset-x-0 text-center font-pixel text-[9px] text-white [text-shadow:2px_2px_0_#000] sm:text-xs" style={{ top: '13%' }}>

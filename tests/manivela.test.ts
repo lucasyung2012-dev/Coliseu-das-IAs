@@ -30,3 +30,28 @@ describe('A manivela', () => {
     });
   }
 });
+
+describe('A manivela: a engrenagem esquenta', () => {
+  it('girando sem parar dentro do barulho, ela estala (e o estalo faz barulho)', () => {
+    let j = novoJogo('onda');
+    j = { ...j, t: 100 };
+    let estalou = false;
+    for (let k = 0; k < 30 * 3 && !estalou; k++) {
+      j = passo({ ...j, barulho: 0 }, true, DT);
+      estalou = j.avisos.some((a) => a.tipo === 'estalo');
+    }
+    expect(estalou).toBe(true);
+  });
+  it('parada, ela esfria', () => {
+    let j = { ...novoJogo('tum'), calor: 0.8 };
+    for (let k = 0; k < 30; k++) j = passo(j, false, DT);
+    expect(j.calor).toBeLessThan(0.5);
+  });
+  it('o porto tem ondas duplas (vão curto entre duas) e ondas falsas', () => {
+    const c = PADROES.onda.cobre;
+    const vaos = c.slice(1).map((w, k) => w.ini - c[k]!.fim);
+    expect(vaos.some((v) => v < 0.7)).toBe(true);
+    expect(PADROES.onda.falsas.length).toBeGreaterThan(3);
+    for (const f of PADROES.onda.falsas) expect(dentro(c, f)).toBe(false);
+  });
+});

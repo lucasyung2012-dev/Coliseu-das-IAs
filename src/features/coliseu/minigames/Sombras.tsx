@@ -34,7 +34,8 @@ const TITULO: Record<Variante, string> = {
   catacumbas: 'PASSE PELA PATRULHA',
 };
 const GUARDA: Record<Variante, Falante> = { porto: 'marinheiro', telhados: 'guarda', catacumbas: 'guarda' };
-const CHAO = 80; // % da altura onde fica o chão
+const CHAO = 80; // % da altura onde fica o chão (no toque, mais alto: os botões ficam embaixo)
+const CHAO_TOQUE = 70;
 
 /** Qual jeito usar, pelo lugar e por quem vigia. */
 export function varianteDoFurtivo(lugar: Lugar, vigia: string): Variante {
@@ -104,6 +105,36 @@ function Nicho() {
   );
 }
 
+/**
+ * O anel do ESCONDER: mostra que é de SEGURAR. Vazio, com um tracinho girando quando há esconderijo
+ * aqui; segurando, ele enche; escondido de verdade, fica verde e cheio.
+ */
+function AnelSegurar({ cheio, escondido, chama }: { cheio: boolean; escondido: boolean; chama: boolean }) {
+  // um anel de 12 blocos em pixel (de cima, no sentido do relógio)
+  const blocos: [number, number][] = [
+    [5, 0], [7, 1], [9, 3], [10, 5], [9, 7], [7, 9], [5, 10], [3, 9], [1, 7], [0, 5], [1, 3], [3, 1],
+  ];
+  const cor = escondido ? '#7ae07a' : '#f2c14e';
+  return (
+    <svg viewBox="0 0 12 12" className="block w-5 shrink-0" shapeRendering="crispEdges" aria-hidden>
+      {blocos.map(([x, y], k) => (
+        <rect
+          key={k}
+          x={x}
+          y={y}
+          width={2}
+          height={2}
+          fill={cheio || escondido ? cor : '#5a4a2a'}
+          style={{ transition: `fill 0.05s linear ${cheio ? k * 0.02 : 0}s` }}
+          className={chama && !cheio && k % 3 === 0 ? 'piscar' : undefined}
+        />
+      ))}
+      {/* o dedo segurando: um ponto no meio */}
+      <rect x={4} y={4} width={4} height={4} fill={cheio || escondido ? cor : '#8a7a4a'} />
+    </svg>
+  );
+}
+
 function DesenhoEsconderijo({ e }: { e: Esconderijo }) {
   if (e.tipo === 'caixote') return <Caixote />;
   if (e.tipo === 'barril') return <Barril />;
@@ -139,6 +170,9 @@ export function Sombras({
   const dir = useRef({ esq: false, dir: false });
   const [toque, setToque] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
+  const chao = toque ? CHAO_TOQUE : CHAO;
+  /** segurando o ESCONDER (o anel do botão enche) */
+  const [segurando, setSegurando] = useState(false);
 
   const palcoRef = useRef<HTMLDivElement>(null);
   const [tela, setTela] = useState({ w: 800, h: 450 });
@@ -162,7 +196,10 @@ export function Sombras({
       const k = ev.key.toLowerCase();
       if (['arrowleft', 'a'].includes(k)) dir.current.esq = true;
       else if (['arrowright', 'd'].includes(k)) dir.current.dir = true;
-      else if (['arrowdown', 's'].includes(k)) ent.current.esconder = true;
+      else if (['arrowdown', 's'].includes(k)) {
+        ent.current.esconder = true;
+        setSegurando(true);
+      }
       else if (['arrowup', 'w', ' '].includes(k)) ent.current.pular = true;
       else if (k === 'g' || k === 'e') ent.current.gaivota = true;
       else return;
@@ -174,7 +211,10 @@ export function Sombras({
       const k = ev.key.toLowerCase();
       if (['arrowleft', 'a'].includes(k)) dir.current.esq = false;
       if (['arrowright', 'd'].includes(k)) dir.current.dir = false;
-      if (['arrowdown', 's'].includes(k)) ent.current.esconder = false;
+      if (['arrowdown', 's'].includes(k)) {
+        ent.current.esconder = false;
+        setSegurando(false);
+      }
       atualizarAndar();
     };
     window.addEventListener('keydown', baixo);
@@ -224,12 +264,15 @@ export function Sombras({
   // A câmera: o herói um pouco à esquerda do meio (para ver o que vem).
   // o tamanho das coisas vem da altura da tela (no celular deitado, cabe mais fase de lado)
   const VIS = tela.w / Math.min(tela.h / 6.2, tela.w / 6.5);
-  const camX = Math.max(0, Math.min(fase.comprimento + 1 - VIS, jogo.x - VIS * 0.38));
   const u = tela.w / VIS; // pixels por unidade
+  // no toque, a faixa da esquerda é do joystick: o herói (e o farol) ficam à direita dela
+  const folga = toque && tela.w > tela.h ? Math.min(VIS * 0.3, 176 / u) : 0;
+  const camX = Math.max(-folga, Math.min(fase.comprimento + 1 - VIS, jogo.x - folga - (VIS - folga) * 0.34));
+  const farolX = folga ? Math.min(0.4, (folga * u) / tela.w + 0.04) : 0.06; // fração da largura
   const xs = (x: number) => `${((x - camX) / VIS) * 100}%`;
   const larg = (w: number) => `${(w / VIS) * 100}%`;
   const alto = (h: number) => `${((h * u) / tela.h) * 100}%`;
-  const chaoPx = (tela.h * CHAO) / 100;
+  const chaoPx = (tela.h * chao) / 100;
 
   const visto = jogo.avisos.find((a) => (a.tipo === 'visto' || a.tipo === 'caiu') && jogo.t - a.t < 1.2);
   const trechoAviso = jogo.avisos.find((a) => a.tipo === 'trecho' && jogo.t - a.t < 1.6);
@@ -278,7 +321,7 @@ export function Sombras({
             {/* a lua (porto e telhados) e o farol lá no fundo */}
             {variante !== 'catacumbas' && <span className="pointer-events-none absolute right-[12%] top-[10%] block aspect-square w-[6%] rounded-full bg-[#f4ecd0] shadow-[0_0_24px_#f4ecd088]" aria-hidden />}
             {variante === 'porto' && (
-              <svg viewBox="0 0 10 30" className="pointer-events-none absolute bottom-[40%] left-[6%] w-[4%]" shapeRendering="crispEdges" aria-hidden>
+              <svg viewBox="0 0 10 30" className="pointer-events-none absolute w-[4%]" style={{ left: `${farolX * 100}%`, bottom: `${100 - chao + 20}%` }} shapeRendering="crispEdges" aria-hidden>
                 <rect x={2} y={8} width={6} height={22} fill="#d8d0c0" />
                 {[10, 16, 22].map((y) => (
                   <rect key={y} x={2} y={y} width={6} height={3} fill="#a83224" />
@@ -290,7 +333,7 @@ export function Sombras({
             )}
 
             {/* o chão de cada lugar */}
-            <div className="absolute inset-x-0 bottom-0" style={{ top: `${CHAO}%` }}>
+            <div className="absolute inset-x-0 bottom-0" style={{ top: `${chao}%` }}>
               <div
                 className="absolute inset-0"
                 style={{
@@ -310,18 +353,18 @@ export function Sombras({
             {variante === 'catacumbas' && (
               <div
                 className="pointer-events-none absolute inset-x-0"
-                style={{ top: '18%', bottom: `${100 - CHAO}%`, backgroundColor: '#1e1b18', backgroundImage: 'repeating-linear-gradient(#00000055 0 2px, transparent 2px 100%), repeating-linear-gradient(90deg, #00000044 0 2px, transparent 2px 100%)', backgroundSize: `100% ${u * 0.5}px, ${u * 0.9}px 100%`, backgroundPosition: `0 0, ${-camX * u}px 0` }}
+                style={{ top: '18%', bottom: `${100 - chao}%`, backgroundColor: '#1e1b18', backgroundImage: 'repeating-linear-gradient(#00000055 0 2px, transparent 2px 100%), repeating-linear-gradient(90deg, #00000044 0 2px, transparent 2px 100%)', backgroundSize: `100% ${u * 0.5}px, ${u * 0.9}px 100%`, backgroundPosition: `0 0, ${-camX * u}px 0` }}
                 aria-hidden
               />
             )}
             {/* os vãos entre os telhados */}
             {fase.vaos.map((v) => (
-              <span key={`vao-${v.x}`} className="absolute bottom-0 block bg-[#03040a]" style={{ left: xs(v.x), width: larg(v.w), top: `${CHAO}%` }} aria-hidden>
+              <span key={`vao-${v.x}`} className="absolute bottom-0 block bg-[#03040a]" style={{ left: xs(v.x), width: larg(v.w), top: `${chao}%` }} aria-hidden>
                 <span className="absolute inset-x-0 top-0 block h-[3px] bg-[#000]" />
               </span>
             ))}
             {/* a chegada */}
-            <div className="pointer-events-none absolute" style={{ left: xs(fase.comprimento - 0.6), bottom: `${100 - CHAO}%`, width: larg(1.6) }} aria-hidden>
+            <div className="pointer-events-none absolute" style={{ left: xs(fase.comprimento - 0.6), bottom: `${100 - chao}%`, width: larg(1.6) }} aria-hidden>
               {variante === 'porto' ? (
                 <svg viewBox="0 0 16 18" className="block w-full" shapeRendering="crispEdges">
                   <rect x={7} y={6} width={2} height={12} fill="#5a3a1c" />
@@ -350,7 +393,7 @@ export function Sombras({
               <div
                 key={`esc-${e.x}`}
                 className="pointer-events-none absolute"
-                style={{ left: xs(e.x), bottom: `${100 - CHAO}%`, width: larg(e.w), height: alto(ALTURA[e.tipo]), translate: '-50% 0', zIndex: e.tipo === 'nicho' ? 2 : jogo.escondido && aqui === e ? 12 : 6 }}
+                style={{ left: xs(e.x), bottom: `${100 - chao}%`, width: larg(e.w), height: alto(ALTURA[e.tipo]), translate: '-50% 0', zIndex: e.tipo === 'nicho' ? 2 : jogo.escondido && aqui === e ? 12 : 6 }}
                 aria-hidden
               >
                 {e.tipo === 'chamine' && <span className="absolute -bottom-[2%] left-[40%] block h-[10%] w-[220%] bg-black/55" style={{ clipPath: 'polygon(0 0, 100% 30%, 100% 100%, 0 100%)' }} />}
@@ -366,10 +409,11 @@ export function Sombras({
               const c = centroDoFacho(f, jogo.t);
               const cx = (c - camX) * u;
               const meia = (f.w / 2) * u;
-              const topoX = variante === 'porto' ? tela.w * 0.08 : cx;
+              const topoX = variante === 'porto' ? tela.w * (farolX + 0.02) : cx;
+              const topoY = variante === 'porto' ? tela.h * ((chao - 20) / 100) - tela.w * 0.04 * 2.5 : tela.h * 0.2;
               return (
                 <svg key={`facho-${k}`} className="pointer-events-none absolute inset-0 z-[8] h-full w-full" aria-hidden>
-                  <polygon points={`${topoX - 4},${variante === 'porto' ? tela.h * 0.42 : tela.h * 0.2} ${topoX + 4},${variante === 'porto' ? tela.h * 0.42 : tela.h * 0.2} ${cx + meia},${chaoPx} ${cx - meia},${chaoPx}`} fill={variante === 'porto' ? 'rgba(255,244,190,0.22)' : 'rgba(255,190,90,0.22)'} />
+                  <polygon points={`${topoX - 4},${topoY} ${topoX + 4},${topoY} ${cx + meia},${chaoPx} ${cx - meia},${chaoPx}`} fill={variante === 'porto' ? 'rgba(255,244,190,0.22)' : 'rgba(255,190,90,0.22)'} />
                   <ellipse cx={cx} cy={chaoPx} rx={meia} ry={u * 0.18} fill={variante === 'porto' ? 'rgba(255,248,210,0.55)' : 'rgba(255,200,110,0.5)'} />
                 </svg>
               );
@@ -388,7 +432,7 @@ export function Sombras({
                   <svg className="pointer-events-none absolute inset-0 z-[7] h-full w-full" aria-hidden>
                     <polygon points={`${gx + d * u * 0.3},${alturaLuz} ${fimX},${chaoPx - u * 1.6} ${fimX},${chaoPx} ${gx + d * u * 0.3},${chaoPx - u * 0.4}`} fill="rgba(255,214,110,0.24)" />
                   </svg>
-                  <div className="pointer-events-none absolute z-[9]" style={{ left: xs(g.x), bottom: `${100 - CHAO}%`, width: larg(1.15), translate: '-50% 0' }}>
+                  <div className="pointer-events-none absolute z-[9]" style={{ left: xs(g.x), bottom: `${100 - chao}%`, width: larg(1.15), translate: '-50% 0' }}>
                     <div className={g.parado ? 'respirar' : 'andar'}>
                       <Retrato quem={GUARDA[variante]} espelhar={d < 0} />
                     </div>
@@ -433,7 +477,7 @@ export function Sombras({
               className="pointer-events-none absolute z-[10]"
               style={{
                 left: xs(jogo.x),
-                bottom: `calc(${100 - CHAO}% + ${alturaDoPulo(jogo) * u * 1.1}px)`,
+                bottom: `calc(${100 - chao}% + ${alturaDoPulo(jogo) * u * 1.1}px)`,
                 width: larg(1.15),
                 translate: '-50% 0',
                 filter: jogo.escondido ? 'brightness(0.35) saturate(0.5)' : undefined,
@@ -452,12 +496,12 @@ export function Sombras({
               </span>
             )}
 
-            {visto && (
+            {visto && etapa === 'jogo' && (
               <span className="pointer-events-none absolute left-1/2 top-[32%] z-[30] -translate-x-1/2 rounded bg-black/80 px-3 py-1 font-pixel text-sm text-[#ff5a4a]">
                 {visto.tipo === 'caiu' ? 'CAIU!' : 'VISTO!'}
               </span>
             )}
-            {trechoAviso && !visto && (
+            {trechoAviso && !visto && etapa === 'jogo' && (
               <span className="pointer-events-none absolute left-1/2 top-[32%] z-[30] -translate-x-1/2 rounded bg-black/70 px-3 py-1 font-pixel text-[10px] text-[#f2c14e]">TRECHO {jogo.trecho + 1}</span>
             )}
 
@@ -490,13 +534,28 @@ export function Sombras({
           <div className="flex gap-2">
             {fase.gaivota && !jogo.gaivotaUsada && botaoSegurar(<><Icone nome="ave" className="w-5" />GAIVOTA</>, () => (ent.current.gaivota = true), () => {}, '', 'Soltar a gaivota para distrair o guarda')}
             {fase.vaos.length > 0 && botaoSegurar('PULAR', () => (ent.current.pular = true), () => {}, '', 'Pular')}
-            {botaoSegurar('ESCONDER', () => (ent.current.esconder = true), () => (ent.current.esconder = false), aqui ? 'border-[#f2c14e] text-[#f2c14e]' : 'opacity-60', 'Esconder (segure)')}
+            {botaoSegurar(
+              <>
+                <AnelSegurar cheio={segurando} escondido={jogo.escondido} chama={!!aqui && !jogo.escondido} />
+                ESCONDER
+              </>,
+              () => {
+                ent.current.esconder = true;
+                setSegurando(true);
+              },
+              () => {
+                ent.current.esconder = false;
+                setSegurando(false);
+              },
+              jogo.escondido ? 'border-[#7ae07a] bg-[#1a3a20]/70 text-[#bff0c8]' : aqui ? 'border-[#f2c14e] text-[#f2c14e] shadow-[0_0_12px_#f2c14e88]' : '',
+              'Esconder (segure)',
+            )}
           </div>
         </div>
       )}
       {!toque && etapa === 'jogo' && (
         <p className="text-center text-[10px] text-muted">
-          Teclado: setas andam · seta p/ baixo esconde (segure){fase.vaos.length ? ' · seta p/ cima ou espaço pula' : ''}{fase.gaivota ? ' · G solta a gaivota' : ''}
+          Teclado: setas andam - seta p/ baixo esconde (segure){fase.vaos.length ? ' - seta p/ cima ou espaço pula' : ''}{fase.gaivota ? ' - G solta a gaivota' : ''}
         </p>
       )}
     </div>

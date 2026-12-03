@@ -2,8 +2,9 @@
  * AS PORTAS DA SIBILA (Cap. 5 do Helios, no Templo de Apolo; refeito em 03/12/2026).
  * Antes era um quiz de texto com UMA resposta certa (justo o que o Censor quer).
  * Agora cada porta tem um enigma curto e 6 cartas com desenhos. MAIS DE UMA carta serve:
- * a porta mostra quantos cadeados tem, e cada carta certa abre um. Carta errada derrete a vela.
- * A vela também queima sozinha. Se apagar, a porta tranca de novo (volta para o começo dela).
+ * a porta mostra quantos cadeados tem, e cada carta certa abre um. Carta errada derrete meia vela
+ * (duas erradas apagam: tocar em tudo não passa). Porta aberta, vela nova.
+ * A vela também queima sozinha. Se apagar, perdeu (TENTAR DE NOVO volta para a mesma porta, vela nova).
  */
 
 export interface Carta {
@@ -18,22 +19,24 @@ export interface Porta {
 
 const c = (icone: string, nome: string, certa = false): Carta => ({ icone, nome, certa });
 
+// (04/12/2026) As erradas agora são erradas de verdade (nada de "quase serve"), e cada porta tem pelo
+// menos 3: tocar em tudo derrete a vela inteira.
 export const PORTAS: Porta[] = [
   {
     enigma: 'Brilho no escuro.',
-    cartas: [c('lua', 'LUA', true), c('pedra', 'PEDRA'), c('vela', 'VELA', true), c('sol', 'SOL'), c('lanterna', 'LANTERNA', true), c('livro', 'LIVRO')],
+    cartas: [c('lua', 'LUA', true), c('pedra', 'PEDRA'), c('vela', 'VELA', true), c('saco', 'SACO'), c('lanterna', 'LANTERNA', true), c('ancora', 'ÂNCORA')],
   },
   {
     enigma: 'Tenho dentes, mas não mordo.',
     cartas: [c('tomate', 'TOMATE'), c('engrenagem', 'RODA DENTADA', true), c('nuvem', 'NUVEM'), c('chave', 'CHAVE', true), c('moeda', 'MOEDA'), c('vela', 'VELA')],
   },
   {
-    enigma: 'Voo, mas não tenho asas.',
-    cartas: [c('ave', 'AVE'), c('flecha', 'FLECHA', true), c('pedra', 'PEDRA'), c('balao', 'BALÃO', true), c('ancora', 'ÂNCORA'), c('folha', 'FOLHA', true)],
+    enigma: 'Voo sem asas e acerto o alvo.',
+    cartas: [c('ancora', 'ÂNCORA'), c('flecha', 'FLECHA', true), c('barril', 'BARRIL'), c('lanca', 'LANÇA', true), c('livro', 'LIVRO'), c('pedra', 'PEDRA DA FUNDA', true)],
   },
   {
     enigma: 'Guardo coisas dentro de mim.',
-    cartas: [c('barril', 'BARRIL', true), c('espeto', 'ESPETO'), c('livro', 'LIVRO', true), c('raio', 'RAIO'), c('saco', 'SACO', true), c('caixote', 'CAIXOTE', true)],
+    cartas: [c('barril', 'BARRIL', true), c('espeto', 'ESPETO'), c('raio', 'RAIO'), c('saco', 'SACO', true), c('estrela', 'ESTRELA'), c('caixote', 'CAIXOTE', true)],
   },
   {
     enigma: 'Mostro o caminho.',
@@ -41,14 +44,13 @@ export const PORTAS: Porta[] = [
   },
   {
     enigma: 'Abro o que estava fechado.',
-    cartas: [c('proibido', 'PROIBIDO'), c('chave', 'CHAVE', true), c('corrente', 'CORRENTE'), c('livro', 'LIVRO', true), c('muro', 'MURO'), c('mao', 'MÃO', true)],
+    cartas: [c('proibido', 'PROIBIDO'), c('chave', 'CHAVE', true), c('corrente', 'CORRENTE'), c('muro', 'MURO'), c('cadeado', 'CADEADO'), c('mao', 'MÃO', true)],
   },
 ];
 
 export const VELA = 100;
 export const QUEIMA = 2.2; // por segundo
-export const ERRO = 20;
-export const ABRIU = 25; // a vela ganha cera de volta quando uma porta abre
+export const ERRO = 50; // 2 erradas apagam a vela: tocar em tudo não passa
 export const ABRINDO = 1.3; // segundos da porta abrindo
 
 export type Aviso = 'certa' | 'errada' | 'abriu' | 'apagou';
@@ -60,7 +62,7 @@ export interface Jogo {
   viradas: number[]; // cartas já tocadas nesta porta
   abrindo: number; // >0: a porta está abrindo (segundos restantes)
   avisos: { tipo: Aviso; t: number; carta?: number }[];
-  fim: 'ganhou' | null;
+  fim: 'ganhou' | 'perdeu' | null;
 }
 
 export function novoJogo(): Jogo {
@@ -84,7 +86,7 @@ export function tocarCarta(j0: Jogo, k: number): Jogo {
   j.avisos = [...j.avisos, { tipo: 'certa', t: j.t, carta: k }];
   if (abertos(j) === cadeados(p)) {
     j.abrindo = ABRINDO;
-    j.vela = Math.min(VELA, j.vela + ABRIU);
+    j.vela = VELA; // porta nova, vela nova
     j.avisos = [...j.avisos, { tipo: 'abriu', t: j.t }];
   }
   return j;
@@ -92,7 +94,12 @@ export function tocarCarta(j0: Jogo, k: number): Jogo {
 
 function apagou(j: Jogo): Jogo {
   if (j.vela > 0) return j;
-  return { ...j, vela: VELA, viradas: [], avisos: [...j.avisos, { tipo: 'apagou', t: j.t }] };
+  return { ...j, fim: 'perdeu', avisos: [...j.avisos, { tipo: 'apagou', t: j.t }] };
+}
+
+/** Depois de apagar: a mesma porta, trancada de novo, com vela nova. */
+export function tentarDeNovo(j: Jogo): Jogo {
+  return { ...novoJogo(), porta: j.porta };
 }
 
 export function passo(j0: Jogo, dt: number): Jogo {

@@ -16,7 +16,9 @@ import { usePausado } from '../Pausa';
 
 const HEROI_X = 24; // % da largura onde o Octavius fica
 const S = 100 / 17; // % da largura por metro
-const CHAO = 84; // % da altura onde fica o chão
+/** % da altura onde fica o chão: no celular fica alto (embaixo ficam os botões, que cobriam os
+ * guardas e os obstáculos); no iPad e no computador, mais embaixo. Definido pela tela, no começo. */
+let CHAO = 80;
 const H = 8.5; // % da altura por metro
 
 const emX = (j: Jogo, x: number) => HEROI_X + (x - j.x) * S;
@@ -61,15 +63,6 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
   }
   if (o.tipo === 'caixas') {
     const m = MEDIDA.caixas;
-    if (feito && j.avisos.some((a) => a.tipo === 'caixas')) {
-      // derrubados, rolando para trás
-      return (
-        <div className="absolute flex gap-1" style={{ left: `${x - 2}%`, width: `${m.largura * S * 1.6}%`, top: `${emY(0.45)}%`, height: `${0.45 * H}%` }}>
-          <Icone nome="caixote" className="h-full rotate-45" />
-          <Icone nome="caixote" className="h-full -rotate-12" />
-        </div>
-      );
-    }
     if (feito) return null;
     return (
       <div className="absolute flex flex-col items-center" style={{ left: `${x}%`, width: `${m.largura * S}%`, top: `${emY(m.altura)}%`, height: `${m.altura * H}%` }}>
@@ -99,6 +92,76 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
   );
 }
 
+/** Uma fileira de prédios da Subura (gerada uma vez; repete sem emenda). */
+type Predio = { w: number; h: number; cor: string; teto: string; janela: string; toldo?: string };
+function fileira(semente: number, cores: string[], alturas: [number, number], comToldo: boolean): Predio[] {
+  let r = semente;
+  const rnd = () => ((r = (r * 9301 + 49297) % 233280) / 233280);
+  const out: Predio[] = [];
+  let soma = 0;
+  while (soma < 100) {
+    const w = Math.min(100 - soma, 9 + Math.floor(rnd() * 9));
+    soma += w;
+    out.push({
+      w,
+      h: alturas[0] + rnd() * (alturas[1] - alturas[0]),
+      cor: cores[Math.floor(rnd() * cores.length)]!,
+      teto: '#5a2a1a',
+      janela: '#2a1a24',
+      toldo: comToldo && rnd() < 0.5 ? (rnd() < 0.5 ? '#c8382a' : '#3a7a5a') : undefined,
+    });
+  }
+  return out;
+}
+const LONGE = fileira(7, ['#6a5a6a', '#5a4a5a', '#7a6a6a', '#4a4054'], [45, 90], false);
+const PERTO = fileira(31, ['#b8784a', '#c89060', '#a86040', '#d0a070', '#9a6a48'], [55, 95], true);
+
+/** Os prédios passando (parallax): `desloc` em % da largura. */
+function Predios({ lista, desloc, topo, altura, escuro }: { lista: Predio[]; desloc: number; topo: number; altura: number; escuro: number }) {
+  const copia = (c: number) => (
+    <div key={c} className="flex h-full w-1/2 items-end">
+      {lista.map((p, k) => (
+        <div key={k} className="relative" style={{ width: `${p.w}%`, height: `${p.h}%`, background: p.cor, boxShadow: 'inset -3px 0 0 #00000033, inset 0 4px 0 #00000022' }}>
+          <div className="absolute inset-x-[-4%] top-0 h-[6%] min-h-1" style={{ background: p.teto }} />
+          {/* as janelas em pixels */}
+          <div
+            className="absolute inset-x-[16%] bottom-[22%] top-[14%]"
+            style={{ backgroundImage: `linear-gradient(${p.janela} 0 0)`, backgroundSize: '28% 18%', backgroundRepeat: 'space' }}
+          />
+          {p.toldo && <div className="absolute inset-x-[6%] bottom-[18%] h-[7%]" style={{ background: `repeating-linear-gradient(90deg, ${p.toldo} 0 6px, #f4e2b4 6px 12px)` }} />}
+          {p.toldo && <div className="absolute bottom-0 left-[38%] h-[16%] w-[24%] bg-[#2a1a14]" />}
+        </div>
+      ))}
+    </div>
+  );
+  return (
+    <div className="pointer-events-none absolute inset-x-0 overflow-hidden" style={{ top: `${topo}%`, height: `${altura}%` }} aria-hidden>
+      <div className="flex h-full w-[200%]" style={{ transform: `translateX(${-((desloc % 100) + 100) % 100 / 2}%)`, filter: `brightness(${escuro})` }}>
+        {copia(0)}
+        {copia(1)}
+      </div>
+    </div>
+  );
+}
+
+/** Os caixotes derrubados voando para trás, na cara da Guarda. */
+function CaixotesVoando({ de, ate, p }: { de: number; ate: number; p: number }) {
+  return (
+    <>
+      {[0, 1, 2].map((k) => {
+        const q = Math.min(1, p * (1.25 - k * 0.12));
+        const x = de + (ate - de) * q;
+        const y = emY(0) - Math.sin(q * Math.PI) * (14 + k * 4) - 6;
+        return (
+          <div key={k} className="pointer-events-none absolute w-[4.5%]" style={{ left: `${x}%`, top: `${y}%`, rotate: `${-q * (300 + k * 120)}deg`, opacity: p > 0.95 ? 0 : 1 }}>
+            <Icone nome="caixote" className="w-full" />
+          </div>
+        );
+      })}
+    </>
+  );
+}
+
 const DICA: Record<Obst['tipo'], [string, string]> = { muro: ['cima', 'PULA!'], carroca: ['baixo', 'POR BAIXO!'], caixas: ['baixo', 'DERRUBA!'], toldo: ['cima', 'NO TOLDO!'] };
 
 export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
@@ -108,8 +171,14 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   jogoRef.current = jogo;
   const ent = useRef<Entrada>({ pular: false, deslizar: false });
   const pausado = usePausado();
+  /** A Guarda alcançou: a cena congela um pouco com os guardas agarrando o Octavius. */
+  const [captura, setCaptura] = useState<{ de: Jogo; ate: number; ini: number } | null>(null);
+  const capturaRef = useRef(captura);
+  capturaRef.current = captura;
+  const [agoraMs, setAgoraMs] = useState(0);
   const [toque, setToque] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
+  CHAO = toque ? (typeof window !== 'undefined' && window.innerHeight < 560 ? 70 : 80) : 82;
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
@@ -134,6 +203,17 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     const quadro = (agora: number) => {
       const dt = Math.min(0.04, (agora - t0) / 1000);
       t0 = agora;
+      const cap = capturaRef.current;
+      if (cap) {
+        if (agora < cap.ate) {
+          setAgoraMs(agora);
+          ent.current = { pular: false, deslizar: false };
+          id = requestAnimationFrame(quadro);
+          return;
+        }
+        setCaptura(null);
+        capturaRef.current = null;
+      }
       const velho = jogoRef.current;
       const novo = passo(velho, ent.current, dt);
       ent.current = { pular: false, deslizar: false };
@@ -144,13 +224,19 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
         if (av.tipo === 'quicou') tocar('selecionar');
         if (av.tipo === 'bateu') tocar('dano');
         if (av.tipo === 'caixas') tocar('martelo');
-        if (av.tipo === 'pego') tocar('derrota');
+        if (av.tipo === 'pego') {
+          tocar('derrota');
+          const c = { de: velho, ini: agora, ate: agora + 1600 };
+          capturaRef.current = c;
+          setCaptura(c);
+        }
         if (av.tipo === 'trecho') tocar('pagina');
       }
       if ((passos += dt) > 0.28 && novo.y === 0) {
         passos = 0;
         tocar('passos');
       }
+      jogoRef.current = novo;
       setJogo(novo);
       if (novo.fim) {
         tocar('fanfarra');
@@ -163,16 +249,19 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  const deslizando = jogo.t < jogo.deslizaAte;
-  const tropecando = jogo.t < jogo.tropecaAte;
-  const pego = jogo.avisos.find((a) => a.tipo === 'pego' && jogo.t - a.t < 1.8);
+  // durante a captura, a cena mostra o instante em que a Guarda alcançou
+  const capP = captura ? Math.min(1, Math.max(0, (agoraMs - captura.ini) / 500)) : 0;
+  const vj = captura ? captura.de : jogo;
+  const deslizando = vj.t < vj.deslizaAte;
+  const tropecando = vj.t < vj.tropecaAte;
   const trechoNovo = jogo.avisos.find((a) => a.tipo === 'trecho' && jogo.t - a.t < 1.6);
-  const caixas = jogo.avisos.find((a) => a.tipo === 'caixas' && jogo.t - a.t < 1.2);
-  const prox = proximo(jogo);
-  const dist = prox ? prox.x - jogo.x : 99;
-  const avisa = prox && dist < 9 && dist > -1;
-  const guardaX = 1 + jogo.guarda * (HEROI_X - 9);
-
+  const caixas = vj.avisos.find((a) => a.tipo === 'caixas' && vj.t - a.t < 0.9);
+  const prox = proximo(vj);
+  const dist = prox ? prox.x - vj.x : 99;
+  const avisa = !captura && prox && dist < 9 && dist > -1;
+  // a Guarda: longe, fica quase fora da tela; perto, encosta no Octavius
+  const guardaX = -12 + vj.guarda * (HEROI_X - 6 + 12) + capP * (HEROI_X - 6 - (-12 + vj.guarda * (HEROI_X - 6 + 12)));
+  const tonta = !!caixas;
   const botao = (rotulo: ReactNode, aria: string, fazer: () => void, extra = '') => (
     <button
       type="button"
@@ -194,68 +283,83 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          FUGA PELA SUBURA · TRECHO {jogo.trecho + 1}/{TRECHOS.length}
+          {!toque && 'FUGA PELA SUBURA - '}TRECHO {jogo.trecho + 1}/{TRECHOS.length}
         </p>
         <span className="inline-flex shrink-0 items-center gap-1 font-pixel text-[8px] text-[#ffb0a0]" aria-label={`A Guarda está a ${Math.round((1 - jogo.guarda) * 100)}%`}>
           GUARDA
           <span className="block h-2.5 w-20 overflow-hidden rounded-full border border-[#3a2a1a] bg-black/60 sm:w-28">
-            <span className={`block h-full ${jogo.guarda > 0.7 ? 'bg-[#ff5a4a]' : 'bg-[#c8862a]'}`} style={{ width: `${jogo.guarda * 100}%` }} />
+            <span className={`block h-full ${vj.guarda > 0.7 ? 'bg-[#ff5a4a]' : 'bg-[#c8862a]'}`} style={{ width: `${(captura ? 1 : vj.guarda) * 100}%` }} />
           </span>
         </span>
       </div>
-      <Palco lugar={lugar} className={tropecando && jogo.t - (jogo.tropecaAte - 0.7) < 0.3 ? 'tremer-forte' : ''}>
+      <Palco lugar={lugar} className={(tropecando && vj.t - (vj.tropecaAte - 0.7) < 0.3) || (captura && capP >= 1 && agoraMs - captura.ini < 900) ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {etapa === 'jogo' && (
           <div className="absolute inset-0 z-[5] overflow-hidden bg-[#1a1420]/40">
           <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden" style={{ height: 'min(100%, 75vw)' }}>
-            {/* postes e varais passando (dá a sensação de correr) */}
-            <div className="absolute inset-x-0 top-[18%] h-[66%] opacity-50" style={{ backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 160px, #2a1a10 160px 168px, transparent 168px 320px)', backgroundPositionX: `${-jogo.x * 18}px` }} />
-            {/* o chão */}
-            <div className="absolute inset-x-0 bottom-0" style={{ top: `${CHAO}%`, background: '#7a6a52', backgroundImage: 'linear-gradient(90deg, #5a4a34 2px, transparent 2px)', backgroundSize: '40px 100%', backgroundPositionX: `${-jogo.x * S * 8}px` }} />
-            {TRECHOS[jogo.trecho]!.map((o, k) => (
-              <Obstaculo key={`${jogo.trecho}-${k}`} j={jogo} o={o} k={k} />
+            {/* o céu, os prédios de longe e os de perto passando (parallax) */}
+            <div className="absolute inset-0" style={{ background: 'linear-gradient(#5a7aa8, #9ab8d0 45%, #c8b898)' }} />
+            <Predios lista={LONGE} desloc={vj.x * S * 0.15} topo={4} altura={CHAO - 4} escuro={0.8} />
+            <Predios lista={PERTO} desloc={vj.x * S * 0.45} topo={14} altura={CHAO - 14} escuro={1} />
+            {/* os varais com roupa, mais perto ainda */}
+            <div className="pointer-events-none absolute inset-x-0 top-[8%] h-[8%]" style={{ backgroundImage: 'linear-gradient(#2a1a10 0 0), repeating-linear-gradient(90deg, transparent 0 30px, #c8382a 30px 44px, transparent 44px 70px, #f4e2b4 70px 82px, transparent 82px 120px, #3a7aa8 120px 136px, transparent 136px 180px)', backgroundSize: '100% 2px, 180px 60%', backgroundRepeat: 'repeat-x', backgroundPosition: `0 0, ${-vj.x * S * 0.7 * 7.5}px 2px` }} />
+            {/* o chão (pedras da rua) */}
+            <div className="absolute inset-x-0 bottom-0" style={{ top: `${CHAO}%`, background: '#7a6a52', backgroundImage: 'linear-gradient(#4a3a2a 0 0), linear-gradient(90deg, #5a4a34 2px, transparent 2px), linear-gradient(#5a4a34 2px, transparent 2px)', backgroundSize: '100% 4px, 40px 100%, 100% 24px', backgroundRepeat: 'repeat-x, repeat, repeat', backgroundPositionX: `0, ${-vj.x * S * 7.5}px, 0` }} />
+            {TRECHOS[vj.trecho]!.map((o, k) => (
+              <Obstaculo key={`${vj.trecho}-${k}`} j={vj} o={o} k={k} />
             ))}
             {/* a saída do trecho */}
-            {emX(jogo, COMPRIMENTO[jogo.trecho]!) < 110 && (
-              <div className="absolute w-[3%] bg-[#f2c14e]/40" style={{ left: `${emX(jogo, COMPRIMENTO[jogo.trecho]!)}%`, top: `${emY(3)}%`, height: `${3 * H}%` }} />
+            {emX(vj, COMPRIMENTO[vj.trecho]!) < 110 && (
+              <div className="absolute w-[3%] bg-[#f2c14e]/40" style={{ left: `${emX(vj, COMPRIMENTO[vj.trecho]!)}%`, top: `${emY(3)}%`, height: `${3 * H}%` }} />
             )}
-            {/* a Guarda */}
-            {[0, 1].map((g) => (
-              <div key={g} className="absolute w-[9%]" style={{ left: `${guardaX - g * 6}%`, bottom: `${100 - CHAO}%` }}>
-                <div className="andar">
+            {/* a Guarda (três guardas): quanto mais perto, mais vermelho na borda */}
+            <div className="pointer-events-none absolute inset-y-0 left-0 w-[30%]" style={{ background: `linear-gradient(90deg, rgba(200,30,20,${Math.max(0, vj.guarda - 0.45) * 0.9}), transparent)` }} />
+            {[0, 1, 2].map((g) => (
+              <div
+                key={g}
+                className="absolute w-[9%]"
+                style={{ left: `${guardaX - g * 5.5}%`, bottom: `${100 - CHAO}%`, transition: captura ? undefined : 'left 350ms ease-out', zIndex: 3 - g }}
+              >
+                <div className={tonta ? 'tremer-forte' : captura && capP >= 1 ? '' : 'andar'}>
                   <Retrato quem="guarda" />
                 </div>
+                {tonta && (
+                  <div className="absolute -top-[14%] left-[20%] flex w-[60%] justify-between" aria-hidden>
+                    {[0, 1, 2].map((n) => (
+                      <i key={n} className="block h-1.5 w-1.5 bg-[#ffe08a]" style={{ translate: `0 ${Math.sin(vj.t * 14 + n * 2) * 4}px` }} />
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
+            {caixas && <CaixotesVoando de={HEROI_X + 2} ate={guardaX + 2} p={(vj.t - caixas.t) / 0.7} />}
             {/* o Octavius */}
             <div
               className="absolute w-[9%]"
               style={{
                 left: `${HEROI_X}%`,
-                bottom: `${100 - CHAO + jogo.y * H}%`,
-                transform: deslizando ? 'translateY(30%) rotate(-70deg) scale(0.9)' : undefined,
+                bottom: `${100 - CHAO + vj.y * H}%`,
+                transform: captura ? `rotate(${capP * 12}deg)` : deslizando ? 'translateY(30%) rotate(-70deg) scale(0.9)' : undefined,
                 transformOrigin: '50% 100%',
-                opacity: tropecando && Math.floor(jogo.t * 10) % 2 ? 0.5 : 1,
+                opacity: tropecando && !captura && Math.floor(vj.t * 10) % 2 ? 0.5 : 1,
+                zIndex: 4,
               }}
             >
-              <div className={tropecando ? 'tremer-forte' : jogo.y > 0 ? '' : 'andar'}>
+              <div className={captura ? 'tremer-forte' : tropecando ? 'tremer-forte' : vj.y > 0 ? '' : 'andar'}>
                 <Retrato quem="octavius" />
               </div>
             </div>
             {/* a Bússola avisando */}
-            <div className="absolute w-[5%]" style={{ left: `${HEROI_X + 14 + Math.sin(jogo.t * 3) * 1.5}%`, top: `${22 + Math.sin(jogo.t * 5) * 2}%` }}>
+            <div className="absolute w-[5%]" style={{ left: `${HEROI_X + 14 + Math.sin(vj.t * 3) * 1.5}%`, top: `${22 + Math.sin(vj.t * 5) * 2}%` }}>
               <Icone nome="ave" className="w-full" />
               {avisa && (
                 <span className="absolute -top-5 left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-1.5 py-0.5 font-pixel text-[8px] text-[#ffe08a] sm:text-[9px]"><Icone nome={DICA[prox!.tipo][0]} className="inline-block w-3 align-middle" /> {DICA[prox!.tipo][1]}</span>
               )}
             </div>
-            {caixas && <span className="pointer-events-none absolute left-[10%] top-[40%] font-pixel text-[9px] text-[#4ad46a]">CAIXOTES! A GUARDA TROPEÇOU</span>}
-            {trechoNovo && <span className="pointer-events-none absolute left-1/2 top-[12%] -translate-x-1/2 rounded bg-black/70 px-3 py-1 font-pixel text-[10px] text-[#f2c14e]">TRECHO {jogo.trecho + 1}!</span>}
-            {pego && (
-              <span className="pointer-events-none absolute left-1/2 top-[12%] -translate-x-1/2 rounded bg-[#3a1010]/85 px-3 py-1 text-center font-pixel text-[10px] text-[#ffb0a0]">
-                PEGO! DE NOVO DO COMEÇO DO TRECHO
-              </span>
+            {captura && capP >= 1 && (
+              <span className="pointer-events-none absolute left-1/2 top-[12%] -translate-x-1/2 rounded bg-[#3a1010]/85 px-3 py-1 text-center font-pixel text-[10px] text-[#ffb0a0]">PEGO!</span>
             )}
+            {trechoNovo && !captura && <span className="pointer-events-none absolute left-1/2 top-[12%] -translate-x-1/2 rounded bg-black/70 px-3 py-1 font-pixel text-[10px] text-[#f2c14e]">TRECHO {jogo.trecho + 1}!</span>}
           </div>
           </div>
         )}
@@ -267,7 +371,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
           {botao(<><Icone nome="cima" className="inline-block w-4 align-middle" /> PULAR</>, 'Pular', () => (ent.current.pular = true), 'border-[#f2c14e] text-[#f2c14e]')}
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: seta p/ cima ou espaço pula · seta p/ baixo desliza (no ar, desce rápido) · pule NO toldo para quicar por cima do muro alto</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: seta p/ cima ou espaço pula - seta p/ baixo desliza (no ar, desce rápido) - pule NO toldo para quicar por cima do muro alto</p>}
     </div>
   );
 }

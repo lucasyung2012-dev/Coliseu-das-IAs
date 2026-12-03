@@ -192,3 +192,19 @@ function caiu(j: Jogo, angulo: number): Jogo {
   if (j.vidas <= 0) j.fim = 'perdeu';
   return j;
 }
+
+/**
+ * Pular para dentro agora daria certo? Olha onde o barco do anel de dentro vai estar quando o pulo
+ * terminar. 'sim': cai num barco; 'afunda': cai num barco que vai afundar logo; 'nao': cai na água.
+ * A tela usa isso para desenhar a sombra de onde você vai cair.
+ */
+export function pousaria(j: Jogo, folga = 3): 'sim' | 'afunda' | 'nao' {
+  const para = j.anel + 1;
+  if (para >= ANEIS.length) return 'sim';
+  const t = j.t + PULO_DURA;
+  const b = barcoEm(ANEIS[para]!, anguloDoHeroi(j), t, folga);
+  if (!b) return 'nao';
+  const barco = ANEIS[para]!.barcos[b.i]!;
+  for (let s = 0; s < 1.2; s += 0.1) if (estadoDoBarco(barco, t + s) === 'afundado') return 'afunda';
+  return 'sim';
+}

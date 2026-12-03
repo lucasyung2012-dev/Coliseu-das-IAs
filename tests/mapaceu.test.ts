@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALT, BRILHOS, CONSTELACOES, LARG, RODADAS, falsas, novoJogo, passo, verdadeiras, type Jogo } from '@/game/historia/minigames/mapaceu';
+import { ALT, BRILHOS, CONSTELACOES, LARG, LONGE_V, RODADAS, deriva, distTela, falsas, noCeu, novoJogo, passo, verdadeiras, type Jogo } from '@/game/historia/minigames/mapaceu';
 
 const DT = 1 / 60;
 
@@ -15,8 +15,25 @@ describe('O Mapa do Céu', () => {
         expect(y).toBeGreaterThan(0.5);
         expect(y).toBeLessThan(ALT - 0.3);
       }
-      for (const p of f) for (const q of v) expect(Math.hypot(p[0] - q[0], p[1] - q[1])).toBeGreaterThanOrEqual(0.9);
+      // longe o bastante também na tela do celular (onde a vertical é mais apertada): botões não se encostam
+      for (const p of f) for (const q of v) expect(distTela(p, q)).toBeGreaterThanOrEqual(LONGE_V);
     });
+  });
+
+  it('na última o céu gira devagar, sem levar estrela para fora', () => {
+    const r = RODADAS.length - 1;
+    expect(RODADAS[r]!.deriva).toBeGreaterThan(0);
+    for (let t = 0; t < 20; t += 0.25) {
+      const ang = deriva(r, t);
+      for (const p of [...verdadeiras(r), ...falsas(r)]) {
+        const [x, y] = noCeu(p, ang);
+        expect(x).toBeGreaterThan(0.3);
+        expect(x).toBeLessThan(LARG - 0.3);
+        expect(y).toBeGreaterThan(0.4);
+        expect(y).toBeLessThan(ALT - 0.3);
+      }
+    }
+    expect(Math.max(...Array.from({ length: 40 }, (_, k) => Math.abs(deriva(r, k * 0.5))))).toBeGreaterThan(5);
   });
 
   it('quem acha as estrelas certas lê as três constelações', () => {

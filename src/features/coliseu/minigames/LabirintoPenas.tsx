@@ -13,6 +13,7 @@ import {
   type Dir,
   type Jogo,
   type TipoPena,
+  VELOCIDADE,
 } from '@/game/historia/minigames/labirinto';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
@@ -158,6 +159,8 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
   const pausado = usePausado();
   const entrada = useRef({ vx: 0, vy: 0 });
   const teclas = useRef(new Set<string>());
+  /** um toque rápido na seta anda um ladrilho: o centro do ladrilho para onde ele vai (e até quando tenta) */
+  const alvo = useRef<{ x: number; y: number; ate: number } | null>(null);
   const [toque, setToque] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
 
@@ -187,18 +190,34 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
       entrada.current = { vx, vy };
     };
     const baixo = (ev: KeyboardEvent) => {
-      // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
+      // numa fala ou num botão com foco, a tecla é deles (o espaço passa a fala)
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
       if (!MAPA[k]) return;
       ev.preventDefault();
+      if (ev.repeat) return;
       desbloquear();
+      alvo.current = null;
       teclas.current.add(k);
       atualizar();
     };
     const cima = (ev: KeyboardEvent) => {
-      teclas.current.delete(ev.key.toLowerCase());
+      const k = ev.key.toLowerCase();
+      if (!teclas.current.delete(k)) return;
       atualizar();
+      // soltou: termina o passo no centro do próximo ladrilho (um toque = um ladrilho)
+      if (teclas.current.size === 0 && MAPA[k]) {
+        const j = jogoRef.current;
+        const [dx, dy] = MAPA[k]!;
+        const livre = (x: number, y: number) => x >= 0 && y >= 0 && x < j.andar.largura && y < j.andar.altura && !j.andar.parede[y]![x];
+        const cx = Math.floor(j.x) + 0.5;
+        const cy = Math.floor(j.y) + 0.5;
+        let x = cx;
+        let y = cy;
+        if (dx && (j.x - cx) * dx >= -0.02 && livre(Math.floor(cx + dx), Math.floor(cy))) x = cx + dx;
+        if (dy && (j.y - cy) * dy >= -0.02 && livre(Math.floor(cx), Math.floor(cy + dy))) y = cy + dy;
+        alvo.current = { x, y, ate: j.t + 0.9 };
+      }
     };
     window.addEventListener('keydown', baixo);
     window.addEventListener('keyup', cima);
@@ -217,7 +236,19 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
       const dt = Math.min(0.05, (agora - antes) / 1000);
       antes = agora;
       const velho = jogoRef.current;
-      const novo = passo(velho, entrada.current, dt);
+      let ent = entrada.current;
+      const al = alvo.current;
+      if (al && Math.hypot(ent.vx, ent.vy) < 0.05) {
+        const dx = al.x - velho.x;
+        const dy = al.y - velho.y;
+        const d = Math.hypot(dx, dy);
+        if (d < 0.03 || velho.t > al.ate || velho.ratos) alvo.current = null;
+        else {
+          const s = Math.max(0.06, Math.min(1, d / (VELOCIDADE * Math.max(dt, 0.001))));
+          ent = { vx: (dx / d) * s, vy: (dy / d) * s };
+        }
+      }
+      const novo = passo(velho, ent, dt);
       for (const av of novo.avisos) {
         if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo)) continue;
         if (av.tipo === 'ratos') tocar('falha');
@@ -256,14 +287,16 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
     return () => window.clearTimeout(id);
   }, [fase, numero]);
 
-  // A câmera.
+  // A câmera: uns 11 ladrilhos de largura (ou 6,5 de altura, o que couber), presa dentro do mapa
+  // (nada de borda preta). No toque, o Cassius fica no meio do espaço à direita do joystick.
   const a = jogo.andar;
-  const visL = Math.min(a.largura, tela.h > tela.w ? 6.5 : 9.5);
-  const ladrilho = tela.w / visL;
+  const ladrilho = Math.max(24, tela.h > tela.w ? tela.w / 7 : Math.min(tela.w / 11.5, tela.h / 6.5));
+  const visL = tela.w / ladrilho;
   const visA = tela.h / ladrilho;
-  // a câmera fica sempre no Cassius (o escuro esconde as beiradas do mapa)
-  const camX = jogo.x - visL / 2;
-  const camY = jogo.y - 0.3 - visA / 2;
+  const folgaE = toque && tela.h <= tela.w ? Math.min(visL * 0.3, 172 / ladrilho) : 0;
+  const prender = (c: number, min: number, max: number) => (max < min ? (min + max) / 2 : Math.max(min, Math.min(max, c)));
+  const camX = prender(jogo.x - (folgaE + visL) / 2, -folgaE, a.largura - visL);
+  const camY = prender(jogo.y - 0.3 - visA / 2, -0.55, a.altura - visA); // um respiro em cima, embaixo do placar
   const emTela = (x: number, y: number): CSSProperties => ({ left: `${((x - camX) / visL) * 100}%`, top: `${((y - camY) / visA) * 100}%` });
   const tam = (u: number) => `${(u / visL) * 100}%`;
 
@@ -387,7 +420,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
 
             {/* o Cassius de lamparina */}
             <div className="pointer-events-none absolute z-[10]" style={{ ...emTela(jogo.x, jogo.y + 0.32), width: tam(0.95), translate: '-50% -100%' }}>
-              <div className={Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 ? 'andar' : 'respirar'}>
+              <div className={Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 || alvo.current ? 'andar' : 'respirar'}>
                 <Retrato quem="cassius" espelhar={jogo.dir === 'e'} />
               </div>
             </div>
@@ -465,6 +498,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
           <Joystick
             onMover={(x, y) => {
               entrada.current = { vx: x, vy: y };
+              alvo.current = null;
             }}
           />
         </div>

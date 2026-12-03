@@ -7,9 +7,11 @@ import {
   ANEIS,
   anguloDoBarco,
   anguloDoHeroi,
+  barcoEm,
   estadoDoBarco,
   novoJogo,
   passo,
+  pousaria,
   PULO_DURA,
   raioDoAnel,
   raioDoHeroi,
@@ -24,7 +26,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
-import { BotaoSegurar, JoystickLado } from './Controles';
+import { BotaoSegurar } from './Controles';
 
 /**
  * OS ANÉIS DA NAUMAQUIA (refeito em 03/12/2026, o Lucas pediu para refazer): a arena inundada vista
@@ -79,7 +81,8 @@ const Arena = memo(function Arena() {
   );
 });
 
-function Barcos({ t }: { t: number }) {
+/** alvo: o barco que vai pegar você se pular agora (ganha um contorno dourado; laranja se vai afundar). */
+function Barcos({ t, alvo }: { t: number; alvo: { k: number; i: number; cor: string } | null }) {
   return (
     <g>
       {ANEIS.map((anel, k) =>
@@ -95,6 +98,7 @@ function Barcos({ t }: { t: number }) {
             );
           return (
             <g key={`${k}-${i}`} className={e === 'avisa' ? 'piscar' : undefined}>
+              {alvo && alvo.k === k && alvo.i === i && <path d={arco(r, a - 1, b.tam + 2)} fill="none" stroke={alvo.cor} strokeWidth={2.1} strokeOpacity={0.9} />}
               {/* os remos */}
               {Array.from({ length: Math.max(2, Math.floor(b.tam / 9)) }, (_, n) => {
                 const ra = a + ((n + 0.5) * b.tam) / Math.max(2, Math.floor(b.tam / 9));
@@ -220,6 +224,10 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const caiu = jogo.avisos.find((a) => a.tipo === 'caiu' && jogo.t - a.t < 1.1);
   const anelAviso = jogo.avisos.find((a) => a.tipo === 'anel' && jogo.t - a.t < 1.4);
   const proximo = jogo.anel + 1;
+  const pouso = pousaria(jogo);
+  const pegaBarco =
+    !jogo.pulo && pouso !== 'nao' && proximo < ANEIS.length ? barcoEm(ANEIS[proximo]!, anguloDoHeroi(jogo), jogo.t + PULO_DURA, 3) : null;
+  const alvoBarco = pegaBarco ? { k: proximo, i: pegaBarco.i, cor: pouso === 'sim' ? '#f2c14e' : '#ff8a5a' } : null;
   const emY = (raio: number) => `${50 + (raio / (2 * V)) * 100}%`;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
@@ -231,7 +239,17 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ATÉ O BARCO DO CAMPEÃO · ANEL {Math.max(0, Math.min(3, jogo.melhor + 1))}/3</p>
+        <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          ATÉ O BARCO DO CAMPEÃO
+          {/* onde você está agora (não o melhor que já chegou): um barquinho por anel */}
+          <span className="inline-flex items-center gap-0.5" aria-label={`Anel ${Math.max(0, Math.min(3, jogo.anel + 1))} de 3`}>
+            {[0, 1, 2].map((k) => (
+              <span key={k} className={k <= jogo.anel ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="barco" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </p>
         <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${jogo.vidas} chances`}>
           {[0, 1, 2].map((k) => (
             <span key={k} className={k < jogo.vidas ? '' : 'opacity-25'}>
@@ -248,7 +266,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               <svg viewBox={`${-V} ${-V} ${2 * V} ${2 * V}`} className="absolute inset-0 h-full w-full" aria-hidden>
                 <g transform={`rotate(${giro})`}>
                   <Arena />
-                  <Barcos t={jogo.t} />
+                  <Barcos t={jogo.t} alvo={alvoBarco} />
                 </g>
               </svg>
               {/* o campeão esperando no meio */}
@@ -257,9 +275,19 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
                   <Campeao />
                 </div>
               </div>
-              {/* onde você cai se pular agora */}
+              {/* onde você cai se pular agora: a sombra fica firme e dourada quando um barco vai estar ali */}
               {!jogo.pulo && proximo <= ANEIS.length && (
-                <span className="pointer-events-none absolute left-1/2 block aspect-square w-[4%] -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-dashed border-white/80" style={{ top: emY(raioDoAnel(proximo)) }} aria-hidden />
+                <span
+                  className={`pointer-events-none absolute left-1/2 block w-[7%] -translate-x-1/2 -translate-y-1/2 rounded-[50%] ${pouso === 'sim' ? 'piscar-suave' : ''}`}
+                  style={{
+                    top: emY(raioDoAnel(proximo)),
+                    aspectRatio: '2 / 1',
+                    background: pouso === 'sim' ? 'rgba(0,0,0,0.45)' : 'transparent',
+                    border: pouso === 'sim' ? '3px solid #f2c14e' : pouso === 'afunda' ? '3px dashed #ff8a5a' : '2px dashed rgba(255,255,255,0.45)',
+                    boxShadow: pouso === 'sim' ? '0 0 8px #f2c14e' : undefined,
+                  }}
+                  aria-hidden
+                />
               )}
               {/* o Octavius (sempre embaixo; a arena gira em volta dele) */}
               <div
@@ -274,8 +302,8 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
                 <span className="pointer-events-none absolute left-1/2 block aspect-square w-[12%] -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-[#bfe6ff] opacity-70" style={{ top: emY(RAIO_BEIRA - 1) }} aria-hidden />
               )}
             </div>
-            {caiu && <span className="pointer-events-none absolute left-1/2 top-[30%] z-[30] -translate-x-1/2 rounded bg-black/80 px-3 py-1 font-pixel text-sm text-[#7ac8ff]">TCHIBUM!</span>}
-            {anelAviso && !caiu && <span className="pointer-events-none absolute left-1/2 top-[30%] z-[30] -translate-x-1/2 rounded bg-black/70 px-3 py-1 font-pixel text-[10px] text-[#f2c14e]">ANEL {jogo.melhor + 1}!</span>}
+            {caiu && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[30%] z-[30] -translate-x-1/2 rounded bg-black/80 px-3 py-1 font-pixel text-sm text-[#7ac8ff]">TCHIBUM!</span>}
+            {anelAviso && !caiu && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[30%] z-[30] -translate-x-1/2 rounded bg-black/70 px-3 py-1 font-pixel text-[10px] text-[#f2c14e]">ANEL {jogo.melhor + 1}!</span>}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
                 <p className="font-pixel text-sm text-[#7ac8ff]">ENSOPADO!</p>
@@ -298,16 +326,14 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       </Palco>
       {etapa === 'jogo' && (
         <div className="flex items-end justify-between gap-3">
-          <div className="flex gap-2">
-            <JoystickLado onLado={(l) => ((lados.current.esq = l < 0), (lados.current.dir = l > 0), atualizar())} />
-          </div>
+          <span />
           <div className="flex gap-2">
             {jogo.anel >= 0 && botao('VOLTAR', 'Pular para fora', () => (ent.current.fora = true), undefined, 'opacity-80')}
             {botao('PULAR', 'Pular para dentro', () => (ent.current.dentro = true), undefined, 'border-[#f2c14e] text-[#f2c14e]')}
           </div>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas andam · seta p/ cima ou espaço pula para dentro · seta p/ baixo pula para fora</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: seta p/ cima ou espaço pula para dentro - seta p/ baixo pula para fora - setas de lado andam no barco</p>}
     </div>
   );
 }
