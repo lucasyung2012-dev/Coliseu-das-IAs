@@ -227,6 +227,13 @@ export function novoJogo(pergunta = 0, semente = Math.floor(Math.random() * 1e6)
   };
 }
 
+/** O que mais tirou voz da Lívia (para a derrota mostrar a causa de verdade). */
+export function culpado(j: Jogo): Tipo {
+  let pior: Tipo = 'tomate';
+  for (const t of Object.keys(j.dano) as Tipo[]) if (j.dano[t] > j.dano[pior]) pior = t;
+  return pior;
+}
+
 /** O degrau mais perto de uma altura (o dedo). */
 export const nivelDe = (y: number) => {
   let melhor = 0;

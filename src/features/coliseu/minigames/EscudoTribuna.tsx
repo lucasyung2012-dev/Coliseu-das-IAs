@@ -12,6 +12,7 @@ import {
   XESCUDO,
   XLIVIA,
   alvoY,
+  culpado,
   nivelDe,
   novoJogo,
   passo,
@@ -26,6 +27,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { BotaoDeNovo, BrilhoPx } from './PixelTreino';
 
 /**
  * O ESCUDO DA TRIBUNA (refeito em 03/12/2026; era o "proteger"). Você é o Cassius, num andaime de
@@ -39,7 +41,7 @@ import { usePausado } from '../Pausa';
 
 /** O que a Lívia lê em cada onda: as perguntas 4 a 7 do livro (as três primeiras ela leu antes). */
 const PRIMEIRA = 4;
-const PERGUNTAS_TEXTO = ['POR QUE TEMER QUEM PENSA DIFERENTE?', 'QUEM DECIDE O QUE A GENTE LÊ?', 'POR QUE QUEIMAR UM LIVRO?', 'E SE O MEDO FOR FALTA DE CONVERSA?'];
+const PERGUNTAS_TEXTO = ['POR QUE TEMER QUEM PENSA DIFERENTE?', 'QUEM DECIDE O QUE A GENTE LÊ?', 'POR QUE QUEIMAR UM LIVRO?', 'QUEM GANHA COM O NOSSO MEDO?'];
 
 /** A tribuna em pixel: degraus de mármore, o pano vermelho com franja dourada. */
 function TribunaPixel() {
@@ -95,33 +97,47 @@ function Tabua() {
   );
 }
 
-/** A dica da derrota: o Cassius no degrau do alvo que chega primeiro. */
-function DicaDegrau() {
+/**
+ * A dica da derrota: as QUATRO tábuas do andaime, o Cassius na tábua do alvo que enche primeiro, e no
+ * alvo o desenho do que mais passou (a causa de verdade). O barril rola na rua: alvo na tábua de baixo.
+ */
+function DicaDegrau({ tipo }: { tipo: Tipo }) {
+  const tabuas = [26, 19, 12, 5];
+  const n = tipo === 'barril' ? 0 : 2;
+  const ty = tabuas[n]!;
   return (
-    <svg viewBox="0 0 48 30" className="w-44 sm:w-56 lg:w-96" shapeRendering="crispEdges" aria-hidden>
-      <rect x={0} y={0} width={48} height={30} fill="#1e1610" />
-      {/* andaime */}
-      <rect x={6} y={4} width={2} height={26} fill="#5a3418" />
-      <rect x={22} y={4} width={2} height={26} fill="#5a3418" />
-      {[8, 16, 24].map((y) => (
-        <rect key={y} x={4} y={y} width={22} height={2} fill="#c08a4a" />
-      ))}
-      {/* o Cassius com o escudo no degrau do meio */}
-      <rect x={11} y={10} width={5} height={6} fill="#d8dce4" />
-      <rect x={12} y={8} width={3} height={2} fill="#ff8a4a" />
-      <rect x={16} y={10} width={3} height={5} fill="#e87a3a" />
-      {/* o alvo que chega primeiro (cheio) e o depois (vazio) */}
-      <rect x={30} y={9} width={7} height={7} fill="none" stroke="#e0282c" strokeWidth={1} />
-      <rect x={32} y={11} width={3} height={3} fill="#e0282c" />
-      <rect x={30} y={1} width={7} height={6} fill="none" stroke="#b8b0a0" strokeWidth={1} strokeDasharray="1 1" />
-      {/* o certo de pixel: este é o que o escudo pega */}
-      <rect x={39} y={12} width={1} height={1} fill="#6ad86a" />
-      <rect x={40} y={13} width={1} height={1} fill="#6ad86a" />
-      <rect x={41} y={12} width={1} height={1} fill="#6ad86a" />
-      <rect x={42} y={11} width={1} height={1} fill="#6ad86a" />
-      <rect x={43} y={10} width={1} height={1} fill="#6ad86a" />
-      <rect x={44} y={9} width={1} height={1} fill="#6ad86a" />
-    </svg>
+    <div className="relative w-44 sm:w-56 lg:w-96" aria-hidden>
+      <svg viewBox="0 0 48 30" className="block w-full" shapeRendering="crispEdges">
+        <rect x={0} y={0} width={48} height={30} fill="#1e1610" />
+        {/* andaime: dois postes e as quatro tábuas */}
+        <rect x={6} y={3} width={2} height={27} fill="#5a3418" />
+        <rect x={22} y={3} width={2} height={27} fill="#5a3418" />
+        {tabuas.map((y) => (
+          <g key={y}>
+            <rect x={4} y={y} width={22} height={2} fill="#c08a4a" />
+            <rect x={4} y={y + 1} width={22} height={1} fill="#8a5a2a" />
+          </g>
+        ))}
+        {/* o Cassius com o escudo na tábua certa */}
+        <rect x={11} y={ty - 6} width={5} height={6} fill="#d8dce4" />
+        <rect x={12} y={ty - 8} width={3} height={2} fill="#ff8a4a" />
+        <rect x={16} y={ty - 6} width={3} height={5} fill="#e87a3a" />
+        {/* o alvo que enche primeiro (quase cheio) */}
+        <rect x={29} y={ty - 8} width={10} height={10} fill="#e0282c" />
+        <rect x={30} y={ty - 7} width={8} height={8} fill="#1e1610" />
+        <rect x={30} y={ty - 2} width={8} height={3} fill="#e0282c" opacity={0.5} />
+        {/* o certo de pixel: é aqui que o escudo pega */}
+        <rect x={41} y={ty - 2} width={1} height={1} fill="#6ad86a" />
+        <rect x={42} y={ty - 1} width={1} height={1} fill="#6ad86a" />
+        <rect x={43} y={ty - 2} width={1} height={1} fill="#6ad86a" />
+        <rect x={44} y={ty - 3} width={1} height={1} fill="#6ad86a" />
+        <rect x={45} y={ty - 4} width={1} height={1} fill="#6ad86a" />
+        <rect x={46} y={ty - 5} width={1} height={1} fill="#6ad86a" />
+      </svg>
+      <span className="absolute block" style={{ left: `${(30.5 / 48) * 100}%`, top: `${((ty - 6.5) / 30) * 100}%`, width: `${(7 / 48) * 100}%` }}>
+        <Icone nome={ICONE[tipo]} className="block w-full" />
+      </span>
+    </div>
   );
 }
 
@@ -364,6 +380,8 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   <div
                     className="absolute -translate-x-1/2"
                     style={{
+                      // na frente das casas (o da rua fica diante do prédio vizinho, não atrás)
+                      zIndex: 2,
                       left: `${sx(l.x)}%`,
                       bottom: `${q === 0 ? RUA : sy(TELHADO[q]!)}%`,
                       width: '6.5%',
@@ -518,13 +536,19 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               <div
                 className={bateu ? 'pose-escudo' : ''}
                 style={{
-                  filter: bateu ? 'drop-shadow(0 0 6px #ffe08a)' : undefined,
+                  filter: bateu ? 'brightness(1.45)' : undefined,
                   transform: noAr ? 'scaleY(0.92) rotate(-6deg)' : undefined,
                   transformOrigin: 'bottom center',
                 }}
               >
                 <Retrato quem="cassius" espelhar />
               </div>
+              {/* bloqueou: um brilho de pixel no escudo (sem desfoque) */}
+              {bateu && (
+                <span className="surgir absolute right-[-18%] top-[18%] block w-[42%]">
+                  <BrilhoPx cor="#ffe08a" className="block w-full" />
+                </span>
+              )}
             </div>
             {/* o que está voando */}
             {j.voando.map((v) => {
@@ -608,11 +632,17 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a] lg:text-xl">A LÍVIA PERDEU A VOZ</p>
-                {j.trocas > 0 ? <DicaEscolha /> : <DicaDegrau />}
-                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px] lg:text-sm">{j.trocas > 0 ? 'JUNTOS? ESCUDO NO QUE DÓI MAIS' : 'PULE PARA O ALVO QUE ENCHE PRIMEIRO'}</p>
-                <button
-                  type="button"
-                  autoFocus
+                {j.trocas > 0 ? <DicaEscolha /> : <DicaDegrau tipo={culpado(j)} />}
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[11px] lg:text-sm">
+                  {j.trocas > 0
+                    ? 'JUNTOS? ESCUDO NO QUE DÓI MAIS'
+                    : culpado(j) === 'barril'
+                      ? 'O BARRIL ROLA NA RUA: DESÇA PARA A TÁBUA DE BAIXO'
+                      : culpado(j) === 'flecha'
+                        ? 'A FLECHA É RÁPIDA: VÁ PARA O ALVO LOGO QUE ELE APARECE'
+                        : 'PULE PARA O ALVO QUE ENCHE PRIMEIRO'}
+                </p>
+                <BotaoDeNovo
                   onClick={() => {
                     if (performance.now() - perdeuEm.current < 400) return;
                     const n = novoJogo(j.pergunta);
@@ -622,9 +652,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     setEtapa('jogo');
                   }}
                   className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent lg:px-7 lg:py-4 lg:text-sm"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

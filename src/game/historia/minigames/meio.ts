@@ -74,7 +74,7 @@ export interface Onda {
   /** na solução, a catapulta é para este boneco */
   alvoCatapulta: number | null;
 }
-export type Motivo = 'corda-pesado' | 'oleo-ligeiro' | 'catapulta' | 'vazio' | 'nada';
+export type Motivo = 'corda-pesado' | 'oleo-ligeiro' | 'catapulta' | 'vazio' | 'nada' | 'poca';
 export type Aviso = 'derrubou' | 'quebrou' | 'pulou' | 'passou' | 'disparou' | 'falhou' | 'onda' | 'comecou';
 export interface Jogo {
   t: number;
@@ -233,7 +233,9 @@ function motivoDe(j: Jogo, b: Boneco): Motivo {
   if (j.armadilhas.some((a) => a.tipo === 'corda' && a.estado === 'quebrada' && noCaminho(a)) && b.tipo === 'pesado') return 'corda-pesado';
   if (j.armadilhas.some((a) => a.tipo === 'oleo' && noCaminho(a)) && b.tipo === 'ligeiro') return 'oleo-ligeiro';
   if (j.armadilhas.some((a) => a.tipo === 'catapulta' && noCaminho(a))) return 'catapulta';
-  return j.armadilhas.some(noCaminho) ? 'vazio' : 'nada';
+  if (j.armadilhas.some(noCaminho)) return 'vazio';
+  // da segunda onda em diante vem uma armadilha a menos: faltou a poça que pega dois
+  return j.onda > 0 && b.tipo !== 'ligeiro' ? 'poca' : 'nada';
 }
 
 function andar(j: Jogo, dt: number, disparar: boolean) {
@@ -354,10 +356,10 @@ export function disparoObvio(j: Jogo): boolean {
   return !!cat && j.bonecos.some((b) => b.estado === 'anda' && ladrilho(b) >= 0 && b.caminho[ladrilho(b)]!.c === cat.c && b.caminho[ladrilho(b)]!.r === cat.r);
 }
 
-function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
+export function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
   const qtd = n === 2 ? 4 : 3;
   const tipos: TipoBoneco[] =
-    n === 0 ? embaralhar(r, ['palha', 'palha', 'pesado']) : n === 1 ? embaralhar(r, ['ligeiro', 'pesado', pegar(r, ['palha', 'ligeiro'] as TipoBoneco[])]) : embaralhar(r, ['palha', 'pesado', 'ligeiro', pegar(r, ['palha', 'pesado', 'ligeiro'] as TipoBoneco[])]);
+    n === 0 ? embaralhar(r, ['palha', 'palha', 'pesado']) : n === 1 ? embaralhar(r, ['ligeiro', 'pesado', pegar(r, ['palha', 'pesado'] as TipoBoneco[])]) : embaralhar(r, ['palha', 'pesado', 'ligeiro', pegar(r, ['palha', 'pesado', 'ligeiro'] as TipoBoneco[])]);
   let linhas: number[];
   if (n === 0) linhas = embaralhar(r, [0, 1, 2]);
   else {
@@ -371,31 +373,50 @@ function tentarOnda(n: number, r: R, exigirTruque: number): Onda | null {
   const bonecos: Boneco[] = tipos.map((tipo, id) => ({ id, tipo, caminho: gerarCaminho(r, linhas[id]!, trocas[id]!), atraso: atrasos[id]!, s: 0, estado: 'anda', fimEm: 0, por: null }));
 
   // uma solução
-  const catIdx = n === 0 ? -1 : (() => {
-    const pesados = bonecos.filter((b) => b.tipo === 'pesado');
-    return pesados.length && r() < 0.6 ? pegar(r, pesados).id : Math.floor(r() * qtd);
-  })();
   const sol: Plano[] = [];
-  let redes = 0;
-  for (const b of bonecos) {
-    let tipo: TipoArmadilha;
-    if (b.id === catIdx) tipo = 'catapulta';
-    else if (n === 0) tipo = b.tipo === 'pesado' ? 'oleo' : 'corda';
-    else {
-      const opcoes = (['corda', 'oleo', 'rede'] as TipoArmadilha[]).filter((t) => DERRUBA[t].includes(b.tipo) && (t !== 'rede' || redes === 0));
-      // a rede é rara; o de palha leva óleo mais vezes (quem gasta a corda nele deixa o ligeiro sem)
-      const sorteio = opcoes.length > 1 ? opcoes.filter((t) => t !== 'rede' || r() < 0.25) : opcoes;
-      tipo = b.tipo === 'palha' && sorteio.includes('oleo') && r() < 0.65 ? 'oleo' : (pegar(r, sorteio) ?? opcoes[0]!);
+  let catIdx = -1;
+  const livresDe = (b: Boneco) => b.caminho.filter((c) => !sol.some((p) => p.c === c.c && p.r === c.r));
+  if (n === 0) {
+    for (const b of bonecos) {
+      const livres = livresDe(b);
+      if (!livres.length) return null;
+      const cel = pegar(r, livres);
+      sol.push({ tipo: b.tipo === 'pesado' ? 'oleo' : 'corda', c: cel.c, r: cel.r });
     }
-    if (tipo === 'oleo') {
-      const ja = sol.find((p) => p.tipo === 'oleo' && b.caminho.some((c) => c.c === p.c && c.r === p.r));
-      if (ja && r() < 0.8) continue;
+  } else {
+    // o truque: o ÓLEO fica a onda inteira, então UMA poça pega dois (palha e pesado) num ladrilho
+    // por onde os dois passam. Vem uma armadilha a menos que bonecos: quem dá uma para cada um fica sem.
+    const pares: [Boneco, Boneco, Celula[]][] = [];
+    for (const a of bonecos)
+      for (const b of bonecos)
+        if (a.id < b.id && a.tipo !== 'ligeiro' && b.tipo !== 'ligeiro') {
+          const comuns = a.caminho.filter((c) => b.caminho.some((d) => d.c === c.c && d.r === c.r));
+          if (comuns.length) pares.push([a, b, comuns]);
+        }
+    if (!pares.length) return null;
+    const [, , comuns] = pegar(r, pares);
+    const poca = pegar(r, comuns);
+    sol.push({ tipo: 'oleo', c: poca.c, r: poca.r });
+    const pegos = (b: Boneco) => b.tipo !== 'ligeiro' && b.caminho.some((c) => c.c === poca.c && c.r === poca.r);
+    const resto = embaralhar(
+      r,
+      bonecos.filter((b) => !pegos(b)),
+    );
+    if (resto.length !== bonecos.length - 2) return null;
+    // a catapulta (a única de tocar na hora): sempre na terceira onda, metade das vezes na segunda
+    if (resto.length && (n === 2 || r() < 0.5)) catIdx = resto[0]!.id;
+    let redes = 0;
+    for (const b of resto) {
+      let tipo: TipoArmadilha;
+      if (b.id === catIdx) tipo = 'catapulta';
+      else if (b.tipo === 'pesado') tipo = redes === 0 && r() < 0.5 ? 'rede' : 'oleo';
+      else tipo = redes === 0 && r() < 0.25 ? 'rede' : 'corda';
+      const livres = livresDe(b);
+      if (!livres.length) return null;
+      const cel = pegar(r, livres);
+      if (tipo === 'rede') redes++;
+      sol.push({ tipo, c: cel.c, r: cel.r });
     }
-    const livres = b.caminho.filter((c) => !sol.some((p) => p.c === c.c && p.r === c.r));
-    if (!livres.length) return null;
-    const cel = pegar(r, livres);
-    if (tipo === 'rede') redes++;
-    sol.push({ tipo, c: cel.c, r: cel.r });
   }
   const alvo = catIdx >= 0 ? catIdx : null;
   const kit = kitVazio();

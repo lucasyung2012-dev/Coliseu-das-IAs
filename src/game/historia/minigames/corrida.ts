@@ -14,7 +14,7 @@
  */
 
 export type Coisa = 'barril' | 'saco';
-export const META = 120; // metros do pátio (o Brutus está lá)
+export const META = 165; // metros do pátio (o Brutus está lá)
 export const VEL = 3.6; // metros por segundo do Octavius
 /** Quanto tempo (s) a coisa leva da mão do Brutus até o Octavius: [longe, perto]. O saco é um pouco mais rápido. */
 export const VIAGEM: Record<Coisa, [number, number]> = { barril: [1.55, 1.0], saco: [1.4, 0.9] };
@@ -40,7 +40,10 @@ export const SEM_FINTA = 4;
 /** Duas coisas chegam pelo menos isto (segundos) uma depois da outra. */
 export const ESPACO = 0.9;
 
-export type Aviso = 'pose' | 'finta' | 'jogou' | 'pulou' | 'passou' | 'ai' | 'acabou';
+/** Desviou de tantas seguidas sem tropeçar: recupera o fôlego (um coração de volta). */
+export const SEGUIDAS_CURA = 6;
+
+export type Aviso = 'pose' | 'finta' | 'jogou' | 'pulou' | 'passou' | 'ai' | 'cura' | 'acabou';
 export interface Voando {
   id: number;
   tipo: Coisa;
@@ -72,6 +75,8 @@ export interface Jogo {
   poseDe: Pose | null; // o Brutus fazendo a pose
   proximaEm: number; // quando começa a próxima pose
   vidas: number;
+  /** Quantas desviou seguidas desde o último tropeço (ou a última cura). */
+  seguidas: number;
   /** Quando a última coisa jogada chega no Octavius (para duas nunca chegarem juntas). */
   ultimaChegada: number;
   semente: number;
@@ -89,7 +94,7 @@ function rnd(s: number): [number, number] {
 
 export function novoJogo(semente?: number): Jogo {
   const s = semente ?? Math.floor(Math.random() * 1e9);
-  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, ultimaChegada: 0, semente: s >>> 0, erros: [], avisos: [], fim: null };
+  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, seguidas: 0, ultimaChegada: 0, semente: s >>> 0, erros: [], avisos: [], fim: null };
 }
 
 export function altura(j: Jogo) {
@@ -172,10 +177,19 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
     if (x <= j.x + 0.3) {
       const h = altura(j);
       const livre = v.tipo === 'barril' ? h > ALTURA_LIVRE : j.abaixado;
-      if (livre) avisar('passou');
+      if (livre) {
+        avisar('passou');
+        j.seguidas++;
+        if (j.seguidas >= SEGUIDAS_CURA && j.vidas < VIDAS) {
+          j.vidas++;
+          j.seguidas = 0;
+          avisar('cura');
+        }
+      }
       else if (j.t >= j.tropecoAte) {
         j.erros = [...j.erros, { tipo: v.tipo, fez: h > 0 ? 'pulou' : j.abaixado ? 'abaixou' : 'nada', finta: !!v.finta }];
         j.vidas--;
+        j.seguidas = 0;
         j.tropecoAte = j.t + TROPECO;
         j.x = Math.max(0, j.x - VOLTA);
         j.puloT = null;

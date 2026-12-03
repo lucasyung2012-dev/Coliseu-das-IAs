@@ -5,8 +5,10 @@
  *    Curto, cai no vão; comprido demais, passa do telhado (telhado estreito pede cuidado).
  *  - TELHA RACHADA (todos os níveis, mais no 1): pousou nela, ela começa a ceder. Pule antes
  *    que ela quebre (não dá para ficar esperando a força "dar a volta").
- *  - VENTO (nível 2 e 3; no 1, um só, perto do fim): a bandeira mostra o lado e a força; ele empurra o pulo.
- *  - No nível 1 são 10 vãos, e os últimos telhados são mais estreitos.
+ *  - VENTO (nível 2 e 3; no 1, dois, na última parte): a bandeira mostra o lado e a força; ele empurra o pulo.
+ *  - No nível 1 são 20 vãos em três partes (cada parte com telhados mais estreitos) e as LANTERNAS
+ *    dos guardas vêm correndo atrás: quem fica parado demais é pego. Cada parte é um ponto de volta:
+ *    perdeu os corações, tenta de novo do começo da parte.
  *  - LANTERNA (nível 3, o aqueduto): um vigia ilumina alguns trechos de vez em quando.
  *    Cair na luz é ser visto. Espere ela passar.
  * Caiu, quebrou ou foi visto: perde um coração e volta para o telhado. 3 corações.
@@ -31,8 +33,18 @@ export const ANDA = 2.4; // velocidade andando até a beira
 /** Quanto a telha rachada aguenta depois que o Helios chega na beira dela (segundos). */
 export const RACHA = 1.55;
 export const NUM_TELHADOS = 11;
-/** No nível 1, o único vento: no pulo que sai deste telhado (um ventinho, para apresentar a bandeira). */
-export const VENTO_NIVEL1 = 7;
+/** O nível 1 (a fuga pelos telhados de Roma) é mais comprido: 20 vãos. */
+export const NUM_TELHADOS_1 = 21;
+export const numTelhados = (nivel: number) => (nivel === 1 ? NUM_TELHADOS_1 : NUM_TELHADOS);
+/** No nível 1, onde começa cada parte (e onde volta quem perde os corações). */
+export const PARTES_1 = [0, 7, 14];
+/** No nível 1, os ventos: nos pulos que saem destes telhados (só na última parte). */
+export const VENTOS_NIVEL1 = [15, 18];
+/** As lanternas dos guardas (nível 1): velocidade em cada parte, de onde começam e até onde ficam para trás. */
+export const PERSEGUE = [0.95, 1.2, 1.45];
+export const LANTERNA_ATRAS = 8;
+export const LANTERNA_MAX = 10;
+export const parteDe = (telhado: number) => PARTES_1.filter((p) => telhado >= p).length - 1;
 
 /** Aleatório com semente (a mesma semente dá os mesmos telhados: dá para testar). */
 export function sorteio(semente: number) {
@@ -49,14 +61,27 @@ const beiraDe = (t: Telhado) => t.x + t.w - 0.35;
 export function gerarNivel(nivel: number, semente: number): Telhado[] {
   const rnd = sorteio(semente * 7 + nivel);
   const ts: Telhado[] = [{ x: 0, w: 4, y: 0 }];
+  const N = numTelhados(nivel);
   let alcAntes = -9;
-  for (let k = 1; k < NUM_TELHADOS; k++) {
+  for (let k = 1; k < N; k++) {
     const ant = ts[k - 1]!;
-    if (nivel >= 2 && k < NUM_TELHADOS) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.7) * 10) / 10;
-    else if (nivel === 1 && k === VENTO_NIVEL1 + 1) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.3) * 10) / 10;
-    const ultimo = k === NUM_TELHADOS - 1;
-    // no fim do nível 1, os telhados ficam mais estreitos
-    const w = ultimo ? 4 : nivel === 3 ? 2.1 + rnd() * 0.9 : nivel === 1 && k >= 6 ? 1.2 + rnd() * 0.8 : 1.4 + rnd() * 1.3;
+    if (nivel >= 2 && k < N) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.7) * 10) / 10;
+    else if (nivel === 1 && VENTOS_NIVEL1.includes(k - 1)) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.4) * 10) / 10;
+    const ultimo = k === N - 1;
+    // no nível 1, cada parte tem telhados mais estreitos (o começo de cada parte é largo: é onde se volta)
+    const w = ultimo
+      ? 4
+      : nivel === 3
+        ? 2.1 + rnd() * 0.9
+        : nivel === 1
+          ? PARTES_1.includes(k)
+            ? 2.6 + rnd() * 0.4
+            : k < 7
+              ? 1.7 + rnd() * 1.2
+              : k < 14
+                ? 1.45 + rnd() * 0.9
+                : 1.3 + rnd() * 0.75
+          : 1.4 + rnd() * 1.3;
     let alc = 0;
     let d = 0;
     for (let tent = 0; tent < 50; tent++) {
@@ -77,11 +102,14 @@ export function gerarNivel(nivel: number, semente: number): Telhado[] {
     [1, 3, 5, 7].forEach((k) => {
       ts[k]!.lanterna = { periodo: 3 + rnd(), fase: rnd() * 3 };
     });
-  // as telhas rachadas: 3 no nível 1, 2 no 2, 1 no 3 (no meio do caminho, nunca seguidas)
-  const quantas = nivel === 1 ? 3 : nivel === 2 ? 2 : 1;
-  const livres = Array.from({ length: NUM_TELHADOS - 2 }, (_, i) => i + 1).filter((k) => nivel !== 3 || ts[k]!.lanterna);
+  // as telhas rachadas: 5 no nível 1 (1 na primeira parte, 2 em cada outra), 2 no 2, 1 no 3 (nunca seguidas)
+  const quantas = nivel === 1 ? 5 : nivel === 2 ? 2 : 1;
+  const livres = Array.from({ length: N - 2 }, (_, i) => i + 1).filter((k) => (nivel !== 3 || ts[k]!.lanterna) && (nivel !== 1 || !PARTES_1.includes(k)));
   for (let n = 0; n < quantas && livres.length; n++) {
-    const k = livres.splice(Math.floor(rnd() * livres.length), 1)[0]!;
+    // nível 1: a primeira na primeira parte, depois duas na segunda e duas na terceira
+    const faixa = nivel !== 1 ? livres : livres.filter((k) => (n === 0 ? k < 7 : n < 3 ? k > 7 && k < 14 : k > 14));
+    const k = (faixa.length ? faixa : livres)[Math.floor(rnd() * (faixa.length || livres.length))]!;
+    livres.splice(livres.indexOf(k), 1);
     ts[k]!.fragil = true;
     for (const v of [k - 1, k + 1]) {
       const i = livres.indexOf(v);
@@ -98,8 +126,8 @@ export const forcaDa = (carga: number) => {
 };
 export const acesa = (t: Telhado, tempo: number) => !!t.lanterna && Math.sin((2 * Math.PI * (tempo + t.lanterna.fase)) / t.lanterna.periodo) > 0;
 
-export type Aviso = 'pulou' | 'pousou' | 'caiu' | 'passou' | 'visto' | 'quebrou' | 'chegou';
-export type Falha = 'caiu' | 'passou' | 'visto' | 'quebrou';
+export type Aviso = 'pulou' | 'pousou' | 'caiu' | 'passou' | 'visto' | 'quebrou' | 'pego' | 'chegou' | 'parte';
+export type Falha = 'caiu' | 'passou' | 'visto' | 'quebrou' | 'pego';
 
 export interface Jogo {
   t: number;
@@ -114,18 +142,23 @@ export interface Jogo {
   vidas: number;
   ultimaForca: number | null;
   ultimaFalha: Falha | null;
+  /** nível 1: onde está a frente das lanternas dos guardas (vêm atrás), ou null */
+  lanternas: number | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(nivel = 1, semente = Math.random() * 1e9): Jogo {
+/** `desde`: o telhado onde começa (no nível 1, o começo de uma parte: o ponto de volta). */
+export function novoJogo(nivel = 1, semente = Math.random() * 1e9, desde = 0): Jogo {
   const ts = gerarNivel(nivel, semente);
+  const x = beiraDe(ts[desde]!);
   return {
     t: 0,
     nivel,
     ts,
-    telhado: 0,
-    x: beiraDe(ts[0]!),
+    telhado: desde,
+    lanternas: nivel === 1 ? x - LANTERNA_ATRAS : null,
+    x,
     carga: null,
     pulo: null,
     caindo: 0,
@@ -157,6 +190,7 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
   const aqui = ts[j.telhado]!;
   const falhar = (tipo: Falha) => {
     j.vidas--;
+    if (tipo === 'pego' && j.lanternas !== null) j.lanternas = j.x - LANTERNA_ATRAS;
     j.caindo = 0.001;
     j.carga = null;
     j.quebraEm = null;
@@ -164,11 +198,22 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
     avisar(tipo);
   };
 
+  // as lanternas correm atrás (nunca ficam muito longe); pegam quem fica parado demais
+  if (j.lanternas !== null) {
+    j.lanternas = Math.max(j.lanternas + PERSEGUE[parteDe(j.telhado)]! * dt, j.x - LANTERNA_MAX);
+    if (!j.pulo && !j.caindo && j.lanternas >= j.x - 0.3) {
+      falhar('pego');
+      return j;
+    }
+  }
+
   if (j.caindo > 0) {
     j.caindo += dt;
     if (j.caindo > 0.9) {
       j.caindo = 0;
       j.x = beiraDe(aqui);
+      // voltou para o telhado: as lanternas não estão em cima dele
+      if (j.lanternas !== null) j.lanternas = Math.min(j.lanternas, j.x - 3);
       if (j.vidas <= 0) j.fim = 'perdeu';
       else if (aqui.fragil) j.quebraEm = j.t + RACHA + 0.4;
     }
@@ -188,6 +233,7 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
     else {
       j.telhado++;
       avisar('pousou');
+      if (j.nivel === 1 && PARTES_1.includes(j.telhado)) avisar('parte');
       if (j.telhado >= ts.length - 1) {
         j.fim = 'ganhou';
         avisar('chegou');

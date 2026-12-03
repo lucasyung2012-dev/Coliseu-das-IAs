@@ -3,9 +3,10 @@ import {
   ALCANCE_MAX,
   ALCANCE_MIN,
   CARGA,
-  NUM_TELHADOS,
+  NUM_TELHADOS_1,
+  PARTES_1,
   VENTO_FORCA,
-  VENTO_NIVEL1,
+  VENTOS_NIVEL1,
   VOO,
   acesa,
   alcance,
@@ -53,14 +54,19 @@ describe('Os Saltos do Helios', () => {
 
   it('os telhados mudam a cada tentativa; o nível 1 tem telhas rachadas', () => {
     expect(gerarNivel(1, 1).map((t) => t.x)).not.toEqual(gerarNivel(1, 2).map((t) => t.x));
-    for (const s of SEMENTES) expect(gerarNivel(1, s).filter((t) => t.fragil).length).toBe(3);
+    for (const s of SEMENTES) {
+      const ts = gerarNivel(1, s);
+      expect(ts.filter((t) => t.fragil).length).toBe(5);
+      // nunca no começo de uma parte (é onde se volta)
+      for (const p of PARTES_1) expect(ts[p]!.fragil).toBeFalsy();
+    }
   });
 
   for (const nivel of [1, 2, 3]) {
     it(`o Helios atento atravessa o nível ${nivel} sem cair`, () => {
       for (const s of SEMENTES) {
         let j = novoJogo(nivel, s);
-        for (let k = 0; k < 60 * 120 && !j.fim; k++) j = passo(j, helios(j), DT);
+        for (let k = 0; k < 60 * 200 && !j.fim; k++) j = passo(j, helios(j), DT);
         expect(j.fim).toBe('ganhou');
         expect(j.vidas).toBe(3);
       }
@@ -111,12 +117,27 @@ describe('Os Saltos do Helios', () => {
     expect(j.ultimaFalha).toBe('caiu');
   });
 
-  it('o nível 1 tem 10 vãos e um vento só, perto do fim', () => {
-    expect(NUM_TELHADOS - 1).toBe(10);
+  it('o nível 1 tem 20 vãos em três partes; os ventos só na última', () => {
+    expect(NUM_TELHADOS_1 - 1).toBe(20);
     for (const s of SEMENTES) {
       const ts = gerarNivel(1, s);
-      expect(ts.filter((t) => t.vento).map((t) => ts.indexOf(t))).toEqual([VENTO_NIVEL1]);
+      expect(ts.length).toBe(NUM_TELHADOS_1);
+      expect(ts.filter((t) => t.vento).map((t) => ts.indexOf(t))).toEqual(VENTOS_NIVEL1);
     }
+  });
+
+  it('as lanternas pegam quem fica parado (nível 1): ficar sem pular perde os corações', () => {
+    let j = novoJogo(1, 7);
+    for (let k = 0; k < 60 * 90 && !j.fim; k++) j = passo(j, false, DT);
+    expect(j.fim).toBe('perdeu');
+    expect(j.ultimaFalha).toBe('pego');
+  });
+
+  it('perdeu os corações: volta do começo da parte, não do início', () => {
+    const j = novoJogo(1, 3, PARTES_1[2]);
+    expect(j.telhado).toBe(PARTES_1[2]);
+    expect(j.vidas).toBe(3);
+    expect(j.lanternas).toBeLessThan(j.x - 5);
   });
 
   it('um jogador humano (mira a olho, erra a força em até 0,12, reage em 0,15 s) atravessa o nível 1', () => {

@@ -23,7 +23,7 @@ const XOCT = 19; // onde o Octavius fica na tela (% da largura)
 // à frente fica em XOCT + LONGE * (1 - e^(-d/FUNDO)) e com o tamanho 1 - ENCOLHE * (1 - e^(-d/FUNDO)).
 // Assim o Brutus começa pequeno lá no fundo e vem crescendo e chegando conforme o Octavius corre.
 const LONGE = 70;
-const FUNDO = 26;
+const FUNDO = 34;
 const ENCOLHE = 0.42;
 const perto = (d: number) => (d <= 0 ? 0 : 1 - Math.exp(-d / FUNDO));
 const sxd = (d: number) => (d <= 0 ? XOCT + (d * LONGE) / FUNDO : XOCT + LONGE * perto(d));
@@ -175,51 +175,11 @@ const OCT_EM_PE = recortar(apagar(apagar(apagar(gradeGladiador('chatgpt'), 30, 0
 const OCT_ABAIXADO = [...OCT_EM_PE.slice(0, 18), ...OCT_EM_PE.slice(20, 33), ...OCT_EM_PE.slice(44, 51)];
 const PALETA_OCT = paletaDe('chatgpt');
 
-// ---- o pátio que passa: bonecos de treino (perto) e a cerca (longe, mais devagar) ----
-const BONECO = [
-  '....KKKK....',
-  '...KyyyyK...',
-  '...KyYyyK...',
-  '...KyyyyK...',
-  '....KbbK....',
-  'KKKKKbbKKKKK',
-  'KbbbbbbbbbbK',
-  'KKKKyyyyKKKK',
-  '...KyYyyK...',
-  '...KyyyyK...',
-  '...KyyYyK...',
-  '...KyyyyK...',
-  '...KyYyyK...',
-  '....KbbK....',
-  '....KbbK....',
-  '....KbbK....',
-  '....KbbK....',
-  '....KbbK....',
-  '..KKKbbKKK..',
-  '..KbbbbbbK..',
-  '..KKKKKKKK..',
-];
-const CAVALETE = [
-  'K.K.K.K.K.K',
-  'W.W.W.W.W.W',
-  'b.b.b.b.b.b',
-  'KKKKKKKKKKK',
-  'KbbbbbbbbbK',
-  'KKKKKKKKKKK',
-  'b.b.b.b.b.b',
-  'b.b.b.b.b.b',
-  'KKKKKKKKKKK',
-  'KbbbbbbbbbK',
-  'KKKKKKKKKKK',
-  'Kb.......bK',
-  'Kb.......bK',
-];
+// ---- o pátio que passa (o fundo do pátio é o do Palco): estacas na linha da corrida ----
 const ESTACA = ['KKKKKK', 'KrrrrK', 'KrrrK.', 'KrrK..', 'KbK...', 'KbK...', 'KbK...', 'KbK...', 'KbK...', 'KbK...', 'KKK...'];
 const PALETA_PATIO = { K: '#2a1a10', y: '#d8b04a', Y: '#a07a28', b: '#7a5030', W: '#d8dce8', r: '#c0283c' };
-/** No fundo, junto da cerca (passam mais devagar): bonecos e cavaletes, longe da linha da corrida. */
-const FUNDO_PROPS = Array.from({ length: 16 }, (_, k) => ({ x: k * 13 + (k % 2) * 4, g: k % 3 === 2 ? CAVALETE : BONECO, w: k % 3 === 2 ? 4.4 : 3.6 }));
 /** Na linha da corrida só as estacas de 20 em 20 metros (contam quanto falta). */
-const ESTACAS = Array.from({ length: 5 }, (_, k) => (k + 1) * 20);
+const ESTACAS = Array.from({ length: Math.floor((META - 1) / 20) }, (_, k) => (k + 1) * 20);
 /** Pedrinhas e marcas da areia na frente (andam com o chão). */
 const PEDRAS = Array.from({ length: 14 }, (_, k) => ({ x: k * 9.3, y: 18 + ((k * 37) % 55), w: 0.8 + (k % 3) * 0.5 }));
 
@@ -282,6 +242,7 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
         if (av.tipo === 'pulou') tocar('clique');
         if (av.tipo === 'passou') tocar('selecionar');
         if (av.tipo === 'ai') tocar('dano');
+        if (av.tipo === 'cura') tocar('vitoria');
       }
       jogoRef.current = novo;
       setJogo(novo);
@@ -313,6 +274,7 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   const chao = (j.x * LONGE) / FUNDO;
   const venceu = etapa === 'venceu';
   const dBrutus = META + 5 - j.x;
+  const curouHa = j.t - j.avisos.reduce((m, a) => (a.tipo === 'cura' && a.t > m ? a.t : m), -99);
   const dica = dicaDaDerrota(j.erros[j.erros.length - 1]);
 
   return (
@@ -324,7 +286,7 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
           </p>
           <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
             {Array.from({ length: VIDAS }, (_, k) => (
-              <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+              <span key={k} className={`${k < j.vidas ? '' : 'opacity-25 grayscale'} ${k === j.vidas - 1 && curouHa < 1 ? 'tremer' : ''}`}>
                 <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
               </span>
             ))}
@@ -335,17 +297,6 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || venceu) && (
           <div className="absolute inset-0 z-[5] overflow-hidden" style={{ containerType: 'size' }}>
-            {/* longe: a cerca do pátio com bonecos e cavaletes, passando mais devagar (parece longe) */}
-            <div className="absolute inset-x-0" style={{ bottom: CHAO, height: '6cqw', backgroundImage: 'linear-gradient(#6a4426 0 0), linear-gradient(90deg, #5a3a20 0 1.2cqw, transparent 1.2cqw)', backgroundSize: '100% 0.8cqw, 9cqw 100%', backgroundRepeat: 'repeat-x', backgroundPosition: `0 35%, ${-chao * 0.3}cqw 0`, opacity: 0.9 }} />
-            {FUNDO_PROPS.map((p, k) => {
-              const left = p.x * 3.2 - ((chao * 0.3) % (16 * 13 * 3.2)) + 4;
-              if (left < -8 || left > 108) return null;
-              return (
-                <span key={k} className="absolute -translate-x-1/2 opacity-80" style={{ left: `${left}cqw`, bottom: CHAO, width: `${p.w}cqw`, filter: 'brightness(0.8)' }}>
-                  <Sprite grade={p.g} paleta={PALETA_PATIO} />
-                </span>
-              );
-            })}
             {/* a areia do pátio (as marcas andam com o Octavius) */}
             <div className="absolute inset-x-0 bottom-0" style={{ height: CHAO, background: '#c8a46a', backgroundImage: 'linear-gradient(90deg, transparent 0 88%, #b8945a 88% 100%), linear-gradient(#b08a50 0 0)', backgroundSize: '7cqw 100%, 100% 0.5cqw', backgroundRepeat: 'repeat, no-repeat', backgroundPosition: `${-chao}cqw 0, 0 18%` }} />
             {PEDRAS.map((p, k) => {
@@ -408,6 +359,11 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '10deg' : h > 0 ? '-6deg' : undefined }}>
                 <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
               </div>
+              {curouHa < 1.2 && etapa === 'jogo' && (
+                <span className="absolute left-1/2 block -translate-x-1/2" style={{ bottom: `calc(100% + ${u(4 + curouHa * 10)})`, width: u(12), opacity: 1 - curouHa * 0.6 }}>
+                  <Icone nome="coracao" className="block w-full" />
+                </span>
+              )}
               {j.abaixado && (
                 <span className="absolute bottom-0 block" style={{ left: '-30%', width: u(8), height: u(4) }}>
                   <span className="absolute bottom-0 left-0 block bg-[#e8d0a0]/80" style={{ width: u(4), height: u(2) }} />
