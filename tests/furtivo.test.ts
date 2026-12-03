@@ -184,6 +184,7 @@ describe('catacumbas (rodada 4): justa para gente, sem atalho', () => {
     for (const tr of [0, 1, 2]) {
       let ok = 0;
       for (let s = 1; s <= 40; s++) if (trecho(s, tr, humano(sorteio(s)))) ok++;
+      if (process.env.DBG) console.log('TRECHO', tr + 1, ok);
       expect(ok, `trecho ${tr + 1}`).toBeGreaterThanOrEqual(32);
     }
   });

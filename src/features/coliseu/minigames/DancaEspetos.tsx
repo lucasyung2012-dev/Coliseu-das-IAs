@@ -133,7 +133,6 @@ function DicaPlaca() {
   );
 }
 
-const DBG = (() => { try { return localStorage.getItem('dbg') ?? ''; } catch { return ''; } })(); // DBG-TEMP
 export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lugar; heroi: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -142,7 +141,6 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);
   const pausado = usePausado();
-  useEffect(() => { const fx = (n: Jogo) => { jogoRef.current = n; setJogo(n); }; if (DBG === 'venceu') setEtapa('venceu'); if (DBG.startsWith('perdeu')) { fx({ ...novoJogo(), causa: DBG === 'perdeu:pulou' ? 'pulou' : 'parado' }); setEtapa('perdeu'); } }, []); // DBG-TEMP
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {

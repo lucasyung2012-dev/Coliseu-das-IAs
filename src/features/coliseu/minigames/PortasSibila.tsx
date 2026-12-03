@@ -291,9 +291,9 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                   ))}
                 </div>
               </div>
-              {(jogo.abrindo > 0 || etapa === 'venceu') && (
+              {jogo.abrindo > 0 && etapa === 'jogo' && (
                 <span className="absolute bottom-1 left-1/2 flex -translate-x-1/2 items-center gap-1 bg-black/85 px-2 py-1">
-                  {Array.from({ length: etapa === 'venceu' ? NUM_PORTAS : total }, (_, k) => (
+                  {Array.from({ length: total }, (_, k) => (
                     <Icone key={k} nome="chave" className="w-5 sm:w-7 lg:w-9" />
                   ))}
                   <Icone nome="check" className="w-5 sm:w-7 lg:w-9" />

@@ -82,7 +82,6 @@ function DicaRitmo({ erro }: { erro: Erro }) {
     </svg>
   );
 }
-const DBG = (() => { try { return localStorage.getItem('dbg') ?? ''; } catch { return ''; } })(); // DBG-TEMP
 export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -91,7 +90,6 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   // a tecla que estava apertada na hora de perder não pode clicar o TENTAR DE NOVO
   const perdeuEm = useRef(0);
   const pausado = usePausado();
-  useEffect(() => { const fx = (n: Jogo) => { jogoRef.current = n; setJogo(n); }; if (DBG === 'venceu') setEtapa('venceu'); if (DBG.startsWith('perdeu')) { fx({ ...novoJogo(), ultimo: { certo: false, acertos: 0, sobra: 0, erro: DBG.split(':')[1] as 'tempo' } }); setEtapa('perdeu'); } if (DBG === 'f3') { const n = novoJogo(); fx({ ...n, retas: 3, rodada: { frase: 3, inicio: 1.2 } }); } }, []); // DBG-TEMP
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {

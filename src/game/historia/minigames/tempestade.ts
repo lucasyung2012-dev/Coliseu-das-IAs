@@ -21,12 +21,12 @@ export const ESTACOES = [
 ];
 export const PERTO = 5;
 export const AMARRAR_DURA = 0.65;
-export const VEL = 24;
+export const VEL = 21;
 export const DESLIZA = 10;
 export const PULO_DURA = 0.6;
 export const CASCO = 8;
 /** quanto tempo um nó aguenta antes de se soltar sozinho (segundos) */
-export const NO_DURA = 5.5;
+export const NO_DURA = 5;
 /** os últimos segundos do nó: a corda desfia (o aviso) */
 export const DESFIA = 1.6;
 export const CAIDO = 1.1; // segundos no chão depois do barril
@@ -55,12 +55,12 @@ export function sortearOndas(semente: number): { ondas: Onda[]; barris: number[]
     let alvos = todas.slice(0, n).sort();
     if (n < 4 && alvos.join() === antes.join()) alvos = todas.slice(1, n + 1).sort();
     antes = alvos;
-    const aviso = [0, 5, 6, 7][alvos.length]! - (k > 6 ? 0.3 : 0);
+    const aviso = [0, 5, 5.5, 6.5][alvos.length]! - (k > 6 ? 0.3 : 0);
     ondas.push({ t, alvos, aviso });
     t += 7.4 + rnd() * 1.4 - k * 0.1;
   });
   const barris: number[] = [];
-  for (let b = 7 + rnd() * 3; b < t; b += 3.2 + rnd() * 3) barris.push(b);
+  for (let b = 8 + rnd() * 3; b < t; b += 4.5 + rnd() * 3) barris.push(b);
   return { ondas, barris };
 }
 
@@ -189,7 +189,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   // barris
   if (j.proxBarril < j.tBarris.length && j.t >= j.tBarris[j.proxBarril]!) {
     const daEsquerda = incl > 0;
-    j.barris = [...j.barris, { x: daEsquerda ? 1 : LARGURA - 1, v: 0, ate: j.t + 9 }];
+    j.barris = [...j.barris, { x: daEsquerda ? 1 : LARGURA - 1, v: 0, ate: j.t + 7 }];
     j.proxBarril++;
   }
   j.barris = j.barris

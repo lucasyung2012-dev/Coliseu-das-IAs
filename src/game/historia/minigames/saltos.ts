@@ -5,7 +5,8 @@
  *    Curto, cai no vão; comprido demais, passa do telhado (telhado estreito pede cuidado).
  *  - TELHA RACHADA (todos os níveis, mais no 1): pousou nela, ela começa a ceder. Pule antes
  *    que ela quebre (não dá para ficar esperando a força "dar a volta").
- *  - VENTO (nível 2 e 3): a bandeira mostra o lado e a força; ele empurra o pulo.
+ *  - VENTO (nível 2 e 3; no 1, um só, perto do fim): a bandeira mostra o lado e a força; ele empurra o pulo.
+ *  - No nível 1 são 10 vãos, e os últimos telhados são mais estreitos.
  *  - LANTERNA (nível 3, o aqueduto): um vigia ilumina alguns trechos de vez em quando.
  *    Cair na luz é ser visto. Espere ela passar.
  * Caiu, quebrou ou foi visto: perde um coração e volta para o telhado. 3 corações.
@@ -29,7 +30,9 @@ export const VENTO_FORCA = 1.4; // quanto o vento máximo empurra (unidades)
 export const ANDA = 2.4; // velocidade andando até a beira
 /** Quanto a telha rachada aguenta depois que o Helios chega na beira dela (segundos). */
 export const RACHA = 1.55;
-export const NUM_TELHADOS = 9;
+export const NUM_TELHADOS = 11;
+/** No nível 1, o único vento: no pulo que sai deste telhado (um ventinho, para apresentar a bandeira). */
+export const VENTO_NIVEL1 = 7;
 
 /** Aleatório com semente (a mesma semente dá os mesmos telhados: dá para testar). */
 export function sorteio(semente: number) {
@@ -50,8 +53,10 @@ export function gerarNivel(nivel: number, semente: number): Telhado[] {
   for (let k = 1; k < NUM_TELHADOS; k++) {
     const ant = ts[k - 1]!;
     if (nivel >= 2 && k < NUM_TELHADOS) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.7) * 10) / 10;
+    else if (nivel === 1 && k === VENTO_NIVEL1 + 1) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.4 + rnd() * 0.3) * 10) / 10;
     const ultimo = k === NUM_TELHADOS - 1;
-    const w = ultimo ? 4 : nivel === 3 ? 2.1 + rnd() * 0.9 : 1.4 + rnd() * 1.3;
+    // no fim do nível 1, os telhados ficam mais estreitos
+    const w = ultimo ? 4 : nivel === 3 ? 2.1 + rnd() * 0.9 : nivel === 1 && k >= 6 ? 1.2 + rnd() * 0.8 : 1.4 + rnd() * 1.3;
     let alc = 0;
     let d = 0;
     for (let tent = 0; tent < 50; tent++) {

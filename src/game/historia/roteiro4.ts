@@ -155,7 +155,7 @@ export const CAP_SECRETO: Capitulo = {
       desafio: 'revezamento',
       antes: [
         { quem: 'brutus', texto: 'Lá embaixo, o túnel até a grade é estreito: só cabe UM na frente. Então hoje o pátio vira túnel. E eu jogo de tudo em vocês.' },
-        { quem: 'octavius', texto: 'Ou seja: troca ANTES de chegar. Quem fica parado vira panqueca.' },
+        { quem: 'octavius', texto: 'Ou seja: troca ANTES de chegar, e pensa no que vem atrás. Trocar cansa. Quem erra vira panqueca.' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Hunf. Nenhum tropeção. ...Tá bom. Pode ir. E voltem os três, ouviram? OS TRÊS.' },

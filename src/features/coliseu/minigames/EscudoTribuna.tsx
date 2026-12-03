@@ -197,7 +197,6 @@ const XANDAIME = sx(XESCUDO) - 2;
 /** Onde começa a rua (os pés do Cassius na tábua de baixo). */
 const RUA = pes(NIVEIS[0]!);
 
-const DBG = (() => { try { return localStorage.getItem('dbg') ?? ''; } catch { return ''; } })(); // DBG-TEMP
 export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -207,7 +206,6 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const perdeuEm = useRef(0);
   const area = useRef<HTMLDivElement>(null);
   const pausado = usePausado();
-  useEffect(() => { const fx = (n: Jogo) => { jogoRef.current = n; setJogo(n); }; if (DBG === 'venceu') setEtapa('venceu'); if (DBG.startsWith('perdeu')) { fx({ ...novoJogo(), trocas: DBG === 'perdeu:troca' ? 1 : 0 }); setEtapa('perdeu'); } if (DBG === 'p1') fx(novoJogo(1)); }, []); // DBG-TEMP
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {

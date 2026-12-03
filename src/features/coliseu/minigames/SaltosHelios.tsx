@@ -50,7 +50,7 @@ function PilarPedra({ inteiro, racha }: { inteiro: boolean; racha: number | null
         </>
       ) : (
         <>
-          <span className="absolute inset-x-0 -top-1 h-2 bg-[#8a7a66]" />
+          <span className="absolute inset-x-0 -top-1 h-2" style={{ background: racha !== false ? '#c8b89a' : '#8a7a66' }} />
           <span className="absolute inset-x-[10%] -top-1 h-0.5 bg-[#bfe6ff]/70" />
           <span className="absolute left-[30%] top-1 h-[30%] w-1 bg-[#4a9ad8]/60" />
           <span className="absolute right-[22%] top-2 h-[20%] w-1 bg-[#4a9ad8]/50" />
@@ -65,7 +65,10 @@ function PilarPedra({ inteiro, racha }: { inteiro: boolean; racha: number | null
 function Rachaduras({ racha }: { racha: number | null }) {
   const cede = racha === null ? 0 : 1 - racha;
   return (
-    <svg viewBox="0 0 20 10" preserveAspectRatio="none" className="absolute inset-x-0 -top-1 h-[26%] w-full overflow-visible" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 20 10" preserveAspectRatio="none" className="absolute inset-x-0 -top-2 h-7 w-full overflow-visible sm:h-9" shapeRendering="crispEdges" aria-hidden>
+      {/* telhas faltando (buracos escuros) */}
+      <rect x="3" y="0" width="2" height="2" fill="#140a08" />
+      <rect x="15" y="0" width="2" height="2" fill="#140a08" />
       <g fill="#1a0e0a">
         <rect x="5" y="0" width="1" height="2" />
         <rect x="6" y="2" width="1" height="2" />
@@ -162,6 +165,24 @@ function DicaFalha({ falha }: { falha: Falha }) {
   );
 }
 
+/** O TENTAR DE NOVO: com foco, mas ignora o clique nos primeiros 400 ms (a tecla que você segurava ao perder). */
+function BotaoDeNovo({ onClick }: { onClick: () => void }) {
+  const desde = useRef(performance.now());
+  return (
+    <button
+      type="button"
+      autoFocus
+      onClick={() => {
+        if (performance.now() - desde.current < 400) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm"
+    >
+      TENTAR DE NOVO
+    </button>
+  );
+}
+
 export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; nivel?: number; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'chegou' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo(nivel));
@@ -243,7 +264,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   // a chegada: um instante de festa antes da conversa
   useEffect(() => {
     if (etapa !== 'chegou') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    const id = window.setTimeout(() => setEtapa('fim'), 1800);
     return () => window.clearTimeout(id);
   }, [etapa]);
 
@@ -254,7 +275,8 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   // a escala vem da altura: cabem ~9 unidades de altura; de lado, o que couber
   const u = Math.min(tela.h / 9, tela.w / 11.5);
   const VIS = tela.w / u;
-  const camX = Math.max(-1, j.x - VIS * 0.32);
+  // no toque, o Helios fica mais para a direita: o botão SEGURE (embaixo, à esquerda) não cobre o telhado dele
+  const camX = Math.max(-1, j.x - VIS * (toque ? 0.4 : 0.32));
   const px = (x: number) => `${((x - camX) / VIS) * 100}%`;
   const larg = (w: number) => `${(w / VIS) * 100}%`;
   const topoDe = (y: number) => TOPO - y * 7;
@@ -268,13 +290,15 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   if (j.pulo) {
     const k = Math.min(1, (j.t - j.pulo.t0) / VOO);
     const prox = ts[j.telhado + 1]!;
-    hy = topoDe(aqui.y + (prox.y - aqui.y) * k) - Math.sin(Math.PI * k) * (12 + j.pulo.f * 14);
+    // o arco acompanha o tamanho do pulo: pulinho é baixo, pulão é alto
+    const dist = Math.abs(j.pulo.ate - j.pulo.de);
+    hy = topoDe(aqui.y + (prox.y - aqui.y) * k) - Math.sin(Math.PI * k) * (3 + dist * 2.8);
   }
   if (j.caindo) hy += j.caindo * j.caindo * 90;
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
           {pedra ? 'O AQUEDUTO' : 'OS TELHADOS'} - {j.telhado}/{ts.length - 1}
@@ -331,9 +355,9 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 {pedra ? (
                   <PilarPedra inteiro={k === 0 || k === ts.length - 1} racha={t.fragil ? (k === j.telhado ? racha : null) : false} />
                 ) : (
-                  <div className={`absolute inset-0 bg-[#3a2a2a] ${t.fragil && k === j.telhado && racha !== null && racha < 0.5 ? 'tremer' : ''}`}>
-                    <span className="absolute inset-x-[-4%] -top-2 h-3 bg-[#a04a2a] sm:h-4" style={{ backgroundImage: `repeating-linear-gradient(90deg, ${t.fragil ? '#8a4028' : '#a04a2a'} 0 10px, #7a3420 10px 12px)` }} />
-                    <span className="absolute inset-x-[-4%] -top-2 h-1 bg-[#c86a3a]" />
+                  <div className={`absolute inset-0 bg-[#3a2a2a] ${t.fragil && k === j.telhado && racha !== null ? 'tremer' : ''}`}>
+                    <span className="absolute inset-x-[-4%] -top-2 h-3 bg-[#a04a2a] sm:h-4" style={{ backgroundImage: `repeating-linear-gradient(90deg, ${t.fragil ? '#c8a878' : '#a04a2a'} 0 10px, ${t.fragil ? '#6a5040' : '#7a3420'} 10px 12px)` }} />
+                    <span className="absolute inset-x-[-4%] -top-2 h-1" style={{ background: t.fragil ? '#e8d0a0' : '#c86a3a' }} />
                     <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] bg-[#ffd07a]/40" />
                     <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] border-2 border-[#2a1a1a]" />
                     {t.fragil && <Rachaduras racha={k === j.telhado ? racha : null} />}
@@ -410,31 +434,30 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               })()}
             </div>
             {etapa === 'chegou' && (
-              <div className="pointer-events-none absolute left-1/2 top-[16%] flex -translate-x-1/2 items-center gap-2 bg-black/75 px-4 py-2">
-                <Icone nome="bandeira" className="w-8 sm:w-12" />
-                <span className="font-pixel text-base text-[#ffe08a] sm:text-2xl">CHEGOU!</span>
+              <div className="surgir pointer-events-none absolute left-1/2 top-[14%] flex -translate-x-1/2 items-center gap-3 border-2 border-[#ffe08a] bg-black/85 px-5 py-3">
+                <Icone nome="bandeira" className="w-10 sm:w-16" />
+                <span className="font-pixel text-xl text-[#ffe08a] sm:text-4xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                  CHEGOU!
+                </span>
+                <Icone nome="estrela" className="w-8 sm:w-12" />
               </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#07060c] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-base">{FALHA[j.ultimaFalha ?? 'caiu'].titulo}</p>
-                <div className="w-40 sm:w-56" aria-hidden>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#07060c] p-3 text-center" style={{ containerType: 'size' }}>
+                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{FALHA[j.ultimaFalha ?? 'caiu'].titulo}</p>
+                <div className="w-[min(70%,90cqh)]" aria-hidden>
                   <DicaFalha falha={j.ultimaFalha ?? 'caiu'} />
                 </div>
-                <p className="font-pixel text-[9px] text-white/80 sm:text-[10px]">{FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
-                <button
-                  type="button"
-                  autoFocus
+                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
+                <BotaoDeNovo
                   onClick={() => {
                     const n = novoJogo(nivel);
                     jogoRef.current = n;
+                    segura.current = false;
                     setJogo(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>
@@ -448,9 +471,9 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             onDown={() => (segura.current = true)}
             onUp={() => (segura.current = false)}
             className="controle-toque flex select-none flex-col items-center justify-center gap-1 rounded-xl border-4 border-[#f2c14e] bg-black/60 px-5 font-pixel text-[10px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-xs"
-            style={{ touchAction: 'none', minHeight: toque ? 'clamp(5rem, 22vh, 9rem)' : '4rem', minWidth: toque ? 'clamp(8rem, 18vw, 13rem)' : '8rem' }}
+            style={{ touchAction: 'none', minHeight: toque ? 'clamp(3.8rem, 17vh, 8rem)' : '4rem', minWidth: toque ? 'clamp(7rem, 15vw, 12rem)' : '8rem' }}
           >
-            <Icone nome="pular" className={toque ? 'w-12 lg:w-16' : 'w-8'} />
+            <Icone nome="pular" className={toque ? 'w-9 lg:w-14' : 'w-8'} />
             SEGURE
           </BotaoSegurar>
         </div>

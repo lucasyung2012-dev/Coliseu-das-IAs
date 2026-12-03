@@ -17,6 +17,8 @@
  *    avisa quando o Caçador vai olhar de verdade: dá tempo de mais um pulo ou não?
  *  - CATACUMBAS: NICHOS na parede, patrulhas que se cruzam e um VIGIA que vira de tempos em tempos.
  * As patrulhas, o farol e o vigia mudam um pouco a cada tentativa (montarFase com semente).
+ * (rodada 4) Sem imunidade depois de ser pego (só até se mexer); o vigia das catacumbas olha mais tempo
+ * do que fica virado e AVISA (lanterna tremendo) antes de voltar; mais um nicho no trecho 2 (justo).
  */
 
 export type Variante = 'porto' | 'telhados' | 'catacumbas';
@@ -128,7 +130,7 @@ export const FASES: Record<Variante, Fase> = {
     esconderijos: E('nicho', [5, 10.5, 15.5, 22, 26.5, 30, 33.5, 41, 46.5, 51.5], 1.4),
     fachos: [],
     patrulhas: [
-      { a: 7, b: 17, vel: 1.1, alcance: 4 },
+      { a: 7, b: 17, vel: 1.2, alcance: 4 },
       { a: 21, b: 35, vel: 1.3, alcance: 4 },
       { a: 24, b: 34, vel: 0.9, alcance: 3.6, t0: 5 },
       { a: 44, b: 44, vel: 0, alcance: 4, olha: -1, vira: 2.4, ve: 3.4 },

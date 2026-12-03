@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALCANCE_MAX, ALCANCE_MIN, VENTO_FORCA, VOO, acesa, forcaDa, gerarNivel, novoJogo, ondeCai, passo, pronto, telhados, type Jogo } from '@/game/historia/minigames/saltos';
+import { ALCANCE_MAX, ALCANCE_MIN, CARGA, NUM_TELHADOS, VENTO_FORCA, VENTO_NIVEL1, VOO, acesa, alcance, forcaDa, gerarNivel, novoJogo, ondeCai, passo, pronto, telhados, type Jogo } from '@/game/historia/minigames/saltos';
 
 const DT = 1 / 60;
 const SEMENTES = [1, 2, 3, 17, 99, 512, 2024, 31337];
@@ -91,5 +91,46 @@ describe('Os Saltos do Helios', () => {
     expect(j.vidas).toBe(2);
     expect(j.telhado).toBe(0);
     expect(j.ultimaFalha).toBe('caiu');
+  });
+
+  it('o nível 1 tem 10 vãos e um vento só, perto do fim', () => {
+    expect(NUM_TELHADOS - 1).toBe(10);
+    for (const s of SEMENTES) {
+      const ts = gerarNivel(1, s);
+      expect(ts.filter((t) => t.vento).map((t) => ts.indexOf(t))).toEqual([VENTO_NIVEL1]);
+    }
+  });
+
+  it('um jogador humano (mira a olho, erra a força em até 0,12, reage em 0,15 s) atravessa o nível 1', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) {
+      let a = s * 17;
+      const r = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+      let j = novoJogo(1, s);
+      let alvo = -1;
+      let soltarEm = -1;
+      for (let k = 0; k < 60 * 200 && !j.fim; k++) {
+        let segura = false;
+        if (pronto(j)) {
+          const prox = telhados(j)[j.telhado + 1]!;
+          if (j.carga === null) {
+            // decide a força que quer (o meio do telhado), com um erro
+            const vento = (telhados(j)[j.telhado]!.vento ?? 0) * VENTO_FORCA;
+            const quer = (prox.x + prox.w / 2 - j.x - vento - ALCANCE_MIN) / (ALCANCE_MAX - ALCANCE_MIN);
+            alvo = Math.max(0, Math.min(1, quer + (r() * 2 - 1) * 0.12));
+            soltarEm = -1;
+            segura = true;
+          } else {
+            // a força sobe: quando passa do alvo, solta (com 0,15 s de reação já descontados no alvo)
+            if (soltarEm < 0 && forcaDa(j.carga) >= alvo - 0.15 / CARGA && j.carga < CARGA) soltarEm = j.t + 0.15;
+            segura = soltarEm < 0 || j.t < soltarEm;
+          }
+        }
+        j = passo(j, segura, DT);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(30);
+    expect(alcance(1)).toBe(ALCANCE_MAX);
   });
 });
