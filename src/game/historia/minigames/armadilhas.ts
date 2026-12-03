@@ -91,7 +91,7 @@ export function montarTrechos(semente: number): Trecho[] {
   for (let k = 0; k < COLS; k++) {
     const c = daEsq ? k : COLS - 1 - k;
     const ks = [0, 1, 2].map((rr) => rr * COLS + c);
-    t2.push(nova(soLivre(ks), 0.6, k === 0 ? 0.5 : 0.12, 'varre'));
+    t2.push(nova(soLivre(ks), 0.6, k === 0 ? 0.5 : 0.3, 'varre'));
   }
 
   // 3) grande final: uma ou duas placas livres, LONGE de onde você está; o chão acende tarde

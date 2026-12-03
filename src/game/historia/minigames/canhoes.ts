@@ -27,7 +27,7 @@ export const AVISO_MIN = 1.15;
 /** A segunda bala da galera grande. */
 export const RAJADA = 0.6;
 export const RECARGA = 1.5;
-export const BALAS = 22;
+export const BALAS = 16;
 export const PARADA = 2.4;
 export const CASCO = 4;
 export const META = 5;

@@ -48,7 +48,7 @@ function humano(semente: number) {
     else if (!forca && v.folego > 0.45 && Math.abs(v.equilibrio) < 0.4) forca = true;
     const a0 = j.avisos.length; const ja = j;
     j = passo(j, { lado, trocar: 0, forca }, DT);
-    for (const a of j.avisos) if (!ja.avisos.includes(a)) { if (a.tipo==='tranco') diag.tr++; if (a.tipo==='aguentou') diag.ag++; if (a.tipo==='arrastado') diag.arr++; }
+    for (const a of j.avisos) if (!ja.avisos.includes(a)) { if (a.tipo==='tranco') diag.tr++; if (a.tipo==='aguentou') diag.ag++; if (a.tipo==='arrastado') { diag.arr++; if (semente<4) { const ss=j.t-j.tSegurar; const trs=j.rua.trancos.map(x=>x.t); const near=trs.reduce((m,x)=>Math.abs(x-ss)<Math.abs(m-ss)?x:m, 99); console.log('arr s',ss.toFixed(2),'near tranco',(ss-near).toFixed(2),'lado',lado,'p',puxao(j,ss).toFixed(2)); } } }
   }
   return j;
 }

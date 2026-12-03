@@ -2,15 +2,15 @@ import { it } from 'vitest';
 import { CARGA, LARGURA, MIOLO, X_MAX, X_MIN, alcance, forcaDa, novoJogo, passo, voo, type Entrada, type Jogo } from '@/game/historia/minigames/canhoes';
 function rng(s:number){let a=s;return()=>{a=(a*1103515245+12345)%2147483648;return a/2147483648;};}
 function humano(seed:number, erro:number){
-  const r=rng(seed); let alvoErr=0; let viuBala=new Map<number,number>();
+  const r=rng(seed); let alvoErr=0; let velErr=0; let viuBala=new Map<number,number>();
   return (j:Jogo):Entrada=>{
     // reage às balas 0.5s depois da faísca
     const perigo=j.balas.some(b=>b.de!=='nos' && j.t-b.t0>0.5);
     if(perigo) return {fogo:false,abaixar:true};
-    if(j.carga===null){ alvoErr=(r()*2-1)*erro; return {fogo:true,abaixar:false}; }
+    if(j.carga===null){ alvoErr=(r()*2-1)*erro; velErr=(r()*2-1)*0.3; return {fogo:true,abaixar:false}; }
     const f=forcaDa(j.carga);
     const bom=j.navios.some(n=>{ if(n.afundando) return false;
-      const onde = n.parado ? n.x : n.x+n.vx*voo(f);
+      const onde = n.parado ? n.x : n.x+n.vx*voo(f)*(1+velErr);
       return onde>X_MIN&&onde<X_MAX&&Math.abs(onde-(alcance(f)+alvoErr))<LARGURA[n.tam]*0.15;});
     return {fogo:!bom && j.carga<CARGA*6,abaixar:false};
   };

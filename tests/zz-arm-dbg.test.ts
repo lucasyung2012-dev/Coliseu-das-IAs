@@ -29,3 +29,14 @@ it('dbg', () => {
     console.log(reac, gap, err, out.join(' '));
   }
 });
+import { ondaAtual } from '@/game/historia/minigames/armadilhas';
+it('red', () => {
+  for (const reac of [0.2, 0.3]) {
+    const out: string[] = [];
+    for (let s = 1; s <= 12; s++) {
+      const j = rodar(s, (j, d) => (j.fase === 'aviso' && d >= reac ? caminho(ondaAtual(j).p, j.c, j.r)[0] ?? null : null));
+      out.push(`${j.fim?.[0]}${j.trecho}v${j.vidas}`);
+    }
+    console.log('red', reac, out.join(' '));
+  }
+});

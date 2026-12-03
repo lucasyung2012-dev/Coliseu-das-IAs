@@ -220,7 +220,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const tr = j.rua.trancos[j.proxTranco];
   const ultimo = j.rua.trancos[j.proxTranco - 1];
   const empinando = (tr && tr.t - s <= EMPINA) || (ultimo && s - ultimo.t < DEPOIS_TRANCO);
-  j.equilibrio += (p * 0.9 + ent.lado * 1.15 * (empinando ? INCLINA_EMPINANDO : 1)) * dt * 1.3;
+  j.equilibrio += (p * 0.9 + ent.lado * 1.15) * (empinando ? INCLINA_EMPINANDO : 1) * dt * 1.3;
   // o tranco: aguenta quem inclinou para o lado contrário bem na hora (e não para o outro depois)
   if (tr && s >= tr.t) {
     j.proxTranco++;

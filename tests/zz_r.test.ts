@@ -78,7 +78,7 @@ function rodar(semente: number, bot: (j: Jogo, k: number) => Entrada) {
   return j;
 }
 
-it("dbg", () => { let j = novoJogo(1); const b = humano(1); let line=""; let lit=0; for (let k = 0; k < 200 / DT && !j.fim; k++) { j = passo(j, b(j, k), DT); if (j.acesa) lit++; if (k % 60 === 0) line += `${j.t.toFixed(0)}:${j.sol.toFixed(2)}${j.acesa?"L":"."}${(lit/60).toFixed(0)} `; } console.log(line); });
+it("dbg", () => { let j = novoJogo(1); const b = humano(1); const acts:string[]=[]; for (let k = 0; k < 200 / DT && !j.fim; k++) { const e=b(j,k); if (e.mirar && j.t>24 && j.t<27) acts.push(`${j.t.toFixed(2)} m${e.mirar.espelho} ${e.mirar.ang.toFixed(3)} cur ${j.espelhos[0].ang.toFixed(3)},${j.espelhos[1].ang.toFixed(3)} fim ${luz(j).fim.map(f=>f.onde).join("+")} tr ${luz(j).trechos.length}`); j = passo(j, e, DT); } console.log(acts.join("\n")); });
 describe.skip("x", () => {
   it('quem acompanha o sol e troca de espelho na hora certa abre a comporta (vários dias)', () => {
     for (let s = 1; s <= 8; s++) {
