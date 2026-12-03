@@ -365,8 +365,8 @@ function Profecia() {
         <rect key={k} x={x} y={y} width={1} height={1} fill={c} />
       ))}
       {/* as três estrelas, uma em cima da outra, com as linhas douradas */}
-      <rect x={79} y={17} width={2} height={24} fill="#c8a040" />
-      {[15, 26, 37].map((y) => (
+      <rect x={79} y={25} width={2} height={22} fill="#c8a040" />
+      {[23, 34, 45].map((y) => (
         <g key={y}>
           <rect x={77} y={y + 1} width={6} height={2} fill="#f2c14e" />
           <rect x={79} y={y - 1} width={2} height={6} fill="#f2c14e" />

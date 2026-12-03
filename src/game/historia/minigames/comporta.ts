@@ -38,7 +38,7 @@ export const FASES: Fase[] = [
   { meta: 12, ini: 0.78, fim: 0.64, eco: 0.4, falta: 0.14, tropeco: 0.2 },
 ];
 
-export type TipoBatida = "tum" | "eco" | "falta";
+export type TipoBatida = 'tum' | 'eco' | 'falta';
 export interface Batida {
   t: number; // quando (no caso do tropeço, já atrasada)
   tipo: TipoBatida;
@@ -46,15 +46,7 @@ export interface Batida {
   tropeco: boolean;
   usada: boolean; // já girou nela
 }
-export type Aviso =
-  | "tum"
-  | "eco"
-  | "girou"
-  | "travou"
-  | "deixou"
-  | "enchente"
-  | "fase"
-  | "acabou";
+export type Aviso = 'tum' | 'eco' | 'girou' | 'travou' | 'deixou' | 'enchente' | 'fase' | 'acabou';
 export interface Jogo {
   t: number;
   fase: number;
@@ -66,7 +58,7 @@ export interface Jogo {
   pausaAte: number; // entre uma parte e outra
   semente: number;
   avisos: { tipo: Aviso; t: number }[];
-  fim: "ganhou" | "perdeu" | null;
+  fim: 'ganhou' | 'perdeu' | null;
 }
 
 function rnd(s: number): [number, number] {
@@ -94,22 +86,15 @@ export function gerarBatidas(f: Fase, t0: number, semente: number): Batida[] {
     const iv = f.ini + (f.fim - f.ini) * Math.min(1, k / (f.meta * 1.6));
     t += iv;
     const simples = k < 3 || antesFoiTruque;
-    let tipo: TipoBatida = "tum";
+    let tipo: TipoBatida = 'tum';
     let tropeco = false;
-    if (!simples && r() < f.falta) tipo = "falta";
+    if (!simples && r() < f.falta) tipo = 'falta';
     else if (!simples && r() < f.tropeco) tropeco = true;
-    antesFoiTruque = tipo === "falta" || tropeco;
+    antesFoiTruque = tipo === 'falta' || tropeco;
     const bt = tropeco ? t + iv * 0.4 : t;
     out.push({ t: bt, tipo, vaga: t, tropeco, usada: false });
     // o eco: no meio do caminho até a próxima (nunca logo depois de um tropeço)
-    if (k >= 2 && !tropeco && r() < f.eco)
-      out.push({
-        t: t + iv * 0.5,
-        tipo: "eco",
-        vaga: t + iv * 0.5,
-        tropeco: false,
-        usada: false,
-      });
+    if (k >= 2 && !tropeco && r() < f.eco) out.push({ t: t + iv * 0.5, tipo: 'eco', vaga: t + iv * 0.5, tropeco: false, usada: false });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -133,18 +118,15 @@ export function novoJogo(semente?: number, fase = 0): Jogo {
 }
 
 /** A próxima batida do compasso (TUM ou falta, não o eco) depois de t. */
-export function proximaVaga(
-  j: Pick<Jogo, "batidas">,
-  t: number,
-): Batida | null {
-  return j.batidas.find((b) => b.tipo !== "eco" && b.t > t) ?? null;
+export function proximaVaga(j: Pick<Jogo, 'batidas'>, t: number): Batida | null {
+  return j.batidas.find((b) => b.tipo !== 'eco' && b.t > t) ?? null;
 }
 /** A última batida do compasso (TUM ou falta) até t. */
-export function ultimaVaga(j: Pick<Jogo, "batidas">, t: number): Batida | null {
+export function ultimaVaga(j: Pick<Jogo, 'batidas'>, t: number): Batida | null {
   let u: Batida | null = null;
   for (const b of j.batidas) {
     if (b.t > t) break;
-    if (b.tipo !== "eco") u = b;
+    if (b.tipo !== 'eco') u = b;
   }
   return u;
 }
@@ -153,46 +135,29 @@ export function ultimaVaga(j: Pick<Jogo, "batidas">, t: number): Batida | null {
  * As veias: 0..1 o quanto já encheram de luz até o próximo TUM (0 quando o próximo é falta).
  * `treme`: o próximo vai tropeçar. `apagada`: o próximo falta.
  */
-export function veias(j: Pick<Jogo, "batidas" | "t">): {
-  luz: number;
-  treme: boolean;
-  apagada: boolean;
-} {
+export function veias(j: Pick<Jogo, 'batidas' | 't'>): { luz: number; treme: boolean; apagada: boolean } {
   const p = proximaVaga(j, j.t);
   if (!p) return { luz: 0, treme: false, apagada: false };
   const u = ultimaVaga(j, j.t);
   const de = u ? u.t : p.t - 1;
   const iv = p.t - de;
   const ini = p.t - iv * ENCHE;
-  if (p.tipo === "falta") return { luz: 0, treme: false, apagada: true };
-  return {
-    luz: Math.max(0, Math.min(1, (j.t - ini) / (p.t - ini))),
-    treme: p.tropeco,
-    apagada: false,
-  };
+  if (p.tipo === 'falta') return { luz: 0, treme: false, apagada: true };
+  return { luz: Math.max(0, Math.min(1, (j.t - ini) / (p.t - ini))), treme: p.tropeco, apagada: false };
 }
 
 /** Quanto da comporta já subiu (0..1). */
-export const altura = (j: Pick<Jogo, "fase" | "progresso">) =>
-  Math.min(
-    1,
-    (j.fase + j.progresso / FASES[Math.min(j.fase, FASES.length - 1)]!.meta) /
-      FASES.length,
-  );
+export const altura = (j: Pick<Jogo, 'fase' | 'progresso'>) => Math.min(1, (j.fase + j.progresso / FASES[Math.min(j.fase, FASES.length - 1)]!.meta) / FASES.length);
 
 export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
-  const j: Jogo = {
-    ...j0,
-    t: j0.t + dt,
-    avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5),
-  };
+  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   const perderVida = () => {
     j.vidas--;
     if (j.vidas <= 0) {
-      j.fim = "perdeu";
-      avisar("acabou");
+      j.fim = 'perdeu';
+      avisar('acabou');
     }
   };
   if (j.t < j.pausaAte) return j;
@@ -201,47 +166,34 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
   for (const b of j.batidas) {
     if (b.t > j.t) break;
     if (b.t > j0.t) {
-      if (b.tipo === "tum") avisar("tum");
-      if (b.tipo === "eco") avisar("eco");
+      if (b.tipo === 'tum') avisar('tum');
+      if (b.tipo === 'eco') avisar('eco');
     }
     // deixou passar um TUM
-    if (
-      b.tipo === "tum" &&
-      !b.usada &&
-      b.t + DEPOIS < j.t &&
-      b.t + DEPOIS >= j0.t
-    ) {
+    if (b.tipo === 'tum' && !b.usada && b.t + DEPOIS < j.t && b.t + DEPOIS >= j0.t) {
       j.deixou++;
-      avisar("deixou");
+      avisar('deixou');
       if (j.deixou >= DEIXOU_MAX) {
         j.deixou = 0;
-        avisar("enchente");
+        avisar('enchente');
         perderVida();
         if (j.fim) return j;
       }
     }
   }
   if (girar && j.t >= j.travadaAte) {
-    const alvo = j.batidas.find(
-      (b) =>
-        b.tipo === "tum" &&
-        !b.usada &&
-        j.t >= b.t - ANTES &&
-        j.t <= b.t + DEPOIS,
-    );
+    const alvo = j.batidas.find((b) => b.tipo === 'tum' && !b.usada && j.t >= b.t - ANTES && j.t <= b.t + DEPOIS);
     if (alvo) {
-      j.batidas = j.batidas.map((b) =>
-        b === alvo ? { ...b, usada: true } : b,
-      );
+      j.batidas = j.batidas.map((b) => (b === alvo ? { ...b, usada: true } : b));
       mudou = true;
       j.progresso++;
       j.deixou = 0;
-      avisar("girou");
+      avisar('girou');
       const f = FASES[j.fase]!;
       if (j.progresso >= f.meta) {
         if (j.fase >= FASES.length - 1) {
-          j.fim = "ganhou";
-          avisar("acabou");
+          j.fim = 'ganhou';
+          avisar('acabou');
           return j;
         }
         j.fase++;
@@ -250,12 +202,12 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
         const [, s] = rnd(j.semente + j.fase);
         j.semente = s;
         j.batidas = gerarBatidas(FASES[j.fase]!, j.pausaAte - 0.6, s);
-        avisar("fase");
+        avisar('fase');
       }
     } else {
       j.travadaAte = j.t + TRAVA;
       j.progresso = Math.max(0, j.progresso - 2);
-      avisar("travou");
+      avisar('travou');
       perderVida();
     }
   }

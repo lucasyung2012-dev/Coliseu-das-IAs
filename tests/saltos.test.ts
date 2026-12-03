@@ -3,6 +3,7 @@ import {
   ALCANCE_MAX,
   ALCANCE_MIN,
   CARGA,
+  LANTERNA_VOLTA,
   NUM_TELHADOS_1,
   PARTES_1,
   VENTO_FORCA,
@@ -171,5 +172,89 @@ describe('Os Saltos do Helios', () => {
     }
     expect(ganhou).toBeGreaterThanOrEqual(30);
     expect(alcance(1)).toBe(ALCANCE_MAX);
+  });
+
+  /** Joga o nível 1 olhando a sombra de onde cai: mira o meio do telhado (com erro `mira`, desconta o vento
+   * errando `errVento`), solta antecipando a sombra com erro de tempo `tempo` (s). Volta das bandeiras. */
+  function comSombra(semente: number, mira: number, tempo: number, errVento: number) {
+    let a = semente * 31 + 5;
+    const r = () => (a = (a * 1103515245 + 12345) % 2147483648) / 2147483648;
+    const g = () => Math.sqrt(-2 * Math.log(r() + 1e-9)) * Math.cos(2 * Math.PI * r());
+    let desde = 0;
+    for (let tent = 1; tent <= 10; tent++) {
+      let j = novoJogo(1, semente * 1000 + tent, desde);
+      let segura = false;
+      let alvo: number | null = null;
+      let soltaEm: number | null = null;
+      let comecaEm: number | null = null;
+      while (!j.fim && j.t < 400) {
+        if (pronto(j) && j.carga === null && !segura) {
+          comecaEm ??= j.t + 0.3 + Math.abs(g()) * 0.15;
+          if (j.t >= comecaEm) {
+            comecaEm = null;
+            segura = true;
+            const prox = telhados(j)[j.telhado + 1]!;
+            const vento = (telhados(j)[j.telhado]!.vento ?? 0) * VENTO_FORCA;
+            alvo = prox.x + prox.w / 2 - vento * (1 + g() * errVento) + g() * mira;
+            soltaEm = null;
+          }
+        }
+        if (segura && j.carga !== null && alvo !== null && soltaEm === null) {
+          const f = forcaDa(j.carga);
+          const fn = forcaDa(j.carga + DT);
+          if (fn > f && j.x + alcance(fn) >= alvo) soltaEm = j.t + g() * tempo;
+        }
+        if (soltaEm !== null && j.t >= soltaEm) {
+          segura = false;
+          alvo = soltaEm = null;
+        }
+        if (!pronto(j) && j.carga === null) segura = false;
+        j = passo(j, segura, DT);
+      }
+      if (j.fim === 'ganhou') return tent;
+      desde = PARTES_1.filter((p) => j.telhado >= p).pop()!;
+    }
+    return 99;
+  }
+
+  it('olhando a sombra do pouso, um jogador comum (erra a mira, o tempo e o vento) passa com no máximo 1 volta', () => {
+    let bons = 0;
+    const N = 60;
+    for (let s = 1; s <= N; s++) if (comSombra(s, 0.35, 0.09, 0.5) <= 2) bons++;
+    expect(bons / N).toBeGreaterThanOrEqual(0.9);
+  });
+
+  it('esperar a sombra cair no telhado e só então reagir (0,5 s) não passa', () => {
+    for (const s of SEMENTES) {
+      let j = novoJogo(1, s);
+      let viu: number | null = null;
+      let segura = false;
+      while (!j.fim && j.t < 400) {
+        if (pronto(j) && j.carga === null && !segura) {
+          segura = true;
+          viu = null;
+        }
+        if (segura && j.carga !== null) {
+          const prox = telhados(j)[j.telhado + 1]!;
+          const c = j.x + alcance(forcaDa(j.carga));
+          if (viu === null && c >= prox.x && c <= prox.x + prox.w) viu = j.t;
+          if (viu !== null && j.t >= viu + 0.5) segura = false;
+        }
+        if (!pronto(j) && j.carga === null) segura = false;
+        j = passo(j, segura, DT);
+      }
+      expect(j.fim).toBe('perdeu');
+    }
+  });
+
+  it('depois de uma queda, as lanternas ficam bem atrás (a queda não vira também um "pego")', () => {
+    let j = novoJogo(1, 5);
+    j = { ...j, lanternas: j.x - 1 };
+    j = passo(j, true, 0.05);
+    j = passo(j, false, DT);
+    while (!j.caindo) j = passo(j, false, DT);
+    while (j.caindo) j = passo(j, false, DT);
+    expect(j.ultimaFalha).toBe('caiu');
+    expect(j.lanternas!).toBeLessThanOrEqual(j.x - LANTERNA_VOLTA + 0.1);
   });
 });

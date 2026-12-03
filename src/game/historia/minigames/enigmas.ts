@@ -43,13 +43,14 @@ export const ENIGMAS: Enigma[] = [
       ['lanterna', 'LANTERNA'],
       ['estrela', 'ESTRELA'],
     ],
+    // nada que dê para achar que brilha (o saco e o barril pareciam lampião; a corrente, metal que reluz)
     erradas: [
       ['pedra', 'PEDRA'],
-      ['saco', 'SACO'],
       ['ancora', 'ÂNCORA'],
-      ['barril', 'BARRIL'],
-      ['corrente', 'CORRENTE'],
       ['tomate', 'TOMATE'],
+      ['cavalo', 'CAVALO'],
+      ['folha', 'FOLHA'],
+      ['tambor', 'TAMBOR'],
     ],
   },
   {
@@ -147,14 +148,14 @@ export const ENIGMAS: Enigma[] = [
       ['estrela', 'ESTRELA'],
       ['lanterna', 'LANTERNA'],
     ],
-    // o olho VÊ o caminho, mas não mostra
-    quase: [['olho', 'OLHO']],
+    // a carroça ANDA no caminho, mas não mostra para onde (a placa e o olho davam para defender: saíram)
+    quase: [['carroca', 'CARROÇA']],
     erradas: [
       ['muro', 'MURO'],
       ['corrente', 'CORRENTE'],
-      ['proibido', 'PROIBIDO'],
       ['barril', 'BARRIL'],
-      ['pedra', 'PEDRA'],
+      ['tomate', 'TOMATE'],
+      ['moeda', 'MOEDA'],
       ['saco', 'SACO'],
     ],
   },
@@ -184,15 +185,13 @@ export const ENIGMAS: Enigma[] = [
       ['explosao', 'EXPLOSÃO'],
       ['raio', 'TROVÃO'],
     ],
-    quase: [
-      ['cavalo', 'CAVALO'],
-      ['ave', 'AVE'],
-    ],
+    // a ave canta COM o bico (o cavalo saiu: o casco faz barulho sem boca; a folha farfalha)
+    quase: [['ave', 'AVE']],
     erradas: [
       ['mapa', 'MAPA'],
       ['quadro', 'QUADRO'],
       ['lua', 'LUA'],
-      ['folha', 'FOLHA'],
+      ['estrela', 'ESTRELA'],
     ],
   },
   // nível 2: de lado, com várias que quase servem
@@ -210,8 +209,9 @@ export const ENIGMAS: Enigma[] = [
       ['elefante', 'ELEFANTE'],
       ['pessoas', 'GENTE'],
     ],
+    // a pedra saiu: pedra rola ladeira abaixo
     erradas: [
-      ['pedra', 'PEDRA'],
+      ['quadro', 'QUADRO'],
       ['muro', 'MURO'],
       ['templo', 'TEMPLO'],
       ['torre', 'TORRE'],
@@ -246,10 +246,8 @@ export const ENIGMAS: Enigma[] = [
       ['chave', 'CHAVE'],
       ['tridente', 'TRIDENTE'],
     ],
-    quase: [
-      ['cavalo', 'CAVALO'],
-      ['elefante', 'ELEFANTE'],
-    ],
+    // o cavalo tem dentes e morde (o elefante saiu: ele não morde, dava para defender)
+    quase: [['cavalo', 'CAVALO']],
     erradas: [
       ['moeda', 'MOEDA'],
       ['nuvem', 'NUVEM'],
@@ -261,9 +259,9 @@ export const ENIGMAS: Enigma[] = [
 ];
 
 /** Desenhos que não estão nos ícones comuns (a tela desenha estes). */
-export const ICONES_PROPRIOS = ['funda'];
+export const ICONES_PROPRIOS = ['funda', 'saco', 'barril', 'fogo', 'brasa', 'lanca', 'gladio'];
 /** Desenhos que podem ser lidos como outra coisa: só estes levam o nome escrito na carta. */
-export const COM_NOME = new Set(['olho', 'engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio']);
+export const COM_NOME = new Set(['olho', 'engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio', 'saco', 'barril', 'lanca']);
 
 export const NUM_PORTAS = 6;
 export const VELA = 100;

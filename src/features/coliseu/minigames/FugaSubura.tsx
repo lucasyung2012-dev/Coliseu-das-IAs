@@ -654,7 +654,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               <div className="absolute w-[5%]" style={{ left: `${HEROI_X + 14 + fugindo * 1.1 + Math.sin(vj.t * 3) * 1.5}%`, top: `${22 + Math.sin(vj.t * 5) * 2}%` }}>
                 <Icone nome="ave" className="w-full" />
                 {avisa && (
-                  <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-0.5 rounded border-2 border-[#ffe08a] bg-black/80 p-0.5" aria-hidden>
+                  <span className="absolute left-1/2 top-full mt-1 flex -translate-x-1/2 items-center gap-0.5 rounded border-2 border-[#ffe08a] bg-black/80 p-0.5" aria-hidden>
                     <span className="block h-5 w-6 sm:h-10 sm:w-12">
                       <MiniObst tipo={prox!.tipo} />
                     </span>

@@ -79,11 +79,110 @@ function Funda() {
   );
 }
 
+/** Retângulos [cor, x, y, largura, altura] numa grade de 14x14. */
+type Px = [string, number, number, number, number];
+/**
+ * Desenhos próprios das cartas (não mexem nos ícones comuns): o SACO de pano amarrado e o BARRIL de
+ * aduelas e aros (sem nada amarelo: não parecem lampião), o FOGO de fogueira (chamas em cima da lenha),
+ * a BRASA (carvões em brasa, sem chama), a LANÇA e o GLÁDIO claros (no fundo escuro da carta).
+ */
+const PROPRIOS: Record<string, Px[]> = {
+  saco: [
+    ['#8a6a3a', 4, 1, 2, 2],
+    ['#8a6a3a', 8, 1, 2, 2],
+    ['#c8a06a', 5, 2, 4, 2],
+    ['#5a3a1a', 4, 4, 6, 1],
+    ['#c8a06a', 3, 5, 8, 1],
+    ['#c8a06a', 2, 6, 10, 6],
+    ['#e8c890', 3, 6, 2, 4],
+    ['#8a6a3a', 9, 7, 2, 5],
+    ['#c8a06a', 3, 12, 8, 1],
+    ['#8a6a3a', 3, 12, 8, 1],
+    ['#5a3a1a', 7, 5, 1, 2],
+  ],
+  barril: [
+    ['#8a5a2a', 3, 1, 8, 1],
+    ['#a86a34', 2, 2, 10, 10],
+    ['#8a5a2a', 3, 12, 8, 1],
+    ['#c8884a', 4, 2, 1, 10],
+    ['#6a4020', 7, 2, 1, 10],
+    ['#6a4020', 10, 2, 1, 10],
+    ['#9a9aa4', 2, 3, 10, 1],
+    ['#9a9aa4', 2, 10, 10, 1],
+    ['#d0d0d8', 3, 3, 2, 1],
+    ['#d0d0d8', 3, 10, 2, 1],
+  ],
+  fogo: [
+    ['#ff8a2a', 6, 0, 1, 2],
+    ['#ff8a2a', 9, 1, 1, 2],
+    ['#ff8a2a', 3, 2, 1, 2],
+    ['#d83a1a', 3, 4, 8, 6],
+    ['#d83a1a', 5, 2, 4, 2],
+    ['#ff8a2a', 4, 5, 6, 5],
+    ['#ff8a2a', 6, 3, 2, 2],
+    ['#ffd060', 5, 7, 4, 3],
+    ['#fff6c8', 6, 8, 2, 2],
+    ['#6a3a1a', 1, 10, 12, 2],
+    ['#8a5a2a', 2, 12, 10, 2],
+    ['#4a2810', 4, 10, 1, 2],
+    ['#4a2810', 9, 12, 1, 2],
+  ],
+  brasa: [
+    ['#ffb84a', 4, 3, 1, 1],
+    ['#ff8a2a', 9, 2, 1, 1],
+    ['#ffd060', 7, 5, 1, 1],
+    ['#2a1a1a', 2, 9, 10, 4],
+    ['#3a2424', 4, 7, 6, 3],
+    ['#2a1a1a', 1, 11, 12, 2],
+    ['#ff3a1a', 5, 8, 2, 1],
+    ['#ff8a2a', 3, 10, 3, 1],
+    ['#ffd060', 4, 10, 1, 1],
+    ['#ff3a1a', 8, 10, 3, 1],
+    ['#ff8a2a', 7, 12, 2, 1],
+    ['#ffd060', 8, 9, 1, 1],
+    ['#4a3434', 1, 13, 12, 1],
+  ],
+  lanca: [
+    ['#d8b070', 1, 12, 1, 1],
+    ['#d8b070', 2, 11, 1, 1],
+    ['#d8b070', 3, 10, 1, 1],
+    ['#d8b070', 4, 9, 1, 1],
+    ['#d8b070', 5, 8, 1, 1],
+    ['#d8b070', 6, 7, 1, 1],
+    ['#d8b070', 7, 6, 1, 1],
+    ['#d8b070', 8, 5, 1, 1],
+    ['#8a5a2a', 2, 12, 1, 1],
+    ['#8a5a2a', 4, 10, 1, 1],
+    ['#8a5a2a', 6, 8, 1, 1],
+    ['#c8c8d0', 9, 3, 2, 2],
+    ['#c8c8d0', 10, 2, 2, 2],
+    ['#ffffff', 12, 1, 1, 1],
+    ['#c8962a', 8, 4, 1, 1],
+  ],
+  gladio: [
+    ['#d0d0d8', 6, 0, 2, 9],
+    ['#ffffff', 6, 1, 1, 7],
+    ['#8a8a94', 7, 1, 1, 8],
+    ['#c8962a', 3, 9, 8, 1],
+    ['#6a3a1a', 6, 10, 2, 3],
+    ['#c8962a', 5, 13, 4, 1],
+  ],
+};
+
 function IconeCarta({ nome, className = '' }: { nome: string; className?: string }) {
-  if (nome === 'funda')
+  const px = PROPRIOS[nome];
+  if (nome === 'funda' || px)
     return (
       <span className={`inline-block aspect-square ${className}`}>
-        <Funda />
+        {px ? (
+          <svg viewBox="0 0 14 14" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+            {px.map(([c, x, y, w, h], k) => (
+              <rect key={k} x={x} y={y} width={w} height={h} fill={c} />
+            ))}
+          </svg>
+        ) : (
+          <Funda />
+        )}
       </span>
     );
   return <Icone nome={nome} className={className} />;
@@ -268,7 +367,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       <Palco lugar={lugar} className={errouAgora ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'venceu' || etapa === 'perdeu') && (
-          <div className="absolute inset-0 z-[5] flex flex-col gap-2 bg-[#0e0a14]/80 px-2 pb-2 pt-11 sm:px-4 sm:pt-11 lg:gap-4 lg:px-8 lg:pb-6 lg:pt-16">
+          <div className="absolute inset-0 z-[5] flex flex-col gap-2 bg-[#0e0a14]/45 px-2 pb-2 pt-11 sm:px-4 sm:pt-11 lg:gap-4 lg:px-8 lg:pb-6 lg:pt-16">
             {/* o enigma */}
             <div className="mx-auto flex w-full max-w-2xl items-center gap-2 lg:max-w-4xl lg:gap-4">
               <div className="w-10 shrink-0 sm:w-12 lg:w-24" aria-hidden>
@@ -318,7 +417,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                     aria-label={carta.nome}
                     className={`relative flex min-h-[3.6rem] flex-col items-center justify-center gap-1 border-2 px-0.5 py-1 sm:py-1.5 lg:gap-2 lg:py-4 ${cor}`}
                   >
-                    <IconeCarta nome={carta.icone} className={`w-8 sm:w-10 lg:w-16 ${virada && !carta.certa ? 'grayscale' : ''}`} />
+                    <IconeCarta nome={carta.icone} className={`w-11 sm:w-12 lg:w-20 ${virada && !carta.certa ? 'grayscale' : ''}`} />
                     {/* o nome só nos desenhos que dá para confundir (RODA, CHUVA, BRASA...) */}
                     {COM_NOME.has(carta.icone) && <span className="font-pixel text-[9px] leading-tight text-[#f4e2b4] lg:text-xs">{carta.nome}</span>}
                     {virada && (

@@ -159,10 +159,10 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
         const ra = aneis[ia]!.anel.raio;
         if (Math.abs(r - ra) < MEIO_BARCO + 0.1) c = c === C.agua ? C.trilho : c;
         const meio = ia === 0 ? (ra + RAIO_BEIRA - 0.6) / 2 : (ra + aneis[ia - 1]!.anel.raio) / 2;
-        if (Math.abs(r - meio) < u * 0.75) {
-          const passoB = (0.5 / r) * 57.3;
+        if (Math.abs(r - meio) < u * 0.6) {
+          const passoB = (0.9 / r) * 57.3;
           const nb = Math.floor(a / passoB);
-          if (a % passoB < passoB * 0.5) c = nb % 2 ? C.boiaV : C.boiaB;
+          if (a % passoB < (u / r) * 57.3 * 1.5) c = nb % 2 ? C.boiaV : C.boiaB;
         }
       }
       // os barcos
@@ -191,7 +191,7 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
               break;
             }
             if (beira) c = b.bandeira && ia < daVez ? C.tomado : C.borda;
-            else if (proa) c = ia % 2 ? C.vermelho : C.ouro;
+            else if (proa) c = C.ouro;
             else if (Math.abs(dr - 0.18) < u * 0.5) c = C.tabua;
             else c = e === 'avisa' && pisca ? C.cascoClaro : C.casco;
             break;
@@ -382,7 +382,7 @@ function Escada({ j, compacta }: { j: Jogo; compacta: boolean }) {
   return (
     <div className={`flex flex-col items-center ${compacta ? 'gap-[3px]' : 'gap-1.5'}`} aria-hidden>
       {Array.from({ length: N_ANEIS + 2 }, (_, n) => N_ANEIS - n).map((k) => (
-        <div key={k} className={`flex items-center justify-center border-2 ${compacta ? 'h-7 w-12' : 'h-11 w-16'} ${onde === k ? 'border-[#f2c14e] bg-[#c8962a]/30' : 'border-[#5a4c3c] bg-black/40'} ${k > j.melhor + 1 && k < N_ANEIS ? 'opacity-50' : ''} ${k <= j.melhor && onde !== k ? 'border-[#4ad46a]' : ''}`}>
+        <div key={k} className={`flex items-center justify-center border-2 ${compacta ? 'h-6 w-12' : 'h-11 w-16'} ${onde === k ? 'border-[#f2c14e] bg-[#c8962a]/30' : 'border-[#5a4c3c] bg-black/40'} ${k > j.melhor + 1 && k < N_ANEIS ? 'opacity-50' : ''} ${k <= j.melhor && onde !== k ? 'border-[#4ad46a]' : ''}`}>
           {k === N_ANEIS ? (
             <Icone nome="trofeu" className={compacta ? 'w-5' : 'w-7'} />
           ) : k === -1 ? (
@@ -547,7 +547,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
           {/* as bandeiras tomadas: uma por anel (cada uma é um ponto de controle) */}
           <span className="inline-flex items-center gap-0.5" aria-label={`${jogo.melhor + 1} de ${N_ANEIS} bandeiras`}>
             {Array.from({ length: N_ANEIS }, (_, k) => k).map((k) => (
-              <span key={k} className={k <= jogo.melhor ? '' : 'opacity-25 grayscale'}>
+              <span key={k} className={k <= jogo.melhor ? '' : 'opacity-40 grayscale'}>
                 <Icone nome="bandeira" className="inline-block w-3.5 align-middle" />
               </span>
             ))}
