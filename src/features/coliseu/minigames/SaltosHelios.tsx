@@ -269,18 +269,24 @@ function GuardaLanterna({ passo }: { passo: number }) {
 }
 
 /** A sombra de onde o pulo vai cair (com a força de agora, sem o vento): a marca amarela em cima. */
-function SombraPouso() {
+function SombraPouso({ chao = true }: { chao?: boolean }) {
   return (
     <svg viewBox="0 0 10 7" className="w-full overflow-visible" shapeRendering="crispEdges" aria-hidden>
-      <rect x="3" y="0" width="5" height="1" fill="#000" />
-      <rect x="3" y="0" width="4" height="1" fill="#ffe08a" />
-      <rect x="4" y="1" width="2" height="1" fill="#ffe08a" />
-      <rect x="6" y="1" width="1" height="1" fill="#000" />
-      <rect x="4" y="2" width="1" height="1" fill="#ffe08a" />
-      <rect x="5" y="2" width="1" height="1" fill="#000" />
-      <rect x="2" y="5" width="6" height="1" fill="#000" opacity="0.55" />
-      <rect x="1" y="6" width="8" height="1" fill="#000" opacity="0.7" />
-      <rect x="3" y="6" width="4" height="1" fill="#ffe08a" opacity="0.55" />
+      <rect x="1" y="0" width="8" height="1" fill="#000" />
+      <rect x="2" y="1" width="6" height="1" fill="#000" />
+      <rect x="3" y="2" width="4" height="1" fill="#000" />
+      <rect x="4" y="3" width="2" height="1" fill="#000" />
+      <rect x="1" y="-1" width="8" height="1" fill="#ffe08a" />
+      <rect x="2" y="0" width="6" height="1" fill="#ffe08a" />
+      <rect x="3" y="1" width="4" height="1" fill="#ffe08a" />
+      <rect x="4" y="2" width="2" height="1" fill="#ffe08a" />
+      {chao && (
+        <>
+          <rect x="2" y="5" width="6" height="1" fill="#000" opacity="0.55" />
+          <rect x="1" y="6" width="8" height="1" fill="#000" opacity="0.7" />
+          <rect x="3" y="6" width="4" height="1" fill="#ffe08a" opacity="0.55" />
+        </>
+      )}
     </svg>
   );
 }
@@ -838,11 +844,11 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               (() => {
                 const cx = j.x + alcance(forca);
                 const prox = ts[j.telhado + 1];
-                const sob = ts.find((t) => cx >= t.x && cx <= t.x + t.w) ?? prox ?? aqui;
+                const sob = ts.find((t) => cx >= t.x && cx <= t.x + t.w);
                 return (
                   <div
                     className="pointer-events-none absolute -translate-x-1/2 -translate-y-full"
-                    style={{ left: px(cx), top: `${topoDe(sob.y) + 0.8}%`, width: `${(0.9 / VIS) * 100}%`, minWidth: '1.6rem' }}
+                    style={{ left: px(cx), top: `${topoDe((sob ?? prox ?? aqui).y) + 0.8}%`, width: `${(1.15 / VIS) * 100}%`, minWidth: '2.2rem' }}
                     aria-hidden
                   >
                     {vento !== 0 && (
@@ -852,7 +858,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                         ))}
                       </span>
                     )}
-                    <SombraPouso />
+                    <SombraPouso chao={!!sob} />
                   </div>
                 );
               })()}
