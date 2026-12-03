@@ -377,7 +377,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             </div>
             {/* o arauto, do lado do piso, levanta a placa com a PRÓXIMA onda (a seta aponta para o piso) */}
             <div
-              className="pointer-events-none absolute flex flex-col items-center"
+              className="pointer-events-none absolute flex flex-row items-start gap-[3%] lg:flex-col lg:items-center lg:gap-0"
               style={{
                 left: `${PISO_ESQ + PISO_LARG + 2.5}%`,
                 right: '1.5%',
@@ -385,15 +385,15 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
               }}
               aria-hidden
             >
-              <div className="flex w-full items-center gap-[4%]">
+              <div className="flex min-w-0 flex-1 items-center gap-[4%] lg:w-full lg:flex-none">
                 <SetaPlaca className={`w-[16%] shrink-0 ${placaNova ? 'furo-alerta' : ''}`} />
                 <div className={`flex-1 border-[3px] bg-[#f4e2b4] p-[4%] ${placaNova ? 'border-[#ffe08a] shadow-[0_0_0_3px_#ff4a3a]' : 'border-[#8a6a3a]'}`}>
                   {prox ? <MiniPiso p={prox.p} className="w-full" /> : <Icone nome="trofeu" className="mx-auto w-1/2" />}
                 </div>
               </div>
               {/* o cabo da placa e o arauto segurando */}
-              <span className="ml-[20%] block h-2 w-[4%] min-w-[4px] bg-[#6a4020]" />
-              <div className="ml-[20%] w-[28%] max-w-[6.5rem]">
+              <span className="ml-[20%] hidden h-2 w-[4%] min-w-[4px] bg-[#6a4020] lg:block" />
+              <div className="w-[24%] shrink-0 lg:ml-[20%] lg:w-[28%] lg:max-w-[6.5rem]">
                 <Retrato quem="arauto" />
               </div>
             </div>

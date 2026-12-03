@@ -12,7 +12,7 @@
  * vem uma coisa que dois sabem resolver e, logo atrás, a de um deles, quem vai na frente tem que ser
  * ESSE (o que serve para as duas). O Brutus monta essas armadilhas de propósito.
  * Cada fase termina numa TRANCA com desenhos (escudo, rede, sol): os desenhos piscam e somem; depois
- * é de memória, antes de a areia da ampulheta acabar. Abriu: recupera um coração. Três trancas.
+ * é de memória, antes de a areia da ampulheta acabar. A primeira devolve um coração. Três trancas.
  * O túnel ENSINA jogando: a primeira pedra, o primeiro rato e o primeiro buraco esperam parados até
  * você trocar; os primeiros morcegos e caixotes mostram quem sabe resolver.
  * Cada tentativa é diferente (sorteio com semente); toda sequência sorteada é conferida: dá para passar.
@@ -32,6 +32,8 @@ export const TROCA = 0.25; // a troca leva isto (no meio dela, qualquer coisa pe
 export const RECARGA = 1.3; // o fôlego: depois de trocar, a próxima troca só depois disto
 export const VIDAS = 3;
 export const TEMPO_TRANCA = 7;
+/** As trancas que devolvem um coração ao abrir (só a primeira: a fase de aprender). */
+export const CURA = [0];
 /** Quanto tempo o segredo da tranca fica à vista (depois some). */
 export const mostraTranca = (fase: number) => 1.2 + FASES[fase]!.tranca.length * 0.3;
 /** Onde a coisa de ensinar espera parada (em % da tela). */
@@ -56,8 +58,8 @@ interface Molde {
 }
 const MOLDES: Molde[] = [
   { vel: 24, n: 8, armadilhas: 0, soltas: ['pedra', 'rato'], duplas: [], gap: [1.6, 2.4], tranca: 3 },
-  { vel: 28, n: 11, armadilhas: 3, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego'], gap: [1.35, 1.9], tranca: 4 },
-  { vel: 32, n: 13, armadilhas: 4, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego', 'caixote'], gap: [1.3, 1.75], tranca: 5 },
+  { vel: 28, n: 13, armadilhas: 3, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego'], gap: [1.35, 1.9], tranca: 4 },
+  { vel: 32, n: 17, armadilhas: 5, soltas: ['pedra', 'rato', 'buraco'], duplas: ['morcego', 'caixote'], gap: [1.3, 1.75], tranca: 5 },
 ];
 /** Na armadilha: da coisa de um até a de dois, e da de dois até a seguinte (justinho: sem tempo de trocar no meio). */
 export const ARMADILHA_G1: [number, number] = [0.92, 1.02];
@@ -123,13 +125,13 @@ export function sortearFases(semente: number): Fase[] {
       // as que ensinam (fase 1: pedra e rato; fase 2: buraco) vêm primeiro, com folga
       if (fi === 0) tipos.push('pedra', 'rato'), gaps.push(1.4, 2.6);
       if (fi === 1) tipos.push('buraco'), gaps.push(1.4);
-      // onde ficam as armadilhas (espalhadas, nunca no começo)
-      const onde = new Set<number>();
+      // as armadilhas espalhadas: entre uma e outra, uma ou duas coisas soltas
       let armou = Math.floor(r() * 2);
-      while (onde.size < m.armadilhas) onde.add(2 + Math.floor(r() * (m.n - 4)));
+      let faltam = m.armadilhas;
+      let soltasAte = tipos.length + 1;
       while (tipos.length < m.n) {
         const ant = tipos[tipos.length - 1];
-        if (onde.has(tipos.length) && tipos.length + 3 <= m.n && m.duplas.length) {
+        if (faltam > 0 && tipos.length >= soltasAte && tipos.length + 3 <= m.n) {
           // X (de um) -> D (de dois: o dono de Y e um terceiro que não é o dono de X) -> Y
           const d = escolha(m.duplas);
           const [p, q] = DONOS[d] as [Quem, Quem];
@@ -139,6 +141,8 @@ export function sortearFases(semente: number): Fase[] {
           const y = (['pedra', 'rato', 'buraco'] as Coisa[]).find((c) => DONO[c] === yDono)!;
           tipos.push(x, d, y);
           gaps.push(entre(m.gap), entre(ARMADILHA_G1), entre(ARMADILHA_G2));
+          faltam--;
+          soltasAte = tipos.length + Math.floor(r() * 2);
           continue;
         }
         let c = escolha([...m.soltas, ...m.soltas, ...m.duplas]);
@@ -248,7 +252,7 @@ function conferir(j: Jogo): Jogo {
   const f = j.plano[j.fase]!;
   if (j.tranca && j.tranca.feitos >= f.tranca.length) {
     j.avisos = [...j.avisos, { tipo: 'abriu', t: j.t }];
-    j.vidas = Math.min(VIDAS, j.vidas + 1);
+    if (CURA.includes(j.fase)) j.vidas = Math.min(VIDAS, j.vidas + 1);
     j.tranca = null;
     if (j.fase + 1 >= FASES.length) {
       j.fim = 'ganhou';

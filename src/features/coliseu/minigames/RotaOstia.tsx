@@ -305,6 +305,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const lados = useRef({ e: false, d: false });
   const [tFesta, setTFesta] = useState(0);
   const pausado = usePausado();
+  const podeDeNovo = useCarencia(etapa === 'perdeu');
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   const atualizar = () => (ent.current.leme = (lados.current.d ? 1 : 0) - (lados.current.e ? 1 : 0));
@@ -376,7 +377,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
     if (etapa !== 'chegou') return;
     const t0 = performance.now();
     const iv = window.setInterval(() => setTFesta((performance.now() - t0) / 1000), 60);
-    const fim = window.setTimeout(() => setEtapa('fim'), 1700);
+    const fim = window.setTimeout(() => setEtapa('fim'), 2300);
     return () => {
       window.clearInterval(iv);
       window.clearTimeout(fim);
@@ -421,7 +422,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#9fd0ff] sm:text-[10px]">
             {!toque && 'A ROTA DE ÓSTIA - '}TRECHO {j.trecho + 1}/{j.rota.length}
@@ -651,13 +652,13 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               </>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#05070f] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a] sm:text-base">{j.fim === 'amanheceu' ? 'O SOL NASCEU!' : 'O CASCO RACHOU!'}</p>
-                <div className="w-40 sm:w-52" aria-hidden>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3%] bg-[#05070f] p-3 text-center">
+                <p className="font-pixel text-sm text-[#ffb84a] sm:text-2xl">{j.fim === 'amanheceu' ? 'O SOL NASCEU: A FROTA FOI VISTA!' : 'TRÊS BATIDAS: O CASCO RACHOU!'}</p>
+                <div style={{ width: 'min(44%, 30rem)' }} aria-hidden>
                   {j.fim === 'amanheceu' ? <DicaEstrela /> : <DicaVao />}
                 </div>
-                <p className="font-pixel text-[9px] text-white/80 sm:text-[10px]">{j.fim === 'amanheceu' ? 'DECORE A ESTRELA DO SINAL' : 'PASSE PELO VÃO'}</p>
-                <button type="button" autoFocus onClick={recomecar} className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent">
+                <p className="font-pixel text-[10px] text-white/85 sm:text-base">{j.fim === 'amanheceu' ? 'DECORE A ESTRELA DO SINAL E SIGA ELA' : 'NAS ROCHAS, PASSE PELO VÃO'}</p>
+                <button type="button" autoFocus onClick={() => podeDeNovo.current && recomecar()} className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-8 sm:py-4 sm:text-base">
                   TENTAR DE NOVO
                 </button>
               </div>
@@ -691,6 +692,18 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       {!toque && jogando && <p className="text-center text-[10px] text-muted">Teclado: setas giram o leme - L ou espaço pede o sinal do Helios de novo</p>}
     </div>
   );
+}
+
+/** O botão de tentar de novo só vale depois de um instante (a tecla que estava apertada, solta, não clica nele). */
+function useCarencia(ativo: boolean) {
+  const pronto = useRef(false);
+  useEffect(() => {
+    pronto.current = false;
+    if (!ativo) return;
+    const id = window.setTimeout(() => (pronto.current = true), 400);
+    return () => window.clearTimeout(id);
+  }, [ativo]);
+  return pronto;
 }
 
 /** A dica de quem bateu: duas rochas, o vão e o barquinho passando por ele. */

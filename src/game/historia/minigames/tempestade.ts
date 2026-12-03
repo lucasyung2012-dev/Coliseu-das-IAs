@@ -24,9 +24,9 @@ export const AMARRAR_DURA = 0.65;
 export const VEL = 30;
 export const DESLIZA = 10;
 export const PULO_DURA = 0.6;
-export const CASCO = 6;
+export const CASCO = 8;
 /** quanto tempo um nó aguenta antes de se soltar sozinho (segundos) */
-export const NO_DURA = 6;
+export const NO_DURA = 5.5;
 /** os últimos segundos do nó: a corda desfia (o aviso) */
 export const DESFIA = 1.6;
 export const CAIDO = 1.1; // segundos no chão depois do barril
@@ -55,9 +55,9 @@ export function sortearOndas(semente: number): { ondas: Onda[]; barris: number[]
     let alvos = todas.slice(0, n).sort();
     if (n < 4 && alvos.join() === antes.join()) alvos = todas.slice(1, n + 1).sort();
     antes = alvos;
-    const aviso = [0, 4, 5, 5.8][alvos.length]! - (k > 6 ? 0.3 : 0);
+    const aviso = [0, 5, 6, 7][alvos.length]! - (k > 6 ? 0.3 : 0);
     ondas.push({ t, alvos, aviso });
-    t += 6.4 + rnd() * 1.4 - k * 0.1;
+    t += 7.4 + rnd() * 1.4 - k * 0.1;
   });
   const barris: number[] = [];
   for (let b = 7 + rnd() * 3; b < t; b += 3.2 + rnd() * 3) barris.push(b);
@@ -151,7 +151,11 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const noAr = j.pulo !== null && j.t - j.pulo < PULO_DURA;
   if (j.pulo !== null && !noAr) j.pulo = null;
 
-  // os nós se soltam sozinhos com o tempo
+  // os nós se soltam sozinhos com o tempo. Menos as cordas que a onda que vem aí vai pegar: quem
+  // amarrou a corda certa (leu o aviso) pode ficar tranquilo até a onda.
+  const av0 = ondaAvisando(j);
+  const protegida = (i: number) => !!av0 && av0.onda.alvos.includes(i);
+  if (av0) j.nos = j.nos.map((n, i) => (n !== null && protegida(i) ? Math.max(n, j.t - NO_DURA + DESFIA + 0.4) : n));
   if (j.nos.some((n) => n !== null && j.t - n >= NO_DURA)) {
     j.nos = j.nos.map((n, i) => {
       if (n !== null && j.t - n >= NO_DURA) {

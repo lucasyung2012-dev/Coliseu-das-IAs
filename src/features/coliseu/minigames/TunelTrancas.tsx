@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { DONO, FASES, ORDEM, TEMPO_TRANCA, VIDAS, ZONA, novoJogo, passo, tocar as tocarRetrato, type Coisa, type Jogo, type Quem } from '@/game/historia/minigames/tunel';
+import { DONO, DONOS, ENSINA, FASES, ORDEM, TEMPO_TRANCA, VIDAS, ZONA, folego, novoJogo, passo, tocar as tocarRetrato, type Coisa, type Erro, type Jogo, type Quem } from '@/game/historia/minigames/tunel';
 import { desenhar } from '@/ui/pixel/desenho';
 import Icone from '@/ui/pixel/Icones';
 import Sprite from '@/ui/pixel/Sprite';
@@ -118,6 +118,44 @@ function Buraco({ claro }: { claro?: boolean; x?: number }) {
   return <Sprite grade={BURACO} paleta={claro ? PALETA_BURACO_CLARO : PALETA_BURACO} />;
 }
 
+// os morcegos (voam na altura da cabeça, batendo as asas) e o caixote no caminho
+const MORCEGO = (asa: number) =>
+  asa
+    ? ['KK..........KK', 'KbK...KK...KbK', 'KbbK.KbbK.KbbK', '.KbbKbRRbKbbK.', '..KbbbbbbbbK..', '...KKbbbbKK...', '.....K..K.....']
+    : ['..............', '......KK......', '.KKKKKbbKKKKK.', 'KbbbbbRRbbbbbK', 'KbKbbbbbbbbKbK', 'K.KKKbbbbKKK.K', '.....K..K.....'];
+const PALETA_MORCEGO = { K: '#0c0a10', b: '#4a3a5a', R: '#ff4a3a' };
+const CAIXOTE = [
+  'KKKKKKKKKKKKKK',
+  'KwwwwwwwwwwwwK',
+  'KWWWWWWWWWWWWK',
+  'KwdwwwwwwwwdwK',
+  'KwwdwwwwwwdwwK',
+  'KWWWdWWWWdWWWK',
+  'KwwwwdwwdwwwwK',
+  'KwwwwwddwwwwwK',
+  'KWWWWWddWWWWWK',
+  'KwwwwdwwdwwwwK',
+  'KwwwdwwwwdwwwK',
+  'KWWdWWWWWWdWWK',
+  'KwdwwwwwwwwdwK',
+  'KKKKKKKKKKKKKK',
+];
+const PALETA_CAIXOTE = { K: '#2a1a0c', w: '#a8743a', W: '#7a4a22', d: '#5a3414' };
+function Morcego({ x }: { x: number }) {
+  return (
+    <span className="flex gap-[6%]">
+      {[0, 1].map((k) => (
+        <span key={k} className="block w-1/2" style={{ marginTop: k ? '18%' : 0 }}>
+          <Sprite grade={MORCEGO((Math.floor(x / 2) + k) % 2)} paleta={PALETA_MORCEGO} />
+        </span>
+      ))}
+    </span>
+  );
+}
+function Caixote() {
+  return <Sprite grade={CAIXOTE} paleta={PALETA_CAIXOTE} />;
+}
+
 // ---- o Brutus na boca do túnel: joga a pedra, solta o rato de corda, cava o buraco ----
 const PALETA_BRUTUS_TUNEL = { ...PALETA_POSE, G: '#a8a8b4', g: '#55555f', W: '#7a5030', E: '#9a9aa4', Y: '#c8962a' };
 const BRUTUS_PEDRA = desenhar(28, 45, [
@@ -158,11 +196,24 @@ const BRUTUS_PA = desenhar(28, 45, [
   ['g', 22, D + 33, 6, 1],
   ...PERNAS,
 ]);
-const BRUTUS_POSE: Record<Coisa, string[]> = { pedra: BRUTUS_PEDRA, rato: BRUTUS_RATO, buraco: BRUTUS_PA };
+const BRUTUS_POSE: Record<Coisa, string[]> = { pedra: BRUTUS_PEDRA, rato: BRUTUS_RATO, buraco: BRUTUS_PA, morcego: BRUTUS_PEDRA, caixote: BRUTUS_RATO };
 const BRUTUS_PARADO = BRUTUS_TUNEL_PARADO;
-const DESENHO: Record<Coisa, (p: { x: number; claro?: boolean }) => JSX.Element> = { pedra: Pedra, rato: Rato, buraco: Buraco };
-const LARG: Record<Coisa, string> = { pedra: '12cqh', rato: '16cqh', buraco: '26cqh' };
-const BAIXO_BURACO = (26 * 6) / 24 - 1.2; // o buraco fica afundado no chão (só a borda de cima no nível do chão)
+const DESENHO: Record<Coisa, (p: { x: number; claro?: boolean }) => JSX.Element> = { pedra: Pedra, rato: Rato, buraco: Buraco, morcego: Morcego, caixote: Caixote };
+const LARG: Record<Coisa, string> = { pedra: '14cqh', rato: '18cqh', buraco: '30cqh', morcego: '20cqh', caixote: '17cqh' };
+/** Os morcegos voam na altura da cabeça. */
+const ALTO: Partial<Record<Coisa, string>> = { morcego: '24cqh' };
+const ondeY = (c: Coisa, chao: string) => (c === 'buraco' ? `calc(${chao} - ${BAIXO_BURACO}cqh)` : ALTO[c] ? `calc(${chao} + ${ALTO[c]})` : chao);
+
+/** A dica da derrota, conforme o que deu errado por último. */
+function dicaDaDerrota(e: Erro | null): { linha: string; coisa: Coisa | null } {
+  if (!e) return { linha: 'TROQUE ANTES DE A COISA CHEGAR.', coisa: null };
+  if (e.tipo === 'tranca-errada') return { linha: 'NA TRANCA, A ORDEM DOS DESENHOS.', coisa: null };
+  if (e.tipo === 'tranca-tempo') return { linha: 'A AREIA ACABOU: TOQUE MAIS RÁPIDO.', coisa: null };
+  if (e.tipo === 'trocando') return { linha: 'TROQUE MAIS CEDO, NÃO EM CIMA DA HORA.', coisa: e.coisa };
+  if (e.cansado || DONOS[e.coisa].length > 1) return { linha: 'TROCAR CANSA: NA FRENTE, QUEM SERVE PARA AS DUAS.', coisa: e.coisa };
+  return { linha: 'TROQUE ANTES DE A COISA CHEGAR.', coisa: e.coisa };
+}
+const BAIXO_BURACO = (30 * 6) / 24 - 1.4; // o buraco fica afundado no chão (só a borda de cima no nível do chão)
 
 export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const andou = useRef(0);
@@ -178,6 +229,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
     const n = tocarRetrato(velho, q);
     for (const av of n.avisos.slice(velho.avisos.length)) {
       if (av.tipo === 'troca') tocar('clique');
+      if (av.tipo === 'cansado') tocar('cansado');
       if (av.tipo === 'clique') tocar('selecionar');
       if (av.tipo === 'errou-tranca') tocar('dano');
       if (av.tipo === 'abriu') tocar('trombeta');
@@ -242,8 +294,12 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   const abriu = j.avisos.some((a) => a.tipo === 'abriu' && j.t - a.t < 1.4);
   const escuro = j.fase === 0 ? 0.15 : j.fase === 1 ? 0.35 : 0.45;
   const atras = ORDEM.filter((q) => q !== j.frente);
-  // a dica: só nas coisas que ensinam aparece o desenho de quem resolve
-  const comDica = (id: number) => id === 0 || id === 1 || id === 100;
+  // a dica: só nas coisas que ensinam aparece o desenho de quem resolve (nas de dois, os dois)
+  const primeiraDupla = (c: Coisa) => (c === 'morcego' ? j.plano[1]! : j.plano[2]!).coisas.findIndex((x) => x.tipo === c) + (c === 'morcego' ? 100 : 200);
+  const comDica = (id: number, c: Coisa) => ENSINA.has(id) || (DONOS[c].length > 1 && id === primeiraDupla(c));
+  const cansado = j.t < j.podeTrocarEm;
+  const reclamou = j.avisos.some((a) => a.tipo === 'cansado' && j.t - a.t < 0.35);
+  const dica = dicaDaDerrota(j.erro);
   // o túnel passando (as vigas andam com o grupo; param na tranca e quando alguém espera)
   if (!j.tranca && !j.esperando) andou.current = (j.t - j.faseT) * f.vel;
   const viga = 34; // cqw entre uma viga e outra
@@ -259,32 +315,38 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          TRANCA {j.fase + 1}/{FASES.length}
-        </p>
-        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
-          {Array.from({ length: VIDAS }, (_, k) => (
-            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
-            </span>
-          ))}
-        </span>
-      </div>
+      {etapa === 'jogo' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+            TRANCA {j.fase + 1}/{FASES.length}
+          </p>
+          <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
+            {Array.from({ length: VIDAS }, (_, k) => (
+              <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              </span>
+            ))}
+          </span>
+        </div>
+      )}
       <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || venceu) && (
           <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: '#16120f', containerType: 'size' }}>
             {/* o túnel: parede de pedra, o teto baixo, as vigas de madeira com tochas passando */}
             <div className="absolute inset-x-0 top-0" style={{ bottom: CHAO, backgroundColor: '#2a2420', backgroundImage: 'linear-gradient(#1c1612 3px, transparent 3px), linear-gradient(90deg, #1c1612 3px, transparent 3px)', backgroundSize: '9cqh 6cqh', backgroundPosition: `${-desloc * 0.5}cqw 0` }} />
-            <div className="absolute inset-x-0 top-0 h-[9cqh] border-b-4 border-[#3a2a1a] bg-[#120e0c]" />
+            {/* o teto baixo do túnel: pedras grandes e escoras (só cabe um em pé) */}
+            <div className="absolute inset-x-0 top-0 h-[24cqh] border-b-4 border-[#3a2a1a]" style={{ backgroundColor: '#1a1410', backgroundImage: 'linear-gradient(#0e0a08 4px, transparent 4px), linear-gradient(90deg, #0e0a08 4px, transparent 4px)', backgroundSize: '16cqh 8cqh', backgroundPosition: `${-desloc * 0.8}cqw 2cqh, ${-desloc * 0.8}cqw 0` }} />
+            {[0, 1, 2, 3, 4, 5, 6].map((k) => (
+              <span key={`g${k}`} className="absolute block bg-[#0e0a08]" style={{ left: `${((k * 17 - desloc * 0.8) % 119 + 119) % 119 - 10}cqw`, top: '24cqh', width: '2cqh', height: `${2 + (k % 3) * 2}cqh` }} />
+            ))}
             {[0, 1, 2, 3, 4].map((k) => {
               const x = k * viga - desloc + 6;
               return (
                 <div key={k} className="absolute top-0" style={{ left: `${x}cqw`, bottom: CHAO, width: '3cqh' }} aria-hidden>
                   <div className="absolute inset-y-0 left-0 w-full border-x-2 border-[#2a1a0c] bg-[#5a3a20]" />
-                  <div className="absolute left-[-140%] top-[7cqh] h-[3.5cqh] w-[380%] border-y-2 border-[#2a1a0c] bg-[#6a4426]" />
-                  <div className="absolute left-[120%] top-[22cqh] w-[5cqh]">
+                  <div className="absolute left-[-160%] top-[22cqh] h-[4cqh] w-[420%] border-y-2 border-[#2a1a0c] bg-[#6a4426]" />
+                  <div className="absolute left-[120%] top-[32cqh] w-[5cqh]">
                     <Tocha />
                   </div>
                 </div>
@@ -292,7 +354,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             })}
             <div className="absolute inset-x-0 top-0" style={{ bottom: CHAO, background: `rgba(0,0,0,${escuro})` }} />
             {/* o Brutus na boca do túnel (no fundo, à direita): ele joga as pedras, solta os ratos de corda e cava os buracos */}
-            <div className="absolute" style={{ right: '0.5%', bottom: CHAO, height: '30cqh', aspectRatio: '28 / 45', filter: `brightness(${1 - escuro * 0.6})` }} aria-hidden>
+            <div className="absolute" style={{ right: '0.5%', bottom: CHAO, height: '46cqh', aspectRatio: '28 / 45', filter: `brightness(${1 - escuro * 0.6})` }} aria-hidden>
               <div className={saindo ? 'tremer' : ''}>
                 <Sprite grade={poseBrutus ? BRUTUS_POSE[poseBrutus] : BRUTUS_PARADO} paleta={PALETA_BRUTUS_TUNEL} espelhar />
               </div>
@@ -302,10 +364,14 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             {j.vindo.map((v) => {
               const Des = DESENHO[v.tipo];
               return (
-                <div key={v.id} data-coisa={v.tipo} data-x={Math.round(v.x)} className="absolute -translate-x-1/2" style={{ left: `${v.x}%`, bottom: v.tipo === 'buraco' ? `calc(${CHAO} - ${BAIXO_BURACO}cqh)` : CHAO, width: LARG[v.tipo] }}>
-                  {comDica(v.id) && (
-                    <span className={`absolute bottom-full left-1/2 mb-1 block w-[9cqh] -translate-x-1/2 rounded-sm border-2 bg-black/80 p-[1.4cqh] ${j.esperando ? 'piscar-suave' : ''}`} style={{ borderColor: COR[DONO[v.tipo]] }}>
-                      <Ferramenta q={DONO[v.tipo]} className="w-full" />
+                <div key={v.id} data-coisa={v.tipo} data-x={Math.round(v.x)} className="absolute -translate-x-1/2" style={{ left: `${v.x}%`, bottom: ondeY(v.tipo, CHAO), width: LARG[v.tipo] }}>
+                  {comDica(v.id, v.tipo) && (
+                    <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 gap-[1cqh]">
+                      {DONOS[v.tipo].map((q) => (
+                        <span key={q} className={`block w-[9cqh] rounded-sm border-2 bg-black/80 p-[1.4cqh] ${j.esperando ? 'piscar-suave' : ''}`} style={{ borderColor: COR[q] }}>
+                          <Ferramenta q={q} className="w-full" />
+                        </span>
+                      ))}
                     </span>
                   )}
                   <Des x={v.x} />
@@ -316,25 +382,26 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             {j.resolvidos
               .filter((r) => j.t - r.t < 0.7)
               .map((r) => (
-                <div key={`r${r.id}`} className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${ZONA + (r.certo ? 2 : -6)}%`, bottom: r.tipo === 'buraco' ? `calc(${CHAO} - ${BAIXO_BURACO}cqh)` : CHAO, width: LARG[r.tipo], opacity: 1 - (j.t - r.t) / 0.7 }}>
-                  {r.certo && r.tipo === 'rato' && <Icone nome="rede" className="absolute inset-0 z-[2] w-full" />}
-                  {r.certo && r.tipo === 'buraco' && (
+                <div key={`r${r.id}`} className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${ZONA + (r.certo ? 2 : -6)}%`, bottom: ondeY(r.tipo, CHAO), width: LARG[r.tipo], opacity: 1 - (j.t - r.t) / 0.7, translate: r.certo && r.tipo === 'morcego' && r.quem === 'helios' ? `0 ${-(j.t - r.t) * 30}cqh` : undefined }}>
+                  {r.certo && (r.tipo === 'rato' || (r.tipo === 'morcego' && r.quem === 'octavius')) && <Icone nome="rede" className="absolute inset-0 z-[2] w-full" />}
+                  {r.certo && r.tipo === 'caixote' && r.quem === 'cassius' && <span className="absolute inset-[10%] z-[2] block"><Ferramenta q="cassius" className="w-full" /></span>}
+                  {r.certo && (r.tipo === 'buraco' || (r.tipo === 'morcego' && r.quem === 'helios')) && (
                     <span className="absolute -top-[300%] left-1/2 flex h-[300%] w-[60%] -translate-x-1/2 flex-col">
                       <span className="flex-1 bg-[#ffd04a]/10" />
                       <span className="flex-1 bg-[#ffd04a]/25" />
                       <span className="flex-1 bg-[#ffd04a]/45" />
                     </span>
                   )}
-                  {r.tipo === 'pedra' ? <Pedra x={ZONA} /> : r.tipo === 'rato' ? <Rato x={ZONA} /> : <Buraco claro={r.certo} />}
+                  {r.tipo === 'pedra' ? <Pedra x={ZONA} /> : r.tipo === 'rato' ? <Rato x={ZONA} /> : r.tipo === 'morcego' ? <Morcego x={ZONA + (j.t - r.t) * 40} /> : r.tipo === 'caixote' ? <span className={`block ${r.certo && r.quem === 'cassius' ? 'opacity-50' : ''}`} style={{ translate: r.certo && r.quem === 'cassius' ? `0 ${(j.t - r.t) * 20}cqh` : undefined }}><Caixote /></span> : <Buraco claro={r.certo} />}
                 </div>
               ))}
             {/* os três: um na frente, dois atrás */}
             {atras.map((q, k) => (
-              <div key={q} className="absolute transition-all duration-200" style={{ left: `calc(1cqw + ${k * 9}cqh)`, bottom: CHAO, height: '24cqh', aspectRatio: '46 / 52', filter: 'brightness(0.55)' }} aria-hidden>
+              <div key={q} className="absolute transition-all duration-200" style={{ left: `calc(1cqw + ${k * 10}cqh)`, bottom: CHAO, height: '30cqh', aspectRatio: '46 / 52', filter: 'brightness(0.55)' }} aria-hidden>
                 <Retrato quem={q} />
               </div>
             ))}
-            <div className="absolute transition-all duration-200" style={{ left: `calc(${ZONA}% - 27cqh)`, bottom: CHAO, height: '31cqh', aspectRatio: '46 / 52', opacity: trocando ? 0.4 : 1 }} aria-hidden>
+            <div className="absolute transition-all duration-200" style={{ left: `calc(${ZONA}% - 34cqh)`, bottom: CHAO, height: '39cqh', aspectRatio: '46 / 52', opacity: trocando ? 0.4 : 1 }} aria-hidden>
               {/* a marca de quem está na frente: uma faixa da cor dele no chão */}
               <span className="absolute bottom-[-2cqh] left-[15%] block h-[1.5cqh] w-[70%]" style={{ background: COR[j.frente] }} />
               <div className={j.resolvidos.some((r) => r.certo && j.t - r.t < 0.25) ? 'pose-golpe' : ''}>
@@ -350,9 +417,8 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               <div className="absolute flex flex-col items-center justify-between gap-[1.5cqh] rounded border-4 border-[#5a4a3a] bg-[#2a2018] p-[1.5cqh]" style={{ left: '36%', right: '3%', top: '11cqh', bottom: '3cqh' }}>
                 <div className="flex w-full items-center gap-2">
                   <Icone nome="cadeado" className="w-6 shrink-0 sm:w-9" />
-                  <div className="h-2.5 flex-1 overflow-hidden rounded bg-black/60">
-                    <div className="h-full bg-[#f2c14e]" style={{ width: `${Math.max(0, Math.min(1, (tr.ate - j.t) / TEMPO_TRANCA)) * 100}%` }} />
-                  </div>
+                  <Ampulheta resta={Math.max(0, Math.min(1, (tr.ate - j.t) / TEMPO_TRANCA))} parada={mostrando} />
+                  <span className="flex-1" />
                   <span className="shrink-0 font-pixel text-[8px] sm:text-[10px]" style={{ color: mostrando ? '#ffe08a' : '#9fe8a0' }}>
                     {mostrando ? 'GUARDE!' : 'DE MEMÓRIA!'}
                   </span>
@@ -403,12 +469,14 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                       escolher(q);
                     }}
                     onContextMenu={(ev) => ev.preventDefault()}
-                    className={`controle-toque relative flex aspect-square h-full min-h-12 select-none items-end justify-center overflow-hidden rounded-lg border-2 bg-black/60 ${j.esperando === q ? 'piscar-suave' : ''}`}
+                    className={`controle-toque relative flex aspect-square h-full min-h-12 select-none items-end justify-center overflow-hidden rounded-lg border-2 bg-black/60 ${j.esperando === q ? 'piscar-suave' : ''} ${reclamou && q !== j.frente ? 'tremer' : ''}`}
                     style={{ borderColor: q === j.frente || j.esperando === q ? COR[q] : '#ffffff33', boxShadow: q === j.frente ? `0 0 0 3px ${COR[q]}` : j.esperando === q ? `0 0 0 6px ${COR[q]}` : undefined, touchAction: 'none' }}
                   >
-                    <span className="block w-[80%]">
+                    <span className="block w-[80%]" style={{ filter: cansado && q !== j.frente && j.esperando !== q ? 'brightness(0.4) grayscale(0.6)' : undefined }}>
                       <Retrato quem={q} />
                     </span>
+                    {/* o fôlego voltando: a barra enche de baixo para cima (cheia = pode trocar) */}
+                    {cansado && q !== j.frente && j.esperando !== q && <span className="absolute inset-x-0 bottom-0 block bg-white/25" style={{ height: `${Math.floor(folego(j) * 8) * 12.5}%` }} />}
                     <span className="absolute left-[4%] top-[4%] block w-[36%] rounded bg-black/70 p-[4%]">
                       <Ferramenta q={q} className="w-full" />
                     </span>
@@ -420,20 +488,24 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo="O TÚNEL FECHOU"
-                linha="TROQUE ANTES DE A COISA CHEGAR."
+                linha={dica.linha}
                 desenho={
                   <div className="flex items-center gap-[4cqh]">
-                    {(['pedra', 'rato', 'buraco'] as const).map((c) => {
+                    {(dica.coisa ? [dica.coisa] : (['pedra', 'rato', 'buraco'] as const)).map((c) => {
                       const Des = DESENHO[c];
                       return (
                         <div key={c} className="flex flex-col items-center gap-[1.5cqh]">
-                          <div className="flex h-[16cqh] items-end" style={{ width: c === 'buraco' ? '24cqh' : c === 'rato' ? '19cqh' : '15cqh' }}>
+                          <div className="flex h-[16cqh] items-end" style={{ width: c === 'buraco' ? '24cqh' : c === 'rato' || c === 'morcego' ? '19cqh' : '15cqh' }}>
                             <div className="w-full">
                               <Des x={0} />
                             </div>
                           </div>
-                          <div className="w-[12cqh] rounded-sm border-2 bg-black/60 p-[1.2cqh]" style={{ borderColor: COR[DONO[c]] }}>
-                            <Ferramenta q={DONO[c]} className="w-full" />
+                          <div className="flex gap-[1cqh]">
+                            {DONOS[c].map((q) => (
+                              <div key={q} className="w-[12cqh] rounded-sm border-2 bg-black/60 p-[1.2cqh]" style={{ borderColor: COR[q] }}>
+                                <Ferramenta q={q} className="w-full" />
+                              </div>
+                            ))}
                           </div>
                         </div>
                       );
@@ -453,5 +525,35 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
     </div>
+  );
+}
+
+/** A ampulheta da tranca, em pixel: a areia de cima desce para baixo. */
+function Ampulheta({ resta, parada }: { resta: number; parada: boolean }) {
+  const cima = Math.round(resta * 6);
+  const baixo = 6 - cima;
+  return (
+    <svg viewBox="0 0 12 18" className="h-[9cqh] min-h-8 w-auto shrink-0" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={12} height={2} fill="#8a5a2a" />
+      <rect x={0} y={16} width={12} height={2} fill="#8a5a2a" />
+      {/* o vidro, em degraus */}
+      {[2, 3, 4, 5, 6, 7].map((y, k) => (
+        <rect key={`a${y}`} x={1 + k * 0.8} y={y} width={10 - k * 1.6} height={1} fill="#2a3a4a" />
+      ))}
+      {[10, 11, 12, 13, 14, 15].map((y, k) => (
+        <rect key={`b${y}`} x={5 - k * 0.8} y={y} width={2 + k * 1.6} height={1} fill="#2a3a4a" />
+      ))}
+      <rect x={5} y={8} width={2} height={2} fill="#2a3a4a" />
+      {/* a areia de cima (some de cima para baixo) e a de baixo (sobe) */}
+      {[2, 3, 4, 5, 6, 7].slice(6 - cima).map((y) => {
+        const k = y - 2;
+        return <rect key={`c${y}`} x={1.6 + k * 0.8} y={y} width={8.8 - k * 1.6} height={1} fill="#f2c14e" />;
+      })}
+      {[15, 14, 13, 12, 11, 10].slice(0, baixo).map((y) => {
+        const k = y - 10;
+        return <rect key={`d${y}`} x={5.6 - k * 0.8} y={y} width={0.8 + k * 1.6} height={1} fill="#f2c14e" />;
+      })}
+      {!parada && resta > 0 && <rect x={5.5} y={8} width={1} height={7} fill="#f2c14e" opacity={0.8} />}
+    </svg>
   );
 }

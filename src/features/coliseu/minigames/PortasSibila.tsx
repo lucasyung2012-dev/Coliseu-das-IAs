@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ABRINDO, NUM_PORTAS, VELA, abertos, cadeados, novoJogo, passo, portaDe, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
+import { ABRINDO, COM_NOME, NUM_PORTAS, VELA, abertos, cadeados, novoJogo, passo, portaDe, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -133,21 +133,43 @@ function PortaPixel({ abrindo }: { abrindo: number }) {
 /** A dica do fim: duas cartas erradas e a vela apagada (ou a vela queimada até o fim). */
 function DicaVela({ erros }: { erros: boolean }) {
   return (
-    <div className="flex items-end justify-center gap-3">
+    <div className="flex h-[34cqh] items-end justify-center gap-[3cqh]">
       {erros && (
         <>
           {[0, 1].map((k) => (
-            <span key={k} className="relative flex h-16 w-12 items-center justify-center border-2 border-[#7a2a2a] bg-[#2a1010] sm:h-20 sm:w-16">
-              <Icone nome="xis" className="w-7" />
+            <span key={k} className="relative flex h-[70%] items-center justify-center border-2 border-[#7a2a2a] bg-[#2a1010]" style={{ aspectRatio: '3 / 4' }}>
+              <Icone nome="xis" className="w-[55%]" />
             </span>
           ))}
         </>
       )}
-      <span className="block h-24 sm:h-32">
+      <span className="block h-full">
         <VelaPixel vela={0.02} t={0} />
       </span>
-      {!erros && <Icone nome="relogio" className="w-12 sm:w-16" />}
+      {!erros && (
+        <span className="block h-[55%]" style={{ aspectRatio: '1' }}>
+          <Icone nome="relogio" className="w-full" />
+        </span>
+      )}
     </div>
+  );
+}
+
+/** O TENTAR DE NOVO: com foco, mas ignora o clique nos primeiros 400 ms (a tecla que você apertava ao perder). */
+function BotaoDeNovo({ onClick }: { onClick: () => void }) {
+  const desde = useRef(performance.now());
+  return (
+    <button
+      type="button"
+      autoFocus
+      onClick={() => {
+        if (performance.now() - desde.current < 400) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm"
+    >
+      TENTAR DE NOVO
+    </button>
   );
 }
 
@@ -221,7 +243,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   // a última porta aberta: um instante de festa antes da conversa
   useEffect(() => {
     if (etapa !== 'venceu') return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    const id = window.setTimeout(() => setEtapa('fim'), 2000);
     return () => window.clearTimeout(id);
   }, [etapa]);
 
@@ -234,7 +256,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
 
   return (
     <div className="flex flex-col gap-2">
-      {etapa !== 'fim' && (
+      {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
             AS PORTAS DA SIBILA - {Math.min(jogo.porta + 1, NUM_PORTAS)}/{NUM_PORTAS}
@@ -279,7 +301,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               )}
             </div>
             {/* as cartas */}
-            <div className="mx-auto grid w-full max-w-3xl grid-cols-6 gap-1.5 sm:gap-2 lg:max-w-5xl lg:gap-3">
+            <div className={`mx-auto grid w-full gap-1.5 sm:gap-2 lg:gap-3 ${porta.cartas.length > 6 ? 'max-w-4xl grid-cols-8 lg:max-w-6xl' : 'max-w-3xl grid-cols-6 lg:max-w-5xl'}`}>
               {porta.cartas.map((carta, k) => {
                 const virada = jogo.viradas.includes(k);
                 const cor = !virada ? 'border-[#c8962a] bg-[#2a1a10]/95' : carta.certa ? 'border-[#ffe08a] bg-[#6a5014]/95' : 'border-[#7a2a2a] bg-[#2a1010]/80 opacity-50';
@@ -292,8 +314,9 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                     aria-label={carta.nome}
                     className={`relative flex min-h-[3.6rem] flex-col items-center justify-center gap-1 border-2 px-0.5 py-1 sm:py-1.5 lg:gap-2 lg:py-4 ${cor}`}
                   >
-                    <IconeCarta nome={carta.icone} className={`w-8 sm:w-9 lg:w-16 ${virada && !carta.certa ? 'grayscale' : ''}`} />
-                    <span className="font-pixel text-[9px] leading-tight text-[#f4e2b4] lg:text-xs">{carta.nome}</span>
+                    <IconeCarta nome={carta.icone} className={`w-8 sm:w-10 lg:w-16 ${virada && !carta.certa ? 'grayscale' : ''}`} />
+                    {/* o nome só nos desenhos que dá para confundir (RODA, CHUVA, BRASA...) */}
+                    {COM_NOME.has(carta.icone) && <span className="font-pixel text-[9px] leading-tight text-[#f4e2b4] lg:text-xs">{carta.nome}</span>}
                     {virada && (
                       <span className="absolute right-0.5 top-0.5 w-3 sm:w-4 lg:w-6">
                         <Icone nome={carta.certa ? 'check' : 'xis'} />
@@ -304,26 +327,33 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               })}
             </div>
             {etapa === 'venceu' && (
-              <p className="pointer-events-none absolute left-1/2 top-[40%] -translate-x-1/2 bg-black/85 px-4 py-2 font-pixel text-base text-[#ffe08a] sm:text-2xl">ABERTAS!</p>
+              <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-[3cqh]" style={{ background: 'rgba(255,224,138,0.12)', containerType: 'size' }}>
+                <div className="surgir flex items-end gap-[1.5cqh] border-2 border-[#ffe08a] bg-black/85 px-[3cqh] py-[2cqh]">
+                  {Array.from({ length: NUM_PORTAS }, (_, k) => (
+                    <span key={k} className="block w-[9cqh] min-w-6" style={{ translate: `0 ${k % 2 ? -12 : 0}%` }}>
+                      <Icone nome="chave" className="w-full" />
+                    </span>
+                  ))}
+                </div>
+                <p className="surgir border-2 border-[#ffe08a] bg-black/90 px-5 py-3 font-pixel text-xl text-[#ffe08a] sm:text-3xl lg:text-5xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                  AS SEIS ABERTAS!
+                </p>
+              </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0a0710] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-base">{porErro ? 'ERRADAS DEMAIS!' : 'A VELA APAGOU!'}</p>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#0a0710] p-3 text-center" style={{ containerType: 'size' }}>
+                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{porErro ? 'DUAS ERRADAS: A VELA APAGOU!' : 'A VELA QUEIMOU ATÉ O FIM!'}</p>
                 <DicaVela erros={porErro} />
-                <p className="font-pixel text-[9px] text-white/80 sm:text-[10px]">{porErro ? 'CADA ERRADA: MEIA VELA' : 'NÃO DEMORE NA PORTA'}</p>
-                <button
-                  type="button"
-                  autoFocus
+                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{porErro ? 'Cuidado com a que QUASE serve.' : 'Não demore: a vela corre mais a cada porta.'}</p>
+                <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-xs">Volta na porta {jogo.porta + 1}.</p>
+                <BotaoDeNovo
                   onClick={() => {
                     const n = tentarDeNovo(jogoRef.current);
                     jogoRef.current = n;
                     setJogo(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

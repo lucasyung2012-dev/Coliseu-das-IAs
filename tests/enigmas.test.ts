@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENIGMAS, ERRO, ICONES_PROPRIOS, NUM_PORTAS, VELA, cadeados, novoJogo, passo, portaDe, queimaDa, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
+import { ENIGMAS, ERRO, FORMA, ICONES_PROPRIOS, NUM_PORTAS, VELA, cadeados, nivelDa, novoJogo, passo, portaDe, queimaDa, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
 import { ICONES } from '@/ui/pixel/Icones';
 
 const SEMENTES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -26,21 +26,37 @@ describe('Portas da Sibila', () => {
   it('cada enigma tem certas e erradas que não se misturam, com ícones que existem', () => {
     expect(ENIGMAS.length).toBeGreaterThan(NUM_PORTAS + 2);
     for (const e of ENIGMAS) {
-      expect(e.certas.length).toBeGreaterThanOrEqual(2);
-      expect(e.erradas.length).toBeGreaterThanOrEqual(4);
+      const f = FORMA[e.nivel];
+      expect(e.certas.length).toBeGreaterThanOrEqual(Math.min(3, f.cadeados));
+      expect(e.erradas.length + (e.quase?.length ?? 0)).toBeGreaterThanOrEqual(f.cartas - Math.min(f.cadeados, e.certas.length));
+      if (e.nivel > 0 && e.enigma !== 'MOSTRO O CAMINHO.') expect(e.quase?.length).toBeGreaterThan(0);
       const certas = new Set(e.certas.map(([i]) => i));
-      for (const [i] of e.erradas) expect(certas.has(i)).toBe(false);
-      for (const [i] of [...e.certas, ...e.erradas]) expect([...ICONES, ...ICONES_PROPRIOS]).toContain(i);
+      for (const [i] of [...e.erradas, ...(e.quase ?? [])]) expect(certas.has(i)).toBe(false);
+      for (const [i] of [...e.certas, ...e.erradas, ...(e.quase ?? [])]) {
+        expect([...ICONES, ...ICONES_PROPRIOS]).toContain(i);
+        // desenhos que confundem ficam de fora
+        expect(['teia', 'muralha', 'espeto', 'cadeado', 'mao', 'balao']).not.toContain(i);
+      }
     }
   });
 
-  it('toda porta tem 6 cartas, mais de uma certa e erradas que bastam para apagar a vela', () => {
+  it('cada par de portas é mais difícil: mais cadeados e mais cartas', () => {
+    for (const s of SEMENTES) {
+      const j = novoJogo(s);
+      j.portas.forEach((p, k) => {
+        expect(ENIGMAS[j.enigmas[k]!]!.nivel).toBe(nivelDa(k));
+        expect(p.cartas).toHaveLength(FORMA[nivelDa(k)].cartas);
+      });
+      expect(cadeados(j.portas[5]!)).toBeGreaterThan(cadeados(j.portas[0]!));
+    }
+  });
+
+  it('toda porta tem mais de uma certa e erradas que bastam para apagar a vela', () => {
     for (const s of SEMENTES) {
       const j = novoJogo(s);
       expect(j.portas).toHaveLength(NUM_PORTAS);
       expect(new Set(j.enigmas).size).toBe(NUM_PORTAS);
       for (const p of j.portas) {
-        expect(p.cartas).toHaveLength(6);
         expect(cadeados(p)).toBeGreaterThan(1);
         expect((6 - cadeados(p)) * ERRO).toBeGreaterThanOrEqual(VELA);
       }
@@ -63,7 +79,7 @@ describe('Portas da Sibila', () => {
     for (let tentativa = 0; tentativa < 200; tentativa++) {
       let j = novoJogo(tentativa + 1);
       for (let guarda = 0; guarda < 400 && !j.fim; guarda++) {
-        if (!j.abrindo) j = tocarCarta(j, Math.floor(rnd() * 6));
+        if (!j.abrindo) j = tocarCarta(j, Math.floor(rnd() * portaDe(j).cartas.length));
         j = passo(j, 0.3);
       }
       if (j.fim === 'ganhou') ganhou++;
@@ -121,5 +137,48 @@ describe('Portas da Sibila', () => {
     expect(j.viradas).toEqual([]);
     expect(j.vela).toBe(VELA);
     expect(j.fim).toBe(null);
+  });
+
+  it('um jogador humano (lê devagar, às vezes cai numa que quase serve) abre tudo em até 3 tentativas', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) {
+      let a = s * 31;
+      const r = () => ((a = (a * 1103515245 + 12345) % 2147483648) / 2147483648);
+      let j = novoJogo(s);
+      let tentativas = 1;
+      let espera = 0;
+      let enganou = false;
+      let porta = -1;
+      for (let guarda = 0; guarda < 40000; guarda++) {
+        if (j.fim === 'perdeu') {
+          if (tentativas >= 3) break;
+          tentativas++;
+          j = tentarDeNovo(j, s * 100 + tentativas);
+          porta = -1;
+        }
+        if (j.fim) break;
+        if (!j.abrindo) {
+          if (porta !== j.porta) {
+            porta = j.porta;
+            // ler: 3 s nas diretas, 5 s nas do meio, 7 s nas de lado; 30% de chance de cair numa quase
+            espera = [3, 5, 7][nivelDa(j.porta)]! + r();
+            enganou = nivelDa(j.porta) > 0 && r() < 0.3;
+          }
+          espera -= 0.05;
+          if (espera <= 0) {
+            const cartas = portaDe(j).cartas;
+            const e = ENIGMAS[j.enigmas[j.porta]!]!;
+            const quase = enganou ? cartas.findIndex((c, i) => !j.viradas.includes(i) && (e.quase ?? []).some(([ic]) => ic === c.icone)) : -1;
+            const k = quase >= 0 ? quase : cartas.findIndex((c, i) => c.certa && !j.viradas.includes(i));
+            if (quase >= 0) enganou = false;
+            if (k >= 0) j = tocarCarta(j, k);
+            espera = 0.9;
+          }
+        }
+        j = passo(j, 0.05);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(34);
   });
 });

@@ -1,12 +1,15 @@
 /**
- * AS PORTAS DA SIBILA (Cap. 5 do Helios, no Templo de Apolo; refeito em 03/12/2026, 2a rodada).
- * Cada porta tem um enigma curto e 6 cartas com desenhos. MAIS DE UMA carta serve:
+ * AS PORTAS DA SIBILA (Cap. 5 do Helios, no Templo de Apolo; refeito em 03/12/2026, rodada 4).
+ * Cada porta tem um enigma curto e cartas com desenhos. MAIS DE UMA carta serve:
  * a porta mostra quantos cadeados tem, e cada carta certa abre um. Carta errada derrete meia vela
  * (duas erradas apagam: tocar em tudo não passa). Porta aberta, vela nova.
- * A vela queima sozinha, e cada porta queima mais depressa que a anterior. Se apagar, perdeu
+ * Fica mais difícil a cada par de portas:
+ *  - portas 1-2: enigma direto, 2 cadeados, 6 cartas, erradas bem erradas;
+ *  - portas 3-4: 3 cadeados, 6 cartas, e uma errada que QUASE serve (a AVE voa, mas com asas);
+ *  - portas 5-6: enigma "de lado", até 4 cadeados, 8 cartas e várias que quase servem.
+ * A vela queima sozinha, e cada porta queima bem mais depressa que a anterior. Se apagar, perdeu
  * (TENTAR DE NOVO volta para a mesma porta, vela nova, cartas embaralhadas de novo).
- * A cada tentativa saem 6 enigmas de um monte maior, com cartas sorteadas e embaralhadas
- * (decorar a posição ou a ordem não serve).
+ * A cada tentativa saem outros enigmas de cada nível, com cartas sorteadas e embaralhadas.
  */
 
 export interface Carta {
@@ -20,81 +23,122 @@ export interface Porta {
 }
 interface Enigma {
   enigma: string;
+  /** 0: direto; 1: com uma que quase serve; 2: de lado, com várias que quase servem */
+  nivel: 0 | 1 | 2;
   certas: [string, string][]; // [ícone, nome]
+  /** as que QUASE servem (entram sempre primeiro, nos níveis 1 e 2) */
+  quase?: [string, string][];
   erradas: [string, string][];
 }
 
-/** O monte de enigmas. As erradas são erradas de verdade (nada de "quase serve"). */
+/** O monte de enigmas. */
 export const ENIGMAS: Enigma[] = [
+  // nível 0: direto
   {
+    nivel: 0,
     enigma: 'BRILHO NO ESCURO.',
-    certas: [['lua', 'LUA'], ['vela', 'VELA'], ['lanterna', 'LANTERNA'], ['fogo', 'FOGO']],
+    certas: [['lua', 'LUA'], ['vela', 'VELA'], ['lanterna', 'LANTERNA'], ['estrela', 'ESTRELA']],
     erradas: [['pedra', 'PEDRA'], ['saco', 'SACO'], ['ancora', 'ÂNCORA'], ['barril', 'BARRIL'], ['corrente', 'CORRENTE'], ['tomate', 'TOMATE']],
   },
   {
-    enigma: 'TENHO DENTES, MAS NÃO MORDO.',
-    certas: [['engrenagem', 'RODA'], ['chave', 'CHAVE'], ['tridente', 'TRIDENTE']],
-    erradas: [['tomate', 'TOMATE'], ['nuvem', 'NUVEM'], ['moeda', 'MOEDA'], ['vela', 'VELA'], ['gota', 'GOTA'], ['balao', 'BALÃO']],
-  },
-  {
-    enigma: 'VOO SEM ASAS E ACERTO O ALVO.',
-    certas: [['flecha', 'FLECHA'], ['lanca', 'LANÇA'], ['funda', 'FUNDA']],
-    erradas: [['ancora', 'ÂNCORA'], ['barril', 'BARRIL'], ['livro', 'LIVRO'], ['caixote', 'CAIXOTE'], ['sino', 'SINO'], ['muro', 'MURO']],
-  },
-  {
+    nivel: 0,
     enigma: 'GUARDO COISAS DENTRO DE MIM.',
     certas: [['barril', 'BARRIL'], ['saco', 'SACO'], ['caixote', 'CAIXOTE'], ['presente', 'PRESENTE']],
-    erradas: [['espeto', 'ESPETO'], ['raio', 'RAIO'], ['estrela', 'ESTRELA'], ['flecha', 'FLECHA'], ['pedra', 'PEDRA'], ['gota', 'GOTA']],
+    erradas: [['raio', 'RAIO'], ['estrela', 'ESTRELA'], ['flecha', 'FLECHA'], ['pedra', 'PEDRA'], ['gota', 'GOTA'], ['folha', 'FOLHA']],
   },
   {
-    enigma: 'MOSTRO O CAMINHO.',
-    certas: [['mapa', 'MAPA'], ['estrela', 'ESTRELA'], ['lanterna', 'LANTERNA']],
-    erradas: [['cadeado', 'CADEADO'], ['muro', 'MURO'], ['corrente', 'CORRENTE'], ['proibido', 'PROIBIDO'], ['barril', 'BARRIL'], ['teia', 'TEIA']],
+    nivel: 0,
+    enigma: 'SEGURO O NAVIO NO LUGAR.',
+    certas: [['ancora', 'ÂNCORA'], ['corda', 'CORDA'], ['corrente', 'CORRENTE']],
+    erradas: [['tomate', 'TOMATE'], ['nuvem', 'NUVEM'], ['folha', 'FOLHA'], ['ave', 'AVE'], ['estrela', 'ESTRELA'], ['sol', 'SOL']],
   },
   {
-    enigma: 'ABRO O QUE ESTAVA FECHADO.',
-    certas: [['chave', 'CHAVE'], ['mao', 'MÃO']],
-    erradas: [['proibido', 'PROIBIDO'], ['corrente', 'CORRENTE'], ['muro', 'MURO'], ['cadeado', 'CADEADO'], ['pedra', 'PEDRA'], ['teia', 'TEIA']],
-  },
-  {
+    nivel: 0,
     enigma: 'CAIO DO CÉU.',
     certas: [['gota', 'CHUVA'], ['raio', 'RAIO']],
     erradas: [['barril', 'BARRIL'], ['ancora', 'ÂNCORA'], ['caixote', 'CAIXOTE'], ['cavalo', 'CAVALO'], ['elefante', 'ELEFANTE'], ['templo', 'TEMPLO']],
   },
+  // nível 1: uma que quase serve
   {
-    enigma: 'SEGURO O NAVIO NO LUGAR.',
-    certas: [['ancora', 'ÂNCORA'], ['corda', 'CORDA'], ['corrente', 'CORRENTE']],
-    erradas: [['tomate', 'TOMATE'], ['nuvem', 'NUVEM'], ['balao', 'BALÃO'], ['folha', 'FOLHA'], ['ave', 'AVE'], ['estrela', 'ESTRELA']],
+    nivel: 1,
+    enigma: 'VOO SEM ASAS.',
+    certas: [['flecha', 'FLECHA'], ['lanca', 'LANÇA'], ['nuvem', 'NUVEM'], ['folha', 'FOLHA']],
+    quase: [['ave', 'AVE']],
+    erradas: [['cavalo', 'CAVALO'], ['ancora', 'ÂNCORA'], ['barril', 'BARRIL'], ['templo', 'TEMPLO'], ['torre', 'TORRE']],
   },
   {
-    enigma: 'FAÇO BARULHO SEM BOCA.',
-    certas: [['sino', 'SINO'], ['tambor', 'TAMBOR'], ['explosao', 'EXPLOSÃO']],
-    erradas: [['mapa', 'MAPA'], ['quadro', 'QUADRO'], ['etiqueta', 'ETIQUETA'], ['lua', 'LUA'], ['estrela', 'ESTRELA'], ['presente', 'PRESENTE']],
-  },
-  {
+    nivel: 1,
     enigma: 'PROTEJO SEM ATACAR.',
-    certas: [['escudo', 'ESCUDO'], ['muro', 'MURO'], ['muralha', 'MURALHA']],
-    erradas: [['espeto', 'ESPETO'], ['flecha', 'FLECHA'], ['lanca', 'LANÇA'], ['tridente', 'TRIDENTE'], ['explosao', 'EXPLOSÃO'], ['raio', 'RAIO']],
+    certas: [['escudo', 'ESCUDO'], ['muro', 'MURO'], ['toldo', 'TOLDO']],
+    quase: [['gladio', 'GLÁDIO']],
+    erradas: [['flecha', 'FLECHA'], ['lanca', 'LANÇA'], ['tridente', 'TRIDENTE'], ['explosao', 'EXPLOSÃO'], ['raio', 'RAIO']],
   },
   {
+    nivel: 1,
+    enigma: 'MOSTRO O CAMINHO.',
+    certas: [['mapa', 'MAPA'], ['estrela', 'ESTRELA'], ['lanterna', 'LANTERNA']],
+    erradas: [['muro', 'MURO'], ['corrente', 'CORRENTE'], ['proibido', 'PROIBIDO'], ['barril', 'BARRIL'], ['pedra', 'PEDRA'], ['saco', 'SACO']],
+  },
+  {
+    nivel: 1,
     enigma: 'MARCO A HORA.',
     certas: [['relogio', 'RELÓGIO'], ['sol', 'SOL'], ['sino', 'SINO']],
-    erradas: [['tomate', 'TOMATE'], ['saco', 'SACO'], ['cavalo', 'CAVALO'], ['ancora', 'ÂNCORA'], ['gota', 'GOTA'], ['chave', 'CHAVE']],
+    quase: [['balanca', 'BALANÇA']],
+    erradas: [['tomate', 'TOMATE'], ['saco', 'SACO'], ['cavalo', 'CAVALO'], ['ancora', 'ÂNCORA'], ['chave', 'CHAVE']],
+  },
+  {
+    nivel: 1,
+    enigma: 'FAÇO BARULHO SEM BOCA.',
+    certas: [['sino', 'SINO'], ['tambor', 'TAMBOR'], ['explosao', 'EXPLOSÃO'], ['raio', 'TROVÃO']],
+    quase: [['cavalo', 'CAVALO'], ['ave', 'AVE']],
+    erradas: [['mapa', 'MAPA'], ['quadro', 'QUADRO'], ['lua', 'LUA'], ['folha', 'FOLHA']],
+  },
+  // nível 2: de lado, com várias que quase servem
+  {
+    nivel: 2,
+    enigma: 'ANDO SEM TER PERNAS.',
+    certas: [['navio', 'NAVIO'], ['nuvem', 'NUVEM'], ['relogio', 'RELÓGIO'], ['carroca', 'CARROÇA']],
+    quase: [['cavalo', 'CAVALO'], ['elefante', 'ELEFANTE'], ['pessoas', 'GENTE']],
+    erradas: [['pedra', 'PEDRA'], ['muro', 'MURO'], ['templo', 'TEMPLO'], ['torre', 'TORRE']],
+  },
+  {
+    nivel: 2,
+    enigma: 'COMO SEM BOCA. A ÁGUA ME MATA.',
+    certas: [['fogo', 'FOGO'], ['brasa', 'BRASA'], ['vela', 'VELA'], ['lanterna', 'LANTERNA']],
+    quase: [['sol', 'SOL'], ['cavalo', 'CAVALO'], ['raio', 'RAIO']],
+    erradas: [['gota', 'GOTA'], ['folha', 'FOLHA'], ['ancora', 'ÂNCORA'], ['pedra', 'PEDRA']],
+  },
+  {
+    nivel: 2,
+    enigma: 'TENHO DENTES, MAS NÃO MORDO.',
+    certas: [['engrenagem', 'RODA'], ['chave', 'CHAVE'], ['tridente', 'TRIDENTE']],
+    quase: [['cavalo', 'CAVALO'], ['elefante', 'ELEFANTE']],
+    erradas: [['moeda', 'MOEDA'], ['nuvem', 'NUVEM'], ['gota', 'GOTA'], ['sino', 'SINO'], ['vela', 'VELA']],
   },
 ];
 
 /** Desenhos que não estão nos ícones comuns (a tela desenha estes). */
 export const ICONES_PROPRIOS = ['funda'];
+/** Desenhos que podem ser lidos como outra coisa: só estes levam o nome escrito na carta. */
+export const COM_NOME = new Set(['engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio']);
 
 export const NUM_PORTAS = 6;
 export const VELA = 100;
-/** Quanto a vela queima por segundo na primeira porta; cada porta queima um pouco mais depressa. */
-export const QUEIMA = 4;
-export const QUEIMA_A_MAIS = 0.45;
+/** Quanto a vela queima por segundo na primeira porta; cada porta queima bem mais depressa. */
+export const QUEIMA = 3.5;
+export const QUEIMA_A_MAIS = 0.9;
 export const ERRO = 50; // 2 erradas apagam a vela: tocar em tudo não passa
 export const ABRINDO = 1.3; // segundos da porta abrindo
 
 export const queimaDa = (porta: number) => QUEIMA + porta * QUEIMA_A_MAIS;
+/** O nível de cada porta: 1-2 diretas, 3-4 com uma quase, 5-6 de lado. */
+export const nivelDa = (porta: number): 0 | 1 | 2 => (porta < 2 ? 0 : porta < 4 ? 1 : 2);
+/** Cadeados e cartas de cada nível. */
+export const FORMA: Record<0 | 1 | 2, { cadeados: number; cartas: number }> = {
+  0: { cadeados: 2, cartas: 6 },
+  1: { cadeados: 3, cartas: 6 },
+  2: { cadeados: 4, cartas: 8 },
+};
 
 /** Aleatório com semente (a mesma semente dá as mesmas portas: dá para testar). */
 export function sorteio(semente: number) {
@@ -113,11 +157,13 @@ function embaralhar<T>(xs: T[], rnd: () => number): T[] {
   return a;
 }
 
-/** Uma porta do enigma: 2 ou 3 certas (do monte dele) e o resto de erradas, tudo embaralhado. */
+/** Uma porta do enigma: os cadeados do nível (do monte de certas), as que quase servem e o resto de erradas, tudo embaralhado. */
 export function montarPorta(e: Enigma, rnd: () => number): Porta {
-  const n = Math.min(e.certas.length, rnd() < 0.5 ? 2 : 3);
+  const forma = FORMA[e.nivel];
+  const n = Math.min(e.certas.length, forma.cadeados);
   const certas = embaralhar(e.certas, rnd).slice(0, n).map(([icone, nome]) => ({ icone, nome, certa: true }));
-  const erradas = embaralhar(e.erradas, rnd).slice(0, 6 - n).map(([icone, nome]) => ({ icone, nome, certa: false }));
+  const quase = (e.quase ?? []).slice(0, forma.cartas - n);
+  const erradas = [...quase, ...embaralhar(e.erradas, rnd)].slice(0, forma.cartas - n).map(([icone, nome]) => ({ icone, nome, certa: false }));
   return { enigma: e.enigma, cartas: embaralhar([...certas, ...erradas], rnd) };
 }
 
@@ -137,11 +183,14 @@ export interface Jogo {
 
 export function novoJogo(semente = Math.random() * 1e9): Jogo {
   const rnd = sorteio(semente);
-  const enigmas = embaralhar(
-    ENIGMAS.map((_, i) => i),
-    rnd,
-  ).slice(0, NUM_PORTAS);
-  return { t: 0, enigmas, portas: enigmas.map((i) => montarPorta(ENIGMAS[i]!, rnd)), porta: 0, vela: VELA, viradas: [], abrindo: 0, avisos: [], fim: null };
+  // duas portas de cada nível, sorteadas do monte daquele nível
+  const enigmas = ([0, 1, 2] as const).flatMap((nv) =>
+    embaralhar(
+      ENIGMAS.map((e, i) => (e.nivel === nv ? i : -1)).filter((i) => i >= 0),
+      rnd,
+    ).slice(0, 2),
+  );
+  return { t: 0, enigmas, portas: enigmas.map((i) => montarPorta(ENIGMAS[i]!, rnd)), porta: 4, vela: VELA, viradas: [], abrindo: 0, avisos: [], fim: null };
 }
 
 export const portaDe = (j: Jogo) => j.portas[j.porta]!;

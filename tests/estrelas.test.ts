@@ -102,4 +102,22 @@ describe('Rota de Óstia', () => {
     expect(dif(170, -170)).toBe(-20);
     expect(dif(-170, 170)).toBe(20);
   });
+
+  it('um piloto de verdade (lembra a estrela com erro de uns 4 graus, vê as rochas 0,5 s atrasado) chega quase sempre', () => {
+    let chegou = 0;
+    for (let s = 1; s <= 20; s++) {
+      let rnd = s * 7907;
+      const r = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+      const erro: number[] = [0, 1, 2, 3].map(() => (r() * 2 - 1) * 4);
+      const hist: Jogo[] = [];
+      const { j } = viagem(s, (j) => {
+        hist.push(j);
+        const visto = hist.length > 30 ? hist[hist.length - 31]! : hist[0]!;
+        const quero = visto.trecho === j.trecho ? rumoSeguro({ ...j, p: visto.p, rochasFeitas: j.rochasFeitas }, 4) : alvo(j).az;
+        return virarPara(j, quero + erro[j.trecho]!);
+      });
+      if (j.fim === 'chegou') chegou++;
+    }
+    expect(chegou).toBeGreaterThanOrEqual(16);
+  });
 });

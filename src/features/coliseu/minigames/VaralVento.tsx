@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
-import { AVISO, PAUSA_TELHADO, QUEDA, VIDAS, ZONA_GATO, bandeira, cordaAtual, gato, novoJogo, panoEm, passo, ventoEm, type Corda, type Jogo, type Pano } from '@/game/historia/minigames/varal';
+import { AVISO, FORTE, PAUSA_TELHADO, QUEDA, VIDAS, ZONA_GATO, bandeira, cordaAtual, gato, novoJogo, panoEm, passo, ventoEm, type Corda, type Jogo, type Pano } from '@/game/historia/minigames/varal';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -173,13 +173,13 @@ function Bandeira({ x, j }: { x: number; j: Jogo }) {
     for (let r = 0; r < 14; r++) out.push(<rect key={r} x={x + 2 + (r > 9 ? 1 : 0)} y={topo + 1 + r} width={4 - (r > 11 ? 1 : 0)} height={1} fill={r % 4 < 2 ? '#c83a3a' : '#a82a2a'} />);
   } else {
     // três tamanhos: fraca, forte e muito forte (a de duas pontas)
-    const comp = b.forca < 2.6 ? 12 : b.forca < 3.4 ? 18 : 24;
+    const comp = b.forca < 1.0 ? 12 : b.forca < FORTE ? 18 : 26;
     const bate = 14 + b.forca * 4;
     for (let c = 0; c < comp; c++) {
       const onda = Math.round(Math.sin(j.t * bate - c * 0.6) * (0.4 + c / comp) * 2);
       const xx = b.lado > 0 ? x + 2 + c : x - 1 - c;
       const cor = c % 6 < 3 ? '#ff5a3a' : '#c82a2a';
-      if (b.forca >= 3.4 && c > comp - 6) {
+      if (b.forca >= FORTE && c > comp - 7) {
         out.push(<rect key={c} x={xx} y={topo + 1 + onda} width={1} height={2} fill={cor} />);
         out.push(<rect key={`p${c}`} x={xx} y={topo + 5 + onda} width={1} height={2} fill={cor} />);
       } else out.push(<rect key={c} x={xx} y={topo + 1 + onda} width={1} height={6} fill={cor} />);
@@ -226,7 +226,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
   const jogoRef = useRef(jogo);
   const teclas = useRef({ esq: false, dir: false, andar: false });
   const toqueEnt = useRef({ lado: 0 as -1 | 0 | 1, andar: false });
-  const causa = useRef<'vento' | 'lencol' | 'gato' | 'balanco'>('vento');
+  const causa = useRef<'vento' | 'forte' | 'lencol' | 'gato' | 'balanco'>('vento');
   const camRef = useRef<number | null>(null);
   const pausado = usePausado();
   const [caixa, ar] = useTamanho();
@@ -286,7 +286,8 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
         if (av.tipo === 'bote') tocar('espadas');
         if (av.tipo === 'caiu') {
           tocar('dano');
-          causa.current = novo.caindo?.porGato ? 'gato' : panoEm(cordaAtual(velho), velho.x) ? 'lencol' : Math.abs(ventoEm(velho.rajadas, velho.tc)) > 0.4 ? 'vento' : 'balanco';
+          const v = Math.abs(ventoEm(velho.rajadas, velho.tc));
+          causa.current = novo.caindo?.porGato ? 'gato' : panoEm(cordaAtual(velho), velho.x) && velho.andando ? 'lencol' : v >= FORTE * 0.8 && velho.andando ? 'forte' : v > 0.4 ? 'vento' : 'balanco';
         }
       }
       jogoRef.current = novo;
@@ -324,6 +325,8 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
   const band = j.noTelhado > 0 || j.caindo ? null : bandeira(j);
   const aviso = band && band.falta > 0 ? 1 - band.falta / AVISO : 0;
   const g = c.gato ? gato(j) : null;
+  // a rajada forte vindo: o botão de andar fica vermelho (pare!)
+  const forteVindo = !!band && band.forca >= FORTE;
   const ultimoTeto = ini[j.cordas.length - 1]! + j.cordas[j.cordas.length - 1]!.L * U;
   const fimJogo = etapa === 'venceu';
   const naCorda = !noTeto && !j.caindo;
@@ -454,6 +457,8 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
                     <rect key={k} x={hx - 22 + k * 4} y={hy - 70} width={4} height={3} fill={k === 0 || k === 10 ? '#c83a2a' : k === 1 || k === 9 ? '#c8883a' : '#3a8a4a'} />
                   ))}
                   <rect x={hx - 23} y={hy - 71} width={46} height={1} fill="#000" opacity={0.6} />
+                  {/* para onde o corpo está inclinado (amarelo) e quanto ele pende (branco) */}
+                  <rect x={Math.round(hx + j.pose * 21) - 2} y={hy - 66} width={4} height={2} fill="#f2c14e" />
                   <rect x={Math.round(hx + Math.max(-1, Math.min(1, j.th)) * 21) - 1} y={hy - 73} width={2} height={7} fill="#ffffff" />
                 </g>
               )}
@@ -469,8 +474,8 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
             {fimJogo && <VitoriaTreino titulo="OUTRO LADO!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
-                titulo={causa.current === 'gato' ? 'O BOTE DO GATO' : 'CAIU DO VARAL'}
-                linha={causa.current === 'gato' ? 'SAIA DA PONTA ANTES DO BOTE.' : causa.current === 'lencol' ? 'ATRAVESSE O LENÇOL ENTRE AS RAJADAS.' : causa.current === 'balanco' ? 'PENDEU? INCLINE PARA O OUTRO LADO.' : 'PENDA CONTRA O VENTO ANTES DE ELE CHEGAR.'}
+                titulo={causa.current === 'gato' ? 'O BOTE DO GATO' : causa.current === 'forte' ? 'A RAJADA FORTE' : 'CAIU DO VARAL'}
+                linha={causa.current === 'gato' ? 'SAIA DA PONTA ANTES DO BOTE.' : causa.current === 'lencol' ? 'ATRAVESSE O LENÇOL ENTRE AS RAJADAS.' : causa.current === 'balanco' ? 'PENDEU? INCLINE PARA O OUTRO LADO.' : causa.current === 'forte' ? 'BANDEIRA COMPRIDA: PARE E INCLINE.' : 'INCLINE CONTRA O VENTO ANTES DE ELE CHEGAR.'}
                 desenho={<DicaVaral causa={causa.current} />}
                 onDeNovo={() => {
                   const nj = novoJogo();
@@ -494,10 +499,10 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
             aria="Andar"
             onDown={() => (toqueEnt.current.andar = true)}
             onUp={() => (toqueEnt.current.andar = false)}
-            className="controle-toque flex select-none items-center justify-center gap-2 rounded-lg border-2 border-[#f2c14e] bg-black/55 px-5 font-pixel text-xs text-[#f2c14e]"
+            className={`controle-toque flex select-none items-center justify-center gap-2 rounded-lg border-2 bg-black/55 px-5 font-pixel text-xs ${forteVindo ? 'border-[#ff5a4a] text-[#ff5a4a]' : 'border-[#f2c14e] text-[#f2c14e]'}`}
             style={{ touchAction: 'none', minHeight: '4.5rem', minWidth: '8rem' }}
           >
-            <Icone nome="dir" className="w-5" /> ANDAR
+            <Icone nome={forteVindo ? 'proibido' : 'dir'} className="w-5" /> ANDAR
           </BotaoSegurar>
         </div>
       )}
@@ -507,7 +512,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
 }
 
 /** O desenho da dica na derrota. */
-function DicaVaral({ causa }: { causa: 'vento' | 'lencol' | 'gato' | 'balanco' }) {
+function DicaVaral({ causa }: { causa: 'vento' | 'forte' | 'lencol' | 'gato' | 'balanco' }) {
   if (causa === 'balanco')
     return (
       <svg viewBox="0 0 70 44" className="h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>

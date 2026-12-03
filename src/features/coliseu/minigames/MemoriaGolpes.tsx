@@ -278,7 +278,7 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             <div className="pointer-events-none absolute left-1/2 top-[12%] flex -translate-x-1/2 flex-col items-center gap-1 border-[3px] border-[#6a5a48] bg-[#140e0a] px-2 py-1.5 sm:px-3 sm:py-2">
               <div className="flex items-center justify-center gap-1 sm:gap-2">
                 {/* quem está jogando: o olho (olhe o Brutus) ou o resultado */}
-                <span className="mr-1 flex w-6 items-center justify-center sm:w-9" aria-label={errei ? 'Errou' : j.etapa === 'certo' ? 'Certo' : vez ? 'Sua vez' : 'Olhe o Brutus'}>
+                <span className="mr-1 flex w-6 items-center justify-center sm:w-9 lg:w-12" aria-label={errei ? 'Errou' : j.etapa === 'certo' ? 'Certo' : vez ? 'Sua vez' : 'Olhe o Brutus'}>
                   {errei ? (
                     <Icone nome="xis" className="w-[85%]" />
                   ) : j.etapa === 'certo' ? (
@@ -289,12 +289,12 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     <Icone nome="olho" className="w-full" />
                   )}
                 </span>
-                {reverso && <Icone nome="voltar" className="w-6 sm:w-9" />}
+                {reverso && <Icone nome="voltar" className="w-6 sm:w-9 lg:w-12" />}
                 <div className={`flex items-center gap-1 sm:gap-2 ${reverso ? 'flex-row-reverse' : ''}`}>
                   {casas.map((c, k) => (
                     <span
                       key={k}
-                      className="flex aspect-square w-7 items-center justify-center border-[3px] sm:w-10"
+                      className="flex aspect-square w-7 items-center justify-center border-[3px] sm:w-10 lg:w-14"
                       style={{
                         borderColor: c.g ? COR[c.g] : j.etapa === 'mostra' ? '#f4e2b4' : '#8a7a62',
                         background: c.g ? `${COR[c.g]}66` : j.etapa === 'mostra' ? '#f4e2b433' : '#000',

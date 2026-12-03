@@ -8,6 +8,8 @@ type Escolha = (j: Jogo, perto: Vindo, depois: Vindo | undefined) => Quem;
 const adiante: Escolha = (j, v, d) => DONOS[v.tipo].find((q) => d && sabe(q, d.tipo)) ?? DONOS[v.tipo][0]!;
 /** Só olha a mais perto: chama o "de sempre" dela. */
 const deSempre: Escolha = (_j, v) => DONO[v.tipo];
+/** Só olha a mais perto e chama sempre o outro (o segundo que sabe). */
+const oOutro: Escolha = (_j, v) => DONOS[v.tipo][DONOS[v.tipo].length - 1]!;
 
 /**
  * Um jogador: troca `atraso` s (mais um erro de até `erro` s) depois que a coisa anterior passou, para quem
@@ -57,9 +59,9 @@ describe('O Túnel das Três Trancas', () => {
   });
 
   it('quem só troca para o dono da coisa mais perto perde (as armadilhas do Brutus)', () => {
-    for (const atraso of [0.25, 0.35]) {
+    for (const [escolha, atraso] of [[deSempre, 0.25], [deSempre, 0.35], [oOutro, 0.3]] as const) {
       let ganhou = 0;
-      for (let s = 1; s <= 40; s++) if (rodar(deSempre, s, { atraso }).fim === 'ganhou') ganhou++;
+      for (let s = 1; s <= 40; s++) if (rodar(escolha, s, { atraso }).fim === 'ganhou') ganhou++;
       expect(ganhou).toBeLessThanOrEqual(8);
     }
   });

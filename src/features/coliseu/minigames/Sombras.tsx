@@ -26,6 +26,7 @@ import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
 import { Joystick } from '@/ui/Joystick';
 import { BotaoSegurar } from './Controles';
+import { BrilhoPx } from './PixelTreino';
 
 /**
  * SOMBRAS (refeito em 03/12/2026): passar sem ser visto, numa fase de lado que anda com a câmera.
@@ -81,22 +82,67 @@ function Piado() {
   );
 }
 
-/** O desenho da dica da derrota: quem pegou e o que fazer. */
-function DicaPego({ por, heroi }: { por: PegoPor; heroi: Falante }) {
-  const ic = (nome: Parameters<typeof Icone>[0]['nome']) => (
-    <span className="block w-10 sm:w-12">
+/** O desenho da dica da derrota: quem pegou e o que fazer (cresce com a tela: `tam` px por figura). */
+function DicaPego({ por, heroi, variante, tam }: { por: PegoPor; heroi: Falante; variante: Variante; tam: number }) {
+  const ic = (nome: Parameters<typeof Icone>[0]['nome'], f = 1) => (
+    <span className="block" style={{ width: tam * 0.8 * f }}>
       <Icone nome={nome} className="w-full" />
     </span>
   );
-  const quem = (
-    <span className="block w-10 sm:w-12">
+  const quem = (escuro = false) => (
+    <span className="block" style={{ width: tam, filter: escuro ? 'brightness(0.35) saturate(0.5)' : undefined }}>
       <Retrato quem={heroi} />
     </span>
   );
-  if (por === 'sentinela') return <div className="flex items-end gap-3">{ic('ave')}{quem}<span className="block w-10 opacity-70 sm:w-12"><Retrato quem="marinheiro" espelhar /></span></div>;
-  if (por === 'caiu') return <div className="flex items-end gap-3">{quem}{ic('pular')}<span className="block h-6 w-12 bg-[#03040a]" /></div>;
-  if (por === 'cacador') return <div className="flex items-end gap-3"><span className="block w-10 sm:w-12"><Retrato quem="lumen" /></span>{ic('lanterna')}{quem}</div>;
-  return <div className="flex items-end gap-3">{ic(por === 'farol' ? 'torre' : 'lanterna')}{quem}{ic('caixote')}</div>;
+  const nicho = (dentro: boolean) => (
+    <span className="relative block" style={{ width: tam * 1.1 }}>
+      <Nicho />
+      {dentro && <span className="absolute bottom-0 left-[8%] block w-[84%]">{quem(true)}</span>}
+    </span>
+  );
+  const guarda = (cego = false) => (
+    <span className="relative block" style={{ width: tam, filter: cego ? 'brightness(0.6)' : undefined }}>
+      <Retrato quem={GUARDA[variante]} espelhar />
+      <span className="absolute block w-[34%]" style={{ top: cego ? '4%' : '38%', left: '-14%' }}>
+        <Icone nome="lanterna" className="w-full" />
+      </span>
+    </span>
+  );
+  if (variante === 'catacumbas') {
+    // o vigia: passe quando ele vira a lanterna para o túnel do lado
+    if (por === 'sentinela') return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{guarda(true)}{quem()}{ic('dir', 0.6)}</div>;
+    // a patrulha: espere no nicho a luz passar
+    return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{guarda()}{ic('esq', 0.6)}{nicho(true)}</div>;
+  }
+  if (por === 'sentinela') return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{ic('ave')}{quem()}<span className="block opacity-70" style={{ width: tam }}><Retrato quem="marinheiro" espelhar /></span></div>;
+  if (por === 'caiu') return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{quem()}{ic('pular')}<span className="block bg-[#03040a]" style={{ width: tam, height: tam * 0.5 }} /></div>;
+  if (por === 'cacador') return <div className="flex items-end" style={{ gap: tam * 0.25 }}><span className="block" style={{ width: tam }}><Retrato quem="lumen" /></span>{ic('lanterna')}{quem()}</div>;
+  return <div className="flex items-end" style={{ gap: tam * 0.25 }}>{ic(por === 'farol' ? 'torre' : 'lanterna')}{quem()}{ic('caixote')}</div>;
+}
+
+/** O que a tela de derrota diz nas catacumbas (lá a "sentinela" é o vigia que vira). */
+const PEGO_CATACUMBAS: Partial<Record<PegoPor, { titulo: string; dica: string }>> = {
+  sentinela: { titulo: 'O VIGIA TE VIU!', dica: 'Passe quando ele virar a lanterna para o lado.' },
+  patrulha: { titulo: 'A PATRULHA TE VIU!', dica: 'Espere no nicho a luz passar.' },
+};
+
+/** Um cone de luz em degraus de pixel (sem borda lisa): do guarda (x0) até x1, abrindo para baixo. */
+function ConePx({ x0, x1, yTop0, yTop1, yBot0, yBot1, ps, cor, forte }: { x0: number; x1: number; yTop0: number; yTop1: number; yBot0: number; yBot1: number; ps: number; cor: string; forte: string }) {
+  const n = Math.max(1, Math.round(Math.abs(x1 - x0) / (ps * 2)));
+  const passo = (x1 - x0) / n;
+  const q = (v: number) => Math.round(v / ps) * ps;
+  return (
+    <>
+      {Array.from({ length: n }, (_, k) => {
+        const f = (k + 0.5) / n;
+        const xa = q(x0 + passo * k);
+        const xb = q(x0 + passo * (k + 1));
+        const top = q(yTop0 + (yTop1 - yTop0) * f);
+        const bot = q(yBot0 + (yBot1 - yBot0) * f);
+        return <rect key={k} x={Math.min(xa, xb)} y={top} width={Math.abs(xb - xa)} height={Math.max(ps, bot - top)} fill={k < n * 0.45 ? forte : cor} />;
+      })}
+    </>
+  );
 }
 
 /** Qual jeito usar, pelo lugar e por quem vigia. */
@@ -205,6 +251,28 @@ function DesenhoEsconderijo({ e }: { e: Esconderijo }) {
 }
 /** A altura de cada esconderijo, em unidades do chão. */
 const ALTURA: Record<Esconderijo['tipo'], number> = { caixote: 1.25, barril: 1.4, chamine: 2.6, nicho: 2.5 };
+
+/** TENTAR DE NOVO: com o foco, mas ignora o clique dos primeiros 400 ms e o soltar da tecla que já
+ *  estava presa quando perdeu (o espaço segurado, ao soltar, "clicaria" o botão com foco). */
+function BotaoDeNovo({ onClick, rotulo }: { onClick: () => void; rotulo: string }) {
+  const t0 = useRef(performance.now());
+  const presa = useRef(false);
+  return (
+    <button
+      type="button"
+      autoFocus
+      onKeyDown={(ev) => (presa.current = ev.repeat)}
+      onClick={(ev) => {
+        if (performance.now() - t0.current < 400) return;
+        if (ev.detail === 0 && presa.current) return;
+        onClick();
+      }}
+      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:text-[13px]"
+    >
+      {rotulo}
+    </button>
+  );
+}
 
 export function Sombras({
   lugar,
@@ -367,6 +435,7 @@ export function Sombras({
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{TITULO[variante]}</p>
         <span className="flex shrink-0 items-center gap-2">
@@ -385,14 +454,15 @@ export function Sombras({
           </span>
         </span>
       </div>
-      <Palco lugar={lugar} className={visto ? 'tremer-forte' : ''}>
+      )}
+      <Palco lugar={lugar} className={visto && etapa === 'jogo' ? 'tremer-forte' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {etapa !== 'antes' && etapa !== 'fim' && (
           <div ref={palcoRef} className="absolute inset-0 z-[5] overflow-hidden">
             {/* a noite em cima do cenário */}
             <div
               className="pointer-events-none absolute inset-0"
-              style={{ background: variante === 'porto' ? 'linear-gradient(#060a1ee6, #0a1430cc 60%, #050814ee)' : variante === 'catacumbas' ? 'linear-gradient(#050403f0, #0e0b09e6)' : 'linear-gradient(#05081899, #0a0c1c88)' }}
+              style={{ background: variante === 'porto' ? '#070c22e0' : variante === 'catacumbas' ? '#080605f0' : '#070a1a90' }}
               aria-hidden
             />
             {/* a lua (porto e telhados) e o farol lá no fundo */}
@@ -485,7 +555,7 @@ export function Sombras({
                 style={{ left: xs(e.x), bottom: `${100 - chao}%`, width: larg(e.w), height: alto(ALTURA[e.tipo]), translate: '-50% 0', zIndex: e.tipo === 'nicho' ? 2 : jogo.escondido && aqui === e ? 12 : 6 }}
                 aria-hidden
               >
-                {e.tipo === 'chamine' && <span className="absolute -bottom-[2%] left-[40%] block h-[10%] w-[220%] bg-black/55" style={{ clipPath: 'polygon(0 0, 100% 30%, 100% 100%, 0 100%)' }} />}
+                {e.tipo === 'chamine' && <span className="absolute -bottom-[2%] left-[40%] block h-[8%] w-[220%] bg-black/55" />}
                 <div className="absolute inset-x-0 bottom-0 flex h-full items-end">
                   <DesenhoEsconderijo e={e} />
                 </div>
@@ -502,7 +572,18 @@ export function Sombras({
               const topoY = variante === 'porto' ? tela.h * ((chao - 20) / 100) - tela.w * 0.04 * 2.5 : tela.h * 0.2;
               return (
                 <svg key={`facho-${k}`} className="pointer-events-none absolute inset-0 z-[8] h-full w-full" shapeRendering="crispEdges" aria-hidden>
-                  <polygon points={`${topoX - 4},${topoY} ${topoX + 4},${topoY} ${cx + meia},${chaoPx} ${cx - meia},${chaoPx}`} fill={variante === 'porto' ? 'rgba(255,244,190,0.22)' : 'rgba(255,190,90,0.22)'} />
+                  {Array.from({ length: 12 }, (_, b) => {
+                    // o facho em 12 degraus retos, do farol até o chão
+                    const ps = Math.max(2, Math.round(u / 10));
+                    const q = (v: number) => Math.round(v / ps) * ps;
+                    const fa = b / 12;
+                    const fb = (b + 1) / 12;
+                    const ya = q(topoY + (chaoPx - topoY) * fa);
+                    const yb = q(topoY + (chaoPx - topoY) * fb);
+                    const meio = topoX + (cx - topoX) * ((fa + fb) / 2);
+                    const lw = q(8 + (meia * 2 - 8) * ((fa + fb) / 2));
+                    return <rect key={b} x={q(meio - lw / 2)} y={ya} width={lw} height={Math.max(ps, yb - ya)} fill={variante === 'porto' ? 'rgba(255,244,190,0.22)' : 'rgba(255,190,90,0.22)'} />;
+                  })}
                   <rect x={cx - meia} y={chaoPx - u * 0.14} width={meia * 2} height={u * 0.28} fill={variante === 'porto' ? 'rgba(255,248,210,0.55)' : 'rgba(255,200,110,0.5)'} />
                 </svg>
               );
@@ -522,17 +603,32 @@ export function Sombras({
               return (
                 <div key={`pat-${k}`}>
                   {!apagada && (
-                    <svg className="pointer-events-none absolute inset-0 z-[7] h-full w-full" shapeRendering="crispEdges" aria-hidden>
-                      <polygon points={`${gx + d * u * 0.3},${alturaLuz} ${fimX},${chaoPx - u * 1.6} ${fimX},${chaoPx} ${gx + d * u * 0.3},${chaoPx - u * 0.4}`} fill={sentinela ? 'rgba(255,190,90,0.3)' : 'rgba(255,214,110,0.24)'} />
+                    <svg className={`pointer-events-none absolute inset-0 z-[7] h-full w-full ${g.volta ? 'piscar' : ''}`} shapeRendering="crispEdges" aria-hidden>
+                      <ConePx
+                        x0={gx + d * u * 0.3}
+                        x1={fimX}
+                        yTop0={alturaLuz}
+                        yTop1={chaoPx - u * 1.6}
+                        yBot0={chaoPx - u * 0.4}
+                        yBot1={chaoPx}
+                        ps={Math.max(2, Math.round(u / 10))}
+                        cor={sentinela ? 'rgba(255,190,90,0.26)' : 'rgba(255,214,110,0.2)'}
+                        forte={sentinela ? 'rgba(255,200,100,0.36)' : 'rgba(255,220,120,0.3)'}
+                      />
                     </svg>
                   )}
                   {/* o vigia que vira: a luz sobe para o túnel do lado (e o corredor fica escuro) */}
+                  {g.volta && (
+                    <svg className="piscar pointer-events-none absolute inset-0 z-[7] h-full w-full" shapeRendering="crispEdges" aria-hidden>
+                      <ConePx x0={gx - u * 0.3} x1={gx - p.alcance * u} yTop0={chaoPx - u * 0.9} yTop1={chaoPx - u * 1.6} yBot0={chaoPx - u * 0.4} yBot1={chaoPx} ps={Math.max(2, Math.round(u / 10))} cor="rgba(255,120,80,0.14)" forte="rgba(255,120,80,0.2)" />
+                    </svg>
+                  )}
                   {g.cego && <span className="pointer-events-none absolute z-[7] block bg-[#ffd66e]/25" style={{ left: `calc(${xs(g.x)} - ${u * 0.25}px)`, width: u * 0.5, top: '16%', bottom: `${100 - chao + ((u * 1.2) / tela.h) * 100}%` }} aria-hidden />}
                   <div className="pointer-events-none absolute z-[9]" style={{ left: xs(g.x), bottom: `${100 - chao}%`, width: larg(1.15), translate: '-50% 0', filter: g.cego ? 'brightness(0.6)' : undefined }}>
                     <div className={g.parado ? 'respirar' : 'andar'}>
                       <Retrato quem={GUARDA[variante]} espelhar={d < 0} />
                     </div>
-                    <span className="absolute block w-[34%]" style={{ top: g.cego ? '6%' : '38%', [d > 0 ? 'right' : 'left']: '-14%' } as CSSProperties}>
+                    <span className={`absolute block w-[34%] ${g.volta ? 'tremer' : ''}`} style={{ top: g.cego ? '6%' : '38%', [d > 0 ? 'right' : 'left']: '-14%' } as CSSProperties}>
                       <Icone nome="lanterna" className="w-full" />
                     </span>
                   </div>
@@ -586,7 +682,7 @@ export function Sombras({
                 width: larg(1.15),
                 translate: '-50% 0',
                 filter: jogo.escondido ? 'brightness(0.35) saturate(0.5)' : undefined,
-                opacity: jogo.t < jogo.imuneAte && Math.floor(jogo.t * 8) % 2 ? 0.4 : 1,
+                opacity: jogo.seguro && jogo.pegoPor && !jogo.escondido && Math.floor(jogo.t * 6) % 2 ? 0.45 : 1,
               }}
             >
               <div className={jogo.escondido ? 'origin-bottom scale-y-[0.82]' : andando ? 'andar' : 'respirar'}>
@@ -619,31 +715,36 @@ export function Sombras({
             )}
 
             {etapa === 'venceu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/40" aria-live="polite">
-                <span className="respirar block w-20 sm:w-28">
-                  <Icone nome="check" className="w-full" />
-                </span>
-                <p className="font-pixel text-sm text-[#7aff8a] sm:text-lg">PASSOU SEM SER VISTO!</p>
+              <div className="pointer-events-none absolute inset-x-0 top-[14%] z-[40] flex flex-col items-center" aria-live="polite">
+                {[
+                  [12, 4, 0],
+                  [86, 0, 1],
+                  [24, 120, 2],
+                  [76, 110, 3],
+                ].map(([x, y, k]) => (
+                  <span key={k} className="surgir absolute block w-[3.5%] min-w-4" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${k! * 110}ms` }}>
+                    <BrilhoPx cor={k! % 2 ? '#ffffff' : '#ffd66e'} className="pulos-vitoria w-full" />
+                  </span>
+                ))}
+                <p className="surgir rounded bg-black/75 px-4 py-2 font-pixel text-base text-[#ffd66e] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                  NINGUÉM VIU!
+                </p>
               </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#07060a] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff5a5a]">{PEGO[jogo.pegoPor ?? 'patrulha'].titulo}</p>
-                <DicaPego por={jogo.pegoPor ?? 'patrulha'} heroi={heroi} />
-                <p className="max-w-sm text-xs text-white/80 sm:text-sm">{PEGO[jogo.pegoPor ?? 'patrulha'].dica}</p>
-                <button
-                  type="button"
-                  autoFocus
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3cqh] bg-[#07060a] p-3 text-center" style={{ containerType: 'size' }}>
+                <p className="font-pixel text-sm text-[#ff5a5a] sm:text-xl">{((variante === 'catacumbas' ? PEGO_CATACUMBAS[jogo.pegoPor ?? 'patrulha'] : undefined) ?? PEGO[jogo.pegoPor ?? 'patrulha']).titulo}</p>
+                <DicaPego por={jogo.pegoPor ?? 'patrulha'} heroi={heroi} variante={variante} tam={Math.max(40, tela.h * 0.2)} />
+                <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-[13px]">{((variante === 'catacumbas' ? PEGO_CATACUMBAS[jogo.pegoPor ?? 'patrulha'] : undefined) ?? PEGO[jogo.pegoPor ?? 'patrulha']).dica}</p>
+                <BotaoDeNovo
+                  rotulo={`TENTAR O TRECHO ${jogo.trecho + 1} DE NOVO`}
                   onClick={() => {
                     const nova = montarFase(variante);
                     setFase(nova);
                     setJogo(novoJogo(nova, jogo.trecho, jogo.vistos));
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR O TRECHO {jogo.trecho + 1} DE NOVO
-                </button>
+                />
               </div>
             )}
           </div>

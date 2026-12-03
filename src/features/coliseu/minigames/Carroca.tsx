@@ -592,7 +592,7 @@ function DicaDesenhada({ causa }: { causa: Causa }) {
             </div>
           </div>
         )}
-        <div className="w-[45%]">
+        <div className="w-[55%]">
           <Parelha j={{ ...novoJogo(1), vel: 7, t: 0.2 }} empina={0} desce={false} />
         </div>
         <SetaPx lado={1} cor="#ff7a6a" className="mb-[4%] w-[7%]" />
@@ -638,7 +638,7 @@ function DicaDesenhada({ causa }: { causa: Causa }) {
 }
 
 const LINHA: Record<Causa, string> = {
-  longe: 'Fique na faixa da carroça para agarrar o varal.',
+  longe: 'Pegue a carroça na faixa dela.',
   bateu: 'Desvie das barracas e dos cestos.',
   tranco: 'Cavalo empinou: incline contra a seta vermelha.',
   equilibrio: 'Incline contra o puxão: ponteiro no verde.',
@@ -647,7 +647,7 @@ const LINHA: Record<Causa, string> = {
 
 export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; antes?: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'parou'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); const w = window as unknown as { __teste?: number }; return w.__teste === 2 ? { ...n, carrocaY: 150 } : w.__teste ? { ...n, parte: 'segurar', carrocaY: 70, tSegurar: 0, y: 68 } : n; }); // TEMP
+  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); const w = window as unknown as { __teste?: number }; return w.__teste === 3 ? { ...n, parte: 'segurar', carrocaY: 70, tSegurar: 0, y: 68, vel: 0.4, rua: { ...n.rua, puxa: [0, 1, 0, 0, 1, 0], trancos: [] } } : w.__teste === 2 ? { ...n, carrocaY: 150 } : w.__teste ? { ...n, parte: 'segurar', carrocaY: 70, tSegurar: 0, y: 68 } : n; }); // TEMP
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();

@@ -53,7 +53,7 @@ export interface Trecho {
   corrente: number; // graus por segundo que a proa escorrega sozinha
 }
 
-export const NUM_TRECHOS = 5;
+export const NUM_TRECHOS = 4;
 export const COMPRIMENTO = 34;
 export const FOV = 50; // metade da visão (graus para cada lado)
 export const GIRO = 70; // graus por segundo no máximo
@@ -68,7 +68,7 @@ export const ROCHA_LARGURA = 10;
 export const VAO = 5.5;
 export const CASCO = 3;
 /** Segundos até o sol nascer (a viagem inteira). */
-export const NOITE = 112;
+export const NOITE = 86;
 /** Quanto a velocidade demora para mudar (por segundo): o navio é pesado. */
 export const INERCIA = 1.1;
 
@@ -95,8 +95,8 @@ export function novaRota(semente: number): Trecho[] {
     const estrela = opcoes[Math.floor(rnd() * opcoes.length)]!;
     usadas.add(estrela);
     ultimo = CEU[estrela]!.az;
-    // as rochas: 1, 2, 3, 3, 4 obstáculos; do 2o trecho em diante, "portas" (duas rochas e um vão)
-    const n = [1, 2, 3, 3, 4][k]!;
+    // as rochas: 1, 2, 3, 4 obstáculos; do 2o trecho em diante, "portas" (duas rochas e um vão)
+    const n = [1, 2, 3, 4][k]!;
     const rochas: Rocha[] = [];
     const ini = 9;
     const passo = (COMPRIMENTO - 3 - ini) / n;

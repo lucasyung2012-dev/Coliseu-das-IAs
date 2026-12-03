@@ -19,13 +19,12 @@ function esperto(pre = true) {
     const b = bandeira(j);
     if (b && b.falta < 0) fimUltima = j.tc + b.falta + b.dur;
     const pano = panoEm(c, j.x);
-    const mult = pano ? VELA : 1;
+    const mult = pano ? VELA : 1; // (só andando)
     // rajada forte chegando (ou soprando): para e firma os pés
     const parar = !!b && b.forca >= FORTE && b.falta < 0.5;
-    const firme = parar ? FIRME : 1;
     let alvo = -1.4 * j.th - 0.9 * j.w;
-    if (pre && b && b.falta < 0.4) alvo += -b.lado * Math.min(1, (b.forca * mult * firme) / INCLINA);
-    else if (!pre) alvo += (-ventoEm(j.rajadas, j.tc) * mult * firme) / INCLINA;
+    if (pre && b && b.falta < 0.4) alvo += -b.lado * Math.min(1, (b.forca * (parar ? FIRME : mult)) / INCLINA);
+    else if (!pre) alvo += (-ventoEm(j.rajadas, j.tc) * (parar ? FIRME : mult)) / INCLINA;
     alvo = Math.max(-1, Math.min(1, alvo));
     const lado = rumo(j.pose, alvo);
     let andar = Math.abs(j.th) < 0.5 && !parar;
@@ -107,7 +106,7 @@ describe('O Varal do Vento', () => {
     }
     expect(vidas).toBeGreaterThanOrEqual(12 * VIDAS - 2);
     expect(tempo / 12).toBeGreaterThan(35);
-    expect(tempo / 12).toBeLessThan(110);
+    expect(tempo / 12).toBeLessThan(100);
   });
 
   it('gente de verdade (meio segundo de atraso, às vezes mais) atravessa na maioria das noites', () => {
@@ -116,10 +115,14 @@ describe('O Varal do Vento', () => {
     expect(ganhou).toBeGreaterThanOrEqual(10);
   });
 
-  it('só reagir ao balanço (sem olhar a bandeira, sem esperar o lençol) cai', () => {
+  it('só reagir ao balanço (sem olhar a bandeira: anda na rajada forte, no lençol, no bote do gato) cai', () => {
     let perdeu = 0;
-    for (let s = 1; s <= 8; s++) if (rodar(s, reage).fim === 'perdeu') perdeu++;
-    expect(perdeu).toBeGreaterThanOrEqual(7);
+    for (let s = 1; s <= 12; s++) {
+      const j = rodar(s, reage);
+      if (j.fim === 'perdeu') perdeu++;
+      expect(j.vidas).toBeLessThanOrEqual(1);
+    }
+    expect(perdeu).toBeGreaterThanOrEqual(9);
   });
 
   it('só andar, sem inclinar: o vento derruba', () => {
