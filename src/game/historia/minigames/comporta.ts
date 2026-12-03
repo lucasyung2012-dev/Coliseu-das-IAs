@@ -1,60 +1,66 @@
 /**
- * A COMPORTA DO TUM (o hipogeu, perto do fim da História Única; novo em 03/12/2026).
- * O túnel está fechado por uma comporta de água. A manivela só gira no ritmo do TUM, o coração de
- * pedra gigante que bate lá no fundo. Cada TUM certo é uma volta da manivela: a comporta sobe.
- *  - TOQUE NO TUM. Antes de cada TUM de verdade, as veias da parede enchem de luz até o coração;
- *    o toque vale um pouquinho antes ou bem em cima da batida (depois, já passou).
- *  - O ECO: entre um TUM e outro, a câmara devolve um "tum" mais fraco, das pedras do lado (sem as
- *    veias acenderem). Girar no eco TRAVA a manivela: perde um coração e a comporta desce um pouco.
- *  - O TUM QUE FALTA: às vezes o coração segura a batida. As veias ficam apagadas (e o coração
- *    cinza): não gire.
- *  - O TROPEÇO: às vezes a batida atrasa. O coração treme vermelho antes, e as veias enchem mais
- *    devagar: espere.
- *  - Deixar passar TUM demais (4 seguidos) é a água vencer a comporta: perde um coração.
- * Três partes (um terço da comporta cada), cada vez mais rápidas e mais traiçoeiras. Perdeu, volta
- * para o começo da parte em que estava (a comporta não desce o que já subiu).
+ * A COMPORTA DO TUM (o hipogeu, perto do fim da História Única; novo em 03/12/2026, refeito na rodada 2).
+ * O túnel está fechado por uma comporta de água. A comporta sobe numa catraca: cada puxão na ALAVANCA
+ * bem no TUM (o coração de pedra gigante que bate lá no fundo) sobe um dente. Puxar fora do TUM, a
+ * lingueta escapa da catraca e a comporta desce.
+ *  - LEIA A LUZ. Antes de cada TUM, uma luz corre pelas veias da parede até o coração; o TUM é quando
+ *    ela CHEGA. Cada batida tem a sua velocidade (o coração não é um relógio): umas correm, outras se
+ *    arrastam. Quem só reage quando a luz começa erra; quem acompanha a luz chegando acerta.
+ *  - O toque vale um pouquinho antes ou bem em cima da chegada. Logo depois já passou: não conta (mas
+ *    também não escapa).
+ *  - O ECO: entre um TUM e outro, uma luz falsa corre por uma veia de lado até uma das pedras do eco,
+ *    que devolve um "tum" mais fraco. Puxar no eco: a lingueta escapa (perde um coração, a comporta desce).
+ *  - O TUM QUE FALTA: às vezes o coração segura a batida. As veias ficam apagadas e o coração cinza.
+ *  - O TROPEÇO: às vezes a luz PARA no meio do caminho (o coração treme vermelho) e depois segue.
+ *  - Cada TUM que passa sem puxão deixa a água subir um tanto no chão; 4 seguidos e a água passa por
+ *    cima (perde um coração). Um puxão certo escoa a água.
+ * Quatro partes (um quarto da comporta cada), cada vez mais traiçoeiras. Perdeu, volta para o começo
+ * da parte em que estava (a comporta não desce o que já subiu nas partes anteriores).
  * As batidas são sorteadas a cada tentativa (semente opcional para os testes).
  */
 
 export const VIDAS = 3;
-export const ANTES = 0.17; // o toque vale até este tanto antes do TUM
-export const DEPOIS = 0.12; // e até este tanto depois
-export const TRAVA = 0.6; // a manivela travada não gira
-export const PAUSA_FASE = 2.2; // a comporta sobe um terço (e o TUM dá um tempo)
+export const ANTES = 0.18; // o toque vale até este tanto antes do TUM
+export const DEPOIS = 0.13; // e até este tanto depois
+export const TARDE = 0.4; // puxar logo depois (já passou) não escapa: só não conta
+export const ESCAPA = 0.6; // a lingueta escapada não pega
+export const PAUSA_FASE = 2.2; // a comporta sobe um quarto (e o TUM dá um tempo)
 export const DEIXOU_MAX = 4;
-export const ENCHE = 0.7; // fração do intervalo em que as veias enchem antes do TUM
+export const PARADA_EM = 0.5; // onde a luz para no tropeço (fração do caminho)
 
 export interface Fase {
   meta: number;
-  ini: number; // intervalo no começo
-  fim: number; // intervalo no fim (acelera)
+  enche: [number, number]; // quanto a luz leva para chegar ao coração (s)
+  folga: [number, number]; // o descanso entre um TUM e a luz seguinte começar (s)
   eco: number;
   falta: number;
   tropeco: number;
 }
 export const FASES: Fase[] = [
-  { meta: 8, ini: 1.0, fim: 0.9, eco: 0.3, falta: 0, tropeco: 0 },
-  { meta: 10, ini: 0.86, fim: 0.72, eco: 0.4, falta: 0.18, tropeco: 0 },
-  { meta: 12, ini: 0.78, fim: 0.64, eco: 0.4, falta: 0.14, tropeco: 0.2 },
+  { meta: 9, enche: [0.6, 1.1], folga: [0.3, 0.5], eco: 0.3, falta: 0, tropeco: 0 },
+  { meta: 11, enche: [0.5, 1.05], folga: [0.22, 0.42], eco: 0.4, falta: 0.15, tropeco: 0 },
+  { meta: 12, enche: [0.48, 1.1], folga: [0.18, 0.36], eco: 0.4, falta: 0.12, tropeco: 0.2 },
+  { meta: 13, enche: [0.45, 1.1], folga: [0.15, 0.3], eco: 0.45, falta: 0.14, tropeco: 0.24 },
 ];
 
 export type TipoBatida = 'tum' | 'eco' | 'falta';
 export interface Batida {
-  t: number; // quando (no caso do tropeço, já atrasada)
+  t: number; // quando a luz chega (o TUM, o eco ou a vaga da falta)
   tipo: TipoBatida;
-  vaga: number; // o tempo "certo" da batida no compasso (sem o tropeço)
-  tropeco: boolean;
-  usada: boolean; // já girou nela
+  enche: number; // quanto tempo a luz corre até chegar (contando a parada do tropeço)
+  parada: number; // quanto a luz fica parada no meio (tropeço); 0 se não tropeça
+  lado: 0 | 1; // eco: qual pedra (0 esquerda, 1 direita)
+  usada: boolean; // já puxou nela
 }
-export type Aviso = 'tum' | 'eco' | 'girou' | 'travou' | 'deixou' | 'enchente' | 'fase' | 'acabou';
+export type Aviso = 'tum' | 'eco' | 'puxou' | 'tarde' | 'escapou' | 'deixou' | 'enchente' | 'fase' | 'acabou';
 export interface Jogo {
   t: number;
   fase: number;
-  progresso: number; // voltas certas nesta parte
+  progresso: number; // dentes certos nesta parte
   batidas: Batida[];
   vidas: number;
-  travadaAte: number;
-  deixou: number; // TUM seguidos sem girar
+  escapouAte: number;
+  deixou: number; // TUM seguidos sem puxar (a água no chão)
   pausaAte: number; // entre uma parte e outra
   semente: number;
   avisos: { tipo: Aviso; t: number }[];
@@ -75,26 +81,43 @@ function gerador(semente: number) {
   };
 }
 
-/** O compasso de uma parte, começando em t0. As 3 primeiras batidas de cada parte são sempre simples. */
+/**
+ * O compasso de uma parte, começando em t0. As 3 primeiras batidas de cada parte são sempre simples,
+ * e depois de um truque (falta ou tropeço) vem sempre um TUM simples.
+ */
 export function gerarBatidas(f: Fase, t0: number, semente: number): Batida[] {
   const r = gerador(semente);
+  const entre = ([a, b]: [number, number]) => a + (b - a) * r();
   const out: Batida[] = [];
   const n = f.meta * 3 + 8;
-  let t = t0;
+  let t = t0; // quando a luz anterior chegou
   let antesFoiTruque = false;
+  let ultEnche = 0;
+  let semFalta = 0;
+  let semTropeco = 0;
   for (let k = 0; k < n; k++) {
-    const iv = f.ini + (f.fim - f.ini) * Math.min(1, k / (f.meta * 1.6));
-    t += iv;
     const simples = k < 3 || antesFoiTruque;
     let tipo: TipoBatida = 'tum';
-    let tropeco = false;
-    if (!simples && r() < f.falta) tipo = 'falta';
-    else if (!simples && r() < f.tropeco) tropeco = true;
-    antesFoiTruque = tipo === 'falta' || tropeco;
-    const bt = tropeco ? t + iv * 0.4 : t;
-    out.push({ t: bt, tipo, vaga: t, tropeco, usada: false });
-    // o eco: no meio do caminho até a próxima (nunca logo depois de um tropeço)
-    if (k >= 2 && !tropeco && r() < f.eco) out.push({ t: t + iv * 0.5, tipo: 'eco', vaga: t + iv * 0.5, tropeco: false, usada: false });
+    let parada = 0;
+    // sorteados, mas sem passar muito tempo sem nenhum (cada parte mostra os seus truques)
+    if (!simples && (r() < f.falta || (f.falta > 0 && semFalta >= 7))) tipo = 'falta';
+    else if (!simples && (r() < f.tropeco || (f.tropeco > 0 && semTropeco >= 7))) parada = 0.3 + 0.15 * r();
+    semFalta = tipo === 'falta' ? 0 : semFalta + 1;
+    semTropeco = parada > 0 ? 0 : semTropeco + 1;
+    // a velocidade de cada luz: sorteada, mas nunca quase igual à anterior (para não virar relógio)
+    let enche = entre(f.enche);
+    if (k > 0 && Math.abs(enche - ultEnche) < 0.12) enche = enche + 0.2 > f.enche[1] ? enche - 0.2 : enche + 0.2;
+    enche = Math.max(f.enche[0], Math.min(f.enche[1], enche));
+    ultEnche = enche;
+    const folga = entre(f.folga);
+    // o eco: uma luz falsa no descanso, que chega antes de a luz de verdade começar
+    if (k >= 2 && tipo !== 'falta' && r() < f.eco && folga + enche > 0.75) {
+      const te = t + Math.max(0.32, (folga + enche) * (0.3 + 0.2 * r()));
+      if (te < t + folga + enche + parada - 0.35) out.push({ t: te, tipo: 'eco', enche: Math.min(0.55, te - t - 0.08), parada: 0, lado: r() < 0.5 ? 0 : 1, usada: false });
+    }
+    t = t + folga + enche + parada;
+    antesFoiTruque = tipo === 'falta' || parada > 0;
+    out.push({ t, tipo, enche: enche + parada, parada, lado: 0, usada: false });
   }
   return out.sort((a, b) => a.t - b.t);
 }
@@ -108,7 +131,7 @@ export function novoJogo(semente?: number, fase = 0): Jogo {
     progresso: 0,
     batidas: gerarBatidas(FASES[fase]!, 1.2, s2),
     vidas: VIDAS,
-    travadaAte: -1,
+    escapouAte: -1,
     deixou: 0,
     pausaAte: 1.2,
     semente: s2,
@@ -121,35 +144,45 @@ export function novoJogo(semente?: number, fase = 0): Jogo {
 export function proximaVaga(j: Pick<Jogo, 'batidas'>, t: number): Batida | null {
   return j.batidas.find((b) => b.tipo !== 'eco' && b.t > t) ?? null;
 }
-/** A última batida do compasso (TUM ou falta) até t. */
-export function ultimaVaga(j: Pick<Jogo, 'batidas'>, t: number): Batida | null {
-  let u: Batida | null = null;
-  for (const b of j.batidas) {
-    if (b.t > t) break;
-    if (b.tipo !== 'eco') u = b;
-  }
-  return u;
+
+/** 0..1: quanto do caminho a luz de uma batida já correu no tempo t. */
+export function luzDe(b: Batida, t: number): number {
+  const ini = b.t - b.enche;
+  if (t <= ini) return 0;
+  if (t >= b.t) return 1;
+  const anda = b.enche - b.parada;
+  const e = t - ini;
+  if (e < anda * PARADA_EM) return e / anda;
+  if (e < anda * PARADA_EM + b.parada) return PARADA_EM;
+  return (e - b.parada) / anda;
 }
 
 /**
- * As veias: 0..1 o quanto já encheram de luz até o próximo TUM (0 quando o próximo é falta).
- * `treme`: o próximo vai tropeçar. `apagada`: o próximo falta.
+ * As veias do coração: 0..1 o quanto a luz já correu até o próximo TUM (0 quando o próximo é falta).
+ * `treme`: o próximo vai tropeçar (a luz já começou). `parada`: a luz está parada agora. `apagada`: falta.
  */
-export function veias(j: Pick<Jogo, 'batidas' | 't'>): { luz: number; treme: boolean; apagada: boolean } {
+export function veias(j: Pick<Jogo, 'batidas' | 't'>): { luz: number; treme: boolean; parada: boolean; apagada: boolean } {
   const p = proximaVaga(j, j.t);
-  if (!p) return { luz: 0, treme: false, apagada: false };
-  const u = ultimaVaga(j, j.t);
-  const de = u ? u.t : p.t - 1;
-  const iv = p.t - de;
-  const ini = p.t - iv * ENCHE;
-  if (p.tipo === 'falta') return { luz: 0, treme: false, apagada: true };
-  return { luz: Math.max(0, Math.min(1, (j.t - ini) / (p.t - ini))), treme: p.tropeco, apagada: false };
+  if (!p) return { luz: 0, treme: false, parada: false, apagada: false };
+  if (p.tipo === 'falta') return { luz: 0, treme: false, parada: false, apagada: true };
+  const luz = luzDe(p, j.t);
+  const e = j.t - (p.t - p.enche);
+  const anda = p.enche - p.parada;
+  const parada = p.parada > 0 && e >= anda * PARADA_EM && e < anda * PARADA_EM + p.parada;
+  return { luz, treme: p.parada > 0 && luz > 0, parada, apagada: false };
+}
+
+/** A luz falsa do próximo eco (a veia de lado até a pedra): 0..1 e de que lado. */
+export function veiaEco(j: Pick<Jogo, 'batidas' | 't'>): { luz: number; lado: 0 | 1 } {
+  const e = j.batidas.find((b) => b.tipo === 'eco' && b.t > j.t);
+  if (!e) return { luz: 0, lado: 0 };
+  return { luz: luzDe(e, j.t), lado: e.lado };
 }
 
 /** Quanto da comporta já subiu (0..1). */
 export const altura = (j: Pick<Jogo, 'fase' | 'progresso'>) => Math.min(1, (j.fase + j.progresso / FASES[Math.min(j.fase, FASES.length - 1)]!.meta) / FASES.length);
 
-export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
+export function passo(j0: Jogo, puxar: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
@@ -161,15 +194,13 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
     }
   };
   if (j.t < j.pausaAte) return j;
-  // os sons: o TUM e o eco
-  let mudou = false;
   for (const b of j.batidas) {
     if (b.t > j.t) break;
     if (b.t > j0.t) {
       if (b.tipo === 'tum') avisar('tum');
       if (b.tipo === 'eco') avisar('eco');
     }
-    // deixou passar um TUM
+    // deixou passar um TUM: a água sobe
     if (b.tipo === 'tum' && !b.usada && b.t + DEPOIS < j.t && b.t + DEPOIS >= j0.t) {
       j.deixou++;
       avisar('deixou');
@@ -181,14 +212,13 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
       }
     }
   }
-  if (girar && j.t >= j.travadaAte) {
+  if (puxar && j.t >= j.escapouAte) {
     const alvo = j.batidas.find((b) => b.tipo === 'tum' && !b.usada && j.t >= b.t - ANTES && j.t <= b.t + DEPOIS);
     if (alvo) {
       j.batidas = j.batidas.map((b) => (b === alvo ? { ...b, usada: true } : b));
-      mudou = true;
       j.progresso++;
       j.deixou = 0;
-      avisar('girou');
+      avisar('puxou');
       const f = FASES[j.fase]!;
       if (j.progresso >= f.meta) {
         if (j.fase >= FASES.length - 1) {
@@ -204,13 +234,14 @@ export function passo(j0: Jogo, girar: boolean, dt: number): Jogo {
         j.batidas = gerarBatidas(FASES[j.fase]!, j.pausaAte - 0.6, s);
         avisar('fase');
       }
+    } else if (j.batidas.some((b) => b.tipo === 'tum' && j.t > b.t && j.t <= b.t + TARDE)) {
+      avisar('tarde'); // atrasado: a lingueta não pega, mas também não escapa
     } else {
-      j.travadaAte = j.t + TRAVA;
+      j.escapouAte = j.t + ESCAPA;
       j.progresso = Math.max(0, j.progresso - 2);
-      avisar('travou');
+      avisar('escapou');
       perderVida();
     }
   }
-  void mudou;
   return j;
 }

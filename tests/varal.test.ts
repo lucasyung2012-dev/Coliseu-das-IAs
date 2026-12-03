@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ANDA, ANDA_PANO, FIRME, FORTE, INCLINA, VELA, VIDAS, ZONA_GATO, bandeira, cordaAtual, gato, novoJogo, panoEm, passo, ventoEm, type Entrada, type Jogo } from '@/game/historia/minigames/varal';
+import { ACABA, ANDA, ANDA_PANO, FIRME, FORTE, SEGURA, SEGURA_ANDANDO, VELA, VIDAS, ZONA_GATO, bandeira, cordaAtual, empurrao, gato, novoJogo, panoEm, passo, ventoEm, type Entrada, type Jogo } from '@/game/historia/minigames/varal';
 
 const DT = 1 / 60;
 
@@ -23,8 +23,8 @@ function esperto(pre = true) {
     // rajada forte chegando (ou soprando): para e firma os pés
     const parar = !!b && b.forca >= FORTE && b.falta < 0.5;
     let alvo = -1.4 * j.th - 0.9 * j.w;
-    if (pre && b && b.falta < 0.4) alvo += -b.lado * Math.min(1, (b.forca * (parar ? FIRME : mult)) / INCLINA);
-    else if (!pre) alvo += (-ventoEm(j.rajadas, j.tc) * (parar ? FIRME : mult)) / INCLINA;
+    if (pre && b && b.falta < 0.4) alvo += -b.lado * Math.min(1, (b.forca * (parar ? FIRME : mult)) / (parar ? SEGURA : SEGURA_ANDANDO));
+    else if (!pre) alvo += (-ventoEm(j.rajadas, j.tc) * (parar ? FIRME : mult)) / (parar ? SEGURA : SEGURA_ANDANDO);
     alvo = Math.max(-1, Math.min(1, alvo));
     const lado = rumo(j.pose, alvo);
     let andar = Math.abs(j.th) < 0.5 && !parar;
@@ -43,45 +43,64 @@ function esperto(pre = true) {
 }
 
 /**
- * Gente de verdade: vê tudo com meio segundo de atraso (às vezes mais), segura o lado contra o vento
- * quando a bandeira está quase chegando, corrige quando pende e espera o lençol e o gato.
+ * Gente de verdade: vê tudo (o balanço e a bandeira) com meio segundo de atraso, erra um pouco a hora
+ * de inclinar (`lead` ± `erro`), para na bandeira comprida, espera o lençol e o gato. `lead` < 0: não
+ * usa a bandeira para inclinar, só para parar (inclina depois que a rajada já bateu).
  */
-function humano(semente: number) {
+function humano(semente: number, o: { lead?: number; erro?: number; atraso?: number } = {}) {
+  const lead = o.lead ?? 0.5;
+  const erro = o.erro ?? 0.25;
+  const atraso = Math.round((o.atraso ?? 0.5) / DT);
   const hist: Jogo[] = [];
   let x = semente * 7919 + 13;
   const acaso = () => (x = (x * 9301 + 49297) % 233280) / 233280;
-  let atraso = 30;
-  let fimUltima = -99;
-  let ultBote = -99;
-  let ultCorda = -1;
+  let leadAgora = lead;
+  let qual = -1;
   return (j: Jogo): Entrada => {
     hist.push(j);
     if (hist.length > 60) hist.shift();
-    if (acaso() < 0.01) atraso = 30 + Math.floor(acaso() * 18); // às vezes se distrai
     const v = hist[Math.max(0, hist.length - 1 - atraso)]!;
-    if (v.corda !== ultCorda) {
-      ultCorda = v.corda;
-      fimUltima = -99;
-      ultBote = -99;
-    }
     if (j.caindo || j.noTelhado > 0 || v.caindo || v.noTelhado > 0 || v.corda !== j.corda) return { lado: 0, andar: false };
     const c = cordaAtual(v);
-    const b = bandeira(v);
-    if (b && b.falta < 0) fimUltima = v.tc + b.falta + b.dur;
-    const g = c.gato ? gato(v) : null;
-    if (g?.fase === 'bote') ultBote = v.tc;
-    // corrige quando vê que está pendendo; com a rajada quase chegando, já inclina contra ela
-    const prev = v.th + v.w * 0.6; // vê para onde está indo (não só onde está)
+    const prev = v.th + v.w * 0.4 + (acaso() - 0.5) * 0.15;
     let lado: -1 | 0 | 1 = prev > 0.12 ? -1 : prev < -0.12 ? 1 : 0;
-    if (b && b.falta < 0.9 && lado === 0) lado = -b.lado as -1 | 1;
-    let andar = Math.abs(v.th) < 0.45 && !(b && b.forca >= FORTE && b.falta < 1.3);
-    const prox = c.panos.find((p) => p.tipo === 'lencol' && p.x - p.w / 2 - 0.15 > v.x - 0.01);
-    if (prox && !panoEm(c, v.x) && prox.x - prox.w / 2 - 0.15 - v.x < 0.5) {
-      const logoDepois = !b && v.tc - fimUltima < 1.0;
-      if (!logoDepois) andar = false;
+    let andar = Math.abs(v.th) < 0.5;
+    const b = bandeira(v);
+    if (b) {
+      const chega = v.tc + b.falta;
+      if (chega !== qual) {
+        qual = chega;
+        leadAgora = lead + (acaso() * 2 - 1) * erro;
+      }
+      const falta = b.falta - atraso * DT; // quanto falta de verdade (o que ele estima)
+      if (b.forca >= FORTE && falta < 1.2) andar = false;
+      if (falta < leadAgora && !(v.th * -b.lado > 0.5)) lado = -b.lado as -1 | 1;
+      if (panoEm(c, j.x + 0.25) && !panoEm(c, j.x) && falta < 2.2) andar = false;
     }
-    if (c.gato && v.x < c.L - ZONA_GATO && c.L - ZONA_GATO - v.x < 0.5 && v.tc - ultBote > 0.4) andar = false;
+    if (c.gato) {
+      const g = gato(v);
+      const zona = c.L - ZONA_GATO;
+      if (j.x < zona && j.x > zona - 0.4 && (g.fase !== 'espera' || g.proximo - j.tc < (c.L - j.x) / ANDA + 0.3)) andar = false;
+    }
     return { lado, andar };
+  };
+}
+
+/** Não olha a bandeira: só inclina contra o vento (e para, se for forte) `atraso` s depois de sentir. */
+function soSente(atraso: number) {
+  const hist: Jogo[] = [];
+  const n = Math.round(atraso / DT);
+  return (j: Jogo): Entrada => {
+    hist.push(j);
+    if (hist.length > 60) hist.shift();
+    const v = hist[Math.max(0, hist.length - 1 - n)]!;
+    const bal = hist[Math.max(0, hist.length - 1 - Math.round(0.25 / DT))]!;
+    if (j.caindo || j.noTelhado > 0) return { lado: 0, andar: false };
+    const prev = bal.th + bal.w * 0.4;
+    let lado: -1 | 0 | 1 = prev > 0.12 ? -1 : prev < -0.12 ? 1 : 0;
+    const vento = v.corda === j.corda ? ventoEm(v.rajadas, v.tc) : 0;
+    if (Math.abs(vento) > 0.3) lado = vento > 0 ? -1 : 1;
+    return { lado, andar: Math.abs(vento) < FORTE * 0.9 && Math.abs(bal.th) < 0.5 };
   };
 }
 
@@ -109,10 +128,44 @@ describe('O Varal do Vento', () => {
     expect(tempo / 12).toBeLessThan(100);
   });
 
-  it('gente de verdade (meio segundo de atraso, às vezes mais) atravessa na maioria das noites', () => {
+  it('gente de verdade (tudo com meio segundo de atraso, errando um pouco a hora) atravessa na maioria das noites', () => {
     let ganhou = 0;
     for (let s = 1; s <= 12; s++) if (rodar(s, humano(s)).fim === 'ganhou') ganhou++;
     expect(ganhou).toBeGreaterThanOrEqual(10);
+  });
+
+  it('inclinar contra o vento cedo (0,2 a 1,2 s antes) dá certo: o corpo nunca segura mais do que a rajada empurra', () => {
+    for (const lead of [0.2, 0.8, 1.2]) {
+      let ganhou = 0;
+      for (let s = 1; s <= 10; s++) if (rodar(s, humano(s, { lead, erro: 0 })).fim === 'ganhou') ganhou++;
+      expect(ganhou, `lead ${lead}`).toBeGreaterThanOrEqual(8);
+    }
+    // todo inclinado contra uma rajada fraca: sobra só o puxão leve da calmaria (bem menos que a rajada)
+    expect(Math.abs(empurrao(1.6, -1, true))).toBeLessThan(0.25);
+    expect(Math.abs(empurrao(-2.0, 1, false))).toBeLessThan(0.25);
+    expect(Math.abs(empurrao(1.6, -1, true, -0.2))).toBeLessThan(0.1); // já pendendo para lá, quase nada
+    // a forte, andando, não dá para segurar; parado e firme, dá
+    expect(empurrao(4.4, -1, true)).toBeGreaterThan(1.5);
+    expect(Math.abs(empurrao(4.4 * FIRME, -1, false))).toBeLessThan(0.6);
+  });
+
+  it('esperar sentir o vento para inclinar (0,3 a 0,5 s depois) cai, mesmo usando a bandeira para parar', () => {
+    for (const atraso of [0.3, 0.4, 0.5]) {
+      let ganhou = 0;
+      for (let s = 1; s <= 15; s++) if (rodar(s, soSente(atraso)).fim === 'ganhou') ganhou++;
+      expect(ganhou, `só sente ${atraso}`).toBe(0);
+    }
+    let ganhou = 0;
+    for (let s = 1; s <= 15; s++) if (rodar(s, humano(s, { lead: -0.3, erro: 0 })).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeLessThanOrEqual(3);
+  });
+
+  it('TENTAR DE NOVO recomeça no varal em que caiu, com os corações cheios', () => {
+    const j = novoJogo(7, 2);
+    expect(j.corda).toBe(2);
+    expect(j.vidas).toBe(VIDAS);
+    expect(j.x).toBe(0);
+    expect(novoJogo(7, 9).corda).toBe(3);
   });
 
   it('só reagir ao balanço (sem olhar a bandeira: anda na rajada forte, no lençol, no bote do gato) cai', () => {
@@ -176,6 +229,8 @@ describe('O Varal do Vento', () => {
     const r = a.rajadas[0]!;
     expect(bandeira({ rajadas: a.rajadas, tc: r.t - 2.5 })).toBeNull();
     expect(bandeira({ rajadas: a.rajadas, tc: r.t - 1 })?.lado).toBe(r.lado);
+    // e cai um pouco antes de a rajada acabar (hora de soltar)
+    expect(bandeira({ rajadas: a.rajadas, tc: r.t + r.dur - ACABA + 0.05 })).toBeNull();
   });
 
   it('o gato derruba quem está na ponta na hora do bote', () => {

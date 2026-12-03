@@ -1,21 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { ANTES, DEPOIS, FASES, VIDAS, altura, gerarBatidas, novoJogo, passo, ultimaVaga, veias, type Batida, type Jogo } from '@/game/historia/minigames/comporta';
+import { ANTES, DEPOIS, FASES, VIDAS, altura, gerarBatidas, luzDe, novoJogo, passo, veiaEco, veias, type Jogo } from '@/game/historia/minigames/comporta';
 
 const DT = 1 / 60;
 
-function rodar(semente: number, bot: (j: Jogo) => boolean, fase = 0, max = 200) {
+function rodar(semente: number, bot: (j: Jogo) => boolean, fase = 0, max = 300) {
   let j = novoJogo(semente, fase);
   for (let k = 0; k < 60 * max && !j.fim; k++) j = passo(j, bot(j), DT);
   return j;
 }
 
-/** Sabe tudo: gira em cada TUM de verdade, um pouquinho antes. */
+/** Sabe tudo: puxa em cada TUM de verdade, um pouquinho antes. */
 function esperto() {
-  let feito: Batida | null = null;
+  let feito = -1;
   return (j: Jogo) => {
-    const b = j.batidas.find((x) => x.tipo === 'tum' && !x.usada && x.t - 0.03 <= j.t && x !== feito);
+    const b = j.batidas.find((x) => x.tipo === 'tum' && !x.usada && x.t - 0.03 <= j.t && x.t !== feito);
     if (b && j.t <= b.t) {
-      feito = b;
+      feito = b.t;
       return true;
     }
     return false;
@@ -23,91 +23,141 @@ function esperto() {
 }
 
 /**
- * Gente de verdade: conta o compasso pelo que já ouviu (o intervalo das duas últimas batidas), olha as
- * veias com meio segundo de atraso (apagadas: não gira; tremendo: espera o tropeço), erra o tempo
- * um pouco (para mais e para menos) e, de vez em quando, cai no eco.
+ * Gente de verdade: olha a luz correndo pelas veias (precisa ver uns 0,3 s dela andando para saber a
+ * velocidade; se ela para, espera voltar a andar e olha de novo), puxa quando acha que ela vai chegar,
+ * erra o tempo um pouco (desvio de ~0,07 s), às vezes se distrai (puxa atrasado ou cedo demais) e de
+ * vez em quando cai no eco.
  */
 function humano(semente: number) {
   let x = semente * 7919 + 17;
   const acaso = () => (x = (x * 9301 + 49297) % 233280) / 233280;
-  const ruido = () => (acaso() + acaso() + acaso() - 1.5) * 0.08; // ~ +-0.07 s
-  let plano: { em: number; vaga: number } | null = null;
-  let feita = -1; // a vaga do compasso que já foi decidida
+  const ruido = () => (acaso() + acaso() + acaso() + acaso() - 2) * 0.12; // desvio ~0,07 s
+  let decidida = -1;
+  let em: number | null = null;
   let ultEco = -1;
   return (j: Jogo) => {
-    if (j.t < j.pausaAte) {
-      plano = null;
-      return false;
+    const p = j.batidas.find((b) => b.tipo === 'tum' && !b.usada && b.t > j.t - 0.1);
+    if (p && p.t !== decidida) {
+      const ini = p.t - p.enche;
+      const anda = p.enche - p.parada;
+      const viu = (p.parada ? ini + anda * 0.5 + p.parada : ini) + 0.3; // leu a velocidade
+      if (j.t >= viu) {
+        decidida = p.t;
+        const d = acaso();
+        em = d < 0.03 ? p.t + 0.25 : d < 0.05 ? p.t - 0.35 : p.t - 0.03 + ruido();
+        if (em < j.t) em = j.t;
+      }
     }
-    // às vezes o eco engana
     const eco = j.batidas.find((b) => b.tipo === 'eco' && b.t <= j.t && b.t > j.t - DT * 1.5);
     if (eco && eco.t !== ultEco) {
       ultEco = eco.t;
-      if (acaso() < 0.04) return true;
+      if (acaso() < 0.02) return true;
     }
-    if (plano && j.t >= plano.em) {
-      plano = null;
+    if (em !== null && j.t >= em) {
+      em = null;
       return true;
     }
-    if (plano) return false;
-    // as duas últimas batidas ouvidas (as vagas do compasso)
-    const u = ultimaVaga(j, j.t);
-    if (!u) return false;
-    const antes = j.batidas.filter((b) => b.tipo !== 'eco' && b.t < u.t - 0.01).pop();
-    const iv = antes ? u.vaga - antes.vaga : 1;
-    const vaga = u.vaga + iv;
-    if (Math.abs(vaga - feita) < 0.05) return false;
-    // as veias, olhadas meio segundo depois da última batida
-    if (j.t < u.t + 0.5) return false;
-    feita = vaga;
+    return false;
+  };
+}
+
+/** Reage quando a luz COMEÇA a correr (sem ler a velocidade), com um atraso fixo de quem reage. */
+function reageAoComeco(atraso: number) {
+  let armado = false;
+  const fila: number[] = [];
+  return (j: Jogo) => {
     const v = veias(j);
-    if (v.apagada) return false; // o coração segura: não gira
-    plano = { em: (v.treme ? vaga + iv * 0.4 : vaga) - 0.03 + ruido(), vaga };
+    if (v.luz > 0 && !v.apagada && !armado) {
+      armado = true;
+      fila.push(j.t + atraso);
+    }
+    if (v.luz === 0) armado = false;
+    if (fila.length && j.t >= fila[0]!) {
+      fila.shift();
+      return true;
+    }
     return false;
   };
 }
 
 describe('A Comporta do TUM', () => {
-  it('quem gira em cada TUM (e não no eco) abre a comporta sem perder coração', () => {
+  it('quem puxa em cada TUM (e não no eco) abre a comporta sem perder coração, em 50-70 s', () => {
     for (let s = 1; s <= 10; s++) {
       const j = rodar(s, esperto());
       expect(j.fim, `semente ${s}`).toBe('ganhou');
       expect(j.vidas).toBe(VIDAS);
       expect(altura(j)).toBe(1);
+      expect(j.t).toBeGreaterThan(50);
+      expect(j.t).toBeLessThan(72);
     }
   });
 
-  it('gente de verdade (conta o compasso, olha as veias, erra um pouco) abre na maioria das vezes, voltando da parte em que parou', () => {
+  it('gente de verdade (lê a luz, erra um pouco, se distrai às vezes) abre em até 3 tentativas, voltando da parte em que parou', () => {
     let ganhou = 0;
-    for (let s = 1; s <= 10; s++) {
-      // até 3 tentativas, sempre do começo da parte em que perdeu (como na tela)
+    let primeira = 0;
+    for (let s = 1; s <= 20; s++) {
       let fase = 0;
       for (let tent = 0; tent < 3; tent++) {
         const j = rodar(s * 31 + tent, humano(s * 7 + tent), fase);
         if (j.fim === 'ganhou') {
           ganhou++;
+          if (tent === 0) primeira++;
           break;
         }
         fase = j.fase;
       }
     }
-    expect(ganhou).toBeGreaterThanOrEqual(9);
+    expect(ganhou).toBeGreaterThanOrEqual(18);
+    expect(primeira).toBeGreaterThanOrEqual(10);
   });
 
-  it('girar sem parar trava', () => {
+  it('reagir quando a luz começa (0,35 a 0,6 s depois), sem ler a velocidade, não passa da primeira parte', () => {
+    for (const atraso of [0.35, 0.45, 0.5, 0.6])
+      for (let s = 1; s <= 8; s++) {
+        const j = rodar(s, reageAoComeco(atraso));
+        expect(j.fim, `atraso ${atraso} semente ${s}`).toBe('perdeu');
+        expect(j.fase).toBe(0);
+      }
+  });
+
+  it('a velocidade da luz muda de uma batida para a outra (não dá para contar o tempo)', () => {
+    const bs = gerarBatidas(FASES[3]!, 0, 5).filter((b) => b.tipo === 'tum');
+    for (let k = 1; k < bs.length; k++) expect(Math.abs(bs[k]!.enche - bs[k - 1]!.enche)).toBeGreaterThan(0.05);
+    const enches = bs.map((b) => b.enche - b.parada);
+    expect(Math.max(...enches) - Math.min(...enches)).toBeGreaterThan(0.5);
+  });
+
+  it('seguir o compasso de ouvido (o intervalo das duas últimas batidas) escapa', () => {
+    for (let s = 1; s <= 5; s++) {
+      let k0 = -1;
+      const bot = (j: Jogo) => {
+        const u = j.batidas.filter((b) => b.tipo === 'tum' && b.t <= j.t).slice(-2);
+        if (u.length < 2) return false;
+        const em = u[1]!.t + (u[1]!.t - u[0]!.t) - 0.02;
+        if (k0 !== u[1]!.t && j.t >= em) {
+          k0 = u[1]!.t;
+          return true;
+        }
+        return false;
+      };
+      expect(rodar(s, bot).fim).toBe('perdeu');
+    }
+  });
+
+  it('puxar sem parar escapa', () => {
     let k = 0;
     expect(rodar(1, () => k++ % 6 === 0).fim).toBe('perdeu');
   });
 
-  it('girar num ritmo fixo (sem acompanhar o TUM) trava ou deixa a água vencer', () => {
-    for (const p of [0.9, 0.8, 0.7]) {
+  it('puxar num ritmo fixo (sem acompanhar a luz) escapa ou deixa a água vencer', () => {
+    for (const p of [0.9, 1.1, 1.3]) {
       let k = 0;
       const passos = Math.round(p * 60);
       expect(rodar(2, () => k++ % passos === 0).fim).toBe('perdeu');
     }
   });
 
-  it('girar quando ouve qualquer batida (TUM ou eco), com o atraso de quem reage, trava', () => {
+  it('puxar quando ouve qualquer batida (TUM ou eco) escapa no eco', () => {
     for (let s = 1; s <= 5; s++) {
       const ouvidas: number[] = [];
       const bot = (j: Jogo) => {
@@ -118,24 +168,49 @@ describe('A Comporta do TUM', () => {
     }
   });
 
-  it('não fazer nada: a água vence a comporta', () => {
-    expect(rodar(3, () => false).fim).toBe('perdeu');
+  it('não fazer nada: a água sobe a cada TUM perdido e vence a comporta', () => {
+    let j = novoJogo(3);
+    let maxDeixou = 0;
+    while (!j.fim && j.t < 120) {
+      j = passo(j, false, DT);
+      maxDeixou = Math.max(maxDeixou, j.deixou);
+    }
+    expect(maxDeixou).toBe(3);
+    expect(j.fim).toBe('perdeu');
   });
 
-  it('o toque vale um pouco antes e bem em cima do TUM', () => {
+  it('o toque vale um pouco antes e bem em cima do TUM; logo depois não conta, mas não escapa', () => {
     expect(ANTES).toBeGreaterThan(DEPOIS);
     const j = novoJogo(4);
     const b = j.batidas.find((x) => x.tipo === 'tum')!;
     expect(passo({ ...j, t: b.t - 0.1 }, true, DT).progresso).toBe(1);
-    expect(passo({ ...j, t: b.t + 0.2 }, true, DT).vidas).toBe(VIDAS - 1);
+    const tarde = passo({ ...j, t: b.t + 0.2 }, true, DT);
+    expect(tarde.vidas).toBe(VIDAS);
+    expect(tarde.progresso).toBe(0);
+    expect(passo({ ...j, t: b.t - 0.3 }, true, DT).vidas).toBe(VIDAS - 1);
   });
 
-  it('cada tentativa tem outro compasso; as falta e tropeço aparecem só nas partes de cima', () => {
+  it('a luz chega no coração bem no TUM; no tropeço ela para no meio; o eco tem a sua veia falsa', () => {
+    const f3 = gerarBatidas(FASES[3]!, 0, 3);
+    const tum = f3.find((b) => b.tipo === 'tum' && !b.parada)!;
+    expect(luzDe(tum, tum.t - tum.enche)).toBe(0);
+    expect(luzDe(tum, tum.t)).toBe(1);
+    const tr = f3.find((b) => b.parada > 0)!;
+    const ini = tr.t - tr.enche;
+    const meio = ini + (tr.enche - tr.parada) * 0.5;
+    expect(luzDe(tr, meio + tr.parada * 0.5)).toBeCloseTo(0.5);
+    expect(veias({ batidas: f3, t: meio + 0.05 }).parada).toBe(true);
+    const eco = f3.find((b) => b.tipo === 'eco')!;
+    expect(veiaEco({ batidas: f3, t: eco.t - 0.01 }).luz).toBeGreaterThan(0.9);
+  });
+
+  it('cada tentativa tem outro compasso; falta e tropeço aparecem só nas partes de cima', () => {
+    expect(FASES.length).toBe(4);
     expect(JSON.stringify(gerarBatidas(FASES[2]!, 0, 1))).not.toBe(JSON.stringify(gerarBatidas(FASES[2]!, 0, 2)));
-    expect(gerarBatidas(FASES[0]!, 0, 1).some((b) => b.tipo === 'falta' || b.tropeco)).toBe(false);
-    const f3 = gerarBatidas(FASES[2]!, 0, 3);
+    expect(gerarBatidas(FASES[0]!, 0, 1).some((b) => b.tipo === 'falta' || b.parada > 0)).toBe(false);
+    const f3 = gerarBatidas(FASES[3]!, 0, 3);
     expect(f3.some((b) => b.tipo === 'falta')).toBe(true);
-    expect(f3.some((b) => b.tropeco)).toBe(true);
+    expect(f3.some((b) => b.parada > 0)).toBe(true);
     expect(f3.some((b) => b.tipo === 'eco')).toBe(true);
   });
 });

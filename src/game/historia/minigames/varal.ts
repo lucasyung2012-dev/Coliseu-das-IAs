@@ -2,38 +2,46 @@
  * O VARAL DO VENTO (Cap. 2 do Helios, os telhados à noite; novo em 03/12/2026).
  * O Helios atravessa de telhado em telhado andando nos VARAIS (corda bamba), de lado.
  *  - O EQUILÍBRIO: o Helios pende para um lado ou para o outro e, como todo equilibrista, quanto mais
- *    pende, mais rápido cai. Você INCLINA (segure esquerda ou direita) para voltar ao meio. O corpo
- *    (e o cajado) leva um tempinho para ir para o lado: quem espera a rajada bater chega tarde.
- *  - ANDAR é com outro botão (segure). Andando, cada passo balança um pouco. PARADO, com os pés
- *    firmes, o vento empurra bem menos: na rajada FORTE (a bandeira comprida, de duas pontas), pare.
- *    Firmar os pés leva quase um segundo: quem só para quando a rajada já bateu cai (a bandeira é necessária).
- *  - A RAJADA: a bandeira do próximo telhado (e a roupa no varal) avisa ANTES de onde vem o vento e
- *    a força dele. As fortes empurram mais do que o Helios consegue inclinar: é preciso já estar
- *    pendendo CONTRA o vento quando ela chega (e soltar quando ela acaba, senão cai para o outro lado).
+ *    pende, mais rápido cai. Você INCLINA (segure esquerda ou direita): o corpo (e o cajado) leva um
+ *    tempinho para ir para o lado. Na calmaria, inclinar puxa devagar (dá para corrigir sem susto).
+ *  - SEGURAR O VENTO: inclinado CONTRA o vento, o corpo segura a rajada, mas nunca mais do que ela
+ *    empurra (ver `empurrao`): inclinar todo contra uma rajada fraca é seguro. Por isso o certo é
+ *    inclinar UM POUCO ANTES de ela chegar (a bandeira avisa 2 s antes). Quem espera sentir o vento
+ *    para inclinar já está pendendo quando o corpo chega, e a rajada não deixa voltar: cai.
+ *  - ANDAR é com outro botão (segure). Andando, cada passo balança um pouco e o corpo segura menos.
+ *    PARADO, com os pés firmes, o vento empurra bem menos: na rajada FORTE (a bandeira comprida, de
+ *    duas pontas, e o lençol estufado), pare. Firmar os pés leva quase um segundo: parar só quando a
+ *    rajada já bateu é tarde (a bandeira é necessária).
+ *  - A bandeira cai um pouco antes de a rajada acabar: hora de soltar.
  *  - O LENÇOL: atravessar o pano é devagar, e empurrando o pano numa rajada ele vira vela.
  *    Atravesse entre uma rajada e outra (ou pare dentro dele: parado, o pano balança solto).
  *  - A VIRADA (3o varal): às vezes o vento vira no meio do aviso. Olhe a bandeira até o fim.
  *  - O GATO DE FERRO (último varal): no último telhado, ele dá o bote na ponta do varal num ritmo
  *    (agacha e mexe o rabo antes). Estar na ponta na hora do bote é ir para o chão.
- * Caiu: perde um coração e volta para o começo do varal. 3 corações. Ventos, lençóis e o gato são
+ * Caiu: perde um coração e volta para o começo do varal. 3 corações. Sem corações, TENTAR DE NOVO
+ * recomeça no varal em que caiu (novoJogo(semente, desde)). Ventos, lençóis e o gato são
  * sorteados a cada tentativa (semente opcional para os testes).
  */
 
 export const VIDAS = 3;
-export const G = 0.25; // quanto pender faz pender mais (a instabilidade do equilibrista)
-export const AMORTECE = 2.6;
-export const INCLINA = 1.4; // a força de inclinar (com o corpo todo para o lado)
-export const POSE_T = 0.6; // segundos para levar o corpo (e o cajado) de um lado ao meio
-export const PASSO_BALANCA = 0.15; // o balanço de cada passo andando
+export const G = 0.4; // quanto pender faz pender mais (a instabilidade do equilibrista)
+export const AMORTECE = 1.3;
+export const INCLINA = 0.7; // inclinar na calmaria: o corpo puxa devagar (dá para corrigir o balanço sem susto)
+export const MESMO_LADO = 0.3; // inclinar para o lado em que já pende puxa só isto
+export const SEGURA = 2.7; // o corpo todo CONTRA o vento segura rajada até esta força (e não mais do que o vento)
+export const SEGURA_ANDANDO = 2.3; // andando, um pouco menos
+export const POSE_T = 0.45; // segundos para levar o corpo (e o cajado) de um lado ao meio
+export const PASSO_BALANCA = 0.2; // o balanço de cada passo andando
 export const ANDA = 0.95; // unidades por segundo
 export const ANDA_PANO = 0.85; // atravessando o lençol
 export const VELA = 1.4; // o lençol multiplica o vento
-export const FIRME = 0.4; // parado (pés firmes), o vento empurra só isto
+export const FIRME = 0.5; // parado (pés firmes), o vento empurra só isto
 export const FIRMA_T = 0.8; // segundos para firmar os pés depois de parar (parar quando a rajada já bateu é tarde)
-export const FORTE = 1.6; // daqui para cima, andando não dá para segurar: a bandeira de duas pontas
+export const FORTE = 3.2; // daqui para cima, andando não dá para segurar: a bandeira comprida, de duas pontas
 export const AVISO = 2.0; // a bandeira avisa antes da rajada chegar
+export const ACABA = 0.45; // e cai este tanto antes de a rajada acabar (hora de soltar)
 export const VIRA_ANTES = 1.3; // na virada, a bandeira troca de lado este tanto antes
-export const RAMPA = 0.12; // a rajada cresce e some neste tempo
+export const RAMPA = 0.1; // a rajada cresce e some neste tempo
 export const QUEDA = 1.2; // a queda (animação) antes de voltar
 export const PAUSA_TELHADO = 0.9;
 export const ZONA_GATO = 1.4; // a ponta do varal que o gato alcança
@@ -126,7 +134,7 @@ function gerarRajadas(corda: number, r: () => number): Rajada[] {
     // duas pontas: pare, firme os pés e já incline contra antes dela chegar)
     // (nunca duas médias seguidas: todo varal tem rajada forte no caminho)
     const forte = corda === 1 || corda === 2 ? fracaAnt || r() < 0.5 : false;
-    const forca = corda === 0 ? 0.55 + r() * 0.35 : corda === 3 ? 0.5 + r() * 0.4 : forte ? 2.4 + r() * 0.6 : 0.9 + r() * 0.5;
+    const forca = corda === 0 ? 1.5 + r() * 0.5 : corda === 3 ? 1.5 + r() * 0.6 : forte ? 4.0 + r() * 0.8 : 1.7 + r() * 0.6;
     fracaAnt = !forte;
     // o lado: mais troca do que repete, mas não sempre
     const lado: 1 | -1 = r() < 0.65 ? (-ladoAnt as 1 | -1) : ladoAnt;
@@ -148,14 +156,15 @@ function gerarBotes(r: () => number): number[] {
   return out;
 }
 
-export function novoJogo(semente?: number): Jogo {
+/** `desde`: o varal onde começa (TENTAR DE NOVO volta para o começo do varal em que caiu). */
+export function novoJogo(semente?: number, desde = 0): Jogo {
   const s = (semente ?? Math.floor(Math.random() * 1e9)) >>> 0;
   const r = gerador(s ^ 0x2c1b3c6d);
   const cordas = gerarCordas(r);
   const sv = Math.floor(r() * 4294967296) >>> 0;
   return comCorda(
     { t: 0, tc: 0, corda: 0, cordas, rajadas: [], botes: [], x: 0, th: 0, w: 0, pose: 0, andando: false, firme: 1, vidas: VIDAS, caindo: null, noTelhado: 0, semente: sv, avisos: [], fim: null },
-    0,
+    Math.max(0, Math.min(cordas.length - 1, desde)),
   );
 }
 
@@ -194,7 +203,7 @@ export function panoEm(c: Corda, x: number): Pano | null {
  */
 export function bandeira(j: Pick<Jogo, 'rajadas' | 'tc'>): { lado: 1 | -1; forca: number; falta: number; dur: number } | null {
   for (const r of j.rajadas) {
-    if (r.t + r.dur + RAMPA < j.tc) continue;
+    if (r.t + r.dur - ACABA < j.tc) continue;
     const falta = r.t - j.tc;
     if (falta > AVISO) return null;
     const lado = r.vira && falta > VIRA_ANTES ? (-r.lado as 1 | -1) : r.lado;
@@ -219,6 +228,22 @@ export function gato(j: Pick<Jogo, 'botes' | 'tc'>): { fase: 'espera' | 'agacha'
 export function balancinho(t: number, andando: boolean): number {
   const base = 0.1 * Math.sin(t * 1.3 + 0.7) + 0.06 * Math.sin(t * 2.9 + 2.1);
   return base + (andando ? PASSO_BALANCA * Math.sin(t * Math.PI * 2 * 1.7) : 0);
+}
+
+/**
+ * O vento mais o corpo. Inclinado CONTRA o vento, o corpo segura a rajada (até SEGURA vezes o quanto
+ * inclinou), mas nunca mais do que o vento empurra: inclinar todo contra uma rajada fraca é seguro.
+ * O que sobra da inclinação (na calmaria, ou além do vento) puxa devagar (INCLINA): quem inclina um
+ * pouco antes não cai, quem espera a rajada bater já está pendendo quando o corpo chega.
+ */
+export function empurrao(vento: number, pose: number, andando = false, th = 0): number {
+  const max = andando ? SEGURA_ANDANDO : SEGURA;
+  const contra = pose !== 0 && Math.sign(pose) === -Math.sign(vento);
+  const segura = contra ? Math.min(Math.abs(vento), Math.abs(pose) * max) : 0;
+  const sobra = Math.abs(pose) - segura / max;
+  // já pendendo para o lado em que inclina, o corpo puxa bem menos (inclinar cedo não derruba)
+  const k = th * pose > 0 ? MESMO_LADO : 1;
+  return vento - Math.sign(vento) * segura + INCLINA * k * Math.sign(pose) * sobra;
 }
 
 export function passo(j0: Jogo, e: Entrada, dt: number): Jogo {
@@ -276,7 +301,7 @@ export function passo(j0: Jogo, e: Entrada, dt: number): Jogo {
   j.andando = e.andar;
   const dp = dt / POSE_T;
   j.pose = e.lado > j.pose ? Math.min(e.lado, j.pose + dp) : Math.max(e.lado, j.pose - dp);
-  const acc = G * j.th + vento + INCLINA * j.pose + balancinho(j.t, e.andar) - AMORTECE * j.w;
+  const acc = G * j.th + empurrao(vento, j.pose, e.andar, j.th) + balancinho(j.t, e.andar) - AMORTECE * j.w;
   j.w += acc * dt;
   j.th += j.w * dt;
   if (e.andar) {

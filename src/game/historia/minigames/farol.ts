@@ -29,9 +29,11 @@ export const ESTATUA = 0.8; // segundos parado na luz até ser visto
 export const ANDANDO = 0.6;
 export const ACHA = 0.35; // segundos no facho que procura (parado ou não) até ser visto // segundos andando na luz até ser visto
 export const BUSCA = 85; // graus por segundo: o facho que procura vira até você
+export const MARGEM = 1; // a sombra é um pouco mais larga que a coisa (menor que RAIO: do lado da luz não muda nada)
+export const DESISTE = 0.8; // segundos olhando o seu esconderijo até o vigia desistir da procura
 export const ESQUECE = 0.5; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
-export const AVISO = 1.8; // a lâmpada pisca antes de o facho ficar perigoso
+export const AVISO = 1.6; // a lâmpada pisca antes de o facho ficar perigoso
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -81,6 +83,8 @@ export interface Jogo {
   susp: number;
   vidas: number;
   vistoEm: number | null;
+  /** quanto tempo o facho que procura está olhando para você escondido (passa de DESISTE: ele desiste) */
+  olhou: number;
   /** como foi visto da última vez (a dica da derrota) */
   motivo: 'procura' | 'andando' | 'parado' | null;
   avisos: { tipo: Aviso; t: number }[];
@@ -161,17 +165,17 @@ function programa(n: number, r: R): Segmento[] {
   while (out.reduce((s, x) => s + x.dur, 0) < 150) {
     if (n === 0) {
       // um braço: gira depressa e procura
-      out.push({ dur: 2.6 + r() * 1.2, vel: lado * (55 + r() * 10) });
+      out.push({ dur: 2.8 + r() * 1.2, vel: lado * (55 + r() * 10) });
     } else if (n === 1) {
       // dois braços: às vezes dá meia-volta antes de procurar
-      out.push({ dur: 2.4 + r() * 1.2, vel: lado * (55 + r() * 12) });
+      out.push({ dur: 2.6 + r() * 1.2, vel: lado * (55 + r() * 12) });
       if (r() < 0.3) {
         lado = -lado;
         out.push({ dur: 1 + r() * 0.6, vel: lado * (55 + r() * 12) });
       }
     } else {
       // dois braços que também PARAM antes de procurar
-      out.push({ dur: 2.2 + r() * 1.2, vel: lado * (58 + r() * 14) });
+      out.push({ dur: 2.4 + r() * 1.2, vel: lado * (58 + r() * 14) });
       if (r() < 0.35) out.push({ dur: 1.2 + r() * 0.5, vel: 0 });
       else if (r() < 0.3) {
         lado = -lado;
@@ -235,8 +239,8 @@ export function naSombra(tr: Trecho, x: number, y: number): boolean {
     let t0 = 0;
     let t1 = 1;
     for (const [p, q, mn, mx] of [
-      [fx, dx, o.x, o.x + o.w],
-      [fy, dy, o.y, o.y + o.h],
+      [fx, dx, o.x - MARGEM, o.x + o.w + MARGEM],
+      [fy, dy, o.y - MARGEM, o.y + o.h + MARGEM],
     ] as const) {
       if (Math.abs(q) < 1e-9) {
         if (p < mn || p > mx) {
@@ -277,13 +281,13 @@ export function livre(tr: Trecho, x: number, y: number): boolean {
 
 function noTrecho(j: Omit<Jogo, 'x' | 'y'> & Partial<Pick<Jogo, 'x' | 'y'>>, n: number): Jogo {
   const tr = j.trechos[n]!;
-  return { ...j, trecho: n, tTrecho: 0, ang: tr.ang0, x: tr.inicio.x, y: tr.inicio.y, andando: false, susp: 0, vistoEm: null } as Jogo;
+  return { ...j, trecho: n, tTrecho: 0, ang: tr.ang0, x: tr.inicio.x, y: tr.inicio.y, andando: false, susp: 0, olhou: 0, vistoEm: null } as Jogo;
 }
 
 export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
   const r = rng(semente);
   const trechos = Array.from({ length: TRECHOS }, (_, n) => montarTrecho(n, r));
-  return noTrecho({ t: 0, trecho: 0, trechos, tTrecho: 0, ang: 0, andando: false, susp: 0, vidas: VIDAS, vistoEm: null, motivo: null, avisos: [], fim: null }, 0);
+  return noTrecho({ t: 0, trecho: 0, trechos, tTrecho: 0, ang: 0, andando: false, susp: 0, olhou: 0, vidas: VIDAS, vistoEm: null, motivo: null, avisos: [], fim: null }, 0);
 }
 /** TENTAR DE NOVO: o mesmo trecho, com outro jeito de facho e os corações cheios. */
 export function recomecarTrecho(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
@@ -320,6 +324,14 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (iluminado(tr, j.ang, j.x, j.y)) j.susp += dt / (j.andando ? ANDANDO : procurando(tr, j0.tTrecho) ? ACHA : ESTATUA);
   // a desconfiança do vigia passa devagar no escuro, e depressa escondido na sombra
   else j.susp = Math.max(0, j.susp - dt * (naSombra(tr, j.x, j.y) ? ESQUECE_SOMBRA : ESQUECE));
+  // procurando e você escondido e quieto bem debaixo do facho: o vigia olha um pouco, não vê nada e desiste
+  if (procurando(tr, j0.tTrecho) && !j.andando && noFacho(tr, j.ang, j.x, j.y) && naSombra(tr, j.x, j.y)) {
+    j.olhou += dt;
+    if (j.olhou >= DESISTE) {
+      j.tTrecho += segmentoEm(tr, j.tTrecho).resta;
+      j.olhou = 0;
+    }
+  } else if (!procurando(tr, j0.tTrecho)) j.olhou = 0;
   if (avisando(tr, j.tTrecho) && !avisando(tr, j.tTrecho - dt)) j.avisos.push({ tipo: 'pisca', t: j.t });
   if (j.susp >= 1) {
     j.vidas -= 1;

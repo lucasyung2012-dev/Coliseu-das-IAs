@@ -159,6 +159,28 @@ describe('A luz do farol', () => {
     expect(perdeu).toBe(20);
   });
 
+  it('andar direto até a saída (contornando tudo, sem olhar o facho) não ganha em 3 tentativas', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 20; s++) {
+      let j = novoJogo(s * 17);
+      let tent = 0;
+      let dir: Entrada = { dx: 1, dy: 0 };
+      for (let k = 0; k < 30 * 400 && j.fim !== 'ganhou'; k++) {
+        if (j.fim === 'perdeu') {
+          if (++tent >= 3) break;
+          j = recomecarTrecho(j, s * 31 + tent);
+        }
+        if (k % 3 === 0) {
+          const p = rumo(j, meta(j));
+          dir = p ? { dx: p.x - j.x, dy: p.y - j.y } : { dx: 1, dy: 0 };
+        }
+        j = passo(j, dir, DT);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeLessThanOrEqual(2);
+  });
+
   it('só virar estátua quando a luz chega (sem procurar sombra) perde', () => {
     let inteiro = 0;
     for (let s = 1; s <= 20; s++) {
