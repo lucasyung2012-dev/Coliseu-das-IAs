@@ -5,7 +5,8 @@
  *  - SEGURE FOGO: a força sobe e desce. SOLTE para atirar. Mais força = mais longe e mais demora.
  *    Uma bala por vez, e o canhão leva RECARGA segundos para recarregar (só recarrega em pé).
  *    A pólvora é contada (BALAS): tiro a esmo acaba com ela.
- *  - As galeras remam, PARAM de remar um pouco (alvo fácil) e às vezes viram. Só o meio do casco conta.
+ *  - Cada galera patrulha a SUA faixa do mar (perto, no meio ou longe): remam, PARAM um pouco (alvo
+ *    fácil) e viram. Só o meio do casco conta. Uma força só nunca serve para a frota inteira.
  *  - Quando uma galera brilha, a bala vem: SEGURE ABAIXAR atrás da amurada até ela cair.
  *    A galera grande atira DUAS vezes seguidas.
  *  - Galera pequena afunda com 1 tiro; a grande, com 2. Afunde 5.
@@ -14,10 +15,10 @@
 
 export const ALCANCE_MIN = 22;
 export const ALCANCE_MAX = 100;
-export const CARGA = 1.3; // segundos de 0 a 100%
+export const CARGA = 1.5; // segundos de 0 a 100%
 export const LARGURA = { pequeno: 11, grande: 17 };
 /** Só o meio do casco conta: a bala tem que cair a menos de MIOLO * largura do centro. */
-export const MIOLO = 0.36;
+export const MIOLO = 0.38;
 /** Onde os navios deles andam (vão e voltam): sempre inteiros na tela. */
 export const X_MIN = 32;
 export const X_MAX = 90;
@@ -29,12 +30,22 @@ export const RAJADA = 0.6;
 export const RECARGA = 1.5;
 export const BALAS = 15;
 export const PARADA = 2.4;
+/**
+ * As três faixas do mar (perto, meio, longe) onde as galeras patrulham. Entre uma faixa e outra há
+ * um vão: um tiro na mesma força sempre só alcança a faixa dele.
+ */
+export const FAIXAS: [number, number][] = [
+  [32, 46],
+  [54, 68],
+  [76, 90],
+];
 export const CASCO = 4;
 export const META = 5;
 
 export type Tam = 'pequeno' | 'grande';
 export interface Navio {
   id: number;
+  faixa: number;
   x: number;
   vx: number;
   tam: Tam;
@@ -69,6 +80,8 @@ export function sorteador(semente: number) {
 }
 
 export type Entra = {
+  /** a faixa (0 perto, 1 meio, 2 longe) */
+  faixa: number;
   x: number;
   vx: number;
   tam: Tam;
@@ -85,9 +98,20 @@ export function gerarFrota(semente: number): Entra[] {
   const r = sorteador(semente);
   const grandes = new Set<number>();
   while (grandes.size < 3) grandes.add(1 + Math.floor(r() * 6));
+  // as faixas: no máximo 3 galeras por faixa, e duas seguidas nunca na mesma
+  let faixas: number[] = [];
+  for (let tenta = 0; tenta < 200; tenta++) {
+    faixas = [0, 1, 2, 0, 1, 2, Math.floor(r() * 3)];
+    for (let k = faixas.length - 1; k > 0; k--) {
+      const m = Math.floor(r() * (k + 1));
+      [faixas[k], faixas[m]] = [faixas[m]!, faixas[k]!];
+    }
+    if (faixas.every((f, k) => k === 0 || f !== faixas[k - 1])) break;
+  }
   return Array.from({ length: 7 }, (_, k) => ({
-    x: X_MIN + 8 + r() * (X_MAX - X_MIN - 16),
-    vx: (r() < 0.5 ? -1 : 1) * (6 + k * 0.9 + r() * 2),
+    faixa: faixas[k]!,
+    x: FAIXAS[faixas[k]!]![0] + 2 + r() * (FAIXAS[faixas[k]!]![1] - FAIXAS[faixas[k]!]![0] - 4),
+    vx: (r() < 0.5 ? -1 : 1) * (3.6 + k * 0.45 + r() * 1.2),
     tam: grandes.has(k) ? 'grande' : 'pequeno',
     tiro: Math.max(3.4, 5.4 - k * 0.3 + r() * 0.6),
     // quanto tempo rema entre uma parada e outra (sorteado entre os dois)
@@ -133,20 +157,21 @@ export interface Jogo {
   causa: 'casco' | 'polvora' | null;
 }
 
-/** Os navios não se encostam: a distância mínima entre dois. */
-const folga = (a: { tam: Tam }, b: { tam: Tam }) => (LARGURA[a.tam] + LARGURA[b.tam]) / 2 + 3;
 const remar = (f: Entra, id: number, t: number) => t + f.anda[0] + (((id * 7 + Math.floor(t)) % 5) / 4) * (f.anda[1] - f.anda[0]);
 
 function entrar(j: Jogo): Jogo {
   const f = j.frota[j.proxNavio % j.frota.length]!;
-  // entra longe dos que já estão na água
-  let x = f.x;
+  // na faixa dela; se outra galera já está nessa faixa, vai para a faixa livre mais perto
   const vivos = j.navios.filter((n) => n.afundando === 0);
-  for (let k = 0; k < 12 && vivos.some((n) => Math.abs(n.x - x) < folga(n, f)); k++) x = X_MIN + ((x - X_MIN + 23) % (X_MAX - X_MIN));
+  let faixa = f.faixa;
+  if (vivos.some((n) => n.faixa === faixa)) faixa = [0, 1, 2].filter((q) => !vivos.some((n) => n.faixa === q)).sort((a, b) => Math.abs(a - f.faixa) - Math.abs(b - f.faixa))[0] ?? faixa;
+  const [lo, hi] = FAIXAS[faixa]!;
+  const x = faixa === f.faixa ? f.x : lo + ((f.x - FAIXAS[f.faixa]![0]) / (FAIXAS[f.faixa]![1] - FAIXAS[f.faixa]![0])) * (hi - lo);
   const id = j.proxNavio;
   const aviso = Math.max(AVISO_MIN, AVISO - id * 0.07);
   const n: Navio = {
     id,
+    faixa,
     x,
     vx: f.vx,
     tam: f.tam,
@@ -250,8 +275,9 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       }
     }
     if (!n.parado) n.x += n.vx * dt;
-    if (n.x < X_MIN && n.vx < 0) n.vx = -n.vx;
-    if (n.x > X_MAX && n.vx > 0) n.vx = -n.vx;
+    const [lo, hi] = FAIXAS[n.faixa]!;
+    if (n.x < lo && n.vx < 0) n.vx = -n.vx;
+    if (n.x > hi && n.vx > 0) n.vx = -n.vx;
     if (j.t >= n.proxTiro) {
       n.proxTiro = j.t + f.tiro;
       novasBalas.push({ de: n.id, x0: n.x, x1: 8, t0: j.t, dura: n.aviso });
@@ -267,18 +293,6 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   });
   j.balas = [...j.balas, ...novasBalas];
   j.navios = j.navios.filter((n) => n.afundando < 1.6);
-  // dois navios chegando perto um do outro: os dois viram (nunca ficam um em cima do outro)
-  const vivos = j.navios.filter((n) => n.afundando === 0);
-  for (const a of vivos)
-    for (const b of vivos) {
-      if (a.id >= b.id || Math.abs(a.x - b.x) >= folga(a, b)) continue;
-      const [esq, dir] = a.x <= b.x ? [a, b] : [b, a];
-      if (esq.vx > 0) esq.vx = -esq.vx;
-      if (dir.vx < 0) dir.vx = -dir.vx;
-      if (esq.x <= X_MIN) esq.vx = Math.abs(esq.vx);
-      if (dir.x >= X_MAX) dir.vx = -Math.abs(dir.vx);
-    }
-
   // as balas caem
   const voando: Bala[] = [];
   for (const b of j.balas) {

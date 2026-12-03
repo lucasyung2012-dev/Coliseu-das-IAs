@@ -101,12 +101,6 @@ export function FaiscasPx({ x, y, idade, n = 9 }: { x: number; y: number; idade:
  * curto, um desenho de dica e no máximo uma linha. O botão TENTAR DE NOVO já vem com o foco.
  */
 export function DerrotaTreino({ titulo, linha, desenho, onDeNovo, cor = '#ffb84a' }: { titulo: string; linha?: string; desenho?: ReactNode; onDeNovo: () => void; cor?: string }) {
-  // A tecla que estava segurada quando perdeu (o espaço) solta já com o foco no botão e "clica" nele:
-  // nos primeiros 400 ms o clique não vale (o botão continua focável).
-  const nasceu = useRef(0);
-  useEffect(() => {
-    nasceu.current = performance.now();
-  }, []);
   return (
     <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3cqh] p-3 text-center" style={{ background: '#0c0a10', containerType: 'size' }}>
       <p className="font-pixel text-sm sm:text-base lg:text-xl" style={{ color: cor }}>
@@ -114,18 +108,41 @@ export function DerrotaTreino({ titulo, linha, desenho, onDeNovo, cor = '#ffb84a
       </p>
       {desenho && <div className="flex max-h-[42cqh] items-center justify-center">{desenho}</div>}
       {linha && <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-[11px] lg:max-w-xl lg:text-sm">{linha}</p>}
-      <button
-        type="button"
-        autoFocus
-        onClick={() => {
-          if (performance.now() - nasceu.current < 400) return;
-          onDeNovo();
-        }}
-        className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent lg:px-7 lg:py-4 lg:text-sm"
-      >
-        TENTAR DE NOVO
-      </button>
+      <BotaoDeNovo onClick={onDeNovo} className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent lg:px-7 lg:py-4 lg:text-sm" />
     </div>
+  );
+}
+
+/**
+ * O botão TENTAR DE NOVO, já com o foco. Só vale um aperto NOVO depois que a tela de derrota apareceu:
+ * a tecla que estava segurada quando perdeu (o espaço repete e, ao soltar, "clica" no botão focado) não
+ * conta. Vale: uma tecla apertada de novo (keydown sem repeat) ou um toque/clique que começou no botão.
+ */
+export function BotaoDeNovo({ onClick, className, children = 'TENTAR DE NOVO' }: { onClick: () => void; className?: string; children?: ReactNode }) {
+  const armado = useRef(false);
+  const nasceu = useRef(0);
+  useEffect(() => {
+    nasceu.current = performance.now();
+  }, []);
+  return (
+    <button
+      type="button"
+      autoFocus
+      onKeyDown={(ev) => {
+        if (!ev.repeat) armado.current = true;
+      }}
+      onPointerDown={() => {
+        if (performance.now() - nasceu.current > 150) armado.current = true;
+      }}
+      onClick={() => {
+        if (!armado.current) return;
+        armado.current = false;
+        onClick();
+      }}
+      className={className ?? 'pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm'}
+    >
+      {children}
+    </button>
   );
 }
 
