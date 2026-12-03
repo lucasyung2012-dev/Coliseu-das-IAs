@@ -279,7 +279,7 @@ export const CAP_SECRETO: Capitulo = {
       tipo: 'desafio',
       id: 's-comporta',
       lugar: 'hipogeu',
-      desafio: 'ritmo',
+      desafio: 'comporta',
       objetivo: 'Gire a manivela da comporta no ritmo para abrir o túnel.',
       acao: 'GIRAR',
       quantos: 8,

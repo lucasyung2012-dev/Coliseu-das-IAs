@@ -137,16 +137,16 @@ function DicaVela({ erros }: { erros: boolean }) {
       {erros && (
         <>
           {[0, 1].map((k) => (
-            <span key={k} className="relative flex h-14 w-11 items-center justify-center border-2 border-[#7a2a2a] bg-[#2a1010]">
+            <span key={k} className="relative flex h-16 w-12 items-center justify-center border-2 border-[#7a2a2a] bg-[#2a1010] sm:h-20 sm:w-16">
               <Icone nome="xis" className="w-7" />
             </span>
           ))}
         </>
       )}
-      <span className="h-16">
-        <VelaPixel vela={erros ? 0.02 : 0.02} t={0} />
+      <span className="block h-24 sm:h-32">
+        <VelaPixel vela={0.02} t={0} />
       </span>
-      {!erros && <Icone nome="relogio" className="w-10" />}
+      {!erros && <Icone nome="relogio" className="w-12 sm:w-16" />}
     </div>
   );
 }

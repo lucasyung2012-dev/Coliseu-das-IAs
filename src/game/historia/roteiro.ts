@@ -225,7 +225,7 @@ export type Cena = (
       tipo: 'desafio';
       id: string;
       lugar: Lugar;
-      desafio: 'esconder-livros' | 'segurar-carroca' | 'ler-marcas' | 'escolher-plano' | 'furtivo' | 'ritmo' | 'proteger' | 'armadilhas' | 'forja' | 'memoria' | 'corrida' | 'torre' | 'trio' | 'remar' | 'tempestade' | 'perseguicao' | 'canhoes' | 'estrelas' | 'barcos' | 'telescopio' | 'saltos' | 'espelhos' | 'mapa-ceu' | 'enigmas' | 'revezamento';
+      desafio: 'esconder-livros' | 'trio-meio' | 'trio-escuro' | 'varal' | 'pedras-aqueduto' | 'farol' | 'chamines' | 'roda-sol' | 'espelhos-povo' | 'comporta' | 'segurar-carroca' | 'ler-marcas' | 'escolher-plano' | 'furtivo' | 'ritmo' | 'proteger' | 'armadilhas' | 'forja' | 'memoria' | 'corrida' | 'torre' | 'trio' | 'remar' | 'tempestade' | 'perseguicao' | 'canhoes' | 'estrelas' | 'barcos' | 'telescopio' | 'saltos' | 'espelhos' | 'mapa-ceu' | 'enigmas' | 'revezamento';
       antes?: Fala[];
       /** Falas ao vencer (furtivo, ritmo, proteger, armadilhas). */
       depois?: Fala[];

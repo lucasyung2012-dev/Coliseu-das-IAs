@@ -164,21 +164,23 @@ function DicaPlanejar() {
   return (
     <svg viewBox="0 0 40 20" className="w-full" shapeRendering="crispEdges">
       <rect x="0" y="0" width="40" height="20" fill="#2a2018" />
-      <rect x="1" y="7" width="4" height="4" fill="#ffd040" />
+      {/* o sol, o caminho pontilhado, o espelho já virado e o alvo */}
+      <rect x="1" y="11" width="4" height="4" fill="#ffd040" />
       {[7, 11, 15].map((x) => (
-        <rect key={x} x={x} y="8" width="2" height="2" fill="#fff6c8" />
+        <rect key={x} x={x} y="12" width="2" height="2" fill="#fff6c8" />
       ))}
       {[0, 1, 2, 3].map((k) => (
-        <rect key={k} x={19 + k} y={10 - k} width="1" height="2" fill="#e8b04a" />
+        <rect key={k} x={19 + k} y={14 - k} width="1" height="2" fill="#e8b04a" />
       ))}
-      {[3, 6].map((y) => (
-        <rect key={y} x="20" y={y - 3} width="2" height="2" fill="#fff6c8" />
+      {[4, 8].map((y) => (
+        <rect key={y} x="20" y={y} width="2" height="2" fill="#fff6c8" />
       ))}
-      {[28, 32].map((x) => (
-        <rect key={x} x={x} y="15" width="2" height="2" fill="#fff6c8" opacity="0.4" />
-      ))}
-      <rect x="35" y="0" width="5" height="5" fill="#ffe08a" />
-      <rect x="36" y="1" width="3" height="3" fill="#ff8a4a" />
+      <rect x="18" y="0" width="6" height="3" fill="#ffe08a" />
+      <rect x="19" y="1" width="4" height="1" fill="#ff8a4a" />
+      {/* a mão esperando (pensa antes de tocar) */}
+      <rect x="31" y="9" width="5" height="6" fill="#f4e2b4" />
+      <rect x="32" y="5" width="2" height="4" fill="#f4e2b4" />
+      <rect x="30" y="15" width="7" height="2" fill="#c8962a" />
     </svg>
   );
 }

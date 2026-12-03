@@ -1637,7 +1637,7 @@ export const CAP1_OCTAVIUS: Capitulo = {
       tipo: 'desafio',
       id: 'o1-farol',
       lugar: 'porto-docas',
-      desafio: 'furtivo',
+      desafio: 'farol',
       vigia: 'o farol',
       objetivo: 'Atravesse o cais até o guincho sem a luz do farol te pegar.',
       antes: [{ quem: 'octavius', texto: 'Quando a luz vier, eu viro estátua. Quando ela for embora, eu ando. Simples. Teoricamente.' }],
@@ -2351,7 +2351,7 @@ export const CAP3_OCTAVIUS: Capitulo = {
       tipo: 'desafio',
       id: 'o3-trio',
       lugar: 'ludus-patio-noite',
-      desafio: 'trio',
+      desafio: 'trio-meio',
       antes: [
         { quem: 'brutus', texto: 'A muralha! Trinta bonecos de treino, três faixas. Cada um cuida da sua. Se uma faixa cair, caem os três.' },
         { quem: 'cassius', texto: 'Eu seguro a de cima, com o escudo.' },

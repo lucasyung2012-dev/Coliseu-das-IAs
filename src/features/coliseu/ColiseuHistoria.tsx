@@ -59,6 +59,15 @@ import { Bordada } from './minigames/Bordada';
 import { RotaOstia } from './minigames/RotaOstia';
 import { FugaSubura } from './minigames/FugaSubura';
 import { MapaCeu } from './minigames/MapaCeu';
+import { MeioMuralha } from './minigames/MeioMuralha';
+import { BonecosEscuro } from './minigames/BonecosEscuro';
+import { VaralVento } from './minigames/VaralVento';
+import { PedrasAqueduto } from './minigames/PedrasAqueduto';
+import { LuzFarol } from './minigames/LuzFarol';
+import { SombrasChamines } from './minigames/SombrasChamines';
+import { RodaSol } from './minigames/RodaSol';
+import { EspelhosPovo } from './minigames/EspelhosPovo';
+import { ComportaTum } from './minigames/ComportaTum';
 import { SaltosHelios } from './minigames/SaltosHelios';
 import { PortasSibila } from './minigames/PortasSibila';
 import { FeixeSol } from './minigames/FeixeSol';
@@ -1225,6 +1234,15 @@ const LUGAR_SECRETO: Partial<Record<Lugar, string>> = {
 
 /** Um minigame da história (usado no jogo e na tela de teste dos minigames). */
 export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena, { tipo: 'desafio' }>; heroi: Falante; todos: boolean; onFim: () => void }) {
+  if (cena.desafio === 'trio-meio') return <MeioMuralha lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'trio-escuro') return <BonecosEscuro lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'varal') return <VaralVento lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'pedras-aqueduto') return <PedrasAqueduto lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'farol') return <LuzFarol lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'chamines') return <SombrasChamines lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'roda-sol') return <RodaSol lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'espelhos-povo') return <EspelhosPovo lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
+  if (cena.desafio === 'comporta') return <ComportaTum lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'furtivo')
     return (
       <Sombras lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} vigia={cena.vigia ?? 'a guarda'} onFim={onFim} />
@@ -1275,7 +1293,7 @@ const NOME_MINIGAME: Record<string, string> = {
   'esconder-livros': 'A Corrente de Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
   furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'O Escudo da Tribuna', armadilhas: 'A Dança dos Espetos', forja: 'Martelo a Dois', memoria: 'A Memória dos Golpes', corrida: 'A Corrida do Pátio', torre: 'A Torre de Caixotes',
   trio: 'A Muralha de Palha', remar: 'O Tambor do Feitor', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Subura', canhoes: 'A Bordada', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
-  telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', enigmas: 'As Portas da Sibila', revezamento: 'O Túnel das Três Trancas',
+  telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', 'trio-meio': 'O Meio da Muralha', 'trio-escuro': 'Bonecos no Escuro', 'varal': 'O Varal do Vento', 'pedras-aqueduto': 'As Pedras do Aqueduto', 'farol': 'A Luz do Farol', 'chamines': 'As Sombras das Chaminés', 'roda-sol': 'A Roda de Sol', 'espelhos-povo': 'Os Espelhos do Povo', 'comporta': 'A Comporta do TUM', enigmas: 'As Portas da Sibila', revezamento: 'O Túnel das Três Trancas',
 };
 const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria', 'corrida', 'torre', 'mapa-ceu'];
 

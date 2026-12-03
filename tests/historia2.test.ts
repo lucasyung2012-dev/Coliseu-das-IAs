@@ -177,7 +177,7 @@ describe('os capítulos', () => {
     const cap = CAPITULOS.chatgpt[2]!;
     expect(cap.titulo).toBe('O Ludus');
     const desafios = cap.cenas.flatMap((c) => (c.tipo === 'desafio' ? [c.desafio] : []));
-    expect(desafios).toEqual(expect.arrayContaining(['corrida', 'torre', 'trio']));
+    expect(desafios).toEqual(expect.arrayContaining(['corrida', 'torre', 'trio-meio']));
     expect(cap.cenas.filter((c) => c.tipo === 'luta')).toHaveLength(2);
     expect(cap.cenas.some((c) => c.tipo === 'ludus' && c.obrigatorio === 'esquiva-dupla')).toBe(true);
   });
@@ -220,7 +220,7 @@ describe('o caminho do Helios', () => {
     const cap = CAPITULOS.gemini[2]!;
     expect(cap.cenas.some((c) => c.tipo === 'ludus' && c.obrigatorio === 'espelho-de-sol')).toBe(true);
     const desafios = cap.cenas.flatMap((c) => (c.tipo === 'desafio' ? [c.desafio] : []));
-    expect(desafios).toEqual(expect.arrayContaining(['espelhos', 'mapa-ceu', 'trio']));
+    expect(desafios).toEqual(expect.arrayContaining(['espelhos', 'mapa-ceu', 'trio-escuro']));
   });
 
   it('ESPELHO DE SOL: escudo bem na hora reflete até o fogo; escudo cedo demais não', () => {
