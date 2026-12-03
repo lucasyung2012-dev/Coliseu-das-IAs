@@ -22,6 +22,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
 
 /**
  * A CORRENTE DE LIVROS (refeito em 03/12/2026; era "esconder os livros").
@@ -46,9 +47,19 @@ function CapaLivro({ tipo, cor, queimado }: { tipo: TipoLivro; cor: string; quei
   if (queimado)
     return (
       <svg viewBox={`0 0 ${w} ${h}`} shapeRendering="crispEdges" className="block h-full w-full" aria-hidden>
-        <rect x={0} y={3} width={w} height={h - 3} fill="#1a1414" />
-        <rect x={1} y={5} width={2} height={1} fill="#3a2a2a" />
-        <rect x={w - 3} y={7} width={2} height={1} fill="#3a2a2a" />
+        {/* o livro queimado: a capa tostada, o topo comido pelo fogo, brasas nas bordas */}
+        <rect x={0} y={2} width={w} height={h - 2} fill="#140c08" />
+        <rect x={1} y={3} width={w - 2} height={h - 4} fill="#3a2a22" />
+        <rect x={1} y={2} width={2} height={1} fill="#140c08" />
+        <rect x={w - 3} y={1} width={2} height={2} fill="#140c08" />
+        <rect x={2} y={4} width={2} height={2} fill="#1e1612" />
+        <rect x={w - 4} y={6} width={2} height={2} fill="#1e1612" />
+        <rect x={1} y={h - 4} width={w - 2} height={1} fill="#4a3a30" />
+        <rect x={0} y={3} width={1} height={1} fill="#ff6a2a" />
+        <rect x={w - 1} y={5} width={1} height={1} fill="#ff9a3a" />
+        <rect x={3} y={2} width={1} height={1} fill="#ff6a2a" />
+        <rect x={w - 2} y={h - 3} width={1} height={1} fill="#c8401a" />
+        <rect x={2} y={h - 2} width={w - 4} height={1} fill="#140c08" />
       </svg>
     );
   const ouro = tipo === 'ouro';
@@ -73,72 +84,131 @@ function CapaLivro({ tipo, cor, queimado }: { tipo: TipoLivro; cor: string; quei
   );
 }
 
-/** O fogo de uma coluna: um bloco com a borda de cima em dentes de pixel, mexendo. */
+/** A textura do fogo (um ladrilho de pixels que sobe). */
+const BRASAS = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='#d8380c'/><rect x='1' y='0' width='1' height='2' fill='#ff7a1a'/><rect x='5' y='1' width='2' height='1' fill='#ff9a2a'/><rect x='3' y='3' width='1' height='2' fill='#ff7a1a'/><rect x='0' y='5' width='2' height='1' fill='#ff9a2a'/><rect x='6' y='4' width='1' height='2' fill='#ffb03a'/><rect x='4' y='6' width='2' height='1' fill='#ff7a1a'/><rect x='2' y='7' width='1' height='1' fill='#b8280a'/><rect x='7' y='7' width='1' height='1' fill='#b8280a'/></svg>`,
+)}")`;
+
+/** O fogo de uma coluna: o corpo de brasas subindo, as línguas de fogo em camadas (vermelho, laranja,
+ * amarelo e a ponta branca) e as fagulhas que escapam. */
 function FogoColuna({ col, alto, t }: { col: number; alto: number; t: number }) {
-  const dentes = 10;
+  const dentes = 12;
   const esq = col === 0 ? 0 : px((col * LARGURA) / COLUNAS);
   const dir = col === COLUNAS - 1 ? 100 : px(((col + 1) * LARGURA) / COLUNAS);
+  const q = Math.floor(t * 12);
+  const ruido = (k: number, s: number) => {
+    const v = Math.sin(k * 12.9898 + s * 78.233 + col * 3.1) * 43758.5453;
+    return v - Math.floor(v);
+  };
   return (
     <div className="pointer-events-none absolute bottom-0" style={{ left: `${esq}%`, width: `${dir - esq}%`, height: `${alto}%` }}>
-      <div className="absolute inset-0" style={{ background: 'linear-gradient(to top, #ff5014 0 40%, #ff8a2a 40% 75%, #ffb03a 75%)', opacity: 0.88 }} />
-      <svg viewBox={`0 0 ${dentes * 4} 6`} preserveAspectRatio="none" shapeRendering="crispEdges" className="absolute inset-x-0 bottom-full block h-[clamp(10px,4vh,26px)] w-full" aria-hidden>
+      <div className="absolute inset-0" style={{ backgroundImage: BRASAS, backgroundSize: '24px 24px', backgroundPositionY: `${-(q % 8) * 3}px`, backgroundPositionX: `${col * 7}px`, imageRendering: 'pixelated' }} />
+      {/* embaixo, o braseiro mais quente */}
+      <div className="absolute inset-x-0 bottom-0 h-[18%] bg-[#ffb03a]" />
+      <div className="absolute inset-x-0 bottom-[18%] h-[8%] bg-[#ff7a1a]" />
+      <svg viewBox={`0 0 ${dentes * 4} 16`} preserveAspectRatio="none" shapeRendering="crispEdges" className="absolute inset-x-0 bottom-[calc(100%-2px)] block h-[clamp(18px,8vh,52px)] w-full" aria-hidden>
         {Array.from({ length: dentes }, (_, k) => {
-          const h = 2 + Math.round((Math.sin(t * 9 + k * 1.7 + col) + 1) * 1.8);
+          const h = 5 + Math.floor(ruido(k, q) * 8 + Math.sin(t * 7 + k) * 2);
+          const x = k * 4;
           return (
             <g key={k}>
-              <rect x={k * 4} y={6 - h} width={3} height={h} fill="#ffb03a" />
-              <rect x={k * 4 + 1} y={6 - Math.max(1, h - 2)} width={1} height={Math.max(1, h - 2)} fill="#ffe08a" />
+              <rect x={x} y={16 - h} width={4} height={h} fill="#e8400e" />
+              <rect x={x + 1} y={16 - h + 2} width={2} height={Math.max(0, h - 2)} fill="#ff8a1a" />
+              <rect x={x + 1} y={16 - Math.max(1, h - 5)} width={2} height={Math.max(1, h - 5)} fill="#ffd04a" />
+              {h > 10 && <rect x={x + 1} y={16 - h + 2} width={1} height={1} fill="#fff6c0" />}
+              {/* um pedacinho de chama solto em cima */}
+              {ruido(k, q + 5) > 0.7 && <rect x={x + 1} y={Math.max(0, 16 - h - 3)} width={2} height={2} fill="#ff8a1a" />}
             </g>
           );
         })}
       </svg>
+      {/* as fagulhas */}
+      {[0, 1, 2, 3].map((k) => {
+        const fase = (t * 0.7 + k * 0.27 + col * 0.13) % 1;
+        return <span key={k} className="absolute block h-[4px] w-[4px] bg-[#ffd04a]" style={{ left: `${10 + ((k * 23 + col * 17) % 80)}%`, bottom: `calc(100% + ${Math.round(fase * 70)}px)`, opacity: fase < 0.8 ? 1 : 0 }} />;
+      })}
     </div>
   );
 }
 
-/**
- * A dica do "perdeu", desenhada: à esquerda, a estante com o fogo alto numa coluna e a mão no livro
- * de cima dela (bom); à direita, o Cassius no ponto que pisca com a brasa caindo (ruim).
- */
-function DicaDesenhada() {
-  const prat = (bottom: string) => <div className="absolute inset-x-0 h-[6%] bg-[#7a4a26]" style={{ bottom }} />;
-  const livro = (left: string, bottom: string, cor: string) => <div className="absolute h-[18%] w-[12%]" style={{ left, bottom, background: cor, boxShadow: '0 0 0 2px #140c08' }} />;
-  return (
-    <div className="flex items-stretch gap-3" aria-label="Dica: salve primeiro o livro que o fogo alcança antes, e fique longe do ponto que pisca">
-      <div className="pixel-box relative h-24 w-28 overflow-hidden bg-[#3a2416] sm:h-28 sm:w-32">
-        {prat('22%')}
+type Causa = 'brasa' | 'ouro' | 'demais';
+
+/** As dicas do "perdeu", desenhadas (uma para cada jeito de perder). */
+function DicaDesenhada({ causa }: { causa: Causa }) {
+  const prat = (bottom: string) => <div className="absolute inset-x-0 h-[5%] bg-[#7a4a26]" style={{ bottom }} />;
+  const livro = (left: string, bottom: string, tipo: TipoLivro, cor: string, queimado = false) => (
+    <div className="absolute h-[22%] w-[11%]" style={{ left, bottom }}>
+      <CapaLivro tipo={tipo} cor={cor} queimado={queimado} />
+    </div>
+  );
+  const fogo = (left: string, width: string, height: string) => (
+    <div className="absolute bottom-0" style={{ left, width, height }}>
+      <FogoColuna col={0} alto={100} t={0.4} />
+    </div>
+  );
+  const quadro = 'relative h-[min(40cqh,30cqw)] w-[min(56cqh,42cqw)] overflow-hidden bg-[#3a2416]';
+  if (causa === 'brasa')
+    return (
+      <div className={quadro} aria-label="Saia do ponto que pisca: a brasa cai ali">
+        {prat('8%')}
         {prat('52%')}
-        {prat('82%')}
-        {livro('12%', '28%', '#3a6a9a')}
-        {livro('70%', '58%', '#ffd04a')}
-        {livro('40%', '28%', '#a83a2a')}
-        {livro('15%', '88%', '#4a8a3a')}
-        <div className="absolute bottom-0 left-0 h-[18%] w-[34%] bg-[#ff5014]" />
-        <div className="absolute bottom-0 left-[34%] h-[14%] w-[32%] bg-[#ff5014]" />
-        <div className="absolute bottom-0 right-0 h-[50%] w-[34%] bg-[#ff5014]" />
-        <div className="marchar absolute right-[10%] top-[26%] w-[24%]">
-          <Icone nome="mao" className="w-full" />
-        </div>
-        <span className="absolute left-1 top-1 w-[22%]">
-          <Icone nome="check" className="w-full" />
-        </span>
-      </div>
-      <div className="pixel-box relative h-24 w-28 overflow-hidden bg-[#3a2416] sm:h-28 sm:w-32">
-        {prat('22%')}
-        <div className="piscar absolute left-[22%] h-[30%] w-[56%]" style={{ bottom: '28%', background: 'rgba(255,90,40,0.4)', boxShadow: 'inset 0 0 0 3px #ff6a3a' }} />
-        <div className="absolute bottom-[28%] left-[34%] w-[32%]">
+        <div className="piscar absolute bottom-[13%] left-[30%] h-[38%] w-[40%] border-[3px] border-[#ff6a3a] bg-[#ff5a28]/30" />
+        <div className="absolute bottom-[13%] left-[64%] w-[16%]">
           <Retrato quem="cassius" />
         </div>
-        <div className="absolute left-[38%] top-[6%] w-[24%]">
+        <div className="absolute left-[42%] top-[6%] w-[16%]">
           <Icone nome="brasa" className="w-full" />
         </div>
-        <span className="absolute right-1 top-1 w-[22%]">
-          <Icone nome="xis" className="w-full" />
-        </span>
+        <svg viewBox="0 0 7 5" shapeRendering="crispEdges" className="absolute bottom-[30%] left-[50%] w-[12%]" aria-hidden>
+          <rect x={4} y={0} width={1} height={5} fill="#4ad46a" />
+          <rect x={5} y={1} width={1} height={3} fill="#4ad46a" />
+          <rect x={6} y={2} width={1} height={1} fill="#4ad46a" />
+          <rect x={0} y={2} width={4} height={1} fill="#4ad46a" />
+        </svg>
+      </div>
+    );
+  if (causa === 'ouro')
+    return (
+      <div className={quadro} aria-label="Salve os livros dourados antes de o fogo chegar neles">
+        {prat('8%')}
+        {prat('52%')}
+        {livro('16%', '57%', 'normal', '#3a6a9a')}
+        {livro('62%', '57%', 'ouro', '')}
+        {livro('16%', '13%', 'normal', '#a83a2a', true)}
+        {livro('62%', '13%', 'ouro', '', true)}
+        {fogo('50%', '50%', '40%')}
+        {fogo('0%', '50%', '22%')}
+        <div className="marchar absolute right-[6%] top-[22%] w-[16%]">
+          <Icone nome="mao" className="w-full" />
+        </div>
+      </div>
+    );
+  return (
+    <div className={quadro} aria-label="Pegue primeiro os livros da coluna onde o fogo sobe mais rápido">
+      {prat('8%')}
+      {prat('40%')}
+      {prat('72%')}
+      {livro('10%', '45%', 'normal', '#3a6a9a')}
+      {livro('42%', '45%', 'normal', '#4a8a3a')}
+      {livro('74%', '77%', 'normal', '#a83a2a')}
+      {livro('74%', '13%', 'normal', '#7a3a8a', true)}
+      {livro('74%', '45%', 'normal', '#c8b890', true)}
+      {fogo('0%', '34%', '16%')}
+      {fogo('34%', '32%', '12%')}
+      {fogo('66%', '34%', '62%')}
+      <div className="marchar absolute right-[4%] top-[4%] w-[15%]">
+        <Icone nome="mao" className="w-full" />
       </div>
     </div>
   );
 }
+
+const TITULO: Record<Causa, string> = { brasa: 'A BRASA PEGOU!', ouro: 'UM DOURADO QUEIMOU!', demais: 'QUEIMOU LIVRO DEMAIS!' };
+const LINHA: Record<Causa, string> = {
+  brasa: 'Saia do ponto que pisca.',
+  ouro: 'Salve os dourados antes do fogo.',
+  demais: 'Primeiro, a coluna onde o fogo sobe mais rápido.',
+};
 
 export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois?: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'ganhou' | 'fim'>(antes?.length ? 'antes' : 'jogo');
@@ -185,12 +255,6 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // a vitória: um instante para ver os livros salvos antes de seguir
-  useEffect(() => {
-    if (etapa !== 'ganhou') return;
-    const id = window.setTimeout(() => (depois?.length ? setEtapa('fim') : onFim()), 1600);
-    return () => window.clearTimeout(id);
-  }, [etapa]);
 
   const j = jogo;
   const e = j.estante;
@@ -201,11 +265,12 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
   const ouroPerdido = j.perdidos.some((id) => livros[id]!.tipo === 'ouro');
   const carregando = j.carregando !== null ? livros[j.carregando]! : null;
   const andando = j.alvo !== null || j.carregando !== null;
-  const motivo = j.vidas <= 0 ? 'A BRASA PEGOU!' : ouroPerdido ? 'UM DOURADO QUEIMOU!' : 'QUEIMOU LIVRO DEMAIS!';
+  const causa: Causa = j.vidas <= 0 ? 'brasa' : ouroPerdido ? 'ouro' : 'demais';
   const naTela = etapa === 'jogo' || etapa === 'perdeu' || etapa === 'ganhou';
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa === 'jogo' && (
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
         <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px]">
           SALVOS {j.salvos.length}/{e.meta}
@@ -225,6 +290,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
           ))}
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {naTela && (
@@ -327,35 +393,28 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
               </div>
             )}
             {etapa === 'ganhou' && (
-              <div className="pointer-events-none absolute left-1/2 top-[max(20%,3.6rem)] z-[30] flex -translate-x-1/2 flex-col items-center gap-2 rounded bg-black/80 px-5 py-3">
-                <span className="flex gap-2">
+              <VitoriaTreino titulo="SALVOS!" cor="#ffd04a" ms={1600} onFim={() => (depois?.length ? setEtapa('fim') : onFim())}>
+                <span className="flex gap-[1.5%]">
                   {[0, 1, 2].map((k) => (
-                    <span key={k} className="pulos-vitoria block h-8 w-6" style={{ animationDelay: `${k * 0.12}s` }}>
+                    <span key={k} className="pulos-vitoria surgir block w-[min(6cqw,9cqh)]" style={{ animationDelay: `${k * 0.12}s`, aspectRatio: '7 / 10' }}>
                       <CapaLivro tipo="ouro" cor="" />
                     </span>
                   ))}
                 </span>
-                <span className="font-pixel text-sm text-[#ffd04a]">SALVOS!</span>
-              </div>
+              </VitoriaTreino>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120a06] p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a]">{motivo}</p>
-                <DicaDesenhada />
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    const n = novoJogo();
-                    jogoRef.current = n;
-                    setJogo(n);
-                    setEtapa('jogo');
-                  }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
-              </div>
+              <DerrotaTreino
+                titulo={TITULO[causa]}
+                linha={LINHA[causa]}
+                desenho={<DicaDesenhada causa={causa} />}
+                onDeNovo={() => {
+                  const n = novoJogo();
+                  jogoRef.current = n;
+                  setJogo(n);
+                  setEtapa('jogo');
+                }}
+              />
             )}
           </div>
         )}

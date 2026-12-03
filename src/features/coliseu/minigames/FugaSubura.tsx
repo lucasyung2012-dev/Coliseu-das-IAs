@@ -622,13 +622,12 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                     className={`relative flex flex-col items-center gap-[6%] rounded border-[3px] p-[1.5%] ${foi ? 'bg-[#3a1418]' : 'bg-[#1a1420] opacity-45'}`}
                     style={{ borderColor: foi ? '#ff5a4a' : '#5a4a34', width: foi ? '30%' : '17%' }}
                   >
-                    <span className="block w-full" style={{ aspectRatio: '1.2' }}>
+                    <span className="block w-full shrink-0" style={{ aspectRatio: "1.2" }}>
                       <MiniObst tipo={t} />
                     </span>
                     <span className="flex w-[60%] items-center justify-center rounded border-2 py-[6%]" style={{ borderColor: DICA[t] === 'cima' ? '#f2c14e' : '#c8962a' }}>
                       <Icone nome={DICA[t]} className="w-[38%]" />
                     </span>
-                    {foi && jogo.batidas[t] > 1 && <span className="absolute right-[4%] top-[3%] font-pixel text-[10px] text-[#ff8a6a] sm:text-sm">{jogo.batidas[t]}x</span>}
                   </div>
                 );
               })}
