@@ -21,7 +21,7 @@ export const ESTACOES = [
 ];
 export const PERTO = 5;
 export const AMARRAR_DURA = 0.65;
-export const VEL = 30;
+export const VEL = 24;
 export const DESLIZA = 10;
 export const PULO_DURA = 0.6;
 export const CASCO = 8;
@@ -151,11 +151,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const noAr = j.pulo !== null && j.t - j.pulo < PULO_DURA;
   if (j.pulo !== null && !noAr) j.pulo = null;
 
-  // os nós se soltam sozinhos com o tempo. Menos as cordas que a onda que vem aí vai pegar: quem
-  // amarrou a corda certa (leu o aviso) pode ficar tranquilo até a onda.
-  const av0 = ondaAvisando(j);
-  const protegida = (i: number) => !!av0 && av0.onda.alvos.includes(i);
-  if (av0) j.nos = j.nos.map((n, i) => (n !== null && protegida(i) ? Math.max(n, j.t - NO_DURA + DESFIA + 0.4) : n));
+  // os nós se soltam sozinhos com o tempo
   if (j.nos.some((n) => n !== null && j.t - n >= NO_DURA)) {
     j.nos = j.nos.map((n, i) => {
       if (n !== null && j.t - n >= NO_DURA) {

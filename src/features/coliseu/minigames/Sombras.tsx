@@ -292,7 +292,7 @@ export function Sombras({
   const variante = varianteDoFurtivo(lugar, vigia);
   const [fase, setFase] = useState<Fase>(() => montarFase(variante));
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(() => novoJogo(fase));
+  const [jogo, setJogo] = useState<Jogo>(() => ({ ...novoJogo(fase, 2), x: fase.comprimento - 1.5 }));
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const pausado = usePausado();

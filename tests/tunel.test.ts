@@ -5,7 +5,7 @@ const DT = 1 / 60;
 type Escolha = (j: Jogo, perto: Vindo, depois: Vindo | undefined) => Quem;
 
 /** Olha adiante: entre os que sabem a coisa mais perto, o que também sabe a seguinte. */
-const adiante: Escolha = (j, v, d) => DONOS[v.tipo].find((q) => d && sabe(q, d.tipo)) ?? DONOS[v.tipo][0]!;
+const adiante: Escolha = (_j, v, d) => DONOS[v.tipo].find((q) => d && sabe(q, d.tipo)) ?? DONOS[v.tipo][0]!;
 /** Só olha a mais perto: chama o "de sempre" dela. */
 const deSempre: Escolha = (_j, v) => DONO[v.tipo];
 /** Só olha a mais perto e chama sempre o outro (o segundo que sabe). */

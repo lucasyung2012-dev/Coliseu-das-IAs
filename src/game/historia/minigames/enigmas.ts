@@ -190,7 +190,7 @@ export function novoJogo(semente = Math.random() * 1e9): Jogo {
       rnd,
     ).slice(0, 2),
   );
-  return { t: 0, enigmas, portas: enigmas.map((i) => montarPorta(ENIGMAS[i]!, rnd)), porta: 4, vela: VELA, viradas: [], abrindo: 0, avisos: [], fim: null };
+  return { t: 0, enigmas, portas: enigmas.map((i) => montarPorta(ENIGMAS[i]!, rnd)), porta: 0, vela: VELA, viradas: [], abrindo: 0, avisos: [], fim: null };
 }
 
 export const portaDe = (j: Jogo) => j.portas[j.porta]!;

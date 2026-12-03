@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { DONO, DONOS, ENSINA, FASES, ORDEM, TEMPO_TRANCA, VIDAS, ZONA, folego, novoJogo, passo, tocar as tocarRetrato, type Coisa, type Erro, type Jogo, type Quem } from '@/game/historia/minigames/tunel';
+import { DONOS, ENSINA, FASES, ORDEM, TEMPO_TRANCA, VIDAS, ZONA, folego, novoJogo, passo, tocar as tocarRetrato, type Coisa, type Erro, type Jogo, type Quem } from '@/game/historia/minigames/tunel';
 import { desenhar } from '@/ui/pixel/desenho';
 import Icone from '@/ui/pixel/Icones';
 import Sprite from '@/ui/pixel/Sprite';
