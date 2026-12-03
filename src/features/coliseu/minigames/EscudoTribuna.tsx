@@ -93,10 +93,13 @@ function DicaDegrau() {
       <rect x={30} y={9} width={7} height={7} fill="none" stroke="#e0282c" strokeWidth={1} />
       <rect x={32} y={11} width={3} height={3} fill="#e0282c" />
       <rect x={30} y={1} width={7} height={6} fill="none" stroke="#b8b0a0" strokeWidth={1} strokeDasharray="1 1" />
-      {/* a seta de pixel do pulo */}
-      <rect x={39} y={12} width={6} height={1} fill="#f2c14e" />
-      <rect x={39} y={11} width={1} height={3} fill="#f2c14e" />
-      <rect x={40} y={10} width={1} height={5} fill="#f2c14e" />
+      {/* o certo de pixel: este é o que o escudo pega */}
+      <rect x={39} y={12} width={1} height={1} fill="#6ad86a" />
+      <rect x={40} y={13} width={1} height={1} fill="#6ad86a" />
+      <rect x={41} y={12} width={1} height={1} fill="#6ad86a" />
+      <rect x={42} y={11} width={1} height={1} fill="#6ad86a" />
+      <rect x={43} y={10} width={1} height={1} fill="#6ad86a" />
+      <rect x={44} y={9} width={1} height={1} fill="#6ad86a" />
     </svg>
   );
 }
@@ -110,7 +113,7 @@ const ALTO = 86;
 const sy = (y: number) => BAIXO + y * (ALTO - BAIXO); // altura -> % de baixo
 const sx = (x: number) => x * 100;
 /** Altura do Cassius (% do palco) e onde ficam os pés em relação ao escudo. */
-const ALTURA = 17;
+const ALTURA = 19;
 const pes = (y: number) => sy(y) - ALTURA * 0.5;
 /** A beirada do andaime (o Cassius fica no meio dela). */
 const XANDAIME = sx(XESCUDO) - 2;
@@ -272,7 +275,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               <Estante />
             </div>
             {/* o andaime: dois postes e as tábuas dos três degraus de cima */}
-            <div className="pointer-events-none absolute" aria-hidden>
+            <div className="pointer-events-none absolute inset-0" aria-hidden>
               {[-6, 5].map((dx) => (
                 <span key={dx} className="absolute bottom-0 block w-[0.8%] min-w-[5px] border-x border-[#2a1a10] bg-[#6a4020]" style={{ left: `${XANDAIME + dx}%`, height: `${pes(NIVEIS[3]!) + 3}%` }} />
               ))}

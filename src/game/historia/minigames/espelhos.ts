@@ -2,7 +2,7 @@
  * FEIXE DE SOL (os espelhos do Helios: forja no Ludus, comporta do aqueduto, plateia no eclipse;
  * refeito em 03/12/2026). Antes era uma grade pequena de / e \ com um alvo escondido.
  * Agora:
- *  - a luz entra de uma fonte de verdade (o sol, ou as tochas do público no eclipse);
+ *  - a luz entra de uma fonte de verdade (o sol; no eclipse, a última luz dele);
  *  - espelhos de bronze que GIRAM (cada toque, 1/8 de volta: / - \ |) e espelhos FIXOS (parafusados).
  *    Inclinado, o espelho desvia a luz. Deitado na direção dela, a luz passa reto. De frente, ela para.
  *    (04/12/2026: com 2 posições, tocar a esmo resolvia. Com 4, é preciso pensar.)
@@ -119,54 +119,162 @@ export function girar(grade: string[], x: number, y: number): string[] {
   return grade.map((l, k) => (k === y ? l.slice(0, x) + prox + l.slice(x + 1) : l));
 }
 
-/** As fases de cada cena (nivel 1 = forja, 2 = aqueduto, 3 = eclipse). Começam desarrumadas. */
-export const FASES: Record<number, Fase[]> = {
+/**
+ * As fases de cada cena (nivel 1 = forja, 2 = aqueduto, 3 = eclipse). Cada fase tem algumas
+ * variantes (feitas por um gerador e conferidas: uma só solução, todo espelho que gira está no
+ * caminho dela); a cada tentativa sai uma variante e os espelhos começam virados ao acaso.
+ * GIROS CONTADOS: o sol anda. Cada toque gasta um giro; sobra pouco além do mínimo, então
+ * girar "para ver no que dá" não chega lá: é preciso planejar o caminho inteiro antes.
+ */
+export interface Variante {
+  grade: string[];
+  fontes: Fonte[];
+}
+export interface FaseDef {
+  nome: string;
+  variantes: Variante[];
+}
+const V = (grade: string[], ...fontes: Fonte[]): Variante => ({ grade, fontes });
+const SOL_D = { x: 6, y: 0, dir: 'e' } as const;
+
+export const FASES: Record<number, FaseDef[]> = {
   1: [
     {
       nome: 'A FORJA',
-      grade: ['....-', '.....', '#..//', '..Af.'],
-      fontes: [{ x: 5, y: 0, dir: 'e' }],
+      variantes: [
+        V(['../.--', '......', 'g.\\A#.', '......'], SOL_D),
+        V(['./..--', '.g.\\..', '......', '...A#.'], SOL_D),
+        V(['.f..-.', '.|..#.', '.\\-..A', '......'], SOL_D),
+        V(['#.f.-.', '..|...', '......', '..\\-.A'], SOL_D),
+      ],
     },
     {
       nome: 'O FOLE',
-      grade: ['......', 'g../.#', '.\\.g./', '....\\|', '....A.'],
-      fontes: [{ x: 0, y: -1, dir: 'b' }],
+      variantes: [
+        V(['.......', '.......', '\\..-\\#.', '....\\g.', '.....\\A'], { x: 0, y: -1, dir: 'b' }),
+        V(['....A..', 'g.....\\', '.....//', '...#\\/.', '.......'], { x: 0, y: -1, dir: 'b' }),
+        V(['...A.g.', '\\...\\..', '.#.....', '....|..', '...\\/..'], { x: 0, y: -1, dir: 'b' }),
+        V(['.../..A', '|......', '\\...\\..', '.#.g/..', '.......'], { x: 0, y: -1, dir: 'b' }),
+      ],
     },
   ],
   2: [
     {
       nome: 'AS DUAS RODAS',
-      grade: ['..A/...', '.-.p...', '.--.-..', 'A#.....', '\\..f...'],
-      fontes: [{ x: 7, y: 0, dir: 'e' }],
+      variantes: [
+        V(['../...p', '...f...', '..|....', '....#.|', 'A./#A./'], { x: 7, y: 0, dir: 'e' }),
+        V(['..fp..-', '.......', '.#\\.-.A', '....A..', '#..\\/..'], { x: 7, y: 0, dir: 'e' }),
+        V(['...A./.', 'Ag.....', '.p-/...', '#\\.../.', '......#'], { x: 7, y: 0, dir: 'e' }),
+        V(['.../..-', '../.\\g.', '##.....', 'A.q/...', '....A..'], { x: 7, y: 0, dir: 'e' }),
+      ],
     },
     {
       nome: 'A COMPORTA',
-      grade: ['#......', 'fA.....', '-.\\../.', '..pAf|.', '..|.-..', '#.|....'],
-      fontes: [{ x: 7, y: 2, dir: 'e' }],
+      variantes: [
+        V(['..#f-p\\', '......|', '....#..', '.......', '...A.A.', '...-.-/'], { x: -1, y: 5, dir: 'd' }),
+        V(['.A#/.-p', '.......', 'A../../', '#......', '.......', '.\\./f..'], { x: 7, y: 0, dir: 'e' }),
+        V(['A\\/...p', 'A./....', '.\\.--.f', '....#..', '#......', '.......'], { x: 7, y: 0, dir: 'e' }),
+        V(['./.....', '#|.....', '../...A', '#|.....', '.q/..g.', 'A/.....'], { x: 7, y: 0, dir: 'e' }),
+      ],
     },
   ],
   3: [
     {
-      nome: 'AS TOCHAS DA PLATEIA',
-      grade: ['.....-A.', '........', '.\\g#.\\.\\', '-.A.....', 'qf...../', 'A.......'],
-      fontes: [
-        { x: 8, y: 4, dir: 'e' },
-        { x: -1, y: 3, dir: 'd' },
+      nome: 'A ÚLTIMA LUZ',
+      variantes: [
+        V(['./.\\.#..', '...\\\\...', '......g.', 'g.......', '.\\....-.', '...AA..#'], { x: 8, y: 4, dir: 'e' }, { x: -1, y: 1, dir: 'd' }),
+        V(['...../gA', '..--.\\./', 'f#......', '.#......', '......\\.', '.....A..'], { x: 8, y: 4, dir: 'e' }, { x: -1, y: 1, dir: 'd' }),
+        V(['A\\......', './.....f', '.#./.-\\.', '........', '.#.\\..g.', '......A.'], { x: 8, y: 4, dir: 'e' }, { x: -1, y: 1, dir: 'd' }),
+        V(['A.\\A....', '..f....#', '../g..\\.', '..\\.../.', '...\\....', '.#......'], { x: 8, y: 4, dir: 'e' }, { x: -1, y: 1, dir: 'd' }),
       ],
     },
     {
       nome: 'O SOL E A LUA',
-      grade: ['g.......', 'A/|q-...', '.g..-...', '.A/.....', '...|..\\.', '.....#A#'],
-      fontes: [
-        { x: 3, y: -1, dir: 'b' },
-        { x: -1, y: 0, dir: 'd' },
+      variantes: [
+        V(['....\\...', '...|...#', 'A..p|...', '..//..#.', 'A./.....', '.f..A...'], { x: 3, y: -1, dir: 'b' }, { x: -1, y: 0, dir: 'd' }),
+        V(['..\\.....', '..\\...g.', '...\\--.A', '....A#..', '.#......', 'A...q./.'], { x: 3, y: -1, dir: 'b' }, { x: -1, y: 0, dir: 'd' }),
+        V(['.....\\#.', 'A....pA.', '........', '...|f.\\\\', '........', '...A#\\./'], { x: 3, y: -1, dir: 'b' }, { x: -1, y: 0, dir: 'd' }),
+        V(['..-....A', '...\\..\\.', '.g......', 'Ap-.../.', '..#.....', 'A/.....#'], { x: 3, y: -1, dir: 'b' }, { x: -1, y: 0, dir: 'd' }),
       ],
     },
   ],
 };
 
+/** Quantos giros sobram além do mínimo (o sol não espera). */
+export const FOLGA: Record<number, number> = { 1: 4, 2: 3, 3: 3 };
+
+/** Aleatório com semente (a mesma semente dá a mesma fase: dá para testar). */
+export function sorteio(semente: number) {
+  let s = (Math.abs(Math.floor(semente)) % 2147483646) + 1;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
+
+export const giraveisDe = (grade: string[]) => {
+  const r: [number, number][] = [];
+  grade.forEach((l, y) => [...l].forEach((c, x) => ehGiravel(c) && r.push([x, y])));
+  return r;
+};
+const comEstados = (grade: string[], gs: [number, number][], st: number[]) => {
+  const linhas = grade.map((l) => [...l]);
+  gs.forEach(([x, y], k) => (linhas[y]![x] = GIRO[st[k]!]!));
+  return linhas.map((l) => l.join(''));
+};
+
+/** Todas as soluções (o estado de cada espelho que gira, na ordem de giraveisDe). */
+export function solucoes(v: Variante): number[][] {
+  const gs = giraveisDe(v.grade);
+  const out: number[][] = [];
+  for (let m = 0; m < 4 ** gs.length; m++) {
+    const st: number[] = [];
+    let r = m;
+    for (let k = 0; k < gs.length; k++) {
+      st.push(r % 4);
+      r = Math.floor(r / 4);
+    }
+    if (resolvido(comEstados(v.grade, gs, st), v.fontes)) out.push(st);
+  }
+  return out;
+}
+
+/** Quantos toques, no mínimo, levam desta grade a uma solução (cada toque gira 1/8 para a frente). */
+export function minimoDe(grade: string[], sols: number[][]): number {
+  const gs = giraveisDe(grade);
+  const ini = gs.map(([x, y]) => GIRO.indexOf(grade[y]![x]! as (typeof GIRO)[number]));
+  return Math.min(...sols.map((s) => s.reduce((a, v, k) => a + ((v - ini[k]! + 4) % 4), 0)));
+}
+
+export interface Montada {
+  nome: string;
+  grade: string[];
+  fontes: Fonte[];
+  minimo: number;
+  limite: number;
+  /** as soluções (o estado de cada espelho que gira, na ordem de giraveisDe) */
+  sols: number[][];
+}
+
+/** Monta a fase `idx` do nível: sorteia a variante e vira os espelhos ao acaso (longe da solução). */
+export function montarFase(nivel: number, idx: number, semente: number): Montada {
+  const def = (FASES[nivel] ?? FASES[1]!)[idx]!;
+  const rnd = sorteio(semente * 31 + idx);
+  const v = def.variantes[Math.floor(rnd() * def.variantes.length)]!;
+  const sols = solucoes(v);
+  const gs = giraveisDe(v.grade);
+  let grade = v.grade;
+  let minimo = 0;
+  for (let t = 0; t < 200; t++) {
+    grade = comEstados(v.grade, gs, gs.map(() => Math.floor(rnd() * 4)));
+    minimo = minimoDe(grade, sols);
+    if (minimo >= Math.max(3, gs.length) && !resolvido(grade, v.fontes)) break;
+  }
+  return { nome: def.nome, grade, fontes: v.fontes, minimo, limite: minimo + (FOLGA[nivel] ?? 3), sols };
+}
+
 /** Todas as combinações dos espelhos que giram (para os testes: há solução? quantos toques?). */
-export function resolver(f: Fase): { solucoes: number; minimo: number; combinacoes: number } {
+export function resolver(f: { grade: string[]; fontes: Fonte[] }): { solucoes: number; minimo: number; combinacoes: number } {
   const giraveis: [number, number][] = [];
   f.grade.forEach((l, y) => [...l].forEach((c, x) => ehGiravel(c) && giraveis.push([x, y])));
   const n = GIRO.length;

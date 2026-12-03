@@ -1,80 +1,151 @@
 /**
  * O MAPA DO CÉU (Cap. 3 do Helios, o pátio à noite: o Helios ensina o Octavius a ler as estrelas;
- * refeito em 03/12/2026). Antes o desenho apagado mostrava exatamente onde tocar.
- * Agora: o Helios mostra a constelação no CARTÃO (em pé). No céu ela está GIRADA, de outro tamanho e
- * em outro lugar, no meio de muitas estrelas. Ache e toque as estrelas dela (as linhas vão ligando).
+ * refeito em 03/12/2026, rodada 2).
+ * O Helios mostra a constelação no CARTÃO (em pé). No céu ela está GIRADA, de outro tamanho e em outro
+ * lugar, no meio de muitas estrelas. Ache e toque as estrelas dela (as linhas vão ligando).
  * Estrela errada: perde um brilho (3). Ficou muito tempo sem achar: o Helios acende uma (dica).
- * Três constelações, cada vez mais giradas e com mais estrelas em volta. Na última, o céu gira
- * devagar (vai e volta, como o céu de verdade andando na noite): o desenho muda de jeito enquanto você procura.
+ * Cinco constelações, cada vez mais giradas e com mais estrelas em volta. Nas do meio para a frente
+ * aparece também um ESPELHO dela (o desenho virado do avesso: girar não faz um virar o outro) para
+ * enganar; e nas duas últimas o céu gira devagar (vai e volta), mudando o desenho enquanto você procura
+ * (as estrelas da beirada se escondem atrás do muro e voltam; a constelação fica sempre à vista).
+ * Cada noite é diferente: o giro, o lugar e as estrelas em volta são sorteados.
+ *
+ * As medidas: o céu tem LARG unidades de largura e a mesma unidade na vertical (nada estica: o desenho
+ * no céu é o do cartão, só girado). A altura depende da tela: `aspecto` = altura / largura do palco.
  */
 
 export type Ponto = [number, number];
-export const LARG = 16; // o céu é 16 x 9
-export const ALT = 9;
+export const LARG = 16;
 export const CONSTELACOES: { nome: string; pontos: Ponto[]; linhas: [number, number][] }[] = [
   { nome: 'A COROA', pontos: [[0, 0.6], [0.25, 0.2], [0.5, 0.5], [0.75, 0.2], [1, 0.6]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4]] },
   { nome: 'A LIRA', pontos: [[0.5, 0], [0.2, 0.45], [0.8, 0.45], [0.3, 1], [0.7, 1]], linhas: [[0, 1], [0, 2], [1, 3], [2, 4], [3, 4]] },
+  { nome: 'O CISNE', pontos: [[0.5, 0], [0.5, 0.35], [0.45, 1], [0, 0.5], [1, 0.25]], linhas: [[0, 1], [1, 2], [3, 1], [1, 4]] },
   { nome: 'O ESCORPIÃO', pontos: [[0, 0.1], [0.22, 0.3], [0.38, 0.55], [0.58, 0.75], [0.8, 0.85], [1, 0.6]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
+  { nome: 'A URSA', pontos: [[0, 0.15], [0.2, 0.22], [0.38, 0.32], [0.55, 0.45], [0.6, 0.85], [0.95, 0.95], [1, 0.5]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
 ];
+/** As rodadas: giro mínimo (graus), estrelas em volta, se tem o espelho e quanto o céu gira (vai e volta). */
 export const RODADAS = [
-  { c: 0, giro: 25, tam: 3.4, centro: [10.5, 4] as Ponto, falsas: 14, deriva: 0 },
-  { c: 1, giro: -70, tam: 3.2, centro: [5.5, 4.6] as Ponto, falsas: 20, deriva: 0 },
-  { c: 2, giro: 150, tam: 3.6, centro: [9.5, 4.4] as Ponto, falsas: 24, deriva: 9 },
-];
-/** O centro do céu, em volta do qual ele gira na rodada com deriva. */
-export const PIVO: Ponto = [LARG / 2, ALT / 2 - 0.3];
+  { c: 0, giro: [20, 45], falsas: 18, espelho: false, deriva: 0 },
+  { c: 1, giro: [60, 120], falsas: 22, espelho: false, deriva: 0 },
+  { c: 2, giro: [90, 180], falsas: 22, espelho: true, deriva: 0 },
+  { c: 3, giro: [100, 200], falsas: 22, espelho: true, deriva: 26 },
+  { c: 4, giro: [120, 240], falsas: 24, espelho: true, deriva: 32 },
+] as const;
 /** Quanto o céu está girado agora (graus): vai e volta devagar. */
-export const deriva = (r: number, t: number) => RODADAS[r]!.deriva * Math.sin(t * 0.45);
+export const deriva = (r: number, t: number) => RODADAS[r]!.deriva * Math.sin(t * 0.5);
+/** A altura do céu (em unidades) para um palco com este aspecto (altura / largura). */
+export const alturaCeu = (aspecto: number) => LARG * aspecto;
+/** O centro do céu, em volta do qual ele gira. */
+export const pivo = (aspecto: number): Ponto => [LARG / 2, alturaCeu(aspecto) * 0.41];
 /** Onde a estrela está no céu agora (com o giro da deriva). */
-export function noCeu([x, y]: Ponto, ang: number): Ponto {
+export function noCeu([x, y]: Ponto, ang: number, aspecto: number): Ponto {
   if (!ang) return [x, y];
+  const [px, py] = pivo(aspecto);
   const a = (ang * Math.PI) / 180;
-  const dx = x - PIVO[0];
-  const dy = y - PIVO[1];
-  return [PIVO[0] + dx * Math.cos(a) - dy * Math.sin(a), PIVO[1] + dx * Math.sin(a) + dy * Math.cos(a)];
+  const dx = x - px;
+  const dy = y - py;
+  return [px + dx * Math.cos(a) - dy * Math.sin(a), py + dx * Math.sin(a) + dy * Math.cos(a)];
 }
-/**
- * No celular deitado, uma unidade de céu na vertical tem uns 60% dos pixels de uma na horizontal.
- * As distâncias entre estrelas contam isso, para os botões (36px) não se encostarem.
- */
-export const PESO_Y = 1 / 0.6;
-export const distTela = (p: Ponto, q: Ponto) => Math.hypot(p[0] - q[0], (p[1] - q[1]) * PESO_Y);
-/** As falsas ficam pelo menos isto longe (em distTela) das verdadeiras. */
-export const LONGE_V = 1.25;
+export const dist = (p: Ponto, q: Ponto) => Math.hypot(p[0] - q[0], p[1] - q[1]);
+/** Nenhuma estrela fica mais perto que isto de outra (os botões de toque não se encostam). */
+export const PERTO = 0.92;
 export const BRILHOS = 3;
 export const DICA_EM = 9; // segundos sem achar nada
 
+/**
+ * Onde pode ter estrela: longe das bordas, abaixo do letreiro de cima e fora dos cantos de baixo
+ * (o Helios com o cartão à esquerda, o Octavius à direita). Em frações da largura / altura do palco.
+ */
+export function livre([x, y]: Ponto, aspecto: number) {
+  const H = alturaCeu(aspecto);
+  const fx = x / LARG;
+  const fy = y / H;
+  if (fx < 0.035 || fx > 0.965 || fy < 0.13 || fy > 0.72) return false;
+  if (fx < 0.31 && fy > 0.55) return false;
+  if (fx > 0.85 && fy > 0.57) return false;
+  return true;
+}
+
+function rnd(s: number): [number, number] {
+  const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+  const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
+  return [((m ^ (m >>> 16)) >>> 0) / 4294967296, n];
+}
 function sorteio(semente: number) {
-  let s = semente;
+  let s = semente >>> 0;
   return () => {
-    s = (s * 9301 + 49297) % 233280;
-    return s / 233280;
+    const [v, n] = rnd(s);
+    s = n;
+    return v;
   };
 }
 
-/** As estrelas de verdade no céu (giradas e no lugar da rodada). */
-export function verdadeiras(r: number): Ponto[] {
-  const R = RODADAS[r]!;
-  const a = (R.giro * Math.PI) / 180;
-  return CONSTELACOES[R.c]!.pontos.map(([x, y]) => {
-    const dx = (x - 0.5) * R.tam;
-    const dy = (y - 0.5) * R.tam;
-    return [R.centro[0] + dx * Math.cos(a) - dy * Math.sin(a), R.centro[1] + dx * Math.sin(a) + dy * Math.cos(a)];
+/** Um desenho (pontos de 0 a 1) girado, do tamanho `tam`, com o meio em `centro`; `avesso` vira de lado. */
+export function colocar(pontos: Ponto[], giro: number, tam: number, centro: Ponto, avesso = false): Ponto[] {
+  const a = (giro * Math.PI) / 180;
+  return pontos.map(([x0, y]) => {
+    const x = avesso ? 1 - x0 : x0;
+    const dx = (x - 0.5) * tam;
+    const dy = (y - 0.5) * tam;
+    return [centro[0] + dx * Math.cos(a) - dy * Math.sin(a), centro[1] + dx * Math.sin(a) + dy * Math.cos(a)];
   });
 }
-/** As falsas: longe das verdadeiras e umas das outras. */
-export function falsas(r: number): Ponto[] {
-  const v = verdadeiras(r);
-  const rnd = sorteio(100 + r * 37);
-  const out: Ponto[] = [];
-  let tent = 0;
-  // com deriva, as estrelas ficam mais longe das bordas (o giro não leva nenhuma para fora do céu)
-  const m = RODADAS[r]!.deriva ? 0.7 : 0;
-  while (out.length < RODADAS[r]!.falsas && tent++ < 8000) {
-    const p: Ponto = [0.6 + m + rnd() * (LARG - 1.2 - 2 * m), 0.9 + m * 0.6 + rnd() * (ALT - 1.6 - m * 1.6)];
-    if (v.every((q) => distTela(p, q) >= LONGE_V) && out.every((q) => distTela(p, q) >= 0.95)) out.push(p);
+
+export interface Ceu {
+  verdadeiras: Ponto[];
+  falsas: Ponto[]; // inclui o espelho (os primeiros, quando tem)
+  espelho: number; // quantas das falsas são o espelho
+  giro: number;
+  tam: number;
+}
+
+/** O céu de uma rodada (sorteado pela semente; cabe na tela com este aspecto, também girando). */
+export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
+  const R = RODADAS[r]!;
+  const C = CONSTELACOES[R.c]!;
+  const H = alturaCeu(aspecto);
+  const rand = sorteio(semente * 31 + r * 7919 + 17);
+  const angs = R.deriva ? Array.from({ length: 13 }, (_, k) => R.deriva * (k / 6 - 1)) : [0];
+  const cabe = (p: Ponto) => angs.every((a) => livre(noCeu(p, a, aspecto), aspecto));
+  const tam = Math.min(3.6, Math.max(2.4, H * 0.36));
+  const sinal = () => (rand() < 0.5 ? -1 : 1);
+  for (let tent = 0; tent < 400; tent++) {
+    const giro = sinal() * (R.giro[0] + rand() * (R.giro[1] - R.giro[0]));
+    const centro: Ponto = [LARG * (0.2 + rand() * 0.6), H * (0.25 + rand() * 0.35)];
+    const v = colocar(C.pontos, giro, tam, centro);
+    if (!v.every(cabe)) continue;
+    const falsas: Ponto[] = [];
+    let espelho = 0;
+    if (R.espelho) {
+      let achou = false;
+      for (let k = 0; k < 300 && !achou; k++) {
+        const g2 = sinal() * (R.giro[0] + rand() * (R.giro[1] - R.giro[0]));
+        const c2: Ponto = [LARG * (0.15 + rand() * 0.7), H * (0.25 + rand() * 0.35)];
+        const m = colocar(C.pontos, g2, tam, c2, true);
+        if (m.every(cabe) && m.every((p) => v.every((q) => dist(p, q) >= PERTO * 1.6))) {
+          falsas.push(...m);
+          espelho = m.length;
+          achou = true;
+        }
+      }
+      if (!achou) continue;
+    }
+    const todas = () => [...v, ...falsas];
+    for (let k = 0; k < 6000 && falsas.length - espelho < R.falsas; k++) {
+      const p: Ponto = [rand() * LARG, rand() * H];
+      // as falsas podem sumir atrás do muro (ou do letreiro) quando o céu gira: só precisam caber paradas
+      if (livre(p, aspecto) && todas().every((q) => dist(p, q) >= PERTO) && v.every((q) => dist(p, q) >= PERTO * 1.15)) falsas.push(p);
+    }
+    return { verdadeiras: v, falsas, espelho, giro, tam };
   }
-  return out;
+  // (não acontece nas telas de verdade; por garantia, um céu simples)
+  return { verdadeiras: colocar(C.pontos, R.giro[0], 2.4, [LARG / 2, H * 0.4]), falsas: [], espelho: 0, giro: R.giro[0], tam: 2.4 };
+}
+
+/** O tamanho de cada estrela no céu (px): o mesmo sorteio para verdadeiras e falsas. */
+export function tamanho(semente: number, r: number, k: number) {
+  const [v] = rnd((semente ^ (r * 2654435761)) + k * 40503);
+  return [8, 10, 12, 14, 16][Math.floor(v * 5)]!;
 }
 
 export type Aviso = 'achou' | 'errou' | 'completou' | 'dica' | 'acabou';
@@ -86,15 +157,16 @@ export interface Jogo {
   ultimoAcerto: number;
   dicas: number[];
   completouEm: number | null;
+  semente: number;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, rodada: 0, achadas: [], brilhos: BRILHOS, ultimoAcerto: 0, dicas: [], completouEm: null, avisos: [], fim: null };
+export function novoJogo(semente?: number, rodada = 0): Jogo {
+  return { t: 0, rodada, achadas: [], brilhos: BRILHOS, ultimoAcerto: 0, dicas: [], completouEm: null, semente: (semente ?? Math.floor(Math.random() * 1e9)) >>> 0, avisos: [], fim: null };
 }
 
-/** toque: { verdadeira: índice } ou { falsa: índice } */
+/** toque: { v: índice da verdadeira } ou { f: índice da falsa } */
 export function passo(j0: Jogo, toque: { v: number } | { f: number } | null, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };

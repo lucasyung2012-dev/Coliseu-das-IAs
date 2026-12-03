@@ -286,10 +286,10 @@ function Folego({ folego, forca }: { folego: number; forca: boolean }) {
 /** A carroça, os dois cavalos e as rédeas, de lado (um SVG de pixels só). */
 function Parelha({ j, empina, desce }: { j: Jogo; empina: number; desce: boolean }) {
   const anda = j.vel > 0.4;
-  const passo = anda ? Math.floor(j.t * (2 + j.vel)) % 2 : 0;
-  const roda = anda ? Math.floor(j.t * (1.5 + j.vel)) % 2 : 0;
-  const frente = empinar(CAVALO[passo]!, empina);
-  const atras = empinar(CAVALO[1 - passo]!, empina * 0.4);
+  const passada = anda ? Math.floor(j.t * (2 + j.vel)) & 1 : 0;
+  const roda = anda ? Math.floor(j.t * (1.5 + j.vel)) & 1 : 0;
+  const frente = empinar(CAVALO[passada]!, empina);
+  const atras = empinar(CAVALO[1 - passada]!, empina * 0.4);
   const base = ALTO_EMPINA; // o topo do cavalo parado
   const larg = 64;
   const alt = base + 20;
@@ -310,7 +310,7 @@ function Parelha({ j, empina, desce }: { j: Jogo; empina: number; desce: boolean
 }
 
 /** De lado: o Cassius cravando os pés na frente dos cavalos. */
-function Segurar({ j, forca, folga, chao }: { j: Jogo; forca: boolean; folga: string; chao: number }) {
+function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; folga: string; chao: number; largura: number }) {
   const falta = Math.max(0, MENINO - j.carrocaY);
   const p = puxao(j, j.t - j.tSegurar);
   const arrastado = j.avisos.some((a) => a.tipo === 'arrastado' && j.t - a.t < 1);
@@ -328,21 +328,23 @@ function Segurar({ j, forca, folga, chao }: { j: Jogo; forca: boolean; folga: st
         style={{ height: `${chao}%`, backgroundImage: 'linear-gradient(90deg, #6a5a44 4px, transparent 4px), linear-gradient(#6a5a44 3px, transparent 3px)', backgroundSize: '40px 100%, 100% 18px', backgroundPositionX: `${-Math.round(j.carrocaY * 60) % 40}px, 0` }}
       />
       <div className="absolute inset-x-0 h-[3px] bg-[#4a3a2a]" style={{ bottom: `${chao}%` }} />
-      {/* o menino (chega mais perto conforme a carroça anda) e quantos metros faltam */}
-      <div className="absolute w-[5.5%] min-w-[2rem]" style={{ bottom: `${chao}%`, left: `${Math.min(88, 66 + falta * 0.5)}%` }}>
-        <div className={falta < 25 ? 'tremer-forte' : ''}>
-          <Menino className="w-full" />
+      {/* o menino (chega mais perto conforme a carroça anda) e quantos metros faltam: na faixa entre o Cassius e a borda */}
+      <div className="absolute right-[2%]" style={{ left: `calc(${folga} + ${largura}% + 1%)`, bottom: `${chao}%` }}>
+        <div className="absolute bottom-0 w-[22%] min-w-[2rem] max-w-[3.6rem]" style={{ left: `${Math.min(76, falta * 1.1)}%` }}>
+          <div className={falta < 25 ? 'tremer-forte' : ''}>
+            <Menino className="w-full" />
+          </div>
+          <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-1 font-pixel text-[9px] text-[#ffe08a]">{Math.ceil(falta)} m</span>
         </div>
-        <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/75 px-1 font-pixel text-[9px] text-[#ffe08a]">{Math.ceil(falta)} m</span>
       </div>
       {/* a carroça e os cavalos, depois o Cassius (à direita do joystick) */}
-      <div className="absolute flex w-[50%] items-end" style={{ left: folga, bottom: `${chao}%` }}>
+      <div className="absolute flex items-end" style={{ left: folga, bottom: `${chao}%`, width: `${largura}%` }}>
         <div className="w-[82%] shrink-0">
           <Parelha j={j} empina={empina} desce={desce} />
         </div>
         <div className={`relative w-[18%] shrink-0 ${arrastado ? 'tremer-forte' : ''}`}>
           {/* em cima da cabeça: o equilíbrio e o fôlego */}
-          <div className="absolute bottom-[106%] left-1/2 w-[260%] -translate-x-1/2">
+          <div className="absolute bottom-[128%] left-1/2 w-[260%] -translate-x-1/2">
             <Equilibrio eq={j.equilibrio} puxa={p} arrastado={arrastado} tranco={tr ? tr.lado : 0} />
             <div className="mx-auto mt-[5%] w-[40%]">
               <Folego folego={j.folego} forca={forca} />
@@ -494,7 +496,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
   const distancia = Math.max(0, Math.ceil(jogo.carrocaY - jogo.y));
   // no celular deitado os controles tomam mais da altura: o chão sobe
   const curto = typeof window !== 'undefined' && window.innerHeight < 560;
-  const chao = !toque ? 16 : curto ? 30 : 26;
+  const chao = !toque ? 16 : curto ? 23 : 17;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, onUp: () => void = () => {}, extra = '') => (
     <BotaoSegurar aria={aria} onDown={onDown} onUp={onUp} className={`controle-toque flex select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`} style={{ touchAction: 'none', minHeight: '3.6rem', minWidth: '3.6rem' }}>
@@ -519,7 +521,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
           <div className="absolute inset-0 z-[5]">
             {/* no toque, o joystick fica na esquerda: a rua e a carroça começam depois dele */}
             {!segurando && toque && <div className="absolute inset-0 bg-[#5a4a38]" style={{ backgroundImage: 'repeating-linear-gradient(#4a3a2a 0 3px, transparent 3px 24px)' }} aria-hidden />}
-            {segurando ? <Segurar j={jogo} forca={forca} folga={toque ? 'max(2%, 10.5rem)' : '6%'} chao={chao} /> : <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} />}
+            {segurando ? <Segurar j={jogo} forca={forca} folga={toque ? 'max(2%, 10.5rem)' : '6%'} chao={chao} largura={curto ? 54 : 60} /> : <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} />}
             {pegou && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[max(14%,3.4rem)] z-[8] -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#f2c14e]">PEGOU!</span>}
             {arrastado && etapa === 'jogo' && <span className="pointer-events-none absolute inset-0 z-[7] block bg-[#ff2a1a]/15" aria-hidden />}
             {etapa === 'parou' && (

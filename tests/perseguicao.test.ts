@@ -39,10 +39,11 @@ describe('A fuga pela Subura', () => {
   });
   it('cada tentativa sorteia outros becos', () => {
     expect(JSON.stringify(gerarTrechos(4))).not.toBe(JSON.stringify(gerarTrechos(5)));
-    for (let s = 1; s <= 40; s++) for (const tr of gerarTrechos(s)) {
-      expect(tr.some((o) => o.tipo === 'toldo')).toBe(true);
-      for (let k = 1; k < tr.length; k++) expect(tr[k]!.x - tr[k - 1]!.x).toBeGreaterThanOrEqual(tr[k - 1]!.tipo === 'toldo' ? 20 : 8);
-    }
+    for (let s = 1; s <= 40; s++)
+      for (const tr of gerarTrechos(s)) {
+        expect(tr.some((o) => o.tipo === 'toldo')).toBe(true);
+        for (let k = 1; k < tr.length; k++) expect(tr[k]!.x - tr[k - 1]!.x).toBeGreaterThanOrEqual(tr[k - 1]!.tipo === 'toldo' ? 20 : 8);
+      }
   });
   it('se a Guarda alcançar 3 vezes, acabou', () => {
     let j = novoJogo(2);

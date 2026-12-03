@@ -168,7 +168,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
             <div className="absolute inset-x-0 bottom-[3%] top-[11%] flex flex-col items-center justify-center gap-2" style={{ containerType: 'size' }}>
               {/* a régua: quem martela (retrato), as marcas e o resultado (certo/xis) */}
               {etapa === 'jogo' && (
-                <div className="flex w-[min(92%,40rem)] shrink-0 items-center gap-2">
+                <div className="flex w-[min(92%,48rem)] shrink-0 items-center gap-2">
                   <Rosto quem={naVez || contagem ? 'cassius' : 'brutus'} ativo={!certo && !torto} cor={naVez || contagem ? '#9fe8a0' : '#ffb84a'} />
                   <div
                     className="relative h-10 flex-1 border-[3px] bg-black/80 sm:h-14"

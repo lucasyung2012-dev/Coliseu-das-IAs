@@ -178,8 +178,8 @@ function DicaPerdeu({ c, variante }: { c: Causa; variante: Variante }) {
   if (c === 'estalo')
     return (
       <div className="flex items-end gap-3">
-        <Calor calor={1} altura={56} />
-        <span className="block w-10">
+        <Calor calor={1} altura={64} />
+        <span className="block w-12 sm:w-16">
           <Icone nome="engrenagem" className="w-full" />
         </span>
       </div>
@@ -187,20 +187,20 @@ function DicaPerdeu({ c, variante }: { c: Causa; variante: Variante }) {
   if (c === 'vigia')
     return (
       <div className="flex items-center gap-3">
-        <span className="block w-12">
+        <span className="block w-12 sm:w-16">
           <Icone nome={variante === 'tum' ? 'olho' : 'lanterna'} className="w-full" />
         </span>
-        <span className="block w-10">
+        <span className="block w-10 sm:w-14">
           <Icone nome="proibido" className="w-full" />
         </span>
-        <span className="block w-10">
+        <span className="block w-10 sm:w-14">
           <Icone nome="engrenagem" className="w-full" />
         </span>
       </div>
     );
   // rangeu fora do barulho: a faixa com o bloco e o ponto certo de soltar (antes do fim)
   return (
-    <div className="relative h-10 w-48 border-2 border-[#3a2a1a] bg-black/60" aria-hidden>
+    <div className="relative h-10 w-48 border-2 sm:h-12 sm:w-64 border-[#3a2a1a] bg-black/60" aria-hidden>
       <div className={`absolute inset-y-[18%] left-[20%] w-[55%] ${variante === 'tum' ? 'bg-[#c85a2a]' : 'bg-[#2a7aba]'}`} />
       <div className="absolute inset-y-0 left-[62%] w-1 bg-[#7aff8a]" />
       <div className="absolute inset-y-0 left-[78%] w-1 bg-[#ff5a4a]" />
@@ -210,7 +210,7 @@ function DicaPerdeu({ c, variante }: { c: Causa; variante: Variante }) {
 
 const TITULO_PERDEU: Record<Causa, { onda: string; tum: string; dica: string }> = {
   estalo: { onda: 'A ENGRENAGEM ESTALOU!', tum: 'A ENGRENAGEM ESTALOU!', dica: 'Quente demais: deixe passar uma onda para esfriar.' },
-  vigia: { onda: 'O GUARDA OUVIU!', tum: 'O OLHO VIU!', dica: 'Com ele perto, pare de girar.' },
+  vigia: { onda: 'O GUARDA OUVIU!', tum: 'O OLHO VIU!', dica: 'Bloco vermelho na faixa: pare de girar.' },
   rangido: { onda: 'RANGEU FORA DA ONDA!', tum: 'RANGEU FORA DO TUM!', dica: 'Solte antes do fim do bloco: ela ainda gira um pouco.' },
 };
 
@@ -402,13 +402,13 @@ export function Manivela({
                   style={{ left: `${guincho + 2.6}%`, backgroundImage: 'repeating-linear-gradient(#9a9aa4 0 8px, #3a3a42 8px 10px, transparent 10px 14px)', backgroundPositionY: `${(jogo.ang * 0.4) % 14}px` }}
                 />
                 {/* a onda vindo bater no cais */}
-                <div className="absolute bottom-[14%] h-[20%] w-[26%]" style={{ left: `${100 - chegando * (96 - guincho)}%`, opacity: proxCobre ? 0.4 + chegando * 0.6 : 0 }}>
+                <div className="absolute bottom-[17%] h-[18%] w-[24%]" style={{ left: `${100 - chegando * (96 - guincho)}%`, opacity: proxCobre ? 0.4 + chegando * 0.6 : 0 }}>
                   <OndaDesenho />
                 </div>
                 {/* a onda falsa: cresce, mas desmancha antes do cais */}
                 {falsa !== undefined && (
                   <div
-                    className="absolute bottom-[14%] h-[13%] w-[17%]"
+                    className="absolute bottom-[17%] h-[12%] w-[16%]"
                     style={{ left: `${100 - fFalsa * 18}%`, opacity: jogo.t < falsa ? 0.35 + fFalsa * 0.5 : Math.max(0, 0.85 - (jogo.t - falsa) * 2), transform: `scaleY(${jogo.t < falsa ? 1 : Math.max(0.2, 1 - (jogo.t - falsa) * 1.6)})`, transformOrigin: 'bottom' }}
                   >
                     <OndaDesenho />
@@ -445,14 +445,14 @@ export function Manivela({
                 {/* a comporta subindo */}
                 <div className={`absolute bottom-[22%] left-[60%] top-[12%] w-[34%] overflow-hidden border-4 border-[#2a2018] bg-[#04060a] ${tremerVigia ? 'tremer' : ''}`}>
                   {coberto && <AneisTum fase={faseTum} />}
-                  {/* o olho lá dentro: vai aparecendo antes de abrir */}
-                  <div className="absolute left-1/2 top-[14%] w-[40%] -translate-x-1/2" style={{ opacity: vigia ? 1 : vem * 0.55 }}>
-                    <Icone nome="olho" className="w-full" />
-                  </div>
                   <div
                     className="absolute inset-x-0 bottom-0 bg-[#5a4a3a]"
                     style={{ height: `${(1 - prog) * 100}%`, backgroundImage: 'repeating-linear-gradient(90deg, #4a3a2a 0 3px, transparent 3px 22px), repeating-linear-gradient(#3a2a1a 0 3px, transparent 3px 30px)' }}
                   />
+                  {/* o olho lá dentro: vai aparecendo antes de abrir */}
+                  <div className="absolute left-1/2 top-[14%] z-[2] w-[40%] -translate-x-1/2" style={{ opacity: vigia ? 1 : vem * 0.55 }}>
+                    <Icone nome="olho" className="w-full" />
+                  </div>
                 </div>
                 {/* o eco falso: um anelzinho fraco que não cobre nada */}
                 {falsa !== undefined && Math.abs(jogo.t - falsa) < 0.45 && (

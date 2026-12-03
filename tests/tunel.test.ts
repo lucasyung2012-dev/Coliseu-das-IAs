@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { DONO, ESPERA_X, FASES, TEMPO_TRANCA, VIDAS, ZONA, mostraTranca, novoJogo, passo, proximaCoisa, tocar, type Jogo } from '@/game/historia/minigames/tunel';
+import { DONO, ESPERA_X, TEMPO_TRANCA, VIDAS, ZONA, mostraTranca, novoJogo, passo, proximaCoisa, sortearFases, tocar, type Jogo } from '@/game/historia/minigames/tunel';
 
 const DT = 1 / 60;
 
 /** Joga bem: troca para o dono da coisa mais perto assim que ela está a `antes` % de chegar; abre a tranca. */
-function rodar(antes: number, max = 60 * 200): Jogo {
-  let j = novoJogo();
+function rodar(antes: number, semente = 1, max = 60 * 200): Jogo {
+  let j = novoJogo(0, semente);
   let espera = 0;
   for (let k = 0; k < max && !j.fim; k++) {
     if (j.tranca) {
       espera += DT;
       if (espera > 0.35) {
-        j = tocar(j, FASES[j.fase]!.tranca[j.tranca.feitos]!);
+        j = tocar(j, j.plano[j.fase]!.tranca[j.tranca.feitos]!);
         espera = 0;
       }
     } else {
@@ -24,14 +24,21 @@ function rodar(antes: number, max = 60 * 200): Jogo {
 }
 
 describe('O Túnel das Três Trancas', () => {
-  it('quem troca a tempo passa as três trancas sem perder coração', () => {
-    const j = rodar(30);
-    expect(j.fim).toBe('ganhou');
-    expect(j.vidas).toBe(VIDAS);
+  it('quem troca a tempo passa as três trancas sem perder coração (em várias tentativas sorteadas)', () => {
+    for (let s = 1; s <= 8; s++) {
+      const j = rodar(30, s);
+      expect(j.fim).toBe('ganhou');
+      expect(j.vidas).toBe(VIDAS);
+    }
+  });
+
+  it('cada tentativa tem outra ordem e outra tranca', () => {
+    const vistos = new Set([1, 2, 3, 4, 5].map((s) => JSON.stringify(sortearFases(s).map((f) => [f.coisas.map((c) => c.tipo), f.tranca]))));
+    expect(vistos.size).toBe(5);
   });
 
   it('dá tempo de trocar mesmo nas coisas mais juntas (reação de 0,5 s)', () => {
-    for (const f of FASES)
+    for (const f of [1, 2, 3, 4, 5, 6].flatMap((s) => sortearFases(s)))
       for (let k = 1; k < f.coisas.length; k++) {
         const gap = f.coisas[k]!.t - f.coisas[k - 1]!.t;
         expect(gap).toBeGreaterThanOrEqual(0.5 + 0.25);
@@ -46,16 +53,16 @@ describe('O Túnel das Três Trancas', () => {
 
   it('a tranca: desenho errado começa de novo e custa um coração; a ampulheta também', () => {
     let j = novoJogo();
-    j = { ...j, saiu: FASES[0]!.coisas.length };
+    j = { ...j, saiu: j.plano[0]!.coisas.length };
     j = passo(j, DT);
     expect(j.tranca).not.toBeNull();
     // o segredo à vista: a tranca ainda não aceita
-    j = tocar(j, FASES[0]!.tranca[0]!);
+    j = tocar(j, j.plano[0]!.tranca[0]!);
     expect(j.tranca!.feitos).toBe(0);
     for (let k = 0; k < 60 * (mostraTranca(0) + 0.05); k++) j = passo(j, DT);
-    j = tocar(j, FASES[0]!.tranca[0]!);
+    j = tocar(j, j.plano[0]!.tranca[0]!);
     expect(j.tranca!.feitos).toBe(1);
-    j = tocar(j, 'helios');
+    j = tocar(j, (['cassius', 'octavius', 'helios'] as const).find((q) => q !== j.plano[0]!.tranca[1])!);
     expect(j.tranca!.feitos).toBe(0);
     expect(j.vidas).toBe(VIDAS - 1);
     for (let k = 0; k < 60 * (mostraTranca(0) + TEMPO_TRANCA + 0.1); k++) j = passo(j, DT);
@@ -63,10 +70,11 @@ describe('O Túnel das Três Trancas', () => {
   });
 
   it('abrir a tranca devolve um coração e começa a próxima fase', () => {
-    let j = { ...novoJogo(), vidas: 2, saiu: FASES[0]!.coisas.length };
+    const j0 = novoJogo();
+    let j = { ...j0, vidas: 2, saiu: j0.plano[0]!.coisas.length };
     j = passo(j, DT);
     for (let k = 0; k < 60 * (mostraTranca(0) + 0.05); k++) j = passo(j, DT);
-    for (const q of FASES[0]!.tranca) j = tocar(j, q);
+    for (const q of j.plano[0]!.tranca) j = tocar(j, q);
     expect(j.fase).toBe(1);
     expect(j.vidas).toBe(3);
   });

@@ -53,6 +53,11 @@ const PEGO: Record<PegoPor, { titulo: string; dica: string }> = {
   caiu: { titulo: 'CAIU NO VÃO!', dica: 'Pule da beirada do telhado.' },
 };
 
+/** A faixa de crânios do ossuário (12 x 4 pixels, repete). */
+const OSSOS = `data:image/svg+xml,${encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 14 6" shape-rendering="crispEdges"><rect width="14" height="6" fill="#14110f"/><rect x="1" y="1" width="1" height="1" fill="#a89e88"/><rect x="2" y="1" width="1" height="1" fill="#a89e88"/><rect x="3" y="1" width="1" height="1" fill="#a89e88"/><rect x="10" y="1" width="1" height="1" fill="#a89e88"/><rect x="11" y="1" width="1" height="1" fill="#a89e88"/><rect x="12" y="1" width="1" height="1" fill="#a89e88"/><rect x="0" y="2" width="1" height="1" fill="#a89e88"/><rect x="2" y="2" width="1" height="1" fill="#a89e88"/><rect x="4" y="2" width="1" height="1" fill="#a89e88"/><rect x="9" y="2" width="1" height="1" fill="#a89e88"/><rect x="11" y="2" width="1" height="1" fill="#a89e88"/><rect x="13" y="2" width="1" height="1" fill="#a89e88"/><rect x="0" y="3" width="1" height="1" fill="#a89e88"/><rect x="1" y="3" width="1" height="1" fill="#a89e88"/><rect x="2" y="3" width="1" height="1" fill="#a89e88"/><rect x="3" y="3" width="1" height="1" fill="#a89e88"/><rect x="4" y="3" width="1" height="1" fill="#a89e88"/><rect x="6" y="3" width="1" height="1" fill="#a89e88"/><rect x="7" y="3" width="1" height="1" fill="#a89e88"/><rect x="9" y="3" width="1" height="1" fill="#a89e88"/><rect x="10" y="3" width="1" height="1" fill="#a89e88"/><rect x="11" y="3" width="1" height="1" fill="#a89e88"/><rect x="12" y="3" width="1" height="1" fill="#a89e88"/><rect x="13" y="3" width="1" height="1" fill="#a89e88"/><rect x="1" y="4" width="1" height="1" fill="#a89e88"/><rect x="3" y="4" width="1" height="1" fill="#a89e88"/><rect x="5" y="4" width="1" height="1" fill="#a89e88"/><rect x="6" y="4" width="1" height="1" fill="#a89e88"/><rect x="7" y="4" width="1" height="1" fill="#a89e88"/><rect x="8" y="4" width="1" height="1" fill="#a89e88"/><rect x="10" y="4" width="1" height="1" fill="#a89e88"/><rect x="12" y="4" width="1" height="1" fill="#a89e88"/><rect x="5" y="5" width="1" height="1" fill="#a89e88"/><rect x="8" y="5" width="1" height="1" fill="#a89e88"/></svg>',
+)}`;
+
 /** A lua em pixel (só no porto: os telhados já têm a do cenário). */
 function LuaPixel() {
   const g = ['..WWWW..', '.WWWWWW.', 'WWWGWWWW', 'WWWWWGWW', 'WGWWWWWW', 'WWWWWWWW', '.WWWGWW.', '..WWWW..'];
@@ -430,6 +435,14 @@ export function Sombras({
               <div
                 className="pointer-events-none absolute inset-x-0"
                 style={{ top: '18%', bottom: `${100 - chao}%`, backgroundColor: '#1e1b18', backgroundImage: 'repeating-linear-gradient(#00000055 0 2px, transparent 2px 100%), repeating-linear-gradient(90deg, #00000044 0 2px, transparent 2px 100%)', backgroundSize: `100% ${u * 0.5}px, ${u * 0.9}px 100%`, backgroundPosition: `0 0, ${-camX * u}px 0` }}
+                aria-hidden
+              />
+            )}
+            {/* o ossuário: uma faixa de crânios e ossos na parede (anda com a câmera) */}
+            {variante === 'catacumbas' && (
+              <div
+                className="pointer-events-none absolute inset-x-0"
+                style={{ top: `${chao - ((u * 3.1) / tela.h) * 100}%`, height: u * 0.45, backgroundImage: `url("${OSSOS}")`, backgroundSize: `${u * 1.05}px ${u * 0.45}px`, backgroundPosition: `${-camX * u}px 0`, imageRendering: 'pixelated', opacity: 0.75 }}
                 aria-hidden
               />
             )}

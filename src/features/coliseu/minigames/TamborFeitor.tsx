@@ -453,7 +453,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               })}
             </div>
             {/* o banco do Octavius, embaixo no meio (entre os botões): ele rema dos dois lados */}
-            <div className="absolute bottom-0 left-1/2 h-[17%] -translate-x-1/2" style={{ width: LARG }} aria-hidden>
+            <div className="absolute bottom-0 left-1/2 h-[22%] -translate-x-1/2" style={{ width: LARG }} aria-hidden>
               <div className="absolute inset-x-[18%] bottom-[18%] h-[14%] bg-[#5a3418]" style={{ boxShadow: 'inset 0 3px 0 #8a5a2a, 0 4px 0 #2a1408' }} />
               <Remador quem="octavius" lados={['e', 'd']} puxou={remou} className="bottom-0 left-1/2 h-full -translate-x-1/2 [aspect-ratio:0.75]" />
             </div>

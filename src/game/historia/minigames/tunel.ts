@@ -11,6 +11,8 @@
  * (03/12/2026, revisão) A TRANCA SÓ MOSTRA O SEGREDO UM INSTANTE: os desenhos piscam e somem; depois é de
  * memória (errou: piscam de novo, e custa um coração). E o túnel ENSINA jogando: na primeira tranca, a
  * primeira pedra, o primeiro rato (e, na segunda, o primeiro buraco) esperam parados até você trocar.
+ * (rodada 2) Cada tentativa é diferente: a ordem das coisas, os espaços entre elas e o segredo das
+ * trancas são sorteados (FASES é o molde: velocidade, quantas coisas e o tamanho da tranca).
  */
 
 export type Quem = 'cassius' | 'octavius' | 'helios';
@@ -59,6 +61,42 @@ export const FASES: Fase[] = [
   },
 ];
 
+/** O molde sorteado: mesma velocidade e quantidade de cada coisa, outra ordem, outros espaços, outra tranca. */
+function rnd(s: number): [number, number] {
+  const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+  const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
+  return [((m ^ (m >>> 16)) >>> 0) / 4294967296, n];
+}
+export function sortearFases(semente: number): Fase[] {
+  let s = semente >>> 0;
+  const r = () => {
+    const [v, n] = rnd(s);
+    s = n;
+    return v;
+  };
+  return FASES.map((f, fi) => {
+    const tipos = f.coisas.map((c) => c.tipo);
+    // as primeiras que ensinam ficam no lugar (fase 1: pedra e rato; fase 2: buraco)
+    const fixas = fi === 0 ? 2 : fi === 1 ? 1 : 0;
+    const resto = tipos.slice(fixas);
+    for (let k = resto.length - 1; k > 0; k--) {
+      const i = Math.floor(r() * (k + 1));
+      [resto[k], resto[i]] = [resto[i]!, resto[k]!];
+    }
+    const gaps = f.coisas.map((c, k) => (k === 0 ? c.t : c.t - f.coisas[k - 1]!.t));
+    let t = 0;
+    const coisas = [...tipos.slice(0, fixas), ...resto].map((tipo, k) => {
+      const g = k < fixas ? gaps[k]! : Math.max(0.8, gaps[k]! * (0.8 + r() * 0.4));
+      t += g;
+      return { tipo, t };
+    });
+    const tranca = f.tranca.map(() => ORDEM[Math.floor(r() * 3)]!);
+    // nunca o mesmo desenho três vezes seguidas
+    for (let k = 2; k < tranca.length; k++) if (tranca[k] === tranca[k - 1] && tranca[k] === tranca[k - 2]) tranca[k] = ORDEM[(ORDEM.indexOf(tranca[k]!) + 1) % 3]!;
+    return { vel: f.vel, coisas, tranca };
+  });
+}
+
 export type Aviso = 'troca' | 'certo' | 'ai' | 'tranca' | 'clique' | 'abriu' | 'errou-tranca' | 'acabou';
 export interface Vindo {
   id: number;
@@ -78,12 +116,15 @@ export interface Jogo {
   /** A coisa de ensinar parada esperando quem resolve (ou null). */
   esperando: Quem | null;
   resolvidos: { id: number; tipo: Coisa; t: number; certo: boolean }[];
+  /** As fases desta tentativa (sorteadas). */
+  plano: Fase[];
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(fase = 0): Jogo {
-  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: fase === 0 ? 'octavius' : 'cassius', trocandoAte: 0, vidas: VIDAS, tranca: null, esperando: null, resolvidos: [], avisos: [], fim: null };
+export function novoJogo(fase = 0, semente?: number): Jogo {
+  const plano = sortearFases(semente ?? Math.floor(Math.random() * 1e9));
+  return { t: 0, fase, faseT: 0, saiu: 0, vindo: [], frente: fase === 0 ? 'octavius' : 'cassius', trocandoAte: 0, vidas: VIDAS, tranca: null, esperando: null, resolvidos: [], plano, avisos: [], fim: null };
 }
 
 /** Toque num retrato: na tranca, é o próximo desenho; no túnel, troca quem vai na frente. */
@@ -94,7 +135,7 @@ export function tocar(j0: Jogo, quem: Quem): Jogo {
   if (j.tranca) {
     // enquanto o segredo está à vista, a tranca não aceita (é para olhar e guardar)
     if (j.t < j.tranca.mostraAte) return j;
-    const precisa = FASES[j.fase]!.tranca[j.tranca.feitos];
+    const precisa = j.plano[j.fase]!.tranca[j.tranca.feitos];
     if (quem === precisa) {
       j.tranca = { ...j.tranca, feitos: j.tranca.feitos + 1 };
       avisar('clique');
@@ -125,7 +166,7 @@ function conferir(j: Jogo): Jogo {
     j.avisos = [...j.avisos, { tipo: 'acabou', t: j.t }];
     return j;
   }
-  const f = FASES[j.fase]!;
+  const f = j.plano[j.fase]!;
   if (j.tranca && j.tranca.feitos >= f.tranca.length) {
     j.avisos = [...j.avisos, { tipo: 'abriu', t: j.t }];
     j.vidas = Math.min(VIDAS, j.vidas + 1);
@@ -147,7 +188,7 @@ export function passo(j0: Jogo, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2), resolvidos: j0.resolvidos.filter((r) => j0.t - r.t < 1.2) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
-  const f = FASES[j.fase]!;
+  const f = j.plano[j.fase]!;
 
   if (j.tranca) {
     if (j.t >= j.tranca.ate) {

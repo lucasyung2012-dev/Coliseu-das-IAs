@@ -19,7 +19,7 @@ import { DerrotaTreino, VitoriaTreino, apagar, paletaDe } from './PixelTreino';
  * Lógica em game/historia/minigames/corrida.ts.
  */
 const XOCT = 16; // onde o Octavius fica na tela (% da largura)
-const ESC = 0.895; // % da tela por metro (com a câmera bem perto)
+const ESC = 0.87; // % da tela por metro (com a câmera bem perto)
 // A câmera: longe do Brutus ela está aberta (tudo menor, o Brutus pequeno lá no fundo do pátio);
 // conforme o Octavius chega perto, ela fecha e o Brutus cresce na tela.
 const Z0 = 0.7;
@@ -71,8 +71,8 @@ const SACO = [
 const PALETA_SACO = { K: '#5a4a30', c: '#efe4c0', C: '#ffffff', s: '#c8b888', r: '#a0642a', R: '#5a3414' };
 
 // ---- o Brutus em três poses (28 x 45): parado, agachado com o barril, braços para cima com o saco ----
-const D = 10; // espaço em cima para os braços e o saco
-const CABECA: Passo[] = [
+export const D = 10; // espaço em cima para os braços e o saco
+export const CABECA: Passo[] = [
   ['P', 8, D, 9, 8],
   ['p', 8, D, 9, 1],
   ['K', 10, D + 3, 1, 1],
@@ -81,20 +81,20 @@ const CABECA: Passo[] = [
   ['B', 8, D + 5, 9, 5],
   ['b', 10, D + 6, 5, 1],
 ];
-const desce = (ps: Passo[], dy: number): Passo[] => ps.map(([c, x, y, w, h]) => [c, x, y + dy, w, h]);
-const PERNAS: Passo[] = [
+export const desce = (ps: Passo[], dy: number): Passo[] => ps.map(([c, x, y, w, h]) => [c, x, y + dy, w, h]);
+export const PERNAS: Passo[] = [
   ['P', 7, D + 26, 5, 6],
   ['P', 14, D + 26, 5, 6],
   ['T', 6, D + 31, 7, 2],
   ['T', 13, D + 31, 7, 2],
 ];
-const TRONCO: Passo[] = [
+export const TRONCO: Passo[] = [
   ['P', 4, D + 10, 17, 4],
   ['T', 6, D + 13, 13, 13],
   ['t', 6, D + 17, 13, 1],
   ['t', 6, D + 21, 13, 1],
 ];
-const BRUTUS_PARADO = desenhar(28, 45, [
+export const BRUTUS_PARADO = desenhar(28, 45, [
   ...CABECA,
   ...TRONCO,
   ['P', 1, D + 11, 4, 12],
@@ -139,7 +139,7 @@ const BRUTUS_BARRIL = desenhar(28, 45, [
   ['M', 20, D + 18, 4, 8],
   ['M', 19, D + 25, 4, 3],
 ]);
-const PALETA_POSE = { ...PALETA_BRUTUS, S: '#efe4c0', s: '#c8b888', Y: '#a0642a', A: '#7a4a22', a: '#6a6a74', O: '#3a2210' };
+export const PALETA_POSE = { ...PALETA_BRUTUS, S: '#efe4c0', s: '#c8b888', Y: '#a0642a', A: '#7a4a22', a: '#6a6a74', O: '#3a2210' };
 
 // ---- o Octavius sem o tridente, recortado (32 x 52), e abaixado (o corpo dobrado) ----
 const recortar = (g: string[], x0: number, x1: number) => g.map((l) => l.slice(x0, x1 + 1));

@@ -134,7 +134,22 @@ export interface Jogo {
 }
 
 export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
-  return { t: 0, entradas: gerarEntradas(semente), bonecos: [], prox: 0, muros: [MURO, MURO, MURO], derrubados: 0, armadilhaPronta: 0, armadilhaT: -9, claraoPronto: 0, claraoT: -9, folego: 1, cansado: false, avisos: [], fim: null };
+  return {
+    t: 0,
+    entradas: gerarEntradas(semente),
+    bonecos: [],
+    prox: 0,
+    muros: [MURO, MURO, MURO],
+    derrubados: 0,
+    armadilhaPronta: 0,
+    armadilhaT: -9,
+    claraoPronto: 0,
+    claraoT: -9,
+    folego: 1,
+    cansado: false,
+    avisos: [],
+    fim: null,
+  };
 }
 
 export interface Entrada {

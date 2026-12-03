@@ -406,7 +406,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 {/* a dica, desenhada: o navio deles solta faísca, a bala vem, e o Octavius abaixa (segurando o botão) */}
                 <div className="flex items-end gap-3 rounded border-2 border-[#2a4a64] bg-[#0e2a40] px-3 py-2 sm:gap-5" aria-hidden>
                   <div className="relative h-14 w-16 overflow-hidden sm:h-20 sm:w-24">
-                    <div className="absolute bottom-0 left-[8%] w-[34%] translate-y-[55%]">
+                    <div className="absolute bottom-0 left-[10%] w-[56%] translate-y-[8%]">
                       <Retrato quem="octavius" />
                     </div>
                     <div className="absolute inset-x-0 bottom-0 h-[38%] border-t-4 border-[#8a5a2a] bg-[#6a3a1a]" />

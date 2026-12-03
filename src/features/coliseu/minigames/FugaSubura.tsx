@@ -283,6 +283,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     const baixo = (ev: KeyboardEvent) => {
       // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
+      if (ev.repeat) return;
       const k = ev.key.toLowerCase();
       if (['arrowup', 'w', ' '].includes(k)) ent.current.pular = true;
       else if (['arrowdown', 's'].includes(k)) ent.current.deslizar = true;
@@ -477,7 +478,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                     left: `${emX(vj, cai.x) + 4.5}%`,
                     top: `${emY(cai.y) - (cai.y > 0 ? 2.2 : 1)}%`,
                     width: '6%',
-                    background: cai.y > 0 ? '#ffe08a' : '#00000066',
+                    background: cai.y > 0 ? '#ffe08a' : '#000000aa',
                     boxShadow: cai.y > 0 ? '0 0 0 2px #3a1a10' : undefined,
                   }}
                   aria-hidden

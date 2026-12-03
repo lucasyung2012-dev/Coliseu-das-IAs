@@ -15,7 +15,15 @@ describe('O Tambor do Feitor', () => {
   });
 
   it('cada tentativa o Feitor toca outro ritmo, e quem rema no tempo vence em qualquer um', () => {
-    expect(gerarNotas(2).map((n) => n.lado + n.t.toFixed(2)).join()).not.toBe(gerarNotas(3).map((n) => n.lado + n.t.toFixed(2)).join());
+    expect(
+      gerarNotas(2)
+        .map((n) => n.lado + n.t.toFixed(2))
+        .join(),
+    ).not.toBe(
+      gerarNotas(3)
+        .map((n) => n.lado + n.t.toFixed(2))
+        .join(),
+    );
     for (let s = 2; s <= 12; s++) {
       const notas = gerarNotas(s);
       const feito = new Set<number>();
