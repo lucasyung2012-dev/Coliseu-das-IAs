@@ -77,7 +77,7 @@ describe('O meio da muralha', () => {
         for (const [tipo, n] of Object.entries(x.kit) as [Plano['tipo'], number][]) for (let k = 0; k < n; k++) out.push({ tipo, c: Math.floor(r() * COLS), r: Math.floor(r() * LINHAS) });
         return out;
       };
-      if (jogar(novoJogo(s), aoAcaso, (x) => r() < 0.05).fim === 'perdeu') perdeu++;
+      if (jogar(novoJogo(s), aoAcaso, () => r() < 0.05).fim === 'perdeu') perdeu++;
     }
     expect(perdeu).toBeGreaterThanOrEqual(28);
   });

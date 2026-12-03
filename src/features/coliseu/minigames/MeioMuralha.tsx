@@ -198,14 +198,15 @@ const G_CASSIUS = gradeGladiador('claude');
 const G_OCT = gradeGladiador('chatgpt');
 const G_HELIOS = gradeGladiador('gemini');
 
-/** As duas faixas dos companheiros, que se viram sozinhas (só enfeite, nunca caem). */
-function FaixaCompanheiro({ quem, x0, x1, y0, y1, t }: { quem: 'cassius' | 'helios'; x0: number; x1: number; y0: number; y1: number; t: number }) {
+const COR_FAIXA = { cassius: '#f08c50', octavius: '#4ef0dc', helios: '#5ab0ff' };
+/** As faixas dos companheiros, que se viram sozinhas (só enfeite, nunca caem). */
+export function FaixaCompanheiro({ quem, x0, x1, y0, y1, t }: { quem: 'cassius' | 'helios' | 'octavius'; x0: number; x1: number; y0: number; y1: number; t: number }) {
   const h = y1 - y0;
   const heroiH = h * 0.92;
   const heroiX = x0 + 2;
-  const contato = heroiX + heroiH * 0.85;
-  const vel = quem === 'cassius' ? 22 : 26;
-  const periodo = quem === 'cassius' ? 2.3 : 2.9;
+  const contato = quem === 'octavius' ? heroiX + heroiH * 3 : heroiX + heroiH * 0.85;
+  const vel = quem === 'cassius' ? 22 : quem === 'octavius' ? 24 : 26;
+  const periodo = quem === 'cassius' ? 2.3 : quem === 'octavius' ? 2.6 : 2.9;
   const caminho = x1 - contato;
   const chega = caminho / vel;
   const bonecos: ReactNode[] = [];
@@ -234,13 +235,14 @@ function FaixaCompanheiro({ quem, x0, x1, y0, y1, t }: { quem: 'cassius' | 'heli
   const empurra = quem === 'cassius' && bonecos.length > 0 && (t % periodo) > chega - 0.15 && (t % periodo) < chega + 0.25;
   return (
     <g>
-      <rect x={x0} y={y0} width={x1 - x0} height={h} fill={quem === 'helios' ? '#07080e' : '#4a3a26'} />
-      {quem === 'cassius' && Array.from({ length: Math.ceil((x1 - x0) / 9) }, (_, k) => <rect key={k} x={x0 + k * 9} y={y0} width={0.6} height={h} fill="#3a2c1c" />)}
+      <rect x={x0} y={y0} width={x1 - x0} height={h} fill={quem === 'helios' ? '#07080e' : quem === 'octavius' ? '#3e3222' : '#4a3a26'} />
+      {quem === 'octavius' && <ArmadilhaPx tipo={Math.floor(t / periodo) % 2 ? 'corda' : 'oleo'} x={contato - h * 0.35} y={y1 - h * 0.6} t={h * 0.7} />}
+      {quem !== 'helios' && Array.from({ length: Math.ceil((x1 - x0) / 9) }, (_, k) => <rect key={k} x={x0 + k * 9} y={y0} width={0.6} height={h} fill="#3a2c1c" />)}
       {quem === 'helios' && <rect x={x0} y={y0} width={(x1 - x0) * 0.45} height={h} fill="#fff0aa" opacity={0.04 + flash * 0.45} />}
-      <rect x={x0} y={y0} width={x1 - x0} height={0.7} fill={quem === 'cassius' ? '#f08c50' : '#5ab0ff'} opacity={0.8} />
-      <rect x={x0} y={y1 - 0.7} width={x1 - x0} height={0.7} fill={quem === 'cassius' ? '#f08c50' : '#5ab0ff'} opacity={0.8} />
+      <rect x={x0} y={y0} width={x1 - x0} height={0.7} fill={COR_FAIXA[quem]} opacity={0.8} />
+      <rect x={x0} y={y1 - 0.7} width={x1 - x0} height={0.7} fill={COR_FAIXA[quem]} opacity={0.8} />
       {bonecos}
-      <SpriteG grade={quem === 'cassius' ? G_CASSIUS : G_HELIOS} paleta={quem === 'cassius' ? PAL_CASSIUS : PAL_HELIOS} x={heroiX + (empurra ? 1.2 : 0)} y={y1 - heroiH - h * 0.03} escala={heroiH / 52} espelhar={quem === 'cassius'} />
+      <SpriteG grade={quem === 'cassius' ? G_CASSIUS : quem === 'octavius' ? G_OCT : G_HELIOS} paleta={quem === 'cassius' ? PAL_CASSIUS : quem === 'octavius' ? PAL_OCT : PAL_HELIOS} x={heroiX + (empurra ? 1.2 : 0)} y={y1 - heroiH - h * 0.03} escala={heroiH / 52} espelhar={quem === 'cassius'} />
     </g>
   );
 }

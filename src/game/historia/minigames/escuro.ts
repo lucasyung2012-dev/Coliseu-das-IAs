@@ -8,8 +8,10 @@
  *    aí o golpe de luz derruba. O golpe tem recarga. Passar o facho correndo por cima não trava ninguém.
  *  - Os POSTES fazem sombra no facho: atrás de um poste o boneco não congela nem pode ser derrubado.
  *    Alguns bonecos param atrás dos postes e depois correm para o próximo.
- *  - O CLARÃO acende o pátio todo por um instante: todos congelam (mas só o facho ofusca para o
- *    golpe). Gasta um frasco de óleo da lanterna; cada fase traz mais um frasco (até OLEO_MAX).
+ *  - O CLARÃO acende o pátio todo por um instante: todos congelam e ficam ofuscados. Gasta um frasco
+ *    de óleo da lanterna; cada fase traz mais um (até OLEO_MAX): guarde para o grupo grande.
+ *  - O que mais conta: ficar com a luz num boneco até ele cair (trocar de alvo joga fora o ofuscado),
+ *    não gastar luz em quem está atrás de poste e cuidar primeiro de quem chega antes.
  *  - Bonecos diferentes: o de PALHA, o LIGEIRO (corre muito no escuro) e o PESADO (dois golpes).
  *  - Luz demais cansa o susto: depois de ACOSTUMA segundos no facho, o boneco volta a andar devagar
  *    (parar o facho num só não segura a faixa para sempre).
@@ -29,8 +31,8 @@ export const GIRO = 100;
 export const MIRA_MAX = 76;
 /** a luz chega até esta fração do pátio */
 export const ALCANCE = 0.55;
-export const TRAVA = 0.5; // segundos no facho até poder derrubar
-export const RECARGA = 0.55;
+export const TRAVA = 0.7; // segundos no facho até poder derrubar
+export const RECARGA = 0.5;
 export const VOO = 0.12;
 export const CLARAO = 1.3;
 export const OLEO_INICIO = 1;
@@ -41,7 +43,7 @@ export const PAUSA_FASE = 1.6;
 export const ACOSTUMA = 2.4;
 export const VEL_ACOSTUMADO = 0.35;
 export const RAIO_TOQUE = 9;
-const VEL: Record<Tipo, number> = { palha: 34, ligeiro: 58, pesado: 26 };
+const VEL: Record<Tipo, number> = { palha: 40, ligeiro: 66, pesado: 30 };
 const VIDA: Record<Tipo, number> = { palha: 1, ligeiro: 1, pesado: 2 };
 
 export interface Poste {
@@ -210,12 +212,12 @@ const GRUPOS: { t: number; tipos: Tipo[]; esconde: number }[][] = [
   ],
   [
     { t: 0, tipos: ['palha', 'ligeiro'], esconde: 0.9 },
-    { t: 4, tipos: ['palha', 'palha'], esconde: 0.9 },
+    { t: 4, tipos: ['palha', 'palha', 'ligeiro'], esconde: 0.9 },
     { t: 8, tipos: ['ligeiro', 'palha'], esconde: 0.9 },
   ],
   [
     { t: 0, tipos: ['ligeiro', 'palha', 'pesado'], esconde: 0.9 },
-    { t: 5.2, tipos: ['ligeiro', 'palha', 'palha'], esconde: 0.9 },
+    { t: 5.2, tipos: ['ligeiro', 'palha', 'palha', 'ligeiro'], esconde: 0.9 },
     { t: 10.5, tipos: ['pesado', 'ligeiro'], esconde: 0.9 },
   ],
 ];

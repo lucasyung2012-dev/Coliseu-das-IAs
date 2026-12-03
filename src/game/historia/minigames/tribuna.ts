@@ -1,27 +1,35 @@
 /**
  * O ESCUDO DA TRIBUNA (Cap. 5, a leitura da Lívia no Fórum; refeito em 03/12/2026).
- * Você É o Cassius: ele fica num dos QUATRO DEGRAUS (o chão e três patamares de mármore na frente da
- * tribuna) e pula de um para o outro (setas, ou arrastar/tocar na altura). Ele sempre pisa em algum.
- * Cada coisa jogada mostra, logo que sai, um ALVO num dos degraus: é ali que ela vai passar.
+ * Você É o Cassius: ele fica numa das QUATRO TÁBUAS do andaime de madeira na frente da tribuna (a de
+ * baixo, rente à rua, e três acima) e pula de uma para a outra (setas, ou arrastar/tocar na altura).
+ * Cada coisa jogada mostra, logo que sai, um ALVO numa das tábuas: é ali que ela vai passar.
  *  - tomate (devagar, em arco), pedra (rápida), tocha (arco alto), flecha (reta e muito rápida)
- *    e barril (rola pelo chão: Cassius lá embaixo).
+ *    e barril (rola pela rua: Cassius lá embaixo).
  * (04/12/2026) Quem joga aparece: três guardas nos telhados e um na rua (o dos barris). Cada um se
  * prepara (PREPARO) antes de jogar.
- * Rodada 2 (03/12/2026): degraus (ele não flutua mais), alvos espalhados nos quatro degraus, DUPLAS
- * (duas coisas quase juntas em degraus diferentes) e o escudo "aperta" nas últimas perguntas (precisa
- * ter pousado). Cada tentativa sorteia as ondas de novo (semente opcional para os testes).
- * Quatro ondas, uma por pergunta que a Lívia lê. O que passa acerta a Lívia: ela perde a VOZ (3).
- * Perdeu: volta na pergunta em que estava.
+ * Rodada 2: DUPLAS (duas coisas quase juntas em tábuas diferentes, dá para pegar as duas) e o escudo
+ * "aperta" nas últimas perguntas. Cada tentativa sorteia as ondas de novo (semente opcional).
+ * Rodada 3 (03/12/2026): ESCOLHAS. Cada coisa tira um tanto da VOZ da Lívia (em meios corações):
+ * tomate só suja (1), pedra, barril e flecha doem (2), a tocha queima a página (3). Nos DILEMAS duas
+ * coisas cruzam ao mesmo tempo em tábuas longe uma da outra: não dá para pegar as duas, e quase
+ * sempre a mais leve chega um tiquinho antes (quem só reage pega o tomate e deixa a tocha passar).
+ * A cada pergunta nova a Lívia toma fôlego (+1 coração).
+ * Quatro ondas, uma por pergunta que a Lívia lê. Perdeu: volta na pergunta em que estava.
  */
 
 export type Tipo = 'tomate' | 'pedra' | 'tocha' | 'flecha' | 'barril';
 export const XLIVIA = 0.12;
 export const XESCUDO = 0.32;
 export const YLIVIA = 0.42;
-/** As alturas dos quatro degraus (0 = o chão). */
+/** As alturas das quatro tábuas do andaime (0 = a de baixo, rente à rua). */
 export const NIVEIS = [0.06, 0.26, 0.46, 0.66];
 export const VEL = 2.2; // altura por segundo (um degrau em ~0,09 s)
-export const VOZ = 3;
+/** A voz da Lívia, em MEIOS corações (3 corações). */
+export const VOZ = 6;
+/** Quanto cada coisa tira da voz (meios corações). */
+export const DANO: Record<Tipo, number> = { tomate: 1, pedra: 2, barril: 2, flecha: 2, tocha: 3 };
+/** Fôlego a cada pergunta nova (meios corações). */
+export const FOLEGO = 2;
 export const PAUSA = 2.4; // entre uma pergunta e outra (a Lívia lê a pergunta)
 export const YMAX = NIVEIS[NIVEIS.length - 1]!;
 export const PREPARO = 0.7; // segundos do guarda se preparando antes de jogar
@@ -36,18 +44,18 @@ export const TIPOS: Record<Tipo, { dur: number; arco: number }> = {
 
 /** Quem joga: 0 é o guarda da rua (rola os barris); 1 a 3, os guardas nos telhados. */
 export const LANCADORES: { x: number; y: number }[] = [
-  { x: 0.96, y: 0.06 },
+  { x: 0.93, y: 0.06 },
   { x: 0.88, y: 0.2 },
   { x: 0.8, y: 0.42 },
   { x: 0.71, y: 0.56 },
 ];
 
-/** Cada pergunta: quantas coisas, quais, o intervalo entre elas, quantas duplas e a folga do escudo. */
-export const ONDAS: { n: number; tipos: Tipo[]; gap: [number, number]; duplas: number; escudo: number }[] = [
-  { n: 8, tipos: ['tomate', 'tomate', 'pedra', 'barril'], gap: [1.15, 1.5], duplas: 0, escudo: 0.09 },
-  { n: 10, tipos: ['tomate', 'pedra', 'barril', 'pedra'], gap: [0.9, 1.25], duplas: 1, escudo: 0.09 },
-  { n: 12, tipos: ['pedra', 'tocha', 'barril', 'tomate', 'flecha'], gap: [0.75, 1.05], duplas: 2, escudo: 0.06 },
-  { n: 14, tipos: ['flecha', 'pedra', 'tocha', 'barril', 'flecha'], gap: [0.6, 0.9], duplas: 3, escudo: 0.05 },
+/** Cada pergunta: quantas coisas, quais, o intervalo entre elas, quantas duplas, os dilemas (pesada x leve) e a folga do escudo. */
+export const ONDAS: { n: number; tipos: Tipo[]; gap: [number, number]; duplas: number; dilemas: number; pares: [Tipo, Tipo][]; escudo: number }[] = [
+  { n: 8, tipos: ['tomate', 'tomate', 'pedra', 'barril'], gap: [1.15, 1.5], duplas: 0, dilemas: 0, pares: [], escudo: 0.09 },
+  { n: 10, tipos: ['tomate', 'pedra', 'barril', 'pedra'], gap: [0.9, 1.25], duplas: 1, dilemas: 1, pares: [['pedra', 'tomate'], ['barril', 'tomate']], escudo: 0.09 },
+  { n: 12, tipos: ['pedra', 'tocha', 'barril', 'tomate', 'flecha'], gap: [0.8, 1.1], duplas: 1, dilemas: 2, pares: [['tocha', 'tomate'], ['flecha', 'tomate'], ['tocha', 'tomate']], escudo: 0.06 },
+  { n: 14, tipos: ['flecha', 'pedra', 'tocha', 'barril', 'flecha'], gap: [0.65, 0.95], duplas: 2, dilemas: 2, pares: [['tocha', 'tomate'], ['tocha', 'pedra'], ['flecha', 'tomate']], escudo: 0.05 },
 ];
 export const PERGUNTAS_N = ONDAS.length;
 
@@ -76,6 +84,8 @@ export interface Lancamento {
   tipo: Tipo;
   quem: number;
   nivel: number;
+  /** Faz parte de um dilema (o número do dilema na onda). */
+  dilema?: number;
 }
 /** Quando a coisa cruza a linha do escudo (desde o começo da onda). */
 export const cruza = (l: Lancamento) => l.t + TIPOS[l.tipo].dur * pEscudo(l.quem);
@@ -91,35 +101,75 @@ function sorteio(semente: number) {
 /** Quanto tempo leva para ir de um degrau ao outro (com folga de quem pousa). */
 export const viagem = (de: number, para: number) => Math.abs(NIVEIS[para]! - NIVEIS[de]!) / VEL;
 
-/** Monta a onda pela hora em que cada coisa CRUZA o escudo (sempre dá tempo de ir de um alvo ao outro). */
+/** Quem joga cada tipo (o barril, o guarda da rua). */
+const quemJoga = (tipo: Tipo, r: () => number) => (tipo === 'barril' ? 0 : 1 + Math.floor(r() * 3));
+
+/**
+ * Monta a onda pela hora em que cada coisa CRUZA o escudo. Fora dos dilemas sempre dá tempo de ir de
+ * um alvo ao outro (de qualquer uma das duas tábuas de um dilema, também).
+ */
 export function montarOnda(semente: number, k: number): Lancamento[] {
   const cfg = ONDAS[k]!;
   const r = sorteio(semente * 7 + k * 101 + 13);
   const out: Lancamento[] = [];
   let tCruza = 2.2;
-  let nivelAntes = 1;
-  // onde entram as duplas (nunca na primeira)
+  let antes = [1]; // as tábuas onde o Cassius pode estar (duas, depois de um dilema)
+  // onde entram as duplas e os dilemas (nunca nos dois primeiros, nunca juntos)
   const duplas = new Set<number>();
-  while (duplas.size < cfg.duplas) duplas.add(2 + Math.floor(r() * (cfg.n - 3)));
+  const dilemas = new Set<number>();
+  const livre = (i: number) => !duplas.has(i) && !dilemas.has(i) && !dilemas.has(i - 1) && !dilemas.has(i + 1);
+  while (dilemas.size < cfg.dilemas) {
+    const i = 2 + Math.floor(r() * (cfg.n - 3));
+    if (livre(i)) dilemas.add(i);
+  }
+  while (duplas.size < cfg.duplas) {
+    const i = 2 + Math.floor(r() * (cfg.n - 3));
+    if (livre(i)) duplas.add(i);
+  }
+  const ref = () => antes[0]!;
+  const longeDe = (n: number) => Math.max(...antes.map((a) => viagem(a, n)));
+  let nd = 0;
   for (let i = 0; i < cfg.n; i++) {
+    if (dilemas.has(i)) {
+      // DILEMA: pesada x leve, ao mesmo tempo, em tábuas a 2 ou 3 de distância
+      const [pesada, leve] = cfg.pares[Math.floor(r() * cfg.pares.length)]!;
+      const pares: [number, number][] = [];
+      for (let a = 0; a < 4; a++) for (let b = 0; b < 4; b++) if (Math.abs(a - b) >= 2 && (pesada !== 'barril' || a === 0) && (leve !== 'barril' || b === 0)) pares.push([a, b]);
+      const [np, nl] = pares[Math.floor(r() * pares.length)]!;
+      tCruza += Math.max(cfg.gap[0] + r() * (cfg.gap[1] - cfg.gap[0]), longeDe(np) + 0.3, longeDe(nl) + 0.3);
+      // quase sempre a leve cruza um tiquinho antes
+      const leveAntes = r() < 0.75;
+      const tl = tCruza + (leveAntes ? 0 : 0.03);
+      const tpz = tCruza + (leveAntes ? 0.03 : 0);
+      for (const [tipo, nivel, tc] of [
+        [pesada, np, tpz],
+        [leve, nl, tl],
+      ] as const) {
+        const quem = quemJoga(tipo, r);
+        out.push({ t: tc - TIPOS[tipo].dur * pEscudo(quem), tipo, quem, nivel, dilema: nd });
+      }
+      nd++;
+      tCruza += 0.03;
+      antes = [np, nl];
+      continue;
+    }
     const tipo = cfg.tipos[Math.floor(r() * cfg.tipos.length)]!;
-    const quem = tipo === 'barril' ? 0 : 1 + Math.floor(r() * 3);
+    const quem = quemJoga(tipo, r);
     let nivel: number;
     if (tipo === 'barril') nivel = 0;
     else {
-      // longe do degrau de antes (nada de ficar parado no meio)
-      const opcoes = [0, 1, 2, 3].filter((n) => n !== nivelAntes);
-      const longe = opcoes.filter((n) => Math.abs(n - nivelAntes) >= 2);
+      // longe da tábua de antes (nada de ficar parado no meio)
+      const opcoes = [0, 1, 2, 3].filter((n) => n !== ref());
+      const longe = opcoes.filter((n) => Math.abs(n - ref()) >= 2);
       nivel = longe.length && r() < 0.45 ? longe[Math.floor(r() * longe.length)]! : opcoes[Math.floor(r() * opcoes.length)]!;
     }
     const dupla = duplas.has(i);
     const folga = dupla ? 0.42 + r() * 0.08 : cfg.gap[0] + r() * (cfg.gap[1] - cfg.gap[0]);
-    if (dupla && Math.abs(nivel - nivelAntes) > 2) nivel = nivelAntes > 1 ? 1 : 2;
-    if (dupla && nivel === nivelAntes) nivel = nivelAntes === 0 ? 1 : nivelAntes - 1;
-    tCruza += Math.max(folga, viagem(nivelAntes, nivel) + 0.25);
-    const t = tCruza - TIPOS[tipo].dur * pEscudo(quem);
-    out.push({ t, tipo, quem, nivel });
-    nivelAntes = nivel;
+    if (dupla && tipo !== 'barril' && Math.abs(nivel - ref()) > 2) nivel = ref() > 1 ? 1 : 2;
+    if (dupla && tipo !== 'barril' && nivel === ref()) nivel = ref() === 0 ? 1 : ref() - 1;
+    tCruza += Math.max(folga, longeDe(nivel) + 0.25);
+    out.push({ t: tCruza - TIPOS[tipo].dur * pEscudo(quem), tipo, quem, nivel });
+    antes = [nivel];
   }
   // ninguém joga antes de o guarda se preparar
   const menor = Math.min(...out.map((l) => l.t));
@@ -135,6 +185,7 @@ export interface Voando {
   nivel: number;
   t0: number;
   passou: boolean; // já passou do escudo sem ser bloqueada
+  dilema?: number;
 }
 export interface Jogo {
   t: number;
@@ -146,8 +197,12 @@ export interface Jogo {
   voando: Voando[];
   y: number; // altura do Cassius (do escudo)
   nivel: number; // o degrau para onde ele vai (ou onde está)
-  voz: number;
-  bloqueados: { id: number; tipo: Tipo; y: number; t: number }[];
+  voz: number; // meios corações
+  /** O que acertou a Lívia (para a derrota contar o que deu errado). */
+  dano: Record<Tipo, number>;
+  /** Dilemas em que o escudo pegou a leve e deixou passar a pesada. */
+  trocas: number;
+  bloqueados: { id: number; tipo: Tipo; y: number; t: number; dilema?: number; chave: string }[];
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
@@ -164,6 +219,8 @@ export function novoJogo(pergunta = 0, semente = Math.floor(Math.random() * 1e6)
     y: NIVEIS[0]!,
     nivel: 0,
     voz: VOZ,
+    dano: { tomate: 0, pedra: 0, barril: 0, flecha: 0, tocha: 0 },
+    trocas: 0,
     bloqueados: [],
     avisos: [{ tipo: 'pergunta', t: 0 }],
     fim: null,
@@ -195,7 +252,7 @@ export function passo(j0: Jogo, nivel: number, dt: number): Jogo {
   const tp = j.t - j.perguntaT - PAUSA;
   while (j.saiu < lista.length && tp >= lista[j.saiu]!.t) {
     const l = lista[j.saiu]!;
-    j.voando = [...j.voando, { id: j.pergunta * 100 + j.saiu, tipo: l.tipo, quem: l.quem, nivel: l.nivel, t0: j.t, passou: false }];
+    j.voando = [...j.voando, { id: j.pergunta * 100 + j.saiu, tipo: l.tipo, quem: l.quem, nivel: l.nivel, t0: j.t, passou: false, dilema: l.dilema }];
     j.saiu++;
     avisar('jogou');
   }
@@ -207,15 +264,18 @@ export function passo(j0: Jogo, nivel: number, dt: number): Jogo {
     if (!v.passou && p >= pEscudo(v.quem)) {
       const y = alvoY(v.nivel);
       if (Math.abs(y - j.y) <= folgaEscudo) {
-        j.bloqueados = [...j.bloqueados, { id: v.id, tipo: v.tipo, y, t: j.t }];
+        j.bloqueados = [...j.bloqueados, { id: v.id, tipo: v.tipo, y, t: j.t, dilema: v.dilema, chave: `${j.pergunta}-${v.dilema}` }];
         avisar('bloqueou');
         continue;
       }
+      // dilema: o escudo pegou a leve e esta (a pesada) passou?
+      if (v.dilema !== undefined && j.bloqueados.some((b) => b.chave === `${j.pergunta}-${v.dilema}` && DANO[b.tipo] < DANO[v.tipo])) j.trocas++;
       ficam.push({ ...v, passou: true });
       continue;
     }
     if (p >= 1) {
-      j.voz--;
+      j.voz -= DANO[v.tipo];
+      j.dano = { ...j.dano, [v.tipo]: j.dano[v.tipo] + DANO[v.tipo] };
       avisar('acertou');
       continue;
     }
@@ -236,6 +296,7 @@ export function passo(j0: Jogo, nivel: number, dt: number): Jogo {
     }
     j.pergunta++;
     j.perguntaT = j.t;
+    j.voz = Math.min(VOZ, j.voz + FOLEGO);
     j.onda = montarOnda(j.semente, j.pergunta);
     j.saiu = 0;
     avisar('pergunta');

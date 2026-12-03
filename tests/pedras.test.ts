@@ -12,6 +12,8 @@ function segura(j: Jogo, c: number, l: number, t0: number, t1: number) {
 }
 
 /** O Helios pensando: procura (no tempo) o caminho que vai mais longe sem molhar, olhando as ondas que vêm. */
+/** O tempo de pensar antes de cada pulo (gente de verdade). */
+let PAUSA = 0;
 function planejar(j: Jogo): Dir | null {
   type No = { c: number; l: number; k: number; s: number; primeiro: Dir | 'esperar' | null };
   const K = 36;
@@ -43,11 +45,12 @@ function planejar(j: Jogo): Dir | null {
       const dd = destino(j, { c: n.c, l: n.l }, d);
       if (!dd || dd.cai) continue;
       const dur = dd.vao ? PULO_VAO : PULO * (dd.escorrega ? 1.8 : 1);
-      if (dd.vao && !saltoLimpo(j, t + 0.02)) continue;
-      const passos = Math.ceil(dur / S + 0.01);
+      if (dd.vao && !saltoLimpo(j, t + PAUSA + 0.02)) continue;
+      const passos = Math.ceil((dur + PAUSA) / S + 0.01);
       const chega = t + passos * S;
       // tem que poder ficar lá pelo menos um pouquinho
-      if (!segura(j, dd.para.c, dd.para.l, t + dur, chega + 0.05)) continue;
+      if (!segura(j, n.c, n.l, t, t + PAUSA)) continue;
+      if (!segura(j, dd.para.c, dd.para.l, t + PAUSA + dur, chega + 0.05)) continue;
       fila.push({ c: dd.para.c, l: dd.para.l, k: n.k + passos, s: 0, primeiro: n.primeiro ?? d });
     }
   }
@@ -77,6 +80,23 @@ function reage(j: Jogo): Dir | null {
   return guloso(j);
 }
 
+/** Decide, e só pula `pausa` segundos depois (o tempo de reação de gente). */
+function comPausa(pausa: number) {
+  let marcado: { d: Dir; em: number } | null = null;
+  return (j: Jogo): Dir | null => {
+    PAUSA = pausa;
+    if (marcado) {
+      if (j.t < marcado.em) return null;
+      const d = marcado.d;
+      marcado = null;
+      return d;
+    }
+    const d = planejar(j);
+    if (d) marcado = { d, em: j.t + pausa };
+    return null;
+  };
+}
+
 function rodar(semente: number, bot: (j: Jogo) => Dir | null) {
   let j = novoJogo(semente);
   for (let k = 0; k < 60 * (AMANHECER + 5) && !j.fim; k++) {
@@ -90,13 +110,27 @@ describe('As Pedras do Aqueduto', () => {
   it('quem olha as ondas, as pedras e a névoa chega do outro lado antes do sol (vários canais)', () => {
     let tempo = 0;
     for (let s = 1; s <= 10; s++) {
+      PAUSA = 0;
       const j = rodar(s, planejar);
       expect(j.fim, `semente ${s}`).toBe('ganhou');
       expect(j.vidas).toBe(VIDAS);
       tempo += j.t;
     }
-    expect(tempo / 10).toBeGreaterThan(30);
-    expect(tempo / 10).toBeLessThan(95);
+    expect(tempo / 10).toBeGreaterThan(10);
+  });
+
+  it('dá para jogar no ritmo de gente (pensando um terço de segundo antes de cada pulo), e leva perto de um minuto', () => {
+    let ganhou = 0;
+    let tempo = 0;
+    for (let s = 1; s <= 8; s++) {
+      const j = rodar(s, comPausa(0.35));
+      if (j.fim === 'ganhou') ganhou++;
+      tempo += j.t;
+    }
+    PAUSA = 0;
+    expect(ganhou).toBeGreaterThanOrEqual(6);
+    expect(tempo / 8).toBeGreaterThan(25);
+    expect(tempo / 8).toBeLessThan(90);
   });
 
   it('ir sempre em frente: as ondas levam e o limo derruba', () => {

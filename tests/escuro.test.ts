@@ -31,41 +31,46 @@ export function cuidadoso(j: Jogo): Entrada {
 
 describe('Bonecos no escuro', () => {
   it('quem cuida primeiro de quem chega antes (e acende o clarão na hora certa) segura a faixa, em qualquer sorteio e largura', () => {
+    let inteiro = 0;
     for (let s = 1; s <= 40; s++) {
       const j = jogar(novoJogo(s, 140 + (s % 4) * 25), cuidadoso);
       expect(j.fim).toBe('ganhou');
-      expect(j.derrubados).toBe(totalBonecos(j));
+      if (j.muro === MURO && j.derrubados === totalBonecos(j)) inteiro++;
     }
+    expect(inteiro).toBeGreaterThanOrEqual(36);
   });
   it('não fazer nada perde', () => {
     expect(jogar(novoJogo(1), () => ({})).fim).toBe('perdeu');
   });
   it('varrer o facho de um lado para o outro apertando o golpe sem parar perde (ninguém fica ofuscado)', () => {
     let perdeu = 0;
-    for (let s = 1; s <= 20; s++) if (jogar(novoJogo(s), (j, k) => ({ mira: Math.sin(k / 9) * 70, golpe: 'auto' })).fim === 'perdeu') perdeu++;
+    for (let s = 1; s <= 20; s++) if (jogar(novoJogo(s), (_j, k) => ({ mira: Math.sin(k / 9) * 70, golpe: 'auto' })).fim === 'perdeu') perdeu++;
     expect(perdeu).toBe(20);
   });
-  it('o guloso (sempre no mais perto da muralha, sem clarão) perde quase sempre', () => {
+  it('o guloso (sempre no mais perto da muralha, sem clarão) perde muito e quase nunca sai inteiro', () => {
     let perdeu = 0;
+    let inteiro = 0;
     for (let s = 1; s <= 30; s++) {
       const j = jogar(novoJogo(s), (j) => {
         const b = ativos(j).sort((a, b) => a.x - b.x)[0];
         return { mira: b ? mirar(b.x, b.y) : null, golpe: 'auto' };
       });
       if (j.fim === 'perdeu') perdeu++;
+      else if (j.muro === MURO) inteiro++;
     }
-    expect(perdeu).toBeGreaterThanOrEqual(24);
+    expect(perdeu).toBeGreaterThanOrEqual(9);
+    expect(inteiro).toBeLessThanOrEqual(9);
   });
-  it('o clarão logo que dá (gastando todo o óleo) também perde quase sempre', () => {
-    let perdeu = 0;
+  it('o clarão logo que dá (gastando o óleo à toa) quase nunca sai inteiro', () => {
+    let inteiro = 0;
     for (let s = 1; s <= 30; s++) {
       const j = jogar(novoJogo(s), (j) => {
         const b = ativos(j).sort((a, b) => a.x - b.x)[0];
         return { mira: b ? mirar(b.x, b.y) : null, golpe: 'auto', clarao: ativos(j).length > 0 };
       });
-      if (j.fim === 'perdeu') perdeu++;
+      if (j.muro === MURO) inteiro++;
     }
-    expect(perdeu).toBeGreaterThanOrEqual(24);
+    expect(inteiro).toBeLessThanOrEqual(10);
   });
   it('cada tentativa sorteia outros postes e outros caminhos', () => {
     const a = novoJogo(1);

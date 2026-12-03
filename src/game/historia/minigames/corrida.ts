@@ -7,13 +7,22 @@
  *  - FINTA: depois das primeiras, às vezes ele começa uma pose e troca no último instante.
  *    Vale a pose FINAL (a de quando a coisa sai da mão).
  *  - Cada corrida é diferente: a ordem, a velocidade das coisas, as fintas e as rajadas são sorteadas.
+ *  - POEIRA (rodada 3): o Brutus chuta areia junto com o arremesso. A coisa vem dentro de uma nuvem de
+ *    poeira da altura de um homem, e só aparece colada no Octavius (tarde demais para reagir). A nuvem
+ *    diz QUANDO; só a pose final diz O QUÊ. Nas duas primeiras a poeira é rala (para aprender).
  *  - Levou: tropeça, perde um coração e volta uns passos. Chegou no Brutus: ganhou.
  */
 
 export type Coisa = 'barril' | 'saco';
 export const META = 120; // metros do pátio (o Brutus está lá)
 export const VEL = 3.6; // metros por segundo do Octavius
-export const VEL_COISA: Record<Coisa, [number, number]> = { barril: [7.5, 10.5], saco: [10, 13.5] };
+/** Quanto tempo (s) a coisa leva da mão do Brutus até o Octavius: [longe, perto]. O saco é um pouco mais rápido. */
+export const VIAGEM: Record<Coisa, [number, number]> = { barril: [1.55, 1.0], saco: [1.4, 0.9] };
+/** A coisa só sai da poeira quando falta isto (s) para chegar: ninguém reage a tempo, vale a pose. */
+export const REVELA = 0.15;
+/** Nas primeiras (as de aprender) a poeira é rala: a coisa aparece com tempo. */
+export const REVELA_APRENDER = 0.75;
+export const APRENDER = 2;
 export const POSE = 0.75; // o Brutus mostra a pose antes de jogar
 export const FINTA_TROCA = 0.42; // na finta, a primeira pose dura isto; depois vem a de verdade
 export const POSE_FINTA = 0.5; // e a de verdade dura isto antes de jogar
@@ -37,6 +46,13 @@ export interface Voando {
   tipo: Coisa;
   x: number;
   vel: number;
+  finta?: boolean; // veio de uma pose trocada
+}
+/** O que deu errado num tropeço: o que veio, o que o Octavius fez e se era finta. */
+export interface Erro {
+  tipo: Coisa;
+  fez: 'pulou' | 'abaixou' | 'nada';
+  finta: boolean;
 }
 export interface Pose {
   tipo: Coisa; // a que aparece agora
@@ -59,6 +75,7 @@ export interface Jogo {
   /** Quando a última coisa jogada chega no Octavius (para duas nunca chegarem juntas). */
   ultimaChegada: number;
   semente: number;
+  erros: Erro[];
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
@@ -72,7 +89,7 @@ function rnd(s: number): [number, number] {
 
 export function novoJogo(semente?: number): Jogo {
   const s = semente ?? Math.floor(Math.random() * 1e9);
-  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, ultimaChegada: 0, semente: s >>> 0, avisos: [], fim: null };
+  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, ultimaChegada: 0, semente: s >>> 0, erros: [], avisos: [], fim: null };
 }
 
 export function altura(j: Jogo) {
@@ -84,6 +101,10 @@ export function altura(j: Jogo) {
 export const intervalo = (gap: number) => 0.5 + Math.min(1, gap / META) * 0.8;
 /** A coisa que o Brutus vai jogar de verdade agora (a pose final), ou null. */
 export const poseFinal = (j: Jogo): Coisa | null => j.poseDe?.real ?? null;
+/** Quanto falta (s) para a coisa chegar no Octavius. */
+export const falta = (j: Jogo, v: Voando) => (v.x - j.x) / (v.vel + VEL);
+/** A coisa já saiu da poeira (dá para ver o que é)? */
+export const revelado = (j: Jogo, v: Voando) => falta(j, v) < (v.id <= APRENDER ? REVELA_APRENDER : REVELA);
 
 export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: number): Jogo {
   if (j0.fim) return j0;
@@ -119,10 +140,11 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
     const vMax = d / Math.max(0.05, j.ultimaChegada + ESPACO - j.t) - VEL;
     if (j.t >= ps.jogaEm && vMax < 4) j.poseDe = { ...j.poseDe!, jogaEm: j.t + 0.05 };
     else if (j.t >= ps.jogaEm) {
-      const [a, b] = VEL_COISA[ps.real];
-      const vel = Math.min(a + (b - a) * sorte() + p * 1.2, vMax);
+      const [longe, perto] = VIAGEM[ps.real];
+      const viagem = (longe + (perto - longe) * p) * (0.88 + sorte() * 0.24);
+      const vel = Math.min(d / viagem - VEL, vMax);
       j.ultimaChegada = j.t + d / (vel + VEL);
-      j.voando = [...j.voando, { id: j.jogadas, tipo: ps.real, x: SAIDA, vel }];
+      j.voando = [...j.voando, { id: j.jogadas, tipo: ps.real, x: SAIDA, vel, finta: ps.trocaEm !== null }];
       j.poseDe = null;
       // às vezes uma rajada: a próxima vem logo em seguida
       const rajada = j.jogadas > SEM_FINTA && sorte() < 0.12 + p * 0.2;
@@ -152,6 +174,7 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
       const livre = v.tipo === 'barril' ? h > ALTURA_LIVRE : j.abaixado;
       if (livre) avisar('passou');
       else if (j.t >= j.tropecoAte) {
+        j.erros = [...j.erros, { tipo: v.tipo, fez: h > 0 ? 'pulou' : j.abaixado ? 'abaixou' : 'nada', finta: !!v.finta }];
         j.vidas--;
         j.tropecoAte = j.t + TROPECO;
         j.x = Math.max(0, j.x - VOLTA);

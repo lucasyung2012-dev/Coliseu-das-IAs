@@ -131,7 +131,7 @@ function gerarOndas(r: () => number): Onda[] {
   while (t < AMANHECER + 20) {
     const grande = r() < 0.5;
     out.push({ t0: t, vel: 3.2 + r() * 1.0, grande });
-    t += 0.9 + r() * 1.3;
+    t += 1.0 + r() * 1.3;
   }
   return out;
 }

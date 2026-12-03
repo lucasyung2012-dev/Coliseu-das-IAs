@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { META, VIDAS, altura, novoJogo, passo, type Jogo } from '@/game/historia/minigames/corrida';
+import { META, VIDAS, altura, novoJogo, passo, revelado, type Coisa, type Erro, type Jogo } from '@/game/historia/minigames/corrida';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -18,20 +18,44 @@ import { DerrotaTreino, VitoriaTreino, apagar, paletaDe } from './PixelTreino';
  * antes de jogar (agachado = barril, PULE; braços para cima = saco, ABAIXE).
  * Lógica em game/historia/minigames/corrida.ts.
  */
-const XOCT = 16; // onde o Octavius fica na tela (% da largura)
-const ESC = 0.87; // % da tela por metro (com a câmera bem perto)
-// A câmera: longe do Brutus ela está aberta (tudo menor, o Brutus pequeno lá no fundo do pátio);
-// conforme o Octavius chega perto, ela fecha e o Brutus cresce na tela.
-const Z0 = 0.7;
-const zoom = (x: number) => Z0 + (1 - Z0) * Math.min(1, Math.max(0, x / META));
-/** Quanto o chão andou na tela (a integral da escala da câmera): a areia e os bonecos andam juntos. */
-const andou = (x: number) => ESC * (Z0 * x + ((1 - Z0) * x * x) / (2 * META));
+const XOCT = 19; // onde o Octavius fica na tela (% da largura)
+// A câmera baixa, colada no Octavius: o pátio à frente encolhe para o fundo (perspectiva). Um ponto a d metros
+// à frente fica em XOCT + LONGE * (1 - e^(-d/FUNDO)) e com o tamanho 1 - ENCOLHE * (1 - e^(-d/FUNDO)).
+// Assim o Brutus começa pequeno lá no fundo e vem crescendo e chegando conforme o Octavius corre.
+const LONGE = 70;
+const FUNDO = 26;
+const ENCOLHE = 0.48;
+const perto = (d: number) => (d <= 0 ? 0 : 1 - Math.exp(-d / FUNDO));
+const sxd = (d: number) => (d <= 0 ? XOCT + (d * LONGE) / FUNDO : XOCT + LONGE * perto(d));
+const tam = (d: number) => 1 - ENCOLHE * perto(d);
 // o chão fica acima dos botões no celular e no iPad (eles ficam por cima do pé da tela)
-const CHAO = 'calc(4.6rem + 5cqh)';
-const LARG_OCT = 9; // cqw
+const CHAO = 'calc(4.4rem + 4cqh)';
+const LARG_OCT = 12.5; // cqw
 const PX = LARG_OCT / 32; // um pixel do desenho do Octavius, em cqw (tudo usa o mesmo pixel)
-const PX_POR_METRO = 26; // na altura do pulo
+const LARG_BRUTUS = 15.5; // cqw, colado nele
+const PX_POR_METRO = 24; // na altura do pulo
 const SACO_ALT = 41; // o saco voa com o fundo nesta altura (px): passa por cima de quem abaixa
+
+// ---- a nuvem de poeira que o Brutus chuta junto (24 x 58, da altura de um homem; três quadros) ----
+const POEIRA_QUADROS = [0, 1, 2].map((q) => {
+  let r = 17 + q * 101;
+  const sorte = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+  const borda = Array.from({ length: 58 }, (_, y) => {
+    const base = y < 6 ? 4 + y * 1.3 : y > 52 ? 12 : 11 - Math.sin((y + q * 5) / 4.5) * 1.6;
+    return base + sorte() * 1.6;
+  });
+  return Array.from({ length: 58 }, (_, y) =>
+    Array.from({ length: 24 }, (_, x) => {
+      const dx = Math.abs(x - 11.5);
+      const b = borda[y]!;
+      if (dx > b) return sorte() < 0.06 && dx < b + 2 ? 'c' : '.';
+      if (dx > b - 1.2) return 'c';
+      const n = sorte();
+      return (x + y + q) % 7 === 0 && n < 0.5 ? 'e' : n < 0.18 ? 'c' : y > 48 ? 'e' : 'C';
+    }).join(''),
+  );
+});
+const PALETA_POEIRA = { C: '#e8cf9a', c: '#d2b27a', e: '#b8935a' };
 
 // ---- o barril visto de frente, rolando (16 x 16, quatro quadros) e o saco de pano amarrado ----
 const BARRIL_QUADROS = [0, 1, 2, 3].map((q) => {
@@ -189,11 +213,20 @@ const CAVALETE = [
 ];
 const ESTACA = ['KKKKKK', 'KrrrrK', 'KrrrK.', 'KrrK..', 'KbK...', 'KbK...', 'KbK...', 'KbK...', 'KbK...', 'KbK...', 'KKK...'];
 const PALETA_PATIO = { K: '#2a1a10', y: '#d8b04a', Y: '#a07a28', b: '#7a5030', W: '#d8dce8', r: '#c0283c' };
-/** O que fica no pátio, em metros: um boneco a cada 13 m, um cavalete de armas, e a estaca com bandeira a cada 10 m. */
-const PROPS: { x: number; g: string[]; w: number }[] = [
-  ...Array.from({ length: 11 }, (_, k) => ({ x: 7 + k * 12 + (k % 2) * 3, g: k % 3 === 2 ? CAVALETE : BONECO, w: k % 3 === 2 ? 5.5 : 4.5 })),
-  ...Array.from({ length: 12 }, (_, k) => ({ x: (k + 1) * 10, g: ESTACA, w: 1.8 })),
-];
+/** No fundo, junto da cerca (passam mais devagar): bonecos e cavaletes, longe da linha da corrida. */
+const FUNDO_PROPS = Array.from({ length: 16 }, (_, k) => ({ x: k * 13 + (k % 2) * 4, g: k % 3 === 2 ? CAVALETE : BONECO, w: k % 3 === 2 ? 4.4 : 3.6 }));
+/** Na linha da corrida só as estacas de 20 em 20 metros (contam quanto falta). */
+const ESTACAS = Array.from({ length: 5 }, (_, k) => (k + 1) * 20);
+/** Pedrinhas e marcas da areia na frente (andam com o chão). */
+const PEDRAS = Array.from({ length: 14 }, (_, k) => ({ x: k * 9.3, y: 18 + ((k * 37) % 55), w: 0.8 + (k % 3) * 0.5 }));
+
+/** O que deu errado no último tropeço vira a dica da tela de derrota. */
+function dicaDaDerrota(e: Erro | undefined): { linha: string; certa: Coisa } {
+  if (!e) return { linha: 'OLHE O BRUTUS ANTES DA POEIRA.', certa: 'barril' };
+  if (e.finta) return { linha: 'ELE TROCOU A POSE. VALE A ÚLTIMA.', certa: e.tipo };
+  if (e.tipo === 'barril') return { linha: e.fez === 'abaixou' ? 'AGACHADO COM BARRIL: PULE.' : e.fez === 'pulou' ? 'PULE QUANDO A POEIRA CHEGAR.' : 'AGACHADO COM BARRIL: PULE.', certa: 'barril' };
+  return { linha: e.fez === 'pulou' ? 'BRAÇOS PARA CIMA: ABAIXE, NÃO PULE.' : 'BRAÇOS PARA CIMA: ABAIXE.', certa: 'saco' };
+}
 
 export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
