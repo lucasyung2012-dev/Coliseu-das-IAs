@@ -12,7 +12,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | FEITO: Os Anéis da Naumaquia (de cima, 3 anéis girando, barcos que afundam) |
 | tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | FEITO: A Tempestade (convés balançando, ondas avisadas, amarrar as cordas certas, barris soltos) |
 | furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | FEITO: Sombras (farol no porto, Caçador nos telhados, patrulhas nas catacumbas) |
-| ritmo | cap 1 guincho, cap 6 hipogeu | 3 | não tem ritmo; 7 segundos | Catraca: notas no compasso do TUM |
+| ritmo | cap 1 guincho, cap 6 hipogeu | 3 | não tem ritmo; 7 segundos | FEITO: A Manivela (girar só quando a onda ou o TUM cobre o rangido; parar com o guarda ou o olho perto) |
 | trio | cap 3, pátio | 3 | 3 botões iguais, layout quebrado no celular | Muralha de Palha: segurar / tocar na hora / acender a luz |
 | perseguicao | cap 4, Subura | 3 | ninguém corre | Fuga pela Subura: corrida de lado com pulo e deslizar |
 | espelhos | cap 4 aqueduto, cap 5 eclipse | 3 | quebra-cabeça de 1 toque, alvo escondido | Feixe de Sol: feixe de luz desenhado, comporta / tochas do público |

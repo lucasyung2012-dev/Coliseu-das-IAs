@@ -47,7 +47,8 @@ import { DesafioLivros } from './Desafio';
 import { CarrocaDesgovernada } from './minigames/Carroca';
 import { LabirintoPenas } from './minigames/LabirintoPenas';
 import { MesaEstrategista } from './minigames/MesaEstrategista';
-import { DesafioArmadilhas, DesafioProteger, DesafioRitmo } from './Desafios3';
+import { DesafioArmadilhas, DesafioProteger } from './Desafios3';
+import { Manivela } from './minigames/Manivela';
 import { Sombras } from './minigames/Sombras';
 import { Naumaquia } from './minigames/Naumaquia';
 import { Ludus } from './Ludus';
@@ -931,12 +932,12 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     );
   if (cena.desafio === 'ritmo')
     return (
-      <DesafioRitmo
+      <Manivela
         lugar={cena.lugar}
+        heroi={heroi}
         antes={cena.antes}
         depois={cena.depois ?? []}
-        objetivo={cena.objetivo ?? 'Toque no tempo certo.'}
-        acao={cena.acao ?? 'GIRAR'}
+        objetivo={cena.objetivo ?? 'Gire a manivela.'}
         quantos={cena.quantos ?? 8}
         onFim={() => proxima()}
       />

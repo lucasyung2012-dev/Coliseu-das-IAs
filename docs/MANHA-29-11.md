@@ -534,3 +534,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - O convés inclina: correr morro acima é devagar e você escorrega. Barris soltos deslizam de um lado para o outro; pule por cima.
 - 10 ondas, casco com 5 partes. Teclado: ← →, segure ↓ (ou E) para amarrar, ↑/espaço pula. Toque: botões grandes.
 - A 2ª fala do Octavius antes mudou (rascunho). Lógica em src/game/historia/minigames/tempestade.ts.
+
+## Minigames, lote 3e: a Manivela (o "ritmo": guincho e comporta)
+
+- O ritmo (guincho do porto no cap 1, comporta do hipogeu no final) virou "A Manivela". Segure GIRAR: a engrenagem gira, a corrente desce (ou a comporta sobe)... mas ela range ("NHÉÉC!").
+- O rangido só passa despercebido quando um barulho maior cobre: no porto, a onda batendo no cais (você vê a onda vindo); no hipogeu, o TUM, que vai acelerando.
+- Embaixo tem uma faixa mostrando o que vem nos próximos segundos: blocos azuis (ONDA) ou laranja (TUM) para girar, e vermelhos (GUARDA / OLHO) para parar de vez. Com o guarda perto (ou o olho aberto no túnel), nem o barulho cobre.
+- A manivela tem embalo: soltou, ainda roda um tiquinho. Tem que soltar um pouco antes do bloco acabar.
+- Medidor de BARULHO no topo: enche com rangido descoberto e esvazia devagar. Cheio: "O PORTO OUVIU!" e tenta de novo.
+- Teclado: segure espaço (ou →). Toque: botão GIRAR grande. Lógica em src/game/historia/minigames/manivela.ts.
