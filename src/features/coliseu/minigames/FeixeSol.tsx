@@ -47,19 +47,25 @@ function Espelho({ x, y, c, peca }: { x: number; y: number; c: string; peca: Pec
   const face = faceDe(c);
   return (
     <g shapeRendering="crispEdges">
-      {/* a base: bronze (gira) ou ferro escuro com parafusos (não gira) */}
-      <rect x={x + 1 * P} y={y + 1 * P} width={10 * P} height={10 * P} fill={fixo ? '#2a2018' : '#4a2e14'} />
-      <rect x={x + 1 * P} y={y + 1 * P} width={10 * P} height={P} fill={fixo ? '#3a3028' : '#c8962a'} />
-      <rect x={x + 1 * P} y={y + 10 * P} width={10 * P} height={P} fill={fixo ? '#1a1008' : '#8a5a1a'} />
-      <rect x={x + 1 * P} y={y + 1 * P} width={P} height={10 * P} fill={fixo ? '#3a3028' : '#c8962a'} />
-      <rect x={x + 10 * P} y={y + 1 * P} width={P} height={10 * P} fill={fixo ? '#1a1008' : '#8a5a1a'} />
-      {fixo &&
-        [
-          [2, 2],
-          [9, 2],
-          [2, 9],
-          [9, 9],
-        ].map(([bx, by]) => <rect key={`${bx}${by}`} x={x + bx! * P} y={y + by! * P} width={P} height={P} fill="#a8a8b0" />)}
+      {/* a base: um prato escuro; o que gira tem cantos de bronze, o parafusado tem parafusos */}
+      <rect x={x + 2 * P} y={y + 2 * P} width={8 * P} height={8 * P} fill={fixo ? '#3a3430' : '#24160a'} opacity={0.9} />
+      {fixo
+        ? [
+            [2, 2],
+            [9, 2],
+            [2, 9],
+            [9, 9],
+          ].map(([bx, by]) => <rect key={`${bx}${by}`} x={x + bx! * P} y={y + by! * P} width={P} height={P} fill="#c8c8d0" />)
+        : [
+            [1, 1, 3, 1],
+            [1, 1, 1, 3],
+            [8, 1, 3, 1],
+            [10, 1, 1, 3],
+            [1, 10, 3, 1],
+            [1, 8, 1, 3],
+            [8, 10, 3, 1],
+            [10, 8, 1, 3],
+          ].map(([bx, by, bw, bh], k) => <rect key={k} x={x + bx! * P} y={y + by! * P} width={bw! * P} height={bh! * P} fill="#f2c14e" />)}
       {/* a sombra da face, um pixel abaixo */}
       {face.map(([fx, fy], k) => (
         <rect key={`s${k}`} x={x + fx * P} y={y + (fy + 1) * P} width={P} height={P} fill={cor.borda} />
@@ -312,18 +318,18 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
                   const rect = (larg: number, cor: string, op: number) => (
                     <rect x={hz ? x : x - larg / 2} y={hz ? y - larg / 2 : y} width={hz ? comp : larg} height={hz ? larg : comp} fill={cor} opacity={op} />
                   );
-                  const passos = Math.max(1, Math.floor(comp * 3));
+                  const passos = Math.max(1, Math.floor(comp * 1.5));
                   const sentido = hz ? Math.sign(x2 - x1) : Math.sign(y2 - y1);
                   return (
                     <g key={k}>
-                      {rect(5 * P, '#ffe08a', 0.28)}
-                      {rect(2 * P, '#fff6c8', 0.95)}
+                      {rect(6 * P, '#ffe08a', 0.3)}
+                      {rect(2 * P, '#fff6c8', 1)}
                       {Array.from({ length: passos }, (_, i) => {
                         const q = (i + ((t * 3) % 1)) / passos;
                         const d = sentido > 0 ? q * comp : comp - q * comp;
                         const px = hz ? x + d : x;
                         const py = hz ? y : y + d;
-                        return <rect key={i} x={px - 1.5 * P} y={py - 1.5 * P} width={3 * P} height={3 * P} fill="#ffffff" />;
+                        return <rect key={i} x={px - 1.5 * P} y={py - 1.5 * P} width={3 * P} height={3 * P} fill="#ffffff" opacity={0.9} />;
                       })}
                     </g>
                   );
