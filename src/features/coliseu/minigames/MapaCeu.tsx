@@ -331,7 +331,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 </button>
               );
             })}
-            {completa && (
+            {completa && !venceu && (
               <p className="surgir pointer-events-none absolute inset-x-0 top-[13%] text-center font-pixel text-xs text-[#ffe08a] [text-shadow:2px_2px_0_#000] sm:text-base">
                 {C.nome}!
               </p>
@@ -369,7 +369,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                       { giro: 0, avesso: true, icone: 'xis' as const },
                     ].map((d, k) => (
                       <div key={k} className="flex flex-col items-center gap-[1.5cqh]">
-                        <div className="h-[18cqh] w-[18cqh] rounded-sm border-2 border-[#6a4a24] bg-[#e8d6a8] p-[1.5cqh]">
+                        <div className="h-[18cqh] w-[18cqh] rounded-sm border-2 bg-[#e8d6a8] p-[1.5cqh]" style={{ borderColor: k === 0 ? '#f2c14e' : '#6a4a24' }}>
                           <Cartao c={{ ...CONSTELACOES[2]!, pontos: d.avesso ? CONSTELACOES[2]!.pontos.map(([x, y]) => [1 - x, y] as Ponto) : CONSTELACOES[2]!.pontos }} achadas={[]} giro={d.giro} />
                         </div>
                         <span className="block h-[6cqh] w-[6cqh]">{d.icone && <Icone nome={d.icone} className="w-full" />}</span>

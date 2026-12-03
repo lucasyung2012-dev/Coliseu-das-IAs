@@ -151,7 +151,7 @@ const RODA: Grade[] = [
 const CORES_RODA = { k: '#140c08', d: '#5a3418', l: '#a8743a', i: '#7a7a7a' };
 
 /** A rua do mercado vista de cima, rolando com você. */
-function Rua({ j, folga }: { j: Jogo; folga: string }) {
+function Rua({ j, folga, topo }: { j: Jogo; folga: string; topo: number }) {
   const desl = (j.y * M) % 12.8;
   const tela = (y: number) => 84 - (y - j.y) * M;
   const faixaCarroca = faixaDaCarroca(j, j.t);
@@ -195,8 +195,8 @@ function Rua({ j, folga }: { j: Jogo; folga: string }) {
           <Menino className="w-full" />
         </div>
       )}
-      {/* a carroça e os cavalos */}
-      <div className="absolute w-[15%] -translate-x-1/2 -translate-y-1/2 transition-[left] duration-300" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${tela(j.carrocaY)}%` }}>
+      {/* a carroça e os cavalos (embaixo da faixa do título, ela vira a setinha) */}
+      {tela(j.carrocaY) >= topo && <div className="absolute w-[15%] -translate-x-1/2 -translate-y-1/2 transition-[left] duration-300" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${tela(j.carrocaY)}%` }}>
         <div className="flex flex-col items-center">
           <div className="flex w-full justify-center gap-0.5">
             <Icone nome="cavalo" className="w-1/2 andar" />
@@ -204,9 +204,9 @@ function Rua({ j, folga }: { j: Jogo; folga: string }) {
           </div>
           <Icone nome="carroca" className="-mt-1 w-full" />
         </div>
-      </div>
+      </div>}
       {/* a carroça lá na frente, fora da vista: uma setinha embaixo da faixa do título */}
-      {tela(j.carrocaY) < 4 && (
+      {tela(j.carrocaY) < topo && (
         <span className="absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 rounded bg-black/70 p-1" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: 'max(14%, 3.4rem)' }} aria-label="A carroça está lá na frente">
           <Icone nome="cima" className="piscar w-full" />
         </span>
@@ -521,7 +521,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
           <div className="absolute inset-0 z-[5]">
             {/* no toque, o joystick fica na esquerda: a rua e a carroça começam depois dele */}
             {!segurando && toque && <div className="absolute inset-0 bg-[#5a4a38]" style={{ backgroundImage: 'repeating-linear-gradient(#4a3a2a 0 3px, transparent 3px 24px)' }} aria-hidden />}
-            {segurando ? <Segurar j={jogo} forca={forca} folga={toque ? 'max(2%, 10.5rem)' : '6%'} chao={chao} largura={curto ? 54 : 60} /> : <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} />}
+            {segurando ? <Segurar j={jogo} forca={forca} folga={toque ? 'max(2%, 10.5rem)' : '6%'} chao={chao} largura={curto ? 54 : 60} /> : <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} topo={toque ? 15 : 4} />}
             {pegou && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[max(14%,3.4rem)] z-[8] -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#f2c14e]">PEGOU!</span>}
             {arrastado && etapa === 'jogo' && <span className="pointer-events-none absolute inset-0 z-[7] block bg-[#ff2a1a]/15" aria-hidden />}
             {etapa === 'parou' && (

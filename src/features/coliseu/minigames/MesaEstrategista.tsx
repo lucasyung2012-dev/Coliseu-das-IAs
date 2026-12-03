@@ -245,7 +245,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
         tocar('dano');
         setResultado('falhou');
       }
-    }, exec.v < 0 ? 300 : PASSO_MS);
+    }, exec.v < 0 ? 300 : exec.v === ultimaVaga && !exec.ok ? 1600 : PASSO_MS);
     return () => window.clearTimeout(id);
   }, [exec, pausado, resultado]);
 

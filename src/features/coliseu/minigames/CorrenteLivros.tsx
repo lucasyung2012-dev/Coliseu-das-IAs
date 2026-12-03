@@ -33,7 +33,7 @@ const CORES = ['#a83a2a', '#3a6a9a', '#4a8a3a', '#7a3a8a', '#c8b890', '#2a6a6a']
 // posição na tela (em %): x de 0 a LARGURA, y de 0 (chão) a ALCAPAO.y
 const ESQ = 7;
 const DIR = 93;
-const BAIXO = 7;
+const BAIXO = 11;
 const ALTO = 84;
 const px = (x: number) => ESQ + (x / LARGURA) * (DIR - ESQ);
 const py = (y: number) => BAIXO + (y / ALCAPAO.y) * (ALTO - BAIXO);
@@ -298,7 +298,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
             })}
             {/* o fogo subindo, cada coluna no seu ritmo */}
             {Array.from({ length: COLUNAS }, (_, col) => (
-              <FogoColuna key={col} col={col} t={j.t} alto={Math.max(BAIXO * 0.7, py(Math.max(0, fogoNa(e, col, j.t))))} />
+              <FogoColuna key={col} col={col} t={j.t} alto={Math.max(BAIXO * 0.45, py(Math.max(0, fogoNa(e, col, j.t))) - ALTURA_PRAT * 0.5)} />
             ))}
             {/* o alçapão (no alto, à direita) e a Lívia */}
             <div className="absolute -translate-x-1/2" style={{ left: `${px(ALCAPAO.x)}%`, top: 0, width: '13%', height: `${100 - ALTO + 3}%`, background: '#0c0806', boxShadow: 'inset 0 -4px 0 #a8743a' }} />

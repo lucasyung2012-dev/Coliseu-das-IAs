@@ -65,7 +65,7 @@ export const MIRA = 6; // dentro disto: rota certa (velocidade máxima)
 /** Meia largura de uma rocha, em graus: maior que a MIRA, então uma rocha na rota obriga a sair dela. */
 export const ROCHA_LARGURA = 10;
 /** Meio vão entre as duas rochas de uma "porta". */
-export const VAO = 4.5;
+export const VAO = 5.5;
 export const CASCO = 3;
 /** Segundos até o sol nascer (a viagem inteira). */
 export const NOITE = 112;

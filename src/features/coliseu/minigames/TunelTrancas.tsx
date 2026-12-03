@@ -302,7 +302,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             {j.vindo.map((v) => {
               const Des = DESENHO[v.tipo];
               return (
-                <div key={v.id} className="absolute -translate-x-1/2" style={{ left: `${v.x}%`, bottom: v.tipo === 'buraco' ? `calc(${CHAO} - ${BAIXO_BURACO}cqh)` : CHAO, width: LARG[v.tipo] }}>
+                <div key={v.id} data-coisa={v.tipo} data-x={Math.round(v.x)} className="absolute -translate-x-1/2" style={{ left: `${v.x}%`, bottom: v.tipo === 'buraco' ? `calc(${CHAO} - ${BAIXO_BURACO}cqh)` : CHAO, width: LARG[v.tipo] }}>
                   {comDica(v.id) && (
                     <span className={`absolute bottom-full left-1/2 mb-1 block w-[9cqh] -translate-x-1/2 rounded-sm border-2 bg-black/80 p-[1.4cqh] ${j.esperando ? 'piscar-suave' : ''}`} style={{ borderColor: COR[DONO[v.tipo]] }}>
                       <Ferramenta q={DONO[v.tipo]} className="w-full" />
@@ -361,7 +361,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                   {f.tranca.map((q, k) => {
                     const feito = k < tr.feitos;
                     return (
-                      <span key={k} className="flex h-[12cqh] w-[12cqh] max-w-[17%] shrink-0 items-center justify-center rounded border-2 p-[1cqh]" style={{ borderColor: feito ? '#9fe8a0' : mostrando ? COR[q] : '#6a5a48', background: feito ? '#2a5a2a' : '#000000aa' }}>
+                      <span key={k} data-segredo={mostrando ? q : undefined} className="flex h-[12cqh] w-[12cqh] max-w-[17%] shrink-0 items-center justify-center rounded border-2 p-[1cqh]" style={{ borderColor: feito ? '#9fe8a0' : mostrando ? COR[q] : '#6a5a48', background: feito ? '#2a5a2a' : '#000000aa' }}>
                         {(feito || mostrando) && <Ferramenta q={q} className="w-full" />}
                         {!feito && !mostrando && <span className="block h-[18%] w-[18%] bg-[#6a5a48]" />}
                       </span>
@@ -389,7 +389,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                 </div>
               </div>
             )}
-            {abriu && <p className="pointer-events-none absolute inset-x-0 top-[24%] text-center font-pixel text-xs text-[#9fe8a0] [text-shadow:2px_2px_0_#000] sm:text-base">TRANCA ABERTA!</p>}
+            {abriu && !venceu && <p className="pointer-events-none absolute inset-x-0 top-[24%] text-center font-pixel text-xs text-[#9fe8a0] [text-shadow:2px_2px_0_#000] sm:text-base">TRANCA ABERTA!</p>}
             {/* os três retratos para escolher quem vai na frente */}
             {etapa === 'jogo' && !tr && (
               <div className="absolute bottom-[3cqh] right-[3%] flex gap-2" style={{ height: BOTAO }}>

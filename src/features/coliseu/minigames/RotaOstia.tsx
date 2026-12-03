@@ -18,8 +18,8 @@ const HORIZONTE = 56; // % da altura
 /** O Templo fica na costa, à esquerda da saída do porto. */
 const TEMPLO_AZ = -40;
 /** As rochas: só aparecem de verdade quando saem da neblina (antes, uma sombra fraca). */
-const VE_ROCHA = 5;
-const SOMBRA_ROCHA = 8;
+const VE_ROCHA = 6.5;
+const SOMBRA_ROCHA = 10;
 /** Onde fica a ponta da proa (a rocha "chega" aqui). */
 const PROA_Y = 80;
 /** A altura das estrelas no céu (longe do HUD de cima). */
@@ -285,7 +285,14 @@ const COSTA: { az: number; w: number; h: number }[] = [
 /** Os bancos de neblina (x em %, y = distância de 0 a 30, vel = quanto chegam com o barco, deriva com o vento). */
 const NEBLINAS = Array.from({ length: 8 }, (_, k) => ({ x: (k * 47) % 160, y: (k * 13) % 30, vel: 2.2 + (k % 3) * 0.4, deriva: k % 2 ? 2.5 : -1.8 }));
 /** estrelinhas de fundo (só enfeite: mostram o céu girando) */
-const POEIRA = Array.from({ length: 70 }, (_, k) => ({ az: -180 + ((k * 137) % 360), y: ((k * 53) % 100) / 100 }));
+const POEIRA = Array.from({ length: 130 }, (_, k) => ({ az: -180 + ((k * 137.5) % 360), y: ((k * 53) % 100) / 100 }));
+/** a Via Láctea: uma faixa torta de pontinhos fracos atravessando o céu */
+const VIA = Array.from({ length: 160 }, (_, k) => {
+  const az = -180 + ((k * 97.3) % 360);
+  return { az, y: Math.min(0.95, Math.max(0.02, 0.45 + Math.sin((az * Math.PI) / 180) * 0.35 + (((k * 31) % 17) - 8) / 60)) };
+});
+/** onde fica a lua (baixa, quase se pondo) */
+const LUA_AZ = 125;
 const ONDAS = 11;
 
 type Etapa = 'antes' | 'jogo' | 'chegou' | 'perdeu' | 'fim';
@@ -347,6 +354,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
         if (av.tipo === 'trecho') tocar('trombeta');
       }
       jogoRef.current = novo;
+      (window as unknown as Record<string, unknown>).__DBG = novo; // DEBUG-TMP
       setJogo(novo);
       if (novo.fim === 'chegou') {
         tocar('fanfarra');
@@ -445,6 +453,27 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               if (x < 0 || x > 100) return null;
               return <span key={`p${k}`} className="absolute h-px w-px bg-white/50 sm:h-0.5 sm:w-0.5" style={{ left: `${x}%`, top: `${yCeu(e.y)}%`, opacity: 1 - madrugada * 0.7 }} aria-hidden />;
             })}
+            {VIA.map((e, k) => {
+              const x = xDe(e.az);
+              if (x < 0 || x > 100) return null;
+              return <span key={`via${k}`} className="absolute h-px w-px bg-[#9fb8ff]/30 sm:h-0.5 sm:w-0.5" style={{ left: `${x}%`, top: `${yCeu(e.y)}%` }} aria-hidden />;
+            })}
+            {Math.abs(dif(LUA_AZ, j.rumo)) < FOV + 8 && (
+              <span className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${xDe(LUA_AZ)}%`, top: `${yCeu(0.62) + madrugada * 12}%`, width: 'min(6vw, 10vh)', aspectRatio: '1' }} aria-hidden>
+                <svg viewBox="0 0 10 10" className="h-full w-full" shapeRendering="crispEdges">
+                  <g fill="#e8e4c8">
+                    <rect x="3" y="0" width="3" height="1" />
+                    <rect x="1" y="1" width="3" height="1" />
+                    <rect x="1" y="2" width="2" height="1" />
+                    <rect x="0" y="3" width="2" height="4" />
+                    <rect x="1" y="7" width="2" height="1" />
+                    <rect x="1" y="8" width="3" height="1" />
+                    <rect x="3" y="9" width="3" height="1" />
+                  </g>
+                  <rect x="1" y="4" width="1" height="1" fill="#c8c4a8" />
+                </svg>
+              </span>
+            )}
             {/* o vento (nos trechos com correnteza): riscos passando para o lado que a proa escorrega */}
             {jogando &&
               tr.corrente !== 0 &&
@@ -470,7 +499,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               const brilha = pisca && k === tr.estrela;
               const w = brilha ? 2.6 : [0, 0.5, 0.8, 1.1][e.tam]!;
               return (
-                <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${yCeu(e.y)}%`, width: `calc(${w} * min(2.6vw, 4.2vh))`, aspectRatio: '1', opacity: brilha ? 1 : 1 - madrugada * 0.5 }}>
+                <span key={k} className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${x}%`, top: `${yCeu(e.y)}%`, width: `calc(${w} * min(3.2vw, 5.6vh))`, aspectRatio: '1', opacity: brilha ? 1 : 1 - madrugada * 0.5 }}>
                   <EstrelaPixel tam={e.tam} cor={e.cor} brilha={brilha} t={j.t} />
                 </span>
               );
@@ -529,9 +558,10 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
                 <NavioFrota t={j.t} fase={n.f} />
               </span>
             ))}
-            {/* as rochas que chegam (sombra na neblina; de perto, a rocha inteira, do tamanho exato do perigo) */}
+            {/* as sombras das rochas, longe, atrás da neblina */}
             {jogando &&
               tr.rochas.map((r, k) => {
+                if ((r.p - j.p < VE_ROCHA) !== false) return null;
                 const d = r.p - j.p;
                 if (j.rochasFeitas.includes(k) || d > SOMBRA_ROCHA || d < -0.3) return null;
                 const perto = 1 - Math.max(0, d) / SOMBRA_ROCHA;
@@ -553,6 +583,24 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               const x = ((((n.x - dif(j.rumo, 0) * 0.9 + j.t * n.deriva) % 160) + 160) % 160) - 30;
               return <Neblina key={k} x={x} y={y - 6 * (0.5 + perto)} w={18 + perto * 30} op={0.5 * (1 - perto) + 0.15} />;
             })}
+            {/* as rochas que saíram da neblina (do tamanho exato do perigo) */}
+            {jogando &&
+              tr.rochas.map((r, k) => {
+                if ((r.p - j.p < VE_ROCHA) !== true) return null;
+                const d = r.p - j.p;
+                if (j.rochasFeitas.includes(k) || d > SOMBRA_ROCHA || d < -0.3) return null;
+                const perto = 1 - Math.max(0, d) / SOMBRA_ROCHA;
+                const meia = ROCHA_LARGURA * Math.min(1, 1.4 / (Math.max(0, d) + 0.4));
+                const x = xDe(est.az + r.desvio);
+                const w = (meia / FOV) * 100;
+                if (x + w / 2 < -5 || x - w / 2 > 105) return null;
+                const ve = d < VE_ROCHA;
+                return (
+                  <div key={k} className="absolute -translate-x-1/2 -translate-y-full" style={{ left: `${x}%`, top: `${HORIZONTE + 1 + perto * perto * (PROA_Y - HORIZONTE - 1)}%`, width: `${w}%`, aspectRatio: '24 / 14', opacity: ve ? 1 : 0.45 }} aria-hidden>
+                    <Rocha sombra={!ve} t={j.t} />
+                  </div>
+                );
+              })}
             {recente('bateu', 0.6) && <div className="pointer-events-none absolute inset-0 bg-[#ff5a4a]/25" />}
             {/* a mira da proa: um fio fixo, sempre igual (não diz se o rumo está certo) */}
             <div className="absolute w-px -translate-x-1/2 border-l border-dashed border-white/20" style={{ left: '50%', top: '14%', bottom: `${100 - PROA_Y}%` }} aria-hidden />

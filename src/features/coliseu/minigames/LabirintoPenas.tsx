@@ -170,7 +170,7 @@ function Escuridao({ camX, camY, visL, visA, lado, luzes }: { camX: number; camY
       let tom = 4;
       for (const l of luzes) {
         const d = Math.hypot(x + C / 2 - l.x, y + C / 2 - l.y) / l.r;
-        const t = d < 0.55 ? 0 : d < 0.72 ? 1 : d < 0.86 ? 2 : d < 1 ? 3 : 4;
+        const t = d < 0.62 ? 0 : d < 0.78 ? 1 : d < 0.9 ? 2 : d < 1 ? 3 : 4;
         tom = Math.min(tom, t);
       }
       if (tom !== tomIni) {
@@ -396,7 +396,13 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
   const emTela = (x: number, y: number): CSSProperties => ({ left: `${((x - camX) / visL) * 100}%`, top: `${((y - camY) / visA) * 100}%` });
   const tam = (u: number) => `${(u / visL) * 100}%`;
 
-  const luzesDaCena = [{ x: jogo.x, y: jogo.y - 0.2, r: raioDaLuz(jogo.oleo) }, ...a.tochas.filter((t) => !t.usada).map((t) => ({ x: t.x + 0.5, y: t.y + 0.55, r: 1.7 }))];
+  // o que ilumina: a lamparina, as tochas acesas, a lanterna das rondas e a luz da patrulha acesa
+  const luzesDaCena = [
+    { x: jogo.x, y: jogo.y - 0.2, r: raioDaLuz(jogo.oleo) },
+    ...a.tochas.filter((t) => !t.usada).map((t) => ({ x: t.x + 0.5, y: t.y + 0.55, r: 1.7 })),
+    ...a.rondas.flatMap((rd) => ladrilhosDaRonda(a, rd, jogo.t).map(([x, y]) => ({ x: x + 0.5, y: y + 0.5, r: 1.1 }))),
+    ...a.luzes.filter((l) => estadoDaLuz(l, jogo.t) !== 'apagada').map((l) => ({ x: l.x + 0.5, y: l.y + 0.5, r: 2 })),
+  ];
   const tremor = jogo.avisos.some((av) => (av.tipo === 'ratos' || av.tipo === 'visto' || av.tipo === 'mordida') && jogo.t - av.t < 0.4);
   const ultimoAviso = [...jogo.avisos].reverse().find((av) => av.tipo !== 'saida' && jogo.t - av.t < 1.4);
 
@@ -461,7 +467,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
                   {ladrilhosDaRonda(a, rd, jogo.t).map(([x, y]) => (
                     <span key={`${x},${y}`} className="pointer-events-none absolute z-[3] block" style={{ ...emTela(x, y), width: tam(1), height: `${(1 / visA) * 100}%`, background: 'rgba(255,214,110,0.4)' }} aria-hidden />
                   ))}
-                  <div className="pointer-events-none absolute z-[22]" style={{ ...emTela(gx, gy + 0.32), width: tam(0.95), translate: '-50% -100%' }} aria-hidden>
+                  <div className="pointer-events-none absolute z-[22]" style={{ ...emTela(gx, gy + 0.32), width: tam(0.8), translate: '-50% -100%' }} aria-hidden>
                     <div className="andar">
                       <Retrato quem="guarda" espelhar={praEsq} />
                     </div>
@@ -567,7 +573,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
                 <span className="font-pixel text-sm text-[#f2c14e] sm:text-lg">ANDAR {numero}</span>
                 <span className="flex items-end gap-6 sm:gap-10">
                   <span className="flex flex-col items-center gap-2">
-                    <span className="block w-20 sm:w-28">
+                    <span className="block w-20 sm:w-36">
                       <DesenhoPena tipo="verdadeira" />
                     </span>
                     <span className="block w-8 sm:w-10">
@@ -575,7 +581,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
                     </span>
                   </span>
                   <span className="flex flex-col items-center gap-2">
-                    <span className="block w-20 sm:w-28">
+                    <span className="block w-20 sm:w-36">
                       <DesenhoPena tipo={FALSA_NOVA[numero]} dir={FALSA_NOVA[numero] === 'virada' ? 'e' : 'd'} />
                     </span>
                     <span className="block w-8 sm:w-10">
@@ -633,6 +639,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
       {toque && fase === 'jogo' && (
         <div className="flex">
           <Joystick
+            tamanho="7.5rem"
             onMover={(x, y) => {
               entrada.current = { vx: x, vy: y };
               alvo.current = null;
