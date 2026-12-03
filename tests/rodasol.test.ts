@@ -41,6 +41,37 @@ function soVolta(j: Jogo, k: number): Entrada {
   return { mirar: { espelho: 0, ang: bissetriz(e1, posSol(j.sol), e2) } };
 }
 
+/**
+ * Gente: vê o jogo com meio segundo de atraso, mira com um errinho (até 1,5 grau), ajusta a cada 0,25 s e
+ * percebe que o espelho ficou na sombra meio segundo depois.
+ */
+function humano(seed: number) {
+  let x = seed * 7919;
+  const r = () => ((x = (x * 16807) % 2147483647) / 2147483647);
+  const hist: Jogo[] = [];
+  let usando: 0 | 1 = 1;
+  let semSol = 0;
+  return (jAgora: Jogo, k: number): Entrada => {
+    hist.push(jAgora);
+    const j = hist[Math.max(0, hist.length - 16)]!;
+    if (k % 8) return {};
+    const S = posSol(j.sol);
+    const [e1, e2] = j.espelhos;
+    const temSol = pegaSol(j, usando === 1 ? 1 : 0);
+    semSol = temSol ? 0 : semSol + 0.25;
+    if (semSol >= 0.5) {
+      usando = usando === 1 ? 0 : 1;
+      semSol = 0;
+    }
+    const erro = (r() - 0.5) * 3 * (Math.PI / 180);
+    if (usando === 1) return { mirar: { espelho: 1, ang: bissetriz(e2, S, RODA) + erro } };
+    // dando a volta: acerta o de cima uma vez (fica parado) e depois só acompanha o do chão
+    const d2 = e2.ang - bissetriz(e2, e1, RODA);
+    if (Math.abs(Math.atan2(Math.sin(d2), Math.cos(d2))) > 0.03) return { mirar: { espelho: 1, ang: bissetriz(e2, e1, RODA) + erro / 2 } };
+    return { mirar: { espelho: 0, ang: bissetriz(e1, S, e2) + erro } };
+  };
+}
+
 function rodar(semente: number, bot: (j: Jogo, k: number) => Entrada) {
   let j = novoJogo(semente);
   for (let k = 0; k < 200 / DT && !j.fim; k++) j = passo(j, bot(j, k), DT);
@@ -54,6 +85,12 @@ describe('A Roda de Sol', () => {
       expect(j.fim).toBe('ganhou');
       expect(j.t).toBeGreaterThan(40);
     }
+  });
+
+  it('uma pessoa atenta (meio segundo de atraso, mira com errinho) abre a comporta na maioria dos dias', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 12; s++) if (rodar(s, humano(s)).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeGreaterThanOrEqual(9);
   });
 
   it('não mexer em nada: a roda nem gira', () => {

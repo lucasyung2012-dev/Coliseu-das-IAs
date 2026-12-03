@@ -84,12 +84,15 @@ export const RETOMA = 0.3; // m/s² que os cavalos ganham quando você solta a f
 export const ACELERA_ARRASTO = 3.5;
 export const FOLEGO_GASTO = 0.36; // por segundo segurando força
 export const FOLEGO_VOLTA = 0.5;
-export const LIMITE_EQUILIBRIO = 0.45; // dentro disso a força freia
+export const LIMITE_EQUILIBRIO = 0.5; // dentro disso a força freia
 /** quanto tempo antes do tranco o cavalo empina (o aviso) */
 export const EMPINA = 0.9;
 /** inclinar para o lado contrário até esse tempo antes do tranco aguenta ele */
 export const JANELA_TRANCO = 0.45;
 export const TRANCO = 1.15;
+/** quanto inclinar mexe o ponteiro enquanto o cavalo empina (e logo depois do tranco) */
+export const INCLINA_EMPINANDO = 0.25;
+export const DEPOIS_TRANCO = 0.9;
 
 /** O puxão dos cavalos (-1 esquerda .. 1 direita), muda com o tempo (s = segundos segurando). */
 export function puxao(j: Pick<Jogo, 'rua'>, s: number): number {
@@ -211,16 +214,20 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   const s = j.t - j.tSegurar;
   const p = puxao(j, s);
   if (ent.lado < -0.3 || ent.lado > 0.3) j.inclinou = ent.lado < 0 ? { ...j.inclinou, e: j.t } : { ...j.inclinou, d: j.t };
-  // inclinar para um lado leva o ponteiro para esse lado: contra o puxão, ele volta ao meio
-  j.equilibrio += (p * 0.9 + ent.lado * 1.15) * dt * 1.3;
-  // o tranco: aguenta quem inclinou para o lado contrário bem na hora (e não para o outro depois)
+  // inclinar para um lado leva o ponteiro para esse lado: contra o puxão, ele volta ao meio.
+  // Enquanto o cavalo empina (e logo depois do tranco), ele puxa a rédea: inclinar quase não mexe
+  // o ponteiro (quem se prepara para o tranco e segura um pouco a mais não perde o equilíbrio).
   const tr = j.rua.trancos[j.proxTranco];
+  const ultimo = j.rua.trancos[j.proxTranco - 1];
+  const empinando = (tr && tr.t - s <= EMPINA) || (ultimo && s - ultimo.t < DEPOIS_TRANCO);
+  j.equilibrio += (p * 0.9 + ent.lado * 1.15 * (empinando ? INCLINA_EMPINANDO : 1)) * dt * 1.3;
+  // o tranco: aguenta quem inclinou para o lado contrário bem na hora (e não para o outro depois)
   if (tr && s >= tr.t) {
     j.proxTranco++;
     const contra = tr.lado > 0 ? j.inclinou.e : j.inclinou.d;
     const aFavor = tr.lado > 0 ? j.inclinou.d : j.inclinou.e;
     if (j.t - contra <= JANELA_TRANCO && contra >= aFavor) {
-      j.equilibrio += tr.lado * 0.1;
+      j.equilibrio = j.equilibrio * 0.6 + tr.lado * 0.05;
       avisar('aguentou', tr.lado);
     } else {
       j.equilibrio += tr.lado * TRANCO;

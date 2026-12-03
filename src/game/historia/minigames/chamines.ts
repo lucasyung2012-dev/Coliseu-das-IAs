@@ -12,12 +12,12 @@
  * Se amanhecer antes de chegar, perdeu. Cada noite é diferente (chaminés, nuvens e a lanterna sorteadas).
  */
 
-export const VIDAS = 3;
+export const VIDAS = 4;
 export const VEL = 1.8; // unidades por segundo (uma unidade = a largura de uma chaminé)
 export const LARG_FEIXE = 2.6;
-export const DUR_LUA = 82; // segundos da lua cruzar o céu
-export const AMANHECE = 86; // o céu começa a clarear
-export const DUR_NOITE = 102; // amanheceu: perdeu
+export const DUR_LUA = 88; // segundos da lua cruzar o céu
+export const AMANHECE = 94; // o céu começa a clarear
+export const DUR_NOITE = 110; // amanheceu: perdeu
 export const EXPOSTO_MAX = 0.35; // segundos na luz até ser visto
 export const INVULNERAVEL = 1.2;
 export const CHEGADA_NUVEM = 5; // segundos que a nuvem leva chegando até a lua
@@ -78,16 +78,17 @@ export function novoJogo(semente?: number): Jogo {
   const r = sorteador(s0);
   const chamines: Chamine[] = [];
   let x = 2.2;
-  while (x < 60) {
+  while (x < 55) {
     // no meio do caminho (lua alta) as chaminés ficam mais juntas: as sombras são curtas
     const meio = x > 18 && x < 44;
     chamines.push({ x, w: 0.9 + r() * 0.35, h: 1.25 + r() * 1.0 });
     x += meio ? 3.0 + r() * 1.5 : 4.3 + r() * 2.0;
   }
-  const fimX = x + 0.5;
+  const ult = chamines[chamines.length - 1]!;
+  const fimX = ult.x + ult.w / 2 + 1.4; // a Lumen espera logo depois da última chaminé
   const nuvens: Nuvem[] = [];
   let tn = 18 + r() * 8;
-  while (tn < 66) {
+  while (tn < 78) {
     nuvens.push({ t0: tn, dur: 3 + r() * 1.6 });
     tn += 13 + r() * 9;
   }
@@ -182,15 +183,15 @@ function moverFeixe(j: Jogo, dt: number) {
     return v;
   };
   // chegou do outro lado: descansa longe (e, mais adiante, às vezes volta na hora)
-  const volta = ph === 2 && r() < 0.35;
+  const volta = ph === 2 && r() < 0.2;
   f.pausa = volta ? 0.4 : [2.4, 1.8, 1.3][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
   // a próxima varrida: passa por cima do Helios (de onde ele vai estar) e vai até o outro lado dele
   const lado = f.x > j.x ? -1 : 1;
-  const dur = [2.4, 2.0, 1.7][ph]! * (0.9 + r() * 0.25);
+  const dur = [2.4, 2.1, 1.9][ph]! * (0.9 + r() * 0.25);
   const prev = j.x + (j.andando ? j.virado * VEL * dur * 0.6 : 0);
   f.alvo = Math.max(-3, Math.min(j.fimX + 3, prev + lado * (4 + r() * 2.5)));
-  f.vel = Math.max([3.4, 4.3, 5.3][ph]!, Math.abs(f.alvo - f.x) / dur);
-  f.olhaEm = ph >= 1 && r() < [0, 0.35, 0.45][ph]! ? j.x + (r() - 0.3) * 2.2 * lado : null;
+  f.vel = Math.max([3.3, 3.9, 4.5][ph]!, Math.abs(f.alvo - f.x) / dur);
+  f.olhaEm = ph >= 1 && r() < [0, 0.3, 0.35][ph]! ? j.x + (r() - 0.3) * 2.2 * lado : null;
   j.semente = s;
   j.feixe = f;
 }
@@ -215,6 +216,9 @@ export function passo(j0: Jogo, lado: -1 | 0 | 1, dt: number): Jogo {
     j.vistoEm = j.t;
     // a lanterna para em cima dele, olhando
     j.feixe = { ...j.feixe, x: j.x, alvo: j.x, pausa: 1.2, olhaEm: null };
+    // o susto: o Helios recua para trás da chaminé de onde veio
+    const atras = [...j.chamines].reverse().find((c) => c.x < j.x - 0.6);
+    if (atras) j.x = Math.max(0.3, atras.x);
     avisar('visto');
     if (j.vidas <= 0) {
       j.fim = 'perdeu';

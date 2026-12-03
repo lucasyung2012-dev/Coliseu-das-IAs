@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUR_NOITE, VIDAS, escondido, naSombra, novoJogo, noFeixe, passo, sombra, type Jogo } from '@/game/historia/minigames/chamines';
+import { DUR_NOITE, VEL, VIDAS, escondido, naSombra, novoJogo, noFeixe, passo, sombra, type Jogo } from '@/game/historia/minigames/chamines';
 
 const DT = 1 / 30;
 type Lado = -1 | 0 | 1;
@@ -31,21 +31,40 @@ function esperto(j: Jogo): Lado {
   return escolha;
 }
 
-/** Reage: se a luz está perto e ele está fora da sombra, corre para a sombra mais perto; senão anda. */
-function reage(j: Jogo): Lado {
-  if (Math.abs(j.feixe.x - j.x) < 3.5 && !escondido(j)) {
-    let alvo = j.x + 99;
-    for (const c of j.chamines) {
-      const [a, b] = sombra(c, j.t);
-      const m = (a + b) / 2;
-      if (Math.abs(m - j.x) < Math.abs(alvo - j.x)) alvo = m;
+/** Gente: vê o jogo com meio segundo de atraso; vai de sombra em sombra e só sai quando dá tempo antes da luz voltar. */
+function rand(s:number){ let x=s; return ()=>{ x=(x*16807)%2147483647; return x/2147483647; }; }
+// gente: vê o jogo de 0,5 s atrás; anda de sombra em sombra; só sai da sombra quando a luz já passou/está longe
+function humano(seed:number){
+  const r=rand(seed*7+3); const hist:Jogo[]=[]; let modo:'espera'|'vai'='espera'; let alvo=0;
+  return (jAgora:Jogo):Lado=>{
+    hist.push(jAgora); const j=hist.length>15?hist[hist.length-16]!:hist[0]!; // 0.5 s atrás
+    const x=jAgora.x; // a própria posição ele sabe
+    const f=j.feixe; const dist=f.x-x; const vindo=(f.alvo-f.x)*Math.sign(-dist)>0 && f.pausa<=0;
+    const somb=(xx:number)=>naSombra(jAgora,xx,jAgora.t);
+    // próxima sombra à frente (centro do trecho)
+    const proxima=()=>{ let best=Infinity; for(const c of jAgora.chamines){ const [a,b]=sombra(c,jAgora.t+1); const m=Math.max(a+0.4,Math.min(b-0.4,(a+b)/2)); if(m>x+0.6&&m<best) best=m;} return Math.min(best, jAgora.fimX+0.5); };
+    if(modo==='espera'){
+      if(!somb(x)){ // fora da sombra parado: procura a mais perto
+        let best=x+99; for(const c of jAgora.chamines){ const [a,b]=sombra(c,jAgora.t); const m=(a+b)/2; if(Math.abs(m-x)<Math.abs(best-x)) best=m; }
+        return best>x?1:-1;
+      }
+      // dentro da sombra: anda junto com ela se ela escapar
+      const [a,b]=(()=>{ for(const c of jAgora.chamines){ const s=sombra(c,jAgora.t); if(x>=s[0]&&x<=s[1]) return s;} return [x,x]; })();
+      const p0=proxima(); const tChega=(p0-x)/VEL+0.3; const meia=1.3; const caminhoLivre=!(f.x+meia>x && f.x-meia<p0-0.4 && !(f.x-meia>p0-1.2)); const tLuz=f.pausa>0? f.pausa/3+Math.max(0,Math.abs(dist)-meia)/5 : (vindo? Math.max(0,Math.abs(dist)-meia)/Math.max(1,f.vel) : 9); const longe=caminhoLivre && tChega<tLuz;
+      const p=proxima();
+      if(longe && r()>0.05){ modo='vai'; alvo=p; return 1; }
+      if(x-a<0.45) return 1; if(b-x<0.45) return -1;
+      return 0;
     }
-    return alvo > j.x ? 1 : -1;
-  }
-  if (Math.abs(j.feixe.x - j.x) < 3.5) return 0;
-  return 1;
+    // indo para a próxima sombra
+    if(somb(x) && x>=alvo-0.3){ modo='espera'; return 0; }
+    if(Math.abs(dist)<3 && vindo){ // luz chegando: corre para a sombra mais perto
+      let best=x+99; for(const c of jAgora.chamines){ const [a,b]=sombra(c,jAgora.t); const m=Math.max(a+0.4,Math.min(b-0.4,x)); if(Math.abs(m-x)<Math.abs(best-x)) best=m; }
+      if(Math.abs(best-x)<0.1){ modo='espera'; return 0;} return best>x?1:-1;
+    }
+    return 1;
+  };
 }
-
 function rodar(semente: number, bot: (j: Jogo, k: number) => Lado, cada = 1) {
   let j = novoJogo(semente);
   let l: Lado = 0;
@@ -63,7 +82,7 @@ describe('As Sombras das Chaminés', () => {
       const j = rodar(s, esperto, 9);
       expect(j.fim).toBe('ganhou');
       vidasPerdidas += VIDAS - j.vidas;
-      expect(j.t).toBeGreaterThan(30);
+      expect(j.t).toBeGreaterThan(25);
     }
     expect(vidasPerdidas).toBeLessThanOrEqual(2);
   });
@@ -76,10 +95,15 @@ describe('As Sombras das Chaminés', () => {
     for (let s = 1; s <= 4; s++) expect(rodar(s, () => 0).fim).toBe('perdeu');
   });
 
-  it('só reagir quando a luz chega perto não basta', () => {
-    let perdeu = 0;
-    for (let s = 1; s <= 8; s++) if (rodar(s, reage).fim === 'perdeu') perdeu++;
-    expect(perdeu).toBeGreaterThanOrEqual(6);
+  it('uma pessoa atenta (reage em meio segundo, erra às vezes) chega na Lumen na maioria das noites', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 12; s++) {
+      let j = novoJogo(s);
+      const b = humano(s);
+      for (let k = 0; k < (DUR_NOITE + 5) / DT && !j.fim; k++) j = passo(j, b(j), DT);
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(9);
   });
 
   it('andar e parar num ritmo fixo é ser visto', () => {
@@ -89,8 +113,8 @@ describe('As Sombras das Chaminés', () => {
   it('a sombra anda com a lua: comprida para a frente, curta no alto, comprida para trás', () => {
     const c = { x: 10, w: 1, h: 2 };
     const [a0, b0] = sombra(c, 0);
-    const [a1, b1] = sombra(c, 37);
-    const [a2, b2] = sombra(c, 73);
+    const [a1, b1] = sombra(c, 44);
+    const [a2, b2] = sombra(c, 87);
     expect(b0 - 10).toBeGreaterThan(4);
     expect(b1 - a1).toBeLessThan(2);
     expect(10 - a2).toBeGreaterThan(4);

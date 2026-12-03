@@ -108,7 +108,7 @@ export function montarTrechos(semente: number): Trecho[] {
       const viz = lista.filter((i) => dist(i, a) === 1);
       if (viz.length) ks.push(pega(viz));
     }
-    const o = nova(soLivre(ks), 0.35, 0.6, 'longe');
+    const o = nova(soLivre(ks), 0.4, 1.0, 'longe');
     t3.push(o);
     anterior = o.p;
   }

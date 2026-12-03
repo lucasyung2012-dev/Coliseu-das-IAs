@@ -24,15 +24,18 @@ const XOCT = 19; // onde o Octavius fica na tela (% da largura)
 // Assim o Brutus começa pequeno lá no fundo e vem crescendo e chegando conforme o Octavius corre.
 const LONGE = 70;
 const FUNDO = 26;
-const ENCOLHE = 0.48;
+const ENCOLHE = 0.42;
 const perto = (d: number) => (d <= 0 ? 0 : 1 - Math.exp(-d / FUNDO));
 const sxd = (d: number) => (d <= 0 ? XOCT + (d * LONGE) / FUNDO : XOCT + LONGE * perto(d));
 const tam = (d: number) => 1 - ENCOLHE * perto(d);
 // o chão fica acima dos botões no celular e no iPad (eles ficam por cima do pé da tela)
 const CHAO = 'calc(4.4rem + 4cqh)';
-const LARG_OCT = 12.5; // cqw
-const PX = LARG_OCT / 32; // um pixel do desenho do Octavius, em cqw (tudo usa o mesmo pixel)
-const LARG_BRUTUS = 15.5; // cqw, colado nele
+// Um pixel do desenho do Octavius (tudo usa o mesmo pixel): pela largura no celular, pela altura no iPad
+// (a tela do iPad é mais alta: os dois crescem e enchem a cena).
+const UM = 'max(0.39cqw, 0.85cqh)';
+const u = (n: number) => `calc(${UM} * ${n})`;
+const LARG_OCT = 32; // pixels
+const LARG_BRUTUS = 42; // pixels, colado nele
 const PX_POR_METRO = 24; // na altura do pulo
 const SACO_ALT = 41; // o saco voa com o fundo nesta altura (px): passa por cima de quem abaixa
 
@@ -355,15 +358,15 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               const d = x - j.x;
               if (d < -12) return null;
               return (
-                <span key={x} className="absolute -translate-x-1/2" style={{ left: `${sxd(d)}cqw`, bottom: CHAO, width: `${1.9 * tam(d)}cqw` }}>
+                <span key={x} className="absolute -translate-x-1/2" style={{ left: `${sxd(d)}cqw`, bottom: CHAO, width: u(5 * tam(d)) }}>
                   <Sprite grade={ESTACA} paleta={PALETA_PATIO} />
                 </span>
               );
             })}
             {/* a linha de chegada aos pés do Brutus */}
-            <span className="absolute bg-white/85" style={{ left: `${sxd(META - j.x)}cqw`, bottom: `calc(${CHAO} - ${2.4 * tam(META - j.x)}cqw)`, height: `${2.4 * tam(META - j.x)}cqw`, width: `${0.9 * tam(META - j.x)}cqw` }} />
+            <span className="absolute bg-white/85" style={{ left: `${sxd(META - j.x)}cqw`, bottom: `calc(${CHAO} - ${u(6 * tam(META - j.x))})`, height: u(6 * tam(META - j.x)), width: u(2.4 * tam(META - j.x)) }} />
             {/* o Brutus e a pose (ele segura o que vai jogar): pequeno lá no fundo, crescendo conforme chega perto */}
-            <div className="absolute -translate-x-1/2" style={{ left: `${sxd(dBrutus)}cqw`, bottom: CHAO, width: `${LARG_BRUTUS * tam(dBrutus)}cqw` }}>
+            <div className="absolute -translate-x-1/2" style={{ left: `${sxd(dBrutus)}cqw`, bottom: CHAO, width: u(LARG_BRUTUS * tam(dBrutus)) }}>
               <div className={jogouHa < 0.25 || fintou ? 'tremer' : ''}>
                 <Sprite grade={pose === 'saco' ? BRUTUS_SACO : pose === 'barril' ? BRUTUS_BARRIL : BRUTUS_PARADO} paleta={PALETA_POSE} espelhar />
               </div>
@@ -389,26 +392,26 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               return (
                 <div key={v.id} className="absolute" style={{ left: `${sxd(d)}cqw`, bottom: CHAO }}>
                   {viu && (
-                    <span className="absolute -translate-x-1/2" style={{ bottom: v.tipo === 'barril' ? 0 : `${(SACO_ALT * PX + (Math.floor(rolou) % 2) * PX) * e}cqw`, width: `${16 * PX * e}cqw` }}>
+                    <span className="absolute -translate-x-1/2" style={{ bottom: v.tipo === 'barril' ? 0 : u((SACO_ALT + (Math.floor(rolou) % 2)) * e), width: u(16 * e) }}>
                       {v.tipo === 'barril' ? <Sprite grade={BARRIL_QUADROS[Math.floor(rolou) % 4]!} paleta={PALETA_BARRIL} /> : <Sprite grade={SACO} paleta={PALETA_SACO} />}
                     </span>
                   )}
-                  <span className="absolute bottom-[-0.5cqw] -translate-x-1/2" style={{ width: `${26 * PX * e}cqw`, opacity: viu ? 0.3 : 1 }}>
+                  <span className="absolute bottom-[-0.5cqw] -translate-x-1/2" style={{ width: u(26 * e), opacity: viu ? 0.3 : 1 }}>
                     <Sprite grade={POEIRA_QUADROS[Math.floor(j.t * 9 + v.id) % 3]!} paleta={PALETA_POEIRA} />
                   </span>
                 </div>
               );
             })}
             {/* a sombra (pixel) e o Octavius */}
-            <span className="absolute -translate-x-1/2 bg-black/35" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${PX * 2}cqw)`, width: `${(22 - h * 8) * PX}cqw`, height: `${PX * 3}cqw` }} />
-            <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} + ${h * PX_POR_METRO * PX}cqw)`, width: `${LARG_OCT}cqw` }}>
+            <span className="absolute -translate-x-1/2 bg-black/35" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${u(2)})`, width: u(22 - h * 8), height: u(3) }} />
+            <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} + ${u(h * PX_POR_METRO)})`, width: u(LARG_OCT) }}>
               <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '10deg' : h > 0 ? '-6deg' : undefined }}>
                 <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
               </div>
               {j.abaixado && (
-                <span className="absolute bottom-0 block" style={{ left: '-30%', width: `${PX * 8}cqw`, height: `${PX * 4}cqw` }}>
-                  <span className="absolute bottom-0 left-0 block bg-[#e8d0a0]/80" style={{ width: `${PX * 4}cqw`, height: `${PX * 2}cqw` }} />
-                  <span className="absolute left-[40%] top-0 block bg-[#e8d0a0]/60" style={{ width: `${PX * 2}cqw`, height: `${PX * 2}cqw` }} />
+                <span className="absolute bottom-0 block" style={{ left: '-30%', width: u(8), height: u(4) }}>
+                  <span className="absolute bottom-0 left-0 block bg-[#e8d0a0]/80" style={{ width: u(4), height: u(2) }} />
+                  <span className="absolute left-[40%] top-0 block bg-[#e8d0a0]/60" style={{ width: u(2), height: u(2) }} />
                 </span>
               )}
             </div>

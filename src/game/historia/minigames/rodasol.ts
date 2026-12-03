@@ -63,8 +63,8 @@ export const PAREDES: Caixa[] = [
   { x0: 158, y0: 52, x1: 178, y1: 58 }, // a laje por cima do espelho do pilar (sombra do meio-dia nele)
 ];
 export const GIRO_SOBE = 0.7;
-export const GIRO_DESCE = 0.45;
-export const PRECISA = 40; // segundos de roda girando no máximo para abrir
+export const GIRO_DESCE = 0.35;
+export const PRECISA = 46; // segundos de roda girando no máximo para abrir
 export const ROT_MAX = (300 * Math.PI) / 180; // o espelho gira no máximo isso por segundo
 export const ROT_TECLA = (55 * Math.PI) / 180;
 
@@ -83,10 +83,10 @@ export function novoJogo(semente?: number): Jogo {
   };
   // o sol leva ~ 15 s de manhã, ~ 38 s no meio do dia (parece parar lá no alto) e ~ 17 s à tarde
   const j = () => 0.92 + r() * 0.16;
-  const vel: [number, number, number] = [0.3 / (15 * j()), 0.27 / (38 * j()), 0.43 / (17 * j())];
+  const vel: [number, number, number] = [0.3 / (18 * j()), 0.27 / (46 * j()), 0.43 / (20 * j())];
   const nuvens: Nuvem[] = [];
   let tn = 12 + r() * 6;
-  while (tn < 68) {
+  while (tn < 80) {
     nuvens.push({ t0: tn, dur: 2.4 + r() * 1.4 });
     tn += 10 + r() * 9;
   }
@@ -299,7 +299,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   j.acesa = l.roda;
   j.giro = Math.max(0, Math.min(1, j.giro + (l.roda ? GIRO_SOBE : -GIRO_DESCE) * dt));
   j.angRoda += j.giro * dt * 5;
-  j.comporta = Math.max(0, Math.min(1, j.comporta + (j.giro > 0.08 ? (j.giro * dt) / PRECISA : -dt * 0.012)));
+  j.comporta = Math.max(0, Math.min(1, j.comporta + (j.giro * dt) / PRECISA));
   if (j.comporta >= 1) {
     j.fim = 'ganhou';
     avisar('abriu');

@@ -364,7 +364,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                       <Icone nome={ICONE[v.tipo]} className="relative w-[70%]" />
                     </span>
                     <span className="block bg-black/55 px-0.5 py-0.5">
-                      <Coracoes meios={DANO[v.tipo]} total={DANO[v.tipo]} className="w-3 sm:w-3.5 lg:w-4" />
+                      <Coracoes meios={DANO[v.tipo]} total={DANO[v.tipo]} className="w-4 lg:w-5" />
                     </span>
                   </span>
                 );
@@ -421,7 +421,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             )}
             {/* como mexer (só na primeira pergunta): a mão e as setas do lado do andaime */}
             {naPausa && etapa === 'jogo' && j.pergunta === 0 && (
-              <div className="pointer-events-none absolute flex flex-col items-center gap-1" style={{ left: `${XANDAIME + 9}%`, bottom: `${sy(0.2)}%` }} aria-label={toque ? 'Toque na altura do degrau' : 'Setas para cima e para baixo'}>
+              <div className="pointer-events-none absolute flex flex-col items-center gap-1" style={{ left: `${XANDAIME + 9}%`, bottom: `${RUA}%` }} aria-label={toque ? 'Toque na altura do degrau' : 'Setas para cima e para baixo'}>
                 <Icone nome="cima" className="w-5 sm:w-7" />
                 {toque ? <Icone nome="mao" className="w-6 sm:w-8" /> : <span className="block h-2" />}
                 <Icone nome="baixo" className="w-5 sm:w-7" />

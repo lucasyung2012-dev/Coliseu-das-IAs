@@ -52,6 +52,31 @@ describe('A Dança dos Espetos', () => {
     }
   });
 
+  it('um jogador de verdade (0,5 s para ler, um toque a cada 0,22 s, erra às vezes) ganha na maioria dos sorteios', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 20; s++) {
+      let r = s * 991 + 7;
+      const sorte = () => ((r = (r * 9301 + 49297) % 233280), r / 233280);
+      let ultimo = -9;
+      const ler = leAPlaca(0.5);
+      const j = rodar(
+        s,
+        (j, desde) => {
+          if (j.t - ultimo < 0.22) return null;
+          let d = ler(j, desde);
+          if (!d) return null;
+          // de vez em quando, um pulo para o lado errado
+          if (sorte() < 0.06) d = d === 'esq' || d === 'dir' ? 'cima' : 'esq';
+          ultimo = j.t;
+          return d;
+        },
+        true,
+      );
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(16);
+  });
+
   it('quem só reage ao chão vermelho (mesmo em 0,2 s) leva espeto no final e quase sempre perde', () => {
     let perdeu = 0;
     for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {

@@ -15,6 +15,7 @@ import {
   novoJogo,
   passo,
   pontoEm,
+  recomecarOnda,
   tirar,
   type Boneco,
   type Jogo,
@@ -634,7 +635,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 linha={LINHA_MOTIVO[j.motivo ?? 'vazio']}
                 desenho={<DicaMotivo motivo={j.motivo ?? 'vazio'} />}
                 onDeNovo={() => {
-                  const nj = novoJogo();
+                  const nj = recomecarOnda(jogoRef.current);
                   jogoRef.current = nj;
                   setJogo(nj);
                   setCursor(null);

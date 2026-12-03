@@ -16,6 +16,7 @@ import {
   planoObvio,
   simularOnda,
   tirar,
+  recomecarOnda,
   type Jogo,
   type Plano,
 } from '@/game/historia/minigames/meio';
@@ -191,5 +192,13 @@ describe('O meio da muralha', () => {
     j = tirar(j, 0, 0);
     expect(j.kit.corda).toBe(n);
     expect(colocar(j, 'rede', 1, 1).armadilhas.length).toBe(j.kit.rede > 0 ? 1 : 0);
+  });
+  it('tentar de novo volta para a mesma onda, com o muro inteiro', () => {
+    const j = novoJogo(8);
+    const r = recomecarOnda({ ...j, onda: 2, muro: 0, fim: 'perdeu' }, 3);
+    expect(r.onda).toBe(2);
+    expect(r.muro).toBe(MURO);
+    expect(r.fase).toBe('plano');
+    expect(r.bonecos.length).toBe(4);
   });
 });

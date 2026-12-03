@@ -417,3 +417,10 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jog
   const ondas = Array.from({ length: ONDAS }, (_, n) => montarOnda(n, r));
   return jogoDaOnda(ondas, 0, MURO, 0, []);
 }
+
+/** TENTAR DE NOVO: volta para o planejamento da onda em que estava (sorteada de novo), com o muro inteiro. */
+export function recomecarOnda(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+  const r = rng(semente);
+  const ondas = j.ondas.map((o, n) => (n === j.onda ? montarOnda(n, r) : o));
+  return jogoDaOnda(ondas, j.onda, MURO, 0, []);
+}

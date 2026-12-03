@@ -14,6 +14,7 @@
  *  - Antes do arco as ondas são pequenas (o arco quebrado segura a água); depois dele, vêm as grandes.
  *  - O SOL: o céu clareia; se o sol nascer com o Helios no canal, os guardas veem. Perdeu.
  * Caiu ou foi levado: perde um coração e volta para a margem (ou para o arco, depois dele).
+ * Chegar no arco do outro lado devolve um coração (é o meio do caminho).
  * As pedras, as ondas e a névoa são sorteadas a cada tentativa (semente opcional para os testes).
  */
 
@@ -131,9 +132,9 @@ function gerarOndas(r: () => number): Onda[] {
   const out: Onda[] = [];
   let t = 2.5 + r();
   while (t < AMANHECER + 20) {
-    const grande = r() < 0.5;
+    const grande = r() < 0.4;
     out.push({ t0: t, vel: 2.4 + r() * 0.7, grande });
-    t += 2.2 + r() * 1.4;
+    t += 2.5 + r() * 1.4;
   }
   return out;
 }
@@ -280,6 +281,8 @@ export function passo(j0: Jogo, mover: Dir | null, dt: number): Jogo {
         return j;
       }
       j.volta = PATAMAR;
+      // o arco do outro lado: descansa e recupera um coração
+      if (j.vidas < VIDAS) j.vidas++;
       avisar('chegou-arco');
     }
     if (p.escorrega) avisar('limo');
