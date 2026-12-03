@@ -552,3 +552,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Helios (embaixo): a faixa é escura. Só dá para ver os olhinhos piscando. O clarão derruba os bonecos perto, mas precisa recarregar.
 - Cada faixa tem um muro de 3 partes; se uma faixa cair, caem os três. Na história única você joga os três ao mesmo tempo (A, S, D no teclado, ou os três botões). No caminho de um gladiador só, os outros dois jogam sozinhos.
 - As instruções entre parênteses nas falas antes mudaram (rascunho). Lógica em src/game/historia/minigames/trio.ts.
+
+## Minigames, lote 4b: a Fuga pela Subura (a perseguição)
+
+- A perseguição (Octavius, cap 4) virou uma corrida de lado pelos becos da Subura, em 3 trechos. O Octavius corre sozinho; a Guarda vem atrás (barra GUARDA no topo).
+- Muro baixo: PULAR. Carroça alta: DESLIZAR por baixo (pular nela é bater). Muro alto: pular NO toldo listrado antes dele, que quica você por cima. Pilha de caixotes: deslizar por ela derruba tudo e a Guarda tropeça (a barra baixa).
+- Bater tropeça e a Guarda chega perto. Se ela alcançar: volta ao começo do trecho (não do jogo todo).
+- A Bússola voa na frente e avisa o próximo ("↑ PULA!", "↓ POR BAIXO!", "↑ NO TOLDO!").
+- Teclado: ↑/espaço pula, ↓ desliza (no ar, desce rápido). Toque: dois botões grandes.
+- A 2ª fala do Octavius antes mudou (rascunho). Lógica em src/game/historia/minigames/perseguicao.ts.

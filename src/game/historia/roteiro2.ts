@@ -2730,7 +2730,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
       desafio: 'perseguicao',
       antes: [
         { quem: 'octavius', texto: 'Selos na mão! Agora, CORRE! A Guarda inteira da Subura está atrás da gente!' },
-        { quem: 'octavius', texto: 'Muro: PULAR. Carroça: DESLIZAR por baixo. Toldo: ESCALAR por cima.' },
+        { quem: 'octavius', texto: 'Muro: PULAR. Carroça: DESLIZAR por baixo. Muro alto: pular NO toldo e quicar. E caixote no caminho... derruba na cara deles!' },
       ],
       depois: [{ quem: 'octavius', texto: 'Despistamos! Rumo ao mar, Bússola!' }],
     },

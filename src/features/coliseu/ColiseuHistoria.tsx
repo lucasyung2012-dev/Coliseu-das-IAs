@@ -57,7 +57,8 @@ import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
 import { lutaAcaoLigada } from '../acao/modoLuta';
 import type { Quem } from '@/game/acao/golpes';
 import { EscolhaRota } from './EscolhaRota';
-import { MinigameCanhoes, MinigameEstrelas, MinigamePerseguicao } from './MinigamesOctavius';
+import { MinigameCanhoes, MinigameEstrelas } from './MinigamesOctavius';
+import { FugaSubura } from './minigames/FugaSubura';
 import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos } from './MinigamesHelios';
 import { Luneta } from './minigames/Luneta';
 import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre } from './MinigamesLudus';
@@ -959,7 +960,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     return <MinigameEspelhos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={() => proxima()} />;
   if (cena.desafio === 'mapa-ceu') return <MinigameMapaCeu lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'enigmas') return <MinigameEnigmas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'perseguicao') return <MinigamePerseguicao lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
+  if (cena.desafio === 'perseguicao') return <FugaSubura lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'canhoes') return <MinigameCanhoes lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'estrelas') return <MinigameEstrelas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'barcos') return <Naumaquia lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
