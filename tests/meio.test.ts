@@ -1,0 +1,139 @@
+import { describe, expect, it } from 'vitest';
+import {
+  COLS,
+  LINHAS,
+  MURO,
+  TEMPO_PLANO,
+  colocar,
+  comecar,
+  disparoNaHora,
+  disparoObvio,
+  novoJogo,
+  passo,
+  planoObvio,
+  simularOnda,
+  tirar,
+  type Jogo,
+  type Plano,
+} from '@/game/historia/minigames/meio';
+
+const DT = 1 / 30;
+
+/** Joga o jogo inteiro: em cada onda, `planejar` diz onde vão as armadilhas e `disparo` quando a catapulta vai. */
+function jogar(j: Jogo, planejar: (j: Jogo) => Plano[], disparo: (j: Jogo) => boolean, esperar = 0): Jogo {
+  let onda = -1;
+  for (let k = 0; k < 30 * 400 && !j.fim; k++) {
+    if (j.fase === 'plano' && j.onda !== onda) {
+      onda = j.onda;
+      for (const p of planejar(j)) j = colocar(j, p.tipo, p.c, p.r);
+      if (!esperar) j = comecar(j);
+    }
+    j = passo(j, { disparar: disparo(j) }, DT);
+  }
+  return j;
+}
+const daOnda = (j: Jogo) => j.ondas[j.onda]!;
+
+describe('O meio da muralha', () => {
+  it('quem lê os caminhos e põe cada armadilha no lugar certo segura as 3 ondas (em qualquer sorteio)', () => {
+    for (let s = 1; s <= 40; s++) {
+      const j = jogar(novoJogo(s), (x) => daOnda(x).solucao, (x) => disparoNaHora(x, daOnda(x).alvoCatapulta));
+      expect(j.fim).toBe('ganhou');
+      expect(j.muro).toBe(MURO);
+    }
+  });
+
+  it('são 10 bonecos no meio (3, 3 e 4), e cada tentativa sorteia outros caminhos', () => {
+    const a = novoJogo(11);
+    expect(a.ondas.map((o) => o.bonecos.length)).toEqual([3, 3, 4]);
+    const caminhos = new Set([1, 2, 3, 4, 5, 6].map((s) => JSON.stringify(novoJogo(s).ondas.map((o) => o.bonecos.map((b) => b.caminho)))));
+    expect(caminhos.size).toBe(6);
+  });
+
+  it('não fazer nada (ou só esperar a areia acabar) derruba o meio', () => {
+    let j = novoJogo(3);
+    for (let k = 0; k < 30 * 200 && !j.fim; k++) j = passo(j, {}, DT);
+    expect(j.fim).toBe('perdeu');
+    expect(j.t).toBeGreaterThan(TEMPO_PLANO[0]!);
+  });
+
+  it('o plano óbvio (uma armadilha que serve, logo no começo de cada caminho) não segura as 3 ondas', () => {
+    let perdeu = 0;
+    for (let s = 1; s <= 30; s++) if (jogar(novoJogo(s), (x) => planoObvio(daOnda(x)), disparoObvio).fim === 'perdeu') perdeu++;
+    expect(perdeu).toBeGreaterThanOrEqual(27);
+    // e da segunda onda em diante, ele (quase) sempre deixa passar alguém
+    let furos = 0;
+    for (let s = 1; s <= 30; s++) for (const o of novoJogo(s).ondas.slice(1)) if (simularOnda(o, planoObvio(o), disparoObvio) > 0) furos++;
+    expect(furos).toBeGreaterThanOrEqual(56);
+  });
+
+  it('armadilhas em ladrilhos sorteados perdem', () => {
+    let perdeu = 0;
+    for (let s = 1; s <= 30; s++) {
+      let semente = s * 7919;
+      const r = () => ((semente = (semente * 1103515245 + 12345) & 0x7fffffff) / 0x7fffffff);
+      const aoAcaso = (x: Jogo): Plano[] => {
+        const out: Plano[] = [];
+        for (const [tipo, n] of Object.entries(x.kit) as [Plano['tipo'], number][]) for (let k = 0; k < n; k++) out.push({ tipo, c: Math.floor(r() * COLS), r: Math.floor(r() * LINHAS) });
+        return out;
+      };
+      if (jogar(novoJogo(s), aoAcaso, (x) => r() < 0.05).fim === 'perdeu') perdeu++;
+    }
+    expect(perdeu).toBeGreaterThanOrEqual(28);
+  });
+
+  it('o pesado arrebenta a corda e passa; o ligeiro pula o óleo; a corda só pega o primeiro', () => {
+    const j0 = novoJogo(5);
+    const o = j0.ondas[0]!;
+    const pesado = o.bonecos.find((b) => b.tipo === 'pesado')!;
+    const cel = pesado.caminho[2]!;
+    // só uma corda no caminho do pesado: ele passa e a corda fica arrebentada
+    let j = comecar(colocar(j0, 'corda', cel.c, cel.r));
+    for (let k = 0; k < 30 * 20 && j.onda === 0 && !j.fim; k++) j = passo(j, {}, DT);
+    expect(j.muro).toBeLessThan(MURO);
+    // com óleo no mesmo lugar, ele cai
+    j = comecar(colocar(j0, 'oleo', cel.c, cel.r));
+    let caiu = false;
+    for (let k = 0; k < 30 * 20 && j.onda === 0; k++) {
+      j = passo(j, {}, DT);
+      if (j.bonecos.find((b) => b.id === pesado.id)?.estado === 'caiu') caiu = true;
+    }
+    expect(caiu).toBe(true);
+    // achar um ligeiro e pôr óleo no caminho dele: pula
+    for (let s = 1; s < 30; s++) {
+      const x = novoJogo(s);
+      const o1 = x.ondas[1]!;
+      const lig = o1.bonecos.find((b) => b.tipo === 'ligeiro')!;
+      const outros = o1.bonecos.filter((b) => b !== lig);
+      const c = lig.caminho.find((p) => !outros.some((b) => b.caminho.some((q) => q.c === p.c && q.r === p.r)));
+      if (!c) continue;
+      const ok = { ...o1, kit: { corda: 1, oleo: 1, rede: 0, catapulta: 0 } };
+      expect(simularOnda(ok, [{ tipo: 'oleo', c: c.c, r: c.r }], () => false)).toBe(o1.bonecos.length);
+      expect(simularOnda(ok, [{ tipo: 'corda', c: c.c, r: c.r }], () => false)).toBe(o1.bonecos.length - 1);
+      return;
+    }
+    throw new Error('nenhum ligeiro com ladrilho só dele');
+  });
+
+  it('a catapulta disparada no vazio se gasta; disparar sem parar não adianta', () => {
+    let perdeu = 0;
+    for (let s = 1; s <= 20; s++) {
+      // a solução certinha, mas apertando a catapulta o tempo todo (a cada 0,3 s)
+      let k = 0;
+      const j = jogar(novoJogo(s), (x) => daOnda(x).solucao, () => ++k % 9 === 0);
+      if (j.fim === 'perdeu' || j.muro < MURO) perdeu++;
+    }
+    expect(perdeu).toBeGreaterThanOrEqual(16);
+  });
+
+  it('só dá para pôr com armadilha na mão, um por ladrilho; tirar devolve', () => {
+    let j = novoJogo(2);
+    const n = j.kit.corda;
+    j = colocar(j, 'corda', 0, 0);
+    expect(j.kit.corda).toBe(n - 1);
+    expect(colocar(j, 'oleo', 0, 0)).toBe(j);
+    j = tirar(j, 0, 0);
+    expect(j.kit.corda).toBe(n);
+    expect(colocar(j, 'rede', 1, 1).armadilhas.length).toBe(j.kit.rede > 0 ? 1 : 0);
+  });
+});

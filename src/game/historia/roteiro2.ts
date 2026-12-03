@@ -2356,7 +2356,7 @@ export const CAP3_OCTAVIUS: Capitulo = {
         { quem: 'brutus', texto: 'A muralha! Trinta bonecos de treino, três faixas. Cada um cuida da sua. Se uma faixa cair, caem os três.' },
         { quem: 'cassius', texto: 'Eu seguro a de cima, com o escudo.' },
         { quem: 'helios', texto: 'Eu ilumino a de baixo. Os bonecos de lá gostam de se esconder no escuro.' },
-        { quem: 'octavius', texto: 'E eu fico com o meio! O meio é o lugar dos planos. (Você controla o Octavius: dispare a armadilha quando o boneco pisar no X.)' },
+        { quem: 'octavius', texto: 'E eu fico com o meio! O meio é o lugar dos planos. (Você controla o Octavius: veja o caminho dos bonecos e arme as armadilhas antes de eles virem.)' },
       ],
       depois: [
         { quem: 'brutus', texto: 'Três jeitos diferentes. E nenhuma faixa caiu. Em trinta anos de Ludus, eu nunca vi isso.' },

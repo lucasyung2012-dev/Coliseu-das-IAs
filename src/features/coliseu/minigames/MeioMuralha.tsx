@@ -12,7 +12,6 @@ import {
   colocar,
   comecar,
   duracaoOnda,
-  ladrilho,
   novoJogo,
   passo,
   pontoEm,
@@ -152,7 +151,8 @@ function ArmadilhaPx({ tipo, x, y, t, opacidade }: { tipo: TipoArmadilha | 'cord
 }
 function IconeArmadilha({ tipo, className }: { tipo: TipoArmadilha | 'corda-quebrada'; className?: string }) {
   return (
-    <svg viewBox="0 0 8 8" className={className} shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="-1 -1 10 10" className={className} shapeRendering="crispEdges" aria-hidden>
+      <rect x={-1} y={-1} width={10} height={10} fill="#64503a" />
       <ArmadilhaPx tipo={tipo} x={0} y={0} t={8} />
     </svg>
   );
@@ -251,11 +251,11 @@ const NOME: Record<TipoArmadilha, string> = { corda: 'Corda', oleo: 'Óleo', red
 const TECLA: Record<string, TipoArmadilha> = { '1': 'corda', '2': 'oleo', '3': 'rede', '4': 'catapulta' };
 
 function layout(W: number) {
-  const t = Math.max(9, Math.min(15, (W - 62) / COLS));
-  const total = 20 + COLS * t + 30;
+  const t = Math.max(9, Math.min(15, (W - 40) / (COLS + 1.6)));
+  const total = 8 + 1.6 * t + COLS * t + 30;
   const ox = Math.max(0, (W - total) / 2);
   const wx = ox + 2; // a muralha
-  const gx = ox + 20; // a grade
+  const gx = wx + 8 + 1.6 * t; // a grade (entre as duas, o Octavius)
   const gy = 27 + (45 - LINHAS * t) / 2;
   return { t, wx, gx, gy, yTop: [10, gy - 2] as const, yBaixo: [gy + LINHAS * t + 2, 85] as const };
 }
@@ -487,23 +487,19 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 const r = Math.floor(k / COLS);
                 return <rect key={k} x={L.gx + c * L.t} y={L.gy + r * L.t} width={L.t - 0.4} height={L.t - 0.4} fill={(c + r) % 2 ? '#5a4630' : '#64503a'} />;
               })}
-              {/* o relógio de areia do Brutus: a areia que resta para planejar */}
-              {plano && etapa === 'jogo' && (
-                <g>
-                  <rect x={L.gx} y={L.gy - 2.6} width={COLS * L.t} height={1.4} fill="#00000088" />
-                  <rect x={L.gx} y={L.gy - 2.6} width={(COLS * L.t * resta) / TEMPO_PLANO[j.onda]!} height={1.4} fill={resta < 6 ? '#ff7a4a' : '#e8c070'} />
-                </g>
-              )}
               {/* os caminhos (pontilhados, na cor de cada boneco) */}
-              {(plano || etapa !== 'jogo') &&
-                j.bonecos.map((b, i) => {
+              {j.bonecos.map((b, i) => {
                   const off = (i - (j.bonecos.length - 1) / 2) * L.t * 0.13;
                   const pts: ReactNode[] = [];
                   for (let s = 0; s <= b.caminho.length + 1; s += 1 / 3) {
                     const p = pontoEm(b.caminho, s);
                     pts.push(<rect key={s} x={L.gx + (p.c + 0.5) * L.t + off - L.t * 0.06} y={L.gy + (p.r + 0.5) * L.t + off - L.t * 0.06} width={L.t * 0.12} height={L.t * 0.12} fill={CORES_BONECO[b.id % 4]} />);
                   }
-                  return <g key={b.id}>{pts}</g>;
+                  return (
+                    <g key={b.id} opacity={plano ? 1 : 0.3}>
+                      {pts}
+                    </g>
+                  );
                 })}
               {/* as armadilhas */}
               {j.armadilhas.map((a) => {
@@ -521,7 +517,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               {/* o cursor do teclado */}
               {cursor && etapa === 'jogo' && <rect x={L.gx + cursor.c * L.t + 0.3} y={L.gy + cursor.r * L.t + 0.3} width={L.t - 1} height={L.t - 1} fill="none" stroke="#ffffff" strokeWidth={0.6} />}
               {/* o Octavius, na frente do meio da muralha */}
-              <SpriteG grade={G_OCT} paleta={PAL_OCT} x={L.wx + 6.5} y={L.gy + LINHAS * L.t * 0.5 - L.t * 0.9 - (etapa === 'venceu' ? Math.abs(Math.sin(relogio * 7)) * 3 : 0)} escala={(L.t * 1.8) / 52} />
+              <SpriteG grade={G_OCT} paleta={PAL_OCT} x={L.wx + 7} y={L.gy + LINHAS * L.t * 0.5 - L.t * 0.8 - (etapa === 'venceu' ? Math.abs(Math.sin(relogio * 7)) * 3 : 0)} escala={(L.t * 1.75) / 52} />
               {/* os bonecos */}
               {j.bonecos.map((b) => {
                 const cor = CORES_BONECO[b.id % 4]!;

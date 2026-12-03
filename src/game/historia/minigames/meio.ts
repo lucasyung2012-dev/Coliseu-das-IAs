@@ -13,10 +13,11 @@
  *  - CORDA e REDE servem uma vez só (a primeira que pisar leva). A corda que o pesado arrebentou
  *    também acabou. O ÓLEO fica a onda inteira. A CATAPULTA de tábua é a única que você dispara
  *    na hora: derruba quem estiver em cima dela quando você toca; disparou no vazio, gastou.
- *  - Boneco que chega na muralha derruba um bloco do meio (são MURO). Acabou o muro: perdeu.
+ *  - Boneco que chega na muralha derruba um bloco do meio (são MURO = 2). Acabou o muro: perdeu.
  * As ondas são sorteadas a cada tentativa (semente opcional para os testes) e cada uma tem solução
  * com as armadilhas que vêm nela (a primeira traz uma corda a mais). A partir da segunda, o jeito
- * óbvio (uma armadilha logo no começo de cada caminho) não dá conta: é preciso ler a ordem.
+ * óbvio (uma armadilha que serve logo no começo de cada caminho) deixa passar alguém: é preciso ler
+ * a ordem em que eles pisam. O muro aguenta um erro só.
  */
 
 export type TipoBoneco = 'palha' | 'pesado' | 'ligeiro';
@@ -24,11 +25,11 @@ export type TipoArmadilha = 'corda' | 'oleo' | 'rede' | 'catapulta';
 export const TIPOS_ARMADILHA: TipoArmadilha[] = ['corda', 'oleo', 'rede', 'catapulta'];
 export const COLS = 8;
 export const LINHAS = 3;
-export const MURO = 3;
+export const MURO = 2;
 export const ONDAS = 3;
 export const TEMPO_PLANO = [35, 35, 40];
 /** ladrilhos por segundo */
-export const VEL: Record<TipoBoneco, number> = { palha: 1.6, pesado: 1.1, ligeiro: 2.8 };
+export const VEL: Record<TipoBoneco, number> = { palha: 1.9, pesado: 1.35, ligeiro: 3.2 };
 /** quem cada armadilha derruba */
 export const DERRUBA: Record<TipoArmadilha, TipoBoneco[]> = {
   corda: ['palha', 'ligeiro'],
@@ -363,8 +364,9 @@ function tentarOnda(n: number, r: R, exigirTruque: boolean): Onda | null {
     else if (n === 0) tipo = b.tipo === 'pesado' ? 'oleo' : 'corda';
     else {
       const opcoes = (['corda', 'oleo', 'rede'] as TipoArmadilha[]).filter((t) => DERRUBA[t].includes(b.tipo) && (t !== 'rede' || redes === 0));
-      // a rede é rara: só quando sobra
-      tipo = pegar(r, opcoes.length > 1 ? opcoes.filter((t) => t !== 'rede' || r() < 0.25) : opcoes) ?? opcoes[0]!;
+      // a rede é rara; o de palha leva óleo mais vezes (quem gasta a corda nele deixa o ligeiro sem)
+      const sorteio = opcoes.length > 1 ? opcoes.filter((t) => t !== 'rede' || r() < 0.25) : opcoes;
+      tipo = b.tipo === 'palha' && sorteio.includes('oleo') && r() < 0.65 ? 'oleo' : (pegar(r, sorteio) ?? opcoes[0]!);
     }
     if (tipo === 'oleo') {
       const ja = sol.find((p) => p.tipo === 'oleo' && b.caminho.some((c) => c.c === p.c && c.r === p.r));
@@ -382,6 +384,7 @@ function tentarOnda(n: number, r: R, exigirTruque: boolean): Onda | null {
   if (n === 0) kit.corda++;
   const onda: Onda = { bonecos, kit, solucao: sol, alvoCatapulta: alvo };
   if (simularOnda(onda, sol, (j) => disparoNaHora(j, alvo)) > 0) return null;
+  // o jeito óbvio precisa falhar (deixar passar alguém)
   if (exigirTruque && simularOnda(onda, planoObvio(onda), disparoObvio) === 0) return null;
   return onda;
 }
