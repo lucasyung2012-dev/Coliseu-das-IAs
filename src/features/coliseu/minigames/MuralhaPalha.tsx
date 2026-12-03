@@ -358,7 +358,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu') && (
           <div className="absolute inset-0 z-[5] bg-[#1a120c]/85">
-            <div className="absolute inset-x-0" style={{ top: toque ? 'max(2.5rem, 6.5%)' : '2%', bottom: toque ? '4.4rem' : '2%' }}>
+            <div className="absolute inset-x-0" style={{ top: toque ? 'max(2.5rem, 6.5%)' : '2.7rem', bottom: toque ? '4.4rem' : '2%' }}>
               {FAIXAS.map((h, k) => (
                 <Faixa key={h} j={jogo} k={k} minha={controla(k)} escudo={escudo} />
               ))}

@@ -701,3 +701,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Estrelas desenhadas em pixel. Testado no celular e no iPad.
 - Nenhuma fala mudou.
 - Com isso, TODOS os minigames foram refeitos.
+
+## Minigames, rodada de notas 1 (os 25)
+
+- Os 25 minigames foram jogados no celular e no iPad e avaliados com os mesmos critérios (história, diversão, pouco texto, tela cheia). Notas de 4 a 7.
+- Regras: setas e triângulos em texto viraram ícones em pixel; Mesa e Manivela não pegam mais o Enter; Portas ignora teclas em botões.
+- Todos os 25 foram arrumados (controles longe da ação, dificuldade de verdade, desenhos novos, menos texto). Detalhes no histórico do git.
+- Falas mudadas (rascunho): Mapa do Céu (Helios, o cartão), Saltos ("Oito telhados"), Tribuna ("barris"), Martelo ("Eu bato primeiro, você repete"), Memória ("De cabeça"), Túnel (duas falas de regra tiradas, "Quem fica parado vira panqueca"), Sibila (enigma "Voo sem asas e acerto o alvo").
+- Carroça: as setas do equilíbrio estavam invertidas; agora você inclina CONTRA o puxão.
+- Próximo: nova rodada de notas, até todos terem 10.
