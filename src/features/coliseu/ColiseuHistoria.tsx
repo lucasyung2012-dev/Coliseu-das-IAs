@@ -61,7 +61,8 @@ import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos } fr
 import { Luneta } from './minigames/Luneta';
 import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre, MinigameTrio } from './MinigamesLudus';
 import { MinigameRevezamento } from './MinigameRevezamento';
-import { DesafioRemar, DesafioTempestade } from './MinigamesMar';
+import { DesafioRemar } from './MinigamesMar';
+import { Tempestade } from './minigames/Tempestade';
 
 /**
  * O Coliseu: o modo História (docs/HISTORIA.md). Prólogo, saves (quantos quiser,
@@ -949,7 +950,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'revezamento') return <MinigameRevezamento lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'trio') return <MinigameTrio lugar={cena.lugar} heroi={heroi} todos={!!save.secreto || timeUnico} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'remar') return <DesafioRemar lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'tempestade') return <DesafioTempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
+  if (cena.desafio === 'tempestade') return <Tempestade lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'telescopio') return <Luneta lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'saltos') return <MinigameSaltos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} onFim={() => proxima()} />;
   if (cena.desafio === 'espelhos')

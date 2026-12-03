@@ -10,7 +10,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | telescopio | cap 1, observatório | 2 | alvo debaixo do minimapa, "céu" é a parede | FEITO: A Luneta (lente no céu grande, falsas parecidas, nuvens, Lumen dá dica, três estrelas sobre o Coliseu) |
 | segurar-carroca | cap 2, mercado | 2 | 3 toques sem pressa | FEITO: A Carroça Desgovernada (correr desviando na rua do mercado, depois segurar o varal com equilíbrio e força) |
 | barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | FEITO: Os Anéis da Naumaquia (de cima, 3 anéis girando, barcos que afundam) |
-| tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | Segura o mastro: equilíbrio, ondas avisadas, cordas arrebentando |
+| tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | FEITO: A Tempestade (convés balançando, ondas avisadas, amarrar as cordas certas, barris soltos) |
 | furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | FEITO: Sombras (farol no porto, Caçador nos telhados, patrulhas nas catacumbas) |
 | ritmo | cap 1 guincho, cap 6 hipogeu | 3 | não tem ritmo; 7 segundos | Catraca: notas no compasso do TUM |
 | trio | cap 3, pátio | 3 | 3 botões iguais, layout quebrado no celular | Muralha de Palha: segurar / tocar na hora / acender a luz |

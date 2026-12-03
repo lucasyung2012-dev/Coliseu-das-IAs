@@ -525,3 +525,12 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - O menino está parado lá na frente, com a distância sempre no topo. Se a carroça chegar nele, o Fio puxa o menino no último segundo e você tenta de novo.
 - Teclado: ← → trocam de faixa / inclinam; espaço faz força. Toque: botões grandes.
 - A fala de instrução do Cassius antes mudou (rascunho). Lógica em src/game/historia/minigames/carroca.ts, com teste provando que só fazer força sem se equilibrar não basta.
+
+## Minigames, lote 3d: a Tempestade (Octavius)
+
+- A tempestade (cap 2, galé) virou o convés do navio de lado, balançando na chuva, com raios de vez em quando.
+- 4 cordas no convés: proa, mastro, vela e popa. Cada onda avisa antes (a onda cresce do lado certo, as cordas piscam e aparece "ONDA NA PROA E NO MASTRO! 3").
+- Corra até a corda e SEGURE para amarrar. Corda amarrada segura a onda ("SEGUROU!") e arrebenta depois; solta, o casco leva dano ("CRACK!"). Dá para amarrar antes do aviso: é a estratégia para as ondas que pegam 3 ou 4 cordas no fim.
+- O convés inclina: correr morro acima é devagar e você escorrega. Barris soltos deslizam de um lado para o outro; pule por cima.
+- 10 ondas, casco com 5 partes. Teclado: ← →, segure ↓ (ou E) para amarrar, ↑/espaço pula. Toque: botões grandes.
+- A 2ª fala do Octavius antes mudou (rascunho). Lógica em src/game/historia/minigames/tempestade.ts.
