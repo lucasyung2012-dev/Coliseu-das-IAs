@@ -21,7 +21,7 @@ export const FIM = 6; // o boneco que chega aqui passou
 export const ESCUDO = 18; // onde o boneco encosta no escudo do Cassius
 export const SEGURAR_DURA = 0.55;
 export const EMPURRA_DURA = 1.3;
-export const ARMADILHA: [number, number] = [30, 42];
+export const ARMADILHA: [number, number] = [29, 44];
 export const ARMA_DE_NOVO = 0.7;
 /** armadilha disparada sem boneco no X: a corda enrosca */
 export const ARMA_ENROSCOU = 2.2;
@@ -62,24 +62,31 @@ export function sorteador(semente: number) {
 /** o menor intervalo entre dois bonecos da mesma faixa (s) */
 export const MESMA_FAIXA = 1.45;
 
+/** quantos bonecos por faixa (são três faixas) */
+export const POR_FAIXA = 14;
+export const TOTAL = POR_FAIXA * 3;
+/** onde começa cada leva nova (índice do boneco) e o respiro antes dela (s) */
+export const LEVAS = [12, 27];
+export const RESPIRO = 1.6;
+
 export type EntradaBoneco = { t: number; faixa: number; vel: number };
 
 /**
- * Os 30 bonecos (10 por faixa): quando entram e em que faixa. Cada tentativa sorteia outra
+ * Os 42 bonecos (14 por faixa), em três levas: quando entram e em que faixa. Cada tentativa sorteia outra
  * ordem (nunca 3 seguidos na mesma faixa), outros intervalos e velocidades um pouco diferentes.
  * Começa já com movimento (o primeiro entra logo) e vai ficando cada vez mais junto.
  */
 export function gerarEntradas(semente: number): EntradaBoneco[] {
   const r = sorteador(semente);
-  let resta = [10, 10, 10];
+  let resta = [POR_FAIXA, POR_FAIXA, POR_FAIXA];
   let ordem: number[] = [];
-  while (ordem.length < 30) {
+  while (ordem.length < TOTAL) {
     const n = ordem.length;
     const proibida = n >= 2 && ordem[n - 1] === ordem[n - 2] ? ordem[n - 1] : -1;
     const opcoes = [0, 1, 2].filter((f) => resta[f]! > 0 && f !== proibida);
     if (!opcoes.length) {
       // sobrou só a faixa proibida: sorteia de novo
-      resta = [10, 10, 10];
+      resta = [POR_FAIXA, POR_FAIXA, POR_FAIXA];
       ordem = [];
       continue;
     }
@@ -100,13 +107,16 @@ export function gerarEntradas(semente: number): EntradaBoneco[] {
   let t = 0.6;
   const ultima = [-9, -9, -9];
   ordem.forEach((faixa, k) => {
+    const f = k / (TOTAL - 1); // 0 no começo, 1 no último
     // na mesma faixa, sempre um respiro (a armadilha e o clarão precisam recarregar)
     t = Math.max(t, ultima[faixa]! + MESMA_FAIXA);
     ultima[faixa] = t;
-    out.push({ t, faixa, vel: (15 + k * 0.45) * (0.92 + r() * 0.16) });
+    out.push({ t, faixa, vel: (15 + f * 11) * (0.92 + r() * 0.16) });
     // às vezes dois quase juntos em faixas diferentes (aí tem que dar conta dos dois)
-    const junto = r() < 0.2 + k * 0.006 && ordem[k + 1] !== faixa;
-    t += junto ? 0.35 + r() * 0.25 : Math.max(0.85, 1.45 - k * 0.025) * (0.85 + r() * 0.3);
+    const junto = k > 3 && r() < 0.14 + f * 0.2 && ordem[k + 1] !== faixa;
+    t += junto ? 0.4 + r() * 0.25 : Math.max(0.9, 1.55 - f * 0.7) * (0.85 + r() * 0.3);
+    // entre uma leva e outra, um respiro curto (a muralha vem em três levas)
+    if (LEVAS.includes(k + 1)) t += RESPIRO;
   });
   return out;
 }

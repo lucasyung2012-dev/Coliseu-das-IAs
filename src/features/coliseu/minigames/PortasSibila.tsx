@@ -7,6 +7,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
+import { BotaoDeNovo } from './PixelTreino';
 
 /**
  * AS PORTAS DA SIBILA (refeito em 03/12/2026, 2a rodada). Cada porta: um enigma curto, 6 cartas com
@@ -16,7 +17,7 @@ import { usePausado } from '../Pausa';
  */
 
 /** A vela em pixel: a cera desce, a chama tremula, marcas no castiçal (retângulos, sem brilho borrado). */
-function VelaPixel({ vela, t }: { vela: number; t: number }) {
+function VelaPixel({ vela, t, apagada = false }: { vela: number; t: number; apagada?: boolean }) {
   const cera = Math.max(2, Math.round(vela * 26));
   const topo = 36 - cera;
   const f = Math.floor(t * 7) % 3;
@@ -26,7 +27,16 @@ function VelaPixel({ vela, t }: { vela: number; t: number }) {
       {/* as marcas de meia vela (o que uma carta errada derrete) */}
       <rect x={0} y={10} width={2} height={1} fill="#c8962a" />
       <rect x={0} y={23} width={2} height={1} fill="#c8962a" />
-      {vela > 0.02 && (
+      {apagada && (
+        <>
+          {/* a fumacinha do pavio apagado */}
+          <rect x={5} y={topo - 6} width={1} height={2} fill="#8a8494" />
+          <rect x={6} y={topo - 9} width={1} height={3} fill="#8a8494" opacity={0.8} />
+          <rect x={5} y={topo - 12} width={1} height={3} fill="#8a8494" opacity={0.55} />
+          <rect x={6} y={topo - 14} width={1} height={2} fill="#8a8494" opacity={0.35} />
+        </>
+      )}
+      {vela > 0.02 && !apagada && (
         <>
           <rect x={4 + (f === 1 ? 1 : 0)} y={topo - 9} width={2} height={1} fill="#ffb84a" />
           <rect x={4} y={topo - 8} width={4} height={2} fill="#ff8a2a" />
@@ -130,24 +140,23 @@ function PortaPixel({ abrindo }: { abrindo: number }) {
   );
 }
 
-/** A dica do fim: duas cartas erradas e a vela apagada (ou a vela queimada até o fim). */
-function DicaVela({ erros }: { erros: boolean }) {
+/**
+ * A dica do fim, desenhada: as cartas erradas (duas, uma ou nenhuma) ao lado da vela apagada
+ * (fumaça no pavio); sem errar, o relógio: demorou.
+ */
+function DicaVela({ erros }: { erros: number }) {
   return (
-    <div className="flex h-[34cqh] items-end justify-center gap-[3cqh]">
-      {erros && (
-        <>
-          {[0, 1].map((k) => (
-            <span key={k} className="relative flex h-[70%] items-center justify-center border-2 border-[#7a2a2a] bg-[#2a1010]" style={{ aspectRatio: '3 / 4' }}>
-              <Icone nome="xis" className="w-[55%]" />
-            </span>
-          ))}
-        </>
-      )}
+    <div className="flex h-[36cqh] items-end justify-center gap-[3cqh]">
+      {Array.from({ length: erros }, (_, k) => (
+        <span key={k} className="relative flex h-[70%] items-center justify-center border-2 border-[#7a2a2a] bg-[#2a1010]" style={{ aspectRatio: '3 / 4' }}>
+          <Icone nome="xis" className="w-[55%]" />
+        </span>
+      ))}
       <span className="block h-full">
-        <VelaPixel vela={0.02} t={0} />
+        <VelaPixel vela={erros >= 2 ? 0.5 : 0.22} t={0} apagada />
       </span>
-      {!erros && (
-        <span className="block h-[55%]" style={{ aspectRatio: '1' }}>
+      {erros < 2 && (
+        <span className="mb-[4cqh] block h-[48%]" style={{ aspectRatio: '1' }}>
           <Icone nome="relogio" className="w-full" />
         </span>
       )}
@@ -155,21 +164,19 @@ function DicaVela({ erros }: { erros: boolean }) {
   );
 }
 
-/** O TENTAR DE NOVO: com foco, mas ignora o clique nos primeiros 400 ms (a tecla que você apertava ao perder). */
-function BotaoDeNovo({ onClick }: { onClick: () => void }) {
-  const desde = useRef(performance.now());
+/** As seis portas, pequenas: as abertas acesas, a de agora marcada (é para lá que volta). */
+function PortasMini({ atual }: { atual: number }) {
   return (
-    <button
-      type="button"
-      autoFocus
-      onClick={() => {
-        if (performance.now() - desde.current < 400) return;
-        onClick();
-      }}
-      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm"
-    >
-      TENTAR DE NOVO
-    </button>
+    <svg viewBox={`0 0 ${NUM_PORTAS * 8 - 2} 9`} className="h-[7cqh] min-h-4 w-auto" shapeRendering="crispEdges" aria-label={`Volta na porta ${atual + 1}`}>
+      {Array.from({ length: NUM_PORTAS }, (_, k) => (
+        <g key={k} transform={`translate(${k * 8} 0)`}>
+          <rect x="1" y="0" width="4" height="1" fill={k === atual ? '#ffe08a' : '#8a5a2a'} />
+          <rect x="0" y="1" width="6" height="8" fill={k === atual ? '#ffe08a' : '#8a5a2a'} />
+          <rect x="1" y="2" width="4" height="7" fill={k < atual ? '#ffe08a' : k === atual ? '#6a3a1a' : '#2a1810'} />
+          {k === atual && <rect x="2" y="5" width="2" height="2" fill="#ffe08a" />}
+        </g>
+      ))}
+    </svg>
   );
 }
 
@@ -178,7 +185,6 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
-  const [porErro, setPorErro] = useState(false);
   const pausado = usePausado();
 
   const escolher = (k: number) => {
@@ -194,10 +200,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
     else tocar('falha');
     jogoRef.current = novo;
     setJogo(novo);
-    if (novo.fim === 'perdeu') {
-      setPorErro(true);
-      setEtapa('perdeu');
-    }
+    if (novo.fim === 'perdeu') setEtapa('perdeu');
   };
 
   useEffect(() => {
@@ -206,7 +209,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       if (ev.repeat) return;
       const n = Number(ev.key);
-      if (n >= 1 && n <= 6) escolher(n - 1);
+      if (n >= 1 && n <= portaDe(jogoRef.current).cartas.length) escolher(n - 1);
     };
     window.addEventListener('keydown', tecla);
     return () => window.removeEventListener('keydown', tecla);
@@ -225,7 +228,6 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       setJogo(novo);
       if (novo.fim === 'perdeu') {
         tocar('derrota');
-        setPorErro(false);
         setEtapa('perdeu');
         return;
       }
@@ -310,6 +312,8 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                     key={`${jogo.porta}-${k}-${carta.icone}`}
                     type="button"
                     onClick={() => escolher(k)}
+                    // o clique não deixa o foco na carta (assim as teclas 1-8 continuam valendo)
+                    onMouseDown={(ev) => ev.preventDefault()}
                     disabled={virada || jogo.abrindo > 0 || etapa !== 'jogo'}
                     aria-label={carta.nome}
                     className={`relative flex min-h-[3.6rem] flex-col items-center justify-center gap-1 border-2 px-0.5 py-1 sm:py-1.5 lg:gap-2 lg:py-4 ${cor}`}
@@ -348,10 +352,10 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             )}
             {etapa === 'perdeu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#0a0710] p-3 text-center" style={{ containerType: 'size' }}>
-                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{porErro ? 'DUAS ERRADAS: A VELA APAGOU!' : 'A VELA QUEIMOU ATÉ O FIM!'}</p>
-                <DicaVela erros={porErro} />
-                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{porErro ? 'Cuidado com a que QUASE serve.' : 'Não demore: a vela corre mais a cada porta.'}</p>
-                <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-xs">Volta na porta {jogo.porta + 1}.</p>
+                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{jogo.causa === 'duas' ? 'DUAS ERRADAS: A VELA APAGOU!' : jogo.causa === 'misto' ? 'A VELA APAGOU!' : 'A VELA QUEIMOU ATÉ O FIM!'}</p>
+                <DicaVela erros={jogo.causa === 'duas' ? 2 : jogo.causa === 'misto' ? 1 : 0} />
+                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{jogo.causa === 'duas' ? 'Cuidado com a que QUASE serve.' : jogo.causa === 'misto' ? 'Errada derrete meia vela. Não demore.' : 'Não demore: a vela corre mais a cada porta.'}</p>
+                <PortasMini atual={jogo.porta} />
                 <BotaoDeNovo
                   onClick={() => {
                     const n = tentarDeNovo(jogoRef.current);

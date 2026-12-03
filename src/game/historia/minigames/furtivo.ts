@@ -19,6 +19,9 @@
  * As patrulhas, o farol e o vigia mudam um pouco a cada tentativa (montarFase com semente).
  * (rodada 4) Sem imunidade depois de ser pego (só até se mexer); o vigia das catacumbas olha mais tempo
  * do que fica virado e AVISA (lanterna tremendo) antes de voltar; mais um nicho no trecho 2 (justo).
+ * (rodada 5, catacumbas) A RONDA DE TRÁS: a outra metade da patrulha varre o túnel atrás de você,
+ * devagar, olhando DENTRO dos nichos. Esperar demais num nicho também entrega. E cada tentativa
+ * muda o túnel: os nichos, o trecho de cada patrulha e o lugar do vigia (montarFase com semente).
  */
 
 export type Variante = 'porto' | 'telhados' | 'catacumbas';
@@ -59,8 +62,19 @@ export interface Trecho {
   fim: number;
 }
 
+/** A ronda de trás (catacumbas): uma luz que vem varrendo o túnel atrás do herói. */
+export interface RondaAtras {
+  /** unidades por segundo */
+  vel: number;
+  /** quanto atrás do começo do trecho ela começa (e quanto atrás do nicho, depois de pegar) */
+  atras: number;
+  /** quantos segundos ela demora para começar a andar */
+  espera: number;
+}
+
 export interface Fase {
   variante: Variante;
+  ronda?: RondaAtras;
   comprimento: number;
   trechos: Trecho[];
   esconderijos: Esconderijo[];
@@ -139,6 +153,7 @@ export const FASES: Record<Variante, Fase> = {
     vaos: [],
     cacador: false,
     gaivota: false,
+    ronda: { vel: 0.5, atras: 7, espera: 4 },
   },
 };
 
@@ -153,6 +168,32 @@ export function montarFase(v: Variante, semente = Math.floor(Math.random() * 1e9
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const base = FASES[v];
+  const mexe = (x: number, d: number) => x + (r() - 0.5) * 2 * d;
+  if (v === 'catacumbas') {
+    // o túnel muda: cada nicho anda um pouco (sem encostar no vizinho nem sair do trecho dele),
+    // cada patrulha cobre um pedaço um pouco diferente, e o vigia fica num lugar diferente
+    const nichos = base.esconderijos.map((e) => ({ ...e, x: mexe(e.x, 0.7) }));
+    for (let k = 1; k < nichos.length; k++) nichos[k]!.x = Math.max(nichos[k]!.x, nichos[k - 1]!.x + 2.6);
+    const patrulhas = base.patrulhas.map((p) => {
+      if (p.a === p.b) {
+        const x = mexe(p.a, 0.5);
+        return { ...p, a: x, b: x };
+      }
+      const d = mexe(0, 1.2);
+      return { ...p, a: p.a + d, b: p.b + d + mexe(0, 0.6) };
+    });
+    // o vigia nunca em cima de um nicho (para o nicho dele ficar antes ou depois, nunca embaixo)
+    const vig = patrulhas.find((p) => p.vira);
+    if (vig) {
+      const perto = nichos.find((e) => Math.abs(e.x - vig.a) < 1.4);
+      if (perto) vig.a = vig.b = perto.x + (vig.a >= perto.x ? 1.4 : -1.4);
+    }
+    return {
+      ...base,
+      esconderijos: nichos,
+      patrulhas: patrulhas.map((p) => ({ ...p, vel: p.vel * (0.88 + r() * 0.24), t0: (p.t0 ?? 0) + r() * 6, vira: p.vira ? p.vira * (0.9 + r() * 0.2) : undefined, ve: p.ve ? p.ve * (0.9 + r() * 0.2) : undefined })),
+    };
+  }
   return {
     ...base,
     fachos: base.fachos.map((f) => ({ ...f, periodo: f.periodo * (0.9 + r() * 0.2), fase: r() * f.periodo })),
@@ -166,7 +207,7 @@ const PULO_DIST = 2.7;
 
 export type Aviso = 'visto' | 'caiu' | 'trecho' | 'gaivota' | 'coruja';
 /** quem pegou o herói (para a tela de derrota dizer o que deu errado) */
-export type PegoPor = 'farol' | 'patrulha' | 'sentinela' | 'cacador' | 'caiu';
+export type PegoPor = 'farol' | 'patrulha' | 'sentinela' | 'cacador' | 'caiu' | 'ronda';
 /** a gaivota leva um tempinho voando até a sentinela; depois ela fica olhando a gaivota */
 export const GAIVOTA_VOO = 0.6;
 export const GAIVOTA_DURA = 3.4;
@@ -202,6 +243,9 @@ export interface Jogo {
   vistos: number;
   /** (03/12/2026) no começo do trecho e depois de ser pego: ninguém vê você até você se mexer */
   seguro: boolean;
+  /** (rodada 5) a frente da luz da ronda de trás (catacumbas), e quando ela volta a andar */
+  ronda: number;
+  rondaAnda: number;
 }
 
 export function novoJogo(fase: Fase, trecho = 0, vistos = 0): Jogo {
@@ -226,6 +270,8 @@ export function novoJogo(fase: Fase, trecho = 0, vistos = 0): Jogo {
     fim: null,
     vistos,
     seguro: true,
+    ronda: x - (fase.ronda?.atras ?? 0),
+    rondaAnda: fase.ronda?.espera ?? 0,
   };
 }
 
@@ -359,7 +405,18 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.trecho++;
     j.volta = Math.max(j.volta, prox.inicio);
     j.gaivotaUsada = false;
+    // trecho novo: a ronda de trás fica para trás de novo (o trecho começa com o tempo inteiro)
+    if (f.ronda) {
+      j.ronda = Math.min(j.ronda, prox.inicio - f.ronda.atras);
+      j.rondaAnda = j.t + f.ronda.espera;
+    }
     avisar('trecho');
+  }
+
+  // a ronda de trás anda (mesmo com o herói parado) e olha dentro dos nichos
+  if (f.ronda) {
+    if (j.t >= j.rondaAnda) j.ronda += f.ronda.vel * dt;
+    if (j.t >= j.imuneAte && j.x < j.ronda + 0.3) return pego(j, 'visto', 'ronda');
   }
 
   // fui visto?
@@ -413,6 +470,10 @@ function pego(j: Jogo, tipo: 'visto' | 'caiu', por: PegoPor): Jogo {
   // (rodada 4) volta para o último nicho, SEGURO só até se mexer: quem segura a seta e sai
   // correndo é visto de novo (antes, 2,2 s de imunidade deixavam passar correndo pelos guardas)
   j.x = j.volta;
+  if (j.fase.ronda) {
+    j.ronda = Math.min(j.ronda, j.volta - j.fase.ronda.atras * 0.7);
+    j.rondaAnda = j.t + 0.7 + j.fase.ronda.espera;
+  }
   j.seguro = true;
   j.paradoAte = j.t + 0.7;
   j.imuneAte = j.t + 0.7;

@@ -18,18 +18,18 @@ export interface Obst {
 
 export const GRAVIDADE = 26;
 export const PULO = 8.8;
-export const QUIQUE = 12.5;
-export const DESLIZA_DURA = 0.75;
+export const QUIQUE = 13;
+export const DESLIZA_DURA = 0.85;
 /** a velocidade de cada trecho (o 3º é a reta final: mais rápido) */
-export const VEL = [9, 10.5, 13.5];
+export const VEL = [9, 10.5, 12.5];
 /** quanto a Guarda chega mais perto a cada batida */
 export const BATIDA = 0.3;
 
 /** O tamanho de cada coisa (metros). */
 export const MEDIDA = {
-  muro: { largura: 1, altura: 1 },
+  muro: { largura: 1, altura: 0.6 },
   carroca: { largura: 3, vao: 0.9 }, // abaixo do vão dá para passar deslizando
-  toldo: { largura: 4.8, altura: 1.3, muroX: 6, muroAltura: 2.8 },
+  toldo: { largura: 5.6, altura: 1.15, muroX: 7, muroAltura: 2.8 },
   caixas: { largura: 1.2, altura: 0.8 },
 };
 

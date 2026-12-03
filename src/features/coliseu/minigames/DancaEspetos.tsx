@@ -140,22 +140,26 @@ function DicaPlaca() {
 function DicaVermelho() {
   const p = 'XX..XX..XX..';
   return (
-    <svg viewBox="0 0 44 26" className="w-48 sm:w-60 lg:w-[24rem]" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 44 32" className="w-48 sm:w-60 lg:w-[24rem]" shapeRendering="crispEdges" aria-hidden>
       {[...p].map((x, k) => (
         <g key={k}>
-          <rect x={2 + (k % 4) * 10} y={3 + Math.floor(k / 4) * 7} width={9} height={6} fill={x === 'X' ? '#962828' : '#54545e'} />
-          <rect x={2 + (k % 4) * 10} y={3 + Math.floor(k / 4) * 7} width={9} height={1} fill={x === 'X' ? '#ff5a4a' : '#74747e'} />
+          <rect x={2 + (k % 4) * 10} y={10 + Math.floor(k / 4) * 7} width={9} height={6} fill={x === 'X' ? '#962828' : '#54545e'} />
+          <rect x={2 + (k % 4) * 10} y={10 + Math.floor(k / 4) * 7} width={9} height={1} fill={x === 'X' ? '#ff5a4a' : '#74747e'} />
         </g>
       ))}
-      {/* o pulo: da vermelha para a cinza (pontinhos em arco) */}
-      <rect x={10} y={8} width={2} height={2} fill="#f2c14e" />
-      <rect x={14} y={6} width={2} height={2} fill="#f2c14e" />
-      <rect x={18} y={6} width={2} height={2} fill="#f2c14e" />
-      <rect x={22} y={7} width={1} height={4} fill="#f2c14e" />
-      <rect x={23} y={8} width={1} height={2} fill="#f2c14e" />
+      {/* o pulo: da vermelha para a cinza, num arco de pontinhos por cima e a ponta descendo */}
+      <rect x={10} y={6} width={2} height={2} fill="#f2c14e" />
+      <rect x={13} y={3} width={2} height={2} fill="#f2c14e" />
+      <rect x={17} y={2} width={2} height={2} fill="#f2c14e" />
+      <rect x={21} y={3} width={2} height={2} fill="#f2c14e" />
+      <rect x={22} y={6} width={5} height={1} fill="#f2c14e" />
+      <rect x={23} y={7} width={3} height={1} fill="#f2c14e" />
+      <rect x={24} y={8} width={1} height={1} fill="#f2c14e" />
       {/* você, já na placa cinza */}
-      <rect x={25} y={5} width={4} height={7} fill="#d8dce4" />
-      <rect x={25} y={3} width={4} height={2} fill="#ff8a4a" />
+      <rect x={28} y={4} width={4} height={2} fill="#ff8a4a" />
+      <rect x={28} y={6} width={4} height={7} fill="#d8dce4" />
+      <rect x={29} y={7} width={1} height={1} fill="#140c22" />
+      <rect x={31} y={7} width={1} height={1} fill="#140c22" />
     </svg>
   );
 }

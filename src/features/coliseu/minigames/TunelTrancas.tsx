@@ -260,6 +260,30 @@ function dicaDaDerrota(e: Erro | null): { linha: string; coisa: Coisa | null } {
   if (e.cansado) return { linha: 'TROCAR CANSA: SÓ TROQUE QUANDO PRECISAR.', coisa: e.coisa };
   return { linha: 'TROQUE ANTES DE A COISA CHEGAR.', coisa: e.coisa };
 }
+/** Os detalhes do chão, num pedaço de 34 cqw (repete): lajes da beira, pedrinhas, rachaduras em degrau, poça. */
+const CHAO_DETALHES: { x: number; y: number; w: number; h: number; cor: string; luz?: string }[] = [
+  // as lajes da beira (uma fileira de pedras chatas logo abaixo de onde eles pisam)
+  ...[0, 6.5, 12, 19, 25.5, 30].map((x, k) => ({ x, y: 6, w: 7 + (k % 3) * 1.5, h: 2.6, cor: k % 2 ? '#4a3e32' : '#443828', luz: '#5e4e3e' })),
+  // pedrinhas
+  ...[
+    [3, 40],
+    [9, 62],
+    [15, 30],
+    [21, 75],
+    [27, 48],
+    [32, 82],
+    [17, 58],
+  ].map(([x, y], k) => ({ x: x!, y: y!, w: 1.2 + (k % 3) * 0.6, h: 0.9 + (k % 2) * 0.4, cor: '#5a4a3a', luz: '#6e5c48' })),
+  // uma rachadura em degraus
+  { x: 6, y: 34, w: 2.4, h: 0.6, cor: '#221a14' },
+  { x: 7.3, y: 40, w: 2.4, h: 0.6, cor: '#221a14' },
+  { x: 8.6, y: 46, w: 3, h: 0.6, cor: '#221a14' },
+  { x: 24, y: 58, w: 3, h: 0.6, cor: '#221a14' },
+  { x: 22.7, y: 64, w: 2.4, h: 0.6, cor: '#221a14' },
+  // a poça (o teto pinga)
+  { x: 12.5, y: 50, w: 9, h: 2.2, cor: '#1c2630', luz: '#34465a' },
+  { x: 13.5, y: 50, w: 2, h: 0.5, cor: '#5a7088' },
+];
 const BAIXO_BURACO = (30 * 6) / 24 - 1.4; // o buraco fica afundado no chão (só a borda de cima no nível do chão)
 
 export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
@@ -407,6 +431,18 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               </div>
             </div>
             <div className="absolute inset-x-0 bottom-0" style={{ height: CHAO, background: '#3a3028', boxShadow: 'inset 0 4px 0 #5a4a3a', backgroundImage: 'linear-gradient(90deg, transparent 0 85%, #30261e 85%)', backgroundSize: '12cqh 100%', backgroundPosition: `${-desloc}cqw 0` }} />
+            {/* o chão do túnel: lajes na beira, pedrinhas, rachaduras e poças (andam com o chão) */}
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 overflow-hidden" style={{ height: CHAO }} aria-hidden>
+              {[-1, 0, 1, 2, 3].map((tile) =>
+                CHAO_DETALHES.map((d, k) => (
+                  <span
+                    key={`${tile}-${k}`}
+                    className="absolute block"
+                    style={{ left: `${tile * viga + d.x - desloc}cqw`, top: `${d.y}%`, width: `${d.w}cqh`, height: `${d.h}cqh`, background: d.cor, boxShadow: d.luz ? `0 -0.5cqh 0 ${d.luz}` : undefined }}
+                  />
+                )),
+              )}
+            </div>
             {/* as coisas vindo */}
             {j.vindo.map((v) => {
               const Des = DESENHO[v.tipo];

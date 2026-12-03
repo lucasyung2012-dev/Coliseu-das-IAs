@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DONO, DONOS, ESPERA_X, RECARGA, TEMPO_TRANCA, VIDAS, daParaPassar, mostraTranca, novoJogo, passo, sabe, sortearFases, tocar, type Jogo, type Quem, type Vindo } from '@/game/historia/minigames/tunel';
+import { DONO, DONOS, ESPERA_X, RECARGA, TEMPO_TRANCA, VIDAS, ZONA, daParaPassar, mostraTranca, novoJogo, passo, sabe, sortearFases, tocar, type Jogo, type Quem, type Vindo } from '@/game/historia/minigames/tunel';
 
 const DT = 1 / 60;
 type Escolha = (j: Jogo, perto: Vindo, depois: Vindo | undefined) => Quem;
@@ -79,6 +79,15 @@ describe('O Túnel das Três Trancas', () => {
       expect(f2!.coisas.some((c) => c.tipo === 'morcego')).toBe(true);
       expect(f3!.coisas.some((c) => c.tipo === 'caixote')).toBe(true);
     }
+  });
+
+  it('a dica sabe quando foi a armadilha (coisa de dois e logo a de um deles)', () => {
+    let j: Jogo = { ...novoJogo(1, 5), frente: 'helios', saiu: 99, vindo: [{ id: 150, tipo: 'rato', x: ZONA + 0.1 }], resolvidos: [{ id: 149, tipo: 'morcego', t: 0, certo: true, quem: 'helios' }] };
+    j = passo(j, 1 / 60);
+    expect(j.erro).toMatchObject({ tipo: 'errado', coisa: 'rato', armadilha: true });
+    let k: Jogo = { ...novoJogo(1, 5), frente: 'helios', saiu: 99, vindo: [{ id: 150, tipo: 'rato', x: ZONA + 0.1 }], resolvidos: [] };
+    k = passo(k, 1 / 60);
+    expect(k.erro).toMatchObject({ tipo: 'errado', coisa: 'rato', armadilha: false });
   });
 
   it('trocar cansa: a segunda troca logo em seguida não sai', () => {

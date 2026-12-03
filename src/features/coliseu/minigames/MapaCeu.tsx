@@ -285,7 +285,8 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
             ref={caixa}
             className="absolute inset-0 z-[5] overflow-hidden"
             style={{
-              background: 'linear-gradient(#05081a, #0d1838 55%, #1c2a52)',
+              // o céu em faixas de cor (degraus de pixel, sem degradê liso)
+              background: 'linear-gradient(#05081a 0 16%, #070c22 16% 31%, #0a112c 31% 45%, #0d1636 45% 58%, #111c40 58% 70%, #16224a 70% 81%, #1c2a52 81%)',
             }}
           >
             {/* a lua */}
@@ -326,7 +327,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                   aria-label="Estrela"
                   disabled={etapa !== 'jogo' || !aVista}
                   onClick={() => tocarEstrela({ f: k, espelho: k < ceu.espelho })}
-                  className="absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:h-12 lg:w-12 [&>span:last-child]:lg:scale-150"
+                  className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:h-12 lg:w-12 [&>span:last-child]:lg:scale-150"
                   style={{
                     left: `${px(x)}%`,
                     top: `${py(y)}%`,
@@ -350,7 +351,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                   aria-label="Estrela"
                   disabled={etapa !== 'jogo' || !aVista}
                   onClick={() => tocarEstrela({ v: k })}
-                  className="absolute flex h-9 w-9 -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:h-12 lg:w-12 [&>span:last-child]:lg:scale-150"
+                  className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center lg:h-12 lg:w-12 [&>span:last-child]:lg:scale-150"
                   style={{
                     left: `${px(x)}%`,
                     top: `${py(y)}%`,
@@ -423,20 +424,20 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                     <div className="flex items-center gap-[3cqh]">
                       {[
                         { giro: 0, avesso: false, icone: null },
-                        { giro: 90, avesso: false, icone: 'check' as const },
-                        { giro: 0, avesso: true, icone: 'xis' as const },
+                        { giro: ceu.giro, avesso: false, icone: 'check' as const },
+                        ...(j.erro === 'espelho' ? [{ giro: ceu.giro, avesso: true, icone: 'xis' as const }] : []),
                       ].map((d, k) => (
                         <div key={k} className="flex flex-col items-center gap-[1.5cqh]">
                           <div
                             className="h-[18cqh] w-[18cqh] rounded-sm border-2 bg-[#e8d6a8] p-[1.5cqh]"
                             style={{
-                              borderColor: k === 0 ? '#f2c14e' : '#6a4a24',
+                              borderColor: k === 0 ? '#f2c14e' : k === 2 ? '#a83030' : '#6a4a24',
                             }}
                           >
                             <Cartao
                               c={{
-                                ...CONSTELACOES[2]!,
-                                pontos: d.avesso ? CONSTELACOES[2]!.pontos.map(([x, y]) => [1 - x, y] as Ponto) : CONSTELACOES[2]!.pontos,
+                                ...C,
+                                pontos: d.avesso ? C.pontos.map(([x, y]) => [1 - x, y] as Ponto) : C.pontos,
                               }}
                               achadas={[]}
                               giro={d.giro}

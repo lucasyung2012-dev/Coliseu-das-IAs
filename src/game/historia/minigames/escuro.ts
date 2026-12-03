@@ -24,9 +24,9 @@
 
 export type Tipo = 'palha' | 'ligeiro' | 'pesado';
 export const ALTURA = 100;
-export const LANTERNA = { x: 13, y: 60 };
+export const LANTERNA = { x: 13, y: 64 };
 export const PORTAO_X = 26; // chegou aqui: bateu na muralha (o Helios fica em cima dela, com a lanterna)
-export const FAIXA: [number, number] = [24, 95]; // de cima a baixo do pátio escuro
+export const FAIXA: [number, number] = [31, 96]; // de cima a baixo do pátio escuro (em cima, as faixas dos outros)
 export const MEIO_FACHO = 10;
 export const GIRO = 140;
 export const MIRA_MAX = 76;
@@ -35,7 +35,10 @@ export const ALCANCE = 0.55;
 export const TRAVA = 0.5; // segundos no facho até poder derrubar
 export const RECARGA = 0.5;
 export const VOO = 0.12;
-export const CLARAO = 1.3;
+export const CLARAO = 1.6;
+/** depois do clarão, quem ele pegou fica TONTO: anda devagar e continua ofuscado (basta a luz para bater) */
+export const TONTO = 2.2;
+export const VEL_TONTO = 0.4;
 export const OLEO_INICIO = 1;
 export const OLEO_MAX = 2;
 export const MURO = 3;
@@ -75,6 +78,10 @@ export interface Boneco {
   amassado: number;
   /** há quanto tempo está no facho sem parar */
   naLuz: number;
+  /** vem no BANDO: junta no portão, bate o pé e corre junto com outros (é para isso o clarão) */
+  bando: boolean;
+  /** tonto do clarão até este instante */
+  tontoAte: number;
 }
 export interface Fase {
   bonecos: Boneco[];
@@ -104,7 +111,7 @@ export interface Jogo {
   muro: number;
   derrubados: number;
   /** quem passou: escondido atrás do poste? ligeiro? (a dica da derrota) */
-  motivo: 'poste' | 'ligeiro' | 'muitos' | null;
+  motivo: 'poste' | 'ligeiro' | 'muitos' | 'perto' | null;
   avisos: { tipo: Aviso; t: number; x?: number; y?: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
@@ -129,7 +136,7 @@ function embaralhar<T>(r: R, xs: T[]): T[] {
   return a;
 }
 
-export const velocidade = (j: Pick<Jogo, 'W'>, tipo: Tipo) => VEL[tipo] * ((j.W - PORTAO_X) / 150);
+export const velocidade = (j: Pick<Jogo, 'W'>, tipo: Tipo, bando = false) => VEL[tipo] * ((j.W - PORTAO_X) / 150) * (bando ? BANDO_VEL : 1);
 const angulo = (x: number, y: number) => (Math.atan2(y - LANTERNA.y, x - LANTERNA.x) * 180) / Math.PI;
 /** O ângulo (graus) que mira o ponto (x, y), dentro do que a lanterna alcança. */
 export const mirar = (x: number, y: number) => Math.max(-MIRA_MAX, Math.min(MIRA_MAX, angulo(x, y)));
@@ -170,7 +177,7 @@ export function tempoAteMuro(j: Pick<Jogo, 'W'>, b: Boneco): number {
   let y = b.y;
   for (let k = b.idx; k < b.rota.length; k++) {
     const p = b.rota[k]!;
-    t += Math.hypot(p.x - x, p.y - y) / velocidade(j, b.tipo) + (k < b.rota.length - 1 ? p.espera : 0);
+    t += Math.hypot(p.x - x, p.y - y) / velocidade(j, b.tipo, b.bando) + (k < b.rota.length - 1 ? p.espera : 0);
     x = p.x;
     y = p.y;
   }
@@ -202,9 +209,10 @@ interface Molde {
   entra: number;
   y0: number;
   esconde: number; // quantos postes visita
+  bando: boolean;
 }
 /** Cada fase: grupos que entram juntos (de lados diferentes), com quem vem e a chance de se esconder. */
-const GRUPOS: { t: number; tipos: Tipo[]; esconde: number }[][] = [
+const GRUPOS: { t: number; tipos: Tipo[]; esconde: number; bando?: boolean }[][] = [
   [
     { t: 0, tipos: ['palha'], esconde: 0 },
     { t: 2.4, tipos: ['palha'], esconde: 0.9 },
@@ -214,21 +222,33 @@ const GRUPOS: { t: number; tipos: Tipo[]; esconde: number }[][] = [
   [
     { t: 0, tipos: ['palha', 'ligeiro'], esconde: 0.9 },
     { t: 4.5, tipos: ['palha', 'palha'], esconde: 0.9 },
-    { t: 9, tipos: ['ligeiro', 'palha', 'palha'], esconde: 0.9 },
+    // o primeiro BANDO: três de uma vez, em cima, no meio e embaixo
+    { t: 9, tipos: ['ligeiro', 'palha', 'ligeiro'], esconde: 0, bando: true },
   ],
   [
     { t: 0, tipos: ['ligeiro', 'palha'], esconde: 0.9 },
-    { t: 5, tipos: ['palha', 'pesado', 'ligeiro'], esconde: 0.9 },
-    { t: 11, tipos: ['ligeiro', 'palha', 'palha'], esconde: 0.9 },
+    { t: 4, tipos: ['ligeiro', 'palha', 'ligeiro', 'palha'], esconde: 0, bando: true },
+    { t: 9.5, tipos: ['palha', 'pesado'], esconde: 0.9 },
+    { t: 14, tipos: ['ligeiro', 'palha', 'palha', 'ligeiro'], esconde: 0, bando: true },
   ],
 ];
+/** o bando junta no portão (batendo o pé) por este tempo antes de correr */
+export const BANDO_JUNTA = 1.5;
+export const BANDO_VEL = 1.0;
 function moldes(fase: number, r: R): Molde[] {
-  const faixas = [() => FAIXA[0] + 2 + r() * 16, () => 44 + r() * 26, () => FAIXA[1] - 2 - r() * 16];
+  const alto = FAIXA[1] - FAIXA[0];
+  const faixas = [() => FAIXA[0] + 3 + r() * alto * 0.2, () => FAIXA[0] + alto * 0.38 + r() * alto * 0.26, () => FAIXA[1] - 3 - r() * alto * 0.2];
   return GRUPOS[fase]!.flatMap((g) => {
     // cada um do grupo vem de uma faixa diferente (em cima, no meio, embaixo)
-    const lados = embaralhar(r, [0, 1, 2, Math.floor(r() * 3)]);
+    const lados = g.bando ? [0, 1, 2, ...embaralhar(r, [0, 1, 2])] : embaralhar(r, [0, 1, 2, Math.floor(r() * 3)]);
     const tipos = embaralhar(r, g.tipos);
-    return tipos.map((tipo, k) => ({ tipo, entra: g.t + k * 0.25 + r() * 0.3, y0: faixas[lados[k]!]!(), esconde: tipo !== 'pesado' && r() < g.esconde ? 1 + (r() < 0.3 ? 1 : 0) : 0 }));
+    return tipos.map((tipo, k) => ({
+      tipo,
+      entra: g.bando ? g.t : g.t + k * 0.25 + r() * 0.3,
+      y0: g.bando && k === 3 ? (faixas[0]!() + faixas[1]!()) / 2 : faixas[lados[k]!]!(),
+      esconde: tipo !== 'pesado' && r() < g.esconde ? 1 + (r() < 0.3 ? 1 : 0) : 0,
+      bando: !!g.bando,
+    }));
   });
 }
 
@@ -240,6 +260,8 @@ function gerarFase(fase: number, r: R, W: number, id0: number): Fase {
     let x = x0;
     let y = m.y0;
     const usados = new Set<number>();
+    // o bando para logo depois do portão, junto, batendo o pé (dá para ver e guardar o clarão)
+    if (m.bando) rota.push({ x: W - 7, y: m.y0, espera: BANDO_JUNTA });
     for (let e = 0; e < m.esconde; e++) {
       // o poste mais perto, entre ele e a muralha
       const opcoes = postes.map((p, i) => ({ p, i })).filter(({ p, i }) => !usados.has(i) && p.x < x - 10);
@@ -252,9 +274,10 @@ function gerarFase(fase: number, r: R, W: number, id0: number): Fase {
       x = q.x;
       y = q.y;
     }
-    const yg = 28 + r() * 62;
+    // o bando corre reto (cada um na sua faixa); os outros escolhem onde bater na muralha
+    const yg = m.bando ? m.y0 + (r() - 0.5) * 8 : FAIXA[0] + 4 + r() * (FAIXA[1] - FAIXA[0] - 8);
     rota.push({ x: PORTAO_X - 0.5, y: yg, espera: 0 });
-    return { id: id0 + k, tipo: m.tipo, x: x0, y: m.y0, rota, idx: 0, espera: 0, vida: VIDA[m.tipo], estado: 'fila', entra: m.entra, ofusca: 0, fimEm: 0, aceso: false, amassado: 0, naLuz: 0 };
+    return { id: id0 + k, tipo: m.tipo, x: x0, y: m.y0, rota, idx: 0, espera: 0, vida: VIDA[m.tipo], estado: 'fila', entra: m.entra, ofusca: 0, fimEm: 0, aceso: false, amassado: 0, naLuz: 0, bando: m.bando, tontoAte: 0 };
   });
   return { bonecos, postes };
 }
@@ -354,6 +377,12 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (j.oleo > 0 && !clarao(j)) {
       j.oleo -= 1;
       j.claraoAte = j.t + CLARAO;
+      // o clarão ofusca todo mundo na hora: dá para derrubar um atrás do outro enquanto dura
+      for (const b of j.bonecos)
+        if (b.estado === 'anda') {
+          b.ofusca = 1;
+          b.tontoAte = j.claraoAte + TONTO;
+        }
       j.avisos.push({ tipo: 'clarao', t: j.t });
     } else if (j.oleo <= 0) j.avisos.push({ tipo: 'sem-oleo', t: j.t });
   }
@@ -374,13 +403,14 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       fator = VEL_ACOSTUMADO;
     } else {
       b.naLuz = 0;
-      b.ofusca = Math.max(0, b.ofusca - dt * 1.5);
+      if (j.t < b.tontoAte) fator = VEL_TONTO;
+      else b.ofusca = Math.max(0, b.ofusca - dt * 1.5);
     }
     if (b.espera > 0) {
       b.espera = Math.max(0, b.espera - dt);
       continue;
     }
-    let anda = velocidade(j, b.tipo) * dt * fator;
+    let anda = velocidade(j, b.tipo, b.bando) * dt * fator;
     while (anda > 0 && b.idx < b.rota.length) {
       const p = b.rota[b.idx]!;
       const d = Math.hypot(p.x - b.x, p.y - b.y);
@@ -401,7 +431,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       b.estado = 'chegou';
       b.fimEm = j.t;
       j.muro -= 1;
-      j.motivo = b.tipo === 'ligeiro' ? 'ligeiro' : b.rota.length > 1 ? 'poste' : 'muitos';
+      // a dica da derrota diz o que faltou de verdade
+      j.motivo = b.bando ? 'muitos' : b.rota.length > 1 ? 'poste' : b.tipo === 'ligeiro' ? 'ligeiro' : 'perto';
       j.avisos.push({ tipo: 'chegou', t: j.t, x: b.x, y: b.y });
     }
   }

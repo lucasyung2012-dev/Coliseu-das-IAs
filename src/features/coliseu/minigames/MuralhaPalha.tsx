@@ -61,20 +61,20 @@ function ladrilho(l: number, a: number, rects: [number, number, number, number, 
   const corpo = rects.map(([x, y, w, h, c]) => `<rect x='${x}' y='${y}' width='${w}' height='${h}' fill='${c}'/>`).join('');
   return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns='http://www.w3.org/2000/svg' width='${l}' height='${a}' shape-rendering='crispEdges'>${corpo}</svg>`)}")`;
 }
-/** A areia batida do pátio: pedrinhas, marcas de pé e palha solta. */
+/** A areia batida do pátio de noite (luar azulado): pedrinhas, marcas de pé e palha solta. */
 const AREIA = ladrilho(40, 24, [
-  [0, 0, 40, 24, '#6a5434'],
-  [3, 4, 2, 1, '#4e3c24'],
-  [22, 2, 1, 1, '#8a7048'],
-  [30, 9, 2, 2, '#4e3c24'],
-  [31, 9, 1, 1, '#8a7048'],
-  [9, 14, 4, 1, '#7a6240'],
-  [16, 19, 1, 1, '#4e3c24'],
-  [36, 18, 2, 1, '#8a7048'],
-  [5, 20, 3, 1, '#c8a850'],
-  [6, 19, 1, 1, '#c8a850'],
-  [26, 15, 1, 2, '#c8a850'],
-  [14, 7, 2, 1, '#5e4a2e'],
+  [0, 0, 40, 24, '#3c3a48'],
+  [3, 4, 2, 1, '#2a2834'],
+  [22, 2, 1, 1, '#54526a'],
+  [30, 9, 2, 2, '#2a2834'],
+  [31, 9, 1, 1, '#54526a'],
+  [9, 14, 4, 1, '#484660'],
+  [16, 19, 1, 1, '#2a2834'],
+  [36, 18, 2, 1, '#54526a'],
+  [5, 20, 3, 1, '#8a8058'],
+  [6, 19, 1, 1, '#8a8058'],
+  [26, 15, 1, 2, '#8a8058'],
+  [14, 7, 2, 1, '#32303e'],
 ]);
 /** O chão escuro da faixa do Helios (só umas pedras apagadas). */
 const ESCURO = ladrilho(40, 24, [
@@ -86,13 +86,14 @@ const ESCURO = ladrilho(40, 24, [
 ]);
 /** A cerca de madeira no fundo de cada faixa (mourão e duas travessas). */
 const CERCA = ladrilho(16, 12, [
-  [0, 2, 16, 2, '#4a2e14'],
-  [0, 3, 16, 1, '#2e1c0c'],
-  [0, 7, 16, 2, '#4a2e14'],
-  [0, 8, 16, 1, '#2e1c0c'],
-  [1, 0, 3, 12, '#5a3a1a'],
-  [1, 0, 1, 12, '#7a5228'],
-  [3, 0, 1, 12, '#2e1c0c'],
+  [0, 0, 16, 12, '#181a2a'],
+  [0, 2, 16, 2, '#3a2a22'],
+  [0, 3, 16, 1, '#221812'],
+  [0, 7, 16, 2, '#3a2a22'],
+  [0, 8, 16, 1, '#221812'],
+  [1, 0, 3, 12, '#463428'],
+  [1, 0, 1, 12, '#6a6078'],
+  [3, 0, 1, 12, '#221812'],
 ]);
 
 /** O monte de palha na entrada da faixa (os bonecos saem de trás dele). */
@@ -598,17 +599,17 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs lg:text-sm">
             {!toque && 'A MURALHA DE PALHA - '}
             {jogo.derrubados}/{ENTRADAS.length}
           </p>
-          <span className="inline-flex shrink-0 items-center gap-2">
+          <span className="inline-flex shrink-0 items-center gap-2 sm:gap-3">
             {FAIXAS.map((h, k) => (
-              <span key={h} className="inline-flex items-center gap-0.5" aria-label={`Muro do ${h}: ${jogo.muros[k]}`}>
+              <span key={h} className="inline-flex items-center gap-0.5 sm:gap-1" aria-label={`Muro do ${h}: ${jogo.muros[k]}`}>
                 {Array.from({ length: MURO }, (_, m) => (
                   <i
                     key={m}
-                    className="block h-2.5 w-1.5"
+                    className="block h-2.5 w-1.5 sm:h-3.5 sm:w-2"
                     style={{
                       background: m < jogo.muros[k]! ? COR[h] : '#ffffff22',
                     }}
