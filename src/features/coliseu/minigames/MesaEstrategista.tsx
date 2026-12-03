@@ -226,8 +226,8 @@ function BotaoDeNovo({ onClick, rotulo }: { onClick: () => void; rotulo: string 
 
 export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [n, setN] = useState(2);
-  const [rodada, setRodada] = useState<Rodada>(() => ({ ...montarRodada(2), guarda: [null, null, null, null, null] }));
+  const [n, setN] = useState(0);
+  const [rodada, setRodada] = useState<Rodada>(() => montarRodada(0));
   const [hora, setHora] = useState(HORA_INICIO);
   const [plano, setPlano] = useState<Plano>(() => Array.from({ length: rodada.vagas }, () => null));
   const [cursor, setCursor] = useState(0);

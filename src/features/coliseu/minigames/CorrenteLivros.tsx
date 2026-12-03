@@ -91,10 +91,10 @@ const BRASAS = `url("data:image/svg+xml,${encodeURIComponent(
 
 /** O fogo de uma coluna: o corpo de brasas subindo, as línguas de fogo em camadas (vermelho, laranja,
  * amarelo e a ponta branca) e as fagulhas que escapam. */
-function FogoColuna({ col, alto, t }: { col: number; alto: number; t: number }) {
+function FogoColuna({ col, alto, t, cheio = false }: { col: number; alto: number; t: number; cheio?: boolean }) {
   const dentes = 12;
-  const esq = col === 0 ? 0 : px((col * LARGURA) / COLUNAS);
-  const dir = col === COLUNAS - 1 ? 100 : px(((col + 1) * LARGURA) / COLUNAS);
+  const esq = cheio || col === 0 ? 0 : px((col * LARGURA) / COLUNAS);
+  const dir = cheio || col === COLUNAS - 1 ? 100 : px(((col + 1) * LARGURA) / COLUNAS);
   const q = Math.floor(t * 12);
   const ruido = (k: number, s: number) => {
     const v = Math.sin(k * 12.9898 + s * 78.233 + col * 3.1) * 43758.5453;
@@ -143,7 +143,7 @@ function DicaDesenhada({ causa }: { causa: Causa }) {
   );
   const fogo = (left: string, width: string, height: string) => (
     <div className="absolute bottom-0" style={{ left, width, height }}>
-      <FogoColuna col={0} alto={100} t={0.4} />
+      <FogoColuna col={0} alto={100} t={0.4} cheio />
     </div>
   );
   const quadro = 'relative h-[min(40cqh,30cqw)] w-[min(56cqh,42cqw)] overflow-hidden bg-[#3a2416]';

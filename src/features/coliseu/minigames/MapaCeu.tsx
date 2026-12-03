@@ -417,7 +417,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                       <div className="h-[24cqh] w-[24cqh] rounded-sm border-2 border-[#f2c14e] bg-[#e8d6a8] p-[2cqh]">
                         <Cartao c={C} achadas={[]} />
                       </div>
-                      <Icone nome="lupa" className="w-[10cqh] min-w-8" />
+                      <Icone nome="lupa" className="w-[16cqh] min-w-12" />
                     </div>
                   ) : (
                     <div className="flex items-center gap-[3cqh]">
