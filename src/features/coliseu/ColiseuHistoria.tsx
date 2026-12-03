@@ -59,7 +59,8 @@ import type { Quem } from '@/game/acao/golpes';
 import { EscolhaRota } from './EscolhaRota';
 import { MinigameCanhoes, MinigameEstrelas } from './MinigamesOctavius';
 import { FugaSubura } from './minigames/FugaSubura';
-import { MinigameEnigmas, MinigameEspelhos, MinigameMapaCeu, MinigameSaltos } from './MinigamesHelios';
+import { MinigameEnigmas, MinigameMapaCeu, MinigameSaltos } from './MinigamesHelios';
+import { FeixeSol } from './minigames/FeixeSol';
 import { Luneta } from './minigames/Luneta';
 import { MinigameCorrida, MinigameForja, MinigameMemoria, MinigameTorre } from './MinigamesLudus';
 import { MuralhaPalha } from './minigames/MuralhaPalha';
@@ -957,7 +958,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'telescopio') return <Luneta lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'saltos') return <MinigameSaltos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} onFim={() => proxima()} />;
   if (cena.desafio === 'espelhos')
-    return <MinigameEspelhos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={() => proxima()} />;
+    return <FeixeSol lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} nivel={cena.nivel} titulo={cena.objetivo} onFim={() => proxima()} />;
   if (cena.desafio === 'mapa-ceu') return <MinigameMapaCeu lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'enigmas') return <MinigameEnigmas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'perseguicao') return <FugaSubura lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;

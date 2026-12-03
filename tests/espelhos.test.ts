@@ -1,30 +1,25 @@
-import { caminho, NIVEIS, type Celula } from '@/features/coliseu/MinigamesHelios';
+import { describe, expect, it } from 'vitest';
+import { FASES, girar, resolver, resolvido, tracar } from '@/game/historia/minigames/espelhos';
 
-const BARRA: Celula = '/';
-const CONTRA: Celula = '\\';
-
-/** Todas as combinações de espelhos (cada um / ou \) de um nível. */
-function combinacoes(grade: Celula[][]): Celula[][][] {
-  const espelhos: [number, number][] = [];
-  grade.forEach((l, y) =>
-    l.forEach((c, x) => {
-      if (c === BARRA || c === CONTRA) espelhos.push([x, y]);
-    }),
-  );
-  const todas: Celula[][][] = [];
-  for (let m = 0; m < 1 << espelhos.length; m++) {
-    const g = grade.map((l) => [...l]);
-    espelhos.forEach(([x, y], k) => {
-      g[y]![x] = m & (1 << k) ? BARRA : CONTRA;
-    });
-    todas.push(g);
+describe('Feixe de Sol', () => {
+  for (const n of [1, 2, 3]) {
+    for (const f of FASES[n]!) {
+      it(`${f.nome}: começa desarrumada e tem solução`, () => {
+        expect(resolvido(f.grade, f.fontes)).toBe(false);
+        const r = resolver(f);
+        expect(r.solucoes).toBeGreaterThan(0);
+        expect(r.minimo).toBeGreaterThanOrEqual(2);
+      });
+    }
   }
-  return todas;
-}
-
-describe('espelhos do Helios', () => {
-  it.each(NIVEIS.map((n, k) => [k, n] as const))('o nível %i tem solução e não começa resolvido', (_, n) => {
-    expect(caminho(n, n.grade).chegou).toBe(false);
-    expect(combinacoes(n.grade).some((g) => caminho(n, g).chegou)).toBe(true);
+  it('o cristal divide a luz em duas', () => {
+    const t = tracar(['..A', '...', 'p..'], [{ x: -1, y: 2, dir: 'd' }]);
+    // reto até a borda + para cima até o A? (o A está na coluna 2; o cristal manda para cima na coluna 0)
+    expect(t.segmentos.length).toBeGreaterThanOrEqual(3);
+  });
+  it('pedra bloqueia e girar troca / por \\', () => {
+    expect(tracar(['.#A'], [{ x: -1, y: 0, dir: 'd' }]).acesos.size).toBe(0);
+    expect(girar(['/'], 0, 0)).toEqual(['\\']);
+    expect(girar(['f'], 0, 0)).toEqual(['f']);
   });
 });

@@ -561,3 +561,10 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - A Bússola voa na frente e avisa o próximo ("↑ PULA!", "↓ POR BAIXO!", "↑ NO TOLDO!").
 - Teclado: ↑/espaço pula, ↓ desliza (no ar, desce rápido). Toque: dois botões grandes.
 - A 2ª fala do Octavius antes mudou (rascunho). Lógica em src/game/historia/minigames/perseguicao.ts.
+
+## Minigames, lote 4c: o Feixe de Sol (os espelhos)
+
+- Os espelhos do Helios (forja no Ludus, comporta do aqueduto, plateia no eclipse) agora mostram o feixe de luz desenhado, saindo do sol (ou das tochas do público, no eclipse).
+- Toque num espelho de bronze e ele gira. Pedras bloqueiam. Cristais dividem a luz em duas. Cada fase tem vários alvos (carvão, rodas da comporta, estrelas) e todos precisam acender.
+- 2 fases por cena, cada uma resolvível com 2 ou 3 giros. Em cima aparece "DÁ COM N" e, se você acertar no mínimo, "DO JEITO MAIS CURTO!". DESFAZER TUDO volta a fase.
+- Lógica em src/game/historia/minigames/espelhos.ts; tela em minigames/FeixeSol.tsx.
