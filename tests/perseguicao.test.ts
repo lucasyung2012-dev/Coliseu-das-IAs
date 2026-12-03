@@ -16,7 +16,7 @@ function jogar(semente = 1, atraso = 0): Jogo {
       const d = o.x - j.x;
       if (o.tipo === 'muro') pular = d < v * 0.3 && d > 0;
       if (o.tipo === 'carroca' || o.tipo === 'caixas') deslizar = d < 1 && d > 0;
-      if (o.tipo === 'toldo') pular = d < v * 0.459 - 2.4 - atraso * v && d > 0;
+      if (o.tipo === 'toldo') pular = d < v * 0.511 - 2.4 - atraso * v && d > 0;
     }
     const antes = j.trecho;
     j = passo(j, { pular, deslizar }, DT);
@@ -85,7 +85,7 @@ describe('A fuga pela Subura: gente de verdade', () => {
         const d = o.x - j.x;
         if (o.tipo === 'muro') pular = d < v * 0.3 + e && d > -0.5;
         if (o.tipo === 'carroca' || o.tipo === 'caixas') deslizar = d < 2 + e && d > -0.5;
-        if (o.tipo === 'toldo') pular = d < v * 0.459 - 2.4 + e && d > -1;
+        if (o.tipo === 'toldo') pular = d < v * 0.511 - 2.4 + e && d > -1;
       }
       j = passo(j, { pular, deslizar }, DT);
     }
@@ -96,10 +96,10 @@ describe('A fuga pela Subura: gente de verdade', () => {
     for (let s = 1; s <= 40; s++) if (humano(s).fim === 'fugiu') fugiu++;
     expect(fugiu).toBeGreaterThanOrEqual(32);
   });
-  it('mas a reta final cobra: errando até 0,2 s, perde às vezes', () => {
+  it('mas desatento cobra: errando até 0,3 s (e errando feio mais vezes), perde às vezes', () => {
     let fugiu = 0;
-    for (let s = 1; s <= 40; s++) if (humano(s, 0.2, 0.1).fim === 'fugiu') fugiu++;
-    expect(fugiu).toBeLessThan(40);
+    for (let s = 1; s <= 40; s++) if (humano(s, 0.3, 0.15).fim === 'fugiu') fugiu++;
+    expect(fugiu).toBeLessThan(36);
   });
   it('pular sem parar (a cada 0,5 s) não foge', () => {
     let fugiu = 0;

@@ -179,8 +179,8 @@ export function montarFase(v: Variante, semente = Math.floor(Math.random() * 1e9
         const x = mexe(p.a, 0.5);
         return { ...p, a: x, b: x };
       }
-      const d = mexe(0, 1.2);
-      return { ...p, a: p.a + d, b: p.b + d + mexe(0, 0.6) };
+      const d = mexe(0, 0);
+      return { ...p, a: p.a + d, b: p.b + d };
     });
     // o vigia nunca em cima de um nicho (para o nicho dele ficar antes ou depois, nunca embaixo)
     const vig = patrulhas.find((p) => p.vira);
