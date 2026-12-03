@@ -213,7 +213,7 @@ function Abertura({ ang, t, forte }: { ang: number; t: number; forte: number }) 
       const p = pt(a, r);
       const borda = k === 0 || k === n;
       const pisca = Math.floor(t * 3 - r / 14) % 3 === 0;
-      out.push(<rect key={`${r}-${k}`} x={p.x - 1} y={p.y} width={2} height={1} fill={borda ? '#ffe890' : '#ffd04a'} opacity={(borda ? 0.85 : pisca ? 0.55 : 0.3) * forte} />);
+      out.push(<rect key={`${r}-${k}`} x={p.x - 1} y={p.y} width={2} height={borda ? 2 : 1} fill={borda ? '#ffe890' : '#ffd04a'} opacity={(borda ? 0.9 : pisca ? 0.7 : 0.4) * forte} />);
     }
   }
   // os dois postes da porta, com tocha
@@ -421,8 +421,6 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
                   </g>
                 );
               })()}
-              {/* a abertura da paliçada: um leque de luz no chão até a arquibancada (quem está nele, com escudo, acerta o meio) */}
-              <Abertura ang={j.abertura} t={j.t} forte={virou ? 1 : 0.75} />
               {/* a paliçada e o grande espelho do meio */}
               {estacas.map((t, k) => {
                 const x = CENTRO.x + Math.cos(t) * PALICADA;
@@ -488,6 +486,9 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
               {/* a escuridão do eclipse (menos onde está a luz) */}
               <rect x={-400} y={-200} width={1120} height={600} fill="#06040e" opacity={venceu ? 0 : escuro} />
               {venceu && <rect x={-400} y={-200} width={1120} height={600} fill="#ffe890" opacity={0.25} />}
+              {/* a abertura da paliçada (por cima do escuro): um leque de luz no chão até a arquibancada; quem
+                  está nele, com escudo, acerta o meio */}
+              {!venceu && <Abertura ang={j.abertura} t={j.t} forte={virou ? 1 : 0.8} />}
               {/* a luz brilha por cima da escuridão */}
               {!venceu &&
                 j.corrente.map((id) => {
@@ -520,10 +521,10 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
 
 /** A dica do toque errado: o anel de luz de quem está com ela; dentro dele, um espelho (sim); fora, ou sem espelho (não). */
 function DicaAlcance() {
-  const de: Pessoa = { id: 1, fila: 0, ang: 0, x: 20, y: 38, coisa: 'bandeja', cor: 1 };
-  const sim: Pessoa = { id: 2, fila: 0, ang: 0, x: 46, y: 38, coisa: 'panela', cor: 3 };
-  const pao: Pessoa = { id: 3, fila: 0, ang: 0, x: 70, y: 30, coisa: 'pao', cor: 4 };
-  const longe: Pessoa = { id: 4, fila: 0, ang: 0, x: 96, y: 38, coisa: 'escudo', cor: 2 };
+  const de: Pessoa = { id: 1, fila: 0, ang: 0, x: 58, y: 38, coisa: 'bandeja', cor: 1 };
+  const sim: Pessoa = { id: 2, fila: 0, ang: 0, x: 84, y: 38, coisa: 'panela', cor: 3 };
+  const pao: Pessoa = { id: 3, fila: 0, ang: 0, x: 32, y: 38, coisa: 'galinha', cor: 4 };
+  const longe: Pessoa = { id: 4, fila: 0, ang: 0, x: 118, y: 38, coisa: 'escudo', cor: 2 };
   const nao = (x: number, y: number) => (
     <g>
       {[-3, -2, -1, 0, 1, 2, 3].map((k) => (
@@ -535,16 +536,16 @@ function DicaAlcance() {
     </g>
   );
   return (
-    <svg viewBox="0 0 112 52" className="block h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
-      <rect width={112} height={52} fill="#1a1424" />
-      <rect y={40} width={112} height={12} fill="#c8a870" />
-      <AnelChao x={20} y={36} r={40} cor="#ffe08a" n={40} />
-      <LinhaLuz de={{ x: 20, y: 22 }} ate={{ x: 46, y: 22 }} />
+    <svg viewBox="0 0 128 52" className="block h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+      <rect width={128} height={52} fill="#1a1424" />
+      <rect y={40} width={128} height={12} fill="#c8a870" />
+      <AnelChao x={58} y={34} r={44} cor="#ffe08a" n={44} />
+      <LinhaLuz de={{ x: 58, y: 22 }} ate={{ x: 84, y: 22 }} />
       {[de, sim, pao, longe].map((p) => (
         <PessoaPx key={p.id} p={p} naCorrente={p.id <= 2} distraida={false} baixada={false} festa={false} aceso={p.id <= 2} />
       ))}
-      {nao(70, 8)}
-      {nao(96, 16)}
+      {nao(32, 12)}
+      {nao(118, 12)}
     </svg>
   );
 }

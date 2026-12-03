@@ -195,7 +195,7 @@ function Escuridao({ camX, camY, visL, visA, lado, luzes, vistos }: { camX: numb
 const GASTO: Record<Gasto, string> = {
   ratos: 'As penas falsas gastaram o óleo.',
   ronda: 'A lanterna da ronda gastou o óleo.',
-  mordida: 'O rato mordeu demais. Não pare.',
+  mordida: 'Com a luz fraca, o rato vem morder.',
   tempo: 'Demorou demais. Siga as penas sem parar.',
 };
 function DicaGasto({ g, tam }: { g: Gasto; tam: number }) {
@@ -253,9 +253,15 @@ function CartaoRonda({ rato, tam }: { rato: boolean; tam: number }) {
         <Retrato quem="guarda" espelhar />
       </span>
       {rato && (
-        <span className="absolute block" style={{ left: '4%', top: '64%', width: tam * 0.55 }}>
-          <Rato />
-        </span>
+        <>
+          {/* o rato vem quando a lamparina enfraquece (a lanterna apagada ao lado dele) */}
+          <span className="absolute block" style={{ left: '4%', top: '64%', width: tam * 0.55 }}>
+            <Rato />
+          </span>
+          <span className="absolute block opacity-60 grayscale" style={{ left: '0%', top: '30%', width: tam * 0.3 }}>
+            <Icone nome="lanterna" className="w-full" />
+          </span>
+        </>
       )}
     </span>
   );
@@ -588,8 +594,10 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
               </span>
             ))}
 
-            {/* os olhos dos ratos, lá no fundo de cada beco */}
+            {/* os olhos dos ratos, lá no fundo de cada beco (só dos becos já descobertos: antes, os
+                olhos entregavam qual túnel é beco sem precisar ler a pena) */}
             {a.fundoDoRamo.map((f, r) => {
+              if (!jogo.descobertos.includes(r)) return null;
               let fundo: [number, number] | null = null;
               for (const [k, [rr, d]] of a.ramoDe) if (rr === r && d === f) fundo = k.split(',').map(Number) as [number, number];
               if (!fundo) return null;

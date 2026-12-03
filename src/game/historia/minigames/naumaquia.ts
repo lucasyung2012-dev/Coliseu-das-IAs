@@ -19,6 +19,8 @@ export interface Barco {
   tam: number;
   /** quando ele começa a afundar (cada vez fica AFUNDADO segundos no fundo) */
   afunda: number[];
+  /** o barco da bandeira do anel: pise nele para tomar o anel (e poder pular para o próximo) */
+  bandeira: boolean;
 }
 export interface Anel {
   raio: number;
@@ -31,10 +33,12 @@ export interface Anel {
 
 export const RAIO_BEIRA = 9.3;
 export const RAIO_CENTRO = 1.4;
-export const RAIOS = [7.6, 6.0, 4.4, 2.9];
-export const N_ANEIS = 4;
+export const RAIOS = [8.0, 6.7, 5.4, 4.1, 2.85];
+export const N_ANEIS = 5;
+/** chances (cair na água custa uma; você volta para o último anel alcançado) */
+export const VIDAS = 3;
 
-export const VEL_ANDAR = 2.6; // unidades por segundo
+export const VEL_ANDAR = 3.2; // unidades por segundo
 export const PULO_DURA = 0.5;
 /** quanto tempo o barco fica afundado, e quanto tempo antes ele avisa (borbulha) */
 export const AFUNDADO = 2.4;
@@ -55,21 +59,26 @@ export function sortearAneis(semente: number): Anel[] {
   const rnd = sorteio(semente);
   const entre = (a: number, b: number) => a + rnd() * (b - a);
   const lado = rnd() < 0.5 ? 1 : -1;
+  // de fora para dentro: barcos menores, anéis mais rápidos, afundando mais vezes
   const formas = [
-    { n: rnd() < 0.5 ? 4 : 3, tam: [30, 42], vel: [10, 16], afunda: [16, 26] },
-    { n: 3, tam: [32, 44], vel: [18, 27], afunda: [10, 18] },
-    { n: 3, tam: [40, 52], vel: [22, 32], afunda: [9, 16] },
-    { n: rnd() < 0.5 ? 3 : 2, tam: [50, 64], vel: [28, 40], afunda: [8, 14] },
+    { n: 4, tam: [28, 36], vel: [10, 15], afunda: [18, 28] },
+    { n: 3, tam: [28, 36], vel: [17, 24], afunda: [12, 20] },
+    { n: 3, tam: [30, 38], vel: [26, 34], afunda: [9, 15] },
+    { n: rnd() < 0.5 ? 3 : 2, tam: [34, 44], vel: [34, 44], afunda: [7, 12] },
+    { n: 2, tam: [44, 54], vel: [42, 54], afunda: [6, 10] },
   ];
   return formas.map((f, k) => {
     const passo = 360 / f.n;
     const giro = rnd() * 360;
+    const comBandeira = Math.floor(rnd() * f.n);
     const barcos: Barco[] = Array.from({ length: f.n }, (_, i) => {
-      const tam = entre(f.tam[0]!, f.tam[1]!);
+      // o barco da bandeira é maior e afunda menos (é o ponto de controle do anel)
+      const tam = entre(f.tam[0]!, f.tam[1]!) * (i === comBandeira ? 1 : 1);
       const folga = passo - tam - 14; // sempre sobra água entre dois barcos
       const afunda: number[] = [];
-      for (let s = entre(4, 12) + k; s < 400; s += entre(f.afunda[0]!, f.afunda[1]!)) afunda.push(s);
-      return { a0: norm(giro + i * passo + rnd() * Math.max(0, folga)), tam, afunda };
+      const vezes = i === comBandeira ? 2 : 1;
+      for (let s = entre(4, 12) + k; s < 400; s += entre(f.afunda[0]!, f.afunda[1]!) * vezes) afunda.push(s);
+      return { a0: norm(giro + i * passo + rnd() * Math.max(0, folga)), tam, afunda, bandeira: i === comBandeira };
     });
     return {
       raio: RAIOS[k]!,
@@ -78,6 +87,17 @@ export function sortearAneis(semente: number): Anel[] {
       barcos,
     };
   });
+}
+
+/** O barco do campeão gira devagar (vai e volta); só dá para subir pela prancha (este ângulo, mais ou menos PRANCHA graus). */
+export const PRANCHA = 20;
+export function anguloPrancha(t: number): number {
+  return norm(200 + Math.sin(t * 0.35) * 160 + t * 9);
+}
+/** A prancha está na sua frente (no ângulo a)? */
+export function naPrancha(a: number, t: number, folga = 0): boolean {
+  const d = norm(a - anguloPrancha(t));
+  return Math.min(d, 360 - d) <= PRANCHA - folga;
 }
 
 /** Quanto o anel já girou até o tempo t (graus). */
@@ -113,7 +133,7 @@ export function barcoEm(anel: Anel, a: number, t: number, margem = 3): { i: numb
   return null;
 }
 
-export type Aviso = 'caiu' | 'pulou' | 'anel' | 'chegou' | 'afundou';
+export type Aviso = 'caiu' | 'pulou' | 'anel' | 'chegou' | 'afundou' | 'trancado';
 
 export interface Jogo {
   t: number;
@@ -125,7 +145,7 @@ export interface Jogo {
   barco: { i: number; dentro: number } | null;
   pulo: { de: number; para: number; t0: number; angulo: number } | null;
   vidas: number;
-  /** o anel mais de dentro já alcançado (para o aviso) */
+  /** o anel mais de dentro já tomado (pisou no barco da bandeira): é o ponto de controle */
   melhor: number;
   imuneAte: number;
   avisos: { tipo: Aviso; t: number }[];
@@ -133,7 +153,7 @@ export interface Jogo {
 }
 
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
-  return { t: 0, aneis: sortearAneis(semente), anel: -1, angulo: 90, barco: null, pulo: null, vidas: 3, melhor: -1, imuneAte: 0, avisos: [], fim: null };
+  return { t: 0, aneis: sortearAneis(semente), anel: -1, angulo: 90, barco: null, pulo: null, vidas: VIDAS, melhor: -1, imuneAte: 0, avisos: [], fim: null };
 }
 
 export const raioDoAnel = (j: Jogo, k: number) => (k < 0 ? RAIO_BEIRA : k >= j.aneis.length ? RAIO_CENTRO : j.aneis[k]!.raio);
@@ -161,6 +181,11 @@ export function barcoDoHeroi(j: Jogo): Barco | null {
   return j.aneis[j.anel]!.barcos[j.barco.i]!;
 }
 
+/** Pode pular para dentro? Da beira sempre; de um anel, só depois de tomar a bandeira dele. */
+export const podeEntrar = (j: Jogo) => j.anel < 0 || j.melhor >= j.anel;
+/** O anel para onde você vai precisa da bandeira (ainda não foi tomado)? */
+export const precisaBandeira = (j: Jogo, para: number) => para === j.melhor + 1 && para < j.aneis.length;
+
 export interface Entrada {
   andar: number; // -1 esquerda, 1 direita (na tela)
   dentro: boolean; // pular para dentro
@@ -182,6 +207,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
         j.angulo = a;
         j.barco = null;
       } else if (para >= j.aneis.length) {
+        // bateu no casco do campeão, fora da prancha: água!
+        if (!naPrancha(a, j.t)) return caiu(j, a);
         j.anel = para;
         j.fim = 'chegou';
         avisar('chegou');
@@ -191,7 +218,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
         if (!b) return caiu(j, a);
         j.anel = para;
         j.barco = b;
-        if (para > j.melhor) {
+        if (para === j.melhor + 1 && j.aneis[para]!.barcos[b.i]!.bandeira) {
           j.melhor = para;
           avisar('anel');
         }
@@ -215,7 +242,12 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     else if (j.barco && meu) j.barco = { ...j.barco, dentro: Math.max(2, Math.min(meu.tam - 2, j.barco.dentro + graus)) };
   }
 
-  if (ent.dentro && j.anel < j.aneis.length) {
+  const nadando = j.t < j.imuneAte;
+  if (nadando) return j;
+  if (ent.dentro && j.anel < j.aneis.length && !podeEntrar(j)) {
+    // sem a bandeira deste anel, não dá para ir mais para dentro
+    if (!j.avisos.some((a) => a.tipo === 'trancado' && j.t - a.t < 0.6)) avisar('trancado');
+  } else if (ent.dentro && j.anel < j.aneis.length) {
     j.pulo = { de: j.anel, para: j.anel + 1, t0: j.t, angulo: anguloDoHeroi(j) };
     avisar('pulou');
   } else if (ent.fora && j.anel >= 0) {
@@ -225,16 +257,42 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   return j;
 }
 
+/** Depois da água, quanto tempo você fica nadando de volta (sem poder pular). */
+export const NADANDO = 1.1;
+
 function caiu(j: Jogo, angulo: number): Jogo {
   j.avisos = [...j.avisos, { tipo: 'caiu', t: j.t }];
   j.vidas--;
-  // a água leva de volta para a beira, no mesmo lugar
+  j.pulo = null;
+  j.imuneAte = j.t + NADANDO;
+  if (j.vidas <= 0) {
+    j.fim = 'perdeu';
+    return j;
+  }
+  // o ponto de controle: você volta para o anel mais de dentro que já alcançou, num barco firme
+  // (o mais perto de onde caiu); se ainda não alcançou nenhum, para a beira
+  const k = j.melhor;
+  const anel = k >= 0 ? j.aneis[k] : undefined;
+  if (anel) {
+    const firmes = anel.barcos
+      .map((b, i) => ({ b, i }))
+      .filter(({ b }) => {
+        for (let s = 0; s < NADANDO + 2.5; s += 0.1) if (estadoDoBarco(b, j.t + s) !== 'boia') return false;
+        return true;
+      });
+    const meio = (b: Barco) => norm(anguloDoBarco(anel, b, j.t) + b.tam / 2);
+    const dist = (b: Barco) => Math.min(norm(meio(b) - angulo), norm(angulo - meio(b)));
+    // de preferência o barco da bandeira (o ponto de controle), senão o mais perto
+    const melhor = firmes.sort((x, y) => Number(y.b.bandeira) - Number(x.b.bandeira) || dist(x.b) - dist(y.b))[0];
+    if (melhor) {
+      j.anel = k;
+      j.barco = { i: melhor.i, dentro: melhor.b.tam / 2 };
+      return j;
+    }
+  }
   j.angulo = angulo;
   j.anel = -1;
   j.barco = null;
-  j.pulo = null;
-  j.imuneAte = j.t + 1;
-  if (j.vidas <= 0) j.fim = 'perdeu';
   return j;
 }
 
@@ -259,11 +317,15 @@ export function marcaAcesa(j: Jogo): boolean {
  * Só para os testes e os robôs: a tela NÃO mostra isso.
  */
 export function pousaria(j: Jogo, para = j.anel + 1, folga = 4, aguenta = 1.4): boolean {
-  if (para >= j.aneis.length || para < 0) return true;
+  if (para > j.anel && !podeEntrar(j)) return false;
+  if (para >= j.aneis.length) return naPrancha(anguloDoHeroi(j), j.t + PULO_DURA, folga);
+  if (para < 0) return true;
   const t = j.t + PULO_DURA;
   const b = barcoEm(j.aneis[para]!, anguloDoHeroi(j), t, folga);
   if (!b) return false;
   const barco = j.aneis[para]!.barcos[b.i]!;
+  // para dentro, num anel ainda não tomado, só vale cair no barco da bandeira
+  if (para > j.anel && precisaBandeira(j, para) && !barco.bandeira) return false;
   for (let s = 0; s < aguenta; s += 0.1) if (estadoDoBarco(barco, t + s) !== 'boia') return false;
   return true;
 }

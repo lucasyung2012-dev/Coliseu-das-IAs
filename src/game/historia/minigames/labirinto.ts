@@ -111,8 +111,11 @@ export const FALSAS_DO_ANDAR: Record<1 | 2 | 3, TipoPena[]> = {
 /** A falsa nova de cada andar (a que o cartão do começo mostra). */
 export const FALSA_NOVA: Record<1 | 2 | 3, TipoPena> = { 1: 'vermelha', 2: 'dois-riscos', 3: 'virada' };
 
-const TAMANHO: Record<1 | 2 | 3, [number, number]> = { 1: [7, 5], 2: [8, 6], 3: [9, 6] };
-const ENCRUZILHADAS: Record<1 | 2 | 3, [number, number]> = { 1: [3, 5], 2: [4, 7], 3: [5, 8] };
+const TAMANHO: Record<1 | 2 | 3, [number, number]> = { 1: [8, 5], 2: [8, 6], 3: [9, 6] };
+const ENCRUZILHADAS: Record<1 | 2 | 3, [number, number]> = { 1: [4, 6], 2: [4, 7], 3: [5, 8] };
+/** (rodada 5) a luz da patrulha saiu do 3º andar (com a ronda e o rato, ficava espera demais): o
+ *  código fica para um andar futuro. */
+const LUZ_DESDE = 4;
 
 /** Monta um andar. Tenta sementes seguidas até o caminho ter o número certo de encruzilhadas. */
 export function montarAndar(numero: 1 | 2 | 3, semente: number): Andar {
@@ -250,7 +253,7 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
     const quantas = 1;
     let ultimo = -99;
     for (const [, , i] of cruzes) {
-      if (rondas.length >= quantas || i - ultimo < 12) continue;
+      if (rondas.length >= quantas || i - ultimo < 16) continue;
       rondas.push({ i0: Math.max(3, i - 4), i1: Math.min(caminho.length - 3, i + 4), vel: 1.5 + r() * 0.5 + numero * 0.1, fase: r() * 10 });
       ultimo = i;
     }
@@ -258,12 +261,12 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
   }
 
   // O óleo: o caminho certo mais uma folga de uns dois erros (e o tempo de esperar as rondas).
-  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.6 + 9 + rondas.length * 5 + (numero === 3 ? 14 : 0));
+  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.5 + 7 + rondas.length * 5);
 
   // A luz da patrulha (3º andar): varre uma encruzilhada fora das rondas.
   const luzes: LuzPatrulha[] = [];
-  if (numero > 2) {
-    const naRonda = (i: number) => rondas.some((rd) => i >= rd.i0 - 2 && i <= rd.i1 + 2);
+  if (LUZ_DESDE <= numero) {
+    const naRonda = (i: number) => rondas.some((rd) => i >= rd.i0 - 7 && i <= rd.i1 + 7);
     const cruz = caminho.map((c, i) => [c, i] as const).filter(([[x, y], i]) => i > 4 && i < caminho.length - 4 && grau(x, y) >= 3 && !naRonda(i));
     const quantas = 1;
     for (let q = 0; q < quantas && cruz.length; q++) {
@@ -320,10 +323,10 @@ export const VELOCIDADE_RATO = 2.35;
 export type Aviso = 'ratos' | 'visto' | 'mordida' | 'tocha' | 'saida' | 'apagou';
 /** o que gastou o óleo (para a derrota dizer o que deu errado) */
 export type Gasto = 'ratos' | 'ronda' | 'mordida' | 'tempo';
-export const CUSTO_RATOS = 22;
+export const CUSTO_RATOS = 36;
 export const CUSTO_RONDA = 20;
 export const CUSTO_MORDIDA = 16;
-export const OLEO_TOCHA = 35;
+export const OLEO_TOCHA = 30;
 /** abaixo deste óleo (a luz fraca), o rato do 3º andar perde o medo e vem morder */
 export const OLEO_RATO = 40;
 
@@ -378,7 +381,7 @@ export function posicaoDaRonda(rd: Ronda, t: number): { i: number; dir: 1 | -1 }
 export function ladrilhosDaRonda(a: Andar, rd: Ronda, t: number): [number, number][] {
   const { i, dir } = posicaoDaRonda(rd, t);
   const out: [number, number][] = [];
-  for (let k = Math.round(i - (dir > 0 ? 0.6 : 2.4)); k <= Math.round(i + (dir > 0 ? 2.4 : 0.6)); k++) if (a.caminho[k]) out.push(a.caminho[k]!);
+  for (let k = Math.round(i - (dir > 0 ? 0.2 : 2.4)); k <= Math.round(i + (dir > 0 ? 2.4 : 0.2)); k++) if (a.caminho[k]) out.push(a.caminho[k]!);
   return out;
 }
 

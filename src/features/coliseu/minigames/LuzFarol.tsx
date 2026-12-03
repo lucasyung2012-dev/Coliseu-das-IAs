@@ -6,13 +6,14 @@ import {
   MEIO_FACHO,
   TRECHOS,
   VIDAS,
-  anguloEm,
   avisando,
   iluminado,
   naSombra,
   novoJogo,
   passo,
+  procurando,
   recomecarTrecho,
+  segmentoEm,
   type Jogo,
   type Obstaculo,
   type Trecho,
@@ -20,10 +21,9 @@ import {
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
-import { gradeGladiador } from '@/ui/pixel/sprites';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
-import { DerrotaTreino, SpriteG, VitoriaTreino, paletaDe } from './PixelTreino';
+import { DerrotaTreino, SpriteG, VitoriaTreino } from './PixelTreino';
 import { useTamanho } from './MeioMuralha';
 
 /**
@@ -34,9 +34,27 @@ import { useTamanho } from './MeioMuralha';
  */
 
 const CEL = 2.5;
-const PAL_OCT = paletaDe('chatgpt');
-const G_OCT = gradeGladiador('chatgpt');
 const ALT_OCT = 13;
+/** O Octavius visto DE CIMA (o mapa é de cima): capacete com a crista, ombreiras, o tridente do lado. */
+const OCT_CIMA = [
+  '.....KKKK..P.P',
+  '....KhTThK.PPP',
+  '...KhhTThhK.p.',
+  '...KhhTThhK.p.',
+  '..KKKhTThKKKp.',
+  '.KaaaKKKKaaaKp',
+  '.KaTaaaaaaTaKp',
+  '.KaaaaaaaaaaKp',
+  '..KaaawwaaaK.p',
+  '...KKK..KKK..p',
+];
+const PE_A = ['...FF.....FF..', '...FF.........'];
+const PE_B = ['...FF.....FF..', '..........FF..'];
+const PAL_CIMA = { K: '#141824', h: '#d8dce8', T: '#4ef0dc', a: '#a8b0c0', w: '#2ab8a8', p: '#8a6a3a', P: '#c8ccd8', F: '#3a2a1a' };
+function OctCima({ x, y, passo, pulo }: { x: number; y: number; passo: number; pulo: number }) {
+  const grade = [...OCT_CIMA, ...(passo % 2 ? PE_B : PE_A)];
+  return <SpriteG grade={grade} paleta={PAL_CIMA} x={x - 7} y={y - 9 - pulo} escala={1} />;
+}
 
 function ObstaculoPx({ o }: { o: Obstaculo }) {
   const { x, y, w, h } = o;
@@ -139,9 +157,12 @@ function CaisFixo({ tr, x0, x1, y0, y1 }: { tr: Trecho; x0: number; x1: number; 
   );
 }
 
-function Facho({ tr, t, x0, x1, y0, y1 }: { tr: Trecho; t: number; x0: number; x1: number; y0: number; y1: number }) {
+/** O facho em quadradinhos: no cais, aceso (mais forte nas beiradas, apagado nas sombras); no mar, pontilhado.
+ *  Procurando (o vigia desconfiou), a luz fica laranja. */
+function Facho({ tr, ang, alerta, x0, x1, y0, y1 }: { tr: Trecho; ang: number; alerta: boolean; x0: number; x1: number; y0: number; y1: number }) {
   const cel: ReactNode[] = [];
-  const base = anguloEm(tr, t);
+  const base = ang;
+  const cor = alerta ? '#ffb070' : '#fff0b0';
   const xi = Math.floor(x0 / CEL) * CEL;
   const yi = Math.floor(y0 / CEL) * CEL;
   for (let x = xi; x < x1; x += CEL)
@@ -150,16 +171,23 @@ function Facho({ tr, t, x0, x1, y0, y1 }: { tr: Trecho; t: number; x0: number; x
       const cy = y + CEL / 2;
       if (Math.hypot(cx - tr.farol.x, cy - tr.farol.y) < 7) continue;
       const a = (Math.atan2(cy - tr.farol.y, cx - tr.farol.x) * 180) / Math.PI;
-      let dentro = false;
-      for (let k = 0; k < tr.bracos && !dentro; k++) {
+      let dmin = 999;
+      for (let k = 0; k < tr.bracos; k++) {
         let d = (((a - base - (k * 360) / tr.bracos) % 360) + 360) % 360;
         if (d > 180) d = 360 - d;
-        dentro = d <= MEIO_FACHO;
+        dmin = Math.min(dmin, d);
       }
-      if (!dentro) continue;
+      if (dmin > MEIO_FACHO) continue;
       const sobreCais = cy >= CAIS[0] && cy < CAIS[1];
       if (sobreCais && naSombra(tr, cx, cy)) continue;
-      cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill="#fff0b0" opacity={sobreCais ? 0.42 : 0.22} />);
+      const beira = dmin > MEIO_FACHO - 2.5;
+      const ix = Math.round(x / CEL);
+      const iy = Math.round(y / CEL);
+      // no mar, só um quadradinho sim, outro não (e a beirada inteira): nada de bloco liso
+      if (!sobreCais && !beira && (ix + iy) % 2) continue;
+      const dist = Math.hypot(cx - tr.farol.x, cy - tr.farol.y);
+      const forca = dist < 40 ? 1 : dist < 90 ? 0.8 : 0.62;
+      cel.push(<rect key={`${x}-${y}`} x={x} y={y} width={CEL} height={CEL} fill={beira ? '#fff8d8' : cor} opacity={(sobreCais ? (beira ? 0.55 : 0.4) : beira ? 0.4 : 0.3) * forca} />);
     }
   return <g>{cel}</g>;
 }
@@ -274,7 +302,8 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
   const fixo = useMemo(() => <CaisFixo tr={tr} x0={vx - 2} x1={vx + vbW + 2} y0={vy - 2} y1={vy + vbH + 2} />, [tr, vx, vbW, vy, vbH]);
   const pisca = avisando(tr, j.tTrecho);
   const visto = j.vistoEm !== null;
-  const aceso = iluminado(tr, j.tTrecho, j.x, j.y);
+  const aceso = iluminado(tr, j.ang, j.x, j.y);
+  const alerta = procurando(tr, j.tTrecho) || tr.programa[segmentoEm(tr, j.tTrecho).k]!.vel === 0;
   const sombra = naSombra(tr, j.x, j.y);
   const passoAnim = j.andando ? Math.abs(Math.sin(j.t * 14)) * 0.8 : 0;
   const trechoNovo = j.tTrecho < 1.3 && etapa === 'jogo';
@@ -326,24 +355,24 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
               {Array.from({ length: 16 }, (_, k) => (
                 <rect key={k} x={vx + ((k * 29 + j.t * 3) % vbW)} y={vy + 3 + ((k * 7) % Math.max(4, CAIS[0] - vy - 6))} width={3} height={0.6} fill="#2a4a7a" />
               ))}
-              <Facho tr={tr} t={j.tTrecho} x0={vx} x1={vx + vbW} y0={vy} y1={vy + vbH} />
+              <Facho tr={tr} ang={j.ang} alerta={alerta} x0={vx} x1={vx + vbW} y0={vy} y1={vy + vbH} />
               <FarolPx x={tr.farol.x} y={tr.farol.y} pisca={pisca} t={j.t} />
-              {/* o Octavius (de cima, em pé) */}
+              {/* o Octavius (visto de cima, como o cais) */}
               <g opacity={visto && Math.floor(j.t * 8) % 2 ? 0.4 : 1}>
-                <rect x={j.x - 2.4} y={j.y + 0.6} width={4.8} height={1.2} fill="#000000" opacity={0.45} />
-                <SpriteG grade={G_OCT} paleta={PAL_OCT} x={j.x - (ALT_OCT * 46) / 52 / 2} y={j.y + 1.2 - ALT_OCT - passoAnim - (etapa === 'venceu' ? Math.abs(Math.sin(j.t * 7)) * 3 : 0)} escala={ALT_OCT / 52} />
+                <rect x={j.x - 5} y={j.y + 1.6} width={10} height={1.2} fill="#000000" opacity={0.4} />
+                <OctCima x={j.x} y={j.y + 2} passo={j.andando ? Math.floor(j.t * 8) : 0} pulo={passoAnim * 0.5 + (etapa === 'venceu' ? Math.abs(Math.sin(j.t * 7)) * 3 : 0)} />
               </g>
               {/* a desconfiança do vigia: um olho que vai enchendo */}
               {j.susp > 0.02 && !visto && (
                 <g>
-                  <rect x={j.x - 4} y={j.y - ALT_OCT - 3.4} width={8} height={1.6} fill="#000000" opacity={0.75} />
-                  <rect x={j.x - 4} y={j.y - ALT_OCT - 3.4} width={8 * Math.min(1, j.susp)} height={1.6} fill={j.susp > 0.6 ? '#ff5a4a' : '#ffd23a'} />
+                  <rect x={j.x - 4} y={j.y - 10.5} width={8} height={1.6} fill="#000000" opacity={0.75} />
+                  <rect x={j.x - 4} y={j.y - 10.5} width={8 * Math.min(1, j.susp)} height={1.6} fill={j.susp > 0.6 ? '#ff5a4a' : '#ffd23a'} />
                 </g>
               )}
               {aceso && !visto && !sombra && (
                 <g fill="#ffffff">
-                  <rect x={j.x - 1.6} y={j.y - ALT_OCT - 6.6} width={3.2} height={2.2} />
-                  <rect x={j.x - 0.6} y={j.y - ALT_OCT - 6.1} width={1.2} height={1.2} fill="#000000" />
+                  <rect x={j.x - 1.6} y={j.y - 13.7} width={3.2} height={2.2} />
+                  <rect x={j.x - 0.6} y={j.y - 13.2} width={1.2} height={1.2} fill="#000000" />
                 </g>
               )}
             </svg>
@@ -358,7 +387,7 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo="O FAROL TE VIU"
-                linha="LÂMPADA PISCANDO? CORRA PARA UMA SOMBRA."
+                linha={j.motivo === 'andando' ? 'O FACHO VEM? PARE: ESTÁTUA ATÉ ELE PASSAR.' : j.motivo === 'parado' ? 'PARADO NA LUZ MUITO TEMPO? PROCURE UMA SOMBRA.' : 'LÂMPADA PISCANDO? CORRA PARA UMA SOMBRA.'}
                 desenho={<DicaFarol />}
                 onDeNovo={() => {
                   const nj = recomecarTrecho(jogoRef.current);
@@ -389,7 +418,9 @@ function DicaFarol() {
       ))}
       <rect x={20} y={14} width={20} height={14} fill="#000000" opacity={0.42} />
       <ObstaculoPx o={{ x: 20, y: 10, w: 10, h: 8, tipo: 'caixote' }} />
-      <SpriteG grade={G_OCT} paleta={PAL_OCT} x={27} y={16} escala={11 / 52} />
+      <g transform="translate(31 19) scale(0.7)">
+        <OctCima x={0} y={0} passo={0} pulo={0} />
+      </g>
       <FarolPx x={6} y={4} pisca t={0} />
     </svg>
   );

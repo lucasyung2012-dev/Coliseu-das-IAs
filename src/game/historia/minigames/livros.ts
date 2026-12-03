@@ -7,11 +7,15 @@
  *  - TOMO (grande) pesa: ele sobe devagar. LIVRO DOURADO: os 3 precisam ser salvos, e um deles
  *    sempre fica no alto da coluna que queima mais rápido (ir buscar custa os de baixo).
  *  - Livro tremendo: o fogo está chegando nele.
- *  - BRASAS: um ponto pisca antes e a brasa cai ali. Ela mira o livro que você está indo buscar
- *    (ou o mais ameaçado). Estar ali na hora queima: perde um coração e o livro que levava cai.
- * Ganha quem salvar os 3 dourados e pelo menos META livros antes do fogo chegar no alto.
+ *  - BRASAS: um ponto pisca antes e a brasa cai ali, e fica queimando um instante. Quase sempre
+ *    mira o livro que você está indo buscar (às vezes o mais ameaçado). Estar ali queima: perde um
+ *    coração e o livro que levava cai.
+ *  - TRÊS FASES (03/12): 1) só o fogo, para aprender as colunas; 2) começam as brasas; 3) o fogo
+ *    sobe 30% mais rápido e as brasas vêm mais seguidas.
+ * Ganha quem salvar os 3 dourados e pelo menos META livros (aí a Lívia fecha o alçapão).
  * (Round 2) Cada tentativa tem outra estante (livros, dourados, ritmo do fogo e brasas sorteados);
- * só valem estantes em que pegar sempre o de baixo PERDE e o jogador atento ganha.
+ * só valem estantes em que pegar sempre o de baixo PERDE, ignorar a brasa PERDE, e o jogador atento
+ * e duas pessoas "de verdade" (reação de 0,6 s, contas erradas) ganham.
  */
 
 export type TipoLivro = 'normal' | 'tomo' | 'ouro';
@@ -28,15 +32,15 @@ export const COLUNAS = 3;
 export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
 export const VEL = 3.5;
 export const VEL_TOMO = 2.2;
-export const POR_PRATELEIRA = 12; // segundos para o fogo subir uma prateleira (no ritmo 1)
+export const POR_PRATELEIRA = 14; // segundos para o fogo subir uma prateleira (no ritmo 1)
 export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6;
 export const RAIO_BRASA = 0.75;
 export const QUEIMA_BRASA = 1.1; // depois de cair, a brasa fica queimando ali esse tempo
 export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma)
 /** As três fases: 1) só o fogo (aprende as colunas); 2) começam as brasas; 3) o fogo aperta e as brasas vêm mais. */
-export const FASE2 = 15;
-export const FASE3 = 30;
+export const FASE2 = 16;
+export const FASE3 = 34;
 export const ACELERA = 1.3; // na fase 3 o fogo sobe 30% mais rápido
 export const fase = (t: number) => (t < FASE2 ? 1 : t < FASE3 ? 2 : 3);
 /** Quanto o fogo já subiu (em segundos de "ritmo 1"), contando a aceleração da fase 3. */
@@ -318,7 +322,7 @@ export const inicio = (estante: Estante): Jogo => ({
 
 /** Uma estante nova. Só vale se o atento ganha, e perde quem pega sempre o de baixo ou não olha a brasa. */
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
-  for (let k = 0; k < 40; k++) {
+  for (let k = 0; k < 150; k++) {
     const e = montar(semente + k * 7919);
     const ok =
       jogarAte(inicio(e), atento).fim === 'ganhou' &&

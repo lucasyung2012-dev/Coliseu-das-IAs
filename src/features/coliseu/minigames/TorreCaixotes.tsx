@@ -170,7 +170,8 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const passosP = r === 'passos' ? (j.t - j.rondaEm) / AVISO_RONDA : r === 'luz' ? 1 : 0;
   const inclina = pende(j.pilha);
   // o aviso de que vai desabar: o nível que já está aguentando peso quase na beirada range e racha
-  const perigo = pendencias(comOctavius(j.pilha));
+  // (o caixote em que o Octavius pisa fica de fora: ele mesmo sempre pisa no lugar seguro)
+  const perigo = pendencias(comOctavius(j.pilha)).slice(0, -1);
   const PERIGO = 0.62;
   const x = balanco(j);
   const mao = caixoteEm(j, x);

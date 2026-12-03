@@ -5,8 +5,10 @@ import {
   COLUNAS,
   LARGURA,
   PRATELEIRAS,
+  QUEIMA_BRASA,
   RAIO_BRASA,
   brasaAvisando,
+  fase,
   fogoNa,
   novoJogo,
   ourosSalvos,
@@ -40,8 +42,8 @@ const px = (x: number) => ESQ + (x / LARGURA) * (DIR - ESQ);
 const py = (y: number) => BAIXO + (y / ALCAPAO.y) * (ALTO - BAIXO);
 const ALTURA_PRAT = (1 / ALCAPAO.y) * (ALTO - BAIXO);
 
-/** A capa de um livro em pixels (de frente). */
-function CapaLivro({ tipo, cor, queimado }: { tipo: TipoLivro; cor: string; queimado?: boolean }) {
+/** A capa de um livro em pixels (de frente). `jeito` muda o desenho da capa (faixas, fecho, etiqueta). */
+function CapaLivro({ tipo, cor, queimado, jeito = 0 }: { tipo: TipoLivro; cor: string; queimado?: boolean; jeito?: number }) {
   const w = tipo === 'tomo' ? 10 : 7;
   const h = tipo === 'tomo' ? 11 : 10;
   if (queimado)
@@ -76,8 +78,27 @@ function CapaLivro({ tipo, cor, queimado }: { tipo: TipoLivro; cor: string; quei
           <rect x={Math.floor(w / 2) - 1} y={4} width={2} height={2} fill="#c0283c" />
           <rect x={Math.floor(w / 2) - 1} y={3} width={2} height={1} fill="#fff6c0" />
         </>
-      ) : (
+      ) : jeito % 4 === 0 ? (
         <rect x={2} y={4} width={w - 4} height={2} fill="#00000033" />
+      ) : jeito % 4 === 1 ? (
+        <>
+          {/* duas faixas douradas */}
+          <rect x={1} y={2} width={w - 2} height={1} fill="#d8b04a" />
+          <rect x={1} y={h - 3} width={w - 2} height={1} fill="#d8b04a" />
+          <rect x={Math.floor(w / 2) - 1} y={4} width={2} height={2} fill="#f0e0b0" />
+        </>
+      ) : jeito % 4 === 2 ? (
+        <>
+          {/* etiqueta clara com "letras" */}
+          <rect x={2} y={3} width={w - 4} height={3} fill="#e8dcb8" />
+          <rect x={3} y={4} width={w - 6} height={1} fill="#5a4030" />
+        </>
+      ) : (
+        <>
+          {/* fecho de metal na borda */}
+          <rect x={w - 2} y={4} width={2} height={2} fill="#b8b8c0" />
+          <rect x={2} y={h - 4} width={w - 5} height={1} fill="#ffffff30" />
+        </>
       )}
       {tipo === 'tomo' && <rect x={w - 2} y={1} width={1} height={h - 2} fill="#d8c8a0" />}
     </svg>
@@ -130,6 +151,83 @@ function FogoColuna({ col, alto, t, cheio = false }: { col: number; alto: number
     </div>
   );
 }
+
+/** A madeira do fundo da estante: tábuas em pé, com veios e nós. */
+const TABUAS = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='#3a2416'/><rect x='0' y='0' width='1' height='16' fill='#24160c'/><rect x='8' y='0' width='1' height='16' fill='#2a1a0e'/><rect x='1' y='0' width='1' height='16' fill='#44291a'/><rect x='9' y='0' width='1' height='16' fill='#44291a'/><rect x='3' y='2' width='1' height='5' fill='#33200f'/><rect x='5' y='9' width='1' height='6' fill='#33200f'/><rect x='12' y='1' width='1' height='4' fill='#33200f'/><rect x='13' y='8' width='1' height='7' fill='#33200f'/><rect x='11' y='11' width='2' height='2' fill='#2a1a0e'/><rect x='4' y='12' width='1' height='1' fill='#4a2e1c'/></svg>`,
+)}")`;
+
+/** Coisas que não são livros, nos vãos das prateleiras: rolos de pergaminho e uma ânfora. */
+function Enfeite({ tipo }: { tipo: number }) {
+  if (tipo % 3 === 0)
+    return (
+      <svg viewBox="0 0 12 6" shapeRendering="crispEdges" className="block h-full w-full" aria-hidden>
+        {/* dois rolos deitados, um em cima do outro */}
+        <rect x={1} y={3} width={10} height={3} fill="#140c08" />
+        <rect x={2} y={3} width={8} height={2} fill="#e0cc9a" />
+        <rect x={2} y={3} width={8} height={1} fill="#f4e6c0" />
+        <rect x={1} y={3} width={1} height={2} fill="#a88a5a" />
+        <rect x={10} y={3} width={1} height={2} fill="#a88a5a" />
+        <rect x={5} y={3} width={1} height={2} fill="#a83a2a" />
+        <rect x={3} y={0} width={7} height={3} fill="#140c08" />
+        <rect x={4} y={0} width={5} height={2} fill="#d4bc86" />
+        <rect x={4} y={0} width={5} height={1} fill="#ecdab0" />
+        <rect x={3} y={0} width={1} height={2} fill="#a88a5a" />
+        <rect x={9} y={0} width={1} height={2} fill="#a88a5a" />
+      </svg>
+    );
+  if (tipo % 3 === 1)
+    return (
+      <svg viewBox="0 0 8 10" shapeRendering="crispEdges" className="block h-full w-full" aria-hidden>
+        {/* uma ânfora de barro */}
+        <rect x={3} y={0} width={2} height={1} fill="#140c08" />
+        <rect x={2} y={1} width={4} height={1} fill="#140c08" />
+        <rect x={3} y={1} width={2} height={2} fill="#b8582a" />
+        <rect x={1} y={3} width={6} height={5} fill="#140c08" />
+        <rect x={2} y={3} width={4} height={5} fill="#c8683a" />
+        <rect x={2} y={3} width={1} height={4} fill="#e08a50" />
+        <rect x={2} y={5} width={4} height={1} fill="#3a1a0e" />
+        <rect x={2} y={8} width={4} height={1} fill="#140c08" />
+        <rect x={3} y={8} width={2} height={1} fill="#8a4020" />
+        <rect x={3} y={9} width={2} height={1} fill="#140c08" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 10 6" shapeRendering="crispEdges" className="block h-full w-full" aria-hidden>
+      {/* um rolo aberto com o selo */}
+      <rect x={0} y={2} width={10} height={4} fill="#140c08" />
+      <rect x={1} y={3} width={8} height={2} fill="#e8d6a8" />
+      <rect x={2} y={3} width={5} height={1} fill="#8a7050" />
+      <rect x={0} y={1} width={2} height={5} fill="#140c08" />
+      <rect x={0} y={2} width={1} height={3} fill="#c8aa70" />
+      <rect x={8} y={1} width={2} height={5} fill="#140c08" />
+      <rect x={9} y={2} width={1} height={3} fill="#c8aa70" />
+      <rect x={6} y={4} width={2} height={1} fill="#c0283c" />
+    </svg>
+  );
+}
+
+/** A brasa que caiu e fica queimando na prateleira um instante (chamas de pixel). */
+function BrasaQueimando({ t, resta }: { t: number; resta: number }) {
+  const q = Math.floor(t * 14);
+  return (
+    <svg viewBox="0 0 12 8" shapeRendering="crispEdges" className="block h-full w-full" style={{ opacity: resta < 0.25 ? 0.5 : 1 }} aria-hidden>
+      {[0, 1, 2, 3, 4, 5].map((k) => {
+        const h = 3 + ((q + k * 5) % 4) + (k === 2 || k === 3 ? 1 : 0);
+        return (
+          <g key={k}>
+            <rect x={k * 2} y={8 - h} width={2} height={h} fill="#e8400e" />
+            <rect x={k * 2} y={8 - Math.max(1, h - 2)} width={2} height={Math.max(1, h - 2)} fill="#ff8a1a" />
+            <rect x={k * 2 + (k % 2)} y={8 - Math.max(1, h - 4)} width={1} height={Math.max(1, h - 4)} fill="#ffd04a" />
+          </g>
+        );
+      })}
+      <rect x={0} y={7} width={12} height={1} fill="#ffb03a" />
+    </svg>
+  );
+}
+
+const VAGAS = [0.55, 1.75, 3.0, 4.2, 5.4];
 
 type Causa = 'brasa' | 'ouro' | 'demais';
 
@@ -236,6 +334,8 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
         if (av.tipo === 'salvou') tocar('selecionar');
         if (av.tipo === 'queimou') tocar('falha');
         if (av.tipo === 'ai') tocar('dano');
+        if (av.tipo === 'brasa') tocar('catapulta');
+        if (av.tipo === 'fase') tocar('fase');
       }
       jogoRef.current = novo;
       setJogo(novo);
@@ -258,10 +358,19 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
 
   const j = jogo;
   const e = j.estante;
-  const aviso = brasaAvisando(j);
+  const mira = etapa === 'jogo' ? brasaAvisando(j) : null;
+  const aviso = mira && !mira.caiu ? mira : null;
+  const caida = mira && mira.caiu ? mira : null;
   const recente = (tipo: string, s: number) => j.avisos.find((a) => a.tipo === tipo && j.t - a.t < s);
-  const brasaAgora = recente('brasa', 0.5);
   const ai = recente('ai', 0.6);
+  const novaFase = etapa === 'jogo' ? recente('fase', 1.4) : undefined;
+  const faseAgora = fase(j.t);
+  /** Os vãos das prateleiras (sem livro) ganham enfeites. */
+  const enfeites = useMemo(
+    () =>
+      Array.from({ length: PRATELEIRAS }, (_, r) => VAGAS.filter((v) => !livros.some((l) => l.r === r && Math.abs(l.c - v) < 0.6)).map((c, k) => ({ r, c, tipo: r * 2 + k + livros.length }))).flat(),
+    [livros],
+  );
   const ouroPerdido = j.perdidos.some((id) => livros[id]!.tipo === 'ouro');
   const carregando = j.carregando !== null ? livros[j.carregando]! : null;
   const andando = j.alvo !== null || j.carregando !== null;
@@ -282,6 +391,13 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
             </span>
           ))}
         </span>
+        <span className="inline-flex items-center gap-0.5" aria-label={`Fogo: fase ${faseAgora} de 3`}>
+          {[1, 2, 3].map((k) => (
+            <span key={k} className={k <= faseAgora ? '' : 'opacity-25 grayscale'}>
+              <Icone nome="fogo" className="inline-block w-3 align-middle" />
+            </span>
+          ))}
+        </span>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de 3`}>
           {[0, 1, 2].map((k) => (
             <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
@@ -296,12 +412,24 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
         {naTela && (
           <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: '#1c1210', containerType: 'size' }}>
             {/* a estante: fundo de madeira, as três colunas e as prateleiras */}
-            <div className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, background: '#3a2416', boxShadow: 'inset 0 0 0 3px #22140c' }} />
-            {[1, 2].map((k) => (
-              <div key={k} className="absolute w-[1.2%] bg-[#5a3418]" style={{ left: `${px((k * LARGURA) / COLUNAS) - 0.6}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, boxShadow: '2px 0 0 #22140c' }} />
-            ))}
+            <div className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, backgroundImage: TABUAS, backgroundSize: '40px 40px', imageRendering: 'pixelated', boxShadow: 'inset 0 0 0 3px #22140c, inset 0 10px 0 #1c100a' }} />
+            {/* a cornija entalhada no alto da estante */}
+            <div className="absolute" style={{ left: `${ESQ - 3}%`, right: `${100 - DIR - 3}%`, bottom: `${py(PRATELEIRAS) - 0.5}%`, height: '3%', background: '#8a5a2a', boxShadow: 'inset 0 2px 0 #b07a3e, inset 0 -3px 0 #4a2a14, 0 0 0 2px #22140c', backgroundImage: 'repeating-linear-gradient(to right, transparent 0 10px, #5a3418 10px 14px)', backgroundSize: '100% 40%', backgroundRepeat: 'no-repeat', backgroundPosition: 'bottom' }} aria-hidden />
+            {/* as laterais e as divisórias, com luz numa borda */}
+            {[0, 1, 2, 3].map((k) => {
+              const borda = k === 0 || k === 3;
+              const x = k === 0 ? ESQ - 2 : k === 3 ? DIR + 2 : px((k * LARGURA) / COLUNAS);
+              const w = borda ? 1.8 : 1.2;
+              return <div key={k} className="absolute bg-[#6a3e1c]" style={{ left: `${x - w / 2}%`, width: `${w}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, boxShadow: 'inset 2px 0 0 #9a6a34, inset -2px 0 0 #3a2010, 0 0 0 1px #22140c' }} aria-hidden />;
+            })}
             {Array.from({ length: PRATELEIRAS }, (_, r) => (
-              <div key={r} className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${py(r) - 1}%`, height: '2%', background: '#7a4a26', boxShadow: '0 2px 0 #22140c' }} />
+              <div key={r} className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${py(r) - 1}%`, height: '2%', background: '#7a4a26', boxShadow: 'inset 0 2px 0 #a8743a, 0 3px 0 #22140c' }} aria-hidden />
+            ))}
+            {/* os enfeites nos vãos (não são livros: não dá para pegar) */}
+            {enfeites.map((f) => (
+              <div key={`${f.r}-${f.c}`} className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${px(f.c)}%`, bottom: `${py(f.r) + 1}%`, height: `${ALTURA_PRAT * (f.tipo % 3 === 1 ? 0.55 : 0.32)}%`, aspectRatio: f.tipo % 3 === 0 ? '12 / 6' : f.tipo % 3 === 1 ? '8 / 10' : '10 / 6', opacity: 0.9 }} aria-hidden>
+                <Enfeite tipo={f.tipo} />
+              </div>
             ))}
             {/* a brasa que vai cair: o ponto pisca antes */}
             {aviso && (
@@ -314,13 +442,14 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                 </span>
               </div>
             )}
-            {brasaAgora && brasaAgora.r !== undefined && (
-              <div className="pointer-events-none absolute flex -translate-x-1/2 justify-center gap-1" style={{ left: `${px(brasaAgora.c ?? 0)}%`, bottom: `${py(brasaAgora.r) + 1}%` }}>
-                {[0, 1, 2].map((k) => (
-                  <Icone key={k} nome="brasa" className="w-6 sm:w-8" />
-                ))}
+            {/* a brasa caída: fica queimando ali um instante (não passe por ali) */}
+            {caida && (
+              <div className="pointer-events-none absolute z-[3] -translate-x-1/2" style={{ left: `${px(caida.c)}%`, bottom: `${py(caida.r) + 0.5}%`, width: `${((RAIO_BRASA * 2) / LARGURA) * (DIR - ESQ)}%`, height: `${ALTURA_PRAT * 0.7}%` }}>
+                <BrasaQueimando t={j.t} resta={caida.cai + QUEIMA_BRASA - j.t} />
               </div>
             )}
+            {/* o fogo aperta: a sala inteira brilha laranja um instante (sem tapar os livros) */}
+            {novaFase && <div className="piscar pointer-events-none absolute inset-0 z-[7]" style={{ boxShadow: 'inset 0 0 0 6px #ff7a1a, inset 0 0 0 12px #c8401a80' }} aria-hidden />}
             {/* a escada de correr (anda com o Cassius) */}
             <div className="absolute" style={{ left: `${px(j.x)}%`, bottom: `${BAIXO}%`, top: `${100 - ALTO}%`, width: '4.5%', transform: 'translateX(-50%)', borderLeft: '4px solid #a8743a', borderRight: '4px solid #a8743a', backgroundImage: 'repeating-linear-gradient(to top, transparent 0 9%, #a8743a 9% 12%)' }} />
             {/* os livros (o botão é largo: o dedo acerta fácil) */}
@@ -349,9 +478,9 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                 >
                   <span
                     className={`relative block ${treme ? 'lutando' : ''}`}
-                    style={{ height: l.tipo === 'tomo' ? '86%' : '78%', aspectRatio: l.tipo === 'tomo' ? '10 / 11' : '7 / 10', outline: alvo ? '3px solid #ffffff' : undefined, outlineOffset: 1 }}
+                    style={{ height: l.tipo === 'tomo' ? '86%' : l.tipo === 'ouro' ? '80%' : `${70 + (l.id % 3) * 6}%`, aspectRatio: l.tipo === 'tomo' ? '10 / 11' : '7 / 10', outline: alvo ? '3px solid #ffffff' : undefined, outlineOffset: 1 }}
                   >
-                    <CapaLivro tipo={l.tipo} cor={cor} queimado={perdido} />
+                    <CapaLivro tipo={l.tipo} cor={cor} queimado={perdido} jeito={l.id * 7 + l.r} />
                     {/* fumaça subindo do livro queimado */}
                     {perdido &&
                       [0, 1].map((k) => {
@@ -394,7 +523,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
               </div>
               {carregando && (
                 <span className="absolute left-1/2 top-[-22%] block -translate-x-1/2" style={{ width: carregando.tipo === 'tomo' ? '62%' : '46%', aspectRatio: carregando.tipo === 'tomo' ? '10 / 11' : '7 / 10' }}>
-                  <CapaLivro tipo={carregando.tipo} cor={CORES[carregando.id % CORES.length]!} />
+                  <CapaLivro tipo={carregando.tipo} cor={CORES[carregando.id % CORES.length]!} jeito={carregando.id * 7 + carregando.r} />
                 </span>
               )}
             </div>
@@ -406,11 +535,39 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                 </div>
               </div>
             )}
+            {/* ganhou: o sótão, com o alçapão fechado, a Lívia, o Cassius e a pilha de livros salvos */}
             {etapa === 'ganhou' && (
-              <VitoriaTreino titulo="SALVOS!" cor="#ffd04a" ms={1600} onFim={() => (depois?.length ? setEtapa('fim') : onFim())}>
-                <span className="flex gap-[1.5%]">
+              <div className="absolute inset-0 z-[30] overflow-hidden bg-[#1a100a]" aria-hidden>
+                {[6, 26, 46, 66, 86].map((x) => (
+                  <span key={x} className="absolute top-0 h-[62%] w-[2.4%] bg-[#2e1c10]" style={{ left: `${x}%`, boxShadow: 'inset 3px 0 0 #3e2616' }} />
+                ))}
+                <span className="absolute inset-x-0 top-[14%] h-[3%] bg-[#2e1c10]" />
+                <div className="absolute inset-x-0 bottom-0 h-[24%]" style={{ backgroundImage: TABUAS, backgroundSize: '40px 40px', imageRendering: 'pixelated', boxShadow: 'inset 0 4px 0 #7a4a26' }} />
+                {/* o alçapão fechado */}
+                <span className="absolute bottom-[19%] right-[10%] h-[4%] w-[16%] bg-[#8a5a2a]" style={{ boxShadow: 'inset 0 -3px 0 #5a3418, 0 0 0 2px #22140c' }} />
+                <div className="absolute bottom-[22%] left-[14%] w-[min(10cqw,20cqh)]">
+                  <div className="pulos-vitoria">
+                    <Retrato quem="livia" />
+                  </div>
+                </div>
+                <div className="absolute bottom-[22%] right-[14%] w-[min(10cqw,20cqh)]">
+                  <Retrato quem="cassius" espelhar />
+                </div>
+              </div>
+            )}
+            {etapa === 'ganhou' && (
+              <VitoriaTreino titulo="SALVOS!" cor="#ffd04a" ms={1800} onFim={() => (depois?.length ? setEtapa('fim') : onFim())}>
+                {/* os livros salvos, empilhados no sótão, com os três dourados na frente */}
+                <span className="surgir flex items-end gap-[0.6cqw] rounded bg-[#1c1210]/90 px-[2cqw] py-[1.5cqh]" style={{ boxShadow: '0 0 0 3px #7a4a26' }}>
+                  {j.salvos
+                    .filter((id) => livros[id]!.tipo !== 'ouro')
+                    .map((id, k) => (
+                      <span key={id} className="block w-[min(2.6cqw,4.4cqh)]" style={{ aspectRatio: livros[id]!.tipo === 'tomo' ? '10 / 11' : '7 / 10', marginBottom: k % 2 ? '0.4cqh' : 0 }}>
+                        <CapaLivro tipo={livros[id]!.tipo} cor={CORES[id % CORES.length]!} jeito={id * 7 + livros[id]!.r} />
+                      </span>
+                    ))}
                   {[0, 1, 2].map((k) => (
-                    <span key={k} className="pulos-vitoria surgir block w-[min(6cqw,9cqh)]" style={{ animationDelay: `${k * 0.12}s`, aspectRatio: '7 / 10' }}>
+                    <span key={k} className="pulos-vitoria block w-[min(5cqw,8cqh)]" style={{ animationDelay: `${k * 0.12}s`, aspectRatio: '7 / 10' }}>
                       <CapaLivro tipo="ouro" cor="" />
                     </span>
                   ))}

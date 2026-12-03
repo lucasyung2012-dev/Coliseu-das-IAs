@@ -125,6 +125,39 @@ describe('O Varal do Vento', () => {
     expect(perdeu).toBeGreaterThanOrEqual(9);
   });
 
+  it('sem olhar a bandeira não dá: reagir ao balanço (0,3-0,4 s depois) e parar quando pende cai, mesmo em três tentativas', () => {
+    for (const atraso of [18, 24]) {
+      let ganhou = 0;
+      for (let s = 1; s <= 30; s++) {
+        for (let tent = 0; tent < 3; tent++) {
+          const hist: Jogo[] = [];
+          const bot = (j: Jogo): Entrada => {
+            hist.push(j);
+            const v = hist[Math.max(0, hist.length - 1 - atraso)]!;
+            const pende = Math.abs(v.th) > 0.2;
+            return { lado: pende ? (v.th > 0 ? -1 : 1) : 0, andar: !pende };
+          };
+          if (rodar(s * 100 + tent, bot).fim === 'ganhou') {
+            ganhou++;
+            break;
+          }
+        }
+      }
+      expect(ganhou, `atraso ${atraso}`).toBeLessThanOrEqual(3);
+    }
+  });
+
+  it('parar firma os pés aos poucos: parar quando a rajada já bateu é tarde', () => {
+    let j = novoJogo(1);
+    j = passo(j, { lado: 0, andar: true }, DT);
+    expect(j.firme).toBe(0);
+    for (let k = 0; k < 12; k++) j = passo(j, { lado: 0, andar: false }, DT);
+    expect(j.firme).toBeGreaterThan(0.1);
+    expect(j.firme).toBeLessThan(0.5);
+    for (let k = 0; k < 60; k++) j = passo(j, { lado: 0, andar: false }, DT);
+    expect(j.firme).toBe(1);
+  });
+
   it('só andar, sem inclinar: o vento derruba', () => {
     for (let s = 1; s <= 3; s++) expect(rodar(s, () => ({ lado: 0, andar: true })).fim).toBe('perdeu');
   });

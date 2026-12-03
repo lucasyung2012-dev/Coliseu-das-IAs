@@ -3117,8 +3117,8 @@ export const CAP6_OCTAVIUS: Capitulo = {
       lugar: 'coliseu-inundado',
       desafio: 'barcos',
       antes: [
-        { quem: 'arauto', texto: 'O próximo campeão espera no barco do meio da arena. Para chegar lá: pulando de barco em barco!' },
-        { quem: 'octavius', texto: 'Quatro rodas de barcos girando, cada uma para um lado. Pular um pouco antes do barco chegar. E barco borbulhando afunda!' },
+        { quem: 'arauto', texto: 'O próximo campeão espera no barco do meio da arena. Para chegar lá: de barco em barco, e suba pela prancha!' },
+        { quem: 'octavius', texto: 'Cinco rodas de barcos girando. Em cada roda, pisar no barco da bandeira antes de seguir. E barco borbulhando afunda!' },
       ],
       depois: [{ quem: 'octavius', texto: 'Cheguei! Seco! Quer dizer, quase seco.' }],
     },

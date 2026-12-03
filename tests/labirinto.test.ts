@@ -173,3 +173,63 @@ describe('o labirinto: justo para gente (rodada 4)', () => {
     }
   });
 });
+
+describe('o labirinto (rodada 5): as penas importam, e o rato não pune quem espera', () => {
+  const DT = 1 / 30;
+  const ir = (j: Jogo, alvo: [number, number]) => {
+    for (let k = 0; k < 90 && !j.fim && !j.empurrao; k++) {
+      const dx = alvo[0] + 0.5 - j.x;
+      const dy = alvo[1] + 0.5 - j.y;
+      if (Math.hypot(dx, dy) < 0.08) break;
+      j = passo(j, { vx: Math.sign(dx) * Math.min(1, Math.abs(dx) * 8), vy: Math.sign(dy) * Math.min(1, Math.abs(dy) * 8) }, DT);
+    }
+    while (j.empurrao && !j.fim) j = passo(j, { vx: 0, vy: 0 }, DT);
+    return j;
+  };
+  /** Anda pelo caminho; em cada encruzilhada, escolhe uma boca ao acaso (sem ler a pena). */
+  function chute(a: Andar, semente: number) {
+    let r = semente;
+    const rnd = () => ((r = (r * 1103515245 + 12345) & 0x7fffffff), r / 0x7fffffff);
+    let j = novoJogo(a);
+    for (let i = 1; i < a.caminho.length && !j.fim; i++) {
+      const [x, y] = a.caminho[i - 1]!;
+      const bocas = a.penas.filter((p) => Math.abs(p.x - x) + Math.abs(p.y - y) === 1);
+      if (bocas.length > 1) {
+        const b = bocas[Math.floor(rnd() * bocas.length)]!;
+        if (b.ramo !== undefined) {
+          // entra no ramo falso até os ratos acordarem (e eles empurram de volta)
+          let fundo: [number, number] = [b.x, b.y];
+          for (const [k, [rr, d]] of a.ramoDe) if (rr === b.ramo && d === Math.min(2, a.fundoDoRamo[b.ramo]!)) fundo = k.split(',').map(Number) as [number, number];
+          j = ir(ir(j, [b.x, b.y]), fundo);
+          if (!j.fim) j = ir(j, [x, y]);
+        }
+      }
+      if (!j.fim) j = ir(j, a.caminho[i]!);
+    }
+    return j;
+  }
+  test('2º andar: quem chuta a boca (sem ler as penas) apaga a luz na maioria; quem lê, sai', () => {
+    let chutou = 0;
+    let leu = 0;
+    for (let s = 1; s <= 30; s++) {
+      const a = { ...montarAndar(2, s * 13), rondas: [], luzes: [] };
+      if (chute(a, s).fim === 'saiu') chutou++;
+      if (andarPeloCaminho(a).fim === 'saiu') leu++;
+    }
+    expect(leu).toBe(30);
+    expect(chutou).toBeLessThanOrEqual(15);
+  });
+  test('3º andar: com a lamparina forte, o rato fica longe (dá para esperar a ronda); com pouco óleo, ele morde', () => {
+    const a = { ...montarAndar(3, 5), rondas: [], luzes: [], tochas: [] };
+    // anda um pouco e espera parado 8 s com óleo alto: nenhuma mordida
+    let j = novoJogo(a);
+    for (let i = 1; i < 8; i++) j = ir(j, a.caminho[i]!);
+    j = { ...j, t: 7, oleo: 90 };
+    for (let k = 0; k < 30 * 8; k++) j = passo({ ...j, oleo: 90 }, { vx: 0, vy: 0 }, DT);
+    expect(j.gastos.mordida).toBe(0);
+    // com pouco óleo, parado: ele chega e morde
+    for (let k = 0; k < 30 * 8; k++) j = passo({ ...j, oleo: 30 }, { vx: 0, vy: 0 }, DT);
+    expect(j.gastos.mordida).toBeGreaterThan(0);
+  });
+});
+

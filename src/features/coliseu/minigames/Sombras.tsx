@@ -71,11 +71,16 @@ const LOCULOS = (() => {
     px(lx, 2, 10, 8, '#0a0807');
     px(lx, 10, 10, 1, '#3a342c');
     for (let k = 0; k < cranios; k++) {
+      // um crânio de 4 x 4: a calota, os dois olhos fundos e os dentes
       const cx = lx + 1 + k * 5;
-      px(cx, 6, 3, 3, '#8a806c');
+      px(cx, 4, 4, 4, '#8a806c');
+      px(cx, 4, 1, 1, '#1a1714');
+      px(cx + 3, 4, 1, 1, '#1a1714');
+      px(cx + 1, 5, 1, 1, '#0a0807');
+      px(cx + 2, 5, 1, 1, '#0a0807');
       px(cx, 7, 1, 1, '#0a0807');
-      px(cx + 2, 7, 1, 1, '#0a0807');
-      px(cx + 1, 9, 1, 1, '#6a604e');
+      px(cx + 3, 7, 1, 1, '#0a0807');
+      px(cx + 1, 8, 2, 1, '#6a604e');
     }
     if (cranios === 1) px(lx + 5, 9, 4, 1, '#6a604e');
   }

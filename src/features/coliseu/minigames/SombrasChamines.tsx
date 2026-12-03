@@ -5,6 +5,7 @@ import {
   CHEGADA_NUVEM,
   DUR_LUA,
   DUR_NOITE,
+  EXPOSTO_ANDANDO,
   EXPOSTO_MAX,
   LARG_FEIXE,
   VIDAS,
@@ -223,7 +224,7 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
     .filter(Boolean) as { x: number; y: number }[];
   const passoAnda = j.andando && !escondidoAgora ? Math.floor(j.t * 8) % 2 : j.andando ? Math.floor(j.t * 6) % 2 : 0;
   const progresso = Math.min(1, j.x / j.fimX);
-  const pert = Math.min(1, j.exposto / EXPOSTO_MAX);
+  const pert = Math.min(1, j.exposto / (j.andando ? EXPOSTO_ANDANDO : EXPOSTO_MAX));
 
   return (
     <div className="flex flex-col gap-2">

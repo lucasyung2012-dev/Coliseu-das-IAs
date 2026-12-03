@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { VIDAS, iluminado, livre, naSombra, novoJogo, passo, recomecarTrecho, type Entrada, type Jogo } from '@/game/historia/minigames/farol';
+import { LARGURA, VIDAS, avisando, difBraco, iluminado, livre, naSombra, novoJogo, passo, procurando, recomecarTrecho, type Entrada, type Jogo } from '@/game/historia/minigames/farol';
 
 const DT = 1 / 30;
 const DIRS: [number, number][] = [[1, 0], [1, -1], [1, 1], [0, -1], [0, 1], [-1, -1], [-1, 1], [-1, 0], [0, 0]];
@@ -32,6 +32,61 @@ function pensar(j: Jogo, ver: number, limite: number): Entrada {
   return melhor;
 }
 
+/** BFS numa grade de 2: o primeiro passo até o ponto mais perto que satisfaz `ok`. */
+function rumo(j: Jogo, ok: (x: number, y: number) => boolean, maxDist = 999): { x: number; y: number } | null {
+  const tr = j.trechos[j.trecho]!; const S = 2;
+  const sx = Math.round(j.x / S), sy = Math.round(j.y / S);
+  const key = (a: number, b: number) => a * 1000 + b;
+  const prev = new Map<number, number>([[key(sx, sy), -1]]);
+  const q: [number, number, number][] = [[sx, sy, 0]];
+  while (q.length) {
+    const [a, b, d] = q.shift()!;
+    if (d * S > maxDist) break;
+    if (ok(a * S, b * S) && (a !== sx || b !== sy)) {
+      let k = key(a, b); let first = k;
+      while (prev.get(k)! !== key(sx, sy)) { first = prev.get(k)!; k = first; if (k === -1) break; }
+      return { x: Math.floor(first / 1000) * S, y: (first % 1000) * S };
+    }
+    for (const [da, db] of [[1, 0], [0, 1], [0, -1], [-1, 0], [1, 1], [1, -1], [-1, 1], [-1, -1]]) {
+      const na = a + da!, nb = b + db!;
+      if (prev.has(key(na, nb)) || na * S > LARGURA + 2 || !livre(tr, na * S, nb * S)) continue;
+      prev.set(key(na, nb), key(a, b)); q.push([na, nb, d + 1]);
+    }
+  }
+  return null;
+}
+const meta = (j: Jogo) => (x: number, y: number) => { const g = j.trechos[j.trecho]!.guincho; return g ? x > g.x - 4 && x < g.x + g.w + 4 && y > g.y - 4 && y < g.y + g.h + 4 : x >= LARGURA - 3; };
+/** Gente de verdade: vê a tela com `reacao` s de atraso; lâmpada piscando ou facho procurando: vai para a sombra mais perto e espera;
+ *  senão anda para o guincho e vira estátua quando o braço rápido está para passar por cima. */
+function gente(reacao: number, erro: number, seed: number) {
+  let s = seed * 7919 + 1; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
+  const hist: Jogo[] = []; let plano: Entrada = { dx: 0, dy: 0 }; let prox = 0;
+  return (j: Jogo): Entrada => {
+    hist.push(j); if (hist.length > 60) hist.shift();
+    if (j.t < prox) return plano;
+    prox = j.t + 0.15 + r() * 0.1;
+    const o = hist[Math.max(0, hist.length - 1 - Math.round(reacao * 30))]!;
+    if (o.trecho !== j.trecho || j.vistoEm !== null) return (plano = { dx: 0, dy: 0 });
+    const tr = j.trechos[j.trecho]!;
+    const perigo = avisando(tr, o.tTrecho) || procurando(tr, o.tTrecho);
+    const sombra = naSombra(tr, j.x, j.y);
+    let alvo: { x: number; y: number } | null = null;
+    if (perigo) {
+      if (sombra) return (plano = { dx: 0, dy: 0 });
+      alvo = rumo(j, (x, y) => naSombra(tr, x, y) && naSombra(tr, x + 2, y) && naSombra(tr, x - 2, y) && naSombra(tr, x, y + 2) && naSombra(tr, x, y - 2));
+    } else {
+      // o braço rápido vem aí (perto, vindo na minha direção)? estátua até passar
+      const d = difBraco(tr, o.ang, j.x, j.y);
+      const d2 = difBraco(tr, hist[Math.max(0, hist.length - 1 - Math.round(reacao * 30) - 3)]!.ang, j.x, j.y);
+      const vindo = Math.abs(d) < Math.abs(d2);
+      if (!sombra && Math.abs(d) < 30 && (vindo || Math.abs(d) < 14)) return (plano = { dx: 0, dy: 0 });
+      alvo = rumo(j, meta(j));
+    }
+    if (!alvo) return (plano = { dx: 0, dy: 0 });
+    return (plano = { dx: alvo.x - j.x + (r() - 0.5) * erro, dy: alvo.y - j.y + (r() - 0.5) * erro });
+  };
+}
+
 function jogar(j: Jogo, bot: (j: Jogo, k: number) => Entrada, max = 30 * 300): Jogo {
   for (let k = 0; k < max && !j.fim; k++) j = passo(j, bot(j, k), DT);
   return j;
@@ -48,25 +103,54 @@ describe('A luz do farol', () => {
     expect(ok).toBeGreaterThanOrEqual(19);
   });
 
-  it('um jogador de verdade (decide a cada 0,3 s olhando a tela de 0,5 s atrás) chega em até 3 tentativas por trecho', () => {
+  it('gente de verdade (0,5 s de reação, erra o passo; lâmpada piscando: vai para a sombra) ganha de primeira, em 60-100 s', () => {
+    let primeira = 0;
+    const tempos: number[] = [];
+    for (let s = 1; s <= 20; s++) {
+      let j = novoJogo(s * 13);
+      const bot = gente(0.5, 2, s);
+      let k = 0;
+      for (; k < 30 * 300 && !j.fim; k++) j = passo(j, bot(j), DT);
+      if (j.fim === 'ganhou') {
+        primeira++;
+        tempos.push(k * DT);
+      }
+    }
+    expect(primeira).toBeGreaterThanOrEqual(18);
+    tempos.sort((a, b) => a - b);
+    const mediana = tempos[Math.floor(tempos.length / 2)]!;
+    expect(mediana).toBeGreaterThan(45);
+    expect(mediana).toBeLessThan(100);
+  });
+
+  it('gente mais lenta (0,65 s, erra mais) ganha em até 3 tentativas', () => {
     let ok = 0;
     for (let s = 1; s <= 20; s++) {
-      let j = novoJogo(s);
-      let tentativas = 0;
-      const fila: Entrada[] = [];
-      let dir: Entrada = { dx: 0, dy: 0 };
+      let j = novoJogo(s * 13);
+      let tent = 0;
+      const bot = gente(0.65, 4, s);
       for (let k = 0; k < 30 * 600 && j.fim !== 'ganhou'; k++) {
         if (j.fim === 'perdeu') {
-          tentativas++;
-          j = recomecarTrecho(j, s * 31 + tentativas);
+          if (++tent >= 3) break;
+          j = recomecarTrecho(j, s * 31 + tent);
         }
-        if (k % 9 === 0) fila.push(pensar(j, 1.6, 0.5));
-        if (k % 9 === 0 && fila.length > 2) dir = fila.shift()!;
-        j = passo(j, dir, DT);
+        j = passo(j, bot(j), DT);
       }
-      if (j.fim === 'ganhou' && tentativas <= 2) ok++;
+      if (j.fim === 'ganhou') ok++;
     }
-    expect(ok).toBeGreaterThanOrEqual(17);
+    expect(ok).toBeGreaterThanOrEqual(18);
+  });
+
+  it('parado no aberto, a primeira ou segunda procura acha você', () => {
+    const tempos: number[] = [];
+    for (let s = 1; s <= 20; s++) {
+      let j = { ...novoJogo(s), x: 60, y: 30 };
+      let k = 0;
+      for (; k < 30 * 90 && j.vidas === VIDAS; k++) j = passo(j, { dx: 0, dy: 0 }, DT);
+      tempos.push(k * DT);
+    }
+    tempos.sort((a, b) => a - b);
+    expect(tempos[Math.floor(tempos.length / 2)]!).toBeLessThan(15);
   });
 
   it('andar sempre para a direita, sem olhar o facho, perde', () => {
@@ -75,7 +159,7 @@ describe('A luz do farol', () => {
     expect(perdeu).toBe(20);
   });
 
-  it('só virar estátua quando a luz chega (sem procurar sombra) é pego (perde coração na maioria das vezes)', () => {
+  it('só virar estátua quando a luz chega (sem procurar sombra) perde', () => {
     let inteiro = 0;
     for (let s = 1; s <= 20; s++) {
       const j = jogar(novoJogo(s), (j) => {
@@ -85,9 +169,9 @@ describe('A luz do farol', () => {
         if (livre(tr, j.x + 1, j.y)) return { dx: 1, dy: (alvoY(j) - j.y) * 0.05 };
         return { dx: 0, dy: j.y < 62 ? -1 : 1 };
       });
-      if (j.fim === 'ganhou' && j.vidas === VIDAS) inteiro++;
+      if (j.fim === 'ganhou') inteiro++;
     }
-    expect(inteiro).toBeLessThanOrEqual(10);
+    expect(inteiro).toBeLessThanOrEqual(2);
   });
 
   it('as sombras ficam do lado de longe do farol, e a rede faz sombra curta', () => {

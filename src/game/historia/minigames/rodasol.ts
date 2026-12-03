@@ -41,7 +41,14 @@ export interface Nuvem {
   dur: number;
 }
 export type Parte = 0 | 1 | 2;
-export type Aviso = 'acendeu' | 'apagou' | 'nuvem' | 'marca' | 'parte' | 'abriu' | 'acabou';
+export type Aviso =
+  | "acendeu"
+  | "apagou"
+  | "nuvem"
+  | "marca"
+  | "parte"
+  | "abriu"
+  | "acabou";
 export interface Jogo {
   t: number;
   lua: number; // 0 a 1: o caminho da lua no céu
@@ -56,7 +63,7 @@ export interface Jogo {
   vel: [number, number, number]; // a velocidade da lua em cada parte da noite
   acesa: boolean;
   avisos: { tipo: Aviso; t: number }[];
-  fim: 'ganhou' | 'perdeu' | null;
+  fim: "ganhou" | "perdeu" | null;
   /** Em que parte da noite faltou luz (quando perdeu). */
   falhou: Parte | null;
 }
@@ -100,7 +107,10 @@ function rnd(s: number): [number, number] {
  * Uma tentativa nova. `desde`: o ponto de volta (a parte da noite e a comporta de quando ela começou);
  * sem ele, começa do começo da noite.
  */
-export function novoJogo(semente?: number, desde?: { parte: Parte; comporta: number }): Jogo {
+export function novoJogo(
+  semente?: number,
+  desde?: { parte: Parte; comporta: number },
+): Jogo {
   let s = (semente ?? Math.floor(Math.random() * 1e9)) >>> 0;
   const r = () => {
     const [v, n] = rnd(s);
@@ -109,7 +119,11 @@ export function novoJogo(semente?: number, desde?: { parte: Parte; comporta: num
   };
   const parte: Parte = desde?.parte ?? 0;
   const j = () => 0.92 + r() * 0.16;
-  const vel: [number, number, number] = [(COMECO[1] - COMECO[0]) / (DURA[0] * j()), (COMECO[2] - COMECO[1]) / (DURA[1] * j()), (1 - COMECO[2]) / (DURA[2] * j())];
+  const vel: [number, number, number] = [
+    (COMECO[1] - COMECO[0]) / (DURA[0] * j()),
+    (COMECO[2] - COMECO[1]) / (DURA[1] * j()),
+    (1 - COMECO[2]) / (DURA[2] * j()),
+  ];
   const nuvens: Nuvem[] = [];
   let tn = (parte === 0 ? 10 : 6) + r() * 4;
   while (tn < 90) {
@@ -122,8 +136,20 @@ export function novoJogo(semente?: number, desde?: { parte: Parte; comporta: num
     parte,
     inicio: { parte, comporta: desde?.comporta ?? 0 },
     espelhos: [
-      { x: 74, y: 148, L: 30, ang: -Math.PI / 2 + 0.5, alvo: -Math.PI / 2 + 0.5 },
-      { x: 175, y: 64, L: 46, ang: -Math.PI / 2 - 0.7, alvo: -Math.PI / 2 - 0.7 },
+      {
+        x: 74,
+        y: 148,
+        L: 30,
+        ang: -Math.PI / 2 + 0.5,
+        alvo: -Math.PI / 2 + 0.5,
+      },
+      {
+        x: 175,
+        y: 64,
+        L: 46,
+        ang: -Math.PI / 2 - 0.7,
+        alvo: -Math.PI / 2 - 0.7,
+      },
     ],
     ativo: parte === 1 ? 0 : 1,
     giro: 0,
@@ -143,12 +169,16 @@ export function posLua(lua: number): Ponto {
   const th = Math.PI * (0.89 - 0.78 * lua);
   return { x: 160 + 150 * Math.cos(th), y: 150 - 124 * Math.sin(th) };
 }
-export const parteDaNoite = (lua: number): Parte => (lua < COMECO[1] ? 0 : lua < COMECO[2] ? 1 : 2);
-export function luaCoberta(j: Pick<Jogo, 'nuvens'>, t: number) {
+export const parteDaNoite = (lua: number): Parte =>
+  lua < COMECO[1] ? 0 : lua < COMECO[2] ? 1 : 2;
+export function luaCoberta(j: Pick<Jogo, "nuvens">, t: number) {
   return j.nuvens.some((n) => t >= n.t0 && t < n.t0 + n.dur);
 }
 
-const normal = (e: Espelho): Ponto => ({ x: Math.cos(e.ang), y: Math.sin(e.ang) });
+const normal = (e: Espelho): Ponto => ({
+  x: Math.cos(e.ang),
+  y: Math.sin(e.ang),
+});
 export function pontas(e: Espelho): [Ponto, Ponto] {
   const n = normal(e);
   const tx = -n.y * (e.L / 2);
@@ -214,7 +244,7 @@ export interface Luz {
   luar: { espelho: 0 | 1; ok: boolean }[];
   trechos: Trecho[];
   /** Onde a luz acaba: na roda, numa parede, num espelho de costas ou fora da tela. */
-  fim: { onde: 'roda' | 'parede' | 'costas' | 'fora'; p: Ponto }[];
+  fim: { onde: "roda" | "parede" | "costas" | "fora"; p: Ponto }[];
   roda: boolean;
 }
 
@@ -222,7 +252,10 @@ export interface Luz {
  * O caminho da luz agora: da lua para cada espelho que pega luar, e dali refletindo.
  * `atravesNuvem`: o caminho que a luz faria se a nuvem não estivesse na frente (o raio apagadinho).
  */
-export function luz(j: Pick<Jogo, 'lua' | 'espelhos' | 'nuvens' | 't'>, atravesNuvem = false): Luz {
+export function luz(
+  j: Pick<Jogo, "lua" | "espelhos" | "nuvens" | "t">,
+  atravesNuvem = false,
+): Luz {
   const out: Luz = { luar: [], trechos: [], fim: [], roda: false };
   if (!atravesNuvem && luaCoberta(j, j.t)) return out;
   const S = posLua(j.lua);
@@ -234,7 +267,7 @@ export function luz(j: Pick<Jogo, 'lua' | 'espelhos' | 'nuvens' | 't'>, atravesN
     if (!livre(S, e)) return;
     out.trechos.push({ de: S, ate: { x: e.x, y: e.y } });
     if (!ok) {
-      out.fim.push({ onde: 'costas', p: { x: e.x, y: e.y } });
+      out.fim.push({ onde: "costas", p: { x: e.x, y: e.y } });
       return;
     }
     let o: Ponto = { x: e.x, y: e.y };
@@ -246,18 +279,18 @@ export function luz(j: Pick<Jogo, 'lua' | 'espelhos' | 'nuvens' | 't'>, atravesN
       const k = d.x * nn.x + d.y * nn.y;
       d = { x: d.x - 2 * k * nn.x, y: d.y - 2 * k * nn.y };
       let melhor = Infinity;
-      let oque: 'parede' | 'roda' | number = 'parede';
+      let oque: "parede" | "roda" | number = "parede";
       for (const c of PAREDES) {
         const t = bateCaixa(o, d, c);
         if (t < melhor) {
           melhor = t;
-          oque = 'parede';
+          oque = "parede";
         }
       }
       const tr = bateRoda(o, d);
       if (tr < melhor) {
         melhor = tr;
-        oque = 'roda';
+        oque = "roda";
       }
       j.espelhos.forEach((outro, q) => {
         if (q === atual) return;
@@ -271,22 +304,22 @@ export function luz(j: Pick<Jogo, 'lua' | 'espelhos' | 'nuvens' | 't'>, atravesN
       const p = { x: o.x + d.x * fimT, y: o.y + d.y * fimT };
       out.trechos.push({ de: o, ate: p });
       if (melhor === Infinity) {
-        out.fim.push({ onde: 'fora', p });
+        out.fim.push({ onde: "fora", p });
         return;
       }
-      if (oque === 'roda') {
-        out.fim.push({ onde: 'roda', p });
+      if (oque === "roda") {
+        out.fim.push({ onde: "roda", p });
         out.roda = true;
         return;
       }
-      if (oque === 'parede') {
-        out.fim.push({ onde: 'parede', p });
+      if (oque === "parede") {
+        out.fim.push({ onde: "parede", p });
         return;
       }
       const outro = j.espelhos[oque as number]!;
       const no = normal(outro);
       if (d.x * no.x + d.y * no.y >= 0) {
-        out.fim.push({ onde: 'costas', p });
+        out.fim.push({ onde: "costas", p });
         return;
       }
       o = p;
@@ -306,17 +339,25 @@ export interface Entrada {
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
-  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
+  const j: Jogo = {
+    ...j0,
+    t: j0.t + dt,
+    avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5),
+  };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   const naMarca = j0.parte < 2 && j0.comporta >= MARCAS[j0.parte] - 1e-9;
-  j.lua = Math.min(1, j.lua + j.vel[parteDaNoite(j.lua)] * dt * (naMarca ? CORRE : 1));
+  j.lua = Math.min(
+    1,
+    j.lua + j.vel[parteDaNoite(j.lua)] * dt * (naMarca ? CORRE : 1),
+  );
   if (ent.trocar) j.ativo = j.ativo === 0 ? 1 : 0;
   const esp = j.espelhos.map((e) => ({ ...e })) as [Espelho, Espelho];
   if (ent.mirar) {
     esp[ent.mirar.espelho].alvo = ent.mirar.ang;
     j.ativo = ent.mirar.espelho;
   }
-  if (ent.girar) esp[j.ativo].alvo = esp[j.ativo].ang + ent.girar * ROT_TECLA * dt;
+  if (ent.girar)
+    esp[j.ativo].alvo = esp[j.ativo].ang + ent.girar * ROT_TECLA * dt;
   for (const e of esp) {
     let d = e.alvo - e.ang;
     d = Math.atan2(Math.sin(d), Math.cos(d));
@@ -327,31 +368,41 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   j.espelhos = esp;
   const coberta = luaCoberta(j, j.t);
   const l = luz(j);
-  if (coberta && !luaCoberta(j0, j0.t)) avisar('nuvem');
-  if (l.roda && !j0.acesa) avisar('acendeu');
-  if (!l.roda && j0.acesa && !coberta) avisar('apagou');
+  if (coberta && !luaCoberta(j0, j0.t)) avisar("nuvem");
+  if (l.roda && !j0.acesa) avisar("acendeu");
+  if (!l.roda && j0.acesa && !coberta) avisar("apagou");
   j.acesa = l.roda;
   const embalo = coberta && luz(j, true).roda;
-  j.giro = Math.max(0, Math.min(1, j.giro + (l.roda ? GIRO_SOBE : embalo ? -GIRO_EMBALO : -GIRO_DESCE) * dt));
+  j.giro = Math.max(
+    0,
+    Math.min(
+      1,
+      j.giro + (l.roda ? GIRO_SOBE : embalo ? -GIRO_EMBALO : -GIRO_DESCE) * dt,
+    ),
+  );
   j.angRoda += j.giro * dt * 5;
   // a comporta para na marca desta parte (a próxima marca é trabalho da próxima parte da noite)
-  j.comporta = Math.max(0, Math.min(MARCAS[j.parte], j.comporta + (j.giro * dt) / PRECISA));
-  for (const m of [MARCAS[0], MARCAS[1]]) if (j0.comporta < m && j.comporta >= m) avisar('marca');
+  j.comporta = Math.max(
+    0,
+    Math.min(MARCAS[j.parte], j.comporta + (j.giro * dt) / PRECISA),
+  );
+  for (const m of [MARCAS[0], MARCAS[1]])
+    if (j0.comporta < m && j.comporta >= m) avisar("marca");
   if (j.comporta >= 1) {
-    j.fim = 'ganhou';
-    avisar('abriu');
+    j.fim = "ganhou";
+    avisar("abriu");
     return j;
   }
   const p = parteDaNoite(j.lua);
   if (j.lua >= 1 || p > j.parte) {
     // a lua passou para a próxima parte da noite (ou se pôs): a comporta chegou na marca?
     if (j.comporta < MARCAS[j.parte] - 1e-9 || j.lua >= 1) {
-      j.fim = 'perdeu';
+      j.fim = "perdeu";
       j.falhou = j.parte;
-      avisar('acabou');
+      avisar("acabou");
     } else {
       j.parte = p;
-      avisar('parte');
+      avisar("parte");
     }
   }
   return j;

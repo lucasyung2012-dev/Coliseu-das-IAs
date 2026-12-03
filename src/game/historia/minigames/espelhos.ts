@@ -146,15 +146,23 @@ export const FASES: Record<number, FaseDef[]> = {
         V(['./..--', '.g.\\..', '......', '...A#.'], SOL_D),
         V(['.f..-.', '.|..#.', '.\\-..A', '......'], SOL_D),
         V(['#.f.-.', '..|...', '......', '..\\-.A'], SOL_D),
+        V(['#/....', 'A....|', '......', '.g.-.|'], SOL_D),
+        V(['\\.../.', '...-.A', '......', 'g../#.'], SOL_D),
+        V(['.#\\|..', '......', '.A.g.#', '../-..'], SOL_D),
+        V(['-|#..|', 'A.....', './...f', '..#...'], SOL_D),
       ],
     },
     {
-      nome: 'O FOLE',
+      nome: 'O SOL SOBE',
       variantes: [
         V(['.......', '.......', '\\..-\\#.', '....\\g.', '.....\\A'], { x: 0, y: -1, dir: 'b' }),
         V(['....A..', 'g.....\\', '.....//', '...#\\/.', '.......'], { x: 0, y: -1, dir: 'b' }),
         V(['...A.g.', '\\...\\..', '.#.....', '....|..', '...\\/..'], { x: 0, y: -1, dir: 'b' }),
         V(['.../..A', '|......', '\\...\\..', '.#.g/..', '.......'], { x: 0, y: -1, dir: 'b' }),
+        V(['.f.A...', '|....//', './....-', '..##...', '.......'], { x: 0, y: -1, dir: 'b' }),
+        V(['-|.....', 'f.....-', '.......', '||#...A', '.....#.'], { x: 0, y: -1, dir: 'b' }),
+        V(['.../g..', '\\.....\\', '....|.\\', '..#A.#.', '.......'], { x: 0, y: -1, dir: 'b' }),
+        V(['.A.#...', './..\\..', '\\..g...', '.......', '..#|\\..'], { x: 0, y: -1, dir: 'b' }),
       ],
     },
   ],
@@ -201,7 +209,7 @@ export const FASES: Record<number, FaseDef[]> = {
 };
 
 /** Quantos giros sobram além do mínimo (o sol não espera). */
-export const FOLGA: Record<number, number> = { 1: 4, 2: 3, 3: 3 };
+export const FOLGA: Record<number, number> = { 1: 5, 2: 3, 3: 3 };
 
 /** Aleatório com semente (a mesma semente dá a mesma fase: dá para testar). */
 export function sorteio(semente: number) {
@@ -244,6 +252,15 @@ export function minimoDe(grade: string[], sols: number[][]): number {
   const gs = giraveisDe(grade);
   const ini = gs.map(([x, y]) => GIRO.indexOf(grade[y]![x]! as (typeof GIRO)[number]));
   return Math.min(...sols.map((s) => s.reduce((a, v, k) => a + ((v - ini[k]! + 4) % 4), 0)));
+}
+
+/**
+ * Quantos giros ainda faltam, no mínimo, contando que DESFAZER volta a uma grade de antes sem gastar
+ * giro: o menor mínimo entre a grade de agora e as do histórico. Se for maior que os giros que
+ * sobram, a fase não tem mais jeito (a tela mostra a derrota na hora, em vez de deixar girar à toa).
+ */
+export function faltaNoMinimo(grades: string[][], sols: number[][]): number {
+  return Math.min(...grades.map((g) => minimoDe(g, sols)));
 }
 
 export interface Montada {

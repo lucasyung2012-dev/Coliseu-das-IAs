@@ -6,6 +6,7 @@
  *    (e o cajado) leva um tempinho para ir para o lado: quem espera a rajada bater chega tarde.
  *  - ANDAR é com outro botão (segure). Andando, cada passo balança um pouco. PARADO, com os pés
  *    firmes, o vento empurra bem menos: na rajada FORTE (a bandeira comprida, de duas pontas), pare.
+ *    Firmar os pés leva quase um segundo: quem só para quando a rajada já bateu cai (a bandeira é necessária).
  *  - A RAJADA: a bandeira do próximo telhado (e a roupa no varal) avisa ANTES de onde vem o vento e
  *    a força dele. As fortes empurram mais do que o Helios consegue inclinar: é preciso já estar
  *    pendendo CONTRA o vento quando ela chega (e soltar quando ela acaba, senão cai para o outro lado).
@@ -27,8 +28,8 @@ export const PASSO_BALANCA = 0.15; // o balanço de cada passo andando
 export const ANDA = 0.95; // unidades por segundo
 export const ANDA_PANO = 0.85; // atravessando o lençol
 export const VELA = 1.4; // o lençol multiplica o vento
-export const FIRME = 0.45; // parado (pés firmes), o vento empurra só isto
-export const FIRMA_T = 1.0; // segundos para firmar os pés depois de parar (parar quando a rajada já bateu é tarde)
+export const FIRME = 0.4; // parado (pés firmes), o vento empurra só isto
+export const FIRMA_T = 0.8; // segundos para firmar os pés depois de parar (parar quando a rajada já bateu é tarde)
 export const FORTE = 1.6; // daqui para cima, andando não dá para segurar: a bandeira de duas pontas
 export const AVISO = 2.0; // a bandeira avisa antes da rajada chegar
 export const VIRA_ANTES = 1.3; // na virada, a bandeira troca de lado este tanto antes
@@ -124,8 +125,8 @@ function gerarRajadas(corda: number, r: () => number): Rajada[] {
     // 2o e 3o varais: metade das rajadas é média (dá para andar inclinando), metade é FORTE (bandeira de
     // duas pontas: pare, firme os pés e já incline contra antes dela chegar)
     // (nunca duas médias seguidas: todo varal tem rajada forte no caminho)
-    const forte = corda === 1 || corda === 2 ? !fracaAnt || r() < 0.4 : false;
-    const forca = corda === 0 ? 0.55 + r() * 0.35 : corda === 3 ? 0.5 + r() * 0.4 : forte ? 2.5 + r() * 0.6 : 0.9 + r() * 0.5;
+    const forte = corda === 1 || corda === 2 ? fracaAnt || r() < 0.5 : false;
+    const forca = corda === 0 ? 0.55 + r() * 0.35 : corda === 3 ? 0.5 + r() * 0.4 : forte ? 2.4 + r() * 0.6 : 0.9 + r() * 0.5;
     fracaAnt = !forte;
     // o lado: mais troca do que repete, mas não sempre
     const lado: 1 | -1 = r() < 0.65 ? (-ladoAnt as 1 | -1) : ladoAnt;

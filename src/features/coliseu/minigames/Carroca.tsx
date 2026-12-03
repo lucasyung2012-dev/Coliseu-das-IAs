@@ -3,6 +3,7 @@ import type { Fala, Lugar } from '@/game/historia/roteiro';
 import {
   EMPINA,
   faixaDaCarroca,
+  faseSegurar,
   LIMITE_EQUILIBRIO,
   MENINO,
   novoJogo,
@@ -327,7 +328,7 @@ const TELHADOS = `url("data:image/svg+xml,${encodeURIComponent(
 )}")`;
 
 /** A escala da rua (% da altura por metro): afasta a câmera quando a carroça está longe, para ela ficar à vista. */
-export const escalaRua = (j: Jogo, topo: number) => Math.max(3, Math.min(M, (84 - topo - 8) / Math.max(1, j.carrocaY - j.y)));
+export const escalaRua = (j: Jogo, topo: number) => Math.max(3, Math.min(M, (84 - topo - 14) / Math.max(1, j.carrocaY - j.y)));
 
 /** A rua do mercado vista de cima, rolando com você. */
 function Rua({ j, folga, topo, m }: { j: Jogo; folga: string; topo: number; m: number }) {
@@ -382,7 +383,7 @@ function Rua({ j, folga, topo, m }: { j: Jogo; folga: string; topo: number; m: n
         </div>
       )}
       {/* a carroça e os cavalos, vistos de cima */}
-      {tela(j.carrocaY) >= topo && (
+      {tela(j.carrocaY) >= topo + 14 && (
         <div className="absolute -translate-x-1/2 -translate-y-1/2 transition-[left] duration-300" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${tela(j.carrocaY)}%`, ...tam(12) }}>
           <div className="flex w-full justify-center">
             <Desenho grade={CAVALO_CIMA[passo]!} cores={CORES_CAVALO_CIMA} className="w-[40%]" />
@@ -392,7 +393,7 @@ function Rua({ j, folga, topo, m }: { j: Jogo; folga: string; topo: number; m: n
         </div>
       )}
       {/* a carroça lá na frente, fora da vista: uma setinha embaixo da faixa do título */}
-      {tela(j.carrocaY) < topo && (
+      {tela(j.carrocaY) < topo + 14 && (
         <span className="absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 bg-black/70 p-1" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%` }} aria-label="A carroça está lá na frente">
           <Icone nome="cima" className="piscar w-full" />
         </span>
@@ -516,7 +517,7 @@ function Segurar({ j, forca, folga, chao, largura }: { j: Jogo; forca: boolean; 
       <div className="absolute inset-x-0 h-[3px] bg-[#4a3a2a]" style={{ bottom: `${chao}%` }} />
       {/* o menino (chega mais perto conforme a carroça anda) e quantos metros faltam: na faixa entre o Cassius e a borda */}
       <div className="absolute right-[2%]" style={{ left: `calc(${folga} + ${largura}% + 1%)`, bottom: `${chao}%` }}>
-        <div className="absolute bottom-0 w-[22%] min-w-[2rem] max-w-[3.6rem]" style={{ left: `${Math.min(76, falta * 1.1)}%` }}>
+        <div className="absolute bottom-0 w-[22%] min-w-[2rem] max-w-[5rem]" style={{ left: `${Math.round(Math.min(1, falta / Math.max(1, MENINO - j.yPegou)) * 76)}%` }}>
           <div className={falta < 25 ? 'tremer-forte' : ''}>
             <Menino className="w-full" />
           </div>
@@ -730,6 +731,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
         if (av.tipo === 'tranco') c.tranco++;
         if (av.tipo === 'aguentou') tocar('guarda');
         if (av.tipo === 'caiu') tocar('pesada');
+        if (av.tipo === 'fase') tocar(novo.parte === 'segurar' ? 'fase' : 'galope');
       }
       // o cavalo começa a empinar: relincho (galope)
       const trV = trancoAvisando(velho);
@@ -792,6 +794,15 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{segurando ? 'SEGURE A CARROÇA!' : 'ALCANCE A CARROÇA!'}</p>
+          {segurando && (
+            <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Fase ${faseSegurar(jogo.t - jogo.tSegurar)} de 3`}>
+              {[1, 2, 3].map((k) => (
+                <span key={k} className={k <= faseSegurar(jogo.t - jogo.tSegurar) ? '' : 'opacity-25 grayscale'}>
+                  <Icone nome="cavalo" className="inline-block w-3.5 align-middle" />
+                </span>
+              ))}
+            </span>
+          )}
           <span className="inline-flex shrink-0 items-center gap-1 font-pixel text-[9px] text-[#ffb0a0]" aria-label="Quanto falta até o menino">
             <span className="inline-block w-3">
               <Menino className="w-full" />

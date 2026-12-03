@@ -114,6 +114,103 @@ function Roda({ x, y, ang, travada, t }: { x: number; y: number; ang: number; tr
   );
 }
 
+/** Uma pedra do eco: um bloco esculpido com uma espiral; no eco, acende azul e solta ondinhas para fora. */
+function PedraEco({ x, eco, lado }: { x: number; eco: number; lado: 1 | -1 }) {
+  const aceso = eco < 0.3;
+  const f = aceso ? 1 - eco / 0.3 : 0;
+  const y = 26;
+  return (
+    <g>
+      <rect x={x - 9} y={y} width={18} height={44} fill="#0e0a10" />
+      <rect x={x - 8} y={y + 1} width={16} height={42} fill={aceso ? '#3a5a8a' : '#3a3240'} />
+      <rect x={x - 8} y={y + 1} width={16} height={2} fill={aceso ? '#8ac8ff' : '#55495c'} />
+      <rect x={x - 8} y={y + 41} width={16} height={2} fill="#221c26" />
+      {/* a espiral entalhada */}
+      {[[-4, 10, 8, 2], [2, 10, 2, 10], [-4, 18, 8, 2], [-4, 14, 2, 6], [-1, 14, 3, 2], [-4, 26, 8, 2], [-4, 26, 2, 8], [-4, 32, 8, 2]].map(([dx, dy, w, h], k) => (
+        <rect key={k} x={x + dx!} y={y + dy!} width={w} height={h} fill={aceso ? '#cfe8ff' : '#251e2a'} />
+      ))}
+      {/* as ondas do eco saindo para o lado de fora */}
+      {aceso &&
+        [0, 1, 2].map((k) => {
+          const d = 12 + (1 - f) * 22 + k * 6;
+          return <rect key={k} x={x + lado * d - 1} y={y + 8 + k * 10} width={2} height={10 - k * 2} fill="#8ac8ff" opacity={f} />;
+        })}
+    </g>
+  );
+}
+
+/** O hipogeu atrás de tudo: vigas, correntes penduradas, canos vermelhos, tochas, jaulas e a água no chão. */
+function Hipogeu({ W, t, gateX, cx }: { W: number; t: number; gateX: number; cx: number }) {
+  const out: ReactNode[] = [];
+  // os canos vermelhos (como no resto do hipogeu), atrás das pedras
+  out.push(<rect key="cano1" x={0} y={18} width={W} height={3} fill="#5a1414" />, <rect key="cano1b" x={0} y={18} width={W} height={1} fill="#8a2a22" />);
+  out.push(<rect key="cano2" x={0} y={84} width={cx - 70} height={2} fill="#4a1212" />);
+  for (let x = 30; x < W; x += 64) out.push(<rect key={`ab${x}`} x={x} y={16} width={4} height={7} fill="#2a1a18" />);
+  // a viga de madeira em cima e os postes
+  out.push(<rect key="viga" x={0} y={0} width={W} height={8} fill="#3a2414" />, <rect key="vigab" x={0} y={7} width={W} height={1} fill="#1a0e08" />);
+  for (let x = 6; x < W; x += 24) out.push(<rect key={`vl${x}`} x={x} y={2} width={10} height={1} fill="#5a3a20" />);
+  // correntes penduradas (longe do coração e da comporta)
+  for (const cxh of [cx - 100, Math.round(cx + 80)]) {
+    if (cxh < 6 || cxh > gateX - 20 || Math.abs(cxh - cx) < 70) continue;
+    for (let y = 8; y < 54; y += 5) out.push(<rect key={`ch${cxh}-${y}`} x={cxh} y={y} width={2} height={3} fill="#6a6a78" />);
+    out.push(<rect key={`gancho${cxh}`} x={cxh - 2} y={54} width={2} height={4} fill="#8a8a98" />, <rect key={`gancho2${cxh}`} x={cxh - 2} y={58} width={5} height={2} fill="#8a8a98" />);
+  }
+  // as tochas: perto da comporta e na parede da esquerda (a chama pisca)
+  // uma coluna de pedra entre a pedra do eco e a comporta (atrás do Octavius)
+  const colX = Math.round((cx + 64 + gateX - 22) / 2);
+  out.push(
+    <g key="coluna">
+      <rect x={colX - 7} y={8} width={14} height={CHAO - 8} fill="#2e2830" />
+      <rect x={colX - 7} y={8} width={2} height={CHAO - 8} fill="#3e3640" />
+      <rect x={colX + 5} y={8} width={2} height={CHAO - 8} fill="#1e1a22" />
+      <rect x={colX - 9} y={8} width={18} height={5} fill="#3e3640" />
+      <rect x={colX - 9} y={CHAO - 6} width={18} height={6} fill="#3e3640" />
+      {[30, 60, 90, 120].map((y) => (
+        <rect key={y} x={colX - 7} y={y} width={14} height={1} fill="#1e1a22" />
+      ))}
+    </g>,
+  );
+  // as engrenagens na viga (giram devagar)
+  for (const [gx, k] of [[Math.round(cx + 26), 0], [gateX + 22, 1]] as const) {
+    const fase = Math.floor(t * 2 + k) % 2;
+    out.push(
+      <g key={`eng${k}`}>
+        <rect x={gx - 6} y={1} width={12} height={12} fill="#6a4a22" />
+        {(fase ? [[-2, -8, 4, 3], [-2, 5, 4, 3], [-8, -2, 3, 4], [5, -2, 3, 4]] : [[-7, -7, 3, 3], [4, -7, 3, 3], [-7, 4, 3, 3], [4, 4, 3, 3]]).map(([dx, dy, w, h], q) => (
+          <rect key={q} x={gx + dx!} y={7 + dy!} width={w} height={h} fill="#6a4a22" />
+        ))}
+        <rect x={gx - 2} y={5} width={4} height={4} fill="#2a1a10" />
+      </g>,
+    );
+  }
+  for (const [tx, k] of [[gateX - 14, 0], [cx - 82, 1]] as const) {
+    if (tx < 6) continue;
+    const ch = Math.floor(t * 9 + k * 3) % 3;
+    out.push(
+      <g key={`tocha${k}`}>
+        <rect x={tx - 10} y={38} width={20} height={20} fill="#2a1e1a" opacity={0.35} />
+        <rect x={tx - 1} y={46} width={3} height={10} fill="#4a3020" />
+        <rect x={tx - 2} y={44} width={5} height={2} fill="#6a4a2a" />
+        <rect x={tx - 2} y={39} width={5} height={5} fill="#ff7a2a" />
+        <rect x={tx - 1 + (ch === 1 ? 1 : 0)} y={36 + (ch === 2 ? 1 : 0)} width={3} height={4} fill="#ffd060" />
+        <rect x={tx} y={35} width={1} height={1} fill="#fff0b0" />
+      </g>,
+    );
+  }
+  // uma jaula enferrujada no canto (atrás do Cassius e do Helios)
+  const jx = 2;
+  out.push(<rect key="jaula" x={jx} y={96} width={18} height={2} fill="#5a4a3a" />);
+  for (let k = 0; k < 4; k++) out.push(<rect key={`jb${k}`} x={jx + 1 + k * 5} y={98} width={1} height={46} fill="#4a4040" />);
+  // musgo e gotas na parede
+  for (let k = 0; k < Math.floor(W / 30); k++) {
+    const x = 8 + k * 30 + ((k * 13) % 11);
+    out.push(<rect key={`mg${k}`} x={x} y={CHAO - 3 - (k % 3)} width={6} height={3 + (k % 3)} fill="#2a3a24" />);
+  }
+  const gota = (t * 0.8) % 1;
+  out.push(<rect key="gota" x={Math.round(W * 0.3)} y={22 + Math.round(gota * (CHAO - 26))} width={1} height={2} fill="#8ac8f0" opacity={0.7} />);
+  return <g>{out}</g>;
+}
+
 export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -174,6 +271,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
       }
       jogoRef.current = novo;
       setJogo(novo);
+      (window as any).__DBG = { j: novo }; // DBGTEMP
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
         setEtapa('venceu');
@@ -208,7 +306,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
 
   // onde fica cada coisa (o iPad é mais estreito: tudo se aperta um pouco)
   const cx = Math.round(W * 0.4);
-  const cy = 52;
+  const cy = 54;
   const gateX = W - 64;
   const rodaX = gateX - 30;
   const octX = rodaX - 40;
@@ -235,6 +333,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa !== 'antes' && etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
           A COMPORTA - {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
@@ -247,6 +346,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
           ))}
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={travou < 0.25 || enchente < 0.3 ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || morreu || fimJogo) && (
@@ -259,17 +359,10 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                   <rect key={`${r}-${c}`} x={c * 24 - (r % 2) * 12} y={r * 14} width={23} height={13} fill={(r * 7 + c * 3) % 5 === 0 ? '#221c26' : '#1c1820'} />
                 )),
               )}
-              {/* as pedras do eco, nos dois lados: acendem azul no eco */}
-              {[10, W - 14].map((px, i) => (
-                <g key={i}>
-                  <rect x={px - 6} y={40} width={12} height={CHAO - 40} fill={eco < 0.3 ? '#3a5a8a' : '#2a2430'} />
-                  <rect x={px - 6} y={40} width={12} height={2} fill="#4a4250" />
-                  {eco < 0.3 &&
-                    [0, 1, 2].map((k) => {
-                      const d = 4 + eco * 60 + k * 6;
-                      return <rect key={k} x={px + (i ? -d : d) - 1} y={60 + k * 20} width={2} height={8} fill="#8ac8ff" opacity={1 - eco / 0.3} />;
-                    })}
-                </g>
+              <Hipogeu W={W} t={j.t} gateX={gateX} cx={cx} />
+              {/* as pedras do eco, uma de cada lado do coração: acendem azul no eco (e o eco sai delas) */}
+              {[cx - 54, cx + 54].map((px, i) => (
+                <PedraEco key={i} x={px} eco={eco} lado={i ? 1 : -1} />
               ))}
               {/* as veias: enchem de luz de fora para dentro, até o coração */}
               {caminhos.map((cam, i) => {
@@ -322,6 +415,13 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 ))}
                 <rect x={gateX} y={gateTopo + gateAlto - 4} width={44} height={2} fill="#8a8a98" />
               </g>
+              {/* a parede em cima da comporta: a grade sobe e some dentro dela */}
+              <rect x={gateX - 8} y={8} width={60} height={gateTopo - 8} fill="#2a2228" />
+              {[0, 1, 2, 3].map((r) =>
+                [0, 1, 2].map((c) => <rect key={`l${r}-${c}`} x={gateX - 8 + c * 20 + (r % 2) * 10 - 5} y={10 + r * 12} width={18} height={10} fill={(r + c) % 2 ? '#3a3238' : '#342c32'} />),
+              )}
+              <rect x={gateX - 8} y={gateTopo - 4} width={60} height={4} fill="#5a4e54" />
+              <rect x={gateX + 16} y={gateTopo - 10} width={12} height={8} fill="#6a5e64" />
               {/* o medidor da água: os três terços (marcas) e quanto já subiu */}
               <rect x={gateX + 48} y={gateTopo} width={6} height={gateAlto} fill="#0a0a10" />
               <rect x={gateX + 49} y={CHAO - Math.round(h * gateAlto)} width={4} height={Math.round(h * gateAlto)} fill="#4a9ad8" />
@@ -386,7 +486,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
           >
             <Icone nome="engrenagem" className="w-5" /> GIRAR
             {j.fase === 0 && j.progresso < 2 && (
-              <span className="piscar absolute -top-7 right-2 block w-7" aria-hidden>
+              <span className="piscar absolute -top-9 left-1/2 block w-7 -translate-x-1/2 -scale-y-100" aria-hidden>
                 <Icone nome="mao" className="w-full" />
               </span>
             )}
@@ -417,7 +517,11 @@ function DicaComporta() {
       ))}
       {/* o eco azul: não */}
       <rect x={70} y={6} width={10} height={30} fill="#3a5a8a" />
+      {[[72, 9, 6, 1], [77, 9, 1, 6], [72, 14, 6, 1], [72, 11, 1, 4], [72, 24, 6, 1], [72, 24, 1, 6], [72, 29, 6, 1]].map(([x, y, w, h], k) => (
+        <rect key={`e${k}`} x={x} y={y} width={w} height={h} fill="#cfe8ff" />
+      ))}
       <rect x={84} y={14} width={2} height={8} fill="#8ac8ff" />
+      <rect x={88} y={12} width={2} height={12} fill="#8ac8ff" opacity={0.6} />
       <rect x={66} y={18} width={22} height={3} fill="#ff5a4a" />
     </svg>
   );

@@ -6,6 +6,11 @@ import type { Fala, Lugar } from '@/game/historia/roteiro';
 import {
   anguloDoBarco,
   anguloDoHeroi,
+  anguloPrancha,
+  PRANCHA,
+  podeEntrar,
+  precisaBandeira,
+  VIDAS,
   barcoDoHeroi,
   estadoDoBarco,
   giroDoAnel,
@@ -28,7 +33,7 @@ import { Falas, Palco } from '../Cenas';
 import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar, JoystickLado } from './Controles';
-import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
+import { DerrotaTreino } from './PixelTreino';
 
 /**
  * OS ANÉIS DA NAUMAQUIA (refeito em 03/12/2026; Round 2 no mesmo dia): a arena inundada vista de
@@ -41,7 +46,7 @@ import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
 /** metade da vista (unidades do jogo): a plateia toda cabe */
 const V_TODA = 11.3;
 /** na tela baixa (celular deitado), só um fio da plateia: a arena fica maior */
-const V_BAIXA = 10.1;
+const V_BAIXA = 10.9;
 
 const cor = (hex: string) => {
   const n = parseInt(hex.slice(1), 16);
@@ -67,7 +72,17 @@ const C = {
   vermelho: cor('#c0283c'),
   bolha: cor('#e8f6ff'),
   espuma: cor('#7ac8ff'),
+  trilho: cor('#2066a0'),
+  boiaV: cor('#e04a3a'),
+  boiaB: cor('#f0ece0'),
+  mastro: cor('#2a1608'),
+  pano: cor('#e8303a'),
+  panoClaro: cor('#ff8a6a'),
+  tomado: cor('#4ad46a'),
 };
+/** meia largura do barco e até onde vão os remos (unidades do jogo) */
+const MEIO_BARCO = 0.5;
+const REMO = 0.7;
 /** A plateia em volta da arena (um ladrilho de pixels: degraus de pedra e cabeças coloridas). */
 const PLATEIA = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='#4a3c2e'/><rect y='7' width='16' height='1' fill='#2a2018'/><rect y='15' width='16' height='1' fill='#2a2018'/><rect x='1' y='3' width='2' height='2' fill='#c0283c'/><rect x='5' y='4' width='2' height='2' fill='#e8dcc0'/><rect x='9' y='3' width='2' height='2' fill='#4aa0e0'/><rect x='13' y='4' width='2' height='2' fill='#f2c14e'/><rect x='3' y='11' width='2' height='2' fill='#8a5ad8'/><rect x='7' y='12' width='2' height='2' fill='#4ad46a'/><rect x='11' y='11' width='2' height='2' fill='#e07a3a'/><rect x='15' y='12' width='1' height='2' fill='#e8dcc0'/><rect x='1' y='5' width='2' height='2' fill='#e0a878'/><rect x='5' y='6' width='2' height='1' fill='#e0a878'/><rect x='9' y='5' width='2' height='2' fill='#c88a5a'/><rect x='13' y='6' width='2' height='1' fill='#e0a878'/><rect x='3' y='13' width='2' height='2' fill='#c88a5a'/><rect x='7' y='14' width='2' height='1' fill='#e0a878'/><rect x='11' y='13' width='2' height='2' fill='#e0a878'/></svg>`,
@@ -85,6 +100,9 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
     barcos: anel.barcos.map((b) => ({ b, a: anguloDoBarco(anel, b, t), e: estadoDoBarco(b, t) })),
   }));
   const tAgua = Math.floor(t * 1.5);
+  const prancha = anguloPrancha(t);
+  // o anel onde a bandeira ainda está para ser tomada
+  const daVez = j.melhor + 1;
   const pisca = Math.floor(t * 6) % 2 === 0;
   for (let py = 0; py < N; py++) {
     const y = (py + 0.5 - N / 2) * u;
@@ -120,7 +138,13 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
         px[k] = r < RAIO_BEIRA - 0.6 + u ? C.muroEsc : junta ? C.junta : C.pedra;
         continue;
       }
-      // o barco do campeão
+      // o barco do campeão, com a prancha (o único lado por onde dá para subir; ela gira)
+      const dPr = Math.abs(((a - prancha + 540) % 360) - 180);
+      if (dPr <= PRANCHA && r < RAIO_CENTRO + 0.55) {
+        const lado = dPr > PRANCHA - (u / r) * 57.3 * 1.2;
+        px[k] = lado ? C.borda : Math.floor((r * 6) % 2) ? C.ouro : C.tabua;
+        continue;
+      }
       if (r < RAIO_CENTRO) {
         px[k] = r > RAIO_CENTRO - u * 1.2 ? C.borda : r > RAIO_CENTRO - 0.5 && r < RAIO_CENTRO - 0.5 + u ? C.tabua : C.casco;
         continue;
@@ -130,10 +154,21 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
       const ha = hash(Math.floor(r / 0.45), Math.floor(a / 4), tAgua);
       if (ha % 41 === 0) c = C.aguaClara;
       else if (ha % 53 === 0) c = C.aguaFunda;
+      // as raias: cada anel tem a sua faixa de água mais escura, e entre elas uma corda de boias
+      for (let ia = 0; ia < aneis.length; ia++) {
+        const ra = aneis[ia]!.anel.raio;
+        if (Math.abs(r - ra) < MEIO_BARCO + 0.1) c = c === C.agua ? C.trilho : c;
+        const meio = ia === 0 ? (ra + RAIO_BEIRA - 0.6) / 2 : (ra + aneis[ia - 1]!.anel.raio) / 2;
+        if (Math.abs(r - meio) < u * 0.75) {
+          const passoB = (0.5 / r) * 57.3;
+          const nb = Math.floor(a / passoB);
+          if (a % passoB < passoB * 0.5) c = nb % 2 ? C.boiaV : C.boiaB;
+        }
+      }
       // os barcos
       for (const [ia, { anel, giro, barcos }] of aneis.entries()) {
         const dr = r - anel.raio;
-        if (Math.abs(dr) > 1.15) continue;
+        if (Math.abs(dr) > REMO + 0.05) continue;
         const grau = (u / r) * (180 / Math.PI); // um pixel, em graus
         for (const { b, a: a0, e } of barcos) {
           const d = norm(a - a0);
@@ -142,23 +177,33 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
             if (Math.abs(dr) < 0.35 && d < b.tam && hash(Math.floor(d / 3), Math.floor(r * 3), Math.floor(t * 4)) % 4 === 0) c = C.espuma;
             continue;
           }
-          if (Math.abs(dr) <= 0.62 && d < b.tam) {
+          if (Math.abs(dr) <= MEIO_BARCO && d < b.tam) {
             const proa = anel.vel > 0 ? d > b.tam - 3 : d < 3;
-            const beira = Math.abs(dr) > 0.62 - u * 1.1 || d < grau * 1.1 || d > b.tam - grau * 1.1;
-            if (beira) c = C.borda;
+            const beira = Math.abs(dr) > MEIO_BARCO - u * 1.1 || d < grau * 1.1 || d > b.tam - grau * 1.1;
+            // a bandeira no meio do barco: mastro e pano (some quando o anel já foi tomado)
+            const dm = d - b.tam / 2;
+            if (b.bandeira && ia >= daVez && Math.abs(dm) < grau * 0.8 && Math.abs(dr) < MEIO_BARCO - u) {
+              c = C.mastro;
+              break;
+            }
+            if (b.bandeira && ia >= daVez && dm > 0 && dm < grau * 5 && dr > -u * 0.5 && dr < MEIO_BARCO * 0.9) {
+              c = ia === daVez && pisca ? C.panoClaro : C.pano;
+              break;
+            }
+            if (beira) c = b.bandeira && ia < daVez ? C.tomado : C.borda;
             else if (proa) c = ia % 2 ? C.vermelho : C.ouro;
             else if (Math.abs(dr - 0.18) < u * 0.5) c = C.tabua;
             else c = e === 'avisa' && pisca ? C.cascoClaro : C.casco;
             break;
           }
           // os remos: mexem mais rápido quando o anel acelera
-          if (Math.abs(dr) > 0.62 && Math.abs(dr) < 1.1 && d > 2 && d < b.tam - 2) {
+          if (Math.abs(dr) > MEIO_BARCO && Math.abs(dr) < REMO && d > 2 && d < b.tam - 2) {
             const fase = Math.round(Math.sin((giro / 6) * (Math.PI / 180) * 20) * 1.5);
-            const no = (d + fase * (Math.abs(dr) - 0.62) * 2) % 11;
+            const no = (d + fase * (Math.abs(dr) - MEIO_BARCO) * 2) % 11;
             if (no < grau * 1.2) c = C.remo;
           }
           // borbulhando: bolhas em volta
-          if (e === 'avisa' && Math.abs(dr) < 1.0 && d < b.tam && hash(Math.floor(d / 2.5), Math.floor(r * 4), Math.floor(t * 5)) % 9 === 0) c = C.bolha;
+          if (e === 'avisa' && Math.abs(dr) < REMO && d < b.tam && hash(Math.floor(d / 2.5), Math.floor(r * 4), Math.floor(t * 5)) % 9 === 0) c = C.bolha;
         }
       }
       px[k] = c;
@@ -275,25 +320,86 @@ function DicaDesenhada({ afundou }: { afundou: boolean }) {
   );
 }
 
+/** A vitória: fanfarra e o título na coluna do lado (o herói pula no barco do campeão, sem nada por cima). */
+function Chegou({ lateral, largura, topo, onFim }: { lateral: number; largura: number; topo: number; onFim: () => void }) {
+  const fim = useRef(onFim);
+  fim.current = onFim;
+  useEffect(() => {
+    const id = window.setTimeout(() => fim.current(), 1800);
+    return () => window.clearTimeout(id);
+  }, []);
+  const lado = lateral > 90;
+  return (
+    <div
+      className="surgir pointer-events-none absolute z-[40] flex -translate-x-1/2 flex-col items-center gap-2"
+      style={lado ? { left: largura - lateral / 2, top: topo } : { left: '50%', top: 8 }}
+      aria-label="Chegou ao barco do campeão"
+    >
+      <p className="bg-black/80 px-3 py-2 font-pixel text-lg text-[#4ad46a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+        CHEGOU!
+      </p>
+      <span className="pulos-vitoria block w-12 sm:w-16">
+        <Icone nome="trofeu" className="w-full" />
+      </span>
+    </div>
+  );
+}
+
+/** A dica da prancha: o barco do campeão visto de cima, com a prancha dourada, e o pulo certo em cima dela. */
+function DicaPrancha() {
+  return (
+    <div className="pixel-box relative w-[min(40cqw,60cqh)] bg-[#0f1a2a] p-[2%]" aria-label="Pule para o barco do campeão só quando a prancha dourada estiver na sua frente">
+      <Pix
+        className="block w-full"
+        cores={CORES_DICA}
+        linhas={[
+          'aaaaaaaaaaaaaaaa',
+          'aaaaakkkkkkaaaaa',
+          'aaaakccccccka-aa',
+          'aaakcctttcccka-a',
+          'aaakccccccccka-a',
+          'aaakcctttccckaaa',
+          'aaaakccccccckaaa',
+          'aaaaakkytykkaaaa',
+          'aaaaaakytykaaaaa',
+          'aaaaaakytykaaaaa',
+          'aaaaaaaaaaaaaaaa',
+          'aaaaaaaaaaaaaaaa',
+          'kkkkkkkkkkkkkkkk',
+          'ssssssssssssssss',
+        ]}
+      />
+      <div className="absolute w-[24%]" style={{ left: '38%', bottom: '8%' }}>
+        <Retrato quem="octavius" />
+      </div>
+    </div>
+  );
+}
+
 /** A escada de anéis (nas laterais largas): onde você está, da beira até o campeão. */
 function Escada({ j, compacta }: { j: Jogo; compacta: boolean }) {
   const onde = j.pulo ? j.pulo.de : j.anel;
   return (
     <div className={`flex flex-col items-center ${compacta ? 'gap-[3px]' : 'gap-1.5'}`} aria-hidden>
       {Array.from({ length: N_ANEIS + 2 }, (_, n) => N_ANEIS - n).map((k) => (
-        <div key={k} className={`flex items-center justify-center border-2 ${compacta ? 'h-7 w-12' : 'h-11 w-16'} ${onde === k ? 'border-[#f2c14e] bg-[#c8962a]/30' : 'border-[#5a4c3c] bg-black/40'} ${k > j.melhor + 1 && k < N_ANEIS ? 'opacity-50' : ''}`}>
+        <div key={k} className={`flex items-center justify-center border-2 ${compacta ? 'h-7 w-12' : 'h-11 w-16'} ${onde === k ? 'border-[#f2c14e] bg-[#c8962a]/30' : 'border-[#5a4c3c] bg-black/40'} ${k > j.melhor + 1 && k < N_ANEIS ? 'opacity-50' : ''} ${k <= j.melhor && onde !== k ? 'border-[#4ad46a]' : ''}`}>
           {k === N_ANEIS ? (
             <Icone nome="trofeu" className={compacta ? 'w-5' : 'w-7'} />
           ) : k === -1 ? (
             <Icone nome="muro" className={compacta ? 'w-5' : 'w-7'} />
           ) : (
-            <span className={`flex flex-col items-center gap-0.5 ${compacta ? 'w-6' : 'w-9'}`}>
+            <span className={`relative flex flex-col items-center gap-0.5 ${compacta ? 'w-6' : 'w-9'}`}>
               <Icone nome="barco" className="w-full" />
               <span className="flex gap-0.5">
                 {Array.from({ length: k + 1 }, (_, n) => (
                   <span key={n} className="block h-1 w-1 bg-[#f2c14e]" />
                 ))}
               </span>
+              {k <= j.melhor && (
+                <span className={`absolute -right-[55%] -top-[30%] ${compacta ? 'w-3' : 'w-4'}`}>
+                  <Icone nome="bandeira" className="w-full" />
+                </span>
+              )}
             </span>
           )}
         </div>
@@ -312,6 +418,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const lados = useRef({ esq: false, dir: false });
   const olhar = useRef(1);
   const afundados = useRef(0);
+  const bateuCasco = useRef(0);
   const [toque, setToque] = useState(false);
   useEffect(() => setToque(typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches), []);
   const atualizar = () => {
@@ -371,10 +478,14 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       ent.current.fora = false;
       for (const av of novo.avisos) {
         if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo)) continue;
-        if (av.tipo === 'caiu') tocar('onda');
+        if (av.tipo === 'caiu') {
+          tocar('onda');
+          if (velho.pulo && velho.pulo.para >= N_ANEIS) bateuCasco.current++;
+        }
         if (av.tipo === 'afundou') afundados.current++;
         if (av.tipo === 'pulou') tocar('esquiva');
         if (av.tipo === 'anel') tocar('selecionar');
+        if (av.tipo === 'trancado') tocar('falha');
       }
       jogoRef.current = novo;
       setJogo(novo);
@@ -416,7 +527,9 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const anelAviso = jogo.avisos.find((a) => a.tipo === 'anel' && jogo.t - a.t < 1.4);
   const meu = barcoDoHeroi(jogo);
   const afundando = meu && estadoDoBarco(meu, jogo.t) === 'avisa';
-  const marca = !jogo.pulo && jogo.anel + 1 < jogo.aneis.length ? { raio: jogo.aneis[jogo.anel + 1]!.raio, acesa: marcaAcesa(jogo) } : null;
+  const marca = !jogo.pulo && jogo.anel + 1 < jogo.aneis.length && podeEntrar(jogo) ? { raio: jogo.aneis[jogo.anel + 1]!.raio, acesa: marcaAcesa(jogo), bandeira: precisaBandeira(jogo, jogo.anel + 1) } : null;
+  const trancado = emJogo && jogo.avisos.some((a) => a.tipo === 'trancado' && jogo.t - a.t < 1.2);
+  const nadando = jogo.t < jogo.imuneAte;
   const emY = (raio: number) => `${50 + (raio / (2 * V)) * 100}%`;
 
   const botao = (rotulo: ReactNode, aria: string, onDown: () => void, extra = '') => (
@@ -431,17 +544,17 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
           ANÉIS
-          {/* onde você está agora: um barquinho por anel */}
-          <span className="inline-flex items-center gap-0.5" aria-label={`Anel ${Math.max(0, Math.min(N_ANEIS, jogo.anel + 1))} de ${N_ANEIS}`}>
+          {/* as bandeiras tomadas: uma por anel (cada uma é um ponto de controle) */}
+          <span className="inline-flex items-center gap-0.5" aria-label={`${jogo.melhor + 1} de ${N_ANEIS} bandeiras`}>
             {Array.from({ length: N_ANEIS }, (_, k) => k).map((k) => (
-              <span key={k} className={k <= jogo.anel ? '' : 'opacity-25 grayscale'}>
-                <Icone nome="barco" className="inline-block w-3.5 align-middle" />
+              <span key={k} className={k <= jogo.melhor ? '' : 'opacity-25 grayscale'}>
+                <Icone nome="bandeira" className="inline-block w-3.5 align-middle" />
               </span>
             ))}
           </span>
         </p>
         <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${jogo.vidas} chances`}>
-          {[0, 1, 2].map((k) => (
+          {Array.from({ length: VIDAS }, (_, k) => (
             <span key={k} className={k < jogo.vidas ? '' : 'opacity-25'}>
               <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
             </span>
@@ -488,7 +601,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
                   top: emY(etapa === 'ganhou' ? RAIO_CENTRO : r),
                   translate: `-50% calc(-62% - ${pulando * 40}%)`,
                   scale: `${1 + pulando * 0.25}`,
-                  opacity: jogo.t < jogo.imuneAte && Math.floor(jogo.t * 8) % 2 ? 0.4 : 1,
+                  opacity: nadando && Math.floor(jogo.t * 8) % 2 ? 0.4 : 1,
                 }}
               >
                 <div className={etapa === 'ganhou' ? 'pulos-vitoria' : afundando ? 'tremer' : ent.current.andar ? 'andar' : 'respirar'}>
@@ -499,41 +612,41 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               {emJogo && marca && (
                 <span className="pointer-events-none absolute left-1/2 z-[6] block w-[9%] -translate-x-1/2 -translate-y-1/2" style={{ top: emY(marca.raio) }} aria-hidden>
                   <Marca acesa={marca.acesa} />
+                  {/* o anel ainda não foi tomado: mire no barco da bandeira */}
+                  {marca.bandeira && (
+                    <span className="absolute -right-[55%] -top-[45%] block w-[60%]">
+                      <Icone nome="bandeira" className="w-full" />
+                    </span>
+                  )}
                 </span>
               )}
               {caiu && emJogo && (
-                <span className="pointer-events-none absolute left-1/2 block w-[12%] -translate-x-1/2 -translate-y-1/2" style={{ top: emY(RAIO_BEIRA - 1.2) }} aria-hidden>
+                <span className="pointer-events-none absolute left-1/2 block w-[12%] -translate-x-1/2 -translate-y-1/2" style={{ top: emY(r) }} aria-hidden>
                   <Icone nome="respingo" className="w-full" />
                 </span>
               )}
             </div>
-            {caiu && emJogo && (
-              <span className="pointer-events-none absolute left-1/2 z-[30] -translate-x-1/2 bg-black/80 px-3 py-1 font-pixel text-sm text-[#7ac8ff]" style={{ top: topo + S * 0.3 }}>
-                TCHIBUM!
+            {/* os recados ficam na coluna da direita (fora da arena), embaixo do campeão: não cobrem barco nem herói */}
+            {emJogo && (caiu || anelAviso || trancado) && (
+              <span
+                className={`pointer-events-none absolute z-[30] -translate-x-1/2 whitespace-nowrap bg-black/80 px-2 py-1 font-pixel ${caiu ? 'text-sm text-[#7ac8ff]' : 'text-[10px] ' + (trancado ? 'text-[#ff9a8a]' : 'text-[#f2c14e]')}`}
+                style={lateral > 90 ? { left: tela.w - lateral / 2, top: baixa ? 130 : Math.max(topo, 0) + 190 } : { left: '50%', top: Math.max(topo, 0) + 6 }}
+              >
+                {caiu ? 'TCHIBUM!' : trancado ? 'PEGUE A BANDEIRA' : `BANDEIRA ${jogo.melhor + 1}!`}
               </span>
             )}
-            {anelAviso && !caiu && emJogo && (
-              <span className="pointer-events-none absolute left-1/2 z-[30] -translate-x-1/2 bg-black/70 px-3 py-1 font-pixel text-[10px] text-[#f2c14e]" style={{ top: topo + S * 0.3 }}>
-                ANEL {jogo.melhor + 1}!
-              </span>
-            )}
-            {etapa === 'ganhou' && (
-              <VitoriaTreino titulo="CHEGOU!" cor="#4ad46a" ms={1600} onFim={() => setEtapa('fim')}>
-                <span className="pulos-vitoria surgir block w-[8%] min-w-10 max-w-[5rem]">
-                  <Icone nome="trofeu" className="w-full" />
-                </span>
-              </VitoriaTreino>
-            )}
+            {etapa === 'ganhou' && <Chegou lateral={lateral} largura={tela.w} topo={baixa ? 130 : Math.max(topo, 0) + 190} onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo="ENSOPADO!"
                 cor="#7ac8ff"
-                desenho={<DicaDesenhada afundou={afundados.current >= 2} />}
-                linha={afundados.current >= 2 ? 'Barco borbulhando afunda: pule fora dele.' : 'Pule quando o barco vem chegando na marca.'}
+                desenho={bateuCasco.current >= 2 ? <DicaPrancha /> : <DicaDesenhada afundou={afundados.current >= 2} />}
+                linha={bateuCasco.current >= 2 ? 'Suba pela prancha dourada do campeão.' : afundados.current >= 2 ? 'Barco borbulhando afunda: pule fora dele.' : 'Pule quando o barco vem chegando na marca.'}
                 onDeNovo={() => {
                   const n = novoJogo();
                   jogoRef.current = n;
                   afundados.current = 0;
+                  bateuCasco.current = 0;
                   setJogo(n);
                   setEtapa('jogo');
                 }}

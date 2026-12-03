@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faixaDaCarroca, MENINO, novoJogo, passo, puxao, FAIXAS, todosObstaculos, trancoAvisando, type Entrada, type Jogo } from '@/game/historia/minigames/carroca';
+import { faixaDaCarroca, faseSegurar, MENINO, novoJogo, passo, puxao, FAIXAS, SEGURAR_FASE2, SEGURAR_FASE3, todosObstaculos, trancoAvisando, type Entrada, type Jogo } from '@/game/historia/minigames/carroca';
 
 const DT = 1 / 30;
 const SEMENTES = [1, 2, 3, 7, 42, 99, 1234, 98765];
@@ -166,6 +166,48 @@ describe('A carroça desgovernada', () => {
       arrastado = j.avisos.some((a) => a.tipo === 'arrastado');
     }
     expect(arrastado).toBe(true);
+  });
+  it('quem não desvia (fica parado na faixa ou só segue a carroça) nunca alcança', () => {
+    for (const s of SEMENTES) {
+      let j = novoJogo(s);
+      for (let k = 0; k < 30 * 120 && !j.fim; k++) j = passo(j, { lado: 0, trocar: 0, forca: false }, DT);
+      expect(j.parte, `parado ${s}`).toBe('correr');
+      let c = novoJogo(s);
+      for (let k = 0; k < 30 * 120 && !c.fim; k++) c = passo(c, { lado: 0, trocar: Math.sign(faixaDaCarroca(c, c.t) - c.faixa), forca: false }, DT);
+      expect(c.parte, `seguindo ${s}`).toBe('correr');
+    }
+  });
+  it('só olhar o cavalo empinar, sem cuidar do equilíbrio, não segura', () => {
+    let v = 0;
+    for (const s of SEMENTES) {
+      const j = jogar(s, (jj) => {
+        const tr = trancoAvisando(jj);
+        return { lado: tr ? -tr.lado : 0, trocar: 0, forca: true };
+      });
+      if (j.fim === 'parou') v++;
+    }
+    expect(v).toBeLessThanOrEqual(1);
+  });
+  it('em fases: primeiro só o puxão, depois os cavalos empinam, e no fim mais seguido', () => {
+    const r = novoJogo(4).rua;
+    expect(faseSegurar(1)).toBe(1);
+    expect(faseSegurar(SEGURAR_FASE3 + 1)).toBe(3);
+    expect(r.trancos[0]!.t).toBeGreaterThan(SEGURAR_FASE2);
+    const media = (a: number, b: number) => {
+      const ts = r.trancos.map((x) => x.t).filter((t) => t >= a && t < b);
+      return (ts[ts.length - 1]! - ts[0]!) / (ts.length - 1);
+    };
+    expect(media(SEGURAR_FASE3, 80)).toBeLessThan(media(SEGURAR_FASE2, SEGURAR_FASE3));
+    // e a rua enche: mais obstáculos por metro no fim
+    const n = (a: number, b: number) => r.obstaculos.filter((o) => o.y >= a && o.y < b).length;
+    expect(n(150, 250)).toBeGreaterThan(n(14, 114));
+  });
+  it('mesmo jogando bem, leva quase um minuto (correr + segurar)', () => {
+    for (const s of SEMENTES) {
+      const j = jogar(s, atento);
+      expect(j.t, `semente ${s}`).toBeGreaterThan(35);
+      expect(j.t, `semente ${s}`).toBeLessThan(90);
+    }
   });
   it('parado no começo, a carroça foge até o menino', () => {
     let j = novoJogo(3);

@@ -1,9 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import {
+  anguloDoHeroi as anguloDoHeroiTeste,
   barcoDoHeroi,
   estadoDoBarco,
   marcaAcesa,
+  naPrancha,
   novoJogo,
+  N_ANEIS,
+  podeEntrar,
   passo,
   pousaria,
   sortearAneis,
@@ -133,6 +137,47 @@ describe('os anéis da naumaquia', () => {
     let ganhou = 0;
     for (const s of SEMENTES) if (jogar(s, (_j, n) => (n % 40 === 0 ? { ...nada, dentro: true } : nada)).fim === 'chegou') ganhou++;
     expect(ganhou).toBeLessThanOrEqual(1);
+  });
+
+  test('é uma travessia longa: nem o atento chega em menos de 15 s, e o jogador de verdade leva quase um minuto', () => {
+    const ts = SEMENTES.map((s) => jogar(s, atento)).filter((j) => j.fim === 'chegou').map((j) => j.t);
+    expect(Math.min(...ts)).toBeGreaterThan(15);
+    const hs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => humano(s)).filter((j) => j.fim === 'chegou').map((j) => j.t).sort((a, b) => a - b);
+    expect(hs[Math.floor(hs.length / 2)]!).toBeGreaterThan(30);
+  });
+
+  test('sem pisar no barco da bandeira, não dá para pular para o próximo anel', () => {
+    let j = novoJogo(11);
+    const b = j.aneis[0]!.barcos.findIndex((x) => !x.bandeira);
+    j = { ...j, anel: 0, barco: { i: b, dentro: 10 }, melhor: -1 };
+    expect(podeEntrar(j)).toBe(false);
+    j = passo(j, { ...nada, dentro: true }, DT);
+    expect(j.pulo).toBe(null);
+    expect(j.avisos.some((a) => a.tipo === 'trancado')).toBe(true);
+    expect(pousaria(j)).toBe(false);
+  });
+
+  test('o ponto de controle: caindo, você volta para o último anel tomado (não para a beira)', () => {
+    let j = novoJogo(12);
+    const fb = j.aneis[1]!.barcos.findIndex((x) => x.bandeira);
+    j = { ...j, anel: 1, barco: { i: fb, dentro: 8 }, melhor: 1 };
+    // pula para o anel 2 onde não tem barco nenhum
+    while (pousaria(j, 2, -20, 0) || !podeEntrar(j)) j = passo(j, nada, DT);
+    j = passo(j, { ...nada, dentro: true }, DT);
+    for (let k = 0; k < 30 && j.vidas === 3; k++) j = passo(j, nada, DT);
+    expect(j.vidas).toBe(2);
+    expect(j.anel).toBe(1);
+  });
+
+  test('o barco do campeão só se sobe pela prancha', () => {
+    let j = novoJogo(13);
+    j = { ...j, anel: N_ANEIS - 1, barco: { i: 0, dentro: 5 }, melhor: N_ANEIS - 1 };
+    // espera a prancha ficar bem longe e pula
+    while (estadoDoBarco(j.aneis[N_ANEIS - 1]!.barcos[0]!, j.t) !== 'boia' || naPrancha(anguloDoHeroiTeste(j), j.t + 0.5, -40)) j = passo(j, nada, DT);
+    j = passo(j, { ...nada, dentro: true }, DT);
+    for (let k = 0; k < 20; k++) j = passo(j, nada, DT);
+    expect(j.fim).not.toBe('chegou');
+    expect(j.vidas).toBe(2);
   });
 
   test('pular na água custa uma chance e volta para a beira', () => {

@@ -26,8 +26,9 @@ export const RAIO = 2.2;
 export const VEL = 22;
 export const MEIO_FACHO = 12; // graus
 export const ESTATUA = 0.8; // segundos parado na luz até ser visto
-export const ANDANDO = 0.45; // segundos andando na luz até ser visto
-export const ESQUECE = 0.35; // por segundo, no escuro
+export const ANDANDO = 0.6;
+export const ACHA = 0.35; // segundos no facho que procura (parado ou não) até ser visto // segundos andando na luz até ser visto
+export const ESQUECE = 0.5; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
 export const AVISO = 1.5; // a lâmpada pisca antes de o facho ficar perigoso
 export const VIDAS = 3;
@@ -79,6 +80,8 @@ export interface Jogo {
   susp: number;
   vidas: number;
   vistoEm: number | null;
+  /** como foi visto da última vez (a dica da derrota) */
+  motivo: 'procura' | 'andando' | 'parado' | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
@@ -156,19 +159,19 @@ function programa(n: number, r: R): Segmento[] {
   while (out.reduce((s, x) => s + x.dur, 0) < 150) {
     if (n === 0) {
       // um braço: gira depressa e, de vez em quando, procura
-      out.push({ dur: 3.5 + r() * 2, vel: lado * (55 + r() * 10) });
-      out.push({ dur: 3.2, vel: 30, procura: true });
+      out.push({ dur: 3 + r() * 1.5, vel: lado * (55 + r() * 10) });
+      out.push({ dur: 2.6, vel: 40, procura: true });
     } else if (n === 1) {
       // dois braços: procura ou volta
-      out.push({ dur: 2.8 + r() * 1.8, vel: lado * (55 + r() * 12) });
-      if (r() < 0.6) out.push({ dur: 3.2, vel: 32, procura: true });
+      out.push({ dur: 2.6 + r() * 1.4, vel: lado * (55 + r() * 12) });
+      if (r() < 0.8) out.push({ dur: 2.6, vel: 40, procura: true });
       else lado = -lado;
     } else {
       // dois braços que também PARAM
-      out.push({ dur: 2.6 + r() * 1.6, vel: lado * (58 + r() * 14) });
+      out.push({ dur: 2.4 + r() * 1.4, vel: lado * (58 + r() * 14) });
       const q = r();
-      if (q < 0.45) out.push({ dur: 3.2, vel: 34, procura: true });
-      else if (q < 0.75) out.push({ dur: 1.6 + r() * 0.6, vel: 0 });
+      if (q < 0.6) out.push({ dur: 2.6, vel: 42, procura: true });
+      else if (q < 0.9) out.push({ dur: 1.6 + r() * 0.6, vel: 0 });
       else lado = -lado;
     }
   }
@@ -273,7 +276,7 @@ function noTrecho(j: Omit<Jogo, 'x' | 'y'> & Partial<Pick<Jogo, 'x' | 'y'>>, n: 
 export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
   const r = rng(semente);
   const trechos = Array.from({ length: TRECHOS }, (_, n) => montarTrecho(n, r));
-  return noTrecho({ t: 0, trecho: 0, trechos, tTrecho: 0, ang: 0, andando: false, susp: 0, vidas: VIDAS, vistoEm: null, avisos: [], fim: null }, 0);
+  return noTrecho({ t: 0, trecho: 0, trechos, tTrecho: 0, ang: 0, andando: false, susp: 0, vidas: VIDAS, vistoEm: null, motivo: null, avisos: [], fim: null }, 0);
 }
 /** TENTAR DE NOVO: o mesmo trecho, com outro jeito de facho e os corações cheios. */
 export function recomecarTrecho(j: Jogo, semente: number = Math.floor(Math.random() * 1e9)): Jogo {
@@ -306,7 +309,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (livre(tr, j.x + vx, j.y)) j.x += vx;
     if (livre(tr, j.x, j.y + vy)) j.y += vy;
   }
-  if (iluminado(tr, j.ang, j.x, j.y)) j.susp += dt / (j.andando ? ANDANDO : ESTATUA);
+  // procurando, o vigia está olhando: estátua não engana (só a sombra)
+  if (iluminado(tr, j.ang, j.x, j.y)) j.susp += dt / (j.andando ? ANDANDO : procurando(tr, j0.tTrecho) ? ACHA : ESTATUA);
   // a desconfiança do vigia passa devagar no escuro, e depressa escondido na sombra
   else j.susp = Math.max(0, j.susp - dt * (naSombra(tr, j.x, j.y) ? ESQUECE_SOMBRA : ESQUECE));
   if (avisando(tr, j.tTrecho) && !avisando(tr, j.tTrecho - dt)) j.avisos.push({ tipo: 'pisca', t: j.t });
@@ -314,6 +318,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.vidas -= 1;
     j.vistoEm = j.t;
     j.susp = 1;
+    const seg = tr.programa[segmentoEm(tr, j0.tTrecho).k]!;
+    j.motivo = seg.procura || seg.vel === 0 ? 'procura' : j.andando ? 'andando' : 'parado';
     j.avisos.push({ tipo: 'visto', t: j.t });
     return j;
   }

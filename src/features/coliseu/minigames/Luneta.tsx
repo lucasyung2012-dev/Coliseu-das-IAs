@@ -16,6 +16,7 @@ import {
   novoJogo,
   nuvemX,
   passo,
+  NOITE,
   resta,
   type Ceu,
   type Entrada,
@@ -334,6 +335,16 @@ function DesenhoDoMapa({ de }: { de: number }) {
   );
 }
 
+/** A mão que ensina (em pixels): o dedo apontando, de cima. */
+const MAO_PX = ['...ww....', '..wpw....', '..wpw....', '..wpwww..', '..wpwpww.', 'wwwpppppw', 'wpwpppppw', 'wppppppw.', '.wpppppw.', '..wpppw..', '..wwwww..'];
+function MaoPixel() {
+  return (
+    <svg viewBox="0 0 9 11" shapeRendering="crispEdges" className="block h-full w-full" aria-hidden>
+      {MAO_PX.flatMap((l, y) => [...l].map((c, x) => (c === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1.02} height={1.02} fill={c === 'w' ? '#1a1008' : '#f4d8b0'} />)))}
+    </svg>
+  );
+}
+
 /** A vitória: as três estrelas alinhadas, uma em cima da outra, sobre o Coliseu (em pixels). */
 function Profecia() {
   const W = 160;
@@ -557,6 +568,10 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     if (perdido && etapa === 'jogo' && !jogo.fim) setDica(jogo.t);
   }, [perdido]);
   const mostrandoDica = jogo.t - dica < 2.6 && !jogo.fim;
+  // o ensino (sem texto): a mão puxa o céu para o lado da constelação; quando um grupo entra na lente, a mão fica parada
+  const grupoNaLente = jogo.ceu.grupos.some((g) => g.de === jogo.achados && Math.hypot(g.x - jogo.cx, g.y - jogo.cy) < 9);
+  const ensinarArrasto = etapa === 'jogo' && jogo.achados === 0 && !grupoNaLente && jogo.t < 14 && (jogo.t < 4 || Math.hypot(jogo.cx - 160, jogo.cy - 80) < 30);
+  const ensinarSegurar = etapa === 'jogo' && jogo.achados === 0 && grupoNaLente && !jogo.falsasVistas.length;
   const longe = distanciaDoAlvo(jogo) > 14;
 
   // desenha o quadro no canvas
@@ -570,6 +585,9 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   });
 
   const noite = resta(jogo);
+  // a noite pulou (focou uma parecida): o pedaço perdido da barra pisca vermelho e vai sumindo
+  const pulo = jogo.avisos.find((a) => a.tipo === 'falsa' && jogo.t - a.t < 1.4);
+  const perdido_ = pulo ? (multaDa(jogo.falsasVistas.length - 1) / NOITE) * (1 - Math.round(((jogo.t - pulo.t) / 1.4) * 6) / 6) : 0;
   const achouAgora = jogo.avisos.find((a) => a.tipo === 'achou' && jogo.t - a.t < 2);
   const falsaAgora = jogo.avisos.find((a) => a.tipo === 'falsa' && jogo.t - a.t < 2);
   const nuvemAgora = jogo.avisos.find((a) => a.tipo === 'nuvem' && jogo.t - a.t < 1.6);
@@ -609,9 +627,14 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
         <span className="inline-flex shrink-0 items-center gap-1" aria-label={`Falta ${Math.round(noite * 100)}% da noite`}>
           <Icone nome="lua" className="inline-block w-3.5 align-middle" />
           <span className="block h-2 w-16 bg-[#2a2448] sm:w-24" style={{ boxShadow: '0 0 0 1px #000' }}>
-            <span className={`block h-full ${noite < 0.25 ? 'bg-[#ff9a5a]' : 'bg-[#9fb4ff]'}`} style={{ width: `${Math.round(noite * 24) / 24 * 100}%` }} />
+            <span className="flex h-full">
+              <span className={`block h-full ${noite < 0.25 ? 'bg-[#ff9a5a]' : 'bg-[#9fb4ff]'}`} style={{ width: `${(Math.round(noite * 24) / 24) * 100}%` }} />
+              {perdido_ > 0 && <span className={`block h-full ${Math.floor(jogo.t * 10) % 2 ? 'bg-[#ff3a2a]' : 'bg-[#ffd0a0]'}`} style={{ width: `${perdido_ * 100}%` }} />}
+            </span>
           </span>
-          <Icone nome="sol" className="inline-block w-3.5 align-middle opacity-60" />
+          <span className={pulo ? 'pulos-vitoria' : ''}>
+            <Icone nome="sol" className={`inline-block align-middle ${pulo ? 'w-5 opacity-100' : 'w-3.5 opacity-60'}`} />
+          </span>
         </span>
       </div>
       )}
@@ -669,6 +692,36 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
               >
                 <div className={longe ? 'respirar' : 'pulos-vitoria'}>
                   <Retrato quem="lumen" />
+                </div>
+              </div>
+            )}
+            {/* o rastro do dedo (de onde a mão começou a puxar) */}
+            {ensinarArrasto &&
+              (() => {
+                const a = (direcaoDoAlvo(jogo) * Math.PI) / 180;
+                const f = Math.round(((jogo.t * 0.7) % 1) * 8) / 8;
+                return [0.1, 0.3, 0.5, 0.7]
+                  .filter((q) => q < f)
+                  .map((q) => {
+                    const r = LENTE * (0.85 - 0.75 * q);
+                    return <span key={q} className="pointer-events-none absolute z-[7] block -translate-x-1/2 -translate-y-1/2 bg-[#f4d8b0]" style={{ width: P * 2, height: P * 2, left: (lx + Math.cos(a) * r) * P, top: (ly + Math.sin(a) * r) * P, opacity: 0.4 + q * 0.6 }} aria-hidden />;
+                  });
+              })()}
+            {(ensinarArrasto || ensinarSegurar) && (
+              <div
+                className="pointer-events-none absolute z-[7] -translate-x-1/2"
+                style={(() => {
+                  const a = (direcaoDoAlvo(jogo) * Math.PI) / 180;
+                  // puxando: a mão vai da borda (do lado da constelação) até o meio; segurando: fica parada embaixo do grupo
+                  const f = ensinarArrasto ? Math.round(((jogo.t * 0.7) % 1) * 8) / 8 : 0;
+                  const r = ensinarArrasto ? LENTE * (0.85 - 0.75 * f) : LENTE * 0.55;
+                  const ang = ensinarArrasto ? a : Math.PI / 2;
+                  return { width: Math.max(44, P * 12), left: (lx + Math.cos(ang) * r) * P, top: (ly + Math.sin(ang) * r) * P, opacity: ensinarArrasto && f > 0.85 ? 0.4 : 1 };
+                })()}
+                aria-label={ensinarArrasto ? 'Arraste o céu' : 'Segure parado'}
+              >
+                <div className={ensinarSegurar ? 'respirar' : ''}>
+                  <MaoPixel />
                 </div>
               </div>
             )}

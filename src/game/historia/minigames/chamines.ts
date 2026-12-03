@@ -15,10 +15,11 @@
 export const VIDAS = 4;
 export const VEL = 1.8; // unidades por segundo (uma unidade = a largura de uma chaminé)
 export const LARG_FEIXE = 2.6;
-export const DUR_LUA = 88; // segundos da lua cruzar o céu
-export const AMANHECE = 94; // o céu começa a clarear
-export const DUR_NOITE = 110; // amanheceu: perdeu
-export const EXPOSTO_MAX = 0.35; // segundos na luz até ser visto
+export const DUR_LUA = 58; // segundos da lua cruzar o céu (numa travessia normal dá para ver as três luas)
+export const AMANHECE = 82; // o céu começa a clarear
+export const DUR_NOITE = 100; // amanheceu: perdeu
+export const EXPOSTO_MAX = 0.35; // segundos na luz até ser visto (parado)
+export const EXPOSTO_ANDANDO = 0.2; // andando na luz, ele vê mais depressa
 export const INVULNERAVEL = 1.2;
 export const CHEGADA_NUVEM = 5; // segundos que a nuvem leva chegando até a lua
 export const OLHADA = 0.8; // a lanterna parada olhando, no meio da varrida
@@ -87,10 +88,11 @@ export function novoJogo(semente?: number): Jogo {
   const ult = chamines[chamines.length - 1]!;
   const fimX = ult.x + ult.w / 2 + 1.4; // a Lumen espera logo depois da última chaminé
   const nuvens: Nuvem[] = [];
-  let tn = 18 + r() * 8;
-  while (tn < 78) {
-    nuvens.push({ t0: tn, dur: 3 + r() * 1.6 });
-    tn += 13 + r() * 9;
+  // a primeira nuvem só vem depois de um tempo: quem corre direto não ganha o escuro de presente
+  let tn = 27 + r() * 5;
+  while (tn < 80) {
+    nuvens.push({ t0: tn, dur: 3 + r() * 1.2 });
+    tn += 12 + r() * 5;
   }
   const c0 = chamines[0]!;
   return {
@@ -156,7 +158,7 @@ function moverFeixe(j: Jogo, dt: number) {
   }
   if (f.pausa > 0) {
     // quem anda no claro chama atenção: a lanterna descansa menos
-    f.pausa -= dt * (j.andando && !escondido(j) ? 3 : 1);
+    f.pausa -= dt * (j.andando && !escondido(j) ? 1.5 : 1);
     // longe demais do Helios, a lanterna não espera: vem atrás dele
     if (Math.abs(f.x - j.x) > 8.5) f.pausa = Math.min(f.pausa, 0.2);
     j.feixe = f;
@@ -188,7 +190,8 @@ function moverFeixe(j: Jogo, dt: number) {
   // a próxima varrida: passa por cima do Helios (de onde ele vai estar) e vai até o outro lado dele
   const lado = f.x > j.x ? -1 : 1;
   const dur = [2.4, 2.1, 1.9][ph]! * (0.9 + r() * 0.25);
-  const prev = j.x + (j.andando ? j.virado * VEL * dur * 0.6 : 0);
+  // quem está andando é previsto: a varrida passa bem onde ele vai estar
+  const prev = j.x + (j.andando ? j.virado * VEL * dur * 0.95 : 0);
   f.alvo = Math.max(-3, Math.min(j.fimX + 3, prev + lado * (4 + r() * 2.5)));
   f.vel = Math.max([3.3, 3.9, 4.5][ph]!, Math.abs(f.alvo - f.x) / dur);
   f.olhaEm = ph >= 1 && r() < [0, 0.3, 0.35][ph]! ? j.x + (r() - 0.3) * 2.2 * lado : null;
@@ -210,7 +213,7 @@ export function passo(j0: Jogo, lado: -1 | 0 | 1, dt: number): Jogo {
 
   if (!invulneravel(j) && noFeixe(j) && !escondido(j)) j.exposto += dt;
   else j.exposto = Math.max(0, j.exposto - dt * 1.5);
-  if (j.exposto >= EXPOSTO_MAX) {
+  if (j.exposto >= (j.andando ? EXPOSTO_ANDANDO : EXPOSTO_MAX)) {
     j.exposto = 0;
     j.vidas--;
     j.vistoEm = j.t;

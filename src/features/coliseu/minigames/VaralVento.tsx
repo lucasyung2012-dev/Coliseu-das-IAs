@@ -246,11 +246,21 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
     };
     const d = (ev: KeyboardEvent) => mudar(ev, true);
     const u = (ev: KeyboardEvent) => mudar(ev, false);
+    // trocou de janela ou de aba: o keyup se perde, então solta tudo (senão o Helios anda sozinho)
+    const soltar = () => {
+      teclas.current = { esq: false, dir: false, andar: false };
+      toqueEnt.current = { lado: 0, andar: false };
+    };
+    const vis = () => document.hidden && soltar();
     window.addEventListener('keydown', d);
     window.addEventListener('keyup', u);
+    window.addEventListener('blur', soltar);
+    document.addEventListener('visibilitychange', vis);
     return () => {
       window.removeEventListener('keydown', d);
       window.removeEventListener('keyup', u);
+      window.removeEventListener('blur', soltar);
+      document.removeEventListener('visibilitychange', vis);
     };
   }, []);
 
@@ -287,11 +297,12 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
         if (av.tipo === 'caiu') {
           tocar('dano');
           const v = Math.abs(ventoEm(velho.rajadas, velho.tc));
-          causa.current = novo.caindo?.porGato ? 'gato' : panoEm(cordaAtual(velho), velho.x) && velho.andando ? 'lencol' : v >= FORTE * 0.8 && velho.andando ? 'forte' : v > 0.4 ? 'vento' : 'balanco';
+          causa.current = novo.caindo?.porGato ? 'gato' : panoEm(cordaAtual(velho), velho.x) && velho.andando ? 'lencol' : v >= FORTE * 0.8 && (velho.andando || velho.firme < 0.9) ? 'forte' : v > 0.4 ? 'vento' : 'balanco';
         }
       }
       jogoRef.current = novo;
       setJogo(novo);
+      (window as any).__DBG = { j: novo }; // DBGTEMP
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
         setEtapa('venceu');
@@ -347,9 +358,10 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa !== 'antes' && etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          OS VARAIS - {Math.min(j.corda + (j.fim === 'ganhou' ? 1 : 0), j.cordas.length)}/{j.cordas.length}
+          OS VARAIS - {Math.min(j.corda + 1, j.cordas.length)}/{j.cordas.length}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
           {Array.from({ length: VIDAS }, (_, k) => (
@@ -359,6 +371,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
           ))}
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={j.caindo && j.t - j.caindo.t < 0.3 ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'perdeu' || fimJogo) && (
@@ -475,7 +488,7 @@ export function VaralVento({ lugar, antes, depois, onFim }: { lugar: Lugar; hero
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo={causa.current === 'gato' ? 'O BOTE DO GATO' : causa.current === 'forte' ? 'A RAJADA FORTE' : 'CAIU DO VARAL'}
-                linha={causa.current === 'gato' ? 'SAIA DA PONTA ANTES DO BOTE.' : causa.current === 'lencol' ? 'ATRAVESSE O LENÇOL ENTRE AS RAJADAS.' : causa.current === 'balanco' ? 'PENDEU? INCLINE PARA O OUTRO LADO.' : causa.current === 'forte' ? 'BANDEIRA COMPRIDA: PARE E INCLINE.' : 'INCLINE CONTRA O VENTO ANTES DE ELE CHEGAR.'}
+                linha={causa.current === 'gato' ? 'SAIA DA PONTA ANTES DO BOTE.' : causa.current === 'lencol' ? 'ATRAVESSE O LENÇOL ENTRE AS RAJADAS.' : causa.current === 'balanco' ? 'PENDEU? INCLINE PARA O OUTRO LADO.' : causa.current === 'forte' ? 'BANDEIRA COMPRIDA: PARE ANTES E INCLINE.' : 'INCLINE CONTRA O VENTO ANTES DE ELE CHEGAR.'}
                 desenho={<DicaVaral causa={causa.current} />}
                 onDeNovo={() => {
                   const nj = novoJogo();

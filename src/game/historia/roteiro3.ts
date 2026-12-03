@@ -437,7 +437,7 @@ export const CAP2_HELIOS: Capitulo = {
       desafio: 'varal',
       nivel: 2,
       antes: [{ quem: 'helios', texto: 'Agora pelos varais, e com vento. Olha a bandeira antes de cada passo.' }],
-      depois: [{ quem: 'lumen', texto: 'Uuh! (Um gato de ferro no último telhado. Olhando para a coruja. Com fome.)' }],
+      depois: [{ quem: 'lumen', texto: 'Uuh! (O gato de ferro pulou do varal atrás de vocês. Agora olha para a coruja. Com fome.)' }],
     },
     {
       tipo: 'luta',
@@ -835,6 +835,7 @@ export const CAP4_HELIOS: Capitulo = {
       objetivo: 'OS ESPELHOS DA COMPORTA',
       antes: [
         { quem: 'helios', texto: 'A comporta da frente está fechada. A roda dela gira com luz do sol, mas os espelhos estão virados errado.' },
+        { quem: 'helios', texto: 'Sol, ainda não tem. Mas luar é luz do sol refletida: serve.' },
         { quem: 'helios', texto: 'Desta vez tem pedras no caminho. A luz precisa dar a volta.' },
       ],
       depois: [{ quem: 'helios', texto: 'A comporta abriu! E fez um barulho que acordou o aqueduto inteiro. Ops.' }],
