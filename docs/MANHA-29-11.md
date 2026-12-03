@@ -621,3 +621,10 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Nível 2: VENTO (a bandeira mostra o lado e a força) empurra o pulo. Nível 3 (aqueduto): vento e LANTERNAS de vigia que acendem e apagam em alguns arcos; cair na luz é ser visto.
 - 3 corações; caiu, volta para a beira do telhado. A fala do Helios antes do 2º nível mudou (rascunho).
 - Correção para todos os minigames: o Enter e o espaço voltam a passar as falas (os minigames estavam "pegando" a tecla antes da fala).
+
+## Minigames, lote 4i: Martelo a Dois (a forja)
+
+- A forja virou pergunta e resposta. O Brutus martela um ritmo curto (as bolinhas laranja aparecem na régua de cima, uma por martelada).
+- "SUA VEZ EM 2... 1...": a linha branca corre pela régua e você martela igual, quando ela passa nas bolinhas (botão MARTELAR, ou tocar em qualquer lugar da forja).
+- Igual: um amassado da armadura some ("RETO!"). Faltou ou sobrou martelada: "TORTO!", e o Brutus repete. São 6 frases, cada uma mais enrolada; o CALOR (4 foguinhos) é quantas vezes dá para errar.
+- Teclado: espaço ou J.
