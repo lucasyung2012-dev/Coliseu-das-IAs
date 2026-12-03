@@ -52,7 +52,7 @@ function Peca({ c, className, style }: { c: Pick<Caixote, 'tipo' | 'w'>; classNa
 
 export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [jogo, setJogo] = useState<Jogo>(() => { const n = novoJogo(); for (let k = 0; k < 7; k++) n.pilha.push({ tipo: 'normal', x: 0, w: 1.1, peso: 1 }); n.proximo = 7; return n; });
   const jogoRef = useRef(jogo);
   const soltar = useRef(false);
   const pausado = usePausado();
