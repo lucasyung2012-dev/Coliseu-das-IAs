@@ -470,3 +470,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Luta de ação: deitada, a arena enche a tela toda. Em pé, o aviso "VIRE O CELULAR" cobre a tela inteira (também no iPad em pé).
 - O botão SOM some durante o jogo no toque (o som continua no MENU) e trocou o emoji pelo ícone em pixel.
 - O portão do Ludus ficou mais baixo e o gladiador passa por trás dele.
+
+## Minigames, lote 1: o Labirinto das Penas
+
+- Análise de todos os minigames em docs/MINIGAMES.md (nota, problema, plano de cada um).
+- O minigame das catacumbas (ler-marcas) foi refeito: agora é andar de lamparina por um labirinto de verdade, lendo as penas pintadas no chão das encruzilhadas. Pena falsa leva a um beco com ratos. O óleo da lamparina é o tempo; as tochas enchem. 3 andares: falsas vermelhas; + dois riscos e a luz da patrulha; + ponta virada e um rato que fareja o rastro. Teclado (setas/WASD) e joystick.
+- Lógica em src/game/historia/minigames/labirinto.ts (testes em tests/labirinto.test.ts); tela em src/features/coliseu/minigames/LabirintoPenas.tsx.
+- Para todos os minigames: os corações ficam em linha (antes empilhavam) e o minimapa some durante o minigame (cobria peças do jogo).
+- Fala nova (rascunho) do copista antes do labirinto.

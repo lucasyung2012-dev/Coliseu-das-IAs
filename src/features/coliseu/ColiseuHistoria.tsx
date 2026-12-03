@@ -44,7 +44,8 @@ const FALA_HABILIDADE: Partial<Record<Falante, string>> = {
   helios: 'E o PASSO DE SOMBRA: sumo e apareço mais à frente, sem levar nada.',
 };
 import { DesafioCarroca, DesafioLivros } from './Desafio';
-import { DesafioMarcas, DesafioPlanos } from './Desafios2';
+import { LabirintoPenas } from './minigames/LabirintoPenas';
+import { DesafioPlanos } from './Desafios2';
 import { DesafioArmadilhas, DesafioFurtivo, DesafioProteger, DesafioRitmo } from './Desafios3';
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
@@ -403,7 +404,7 @@ export default function ColiseuHistoria() {
                 mini: save.unica ? <MapaRoma estado={estadoRoma(save.capitulo, save.cena)} mini /> : undefined,
               }}
             >
-              <div className="cena-jogo">
+              <div className={`cena-jogo ${capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]?.tipo === 'desafio' ? 'em-desafio' : ''}`}>
                 <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
               </div>
             </HudContexto.Provider>
@@ -963,7 +964,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   if (cena.desafio === 'canhoes') return <MinigameCanhoes lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'estrelas') return <MinigameEstrelas lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
   if (cena.desafio === 'barcos') return <MinigameBarcos lugar={cena.lugar} antes={cena.antes} depois={cena.depois ?? []} onFim={() => proxima()} />;
-  if (cena.desafio === 'ler-marcas') return <DesafioMarcas lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
+  if (cena.desafio === 'ler-marcas') return <LabirintoPenas lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
   if (cena.desafio === 'escolher-plano') return <DesafioPlanos lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
   if (cena.desafio === 'segurar-carroca') return <DesafioCarroca lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;
   return <DesafioLivros lugar={cena.lugar} antes={cena.antes} onFim={() => proxima()} />;

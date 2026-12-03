@@ -1,0 +1,31 @@
+# Os minigames: análise (03/12/2026) e plano
+
+Cada minigame foi jogado (save de teste), lido com as cenas de antes e depois, e avaliado.
+Nota de 1 a 10. "Feito" = já refeito.
+
+| Minigame | Onde | Nota | Problema principal | Plano |
+|---|---|---|---|---|
+| ler-marcas | cap 4, catacumbas | 2 | pena ilegível, regra só em texto, 6 rodadas iguais | FEITO: Labirinto das Penas (andar de lamparina, 3 andares) |
+| escolher-plano | cap 1, porto | 2 | prova de leitura com tempo | Mesa do Estrategista: ícones no mapa do porto, o plano acontece |
+| telescopio | cap 1, observatório | 2 | alvo debaixo do minimapa, "céu" é a parede | A Luneta: arrastar a lente no céu, as três estrelas no fim |
+| segurar-carroca | cap 2, mercado | 2 | 3 toques sem pressa | Pare a carroça: alcançar, segurar (cabo de guerra), desligar |
+| barcos | cap 5, arena inundada | 2 | repete a fase da naumaquia, barcos na plateia | Anéis da Naumaquia (de cima) ou cortar |
+| tempestade | cap 2, galera | 3 | apertar o que pisca, sem onda nem corda | Segura o mastro: equilíbrio, ondas avisadas, cordas arrebentando |
+| furtivo | caps 1, 2 e 4 | 3 | faixa diz ANDE/PARADO; mesmo cenário nos 3 | Sombras: cone de luz de verdade, esconder só atrás de algo, 3 versões |
+| ritmo | cap 1 guincho, cap 6 hipogeu | 3 | não tem ritmo; 7 segundos | Catraca: notas no compasso do TUM |
+| trio | cap 3, pátio | 3 | 3 botões iguais, layout quebrado no celular | Muralha de Palha: segurar / tocar na hora / acender a luz |
+| perseguicao | cap 4, Subura | 3 | ninguém corre | Fuga pela Subura: corrida de lado com pulo e deslizar |
+| espelhos | cap 4 aqueduto, cap 5 eclipse | 3 | quebra-cabeça de 1 toque, alvo escondido | Feixe de Sol: feixe de luz desenhado, comporta / tochas do público |
+| enigmas | cap 4, templo | 3 | quiz de texto contra o tema da história | Portas da Sibila: cartas com mais de uma resposta certa |
+| estrelas | cap 4, frota | 3 | Simon; Helios no lugar errado | Rota de Óstia: pilotar o navio pela estrela que o Helios acende |
+| canhoes | cap 4, batalha | 3 | navio gigante no nosso convés | Bordada: carregar o tiro em arco, desviar da bala |
+| remar | cap 2, porão | 4 | não é ritmo, mesmo som dos dois lados | O tambor do Feitor: ritmo de 2 pistas |
+| saltos | caps 2 e 4 | 4 | mesmo pulo 10 vezes numa barra | Salto com arco, câmera andando, vento e lanterna |
+| forja | cap 3, Ludus | 4 | sem ritmo, 2 bigornas | Martelo a Dois: o Brutus martela, você responde |
+| esconder-livros | cap 1, biblioteca | 4 | ganha tocando qualquer coisa | Corrente de Livros: escada, 3 livros dourados, fogo subindo |
+| armadilhas | cap 5, arena | 5 | no celular as placas ficam atrás dos botões | Dança dos Espetos: piso 4x3, padrões no canto da plateia |
+| revezamento | cap 6, pátio | 5 | minimapa cobria os botões de troca | as 3 trancas viram as 3 fases; objetos com formato |
+| proteger | cap 4, Fórum | 6 | você não é o Cassius | Escudo da Tribuna: mover o escudo, ondas por pergunta |
+
+Correções que valem para todos (feitas): corações em linha, minimapa some nos minigames.
+Falta em quase todos: teclado. Cada minigame refeito já vem com teclado.

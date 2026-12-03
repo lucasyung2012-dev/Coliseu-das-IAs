@@ -378,7 +378,8 @@ export const CAP4_CASSIUS: Capitulo = {
       lugar: 'catacumbas',
       desafio: 'ler-marcas',
       antes: [
-        { quem: 'copista', texto: 'A pena de verdade tem três riscos na ponta e aponta para o lado onde se lê. As falsas têm erro: dois riscos, ponta virada, tinta vermelha.' },
+        { quem: 'copista', texto: 'A pena de verdade é de carvão preto, tem três riscos e aponta o caminho. Toda pena falsa tem um erro.' },
+        { quem: 'copista', texto: 'E leve óleo: a lamparina apaga. As tochas da parede ajudam.' },
         { quem: 'cassius', texto: 'Ler com atenção antes de escolher. Isso eu sei fazer.' },
       ],
     },

@@ -19,7 +19,7 @@ type Fase = 'antes' | 'jogo' | 'ok' | 'perdeu';
 
 function Vidas({ n, max }: { n: number; max: number; icone?: string }) {
   return (
-    <span className="font-pixel text-[10px] sm:text-xs" aria-label={`${n} chances`}>
+    <span className="shrink-0 whitespace-nowrap font-pixel text-[10px] sm:text-xs" aria-label={`${n} chances`}>
       {Array.from({ length: max }, (_, k) => (
         <span key={k} className={k < n ? '' : 'opacity-25'}>
           <Icone nome="coracao" className="inline-block w-[1.1em] align-middle" />

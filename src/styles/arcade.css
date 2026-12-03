@@ -2444,3 +2444,6 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 @media (hover: none) and (pointer: coarse) {
   .arena-acao { position: fixed !important; inset: 0; z-index: 41; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; border-radius: 0 !important; }
 }
+
+/* Nos minigames o minimapa sai (ele cobria peças do jogo); o mapa continua no MENU. */
+.em-desafio .hud-minimapa { display: none; }
