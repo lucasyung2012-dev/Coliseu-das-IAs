@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { BOM, ERROS, N_FRASES, escondida, novoJogo, passo, tempos, type Erro, type Jogo } from '@/game/historia/minigames/forja';
+import { BOM, ERROS, N_FRASES, escondida, novoJogo, passo, pontoDeControle, tempos, type Erro, type Jogo } from '@/game/historia/minigames/forja';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -119,6 +119,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
         if (av.tipo === 'brutus') tocar('martelo');
         if (av.tipo === 'bateu') tocar('escudoMetal');
         if (av.tipo === 'vez') tocar('pergunta');
+        if (av.tipo === 'tique' && escondida(novo)) tocar('clique');
         if (av.tipo === 'certo') tocar('selecionar');
         if (av.tipo === 'torto') tocar('falha');
       }
@@ -204,8 +205,17 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                     }}
                     aria-label={naVez ? 'Sua vez' : 'Vez do Brutus'}
                   >
-                    {!(naVez && esconde) &&
-                      Array.from({ length: Math.ceil(largura) + 1 }, (_, b) => <span key={b} className="absolute inset-y-1 w-[2px] bg-white/15" style={{ left: `${(b / largura) * 100}%` }} />)}
+                    {/* a grade das batidas fica sempre; na sua vez, a batida que acabou de soar pisca */}
+                    {Array.from({ length: Math.floor(tp.ultima) + 1 }, (_, b) => {
+                      const pisca = naVez && b === j.tiques - 1 && j.t - ultimoDe('tique') < 0.18;
+                      return (
+                        <span
+                          key={b}
+                          className="absolute inset-y-1 w-[2px]"
+                          style={{ left: `${((b + 0.5) / largura) * 100}%`, background: pisca ? '#9fe8a0' : naVez && esconde ? 'rgba(159,232,160,0.3)' : 'rgba(255,255,255,0.15)', width: pisca ? 6 : 2, transform: 'translateX(-50%)' }}
+                        />
+                      );
+                    })}
                     {frase.map((b, k) => {
                       const ouvida = k < j.tocadas;
                       const mostrada = naVez ? !esconde : ouvida;
@@ -239,7 +249,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                           />
                         );
                       })}
-                    {linhaVisivel && !(naVez && esconde) && (
+                    {linhaVisivel && (
                       <span
                         className="absolute inset-y-0 w-[3px] bg-white/90"
                         style={{
@@ -327,7 +337,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                 }
                 onDeNovo={() => {
                   if (performance.now() - perdeuEm.current < 400) return;
-                  const n = novoJogo();
+                  const n = novoJogo(undefined, pontoDeControle(j));
                   jogoRef.current = n;
                   setJogo(n);
                   setEtapa('jogo');

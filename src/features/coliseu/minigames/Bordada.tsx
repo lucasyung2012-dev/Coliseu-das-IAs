@@ -8,6 +8,7 @@ import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar } from './Controles';
+import { BotaoDeNovo } from './PixelTreino';
 
 /**
  * A BORDADA (refeito em 03/12/2026, rodada 4). De lado: o nosso navio na esquerda, as galeras de
@@ -16,17 +17,15 @@ import { BotaoSegurar } from './Controles';
  * (só o meio conta). Uma bala por vez, o canhão recarrega e a pólvora é contada. Quando uma galera
  * brilha, segure ABAIXAR. Lógica em game/historia/minigames/canhoes.ts.
  */
-const HORIZONTE = 51; // % da altura onde o mar (nosso) começa; acima dele fica o cenário da batalha
+const HORIZONTE = 40; // % da altura onde o mar (nosso) começa; acima dele fica o cenário da batalha
 /** Do x do jogo (X_MIN a X_MAX, e o alcance até 100) para a tela: os navios ficam à direita do nosso, inteiros. */
-const telaX = (x: number) => 18 + x * 0.74;
+const telaX = (x: number) => 21 + x * 0.71;
 /** A perspectiva: quanto mais longe, mais perto do horizonte e menor. */
 const longe = (x: number) => Math.min(1.15, Math.max(-0.2, (x - X_MIN) / (X_MAX - X_MIN)));
-const marY = (x: number) => 83 - longe(x) * 21; // onde a galera boia (a linha d'água), em % da altura
-const escala = (x: number) => 1.02 - longe(x) * 0.36;
+const marY = (x: number) => 84 - longe(x) * 30; // onde a galera boia (a linha d'água), em % da altura
+const escala = (x: number) => 1.1 - longe(x) * 0.42;
 const BOCA = 33; // % da largura: a boca do nosso canhão
 const CONVES = 12; // onde a bala deles cai
-/** A marca de onde a bala cai só aparece até essa força (depois, é no olho). */
-const MARCA_ATE = 0.4;
 
 /**
  * Uma galera de ferro do Censor, em pixels, virada para a direita: casco comprido e baixo com placas
@@ -137,24 +136,6 @@ function CanhaoPx({ className = '' }: { className?: string }) {
   );
 }
 
-/** O TENTAR DE NOVO: com foco, mas ignora o clique nos primeiros 400 ms (a tecla que você segurava ao perder). */
-function BotaoDeNovo({ onClick }: { onClick: () => void }) {
-  const desde = useRef(performance.now());
-  return (
-    <button
-      type="button"
-      autoFocus
-      onClick={() => {
-        if (performance.now() - desde.current < 400) return;
-        onClick();
-      }}
-      className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent sm:px-7 sm:py-4 sm:text-sm"
-    >
-      TENTAR DE NOVO
-    </button>
-  );
-}
-
 /** A bala em pixels, com o rastro de fumaça. A nossa sai da boca do canhão; a deles cai no nosso convés. */
 function BalaPixel({ b, t, de }: { b: Bala; t: number; de: 'nos' | 'eles' }) {
   const pos = (dt: number) => {
@@ -195,7 +176,7 @@ function BalaPixel({ b, t, de }: { b: Bala; t: number; de: 'nos' | 'eles' }) {
   );
 }
 
-/** Lascas de madeira voando (a bala acertou o nosso casco). */
+/** Lascas de madeira voando (a bala acertou o nosso casco), em quadradinhos de pixel, e o clarão em cruz. */
 function Lascas({ p }: { p: number }) {
   return (
     <>
@@ -205,24 +186,19 @@ function Lascas({ p }: { p: number }) {
         return (
           <span
             key={k}
-            className="absolute h-[5%] w-[3%] bg-[#8a5a2a]"
+            className="absolute aspect-square w-[3%] min-w-[5px] bg-[#8a5a2a]"
             style={{
               left: `${55 + Math.cos(ang) * d}%`,
               top: `${62 + Math.sin(ang) * d + p * p * 30}%`,
-              rotate: `${k * 50 + p * 360}deg`,
               opacity: 1 - p,
-              boxShadow: 'inset 0 0 0 1px #3a1e0c',
+              boxShadow: 'inset -2px -2px 0 #3a1e0c',
             }}
           />
         );
       })}
-      <span
-        className="absolute left-[48%] top-[56%] h-[16%] w-[16%] bg-[#ffb84a]"
-        style={{
-          opacity: Math.max(0, 1 - p * 3),
-          clipPath: 'polygon(50% 0, 62% 38%, 100% 50%, 62% 62%, 50% 100%, 38% 62%, 0 50%, 38% 38%)',
-        }}
-      />
+      <span className="absolute left-[50%] top-[56%] h-[16%] w-[5%] bg-[#ffb84a]" style={{ opacity: Math.max(0, 1 - p * 3) }} />
+      <span className="absolute left-[46%] top-[61%] h-[6%] w-[13%] bg-[#ffb84a]" style={{ opacity: Math.max(0, 1 - p * 3) }} />
+      <span className="absolute left-[51%] top-[61%] h-[6%] w-[3%] bg-[#ffffff]" style={{ opacity: Math.max(0, 1 - p * 3) }} />
     </>
   );
 }
@@ -368,7 +344,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
           <div className="absolute inset-0 z-[5] overflow-hidden">
             {/* em cima, o cenário da batalha (mais apagado: está longe); embaixo, o nosso mar, mais claro perto do horizonte */}
             <div
-              className="absolute inset-x-0 top-0 bg-[#0a0610]/70"
+              className="absolute inset-x-0 top-0 bg-[#0a0610]/50"
               style={{
                 height: `${HORIZONTE}%`,
                 backdropFilter: 'grayscale(0.8)',
@@ -376,9 +352,9 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
             />
             <div className="absolute inset-x-0 bottom-0" style={{ top: `${HORIZONTE}%`, background: '#0e2a40' }} />
             {[
-              [0, 9, '#1e4664'],
-              [9, 20, '#163a56'],
-              [20, 34, '#103048'],
+              [0, 10, '#1e4664'],
+              [10, 24, '#163a56'],
+              [24, 40, '#103048'],
             ].map(([a, b, c]) => (
               <div
                 key={String(a)}
@@ -394,7 +370,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
             <div className="absolute inset-x-0 h-[4%] bg-[#c86a3a]/15" style={{ top: `${HORIZONTE}%` }} />
             {/* as ondas: menores e mais devagar lá longe */}
             {Array.from({ length: 10 }, (_, k) => {
-              const y = HORIZONTE + 2 + k * 4.6;
+              const y = HORIZONTE + 2 + k * 5.8;
               const perto = k / 9;
               return (
                 <span
@@ -417,7 +393,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 const b = [...j.balas].reverse().find((x) => x.de === n.id);
                 const faisca = b ? Math.max(0, 1 - (j.t - b.t0) / 0.35) : 0;
                 const s = escala(n.x);
-                const w = n.tam === 'grande' ? `max(${17 * s}%, ${6.6 * s}rem)` : `max(${11.5 * s}%, ${4.4 * s}rem)`;
+                const w = n.tam === 'grande' ? `max(${19 * s}%, ${6.8 * s}rem)` : `max(${13 * s}%, ${4.6 * s}rem)`;
                 const vem = j.balas.filter((x) => x.de === n.id).length + (n.rajada !== null ? 1 : 0);
                 return (
                   <div
@@ -427,8 +403,9 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                       width: w,
                       left: `${telaX(n.x)}%`,
                       top: `${marY(n.x)}%`,
-                      transform: `translate(-50%, ${-84 + n.afundando * 60}%) rotate(${n.afundando * 25}deg)`,
-                      opacity: n.afundando ? Math.max(0, 1 - n.afundando / 1.6) : 1,
+                      // afundando: desce reto, aos trancos, cortado na linha d'água (sem girar: o pixel fica nítido)
+                      transform: `translate(-50%, ${-84 + Math.floor(n.afundando * 10) * 6}%)`,
+                      clipPath: n.afundando ? `inset(0 -30% ${Math.floor(n.afundando * 10) * 6}% -30%)` : undefined,
                       filter: `brightness(${1 - longe(n.x) * 0.25})`,
                     }}
                     aria-hidden
@@ -500,14 +477,13 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                   </span>
                 </span>
               ))}
-            {/* onde a bala vai cair (só nos tiros fracos: dali para a frente, é no olho) */}
-            {j.carga !== null && forca < MARCA_ATE && (
+            {/* onde a bala vai cair, se soltar agora (a galera que rema anda até a bala chegar: mire à frente) */}
+            {j.carga !== null && (
               <span
                 className="absolute h-3 w-1 -translate-x-1/2 -translate-y-full bg-[#ffe08a] sm:h-4"
                 style={{
                   left: `${telaX(alcance(forca))}%`,
                   top: `${marY(alcance(forca))}%`,
-                  opacity: Math.min(1, (MARCA_ATE - forca) / 0.1),
                 }}
                 aria-hidden
               >
@@ -666,7 +642,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
       {etapa === 'jogo' && (
-        <div className={`flex items-end gap-3 ${toque ? 'justify-end' : 'justify-between'}`}>
+        <div className="flex items-end justify-between gap-3">
           {botao(
             <>
               <Icone nome="baixo" className="w-4 sm:w-5" />

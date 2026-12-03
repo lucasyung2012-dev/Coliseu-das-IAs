@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BOM, ERROS, ESCONDE_DESDE, N_FRASES, conferir, escondida, montarFrases, novoJogo, passo, tempos, type Jogo } from '@/game/historia/minigames/forja';
+import { BOM, ERROS, ESCONDE_DESDE, N_FRASES, conferir, escondida, montarFrases, novoJogo, passo, pontoDeControle, tempos, type Jogo } from '@/game/historia/minigames/forja';
 
 const DT = 1 / 60;
 function rodar(decide: (j: Jogo) => boolean, semente = 1): Jogo {
@@ -87,5 +87,26 @@ describe('Martelo a Dois', () => {
     while (j.t < tp.brutus[1]!) j = passo(j, false, DT);
     j = passo(j, true, DT);
     expect(j.batidas).toEqual([]);
+  });
+
+  it('na sua vez cada batida inteira dá um tique (a marcação nunca some)', () => {
+    let j = novoJogo(5, ESCONDE_DESDE);
+    const tp = tempos(j.rodada, j.frases);
+    let tiques = 0;
+    while (j.t < tp.fim) {
+      j = passo(j, false, DT);
+      tiques += j.avisos.filter((a) => a.tipo === 'tique' && a.t === j.t).length;
+    }
+    expect(tiques).toBe(Math.floor(tp.ultima) + 1);
+  });
+
+  it('perder nas frases escondidas recomeça da 4ª frase (ponto de controle)', () => {
+    const j = novoJogo(3);
+    expect(pontoDeControle(j)).toBe(0);
+    expect(pontoDeControle({ ...j, retas: ESCONDE_DESDE + 1 })).toBe(ESCONDE_DESDE);
+    const n = novoJogo(3, ESCONDE_DESDE);
+    expect(n.retas).toBe(ESCONDE_DESDE);
+    expect(n.rodada.frase).toBe(ESCONDE_DESDE);
+    expect(escondida(n)).toBe(true);
   });
 });

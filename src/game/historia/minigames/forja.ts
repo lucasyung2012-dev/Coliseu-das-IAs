@@ -9,6 +9,9 @@
  * o andamento sobe de 88 até 124 BPM, e da 4ª frase em diante as marcas SOMEM na sua vez: você
  * repete de ouvido/memória, não lendo a régua.
  * Rodada 3: o erro diz o que foi: martelada A MAIS, martelada FALTANDO ou o número certo FORA DO TEMPO.
+ * Rodada 4: na sua vez, cada batida inteira dá um "tique" (a régua pisca e, nas frases escondidas,
+ * soa um estalo): a marcação de tempo nunca some, só as marcas. E perder depois da 4ª frase volta
+ * para a 4ª (o ponto de controle), não para a primeira.
  */
 
 export const PERFEITO = 0.07;
@@ -80,7 +83,7 @@ export function tempos(r: Rodada, frases: Frase[]) {
   return { brutus, vez, suas, fim, ultima, batida, frase: f };
 }
 
-export type Aviso = 'brutus' | 'vez' | 'bateu' | 'certo' | 'torto' | 'esfriou';
+export type Aviso = 'brutus' | 'vez' | 'tique' | 'bateu' | 'certo' | 'torto' | 'esfriou';
 
 export interface Jogo {
   t: number;
@@ -89,6 +92,8 @@ export interface Jogo {
   batidas: number[]; // os seus toques nesta rodada (tempo)
   tocadas: number; // quantas marteladas do Brutus já soaram
   vezAvisada: boolean;
+  /** quantos tiques (batidas inteiras da sua vez) já soaram nesta rodada */
+  tiques: number;
   retas: number;
   erros: number;
   ultimo: { certo: boolean; acertos: number; sobra: number; erro: Erro } | null;
@@ -96,9 +101,13 @@ export interface Jogo {
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(semente = Math.floor(Math.random() * 1e6)): Jogo {
-  return { t: 0, frases: montarFrases(semente), rodada: { frase: 0, inicio: ESPERA_INICIO }, batidas: [], tocadas: 0, vezAvisada: false, retas: 0, erros: 0, ultimo: null, avisos: [], fim: null };
+/** Começa um jogo; `desde` > 0 recomeça do ponto de controle (as frases anteriores já contam retas). */
+export function novoJogo(semente = Math.floor(Math.random() * 1e6), desde = 0): Jogo {
+  return { t: 0, frases: montarFrases(semente), rodada: { frase: desde, inicio: ESPERA_INICIO }, batidas: [], tocadas: 0, vezAvisada: false, tiques: 0, retas: desde, erros: 0, ultimo: null, avisos: [], fim: null };
 }
+
+/** De onde recomeça depois de perder: chegou nas frases escondidas, volta para a primeira delas. */
+export const pontoDeControle = (j: Jogo) => (j.retas >= ESCONDE_DESDE ? ESCONDE_DESDE : 0);
 
 /** Na sua vez desta frase, as marcas da régua ficam escondidas? */
 export const escondida = (j: Jogo) => j.rodada.frase >= ESCONDE_DESDE;
@@ -137,6 +146,11 @@ export function passo(j0: Jogo, martelou: boolean, dt: number): Jogo {
     j.vezAvisada = true;
     avisar('vez');
   }
+  // a marcação de tempo da sua vez: um tique em cada batida inteira (0, 1, 2...)
+  while (j.tiques <= Math.floor(tp.ultima) && tp.vez + j.tiques * tp.batida <= j.t) {
+    j.tiques++;
+    avisar('tique');
+  }
   // só vale martelar na sua vez (um pouquinho antes conta, pela folga)
   if (martelou && j.t >= tp.vez - BOM) {
     j.batidas = [...j.batidas, j.t];
@@ -165,6 +179,7 @@ export function passo(j0: Jogo, martelou: boolean, dt: number): Jogo {
     j.rodada = { frase: r.certo ? j.rodada.frase + 1 : j.rodada.frase, inicio: j.t + 1.4 };
     j.batidas = [];
     j.tocadas = 0;
+    j.tiques = 0;
     j.vezAvisada = false;
   }
   return j;
