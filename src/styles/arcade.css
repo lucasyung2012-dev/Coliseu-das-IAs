@@ -2300,3 +2300,18 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 @media (prefers-reduced-motion: reduce) {
   .faisca-forja, .treino-boneco, .poeira-boneco, .duelo-treino-a, .duelo-treino-b, .passeio-mapa, .virar-mapa, .passaros-mapa, .asa-mapa, .nuvem-mapa, .luz-do-dia { animation: none; }
 }
+
+/* A vida nos outros mapas e em Roma à noite (02/12/2026) */
+.janela-noite { animation-name: janela-noite; animation-iteration-count: infinite; animation-timing-function: steps(1); }
+@keyframes janela-noite { 0%, 40% { opacity: 0.95; } 41%, 70% { opacity: 0.1; } 71%, 100% { opacity: 0.85; } }
+.fumaca-chamine { animation: fumaca-chamine 4s ease-out infinite; opacity: 0; filter: blur(1px); }
+@keyframes fumaca-chamine { 0% { opacity: 0; translate: 0 0; scale: 0.5; } 15% { opacity: 0.55; } 100% { opacity: 0; translate: 10px -46px; scale: 1.8; } }
+.gota-cai { animation: gota-cai 3.2s ease-in infinite; opacity: 0; }
+@keyframes gota-cai { 0%, 70% { opacity: 0; translate: 0 0; } 72% { opacity: 0.9; } 95% { opacity: 0.9; translate: 0 26px; } 100% { opacity: 0; translate: 0 28px; scale: 2 0.3; } }
+.poeira-flutua { animation-name: poeira-flutua; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-direction: alternate; opacity: 0.5; }
+@keyframes poeira-flutua { from { translate: 0 0; opacity: 0.15; } 50% { opacity: 0.7; } to { translate: 14px -20px; opacity: 0.2; } }
+.nevoa-flutua { animation-name: nevoa-flutua; animation-iteration-count: infinite; animation-timing-function: ease-in-out; animation-direction: alternate; filter: blur(4px); scale: 6; opacity: 0.25; }
+@keyframes nevoa-flutua { from { translate: -10px 0; opacity: 0.1; } to { translate: 20px -6px; opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) {
+  .janela-noite, .fumaca-chamine, .gota-cai, .poeira-flutua, .nevoa-flutua { animation: none; }
+}

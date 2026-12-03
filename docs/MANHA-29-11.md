@@ -224,3 +224,16 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
   - andando, o gladiador inclina para a frente; parado, respira;
   - apanhando, ele balança e assenta;
   - os inimigos recuam e amassam com o golpe.
+
+## Mais vida nos outros mapas e em Roma à noite (02/12/2026)
+
+- **Roma à noite**: janelas que acendem e apagam, fumaça saindo das chaminés e gatos andando nos telhados.
+- **Os outros mapas** (`VidaNoMapa.tsx`), cada um do seu jeito:
+  - porto e navio: gaivotas e marinheiros;
+  - catacumbas e túneis: ratos correndo, goteiras e poeira no ar;
+  - aqueduto: névoa e goteiras;
+  - templo: incenso subindo, brilho dourado e um sacerdote andando;
+  - mercado e Fórum: gente passando e pássaros;
+  - Biblioteca: poeira na luz e copistas;
+  - telhados e observatório: morcegos.
+- É tudo enfeite: não bloqueia o caminho nem conversa. Fica parado para quem pede menos movimento no aparelho.
