@@ -636,3 +636,11 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - 3 LIVROS DOURADOS (brilham): se um queimar, perdeu. Os TOMOS (grandes) deixam o Cassius lento na subida. Precisa salvar 12 de 16.
 - BRASAS: um ponto da estante pisca e logo cai brasa ali. Se o Cassius estiver ali, perde um coração (3 corações) e o livro cai.
 - As duas falas do Cassius antes do minigame mudaram (rascunho).
+
+## Minigames, lote 4k: a Dança dos Espetos (as armadilhas, Cap. 5)
+
+- Agora é um piso de 4 x 3 placas de ferro. Em cada onda algumas placas ficam VERMELHAS; quando as pontinhas aparecem nos furos, os espetos já vão subir. Pule para uma placa cinza.
+- Pula de uma placa por vez: setas na tela (aqui elas fazem falta, porque é um tabuleiro), setas/WASD no teclado, ou tocar na placa do lado.
+- O ARAUTO, no canto da plateia, levanta uma plaquinha com o desenho da PRÓXIMA onda. Quem olha já vai se posicionando.
+- 23 ondas em 3 trechos (AQUECIMENTO, A PLATEIA QUER MAIS, GRANDE FINAL), cada um com menos tempo de aviso. 3 corações.
+- A fala do Brutus antes do minigame mudou (rascunho): ele agora fala da placa do arauto.

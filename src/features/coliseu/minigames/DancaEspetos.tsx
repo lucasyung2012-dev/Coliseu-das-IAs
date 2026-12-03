@@ -1,0 +1,269 @@
+import { useEffect, useRef, useState } from 'react';
+import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
+import { COLS, LINHAS, PULO, TRECHOS, novoJogo, ondaAtual, ondasFeitas, passo, proxima, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
+import Icone from '@/ui/pixel/Icones';
+import { desbloquear } from '@/ui/som';
+import { tocar } from '@/ui/somHistoria';
+import { Retrato } from '../Cenarios';
+import { Falas, Palco } from '../Cenas';
+import { usePausado } from '../Pausa';
+
+/**
+ * A DANÇA DOS ESPETOS (refeito em 03/12/2026; eram "as armadilhas").
+ * Piso de 4 x 3 placas; as que acendem viram espetos. O arauto mostra a próxima onda na placa.
+ * Pulos de uma placa por vez: setas (aqui elas fazem falta: é um tabuleiro), teclado ou tocar
+ * na placa vizinha. Lógica em game/historia/minigames/armadilhas.ts.
+ */
+const TECLAS: Record<string, Direcao> = { arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir', arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo' };
+// o piso na tela (em %)
+const PISO_ESQ = 6;
+const PISO_LARG = 62;
+const PISO_TOPO = 36;
+const PISO_ALT = 58;
+const cx = (c: number) => PISO_ESQ + ((c + 0.5) / COLS) * PISO_LARG;
+const cy = (r: number) => PISO_TOPO + ((r + 0.5) / LINHAS) * PISO_ALT;
+
+function MiniPiso({ p, className }: { p: string; className?: string }) {
+  return (
+    <div className={`grid grid-cols-4 gap-[2px] ${className ?? ''}`}>
+      {Array.from({ length: COLS * LINHAS }, (_, k) => (
+        <span key={k} className="block aspect-square" style={{ background: p[k] === 'X' ? '#ff4a3a' : '#5a5a64' }} />
+      ))}
+    </div>
+  );
+}
+
+export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lugar; heroi: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const jogoRef = useRef(jogo);
+  const pedido = useRef<Direcao>(null);
+  const pausado = usePausado();
+  const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+
+  useEffect(() => {
+    const baixo = (ev: KeyboardEvent) => {
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
+      const d = TECLAS[ev.key.toLowerCase()];
+      if (!d || ev.repeat) return;
+      ev.preventDefault();
+      desbloquear();
+      pedido.current = d;
+    };
+    window.addEventListener('keydown', baixo);
+    return () => window.removeEventListener('keydown', baixo);
+  }, []);
+
+  useEffect(() => {
+    if (etapa !== 'jogo' || pausado) return;
+    let id = 0;
+    let t0 = performance.now();
+    const quadro = (agora: number) => {
+      const dt = Math.min(0.05, (agora - t0) / 1000);
+      t0 = agora;
+      const velho = jogoRef.current;
+      const novo = passo(velho, pedido.current, dt);
+      // o pedido espera o pulo anterior acabar (não se perde)
+      if (pedido.current && (novo.pulo?.t === novo.t || !velho.pulo)) pedido.current = null;
+      for (const av of novo.avisos) {
+        if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo)) continue;
+        if (av.tipo === 'acende') tocar('clique');
+        if (av.tipo === 'sobe') tocar('pesada');
+        if (av.tipo === 'ai') tocar('dano');
+        if (av.tipo === 'pulo') tocar('esquiva');
+        if (av.tipo === 'trecho') tocar('plateia');
+      }
+      jogoRef.current = novo;
+      setJogo(novo);
+      if (novo.fim === 'ganhou') {
+        tocar('fanfarra');
+        setEtapa('fim');
+        return;
+      }
+      if (novo.fim === 'perdeu') {
+        tocar('derrota');
+        setEtapa('perdeu');
+        return;
+      }
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [etapa, pausado]);
+
+  const pedir = (d: Direcao) => {
+    desbloquear();
+    pedido.current = d;
+  };
+  const j = jogo;
+  const onda = ondaAtual(j);
+  const prox = proxima(j);
+  const acesa = j.fase === 'aviso';
+  const emPe = j.fase === 'sobe';
+  const ai = j.avisos.some((a) => a.tipo === 'ai' && j.t - a.t < 0.5);
+  const piscando = j.t - j.machucou < 1;
+  const trechoNovo = j.avisos.find((a) => a.tipo === 'trecho' && j.t - a.t < 1.6);
+  // posição do herói (no meio de um pulo, entre as duas placas, com um arco)
+  const fr = j.pulo ? Math.min(1, (j.t - j.pulo.t) / PULO) : 1;
+  const hc = j.pulo ? j.pulo.de[0] + (j.c - j.pulo.de[0]) * fr : j.c;
+  const hr = j.pulo ? j.pulo.de[1] + (j.r - j.pulo.de[1]) * fr : j.r;
+  const arco = j.pulo ? Math.sin(fr * Math.PI) * 6 : 0;
+  // quase subindo: as pontas dos espetos aparecem nos furos
+  const quase = acesa && j.t - j.faseT > onda.aviso * 0.55;
+
+  return (
+    <div className="flex flex-col gap-2">
+      <div className="flex items-center justify-between gap-3">
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          ONDA {Math.min(ondasFeitas(j) + 1, totalOndas)}/{totalOndas}
+        </p>
+        <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de 3`}>
+          {[0, 1, 2].map((k) => (
+            <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
+              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+            </span>
+          ))}
+        </span>
+      </div>
+      <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
+        {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
+        {(etapa === 'jogo' || etapa === 'perdeu') && (
+          <div className="absolute inset-0 z-[5] overflow-hidden">
+            {/* o piso: placas de ferro furadas na areia */}
+            <div className="absolute rounded-sm" style={{ left: `${PISO_ESQ - 2}%`, top: `${PISO_TOPO - 2}%`, width: `${PISO_LARG + 4}%`, height: `${PISO_ALT + 4}%`, background: '#c8a46a', boxShadow: 'inset 0 0 0 3px #8a6a3a' }} />
+            {Array.from({ length: LINHAS }, (_, r) =>
+              Array.from({ length: COLS }, (_, c) => {
+                const x = temEspeto(onda.p, c, r);
+                const vermelho = x && acesa;
+                const pontas = x && quase;
+                return (
+                  <button
+                    key={`${c}${r}`}
+                    type="button"
+                    tabIndex={-1}
+                    aria-label={`Placa ${r * COLS + c + 1}`}
+                    disabled={etapa !== 'jogo'}
+                    onPointerDown={(ev) => {
+                      ev.preventDefault();
+                      const dc = c - j.c;
+                      const dr = r - j.r;
+                      if (!dc && !dr) return;
+                      pedir(Math.abs(dc) >= Math.abs(dr) ? (dc > 0 ? 'dir' : 'esq') : dr > 0 ? 'baixo' : 'cima');
+                    }}
+                    className="absolute -translate-x-1/2 -translate-y-1/2 border-2 border-[#2a2a30]"
+                    style={{
+                      left: `${cx(c)}%`,
+                      top: `${cy(r)}%`,
+                      width: `${(PISO_LARG / COLS) * 0.92}%`,
+                      height: `${(PISO_ALT / LINHAS) * 0.88}%`,
+                      background: vermelho ? 'linear-gradient(180deg,#a83030,#6a1818)' : 'linear-gradient(180deg,#6a6a74,#3a3a44)',
+                      boxShadow: '0 4px 0 #22222a',
+                      touchAction: 'none',
+                    }}
+                  >
+                    <span className="absolute inset-[18%] grid grid-cols-3 gap-[12%]">
+                      {Array.from({ length: 6 }, (_, f) => (
+                        <span key={f} className={`relative block rounded-full ${vermelho ? 'furo-alerta' : ''}`} style={{ background: vermelho ? '#ff5a4a' : '#16161c' }}>
+                          {pontas && <span className="absolute inset-x-[15%] bottom-[40%] h-[90%] bg-[#d8d8e0]" style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)' }} />}
+                        </span>
+                      ))}
+                    </span>
+                  </button>
+                );
+              }),
+            )}
+            {/* os espetos em pé (desenhados por linha, de trás para a frente) */}
+            {emPe &&
+              Array.from({ length: LINHAS }, (_, r) =>
+                Array.from({ length: COLS }, (_, c) =>
+                  temEspeto(onda.p, c, r) ? (
+                    <div key={`e${c}${r}`} className="espetos-sobem pointer-events-none absolute flex -translate-x-1/2 items-end justify-around" style={{ left: `${cx(c)}%`, top: `${cy(r) - (PISO_ALT / LINHAS) * 0.75}%`, width: `${(PISO_LARG / COLS) * 0.8}%`, height: `${(PISO_ALT / LINHAS) * 0.95}%`, zIndex: 10 + r * 2 }}>
+                      {Array.from({ length: 5 }, (_, f) => (
+                        <span key={f} className="block h-full w-[14%] bg-[linear-gradient(180deg,#f0f0f8,#8a8a98_40%,#4a4a54)]" style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)', height: f % 2 ? '80%' : '100%' }} />
+                      ))}
+                    </div>
+                  ) : null,
+                ),
+              )}
+            {/* o herói */}
+            <div
+              className={`pointer-events-none absolute -translate-x-1/2 ${piscando ? 'piscar-suave' : ''}`}
+              style={{ left: `${cx(hc)}%`, top: `${cy(hr) - arco}%`, width: '9%', minWidth: '2.4rem', transform: 'translate(-50%, -88%)', zIndex: 11 + Math.round(hr) * 2 }}
+              aria-hidden
+            >
+              <Retrato quem={heroi} />
+            </div>
+            {/* o arauto, no canto da plateia, mostra a próxima onda */}
+            <div className="pointer-events-none absolute right-[2%] top-[4%] flex items-end gap-1" aria-hidden>
+              <div className="flex flex-col items-center rounded border-2 border-[#8a6a3a] bg-[#f4e2b4] p-1">
+                <span className="font-pixel text-[7px] text-black sm:text-[9px]">{prox ? 'DEPOIS' : 'FIM!'}</span>
+                {prox ? <MiniPiso p={prox.p} className="w-11 sm:w-20" /> : <Icone nome="trofeu" className="w-8 sm:w-12" />}
+              </div>
+              <div className="w-[2.6rem] sm:w-20">
+                <Retrato quem="arauto" />
+              </div>
+            </div>
+            {(trechoNovo || (j.fase === 'espera' && j.trecho === 0)) && (
+              <p className="pointer-events-none absolute inset-x-0 top-[20%] text-center font-pixel text-[10px] text-white [text-shadow:2px_2px_0_#000] sm:text-sm">{TRECHOS[j.trecho]!.nome}</p>
+            )}
+            {etapa === 'perdeu' && (
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
+                <p className="font-pixel text-sm text-[#ffb84a]">OS ESPETOS TE PEGARAM</p>
+                <p className="max-w-sm text-sm text-white/80">Dica: a placa do arauto mostra a próxima onda. Vá para uma placa cinza dela antes de acender.</p>
+                <button
+                  type="button"
+                  autoFocus
+                  onClick={() => {
+                    const n = novoJogo();
+                    jogoRef.current = n;
+                    pedido.current = null;
+                    setJogo(n);
+                    setEtapa('jogo');
+                  }}
+                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
+                >
+                  TENTAR DE NOVO
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
+      </Palco>
+      {etapa === 'jogo' && (
+        <div className="flex justify-end">
+          <div className="grid grid-cols-3 gap-1" style={{ touchAction: 'none' }}>
+            {(
+              [
+                [null, 'cima', null],
+                ['esq', null, 'dir'],
+                [null, 'baixo', null],
+              ] as const
+            ).flatMap((linha, r) =>
+              linha.map((d, c) =>
+                d ? (
+                  <button
+                    key={`${r}${c}`}
+                    type="button"
+                    aria-label={{ cima: 'Pular para trás', baixo: 'Pular para a frente', esq: 'Pular para a esquerda', dir: 'Pular para a direita' }[d]}
+                    onPointerDown={(ev) => {
+                      ev.preventDefault();
+                      pedir(d);
+                    }}
+                    onContextMenu={(ev) => ev.preventDefault()}
+                    className="controle-toque flex h-12 w-12 select-none items-center justify-center rounded-lg border-2 border-[#f2c14e] bg-black/55 active:bg-[#c8962a]/40 sm:h-14 sm:w-14"
+                  >
+                    <Icone nome={d} className="w-6" />
+                  </button>
+                ) : (
+                  <span key={`${r}${c}`} />
+                ),
+              ),
+            )}
+          </div>
+        </div>
+      )}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas ou WASD · ou clique na placa do lado</p>}
+    </div>
+  );
+}

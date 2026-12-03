@@ -1091,7 +1091,7 @@ export const CAP6_CASSIUS: Capitulo = {
       desafio: 'armadilhas',
       antes: [
         { quem: 'arauto', texto: 'Intervalo surpresa! O CHÃO DOS ESPETOS!', emocao: 'surpreso', jeito: 'grito', zoom: 'susto' },
-        { quem: 'brutus', texto: '(Do túnel) Lata! O chão acende antes dos espetos subirem! Olha os pés, não a plateia!' },
+        { quem: 'brutus', texto: '(Do túnel) Lata! O chão acende antes dos espetos subirem! E o arauto mostra a próxima na placa!' },
       ],
       depois: [
         { quem: 'povo', texto: 'ELE DANÇOU NOS ESPETOS! CAS-SIUS!' },
