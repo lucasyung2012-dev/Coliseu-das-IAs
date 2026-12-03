@@ -1,59 +1,128 @@
 /**
- * A DANÇA DOS ESPETOS (Cap. 5, intervalo surpresa na arena; refeito em 03/12/2026).
- * Antes eram 3 placas e 3 botões, e no celular as placas ficavam atrás dos botões.
- * Agora: um piso de 4 x 3 placas de ferro. Em cada onda algumas placas ACENDEM (vermelho) e logo
- * os espetos sobem nelas. Você pula de placa em placa (uma por vez) para uma que não acendeu.
- * O ARAUTO, no canto da plateia, levanta uma plaquinha com o desenho da PRÓXIMA onda: quem olha
- * já vai se posicionando. Três trechos, cada um com menos tempo de aviso. 3 corações.
- * (04/12/2026) 16 ondas em vez de 23, e perdeu = recomeça no trecho em que estava (não do zero).
+ * A DANÇA DOS ESPETOS (Cap. 6, intervalo surpresa na arena; refeito em 03/12/2026).
+ * Um piso de 4 x 3 placas de ferro. Em cada onda algumas placas ACENDEM (vermelho) e logo os espetos
+ * sobem nelas. Você pula de placa em placa (uma por vez) para uma que não acendeu.
+ * O ARAUTO, no canto da plateia, levanta uma plaquinha com o desenho da PRÓXIMA onda.
+ * Rodada 2 (03/12/2026): a placa do arauto passou a ser NECESSÁRIA. No último trecho o chão acende
+ * tarde demais para quem só reage ao vermelho (0,35 s) e a placa livre fica a 2 ou 3 pulos de onde
+ * você está; quem leu a placa já foi andando na pausa. No meio, a VARREDURA: a fileira livre anda
+ * uma coluna por onda, quase sem pausa. Cada tentativa sorteia (e espelha) as ondas de novo.
+ * Perdeu = recomeça no trecho em que estava.
  */
 
 export const COLS = 4;
 export const LINHAS = 3;
 export const PULO = 0.16; // segundos no ar entre uma placa e outra
 export const SOBE = 0.7; // tempo dos espetos em pé
-export const PAUSA = 0.35;
-export const ESPERA_INICIO = 1.2;
+export const ESPERA_INICIO = 1.4;
 export const INVULNERAVEL = 1;
 
 /** Desenho de uma onda: 3 linhas de 4 letras, X = espeto. */
 const P = (...l: string[]) => l.join('');
-const LINHA_0 = P('XXXX', '....', '....');
-const LINHA_1 = P('....', 'XXXX', '....');
-const LINHA_2 = P('....', '....', 'XXXX');
-const ESQ = P('XX..', 'XX..', 'XX..');
-const DIR = P('..XX', '..XX', '..XX');
-const XADREZ_A = P('X.X.', '.X.X', 'X.X.');
-const XADREZ_B = P('.X.X', 'X.X.', '.X.X');
-const BORDA = P('XXXX', 'X..X', 'XXXX');
-const MIOLO = P('.XX.', '.XX.', '.XX.');
-const COL = (c: number) => P(...[0, 1, 2].map(() => [0, 1, 2, 3].map((k) => (k === c ? 'X' : '.')).join('')));
-const FRENTE_FUNDO = P('XXXX', '....', 'XXXX');
-const CANTOS = P('XX.X', '....', 'X.XX');
-const ZIGUE = P('XXX.', '.X..', '..XX');
-const ZAGUE = P('.XXX', '..X.', 'XX..');
-const SO_MEIO_LIVRE = P('XXXX', 'X..X', 'X..X');
+const BASE_A = [P('XXXX', '....', '....'), P('....', 'XXXX', '....'), P('XX..', 'XX..', 'XX..'), P('XXXX', 'XXXX', '....'), P('X...', 'XX..', 'XXX.')];
+const BASE_B = [P('X.X.', '.X.X', 'X.X.'), P('XXXX', 'X..X', 'XXXX'), P('.XX.', '.XX.', '.XX.'), P('XXXX', '....', 'XXXX'), P('XXX.', '.X..', '..XX'), P('XX.X', '....', 'X.XX'), P('XXXX', 'X..X', 'X..X')];
 
 export interface Onda {
   p: string;
-  aviso: number;
+  aviso: number; // quanto tempo o chão fica aceso antes dos espetos
+  pausa: number; // antes de ela acender (depois que os espetos da anterior descem)
+  tipo?: 'varre' | 'longe';
 }
 export interface Trecho {
   nome: string;
   ondas: Onda[];
 }
-const ondas = (aviso: number, ...ps: string[]) => ps.map((p) => ({ p, aviso }));
-export const TRECHOS: Trecho[] = [
-  { nome: 'AQUECIMENTO', ondas: ondas(1.6, LINHA_1, ESQ, LINHA_0, DIR, LINHA_2) },
-  { nome: 'A PLATEIA QUER MAIS', ondas: [...ondas(1.2, XADREZ_A, MIOLO, BORDA, FRENTE_FUNDO), ...ondas(0.75, COL(0), COL(3))] },
-  { nome: 'GRANDE FINAL', ondas: ondas(0.95, ZIGUE, ZAGUE, CANTOS, XADREZ_B, SO_MEIO_LIVRE) },
-];
 
 export const temEspeto = (p: string, c: number, r: number) => p[r * COLS + c] === 'X';
+const livres = (p: string) => [...p].flatMap((x, k) => (x === '.' ? [k] : []));
+const dist = (a: number, b: number) => Math.abs((a % COLS) - (b % COLS)) + Math.abs(Math.floor(a / COLS) - Math.floor(b / COLS));
+/** A menor distância (em pulos) de alguma placa livre de `de` até alguma placa livre de `para`. */
+export const distancia = (de: string, para: string) => Math.min(...livres(de).flatMap((a) => livres(para).map((b) => dist(a, b))));
+
+function sorteio(semente: number) {
+  let s = Math.floor(Math.abs(semente)) % 233280;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+/** Espelha o desenho (de lado e/ou de frente para trás). */
+function espelhar(p: string, h: boolean, v: boolean) {
+  let out = '';
+  for (let r = 0; r < LINHAS; r++)
+    for (let c = 0; c < COLS; c++) {
+      const rr = v ? LINHAS - 1 - r : r;
+      const cc = h ? COLS - 1 - c : c;
+      out += p[rr * COLS + cc];
+    }
+  return out;
+}
+const soLivre = (ks: number[]) => Array.from({ length: COLS * LINHAS }, (_, k) => (ks.includes(k) ? '.' : 'X')).join('');
+
+/** Monta os três trechos (cada tentativa, um sorteio). */
+export function montarTrechos(semente: number): Trecho[] {
+  const r = sorteio(semente * 13 + 7);
+  const pega = <T,>(l: T[]) => l[Math.floor(r() * l.length)]!;
+  const embaralha = <T,>(l: T[]) => {
+    const a = [...l];
+    for (let k = a.length - 1; k > 0; k--) {
+      const i = Math.floor(r() * (k + 1));
+      [a[k], a[i]] = [a[i]!, a[k]!];
+    }
+    return a;
+  };
+  const vira = (p: string) => espelhar(p, r() < 0.5, r() < 0.5);
+  let antes = P('....', '....', '....');
+  const nova = (p: string, aviso: number, pausa: number, tipo?: Onda['tipo']): Onda => {
+    // nunca repete o mesmo desenho seguido
+    if (p === antes) p = espelhar(p, true, true) === p ? espelhar(p, false, true) : espelhar(p, true, true);
+    antes = p;
+    return { p, aviso, pausa, tipo };
+  };
+
+  // 1) aquecimento: muita placa livre, bastante aviso
+  const t1 = embaralha(BASE_A).map((p) => nova(vira(p), 1.3, 0.5));
+
+  // 2) a plateia quer mais: três desenhos e a VARREDURA (a fileira livre anda uma coluna por onda)
+  const t2 = embaralha(BASE_B)
+    .slice(0, 3)
+    .map((p) => nova(vira(p), 0.85, 0.45));
+  const daEsq = r() < 0.5;
+  for (let k = 0; k < COLS; k++) {
+    const c = daEsq ? k : COLS - 1 - k;
+    const ks = [0, 1, 2].map((rr) => rr * COLS + c);
+    t2.push(nova(soLivre(ks), 0.6, k === 0 ? 0.5 : 0.12, 'varre'));
+  }
+
+  // 3) grande final: uma ou duas placas livres, LONGE de onde você está; o chão acende tarde
+  const t3: Onda[] = [];
+  let anterior = t2[t2.length - 1]!.p;
+  for (let k = 0; k < 7; k++) {
+    const ant = livres(anterior);
+    const longe = (min: number) => Array.from({ length: COLS * LINHAS }, (_, i) => i).filter((i) => Math.min(...ant.map((a) => dist(a, i))) === min);
+    const tres = longe(3);
+    const lista = tres.length && r() < 0.45 ? tres : longe(2).length ? longe(2) : tres.length ? tres : longe(1);
+    const a = pega(lista);
+    const ks = [a];
+    if (r() < 0.35) {
+      const viz = lista.filter((i) => dist(i, a) === 1);
+      if (viz.length) ks.push(pega(viz));
+    }
+    const o = nova(soLivre(ks), 0.35, 0.6, 'longe');
+    t3.push(o);
+    anterior = o.p;
+  }
+  return [
+    { nome: 'AQUECIMENTO', ondas: t1 },
+    { nome: 'A PLATEIA QUER MAIS', ondas: t2 },
+    { nome: 'GRANDE FINAL', ondas: t3 },
+  ];
+}
 
 export type Aviso = 'acende' | 'sobe' | 'ai' | 'pulo' | 'trecho' | 'acabou';
 export interface Jogo {
   t: number;
+  trechos: Trecho[];
   trecho: number;
   onda: number;
   fase: 'espera' | 'aviso' | 'sobe' | 'pausa';
@@ -68,19 +137,21 @@ export interface Jogo {
 }
 
 /** `trecho`: de onde começa (TENTAR DE NOVO volta para o começo do trecho em que perdeu). */
-export function novoJogo(trecho = 0): Jogo {
-  return { t: 0, trecho, onda: 0, fase: 'espera', faseT: 0, c: 1, r: 1, pulo: null, vidas: 3, machucou: -9, avisos: [], fim: null };
+export function novoJogo(trecho = 0, semente = Math.floor(Math.random() * 1e6)): Jogo {
+  return { t: 0, trechos: montarTrechos(semente), trecho, onda: 0, fase: 'espera', faseT: 0, c: 1, r: 1, pulo: null, vidas: 3, machucou: -9, avisos: [], fim: null };
 }
 
-export const ondaAtual = (j: Jogo) => TRECHOS[j.trecho]!.ondas[j.onda]!;
+export const ondaAtual = (j: Jogo) => j.trechos[j.trecho]!.ondas[j.onda]!;
 /** A próxima onda (a que o arauto mostra na placa). */
 export function proxima(j: Jogo): Onda | null {
-  const tr = TRECHOS[j.trecho]!;
+  const tr = j.trechos[j.trecho]!;
   if (j.onda + 1 < tr.ondas.length) return tr.ondas[j.onda + 1]!;
-  return TRECHOS[j.trecho + 1]?.ondas[0] ?? null;
+  return j.trechos[j.trecho + 1]?.ondas[0] ?? null;
 }
-export const totalOndas = TRECHOS.reduce((s, t) => s + t.ondas.length, 0);
-export const ondasFeitas = (j: Jogo) => TRECHOS.slice(0, j.trecho).reduce((s, t) => s + t.ondas.length, 0) + j.onda;
+/** A onda que vem a seguir (a que vai acender agora, ou a que está acesa). */
+export const aSeguir = (j: Jogo): Onda | null => (j.fase === 'espera' || j.fase === 'aviso' ? ondaAtual(j) : j.fase === 'pausa' ? proxima(j) : ondaAtual(j));
+export const totalOndas = (j: Jogo) => j.trechos.reduce((s, t) => s + t.ondas.length, 0);
+export const ondasFeitas = (j: Jogo) => j.trechos.slice(0, j.trecho).reduce((s, t) => s + t.ondas.length, 0) + j.onda;
 
 export type Direcao = 'cima' | 'baixo' | 'esq' | 'dir' | null;
 
@@ -105,7 +176,7 @@ export function passo(j0: Jogo, dir: Direcao, dt: number): Jogo {
 
   // as fases da onda
   const onda = ondaAtual(j);
-  const dur = j.fase === 'espera' ? ESPERA_INICIO : j.fase === 'aviso' ? onda.aviso : j.fase === 'sobe' ? SOBE : PAUSA;
+  const dur = j.fase === 'espera' ? ESPERA_INICIO : j.fase === 'aviso' ? onda.aviso : j.fase === 'sobe' ? SOBE : (proxima(j)?.pausa ?? 0.3);
   if (j.t - j.faseT >= dur) {
     j.faseT = j.t;
     if (j.fase === 'espera') {
@@ -118,8 +189,8 @@ export function passo(j0: Jogo, dir: Direcao, dt: number): Jogo {
       j.fase = 'pausa';
     } else {
       // próxima onda
-      if (j.onda + 1 < TRECHOS[j.trecho]!.ondas.length) j.onda++;
-      else if (j.trecho + 1 < TRECHOS.length) {
+      if (j.onda + 1 < j.trechos[j.trecho]!.ondas.length) j.onda++;
+      else if (j.trecho + 1 < j.trechos.length) {
         j.trecho++;
         j.onda = 0;
         avisar('trecho');

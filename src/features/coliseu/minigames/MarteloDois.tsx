@@ -1,21 +1,68 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { BATIDA, BOM, ERROS, FRASES, novoJogo, passo, tempos, type Jogo } from '@/game/historia/minigames/forja';
+import { BOM, ERROS, N_FRASES, escondida, novoJogo, passo, tempos, type Jogo } from '@/game/historia/minigames/forja';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { BRUTUS, PALETA_BRUTUS } from '@/ui/pixel/historia';
+import { Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
-import { CenaPx, FaiscasPx, MarteloPx, SpriteG, gladiadorSemArma, paletaDe } from './PixelTreino';
+import { CenaPx, DerrotaTreino, FaiscasPx, MarteloPx, SpriteG, VitoriaTreino, gladiadorSemArma, paletaDe } from './PixelTreino';
 
 /**
  * MARTELO A DOIS (refeito em 03/12/2026; era a "forja"). O Brutus martela um ritmo, você responde
- * igual. A régua de cima mostra as marcas. Lógica em game/historia/minigames/forja.ts.
+ * igual. A régua de cima mostra as marcas (da 4ª frase em diante, elas somem na sua vez). Quem
+ * martela aparece no retrato do lado da régua; o resultado é um certo/xis de pixel (sem texto).
+ * Lógica em game/historia/minigames/forja.ts.
  */
+
+/** O martelo grande do botão (blocos de pixel, legível de longe). */
+function MarteloBotao() {
+  return (
+    <svg viewBox="0 0 16 16" className="w-11 sm:w-12" shapeRendering="crispEdges" aria-hidden>
+      <rect x={1} y={2} width={11} height={6} fill="#2a2a32" />
+      <rect x={1} y={2} width={11} height={2} fill="#b8b8c8" />
+      <rect x={2} y={4} width={1} height={3} fill="#5a5a68" />
+      <rect x={11} y={3} width={2} height={4} fill="#1a1a20" />
+      <rect x={5} y={8} width={3} height={7} fill="#8a5a2a" />
+      <rect x={5} y={8} width={1} height={7} fill="#c08a4a" />
+      <rect x={4} y={14} width={5} height={2} fill="#5a3418" />
+    </svg>
+  );
+}
+
+/** O rosto de quem martela agora (um recorte do retrato). */
+function Rosto({ quem, ativo, cor }: { quem: 'brutus' | 'cassius'; ativo: boolean; cor: string }) {
+  return (
+    <span className="relative block h-10 w-10 shrink-0 overflow-hidden border-[3px] bg-[#1a120c] sm:h-14 sm:w-14" style={{ borderColor: ativo ? cor : '#3a2a20', opacity: ativo ? 1 : 0.45 }}>
+      <span className="absolute left-1/2 top-[2%] block w-[150%] -translate-x-1/2">
+        <Retrato quem={quem} espelhar={quem === 'cassius'} />
+      </span>
+    </span>
+  );
+}
+
+/** A dica da derrota: as marcas do Brutus em cima, as suas embaixo, uma em cada. */
+function DicaRitmo() {
+  const marcas = [2, 10, 14, 22];
+  return (
+    <svg viewBox="0 0 30 18" className="w-44 sm:w-52" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={30} height={7} fill="#2a1a10" />
+      <rect x={0} y={10} width={30} height={7} fill="#2a1a10" />
+      {marcas.map((x) => (
+        <g key={x}>
+          <rect x={x} y={2} width={3} height={3} fill="#ff8a3a" />
+          <rect x={x} y={12} width={3} height={3} fill="#9fe8a0" />
+          <rect x={x + 1} y={7} width={1} height={3} fill="#f4e2b4" opacity={0.5} />
+        </g>
+      ))}
+    </svg>
+  );
+}
 export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const martelou = useRef(false);
   const pausado = usePausado();
@@ -55,7 +102,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('venceu');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -70,8 +117,10 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   }, [etapa, pausado]);
 
   const j = jogo;
-  const tp = tempos(j.rodada);
-  const frase = FRASES[j.rodada.frase]!;
+  const tp = tempos(j.rodada, j.frases);
+  const BATIDA = tp.batida;
+  const frase = tp.frase;
+  const esconde = escondida(j);
   const largura = tp.ultima + 1; // batidas que a régua mostra
   const naVez = j.t >= tp.vez - BOM;
   // a linha branca: em que batida da frase estamos (na vez do Brutus e na sua)
@@ -83,7 +132,9 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
   const brutusBate = recente('brutus', 0.15);
   const euBato = recente('bateu', 0.15);
   const contagem = !naVez && j.t >= tp.vez - BATIDA * 2 && j.t < tp.vez ? Math.ceil((tp.vez - j.t) / BATIDA) : 0;
-  const amassados = FRASES.length - j.retas;
+  const amassados = N_FRASES - j.retas;
+  const certo = recente('certo', 1.2);
+  const torto = recente('torto', 1.4);
   const desdeCerto = j.t - ultimoDe('certo');
 
   // Os martelos: em cima (pronto), sobe antes da batida, desce na batida e volta.
@@ -99,10 +150,10 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px]">
-          MARTELO A DOIS - RETAS {j.retas}/{FRASES.length}
+          MARTELO A DOIS - RETAS {j.retas}/{N_FRASES}
         </p>
         <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Calor do ferro: ${ERROS - j.erros} de ${ERROS}`}>
-          <span className="mr-1 font-pixel text-[8px] text-[#f4e2b4]">CALOR</span>
+          <span className="mr-1 font-pixel text-[9px] text-[#f4e2b4]">CALOR</span>
           {Array.from({ length: ERROS }, (_, k) => (
             <span key={k} className={k < ERROS - j.erros ? '' : 'opacity-25 grayscale'}>
               <Icone nome="fogo" className="inline-block w-3.5 align-middle" />
@@ -112,37 +163,60 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
       </div>
       <Palco lugar={lugar} className={brutusBate || euBato ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
           <div className="absolute inset-0 z-[5] overflow-hidden bg-black/45" onPointerDown={() => etapa === 'jogo' && (desbloquear(), (martelou.current = true))}>
             <div className="absolute inset-x-0 bottom-[3%] top-[11%] flex flex-col items-center justify-center gap-2" style={{ containerType: 'size' }}>
-              {/* a régua */}
-              <div className="w-[min(84%,34rem)] shrink-0">
-                <p className="mb-1 rounded bg-black/70 px-2 py-0.5 text-center font-pixel text-[9px] sm:text-[11px]" style={{ color: naVez ? '#9fe8a0' : '#ffb84a' }}>
-                  {recente('certo', 1.2) ? 'RETO!' : recente('torto', 1.4) ? `TORTO! ${j.ultimo && j.ultimo.sobra > 0 ? 'MARTELADA A MAIS.' : 'FALTOU MARTELADA.'} DE NOVO.` : naVez ? 'SUA VEZ: IGUAL AO BRUTUS!' : contagem ? `SUA VEZ EM ${contagem}...` : 'O BRUTUS MARTELA. PRESTE ATENÇÃO.'}
-                </p>
-                <div className="relative h-9 rounded border-2 border-[#8a5a2a] bg-black/80 sm:h-12">
-                  {Array.from({ length: Math.ceil(largura) + 1 }, (_, b) => (
-                    <span key={b} className="absolute inset-y-1 w-px bg-white/15" style={{ left: `${(b / largura) * 100}%` }} />
-                  ))}
-                  {frase.map((b, k) => {
-                    const mostrada = naVez || k < j.tocadas;
-                    return (
-                      <span
-                        key={k}
-                        className="absolute top-1/2 h-5 w-5 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 sm:h-6 sm:w-6"
-                        style={{ left: `${((b + 0.5) / largura) * 100}%`, borderColor: naVez ? '#ffe08a' : '#ffb84a', background: mostrada && !naVez ? '#ff8a3a' : 'transparent', opacity: mostrada ? 1 : 0.15 }}
-                      />
-                    );
-                  })}
-                  {naVez &&
-                    j.batidas.map((t, k) => {
-                      const b = (t - tp.vez) / BATIDA;
-                      const perto = tp.suas.some((s) => Math.abs(s - t) <= BOM);
-                      return <span key={`b${k}`} className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ left: `${((b + 0.5) / largura) * 100}%`, background: perto ? '#9fe8a0' : '#ff5a4a' }} />;
+              {/* a régua: quem martela (retrato), as marcas e o resultado (certo/xis) */}
+              {etapa === 'jogo' && (
+                <div className="flex w-[min(92%,40rem)] shrink-0 items-center gap-2">
+                  <Rosto quem={naVez || contagem ? 'cassius' : 'brutus'} ativo={!certo && !torto} cor={naVez || contagem ? '#9fe8a0' : '#ffb84a'} />
+                  <div
+                    className="relative h-10 flex-1 border-[3px] bg-black/80 sm:h-14"
+                    style={{ borderColor: certo ? '#6ad86a' : torto ? '#ff5a4a' : naVez ? '#9fe8a0' : '#8a5a2a' }}
+                    aria-label={naVez ? 'Sua vez' : 'Vez do Brutus'}
+                  >
+                    {Array.from({ length: Math.ceil(largura) + 1 }, (_, b) => (
+                      <span key={b} className="absolute inset-y-1 w-[2px] bg-white/15" style={{ left: `${(b / largura) * 100}%` }} />
+                    ))}
+                    {frase.map((b, k) => {
+                      const ouvida = k < j.tocadas;
+                      const mostrada = naVez ? !esconde : ouvida;
+                      if (!mostrada && naVez) return null;
+                      return (
+                        <span
+                          key={k}
+                          className="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 border-[3px] sm:h-6 sm:w-6"
+                          style={{ left: `${((b + 0.5) / largura) * 100}%`, borderColor: naVez ? '#ffe08a' : '#ffb84a', background: mostrada && !naVez ? '#ff8a3a' : 'transparent', opacity: mostrada ? 1 : 0.12 }}
+                        />
+                      );
                     })}
-                  {linhaVisivel && <span className="absolute inset-y-0 w-0.5 bg-white/90" style={{ left: `${((batidaAgora + 0.5) / largura) * 100}%` }} />}
+                    {naVez &&
+                      j.batidas.map((t, k) => {
+                        const b = (t - tp.vez) / BATIDA;
+                        const perto = tp.suas.some((x) => Math.abs(x - t) <= BOM);
+                        return <span key={`b${k}`} className="absolute top-1/2 h-2.5 w-2.5 -translate-x-1/2 -translate-y-1/2 sm:h-3.5 sm:w-3.5" style={{ left: `${((b + 0.5) / largura) * 100}%`, background: perto ? '#9fe8a0' : '#ff5a4a' }} />;
+                      })}
+                    {linhaVisivel && <span className="absolute inset-y-0 w-[3px] bg-white/90" style={{ left: `${((batidaAgora + 0.5) / largura) * 100}%` }} />}
+                    {/* a contagem para a sua vez: pontos que acendem */}
+                    {contagem > 0 && (
+                      <span className="absolute inset-0 flex items-center justify-center gap-2">
+                        {[2, 1].map((n) => (
+                          <span key={n} className="block h-3 w-3 sm:h-4 sm:w-4" style={{ background: contagem <= n ? '#9fe8a0' : '#ffffff22' }} />
+                        ))}
+                      </span>
+                    )}
+                    {/* nas últimas frases: o olho avisa que as marcas vão sumir (decore!) */}
+                    {esconde && !naVez && (
+                      <span className="absolute -top-[3px] right-1 w-5 -translate-y-full sm:w-7" aria-label="Decore: as marcas somem na sua vez">
+                        <Icone nome="olho" className="w-full" />
+                      </span>
+                    )}
+                  </div>
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center sm:h-14 sm:w-14" aria-live="polite">
+                    {certo ? <Icone nome="check" className="surgir w-full" /> : torto ? <Icone nome="xis" className="surgir w-[85%]" /> : null}
+                  </span>
                 </div>
-              </div>
+              )}
               {/* a bigorna, a couraça e os dois ferreiros, cada um com o seu martelo */}
               <CenaPx
                 vb="12 4 106 43"
@@ -184,24 +258,19 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                 <MarteloPx x={82} y={34} angulo={anguloC} cabo={20} />
               </CenaPx>
             </div>
+            {etapa === 'venceu' && <VitoriaTreino titulo="RETA!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a]">"O FERRO ESFRIOU, LATA."</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: olhe a régua. As bolinhas são onde o Brutus bateu. Na sua vez, bata quando a linha branca passar por elas.</p>
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    const n = novoJogo();
-                    jogoRef.current = n;
-                    setJogo(n);
-                    setEtapa('jogo');
-                  }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
-              </div>
+              <DerrotaTreino
+                titulo="O FERRO ESFRIOU"
+                desenho={<DicaRitmo />}
+                linha={j.ultimo && j.ultimo.sobra > 0 ? 'MARTELADA A MAIS: SÓ ONDE O BRUTUS BATEU' : 'FALTOU MARTELADA: UMA EM CADA MARCA'}
+                onDeNovo={() => {
+                  const n = novoJogo();
+                  jogoRef.current = n;
+                  setJogo(n);
+                  setEtapa('jogo');
+                }}
+              />
             )}
           </div>
         )}
@@ -222,14 +291,12 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
             }}
             onContextMenu={(ev) => ev.preventDefault()}
           >
-            <svg viewBox="-2 -5 24 10" className="w-10" shapeRendering="crispEdges" aria-hidden>
-              <MarteloPx x={0} y={0} angulo={0} cabo={16} />
-            </svg>
+            <MarteloBotao />
             MARTELAR
           </button>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: espaço (ou J) martela - ou toque/clique na forja</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço martela</p>}
     </div>
   );
 }

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { META, VIDAS, altura, novoJogo, passo, type Coisa, type Jogo } from '@/game/historia/minigames/corrida';
+import { META, VIDAS, altura, novoJogo, passo, type Jogo } from '@/game/historia/minigames/corrida';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -11,7 +11,7 @@ import { gradeGladiador } from '@/ui/pixel/sprites';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar } from './Controles';
-import { apagar, paletaDe } from './PixelTreino';
+import { DerrotaTreino, VitoriaTreino, apagar, paletaDe } from './PixelTreino';
 
 /**
  * A CORRIDA DO PÁTIO (refeito em 03/12/2026). O Octavius corre até o Brutus; o Brutus faz a pose
@@ -19,13 +19,56 @@ import { apagar, paletaDe } from './PixelTreino';
  * Lógica em game/historia/minigames/corrida.ts.
  */
 const XOCT = 16; // onde o Octavius fica na tela (% da largura)
-const ESC = 0.88; // % da tela por metro
+const ESC = 0.895; // % da tela por metro (com a câmera bem perto)
+// A câmera: longe do Brutus ela está aberta (tudo menor, o Brutus pequeno lá no fundo do pátio);
+// conforme o Octavius chega perto, ela fecha e o Brutus cresce na tela.
+const Z0 = 0.7;
+const zoom = (x: number) => Z0 + (1 - Z0) * Math.min(1, Math.max(0, x / META));
+/** Quanto o chão andou na tela (a integral da escala da câmera): a areia e os bonecos andam juntos. */
+const andou = (x: number) => ESC * (Z0 * x + ((1 - Z0) * x * x) / (2 * META));
 // o chão fica acima dos botões no celular e no iPad (eles ficam por cima do pé da tela)
 const CHAO = 'calc(4.6rem + 5cqh)';
-const acima = (cqw: number) => `calc(4.6rem + 5cqh + ${cqw}cqw)`;
 const LARG_OCT = 9; // cqw
-const ALT_OCT = (LARG_OCT * 52) / 32; // o Octavius recortado tem 32 x 52
-const LARG: Record<Coisa, number> = { barril: 5.2, saco: 5 };
+const PX = LARG_OCT / 32; // um pixel do desenho do Octavius, em cqw (tudo usa o mesmo pixel)
+const PX_POR_METRO = 26; // na altura do pulo
+const SACO_ALT = 41; // o saco voa com o fundo nesta altura (px): passa por cima de quem abaixa
+
+// ---- o barril visto de frente, rolando (16 x 16, quatro quadros) e o saco de pano amarrado ----
+const BARRIL_QUADROS = [0, 1, 2, 3].map((q) => {
+  const th = (q * Math.PI) / 4;
+  const bx = Math.round(7.5 + 3.6 * Math.cos(th + Math.PI / 2));
+  const by = Math.round(7.5 + 3.6 * Math.sin(th + Math.PI / 2));
+  return Array.from({ length: 16 }, (_, y) =>
+    Array.from({ length: 16 }, (_, x) => {
+      const dx = x - 7.5;
+      const dy = y - 7.5;
+      const r = Math.hypot(dx, dy);
+      if (r > 8) return '.';
+      if (r > 7) return 'K';
+      if (r > 5.6) return r > 6.4 ? 'i' : 'I';
+      if ((x === bx || x === bx - 1) && (y === by || y === by - 1)) return 'o';
+      const proj = dx * Math.cos(th) + dy * Math.sin(th);
+      return Math.abs(proj % 3.2) < 0.55 ? 'W' : r < 2 ? 'L' : 'w';
+    }).join(''),
+  );
+});
+const PALETA_BARRIL = { K: '#1a1008', i: '#4a4a54', I: '#8a8a98', w: '#7a4a22', L: '#8a5a2a', W: '#3a2210', o: '#1a1008' };
+const SACO = [
+  '......KK.KK.....',
+  '.....KcCKCcK....',
+  '......KrrrK.....',
+  '.....KrRrRrK....',
+  '....KccccccK....',
+  '...KcCcccccsK...',
+  '..KcCcccccccsK..',
+  '.KcCccccccccssK.',
+  '.KcccccccccccsK.',
+  '.KccccccccccssK.',
+  '.KcccccccccsssK.',
+  '..KcccccsssssK..',
+  '...KKKKKKKKKK...',
+];
+const PALETA_SACO = { K: '#5a4a30', c: '#efe4c0', C: '#ffffff', s: '#c8b888', r: '#a0642a', R: '#5a3414' };
 
 // ---- o Brutus em três poses (28 x 45): parado, agachado com o barril, braços para cima com o saco ----
 const D = 10; // espaço em cima para os braços e o saco
@@ -64,10 +107,11 @@ const BRUTUS_PARADO = desenhar(28, 45, [
 ]);
 // braços para cima, o saco seguro por cima da cabeça
 const BRUTUS_SACO = desenhar(28, 45, [
-  ['S', 5, 0, 15, 8],
+  ['S', 5, 1, 15, 7],
   ['s', 5, 6, 15, 2],
-  ['s', 10, 2, 4, 4],
-  ['Y', 11, 3, 2, 2],
+  ['s', 16, 2, 4, 4],
+  ['Y', 10, 0, 5, 2],
+  ['S', 11, 0, 3, 1],
   ['P', 2, 3, 4, D + 9],
   ['M', 19, 3, 4, D + 9],
   ['m', 19, 9, 4, 1],
@@ -95,7 +139,7 @@ const BRUTUS_BARRIL = desenhar(28, 45, [
   ['M', 20, D + 18, 4, 8],
   ['M', 19, D + 25, 4, 3],
 ]);
-const PALETA_POSE = { ...PALETA_BRUTUS, S: '#c8a46a', s: '#8a6a3a', Y: '#5a3a1a', A: '#a0703a', a: '#4a2a14', O: '#6a4426' };
+const PALETA_POSE = { ...PALETA_BRUTUS, S: '#efe4c0', s: '#c8b888', Y: '#a0642a', A: '#7a4a22', a: '#6a6a74', O: '#3a2210' };
 
 // ---- o Octavius sem o tridente, recortado (32 x 52), e abaixado (o corpo dobrado) ----
 const recortar = (g: string[], x0: number, x1: number) => g.map((l) => l.slice(x0, x1 + 1));
@@ -147,13 +191,13 @@ const ESTACA = ['KKKKKK', 'KrrrrK', 'KrrrK.', 'KrrK..', 'KbK...', 'KbK...', 'KbK
 const PALETA_PATIO = { K: '#2a1a10', y: '#d8b04a', Y: '#a07a28', b: '#7a5030', W: '#d8dce8', r: '#c0283c' };
 /** O que fica no pátio, em metros: um boneco a cada 13 m, um cavalete de armas, e a estaca com bandeira a cada 10 m. */
 const PROPS: { x: number; g: string[]; w: number }[] = [
-  ...Array.from({ length: 8 }, (_, k) => ({ x: 7 + k * 13 + (k % 2) * 3, g: k % 3 === 2 ? CAVALETE : BONECO, w: k % 3 === 2 ? 5.5 : 4.5 })),
-  ...Array.from({ length: 9 }, (_, k) => ({ x: (k + 1) * 10, g: ESTACA, w: 1.8 })),
+  ...Array.from({ length: 11 }, (_, k) => ({ x: 7 + k * 12 + (k % 2) * 3, g: k % 3 === 2 ? CAVALETE : BONECO, w: k % 3 === 2 ? 5.5 : 4.5 })),
+  ...Array.from({ length: 12 }, (_, k) => ({ x: (k + 1) * 10, g: ESTACA, w: 1.8 })),
 ];
 
 export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const ent = useRef({ pular: false, abaixar: false, abaixarTecla: false, abaixarBotao: false });
   const pausado = usePausado();
@@ -197,6 +241,7 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       for (const av of novo.avisos) {
         if (av.t <= velho.t) continue;
         if (av.tipo === 'pose') tocar('passos');
+        if (av.tipo === 'finta') tocar('finta');
         if (av.tipo === 'jogou') tocar('esquiva');
         if (av.tipo === 'pulou') tocar('clique');
         if (av.tipo === 'passou') tocar('selecionar');
@@ -206,7 +251,7 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('venceu');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -221,13 +266,18 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
   }, [etapa, pausado]);
 
   const j = jogo;
+  const z = zoom(j.x);
+  // dentro da câmera tudo é medido como se ela estivesse perto (escala 1); a câmera encolhe por fora
   const sx = (x: number) => XOCT + (x - j.x) * ESC;
   const h = altura(j);
   const tropeca = j.t < j.tropecoAte;
   const pose = j.poseDe?.tipo ?? null;
-  // dica só nas primeiras poses de cada coisa
-  const comDica = pose && j.proxima <= 5;
+  const fintou = j.avisos.some((a) => a.tipo === 'finta' && j.t - a.t < 0.25);
+  // dica só nas primeiras poses (nunca numa finta)
+  const comDica = pose && j.jogadas <= 3 && j.poseDe?.trocaEm === null;
   const jogouHa = j.t - j.avisos.reduce((m, a) => (a.tipo === 'jogou' && a.t > m ? a.t : m), -99);
+  const chao = andou(j.x);
+  const venceu = etapa === 'venceu';
 
   return (
     <div className="flex flex-col gap-2">
@@ -245,69 +295,86 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       </div>
       <Palco lugar={lugar} className={tropeca && j.t - j.tropecoAte > -0.75 ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(etapa === 'jogo' || etapa === 'perdeu' || venceu) && (
           <div className="absolute inset-0 z-[5] overflow-hidden bg-black/10" style={{ containerType: 'size' }}>
             {/* longe: a cerca do pátio, passando mais devagar (parece longe) */}
-            <div className="absolute inset-x-0" style={{ bottom: CHAO, height: '7cqw', backgroundImage: 'linear-gradient(#6a4426 0 0), linear-gradient(90deg, #5a3a20 0 1.2cqw, transparent 1.2cqw)', backgroundSize: '100% 0.8cqw, 9cqw 100%', backgroundRepeat: 'repeat-x', backgroundPosition: `0 35%, ${-j.x * ESC * 0.45}cqw 0`, opacity: 0.85 }} />
+            <div className="absolute inset-x-0" style={{ bottom: CHAO, height: '7cqw', backgroundImage: 'linear-gradient(#6a4426 0 0), linear-gradient(90deg, #5a3a20 0 1.2cqw, transparent 1.2cqw)', backgroundSize: '100% 0.8cqw, 9cqw 100%', backgroundRepeat: 'repeat-x', backgroundPosition: `0 35%, ${-chao * 0.45}cqw 0`, opacity: 0.85 }} />
             {/* a areia do pátio passando (as marcas andam com o Octavius) */}
-            <div className="absolute inset-x-0 bottom-0" style={{ height: CHAO, background: '#c8a46a', backgroundImage: 'linear-gradient(90deg, transparent 0 90%, #b08a50 90% 100%), radial-gradient(#9a7440 30%, transparent 32%)', backgroundSize: '6cqw 100%, 4.5cqw 3cqw', backgroundPosition: `${-j.x * ESC}cqw 0, ${-j.x * ESC}cqw 0.6cqw` }} />
+            <div className="absolute inset-x-0 bottom-0" style={{ height: CHAO, background: '#c8a46a', backgroundImage: 'linear-gradient(90deg, transparent 0 90%, #b08a50 90% 100%), linear-gradient(90deg, transparent 0 40%, #9a7440 40% 52%, transparent 52%)', backgroundSize: `${6 * z}cqw 100%, ${4.5 * z}cqw 0.6cqw`, backgroundRepeat: 'repeat, repeat-x', backgroundPosition: `${-chao}cqw 0, ${-chao}cqw 35%` }} />
             <span className="absolute inset-x-0 h-[0.6cqw] bg-[#8a6a3a]" style={{ bottom: CHAO }} />
-            {/* perto: bonecos de treino, cavaletes e as estacas de 10 em 10 metros, passando com a areia */}
-            {PROPS.map((p, k) => {
-              const left = sx(p.x);
-              if (left < -8 || left > 108) return null;
-              return (
-                <span key={k} className="absolute -translate-x-1/2" style={{ left: `${left}cqw`, bottom: CHAO, width: `${p.w}cqw` }}>
-                  <Sprite grade={p.g} paleta={PALETA_PATIO} />
-                </span>
-              );
-            })}
-            {/* a linha de chegada aos pés do Brutus */}
-            <span className="absolute w-[1cqw] bg-white/80" style={{ left: `${sx(META - 1.2)}cqw`, bottom: 0, height: CHAO }} />
-            {/* o Brutus e a pose (ele segura o que vai jogar) */}
-            <div className="absolute -translate-x-1/2" style={{ left: `${sx(META + 1.5)}cqw`, bottom: CHAO, width: '11cqw' }}>
-              <div className={jogouHa < 0.25 ? 'tremer' : ''}>
-                <Sprite grade={pose === 'saco' ? BRUTUS_SACO : pose === 'barril' ? BRUTUS_BARRIL : BRUTUS_PARADO} paleta={PALETA_POSE} espelhar />
+            {/* a câmera: aberta longe do Brutus, fechando conforme chega perto (tudo cresce) */}
+            <div className="absolute inset-0" style={{ transform: `scale(${z})`, transformOrigin: `${XOCT}cqw calc(100% - ${CHAO})` }}>
+              {/* perto: bonecos de treino, cavaletes e as estacas de 10 em 10 metros */}
+              {PROPS.map((p, k) => {
+                const left = sx(p.x);
+                if (left < -40 || left > 150) return null;
+                return (
+                  <span key={k} className="absolute -translate-x-1/2" style={{ left: `${left}cqw`, bottom: CHAO, width: `${p.w}cqw` }}>
+                    <Sprite grade={p.g} paleta={PALETA_PATIO} />
+                  </span>
+                );
+              })}
+              {/* a linha de chegada aos pés do Brutus */}
+              <span className="absolute w-[1cqw] bg-white/80" style={{ left: `${sx(META)}cqw`, bottom: `calc(${CHAO} - 3cqw)`, height: '3cqw' }} />
+              {/* o Brutus e a pose (ele segura o que vai jogar) */}
+              <div className="absolute -translate-x-1/2" style={{ left: `${sx(META + 6.5)}cqw`, bottom: CHAO, width: '11cqw' }}>
+                <div className={jogouHa < 0.25 || fintou ? 'tremer' : ''}>
+                  <Sprite grade={pose === 'saco' ? BRUTUS_SACO : pose === 'barril' ? BRUTUS_BARRIL : BRUTUS_PARADO} paleta={PALETA_POSE} espelhar />
+                </div>
+                {comDica && (
+                  <span className="absolute bottom-full left-1/2 mb-[4%] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded bg-black/80 px-1.5 py-0.5">
+                    <Icone nome={pose === 'barril' ? 'cima' : 'baixo'} className="w-4 sm:w-6" />
+                    <span className="font-pixel text-[9px] text-white sm:text-[11px]">{pose === 'barril' ? 'PULE' : 'ABAIXE'}</span>
+                  </span>
+                )}
               </div>
-              {comDica && (
-                <span className="absolute bottom-full left-1/2 mb-[4%] flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded bg-black/80 px-1.5 py-0.5">
-                  <Icone nome={pose === 'barril' ? 'cima' : 'baixo'} className="w-4 sm:w-6" />
-                  <span className="font-pixel text-[8px] text-white sm:text-[10px]">{pose === 'barril' ? 'PULE' : 'ABAIXE'}</span>
-                </span>
-              )}
-            </div>
-            {/* o que vem voando ou rolando */}
-            {j.voando.map((v) => (
-              <span key={v.id} className="absolute -translate-x-1/2" style={{ left: `${sx(v.x)}cqw`, bottom: v.tipo === 'barril' ? CHAO : acima(ALT_OCT * 0.8), width: `${LARG[v.tipo]}cqw`, rotate: v.tipo === 'barril' ? `${v.x * 80}deg` : `${Math.sin(v.x) * 15}deg` }}>
-                <Icone nome={v.tipo} className="w-full" />
-              </span>
-            ))}
-            {/* a sombra e o Octavius */}
-            <span className="absolute h-[1.4cqw] -translate-x-1/2 rounded-[50%] bg-black/40" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - 0.7cqw)`, width: `${8 - h * 3}cqw` }} />
-            <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: acima(h * ALT_OCT * 0.6), width: `${LARG_OCT}cqw` }}>
-              <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '14deg' : h > 0 ? '-8deg' : undefined }}>
-                <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
+              {/* o que vem voando ou rolando */}
+              {j.voando.map((v) => {
+                const rolou = (META + 3 - v.x) * 2.2;
+                return (
+                  <span key={v.id} className="absolute -translate-x-1/2" style={{ left: `${sx(v.x)}cqw`, bottom: v.tipo === 'barril' ? CHAO : `calc(${CHAO} + ${SACO_ALT * PX + (Math.floor(rolou) % 2) * PX}cqw)`, width: `${16 * PX}cqw` }}>
+                    {v.tipo === 'barril' ? <Sprite grade={BARRIL_QUADROS[Math.floor(rolou) % 4]!} paleta={PALETA_BARRIL} /> : <Sprite grade={SACO} paleta={PALETA_SACO} />}
+                  </span>
+                );
+              })}
+              {/* a sombra (pixel) e o Octavius */}
+              <span className="absolute -translate-x-1/2 bg-black/35" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${PX * 2}cqw)`, width: `${(22 - h * 8) * PX}cqw`, height: `${PX * 3}cqw` }} />
+              <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} + ${h * PX_POR_METRO * PX}cqw)`, width: `${LARG_OCT}cqw` }}>
+                <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '10deg' : h > 0 ? '-6deg' : undefined }}>
+                  <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
+                </div>
+                {j.abaixado && (
+                  <span className="absolute bottom-0 block" style={{ left: '-30%', width: `${PX * 8}cqw`, height: `${PX * 4}cqw` }}>
+                    <span className="absolute bottom-0 left-0 block bg-[#e8d0a0]/80" style={{ width: `${PX * 4}cqw`, height: `${PX * 2}cqw` }} />
+                    <span className="absolute left-[40%] top-0 block bg-[#e8d0a0]/60" style={{ width: `${PX * 2}cqw`, height: `${PX * 2}cqw` }} />
+                  </span>
+                )}
               </div>
-              {j.abaixado && <span className="absolute -left-[30%] bottom-0 h-[1.6cqw] w-[2.4cqw] rounded-sm bg-[#e8d0a0]/70" />}
             </div>
+            {venceu && <VitoriaTreino titulo="CHEGOU!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a]">"MINGAU DOBRADO, TAGARELA!"</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: olhe o Brutus ANTES de ele jogar. Agachado com o barril: pule. Braços para cima com o saco: abaixe.</p>
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    const n = novoJogo();
-                    jogoRef.current = n;
-                    setJogo(n);
-                    setEtapa('jogo');
-                  }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
-              </div>
+              <DerrotaTreino
+                titulo="TROPEÇOU TRÊS VEZES"
+                linha="VALE A POSE FINAL: O BRUTUS FINGE."
+                desenho={
+                  <div className="flex items-end gap-6">
+                    {(['barril', 'saco'] as const).map((c) => (
+                      <div key={c} className="flex flex-col items-center gap-1">
+                        <div className="w-14 sm:w-20">
+                          <Sprite grade={c === 'barril' ? BRUTUS_BARRIL : BRUTUS_SACO} paleta={PALETA_POSE} espelhar />
+                        </div>
+                        <Icone nome={c === 'barril' ? 'cima' : 'baixo'} className="w-6 sm:w-8" />
+                      </div>
+                    ))}
+                  </div>
+                }
+                onDeNovo={() => {
+                  const n = novoJogo();
+                  jogoRef.current = n;
+                  setJogo(n);
+                  setEtapa('jogo');
+                }}
+              />
             )}
           </div>
         )}

@@ -9,6 +9,14 @@
  *    iluminando à frente dele (pelas costas dá para passar);
  *  - o CAÇADOR (telhados): de longe, a lanterna vermelha às vezes olha o telhado inteiro, e às
  *    vezes só finge. A coruja avisa quando é de verdade.
+ * (03/12/2026, rodada 2) Cada lugar virou uma fase diferente:
+ *  - PORTO: o farol varre o cais e há SENTINELAS paradas olhando para você num trecho sem caixote.
+ *    Só a GAIVOTA passa: ela voa até a sentinela e ela olha a gaivota por uns segundos. Uma por
+ *    trecho; solte cedo demais e o tempo acaba antes de você passar.
+ *  - TELHADOS: muitos VÃOS para pular (no ar não dá para se esconder) e poucas chaminés; a coruja
+ *    avisa quando o Caçador vai olhar de verdade: dá tempo de mais um pulo ou não?
+ *  - CATACUMBAS: NICHOS na parede, patrulhas que se cruzam e um VIGIA que vira de tempos em tempos.
+ * As patrulhas, o farol e o vigia mudam um pouco a cada tentativa (montarFase com semente).
  */
 
 export type Variante = 'porto' | 'telhados' | 'catacumbas';
@@ -31,6 +39,12 @@ export interface Patrulha {
   b: number;
   vel: number;
   alcance: number;
+  /** o relógio dele começa adiantado (cada tentativa, um pouco diferente) */
+  t0?: number;
+  /** SENTINELA (a === b): parada, olhando para este lado (-1 = para quem vem) */
+  olha?: 1 | -1;
+  /** VIGIA que vira: a cada `vira` segundos, vira para o túnel do lado (e não vê o corredor) */
+  vira?: number;
 }
 export interface Vao {
   x: number;
@@ -57,65 +71,66 @@ export interface Fase {
 
 const E = (tipo: TipoEsconderijo, xs: number[], w = 1.6): Esconderijo[] => xs.map((x) => ({ x, w, tipo }));
 
+const trechos3 = (c: number, a: number, b: number): Trecho[] => [
+  { inicio: 1, fim: a },
+  { inicio: a, fim: b },
+  { inicio: b, fim: c },
+];
+
 export const FASES: Record<Variante, Fase> = {
+  // o cais: o farol varre, caixotes e barris para se esconder, e SENTINELAS em trechos abertos
   porto: {
     variante: 'porto',
-    comprimento: 64,
-    trechos: [
-      { inicio: 1, fim: 22 },
-      { inicio: 22, fim: 44 },
-      { inicio: 44, fim: 64 },
-    ],
-    esconderijos: [...E('caixote', [6, 11, 16, 21]), ...E('barril', [27, 32, 37, 42], 1.3), ...E('caixote', [48, 53, 58])],
+    comprimento: 60,
+    trechos: trechos3(60, 20, 40),
+    esconderijos: [...E('caixote', [5, 10, 15, 19]), ...E('barril', [24, 29], 1.3), ...E('caixote', [38.5, 44, 49]), ...E('barril', [57.5], 1.3)],
     fachos: [
-      { a: 3, b: 22, w: 3.2, periodo: 6, fase: 1.5 },
-      { a: 23, b: 44, w: 3.2, periodo: 6.5, fase: 2 },
-      { a: 45, b: 62, w: 3.6, periodo: 5.2, fase: 1 },
+      { a: 3, b: 20, w: 3.2, periodo: 6, fase: 1.5 },
+      { a: 22, b: 30, w: 3, periodo: 5.4, fase: 2 },
     ],
     patrulhas: [
-      { a: 28, b: 41, vel: 1.25, alcance: 3.6 },
-      { a: 46, b: 61, vel: 1.7, alcance: 3.8 },
+      { a: 34, b: 34, vel: 0, alcance: 3.6, olha: -1 },
+      { a: 54, b: 54, vel: 0, alcance: 3.6, olha: -1 },
+      { a: 44, b: 51, vel: 1.2, alcance: 3 },
     ],
     vaos: [],
     cacador: false,
     gaivota: true,
   },
+  // os telhados: vão atrás de vão, poucas chaminés; o Caçador olha de longe
   telhados: {
     variante: 'telhados',
-    comprimento: 64,
-    trechos: [
-      { inicio: 1, fim: 22 },
-      { inicio: 22, fim: 44 },
-      { inicio: 44, fim: 64 },
-    ],
-    esconderijos: E('chamine', [5, 10, 15, 20, 26, 31.5, 36.5, 42, 47, 52, 57, 61], 1.8),
+    comprimento: 60,
+    trechos: trechos3(60, 20, 40),
+    esconderijos: E('chamine', [5, 12, 18.5, 26, 33, 38.5, 45, 51.5, 57], 1.8),
     fachos: [],
-    patrulhas: [{ a: 46, b: 59, vel: 1.4, alcance: 3.4 }],
+    patrulhas: [{ a: 50.2, b: 53.4, vel: 1.1, alcance: 2.6 }],
     vaos: [
-      { x: 23.5, w: 1.6 },
-      { x: 28.8, w: 1.7 },
-      { x: 39, w: 1.8 },
-      { x: 49.2, w: 1.6 },
-      { x: 54.5, w: 1.8 },
+      { x: 8, w: 1.4 },
+      { x: 14.8, w: 2 },
+      { x: 21.6, w: 1.8 },
+      { x: 29, w: 2.2 },
+      { x: 35.4, w: 1.5 },
+      { x: 41.2, w: 2.2 },
+      { x: 48, w: 1.6 },
+      { x: 54, w: 1.8 },
     ],
     cacador: true,
     gaivota: false,
   },
+  // as catacumbas: nichos na parede, patrulhas que se cruzam e o vigia que vira
   catacumbas: {
     variante: 'catacumbas',
-    comprimento: 64,
-    trechos: [
-      { inicio: 1, fim: 22 },
-      { inicio: 22, fim: 44 },
-      { inicio: 44, fim: 64 },
-    ],
-    esconderijos: E('nicho', [4.5, 9.5, 14.5, 19.5, 24, 28.5, 33, 37.5, 42, 47, 51, 55, 59], 1.4),
-    fachos: [{ a: 48, b: 60, w: 2.8, periodo: 4.6, fase: 0.5 }],
+    comprimento: 56,
+    trechos: trechos3(56, 19, 38),
+    esconderijos: E('nicho', [5, 10.5, 15.5, 22, 27, 32.5, 41, 46.5, 51.5], 1.4),
+    fachos: [],
     patrulhas: [
-      { a: 6, b: 19, vel: 1.0, alcance: 4 },
-      { a: 24, b: 34, vel: 1.25, alcance: 4 },
-      { a: 33, b: 43, vel: 1.05, alcance: 4 },
-      { a: 45, b: 61, vel: 1.9, alcance: 4.2 },
+      { a: 7, b: 17, vel: 1.1, alcance: 4 },
+      { a: 21, b: 35, vel: 1.3, alcance: 4 },
+      { a: 24, b: 34, vel: 0.9, alcance: 3.6, t0: 5 },
+      { a: 44, b: 44, vel: 0, alcance: 3.6, olha: -1, vira: 3.2 },
+      { a: 48, b: 55, vel: 1.5, alcance: 3.6 },
     ],
     vaos: [],
     cacador: false,
@@ -123,11 +138,34 @@ export const FASES: Record<Variante, Fase> = {
   },
 };
 
+/** A fase desta tentativa: o mesmo lugar, mas o farol, as patrulhas e o vigia com outro ritmo. */
+export function montarFase(v: Variante, semente = Math.floor(Math.random() * 1e9)): Fase {
+  let a = semente >>> 0 || 1;
+  const r = () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+  const base = FASES[v];
+  return {
+    ...base,
+    fachos: base.fachos.map((f) => ({ ...f, periodo: f.periodo * (0.9 + r() * 0.2), fase: r() * f.periodo })),
+    patrulhas: base.patrulhas.map((p) => ({ ...p, vel: p.vel * (0.88 + r() * 0.24), t0: (p.t0 ?? 0) + r() * 6, vira: p.vira ? p.vira * (0.85 + r() * 0.3) : undefined })),
+  };
+}
+
 export const VELOCIDADE = 3.1;
 const PULO_DURA = 0.62;
 const PULO_DIST = 2.7;
 
 export type Aviso = 'visto' | 'caiu' | 'trecho' | 'gaivota' | 'coruja';
+/** quem pegou o herói (para a tela de derrota dizer o que deu errado) */
+export type PegoPor = 'farol' | 'patrulha' | 'sentinela' | 'cacador' | 'caiu';
+/** a gaivota leva um tempinho voando até a sentinela; depois ela fica olhando a gaivota */
+export const GAIVOTA_VOO = 0.6;
+export const GAIVOTA_DURA = 3.4;
 
 export interface EstadoCacador {
   etapa: 'calmo' | 'avisando' | 'olhando' | 'fingindo';
@@ -149,8 +187,10 @@ export interface Jogo {
   imuneAte: number;
   paradoAte: number;
   gaivotaUsada: boolean;
-  /** até quando o guarda distraído olha para o outro lado */
-  distraidoAte: number;
+  /** a sentinela distraída pela gaivota (índice em fase.patrulhas), de quando até quando */
+  distraido: { p: number; de: number; ate: number } | null;
+  /** quem pegou da última vez */
+  pegoPor: PegoPor | null;
   cacador: EstadoCacador;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'chegou' | 'perdeu' | null;
@@ -175,7 +215,8 @@ export function novoJogo(fase: Fase, trecho = 0, vistos = 0): Jogo {
     imuneAte: 0,
     paradoAte: 0,
     gaivotaUsada: false,
-    distraidoAte: 0,
+    distraido: null,
+    pegoPor: null,
     cacador: { etapa: 'calmo', ate: 3, verdade: true },
     avisos: [],
     fim: null,
@@ -190,7 +231,13 @@ export function centroDoFacho(f: Facho, t: number) {
 }
 
 /** Onde está o guarda e para que lado olha (ele para um instante em cada ponta, olhando). */
-export function posicaoDaPatrulha(p: Patrulha, t: number): { x: number; dir: 1 | -1; parado: boolean } {
+export function posicaoDaPatrulha(p: Patrulha, t0: number): { x: number; dir: 1 | -1; parado: boolean; cego?: boolean } {
+  const t = t0 + (p.t0 ?? 0);
+  if (p.a === p.b) {
+    const olha = p.olha ?? -1;
+    if (!p.vira) return { x: p.a, dir: olha, parado: true };
+    return { x: p.a, dir: olha, parado: true, cego: Math.floor(t / p.vira) % 2 === 1 };
+  }
   const ida = (p.b - p.a) / p.vel;
   const PAUSA = 1.1;
   const ciclo = 2 * (ida + PAUSA);
@@ -251,11 +298,14 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.cacador = c;
   }
 
-  // a gaivota (uma vez): o guarda mais perto olha para o outro lado
+  // a gaivota (uma por trecho): voa até a sentinela mais perto à frente, que fica olhando para ela
   if (ent.gaivota && f.gaivota && !j.gaivotaUsada && j.t >= j.paradoAte) {
-    j.gaivotaUsada = true;
-    j.distraidoAte = j.t + 4.5;
-    avisar('gaivota');
+    const alvo = sentinelaDaGaivota(f, j.x);
+    if (alvo >= 0) {
+      j.gaivotaUsada = true;
+      j.distraido = { p: alvo, de: j.t + GAIVOTA_VOO, ate: j.t + GAIVOTA_VOO + GAIVOTA_DURA };
+      avisar('gaivota');
+    }
   }
 
   // mexeu (ou pediu a gaivota): acabou o começo seguro
@@ -268,7 +318,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       j.x = j.pulo.de + (j.pulo.ate - j.pulo.de) * k;
       if (k >= 1) {
         j.pulo = null;
-        if (noVao(f, j.x)) return pego(j, 'caiu');
+        if (noVao(f, j.x)) return pego(j, 'caiu', 'caiu');
       }
       j.escondido = false;
     } else {
@@ -298,20 +348,22 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (prox && j.x >= prox.inicio) {
     j.trecho++;
     j.volta = Math.max(j.volta, prox.inicio);
+    j.gaivotaUsada = false;
     avisar('trecho');
   }
 
   // fui visto?
   if (j.t >= j.imuneAte && !j.escondido && !j.seguro) {
     const noAlto = alturaDoPulo(j) > 0.2;
-    for (const fa of f.fachos) if (Math.abs(centroDoFacho(fa, j.t) - j.x) < fa.w / 2) return pego(j, 'visto');
-    for (const p of f.patrulhas) {
+    for (const fa of f.fachos) if (Math.abs(centroDoFacho(fa, j.t) - j.x) < fa.w / 2) return pego(j, 'visto', 'farol');
+    for (const [k, p] of f.patrulhas.entries()) {
+      if (distraida(j, k)) continue;
       const g = posicaoDaPatrulha(p, j.t);
-      const dir = j.t < j.distraidoAte ? (-g.dir as 1 | -1) : g.dir;
-      const frente = (j.x - g.x) * dir;
-      if ((frente > -0.5 && frente < p.alcance) || (!noAlto && Math.abs(j.x - g.x) < 0.6)) return pego(j, 'visto');
+      if (g.cego) continue;
+      const frente = (j.x - g.x) * g.dir;
+      if ((frente > -0.5 && frente < p.alcance) || (!noAlto && Math.abs(j.x - g.x) < 0.6)) return pego(j, 'visto', p.a === p.b ? 'sentinela' : 'patrulha');
     }
-    if (f.cacador && j.cacador.etapa === 'olhando') return pego(j, 'visto');
+    if (f.cacador && j.cacador.etapa === 'olhando') return pego(j, 'visto', 'cacador');
   }
 
   if (j.x >= f.comprimento - 0.3) {
@@ -320,8 +372,26 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   return j;
 }
 
-function pego(j: Jogo, tipo: 'visto' | 'caiu'): Jogo {
+/** A sentinela está olhando a gaivota agora? */
+export function distraida(j: Jogo, k: number) {
+  return !!j.distraido && j.distraido.p === k && j.t >= j.distraido.de && j.t < j.distraido.ate;
+}
+
+/** A sentinela que a gaivota vai distrair: a mais perto à frente (até 9 de distância), ou -1. */
+export function sentinelaDaGaivota(f: Fase, x: number) {
+  let melhor = -1;
+  f.patrulhas.forEach((p, k) => {
+    if (p.a !== p.b || p.a < x - 0.5 || p.a - x > 9) return;
+    if (melhor < 0 || p.a < f.patrulhas[melhor]!.a) melhor = k;
+  });
+  return melhor;
+}
+
+function pego(j: Jogo, tipo: 'visto' | 'caiu', por: PegoPor): Jogo {
   j.avisos = [...j.avisos, { tipo, t: j.t }];
+  j.pegoPor = por;
+  j.gaivotaUsada = false;
+  j.distraido = null;
   j.vistos++;
   j.vidas--;
   j.pulo = null;

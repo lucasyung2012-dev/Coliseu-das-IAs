@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
-import { COLS, LINHAS, PULO, TRECHOS, novoJogo, ondaAtual, ondasFeitas, passo, proxima, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
+import { COLS, LINHAS, PULO, novoJogo, ondaAtual, ondasFeitas, passo, proxima, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -10,7 +10,8 @@ import { usePausado } from '../Pausa';
 
 /**
  * A DANÇA DOS ESPETOS (refeito em 03/12/2026; eram "as armadilhas").
- * Piso de 4 x 3 placas; as que acendem viram espetos. O arauto mostra a próxima onda na placa.
+ * Piso de 4 x 3 placas; as que acendem viram espetos. O arauto mostra a próxima onda na placa
+ * (rodada 2: no final o chão acende tarde demais para quem não leu a placa; cada tentativa sorteia).
  * Pulos de uma placa por vez: setas (aqui elas fazem falta: é um tabuleiro), teclado ou tocar
  * na placa vizinha. Lógica em game/historia/minigames/armadilhas.ts.
  */
@@ -27,19 +28,56 @@ function MiniPiso({ p, className }: { p: string; className?: string }) {
   return (
     <div className={`grid grid-cols-4 gap-[2px] ${className ?? ''}`}>
       {Array.from({ length: COLS * LINHAS }, (_, k) => (
-        <span key={k} className="block aspect-square" style={{ background: p[k] === 'X' ? '#ff4a3a' : '#5a5a64' }} />
+        <span key={k} className="block aspect-square" style={{ background: p[k] === 'X' ? '#ff4a3a' : '#5a5a64', boxShadow: p[k] === 'X' ? undefined : 'inset 0 0 0 2px #f4e2b4' }} />
       ))}
     </div>
   );
 }
 
+/** Um espeto em pixel (degraus de 1 px, sem curva). */
+function EspetoPixel() {
+  return (
+    <svg viewBox="0 0 5 12" preserveAspectRatio="none" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x={2} y={0} width={1} height={12} fill="#f0f0f8" />
+      <rect x={1} y={4} width={1} height={8} fill="#b8b8c4" />
+      <rect x={3} y={4} width={1} height={8} fill="#8a8a98" />
+      <rect x={0} y={8} width={1} height={4} fill="#6a6a78" />
+      <rect x={4} y={8} width={1} height={4} fill="#4a4a54" />
+    </svg>
+  );
+}
+
+/** A dica da derrota: a placa do arauto mostra o desenho; você já vai para a placa livre. */
+function DicaPlaca() {
+  const p = 'XXX..XXXXXXX';
+  return (
+    <svg viewBox="0 0 64 26" className="w-48 sm:w-56" shapeRendering="crispEdges" aria-hidden>
+      {/* a placa do arauto */}
+      <rect x={0} y={2} width={24} height={20} fill="#f4e2b4" />
+      <rect x={0} y={2} width={24} height={1} fill="#8a6a3a" />
+      {[...p].map((x, k) => (
+        <rect key={k} x={2 + (k % 4) * 5} y={5 + Math.floor(k / 4) * 5} width={4} height={4} fill={x === 'X' ? '#ff4a3a' : '#5a5a64'} />
+      ))}
+      {/* a seta de pixel */}
+      <rect x={27} y={11} width={8} height={2} fill="#f2c14e" />
+      <rect x={35} y={9} width={2} height={6} fill="#f2c14e" />
+      <rect x={37} y={11} width={1} height={2} fill="#f2c14e" />
+      {/* o piso de verdade: você já está na placa livre */}
+      {[...p].map((x, k) => (
+        <rect key={`b${k}`} x={41 + (k % 4) * 6} y={4 + Math.floor(k / 4) * 6} width={5} height={5} fill={x === 'X' ? '#5a5a64' : '#7a7a84'} />
+      ))}
+      <rect x={41 + 3 * 6 + 1} y={4 + 1} width={3} height={4} fill="#f2c14e" />
+      <rect x={41 + 3 * 6 + 1} y={4} width={3} height={1} fill="#ff8a4a" />
+    </svg>
+  );
+}
+
 export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lugar; heroi: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const pedido = useRef<Direcao>(null);
   const pausado = usePausado();
-  const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
@@ -77,7 +115,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('venceu');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -90,6 +128,14 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
     id = requestAnimationFrame(quadro);
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
+
+  // a batida da vitória: a plateia comemora e depois a conversa
+  useEffect(() => {
+    if (etapa !== 'venceu') return;
+    tocar('plateia');
+    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    return () => window.clearTimeout(id);
+  }, [etapa]);
 
   const pedir = (d: Direcao) => {
     desbloquear();
@@ -105,6 +151,9 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
   // o pulinho de dor: sobe e desce em meio segundo
   const dorPulo = Math.max(0, Math.sin(Math.min(1, (j.t - j.machucou) / 0.5) * Math.PI));
   const trechoNovo = j.avisos.find((a) => a.tipo === 'trecho' && j.t - a.t < 1.6);
+  // a placa do arauto acabou de trocar: ela pisca para chamar o olho
+  const placaNova = (j.fase === 'aviso' && j.t - j.faseT < 0.35) || j.fase === 'espera';
+  const total = totalOndas(j);
   // posição do herói (no meio de um pulo, entre as duas placas, com um arco)
   const fr = j.pulo ? Math.min(1, (j.t - j.pulo.t) / PULO) : 1;
   const hc = j.pulo ? j.pulo.de[0] + (j.c - j.pulo.de[0]) * fr : j.c;
@@ -117,7 +166,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          ONDA {Math.min(ondasFeitas(j) + 1, totalOndas)}/{totalOndas}
+          ONDA {Math.min(ondasFeitas(j) + 1, total)}/{total}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de 3`}>
           {[0, 1, 2].map((k) => (
@@ -129,7 +178,7 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
       </div>
       <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
           <div className="absolute inset-0 z-[5] overflow-hidden">
             {/* o piso: placas de ferro furadas na areia */}
             <div className="absolute rounded-sm" style={{ left: `${PISO_ESQ - 2}%`, top: `${PISO_TOPO - 2}%`, width: `${PISO_LARG + 4}%`, height: `${PISO_ALT + 4}%`, background: '#c8a46a', boxShadow: 'inset 0 0 0 3px #8a6a3a' }} />
@@ -160,8 +209,8 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                       top: `${cy(r)}%`,
                       width: `${(PISO_LARG / COLS) * 0.92}%`,
                       height: `${(PISO_ALT / LINHAS) * 0.88}%`,
-                      background: vermelho ? 'linear-gradient(180deg,#a83030,#6a1818)' : sangue ? 'linear-gradient(180deg,#5a1818,#2a0808)' : 'linear-gradient(180deg,#6a6a74,#3a3a44)',
-                      boxShadow: '0 4px 0 #22222a',
+                      background: vermelho ? '#962828' : sangue ? '#4a1212' : '#54545e',
+                      boxShadow: `inset 0 3px 0 ${vermelho ? '#c84a3a' : sangue ? '#6a2020' : '#74747e'}, 0 4px 0 #22222a`,
                       touchAction: 'none',
                     }}
                   >
@@ -173,7 +222,12 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                         return (
                           <g key={f}>
                             <rect x={fx} y={fy} width={6} height={6} fill={vermelho ? '#ff5a4a' : sangue ? '#1a0404' : '#16161c'} />
-                            {pontas && <path d={`M${fx + 1} ${fy + 4} L${fx + 3} ${fy - 1} L${fx + 5} ${fy + 4} Z`} fill="#d8d8e0" />}
+                            {pontas && (
+                              <>
+                                <rect x={fx + 2} y={fy - 1} width={2} height={5} fill="#d8d8e0" />
+                                <rect x={fx + 1} y={fy + 2} width={4} height={2} fill="#b8b8c4" />
+                              </>
+                            )}
                           </g>
                         );
                       })}
@@ -189,7 +243,9 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                   temEspeto(onda.p, c, r) ? (
                     <div key={`e${c}${r}`} className="espetos-sobem pointer-events-none absolute flex -translate-x-1/2 items-end justify-around" style={{ left: `${cx(c)}%`, top: `${cy(r) - (PISO_ALT / LINHAS) * 0.75}%`, width: `${(PISO_LARG / COLS) * 0.8}%`, height: `${(PISO_ALT / LINHAS) * 0.95}%`, zIndex: 10 + r * 2 }}>
                       {Array.from({ length: 5 }, (_, f) => (
-                        <span key={f} className="block h-full w-[14%] bg-[linear-gradient(180deg,#f0f0f8,#8a8a98_40%,#4a4a54)]" style={{ clipPath: 'polygon(50% 0, 100% 100%, 0 100%)', height: f % 2 ? '80%' : '100%' }} />
+                        <span key={f} className="block w-[15%]" style={{ height: f % 2 ? '80%' : '100%' }}>
+                          <EspetoPixel />
+                        </span>
                       ))}
                     </div>
                   ) : null,
@@ -220,21 +276,30 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
             </div>
             {/* o arauto, no canto da plateia, mostra a próxima onda */}
             <div className="pointer-events-none absolute right-[2%] top-[4%] flex items-end gap-1" aria-hidden>
-              <div className="flex flex-col items-center rounded border-2 border-[#8a6a3a] bg-[#f4e2b4] p-1">
-                <span className="font-pixel text-[7px] text-black sm:text-[9px]">{prox ? 'DEPOIS' : 'FIM!'}</span>
-                {prox ? <MiniPiso p={prox.p} className="w-11 sm:w-20" /> : <Icone nome="trofeu" className="w-8 sm:w-12" />}
+              <div className={`flex flex-col items-center gap-0.5 border-[3px] bg-[#f4e2b4] p-1 sm:p-1.5 ${placaNova ? 'border-[#ffe08a] shadow-[0_0_0_3px_#ff4a3a]' : 'border-[#8a6a3a]'}`}>
+                <span className="font-pixel text-[9px] text-black">{prox ? 'DEPOIS' : 'FIM'}</span>
+                {prox ? <MiniPiso p={prox.p} className="w-16 sm:w-24" /> : <Icone nome="trofeu" className="w-10 sm:w-14" />}
               </div>
               <div className="w-[2.6rem] sm:w-20">
                 <Retrato quem="arauto" />
               </div>
             </div>
             {(trechoNovo || (j.fase === 'espera' && j.trecho === 0)) && (
-              <p className="pointer-events-none absolute inset-x-0 top-[20%] text-center font-pixel text-[10px] text-white [text-shadow:2px_2px_0_#000] sm:text-sm">{TRECHOS[j.trecho]!.nome}</p>
+              <p className="pointer-events-none absolute inset-x-0 top-[20%] text-center font-pixel text-[10px] text-white [text-shadow:2px_2px_0_#000] sm:text-sm">{j.trechos[j.trecho]!.nome}</p>
+            )}
+            {etapa === 'venceu' && (
+              <div className="pointer-events-none absolute inset-0 z-[30] flex items-center justify-center">
+                <div className="surgir flex flex-col items-center gap-2 border-4 border-[#8a6a3a] bg-[#f4e2b4] px-6 py-3 shadow-[6px_6px_0_#000a]">
+                  <Icone nome="trofeu" className="w-14 sm:w-20" />
+                  <p className="font-pixel text-xs text-[#8a2a1a] sm:text-base">DANÇOU!</p>
+                </div>
+              </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a]">OS ESPETOS TE PEGARAM</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: a placa do arauto mostra a próxima onda. Vá para uma placa cinza dela antes de acender. Você volta no começo deste trecho.</p>
+                <DicaPlaca />
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[10px]">OLHE A PLACA DO ARAUTO E JÁ VÁ</p>
                 <button
                   type="button"
                   autoFocus
@@ -288,7 +353,6 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
           </div>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: setas ou WASD - ou clique na placa do lado</p>}
     </div>
   );
 }

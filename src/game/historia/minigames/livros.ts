@@ -1,14 +1,17 @@
 /**
  * A CORRENTE DE LIVROS (Cap. 1 do Cassius, o salão da biblioteca pegando fogo; refeito em 03/12/2026).
- * Antes dava para ganhar tocando em qualquer coisa.
- * Agora: uma estante alta com escada de correr. O fogo sobe de baixo, prateleira por prateleira.
+ * Uma estante alta com escada de correr. O fogo sobe de baixo, mas NÃO sobe igual: cada uma das três
+ * colunas da estante queima num ritmo (onde tem mais papel, mais rápido).
  *  - Toque num livro: o Cassius corre a escada até ele, pega e sobe até o alçapão, onde a Lívia
  *    recebe. Um livro por vez.
- *  - TOMO (grande) pesa: ele sobe devagar. LIVRO DOURADO: os 3 precisam ser salvos.
- *  - Livro tremendo: o fogo está chegando naquela prateleira.
- *  - BRASAS saltam do fogo e caem num ponto de uma prateleira (o ponto pisca antes). Estar
- *    ali na hora queima: perde um coração e o livro que levava cai.
+ *  - TOMO (grande) pesa: ele sobe devagar. LIVRO DOURADO: os 3 precisam ser salvos, e um deles
+ *    sempre fica no alto da coluna que queima mais rápido (ir buscar custa os de baixo).
+ *  - Livro tremendo: o fogo está chegando nele.
+ *  - BRASAS: um ponto pisca antes e a brasa cai ali. Ela mira o livro que você está indo buscar
+ *    (ou o mais ameaçado). Estar ali na hora queima: perde um coração e o livro que levava cai.
  * Ganha quem salvar os 3 dourados e pelo menos META livros antes do fogo chegar no alto.
+ * (Round 2) Cada tentativa tem outra estante (livros, dourados, ritmo do fogo e brasas sorteados);
+ * só valem estantes em que pegar sempre o de baixo PERDE e o jogador atento ganha.
  */
 
 export type TipoLivro = 'normal' | 'tomo' | 'ouro';
@@ -21,41 +24,77 @@ export interface Livro {
 
 export const PRATELEIRAS = 5;
 export const LARGURA = 6;
-export const ALCAPAO = { x: 3, y: PRATELEIRAS + 0.4 };
+export const COLUNAS = 3;
+export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
 export const VEL = 2.8;
 export const VEL_TOMO = 1.7;
-export const POR_PRATELEIRA = 10; // segundos para o fogo subir uma prateleira
-export const META = 12;
-
-const L = (r: number, c: number, tipo: TipoLivro = 'normal') => ({ r, c, tipo });
-export const LIVROS: Livro[] = [
-  L(0, 0.8), L(0, 2.6, 'ouro'), L(0, 4.2, 'tomo'), L(0, 5.4),
-  L(1, 1.2, 'tomo'), L(1, 3.0), L(1, 4.8),
-  L(2, 0.6), L(2, 2.2), L(2, 3.8, 'ouro'), L(2, 5.3, 'tomo'),
-  L(3, 1.4), L(3, 3.2, 'tomo'), L(3, 4.9),
-  L(4, 0.9), L(4, 4.4, 'ouro'),
-].map((l, id) => ({ ...l, id }));
-
-/** As brasas: quando saltam e em que prateleira (cada uma pisca antes). */
+export const POR_PRATELEIRA = 10; // segundos para o fogo subir uma prateleira (no ritmo 1)
+export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6;
 export const RAIO_BRASA = 0.75;
-export const BRASAS: { t: number; r: number; c: number }[] = (() => {
-  const out: { t: number; r: number; c: number }[] = [];
-  const ordem = [1, 2, 3, 1, 2, 4, 3, 2, 4, 3, 4, 4, 3, 4, 4, 4];
-  ordem.forEach((r, k) => out.push({ t: 7 + k * 3.2, r, c: 0.6 + ((k * 2.3) % 4.8) }));
-  return out;
-})();
+export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma)
 
-export const FOGO_INICIO = 8; // segundos antes do fogo começar a subir (a primeira leva é mais calma: dá tempo de ver e pensar)
-export const fogo = (t: number) => (t - FOGO_INICIO) / POR_PRATELEIRA - 0.3; // até onde o fogo chegou (em prateleiras)
-export const queimada = (r: number, t: number) => fogo(t) >= r + 0.35;
-export const tremendo = (r: number, t: number) => !queimada(r, t) && fogo(t) >= r - 0.45;
+export const colunaDe = (c: number) => Math.max(0, Math.min(COLUNAS - 1, Math.floor((c / LARGURA) * COLUNAS)));
 export const yDe = (r: number) => r + 0.5;
+
+export function sorteio(semente: number) {
+  let s = (Math.abs(Math.floor(semente)) % 2147483646) + 1;
+  return () => (s = (s * 16807) % 2147483647) / 2147483647;
+}
+
+export interface Estante {
+  livros: Livro[];
+  /** o ritmo do fogo em cada coluna */
+  ritmo: number[];
+  /** quando cada brasa cai (segundos) */
+  brasas: number[];
+  meta: number;
+}
+
+function montar(semente: number): Estante {
+  const rnd = sorteio(semente);
+  const ritmos = [1.5, 1.05, 0.72];
+  for (let k = ritmos.length - 1; k > 0; k--) {
+    const i = Math.floor(rnd() * (k + 1));
+    [ritmos[k], ritmos[i]] = [ritmos[i]!, ritmos[k]!];
+  }
+  const vagas = [0.55, 1.75, 3.0, 4.2, 5.4];
+  const livros: Livro[] = [];
+  for (let r = 0; r < PRATELEIRAS; r++) {
+    const quantos = r === PRATELEIRAS - 1 ? 3 : 3 + (rnd() < 0.5 ? 1 : 0);
+    const livres = [...vagas];
+    for (let k = 0; k < quantos; k++) {
+      const c = livres.splice(Math.floor(rnd() * livres.length), 1)[0]! + (rnd() - 0.5) * 0.3;
+      livros.push({ id: 0, r, c, tipo: rnd() < 0.16 ? 'tomo' : 'normal' });
+    }
+  }
+  // os dourados: um no alto da coluna mais rápida; os outros dois sorteados mais embaixo
+  const rapida = ritmos.indexOf(Math.max(...ritmos));
+  const alto = livros.filter((l) => l.r >= 3 && colunaDe(l.c) === rapida);
+  const escolhido = alto[Math.floor(rnd() * alto.length)] ?? livros.filter((l) => l.r >= 3)[0]!;
+  escolhido.tipo = 'ouro';
+  for (let n = 0; n < 2; n++) {
+    const resto = livros.filter((l) => l.tipo !== 'ouro' && l.r <= 2 && !livros.some((o) => o.tipo === 'ouro' && o.r === l.r));
+    resto[Math.floor(rnd() * resto.length)]!.tipo = 'ouro';
+  }
+  livros.sort((a, b) => a.r - b.r || a.c - b.c).forEach((l, id) => (l.id = id));
+  const brasas: number[] = [];
+  for (let t = 6 + rnd() * 1.5; t < 120; t += 2.2 + rnd() * 1.4) brasas.push(t);
+  return { livros, ritmo: ritmos, brasas, meta: livros.length - FALTA_PERMITIDA };
+}
+
+/** Até onde o fogo chegou numa coluna (em prateleiras). */
+export const fogoNa = (e: Estante, col: number, t: number) => ((t - FOGO_INICIO) / POR_PRATELEIRA) * e.ritmo[col]! - 0.3;
+export const queimada = (e: Estante, l: Livro, t: number) => fogoNa(e, colunaDe(l.c), t) >= l.r + 0.35;
+export const tremendo = (e: Estante, l: Livro, t: number) => !queimada(e, l, t) && fogoNa(e, colunaDe(l.c), t) >= l.r - 0.45;
+/** Quando o livro queima (segundos). */
+export const queimaEm = (e: Estante, l: Livro) => FOGO_INICIO + ((l.r + 0.35 + 0.3) / e.ritmo[colunaDe(l.c)]!) * POR_PRATELEIRA;
 
 export type Aviso = 'pegou' | 'salvou' | 'queimou' | 'brasa' | 'ai' | 'acabou';
 
 export interface Jogo {
   t: number;
+  estante: Estante;
   x: number;
   y: number;
   alvo: number | null; // livro que vai buscar
@@ -63,43 +102,48 @@ export interface Jogo {
   salvos: number[];
   perdidos: number[];
   brasaProx: number;
+  /** a brasa avisando agora: onde vai cair */
+  mira: { r: number; c: number } | null;
   vidas: number;
   avisos: { tipo: Aviso; t: number; r?: number; c?: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, x: ALCAPAO.x, y: ALCAPAO.y, alvo: null, carregando: null, salvos: [], perdidos: [], brasaProx: 0, vidas: 3, avisos: [], fim: null };
-}
-
 export const disponivel = (j: Jogo, id: number) => !j.salvos.includes(id) && !j.perdidos.includes(id) && j.carregando !== id;
-export const ourosSalvos = (j: Jogo) => j.salvos.filter((id) => LIVROS[id]!.tipo === 'ouro').length;
-/** A brasa que está avisando agora (a prateleira pisca). */
-export const brasaAvisando = (j: Jogo) => {
-  const b = BRASAS[j.brasaProx];
-  return b && j.t >= b.t - AVISO_BRASA ? b : null;
-};
+export const ourosSalvos = (j: Jogo) => j.salvos.filter((id) => j.estante.livros[id]!.tipo === 'ouro').length;
+/** A brasa que está avisando agora (o ponto pisca). */
+export const brasaAvisando = (j: Jogo) => j.mira;
+
+/** Onde a brasa mira: o livro que você vai buscar; senão, o livro mais ameaçado. */
+function mirar(j: Jogo): { r: number; c: number } | null {
+  const e = j.estante;
+  const vivos = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t + AVISO_BRASA));
+  const alvo = j.alvo !== null ? e.livros[j.alvo]! : null;
+  const l = alvo && vivos.includes(alvo) ? alvo : [...vivos].sort((a, b) => queimaEm(e, a) - queimaEm(e, b))[0];
+  return l ? { r: l.r, c: l.c } : null;
+}
 
 export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
+  const e = j.estante;
   const avisar = (tipo: Aviso, r?: number, c?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, r, c }]);
 
-  if (escolher !== null && j.carregando === null && disponivel(j, escolher) && !queimada(LIVROS[escolher]!.r, j.t)) j.alvo = escolher;
+  if (escolher !== null && j.carregando === null && disponivel(j, escolher) && !queimada(e, e.livros[escolher]!, j.t)) j.alvo = escolher;
 
-  // o fogo queima as prateleiras que alcança
-  for (const l of LIVROS) {
-    if (disponivel(j, l.id) && queimada(l.r, j.t)) {
+  // o fogo queima os livros que alcança
+  for (const l of e.livros) {
+    if (disponivel(j, l.id) && queimada(e, l, j.t)) {
       j.perdidos = [...j.perdidos, l.id];
       if (j.alvo === l.id) j.alvo = null;
-      avisar('queimou', l.r);
+      avisar('queimou', l.r, l.c);
     }
   }
 
   // anda: até o livro, ou de volta ao alçapão com ele
-  const destino = j.carregando !== null ? ALCAPAO : j.alvo !== null ? { x: LIVROS[j.alvo]!.c, y: yDe(LIVROS[j.alvo]!.r) } : null;
+  const destino = j.carregando !== null ? ALCAPAO : j.alvo !== null ? { x: e.livros[j.alvo]!.c, y: yDe(e.livros[j.alvo]!.r) } : null;
   if (destino) {
-    const vel = j.carregando !== null && LIVROS[j.carregando]!.tipo === 'tomo' ? VEL_TOMO : VEL;
+    const vel = j.carregando !== null && e.livros[j.carregando]!.tipo === 'tomo' ? VEL_TOMO : VEL;
     const dx = destino.x - j.x;
     const dy = destino.y - j.y;
     const d = Math.hypot(dx, dy);
@@ -122,21 +166,26 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     }
   }
 
-  // as brasas
-  const b = BRASAS[j.brasaProx];
-  if (b && j.t >= b.t) {
+  // as brasas: começam a avisar (mirando), e caem
+  const tb = e.brasas[j.brasaProx];
+  if (tb !== undefined && !j.mira && j.t >= tb - AVISO_BRASA) j.mira = mirar(j);
+  if (tb !== undefined && j.t >= tb) {
     j.brasaProx++;
-    avisar('brasa', b.r, b.c);
-    if (Math.abs(j.y - yDe(b.r)) < 0.55 && Math.abs(j.x - b.c) < RAIO_BRASA) {
-      j.vidas--;
-      avisar('ai', b.r);
-      if (j.carregando !== null) {
-        // o livro cai de volta no lugar (se a prateleira ainda existir)
-        const l = LIVROS[j.carregando]!;
-        if (queimada(l.r, j.t)) j.perdidos = [...j.perdidos, l.id];
-        j.carregando = null;
+    const b = j.mira;
+    j.mira = null;
+    if (b) {
+      avisar('brasa', b.r, b.c);
+      if (Math.abs(j.y - yDe(b.r)) < 0.55 && Math.abs(j.x - b.c) < RAIO_BRASA) {
+        j.vidas--;
+        avisar('ai', b.r, b.c);
+        if (j.carregando !== null) {
+          // o livro cai de volta no lugar (se a prateleira ainda existir)
+          const l = e.livros[j.carregando]!;
+          if (queimada(e, l, j.t)) j.perdidos = [...j.perdidos, l.id];
+          j.carregando = null;
+        }
+        j.alvo = null;
       }
-      j.alvo = null;
     }
   }
 
@@ -144,14 +193,75 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     j.fim = 'perdeu';
     return j;
   }
-  const restam = LIVROS.filter((l) => disponivel(j, l.id)).length;
-  const ouroPerdido = j.perdidos.some((id) => LIVROS[id]!.tipo === 'ouro');
-  if (ouroPerdido || LIVROS.length - j.perdidos.length < META) {
+  const restam = e.livros.filter((l) => disponivel(j, l.id)).length;
+  const ouroPerdido = j.perdidos.some((id) => e.livros[id]!.tipo === 'ouro');
+  if (ouroPerdido || e.livros.length - j.perdidos.length < e.meta) {
     j.fim = 'perdeu';
     avisar('acabou');
   } else if (restam === 0 && j.carregando === null) {
-    j.fim = j.salvos.length >= META ? 'ganhou' : 'perdeu';
+    j.fim = j.salvos.length >= e.meta ? 'ganhou' : 'perdeu';
     avisar('acabou');
   }
   return j;
+}
+
+// ---- os jogadores de teste (também escolhem quais estantes valem) ----
+export type Jogador = (j: Jogo) => number | null;
+const longeDaBrasa = (j: Jogo, l: Livro) => !j.mira || l.r !== j.mira.r || Math.abs(l.c - j.mira.c) > 1.3;
+/** Atento: busca o livro que vai queimar antes (dourado na frente se ainda dá tempo) e foge da brasa. */
+export const atento: Jogador = (j) => {
+  const e = j.estante;
+  if (j.carregando !== null) return null;
+  if (j.alvo !== null && longeDaBrasa(j, e.livros[j.alvo]!)) return null;
+  const vivos = e.livros.filter((l) => disponivel(j, l.id) && longeDaBrasa(j, l));
+  // quanto tempo sobra para cada um (descontando a ida até ele)
+  const folga = (l: Livro) => queimaEm(e, l) - j.t - Math.hypot(l.c - j.x, yDe(l.r) - j.y) / VEL;
+  const possiveis = vivos.filter((l) => folga(l) > 0.2);
+  possiveis.sort((a, b) => folga(a) - (a.tipo === 'ouro' ? 6 : 0) - (folga(b) - (b.tipo === 'ouro' ? 6 : 0)));
+  const l = possiveis[0];
+  return l ? l.id : null;
+};
+/** Sempre o de baixo (não olha o fogo nem a brasa). */
+export const deBaixo: Jogador = (j) => {
+  if (j.carregando !== null || j.alvo !== null) return null;
+  const l = j.estante.livros.filter((l) => disponivel(j, l.id) && !queimada(j.estante, l, j.t)).sort((a, b) => a.r - b.r || a.c - b.c)[0];
+  return l ? l.id : null;
+};
+/** Sempre o que vai queimar antes, sem olhar a brasa. */
+export const semOlharBrasa: Jogador = (j) => {
+  if (j.carregando !== null || j.alvo !== null) return null;
+  const e = j.estante;
+  const l = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t)).sort((a, b) => queimaEm(e, a) - queimaEm(e, b))[0];
+  return l ? l.id : null;
+};
+
+export function jogarAte(j: Jogo, quem: Jogador, dt = 1 / 30): Jogo {
+  for (let k = 0; k < 240 / dt && !j.fim; k++) j = passo(j, quem(j), dt);
+  return j;
+}
+
+const inicio = (estante: Estante): Jogo => ({
+  t: 0,
+  estante,
+  x: ALCAPAO.x,
+  y: ALCAPAO.y,
+  alvo: null,
+  carregando: null,
+  salvos: [],
+  perdidos: [],
+  brasaProx: 0,
+  mira: null,
+  vidas: 3,
+  avisos: [],
+  fim: null,
+});
+
+/** Uma estante nova. Só vale se o atento ganha, e perde quem pega sempre o de baixo ou não olha a brasa. */
+export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
+  for (let k = 0; k < 40; k++) {
+    const e = montar(semente + k * 7919);
+    const ok = jogarAte(inicio(e), atento).fim === 'ganhou' && jogarAte(inicio(e), deBaixo).fim === 'perdeu' && jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu';
+    if (ok) return inicio(e);
+  }
+  return inicio(montar(semente));
 }

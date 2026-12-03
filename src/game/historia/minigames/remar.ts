@@ -7,7 +7,7 @@
  *    remada fora do tempo, é um ERRO (4 marcas). Uma boa sequência (ACERTOS_PERDOA seguidos)
  *    apaga uma marca: o Feitor esquece.
  *  - Antes de tudo, o Feitor toca um compasso de ENSAIO: dá para errar à vontade.
- * Três trechos, cada um mais rápido.
+ * Quatro trechos, cada um mais rápido; as frases do Feitor são sorteadas a cada tentativa.
  */
 
 export type Lado = 'e' | 'd';
@@ -22,20 +22,57 @@ export interface Nota {
 
 /** Cada letra é meio tempo: e = TUM, d = TA, b = os dois, . = nada. */
 export const ENSAIO = 'e...d...e...d...';
-export const TRECHOS: { bpm: number; ritmo: string }[] = [
-  { bpm: 76, ritmo: 'e...d...e...d...e...d...b.......e...e...d...d...b.......' },
-  { bpm: 92, ritmo: 'e.d.e.d.e.e.d...d.d.e...b...e.d.b...e.e.d.d.e.d.b.......' },
-  { bpm: 108, ritmo: 'e.d.e.d.eed.d.e.b.e.d.dde.e.d.b.e.e.d.ded.b.e.d.b.b.....' },
+/** Os trechos: cada um mais rápido, com frases de 8 meios-tempos sorteadas do nível dele. */
+export const TRECHOS: { bpm: number; niveis: number[] }[] = [
+  { bpm: 76, niveis: [0, 0, 1, 0, 1] },
+  { bpm: 88, niveis: [1, 1, 2, 1, 2] },
+  { bpm: 100, niveis: [1, 2, 2, 3, 2] },
+  { bpm: 112, niveis: [2, 3, 2, 3, 3] },
 ];
+/** As frases (8 meios-tempos) de cada nível. */
+export const FRASES: string[][] = [
+  ['e...d...', 'e...e...', 'd...d...', 'e...b...', 'd...e...', 'e.......'],
+  ['e.d.e...', 'e.e.d...', 'd.d.e...', 'e.d.b...', 'd.e.d.e.', 'b...d.e.'],
+  ['e.d.e.d.', 'eed.d.e.', 'e.dde.d.', 'ded.b.e.', 'e.e.d.b.', 'd.e.e.d.'],
+  ['eded.b..', 'e.ddeed.', 'dde.e.b.', 'eedde.d.', 'e.d.ded.', 'b.eed.d.'],
+];
+/** O fim de cada trecho: os dois remos juntos e um respiro. */
+export const FECHO = 'b.......';
 export const ENTRADA = 2.2; // segundos antes da 1ª batida
-export const PAUSA = 2.4; // entre os trechos
+export const PAUSA = 2.2; // entre os trechos
 
-export const NOTAS: Nota[] = (() => {
+/** Um sorteio repetível (a mesma semente dá o mesmo tambor: os testes usam isso). */
+export function sorteador(semente: number) {
+  let a = semente >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Os ritmos de cada trecho (texto de meios-tempos), sorteados: cada tentativa toca outro. */
+export function gerarRitmos(semente: number): string[] {
+  const r = sorteador(semente);
+  return TRECHOS.map((tr) => {
+    let antes = '';
+    const frases = tr.niveis.map((n) => {
+      const opcoes = FRASES[n]!.filter((f) => f !== antes);
+      antes = opcoes[Math.floor(r() * opcoes.length)]!;
+      return antes;
+    });
+    return frases.join('') + FECHO;
+  });
+}
+
+export function gerarNotas(semente: number): Nota[] {
   const out: Nota[] = [];
   let t = ENTRADA;
-  TRECHOS.forEach((tr, k) => {
-    const meio = 30 / tr.bpm;
-    const ritmo = k === 0 ? ENSAIO + tr.ritmo : tr.ritmo;
+  gerarRitmos(semente).forEach((tr, k) => {
+    const meio = 30 / TRECHOS[k]!.bpm;
+    const ritmo = k === 0 ? ENSAIO + tr : tr;
     [...ritmo].forEach((c, i) => {
       const quando = t + i * meio;
       const ensaio = k === 0 && i < ENSAIO.length;
@@ -45,10 +82,36 @@ export const NOTAS: Nota[] = (() => {
     t += ritmo.length * meio + PAUSA;
   });
   return out;
+}
+
+/** As batidas do tempo (uma linha a cada tempo, para a pista ter compasso). */
+export function gerarTempos(): number[] {
+  const out: number[] = [];
+  let t = ENTRADA;
+  TRECHOS.forEach((tr, k) => {
+    const meio = 30 / tr.bpm;
+    const n = (k === 0 ? ENSAIO.length : 0) + FRASES[0]![0]!.length * (tr.niveis.length + 1);
+    for (let i = 0; i < n; i += 2) out.push(t + i * meio);
+    t += n * meio + PAUSA;
+  });
+  return out;
+}
+export const TEMPOS = gerarTempos();
+
+/** Um tambor de exemplo (para os testes). */
+export const NOTAS: Nota[] = gerarNotas(1);
+/** O começo de cada trecho (para o aviso "ACELERA!"): não depende do sorteio. */
+export const INICIO_TRECHO: number[] = (() => {
+  const out: number[] = [];
+  let t = ENTRADA;
+  TRECHOS.forEach((tr, k) => {
+    const meio = 30 / tr.bpm;
+    const n = (k === 0 ? ENSAIO.length : 0) + FRASES[0]![0]!.length * (tr.niveis.length + 1);
+    out.push(t + (k === 0 ? ENSAIO.length * meio : 0));
+    t += n * meio + PAUSA;
+  });
+  return out;
 })();
-export const DURACAO = NOTAS[NOTAS.length - 1]!.t + 1;
-/** O começo de cada trecho (para o aviso "ACELERA!"). */
-export const INICIO_TRECHO = TRECHOS.map((_, k) => NOTAS.find((n) => n.trecho === k && !n.ensaio)!.t);
 /** Quando acaba o ensaio. */
 export const FIM_ENSAIO = INICIO_TRECHO[0]! - 0.2;
 
@@ -69,12 +132,16 @@ export interface Jogo {
   seguidos: number;
   acertos: number;
   proxBatida: number; // índice da próxima nota que o tambor ainda vai tocar
+  /** as batidas desta tentativa */
+  notas: Nota[];
+  duracao: number;
   avisos: { tipo: Aviso; t: number; lado?: Lado }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, feitas: {}, erros: 0, seguidos: 0, acertos: 0, proxBatida: 0, avisos: [], fim: null };
+export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+  const notas = gerarNotas(semente);
+  return { t: 0, feitas: {}, erros: 0, seguidos: 0, acertos: 0, proxBatida: 0, notas, duracao: notas[notas.length - 1]!.t + 1, avisos: [], fim: null };
 }
 
 export interface Entrada {
@@ -95,10 +162,12 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   };
 
   // o tambor do Feitor toca cada batida no tempo dela
+  const NOTAS = j.notas;
   while (j.proxBatida < NOTAS.length && NOTAS[j.proxBatida]!.t <= j.t) {
     const n = NOTAS[j.proxBatida]!;
     avisar(n.lado === 'e' ? 'tum' : 'ta', n.lado);
-    if (INICIO_TRECHO.includes(n.t) && n.trecho > 0 && n.lado === NOTAS.find((x) => x.t === n.t)!.lado) avisar('trecho');
+    const antes = NOTAS[j.proxBatida - 1];
+    if (n.trecho > 0 && (!antes || antes.trecho !== n.trecho)) avisar('trecho');
     j.proxBatida++;
   }
 
@@ -136,6 +205,6 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j.erros >= ERROS) {
     j.erros = ERROS;
     j.fim = 'perdeu';
-  } else if (j.t >= DURACAO) j.fim = 'ganhou';
+  } else if (j.t >= j.duracao) j.fim = 'ganhou';
   return j;
 }

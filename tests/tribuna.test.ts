@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { NIVEIS, ONDAS, TIPOS, VOZ, cruza, montarOnda, novoJogo, pEscudo, passo, viagem, type Jogo } from '@/game/historia/minigames/tribuna';
 
 const DT = 1 / 60;
-const cruzaV = (j: Jogo, v: Jogo['voando'][number]) => v.t0 + TIPOS[v.tipo].dur * pEscudo(v.quem);
+const cruzaV = (v: Jogo['voando'][number]) => v.t0 + TIPOS[v.tipo].dur * pEscudo(v.quem);
 
 /** Roda o jogo inteiro com um "jogador" que escolhe o degrau a cada quadro. */
 function rodar(semente: number, escolhe: (j: Jogo) => number): Jogo {
@@ -12,7 +12,7 @@ function rodar(semente: number, escolhe: (j: Jogo) => number): Jogo {
 }
 /** Cassius atento: vê o alvo `reacao` segundos depois que a coisa sai e vai para o da próxima a cruzar. */
 const atento = (reacao: number) => (j: Jogo) => {
-  const vistas = j.voando.filter((v) => !v.passou && j.t - v.t0 >= reacao).sort((a, b) => cruzaV(j, a) - cruzaV(j, b));
+  const vistas = j.voando.filter((v) => !v.passou && j.t - v.t0 >= reacao).sort((a, b) => cruzaV(a) - cruzaV(b));
   return vistas[0] ? vistas[0].nivel : j.nivel;
 };
 

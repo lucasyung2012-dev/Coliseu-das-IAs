@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ERROS, FIM_ENSAIO, INICIO_TRECHO, NOTAS, TRECHOS, novoJogo, passo, type Entrada, type Jogo, type Lado } from '@/game/historia/minigames/remar';
+import { ERROS, FIM_ENSAIO, INICIO_TRECHO, TEMPOS, TRECHOS, novoJogo, passo, type Entrada, type Jogo, type Lado } from '@/game/historia/minigames/remar';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -14,9 +14,11 @@ import { usePausado } from '../Pausa';
  * o outro remador no TA, e o Octavius no meio com os dois remos. Quatro erros, e o Feitor manda
  * limpar o casco (as 4 marcas de giz). Lógica em game/historia/minigames/remar.ts.
  */
-const QUEDA = 1.7; // segundos que a batida leva descendo
-const LINHA = 52; // % da altura (alto: embaixo ficam o banco dos remadores e os botões)
-const TOPO_PISTA = 4;
+const QUEDA = 2.1; // segundos que a batida leva descendo
+const LINHA = 74; // % da altura: a linha de remar (embaixo, entre os botões, fica o Octavius)
+const TOPO_PISTA = 13; // abaixo do letreiro do topo
+const LARG = 'min(26rem, 52cqh)'; // a largura das duas pistas juntas
+const COLUNA = 'calc((50% - min(13rem, 26cqh)) / 2)'; // o meio das colunas dos lados
 
 const COR: Record<Lado, { fundo: string; borda: string; nome: string }> = {
   e: { fundo: '#c83a2a', borda: '#ff8a6a', nome: 'TUM' },
@@ -49,13 +51,25 @@ function Tambor({ tum, ta }: { tum: boolean; ta: boolean }) {
       <rect x="6" y="40" width="4" height="4" fill="#3a1e0c" />
       <rect x="34" y="40" width="4" height="4" fill="#3a1e0c" />
       {/* a maça do TUM (vermelha), no meio do couro */}
-      <g style={{ transform: `rotate(${tum ? 0 : -38}deg)`, transformOrigin: '26px 2px', transition: 'transform 60ms' }}>
+      <g
+        style={{
+          transform: `rotate(${tum ? 0 : -38}deg)`,
+          transformOrigin: '26px 2px',
+          transition: 'transform 60ms',
+        }}
+      >
         <rect x="25" y="0" width="2" height="12" fill="#6a3a1a" />
         <rect x="21" y="8" width="10" height="5" fill="#c83a2a" />
         <rect x="22" y="9" width="8" height="2" fill="#ff8a6a" />
       </g>
       {/* a baqueta do TA (azul), na borda */}
-      <g style={{ transform: `rotate(${ta ? 0 : 34}deg)`, transformOrigin: '44px 0px', transition: 'transform 60ms' }}>
+      <g
+        style={{
+          transform: `rotate(${ta ? 0 : 34}deg)`,
+          transformOrigin: '44px 0px',
+          transition: 'transform 60ms',
+        }}
+      >
         <rect x="40" y="0" width="2" height="2" fill="#6a3a1a" />
         <rect x="38" y="2" width="2" height="3" fill="#6a3a1a" />
         <rect x="36" y="5" width="2" height="3" fill="#6a3a1a" />
@@ -64,6 +78,55 @@ function Tambor({ tum, ta }: { tum: boolean; ta: boolean }) {
       {tum && <rect x="10" y="6" width="2" height="3" fill="#ffe08a" />}
       {tum && <rect x="32" y="6" width="2" height="3" fill="#ffe08a" />}
       {ta && <rect x="40" y="10" width="3" height="2" fill="#8ac8ff" />}
+    </svg>
+  );
+}
+
+/** A batida do TUM: um tamborzinho vermelho (largo). */
+function NotaTum({ apagada = false }: { apagada?: boolean }) {
+  return (
+    <svg viewBox="0 0 14 12" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x="1" y="1" width="12" height="3" fill="#3a1e0c" />
+      <rect x="2" y="2" width="10" height="1" fill={apagada ? '#a89878' : '#fff4d0'} />
+      <rect x="1" y="4" width="12" height="7" fill="#3a1e0c" />
+      <rect x="2" y="4" width="10" height="6" fill={apagada ? '#8a4a3a' : '#c83a2a'} />
+      <rect x="2" y="4" width="10" height="1" fill="#ff8a6a" />
+      {[3, 6, 9].map((x) => (
+        <g key={x} fill="#e0c890">
+          <rect x={x} y="5" width="1" height="2" />
+          <rect x={x + 1} y="7" width="1" height="2" />
+        </g>
+      ))}
+      <rect x="0" y="10" width="14" height="1" fill="#2a1408" />
+    </svg>
+  );
+}
+
+/** A batida do TA: um bloco de madeira azul (estreito e alto). */
+function NotaTa({ apagada = false }: { apagada?: boolean }) {
+  return (
+    <svg viewBox="0 0 14 12" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x="4" y="0" width="6" height="12" fill="#10203a" />
+      <rect x="3" y="2" width="8" height="8" fill="#10203a" />
+      <rect x="5" y="1" width="4" height="10" fill={apagada ? '#4a6a8a' : '#2a6ac8'} />
+      <rect x="4" y="3" width="6" height="6" fill={apagada ? '#4a6a8a' : '#2a6ac8'} />
+      <rect x="5" y="1" width="4" height="1" fill="#8ac8ff" />
+      <rect x="4" y="3" width="1" height="3" fill="#8ac8ff" />
+      <rect x="6" y="5" width="2" height="2" fill="#10203a" />
+    </svg>
+  );
+}
+
+/** O alvo na linha de remar: um aro quadrado em pixel (aceso quando você rema). */
+function Alvo({ cor, aceso }: { cor: string; aceso: boolean }) {
+  return (
+    <svg viewBox="0 0 16 16" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x="2" y="0" width="12" height="16" fill={cor} />
+      <rect x="0" y="2" width="16" height="12" fill={cor} />
+      <rect x="2" y="2" width="12" height="12" fill={aceso ? `${cor}aa` : '#0a0608'} />
+      <rect x="3" y="3" width="10" height="10" fill={aceso ? `${cor}66` : '#1a1014'} />
+      <rect x="0" y="7" width="2" height="2" fill="#0a0608" />
+      <rect x="14" y="7" width="2" height="2" fill="#0a0608" />
     </svg>
   );
 }
@@ -103,17 +166,29 @@ function Remo({ lado, puxou }: { lado: Lado; puxou: boolean }) {
       }}
       aria-hidden
     >
-      <div className="absolute inset-y-[20%] w-[78%] bg-[#8a5a2a]" style={{ [lado === 'e' ? 'right' : 'left']: 0, boxShadow: 'inset 0 -2px 0 #5a3418' }} />
-      <div className="absolute inset-y-[-60%] w-[24%] bg-[#6a3a1a]" style={{ [lado === 'e' ? 'left' : 'right']: 0, boxShadow: 'inset 0 0 0 2px #3a1e0c' }} />
+      <div
+        className="absolute inset-y-[20%] w-[78%] bg-[#8a5a2a]"
+        style={{
+          [lado === 'e' ? 'right' : 'left']: 0,
+          boxShadow: 'inset 0 -2px 0 #5a3418',
+        }}
+      />
+      <div
+        className="absolute inset-y-[-60%] w-[24%] bg-[#6a3a1a]"
+        style={{
+          [lado === 'e' ? 'left' : 'right']: 0,
+          boxShadow: 'inset 0 0 0 2px #3a1e0c',
+        }}
+      />
     </div>
   );
 }
 
 /** Um remador no banco (com o remo de um lado só, ou dos dois). */
-function Remador({ quem, lados, puxou, className }: { quem: 'octavius' | 'pistao' | 'povo'; lados: Lado[]; puxou: (l: Lado) => boolean; className: string }) {
+function Remador({ quem, lados, puxou, className, style }: { quem: 'octavius' | 'pistao' | 'povo'; lados: Lado[]; puxou: (l: Lado) => boolean; className: string; style?: CSSProperties }) {
   const p = lados.some(puxou);
   return (
-    <div className={`absolute bottom-0 ${className}`} aria-hidden>
+    <div className={`absolute ${className}`} style={style} aria-hidden>
       {lados.map((l) => (
         <Remo key={l} lado={l} puxou={puxou(l)} />
       ))}
@@ -127,7 +202,7 @@ function Remador({ quem, lados, puxou, className }: { quem: 'octavius' | 'pistao
 }
 
 export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'ganhou' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(novoJogo);
   const jogoRef = useRef(jogo);
   const ent = useRef<Entrada>({ e: false, d: false });
@@ -174,7 +249,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('ganhou');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -188,7 +263,16 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
+  // a vitória: um instante de festa antes das falas
+  useEffect(() => {
+    if (etapa !== 'ganhou') return;
+    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    return () => window.clearTimeout(id);
+  }, [etapa]);
+
   const j = jogo;
+  const NOTAS = j.notas;
+  const jogando = etapa === 'jogo';
   const trecho = Math.max(0, INICIO_TRECHO.filter((t) => t - 1.5 <= j.t).length - 1);
   const ultimo = (lado: Lado | undefined, tipos: string[], s: number) => [...j.avisos].reverse().find((a) => (lado === undefined || a.lado === lado) && tipos.includes(a.tipo) && j.t - a.t < s);
   const remou = (lado: Lado) => !!ultimo(lado, ['remou'], 0.22);
@@ -206,7 +290,13 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       type="button"
       aria-label={lado === 'e' ? 'Remo da esquerda (TUM)' : 'Remo da direita (TA)'}
       className="controle-toque flex w-[30%] max-w-[16rem] select-none items-center justify-center gap-2 rounded-lg border-2 font-pixel text-xs"
-      style={{ touchAction: 'none', minHeight: '4rem', borderColor: COR[lado].borda, color: COR[lado].borda, background: remou(lado) ? `${COR[lado].fundo}cc` : '#000000a0' }}
+      style={{
+        touchAction: 'none',
+        minHeight: '4rem',
+        borderColor: COR[lado].borda,
+        color: COR[lado].borda,
+        background: remou(lado) ? `${COR[lado].fundo}cc` : '#000000a0',
+      }}
       onPointerDown={(ev) => {
         ev.preventDefault();
         desbloquear();
@@ -214,24 +304,40 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
       }}
       onContextMenu={(ev) => ev.preventDefault()}
     >
-      {lado === 'e' ? <><Icone nome="esq" className="inline-block w-4 align-middle" /> {COR.e.nome}</> : <>{COR.d.nome} <Icone nome="dir" className="inline-block w-4 align-middle" /></>}
+      {lado === 'e' ? (
+        <>
+          <Icone nome="esq" className="inline-block w-4 align-middle sm:w-6" />
+          <span className="block h-6 w-7 sm:h-9 sm:w-10">
+            <NotaTum />
+          </span>
+        </>
+      ) : (
+        <>
+          <span className="block h-6 w-7 sm:h-9 sm:w-10">
+            <NotaTa />
+          </span>
+          <Icone nome="dir" className="inline-block w-4 align-middle sm:w-6" />
+        </>
+      )}
     </button>
   );
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          {!toque && 'O TAMBOR DO FEITOR - '}
-          {ensaio ? 'ENSAIO' : `TRECHO ${trecho + 1}/${TRECHOS.length}`}
-        </p>
-      </div>
+      {etapa !== 'fim' && (
+        <div className="flex items-center justify-between gap-3">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+            {!toque && 'O TAMBOR DO FEITOR - '}
+            {ensaio ? 'ENSAIO' : `TRECHO ${trecho + 1}/${TRECHOS.length}`}
+          </p>
+        </div>
+      )}
       <Palco lugar={lugar}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
-          <div className={`absolute inset-0 z-[5] overflow-hidden bg-black/55 ${bronca ? 'tremer' : ''}`} style={{ containerType: 'size' }}>
-            {/* o Feitor e o tambor (à direita das pistas) */}
-            <div className="absolute bottom-[46%] left-[calc(50%+min(13rem,26cqh))] flex h-[30%] items-end" aria-hidden>
+        {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'ganhou') && (
+          <div className={`absolute inset-0 z-[5] overflow-hidden bg-black/55 ${bronca && jogando ? 'tremer' : ''}`} style={{ containerType: 'size' }}>
+            {/* o Feitor e o tambor (na coluna da direita, em cima) */}
+            <div className="absolute top-[14%] flex h-[34%] -translate-x-1/2 items-end" style={{ left: `calc(100% - ${COLUNA})` }} aria-hidden>
               <div className={`h-[62%] ${batida ? 'translate-y-[4%]' : ''}`} style={{ aspectRatio: '1' }}>
                 <Tambor tum={bateu('e')} ta={bateu('d')} />
               </div>
@@ -241,88 +347,157 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                 </div>
               </div>
             </div>
-            {/* as 4 marcas de giz do Feitor (à esquerda das pistas) */}
+            {/* as 4 marcas de giz do Feitor (na coluna da esquerda, em cima) */}
             <div
-              className={`absolute top-[14%] flex h-[13%] -translate-x-full items-stretch gap-[0.35rem] border-2 border-[#3a1e0c] bg-[#5a3a22] p-[0.35rem] ${bronca ? 'brightness-150' : ''}`}
-              style={{ left: 'calc(50% - min(13rem, 26cqh) - 0.6rem)' }}
+              className={`absolute top-[16%] flex h-[13%] -translate-x-1/2 items-stretch gap-[0.35rem] border-2 border-[#3a1e0c] bg-[#5a3a22] p-[0.35rem] ${bronca ? 'brightness-150' : ''}`}
+              style={{ left: COLUNA }}
               aria-label={`Erros: ${j.erros} de ${ERROS}`}
             >
               {Array.from({ length: ERROS }, (_, k) => (
                 <Marca key={k} cheia={k < j.erros} />
               ))}
             </div>
-            {perdoou && (
-              <p className="pointer-events-none absolute top-[29%] -translate-x-full font-pixel text-[8px] text-[#9fe8a0]" style={{ left: 'calc(50% - min(13rem, 26cqh) - 0.6rem)', translate: `0 ${-(j.t - perdoou.t) * 40}%` }}>
+            {perdoou && jogando && (
+              <p
+                className="pointer-events-none absolute top-[31%] -translate-x-1/2 font-pixel text-[9px] text-[#9fe8a0] sm:text-xs"
+                style={{
+                  left: COLUNA,
+                  translate: `-50% ${-(j.t - perdoou.t) * 40}%`,
+                }}
+              >
                 -1
               </p>
             )}
-            {/* as duas pistas, no meio da tela */}
-            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2" style={{ width: 'min(26rem, 52cqh)' }}>
+            {(ensaio || valendo || acelera) && jogando && (
+              <p className="pointer-events-none absolute top-[33%] -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] sm:text-sm" style={{ left: COLUNA, color: ensaio ? '#f4e2b4' : '#ffe08a' }}>
+                {ensaio ? 'ENSAIO' : valendo ? 'VALENDO!' : 'ACELERA!'}
+              </p>
+            )}
+            {/* os remadores dos lados: o Pistão no TUM (esquerda), o outro no TA (direita) */}
+            <Remador quem="pistao" lados={['e']} puxou={remadorBate} className="top-[42%] h-[28%] -translate-x-1/2 [aspect-ratio:0.8]" style={{ left: COLUNA }} />
+            <Remador quem="povo" lados={['d']} puxou={remadorBate} className="top-[50%] h-[24%] -translate-x-1/2 [aspect-ratio:0.8]" style={{ left: `calc(100% - ${COLUNA})` }} />
+            {/* as duas pistas (a estrada das batidas), no meio da tela */}
+            <div className="absolute inset-y-0 left-1/2 -translate-x-1/2" style={{ width: LARG }}>
+              <div
+                className="absolute inset-x-0 bg-[#0a0608]/70"
+                style={{
+                  top: `${TOPO_PISTA}%`,
+                  height: `${LINHA - TOPO_PISTA + 9}%`,
+                  boxShadow: 'inset 0 0 0 2px #2a1408',
+                }}
+              />
+              {/* as linhas do compasso, descendo junto com as batidas */}
+              {jogando &&
+                TEMPOS.filter((t) => t - j.t < QUEDA && t - j.t > -0.05).map((t) => {
+                  const y = LINHA - ((t - j.t) / QUEDA) * (LINHA - TOPO_PISTA);
+                  return (
+                    <div
+                      key={t}
+                      className="absolute inset-x-[4%] h-[2px] bg-[#f4e2b4]"
+                      style={{
+                        top: `${y}%`,
+                        opacity: 0.18 * Math.min(1, (y - TOPO_PISTA) / 8),
+                      }}
+                    />
+                  );
+                })}
               {(['e', 'd'] as Lado[]).map((lado) => {
                 const nota = ultimo(lado, ['perfeito', 'bom', 'errou', 'atoa'], 0.6);
                 return (
                   <div key={lado} className="absolute top-0 h-full w-1/2" style={{ left: lado === 'e' ? 0 : '50%' }}>
-                    <div className="absolute inset-x-[14%] rounded-sm" style={{ top: `${TOPO_PISTA}%`, height: `${LINHA - TOPO_PISTA + 6}%`, background: `linear-gradient(transparent, ${COR[lado].fundo}55)` }} />
-                    {/* a linha de remar */}
+                    {/* os trilhos da pista */}
                     <div
-                      className="absolute left-1/2 aspect-square w-[62%] -translate-x-1/2 -translate-y-1/2 rounded-full border-4"
-                      style={{ top: `${LINHA}%`, borderColor: COR[lado].borda, background: remou(lado) ? `${COR[lado].borda}88` : '#00000088' }}
+                      className="absolute inset-x-[10%]"
+                      style={{
+                        top: `${TOPO_PISTA}%`,
+                        height: `${LINHA - TOPO_PISTA + 9}%`,
+                        background: `${COR[lado].fundo}22`,
+                        borderLeft: `2px solid ${COR[lado].fundo}88`,
+                        borderRight: `2px solid ${COR[lado].fundo}88`,
+                      }}
                     />
-                    {NOTAS.filter((n) => n.lado === lado && !j.feitas[n.id] && n.t - j.t < QUEDA && n.t - j.t > -0.3).map((n) => (
-                      <div
-                        key={n.id}
-                        className="absolute left-1/2 flex aspect-square w-[54%] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 font-pixel text-[8px] text-white sm:text-[11px]"
-                        style={{ top: `${LINHA - ((n.t - j.t) / QUEDA) * (LINHA - TOPO_PISTA)}%`, background: COR[lado].fundo, borderColor: COR[lado].borda, opacity: n.ensaio ? 0.75 : 1 }}
-                      >
-                        {COR[lado].nome}
-                      </div>
-                    ))}
-                    {nota && (
+                    {/* a linha de remar */}
+                    <div className="absolute left-1/2 aspect-square w-[66%] -translate-x-1/2 -translate-y-1/2" style={{ top: `${LINHA}%` }}>
+                      <Alvo cor={COR[lado].borda} aceso={remou(lado)} />
+                    </div>
+                    {jogando &&
+                      NOTAS.filter((n) => n.lado === lado && !j.feitas[n.id] && n.t - j.t < QUEDA && n.t - j.t > -0.3).map((n) => {
+                        const y = LINHA - ((n.t - j.t) / QUEDA) * (LINHA - TOPO_PISTA);
+                        return (
+                          <div
+                            key={n.id}
+                            className="absolute left-1/2 aspect-[14/12] w-[54%] -translate-x-1/2 -translate-y-1/2"
+                            style={{
+                              top: `${y}%`,
+                              opacity: Math.min(1, (y - TOPO_PISTA) / 7) * (n.ensaio ? 0.75 : 1),
+                            }}
+                          >
+                            {lado === 'e' ? <NotaTum /> : <NotaTa />}
+                          </div>
+                        );
+                      })}
+                    {nota && jogando && (
                       <span
-                        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[8px] sm:text-[10px]"
-                        style={{ top: `${LINHA - 22}%`, color: nota.tipo === 'perfeito' ? '#ffe08a' : nota.tipo === 'bom' ? '#9fe8a0' : '#ff8a6a', translate: `-50% ${-(j.t - nota.t) * 60}%` }}
+                        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] sm:text-[11px]"
+                        style={{
+                          top: `${LINHA - 15}%`,
+                          color: nota.tipo === 'perfeito' ? '#ffe08a' : nota.tipo === 'bom' ? '#9fe8a0' : '#ff8a6a',
+                          translate: `-50% ${-(j.t - nota.t) * 60}%`,
+                        }}
                       >
-                        {nota.tipo === 'perfeito' ? 'PERFEITO!' : nota.tipo === 'bom' ? 'BOM' : nota.tipo === 'errou' ? 'PERDEU' : 'FORA!'}
+                        {nota.tipo === 'perfeito' ? 'PERFEITO!' : nota.tipo === 'bom' ? 'BOM' : nota.tipo === 'errou' ? 'PASSOU' : 'FORA!'}
                       </span>
                     )}
                   </div>
                 );
               })}
             </div>
-            {/* o banco da galé: o Pistão rema no TUM, o outro no TA, o Octavius nos dois */}
-            <div className="absolute inset-x-0 bottom-0 h-[40%]" aria-hidden>
-              <div className="absolute inset-x-[30%] bottom-[24%] h-[8%] bg-[#5a3418]" style={{ boxShadow: 'inset 0 3px 0 #8a5a2a, 0 4px 0 #2a1408' }} />
-              <Remador quem="pistao" lados={['e']} puxou={remadorBate} className="left-[39%] h-[52%] -translate-x-1/2 [aspect-ratio:0.8]" />
-              <Remador quem="povo" lados={['d']} puxou={remadorBate} className="left-[61%] h-[52%] -translate-x-1/2 [aspect-ratio:0.8]" />
-              <Remador quem="octavius" lados={['e', 'd']} puxou={remou} className="left-1/2 h-[66%] -translate-x-1/2 [aspect-ratio:0.75]" />
+            {/* o banco do Octavius, embaixo no meio (entre os botões): ele rema dos dois lados */}
+            <div className="absolute bottom-0 left-1/2 h-[17%] -translate-x-1/2" style={{ width: LARG }} aria-hidden>
+              <div className="absolute inset-x-[18%] bottom-[18%] h-[14%] bg-[#5a3418]" style={{ boxShadow: 'inset 0 3px 0 #8a5a2a, 0 4px 0 #2a1408' }} />
+              <Remador quem="octavius" lados={['e', 'd']} puxou={remou} className="bottom-0 left-1/2 h-full -translate-x-1/2 [aspect-ratio:0.75]" />
             </div>
-            {(ensaio || valendo || acelera) && etapa === 'jogo' && (
-              <p
-                className="pointer-events-none absolute top-[32%] -translate-x-full whitespace-nowrap font-pixel text-[9px] sm:text-sm"
-                style={{ left: 'calc(50% - min(13rem, 26cqh) - 0.6rem)', color: ensaio ? '#f4e2b4' : '#ffe08a' }}
-              >
-                {ensaio ? 'ENSAIO' : valendo ? 'VALENDO!' : 'ACELERA!'}
-              </p>
+            {etapa === 'ganhou' && (
+              <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/55">
+                <div className="surgir flex h-14 items-end gap-2 sm:h-20">
+                  <div className="h-[70%]" style={{ aspectRatio: '14/12' }}>
+                    <NotaTum />
+                  </div>
+                  <div className="h-full" style={{ aspectRatio: '1' }}>
+                    <Tambor tum ta />
+                  </div>
+                  <div className="h-[70%]" style={{ aspectRatio: '14/12' }}>
+                    <NotaTa />
+                  </div>
+                </div>
+                <p className="surgir rounded bg-black/80 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                  BOA REMADA!
+                </p>
+              </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff8a6a]">"VAI LIMPAR O CASCO POR FORA!"</p>
-                <div className="flex h-8 gap-1.5" aria-hidden>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#0c0a10] p-3 text-center">
+                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-base">VAI LIMPAR O CASCO!</p>
+                <div className="flex h-8 gap-1.5 sm:h-10" aria-hidden>
                   {Array.from({ length: ERROS }, (_, k) => (
                     <Marca key={k} cheia />
                   ))}
                 </div>
-                {/* a dica, desenhada: a batida vermelha é o remo da esquerda, a azul é o da direita */}
-                <div className="flex items-center gap-6" aria-hidden>
+                {/* a dica, desenhada: o tamborzinho vermelho é o remo da esquerda, o bloco azul é o da direita */}
+                <div className="flex items-center gap-8" aria-hidden>
                   {(['e', 'd'] as Lado[]).map((lado) => (
-                    <div key={lado} className="flex items-center gap-2">
-                      {lado === 'd' && <span className="flex h-10 w-10 items-center justify-center rounded-full border-4" style={{ borderColor: COR.d.borda, background: COR.d.fundo }} />}
-                      <span className="flex h-9 items-center gap-1 rounded border-2 px-2 font-pixel text-[9px]" style={{ borderColor: COR[lado].borda, color: COR[lado].borda }}>
-                        {lado === 'e' && <Icone nome="esq" className="w-3" />}
-                        {COR[lado].nome}
-                        {lado === 'd' && <Icone nome="dir" className="w-3" />}
+                    <div key={lado} className={`flex items-center gap-2 ${lado === 'd' ? 'flex-row-reverse' : ''}`}>
+                      <span className="block h-10 w-12 sm:h-12 sm:w-14">{lado === 'e' ? <NotaTum /> : <NotaTa />}</span>
+                      <span
+                        className="flex h-10 items-center rounded border-2 px-3"
+                        style={{
+                          borderColor: COR[lado].borda,
+                          color: COR[lado].borda,
+                          background: '#000',
+                        }}
+                      >
+                        <Icone nome={lado === 'e' ? 'esq' : 'dir'} className="w-4" />
                       </span>
-                      {lado === 'e' && <span className="flex h-10 w-10 items-center justify-center rounded-full border-4" style={{ borderColor: COR.e.borda, background: COR.e.fundo }} />}
                     </div>
                   ))}
                 </div>
@@ -335,7 +510,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                     setJogo(n);
                     setEtapa('jogo');
                   }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
+                  className="pixel-box pixel-hover px-5 py-3 font-pixel text-[11px] text-accent"
                 >
                   TENTAR DE NOVO
                 </button>

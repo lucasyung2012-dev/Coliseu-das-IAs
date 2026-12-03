@@ -6,12 +6,17 @@
  *    O navio anda enquanto a bala voa: atire um pouco à frente dele.
  *  - Quando um navio deles brilha, a bala vem: SEGURE ABAIXAR atrás da amurada até ela cair.
  *  - Navio pequeno afunda com 1 tiro; o grande, com 2. Afunde 5.
+ * Cada tentativa sorteia outra frota (posições, velocidades, tamanhos, ritmo dos tiros), e os
+ * navios ficam dentro da tela (de X_MIN a X_MAX) e não se encostam.
  */
 
 export const ALCANCE_MIN = 22;
 export const ALCANCE_MAX = 100;
 export const CARGA = 1.3; // segundos de 0 a 100%
-export const LARGURA = { pequeno: 9, grande: 15 };
+export const LARGURA = { pequeno: 11, grande: 17 };
+/** Onde os navios deles andam (vão e voltam): sempre inteiros na tela. */
+export const X_MIN = 32;
+export const X_MAX = 90;
 export const AVISO = 1.4; // da faísca até a bala cair
 export const CASCO = 4;
 export const META = 5;
@@ -34,16 +39,37 @@ export interface Bala {
   dura: number;
 }
 
-/** A frota do Censor, na ordem em que entra. */
-export const FROTA: { x: number; vx: number; tam: Tam; tiro: number }[] = [
-  { x: 60, vx: 5, tam: 'pequeno', tiro: 5 },
-  { x: 85, vx: -7, tam: 'pequeno', tiro: 4.5 },
-  { x: 45, vx: 8, tam: 'grande', tiro: 4 },
-  { x: 95, vx: -10, tam: 'pequeno', tiro: 3.6 },
-  { x: 70, vx: 11, tam: 'grande', tiro: 3.4 },
-  { x: 40, vx: -12, tam: 'pequeno', tiro: 3.2 },
-  { x: 90, vx: 9, tam: 'grande', tiro: 3 },
-];
+/** Um sorteio repetível (a mesma semente dá a mesma frota: os testes usam isso). */
+export function sorteador(semente: number) {
+  let a = semente >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+export type Entra = { x: number; vx: number; tam: Tam; tiro: number };
+
+/**
+ * A frota do Censor, na ordem em que entra (sorteada a cada tentativa): cada navio é um pouco
+ * mais rápido e atira um pouco mais seguido que o anterior; 3 dos 7 são grandes.
+ */
+export function gerarFrota(semente: number): Entra[] {
+  const r = sorteador(semente);
+  const grandes = new Set<number>();
+  while (grandes.size < 3) grandes.add(1 + Math.floor(r() * 6));
+  return Array.from({ length: 7 }, (_, k) => ({
+    x: X_MIN + 8 + r() * (X_MAX - X_MIN - 16),
+    vx: (r() < 0.5 ? -1 : 1) * (5 + k + r() * 2),
+    tam: grandes.has(k) ? 'grande' : 'pequeno',
+    tiro: Math.max(2.9, 5 - k * 0.33 + r() * 0.5),
+  }));
+}
+/** Uma frota de exemplo (para os testes). */
+export const FROTA: Entra[] = gerarFrota(1);
 export const NA_AGUA = 2; // quantos navios ao mesmo tempo
 
 export const alcance = (forca: number) => ALCANCE_MIN + forca * (ALCANCE_MAX - ALCANCE_MIN);
@@ -55,9 +81,13 @@ export const forcaDa = (carga: number) => {
 };
 
 export type Aviso = 'tiro' | 'acertou' | 'agua' | 'afundou' | 'faisca' | 'dano' | 'defendeu' | 'entrou';
+/** Na água: a bala caiu antes do navio mais perto (curto) ou passou dele (longo). */
+export type Erro = 'curto' | 'longo';
 
 export interface Jogo {
   t: number;
+  /** a frota desta tentativa */
+  frota: Entra[];
   navios: Navio[];
   proxNavio: number;
   balas: Bala[];
@@ -65,18 +95,25 @@ export interface Jogo {
   abaixado: boolean;
   casco: number;
   afundados: number;
-  avisos: { tipo: Aviso; t: number; x?: number }[];
+  avisos: { tipo: Aviso; t: number; x?: number; erro?: Erro }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
+/** Os navios não se encostam: a distância mínima entre dois. */
+const folga = (a: Navio, b: { tam: Tam }) => (LARGURA[a.tam] + LARGURA[b.tam]) / 2 + 3;
+
 function entrar(j: Jogo): Jogo {
-  const f = FROTA[j.proxNavio % FROTA.length]!;
-  const n: Navio = { id: j.proxNavio, x: f.x, vx: f.vx, tam: f.tam, vida: f.tam === 'grande' ? 2 : 1, proxTiro: j.t + f.tiro, afundando: 0 };
+  const f = j.frota[j.proxNavio % j.frota.length]!;
+  // entra longe dos que já estão na água
+  let x = f.x;
+  const vivos = j.navios.filter((n) => n.afundando === 0);
+  for (let k = 0; k < 12 && vivos.some((n) => Math.abs(n.x - x) < folga(n, f)); k++) x = X_MIN + ((x - X_MIN + 23) % (X_MAX - X_MIN));
+  const n: Navio = { id: j.proxNavio, x, vx: f.vx, tam: f.tam, vida: f.tam === 'grande' ? 2 : 1, proxTiro: j.t + f.tiro, afundando: 0 };
   return { ...j, navios: [...j.navios, n], proxNavio: j.proxNavio + 1, avisos: [...j.avisos, { tipo: 'entrou', t: j.t, x: n.x }] };
 }
 
-export function novoJogo(): Jogo {
-  let j: Jogo = { t: 0, navios: [], proxNavio: 0, balas: [], carga: null, abaixado: false, casco: CASCO, afundados: 0, avisos: [], fim: null };
+export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+  let j: Jogo = { t: 0, frota: gerarFrota(semente), navios: [], proxNavio: 0, balas: [], carga: null, abaixado: false, casco: CASCO, afundados: 0, avisos: [], fim: null };
   j = entrar(j);
   j.navios = j.navios.map((n) => ({ ...n, proxTiro: n.proxTiro + 2 }));
   return j;
@@ -95,7 +132,7 @@ export const posicao = (b: Bala, t: number) => {
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
   let j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
-  const avisar = (tipo: Aviso, x?: number) => (j.avisos = [...j.avisos, { tipo, t: j.t, x }]);
+  const avisar = (tipo: Aviso, x?: number, erro?: Erro) => (j.avisos = [...j.avisos, { tipo, t: j.t, x, erro }]);
 
   // abaixar ou carregar
   j.abaixado = ent.abaixar;
@@ -116,16 +153,27 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       return n;
     }
     n.x += n.vx * dt;
-    if (n.x < 30 && n.vx < 0) n.vx = -n.vx;
-    if (n.x > 104 && n.vx > 0) n.vx = -n.vx;
+    if (n.x < X_MIN && n.vx < 0) n.vx = -n.vx;
+    if (n.x > X_MAX && n.vx > 0) n.vx = -n.vx;
     if (j.t >= n.proxTiro) {
-      n.proxTiro = j.t + (FROTA[n.id % FROTA.length]!.tiro);
+      n.proxTiro = j.t + j.frota[n.id % j.frota.length]!.tiro;
       j.balas = [...j.balas, { de: n.id, x0: n.x, x1: 8, t0: j.t, dura: AVISO }];
       avisar('faisca', n.x);
     }
     return n;
   });
   j.navios = j.navios.filter((n) => n.afundando < 1.6);
+  // dois navios chegando perto um do outro: os dois viram (nunca ficam um em cima do outro)
+  const vivos = j.navios.filter((n) => n.afundando === 0);
+  for (const a of vivos)
+    for (const b of vivos) {
+      if (a.id >= b.id || Math.abs(a.x - b.x) >= folga(a, b)) continue;
+      const [esq, dir] = a.x <= b.x ? [a, b] : [b, a];
+      if (esq.vx > 0) esq.vx = -esq.vx;
+      if (dir.vx < 0) dir.vx = -dir.vx;
+      if (esq.x <= X_MIN) esq.vx = Math.abs(esq.vx);
+      if (dir.x >= X_MAX) dir.vx = -Math.abs(dir.vx);
+    }
 
   // as balas caem
   const voando: Bala[] = [];
@@ -143,7 +191,10 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
           j.afundados += 1;
           avisar('afundou', alvo.x);
         } else avisar('acertou', alvo.x);
-      } else avisar('agua', b.x1);
+      } else {
+        const perto = j.navios.filter((n) => n.afundando === 0).sort((p, q) => Math.abs(p.x - b.x1) - Math.abs(q.x - b.x1))[0];
+        avisar('agua', b.x1, perto && perto.x < b.x1 ? 'longo' : 'curto');
+      }
     } else if (j.abaixado) avisar('defendeu');
     else {
       j.casco -= 1;

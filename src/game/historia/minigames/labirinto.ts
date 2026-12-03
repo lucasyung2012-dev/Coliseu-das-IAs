@@ -8,6 +8,13 @@
  *
  * O tempo é o ÓLEO da lamparina: ele acaba devagar, as tochas da parede enchem de novo, e cada
  * erro (rato, luz da patrulha) gasta um pedaço. Óleo zerado: a luz apaga e o andar recomeça.
+ *
+ * (03/12/2026, rodada 2) Mais pressão e mais decisão:
+ *  - o óleo é contado pelo tamanho do caminho: dá para errar umas duas vezes, não mais;
+ *  - a tocha fica na boca de um beco (é preciso desviar um pouco e voltar: vale a pena?);
+ *  - no 2º e 3º andar, uma RONDA anda de lá para cá no caminho certo com a lanterna. Para deixar
+ *    ela passar, entre um passo na boca de um beco (fundo demais, acorda os ratos);
+ *  - a derrota diz o que mais gastou o óleo.
  */
 
 export type TipoPena = 'verdadeira' | 'vermelha' | 'dois-riscos' | 'virada';
@@ -40,6 +47,14 @@ export interface LuzPatrulha {
   defasagem: number;
 }
 
+/** A ronda anda pelo caminho certo, do índice i0 ao i1 e de volta (ladrilhos por segundo). */
+export interface Ronda {
+  i0: number;
+  i1: number;
+  vel: number;
+  fase: number;
+}
+
 export interface Andar {
   numero: 1 | 2 | 3;
   largura: number;
@@ -55,6 +70,8 @@ export interface Andar {
   fundoDoRamo: number[];
   tochas: Tocha[];
   luzes: LuzPatrulha[];
+  /** as rondas: um guarda que anda de lá para cá num trecho do caminho certo */
+  rondas: Ronda[];
   /** o rato que segue o seu rastro (3º andar) */
   ratoSeguidor: boolean;
   /** quantos segundos de óleo uma lamparina cheia dura */
@@ -209,21 +226,44 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
   });
   const [minE, maxE] = ENCRUZILHADAS[numero];
   if (encruzilhadas < minE || encruzilhadas > maxE) return null;
+  if (numero > 1 && caminho.length < 22) return null;
   if (numero > 1 && !penas.some((p) => p.tipo === FALSA_NOVA[numero])) return null;
 
-  // As tochas: penduradas numa parede do caminho, mais ou menos a cada 11 passos.
+  // A tocha: uma por andar, na parede da boca de um beco do meio do caminho (desviar custa tempo).
   const tochas: Tocha[] = [];
-  for (let i = 9; i < caminho.length - 3; i += 11) {
-    const [x, y] = caminho[i]!;
-    const p = VIZ.map(([dx, dy]) => [x + dx, y + dy] as [number, number]).find(([px, py]) => px > 0 && py > 0 && px < W - 1 && py < H - 1 && !livre(px, py));
+  const bocas = penas.filter((p) => p.ramo !== undefined);
+  const boca = bocas[Math.floor(bocas.length / 2)];
+  if (boca) {
+    const p = VIZ.map(([dx, dy]) => [boca.x + dx, boca.y + dy] as [number, number]).find(([px, py]) => px > 0 && py > 0 && px < W - 1 && py < H - 1 && !livre(px, py));
     if (p) tochas.push({ x: p[0], y: p[1], usada: false });
   }
 
-  // A luz da patrulha (2º e 3º andar): varre uma encruzilhada do meio do caminho.
-  const luzes: LuzPatrulha[] = [];
+  // As rondas (2º e 3º andar): um trecho do caminho com uma boca de beco no meio, para se esconder.
+  const rondas: Ronda[] = [];
   if (numero > 1) {
-    const cruz = caminho.map((c, i) => [c, i] as const).filter(([[x, y], i]) => i > 4 && i < caminho.length - 4 && grau(x, y) >= 3);
+    const idx = (x: number, y: number) => noCaminho.get(chave(x, y)) ?? -1;
+    const cruzes = caminho
+      .map(([x, y], i) => [x, y, i] as const)
+      .filter(([x, y, i]) => i > 6 && i < caminho.length - 6 && grau(x, y) >= 3 && penas.some((p) => p.ramo !== undefined && Math.abs(p.x - x) + Math.abs(p.y - y) === 1));
     const quantas = numero === 2 ? 1 : 2;
+    let ultimo = -99;
+    for (const [, , i] of cruzes) {
+      if (rondas.length >= quantas || i - ultimo < 12) continue;
+      rondas.push({ i0: Math.max(3, i - 4), i1: Math.min(caminho.length - 3, i + 4), vel: 1.5 + r() * 0.5 + numero * 0.1, fase: r() * 10 });
+      ultimo = i;
+    }
+    void idx;
+  }
+
+  // O óleo: o caminho certo mais uma folga de uns dois erros (e o tempo de esperar as rondas).
+  const duracaoOleo = Math.round((caminho.length / VELOCIDADE) * 1.6 + 9 + rondas.length * 5);
+
+  // A luz da patrulha (3º andar): varre uma encruzilhada fora das rondas.
+  const luzes: LuzPatrulha[] = [];
+  if (numero > 2) {
+    const naRonda = (i: number) => rondas.some((rd) => i >= rd.i0 - 2 && i <= rd.i1 + 2);
+    const cruz = caminho.map((c, i) => [c, i] as const).filter(([[x, y], i]) => i > 4 && i < caminho.length - 4 && grau(x, y) >= 3 && !naRonda(i));
+    const quantas = 1;
     for (let q = 0; q < quantas && cruz.length; q++) {
       const [[x, y]] = cruz.splice(Math.floor(((q + 0.5) / quantas) * cruz.length), 1)[0]!;
       const ladrilhos: [number, number][] = [[x, y]];
@@ -245,8 +285,9 @@ function tentarAndar(numero: 1 | 2 | 3, semente: number): Andar | null {
     fundoDoRamo,
     tochas,
     luzes,
+    rondas,
     ratoSeguidor: numero === 3,
-    duracaoOleo: numero === 1 ? 85 : numero === 2 ? 80 : 80,
+    duracaoOleo,
   };
 }
 
@@ -275,6 +316,12 @@ const RAIO = 0.28;
 export const VELOCIDADE_RATO = 2.55;
 
 export type Aviso = 'ratos' | 'visto' | 'mordida' | 'tocha' | 'saida' | 'apagou';
+/** o que gastou o óleo (para a derrota dizer o que deu errado) */
+export type Gasto = 'ratos' | 'ronda' | 'mordida' | 'tempo';
+export const CUSTO_RATOS = 22;
+export const CUSTO_RONDA = 20;
+export const CUSTO_MORDIDA = 16;
+export const OLEO_TOCHA = 35;
 
 export interface Jogo {
   andar: Andar;
@@ -296,6 +343,36 @@ export interface Jogo {
   imuneAte: number;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'saiu' | 'apagou' | null;
+  /** quanto óleo cada coisa gastou */
+  gastos: Record<Gasto, number>;
+}
+
+/** O que mais gastou o óleo. */
+export function maiorGasto(j: Jogo): Gasto {
+  const g = j.gastos;
+  const erros = (['ratos', 'ronda', 'mordida'] as const).filter((k) => g[k] > 0).sort((a, b) => g[b] - g[a]);
+  return erros[0] && g[erros[0]] >= 15 ? erros[0] : 'tempo';
+}
+
+/** Onde está a ronda agora: o índice (com fração) no caminho e para que lado anda. */
+export function posicaoDaRonda(rd: Ronda, t: number): { i: number; dir: 1 | -1 } {
+  const comp = rd.i1 - rd.i0;
+  const ida = comp / rd.vel;
+  const PAUSA = 0.8;
+  const ciclo = 2 * (ida + PAUSA);
+  const f = (((t + rd.fase) % ciclo) + ciclo) % ciclo;
+  if (f < ida) return { i: rd.i0 + f * rd.vel, dir: 1 };
+  if (f < ida + PAUSA) return { i: rd.i1, dir: 1 };
+  if (f < 2 * ida + PAUSA) return { i: rd.i1 - (f - ida - PAUSA) * rd.vel, dir: -1 };
+  return { i: rd.i0, dir: -1 };
+}
+
+/** Os ladrilhos do caminho que a lanterna da ronda ilumina (os dela e uns à frente). */
+export function ladrilhosDaRonda(a: Andar, rd: Ronda, t: number): [number, number][] {
+  const { i, dir } = posicaoDaRonda(rd, t);
+  const out: [number, number][] = [];
+  for (let k = Math.round(i - (dir > 0 ? 0.6 : 2.4)); k <= Math.round(i + (dir > 0 ? 2.4 : 0.6)); k++) if (a.caminho[k]) out.push(a.caminho[k]!);
+  return out;
 }
 
 export function novoJogo(andar: Andar): Jogo {
@@ -315,6 +392,7 @@ export function novoJogo(andar: Andar): Jogo {
     imuneAte: 0,
     avisos: [],
     fim: null,
+    gastos: { ratos: 0, ronda: 0, mordida: 0, tempo: 0 },
   };
 }
 
@@ -331,13 +409,17 @@ export const raioDaLuz = (oleo: number) => 1.5 + 2.7 * Math.max(0, Math.min(1, o
 
 export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jogo {
   if (j0.fim) return j0;
-  const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
+  const j: Jogo = { ...j0, t: j0.t + dt, gastos: { ...j0.gastos }, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5) };
+  const gastar = (g: Gasto, q: number) => {
+    j.gastos[g] += Math.min(q, j.oleo);
+    j.oleo = Math.max(0, j.oleo - q);
+  };
   const a = j.andar;
   const livre = (x: number, y: number) => x >= 0 && y >= 0 && x < a.largura && y < a.altura && !a.parede[y]![x];
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
 
   // o óleo queima
-  j.oleo = Math.max(0, j.oleo - (100 / a.duracaoOleo) * dt);
+  gastar('tempo', (100 / a.duracaoOleo) * dt);
 
   // os ratos empurrando você de volta: durante a corrida, você não anda
   if (j.ratos) {
@@ -394,7 +476,7 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
     const [r, prof] = ramo;
     if (prof >= Math.min(2, a.fundoDoRamo[r]!)) {
       if (!j.descobertos.includes(r)) j.descobertos = [...j.descobertos, r];
-      j.oleo = Math.max(0, j.oleo - 14);
+      gastar('ratos', CUSTO_RATOS);
       j.ratos = { ramo: r, x: tx, y: ty, ate: j.t + 0.9, alvo: j.seguro };
       avisar('ratos');
     }
@@ -404,7 +486,7 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
   if (j.t > j.imuneAte && !j.ratos)
     for (const l of a.luzes)
       if (estadoDaLuz(l, j.t) === 'acesa' && l.ladrilhos.some(([x, y]) => x === tx && y === ty)) {
-        j.oleo = Math.max(0, j.oleo - 20);
+        gastar('ronda', CUSTO_RONDA);
         // volta para o último lugar seguro ANTES da luz
         const iLuz = a.caminho.findIndex(([x, y]) => x === l.x && y === l.y);
         const volta = a.caminho[Math.max(0, iLuz - 3)]!;
@@ -413,12 +495,24 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
         avisar('visto');
         break;
       }
+  // a ronda: a lanterna dela pega você no caminho; ela leva você de volta para antes do trecho dela
+  if (j.t > j.imuneAte && !j.ratos)
+    for (const rd of a.rondas)
+      if (ladrilhosDaRonda(a, rd, j.t).some(([x, y]) => x === tx && y === ty)) {
+        gastar('ronda', CUSTO_RONDA);
+        const volta = a.caminho[Math.max(0, rd.i0 - 2)]!;
+        j.ratos = { ramo: -1, x: tx, y: ty, ate: j.t + 0.7, alvo: volta };
+        j.seguro = volta;
+        j.imuneAte = j.t + 2.2;
+        avisar('visto');
+        break;
+      }
 
   // as tochas: encostou, enche o óleo
   j.andar = a;
   const tochas = a.tochas.map((t) => {
     if (!t.usada && Math.hypot(t.x + 0.5 - j.x, t.y + 0.5 - j.y) < 1.25) {
-      j.oleo = Math.min(100, j.oleo + 45);
+      j.oleo = Math.min(100, j.oleo + OLEO_TOCHA);
       avisar('tocha');
       return { ...t, usada: true };
     }
@@ -447,7 +541,7 @@ export function passo(j0: Jogo, ent: { vx: number; vy: number }, dt: number): Jo
       }
       const p = posicaoNoRastro(j.rastro, s.i);
       if (j.t > j.imuneAte && Math.hypot(p[0] - j.x, p[1] - j.y) < 0.55) {
-        j.oleo = Math.max(0, j.oleo - 16);
+        gastar('mordida', CUSTO_MORDIDA);
         s.i = Math.max(0, s.i - 14);
         j.imuneAte = j.t + 1.5;
         avisar('mordida');

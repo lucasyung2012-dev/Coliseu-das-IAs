@@ -326,7 +326,7 @@ export const CAP2_HELIOS: Capitulo = {
       id: 'h2-saltos',
       lugar: 'telhados-noite',
       desafio: 'saltos',
-      antes: [{ quem: 'helios', texto: 'Cada vão tem um tamanho. Força de menos, eu caio. Força demais, eu passo do telhado. É só sentir.' }],
+      antes: [{ quem: 'helios', texto: 'Cada vão tem um tamanho. Força de menos, eu caio; demais, eu passo. E telha rachada não espera: pousou, pulou.' }],
       depois: [{ quem: 'helios', texto: 'Oito telhados. Nenhuma telha quebrada. Quase nenhuma.' }],
     },
     {

@@ -1,129 +1,174 @@
 /**
- * A TORRE DE CAIXOTES (Cap. 3 do Octavius, a cela do Ludus; refeito em 03/12/2026).
- * Antes era o jogo do guindaste cortando o caixote (e na cela não tem guindaste).
- * Agora o Octavius empilha caixotes de mingau até a janela, de pé em cima da pilha, balançando.
- *  - Ele balança de um lado para o outro com o caixote na mão; você escolhe a hora de SOLTAR.
- *  - Física de pilha de verdade: o peso de tudo que está em cima de um caixote precisa ficar em cima
- *    dele. Se passar da beirada, a parte de cima DESABA (perde um coração e a pilha fica menor).
- *  - Caixotes diferentes: o grande (largo e pesado), o normal e o barrilzinho (estreito e leve).
- *  - O OCTAVIUS TAMBÉM PESA: lá em cima ele balança, e numa torre torta o balanço dele derruba tudo.
- *    Colocar do outro lado endireita a torre: o medidor de equilíbrio embaixo mostra para onde ela pende.
- *  - A RONDA: de tempos em tempos a luz do guarda passa pela porta (os passos avisam antes). Soltar
- *    caixote nessa hora faz barulho: o guarda grita e você perde um coração.
+ * A TORRE DE CAIXOTES (Cap. 3 do Octavius, a cela do Ludus; refeito em 03/12/2026, rodada 2).
+ * O Octavius empilha caixotes de mingau até a janela, de pé em cima da pilha, balançando o caixote nos braços.
+ *  - Os braços dele vão de um lado para o outro (e o meio do balanço escorrega devagar): você escolhe a
+ *    hora de SOLTAR. Soltou com o meio do caixote fora do de baixo: ele cai (perde um coração).
+ *  - Física de pilha: o PESO de tudo que está em cima de um caixote precisa ficar em cima dele.
+ *    Passou da beirada: a parte de cima DESABA (perde um coração e a pilha fica menor).
+ *  - Caixotes diferentes: o grande (largo), o normal, o barrilzinho (estreito: o de cima precisa cair
+ *    certinho nele) e o QUEBRADO, com a tampa arrebentada de um lado: só a metade inteira aguenta o
+ *    próximo, que precisa cair puxado para esse lado. Puxou para um lado, a torre entorta: o próximo
+ *    caixote que puder vai para o outro (o medidor e a própria torre mostram para onde ela pende).
+ *  - A RONDA: de tempos em tempos a luz do guarda passa pela porta (a sombra dele aparece antes, por
+ *    baixo da porta). Soltar caixote nessa hora faz barulho: o guarda grita e você perde um coração.
+ * Cada torre é diferente (a ordem dos caixotes, o lado do peso e a ronda são sorteados).
  * Chegar com ALTURA caixotes na janela: ganhou.
  */
 
-export type Tipo = 'grande' | 'normal' | 'barril';
+export type Tipo = 'grande' | 'normal' | 'barril' | 'quebrado';
 export const TIPOS: Record<Tipo, { w: number; peso: number }> = {
-  grande: { w: 1.5, peso: 2 },
-  normal: { w: 1.1, peso: 1 },
-  barril: { w: 0.75, peso: 0.6 },
+  grande: { w: 1.4, peso: 1.8 },
+  normal: { w: 1.0, peso: 1 },
+  barril: { w: 0.62, peso: 0.6 },
+  quebrado: { w: 1.1, peso: 0.9 },
 };
-export const BASE = { x: 0, w: 1.7, peso: 3 };
-export const ALTURA = 8;
+/** No quebrado, a tampa arrebentada vai do meio até a beirada, mais esta folga para o lado inteiro. */
+export const FOLGA_QUEBRADO = 0.06;
+export const BASE = { x: 0, w: 1.7, peso: 3, quebra: 0 as const };
+export const ALTURA = 12;
 export const VIDAS = 3;
 export const PESO_OCTAVIUS = 1.2;
-export const RONDA = { cada: 9, aviso: 1.6, dura: 2.6, primeira: 7 };
-export const ORDEM: Tipo[] = ['grande', 'normal', 'normal', 'barril', 'grande', 'normal', 'barril', 'normal', 'grande', 'barril', 'normal', 'normal', 'barril', 'normal'];
+export const AVISO_RONDA = 1.8; // a sombra do guarda por baixo da porta, antes da luz
+export const LUZ_RONDA = 2.4;
+/** Os primeiros caixotes (para aprender); depois é sorteado. */
+export const INICIO: Tipo[] = ['normal', 'grande', 'normal'];
 
 export interface Caixote {
   tipo: Tipo | 'base';
-  x: number; // centro
+  x: number; // centro do caixote
   w: number;
   peso: number;
+  quebra: -1 | 0 | 1; // quebrado: o lado da tampa arrebentada (0 = inteiro)
 }
 export type Aviso = 'soltou' | 'desabou' | 'caiu-fora' | 'barulho' | 'passos' | 'acabou';
 export interface Jogo {
   t: number;
   pilha: Caixote[]; // [0] é o chão de pedra (a base)
-  proximo: number; // índice na ORDEM
+  fila: { tipo: Tipo; lado: 1 | -1 }[]; // os próximos caixotes (o [0] está na mão); lado = da quebra
+  soltos: number; // quantos já soltou
   vidas: number;
   caindo: { caixotes: Caixote[]; de: number; t: number } | null;
+  /** Quando o último caixote foi solto (a animação da queda dele e do pulinho do Octavius). */
+  soltouEm: number;
+  /** A ronda: quando começa a próxima sombra na porta. */
+  rondaEm: number;
+  fase: number; // fase do balanço (sorteada)
+  semente: number;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, pilha: [{ tipo: 'base', ...BASE }], proximo: 0, vidas: VIDAS, caindo: null, avisos: [], fim: null };
+function rnd(s: number): [number, number] {
+  const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
+  const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
+  return [((m ^ (m >>> 16)) >>> 0) / 4294967296, n];
 }
 
-export const tipoAtual = (j: Jogo): Tipo => ORDEM[j.proximo % ORDEM.length]!;
+function sortearFila(semente: number): { tipo: Tipo; lado: 1 | -1 }[] {
+  let s = semente;
+  const r = () => {
+    const [v, n] = rnd(s);
+    s = n;
+    return v;
+  };
+  const fila: { tipo: Tipo; lado: 1 | -1 }[] = INICIO.map((tipo) => ({ tipo, lado: 1 }));
+  while (fila.length < 60) {
+    const v = r();
+    const ant = fila[fila.length - 1]!.tipo;
+    // nunca dois barris seguidos; o quebrado vem bastante
+    const tipo: Tipo = v < 0.38 ? 'quebrado' : v < 0.56 && ant !== 'barril' ? 'barril' : v < 0.76 ? 'grande' : 'normal';
+    fila.push({ tipo, lado: r() < 0.5 ? -1 : 1 });
+  }
+  return fila;
+}
+
+export function novoJogo(semente?: number): Jogo {
+  const s = (semente ?? Math.floor(Math.random() * 1e9)) >>> 0;
+  const [f, s2] = rnd(s ^ 0x5bd1e995);
+  const [rr, s3] = rnd(s2);
+  return { t: 0, pilha: [{ tipo: 'base', ...BASE }], fila: sortearFila(s), soltos: 0, vidas: VIDAS, caindo: null, soltouEm: -9, rondaEm: 6 + rr * 3, fase: f * 6.28, semente: s3, avisos: [], fim: null };
+}
+
+export const naMao = (j: Jogo) => j.fila[0]!;
+/** O caixote na mão, pronto para ser solto em x. */
+export function caixoteEm(j: Jogo, x: number): Caixote {
+  const { tipo, lado } = naMao(j);
+  const T = TIPOS[tipo];
+  return { tipo, x, w: T.w, peso: T.peso, quebra: tipo === 'quebrado' ? lado : 0 };
+}
+/** A parte de cima que aguenta peso: [de, até] (no quebrado, só a metade inteira). */
+export function apoio(c: Caixote): [number, number] {
+  if (!c.quebra) return [c.x - c.w / 2, c.x + c.w / 2];
+  const f = c.w * FOLGA_QUEBRADO;
+  return c.quebra > 0 ? [c.x - c.w / 2, c.x - f] : [c.x + f, c.x + c.w / 2];
+}
 export const subidos = (j: Jogo) => j.pilha.length - 1;
 
-/** O balanço do Octavius lá em cima: onde está o caixote na mão agora. */
+/** O balanço: onde estão as mãos (o meio do caixote na mão) agora. */
 export function balanco(j: Jogo) {
   const n = subidos(j);
   const topo = j.pilha[j.pilha.length - 1]!;
-  const amp = Math.min(0.45 + n * 0.06, topo.w * 0.48);
-  const vel = 1.7 + n * 0.16;
-  return topo.x + amp * Math.sin(j.t * vel);
+  const amp = Math.min(0.3 + n * 0.045, 0.75);
+  const vel = 1.6 + n * 0.12;
+  // o meio do balanço escorrega devagar para um lado e para o outro
+  const meio = topo.x + Math.min(0.28, 0.06 + n * 0.02) * Math.sin(j.t * 0.53 + j.fase);
+  return meio + amp * Math.sin(j.t * vel + j.fase);
+}
+/** Onde estão os pés do Octavius (no meio da parte inteira do caixote de cima). */
+export function pes(j: Jogo) {
+  const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
+  return (a + b) / 2;
 }
 
+/** Quanto cada nível pende: o centro de peso de tudo em cima, de -1 a 1 da beirada (±1 = desaba). */
+export function pendencias(pilha: Caixote[]) {
+  return pilha.slice(0, -1).map((c, k) => {
+    let massa = 0;
+    let soma = 0;
+    for (let i = k + 1; i < pilha.length; i++) {
+      massa += pilha[i]!.peso;
+      soma += pilha[i]!.peso * pilha[i]!.x;
+    }
+    const [a, b] = apoio(c);
+    return (soma / massa - (a + b) / 2) / ((b - a) / 2);
+  });
+}
 /** O primeiro nível que não aguenta o que tem em cima (ou -1 se a pilha fica de pé). */
 export function nivelQueCede(pilha: Caixote[]) {
-  for (let k = 0; k < pilha.length - 1; k++) {
-    let massa = 0;
-    let soma = 0;
-    for (let i = k + 1; i < pilha.length; i++) {
-      massa += pilha[i]!.peso;
-      soma += pilha[i]!.peso * pilha[i]!.x;
-    }
-    const cm = soma / massa;
-    if (Math.abs(cm - pilha[k]!.x) > pilha[k]!.w / 2) return k;
-  }
-  return -1;
+  return pendencias(pilha).findIndex((r) => Math.abs(r) > 1);
 }
-/** Quanto a torre pende (de -1 a 1, onde ±1 é a beirada do caixote mais apertado). */
+/** O quanto a torre pende no pior nível (com sinal). */
 export function pende(pilha: Caixote[]) {
-  let pior = 0;
-  for (let k = 0; k < pilha.length - 1; k++) {
-    let massa = 0;
-    let soma = 0;
-    for (let i = k + 1; i < pilha.length; i++) {
-      massa += pilha[i]!.peso;
-      soma += pilha[i]!.peso * pilha[i]!.x;
-    }
-    const r = (soma / massa - pilha[k]!.x) / (pilha[k]!.w / 2);
-    if (Math.abs(r) > Math.abs(pior)) pior = r;
-  }
-  return pior;
+  return pendencias(pilha).reduce((p, r) => (Math.abs(r) > Math.abs(p) ? r : p), 0);
 }
 
-/** A ronda do guarda: 'longe', 'passos' (vindo) ou 'luz' (passando na porta). */
-export function ronda(t: number): 'longe' | 'passos' | 'luz' {
-  if (t < RONDA.primeira - RONDA.aviso) return 'longe';
-  const fase = (t - (RONDA.primeira - RONDA.aviso)) % RONDA.cada;
-  if (fase < RONDA.aviso) return 'passos';
-  if (fase < RONDA.aviso + RONDA.dura) return 'luz';
+/** A ronda do guarda: 'longe', 'passos' (a sombra na porta) ou 'luz' (passando na porta). */
+export function ronda(j: Pick<Jogo, 't' | 'rondaEm'>): 'longe' | 'passos' | 'luz' {
+  const d = j.t - j.rondaEm;
+  if (d < 0) return 'longe';
+  if (d < AVISO_RONDA) return 'passos';
+  if (d < AVISO_RONDA + LUZ_RONDA) return 'luz';
   return 'longe';
 }
-const comOctavius = (j: Jogo): Caixote[] => [...j.pilha, { tipo: 'base', x: balanco(j), w: 0.4, peso: PESO_OCTAVIUS }];
+/** Com o Octavius em cima (o peso dele nos pés). */
+export function comOctavius(pilha: Caixote[]): Caixote[] {
+  const [a, b] = apoio(pilha[pilha.length - 1]!);
+  return [...pilha, { tipo: 'base', x: (a + b) / 2, w: 0.4, peso: PESO_OCTAVIUS, quebra: 0 }];
+}
 
 export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   if (j.caindo && j.t - j.caindo.t > 1) j.caindo = null;
-  const r = ronda(j.t);
-  if (r === 'passos' && ronda(j0.t) === 'longe') avisar('passos');
-  if (j.caindo) return j;
-
-  // o peso do Octavius balançando lá em cima
-  if (j.pilha.length > 1) {
-    const k = nivelQueCede(comOctavius(j));
-    if (k >= 0 && k < j.pilha.length - 1) {
-      j.vidas--;
-      j.caindo = { caixotes: j.pilha.slice(k + 1), de: k + 1, t: j.t };
-      j.pilha = j.pilha.slice(0, k + 1);
-      avisar('desabou');
-      if (j.vidas <= 0) {
-        j.fim = 'perdeu';
-        avisar('acabou');
-      }
-      return j;
-    }
+  const r = ronda(j);
+  if (r === 'passos' && ronda(j0) === 'longe') avisar('passos');
+  if (j.t - j.rondaEm > AVISO_RONDA + LUZ_RONDA) {
+    const [v, s] = rnd(j.semente);
+    j.semente = s;
+    j.rondaEm = j.t + 5 + v * 5;
   }
-  if (!soltar) return j;
+  if (j.caindo || !soltar || j.t - j.soltouEm < 0.3) return j;
   if (r === 'luz') {
     j.vidas--;
     avisar('barulho');
@@ -135,19 +180,20 @@ export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
     return j;
   }
 
-  const tipo = tipoAtual(j);
-  const x = balanco(j);
+  const novo = caixoteEm(j, balanco(j));
   const topo = j.pilha[j.pilha.length - 1]!;
-  const novo: Caixote = { tipo, x, ...TIPOS[tipo] };
-  j.proximo++;
-  // o caixote precisa apoiar o meio em cima do de baixo
-  if (Math.abs(x - topo.x) > topo.w / 2) {
+  j.fila = j.fila.slice(1);
+  j.soltos++;
+  j.soltouEm = j.t;
+  // o caixote precisa apoiar o meio em cima da parte inteira do de baixo
+  const [a, b] = apoio(topo);
+  if (novo.x < a || novo.x > b) {
     j.vidas--;
     j.caindo = { caixotes: [novo], de: j.pilha.length, t: j.t };
     avisar('caiu-fora');
   } else {
     const pilha = [...j.pilha, novo];
-    const k = nivelQueCede(pilha);
+    const k = nivelQueCede(comOctavius(pilha));
     if (k >= 0) {
       j.vidas--;
       j.caindo = { caixotes: pilha.slice(k + 1), de: k + 1, t: j.t };

@@ -5,8 +5,9 @@
  *  - CARROÇA alta: DESLIZE por baixo (pulando, bate nela).
  *  - TOLDO com muro alto atrás: pule NO toldo; ele quica você por cima do muro.
  *  - CAIXOTES: deslize por eles; caem atrás e atrasam a Guarda.
- * Bater tropeça e a Guarda chega mais perto. Se ela alcançar, volta para o começo do trecho.
- * A Bússola voa na frente e avisa o que vem.
+ * Bater tropeça e a Guarda chega mais perto. Se ela alcançar, volta para o começo do trecho;
+ * na 3ª vez que ela alcança, acabou (perdeu). Cada tentativa sorteia outros becos.
+ * A Bússola voa na frente e avisa (só a primeira vez de cada coisa).
  */
 
 export type TipoObst = 'muro' | 'carroca' | 'toldo' | 'caixas';
@@ -25,47 +26,68 @@ export const VEL = [9, 10.5, 12];
 export const MEDIDA = {
   muro: { largura: 1, altura: 1 },
   carroca: { largura: 3, vao: 0.9 }, // abaixo do vão dá para passar deslizando
-  toldo: { largura: 3.2, altura: 1.3, muroX: 5.2, muroAltura: 2.8 },
+  toldo: { largura: 4.2, altura: 1.3, muroX: 6, muroAltura: 2.8 },
   caixas: { largura: 1.2, altura: 0.8 },
 };
 
-/** Os três trechos da fuga (cada um com os seus obstáculos). */
-export const TRECHOS: Obst[][] = [
-  [
-    { x: 18, tipo: 'muro' },
-    { x: 32, tipo: 'muro' },
-    { x: 46, tipo: 'carroca' },
-    { x: 62, tipo: 'caixas' },
-    { x: 76, tipo: 'muro' },
-    { x: 90, tipo: 'carroca' },
-    { x: 106, tipo: 'toldo' },
-  ],
-  [
-    { x: 16, tipo: 'carroca' },
-    { x: 28, tipo: 'muro' },
-    { x: 38, tipo: 'muro' },
-    { x: 52, tipo: 'toldo' },
-    { x: 68, tipo: 'caixas' },
-    { x: 78, tipo: 'carroca' },
-    { x: 92, tipo: 'muro' },
-    { x: 102, tipo: 'carroca' },
-    { x: 116, tipo: 'toldo' },
-  ],
-  [
-    { x: 16, tipo: 'muro' },
-    { x: 25, tipo: 'carroca' },
-    { x: 36, tipo: 'toldo' },
-    { x: 52, tipo: 'caixas' },
-    { x: 60, tipo: 'muro' },
-    { x: 69, tipo: 'carroca' },
-    { x: 80, tipo: 'muro' },
-    { x: 89, tipo: 'toldo' },
-    { x: 105, tipo: 'carroca' },
-    { x: 114, tipo: 'muro' },
-    { x: 124, tipo: 'caixas' },
-  ],
+/** Quantas vezes a Guarda pode alcançar antes de acabar. */
+export const PEGOS_MAX = 3;
+
+/** Um sorteio repetível (a mesma semente dá os mesmos becos: os testes usam isso). */
+export function sorteador(semente: number) {
+  let a = semente >>> 0 || 1;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+/** Quantos obstáculos em cada trecho, e quais podem sair (cada trecho tem mais toldos e caixotes). */
+const QUANTOS = [7, 9, 11];
+const SACOS: TipoObst[][] = [
+  ['muro', 'muro', 'carroca', 'carroca', 'caixas', 'toldo'],
+  ['muro', 'muro', 'carroca', 'carroca', 'caixas', 'toldo', 'toldo'],
+  ['muro', 'muro', 'carroca', 'carroca', 'caixas', 'caixas', 'toldo', 'toldo'],
 ];
-export const COMPRIMENTO = [122, 132, 140];
+
+/**
+ * Os três trechos da fuga, sorteados: cada trecho começa com algo conhecido e põe ao menos um
+ * toldo e uma carroça; nunca três iguais seguidos. O espaço depois de cada coisa dá tempo de
+ * reagir (depois do toldo, o quique leva longe).
+ */
+export function gerarTrechos(semente: number): Obst[][] {
+  const r = sorteador(semente);
+  return QUANTOS.map((n, k) => {
+    const tipos: TipoObst[] = [];
+    while (tipos.length < n) {
+      const saco = SACOS[k]!;
+      let t = saco[Math.floor(r() * saco.length)]!;
+      const m = tipos.length;
+      if (m >= 2 && tipos[m - 1] === t && tipos[m - 2] === t) continue;
+      if (m === 0 && t === 'toldo') t = 'muro';
+      tipos.push(t);
+    }
+    if (!tipos.includes('toldo')) tipos[n - 1] = 'toldo';
+    if (!tipos.includes('carroca')) tipos[1] = 'carroca';
+    const out: Obst[] = [];
+    let x = 16;
+    tipos.forEach((tipo, i) => {
+      out.push({ x: Math.round(x), tipo });
+      const base = tipo === 'toldo' ? 21 : tipo === 'muro' ? 11 - k * 0.5 : 10 - k * 0.5;
+      x += base + r() * (5 - k);
+      void i;
+    });
+    return out;
+  });
+}
+
+/** Uns becos de exemplo (para os testes). */
+export const TRECHOS: Obst[][] = gerarTrechos(1);
+const comprimentos = (tr: Obst[][]) => tr.map((o) => o[o.length - 1]!.x + 16);
+export const COMPRIMENTO = comprimentos(TRECHOS);
 
 export type Aviso = 'pulou' | 'deslizou' | 'quicou' | 'bateu' | 'caixas' | 'pego' | 'trecho';
 
@@ -79,12 +101,22 @@ export interface Jogo {
   tropecaAte: number;
   guarda: number; // 0 = longe, 1 = pegou
   feitos: number[]; // índices dos obstáculos já resolvidos (batidos ou derrubados) no trecho
+  /** os becos desta tentativa, e quantas vezes a Guarda já alcançou */
+  trechos: Obst[][];
+  comprimento: number[];
+  pegos: number;
   avisos: { tipo: Aviso; t: number }[];
-  fim: 'fugiu' | null;
+  fim: 'fugiu' | 'pego' | null;
 }
 
-export function novoJogo(trecho = 0): Jogo {
-  return { t: 0, trecho, x: 0, y: 0, vy: 0, deslizaAte: 0, tropecaAte: 0, guarda: 0.25, feitos: [], avisos: [], fim: null };
+export function novoJogo(semente: number = Math.floor(Math.random() * 1e9)): Jogo {
+  const trechos = gerarTrechos(semente);
+  return { t: 0, trecho: 0, x: 0, y: 0, vy: 0, deslizaAte: 0, tropecaAte: 0, guarda: 0.25, feitos: [], trechos, comprimento: comprimentos(trechos), pegos: 0, avisos: [], fim: null };
+}
+
+/** Volta ao começo de um trecho (mantendo os becos e os pegos). */
+function recomecar(j: Jogo, trecho: number): Jogo {
+  return { ...j, trecho, x: 0, y: 0, vy: 0, deslizaAte: 0, tropecaAte: 0, guarda: 0.25, feitos: [] };
 }
 
 export interface Entrada {
@@ -94,7 +126,7 @@ export interface Entrada {
 
 /** O próximo obstáculo à frente (para a Bússola avisar). */
 export function proximo(j: Jogo): Obst | null {
-  return TRECHOS[j.trecho]!.find((o, k) => !j.feitos.includes(k) && o.x + 0.5 > j.x) ?? null;
+  return j.trechos[j.trecho]!.find((o, k) => !j.feitos.includes(k) && o.x + 0.5 > j.x) ?? null;
 }
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
@@ -132,7 +164,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     avisar('bateu');
   };
 
-  TRECHOS[j.trecho]!.forEach((o, k) => {
+  j.trechos[j.trecho]!.forEach((o, k) => {
     if (j.feitos.includes(k)) return;
     if (o.tipo === 'muro') {
       if (j.x > o.x && x0 < o.x + MEDIDA.muro.largura && j.y < MEDIDA.muro.altura) bater(k);
@@ -165,15 +197,15 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   j.guarda = Math.min(1, j.guarda + (tropecando ? 0.05 : 0.012) * dt);
   if (j.guarda >= 1) {
     avisar('pego');
-    const t = j.t;
-    return { ...novoJogo(j.trecho), t, avisos: [...j.avisos] };
+    const pegos = j.pegos + 1;
+    if (pegos >= PEGOS_MAX) return { ...j, guarda: 1, pegos, fim: 'pego' };
+    return { ...recomecar(j, j.trecho), pegos };
   }
-  if (j.x >= COMPRIMENTO[j.trecho]!) {
-    if (j.trecho + 1 >= TRECHOS.length) j.fim = 'fugiu';
+  if (j.x >= j.comprimento[j.trecho]!) {
+    if (j.trecho + 1 >= j.trechos.length) j.fim = 'fugiu';
     else {
-      const t = j.t;
       const g = Math.max(0.2, j.guarda - 0.1);
-      return { ...novoJogo(j.trecho + 1), t, guarda: g, avisos: [...j.avisos, { tipo: 'trecho', t }] };
+      return { ...recomecar(j, j.trecho + 1), guarda: g, avisos: [...j.avisos, { tipo: 'trecho', t: j.t }] };
     }
   }
   return j;

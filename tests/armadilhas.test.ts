@@ -1,62 +1,85 @@
 import { describe, expect, it } from 'vitest';
-import { COLS, LINHAS, TRECHOS, caminho, totalOndas, novoJogo, ondaAtual, passo, temEspeto, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
+import { COLS, LINHAS, aSeguir, caminho, distancia, montarTrechos, novoJogo, ondaAtual, passo, temEspeto, totalOndas, type Direcao, type Jogo } from '@/game/historia/minigames/armadilhas';
 
 const DT = 1 / 60;
 
-/** Joga com um tempo de reação (segundos) entre ver o chão acender e começar a pular. */
-function rodar(reacao: number | null, usaPlaca = false): Jogo {
-  let j = novoJogo();
-  let viuEm = -1;
-  let ondaVista = '';
-  for (let k = 0; k < 60 * 200 && !j.fim; k++) {
-    let dir: Direcao = null;
-    if (reacao !== null && j.fase === 'aviso') {
-      const p = ondaAtual(j).p;
-      if (ondaVista !== `${j.trecho}-${j.onda}`) {
-        ondaVista = `${j.trecho}-${j.onda}`;
-        viuEm = j.t;
-      }
-      if (j.t - viuEm >= reacao) dir = caminho(p, j.c, j.r)[0] ?? null;
+/** Joga com um "jogador" que decide a direção a cada quadro. `desde`: tempo desde a última fase nova
+ * (com `planeja`, o chão acender não conta: quem leu a placa já está no meio do caminho). */
+function rodar(semente: number, decide: (j: Jogo, desdeFase: number) => Direcao, planeja = false): Jogo {
+  let j = novoJogo(0, semente);
+  let fase = '';
+  let desde = 0;
+  for (let k = 0; k < 60 * 240 && !j.fim; k++) {
+    const chave = planeja && j.fase === 'aviso' ? fase : `${j.trecho}-${j.onda}-${j.fase}`;
+    if (chave !== fase) {
+      fase = chave;
+      desde = j.t;
     }
-    j = passo(j, dir, DT);
+    j = passo(j, decide(j, j.t - desde), DT);
   }
-  void usaPlaca;
   return j;
 }
+/** Lê a placa do arauto: na pausa já vai para a placa livre da próxima (depois de `reacao` s). */
+const leAPlaca = (reacao: number) => (j: Jogo, desde: number) => {
+  if (j.fase === 'sobe' || desde < reacao) return null;
+  const o = aSeguir(j);
+  return o ? (caminho(o.p, j.c, j.r)[0] ?? null) : null;
+};
+/** Só reage quando o chão fica vermelho (o bot do revisor). */
+const soVermelho = (reacao: number) => (j: Jogo, desde: number) => (j.fase === 'aviso' && desde >= reacao ? (caminho(ondaAtual(j).p, j.c, j.r)[0] ?? null) : null);
 
 describe('A Dança dos Espetos', () => {
-  it('toda onda deixa placa livre e nenhuma está a mais de 2 pulos', () => {
-    for (const tr of TRECHOS)
-      for (const o of tr.ondas) {
-        expect(o.p).toHaveLength(COLS * LINHAS);
-        for (let r = 0; r < LINHAS; r++) for (let c = 0; c < COLS; c++) expect(caminho(o.p, c, r).length).toBeLessThanOrEqual(2);
-        expect([...o.p].some((x) => x === '.')).toBe(true);
-      }
+  it('toda onda deixa placa livre; no final ela fica a 2+ pulos da onda de antes', () => {
+    for (const s of [1, 2, 3, 77, 4242]) {
+      const tr = montarTrechos(s);
+      let antes: string | null = null;
+      for (const t of tr)
+        for (const o of t.ondas) {
+          expect(o.p).toHaveLength(COLS * LINHAS);
+          expect([...o.p].some((x) => x === '.')).toBe(true);
+          if (o.tipo === 'longe' && antes) expect(distancia(antes, o.p)).toBeGreaterThanOrEqual(2);
+          if (antes) expect(o.p).not.toBe(antes);
+          antes = o.p;
+        }
+    }
   });
 
-  it('quem reage em 0,4 s passa sem levar espeto', () => {
-    const j = rodar(0.4);
-    expect(j.fim).toBe('ganhou');
-    expect(j.vidas).toBe(3);
+  it('quem lê a placa do arauto (sai 0,4 s depois que os espetos descem) passa sem levar espeto', () => {
+    for (const s of [1, 2, 3, 42, 999, 31337]) {
+      const j = rodar(s, leAPlaca(0.4), true);
+      expect(j.fim, `semente ${s}`).toBe('ganhou');
+      expect(j.vidas).toBe(3);
+    }
+  });
+
+  it('quem só reage ao chão vermelho (mesmo em 0,2 s) leva espeto no final e quase sempre perde', () => {
+    let perdeu = 0;
+    for (const s of [1, 2, 3, 4, 5, 6, 7, 8]) {
+      const j = rodar(s, soVermelho(0.2));
+      expect(j.vidas).toBeLessThan(3);
+      if (j.fim === 'perdeu') perdeu++;
+    }
+    expect(perdeu).toBeGreaterThanOrEqual(6);
   });
 
   it('parado no meio, leva espeto e perde', () => {
-    const j = rodar(null);
-    expect(j.fim).toBe('perdeu');
+    expect(rodar(1, () => null).fim).toBe('perdeu');
   });
 
-  it('16 ondas, e tentar de novo começa no trecho em que perdeu', () => {
-    expect(totalOndas).toBe(16);
-    const j = novoJogo(2);
+  it('cada tentativa sorteia outras ondas; tentar de novo começa no trecho em que perdeu', () => {
+    expect(montarTrechos(1)).toEqual(montarTrechos(1));
+    expect(montarTrechos(1)).not.toEqual(montarTrechos(2));
+    const j = novoJogo(2, 5);
     expect(j.trecho).toBe(2);
     expect(j.onda).toBe(0);
+    expect(totalOndas(j)).toBe(19);
   });
 
   it('ficar na placa acesa machuca', () => {
-    let j = novoJogo();
+    let j = novoJogo(0, 3);
     while (j.fase !== 'sobe') j = passo(j, null, DT);
-    // a primeira onda é a linha do meio: o herói começa nela
-    expect(temEspeto(ondaAtual(j).p, 1, 1)).toBe(true);
-    expect(j.vidas).toBe(2);
+    const p = ondaAtual(j).p;
+    if (temEspeto(p, 1, 1)) expect(j.vidas).toBe(2);
+    else expect(j.vidas).toBe(3);
   });
 });

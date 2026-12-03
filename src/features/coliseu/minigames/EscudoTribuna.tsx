@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { LANCADORES, PAUSA, PERGUNTAS, PREPARO, TIPOS, VOZ, XESCUDO, XLIVIA, alvo, novoJogo, passo, pEscudo, posicao, type Jogo, type Tipo } from '@/game/historia/minigames/tribuna';
+import { LANCADORES, NIVEIS, PAUSA, PERGUNTAS_N, PREPARO, TIPOS, VOZ, XESCUDO, XLIVIA, alvoY, nivelDe, novoJogo, passo, pEscudo, posicao, type Jogo, type Tipo } from '@/game/historia/minigames/tribuna';
 import Icone, { type NomeIcone } from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -9,12 +9,16 @@ import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
 
 /**
- * O ESCUDO DA TRIBUNA (refeito em 03/12/2026; era o "proteger"). Você é o Cassius: arraste para
- * cima e para baixo (ou setas) e ele leva o escudo até o alvo de cada coisa jogada na Lívia.
+ * O ESCUDO DA TRIBUNA (refeito em 03/12/2026; era o "proteger"). Você é o Cassius, num andaime de
+ * quatro degraus na frente da tribuna: toque/arraste na altura (ou setas) e ele pula para o degrau.
  * Os guardas aparecem nos telhados (e um na rua, com os barris): cada um levanta a coisa antes de
- * jogar. O anel na frente do Cassius mostra o desenho do que vem. Lógica em
- * game/historia/minigames/tribuna.ts.
+ * jogar e, no fim do preparo, já mira (o alvo aparece tracejado). O quadrado na frente do Cassius
+ * mostra o desenho do que vem e enche até a hora de passar. A cada pergunta, a Lívia mostra o
+ * pergaminho da pergunta. Lógica em game/historia/minigames/tribuna.ts.
  */
+
+/** O que a Lívia lê em cada onda (a última é a do medo, que ela responde no fim). */
+const PERGUNTAS_TEXTO = ['QUEM DECIDE O QUE A GENTE LÊ?', 'UMA RESPOSTA SÓ BASTA?', 'POR QUE QUEIMAR UM LIVRO?', 'POR QUE TEMER QUEM PENSA DIFERENTE?'];
 
 /** A tribuna em pixel: degraus de mármore, o pano vermelho com franja dourada. */
 function TribunaPixel() {
@@ -28,10 +32,8 @@ function TribunaPixel() {
       <rect x={6} y={2} width={28} height={2} fill="#f4ecd8" />
       <rect x={8} y={4} width={2} height={12} fill="#b8ac94" />
       <rect x={30} y={4} width={2} height={12} fill="#b8ac94" />
-      {/* o pano */}
       <rect x={12} y={3} width={16} height={10} fill="#a8242a" />
       <rect x={12} y={3} width={16} height={1} fill="#d8443a" />
-      {/* a coroa de louros dourada */}
       <rect x={16} y={6} width={1} height={4} fill="#f2c14e" />
       <rect x={23} y={6} width={1} height={4} fill="#f2c14e" />
       <rect x={17} y={5} width={1} height={1} fill="#f2c14e" />
@@ -59,6 +61,46 @@ function Estante() {
   );
 }
 
+/** Uma tábua do andaime (madeira com a borda clara e os pregos). */
+function Tabua() {
+  return (
+    <svg viewBox="0 0 24 4" preserveAspectRatio="none" className="h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={24} height={4} fill="#7a4a24" />
+      <rect x={0} y={0} width={24} height={1} fill="#c08a4a" />
+      <rect x={0} y={3} width={24} height={1} fill="#4a2a14" />
+      <rect x={2} y={1} width={1} height={1} fill="#2a1a10" />
+      <rect x={21} y={1} width={1} height={1} fill="#2a1a10" />
+    </svg>
+  );
+}
+
+/** A dica da derrota: o Cassius no degrau do alvo que chega primeiro. */
+function DicaDegrau() {
+  return (
+    <svg viewBox="0 0 48 30" className="w-40 sm:w-48" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={48} height={30} fill="#1e1610" />
+      {/* andaime */}
+      <rect x={6} y={4} width={2} height={26} fill="#5a3418" />
+      <rect x={22} y={4} width={2} height={26} fill="#5a3418" />
+      {[8, 16, 24].map((y) => (
+        <rect key={y} x={4} y={y} width={22} height={2} fill="#c08a4a" />
+      ))}
+      {/* o Cassius com o escudo no degrau do meio */}
+      <rect x={11} y={10} width={5} height={6} fill="#d8dce4" />
+      <rect x={12} y={8} width={3} height={2} fill="#ff8a4a" />
+      <rect x={16} y={10} width={3} height={5} fill="#e87a3a" />
+      {/* o alvo que chega primeiro (cheio) e o depois (vazio) */}
+      <rect x={30} y={9} width={7} height={7} fill="none" stroke="#e0282c" strokeWidth={1} />
+      <rect x={32} y={11} width={3} height={3} fill="#e0282c" />
+      <rect x={30} y={1} width={7} height={6} fill="none" stroke="#b8b0a0" strokeWidth={1} strokeDasharray="1 1" />
+      {/* a seta de pixel do pulo */}
+      <rect x={39} y={12} width={6} height={1} fill="#f2c14e" />
+      <rect x={39} y={11} width={1} height={3} fill="#f2c14e" />
+      <rect x={40} y={10} width={1} height={5} fill="#f2c14e" />
+    </svg>
+  );
+}
+
 /** Onde cada guarda fica: o telhado (o da rua, no chão). */
 const TELHADO = [0, 0.1, 0.32, 0.46];
 const ICONE: Record<Tipo, NomeIcone> = { tomate: 'tomate', pedra: 'pedra', tocha: 'fogo', flecha: 'flecha', barril: 'barril' };
@@ -67,41 +109,34 @@ const BAIXO = 8;
 const ALTO = 86;
 const sy = (y: number) => BAIXO + y * (ALTO - BAIXO); // altura -> % de baixo
 const sx = (x: number) => x * 100;
+/** Altura do Cassius (% do palco) e onde ficam os pés em relação ao escudo. */
+const ALTURA = 17;
+const pes = (y: number) => sy(y) - ALTURA * 0.5;
+/** A beirada do andaime (o Cassius fica no meio dela). */
+const XANDAIME = sx(XESCUDO) - 2;
 
 export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
-  const quer = useRef<number | null>(null);
-  const teclas = useRef({ cima: false, baixo: false });
+  const quer = useRef(0);
   const area = useRef<HTMLDivElement>(null);
   const pausado = usePausado();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
 
   useEffect(() => {
-    const muda = (ev: KeyboardEvent, ligado: boolean) => {
+    const tecla = (ev: KeyboardEvent) => {
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = ev.key.toLowerCase();
-      if (k === 'arrowup' || k === 'w') teclas.current.cima = ligado;
-      else if (k === 'arrowdown' || k === 's') teclas.current.baixo = ligado;
-      else return;
+      const d = k === 'arrowup' || k === 'w' ? 1 : k === 'arrowdown' || k === 's' ? -1 : 0;
+      if (!d) return;
       ev.preventDefault();
-      if (ligado) {
-        desbloquear();
-        quer.current = null;
-      }
+      if (ev.repeat) return;
+      desbloquear();
+      quer.current = Math.max(0, Math.min(NIVEIS.length - 1, quer.current + d));
     };
-    const baixo = (ev: KeyboardEvent) => muda(ev, true);
-    const cima = (ev: KeyboardEvent) => muda(ev, false);
-    const solta = () => (teclas.current = { cima: false, baixo: false });
-    window.addEventListener('keydown', baixo);
-    window.addEventListener('keyup', cima);
-    window.addEventListener('blur', solta);
-    return () => {
-      window.removeEventListener('keydown', baixo);
-      window.removeEventListener('keyup', cima);
-      window.removeEventListener('blur', solta);
-    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
   }, []);
 
   useEffect(() => {
@@ -112,8 +147,8 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       const dt = Math.min(0.05, (agora - t0) / 1000);
       t0 = agora;
       const velho = jogoRef.current;
-      const mexe = (teclas.current.cima ? 1 : 0) - (teclas.current.baixo ? 1 : 0);
-      const novo = passo(velho, quer.current, mexe, dt);
+      const novo = passo(velho, quer.current, dt);
+      if (novo.nivel !== velho.nivel) tocar('passos');
       for (const av of novo.avisos) {
         if (av.t <= velho.t) continue;
         if (av.tipo === 'bloqueou') tocar('escudoMetal');
@@ -124,7 +159,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('venceu');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -138,36 +173,43 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
-  // o dedo: a altura dele vira a altura que o Cassius quer
+  // a batida da vitória: a página virada aparece e depois a conversa
+  useEffect(() => {
+    if (etapa !== 'venceu') return;
+    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    return () => window.clearTimeout(id);
+  }, [etapa]);
+
+  // o dedo: a altura dele escolhe o degrau
   const dedo = (ev: React.PointerEvent) => {
     const r = area.current?.getBoundingClientRect();
     if (!r) return;
     const deBaixo = ((r.bottom - ev.clientY) / r.height) * 100;
-    quer.current = Math.max(0, Math.min(1, (deBaixo - BAIXO) / (ALTO - BAIXO)));
+    quer.current = nivelDe((deBaixo - BAIXO) / (ALTO - BAIXO));
   };
 
   const j = jogo;
-  const naPausa = j.saiu === 0;
+  const tp = j.t - j.perguntaT - PAUSA;
+  const naPausa = j.saiu === 0 && tp < 0;
   const ai = j.avisos.some((a) => a.tipo === 'acertou' && j.t - a.t < 0.45);
   const bateu = j.bloqueados.some((b) => j.t - b.t < 0.2);
-  // quanto o Cassius está no ar (0 = no chão)
-  const pulo = Math.max(0, Math.min(1, (j.y - 0.12) / 0.4));
-  // quem vai jogar logo: o guarda levanta a coisa (PREPARO segundos antes)
-  const lista = PERGUNTAS[j.pergunta] ?? [];
-  const tp = j.t - j.perguntaT - PAUSA;
-  const proximas = lista
+  const noAr = Math.abs(j.y - alvoY(j.nivel)) > 0.01;
+  // quem vai jogar logo: o guarda levanta a coisa (PREPARO segundos antes) e mira no fim
+  const proximas = j.onda
     .slice(j.saiu)
-    .map((l) => ({ quem: l.quem, tipo: l.tipo, falta: l.t - tp }))
+    .map((l) => ({ ...l, falta: l.t - tp }))
     .filter((p) => p.falta <= PREPARO);
+  // o degrau mais baixo debaixo do Cassius (para a sombra quando ele pula)
+  const pisoAbaixo = NIVEIS.reduce((m, y, n) => (y <= j.y + 0.001 ? n : m), 0);
 
   return (
     <div className="flex flex-col gap-2">
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-          PERGUNTA {j.pergunta + 1}/{PERGUNTAS.length}
+          PERGUNTA {j.pergunta + 1}/{PERGUNTAS_N}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Voz da Lívia: ${j.voz} de ${VOZ}`}>
-          <span className="mr-1 font-pixel text-[8px] text-[#f4e2b4]">VOZ</span>
+          <span className="mr-1 font-pixel text-[9px] text-[#f4e2b4]">VOZ</span>
           {Array.from({ length: VOZ }, (_, k) => (
             <span key={k} className={k < j.voz ? '' : 'opacity-25 grayscale'}>
               <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
@@ -177,7 +219,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       </div>
       <Palco lugar={lugar} className={ai ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(etapa === 'jogo' || etapa === 'perdeu' || etapa === 'venceu') && (
           <div
             ref={area}
             className="absolute inset-0 z-[5] overflow-hidden bg-black/25"
@@ -229,28 +271,49 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             <div className="pointer-events-none absolute" style={{ left: `${sx(XLIVIA) + 3}%`, bottom: `${sy(0.22) - 1}%`, width: '4%', height: '13%' }}>
               <Estante />
             </div>
-            {/* os alvos: onde cada coisa vai cruzar a linha do escudo */}
+            {/* o andaime: dois postes e as tábuas dos três degraus de cima */}
+            <div className="pointer-events-none absolute" aria-hidden>
+              {[-6, 5].map((dx) => (
+                <span key={dx} className="absolute bottom-0 block w-[0.8%] min-w-[5px] border-x border-[#2a1a10] bg-[#6a4020]" style={{ left: `${XANDAIME + dx}%`, height: `${pes(NIVEIS[3]!) + 3}%` }} />
+              ))}
+              {NIVEIS.slice(1).map((y, n) => (
+                <span key={n} className="absolute block h-[3%] min-h-[8px] w-[13%]" style={{ left: `${XANDAIME - 7}%`, bottom: `${pes(y) - 3}%` }}>
+                  <Tabua />
+                </span>
+              ))}
+            </div>
+            {/* a mira: no fim do preparo, o guarda já mostra onde vai jogar (tracejado) */}
+            {proximas
+              .filter((p) => p.falta <= 0.3)
+              .map((p, k) => (
+                <span
+                  key={`m${j.saiu + k}`}
+                  className="pointer-events-none absolute h-9 w-9 -translate-x-1/2 translate-y-1/2 border-[3px] border-dashed sm:h-11 sm:w-11 lg:h-14 lg:w-14"
+                  style={{ left: `${sx(XESCUDO) + 6}%`, bottom: `${sy(alvoY(p.nivel))}%`, borderColor: COR[p.tipo], opacity: 0.5 }}
+                />
+              ))}
+            {/* os alvos: onde cada coisa vai cruzar a linha do escudo (enche até a hora) */}
             {j.voando
               .filter((v) => !v.passou)
               .map((v) => {
-                const p = (j.t - v.t0) / TIPOS[v.tipo].dur / pEscudo(v.quem);
+                const p = Math.min(1, (j.t - v.t0) / TIPOS[v.tipo].dur / pEscudo(v.quem));
                 return (
                   <span
                     key={`a${v.id}`}
-                    className="pointer-events-none absolute flex h-9 w-9 -translate-x-1/2 translate-y-1/2 items-center justify-center border-[3px] bg-black/55 sm:h-11 sm:w-11 lg:h-14 lg:w-14"
-                    style={{ left: `${sx(XESCUDO) + 4}%`, bottom: `${sy(alvo(v.tipo, v.quem))}%`, borderColor: COR[v.tipo], opacity: 0.55 + Math.min(0.45, p * 0.45), borderStyle: p > 0.7 ? 'solid' : 'dashed' }}
+                    className="pointer-events-none absolute flex h-9 w-9 -translate-x-1/2 translate-y-1/2 items-center justify-center overflow-hidden border-[3px] bg-black/60 sm:h-11 sm:w-11 lg:h-14 lg:w-14"
+                    style={{ left: `${sx(XESCUDO) + 6}%`, bottom: `${sy(alvoY(v.nivel))}%`, borderColor: COR[v.tipo] }}
                   >
-                    <Icone nome={ICONE[v.tipo]} className="w-[70%]" />
+                    <span className="absolute inset-x-0 bottom-0 block" style={{ height: `${Math.floor(p * 6) * (100 / 6)}%`, background: COR[v.tipo], opacity: 0.45 }} />
+                    <Icone nome={ICONE[v.tipo]} className="relative w-[70%]" />
                   </span>
                 );
               })}
-            {/* o Cassius com o escudo (a sombra no chão mostra que ele está pulando) */}
-            <span className="pointer-events-none absolute h-[3%] -translate-x-1/2 bg-black/45" style={{ left: `${sx(XESCUDO) - 2}%`, bottom: `${BAIXO - 4}%`, width: `${8 - pulo * 4}%` }} />
-            <div className="pointer-events-none absolute -translate-x-1/2 translate-y-1/2" style={{ left: `${sx(XESCUDO) - 2}%`, bottom: `${sy(j.y)}%`, width: '10%', minWidth: '2.6rem' }}>
-              {/* no ar: o pulo (inclinado, pernas encolhidas) */}
+            {/* o Cassius com o escudo (a sombra no degrau de baixo quando ele pula) */}
+            {noAr && <span className="pointer-events-none absolute h-[2%] w-[5%] -translate-x-1/2 bg-black/45" style={{ left: `${XANDAIME}%`, bottom: `${pes(NIVEIS[pisoAbaixo]!)}%` }} />}
+            <div className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${XANDAIME}%`, bottom: `${pes(j.y)}%`, height: `${ALTURA}%`, aspectRatio: '23 / 25' }}>
               <div
                 className={bateu ? 'pose-escudo' : ''}
-                style={{ filter: bateu ? 'drop-shadow(0 0 8px #ffe08a)' : undefined, transform: pulo > 0.1 ? `rotate(${-8 * pulo}deg) scaleY(${1 - pulo * 0.12})` : undefined, transformOrigin: 'bottom center' }}
+                style={{ filter: bateu ? 'drop-shadow(0 0 6px #ffe08a)' : undefined, transform: noAr ? 'scaleY(0.92) rotate(-6deg)' : undefined, transformOrigin: 'bottom center' }}
               >
                 <Retrato quem="cassius" espelhar />
               </div>
@@ -258,8 +321,8 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {/* o que está voando */}
             {j.voando.map((v) => {
               const p = Math.min(1, (j.t - v.t0) / TIPOS[v.tipo].dur);
-              const pos = posicao(v.tipo, v.quem, p);
-              const gira = v.tipo === 'flecha' ? 180 : v.tipo === 'barril' ? -p * 900 : p * 720;
+              const pos = posicao(v.tipo, v.quem, v.nivel, p);
+              const gira = v.tipo === 'flecha' ? 180 : v.tipo === 'barril' ? -p * 900 : Math.round(p * 8) * 90;
               return (
                 <span key={v.id} className="pointer-events-none absolute -translate-x-1/2 translate-y-1/2" style={{ left: `${sx(pos.x)}%`, bottom: `${sy(pos.y)}%`, width: v.tipo === 'barril' ? '6%' : '4.5%', minWidth: '1.4rem', rotate: `${gira}deg` }}>
                   <Icone nome={ICONE[v.tipo]} className="w-full" />
@@ -268,29 +331,50 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             })}
             {/* o que bateu no escudo estoura */}
             {j.bloqueados.map((b) => (
-              <span key={`b${b.id}`} className="pointer-events-none absolute" style={{ left: `${sx(XESCUDO) + 5}%`, bottom: `${sy(b.y)}%` }}>
+              <span key={`b${b.id}`} className="pointer-events-none absolute" style={{ left: `${sx(XESCUDO) + 3}%`, bottom: `${sy(b.y)}%` }}>
                 {[-60, -20, 20, 60, 100, 140].map((a, k) => (
                   <span key={k} className="faisca-forja absolute block h-[5px] w-[5px]" style={{ '--ang': `${a}deg`, background: COR[b.tipo] } as React.CSSProperties} />
                 ))}
               </span>
             ))}
+            {/* a pergunta que a Lívia lê: o pergaminho */}
             {naPausa && etapa === 'jogo' && (
-              <div className="pointer-events-none absolute inset-x-0 top-[22%] flex flex-col items-center gap-1 text-center">
-                <p className="font-pixel text-xs text-[#f2c14e] [text-shadow:2px_2px_0_#000] sm:text-base">PERGUNTA {j.pergunta + 1}</p>
-                {j.pergunta === 0 && <p className="font-pixel text-[9px] text-white [text-shadow:2px_2px_0_#000] sm:text-xs">{toque ? 'ARRASTE O DEDO PARA CIMA E PARA BAIXO' : 'SETAS (OU ARRASTE) PARA MOVER O ESCUDO'}</p>}
+              <div className="pointer-events-none absolute left-[24%] right-[24%] top-[13%] flex flex-col items-center" aria-live="polite">
+                <div className="w-full border-[3px] border-[#6a4020] bg-[#f4e2b4] px-2 py-1.5 text-center shadow-[4px_4px_0_#0008] sm:py-2.5">
+                  <p className="font-pixel text-[9px] text-[#8a2a1a] sm:text-[11px]">PERGUNTA {j.pergunta + 1}</p>
+                  <p className="mt-1 font-pixel text-[10px] leading-snug text-[#2a1a10] sm:text-sm">{PERGUNTAS_TEXTO[j.pergunta]}</p>
+                </div>
+                <span className="block h-2 w-[104%] border-x-[3px] border-b-[3px] border-[#6a4020] bg-[#d8c08a]" />
+              </div>
+            )}
+            {/* como mexer (só na primeira pergunta): a mão e as setas do lado do andaime */}
+            {naPausa && etapa === 'jogo' && j.pergunta === 0 && (
+              <div className="pointer-events-none absolute flex flex-col items-center gap-1" style={{ left: `${XANDAIME + 9}%`, bottom: `${sy(0.2)}%` }} aria-label={toque ? 'Toque na altura do degrau' : 'Setas para cima e para baixo'}>
+                <Icone nome="cima" className="w-5 sm:w-7" />
+                {toque ? <Icone nome="mao" className="w-6 sm:w-8" /> : <span className="block h-2" />}
+                <Icone nome="baixo" className="w-5 sm:w-7" />
+              </div>
+            )}
+            {etapa === 'venceu' && (
+              <div className="pointer-events-none absolute inset-0 z-[30] flex flex-col items-center justify-center gap-2">
+                <div className="surgir flex flex-col items-center gap-2 border-4 border-[#6a4020] bg-[#f4e2b4] px-6 py-3 shadow-[6px_6px_0_#000a]">
+                  <Icone nome="livro" className="w-14 sm:w-20" />
+                  <p className="font-pixel text-xs text-[#8a2a1a] sm:text-base">PÁGINA VIRADA!</p>
+                </div>
               </div>
             )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#120c08] p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a]">A LÍVIA PERDEU A VOZ</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: assim que algo é jogado, aparece um anel na frente do Cassius. Leve o escudo até o anel. Você volta na pergunta {j.pergunta + 1}.</p>
+                <DicaDegrau />
+                <p className="font-pixel text-[9px] text-white/85 sm:text-[10px]">PULE PARA O ALVO QUE ENCHE PRIMEIRO</p>
                 <button
                   type="button"
                   autoFocus
                   onClick={() => {
                     const n = novoJogo(j.pergunta);
                     jogoRef.current = n;
-                    quer.current = null;
+                    quer.current = 0;
                     setJogo(n);
                     setEtapa('jogo');
                   }}

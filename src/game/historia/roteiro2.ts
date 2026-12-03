@@ -830,7 +830,7 @@ export const CAP5_CASSIUS: Capitulo = {
       lugar: 'forum',
       desafio: 'proteger',
       antes: [
-        { quem: 'livia', texto: '"Pergunta número quatro: por que a gente tem medo de quem pensa diferente?"' },
+        { quem: 'livia', texto: '"Pergunta número um: quem decide o que a gente pode ler?"' },
         { quem: 'cassius', texto: 'Tomates, pedras, tochas, barris... e flechas! Ninguém interrompe essa leitura.' },
       ],
       depois: [

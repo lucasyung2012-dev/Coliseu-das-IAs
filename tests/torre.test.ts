@@ -1,49 +1,92 @@
 import { describe, expect, it } from 'vitest';
-import { TIPOS, VIDAS, balanco, ronda, nivelQueCede, novoJogo, passo, pende, tipoAtual, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, VIDAS, apoio, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pendencias, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 
 const DT = 1 / 60;
 
-/** Octavius pensando: solta quando o lugar deixa a torre mais reta. */
+/** O quanto a torre fica torta (o pior nível) se soltar em x; Infinity se cai. */
+function nota(j: Jogo, x: number) {
+  const novo = caixoteEm(j, x);
+  const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
+  if (novo.x < a + 0.02 || novo.x > b - 0.02) return Infinity;
+  const r = pendencias(comOctavius([...j.pilha, novo]));
+  const pior = Math.max(...r.map(Math.abs));
+  return pior > 0.95 ? Infinity : pior;
+}
+
+/** Octavius pensando: olha onde o balanço passa e solta no melhor lugar (e nunca com a luz na porta). */
 function esperto(j: Jogo): boolean {
-  if (j.caindo || ronda(j.t) === 'luz') return false;
-  const x = balanco(j);
-  const topo = j.pilha[j.pilha.length - 1]!;
-  if (Math.abs(x - topo.x) > topo.w / 2 - 0.05) return false;
-  const pilha = [...j.pilha, { tipo: tipoAtual(j), x, ...TIPOS[tipoAtual(j)] }];
-  return nivelQueCede(pilha) < 0 && Math.abs(pende(pilha)) < 0.3;
+  if (j.caindo || ronda(j) !== 'longe') return false;
+  let melhor = Infinity;
+  for (let dt = 0; dt < 5; dt += 0.05) melhor = Math.min(melhor, nota({ ...j, t: j.t + dt }, balanco({ ...j, t: j.t + dt })));
+  const agora = nota(j, balanco(j));
+  return agora < Infinity && agora <= melhor + 0.06;
+}
+/** Solta sempre que as mãos passam pelo meio do caixote de cima. */
+function noMeio(j: Jogo, antes: Jogo): boolean {
+  const topo = j.pilha[j.pilha.length - 1]!.x;
+  return ronda(j) !== 'luz' && Math.sign(balanco(j) - topo) !== Math.sign(balanco(antes) - topo);
+}
+
+function rodar(semente: number, bot: (j: Jogo, antes: Jogo) => boolean) {
+  let j = novoJogo(semente);
+  let antes = j;
+  for (let k = 0; k < 60 * 240 && !j.fim; k++) {
+    const n = passo(j, bot(j, antes), DT);
+    antes = j;
+    j = n;
+  }
+  return j;
 }
 
 describe('A Torre de Caixotes', () => {
-  it('quem solta na hora certa chega na janela sem derrubar nada', () => {
-    let j = novoJogo();
-    for (let k = 0; k < 60 * 120 && !j.fim; k++) j = passo(j, esperto(j), DT);
-    expect(j.fim).toBe('ganhou');
-    expect(j.vidas).toBe(VIDAS);
+  it('quem escolhe bem onde soltar chega na janela sem perder coração (várias torres)', () => {
+    for (let s = 1; s <= 10; s++) {
+      const j = rodar(s, esperto);
+      expect(j.fim).toBe('ganhou');
+      expect(j.vidas).toBe(VIDAS);
+    }
   });
 
-  it('quem solta sem olhar (sempre num ritmo fixo) derruba a torre', () => {
-    let j = novoJogo();
-    for (let k = 0; k < 60 * 120 && !j.fim; k++) j = passo(j, k % 47 === 0, DT);
-    expect(j.fim).toBe('perdeu');
+  it('soltar sempre no meio não basta (o quebrado e a torre torta derrubam)', () => {
+    let perdidas = 0;
+    for (let s = 1; s <= 8; s++) perdidas += VIDAS - Math.max(0, rodar(s, noMeio).vidas);
+    expect(perdidas).toBeGreaterThanOrEqual(10);
+  });
+
+  it('quem solta num ritmo fixo derruba a torre', () => {
+    for (let s = 1; s <= 4; s++) {
+      let k = 0;
+      expect(rodar(s, () => k++ % 47 === 0).fim).toBe('perdeu');
+    }
+  });
+
+  it('cada torre tem outra ordem de caixotes, e são', () => {
+    const ordens = new Set([1, 2, 3, 4, 5].map((s) => novoJogo(s).fila.slice(0, ALTURA).map((c) => c.tipo + c.lado).join()));
+    expect(ordens.size).toBe(5);
   });
 
   it('peso passando da beirada derruba a parte de cima; no meio, fica de pé', () => {
-    const base = novoJogo().pilha[0]!;
-    expect(nivelQueCede([base, { tipo: 'normal', x: 0.6, w: 1.1, peso: 1 }, { tipo: 'normal', x: 1.3, w: 1.1, peso: 1 }])).toBe(0);
-    expect(nivelQueCede([base, { tipo: 'normal', x: 0.6, w: 1.1, peso: 1 }, { tipo: 'normal', x: 0.2, w: 1.1, peso: 1 }])).toBe(-1);
+    const base = novoJogo(1).pilha[0]!;
+    const c = (x: number, quebra: -1 | 0 | 1 = 0): Caixote => ({ tipo: quebra ? 'quebrado' : 'normal', x, w: 1, peso: 1, quebra });
+    expect(nivelQueCede([base, c(0.6), c(1.3)])).toBe(0);
+    expect(nivelQueCede([base, c(0.6), c(0.2)])).toBe(-1);
+    // no quebrado, só a metade inteira aguenta: em cima do meio dele, desaba
+    expect(nivelQueCede([base, c(0, 1), c(0)])).toBe(1);
+    expect(nivelQueCede([base, c(0, 1), c(0.1)])).toBe(1);
+    expect(nivelQueCede([base, c(0, 1), c(-0.25)])).toBe(-1);
   });
 
-  it('numa torre torta, o balanço do Octavius derruba a parte de cima', () => {
-    let j = novoJogo();
-    j = { ...j, pilha: [...j.pilha, { tipo: 'normal', x: 0.8, w: 1.1, peso: 1 }] };
-    for (let k = 0; k < 60 * 5 && j.vidas === VIDAS; k++) j = passo(j, false, DT);
+  it('soltar no quebrado, em cima da parte arrebentada, derruba o caixote', () => {
+    let j = novoJogo(1);
+    j = { ...j, pilha: [...j.pilha, { tipo: 'quebrado', x: 0, w: 1.1, peso: 0.9, quebra: 1 }], fila: [{ tipo: 'normal', lado: 1 }, ...j.fila] };
+    while (Math.abs(balanco(j) - 0.25) > 0.03 || ronda(j) === 'luz') j = passo(j, false, DT);
+    j = passo(j, true, DT);
     expect(j.vidas).toBe(VIDAS - 1);
-    expect(j.pilha.length).toBe(1);
   });
 
   it('soltar com a luz do guarda na porta custa um coração', () => {
-    let j = novoJogo();
-    while (ronda(j.t) !== 'luz') j = passo(j, false, DT);
+    let j = novoJogo(2);
+    while (ronda(j) !== 'luz') j = passo(j, false, DT);
     j = passo(j, true, DT);
     expect(j.vidas).toBe(VIDAS - 1);
     expect(j.pilha.length).toBe(1);

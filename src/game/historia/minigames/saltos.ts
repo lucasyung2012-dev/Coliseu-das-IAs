@@ -1,13 +1,15 @@
 /**
- * OS SALTOS DO HELIOS (telhados no Cap. 2, aqueduto no Cap. 4; refeito em 03/12/2026).
- * Antes era o mesmo pulo 10 vezes numa barra parada.
- * Agora é de lado, a câmera anda com você de telhado em telhado:
+ * OS SALTOS DO HELIOS (telhados no Cap. 2, aqueduto no Cap. 4; refeito em 03/12/2026, 2a rodada).
+ * De lado, a câmera anda com você de telhado em telhado:
  *  - SEGURE para agachar: a força sobe e desce. SOLTE e o Helios pula em arco.
  *    Curto, cai no vão; comprido demais, passa do telhado (telhado estreito pede cuidado).
+ *  - TELHA RACHADA (todos os níveis, mais no 1): pousou nela, ela começa a ceder. Pule antes
+ *    que ela quebre (não dá para ficar esperando a força "dar a volta").
  *  - VENTO (nível 2 e 3): a bandeira mostra o lado e a força; ele empurra o pulo.
  *  - LANTERNA (nível 3, o aqueduto): um vigia ilumina alguns trechos de vez em quando.
  *    Cair na luz é ser visto. Espere ela passar.
- * Caiu ou foi visto: perde um coração e volta para o telhado. 3 corações.
+ * Caiu, quebrou ou foi visto: perde um coração e volta para o telhado. 3 corações.
+ * Os vãos, larguras, ventos e telhas rachadas mudam a cada tentativa (semente).
  */
 
 export interface Telhado {
@@ -16,6 +18,7 @@ export interface Telhado {
   y: number; // altura (só desenho)
   vento?: number; // -1..1 (positivo empurra para a frente) no pulo que SAI daqui
   lanterna?: { periodo: number; fase: number }; // aceso metade do tempo
+  fragil?: boolean; // telha rachada: cede pouco depois do pouso
 }
 
 export const ALCANCE_MIN = 1;
@@ -24,35 +27,60 @@ export const CARGA = 1.25; // de 0 a 100%
 export const VOO = 0.75;
 export const VENTO_FORCA = 1.4; // quanto o vento máximo empurra (unidades)
 export const ANDA = 2.4; // velocidade andando até a beira
+/** Quanto a telha rachada aguenta depois que o Helios chega na beira dela (segundos). */
+export const RACHA = 1.55;
+export const NUM_TELHADOS = 9;
 
-const T = (x: number, w: number, y = 0, extra: Partial<Telhado> = {}): Telhado => ({ x, w, y, ...extra });
+/** Aleatório com semente (a mesma semente dá os mesmos telhados: dá para testar). */
+export function sorteio(semente: number) {
+  let s = (Math.abs(Math.floor(semente)) % 2147483646) + 1;
+  return () => {
+    s = (s * 16807) % 2147483647;
+    return (s - 1) / 2147483646;
+  };
+}
 
-export const NIVEIS: Record<number, Telhado[]> = {
-  // vãos bem diferentes (curto, longo, curtinho...) e telhados estreitos: um pulo igual para todos não passa
-  1: [T(0, 4), T(5.45, 3, 0.3), T(12.3, 2, -0.2), T(15.45, 1.6, 0.4), T(19.7, 2.4), T(26.95, 1.8, 0.5), T(30.4, 1.4, -0.3), T(35.45, 2.2, 0.2), T(39.9, 4)],
-  2: [
-    T(0, 4, 0, { vento: 0.6 }),
-    T(6.49, 2.6, 0.3, { vento: -0.5 }),
-    T(12.64, 2, -0.2, { vento: 0.9 }),
-    T(17.15, 1.8, 0.4, { vento: -0.9 }),
-    T(20.74, 1.6, 0, { vento: 0.3 }),
-    T(27.41, 2, 0.5, { vento: -0.7 }),
-    T(30.28, 1.5, -0.3, { vento: 1 }),
-    T(36.63, 1.8, 0.2, { vento: -0.4 }),
-    T(41.92, 4),
-  ],
-  3: [
-    T(0, 4, 0, { vento: 0.4 }),
-    T(6.5, 3, 0.2, { vento: -0.6, lanterna: { periodo: 4, fase: 0 } }),
-    T(13, 2.5, 0, { vento: 0.8 }),
-    T(19.5, 3, 0.3, { vento: -0.8, lanterna: { periodo: 3.6, fase: 1.2 } }),
-    T(26, 2.2, -0.2, { vento: 0.5 }),
-    T(32.5, 2.5, 0.4, { vento: -1, lanterna: { periodo: 3.2, fase: 2 } }),
-    T(38.5, 2.2, 0, { vento: 0.9 }),
-    T(45.5, 2.5, 0.3, { vento: -0.5, lanterna: { periodo: 3, fase: 0.5 } }),
-    T(51.5, 4),
-  ],
-};
+const beiraDe = (t: Telhado) => t.x + t.w - 0.35;
+
+/** Monta os telhados de um nível: cada vão pede uma força bem diferente do anterior. */
+export function gerarNivel(nivel: number, semente: number): Telhado[] {
+  const rnd = sorteio(semente * 7 + nivel);
+  const ts: Telhado[] = [{ x: 0, w: 4, y: 0 }];
+  let alcAntes = -9;
+  for (let k = 1; k < NUM_TELHADOS; k++) {
+    const ant = ts[k - 1]!;
+    if (nivel >= 2 && k < NUM_TELHADOS) ant.vento = Math.round((rnd() < 0.5 ? -1 : 1) * (0.3 + rnd() * 0.7) * 10) / 10;
+    const ultimo = k === NUM_TELHADOS - 1;
+    const w = ultimo ? 4 : nivel === 3 ? 2.1 + rnd() * 0.9 : 1.4 + rnd() * 1.3;
+    let alc = 0;
+    let d = 0;
+    for (let tent = 0; tent < 50; tent++) {
+      alc = 1.9 + rnd() * 4.6; // de 1.9 a 6.5 de alcance puro (sem vento)
+      d = alc + (ant.vento ?? 0) * VENTO_FORCA; // onde cai, com o vento
+      const meio = ultimo ? Math.min(1.2, w / 2) : w / 2;
+      if (Math.abs(alc - alcAntes) >= 1.3 && d - meio >= 0.7 && alc - meio >= 1.45) break;
+    }
+    alcAntes = alc;
+    const meio = ultimo ? Math.min(1.2, w / 2) : w / 2;
+    ts.push({ x: beiraDe(ant) + d - meio, w, y: Math.round((rnd() * 0.8 - 0.3) * 10) / 10 });
+  }
+  if (nivel === 3)
+    [1, 3, 5, 7].forEach((k) => {
+      ts[k]!.lanterna = { periodo: 3 + rnd(), fase: rnd() * 3 };
+    });
+  // as telhas rachadas: 3 no nível 1, 2 no 2, 1 no 3 (no meio do caminho, nunca seguidas)
+  const quantas = nivel === 1 ? 3 : nivel === 2 ? 2 : 1;
+  const livres = Array.from({ length: NUM_TELHADOS - 2 }, (_, i) => i + 1).filter((k) => nivel !== 3 || ts[k]!.lanterna);
+  for (let n = 0; n < quantas && livres.length; n++) {
+    const k = livres.splice(Math.floor(rnd() * livres.length), 1)[0]!;
+    ts[k]!.fragil = true;
+    for (const v of [k - 1, k + 1]) {
+      const i = livres.indexOf(v);
+      if (i >= 0) livres.splice(i, 1);
+    }
+  }
+  return ts;
+}
 
 export const alcance = (f: number) => ALCANCE_MIN + f * (ALCANCE_MAX - ALCANCE_MIN);
 export const forcaDa = (carga: number) => {
@@ -61,33 +89,37 @@ export const forcaDa = (carga: number) => {
 };
 export const acesa = (t: Telhado, tempo: number) => !!t.lanterna && Math.sin((2 * Math.PI * (tempo + t.lanterna.fase)) / t.lanterna.periodo) > 0;
 
-export type Aviso = 'pulou' | 'pousou' | 'caiu' | 'passou' | 'visto' | 'chegou';
+export type Aviso = 'pulou' | 'pousou' | 'caiu' | 'passou' | 'visto' | 'quebrou' | 'chegou';
+export type Falha = 'caiu' | 'passou' | 'visto' | 'quebrou';
 
 export interface Jogo {
   t: number;
   nivel: number;
+  ts: Telhado[];
   telhado: number;
   x: number;
   carga: number | null;
   pulo: { de: number; ate: number; t0: number; f: number } | null;
   caindo: number; // >0: caindo (segundos)
+  quebraEm: number | null; // na telha rachada: quando ela cede
   vidas: number;
   ultimaForca: number | null;
+  ultimaFalha: Falha | null;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-const beira = (t: Telhado) => t.x + t.w - 0.35;
-
-export function novoJogo(nivel = 1): Jogo {
-  const ts = NIVEIS[nivel] ?? NIVEIS[1]!;
-  return { t: 0, nivel, telhado: 0, x: beira(ts[0]!), carga: null, pulo: null, caindo: 0, vidas: 3, ultimaForca: null, avisos: [], fim: null };
+export function novoJogo(nivel = 1, semente = Math.random() * 1e9): Jogo {
+  const ts = gerarNivel(nivel, semente);
+  return { t: 0, nivel, ts, telhado: 0, x: beiraDe(ts[0]!), carga: null, pulo: null, caindo: 0, quebraEm: null, vidas: 3, ultimaForca: null, ultimaFalha: null, avisos: [], fim: null };
 }
 
-export const telhados = (j: Jogo) => NIVEIS[j.nivel] ?? NIVEIS[1]!;
+export const telhados = (j: Jogo) => j.ts;
 /** Onde o pulo com esta força cai (com o vento do telhado de onde sai). */
 export const ondeCai = (j: Jogo, f: number) => j.x + alcance(f) + (telhados(j)[j.telhado]!.vento ?? 0) * VENTO_FORCA;
-export const pronto = (j: Jogo) => !j.pulo && !j.caindo && Math.abs(j.x - beira(telhados(j)[j.telhado]!)) < 0.05;
+export const pronto = (j: Jogo) => !j.pulo && !j.caindo && j.x > beiraDe(telhados(j)[j.telhado]!) - 0.05;
+/** Quanto falta para a telha rachada ceder (0..1, 1 = acabou de pousar), ou null. */
+export const rachando = (j: Jogo) => (j.quebraEm === null ? null : Math.max(0, Math.min(1, (j.quebraEm - j.t) / RACHA)));
 
 export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
@@ -95,13 +127,22 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
   const ts = telhados(j);
   const aqui = ts[j.telhado]!;
+  const falhar = (tipo: Falha) => {
+    j.vidas--;
+    j.caindo = 0.001;
+    j.carga = null;
+    j.quebraEm = null;
+    j.ultimaFalha = tipo;
+    avisar(tipo);
+  };
 
   if (j.caindo > 0) {
     j.caindo += dt;
     if (j.caindo > 0.9) {
       j.caindo = 0;
-      j.x = beira(aqui);
+      j.x = beiraDe(aqui);
       if (j.vidas <= 0) j.fim = 'perdeu';
+      else if (aqui.fragil) j.quebraEm = j.t + RACHA + 0.4;
     }
     return j;
   }
@@ -113,31 +154,27 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
     const prox = ts[j.telhado + 1]!;
     const cai = j.pulo.ate;
     j.pulo = null;
-    if (cai < prox.x) {
-      j.vidas--;
-      j.caindo = 0.001;
-      avisar('caiu');
-    } else if (cai > prox.x + prox.w) {
-      j.vidas--;
-      j.caindo = 0.001;
-      avisar('passou');
-    } else if (acesa(prox, j.t)) {
-      j.vidas--;
-      j.caindo = 0.001;
-      avisar('visto');
-    } else {
+    if (cai < prox.x) falhar('caiu');
+    else if (cai > prox.x + prox.w) falhar('passou');
+    else if (acesa(prox, j.t)) falhar('visto');
+    else {
       j.telhado++;
       avisar('pousou');
       if (j.telhado >= ts.length - 1) {
         j.fim = 'ganhou';
         avisar('chegou');
-      }
+      } else if (prox.fragil) j.quebraEm = j.t + Math.max(0, beiraDe(prox) - j.x) / ANDA + RACHA;
     }
     return j;
   }
 
+  if (j.quebraEm !== null && j.t >= j.quebraEm) {
+    falhar('quebrou');
+    return j;
+  }
+
   // andando até a beira depois de pousar
-  const b = beira(aqui);
+  const b = beiraDe(aqui);
   if (j.x < b) {
     j.x = Math.min(b, j.x + ANDA * dt);
     j.carga = null;
@@ -150,6 +187,7 @@ export function passo(j0: Jogo, segurando: boolean, dt: number): Jogo {
     j.pulo = { de: j.x, ate: ondeCai(j, f), t0: j.t, f };
     j.ultimaForca = f;
     j.carga = null;
+    j.quebraEm = null;
     avisar('pulou');
   }
   return j;

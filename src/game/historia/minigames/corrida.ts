@@ -28,6 +28,8 @@ export const PARA_DE_JOGAR = 3.5; // só colado nele o Brutus para
 export const SAIDA = META + 3;
 /** Quantos arremessos antes da primeira finta. */
 export const SEM_FINTA = 4;
+/** Duas coisas chegam pelo menos isto (segundos) uma depois da outra. */
+export const ESPACO = 0.9;
 
 export type Aviso = 'pose' | 'finta' | 'jogou' | 'pulou' | 'passou' | 'ai' | 'acabou';
 export interface Voando {
@@ -54,6 +56,8 @@ export interface Jogo {
   poseDe: Pose | null; // o Brutus fazendo a pose
   proximaEm: number; // quando começa a próxima pose
   vidas: number;
+  /** Quando a última coisa jogada chega no Octavius (para duas nunca chegarem juntas). */
+  ultimaChegada: number;
   semente: number;
   avisos: { tipo: Aviso; t: number }[];
   fim: 'ganhou' | 'perdeu' | null;
@@ -63,12 +67,12 @@ export interface Jogo {
 function rnd(s: number): [number, number] {
   const n = (Math.imul(s ^ (s >>> 15), 2246822519) + 0x9e3779b9) >>> 0;
   const m = Math.imul(n ^ (n >>> 13), 3266489917) >>> 0;
-  return [(m ^ (m >>> 16)) / 4294967296, n];
+  return [((m ^ (m >>> 16)) >>> 0) / 4294967296, n];
 }
 
 export function novoJogo(semente?: number): Jogo {
   const s = semente ?? Math.floor(Math.random() * 1e9);
-  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, semente: s >>> 0, avisos: [], fim: null };
+  return { t: 0, x: 0, puloT: null, abaixado: false, tropecoAte: 0, voando: [], jogadas: 0, poseDe: null, proximaEm: 1.2, vidas: VIDAS, ultimaChegada: 0, semente: s >>> 0, avisos: [], fim: null };
 }
 
 export function altura(j: Jogo) {
@@ -110,9 +114,14 @@ export function passo(j0: Jogo, ent: { pular: boolean; abaixar: boolean }, dt: n
       j.poseDe = { ...ps, tipo: ps.real };
       avisar('finta');
     }
-    if (j.t >= ps.jogaEm) {
+    // nunca duas chegando juntas: se precisar, a de agora vem mais devagar (ou ele segura a pose um pouco)
+    const d = SAIDA - j.x;
+    const vMax = d / Math.max(0.05, j.ultimaChegada + ESPACO - j.t) - VEL;
+    if (j.t >= ps.jogaEm && vMax < 4) j.poseDe = { ...j.poseDe!, jogaEm: j.t + 0.05 };
+    else if (j.t >= ps.jogaEm) {
       const [a, b] = VEL_COISA[ps.real];
-      const vel = a + (b - a) * sorte() + p * 1.2;
+      const vel = Math.min(a + (b - a) * sorte() + p * 1.2, vMax);
+      j.ultimaChegada = j.t + d / (vel + VEL);
       j.voando = [...j.voando, { id: j.jogadas, tipo: ps.real, x: SAIDA, vel }];
       j.poseDe = null;
       // às vezes uma rajada: a próxima vem logo em seguida

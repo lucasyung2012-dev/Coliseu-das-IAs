@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { chave, montarAndar, novoJogo, passo, type Andar } from '@/game/historia/minigames/labirinto';
+import { chave, ladrilhosDaRonda, montarAndar, novoJogo, passo, posicaoDaRonda, type Andar } from '@/game/historia/minigames/labirinto';
 
 /** Anda pelo caminho certo, ladrilho por ladrilho (como um jogador que só segue as penas certas). */
 function andarPeloCaminho(a: Andar) {
@@ -40,11 +40,48 @@ describe('o labirinto das penas', () => {
   test('quem segue as penas certas sai do andar sem apagar a luz', () => {
     for (const n of [1, 2, 3] as const)
       for (let s = 1; s <= 6; s++) {
-        const a = { ...montarAndar(n, s), luzes: [], ratoSeguidor: false };
+        const a = { ...montarAndar(n, s), luzes: [], rondas: [], ratoSeguidor: false };
         const j = andarPeloCaminho(a);
         expect(j.fim).toBe('saiu');
         expect(j.oleo).toBeGreaterThan(20);
+        // mas sem folga de sobra: o caminho certo já gasta boa parte do óleo (sem a tocha)
+        const semTocha = andarPeloCaminho({ ...a, tochas: [] });
+        expect(semTocha.oleo).toBeLessThan(70);
       }
+  });
+
+  test('2º e 3º andar: a ronda anda no caminho certo e a lanterna dela manda você de volta', () => {
+    for (const n of [2, 3] as const)
+      for (let s = 1; s <= 10; s++) {
+        const a = montarAndar(n, s);
+        expect(a.rondas.length).toBeGreaterThan(0);
+        const rd = a.rondas[0]!;
+        // há uma boca de beco no trecho dela (para se esconder)
+        const trecho = a.caminho.slice(rd.i0, rd.i1 + 1);
+        expect(a.penas.some((p) => p.ramo !== undefined && trecho.some(([x, y]) => Math.abs(p.x - x) + Math.abs(p.y - y) === 1))).toBe(true);
+        // parado no meio do trecho, ela chega
+        const meio = a.caminho[Math.round((rd.i0 + rd.i1) / 2)]!;
+        let j = { ...novoJogo({ ...a, luzes: [], ratoSeguidor: false }), x: meio[0] + 0.5, y: meio[1] + 0.5 };
+        let visto = false;
+        for (let k = 0; k < 30 * 20 && !visto; k++) {
+          j = passo(j, { vx: 0, vy: 0 }, 1 / 30);
+          visto = j.avisos.some((v) => v.tipo === 'visto');
+        }
+        expect(visto).toBe(true);
+        expect(j.gastos.ronda).toBeGreaterThan(0);
+      }
+  });
+
+  test('a lanterna da ronda só pega o caminho (a boca do beco é esconderijo)', () => {
+    const a = montarAndar(2, 4);
+    const rd = a.rondas[0]!;
+    for (let t = 0; t < 30; t += 0.25) {
+      const luz = ladrilhosDaRonda(a, rd, t);
+      const { i } = posicaoDaRonda(rd, t);
+      expect(i).toBeGreaterThanOrEqual(rd.i0);
+      expect(i).toBeLessThanOrEqual(rd.i1);
+      for (const [x, y] of luz) expect(a.ramoDe.has(chave(x, y))).toBe(false);
+    }
   });
 
   test('entrar num ramo falso acorda os ratos, gasta óleo e empurra de volta', () => {

@@ -416,7 +416,7 @@ export function Manivela({
                 )}
                 {/* o estouro da onda no cais (o barulho que cobre) */}
                 {coberto && (
-                  <span className="pulsar absolute bottom-[34%] block w-[12%]" style={{ left: `${guincho - 2}%` }} aria-hidden>
+                  <span className="respirar absolute bottom-[34%] block w-[12%]" style={{ left: `${guincho - 2}%` }} aria-hidden>
                     <Icone nome="respingo" className="w-full" />
                   </span>
                 )}
@@ -505,7 +505,7 @@ export function Manivela({
             </div>
             {etapa === 'venceu' && (
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/45" aria-live="polite">
-                <span className="pulsar block w-20 sm:w-28">
+                <span className="respirar block w-20 sm:w-28">
                   <Icone nome="check" className="w-full" />
                 </span>
                 <p className="font-pixel text-sm text-[#7aff8a] sm:text-lg">{variante === 'tum' ? 'COMPORTA ABERTA!' : 'CORRENTE NO FUNDO!'}</p>

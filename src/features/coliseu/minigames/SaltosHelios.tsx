@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { VOO, acesa, forcaDa, novoJogo, passo, telhados, type Jogo } from '@/game/historia/minigames/saltos';
+import { VOO, acesa, forcaDa, novoJogo, passo, rachando, telhados, type Falha, type Jogo } from '@/game/historia/minigames/saltos';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -31,7 +31,7 @@ function SetaVento({ esq }: { esq: boolean }) {
 }
 
 /** As pedras do aqueduto quebrado: um pilar de blocos, com o topo molhado. */
-function PilarPedra({ inteiro }: { inteiro: boolean }) {
+function PilarPedra({ inteiro, racha }: { inteiro: boolean; racha: number | null | false }) {
   return (
     <div className="absolute inset-0">
       <div
@@ -56,12 +56,114 @@ function PilarPedra({ inteiro }: { inteiro: boolean }) {
           <span className="absolute right-[22%] top-2 h-[20%] w-1 bg-[#4a9ad8]/50" />
         </>
       )}
+      {racha !== false && <Rachaduras racha={racha} />}
     </div>
   );
 }
 
+/** As rachaduras da telha (ou pedra) solta: crescem enquanto ela cede; caem pedacinhos. */
+function Rachaduras({ racha }: { racha: number | null }) {
+  const cede = racha === null ? 0 : 1 - racha;
+  return (
+    <svg viewBox="0 0 20 10" preserveAspectRatio="none" className="absolute inset-x-0 -top-1 h-[26%] w-full overflow-visible" shapeRendering="crispEdges" aria-hidden>
+      <g fill="#1a0e0a">
+        <rect x="5" y="0" width="1" height="2" />
+        <rect x="6" y="2" width="1" height="2" />
+        <rect x="5" y="4" width="1" height="2" />
+        <rect x="13" y="0" width="1" height="3" />
+        <rect x="12" y="3" width="1" height="2" />
+        {cede > 0.3 && <rect x="7" y="4" width="2" height="1" />}
+        {cede > 0.3 && <rect x="14" y="3" width="2" height="1" />}
+        {cede > 0.6 && <rect x="9" y="1" width="1" height="4" />}
+        {cede > 0.6 && <rect x="16" y="1" width="1" height="3" />}
+        {cede > 0.8 && <rect x="2" y="2" width="3" height="1" />}
+      </g>
+      {cede > 0 &&
+        [3, 8, 11, 15].map((x, k) => {
+          const y = 6 + ((cede * 40 + k * 3) % 8) * (0.5 + cede);
+          return <rect key={x} x={x} y={y} width="1" height="1" fill="#d8b090" />;
+        })}
+    </svg>
+  );
+}
+
+/** A força do pulo: barra de pé ao lado do Helios, com o risco do último pulo. */
+function BarraForca({ forca, ultima }: { forca: number; ultima: number | null }) {
+  return (
+    <div className="absolute bottom-0 right-full mr-1.5 h-[115%] w-3.5 border-2 border-black bg-black/70 sm:mr-2 sm:w-5" aria-label="Força do pulo">
+      <div className="absolute inset-x-0 bottom-0" style={{ height: `${forca * 100}%`, background: forca > 0.75 ? '#ff8a4a' : forca > 0.4 ? '#ffc04a' : '#ffe08a' }} />
+      {[0.25, 0.5, 0.75].map((m) => (
+        <span key={m} className="absolute inset-x-0 h-px bg-white/25" style={{ bottom: `${m * 100}%` }} />
+      ))}
+      {ultima !== null && <span className="absolute -left-1.5 -right-1.5 h-1 bg-white" style={{ bottom: `calc(${ultima * 100}% - 2px)` }} />}
+    </div>
+  );
+}
+
+const FALHA: Record<Falha, { titulo: string; dica: string }> = {
+  caiu: { titulo: 'CURTO DEMAIS!', dica: 'MAIS FORÇA' },
+  passou: { titulo: 'LONGE DEMAIS!', dica: 'MENOS FORÇA' },
+  visto: { titulo: 'O VIGIA VIU!', dica: 'ESPERE A LUZ APAGAR' },
+  quebrou: { titulo: 'A TELHA QUEBROU!', dica: 'NA RACHADA, PULE LOGO' },
+};
+
+/** A dica do fim: o que deu errado, desenhado. */
+function DicaFalha({ falha }: { falha: Falha }) {
+  if (falha === 'caiu' || falha === 'passou') {
+    const mais = falha === 'caiu';
+    return (
+      <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
+        <rect x="2" y="5" width="28" height="6" fill="#000" />
+        <rect x="3" y="6" width={mais ? 12 : 22} height="4" fill={mais ? '#ffe08a' : '#ff8a4a'} />
+        <rect x="18" y="3" width="2" height="10" fill="#fff" />
+        {/* a seta: para mais (direita) ou para menos (esquerda) */}
+        <g fill="#9fe8a0" transform={mais ? undefined : 'translate(40 0) scale(-1 1)'}>
+          <rect x="31" y="7" width="5" height="2" />
+          <rect x="35" y="5" width="2" height="6" />
+          <rect x="37" y="6" width="1" height="4" />
+          <rect x="38" y="7" width="1" height="2" />
+        </g>
+      </svg>
+    );
+  }
+  if (falha === 'visto')
+    return (
+      <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
+        <rect x="4" y="2" width="6" height="6" fill="#3a3040" />
+        <rect x="5" y="3" width="4" height="4" fill="#6a5a3a" />
+        <rect x="24" y="2" width="6" height="6" fill="#3a3040" />
+        <rect x="25" y="3" width="4" height="4" fill="#ffe08a" />
+        <rect x="23" y="8" width="8" height="1" fill="#ffe08a" opacity="0.6" />
+        <rect x="0" y="12" width="40" height="4" fill="#a04a2a" />
+        <rect x="6" y="10" width="2" height="2" fill="#f4e2b4" />
+        <rect x="14" y="10" width="2" height="2" fill="#9fe8a0" />
+        <rect x="16" y="6" width="1" height="2" fill="#fff" />
+        <rect x="17" y="5" width="1" height="1" fill="#fff" />
+        <rect x="18" y="6" width="1" height="2" fill="#fff" />
+      </svg>
+    );
+  return (
+    <svg viewBox="0 0 40 16" className="w-full" shapeRendering="crispEdges">
+      <rect x="4" y="8" width="20" height="4" fill="#a04a2a" />
+      <rect x="10" y="8" width="1" height="3" fill="#1a0e0a" />
+      <rect x="11" y="10" width="2" height="1" fill="#1a0e0a" />
+      <rect x="17" y="8" width="1" height="4" fill="#1a0e0a" />
+      <rect x="12" y="13" width="2" height="2" fill="#a04a2a" />
+      <rect x="18" y="14" width="1" height="1" fill="#a04a2a" />
+      <rect x="20" y="4" width="2" height="4" fill="#f4e2b4" />
+      <g fill="#9fe8a0">
+        <rect x="24" y="2" width="2" height="2" />
+        <rect x="26" y="1" width="3" height="2" />
+        <rect x="29" y="2" width="2" height="2" />
+        <rect x="31" y="4" width="2" height="2" />
+      </g>
+      <rect x="32" y="8" width="8" height="4" fill="#a04a2a" />
+    </svg>
+  );
+}
+
 export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; nivel?: number; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'chegou' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo(nivel));
   const jogoRef = useRef(jogo);
   const segura = useRef(false);
@@ -88,6 +190,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       if (![' ', 'arrowup', 'w'].includes(ev.key.toLowerCase())) return;
       ev.preventDefault();
+      if (ev.repeat) return;
       desbloquear();
       segura.current = true;
     };
@@ -116,13 +219,14 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
         if (av.tipo === 'pulou') tocar('esquiva');
         if (av.tipo === 'pousou') tocar('passos');
         if (av.tipo === 'caiu' || av.tipo === 'passou') tocar('falha');
+        if (av.tipo === 'quebrou') tocar('quebra');
         if (av.tipo === 'visto') tocar('refuta');
       }
       jogoRef.current = novo;
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('chegou');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -136,8 +240,17 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
     return () => cancelAnimationFrame(id);
   }, [etapa, pausado]);
 
+  // a chegada: um instante de festa antes da conversa
+  useEffect(() => {
+    if (etapa !== 'chegou') return;
+    const id = window.setTimeout(() => setEtapa('fim'), 1500);
+    return () => window.clearTimeout(id);
+  }, [etapa]);
+
   const j = jogo;
+  const jogando = etapa === 'jogo';
   const ts = telhados(j);
+  const racha = rachando(j);
   // a escala vem da altura: cabem ~9 unidades de altura; de lado, o que couber
   const u = Math.min(tela.h / 9, tela.w / 11.5);
   const VIS = tela.w / u;
@@ -148,7 +261,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
   const forca = j.carga !== null ? forcaDa(j.carga) : 0;
   const aqui = ts[j.telhado]!;
   const vento = aqui.vento ?? 0;
-  const recente = (tipo: string, s: number) => j.avisos.some((a) => a.tipo === tipo && j.t - a.t < s);
+  const recente = (tipo: string, s: number) => jogando && j.avisos.some((a) => a.tipo === tipo && j.t - a.t < s);
 
   // a altura do Helios: no telhado, no arco do pulo, ou caindo
   let hy = topoDe(aqui.y);
@@ -161,6 +274,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
 
   return (
     <div className="flex flex-col gap-2">
+      {etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
           {pedra ? 'O AQUEDUTO' : 'OS TELHADOS'} - {j.telhado}/{ts.length - 1}
@@ -173,9 +287,10 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
           ))}
         </span>
       </div>
+      )}
       <Palco lugar={lugar} className={recente('visto', 0.4) ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(jogando || etapa === 'chegou' || etapa === 'perdeu') && (
           <div ref={caixa} className="absolute inset-0 z-[5] overflow-hidden" style={{ background: 'linear-gradient(#060818cc, #101a3acc 60%, #05060fee)' }}>
             {/* as luzes da cidade, longe (andam devagar: parece fundo) */}
             {Array.from({ length: 24 }, (_, k) => (
@@ -214,11 +329,14 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
             {ts.map((t, k) => (
               <div key={k} className="absolute bottom-0" style={{ left: px(t.x), width: larg(t.w), top: `${topoDe(t.y)}%` }} aria-hidden>
                 {pedra ? (
-                  <PilarPedra inteiro={k === 0 || k === ts.length - 1} />
+                  <PilarPedra inteiro={k === 0 || k === ts.length - 1} racha={t.fragil ? (k === j.telhado ? racha : null) : false} />
                 ) : (
-                  <div className="absolute inset-0 bg-[#3a2a2a]">
-                    <span className="absolute inset-x-[-4%] -top-2 h-3 rounded-t-sm bg-[#a04a2a] sm:h-4" style={{ backgroundImage: 'repeating-linear-gradient(90deg, #a04a2a 0 10px, #7a3420 10px 12px)' }} />
+                  <div className={`absolute inset-0 bg-[#3a2a2a] ${t.fragil && k === j.telhado && racha !== null && racha < 0.5 ? 'tremer' : ''}`}>
+                    <span className="absolute inset-x-[-4%] -top-2 h-3 bg-[#a04a2a] sm:h-4" style={{ backgroundImage: `repeating-linear-gradient(90deg, ${t.fragil ? '#8a4028' : '#a04a2a'} 0 10px, #7a3420 10px 12px)` }} />
+                    <span className="absolute inset-x-[-4%] -top-2 h-1 bg-[#c86a3a]" />
                     <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] bg-[#ffd07a]/40" />
+                    <span className="absolute left-[30%] top-[25%] h-[16%] w-[18%] border-2 border-[#2a1a1a]" />
+                    {t.fragil && <Rachaduras racha={k === j.telhado ? racha : null} />}
                   </div>
                 )}
                 {k === ts.length - 1 && (
@@ -269,24 +387,36 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
               style={{ left: px(j.x), top: `${hy}%`, width: `${(1.1 / VIS) * 100}%`, minWidth: '2.6rem', opacity: j.caindo ? Math.max(0, 1 - j.caindo) : 1 }}
               aria-hidden
             >
-              <div style={{ transform: j.carga !== null ? `scaleY(${1 - forca * 0.18})` : undefined, transformOrigin: 'bottom' }} className={j.pulo || j.carga !== null ? '' : 'respirar'}>
+              <div style={{ transform: j.carga !== null ? `scaleY(${1 - forca * 0.18})` : undefined, transformOrigin: 'bottom' }} className={etapa === 'chegou' ? 'respirar' : j.pulo || j.carga !== null ? '' : 'respirar'}>
                 <Retrato quem="helios" />
               </div>
+              {jogando && !j.pulo && !j.caindo && <BarraForca forca={forca} ultima={j.ultimaForca} />}
+              {/* o que aconteceu, numa palavra, em cima da cabeça */}
+              {(() => {
+                const f = recente('caiu', 1.4) ? 'caiu' : recente('passou', 1.4) ? 'passou' : recente('visto', 1.4) ? 'visto' : recente('quebrou', 1.4) ? 'quebrou' : null;
+                const boa = !f && recente('pousou', 0.7);
+                if (!f && !boa) return null;
+                return (
+                  <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap bg-black/80 px-1.5 py-0.5 font-pixel text-[10px] sm:text-xs" style={{ color: boa ? '#9fe8a0' : '#ff8a6a' }}>
+                    {f === 'visto' && <Icone nome="olho" className="w-4" />}
+                    {boa ? 'BOA!' : f === 'caiu' ? 'CURTO!' : f === 'passou' ? 'LONGE!' : f === 'visto' ? 'VISTO!' : 'QUEBROU!'}
+                  </span>
+                );
+              })()}
             </div>
-            {/* a força */}
-            {j.carga !== null || j.ultimaForca !== null ? (
-              <div className="absolute bottom-2 left-1/2 h-3 w-[46%] -translate-x-1/2 rounded-sm border border-black bg-black/60 sm:w-[34%]" aria-label="Força do pulo">
-                <div className="absolute inset-y-0 left-0 rounded-sm bg-gradient-to-r from-[#ffe08a] to-[#ff8a4a]" style={{ width: `${forca * 100}%` }} />
-                {j.ultimaForca !== null && <span className="absolute -top-1 bottom-[-4px] w-0.5 bg-white/80" style={{ left: `${j.ultimaForca * 100}%` }} title="o último pulo" />}
+            {etapa === 'chegou' && (
+              <div className="pointer-events-none absolute left-1/2 top-[16%] flex -translate-x-1/2 items-center gap-2 bg-black/75 px-4 py-2">
+                <Icone nome="bandeira" className="w-8 sm:w-12" />
+                <span className="font-pixel text-base text-[#ffe08a] sm:text-2xl">CHEGOU!</span>
               </div>
-            ) : null}
-            <p className="absolute inset-x-0 top-[14%] text-center font-pixel text-[9px] sm:text-[11px]" style={{ color: recente('pousou', 1) ? '#9fe8a0' : '#ff8a6a' }}>
-              {recente('caiu', 1.4) ? 'CURTO DEMAIS!' : recente('passou', 1.4) ? 'FORTE DEMAIS: PASSOU DO TELHADO!' : recente('visto', 1.4) ? 'A LANTERNA VIU! ESPERE ELA APAGAR.' : recente('pousou', 0.8) ? 'BOA!' : ''}
-            </p>
+            )}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
-                <p className="font-pixel text-sm text-[#ff8a6a]">O HELIOS CAIU!</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: o risquinho branco na barra é a força do último pulo. Caiu curto? Solte um pouco depois dele.</p>
+              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-[#07060c] p-3 text-center">
+                <p className="font-pixel text-sm text-[#ff8a6a] sm:text-base">{FALHA[j.ultimaFalha ?? 'caiu'].titulo}</p>
+                <div className="w-40 sm:w-56" aria-hidden>
+                  <DicaFalha falha={j.ultimaFalha ?? 'caiu'} />
+                </div>
+                <p className="font-pixel text-[9px] text-white/80 sm:text-[10px]">{FALHA[j.ultimaFalha ?? 'caiu'].dica}</p>
                 <button
                   type="button"
                   autoFocus
@@ -306,20 +436,21 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
         )}
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
-      {etapa === 'jogo' && (
+      {jogando && (
         <div className={`flex items-end gap-3 ${toque ? 'justify-start' : 'justify-end'}`}>
           <BotaoSegurar
             aria="Pular: segure para carregar, solte para pular"
             onDown={() => (segura.current = true)}
             onUp={() => (segura.current = false)}
-            className="controle-toque flex select-none items-center justify-center rounded-lg border-2 border-[#f2c14e] bg-black/55 px-5 font-pixel text-[10px] text-[#f2c14e] active:bg-[#c8962a]/40"
-            style={{ touchAction: 'none', minHeight: '4rem', minWidth: '7rem' }}
+            className="controle-toque flex select-none flex-col items-center justify-center gap-1 rounded-xl border-4 border-[#f2c14e] bg-black/60 px-5 font-pixel text-[10px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-xs"
+            style={{ touchAction: 'none', minHeight: toque ? 'clamp(5rem, 22vh, 9rem)' : '4rem', minWidth: toque ? 'clamp(8rem, 18vw, 13rem)' : '8rem' }}
           >
-            SEGURE E SOLTE
+            <Icone nome="pular" className="w-8 sm:w-10" />
+            SEGURE
           </BotaoSegurar>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou seta p/ cima) para carregar e solte para pular</p>}
+      {!toque && jogando && <p className="text-center text-[10px] text-muted">Teclado: segure espaço (ou seta p/ cima) para carregar e solte para pular</p>}
     </div>
   );
 }

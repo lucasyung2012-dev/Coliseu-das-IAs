@@ -1,28 +1,65 @@
 /**
  * MARTELO A DOIS (a forja do Brutus, Cap. 3 no Ludus; refeito em 03/12/2026).
- * Antes era sem ritmo, com duas bigornas. Agora é pergunta e resposta:
- *  - o Brutus martela um ritmo curto (as marcas aparecem na régua de cima);
- *  - "SUA VEZ": a régua corre e você martela IGUAL, nos mesmos lugares.
+ * Pergunta e resposta:
+ *  - o Brutus martela um ritmo curto (as marcas aparecem na régua conforme ele bate);
+ *  - na sua vez a régua corre e você martela IGUAL, nos mesmos lugares.
  *  - Certo: um pedaço da armadura fica reto. Torto (faltou, sobrou ou fora do tempo): o Brutus
  *    esquenta de novo e repete. Errou 4 frases: o ferro esfria (começa de novo).
- * Seis frases, cada uma mais enrolada.
+ * Rodada 2 (03/12/2026): sete frases sorteadas a cada tentativa (de níveis cada vez mais enrolados),
+ * o andamento sobe de 88 até 124 BPM, e da 4ª frase em diante as marcas SOMEM na sua vez: você
+ * repete de ouvido/memória, não lendo a régua.
  */
 
-export const BPM = 96;
-export const BATIDA = 60 / BPM;
-/** Cada frase: em que batidas o martelo cai (0 = a primeira). */
-export const FRASES: number[][] = [
-  [0, 1, 2],
-  [0, 1, 1.5, 2],
-  [0, 0.5, 1, 2],
-  [0, 1.5, 2, 3],
-  [0, 0.5, 1.5, 2, 3],
-  [0, 1, 1.5, 2.5, 3, 3.5],
-];
 export const PERFEITO = 0.07;
-export const BOM = 0.15;
+export const BOM = 0.14;
 export const ERROS = 4;
 export const ESPERA_INICIO = 1.2;
+/** Da frase com este índice em diante, as marcas somem na sua vez. */
+export const ESCONDE_DESDE = 3;
+
+/** Frases possíveis de cada nível: em que batidas o martelo cai (0 = a primeira). */
+const NIVEIS: number[][][] = [
+  [[0, 1, 2], [0, 1, 2, 3], [0, 2, 3], [0, 1, 3]],
+  [[0, 1, 1.5, 2], [0, 0.5, 1, 2], [0, 1, 2, 2.5], [0, 1.5, 2, 3]],
+  [[0, 0.5, 1.5, 2, 3], [0, 1, 1.5, 2.5, 3], [0, 0.5, 1, 2, 3], [0, 1.5, 2.5, 3]],
+  [[0, 1, 1.5, 2.5, 3, 3.5], [0, 0.5, 1, 2, 2.5, 3.5], [0, 1.5, 2, 2.5, 3.5], [0, 0.5, 1.5, 2.5, 3]],
+  [[0, 0.5, 1, 2, 3, 3.5, 4], [0, 1, 1.5, 2, 3, 4, 4.5], [0, 0.5, 1.5, 2, 2.5, 3.5, 4], [0, 1.5, 2, 3, 3.5, 4.5]],
+];
+/** O nível e o andamento de cada uma das sete frases. */
+const PLANO: { nivel: number; bpm: number }[] = [
+  { nivel: 0, bpm: 88 },
+  { nivel: 1, bpm: 94 },
+  { nivel: 1, bpm: 100 },
+  { nivel: 2, bpm: 104 },
+  { nivel: 3, bpm: 110 },
+  { nivel: 3, bpm: 118 },
+  { nivel: 4, bpm: 124 },
+];
+export const N_FRASES = PLANO.length;
+
+export interface Frase {
+  batidas: number[];
+  bpm: number;
+}
+
+function sorteio(semente: number) {
+  let s = Math.floor(Math.abs(semente)) % 233280;
+  return () => {
+    s = (s * 9301 + 49297) % 233280;
+    return s / 233280;
+  };
+}
+/** Sorteia as sete frases (nunca a mesma frase duas vezes seguidas). */
+export function montarFrases(semente: number): Frase[] {
+  const r = sorteio(semente * 11 + 3);
+  let antes = '';
+  return PLANO.map(({ nivel, bpm }) => {
+    const opcoes = NIVEIS[nivel]!.filter((f) => f.join() !== antes);
+    const f = opcoes[Math.floor(r() * opcoes.length)]!;
+    antes = f.join();
+    return { batidas: f, bpm };
+  });
+}
 
 export interface Rodada {
   frase: number;
@@ -30,20 +67,23 @@ export interface Rodada {
 }
 
 /** Os tempos de uma rodada: as marteladas do Brutus, a hora da sua vez e o fim. */
-export function tempos(r: Rodada) {
-  const f = FRASES[r.frase]!;
+export function tempos(r: Rodada, frases: Frase[]) {
+  const fr = frases[r.frase]!;
+  const batida = 60 / fr.bpm;
+  const f = fr.batidas;
   const ultima = f[f.length - 1]!;
-  const brutus = f.map((b) => r.inicio + b * BATIDA);
-  const vez = r.inicio + (Math.ceil(ultima) + 2) * BATIDA;
-  const suas = f.map((b) => vez + b * BATIDA);
-  const fim = vez + (ultima + 1) * BATIDA;
-  return { brutus, vez, suas, fim, ultima };
+  const brutus = f.map((b) => r.inicio + b * batida);
+  const vez = r.inicio + (Math.ceil(ultima) + 2) * batida;
+  const suas = f.map((b) => vez + b * batida);
+  const fim = vez + (ultima + 1) * batida;
+  return { brutus, vez, suas, fim, ultima, batida, frase: f };
 }
 
 export type Aviso = 'brutus' | 'vez' | 'bateu' | 'certo' | 'torto' | 'esfriou';
 
 export interface Jogo {
   t: number;
+  frases: Frase[];
   rodada: Rodada;
   batidas: number[]; // os seus toques nesta rodada (tempo)
   tocadas: number; // quantas marteladas do Brutus já soaram
@@ -55,9 +95,12 @@ export interface Jogo {
   fim: 'ganhou' | 'perdeu' | null;
 }
 
-export function novoJogo(): Jogo {
-  return { t: 0, rodada: { frase: 0, inicio: ESPERA_INICIO }, batidas: [], tocadas: 0, vezAvisada: false, retas: 0, erros: 0, ultimo: null, avisos: [], fim: null };
+export function novoJogo(semente = Math.floor(Math.random() * 1e6)): Jogo {
+  return { t: 0, frases: montarFrases(semente), rodada: { frase: 0, inicio: ESPERA_INICIO }, batidas: [], tocadas: 0, vezAvisada: false, retas: 0, erros: 0, ultimo: null, avisos: [], fim: null };
 }
+
+/** Na sua vez desta frase, as marcas da régua ficam escondidas? */
+export const escondida = (j: Jogo) => j.rodada.frase >= ESCONDE_DESDE;
 
 /** Confere os toques contra as marcas: cada marca aceita um toque perto dela. */
 export function conferir(suas: number[], batidas: number[]) {
@@ -78,13 +121,13 @@ export function passo(j0: Jogo, martelou: boolean, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2) };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
-  const tp = tempos(j.rodada);
+  const tp = tempos(j.rodada, j.frases);
 
   while (j.tocadas < tp.brutus.length && tp.brutus[j.tocadas]! <= j.t) {
     j.tocadas++;
     avisar('brutus');
   }
-  if (!j.vezAvisada && j.t >= tp.vez - BATIDA) {
+  if (!j.vezAvisada && j.t >= tp.vez - tp.batida) {
     j.vezAvisada = true;
     avisar('vez');
   }
@@ -104,7 +147,7 @@ export function passo(j0: Jogo, martelou: boolean, dt: number): Jogo {
       j.erros++;
       avisar('torto');
     }
-    if (j.retas >= FRASES.length) {
+    if (j.retas >= j.frases.length) {
       j.fim = 'ganhou';
       return j;
     }

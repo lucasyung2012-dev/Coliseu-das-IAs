@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ALTURA, TIPOS, VIDAS, balanco, novoJogo, passo, pende, ronda, subidos, tipoAtual, type Caixote, type Jogo, type Tipo } from '@/game/historia/minigames/torre';
+import { ALTURA, AVISO_RONDA, VIDAS, apoio, balanco, caixoteEm, novoJogo, passo, pende, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -9,19 +9,24 @@ import { gradeGladiador } from '@/ui/pixel/sprites';
 import { CenarioHistoria, Retrato } from '../Cenarios';
 import { Falas, Palco } from '../Cenas';
 import { usePausado } from '../Pausa';
-import { apagar, paletaDe } from './PixelTreino';
+import { DerrotaTreino, VitoriaTreino, apagar, paletaDe } from './PixelTreino';
 
 /**
- * A TORRE DE CAIXOTES (refeito em 03/12/2026). O Octavius empilha caixotes de mingau até a janela da
- * cela, balançando lá em cima; pilha com peso de verdade, e a ronda do guarda passando na porta.
+ * A TORRE DE CAIXOTES (refeito em 03/12/2026, rodada 2). O Octavius empilha caixotes de mingau até a
+ * janela da cela, balançando lá em cima; pilha com peso de verdade, caixotes quebrados (só a metade
+ * inteira aguenta o próximo) e a ronda do guarda (a sombra e a lanterna aparecem por baixo da porta).
  * Lógica em game/historia/minigames/torre.ts.
+ *
+ * Tudo em cqh (% da altura do palco), também na horizontal: o Octavius e os caixotes mantêm a
+ * proporção no celular e no iPad. A câmera sobe junto com a torre.
  */
-const UNI = 13; // cqw (% da largura) por unidade
-// Tudo na vertical em cqh (% da altura): a câmera sobe junto com a torre.
-const CHAO = 6;
-const H = 9.5; // altura de um caixote
-const ALT_OCT = 15; // altura do Octavius
-const sx = (x: number) => 50 + x * UNI;
+const UNI = 13; // cqh por unidade da física (o caixote normal tem a largura do Octavius)
+const CHAO = 8;
+const H = 8.5; // altura de um caixote
+const ALT_OCT = 22; // altura do Octavius
+const LARG_OCT = (ALT_OCT * 32) / 52;
+const QUEDA = 0.3; // segundos da queda do caixote solto (e do pulinho do Octavius)
+const sx = (x: number) => `calc(50cqw + ${x * UNI}cqh)`;
 
 // O Octavius sem o tridente e com os braços para cima, segurando o caixote (32 x 52).
 const pintar = (g: string[], cor: string, x0: number, y0: number, w: number, h: number) =>
@@ -35,24 +40,79 @@ const OCT_ERGUE = (() => {
   g = pintar(pintar(g, 's', 5, 2, 1, 20), 's', 28, 2, 1, 20);
   return pintar(pintar(g, 'M', 2, 15, 4, 3), 'M', 25, 15, 4, 3);
 })();
+const PALETA_OCT = paletaDe('chatgpt');
 // O Cassius na outra cela, atrás da grade.
 const GRADE_CELA = Array.from({ length: 30 }, (_, y) => (y === 3 || y === 26 ? 'KKKKKKKKKKKKKKKKKKKKKKKKK' : 'K..K..K..K..K..K..K..K..K'));
-function Peca({ c, className, style }: { c: Pick<Caixote, 'tipo' | 'w'>; className?: string; style?: CSSProperties }) {
+
+/** Um caixote em pixel (rects num svg): tábuas, a travessa em escada e, no quebrado, a tampa arrebentada. */
+function CaixotePx({ c }: { c: Pick<Caixote, 'tipo' | 'w' | 'quebra'> }) {
+  const n = Math.max(6, Math.round(c.w * 14)); // colunas de pixel
+  const R = 9; // linhas
   if (c.tipo === 'base')
-    return <div className={className} style={{ ...style, background: '#5a5a64', border: '2px solid #2a2a30', boxShadow: 'inset 0 3px 0 #7a7a84' }} />;
+    return (
+      <svg viewBox={`0 0 ${n} ${R}`} preserveAspectRatio="none" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+        <rect width={n} height={R} fill="#2a2a30" />
+        <rect x={1} y={1} width={n - 2} height={R - 2} fill="#5a5a64" />
+        <rect x={1} y={1} width={n - 2} height={1} fill="#7a7a84" />
+        {Array.from({ length: Math.floor(n / 6) }, (_, k) => (
+          <rect key={k} x={3 + k * 6} y={k % 2 ? 2 : 5} width={1} height={3} fill="#3a3a42" />
+        ))}
+      </svg>
+    );
   if (c.tipo === 'barril')
     return (
-      <div className={`${className ?? ''} rounded-[30%]`} style={{ ...style, background: 'linear-gradient(90deg, #6a4220, #a8743a 50%, #6a4220)', border: '2px solid #3a2210' }}>
-        <span className="absolute inset-x-0 top-[22%] h-[12%] bg-[#4a4a54]" />
-        <span className="absolute inset-x-0 bottom-[22%] h-[12%] bg-[#4a4a54]" />
-      </div>
+      <svg viewBox={`0 0 ${n} ${R}`} preserveAspectRatio="none" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+        <rect x={1} y={0} width={n - 2} height={R} fill="#3a2210" />
+        <rect x={0} y={1} width={n} height={R - 2} fill="#3a2210" />
+        <rect x={1} y={1} width={n - 2} height={R - 2} fill="#8a5a2a" />
+        <rect x={2} y={1} width={1} height={R - 2} fill="#a8743a" />
+        <rect x={Math.floor(n / 2)} y={1} width={1} height={R - 2} fill="#6a4220" />
+        <rect x={0} y={2} width={n} height={1} fill="#5a5a64" />
+        <rect x={0} y={R - 3} width={n} height={1} fill="#5a5a64" />
+      </svg>
     );
-  return <div className={`caixote-torre ${className ?? ''}`} style={style} />;
+  const meio = Math.floor(n / 2);
+  const ladoQ = c.quebra > 0 ? [meio, n - 1] : c.quebra < 0 ? [1, meio] : null;
+  return (
+    <svg viewBox={`0 0 ${n} ${R}`} preserveAspectRatio="none" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect width={n} height={R} fill="#3a2210" />
+      <rect x={1} y={1} width={n - 2} height={R - 2} fill="#a8743a" />
+      <rect x={1} y={1} width={n - 2} height={1} fill="#d8a868" />
+      <rect x={1} y={3} width={n - 2} height={1} fill="#7a4a22" />
+      <rect x={1} y={5} width={n - 2} height={1} fill="#7a4a22" />
+      {/* a travessa na diagonal, em escada */}
+      {Array.from({ length: R - 2 }, (_, k) => (
+        <rect key={k} x={1 + Math.round(((n - 4) * k) / (R - 3))} y={R - 2 - k} width={2} height={1} fill="#6a4220" />
+      ))}
+      {/* os pregos dos cantos */}
+      <rect x={2} y={2} width={1} height={1} fill="#2a2a30" />
+      <rect x={n - 3} y={2} width={1} height={1} fill="#2a2a30" />
+      {/* a tampa arrebentada: um buraco escuro com farpas */}
+      {ladoQ && (
+        <g>
+          <rect x={ladoQ[0]} y={0} width={ladoQ[1]! - ladoQ[0]! + 1} height={4} fill="#140a04" />
+          {Array.from({ length: ladoQ[1]! - ladoQ[0]! + 1 }, (_, k) => (
+            <rect key={k} x={ladoQ[0]! + k} y={k % 3 === 0 ? 3 : k % 3 === 1 ? 4 : 2} width={1} height={1} fill="#140a04" />
+          ))}
+          <rect x={c.quebra > 0 ? meio : meio - 1} y={0} width={1} height={2} fill="#d8a868" />
+          <rect x={c.quebra > 0 ? n - 2 : 1} y={1} width={1} height={2} fill="#d8a868" />
+          <rect x={ladoQ[0]! + 2} y={2} width={2} height={1} fill="#e8e0c8" />
+        </g>
+      )}
+    </svg>
+  );
+}
+function Peca({ c, className, style }: { c: Pick<Caixote, 'tipo' | 'w' | 'quebra'>; className?: string; style?: CSSProperties }) {
+  return (
+    <div className={className} style={style}>
+      <CaixotePx c={c} />
+    </div>
+  );
 }
 
 export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
-  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
-  const [jogo, setJogo] = useState<Jogo>(novoJogo);
+  const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const soltar = useRef(false);
   const pausado = usePausado();
@@ -91,7 +151,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       setJogo(novo);
       if (novo.fim === 'ganhou') {
         tocar('fanfarra');
-        setEtapa('fim');
+        setEtapa('venceu');
         return;
       }
       if (novo.fim === 'perdeu') {
@@ -106,16 +166,23 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   }, [etapa, pausado]);
 
   const j = jogo;
-  const r = ronda(j.t);
+  const r = ronda(j);
+  const passosP = r === 'passos' ? (j.t - j.rondaEm) / AVISO_RONDA : r === 'luz' ? 1 : 0;
   const inclina = pende(j.pilha);
-  const topoY = CHAO + j.pilha.length * H; // onde o Octavius pisa
   const x = balanco(j);
-  const tipo: Tipo = tipoAtual(j);
+  const mao = caixoteEm(j, x);
   const barulho = etapa === 'jogo' && j.avisos.some((a) => a.tipo === 'barulho' && j.t - a.t < 1.2);
   const caiu = j.avisos.some((a) => (a.tipo === 'desabou' || a.tipo === 'caiu-fora') && j.t - a.t < 0.5);
-  // a câmera: o caixote na mão do Octavius fica sempre abaixo do letreiro de cima
-  const cam = Math.max(0, topoY + ALT_OCT + H + 6 - 84);
-  const janelaY = CHAO + (ALTURA + 1) * H;
+  // a queda do caixote solto e o pulinho do Octavius para cima dele
+  const q = Math.min(1, (j.t - j.soltouEm) / QUEDA);
+  const caindoAgora = q < 1 && j.avisos.some((a) => a.tipo === 'soltou' && a.t === j.soltouEm);
+  const n = j.pilha.length;
+  const topoY = CHAO + n * H; // onde o Octavius pisa
+  const octY = caindoAgora ? topoY - H + H * q + Math.sin(Math.PI * q) * H * 0.9 : topoY;
+  // a câmera: o caixote na mão do Octavius fica sempre bem abaixo do letreiro de cima
+  const cam = Math.max(0, topoY + ALT_OCT + H - 76);
+  const janelaY = CHAO + (ALTURA + 1) * H + 8;
+  const fimJogo = etapa === 'venceu';
 
   return (
     <div className="flex flex-col gap-2">
@@ -133,7 +200,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
       </div>
       <Palco lugar={lugar} className={caiu || barulho ? 'tremer' : ''}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
-        {(etapa === 'jogo' || etapa === 'perdeu') && (
+        {(etapa === 'jogo' || etapa === 'perdeu' || fimJogo) && (
           <div
             className="absolute inset-0 z-[5] overflow-hidden bg-black"
             style={{ containerType: 'size' }}
@@ -149,8 +216,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               {/* a cela (o mesmo desenho do Ludus) sobe junto; em cima dela, a parede de pedra até a janela */}
               <CenarioHistoria lugar={lugar} />
               <div className="absolute inset-0 bg-[#0a0810]/35" />
-              <div className="absolute inset-x-0" style={{ bottom: '74cqh', height: '90cqh', backgroundColor: '#2e2830', backgroundImage: 'linear-gradient(#1a141c 3px, transparent 3px), linear-gradient(90deg, #1a141c 3px, transparent 3px)', backgroundSize: '12cqw 7cqh', backgroundPosition: '0 0, 6cqw 0', borderBottom: '4px solid #4a4250' }} />
-              <div className="absolute -translate-x-1/2 border-4 border-[#4a3a3a] bg-[#14204a]" style={{ left: '50%', bottom: `${janelaY}cqh`, width: '16cqw', height: '13cqh', boxShadow: '0 0 0 3px #1a141c' }}>
+              <div className="absolute inset-x-0" style={{ bottom: '74cqh', height: '120cqh', backgroundColor: '#2e2830', backgroundImage: 'linear-gradient(#1a141c 3px, transparent 3px), linear-gradient(90deg, #1a141c 3px, transparent 3px)', backgroundSize: '12cqw 7cqh', backgroundPosition: '0 0, 6cqw 0', borderBottom: '4px solid #4a4250' }} />
+              {/* a janela (com o luar), lá em cima */}
+              <div className="absolute -translate-x-1/2 border-4 border-[#4a3a3a] bg-[#14204a]" style={{ left: '50cqw', bottom: `${janelaY}cqh`, width: '24cqh', height: '17cqh', boxShadow: '0 0 0 3px #1a141c' }}>
                 {[20, 50, 80].map((px) => (
                   <span key={px} className="absolute inset-y-0 block w-[8%] bg-[#5a5a64]" style={{ left: `${px}%` }} />
                 ))}
@@ -160,12 +228,12 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
               </div>
               {/* o chão de pedra da cela */}
               <div className="absolute inset-x-0" style={{ bottom: '-60cqh', height: `${CHAO + 60}cqh`, background: '#3a3438', borderTop: '3px solid #5a5258', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 7cqw, #2a2428 7cqw calc(7cqw + 2px))' }} />
-              {/* as marquinhas de altura na parede */}
+              {/* as marquinhas de altura na parede (a da janela em dourado) */}
               {Array.from({ length: ALTURA }, (_, k) => (
-                <span key={k} className="absolute h-[2px] w-[2.5cqw] bg-white/30" style={{ left: '31cqw', bottom: `${CHAO + (k + 2) * H}cqh` }} />
+                <span key={k} className="absolute h-[2px]" style={{ left: `calc(50cqw - ${1.3 * UNI + 4}cqh)`, width: k === ALTURA - 1 ? '4cqh' : '2.5cqh', background: k === ALTURA - 1 ? '#f2c14e' : k < subidos(j) ? '#9fe8a0' : 'rgba(255,255,255,0.3)', bottom: `${CHAO + (k + 2) * H}cqh` }} />
               ))}
               {/* a outra cela: o Cassius atrás da grade */}
-              <div className="pointer-events-none absolute" style={{ left: '1cqw', bottom: `${CHAO}cqh`, width: `${ALT_OCT * 1.4}cqh`, height: `${ALT_OCT * 1.4}cqh` }}>
+              <div className="pointer-events-none absolute" style={{ left: '1cqw', bottom: `${CHAO}cqh`, width: '30cqh', height: '30cqh' }}>
                 <div className="absolute inset-0 bg-black/50" />
                 <div className="absolute bottom-0 left-[12%] w-[76%] opacity-90">
                   <Retrato quem="cassius" expressao={barulho || caiu ? 'surpreso' : 'pensando'} />
@@ -174,69 +242,108 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   <Sprite grade={GRADE_CELA} paleta={{ K: '#4a4a54' }} className="h-full w-full" style={{ height: '100%' }} />
                 </div>
               </div>
-              {/* a porta e a ronda */}
-              <div className="absolute right-[2cqw] w-[10cqw] border-4 border-[#4a3020] bg-[#1a120c]" style={{ bottom: `${CHAO}cqh`, height: '34cqh' }}>
-                <span className="absolute inset-x-[30%] top-[12%] h-[14%] bg-black" style={{ boxShadow: r !== 'longe' ? 'inset 0 0 6px #ffd04a' : undefined }} />
-              </div>
-              {/* a pilha (inclina um pouco com o peso) */}
-              <div className="absolute inset-0" style={{ rotate: `${inclina * 2.5}deg`, transformOrigin: `50% calc(100% - ${CHAO}cqh)` }}>
-                {j.pilha.map((c, k) => (
-                  <Peca key={k} c={c} className="absolute" style={{ left: `${sx(c.x - c.w / 2)}cqw`, width: `${c.w * UNI}cqw`, bottom: `${CHAO + k * H}cqh`, height: `${H}cqh` }} />
+              {/* a porta: por baixo dela, a lanterna e a sombra dos pés do guarda chegando */}
+              <div className="absolute border-4 border-[#4a3020] bg-[#1a120c]" style={{ right: '2cqw', bottom: `${CHAO}cqh`, width: '20cqh', height: '42cqh' }}>
+                <span className="absolute inset-x-[30%] top-[12%] h-[14%]" style={{ background: r === 'luz' ? '#ffd04a' : '#000' }} />
+                {[25, 50, 75].map((p) => (
+                  <span key={p} className="absolute top-[12%] h-[14%] w-[6%] bg-[#3a2a1a]" style={{ left: `${p * 0.4 + 28}%` }} />
                 ))}
-                {/* o Octavius em cima, balançando, com o próximo caixote seguro nas mãos, por cima da cabeça */}
-                {etapa === 'jogo' && !j.caindo && (
-                  <div className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${sx(x)}cqw`, bottom: `${topoY}cqh`, height: `${ALT_OCT}cqh`, aspectRatio: '32 / 52' }}>
-                    <Peca c={{ tipo, w: TIPOS[tipo].w }} className="absolute left-1/2 -translate-x-1/2" style={{ bottom: '95%', width: `${TIPOS[tipo].w * UNI}cqw`, height: `${H}cqh` }} />
-                    <Sprite grade={OCT_ERGUE} paleta={paletaDe('chatgpt')} />
+              </div>
+              {passosP > 0 && (
+                <div className="pointer-events-none absolute" style={{ right: '2cqw', bottom: `${CHAO}cqh`, width: '20cqh', height: '1.6cqh' }}>
+                  <span className="absolute inset-0 bg-[#ffd04a]" style={{ opacity: 0.25 + passosP * 0.75 }} />
+                  {/* a luz no chão, saindo por baixo da porta */}
+                  <span className="absolute bottom-[-100%] right-[10%] h-full bg-[#ffd04a]" style={{ width: `${40 + passosP * 60}%`, opacity: 0.35 * passosP }} />
+                  {/* os pés do guarda (passam por trás da fresta) */}
+                  {[0, 1].map((k) => (
+                    <span key={k} className="absolute top-0 h-full w-[14%] bg-black" style={{ left: `${(1 - passosP) * 70 + k * 22 + (Math.floor(j.t * 4 + k) % 2) * 4}%` }} />
+                  ))}
+                </div>
+              )}
+              {/* a pilha (inclina um pouco com o peso) */}
+              <div className="absolute inset-0" style={{ rotate: `${inclina * 4}deg`, transformOrigin: `50cqw calc(100% - ${CHAO}cqh)` }}>
+                {j.pilha.map((c, k) => {
+                  const nova = caindoAgora && k === n - 1;
+                  const y = nova ? CHAO + k * H + (ALT_OCT * 0.9) * (1 - q * q) : CHAO + k * H;
+                  return <Peca key={k} c={c} className="absolute" style={{ left: `calc(${sx(c.x)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }} />;
+                })}
+                {/* o Octavius em cima, balançando, com o próximo caixote seguro por cima da cabeça */}
+                {(etapa === 'jogo' || fimJogo) && !j.caindo && (
+                  <div className="pointer-events-none absolute" style={{ left: `calc(${sx(caindoAgora ? apoioMeio(j.pilha[n - 1]!) : x)} - ${LARG_OCT / 2}cqh)`, bottom: `${octY}cqh`, height: `${ALT_OCT}cqh`, width: `${LARG_OCT}cqh` }}>
+                    {!caindoAgora && !fimJogo && (
+                      <Peca c={mao} className="absolute left-1/2 -translate-x-1/2" style={{ bottom: '94%', width: `${mao.w * UNI}cqh`, height: `${H}cqh` }} />
+                    )}
+                    <div className={fimJogo ? 'pulos-vitoria' : ''}>
+                      <Sprite grade={OCT_ERGUE} paleta={PALETA_OCT} />
+                    </div>
+                    {etapa === 'jogo' && j.soltos === 0 && !j.caindo && (
+                      <span className="piscar absolute left-[105%] top-[-30%] block w-[70%]" aria-hidden>
+                        <Icone nome="mao" className="w-full" />
+                      </span>
+                    )}
                   </div>
                 )}
               </div>
               {/* o que caiu */}
               {j.caindo?.caixotes.map((c, k) => (
-                <Peca key={`c${j.caindo!.t}-${k}`} c={c} className="pedaco-cai absolute" style={{ left: `${sx(c.x - c.w / 2)}cqw`, width: `${c.w * UNI}cqw`, bottom: `${CHAO + (j.caindo!.de + k) * H}cqh`, height: `${H}cqh` }} />
+                <Peca key={`c${j.caindo!.t}-${k}`} c={c} className="pedaco-cai absolute" style={{ left: `calc(${sx(c.x)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${CHAO + (j.caindo!.de + k) * H}cqh`, height: `${H}cqh` }} />
               ))}
             </div>
-            {/* a luz do guarda passando pela porta: varre a cela inteira (em qualquer altura da torre) */}
+            {/* a luz do guarda passando pela porta: faixas de luz (em degraus) varrendo a cela */}
             {r === 'luz' && etapa === 'jogo' && (
-              <div className="pointer-events-none absolute inset-y-0 right-0 w-[75%]" style={{ background: 'linear-gradient(to left, rgba(255,208,74,0.42), rgba(255,208,74,0.12) 60%, rgba(255,208,74,0))' }} />
-            )}
-            {r === 'passos' && etapa === 'jogo' && (
-              <span className="piscar-suave pointer-events-none absolute right-[3%] top-[14%] flex items-center gap-1 rounded bg-black/80 px-1.5 py-0.5 font-pixel text-[8px] text-[#ffd04a] sm:text-[10px]">PASSOS...</span>
+              <div className="pointer-events-none absolute inset-y-0 right-0 w-[75%]">
+                <span className="absolute inset-y-0 right-0 w-[34%] bg-[#ffd04a]/40" />
+                <span className="absolute inset-y-0 right-[34%] w-[33%] bg-[#ffd04a]/25" />
+                <span className="absolute inset-y-0 right-[67%] w-[33%] bg-[#ffd04a]/10" />
+              </div>
             )}
             {barulho && <p className="pointer-events-none absolute inset-x-0 top-[30%] text-center font-pixel text-xs text-[#ff5a4a] [text-shadow:2px_2px_0_#000] sm:text-base">"QUE BARULHO É ESSE?!"</p>}
-            {/* o medidor de equilíbrio */}
-            <div className="pointer-events-none absolute flex items-center gap-1 rounded bg-black/60 px-1 py-0.5" style={{ left: '24cqw', bottom: '2cqh', width: '22cqw' }}>
-              <Icone nome="balanca" className="w-5 shrink-0 sm:w-7" />
-              <div className="relative h-3 flex-1 rounded bg-black/70" style={{ background: 'linear-gradient(90deg, #a83030, #3a6a3a 30%, #3a6a3a 70%, #a83030)' }}>
-                <span className="absolute top-1/2 block h-4 w-1.5 -translate-x-1/2 -translate-y-1/2 bg-white" style={{ left: `${50 + Math.max(-1, Math.min(1, inclina)) * 50}%` }} />
+            {/* o medidor de equilíbrio (em pixel): para onde a torre pende */}
+            <div className="pointer-events-none absolute flex items-center gap-[1cqh] rounded bg-black/70 px-[1cqh] py-[0.6cqh]" style={{ left: 'calc(50cqw - 22cqh)', bottom: '1cqh', width: '44cqh' }}>
+              <Icone nome="balanca" className="w-[5cqh] min-w-4 shrink-0" />
+              <div className="relative flex h-[3cqh] min-h-2.5 flex-1">
+                {Array.from({ length: 10 }, (_, k) => (
+                  <span key={k} className="h-full flex-1" style={{ background: k === 0 || k === 9 ? '#a83030' : k === 1 || k === 8 ? '#a8783a' : '#3a6a3a' }} />
+                ))}
+                <span className="absolute top-[-40%] block h-[180%] w-[3px] -translate-x-1/2 bg-white" style={{ left: `${50 + Math.max(-1, Math.min(1, inclina)) * 50}%` }} />
               </div>
             </div>
-            {etapa === 'jogo' && subidos(j) === 0 && !j.caindo && (
-              <p className="pointer-events-none absolute inset-x-0 top-[26%] text-center font-pixel text-[9px] text-white [text-shadow:2px_2px_0_#000] sm:text-xs">{toque ? 'TOQUE PARA SOLTAR O CAIXOTE' : 'ESPAÇO (OU CLIQUE) PARA SOLTAR'}</p>
-            )}
+            {fimJogo && <VitoriaTreino titulo="A JANELA!" onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
-              <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/85 p-3 text-center">
-                <p className="font-pixel text-sm text-[#ffb84a]">A TORRE DESABOU</p>
-                <p className="max-w-sm text-sm text-white/80">Dica: solte com o Octavius bem no meio, olhe o medidor embaixo (se pender, solte do outro lado) e não solte com a luz do guarda na porta.</p>
-                <button
-                  type="button"
-                  autoFocus
-                  onClick={() => {
-                    const n = novoJogo();
-                    jogoRef.current = n;
-                    setJogo(n);
-                    setEtapa('jogo');
-                  }}
-                  className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px] text-accent"
-                >
-                  TENTAR DE NOVO
-                </button>
-              </div>
+              <DerrotaTreino
+                titulo="A TORRE DESABOU"
+                linha="NO QUEBRADO, SOLTE NA METADE INTEIRA."
+                desenho={
+                  <div className="flex items-end gap-1" style={{ height: '30cqh' }}>
+                    <div className="flex h-full flex-col justify-end">
+                      <div className="mx-auto" style={{ width: '13cqh', height: '8.5cqh', marginLeft: '-2cqh' }}>
+                        <CaixotePx c={{ tipo: 'normal', w: 1, quebra: 0 }} />
+                      </div>
+                      <div style={{ width: '14.3cqh', height: '8.5cqh' }}>
+                        <CaixotePx c={{ tipo: 'quebrado', w: 1.1, quebra: 1 }} />
+                      </div>
+                    </div>
+                    <Icone nome="check" className="mb-[4cqh] w-[6cqh] min-w-5" />
+                  </div>
+                }
+                onDeNovo={() => {
+                  const nj = novoJogo();
+                  jogoRef.current = nj;
+                  setJogo(nj);
+                  setEtapa('jogo');
+                }}
+              />
             )}
           </div>
         )}
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço (ou clique) solta o caixote</p>}
     </div>
   );
+}
+
+function apoioMeio(c: Caixote) {
+  const [a, b] = apoio(c);
+  return (a + b) / 2;
 }
