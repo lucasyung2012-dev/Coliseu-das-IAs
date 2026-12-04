@@ -393,7 +393,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
   const jogando = etapa === 'jogo';
   const venceu = etapa === 'venceu';
   const u = j.pessoas[ultimo(j)]!;
-  const sol = { x: 18, y: 34 };
+  const sol = { x: 44, y: 40 }; // fora do canto do MENU
   const corrente = new Set(j.corrente);
   const recente = (tipo: string, s: number) => j.avisos.some((a) => a.tipo === tipo && j.t - a.t < s);
   // a mãozinha só ensina o primeiro toque
