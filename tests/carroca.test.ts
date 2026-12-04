@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { faixaDaCarroca, faseSegurar, MENINO, novoJogo, passo, puxao, FAIXAS, SEGURAR_FASE2, SEGURAR_FASE3, todosObstaculos, trancoAvisando, type Entrada, type Jogo } from '@/game/historia/minigames/carroca';
+import { faixaDaCarroca, faseSegurar, MENINO, semChance, novoJogo, passo, puxao, FAIXAS, SEGURAR_FASE2, SEGURAR_FASE3, todosObstaculos, trancoAvisando, type Entrada, type Jogo } from '@/game/historia/minigames/carroca';
 
 const DT = 1 / 30;
 const SEMENTES = [1, 2, 3, 7, 42, 99, 1234, 98765];
@@ -207,6 +207,25 @@ describe('A carroça desgovernada', () => {
       const j = jogar(s, atento);
       expect(j.t, `semente ${s}`).toBeGreaterThan(35);
       expect(j.t, `semente ${s}`).toBeLessThan(90);
+    }
+  });
+  it('quando já não dá para alcançar (nem frear a tempo), acaba logo, sem espera à toa', () => {
+    let j = novoJogo(3);
+    for (let k = 0; k < 30 * 60 && !j.fim; k++) j = passo(j, { lado: 0, trocar: 0, forca: false }, DT);
+    expect(j.fim).toBe('menino');
+    expect(j.carrocaY).toBeLessThan(MENINO - 60);
+    // e quem joga bem nunca é cortado antes da hora
+    for (const s of SEMENTES) {
+      let a = novoJogo(s);
+      let ultima = -1;
+      let cortou = false;
+      for (let k = 0; k < 30 * 120 && !a.fim; k++) {
+        const d = a.parte === 'correr' && a.t - ultima > 0.2 ? correrBem(a) : 0;
+        if (d) ultima = a.t;
+        if (semChance(a)) cortou = true;
+        a = passo(a, a.parte === 'correr' ? { lado: 0, trocar: d, forca: false } : atento(a, k), DT);
+      }
+      expect(cortou, `semente ${s}`).toBe(false);
     }
   });
   it('parado no começo, a carroça foge até o menino', () => {

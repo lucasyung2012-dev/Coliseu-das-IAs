@@ -394,7 +394,7 @@ function Rua({ j, folga, topo, m }: { j: Jogo; folga: string; topo: number; m: n
       )}
       {/* a carroça lá na frente, fora da vista: uma setinha embaixo da faixa do título */}
       {tela(j.carrocaY) < topo + 14 && (
-        <span className="pointer-events-none absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 bg-black/45 p-1" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%` }} aria-label="A carroça está lá na frente">
+        <span className="pointer-events-none absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 p-1 opacity-80" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%` }} aria-label="A carroça está lá na frente">
           <Icone nome="cima" className="piscar w-full" />
         </span>
       )}
@@ -499,6 +499,7 @@ function Parelha({ j, empina, desce }: { j: Jogo; empina: number; desce: boolean
 /** De lado: o Cassius cravando os pés na frente dos cavalos. */
 function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; forca: boolean; folga: string; chao: number; largura: number; ganhou?: boolean }) {
   const falta = Math.max(0, MENINO - j.carrocaY);
+  const longe = Math.min(1, falta / Math.max(1, MENINO - j.yPegou));
   const p = puxao(j, j.t - j.tSegurar);
   const arrastado = j.avisos.some((a) => a.tipo === 'arrastado' && j.t - a.t < 1);
   const tr = trancoAvisando(j);
@@ -517,7 +518,8 @@ function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; 
       <div className="absolute inset-x-0 h-[3px] bg-[#4a3a2a]" style={{ bottom: `${chao}%` }} />
       {/* o menino (chega mais perto conforme a carroça anda) e quantos metros faltam: na faixa entre o Cassius e a borda */}
       <div className="absolute right-[2%]" style={{ left: `calc(${folga} + ${largura}% + 1%)`, bottom: `${chao}%` }}>
-        <div className="absolute bottom-0 w-[22%] min-w-[2rem] max-w-[5rem]" style={{ left: `${Math.round(Math.min(1, falta / Math.max(1, MENINO - j.yPegou)) * 76)}%` }}>
+        {/* longe, ele fica lá no fundo da rua (pequeno, na beira); perto, grande, quase no pé do Cassius */}
+        <div className="absolute bottom-0" style={{ left: `${Math.round(longe * 88)}%`, width: `clamp(1.3rem, ${Math.round(22 - longe * 10)}%, 5rem)` }}>
           <div className={ganhou ? 'pulos-vitoria' : falta < 25 ? 'tremer-forte' : ''}>
             <Menino className="w-full" />
           </div>
@@ -531,12 +533,13 @@ function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; 
         <div className={`relative w-[18%] shrink-0 ${arrastado ? 'tremer-forte' : ''}`}>
           {/* em cima da cabeça: o equilíbrio e o fôlego (somem quando a carroça para) */}
           <div className={`absolute bottom-[124%] left-1/2 w-[300%] -translate-x-1/2 ${ganhou ? 'hidden' : ''}`}>
+            {/* aguentou o tranco: FIRME! em cima do equilíbrio (fora do capacete) */}
+            {aguentou && <span className="pointer-events-none absolute bottom-[calc(100%+4px)] left-1/2 z-10 -translate-x-1/2 bg-black/75 px-2 py-0.5 font-pixel text-[10px] text-[#4ad46a] lg:text-base">FIRME!</span>}
             <Equilibrio eq={j.equilibrio} puxa={p} arrastado={arrastado} tranco={tr ? tr.lado : 0} />
             <div className="mx-auto mt-[5%] w-[40%]">
               <Folego folego={j.folego} forca={forca} />
             </div>
           </div>
-          {aguentou && <span className="pointer-events-none absolute -top-[4%] left-1/2 -translate-x-1/2 font-pixel text-[10px] text-[#4ad46a] lg:text-base">FIRME!</span>}
           <div style={{ transform: `rotate(${inclina}deg)`, transformOrigin: '50% 100%' }}>
             <Retrato quem="cassius" espelhar />
           </div>
@@ -794,18 +797,18 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{segurando ? 'SEGURE A CARROÇA!' : 'ALCANCE A CARROÇA!'}</p>
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-[14px]">{segurando ? 'SEGURE A CARROÇA!' : 'ALCANCE A CARROÇA!'}</p>
           {segurando && (
             <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Fase ${faseSegurar(jogo.t - jogo.tSegurar)} de 3`}>
               {[1, 2, 3].map((k) => (
                 <span key={k} className={k <= faseSegurar(jogo.t - jogo.tSegurar) ? '' : 'opacity-25 grayscale'}>
-                  <Icone nome="cavalo" className="inline-block w-3.5 align-middle" />
+                  <Icone nome="cavalo" className="inline-block w-3.5 align-middle lg:w-5" />
                 </span>
               ))}
             </span>
           )}
-          <span className="inline-flex shrink-0 items-center gap-1 font-pixel text-[9px] text-[#ffb0a0]" aria-label="Quanto falta até o menino">
-            <span className="inline-block w-3">
+          <span className="inline-flex shrink-0 items-center gap-1 font-pixel text-[9px] text-[#ffb0a0] lg:text-[14px]" aria-label="Quanto falta até o menino">
+            <span className="inline-block w-3 lg:w-[18px]">
               <Menino className="w-full" />
             </span>
             {Math.max(0, Math.ceil(MENINO - jogo.carrocaY))} m

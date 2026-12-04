@@ -468,13 +468,13 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-pixel text-[9px] text-[#9fd0ff] sm:text-[10px]">
+          <p className="font-pixel text-[9px] text-[#9fd0ff] sm:text-[10px] lg:text-[14px]">
             ONDA {Math.min(jogo.proxOnda + 1, jogo.ondas.length)}/{jogo.ondas.length}
           </p>
           <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`Casco: ${jogo.casco} de ${CASCO}`}>
             {Array.from({ length: CASCO }, (_, k) => (
               <span key={k} className={k < jogo.casco ? '' : 'opacity-25'}>
-                <Icone nome="barco" className="inline-block w-3.5 align-middle" />
+                <Icone nome="barco" className="inline-block w-3.5 align-middle lg:w-5" />
               </span>
             ))}
           </span>
@@ -514,7 +514,8 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               style={{
                 bottom: `${navioBase}%`,
                 height: `${navioAlt}%`,
-                transform: `rotate(${Math.round(incl * 6)}deg)`,
+                // o balanço em 3 poses fixas (como quadros de um sprite), não um giro contínuo que borra os pixels
+                transform: `rotate(${incl > 0.25 ? 3 : incl < -0.25 ? -3 : 0}deg)`,
                 transformOrigin: '50% 100%',
               }}
             >
@@ -628,7 +629,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 titulo="O CASCO RACHOU!"
                 cor="#7ac8ff"
                 desenho={<DicaDesenhada barris={barrisCulpa} />}
-                linha={barrisCulpa ? 'O convés pisca: pule quando o barril estiver chegando em você.' : 'Amarre as cordas que piscam antes da onda.'}
+                linha={barrisCulpa ? 'Pule quando o barril chegar em você.' : 'Amarre as cordas que piscam antes da onda.'}
                 onDeNovo={() => {
                   const n = novoJogo();
                   jogoRef.current = n;

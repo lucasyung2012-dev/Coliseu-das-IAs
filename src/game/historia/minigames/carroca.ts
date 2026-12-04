@@ -102,7 +102,7 @@ export const todosObstaculos = (j: Pick<Jogo, 'rua' | 'caidos'>) => (j.caidos.le
 // ---- parte 2: segurar ----
 export const FREIO = 0.58; // m/s² com força e equilíbrio
 export const RETOMA = 0.3; // m/s² que os cavalos ganham quando você solta a força
-export const ACELERA_ARRASTO = 1.6;
+export const ACELERA_ARRASTO = 1.2;
 export const FOLEGO_GASTO = 0.25; // por segundo segurando força
 export const FOLEGO_VOLTA = 0.5;
 /** As fases de segurar (segundos depois de agarrar): 1) só o puxão; 2) empinam; 3) mais forte. */
@@ -123,7 +123,7 @@ export const DEPOIS_TRANCO = 0.9;
 /** quão rápido o ponteiro anda (puxão e inclinação) */
 export const GANHO = 0.75;
 /** quanto o ponteiro foge do meio sozinho */
-export const INSTAVEL = 0.2;
+export const INSTAVEL = 0.14;
 
 /** O puxão dos cavalos (-1 esquerda .. 1 direita), muda com o tempo (s = segundos segurando). */
 export function puxao(j: Pick<Jogo, 'rua'>, s: number): number {
@@ -229,7 +229,9 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       j.tropecaAte = j.t + TROPECO;
       avisar('bateu');
     }
-    if (j.carrocaY >= MENINO) {
+    // a carroça chegou no menino, ou já não dá mais para alcançá-la (nem correndo sem tropeçar):
+    // acaba logo, sem deixar o jogador correndo à toa
+    if (j.carrocaY >= MENINO || semChance(j)) {
       j.fim = 'menino';
       avisar('menino');
       return j;
@@ -292,9 +294,17 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j.vel <= 0) {
     j.fim = 'parou';
     avisar('parou');
-  } else if (j.carrocaY >= MENINO) {
+  } else if (j.carrocaY >= MENINO || semChance(j)) {
     j.fim = 'menino';
     avisar('menino');
   }
   return j;
+}
+
+/** Já não dá mais (nem no melhor caso): correndo, a distância não fecha antes do menino; segurando,
+ * nem freando o tempo todo a carroça para antes dele. */
+export function semChance(j: Jogo): boolean {
+  const falta = MENINO - j.carrocaY;
+  if (j.parte === 'correr') return (j.carrocaY - j.y - PEGAR) / (VEL_CORRER - VEL_CARROCA) > falta / VEL_CARROCA + 0.5;
+  return falta + 1 < (j.vel * j.vel) / (2 * FREIO);
 }

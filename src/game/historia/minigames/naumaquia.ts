@@ -153,7 +153,15 @@ export interface Jogo {
 }
 
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
-  return { t: 0, aneis: sortearAneis(semente), anel: -1, angulo: 90, barco: null, pulo: null, vidas: VIDAS, melhor: -1, imuneAte: 0, avisos: [], fim: null };
+  const aneis = sortearAneis(semente);
+  // o barco da bandeira do 1º anel já vem chegando (de 40 a 100 graus antes de você, a favor da
+  // correnteza): ninguém começa esperando meia volta do anel
+  const a0 = aneis[0]!;
+  const b = a0.barcos.find((x) => x.bandeira)!;
+  const antes = 40 + (Math.abs(Math.floor(semente)) % 61);
+  const giro = norm(90 - Math.sign(a0.vel) * antes - (b.a0 + b.tam / 2));
+  aneis[0] = { ...a0, barcos: a0.barcos.map((x) => ({ ...x, a0: norm(x.a0 + giro) })) };
+  return { t: 0, aneis, anel: -1, angulo: 90, barco: null, pulo: null, vidas: VIDAS, melhor: -1, imuneAte: 0, avisos: [], fim: null };
 }
 
 export const raioDoAnel = (j: Jogo, k: number) => (k < 0 ? RAIO_BEIRA : k >= j.aneis.length ? RAIO_CENTRO : j.aneis[k]!.raio);

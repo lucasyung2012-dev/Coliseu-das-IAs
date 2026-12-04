@@ -5,6 +5,7 @@ import {
   estadoDoBarco,
   marcaAcesa,
   naPrancha,
+  norm,
   novoJogo,
   N_ANEIS,
   podeEntrar,
@@ -194,11 +195,24 @@ describe('os anéis da naumaquia', () => {
     expect(ganhou).toBeLessThanOrEqual(1);
   });
 
-  test('é uma travessia longa: nem o atento chega em menos de 15 s, e o jogador de verdade leva quase um minuto', () => {
+  test('é uma travessia longa: nem o atento chega em menos de 10 s, e o jogador de verdade leva quase um minuto', () => {
+    // (o barco da bandeira do 1º anel já vem chegando: o atento não espera meia volta no começo)
     const ts = SEMENTES.map((s) => jogar(s, atento)).filter((j) => j.fim === 'chegou').map((j) => j.t);
-    expect(Math.min(...ts)).toBeGreaterThan(15);
+    expect(Math.min(...ts)).toBeGreaterThan(10);
     const hs = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((s) => humano(s)).filter((j) => j.fim === 'chegou').map((j) => j.t).sort((a, b) => a - b);
     expect(hs[Math.floor(hs.length / 2)]!).toBeGreaterThan(30);
+  });
+
+  test('o barco da bandeira do 1º anel já vem chegando: ninguém espera meia volta no começo', () => {
+    for (let s = 1; s <= 30; s++) {
+      const j = novoJogo(s * 101);
+      const a = j.aneis[0]!;
+      const b = a.barcos.find((x) => x.bandeira)!;
+      // quantos graus faltam para o meio do barco chegar em você (a 90), andando a favor do anel
+      const falta = norm((90 - (b.a0 + b.tam / 2)) * Math.sign(a.vel));
+      expect(falta).toBeGreaterThanOrEqual(39);
+      expect(falta).toBeLessThanOrEqual(101);
+    }
   });
 
   test('sem pisar no barco da bandeira, não dá para pular para o próximo anel', () => {

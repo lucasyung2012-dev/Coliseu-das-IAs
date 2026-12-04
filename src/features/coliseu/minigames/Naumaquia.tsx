@@ -307,7 +307,7 @@ function Marca({ acesa }: { acesa: boolean }) {
 /** A bandeira do placar: cheia (tomada) ou só o contorno (ainda não). */
 function BandeiraPlacar({ cheia }: { cheia: boolean }) {
   return (
-    <svg viewBox="0 0 8 10" className="inline-block w-3.5 align-middle" shapeRendering="crispEdges" aria-hidden>
+    <svg viewBox="0 0 8 10" className="inline-block w-3.5 align-middle lg:w-5" shapeRendering="crispEdges" aria-hidden>
       <rect x={0} y={0} width={2} height={10} fill={cheia ? '#3a220e' : '#8a7a64'} />
       {cheia ? (
         <>
@@ -630,7 +630,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
     <div className="flex flex-col gap-2">
       {emJogo && (
       <div className="flex items-center justify-between gap-3">
-        <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+        <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-[14px]">
           ANÉIS
           {/* as bandeiras tomadas: uma por anel (cada uma é um ponto de controle) */}
           <span className="inline-flex items-center gap-0.5" aria-label={`${jogo.melhor + 1} de ${N_ANEIS} bandeiras`}>
@@ -642,7 +642,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
         <span className="inline-flex shrink-0 items-center gap-0.5" aria-label={`${jogo.vidas} chances`}>
           {Array.from({ length: VIDAS }, (_, k) => (
             <span key={k} className={k < jogo.vidas ? '' : 'opacity-25'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              <Icone nome="coracao" className="inline-block w-3.5 align-middle lg:w-5" />
             </span>
           ))}
         </span>

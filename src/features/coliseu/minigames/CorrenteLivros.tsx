@@ -408,12 +408,12 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px]">
+        <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px] lg:text-[14px]">
           SALVOS {j.salvos.length}/{e.meta}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Livros dourados salvos: ${ourosSalvos(j)} de 3`}>
           {[0, 1, 2].map((k) => (
-            <span key={k} className={`inline-block h-4 w-3 ${k < ourosSalvos(j) ? '' : 'opacity-30 grayscale'}`}>
+            <span key={k} className={`inline-block h-4 w-3 lg:h-6 lg:w-[18px] ${k < ourosSalvos(j) ? '' : 'opacity-30 grayscale'}`}>
               <CapaLivro tipo="ouro" cor="" />
             </span>
           ))}
@@ -421,14 +421,14 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
         <span className="inline-flex items-center gap-0.5" aria-label={`Fogo: fase ${faseAgora} de 3`}>
           {[1, 2, 3].map((k) => (
             <span key={k} className={k <= faseAgora ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="fogo" className="inline-block w-3 align-middle" />
+              <Icone nome="fogo" className="inline-block w-3 align-middle lg:w-5" />
             </span>
           ))}
         </span>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de 3`}>
           {[0, 1, 2].map((k) => (
             <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              <Icone nome="coracao" className="inline-block w-3.5 align-middle lg:w-5" />
             </span>
           ))}
         </span>
@@ -472,7 +472,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
               <span className="absolute right-[18%] top-0 block h-full w-[8%] bg-[#3a2416]" />
             </div>
             {/* a Lívia nos degraus, com metade do corpo para fora do alçapão, recebendo os livros */}
-            <div className="absolute -translate-x-1/2" style={{ left: `${ALCAPAO_X + 2}%`, bottom: `${CHAO - 11}%`, width: 'min(5.5cqw, 11cqh)' }} aria-hidden>
+            <div className="absolute -translate-x-1/2" style={{ left: `${ALCAPAO_X + 4.5}%`, bottom: `${CHAO - 11}%`, width: 'min(5.5cqw, 11cqh)' }} aria-hidden>
               <div className={etapa === 'ganhou' ? 'pulos-vitoria' : ''}>
                 <Retrato quem="livia" espelhar />
               </div>

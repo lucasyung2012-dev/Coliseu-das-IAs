@@ -381,8 +381,12 @@ export const inicio = (estante: Estante): Jogo => ({
 
 /** Uma estante nova. Só vale se o atento e duas pessoas ganham, e perdem as regras fixas e quem não olha a brasa. */
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
+  /** se nenhuma estante passar em tudo (muito raro), fica a primeira que é justa (o atento e as duas pessoas ganham, pegar sempre o de cima perde) */
+  let reserva: Estante | null = null;
+  const pessoasGanham = (e: Estante) => [1, 2].every((h) => jogarAte(inicio(e), humano(semente + h, 0.6, 0.25, 0.1)).fim === 'ganhou');
   for (let k = 0; k < 400; k++) {
     const e = montar(semente + k * 7919);
+    if (!reserva && jogarAte(inicio(e), atento).fim === 'ganhou' && jogarAte(inicio(e), deBaixo).fim === 'perdeu' && pessoasGanham(e)) reserva = e;
     const ok =
       jogarAte(inicio(e), atento).fim === 'ganhou' &&
       jogarAte(inicio(e), deBaixo).fim === 'perdeu' &&
@@ -391,8 +395,8 @@ export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
       jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu' &&
       jogarAte(inicio(e), ourosDepoisQueimaSemBrasa).fim === 'perdeu' &&
       jogarAte(inicio(e), soTremendo).fim === 'perdeu' &&
-      [1, 2].every((h) => jogarAte(inicio(e), humano(semente + h, 0.6, 0.25, 0.1)).fim === 'ganhou');
+      pessoasGanham(e);
     if (ok) return inicio(e);
   }
-  return inicio(montar(semente));
+  return inicio(reserva ?? montar(semente));
 }

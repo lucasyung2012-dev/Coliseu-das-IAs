@@ -29,7 +29,7 @@ export const CASCO = 8;
 export const NO_DURA = 5.5;
 /** os últimos segundos do nó: a corda desfia (o aviso) */
 export const DESFIA = 1.6;
-export const CAIDO = 1.1;
+export const CAIDO = 0.6;
 export const BARRIL_VEL = 17;
 /** quanto antes a amurada avisa de onde vem o barril */
 export const BARRIL_AVISO = 1.2; // segundos no chão depois do barril

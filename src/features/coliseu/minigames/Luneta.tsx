@@ -234,7 +234,9 @@ function desenhar(g: CanvasRenderingContext2D, W: number, H: number, lx: number,
     const bx = Math.round(perto.x) + ox;
     const by = Math.round(perto.y) + oy;
     const m = 15;
-    g.fillStyle = j.foco?.id === perto.id ? '#ffe08a' : '#6a6040';
+    // cantoneira acesa = focando; parda = dá para focar; quase apagada = grupo de outra constelação (ou já visto)
+    const focavel = perto.de === j.achados && !j.falsasVistas.includes(perto.id);
+    g.fillStyle = j.foco?.id === perto.id ? '#ffe08a' : focavel ? '#8a7c48' : '#2e2c40';
     for (const [sx, sy] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) {
       g.fillRect(bx + sx * m - (sx > 0 ? 3 : 0), by + sy * m, 4, 1);
       g.fillRect(bx + sx * m, by + sy * m - (sy > 0 ? 3 : 0), 1, 4);
@@ -588,7 +590,8 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
   // o ensino (sem texto): a mão puxa o céu para o lado da constelação; quando um grupo entra na lente, a mão fica parada
   const grupoNaLente = jogo.ceu.grupos.some((g) => g.de === jogo.achados && Math.hypot(g.x - jogo.cx, g.y - jogo.cy) < 9);
   const ensinarArrasto = etapa === 'jogo' && jogo.achados === 0 && !grupoNaLente && (jogo.t < 14 || mostrandoDica) && (jogo.t < 4 || Math.hypot(jogo.cx - 160, jogo.cy - 80) < 30);
-  const ensinarSegurar = etapa === 'jogo' && jogo.achados === 0 && grupoNaLente && !jogo.falsasVistas.length;
+  // (a mão de "segure parado" some quando o foco já está enchendo: não fica tapando a lente)
+  const ensinarSegurar = etapa === 'jogo' && jogo.achados === 0 && grupoNaLente && !jogo.falsasVistas.length && (jogo.foco?.prog ?? 0) < 0.3;
   const longe = distanciaDoAlvo(jogo) > 14;
 
   // desenha o quadro no canvas
@@ -691,7 +694,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
                 <div className={mostrandoDica || achouAgora ? 'pulos-vitoria' : 'respirar'}>
                   <Retrato quem="lumen" />
                 </div>
-                <span className="font-pixel text-[9px] text-[#9fe8ff]">DICA{!toque && ' (L)'}</span>
+                <span className="font-pixel text-[9px] text-[#9fe8ff] lg:text-xs">DICA{!toque && ' (L)'}</span>
               </button>
             </div>
             {/* a dica da Lumen, sem texto: ela voa até a borda da lente, do lado do canto do céu da vez
@@ -751,7 +754,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
             {recado && etapa === 'jogo' && (
               <p
                 style={{ left: lx * P, top: (ly - LENTE + 7) * P }}
-                className={`pointer-events-none absolute z-[7] -translate-x-1/2 whitespace-nowrap px-2 py-1 font-pixel text-[9px] sm:text-[10px] ${recado.cor} ${recado.fundo}`}
+                className={`pointer-events-none absolute z-[7] -translate-x-1/2 whitespace-nowrap px-2 py-1 font-pixel text-[9px] sm:text-[10px] lg:text-sm ${recado.cor} ${recado.fundo}`}
               >
                 {recado.txt}
               </p>

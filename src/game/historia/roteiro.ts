@@ -558,7 +558,7 @@ const CAP1_CASSIUS: Capitulo = {
       desafio: 'esconder-livros',
       antes: [
         { quem: 'livia', texto: 'As faíscas estão chegando nas estantes do salão!', emocao: 'medo', jeito: 'grito' },
-        { quem: 'cassius', texto: 'Toque num livro e eu subo a escada com ele até o alçapão. Os três dourados não podem queimar!' },
+        { quem: 'cassius', texto: 'Toque num livro: eu subo a escada, pego e desço com ele até o alçapão. Os três dourados não podem queimar!' },
         { quem: 'cassius', texto: 'O fogo não desce igual: salve antes o que ele vai pegar primeiro. Ponto piscando é brasa: pegue outro livro.' },
       ],
     },
