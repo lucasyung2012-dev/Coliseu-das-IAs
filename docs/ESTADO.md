@@ -9,6 +9,7 @@ Leia este arquivo primeiro em qualquer conversa nova sobre o Coliseu das IAs.
 - manhã: [MANHA-29-11.md](MANHA-29-11.md), com a forja (árvore, peças raras, emblemas, peça do chefão no ombro), as peças caindo na luta, o fundo que mexe na luta, a profundidade, os chefões sem golpe repetido, o Leão com a arena, as rondas que perseguem, o revezamento, a chave e o olho.
 
 ## Ideias guardadas (para fazer depois)
+- **Minigames a 10 (04/12/2026, quando o uso renovar):** rodada completa nos 20 que ficaram abaixo de 10 (avaliador que joga até ganhar e perder, corrigir, reavaliar). Notas da rodada barata: 9 = Carroça, Luneta, Naumaquia, Labirinto; 9,5 = Livros, Tempestade, Mesa, Sombras, Manivela, Bordada, Tribuna, Espetos, Martelo, Memória, Corrida, Torre, Túnel, Mapa do Céu, Meio da Muralha, Farol. Decidir com o Lucas: vigia do Farol procurar na escada coberta; Fuga diz "noite" com fundo de dia.
 - **Para conversar quando os minigames acabarem (pedido do Lucas, 03/12/2026), no chat, sem documento:**
   1. Primeiro, terminar e melhorar tudo da Parte 1: minigames, história, mapa, Roma, como flui, animações, detalhes, personagens, nomes, profundidade, tamanho.
   2. Depois, definir os FINAIS. Eles foram pensados antes da divisão em partes; ver como ficam (hoje só a Parte 1 tem final).
