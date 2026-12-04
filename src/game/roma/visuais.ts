@@ -62,6 +62,15 @@ export const VISUAIS: Record<string, Visual> = {
   lucina: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#e0a878', corCabelo: '#a8603a', corRoupa: '#c8784a', corDetalhe: '#f8e080', corCoisa: '#3a2a1a' },
   mirao: { corpo: 'velho', cabelo: 'chapeu', rosto: 'barba', roupa: 'avental', carrega: 'pincel', pele: '#a86a40', corCabelo: '#c84a3a', corRoupa: '#e8dcc0', corDetalhe: '#c84a3a', corCoisa: '#3a6ab4' },
   cornelio: { corpo: 'velho', cabelo: 'careca', rosto: 'barba-branca', roupa: 'toga', carrega: 'bolsa', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#ece8dc', corDetalhe: '#7a2a5a', corCoisa: '#8a5a2a' },
+  // ---------------- o Campo de Marte
+  sabina: { corpo: 'mulher', cabelo: 'coque', rosto: 'oculos', roupa: 'estola', carrega: 'pergaminho', pele: '#d8a070', corCabelo: '#2a1a10', corRoupa: '#8a6a4a', corDetalhe: '#e8dcc4', corCoisa: '#e8dcc0' },
+  atalo: { corpo: 'magro', cabelo: 'careca', rosto: 'barba', roupa: 'avental', carrega: 'tesoura', pele: '#c88a5a', corCabelo: '#5a3a1a', corRoupa: '#c8b48c', corDetalhe: '#6a4a2a', corCoisa: '#8a8a92' },
+  nicandro: { corpo: 'velho', cabelo: 'comprido', rosto: 'barba-branca', roupa: 'manto', carrega: 'cajado', pele: '#e0a878', corCabelo: '#e8e8e0', corRoupa: '#6a6a7a', corDetalhe: '#c8c0a8', corCoisa: '#8a6a3a' },
+  cilon: { corpo: 'homem', cabelo: 'rabo', rosto: 'bigode', roupa: 'tunica-curta', carrega: 'lanca', pele: '#a86a40', corCabelo: '#3a2414', corRoupa: '#6a4a2a', corDetalhe: '#3a6a3a', corCoisa: '#8a6a3a' },
+  'tito-corredor': { corpo: 'crianca', cabelo: 'cacheado', rosto: 'liso', roupa: 'tunica-curta', carrega: 'nada', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#a42a2a', corDetalhe: '#f0e4cc' },
+  enia: { corpo: 'mulher', cabelo: 'lenco', rosto: 'cicatriz', roupa: 'avental', carrega: 'jarro', pele: '#f0c8a0', corCabelo: '#3a3a5a', corRoupa: '#3a3a4a', corDetalhe: '#d8d0c4', corCoisa: '#1a1a24' },
+  'marcia-banho': { corpo: 'gordo', cabelo: 'trancas', rosto: 'sardas', roupa: 'vestido', carrega: 'cesto', pele: '#e0a878', corCabelo: '#8a5a2a', corRoupa: '#3a7a9a', corDetalhe: '#f0ece0', corCoisa: '#e8e4d8' },
+  'aulo-obras': { corpo: 'gordo', cabelo: 'gorro', rosto: 'barba', roupa: 'remendada', carrega: 'martelo', pele: '#8a5030', corCabelo: '#c8a060', corRoupa: '#9a8a6a', corDetalhe: '#5a4a3a', corCoisa: '#6a6a72' },
   // ---------------- a Via Ápia
   eutropio: { corpo: 'magro', cabelo: 'capuz', rosto: 'barba', roupa: 'remendada', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#4a3a2a', corRoupa: '#5a4a3a', corDetalhe: '#3a2a1a', corCoisa: '#e8c860' },
   pomponia: { corpo: 'velha', cabelo: 'coque', rosto: 'liso', roupa: 'manto', carrega: 'flores', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#5a2a4a', corDetalhe: '#e8dcd0', corCoisa: '#e8e0f0' },

@@ -285,6 +285,25 @@ function apia(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
   if (ladrilho(ro, 'rua', x, y + 1) !== RUA.APIA) { r(c, X, Y + PX - 3, PX, 3, '#b8b09c'); r(c, X, Y + PX - 4, PX, 1, '#2a2a30'); }
 }
 
+function saibro(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // O SAIBRO DO CAMPO DE MARTE: terra vermelha batida e fina, com marcas de sandália e de roda de carrinho
+  r(c, X, Y, PX, PX, '#b8674a');
+  for (let k = 0; k < 10; k++) r(c, X + Math.floor(sorte(x, y, k + 300) * 15), Y + Math.floor(sorte(x, y, k + 310) * 15), 1, 1, escolhe(['#a85a3e', '#c8785a', '#9a4e34'], sorte(x, y, k + 320)));
+  if (sorte(x, y, 330) < 0.12) { r(c, X + 4, Y + 5, 2, 3, '#9a4e34'); r(c, X + 9, Y + 9, 2, 3, '#9a4e34'); }
+  if (y % 4 === 1) r(c, X, Y + 11, PX, 1, '#a85e42');
+}
+
+function linhaHora(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
+  // AS LINHAS DO RELÓGIO DE SOL: a grama com a faixa de bronze cravada, e os números das horas em
+  // pedrinhas (a de cima corre de lado; a do meio desce do obelisco)
+  grama(c, X, Y, x, y);
+  const deLado = ladrilho(ro, 'rua', x - 1, y) === RUA.LINHA_HORA || ladrilho(ro, 'rua', x + 1, y) === RUA.LINHA_HORA;
+  if (deLado) r(c, X, Y + 6, PX, 4, '#c8a040');
+  else r(c, X + 6, Y, 4, PX, '#c8a040');
+  r(c, deLado ? X : X + 6, deLado ? Y + 6 : Y, deLado ? PX : 1, deLado ? 1 : PX, '#e8c860');
+  if (deLado && x % 3 === 0) r(c, X + 6, Y + 2, 4, 2, '#f0ece0');
+}
+
 function cascalho(c: Ctx, X: number, Y: number, x: number, y: number) {
   // O CASCALHO DO PALATINO: pedrinhas brancas e cinza bem miúdas, com o rastro de vassoura do jardineiro
   r(c, X, Y, PX, PX, '#dcd6c8');
@@ -522,7 +541,7 @@ function chaoEmVolta(ro: Roma, x: number, y: number): number {
   const conta = new Map<number, number>();
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]] as const) {
     const t = ladrilho(ro, 'rua', x + dx, y + dy);
-    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO || t === RUA.CASCALHO || t === RUA.MOSAICO || t === RUA.ARQUIBANCADA || t === RUA.PISTA || t === RUA.CALCADA || t === RUA.APIA) conta.set(t, (conta.get(t) ?? 0) + 1);
+    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO || t === RUA.CASCALHO || t === RUA.MOSAICO || t === RUA.ARQUIBANCADA || t === RUA.PISTA || t === RUA.CALCADA || t === RUA.APIA || t === RUA.SAIBRO) conta.set(t, (conta.get(t) ?? 0) + 1);
   }
   let melhor: number = RUA.PEDRA;
   let n = 0;
@@ -602,6 +621,11 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
     case RUA.APIA:
       apia(c, X, Y, x, y, ro);
       return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.SAIBRO:
+      saibro(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.LINHA_HORA:
+      return linhaHora(c, X, Y, x, y, ro);
     case RUA.ESCADARIA:
       return escadaria(c, X, Y, y);
     case RUA.MURETA:
@@ -1826,6 +1850,118 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
     r(c, X + 12, Y + 3, 3, 2, '#f0ece0'); // o cartão
     r(c, X + 1, Y + 12, 2, 4, '#3a2010'); r(c, X + 13, Y + 12, 2, 4, '#3a2010');
   },
+  // ---- os copistas
+  'mesa-copiar': (c, X, Y) => {
+    r(c, X, Y + 4, PX, 8, '#7a5030'); r(c, X, Y + 4, PX, 2, '#9a7048');
+    r(c, X + 2, Y + 5, 6, 5, '#f0e8d0'); r(c, X + 9, Y + 5, 5, 5, '#e8dcc0'); // o original e a cópia
+    for (let k = 0; k < 3; k++) { r(c, X + 3, Y + 6 + k, 4, 1, '#4a3a2a'); r(c, X + 10, Y + 6 + k, 3, 1, '#4a3a2a'); }
+    r(c, X + 1, Y + 12, 2, 4, '#3a2010'); r(c, X + 13, Y + 12, 2, 4, '#3a2010');
+  },
+  'potes-tinta-preta': (c, X, Y) => {
+    for (let k = 0; k < 4; k++) { r(c, X + 1 + k * 4, Y + 8 + (k % 2), 3, 5, '#5a4a3a'); r(c, X + 1 + k * 4, Y + 8 + (k % 2), 3, 1, '#1a1a24'); }
+    r(c, X + 6, Y + 2, 1, 7, '#f0e8d8'); // a pena dentro de um
+  },
+  'rolos-copiados': (c, X, Y) => {
+    for (let k = 0; k < 5; k++) { r(c, X + 1 + (k % 3) * 5, Y + 8 - Math.floor(k / 3) * 4, 4, 4, '#e8dcc0'); r(c, X + 2 + (k % 3) * 5, Y + 9 - Math.floor(k / 3) * 4, 2, 2, '#a42a2a'); }
+  },
+  // ---- a Biblioteca
+  'estante-queimada': (c, X, Y) => {
+    r(c, X, Y, PX, 15, '#2a1e18');
+    for (let f = 0; f < 3; f++) { r(c, X, Y + 4 + f * 5, PX, 1, '#1a1410'); r(c, X + 2 + f * 3, Y + 1 + f * 5, 4, 3, '#3a2a20'); }
+    r(c, X + 10, Y + 6, 3, 3, '#4a3a2a'); // um livro que sobrou, chamuscado
+    r(c, X + 2, Y + 13, 12, 2, '#5a5a5a'); // a cinza
+  },
+  'estante-nova': (c, X, Y) => {
+    r(c, X, Y, PX, 15, '#a8743a');
+    for (let f = 0; f < 3; f++) {
+      r(c, X, Y + 4 + f * 5, PX, 1, '#6a4424');
+      for (let k = 0; k < 4; k++) if (sorte(X + k, f, 360) < 0.6 - f * 0.15) r(c, X + 1 + k * 4, Y + 1 + f * 5, 3, 3, escolhe(['#e8dcc0', '#a42a2a', '#3a5a8a', '#c8a040'], sorte(X, k + f, 361)));
+    }
+  },
+  'escada-biblioteca': (c, X, Y) => {
+    r(c, X + 3, Y - 6, 2, 21, '#8a5a2a'); r(c, X + 11, Y - 6, 2, 21, '#8a5a2a');
+    for (let k = 0; k < 6; k++) r(c, X + 3, Y - 4 + k * 3, 10, 1, '#a8743a');
+  },
+  'mesa-leitura': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 7, '#8a5a2a'); r(c, X, Y + 5, PX, 2, '#a8743a');
+    r(c, X + 3, Y + 3, 10, 4, '#f0e8d0'); r(c, X + 7, Y + 3, 2, 4, '#c8b890');
+    r(c, X + 13, Y + 2, 2, 3, '#f8d060'); // a lamparina
+    r(c, X + 1, Y + 12, 2, 4, '#3a2010'); r(c, X + 13, Y + 12, 2, 4, '#3a2010');
+  },
+  andaime: (c, X, Y) => {
+    r(c, X + 1, Y - 10, 2, 25, '#6a4424'); r(c, X + 13, Y - 10, 2, 25, '#6a4424');
+    for (let k = 0; k < 4; k++) r(c, X, Y - 8 + k * 6, PX, 2, '#8a6a3a');
+    r(c, X + 5, Y + 11, 6, 4, '#c8bca4'); // um bloco de pedra esperando
+  },
+  'busto-poeta': (c, X, Y) => {
+    r(c, X + 3, Y + 6, 10, 10, '#d8d0c0');
+    r(c, X + 4, Y - 4, 8, 10, '#ece4d4');
+    r(c, X + 3, Y - 5, 10, 2, '#8aa060'); // a coroa de louro
+    r(c, X + 2, Y + 2, 2, 4, '#3a3a3a'); // a marca de fumaça no ombro
+  },
+  // ---- o pergaminheiro
+  'peles-esticadas': (c, X, Y) => {
+    r(c, X + 1, Y, 14, 2, '#6a4424'); r(c, X + 1, Y, 2, 15, '#6a4424'); r(c, X + 13, Y, 2, 15, '#6a4424');
+    r(c, X + 3, Y + 2, 10, 11, '#e8d8b0');
+    r(c, X + 5, Y + 5, 6, 1, '#c8b890');
+  },
+  'mesa-raspar': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 7, '#6a4424'); r(c, X, Y + 5, PX, 2, '#8a6a3a');
+    r(c, X + 2, Y + 3, 9, 4, '#e8d8b0'); r(c, X + 4, Y + 4, 4, 1, '#a89878'); // a palavra antiga aparecendo
+    r(c, X + 12, Y + 3, 3, 2, '#8a8a92'); // a faca de raspar
+    r(c, X + 1, Y + 12, 2, 4, '#3a2010'); r(c, X + 13, Y + 12, 2, 4, '#3a2010');
+  },
+  // ---- as termas de Agripa
+  'tanque-frio': (c, X, Y) => {
+    r(c, X - 1, Y + 3, PX + 2, 12, '#e4e0d4'); r(c, X, Y + 4, PX, 8, '#3a7a9a');
+    r(c, X + 2, Y + 6, 4, 1, '#7ab0d0'); r(c, X + 9, Y + 9, 5, 1, '#7ab0d0');
+  },
+  'banco-suor': (c, X, Y) => {
+    r(c, X, Y + 7, PX, 5, '#c8bca4'); r(c, X, Y + 7, PX, 1, '#e0d6c0');
+    r(c, X + 2, Y + 12, 3, 3, '#a89a84'); r(c, X + 11, Y + 12, 3, 3, '#a89a84');
+    for (let k = 0; k < 3; k++) r(c, X + 3 + k * 4, Y + 2 - k, 3, 3, `rgba(240,240,250,${0.45 - k * 0.1})`);
+  },
+  estrigil: (c, X, Y) => {
+    r(c, X + 4, Y + 8, 8, 6, '#d8ccb0');
+    r(c, X + 5, Y + 4, 2, 6, '#b8843a'); r(c, X + 5, Y + 3, 6, 2, '#b8843a'); r(c, X + 10, Y + 4, 2, 4, '#b8843a');
+    r(c, X + 2, Y + 12, 4, 3, '#c8a840'); // o frasco de óleo
+  },
+  // ---- o arqueiro
+  'arcos-parede': (c, X, Y) => {
+    r(c, X, Y, PX, 1, '#3a2a1a');
+    for (let k = 0; k < 3; k++) {
+      for (let y = 0; y < 12; y++) r(c, X + 2 + k * 5 + Math.round(Math.sin((y / 11) * Math.PI) * 2), Y + 1 + y, 1, 1, '#6a4424');
+      r(c, X + 2 + k * 5, Y + 1, 1, 12, '#e8e0c8');
+    }
+  },
+  aljavas: (c, X, Y) => {
+    for (let k = 0; k < 2; k++) {
+      r(c, X + 2 + k * 7, Y + 4, 5, 11, '#7a4a24');
+      for (let f = 0; f < 3; f++) r(c, X + 2 + k * 7 + f * 2, Y + 1, 1, 4, f % 2 ? '#e8e0c8' : '#a42a2a');
+    }
+  },
+  'mesa-flechas': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 7, '#7a5a34'); r(c, X, Y + 5, PX, 2, '#9a7a4a');
+    for (let k = 0; k < 4; k++) r(c, X + 2, Y + 3 + k, 12, 1, '#c8a868');
+    r(c, X + 12, Y + 2, 3, 3, '#e8e0c8'); // as penas
+    r(c, X + 1, Y + 12, 2, 4, '#3a2010'); r(c, X + 13, Y + 12, 2, 4, '#3a2010');
+  },
+  // ---- o tinteiro
+  'caldeirao-tinta': (c, X, Y) => {
+    r(c, X + 2, Y + 6, 12, 8, '#2a2a30'); r(c, X + 1, Y + 5, 14, 2, '#3a3a42');
+    r(c, X + 3, Y + 6, 10, 2, '#0e0e14');
+    r(c, X + 4, Y + 14, 8, 2, '#e8762a');
+    r(c, X + 6, Y + 1, 4, 4, 'rgba(60,60,70,0.45)');
+  },
+  'prateleira-tinteiros': (c, X, Y) => {
+    r(c, X, Y, PX, 15, '#5a4a3a');
+    for (let f = 0; f < 3; f++) { r(c, X, Y + 4 + f * 5, PX, 1, '#3a2a1a'); for (let k = 0; k < 4; k++) { r(c, X + 1 + k * 4, Y + 1 + f * 5, 3, 3, '#7a7a8a'); r(c, X + 2 + k * 4, Y + 1 + f * 5, 1, 1, '#1a1a24'); } }
+  },
+  'pilao-fuligem': (c, X, Y) => {
+    r(c, X + 3, Y + 8, 10, 7, '#6a6a72'); r(c, X + 4, Y + 8, 8, 2, '#1a1a24');
+    r(c, X + 9, Y + 1, 3, 9, '#6a4424');
+    r(c, X + 1, Y + 14, 14, 2, 'rgba(20,20,30,0.4)');
+  },
   'jarros-oleo': (c, X, Y) => {
     r(c, X + 1, Y + 6, 5, 8, '#c8a840'); r(c, X + 2, Y + 4, 3, 2, '#8a7a30');
     r(c, X + 7, Y + 8, 4, 6, '#b8a040'); r(c, X + 8, Y + 6, 2, 2, '#8a7a30');
@@ -2097,6 +2233,12 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'tumba-padeiro': { teto: 'terraco', parede: 'reboco', janela: 'redonda', porta: 'meia' },
   'casa-fossor': { teto: 'velha', parede: 'pedra', janela: 'pano', porta: 'tabuas' },
   'flores-mortos': { teto: 'listrada', parede: 'reboco', janela: 'grade', porta: 'cortina' },
+  // o Campo de Marte
+  copistas: { teto: 'velha', parede: 'faixa', janela: 'veneziana', porta: 'cortina' },
+  pergaminheiro: { teto: 'tabuas', parede: 'reboco', janela: 'tabuas', porta: 'arco' },
+  'termas-agripa': { teto: 'lajes', parede: 'faixa', janela: 'arco', porta: 'dupla' },
+  arqueiro: { teto: 'tabuas', parede: 'enxaimel', janela: 'veneziana', porta: 'tabuas' },
+  tinteiro: { teto: 'velha', parede: 'tijolo', janela: 'pano', porta: 'meia' },
 };
 const PADRAO: Estilo = { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'tabuas' };
 export const estiloDe = (p: Predio): Estilo => ESTILOS[p.jeito] ?? PADRAO;
@@ -2398,6 +2540,7 @@ export function pintarPredio(c: Ctx, p: Predio) {
   if (p.jeito === 'vesta') return pintarVesta(c, p, w, total);
   if (p.jeito === 'coliseu') return pintarColiseu(c, p, w, total);
   if (p.jeito === 'templo-apolo') return pintarApolo(c, p, w, total);
+  if (p.jeito === 'biblioteca') return pintarBiblioteca(c, p, w, total);
   const estilo = estiloDe(p);
   teto(c, p, w, fachadaY, estilo.teto);
   // a fachada (cada prédio com a sua) e a barra suja embaixo
@@ -2969,6 +3112,42 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, 6, fachadaY + 8, 6, 12, '#3a8a3a'); // a túnica verde de corrida secando
       r(c, 5, fachadaY + 8, 8, 2, '#3a8a3a');
       break;
+    case 'copistas':
+      // OS COPISTAS: a placa com a pena e o tinteiro, e rolos secando no varal da janela
+      r(c, portaX - 4, fachadaY - 9, 24, 7, '#e8dcc0');
+      r(c, portaX + 2, fachadaY - 8, 1, 5, '#2a2420'); r(c, portaX + 3, fachadaY - 9, 3, 2, '#f8f0e0');
+      r(c, portaX + 10, fachadaY - 6, 4, 3, '#2a2420');
+      r(c, 4, fachadaY + 3, w - 8, 1, '#5a3a2a');
+      for (let k = 0; k < 5; k++) { const rx = 6 + k * Math.floor((w - 14) / 4); if (Math.abs(rx - portaX - 6) < 12) continue; r(c, rx, fachadaY + 4, 3, 8, '#e8dcc0'); }
+      break;
+    case 'pergaminheiro':
+      // O PERGAMINHEIRO: as peles esticadas em armações de madeira, secando na frente
+      for (const fx of [4, w - 22]) {
+        r(c, fx, total - 26, 18, 2, '#6a4424'); r(c, fx, total - 26, 2, 22, '#6a4424'); r(c, fx + 16, total - 26, 2, 22, '#6a4424');
+        r(c, fx + 2, total - 24, 14, 14, '#e8d8b0');
+        for (let k = 0; k < 4; k++) r(c, fx + 2 + k * 4, total - 25, 1, 2, '#3a2a1a');
+      }
+      break;
+    case 'termas-agripa':
+      // AS TERMAS DE AGRIPA: o frontão baixo com AGRIPA, o vapor e as duas ânforas de óleo na porta
+      r(c, portaX - 12, fachadaY - 10, PX + 24, 8, '#ece8dc');
+      for (let k = 0; k < 6; k++) r(c, portaX - 8 + k * 6, fachadaY - 8, 4, 3, '#5a6a7a');
+      for (let k = 0; k < 4; k++) r(c, 10 + Math.round(Math.sin(k) * 3), fachadaY - 16 - k * 5, 6 - k, 4, `rgba(240,240,250,${0.5 - k * 0.1})`);
+      for (const ax of [portaX - 10, portaX + PX + 4]) { r(c, ax, total - 14, 6, 10, '#c8a840'); r(c, ax + 1, total - 16, 4, 2, '#8a7a30'); }
+      break;
+    case 'arqueiro':
+      // O ARQUEIRO: um arco grande pendurado na parede e o alvo pequeno pintado do lado da porta
+      for (let k = 0; k < 14; k++) r(c, 8 + Math.round(Math.sin((k / 13) * Math.PI) * 6), fachadaY + 4 + k, 2, 1, '#6a4424');
+      r(c, 9, fachadaY + 4, 1, 14, '#e8e0c8');
+      for (let k = 0; k < 3; k++) r(c, w - 18 + k * 2, fachadaY + 6 + k * 2, 12 - k * 4, 12 - k * 4, k % 2 ? '#f0ece0' : '#a42a2a');
+      break;
+    case 'tinteiro':
+      // O TINTEIRO: as manchas pretas na parede, o caldeirão fumando na porta e os potes de tinta na janela
+      for (let k = 0; k < 6; k++) r(c, Math.floor(sorte(k, 3, 340) * (w - 10)) + 2, fachadaY + 4 + Math.floor(sorte(k, 4, 341) * 14), 4, 3, 'rgba(20,20,30,0.45)');
+      r(c, w - 20, total - 12, 12, 8, '#2a2a30'); r(c, w - 19, total - 13, 10, 2, '#1a1a24');
+      for (let k = 0; k < 3; k++) r(c, w - 16 + k, total - 18 - k * 4, 4, 3, `rgba(60,60,70,${0.5 - k * 0.12})`);
+      for (let k = 0; k < 4; k++) r(c, 6 + k * 4, fachadaY + 12, 3, 4, '#1a1a24');
+      break;
     case 'columbario':
       // O COLUMBÁRIO: a fachada cheia de nichinhos com urnas (parece um pombal) e a placa dos nomes
       for (let y = fachadaY + 4; y < total - 12; y += 7)
@@ -3254,6 +3433,45 @@ function pintarBasilica(c: Ctx, p: Predio, w: number, total: number, fachadaY: n
   c.globalAlpha = 0.5;
   lados(c, w, total, p.parede);
   c.globalAlpha = 1;
+}
+
+function pintarBiblioteca(c: Ctx, p: Predio, w: number, total: number) {
+  // A BIBLIOTECA: o prédio largo de mármore, a cúpula azul enorme (com o buraco de luz no topo), seis
+  // colunas na frente e as marcas pretas do incêndio subindo pela parede. Na frente, a faixa REABRE.
+  const base = total - 2 * PX;
+  const cx = w / 2;
+  // a cúpula
+  const raio = w / 2 - 22;
+  for (let y = 0; y < raio; y++) {
+    const meia = Math.round(Math.sqrt(raio * raio - (raio - y) * (raio - y)));
+    r(c, cx - meia, 6 + y, meia * 2, 1, tom(p.telhado, (y % 6 === 0 ? -0.15 : 0) + 0.15 - y / raio * 0.3));
+  }
+  for (let k = -2; k <= 2; k++) r(c, Math.round(cx + k * raio * 0.38), 10, 1, raio - 4, tom(p.telhado, -0.25));
+  r(c, cx - 4, 4, 8, 4, '#1a1410'); // o buraco de luz
+  r(c, cx - raio - 4, 6 + raio, raio * 2 + 8, 4, '#d8cfbc');
+  // o corpo largo
+  r(c, 0, 10 + raio, w, base - 10 - raio, '#ece4d0');
+  r(c, 0, 10 + raio, w, 2, '#fbf6ec');
+  for (let k = 4; k < w; k += 10) r(c, k, 14 + raio, 6, 3, '#d4cab6');
+  // as marcas do fogo (preto subindo pela parede, das janelas de baixo)
+  for (let k = 0; k < 7; k++) {
+    const fx = 10 + Math.floor(sorte(k, 1, 350) * (w - 30));
+    for (let y = 0; y < 14; y++) r(c, fx + Math.round(Math.sin(y + k) * 2), base - 2 - y * 2, 8 - Math.floor(y / 3), 2, `rgba(30,24,20,${0.5 - y * 0.03})`);
+  }
+  r(c, 0, base - 2, w, 2, '#c8bea8');
+  r(c, 0, base, w, 2 * PX, '#2e2824');
+  const portaX = ((p.porta ?? p.x) - p.x) * PX;
+  r(c, portaX - 2, base + 4, PX + 4, 2 * PX - 8, '#140e0a');
+  r(c, portaX + 2, base + 10, PX - 4, 2 * PX - 16, 'rgba(255,220,150,0.25)');
+  colunata(c, 4, w - 4, base, total - 4, 6, '#f2ece0', portaX + 8);
+  // a faixa REABRE EM BREVE, amarrada nas colunas
+  r(c, 20, base + 6, w - 40, 6, '#e8dcc0');
+  for (let k = 0; k < 10; k++) r(c, 26 + k * Math.floor((w - 54) / 9), base + 8, 3, 2, '#a42a2a');
+  // o andaime do lado direito
+  for (let k = 0; k < 4; k++) r(c, w - 18, base - 14 - k * 10, 14, 2, '#8a6a3a');
+  r(c, w - 18, base - 46, 2, 46, '#6a4424'); r(c, w - 6, base - 46, 2, 46, '#6a4424');
+  for (let k = 0; k < 2; k++) r(c, 0, total - 4 + k * 2, w, 2, k ? '#cfc6b4' : '#e2dac8');
+  soleira(c, portaX, total);
 }
 
 function pintarApolo(c: Ctx, p: Predio, w: number, total: number) {
@@ -3626,6 +3844,10 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 3, h: 5, dx: 0, dy: -4 };
     case 'sarcofago':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'ara-paz':
+      return { w: 3, h: 3, dx: 0, dy: -2 };
+    case 'alvo':
+      return { w: 1, h: 2, dx: 0, dy: -1 };
   }
 }
 
@@ -4265,6 +4487,28 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       for (let k = 0; k < 4; k++) { r(c, 5 + k * 6, 14, 3, 7, '#b8aa90'); r(c, 5 + k * 6, 12, 3, 2, '#b8aa90'); }
       break;
     }
+    case 'ara-paz': {
+      // O ALTAR DA PAZ: o recinto de mármore branco, a procissão esculpida (gente pequena em fila) e as
+      // guirlandas de folhas em cima
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.25)');
+      r(c, 1, 8, W - 2, H - 11, '#f4f0e6');
+      r(c, 1, 8, W - 2, 3, '#fbf8f0');
+      for (let k = 0; k < 8; k++) { r(c, 4 + k * 5, 15, 3, 9, '#d8d0c0'); r(c, 4 + k * 5, 13, 3, 2, '#d8d0c0'); }
+      r(c, 36, 19, 2, 5, '#d8d0c0'); // a criança puxando a toga
+      for (let k = 0; k < W - 4; k += 4) r(c, 2 + k, 28 + (k % 8 ? 1 : 0), 3, 3, '#7a9a5a');
+      r(c, W / 2 - 4, 2, 8, 6, '#ece6d8'); // o altar de cima
+      r(c, W / 2 - 2, 0, 4, 2, '#e8762a');
+      break;
+    }
+    case 'alvo': {
+      // O ALVO DE PALHA: o fardo redondo num cavalete, os anéis pintados e os furinhos em volta do meio
+      r(c, 2, H - 4, 12, 4, 'rgba(0,0,0,0.25)');
+      r(c, 3, 14, 2, H - 16, '#6a4424'); r(c, 11, 14, 2, H - 16, '#6a4424');
+      r(c, 1, 2, 14, 14, '#d8c088');
+      r(c, 3, 4, 10, 10, '#a42a2a'); r(c, 5, 6, 6, 6, '#f0ece0'); r(c, 7, 8, 2, 2, '#a42a2a');
+      for (let k = 0; k < 6; k++) r(c, 5 + Math.floor(sorte(e.x, k, 370) * 6), 6 + Math.floor(sorte(k, e.x, 371) * 6), 1, 1, '#3a2a1a');
+      break;
+    }
   }
 }
 
@@ -4833,6 +5077,13 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
         case RUA.CALCADA:
           r(c, X, Y, M, M, '#c89a88');
           break;
+        case RUA.SAIBRO:
+          r(c, X, Y, M, M, '#b8674a');
+          break;
+        case RUA.LINHA_HORA:
+          r(c, X, Y, M, M, '#5a8a3a');
+          r(c, X + 1, Y + 1, M - 2, M - 2, '#c8a040');
+          break;
         case RUA.APIA:
           r(c, X, Y, M, M, '#3a3a40');
           if ((x + y) % 3 === 0) r(c, X + 1, Y + 1, 1, 1, '#5a5a62');
@@ -4971,6 +5222,10 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
       r(c, X, Y, M, M, '#2e5a2a');
     } else if (e.tipo === 'pergola') {
       r(c, X, Y, M * 5, M, '#4a7e38');
+    } else if (e.tipo === 'ara-paz') {
+      r(c, X, Y - M, M * 3, M * 2, '#f4f0e6');
+    } else if (e.tipo === 'alvo') {
+      r(c, X, Y, M, M, '#a42a2a');
     } else if (e.tipo === 'mausoleu') {
       r(c, X, Y - M, M * 3, M * 2, '#e0d4bc');
     } else if (e.tipo === 'sarcofago' || e.tipo === 'marco') {

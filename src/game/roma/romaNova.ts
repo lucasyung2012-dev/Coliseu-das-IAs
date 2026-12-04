@@ -72,6 +72,9 @@ export const RUA = {
   CALCADA: 37, // a rua das cocheiras: blocos de tufo rosado
   // a Via Ápia (Lote 7)
   APIA: 38, // a Via Ápia: lajes pretas de basalto em polígonos, com o meio-fio alto
+  // o Campo de Marte (Lote 8)
+  SAIBRO: 39, // as ruas do Campo de Marte: saibro vermelho batido
+  LINHA_HORA: 40, // as linhas de bronze do relógio de sol gigante, na grama do campo
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -163,7 +166,14 @@ export type JeitoPredio =
   | 'columbario' // o columbário: o pombal de urnas dos libertos
   | 'tumba-padeiro' // o túmulo do padeiro, com os buracos de forno na parede
   | 'casa-fossor' // a casa do coveiro das catacumbas
-  | 'flores-mortos'; // as flores para os mortos
+  | 'flores-mortos' // as flores para os mortos
+  // o Campo de Marte (Lote 8)
+  | 'copistas' // a casa dos copistas
+  | 'biblioteca' // a Biblioteca, com a cúpula (queimou no Ato 1; está sendo consertada)
+  | 'pergaminheiro' // a loja de pergaminhos
+  | 'termas-agripa' // as termas de Agripa
+  | 'arqueiro' // a loja de arcos
+  | 'tinteiro'; // a fábrica de tinta
 
 export interface Predio {
   id: string;
@@ -242,7 +252,10 @@ export interface Enfeite {
     // a Via Ápia
     | 'marco' // o marco de pedra da estrada (ROMA I)
     | 'mausoleu' // o mausoléu redondo, alto como uma torre
-    | 'sarcofago'; // um sarcófago de pedra esculpido, na grama
+    | 'sarcofago' // um sarcófago de pedra esculpido, na grama
+    // o Campo de Marte
+    | 'ara-paz' // o Altar da Paz, de mármore, com a procissão esculpida
+    | 'alvo'; // o alvo de palha dos arqueiros
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -310,7 +323,14 @@ export type TipoMovel =
   | 'nichos-urnas' | 'lamparina-votiva'
   | 'relevo-padeiro' | 'urna-pao' | 'cesta-oferenda'
   | 'pas-coveiro' | 'catre-coveiro' | 'mapa-galerias'
-  | 'coroas-flores' | 'balde-rosas' | 'mesa-coroas';
+  | 'coroas-flores' | 'balde-rosas' | 'mesa-coroas'
+  // o Campo de Marte (Lote 8)
+  | 'mesa-copiar' | 'potes-tinta-preta' | 'rolos-copiados'
+  | 'estante-queimada' | 'estante-nova' | 'escada-biblioteca' | 'mesa-leitura' | 'andaime' | 'busto-poeta'
+  | 'peles-esticadas' | 'mesa-raspar'
+  | 'tanque-frio' | 'banco-suor' | 'estrigil'
+  | 'arcos-parede' | 'aljavas' | 'mesa-flechas'
+  | 'caldeirao-tinta' | 'prateleira-tinteiros' | 'pilao-fuligem';
 
 export interface PessoaRoma {
   id: string;

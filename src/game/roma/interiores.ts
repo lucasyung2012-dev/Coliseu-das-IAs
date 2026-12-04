@@ -1,3 +1,4 @@
+import { DENTRO_CAMPO, OLHAR_CAMPO, PISOS_CAMPO } from './campoMarte';
 import { DENTRO_APIA, OLHAR_APIA, PISOS_APIA } from './viaApia';
 import { DENTRO_CIRCO, OLHAR_CIRCO, PISOS_CIRCO } from './circo';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
@@ -73,6 +74,7 @@ export const PISOS: Record<string, Piso> = {
   ...PISOS_PALATINO,
   ...PISOS_CIRCO,
   ...PISOS_APIA,
+  ...PISOS_CAMPO,
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -117,6 +119,7 @@ const DENTRO: Record<string, Lugar[]> = {
   ...DENTRO_PALATINO,
   ...DENTRO_CIRCO,
   ...DENTRO_APIA,
+  ...DENTRO_CAMPO,
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -159,6 +162,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   ...OLHAR_PALATINO,
   ...OLHAR_CIRCO,
   ...OLHAR_APIA,
+  ...OLHAR_CAMPO,
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */
