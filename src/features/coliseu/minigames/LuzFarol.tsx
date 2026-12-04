@@ -54,7 +54,7 @@ const OCT_CIMA = [
 const PE_A = { 3: '.cCcKKKKKKKFF.....', 7: '.cCcKKKKKKK.......' };
 const PE_B = { 3: '.cCcKKKKKKK.......', 7: '.cCcKKKKKKKFF.....' };
 const PAL_CIMA = { K: '#141824', h: '#e8ecf4', T: '#4ef0dc', a: '#a8b0c0', s: '#e0a878', c: '#0e4a48', C: '#1f8a80', b: '#d8a860', P: '#e8ecf4', F: '#5a3a1a' };
-const ESC_OCT = 1.15;
+const ESC_OCT = 1.3;
 function OctCima({ x, y, passo, pulo, esq = false }: { x: number; y: number; passo: number; pulo: number; esq?: boolean }) {
   const pes: Record<number, string> = passo % 2 ? PE_B : PE_A;
   const grade = OCT_CIMA.map((l, k) => pes[k] ?? l);

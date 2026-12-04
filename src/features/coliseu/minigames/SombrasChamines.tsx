@@ -78,7 +78,7 @@ const LUA = ['.....WWWWWW.....', '...WWWWWWWWWW...', '..WWWWWWGGWWWW..', '.WWWWW
 const PAL_LUA = { W: '#f4ecd0', G: '#cfc6a8' };
 /** Uma nuvem em pixel. */
 const NUVEM = ['......CCCCC.........', '....CCCCCCCCC.CCC...', '..CCCCCCCCCCCCCCCCC.', '.CCCCCCCCCCCCCCCCCCC', 'CCCCCCCCCCCCCCCCCCCC', 'DDDDDDDDDDDDDDDDDDDD', '.DDDDDDDDDDDDDDDDDD.'];
-const PAL_NUVEM = { C: '#3a4466', D: '#262c48' };
+const PAL_NUVEM = { C: '#55628e', D: '#38426c' };
 /** O olho do Caçador (quando ele está quase te vendo). */
 const OLHO = ['..RRRRR..', '.RWWWWWR.', 'RWWKKWWWR', 'RWWKKWWWR', '.RWWWWWR.', '..RRRRR..'];
 
