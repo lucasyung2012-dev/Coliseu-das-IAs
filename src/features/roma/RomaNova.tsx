@@ -8,6 +8,7 @@ import {
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
+import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
 import { Joystick } from '@/ui/Joystick';
@@ -111,6 +112,23 @@ function guardarMarca(m: MarcaRoma | null) {
   try {
     if (m) localStorage.setItem(CHAVE_MARCA, JSON.stringify(m));
     else localStorage.removeItem(CHAVE_MARCA);
+  } catch {
+    /* sem guardar: tudo bem */
+  }
+}
+
+const CHAVE_CENAS = 'coliseu.roma-nova.cenas';
+function lerCenas(): string[] {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_CENAS) ?? '[]') as unknown;
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
+  } catch {
+    return [];
+  }
+}
+function guardarCenas(v: string[]) {
+  try {
+    localStorage.setItem(CHAVE_CENAS, JSON.stringify(v));
   } catch {
     /* sem guardar: tudo bem */
   }
@@ -377,10 +395,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
   escolhendoRef.current = escolhendo;
   const esperaAte = useRef<number | null>(null);
   // o mapa grande (tocar no minimapa ou a tecla M) e a marca do destino (guardada no aparelho)
+  // AS CENAS DA CIDADE: a primeira chegada num bairro grande (a câmera vai até lá, o nome, uma fala)
+  const [cena, setCena] = useState<{ c: CenaCidade; fase: 'indo' | 'falando' | 'voltando' } | null>(null);
+  const cenaRef = useRef(cena);
+  cenaRef.current = cena;
+  const cenasVistas = useRef<string[]>(lerCenas());
   // correr (segurar o botão ou o Shift) e pular (botão ou espaço)
   const correrRef = useRef(false);
   const pularAgora = () => {
-    if (mapaRef.current || conversaRef.current || escolhendoRef.current) return;
+    if (mapaRef.current || cenaRef.current || conversaRef.current || escolhendoRef.current) return;
     const antes = estado.current;
     const depois = pular(antes);
     if (depois !== antes) {
@@ -436,7 +459,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
       const esperando = esperaAte.current !== null;
-      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -452,12 +475,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
       const [w, h] = tamanhoDo(ro, novo.andar);
       const alturaTela = alturaRef.current;
       const centro = (tam: number, vis: number, alvo: number) => (tam <= vis ? (tam - vis) / 2 : Math.max(0, Math.min(tam - vis, alvo)));
-      const alvoX = centro(w, larguraRef.current, novo.x - larguraRef.current / 2);
-      const alvoY = centro(h, alturaTela, novo.y - 0.6 - alturaTela / 2);
+      // numa cena da cidade, a câmera vai até o lugar (e volta devagar depois)
+      const foco = cenaRef.current && cenaRef.current.fase !== 'voltando' ? cenaRef.current.c.foco : null;
+      const alvoX = centro(w, larguraRef.current, (foco ? foco[0] : novo.x) - larguraRef.current / 2);
+      const alvoY = centro(h, alturaTela, (foco ? foco[1] : novo.y - 0.6) - alturaTela / 2);
       const pula = andarAnterior.current !== novo.andar;
       andarAnterior.current = novo.andar;
       const c = !pula && cam.current ? cam.current : [alvoX, alvoY];
-      const k = Math.min(1, dt / 140);
+      const k = Math.min(1, dt / (cenaRef.current ? 520 : 140));
       cam.current = [c[0]! + (alvoX - c[0]!) * k, c[1]! + (alvoY - c[1]!) * k];
       setCamera(cam.current);
       id = requestAnimationFrame(quadro);
@@ -465,6 +490,29 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
     id = requestAnimationFrame(quadro);
     return () => cancelAnimationFrame(id);
   }, [ro]);
+
+  // chegou num bairro grande pela primeira vez: começa a cena
+  useEffect(() => {
+    if (cena || conversa || escolhendo || mapaAberto || esperaAte.current !== null) return;
+    const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current);
+    if (!c) return;
+    cenasVistas.current = [...cenasVistas.current, c.id];
+    guardarCenas(cenasVistas.current);
+    entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+    setCena({ c, fase: 'indo' });
+    tocar('trombeta');
+  });
+  useEffect(() => {
+    if (!cena) return;
+    if (cena.fase === 'indo') {
+      const id = window.setTimeout(() => setCena((v) => (v ? { ...v, fase: 'falando' } : v)), 1600);
+      return () => window.clearTimeout(id);
+    }
+    if (cena.fase === 'voltando') {
+      const id = window.setTimeout(() => setCena(null), 1000);
+      return () => window.clearTimeout(id);
+    }
+  }, [cena]);
 
   // chegou na marca: ela some sozinha
   useEffect(() => {
@@ -474,7 +522,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
   });
 
   const interagir = () => {
-    if (mapaRef.current) return;
+    if (mapaRef.current || cenaRef.current) return;
     if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo) return;
@@ -556,7 +604,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
         pularAgora();
         return;
       }
-      if (valor && k === 'm' && !ev.repeat && !conversaRef.current && !escolhendoRef.current) {
+      if (valor && k === 'm' && !ev.repeat && !conversaRef.current && !escolhendoRef.current && !cenaRef.current) {
         setMapaAberto(true);
         return;
       }
@@ -826,6 +874,25 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
             </div>
           )}
 
+          {/* A CENA DA CIDADE: as faixas de cinema, o nome do bairro e a fala */}
+          {cena && (
+            <div className="pointer-events-none absolute inset-0 z-[496]" aria-live="polite">
+              <div className={`absolute inset-x-0 top-0 bg-black transition-all duration-700 ${cena.fase === 'voltando' ? 'h-0' : 'h-[11%]'}`} />
+              <div className={`absolute inset-x-0 bottom-0 bg-black transition-all duration-700 ${cena.fase === 'voltando' ? 'h-0' : 'h-[11%]'}`} />
+              {cena.fase !== 'voltando' && (
+                <div className="surgir absolute inset-x-0 top-[15%] flex justify-center">
+                  <p className="border-y-2 border-[#c8962a] bg-black/75 px-5 py-1.5 font-pixel text-sm text-[#ffe9b0] sm:text-lg lg:text-2xl" style={{ textShadow: '2px 2px 0 #000' }}>
+                    {cena.c.nome}
+                  </p>
+                </div>
+              )}
+              {cena.fase === 'falando' && (
+                <div className="pointer-events-auto absolute inset-0">
+                  <Falas key={cena.c.id} falas={cena.c.falas} onFim={() => setCena((v) => (v ? { ...v, fase: 'voltando' } : v))} />
+                </div>
+              )}
+            </div>
+          )}
           {conversa && (
             <div className="absolute inset-0 z-[500]">
               <Falas key={conversa.id} falas={conversa.falas} onFim={fimDaConversa} />
