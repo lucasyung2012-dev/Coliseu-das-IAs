@@ -68,7 +68,7 @@ function ceuParado(ceu: Ceu): HTMLCanvasElement | null {
     const y = -MARGEM + rnd() * (HORIZONTE + MARGEM);
     const b = rnd();
     if (ceu.grupos.some((gr) => Math.hypot(gr.x - x, gr.y - y) < 16)) continue;
-    px(x, y, b > 0.92 ? '#c8d4ff' : b > 0.6 ? '#6a74a8' : '#3a4270');
+    px(x, y, b > 0.92 ? '#c8d4ff' : b > 0.6 ? '#8a94c8' : '#4a5488');
   }
   // o horizonte: morros em degraus, casinhas, o observatório e o Coliseu embaixo do alinhamento
   g.fillStyle = '#06070f';

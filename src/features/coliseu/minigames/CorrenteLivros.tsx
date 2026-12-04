@@ -408,12 +408,12 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
       <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-        <p className="font-pixel text-[9px] text-[#ffb84a] sm:text-[10px] lg:text-[14px]">
+        <p className="font-pixel text-[10px] text-[#ffb84a] sm:text-[11px] lg:text-[14px]">
           SALVOS {j.salvos.length}/{e.meta}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Livros dourados salvos: ${ourosSalvos(j)} de 3`}>
           {[0, 1, 2].map((k) => (
-            <span key={k} className={`inline-block h-4 w-3 lg:h-6 lg:w-[18px] ${k < ourosSalvos(j) ? '' : 'opacity-30 grayscale'}`}>
+            <span key={k} className={`inline-block h-5 w-[15px] lg:h-6 lg:w-[18px] ${k < ourosSalvos(j) ? '' : 'opacity-30 grayscale'}`}>
               <CapaLivro tipo="ouro" cor="" />
             </span>
           ))}
@@ -421,7 +421,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
         <span className="inline-flex items-center gap-0.5" aria-label={`Fogo: fase ${faseAgora} de 3`}>
           {[1, 2, 3].map((k) => (
             <span key={k} className={k <= faseAgora ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="fogo" className="inline-block w-3 align-middle lg:w-5" />
+              <Icone nome="fogo" className="inline-block w-4 align-middle lg:w-5" />
             </span>
           ))}
         </span>
