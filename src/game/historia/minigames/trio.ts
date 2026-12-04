@@ -46,10 +46,10 @@ export const CLARAO_CANSOU = 3;
 /** o fôlego do escudo: gasta segurando, volta solto; zerou, o escudo cai até voltar a VOLTA_ESCUDO */
 export const FOLEGO_GASTA = 0.4;
 /** segurando com boneco encostado, gasta pouco; segurando no vazio, gasta muito */
-export const FOLEGO_GASTA_EMPURRANDO = 0.25;
-export const FOLEGO_GASTA_VAZIO = 0.9;
+export const FOLEGO_GASTA_EMPURRANDO = 0.08;
+export const FOLEGO_GASTA_VAZIO = 1.8;
 /** segurar no vazio só pesa depois deste tempo (dá para apertar um tiquinho antes e soltar um pouco depois) */
-export const VAZIO_FOLGA = 0.8;
+export const VAZIO_FOLGA = 0.4;
 export const FOLEGO_VOLTA = 0.6;
 export const VOLTA_ESCUDO = 0.9;
 /** cansado de verdade (o braço caiu), o fôlego volta mais devagar */
