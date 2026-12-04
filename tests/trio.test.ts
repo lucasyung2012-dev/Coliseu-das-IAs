@@ -138,6 +138,24 @@ describe('A muralha de palha: o capítulo do Cassius (só o escudo)', () => {
     }
     expect(ganhou).toBeLessThanOrEqual(2);
   });
+  it('quem só levanta o escudo quando o boneco já encostou (meio segundo depois) perde, e a tela diz que foi TARDE', () => {
+    let perdeu = 0;
+    for (let s = 1; s <= 10; s++) {
+      let j = novoJogo(s, true);
+      let encostouEm = -1;
+      for (let k = 0; k < 30 * 200 && !j.fim; k++) {
+        const encostado = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + 0.01);
+        if (encostado && encostouEm < 0) encostouEm = j.t;
+        if (!encostado) encostouEm = -1;
+        j = passo(j, { ...comp(j), escudo: encostouEm >= 0 && j.t - encostouEm > 0.5 }, DT);
+      }
+      if (j.fim === 'perdeu') {
+        perdeu++;
+        expect(j.causa?.motivo, `semente ${s}`).toBe('tarde');
+      }
+    }
+    expect(perdeu).toBeGreaterThanOrEqual(8);
+  });
   it('segurar sempre perde', () => {
     let j = novoJogo(5, true);
     for (let k = 0; k < 30 * 200 && !j.fim; k++) j = passo(j, { ...comp(j), escudo: true }, DT);

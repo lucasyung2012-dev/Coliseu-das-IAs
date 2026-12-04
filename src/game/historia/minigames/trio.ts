@@ -66,6 +66,9 @@ export interface Boneco {
   empurrao: number;
   /** Cassius: o boneco pesado (precisa de SEGURAR_PESADO) */
   pesado: boolean;
+  /** Cassius: o escudo chegou a segurar este boneco, e quanto ele empurrou antes disso (escudo tarde) */
+  segurou?: boolean;
+  atraso?: number;
 }
 
 /** quanto tempo segurando, sem soltar, derruba este boneco */
@@ -190,7 +193,7 @@ function gerarSolo(semente: number): EntradaBoneco[] {
 export const ENTRADAS: EntradaBoneco[] = gerarEntradas(1);
 
 /** Por que o boneco passou (a tela de quando perde mostra isso). */
-export type Motivo = 'soltou' | 'cansou' | 'vazio' | 'atrasou' | 'enroscou' | 'escuro' | 'ofuscado';
+export type Motivo = 'tarde' | 'soltou' | 'cansou' | 'vazio' | 'atrasou' | 'enroscou' | 'escuro' | 'ofuscado';
 
 export type Aviso = 'derrubou' | 'passou' | 'errou' | 'clarao' | 'armadilha' | 'escudo' | 'cansou';
 
@@ -327,12 +330,14 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       b.x = ESCUDO;
       if (escudo) {
         b.contato += dt;
+        b.segurou = true;
         b.empurrao = Math.max(0, b.empurrao - EMPURRA_DESCE * dt);
         if (b.contato >= segurarDe(b)) derrubar.add(b.id);
       } else {
         // soltou: ele se levanta (a barra zera) e empurra
         b.contato = 0;
         b.empurrao += dt;
+        if (!b.segurou) b.atraso = (b.atraso ?? 0) + dt;
         if (b.empurrao >= empurraDe(b)) passaram.push(b);
       }
     } else {
@@ -347,7 +352,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.causa = {
       faixa: b.faixa,
       motivo:
-        b.faixa === 0 ? (j.cansado || j.avisos.some((a) => a.tipo === 'cansou') ? (j.t - j.vazioT < 4 ? 'vazio' : 'cansou') : 'soltou') : b.faixa === 1 ? (j.armadilhaPronta - j.t > ARMA_DE_NOVO ? 'enroscou' : 'atrasou') : j.claraoPronto - j.t > CLARAO_RECARGA ? 'ofuscado' : 'escuro',
+        b.faixa === 0 ? (j.cansado || j.avisos.some((a) => a.tipo === 'cansou') ? (j.t - j.vazioT < 4 ? 'vazio' : 'cansou') : !b.segurou || (b.atraso ?? 0) > 0.15 ? 'tarde' : 'soltou') : b.faixa === 1 ? (j.armadilhaPronta - j.t > ARMA_DE_NOVO ? 'enroscou' : 'atrasou') : j.claraoPronto - j.t > CLARAO_RECARGA ? 'ofuscado' : 'escuro',
     };
     j.muros = j.muros.map((m, k) => (k === b.faixa ? m - 1 : m));
     avisar('passou', b.faixa);

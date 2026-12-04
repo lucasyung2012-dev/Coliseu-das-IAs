@@ -381,7 +381,7 @@ export const inicio = (estante: Estante): Jogo => ({
 
 /** Uma estante nova. Só vale se o atento e duas pessoas ganham, e perdem as regras fixas e quem não olha a brasa. */
 export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
-  for (let k = 0; k < 150; k++) {
+  for (let k = 0; k < 400; k++) {
     const e = montar(semente + k * 7919);
     const ok =
       jogarAte(inicio(e), atento).fim === 'ganhou' &&

@@ -417,9 +417,10 @@ function Vitoria({ muros, derrubados }: { muros: number[]; derrubados: number })
 
 const TITULO_FAIXA = ['A FAIXA DE CIMA CAIU!', 'A FAIXA DO MEIO CAIU!', 'A FAIXA DE BAIXO CAIU!'];
 const EXPLICA: Record<Motivo, string> = {
+  tarde: 'LEVANTE O ESCUDO ANTES DELE CHEGAR',
   soltou: 'SOLTOU CEDO: SEGURE ATÉ O BONECO CAIR',
   cansou: 'SEGUROU DEMAIS: SOLTE PARA O BRAÇO DESCANSAR',
-  vazio: 'SEGURE SÓ COM O BONECO ENCOSTADO',
+  vazio: 'LEVANTE NA HORA: QUANDO ELE ESTÁ QUASE ENCOSTANDO',
   atrasou: 'TOQUE QUANDO O BONECO PISAR NO X',
   enroscou: 'ARMADILHA NO VAZIO ENROSCA A CORDA',
   escuro: 'ACENDA QUANDO OS OLHOS CHEGAREM PERTO',
@@ -461,7 +462,12 @@ function Dica({ quem, motivo }: { quem: Heroi; motivo: Motivo }) {
       </div>
       {quem === 'cassius' && (
         <>
-          {motivo === 'vazio' ? pe('70%', '80%', <DesenhoBoneco pesado />) : pe('21%', '80%', <DesenhoBoneco pesado={motivo === 'soltou'} apertado={motivo === 'soltou' ? 0.8 : 0.3} />)}
+          {motivo === 'tarde' ? pe('34%', '80%', <DesenhoBoneco pesado />) : motivo === 'vazio' ? pe('70%', '80%', <DesenhoBoneco pesado />) : pe('21%', '80%', <DesenhoBoneco pesado={motivo === 'soltou'} apertado={motivo === 'soltou' ? 0.8 : 0.3} />)}
+          {motivo === 'tarde' && (
+            <div className="absolute left-[25%] top-[10%] h-[34%]" style={{ aspectRatio: '1' }}>
+              <Icone nome="cima" className="piscar h-full w-auto" />
+            </div>
+          )}
           {motivo === 'soltou' && (
             <div className="absolute left-[19%] top-[6%] h-[8%] w-[12%] bg-black/70">
               <div className="h-full w-[85%] bg-[#4ad46a]" />
@@ -662,7 +668,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3%] bg-[#0c0a10] p-3 text-center">
                 {(() => {
                   const k = jogo.causa?.faixa ?? Math.max(0, jogo.muros.findIndex((m) => m <= 0));
-                  const motivo: Motivo = jogo.causa?.motivo ?? (['soltou', 'atrasou', 'escuro'] as const)[k]!;
+                  const motivo: Motivo = jogo.causa?.motivo ?? (['tarde', 'atrasou', 'escuro'] as const)[k]!;
                   return (
                     <>
                       <p className="font-pixel text-sm text-[#ff7a6a] sm:text-2xl">{TITULO_FAIXA[k]}</p>
