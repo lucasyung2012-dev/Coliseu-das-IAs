@@ -416,7 +416,7 @@ export function MeioMuralha({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const resta = Math.max(0, TEMPO_PLANO[j.onda]! - j.tFase);
   const catArmada = j.armadilhas.find((a) => a.tipo === 'catapulta' && a.estado === 'armada');
   const tremeu = j.avisos.some((a) => a.tipo === 'passou' && j.t - a.t < 0.45);
-  const ondaNova = plano && j.tFase < 2.6;
+  const ondaNova = plano && j.tFase < 1.6;
   const dur = duracaoOnda(j);
   const tl = j.tFase % (dur + 0.8);
 
@@ -710,9 +710,9 @@ const LINHA_MOTIVO: Record<Motivo, string> = {
   'corda-pesado': 'O PESADO ARREBENTA A CORDA. NELE, ÓLEO.',
   'oleo-ligeiro': 'O LIGEIRO PULA O ÓLEO. NELE, CORDA.',
   catapulta: 'A CATAPULTA: TOQUE COM ELE EM CIMA.',
-  poca: 'O ÓLEO FICA: UMA POÇA PEGA VÁRIOS. PONHA ONDE SE CRUZAM.',
+  poca: 'UMA POÇA PEGA VÁRIOS: ONDE OS CAMINHOS SE CRUZAM.',
   vazio: 'CORDA E REDE SÓ PEGAM O PRIMEIRO QUE PISA.',
-  nada: 'PONHA UMA ARMADILHA NO CAMINHO DE CADA UM.',
+  nada: 'UM PASSOU LIVRE. POÇA E CATAPULTA PEGAM MAIS DE UM.',
 };
 function DicaMotivo({ motivo }: { motivo: Motivo }) {
   const quadro = (filhos: ReactNode, vb = '0 0 60 22') => (
