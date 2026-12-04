@@ -1,3 +1,4 @@
+import { DENTRO_CIRCO, OLHAR_CIRCO, PISOS_CIRCO } from './circo';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
 import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
 
@@ -69,6 +70,7 @@ export const PISOS: Record<string, Piso> = {
   'forja-ludus': { tipo: 'terra', cor: '#2a2420', cor2: '#c8501a' },
   trofeus: { tipo: 'marmore', cor: '#e8dcc0', cor2: '#c8a040' },
   ...PISOS_PALATINO,
+  ...PISOS_CIRCO,
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -111,6 +113,7 @@ const DENTRO: Record<string, Lugar[]> = {
   'forja-ludus': [[0, 0, 'forja-grande'], [1, 0, 'forja-grande'], [4, 0, 'amolador'], [5, 0, 'armaduras-penduradas']],
   trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
   ...DENTRO_PALATINO,
+  ...DENTRO_CIRCO,
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -151,6 +154,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   'forja-ludus': [5, 0, 'Armaduras penduradas esperando conserto. Cada amassado tem uma história, e o Taurino sabe todas.'],
   trofeus: [7, 0, 'O estandarte do Ludus, rasgado e costurado de volta. Embaixo, noventa e nove riscos numa tábua. E um espaço.'],
   ...OLHAR_PALATINO,
+  ...OLHAR_CIRCO,
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */

@@ -62,4 +62,13 @@ export const VISUAIS: Record<string, Visual> = {
   lucina: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#e0a878', corCabelo: '#a8603a', corRoupa: '#c8784a', corDetalhe: '#f8e080', corCoisa: '#3a2a1a' },
   mirao: { corpo: 'velho', cabelo: 'chapeu', rosto: 'barba', roupa: 'avental', carrega: 'pincel', pele: '#a86a40', corCabelo: '#c84a3a', corRoupa: '#e8dcc0', corDetalhe: '#c84a3a', corCoisa: '#3a6ab4' },
   cornelio: { corpo: 'velho', cabelo: 'careca', rosto: 'barba-branca', roupa: 'toga', carrega: 'bolsa', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#ece8dc', corDetalhe: '#7a2a5a', corCoisa: '#8a5a2a' },
+  // ---------------- o Circo Máximo
+  escorpo: { corpo: 'magro', cabelo: 'rabo', rosto: 'cicatriz', roupa: 'tunica-curta', carrega: 'nada', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a8a3a', corDetalhe: '#c8a040' },
+  aquila: { corpo: 'gordo', cabelo: 'espetado', rosto: 'bigode', roupa: 'avental', carrega: 'martelo', pele: '#d8a070', corCabelo: '#8a8a80', corRoupa: '#8a6a48', corDetalhe: '#5a3a1e', corCoisa: '#6a6a72' },
+  prisca: { corpo: 'mulher', cabelo: 'rabo', rosto: 'sardas', roupa: 'tunica', carrega: 'flores', pele: '#f0c8a0', corCabelo: '#a83a1a', corRoupa: '#3a7a3a', corDetalhe: '#f0e4cc', corCoisa: '#4a9a4a' },
+  'galo-azul': { corpo: 'gordo', cabelo: 'curto', rosto: 'barba', roupa: 'tunica', carrega: 'jarro', pele: '#c88a5a', corCabelo: '#140c08', corRoupa: '#3a5a9a', corDetalhe: '#e0d8c4', corCoisa: '#8a5a3a' },
+  naso: { corpo: 'velho', cabelo: 'gorro', rosto: 'rugas', roupa: 'remendada', carrega: 'cesto', pele: '#e0a878', corCabelo: '#a83a2a', corRoupa: '#9a7a4a', corDetalhe: '#5a4030', corCoisa: '#a87a40' },
+  mappa: { corpo: 'homem', cabelo: 'careca', rosto: 'oculos', roupa: 'toga', carrega: 'pergaminho', pele: '#8a5030', corCabelo: '#2a1a10', corRoupa: '#f4f0e8', corDetalhe: '#a42a2a', corCoisa: '#f8f8f0' },
+  ovidio: { corpo: 'crianca', cabelo: 'espetado', rosto: 'liso', roupa: 'tunica-curta', carrega: 'pedra', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#c8a040', corDetalhe: '#3a5a9a', corCoisa: '#b8843a' },
+  popeia: { corpo: 'mulher', cabelo: 'chapeu', rosto: 'cicatriz', roupa: 'avental', carrega: 'balde', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#4a6a3a', corDetalhe: '#d8c8a0', corCoisa: '#8a6a3a' },
 };

@@ -65,6 +65,11 @@ export const RUA = {
   SUBIDA: 31, // a escadaria larga de mármore que sobe do Fórum para o Palatino
   CASCALHO: 32, // os caminhos de cascalho branco dos jardins do palácio
   MOSAICO: 33, // a praça de Apolo: mosaico de sóis dourados em fundo azul
+  // o Circo Máximo (Lote 6)
+  ARQUIBANCADA: 34, // os degraus largos de pedra onde o povo senta para ver a corrida
+  PISTA: 35, // a areia da pista, com os sulcos das rodas das bigas
+  ESPINHA: 36, // a espinha de mármore no meio da pista (ninguém passa por cima)
+  CALCADA: 37, // a rua das cocheiras: blocos de tufo rosado
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -74,7 +79,7 @@ export const BAIXO = { ROCHA: 0, TUNEL: 1, CANAL: 2 } as const;
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
-  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE]),
+  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA]),
   telhado: new Set([CIMA.VAZIO]),
   baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
@@ -146,7 +151,12 @@ export type JeitoPredio =
   | 'jardineiro' // a casa do jardineiro, coberta de trepadeira
   | 'velas' // as velas votivas para o templo
   | 'ex-votos' // os ex-votos de barro (pés, mãos, olhos) que o povo oferece
-  | 'termas-palatino'; // as termas do palácio
+  | 'termas-palatino' // as termas do palácio
+  // o Circo Máximo (Lote 6)
+  | 'cocheira-verdes' // a cocheira da facção dos Verdes
+  | 'oficina-bigas' // a oficina onde se fazem e consertam as bigas
+  | 'taberna-azuis' // a taberna dos torcedores Azuis
+  | 'casa-auriga'; // a casa do auriga (o condutor de biga)
 
 export interface Predio {
   id: string;
@@ -213,7 +223,15 @@ export interface Enfeite {
     | 'loureiro' // o loureiro de Apolo, redondo e brilhante
     | 'pergola' // a pérgola de colunas com a parreira por cima
     | 'relogio-sol' // o relógio de sol de pedra
-    | 'tripe'; // o tripé de bronze com a chama, na frente do templo
+    | 'tripe' // o tripé de bronze com a chama, na frente do templo
+    // o Circo Máximo
+    | 'camarote' // o camarote do Censor na arquibancada (toldo roxo)
+    | 'metas-circo' // as metas: os três cones de bronze onde as bigas viram
+    | 'ovos-voltas' // os sete ovos que contam as voltas
+    | 'obelisco' // o obelisco do meio da espinha
+    | 'golfinhos' // os golfinhos de bronze que também contam as voltas
+    | 'carceres' // os portões de largada, cada um de uma cor
+    | 'biga'; // uma biga parada na pista, sem cavalo
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -271,7 +289,12 @@ export type TipoMovel =
   | 'regador-mudas' | 'ferramentas-jardim' | 'vasos-mudas'
   | 'prateleira-velas' | 'cesto-oferendas'
   | 'prateleira-exvotos' | 'mesa-barro'
-  | 'banheira-marmore' | 'estatua-ninfa' | 'jarros-oleo';
+  | 'banheira-marmore' | 'estatua-ninfa' | 'jarros-oleo'
+  // o Circo Máximo (Lote 6)
+  | 'baia-corrida' | 'arreios' | 'balde-aveia'
+  | 'biga-quebrada' | 'rodas-empilhadas' | 'bancada-raios'
+  | 'bandeirolas-azuis' | 'barril-azul' | 'mesa-torcida'
+  | 'cama-auriga' | 'chicote-parede' | 'coroa-palmas';
 
 export interface PessoaRoma {
   id: string;
