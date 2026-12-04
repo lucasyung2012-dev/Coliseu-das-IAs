@@ -292,6 +292,38 @@ function DicaDesenhada({ barris }: { barris: boolean }) {
   );
 }
 
+/** As nuvens pesadas da tempestade: blocos de pixel em camadas, andando devagar, com um relâmpago às vezes. */
+function NuvensTempestade({ t }: { t: number }) {
+  const relampago = Math.floor(t * 10) % 97 < 2;
+  return (
+    <svg viewBox="0 0 160 40" preserveAspectRatio="none" shapeRendering="crispEdges" className="pointer-events-none absolute inset-x-0 top-0 block h-[34%] w-full" aria-hidden>
+      {relampago && <rect x="0" y="0" width="160" height="40" fill="#c8d8ff" opacity={0.25} />}
+      {[0, 1, 2].map((camada) => {
+        const vel = [1.5, 2.5, 4][camada]!;
+        const cor = ['#1a2238', '#232c46', '#2c3654'][camada]!;
+        const base = [6, 13, 20][camada]!;
+        const off = Math.round((t * vel) % 40);
+        return (
+          <g key={camada}>
+            {Array.from({ length: 7 }, (_, k) => {
+              const x = ((k * 29 + camada * 11 - off + 200) % 200) - 20;
+              const w = 22 + ((k * 7 + camada * 5) % 14);
+              return (
+                <g key={k}>
+                  <rect x={x} y={base} width={w} height={6} fill={cor} />
+                  <rect x={x + 4} y={base - 3} width={w - 10} height={3} fill={cor} />
+                  <rect x={x + 8} y={base - 5} width={Math.max(4, w - 18)} height={2} fill={cor} />
+                  <rect x={x} y={base + 6} width={w} height={1} fill="#0a1020" />
+                </g>
+              );
+            })}
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
 export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'ganhou' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
@@ -457,6 +489,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               background: 'linear-gradient(#0a1020 0 30%, #121c30 30% 55%, #1a2a3c 55%)',
             }}
           >
+            <NuvensTempestade t={jogo.t} />
             <Chuva t={jogo.t} />
             {/* a onda chegando: cresce do lado (ou dos lados) das cordas que ela vai pegar. É o relógio dela. */}
             {aviso &&
@@ -481,7 +514,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
               style={{
                 bottom: `${navioBase}%`,
                 height: `${navioAlt}%`,
-                transform: `rotate(${incl * 6}deg)`,
+                transform: `rotate(${Math.round(incl * 6)}deg)`,
                 transformOrigin: '50% 100%',
               }}
             >
@@ -595,7 +628,7 @@ export function Tempestade({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                 titulo="O CASCO RACHOU!"
                 cor="#7ac8ff"
                 desenho={<DicaDesenhada barris={barrisCulpa} />}
-                linha={barrisCulpa ? 'Pule os barris quando a ponta do convés piscar.' : 'Amarre as cordas que piscam antes da onda.'}
+                linha={barrisCulpa ? 'O convés pisca: pule quando o barril estiver chegando em você.' : 'Amarre as cordas que piscam antes da onda.'}
                 onDeNovo={() => {
                   const n = novoJogo();
                   jogoRef.current = n;
