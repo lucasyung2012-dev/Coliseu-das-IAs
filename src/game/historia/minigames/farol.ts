@@ -34,7 +34,7 @@ export const MARGEM = 1; // a sombra é um pouco mais larga que a coisa (menor q
 export const DESISTE = 0.8; // segundos olhando o seu esconderijo até o vigia desistir da procura
 export const ESQUECE = 0.5; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
-export const AVISO = 2.2; // a lâmpada pisca antes de o facho ficar perigoso
+export const AVISO = 1.6; // a lâmpada pisca antes de o facho ficar perigoso
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -127,14 +127,14 @@ const MAPAS: Omit<Trecho, 'programa' | 'ang0' | 'bracos'>[][] = [
   [
     {
       farol: { x: 40, y: 12 },
-      obstaculos: [C(22, 64), C(30, 86, 'barril'), C(52, 72, 'rede'), C(58, 50), C(104, 72), C(110, 50, 'barril'), C(126, 84, 'rede'), C(132, 60), C(152, 44), C(150, 78, 'barril')],
+      obstaculos: [C(22, 64), C(30, 86, 'barril'), C(52, 72, 'rede'), C(58, 50), C(80, 74, 'barril'), C(104, 72), C(110, 50, 'barril'), C(126, 84, 'rede'), C(132, 60), C(152, 44), C(150, 78, 'barril')],
       agua: [{ x: 72, y: 27, w: 22, h: 30 }],
       inicio: { x: 10, y: 74 },
       guincho: null,
     },
     {
       farol: { x: 36, y: 12 },
-      obstaculos: [C(20, 50), C(28, 80, 'rede'), C(50, 62), C(56, 88, 'barril'), C(100, 84), C(108, 62, 'rede'), C(118, 42), C(134, 70), C(146, 50, 'barril'), C(152, 84, 'rede')],
+      obstaculos: [C(20, 50), C(28, 80, 'rede'), C(50, 62), C(56, 88, 'barril'), C(78, 76, 'barril'), C(100, 84), C(108, 62, 'rede'), C(118, 42), C(134, 70), C(146, 50, 'barril'), C(152, 84, 'rede')],
       agua: [{ x: 70, y: 27, w: 22, h: 36 }],
       inicio: { x: 10, y: 72 },
       guincho: null,

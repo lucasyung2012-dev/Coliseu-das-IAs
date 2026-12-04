@@ -45,7 +45,9 @@ export const CLARAO_CANSOU = 3;
 export const FOLEGO_GASTA = 0.4;
 /** segurando com boneco encostado, gasta pouco; segurando no vazio, gasta muito */
 export const FOLEGO_GASTA_EMPURRANDO = 0.12;
-export const FOLEGO_GASTA_VAZIO = 0.6;
+export const FOLEGO_GASTA_VAZIO = 0.9;
+/** segurar no vazio só pesa depois deste tempo (dá para apertar um tiquinho antes e soltar um pouco depois) */
+export const VAZIO_FOLGA = 0.6;
 export const FOLEGO_VOLTA = 0.5;
 export const VOLTA_ESCUDO = 0.9;
 /** cansado de verdade (o braço caiu), o fôlego volta mais devagar */
@@ -196,6 +198,8 @@ export interface Jogo {
   solo: boolean;
   /** segurou no vazio há pouco (para a tela de quando perde) */
   vazioT: number;
+  /** desde quando está segurando sem boneco encostado (-1: não está) */
+  vazioDesde: number;
   bonecos: Boneco[];
   prox: number;
   muros: number[];
@@ -219,6 +223,7 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), solo
     entradas: gerarEntradas(semente, solo),
     solo,
     vazioT: -9,
+    vazioDesde: -1,
     bonecos: [],
     prox: 0,
     muros: [MURO, MURO, MURO],
@@ -289,13 +294,17 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.folego = Math.min(1, j.folego + FOLEGO_VOLTA_CANSADO * dt);
     if (j.folego >= VOLTA_ESCUDO) j.cansado = false;
   } else if (ent.escudo) {
-    if (!encostado) j.vazioT = j.t;
-    j.folego = Math.max(0, j.folego - (encostado ? FOLEGO_GASTA_EMPURRANDO : FOLEGO_GASTA_VAZIO) * dt);
+    if (encostado) j.vazioDesde = -1;
+    else if (j.vazioDesde < 0) j.vazioDesde = j.t;
+    const vazio = j.vazioDesde >= 0 && j.t - j.vazioDesde > VAZIO_FOLGA;
+    if (vazio) j.vazioT = j.t;
+    j.folego = Math.max(0, j.folego - (vazio ? FOLEGO_GASTA_VAZIO : FOLEGO_GASTA_EMPURRANDO) * dt);
     if (j.folego <= 0) {
       j.cansado = true;
       avisar('cansou', 0);
     }
   } else j.folego = Math.min(1, j.folego + FOLEGO_VOLTA * dt);
+  if (!ent.escudo || j.cansado) j.vazioDesde = -1;
   const escudo = ent.escudo && !j.cansado;
 
   // a fila da faixa de cima: só o da frente encosta; os outros esperam atrás

@@ -5,6 +5,7 @@ import {
   FASES,
   LANTERNA,
   MEIO_FACHO,
+  MUNDO,
   MURO,
   PORTAO_X,
   RECARGA,
@@ -144,6 +145,29 @@ function PatioEscuro({ W, t }: { W: number; t: number }) {
   );
 }
 
+/** O céu de cima (estrelas e a lua de pixel): enche a altura que sobra no tablet. */
+function CeuNoite({ x0, x1, y0, y1 }: { x0: number; x1: number; y0: number; y1: number }) {
+  const h = y1 - y0;
+  if (h < 3) return null;
+  const est: ReactNode[] = [];
+  for (let k = 0; k < 22; k++) {
+    const x = x0 + ((k * 37) % 97) / 97 * (x1 - x0);
+    const y = y0 + 0.8 + (((k * 53) % 89) / 89) * (h - 2);
+    est.push(<rect key={k} x={x} y={y} width={0.7} height={0.7} fill="#c8d0ff" opacity={k % 3 ? 0.5 : 0.85} />);
+  }
+  const lr = Math.min(4, h * 0.3);
+  const lx = x1 - 22;
+  const ly = y0 + h * 0.45;
+  return (
+    <g>
+      {est}
+      <rect x={lx - lr} y={ly - lr * 0.6} width={lr * 2} height={lr * 1.2} fill="#e8e4c8" />
+      <rect x={lx - lr * 0.6} y={ly - lr} width={lr * 1.2} height={lr * 2} fill="#e8e4c8" />
+      <rect x={lx - lr * 0.2} y={ly - lr * 0.4} width={lr * 0.5} height={lr * 0.5} fill="#c8c4a8" />
+    </g>
+  );
+}
+
 function Poste({ x, y }: { x: number; y: number }) {
   return (
     <g>
@@ -256,8 +280,13 @@ function FrascoPx({ cheio, className }: { cheio: boolean; className?: string }) 
 export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?: Falante; antes?: Fala[]; depois: Fala[]; onFim: () => void }) {
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'perdeu' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [medir, largura, altura] = useTamanho();
-  const Wtela = Math.max(130, (100 * largura) / altura);
-  const [jogo, setJogo] = useState<Jogo>(() => novoJogo(undefined, Wtela));
+  // o pátio é sempre MUNDO de largura: a tela escala o desenho; a altura que sobra vira céu (ou corta um pouco do céu)
+  const altTela = Math.max(88, (MUNDO * altura) / largura);
+  const vy0 = 100 - altTela;
+  const folga = Math.max(0, -vy0);
+  const ceu = vy0 + 8.5 + folga * 0.4;
+  const meioFaixas = (ceu + FAIXA[0]) / 2;
+  const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   jogoRef.current = jogo;
   const ent = useRef<{ mira: number | null; golpe: Entrada['golpe']; clarao: boolean; cima: boolean; baixo: boolean }>({ mira: null, golpe: null, clarao: false, cima: false, baixo: false });
@@ -268,19 +297,13 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
   const pausado = usePausado();
   const toque = typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches;
 
-  // o pátio tem a largura da tela: antes de começar, acerta a largura
-  useEffect(() => {
-    const j = jogoRef.current;
-    if (j.t === 0 && Math.abs(j.W - Wtela) > 1) {
-      const nj = novoJogo(undefined, Wtela);
-      jogoRef.current = nj;
-      setJogo(nj);
-    }
-  }, [Wtela]);
-
+  const etapaRef = useRef(etapa);
+  etapaRef.current = etapa;
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
+      // só durante o jogo (na conversa de antes, o Espaço não guarda golpe nenhum)
+      if (etapaRef.current !== 'jogo') return;
       const k = ev.key.toLowerCase();
       if (k === 'arrowup' || k === 'w') ent.current.cima = true;
       else if (k === 'arrowdown' || k === 's') ent.current.baixo = true;
@@ -386,7 +409,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
       {etapa !== 'fim' && etapa !== 'antes' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-            {!toque && 'BONECOS NO ESCURO - '}FASE {j.fase + 1}/{FASES}
+            {!toque && 'BONECOS NO ESCURO - '}FASE {j.fase + (j.intervalo !== null ? 2 : 1)}/{FASES}
           </p>
           <span className="inline-flex items-center gap-0.5" aria-label={`Muralha: ${j.muro} de ${MURO}`}>
             {Array.from({ length: MURO }, (_, k) => (
@@ -401,8 +424,8 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
           <div ref={medir} className="absolute inset-0 z-[5] overflow-hidden" style={{ containerType: 'size', background: '#05060a' }}>
             <svg
               ref={svgRef}
-              viewBox={`0 0 ${W} 100`}
-              preserveAspectRatio="xMinYMid meet"
+              viewBox={`0 ${vy0} ${W} ${altTela}`}
+              preserveAspectRatio="xMidYMax meet"
               className="absolute inset-0 h-full w-full"
               shapeRendering="crispEdges"
               style={{ touchAction: 'none' }}
@@ -419,9 +442,10 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
               onPointerCancel={() => (arrastando.current = false)}
             >
               {/* o céu e, lá no alto, as faixas do Cassius e do Octavius (de longe) */}
-              <rect width={W} height={100} fill="#0c0a14" />
-              <FaixaCompanheiro quem="cassius" x0={PORTAO_X - 1} x1={W} y0={8.5} y1={19.5} t={relogio} />
-              <FaixaCompanheiro quem="octavius" x0={PORTAO_X - 1} x1={W} y0={20} y1={FAIXA[0] - 0.5} t={relogio + 0.8} />
+              <rect y={vy0} width={W} height={altTela} fill="#0c0a14" />
+              <CeuNoite x0={PORTAO_X} x1={W} y0={vy0} y1={ceu} />
+              <FaixaCompanheiro quem="cassius" x0={PORTAO_X - 1} x1={W} y0={ceu} y1={meioFaixas - 0.25} t={relogio} />
+              <FaixaCompanheiro quem="octavius" x0={PORTAO_X - 1} x1={W} y0={meioFaixas + 0.25} y1={FAIXA[0] - 0.5} t={relogio + 0.8} />
               {/* o pátio escuro, com o que tem num pátio de treino */}
               <PatioEscuro W={W} t={relogio} />
               <rect y={FAIXA[0]} width={W} height={0.7} fill="#5ab0ff" opacity={0.8} />
@@ -446,7 +470,7 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
                 );
               })}
               {/* a muralha (o Helios em cima dela) */}
-              <rect x={0} y={8.5} width={PORTAO_X - 1} height={100 - 8.5} fill="#4a3c30" />
+              <rect x={0} y={ceu} width={PORTAO_X - 1} height={100 - ceu} fill="#4a3c30" />
               {Array.from({ length: 12 }, (_, k) => (
                 <rect key={k} x={(k % 2) * 6} y={FAIXA[0] + k * 6.5} width={10} height={0.6} fill="#2e241c" />
               ))}
@@ -466,6 +490,13 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
               {/* a lanterna na mão, apontando para o facho */}
               <rect x={lan.x - 1.5} y={lan.y - 1.5} width={3} height={3} fill="#ffe08a" />
               <rect x={ponta.x - 0.8} y={ponta.y - 0.8} width={1.6} height={1.6} fill="#fff8d0" />
+              {/* a recarga do golpe, em cima da cabeça do Helios */}
+              {etapa === 'jogo' && recarga > 0 && (
+                <g>
+                  <rect x={lan.x - 6} y={lan.y - 23} width={12} height={1.4} fill="#000000" opacity={0.6} />
+                  <rect x={lan.x - 6} y={lan.y - 23} width={12 * (1 - recarga / RECARGA)} height={1.4} fill="#ffe08a" />
+                </g>
+              )}
             </svg>
             {faseNova && etapa === 'jogo' && (
               <p className="surgir pointer-events-none absolute left-1/2 top-[45%] -translate-x-1/2 rounded bg-black/75 px-3 py-1 font-pixel text-sm text-[#5ab0ff] sm:text-lg">FASE {j.fase + (j.intervalo !== null ? 2 : 1)}</p>
@@ -491,11 +522,6 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
                 </span>
                 CLARÃO
               </button>
-            )}
-            {etapa === 'jogo' && recarga > 0 && (
-              <div className="pointer-events-none absolute h-[1.2cqh] bg-black/60" style={{ left: `${((lan.x - 6) / W) * 100}%`, top: `${lan.y - 23}%`, width: `${(12 / W) * 100}%` }}>
-                <div className="h-full bg-[#ffe08a]" style={{ width: `${(1 - recarga / RECARGA) * 100}%` }} />
-              </div>
             )}
             {etapa === 'venceu' && <VitoriaTreino titulo="A LUZ SEGUROU!" onFim={() => setEtapa('fim')} cor="#5ab0ff" />}
             {etapa === 'perdeu' && (

@@ -100,7 +100,7 @@ describe('Bonecos no escuro', () => {
     expect(bando.length).toBe(3);
     expect(new Set(bando.map((b) => b.entra)).size).toBe(1);
     expect(bando.every((b) => b.rota[0]!.espera > 1)).toBe(true);
-    expect(j.fases[2]!.bonecos.filter((b) => b.bando).length).toBe(8);
+    expect(j.fases[2]!.bonecos.filter((b) => b.bando).length).toBe(7);
     // dois toques seguidos no clarão: o segundo não gasta (ainda tem gente tonta)
     let x: Jogo = { ...j, bonecos: j.bonecos.map((b) => ({ ...b, estado: 'anda' as const })), oleo: 2 };
     x = passo(x, { clarao: true }, DT);
@@ -125,6 +125,16 @@ describe('Bonecos no escuro', () => {
     expect(r.fase).toBe(j.fase);
     expect(r.muro).toBe(MURO);
     expect(r.fim).toBe(null);
+  });
+  it('a dificuldade não depende da tela: o mesmo pátio no celular e no tablet', () => {
+    expect(JSON.stringify(novoJogo(5, 140))).toBe(JSON.stringify(novoJogo(5, 230)));
+  });
+  it('quem não faz nada perde e a dica diz o que faltou de verdade (não culpa o poste)', () => {
+    for (let s = 1; s <= 10; s++) {
+      const j = jogar(novoJogo(s), () => ({}));
+      expect(j.fim).toBe('perdeu');
+      expect(['perto', 'ligeiro']).toContain(j.motivo);
+    }
   });
   it('cada tentativa sorteia outros postes e outros caminhos', () => {
     const a = novoJogo(1);

@@ -40,6 +40,8 @@ export const FALTA_PERMITIDA = 4; // quantos livros podem queimar (sem contar os
 export const AVISO_BRASA = 1.6; // aviso da brasa que mira um livro parado
 export const AVISO_MIN = 1.1; // a brasa que mira o seu livro avisa pelo menos isso antes
 export const ESPERA_BRASA = 2.5; // quanto a brasa espera você ir buscar um livro longe
+/** a brasa nunca rouba um livro: depois que ela apaga, ainda sobra esse tempo para ir buscá-lo */
+export const DEPOIS_BRASA = 2;
 export const RAIO_BRASA = 0.75;
 export const QUEIMA_BRASA = 1.1; // depois de cair, a brasa fica queimando ali esse tempo
 export const FOGO_INICIO = 8; // segundos antes do fogo começar a descer (a primeira leva é mais calma)
@@ -154,11 +156,13 @@ function noCaminho(j: Jogo, r: number, c: number) {
   return false;
 }
 
-/** Onde mira a brasa que não vai no seu livro: o livro mais ameaçado que não está no seu caminho. */
+/** Onde mira a brasa que não vai no seu livro: um dos livros mais ameaçados (nunca um dourado) fora do seu caminho. */
 function mirarAmeacado(j: Jogo): { r: number; c: number } | null {
   const e = j.estante;
-  const vivos = e.livros.filter((l) => disponivel(j, l.id) && l.id !== j.alvo && !queimada(e, l, j.t + AVISO_BRASA) && !noCaminho(j, l.r, l.c));
-  const l = vivos.sort((a, b) => queimaEm(e, a) - queimaEm(e, b))[0];
+  const vivos = e.livros.filter((l) => disponivel(j, l.id) && l.id !== j.alvo && l.tipo !== 'ouro' && !queimada(e, l, j.t + AVISO_BRASA + QUEIMA_BRASA + DEPOIS_BRASA) && !noCaminho(j, l.r, l.c));
+  // um dos três mais ameaçados (varia de uma brasa para outra: não cai sempre no mesmo lugar)
+  vivos.sort((a, b) => queimaEm(e, a) - queimaEm(e, b));
+  const l = vivos[j.brasaProx % Math.min(3, vivos.length || 1)];
   return l ? { r: l.r, c: l.c } : null;
 }
 
@@ -213,7 +217,7 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     const alvo = j.alvo !== null ? e.livros[j.alvo]! : null;
     const eta = alvo ? Math.hypot(alvo.c - j.x, yDe(alvo.r) - j.y) / VEL : 0;
     const esperou = j.t - (tb - AVISO_BRASA);
-    if (e.mira[j.brasaProx] && alvo && eta >= AVISO_MIN && !queimada(e, alvo, j.t + eta + QUEIMA_BRASA)) {
+    if (e.mira[j.brasaProx] && alvo && eta >= AVISO_MIN && !queimada(e, alvo, j.t + eta + QUEIMA_BRASA + DEPOIS_BRASA)) {
       j.mira = { r: alvo.r, c: alvo.c, de: j.t, cai: j.t + eta, caiu: false, acertou: false };
       j.brasaProx++;
     } else if (!e.mira[j.brasaProx] || esperou >= ESPERA_BRASA) {

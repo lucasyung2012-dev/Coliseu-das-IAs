@@ -371,7 +371,11 @@ const PASSO: Record<Dir, [number, number]> = {
   baixo: [0, 1],
 };
 
-/** Para onde a jogada leva (com o escorregão do limo), ou null se não dá para ir. */
+/**
+ * Para onde a jogada leva, ou null se não dá para ir (água: não pula). O LIMO: dá para parar em cima
+ * (a onda pequena não cobre), mas o pé escorrega na hora de sair: o pulo vai uma pedra a mais
+ * (se ali for água, cai). A mureta, a margem e o bloco do arco seguram o escorregão.
+ */
 export function destino(j: Pick<Jogo, 'grade'>, de: Lugar, d: Dir): { para: Lugar; escorrega: boolean; vao: boolean; cai: boolean } | null {
   const [dc, dl] = PASSO[d];
   // do bloco do arco, para a frente, é o salto do vão
@@ -382,22 +386,15 @@ export function destino(j: Pick<Jogo, 'grade'>, de: Lugar, d: Dir): { para: Luga
       vao: true,
       cai: false,
     };
-  let p = { c: de.c + dc, l: de.l + dl };
-  if (p.c > N) return null;
-  if (p.c < -1) return null;
-  let t = tipoEm(j, p.c, p.l);
-  if (t === null) return null; // água: não dá para pisar (não pula)
-  let escorrega = false;
-  // o limo: escorrega mais uma (ou mais, se for limo de novo)
-  while (t === 'limo') {
-    escorrega = true;
-    const q = { c: p.c + dc, l: p.l + dl };
-    const tq = tipoEm(j, q.c, q.l);
-    if (tq === null || q.c > N || (VAO.includes(q.c) && tq === null)) return { para: q, escorrega, vao: false, cai: true };
-    p = q;
-    t = tq;
-  }
-  return { para: p, escorrega, vao: false, cai: false };
+  const p = { c: de.c + dc, l: de.l + dl };
+  if (p.c > N || p.c < -1) return null;
+  const t = tipoEm(j, p.c, p.l);
+  if (t === null) return null;
+  if (tipoEm(j, de.c, de.l) !== 'limo' || t === 'margem' || t === 'arco') return { para: p, escorrega: false, vao: false, cai: false };
+  const q = { c: p.c + dc, l: p.l + dl };
+  if (q.l < 0 || q.l >= LINHAS) return { para: p, escorrega: false, vao: false, cai: false }; // a mureta segura
+  const tq = q.c > N ? null : tipoEm(j, q.c, q.l);
+  return { para: q, escorrega: true, vao: false, cai: tq === null };
 }
 
 export function passo(j0: Jogo, mover: Dir | null, dt: number): Jogo {
