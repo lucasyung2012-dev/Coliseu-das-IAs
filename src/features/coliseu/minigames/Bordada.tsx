@@ -301,7 +301,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
       aria={aria}
       onDown={onDown}
       onUp={onUp}
-      className={`controle-toque relative flex select-none items-center justify-center gap-2 overflow-hidden rounded-lg border-2 bg-black/60 px-4 font-pixel text-[10px] active:bg-[#c8962a]/40 sm:text-xs ${extra}`}
+      className={`controle-toque relative flex select-none items-center justify-center gap-2 overflow-hidden rounded-lg border-2 bg-[#0c0a10]/90 px-4 font-pixel text-[10px] active:bg-[#c8962a]/40 sm:text-xs ${extra}`}
       style={{
         touchAction: 'none',
         minHeight: '3.6rem',
