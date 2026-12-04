@@ -99,6 +99,26 @@ function SetaAntes() {
   );
 }
 
+/** A vela em cima da mesa, no canto do mapa: a chama tremula em dois quadros. */
+function Vela() {
+  const [q, setQ] = useState(0);
+  useEffect(() => {
+    const id = setInterval(() => setQ((v) => 1 - v), 260);
+    return () => clearInterval(id);
+  }, []);
+  return (
+    <svg viewBox="0 0 10 18" shapeRendering="crispEdges" className="pointer-events-none absolute -bottom-[2%] -left-[1%] block w-[5%]" aria-hidden>
+      <rect x={0} y={6} width={10} height={10} fill="#f2c14e" opacity={0.12} />
+      <rect x={4} y={q ? 1 : 2} width={2} height={q ? 4 : 3} fill="#ffb03a" />
+      <rect x={4} y={q ? 3 : 3} width={2} height={2} fill="#fff2b0" />
+      <rect x={3} y={6} width={4} height={9} fill="#f4ecd8" />
+      <rect x={3} y={6} width={1} height={9} fill="#d8ccb0" />
+      <rect x={1} y={15} width={8} height={2} fill="#8a6a3a" />
+      <rect x={0} y={17} width={10} height={1} fill="#5a3418" />
+    </svg>
+  );
+}
+
 /** O que já está feito no mapa (fica desenhado). */
 type Feito = Ferramenta;
 
@@ -116,8 +136,8 @@ function MapaPixel({ feitos }: { feitos: Set<Feito> }) {
   pecas.push(r(0, 0, 160, 100, '#e8d3a0'));
   for (let k = 0; k < 60; k++) pecas.push(r((k * 37) % 157, (k * 23) % 97, 1, 1, k % 2 ? '#d4bc84' : '#dcc690', `p${k}`));
   // a água do porto (com a enseada do farol)
-  pecas.push(r(0, 60, 160, 40, '#9cbcc0'), r(118, 56, 42, 4, '#9cbcc0'));
-  for (let y = 66; y < 98; y += 6) for (let x = (y % 12) * 2; x < 156; x += 22) pecas.push(r(x, y, 5, 1, '#6a9aa4', `o${x},${y}`));
+  pecas.push(r(0, 60, 160, 40, '#6a8aa0'), r(118, 56, 42, 4, '#6a8aa0'));
+  for (let y = 66; y < 98; y += 6) for (let x = (y % 12) * 2; x < 156; x += 22) pecas.push(r(x, y, 5, 1, '#4a6a84', `o${x},${y}`));
   pecas.push(r(0, 60, 118, 1, tinta), r(118, 56, 1, 5, tinta), r(118, 56, 42, 1, tinta));
   // o cais (tábuas) e o píer do Esperança
   pecas.push(r(0, 54, 118, 6, '#b8844a'), r(0, 54, 118, 1, tinta));
@@ -160,6 +180,24 @@ function MapaPixel({ feitos }: { feitos: Set<Feito> }) {
   if (carvao) pecas.push(r(29, 66, 3, 2, '#2a2a2a'), r(38, 66, 3, 2, '#2a2a2a'));
   // a rosa dos ventos
   pecas.push(r(11, 4, 2, 12, '#c8962a'), r(6, 9, 12, 2, '#c8962a'), r(11, 9, 2, 2, tinta));
+  // é noite: a lua desenhada a tinta no canto do mapa, o reflexo dela na água do porto
+  pecas.push(r(145, 20, 12, 12, tinta), r(144, 22, 14, 8, tinta), r(146, 21, 10, 10, '#fff6d8'), r(145, 23, 12, 6, '#fff6d8'), r(150, 23, 3, 3, '#e0d4a8'), r(147, 27, 2, 2, '#e0d4a8'));
+  for (let k = 0; k < 5; k++) pecas.push(r(96 + (k % 2) * 3, 64 + k * 6, 8 - (k % 3) * 2, 1, '#e8f0e8', `rf${k}`, 0.7));
+  // a luz da vela em cima da mesa: o pergaminho escurece em anéis para as bordas (é noite)
+  [0.42, 0.3, 0.18, 0.08].forEach((op, k) => {
+    const a = k * 4;
+    const w = 160 - 2 * a;
+    const h = 100 - 2 * a;
+    pecas.push(r(a, a, w, 4, '#1a0e06', `vt${k}`, op), r(a, 100 - a - 4, w, 4, '#1a0e06', `vb${k}`, op), r(a, a + 4, 4, h - 8, '#1a0e06', `vl${k}`, op), r(160 - a - 4, a + 4, 4, h - 8, '#1a0e06', `vr${k}`, op));
+  });
+  // o azul da noite por cima de tudo, e o círculo quente da vela (no canto de baixo, à esquerda)
+  pecas.push(r(0, 0, 160, 100, '#0c1430', 'noite', 0.34));
+  [[34, 0.07], [24, 0.07], [14, 0.08]].forEach(([raio, op], k) => pecas.push(r(0, 100 - raio! * 1.6, raio! * 2.6, raio! * 1.6, '#ffc060', `luz${k}`, op)));
+  // as lanternas acesas brilham por cima do azul
+  if (!apagadas) for (const x of [90, 99, 108]) pecas.push(r(x - 1, 42, 3, 3, '#ffd870', `la${x}`), r(x - 3, 40, 7, 7, '#ffd870', `lb${x}`, 0.25));
+  pecas.push(r(145.5, 52, 4, 2, '#ffe080', 'farolLuz'));
+  // a lua brilha por cima do azul
+  pecas.push(r(146, 21, 10, 10, '#fff6d8', 'lua1'), r(145, 23, 12, 6, '#fff6d8', 'lua2'), r(150, 23, 3, 3, '#e0d4a8', 'lua3'), r(147, 27, 2, 2, '#e0d4a8', 'lua4'));
   // a moldura
   pecas.push(r(0, 0, 160, 1, tinta), r(0, 99, 160, 1, tinta), r(0, 0, 1, 100, tinta), r(159, 0, 1, 100, tinta));
   return (
@@ -533,6 +571,8 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                 <div className="absolute inset-0 overflow-hidden shadow-[0_4px_0_#140c08]">
                   <MapaPixel feitos={feitosVivos} />
                 </div>
+                {/* a vela da mesa (é noite), no canto do mapa */}
+                <Vela />
                 {/* a marca de cada lugar desta parte (o mesmo desenho que aparece embaixo das vagas) */}
                 {lugaresDaParte.map((l) => (
                   <span key={l} className="pointer-events-none absolute flex aspect-square w-[6%] -translate-x-1/2 -translate-y-1/2 items-center justify-center border-2 border-[#5a3418] bg-[#f4e2b4]/90" style={{ left: `${LUGARES[l].x}%`, top: `${LUGARES[l].y - 12}%` }} aria-hidden>
