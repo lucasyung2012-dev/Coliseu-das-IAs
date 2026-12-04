@@ -1,3 +1,4 @@
+import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
 import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
 
 /**
@@ -67,6 +68,7 @@ export const PISOS: Record<string, Piso> = {
   'sala-brutus': { tipo: 'mosaico', cor: '#c8a880', cor2: '#7a3a2a' },
   'forja-ludus': { tipo: 'terra', cor: '#2a2420', cor2: '#c8501a' },
   trofeus: { tipo: 'marmore', cor: '#e8dcc0', cor2: '#c8a040' },
+  ...PISOS_PALATINO,
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -108,6 +110,7 @@ const DENTRO: Record<string, Lugar[]> = {
   'sala-brutus': [[0, 0, 'cama-grande'], [1, 0, 'cama-grande'], [7, 0, 'bau-brutus'], [8, 0, 'estatua-polux'], [2, 2, 'mesa-mapa'], [7, 2, 'pesos-pedra']],
   'forja-ludus': [[0, 0, 'forja-grande'], [1, 0, 'forja-grande'], [4, 0, 'amolador'], [5, 0, 'armaduras-penduradas']],
   trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
+  ...DENTRO_PALATINO,
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -147,6 +150,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   'sala-brutus': [8, 0, 'A estátua do Pólux, o melhor amigo do Brutus. Alguém deixou uma flor na mão dela. Todo dia uma flor nova.'],
   'forja-ludus': [5, 0, 'Armaduras penduradas esperando conserto. Cada amassado tem uma história, e o Taurino sabe todas.'],
   trofeus: [7, 0, 'O estandarte do Ludus, rasgado e costurado de volta. Embaixo, noventa e nove riscos numa tábua. E um espaço.'],
+  ...OLHAR_PALATINO,
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */

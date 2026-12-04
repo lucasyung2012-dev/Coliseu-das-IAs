@@ -51,4 +51,15 @@ export const VISUAIS: Record<string, Visual> = {
   ticio: { corpo: 'magro', cabelo: 'espetado', rosto: 'sardas', roupa: 'tunica-curta', carrega: 'graveto', pele: '#f4d0b0', corCabelo: '#d8a040', corRoupa: '#a84a3a', corDetalhe: '#5a3a2a', corCoisa: '#a8844e' },
   albino: { corpo: 'homem', cabelo: 'rabo', rosto: 'liso', roupa: 'toga', carrega: 'pergaminho', pele: '#e0a878', corCabelo: '#6a3a1a', corRoupa: '#f0e8d8', corDetalhe: '#8a3a4a', corCoisa: '#e8d8b0' },
   sabino: { corpo: 'velho', cabelo: 'gorro', rosto: 'barba-branca', roupa: 'tunica-curta', carrega: 'vassoura', pele: '#a86a40', corCabelo: '#e0e0d8', corRoupa: '#c8b080', corDetalhe: '#6a5a3a', corCoisa: '#8a6a3a' },
+  // ---------------- o Monte Palatino
+  febo: { corpo: 'homem', cabelo: 'coroa-flores', rosto: 'barba', roupa: 'toga', carrega: 'cajado', pele: '#d8a070', corCabelo: '#4a7a34', corRoupa: '#f6f0e4', corDetalhe: '#d8a830', corCoisa: '#c8a040' },
+  aurea: { corpo: 'velha', cabelo: 'lenco', rosto: 'rugas', roupa: 'manto', carrega: 'pombo', pele: '#c88a5a', corCabelo: '#6a4a7a', corRoupa: '#7a5a6a', corDetalhe: '#e0d6c4', corCoisa: '#d8d8e0' },
+  'sibila-palatino': { corpo: 'mulher', cabelo: 'capuz', rosto: 'liso', roupa: 'estola', carrega: 'lanterna', pele: '#a86a40', corCabelo: '#2a3a5a', corRoupa: '#3a4a6a', corDetalhe: '#8ab0d8', corCoisa: '#4a4a50' },
+  calisto: { corpo: 'crianca', cabelo: 'cacheado', rosto: 'sardas', roupa: 'tunica', carrega: 'graveto', pele: '#f0c8a0', corCabelo: '#c8902a', corRoupa: '#8a4a3a', corDetalhe: '#f0e4cc', corCoisa: '#c8a060' },
+  severo: { corpo: 'magro', cabelo: 'elmo', rosto: 'bigode', roupa: 'armadura', carrega: 'lanca', pele: '#e0a878', corCabelo: '#3a2414', corRoupa: '#5a5a62', corDetalhe: '#d8a830', corCoisa: '#8a6a3a' },
+  flora: { corpo: 'mulher', cabelo: 'trancas', rosto: 'sardas', roupa: 'tunica', carrega: 'flores', pele: '#d8a070', corCabelo: '#6a3a1a', corRoupa: '#5a7a3a', corDetalhe: '#c8b070', corCoisa: '#e06080' },
+  apicio: { corpo: 'gordo', cabelo: 'gorro', rosto: 'bigode', roupa: 'avental', carrega: 'peixe', pele: '#f0c8a0', corCabelo: '#f0ece0', corRoupa: '#d4bc98', corDetalhe: '#7a5040', corCoisa: '#8ab0c8' },
+  lucina: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#e0a878', corCabelo: '#a8603a', corRoupa: '#c8784a', corDetalhe: '#f8e080', corCoisa: '#3a2a1a' },
+  mirao: { corpo: 'velho', cabelo: 'chapeu', rosto: 'barba', roupa: 'avental', carrega: 'pincel', pele: '#a86a40', corCabelo: '#c84a3a', corRoupa: '#e8dcc0', corDetalhe: '#c84a3a', corCoisa: '#3a6ab4' },
+  cornelio: { corpo: 'velho', cabelo: 'careca', rosto: 'barba-branca', roupa: 'toga', carrega: 'bolsa', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#ece8dc', corDetalhe: '#7a2a5a', corCoisa: '#8a5a2a' },
 };

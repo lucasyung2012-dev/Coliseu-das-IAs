@@ -61,6 +61,10 @@ export const RUA = {
   AREIA: 28, // o pátio de treino do Ludus
   PISADO: 29, // a terra pisada dos corredores do Ludus e do caminho da Via Ápia
   ALCAPAO: 30, // o alçapão aberto do pátio do Ludus, com a escada para o túnel da arena
+  // o Monte Palatino (Lote 5)
+  SUBIDA: 31, // a escadaria larga de mármore que sobe do Fórum para o Palatino
+  CASCALHO: 32, // os caminhos de cascalho branco dos jardins do palácio
+  MOSAICO: 33, // a praça de Apolo: mosaico de sóis dourados em fundo azul
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -129,7 +133,20 @@ export type JeitoPredio =
   | 'sala-brutus' // a casa do Brutus, no canto do pátio
   | 'forja-ludus' // a forja grande do Ludus
   | 'celas' // as celas (onde os três se conheceram)
-  | 'trofeus'; // o salão dos troféus
+  | 'trofeus' // o salão dos troféus
+  // o Monte Palatino (Lote 5)
+  | 'templo-apolo' // o Templo de Apolo: colunas brancas, telhado dourado e o sol no frontão
+  | 'augures' // a casa dos áugures, que leem o voo dos pássaros
+  | 'casa-sibila' // a casa da Sibila: relógios de água pingando na janela
+  | 'viveiro' // o viveiro do palácio: a gaiola enorme de pássaros
+  | 'escola-musica' // a escola de música de Apolo: liras na parede
+  | 'afrescos' // a casa dos afrescos: as paredes pintadas de vermelho
+  | 'cozinha-palacio' // as cozinhas do palácio: três chaminés
+  | 'guarita' // o posto da guarda do palácio
+  | 'jardineiro' // a casa do jardineiro, coberta de trepadeira
+  | 'velas' // as velas votivas para o templo
+  | 'ex-votos' // os ex-votos de barro (pés, mãos, olhos) que o povo oferece
+  | 'termas-palatino'; // as termas do palácio
 
 export interface Predio {
   id: string;
@@ -191,7 +208,12 @@ export interface Enfeite {
     | 'bandeira' // a bandeira do Ludus num mastro alto
     | 'pesos' // as pedras de levantar
     | 'bebedouro' // o cocho de água do pátio
-    | 'tapume'; // o tapume de tábuas que fecha o caminho da Via Ápia (em obras)
+    | 'tapume' // o tapume de tábuas que fecha o caminho da Via Ápia (em obras)
+    // o Monte Palatino (Lote 5)
+    | 'loureiro' // o loureiro de Apolo, redondo e brilhante
+    | 'pergola' // a pérgola de colunas com a parreira por cima
+    | 'relogio-sol' // o relógio de sol de pedra
+    | 'tripe'; // o tripé de bronze com a chama, na frente do templo
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -236,7 +258,20 @@ export type TipoMovel =
   | 'suporte-armas' | 'escudos-parede' | 'manequim-armadura'
   | 'cama-grande' | 'bau-brutus' | 'estatua-polux' | 'mesa-mapa' | 'pesos-pedra'
   | 'forja-grande' | 'amolador' | 'armaduras-penduradas'
-  | 'pedestal' | 'estandarte';
+  | 'pedestal' | 'estandarte'
+  // o Monte Palatino (Lote 5)
+  | 'gaiola-galinhas' | 'mesa-augurio' | 'lituo'
+  | 'estatua-apolo' | 'tripe-oraculo' | 'lira-dourada' | 'incensario'
+  | 'relogio-agua' | 'mesa-engrenagens' | 'clepsidra-quebrada'
+  | 'poleiro' | 'gaiola-grande' | 'bebedouro-aves'
+  | 'harpa' | 'estante-flautas' | 'tambores-musica'
+  | 'afresco' | 'diva' | 'potes-tinta'
+  | 'grelha' | 'mesa-banquete' | 'anforas-garum'
+  | 'suporte-lancas' | 'catre' | 'mesa-dados'
+  | 'regador-mudas' | 'ferramentas-jardim' | 'vasos-mudas'
+  | 'prateleira-velas' | 'cesto-oferendas'
+  | 'prateleira-exvotos' | 'mesa-barro'
+  | 'banheira-marmore' | 'estatua-ninfa' | 'jarros-oleo';
 
 export interface PessoaRoma {
   id: string;
@@ -274,7 +309,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -284,7 +319,8 @@ export interface SalaRoma {
   entrada: [number, number];
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
-    | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio' }[];
+    | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'
+    | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila' }[];
 }
 
 export interface Roma {

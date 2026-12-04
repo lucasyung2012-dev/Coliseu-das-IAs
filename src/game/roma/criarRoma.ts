@@ -1,6 +1,7 @@
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { VISUAIS } from './visuais';
 import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDasCelas } from './coliseu';
+import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
 import {
   ALTURA, BAIXO, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
@@ -54,7 +55,7 @@ const PREDIOS: Predio[] = [
   },
 ];
 
-const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU].map(abrir);
+const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU, ...PALATINO].map(abrir);
 
 // ------------------------------------------------------------------ as salas
 function salaDoSenado(): SalaRoma {
@@ -112,6 +113,7 @@ export function criarRoma(): Roma {
   R(157, 54, 159, 63, RUA.LADEIRA);
   montarSubura(R);
   montarColiseu(R);
+  montarPalatino(R);
   // a praça: um degrau acima da rua, de mármore
   R(73, 60, 107, 76, RUA.DEGRAU);
   R(74, 61, 106, 75, RUA.MARMORE);
@@ -221,6 +223,7 @@ export function criarRoma(): Roma {
     { id: 'placa-subura', tipo: 'placa', x: 157, y: 57 },
     ...enfeitesDaSubura,
     ...enfeitesDoColiseu,
+    ...ENFEITES_PALATINO,
   ];
   for (const e of enfeites) {
     const um = (x: number, y: number, v: number) => (rua[y * W + x] = v);
@@ -245,6 +248,10 @@ export function criarRoma(): Roma {
     if (e.tipo === 'pesos') R(e.x, e.y, e.x + 1, e.y, RUA.MOVEL);
     if (e.tipo === 'bebedouro') R(e.x, e.y, e.x + 1, e.y, RUA.FONTE);
     if (e.tipo === 'tapume') R(e.x, e.y, e.x + 4, e.y, RUA.ENTULHO);
+    // o Palatino
+    if (e.tipo === 'loureiro') um(e.x, e.y, RUA.ARVORE);
+    if (e.tipo === 'tripe' || e.tipo === 'relogio-sol') um(e.x, e.y, RUA.COLUNA);
+    if (e.tipo === 'pergola') { um(e.x, e.y, RUA.COLUNA); um(e.x + 4, e.y, RUA.COLUNA); }
   }
 
   // o muro: em volta de tudo que foi feito (o resto de Roma, mais para lá, ainda é planta)
@@ -263,6 +270,7 @@ export function criarRoma(): Roma {
     { id: 'descida-porao', tipo: 'descida', a: { andar: 'rua', x: 102, y: 74 }, b: { andar: 'sala:porao', x: 10, y: 10 } },
     ...passagensDaSubura,
     ...passagensDoColiseu,
+    ...PASSAGENS_PALATINO,
   ];
   // o esgoto da Subura, por baixo das ruas
   const B = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(baixo, W, x0, y0, x1, y1, v);
@@ -411,6 +419,7 @@ export function criarRoma(): Roma {
     },
     ...pessoasDaSubura,
     ...pessoasDoColiseu,
+    ...PESSOAS_PALATINO,
   ];
 
   const coisas: CoisaRoma[] = [
@@ -422,6 +431,7 @@ export function criarRoma(): Roma {
     { id: 'placa-subura', andar: 'rua', x: 157, y: 57, falas: [{ quem: 'narrador', texto: 'Uma placa torta, com uma seta para cima: SUBURA. Embaixo, alguém riscou: "SEGURE A CARTEIRA".' }] },
     ...coisasDaSubura,
     ...coisasDoColiseu,
+    ...COISAS_PALATINO,
     ...coisasDeDentro(TODOS),
     { id: 'cartaz-1', andar: 'rua', x: 121, y: 72, falas: [{ quem: 'narrador', texto: 'Um cartaz com o olho do Censor: QUEM PERGUNTA, ATRAPALHA. Alguém desenhou um bigode no olho.' }] },
     { id: 'cartaz-2', andar: 'rua', x: 135, y: 72, falas: [{ quem: 'narrador', texto: 'GRANDES JOGOS EM BREVE. Por baixo, um cartaz mais velho, quase arrancado: um gladiador com três estrelas no escudo.' }] },
@@ -443,7 +453,7 @@ export function criarRoma(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas() },
+    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), oraculo: salaDoOraculo() },
     moveis,
     descansos: [
       { id: 'banco-estatua-oeste', x: 84, y: 62 },
@@ -454,6 +464,9 @@ export function criarRoma(): Roma {
       { id: 'beira-da-fonte-subura', x: 148, y: 40 },
       { id: 'banco-da-taverna', x: 168, y: 22 },
       { id: 'beira-da-meta', x: 170, y: 67 },
+      { id: 'banco-clivo', x: 121, y: 90 },
+      { id: 'banco-estadio', x: 114, y: 117 },
+      { id: 'beira-da-fonte-estadio', x: 110, y: 122 },
     ],
     inicio: [90, 73],
     pronto,
