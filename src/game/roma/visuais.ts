@@ -111,4 +111,9 @@ export const VISUAIS: Record<string, Visual> = {
   porcia: { corpo: 'gordo', cabelo: 'coque', rosto: 'sardas', roupa: 'vestido', carrega: 'jarro', pele: '#f0c8a0', corCabelo: '#a85a2a', corRoupa: '#9a4a2a', corDetalhe: '#e4c89a', corCoisa: '#8a3a2a' },
   doriao: { corpo: 'velho', cabelo: 'gorro', rosto: 'rugas', roupa: 'tunica-curta', carrega: 'rede', pele: '#a86a40', corCabelo: '#a8a8a0', corRoupa: '#5a6a5a', corDetalhe: '#8a7a5a', corCoisa: '#b8a878' },
   tiberia: { corpo: 'crianca', cabelo: 'comprido', rosto: 'liso', roupa: 'tunica', carrega: 'pedra', pele: '#d8a070', corCabelo: '#5a3414', corRoupa: '#c8a040', corDetalhe: '#7a3a2a', corCoisa: '#9a9284' },
+  // ---------------- o Porto de Óstia
+  anio: { corpo: 'gordo', cabelo: 'curto', rosto: 'cicatriz', roupa: 'manto', carrega: 'pergaminho', pele: '#a86a40', corCabelo: '#3a2a1a', corRoupa: '#2e4a6a', corDetalhe: '#c8a040', corCoisa: '#e8dcb8' },
+  'sabina-trigo': { corpo: 'mulher', cabelo: 'coque', rosto: 'sardas', roupa: 'estola', carrega: 'cesto', pele: '#e0a878', corCabelo: '#2a1a10', corRoupa: '#c8a040', corDetalhe: '#7a4a2a', corCoisa: '#d8c060' },
+  fausto: { corpo: 'homem', cabelo: 'careca', rosto: 'barba', roupa: 'tunica-curta', carrega: 'tabua', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#8a7a5a', corDetalhe: '#5a4a3a', corCoisa: '#8a6440' },
+  quieta: { corpo: 'crianca', cabelo: 'trancas', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#1a1410', corRoupa: '#3e7aa0', corDetalhe: '#f2c14e', corCoisa: '#e8762a' },
 };

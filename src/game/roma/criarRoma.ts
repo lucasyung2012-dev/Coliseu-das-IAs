@@ -1,7 +1,7 @@
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { VISUAIS } from './visuais';
 import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDasCelas } from './coliseu';
-import { COISAS_TIBRE, ENFEITES_TIBRE, PESSOAS_TIBRE, TIBRE, enfeiteDoTibre, montarTibre } from './tibre';
+import { COISAS_OSTIA, COISAS_TIBRE, ENFEITES_TIBRE, PASSAGENS_TIBRE, PESSOAS_OSTIA, PESSOAS_TIBRE, TIBRE, enfeiteDoTibre, montarTibre, salaDeOstia } from './tibre';
 import { AQUEDUTO, COISAS_AQUEDUTO, ENFEITES_AQUEDUTO, PESSOAS_AQUEDUTO, enfeiteDoAqueduto, montarAqueduto } from './aqueduto';
 import { COISAS_OBSERVATORIO, ENFEITES_OBSERVATORIO, OBSERVATORIO, PESSOAS_OBSERVATORIO, enfeiteDoObservatorio, montarObservatorio } from './observatorio';
 import { CAMPO_MARTE, COISAS_CAMPO, ENFEITES_CAMPO, PESSOAS_CAMPO, enfeiteDoCampo, montarCampoMarte } from './campoMarte';
@@ -297,6 +297,7 @@ export function criarRoma(): Roma {
     ...passagensDoColiseu,
     ...PASSAGENS_PALATINO,
     ...PASSAGENS_APIA,
+    ...PASSAGENS_TIBRE,
   ];
   // o esgoto da Subura, por baixo das ruas
   const B = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(baixo, W, x0, y0, x1, y1, v);
@@ -452,6 +453,7 @@ export function criarRoma(): Roma {
     ...PESSOAS_OBSERVATORIO,
     ...PESSOAS_AQUEDUTO,
     ...PESSOAS_TIBRE,
+    ...PESSOAS_OSTIA,
   ];
 
   const coisas: CoisaRoma[] = [
@@ -470,6 +472,7 @@ export function criarRoma(): Roma {
     ...COISAS_OBSERVATORIO,
     ...COISAS_AQUEDUTO,
     ...COISAS_TIBRE,
+    ...COISAS_OSTIA,
     ...coisasDeDentro(TODOS),
     { id: 'cartaz-1', andar: 'rua', x: 121, y: 72, falas: [{ quem: 'narrador', texto: 'Um cartaz com o olho do Censor: QUEM PERGUNTA, ATRAPALHA. Alguém desenhou um bigode no olho.' }] },
     { id: 'cartaz-2', andar: 'rua', x: 135, y: 72, falas: [{ quem: 'narrador', texto: 'GRANDES JOGOS EM BREVE. Por baixo, um cartaz mais velho, quase arrancado: um gladiador com três estrelas no escudo.' }] },
@@ -491,7 +494,7 @@ export function criarRoma(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas() },
+    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
     moveis,
     descansos: [
       { id: 'banco-estatua-oeste', x: 84, y: 62 },

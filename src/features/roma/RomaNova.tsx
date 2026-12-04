@@ -231,6 +231,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'coisa') return { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return { icone: 'relogio', texto: 'ESPERAR' };
+  if (a.g.tipo === 'barco') return { icone: 'barco', texto: 'EMBARCAR' };
   return { icone: a.sobe ? 'cima' : 'baixo', texto: a.sobe ? 'SUBIR' : 'DESCER' };
 }
 
@@ -411,7 +412,7 @@ export default function RomaNova() {
   const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 && x0 < camera[0] + larguraVisivel + 1 && y1 > camera[1] - 1 && y0 < camera[1] + alturaVisivel + 1;
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaAgora = useMemo(
-    () => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala, ro.passagens.filter((g) => g.b.andar === `sala:${sala.id}`).map((g) => g.b)) : null),
+    () => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala, ro.passagens.filter((g) => g.b.andar === `sala:${sala.id}` && g.tipo !== 'barco').map((g) => g.b)) : null),
     [sala, ro],
   );
   const pedacos = pedacosVisiveis(camera[0], camera[1], larguraVisivel, alturaVisivel, w, h);

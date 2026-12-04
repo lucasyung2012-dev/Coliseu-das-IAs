@@ -5348,12 +5348,38 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
   const cofre = sala.estilo === 'cofre';
   const oraculo = sala.estilo === 'oraculo';
   const catacumbas = sala.estilo === 'catacumbas';
+  const ostia = sala.estilo === 'ostia';
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
   for (let y = 0; y < sala.h; y++) {
     for (let x = 0; x < sala.w; x++) {
       const X = x * PX;
       const Y = y * PX;
       const v = t(x, y);
+      if (v === SALA.PAREDE && ostia) {
+        if (y <= 1) {
+          // os HÓRREOS (os armazéns de trigo): tijolo laranja, as portas em arco e o céu da noite em cima
+          if (y === 0) {
+            r(c, X, Y, PX, PX, '#1a2238');
+            if (sorte(x, 0, 540) < 0.3) r(c, X + Math.floor(sorte(x, 1, 541) * 14), Y + Math.floor(sorte(x, 2, 542) * 10), 1, 1, '#f8f0c8');
+            r(c, X, Y + 10, PX, 6, '#b8683a');
+            r(c, X, Y + 10, PX, 1, '#d88a5a');
+          } else {
+            r(c, X, Y, PX, PX, '#b8683a');
+            for (let f = 0; f < 4; f++) r(c, X, Y + f * 4 + 3, PX, 1, '#9a5430');
+            if (x % 4 === 2) { r(c, X + 2, Y + 2, 12, 14, '#2a1a10'); r(c, X + 2, Y + 2, 12, 2, '#d88a5a'); }
+          }
+        } else {
+          // o mar do porto (embaixo) e as pontas do cais (dos lados): azul-escuro com as ondinhas e, longe, o farol
+          r(c, X, Y, PX, PX, y >= 11 ? '#1e3a5a' : '#8a7a5a');
+          if (y >= 11) {
+            if ((x * 3 + y * 5) % 7 === 0) r(c, X + 3, Y + 6, 6, 1, '#4a7aa8');
+            if ((x * 5 + y) % 9 === 0) r(c, X + 8, Y + 11, 5, 1, '#6a9ac8');
+            if (y === 11) { r(c, X, Y, PX, 3, '#a89a7a'); r(c, X, Y + 3, PX, 1, '#3a4a5a'); }
+            if (x === 22 && y === 13) { r(c, X + 5, Y - 10, 6, 22, '#d8d0bc'); r(c, X + 4, Y - 14, 8, 5, '#f8d070'); r(c, X - 6, Y - 13, 28, 3, 'rgba(248,208,112,0.35)'); }
+          }
+        }
+        continue;
+      }
       if (v === SALA.PAREDE) {
         if (y < 2 && x > 0 && x < sala.w - 1) {
           if (catacumbas) {
@@ -5415,7 +5441,27 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
         continue;
       }
       if (v === SALA.NADA) continue;
-      if (catacumbas) {
+      if (ostia) {
+        // o cais de Óstia: lajes de travertino gastas pelo sal; na praça, o mosaico preto e branco dos navios
+        r(c, X, Y, PX, PX, (x + y) % 2 ? '#d8ccaa' : '#cdc09c');
+        r(c, X, Y, PX, 1, '#b4a884');
+        if (sorte(x, y, 543) < 0.2) r(c, X + 4, Y + 9, 5, 2, '#e8e0c8');
+        if (v === SALA.TAPETE) {
+          r(c, X, Y, PX, PX, '#ece6d6');
+          // a borda de ondas pretas em volta do mosaico
+          if (t(x, y - 1) !== SALA.TAPETE) for (let k = 0; k < 4; k++) r(c, X + k * 4, Y + 1 + (k % 2), 3, 2, '#1a1a1a');
+          if (t(x, y + 1) !== SALA.TAPETE) for (let k = 0; k < 4; k++) r(c, X + k * 4, Y + 13 - (k % 2), 3, 2, '#1a1a1a');
+          if (t(x - 1, y) !== SALA.TAPETE) r(c, X + 1, Y, 2, PX, '#1a1a1a');
+          if (t(x + 1, y) !== SALA.TAPETE) r(c, X + 13, Y, 2, PX, '#1a1a1a');
+          // cada quadradinho com um desenho de uma corporação (ou nada): o navio, o peixe, o golfinho, o trigo
+          const d = Math.floor(sorte(x, y, 544) * 6);
+          if (d === 0) { r(c, X + 3, Y + 9, 10, 2, '#1a1a1a'); r(c, X + 4, Y + 11, 8, 1, '#1a1a1a'); r(c, X + 7, Y + 3, 1, 6, '#1a1a1a'); r(c, X + 8, Y + 4, 3, 4, '#1a1a1a'); }
+          else if (d === 1) { r(c, X + 4, Y + 7, 7, 3, '#1a1a1a'); r(c, X + 11, Y + 6, 2, 5, '#1a1a1a'); r(c, X + 5, Y + 8, 1, 1, '#ece6d6'); }
+          else if (d === 2) { r(c, X + 4, Y + 8, 6, 2, '#1a1a1a'); r(c, X + 9, Y + 6, 2, 2, '#1a1a1a'); r(c, X + 3, Y + 6, 2, 2, '#1a1a1a'); r(c, X + 6, Y + 6, 2, 2, '#1a1a1a'); }
+          else if (d === 3) { r(c, X + 7, Y + 4, 2, 9, '#1a1a1a'); for (let k = 0; k < 3; k++) { r(c, X + 5, Y + 5 + k * 2, 2, 1, '#1a1a1a'); r(c, X + 9, Y + 5 + k * 2, 2, 1, '#1a1a1a'); } }
+          if (x === 13 && y === 4) r(c, X + 6, Y + 6, 4, 4, '#f2c14e');
+        }
+      } else if (catacumbas) {
         // o chão de terra batida e escura, com o mosaico velho e quebrado na sala redonda do fundo
         r(c, X, Y, PX, PX, '#4a3e2c');
         for (let k = 0; k < 3; k++) r(c, X + Math.floor(sorte(x, y, k + 260) * 13), Y + Math.floor(sorte(x, y, k + 270) * 13), 3, 2, '#3e3424');
@@ -5479,6 +5525,39 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
     const X = m.x * PX;
     const Y = m.y * PX;
     switch (m.tipo) {
+      case 'guindaste':
+        // o guindaste de roda: a roda grande onde os homens andam dentro, o braço e a corda com o gancho
+        for (let a = 0; a < 28; a++) r(c, Math.round(X + 8 + Math.cos((a / 28) * Math.PI * 2) * 12) - 1, Math.round(Y + 2 + Math.sin((a / 28) * Math.PI * 2) * 12) - 1, 2, 2, '#6a4424');
+        r(c, X + 7, Y - 10, 2, 26, '#5a3a1e');
+        r(c, X + 8, Y - 26, 3, 30, '#8a6440'); r(c, X + 10, Y - 26, 18, 3, '#8a6440');
+        r(c, X + 26, Y - 23, 1, 16, '#c8b890'); r(c, X + 24, Y - 7, 5, 3, '#4a4a50');
+        break;
+      case 'anforas-ostia':
+        for (let k = 0; k < 2; k++) { r(c, X + 2 + k * 7, Y + 1, 3, 2, '#a85a2a'); r(c, X + 1 + k * 7, Y + 3, 5, 10, '#c87a4a'); r(c, X + 2 + k * 7, Y + 3, 1, 9, '#e09a6a'); r(c, X + 3 + k * 7, Y + 13, 1, 3, '#a85a2a'); }
+        break;
+      case 'fardos-trigo':
+        r(c, X + 1, Y + 3, 14, 12, '#d8c890'); r(c, X + 1, Y + 3, 14, 2, '#e8dcb0'); r(c, X + 1, Y + 8, 14, 1, '#a89860');
+        r(c, X + 5, Y + 6, 6, 2, '#8a3a2a');
+        break;
+      case 'balcao-guilda':
+        // o balcão de uma corporação, com a placa do seu símbolo (o navio de um lado, o peixe do outro)
+        r(c, X, Y + 4, PX, 12, '#8a6440'); r(c, X, Y + 3, PX, 2, '#a87a4a');
+        r(c, X + 3, Y + 7, 10, 6, '#ece6d6');
+        if (m.x < 15) { r(c, X + 4, Y + 10, 8, 2, '#1a1a1a'); r(c, X + 7, Y + 7, 1, 3, '#1a1a1a'); }
+        else { r(c, X + 4, Y + 9, 6, 3, '#1a1a1a'); r(c, X + 10, Y + 8, 2, 5, '#1a1a1a'); }
+        break;
+      case 'caixa-estrelas':
+        // o caixote sem dono, com as três estrelas na tampa
+        r(c, X + 1, Y + 2, 14, 13, '#7a5a34'); r(c, X + 1, Y + 2, 14, 2, '#9a7a4a'); r(c, X + 1, Y + 8, 14, 1, '#4a3418');
+        r(c, X + 3, Y + 4, 2, 2, '#f2c14e'); r(c, X + 7, Y + 4, 2, 2, '#e8762a'); r(c, X + 11, Y + 4, 2, 2, '#6ab0ff');
+        r(c, X + 5, Y + 10, 6, 2, '#3a5a8a');
+        break;
+      case 'barco-glauco':
+        // o barco do Glauco, amarrado no cais (é nele que se volta para Roma)
+        r(c, X - 18, Y + 4, PX + 36, 9, '#6a4424'); r(c, X - 20, Y + 2, PX + 40, 3, '#8a6440');
+        r(c, X - 10, Y + 6, PX + 20, 4, '#4a2a14'); r(c, X + 6, Y - 20, 2, 24, '#5a3a1e'); r(c, X + 8, Y - 18, 14, 14, '#e8dcb8');
+        r(c, X + 11, Y - 14, 2, 2, '#f2c14e'); r(c, X + 15, Y - 14, 2, 2, '#e8762a'); r(c, X + 13, Y - 10, 2, 2, '#6ab0ff');
+        break;
       case 'bancada':
         // a bancada dos senadores: três degraus de mármore com almofadas (todas sem ninguém)
         r(c, X, Y + 1, PX, 14, '#d8cfbc');

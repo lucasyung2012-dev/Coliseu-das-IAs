@@ -428,7 +428,7 @@ export interface CoisaRoma {
 /** Escada, escada de mão, bueiro ou a descida para um porão: liga dois andares. */
 export interface Passagem {
   id: string;
-  tipo: 'escada' | 'escadaMao' | 'bueiro' | 'descida';
+  tipo: 'escada' | 'escadaMao' | 'bueiro' | 'descida' | 'barco';
   a: { andar: Andar; x: number; y: number };
   b: { andar: Andar; x: number; y: number };
 }
@@ -438,7 +438,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -450,7 +450,8 @@ export interface SalaRoma {
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'
     | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila'
-    | 'loculos' | 'peixe-parede' | 'caixa-esquecidos' | 'lira-escondida' }[];
+    | 'loculos' | 'peixe-parede' | 'caixa-esquecidos' | 'lira-escondida'
+    | 'guindaste' | 'anforas-ostia' | 'fardos-trigo' | 'balcao-guilda' | 'caixa-estrelas' | 'barco-glauco' }[];
 }
 
 export interface Roma {

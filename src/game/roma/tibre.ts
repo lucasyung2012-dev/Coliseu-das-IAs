@@ -1,4 +1,4 @@
-import { RUA, type CoisaRoma, type Enfeite, type PessoaRoma, type Predio, type TipoMovel } from './romaNova';
+import { RUA, SALA, criarGrade, retangulo, type CoisaRoma, type Enfeite, type Passagem, type PessoaRoma, type Predio, type SalaRoma, type TipoMovel } from './romaNova';
 
 /**
  * A ILHA DO TIBRE (Lote 11 da Roma nova, 04/12/2026, noite). O rio que corta Roma pelo oeste, com a ilha
@@ -128,7 +128,7 @@ export const PESSOAS_TIBRE: PessoaRoma[] = [
     id: 'glauco', nome: 'Glauco, o barqueiro', quem: 'feirante', andar: 'rua', pausa: 5000, velocidade: 0.5,
     rota: [[52, 74], [52, 104]],
     falas: [
-      { quem: 'feirante', texto: 'Eu levo gente até Óstia, rio abaixo. Hoje não. O rio está bravo e a Lei está mais. Amanhã, quem sabe.' },
+      { quem: 'feirante', texto: 'Eu levo gente até Óstia, rio abaixo, até onde o rio vira mar. O barco está ali no cabeço. Volta? Volta. O rio é que nunca volta.' },
       { quem: 'feirante', texto: 'O rio não pergunta quem você é. Ele só leva. Por isso eu gosto dele.' },
     ],
   },
@@ -195,6 +195,78 @@ export const COISAS_TIBRE: CoisaRoma[] = [
   { id: 'ponte-fabricio', andar: 'rua', x: 49, y: 92, falas: [{ quem: 'narrador', texto: 'Na ponte, letras antigas: LÚCIO FABRÍCIO FEZ ESTA PONTE. Embaixo, riscado de faca: E O POVO ATRAVESSA.' }] },
   { id: 'ponte-cestio', andar: 'rua', x: 26, y: 94, falas: [{ quem: 'narrador', texto: 'A Ponte Céstio, mais velha e mais torta. Do meio dela, olhando rio abaixo, dá para ver a fumaça dos barcos indo para Óstia.' }] },
   { id: 'boi-cais', andar: 'rua', x: 58, y: 91, falas: [{ quem: 'narrador', texto: 'O boi de bronze do cais, gasto de tanta mão no focinho. Alguém amarrou uma fitinha vermelha no chifre dele.' }] },
-  { id: 'barco-ostia', andar: 'rua', x: 52, y: 101, falas: [{ quem: 'narrador', texto: 'O barco do Glauco, amarrado no cabeço. Na proa, pintado: ÓSTIA E VOLTA. O remo está guardado. Por enquanto, ninguém desce o rio.' }] },
   { id: 'rio-tibre', andar: 'rua', x: 24, y: 80, falas: [{ quem: 'narrador', texto: 'O Tibre corre barrento e rápido. Boiando, passa uma tabuinha de escrever, apagada pela água. Ainda dá para ler uma letra: um P.' }] },
+];
+
+/** O barco do Glauco: do cais do porto, rio abaixo, até Óstia (e de volta). */
+export const PASSAGENS_TIBRE: Passagem[] = [
+  { id: 'barco-ostia', tipo: 'barco', a: { andar: 'rua', x: 52, y: 100 }, b: { andar: 'sala:ostia', x: 15, y: 10 } },
+];
+
+/**
+ * O PORTO DE ÓSTIA (Lote 12 da Roma nova, 04/12/2026, noite): onde o Tibre encontra o mar. Chega-se pelo
+ * barco do Glauco. O cais comprido de travertino, os armazéns de trigo (os hórreos) no fundo, o guindaste
+ * de roda, as ânforas esperando navio, a praça das corporações com o mosaico dos navios no chão e, longe
+ * no mar, o farol de Óstia. Num canto, o esconderijo marcado no mapa do Glauco.
+ */
+export function salaDeOstia(): SalaRoma {
+  const w = 30;
+  const h = 15;
+  const g = criarGrade(w, h, SALA.NADA);
+  retangulo(g, w, 0, 0, w - 1, h - 1, SALA.PAREDE);
+  retangulo(g, w, 1, 2, w - 2, 10, SALA.PISO);
+  // a praça das corporações: o mosaico dos navios no chão
+  retangulo(g, w, 11, 3, 18, 6, SALA.TAPETE);
+  const moveis: SalaRoma['moveis'] = [
+    { x: 3, y: 3, tipo: 'guindaste' },
+    { x: 2, y: 8, tipo: 'anforas-ostia' }, { x: 3, y: 8, tipo: 'anforas-ostia' }, { x: 26, y: 8, tipo: 'anforas-ostia' },
+    { x: 24, y: 2, tipo: 'fardos-trigo' }, { x: 25, y: 2, tipo: 'fardos-trigo' }, { x: 26, y: 2, tipo: 'fardos-trigo' },
+    { x: 8, y: 2, tipo: 'balcao-guilda' }, { x: 21, y: 2, tipo: 'balcao-guilda' },
+    { x: 27, y: 5, tipo: 'caixa-estrelas' },
+    { x: 15, y: 11, tipo: 'barco-glauco' },
+    { x: 5, y: 1, tipo: 'tocha' }, { x: 12, y: 1, tipo: 'tocha' }, { x: 18, y: 1, tipo: 'tocha' }, { x: 24, y: 1, tipo: 'tocha' },
+  ];
+  for (const m of moveis) if (m.tipo !== 'tocha' && m.tipo !== 'barco-glauco') g[m.y * w + m.x] = SALA.MOVEL;
+  return { id: 'ostia', nome: 'O Porto de Óstia', estilo: 'ostia', w, h, grade: g, entrada: [15, 9], moveis };
+}
+
+export const PESSOAS_OSTIA: PessoaRoma[] = [
+  {
+    id: 'anio', nome: 'Ânio, o mestre do porto', quem: 'guarda', andar: 'sala:ostia', pausa: 6000, velocidade: 0.4,
+    rota: [[6, 6], [9, 9]],
+    falas: [
+      { quem: 'guarda', texto: 'Todo navio que chega passa por mim. Eu conto as ânforas, o trigo e as pessoas. As pessoas são o mais difícil de contar: elas descem e somem.' },
+      { quem: 'guarda', texto: 'A Lei mandou revistar os navios atrás de livros. Eu reviro. Livro molhado de mar não serve para nada, eu digo. Às vezes é mentira.' },
+    ],
+  },
+  {
+    id: 'sabina-trigo', nome: 'Sabina, a mercadora de trigo', quem: 'feirante', andar: 'sala:ostia', pausa: 5000, velocidade: 0.45,
+    rota: [[20, 8], [24, 8]],
+    falas: [
+      { quem: 'feirante', texto: 'Esse trigo veio do Egito. Cruzou o mar inteiro para virar pão em Roma. Viajou mais que o Censor em toda a vida dele.' },
+      { quem: 'feirante', texto: 'No mosaico da praça tem o desenho de cada corporação: o navio, o peixe, o trigo. O nosso é o mais bonito. Eu não sou suspeita para dizer.' },
+    ],
+  },
+  {
+    id: 'fausto', nome: 'Fausto, o estivador', quem: 'povo', andar: 'sala:ostia', pausa: 4000, velocidade: 0.55,
+    rota: [[5, 5], [5, 9]],
+    falas: [
+      { quem: 'povo', texto: 'Eu carrego navio o dia inteiro. Quer dizer, o que tem dentro do navio. O navio mesmo é o guindaste que carrega.' },
+      { quem: 'povo', texto: 'Ontem chegou um caixote sem dono, marcado com três estrelas. Ninguém veio buscar. Deixei lá no canto, perto do armazém.', emocao: 'pensando' },
+    ],
+  },
+  {
+    id: 'quieta', nome: 'Quieta, a menina do farol', quem: 'crianca', andar: 'sala:ostia', pausa: 2500, velocidade: 0.85,
+    rota: [[11, 8], [19, 8]],
+    falas: [
+      { quem: 'crianca', texto: 'Meu pai acende o farol lá longe. De noite, eu fico aqui contando: um, dois, três... e a luz pisca. Ele sabe que eu estou olhando.' },
+      { quem: 'crianca', texto: 'Meu nome é Quieta, mas eu falo muito. Meu pai diz que foi um erro de cálculo.' },
+    ],
+  },
+];
+
+export const COISAS_OSTIA: CoisaRoma[] = [
+  { id: 'caixa-tres-estrelas', andar: 'sala:ostia', x: 27, y: 6, falas: [{ quem: 'narrador', texto: 'Um caixote com três estrelas pintadas na tampa. Por uma fresta, dá para ver capas de livro, embrulhadas em pano encerado para não molhar. É o X do mapa do Glauco.' }] },
+  { id: 'mosaico-navios', andar: 'sala:ostia', x: 14, y: 7, falas: [{ quem: 'narrador', texto: 'O mosaico da praça: navios, peixes, golfinhos e um farol, em pedrinhas pretas e brancas. Num canto, alguém trocou três pedrinhas por três amarelas, bem pequenas.' }] },
+  { id: 'farol-longe', andar: 'sala:ostia', x: 22, y: 10, falas: [{ quem: 'narrador', texto: 'Longe no mar, o farol de Óstia. A luz gira devagar. Daqui ninguém ouve o mar dizer nada, mas parece que ele está perguntando alguma coisa.' }] },
 ];
