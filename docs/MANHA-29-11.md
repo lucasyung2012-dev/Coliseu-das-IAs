@@ -717,3 +717,24 @@ O Lucas viu, no iPad, dois joysticks, dois botões de interagir e um retângulo 
 - Os 25 antigos foram consertados de novo a partir das notas (5 a 8,5): não dá mais para ganhar apertando sem parar; jogos do começo ficaram mais fáceis; tela de derrota curta, com desenho e o motivo; comemoração na vitória; TENTAR DE NOVO não aperta sozinho; tudo em pixel; conferido no iPhone 15 Plus e no iPad 10.
 - Falas mudadas (rascunho): Livros (Cassius, o fogo), Carroça (cavalo empinou), Tribuna (tomate/pedra/tocha), Mesa (na hora certa), Tempestade (nó não dura), Corrida (Brutus, areia), Meio da Muralha, Naumaquia (quatro rodas), Luneta (três parecidas), Saltos (telha rachada, "Dez telhados"), Varal, Bonecos no Escuro, Pedras do Aqueduto, Túnel (trocar cansa), Comporta (veias e eco).
 - Próximo: notas com avaliador fixo por jogo e lista de 14 exigências; quando chegar a 9,5, um avaliador novo confere.
+
+## Noite de 04/12: todos os minigames em 9,5 e a Roma nova
+
+- Os 34 minigames chegaram a 9,5. Cada um foi conferido por um avaliador de fora com a lista de 14 exigências. Os últimos acertos:
+  - **Bonecos no Escuro:** o botão do clarão pisca só quando o bando chega na luz. Mirar balançando sem olhar não ganha mais. TENTAR DE NOVO espera meio segundo.
+  - **Luz do Farol:** andar reto não ganha. No último cais, o vigia às vezes quase não avisa, então é preciso olhar o facho também.
+  - **Comporta, Varal e Espelhos do Povo:** confirmados.
+- A Roma nova ganhou bairros, todos detalhados:
+  - Campo de Marte e a Biblioteca, Monte do Observatório, Aqueduto (com o canal lá em cima), Palatino, Circo Máximo, Ilha do Tibre e o barco para o Porto de Óstia, Via Ápia e as Catacumbas.
+  - Esgotos e túneis ligam os bairros.
+- **Abrir caminho:**
+  - Na Roma nova dá para trocar de gladiador (botão embaixo do VOLTAR). Cada um abre 3 caminhos que os outros não abrem:
+    - **Cassius** tira o que é pesado: carroça, estátua caída, portão de tranca.
+    - **Octavius** sobe: escada do aqueduto, portão com a chave no alto, toldo da Subura.
+    - **Helios** repara: tijolo com o sol no porão, trecho escuro das catacumbas, pedra com o sol no Observatório.
+  - Aberto uma vez, fica aberto. Isso fica guardado numa chave só da Roma nova, e nenhum save foi mexido.
+- **Na história:** "ANDAR PELAS RUAS DE ROMA" (de dia) agora abre a Roma nova, com o gladiador da cena. Só troca de gladiador quando os três estão juntos. Ficam como antes:
+  - Roma à noite do Ato 4 (os foragidos);
+  - os passeios pelos bairros do mapa (os segredos do álbum);
+  - o Ludus.
+- Todas as falas novas são rascunho para o Lucas reescrever.
