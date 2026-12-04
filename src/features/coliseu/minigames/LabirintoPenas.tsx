@@ -666,6 +666,10 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
               <div className={fase === 'venceu' || Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 || alvo.current ? 'andar' : 'respirar'}>
                 <Retrato quem="cassius" espelhar={jogo.dir === 'e'} />
               </div>
+              {/* a lamparina na mão do Cassius (o óleo que ilumina o caminho) */}
+              <span className="pointer-events-none absolute bottom-[26%] block w-[30%]" style={{ [jogo.dir === 'e' ? 'left' : 'right']: '-14%' }} aria-hidden>
+                <Icone nome="lanterna" className="w-full" />
+              </span>
             </div>
             {/* quanto óleo aquilo custou, na hora (em cima da cabeça) */}
             {perdaViva && (
