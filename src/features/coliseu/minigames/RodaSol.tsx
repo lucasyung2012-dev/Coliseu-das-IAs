@@ -329,9 +329,9 @@ export function RodaSol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?:
     <div className="flex flex-col gap-2">
       {etapa !== 'antes' && etapa !== 'fim' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">
             A COMPORTA
-            <span className="relative inline-block h-2 w-20 bg-black/60 sm:w-28" aria-label={`Comporta: ${Math.round(j.comporta * 100)}%`}>
+            <span className="relative inline-block h-2 w-20 bg-black/60 sm:w-28 lg:h-3 lg:w-40" aria-label={`Comporta: ${Math.round(j.comporta * 100)}%`}>
               <span className="absolute inset-y-0 left-0 bg-[#7ac8ff]" style={{ width: `${j.comporta * 100}%` }} />
               {[MARCAS[0], MARCAS[1]].map((m) => (
                 <span key={m} className="absolute -inset-y-0.5 w-0.5 bg-[#f2c14e]" style={{ left: `${m * 100}%` }} />
@@ -339,8 +339,8 @@ export function RodaSol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?:
             </span>
           </p>
           <span className="flex items-center gap-1" aria-hidden>
-            <Icone nome="lua" className="w-3.5" />
-            <span className="relative inline-block h-2 w-12 bg-black/60 sm:w-16">
+            <Icone nome="lua" className="w-3.5 lg:w-5" />
+            <span className="relative inline-block h-2 w-12 bg-black/60 sm:w-16 lg:h-3 lg:w-24">
               <span className="absolute inset-y-0 right-0 bg-[#9ab8e8]" style={{ width: `${(1 - j.lua) * 100}%` }} />
             </span>
           </span>
@@ -536,8 +536,11 @@ export function RodaSol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?:
               <SpriteG grade={LUMEN} paleta={PALETA_LUMEN} x={40} y={ARCO.y0 - 15} escala={0.95} />
             </svg>
             {jogando && !mexeu && (
-              <span className="piscar pointer-events-none absolute block w-[7cqh] min-w-6" style={naTela(espDica.x + 6, espDica.y + 10)} aria-hidden>
-                <Icone nome="mao" className="w-full" />
+              <span className="pointer-events-none absolute block w-[7cqh] min-w-6" style={naTela(espDica.x + 6, espDica.y + 10)} aria-hidden>
+                {/* a mão arrasta para os lados: é assim que gira o espelho */}
+                <span className="block" style={{ transform: `translateX(${[0, 30, 60, 30, 0, -30, -60, -30][Math.floor(j.t * 6) % 8]}%)` }}>
+                  <Icone nome="mao" className="w-full" />
+                </span>
               </span>
             )}
             {venceu && <VitoriaTreino titulo="A COMPORTA ABRIU!" cor="#7ac8ff" ms={1800} onFim={() => setEtapa('fim')} />}
