@@ -36,7 +36,7 @@ export const VEL = 3.2;
 export const VEL_LEVA = 2.5; // levando um livro, ele anda mais devagar
 export const VEL_TOMO = 1.8;
 export const POR_PRATELEIRA = 13; // segundos para o fogo descer uma prateleira (no ritmo 1)
-export const FALTA_PERMITIDA = 4; // quantos livros podem queimar (sem contar os dourados)
+export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6; // aviso da brasa que mira um livro parado
 export const AVISO_MIN = 1.1; // a brasa que mira o seu livro avisa pelo menos isso antes
 export const ESPERA_BRASA = 2.5; // quanto a brasa espera você ir buscar um livro longe
@@ -368,6 +368,7 @@ export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
       jogarAte(inicio(e), atento).fim === 'ganhou' &&
       jogarAte(inicio(e), deBaixo).fim === 'perdeu' &&
       jogarAte(inicio(e), ourosDepoisCima).fim === 'perdeu' &&
+      jogarAte(inicio(e), ourosDepoisCimaDesvia).fim === 'perdeu' &&
       jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu' &&
       [1, 2].every((h) => jogarAte(inicio(e), humano(semente + h, 0.6, 0.25, 0.1)).fim === 'ganhou');
     if (ok) return inicio(e);
