@@ -401,7 +401,10 @@ export const CAP2_HELIOS: Capitulo = {
       desafio: 'chamines',
       vigia: 'a lanterna do Caçador',
       objetivo: 'Passe pelas sombras das chaminés sem a lanterna vermelha te achar.',
-      antes: [{ quem: 'helios', texto: 'Quando a lanterna vier, eu viro sombra. Quando ela for embora, eu ando.' }],
+      antes: [
+        { quem: 'helios', texto: 'Quando a lanterna vier, eu viro sombra. Quando ela for embora, eu ando.' },
+        { quem: 'helios', texto: 'E onde não tem chaminé, só a sombra de uma nuvem me cobre. Aí eu ando junto com ela.' },
+      ],
       depois: [{ quem: 'helios', texto: 'Ele não me viu. Mas os ajudantes dele estão por toda parte.' }],
     },
     {

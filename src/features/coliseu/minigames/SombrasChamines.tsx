@@ -2,19 +2,19 @@ import { memo, useEffect, useMemo, useRef, useState } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import {
   AMANHECE,
-  CHEGADA_NUVEM,
   DUR_LUA,
   DUR_NOITE,
+  EXPOSTO_ANDANDO,
   EXPOSTO_MAX,
   LARG_FEIXE,
   VIDAS,
   elevacao,
   escondido,
   invulneravel,
-  luaCoberta,
   novoJogo,
   passo,
   sombra,
+  sombrasNuvem,
   type Jogo,
 } from '@/game/historia/minigames/chamines';
 import Icone from '@/ui/pixel/Icones';
@@ -195,7 +195,6 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
   const sx = (x: number) => (x - cam) * U;
   const visivel = (a: number, b: number) => sx(b) > -40 && sx(a) < W + 40;
   const casas = useMemo(() => casasDe(j), [j.chamines]);
-  const coberta = luaCoberta(j, j.t);
   const e = elevacao(j.t);
   const k = Math.max(0, Math.min(1, j.t / DUR_LUA));
   const luaX = W * (0.08 + 0.84 * k);
@@ -212,18 +211,13 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
   const lanterna = { x: torreX + 4, y: 46 };
   const fx = sx(j.feixe.x);
   const meia = (LARG_FEIXE / 2) * U;
-  // as nuvens: chegam da direita, cobrem a lua e vão embora para a esquerda
-  const nuvens = j.nuvens
-    .map((n) => {
-      const dt = j.t - n.t0;
-      if (dt < -CHEGADA_NUVEM || dt > n.dur + 4) return null;
-      const x = dt < 0 ? luaX - dt * (W * 0.09) : dt < n.dur ? luaX - dt * 2 : luaX - n.dur * 2 - (dt - n.dur) * (W * 0.09);
-      return { x, y: luaY - 2, n };
-    })
-    .filter(Boolean) as { x: number; y: number }[];
+  // as nuvens: cada uma passa por cima de um telhado sem chaminé, e a sombra dela anda no telhado
+  const nuvens = sombrasNuvem(j, j.t)
+    .filter((n) => visivel(n.a, n.b))
+    .map((n) => ({ a: n.a, b: n.b, k: n.k }));
   const passoAnda = j.andando && !escondidoAgora ? Math.floor(j.t * 8) % 2 : j.andando ? Math.floor(j.t * 6) % 2 : 0;
   const progresso = Math.min(1, j.x / j.fimX);
-  const pert = Math.min(1, j.exposto / EXPOSTO_MAX);
+  const pert = Math.min(1, j.exposto / (j.andando ? EXPOSTO_ANDANDO : EXPOSTO_MAX));
 
   return (
     <div className="flex flex-col gap-2">
@@ -259,7 +253,7 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
               {/* a lua (atrás das nuvens) */}
               <SpriteG grade={LUA} paleta={PAL_LUA} x={Math.round(luaX - 8)} y={Math.round(luaY - 8)} />
               {nuvens.map((n, i) => (
-                <SpriteG key={i} grade={NUVEM} paleta={PAL_NUVEM} x={Math.round(n.x - 20)} y={Math.round(n.y - 6)} escala={1.4} />
+                <SpriteG key={i} grade={NUVEM} paleta={PAL_NUVEM} x={Math.round(sx((n.a + n.b) / 2) - 20)} y={Math.round(18 + (1 - n.k) * 6)} escala={1.4} />
               ))}
               {/* os telhados lá longe (andam devagar) */}
               <Longe W={W} cam={cam} />
@@ -269,8 +263,8 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
                 <rect x={torreX - 8} y={46} width={24} height={5} fill="#1c1c34" />
                 <rect x={torreX - 4} y={30} width={16} height={16} fill="#141428" />
                 <rect x={torreX - 6} y={26} width={20} height={4} fill="#1c1c34" />
-                <rect x={torreX} y={40} width={8} height={6} fill={coberta ? '#5a1a14' : '#ff3a2a'} />
-                <rect x={torreX + 2} y={41} width={3} height={2} fill={coberta ? '#7a2a1a' : '#ffd0a0'} />
+                <rect x={torreX} y={40} width={8} height={6} fill="#ff3a2a" />
+                <rect x={torreX + 2} y={41} width={3} height={2} fill="#ffd0a0" />
                 {[60, 76, 92].map((y) => (
                   <rect key={y} x={torreX + 2} y={y} width={4} height={6} fill="#2a2a48" />
                 ))}
@@ -312,9 +306,18 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
                   </g>
                 ) : null,
               )}
-              {/* as sombras das chaminés no telhado (somem com a nuvem) */}
-              {!coberta &&
-                j.chamines.map((c, i) => {
+              {/* as sombras das nuvens no telhado sem chaminé: andam devagar, é preciso ir junto */}
+              {nuvens.map((n, i) => (
+                <g key={`n${i}`} opacity={0.3 + n.k * 0.5}>
+                  <rect x={sx(n.a)} y={TELHADO} width={(n.b - n.a) * U} height={FRENTE - TELHADO} fill="#070a1a" />
+                  <rect x={sx(n.a)} y={FRENTE - 1} width={(n.b - n.a) * U} height={1} fill="#000" />
+                  {[0.2, 0.5, 0.8].map((p) => (
+                    <rect key={p} x={sx(n.a + (n.b - n.a) * p)} y={TELHADO + 3} width={3} height={2} fill="#1a2040" />
+                  ))}
+                </g>
+              ))}
+              {/* as sombras das chaminés no telhado */}
+              {j.chamines.map((c, i) => {
                   const [a, b] = sombra(c, j.t);
                   if (!visivel(a, b)) return null;
                   return (
@@ -342,7 +345,7 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
                 return (
                   <g key={i}>
                     <rect x={x} y={TELHADO + 4 - h} width={w} height={h} fill="#4a3a3e" />
-                    <rect x={luaEsq ? x : x + w / 2} y={TELHADO + 4 - h} width={w / 2} height={h} fill={coberta ? '#4a3a3e' : '#7a6a68'} />
+                    <rect x={luaEsq ? x : x + w / 2} y={TELHADO + 4 - h} width={w / 2} height={h} fill="#7a6a68" />
                     {Array.from({ length: Math.floor(h / 6) }, (_, n) => (
                       <rect key={n} x={x} y={TELHADO + 4 - h + n * 6 + 5} width={w} height={1} fill="#2a2226" />
                     ))}
@@ -352,7 +355,7 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
                 );
               })}
               {/* a luz da lanterna: um leque em degraus da torre até o telhado */}
-              {!coberta && (
+              {(
                 <g opacity={venceu ? 0.4 : 1}>
                   {Array.from({ length: 20 }, (_, n) => {
                     const y = lanterna.y + n * ((FRENTE - lanterna.y) / 20);
@@ -376,8 +379,6 @@ export function SombrasChamines({ lugar, antes, depois, onFim }: { lugar: Lugar;
                   <SpriteG grade={OLHO} paleta={{ R: '#ff3a2a', W: '#ffe8d0', K: '#140c22' }} x={Math.round(sx(j.x) - 9)} y={PE - 56} escala={2} />
                 </g>
               )}
-              {/* tudo escuro com a nuvem */}
-              {coberta && <rect x={0} y={0} width={W} height={H} fill="#03040c" opacity={0.45} />}
               {/* no começo: a mãozinha mostra para onde ir */}
               {jogando && j.t < 3 && j.x < j.chamines[0]!.x + 3 && (
                 <g className="piscar">
