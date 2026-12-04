@@ -75,6 +75,9 @@ export const RUA = {
   // o Campo de Marte (Lote 8)
   SAIBRO: 39, // as ruas do Campo de Marte: saibro vermelho batido
   LINHA_HORA: 40, // as linhas de bronze do relógio de sol gigante, na grama do campo
+  // o Monte do Observatório (Lote 9)
+  ESCADA_MONTE: 41, // a escadaria de pedra bruta que sobe o monte, com corrimão de ferro
+  TERRACO: 42, // o terraço e os caminhos do monte: pedra clara com as constelações gravadas
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -173,7 +176,12 @@ export type JeitoPredio =
   | 'pergaminheiro' // a loja de pergaminhos
   | 'termas-agripa' // as termas de Agripa
   | 'arqueiro' // a loja de arcos
-  | 'tinteiro'; // a fábrica de tinta
+  | 'tinteiro' // a fábrica de tinta
+  // o Monte do Observatório (Lote 9)
+  | 'oficina-lentes' // a oficina do polidor de lentes
+  | 'observatorio' // o Observatório: a torre com a cúpula (o Eclipse, Ato 1)
+  | 'casa-lumen' // a casa do Lumen
+  | 'mapas-ceu'; // a casa dos mapas do céu
 
 export interface Predio {
   id: string;
@@ -255,7 +263,10 @@ export interface Enfeite {
     | 'sarcofago' // um sarcófago de pedra esculpido, na grama
     // o Campo de Marte
     | 'ara-paz' // o Altar da Paz, de mármore, com a procissão esculpida
-    | 'alvo'; // o alvo de palha dos arqueiros
+    | 'alvo' // o alvo de palha dos arqueiros
+    // o Monte do Observatório
+    | 'esfera-armilar' // a esfera armilar de bronze (os anéis do céu)
+    | 'luneta-publica'; // a luneta do jardim, tampada pela Lei
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -330,7 +341,12 @@ export type TipoMovel =
   | 'peles-esticadas' | 'mesa-raspar'
   | 'tanque-frio' | 'banco-suor' | 'estrigil'
   | 'arcos-parede' | 'aljavas' | 'mesa-flechas'
-  | 'caldeirao-tinta' | 'prateleira-tinteiros' | 'pilao-fuligem';
+  | 'caldeirao-tinta' | 'prateleira-tinteiros' | 'pilao-fuligem'
+  // o Monte do Observatório (Lote 9)
+  | 'roda-polir' | 'lentes-prateleira' | 'bancada-lentes'
+  | 'telescopio-grande' | 'globo-celeste' | 'mesa-calculos' | 'ampulheta-grande' | 'escada-cupula'
+  | 'cama-lumen' | 'estante-cadernos' | 'lampada-azul'
+  | 'mapa-estrelas' | 'compassos' | 'mesa-desenho-ceu';
 
 export interface PessoaRoma {
   id: string;

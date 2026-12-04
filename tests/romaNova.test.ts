@@ -314,7 +314,7 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('cada prédio tem o seu jeito por fora (nenhum repete telhado, parede, janela e porta)', () => {
-    const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta', 'coliseu', 'templo-apolo', 'biblioteca']);
+    const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta', 'coliseu', 'templo-apolo', 'biblioteca', 'observatorio']);
     const comuns = ro.predios.filter((p) => !proprios.has(p.jeito));
     for (const p of comuns) expect(ESTILOS[p.jeito], p.id).toBeDefined();
     const chaves = comuns.map((p) => JSON.stringify(ESTILOS[p.jeito]));

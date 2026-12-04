@@ -62,6 +62,13 @@ export const VISUAIS: Record<string, Visual> = {
   lucina: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#e0a878', corCabelo: '#a8603a', corRoupa: '#c8784a', corDetalhe: '#f8e080', corCoisa: '#3a2a1a' },
   mirao: { corpo: 'velho', cabelo: 'chapeu', rosto: 'barba', roupa: 'avental', carrega: 'pincel', pele: '#a86a40', corCabelo: '#c84a3a', corRoupa: '#e8dcc0', corDetalhe: '#c84a3a', corCoisa: '#3a6ab4' },
   cornelio: { corpo: 'velho', cabelo: 'careca', rosto: 'barba-branca', roupa: 'toga', carrega: 'bolsa', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#ece8dc', corDetalhe: '#7a2a5a', corCoisa: '#8a5a2a' },
+  // ---------------- o Monte do Observatório
+  polio: { corpo: 'homem', cabelo: 'curto', rosto: 'oculos', roupa: 'avental', carrega: 'pedra', pele: '#d8a070', corCabelo: '#8a6a3a', corRoupa: '#5a6a7a', corDetalhe: '#dcd4c4', corCoisa: '#a8d0e8' },
+  urania: { corpo: 'mulher', cabelo: 'comprido', rosto: 'sardas', roupa: 'estola', carrega: 'pincel', pele: '#a86a40', corCabelo: '#1a1a2a', corRoupa: '#2a3a5a', corDetalhe: '#e8d870', corCoisa: '#d8c070' },
+  teodoro: { corpo: 'velho', cabelo: 'gorro', rosto: 'barba-branca', roupa: 'toga', carrega: 'livro', pele: '#d8a070', corCabelo: '#3a4a6a', corRoupa: '#e8e2d4', corDetalhe: '#3a4a6a', corCoisa: '#6a3a2a' },
+  'livio-luneta': { corpo: 'crianca', cabelo: 'curto', rosto: 'oculos', roupa: 'tunica-curta', carrega: 'graveto', pele: '#e0a878', corCabelo: '#4a2a14', corRoupa: '#5a7aa8', corDetalhe: '#e8dcc4', corCoisa: '#8a8a92' },
+  'gaia-jardim': { corpo: 'velha', cabelo: 'chapeu', rosto: 'rugas', roupa: 'tunica', carrega: 'flores', pele: '#c88a5a', corCabelo: '#c8c8c0', corRoupa: '#5a7a4a', corDetalhe: '#d8c8a0', corCoisa: '#e8e0f8' },
+  'galba-torre': { corpo: 'magro', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'tocha', pele: '#8a5030', corCabelo: '#2a1a10', corRoupa: '#3a4a6a', corDetalhe: '#a8a8b0', corCoisa: '#6a4a2a' },
   // ---------------- o Campo de Marte
   sabina: { corpo: 'mulher', cabelo: 'coque', rosto: 'oculos', roupa: 'estola', carrega: 'pergaminho', pele: '#d8a070', corCabelo: '#2a1a10', corRoupa: '#8a6a4a', corDetalhe: '#e8dcc4', corCoisa: '#e8dcc0' },
   atalo: { corpo: 'magro', cabelo: 'careca', rosto: 'barba', roupa: 'avental', carrega: 'tesoura', pele: '#c88a5a', corCabelo: '#5a3a1a', corRoupa: '#c8b48c', corDetalhe: '#6a4a2a', corCoisa: '#8a8a92' },
