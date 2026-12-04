@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { memo, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
 import { LANTERNA_MAX, PARTES_1, VOO, acesa, alcance, forcaDa, novoJogo, passo, rachando, telhados, type Falha, type Jogo } from '@/game/historia/minigames/saltos';
 import Icone from '@/ui/pixel/Icones';
@@ -240,6 +240,9 @@ function TelhadoPx({ k, w, alt, fragil, marco, t }: { k: number; w: number; alt:
 }
 
 /** Um guarda correndo com a lanterna (as lanternas que vêm atrás do Helios), em pixel. */
+/** O telhado só redesenha 8 vezes por segundo (a fumaça da chaminé) e quando muda de tamanho. */
+const TelhadoMemo = memo(TelhadoPx);
+
 function GuardaLanterna({ passo }: { passo: number }) {
   const p = passo % 2;
   return (
@@ -697,8 +700,10 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                 </div>
               ) : null,
             )}
+            {/* chegou numa bandeira (ponto de volta): a tela pisca dourado um instante */}
+            {j.avisos.some((a) => a.tipo === 'parte' && j.t - a.t < 0.6) && <div className="piscar pointer-events-none absolute inset-0 z-[7]" style={{ boxShadow: 'inset 0 0 0 6px #ffd04a, inset 0 0 0 12px #c8901a80' }} aria-hidden />}
             {/* os telhados (ou as pedras do aqueduto) */}
-            {ts.map((t, k) => (
+            {ts.map((t, k) => (t.x + t.w < camX - 1 || t.x > camX + VIS + 1) ? null : (
               <div
                 key={k}
                 className="absolute bottom-0"
@@ -713,7 +718,7 @@ export function SaltosHelios({ lugar, antes, depois, nivel = 1, onFim }: { lugar
                   <PilarPedra inteiro={k === 0 || k === ts.length - 1} racha={t.fragil ? (k === j.telhado ? racha : null) : false} />
                 ) : (
                   <div className={`absolute inset-0 ${t.fragil && k === j.telhado && racha !== null ? 'tremer' : ''}`}>
-                    <TelhadoPx k={k} w={t.w} alt={((100 - topoDe(t.y)) / 100) * (tela.h / u)} fragil={!!t.fragil} marco={nivel === 1 && PARTES_1.includes(k) && k > 0} t={j.t} />
+                    <TelhadoMemo k={k} w={t.w} alt={((100 - topoDe(t.y)) / 100) * (tela.h / u)} fragil={!!t.fragil} marco={nivel === 1 && PARTES_1.includes(k) && k > 0} t={Math.floor(j.t * 8) / 8} />
                     {t.fragil && <Rachaduras racha={k === j.telhado ? racha : null} />}
                   </div>
                 )}
