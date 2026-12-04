@@ -86,9 +86,9 @@ function ceuParado(ceu: Ceu): HTMLCanvasElement | null {
   g.fillRect(x0 + 2 + MARGEM, HORIZONTE - 12 + MARGEM, 36, 1);
   for (let k = 0; k < 8; k++) {
     g.fillStyle = '#5a4a24';
-    g.fillRect(x0 + 3 + k * 4.6 + MARGEM, HORIZONTE - 9 + MARGEM, 2, 3);
+    g.fillRect(Math.round(x0 + 3 + k * 4.6) + MARGEM, HORIZONTE - 9 + MARGEM, 2, 3);
     g.fillStyle = '#3e3420';
-    g.fillRect(x0 + 3 + k * 4.6 + MARGEM, HORIZONTE - 4 + MARGEM, 2, 3);
+    g.fillRect(Math.round(x0 + 3 + k * 4.6) + MARGEM, HORIZONTE - 4 + MARGEM, 2, 3);
   }
   return c;
 }
@@ -350,7 +350,7 @@ function Profecia() {
   const W = 160;
   const H = 90;
   const arcos: [number, number][] = [];
-  for (let k = 0; k < 9; k++) arcos.push([46 + k * 7.6, 68], [46 + k * 7.6, 77]);
+  for (let k = 0; k < 9; k++) arcos.push([Math.round(46 + k * 7.6), 68], [Math.round(46 + k * 7.6), 77]);
   const fundo: [number, number, string][] = [];
   let s = 11;
   const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647);
@@ -388,7 +388,7 @@ function Profecia() {
       {arcos.map(([x, y], k) => (
         <g key={k}>
           <rect x={x} y={y} width={4} height={6} fill="#0c0a08" />
-          <rect x={x + 0.5} y={y - 1} width={3} height={1} fill="#0c0a08" />
+          <rect x={Math.round(x)} y={y - 1} width={3} height={1} fill="#0c0a08" />
           {y === 68 && k % 4 === 0 && <rect x={x + 1} y={y + 2} width={2} height={3} fill="#c8862a" />}
         </g>
       ))}
@@ -638,12 +638,12 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px]">
+        <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px] lg:text-sm">
           A LUNETA - {Math.min(jogo.achados + 1, ALVOS)}/{ALVOS}
         </p>
         <span className="inline-flex shrink-0 items-center gap-1" aria-label={`Falta ${Math.round(noite * 100)}% da noite`}>
-          <Icone nome="lua" className="inline-block w-3.5 align-middle" />
-          <span className="block h-2 w-16 bg-[#2a2448] sm:w-24" style={{ boxShadow: '0 0 0 1px #000' }}>
+          <Icone nome="lua" className="inline-block w-3.5 align-middle lg:w-5" />
+          <span className="block h-2 w-16 bg-[#2a2448] sm:w-24 lg:h-3 lg:w-36" style={{ boxShadow: '0 0 0 1px #000' }}>
             <span className="flex h-full">
               <span className={`block h-full ${noite < 0.25 ? 'bg-[#ff9a5a]' : 'bg-[#9fb4ff]'}`} style={{ width: `${(Math.round(noite * 24) / 24) * 100}%` }} />
               {perdido_ > 0 && <span className={`block h-full ${Math.floor(jogo.t * 10) % 2 ? 'bg-[#ff3a2a]' : 'bg-[#ffd0a0]'}`} style={{ width: `${perdido_ * 100}%` }} />}
