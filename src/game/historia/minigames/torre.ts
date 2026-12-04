@@ -10,11 +10,11 @@
  *    próximo, que precisa cair puxado para esse lado. Puxou para um lado, a torre entorta: o próximo
  *    caixote que puder vai para o outro (o medidor e a própria torre mostram para onde ela pende).
  *  - TORTA ESCORREGA (rodada 3): com a torre pendendo, o caixote que cai escorrega para o lado em que ela
- *    pende (tanto mais quanto mais torta). Soltar sempre no meio só piora; é preciso soltar do lado alto.
+ *    pende (tanto mais quanto mais torta). A sombra do caixote na mão mostra onde ele vai parar (rodada 4: mais gentil, cap. 3).
  *  - A RONDA: de tempos em tempos a luz do guarda passa pela porta (a sombra dele aparece antes, por
  *    baixo da porta). Soltar caixote nessa hora faz barulho: o guarda grita e você perde um coração.
  * Cada torre é diferente (a ordem dos caixotes, o lado do peso e a ronda são sorteados).
- * Chegar com ALTURA (14) caixotes na janela: ganhou. O peso desce pelas paredes do caixote (até no quebrado),
+ * Chegar com ALTURA (12) caixotes na janela: ganhou. O peso desce pelas paredes do caixote (até no quebrado),
  * e o Octavius pisa no lugar seguro do caixote de cima (não é ele que derruba a torre).
  */
 
@@ -28,13 +28,13 @@ export const TIPOS: Record<Tipo, { w: number; peso: number }> = {
 /** No quebrado, a tampa arrebentada vai do meio até a beirada, mais esta folga para o lado inteiro. */
 export const FOLGA_QUEBRADO = 0.12;
 export const BASE = { x: 0, w: 1.7, peso: 3, quebra: 0 as const };
-export const ALTURA = 14;
+export const ALTURA = 12;
 export const VIDAS = 3;
 export const PESO_OCTAVIUS = 1.8;
 /** Quanto (em larguras de caixote normal) o caixote escorrega com a torre pendendo de todo (±1). */
-export const DESLIZE = 0.4;
+export const DESLIZE = 0.3;
 /** Um nível desaba quando o peso de cima passa disto (1 = a beirada; a madeira aguenta um pouco além). */
-export const LIMITE = 1;
+export const LIMITE = 1.1;
 export const AVISO_RONDA = 1.8; // a sombra do guarda por baixo da porta, antes da luz
 export const LUZ_RONDA = 2.4;
 /** Os primeiros caixotes (para aprender); depois é sorteado. */
@@ -87,7 +87,7 @@ function sortearFila(semente: number): { tipo: Tipo; lado: 1 | -1 }[] {
     const v = r();
     const ant = fila[fila.length - 1]!.tipo;
     // nunca dois barris seguidos; o quebrado vem bastante
-    const tipo: Tipo = v < 0.38 ? 'quebrado' : v < 0.56 && ant !== 'barril' ? 'barril' : v < 0.76 ? 'grande' : 'normal';
+    const tipo: Tipo = v < 0.3 ? 'quebrado' : v < 0.48 && ant !== 'barril' ? 'barril' : v < 0.76 ? 'grande' : 'normal';
     fila.push({ tipo, lado: r() < 0.5 ? -1 : 1 });
   }
   return fila;

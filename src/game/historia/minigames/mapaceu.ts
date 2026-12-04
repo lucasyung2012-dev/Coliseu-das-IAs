@@ -21,10 +21,38 @@ export const LARG = 16;
 export const CONSTELACOES: { nome: string; pontos: Ponto[]; linhas: [number, number][] }[] = [
   { nome: 'A COROA', pontos: [[0, 0.6], [0.25, 0.2], [0.5, 0.5], [0.75, 0.2], [1, 0.6]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4]] },
   { nome: 'A LIRA', pontos: [[0.5, 0], [0.2, 0.45], [0.8, 0.45], [0.3, 1], [0.7, 1]], linhas: [[0, 1], [0, 2], [1, 3], [2, 4], [3, 4]] },
-  { nome: 'O CISNE', pontos: [[0.5, 0], [0.5, 0.35], [0.45, 1], [0, 0.5], [1, 0.25]], linhas: [[0, 1], [1, 2], [3, 1], [1, 4]] },
-  { nome: 'O ESCORPIÃO', pontos: [[0, 0.1], [0.22, 0.3], [0.38, 0.55], [0.58, 0.75], [0.8, 0.85], [1, 0.6]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
-  { nome: 'A URSA', pontos: [[0, 0.15], [0.2, 0.22], [0.38, 0.32], [0.55, 0.45], [0.6, 0.85], [0.95, 0.95], [1, 0.5]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
+  // (as três com espelho têm um lado só delas: as asas cruzam o pescoço bem perto da cabeça, o ferrão e o
+  // cabo da Ursa dobram para um lado; o avesso fica longe de qualquer giro dela: veja diferencaEspelho)
+  { nome: 'O CISNE', pontos: [[0.34, 0.15], [0.51, 0.34], [0.24, 1], [0, 0.71], [0.97, 0.16]], linhas: [[0, 1], [1, 2], [3, 1], [1, 4]] },
+  { nome: 'O ESCORPIÃO', pontos: [[0, 0], [0.2, 0.22], [0.35, 0.6], [0.62, 0.72], [0.75, 1], [1, 0.5]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]] },
+  { nome: 'A URSA', pontos: [[0, 0], [0, 0.3], [0.35, 0.32], [0.68, 0.36], [0.6, 1], [0.88, 0.9], [1, 0.4]], linhas: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5], [5, 6], [6, 3]] },
 ];
+/** O espelho só entra se ficar pelo menos isto (em unidades do desenho) longe de todo giro da verdadeira. */
+export const ESPELHO_MIN = 0.3;
+/**
+ * O quanto o avesso de um desenho fica longe dele, no melhor giro: centra os dois, gira o avesso e mede a
+ * estrela que fica mais longe de qualquer estrela do outro (nos dois sentidos). 0 = girar faz um virar o outro.
+ */
+export function diferencaEspelho(pontos: Ponto[], passoGraus = 1): number {
+  const cen = (A: Ponto[]): Ponto[] => {
+    const cx = A.reduce((s, p) => s + p[0], 0) / A.length;
+    const cy = A.reduce((s, p) => s + p[1], 0) / A.length;
+    return A.map(([x, y]) => [x - cx, y - cy]);
+  };
+  const P = cen(pontos);
+  const Q = cen(pontos.map(([x, y]) => [1 - x, y] as Ponto));
+  const longe = (A: Ponto[], B: Ponto[]) => Math.max(...A.map((a) => Math.min(...B.map((b) => Math.hypot(a[0] - b[0], a[1] - b[1])))));
+  let melhor = Infinity;
+  for (let g = 0; g < 360; g += passoGraus) {
+    const a = (g * Math.PI) / 180;
+    const R: Ponto[] = Q.map(([x, y]) => [x * Math.cos(a) - y * Math.sin(a), x * Math.sin(a) + y * Math.cos(a)]);
+    melhor = Math.min(melhor, Math.max(longe(P, R), longe(R, P)));
+  }
+  return melhor;
+}
+const espelhoLegivel = CONSTELACOES.map((c) => diferencaEspelho(c.pontos) >= ESPELHO_MIN);
+/** Se a rodada põe o espelho no céu (só quando ele é bem diferente de todo giro da verdadeira). */
+export const temEspelho = (r: number) => RODADAS[r]!.espelho && espelhoLegivel[RODADAS[r]!.c]!;
 /** As rodadas: giro mínimo (graus), estrelas em volta, se tem o espelho e quanto o céu gira (vai e volta). */
 export const RODADAS = [
   { c: 0, giro: [20, 45], falsas: 18, espelho: false, deriva: 0 },
@@ -33,6 +61,10 @@ export const RODADAS = [
   { c: 3, giro: [100, 200], falsas: 22, espelho: true, deriva: 26 },
   { c: 4, giro: [120, 240], falsas: 24, espelho: true, deriva: 32 },
 ] as const;
+/** A primeira rodada com espelho (nela o cartão mostra, no começo, o desenho do avesso riscado). */
+export const PRIMEIRO_ESPELHO = RODADAS.findIndex((_, r) => temEspelho(r));
+/** Por quanto tempo (s) o cartão mostra o espelho riscado. */
+export const AVISO_ESPELHO = 2.4;
 /** Quanto o céu está girado agora (graus): vai e volta devagar. */
 export const deriva = (r: number, t: number) => RODADAS[r]!.deriva * Math.sin(t * 0.5);
 /** A altura do céu (em unidades) para um palco com este aspecto (altura / largura). */
@@ -119,7 +151,10 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
   let exigeEsconde = R.deriva > 0;
   const tam = Math.min(3.6, Math.max(2.4, H * 0.36));
   const sinal = () => (rand() < 0.5 ? -1 : 1);
-  for (let tent = 0; tent < 400; tent++) {
+  // monta alguns céus e fica com o que tem mais estrelas em volta (numa tela baixa, um lugar ruim deixa pouca)
+  let melhor: Ceu | null = null;
+  let montados = 0;
+  for (let tent = 0; tent < 400 && montados < 6; tent++) {
     const giro = sinal() * (R.giro[0] + rand() * (R.giro[1] - R.giro[0]));
     const centro: Ponto = [LARG * (0.2 + rand() * 0.6), H * (0.25 + rand() * 0.35)];
     const v = colocar(C.pontos, giro, tam, centro);
@@ -130,7 +165,7 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
     }
     const falsas: Ponto[] = [];
     let espelho = 0;
-    if (R.espelho) {
+    if (temEspelho(r)) {
       let achou = false;
       for (let k = 0; k < 300 && !achou; k++) {
         const g2 = sinal() * (R.giro[0] + rand() * (R.giro[1] - R.giro[0]));
@@ -150,8 +185,11 @@ export function montarCeu(r: number, semente: number, aspecto: number): Ceu {
       // as falsas: as mesmas regras das certas (se escondem um pouco, nunca muito)
       if (cabe(p) && todas().every((q) => dist(p, q) >= PERTO) && v.every((q) => dist(p, q) >= PERTO * 1.15)) falsas.push(p);
     }
-    return { verdadeiras: v, falsas, espelho, giro, tam };
+    montados++;
+    if (!melhor || falsas.length > melhor.falsas.length) melhor = { verdadeiras: v, falsas, espelho, giro, tam };
+    if (falsas.length - espelho >= R.falsas) break;
   }
+  if (melhor) return melhor;
   // (não acontece nas telas de verdade; por garantia, um céu simples)
   return { verdadeiras: colocar(C.pontos, R.giro[0], 2.4, [LARG / 2, H * 0.4]), falsas: [], espelho: 0, giro: R.giro[0], tam: 2.4 };
 }
@@ -171,6 +209,8 @@ export interface Jogo {
   achadas: number[];
   brilhos: number;
   ultimoAcerto: number;
+  /** Quando a rodada começou (o aviso do espelho aparece no começo). */
+  inicio: number;
   dicas: number[];
   completouEm: number | null;
   semente: number;
@@ -180,7 +220,7 @@ export interface Jogo {
 }
 
 export function novoJogo(semente?: number, rodada = 0): Jogo {
-  return { t: 0, rodada, achadas: [], brilhos: BRILHOS, ultimoAcerto: 0, dicas: [], completouEm: null, semente: (semente ?? Math.floor(Math.random() * 1e9)) >>> 0, erro: null, avisos: [], fim: null };
+  return { t: 0, rodada, achadas: [], brilhos: BRILHOS, ultimoAcerto: 0, inicio: 0, dicas: [], completouEm: null, semente: (semente ?? Math.floor(Math.random() * 1e9)) >>> 0, erro: null, avisos: [], fim: null };
 }
 
 /** toque: { v: índice da verdadeira } ou { f: índice da falsa (espelho: se é do desenho do avesso) } */
@@ -202,6 +242,7 @@ export function passo(j0: Jogo, toque: { v: number } | { f: number; espelho?: bo
       j.dicas = [];
       j.completouEm = null;
       j.ultimoAcerto = j.t;
+      j.inicio = j.t;
     }
     return j;
   }

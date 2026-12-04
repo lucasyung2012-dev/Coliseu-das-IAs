@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { BRILHOS, CONSTELACOES, PERTO, RODADAS, deriva, dist, livre, montarCeu, noCeu, novoJogo, passo, tamanho, type Jogo, type Ponto } from '@/game/historia/minigames/mapaceu';
+import { AVISO_ESPELHO, BRILHOS, CONSTELACOES, ESPELHO_MIN, PERTO, PRIMEIRO_ESPELHO, RODADAS, deriva, diferencaEspelho, dist, livre, montarCeu, noCeu, novoJogo, passo, tamanho, temEspelho, type Jogo, type Ponto } from '@/game/historia/minigames/mapaceu';
 
 const DT = 1 / 60;
 // celular deitado (iPhone 15 Plus), iPad 10 e computador
@@ -128,6 +128,33 @@ describe('O Mapa do Céu', () => {
       if (j.fim === 'ganhou') ganhou++;
     }
     expect(ganhou).toBeGreaterThanOrEqual(34);
+  });
+
+  it('o espelho que vai ao céu fica bem longe de todo giro da verdadeira (dá para ver que é do avesso)', () => {
+    RODADAS.forEach((R, r) => {
+      if (!temEspelho(r)) return;
+      expect(diferencaEspelho(CONSTELACOES[R.c]!.pontos, 0.25)).toBeGreaterThanOrEqual(ESPELHO_MIN);
+      for (const a of TELAS) expect(montarCeu(r, 4, a).espelho).toBe(CONSTELACOES[R.c]!.pontos.length);
+    });
+    // as três do fim têm espelho, e as simétricas (que girando viram o avesso) não poderiam ter
+    expect([2, 3, 4].every(temEspelho)).toBe(true);
+    expect(PRIMEIRO_ESPELHO).toBe(2);
+    expect(diferencaEspelho(CONSTELACOES[0]!.pontos)).toBeLessThan(ESPELHO_MIN);
+    // e o desenho de antes (asas cruzando no meio do pescoço) seria barrado
+    expect(diferencaEspelho([[0.5, 0], [0.5, 0.35], [0.45, 1], [0, 0.5], [1, 0.25]])).toBeLessThan(ESPELHO_MIN);
+  });
+
+  it('a rodada guarda quando começou (o aviso do espelho riscado aparece no começo dela)', () => {
+    let j = novoJogo(5, PRIMEIRO_ESPELHO - 1);
+    let k = 0;
+    while (j.rodada < PRIMEIRO_ESPELHO && k++ < 60 * 60) {
+      const n = CONSTELACOES[RODADAS[j.rodada]!.c]!.pontos.length;
+      const falta = Array.from({ length: n }, (_, i) => i).find((i) => !j.achadas.includes(i));
+      j = passo(j, k % 30 === 0 && falta !== undefined && j.completouEm === null ? { v: falta } : null, DT);
+    }
+    expect(j.rodada).toBe(PRIMEIRO_ESPELHO);
+    expect(j.t - j.inicio).toBeLessThan(AVISO_ESPELHO);
+    expect(novoJogo(1, PRIMEIRO_ESPELHO).inicio).toBe(0);
   });
 
   it('a estrela do espelho conta como o erro do espelho', () => {

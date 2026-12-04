@@ -132,10 +132,12 @@ function Alavanca({ x, y, puxou, escapou, tarde, t }: { x: number; y: number; pu
       <rect x={x + 8} y={y} width={2} height={CHAO - y} fill="#221c26" />
       <rect x={x - 6} y={y + 6} width={12} height={2} fill="#221c26" />
       {/* o braço e o punho */}
-      {linhaPx(ax, y, a, 0, 22, 3, cabo, 'b')}
-      {linhaPx(ax, y, a, 0, 22, 1, solta ? '#ff8a6a' : '#b08a5a', 'l')}
-      <rect x={Math.round(ax + Math.cos(a) * 24) - 3} y={Math.round(y + Math.sin(a) * 24) - 3} width={6} height={6} fill={solta ? '#ff5a3a' : '#c8a868'} />
-      <rect x={Math.round(ax + Math.cos(a) * 24) - 2} y={Math.round(y + Math.sin(a) * 24) - 2} width={3} height={1} fill="#f2d898" />
+      {linhaPx(ax, y, a, 0, 28, 4, '#2a1a10', 'c')}
+      {linhaPx(ax, y, a, 0, 28, 3, cabo, 'b')}
+      {linhaPx(ax, y, a, 2, 28, 1, solta ? '#ff8a6a' : '#c8a070', 'l')}
+      <rect x={Math.round(ax + Math.cos(a) * 31) - 4} y={Math.round(y + Math.sin(a) * 31) - 4} width={8} height={8} fill="#2a1a10" />
+      <rect x={Math.round(ax + Math.cos(a) * 31) - 3} y={Math.round(y + Math.sin(a) * 31) - 3} width={6} height={6} fill={solta ? '#ff5a3a' : '#d84a2a'} />
+      <rect x={Math.round(ax + Math.cos(a) * 31) - 2} y={Math.round(y + Math.sin(a) * 31) - 2} width={3} height={1} fill={solta ? '#ffb0a0' : '#ff9a6a'} />
       {/* o eixo */}
       <rect x={ax - 3} y={y - 3} width={6} height={6} fill="#2a2228" />
       <rect x={ax - 1} y={y - 1} width={2} height={2} fill="#c8a868" />
@@ -415,7 +417,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 const acesas = ve.lado === i ? Math.round(cam.length * ve.luz) : 0;
                 return cam.map(([px, py], k) => {
                   const cabeca = acesas > 0 && k >= acesas - 3 && k < acesas;
-                  return <rect key={`f${i}-${k}`} x={px} y={py} width={2} height={2} fill={cabeca ? '#fff0b0' : k < acesas ? '#ff6a3a' : '#2a1414'} />;
+                  return <rect key={`f${i}-${k}`} x={px} y={py} width={2} height={2} fill={cabeca ? '#fff0b0' : k < acesas ? '#ff6a3a' : '#3a1414'} />;
                 });
               })}
               {/* as veias: a luz corre de fora para dentro e o TUM é quando ela chega no coração */}
@@ -497,14 +499,14 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 const cheia = k < agua;
                 const pisca = k === agua - 1 && deixouIdade < 0.5 && Math.floor(deixouIdade * 12) % 2 === 0;
                 const gx = gateX + 1 + k * 11;
-                const borda = k === DEIXOU_MAX - 1 ? '#ff5a4a' : '#6a8ab0';
+                const borda = k === DEIXOU_MAX - 1 ? '#ff5a4a' : cheia ? '#8ac8f0' : '#4a4652';
                 return (
                   <g key={`gota${k}`}>
                     <rect x={gx + 3} y={gateTopo - 30} width={2} height={2} fill={borda} />
                     <rect x={gx + 2} y={gateTopo - 28} width={4} height={2} fill={borda} />
                     <rect x={gx + 1} y={gateTopo - 26} width={6} height={5} fill={borda} />
                     <rect x={gx + 2} y={gateTopo - 21} width={4} height={1} fill={borda} />
-                    <rect x={gx + 2} y={gateTopo - 26} width={4} height={4} fill={pisca ? '#ffffff' : cheia ? '#4aa8f0' : '#1a1820'} />
+                    <rect x={gx + 2} y={gateTopo - 26} width={4} height={4} fill={pisca ? '#ffffff' : cheia ? '#3a98e8' : '#141218'} />
                   </g>
                 );
               })}

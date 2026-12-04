@@ -693,7 +693,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                         {/* no celular deitado a ficha é estreita: três desenhos vão em 2 x 2 (grandes o bastante para ler) */}
                         <span className={`grid gap-[2px] ${lado && (rodada.antes[f] ?? []).length > 2 ? 'grid-cols-2' : 'grid-flow-col'}`}>
                           {(rodada.antes[f] ?? []).map((x) => (
-                            <span key={x} className="block w-[1.05rem] lg:w-[1.45rem]">
+                            <span key={x} className={`block w-[1.05rem] ${(rodada.antes[f] ?? []).length > 2 ? '' : 'lg:w-[1.45rem]'}`}>
                               <Ficha f={x} className="w-full" />
                             </span>
                           ))}

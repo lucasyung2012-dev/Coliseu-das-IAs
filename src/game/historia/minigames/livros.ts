@@ -35,7 +35,7 @@ export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
 export const VEL = 3.2;
 export const VEL_LEVA = 2.5; // levando um livro, ele anda mais devagar
 export const VEL_TOMO = 1.8;
-export const POR_PRATELEIRA = 13; // segundos para o fogo descer uma prateleira (no ritmo 1)
+export const POR_PRATELEIRA = 16; // segundos para o fogo descer uma prateleira (no ritmo 1)
 export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6; // aviso da brasa que mira um livro parado
 export const AVISO_MIN = 1.1; // a brasa que mira o seu livro avisa pelo menos isso antes
@@ -76,7 +76,7 @@ export const VAGAS = [0.55, 1.75, 3.0, 4.2, 5.4];
 
 export function montar(semente: number): Estante {
   const rnd = sorteio(semente);
-  const ritmos = [1.6, 1.0, 0.62];
+  const ritmos = [2.0, 1.05, 0.55];
   for (let k = ritmos.length - 1; k > 0; k--) {
     const i = Math.floor(rnd() * (k + 1));
     [ritmos[k], ritmos[i]] = [ritmos[i]!, ritmos[k]!];
@@ -329,11 +329,14 @@ export function humano(semente: number, reacao = 0.5, ruido = 0.2, erro = 0.08, 
     if (j.alvo === null && j.t - livre < reacao * 0.6) return null;
     if (j.t < decide && !(j.alvo !== null && perto(e.livros[j.alvo]!))) return null;
     decide = j.t + reacao;
-    const valor = (l: Livro) => {
+    // quanto ela acha que sobra (a conta erra um pouco) e a prioridade (o dourado vem na frente)
+    const sobra = (l: Livro) => {
       if (!estima.has(l.id)) estima.set(l.id, 1 + (rnd() - 0.5) * 2 * ruido);
-      return (queimaEm(e, l) - j.t) * estima.get(l.id)! - Math.hypot(l.c - j.x, yDe(l.r) - j.y) / VEL - (l.tipo === 'ouro' ? bonusOuro : 0);
+      return (queimaEm(e, l) - j.t) * estima.get(l.id)! - Math.hypot(l.c - j.x, yDe(l.r) - j.y) / VEL;
     };
-    const ok = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t) && !perto(l) && valor(l) > -0.5).sort((a, b) => valor(a) - valor(b));
+    const valor = (l: Livro) => sobra(l) - (l.tipo === 'ouro' ? bonusOuro : 0);
+    // (só desiste do livro que acha que não dá mais tempo; o dourado tremendo ela não esquece)
+    const ok = e.livros.filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t) && !perto(l) && sobra(l) > -0.5).sort((a, b) => valor(a) - valor(b));
     if (!ok.length) return null;
     return (rnd() < erro ? ok[Math.floor(rnd() * ok.length)]! : ok[0]!).id;
   };

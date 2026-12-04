@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ENIGMAS, ERRO, FORMA, ICONES_PROPRIOS, NUM_PORTAS, VELA, cadeados, nivelDa, novoJogo, passo, portaDe, queimaDa, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
+import { COM_NOME, ENIGMAS, ERRO, FORMA, ICONES_PROPRIOS, NUM_PORTAS, VELA, cadeados, nivelDa, novoJogo, passo, portaDe, queimaDa, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
 import { ICONES } from '@/ui/pixel/Icones';
 
 const SEMENTES = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
@@ -58,7 +58,8 @@ describe('Portas da Sibila', () => {
       expect(new Set(j.enigmas).size).toBe(NUM_PORTAS);
       for (const p of j.portas) {
         expect(cadeados(p)).toBeGreaterThan(1);
-        expect((6 - cadeados(p)) * ERRO).toBeGreaterThanOrEqual(VELA);
+        // erradas que bastam para apagar (a segunda errada apaga)
+        expect(p.cartas.filter((c) => !c.certa).length).toBeGreaterThanOrEqual(2);
       }
     }
   });
@@ -213,5 +214,43 @@ describe('Portas da Sibila', () => {
     j = novoJogo(4);
     for (let k = 0; k < 60 * 60 && !j.fim; k++) j = passo(j, 1 / 60);
     expect(j.causa).toBe('vela');
+  });
+
+  it('duas erradas apagam em qualquer porta; uma errada só, nas portas 5-6, ainda deixa vela para terminar', () => {
+    for (const porta of [0, 3, 5]) {
+      let j: Jogo = { ...novoJogo(6), porta };
+      const errada = () => portaDe(j).cartas.findIndex((c, i) => !c.certa && !j.viradas.includes(i));
+      j = tocarCarta(j, errada());
+      expect(j.fim).toBe(null);
+      expect(j.vela).toBe(VELA - ERRO);
+      j = tocarCarta(j, errada());
+      expect(j.fim).toBe('perdeu');
+      expect(j.causa).toBe('duas');
+    }
+    // na porta 6, quem lê em 4 s e toca uma carta a cada 2 s aguenta uma errada
+    for (const s of SEMENTES) {
+      let j: Jogo = { ...novoJogo(s), porta: 5 };
+      let t = 0;
+      let proximo = 4;
+      let errou = false;
+      while (!j.fim && !j.abrindo) {
+        j = passo(j, 0.05);
+        t += 0.05;
+        if (t >= proximo) {
+          const c = portaDe(j).cartas;
+          const k = errou ? c.findIndex((x, i) => x.certa && !j.viradas.includes(i)) : c.findIndex((x) => !x.certa);
+          errou = true;
+          j = tocarCarta(j, k);
+          proximo = t + 2;
+        }
+      }
+      expect(j.abrindo).toBeGreaterThan(0);
+    }
+  });
+
+  it('os desenhos que confundem (FLECHA, AVE...) levam o nome na carta', () => {
+    for (const i of ['flecha', 'ave', 'lanca', 'mapa', 'caixote', 'elefante']) expect(COM_NOME.has(i)).toBe(true);
+    expect(ICONES_PROPRIOS).toContain('flecha');
+    expect(ICONES_PROPRIOS).toContain('ave');
   });
 });

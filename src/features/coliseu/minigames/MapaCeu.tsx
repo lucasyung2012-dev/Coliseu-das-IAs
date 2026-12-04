@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { BRILHOS, CONSTELACOES, LARG, RODADAS, alturaCeu, colocar, deriva, livre, montarCeu, noCeu, novoJogo, passo, tamanho, type Jogo, type Ponto } from '@/game/historia/minigames/mapaceu';
+import { AVISO_ESPELHO, BRILHOS, CONSTELACOES, LARG, PRIMEIRO_ESPELHO, RODADAS, alturaCeu, colocar, deriva, livre, montarCeu, noCeu, novoJogo, passo, tamanho, type Jogo, type Ponto } from '@/game/historia/minigames/mapaceu';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -45,21 +45,27 @@ function linhaGrade(x0: number, y0: number, x1: number, y1: number): [number, nu
 }
 
 /** O cartão do Helios: a constelação em pé (ou girando, no começo, para ensinar), toda em pixel. */
-function Cartao({ c, achadas, giro = 0 }: { c: (typeof CONSTELACOES)[number]; achadas: number[]; giro?: number }) {
+function Cartao({ c, achadas, giro = 0, avesso = false, riscado = false }: { c: (typeof CONSTELACOES)[number]; achadas: number[]; giro?: number; avesso?: boolean; riscado?: boolean }) {
   const G = 26;
-  const p = colocar(c.pontos, giro, giro ? 15 : 19, [G / 2, G / 2]);
+  const p = colocar(c.pontos, giro, giro ? 15 : 19, [G / 2, G / 2], avesso);
   return (
     <svg viewBox={`0 0 ${G} ${G}`} className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
       {c.linhas.flatMap(([a, b]) => linhaGrade(p[a]![0], p[a]![1], p[b]![0], p[b]![1]).map(([x, y]) => <rect key={`${a}-${b}-${x}-${y}`} x={x} y={y} width={1} height={1} fill="#8a6a3a" />))}
       {p.map(([x, y], k) => (
         <rect key={`p${k}`} x={Math.round(x) - 1} y={Math.round(y) - 1} width={2} height={2} fill={achadas.includes(k) ? '#c8901a' : '#2a1a0a'} />
       ))}
+      {/* riscado: um X grosso de pixels vermelhos por cima (o desenho do avesso não vale) */}
+      {riscado &&
+        Array.from({ length: G - 2 }, (_, i) => i + 1).flatMap((i) => [
+          <rect key={`xa${i}`} x={i - 0.5} y={i - 0.5} width={2.5} height={2.5} fill="#c82a2a" />,
+          <rect key={`xb${i}`} x={G - i - 2} y={i - 0.5} width={2.5} height={2.5} fill="#c82a2a" />,
+        ])}
     </svg>
   );
 }
 
 /** Um anel de pixels em volta da estrela (o achado e a dica do Helios). */
-function Anel({ cor, longe }: { cor: string; longe: number }) {
+function Anel({ cor, longe, ponto = 'h-[3px] w-[3px] lg:h-1 lg:w-1' }: { cor: string; longe: number; ponto?: string }) {
   return (
     <span className="pointer-events-none absolute inset-0" aria-hidden>
       {[
@@ -72,7 +78,7 @@ function Anel({ cor, longe }: { cor: string; longe: number }) {
         [50 - longe * 0.7, 50 + longe * 0.7],
         [50 + longe * 0.7, 50 - longe * 0.7],
       ].map(([x, y], k) => (
-        <span key={k} className="absolute block h-[3px] w-[3px] -translate-x-1/2 -translate-y-1/2 lg:h-1 lg:w-1" style={{ left: `${x}%`, top: `${y}%`, background: cor }} />
+        <span key={k} className={`absolute block -translate-x-1/2 -translate-y-1/2 ${ponto}`} style={{ left: `${x}%`, top: `${y}%`, background: cor }} />
       ))}
     </span>
   );
@@ -116,7 +122,8 @@ function PatioNoite() {
         <g key={x}>
           <rect x={x} y={4} width={16} height={36} fill="#2a2230" />
           {ameias(x - 1, x + 18, 4)}
-          <rect x={x + 6} y={10} width={4} height={5} fill={x < 100 ? '#f2a03a' : '#120e16'} />
+          {/* (a janela fica acima das ameias do muro, senão elas a cortam num "L") */}
+          <rect x={x + 6} y={6.5} width={4} height={4.5} fill={x < 100 ? '#f2a03a' : '#120e16'} />
           <rect x={x + 6} y={22} width={4} height={5} fill="#120e16" />
         </g>
       ))}
@@ -238,6 +245,7 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
   const fase = (j.t % 4) / 4;
   const giroCartao = ensinando ? Math.round((fase < 0.25 ? 0 : fase < 0.5 ? (fase - 0.25) * 4 : fase < 0.75 ? 1 : 1 - (fase - 0.75) * 4) * 4) / 4 : 0;
   const venceu = etapa === 'venceu';
+  const avisoEspelho = etapa === 'jogo' && j.rodada === PRIMEIRO_ESPELHO && j.completouEm === null && j.t - j.inicio < AVISO_ESPELHO;
 
   const tocarEstrela = (alvo: { v: number } | { f: number; espelho?: boolean }) => {
     if (etapa !== 'jogo' || completa) return;
@@ -361,11 +369,20 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 >
                   {achada && <Anel cor="#ffe08a" longe={44} />}
                   {dica && (
-                    <span className="piscar absolute inset-[-30%]">
-                      <Anel cor="#ffd04a" longe={46} />
-                    </span>
+                    <>
+                      {/* a dica do Helios: um clarão dourado de pixels e dois anéis piscando (bem visível no celular) */}
+                      <span className="pointer-events-none absolute left-1/2 top-1/2 block h-[60%] w-[60%] -translate-x-1/2 -translate-y-1/2 bg-[#ffd04a]/25" aria-hidden />
+                      <span className="pointer-events-none absolute left-1/2 top-1/2 block h-[30%] w-[100%] -translate-x-1/2 -translate-y-1/2 bg-[#ffd04a]/20" aria-hidden />
+                      <span className="pointer-events-none absolute left-1/2 top-1/2 block h-[100%] w-[30%] -translate-x-1/2 -translate-y-1/2 bg-[#ffd04a]/20" aria-hidden />
+                      <span className="piscar pointer-events-none absolute inset-[-55%]">
+                        <Anel cor="#ffe08a" longe={46} ponto="h-1 w-1 lg:h-1.5 lg:w-1.5" />
+                      </span>
+                      <span className="pointer-events-none absolute inset-[-15%]">
+                        <Anel cor="#ffd04a" longe={46} />
+                      </span>
+                    </>
                   )}
-                  <Estrela cor={achada ? '#f2c14e' : dica ? '#ffd04a' : corDe(k)} miolo={achada ? '#fff6c8' : '#ffffff'} tam={tamV(k)} />
+                  <Estrela cor={achada ? '#f2c14e' : dica ? '#ffd04a' : corDe(k)} miolo={achada ? '#fff6c8' : '#ffffff'} tam={dica ? Math.max(14, tamV(k)) : tamV(k)} />
                 </button>
               );
             })}
@@ -385,8 +402,14 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 <Retrato quem="helios" />
               </div>
               {/* o cartão: a constelação em pé */}
-              <div className={`mb-[2%] aspect-square h-[92%] rounded-sm border-2 bg-[#e8d6a8] p-[3%] shadow-[2px_2px_0_#000] ${ensinando ? 'border-[#ffd04a]' : 'border-[#6a4a24]'}`}>
+              <div className={`relative mb-[2%] aspect-square h-[92%] rounded-sm border-2 bg-[#e8d6a8] p-[3%] shadow-[2px_2px_0_#000] ${ensinando ? 'border-[#ffd04a]' : 'border-[#6a4a24]'}`}>
                 <Cartao c={C} achadas={j.achadas} giro={giroCartao * ceu.giro} />
+                {/* na primeira com espelho: ao lado do cartão, o mesmo desenho do avesso, riscado (esse não vale) */}
+                {avisoEspelho && (
+                  <div className="surgir absolute bottom-[4%] left-[calc(100%+6px)] aspect-square h-[62%] rounded-sm border-2 border-[#a83030] bg-[#d8c69a] p-[3%] shadow-[2px_2px_0_#000]" aria-hidden>
+                    <Cartao c={C} achadas={[]} avesso riscado />
+                  </div>
+                )}
               </div>
             </div>
             <div

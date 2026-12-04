@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, comOctavius, novoJogo, passo, pende, pendencias, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, comOctavius, novoJogo, passo, pende, pendencias, pousa, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -27,6 +27,7 @@ const ALT_OCT = 22; // altura do Octavius
 const LARG_OCT = (ALT_OCT * 32) / 52;
 const QUEDA = 0.3; // segundos da queda do caixote solto (e do pulinho do Octavius)
 const sx = (x: number) => `calc(50cqw + ${x * UNI}cqh)`;
+const PX = UNI / 14; // um pixel da arte do caixote, em cqh
 
 // O Octavius sem o tridente e com os braços para cima, segurando o caixote (32 x 52).
 const pintar = (g: string[], cor: string, x0: number, y0: number, w: number, h: number) =>
@@ -191,18 +192,29 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const segue = Math.max(0, topoY + ALT_OCT + H - 66);
   const cam = janelaY - segue < 104 ? Math.max(segue, janelaY + 17 - 86) : segue;
   const fimJogo = etapa === 'venceu';
+  // a torre torta: cada nível desliza alguns pixels inteiros para o lado em que ela pende (sem girar a arte)
+  const desloc = (k: number) => Math.round(Math.max(-1.1, Math.min(1.1, inclina)) * k * 0.4) * PX;
+  // a sombra do caixote na mão: onde ele vai parar (já com o escorregão da torre torta)
+  const sombraX = pousa(j.pilha, x);
+  const [apA, apB] = apoio(j.pilha[n - 1]!);
+  const sombraOk = sombraX >= apA && sombraX <= apB;
+  const verSombra = etapa === 'jogo' && !caindoAgora && !errou;
+  // a porta grande saiu da tela: a fresta vira uma faixa de luz embaixo da tela e a portinha no canto
+  const portaFora = cam > CHAO + 44;
+  const frestaFora = cam > CHAO - 2;
+  const janelaFora = janelaY - cam > 96;
 
   return (
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">
             ATÉ A JANELA - {subidos(j)}/{ALTURA}
           </p>
           <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
             {Array.from({ length: VIDAS }, (_, k) => (
               <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle lg:w-5" />
               </span>
             ))}
           </span>
@@ -225,17 +237,10 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             <div className="absolute inset-0 transition-transform duration-500 ease-out" style={{ transform: `translateY(${cam}cqh)` }}>
               {/* a cela (o mesmo desenho do Ludus) sobe junto; em cima dela, a parede de pedra até a janela */}
               <CenarioHistoria lugar={lugar} />
-              <div className="absolute inset-0 bg-[#0a0810]/35" />
+              <div className="absolute inset-0 bg-[#0a0810]/60" />
               <div className="absolute inset-x-0" style={{ bottom: '74cqh', height: '220cqh', backgroundColor: '#2e2830', backgroundImage: 'linear-gradient(#1a141c 3px, transparent 3px), linear-gradient(90deg, #1a141c 3px, transparent 3px)', backgroundSize: '12cqw 7cqh', backgroundPosition: '0 0, 6cqw 0', borderBottom: '4px solid #4a4250' }} />
               {/* a janela (com o luar), lá em cima */}
-              <div className="absolute -translate-x-1/2 border-4 border-[#4a3a3a] bg-[#14204a]" style={{ left: '50cqw', bottom: `${janelaY}cqh`, width: '24cqh', height: '17cqh', boxShadow: '0 0 0 3px #1a141c' }}>
-                {[20, 50, 80].map((px) => (
-                  <span key={px} className="absolute inset-y-0 block w-[8%] bg-[#5a5a64]" style={{ left: `${px}%` }} />
-                ))}
-                <span className="absolute left-[32%] top-[30%] block h-[3px] w-[3px] bg-white" />
-                <span className="absolute left-[66%] top-[60%] block h-[3px] w-[3px] bg-white" />
-                <span className="absolute left-[10%] top-[70%] block h-[2px] w-[2px] bg-white" />
-              </div>
+              <Janela style={{ left: '50cqw', bottom: `${janelaY}cqh`, width: '24cqh', height: '17cqh' }} />
               {/* o chão de pedra da cela */}
               <div className="absolute inset-x-0" style={{ bottom: '-60cqh', height: `${CHAO + 60}cqh`, background: '#3a3438', borderTop: '3px solid #5a5258', backgroundImage: 'repeating-linear-gradient(90deg, transparent 0 7cqw, #2a2428 7cqw calc(7cqw + 2px))' }} />
               {/* as marquinhas de altura na parede (a da janela em dourado) */}
@@ -271,7 +276,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 </div>
               )}
               {/* a pilha (inclina um pouco com o peso) */}
-              <div className="absolute inset-0" style={{ rotate: `${inclina * 4}deg`, transformOrigin: `50cqw calc(100% - ${CHAO}cqh)` }}>
+              <div className="absolute inset-0">
                 {j.pilha.map((c, k) => {
                   const nova = caindoAgora && k === n - 1;
                   const y = nova ? CHAO + k * H + (ALT_OCT * 0.9) * (1 - q * q) : CHAO + k * H;
@@ -279,8 +284,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   const cx = nova ? j.soltouDe + (c.x - j.soltouDe) * q * q : c.x;
                   const risco = Math.abs(perigo[k] ?? 0);
                   const range = etapa === 'jogo' && !nova && risco > PERIGO;
+                  const dx = desloc(k) + (range ? (Math.floor(j.t * 14) % 2 ? 1 : -1) * (risco > 0.85 ? 2 : 1) * PX * 0.5 : 0);
                   return (
-                    <div key={k} className="absolute" style={{ translate: range ? `${(Math.floor(j.t * 14) % 2 ? 1 : -1) * (risco > 0.85 ? 0.5 : 0.25)}cqh 0` : undefined, left: `calc(${sx(cx)} - ${(c.w * UNI) / 2}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }}>
+                    <div key={k} className="absolute" style={{ left: `calc(${sx(cx)} - ${(c.w * UNI) / 2}cqh + ${dx}cqh)`, width: `${c.w * UNI}cqh`, bottom: `${y}cqh`, height: `${H}cqh` }}>
                       <CaixotePx c={c} />
                       {range && <Racha lado={Math.sign(perigo[k]!)} forte={risco > 0.85} t={j.t} />}
                     </div>
@@ -291,12 +297,12 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   <div
                     className="pointer-events-none absolute origin-bottom"
                     style={{
-                      left: `calc(${sx(caindoAgora || errou ? apoioMeio(j.pilha[n - 1]!) : x)} - ${LARG_OCT / 2}cqh)`,
+                      left: `calc(${sx(caindoAgora || errou ? apoioMeio(j.pilha[n - 1]!) : x)} - ${LARG_OCT / 2}cqh + ${desloc(n)}cqh)`,
                       bottom: `${octY}cqh`,
                       height: `${ALT_OCT}cqh`,
                       width: `${LARG_OCT}cqh`,
                       // depois de um erro ele cambaleia (perdeu o caixote) ou se encolhe (a luz do guarda)
-                      rotate: errou && !barulho ? `${Math.round(Math.sin(idadeErro * 22) * 9 * (1 - idadeErro))}deg` : undefined,
+                      translate: errou && !barulho ? `${Math.round(Math.sin(idadeErro * 22) * 3 * (1 - idadeErro)) * PX}cqh 0` : undefined,
                       scale: barulho && idadeErro < 1 ? '1.06 0.82' : undefined,
                     }}
                   >
@@ -313,6 +319,12 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                     )}
                   </div>
                 )}
+                {/* a sombra: o contorno do caixote na mão, onde ele vai parar se soltar agora */}
+                {verSombra && (
+                  <div className="pointer-events-none absolute" style={{ left: `calc(${sx(sombraX)} - ${(mao.w * UNI) / 2}cqh + ${desloc(n)}cqh)`, width: `${mao.w * UNI}cqh`, bottom: `${topoY}cqh`, height: `${H}cqh` }}>
+                    <SombraPx w={mao.w} ok={sombraOk} />
+                  </div>
+                )}
               </div>
               {/* o que caiu */}
               {j.caindo?.caixotes.map((c, k) => (
@@ -322,8 +334,24 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {/* a luz do guarda passando pela porta: um facho estreito, em degraus de pixel, que varre a cela */}
             {r === 'luz' && etapa === 'jogo' && <FachoPx p={(j.t - j.rondaEm - AVISO_RONDA) / LUZ_RONDA} />}
             {/* com a câmera lá em cima a porta sai da tela: a portinha no canto mostra a fresta (sombra e luz) */}
-            {cam > 12 && etapa === 'jogo' && (
-              <div className="pointer-events-none absolute border-[3px] border-[#4a3020] bg-[#1a120c]" style={{ right: '1.5cqw', bottom: '3cqh', width: '9cqh', height: '15cqh' }}>
+            {/* a janela, de leve lá no alto: a meta (até a de verdade aparecer) */}
+            {janelaFora && (etapa === 'jogo' || etapa === 'perdeu') && (
+              <div className="pointer-events-none absolute opacity-40" style={{ left: '50cqw', top: 'max(11cqh, 2.8rem)', width: '14cqh', height: '10cqh' }}>
+                <Janela style={{ left: 0, top: 0, width: '100%', height: '100%', translate: '0 0' }} fina />
+              </div>
+            )}
+            {/* com a câmera alta, a fresta da porta vira uma faixa de luz em toda a parte de baixo da tela */}
+            {frestaFora && passosP > 0 && etapa === 'jogo' && (
+              <div className="pointer-events-none absolute inset-x-0 bottom-0" style={{ height: '4cqh', borderTop: '2px solid #000' }}>
+                <span className="absolute inset-0 bg-[#ffd04a]" style={{ opacity: r === 'luz' ? (Math.floor(j.t * 6) % 2 ? 0.95 : 0.75) : 0.3 + passosP * 0.55 }} />
+                {r !== 'luz' &&
+                  [0, 1].map((k) => (
+                    <span key={k} className="absolute inset-y-0 w-[5cqh] bg-black" style={{ right: `calc(${(1 - passosP) * 70}% + ${k * 8}cqh + ${(Math.floor(j.t * 4 + k) % 2) * 1}cqh)` }} />
+                  ))}
+              </div>
+            )}
+            {portaFora && etapa === 'jogo' && (
+              <div className="pointer-events-none absolute border-[3px] border-[#4a3020] bg-[#1a120c]" style={{ right: '1.5cqw', bottom: '4cqh', width: '9cqh', height: '15cqh' }}>
                 <span className="absolute inset-x-[25%] top-[14%] h-[18%]" style={{ background: r === 'luz' ? '#ffd04a' : '#000' }} />
                 <span className="absolute inset-x-0 bottom-0 h-[10%] bg-[#ffd04a]" style={{ opacity: passosP }} />
                 {passosP > 0 && r !== 'luz' && <span className="absolute bottom-0 h-[10%] w-[22%] bg-black" style={{ left: `${(1 - passosP) * 70}%` }} />}
@@ -387,6 +415,38 @@ function Racha({ lado, forte, t }: { lado: number; forte: boolean; t: number }) 
           <rect x={8} y={7} width={1} height={1} fill="#140a04" />
         </>
       )}
+    </svg>
+  );
+}
+
+/** A janela da cela (com o luar e a grade). */
+function Janela({ style, fina }: { style: CSSProperties; fina?: boolean }) {
+  return (
+    <div className={`absolute -translate-x-1/2 bg-[#14204a] ${fina ? 'border-2' : 'border-4'} border-[#4a3a3a]`} style={{ boxShadow: '0 0 0 3px #1a141c', ...style }}>
+      {[20, 50, 80].map((px) => (
+        <span key={px} className="absolute inset-y-0 block w-[8%] bg-[#5a5a64]" style={{ left: `${px}%` }} />
+      ))}
+      <span className="absolute left-[32%] top-[30%] block h-[3px] w-[3px] bg-white" />
+      <span className="absolute left-[66%] top-[60%] block h-[3px] w-[3px] bg-white" />
+      <span className="absolute left-[10%] top-[70%] block h-[2px] w-[2px] bg-white" />
+    </div>
+  );
+}
+
+/** O contorno tracejado (pixel) do caixote na mão, onde ele vai cair; vermelho se for cair fora. */
+function SombraPx({ w, ok }: { w: number; ok: boolean }) {
+  const n = Math.max(6, Math.round(w * 14));
+  const R = 9;
+  const cor = ok ? '#f4f0e0' : '#ff5a4a';
+  const px: [number, number][] = [];
+  for (let x = 0; x < n; x++) if (x % 2 === 0 || x === n - 1) px.push([x, 0], [x, R - 1]);
+  for (let y = 1; y < R - 1; y++) if (y % 2 === 0) px.push([0, y], [n - 1, y]);
+  return (
+    <svg viewBox={`0 0 ${n} ${R}`} preserveAspectRatio="none" className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x={1} y={1} width={n - 2} height={R - 2} fill={cor} opacity={0.14} />
+      {px.map(([x, y]) => (
+        <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={cor} opacity={0.9} />
+      ))}
     </svg>
   );
 }

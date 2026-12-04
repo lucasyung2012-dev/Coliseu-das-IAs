@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ABRINDO, COM_NOME, NUM_PORTAS, VELA, abertos, cadeados, novoJogo, passo, portaDe, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
+import { ABRINDO, COM_NOME, NUM_PORTAS, VELA, abertos, cadeados, nivelDa, novoJogo, passo, portaDe, tentarDeNovo, tocarCarta, type Jogo } from '@/game/historia/minigames/enigmas';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -12,8 +12,8 @@ import { BotaoDeNovo } from './PixelTreino';
 /**
  * AS PORTAS DA SIBILA (refeito em 03/12/2026, 2a rodada). Cada porta: um enigma curto, 6 cartas com
  * desenho (sorteadas e embaralhadas a cada tentativa) e vários cadeados. MAIS DE UMA carta serve.
- * Carta errada derrete meia vela; a vela queima mais depressa a cada porta; apagou, perdeu (volta
- * para a mesma porta). Tudo em pixels. Lógica em game/historia/minigames/enigmas.ts.
+ * A primeira carta errada derrete um pedaço da vela, a segunda apaga; a vela queima mais depressa a cada
+ * porta; apagou, perdeu (volta para a mesma porta). Tudo em pixels. Lógica em game/historia/minigames/enigmas.ts.
  */
 
 /** A vela em pixel: a cera desce, a chama tremula, marcas no castiçal (retângulos, sem brilho borrado). */
@@ -24,9 +24,6 @@ function VelaPixel({ vela, t, apagada = false }: { vela: number; t: number; apag
   const fraca = vela < 0.3;
   return (
     <svg viewBox="0 0 12 40" className="h-full w-auto" shapeRendering="crispEdges" aria-hidden>
-      {/* as marcas de meia vela (o que uma carta errada derrete) */}
-      <rect x={0} y={10} width={2} height={1} fill="#c8962a" />
-      <rect x={0} y={23} width={2} height={1} fill="#c8962a" />
       {apagada && (
         <>
           {/* a fumacinha do pavio apagado */}
@@ -166,9 +163,73 @@ const PROPRIOS: Record<string, Px[]> = {
     ['#6a3a1a', 6, 10, 2, 3],
     ['#c8962a', 5, 13, 4, 1],
   ],
+  flecha: [
+    // a ponta (triângulo de ferro apontando para cima e para a direita)
+    ['#e8e8f0', 8, 1, 5, 1],
+    ['#c8c8d0', 9, 2, 4, 1],
+    ['#c8c8d0', 10, 3, 3, 1],
+    ['#c8c8d0', 11, 4, 2, 1],
+    ['#c8c8d0', 12, 5, 1, 1],
+    ['#ffffff', 12, 1, 1, 1],
+    ['#8a8a94', 9, 2, 1, 1],
+    ['#8a8a94', 11, 4, 1, 1],
+    // a haste
+    ['#d8b070', 3, 10, 1, 1],
+    ['#d8b070', 4, 9, 1, 1],
+    ['#d8b070', 5, 8, 1, 1],
+    ['#d8b070', 6, 7, 1, 1],
+    ['#d8b070', 7, 6, 1, 1],
+    ['#d8b070', 8, 5, 1, 1],
+    ['#d8b070', 9, 4, 1, 1],
+    ['#8a5a2a', 4, 10, 1, 1],
+    ['#8a5a2a', 6, 8, 1, 1],
+    ['#8a5a2a', 8, 6, 1, 1],
+    // o fim da haste (o encaixe na corda)
+    ['#d8b070', 2, 11, 1, 1],
+    ['#d8b070', 1, 12, 1, 1],
+    // as penas: duas faixas vermelhas, uma de cada lado do fim da haste
+    ['#ff5a4a', 1, 9, 1, 1],
+    ['#ff5a4a', 2, 8, 1, 1],
+    ['#ff5a4a', 3, 7, 1, 1],
+    ['#d83a2a', 1, 10, 1, 1],
+    ['#d83a2a', 2, 9, 1, 1],
+    ['#d83a2a', 3, 8, 1, 1],
+    ['#d83a2a', 3, 12, 1, 1],
+    ['#d83a2a', 4, 11, 1, 1],
+    ['#d83a2a', 5, 10, 1, 1],
+    ['#ff5a4a', 4, 12, 1, 1],
+    ['#ff5a4a', 5, 11, 1, 1],
+    ['#ff5a4a', 6, 10, 1, 1],
+  ],
+  ave: [
+    // um passarinho de perfil, virado para a direita: rabo, asa, olho e bico
+    ['#5ab0ff', 8, 2, 3, 1],
+    ['#5ab0ff', 7, 3, 5, 3],
+    ['#5ab0ff', 3, 5, 6, 1],
+    ['#5ab0ff', 2, 6, 9, 2],
+    ['#5ab0ff', 3, 8, 7, 1],
+    ['#5ab0ff', 4, 9, 5, 1],
+    ['#f4e2b4', 7, 6, 4, 2],
+    ['#f4e2b4', 5, 8, 4, 1],
+    ['#f4e2b4', 6, 9, 2, 1],
+    ['#2a6ac0', 3, 6, 4, 1],
+    ['#2a6ac0', 2, 7, 4, 1],
+    ['#1a4a90', 4, 5, 3, 1],
+    ['#2a6ac0', 0, 4, 2, 1],
+    ['#2a6ac0', 0, 5, 3, 1],
+    ['#2a6ac0', 1, 6, 1, 1],
+    ['#140c08', 9, 3, 2, 2],
+    ['#ffffff', 10, 3, 1, 1],
+    ['#ffb030', 12, 4, 2, 1],
+    ['#d87a10', 12, 5, 1, 1],
+    ['#ff9a30', 5, 10, 1, 2],
+    ['#ff9a30', 8, 10, 1, 2],
+    ['#ff9a30', 4, 12, 3, 1],
+    ['#ff9a30', 7, 12, 3, 1],
+  ],
 };
 
-function IconeCarta({ nome, className = '' }: { nome: string; className?: string }) {
+export function IconeCarta({ nome, className = '' }: { nome: string; className?: string }) {
   const px = PROPRIOS[nome];
   if (nome === 'funda' || px)
     return (
@@ -452,7 +513,7 @@ export function PortasSibila({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[4cqh] bg-[#0a0710] p-3 text-center" style={{ containerType: 'size' }}>
                 <p className="font-pixel text-sm text-[#ff8a6a] sm:text-xl">{jogo.causa === 'duas' ? 'DUAS ERRADAS: A VELA APAGOU!' : jogo.causa === 'misto' ? 'A VELA APAGOU!' : 'A VELA QUEIMOU ATÉ O FIM!'}</p>
                 <DicaVela erros={jogo.causa === 'duas' ? 2 : jogo.causa === 'misto' ? 1 : 0} />
-                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{jogo.causa === 'duas' ? 'Cuidado com a que QUASE serve.' : jogo.causa === 'misto' ? 'Errada derrete meia vela. Não demore.' : 'Não demore: a vela corre mais a cada porta.'}</p>
+                <p className="font-pixel text-[9px] text-white/80 sm:text-xs">{jogo.causa === 'duas' && nivelDa(jogo.porta) > 0 ? 'Cuidado com a que QUASE serve.' : jogo.causa !== 'vela' ? 'Cada errada derrete a vela.' : 'Não demore: a vela corre mais a cada porta.'}</p>
                 <PortasMini atual={jogo.porta} />
                 <BotaoDeNovo
                   onClick={() => {

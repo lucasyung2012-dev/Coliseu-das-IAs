@@ -1,8 +1,8 @@
 /**
  * AS PORTAS DA SIBILA (Cap. 5 do Helios, no Templo de Apolo; refeito em 03/12/2026, rodada 4).
  * Cada porta tem um enigma curto e cartas com desenhos. MAIS DE UMA carta serve:
- * a porta mostra quantos cadeados tem, e cada carta certa abre um. Carta errada derrete meia vela
- * (duas erradas apagam: tocar em tudo não passa). Porta aberta, vela nova.
+ * a porta mostra quantos cadeados tem, e cada carta certa abre um. A primeira errada derrete um
+ * bom pedaço da vela; a segunda errada na mesma porta apaga (tocar em tudo não passa). Porta aberta, vela nova.
  * Fica mais difícil a cada par de portas:
  *  - portas 1-2: enigma direto, 2 cadeados, 6 cartas, erradas bem erradas;
  *  - portas 3-4: 3 cadeados, 6 cartas, e uma errada que QUASE serve (a AVE voa, mas com asas);
@@ -259,16 +259,22 @@ export const ENIGMAS: Enigma[] = [
 ];
 
 /** Desenhos que não estão nos ícones comuns (a tela desenha estes). */
-export const ICONES_PROPRIOS = ['funda', 'saco', 'barril', 'fogo', 'brasa', 'lanca', 'gladio'];
+export const ICONES_PROPRIOS = ['funda', 'saco', 'barril', 'fogo', 'brasa', 'lanca', 'gladio', 'flecha', 'ave'];
 /** Desenhos que podem ser lidos como outra coisa: só estes levam o nome escrito na carta. */
-export const COM_NOME = new Set(['olho', 'engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio', 'saco', 'barril', 'lanca']);
+export const COM_NOME = new Set(['olho', 'engrenagem', 'gota', 'brasa', 'fogo', 'lanterna', 'toldo', 'corda', 'nuvem', 'funda', 'carroca', 'explosao', 'pessoas', 'gladio', 'balanca', 'raio', 'saco', 'barril', 'lanca', 'flecha', 'ave', 'mapa', 'caixote', 'elefante']);
 
 export const NUM_PORTAS = 6;
 export const VELA = 100;
 /** Quanto a vela queima por segundo na primeira porta; cada porta queima bem mais depressa. */
 export const QUEIMA = 3.5;
-export const QUEIMA_A_MAIS = 0.9;
-export const ERRO = 50; // 2 erradas apagam a vela: tocar em tudo não passa
+export const QUEIMA_A_MAIS = 0.5;
+/**
+ * O que a primeira errada derrete. A segunda errada na mesma porta apaga a vela de vez (tocar em tudo
+ * não passa); assim até nas portas 5-6 uma errada só ainda deixa vela para terminar, se não demorar.
+ */
+export const ERRO = 20;
+/** Erradas que apagam a vela numa porta. */
+export const ERRADAS_APAGAM = 2;
 export const ABRINDO = 1.3; // segundos da porta abrindo
 
 export const queimaDa = (porta: number) => QUEIMA + porta * QUEIMA_A_MAIS;
@@ -366,8 +372,8 @@ export function tocarCarta(j0: Jogo, k: number): Jogo {
   if (!carta) return j0;
   const j: Jogo = { ...j0, viradas: [...j0.viradas, k] };
   if (!carta.certa) {
-    j.vela = Math.max(0, j.vela - ERRO);
     j.erros = j0.erros + 1;
+    j.vela = j.erros >= ERRADAS_APAGAM ? 0 : Math.max(0, j.vela - ERRO);
     j.avisos = [...j.avisos, { tipo: 'errada', t: j.t, carta: k }];
     return apagou(j);
   }
