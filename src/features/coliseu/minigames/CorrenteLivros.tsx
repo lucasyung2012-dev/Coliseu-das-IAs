@@ -163,6 +163,27 @@ const TABUAS = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' shape-rendering='crispEdges'><rect width='16' height='16' fill='#3a2416'/><rect x='0' y='0' width='1' height='16' fill='#24160c'/><rect x='8' y='0' width='1' height='16' fill='#2a1a0e'/><rect x='1' y='0' width='1' height='16' fill='#44291a'/><rect x='9' y='0' width='1' height='16' fill='#44291a'/><rect x='3' y='2' width='1' height='5' fill='#33200f'/><rect x='5' y='9' width='1' height='6' fill='#33200f'/><rect x='12' y='1' width='1' height='4' fill='#33200f'/><rect x='13' y='8' width='1' height='7' fill='#33200f'/><rect x='11' y='11' width='2' height='2' fill='#2a1a0e'/><rect x='4' y='12' width='1' height='1' fill='#4a2e1c'/></svg>`,
 )}")`;
 
+/** A pedra da fundação, debaixo do chão de tábuas: blocos em fiadas desencontradas. */
+const PEDRAS = `url("data:image/svg+xml,${encodeURIComponent(
+  `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 8' shape-rendering='crispEdges'><rect width='16' height='8' fill='#3a3432'/><rect x='0' y='0' width='16' height='1' fill='#221e1c'/><rect x='0' y='4' width='16' height='1' fill='#221e1c'/><rect x='7' y='1' width='1' height='3' fill='#221e1c'/><rect x='3' y='5' width='1' height='3' fill='#221e1c'/><rect x='12' y='5' width='1' height='3' fill='#221e1c'/><rect x='1' y='1' width='5' height='1' fill='#4a4442'/><rect x='9' y='1' width='5' height='1' fill='#4a4442'/><rect x='5' y='5' width='6' height='1' fill='#4a4442'/><rect x='10' y='2' width='1' height='1' fill='#2e2826'/></svg>`,
+)}")`;
+
+/** A vitória: luz de tocha subindo pelo alçapão aberto e a Lívia descendo os degraus com os livros
+ * (o próximo quadro da história é "Desce comigo"). */
+function CenaDescendo({ t }: { t: number }) {
+  const q = Math.floor(t * 6) % 2;
+  return (
+    <div className="pointer-events-none absolute z-[4] -translate-x-1/2" style={{ left: `${ALCAPAO_X}%`, bottom: 0, height: `${CHAO + 1}%`, width: '13%' }} aria-hidden>
+      {/* a luz da tocha lá embaixo, piscando */}
+      <span className="absolute inset-x-[15%] bottom-0 block h-[40%]" style={{ background: q ? '#ff9a2a55' : '#ffb03a44' }} />
+      {/* os livros passando de mão em mão, um degrau abaixo do outro */}
+      {[0, 1, 2].map((k) => (
+        <span key={k} className="absolute block w-[18%] bg-[#ffd04a]" style={{ left: `${20 + k * 22}%`, bottom: `${55 - k * 18}%`, aspectRatio: '7 / 10', boxShadow: '0 0 0 2px #6a4a10' }} />
+      ))}
+    </div>
+  );
+}
+
 /** Coisas que não são livros, nos vãos das prateleiras: rolos de pergaminho e uma ânfora. */
 function Enfeite({ tipo }: { tipo: number }) {
   if (tipo % 3 === 0)

@@ -30,7 +30,7 @@ export const SEGURAR_DURA = 0.55;
 export const SEGURAR_PESADO = 1.6;
 export const EMPURRA_DURA = 1.0;
 /** o pesado empurra com mais força: passa bem mais rápido se pegar o escudo baixado */
-export const EMPURRA_PESADO = 0.55;
+export const EMPURRA_PESADO = 0.45;
 /** enquanto segura, o empurrão acumulado desce devagar (por segundo) */
 export const EMPURRA_DESCE = 0.2;
 /** um boneco atrás do outro espera a esta distância (não encostam dois de uma vez) */
@@ -46,7 +46,7 @@ export const CLARAO_CANSOU = 3;
 /** o fôlego do escudo: gasta segurando, volta solto; zerou, o escudo cai até voltar a VOLTA_ESCUDO */
 export const FOLEGO_GASTA = 0.4;
 /** segurando com boneco encostado, gasta pouco; segurando no vazio, gasta muito */
-export const FOLEGO_GASTA_EMPURRANDO = 0.06;
+export const FOLEGO_GASTA_EMPURRANDO = 0.25;
 export const FOLEGO_GASTA_VAZIO = 0.9;
 /** segurar no vazio só pesa depois deste tempo (dá para apertar um tiquinho antes e soltar um pouco depois) */
 export const VAZIO_FOLGA = 0.8;

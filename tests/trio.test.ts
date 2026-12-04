@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { automatico, ENTRADAS, gerarEntradas, novoJogo, passo, POR_FAIXA, TOTAL, type Entrada, type Jogo } from '@/game/historia/minigames/trio';
+import { automatico, ENTRADAS, ESCUDO, gerarEntradas, novoJogo, passo, POR_FAIXA, sorteador, TOTAL, type Entrada, type Jogo } from '@/game/historia/minigames/trio';
 
 const DT = 1 / 30;
 const todos = (j: Jogo): Entrada => ({ escudo: false, armadilha: false, clarao: false, ...automatico(j, 0), ...automatico(j, 1), ...automatico(j, 2) });
@@ -100,12 +100,55 @@ describe('A muralha de palha: gente de verdade', () => {
     for (let s = 1; s <= 20; s++) if (humano(s).fim === "ganhou") ganhou++;
     expect(ganhou).toBeGreaterThanOrEqual(15);
   });
-  it('quando perde, diz por quê (segurar sempre: o braço cansou)', () => {
+  it('quando perde, diz por quê (segurar sempre no vazio: o escudo esquentou)', () => {
     let j = novoJogo(3);
     for (let k = 0; k < 30 * 150 && !j.fim; k++) j = passo(j, { ...todos(j), escudo: true }, DT);
-    expect(j.causa).toEqual({ faixa: 0, motivo: 'cansou' });
+    expect(j.causa).toEqual({ faixa: 0, motivo: 'vazio' });
     j = novoJogo(3);
     for (let k = 0; k < 30 * 150 && !j.fim; k++) j = passo(j, { ...todos(j), clarao: false }, DT);
     expect(j.causa).toEqual({ faixa: 2, motivo: 'escuro' });
+  });
+});
+
+describe('A muralha de palha: o capítulo do Cassius (só o escudo)', () => {
+  const comp = (j: Jogo): Entrada => ({ escudo: false, armadilha: false, clarao: false, ...automatico(j, 1), ...automatico(j, 2) });
+  it('bater no ritmo de olhos fechados (metrônomo) perde', () => {
+    for (const [on, off] of [[0.6, 0.6], [0.7, 0.5], [0.8, 0.8], [1, 1], [1.2, 0.4], [1.6, 0.5], [1.8, 0.3], [2, 0.4], [1.4, 0.3], [2.4, 0.25]] as const) {
+      let ganhou = 0;
+      for (let s = 1; s <= 20; s++) {
+        let j = novoJogo(s, true);
+        for (let k = 0; k < 30 * 200 && !j.fim; k++) j = passo(j, { ...comp(j), escudo: j.t % (on + off) < on }, DT);
+        if (j.fim === 'ganhou') ganhou++;
+      }
+      expect(ganhou, `metrônomo ${on}/${off}`).toBeLessThanOrEqual(3);
+    }
+  });
+  it('segurar sempre perde', () => {
+    let j = novoJogo(5, true);
+    for (let k = 0; k < 30 * 200 && !j.fim; k++) j = passo(j, { ...comp(j), escudo: true }, DT);
+    expect(j.fim).toBe('perdeu');
+  });
+  it('quem olha o boneco encostando (reação 0,4 s) ganha quase sempre em até 3 tentativas', () => {
+    let ok = 0;
+    for (let s = 1; s <= 20; s++) {
+      let venceu = false;
+      for (let t = 0; t < 3 && !venceu; t++) {
+        const r = sorteador(s * 31 + t);
+        let j = novoJogo(s * 7 + t, true);
+        let segura = false;
+        let decide = 0;
+        for (let k = 0; k < 30 * 200 && !j.fim; k++) {
+          if (j.t >= decide) {
+            const enc = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + 1.5);
+            segura = enc && !j.cansado;
+            decide = j.t + 0.3 + r() * 0.2;
+          }
+          j = passo(j, { ...comp(j), escudo: segura }, DT);
+        }
+        venceu = j.fim === 'ganhou';
+      }
+      if (venceu) ok++;
+    }
+    expect(ok).toBeGreaterThanOrEqual(16);
   });
 });

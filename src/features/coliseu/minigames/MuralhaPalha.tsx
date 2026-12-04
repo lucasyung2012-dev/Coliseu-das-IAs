@@ -213,7 +213,7 @@ function Faixa({ j, k, minha, escudo, parado }: { j: Jogo; k: number; minha: boo
   const derrubados = j.avisos.filter((a) => a.tipo === 'derrubou' && a.faixa === k && j.t - a.t < 0.7);
   const passou = j.avisos.find((a) => a.tipo === 'passou' && a.faixa === k && j.t - a.t < 0.6);
   // no escuro, o boneco só aparece com o clarão (bem perto do muro, só um vulto apagado)
-  const mostra = (b: Boneco) => quem !== 'helios' || clarao > 0.2;
+  const mostra = (_b: Boneco) => quem !== 'helios' || clarao > 0.2;
   const vulto = (b: Boneco) => (quem === 'helios' && clarao <= 0.2 && b.x < 12 ? 0.3 : 0);
   const segurando = quem === 'cassius' && escudo && !j.cansado;
   // segurando no vazio além da folga: o escudo esquenta (vermelho) e o fôlego derrete
