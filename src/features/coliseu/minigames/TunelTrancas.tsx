@@ -451,7 +451,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                   {comDica(v.id, v.tipo) && (
                     <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 gap-[1cqh]">
                       {DONOS[v.tipo].map((q) => (
-                        <span key={q} className={`block w-[9cqh] rounded-sm border-2 bg-black/80 p-[1.4cqh] ${j.esperando ? 'piscar-suave' : ''}`} style={{ borderColor: COR[q] }}>
+                        <span key={q} className={`block w-[11cqh] border-2 bg-black/80 p-[1.4cqh] ${j.esperando ? 'piscar-suave' : ''}`} style={{ borderColor: COR[q] }}>
                           <Ferramenta q={q} className="w-full" />
                         </span>
                       ))}
@@ -480,7 +480,7 @@ export function TunelTrancas({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               ))}
             {/* os três: um na frente, dois atrás */}
             {atras.map((q, k) => (
-              <div key={q} className="absolute transition-all duration-200" style={{ left: `calc(1cqw + ${k * 10}cqh)`, bottom: CHAO, height: '30cqh', aspectRatio: '46 / 52', filter: 'brightness(0.55)' }} aria-hidden>
+              <div key={q} className="absolute transition-all duration-200" style={{ left: `calc(1cqw + ${k * 13}cqh)`, bottom: CHAO, height: '30cqh', aspectRatio: '46 / 52', filter: 'brightness(0.55)' }} aria-hidden>
                 <Retrato quem={q} />
               </div>
             ))}

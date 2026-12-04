@@ -158,7 +158,7 @@ export const CAP_SECRETO: Capitulo = {
         { quem: 'octavius', texto: 'Ou seja: troca ANTES de chegar, e pensa no que vem atrás. Trocar cansa. Quem erra vira panqueca.' },
       ],
       depois: [
-        { quem: 'brutus', texto: 'Hunf. Nenhum tropeção. ...Tá bom. Pode ir. E voltem os três, ouviram? OS TRÊS.' },
+        { quem: 'brutus', texto: 'Hunf. Passaram. ...Tá bom. Pode ir. E voltem os três, ouviram? OS TRÊS.' },
       ],
     },
     {
