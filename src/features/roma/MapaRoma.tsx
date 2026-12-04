@@ -1,0 +1,289 @@
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
+import { createPortal } from 'react-dom';
+import { ALTURA, LARGURA, baseDe, ehSala, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
+import Icone from '@/ui/pixel/Icones';
+import { MINI, pintarMinimapa } from './desenhoRoma';
+
+/**
+ * O MAPA DE ROMA (04/12/2026, pedido do Lucas): tocar no minimapa abre a cidade inteira. Dá para
+ * aproximar e afastar (botões, roda do mouse ou pinça com dois dedos), arrastar, trocar entre a rua e
+ * o subsolo, e tocar num lugar para MARCAR o destino. A marca aparece no minimapa (com uma seta na
+ * borda quando está longe). Tocar na marca de novo tira a marca.
+ */
+
+export interface MarcaRoma {
+  x: number;
+  y: number;
+  andar: 'rua' | 'baixo';
+}
+
+/** Os nomes dos bairros, no meio de cada um (em quadradinhos do mapa). */
+export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] = [
+  { nome: 'FÓRUM', x: 92, y: 66 },
+  { nome: 'SUBURA', x: 140, y: 34 },
+  { nome: 'COLISEU', x: 176, y: 72 },
+  { nome: 'LUDUS', x: 182, y: 106 },
+  { nome: 'CAMPO DE MARTE', x: 44, y: 48 },
+  { nome: 'OBSERVATÓRIO', x: 104, y: 18 },
+  { nome: 'AQUEDUTO', x: 178, y: 14 },
+  { nome: 'PALATINO', x: 110, y: 98 },
+  { nome: 'CIRCO MÁXIMO', x: 104, y: 124 },
+  { nome: 'ILHA DO TIBRE', x: 22, y: 92 },
+  { nome: 'VIA ÁPIA', x: 174, y: 128 },
+  { nome: 'ESGOTOS', x: 100, y: 62, andar: 'baixo' },
+];
+
+/** Um canvas pintado uma vez. */
+function Tela({ largura, altura, pintar, style }: { largura: number; altura: number; pintar: (c: CanvasRenderingContext2D) => void; style?: CSSProperties }) {
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const c = ref.current?.getContext('2d');
+    if (c) pintar(c);
+  }, [pintar]);
+  return <canvas ref={ref} width={largura} height={altura} className="absolute inset-0 block h-full w-full" style={{ imageRendering: 'pixelated', ...style }} aria-hidden />;
+}
+
+/** A bandeirinha da marca, em pixel. */
+export function BandeiraMarca() {
+  return (
+    <svg viewBox="0 0 8 10" className="block w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x={1} y={0} width={1} height={10} fill="#1a1410" />
+      <rect x={2} y={0} width={6} height={5} fill="#1a1410" />
+      <rect x={2} y={1} width={5} height={3} fill="#e8402a" />
+      <rect x={2} y={1} width={5} height={1} fill="#ff8a6a" />
+      <rect x={0} y={9} width={3} height={1} fill="#1a1410" />
+    </svg>
+  );
+}
+
+/** Você, no mapa: um losango dourado de pixels com a borda escura. */
+export function VoceNoMapa() {
+  const linhas = ['...KK...', '..KYYK..', '.KYYYYK.', 'KYYWWYYK', 'KYYWWYYK', '.KYYYYK.', '..KYYK..', '...KK...'];
+  const cor: Record<string, string> = { K: '#1a1410', Y: '#f2c14e', W: '#fff6d0' };
+  return (
+    <svg viewBox="0 0 8 8" className="block w-full" shapeRendering="crispEdges" aria-hidden>
+      {linhas.flatMap((l, y) => [...l].map((c, x) => (c === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={cor[c]} />)))}
+    </svg>
+  );
+}
+
+const ZOOMS = [1, 1.6, 2.5, 4, 6];
+
+/** Onde você está na cidade (numa sala: na porta do prédio ou na passagem por onde entrou). */
+export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
+  if (!ehSala(s.andar)) return { x: s.x, y: s.y, andar: s.andar === 'baixo' ? 'baixo' : 'rua' };
+  const id = s.andar.slice(5);
+  const p = ro.predios.find((x) => x.sala === id);
+  if (p && p.porta !== undefined) return { x: p.porta + 0.5, y: baseDe(p) + 0.85, andar: 'rua' };
+  for (const q of ro.passagens) {
+    const [dentro, fora] = q.a.andar === s.andar ? [q.a, q.b] : q.b.andar === s.andar ? [q.b, q.a] : [null, null];
+    if (dentro && fora && !ehSala(fora.andar)) return { x: fora.x + 0.5, y: fora.y + 0.8, andar: fora.andar === 'baixo' ? 'baixo' : 'rua' };
+  }
+  return null;
+}
+
+export function MapaRoma({ ro, s, marca, onMarcar, onFechar }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void }) {
+  const [camada, setCamada] = useState<'rua' | 'baixo'>(() => ondeNaCidade(ro, s)?.andar ?? 'rua');
+  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
+  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
+
+  // onde você está (numa sala: na porta por onde entrou)
+  const aqui = ondeNaCidade(ro, s);
+  const minhaCamada = aqui?.andar ?? null;
+
+  const caixa = useRef<HTMLDivElement>(null);
+  const [tam, setTam] = useState({ w: 800, h: 400 });
+  useEffect(() => {
+    const el = caixa.current;
+    if (!el) return;
+    const medir = () => setTam({ w: el.clientWidth, h: el.clientHeight });
+    medir();
+    const obs = new ResizeObserver(medir);
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const [zoom, setZoom] = useState(1.6);
+  const [centro, setCentro] = useState<[number, number]>(() => (aqui ? [aqui.x, aqui.y] : [LARGURA / 2, ALTURA / 2]));
+  // a escala: no zoom 1 a cidade inteira cabe na tela
+  const base = Math.min(tam.w / LARGURA, tam.h / ALTURA);
+  const esc = base * zoom;
+  const prender = (c: [number, number], e = esc): [number, number] => {
+    const mx = tam.w / e / 2;
+    const my = tam.h / e / 2;
+    const fx = LARGURA / 2 <= mx ? LARGURA / 2 : Math.max(mx, Math.min(LARGURA - mx, c[0]));
+    const fy = ALTURA / 2 <= my ? ALTURA / 2 : Math.max(my, Math.min(ALTURA - my, c[1]));
+    return [fx, fy];
+  };
+  const [cx, cy] = prender(centro);
+  const paraTela = (x: number, y: number) => ({ left: tam.w / 2 + (x - cx) * esc, top: tam.h / 2 + (y - cy) * esc });
+  const paraMapa = (px: number, py: number): [number, number] => [cx + (px - tam.w / 2) / esc, cy + (py - tam.h / 2) / esc];
+
+  const mudarZoom = (dir: 1 | -1, foco?: [number, number]) => {
+    const k = ZOOMS.findIndex((z) => z >= zoom - 0.01);
+    const novo = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, k + dir))]!;
+    if (foco) {
+      // aproxima em volta do ponto tocado
+      const [fx, fy] = paraMapa(foco[0], foco[1]);
+      const e2 = base * novo;
+      setCentro(prender([fx - (foco[0] - tam.w / 2) / e2, fy - (foco[1] - tam.h / 2) / e2], e2));
+    } else setCentro(prender([cx, cy], base * novo));
+    setZoom(novo);
+  };
+
+  // arrastar (um dedo), pinça (dois dedos), tocar (marcar)
+  const dedos = useRef(new Map<number, [number, number]>());
+  const inicio = useRef<{ x: number; y: number; cx: number; cy: number; moveu: boolean; dist?: number; zoom?: number } | null>(null);
+  const local = (ev: PE) => {
+    const r = caixa.current!.getBoundingClientRect();
+    return [ev.clientX - r.left, ev.clientY - r.top] as [number, number];
+  };
+  const baixou = (ev: PE<HTMLDivElement>) => {
+    ev.currentTarget.setPointerCapture(ev.pointerId);
+    const p = local(ev);
+    dedos.current.set(ev.pointerId, p);
+    if (dedos.current.size === 2) {
+      const [a, b] = [...dedos.current.values()] as [[number, number], [number, number]];
+      inicio.current = { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, cx, cy, moveu: true, dist: Math.hypot(a[0] - b[0], a[1] - b[1]), zoom };
+    } else inicio.current = { x: p[0], y: p[1], cx, cy, moveu: false };
+  };
+  const moveu = (ev: PE<HTMLDivElement>) => {
+    if (!dedos.current.has(ev.pointerId) || !inicio.current) return;
+    const p = local(ev);
+    dedos.current.set(ev.pointerId, p);
+    const i = inicio.current;
+    if (dedos.current.size === 2 && i.dist) {
+      const [a, b] = [...dedos.current.values()] as [[number, number], [number, number]];
+      const z = Math.max(ZOOMS[0]!, Math.min(ZOOMS[ZOOMS.length - 1]!, (i.zoom ?? zoom) * (Math.hypot(a[0] - b[0], a[1] - b[1]) / i.dist)));
+      setZoom(z);
+      setCentro(prender([i.cx, i.cy], base * z));
+      return;
+    }
+    const dx = p[0] - i.x;
+    const dy = p[1] - i.y;
+    if (!i.moveu && Math.hypot(dx, dy) > 8) i.moveu = true;
+    if (i.moveu) setCentro(prender([i.cx - dx / esc, i.cy - dy / esc]));
+  };
+  const soltou = (ev: PE<HTMLDivElement>) => {
+    const i = inicio.current;
+    const eraUm = dedos.current.size === 1;
+    dedos.current.delete(ev.pointerId);
+    if (dedos.current.size === 0) inicio.current = null;
+    if (!i || i.moveu || !eraUm) return;
+    // um toque: marca (ou tira a marca, se tocou nela)
+    const [x, y] = paraMapa(...local(ev));
+    if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA) return;
+    if (marca && marca.andar === camada && Math.hypot(marca.x - x, marca.y - y) * esc < 28) onMarcar(null);
+    else onMarcar({ x: Math.round(x), y: Math.round(y), andar: camada });
+  };
+
+  // teclado: Esc ou M fecham, + e - aproximam (nunca o Enter)
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => {
+      if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
+      const k = ev.key.toLowerCase();
+      if (k === 'escape' || k === 'm') onFechar();
+      else if (k === '+' || k === '=') mudarZoom(1);
+      else if (k === '-') mudarZoom(-1);
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  });
+
+  const eu = aqui && minhaCamada === camada ? paraTela(aqui.x, aqui.y - 0.3) : null;
+  const m = marca && marca.andar === camada ? paraTela(marca.x, marca.y) : null;
+  const tamIcone = Math.max(18, Math.min(34, esc * 3));
+  const letra = Math.max(9, Math.min(15, 6 + zoom * 2.2));
+
+  const botao = 'flex items-center justify-center gap-1 rounded border-2 border-[#c8962a] bg-[#1a120a]/95 font-pixel text-[9px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-[11px] lg:text-sm';
+  // fica na frente de tudo (fora da tela do jogo, que rola e corta)
+  return createPortal(
+    <div className="fixed inset-0 z-[2000] flex flex-col bg-[#0a0d14]" role="dialog" aria-label="Mapa de Roma" onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()} onClick={(ev) => ev.stopPropagation()}>
+      <div
+        ref={caixa}
+        className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden"
+        onPointerDown={baixou}
+        onPointerMove={moveu}
+        onPointerUp={soltou}
+        onPointerCancel={soltou}
+        onWheel={(ev) => mudarZoom(ev.deltaY < 0 ? 1 : -1, local(ev as unknown as PE))}
+      >
+        <div className="absolute" style={{ ...paraTela(0, 0), width: LARGURA * esc, height: ALTURA * esc }}>
+          {camada === 'rua' ? <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintarRua} /> : <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintarBaixo} />}
+        </div>
+        {BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
+          <span
+            key={b.nome}
+            className="pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/70 bg-black/70 px-1 font-pixel text-[#ffe9b0]"
+            style={{ ...paraTela(b.x, b.y), translate: '-50% -50%', fontSize: letra }}
+          >
+            {b.nome}
+          </span>
+        ))}
+        {m && (
+          <span className="pointer-events-none absolute block" style={{ ...m, width: tamIcone, translate: '-15% -95%' }} aria-label="Marca">
+            <BandeiraMarca />
+          </span>
+        )}
+        {eu && (
+          <span className="pointer-events-none absolute block animate-pulse" style={{ ...eu, width: tamIcone * 0.8, translate: '-50% -50%' }} aria-label="Você">
+            <VoceNoMapa />
+          </span>
+        )}
+      </div>
+      {/* os botões, numa faixa embaixo (não cobrem o mapa) */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#c8962a] bg-[#140e08] px-2 py-1.5 lg:px-4 lg:py-2.5">
+        <button type="button" onClick={onFechar} className={`${botao} h-10 px-3 lg:h-14 lg:px-5`}>
+          <span className="block w-3.5 lg:w-5">
+            <Icone nome="voltar" className="w-full" />
+          </span>
+          FECHAR
+        </button>
+        <div className="flex items-center gap-1.5 lg:gap-3">
+          <button type="button" onClick={() => setCamada('rua')} className={`${botao} h-10 px-2.5 lg:h-14 lg:px-4 ${camada === 'rua' ? 'bg-[#c8962a]/35' : 'opacity-70'}`} aria-pressed={camada === 'rua'}>
+            RUA
+          </button>
+          <button type="button" onClick={() => setCamada('baixo')} className={`${botao} h-10 px-2.5 lg:h-14 lg:px-4 ${camada === 'baixo' ? 'bg-[#c8962a]/35' : 'opacity-70'}`} aria-pressed={camada === 'baixo'}>
+            SUBSOLO
+          </button>
+        </div>
+        <div className="flex items-center gap-1.5 lg:gap-3">
+          {minhaCamada && (
+            <button
+              type="button"
+              onClick={() => {
+                setCamada(minhaCamada);
+                if (aqui) setCentro(prender([aqui.x, aqui.y]));
+              }}
+              className={`${botao} h-10 w-10 lg:h-14 lg:w-14`}
+              aria-label="Onde estou"
+            >
+              <span className="block w-5 lg:w-7">
+                <VoceNoMapa />
+              </span>
+            </button>
+          )}
+          {marca && (
+            <button type="button" onClick={() => onMarcar(null)} className={`${botao} h-10 px-2 lg:h-14 lg:px-3`} aria-label="Tirar a marca">
+              <span className="block w-3.5 lg:w-5">
+                <BandeiraMarca />
+              </span>
+              <span className="block w-3 lg:w-4">
+                <Icone nome="xis" className="w-full" />
+              </span>
+            </button>
+          )}
+          <button type="button" onClick={() => mudarZoom(-1)} disabled={zoom <= ZOOMS[0]! + 0.01} className={`${botao} h-10 w-10 disabled:opacity-35 lg:h-14 lg:w-14`} aria-label="Afastar">
+            <span className="block h-[3px] w-4 bg-[#f2c14e] lg:h-1 lg:w-6" />
+          </button>
+          <button type="button" onClick={() => mudarZoom(1)} disabled={zoom >= ZOOMS[ZOOMS.length - 1]! - 0.01} className={`${botao} h-10 w-10 disabled:opacity-35 lg:h-14 lg:w-14`} aria-label="Aproximar">
+            <span className="block w-4 lg:w-6">
+              <Icone nome="mais" className="w-full" />
+            </span>
+          </button>
+        </div>
+      </div>
+    </div>,
+    document.body,
+  );
+}

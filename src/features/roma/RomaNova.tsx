@@ -18,6 +18,7 @@ import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import Sprite from '@/ui/pixel/Sprite';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
+import { BandeiraMarca, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
 import { MINI, PX, caixaDoEnfeite, caixaDoObstaculo, pintarObstaculo, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
 
 /**
@@ -97,6 +98,24 @@ const DesenhoObstaculo = memo(function DesenhoObstaculo({ o, abriu, w, h }: { o:
 });
 
 /** Quem está andando e o que já foi aberto: uma chave só da Roma nova (não mexe em nenhum save). */
+const CHAVE_MARCA = 'coliseu.roma-nova.marca';
+function lerMarca(): MarcaRoma | null {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_MARCA) ?? 'null') as MarcaRoma | null;
+    return v && Number.isFinite(v.x) && Number.isFinite(v.y) && (v.andar === 'rua' || v.andar === 'baixo') ? v : null;
+  } catch {
+    return null;
+  }
+}
+function guardarMarca(m: MarcaRoma | null) {
+  try {
+    if (m) localStorage.setItem(CHAVE_MARCA, JSON.stringify(m));
+    else localStorage.removeItem(CHAVE_MARCA);
+  } catch {
+    /* sem guardar: tudo bem */
+  }
+}
+
 const CHAVE_CAMINHOS = 'coliseu.roma-nova.caminhos';
 function lerCaminhos(): { quem?: Heroi; abertos: string[] } {
   try {
@@ -188,7 +207,7 @@ function Sombras({ ro, luz, visivel }: { ro: Roma; luz: LuzDoDia; visivel: (x0: 
  * como uma seta que aponta para onde ele está olhando. As pessoas são pontinhos.
  */
 const GIRO: Record<Direcao, number> = { cima: 0, dir: 90, baixo: 180, esq: 270 };
-function Minimapa({ ro, s }: { ro: Roma; s: EstadoRoma }) {
+function Minimapa({ ro, s, marca, onAbrir }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void }) {
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
@@ -205,8 +224,32 @@ function Minimapa({ ro, s }: { ro: Roma; s: EstadoRoma }) {
     </div>
   );
   const ponto = (x: number, y: number): CSSProperties => ({ left: `${((x - cx) / JW) * 100}%`, top: `${((y - cy) / JH) * 100}%` });
+  // a marca do destino: dentro do minimapa, a bandeirinha; longe, uma seta na borda apontando para ela
+  const camadaAqui = sala ? null : s.andar === 'baixo' ? 'baixo' : 'rua';
+  let marcaDentro: CSSProperties | null = null;
+  let seta: { left: string; top: string; giro: number } | null = null;
+  if (marca) {
+    const fx = sala ? null : (marca.x - cx) / JW;
+    const fy = sala ? null : (marca.y - cy) / JH;
+    if (marca.andar === camadaAqui && fx !== null && fy !== null && fx > 0.04 && fx < 0.96 && fy > 0.06 && fy < 0.94) marcaDentro = ponto(marca.x, marca.y);
+    else {
+      const de = ondeNaCidade(ro, s);
+      if (de) {
+        const dx = marca.x - de.x;
+        const dy = marca.y - de.y;
+        const k = Math.max(Math.abs(dx) / 0.44, Math.abs(dy) / 0.4) || 1;
+        seta = { left: `${(0.5 + dx / k) * 100}%`, top: `${(0.5 + dy / k) * 100}%`, giro: (Math.atan2(dy, dx) * 180) / Math.PI + 90 };
+      }
+    }
+  }
   return (
-    <div className="relative aspect-[34/23] w-full overflow-hidden rounded-[3px] border-2 border-[#c8962a] bg-[#121826]" aria-label="Minimapa">
+    <button
+      type="button"
+      onPointerDown={(ev) => ev.stopPropagation()}
+      onClick={onAbrir}
+      className="relative block aspect-[34/23] w-full overflow-hidden rounded-[3px] border-2 border-[#c8962a] bg-[#121826]"
+      aria-label="Abrir o mapa de Roma"
+    >
       {sala && pintarSalaMini ? camada(sala.w, sala.h, pintarSalaMini) : s.andar === 'baixo' ? camada(LARGURA, ALTURA, pintarBaixo) : camada(LARGURA, ALTURA, pintarRua)}
       {ro.pessoas
         .filter((p) => p.andar === s.andar)
@@ -220,7 +263,28 @@ function Minimapa({ ro, s }: { ro: Roma; s: EstadoRoma }) {
         </svg>
       </span>
       {s.andar === 'telhado' && <span className="absolute inset-0 bg-[#9ab8ff]/10" aria-hidden />}
-    </div>
+      {marcaDentro && (
+        <span className="pointer-events-none absolute block w-[8%]" style={{ ...marcaDentro, translate: '-15% -95%' }} aria-hidden>
+          <BandeiraMarca />
+        </span>
+      )}
+      {seta && (
+        <span className="pointer-events-none absolute block w-[9%]" style={{ left: seta.left, top: seta.top, translate: '-50% -50%', rotate: `${seta.giro}deg` }} aria-hidden>
+          <svg viewBox="0 0 7 7" className="block w-full" shapeRendering="crispEdges">
+            <rect x={3} y={0} width={1} height={1} fill="#1a1410" />
+            <rect x={2} y={1} width={3} height={1} fill="#e8402a" />
+            <rect x={1} y={2} width={5} height={1} fill="#e8402a" />
+            <rect x={0} y={3} width={7} height={1} fill="#e8402a" />
+            <rect x={2} y={4} width={3} height={3} fill="#e8402a" />
+            <rect x={3} y={1} width={1} height={3} fill="#ff8a6a" />
+          </svg>
+        </span>
+      )}
+      {/* o canto que diz: dá para abrir */}
+      <span className="pointer-events-none absolute bottom-0 right-0 block w-[16%] bg-black/70 p-[1.5%]" aria-hidden>
+        <Icone nome="mais" className="w-full" />
+      </span>
+    </button>
   );
 }
 
@@ -312,6 +376,16 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
   const escolhendoRef = useRef(escolhendo);
   escolhendoRef.current = escolhendo;
   const esperaAte = useRef<number | null>(null);
+  // o mapa grande (tocar no minimapa ou a tecla M) e a marca do destino (guardada no aparelho)
+  const [mapaAberto, setMapaAberto] = useState(false);
+  const mapaRef = useRef(mapaAberto);
+  mapaRef.current = mapaAberto;
+  const [marca, setMarca] = useState<MarcaRoma | null>(lerMarca);
+  const marcar = (m: MarcaRoma | null) => {
+    setMarca(m);
+    guardarMarca(m);
+    tocar(m ? 'pagina' : 'clique');
+  };
 
   const palcoRef = useRef<HTMLDivElement>(null);
   // Quantos quadradinhos cabem na largura: 16 com a tela deitada; com a tela em pé (o celular na vertical),
@@ -351,7 +425,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
       const esperando = esperaAte.current !== null;
-      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando);
+      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -381,7 +455,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
     return () => cancelAnimationFrame(id);
   }, [ro]);
 
+  // chegou na marca: ela some sozinha
+  useEffect(() => {
+    if (!marca) return;
+    const aqui = ondeNaCidade(ro, s);
+    if (aqui && aqui.andar === marca.andar && !s.andar.startsWith('sala:') && Math.hypot(aqui.x - marca.x - 0.5, aqui.y - marca.y - 0.8) < 1.6) marcar(null);
+  });
+
   const interagir = () => {
+    if (mapaRef.current) return;
     if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo) return;
@@ -450,6 +532,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
     const muda = (ev: KeyboardEvent, valor: boolean) => {
       const k = ev.key.toLowerCase();
       const mapa: Record<string, keyof EntradaMundo> = { arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo', arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir' };
+      if (mapaRef.current) {
+        entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+        return;
+      }
+      if (valor && k === 'm' && !ev.repeat && !conversaRef.current && !escolhendoRef.current) {
+        setMapaAberto(true);
+        return;
+      }
       if (mapa[k]) {
         ev.preventDefault();
         entrada.current = { ...entrada.current, [mapa[k]!]: valor };
@@ -506,7 +596,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum, a Subura e o Coliseu</p>}
+      {!onSair && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
@@ -689,9 +779,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
-            <Minimapa ro={ro} s={s} />
+            <Minimapa ro={ro} s={s} marca={marca} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
+
+          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
           {escolhendo && (
