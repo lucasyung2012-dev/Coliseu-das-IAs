@@ -144,6 +144,8 @@ export interface Jogo {
   perdidas: number;
   foraTempo: number;
   ultimoErro: 'perdeu' | 'fora' | null;
+  /** batidas que já custaram uma marca por remada adiantada (não cobram de novo quando passam) */
+  cobradas?: Record<number, true>;
 }
 
 /** Em que trecho está o tempo t (o aviso começa um pouco antes). */
@@ -216,6 +218,9 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (!alvo) {
       avisar('atoa', lado);
       errar(lado, 'fora');
+      // remou cedo demais numa batida que vem logo: é UM erro só (a batida não cobra de novo quando passar)
+      const logo = NOTAS.find((n) => n.lado === lado && !j.feitas[n.id] && n.t > j.t && n.t - j.t <= 0.35);
+      if (logo) j.cobradas = { ...j.cobradas, [logo.id]: true };
       continue;
     }
     const nota: Nota_ = Math.abs(alvo.t - j.t) <= PERFEITO ? 'perfeito' : 'bom';
@@ -236,7 +241,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (j.feitas[n.id]) continue;
     j.feitas[n.id] = 'errou';
     avisar('errou', n.lado);
-    if (n.ensaio) continue;
+    if (n.ensaio || j.cobradas?.[n.id]) continue;
     errar(n.lado, 'perdeu');
   }
 

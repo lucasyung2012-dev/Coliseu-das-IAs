@@ -351,10 +351,10 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
           <div className="absolute inset-0 z-[5] overflow-hidden">
             {/* em cima, o cenário da batalha (mais apagado: está longe); embaixo, o nosso mar, mais claro perto do horizonte */}
             <div
-              className="absolute inset-x-0 top-0 bg-[#0a0610]/50"
+              className="absolute inset-x-0 top-0 bg-[#0a0610]/25"
               style={{
                 height: `${HORIZONTE}%`,
-                backdropFilter: 'grayscale(0.8)',
+                backdropFilter: 'grayscale(0.45)',
               }}
             />
             <div className="absolute inset-x-0 bottom-0" style={{ top: `${HORIZONTE}%`, background: '#0e2a40' }} />
@@ -479,7 +479,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 >
                   {j.t - a.t < 0.6 && <Icone nome="respingo" className="w-full" />}
                   {/* a seta diz para onde corrigir: mais longe (curta) ou mais perto (longa) */}
-                  <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center rounded border-2 border-[#ffe08a] bg-black/80 p-0.5">
+                  <span className="absolute bottom-full left-1/2 mb-1 flex -translate-x-1/2 items-center border-2 border-[#ffe08a] bg-black/80 p-0.5">
                     <Icone nome={a.erro === 'longo' ? 'esq' : 'dir'} className="w-4 sm:w-5" />
                   </span>
                 </span>
@@ -610,7 +610,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                     </span>
                   ))}
                 </div>
-                <p className="surgir rounded border-2 border-[#ffe08a] bg-black/85 px-5 py-3 font-pixel text-xl text-[#ffe08a] sm:text-3xl" style={{ textShadow: '3px 3px 0 #000' }}>
+                <p className="surgir border-2 border-[#ffe08a] bg-black/85 px-5 py-3 font-pixel text-xl text-[#ffe08a] sm:text-3xl" style={{ textShadow: '3px 3px 0 #000' }}>
                   FROTA AFUNDADA!
                 </p>
               </div>
