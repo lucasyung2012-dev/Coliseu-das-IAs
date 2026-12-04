@@ -20,6 +20,7 @@ export const EMOJI_ICONE: Record<string, string> = {
   '⚙': 'engrenagem', '🛠': 'engrenagem', '🕸': 'teia', '🐎': 'cavalo', '🐘': 'elefante', '🏮': 'lanterna', '🕯': 'vela', '💡': 'lanterna',
   '🔥': 'fogo', '☄': 'fogo', '🚀': 'fogo', '🪵': 'aparar', '🧱': 'muro', '🟫': 'muro', '🪙': 'moeda', '💰': 'saco', '🪢': 'corda',
   '🚫': 'proibido', '✕': 'xis', '✖': 'xis', '✗': 'xis', '🗼': 'torre', '🏰': 'torre', '🔑': 'chave', '🏹': 'flecha', '🔔': 'sino',
+  '▶': 'dir', '►': 'dir', '◀': 'esq', '◄': 'esq', '→': 'dir', '←': 'esq', '↓': 'baixo', '↑': 'cima', '⤒': 'pular', '×': 'xis',
   '🪞': 'espelho', '⛵': 'barco', '❤': 'coracao', '➕': 'mais', '🔱': 'tridente', '💪': 'mao', '🌍': 'globo', '🎵': 'som', '♪': 'som',
 };
 

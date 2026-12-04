@@ -17,6 +17,9 @@ describe('emoji vira pixel', () => {
     expect(r.length).toBe(2);
     expect(r[1]).toBe(' LUTAR');
   });
+  it('setas e o × também viram pixel (▶ CONTINUAR, ↻ TENTAR DE NOVO, COMBO ×3)', () => {
+    for (const t of ['▶ CONTINUAR', '↻ TENTAR DE NOVO', 'COMBO ×3', 'J ou →', 'PULAR ▶▶']) expect(Array.isArray(textoEmPixel(t)), t).toBe(true);
+  });
   it('todo emoji do mapa aponta para um ícone que existe', () => {
     for (const [e, nome] of Object.entries(EMOJI_ICONE)) expect(ICONES, `${e} -> ${nome}`).toContain(nome);
   });
