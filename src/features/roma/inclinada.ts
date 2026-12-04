@@ -10,13 +10,18 @@
  */
 
 /** O quanto o chão deita (em graus). */
-export const ANGULO = 50;
+export const ANGULO = 30;
 /** O quanto o telhado (desenhado visto de cima) encolhe quando deita para trás: o cosseno do ângulo. */
 export const DEITAR_TELHADO = Math.cos((ANGULO * Math.PI) / 180);
 /** Onde fica a linha do gladiador na tela (0 = em cima, 1 = embaixo): mais para baixo, como câmera de jogo. */
-export const LINHA_DO_HEROI = 0.66;
-/** Onde ficaria o horizonte (0 = em cima): o céu e as montanhas vão daqui para cima. */
-export const HORIZONTE = 0.16;
+export const LINHA_DO_HEROI = 0.6;
+/**
+ * Onde ficaria o horizonte (0 = em cima). Negativo = acima da tela: sem céu, como no Undertale, só
+ * a profundidade (o fundo um pouco menor, o perto um pouco maior).
+ */
+export const HORIZONTE = -1.1;
+/** Os personagens um pouco maiores na câmera inclinada (o Lucas: o pilar gigante e o gladiador de 2 cm). */
+export const ESCALA_GENTE = 1.3;
 /** Até onde o chão é desenhado para o fundo, em alturas de tela. Mais longe, só o céu e a névoa. */
 export const LONGE = 1.7;
 
@@ -48,7 +53,9 @@ export function criarInclinacao(cam: [number, number], W: number, H: number): In
   const ou = W / 2;
   const ov = H * LINHA_DO_HEROI;
   const P = (ov - H * HORIZONTE) * Math.tan(a);
-  const yLonge = -LONGE * H;
+  // com o horizonte acima da tela, o chão vai até um pouco acima da beirada de cima
+  const alvo = -0.08 * H;
+  const yLonge = H * HORIZONTE < alvo ? ((alvo - ov) * P) / (cos * P + (alvo - ov) * sen) - 1 : -LONGE * H;
   const embaixo = H - ov;
   const yPerto = (embaixo * P) / (P * cos + embaixo * sen) + 1.5;
   const sLonge = P / (P - yLonge * sen);

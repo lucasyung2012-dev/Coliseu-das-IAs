@@ -14,7 +14,7 @@ import Icone from '@/ui/pixel/Icones';
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
 import { usePreferencias } from '@/ui/preferencias';
-import { caixaVisivel, criarInclinacao, DEITAR_TELHADO, estiloDoChao, LINHA_DO_HEROI, nevoa, projetar } from './inclinada';
+import { caixaVisivel, criarInclinacao, DEITAR_TELHADO, ESCALA_GENTE, estiloDoChao, LINHA_DO_HEROI, nevoa, projetar } from './inclinada';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from '../coliseu/Cenas';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
@@ -820,12 +820,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const heroiNaTela = naTelaAgora(s.x, s.y - 0.6);
   const mundoTransl = `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)`;
 
-  const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala = escalaDe(quem)) => (
+  const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala0 = escalaDe(quem)) => {
+    const escala = escala0 * (k ? ESCALA_GENTE : 1);
+    return (
     <div className="em-pe-ancora absolute" style={{ ...emMundo(x, y), width: `${((1.15 * escala) / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: z, ...extra }}>
       <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
       {conteudo}
     </div>
   );
+  };
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
@@ -833,7 +836,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {/* CÂMERA INCLINADA: o céu lá no fundo, o chão deitado por cima dele e a névoa onde o chão acaba */}
-          {k && <CeuDeRoma relogio={s.relogio} fim={k.fimDoChao} />}
+          {k && k.fimDoChao > 0 && <CeuDeRoma relogio={s.relogio} fim={k.fimDoChao} />}
           {k && (
             <div className="pointer-events-none absolute inset-0" style={estiloDoChao(k, pixelsPorQ)}>
               <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: mundoTransl }}>
@@ -842,7 +845,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               </div>
             </div>
           )}
-          {k && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
+          {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
           <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: mundoTransl }}>
             {/* A RUA (e, de cima dos telhados, a rua lá embaixo mais escura) */}
             {naRua && (

@@ -13,8 +13,8 @@ describe('câmera inclinada de Roma', () => {
     const perto = projetar(k, 108, 59);
     expect(perto.s).toBeGreaterThan(1);
   });
-  it('o chão vai até a névoa, acima da linha do gladiador, e cobre a tela até embaixo', () => {
-    expect(k.fimDoChao).toBeGreaterThan(0.1);
+  it('o chão cobre a tela inteira (sem céu, como no Undertale)', () => {
+    expect(k.fimDoChao).toBeLessThan(0.05);
     expect(k.fimDoChao).toBeLessThan(LINHA_DO_HEROI);
     const [, y0, , y1] = caixaVisivel(k);
     expect(projetar(k, 108, y1).v).toBeGreaterThan(10);
