@@ -771,7 +771,9 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                       <Icone nome="barco" className="w-full" />
                     </span>
                   </span>
-                ) : (
+                ) : null}
+                {resultado === 'meia-noite' && <p className="font-pixel text-[9px] text-[#c8b890] sm:text-xs">O NAVIO PARTIU ANTES DO PLANO FICAR PRONTO</p>}
+                {resultado === 'meia-noite' ? null : (
                   <DesenhoFalha p={falhou} falta={(rodada.antes[falhou.f] ?? []).find((x) => { const i = plano.indexOf(x); return i < 0 || i > falhou.vaga; })} tam={Math.max(36, altoRaiz * 0.16)} />
                 )}
                 <p className="flex items-center gap-1 font-pixel text-[10px] text-[#f4e2b4] sm:text-sm">
