@@ -35,6 +35,8 @@ export const PESO_OCTAVIUS = 1.8;
 export const DESLIZE = 0.3;
 /** Um nível desaba quando o peso de cima passa disto (1 = a beirada; a madeira aguenta um pouco além). */
 export const LIMITE = 1.1;
+/** Depois de um caixote bom, o Octavius sobe nele e se abaixa para pegar o próximo: só depois dá para soltar de novo. */
+export const SUBIR = 1.6;
 export const AVISO_RONDA = 1.8; // a sombra do guarda por baixo da porta, antes da luz
 export const LUZ_RONDA = 2.4;
 /** Os primeiros caixotes (para aprender); depois é sorteado. */
@@ -114,6 +116,8 @@ export function apoio(c: Caixote): [number, number] {
   return c.quebra > 0 ? [c.x - c.w / 2, c.x - f] : [c.x + f, c.x + c.w / 2];
 }
 export const subidos = (j: Jogo) => j.pilha.length - 1;
+/** O último caixote foi bom e o Octavius ainda está subindo (sem o próximo na mão). */
+export const subindo = (j: Pick<Jogo, 't' | 'soltouEm' | 'avisos'>) => j.t - j.soltouEm < SUBIR && j.avisos.some((a) => a.tipo === 'soltou' && a.t === j.soltouEm);
 
 /** O balanço: onde estão as mãos (o meio do caixote na mão) agora. */
 export function balanco(j: Jogo) {
@@ -191,7 +195,7 @@ export function passo(j0: Jogo, soltar: boolean, dt: number): Jogo {
     j.semente = s;
     j.rondaEm = j.t + 5 + v * 5;
   }
-  if (j.caindo || !soltar || j.t - j.soltouEm < 0.3) return j;
+  if (j.caindo || !soltar || j.t - j.soltouEm < (subindo(j) ? SUBIR : 0.3)) return j;
   if (r === 'luz') {
     j.vidas--;
     j.erro = 'barulho';

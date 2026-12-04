@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALTURA, DESLIZE, VIDAS, apoio, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pende, pendencias, pousa, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, DESLIZE, SUBIR, VIDAS, apoio, subindo, balanco, caixoteEm, comOctavius, nivelQueCede, novoJogo, passo, pende, pendencias, pousa, ronda, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 
 const DT = 1 / 60;
 
@@ -15,7 +15,7 @@ function nota(j: Jogo, x: number) {
 
 /** Octavius pensando: olha onde o balanço passa e solta no melhor lugar (e nunca com a luz na porta). */
 function esperto(j: Jogo): boolean {
-  if (j.caindo || ronda(j) !== 'longe') return false;
+  if (j.caindo || subindo(j) || ronda(j) !== 'longe') return false;
   let melhor = Infinity;
   for (let dt = 0; dt < 5; dt += 0.05) melhor = Math.min(melhor, nota({ ...j, t: j.t + dt }, balanco({ ...j, t: j.t + dt })));
   const agora = nota(j, balanco(j));
@@ -48,7 +48,8 @@ function gente(semente: number) {
     if (alvo === null) {
       let melhor = Infinity;
       let quando = 0;
-      for (let dt = 0.6; dt < 5; dt += 0.03) {
+      const desde = subindo(j) ? SUBIR - (j.t - j.soltouEm) + 0.05 : 0;
+      for (let dt = Math.max(0.6, desde); dt < 5 + desde; dt += 0.03) {
         const jj = { ...j, t: j.t + dt };
         if (ronda(jj) === 'luz' || ronda({ ...jj, t: jj.t + 0.25 }) === 'luz') continue;
         const v = nota(j, balanco(jj));
@@ -95,6 +96,17 @@ describe('A Torre de Caixotes', () => {
     expect(ganhou).toBeGreaterThanOrEqual(34);
   });
 
+  it('subir até a janela leva uns 40 segundos ou mais (o Octavius sobe e pega o próximo caixote)', () => {
+    const ts: number[] = [];
+    for (let s = 1; s <= 30; s++) {
+      const j = rodar(s, gente(s));
+      if (j.fim === 'ganhou') ts.push(j.t);
+    }
+    ts.sort((a, b) => a - b);
+    console.log('tempos', ts.map((t) => t.toFixed(0)).join(' '));
+    expect(ts[ts.length >> 1]!).toBeGreaterThan(38);
+  });
+
   it('soltar sempre no meio da parte inteira, sem olhar a sombra, ganha às vezes (mas bem menos)', () => {
     let ganhou = 0;
     for (let s = 1; s <= 40; s++) if (rodar(s, noApoio).fim === 'ganhou') ganhou++;
@@ -114,7 +126,7 @@ describe('A Torre de Caixotes', () => {
         if (alvoT > 0 && j.t >= alvoT) {
           solta = true;
           alvoT = -1;
-        } else if (alvoT < 0 && !j.caindo && j.t - j.soltouEm > 0.6 && ronda(j) === 'longe') {
+        } else if (alvoT < 0 && !j.caindo && j.t - j.soltouEm > 0.6 && !subindo(j) && ronda(j) === 'longe') {
           const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
           const alvo = (a + b) / 2 + gauss() * 0.03;
           const sombra = (t: number) => pousa(j.pilha, balanco({ ...j, t }));

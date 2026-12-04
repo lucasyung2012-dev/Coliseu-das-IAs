@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, comOctavius, novoJogo, passo, pende, pendencias, pousa, ronda, subidos, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
+import { ALTURA, AVISO_RONDA, LUZ_RONDA, VIDAS, apoio, balanco, caixoteEm, comOctavius, novoJogo, passo, pende, pendencias, pousa, ronda, subidos, subindo, type Caixote, type Jogo } from '@/game/historia/minigames/torre';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -198,7 +198,9 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const sombraX = pousa(j.pilha, x);
   const [apA, apB] = apoio(j.pilha[n - 1]!);
   const sombraOk = sombraX >= apA && sombraX <= apB;
-  const verSombra = etapa === 'jogo' && !caindoAgora && !errou;
+  // depois de um caixote bom, o Octavius sobe e se abaixa para pegar o próximo (sem caixote na mão)
+  const subiu = etapa === 'jogo' && subindo(j);
+  const verSombra = etapa === 'jogo' && !caindoAgora && !errou && !subiu;
   // a porta grande saiu da tela: a fresta vira uma faixa de luz embaixo da tela e a portinha no canto
   const portaFora = cam > CHAO + 44;
   const frestaFora = cam > CHAO - 2;
@@ -306,8 +308,8 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                       scale: barulho && idadeErro < 1 ? '1.06 0.82' : undefined,
                     }}
                   >
-                    {!caindoAgora && !fimJogo && !errou && (
-                      <Peca c={mao} className="absolute left-1/2 -translate-x-1/2" style={{ bottom: '94%', width: `${mao.w * UNI}cqh`, height: `${H}cqh` }} />
+                    {!caindoAgora && !fimJogo && !errou && !subiu && (
+                      <Peca key={j.soltos} c={mao} className="surgir absolute left-1/2 -translate-x-1/2" style={{ bottom: '94%', width: `${mao.w * UNI}cqh`, height: `${H}cqh` }} />
                     )}
                     <div className={fimJogo ? 'pulos-vitoria' : ''}>
                       <Sprite grade={OCT_ERGUE} paleta={PALETA_OCT} />
