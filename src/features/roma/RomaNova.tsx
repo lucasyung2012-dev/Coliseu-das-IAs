@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, LARGURA, NOME_DA_HORA, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
+  ALTURA, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
@@ -18,7 +18,7 @@ import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import Sprite from '@/ui/pixel/Sprite';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
-import { MINI, PX, caixaDoEnfeite, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
+import { MINI, PX, caixaDoEnfeite, caixaDoObstaculo, pintarObstaculo, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
 
 /**
  * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
@@ -75,6 +75,46 @@ const DesenhoPredio = memo(function DesenhoPredio({ p, aberto }: { p: Predio; ab
     </>
   );
 });
+
+/** Um caminho fechado (ou já aberto, para os que mudam de cara depois). */
+const DesenhoObstaculo = memo(function DesenhoObstaculo({ o, abriu, w, h }: { o: Obstaculo; abriu: boolean; w: number; h: number }) {
+  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarObstaculo(c, o, abriu), [o, abriu]);
+  const k = caixaDoObstaculo(o);
+  return (
+    <Tela
+      largura={k.w * PX}
+      altura={k.h * PX}
+      pintar={pintar}
+      style={{
+        left: `${((o.x + k.dx) / w) * 100}%`,
+        top: `${((o.y + k.dy) / h) * 100}%`,
+        width: `${(k.w / w) * 100}%`,
+        height: `${(k.h / h) * 100}%`,
+        zIndex: 10 + Math.floor((o.y + k.dy + k.h) * 10),
+      }}
+    />
+  );
+});
+
+/** Quem está andando e o que já foi aberto: uma chave só da Roma nova (não mexe em nenhum save). */
+const CHAVE_CAMINHOS = 'coliseu.roma-nova.caminhos';
+function lerCaminhos(): { quem?: Heroi; abertos: string[] } {
+  try {
+    const v = JSON.parse(localStorage.getItem(CHAVE_CAMINHOS) ?? '{}') as { quem?: unknown; abertos?: unknown };
+    const quem = v.quem === 'cassius' || v.quem === 'octavius' || v.quem === 'helios' ? v.quem : undefined;
+    const abertos = Array.isArray(v.abertos) ? v.abertos.filter((x): x is string => typeof x === 'string') : [];
+    return { quem, abertos };
+  } catch {
+    return { abertos: [] };
+  }
+}
+function guardarCaminhos(quem: Heroi, abertos: string[]) {
+  try {
+    localStorage.setItem(CHAVE_CAMINHOS, JSON.stringify({ quem, abertos }));
+  } catch {
+    // sem lugar para guardar: segue sem guardar
+  }
+}
 
 const DesenhoEnfeite = memo(function DesenhoEnfeite({ e }: { e: Enfeite }) {
   const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarEnfeite(c, e), [e]);
@@ -231,6 +271,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'coisa') return { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return { icone: 'relogio', texto: 'ESPERAR' };
+  if (a.tipo === 'obstaculo') return { icone: a.o.quem === 'cassius' ? 'mao' : a.o.quem === 'octavius' ? 'corda' : 'olho', texto: a.o.quem === 'cassius' ? 'EMPURRAR' : a.o.quem === 'octavius' ? 'SUBIR' : 'REPARAR' };
   if (a.g.tipo === 'barco') return { icone: 'barco', texto: 'EMBARCAR' };
   return { icone: a.sobe ? 'cima' : 'baixo', texto: a.sobe ? 'SUBIR' : 'DESCER' };
 }
@@ -244,7 +285,8 @@ export default function RomaNova() {
   // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
   const [busca] = useSearchParams();
   const [s, setS] = useState<EstadoRoma>(() => {
-    let s0 = novaRoma(ro);
+    const guardado = lerCaminhos();
+    let s0: EstadoRoma = { ...novaRoma(ro), quem: guardado.quem, abertos: guardado.abertos };
     const hora = busca.get('hora') as Hora | null;
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     const x = Number(busca.get('x'));
@@ -349,6 +391,13 @@ export default function RomaNova() {
     } else if (alvo.tipo === 'descanso') {
       tocar('selecionar');
       setEscolhendo(true);
+    } else if (alvo.tipo === 'obstaculo') {
+      const r = abrirObstaculo(estado.current, alvo.o);
+      tocar(r.abriu ? 'portao' : 'pagina');
+      estado.current = r.s;
+      setS(r.s);
+      if (r.abriu) guardarCaminhos(heroiDe(r.s), r.s.abertos ?? []);
+      if (r.falas.length) setConversa({ id: alvo.o.id, falas: r.falas });
     } else if (alvo.tipo === 'passagem') {
       tocar(alvo.g.tipo === 'bueiro' ? 'escudoMetal' : 'passos');
       const novo = atravessar(estado.current, alvo.g);
@@ -362,6 +411,15 @@ export default function RomaNova() {
       setS(novo);
       if (alvo.predio.tipo !== 'pequeno') trocou();
     }
+  };
+  /** Trocar de gladiador: a fila Cassius, Octavius, Helios. */
+  const trocar = () => {
+    if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
+    tocar('selecionar');
+    const novo = trocarHeroi(estado.current);
+    estado.current = novo;
+    setS(novo);
+    guardarCaminhos(heroiDe(novo), novo.abertos ?? []);
   };
   const interagirRef = useRef(interagir);
   interagirRef.current = interagir;
@@ -454,7 +512,7 @@ export default function RomaNova() {
                 <Sombras ro={ro} luz={luz} visivel={visivel} />
                 {ro.predios.filter((p) => visivel(p.x, topoDe(p) - 2, p.x + p.w, baseDe(p))).map((p) => <DesenhoPredio key={p.id} p={p} aberto={dentro?.id === p.id} />)}
                 {ro.enfeites.filter((e) => visivel(e.x - 2, e.y - 4, e.x + 4, e.y + 2)).map((e) => <DesenhoEnfeite key={e.id} e={e} />)}
-                {ro.passagens.filter((g) => (g.tipo === 'escada' || g.tipo === 'escadaMao') && visivel(g.a.x, g.b.y, g.a.x + 1, g.a.y + 1)).map((g) => <DesenhoSubida key={g.id} g={g} />)}
+                {ro.passagens.filter((g) => (g.tipo === 'escada' || g.tipo === 'escadaMao') && passagemLivre(ro, s, g) && visivel(g.a.x, g.b.y, g.a.x + 1, g.a.y + 1)).map((g) => <DesenhoSubida key={g.id} g={g} />)}
               </>
             )}
             {/* DENTRO DE UMA CASA: a rua em volta escurece e uma luz quente de lamparina acende lá dentro */}
@@ -479,6 +537,10 @@ export default function RomaNova() {
             {/* A SALA PRÓPRIA de um prédio grande */}
             {sala && pintarSalaAgora && <Tela largura={sala.w * PX} altura={sala.h * PX} pintar={pintarSalaAgora} className="inset-0 h-full w-full" />}
 
+            {/* Os caminhos fechados (e os que mudam de cara quando abrem) */}
+            {ro.obstaculos
+              .filter((o) => (o.andar === s.andar || (o.andar === 'rua' && s.andar === 'telhado')) && (!aberto(s, o.id) || (o.tipo !== 'escada-recolhida' && o.tipo !== 'escuro' && o.tipo !== 'portao-chave')) && visivel(o.x - 3, o.y - 4, o.x + 4, o.y + 2))
+              .map((o) => <DesenhoObstaculo key={o.id} o={o} abriu={aberto(s, o.id)} w={w} h={h} />)}
             {/* As pessoas */}
             {pessoas.map((p) => {
               const at = s.pessoas[p.id]!;
@@ -512,23 +574,23 @@ export default function RomaNova() {
 
             {/* O gladiador */}
             {boneco(
-              'cassius',
+              heroiDe(s),
               s.x,
               s.y,
               s.andar === 'telhado' ? 3500 + Math.floor(s.y * 10) : 10 + Math.floor(s.y * 10),
               <div className={s.andando ? 'andar' : 'respirar'}>
-                <GladiadorVestido quem="cassius" espelhar={s.dir === 'esq'} />
+                <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
               </div>,
             )}
             {/* Atrás de um prédio ou de uma árvore: o contorno dourado do gladiador, para não se perder */}
             {escondido &&
               boneco(
-                'cassius',
+                heroiDe(s),
                 s.x,
                 s.y,
                 4200,
                 <div className="roma-contorno">
-                  <GladiadorVestido quem="cassius" espelhar={s.dir === 'esq'} />
+                  <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
                 </div>,
                 { pointerEvents: 'none' },
               )}
@@ -541,7 +603,9 @@ export default function RomaNova() {
                     ? [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
                     : alvo.tipo === 'descanso'
                       ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
-                      : [s.x, s.y - 1.7];
+                      : alvo.tipo === 'obstaculo'
+                        ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
+                        : [s.x, s.y - 1.7];
               return (
                 <span className="emote-pula absolute block" style={{ ...emMundo(x, y), width: `${(0.6 / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: 4300 }}>
                   <Emote emocao="surpreso" />
@@ -604,6 +668,18 @@ export default function RomaNova() {
               <Icone nome="voltar" className="w-full" />
             </span>
             VOLTAR
+          </button>
+          {/* TROCAR: anda com outro gladiador (cada um abre um tipo de caminho) */}
+          <button
+            type="button"
+            onClick={trocar}
+            className="absolute left-[2%] top-[11%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 py-0.5 pl-0.5 pr-1.5 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
+            aria-label={`Trocar de gladiador (agora: ${NOME_DO_HEROI[heroiDe(s)]})`}
+          >
+            <span className="block w-5 overflow-hidden sm:w-6">
+              <Retrato quem={heroiDe(s)} />
+            </span>
+            {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} />

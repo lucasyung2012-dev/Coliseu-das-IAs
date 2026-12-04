@@ -1,5 +1,5 @@
 import { pisoDe, type Piso } from '@/game/roma/interiores';
-import { BAIXO, CIMA, FACHADA, LARGURA, ALTURA, PEDACO, RUA, SALA, baseDe, ladrilho, topoDe, type TipoMovel, type Andar, type Enfeite, type Predio, type Roma, type SalaRoma } from '@/game/roma/romaNova';
+import { BAIXO, CIMA, FACHADA, LARGURA, ALTURA, PEDACO, RUA, SALA, baseDe, ladrilho, topoDe, type TipoMovel, type Andar, type Enfeite, type Obstaculo, type Predio, type Roma, type SalaRoma } from '@/game/roma/romaNova';
 
 /**
  * O DESENHO DA ROMA NOVA (03/12/2026): tudo pintado à mão, pixel por pixel, num canvas (o mapa é
@@ -247,7 +247,7 @@ function pista(c: Ctx, X: number, Y: number, x: number, y: number) {
   if (sorte(x, y, 190) < 0.025) { r(c, X + 5, Y + 6, 5, 1, '#6a6a72'); r(c, X + 5, Y + 6, 1, 4, '#6a6a72'); r(c, X + 9, Y + 6, 1, 4, '#6a6a72'); }
 }
 
-function espinha(c: Ctx, X: number, Y: number, x: number, y: number) {
+function espinha(c: Ctx, X: number, Y: number, x: number, _y: number) {
   // A ESPINHA: o muro baixo de mármore no meio da pista, com a borda de cima clara e a água do
   // canalzinho (os bichos bebiam ali) correndo por cima
   r(c, X, Y, PX, PX, '#2a2420');
@@ -352,7 +352,7 @@ function mosaico(c: Ctx, X: number, Y: number, x: number, y: number) {
   };
   rb(12, 12, 8, 8, '#d8a830');
   rb(14, 14, 4, 4, '#f4d060');
-  for (const [dx, dy] of [[15, 7], [15, 23], [7, 15], [23, 15], [9, 9], [21, 9], [9, 21], [21, 21]]) rb(dx, dy, 2, 2, '#c89a28');
+  for (const [dx, dy] of [[15, 7], [15, 23], [7, 15], [23, 15], [9, 9], [21, 9], [9, 21], [21, 21]] as [number, number][]) rb(dx, dy, 2, 2, '#c89a28');
   r(c, X, Y, PX, 1, 'rgba(0,0,0,0.12)');
 }
 
@@ -1930,7 +1930,7 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
   },
   'potes-tinta': (c, X, Y) => {
     const cores = ['#c8442a', '#e8c860', '#3a6aa8', '#3a8a5a'];
-    for (let k = 0; k < 4; k++) { r(c, X + 1 + k * 4 - (k > 1 ? 7 : 0) + (k > 1 ? 4 : 0), Y + (k > 1 ? 10 : 4), 3, 4, '#8a6a4a'); r(c, X + 1 + k * 4 - (k > 1 ? 7 : 0) + (k > 1 ? 4 : 0), Y + (k > 1 ? 10 : 4), 3, 1, cores[k]); }
+    for (let k = 0; k < 4; k++) { r(c, X + 1 + k * 4 - (k > 1 ? 7 : 0) + (k > 1 ? 4 : 0), Y + (k > 1 ? 10 : 4), 3, 4, '#8a6a4a'); r(c, X + 1 + k * 4 - (k > 1 ? 7 : 0) + (k > 1 ? 4 : 0), Y + (k > 1 ? 10 : 4), 3, 1, cores[k]!); }
     r(c, X + 12, Y + 2, 1, 10, '#6a4424'); r(c, X + 12, Y + 1, 1, 2, '#c8442a'); // o pincel
   },
   // ---- a cozinha do palácio
@@ -2159,7 +2159,7 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
   // ---- as flores para os mortos
   'coroas-flores': (c, X, Y) => {
     r(c, X, Y, PX, 1, '#3a2a1a');
-    for (const [cx, cy] of [[4, 5], [11, 5], [8, 11]]) for (let a = 0; a < 8; a++) r(c, X + Math.round(cx + Math.cos((a / 8) * Math.PI * 2) * 3), Y + Math.round(cy + Math.sin((a / 8) * Math.PI * 2) * 3), 1, 1, a % 2 ? '#4a7a34' : '#e8e0f0');
+    for (const [cx, cy] of [[4, 5], [11, 5], [8, 11]] as [number, number][]) for (let a = 0; a < 8; a++) r(c, X + Math.round(cx + Math.cos((a / 8) * Math.PI * 2) * 3), Y + Math.round(cy + Math.sin((a / 8) * Math.PI * 2) * 3), 1, 1, a % 2 ? '#4a7a34' : '#e8e0f0');
   },
   'balde-rosas': (c, X, Y) => {
     r(c, X + 3, Y + 8, 10, 7, '#7a7a80');
@@ -2493,6 +2493,18 @@ function tabua(c: Ctx, X: number, Y: number, x: number, y: number) {
   if (y % 2 === 0) r(c, X, Y + 6, PX, 1, '#d8c8a0');
 }
 
+function canalAlto(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // EM CIMA DO AQUEDUTO: a beira de tufo dos dois lados e a água correndo no meio, com reflexo
+  r(c, X, Y, PX, PX, '#8a8478');
+  for (let k = 0; k < 3; k++) r(c, X + Math.floor(sorte(x, y, k) * 14), Y + (k % 2 ? 13 : 1), 2, 1, '#6e695e');
+  r(c, X, Y + 3, PX, 10, '#5a564c');
+  r(c, X, Y + 4, PX, 8, '#3a6a8a');
+  r(c, X + ((x * 5) % 12), Y + 6, 4, 1, '#7ab0cc');
+  r(c, X + ((x * 7 + 6) % 12), Y + 9, 3, 1, '#5a90b0');
+  r(c, X, Y + 13, PX, 1, '#6e695e');
+  if (x % 3 === 0) r(c, X + 7, Y, 1, 3, '#6e695e');
+}
+
 function rocha(c: Ctx, X: number, Y: number, x: number, y: number, parede: boolean) {
   r(c, X, Y, PX, PX, '#191513');
   for (let k = 0; k < 5; k++) r(c, X + Math.floor(sorte(x, y, k) * 14), Y + Math.floor(sorte(x, y, k + 9) * 14), 2, 2, '#241f1b');
@@ -2540,6 +2552,7 @@ export function pintarPedaco(c: Ctx, ro: Roma, andar: 'rua' | 'telhado' | 'baixo
       if (andar === 'rua') chaoRua(c, ro, t, X, Y, x, y);
       else if (andar === 'telhado') {
         if (t === CIMA.TABUA) tabua(c, X, Y, x, y);
+        else if (t === CIMA.CANAL) canalAlto(c, X, Y, x, y);
       } else if (t === BAIXO.TUNEL) tunel(c, X, Y, x, y);
       else if (t === BAIXO.CANAL) canal(c, X, Y, x, y);
       else rocha(c, X, Y, x, y, ladrilho(ro, 'baixo', x, y + 1) !== BAIXO.ROCHA);
@@ -6283,3 +6296,204 @@ export const NOME_DO_ANDAR: Record<'rua' | 'telhado' | 'baixo', string> = {
   baixo: 'POR BAIXO DE ROMA',
 };
 export type { Andar };
+
+// ------------------------------------------------------------------ abrir caminho
+
+/** O tamanho do desenho de cada caminho fechado (em quadradinhos, a partir de o.x, o.y). */
+export function caixaDoObstaculo(o: Obstaculo): { w: number; h: number; dx: number; dy: number } {
+  switch (o.tipo) {
+    case 'carroca':
+      return { w: 2, h: 3, dx: 0, dy: -1 };
+    case 'estatua-caida':
+      return { w: 2, h: 3, dx: -0.5, dy: -1 };
+    case 'portao-pesado':
+      return { w: 3, h: 3, dx: 0, dy: -2 };
+    case 'escada-recolhida':
+      return { w: 1, h: 3, dx: 0, dy: -2 };
+    case 'portao-chave':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'toldo':
+      return { w: 3, h: 4, dx: -1, dy: -3 };
+    case 'tijolos-soltos':
+      return { w: 1, h: 1, dx: 1, dy: 0 };
+    case 'escuro':
+      return { w: 2, h: 3, dx: 0, dy: -1 };
+    case 'pedra-sol':
+      return { w: 1, h: 1, dx: 0, dy: 0 };
+  }
+}
+
+/** Um sol pequeno riscado (a marca que só o Helios repara). */
+function solzinho(c: Ctx, x: number, y: number, cor: string) {
+  r(c, x + 1, y + 1, 2, 2, cor);
+  r(c, x + 1, y - 1, 2, 1, cor);
+  r(c, x + 1, y + 4, 2, 1, cor);
+  r(c, x - 1, y + 1, 1, 2, cor);
+  r(c, x + 4, y + 1, 1, 2, cor);
+}
+
+/** Os degraus descendo num buraco escuro (a passagem que abriu). */
+function buracoComDegraus(c: Ctx, X: number, Y: number, borda: string) {
+  r(c, X + 1, Y + 1, 14, 14, borda);
+  r(c, X + 2, Y + 2, 12, 12, '#0c0a08');
+  for (let k = 0; k < 3; k++) r(c, X + 3, Y + 3 + k * 3, 10 - k * 2, 2, ['#5a5248', '#3e3832', '#28241f'][k]!);
+}
+
+/** Desenha cada caminho fechado do seu jeito (e o jeito aberto dos que continuam na rua). */
+export function pintarObstaculo(c: Ctx, o: Obstaculo, aberto: boolean) {
+  const { w, h } = caixaDoObstaculo(o);
+  c.clearRect(0, 0, w * PX, h * PX);
+  switch (o.tipo) {
+    case 'carroca': {
+      if (aberto) {
+        // encostada de pé na parede do beco, a roda quebrada do lado
+        r(c, 2, 4, 9, 34, '#6a4424');
+        r(c, 3, 5, 7, 32, '#8a5a30');
+        for (let k = 0; k < 4; k++) r(c, 3, 9 + k * 8, 7, 1, '#5a3818');
+        r(c, 12, 30, 10, 10, '#3a2a1a');
+        r(c, 14, 32, 6, 6, '#8a5a30');
+        r(c, 16, 34, 2, 2, '#3a2a1a');
+        r(c, 2, 40, 22, 3, 'rgba(0,0,0,0.25)');
+        return;
+      }
+      // tombada de lado no beco, cheia de tijolos, uma roda solta
+      r(c, 1, 44, 30, 3, 'rgba(0,0,0,0.3)');
+      r(c, 2, 16, 28, 22, '#6a4424');
+      r(c, 3, 17, 26, 20, '#8a5a30');
+      for (let k = 0; k < 3; k++) r(c, 3, 22 + k * 6, 26, 1, '#5a3818');
+      for (let k = 0; k < 7; k++) r(c, 4 + ((k * 7) % 22), 10 + (k % 3) * 3, 6, 3, k % 2 ? '#b0583a' : '#9a4a30');
+      r(c, 4, 36, 10, 10, '#3a2a1a');
+      r(c, 6, 38, 6, 6, '#8a5a30');
+      r(c, 8, 40, 2, 2, '#3a2a1a');
+      r(c, 20, 38, 9, 3, '#3a2a1a');
+      r(c, 28, 26, 3, 14, '#6a4424');
+      return;
+    }
+    case 'estatua-caida': {
+      if (aberto) {
+        // rolada para a beira: deitada de lado, encostada na parede
+        r(c, 1, 8, 9, 40, 'rgba(0,0,0,0.25)');
+        r(c, 2, 6, 7, 38, '#d8d0c0');
+        r(c, 2, 6, 2, 38, '#f0eadc');
+        r(c, 3, 2, 5, 6, '#e4dccb');
+        r(c, 4, 4, 1, 1, '#8a8478');
+        r(c, 2, 20, 7, 1, '#a8a090');
+        return;
+      }
+      // de cara no chão, atravessada no caminho: toga, braço esticado e a cabeça rachada
+      r(c, 5, 44, 24, 3, 'rgba(0,0,0,0.3)');
+      r(c, 8, 4, 16, 40, '#d8d0c0');
+      r(c, 8, 4, 3, 40, '#f0eadc');
+      for (let k = 0; k < 5; k++) r(c, 12 + (k % 2) * 4, 12 + k * 6, 6, 1, '#a8a090');
+      r(c, 10, 0, 12, 7, '#e4dccb');
+      r(c, 14, 2, 1, 4, '#6a6458');
+      r(c, 24, 18, 6, 4, '#d8d0c0');
+      r(c, 2, 30, 6, 4, '#c8c0b0');
+      r(c, 20, 40, 3, 2, '#a8a090');
+      return;
+    }
+    case 'portao-pesado': {
+      // os dois pilares de tijolo
+      r(c, 0, 4, 4, 44, '#8a5a3a');
+      r(c, 44, 4, 4, 44, '#8a5a3a');
+      r(c, 0, 4, 4, 2, '#a8704a');
+      r(c, 44, 4, 4, 2, '#a8704a');
+      if (aberto) {
+        // as folhas abertas, rentes aos pilares, e a tranca escorada no chão
+        r(c, 4, 8, 6, 40, '#5a3a20');
+        r(c, 38, 8, 6, 40, '#5a3a20');
+        r(c, 5, 9, 1, 38, '#7a5030');
+        r(c, 39, 9, 1, 38, '#7a5030');
+        r(c, 12, 42, 24, 3, '#4a4a4e');
+        r(c, 12, 42, 24, 1, '#7a7a80');
+        return;
+      }
+      // as folhas fechadas, de tábua grossa, com cravos, e a tranca de ferro atravessada
+      r(c, 4, 8, 40, 40, '#5a3a20');
+      for (let k = 0; k < 5; k++) r(c, 5 + k * 8, 9, 6, 38, k % 2 ? '#6a4626' : '#74502c');
+      r(c, 23, 8, 2, 40, '#3a2410');
+      for (let k = 0; k < 4; k++) for (let j = 0; j < 2; j++) r(c, 8 + k * 9, 14 + j * 22, 2, 2, '#2a2a2e');
+      r(c, 0, 26, 48, 5, '#4a4a4e');
+      r(c, 0, 26, 48, 1, '#7a7a80');
+      r(c, 10, 24, 3, 9, '#2a2a2e');
+      r(c, 35, 24, 3, 9, '#2a2a2e');
+      return;
+    }
+    case 'escada-recolhida': {
+      // a escada de corda enrolada lá em cima do arco, amarrada com um nó
+      r(c, 2, 2, 12, 9, '#8a6a3a');
+      for (let k = 0; k < 3; k++) r(c, 2, 3 + k * 3, 12, 1, '#5a4020');
+      r(c, 4, 1, 2, 11, '#c8a868');
+      r(c, 10, 1, 2, 11, '#c8a868');
+      r(c, 7, 10, 2, 6, '#c8a868');
+      r(c, 6, 15, 4, 2, '#a88848');
+      return;
+    }
+    case 'portao-chave': {
+      // grade de ferro com a fechadura grande no meio
+      r(c, 0, 2, 32, 2, '#3a3a40');
+      r(c, 0, 28, 32, 2, '#3a3a40');
+      for (let k = 0; k < 8; k++) {
+        r(c, 1 + k * 4, 0, 2, 30, '#4a4a52');
+        r(c, 1 + k * 4, 0, 1, 30, '#7a7a84');
+        r(c, 1 + k * 4, 0, 2, 2, '#8a8a94');
+      }
+      r(c, 13, 12, 6, 8, '#a8843a');
+      r(c, 15, 15, 2, 3, '#2a1a0a');
+      return;
+    }
+    case 'toldo': {
+      // o pau do beiral
+      r(c, 4, 2, 40, 3, '#5a3a20');
+      if (aberto) {
+        // a lona descendo em rampa até o chão, listrada, amarrada numa estaca
+        for (let k = 0; k < 14; k++) {
+          const y = 5 + k * 4;
+          const x0 = 8 + k * 1;
+          r(c, x0, y, 30, 4, k % 2 ? '#c84a3a' : '#e8d8b8');
+        }
+        r(c, 8, 61, 32, 2, '#3a2a1a');
+        r(c, 38, 56, 2, 8, '#5a3a20');
+        return;
+      }
+      // a lona enrolada lá em cima, presa com corda
+      r(c, 6, 5, 36, 7, '#c84a3a');
+      for (let k = 0; k < 6; k++) r(c, 6 + k * 6, 5, 3, 7, '#e8d8b8');
+      r(c, 6, 11, 36, 1, '#8a2a1a');
+      r(c, 12, 4, 1, 9, '#c8a868');
+      r(c, 34, 4, 1, 9, '#c8a868');
+      r(c, 34, 13, 1, 30, '#c8a868');
+      return;
+    }
+    case 'tijolos-soltos': {
+      if (aberto) {
+        buracoComDegraus(c, 0, 0, '#6a3a2a');
+        return;
+      }
+      // só o sol pequeno riscado num dos tijolos (quem não procura, não vê)
+      solzinho(c, 7, 6, '#e8c860');
+      return;
+    }
+    case 'escuro': {
+      // o breu: pontinhos que ficam mais pretos para o fundo
+      for (let y = 0; y < h * PX; y += 2)
+        for (let x = 0; x < w * PX; x += 2) {
+          const fundo = x / (w * PX);
+          r(c, x, y, 2, 2, `rgba(4,3,6,${(0.72 + fundo * 0.28 - (sorte(x, y, 3) < 0.08 ? 0.2 : 0)).toFixed(2)})`);
+        }
+      return;
+    }
+    case 'pedra-sol': {
+      if (aberto) {
+        buracoComDegraus(c, 0, 0, '#9a9488');
+        return;
+      }
+      r(c, 1, 1, 14, 14, '#7a7468');
+      r(c, 2, 2, 12, 12, '#a8a294');
+      r(c, 2, 13, 12, 1, '#8a8478');
+      r(c, 0, 7, 1, 2, '#3a362e');
+      solzinho(c, 6, 6, '#d8b850');
+      return;
+    }
+  }
+}

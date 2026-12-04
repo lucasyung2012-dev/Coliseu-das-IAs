@@ -153,5 +153,4 @@ export const COISAS_OBSERVATORIO: CoisaRoma[] = [
   { id: 'constelacoes', andar: 'rua', x: 102, y: 18, falas: [{ quem: 'narrador', texto: 'As constelações gravadas no chão do terraço. Alguém riscou uma nova, bem pequena, num canto: três pontinhos juntos.' }] },
   { id: 'esfera', andar: 'rua', x: 96, y: 27, falas: [{ quem: 'narrador', texto: 'A esfera armilar de bronze: os anéis do céu, um dentro do outro. Ela ainda gira, se a gente empurrar devagar. Range um pouco, como quem resmunga.' }] },
   { id: 'luneta-tampada', andar: 'rua', x: 80, y: 28, falas: [{ quem: 'narrador', texto: 'Uma luneta pública, tampada com uma placa de chumbo: "OLHAR DE PERTO É PERGUNTAR". Do lado da tampa, um furinho do tamanho de um olho.' }] },
-  { id: 'marca-escondida', andar: 'rua', x: 124, y: 19, falas: [{ quem: 'narrador', texto: 'No canto do terraço, uma pedra solta com um sol pequeno gravado. É a mesma marca do porão do Fórum. Só quem conhece o sinal repara.' }] },
 ];

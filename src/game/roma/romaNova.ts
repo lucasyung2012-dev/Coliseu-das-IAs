@@ -90,7 +90,7 @@ export const RUA = {
   TRASTEVERE: 50, // o outro lado do rio: terra batida com paralelepípedos soltos
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
-export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
+export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2, CANAL: 3 } as const;
 /** Por baixo: os túneis e o esgoto. */
 export const BAIXO = { ROCHA: 0, TUNEL: 1, CANAL: 2 } as const;
 /** As salas próprias. */
@@ -454,7 +454,40 @@ export interface SalaRoma {
     | 'guindaste' | 'anforas-ostia' | 'fardos-trigo' | 'balcao-guilda' | 'caixa-estrelas' | 'barco-glauco' }[];
 }
 
+/** Os três gladiadores que andam pela cidade (troca quando quiser). */
+export type Heroi = 'cassius' | 'octavius' | 'helios';
+export const HEROIS: Heroi[] = ['cassius', 'octavius', 'helios'];
+export const NOME_DO_HEROI: Record<Heroi, string> = { cassius: 'Cassius', octavius: 'Octavius', helios: 'Helios' };
+
+/**
+ * Um caminho fechado que só um dos três abre: o Cassius empurra o que é pesado, o Octavius sobe onde
+ * ninguém sobe, o Helios repara no que ninguém repara. Aberto uma vez, fica aberto (guardado no aparelho).
+ */
+export interface Obstaculo {
+  id: string;
+  quem: Heroi;
+  /** O desenho (cada um do seu jeito). */
+  tipo: 'carroca' | 'estatua-caida' | 'portao-pesado' | 'escada-recolhida' | 'portao-chave' | 'toldo' | 'tijolos-soltos' | 'escuro' | 'pedra-sol';
+  nome: string;
+  andar: Andar;
+  /** Onde se usa (o quadradinho do desenho). */
+  x: number;
+  y: number;
+  /** O pedaço que fica sólido enquanto está fechado (x0, y0, x1, y1). */
+  fecha?: [number, number, number, number];
+  /** A passagem que só funciona depois de aberto. */
+  passagem?: string;
+  /** O que fica atrás (coisas e pessoas que só se alcança abrindo). */
+  guarda?: string[];
+  /** O que o gladiador errado diz (cada um do seu jeito). */
+  fechado: Fala[];
+  /** O que acontece quando o certo abre. */
+  abre: Fala[];
+}
+
 export interface Roma {
+  /** Os caminhos que só um gladiador abre. */
+  obstaculos: Obstaculo[];
   grades: { rua: Uint8Array; telhado: Uint8Array; baixo: Uint8Array };
   predios: Predio[];
   enfeites: Enfeite[];
@@ -592,6 +625,51 @@ export interface EstadoRoma {
   andando: boolean;
   pessoas: Record<string, EstadoPessoa>;
   vistos: string[];
+  /** Quem está andando agora (sem nada: o Cassius). */
+  quem?: Heroi;
+  /** Os caminhos já abertos. */
+  abertos?: string[];
+}
+
+export const heroiDe = (s: EstadoRoma): Heroi => s.quem ?? 'cassius';
+export const aberto = (s: EstadoRoma, id: string) => !!s.abertos?.includes(id);
+
+/** Um obstáculo fechado bloqueando este ponto? */
+export function fechadoEm(r: Roma, s: EstadoRoma, a: Andar, x: number, y: number): boolean {
+  for (const o of r.obstaculos) {
+    if (!o.fecha || o.andar !== a || aberto(s, o.id)) continue;
+    const [x0, y0, x1, y1] = o.fecha;
+    if (x > x0 - 0.3 && x < x1 + 1.3 && y > y0 && y < y1 + 1.32) return true;
+  }
+  return false;
+}
+
+/** A passagem só serve se o caminho dela estiver aberto. */
+export function passagemLivre(r: Roma, s: EstadoRoma, g: Passagem): boolean {
+  const o = r.obstaculos.find((k) => k.passagem === g.id);
+  return !o || aberto(s, o.id);
+}
+
+/** Trocar de gladiador (o próximo da fila). */
+export function trocarHeroi(s: EstadoRoma, para?: Heroi): EstadoRoma {
+  const agora = heroiDe(s);
+  const quem = para ?? HEROIS[(HEROIS.indexOf(agora) + 1) % HEROIS.length]!;
+  return { ...s, quem };
+}
+
+/** O que cada um diz quando o caminho é de outro (RASCUNHO para o Lucas). */
+const DICA: Record<Heroi, Record<Heroi, string>> = {
+  cassius: { cassius: '', octavius: 'Daqui eu não subo. O Octavius sobe em qualquer lugar.', helios: 'Empurrar não adianta. Tem um jeito que eu não estou vendo. O Helios veria.' },
+  octavius: { cassius: 'Pesado demais para mim. Isso é serviço para o braço do Cassius.', octavius: '', helios: 'Não é subir nem empurrar. O Helios repara nessas coisas.' },
+  helios: { cassius: 'Eu não mexo nisso nem com dez espelhos. O Cassius mexe.', octavius: 'Alto demais para mim. O Octavius chegaria lá em dois pulos.', helios: '' },
+};
+
+/** Tentar abrir: o gladiador certo abre (e fica aberto); o errado diz por que não consegue. */
+export function abrirObstaculo(s: EstadoRoma, o: Obstaculo): { s: EstadoRoma; falas: Fala[]; abriu: boolean } {
+  if (aberto(s, o.id)) return { s, falas: [], abriu: false };
+  const quem = heroiDe(s);
+  if (quem !== o.quem) return { s, falas: [...o.fechado, { quem, texto: DICA[quem][o.quem] }], abriu: false };
+  return { s: { ...s, abertos: [...(s.abertos ?? []), o.id] }, falas: o.abre, abriu: true };
 }
 
 /** Os pés do gladiador: uma caixa de 0,6 × 0,32, como no mapa de hoje. */
@@ -645,8 +723,9 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     if (dx || dy) {
       andando = true;
       const passo = VELOCIDADE * seg * n;
-      if (dx && livreRoma(r, s.andar, x + dx * passo, y, s.pessoas, r.pessoas)) x += dx * passo;
-      if (dy && livreRoma(r, s.andar, x, y + dy * passo, s.pessoas, r.pessoas)) y += dy * passo;
+      const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, r.pessoas) && !fechadoEm(r, s, s.andar, nx, ny);
+      if (dx && livre(x + dx * passo, y)) x += dx * passo;
+      if (dy && livre(x, y + dy * passo)) y += dy * passo;
       dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
     }
   }
@@ -711,7 +790,8 @@ export type AlvoRoma =
   | { tipo: 'coisa'; c: CoisaRoma }
   | { tipo: 'passagem'; g: Passagem; sobe: boolean }
   | { tipo: 'porta'; predio: Predio }
-  | { tipo: 'descanso'; d: Descanso };
+  | { tipo: 'descanso'; d: Descanso }
+  | { tipo: 'obstaculo'; o: Obstaculo };
 
 /** Onde dá para sentar e esperar a hora passar. */
 export interface Descanso {
@@ -738,7 +818,9 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
     tenta(Math.hypot(at.x - fx, at.y - 0.3 - fy), { tipo: 'pessoa', p });
   }
   for (const c of r.coisas) if (c.andar === s.andar) tenta(Math.hypot(c.x + 0.5 - fx, c.y + 0.5 - fy), { tipo: 'coisa', c });
+  for (const o of r.obstaculos) if (o.andar === s.andar && !aberto(s, o.id)) tenta(Math.hypot(o.x + 0.5 - fx, o.y + 0.5 - fy), { tipo: 'obstaculo', o }, o.fecha ? 1.6 : 1.25);
   for (const g of r.passagens) {
+    if (!passagemLivre(r, s, g)) continue;
     for (const [ponta, outra] of [
       [g.a, g.b],
       [g.b, g.a],

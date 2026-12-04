@@ -141,7 +141,7 @@ describe('a Roma nova: o motor', () => {
     for (const g of ro.passagens) {
       expect(solido(ro, g.a.andar, g.a.x + 0.5, g.a.y + 0.5), `${g.id} a`).toBe(false);
       expect(solido(ro, g.b.andar, g.b.x + 0.5, g.b.y + 0.5), `${g.id} b`).toBe(false);
-      const s = em(novaRoma(ro), g.a.x, g.a.y, g.a.andar);
+      const s = { ...em(novaRoma(ro), g.a.x, g.a.y, g.a.andar), abertos: ro.obstaculos.map((o) => o.id) };
       const alvo = pertoRoma(vazia, s);
       expect(alvo?.tipo, g.id).toBe('passagem');
       const la = atravessar(s, g);

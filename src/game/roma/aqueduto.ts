@@ -167,6 +167,6 @@ export const COISAS_AQUEDUTO: CoisaRoma[] = [
   { id: 'tres-bocas', andar: 'rua', x: 166, y: 12, falas: [{ quem: 'narrador', texto: 'Na frente do castelo, três bocas de bronze com cabeça de leão: FONTES, TERMAS, CASAS. Das duas primeiras sai um fio de água. A das casas está seca e alguém pôs uma flor dentro.' }] },
   { id: 'inscricao-aqueduto', andar: 'rua', x: 185, y: 12, falas: [{ quem: 'narrador', texto: 'No arco do meio, letras grandes: A ÁGUA É DE TODOS. Por cima, mais novo e torto: A ÁGUA É DA LEI. A tinta nova está descascando.' }] },
   { id: 'canaleta-aqueduto', andar: 'rua', x: 152, y: 14, falas: [{ quem: 'narrador', texto: 'A canaleta da rua corre limpa e gelada. Nela boia um barquinho de casca de pinheiro, com uma vela de pano onde alguém desenhou três estrelas.' }] },
-  { id: 'subida-canal', andar: 'rua', x: 196, y: 10, falas: [{ quem: 'narrador', texto: 'Pelo último pilar dá para ver o canal lá em cima, com a água correndo. Com uma escada comprida, alguém forte subiria até lá.' }] },
+  { id: 'subida-canal', andar: 'rua', x: 196, y: 10, falas: [{ quem: 'narrador', texto: 'Pelo último pilar dá para ver o canal lá em cima, com a água correndo. A única escada fica no beco do Castelo da Água, enrolada lá no alto.' }] },
   { id: 'degraus-tufo', andar: 'rua', x: 146, y: 15, falas: [{ quem: 'narrador', texto: 'Os degraus de tufo que descem para a Subura. Cada um está gasto no meio, de tanta gente subindo com balde.' }] },
 ];

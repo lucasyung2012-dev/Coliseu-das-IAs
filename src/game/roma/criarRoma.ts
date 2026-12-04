@@ -8,6 +8,7 @@ import { CAMPO_MARTE, COISAS_CAMPO, ENFEITES_CAMPO, PESSOAS_CAMPO, enfeiteDoCamp
 import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enfeiteDaApia, montarViaApia, salaDasCatacumbas } from './viaApia';
 import { CIRCO, COISAS_CIRCO, ENFEITES_CIRCO, PESSOAS_CIRCO, enfeiteDoCirco, montarCirco } from './circo';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
+import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
 import {
   ALTURA, BAIXO, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
@@ -126,6 +127,7 @@ export function criarRoma(): Roma {
   montarObservatorio(R);
   montarAqueduto(R);
   montarTibre(R);
+  montarCaminhos((x0, y0, x1, y1, v) => retangulo(telhado, W, x0, y0, x1, y1, v));
   // a praça: um degrau acima da rua, de mármore
   R(73, 60, 107, 76, RUA.DEGRAU);
   R(74, 61, 106, 75, RUA.MARMORE);
@@ -298,6 +300,7 @@ export function criarRoma(): Roma {
     ...PASSAGENS_PALATINO,
     ...PASSAGENS_APIA,
     ...PASSAGENS_TIBRE,
+    ...PASSAGENS_CAMINHOS,
     // a Cloaca Máxima: o esgoto grande, que liga o esgoto da Subura ao Fórum e sai no cais do Tibre
     { id: 'bueiro-forum', tipo: 'bueiro', a: { andar: 'rua', x: 100, y: 58 }, b: { andar: 'baixo', x: 100, y: 58 } },
     { id: 'bueiro-cloaca', tipo: 'bueiro', a: { andar: 'rua', x: 60, y: 80 }, b: { andar: 'baixo', x: 60, y: 80 } },
@@ -482,6 +485,7 @@ export function criarRoma(): Roma {
     ...COISAS_AQUEDUTO,
     ...COISAS_TIBRE,
     ...COISAS_OSTIA,
+    ...COISAS_CAMINHOS,
     { id: 'cloaca-maxima', andar: 'baixo', x: 100, y: 66, falas: [{ quem: 'narrador', texto: 'A Cloaca Máxima: o esgoto mais velho de Roma, alto como uma casa. Na parede, marcas de giz de quem passou antes: setas, nomes e, de vez em quando, três estrelas apontando para o rio.' }] },
     { id: 'boca-cloaca', andar: 'baixo', x: 62, y: 79, falas: [{ quem: 'narrador', texto: 'Daqui dá para ouvir o Tibre. A boca do esgoto sai no cais, bem do lado do boi de bronze. Quem quer sumir de Roma sem passar pela ponte conhece esse caminho.' }] },
     ...coisasDeDentro(TODOS),
@@ -493,12 +497,12 @@ export function criarRoma(): Roma {
     { id: 'vitoria', andar: 'sala:senado', x: 9, y: 4, falas: [{ quem: 'narrador', texto: 'O altar da Vitória. Jogaram um pano por cima da estátua. Por baixo do pano, dá para ver que ela segura uma pena, não uma espada.' }] },
     { id: 'caixotes', andar: 'sala:porao', x: 3, y: 4, falas: [{ quem: 'narrador', texto: 'Caixotes pregados, cheios de livros. Na tampa: RECOLHIDO. Em um deles, alguém escreveu a lápis a lista do que tem dentro, como quem pretende voltar.' }] },
     { id: 'caderno-livia', andar: 'sala:porao', x: 14, y: 8, falas: [{ quem: 'narrador', texto: 'Por uma fresta, um caderno com a capa queimada na ponta. A letra é redonda e caprichada: a letra da Lívia.' }] },
-    { id: 'tunel-tapado', andar: 'sala:porao', x: 19, y: 5, falas: [{ quem: 'narrador', texto: 'Tijolos novos tapando um túnel velho. O ar que passa pelas frestas vem do leste, do lado do Coliseu.' }] },
   ];
   // as portas trancadas: cada casa diz por que não abre
   for (const p of TODOS) if (p.tipo === 'casa' && p.fechada) coisas.push({ id: `porta-${p.id}`, andar: 'rua', x: p.porta!, y: baseDe(p) - 1, falas: [{ quem: 'narrador', texto: p.fechada }] });
 
   return {
+    obstaculos: OBSTACULOS,
     grades: { rua, telhado, baixo },
     predios: TODOS,
     enfeites,

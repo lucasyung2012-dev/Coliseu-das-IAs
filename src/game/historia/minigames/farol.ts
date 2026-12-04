@@ -42,7 +42,7 @@ export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
 export const AVISO = 1.6; // a lâmpada pisca antes de o facho ficar perigoso (no 1o cais; depois, menos)
 /** O aviso em cada cais: o vigia vai ficando esperto e pisca cada vez mais em cima da hora. */
 export const AVISOS = [1.6, 1.1, 0.7];
-export const AVISO_CURTO = 0.35; // no último cais, às vezes ele quase não pisca: é preciso olhar o facho também
+export const AVISO_CURTO = 0.55; // no último cais, às vezes ele quase não pisca: é preciso olhar o facho também
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -193,7 +193,7 @@ function programa(n: number, r: R): Segmento[] {
         out.push({ dur: 1 + r() * 0.6, vel: lado * (58 + r() * 14) });
       }
     }
-    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true, aviso: n === 2 && r() < 0.35 ? AVISO_CURTO : AVISOS[n]! });
+    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true, aviso: n === 2 && r() < 0.2 ? AVISO_CURTO : AVISOS[n]! });
   }
   return out;
 }

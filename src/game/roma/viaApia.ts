@@ -167,7 +167,7 @@ export const PESSOAS_APIA: PessoaRoma[] = [
   },
   {
     id: 'lalia', nome: 'Lália, a guardiã das catacumbas', quem: 'sibila', andar: 'sala:catacumbas', pausa: 7000, velocidade: 0.35,
-    rota: [[20, 4], [22, 4]],
+    rota: [[13, 4], [16, 4]],
     falas: [
       { quem: 'sibila', texto: 'Tudo o que a Lei mandou queimar, alguém trouxe para cá antes do fogo. Liras, livros, brinquedos, cartas. Eu cuido de tudo.' },
       { quem: 'sibila', texto: 'Não é para esconder para sempre. É só até alguém lá em cima voltar a perguntar.', emocao: 'pensando' },
