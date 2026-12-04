@@ -355,13 +355,19 @@ export function CorridaPatio({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             })}
             {/* a sombra (pixel) e o Octavius */}
             <span className="absolute -translate-x-1/2 bg-black/35" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${u(2)})`, width: u(22 - h * 8), height: u(3) }} />
-            <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} + ${u(h * PX_POR_METRO)})`, width: u(LARG_OCT) }}>
-              <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`} style={{ rotate: j.abaixado ? '10deg' : h > 0 ? '-6deg' : undefined }}>
+            <div className="absolute -translate-x-1/2" style={{ left: `${XOCT}cqw`, bottom: `calc(${CHAO} - ${u(4)} + ${u(h * PX_POR_METRO)})`, width: u(LARG_OCT) }}>
+              <div className={`origin-bottom ${tropeca ? 'tropeca' : j.abaixado || h > 0 || venceu ? '' : 'andar'}`}>
                 <Sprite grade={j.abaixado ? OCT_ABAIXADO : OCT_EM_PE} paleta={PALETA_OCT} />
               </div>
               {curouHa < 1.2 && etapa === 'jogo' && (
                 <span className="absolute left-1/2 block -translate-x-1/2" style={{ bottom: `calc(100% + ${u(4 + curouHa * 10)})`, width: u(12), opacity: 1 - curouHa * 0.6 }}>
                   <Icone nome="coracao" className="block w-full" />
+                </span>
+              )}
+              {/* desviou limpo: uma nuvenzinha de areia nos pés */}
+              {j.avisos.some((a) => a.tipo === 'passou' && j.t - a.t < 0.45) && (
+                <span className="pointer-events-none absolute bottom-0 left-1/2 block -translate-x-1/2" style={{ width: u(26) }}>
+                  <Sprite grade={POEIRA_QUADROS[Math.min(2, Math.floor((j.t - (j.avisos.filter((a) => a.tipo === 'passou').at(-1)?.t ?? j.t)) * 7))]!} paleta={PALETA_POEIRA} />
                 </span>
               )}
               {j.abaixado && (
