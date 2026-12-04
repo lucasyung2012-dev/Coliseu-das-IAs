@@ -432,7 +432,7 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
                 <Icone nome="mao" className="w-full" />
               </span>
             )}
-            {etapa === 'jogo' && j.trecho === 0 && j.tTrecho < 4 && !sombraPerto && (
+            {etapa === 'jogo' && j.trecho === 0 && j.tTrecho < 6.5 && !sombraPerto && (
               <span className="piscar pointer-events-none absolute block w-[5%] min-w-6" style={{ left: `${((j.x + 6 - vx) / vbW) * 100}%`, top: `${((j.y - 8 - vy) / vbH) * 100}%` }} aria-hidden>
                 <Icone nome="mao" className="w-full" />
               </span>
