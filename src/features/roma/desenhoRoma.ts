@@ -5865,6 +5865,9 @@ export const MINI = 6;
  * com as lajes, os jardins com a borda, cada telhado com a sua cor e a cumeeira, as árvores, a fonte e os
  * desenhos das portas, das escadas e dos bueiros. Pintado uma vez só para cada andar.
  */
+/** As cores dos telhados de longe (apagados: dá para ver que não se anda ali). */
+const TELHADOS_LONGE = ['#5e3a30', '#664236', '#563830', '#5a4a3c', '#6a4a38', '#4e3a34'];
+
 export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
   const M = MINI;
   c.clearRect(0, 0, LARGURA * M, ALTURA * M);
@@ -5887,11 +5890,22 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
         continue;
       }
       switch (v) {
-        case RUA.FORA:
-          r(c, X, Y, M, M, '#121826');
-          if (x % 4 === 0) r(c, X, Y, 1, M, '#1a2436');
-          if (y % 4 === 0) r(c, X, Y, M, 1, '#1a2436');
+        case RUA.FORA: {
+          // ONDE NÃO SE ANDA (04/12/2026): os telhados das casas de longe, mais apagados (a cidade
+          // continua, sem buraco escuro no meio do mapa). Quarteirões de 5 × 4 com becos escuros.
+          const bx = Math.floor(x / 5);
+          const by = Math.floor(y / 4);
+          const cor = TELHADOS_LONGE[Math.floor(sorte(bx, by, 7) * TELHADOS_LONGE.length)]!;
+          r(c, X, Y, M, M, cor);
+          if (y % 4 === 0) r(c, X, Y, M, 2, '#1e1a1c'); // o beco
+          else if (x % 5 === 0) r(c, X, Y, 2, M, '#1e1a1c');
+          else {
+            if (y % 4 === 2) r(c, X, Y + 2, M, 1, tom(cor, 0.18)); // a cumeeira
+            if ((x + y) % 2) r(c, X + 2, Y + 4, 2, 1, tom(cor, -0.2));
+            if (sorte(x, y, 9) < 0.06) r(c, X + 2, Y + 1, 2, 2, '#4a7a3a'); // um vaso no terraço
+          }
           break;
+        }
         case RUA.PEDRA:
         case RUA.BUEIRO:
           r(c, X, Y, M, M, '#6e6a62');
@@ -5994,7 +6008,11 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
           if ((x + y) % 4 === 0) r(c, X, Y, 1, 1, '#3e6a7e');
           break;
         case RUA.RIO:
-          r(c, X, Y, M, M, '#4e5e42');
+          // o Tibre: água verde-barrenta com as marolas brilhando
+          r(c, X, Y, M, M, '#3e5e58');
+          if ((x * 7 + y * 3) % 5 === 0) r(c, X + 1, Y + 2, 3, 1, '#6a8e84');
+          if ((x * 3 + y * 5) % 7 === 0) r(c, X + 2, Y + 4, 2, 1, '#8ab0a4');
+          if (t(x, y - 1) !== RUA.RIO) r(c, X, Y, M, 1, '#2a3e3a');
           break;
         case RUA.CAIS:
           r(c, X, Y, M, M, '#d8c8a0');
@@ -6042,6 +6060,8 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
         case RUA.ARVORE:
           r(c, X, Y, M, M, '#4e7a32');
           if ((x * 3 + y) % 4 === 0) r(c, X + 1, Y + 3, 1, 1, '#68984a');
+          if ((x * 5 + y * 3) % 9 === 0) r(c, X + 3, Y + 1, 1, 1, '#e8d86a'); // uma florzinha
+          if ((x + y * 7) % 11 === 0) r(c, X + 2, Y + 4, 2, 1, '#3e6a26');
           break;
         case RUA.MURO:
         case RUA.ENTULHO:
@@ -6214,35 +6234,31 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     const w = p.w * M;
     const h = (baseDe(p) - topoDe(p)) * M;
     if (p.jeito === 'coliseu') {
-      // o Coliseu no minimapa: o oval da arquibancada e a areia no meio
-      for (const [cor, k, d] of [['rgba(0,0,0,0.35)', 1, 3], ['#b8a888', 1, 0], ['#ddd2b6', 0.82, 0], ['#8a7a64', 0.56, 0], ['#dcc08a', 0.5, 0]] as const) {
-        c.fillStyle = cor;
-        c.beginPath();
-        c.ellipse(X + w / 2 + d, Y + h / 2 + d, (w / 2) * k, (h / 2) * k, 0, 0, Math.PI * 2);
-        c.fill();
-      }
+      miniColiseu(c, X, Y, w, h);
       iconePorta(c, p.porta! * M, baseDe(p) * M - M, true);
       continue;
     }
     if (p.jeito === 'vesta') {
-      for (const [cor, d] of [['rgba(0,0,0,0.35)', 3], [p.telhado, 0]] as const) {
+      for (const [cor, d] of [['rgba(0,0,0,0.35)', 3], [tom(p.parede, -0.1), 0]] as const) {
         c.fillStyle = cor;
         c.beginPath();
         c.arc(X + w / 2 + d, Y + h / 2 + d, w / 2, 0, Math.PI * 2);
         c.fill();
       }
+      // as colunas em volta e o telhado redondo de bronze por dentro
+      for (let k = 0; k < 16; k++) {
+        const a = (k / 16) * Math.PI * 2;
+        r(c, Math.round(X + w / 2 + Math.cos(a) * (w / 2 - 2)) - 1, Math.round(Y + h / 2 + Math.sin(a) * (w / 2 - 2)) - 1, 2, 2, '#f4eee2');
+      }
+      c.fillStyle = p.telhado;
+      c.beginPath();
+      c.arc(X + w / 2, Y + h / 2, w / 2 - 4, 0, Math.PI * 2);
+      c.fill();
       r(c, X + w / 2 - 2, Y + h / 2 - 2, 4, 4, '#e8762a'); // o fogo
+      r(c, X + w / 2 - 1, Y + h / 2 - 1, 2, 2, '#ffd86a');
       continue;
     }
-    c.fillStyle = 'rgba(0,0,0,0.35)';
-    c.fillRect(X + 3, Y + 3, w, h);
-    r(c, X, Y, w, h, p.telhado);
-    for (let k = 3; k < h - 2; k += 3) r(c, X + 1, Y + k, w - 2, 1, tom(p.telhado, -0.18));
-    r(c, X + 1, Y + Math.floor(h / 2) - 1, w - 2, 2, tom(p.telhado, 0.25)); // a cumeeira
-    r(c, X, Y, w, 1, tom(p.telhado, -0.5));
-    r(c, X, Y + h - 1, w, 1, tom(p.telhado, -0.5));
-    r(c, X, Y, 1, h, tom(p.telhado, -0.5));
-    r(c, X + w - 1, Y, 1, h, tom(p.telhado, -0.5));
+    miniPredio(c, p, X, Y, w, h);
     if (p.tipo !== 'casa' && p.porta !== undefined) iconePorta(c, p.porta * M, baseDe(p) * M - M, p.tipo === 'grande');
   }
   for (const g of ro.passagens) {
@@ -6250,6 +6266,135 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
     if (g.tipo === 'bueiro') iconeBueiro(c, g.a.x * M, g.a.y * M);
     else iconeEscada(c, g.a.x * M, (g.a.y - 1) * M);
   }
+}
+
+/**
+ * UM PRÉDIO NO MINIMAPA (04/12/2026, o Lucas: "tudo no minimapa tá muito básico"): o telhado do jeito
+ * dele (telha, terraço com vasos, tábuas, toldo listrado, lajes), a fachada embaixo com as janelas e
+ * a porta, e nos grandes um pátio no meio com o tanque de chuva.
+ */
+function miniPredio(c: Ctx, p: Predio, X: number, Y: number, w: number, h: number) {
+  const M = MINI;
+  const est = estiloDe(p);
+  const fach = Math.min(M, Math.max(3, Math.round(h * 0.28)));
+  const th = h - fach;
+  const escuro = tom(p.telhado, -0.5);
+  c.fillStyle = 'rgba(0,0,0,0.38)';
+  c.fillRect(X + 3, Y + 3, w, h);
+  // o telhado
+  r(c, X, Y, w, th, p.telhado);
+  if (est.teto === 'telha' || est.teto === 'velha') {
+    for (let k = 2; k < th - 1; k += 3) r(c, X + 1, Y + k, w - 2, 1, tom(p.telhado, -0.2));
+    for (let k = 3; k < w - 1; k += 4) r(c, X + k, Y + 1, 1, th - 2, tom(p.telhado, -0.1));
+    r(c, X + 1, Y + Math.floor(th / 2) - 1, w - 2, 2, tom(p.telhado, 0.28)); // a cumeeira
+    if (est.teto === 'velha') for (let k = 0; k < w; k += 7) r(c, X + k + 2, Y + 2 + (k % 3), 2, 1, tom(p.telhado, -0.35)); // telhas quebradas
+  } else if (est.teto === 'terraco') {
+    r(c, X + 1, Y + 1, w - 2, th - 2, tom(p.telhado, 0.12));
+    for (let k = 3; k < w - 3; k += 6) {
+      r(c, X + k, Y + 2, 3, 3, '#3a6a2c'); // os vasos de planta
+      r(c, X + k + 1, Y + 2, 1, 1, '#68984a');
+    }
+  } else if (est.teto === 'tabuas') {
+    for (let k = 0; k < w; k += 3) r(c, X + k, Y, 1, th, tom(p.telhado, -0.25));
+  } else if (est.teto === 'listrada') {
+    for (let k = 0; k < w; k += 6) r(c, X + k, Y, 3, th, tom(p.telhado, 0.35));
+  } else {
+    for (let ky = 0; ky < th - 1; ky += 4) for (let kx = (ky / 4) % 2 ? 2 : 0; kx < w - 1; kx += 5) r(c, X + kx, Y + ky, 4, 3, tom(p.telhado, ((kx + ky) % 3) * 0.06 - 0.04));
+  }
+  // o pátio no meio dos prédios grandes (com o tanque de chuva)
+  if (p.tipo === 'grande' && w >= M * 6 && th >= M * 4) {
+    const pw = Math.round(w * 0.36);
+    const ph = Math.round(th * 0.4);
+    const px = X + Math.round((w - pw) / 2);
+    const py = Y + Math.round((th - ph) / 2);
+    r(c, px - 1, py - 1, pw + 2, ph + 2, tom(p.telhado, -0.45));
+    r(c, px, py, pw, ph, '#d8cfbc');
+    r(c, px + Math.round(pw * 0.3), py + Math.round(ph * 0.3), Math.max(2, Math.round(pw * 0.4)), Math.max(2, Math.round(ph * 0.4)), '#3a7ab0');
+    for (const [qx, qy] of [[px + 1, py + 1], [px + pw - 2, py + 1], [px + 1, py + ph - 2], [px + pw - 2, py + ph - 2]]) r(c, qx!, qy!, 1, 1, '#f4eee2');
+  }
+  // a fachada: a parede com as janelas (e a sombra do beiral)
+  r(c, X, Y + th, w, fach, p.parede);
+  r(c, X, Y + th, w, 1, tom(p.parede, -0.4));
+  for (let k = 2; k < w - 2; k += 4) r(c, X + k, Y + th + Math.max(1, Math.floor(fach / 2) - 1), 2, Math.min(2, fach - 2), tom(p.parede, -0.55));
+  // o contorno
+  r(c, X, Y, w, 1, escuro);
+  r(c, X, Y + h - 1, w, 1, tom(p.parede, -0.55));
+  r(c, X, Y, 1, h, escuro);
+  r(c, X + w - 1, Y, 1, h, escuro);
+}
+
+/**
+ * O COLISEU NO MINIMAPA (04/12/2026, o Lucas: "o Coliseu tá muito básico"): a parede de fora com os
+ * arcos, os andares da arquibancada, os portões nos quatro lados, os mastros do toldo, a areia no meio
+ * e as grades do hipogeu embaixo dela.
+ */
+function miniColiseu(c: Ctx, X: number, Y: number, w: number, h: number) {
+  const cx = X + w / 2;
+  const cy = Y + h / 2;
+  const rx = w / 2;
+  const ry = h / 2;
+  const oval = (k: number, cor: string, d = 0) => {
+    c.fillStyle = cor;
+    c.beginPath();
+    c.ellipse(cx + d, cy + d, rx * k, ry * k, 0, 0, Math.PI * 2);
+    c.fill();
+  };
+  oval(1, 'rgba(0,0,0,0.4)', 3);
+  oval(1, '#8a7a5e');
+  oval(0.96, '#cdbf9e');
+  // os arcos da parede de fora
+  const arcos = 44;
+  for (let k = 0; k < arcos; k++) {
+    const a = (k / arcos) * Math.PI * 2;
+    r(c, Math.round(cx + Math.cos(a) * rx * 0.93) - 1, Math.round(cy + Math.sin(a) * ry * 0.93) - 1, 2, 2, '#5a4a36');
+  }
+  // os andares da arquibancada (claro e escuro, de fora para dentro)
+  const andares: [number, string][] = [
+    [0.86, '#e2d6ba'],
+    [0.8, '#b8a888'],
+    [0.76, '#d8ccb0'],
+    [0.7, '#a89878'],
+    [0.66, '#cfc2a4'],
+    [0.6, '#8a7a64'],
+  ];
+  for (const [k, cor] of andares) oval(k, cor);
+  // as escadas de cima a baixo (raios)
+  for (let k = 0; k < 16; k++) {
+    const a = (k / 16) * Math.PI * 2 + Math.PI / 16;
+    for (let t = 0.62; t <= 0.86; t += 0.04) r(c, Math.round(cx + Math.cos(a) * rx * t), Math.round(cy + Math.sin(a) * ry * t), 1, 1, '#6a5a44');
+  }
+  // o pódio (a mureta em volta da areia) e a areia
+  oval(0.56, '#f4eee2');
+  oval(0.53, '#dcc08a');
+  // as grades do hipogeu, embaixo da areia
+  c.save();
+  c.beginPath();
+  c.ellipse(cx, cy, rx * 0.5, ry * 0.5, 0, 0, Math.PI * 2);
+  c.clip();
+  for (let k = -3; k <= 3; k++) r(c, Math.round(cx - rx * 0.5), Math.round(cy + k * ry * 0.12), Math.round(rx), 1, '#c2a26c');
+  r(c, Math.round(cx - rx * 0.42), Math.round(cy) - 1, Math.round(rx * 0.84), 2, '#a8865a');
+  c.restore();
+  // os portões nos quatro lados (o grande embaixo é a Porta Triunfal)
+  for (const [gx, gy] of [[0, 1], [0, -1], [1, 0], [-1, 0]] as const) {
+    const px = Math.round(cx + gx * rx * 0.78);
+    const py = Math.round(cy + gy * ry * 0.78);
+    r(c, px - 2, py - 2, 4, 4, '#1a1410');
+    r(c, px - 1, py - 1, 2, 2, '#5a3418');
+  }
+  // os mastros do toldo, em volta lá em cima
+  for (let k = 0; k < 24; k++) {
+    const a = (k / 24) * Math.PI * 2;
+    r(c, Math.round(cx + Math.cos(a) * rx * 0.985), Math.round(cy + Math.sin(a) * ry * 0.985), 1, 1, '#f4eee2');
+  }
+  // um pedaço do toldo aberto (em cima, listrado)
+  c.save();
+  c.beginPath();
+  c.ellipse(cx, cy, rx * 0.86, ry * 0.86, 0, Math.PI * 1.15, Math.PI * 1.55);
+  c.ellipse(cx, cy, rx * 0.62, ry * 0.62, 0, Math.PI * 1.55, Math.PI * 1.15, true);
+  c.closePath();
+  c.clip();
+  for (let k = 0; k < w; k += 5) r(c, X + k, Y, 3, h, 'rgba(200,74,58,0.55)');
+  c.restore();
 }
 
 function iconePorta(c: Ctx, X: number, Y: number, grande: boolean) {
