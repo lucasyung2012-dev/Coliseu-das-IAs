@@ -182,7 +182,7 @@ export function VitoriaTreino({ titulo, onFim, ms = 1500, cor = '#ffe08a', alto 
           <BrilhoPx cor={k! % 2 ? '#ffffff' : cor} className="pulos-vitoria w-full" />
         </span>
       ))}
-      <p className="surgir rounded bg-black/75 px-4 py-2 font-pixel text-lg sm:text-2xl" style={{ color: cor, textShadow: '3px 3px 0 #000' }}>
+      <p className="surgir bg-black/75 px-4 py-2 font-pixel text-lg sm:text-2xl" style={{ color: cor, textShadow: '3px 3px 0 #000' }}>
         {titulo}
       </p>
       {children}

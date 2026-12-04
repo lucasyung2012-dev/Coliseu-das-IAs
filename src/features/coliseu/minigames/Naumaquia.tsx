@@ -685,7 +685,8 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
                 style={{
                   width: larguraHeroi,
                   top: emY(etapa === 'ganhou' ? RAIO_CENTRO : r),
-                  translate: `-50% calc(-62% - ${pulando * 40}%)`,
+                  // chegou: fica de pé ao lado do campeão no barco do meio (não em cima dele)
+                  translate: etapa === 'ganhou' ? '-125% -78%' : `-50% calc(-62% - ${pulando * 40}%)`,
                   scale: `${1 + pulando * 0.25}`,
                   opacity: nadando && Math.floor(jogo.t * 8) % 2 ? 0.4 : 1,
                 }}

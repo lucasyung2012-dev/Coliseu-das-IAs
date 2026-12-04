@@ -394,7 +394,7 @@ function Rua({ j, folga, topo, m }: { j: Jogo; folga: string; topo: number; m: n
       )}
       {/* a carroça lá na frente, fora da vista: uma setinha embaixo da faixa do título */}
       {tela(j.carrocaY) < topo + 14 && (
-        <span className="pointer-events-none absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 p-1 opacity-80" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%` }} aria-label="A carroça está lá na frente">
+        <span className="pointer-events-none absolute w-[7%] max-w-[2.6rem] -translate-x-1/2 p-1" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%`, filter: 'drop-shadow(2px 0 0 #140c08) drop-shadow(-2px 0 0 #140c08) drop-shadow(0 2px 0 #140c08) drop-shadow(0 -2px 0 #140c08)' }} aria-label="A carroça está lá na frente">
           <Icone nome="cima" className="piscar w-full" />
         </span>
       )}
