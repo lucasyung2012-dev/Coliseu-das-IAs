@@ -273,7 +273,7 @@ export function MarteloDois({ lugar, antes, depois, onFim }: { lugar: Lugar; ant
                     )}
                     {/* nas últimas frases: o olho avisa que as marcas vão sumir (decore!) */}
                     {esconde && !naVez && (
-                      <span className="absolute -top-[3px] right-1 w-5 -translate-y-full sm:w-7" aria-label="Decore: as marcas somem na sua vez">
+                      <span className="surgir absolute -top-[3px] right-1 w-7 -translate-y-full sm:w-9 lg:w-12" aria-label="Decore: as marcas somem na sua vez">
                         <Icone nome="olho" className="w-full" />
                       </span>
                     )}
@@ -385,6 +385,7 @@ const AMASSADOS: [number, number][] = [
   [64, 20],
   [57, 15],
   [68, 19],
+  [61, 22],
 ];
 
 /** A couraça (22 x 12): ombreiras, o recorte do pescoço e a quilha no meio. */

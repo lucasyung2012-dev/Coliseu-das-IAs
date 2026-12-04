@@ -387,7 +387,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
               </p>
             )}
             {(ensaio || valendo || acelera) && jogando && (
-              <p className="pointer-events-none absolute top-[33%] -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] sm:text-sm" style={{ left: COLUNA, color: ensaio ? '#f4e2b4' : '#ffe08a' }}>
+              <p className="pointer-events-none absolute top-[33%] -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] sm:text-sm lg:text-lg" style={{ left: COLUNA, color: ensaio ? '#f4e2b4' : '#ffe08a' }}>
                 {ensaio ? 'ENSAIO' : valendo ? 'VALENDO!' : 'ACELERA!'}
               </p>
             )}
@@ -456,11 +456,11 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
                       })}
                     {nota && jogando && (
                       <span
-                        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] sm:text-[11px]"
+                        className="absolute left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[9px] [text-shadow:1px_1px_0_#000] sm:text-[11px] lg:text-base"
                         style={{
-                          top: `${LINHA - 15}%`,
+                          top: `${LINHA + 5}%`,
                           color: nota.tipo === 'perfeito' ? '#ffe08a' : nota.tipo === 'bom' ? '#9fe8a0' : '#ff8a6a',
-                          translate: `-50% ${-(j.t - nota.t) * 60}%`,
+                          translate: `-50% ${(j.t - nota.t) * 40}%`,
                         }}
                       >
                         {nota.tipo === 'perfeito' ? 'PERFEITO!' : nota.tipo === 'bom' ? 'BOM' : nota.tipo === 'errou' ? 'PASSOU' : 'FORA!'}
@@ -473,7 +473,7 @@ export function TamborFeitor({ lugar, antes, depois, onFim }: { lugar: Lugar; an
             {/* o banco do Octavius, embaixo no meio (entre os botões): ele rema dos dois lados */}
             <div className="absolute bottom-0 left-1/2 h-[22%] -translate-x-1/2" style={{ width: LARG }} aria-hidden>
               <div className="absolute inset-x-[18%] bottom-[18%] h-[14%] bg-[#5a3418]" style={{ boxShadow: 'inset 0 3px 0 #8a5a2a, 0 4px 0 #2a1408' }} />
-              <Remador quem="octavius" lados={['e', 'd']} puxou={remou} className="bottom-0 left-1/2 h-full -translate-x-1/2 [aspect-ratio:0.75]" />
+              <Remador quem="octavius" lados={['e', 'd']} puxou={remou} className="bottom-[4%] left-1/2 h-[94%] -translate-x-1/2 [aspect-ratio:0.75]" />
             </div>
             {etapa === 'ganhou' && (
               <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-3 bg-black/55">
