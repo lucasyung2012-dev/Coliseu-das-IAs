@@ -203,10 +203,10 @@ describe('Portas da Sibila', () => {
     j = tocarCarta(j, errada(j));
     expect(j.fim).toBe('perdeu');
     expect(j.causa).toBe('duas');
-    // uma errada com a vela já abaixo da metade
+    // uma errada com a vela quase no fim
     j = novoJogo(4);
-    for (let k = 0; k < 60 * 20; k++) j = passo(j, 1 / 60);
-    expect(j.vela).toBeLessThan(50);
+    for (let k = 0; k < 60 * 25; k++) j = passo(j, 1 / 60);
+    expect(j.vela).toBeLessThan(ERRO);
     j = tocarCarta(j, errada(j));
     expect(j.fim).toBe('perdeu');
     expect(j.causa).toBe('misto');

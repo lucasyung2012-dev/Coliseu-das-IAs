@@ -513,9 +513,9 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               {/* a água no chão, subindo a cada TUM perdido (e o respingo na hora) */}
               {agua > 0 && (
                 <g>
-                  <rect x={0} y={CHAO - agua * 3} width={W} height={agua * 3 + 2} fill="#2a6a9a" opacity={0.55} />
+                  <rect x={0} y={CHAO - agua * 4} width={W} height={agua * 4 + 2} fill="#2a6a9a" opacity={0.55} />
                   {Array.from({ length: Math.ceil(W / 22) }, (_, k) => (
-                    <rect key={`ag${k}`} x={k * 22 + Math.round((j.t * 14 + k * 5) % 12)} y={CHAO - agua * 3} width={6} height={1} fill="#8ac8f0" opacity={0.8} />
+                    <rect key={`ag${k}`} x={k * 22 + Math.round((j.t * 14 + k * 5) % 12)} y={CHAO - agua * 4} width={6} height={1} fill="#8ac8f0" opacity={0.8} />
                   ))}
                 </g>
               )}

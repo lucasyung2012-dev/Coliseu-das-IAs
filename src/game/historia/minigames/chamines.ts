@@ -98,7 +98,7 @@ const TRECHOS: ({ tipo: 'chamines'; n: number; esp: [number, number]; w: [number
   // o segundo: mais comprido, nuvem mais estreita e mais rápida
   { tipo: 'nuvem', comp: 9, per: 7, vel: 1.15, larg: 3.0 },
   // o fim: sombras para trás e chaminés longe uma da outra (a lanterna aqui é a mais rápida)
-  { tipo: 'chamines', n: 3, esp: [5.6, 6.6], w: [0.9, 1.15] },
+  { tipo: 'chamines', n: 3, esp: [5.0, 5.8], w: [0.9, 1.15] },
 ];
 
 export function novoJogo(semente?: number): Jogo {
@@ -232,15 +232,15 @@ function moverFeixe(j: Jogo, dt: number) {
     return v;
   };
   // chegou do outro lado: descansa longe (e, mais adiante, às vezes volta na hora)
-  const volta = ph === 2 && r() < 0.2;
-  f.pausa = volta ? 0.4 : [2.4, 1.8, 1.3][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
+  const volta = ph === 2 && r() < 0.12;
+  f.pausa = volta ? 0.5 : [2.4, 2.0, 1.6][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
   // a próxima varrida: passa por cima do Helios (de onde ele vai estar) e vai até o outro lado dele
   const lado = f.x > j.x ? -1 : 1;
   const dur = [2.4, 2.1, 1.9][ph]! * (0.9 + r() * 0.25);
   // quem está andando é previsto: a varrida passa bem onde ele vai estar
   const prev = j.x + (j.andando ? j.virado * VEL * dur * 0.95 : 0);
   f.alvo = Math.max(-3, Math.min(j.fimX + 3, prev + lado * (4 + r() * 2.5)));
-  f.vel = Math.max([3.3, 3.9, 4.5][ph]!, Math.abs(f.alvo - f.x) / dur);
+  f.vel = Math.max([3.3, 3.7, 4.1][ph]!, Math.abs(f.alvo - f.x) / dur);
   f.olhaEm = ph >= 1 && r() < [0, 0.3, 0.35][ph]! ? j.x + (r() - 0.3) * 2.2 * lado : null;
   j.semente = s;
   j.feixe = f;

@@ -35,7 +35,7 @@ export const ALCAPAO = { x: 5.5, y: PRATELEIRAS + 0.4 };
 export const VEL = 3.2;
 export const VEL_LEVA = 2.5; // levando um livro, ele anda mais devagar
 export const VEL_TOMO = 1.8;
-export const POR_PRATELEIRA = 16; // segundos para o fogo descer uma prateleira (no ritmo 1)
+export const POR_PRATELEIRA = 14; // segundos para o fogo descer uma prateleira (no ritmo 1)
 export const FALTA_PERMITIDA = 5; // quantos livros podem queimar (sem contar os dourados)
 export const AVISO_BRASA = 1.6; // aviso da brasa que mira um livro parado
 export const AVISO_MIN = 1.1; // a brasa que mira o seu livro avisa pelo menos isso antes
@@ -83,7 +83,7 @@ export function montar(semente: number): Estante {
   }
   const livros: Livro[] = [];
   for (let r = 0; r < PRATELEIRAS; r++) {
-    const quantos = r === 0 ? 3 + (rnd() < 0.5 ? 1 : 0) : 4;
+    const quantos = r === 0 ? 3 + (rnd() < 0.5 ? 1 : 0) : 4 + (rnd() < 0.5 ? 1 : 0);
     const livres = [...VAGAS];
     for (let k = 0; k < quantos; k++) {
       const c = livres.splice(Math.floor(rnd() * livres.length), 1)[0]! + (rnd() - 0.5) * 0.3;
