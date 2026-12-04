@@ -337,7 +337,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {/* a janela, de leve lá no alto: a meta (até a de verdade aparecer) */}
             {janelaFora && (etapa === 'jogo' || etapa === 'perdeu') && (
               <div className="pointer-events-none absolute opacity-40" style={{ left: '50cqw', top: 'max(11cqh, 2.8rem)', width: '14cqh', height: '10cqh' }}>
-                <Janela style={{ left: 0, top: 0, width: '100%', height: '100%', translate: '0 0' }} fina />
+                <Janela style={{ left: 0, top: 0, width: '100%', height: '100%' }} fina />
               </div>
             )}
             {/* com a câmera alta, a fresta da porta vira uma faixa de luz em toda a parte de baixo da tela */}

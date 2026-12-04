@@ -45,7 +45,7 @@ export const CLARAO_CANSOU = 3;
 export const FOLEGO_GASTA = 0.4;
 /** segurando com boneco encostado, gasta pouco; segurando no vazio, gasta muito */
 export const FOLEGO_GASTA_EMPURRANDO = 0.06;
-export const FOLEGO_GASTA_VAZIO = 0.9;
+export const FOLEGO_GASTA_VAZIO = 1.5;
 /** segurar no vazio só pesa depois deste tempo (dá para apertar um tiquinho antes e soltar um pouco depois) */
 export const VAZIO_FOLGA = 0.8;
 export const FOLEGO_VOLTA = 0.6;

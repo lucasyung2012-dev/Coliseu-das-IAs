@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DUR_LUA, DUR_NOITE, LARG_FEIXE, VEL, VIDAS, elevacao, escondido, luaCoberta, naSombra, novoJogo, noFeixe, passo, sombra, type Jogo } from '@/game/historia/minigames/chamines';
+import { DUR_LUA, DUR_NOITE, LARG_FEIXE, SOMBRA_MAX, SOMBRA_MAX_FIM, VEL, VIDAS, elevacao, escondido, naSombra, novoJogo, noFeixe, passo, sombra, sombrasNuvem, telhadoSemChamine, type Jogo } from '@/game/historia/minigames/chamines';
 
 const DT = 1 / 30;
 type Lado = -1 | 0 | 1;
@@ -82,7 +82,6 @@ function gente(reacao: number, seed: number) {
     const x = j.x; const t = j.t;
     const meia = LARG_FEIXE / 2;
     const somb = (xx: number, tt = t) => naSombra(j, xx, tt);
-    if (luaCoberta(j, o.t)) return (d = 1);
     // a sombra em que estou (e a próxima, à frente)
     const proxima = () => { let best = Infinity; for (const c of j.chamines) { const [a, b] = sombra(c, t + 1); const m = Math.max(a + 0.45, Math.min(b - 0.45, (a + b) / 2)); if (m > x + 0.5 && m < best) best = m; } return Math.min(best, j.fimX + 0.5); };
     const perto = (alvoT: number) => { let best = x + 99; for (const c of j.chamines) { const [a, b] = sombra(c, alvoT); const m = Math.max(a + 0.45, Math.min(b - 0.45, x)); if (Math.abs(m - x) < Math.abs(best - x)) best = m; } return best; };
@@ -177,16 +176,62 @@ describe('As Sombras das Chaminés', () => {
     for (let s = 1; s <= 4; s++) expect(rodar(s, (_, k) => (Math.floor(k / 45) % 2 ? 0 : 1)).fim).toBe('perdeu');
   });
 
-  it('a sombra anda com a lua: comprida para a frente, curta no alto, comprida para trás', () => {
+  it('a sombra anda com a lua: para a frente, curta no alto, para trás (e nunca passa do tamanho máximo)', () => {
     const c = { x: 10, w: 1, h: 2 };
     const [a0, b0] = sombra(c, 0);
     const [a1, b1] = sombra(c, DUR_LUA * 0.5);
     const [a2, b2] = sombra(c, DUR_LUA - 1);
-    expect(b0 - 10).toBeGreaterThan(4);
+    expect(b0 - 10).toBeCloseTo(0.7 + SOMBRA_MAX);
     expect(b1 - a1).toBeLessThan(2);
-    expect(10 - a2).toBeGreaterThan(4);
+    expect(10 - a2).toBeCloseTo(0.7 + SOMBRA_MAX_FIM);
     expect(a0).toBeCloseTo(9.3);
     expect(b2).toBeCloseTo(10.7);
+  });
+
+  it('o telhado fica mais ou menos metade na sombra a noite toda, e menos no fim', () => {
+    for (let s = 1; s <= 10; s++) {
+      const j = novoJogo(s);
+      const cob = (x0: number, x1: number, t0: number, t1: number) => {
+        let n = 0;
+        let c = 0;
+        for (let t = t0; t < t1; t += 1) for (let x = x0; x < x1; x += 0.1) (n++, naSombra(j, x, t) && c++);
+        return c / n;
+      };
+      for (const t of [0, 15, 30, 45, 60, 75]) {
+        const g = cob(0, j.fimX, t, t + 1);
+        expect(g).toBeGreaterThan(0.28);
+        expect(g).toBeLessThan(0.62);
+      }
+      // onde o Helios está mais ou menos em cada hora: o fim (lanterna mais rápida) tem menos sombra que o começo
+      const comeco = cob(0, j.fimX * 0.25, 0, 18);
+      const fim = cob(j.fimX * 0.82, j.fimX, 60, 80);
+      expect(fim).toBeLessThan(comeco);
+    }
+  });
+
+  it('no telhado sem chaminé, a única sombra é a da nuvem, que anda devagar: parado, ela vai embora', () => {
+    const j0 = novoJogo(7);
+    const n = j0.nuvens[0]!;
+    const meio = (n.a + n.b) / 2;
+    expect(telhadoSemChamine(j0, meio)).toBe(n);
+    expect(n.vel).toBeLessThan(VEL);
+    // num instante em que a sombra da nuvem está bem em cima do meio do telhado
+    let t = 0;
+    while (!sombrasNuvem(j0, t).some((b) => b.k >= 1 && meio > b.a + 0.5 && meio < b.b - 0.5)) t += 0.1;
+    expect(naSombra(j0, meio, t)).toBe(true);
+    // a lanterna parada em cima: dentro da sombra da nuvem ele não é visto
+    let j: Jogo = { ...j0, t, x: meio, feixe: { x: meio, alvo: meio, vel: 0, pausa: 9, olhaEm: null } };
+    for (let k = 0; k < 10; k++) j = passo(j, 0, DT);
+    expect(j.vidas).toBe(VIDAS);
+    // ficou parado: a nuvem passa e ele fica no claro
+    for (let k = 0; k < 30 * 4 && j.vidas === VIDAS; k++) j = passo({ ...j, feixe: { ...j.feixe, x: j.x, pausa: 9 } }, 0, DT);
+    expect(j.vidas).toBe(VIDAS - 1);
+  });
+
+  it('congelar quando a luz chega perto, sem procurar a sombra, perde', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 40; s++) if (rodar(s, (j) => (Math.abs(j.feixe.x - j.x) < 3.5 ? 0 : 1)).fim === 'ganhou') ganhou++;
+    expect(ganhou).toBeLessThanOrEqual(4);
   });
 
   it('na luz, fora da sombra, é visto; na sombra ou com a lua coberta, não', () => {
@@ -199,11 +244,6 @@ describe('As Sombras das Chaminés', () => {
     expect(noFeixe(j)).toBe(true);
     for (let k = 0; k < 20; k++) j = passo(j, 0, DT);
     expect(j.vidas).toBe(VIDAS - 1);
-    // com uma nuvem na frente da lua, a lanterna não vê
-    let n = novoJogo(3);
-    n = { ...n, t: 32, x: fora, feixe: { x: fora, alvo: fora, vel: 0, pausa: 9, olhaEm: null }, nuvens: [{ t0: 31, dur: 5 }] };
-    for (let k = 0; k < 40; k++) n = passo(n, 0, DT);
-    expect(n.vidas).toBe(VIDAS);
   });
 
   it('cada noite é diferente', () => {

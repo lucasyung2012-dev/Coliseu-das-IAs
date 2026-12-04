@@ -27,6 +27,8 @@ export const INVULNERAVEL = 1.2;
 export const OLHADA = 0.8; // a lanterna parada olhando, no meio da varrida
 /** a sombra de uma chaminé nunca passa disso (em unidades), além da largura dela */
 export const SOMBRA_MAX = 1.6;
+/** de madrugada a lua perde força: a sombra para trás fica mais curta (o fim tem menos sombra) */
+export const SOMBRA_MAX_FIM = 1.2;
 /** a nuvem: quanto tempo ela leva aparecendo no céu antes de a sombra dela chegar no telhado */
 export const CHEGADA_NUVEM = 1.6;
 
@@ -94,11 +96,11 @@ const TRECHOS: ({ tipo: 'chamines'; n: number; esp: [number, number]; w: [number
   // o primeiro telhado sem chaminé: nuvem larga e lenta
   { tipo: 'nuvem', comp: 7, per: 6.5, vel: 1.0, larg: 3.4 },
   // o meio: lua alta, sombra curta; as chaminés são largas e mais juntas
-  { tipo: 'chamines', n: 4, esp: [3.6, 4.4], w: [1.3, 1.7] },
+  { tipo: 'chamines', n: 4, esp: [4.0, 4.8], w: [1.1, 1.4] },
   // o segundo: mais comprido, nuvem mais estreita e mais rápida
   { tipo: 'nuvem', comp: 9, per: 7, vel: 1.15, larg: 3.0 },
   // o fim: sombras para trás e chaminés longe uma da outra (a lanterna aqui é a mais rápida)
-  { tipo: 'chamines', n: 3, esp: [5.0, 5.8], w: [0.9, 1.15] },
+  { tipo: 'chamines', n: 3, esp: [4.8, 5.4], w: [0.85, 1.05] },
 ];
 
 export function novoJogo(semente?: number): Jogo {
@@ -152,7 +154,7 @@ export function elevacao(t: number) {
 /** O trecho do telhado na sombra de uma chaminé, agora. */
 export function sombra(c: Chamine, t: number): [number, number] {
   const e = elevacao(t);
-  const L = Math.max(-SOMBRA_MAX, Math.min(SOMBRA_MAX, (c.h * Math.cos(e)) / Math.sin(e)));
+  const L = Math.max(-SOMBRA_MAX_FIM, Math.min(SOMBRA_MAX, (c.h * Math.cos(e)) / Math.sin(e)));
   const a = c.x - c.w / 2 - 0.2;
   const b = c.x + c.w / 2 + 0.2;
   return L >= 0 ? [a, b + L] : [a + L, b];

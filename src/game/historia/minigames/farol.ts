@@ -34,7 +34,7 @@ export const MARGEM = 1.5; // a sombra é um pouco mais larga que a coisa (menor
 export const DESISTE = 0.8; // segundos olhando o seu esconderijo até o vigia desistir da procura
 export const ESQUECE = 0.5; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
-export const AVISO = 2.0; // a lâmpada pisca antes de o facho ficar perigoso
+export const AVISO = 1.6; // a lâmpada pisca antes de o facho ficar perigoso
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -166,17 +166,17 @@ function programa(n: number, r: R): Segmento[] {
   while (out.reduce((s, x) => s + x.dur, 0) < 150) {
     if (n === 0) {
       // um braço: gira depressa e procura
-      out.push({ dur: 2.8 + r() * 1.2, vel: lado * (55 + r() * 10) });
+      out.push({ dur: 3.4 + r() * 1.2, vel: lado * (55 + r() * 10) });
     } else if (n === 1) {
       // dois braços: às vezes dá meia-volta antes de procurar
-      out.push({ dur: 2.6 + r() * 1.2, vel: lado * (55 + r() * 12) });
+      out.push({ dur: 3.2 + r() * 1.2, vel: lado * (55 + r() * 12) });
       if (r() < 0.3) {
         lado = -lado;
         out.push({ dur: 1 + r() * 0.6, vel: lado * (55 + r() * 12) });
       }
     } else {
       // dois braços que também PARAM antes de procurar
-      out.push({ dur: 2.4 + r() * 1.2, vel: lado * (58 + r() * 14) });
+      out.push({ dur: 3 + r() * 1.2, vel: lado * (58 + r() * 14) });
       if (r() < 0.35) out.push({ dur: 1.2 + r() * 0.5, vel: 0 });
       else if (r() < 0.3) {
         lado = -lado;

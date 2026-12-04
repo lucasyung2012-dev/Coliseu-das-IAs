@@ -11,7 +11,8 @@
  *  - Livro tremendo: o fogo está chegando nele.
  *  - BRASAS caem do teto: um ponto pisca antes e a brasa cai ali, e fica queimando um instante.
  *    Quase sempre mira o livro que você está indo buscar e cai JUSTO quando você chegaria (quem não
- *    troca de livro leva a brasa e perde um coração). Nunca cai no caminho de quem leva um livro.
+ *    troca de livro leva a brasa e perde um coração). Quem já leva um livro não se queima (o caminho
+ *    até o alçapão é automático), e a brasa não mira o caminho dele.
  *  - TRÊS FASES: 1) só o fogo, para aprender as colunas; 2) começam as brasas; 3) o fogo desce
  *    mais rápido e as brasas vêm mais seguidas.
  * Ganha quem salvar os 3 dourados e pelo menos META livros.
@@ -43,7 +44,8 @@ export const ESPERA_BRASA = 2.5; // quanto a brasa espera você ir buscar um liv
 /** a brasa nunca rouba um livro: depois que ela apaga, ainda sobra esse tempo para ir buscá-lo */
 export const DEPOIS_BRASA = 2;
 export const RAIO_BRASA = 0.75;
-export const QUEIMA_BRASA = 1.1; // depois de cair, a brasa fica queimando ali esse tempo
+export const QUEIMA_BRASA = 1.0; // depois de cair, a brasa fica queimando ali esse tempo (só se vê)
+export const FERE_BRASA = 0.35; // queima quem estiver ali na hora que ela cai (e logo depois)
 export const FOGO_INICIO = 8; // segundos antes do fogo começar a descer (a primeira leva é mais calma)
 /** As três fases: 1) só o fogo (aprende as colunas); 2) começam as brasas; 3) o fogo aperta e as brasas vêm mais. */
 export const FASE2 = 15;
@@ -219,7 +221,7 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     const eta = alvo ? Math.hypot(alvo.c - j.x, yDe(alvo.r) - j.y) / VEL : 0;
     const esperou = j.t - (tb - AVISO_BRASA);
     if (e.mira[j.brasaProx] && alvo && eta >= AVISO_MIN && !queimada(e, alvo, j.t + eta + QUEIMA_BRASA + DEPOIS_BRASA)) {
-      j.mira = { r: alvo.r, c: alvo.c, de: j.t, cai: j.t + eta, caiu: false, acertou: false };
+      j.mira = { r: alvo.r, c: alvo.c, de: j.t, cai: j.t + eta - 0.15, caiu: false, acertou: false };
       j.brasaProx++;
     } else if (!e.mira[j.brasaProx] || esperou >= ESPERA_BRASA) {
       const m = mirarAmeacado(j);
@@ -234,16 +236,10 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
       avisar('brasa', b.r, b.c);
     }
     if (j.t >= b.cai + QUEIMA_BRASA) j.mira = null;
-    else if (!b.acertou && naCaixa(j.x, j.y, b.r, b.c)) {
+    else if (!b.acertou && j.t < b.cai + FERE_BRASA && j.carregando === null && naCaixa(j.x, j.y, b.r, b.c)) {
       j.mira = { ...b, acertou: true };
       j.vidas--;
       avisar('ai', b.r, b.c);
-      if (j.carregando !== null) {
-        // o livro cai de volta no lugar (se a prateleira ainda existir)
-        const l = e.livros[j.carregando]!;
-        if (queimada(e, l, j.t)) j.perdidos = [...j.perdidos, l.id];
-        j.carregando = null;
-      }
       j.alvo = null;
     }
   }

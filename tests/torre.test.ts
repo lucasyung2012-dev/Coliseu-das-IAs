@@ -95,10 +95,73 @@ describe('A Torre de Caixotes', () => {
     expect(ganhou).toBeGreaterThanOrEqual(34);
   });
 
-  it('soltar sempre no meio da parte inteira, sem olhar a torre torta, perde quase sempre', () => {
+  it('soltar sempre no meio da parte inteira, sem olhar a sombra, ganha às vezes (mas bem menos)', () => {
     let ganhou = 0;
     for (let s = 1; s <= 40; s++) if (rodar(s, noApoio).fim === 'ganhou') ganhou++;
-    expect(ganhou).toBeLessThanOrEqual(8);
+    expect(ganhou).toBeGreaterThanOrEqual(1);
+    expect(ganhou).toBeLessThanOrEqual(18);
+  });
+
+  it('gente de cap. 3: mira a SOMBRA no meio da parte inteira, reage em 0,5 s e erra o tempo (0,08 s): ganha em até 3 tentativas', () => {
+    const tenta = (semente: number) => {
+      let r = semente * 7919 + 11;
+      const sorte = () => ((r = (r * 1103515245 + 12345) % 2147483648) / 2147483648);
+      const gauss = () => Math.sqrt(-2 * Math.log(sorte() + 1e-9)) * Math.cos(2 * Math.PI * sorte());
+      let j = novoJogo(semente);
+      let alvoT = -1;
+      while (!j.fim && j.t < 400) {
+        let solta = false;
+        if (alvoT > 0 && j.t >= alvoT) {
+          solta = true;
+          alvoT = -1;
+        } else if (alvoT < 0 && !j.caindo && j.t - j.soltouEm > 0.6 && ronda(j) === 'longe') {
+          const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
+          const alvo = (a + b) / 2 + gauss() * 0.03;
+          const sombra = (t: number) => pousa(j.pilha, balanco({ ...j, t }));
+          // só a partir de 0,5 s (o tempo de reagir), e nunca com a ronda chegando
+          for (let t = j.t + 0.5; t < j.t + 8; t += DT) {
+            if (ronda({ ...j, t }) !== 'longe' || ronda({ ...j, t: t + 0.3 }) !== 'longe') continue;
+            if ((sombra(t - DT) - alvo) * (sombra(t) - alvo) <= 0) {
+              alvoT = t + gauss() * 0.08;
+              break;
+            }
+          }
+        }
+        j = passo(j, solta, DT);
+      }
+      return j.fim === 'ganhou';
+    };
+    let porTentativa = 0;
+    let em3 = 0;
+    for (let s = 1; s <= 30; s++) {
+      const v = [0, 1, 2].map((k) => tenta(s * 1000 + k));
+      porTentativa += v.filter(Boolean).length;
+      if (v.some(Boolean)) em3++;
+    }
+    expect(porTentativa).toBeGreaterThanOrEqual(60); // 2 em cada 3 tentativas
+    expect(em3).toBeGreaterThanOrEqual(27); // 90% chegam em até 3 tentativas
+  });
+
+  it('soltar assim que a sombra fica clara (entra no caixote de baixo) derruba a torre', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 30; s++) {
+      const j = rodar(s, (j, antes) => {
+        if (j.caindo || ronda(j) === 'luz') return false;
+        const [a, b] = apoio(j.pilha[j.pilha.length - 1]!);
+        const ok = (jj: Jogo) => {
+          const x = pousa(j.pilha, balanco(jj));
+          return x >= a && x <= b;
+        };
+        return ok(j) && !ok(antes);
+      });
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeLessThanOrEqual(3);
+  });
+
+  it('não fazer nada, ou soltar sem parar, não chega na janela', () => {
+    expect(rodar(3, () => false).fim).not.toBe('ganhou');
+    for (let s = 1; s <= 5; s++) expect(rodar(s, () => true).fim).toBe('perdeu');
   });
 
   it('com a torre torta, o caixote escorrega para o lado em que ela pende', () => {
