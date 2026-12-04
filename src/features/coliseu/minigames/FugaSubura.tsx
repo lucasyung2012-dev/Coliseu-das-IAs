@@ -261,7 +261,7 @@ function CaixotesVoando({ de, ate, p }: { de: number; ate: number; p: number }) 
         const x = de + (ate - de) * q;
         const y = emY(0) - Math.sin(q * Math.PI) * (14 + k * 4) - 6;
         return (
-          <div key={k} className="pointer-events-none absolute w-[4.5%]" style={{ left: `${x}%`, top: `${y}%`, rotate: `${-q * (300 + k * 120)}deg`, opacity: p > 0.95 ? 0 : 1 }}>
+          <div key={k} className="pointer-events-none absolute w-[4.5%]" style={{ left: `${x}%`, top: `${y}%`, rotate: `${-Math.round((q * (300 + k * 120)) / 90) * 90}deg`, opacity: p > 0.95 ? 0 : 1 }}>
             <Icone nome="caixote" className="w-full" />
           </div>
         );
@@ -640,7 +640,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                   left: `${HEROI_X + fugindo}%`,
                   bottom: `${100 - CHAO + vis(vj.y) * H}%`,
                   // deslizando: deitado de costas no chão, pés na frente (gira no pé de trás e anda para a frente)
-                  transform: captura ? `rotate(${capP * 12}deg)` : deslizando ? 'translateX(100%) rotate(-82deg) scale(0.74, 0.92)' : undefined,
+                  transform: captura ? `rotate(${capP * 12}deg)` : deslizando ? 'translateX(100%) translateY(16%) rotate(-90deg) scale(0.74, 0.92)' : undefined,
                   transformOrigin: captura || !deslizando ? '50% 100%' : '0% 100%',
                   opacity: tropecando && !captura && Math.floor(vj.t * 10) % 2 ? 0.5 : 1,
                   zIndex: 4,
