@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
+  ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
@@ -279,14 +279,19 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
 /** Esperando no banco: o relógio corre 240 vezes mais rápido (uma parte do dia em uns 5 segundos). */
 const ACELERA = 240;
 
-export default function RomaNova() {
+/**
+ * A Roma nova. Sozinha (#/roma-nova) troca entre os três à vontade; dentro da história (onSair), começa com
+ * o gladiador da cena e só troca entre os que estão juntos naquele momento.
+ */
+export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: () => void; heroi?: Heroi; herois?: Heroi[] } = {}) {
   const ro = romaNova();
   const navegar = useNavigate();
   // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
   const [busca] = useSearchParams();
   const [s, setS] = useState<EstadoRoma>(() => {
     const guardado = lerCaminhos();
-    let s0: EstadoRoma = { ...novaRoma(ro), quem: guardado.quem, abertos: guardado.abertos };
+    const quem0 = heroi ?? (guardado.quem && herois.includes(guardado.quem) ? guardado.quem : herois[0]);
+    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos };
     const hora = busca.get('hora') as Hora | null;
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     const x = Number(busca.get('x'));
@@ -416,7 +421,9 @@ export default function RomaNova() {
   const trocar = () => {
     if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
     tocar('selecionar');
-    const novo = trocarHeroi(estado.current);
+    if (herois.length < 2) return;
+    const agora = herois.indexOf(heroiDe(estado.current));
+    const novo = trocarHeroi(estado.current, herois[(agora + 1) % herois.length]);
     estado.current = novo;
     setS(novo);
     guardarCaminhos(heroiDe(novo), novo.abertos ?? []);
@@ -499,7 +506,7 @@ export default function RomaNova() {
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum, a Subura e o Coliseu</p>
+      {!onSair && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA NOVA · EM OBRAS · o Fórum, a Subura e o Coliseu</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
@@ -661,7 +668,7 @@ export default function RomaNova() {
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => navegar('/coliseu')}
+            onClick={() => (onSair ? onSair() : navegar('/coliseu'))}
             className="absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
           >
             <span className="block w-3 sm:w-3.5">
@@ -670,7 +677,7 @@ export default function RomaNova() {
             VOLTAR
           </button>
           {/* TROCAR: anda com outro gladiador (cada um abre um tipo de caminho) */}
-          <button
+          {herois.length > 1 && <button
             type="button"
             onClick={trocar}
             className="absolute left-[2%] top-[11%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 py-0.5 pl-0.5 pr-1.5 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
@@ -680,7 +687,7 @@ export default function RomaNova() {
               <Retrato quem={heroiDe(s)} />
             </span>
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
-          </button>
+          </button>}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} />
             <Relogio relogio={s.relogio} correndo={esperando} />

@@ -290,7 +290,7 @@ describe('duelo jogável (protótipo)', () => {
     expect(screen.getByRole('heading', { name: /DUELO ONLINE/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /CRIAR SALA/ })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/ENTRAR NA SALA/), { target: { value: '42' } });
-    fireEvent.click(screen.getByRole('button', { name: /ENTRAR ▶/ }));
+    fireEvent.click(screen.getByRole('button', { name: /^ENTRAR( ▶)?$/ }));
     expect(screen.getByRole('alert')).toHaveTextContent(/LEAO-42/);
   });
 

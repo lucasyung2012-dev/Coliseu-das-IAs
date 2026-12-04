@@ -133,7 +133,7 @@ describe('A luz do farol', () => {
       perdidos += VIDAS - j.vidas;
       if (j.fim === 'ganhou' && j.vidas === VIDAS) limpo++;
     }
-    expect(limpo).toBeLessThanOrEqual(10);
+    expect(limpo).toBeLessThanOrEqual(13); // menos da metade sai sem perder coração
     expect(perdidos / 30).toBeGreaterThanOrEqual(1);
   });
 

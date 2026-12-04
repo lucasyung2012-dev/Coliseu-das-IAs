@@ -22,6 +22,8 @@ import { Cutscene, Explorar, Falas, Palco } from './Cenas';
 import { CenarioHistoria } from './Cenarios';
 import { Portoes } from './Portoes';
 import Icone from '@/ui/pixel/Icones';
+import RomaNova from '../roma/RomaNova';
+import { HEROIS, type Heroi } from '@/game/roma/romaNova';
 import { LinhaDoTempo } from './LinhaDoTempo';
 import { FaseAberta } from './FaseAberta';
 import { MenuPausa, PausaContexto } from './Pausa';
@@ -153,6 +155,8 @@ export default function ColiseuHistoria() {
   // O Ludus, a casa dos três (pátio e arena de revanche), aberto pelo mapa de Roma.
   const [ludusAberto, setLudusAberto] = useState(false);
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
+  // ANDAR PELAS RUAS de dia: a Roma nova (04/12/2026). De noite (Ato 4, os foragidos) continua a de antes.
+  const [romaNova, setRomaNova] = useState(false);
   const [ruas, setRuas] = useState<{ inicio: BairroId; semente: number; noite?: boolean } | null>(null);
   const ruasMundo = useRef<{ chave: object; mundo: Mundo } | null>(null);
   useEffect(() => {
@@ -431,7 +435,7 @@ export default function ColiseuHistoria() {
         )}
 
         {tela.tipo === 'jogo' && save && (
-          <PausaContexto.Provider value={pausado || mapaAberto || !!ruas || !!passeio || ludusAberto}>
+          <PausaContexto.Provider value={pausado || mapaAberto || !!ruas || romaNova || !!passeio || ludusAberto}>
             <HudContexto.Provider
               value={{
                 registrar: registrarHud,
@@ -592,6 +596,20 @@ export default function ColiseuHistoria() {
               </div>
             );
           })()}
+        {/* A ROMA NOVA dentro da história: começa com o gladiador da cena; troca só entre os que estão juntos */}
+        {tela.tipo === 'jogo' &&
+          save?.unica &&
+          romaNova &&
+          (() => {
+            const e = estadoRoma(save.capitulo, save.cena);
+            const quem = heroiDaCena(capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]);
+            const heroi: Heroi = quem === 'octavius' || quem === 'helios' ? quem : 'cassius';
+            return (
+              <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
+                <RomaNova onSair={() => setRomaNova(false)} heroi={heroi} herois={e.juntos ? HEROIS : [heroi]} />
+              </div>
+            );
+          })()}
         {/* O passeio por um bairro (a Roma livre) */}
         {tela.tipo === 'jogo' &&
           save?.unica &&
@@ -653,8 +671,7 @@ export default function ColiseuHistoria() {
             onRuas={save.capitulo === 4 ? undefined : () => {
               desbloquear();
               tocar('passos');
-              const e = estadoRoma(save.capitulo, save.cena);
-              setRuas({ inicio: e.atual, semente: Date.now() % 100000 });
+              setRomaNova(true);
             }}
             onRuasNoite={save.capitulo !== 4 ? undefined : () => {
               desbloquear();

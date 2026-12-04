@@ -31,7 +31,7 @@ export const RAIO = 2.2;
 export const VEL = 22;
 export const MEIO_FACHO = 12; // graus
 export const ESTATUA = 0.8; // segundos parado na luz até ser visto
-export const ANDANDO = 0.4; // andando na luz, o vigia vê depressa: o facho rápido também pega quem não vira estátua
+export const ANDANDO = 0.43; // andando na luz, o vigia vê depressa: o facho rápido também pega quem não vira estátua
 export const ACHA = 0.35; // segundos no facho que procura (parado ou não) até ser visto // segundos andando na luz até ser visto
 export const BUSCA = 85; // graus por segundo: o facho que procura vira até você
 export const ABRIGO = 15; // até aqui (x) é a escada coberta do começo de cada cais
@@ -193,7 +193,7 @@ function programa(n: number, r: R): Segmento[] {
         out.push({ dur: 1 + r() * 0.6, vel: lado * (58 + r() * 14) });
       }
     }
-    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true, aviso: n === 2 && r() < 0.2 ? AVISO_CURTO : AVISOS[n]! });
+    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true, aviso: n === 2 && r() < 0.3 ? AVISO_CURTO : AVISOS[n]! });
   }
   return out;
 }
