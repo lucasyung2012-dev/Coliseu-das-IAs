@@ -22,6 +22,11 @@ export const PEDACO = 16;
 /** Quantos quadradinhos de largura cabem na tela. */
 export const VISIVEL = 16;
 export const VELOCIDADE = 3.4;
+/** Correndo, o gladiador anda bem mais rápido. */
+export const CORRIDA = 1.75;
+/** Quanto dura um pulo (ms) e quão alto ele vai (em quadradinhos). */
+export const PULO_MS = 520;
+export const PULO_ALTO = 0.55;
 
 /** Os andares de Roma. As salas dos prédios grandes têm o próprio mapa. */
 export type Andar = 'rua' | 'telhado' | 'baixo' | `sala:${string}`;
@@ -629,7 +634,16 @@ export interface EstadoRoma {
   quem?: Heroi;
   /** Os caminhos já abertos. */
   abertos?: string[];
+  /** Correndo (segurando o botão de correr ou o Shift). */
+  correndo?: boolean;
+  /** Quanto falta do pulo (ms); sem pulo, 0 ou nada. */
+  pulo?: number;
 }
+
+/** Começa um pulo (se não estiver pulando). */
+export const pular = (s: EstadoRoma): EstadoRoma => ((s.pulo ?? 0) > 0 ? s : { ...s, pulo: PULO_MS });
+/** A altura do pulo agora (0 no chão, PULO_ALTO no alto). */
+export const alturaDoPulo = (s: EstadoRoma) => ((s.pulo ?? 0) > 0 ? Math.sin(Math.PI * (1 - (s.pulo ?? 0) / PULO_MS)) * PULO_ALTO : 0);
 
 export const heroiDe = (s: EstadoRoma): Heroi => s.quem ?? 'cassius';
 export const aberto = (s: EstadoRoma, id: string) => !!s.abertos?.includes(id);
@@ -705,7 +719,7 @@ export function novaRoma(r: Roma): EstadoRoma {
 }
 
 /** Um passo de Roma (dt em ms). Durante uma conversa, ninguém anda. */
-export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, parado = false): EstadoRoma {
+export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, parado = false, correr = false): EstadoRoma {
   const seg = dt / 1000;
   const tempo = s.tempo + dt;
   let { x, y, dir } = s;
@@ -722,7 +736,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     }
     if (dx || dy) {
       andando = true;
-      const passo = VELOCIDADE * seg * n;
+      const passo = VELOCIDADE * seg * n * (correr ? CORRIDA : 1);
       const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, r.pessoas) && !fechadoEm(r, s, s.andar, nx, ny);
       if (dx && livre(x + dx * passo, y)) x += dx * passo;
       if (dy && livre(x, y + dy * passo)) y += dy * passo;
@@ -755,7 +769,8 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       pessoas[p.id] = { ...at, x: at.x + (ddx / d) * passo, y: at.y + (ddy / d) * passo, dir: Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : ddy > 0 ? 'baixo' : 'cima', andando: true };
     }
   }
-  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas };
+  const pulo = parado ? s.pulo : Math.max(0, (s.pulo ?? 0) - dt);
+  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo: andando && correr, pulo };
 }
 
 /** O prédio pequeno em que o gladiador está dentro (o telhado dele some). */

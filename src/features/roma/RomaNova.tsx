@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
+  ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
@@ -377,6 +377,17 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
   escolhendoRef.current = escolhendo;
   const esperaAte = useRef<number | null>(null);
   // o mapa grande (tocar no minimapa ou a tecla M) e a marca do destino (guardada no aparelho)
+  // correr (segurar o botão ou o Shift) e pular (botão ou espaço)
+  const correrRef = useRef(false);
+  const pularAgora = () => {
+    if (mapaRef.current || conversaRef.current || escolhendoRef.current) return;
+    const antes = estado.current;
+    const depois = pular(antes);
+    if (depois !== antes) {
+      estado.current = depois;
+      tocar('esquiva');
+    }
+  };
   const [mapaAberto, setMapaAberto] = useState(false);
   const mapaRef = useRef(mapaAberto);
   mapaRef.current = mapaAberto;
@@ -425,7 +436,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
       const esperando = esperaAte.current !== null;
-      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current);
+      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -536,6 +547,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
         entrada.current = { cima: false, baixo: false, esq: false, dir: false };
         return;
       }
+      if (k === 'shift') {
+        correrRef.current = valor;
+        return;
+      }
+      if (valor && k === ' ' && !ev.repeat && !conversaRef.current && !escolhendoRef.current) {
+        ev.preventDefault();
+        pularAgora();
+        return;
+      }
       if (valor && k === 'm' && !ev.repeat && !conversaRef.current && !escolhendoRef.current) {
         setMapaAberto(true);
         return;
@@ -543,7 +563,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
       if (mapa[k]) {
         ev.preventDefault();
         entrada.current = { ...entrada.current, [mapa[k]!]: valor };
-      } else if (valor && !conversaRef.current && !escolhendoRef.current && (k === 'e' || k === 'z' || k === ' ' || k === 'enter')) {
+      } else if (valor && !conversaRef.current && !escolhendoRef.current && (k === 'e' || k === 'z' || k === 'enter')) {
         ev.preventDefault();
         interagirRef.current();
       }
@@ -675,8 +695,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
               s.x,
               s.y,
               s.andar === 'telhado' ? 3500 + Math.floor(s.y * 10) : 10 + Math.floor(s.y * 10),
-              <div className={s.andando ? 'andar' : 'respirar'}>
-                <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
+              <div style={{ transform: `translateY(-${(alturaDoPulo(s) / (1.15 * escalaDe(heroiDe(s)) * 1.1)) * 100}%)` }}>
+                <div className={(s.pulo ?? 0) > 0 ? '' : s.andando ? 'andar' : 'respirar'} style={s.correndo ? { animationDuration: '0.24s' } : undefined}>
+                  <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
+                </div>
               </div>,
             )}
             {/* Atrás de um prédio ou de uma árvore: o contorno dourado do gladiador, para não se perder */}
@@ -813,6 +835,38 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
 
         <div className="controles-jogo flex items-center justify-between gap-3">
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
+          <div className="flex items-end gap-2">
+            <button
+              type="button"
+              onPointerDown={(ev) => {
+                ev.preventDefault();
+                correrRef.current = true;
+              }}
+              onPointerUp={() => (correrRef.current = false)}
+              onPointerCancel={() => (correrRef.current = false)}
+              onPointerLeave={() => (correrRef.current = false)}
+              className="controle-toque flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-[#c8962a] bg-black/55 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:h-20 lg:w-20 lg:text-[11px]"
+              aria-label="Correr (segure)"
+            >
+              <span className="block w-6 lg:w-8">
+                <Icone nome="dir" className="w-full" />
+              </span>
+              CORRER
+            </button>
+            <button
+              type="button"
+              onPointerDown={(ev) => {
+                ev.preventDefault();
+                pularAgora();
+              }}
+              className="controle-toque flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-[#c8962a] bg-black/55 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:h-20 lg:w-20 lg:text-[11px]"
+              aria-label="Pular"
+            >
+              <span className="block w-6 lg:w-8">
+                <Icone nome="pular" className="w-full" />
+              </span>
+              PULAR
+            </button>
           <button
             type="button"
             onPointerDown={(ev) => {
@@ -829,9 +883,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
             </span>
             <span className="rounded bg-black/70 px-1.5 py-0.5 font-pixel text-[9px] text-[#f4e2b4]">{rotulo.texto}</span>
           </button>
+          </div>
         </div>
       </div>
-      <p className="dica-teclado text-center text-[10px] text-muted">Teclado: setas ou WASD para andar · E, Z ou espaço para usar</p>
+      <p className="dica-teclado text-center text-[10px] text-muted">Teclado: setas ou WASD para andar - Shift corre - espaço pula - E ou Z para usar - M abre o mapa</p>
     </main>
   );
 }
