@@ -492,12 +492,20 @@ function DesenhoDica({ erro }: { erro: NonNullable<Jogo['erro']> }) {
   if (erro === 'desabou')
     return (
       <div className="flex items-end gap-[2cqh]" style={{ height: '32cqh' }}>
+        {/* torta: cada caixote mais para o mesmo lado (desaba) */}
         <div className="flex h-full flex-col justify-end">
           {cx({ tipo: 'normal', w: 1, quebra: 0 }, -1)}
           {cx({ tipo: 'normal', w: 1, quebra: 0 }, 2.5)}
           {cx({ tipo: 'normal', w: 1, quebra: 0 }, 5)}
         </div>
-        <Icone nome="esq" className="mb-[18cqh] w-[7cqh] min-w-5" />
+        <Icone nome="xis" className="mb-[12cqh] w-[6cqh] min-w-5" />
+        {/* certa: o de cima volta para o lado alto, a torre fica em pé */}
+        <div className="ml-[3cqh] flex h-full flex-col justify-end">
+          {cx({ tipo: 'normal', w: 1, quebra: 0 }, 4.5)}
+          {cx({ tipo: 'normal', w: 1, quebra: 0 }, 2.5)}
+          {cx({ tipo: 'normal', w: 1, quebra: 0 }, 5)}
+        </div>
+        <Icone nome="check" className="mb-[12cqh] w-[6cqh] min-w-5" />
       </div>
     );
   return (
