@@ -287,10 +287,12 @@ export function montarFase(nivel: number, idx: number, semente: number): Montada
   // nível 1 (a forja) é o começo da história: no máximo ~10 toques de mínimo (giros <= 15).
   const teto = TETO_MINIMO[nivel] ?? Infinity;
   let reserva: { grade: string[]; minimo: number } | null = null;
+  // a fase seguinte nunca é mais curta que a anterior (até o teto)
+  const piso = idx > 0 ? Math.min(teto, Math.max(6, montarFase(nivel, idx - 1, semente).minimo)) : 0;
   for (let t = 0; t < 400; t++) {
     grade = comEstados(v.grade, gs, gs.map(() => Math.floor(rnd() * 4)));
     minimo = minimoDe(grade, sols);
-    if (minimo >= Math.max(3, gs.length) && !resolvido(grade, v.fontes)) {
+    if (minimo >= Math.max(3, gs.length, piso) && !resolvido(grade, v.fontes)) {
       if (minimo <= teto) {
         reserva = null;
         break;

@@ -743,7 +743,7 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
                 <div style={{ width: 'min(40%, 26rem)' }} aria-hidden>
                   <DicaGiros limite={fase.limite} sobra={Math.max(0, sobra)} nivel={nivel} t={t} />
                 </div>
-                <p className="font-pixel text-[10px] text-white/85 sm:text-base">{nivel === 1 ? 'A FORJA NÃO ACENDEU: PLANEJE O CAMINHO ANTES DE GIRAR' : 'PLANEJE O CAMINHO ANTES DE GIRAR'}</p>
+                <p className="font-pixel text-[10px] text-white/85 sm:text-base">PLANEJE ANTES DE GIRAR</p>
                 <button
                   type="button"
                   autoFocus

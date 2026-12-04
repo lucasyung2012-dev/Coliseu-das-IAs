@@ -204,3 +204,9 @@ describe('Feixe de Sol', () => {
       }
   });
 });
+
+describe('o Feixe de Sol: a segunda fase não é mais fácil', () => {
+  it('na forja, a fase 2 pede pelo menos os toques da fase 1', () => {
+    for (let s = 1; s <= 120; s++) expect(montarFase(1, 1, s).minimo).toBeGreaterThanOrEqual(montarFase(1, 0, s).minimo);
+  });
+});
