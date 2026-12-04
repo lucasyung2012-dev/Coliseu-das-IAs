@@ -749,7 +749,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               s.y,
               s.andar === 'telhado' ? 3500 + Math.floor(s.y * 10) : 10 + Math.floor(s.y * 10),
               <div style={{ transform: `translateY(-${(alturaDoPulo(s) / (1.15 * escalaDe(heroiDe(s)) * 1.1)) * 100}%)` }}>
-                <div className={(s.pulo ?? 0) > 0 ? '' : s.andando ? 'andar' : 'respirar'} style={s.correndo ? { animationDuration: '0.24s' } : undefined}>
+                <div className={(s.pulo ?? 0) > 0 ? '' : s.bateu ? 'roma-bate' : s.andando ? 'andar' : 'respirar'} style={s.correndo ? { animationDuration: '0.24s' } : undefined}>
                   <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
                 </div>
               </div>,

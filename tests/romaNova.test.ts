@@ -91,7 +91,7 @@ describe('a Roma nova: o motor', () => {
   it('o jardim só abre pelo portão', () => {
     // pela cerca viva não passa
     let s = anda(em(novaRoma(vazia), 75, 77), { baixo: true }, 20, vazia);
-    expect(s.y).toBeLessThan(79);
+    expect(s.y).toBeLessThan(79.1);
     // pelo portão, entra
     s = anda(em(novaRoma(vazia), 89, 77), { baixo: true }, 30, vazia);
     expect(s.y).toBeGreaterThan(81);

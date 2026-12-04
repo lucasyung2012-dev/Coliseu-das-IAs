@@ -2471,3 +2471,17 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .virar-espelho { animation: virar-espelho 2.4s steps(1) both; }
 @keyframes virar-espelho { 0% { transform: scaleX(-1); } 30% { transform: scaleX(-0.5); } 38% { transform: scaleX(0.15); } 46% { transform: scaleX(0.5); } 54%, 100% { transform: scaleX(1); } }
 @media (prefers-reduced-motion: reduce) { .virar-espelho { animation: none; } }
+
+/* ROMA: andando contra a parede, o gladiador encosta e volta (sem andar no lugar) */
+.roma-bate {
+  animation: roma-bate 0.5s steps(2) infinite;
+}
+@keyframes roma-bate {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(2%);
+  }
+}

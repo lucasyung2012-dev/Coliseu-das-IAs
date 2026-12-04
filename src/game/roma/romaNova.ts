@@ -535,6 +535,28 @@ export function solido(r: Roma, a: Andar, x: number, y: number): boolean {
   return SOLIDO[tipoDoAndar(a)].has(ladrilho(r, a, x, y));
 }
 
+/**
+ * AS COISAS FINAS (04/12/2026, o Lucas: "você bate numa parede invisível"): a árvore, a coluna e a
+ * placa ocupam o quadradinho inteiro no mapa, mas o desenho é só o tronco ou o poste no meio. Para os
+ * pés, só bate a parte de baixo e do meio (em frações do quadradinho: x0, x1, y0, y1).
+ */
+const FINO: Partial<Record<number, readonly [number, number, number, number]>> = {
+  [RUA.ARVORE]: [0.28, 0.72, 0.45, 1],
+  [RUA.COLUNA]: [0.22, 0.78, 0.35, 1],
+  [RUA.PLACA]: [0.32, 0.68, 0.5, 1],
+};
+
+/** O ponto (dos pés) bate em alguma coisa? Igual a solido, mas as coisas finas só no tronco. */
+export function bate(r: Roma, a: Andar, x: number, y: number): boolean {
+  const t = ladrilho(r, a, x, y);
+  if (!SOLIDO[tipoDoAndar(a)].has(t)) return false;
+  const caixa = a === 'rua' ? FINO[t] : undefined;
+  if (!caixa) return true;
+  const fx = x - Math.floor(x);
+  const fy = y - Math.floor(y);
+  return fx >= caixa[0] && fx <= caixa[1] && fy >= caixa[2] && fy <= caixa[3];
+}
+
 export interface EstadoPessoa {
   x: number;
   y: number;
@@ -636,6 +658,8 @@ export interface EstadoRoma {
   abertos?: string[];
   /** Correndo (segurando o botão de correr ou o Shift). */
   correndo?: boolean;
+  /** Andando contra uma parede (o gladiador para e sai uma poeirinha). */
+  bateu?: boolean;
   /** Quanto falta do pulo (ms); sem pulo, 0 ou nada. */
   pulo?: number;
 }
@@ -694,7 +718,7 @@ export function livreRoma(r: Roma, a: Andar, x: number, y: number, pessoas: Esta
     [x - 0.3, y - 0.02],
     [x + 0.3, y - 0.02],
   ] as const) {
-    if (solido(r, a, cx, cy)) return false;
+    if (bate(r, a, cx, cy)) return false;
   }
   for (const p of quem) {
     if (p.andar !== a) continue;
@@ -724,6 +748,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
   const tempo = s.tempo + dt;
   let { x, y, dir } = s;
   let andando = false;
+  let bateu = false;
   if (!parado) {
     let dx = (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
     let dy = (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
@@ -738,8 +763,44 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       andando = true;
       const passo = VELOCIDADE * seg * n * (correr ? CORRIDA : 1);
       const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, r.pessoas) && !fechadoEm(r, s, s.andar, nx, ny);
-      if (dx && livre(x + dx * passo, y)) x += dx * passo;
-      if (dy && livre(x, y + dy * passo)) y += dy * passo;
+      // anda o máximo que der (chega colado na parede, sem ficar um vão)
+      const ate = (fx: number, fy: number) => {
+        if (livre(x + fx * passo, y + fy * passo)) return 1;
+        let lo = 0;
+        let hi = 1;
+        for (let k = 0; k < 5; k++) {
+          const m = (lo + hi) / 2;
+          if (livre(x + fx * passo * m, y + fy * passo * m)) lo = m;
+          else hi = m;
+        }
+        return lo;
+      };
+      const antes = [x, y];
+      if (dx) x += dx * passo * ate(dx, 0);
+      if (dy) y += dy * passo * ate(0, dy);
+      // NÃO PRENDER NA QUINA: andando reto contra a pontinha de uma parede, escorrega para o lado livre
+      const preso = Math.hypot(x - antes[0]!, y - antes[1]!) < passo * 0.2;
+      if (preso && (Math.abs(dx) < 0.35 || Math.abs(dy) < 0.35)) {
+        const horizontal = Math.abs(dx) >= Math.abs(dy);
+        const ax = horizontal ? Math.sign(dx) : 0;
+        const ay = horizontal ? 0 : Math.sign(dy);
+        for (const d of [0.15, 0.3, 0.45]) {
+          for (const lado of [1, -1]) {
+            const ox = horizontal ? 0 : d * lado;
+            const oy = horizontal ? d * lado : 0;
+            if (livre(x + ox, y + oy) && livre(x + ox + ax * passo, y + oy + ay * passo)) {
+              const n2 = Math.min(passo, d);
+              if (livre(x + Math.sign(ox) * n2, y + Math.sign(oy) * n2)) {
+                x += Math.sign(ox) * n2;
+                y += Math.sign(oy) * n2;
+              }
+              break;
+            }
+          }
+          if (Math.hypot(x - antes[0]!, y - antes[1]!) >= passo * 0.2) break;
+        }
+      }
+      bateu = Math.hypot(x - antes[0]!, y - antes[1]!) < passo * 0.2;
       dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
     }
   }
@@ -770,7 +831,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     }
   }
   const pulo = parado ? s.pulo : Math.max(0, (s.pulo ?? 0) - dt);
-  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo: andando && correr, pulo };
+  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo: andando && correr && !bateu, pulo, bateu };
 }
 
 /** O prédio pequeno em que o gladiador está dentro (o telhado dele some). */
