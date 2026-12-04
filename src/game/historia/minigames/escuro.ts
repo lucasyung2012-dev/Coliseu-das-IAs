@@ -107,6 +107,8 @@ export interface Jogo {
   tFase: number;
   intervalo: number | null; // a pausa entre fases (quando começou)
   ang: number;
+  /** o jogador já virou o facho nesta fase (sem isso, a culpa nunca é do poste) */
+  mexeu: boolean;
   bonecos: Boneco[];
   postes: Poste[];
   golpes: Golpe[];
@@ -309,6 +311,7 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), _lar
     tFase: 0,
     intervalo: null,
     ang: 0,
+    mexeu: false,
     bonecos: fases[0]!.bonecos.map((b) => ({ ...b })),
     postes: fases[0]!.postes,
     golpes: [],
@@ -357,12 +360,14 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     avisos: j0.avisos.filter((a) => j0.t + dt - a.t < 3),
   };
   // o facho vira devagar
+  const ang0 = j.ang;
   if (ent.girar) j.ang = Math.max(-MIRA_MAX, Math.min(MIRA_MAX, j.ang + ent.girar * GIRO * dt));
   else if (ent.mira !== undefined && ent.mira !== null) {
     const alvo = Math.max(-MIRA_MAX, Math.min(MIRA_MAX, ent.mira));
     const d = alvo - j.ang;
     j.ang += Math.sign(d) * Math.min(Math.abs(d), GIRO * dt);
   }
+  if (j.ang !== ang0) j.mexeu = true;
 
   // a pausa entre as fases
   if (j.intervalo !== null) {
@@ -375,6 +380,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       j.postes = j.fases[f]!.postes;
       j.golpes = [];
       j.oleo = Math.min(OLEO_MAX, j.oleo + 1);
+      j.mexeu = false;
       j.muro = MURO; // cada fase é uma luta nova: o Brutus remenda a muralha
       j.avisos.push({ tipo: 'fase', t: j.t });
     }
@@ -443,7 +449,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       b.fimEm = j.t;
       j.muro -= 1;
       // a dica da derrota diz o que faltou de verdade: o poste só leva a culpa se tapou a luz que estava nele
-      j.motivo = b.bando ? 'muitos' : b.tipo === 'ligeiro' ? 'ligeiro' : b.sombraPoste ? 'poste' : 'perto';
+      j.motivo = b.bando ? 'muitos' : b.tipo === 'ligeiro' ? 'ligeiro' : b.sombraPoste && j.mexeu ? 'poste' : 'perto';
       j.avisos.push({ tipo: 'chegou', t: j.t, x: b.x, y: b.y });
     }
   }
