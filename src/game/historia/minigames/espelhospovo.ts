@@ -30,7 +30,9 @@ export const FILAS = [
 ];
 export const PALICADA = 50; // raio (no chão) da paliçada em volta do meio
 export const ABERTURA = (34 * Math.PI) / 180; // meia abertura da paliçada
-export const DUR_ECLIPSE = 112;
+export const DUR_ECLIPSE = 112; // o eclipse inteiro, no ritmo da primeira volta
+/** O eclipse fecha mais depressa a cada volta (segundos para fechar inteiro, no ritmo de cada volta). */
+export const DURS: [number, number, number] = [112, 64, 56];
 export const ERRO = 4; // segundos que o eclipse avança num toque errado
 export const CARGA = 10; // segundos de luz no meio para encher o grande espelho (em cada volta)
 export const ENTRADA = 0; // a primeira pessoa (a da esquerda, na fila de trás) pega o sol
@@ -219,11 +221,13 @@ export function novoJogo(semente?: number): Jogo {
 
 /** Volta ao ponto de controle (o começo da volta em que perdeu): a corrente que já existia continua, e o eclipse volta um pouquinho. */
 export function retomar(c: Jogo): Jogo {
-  // nunca volta tão tarde que não dê mais tempo: cada volta que falta tem pelo menos FOLGA do eclipse
-  const eclipse = Math.max(0, Math.min(c.eclipse - 0.06, 1 - (3 - c.etapa) * FOLGA));
+  // nunca volta tão tarde que não dê mais tempo: cada volta que falta tem pelo menos a sua folga do eclipse
+  const falta = FOLGAS.slice(c.etapa).reduce((a, b) => a + b, 0);
+  const eclipse = Math.max(0, Math.min(c.eclipse - 0.06, 1 - falta));
   return { ...c, distraidos: {}, cansados: {}, avisos: [], erro: null, fim: null, noMeio: false, carga: 0, eclipse, perdas: { erro: 0, caiu: 0 } };
 }
-export const FOLGA = 0.3;
+/** A folga mínima de eclipse de cada volta que falta, depois de perder (o ponto de controle). */
+export const FOLGAS = [0.3, 0.36, 0.42];
 
 /** Por que perdeu: toques errados demais, a corrente quebrando (ninguém acordou quem baixava o espelho), ou devagar. */
 export function causa(j: Pick<Jogo, 'perdas'>): 'erro' | 'caiu' | 'lento' {
@@ -244,7 +248,7 @@ export function passo(j0: Jogo, toque: Toque, dt: number): Jogo {
   if (j0.fim) return j0;
   const j: Jogo = { ...j0, t: j0.t + dt, avisos: j0.avisos.filter((a) => j0.t - a.t < 2.5), distraidos: { ...j0.distraidos }, perdas: { ...j0.perdas } };
   const avisar = (tipo: Aviso) => (j.avisos = [...j.avisos, { tipo, t: j.t }]);
-  j.eclipse = Math.min(1, j.eclipse + dt / DUR_ECLIPSE);
+  j.eclipse = Math.min(1, j.eclipse + dt / DURS[j.etapa]);
   if (j.erro && j.t - j.erro.t > 0.7) j.erro = null;
   let s = j.semente;
   const r = () => {

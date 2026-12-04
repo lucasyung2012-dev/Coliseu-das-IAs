@@ -31,6 +31,8 @@ export const SOMBRA_MAX = 1.6;
 export const SOMBRA_MAX_FIM = 1.2;
 /** a nuvem: quanto tempo ela leva aparecendo no céu antes de a sombra dela chegar no telhado */
 export const CHEGADA_NUVEM = 1.6;
+/** a sombra da nuvem leva isso se formando (parada) no começo do telhado sem chaminé */
+export const FORMA = 0.8;
 
 export interface Chamine {
   x: number;
@@ -166,14 +168,15 @@ export function sombra(c: Chamine, t: number): [number, number] {
 export function sombrasNuvem(j: Pick<Jogo, 'nuvens'>, t: number): { a: number; b: number; k: number; t0: number }[] {
   const out: { a: number; b: number; k: number; t0: number }[] = [];
   for (const n of j.nuvens) {
-    const dur = (n.b - n.a + 0.6) / n.vel; // até a ponta de trás passar da chaminé do fim
+    // a sombra se forma parada em cima da chaminé do começo (FORMA s) e depois anda até a do fim
+    const dur = FORMA + (n.b - n.a + 0.8) / n.vel;
     const m0 = Math.floor((t - n.t0 - dur) / n.per);
     for (let m = Math.max(0, m0); n.t0 + m * n.per <= t; m++) {
       const t0 = n.t0 + m * n.per;
       const d = t - t0;
       if (d > dur) continue;
-      const esq = n.a - 0.8 + d * n.vel;
-      out.push({ a: esq, b: Math.min(n.b + n.larg, esq + n.larg), k: Math.min(1, d / 0.4), t0 });
+      const esq = n.a - 1.0 + Math.max(0, d - FORMA) * n.vel;
+      out.push({ a: esq, b: Math.min(n.b + n.larg, esq + n.larg), k: Math.min(1, d / FORMA), t0 });
     }
   }
   return out;

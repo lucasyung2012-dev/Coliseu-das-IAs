@@ -31,6 +31,17 @@ function esperto(j: Jogo): Lado {
   return escolha;
 }
 
+/**
+ * No telhado sem chaminé, gente vê a sombra da nuvem e anda junto com ela (no meio dela); sem nuvem,
+ * espera na sombra da chaminé do começo. Fora desses telhados: null (cada bot decide do seu jeito).
+ */
+function comNuvem(j: Jogo): Lado | null {
+  if (!telhadoSemChamine(j, j.x + 2)) return null;
+  const b = sombrasNuvem(j, j.t).find((n) => n.k >= 1 && j.x >= n.a - 0.1 && j.x <= n.b + 0.1);
+  if (b) return j.x < (b.a + b.b) / 2 + 0.2 ? 1 : 0;
+  return naSombra(j, j.x, j.t) ? 0 : null;
+}
+
 /** Gente: vê o jogo com meio segundo de atraso; vai de sombra em sombra e só sai quando dá tempo antes da luz voltar. */
 function rand(s:number){ let x=s; return ()=>{ x=(x*16807)%2147483647; return x/2147483647; }; }
 // gente: vê o jogo de 0,5 s atrás; anda de sombra em sombra; só sai da sombra quando a luz já passou/está longe
@@ -39,6 +50,7 @@ function humano(seed:number){
   return (jAgora:Jogo):Lado=>{
     hist.push(jAgora); const j=hist.length>15?hist[hist.length-16]!:hist[0]!; // 0.5 s atrás
     const x=jAgora.x; // a própria posição ele sabe
+    const nv=comNuvem(jAgora); if(nv!==null){ modo='espera'; return r()<0.03?(r()<0.5?0:1):nv; }
     const f=j.feixe; const dist=f.x-x; const vindo=(f.alvo-f.x)*Math.sign(-dist)>0 && f.pausa<=0;
     const somb=(xx:number)=>naSombra(jAgora,xx,jAgora.t);
     // próxima sombra à frente (centro do trecho)
@@ -82,6 +94,8 @@ function gente(reacao: number, seed: number) {
     const x = j.x; const t = j.t;
     const meia = LARG_FEIXE / 2;
     const somb = (xx: number, tt = t) => naSombra(j, xx, tt);
+    const nv = comNuvem(j);
+    if (nv !== null) return (d = nv);
     // a sombra em que estou (e a próxima, à frente)
     const proxima = () => { let best = Infinity; for (const c of j.chamines) { const [a, b] = sombra(c, t + 1); const m = Math.max(a + 0.45, Math.min(b - 0.45, (a + b) / 2)); if (m > x + 0.5 && m < best) best = m; } return Math.min(best, j.fimX + 0.5); };
     const perto = (alvoT: number) => { let best = x + 99; for (const c of j.chamines) { const [a, b] = sombra(c, alvoT); const m = Math.max(a + 0.45, Math.min(b - 0.45, x)); if (Math.abs(m - x) < Math.abs(best - x)) best = m; } return best; };

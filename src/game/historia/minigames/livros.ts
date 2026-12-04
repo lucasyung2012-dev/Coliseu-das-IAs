@@ -220,7 +220,7 @@ export function passo(j0: Jogo, escolher: number | null, dt: number): Jogo {
     const alvo = j.alvo !== null ? e.livros[j.alvo]! : null;
     const eta = alvo ? Math.hypot(alvo.c - j.x, yDe(alvo.r) - j.y) / VEL : 0;
     const esperou = j.t - (tb - AVISO_BRASA);
-    if (e.mira[j.brasaProx] && alvo && eta >= AVISO_MIN && !queimada(e, alvo, j.t + eta + QUEIMA_BRASA + DEPOIS_BRASA)) {
+    if (e.mira[j.brasaProx] && alvo && eta >= AVISO_MIN && !queimada(e, alvo, j.t + eta + QUEIMA_BRASA + DEPOIS_BRASA * (alvo.tipo === 'ouro' ? 4 : 1))) {
       j.mira = { r: alvo.r, c: alvo.c, de: j.t, cai: j.t + eta - 0.15, caiu: false, acertou: false };
       j.brasaProx++;
     } else if (!e.mira[j.brasaProx] || esperou >= ESPERA_BRASA) {

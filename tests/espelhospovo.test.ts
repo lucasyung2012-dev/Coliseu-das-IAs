@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { ALCANCE, CENTRO, ENTRADA, FOLGA, anguloNoChao, caminho, causa, distancia, novoJogo, passo, podeMandar, podeMeio, retomar, ultimo, type Jogo, type Toque } from '@/game/historia/minigames/espelhospovo';
+import { ALCANCE, CENTRO, ENTRADA, FOLGAS, anguloNoChao, caminho, causa, distancia, novoJogo, passo, podeMandar, podeMeio, retomar, ultimo, type Jogo, type Toque } from '@/game/historia/minigames/espelhospovo';
 
 const DT = 1 / 30;
 const CADA = 15; // um toque a cada 0,5 s
@@ -142,7 +142,7 @@ describe('Os Espelhos do Povo', () => {
 
   it('voltar ao ponto de controle sempre deixa tempo para as voltas que faltam', () => {
     const j = { ...novoJogo(4), etapa: 2 as const, eclipse: 0.95 };
-    expect(retomar(j).eclipse).toBeLessThanOrEqual(1 - FOLGA + 1e-9);
+    expect(retomar(j).eclipse).toBeLessThanOrEqual(1 - FOLGAS[2]! + 1e-9);
   });
 
   it('cada coisa tem o seu alcance; quem não tem espelho não reflete; a paliçada só deixa passar pela abertura', () => {

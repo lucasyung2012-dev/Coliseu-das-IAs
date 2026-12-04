@@ -85,7 +85,62 @@ function humano(sem: number): Jogo {
   return j;
 }
 
+
+/**
+ * O jogador comum (o do autor): erra o momento do pulo para os dois lados (adiantado ou atrasado
+ * até `erro` segundos), nota o barco borbulhando meio segundo depois e anda até o barco que chega.
+ */
+function comum(sem: number, erro = 0.2): Jogo {
+  let r = (sem * 7919 + 13) % 2147483646 + 1;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  let j = novoJogo(sem * 104729);
+  let desvio = (rnd() * 2 - 1) * erro;
+  let viuAviso = -1;
+  for (let n = 0; n < 30 * 240 && !j.fim; n++) {
+    let e = nada;
+    if (!j.pulo && j.t >= j.imuneAte) {
+      const meu = barcoDoHeroi(j);
+      const avisa = meu && estadoDoBarco(meu, j.t) !== 'boia';
+      if (avisa && viuAviso < 0) viuAviso = j.t;
+      if (!avisa) viuAviso = -1;
+      const notou = avisa && j.t - viuAviso > 0.5;
+      // o que ele acha que vai acontecer (com o erro de julgamento deste pulo)
+      const visto = { ...j, t: j.t + desvio };
+      if (pousaria(visto, j.anel + 1, 4, 0.8)) {
+        e = { ...nada, dentro: true };
+        desvio = (rnd() * 2 - 1) * erro;
+      } else if ((notou || (j.anel >= 0 && !podeEntrar(j))) && j.anel >= 0 && pousaria(visto, j.anel - 1, 4, 0.8)) {
+        e = { ...nada, fora: true };
+        desvio = (rnd() * 2 - 1) * erro;
+      } else if (n % 6 === 0) {
+        const opcoes = [0, -1, 1].map((a) => ({ a, n: quandoDa(j, a, j.anel + 1) }));
+        opcoes.sort((x, y) => x.n - y.n);
+        e = { ...nada, andar: opcoes[0]!.n < Infinity ? opcoes[0]!.a : 0 };
+      }
+    }
+    j = passo(j, e, DT);
+  }
+  return j;
+}
+
 describe('os anéis da naumaquia', () => {
+  test('o jogador comum (erra o pulo em até 0,2 s para os dois lados) chega em até 3 tentativas', () => {
+    const jogadores = 40;
+    let chegaram = 0;
+    let vitorias = 0;
+    for (let p = 0; p < jogadores; p++) {
+      let ok = false;
+      for (let tent = 0; tent < 3; tent++) {
+        const v = comum(p * 3 + tent + 1).fim === 'chegou';
+        if (v) vitorias++;
+        if (v && !ok) ok = true;
+      }
+      if (ok) chegaram++;
+    }
+    console.log('comum: em 3 tentativas', chegaram / jogadores, 'por tentativa', vitorias / (jogadores * 3));
+    expect(chegaram / jogadores).toBeGreaterThanOrEqual(0.8);
+  });
+
   test('um jogador atento (antecipa, mas com atraso e erro) chega quase sempre', () => {
     let v = 0;
     for (let s = 1; s <= 30; s++) if (humano(s).fim === 'chegou') v++;
