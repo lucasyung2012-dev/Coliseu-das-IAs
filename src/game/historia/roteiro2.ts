@@ -219,6 +219,7 @@ export const CAP3_CASSIUS: Capitulo = {
         { quem: 'octavius', texto: 'Eu fico com o meio! O meio é o lugar dos planos.', emocao: 'feliz' },
         { quem: 'helios', texto: 'Eu ilumino a faixa de baixo. Os bonecos de lá gostam de se esconder.' },
         { quem: 'cassius', texto: 'E eu seguro a de cima. Com o escudo, do meu jeito. (Você controla o Cassius: segure o ESCUDO até o boneco cair.)' },
+        { quem: 'brutus', texto: 'E o boneco de cinta de ferro empurra forte. Escudo erguido ANTES de ele chegar.' },
       ],
       depois: [
         { quem: 'brutus', texto: '...' },

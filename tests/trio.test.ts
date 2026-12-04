@@ -123,12 +123,27 @@ describe('A muralha de palha: o capítulo do Cassius (só o escudo)', () => {
       expect(ganhou, `metrônomo ${on}/${off}`).toBeLessThanOrEqual(3);
     }
   });
+  it('só erguer o escudo depois que o boneco encosta (reação de 0,3 s) perde: o pesado empurra antes', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 20; s++) {
+      let j = novoJogo(s, true);
+      let encostouEm = -1;
+      for (let k = 0; k < 30 * 200 && !j.fim; k++) {
+        const enc = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + 0.01);
+        if (enc && encostouEm < 0) encostouEm = j.t;
+        if (!enc) encostouEm = -1;
+        j = passo(j, { ...comp(j), escudo: enc && j.t - encostouEm >= 0.3 }, DT);
+      }
+      if (j.fim === 'ganhou') ganhou++;
+    }
+    expect(ganhou).toBeLessThanOrEqual(2);
+  });
   it('segurar sempre perde', () => {
     let j = novoJogo(5, true);
     for (let k = 0; k < 30 * 200 && !j.fim; k++) j = passo(j, { ...comp(j), escudo: true }, DT);
     expect(j.fim).toBe('perdeu');
   });
-  it('quem olha o boneco encostando (reação 0,4 s) ganha quase sempre em até 3 tentativas', () => {
+  it('quem olha o boneco chegando e ergue o escudo antes (decide a cada 0,3-0,5 s) ganha quase sempre em até 3 tentativas', () => {
     let ok = 0;
     for (let s = 1; s <= 20; s++) {
       let venceu = false;
@@ -139,7 +154,7 @@ describe('A muralha de palha: o capítulo do Cassius (só o escudo)', () => {
         let decide = 0;
         for (let k = 0; k < 30 * 200 && !j.fim; k++) {
           if (j.t >= decide) {
-            const enc = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + 1.5);
+            const enc = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + b.vel * 0.55);
             segura = enc && !j.cansado;
             decide = j.t + 0.3 + r() * 0.2;
           }

@@ -30,7 +30,7 @@ export const SEGURAR_DURA = 0.55;
 export const SEGURAR_PESADO = 1.6;
 export const EMPURRA_DURA = 1.0;
 /** o pesado empurra com mais força: passa bem mais rápido se pegar o escudo baixado */
-export const EMPURRA_PESADO = 0.45;
+export const EMPURRA_PESADO = 0.3;
 /** enquanto segura, o empurrão acumulado desce devagar (por segundo) */
 export const EMPURRA_DESCE = 0.2;
 /** um boneco atrás do outro espera a esta distância (não encostam dois de uma vez) */
