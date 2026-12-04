@@ -27,10 +27,10 @@ export const FIM = 6; // o boneco que chega aqui passou
 export const ESCUDO = 18; // onde o boneco encosta no escudo do Cassius
 export const SEGURAR_DURA = 0.55;
 /** o boneco pesado precisa do escudo segurado por mais tempo, sem soltar */
-export const SEGURAR_PESADO = 1.15;
-export const EMPURRA_DURA = 1.3;
+export const SEGURAR_PESADO = 1.6;
+export const EMPURRA_DURA = 1.0;
 /** enquanto segura, o empurrão acumulado desce devagar (por segundo) */
-export const EMPURRA_DESCE = 0.5;
+export const EMPURRA_DESCE = 0.2;
 /** um boneco atrás do outro espera a esta distância (não encostam dois de uma vez) */
 export const FILA = 5;
 export const ARMADILHA: [number, number] = [29, 44];

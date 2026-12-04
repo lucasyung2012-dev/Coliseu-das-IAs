@@ -85,8 +85,8 @@ export interface Boneco {
   bando: boolean;
   /** tonto do clarão até este instante */
   tontoAte: number;
-  /** já pegou luz alguma vez (para a dica da derrota dizer o que faltou de verdade) */
-  foiAceso: boolean;
+  /** ficou na sombra de um poste bem onde o facho apontava (para a dica da derrota dizer o que faltou de verdade) */
+  sombraPoste: boolean;
 }
 export interface Fase {
   bonecos: Boneco[];
@@ -285,7 +285,7 @@ function gerarFase(fase: number, r: R, W: number, id0: number): Fase {
     // o bando corre reto (cada um na sua faixa); os outros escolhem onde bater na muralha
     const yg = m.bando ? m.y0 + (r() - 0.5) * 8 : FAIXA[0] + 4 + r() * (FAIXA[1] - FAIXA[0] - 8);
     rota.push({ x: PORTAO_X - 0.5, y: yg, espera: 0 });
-    return { id: id0 + k, tipo: m.tipo, x: x0, y: m.y0, rota, idx: 0, espera: 0, vida: VIDA[m.tipo], estado: 'fila', entra: m.entra, ofusca: 0, fimEm: 0, aceso: false, amassado: 0, naLuz: 0, bando: m.bando, tontoAte: 0, foiAceso: false };
+    return { id: id0 + k, tipo: m.tipo, x: x0, y: m.y0, rota, idx: 0, espera: 0, vida: VIDA[m.tipo], estado: 'fila', entra: m.entra, ofusca: 0, fimEm: 0, aceso: false, amassado: 0, naLuz: 0, bando: m.bando, tontoAte: 0, sombraPoste: false };
   });
   return { bonecos, postes };
 }
@@ -403,7 +403,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     if (b.estado !== 'anda') continue;
     const antes = b.ofusca;
     b.aceso = iluminado(j, b.x, b.y);
-    if (b.aceso) b.foiAceso = true;
+    if (!b.aceso && atrasDoPoste(j.postes, b.x, b.y) && noFacho({ ...j, postes: [] }, b.x, b.y)) b.sombraPoste = true;
     let fator = 1;
     if (b.aceso) {
       b.ofusca = Math.min(1, b.ofusca + dt / TRAVA);
@@ -442,8 +442,8 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       b.estado = 'chegou';
       b.fimEm = j.t;
       j.muro -= 1;
-      // a dica da derrota diz o que faltou de verdade (quem nunca pegou luz: faltou cuidar do mais perto)
-      j.motivo = b.bando ? 'muitos' : b.tipo === 'ligeiro' ? 'ligeiro' : b.foiAceso && b.rota.length > 1 ? 'poste' : 'perto';
+      // a dica da derrota diz o que faltou de verdade: o poste só leva a culpa se tapou a luz que estava nele
+      j.motivo = b.bando ? 'muitos' : b.tipo === 'ligeiro' ? 'ligeiro' : b.sombraPoste ? 'poste' : 'perto';
       j.avisos.push({ tipo: 'chegou', t: j.t, x: b.x, y: b.y });
     }
   }
