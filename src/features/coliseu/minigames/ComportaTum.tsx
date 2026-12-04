@@ -556,7 +556,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
               <DerrotaTreino
                 titulo={causa.current === 'escapou' ? 'A CATRACA ESCAPOU' : 'A ÁGUA VENCEU'}
                 linha={causa.current === 'escapou' ? 'PUXE QUANDO A LUZ CHEGAR NO CORAÇÃO.' : 'NÃO DEIXE O TUM PASSAR.'}
-                desenho={<DicaComporta />}
+                desenho={causa.current === 'escapou' ? <DicaComporta /> : <DicaEnchente />}
                 onDeNovo={() => {
                   // volta do começo da parte em que estava (a comporta não desce o que subiu)
                   const nj = novoJogo(undefined, j.fase);
@@ -617,6 +617,41 @@ function DicaComporta() {
       <rect x={84} y={14} width={2} height={8} fill="#8ac8ff" />
       <rect x={88} y={12} width={2} height={12} fill="#8ac8ff" opacity={0.6} />
       <rect x={66} y={18} width={22} height={3} fill="#ff5a4a" />
+    </svg>
+  );
+}
+
+/** A dica da enchente: a comporta baixa e a água passando por cima dela. */
+function DicaEnchente() {
+  return (
+    <svg viewBox="0 0 64 40" className="h-[30cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={64} height={40} fill="#16121a" />
+      {/* o chão de pedra */}
+      <rect x={0} y={34} width={64} height={6} fill="#3a3440" />
+      <rect x={0} y={34} width={64} height={1} fill="#5a5260" />
+      {/* a comporta, baixa demais */}
+      <rect x={28} y={22} width={8} height={12} fill="#6a4a2a" />
+      {[24, 27, 30].map((y) => <rect key={y} x={28} y={y} width={8} height={1} fill="#3a2a1a" />)}
+      <rect x={27} y={4} width={1} height={30} fill="#5a5a64" />
+      <rect x={36} y={4} width={1} height={30} fill="#5a5a64" />
+      {/* a água da esquerda subindo e caindo por cima */}
+      <rect x={0} y={14} width={28} height={20} fill="#2a6a9a" />
+      <rect x={0} y={14} width={28} height={1} fill="#8ac8ff" />
+      {[0, 6, 12, 18].map((x) => <rect key={x} x={x + 2} y={16} width={3} height={1} fill="#4a8aba" />)}
+      <rect x={28} y={16} width={10} height={6} fill="#2a6a9a" />
+      <rect x={38} y={18} width={3} height={16} fill="#2a6a9a" />
+      <rect x={41} y={26} width={3} height={8} fill="#2a6a9a" opacity={0.7} />
+      <rect x={38} y={18} width={1} height={16} fill="#8ac8ff" />
+      {/* respingos */}
+      <rect x={45} y={30} width={2} height={2} fill="#8ac8ff" />
+      <rect x={48} y={28} width={1} height={1} fill="#8ac8ff" />
+      {/* o X vermelho */}
+      {[0, 1, 2, 3, 4, 5, 6].map((d) => (
+        <g key={`x${d}`}>
+          <rect x={50 + d} y={4 + d} width={2} height={2} fill="#ff4a3a" />
+          <rect x={56 - d} y={4 + d} width={2} height={2} fill="#ff4a3a" />
+        </g>
+      ))}
     </svg>
   );
 }
