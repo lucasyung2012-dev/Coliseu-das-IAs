@@ -62,6 +62,101 @@ const PREDIOS: Predio[] = [
   },
 ];
 
+/**
+ * OS CÔMODOS (04/12/2026, o Lucas: "os interiores tudo quadrado e do mesmo tamanho"): nos prédios
+ * abertos maiores, uma parede de dentro separa a frente do fundo, com uma passagem. Só fica se nada
+ * fica preso (todo chão e todo móvel continuam alcançáveis da porta); senão, o prédio fica inteiro.
+ */
+function dividirComodos(rua: Uint8Array | number[], W: number, moveis: Roma['moveis'], coisas: { x: number; y: number }[]) {
+  const ocupado = new Set([...moveis, ...coisas].map((m) => m.y * W + m.x));
+  for (const p of TODOS) {
+    if (p.divisoria) {
+      // já foi decidida (a cidade é montada de novo a cada vez): só põe a parede de volta
+      const d = p.divisoria;
+      if (d.deitada) for (let x = d.de; x <= d.ate; x++) if (x !== d.vao) rua[d.x * W + x] = RUA.PAREDE;
+      else for (let y = d.de; y <= d.ate; y++) if (y !== d.vao) rua[y * W + d.x] = RUA.PAREDE;
+      continue;
+    }
+    if (p.tipo !== 'pequeno' || p.porta === undefined) continue;
+    const iw = p.w - 2;
+    const ih = p.h - 2;
+    if (iw > 16) continue;
+    if (iw < 7 || ih < 4) {
+      if (iw >= 4 && ih >= 5) deitada(rua, W, p, ocupado);
+      continue;
+    }
+    const y0 = p.y + 1;
+    const y1 = p.y + p.h - 2;
+    // a coluna: perto do meio, longe da porta, sem nada em cima
+    const meio = p.x + 1 + Math.floor(iw / 2);
+    const colunas = [0, 1, -1, 2, -2].map((d) => meio + d).filter((x) => x > p.x + 2 && x < p.x + p.w - 3 && Math.abs(x - p.porta!) >= 2);
+    for (const x of colunas) {
+      let livre = true;
+      for (let y = y0; y <= y1; y++) if (ocupado.has(y * W + x) || rua[y * W + x] !== RUA.MADEIRA) livre = false;
+      if (!livre) continue;
+      // a passagem: a linha do meio para baixo, com os dois lados livres
+      const vaos = [Math.floor((y0 + y1) / 2), Math.floor((y0 + y1) / 2) + 1, y1 - 1, y0 + 1].filter((y) => y > y0 && y <= y1 && rua[y * W + x - 1] === RUA.MADEIRA && rua[y * W + x + 1] === RUA.MADEIRA);
+      const vao = vaos[0];
+      if (vao === undefined) continue;
+      for (let y = y0; y <= y1; y++) if (y !== vao) rua[y * W + x] = RUA.PAREDE;
+      if (tudoAlcanca(rua, W, p)) {
+        p.divisoria = { x, de: y0, ate: y1, vao };
+        break;
+      }
+      for (let y = y0; y <= y1; y++) rua[y * W + x] = RUA.MADEIRA;
+    }
+  }
+}
+
+/** A parede deitada: separa o fundo (a cozinha, o depósito) da frente, com uma passagem. */
+function deitada(rua: Uint8Array | number[], W: number, p: Predio, ocupado: Set<number>) {
+  const x0 = p.x + 1;
+  const x1 = p.x + p.w - 2;
+  const meio = p.y + 1 + Math.floor((p.h - 2) / 2);
+  for (const y of [meio, meio - 1, meio + 1].filter((y) => y > p.y + 1 && y < p.y + p.h - 2)) {
+    let livre = true;
+    for (let x = x0; x <= x1; x++) if (ocupado.has(y * W + x) || rua[y * W + x] !== RUA.MADEIRA) livre = false;
+    if (!livre) continue;
+    const vaos = [p.porta!, x1, x0, Math.floor((x0 + x1) / 2)].filter((x) => x >= x0 && x <= x1 && rua[(y - 1) * W + x] === RUA.MADEIRA && rua[(y + 1) * W + x] === RUA.MADEIRA);
+    const vao = vaos[0];
+    if (vao === undefined) continue;
+    for (let x = x0; x <= x1; x++) if (x !== vao) rua[y * W + x] = RUA.PAREDE;
+    if (tudoAlcanca(rua, W, p)) {
+      p.divisoria = { x: y, de: x0, ate: x1, vao, deitada: true };
+      return;
+    }
+    for (let x = x0; x <= x1; x++) rua[y * W + x] = RUA.MADEIRA;
+  }
+}
+
+/** Da porta, dá para chegar em todo chão de dentro e encostar em todo móvel? */
+function tudoAlcanca(rua: Uint8Array | number[], W: number, p: Predio): boolean {
+  const dentro = (x: number, y: number) => x > p.x && x < p.x + p.w - 1 && y > p.y && y < p.y + p.h;
+  const ini = (p.y + p.h - 1) * W + p.porta!;
+  const visto = new Set([ini]);
+  const fila = [ini];
+  while (fila.length) {
+    const k = fila.pop()!;
+    const x = k % W;
+    const y = (k - x) / W;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      const nk = ny * W + nx;
+      if (!dentro(nx, ny) || visto.has(nk) || rua[nk] !== RUA.MADEIRA) continue;
+      visto.add(nk);
+      fila.push(nk);
+    }
+  }
+  for (let y = p.y + 1; y < p.y + p.h - 1; y++)
+    for (let x = p.x + 1; x < p.x + p.w - 1; x++) {
+      const v = rua[y * W + x];
+      if (v === RUA.MADEIRA && !visto.has(y * W + x)) return false;
+      if (v === RUA.MOVEL && ![[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => visto.has((y + dy!) * W + x + dx!))) return false;
+    }
+  return true;
+}
+
 const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU, ...PALATINO, ...CIRCO, ...VIA_APIA, ...CAMPO_MARTE, ...OBSERVATORIO, ...AQUEDUTO, ...TIBRE].map(abrir);
 
 // ------------------------------------------------------------------ as salas
@@ -184,6 +279,7 @@ export function criarRoma(): Roma {
     ...moveisDeDentro(TODOS),
   ];
   for (const m of moveis) rua[m.y * W + m.x] = RUA.MOVEL;
+  dividirComodos(rua, W, moveis, coisasDeDentro(TODOS));
 
   const enfeites: Enfeite[] = [
     // a praça

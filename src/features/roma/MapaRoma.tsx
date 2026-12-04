@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerE
 import { createPortal } from 'react-dom';
 import { ALTURA, LARGURA, baseDe, ehSala, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
 import Icone from '@/ui/pixel/Icones';
-import { MINI, pintarMinimapa } from './desenhoRoma';
+import { REAL, pintarFoto } from './desenhoRoma';
 
 /**
  * O MAPA DE ROMA (04/12/2026, pedido do Lucas): tocar no minimapa abre a cidade inteira. Dá para
@@ -67,7 +67,7 @@ export function VoceNoMapa() {
   );
 }
 
-const ZOOMS = [1, 1.6, 2.5, 4, 6];
+const ZOOMS = [1, 5];
 
 /** A linha do GPS: pontinhos dourados com a borda escura, do gladiador até a marca. */
 export function LinhaGps({ pontos, caixa, grossura = 3 }: { pontos: { x: number; y: number }[]; caixa: [number, number, number, number]; grossura?: number }) {
@@ -96,8 +96,8 @@ export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
 
 export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null }) {
   const [camada, setCamada] = useState<'rua' | 'baixo'>(() => ondeNaCidade(ro, s)?.andar ?? 'rua');
-  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
-  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
+  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
+  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'baixo'), [ro]);
 
   // onde você está (numa sala: na porta por onde entrou)
   const aqui = ondeNaCidade(ro, s);
@@ -115,10 +115,10 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
     return () => obs.disconnect();
   }, []);
 
-  const [zoom, setZoom] = useState(1.6);
+  const [zoom, setZoom] = useState(1.8);
   const [centro, setCentro] = useState<[number, number]>(() => (aqui ? [aqui.x, aqui.y] : [LARGURA / 2, ALTURA / 2]));
-  // a escala: no zoom 1 a cidade inteira cabe na tela
-  const base = Math.min(tam.w / LARGURA, tam.h / ALTURA);
+  // a escala: no zoom 1 a cidade cobre a tela inteira (sem sobrar faixa vazia dos lados)
+  const base = Math.max(tam.w / LARGURA, tam.h / ALTURA);
   const esc = base * zoom;
   const prender = (c: [number, number], e = esc): [number, number] => {
     const mx = tam.w / e / 2;
@@ -132,8 +132,7 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
   const paraMapa = (px: number, py: number): [number, number] => [cx + (px - tam.w / 2) / esc, cy + (py - tam.h / 2) / esc];
 
   const mudarZoom = (dir: 1 | -1, foco?: [number, number]) => {
-    const k = ZOOMS.findIndex((z) => z >= zoom - 0.01);
-    const novo = ZOOMS[Math.max(0, Math.min(ZOOMS.length - 1, k + dir))]!;
+    const novo = Math.max(ZOOMS[0]!, Math.min(ZOOMS[ZOOMS.length - 1]!, zoom * (dir > 0 ? 1.25 : 0.8)));
     if (foco) {
       // aproxima em volta do ponto tocado
       const [fx, fy] = paraMapa(foco[0], foco[1]);
@@ -221,7 +220,9 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
         onWheel={(ev) => mudarZoom(ev.deltaY < 0 ? 1 : -1, local(ev as unknown as PE))}
       >
         <div className="absolute" style={{ ...paraTela(0, 0), width: LARGURA * esc, height: ALTURA * esc }}>
-          {camada === 'rua' ? <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintarRua} /> : <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintarBaixo} />}
+          {/* no subsolo, a rua aparece apagada embaixo dos túneis (para saber onde fica cada coisa) */}
+          <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarRua} style={camada === 'baixo' ? { filter: 'brightness(0.3) saturate(0.3)' } : undefined} />
+          {camada === 'baixo' && <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarBaixo} />}
           {rota && rota.andar === camada && <LinhaGps pontos={rota.pontos} caixa={[0, 0, LARGURA, ALTURA]} grossura={Math.max(3, Math.min(6, esc * 0.5))} />}
         </div>
         {BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
@@ -257,14 +258,23 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
             {x.nome}
           </button>
         ))}
-        <div className="flex items-center gap-1.5 lg:gap-3">
-          <button type="button" onClick={() => setCamada('rua')} className={`${botao} h-10 px-2.5 lg:h-14 lg:px-4 ${camada === 'rua' ? 'bg-[#c8962a]/35' : 'opacity-70'}`} aria-pressed={camada === 'rua'}>
-            RUA
-          </button>
-          <button type="button" onClick={() => setCamada('baixo')} className={`${botao} h-10 px-2.5 lg:h-14 lg:px-4 ${camada === 'baixo' ? 'bg-[#c8962a]/35' : 'opacity-70'}`} aria-pressed={camada === 'baixo'}>
-            SUBSOLO
-          </button>
-        </div>
+        {/* RUA / SUBSOLO: um interruptor só, com o desenho de cada andar; o lado aceso é onde você está olhando */}
+        <button
+          type="button"
+          onClick={() => setCamada(camada === 'rua' ? 'baixo' : 'rua')}
+          className="relative flex h-10 items-stretch overflow-hidden rounded border-2 border-[#c8962a] bg-[#0c0a10] font-pixel text-[9px] sm:text-[11px] lg:h-14 lg:text-sm"
+          aria-label={camada === 'rua' ? 'Ver o subsolo' : 'Ver a rua'}
+        >
+          <span className={`absolute inset-y-0 w-1/2 bg-[#c8962a] transition-transform duration-200 ${camada === 'rua' ? 'translate-x-0' : 'translate-x-full'}`} aria-hidden />
+          {(['rua', 'baixo'] as const).map((k) => (
+            <span key={k} className={`relative z-[1] flex w-24 items-center justify-center gap-1.5 lg:w-36 ${camada === k ? 'text-[#1a1410]' : 'text-[#f2c14e]/70'}`}>
+              <span className="block w-3.5 lg:w-5">
+                <Icone nome={k === 'rua' ? 'sol' : 'lanterna'} className="w-full" />
+              </span>
+              {k === 'rua' ? 'RUA' : 'SUBSOLO'}
+            </span>
+          ))}
+        </button>
         <div className="flex items-center gap-1.5 lg:gap-3">
           {minhaCamada && (
             <button
@@ -291,14 +301,6 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
               </span>
             </button>
           )}
-          <button type="button" onClick={() => mudarZoom(-1)} disabled={zoom <= ZOOMS[0]! + 0.01} className={`${botao} h-10 w-10 disabled:opacity-35 lg:h-14 lg:w-14`} aria-label="Afastar">
-            <span className="block h-[3px] w-4 bg-[#f2c14e] lg:h-1 lg:w-6" />
-          </button>
-          <button type="button" onClick={() => mudarZoom(1)} disabled={zoom >= ZOOMS[ZOOMS.length - 1]! - 0.01} className={`${botao} h-10 w-10 disabled:opacity-35 lg:h-14 lg:w-14`} aria-label="Aproximar">
-            <span className="block w-4 lg:w-6">
-              <Icone nome="mais" className="w-full" />
-            </span>
-          </button>
         </div>
       </div>
     </div>,
@@ -328,13 +330,13 @@ let cidadeDoCanto: Roma | null = null;
  */
 export function MiniRoma({ ro, onde, proximo }: { ro: () => Roma; onde?: string; proximo?: string | null }) {
   const cidade = (cidadeDoCanto ??= ro());
-  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, cidade, 'rua'), [cidade]);
+  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, cidade, 'rua'), [cidade]);
   const eu = onde ? LUGAR_NA_ROMA[onde] : undefined;
   const ir = proximo && proximo !== onde ? LUGAR_NA_ROMA[proximo] : undefined;
   const pos = (p: { x: number; y: number }): CSSProperties => ({ left: `${(p.x / LARGURA) * 100}%`, top: `${(p.y / ALTURA) * 100}%` });
   return (
     <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${LARGURA} / ${ALTURA}` }}>
-      <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintar} />
+      <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintar} />
       {ir && (
         <span className="absolute block w-[11%]" style={{ ...pos(ir), translate: '-15% -95%' }}>
           <BandeiraMarca />

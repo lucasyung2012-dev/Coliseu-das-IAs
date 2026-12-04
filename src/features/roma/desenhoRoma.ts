@@ -4333,6 +4333,36 @@ export function pintarPredioAberto(c: Ctx, p: Predio) {
       r(c, x + 14, y0 - 6, 6, 5, '#e8dcc0');
     }
   }
+  if (p.divisoria?.deitada) {
+    // a parede deitada: uma faixa de parede baixa de um lado ao outro, aberta na passagem
+    const d = p.divisoria;
+    const yy = (d.x - p.y) * PX + y0;
+    const vx = (d.vao - p.x) * PX;
+    const ini = (d.de - p.x) * PX;
+    const fim = (d.ate - p.x + 1) * PX;
+    for (const [a, b] of [[ini, vx], [vx + PX, fim]] as const) {
+      if (b <= a) continue;
+      r(c, a, yy - 4, b - a, PX - 2, cor);
+      r(c, a, yy - 4, b - a, 2, tom(p.parede, 0.15));
+      r(c, a, yy + PX - 7, b - a, 1, tom(p.parede, -0.35));
+    }
+    r(c, vx + 1, yy + PX - 4, PX - 2, 2, '#5a3418'); // a soleira
+  } else if (p.divisoria) {
+    // a parede de dentro, entre os dois cômodos, com a passagem (e a soleira de madeira no chão)
+    const d = p.divisoria;
+    const dx = (d.x - p.x) * PX;
+    const topo = (d.de - p.y) * PX + y0;
+    const vaoY = (d.vao - p.y) * PX + y0;
+    const fim = (d.ate - p.y + 1) * PX + y0;
+    r(c, dx + 3, topo - 10, PX - 6, vaoY - topo + 10 - 6, cor);
+    r(c, dx + 3, topo - 10, PX - 6, 2, tom(p.parede, 0.15));
+    r(c, dx + 3, vaoY - 8, PX - 6, 2, tom(p.parede, -0.35));
+    if (vaoY + PX < fim) {
+      r(c, dx + 3, vaoY + PX - 4, PX - 6, fim - vaoY - PX + 4, cor);
+      r(c, dx + 3, vaoY + PX - 4, PX - 6, 2, tom(p.parede, 0.15));
+    }
+    r(c, dx + 2, vaoY + PX - 3, PX - 4, 2, '#5a3418'); // a soleira
+  }
   r(c, 0, y0, 4, p.h * PX, cor);
   r(c, w - 4, y0, 4, p.h * PX, cor);
   r(c, 0, y0, 4, 2, tom(p.parede, 0.15));
@@ -6641,4 +6671,95 @@ export function pintarObstaculo(c: Ctx, o: Obstaculo, aberto: boolean) {
       return;
     }
   }
+}
+
+// ------------------------------------------------------------------ o mapa feito da cidade de verdade
+
+/** Quantos pixels cada quadradinho tem no mapa feito da cidade (o jogo usa 16). */
+export const REAL = 8;
+const fotos = new Map<string, HTMLCanvasElement>();
+
+/**
+ * A CIDADE DE VERDADE, EM PEQUENO (04/12/2026, o Lucas: o mapa tem que ser a cidade nova mesmo, cada coisa
+ * no lugar, o rio, e não um esquema). Pinta o chão, os prédios e os enfeites com os mesmos desenhos do
+ * jogo, diminuídos pela metade. Fica guardado: pinta uma vez só por andar.
+ */
+export function fotoDaCidade(ro: Roma, andar: 'rua' | 'baixo'): HTMLCanvasElement {
+  const chave = andar;
+  const pronta = fotos.get(chave);
+  if (pronta) return pronta;
+  const tela = document.createElement('canvas');
+  tela.width = LARGURA * REAL;
+  tela.height = ALTURA * REAL;
+  const c = tela.getContext('2d')!;
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  const aux = document.createElement('canvas');
+  aux.width = PEDACO * PX;
+  aux.height = PEDACO * PX;
+  const a = aux.getContext('2d')!;
+  // o chão, pedaço por pedaço
+  for (let py = 0; py * PEDACO < ALTURA; py++)
+    for (let px = 0; px * PEDACO < LARGURA; px++) {
+      pintarPedaco(a, ro, andar, px, py);
+      c.drawImage(aux, px * PEDACO * REAL, py * PEDACO * REAL, PEDACO * REAL, PEDACO * REAL);
+    }
+  if (andar === 'rua') {
+    // os prédios e os enfeites, de trás para a frente (quem está mais embaixo cobre quem está atrás)
+    const coisas: { base: number; pintar: () => void }[] = [];
+    for (const p of ro.predios) {
+      coisas.push({
+        base: baseDe(p),
+        pintar: () => {
+          const alto = p.h + p.alto;
+          aux.width = p.w * PX;
+          aux.height = alto * PX;
+          pintarPredio(a, p);
+          c.drawImage(aux, p.x * REAL, topoDe(p) * REAL, p.w * REAL, alto * REAL);
+        },
+      });
+    }
+    for (const e of ro.enfeites) {
+      if (e.tipo === 'varal') continue;
+      const cx = caixaDoEnfeite(e);
+      coisas.push({
+        base: e.y + cx.dy + cx.h,
+        pintar: () => {
+          aux.width = cx.w * PX;
+          aux.height = cx.h * PX;
+          pintarEnfeite(a, e);
+          c.drawImage(aux, (e.x + cx.dx) * REAL, (e.y + cx.dy) * REAL, cx.w * REAL, cx.h * REAL);
+        },
+      });
+    }
+    coisas.sort((x, y) => x.base - y.base);
+    for (const q of coisas) {
+      try {
+        q.pintar();
+      } catch {
+        /* um desenho que falhar não apaga o mapa inteiro */
+      }
+    }
+  } else {
+    // no subsolo, a rocha fica vazada: embaixo aparece a rua apagada (para saber onde você está)
+    for (let y = 0; y < ALTURA; y++)
+      for (let x = 0; x < LARGURA; x++) {
+        if (ladrilho(ro, 'baixo', x, y) !== BAIXO.ROCHA) continue;
+        c.clearRect(x * REAL, y * REAL, REAL, REAL);
+        const borda = (dx: number, dy: number) => ladrilho(ro, 'baixo', x + dx, y + dy) !== BAIXO.ROCHA;
+        c.fillStyle = '#1a1410';
+        if (borda(0, -1)) c.fillRect(x * REAL, y * REAL, REAL, 2);
+        if (borda(0, 1)) c.fillRect(x * REAL, y * REAL + REAL - 2, REAL, 2);
+        if (borda(-1, 0)) c.fillRect(x * REAL, y * REAL, 2, REAL);
+        if (borda(1, 0)) c.fillRect(x * REAL + REAL - 2, y * REAL, 2, REAL);
+      }
+  }
+  fotos.set(chave, tela);
+  return tela;
+}
+
+/** Copia a cidade de verdade para um canvas (do tamanho da foto). */
+export function pintarFoto(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
+  c.clearRect(0, 0, LARGURA * REAL, ALTURA * REAL);
+  c.drawImage(fotoDaCidade(ro, andar), 0, 0);
 }

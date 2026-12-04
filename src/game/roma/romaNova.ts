@@ -233,6 +233,9 @@ export interface Predio {
   andavel?: boolean;
   /** A sala própria (prédio grande). */
   sala?: string;
+  /** A parede de dentro que separa dois cômodos: em pé, na coluna x, das linhas de..ate, com a passagem
+   * em vao; deitada, na linha x, das colunas de..ate. */
+  divisoria?: { x: number; de: number; ate: number; vao: number; deitada?: boolean };
   /** Casa em que não dá para entrar: o que se vê ao tentar a porta (cada uma com o seu motivo). */
   fechada?: string;
   /** A lanterna de bronze do lado da porta (acesa de noite). */

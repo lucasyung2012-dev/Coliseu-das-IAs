@@ -2500,3 +2500,35 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
     animation: none;
   }
 }
+
+/* ROMA: a troca de gladiador (gira, poeira, o nome em cima) */
+.roma-troca {
+  animation: roma-troca-entra 0.5s steps(6) both;
+}
+.roma-troca-sai {
+  animation: roma-troca-sai 0.3s steps(4) both;
+}
+@keyframes roma-troca-sai {
+  0% { transform: scaleX(1); opacity: 1; filter: brightness(1); }
+  100% { transform: scaleX(0) translateY(-6%); opacity: 0; filter: brightness(3); }
+}
+@keyframes roma-troca-entra {
+  0%, 50% { transform: scaleX(0); filter: brightness(3); }
+  80% { transform: scaleX(1.12); filter: brightness(1.6); }
+  100% { transform: scaleX(1); filter: brightness(1); }
+}
+.roma-poeira {
+  animation: roma-poeira 0.55s steps(5) both;
+}
+@keyframes roma-poeira {
+  0% { transform: translate(0, 0) scale(1); opacity: 0.95; }
+  100% { transform: translate(var(--px), var(--py)) scale(0.3); opacity: 0; }
+}
+.roma-troca-nome {
+  animation: roma-troca-nome 0.9s steps(6) both;
+}
+@keyframes roma-troca-nome {
+  0% { transform: translate(-50%, 40%); opacity: 0; }
+  25%, 75% { transform: translate(-50%, 0); opacity: 1; }
+  100% { transform: translate(-50%, -40%); opacity: 0; }
+}

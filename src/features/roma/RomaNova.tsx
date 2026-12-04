@@ -21,7 +21,7 @@ import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { rotaGps } from '@/game/roma/gps';
 import { BandeiraMarca, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
-import { MINI, PX, caixaDoEnfeite, caixaDoObstaculo, pintarObstaculo, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
+import { MINI, PX, REAL, pintarFoto, caixaDoEnfeite, caixaDoObstaculo, pintarObstaculo, pintarEnfeite, pintarMiniSala, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
 
 /**
  * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
@@ -229,8 +229,8 @@ const GIRO: Record<Direcao, number> = { cima: 0, dir: 90, baixo: 180, esq: 270 }
 type RotaGps = ReturnType<typeof rotaGps>;
 
 function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null }) {
-  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
-  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
+  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
+  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'baixo'), [ro]);
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarMiniSala(c, sala) : null), [sala]);
   const [w, h] = tamanhoDo(ro, s.andar);
@@ -239,9 +239,9 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
   const JH = (JW * 23) / 34;
   const cx = sala ? (w - JW) / 2 : Math.max(0, Math.min(LARGURA - JW, s.x - JW / 2));
   const cy = sala ? (h - JH) / 2 : Math.max(0, Math.min(ALTURA - JH, s.y - JH / 2));
-  const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void) => (
+  const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void, px = MINI, style?: CSSProperties) => (
     <div className="absolute left-0 top-0" style={{ width: `${(largura / JW) * 100}%`, height: `${(altura / JH) * 100}%`, transform: `translate(${(-cx / largura) * 100}%, ${(-cy / altura) * 100}%)` }}>
-      <Tela largura={largura * MINI} altura={altura * MINI} pintar={pintar} className="inset-0 h-full w-full" />
+      <Tela largura={largura * px} altura={altura * px} pintar={pintar} className="inset-0 h-full w-full" style={style} />
     </div>
   );
   const ponto = (x: number, y: number): CSSProperties => ({ left: `${((x - cx) / JW) * 100}%`, top: `${((y - cy) / JH) * 100}%` });
@@ -271,7 +271,16 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
       className="relative block aspect-[34/23] w-full overflow-hidden rounded-[3px] border-2 border-[#c8962a] bg-[#121826]"
       aria-label="Abrir o mapa de Roma"
     >
-      {sala && pintarSalaMini ? camada(sala.w, sala.h, pintarSalaMini) : s.andar === 'baixo' ? camada(LARGURA, ALTURA, pintarBaixo) : camada(LARGURA, ALTURA, pintarRua)}
+      {sala && pintarSalaMini ? (
+        camada(sala.w, sala.h, pintarSalaMini)
+      ) : s.andar === 'baixo' ? (
+        <>
+          {camada(LARGURA, ALTURA, pintarRua, REAL, { filter: 'brightness(0.3) saturate(0.3)' })}
+          {camada(LARGURA, ALTURA, pintarBaixo, REAL)}
+        </>
+      ) : (
+        camada(LARGURA, ALTURA, pintarRua, REAL)
+      )}
       {rota && !sala && rota.andar === camadaAqui && <LinhaGps pontos={rota.pontos} caixa={[cx, cy, JW, JH]} grossura={2.5} />}
       {ro.pessoas
         .filter((p) => p.andar === s.andar)
@@ -420,6 +429,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       tocar('esquiva');
     }
   };
+  // A TROCA DE GLADIADOR (04/12/2026, o Lucas: "uma animaçãozinha rápida"): o que sai gira e some numa
+  // nuvem de poeira, o que entra gira de volta, e o nome dele aparece em cima
+  const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
+  useEffect(() => {
+    if (!troca) return;
+    const id = window.setTimeout(() => setTroca(null), 900);
+    return () => window.clearTimeout(id);
+  }, [troca]);
   const [mapaAberto, setMapaAberto] = useState(false);
   const mapaRef = useRef(mapaAberto);
   mapaRef.current = mapaAberto;
@@ -592,6 +609,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const novo = trocarHeroi(estado.current, herois[(agora + 1) % herois.length]);
     estado.current = novo;
     setS(novo);
+    setTroca((t) => ({ n: (t?.n ?? 0) + 1, de: heroiDe({ ...novo, quem: herois[agora] }) }));
+    tocar('esquiva');
     guardarCaminhos(heroiDe(novo), novo.abertos ?? []);
   };
   const interagirRef = useRef(interagir);
@@ -769,9 +788,31 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               s.y,
               s.andar === 'telhado' ? 3500 + Math.floor(s.y * 10) : 10 + Math.floor(s.y * 10),
               <div style={{ transform: `translateY(-${(alturaDoPulo(s) / (1.15 * escalaDe(heroiDe(s)) * 1.1)) * 100}%)` }}>
-                <div className={(s.pulo ?? 0) > 0 ? '' : s.bateu ? 'roma-bate' : s.andando ? 'andar' : 'respirar'} style={s.correndo ? { animationDuration: '0.24s' } : undefined}>
-                  <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
+                <div key={troca?.n ?? 0} className={troca ? 'roma-troca' : ''}>
+                  <div className={(s.pulo ?? 0) > 0 ? '' : s.bateu ? 'roma-bate' : s.andando ? 'andar' : 'respirar'} style={s.correndo ? { animationDuration: '0.24s' } : undefined}>
+                    <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
+                  </div>
                 </div>
+                {troca && (
+                  <>
+                    {/* o que saiu: gira e some */}
+                    <div key={`sai-${troca.n}`} className="roma-troca-sai pointer-events-none absolute inset-0">
+                      <GladiadorVestido quem={troca.de} espelhar={s.dir === 'esq'} />
+                    </div>
+                    {/* a nuvem de poeira em volta dos pés */}
+                    {Array.from({ length: 10 }, (_, k) => (
+                      <span
+                        key={`p-${troca.n}-${k}`}
+                        className="roma-poeira pointer-events-none absolute block aspect-square w-[14%] bg-[#efe6cf]"
+                        style={{ left: '43%', bottom: '4%', ['--px' as string]: `${Math.cos((k / 10) * Math.PI * 2) * 160}%`, ['--py' as string]: `${Math.sin((k / 10) * Math.PI * 2) * 60 - 40}%` }}
+                      />
+                    ))}
+                    {/* o nome de quem entrou */}
+                    <span key={`n-${troca.n}`} className="roma-troca-nome pointer-events-none absolute -top-[22%] left-1/2 whitespace-nowrap border-2 border-[#1a1410] bg-[#f2c14e] px-1 font-pixel text-[8px] leading-3 text-[#1a1410] sm:text-[10px]">
+                      {NOME_DO_HEROI[heroiDe(s)]}
+                    </span>
+                  </>
+                )}
               </div>,
             )}
             {/* Atrás de um prédio ou de uma árvore: o contorno dourado do gladiador, para não se perder */}
