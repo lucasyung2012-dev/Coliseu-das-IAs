@@ -2485,3 +2485,18 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
     transform: translateY(2%);
   }
 }
+
+/* ROMA: os pontinhos do GPS andam na direção da marca */
+.gps-anda {
+  animation: gps-anda 0.9s linear infinite;
+}
+@keyframes gps-anda {
+  to {
+    stroke-dashoffset: -14;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gps-anda {
+    animation: none;
+  }
+}

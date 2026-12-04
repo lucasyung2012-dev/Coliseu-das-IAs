@@ -19,7 +19,8 @@ import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import Sprite from '@/ui/pixel/Sprite';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
-import { BandeiraMarca, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
+import { rotaGps } from '@/game/roma/gps';
+import { BandeiraMarca, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
 import { MINI, PX, caixaDoEnfeite, caixaDoObstaculo, pintarObstaculo, pintarEnfeite, pintarMiniSala, pintarMinimapa, pintarPedaco, pintarPredio, pintarPredioAberto, pintarSala, pintarSubida } from './desenhoRoma';
 
 /**
@@ -225,7 +226,9 @@ function Sombras({ ro, luz, visivel }: { ro: Roma; luz: LuzDoDia; visivel: (x0: 
  * como uma seta que aponta para onde ele está olhando. As pessoas são pontinhos.
  */
 const GIRO: Record<Direcao, number> = { cima: 0, dir: 90, baixo: 180, esq: 270 };
-function Minimapa({ ro, s, marca, onAbrir }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void }) {
+type RotaGps = ReturnType<typeof rotaGps>;
+
+function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null }) {
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
@@ -269,6 +272,7 @@ function Minimapa({ ro, s, marca, onAbrir }: { ro: Roma; s: EstadoRoma; marca: M
       aria-label="Abrir o mapa de Roma"
     >
       {sala && pintarSalaMini ? camada(sala.w, sala.h, pintarSalaMini) : s.andar === 'baixo' ? camada(LARGURA, ALTURA, pintarBaixo) : camada(LARGURA, ALTURA, pintarRua)}
+      {rota && !sala && rota.andar === camadaAqui && <LinhaGps pontos={rota.pontos} caixa={[cx, cy, JW, JH]} grossura={2.5} />}
       {ro.pessoas
         .filter((p) => p.andar === s.andar)
         .map((p) => {
@@ -519,11 +523,27 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     }
   }, [cena]);
 
-  // chegou na marca: ela some sozinha
+  // O GPS: o caminho até a marca, refeito a cada quadradinho andado (ou caminho aberto)
+  const qx = Math.floor(s.x);
+  const qy = Math.floor(s.y);
+  const rota = useMemo(() => {
+    if (!marca) return null;
+    const de = ondeNaCidade(ro, s);
+    return de ? rotaGps(ro, s, de, marca) : null;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ro, marca, qx, qy, s.andar, s.abertos]);
+
+  // chegou na marca (ou na porta do prédio marcado): ela some sozinha
   useEffect(() => {
     if (!marca) return;
     const aqui = ondeNaCidade(ro, s);
-    if (aqui && aqui.andar === marca.andar && !s.andar.startsWith('sala:') && Math.hypot(aqui.x - marca.x - 0.5, aqui.y - marca.y - 0.8) < 1.6) marcar(null);
+    if (!aqui || aqui.andar !== marca.andar || s.andar.startsWith('sala:')) return;
+    const fim = rota && !rota.troca ? rota.pontos[rota.pontos.length - 1] : undefined;
+    const perto = Math.hypot(aqui.x - marca.x - 0.5, aqui.y - marca.y - 0.8) < 1.6 || (fim && Math.hypot(aqui.x - fim.x, aqui.y - 0.3 - fim.y) < 1.2);
+    if (perto) {
+      tocar('fanfarra');
+      marcar(null);
+    }
   });
 
   const interagir = () => {
@@ -854,11 +874,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
-            <Minimapa ro={ro} s={s} marca={marca} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
+            <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
 
-          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} />}
+          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
           {escolhendo && (

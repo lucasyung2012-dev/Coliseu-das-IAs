@@ -69,6 +69,18 @@ export function VoceNoMapa() {
 
 const ZOOMS = [1, 1.6, 2.5, 4, 6];
 
+/** A linha do GPS: pontinhos dourados com a borda escura, do gladiador até a marca. */
+export function LinhaGps({ pontos, caixa, grossura = 3 }: { pontos: { x: number; y: number }[]; caixa: [number, number, number, number]; grossura?: number }) {
+  if (pontos.length < 2) return null;
+  const d = pontos.map((p) => `${p.x},${p.y}`).join(' ');
+  return (
+    <svg viewBox={caixa.join(' ')} preserveAspectRatio="none" className="pointer-events-none absolute inset-0 block h-full w-full" aria-hidden>
+      <polyline points={d} fill="none" stroke="#1a1410" strokeWidth={grossura + 2} strokeLinecap="round" strokeLinejoin="round" vectorEffect="non-scaling-stroke" />
+      <polyline points={d} fill="none" stroke="#f2c14e" strokeWidth={grossura} strokeDasharray={`${grossura * 1.6} ${grossura * 1.2}`} strokeLinecap="butt" strokeLinejoin="round" vectorEffect="non-scaling-stroke" className="gps-anda" />
+    </svg>
+  );
+}
+
 /** Onde você está na cidade (numa sala: na porta do prédio ou na passagem por onde entrou). */
 export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
   if (!ehSala(s.andar)) return { x: s.x, y: s.y, andar: s.andar === 'baixo' ? 'baixo' : 'rua' };
@@ -82,7 +94,7 @@ export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
   return null;
 }
 
-export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[] }) {
+export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null }) {
   const [camada, setCamada] = useState<'rua' | 'baixo'>(() => ondeNaCidade(ro, s)?.andar ?? 'rua');
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
@@ -210,6 +222,7 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras }: { ro: Rom
       >
         <div className="absolute" style={{ ...paraTela(0, 0), width: LARGURA * esc, height: ALTURA * esc }}>
           {camada === 'rua' ? <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintarRua} /> : <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintarBaixo} />}
+          {rota && rota.andar === camada && <LinhaGps pontos={rota.pontos} caixa={[0, 0, LARGURA, ALTURA]} grossura={Math.max(3, Math.min(6, esc * 0.5))} />}
         </div>
         {BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
           <span
