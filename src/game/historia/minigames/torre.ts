@@ -36,7 +36,7 @@ export const DESLIZE = 0.3;
 /** Um nível desaba quando o peso de cima passa disto (1 = a beirada; a madeira aguenta um pouco além). */
 export const LIMITE = 1.1;
 /** Depois de um caixote bom, o Octavius sobe nele e se abaixa para pegar o próximo: só depois dá para soltar de novo. */
-export const SUBIR = 1.6;
+export const SUBIR = 1.9;
 export const AVISO_RONDA = 1.8; // a sombra do guarda por baixo da porta, antes da luz
 export const LUZ_RONDA = 2.4;
 /** Os primeiros caixotes (para aprender); depois é sorteado. */
