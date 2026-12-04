@@ -554,7 +554,7 @@ export function EscudoTribuna({ lugar, antes, depois, onFim }: { lugar: Lugar; a
             {j.voando.map((v) => {
               const p = Math.min(1, (j.t - v.t0) / TIPOS[v.tipo].dur);
               const pos = posicao(v.tipo, v.quem, v.nivel, p);
-              const gira = v.tipo === 'flecha' ? 180 : v.tipo === 'barril' ? -p * 900 : Math.round(p * 8) * 90;
+              const gira = v.tipo === 'flecha' ? 180 : v.tipo === 'barril' ? -Math.round(p * 10) * 90 : Math.round(p * 8) * 90;
               return (
                 <span
                   key={v.id}

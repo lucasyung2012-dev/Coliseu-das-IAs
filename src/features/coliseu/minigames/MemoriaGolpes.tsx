@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Lugar } from '@/game/historia/roteiro';
-import { FINTAS, MODOS, VIDAS, mostrando, novoJogo, passo, relogio, resposta, type Golpe, type Jogo } from '@/game/historia/minigames/memoria';
+import { FINTAS, MODOS, VIDAS, intervalo, mostrando, novoJogo, passo, relogio, resposta, type Golpe, type Jogo } from '@/game/historia/minigames/memoria';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar, type SomHistoria } from '@/ui/somHistoria';
@@ -242,6 +242,8 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
   const reverso = MODOS[j.rodada] === 'reverso';
   const lance = mostrando(j);
   const brutus = lance?.g ?? null;
+  // cada golpe novo do Brutus pisca (até dois iguais seguidos ficam claros)
+  const desdeLance = j.etapa === 'mostra' && j.mostrado > 0 ? j.t - (j.etapaT + (j.mostrado - 1) * intervalo(j.rodada)) : 9;
   // as casinhas não contam quantos golpes valem: na vez do Brutus, uma por golpe mostrado (fintas
   // também); na sua, as que você já acertou e a próxima
   const casas: { g: Golpe | null; feito: boolean }[] =
@@ -388,6 +390,13 @@ export function MemoriaGolpes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                   repouso={-125}
                   corpo={<SpriteG grade={BRUTUS} paleta={PALETA_BRUTUS} x={56} y={20} />}
                 />
+                {lance && desdeLance < 0.12 && (
+                  <g aria-hidden>
+                    {[[52, 18], [74, 16], [50, 30], [76, 28], [63, 13]].map(([x, y]) => (
+                      <rect key={`${x}-${y}`} x={x} y={y} width="2" height="2" fill="#fff6c8" />
+                    ))}
+                  </g>
+                )}
                 {/* só na primeira rodada: a placa com a seta em cima do Brutus, para ensinar as cores */}
                 {brutus && j.rodada === 0 && (
                   <g>

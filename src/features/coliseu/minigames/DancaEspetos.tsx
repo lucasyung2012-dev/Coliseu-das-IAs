@@ -490,9 +490,9 @@ export function DancaEspetos({ lugar, heroi, antes, depois, onFim }: { lugar: Lu
                       pedir(d);
                     }}
                     onContextMenu={(ev) => ev.preventDefault()}
-                    className="controle-toque flex h-12 w-12 select-none items-center justify-center rounded-lg border-2 border-[#f2c14e] bg-black/55 active:bg-[#c8962a]/40 sm:h-14 sm:w-14"
+                    className="controle-toque flex h-12 w-12 select-none items-center justify-center rounded-lg border-2 border-[#f2c14e] bg-black/55 active:bg-[#c8962a]/40 sm:h-14 sm:w-14 lg:h-20 lg:w-20"
                   >
-                    <Icone nome={d} className="w-6" />
+                    <Icone nome={d} className="w-6 lg:w-9" />
                   </button>
                 ) : (
                   <span key={`${r}${c}`} />
