@@ -47,7 +47,7 @@ function linhaGrade(x0: number, y0: number, x1: number, y1: number): [number, nu
 /** O cartão do Helios: a constelação em pé (ou girando, no começo, para ensinar), toda em pixel. */
 function Cartao({ c, achadas, giro = 0, avesso = false, riscado = false }: { c: (typeof CONSTELACOES)[number]; achadas: number[]; giro?: number; avesso?: boolean; riscado?: boolean }) {
   const G = 26;
-  const p = colocar(c.pontos, giro, giro ? 15 : 19, [G / 2, G / 2], avesso);
+  const p = colocar(c.pontos, giro, giro ? 16 : 22, [G / 2, G / 2], avesso);
   return (
     <svg viewBox={`0 0 ${G} ${G}`} className="block h-full w-full" shapeRendering="crispEdges" aria-hidden>
       {c.linhas.flatMap(([a, b]) => linhaGrade(p[a]![0], p[a]![1], p[b]![0], p[b]![1]).map(([x, y]) => <rect key={`${a}-${b}-${x}-${y}`} x={x} y={y} width={1} height={1} fill="#8a6a3a" />))}

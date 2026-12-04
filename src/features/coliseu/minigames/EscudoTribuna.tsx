@@ -119,9 +119,17 @@ function DicaDegrau({ tipo }: { tipo: Tipo }) {
           </g>
         ))}
         {/* o Cassius com o escudo na tábua certa */}
-        <rect x={11} y={ty - 6} width={5} height={6} fill="#d8dce4" />
-        <rect x={12} y={ty - 8} width={3} height={2} fill="#ff8a4a" />
-        <rect x={16} y={ty - 6} width={3} height={5} fill="#e87a3a" />
+        <rect x={12} y={ty - 10} width={3} height={1} fill="#ff8a4a" />
+        <rect x={11} y={ty - 9} width={5} height={2} fill="#c8ccd8" />
+        <rect x={11} y={ty - 7} width={5} height={2} fill="#e0b088" />
+        <rect x={12} y={ty - 7} width={1} height={1} fill="#140c22" />
+        <rect x={14} y={ty - 7} width={1} height={1} fill="#140c22" />
+        <rect x={11} y={ty - 5} width={5} height={3} fill="#c83a2a" />
+        <rect x={11} y={ty - 3} width={5} height={1} fill="#6a4a2a" />
+        <rect x={11} y={ty - 2} width={2} height={2} fill="#8a8a98" />
+        <rect x={14} y={ty - 2} width={2} height={2} fill="#8a8a98" />
+        <rect x={16} y={ty - 7} width={3} height={6} fill="#e87a3a" />
+        <rect x={17} y={ty - 5} width={1} height={2} fill="#ffd07a" />
         {/* o alvo que enche primeiro (quase cheio) */}
         <rect x={29} y={ty - 8} width={10} height={10} fill="#e0282c" />
         <rect x={30} y={ty - 7} width={8} height={8} fill="#1e1610" />
