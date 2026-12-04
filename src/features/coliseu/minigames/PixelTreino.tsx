@@ -161,7 +161,7 @@ export function BrilhoPx({ cor = '#ffe08a', className, style }: { cor?: string; 
  * O instante da vitória: um letreiro grande em pixel com brilhos, por `ms`, e então `onFim` (as falas).
  * Fica por cima da cena (que continua à vista, parada).
  */
-export function VitoriaTreino({ titulo, onFim, ms = 1500, cor = '#ffe08a', children }: { titulo: string; onFim: () => void; ms?: number; cor?: string; children?: ReactNode }) {
+export function VitoriaTreino({ titulo, onFim, ms = 1500, cor = '#ffe08a', alto = false, children }: { titulo: string; onFim: () => void; ms?: number; cor?: string; alto?: boolean; children?: ReactNode }) {
   const fim = useRef(onFim);
   fim.current = onFim;
   useEffect(() => {
@@ -169,7 +169,7 @@ export function VitoriaTreino({ titulo, onFim, ms = 1500, cor = '#ffe08a', child
     return () => window.clearTimeout(id);
   }, [ms]);
   return (
-    <div className="pointer-events-none absolute inset-0 z-[40] flex flex-col items-center justify-center gap-2" style={{ background: 'rgba(8,6,12,0.35)' }}>
+    <div className={`pointer-events-none absolute inset-0 z-[40] flex flex-col items-center gap-2 ${alto ? 'justify-start pt-[12%]' : 'justify-center'}`} style={{ background: 'rgba(8,6,12,0.35)' }}>
       {[
         [18, 22, 0],
         [80, 18, 1],

@@ -394,7 +394,7 @@ function Rua({ j, folga, topo, m }: { j: Jogo; folga: string; topo: number; m: n
       )}
       {/* a carroça lá na frente, fora da vista: uma setinha embaixo da faixa do título */}
       {tela(j.carrocaY) < topo + 14 && (
-        <span className="absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 bg-black/70 p-1" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%` }} aria-label="A carroça está lá na frente">
+        <span className="pointer-events-none absolute w-[6%] max-w-[2.4rem] -translate-x-1/2 bg-black/45 p-1" style={{ left: `${X_FAIXA[faixaCarroca]}%`, top: `${topo + 2}%` }} aria-label="A carroça está lá na frente">
           <Icone nome="cima" className="piscar w-full" />
         </span>
       )}
@@ -536,7 +536,7 @@ function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; 
               <Folego folego={j.folego} forca={forca} />
             </div>
           </div>
-          {aguentou && <span className="pointer-events-none absolute -top-[4%] left-1/2 -translate-x-1/2 font-pixel text-[10px] text-[#4ad46a]">FIRME!</span>}
+          {aguentou && <span className="pointer-events-none absolute -top-[4%] left-1/2 -translate-x-1/2 font-pixel text-[10px] text-[#4ad46a] lg:text-base">FIRME!</span>}
           <div style={{ transform: `rotate(${inclina}deg)`, transformOrigin: '50% 100%' }}>
             <Retrato quem="cassius" espelhar />
           </div>
@@ -826,7 +826,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
             {pegou && etapa === 'jogo' && <span className="pointer-events-none absolute left-1/2 top-[max(16%,3.6rem)] z-[8] -translate-x-1/2 bg-black/75 px-3 py-1 font-pixel text-sm text-[#f2c14e]">PEGOU!</span>}
             {arrastado && etapa === 'jogo' && <span className="pointer-events-none absolute inset-0 z-[7] block bg-[#ff2a1a]/15" aria-hidden />}
             {etapa === 'parou' && (
-              <VitoriaTreino titulo="PAROU!" onFim={onFim} ms={2000} cor="#4ad46a" />
+              <VitoriaTreino titulo="PAROU!" onFim={onFim} ms={2000} cor="#4ad46a" alto />
             )}
             {etapa === 'perdeu' && (
               <DerrotaTreino

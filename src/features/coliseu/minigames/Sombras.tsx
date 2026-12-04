@@ -855,7 +855,7 @@ export function Sombras({
             )}
           </div>
         )}
-        {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
+        {etapa === 'fim' && <Falas falas={jogo.vistos > 0 && depois[0]?.texto.includes('nem viram') ? [{ ...depois[0], texto: 'Passei. Por pouco: quase me pegaram.' }, ...depois.slice(1)] : depois} onFim={onFim} />}
       </Palco>
 
       {etapa === 'jogo' && (

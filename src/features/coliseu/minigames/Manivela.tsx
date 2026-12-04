@@ -606,9 +606,9 @@ export function Manivela({
                     <Icone nome="respingo" className="w-full" />
                   </span>
                 )}
-                {vem > 0 && <LuzLanterna forca={vem} de={indo !== null ? 100 : paradaGuarda + (1 - vem) * 36} />}
+                {vem > 0 && etapa !== 'venceu' && <LuzLanterna forca={vem} de={indo !== null ? 100 : paradaGuarda + (1 - vem) * 36} />}
                 {/* o guarda: vem andando pelo cais (dá para ver chegando), para, e vai embora */}
-                {(vem > 0 || indo !== null) && (
+                {(vem > 0 || indo !== null) && etapa !== 'venceu' && (
                   <div className="absolute bottom-[41%] w-[10%]" style={{ left: `${indo !== null ? paradaGuarda + indo * 36 : paradaGuarda + (1 - vem) * 36}%` }}>
                     <div className={vigia ? 'respirar' : 'andar'}>
                       <Retrato quem="guarda" espelhar={indo === null} />
