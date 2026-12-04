@@ -2466,3 +2466,8 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 
 /* Nos minigames o minimapa sai (ele cobria peças do jogo); o mapa continua no MENU. */
 .em-desafio .hud-minimapa { display: none; }
+
+/* Mapa do Céu: o cartão certo vira e mostra o avesso (o espelho), em degraus. */
+.virar-espelho { animation: virar-espelho 2.4s steps(1) both; }
+@keyframes virar-espelho { 0% { transform: scaleX(-1); } 30% { transform: scaleX(-0.5); } 38% { transform: scaleX(0.15); } 46% { transform: scaleX(0.5); } 54%, 100% { transform: scaleX(1); } }
+@media (prefers-reduced-motion: reduce) { .virar-espelho { animation: none; } }

@@ -54,11 +54,11 @@ function Cartao({ c, achadas, giro = 0, avesso = false, riscado = false }: { c: 
       {p.map(([x, y], k) => (
         <rect key={`p${k}`} x={Math.round(x) - 1} y={Math.round(y) - 1} width={2} height={2} fill={achadas.includes(k) ? '#c8901a' : '#2a1a0a'} />
       ))}
-      {/* riscado: um X grosso de pixels vermelhos por cima (o desenho do avesso não vale) */}
+      {/* riscado: um X pequeno de pixels vermelhos no canto (o desenho do avesso não vale), sem tapar o desenho */}
       {riscado &&
-        Array.from({ length: G - 2 }, (_, i) => i + 1).flatMap((i) => [
-          <rect key={`xa${i}`} x={i - 0.5} y={i - 0.5} width={2.5} height={2.5} fill="#c82a2a" />,
-          <rect key={`xb${i}`} x={G - i - 2} y={i - 0.5} width={2.5} height={2.5} fill="#c82a2a" />,
+        [0, 1, 2, 3, 4].flatMap((i) => [
+          <rect key={`xa${i}`} x={G - 7 + i} y={1 + i} width={2} height={2} fill="#c82a2a" />,
+          <rect key={`xb${i}`} x={G - 3 - i} y={1 + i} width={2} height={2} fill="#c82a2a" />,
         ])}
     </svg>
   );
@@ -246,6 +246,8 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
   const giroCartao = ensinando ? Math.round((fase < 0.25 ? 0 : fase < 0.5 ? (fase - 0.25) * 4 : fase < 0.75 ? 1 : 1 - (fase - 0.75) * 4) * 4) / 4 : 0;
   const venceu = etapa === 'venceu';
   const avisoEspelho = etapa === 'jogo' && j.rodada === PRIMEIRO_ESPELHO && j.completouEm === null && j.t - j.inicio < AVISO_ESPELHO;
+  // nas rodadas com espelho, o cartão do avesso fica ao lado a rodada inteira (do mesmo tamanho, com um X no canto)
+  const mostraEspelho = (etapa === 'jogo' || etapa === 'perdeu') && ceu.espelho > 0;
 
   const tocarEstrela = (alvo: { v: number } | { f: number; espelho?: boolean }) => {
     if (etapa !== 'jogo' || completa) return;
@@ -398,19 +400,23 @@ export function MapaCeu({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                 height: 'clamp(30%, 150px, 40%)',
               }}
             >
-              <div className="h-[80%]" style={{ aspectRatio: '3 / 4' }}>
-                <Retrato quem="helios" />
-              </div>
+              {!mostraEspelho && (
+                <div className="h-[80%]" style={{ aspectRatio: '3 / 4' }}>
+                  <Retrato quem="helios" />
+                </div>
+              )}
               {/* o cartão: a constelação em pé */}
-              <div className={`relative mb-[2%] aspect-square h-[92%] rounded-sm border-2 bg-[#e8d6a8] p-[3%] shadow-[2px_2px_0_#000] ${ensinando ? 'border-[#ffd04a]' : 'border-[#6a4a24]'}`}>
+              <div className={`relative mb-[2%] aspect-square rounded-sm border-2 bg-[#e8d6a8] p-[3%] shadow-[2px_2px_0_#000] ${mostraEspelho ? 'h-[82%]' : 'h-[92%]'} ${ensinando ? 'border-[#ffd04a]' : 'border-[#6a4a24]'}`}>
                 <Cartao c={C} achadas={j.achadas} giro={giroCartao * ceu.giro} />
-                {/* na primeira com espelho: ao lado do cartão, o mesmo desenho do avesso, riscado (esse não vale) */}
-                {avisoEspelho && (
-                  <div className="surgir absolute bottom-[4%] left-[calc(100%+6px)] aspect-square h-[62%] rounded-sm border-2 border-[#a83030] bg-[#d8c69a] p-[3%] shadow-[2px_2px_0_#000]" aria-hidden>
+              </div>
+              {/* com espelho: o mesmo desenho do avesso, do mesmo tamanho (esse não vale). Na primeira vez ele nasce virando do cartão certo. */}
+              {mostraEspelho && (
+                <div className="relative mb-[2%] aspect-square h-[82%] rounded-sm border-2 border-[#a83030] bg-[#d8c69a] p-[3%] shadow-[2px_2px_0_#000]" aria-hidden>
+                  <div className={`h-full w-full ${avisoEspelho ? 'virar-espelho' : ''}`}>
                     <Cartao c={C} achadas={[]} avesso riscado />
                   </div>
-                )}
-              </div>
+                </div>
+              )}
             </div>
             <div
               className="pointer-events-none absolute"
