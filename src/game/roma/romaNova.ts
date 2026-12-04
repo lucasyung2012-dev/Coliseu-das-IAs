@@ -82,6 +82,12 @@ export const RUA = {
   TUFO: 43, // a rua do aqueduto: tufo cinza com musgo, e a canaleta de água correndo do lado
   DEGRAU_TUFO: 44, // os degraus de tufo musguento que sobem do beco da Subura
   BREJO: 45, // o chão encharcado embaixo dos arcos: barro escuro, poças e capim
+  // a Ilha do Tibre (Lote 11)
+  RIO: 46, // o Tibre: água barrenta e rápida (ninguém nada nele)
+  CAIS: 47, // o cais do porto: lajes grandes de travertino com argolas de ferro na beira do rio
+  PONTE: 48, // as pontes de pedra, com a mureta dos lados
+  ILHA: 49, // o chão da ilha: tábuas de pedra compridas, como o convés de um navio
+  TRASTEVERE: 50, // o outro lado do rio: terra batida com paralelepípedos soltos
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -91,7 +97,7 @@ export const BAIXO = { ROCHA: 0, TUNEL: 1, CANAL: 2 } as const;
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
-  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA]),
+  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO]),
   telhado: new Set([CIMA.VAZIO]),
   baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
@@ -190,7 +196,15 @@ export type JeitoPredio =
   | 'oficina-canos' // o fazedor de canos de chumbo
   | 'casa-aquario' // a casa do aquário (o fiscal da água)
   | 'moinho' // o moinho da roda d'água
-  | 'castelo-agua'; // o Castelo da Água: o tanque que divide a água em três
+  | 'castelo-agua' // o Castelo da Água: o tanque que divide a água em três
+  // a Ilha do Tibre (Lote 11)
+  | 'templo-portuno' // o templo de Portuno, o deus dos portos
+  | 'casa-barqueiro' // a casa do barqueiro
+  | 'mercado-boi' // o mercado dos bois
+  | 'templo-esculapio' // o templo de Esculápio, na ilha (os doentes dormem lá)
+  | 'casa-curas' // a casa das curas
+  | 'taberna-trastevere' // a taberna do Trastevere
+  | 'casa-pescador'; // a casa do pescador
 
 export interface Predio {
   id: string;
@@ -284,7 +298,16 @@ export interface Enfeite {
     | 'junco' // uma moita de junco no brejo
     | 'canos-empilhados' // canos de chumbo empilhados na frente da oficina
     | 'carrinho-farinha' // o carrinho de mão com sacos de farinha
-    | 'cipo-agua'; // o marco de pedra da água, com o número do trecho
+    | 'cipo-agua' // o marco de pedra da água, com o número do trecho
+    // a Ilha do Tibre
+    | 'proa-ilha' // a proa de pedra na ponta da ilha, com a cobra no bastão
+    | 'estatua-cobra' // a estátua da cobra de Esculápio
+    | 'boi-bronze' // o boi de bronze do cais
+    | 'cabeco' // o cabeço de pedra onde se amarra o barco
+    | 'rede-secando' // a rede de pesca secando num cavalete
+    | 'anforas-cais' // ânforas empilhadas no cais
+    | 'barco-rio' // um barco no rio
+    | 'poco'; // o poço do Trastevere
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -369,7 +392,15 @@ export type TipoMovel =
   | 'forno-chumbo' | 'canos-parede' | 'bancada-canos'
   | 'mapa-canos' | 'cama-aquario' | 'jarras-amostra'
   | 'mo-pedra' | 'sacos-moinho' | 'peneira-grande'
-  | 'tanque-divisor' | 'roda-comporta' | 'canos-saida';
+  | 'tanque-divisor' | 'roda-comporta' | 'canos-saida'
+  // a Ilha do Tibre (Lote 11)
+  | 'ancora-votiva' | 'altar-portuno' | 'chave-portuno'
+  | 'remos-parede' | 'rede-cama' | 'mesa-barqueiro'
+  | 'cercado-boi' | 'feno-mercado' | 'balanca-grande'
+  | 'cobra-bastao' | 'oferenda-barro' | 'leito-cura'
+  | 'ervas-secas' | 'cama-doente' | 'pilao-ervas'
+  | 'tonel-trastevere' | 'balcao-trastevere' | 'mesa-jogo-dados'
+  | 'cesto-peixe' | 'anzois' | 'barco-quebrado';
 
 export interface PessoaRoma {
   id: string;

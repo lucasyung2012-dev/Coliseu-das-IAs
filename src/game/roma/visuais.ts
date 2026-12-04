@@ -102,4 +102,13 @@ export const VISUAIS: Record<string, Visual> = {
   servia: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'remendada', carrega: 'jarro', pele: '#8a5030', corCabelo: '#3a2a20', corRoupa: '#7a6a5a', corDetalhe: '#4a7a8a', corCoisa: '#a85a3a' },
   nevio: { corpo: 'crianca', cabelo: 'cacheado', rosto: 'sardas', roupa: 'tunica', carrega: 'balde', pele: '#f0c8a0', corCabelo: '#a85a1a', corRoupa: '#5a8a4a', corDetalhe: '#3a5a2a', corCoisa: '#8a6a40' },
   mamerco: { corpo: 'homem', cabelo: 'elmo', rosto: 'rugas', roupa: 'manto', carrega: 'lanca', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a5a6a', corDetalhe: '#b8b8c0', corCoisa: '#6a4a2a' },
+  // ---------------- a Ilha do Tibre
+  glauco: { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'tunica-curta', carrega: 'ancora', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a5a7a', corDetalhe: '#d8ccb4', corCoisa: '#5a5a62' },
+  bovio: { corpo: 'gordo', cabelo: 'chapeu', rosto: 'bigode', roupa: 'remendada', carrega: 'cajado', pele: '#c88a5a', corCabelo: '#4a2a14', corRoupa: '#7a4a2a', corDetalhe: '#d8c47a', corCoisa: '#8a6440' },
+  cocles: { corpo: 'magro', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'escudo', pele: '#e0a878', corCabelo: '#6a3a1a', corRoupa: '#6a6a4a', corDetalhe: '#c8b070', corCoisa: '#3a5a7a' },
+  eutiquio: { corpo: 'velho', cabelo: 'coroa-flores', rosto: 'barba-branca', roupa: 'toga', carrega: 'cajado', pele: '#d8a070', corCabelo: '#e8e8e0', corRoupa: '#f2ece0', corDetalhe: '#4a7a5a', corCoisa: '#6a9a5a' },
+  higia: { corpo: 'mulher', cabelo: 'trancas', rosto: 'liso', roupa: 'avental', carrega: 'ervas', pele: '#8a5030', corCabelo: '#1a1410', corRoupa: '#6a8a4a', corDetalhe: '#e8e0c8', corCoisa: '#5a8a3a' },
+  porcia: { corpo: 'gordo', cabelo: 'coque', rosto: 'sardas', roupa: 'vestido', carrega: 'jarro', pele: '#f0c8a0', corCabelo: '#a85a2a', corRoupa: '#9a4a2a', corDetalhe: '#e4c89a', corCoisa: '#8a3a2a' },
+  doriao: { corpo: 'velho', cabelo: 'gorro', rosto: 'rugas', roupa: 'tunica-curta', carrega: 'rede', pele: '#a86a40', corCabelo: '#a8a8a0', corRoupa: '#5a6a5a', corDetalhe: '#8a7a5a', corCoisa: '#b8a878' },
+  tiberia: { corpo: 'crianca', cabelo: 'comprido', rosto: 'liso', roupa: 'tunica', carrega: 'pedra', pele: '#d8a070', corCabelo: '#5a3414', corRoupa: '#c8a040', corDetalhe: '#7a3a2a', corCoisa: '#9a9284' },
 };

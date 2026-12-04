@@ -605,12 +605,77 @@ function brejo(c: Ctx, X: number, Y: number, x: number, y: number) {
   if (sorte(x, y, 455) < 0.4) { const gx = X + Math.floor(sorte(x, y, 456) * 12); r(c, gx, Y + 9, 1, 4, '#5a7a34'); r(c, gx + 2, Y + 8, 1, 5, '#6a8a3a'); r(c, gx + 1, Y + 10, 1, 3, '#4a6a2a'); }
 }
 
+function rio(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // O TIBRE: água barrenta, verde-amarronzada, com as linhas da correnteza descendo e um brilho aqui e ali
+  r(c, X, Y, PX, PX, '#4e5e42');
+  for (let k = 0; k < 3; k++) {
+    const lx = Math.floor(sorte(x, y >> 1, k + 480) * 14);
+    r(c, X + lx, Y + ((k * 5 + y * 3) % 14), 1, 4, '#5e7050');
+  }
+  if (sorte(x, y, 484) < 0.25) r(c, X + Math.floor(sorte(x, y, 485) * 12), Y + Math.floor(sorte(x, y, 486) * 12), 3, 1, '#9aaa80');
+  if (sorte(x, y, 487) < 0.12) r(c, X + 3, Y + 9, 2, 2, '#6a5a3a');
+}
+
+/** A beira do rio: a pedra do lado de quem está em terra, com a linha de limo. */
+function beiraDoRio(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number, cor: string) {
+  if (ladrilho(ro, 'rua', x - 1, y) === RUA.RIO) { r(c, X, Y, 3, PX, cor); r(c, X, Y, 1, PX, '#3a4a30'); }
+  if (ladrilho(ro, 'rua', x + 1, y) === RUA.RIO) { r(c, X + PX - 3, Y, 3, PX, cor); r(c, X + PX - 1, Y, 1, PX, '#3a4a30'); }
+  if (ladrilho(ro, 'rua', x, y + 1) === RUA.RIO) { r(c, X, Y + PX - 3, PX, 3, tom(cor, -0.2)); r(c, X, Y + PX - 1, PX, 1, '#3a4a30'); }
+  if (ladrilho(ro, 'rua', x, y - 1) === RUA.RIO) r(c, X, Y, PX, 2, tom(cor, 0.1));
+}
+
+function cais(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
+  // O CAIS DO PORTO: lajes grandes e quadradas de travertino amarelado, duas por duas, e na beira do rio as
+  // argolas de ferro de amarrar barco
+  const cor = escolhe(['#d8c8a0', '#d0c098', '#ddd0aa'], sorte(x >> 1, y >> 1, 490));
+  r(c, X, Y, PX, PX, cor);
+  if (x % 2 === 0) r(c, X, Y, 1, PX, tom(cor, -0.2));
+  if (y % 2 === 0) r(c, X, Y, PX, 1, tom(cor, -0.2));
+  for (let k = 0; k < 4; k++) r(c, X + Math.floor(sorte(x, y, k + 491) * 15), Y + Math.floor(sorte(x, y, k + 495) * 15), 1, 1, tom(cor, -0.12));
+  beiraDoRio(c, ro, X, Y, x, y, '#b8a880');
+  if (ladrilho(ro, 'rua', x - 1, y) === RUA.RIO && y % 4 === 0) { r(c, X + 2, Y + 5, 4, 1, '#3a3a40'); r(c, X + 2, Y + 9, 4, 1, '#3a3a40'); r(c, X + 5, Y + 5, 1, 5, '#3a3a40'); }
+}
+
+function ponte(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
+  // AS PONTES: o tabuleiro de pedra cinza-rosada em fiadas, gasto no meio, e a mureta alta dos lados
+  r(c, X, Y, PX, PX, '#a8988a');
+  r(c, X, Y + (x % 2 ? 4 : 10), PX, 1, '#8a7c70');
+  r(c, X + (y % 2 ? 7 : 3), Y, 1, PX, '#8a7c70');
+  r(c, X + 4, Y + 5, 8, 6, '#b4a496');
+  if (ladrilho(ro, 'rua', x, y - 1) === RUA.RIO) { r(c, X, Y, PX, 5, '#c8b8a8'); r(c, X, Y + 5, PX, 1, '#6a5c50'); }
+  if (ladrilho(ro, 'rua', x, y + 1) === RUA.RIO) { r(c, X, Y + PX - 5, PX, 5, '#8a7c70'); r(c, X, Y + PX - 5, PX, 1, '#c8b8a8'); }
+}
+
+function ilha(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
+  // O CHÃO DA ILHA: pedras compridas e estreitas assentadas no comprido, como as tábuas do convés de um
+  // navio, com as "cavilhas" de pedra escura
+  r(c, X, Y, PX, PX, '#cfc6b0');
+  for (let k = 0; k < 4; k++) r(c, X + k * 4, Y, 1, PX, '#b2a990');
+  r(c, X + ((x * 3 + y) % 4) * 4, Y + ((y * 7) % 12) + 2, 4, 1, '#b2a990');
+  if ((x + y * 2) % 5 === 0) r(c, X + 2 + ((y % 3) * 4), Y + 7, 2, 2, '#6a6250');
+  beiraDoRio(c, ro, X, Y, x, y, '#a89e86');
+}
+
+function trastevere(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
+  // O TRASTEVERE: terra batida avermelhada com paralelepípedos soltos, uns faltando, e mato nas frestas
+  r(c, X, Y, PX, PX, '#a07a58');
+  for (let k = 0; k < 3; k++) {
+    if (sorte(x, y, k + 500) < 0.6) {
+      const px = Math.floor(sorte(x, y, k + 503) * 11);
+      const py = Math.floor(sorte(x, y, k + 506) * 11);
+      r(c, X + px, Y + py, 5, 4, '#8a8478'); r(c, X + px, Y + py, 5, 1, '#a8a294'); r(c, X + px, Y + py + 3, 5, 1, '#6a6458');
+    }
+  }
+  if (sorte(x, y, 509) < 0.2) { r(c, X + 2, Y + 12, 1, 3, '#5a7a34'); r(c, X + 4, Y + 11, 1, 4, '#6a8a3a'); }
+  beiraDoRio(c, ro, X, Y, x, y, '#8a7058');
+}
+
 /** O chão que fica embaixo de uma coisa (o mais comum em volta). */
 function chaoEmVolta(ro: Roma, x: number, y: number): number {
   const conta = new Map<number, number>();
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]] as const) {
     const t = ladrilho(ro, 'rua', x + dx, y + dy);
-    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO || t === RUA.CASCALHO || t === RUA.MOSAICO || t === RUA.ARQUIBANCADA || t === RUA.PISTA || t === RUA.CALCADA || t === RUA.APIA || t === RUA.SAIBRO || t === RUA.TERRACO || t === RUA.TUFO || t === RUA.BREJO) conta.set(t, (conta.get(t) ?? 0) + 1);
+    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO || t === RUA.CASCALHO || t === RUA.MOSAICO || t === RUA.ARQUIBANCADA || t === RUA.PISTA || t === RUA.CALCADA || t === RUA.APIA || t === RUA.SAIBRO || t === RUA.TERRACO || t === RUA.TUFO || t === RUA.BREJO || t === RUA.CAIS || t === RUA.ILHA || t === RUA.TRASTEVERE) conta.set(t, (conta.get(t) ?? 0) + 1);
   }
   let melhor: number = RUA.PEDRA;
   let n = 0;
@@ -708,6 +773,19 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
     case RUA.BREJO:
       brejo(c, X, Y, x, y);
       return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.RIO:
+      return rio(c, X, Y, x, y);
+    case RUA.CAIS:
+      cais(c, X, Y, x, y, ro);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.PONTE:
+      return ponte(c, X, Y, x, y, ro);
+    case RUA.ILHA:
+      ilha(c, X, Y, x, y, ro);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.TRASTEVERE:
+      trastevere(c, X, Y, x, y, ro);
+      return sombraDaParede(c, ro, X, Y, x, y);
     case RUA.ESCADARIA:
       return escadaria(c, X, Y, y);
     case RUA.MURETA:
@@ -790,6 +868,106 @@ function pisoDentro(c: Ctx, piso: Piso | undefined, X: number, Y: number, x: num
  * pouco acima do quadradinho, como a estante e o forno).
  */
 const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>> = {
+  // ---- a Ilha do Tibre: o templo de Portuno
+  'ancora-votiva': (c, X, Y) => {
+    r(c, X + 7, Y + 2, 2, 11, '#6a6a72'); r(c, X + 4, Y + 3, 8, 2, '#6a6a72');
+    r(c, X + 2, Y + 11, 12, 2, '#6a6a72'); r(c, X + 2, Y + 9, 2, 3, '#6a6a72'); r(c, X + 12, Y + 9, 2, 3, '#6a6a72');
+    r(c, X + 6, Y, 4, 3, '#8a8a92'); r(c, X + 3, Y + 14, 10, 2, '#c8b890');
+  },
+  'altar-portuno': (c, X, Y) => {
+    r(c, X + 1, Y + 5, 14, 10, '#ece4d0'); r(c, X, Y + 3, PX, 3, '#d8ccb4');
+    r(c, X + 3, Y + 8, 10, 4, '#2e5a7a'); r(c, X + 5, Y + 9, 2, 2, '#e8e0cc'); r(c, X + 9, Y + 9, 2, 2, '#e8e0cc');
+    r(c, X + 6, Y, 4, 3, '#e8762a');
+  },
+  'chave-portuno': (c, X, Y) => {
+    r(c, X + 2, Y + 11, 12, 5, '#c8bca0');
+    r(c, X + 6, Y + 1, 4, 4, '#c8a040'); r(c, X + 7, Y + 2, 2, 2, '#ece4d0'); r(c, X + 7, Y + 5, 2, 6, '#c8a040'); r(c, X + 9, Y + 8, 3, 1, '#c8a040'); r(c, X + 9, Y + 10, 2, 1, '#c8a040');
+  },
+  // ---- a casa do barqueiro
+  'remos-parede': (c, X, Y) => {
+    for (let k = 0; k < 2; k++) { r(c, X + 3 + k * 7, Y, 2, 11, '#8a6440'); r(c, X + 2 + k * 7, Y + 10, 4, 6, '#6a4424'); }
+    r(c, X, Y + 3, PX, 1, '#5a3a1e');
+  },
+  'rede-cama': (c, X, Y) => {
+    r(c, X, Y + 4, 1, 10, '#6a4424'); r(c, X + 15, Y + 4, 1, 10, '#6a4424');
+    for (let k = 0; k < 6; k++) r(c, X + 1, Y + 6 + k, 14, 1, k % 2 ? '#c8b890' : '#a89870');
+    for (let k = 0; k < 4; k++) r(c, X + 2 + k * 4, Y + 6, 1, 6, '#8a7a5a');
+  },
+  'mesa-barqueiro': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 4, '#7a5a3a'); r(c, X + 1, Y + 9, 2, 7, '#5a3a1e'); r(c, X + 13, Y + 9, 2, 7, '#5a3a1e');
+    r(c, X + 2, Y + 2, 11, 4, '#e8dcb8'); r(c, X + 4, Y + 3, 6, 1, '#3e7aa0'); r(c, X + 9, Y + 3, 1, 2, '#1a1410');
+  },
+  // ---- o mercado dos bois
+  'cercado-boi': (c, X, Y) => {
+    r(c, X, Y + 4, PX, 2, '#8a6440'); r(c, X, Y + 10, PX, 2, '#8a6440'); r(c, X + 1, Y + 2, 2, 14, '#6a4424'); r(c, X + 13, Y + 2, 2, 14, '#6a4424');
+    r(c, X + 4, Y + 6, 8, 4, '#8a5a3a'); r(c, X + 4, Y + 5, 2, 2, '#e8e0cc'); r(c, X + 10, Y + 5, 2, 2, '#e8e0cc');
+  },
+  'feno-mercado': (c, X, Y) => {
+    r(c, X + 1, Y + 4, 14, 11, '#d8c060'); r(c, X + 1, Y + 4, 14, 2, '#e8d478');
+    for (let k = 0; k < 6; k++) r(c, X + 2 + k * 2, Y + 6 + (k % 3) * 3, 3, 1, '#a88c3a');
+    r(c, X + 1, Y + 9, 14, 1, '#8a6a2a');
+  },
+  'balanca-grande': (c, X, Y) => {
+    r(c, X + 7, Y + 2, 2, 13, '#5a3a1e'); r(c, X + 1, Y + 3, 14, 2, '#8a6440');
+    r(c, X + 1, Y + 5, 1, 4, '#3a3a40'); r(c, X + 14, Y + 5, 1, 4, '#3a3a40');
+    r(c, X, Y + 9, 4, 2, '#c8a040'); r(c, X + 12, Y + 9, 4, 2, '#c8a040'); r(c, X + 13, Y + 7, 2, 2, '#8a6a3a');
+    r(c, X + 4, Y + 14, 8, 2, '#5a3a1e');
+  },
+  // ---- o templo de Esculápio
+  'cobra-bastao': (c, X, Y) => {
+    r(c, X + 3, Y + 12, 10, 4, '#d8d0bc'); r(c, X + 7, Y - 4, 2, 16, '#8a6440');
+    for (let k = 0; k < 6; k++) r(c, X + (k % 2 ? 9 : 5), Y - 2 + k * 2, 2, 2, '#4a7a5a');
+    r(c, X + 8, Y - 5, 3, 2, '#5a8a6a'); r(c, X + 10, Y - 5, 1, 1, '#1a1410');
+  },
+  'oferenda-barro': (c, X, Y) => {
+    r(c, X, Y + 9, PX, 2, '#8a6440');
+    r(c, X + 1, Y + 4, 3, 5, '#c87a50'); r(c, X + 5, Y + 6, 4, 3, '#c87a50'); r(c, X + 6, Y + 5, 2, 1, '#e8a070'); r(c, X + 11, Y + 3, 3, 6, '#c87a50'); r(c, X + 11, Y + 3, 3, 2, '#e8a070');
+    r(c, X + 1, Y + 11, 2, 5, '#5a4024'); r(c, X + 13, Y + 11, 2, 5, '#5a4024');
+  },
+  'leito-cura': (c, X, Y) => {
+    r(c, X + 1, Y + 2, 14, 12, '#ece6d6'); r(c, X + 2, Y + 3, 4, 3, '#f8f4ec'); r(c, X + 2, Y + 7, 12, 6, '#6a9a7a');
+    r(c, X + 1, Y + 14, 2, 2, '#8a7a5a'); r(c, X + 13, Y + 14, 2, 2, '#8a7a5a');
+  },
+  // ---- a casa das curas
+  'ervas-secas': (c, X, Y) => {
+    r(c, X, Y + 1, PX, 1, '#6a4424');
+    for (let k = 0; k < 4; k++) { r(c, X + 1 + k * 4, Y + 2, 1, 3, '#8a7a5a'); r(c, X + k * 4, Y + 5, 3, 7, escolhe(['#5a8a3a', '#7a9a4a', '#8a6a9a', '#a8a040'], k / 4)); }
+  },
+  'cama-doente': (c, X, Y) => {
+    r(c, X, Y + 6, PX, 7, '#6a5a3a'); r(c, X + 1, Y + 6, 14, 3, '#d8d0b8'); r(c, X + 1, Y + 5, 4, 3, '#f0ece0');
+    r(c, X + 6, Y + 7, 8, 2, '#8a9a6a'); r(c, X + 1, Y + 13, 2, 3, '#3a2a1a'); r(c, X + 13, Y + 13, 2, 3, '#3a2a1a');
+  },
+  'pilao-ervas': (c, X, Y) => {
+    r(c, X + 3, Y + 8, 10, 7, '#8a8478'); r(c, X + 4, Y + 8, 8, 2, '#5a8a3a'); r(c, X + 2, Y + 7, 12, 2, '#a8a294');
+    r(c, X + 9, Y + 1, 2, 8, '#8a6440'); r(c, X + 8, Y, 4, 2, '#6a4424');
+  },
+  // ---- a taberna do Trastevere
+  'tonel-trastevere': (c, X, Y) => {
+    r(c, X + 1, Y + 2, 14, 13, '#8a5a34'); r(c, X + 1, Y + 4, 14, 1, '#4a4a50'); r(c, X + 1, Y + 12, 14, 1, '#4a4a50');
+    r(c, X + 3, Y + 2, 1, 13, '#a87a4a'); r(c, X + 7, Y + 7, 3, 3, '#5a3a1e'); r(c, X + 8, Y + 10, 1, 2, '#7a2a3a');
+  },
+  'balcao-trastevere': (c, X, Y) => {
+    r(c, X, Y + 5, PX, 11, '#b05a3a'); r(c, X, Y + 4, PX, 2, '#e4c89a');
+    for (let k = 0; k < 3; k++) r(c, X + 2 + k * 5, Y + 1, 3, 4, '#c87a50');
+    r(c, X + 2, Y + 9, 12, 1, '#8a4028');
+  },
+  'mesa-jogo-dados': (c, X, Y) => {
+    r(c, X + 1, Y + 5, 14, 5, '#7a5a3a'); r(c, X + 2, Y + 10, 2, 6, '#5a3a1e'); r(c, X + 12, Y + 10, 2, 6, '#5a3a1e');
+    r(c, X + 4, Y + 6, 3, 3, '#f0ece0'); r(c, X + 5, Y + 7, 1, 1, '#1a1410'); r(c, X + 9, Y + 6, 3, 3, '#f0ece0'); r(c, X + 10, Y + 7, 1, 1, '#f2c14e');
+  },
+  // ---- a casa do pescador
+  'cesto-peixe': (c, X, Y) => {
+    r(c, X + 2, Y + 6, 12, 9, '#a8844e'); for (let k = 0; k < 3; k++) r(c, X + 2, Y + 8 + k * 3, 12, 1, '#7a5a34');
+    r(c, X + 3, Y + 4, 4, 3, '#9ab0b8'); r(c, X + 8, Y + 3, 5, 3, '#8aa0a8'); r(c, X + 12, Y + 4, 1, 1, '#1a1410');
+  },
+  anzois: (c, X, Y) => {
+    r(c, X, Y + 2, PX, 1, '#6a4424');
+    for (let k = 0; k < 4; k++) { r(c, X + 2 + k * 4, Y + 3, 1, 6 + (k % 2) * 3, '#c8c0a8'); r(c, X + 2 + k * 4, Y + 9 + (k % 2) * 3, 2, 1, '#8a8a92'); r(c, X + 3 + k * 4, Y + 8 + (k % 2) * 3, 1, 1, '#8a8a92'); }
+  },
+  'barco-quebrado': (c, X, Y) => {
+    r(c, X, Y + 7, PX, 6, '#7a5a3a'); r(c, X + 1, Y + 13, 14, 2, '#5a3a1e'); r(c, X, Y + 7, PX, 1, '#a87a4a');
+    r(c, X + 7, Y + 7, 2, 8, '#2a1a10'); r(c, X + 2, Y + 9, 4, 1, '#e8e0cc');
+  },
   // ---- o Aqueduto: os canos de chumbo do Plúmbio
   'forno-chumbo': (c, X, Y) => {
     r(c, X + 1, Y + 2, 14, 13, '#6a5a4a'); r(c, X + 1, Y + 2, 14, 2, '#8a7a6a');
@@ -2467,6 +2645,14 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'oficina-canos': { teto: 'lajes', parede: 'pedra', janela: 'grade', porta: 'meia' },
   'casa-aquario': { teto: 'telha', parede: 'cal', janela: 'redonda', porta: 'arco' },
   moinho: { teto: 'tabuas', parede: 'cal', janela: 'tabuas', porta: 'dupla' },
+  // a Ilha do Tibre
+  'templo-portuno': { teto: 'lajes', parede: 'cal', janela: 'arco', porta: 'arco' },
+  'casa-barqueiro': { teto: 'tabuas', parede: 'enxaimel', janela: 'pano', porta: 'cortina' },
+  'mercado-boi': { teto: 'velha', parede: 'tijolo', janela: 'veneziana', porta: 'ferro' },
+  'templo-esculapio': { teto: 'telha', parede: 'cal', janela: 'arco', porta: 'ferro' },
+  'casa-curas': { teto: 'terraco', parede: 'reboco', janela: 'veneziana', porta: 'cortina' },
+  'taberna-trastevere': { teto: 'listrada', parede: 'tijolo', janela: 'tabuas', porta: 'meia' },
+  'casa-pescador': { teto: 'velha', parede: 'enxaimel', janela: 'redonda', porta: 'tabuas' },
 };
 const PADRAO: Estilo = { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'tabuas' };
 export const estiloDe = (p: Predio): Estilo => ESTILOS[p.jeito] ?? PADRAO;
@@ -3408,6 +3594,47 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       for (let k = 0; k < 14; k++) r(c, Math.floor(sorte(k, 7, 460) * (w - 4)), total - 6 - Math.floor(sorte(7, k, 461) * 6), 3, 2, 'rgba(250,246,236,0.8)');
       r(c, portaX + PX + 2, total - 14, 8, 10, '#d8c8a0'); r(c, portaX + PX + 3, total - 15, 6, 2, '#b8a478');
       break;
+    case 'templo-portuno':
+      // O TEMPLO DE PORTUNO: duas colunas na frente da porta e a chave grande pintada no frontão
+      for (const cx of [portaX - 10, portaX + PX + 4]) { r(c, cx, fachadaY + 2, 6, total - fachadaY - 6, '#f4ecd8'); r(c, cx + 4, fachadaY + 2, 2, total - fachadaY - 6, '#d8ccb4'); }
+      r(c, portaX + 4, fachadaY - 10, 4, 4, '#c8a040'); r(c, portaX + 5, fachadaY - 6, 2, 5, '#c8a040'); r(c, portaX + 7, fachadaY - 3, 3, 1, '#c8a040');
+      break;
+    case 'casa-barqueiro':
+      // A CASA DO BARQUEIRO: um remo cruzado pendurado em cima da porta e a corda enrolada no canto
+      r(c, portaX - 6, fachadaY + 3, 28, 2, '#8a6440'); r(c, portaX + 16, fachadaY + 1, 6, 6, '#6a4424');
+      for (let a = 0; a < 12; a++) r(c, Math.round(w - 12 + Math.cos((a / 12) * Math.PI * 2) * 5), Math.round(total - 10 + Math.sin((a / 12) * Math.PI * 2) * 3), 2, 2, '#c8b890');
+      break;
+    case 'mercado-boi':
+      // O MERCADO DOS BOIS: a cabeça de boi pintada na placa, a cerca baixa e palha espalhada na frente
+      r(c, portaX + 3, fachadaY + 2, 10, 8, '#8a5a3a'); r(c, portaX + 1, fachadaY + 1, 3, 2, '#e8e0cc'); r(c, portaX + 12, fachadaY + 1, 3, 2, '#e8e0cc'); r(c, portaX + 5, fachadaY + 7, 6, 2, '#c87a50');
+      for (let x = 4; x < w - 4; x += 6) if (Math.abs(x - portaX - 8) > 14) r(c, x, total - 12, 2, 8, '#6a4424');
+      r(c, 2, total - 10, w - 4, 2, '#8a6440');
+      for (let k = 0; k < 16; k++) r(c, Math.floor(sorte(k, 9, 520) * (w - 6)), total - 3 - Math.floor(sorte(9, k, 521) * 3), 4, 1, '#d8c060');
+      break;
+    case 'templo-esculapio':
+      // O TEMPLO DE ESCULÁPIO: quatro colunas brancas, a cobra verde enrolada no bastão pintada no frontão
+      for (let k = 0; k < 4; k++) { const cx = 6 + k * Math.floor((w - 18) / 3); if (Math.abs(cx - portaX - 6) < 12) continue; r(c, cx, fachadaY + 2, 6, total - fachadaY - 6, '#faf6ec'); r(c, cx + 4, fachadaY + 2, 2, total - fachadaY - 6, '#ddd6c6'); }
+      r(c, portaX + 7, fachadaY - 12, 2, 10, '#8a6440');
+      for (let k = 0; k < 4; k++) r(c, portaX + (k % 2 ? 9 : 5), fachadaY - 11 + k * 2, 2, 2, '#4a7a5a');
+      break;
+    case 'casa-curas':
+      // A CASA DAS CURAS: maços de ervas pendurados na janela e um vaso de arruda na porta
+      for (let k = 0; k < 4; k++) { r(c, 6 + k * 4, fachadaY + 3, 1, 3, '#6a4424'); r(c, 5 + k * 4, fachadaY + 6, 3, 6, escolhe(['#5a8a3a', '#8a6a9a', '#a8a040', '#7a9a4a'], k / 4)); }
+      r(c, portaX + PX + 2, total - 12, 8, 8, '#b06a3a'); r(c, portaX + PX + 3, total - 17, 6, 6, '#5a8a3a');
+      break;
+    case 'taberna-trastevere':
+      // A TABERNA DO TRASTEVERE: o ramo de louro pendurado (sinal de vinho novo), o toldo listrado e o banco
+      r(c, portaX - 4, fachadaY + 2, 24, 4, '#e4c89a'); for (let k = 0; k < 6; k++) r(c, portaX - 4 + k * 4, fachadaY + 2, 2, 4, '#9a4a2a');
+      r(c, portaX + 18, fachadaY + 7, 6, 7, '#4a7a34'); r(c, portaX + 20, fachadaY + 6, 2, 2, '#6a4424');
+      r(c, 4, total - 10, 16, 3, '#7a5a3a'); r(c, 5, total - 7, 2, 4, '#5a3a1e'); r(c, 17, total - 7, 2, 4, '#5a3a1e');
+      break;
+    case 'casa-pescador':
+      // A CASA DO PESCADOR: peixes pendurados secando no varal da janela e uma rede jogada no telhadinho
+      r(c, 4, fachadaY + 4, 24, 1, '#6a4424');
+      for (let k = 0; k < 4; k++) { r(c, 6 + k * 6, fachadaY + 5, 3, 6, '#9ab0b8'); r(c, 6 + k * 6, fachadaY + 11, 3, 2, '#8aa0a8'); }
+      for (let k = 0; k < 5; k++) r(c, w - 24 + k * 4, fachadaY - 6, 1, 6, '#b8a878');
+      r(c, w - 24, fachadaY - 4, 18, 1, '#b8a878');
+      break;
     case 'casa-lumen':
       // A CASA DO LUMEN: a lamparina azul na janela (a que nunca apaga) e as estrelas pintadas na porta
       r(c, 8, fachadaY + 8, 8, 8, '#1e1a30');
@@ -4230,6 +4457,22 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 2, h: 2, dx: 0, dy: -1 };
     case 'cipo-agua':
       return { w: 1, h: 2, dx: 0, dy: -1 };
+    case 'proa-ilha':
+      return { w: 3, h: 2, dx: 0, dy: -1 };
+    case 'estatua-cobra':
+      return { w: 1, h: 3, dx: 0, dy: -2 };
+    case 'boi-bronze':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'cabeco':
+      return { w: 1, h: 1, dx: 0, dy: 0 };
+    case 'rede-secando':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'anforas-cais':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'barco-rio':
+      return { w: 3, h: 2, dx: 0, dy: -1 };
+    case 'poco':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
   }
 }
 
@@ -4979,6 +5222,72 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       r(c, 6, 10, 1, 4, '#4a4440'); r(c, 9, 10, 1, 4, '#4a4440'); r(c, 6, 17, 4, 1, '#3e7aa0');
       break;
     }
+    case 'proa-ilha': {
+      // A PROA DA ILHA: a ponta de pedra em forma de proa de navio, com a cobra no bastão esculpida do lado
+      for (let y = 0; y < H; y++) { const meia = Math.round((W / 2) * (1 - y / (H * 1.3))); r(c, W / 2 - meia, y, meia * 2, 1, y < 4 ? '#e4dccc' : '#cfc6b0'); }
+      r(c, W / 2 - 1, 2, 2, H - 6, '#8a6440');
+      for (let k = 0; k < 5; k++) r(c, W / 2 + (k % 2 ? 1 : -3), 3 + k * 4, 2, 2, '#4a7a5a');
+      r(c, 2, 10, W - 4, 1, '#a89e86');
+      break;
+    }
+    case 'estatua-cobra': {
+      // A ESTÁTUA DA COBRA: num pedestal, a cobra verde-bronze enrolada no bastão, de cabeça erguida
+      r(c, 1, H - 3, 14, 3, 'rgba(0,0,0,0.25)');
+      r(c, 2, H - 12, 12, 10, '#d8d0bc'); r(c, 1, H - 13, 14, 2, '#ece6d6');
+      r(c, 7, 6, 2, H - 18, '#7a5a34');
+      for (let k = 0; k < 7; k++) r(c, k % 2 ? 9 : 4, 10 + k * 3, 3, 3, '#4a7a5a');
+      r(c, 8, 3, 4, 3, '#5a8a6a'); r(c, 11, 4, 1, 1, '#f2c14e');
+      break;
+    }
+    case 'boi-bronze': {
+      // O BOI DE BRONZE: o boi grande e escuro num pedestal baixo, com o focinho brilhando de tanta mão
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.25)');
+      r(c, 2, H - 8, W - 4, 6, '#a89e88');
+      r(c, 4, 8, 20, 12, '#5a4a30'); r(c, 4, 8, 20, 2, '#7a6a48');
+      r(c, 22, 6, 8, 8, '#5a4a30'); r(c, 26, 10, 4, 4, '#d8b860'); r(c, 22, 3, 2, 4, '#e8e0cc'); r(c, 28, 3, 2, 4, '#e8e0cc');
+      r(c, 23, 4, 1, 2, '#c03a2a');
+      for (const lx of [5, 10, 17, 21]) r(c, lx, 20, 3, H - 28, '#4a3a24');
+      r(c, 2, 9, 2, 6, '#4a3a24');
+      break;
+    }
+    case 'cabeco': {
+      // O CABEÇO: o toco de pedra onde se amarra o barco, com a corda dando duas voltas
+      r(c, 3, 12, 10, 3, 'rgba(0,0,0,0.25)');
+      r(c, 4, 3, 8, 11, '#9a9284'); r(c, 3, 2, 10, 3, '#b8b0a0');
+      r(c, 4, 7, 8, 1, '#c8b890'); r(c, 4, 9, 8, 1, '#c8b890'); r(c, 0, 8, 4, 1, '#c8b890');
+      break;
+    }
+    case 'rede-secando': {
+      // A REDE SECANDO: a rede de pesca esticada num cavalete de madeira, com as boias de cortiça
+      r(c, 0, H - 3, W, 3, 'rgba(0,0,0,0.2)');
+      r(c, 2, 4, 2, H - 6, '#6a4424'); r(c, W - 4, 4, 2, H - 6, '#6a4424'); r(c, 2, 4, W - 4, 2, '#6a4424');
+      for (let k = 0; k < 7; k++) r(c, 5 + k * 3, 6, 1, H - 12, '#b8a878');
+      for (let k = 0; k < 5; k++) r(c, 4, 9 + k * 4, W - 8, 1, '#b8a878');
+      for (let k = 0; k < 4; k++) r(c, 6 + k * 6, H - 7, 3, 3, '#c87a3a');
+      break;
+    }
+    case 'anforas-cais': {
+      // AS ÂNFORAS DO CAIS: as jarras compridas de barro deitadas e de pé, esperando o barco
+      r(c, 0, H - 3, W, 3, 'rgba(0,0,0,0.25)');
+      for (let k = 0; k < 3; k++) { const ax = 2 + k * 10; r(c, ax + 2, 4, 4, 3, '#b8683a'); r(c, ax, 7, 8, 16, '#c87a4a'); r(c, ax + 1, 7, 2, 14, '#e09a6a'); r(c, ax + 3, 23, 2, 4, '#a85a2a'); }
+      break;
+    }
+    case 'barco-rio': {
+      // UM BARCO NO RIO: o casco de madeira com o remo deitado, balançando na água barrenta
+      r(c, 2, H - 8, W - 4, 4, 'rgba(20,30,20,0.35)');
+      r(c, 4, H - 16, W - 8, 8, '#6a4424'); r(c, 2, H - 16, W - 4, 3, '#8a6440'); r(c, 0, H - 18, 6, 4, '#8a6440'); r(c, W - 6, H - 18, 6, 4, '#8a6440');
+      r(c, 8, H - 13, W - 16, 3, '#4a2a14');
+      r(c, 10, H - 19, W - 20, 2, '#a87a4a');
+      break;
+    }
+    case 'poco': {
+      // O POÇO DO TRASTEVERE: a boca redonda de pedra, a trave de madeira com a roldana e o balde
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.25)');
+      r(c, 2, H - 14, W - 4, 11, '#9a9284'); r(c, 4, H - 16, W - 8, 4, '#2a2420'); r(c, 2, H - 16, W - 4, 2, '#b8b0a0');
+      r(c, 4, 2, 2, H - 16, '#6a4424'); r(c, W - 6, 2, 2, H - 16, '#6a4424'); r(c, 4, 2, W - 8, 2, '#6a4424');
+      r(c, W / 2 - 2, 3, 4, 3, '#4a4a50'); r(c, W / 2, 6, 1, 6, '#c8b890'); r(c, W / 2 - 3, 12, 6, 4, '#8a6440');
+      break;
+    }
     case 'esfera-armilar': {
       // A ESFERA ARMILAR: os anéis de bronze um dentro do outro, num pé de pedra, com a Terra no meio
       r(c, 4, H - 4, W - 8, 4, 'rgba(0,0,0,0.25)');
@@ -5592,6 +5901,21 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
           r(c, X, Y, M, M, '#4e4432');
           if ((x + y) % 4 === 0) r(c, X, Y, 1, 1, '#3e6a7e');
           break;
+        case RUA.RIO:
+          r(c, X, Y, M, M, '#4e5e42');
+          break;
+        case RUA.CAIS:
+          r(c, X, Y, M, M, '#d8c8a0');
+          break;
+        case RUA.PONTE:
+          r(c, X, Y, M, M, '#a8988a');
+          break;
+        case RUA.ILHA:
+          r(c, X, Y, M, M, '#cfc6b0');
+          break;
+        case RUA.TRASTEVERE:
+          r(c, X, Y, M, M, '#a07a58');
+          break;
         case RUA.LINHA_HORA:
           r(c, X, Y, M, M, '#5a8a3a');
           r(c, X + 1, Y + 1, M - 2, M - 2, '#c8a040');
@@ -5749,6 +6073,14 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
       r(c, X, Y, M * 2, M, e.tipo === 'canos-empilhados' ? '#7a7a82' : '#d8c8a0');
     } else if (e.tipo === 'cipo-agua') {
       r(c, X, Y, M, M, '#c8c0ac');
+    } else if (e.tipo === 'proa-ilha') {
+      r(c, X, Y, M * 3, M, '#cfc6b0');
+    } else if (e.tipo === 'estatua-cobra' || e.tipo === 'cabeco') {
+      r(c, X, Y, M, M, e.tipo === 'cabeco' ? '#9a9284' : '#4a7a5a');
+    } else if (e.tipo === 'boi-bronze' || e.tipo === 'rede-secando' || e.tipo === 'anforas-cais' || e.tipo === 'poco') {
+      r(c, X, Y, M * 2, M, e.tipo === 'boi-bronze' ? '#5a4a30' : e.tipo === 'anforas-cais' ? '#c87a4a' : e.tipo === 'poco' ? '#9a9284' : '#b8a878');
+    } else if (e.tipo === 'barco-rio') {
+      r(c, X, Y, M * 3, M, '#6a4424');
     } else if (e.tipo === 'esfera-armilar' || e.tipo === 'luneta-publica') {
       r(c, X, Y, e.tipo === 'esfera-armilar' ? M * 2 : M, M, '#b8843a');
     } else if (e.tipo === 'ara-paz') {
