@@ -11,7 +11,7 @@ import { RUA, SALA, criarGrade, retangulo, type CoisaRoma, type Enfeite, type Pa
  *   o poste do revezamento, o quadro do Brutus), a cozinha, a enfermaria, a armaria, a casa do Brutus,
  *   a forja, as celas e o salão dos troféus;
  * - o alçapão do pátio, que desce para o túnel que vai dar na arena;
- * - o caminho da Via Ápia, fechado por um tapume (é o próximo lote).
+ * - o caminho da Via Ápia (antes fechado por um tapume; desde o Lote 7, desce até a estrada).
  *
  * Tudo do jeito novo: ninguém passa por trás, quase tudo abre por dentro, nada se repete. As falas são
  * RASCUNHO (o Lucas reescreve).
@@ -67,7 +67,6 @@ export const enfeitesDoColiseu: Enfeite[] = [
   { id: 'lampiao-coliseu-3', tipo: 'lampiao', x: 162, y: 96 },
   { id: 'lampiao-coliseu-4', tipo: 'lampiao', x: 196, y: 96 },
   { id: 'placa-apia', tipo: 'placa', x: 164, y: 97 },
-  { id: 'tapume-apia', tipo: 'tapume', x: 160, y: 124 },
   { id: 'portao-ludus', tipo: 'portao-ludus', x: 177, y: 98 },
   { id: 'bandeira-ludus', tipo: 'bandeira', x: 167, y: 109 },
   { id: 'boneco', tipo: 'boneco', x: 172, y: 110 },
@@ -230,10 +229,10 @@ export const pessoasDoColiseu: PessoaRoma[] = [
     ],
   },
   {
-    id: 'flavio', nome: 'Flávio, o guarda do tapume', quem: 'guarda', andar: 'rua', pausa: 5000, velocidade: 0.6,
+    id: 'flavio', nome: 'Flávio, o guarda do caminho', quem: 'guarda', andar: 'rua', pausa: 5000, velocidade: 0.6,
     rota: [[161, 121], [163, 121]],
     falas: [
-      { quem: 'guarda', texto: 'Me mudaram de lugar: antes eu guardava a barricada da Via Sacra, agora guardo este tapume. Para lá é a Via Ápia, ainda em obras.' },
+      { quem: 'guarda', texto: 'Me mudaram de lugar duas vezes: primeiro a barricada da Via Sacra, depois o tapume daqui. Agora tiraram o tapume e eu guardo... o lugar onde ele ficava.' },
       { quem: 'guarda', texto: 'Ordens de cima. Bem de cima. De quem desenha a cidade.' },
     ],
   },
@@ -260,7 +259,6 @@ export const coisasDoColiseu: CoisaRoma[] = [
   { id: 'meta-sudans', andar: 'rua', x: 170, y: 66, falas: [{ quem: 'narrador', texto: 'A fonte cônica da praça, alta como uma casa. A água escorre pelos lados e quem chega de longe para aqui para lavar o rosto antes dos Jogos.' }] },
   { id: 'colosso', andar: 'rua', x: 190, y: 66, falas: [{ quem: 'narrador', texto: 'O Colosso do Censor, ainda no andaime. A cabeça é a única parte pronta, e olha para o Coliseu. No andaime, alguém pendurou uma meia para secar.' }] },
   { id: 'placa-apia', andar: 'rua', x: 164, y: 97, falas: [{ quem: 'narrador', texto: 'VIA ÁPIA, para o sul: o portão da muralha e as Catacumbas. Embaixo, outra placa pregada: EM OBRAS.' }] },
-  { id: 'tapume', andar: 'rua', x: 162, y: 124, falas: [{ quem: 'narrador', texto: 'Um tapume de tábuas atravessado no caminho. Por uma fresta dá para ver ciprestes e uma estrada de pedra comprida. É o próximo lote.' }] },
   { id: 'portao-ludus', andar: 'rua', x: 179, y: 98, falas: [{ quem: 'narrador', texto: 'O portão do Ludus. Na bandeira em cima, três riscos: um escudo, uma rede e um sol. Alguém bordou o terceiro pela metade.' }] },
   { id: 'boneco', andar: 'rua', x: 172, y: 110, falas: [{ quem: 'narrador', texto: 'O boneco de treino: palha, couro e muito remendo. Alguém desenhou uma cara nele. Com o tempo, a cara foi ficando mais simpática.' }] },
   { id: 'poste-revezamento', andar: 'rua', x: 184, y: 111, falas: [{ quem: 'narrador', texto: 'O poste do revezamento. Três marcas de tempo riscadas na madeira: bronze, prata e ouro. A de ouro está sozinha lá em cima.' }] },

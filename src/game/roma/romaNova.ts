@@ -70,6 +70,8 @@ export const RUA = {
   PISTA: 35, // a areia da pista, com os sulcos das rodas das bigas
   ESPINHA: 36, // a espinha de mármore no meio da pista (ninguém passa por cima)
   CALCADA: 37, // a rua das cocheiras: blocos de tufo rosado
+  // a Via Ápia (Lote 7)
+  APIA: 38, // a Via Ápia: lajes pretas de basalto em polígonos, com o meio-fio alto
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -156,7 +158,12 @@ export type JeitoPredio =
   | 'cocheira-verdes' // a cocheira da facção dos Verdes
   | 'oficina-bigas' // a oficina onde se fazem e consertam as bigas
   | 'taberna-azuis' // a taberna dos torcedores Azuis
-  | 'casa-auriga'; // a casa do auriga (o condutor de biga)
+  | 'casa-auriga' // a casa do auriga (o condutor de biga)
+  // a Via Ápia (Lote 7)
+  | 'columbario' // o columbário: o pombal de urnas dos libertos
+  | 'tumba-padeiro' // o túmulo do padeiro, com os buracos de forno na parede
+  | 'casa-fossor' // a casa do coveiro das catacumbas
+  | 'flores-mortos'; // as flores para os mortos
 
 export interface Predio {
   id: string;
@@ -231,7 +238,11 @@ export interface Enfeite {
     | 'obelisco' // o obelisco do meio da espinha
     | 'golfinhos' // os golfinhos de bronze que também contam as voltas
     | 'carceres' // os portões de largada, cada um de uma cor
-    | 'biga'; // uma biga parada na pista, sem cavalo
+    | 'biga' // uma biga parada na pista, sem cavalo
+    // a Via Ápia
+    | 'marco' // o marco de pedra da estrada (ROMA I)
+    | 'mausoleu' // o mausoléu redondo, alto como uma torre
+    | 'sarcofago'; // um sarcófago de pedra esculpido, na grama
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -294,7 +305,12 @@ export type TipoMovel =
   | 'baia-corrida' | 'arreios' | 'balde-aveia'
   | 'biga-quebrada' | 'rodas-empilhadas' | 'bancada-raios'
   | 'bandeirolas-azuis' | 'barril-azul' | 'mesa-torcida'
-  | 'cama-auriga' | 'chicote-parede' | 'coroa-palmas';
+  | 'cama-auriga' | 'chicote-parede' | 'coroa-palmas'
+  // a Via Ápia (Lote 7)
+  | 'nichos-urnas' | 'lamparina-votiva'
+  | 'relevo-padeiro' | 'urna-pao' | 'cesta-oferenda'
+  | 'pas-coveiro' | 'catre-coveiro' | 'mapa-galerias'
+  | 'coroas-flores' | 'balde-rosas' | 'mesa-coroas';
 
 export interface PessoaRoma {
   id: string;
@@ -332,7 +348,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -343,7 +359,8 @@ export interface SalaRoma {
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'
-    | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila' }[];
+    | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila'
+    | 'loculos' | 'peixe-parede' | 'caixa-esquecidos' | 'lira-escondida' }[];
 }
 
 export interface Roma {

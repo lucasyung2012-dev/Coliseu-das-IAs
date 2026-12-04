@@ -1,6 +1,7 @@
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { VISUAIS } from './visuais';
 import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDasCelas } from './coliseu';
+import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enfeiteDaApia, montarViaApia, salaDasCatacumbas } from './viaApia';
 import { CIRCO, COISAS_CIRCO, ENFEITES_CIRCO, PESSOAS_CIRCO, enfeiteDoCirco, montarCirco } from './circo';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
@@ -56,7 +57,7 @@ const PREDIOS: Predio[] = [
   },
 ];
 
-const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU, ...PALATINO, ...CIRCO].map(abrir);
+const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU, ...PALATINO, ...CIRCO, ...VIA_APIA].map(abrir);
 
 // ------------------------------------------------------------------ as salas
 function salaDoSenado(): SalaRoma {
@@ -116,6 +117,7 @@ export function criarRoma(): Roma {
   montarColiseu(R);
   montarPalatino(R);
   montarCirco(R);
+  montarViaApia(R);
   // a praça: um degrau acima da rua, de mármore
   R(73, 60, 107, 76, RUA.DEGRAU);
   R(74, 61, 106, 75, RUA.MARMORE);
@@ -227,6 +229,7 @@ export function criarRoma(): Roma {
     ...enfeitesDoColiseu,
     ...ENFEITES_PALATINO,
     ...ENFEITES_CIRCO,
+    ...ENFEITES_APIA,
   ];
   for (const e of enfeites) {
     const um = (x: number, y: number, v: number) => (rua[y * W + x] = v);
@@ -257,6 +260,7 @@ export function criarRoma(): Roma {
     if (e.tipo === 'pergola') { um(e.x, e.y, RUA.COLUNA); um(e.x + 4, e.y, RUA.COLUNA); }
     // o Circo
     enfeiteDoCirco(e, R);
+    enfeiteDaApia(e, R);
   }
 
   // o muro: em volta de tudo que foi feito (o resto de Roma, mais para lá, ainda é planta)
@@ -276,6 +280,7 @@ export function criarRoma(): Roma {
     ...passagensDaSubura,
     ...passagensDoColiseu,
     ...PASSAGENS_PALATINO,
+    ...PASSAGENS_APIA,
   ];
   // o esgoto da Subura, por baixo das ruas
   const B = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(baixo, W, x0, y0, x1, y1, v);
@@ -426,6 +431,7 @@ export function criarRoma(): Roma {
     ...pessoasDoColiseu,
     ...PESSOAS_PALATINO,
     ...PESSOAS_CIRCO,
+    ...PESSOAS_APIA,
   ];
 
   const coisas: CoisaRoma[] = [
@@ -439,6 +445,7 @@ export function criarRoma(): Roma {
     ...coisasDoColiseu,
     ...COISAS_PALATINO,
     ...COISAS_CIRCO,
+    ...COISAS_APIA,
     ...coisasDeDentro(TODOS),
     { id: 'cartaz-1', andar: 'rua', x: 121, y: 72, falas: [{ quem: 'narrador', texto: 'Um cartaz com o olho do Censor: QUEM PERGUNTA, ATRAPALHA. Alguém desenhou um bigode no olho.' }] },
     { id: 'cartaz-2', andar: 'rua', x: 135, y: 72, falas: [{ quem: 'narrador', texto: 'GRANDES JOGOS EM BREVE. Por baixo, um cartaz mais velho, quase arrancado: um gladiador com três estrelas no escudo.' }] },
@@ -460,7 +467,7 @@ export function criarRoma(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), oraculo: salaDoOraculo() },
+    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas() },
     moveis,
     descansos: [
       { id: 'banco-estatua-oeste', x: 84, y: 62 },
@@ -475,6 +482,7 @@ export function criarRoma(): Roma {
       { id: 'banco-estadio', x: 114, y: 117 },
       { id: 'beira-da-fonte-estadio', x: 110, y: 122 },
       { id: 'banco-arquibancada', x: 90, y: 136 },
+      { id: 'banco-apia', x: 194, y: 136 },
     ],
     inicio: [90, 73],
     pronto,

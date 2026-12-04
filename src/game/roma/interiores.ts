@@ -1,3 +1,4 @@
+import { DENTRO_APIA, OLHAR_APIA, PISOS_APIA } from './viaApia';
 import { DENTRO_CIRCO, OLHAR_CIRCO, PISOS_CIRCO } from './circo';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
 import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
@@ -71,6 +72,7 @@ export const PISOS: Record<string, Piso> = {
   trofeus: { tipo: 'marmore', cor: '#e8dcc0', cor2: '#c8a040' },
   ...PISOS_PALATINO,
   ...PISOS_CIRCO,
+  ...PISOS_APIA,
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -114,6 +116,7 @@ const DENTRO: Record<string, Lugar[]> = {
   trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
   ...DENTRO_PALATINO,
   ...DENTRO_CIRCO,
+  ...DENTRO_APIA,
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -155,6 +158,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   trofeus: [7, 0, 'O estandarte do Ludus, rasgado e costurado de volta. Embaixo, noventa e nove riscos numa tábua. E um espaço.'],
   ...OLHAR_PALATINO,
   ...OLHAR_CIRCO,
+  ...OLHAR_APIA,
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */

@@ -62,6 +62,13 @@ export const VISUAIS: Record<string, Visual> = {
   lucina: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#e0a878', corCabelo: '#a8603a', corRoupa: '#c8784a', corDetalhe: '#f8e080', corCoisa: '#3a2a1a' },
   mirao: { corpo: 'velho', cabelo: 'chapeu', rosto: 'barba', roupa: 'avental', carrega: 'pincel', pele: '#a86a40', corCabelo: '#c84a3a', corRoupa: '#e8dcc0', corDetalhe: '#c84a3a', corCoisa: '#3a6ab4' },
   cornelio: { corpo: 'velho', cabelo: 'careca', rosto: 'barba-branca', roupa: 'toga', carrega: 'bolsa', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#ece8dc', corDetalhe: '#7a2a5a', corCoisa: '#8a5a2a' },
+  // ---------------- a Via Ápia
+  eutropio: { corpo: 'magro', cabelo: 'capuz', rosto: 'barba', roupa: 'remendada', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#4a3a2a', corRoupa: '#5a4a3a', corDetalhe: '#3a2a1a', corCoisa: '#e8c860' },
+  pomponia: { corpo: 'velha', cabelo: 'coque', rosto: 'liso', roupa: 'manto', carrega: 'flores', pele: '#f0c8a0', corCabelo: '#e8e8e0', corRoupa: '#5a2a4a', corDetalhe: '#e8dcd0', corCoisa: '#e8e0f0' },
+  cesonia: { corpo: 'mulher', cabelo: 'chapeu', rosto: 'sardas', roupa: 'manto', carrega: 'cajado', pele: '#c88a5a', corCabelo: '#3a2414', corRoupa: '#8a7a5a', corDetalhe: '#5a4a3a', corCoisa: '#a8844e' },
+  'rufo-guarda': { corpo: 'velho', cabelo: 'elmo', rosto: 'cicatriz', roupa: 'armadura', carrega: 'tocha', pele: '#c88a5a', corCabelo: '#2a1a10', corRoupa: '#6a5a4a', corDetalhe: '#a8a8b0', corCoisa: '#6a4a2a' },
+  deodato: { corpo: 'crianca', cabelo: 'curto', rosto: 'liso', roupa: 'tunica', carrega: 'pao', pele: '#8a5030', corCabelo: '#140c08', corRoupa: '#d8c8a0', corDetalhe: '#7a4a6a', corCoisa: '#c8904a' },
+  lalia: { corpo: 'velha', cabelo: 'capuz', rosto: 'rugas', roupa: 'estola', carrega: 'livro', pele: '#d8a070', corCabelo: '#3a3a4a', corRoupa: '#2a2a3a', corDetalhe: '#c8a040', corCoisa: '#8a3a2a' },
   // ---------------- o Circo Máximo
   escorpo: { corpo: 'magro', cabelo: 'rabo', rosto: 'cicatriz', roupa: 'tunica-curta', carrega: 'nada', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a8a3a', corDetalhe: '#c8a040' },
   aquila: { corpo: 'gordo', cabelo: 'espetado', rosto: 'bigode', roupa: 'avental', carrega: 'martelo', pele: '#d8a070', corCabelo: '#8a8a80', corRoupa: '#8a6a48', corDetalhe: '#5a3a1e', corCoisa: '#6a6a72' },

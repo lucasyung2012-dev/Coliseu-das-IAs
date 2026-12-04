@@ -61,9 +61,10 @@ describe('a Roma nova: o motor', () => {
     // sem a barricada, a Via Sacra chega na praça do Coliseu
     s = anda(em(s, 152, 68), { dir: true }, 100);
     expect(s.x).toBeGreaterThan(165);
-    // e o tapume fecha o caminho da Via Ápia (é o próximo lote)
-    s = anda(em(s, 162, 118), { baixo: true }, 60);
-    expect(s.y).toBeLessThan(124);
+    // sem o tapume, o caminho do Ludus desce até a Via Ápia (e para no meio-fio do sul)
+    s = anda(em(s, 162, 118), { baixo: true }, 120, vazia);
+    expect(s.y).toBeGreaterThan(133);
+    expect(s.y).toBeLessThan(138.5);
   });
 
   it('ninguém passa por trás dos prédios (antes parecia que o gladiador subia no telhado)', () => {
