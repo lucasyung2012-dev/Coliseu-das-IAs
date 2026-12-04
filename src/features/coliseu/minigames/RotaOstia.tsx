@@ -272,8 +272,18 @@ function FarolOstia({ t }: { t: number }) {
         <rect x={r ? -20 : -10} y="7" width={r ? 46 : 36} height="2" />
         <rect x="34" y="7" width={r ? 46 : 36} height="2" />
       </g>
-      <rect x="0" y="34" width="60" height="6" fill="#0c1426" />
+      {/* o brilho da lanterna, em degraus */}
+      <rect x="22" y="1" width="16" height="12" fill="#ffe08a" opacity={r ? 0.18 : 0.1} />
+      <rect x="19" y="3" width="22" height="8" fill="#ffe08a" opacity={r ? 0.12 : 0.06} />
+      {/* o molhe do porto, com as lamparinas acesas, e o reflexo da luz na água */}
+      <rect x="-30" y="34" width="120" height="6" fill="#0c1426" />
       <rect x="6" y="31" width="48" height="3" fill="#0c1426" />
+      {[-24, -14, 66, 76].map((x) => (
+        <rect key={x} x={x} y="32" width="2" height="2" fill="#ffb84a" opacity={Math.floor(t * 3 + x) % 3 ? 1 : 0.5} />
+      ))}
+      {[0, 1, 2].map((k) => (
+        <rect key={`r${k}`} x={28 - k + (k === 1 && r ? 1 : 0)} y={36 + k} width={4 + k * 2} height="1" fill="#ffe08a" opacity={0.6 - k * 0.15} />
+      ))}
       <rect x="24" y="12" width="12" height="20" fill="#3a4258" />
       <rect x="26" y="12" width="3" height="20" fill="#4e5874" />
       <rect x="24" y="18" width="12" height="2" fill="#2a3044" />
@@ -489,12 +499,12 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             {POEIRA.map((e, k) => {
               const x = xDe(e.az);
               if (x < 0 || x > 100) return null;
-              return <span key={`p${k}`} className="absolute h-px w-px bg-white/50 sm:h-0.5 sm:w-0.5" style={{ left: `${x}%`, top: `${yCeu(e.y)}%`, opacity: 1 - madrugada * 0.7 }} aria-hidden />;
+              return <span key={`p${k}`} className="absolute h-px w-px bg-white/50 sm:h-0.5 sm:w-0.5 lg:h-[3px] lg:w-[3px]" style={{ left: `${x}%`, top: `${yCeu(e.y)}%`, opacity: 1 - madrugada * 0.7 }} aria-hidden />;
             })}
             {VIA.map((e, k) => {
               const x = xDe(e.az);
               if (x < 0 || x > 100) return null;
-              return <span key={`via${k}`} className="absolute h-px w-px bg-[#9fb8ff]/30 sm:h-0.5 sm:w-0.5" style={{ left: `${x}%`, top: `${yCeu(e.y)}%` }} aria-hidden />;
+              return <span key={`via${k}`} className="absolute h-px w-px bg-[#9fb8ff]/30 sm:h-0.5 sm:w-0.5 lg:h-[3px] lg:w-[3px] lg:bg-[#9fb8ff]/40" style={{ left: `${x}%`, top: `${yCeu(e.y)}%` }} aria-hidden />;
             })}
             {Math.abs(dif(LUA_AZ, j.rumo)) < FOV + 8 && (
               <span className="absolute -translate-x-1/2 -translate-y-1/2" style={{ left: `${xDe(LUA_AZ)}%`, top: `${yCeu(0.62) + madrugada * 12}%`, width: 'min(6vw, 10vh)', aspectRatio: '1' }} aria-hidden>
@@ -641,7 +651,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
               })}
             {recente('bateu', 0.6) && <div className="pointer-events-none absolute inset-0 bg-[#ff5a4a]/25" />}
             {/* a mira da proa: um fio fixo, sempre igual (não diz se o rumo está certo) */}
-            <div className="absolute w-px -translate-x-1/2 border-l border-dashed border-white/20" style={{ left: '50%', top: '14%', bottom: `${100 - PROA_Y}%` }} aria-hidden />
+            {etapa !== 'chegou' && <div className="absolute w-px -translate-x-1/2 border-l border-dashed border-white/20" style={{ left: '50%', top: '14%', bottom: `${100 - PROA_Y}%` }} aria-hidden />}
             {/* o convés da proa */}
             <div className="pointer-events-none absolute inset-x-0 bottom-0 h-[24%]">
               <Conves t={j.t} bateu={recente('bateu', 0.35)} vel={jogando ? j.v : 0.6} />
@@ -657,7 +667,7 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             {/* a chegada */}
             {etapa === 'chegou' && (
               <>
-                <div className="absolute left-1/2 -translate-x-1/2 -translate-y-full" style={{ top: `${HORIZONTE + 1}%`, width: 'min(26%, 30vh)', aspectRatio: '60 / 40' }}>
+                <div className="absolute left-1/2 -translate-x-1/2 -translate-y-full" style={{ top: `${HORIZONTE + 1}%`, width: 'min(30%, 36vh)', aspectRatio: '60 / 40', scale: `${Math.min(1, 0.7 + tFesta * 0.6)}`, transformOrigin: '50% 100%' }}>
                   <FarolOstia t={tFesta} />
                 </div>
                 <p className="absolute left-1/2 top-[18%] -translate-x-1/2 bg-black/70 px-4 py-2 font-pixel text-lg text-[#ffe08a] sm:text-2xl" style={{ scale: `${Math.min(1, 0.6 + tFesta * 1.5)}` }}>
@@ -685,34 +695,34 @@ export function RotaOstia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
         <div className="flex items-end justify-between gap-3">
           {botao(
             <>
-              <Icone nome="esq" className="w-5" /> LEME
+              <Icone nome="esq" className="w-5 lg:w-7" /> LEME
             </>,
             'Virar o leme para a esquerda (segure)',
             () => ((lados.current.e = true), atualizar()),
             () => ((lados.current.e = false), atualizar()),
-            'min-w-[7rem] sm:min-w-[11rem] sm:min-h-[4.6rem] sm:text-sm',
+            'min-w-[7rem] sm:min-w-[11rem] sm:min-h-[4.6rem] sm:text-sm lg:min-w-[15rem] lg:min-h-[5.6rem] lg:text-base',
           )}
-          {/* o sinal do Helios de novo, no meio (o céu fica todo livre) */}
+          {/* o sinal do Helios de novo, no meio (o céu fica todo livre); baixinho, para a ponta da proa e a espuma aparecerem */}
           {botao(
-            <span className="flex flex-col items-center gap-1">
+            <span className="flex items-center gap-2">
               <Icone nome="espelho" className="w-6 sm:w-8" />
-              <span className="relative block h-1.5 w-8 bg-black/70 sm:w-12">
+              <span className="relative block h-1.5 w-8 bg-black/70 sm:w-12 lg:h-2 lg:w-16">
                 <span className="absolute inset-y-0 left-0 bg-[#f2c14e]" style={{ width: `${carga * 100}%` }} />
               </span>
             </span>,
             'Pedir o sinal do Helios de novo',
             () => (ent.current.sinal = true),
             undefined,
-            `min-w-[5rem] sm:min-w-[7rem] sm:min-h-[4.6rem] ${falta > 0 ? 'opacity-50' : 'border-[#f2c14e] respirar'}`,
+            `!min-h-[2.75rem] min-w-[5rem] sm:min-w-[7rem] lg:!min-h-[3.4rem] ${falta > 0 ? 'opacity-50' : 'border-[#f2c14e] respirar'}`,
           )}
           {botao(
             <>
-              LEME <Icone nome="dir" className="w-5" />
+              LEME <Icone nome="dir" className="w-5 lg:w-7" />
             </>,
             'Virar o leme para a direita (segure)',
             () => ((lados.current.d = true), atualizar()),
             () => ((lados.current.d = false), atualizar()),
-            'min-w-[7rem] sm:min-w-[11rem] sm:min-h-[4.6rem] sm:text-sm',
+            'min-w-[7rem] sm:min-w-[11rem] sm:min-h-[4.6rem] sm:text-sm lg:min-w-[15rem] lg:min-h-[5.6rem] lg:text-base',
           )}
         </div>
       )}

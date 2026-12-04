@@ -363,7 +363,7 @@ function Faixa({ j, k, minha, escudo, parado }: { j: Jogo; k: number; minha: boo
         derrubados.map((a) => (
           <span
             key={`${a.t}${a.x}`}
-            className="pointer-events-none absolute top-[6%] -translate-x-1/2 font-pixel text-[9px]"
+            className="pointer-events-none absolute top-[6%] -translate-x-1/2 font-pixel text-[9px] sm:text-[11px] lg:text-sm"
             style={{
               left: `${a.x}%`,
               color: COR[quem],
@@ -462,11 +462,21 @@ function Dica({ quem, motivo }: { quem: Heroi; motivo: Motivo }) {
       </div>
       {quem === 'cassius' && (
         <>
-          {motivo === 'tarde' ? pe('34%', '80%', <DesenhoBoneco pesado />) : motivo === 'vazio' ? pe('70%', '80%', <DesenhoBoneco pesado />) : pe('21%', '80%', <DesenhoBoneco pesado={motivo === 'soltou'} apertado={motivo === 'soltou' ? 0.8 : 0.3} />)}
+          {motivo === 'tarde' ? pe('21%', '80%', <DesenhoBoneco pesado />) : motivo === 'vazio' ? pe('70%', '80%', <DesenhoBoneco pesado />) : pe('21%', '80%', <DesenhoBoneco pesado={motivo === 'soltou'} apertado={motivo === 'soltou' ? 0.8 : 0.3} />)}
           {motivo === 'tarde' && (
-            <div className="absolute left-[25%] top-[10%] h-[34%]" style={{ aspectRatio: '1' }}>
-              <Icone nome="cima" className="piscar h-full w-auto" />
-            </div>
+            <>
+              {/* o empurrão (barra vermelha) e a seta: levante o escudo! */}
+              <div className="absolute left-[23%] top-[7%] h-[8%] w-[10%] bg-black/70">
+                <div className="h-full w-[80%] bg-[#ff5a4a]" />
+              </div>
+              <svg viewBox="0 0 7 8" shapeRendering="crispEdges" className="piscar-suave absolute left-[3%] top-[8%] h-[40%]" aria-hidden>
+                <rect x="3" y="0" width="1" height="1" fill="#ffe08a" />
+                <rect x="2" y="1" width="3" height="1" fill="#ffe08a" />
+                <rect x="1" y="2" width="5" height="1" fill="#ffe08a" />
+                <rect x="0" y="3" width="7" height="1" fill="#ffe08a" />
+                <rect x="2" y="4" width="3" height="4" fill="#ffe08a" />
+              </svg>
+            </>
           )}
           {motivo === 'soltou' && (
             <div className="absolute left-[19%] top-[6%] h-[8%] w-[12%] bg-black/70">
@@ -628,7 +638,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs lg:text-sm">
             {!toque && 'A MURALHA DE PALHA - '}
-            {jogo.derrubados}/{jogo.entradas.length}
+            {todos ? `${jogo.derrubados}/${jogo.entradas.length}` : `${jogo.derrubadosFaixa[FAIXAS.indexOf(meu)]}/${jogo.entradas.filter((e) => e.faixa === FAIXAS.indexOf(meu)).length}`}
           </p>
           <span className="inline-flex shrink-0 items-center gap-2 sm:gap-3">
             {FAIXAS.map((h, k) => (
@@ -707,7 +717,7 @@ export function MuralhaPalha({ lugar, heroi, todos, antes, depois, onFim }: { lu
                 key={h}
                 type="button"
                 aria-label={h === 'cassius' ? 'Escudo do Cassius (segure)' : h === 'octavius' ? 'Armadilha do Octavius' : 'Clarão do Helios'}
-                className={`controle-toque relative flex min-w-[5.5rem] flex-1 select-none flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border-2 px-2 font-pixel text-[9px] sm:max-w-[16rem] sm:text-[13px] ${h === 'cassius' && escudo ? 'scale-95 bg-[#f08c50]/45' : 'bg-black/55'}`}
+                className={`controle-toque relative flex min-w-[5.5rem] flex-1 select-none flex-col items-center justify-center gap-0.5 overflow-hidden rounded-lg border-2 px-2 font-pixel text-[9px] sm:max-w-[16rem] sm:text-[13px] lg:max-w-[20rem] lg:text-base ${h === 'cassius' && escudo ? 'scale-95 bg-[#f08c50]/45' : 'bg-black/55'}`}
                 style={{
                   touchAction: 'none',
                   minHeight: toque ? '3.5rem' : '3.2rem',

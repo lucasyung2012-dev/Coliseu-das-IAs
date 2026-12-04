@@ -107,7 +107,8 @@ export function novaRota(semente: number): Trecho[] {
         // o vão fica fora da rota (de 9 a 15 graus para um lado): ou passa pelo vão, ou dá a volta larga
         const g = (rnd() < 0.5 ? -1 : 1) * (9 + rnd() * 6);
         rochas.push({ p, desvio: g - ROCHA_LARGURA - VAO }, { p, desvio: g + ROCHA_LARGURA + VAO });
-      } else rochas.push({ p, desvio: Math.round((rnd() - 0.5) * 8) });
+      // uma rocha sozinha: na rota, mas não sempre no meio dela (não entrega onde está a estrela)
+      } else rochas.push({ p, desvio: Math.round((rnd() - 0.5) * 16) });
     }
     const corrente = k < 2 ? 0 : (rnd() < 0.5 ? -1 : 1) * (k === 2 ? 6 : 9);
     trechos.push({ estrela, rochas, corrente });

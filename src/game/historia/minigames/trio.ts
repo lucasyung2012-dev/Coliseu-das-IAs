@@ -30,11 +30,11 @@ export const SEGURAR_DURA = 0.55;
 export const SEGURAR_PESADO = 1.6;
 export const EMPURRA_DURA = 1.0;
 /** o pesado empurra com mais força: passa bem mais rápido se pegar o escudo baixado */
-export const EMPURRA_PESADO = 0.3;
+export const EMPURRA_PESADO = 0.25;
 /** enquanto segura, o empurrão acumulado desce devagar (por segundo) */
 export const EMPURRA_DESCE = 0.2;
 /** um boneco atrás do outro espera a esta distância (não encostam dois de uma vez) */
-export const FILA = 5;
+export const FILA = 7;
 export const ARMADILHA: [number, number] = [29, 44];
 export const ARMA_DE_NOVO = 0.7;
 /** armadilha disparada sem boneco no X: a corda enrosca */
@@ -98,7 +98,7 @@ export const TOTAL = POR_FAIXA * 3;
 export const LEVAS = [12, 27];
 export const RESPIRO = 1.6;
 
-export type EntradaBoneco = { t: number; faixa: number; vel: number; pesado?: boolean };
+export type EntradaBoneco = { t: number; faixa: number; vel: number; pesado?: boolean; /** de onde entra (padrão 100: o monte de palha) */ x0?: number };
 
 /** No capítulo do Cassius (só o escudo): quantos bonecos em cada faixa (somam os mesmos 42). */
 export const POR_FAIXA_SOLO = [20, 11, 11];
@@ -170,7 +170,8 @@ function gerarSolo(semente: number): EntradaBoneco[] {
     const f = k / (n - 1);
     const pesado = k >= 3 && r() < 0.2 + f * 0.35;
     const vel = (14 + f * 8) * (0.9 + r() * 0.2) * (pesado ? 0.8 : 1);
-    out.push({ t, faixa: 0, vel, pesado });
+    // o primeiro já sai andando de perto do monte (o jogo começa logo)
+    out.push({ t, faixa: 0, vel, pesado, ...(k === 0 ? { x0: 62 } : {}) });
     const sorte = r();
     const colado = k >= 2 && sorte < 0.18 + f * 0.17;
     const pausa = !colado && sorte > 0.74;
@@ -211,6 +212,8 @@ export interface Jogo {
   prox: number;
   muros: number[];
   derrubados: number;
+  /** quantos caíram em cada faixa (no capítulo do Cassius o placar conta só a dele) */
+  derrubadosFaixa: number[];
   armadilhaPronta: number; // quando pode de novo
   armadilhaT: number; // quando disparou (para o desenho)
   claraoPronto: number;
@@ -235,6 +238,7 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), solo
     prox: 0,
     muros: [MURO, MURO, MURO],
     derrubados: 0,
+    derrubadosFaixa: [0, 0, 0],
     armadilhaPronta: 0,
     armadilhaT: -9,
     claraoPronto: 0,
@@ -271,7 +275,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
 
   while (j.prox < j.entradas.length && j.t >= j.entradas[j.prox]!.t) {
     const e = j.entradas[j.prox]!;
-    j.bonecos = [...j.bonecos, { id: j.prox, faixa: e.faixa, x: 100, vel: e.vel, contato: 0, empurrao: 0, pesado: !!e.pesado }];
+    j.bonecos = [...j.bonecos, { id: j.prox, faixa: e.faixa, x: e.x0 ?? 100, vel: e.vel, contato: 0, empurrao: 0, pesado: !!e.pesado }];
     j.prox++;
   }
 
@@ -358,7 +362,9 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     avisar('passou', b.faixa);
   }
   for (const b of j.bonecos) if (derrubar.has(b.id)) avisar('derrubou', b.faixa, b.x);
-  j.derrubados += j.bonecos.filter((b) => derrubar.has(b.id)).length;
+  const caidos = j.bonecos.filter((b) => derrubar.has(b.id));
+  j.derrubados += caidos.length;
+  if (caidos.length) j.derrubadosFaixa = j.derrubadosFaixa.map((n, k) => n + caidos.filter((b) => b.faixa === k).length);
   const fora = new Set([...derrubar, ...passaram.map((b) => b.id)]);
   j.bonecos = j.bonecos.filter((b) => !fora.has(b.id));
 

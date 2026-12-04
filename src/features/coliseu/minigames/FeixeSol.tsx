@@ -327,6 +327,10 @@ function ForjaRugindo({ k }: { k: number }) {
       {lingua(42, 6, 34, '#ffc04a', 1)}
       {lingua(54, 6, 30, '#ffc04a', 0)}
       {lingua(46, 6, 18, '#fff0b0', 0)}
+      {/* linguinhas soltas nas pontas, piscando (o fogo dança) */}
+      {lingua(31, 5, 22, '#e0401a', 1)}
+      {lingua(63, 5, 20, '#e0401a', 0)}
+      {lingua(48, 4, 50, '#ff9a3a', 1)}
       {/* faíscas saindo da boca */}
       {Array.from({ length: 10 }, (_, i) => {
         const fase = (k * 1.4 + i * 0.13) % 1;
@@ -397,15 +401,22 @@ function Mini({ children, rotulo }: { children: ReactNode; rotulo: string }) {
 }
 
 /** O que deu errado, desenhado: os giros (sóis) todos gastos e o alvo ainda apagado. */
-function DicaGiros({ limite, sobra, nivel, t }: { limite: number; sobra: number; nivel: number; t: number }) {
+function DicaGiros({ limite, sobra, falta, nivel, t }: { limite: number; sobra: number; falta: number; nivel: number; t: number }) {
+  // sobraram giros, mas não bastam: os sóis que sobraram e, em vermelho, os que faltariam
+  const naoChegam = sobra > 0 && falta > sobra;
+  const n = naoChegam ? Math.min(12, falta) : Math.min(limite, 12);
   return (
     <div className="flex flex-col items-center gap-[6%] rounded border-[3px] border-[#5a3a1a] bg-[#2a2018] p-[4%]">
       <div className="flex flex-wrap items-center justify-center gap-[3%]">
-        {Array.from({ length: Math.min(limite, 12) }, (_, k) => (
-          <span key={k} className={`w-[9%] min-w-4 ${k < sobra ? '' : 'opacity-30 grayscale'}`}>
-            <Icone nome="sol" className="w-full" />
-          </span>
-        ))}
+        {Array.from({ length: n }, (_, k) =>
+          naoChegam && k >= sobra ? (
+            <span key={k} className="w-[9%] min-w-4 border-2 border-dashed border-[#ff5a4a] bg-[#ff5a4a]/15" style={{ aspectRatio: '1' }} />
+          ) : (
+            <span key={k} className={`w-[9%] min-w-4 ${k < sobra ? '' : 'opacity-30 grayscale'}`}>
+              <Icone nome="sol" className="w-full" />
+            </span>
+          ),
+        )}
       </div>
       <div className="w-[34%]" style={{ aspectRatio: '1' }}>
         {nivel === 1 ? <ForjaPixel acesa={false} t={t} /> : <Icone nome={ALVO[nivel] ?? 'estrela'} className="w-full opacity-40 grayscale" />}
@@ -433,8 +444,11 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
   /** tela grande (iPad, desktop): a legenda cresce */
   const grande = typeof window !== 'undefined' && !!window.matchMedia?.('(min-width: 1024px)').matches;
 
+  /** o mínimo de toques de cada fase jogada (a fase 2 nunca sai mais curta que a 1 que você jogou) */
+  const minimos = useRef<number[]>([fase.minimo]);
   const comecar = (idx: number) => {
-    const m = montarFase(nivel, idx, Math.random() * 1e9);
+    const m = montarFase(nivel, idx, Math.random() * 1e9, idx > 0 ? minimos.current[idx - 1] : undefined);
+    minimos.current[idx] = m.minimo;
     setN(idx);
     setFase(m);
     setGrade(m.grade);
@@ -505,7 +519,8 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
   }, [sobra, falta, tudo, etapa, acendeu]);
 
   const toque = (x: number, y: number) => {
-    if (acendeu || sobra <= 0) return;
+    // sem giros, ou com os que sobram já sem chegar lá (a tela de derrota vem já): não gira mais
+    if (acendeu || sobra <= 0 || falta > sobra) return;
     desbloquear();
     const nova = girar(grade, x, y);
     const antesAcesos = trajeto.acesos.size;
@@ -522,7 +537,7 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
     return () => window.clearTimeout(id);
   }, [girando, grade]);
   const desfazer = () => {
-    if (acendeu || !historia.length) return;
+    if (acendeu || !historia.length || falta > sobra) return;
     setGirando(null);
     setGrade(historia[historia.length - 1]!);
     setHistoria((hs) => hs.slice(0, -1));
@@ -536,7 +551,8 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
   return (
     <div className="flex flex-col gap-2">
       {comHud && (
-        <div className="flex items-center justify-between gap-3">
+        // na hora do ACENDEU! o placar some (o letreiro fica sozinho no alto, sem caixa sobre caixa)
+        <div className={`flex items-center justify-between gap-3 ${acendeu ? 'invisible' : ''}`}>
           <p className="min-w-0 shrink-0 whitespace-nowrap font-pixel text-[9px] text-[#ffe08a] sm:text-[10px] lg:text-sm" title={titulo}>
             {fase.nome} - {n + 1}/{total}
           </p>
@@ -680,8 +696,9 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
                     ) : null,
                   ),
                 )}
+              {/* ACENDEU! na borda de cima do tabuleiro (não cobre o alvo aceso nem a luz) */}
               {acendeu && (
-                <span className="pointer-events-none absolute left-1/2 top-1/2 flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap bg-black/85 px-4 py-2 font-pixel text-sm text-[#ffe08a] sm:text-lg">
+                <span className="pointer-events-none absolute left-1/2 top-0 z-[8] flex -translate-x-1/2 -translate-y-1/2 items-center gap-2 whitespace-nowrap border-2 border-[#ffe08a] bg-black/85 px-4 py-2 font-pixel text-sm text-[#ffe08a] sm:text-lg">
                   {nivel === 1 ? (
                     <span className="block w-8 sm:w-11" style={{ aspectRatio: '1' }}>
                       <ForjaPixel acesa t={t} />
@@ -741,7 +758,7 @@ export function FeixeSol({ lugar, antes, depois, nivel = 1, titulo, onFim }: { l
               <div className="absolute inset-0 z-[40] flex flex-col items-center justify-center gap-[3%] bg-[#0c0806] p-3 text-center">
                 <p className="font-pixel text-sm text-[#ffb84a] sm:text-2xl">{nivel === 3 ? 'O SOL SUMIU!' : sobra > 0 ? 'OS GIROS NÃO CHEGAM!' : 'OS GIROS ACABARAM!'}</p>
                 <div style={{ width: 'min(40%, 26rem)' }} aria-hidden>
-                  <DicaGiros limite={fase.limite} sobra={Math.max(0, sobra)} nivel={nivel} t={t} />
+                  <DicaGiros limite={fase.limite} sobra={Math.max(0, sobra)} falta={falta} nivel={nivel} t={t} />
                 </div>
                 <p className="font-pixel text-[10px] text-white/85 sm:text-base">PLANEJE ANTES DE GIRAR</p>
                 <button

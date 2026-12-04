@@ -54,6 +54,8 @@ const MEIO_FIO = ladrilho(24, 6, [
   [12, 0, 12, 1, '#c8b898'],
 ]);
 
+/** a altura em que o muro baixo é desenhado (m) */
+const VISTO_MURO = 0.85;
 const emX = (j: Jogo, x: number) => HEROI_X + (x - j.x) * S;
 /** No alto, a altura aparece achatada (o quique no toldo não some debaixo do placar). */
 const ALTO = 1.5;
@@ -120,11 +122,12 @@ function Obstaculo({ j, o, k }: { j: Jogo; o: Obst; k: number }) {
         style={{
           left: `${x}%`,
           width: `${m.largura * S}%`,
-          top: `${emY(m.altura)}%`,
-          height: `${vis(m.altura) * H}%`,
+          // desenhado um pouco mais alto que a batida (0,6 m): no celular, 0,6 m ficava pequeno demais para ler
+          top: `${emY(VISTO_MURO)}%`,
+          height: `${vis(VISTO_MURO) * H}%`,
         }}
       >
-        <Tijolos fileiras={2} cor="#9a8a70" junta="#6a5a44" />
+        <Tijolos fileiras={3} cor="#9a8a70" junta="#6a5a44" />
       </div>
     );
   }
@@ -475,7 +478,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     };
     id = requestAnimationFrame(anima);
     const sino = window.setTimeout(() => tocar('vitoria'), 900);
-    const fim = window.setTimeout(() => setEtapa('fim'), 2700);
+    const fim = window.setTimeout(() => setEtapa('fim'), 2300);
     return () => {
       cancelAnimationFrame(id);
       window.clearTimeout(sino);
@@ -498,6 +501,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
   const vj = captura ? captura.de : jogo;
   const deslizando = vj.t < vj.deslizaAte;
   const tropecando = vj.t < vj.tropecaAte;
+  const tranco = (tropecando && vj.t - (vj.tropecaAte - 0.7) < 0.3) || (!!captura && capP >= 1 && agoraMs - captura.ini < 900);
   const trechoNovo = jogo.avisos.find((a) => a.tipo === 'trecho' && jogo.t - a.t < 1.6);
   const caixas = vj.avisos.find((a) => a.tipo === 'caixas' && vj.t - a.t < 0.9);
   const prox = proximo(vj);
@@ -512,8 +516,8 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
     <button
       type="button"
       aria-label={aria}
-      className={`controle-toque flex min-w-[6rem] select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 ${extra}`}
-      style={{ touchAction: 'none', minHeight: '3.8rem' }}
+      className={`controle-toque flex min-h-[3.8rem] min-w-[6rem] select-none items-center justify-center gap-1 rounded-lg border-2 border-[#c8962a] bg-black/55 px-3 font-pixel text-[10px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:min-h-[4.8rem] lg:min-w-[11rem] lg:gap-2 lg:text-sm ${extra}`}
+      style={{ touchAction: 'none' }}
       onPointerDown={(ev) => {
         ev.preventDefault();
         desbloquear();
@@ -548,11 +552,15 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
           </span>
         </div>
       )}
-      <Palco lugar={lugar} className={(tropecando && vj.t - (vj.tropecaAte - 0.7) < 0.3) || (captura && capP >= 1 && agoraMs - captura.ini < 900) ? 'tremer-forte' : ''}>
+      <Palco lugar={lugar}>
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(etapa === 'jogo' || etapa === 'ganhou') && (
           <div className="absolute inset-0 z-[5] overflow-hidden bg-[#1a1420]/40">
-            <div className="absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden" style={{ height: 'min(100%, 75vw)' }}>
+            {/* o tranco treme só o desenho da rua, um pouco ampliado (a borda da tela nunca aparece) */}
+            <div
+              className={`absolute inset-x-0 top-1/2 -translate-y-1/2 overflow-hidden ${tranco ? 'tremer-forte' : ''}`}
+              style={{ height: 'min(100%, 75vw)', scale: tranco ? '1.05' : undefined }}
+            >
               {/* o céu, os prédios de longe e os de perto passando (parallax) */}
               {/* o céu em faixas (pixel, sem degradê) */}
               <div className="absolute inset-0 flex flex-col">
@@ -643,7 +651,8 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
                   transform: captura ? `rotate(${capP * 12}deg)` : deslizando ? 'translateX(100%) translateY(16%) rotate(-90deg) scale(0.74, 0.92)' : undefined,
                   transformOrigin: captura || !deslizando ? '50% 100%' : '0% 100%',
                   opacity: tropecando && !captura && Math.floor(vj.t * 10) % 2 ? 0.5 : 1,
-                  zIndex: 4,
+                  // batendo, ele fica na frente da carroça (dá para ver o tombo); deslizando, passa por baixo dela
+                  zIndex: tropecando || captura ? 6 : 4,
                 }}
               >
                 <div className={captura ? 'tremer-forte' : tropecando ? 'tremer-forte' : vj.y > 0 ? '' : 'andar'}>
@@ -735,14 +744,14 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
         <div className="flex items-end justify-between gap-3">
           {botao(
             <>
-              <Icone nome="baixo" className="inline-block w-4 align-middle" /> DESLIZAR
+              <Icone nome="baixo" className="inline-block w-4 align-middle lg:w-6" /> DESLIZAR
             </>,
             'Deslizar',
             () => (ent.current.deslizar = true),
           )}
           {botao(
             <>
-              <Icone nome="cima" className="inline-block w-4 align-middle" /> PULAR
+              <Icone nome="cima" className="inline-block w-4 align-middle lg:w-6" /> PULAR
             </>,
             'Pular',
             () => (ent.current.pular = true),

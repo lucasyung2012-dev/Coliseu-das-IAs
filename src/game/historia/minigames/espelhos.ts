@@ -276,7 +276,8 @@ export interface Montada {
 }
 
 /** Monta a fase `idx` do nível: sorteia a variante e vira os espelhos ao acaso (longe da solução). */
-export function montarFase(nivel: number, idx: number, semente: number): Montada {
+/** `anterior`: o mínimo da fase de antes que o jogador jogou de verdade (a fase seguinte nunca é mais curta). */
+export function montarFase(nivel: number, idx: number, semente: number, anterior?: number): Montada {
   const def = (FASES[nivel] ?? FASES[1]!)[idx]!;
   const rnd = sorteio(semente * 31 + idx);
   const v = def.variantes[Math.floor(rnd() * def.variantes.length)]!;
@@ -288,7 +289,7 @@ export function montarFase(nivel: number, idx: number, semente: number): Montada
   const teto = TETO_MINIMO[nivel] ?? Infinity;
   let reserva: { grade: string[]; minimo: number } | null = null;
   // a fase seguinte nunca é mais curta que a anterior (até o teto)
-  const piso = idx > 0 ? Math.min(teto, Math.max(6, montarFase(nivel, idx - 1, semente).minimo)) : 0;
+  const piso = idx > 0 ? Math.min(teto, Math.max(6, anterior ?? montarFase(nivel, idx - 1, semente).minimo)) : 0;
   for (let t = 0; t < 400; t++) {
     grade = comEstados(v.grade, gs, gs.map(() => Math.floor(rnd() * 4)));
     minimo = minimoDe(grade, sols);

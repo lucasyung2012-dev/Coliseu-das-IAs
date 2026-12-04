@@ -123,7 +123,7 @@ describe('A muralha de palha: o capítulo do Cassius (só o escudo)', () => {
       expect(ganhou, `metrônomo ${on}/${off}`).toBeLessThanOrEqual(3);
     }
   });
-  it('só erguer o escudo depois que o boneco encosta (reação de 0,3 s) perde: o pesado empurra antes', () => {
+  it.each([0.2, 0.3])('só erguer o escudo depois que o boneco encosta (reação de %s s) perde: o pesado empurra antes', (reacao) => {
     let ganhou = 0;
     for (let s = 1; s <= 20; s++) {
       let j = novoJogo(s, true);
@@ -132,7 +132,7 @@ describe('A muralha de palha: o capítulo do Cassius (só o escudo)', () => {
         const enc = j.bonecos.some((b) => b.faixa === 0 && b.x <= ESCUDO + 0.01);
         if (enc && encostouEm < 0) encostouEm = j.t;
         if (!enc) encostouEm = -1;
-        j = passo(j, { ...comp(j), escudo: enc && j.t - encostouEm >= 0.3 }, DT);
+        j = passo(j, { ...comp(j), escudo: enc && j.t - encostouEm >= reacao }, DT);
       }
       if (j.fim === 'ganhou') ganhou++;
     }
