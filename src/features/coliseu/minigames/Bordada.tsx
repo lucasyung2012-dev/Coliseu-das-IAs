@@ -207,6 +207,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
   const [etapa, setEtapa] = useState<'antes' | 'jogo' | 'ganhou' | 'perdeu' | 'fim'>(antes?.length ? 'antes' : 'jogo');
   const [jogo, setJogo] = useState<Jogo>(novoJogo);
   const jogoRef = useRef(jogo);
+  const ganhouEm = useRef(0);
   const ent = useRef<Entrada>({ fogo: false, abaixar: false });
   const pausado = usePausado();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -243,7 +244,8 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
       const dt = Math.min(0.05, (agora - t0) / 1000);
       t0 = agora;
       const velho = jogoRef.current;
-      const novo = passo(velho, ent.current, dt);
+      // depois de ganhar, o tempo ainda corre um pouco: a última galera afunda antes da festa
+      const novo = velho.fim === 'ganhou' ? { ...velho, t: velho.t + dt } : passo(velho, ent.current, dt);
       for (const av of novo.avisos) {
         if (velho.avisos.some((v) => v.t === av.t && v.tipo === av.tipo)) continue;
         if (av.tipo === 'tiro') tocar('catapulta');
@@ -257,9 +259,14 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
       jogoRef.current = novo;
       setJogo(novo);
       if (novo.fim === 'ganhou') {
-        tocar('fanfarra');
-        setEtapa('ganhou');
-        return;
+        if (!velho.fim) {
+          tocar('fanfarra');
+          ganhouEm.current = novo.t;
+        }
+        if (novo.t - ganhouEm.current > 0.7) {
+          setEtapa('ganhou');
+          return;
+        }
       }
       if (novo.fim === 'perdeu') {
         tocar('derrota');
@@ -644,7 +651,7 @@ export function Bordada({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?:
                   </div>
                 )}
                 <p className="max-w-md font-pixel text-[9px] leading-relaxed text-white/85 sm:text-xs">
-                  {j.causa === 'polvora' ? 'Mire no mastro. A galera parada é mais fácil.' : 'Galera brilhou? Segure ABAIXAR.'}
+                  {j.causa === 'polvora' ? 'Mire na galera PARADA, de remos para cima.' : 'Galera brilhou? Segure ABAIXAR.'}
                 </p>
                 <BotaoDeNovo onClick={reiniciar} />
               </div>
