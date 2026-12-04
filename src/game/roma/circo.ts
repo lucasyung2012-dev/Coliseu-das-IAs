@@ -176,7 +176,7 @@ export const PESSOAS_CIRCO: PessoaRoma[] = [
 
 export const COISAS_CIRCO: CoisaRoma[] = [
   { id: 'escadinha-circo', andar: 'rua', x: 121, y: 125, falas: [{ quem: 'narrador', texto: 'A escadinha que desce do jardim para o Circo. Os degraus do meio estão gastos em dois buracos: o lugar dos pés de quem descia correndo para pegar lugar.' }] },
-  { id: 'camarote', andar: 'rua', x: 112, y: 128, falas: [{ quem: 'narrador', texto: 'O camarote do Censor, com almofadas roxas. Ele nunca veio a uma corrida. As almofadas estão novas, sem nenhuma marca.' }] },
+  { id: 'camarote-circo', andar: 'rua', x: 112, y: 128, falas: [{ quem: 'narrador', texto: 'O camarote do Censor, com almofadas roxas. Ele nunca veio a uma corrida. As almofadas estão novas, sem nenhuma marca.' }] },
   { id: 'ovos-espinha', andar: 'rua', x: 92, y: 131, falas: [{ quem: 'narrador', texto: 'Sete ovos de bronze num suporte: um ovo para cada volta. Seis estão de pé. Um está virado, como se a corrida tivesse parado no meio.' }] },
   { id: 'obelisco-circo', andar: 'rua', x: 112, y: 131, falas: [{ quem: 'narrador', texto: 'O obelisco do meio da pista. Tem desenhos de bichos e olhos, numa língua que ninguém em Roma lê mais. Talvez seja por isso que ninguém mandou raspar.' }] },
   { id: 'golfinhos-circo', andar: 'rua', x: 132, y: 131, falas: [{ quem: 'narrador', texto: 'Os golfinhos de bronze: cada um virava o nariz para baixo numa volta. Estão todos com o nariz para cima, esperando.' }] },

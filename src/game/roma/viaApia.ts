@@ -135,7 +135,7 @@ export const PESSOAS_APIA: PessoaRoma[] = [
   },
   {
     id: 'pomponia', nome: 'Dona Pompônia, a florista', quem: 'feirante', andar: 'rua', pausa: 4500, velocidade: 0.4,
-    rota: [[190, 133], [196, 133]],
+    rota: [[190, 134], [196, 134]],
     falas: [
       { quem: 'feirante', texto: 'Flores para os mortos! ... Os vivos também podem comprar. Mas os mortos agradecem mais.' },
       { quem: 'feirante', texto: 'A Lei proibiu chorar em público. Então o povo vem chorar aqui, que é fora da cidade. Eu vendo lenço também.', emocao: 'triste' },

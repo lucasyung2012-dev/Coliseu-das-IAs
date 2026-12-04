@@ -377,7 +377,7 @@ export function TorreCaixotes({ lugar, antes, depois, onFim }: { lugar: Lugar; a
                 <span className="absolute top-[-40%] block h-[180%] w-[3px] -translate-x-1/2 bg-white" style={{ left: `${50 + Math.max(-1, Math.min(1, inclina)) * 50}%` }} />
               </div>
             </div>
-            {fimJogo && <VitoriaTreino titulo="A JANELA!" onFim={() => setEtapa('fim')} />}
+            {fimJogo && <VitoriaTreino titulo="A JANELA!" alto onFim={() => setEtapa('fim')} />}
             {etapa === 'perdeu' && (
               <DerrotaTreino
                 titulo={j.erro === 'barulho' ? 'O GUARDA OUVIU' : j.erro === 'desabou' ? 'A TORRE DESABOU' : 'O CAIXOTE CAIU'}
