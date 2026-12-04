@@ -708,8 +708,8 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                       <span className={`flex aspect-square w-[78%] items-center justify-center ${f ? 'bg-[#f4e2b4]' : 'border-2 border-dashed border-[#8a5a2a]'}`}>{f && <Ficha f={f} className="w-[80%]" />}</span>
                       {/* onde o guarda vai estar nesta vaga */}
                       <span className={`mt-[3px] flex w-full items-center justify-center gap-[2px] bg-[#8a1c24]/70 py-[2px] ${ensinar ? 'ensino-pulso' : ''}`}>
-                        <Icone nome="olho" className="w-[28%]" />
-                        {g ? <Icone nome={ICONE_LUGAR[g]} className="w-[46%]" /> : <span className="block h-[3px] w-[30%] bg-[#f4e2b4]/40" />}
+                        <Icone nome="olho" className="w-[22%]" />
+                        {g ? <Icone nome={ICONE_LUGAR[g]} className="w-[62%]" /> : <span className="block h-[3px] w-[30%] bg-[#f4e2b4]/40" />}
                       </span>
                     </button>
                   );
