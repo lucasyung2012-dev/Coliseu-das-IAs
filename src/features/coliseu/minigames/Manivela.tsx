@@ -554,12 +554,12 @@ export function Manivela({
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">
           {variante === 'tum' ? 'A COMPORTA' : 'O GUINCHO'} - {Math.round(prog * 100)}%
         </p>
         <span className="inline-flex shrink-0 items-center gap-1" aria-label={`Barulho ${Math.round(jogo.barulho * 100)}%`}>
-          <Icone nome="som" className="inline-block w-3.5 align-middle" />
-          <span className="flex h-2.5 w-20 gap-[2px] border border-[#3a2a1a] bg-black/60 p-[1px] sm:w-28">
+          <Icone nome="som" className="inline-block w-3.5 align-middle lg:w-5" />
+          <span className="flex h-2.5 w-20 gap-[2px] border border-[#3a2a1a] bg-black/60 p-[1px] sm:w-28 lg:h-3.5 lg:w-40">
             {Array.from({ length: 10 }, (_, k) => (
               <span key={k} className="block flex-1" style={{ background: k < Math.round(jogo.barulho * 10) ? (k >= 7 ? '#ff5a4a' : '#f2c14e') : 'transparent' }} />
             ))}
@@ -647,6 +647,22 @@ export function Manivela({
                 {coberto && <div className="pointer-events-none absolute inset-0 bg-[#ff7a4a]/10" aria-hidden />}
               </>
             )}
+            {/* (rodada 10) a corrente de transmissão: sai do eixo da engrenagem, passa atrás do herói e
+                enrola no tambor do guincho (gira junto com a manivela) */}
+            {variante === 'onda' && (() => {
+              const cx = tela.w * 0.03 + calorW + engPx * 0.06 + engPx / 2;
+              const cy = chao * tela.h + engPx / 2;
+              const posteX = ((guincho - 3) / 100) * tela.w;
+              const alt = Math.max(6, Math.round(engPx * 0.07));
+              const desloc = `${Math.round(jogo.ang * 0.5) % 12}px`;
+              return (
+                <>
+                  <div className="absolute" style={{ left: cx, width: Math.max(0, posteX - cx), bottom: cy - alt / 2, height: alt, borderTop: '2px solid #1a1a22', borderBottom: '2px solid #1a1a22', backgroundImage: 'repeating-linear-gradient(90deg, #9a9aa4 0 8px, #3a3a42 8px 12px)', backgroundPositionX: desloc }} aria-hidden />
+                  {/* o tambor no poste, com a corrente enrolada */}
+                  <div className="absolute border-2 border-[#1a1008] bg-[#5a3a1a]" style={{ left: posteX - alt * 0.9, width: tela.w * 0.016 + alt * 1.8, bottom: cy - alt * 1.6, height: alt * 3.2, backgroundImage: 'repeating-linear-gradient(#7a7a84 0 3px, #3a3a42 3px 6px)', backgroundPositionY: desloc }} aria-hidden />
+                </>
+              );
+            })()}
             {/* a engrenagem, o termômetro dela, e o herói AO LADO (sem cobrir) */}
             <div className="absolute flex items-end" style={{ left: '3%', bottom: `${chao * 100}%`, gap: engPx * 0.06 }}>
               <Calor calor={jogo.calor} altura={engPx * 0.8} />

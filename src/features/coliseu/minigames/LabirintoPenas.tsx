@@ -228,29 +228,40 @@ function DicaGasto({ g, tam }: { g: Gasto; tam: number }) {
 /** O cartão do 2º/3º andar: a ronda vem pelo corredor com a lanterna; o Cassius espera na BOCA do
  *  beco (um passo só: mais fundo, os ratos acordam) até ela passar. No 3º, o rato fareja atrás. */
 function CartaoRonda({ rato, tam }: { rato: boolean; tam: number }) {
+  // (rodada 10) redesenhado: corredor mais alto, a luz da lanterna em degraus na frente do guarda,
+  // a seta grande do caminho dele e os dois do mesmo tamanho (antes: guarda enorme, lanterna mínima)
   return (
     <span className="relative block" style={{ width: tam * 3.2, height: tam * 1.9 }} aria-hidden>
       <svg viewBox="0 0 32 19" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges">
         <rect x={0} y={0} width={32} height={19} fill="#1b1815" />
         {/* o corredor e a boca do beco (para cima) */}
-        <rect x={0} y={11} width={32} height={6} fill="#3d3833" />
-        <rect x={11} y={4} width={6} height={7} fill="#3d3833" />
-        <rect x={11} y={1} width={6} height={3} fill="#2a2622" />
-        {/* a luz da lanterna no corredor */}
-        <rect x={20} y={11} width={9} height={6} fill="#ffd66e" opacity={0.4} />
-        {/* o caminho da ronda: setinha para a esquerda */}
-        <rect x={20} y={18} width={7} height={1} fill="#f2c14e" />
-        <rect x={19} y={17} width={1} height={2} fill="#f2c14e" />
-        <rect x={18} y={18} width={1} height={1} fill="#f2c14e" />
+        <rect x={0} y={10} width={32} height={8} fill="#3d3833" />
+        <rect x={0} y={10} width={32} height={1} fill="#4d4740" />
+        <rect x={9} y={3} width={7} height={7} fill="#3d3833" />
+        <rect x={9} y={1} width={7} height={2} fill="#2a2622" />
+        {/* a luz da lanterna no corredor, abrindo à frente do guarda (não entra no beco) */}
+        <rect x={16} y={11} width={5} height={6} fill="#ffd66e" opacity={0.5} />
+        <rect x={11} y={10} width={5} height={8} fill="#ffd66e" opacity={0.36} />
+        <rect x={6} y={10} width={5} height={8} fill="#ffd66e" opacity={0.18} />
+        {/* o caminho da ronda: seta grande para a esquerda, em cima do corredor */}
+        <rect x={20} y={6} width={9} height={2} fill="#f2c14e" />
+        <rect x={19} y={4} width={1} height={6} fill="#f2c14e" />
+        <rect x={18} y={5} width={1} height={4} fill="#f2c14e" />
+        <rect x={17} y={6} width={1} height={2} fill="#f2c14e" />
         {/* os olhos dos ratos lá no fundo do beco */}
-        <rect x={13} y={2} width={1} height={1} fill="#ff2a2a" />
-        <rect x={15} y={2} width={1} height={1} fill="#ff2a2a" />
+        <rect x={11} y={1} width={1} height={1} fill="#ff2a2a" />
+        <rect x={13} y={1} width={1} height={1} fill="#ff2a2a" />
       </svg>
-      <span className="absolute block" style={{ left: '36%', top: '18%', width: tam * 0.62 }}>
+      <span className="absolute block" style={{ left: '28.5%', top: '17%', width: tam * 0.5 }}>
         <Retrato quem="cassius" />
       </span>
-      <span className="absolute block" style={{ left: '74%', top: '30%', width: tam * 0.62 }}>
-        <Retrato quem="guarda" espelhar />
+      <span className="absolute block" style={{ left: '68%', top: '50%', width: tam * 0.5 }}>
+        <span className="andar block">
+          <Retrato quem="guarda" espelhar />
+        </span>
+        <span className="absolute block" style={{ left: '-22%', top: '38%', width: '40%' }}>
+          <Icone nome="lanterna" className="w-full" />
+        </span>
       </span>
       {rato && (
         <>
@@ -308,7 +319,7 @@ function BotaoDeNovo({ onClick, rotulo }: { onClick: () => void; rotulo: string 
 }
 
 export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: Fala[]; onFim: () => void }) {
-  const [fase, setFase] = useState<'antes' | 'cartao' | 'jogo' | 'apagou' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'cartao');
+  const [fase, setFase] = useState<'antes' | 'cartao' | 'jogo' | 'descendo' | 'apagou' | 'venceu' | 'fim'>(antes?.length ? 'antes' : 'cartao');
   const faseRef = useRef(fase);
   faseRef.current = fase;
   const [numero, setNumero] = useState<1 | 2 | 3>(1);
@@ -327,6 +338,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
     setJogo(j);
     setNumero(n);
     alvo.current = null;
+    setFimT(0);
     setFase('cartao');
   };
 
@@ -440,7 +452,8 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
       setJogo(novo);
       if (novo.fim === 'saiu') {
         tocar('portao');
-        if (numero < 3) novoAndar((numero + 1) as 2 | 3);
+        // (rodada 10) um instante descendo a escada antes do cartão do próximo andar
+        if (numero < 3) setFase('descendo');
         else {
           tocar('fanfarra');
           setFase('venceu');
@@ -466,14 +479,17 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
     return () => window.clearTimeout(id);
   }, [fase, numero]);
   useEffect(() => {
-    if (fase !== 'venceu' || pausado) return;
+    if ((fase !== 'venceu' && fase !== 'descendo') || pausado) return;
     let id = 0;
-    const t0 = performance.now() - fimT * 2200;
+    // entre andares, a descida é curta (1,1 s); no fim, a festa inteira (2,2 s)
+    const dura = fase === 'descendo' ? 1100 : 2200;
+    const t0 = performance.now() - fimT * dura;
     const quadro = (agora: number) => {
-      const f = (agora - t0) / 2200;
+      const f = (agora - t0) / dura;
       setFimT(Math.min(1, f));
       if (f >= 1) {
-        setFase('fim');
+        if (fase === 'descendo') novoAndar((numero + 1) as 2 | 3);
+        else setFase('fim');
         return;
       }
       id = requestAnimationFrame(quadro);
@@ -485,6 +501,8 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
   // A câmera: uns 11 ladrilhos de largura (ou 6,5 de altura, o que couber), presa dentro do mapa
   // (nada de borda preta). No toque, o Cassius fica no meio do espaço à direita do joystick.
   const a = jogo.andar;
+  /** o Cassius descendo a escada da saída: entre andares e na vitória */
+  const desce = fase === 'venceu' || fase === 'descendo';
   // (rodada 4) no iPad cabe mais labirinto: uns 15 x 8,6 ladrilhos (antes, 11 x 7 e quase tudo escuro)
   const grande = tela.w >= 900 && tela.h >= 520;
   const ladrilho = Math.max(24, tela.h > tela.w ? tela.w / 7 : grande ? Math.min(tela.w / 15, tela.h / 8.6) : Math.min(tela.w / 11.5, tela.h / 6.5));
@@ -504,7 +522,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
     ...a.rondas.flatMap((rd) => ladrilhosDaRonda(a, rd, jogo.t).map(([x, y]) => ({ x: x + 0.5, y: y + 0.5, r: 1.1 }))),
     ...a.luzes.filter((l) => estadoDaLuz(l, jogo.t) !== 'apagada').map((l) => ({ x: l.x + 0.5, y: l.y + 0.5, r: 2 })),
     // a vitória: a luz de tocha sobe pela escada da saída e clareia o andar
-    ...(fase === 'venceu' ? [{ x: a.saida[0] + 0.5, y: a.saida[1] + 0.5, r: 1.5 + fimT * 6 }] : []),
+    ...(desce ? [{ x: a.saida[0] + 0.5, y: a.saida[1] + 0.5, r: 1.5 + fimT * (fase === 'venceu' ? 6 : 3) }] : []),
   ];
   const perdaViva = jogo.perda && jogo.t - jogo.perda.t < 1.3 && fase === 'jogo' ? jogo.perda : null;
   const tremor = jogo.avisos.some((av) => (av.tipo === 'ratos' || av.tipo === 'visto' || av.tipo === 'mordida') && jogo.t - av.t < 0.4);
@@ -514,13 +532,13 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
 
   return (
     <div className="flex flex-col gap-2">
-      {fase === 'jogo' && (
+      {(fase === 'jogo' || fase === 'descendo') && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ANDAR {numero}/3</p>
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">ANDAR {numero}/3</p>
         {/* o óleo da lamparina */}
         <span className="flex shrink-0 items-center gap-1.5" aria-label={`Óleo da lamparina: ${Math.round(jogo.oleo)}%`}>
-          <Icone nome="lanterna" className="w-4" />
-          <span className="relative block h-2 w-16 border border-[#c8962a] bg-black/60 sm:w-24">
+          <Icone nome="lanterna" className="w-4 lg:w-6" />
+          <span className="relative block h-2 w-16 border border-[#c8962a] bg-black/60 sm:w-24 lg:h-3 lg:w-36">
             <span className="block h-full transition-[width] duration-200" style={{ width: `${jogo.oleo}%`, background: jogo.oleo < 25 ? '#ff5a3a' : '#ffc23a' }} />
             {/* o pedaço de óleo que acabou de ir embora (pisca vermelho) */}
             {perdaViva && <span className="absolute inset-y-0 block bg-[#ff3a2a]" style={{ left: `${jogo.oleo}%`, width: `${Math.min(perdaViva.q, 100 - jogo.oleo)}%` }} />}
@@ -657,13 +675,13 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
             <div
               className="pointer-events-none absolute z-[10]"
               style={{
-                ...emTela(fase === 'venceu' ? jogo.x + (a.saida[0] + 0.5 - jogo.x) * Math.min(1, fimT * 3) : jogo.x, jogo.y + 0.32 + (fase === 'venceu' ? Math.max(0, fimT - 0.35) * 0.5 : 0)),
-                width: tam(0.95 * (fase === 'venceu' ? 1 - Math.max(0, fimT - 0.35) * 0.6 : 1)),
+                ...emTela(desce ? jogo.x + (a.saida[0] + 0.5 - jogo.x) * Math.min(1, fimT * 3) : jogo.x, jogo.y + 0.32 + (desce ? Math.max(0, fimT - 0.35) * 0.5 : 0)),
+                width: tam(0.95 * (desce ? 1 - Math.max(0, fimT - 0.35) * 0.6 : 1)),
                 translate: '-50% -100%',
-                opacity: fase === 'venceu' ? Math.max(0, 1 - Math.max(0, fimT - 0.55) * 2.4) : 1,
+                opacity: desce ? Math.max(0, 1 - Math.max(0, fimT - 0.55) * 2.4) : 1,
               }}
             >
-              <div className={fase === 'venceu' || Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 || alvo.current ? 'andar' : 'respirar'}>
+              <div className={desce || Math.hypot(entrada.current.vx, entrada.current.vy) > 0.1 || alvo.current ? 'andar' : 'respirar'}>
                 <Retrato quem="cassius" espelhar={jogo.dir === 'e'} />
               </div>
               {/* a lamparina na mão do Cassius (o óleo que ilumina o caminho) */}
@@ -681,7 +699,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
             {/* a escuridão: só a luz da lamparina (e as tochas acesas) deixam ver */}
             <Escuridao camX={camX} camY={camY} visL={visL} visA={visA} lado={ladrilho} luzes={luzesDaCena} vistos={vistos.current} />
             {/* a vitória: a escada da saída acesa por baixo (a luz de tocha do próximo salão) */}
-            {fase === 'venceu' && (
+            {desce && (
               <span className="pointer-events-none absolute z-[21] block" style={{ ...emTela(a.saida[0], a.saida[1]), width: tam(1), height: `${(1 / visA) * 100}%`, background: `rgba(255,170,60,${0.25 + fimT * 0.35})` }} aria-hidden />
             )}
 

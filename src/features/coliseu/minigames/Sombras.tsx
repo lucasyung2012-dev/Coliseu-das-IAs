@@ -502,7 +502,7 @@ export function Sombras({
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{TITULO[variante]}</p>
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">{TITULO[variante]}</p>
         <span className="flex shrink-0 items-center gap-2">
           {/* os 3 trechos */}
           <span className="flex gap-1" aria-label={`Trecho ${jogo.trecho + 1} de 3`}>
@@ -513,7 +513,7 @@ export function Sombras({
           <span className="inline-flex items-center gap-0.5" aria-label={`${jogo.vidas} chances`}>
             {[0, 1, 2].map((k) => (
               <span key={k} className={k < jogo.vidas ? '' : 'opacity-25'}>
-                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle lg:w-5" />
               </span>
             ))}
           </span>
@@ -716,8 +716,14 @@ export function Sombras({
               if (frente < 0) {
                 // ainda fora da tela: um brilho na beirada esquerda que cresce quando ela chega perto
                 const perto = 1 - Math.min(1, -frente / (u * 7));
+                // (rodada 10) e a lanterna da ronda balançando na beirada, maior quanto mais perto
                 return (
-                  <span className={`pointer-events-none absolute left-0 z-[8] block ${perto > 0.6 ? 'piscar' : ''}`} style={{ top: '18%', bottom: `${100 - chao}%`, width: Math.max(ps * 2, u * 0.5 * perto), background: `rgba(255,190,90,${0.12 + perto * 0.3})` }} aria-hidden />
+                  <>
+                    <span className={`pointer-events-none absolute left-0 z-[8] block ${perto > 0.6 ? 'piscar' : ''}`} style={{ top: '18%', bottom: `${100 - chao}%`, width: Math.max(ps * 2, u * 0.5 * perto), background: `rgba(255,190,90,${0.12 + perto * 0.3})` }} aria-hidden />
+                    <span className={`pointer-events-none absolute z-[8] block ${perto > 0.6 ? 'piscar' : 'respirar'}`} style={{ left: ps * 2, bottom: `calc(${100 - chao}% + ${u * 0.55}px)`, width: u * (0.22 + perto * 0.2), opacity: 0.45 + perto * 0.55 }} aria-hidden>
+                      <Icone nome="lanterna" className="w-full" />
+                    </span>
+                  </>
                 );
               }
               return (

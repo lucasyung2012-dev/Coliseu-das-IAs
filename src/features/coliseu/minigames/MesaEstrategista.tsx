@@ -119,6 +119,9 @@ function Vela() {
   );
 }
 
+/** A lua crescente do mapa (# claro, o sombra), em pixels. */
+const LUA = ['...####....', '.##o###....', '.#####.....', '####o......', '####.......', '#o##.......', '####.......', '.###o......', '.#####.....', '..##o##....', '....###....'];
+
 /** O que já está feito no mapa (fica desenhado). */
 type Feito = Ferramenta;
 
@@ -180,8 +183,17 @@ function MapaPixel({ feitos }: { feitos: Set<Feito> }) {
   if (carvao) pecas.push(r(29, 66, 3, 2, '#2a2a2a'), r(38, 66, 3, 2, '#2a2a2a'));
   // a rosa dos ventos
   pecas.push(r(11, 4, 2, 12, '#c8962a'), r(6, 9, 12, 2, '#c8962a'), r(11, 9, 2, 2, tinta));
-  // é noite: a lua desenhada a tinta no canto do mapa, o reflexo dela na água do porto
-  pecas.push(r(145, 20, 12, 12, tinta), r(144, 22, 14, 8, tinta), r(146, 21, 10, 10, '#fff6d8'), r(145, 23, 12, 6, '#fff6d8'), r(150, 23, 3, 3, '#e0d4a8'), r(147, 27, 2, 2, '#e0d4a8'));
+  // é noite: a lua crescente desenhada a tinta no canto do mapa, o reflexo dela na água do porto
+  const lua = (claro: string, sombra: string, k: string) => {
+    LUA.forEach((linha, y) =>
+      [...linha].forEach((c, x) => {
+        if (c === '#') pecas.push(r(146 + x, 20 + y, 1, 1, claro, `${k}${x},${y}`));
+        else if (c === 'o') pecas.push(r(146 + x, 20 + y, 1, 1, sombra, `${k}${x},${y}`));
+      }),
+    );
+  };
+  LUA.forEach((linha, y) => [...linha].forEach((c, x) => c !== '.' && pecas.push(r(145 + x, 19 + y, 3, 3, tinta, `lt${x},${y}`))));
+  lua('#fff6d8', '#e0d4a8', 'lu');
   for (let k = 0; k < 5; k++) pecas.push(r(96 + (k % 2) * 3, 64 + k * 6, 8 - (k % 3) * 2, 1, '#e8f0e8', `rf${k}`, 0.7));
   // a luz da vela em cima da mesa: o pergaminho escurece em anéis para as bordas (é noite)
   [0.42, 0.3, 0.18, 0.08].forEach((op, k) => {
@@ -191,13 +203,13 @@ function MapaPixel({ feitos }: { feitos: Set<Feito> }) {
     pecas.push(r(a, a, w, 4, '#1a0e06', `vt${k}`, op), r(a, 100 - a - 4, w, 4, '#1a0e06', `vb${k}`, op), r(a, a + 4, 4, h - 8, '#1a0e06', `vl${k}`, op), r(160 - a - 4, a + 4, 4, h - 8, '#1a0e06', `vr${k}`, op));
   });
   // o azul da noite por cima de tudo, e o círculo quente da vela (no canto de baixo, à esquerda)
-  pecas.push(r(0, 0, 160, 100, '#0c1430', 'noite', 0.34));
+  pecas.push(r(0, 0, 160, 100, '#0c1430', 'noite', 0.42));
   [[34, 0.07], [24, 0.07], [14, 0.08]].forEach(([raio, op], k) => pecas.push(r(0, 100 - raio! * 1.6, raio! * 2.6, raio! * 1.6, '#ffc060', `luz${k}`, op)));
   // as lanternas acesas brilham por cima do azul
   if (!apagadas) for (const x of [90, 99, 108]) pecas.push(r(x - 1, 42, 3, 3, '#ffd870', `la${x}`), r(x - 3, 40, 7, 7, '#ffd870', `lb${x}`, 0.25));
   pecas.push(r(145.5, 52, 4, 2, '#ffe080', 'farolLuz'));
   // a lua brilha por cima do azul
-  pecas.push(r(146, 21, 10, 10, '#fff6d8', 'lua1'), r(145, 23, 12, 6, '#fff6d8', 'lua2'), r(150, 23, 3, 3, '#e0d4a8', 'lua3'), r(147, 27, 2, 2, '#e0d4a8', 'lua4'));
+  lua('#fff6d8', '#e0d4a8', 'lb');
   // a moldura
   pecas.push(r(0, 0, 160, 1, tinta), r(0, 99, 160, 1, tinta), r(0, 0, 1, 100, tinta), r(159, 0, 1, 100, tinta));
   return (
@@ -497,12 +509,13 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
         setFeitos(new Set([...feitos, ...rodada.ferramentas]));
         setEtapa('venceu');
       }
-    }, 1400);
+    }, n + 1 < PARTES ? 1400 : 1000);
     return () => window.clearTimeout(id);
   }, [resultado, pausado]);
   useEffect(() => {
     if (etapa !== 'venceu' || pausado) return;
-    const id = window.setTimeout(() => setEtapa('fim'), 1400);
+    // a festa final inteira (com a parte 3 dando certo) fica em ~2,2 s
+    const id = window.setTimeout(() => setEtapa('fim'), 1200);
     return () => window.clearTimeout(id);
   }, [etapa, pausado]);
 
@@ -522,6 +535,8 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
       // numa fala ou num botão com foco, a tecla é deles (o Enter e o espaço passam a fala)
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
       const k = Number(ev.key);
+      // a tecla segurada não fica trocando a ficha de vaga
+      if (ev.repeat && k >= 1) return;
       if (k >= 1 && k <= rodada.ferramentas.length) pegar(rodada.ferramentas[k - 1]!);
       else if (ev.key === 'ArrowLeft') setCursor((c) => Math.max(0, c - 1));
       else if (ev.key === 'ArrowRight') setCursor((c) => Math.min(rodada.vagas - 1, c + 1));
@@ -541,7 +556,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
   const posGuarda = guarda ? { x: LUGARES[guarda].x + 7, y: LUGARES[guarda].y + 2 } : { x: 26, y: 22 };
   const passoAgora = exec ? exec.passos.find((p) => p.vaga === exec.v) : undefined;
   const alvoAgora = passoAgora ? ALVO[passoAgora.f] : null;
-  const posOctavius = exec && alvoAgora ? { x: LUGARES[alvoAgora].x - 7, y: LUGARES[alvoAgora].y + 2 } : exec && passoAgora?.f === 'barril' && guarda === null ? { x: 14, y: 50 } : { x: 10, y: 54 };
+  const posOctavius = exec && alvoAgora ? { x: LUGARES[alvoAgora].x - 7, y: LUGARES[alvoAgora].y + 2 } : exec && passoAgora?.f === 'barril' && guarda === null ? { x: 14, y: 50 } : { x: 6, y: 54 };
   const falhou = exec && !exec.ok ? exec.passos[exec.passos.length - 1] : undefined;
   const relogio = `${String(hora).padStart(2, '0')}:00`;
   const lugaresDaParte = [...new Set([...rodada.guarda.filter(Boolean), ...rodada.ferramentas.map((f) => ALVO[f]).filter(Boolean)] as Ponto[])];
@@ -550,11 +565,11 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
     <div className="flex flex-col gap-2">
       {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">
           O PLANO DA NOITE - {n + 1}/{PARTES}
         </p>
-        <span className={`inline-flex shrink-0 items-center gap-1 font-pixel text-[10px] ${hora >= MEIA_NOITE - 1 ? 'text-[#ff7a6a]' : 'text-[#f4e2b4]'}`} aria-label={`São ${relogio}; à meia-noite o Esperança perde a maré`}>
-          <Icone nome="lua" className="inline-block w-3.5 align-middle" />
+        <span className={`inline-flex shrink-0 items-center gap-1 font-pixel text-[10px] lg:text-sm ${hora >= MEIA_NOITE - 1 ? 'text-[#ff7a6a]' : 'text-[#f4e2b4]'}`} aria-label={`São ${relogio}; à meia-noite o Esperança perde a maré`}>
+          <Icone nome="lua" className="inline-block w-3.5 align-middle lg:w-5" />
           {relogio}
         </span>
       </div>
@@ -579,14 +594,15 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                     <Icone nome={ICONE_LUGAR[l]} className="w-[78%]" />
                   </span>
                 ))}
-                {/* as fichas do plano no mapa: em que vaga cada uma vai (pontinhos) */}
+                {/* as fichas do plano no mapa: em que vaga cada uma vai (pontinhos); à esquerda do lugar,
+                    porque o guarda fica à direita dele (antes, no iPad, ele cobria a chave no depósito) */}
                 {!exec &&
                   plano.map((f, v) => {
                     const alvo = f ? ALVO[f] : null;
                     if (!f || !alvo) return null;
                     const mesmos = plano.slice(0, v).filter((g) => g && ALVO[g] === alvo).length;
                     return (
-                      <span key={f} className={`pointer-events-none absolute flex -translate-x-1/2 flex-col items-center gap-[2px] border-2 bg-[#f4e2b4] p-[2px] ${v === cursor ? 'border-[#c8962a]' : 'border-[#5a3418]'}`} style={{ left: `${LUGARES[alvo].x + 8 + mesmos * 7}%`, top: `${LUGARES[alvo].y - 17}%`, width: '5.5%' }} aria-hidden>
+                      <span key={f} className={`pointer-events-none absolute flex -translate-x-1/2 flex-col items-center gap-[2px] border-2 bg-[#f4e2b4] p-[2px] ${v === cursor ? 'border-[#c8962a]' : 'border-[#5a3418]'}`} style={{ left: `${LUGARES[alvo].x - 8 - mesmos * 7}%`, top: `${LUGARES[alvo].y - 17}%`, width: '5.5%' }} aria-hidden>
                         <Ficha f={f} className="w-full" />
                         <Pips n={v + 1} />
                       </span>
@@ -651,7 +667,7 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                   <>
                     {/* a Bússola cruza o mapa levando o plano ao Marco */}
                     <style>{'@keyframes voarMesa { from { left: -10%; top: 30%; } 50% { top: 12%; } to { left: 100%; top: 26%; } }'}</style>
-                    <span className="pointer-events-none absolute z-[7] block w-[9%]" style={{ top: '18%', left: '-10%', animation: 'voarMesa 2.6s steps(26) forwards' }} aria-hidden>
+                    <span className="pointer-events-none absolute z-[7] block w-[9%]" style={{ top: '18%', left: '-10%', animation: 'voarMesa 2.2s steps(22) forwards' }} aria-hidden>
                       <Retrato quem="gaivota" />
                     </span>
                     <div className="pointer-events-none absolute inset-0 z-[6] flex flex-col items-center justify-center gap-2 bg-black/30" aria-live="polite">
@@ -695,7 +711,11 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                     <button
                       key={v}
                       type="button"
-                      onClick={() => tocarVaga(v)}
+                      onClick={(ev) => {
+                        // clique de dedo/mouse: solta o foco, para as teclas 1-4 e as setas voltarem a valer
+                        if (ev.detail > 0) ev.currentTarget.blur();
+                        tocarVaga(v);
+                      }}
                       disabled={travado}
                       aria-label={`Vaga ${v + 1}${f ? `: ${NOME[f]}` : ' vazia'}${g ? `; o guarda vai estar em ${g}` : '; o guarda longe'}${apagadasEm(plano, v) ? '; lanternas apagadas' : ''}`}
                       aria-pressed={v === cursor}
@@ -720,7 +740,10 @@ export function MesaEstrategista({ lugar, antes, depois, onFim }: { lugar: Lugar
                   <button
                     key={f}
                     type="button"
-                    onClick={() => pegar(f)}
+                    onClick={(ev) => {
+                      if (ev.detail > 0) ev.currentTarget.blur();
+                      pegar(f);
+                    }}
                     disabled={travado}
                     aria-label={`${NOME[f]}${(rodada.antes[f] ?? []).length ? `; precisa antes: ${(rodada.antes[f] ?? []).map((x) => NOME[x]).join(', ')}` : ''}${f === 'gota' ? `; apaga as lanternas por ${BALDE_DURA} vagas` : ''}`}
                     className={`relative flex flex-col items-center justify-center gap-[2px] border-2 py-[3px] ${lado ? 'min-h-[3.1rem] w-[3.4rem]' : 'w-[3.1rem] sm:w-[4.6rem] lg:w-[5.4rem]'} ${naLinha.has(f) ? 'border-[#5a3418] bg-black/30 opacity-40' : 'border-[#c8962a] bg-[#2a1a10]'}`}
