@@ -13,6 +13,7 @@ import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
+import { usePreferencias } from '@/ui/preferencias';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from '../coliseu/Cenas';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
@@ -477,24 +478,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   };
   // A TROCA DE GLADIADOR (04/12/2026, o Lucas: "uma animaçãozinha rápida"): o que sai gira e some numa
   // nuvem de poeira, o que entra gira de volta, e o nome dele aparece em cima
-  const [inclinada, setInclinada] = useState(() => {
-    try {
-      return localStorage.getItem('coliseu.roma-nova.camera') === 'inclinada';
-    } catch {
-      return false;
-    }
-  });
-  const mudarCamera = () => {
-    tocar('clique');
-    setInclinada((v) => {
-      try {
-        localStorage.setItem('coliseu.roma-nova.camera', v ? 'reta' : 'inclinada');
-      } catch {
-        /* sem guardar, tudo bem */
-      }
-      return !v;
-    });
-  };
+  // A câmera inclinada (teste) é escolhida só nas Configurações
+  const inclinada = usePreferencias().cameraInclinada;
   const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
   useEffect(() => {
     if (!troca) return;
@@ -985,21 +970,6 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </span>
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>}
-          {/* A CÂMERA (teste): reta, de cima, ou inclinada, com o céu no fundo */}
-          {naRua && (
-            <button
-              type="button"
-              onPointerDown={(ev) => ev.stopPropagation()}
-              onClick={mudarCamera}
-              className="absolute left-[2%] top-[19.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
-              aria-label={inclinada ? 'Câmera reta' : 'Câmera inclinada'}
-            >
-              <span className="block w-3 sm:w-3.5">
-                <Icone nome="olho" className="w-full" />
-              </span>
-              {inclinada ? 'CÂMERA: INCLINADA' : 'CÂMERA: RETA'}
-            </button>
-          )}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />

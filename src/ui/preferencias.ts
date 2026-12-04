@@ -6,10 +6,12 @@ export interface Preferencias {
   entradaFliperama: boolean;
   /** Reduzir animações (além do "reduzir movimento" do próprio aparelho). */
   menosMovimento: boolean;
+  /** Câmera de Roma inclinada, com o céu no fundo (em teste, 04/12/2026: fica só aqui, fora da tela do jogo). */
+  cameraInclinada: boolean;
 }
 
 const CHAVE = 'coliseu.preferencias';
-const PADRAO: Preferencias = { entradaFliperama: true, menosMovimento: false };
+const PADRAO: Preferencias = { entradaFliperama: true, menosMovimento: false, cameraInclinada: false };
 
 function ler(): Preferencias {
   try {

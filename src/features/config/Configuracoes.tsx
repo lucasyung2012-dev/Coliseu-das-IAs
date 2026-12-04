@@ -102,6 +102,15 @@ export default function Configuracoes() {
           />
         </Secao>
 
+        <Secao titulo="CÂMERA DE ROMA">
+          <Chave
+            id="camera-inclinada"
+            rotulo="Câmera inclinada, com o céu no fundo (em teste: ainda tem defeitos)"
+            ligado={pref.cameraInclinada}
+            onMudar={() => mudarPreferencia('cameraInclinada', !pref.cameraInclinada)}
+          />
+        </Secao>
+
         <Secao titulo="🗑 PROGRESSO">
           <p className="text-sm text-muted">Apaga troféus, ligas, Maestria e histórico. Pede duas confirmações.</p>
           <ApagarProgresso />
@@ -120,7 +129,7 @@ export default function Configuracoes() {
 
 function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
   return (
-    <section aria-label={titulo.replace(/^\S+\s/, '')} className="pixel-box flex flex-col gap-3 p-4">
+    <section aria-label={titulo.replace(/^[^A-Za-zÀ-ÿ\s]+\s/, '')} className="pixel-box flex flex-col gap-3 p-4">
       <h2 className="font-pixel text-[10px] text-accent-2">{titulo}</h2>
       {children}
     </section>
