@@ -2533,21 +2533,3 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   100% { transform: translate(-50%, -40%); opacity: 0; }
 }
 
-/* ROMA: a câmera inclinada (teste). O chão deita; o que é em pé (prédios, pessoas, árvores) fica em pé. */
-.roma-incl {
-  transform: rotateX(52deg);
-  transform-origin: 50% 70%;
-  transform-style: preserve-3d;
-}
-.roma-incl .roma-mundo,
-.roma-incl .roma-mundo > div {
-  transform-style: preserve-3d;
-}
-.roma-incl .em-pe {
-  rotate: x -52deg;
-  transform-origin: 50% 100%;
-}
-.roma-incl .em-pe-ancora {
-  rotate: x -52deg;
-  transform-origin: 0 0;
-}
