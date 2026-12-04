@@ -1,3 +1,4 @@
+import { DENTRO_AQUEDUTO, OLHAR_AQUEDUTO, PISOS_AQUEDUTO } from './aqueduto';
 import { DENTRO_OBSERVATORIO, OLHAR_OBSERVATORIO, PISOS_OBSERVATORIO } from './observatorio';
 import { DENTRO_CAMPO, OLHAR_CAMPO, PISOS_CAMPO } from './campoMarte';
 import { DENTRO_APIA, OLHAR_APIA, PISOS_APIA } from './viaApia';
@@ -77,6 +78,7 @@ export const PISOS: Record<string, Piso> = {
   ...PISOS_APIA,
   ...PISOS_CAMPO,
   ...PISOS_OBSERVATORIO,
+  ...PISOS_AQUEDUTO,
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -123,6 +125,7 @@ const DENTRO: Record<string, Lugar[]> = {
   ...DENTRO_APIA,
   ...DENTRO_CAMPO,
   ...DENTRO_OBSERVATORIO,
+  ...DENTRO_AQUEDUTO,
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -167,6 +170,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   ...OLHAR_APIA,
   ...OLHAR_CAMPO,
   ...OLHAR_OBSERVATORIO,
+  ...OLHAR_AQUEDUTO,
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */

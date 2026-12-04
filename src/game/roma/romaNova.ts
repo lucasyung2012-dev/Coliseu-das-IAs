@@ -78,6 +78,10 @@ export const RUA = {
   // o Monte do Observatório (Lote 9)
   ESCADA_MONTE: 41, // a escadaria de pedra bruta que sobe o monte, com corrimão de ferro
   TERRACO: 42, // o terraço e os caminhos do monte: pedra clara com as constelações gravadas
+  // o Aqueduto (Lote 10)
+  TUFO: 43, // a rua do aqueduto: tufo cinza com musgo, e a canaleta de água correndo do lado
+  DEGRAU_TUFO: 44, // os degraus de tufo musguento que sobem do beco da Subura
+  BREJO: 45, // o chão encharcado embaixo dos arcos: barro escuro, poças e capim
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2 } as const;
@@ -181,7 +185,12 @@ export type JeitoPredio =
   | 'oficina-lentes' // a oficina do polidor de lentes
   | 'observatorio' // o Observatório: a torre com a cúpula (o Eclipse, Ato 1)
   | 'casa-lumen' // a casa do Lumen
-  | 'mapas-ceu'; // a casa dos mapas do céu
+  | 'mapas-ceu' // a casa dos mapas do céu
+  // o Aqueduto (Lote 10)
+  | 'oficina-canos' // o fazedor de canos de chumbo
+  | 'casa-aquario' // a casa do aquário (o fiscal da água)
+  | 'moinho' // o moinho da roda d'água
+  | 'castelo-agua'; // o Castelo da Água: o tanque que divide a água em três
 
 export interface Predio {
   id: string;
@@ -266,7 +275,16 @@ export interface Enfeite {
     | 'alvo' // o alvo de palha dos arqueiros
     // o Monte do Observatório
     | 'esfera-armilar' // a esfera armilar de bronze (os anéis do céu)
-    | 'luneta-publica'; // a luneta do jardim, tampada pela Lei
+    | 'luneta-publica' // a luneta do jardim, tampada pela Lei
+    // o Aqueduto
+    | 'arco-aqueduto' // um arco do aqueduto (o pilar na esquerda, o canal com água em cima)
+    | 'pilar-aqueduto' // o último pilar, que fecha a fila dos arcos
+    | 'roda-agua' // a roda do moinho, girando com a água que sobra do castelo
+    | 'bica-aqueduto' // a bica que vaza do canal numa bacia de pedra
+    | 'junco' // uma moita de junco no brejo
+    | 'canos-empilhados' // canos de chumbo empilhados na frente da oficina
+    | 'carrinho-farinha' // o carrinho de mão com sacos de farinha
+    | 'cipo-agua'; // o marco de pedra da água, com o número do trecho
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -346,7 +364,12 @@ export type TipoMovel =
   | 'roda-polir' | 'lentes-prateleira' | 'bancada-lentes'
   | 'telescopio-grande' | 'globo-celeste' | 'mesa-calculos' | 'ampulheta-grande' | 'escada-cupula'
   | 'cama-lumen' | 'estante-cadernos' | 'lampada-azul'
-  | 'mapa-estrelas' | 'compassos' | 'mesa-desenho-ceu';
+  | 'mapa-estrelas' | 'compassos' | 'mesa-desenho-ceu'
+  // o Aqueduto (Lote 10)
+  | 'forno-chumbo' | 'canos-parede' | 'bancada-canos'
+  | 'mapa-canos' | 'cama-aquario' | 'jarras-amostra'
+  | 'mo-pedra' | 'sacos-moinho' | 'peneira-grande'
+  | 'tanque-divisor' | 'roda-comporta' | 'canos-saida';
 
 export interface PessoaRoma {
   id: string;

@@ -94,4 +94,12 @@ export const VISUAIS: Record<string, Visual> = {
   mappa: { corpo: 'homem', cabelo: 'careca', rosto: 'oculos', roupa: 'toga', carrega: 'pergaminho', pele: '#8a5030', corCabelo: '#2a1a10', corRoupa: '#f4f0e8', corDetalhe: '#a42a2a', corCoisa: '#f8f8f0' },
   ovidio: { corpo: 'crianca', cabelo: 'espetado', rosto: 'liso', roupa: 'tunica-curta', carrega: 'pedra', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#c8a040', corDetalhe: '#3a5a9a', corCoisa: '#b8843a' },
   popeia: { corpo: 'mulher', cabelo: 'chapeu', rosto: 'cicatriz', roupa: 'avental', carrega: 'balde', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#4a6a3a', corDetalhe: '#d8c8a0', corCoisa: '#8a6a3a' },
+  // ---------------- o Aqueduto
+  plumbio: { corpo: 'gordo', cabelo: 'espetado', rosto: 'cicatriz', roupa: 'avental', carrega: 'tabua', pele: '#c88a5a', corCabelo: '#4a4a50', corRoupa: '#5a5e66', corDetalhe: '#3a3a40', corCoisa: '#7a7a82' },
+  'caio-aquario': { corpo: 'magro', cabelo: 'chapeu', rosto: 'bigode', roupa: 'toga', carrega: 'chave', pele: '#e0a878', corCabelo: '#3a2414', corRoupa: '#4a8a9a', corDetalhe: '#e8e0cc', corCoisa: '#c8a040' },
+  'ceres-moleira': { corpo: 'mulher', cabelo: 'lenco', rosto: 'rugas', roupa: 'tunica-curta', carrega: 'cesto', pele: '#d8a070', corCabelo: '#8a5a2a', corRoupa: '#e8dcb8', corDetalhe: '#a8743a', corCoisa: '#c8a060' },
+  frontino: { corpo: 'velho', cabelo: 'capuz', rosto: 'barba-branca', roupa: 'estola', carrega: 'pergaminho', pele: '#c88a5a', corCabelo: '#e0e0d8', corRoupa: '#2e6a86', corDetalhe: '#e8f0ec', corCoisa: '#e0c890' },
+  servia: { corpo: 'velha', cabelo: 'lenco', rosto: 'liso', roupa: 'remendada', carrega: 'jarro', pele: '#8a5030', corCabelo: '#3a2a20', corRoupa: '#7a6a5a', corDetalhe: '#4a7a8a', corCoisa: '#a85a3a' },
+  nevio: { corpo: 'crianca', cabelo: 'cacheado', rosto: 'sardas', roupa: 'tunica', carrega: 'balde', pele: '#f0c8a0', corCabelo: '#a85a1a', corRoupa: '#5a8a4a', corDetalhe: '#3a5a2a', corCoisa: '#8a6a40' },
+  mamerco: { corpo: 'homem', cabelo: 'elmo', rosto: 'rugas', roupa: 'manto', carrega: 'lanca', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a5a6a', corDetalhe: '#b8b8c0', corCoisa: '#6a4a2a' },
 };
