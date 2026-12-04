@@ -12,7 +12,8 @@
  *    logo (ANDANDO). Quando o facho procura (devagar, vindo para você) ou para em cima de você, só
  *    a sombra salva. No escuro a desconfiança passa; escondido numa sombra, passa depressa.
  *  - O farol AVISA antes (a lâmpada pisca): vai procurar, voltar ou parar. É a hora de ir para uma
- *    sombra. Quem fica parado no aberto é achado na primeira ou segunda procura.
+ *    sombra. Quem fica parado no aberto é achado na primeira ou segunda procura. A cada cais o vigia
+ *    pisca mais em cima da hora (no último, às vezes quase nada): olhe o facho também.
  *  - Depois de CADA giro rápido vem uma procura: o facho vira depressa (BUSCA) até você e fica em cima.
  *    Andando no aberto, ninguém atravessa o cais sem passar por uma. Escondido e quieto na sombra, o
  *    vigia olha um pouco (DESISTE), não vê nada e o facho volta a girar.
@@ -30,7 +31,7 @@ export const RAIO = 2.2;
 export const VEL = 22;
 export const MEIO_FACHO = 12; // graus
 export const ESTATUA = 0.8; // segundos parado na luz até ser visto
-export const ANDANDO = 0.6;
+export const ANDANDO = 0.4; // andando na luz, o vigia vê depressa: o facho rápido também pega quem não vira estátua
 export const ACHA = 0.35; // segundos no facho que procura (parado ou não) até ser visto // segundos andando na luz até ser visto
 export const BUSCA = 85; // graus por segundo: o facho que procura vira até você
 export const ABRIGO = 15; // até aqui (x) é a escada coberta do começo de cada cais
@@ -38,7 +39,10 @@ export const MARGEM = 1.5; // a sombra é um pouco mais larga que a coisa (menor
 export const DESISTE = 0.8; // segundos olhando o seu esconderijo até o vigia desistir da procura
 export const ESQUECE = 0.5; // por segundo, no escuro
 export const ESQUECE_SOMBRA = 1.5; // por segundo, na sombra
-export const AVISO = 1.6; // a lâmpada pisca antes de o facho ficar perigoso
+export const AVISO = 1.6; // a lâmpada pisca antes de o facho ficar perigoso (no 1o cais; depois, menos)
+/** O aviso em cada cais: o vigia vai ficando esperto e pisca cada vez mais em cima da hora. */
+export const AVISOS = [1.6, 1.1, 0.7];
+export const AVISO_CURTO = 0.35; // no último cais, às vezes ele quase não pisca: é preciso olhar o facho também
 export const VIDAS = 3;
 export const PAUSA_VISTO = 1.2;
 export const TRECHOS = 3;
@@ -63,6 +67,8 @@ export interface Segmento {
   vel: number; // graus por segundo (negativo: volta)
   /** o vigia desconfia: o braço mais perto vira devagar (|vel|) na direção do Octavius */
   procura?: boolean;
+  /** quanto antes a lâmpada pisca para este jeito do facho (se for perigoso) */
+  aviso?: number;
 }
 export interface Trecho {
   farol: { x: number; y: number };
@@ -181,13 +187,13 @@ function programa(n: number, r: R): Segmento[] {
     } else {
       // dois braços que também PARAM antes de procurar
       out.push({ dur: 3 + r() * 1.2, vel: lado * (58 + r() * 14) });
-      if (r() < 0.35) out.push({ dur: 1.2 + r() * 0.5, vel: 0 });
+      if (r() < 0.35) out.push({ dur: 1.2 + r() * 0.5, vel: 0, aviso: AVISOS[n]! });
       else if (r() < 0.3) {
         lado = -lado;
         out.push({ dur: 1 + r() * 0.6, vel: lado * (58 + r() * 14) });
       }
     }
-    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true });
+    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true, aviso: n === 2 && r() < 0.35 ? AVISO_CURTO : AVISOS[n]! });
   }
   return out;
 }
@@ -215,8 +221,8 @@ export function avisando(tr: Trecho, t: number): boolean {
   const { k, resta } = segmentoEm(tr, t);
   const ag = tr.programa[k]!;
   if (ag.procura || Math.abs(ag.vel) < 25) return true; // já está procurando ou parado
-  if (resta > AVISO) return false;
   const prox = tr.programa[(k + 1) % tr.programa.length]!;
+  if (resta > (prox.aviso ?? AVISOS[tr.bracos === 1 ? 0 : 1]!)) return false;
   return !!prox.procura || Math.abs(prox.vel) < 25 || Math.sign(prox.vel) !== Math.sign(ag.vel);
 }
 /** O facho está procurando você agora? */

@@ -58,7 +58,7 @@ function rumo(j: Jogo, ok: (x: number, y: number) => boolean, maxDist = 999): { 
 const meta = (j: Jogo) => (x: number, y: number) => { const g = j.trechos[j.trecho]!.guincho; return g ? x > g.x - 4 && x < g.x + g.w + 4 && y > g.y - 4 && y < g.y + g.h + 4 : x >= LARGURA - 3; };
 /** Gente de verdade: vê a tela com `reacao` s de atraso; lâmpada piscando ou facho procurando: vai para a sombra mais perto e espera;
  *  senão anda para o guincho e vira estátua quando o braço rápido está para passar por cima. */
-function gente(reacao: number, erro: number, seed: number) {
+function gente(reacao: number, erro: number, seed: number, estatua = true) {
   let s = seed * 7919 + 1; const r = () => ((s = (s * 9301 + 49297) % 233280) / 233280);
   const hist: Jogo[] = []; let plano: Entrada = { dx: 0, dy: 0 }; let prox = 0;
   return (j: Jogo): Entrada => {
@@ -79,7 +79,7 @@ function gente(reacao: number, erro: number, seed: number) {
       const d = difBraco(tr, o.ang, j.x, j.y);
       const d2 = difBraco(tr, hist[Math.max(0, hist.length - 1 - Math.round(reacao * 30) - 3)]!.ang, j.x, j.y);
       const vindo = Math.abs(d) < Math.abs(d2);
-      if (!sombra && Math.abs(d) < 30 && (vindo || Math.abs(d) < 14)) return (plano = { dx: 0, dy: 0 });
+      if (estatua && !sombra && Math.abs(d) < 45 && (vindo || Math.abs(d) < 14)) return (plano = { dx: 0, dy: 0 });
       alvo = rumo(j, meta(j));
     }
     if (!alvo) return (plano = { dx: 0, dy: 0 });
@@ -121,6 +121,20 @@ describe('A luz do farol', () => {
     const mediana = tempos[Math.floor(tempos.length / 2)]!;
     expect(mediana).toBeGreaterThan(45);
     expect(mediana).toBeLessThan(100);
+  });
+
+  it('só obedecer a lâmpada (sem nunca olhar o facho) não basta: no último cais o vigia quase não avisa', () => {
+    let limpo = 0;
+    let perdidos = 0;
+    for (let s = 1; s <= 30; s++) {
+      let j = novoJogo(s * 17);
+      const bot = gente(0.5, 2, s, false);
+      for (let k = 0; k < 30 * 300 && !j.fim; k++) j = passo(j, bot(j), DT);
+      perdidos += VIDAS - j.vidas;
+      if (j.fim === 'ganhou' && j.vidas === VIDAS) limpo++;
+    }
+    expect(limpo).toBeLessThanOrEqual(10);
+    expect(perdidos / 30).toBeGreaterThanOrEqual(1);
   });
 
   it('gente mais lenta (0,65 s, erra mais) ganha em até 3 tentativas', () => {

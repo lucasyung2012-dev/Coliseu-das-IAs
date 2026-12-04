@@ -360,13 +360,13 @@ export function LuzFarol({ lugar, antes, depois, onFim }: { lugar: Lugar; heroi?
     <div className="flex flex-col gap-2">
       {etapa !== 'fim' && etapa !== 'antes' && (
         <div className="flex items-center justify-between gap-3">
-          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+          <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">
             {!toque && 'A LUZ DO FAROL - '}CAIS {j.trecho + 1}/{TRECHOS}
           </p>
           <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
             {Array.from({ length: VIDAS }, (_, k) => (
               <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-                <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+                <Icone nome="coracao" className="inline-block w-3.5 align-middle lg:w-5" />
               </span>
             ))}
           </span>
