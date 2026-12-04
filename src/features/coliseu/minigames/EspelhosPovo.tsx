@@ -421,7 +421,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
         </p>
         <span className="flex items-center gap-1" aria-hidden>
           <Icone nome="eclipse" className="w-3.5" />
-          <span className="relative inline-block h-2 w-12 bg-black/60 sm:w-16">
+          <span className="relative inline-block h-2 w-16 bg-black/60 sm:w-24 lg:h-3 lg:w-32 outline outline-1 outline-[#ffd04a]/50">
             <span className="absolute inset-y-0 right-0 bg-[#ffd04a]" style={{ width: `${(1 - j.eclipse) * 100}%` }} />
           </span>
         </span>

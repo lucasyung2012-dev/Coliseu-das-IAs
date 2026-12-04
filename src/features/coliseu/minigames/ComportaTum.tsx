@@ -383,13 +383,13 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
     <div className="flex flex-col gap-2">
       {etapa !== 'antes' && etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-xs">
           A COMPORTA - {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
           {Array.from({ length: VIDAS }, (_, k) => (
             <span key={k} className={k < j.vidas ? '' : 'opacity-25 grayscale'}>
-              <Icone nome="coracao" className="inline-block w-3.5 align-middle" />
+              <Icone nome="coracao" className="inline-block w-3.5 lg:w-5 align-middle" />
             </span>
           ))}
         </span>
