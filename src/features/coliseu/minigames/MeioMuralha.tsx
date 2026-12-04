@@ -712,7 +712,7 @@ const LINHA_MOTIVO: Record<Motivo, string> = {
   catapulta: 'A CATAPULTA: TOQUE COM ELE EM CIMA.',
   poca: 'UMA POÇA PEGA VÁRIOS: ONDE OS CAMINHOS SE CRUZAM.',
   vazio: 'CORDA E REDE SÓ PEGAM O PRIMEIRO QUE PISA.',
-  nada: 'UM PASSOU LIVRE. POÇA E CATAPULTA PEGAM MAIS DE UM.',
+  nada: 'UM PASSOU. UMA POÇA PEGA DOIS NO CRUZAMENTO.',
 };
 function DicaMotivo({ motivo }: { motivo: Motivo }) {
   const quadro = (filhos: ReactNode, vb = '0 0 60 22') => (
