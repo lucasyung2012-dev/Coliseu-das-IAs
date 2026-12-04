@@ -183,7 +183,7 @@ function programa(n: number, r: R): Segmento[] {
         out.push({ dur: 1 + r() * 0.6, vel: lado * (58 + r() * 14) });
       }
     }
-    out.push({ dur: 2.4, vel: n === 2 ? 42 : 40, procura: true });
+    out.push({ dur: 3.4, vel: n === 2 ? 42 : 40, procura: true });
   }
   return out;
 }
