@@ -298,6 +298,9 @@ export function criarRoma(): Roma {
     ...PASSAGENS_PALATINO,
     ...PASSAGENS_APIA,
     ...PASSAGENS_TIBRE,
+    // a Cloaca Máxima: o esgoto grande, que liga o esgoto da Subura ao Fórum e sai no cais do Tibre
+    { id: 'bueiro-forum', tipo: 'bueiro', a: { andar: 'rua', x: 100, y: 58 }, b: { andar: 'baixo', x: 100, y: 58 } },
+    { id: 'bueiro-cloaca', tipo: 'bueiro', a: { andar: 'rua', x: 60, y: 80 }, b: { andar: 'baixo', x: 60, y: 80 } },
   ];
   // o esgoto da Subura, por baixo das ruas
   const B = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(baixo, W, x0, y0, x1, y1, v);
@@ -308,7 +311,13 @@ export function criarRoma(): Roma {
   B(157, 36, 158, 38, BAIXO.TUNEL); // embaixo do cofre
   // o túnel do Ludus: do alçapão do pátio até embaixo da arena
   B(189, 88, 190, 112, BAIXO.TUNEL);
-  for (const g of passagensDaSubura) if (g.tipo === 'bueiro') rua[g.a.y * W + g.a.x] = RUA.BUEIRO;
+  // a Cloaca Máxima (04/12, noite): da ponta oeste do esgoto da Subura, por baixo do Fórum, até a boca no cais
+  B(100, 39, 131, 40, BAIXO.TUNEL);
+  B(100, 41, 101, 80, BAIXO.TUNEL);
+  B(60, 79, 99, 80, BAIXO.TUNEL);
+  B(60, 81, 102, 81, BAIXO.CANAL);
+  B(102, 41, 102, 80, BAIXO.CANAL);
+  for (const g of passagens) if (g.tipo === 'bueiro') rua[g.a.y * W + g.a.x] = RUA.BUEIRO;
 
   const pessoas: PessoaRoma[] = [
     {
@@ -473,6 +482,8 @@ export function criarRoma(): Roma {
     ...COISAS_AQUEDUTO,
     ...COISAS_TIBRE,
     ...COISAS_OSTIA,
+    { id: 'cloaca-maxima', andar: 'baixo', x: 100, y: 66, falas: [{ quem: 'narrador', texto: 'A Cloaca Máxima: o esgoto mais velho de Roma, alto como uma casa. Na parede, marcas de giz de quem passou antes: setas, nomes e, de vez em quando, três estrelas apontando para o rio.' }] },
+    { id: 'boca-cloaca', andar: 'baixo', x: 62, y: 79, falas: [{ quem: 'narrador', texto: 'Daqui dá para ouvir o Tibre. A boca do esgoto sai no cais, bem do lado do boi de bronze. Quem quer sumir de Roma sem passar pela ponte conhece esse caminho.' }] },
     ...coisasDeDentro(TODOS),
     { id: 'cartaz-1', andar: 'rua', x: 121, y: 72, falas: [{ quem: 'narrador', texto: 'Um cartaz com o olho do Censor: QUEM PERGUNTA, ATRAPALHA. Alguém desenhou um bigode no olho.' }] },
     { id: 'cartaz-2', andar: 'rua', x: 135, y: 72, falas: [{ quem: 'narrador', texto: 'GRANDES JOGOS EM BREVE. Por baixo, um cartaz mais velho, quase arrancado: um gladiador com três estrelas no escudo.' }] },
