@@ -301,6 +301,26 @@ export const semOlharBrasa: Jogador = (j) => {
   return l ? l.id : null;
 };
 
+/** Dourados primeiro, depois o que vai queimar antes, sem olhar a brasa. */
+export const ourosDepoisQueimaSemBrasa: Jogador = (j) => {
+  if (j.carregando !== null || j.alvo !== null) return null;
+  const e = j.estante;
+  const l = e.livros
+    .filter((l) => disponivel(j, l.id) && !queimada(e, l, j.t))
+    .sort((a, b) => (a.tipo === 'ouro' ? 0 : 1) - (b.tipo === 'ouro' ? 0 : 1) || queimaEm(e, a) - queimaEm(e, b))[0];
+  return l ? l.id : null;
+};
+/** Só corre atrás do livro que já está tremendo (o mais perto), e foge da brasa. Não planeja nada. */
+export const soTremendo: Jogador = (j) => {
+  const e = j.estante;
+  if (j.carregando !== null) return null;
+  if (j.alvo !== null && longeDaBrasa(j, e.livros[j.alvo]!)) return null;
+  const l = e.livros
+    .filter((l) => disponivel(j, l.id) && tremendo(e, l, j.t) && longeDaBrasa(j, l))
+    .sort((a, b) => Math.hypot(a.c - j.x, yDe(a.r) - j.y) - Math.hypot(b.c - j.x, yDe(b.r) - j.y))[0];
+  return l ? l.id : null;
+};
+
 /** Gente de verdade: demora meio segundo para ver a brasa e para escolher, erra um pouco a conta de
  * quanto falta para o fogo chegar e às vezes toca no livro "errado" (mas que ainda dá tempo). */
 export function humano(semente: number, reacao = 0.5, ruido = 0.2, erro = 0.08, bonusOuro = 6): Jogador {
@@ -369,6 +389,8 @@ export function novoJogo(semente = Math.floor(Math.random() * 1e9)): Jogo {
       jogarAte(inicio(e), ourosDepoisCima).fim === 'perdeu' &&
       jogarAte(inicio(e), ourosDepoisCimaDesvia).fim === 'perdeu' &&
       jogarAte(inicio(e), semOlharBrasa).fim === 'perdeu' &&
+      jogarAte(inicio(e), ourosDepoisQueimaSemBrasa).fim === 'perdeu' &&
+      jogarAte(inicio(e), soTremendo).fim === 'perdeu' &&
       [1, 2].every((h) => jogarAte(inicio(e), humano(semente + h, 0.6, 0.25, 0.1)).fim === 'ganhou');
     if (ok) return inicio(e);
   }

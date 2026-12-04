@@ -19,6 +19,8 @@ import {
   ourosDepoisCimaDesvia,
   passo,
   semOlharBrasa,
+  soTremendo,
+  ourosDepoisQueimaSemBrasa,
   yDe,
   type Jogo,
 } from '@/game/historia/minigames/livros';
@@ -91,6 +93,14 @@ describe('A Corrente de Livros', () => {
 
   it('ir no que queima antes sem olhar a brasa também perde', () => {
     for (const s of SEMENTES) expect(jogarAte(novoJogo(s), semOlharBrasa).fim, `semente ${s}`).toBe('perdeu');
+  });
+
+  it('só correr atrás do livro tremendo, ou dourados e depois o que queima antes sem olhar a brasa, também perde', () => {
+    for (let s = 1; s <= 40; s++) {
+      const j = novoJogo(s * 313);
+      expect(jogarAte(j, soTremendo).fim, `semente ${s}`).toBe('perdeu');
+      expect(jogarAte(j, ourosDepoisQueimaSemBrasa).fim, `semente ${s}`).toBe('perdeu');
+    }
   });
 
   it('parado, o fogo queima tudo e perde', () => {
