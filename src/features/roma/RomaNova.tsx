@@ -66,13 +66,13 @@ const DesenhoPredio = memo(function DesenhoPredio({ p, aberto }: { p: Predio; ab
   };
   return (
     <>
-      {p.tipo === 'pequeno' && <Tela largura={p.w * PX} altura={alto * PX} pintar={vazado} style={{ ...caixa, opacity: aberto ? 1 : 0 }} />}
+      {p.tipo === 'pequeno' && <Tela largura={p.w * PX} altura={alto * PX} pintar={vazado} className="em-pe" style={{ ...caixa, opacity: aberto ? 1 : 0 }} />}
       {/* entrando, o telhado sobe e some; saindo, ele desce de volta */}
       <Tela
         largura={p.w * PX}
         altura={alto * PX}
         pintar={fechado}
-        className="transition-[opacity,transform] duration-500 ease-out"
+        className="em-pe transition-[opacity,transform] duration-500 ease-out"
         style={{ ...caixa, opacity: aberto ? 0 : 1, transform: aberto ? 'translateY(-28%) scale(1.04)' : 'none', zIndex: aberto ? 2850 : caixa.zIndex }}
       />
     </>
@@ -88,6 +88,7 @@ const DesenhoObstaculo = memo(function DesenhoObstaculo({ o, abriu, w, h }: { o:
       largura={k.w * PX}
       altura={k.h * PX}
       pintar={pintar}
+      className="em-pe"
       style={{
         left: `${((o.x + k.dx) / w) * 100}%`,
         top: `${((o.y + k.dy) / h) * 100}%`,
@@ -164,6 +165,7 @@ const DesenhoEnfeite = memo(function DesenhoEnfeite({ e }: { e: Enfeite }) {
       largura={k.w * PX}
       altura={k.h * PX}
       pintar={pintar}
+      className="em-pe"
       style={{
         left: `${((e.x + k.dx) / LARGURA) * 100}%`,
         top: `${((e.y + k.dy) / ALTURA) * 100}%`,
@@ -227,6 +229,50 @@ function Sombras({ ro, luz, visivel }: { ro: Roma; luz: LuzDoDia; visivel: (x0: 
  */
 const GIRO: Record<Direcao, number> = { cima: 0, dir: 90, baixo: 180, esq: 270 };
 type RotaGps = ReturnType<typeof rotaGps>;
+
+/**
+ * O CÉU DE ROMA atrás da câmera inclinada (teste, 04/12/2026): o céu da hora do dia, as montanhas lá longe,
+ * o morro do Observatório (o norte), o aqueduto sumindo no campo e as torres de bronze, com névoa no pé.
+ */
+function CeuDeRoma({ relogio }: { relogio: number }) {
+  const hora = horaDe(relogio);
+  const noite = hora === 'noite';
+  const ceu = noite ? 'linear-gradient(#12163a, #343870 70%)' : hora === 'tarde' ? 'linear-gradient(#5a6ab0, #f0a060 75%)' : 'linear-gradient(#5a8cd6, #d8d8c4 75%)';
+  const longe = noite ? '#1e2236' : hora === 'tarde' ? '#7a5a8a' : '#7884aa';
+  const perto = noite ? '#22283a' : hora === 'tarde' ? '#6a4a6a' : '#60708c';
+  const verde = noite ? '#20282c' : '#6e8250';
+  return (
+    <div
+      className="pointer-events-none absolute inset-x-0 top-0 z-[390] h-[26%]"
+      style={{ background: ceu, maskImage: 'linear-gradient(#000 78%, transparent)', WebkitMaskImage: 'linear-gradient(#000 78%, transparent)' }}
+      aria-hidden
+    >
+      <svg viewBox="0 0 400 100" preserveAspectRatio="none" className="absolute inset-x-0 bottom-[12%] h-[88%] w-full" shapeRendering="crispEdges">
+        {noite && [12, 40, 77, 120, 160, 199, 233, 270, 310, 352, 381, 95, 215, 290].map((x, k) => <rect key={k} x={x} y={(k * 37) % 50} width="1" height="1" fill="#e8ecff" />)}
+        {noite ? <circle cx="60" cy="16" r="6" fill="#f0ecd2" /> : <circle cx="330" cy="14" r="7" fill="#fff0b4" />}
+        <polygon points="0,86 30,60 58,70 96,48 130,66 170,52 210,64 250,44 292,62 330,50 370,66 400,56 400,100 0,100" fill={longe} />
+        {!noite && <polygon points="96,48 90,54 102,54" fill="#f0f4fa" />}
+        {!noite && <polygon points="250,44 244,50 256,50" fill="#f0f4fa" />}
+        <polygon points="0,92 40,78 90,86 140,74 200,84 260,76 300,86 400,80 400,100 0,100" fill={perto} />
+        <polygon points="270,100 310,70 330,64 350,68 390,100" fill={verde} />
+        <rect x="320" y="54" width="18" height="10" fill={noite ? '#5a5c70' : '#e2dcce'} />
+        <path d="M318 55 A11 11 0 0 1 340 55 Z" fill={noite ? '#5a4632' : '#b07e3a'} />
+        {noite && <rect x="327" y="58" width="3" height="3" fill="#ffd27a" />}
+        {Array.from({ length: 14 }, (_, k) => (
+          <rect key={k} x={14 + k * 10} y={84 - 10 * (1 - k * 0.04)} width="2" height={10 * (1 - k * 0.04) + 4} fill={noite ? '#454a5e' : '#d0c6aa'} />
+        ))}
+        <rect x="14" y="73" width="140" height="1" fill="#8ae6ff" />
+        {[200, 212, 226, 380].map((x, k) => (
+          <g key={x}>
+            <rect x={x} y={64 + k * 3} width="2" height={40} fill={noite ? '#3a3238' : '#9a7a48'} />
+            <rect x={x} y={63 + k * 3} width="2" height="1" fill={noite ? '#ff5a50' : '#c8a050'} />
+          </g>
+        ))}
+      </svg>
+      <div className="absolute inset-x-0 bottom-0 h-[30%]" style={{ background: `linear-gradient(transparent, ${noite ? '#3a3e72' : '#ddd6c0'})` }} />
+    </div>
+  );
+}
 
 function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null }) {
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
@@ -431,6 +477,24 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   };
   // A TROCA DE GLADIADOR (04/12/2026, o Lucas: "uma animaçãozinha rápida"): o que sai gira e some numa
   // nuvem de poeira, o que entra gira de volta, e o nome dele aparece em cima
+  const [inclinada, setInclinada] = useState(() => {
+    try {
+      return localStorage.getItem('coliseu.roma-nova.camera') === 'inclinada';
+    } catch {
+      return false;
+    }
+  });
+  const mudarCamera = () => {
+    tocar('clique');
+    setInclinada((v) => {
+      try {
+        localStorage.setItem('coliseu.roma-nova.camera', v ? 'reta' : 'inclinada');
+      } catch {
+        /* sem guardar, tudo bem */
+      }
+      return !v;
+    });
+  };
   const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
   useEffect(() => {
     if (!troca) return;
@@ -676,13 +740,16 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [w, h] = tamanhoDo(ro, s.andar);
   const emMundo = (x: number, y: number): CSSProperties => ({ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` });
   const naTela = (x: number, y: number) => ({ x: ((x - camera[0]) / larguraVisivel) * 100, y: ((y - camera[1]) / alturaVisivel) * 100 });
-  const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 && x0 < camera[0] + larguraVisivel + 1 && y1 > camera[1] - 1 && y0 < camera[1] + alturaVisivel + 1;
+  // CÂMERA INCLINADA (teste, 04/12/2026): o chão deita e o que é em pé fica em pé. Mostra mais lá para o fundo.
+  const inclinadaAgora = inclinada && (s.andar === 'rua' || s.andar === 'telhado');
+  const alem = inclinadaAgora ? alturaVisivel * 0.45 : 0;
+  const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > camera[0] - 1 - alem * 0.8 && x0 < camera[0] + larguraVisivel + 1 + alem * 0.8 && y1 > camera[1] - 1 - alem && y0 < camera[1] + alturaVisivel + 1;
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaAgora = useMemo(
     () => (sala ? (c: CanvasRenderingContext2D) => pintarSala(c, sala, ro.passagens.filter((g) => g.b.andar === `sala:${sala.id}` && g.tipo !== 'barco').map((g) => g.b)) : null),
     [sala, ro],
   );
-  const pedacos = pedacosVisiveis(camera[0], camera[1], larguraVisivel, alturaVisivel, w, h);
+  const pedacos = pedacosVisiveis(camera[0] - alem * 0.8, camera[1] - alem, larguraVisivel + alem * 1.6, alturaVisivel + alem, w, h);
   const dentro = dentroDe(ro, s);
   const escondido = atrasDe(ro, s) ?? atrasDeEnfeite(ro, s);
   const naRua = s.andar === 'rua' || s.andar === 'telhado';
@@ -700,7 +767,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const heroiNaTela = naTela(s.x, s.y - 0.6);
 
   const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala = escalaDe(quem)) => (
-    <div className="absolute" style={{ ...emMundo(x, y), width: `${((1.15 * escala) / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: z, ...extra }}>
+    <div className="em-pe-ancora absolute" style={{ ...emMundo(x, y), width: `${((1.15 * escala) / w) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: z, ...extra }}>
       <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
       {conteudo}
     </div>
@@ -710,8 +777,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
       {!onSair && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
       <div className="area-jogo relative flex flex-col gap-2">
-        <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
-          <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
+        <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none', perspective: inclinadaAgora ? '62vh' : undefined, perspectiveOrigin: '50% 20%' }}>
+          <div className={`absolute inset-0 ${inclinadaAgora ? 'roma-incl' : ''}`}>
+          <div className="roma-mundo absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)` }}>
             {/* A RUA (e, de cima dos telhados, a rua lá embaixo mais escura) */}
             {naRua && (
               <>
@@ -846,6 +914,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               );
             })()}
           </div>
+          </div>
+          {/* o céu e as montanhas lá no fundo, por cima do que fica longe demais */}
+          {inclinadaAgora && <CeuDeRoma relogio={s.relogio} />}
 
           {/* A LUZ DO DIA: a cor de cada hora por cima da cidade (de noite, só a luz em volta do gladiador e das lanternas) */}
           {naRua && (
@@ -914,6 +985,21 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </span>
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>}
+          {/* A CÂMERA (teste): reta, de cima, ou inclinada, com o céu no fundo */}
+          {naRua && (
+            <button
+              type="button"
+              onPointerDown={(ev) => ev.stopPropagation()}
+              onClick={mudarCamera}
+              className="absolute left-[2%] top-[19.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
+              aria-label={inclinada ? 'Câmera reta' : 'Câmera inclinada'}
+            >
+              <span className="block w-3 sm:w-3.5">
+                <Icone nome="olho" className="w-full" />
+              </span>
+              {inclinada ? 'CÂMERA: INCLINADA' : 'CÂMERA: RETA'}
+            </button>
+          )}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />

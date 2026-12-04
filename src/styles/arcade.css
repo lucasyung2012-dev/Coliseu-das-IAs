@@ -424,7 +424,7 @@
   gap: 8%;
   background: linear-gradient(#2a1a4a, #1a1030);
   border: 3px solid #0a0614;
-  transform: rotateX(38deg);
+  transform: rotateX(52deg);
   transform-origin: top;
 }
 .maquina-manche {
@@ -2531,4 +2531,23 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   0% { transform: translate(-50%, 40%); opacity: 0; }
   25%, 75% { transform: translate(-50%, 0); opacity: 1; }
   100% { transform: translate(-50%, -40%); opacity: 0; }
+}
+
+/* ROMA: a câmera inclinada (teste). O chão deita; o que é em pé (prédios, pessoas, árvores) fica em pé. */
+.roma-incl {
+  transform: rotateX(52deg);
+  transform-origin: 50% 70%;
+  transform-style: preserve-3d;
+}
+.roma-incl .roma-mundo,
+.roma-incl .roma-mundo > div {
+  transform-style: preserve-3d;
+}
+.roma-incl .em-pe {
+  rotate: x -52deg;
+  transform-origin: 50% 100%;
+}
+.roma-incl .em-pe-ancora {
+  rotate: x -52deg;
+  transform-origin: 0 0;
 }
