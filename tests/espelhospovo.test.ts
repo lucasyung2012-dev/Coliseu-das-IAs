@@ -89,6 +89,41 @@ describe('Os Espelhos do Povo', () => {
     expect(ganhou).toBeGreaterThanOrEqual(8);
   });
 
+  it('a partir da segunda volta o eclipse corre mais: nem quem planeja tudo sobra com muito tempo', () => {
+    let sobra = 0;
+    for (let s = 1; s <= 10; s++) {
+      const j = rodar(s, esperto);
+      expect(j.fim).toBe('ganhou');
+      sobra += 1 - j.eclipse;
+    }
+    expect(sobra / 10).toBeLessThan(0.5);
+    expect(sobra / 10).toBeGreaterThan(0.2);
+  });
+
+  it('uma pessoa atenta, voltando do ponto de controle (a volta em que perdeu), acende em até 3 tentativas', () => {
+    let ganhou = 0;
+    for (let s = 1; s <= 12; s++) {
+      let j = novoJogo(s);
+      let ponto: Jogo | null = null;
+      let bot = humano(s);
+      for (let tent = 1, k = 0; tent <= 3 && k < 400 / DT; k++) {
+        const et = j.etapa;
+        j = passo(j, bot(j, k), DT);
+        if (j.etapa !== et) ponto = j;
+        if (j.fim === 'ganhou') {
+          ganhou++;
+          break;
+        }
+        if (j.fim === 'perdeu') {
+          tent++;
+          j = ponto ? retomar(ponto) : novoJogo(s + tent * 100);
+          bot = humano(s + tent);
+        }
+      }
+    }
+    expect(ganhou).toBeGreaterThanOrEqual(11);
+  });
+
   it('sem cuidar de quem se distrai, a corrente quebra', () => {
     let perdeu = 0;
     for (let s = 1; s <= 8; s++) if (rodar(s, semCuidar).fim === 'perdeu') perdeu++;

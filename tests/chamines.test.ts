@@ -105,7 +105,7 @@ function gente(reacao: number, seed: number) {
       // dá tempo de chegar na próxima antes da luz? (a luz parada ou indo embora, longe)
       const p = proxima();
       const tChega = (p - x) / VEL + 0.25;
-      const tLuz = vindo ? Math.max(0, longe - meia - 0.3) / Math.max(1, Math.abs(fv)) : Math.abs(fv) < 0.3 ? 1.2 + Math.max(0, longe - meia) / 4.5 : 1.8 + Math.max(0, longe - meia) / 4.5;
+      const tLuz = vindo ? Math.max(0, longe - meia - 0.3) / Math.max(1, Math.abs(fv)) : Math.abs(fv) < 0.3 ? 1.6 + Math.max(0, longe - meia) / 4.5 : 1.8 + Math.max(0, longe - meia) / 4.5;
       const noCaminho = fx + meia > x && fx - meia < p;
       if (!noCaminho && tChega < tLuz && r() > 0.05) return (d = 1);
       // fica na sombra (acompanha se ela anda)

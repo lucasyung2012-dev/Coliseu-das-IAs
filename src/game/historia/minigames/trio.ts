@@ -29,6 +29,8 @@ export const SEGURAR_DURA = 0.55;
 /** o boneco pesado precisa do escudo segurado por mais tempo, sem soltar */
 export const SEGURAR_PESADO = 1.6;
 export const EMPURRA_DURA = 1.0;
+/** o pesado empurra com mais força: passa bem mais rápido se pegar o escudo baixado */
+export const EMPURRA_PESADO = 0.55;
 /** enquanto segura, o empurrão acumulado desce devagar (por segundo) */
 export const EMPURRA_DESCE = 0.2;
 /** um boneco atrás do outro espera a esta distância (não encostam dois de uma vez) */
@@ -45,7 +47,7 @@ export const CLARAO_CANSOU = 3;
 export const FOLEGO_GASTA = 0.4;
 /** segurando com boneco encostado, gasta pouco; segurando no vazio, gasta muito */
 export const FOLEGO_GASTA_EMPURRANDO = 0.06;
-export const FOLEGO_GASTA_VAZIO = 1.5;
+export const FOLEGO_GASTA_VAZIO = 0.9;
 /** segurar no vazio só pesa depois deste tempo (dá para apertar um tiquinho antes e soltar um pouco depois) */
 export const VAZIO_FOLGA = 0.8;
 export const FOLEGO_VOLTA = 0.6;
@@ -68,6 +70,8 @@ export interface Boneco {
 
 /** quanto tempo segurando, sem soltar, derruba este boneco */
 export const segurarDe = (b: { pesado?: boolean }) => (b.pesado ? SEGURAR_PESADO : SEGURAR_DURA);
+/** quanto tempo empurrando (escudo baixado) este boneco leva para passar */
+export const empurraDe = (b: { pesado?: boolean }) => (b.pesado ? EMPURRA_PESADO : EMPURRA_DURA);
 
 /** Um sorteio repetível (a mesma semente dá a mesma muralha: os testes usam isso). */
 export function sorteador(semente: number) {
@@ -166,8 +170,8 @@ function gerarSolo(semente: number): EntradaBoneco[] {
     out.push({ t, faixa: 0, vel, pesado });
     const sorte = r();
     const colado = k >= 2 && sorte < 0.18 + f * 0.17;
-    const pausa = !colado && sorte > 0.78;
-    t += colado ? 0.35 + r() * 0.25 : pausa ? 2.6 + r() * 0.9 : (1.75 - f * 0.45) * (0.75 + r() * 0.55);
+    const pausa = !colado && sorte > 0.74;
+    t += colado ? 0.35 + r() * 0.25 : pausa ? 3.2 + r() * 1.0 : (2.0 - f * 0.5) * (0.75 + r() * 0.55);
     if (k + 1 === 7 || k + 1 === 14) t += RESPIRO;
   }
   const fim = t;
@@ -329,7 +333,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
         // soltou: ele se levanta (a barra zera) e empurra
         b.contato = 0;
         b.empurrao += dt;
-        if (b.empurrao >= EMPURRA_DURA) passaram.push(b);
+        if (b.empurrao >= empurraDe(b)) passaram.push(b);
       }
     } else {
       b.x -= b.vel * dt;

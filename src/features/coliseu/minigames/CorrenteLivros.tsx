@@ -7,6 +7,7 @@ import {
   PRATELEIRAS,
   QUEIMA_BRASA,
   RAIO_BRASA,
+  VAGAS,
   brasaAvisando,
   fase,
   fogoNa,
@@ -28,19 +29,23 @@ import { DerrotaTreino, VitoriaTreino } from './PixelTreino';
 
 /**
  * A CORRENTE DE LIVROS (refeito em 03/12/2026; era "esconder os livros").
- * Toque num livro: o Cassius corre a escada, pega e leva ao alçapão (no alto, à direita), onde a
- * Lívia recebe. O fogo sobe de baixo, cada coluna da estante num ritmo; a brasa mira o livro que
- * você vai buscar (o ponto pisca antes). Lógica em game/historia/minigames/livros.ts.
+ * O teto pegou fogo e as chamas descem pela estante, cada coluna num ritmo. Toque num livro: o
+ * Cassius corre a escada, pega e leva ao alçapão aberto no chão (à direita), onde a Lívia, nos
+ * degraus de pedra que descem para as catacumbas, recebe. A brasa cai do teto no livro que você vai
+ * buscar (o ponto pisca e a brasa vem caindo). Lógica em game/historia/minigames/livros.ts.
  */
 const CORES = ['#a83a2a', '#3a6a9a', '#4a8a3a', '#7a3a8a', '#c8b890', '#2a6a6a'];
-// posição na tela (em %): x de 0 a LARGURA, y de 0 (chão) a ALCAPAO.y
+// posição na tela (em %): x de 0 a LARGURA; y da lógica cresce para baixo (0 = alto da estante,
+// PRATELEIRAS = o chão). Abaixo do chão (CHAO), o alçapão e a escada de pedra.
 const ESQ = 7;
 const DIR = 93;
-const BAIXO = 11;
-const ALTO = 84;
+const CHAO = 21;
+const ALTO = 85;
 const px = (x: number) => ESQ + (x / LARGURA) * (DIR - ESQ);
-const py = (y: number) => BAIXO + (y / ALCAPAO.y) * (ALTO - BAIXO);
-const ALTURA_PRAT = (1 / ALCAPAO.y) * (ALTO - BAIXO);
+/** a altura na tela (bottom, em %) de um y da lógica */
+const py = (y: number) => CHAO + ((PRATELEIRAS - y) / PRATELEIRAS) * (ALTO - CHAO);
+const ALTURA_PRAT = (ALTO - CHAO) / PRATELEIRAS;
+const ALCAPAO_X = px(ALCAPAO.x);
 
 /** A capa de um livro em pixels (de frente). `jeito` muda o desenho da capa (faixas, fecho, etiqueta). */
 function CapaLivro({ tipo, cor, queimado, jeito = 0 }: { tipo: TipoLivro; cor: string; queimado?: boolean; jeito?: number }) {
@@ -110,9 +115,10 @@ const BRASAS = `url("data:image/svg+xml,${encodeURIComponent(
   `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 8 8' shape-rendering='crispEdges'><rect width='8' height='8' fill='#d8380c'/><rect x='1' y='0' width='1' height='2' fill='#ff7a1a'/><rect x='5' y='1' width='2' height='1' fill='#ff9a2a'/><rect x='3' y='3' width='1' height='2' fill='#ff7a1a'/><rect x='0' y='5' width='2' height='1' fill='#ff9a2a'/><rect x='6' y='4' width='1' height='2' fill='#ffb03a'/><rect x='4' y='6' width='2' height='1' fill='#ff7a1a'/><rect x='2' y='7' width='1' height='1' fill='#b8280a'/><rect x='7' y='7' width='1' height='1' fill='#b8280a'/></svg>`,
 )}")`;
 
-/** O fogo de uma coluna: o corpo de brasas subindo, as línguas de fogo em camadas (vermelho, laranja,
- * amarelo e a ponta branca) e as fagulhas que escapam. */
-function FogoColuna({ col, alto, t, cheio = false }: { col: number; alto: number; t: number; cheio?: boolean }) {
+/** O fogo de uma coluna: o corpo de brasas, as línguas de fogo em camadas (vermelho, laranja,
+ * amarelo e a ponta branca) e as fagulhas que escapam. `deCima`: o fogo que desce do teto (as
+ * línguas lambem para baixo e as fagulhas caem). */
+function FogoColuna({ col, alto, t, cheio = false, deCima = false }: { col: number; alto: number; t: number; cheio?: boolean; deCima?: boolean }) {
   const dentes = 12;
   const esq = cheio || col === 0 ? 0 : px((col * LARGURA) / COLUNAS);
   const dir = cheio || col === COLUNAS - 1 ? 100 : px(((col + 1) * LARGURA) / COLUNAS);
@@ -122,7 +128,7 @@ function FogoColuna({ col, alto, t, cheio = false }: { col: number; alto: number
     return v - Math.floor(v);
   };
   return (
-    <div className="pointer-events-none absolute bottom-0" style={{ left: `${esq}%`, width: `${dir - esq}%`, height: `${alto}%` }}>
+    <div className={`pointer-events-none absolute ${deCima ? 'top-0' : 'bottom-0'}`} style={{ left: `${esq}%`, width: `${dir - esq}%`, height: `${alto}%`, transform: deCima ? 'scaleY(-1)' : undefined }}>
       <div className="absolute inset-0" style={{ backgroundImage: BRASAS, backgroundSize: '24px 24px', backgroundPositionY: `${-(q % 8) * 3}px`, backgroundPositionX: `${col * 7}px`, imageRendering: 'pixelated' }} />
       {/* embaixo, o braseiro mais quente */}
       <div className="absolute inset-x-0 bottom-0 h-[18%] bg-[#ffb03a]" />
@@ -227,8 +233,6 @@ function BrasaQueimando({ t, resta }: { t: number; resta: number }) {
   );
 }
 
-const VAGAS = [0.55, 1.75, 3.0, 4.2, 5.4];
-
 type Causa = 'brasa' | 'ouro' | 'demais';
 
 /** As dicas do "perdeu", desenhadas (uma para cada jeito de perder). */
@@ -240,8 +244,8 @@ function DicaDesenhada({ causa }: { causa: Causa }) {
     </div>
   );
   const fogo = (left: string, width: string, height: string) => (
-    <div className="absolute bottom-0" style={{ left, width, height }}>
-      <FogoColuna col={0} alto={100} t={0.4} cheio />
+    <div className="absolute top-0" style={{ left, width, height }}>
+      <FogoColuna col={0} alto={100} t={0.4} cheio deCima />
     </div>
   );
   const quadro = 'relative h-[min(40cqh,30cqw)] w-[min(56cqh,42cqw)] overflow-hidden bg-[#3a2416]';
@@ -270,31 +274,31 @@ function DicaDesenhada({ causa }: { causa: Causa }) {
       <div className={quadro} aria-label="Salve os livros dourados antes de o fogo chegar neles">
         {prat('8%')}
         {prat('52%')}
-        {livro('16%', '57%', 'normal', '#3a6a9a')}
-        {livro('62%', '57%', 'ouro', '')}
-        {livro('16%', '13%', 'normal', '#a83a2a', true)}
-        {livro('62%', '13%', 'ouro', '', true)}
+        {livro('16%', '57%', 'normal', '#a83a2a', true)}
+        {livro('62%', '57%', 'ouro', '', true)}
+        {livro('16%', '13%', 'normal', '#3a6a9a')}
+        {livro('62%', '13%', 'ouro', '')}
         {fogo('50%', '50%', '50%')}
-        {fogo('0%', '50%', '9%')}
-        <div className="marchar absolute right-[6%] top-[22%] w-[16%]">
+        {fogo('0%', '50%', '40%')}
+        <div className="marchar absolute bottom-[30%] right-[6%] w-[16%]">
           <Icone nome="mao" className="w-full" />
         </div>
       </div>
     );
   return (
-    <div className={quadro} aria-label="Pegue primeiro os livros da coluna onde o fogo sobe mais rápido">
+    <div className={quadro} aria-label="Pegue primeiro os livros da coluna onde o fogo desce mais rápido">
       {prat('8%')}
       {prat('40%')}
       {prat('72%')}
       {livro('10%', '45%', 'normal', '#3a6a9a')}
       {livro('42%', '45%', 'normal', '#4a8a3a')}
-      {livro('74%', '77%', 'normal', '#a83a2a')}
-      {livro('74%', '13%', 'normal', '#7a3a8a', true)}
+      {livro('74%', '13%', 'normal', '#a83a2a')}
+      {livro('74%', '77%', 'normal', '#7a3a8a', true)}
       {livro('74%', '45%', 'normal', '#c8b890', true)}
-      {fogo('0%', '34%', '16%')}
-      {fogo('34%', '32%', '12%')}
+      {fogo('0%', '34%', '14%')}
+      {fogo('34%', '32%', '10%')}
       {fogo('66%', '34%', '62%')}
-      <div className="marchar absolute right-[4%] top-[4%] w-[15%]">
+      <div className="marchar absolute bottom-[34%] right-[4%] w-[15%]">
         <Icone nome="mao" className="w-full" />
       </div>
     </div>
@@ -305,7 +309,7 @@ const TITULO: Record<Causa, string> = { brasa: 'A BRASA PEGOU!', ouro: 'UM DOURA
 const LINHA: Record<Causa, string> = {
   brasa: 'Saia do ponto que pisca.',
   ouro: 'Salve os dourados antes do fogo.',
-  demais: 'Primeiro, a coluna onde o fogo sobe mais rápido.',
+  demais: 'Primeiro, a coluna onde o fogo desce mais rápido.',
 };
 
 export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: Fala[]; depois?: Fala[]; onFim: () => void }) {
@@ -361,6 +365,8 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
   const mira = etapa === 'jogo' ? brasaAvisando(j) : null;
   const aviso = mira && !mira.caiu ? mira : null;
   const caida = mira && mira.caiu ? mira : null;
+  /** quanto a brasa que avisa já caiu (0 = no teto, 1 = chegando no ponto) */
+  const queda = aviso ? Math.min(1, Math.max(0, (j.t - aviso.de) / Math.max(0.1, aviso.cai - aviso.de))) : 0;
   const recente = (tipo: string, s: number) => j.avisos.find((a) => a.tipo === tipo && j.t - a.t < s);
   const ai = recente('ai', 0.6);
   const novaFase = etapa === 'jogo' ? recente('fase', 1.4) : undefined;
@@ -412,46 +418,72 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
         {naTela && (
           <div className="absolute inset-0 z-[5] overflow-hidden" style={{ background: '#1c1210', containerType: 'size' }}>
             {/* a estante: fundo de madeira, as três colunas e as prateleiras */}
-            <div className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, backgroundImage: TABUAS, backgroundSize: '40px 40px', imageRendering: 'pixelated', boxShadow: 'inset 0 0 0 3px #22140c, inset 0 10px 0 #1c100a' }} />
+            <div className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${CHAO}%`, top: `${100 - ALTO}%`, backgroundImage: TABUAS, backgroundSize: '40px 40px', imageRendering: 'pixelated', boxShadow: 'inset 0 0 0 3px #22140c, inset 0 10px 0 #1c100a' }} />
             {/* a cornija entalhada no alto da estante */}
-            <div className="absolute" style={{ left: `${ESQ - 3}%`, right: `${100 - DIR - 3}%`, bottom: `${py(PRATELEIRAS) - 0.5}%`, height: '3%', background: '#8a5a2a', boxShadow: 'inset 0 2px 0 #b07a3e, inset 0 -3px 0 #4a2a14, 0 0 0 2px #22140c', backgroundImage: 'repeating-linear-gradient(to right, transparent 0 10px, #5a3418 10px 14px)', backgroundSize: '100% 40%', backgroundRepeat: 'no-repeat', backgroundPosition: 'bottom' }} aria-hidden />
+            <div className="absolute" style={{ left: `${ESQ - 3}%`, right: `${100 - DIR - 3}%`, bottom: `${ALTO - 0.5}%`, height: '3%', background: '#8a5a2a', boxShadow: 'inset 0 2px 0 #b07a3e, inset 0 -3px 0 #4a2a14, 0 0 0 2px #22140c', backgroundImage: 'repeating-linear-gradient(to right, transparent 0 10px, #5a3418 10px 14px)', backgroundSize: '100% 40%', backgroundRepeat: 'no-repeat', backgroundPosition: 'bottom' }} aria-hidden />
             {/* as laterais e as divisórias, com luz numa borda */}
             {[0, 1, 2, 3].map((k) => {
               const borda = k === 0 || k === 3;
               const x = k === 0 ? ESQ - 2 : k === 3 ? DIR + 2 : px((k * LARGURA) / COLUNAS);
               const w = borda ? 1.8 : 1.2;
-              return <div key={k} className="absolute bg-[#6a3e1c]" style={{ left: `${x - w / 2}%`, width: `${w}%`, bottom: `${BAIXO}%`, top: `${100 - py(PRATELEIRAS)}%`, boxShadow: 'inset 2px 0 0 #9a6a34, inset -2px 0 0 #3a2010, 0 0 0 1px #22140c' }} aria-hidden />;
+              return <div key={k} className="absolute bg-[#6a3e1c]" style={{ left: `${x - w / 2}%`, width: `${w}%`, bottom: `${CHAO}%`, top: `${100 - ALTO}%`, boxShadow: 'inset 2px 0 0 #9a6a34, inset -2px 0 0 #3a2010, 0 0 0 1px #22140c' }} aria-hidden />;
             })}
-            {Array.from({ length: PRATELEIRAS }, (_, r) => (
-              <div key={r} className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${py(r) - 1}%`, height: '2%', background: '#7a4a26', boxShadow: 'inset 0 2px 0 #a8743a, 0 3px 0 #22140c' }} aria-hidden />
+            {Array.from({ length: PRATELEIRAS - 1 }, (_, r) => (
+              <div key={r} className="absolute" style={{ left: `${ESQ - 2}%`, right: `${100 - DIR - 2}%`, bottom: `${py(r + 1) - 1}%`, height: '2%', background: '#7a4a26', boxShadow: 'inset 0 2px 0 #a8743a, 0 3px 0 #22140c' }} aria-hidden />
             ))}
+            {/* o chão do salão (tábuas) e, por baixo, a pedra da fundação */}
+            <div className="absolute inset-x-0 bottom-0" style={{ height: `${CHAO - 2.5}%`, backgroundImage: PEDRAS, backgroundSize: '48px 24px', imageRendering: 'pixelated' }} aria-hidden />
+            <div className="absolute inset-x-0" style={{ bottom: `${CHAO - 2.5}%`, height: '3.5%', background: '#7a4a26', boxShadow: 'inset 0 3px 0 #a8743a, inset 0 -3px 0 #4a2a14' }} aria-hidden />
+            {/* o alçapão aberto no chão: o buraco, os degraus de pedra descendo para as catacumbas e a tampa deitada */}
+            <div className="absolute -translate-x-1/2 overflow-hidden bg-[#060404]" style={{ left: `${ALCAPAO_X}%`, bottom: 0, height: `${CHAO + 1}%`, width: '13%', boxShadow: 'inset 3px 0 0 #22140c, inset -3px 0 0 #22140c' }} aria-hidden>
+              <svg viewBox="0 0 26 20" preserveAspectRatio="none" shapeRendering="crispEdges" className="absolute inset-0 block h-full w-full">
+                {[0, 1, 2, 3, 4].map((k) => (
+                  <g key={k}>
+                    <rect x={k * 5} y={4 + k * 4} width={26 - k * 5} height={4} fill={k % 2 ? '#4a4040' : '#545050'} />
+                    <rect x={k * 5} y={4 + k * 4} width={26 - k * 5} height={1} fill="#7a7068" />
+                    <rect x={k * 5} y={4 + k * 4} width={1} height={4} fill="#2a2424" />
+                  </g>
+                ))}
+              </svg>
+            </div>
+            <div className="absolute" style={{ left: `${ALCAPAO_X - 6.5 - 11}%`, bottom: `${CHAO - 0.5}%`, width: '11%', height: '2.2%', background: '#8a5a2a', boxShadow: 'inset 0 -3px 0 #5a3418, inset 0 2px 0 #b07a3e, 0 0 0 2px #22140c' }} aria-hidden>
+              <span className="absolute left-[18%] top-0 block h-full w-[8%] bg-[#3a2416]" />
+              <span className="absolute right-[18%] top-0 block h-full w-[8%] bg-[#3a2416]" />
+            </div>
+            {/* a Lívia nos degraus, com metade do corpo para fora do alçapão, recebendo os livros */}
+            <div className="absolute -translate-x-1/2" style={{ left: `${ALCAPAO_X + 2}%`, bottom: `${CHAO - 11}%`, width: 'min(5.5cqw, 11cqh)' }} aria-hidden>
+              <div className={etapa === 'ganhou' ? 'pulos-vitoria' : ''}>
+                <Retrato quem="livia" espelhar />
+              </div>
+            </div>
             {/* os enfeites nos vãos (não são livros: não dá para pegar) */}
             {enfeites.map((f) => (
-              <div key={`${f.r}-${f.c}`} className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${px(f.c)}%`, bottom: `${py(f.r) + 1}%`, height: `${ALTURA_PRAT * (f.tipo % 3 === 1 ? 0.55 : 0.32)}%`, aspectRatio: f.tipo % 3 === 0 ? '12 / 6' : f.tipo % 3 === 1 ? '8 / 10' : '10 / 6', opacity: 0.9 }} aria-hidden>
+              <div key={`${f.r}-${f.c}`} className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${px(f.c)}%`, bottom: `${py(f.r + 1) + 1}%`, height: `${ALTURA_PRAT * (f.tipo % 3 === 1 ? 0.55 : 0.32)}%`, aspectRatio: f.tipo % 3 === 0 ? '12 / 6' : f.tipo % 3 === 1 ? '8 / 10' : '10 / 6', opacity: 0.9 }} aria-hidden>
                 <Enfeite tipo={f.tipo} />
               </div>
             ))}
-            {/* a brasa que vai cair: o ponto pisca antes */}
+            {/* a brasa que vai cair: o ponto pisca e a brasa vem caindo do teto até ele */}
             {aviso && (
-              <div
-                className="piscar absolute -translate-x-1/2"
-                style={{ left: `${px(aviso.c)}%`, bottom: `${py(aviso.r)}%`, width: `${((RAIO_BRASA * 2) / LARGURA) * (DIR - ESQ)}%`, height: `${ALTURA_PRAT}%`, background: 'rgba(255,90,40,0.35)', boxShadow: 'inset 0 0 0 3px #ff6a3a' }}
-              >
-                <span className="absolute left-1/2 top-0 -translate-x-1/2 -translate-y-full">
-                  <Icone nome="brasa" className="w-6 sm:w-8" />
-                </span>
-              </div>
+              <>
+                <div className="piscar absolute -translate-x-1/2" style={{ left: `${px(aviso.c)}%`, bottom: `${py(aviso.r + 1)}%`, width: `${((RAIO_BRASA * 2) / LARGURA) * (DIR - ESQ)}%`, height: `${ALTURA_PRAT}%`, background: 'rgba(255,90,40,0.35)', boxShadow: 'inset 0 0 0 3px #ff6a3a' }} aria-hidden />
+                <div className="pointer-events-none absolute z-[8] -translate-x-1/2 -translate-y-full" style={{ left: `${px(aviso.c)}%`, top: `${queda * (100 - py(aviso.r) + ALTURA_PRAT * 0.4)}%` }} aria-hidden>
+                  {/* o rastro de fagulhas atrás dela */}
+                  <span className="absolute left-1/2 block h-[6px] w-[6px] -translate-x-1/2 bg-[#ff9a2a]" style={{ bottom: '100%' }} />
+                  <span className="absolute left-1/2 block h-[4px] w-[4px] -translate-x-1/2 bg-[#ffd04a]" style={{ bottom: 'calc(100% + 10px)', opacity: 0.8 }} />
+                  <Icone nome="brasa" className="block w-7 sm:w-8 lg:w-11" />
+                </div>
+              </>
             )}
-            {/* a brasa caída: fica queimando ali um instante (não passe por ali) */}
+            {/* a brasa caída: fica queimando ali um instante */}
             {caida && (
-              <div className="pointer-events-none absolute z-[3] -translate-x-1/2" style={{ left: `${px(caida.c)}%`, bottom: `${py(caida.r) + 0.5}%`, width: `${((RAIO_BRASA * 2) / LARGURA) * (DIR - ESQ)}%`, height: `${ALTURA_PRAT * 0.7}%` }}>
+              <div className="pointer-events-none absolute z-[3] -translate-x-1/2" style={{ left: `${px(caida.c)}%`, bottom: `${py(caida.r + 1) + 0.5}%`, width: `${((RAIO_BRASA * 2) / LARGURA) * (DIR - ESQ)}%`, height: `${ALTURA_PRAT * 0.7}%` }}>
                 <BrasaQueimando t={j.t} resta={caida.cai + QUEIMA_BRASA - j.t} />
               </div>
             )}
             {/* o fogo aperta: a sala inteira brilha laranja um instante (sem tapar os livros) */}
             {novaFase && <div className="piscar pointer-events-none absolute inset-0 z-[7]" style={{ boxShadow: 'inset 0 0 0 6px #ff7a1a, inset 0 0 0 12px #c8401a80' }} aria-hidden />}
             {/* a escada de correr (anda com o Cassius) */}
-            <div className="absolute" style={{ left: `${px(j.x)}%`, bottom: `${BAIXO}%`, top: `${100 - ALTO}%`, width: '4.5%', transform: 'translateX(-50%)', borderLeft: '4px solid #a8743a', borderRight: '4px solid #a8743a', backgroundImage: 'repeating-linear-gradient(to top, transparent 0 9%, #a8743a 9% 12%)' }} />
+            <div className="absolute" style={{ left: `${px(Math.min(j.x, LARGURA - 0.3))}%`, bottom: `${CHAO}%`, top: `${100 - ALTO}%`, width: '4.5%', transform: 'translateX(-50%)', borderLeft: '4px solid #a8743a', borderRight: '4px solid #a8743a', backgroundImage: 'repeating-linear-gradient(to top, transparent 0 9%, #a8743a 9% 12%)' }} />
             {/* os livros (o botão é largo: o dedo acerta fácil) */}
             {livros.map((l) => {
               const salvo = j.salvos.includes(l.id);
@@ -474,7 +506,7 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                   }}
                   onClick={() => (escolha.current = l.id)}
                   className="absolute flex -translate-x-1/2 items-end justify-center"
-                  style={{ left: `${px(l.c)}%`, bottom: `${py(l.r) + 0.5}%`, width: '15%', height: `${ALTURA_PRAT * 0.98}%`, touchAction: 'none' }}
+                  style={{ left: `${px(l.c)}%`, bottom: `${py(l.r + 1) + 0.5}%`, width: '15%', height: `${ALTURA_PRAT * 0.98}%`, touchAction: 'none' }}
                 >
                   <span
                     className={`relative block ${treme ? 'lutando' : ''}`}
@@ -497,27 +529,12 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
                 </button>
               );
             })}
-            {/* o fogo subindo, cada coluna no seu ritmo */}
+            {/* o fogo descendo do teto, cada coluna no seu ritmo */}
             {Array.from({ length: COLUNAS }, (_, col) => (
-              <FogoColuna key={col} col={col} t={j.t} alto={Math.max(BAIXO * 0.45, py(Math.max(0, fogoNa(e, col, j.t))) - ALTURA_PRAT * 0.5)} />
+              <FogoColuna key={col} col={col} t={j.t} deCima alto={Math.max(100 - ALTO + 2, 100 - py(fogoNa(e, col, j.t) - 0.5))} />
             ))}
-            {/* o sótão em cima (escuro, com caibros), o piso dele com o alçapão aberto, e a Lívia em pé ali */}
-            <div className="absolute inset-x-0 top-0 bg-[#100a08]" style={{ height: `${100 - ALTO}%` }} aria-hidden>
-              {[8, 30, 52, 74].map((x) => (
-                <span key={x} className="absolute top-0 h-full w-[1.6%] bg-[#24160e]" style={{ left: `${x}%` }} />
-              ))}
-            </div>
-            <div className="absolute inset-x-0" style={{ bottom: `${ALTO - 2.5}%`, height: '2.5%', background: '#7a4a26', boxShadow: 'inset 0 -3px 0 #4a2a14, inset 0 2px 0 #a8743a' }} aria-hidden />
-            <div className="absolute -translate-x-1/2 bg-[#060404]" style={{ left: `${px(ALCAPAO.x)}%`, bottom: `${ALTO - 2.5}%`, height: '2.5%', width: '9%' }} aria-hidden />
-            {/* a tampa do alçapão, aberta em pé */}
-            <div className="absolute" style={{ left: `${px(ALCAPAO.x) + 4.5}%`, bottom: `${ALTO}%`, width: '1.6%', height: `${Math.min(12, 100 - ALTO - 2)}%`, background: '#8a5a2a', boxShadow: 'inset -3px 0 0 #5a3418, 0 0 0 2px #22140c' }} aria-hidden />
-            <div className="absolute -translate-x-full" style={{ left: `${px(ALCAPAO.x) - 4}%`, bottom: `${ALTO}%`, width: 'min(5.5cqw, 10cqh)' }} aria-hidden>
-              <div className={etapa === 'ganhou' ? 'pulos-vitoria' : ''}>
-                <Retrato quem="livia" espelhar />
-              </div>
-            </div>
-            {/* o Cassius na escada */}
-            <div className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${px(j.x)}%`, bottom: `${py(j.y) - ALTURA_PRAT * 0.5}%`, width: '6%', minWidth: '2.1rem' }} aria-hidden>
+            {/* o Cassius na escada (no alçapão, ele desce um degrau para entregar o livro) */}
+            <div className="pointer-events-none absolute -translate-x-1/2" style={{ left: `${px(Math.min(j.x, LARGURA - 0.3))}%`, bottom: `${Math.max(CHAO - ALTURA_PRAT * 0.3, py(j.y) - ALTURA_PRAT * 0.5)}%`, width: '6%', minWidth: '2.1rem' }} aria-hidden>
               <div className={andando ? 'marchar' : ''}>
                 <Retrato quem="cassius" />
               </div>
@@ -529,36 +546,18 @@ export function CorrenteLivros({ lugar, antes, depois, onFim }: { lugar: Lugar; 
             </div>
             {/* a dica do começo, sem texto: a mão toca no livro que o fogo alcança primeiro */}
             {etapa === 'jogo' && j.salvos.length === 0 && j.carregando === null && j.alvo === null && (
-              <div className="pointer-events-none absolute z-[6] -translate-x-1/2" style={{ left: `${px(dica.c) + 3}%`, bottom: `${py(dica.r) - ALTURA_PRAT * 0.3}%`, width: '5%', minWidth: '1.8rem' }} aria-hidden>
+              <div className="pointer-events-none absolute z-[6] -translate-x-1/2" style={{ left: `${px(dica.c) + 3}%`, bottom: `${py(dica.r + 1) - ALTURA_PRAT * 0.3}%`, width: '5%', minWidth: '1.8rem' }} aria-hidden>
                 <div className="marchar">
                   <Icone nome="mao" className="w-full" />
                 </div>
               </div>
             )}
-            {/* ganhou: o sótão, com o alçapão fechado, a Lívia, o Cassius e a pilha de livros salvos */}
-            {etapa === 'ganhou' && (
-              <div className="absolute inset-0 z-[30] overflow-hidden bg-[#1a100a]" aria-hidden>
-                {[6, 26, 46, 66, 86].map((x) => (
-                  <span key={x} className="absolute top-0 h-[62%] w-[2.4%] bg-[#2e1c10]" style={{ left: `${x}%`, boxShadow: 'inset 3px 0 0 #3e2616' }} />
-                ))}
-                <span className="absolute inset-x-0 top-[14%] h-[3%] bg-[#2e1c10]" />
-                <div className="absolute inset-x-0 bottom-0 h-[24%]" style={{ backgroundImage: TABUAS, backgroundSize: '40px 40px', imageRendering: 'pixelated', boxShadow: 'inset 0 4px 0 #7a4a26' }} />
-                {/* o alçapão fechado */}
-                <span className="absolute bottom-[19%] right-[10%] h-[4%] w-[16%] bg-[#8a5a2a]" style={{ boxShadow: 'inset 0 -3px 0 #5a3418, 0 0 0 2px #22140c' }} />
-                <div className="absolute bottom-[22%] left-[14%] w-[min(10cqw,20cqh)]">
-                  <div className="pulos-vitoria">
-                    <Retrato quem="livia" />
-                  </div>
-                </div>
-                <div className="absolute bottom-[22%] right-[14%] w-[min(10cqw,20cqh)]">
-                  <Retrato quem="cassius" espelhar />
-                </div>
-              </div>
-            )}
+            {/* ganhou: o alçapão aberto visto em corte, a Lívia descendo a escada de pedra com os livros, o Cassius em cima */}
+            {etapa === 'ganhou' && <CenaDescendo t={j.t} />}
             {etapa === 'ganhou' && (
               <VitoriaTreino titulo="SALVOS!" cor="#ffd04a" ms={1800} onFim={() => (depois?.length ? setEtapa('fim') : onFim())}>
-                {/* os livros salvos, empilhados no sótão, com os três dourados na frente */}
-                <span className="surgir flex items-end gap-[0.6cqw] rounded bg-[#1c1210]/90 px-[2cqw] py-[1.5cqh]" style={{ boxShadow: '0 0 0 3px #7a4a26' }}>
+                {/* os livros salvos, empilhados, com os três dourados na frente */}
+                <span className="surgir flex items-end gap-[0.6cqw] bg-[#1c1210]/90 px-[2cqw] py-[1.5cqh]" style={{ boxShadow: '0 0 0 3px #7a4a26' }}>
                   {j.salvos
                     .filter((id) => livros[id]!.tipo !== 'ouro')
                     .map((id, k) => (

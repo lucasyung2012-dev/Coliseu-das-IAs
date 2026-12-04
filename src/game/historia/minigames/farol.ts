@@ -13,6 +13,10 @@
  *    a sombra salva. No escuro a desconfiança passa; escondido numa sombra, passa depressa.
  *  - O farol AVISA antes (a lâmpada pisca): vai procurar, voltar ou parar. É a hora de ir para uma
  *    sombra. Quem fica parado no aberto é achado na primeira ou segunda procura.
+ *  - Depois de CADA giro rápido vem uma procura: o facho vira depressa (BUSCA) até você e fica em cima.
+ *    Andando no aberto, ninguém atravessa o cais sem passar por uma. Escondido e quieto na sombra, o
+ *    vigia olha um pouco (DESISTE), não vê nada e o facho volta a girar.
+ *  - O começo de cada cais é a escada coberta (x < ABRIGO): ali a luz não pega.
  *  - Visto: perde um coração e volta para o começo do trecho. Três trechos, cada um com o farol num
  *    lugar (as sombras viram para o outro lado) e um facho mais esperto: um braço; dois braços que
  *    mudam de velocidade e voltam; dois braços que param. Acabaram os corações: recomeça o trecho.

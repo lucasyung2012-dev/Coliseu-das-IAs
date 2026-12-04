@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import {
+  ABRIGO,
   CAIS,
   LARGURA,
   MEIO_FACHO,
@@ -139,6 +140,14 @@ function CaisFixo({ tr, x0, x1, y0, y1 }: { tr: Trecho; x0: number; x1: number; 
         </g>
       ))}
       {sombras}
+      {/* a escada coberta do começo: degraus de pedra e a beirada do telhadinho (ali a luz não pega) */}
+      {Array.from({ length: 4 }, (_, k) => (
+        <rect key={`d${k}`} x={x0} y={CAIS[0] + 4 + k * 18} width={ABRIGO - x0 - 2} height={1} fill="#5a5048" opacity={0.6} />
+      ))}
+      <rect x={ABRIGO - 1.2} y={CAIS[0]} width={1.2} height={CAIS[1] - CAIS[0]} fill="#2a2018" />
+      {Array.from({ length: 6 }, (_, k) => (
+        <rect key={`t${k}`} x={ABRIGO - 2.4} y={CAIS[0] + 3 + k * 12} width={2.4} height={2.4} fill="#6a5038" />
+      ))}
       {tr.obstaculos.map((o, k) => (
         <ObstaculoPx key={k} o={o} />
       ))}

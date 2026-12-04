@@ -19,16 +19,16 @@ export const VIDAS = 4;
 export const VEL = 1.8; // unidades por segundo (uma unidade = a largura de uma chaminé)
 export const LARG_FEIXE = 2.6;
 export const DUR_LUA = 62; // segundos da lua cruzar o céu (numa travessia normal dá para ver as três luas)
-export const AMANHECE = 92; // o céu começa a clarear
-export const DUR_NOITE = 110; // amanheceu: perdeu
-export const EXPOSTO_MAX = 0.3; // segundos na luz até ser visto (parado)
-export const EXPOSTO_ANDANDO = 0.2; // andando na luz, ele vê mais depressa
+export const AMANHECE = 104; // o céu começa a clarear
+export const DUR_NOITE = 125; // amanheceu: perdeu
+export const EXPOSTO_MAX = 0.35; // segundos na luz até ser visto (parado)
+export const EXPOSTO_ANDANDO = 0.22; // andando na luz, ele vê mais depressa
 export const INVULNERAVEL = 1.2;
 export const OLHADA = 0.8; // a lanterna parada olhando, no meio da varrida
 /** a sombra de uma chaminé nunca passa disso (em unidades), além da largura dela */
 export const SOMBRA_MAX = 1.6;
 /** de madrugada a lua perde força: a sombra para trás fica mais curta (o fim tem menos sombra) */
-export const SOMBRA_MAX_FIM = 1.2;
+export const SOMBRA_MAX_FIM = 1.0;
 /** a nuvem: quanto tempo ela leva aparecendo no céu antes de a sombra dela chegar no telhado */
 export const CHEGADA_NUVEM = 1.6;
 /** a sombra da nuvem leva isso se formando (parada) no começo do telhado sem chaminé */
@@ -98,11 +98,11 @@ const TRECHOS: ({ tipo: 'chamines'; n: number; esp: [number, number]; w: [number
   // o primeiro telhado sem chaminé: nuvem larga e lenta
   { tipo: 'nuvem', comp: 7, per: 6.5, vel: 1.0, larg: 3.4 },
   // o meio: lua alta, sombra curta; as chaminés são largas e mais juntas
-  { tipo: 'chamines', n: 4, esp: [4.0, 4.8], w: [1.1, 1.4] },
+  { tipo: 'chamines', n: 3, esp: [4.0, 4.8], w: [1.1, 1.4] },
   // o segundo: mais comprido, nuvem mais estreita e mais rápida
-  { tipo: 'nuvem', comp: 9, per: 7, vel: 1.15, larg: 3.0 },
+  { tipo: 'nuvem', comp: 8, per: 7, vel: 1.15, larg: 3.0 },
   // o fim: sombras para trás e chaminés longe uma da outra (a lanterna aqui é a mais rápida)
-  { tipo: 'chamines', n: 3, esp: [4.8, 5.4], w: [0.85, 1.05] },
+  { tipo: 'chamines', n: 3, esp: [4.3, 4.9], w: [0.85, 1.05] },
 ];
 
 export function novoJogo(semente?: number): Jogo {
@@ -169,13 +169,13 @@ export function sombrasNuvem(j: Pick<Jogo, 'nuvens'>, t: number): { a: number; b
   const out: { a: number; b: number; k: number; t0: number }[] = [];
   for (const n of j.nuvens) {
     // a sombra se forma parada em cima da chaminé do começo (FORMA s) e depois anda até a do fim
-    const dur = FORMA + (n.b - n.a + 0.8) / n.vel;
+    const dur = FORMA + (n.b - n.a + 1.6) / n.vel;
     const m0 = Math.floor((t - n.t0 - dur) / n.per);
     for (let m = Math.max(0, m0); n.t0 + m * n.per <= t; m++) {
       const t0 = n.t0 + m * n.per;
       const d = t - t0;
       if (d > dur) continue;
-      const esq = n.a - 1.0 + Math.max(0, d - FORMA) * n.vel;
+      const esq = n.a - 1.8 + Math.max(0, d - FORMA) * n.vel;
       out.push({ a: esq, b: Math.min(n.b + n.larg, esq + n.larg), k: Math.min(1, d / FORMA), t0 });
     }
   }
@@ -238,15 +238,15 @@ function moverFeixe(j: Jogo, dt: number) {
   };
   // chegou do outro lado: descansa longe (e, mais adiante, às vezes volta na hora)
   const volta = ph === 2 && r() < 0.12;
-  f.pausa = volta ? 0.5 : [2.4, 2.0, 1.6][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
+  f.pausa = volta ? 0.5 : [2.6, 2.3, 2.0][ph]! + r() * [1.2, 1.0, 0.9][ph]!;
   // a próxima varrida: passa por cima do Helios (de onde ele vai estar) e vai até o outro lado dele
   const lado = f.x > j.x ? -1 : 1;
   const dur = [2.4, 2.1, 1.9][ph]! * (0.9 + r() * 0.25);
   // quem está andando é previsto: a varrida passa bem onde ele vai estar
   const prev = j.x + (j.andando ? j.virado * VEL * dur * 0.95 : 0);
   f.alvo = Math.max(-3, Math.min(j.fimX + 3, prev + lado * (4 + r() * 2.5)));
-  f.vel = Math.max([3.3, 3.7, 4.1][ph]!, Math.abs(f.alvo - f.x) / dur);
-  f.olhaEm = ph >= 1 && r() < [0, 0.3, 0.35][ph]! ? j.x + (r() - 0.3) * 2.2 * lado : null;
+  f.vel = Math.max([3.3, 3.7, 3.9][ph]!, Math.abs(f.alvo - f.x) / dur);
+  f.olhaEm = ph >= 1 && r() < [0, 0.25, 0.3][ph]! ? j.x + (r() - 0.3) * 2.2 * lado : null;
   j.semente = s;
   j.feixe = f;
 }

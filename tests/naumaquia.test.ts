@@ -137,7 +137,7 @@ describe('os anéis da naumaquia', () => {
       }
       if (ok) chegaram++;
     }
-    console.log('comum: em 3 tentativas', chegaram / jogadores, 'por tentativa', vitorias / (jogadores * 3));
+    expect(vitorias / (jogadores * 3)).toBeGreaterThan(0.4);
     expect(chegaram / jogadores).toBeGreaterThanOrEqual(0.8);
   });
 

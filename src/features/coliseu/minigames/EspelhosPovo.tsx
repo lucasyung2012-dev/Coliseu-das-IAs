@@ -11,6 +11,7 @@ import {
   causa,
   novoJogo,
   podeMandar,
+  podeMeio,
   passo,
   retomar,
   tempoDeBaixar,
@@ -34,8 +35,25 @@ import { DerrotaTreino, SpriteG, VitoriaTreino, paletaDe } from './PixelTreino';
  * uma depois da outra, para a luz dar a volta na arena até o grande espelho do meio (três voltas: a
  * paliçada gira duas vezes). Lógica em game/historia/minigames/espelhospovo.ts.
  *
- * Um <svg> só, em pixel, com o mundo de 320 x 180 inteiro à vista.
+ * Um <svg> só, em pixel, com o mundo de 320 x 180 à vista. Em tela larga e baixa (celular deitado), a
+ * vista corta o céu e o pé do Coliseu e chega mais perto (as pessoas ficam maiores para o dedo).
  */
+const ANEL = '#7ae8ff'; // a cor do alcance (e de quem pode receber a luz agora): diferente do leque da abertura
+
+/** A proporção da caixa do jogo (ref de callback: a caixa só aparece no jogo). */
+function useProporcao() {
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const [ar, setAr] = useState(16 / 9);
+  useEffect(() => {
+    if (!el) return;
+    const medir = () => el.clientHeight > 0 && setAr(el.clientWidth / el.clientHeight);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [el]);
+  return [setEl, ar] as const;
+}
 const GRADE_HELIOS = gradeGladiador('gemini');
 const PAL_HELIOS = paletaDe('gemini');
 const ROUPAS = ['#c84a3a', '#3a7ac8', '#e8b84a', '#4a9a5a', '#9a5ac8', '#e87a3a'];
@@ -179,13 +197,39 @@ function LinhaLuz({ de, ate, forte = 1, cor = '#fff2a0' }: { de: { x: number; y:
 }
 
 /** Um anel em pixel (pontilhado) no chão: raio `r` no chão, achatado na tela. */
-function AnelChao({ x, y, r, cor, n = 40, tam = 2 }: { x: number; y: number; r: number; cor: string; n?: number; tam?: number }) {
+function AnelChao({ x, y, r, cor, n = 40, tam = 2, dentro = false }: { x: number; y: number; r: number; cor: string; n?: number; tam?: number; dentro?: boolean }) {
   return (
     <g>
       {Array.from({ length: n }, (_, k) => {
         const t = (k / n) * Math.PI * 2;
-        return <rect key={k} x={Math.round(x + Math.cos(t) * r) - tam / 2} y={Math.round(y + (Math.sin(t) * r) / ACHATA) - tam / 2} width={tam} height={tam} fill={cor} />;
+        const px = Math.round(x + Math.cos(t) * r);
+        const py = Math.round(y + (Math.sin(t) * r) / ACHATA);
+        // `dentro`: só os pontos sobre o Coliseu (fora dele não há ninguém para receber)
+        if (dentro && ((px - CENTRO.x) / 166) ** 2 + ((py - CENTRO.y) / 78) ** 2 > 1) return null;
+        return <rect key={k} x={px - tam / 2} y={py - tam / 2} width={tam} height={tam} fill={cor} />;
       })}
+    </g>
+  );
+}
+
+/** O grande espelho do meio (moldura de bronze), enchendo de luz de baixo para cima com a carga. */
+function EspelhoMeio({ carga }: { carga: number }) {
+  const cx = CENTRO.x;
+  const cy = CENTRO.y - 8;
+  const out: ReactNode[] = [];
+  const rx = 7;
+  const ry = 6;
+  for (let y = -ry; y < ry; y += 2) {
+    const m = (y + 1) / ry;
+    const w = rx * Math.sqrt(Math.max(0, 1 - m * m));
+    const nivel = (ry - y) / (2 * ry); // 1 em cima, ~0 embaixo
+    const cheio = carga > 0 && nivel <= carga + 0.01;
+    out.push(<rect key={y} x={Math.round(cx - w)} y={Math.round(cy + y)} width={Math.round(w * 2)} height={2} fill={cheio ? '#fffbe0' : '#4a3414'} />);
+  }
+  return (
+    <g>
+      {out}
+      {carga <= 0 && <rect x={cx - 3} y={cy - 3} width={2} height={2} fill="#8a6a2a" />}
     </g>
   );
 }
@@ -267,6 +311,10 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
   const toqueRef = useRef<Toque>(null);
   const svg = useRef<SVGSVGElement>(null);
   const pausado = usePausado();
+  const [caixa, ar] = useProporcao();
+  // a vista: em tela larga, corta o céu de cima e o pé do Coliseu (fica no mínimo de y 22 a 172)
+  const vAlt = Math.max(150, Math.min(180, 320 / ar));
+  const vTopo = (22 * (180 - vAlt)) / 30;
 
   useEffect(() => {
     if (etapa !== 'jogo' || pausado) return;
@@ -324,8 +372,8 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
     let dm = Infinity;
     for (const p of j.pessoas) {
       const d = Math.hypot(p.x - q.x, p.y - py);
-      if (d > 16) continue;
-      const bonus = j.distraidos[p.id] !== undefined ? 12 : !j.noMeio && !j.corrente.includes(p.id) && podeMandar(j, ultimo(j), p.id) === 'ok' ? 6 : 0;
+      if (d > 19) continue;
+      const bonus = j.distraidos[p.id] !== undefined ? 13 : !j.noMeio && !j.corrente.includes(p.id) && podeMandar(j, ultimo(j), p.id) === 'ok' ? 9 : 0;
       if (d - bonus < dm) {
         dm = d - bonus;
         melhor = p.id;
@@ -333,7 +381,8 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
     }
     const dMeio = Math.hypot(CENTRO.x - q.x, CENTRO.y - 6 - q.y);
     const distraidoPerto = typeof melhor === 'number' && j.distraidos[melhor] !== undefined;
-    if (dMeio < 16 && !distraidoPerto && dMeio < dm + 4) melhor = 'meio';
+    const meioPronto = !j.noMeio && podeMeio(j, ultimo(j)) === 'ok' ? 8 : 0;
+    if (dMeio < 18 + meioPronto / 2 && !distraidoPerto && dMeio - meioPronto < dm + 4) melhor = 'meio';
     if (melhor !== null) {
       desbloquear();
       toqueRef.current = melhor;
@@ -354,6 +403,9 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
   // as estacas da paliçada (com a abertura)
   const estacas = Array.from({ length: 40 }, (_, k) => (k / 40) * Math.PI * 2).filter((t) => Math.abs(Math.atan2(Math.sin(t - j.abertura), Math.cos(t - j.abertura))) > ABERTURA);
   const virou = recente('virou', 1.2);
+  // quem pode receber a luz agora (tem espelho, está dentro do anel e a paliçada não tapa)
+  const recebem = jogando && !j.noMeio ? j.pessoas.filter((p) => !corrente.has(p.id) && podeMandar(j, ultimo(j), p.id) === 'ok').map((p) => p.id) : [];
+  const meioPronto = jogando && !j.noMeio && podeMeio(j, ultimo(j)) === 'ok';
 
   return (
     <div className="flex flex-col gap-2">
@@ -379,6 +431,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
         {etapa === 'antes' && antes && <Falas falas={antes} onFim={() => setEtapa('jogo')} />}
         {(jogando || venceu || etapa === 'perdeu') && (
           <div
+            ref={caixa}
             className="absolute inset-0 z-[5] overflow-hidden bg-[#0a0814]"
             style={{ touchAction: 'none', containerType: 'size' }}
             onPointerDown={(ev) => {
@@ -387,7 +440,7 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
               tocarEm(ev);
             }}
           >
-            <svg ref={svg} viewBox="0 0 320 180" preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges" aria-hidden>
+            <svg ref={svg} viewBox={`0 ${vTopo} 320 ${vAlt}`} preserveAspectRatio="xMidYMid meet" className="absolute inset-0 h-full w-full" shapeRendering="crispEdges" aria-hidden>
               {/* o céu do eclipse */}
               <rect x={-400} y={-200} width={1120} height={600} fill="#0c0a1c" />
               {Array.from({ length: 50 }, (_, k) => {
@@ -433,13 +486,10 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
               })}
               <rect x={CENTRO.x - 1} y={CENTRO.y - 4} width={3} height={8} fill="#4a3a2a" />
               <ElipsePx cx={CENTRO.x} cy={CENTRO.y - 8} rx={9} ry={8} cor="#6a4a1a" />
-              <ElipsePx cx={CENTRO.x} cy={CENTRO.y - 8} rx={7} ry={6} cor={brilhoMeio > 0 || j.noMeio ? '#ffe890' : '#c8902a'} />
-              {/* o quanto o grande espelho já encheu (de baixo para cima) */}
-              <rect x={CENTRO.x - 7} y={CENTRO.y - 2 - 12 * brilhoMeio} width={14} height={12 * brilhoMeio} fill="#fffbe0" opacity={0.85} />
+              {/* o grande espelho: escuro, enchendo de luz de baixo para cima */}
+              <EspelhoMeio carga={brilhoMeio} />
               {/* o Helios na arena, olhando */}
               <SpriteG grade={GRADE_HELIOS} paleta={PAL_HELIOS} x={CENTRO.x - 72} y={CENTRO.y - 20} escala={0.42} />
-              {/* o alcance de quem está com a luz */}
-              {jogando && !j.noMeio && <AnelChao x={u.x} y={u.y - 6} r={ALCANCE[u.coisa]} cor="#ffe08a" n={56} />}
               {/* as pessoas: a fila de trás primeiro */}
               {j.pessoas.map((p) => (
                 <PessoaPx key={p.id} p={p} naCorrente={corrente.has(p.id)} distraida={j.distraidos[p.id] !== undefined} baixada={cansado(j, p.id)} festa={venceu} aceso={corrente.has(p.id) || venceu} />
@@ -488,6 +538,33 @@ export function EspelhosPovo({ lugar, antes, depois, onFim }: { lugar: Lugar; he
               {/* a abertura da paliçada (por cima do escuro): um leque de luz no chão até a arquibancada; quem
                   está nele, com escudo, acerta o meio */}
               {!venceu && <Abertura ang={j.abertura} t={j.t} forte={virou ? 1 : 0.8} />}
+              {/* o alcance de quem está com a luz (por cima do escuro, na sua cor) e quem pode receber agora */}
+              {jogando && !j.noMeio && <AnelChao x={u.x} y={u.y - 6} r={ALCANCE[u.coisa]} cor={ANEL} n={Math.round(ALCANCE[u.coisa] * 0.7)} dentro />}
+              {jogando &&
+                !j.noMeio &&
+                recebem.map((id) => {
+                  const p = j.pessoas[id]!;
+                  const pula = Math.floor(j.t * 4 + id) % 2;
+                  return (
+                    <g key={`r${id}`}>
+                      <rect x={Math.round(p.x) - 2} y={Math.round(p.y) - 22 - pula} width={4} height={2} fill={ANEL} />
+                      <rect x={Math.round(p.x) - 1} y={Math.round(p.y) - 20 - pula} width={2} height={2} fill={ANEL} />
+                    </g>
+                  );
+                })}
+              {/* o meio pronto: quem está com a luz acerta o grande espelho (o anel dele pisca) */}
+              {jogando && meioPronto && Math.floor(j.t * 4) % 2 === 0 && <AnelChao x={CENTRO.x} y={CENTRO.y - 8} r={20} cor={ANEL} n={20} />}
+              {/* o medidor do grande espelho, por cima do escuro */}
+              {!venceu && (
+                <g>
+                  <rect x={CENTRO.x - 14} y={CENTRO.y + 3} width={28} height={6} fill="#140c08" />
+                  <rect x={CENTRO.x - 13} y={CENTRO.y + 4} width={26} height={4} fill="#3a2a14" />
+                  <rect x={CENTRO.x - 13} y={CENTRO.y + 4} width={Math.round(26 * brilhoMeio)} height={4} fill={j.noMeio ? '#fffbe0' : '#e8b84a'} />
+                  {[1, 2].map((k) => (
+                    <rect key={k} x={CENTRO.x - 13 + Math.round((26 * k) / 3)} y={CENTRO.y + 4} width={1} height={4} fill="#140c08" opacity={0.5} />
+                  ))}
+                </g>
+              )}
               {/* a luz brilha por cima da escuridão */}
               {!venceu &&
                 j.corrente.map((id) => {

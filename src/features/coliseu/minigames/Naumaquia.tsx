@@ -89,8 +89,13 @@ const PLATEIA = `url("data:image/svg+xml,${encodeURIComponent(
 )}")`;
 const hash = (a: number, b: number, c = 0) => (((a * 73856093) ^ (b * 19349663) ^ (c * 83492791)) >>> 0) % 997;
 
-/** Desenha a arena inteira (pixel a pixel) no buffer do canvas N x N. */
-function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
+/**
+ * Desenha a arena inteira (pixel a pixel) no buffer do canvas N x N.
+ * Com `so`, desenha só os barcos do anel `so` num retângulo em volta do ponto onde você cai
+ * (o resto fica transparente): é a camada por cima do herói, para o barco que chega nunca ficar
+ * escondido atrás dele.
+ */
+function pintar(px: Uint32Array, N: number, j: Jogo, V: number, so?: { anel: number; meia: number }) {
   const u = (2 * V) / N;
   const heroi = anguloDoHeroi(j);
   const t = j.t;
@@ -104,12 +109,51 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
   // o anel onde a bandeira ainda está para ser tomada
   const daVez = j.melhor + 1;
   const pisca = Math.floor(t * 6) % 2 === 0;
-  for (let py = 0; py < N; py++) {
+  const raioSo = so ? j.aneis[so.anel]?.raio ?? 0 : 0;
+  if (so) px.fill(0);
+  // só a caixa onde a camada de cima pode ter barco (o ponto de queda fica sempre embaixo, no meio)
+  const py0 = so ? Math.max(0, Math.floor((raioSo - REMO - 0.2) / u + N / 2)) : 0;
+  const py1 = so ? Math.min(N, Math.ceil((raioSo + REMO + 0.2) / u + N / 2)) : N;
+  const qx0 = so ? Math.max(0, Math.floor(N / 2 - so.meia / u)) : 0;
+  const qx1 = so ? Math.min(N, Math.ceil(N / 2 + so.meia / u)) : N;
+  for (let py = py0; py < py1; py++) {
     const y = (py + 0.5 - N / 2) * u;
-    for (let qx = 0; qx < N; qx++) {
+    for (let qx = qx0; qx < qx1; qx++) {
       const x = (qx + 0.5 - N / 2) * u;
       const r = Math.hypot(x, y);
       const k = py * N + qx;
+      if (so) {
+        if (Math.abs(r - raioSo) > REMO + 0.05) continue;
+        const tela = (Math.atan2(y, x) * 180) / Math.PI;
+        const a = norm(tela - 90 + heroi);
+        const ia = so.anel;
+        const { anel, giro, barcos } = aneis[ia]!;
+        const dr = r - anel.raio;
+        const grau = (u / r) * (180 / Math.PI);
+        let c = 0;
+        for (const { b, a: a0, e } of barcos) {
+          if (e === 'afundado') continue;
+          const d = norm(a - a0);
+          if (Math.abs(dr) <= MEIO_BARCO && d < b.tam) {
+            const proa = anel.vel > 0 ? d > b.tam - 3 : d < 3;
+            const beira = Math.abs(dr) > MEIO_BARCO - u * 1.1 || d < grau * 1.1 || d > b.tam - grau * 1.1;
+            const dm = d - b.tam / 2;
+            if (b.bandeira && ia >= daVez && Math.abs(dm) < grau * 0.8 && Math.abs(dr) < MEIO_BARCO - u) c = C.mastro;
+            else if (b.bandeira && ia >= daVez && dm > 0 && dm < grau * 5 && dr > -u * 0.5 && dr < MEIO_BARCO * 0.9) c = ia === daVez && pisca ? C.panoClaro : C.pano;
+            else if (beira) c = b.bandeira && ia < daVez ? C.tomado : C.borda;
+            else if (proa) c = C.ouro;
+            else if (Math.abs(dr - 0.18) < u * 0.5) c = C.tabua;
+            else c = e === 'avisa' && pisca ? C.cascoClaro : C.casco;
+            break;
+          }
+          if (Math.abs(dr) > MEIO_BARCO && Math.abs(dr) < REMO && d > 2 && d < b.tam - 2) {
+            const fase = Math.round(Math.sin((giro / 6) * (Math.PI / 180) * 20) * 1.5);
+            if ((d + fase * (Math.abs(dr) - MEIO_BARCO) * 2) % 11 < grau * 1.2) c = C.remo;
+          }
+        }
+        px[k] = c;
+        continue;
+      }
       if (r > V) {
         px[k] = 0;
         continue;
@@ -212,30 +256,72 @@ function pintar(px: Uint32Array, N: number, j: Jogo, V: number) {
 }
 
 /** O canvas da arena (N x N pixels, ampliado P vezes). */
-function ArenaPixel({ j, N, P, V }: { j: Jogo; N: number; P: number; V: number }) {
+function ArenaPixel({ j, N, P, V, so, className = '' }: { j: Jogo; N: number; P: number; V: number; so?: { anel: number; meia: number }; className?: string }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const buf = useMemo(() => (typeof ImageData === 'undefined' ? null : new ImageData(N, N)), [N]);
   useEffect(() => {
     const g = ref.current?.getContext('2d');
     if (!g || !buf) return;
-    pintar(new Uint32Array(buf.data.buffer), N, j, V);
+    pintar(new Uint32Array(buf.data.buffer), N, j, V, so);
     g.putImageData(buf, 0, 0);
   });
-  return <canvas ref={ref} width={N} height={N} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated', width: N * P, height: N * P }} aria-hidden />;
+  return <canvas ref={ref} width={N} height={N} className={`pointer-events-none absolute inset-0 h-full w-full ${className}`} style={{ imageRendering: 'pixelated', width: N * P, height: N * P }} aria-hidden />;
 }
 
-/** A marca de onde você cai: um quadrado tracejado (dourado com barco perto, cinza sem). */
+/**
+ * A marca de onde você cai: quatro cantos grossos com contorno escuro. Apagada (cinza-azulado,
+ * vazada) sem barco perto; acesa (dourada e cheia, com brilho) com barco perto.
+ */
 function Marca({ acesa }: { acesa: boolean }) {
-  const c = acesa ? '#f2c14e' : '#9fb8c8';
-  const q: ReactNode[] = [];
-  for (let n = 0; n < 12; n += 2) {
-    q.push(<rect key={`a${n}`} x={n} y={0} width={1} height={1} />, <rect key={`b${n}`} x={11 - n} y={9} width={1} height={1} />);
-    if (n < 10) q.push(<rect key={`c${n}`} x={0} y={n} width={1} height={1} />, <rect key={`d${n}`} x={11} y={9 - n} width={1} height={1} />);
-  }
+  // os cantos (x, y, largura, altura) numa grade 14 x 12
+  const cantos: [number, number, number, number][] = [
+    [0, 0, 4, 2], [0, 0, 2, 4],
+    [10, 0, 4, 2], [12, 0, 2, 4],
+    [0, 10, 4, 2], [0, 8, 2, 4],
+    [10, 10, 4, 2], [12, 8, 2, 4],
+  ];
+  const cor = acesa ? '#ffd84a' : '#7e93a3';
   return (
-    <svg viewBox="-1 -1 14 12" className="w-full" shapeRendering="crispEdges">
-      <g fill="#000" opacity={0.6} transform="translate(0.5 0.5)">{q}</g>
-      <g fill={c}>{q}</g>
+    <svg viewBox="-1 -1 16 14" className="w-full" shapeRendering="crispEdges" aria-hidden>
+      <g fill="#0a0c14">{cantos.map(([x, y, w, h], n) => <rect key={n} x={x - 1} y={y - 1} width={w + 2} height={h + 2} />)}</g>
+      <g fill={cor}>{cantos.map(([x, y, w, h], n) => <rect key={n} x={x} y={y} width={w} height={h} />)}</g>
+      {acesa ? (
+        <g fill="#fff6c8">
+          <rect x={0} y={0} width={2} height={1} />
+          <rect x={12} y={0} width={2} height={1} />
+          <rect x={0} y={10} width={2} height={1} />
+          <rect x={12} y={10} width={2} height={1} />
+        </g>
+      ) : (
+        <g fill="#0a0c14">
+          <rect x={1} y={1} width={2} height={1} />
+          <rect x={11} y={1} width={2} height={1} />
+          <rect x={1} y={10} width={2} height={1} />
+          <rect x={11} y={10} width={2} height={1} />
+        </g>
+      )}
+    </svg>
+  );
+}
+
+/** A bandeira do placar: cheia (tomada) ou só o contorno (ainda não). */
+function BandeiraPlacar({ cheia }: { cheia: boolean }) {
+  return (
+    <svg viewBox="0 0 8 10" className="inline-block w-3.5 align-middle" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={2} height={10} fill={cheia ? '#3a220e' : '#8a7a64'} />
+      {cheia ? (
+        <>
+          <rect x={2} y={0} width={6} height={6} fill="#3a0a10" />
+          <rect x={2} y={1} width={5} height={4} fill="#e8303a" />
+          <rect x={2} y={1} width={5} height={1} fill="#ff8a6a" />
+        </>
+      ) : (
+        <>
+          <rect x={2} y={0} width={6} height={1} fill="#c8c0b0" />
+          <rect x={2} y={5} width={6} height={1} fill="#c8c0b0" />
+          <rect x={7} y={1} width={1} height={4} fill="#c8c0b0" />
+        </>
+      )}
     </svg>
   );
 }
@@ -517,7 +603,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
   const S = N * P;
   const lateral = (tela.w - S) / 2;
   const V = S < 460 ? V_BAIXA : V_TODA;
-  const larguraHeroi = S * (S < 460 ? 0.12 : 0.08);
+  const larguraHeroi = S * (S < 460 ? 0.085 : 0.075);
   // os pés do Octavius (na beira, embaixo) nunca saem da tela
   const yPes = S * (0.5 + RAIO_BEIRA / (2 * V)) + larguraHeroi * 0.55;
   const topo = Math.min(topoBase, tela.h - 4 - yPes);
@@ -549,9 +635,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
           {/* as bandeiras tomadas: uma por anel (cada uma é um ponto de controle) */}
           <span className="inline-flex items-center gap-0.5" aria-label={`${jogo.melhor + 1} de ${N_ANEIS} bandeiras`}>
             {Array.from({ length: N_ANEIS }, (_, k) => k).map((k) => (
-              <span key={k} className={k <= jogo.melhor ? '' : 'opacity-40 grayscale'}>
-                <Icone nome="bandeira" className="inline-block w-3.5 align-middle" />
-              </span>
+              <BandeiraPlacar key={k} cheia={k <= jogo.melhor} />
             ))}
           </span>
         </p>
@@ -610,9 +694,11 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
                   <Retrato quem="octavius" espelhar={olhar.current < 0} />
                 </div>
               </div>
+              {/* os barcos do próximo anel em volta do ponto de queda, por cima do herói: nunca escondidos */}
+              {emJogo && marca && <ArenaPixel j={jogo} N={N} P={P} V={V} so={{ anel: jogo.anel + 1, meia: (larguraHeroi * 0.75 * 2 * V) / S }} className="z-[6]" />}
               {/* onde você cai se pular agora. Acende com barco PERTO: não diz se o pulo dá certo. */}
               {emJogo && marca && (
-                <span className="pointer-events-none absolute left-1/2 z-[6] block w-[9%] -translate-x-1/2 -translate-y-1/2" style={{ top: emY(marca.raio) }} aria-hidden>
+                <span className={`pointer-events-none absolute left-1/2 z-[7] block -translate-x-1/2 -translate-y-1/2 ${S < 460 ? 'w-[12%]' : 'w-[9%]'}`} style={{ top: emY(marca.raio) }} aria-hidden>
                   <Marca acesa={marca.acesa} />
                   {/* o anel ainda não foi tomado: mire no barco da bandeira */}
                   {marca.bandeira && (
