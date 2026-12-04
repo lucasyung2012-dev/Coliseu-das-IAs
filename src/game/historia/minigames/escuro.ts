@@ -248,7 +248,9 @@ export const BANDO_VEL = 1.35;
 function moldes(fase: number, r: R): Molde[] {
   const alto = FAIXA[1] - FAIXA[0];
   const faixas = [() => FAIXA[0] + 3 + r() * alto * 0.2, () => FAIXA[0] + alto * 0.38 + r() * alto * 0.26, () => FAIXA[1] - 3 - r() * alto * 0.2];
-  return GRUPOS[fase]!.flatMap((g) => {
+  return GRUPOS[fase]!.flatMap((g0) => {
+    // a hora de cada grupo varia um pouco de noite para noite (não dá para decorar quando o bando vem)
+    const g = g0.t === 0 ? g0 : { ...g0, t: g0.t + (r() - 0.5) * 2.4 };
     // cada um do grupo vem de uma faixa diferente (em cima, no meio, embaixo)
     const lados = g.bando ? [0, 1, 2, ...embaralhar(r, [0, 1, 2])] : embaralhar(r, [0, 1, 2, Math.floor(r() * 3)]);
     const tipos = embaralhar(r, g.tipos);
@@ -347,8 +349,8 @@ export interface Entrada {
   clarao?: boolean;
 }
 
-/** Quem pode levar o golpe agora (no facho e já ofuscado). */
-export const travado = (j: Jogo, b: Boneco) => b.estado === 'anda' && b.aceso && b.ofusca >= 1 && !j.golpes.some((g) => g.id === b.id);
+/** Quem pode levar o golpe agora (no facho DE VERDADE e já ofuscado: o clarão congela e deixa tonto, mas não mira por você). */
+export const travado = (j: Jogo, b: Boneco) => b.estado === 'anda' && b.aceso && b.ofusca >= 1 && noFacho(j, b.x, b.y) && !j.golpes.some((g) => g.id === b.id);
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (j0.fim) return j0;
@@ -396,7 +398,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       // o clarão ofusca todo mundo na hora: dá para derrubar um atrás do outro enquanto dura
       for (const b of j.bonecos)
         if (b.estado === 'anda') {
-          b.ofusca = 1;
+          b.ofusca = Math.max(b.ofusca, 0.6); // quase: ainda precisa de um tiquinho de facho de verdade
           b.tontoAte = j.claraoAte + TONTO;
         }
       j.avisos.push({ tipo: 'clarao', t: j.t });
@@ -421,7 +423,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     } else {
       b.naLuz = 0;
       if (j.t < b.tontoAte) fator = VEL_TONTO;
-      else b.ofusca = Math.max(0, b.ofusca - dt * 1.5);
+      else b.ofusca = Math.max(0, b.ofusca - dt * 4); // a luz saiu: o ofuscado passa logo (varrer não junta)
     }
     if (b.espera > 0) {
       b.espera = Math.max(0, b.espera - dt);
@@ -467,7 +469,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       j.golpes.push({ id: alvo.id, t: j.t, x: alvo.x, y: alvo.y });
       j.recargaAte = j.t + RECARGA;
       j.avisos.push({ tipo: 'golpe', t: j.t, x: alvo.x, y: alvo.y });
-    }
+    } else j.recargaAte = j.t + RECARGA * 0.6; // golpe no vazio também cansa: martelar sem olhar não funciona
   }
   j.golpes = j.golpes.filter((g) => {
     if (j.t - g.t < VOO) return true;

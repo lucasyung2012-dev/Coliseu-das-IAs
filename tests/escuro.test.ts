@@ -58,6 +58,30 @@ describe('Bonecos no escuro', () => {
     }
     expect(inteiro).toBeGreaterThanOrEqual(36);
   });
+  it('quem não olha a tela perde: mirar reto, apertar o golpe sem parar e soltar o clarão em hora marcada (ou de 4 em 4 s)', () => {
+    const cegos: ((j: Jogo, k: number) => Entrada)[] = [
+      (j) => ({ mira: 0, golpe: 'auto', clarao: [5.6, 10.6, 15.6].some((t) => Math.abs(j.tFase - t) < 0.02) }),
+      (_j, k) => ({ mira: 0, golpe: 'auto', clarao: k % 120 === 0 }),
+      (_j, k) => ({ mira: Math.sin(k / 40) * 30, golpe: 'auto', clarao: k % 120 === 0 }),
+    ];
+    for (const bot of cegos) {
+      let ganhou = 0;
+      for (let s = 1; s <= 90; s++) {
+        let j = novoJogo(s, 150 + (s % 3) * 30);
+        let tent = 1;
+        for (let k = 0; k < 30 * 600 && j.fim !== 'ganhou' && tent <= 3; k++) {
+          if (j.fim === 'perdeu') {
+            tent++;
+            if (tent > 3) break;
+            j = recomecarFase(j, s * 100 + tent);
+          }
+          j = passo(j, bot(j, k), DT);
+        }
+        if (j.fim === 'ganhou') ganhou++;
+      }
+      expect(ganhou, 'cego ganhou').toBeLessThanOrEqual(8); // menos de 1 em 10
+    }
+  });
   it('não fazer nada perde', () => {
     expect(jogar(novoJogo(1), () => ({})).fim).toBe('perdeu');
   });
