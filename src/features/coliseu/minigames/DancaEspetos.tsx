@@ -66,14 +66,30 @@ function SetaPlaca({ className }: { className?: string }) {
 }
 
 /** A dica da derrota por pulo: com os espetos em pé, espere na placa livre (não pule neles). */
+/** Você, pequenininho (capacete, rosto, túnica, pernas), para as dicas da derrota. */
+function MiniHeroi({ x, y }: { x: number; y: number }) {
+  return (
+    <g>
+      <rect x={x} y={y} width={4} height={2} fill="#8a8aa0" />
+      <rect x={x + 1} y={y - 1} width={2} height={1} fill="#c83a2a" />
+      <rect x={x} y={y + 2} width={4} height={2} fill="#e0b088" />
+      <rect x={x + 1} y={y + 2} width={1} height={1} fill="#140c22" />
+      <rect x={x + 3} y={y + 2} width={1} height={1} fill="#140c22" />
+      <rect x={x} y={y + 4} width={4} height={3} fill="#a83232" />
+      <rect x={x} y={y + 6} width={4} height={1} fill="#3a2a1a" />
+      <rect x={x} y={y + 7} width={1} height={2} fill="#5a3a2a" />
+      <rect x={x + 3} y={y + 7} width={1} height={2} fill="#5a3a2a" />
+    </g>
+  );
+}
+
 function DicaEspera() {
   return (
     <svg viewBox="0 0 54 24" className="w-52 sm:w-64 lg:w-[28rem]" shapeRendering="crispEdges" aria-hidden>
       {/* a placa livre, com você */}
       <rect x={0} y={12} width={18} height={10} fill="#54545e" />
       <rect x={0} y={12} width={18} height={1} fill="#74747e" />
-      <rect x={7} y={4} width={4} height={8} fill="#d8dce4" />
-      <rect x={7} y={2} width={4} height={2} fill="#ff8a4a" />
+      <MiniHeroi x={7} y={3} />
       {/* o pulo cortado */}
       <rect x={21} y={8} width={2} height={2} fill="#f2c14e" />
       <rect x={25} y={6} width={2} height={2} fill="#f2c14e" />
@@ -156,10 +172,7 @@ function DicaVermelho() {
       <rect x={23} y={7} width={3} height={1} fill="#f2c14e" />
       <rect x={24} y={8} width={1} height={1} fill="#f2c14e" />
       {/* você, já na placa cinza */}
-      <rect x={28} y={4} width={4} height={2} fill="#ff8a4a" />
-      <rect x={28} y={6} width={4} height={7} fill="#d8dce4" />
-      <rect x={29} y={7} width={1} height={1} fill="#140c22" />
-      <rect x={31} y={7} width={1} height={1} fill="#140c22" />
+      <MiniHeroi x={28} y={4} />
     </svg>
   );
 }

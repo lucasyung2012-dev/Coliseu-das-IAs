@@ -97,7 +97,7 @@ describe('A Dança dos Espetos', () => {
     const j = novoJogo(2, 5);
     expect(j.trecho).toBe(2);
     expect(j.onda).toBe(0);
-    expect(totalOndas(j)).toBe(19);
+    expect(totalOndas(j)).toBe(21);
   });
 
   it('ficar na placa acesa machuca', () => {

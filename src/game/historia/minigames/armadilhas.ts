@@ -99,7 +99,7 @@ export function montarTrechos(semente: number): Trecho[] {
   // 3) grande final: uma ou duas placas livres, LONGE de onde você está; o chão acende tarde
   const t3: Onda[] = [];
   let anterior = t2[t2.length - 1]!.p;
-  for (let k = 0; k < 7; k++) {
+  for (let k = 0; k < 9; k++) {
     const ant = livres(anterior);
     const longe = (min: number) => Array.from({ length: COLS * LINHAS }, (_, i) => i).filter((i) => Math.min(...ant.map((a) => dist(a, i))) === min);
     const tres = longe(3);
