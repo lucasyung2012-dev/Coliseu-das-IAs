@@ -63,6 +63,9 @@ describe('Bonecos no escuro', () => {
       (j) => ({ mira: 0, golpe: 'auto', clarao: [5.6, 10.6, 15.6].some((t) => Math.abs(j.tFase - t) < 0.02) }),
       (_j, k) => ({ mira: 0, golpe: 'auto', clarao: k % 120 === 0 }),
       (_j, k) => ({ mira: Math.sin(k / 40) * 30, golpe: 'auto', clarao: k % 120 === 0 }),
+      // o do conferente: facho balançando 20 graus em volta do meio, golpe sem parar, clarão em hora marcada por fase
+      (j, k) => ({ mira: Math.sin(k / 12) * 20, golpe: 'auto', clarao: (j.fase === 1 && Math.abs(j.tFase - 8) < 0.02) || (j.fase === 2 && [8, 19].some((t) => Math.abs(j.tFase - t) < 0.02)) }),
+      (j, k) => ({ mira: Math.sin(k / 25) * 20, golpe: 'auto', clarao: (j.fase >= 1 && [8, 19].some((t) => Math.abs(j.tFase - t) < 0.02)) }),
     ];
     for (const bot of cegos) {
       let ganhou = 0;

@@ -129,10 +129,11 @@ export function BotaoDeNovo({ onClick, className, children = 'TENTAR DE NOVO' }:
       type="button"
       autoFocus
       onKeyDown={(ev) => {
-        if (!ev.repeat) armado.current = true;
+        // meio segundo de folga: quem estava martelando o espaço vê a tela de derrota antes de tentar de novo
+        if (!ev.repeat && performance.now() - nasceu.current > 500) armado.current = true;
       }}
       onPointerDown={() => {
-        if (performance.now() - nasceu.current > 150) armado.current = true;
+        if (performance.now() - nasceu.current > 500) armado.current = true;
       }}
       onClick={() => {
         if (!armado.current) return;

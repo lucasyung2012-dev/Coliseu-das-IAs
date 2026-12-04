@@ -50,6 +50,9 @@ export const PAUSA_FASE = 1.6;
 export const ACOSTUMA = 3.2;
 export const VEL_ACOSTUMADO = 0.35;
 export const RAIO_TOQUE = 9;
+/** com o espaço (golpe 'auto'), a mira precisa estar parada (menos de FIRME_GRAUS) por FIRME segundos: balançar o facho não derruba ninguém */
+export const FIRME = 0.2;
+export const FIRME_GRAUS = 5;
 const VEL: Record<Tipo, number> = { palha: 22, ligeiro: 38, pesado: 17 };
 const VIDA: Record<Tipo, number> = { palha: 1, ligeiro: 1, pesado: 2 };
 
@@ -107,6 +110,9 @@ export interface Jogo {
   tFase: number;
   intervalo: number | null; // a pausa entre fases (quando começou)
   ang: number;
+  /** onde a mira parou e desde quando (o golpe só sai com a mira firme) */
+  firmeAng: number;
+  firmeDesde: number;
   /** o jogador já virou o facho nesta fase (sem isso, a culpa nunca é do poste) */
   mexeu: boolean;
   bonecos: Boneco[];
@@ -313,6 +319,8 @@ export function novoJogo(semente: number = Math.floor(Math.random() * 1e9), _lar
     tFase: 0,
     intervalo: null,
     ang: 0,
+    firmeAng: 0,
+    firmeDesde: 0,
     mexeu: false,
     bonecos: fases[0]!.bonecos.map((b) => ({ ...b })),
     postes: fases[0]!.postes,
@@ -350,6 +358,7 @@ export interface Entrada {
 }
 
 /** Quem pode levar o golpe agora (no facho DE VERDADE e já ofuscado: o clarão congela e deixa tonto, mas não mira por você). */
+export const miraFirme = (j: Pick<Jogo, 't' | 'firmeDesde'>) => j.t - (j.firmeDesde ?? 0) >= FIRME;
 export const travado = (j: Jogo, b: Boneco) => b.estado === 'anda' && b.aceso && b.ofusca >= 1 && noFacho(j, b.x, b.y) && !j.golpes.some((g) => g.id === b.id);
 
 export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
@@ -370,6 +379,10 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     j.ang += Math.sign(d) * Math.min(Math.abs(d), GIRO * dt);
   }
   if (j.ang !== ang0) j.mexeu = true;
+  if (Math.abs(j.ang - (j.firmeAng ?? 0)) > FIRME_GRAUS) {
+    j.firmeAng = j.ang;
+    j.firmeDesde = j.t;
+  }
 
   // a pausa entre as fases
   if (j.intervalo !== null) {
@@ -398,7 +411,6 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
       // o clarão ofusca todo mundo na hora: dá para derrubar um atrás do outro enquanto dura
       for (const b of j.bonecos)
         if (b.estado === 'anda') {
-          b.ofusca = Math.max(b.ofusca, 0.6); // quase: ainda precisa de um tiquinho de facho de verdade
           b.tontoAte = j.claraoAte + TONTO;
         }
       j.avisos.push({ tipo: 'clarao', t: j.t });
@@ -423,7 +435,7 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
     } else {
       b.naLuz = 0;
       if (j.t < b.tontoAte) fator = VEL_TONTO;
-      else b.ofusca = Math.max(0, b.ofusca - dt * 4); // a luz saiu: o ofuscado passa logo (varrer não junta)
+      b.ofusca = Math.max(0, b.ofusca - dt * 4); // a luz saiu: o ofuscado passa logo (varrer não junta)
     }
     if (b.espera > 0) {
       b.espera = Math.max(0, b.espera - dt);
@@ -460,7 +472,9 @@ export function passo(j0: Jogo, ent: Entrada, dt: number): Jogo {
   if (ent.golpe && j.t >= j.recargaAte) {
     const candidatos = j.bonecos.filter((b) => travado(j, b));
     let alvo: Boneco | undefined;
-    if (ent.golpe === 'auto') alvo = candidatos.sort((a, b) => a.x - b.x)[0];
+    // 'auto': só o que está bem no meio do facho (não escolhe por você o mais perigoso)
+    // (o toque já é mirar: quem toca no boneco olhou para ele; o espaço precisa da mira parada)
+    if (ent.golpe === 'auto') alvo = miraFirme(j) ? candidatos.sort((a, b) => Math.abs(angulo(a.x, a.y) - j.ang) - Math.abs(angulo(b.x, b.y) - j.ang))[0] : undefined;
     else {
       const g = ent.golpe;
       alvo = candidatos.filter((b) => Math.hypot(b.x - g.x, b.y - g.y) < RAIO_TOQUE).sort((a, b) => Math.hypot(a.x - g.x, a.y - g.y) - Math.hypot(b.x - g.x, b.y - g.y))[0];

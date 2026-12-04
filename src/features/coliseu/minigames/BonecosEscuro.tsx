@@ -402,7 +402,8 @@ export function BonecosEscuro({ lugar, antes, depois, onFim }: { lugar: Lugar; h
   const ponta = { x: lan.x + Math.cos((j.ang * Math.PI) / 180) * 4, y: lan.y + Math.sin((j.ang * Math.PI) / 180) * 4 };
   const recarga = Math.max(0, j.recargaAte - j.t);
   // o bando está vindo (juntando no portão ou correndo) e ainda dá para acender: o botão chama
-  const chama = j.oleo > 0 && !clarao(j) && !tontos(j) && j.bonecos.some((b) => b.bando && b.estado === 'anda');
+  // pisca quando o bando já está ao alcance da luz (antes disso, o clarão chega antes deles e se perde)
+  const chama = j.oleo > 0 && !clarao(j) && !tontos(j) && j.bonecos.some((b) => b.bando && b.estado === 'anda' && Math.hypot(b.x - LANTERNA.x, b.y - LANTERNA.y) < alcance(j) + 15);
 
   return (
     <div className="flex flex-col gap-2">
