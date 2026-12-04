@@ -8,10 +8,12 @@ export interface Preferencias {
   menosMovimento: boolean;
   /** Câmera de Roma inclinada, com o céu no fundo (em teste, 04/12/2026: fica só aqui, fora da tela do jogo). */
   cameraInclinada: boolean;
+  /** Roma em 3D com cara de pixel (teste, 04/12/2026). */
+  roma3D: boolean;
 }
 
 const CHAVE = 'coliseu.preferencias';
-const PADRAO: Preferencias = { entradaFliperama: true, menosMovimento: false, cameraInclinada: false };
+const PADRAO: Preferencias = { entradaFliperama: true, menosMovimento: false, cameraInclinada: false, roma3D: false };
 
 function ler(): Preferencias {
   try {

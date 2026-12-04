@@ -1,4 +1,4 @@
-import { Fragment, memo, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, lazy, memo, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
@@ -14,6 +14,7 @@ import Icone from '@/ui/pixel/Icones';
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
 import { usePreferencias } from '@/ui/preferencias';
+import type { Projetor } from './Mundo3D';
 import { caixaVisivel, criarInclinacao, DEITAR_TELHADO, ESCALA_GENTE, estiloDoChao, LINHA_DO_HEROI, nevoa, projetar } from './inclinada';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from '../coliseu/Cenas';
@@ -54,6 +55,25 @@ const Pedaco = memo(function Pedaco({ ro, andar, px, py, w, h, style }: { ro: Ro
     />
   );
 });
+
+const Mundo3D = lazy(() => import('./Mundo3D'));
+
+/** Na câmera 3D girada, o controle segue a TELA: "para cima" é para o fundo da tela, seja qual for o giro. */
+function girarEntrada(e: EntradaMundo, giro: number): EntradaMundo {
+  if (Math.abs(giro) < 0.01) return e;
+  const forca = Math.hypot(e.vx ?? 0, e.vy ?? 0);
+  let ix = forca > 0.05 ? e.vx! : (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
+  let iy = forca > 0.05 ? e.vy! : (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
+  if (!ix && !iy) return e;
+  if (forca <= 0.05) {
+    const n = Math.hypot(ix, iy);
+    ix /= n;
+    iy /= n;
+  }
+  const c = Math.cos(giro);
+  const sn = Math.sin(giro);
+  return { cima: false, baixo: false, esq: false, dir: false, vx: ix * c + iy * sn, vy: -ix * sn + iy * c };
+}
 
 /**
  * Um prédio. Na câmera inclinada (`deitar` = o quanto o telhado encolhe), só a FACHADA fica em pé:
@@ -516,7 +536,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // A TROCA DE GLADIADOR (04/12/2026, o Lucas: "uma animaçãozinha rápida"): o que sai gira e some numa
   // nuvem de poeira, o que entra gira de volta, e o nome dele aparece em cima
   // A câmera inclinada (teste) é escolhida só nas Configurações
-  const inclinada = usePreferencias().cameraInclinada;
+  const pref = usePreferencias();
+  const inclinada = pref.cameraInclinada;
+  // ROMA EM 3D (teste): o mundo desenhado em 3D com cara de pixel (Mundo3D.tsx)
+  const projetorRef = useRef<Projetor | null>(null);
+  const giroRef = useRef(0);
   const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
   useEffect(() => {
     if (!troca) return;
@@ -575,7 +599,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
       const esperando = esperaAte.current !== null;
-      let novo = passoRoma(ro, estado.current, entrada.current, dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(entrada.current, giroRef.current), dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -769,7 +793,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // CÂMERA INCLINADA (teste, refeita em 04/12/2026): só o chão deita; o que é em pé anda e encolhe pela
   // mesma conta (inclinada.ts). Só na rua e fora das casas pequenas.
   const dentro = dentroDe(ro, s);
-  const k = inclinada && s.andar === 'rua' && !dentro ? criarInclinacao(camera, larguraVisivel, alturaVisivel) : null;
+  const em3D = pref.roma3D && s.andar === 'rua' && !dentro;
+  const k = !em3D && inclinada && s.andar === 'rua' && !dentro ? criarInclinacao(camera, larguraVisivel, alturaVisivel) : null;
   inclRef.current = !!k;
   const [vx0, vy0, vx1, vy1] = k ? caixaVisivel(k) : [camera[0] - 1, camera[1] - 1, camera[0] + larguraVisivel + 1, camera[1] + alturaVisivel + 1];
   const visivel = (x0: number, y0: number, x1: number, y1: number) => x1 > vx0 && x0 < vx1 && y1 > vy0 && y0 < vy1;
@@ -813,11 +838,24 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   ];
   /** Onde um ponto do mapa aparece na tela (em %), e o quanto ele encolhe na câmera inclinada. */
   const naTelaAgora = (x: number, y: number) => {
+    if (em3D) return projetorRef.current?.(x, y) ?? { x: -50, y: -50, s: 1 };
     if (!k) return { ...naTela(x, y), s: 1 };
     const p = projetar(k, x, y);
     return { x: (p.u / larguraVisivel) * 100, y: (p.v / alturaVisivel) * 100, s: p.s };
   };
   const heroiNaTela = naTelaAgora(s.x, s.y - 0.6);
+  const pontoAlvo: [number, number] | null =
+    !alvo || alvo.tipo === 'pessoa'
+      ? null
+      : alvo.tipo === 'coisa'
+        ? [alvo.c.x + 0.5, alvo.c.y]
+        : alvo.tipo === 'porta'
+          ? [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
+          : alvo.tipo === 'descanso'
+            ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
+            : alvo.tipo === 'obstaculo'
+              ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
+              : [s.x, s.y - 1.7];
   const mundoTransl = `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)`;
 
   const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala0 = escalaDe(quem)) => {
@@ -846,7 +884,20 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </div>
           )}
           {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
-          <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: mundoTransl }}>
+          {em3D && (
+            <Suspense fallback={null}>
+              <Mundo3D ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} />
+            </Suspense>
+          )}
+          {em3D && pontoAlvo && (() => {
+            const p = projetorRef.current?.(pontoAlvo[0], pontoAlvo[1] + 1.4, 1.6);
+            return p ? (
+              <span className="emote-pula pointer-events-none absolute z-[20] block" style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${((0.6 * p.s) / larguraVisivel) * 100}%`, transform: 'translate(-50%, -100%)' }}>
+                <Emote emocao="surpreso" />
+              </span>
+            ) : null;
+          })()}
+          {!em3D && <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: mundoTransl }}>
             {/* A RUA (e, de cima dos telhados, a rua lá embaixo mais escura) */}
             {naRua && (
               <>
@@ -974,17 +1025,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 { pointerEvents: 'none' },
               ))}
             {/* a coisa que dá para usar: o "!" em cima */}
-            {alvo && alvo.tipo !== 'pessoa' && (() => {
-              const [x, y] =
-                alvo.tipo === 'coisa'
-                  ? [alvo.c.x + 0.5, alvo.c.y]
-                  : alvo.tipo === 'porta'
-                    ? [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
-                    : alvo.tipo === 'descanso'
-                      ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
-                      : alvo.tipo === 'obstaculo'
-                        ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
-                        : [s.x, s.y - 1.7];
+            {pontoAlvo && (() => {
+              const [x, y] = pontoAlvo;
               return emPe(
                 'alvo',
                 x,
@@ -995,7 +1037,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 </span>,
               );
             })()}
-          </div>
+          </div>}
 
           {/* A LUZ DO DIA: a cor de cada hora por cima da cidade (de noite, só a luz em volta do gladiador e das lanternas) */}
           {naRua && (

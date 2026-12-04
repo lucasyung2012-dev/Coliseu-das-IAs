@@ -109,6 +109,12 @@ export default function Configuracoes() {
             ligado={pref.cameraInclinada}
             onMudar={() => mudarPreferencia('cameraInclinada', !pref.cameraInclinada)}
           />
+          <Chave
+            id="roma-3d"
+            rotulo="Roma em 3D, com cara de pixel (em teste: só a rua; a câmera vira na subida do Observatório)"
+            ligado={pref.roma3D}
+            onMudar={() => mudarPreferencia('roma3D', !pref.roma3D)}
+          />
         </Secao>
 
         <Secao titulo="🗑 PROGRESSO">
