@@ -82,7 +82,7 @@ export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
   return null;
 }
 
-export function MapaRoma({ ro, s, marca, onMarcar, onFechar }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void }) {
+export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[] }) {
   const [camada, setCamada] = useState<'rua' | 'baixo'>(() => ondeNaCidade(ro, s)?.andar ?? 'rua');
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, ro, 'baixo'), [ro]);
@@ -239,6 +239,11 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar }: { ro: Roma; s: Es
           </span>
           FECHAR
         </button>
+        {extras?.map((x) => (
+          <button key={x.nome} type="button" onClick={x.acao} className={`${botao} h-10 px-2.5 lg:h-14 lg:px-4`}>
+            {x.nome}
+          </button>
+        ))}
         <div className="flex items-center gap-1.5 lg:gap-3">
           <button type="button" onClick={() => setCamada('rua')} className={`${botao} h-10 px-2.5 lg:h-14 lg:px-4 ${camada === 'rua' ? 'bg-[#c8962a]/35' : 'opacity-70'}`} aria-pressed={camada === 'rua'}>
             RUA
@@ -285,5 +290,49 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar }: { ro: Roma; s: Es
       </div>
     </div>,
     document.body,
+  );
+}
+
+/** Onde fica cada lugar da história na Roma nova (para o minimapa do canto, na história). */
+export const LUGAR_NA_ROMA: Record<string, { x: number; y: number }> = {
+  forum: { x: 92, y: 66 },
+  subura: { x: 140, y: 34 },
+  coliseu: { x: 176, y: 72 },
+  ludus: { x: 182, y: 106 },
+  observatorio: { x: 104, y: 18 },
+  aqueduto: { x: 178, y: 14 },
+  templo: { x: 110, y: 98 },
+  biblioteca: { x: 44, y: 48 },
+  porto: { x: 22, y: 92 },
+  catacumbas: { x: 174, y: 128 },
+};
+
+let cidadeDoCanto: Roma | null = null;
+
+/**
+ * O MINIMAPA DO CANTO, na história (04/12/2026, o Lucas: trocar o mapa antigo pela Roma nova, que se
+ * chama só "Roma"). A cidade inteira pequena, com você no lugar da cena e a marca do destino.
+ */
+export function MiniRoma({ ro, onde, proximo }: { ro: () => Roma; onde?: string; proximo?: string | null }) {
+  const cidade = (cidadeDoCanto ??= ro());
+  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarMinimapa(c, cidade, 'rua'), [cidade]);
+  const eu = onde ? LUGAR_NA_ROMA[onde] : undefined;
+  const ir = proximo && proximo !== onde ? LUGAR_NA_ROMA[proximo] : undefined;
+  const pos = (p: { x: number; y: number }): CSSProperties => ({ left: `${(p.x / LARGURA) * 100}%`, top: `${(p.y / ALTURA) * 100}%` });
+  return (
+    <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${LARGURA} / ${ALTURA}` }}>
+      <Tela largura={LARGURA * MINI} altura={ALTURA * MINI} pintar={pintar} />
+      {ir && (
+        <span className="absolute block w-[11%]" style={{ ...pos(ir), translate: '-15% -95%' }}>
+          <BandeiraMarca />
+        </span>
+      )}
+      {eu && (
+        <span className="absolute block w-[12%] animate-pulse" style={{ ...pos(eu), translate: '-50% -50%' }}>
+          <VoceNoMapa />
+        </span>
+      )}
+      <span className="absolute bottom-0 left-0 bg-black/70 px-1 font-pixel text-[6px] leading-[10px] text-[#f2c14e] sm:text-[8px] sm:leading-3">ROMA</span>
+    </span>
   );
 }

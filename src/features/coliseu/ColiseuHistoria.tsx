@@ -8,9 +8,10 @@ import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterPro
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
-import { MapaDeRoma } from './MapaDeRoma';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
-import { LegendaRoma, MapaRoma } from './MapaRoma';
+import { LegendaRoma } from './MapaRoma';
+import { MiniRoma } from '../roma/MapaRoma';
+import { romaNova as criarRomaNova } from '@/game/roma/criarRoma';
 import { ModoTeste } from './ModoTeste';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
 import { CAPITULOS, proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
@@ -143,7 +144,6 @@ export default function ColiseuHistoria() {
   // O menu de pausa (MENU ou Esc): pausa a luta e a fase.
   const [pausado, setPausado] = useState(false);
   // O mapa de Roma aberto pelo minimapa do canto (a história fica parada enquanto isso).
-  const [mapaAberto, setMapaAberto] = useState(false);
   // Quantas telas estão mostrando o MENU e o minimapa DENTRO do quadro (HudJogo). Com alguma, a barra de cima some.
   const [hudNoQuadro, setHudNoQuadro] = useState(0);
   const registrarHud = useCallback(() => {
@@ -157,6 +157,13 @@ export default function ColiseuHistoria() {
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
   // ANDAR PELAS RUAS de dia: a Roma nova (04/12/2026). De noite (Ato 4, os foragidos) continua a de antes.
   const [romaNova, setRomaNova] = useState(false);
+  // ROMA (04/12/2026, o Lucas: o mapa antigo vira a Roma nova, que se chama só "Roma"): o minimapa do canto e o
+  // mapa do menu abrem a cidade de andar direto.
+  const abrirRoma = () => {
+    desbloquear();
+    tocar('passos');
+    setRomaNova(true);
+  };
   const [ruas, setRuas] = useState<{ inicio: BairroId; semente: number; noite?: boolean } | null>(null);
   const ruasMundo = useRef<{ chave: object; mundo: Mundo } | null>(null);
   useEffect(() => {
@@ -228,14 +235,12 @@ export default function ColiseuHistoria() {
             <button
               type="button"
               onClick={() => {
-                desbloquear();
-                tocar('pagina');
-                setMapaAberto(true);
+                abrirRoma();
               }}
               className="minimapa pixel-box w-24 p-0.5 sm:w-36"
               aria-label="Abrir o mapa de Roma"
             >
-              <MapaRoma estado={estadoRoma(save.capitulo, save.cena)} mini />
+              <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
             </button>
           ) : (
             <p className="font-pixel text-[10px] text-[#f2c14e]">COLISEU · MODO HISTÓRIA</p>
@@ -307,7 +312,7 @@ export default function ColiseuHistoria() {
               PROTÓTIPO: A LUTA DE AÇÃO (TESTE COM O CASSIUS)
             </Link>
             <Link to="/roma-nova" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#a8f0d8] sm:text-[10px]">
-              EM OBRAS: A ROMA NOVA (O FÓRUM, A SUBURA E O COLISEU)
+              ROMA: ANDAR PELA CIDADE (TESTE)
             </Link>
             <button
               type="button"
@@ -435,24 +440,20 @@ export default function ColiseuHistoria() {
         )}
 
         {tela.tipo === 'jogo' && save && (
-          <PausaContexto.Provider value={pausado || mapaAberto || !!ruas || romaNova || !!passeio || ludusAberto}>
+          <PausaContexto.Provider value={pausado || !!ruas || romaNova || !!passeio || ludusAberto}>
             <HudContexto.Provider
               value={{
                 registrar: registrarHud,
-                oculto: pausado || mapaAberto || ludusAberto || !!ruas || !!passeio,
+                oculto: pausado || romaNova || ludusAberto || !!ruas || !!passeio,
                 abrirMenu: () => {
                   desbloquear();
                   tocar('clique');
                   setPausado(true);
                 },
                 abrirMapa: save.unica
-                  ? () => {
-                      desbloquear();
-                      tocar('pagina');
-                      setMapaAberto(true);
-                    }
+                  ? abrirRoma
                   : undefined,
-                mini: save.unica ? <MapaRoma estado={estadoRoma(save.capitulo, save.cena)} mini /> : undefined,
+                mini: save.unica ? <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} /> : undefined,
               }}
             >
               <div className={`cena-jogo ${capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]?.tipo === 'desafio' ? 'em-desafio' : ''}`}>
@@ -476,7 +477,18 @@ export default function ColiseuHistoria() {
             mapa={
               save?.unica ? (
                 <div className="flex flex-col gap-2">
-                  <MapaRoma estado={estadoRoma(save.capitulo, save.cena)} />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPausado(false);
+                      abrirRoma();
+                    }}
+                    className="pixel-box relative block w-full p-0.5"
+                    aria-label="Andar por Roma"
+                  >
+                    <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
+                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">ANDAR POR ROMA</span>
+                  </button>
                   <LegendaRoma estado={estadoRoma(save.capitulo, save.cena)} ato={capitulosDoSave(save)[save.capitulo - 1]?.titulo} roma={{ segredos: save.roma?.segredos?.length ?? 0, pedidos: save.roma?.pedidos?.length ?? 0, total: TOTAL_ROMA }} />
                 </div>
               ) : save ? (
@@ -606,7 +618,34 @@ export default function ColiseuHistoria() {
             const heroi: Heroi = quem === 'octavius' || quem === 'helios' ? quem : 'cassius';
             return (
               <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
-                <RomaNova onSair={() => setRomaNova(false)} heroi={heroi} herois={e.juntos ? HEROIS : [heroi]} />
+                <RomaNova
+                  onSair={() => setRomaNova(false)}
+                  heroi={heroi}
+                  herois={e.juntos ? HEROIS : [heroi]}
+                  noite={save.capitulo === 4}
+                  extras={[
+                    {
+                      nome: 'LUDUS (TREINO)',
+                      acao: () => {
+                        setRomaNova(false);
+                        tocar('portao');
+                        setLudusAberto(true);
+                      },
+                    },
+                    ...(save.capitulo === 4
+                      ? [
+                          {
+                            nome: 'OS FORAGIDOS',
+                            acao: () => {
+                              setRomaNova(false);
+                              tocar('passos');
+                              setRuas({ inicio: e.atual, semente: Date.now() % 100000, noite: true });
+                            },
+                          },
+                        ]
+                      : []),
+                  ]}
+                />
               </div>
             );
           })()}
@@ -644,43 +683,6 @@ export default function ColiseuHistoria() {
               </div>
             );
           })()}
-        {/* O mapa grande de Roma, aberto pelo minimapa */}
-        {tela.tipo === 'jogo' && save?.unica && mapaAberto && (
-          <MapaDeRoma
-            estado={estadoRoma(save.capitulo, save.cena)}
-            titulo={capitulosDoSave(save)[save.capitulo - 1]?.titulo}
-            roma={save.roma}
-            total={TOTAL_ROMA}
-            entrar={bairrosParaPassear(estadoRoma(save.capitulo, save.cena))}
-            onEntrar={(b) => {
-              desbloquear();
-              tocar('passos');
-              setPasseio(b);
-            }}
-            onLudus={() => {
-              desbloquear();
-              tocar('portao');
-              setLudusAberto(true);
-            }}
-            onFechar={() => {
-              tocar('clique');
-              setMapaAberto(false);
-            }}
-            // UM BOTÃO SÓ (29/11/2026, o Lucas: "como assim andar pelas ruas e Roma à noite? não entendi"): Roma
-            // é de dia ou de noite conforme a história. No Ato 4 (A Marca do Olho, Roma à noite) é de noite.
-            onRuas={save.capitulo === 4 ? undefined : () => {
-              desbloquear();
-              tocar('passos');
-              setRomaNova(true);
-            }}
-            onRuasNoite={save.capitulo !== 4 ? undefined : () => {
-              desbloquear();
-              tocar('passos');
-              const e = estadoRoma(save.capitulo, save.cena);
-              setRuas({ inicio: e.atual, semente: Date.now() % 100000, noite: true });
-            }}
-          />
-        )}
       </div>
     </main>
   );

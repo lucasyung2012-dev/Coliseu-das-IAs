@@ -365,7 +365,12 @@ const ACELERA = 240;
  * A Roma nova. Sozinha (#/roma-nova) troca entre os três à vontade; dentro da história (onSair), começa com
  * o gladiador da cena e só troca entre os que estão juntos naquele momento.
  */
-export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: () => void; heroi?: Heroi; herois?: Heroi[] } = {}) {
+export interface ExtraRoma {
+  nome: string;
+  acao: () => void;
+}
+
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras }: { onSair?: () => void; heroi?: Heroi; herois?: Heroi[]; noite?: boolean; extras?: ExtraRoma[] } = {}) {
   const ro = romaNova();
   const navegar = useNavigate();
   // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
@@ -374,7 +379,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
     const guardado = lerCaminhos();
     const quem0 = heroi ?? (guardado.quem && herois.includes(guardado.quem) ? guardado.quem : herois[0]);
     let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos };
-    const hora = busca.get('hora') as Hora | null;
+    const hora = (busca.get('hora') as Hora | null) ?? (noite ? 'noite' : null);
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     const x = Number(busca.get('x'));
     const y = Number(busca.get('y'));
@@ -853,7 +858,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS }: { onSair?: 
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
 
-          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} />}
+          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
           {escolhendo && (
