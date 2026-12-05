@@ -4220,6 +4220,51 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, w - 10, fachadaY - 8, 6, 7, '#9a948c'); r(c, w - 9, fachadaY - 6, 1, 1, '#2a2a2a'); r(c, w - 6, fachadaY - 6, 1, 1, '#2a2a2a');
       for (let k = 0; k < 2; k++) { r(c, portaX + 14 + k * 4, fachadaY + 4, 1, 4, '#8a8a92'); r(c, portaX + 13 + k * 4, fachadaY + 8, 3, 2, k ? '#5a4a3a' : '#c8a040'); }
       break;
+    case 'casa-redes':
+      // A CASA DAS REDES DA NONA: a rede de pesca pendurada na frente, com as boias de cortiça, e o remo
+      for (let k = 0; k < 7; k++) r(c, 3 + k * 4, fachadaY + 2, 1, 16, 'rgba(90,74,54,0.7)');
+      for (let k = 0; k < 5; k++) r(c, 2, fachadaY + 4 + k * 3, 28, 1, 'rgba(90,74,54,0.7)');
+      for (let k = 0; k < 4; k++) r(c, 4 + k * 7, fachadaY + 18, 3, 3, '#d8a040');
+      r(c, w - 6, fachadaY - 2, 2, total - fachadaY - 2, '#7a5a34'); r(c, w - 7, total - 10, 4, 7, '#8a6440');
+      break;
+    case 'forno-tulia':
+      // O FORNO DA TÚLIA: a boca do forno de tijolo do lado, com a fumaça, e os pães na tábua da janela
+      r(c, 3, total - 18, 12, 15, '#a4502e'); r(c, 5, total - 13, 8, 8, '#2a1a10'); r(c, 6, total - 10, 6, 4, '#e07a2a');
+      for (let k = 0; k < 3; k++) r(c, 6 + k * 2, fachadaY - 8 - k * 4, 3, 3, 'rgba(200,196,188,0.5)');
+      r(c, w - 16, fachadaY + 14, 12, 2, '#7a5a34'); for (let k = 0; k < 3; k++) r(c, w - 15 + k * 4, fachadaY + 11, 3, 3, '#d8a050');
+      break;
+    case 'templo-jano':
+      // O SANTUÁRIO DE JANO: as duas caras (uma olhando para cada lado) em cima da porta e as duas colunas
+      r(c, portaX + 1, fachadaY - 12, 14, 9, '#d8d0bc');
+      r(c, portaX + 2, fachadaY - 10, 1, 1, '#3a3a3a'); r(c, portaX + 1, fachadaY - 7, 3, 1, '#8a7a64');
+      r(c, portaX + 13, fachadaY - 10, 1, 1, '#3a3a3a'); r(c, portaX + 12, fachadaY - 7, 3, 1, '#8a7a64');
+      r(c, portaX + 7, fachadaY - 12, 2, 9, '#a89c84');
+      for (const cx of [portaX - 5, portaX + PX + 2]) { r(c, cx, fachadaY, 4, total - fachadaY - 2, tom(p.parede, 0.06)); r(c, cx - 1, fachadaY - 1, 6, 2, tom(p.parede, -0.12)); }
+      break;
+    case 'estaleiro':
+      // O ESTALEIRO DO TITO: o casco de barco pela metade na frente, as costelas de madeira, e o machado
+      r(c, 3, total - 9, w / 2, 5, '#7a5a34'); for (let k = 0; k < 5; k++) r(c, 4 + k * 4, total - 18 + Math.abs(2 - k), 2, 10 - Math.abs(2 - k), '#8a6440');
+      r(c, w - 10, fachadaY + 6, 1, 10, '#5a3a1e'); r(c, w - 12, fachadaY + 5, 5, 3, '#a8a8b0');
+      break;
+    case 'horreo':
+      // O HÓRREO DO TRIGO: os sacos empilhados na frente, a balança grande e as janelinhas altas de ventilação
+      for (let k = 0; k < 4; k++) { r(c, 4 + k * 6, total - 9, 6, 6, '#d8c8a0'); r(c, 6 + k * 6, total - 10, 2, 1, '#8a7a5a'); }
+      for (let k = 0; k < 3; k++) { r(c, 7 + k * 6, total - 14, 6, 5, '#ccb890'); }
+      for (let k = 0; k < 5; k++) r(c, 6 + k * Math.floor((w - 14) / 4), fachadaY - 6, 3, 2, '#3a2a1e');
+      r(c, w - 12, fachadaY + 2, 1, 10, '#5a5a5a'); r(c, w - 16, fachadaY + 3, 9, 1, '#5a5a5a'); r(c, w - 17, fachadaY + 4, 3, 2, '#8a8a92'); r(c, w - 9, fachadaY + 4, 3, 2, '#8a8a92');
+      break;
+    case 'taberna-peixe':
+      // A TABERNA DO PEIXE FRITO: o peixe de madeira pintado na placa, a frigideira pendurada e as mesinhas
+      r(c, portaX - 2, fachadaY - 9, 18, 7, '#3a6a8a'); r(c, portaX + 2, fachadaY - 7, 9, 3, '#c8c8d0'); r(c, portaX + 11, fachadaY - 8, 3, 5, '#c8c8d0'); r(c, portaX + 3, fachadaY - 7, 1, 1, '#2a2a2a');
+      r(c, w - 10, fachadaY + 4, 6, 6, '#3a3a3e'); r(c, w - 8, fachadaY + 1, 1, 3, '#3a3a3e');
+      for (let k = 0; k < 2; k++) { r(c, 3 + k * 9, total - 9, 7, 2, '#8a6440'); r(c, 6 + k * 9, total - 7, 1, 4, '#5a3a1e'); }
+      break;
+    case 'casa-faroleiro':
+      // A CASA DO FAROLEIRO: a lanterna grande na parede, o sino de nevoeiro e a luneta na janela
+      r(c, portaX + 15, fachadaY + 2, 6, 8, '#3a3a3e'); r(c, portaX + 16, fachadaY + 3, 4, 6, '#f0c860'); r(c, portaX + 17, fachadaY, 2, 2, '#3a3a3e');
+      r(c, 4, fachadaY - 6, 1, 5, '#5a3a1e'); r(c, 2, fachadaY - 1, 5, 5, '#c8a040'); r(c, 4, fachadaY + 4, 1, 1, '#8a6a2a');
+      r(c, w - 12, fachadaY + 12, 8, 2, '#8a6a2a');
+      break;
     case 'posto-porta':
       // O POSTO DA PORTA: o escudo com a águia da Lei pendurado, o banquinho do guarda e as lanças encostadas
       r(c, portaX + 3, fachadaY - 12, 10, 10, '#8a2a2a'); r(c, portaX + 5, fachadaY - 10, 6, 6, '#c8a040'); r(c, portaX + 7, fachadaY - 9, 2, 4, '#8a2a2a');
