@@ -11,7 +11,7 @@ import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
-import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } from './relevo';
+import { ALTURA_DO_MORRO, alturaDoChao, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -91,27 +91,33 @@ function pintarRocha(larg: number, alt: number): HTMLCanvasElement {
   return c;
 }
 
-/** As paredes de rocha dos degraus do morro (a frente de cada degrau e os lados). */
+/** A rocha do morro: a frente (inclinada, até o platô) e a parede do lado da escadaria. */
 function montarMorro(): THREE.Group {
   const g = new THREE.Group();
-  const larg = MORRO.x1 - MORRO.x0;
-  DEGRAUS.forEach((yb, k) => {
-    const z0 = k * ALTURA_DO_DEGRAU;
-    const z1 = z0 + ALTURA_DO_DEGRAU;
-    // a frente do degrau: uma rampa íngreme de rocha, no mesmo plano do chão (o gladiador sobe por ela)
-    const frente = textura(pintarRocha(larg * PX, Math.hypot(ALTURA_DO_DEGRAU, RAMPA) * PX));
-    const mf = material(frente);
-    mf.polygonOffset = true;
-    mf.polygonOffsetFactor = -1;
-    mf.polygonOffsetUnits = -4;
-    g.add(new THREE.Mesh(quad([MORRO.x0, z0, yb], [MORRO.x1, z0, yb], [MORRO.x1, z1, yb - RAMPA], [MORRO.x0, z1, yb - RAMPA]), mf));
-    // os lados (do degrau até o fim do morro lá em cima)
-    const fim = 0;
-    const comp = yb - fim;
-    const lado = textura(pintarRocha(comp * PX, ALTURA_DO_DEGRAU * PX));
-    g.add(new THREE.Mesh(quad([MORRO.x0, z0, fim], [MORRO.x0, z0, yb], [MORRO.x0, z1, yb], [MORRO.x0, z1, fim]), material(lado, 0.72)));
-    g.add(new THREE.Mesh(quad([MORRO.x1, z0, yb], [MORRO.x1, z0, fim], [MORRO.x1, z1, fim], [MORRO.x1, z1, yb]), material(lado, 0.84)));
-  });
+  const H = ALTURA_DO_MORRO;
+  const larg = MORRO.x1 - ESCADARIA.x1;
+  // a frente: rocha no mesmo plano do chão da encosta
+  const frente = material(textura(pintarRocha(larg * PX, Math.hypot(H, ENCOSTA.baixo - ENCOSTA.cima) * PX)));
+  frente.polygonOffset = true;
+  frente.polygonOffsetFactor = -1;
+  frente.polygonOffsetUnits = -4;
+  g.add(new THREE.Mesh(quad([ESCADARIA.x1, 0, ENCOSTA.baixo], [MORRO.x1, 0, ENCOSTA.baixo], [MORRO.x1, H, ENCOSTA.cima], [ESCADARIA.x1, H, ENCOSTA.cima]), frente));
+  // a parede do lado da escadaria: em cima, a beirada do platô; embaixo, o degrau onde se está
+  const passos = 10;
+  for (let k = 0; k < passos; k++) {
+    const ya = ESCADARIA.cima + ((ENCOSTA.baixo - ESCADARIA.cima) * k) / passos;
+    const yb = ESCADARIA.cima + ((ENCOSTA.baixo - ESCADARIA.cima) * (k + 1)) / passos;
+    const ta = alturaDoChao(ESCADARIA.x1 + 0.01, ya);
+    const tb = alturaDoChao(ESCADARIA.x1 + 0.01, yb);
+    const ba = alturaDoChao(ESCADARIA.x1, ya);
+    const bb = alturaDoChao(ESCADARIA.x1, yb);
+    if (ta - ba < 0.05 && tb - bb < 0.05) continue;
+    const lado = material(textura(pintarRocha(PX * 2, Math.max(4, (ta - ba) * PX))), 0.78);
+    g.add(new THREE.Mesh(quad([ESCADARIA.x1, ba, ya], [ESCADARIA.x1, bb, yb], [ESCADARIA.x1, tb, yb], [ESCADARIA.x1, ta, ya]), lado));
+  }
+  // a parede do fim do morro, a leste
+  const fundo = material(textura(pintarRocha((ENCOSTA.baixo) * PX, H * PX)), 0.84);
+  g.add(new THREE.Mesh(quad([MORRO.x1, 0, ENCOSTA.baixo], [MORRO.x1, 0, 0], [MORRO.x1, H, 0], [MORRO.x1, H, ENCOSTA.cima]), fundo));
   return g;
 }
 
@@ -656,7 +662,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const alvo = new THREE.Vector3(fx, (foco ? alturaDoChao(fx, fz) : chaoAqui) + 0.9, fz);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
-    const alto = Math.min(1, alturaDoChao(s.x, s.y) / (ALTURA_DO_DEGRAU * DEGRAUS.length));
+    const alto = Math.min(1, alturaDoChao(s.x, s.y) / ALTURA_DO_MORRO);
     const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10) * (1 - m.perto * 0.35);
     cam.position.set(m.alvo.x + Math.sin(m.giro) * Math.cos(m.elev) * dist, m.alvo.y + Math.sin(m.elev) * dist, m.alvo.z + Math.cos(m.giro) * Math.cos(m.elev) * dist);
     cam.lookAt(m.alvo);

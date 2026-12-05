@@ -19,7 +19,7 @@ import type { Projetor } from './Mundo3D';
 import { noMirante } from './relevo';
 import { caixaVisivel, criarInclinacao, DEITAR_TELHADO, ESCALA_GENTE, estiloDoChao, LINHA_DO_HEROI, nevoa, projetar } from './inclinada';
 import { tocar } from '@/ui/somHistoria';
-import { Falas } from '../coliseu/Cenas';
+import FalaRoma from './FalaRoma';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import Sprite from '@/ui/pixel/Sprite';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
@@ -519,7 +519,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   });
   const estado = useRef(s);
   const entrada = useRef<EntradaMundo>({ cima: false, baixo: false, esq: false, dir: false });
-  const [conversa, setConversa] = useState<{ id: string; falas: Fala[] } | null>(null);
+  const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const conversaRef = useRef(conversa);
   conversaRef.current = conversa;
   const [escuro, setEscuro] = useState(0);
@@ -708,7 +708,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (alvo.tipo === 'pessoa') {
       tocar('pagina');
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
-      setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => ({ ...f, nome: alvo.p.nome })) });
+      // o nome e o desenho de quem fala são os da própria pessoa (só nas falas dela)
+      setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => (f.quem === alvo.p.quem ? { ...f, nome: alvo.p.nome } : f)), quem: alvo.p.quem, visual: alvo.p.visual });
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
       setConversa({ id: alvo.c.id, falas: alvo.c.falas });
@@ -751,6 +752,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   };
   const interagirRef = useRef(interagir);
   interagirRef.current = interagir;
+  /** O retrato de quem fala: o desenho da pessoa da rua (se é ela), o dos heróis e personagens, ou nada. */
+  const retratoDe = (f: Fala) => {
+    if (f.quem === 'narrador') return null;
+    if (conversaRef.current?.visual && f.quem === conversaRef.current.quem) return <PessoaDesenhada v={conversaRef.current.visual} espelhar={false} />;
+    if (f.quem === 'povo') return null;
+    return <Retrato quem={f.quem} />;
+  };
   const fimDaConversa = () => {
     const c = conversaRef.current;
     if (c) {
@@ -1200,19 +1208,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               )}
               {cena.fase === 'falando' && (
                 <div className="pointer-events-auto absolute inset-0">
-                  <Falas key={cena.c.id} falas={cena.c.falas} onFim={() => setCena((v) => (v ? { ...v, fase: 'voltando' } : v))} />
+                  <FalaRoma key={cena.c.id} falas={cena.c.falas} retratoDe={retratoDe} onFim={() => setCena((v) => (v ? { ...v, fase: 'voltando' } : v))} />
                 </div>
               )}
             </div>
           )}
           {conversa && (
             <div className="absolute inset-0 z-[500]">
-              <Falas key={conversa.id} falas={conversa.falas} onFim={fimDaConversa} />
+              <FalaRoma key={conversa.id} falas={conversa.falas} retratoDe={retratoDe} onFim={fimDaConversa} />
             </div>
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante ? { visibility: 'hidden' } : undefined}>
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <button

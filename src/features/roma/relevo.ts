@@ -10,20 +10,26 @@ const suave = (a: number, b: number, v: number) => {
   return t * t * (3 - 2 * t);
 };
 
-/** O morro: um retângulo do mapa (x de 62 a 132) com três degraus subindo para o norte. */
-export const MORRO = { x0: 62, x1: 132 };
-/** Onde começa cada degrau (indo para o norte, y diminui) e a altura de cada um. */
-export const DEGRAUS = [44, 35, 26];
-export const ALTURA_DO_DEGRAU = 2.4;
-/** O quanto a subida de um degrau ocupa (em quadradinhos): uma rampa de rocha curta e íngreme. */
-export const RAMPA = 2;
+/**
+ * O MORRO DO OBSERVATÓRIO (refeito em 05/12/2026, o Lucas: "ele tá meio que em blocos... você não sobe numa
+ * rampa, você teleporta pra cima"). Agora é como no mapa: lá em cima, um platô inteiro (os jardins e o
+ * Observatório); a frente do morro é rocha (ninguém passa); e o único caminho é a ESCADARIA de pedra do lado
+ * oeste (x 67 a 70), que sobe do Campo de Marte devagar, como uma rampa de verdade.
+ */
+export const MORRO = { x0: 67, x1: 130 };
+/** A altura do platô lá em cima (o ponto mais alto de Roma). */
+export const ALTURA_DO_MORRO = 6;
+/** A escadaria: as colunas dela e onde começa (embaixo) e termina (em cima). */
+export const ESCADARIA = { x0: 66.8, x1: 71.5, baixo: 42.6, cima: 37.4 };
+/** A frente de rocha do morro: de onde começa (embaixo) até a beirada do platô. */
+export const ENCOSTA = { baixo: 44, cima: 38.5 };
+
+const entre = (v: number) => Math.max(0, Math.min(1, v));
 
 export function alturaDoChao(x: number, y: number): number {
-  if (x < MORRO.x0 || x > MORRO.x1) return 0;
-  let h = 0;
-  // em linha reta (não suave): o chão e a rocha da rampa ficam no mesmo plano
-  for (const yb of DEGRAUS) h += ALTURA_DO_DEGRAU * Math.max(0, Math.min(1, (yb - y) / RAMPA));
-  return h;
+  if (y > ENCOSTA.baixo || x < ESCADARIA.x0 || x > MORRO.x1) return 0;
+  if (x <= ESCADARIA.x1) return ALTURA_DO_MORRO * entre((ESCADARIA.baixo - y) / (ESCADARIA.baixo - ESCADARIA.cima));
+  return ALTURA_DO_MORRO * entre((ENCOSTA.baixo - y) / (ENCOSTA.baixo - ENCOSTA.cima));
 }
 
 /**
@@ -41,6 +47,11 @@ export interface ZonaDaCurva {
 }
 export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
   { id: 'morro-observatorio', x0: MORRO.x0, x1: MORRO.x1, y0: 0, y1: 44, lado: -1 },
+  // o Palatino (o morro dos palácios), o Coliseu e o Circo Máximo: lugares grandes, que pedem a curva
+  { id: 'palatino', x0: 96, x1: 128, y0: 86, y1: 110, lado: 1 },
+  { id: 'coliseu', x0: 160, x1: 198, y0: 70, y1: 100, lado: -1 },
+  { id: 'circo', x0: 70, x1: 156, y0: 112, y1: 138, lado: 1 },
+  { id: 'baixada', x0: 128, x1: 198, y0: 2, y1: 56, lado: 1 },
   // a beira do Tibre: a câmera vai para o leste e mostra o rio e a Margem Velha do outro lado
   { id: 'beira-do-tibre', x0: 12, x1: 58, y0: 62, y1: 124, lado: 1 },
 ];
@@ -60,5 +71,5 @@ export function quantoDiagonal(x: number, y: number): number {
 }
 
 /** Onde aparece o botão do mirante (o terraço do Observatório, lá no alto). */
-export const ZONA_DO_MIRANTE = { x0: 70, x1: 125, y0: 0, y1: 16 };
+export const ZONA_DO_MIRANTE = { x0: 71, x1: 128, y0: 0, y1: 37 };
 export const noMirante = (x: number, y: number) => x >= ZONA_DO_MIRANTE.x0 && x <= ZONA_DO_MIRANTE.x1 && y >= ZONA_DO_MIRANTE.y0 && y <= ZONA_DO_MIRANTE.y1;

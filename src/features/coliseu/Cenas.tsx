@@ -25,7 +25,7 @@ export function emocaoDa(f: { quem?: Falante; texto: string; emocao?: Emocao; je
 }
 
 /** O texto com emoção: no grito, cada letra treme. */
-function TextoComEmocao({ texto, n, jeito }: { texto: string; n: number; jeito?: JeitoFala }) {
+export function TextoComEmocao({ texto, n, jeito }: { texto: string; n: number; jeito?: JeitoFala }) {
   // O texto inteiro já ocupa o lugar (o que falta digitar fica invisível), então a caixa não muda de tamanho.
   if (jeito !== 'grito')
     return (
@@ -147,7 +147,7 @@ export function Palco({ lugar, children, className = '' }: { lugar: Lugar; child
 }
 
 /** Texto aparecendo letra por letra (o toque completa na hora), com a voz de quem fala. */
-function useDigitando(texto: string, chave: number, quem?: Falante, msPorLetra = 28, jeitoDaVoz: { jeito?: string; emocao?: string } = {}): [string, boolean, () => void] {
+export function useDigitando(texto: string, chave: number, quem?: Falante, msPorLetra = 28, jeitoDaVoz: { jeito?: string; emocao?: string } = {}): [string, boolean, () => void] {
   const [n, setN] = useState(0);
   useEffect(() => {
     setN(0);
