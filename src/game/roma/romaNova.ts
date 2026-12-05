@@ -96,15 +96,30 @@ export const RUA = {
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2, CANAL: 3 } as const;
-/** Por baixo: os túneis e o esgoto. */
-export const BAIXO = { ROCHA: 0, TUNEL: 1, CANAL: 2 } as const;
+/** Por baixo: os túneis e o esgoto (cada pedaço do esgoto com o seu chão). */
+export const BAIXO = {
+  ROCHA: 0,
+  TUNEL: 1, // o túnel de terra batida
+  CANAL: 2, // a água do esgoto (não dá para andar)
+  CALCADA: 3, // a calçada de pedra cortada da Cloaca Máxima, dos dois lados da água
+  TIJOLO: 4, // as galerias de tijolo dos bairros
+  POCA: 5, // água rasa: dá para andar, chapinhando
+  LAJE: 6, // as lajes do Salão das Três Estrelas
+  OSSOS: 7, // o chão do ossuário, embaixo da Via Ápia
+  CISTERNA: 8, // a água limpa e funda da cisterna velha (não dá para andar)
+  RAIZ: 9, // a galeria das raízes, embaixo do Campo de Marte
+  GRADE: 10, // a grade de ferro (não passa)
+  LODO: 11, // o lodo verde do ninho do jacaré (não dá para andar)
+  PASSARELA: 12, // a tábua por cima da água
+  MOSAICO: 13, // o mosaico velho da Sala do Eco
+} as const;
 /** As salas próprias. */
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
   rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO]),
   telhado: new Set([CIMA.VAZIO]),
-  baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL]),
+  baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL, BAIXO.CISTERNA, BAIXO.GRADE, BAIXO.LODO]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
 };
 

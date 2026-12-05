@@ -117,3 +117,10 @@ export const VISUAIS: Record<string, Visual> = {
   fausto: { corpo: 'homem', cabelo: 'careca', rosto: 'barba', roupa: 'tunica-curta', carrega: 'tabua', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#8a7a5a', corDetalhe: '#5a4a3a', corCoisa: '#8a6440' },
   quieta: { corpo: 'crianca', cabelo: 'trancas', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#1a1410', corRoupa: '#3e7aa0', corDetalhe: '#f2c14e', corCoisa: '#e8762a' },
 };
+
+/** As pessoas do esgoto (05/12/2026): cada uma com o seu jeito, como as outras. */
+export const VISUAIS_ESGOTO: Record<string, Visual> = {
+  ennio: { corpo: 'velho', cabelo: 'capuz', rosto: 'oculos', roupa: 'manto', carrega: 'livro', pele: '#e0b890', corCabelo: '#c8c8c0', corRoupa: '#3a3a5a', corDetalhe: '#d8c060', corCoisa: '#7a3a2a' },
+  tita: { corpo: 'mulher', cabelo: 'lenco', rosto: 'rugas', roupa: 'remendada', carrega: 'vassoura', pele: '#a86a40', corCabelo: '#4a6a3a', corRoupa: '#6a6a4a', corDetalhe: '#3a3a2a', corCoisa: '#8a6a3a' },
+  'caio-barqueiro': { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'manto', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#2a2a3a', corRoupa: '#2a3a4a', corDetalhe: '#8a7a5a', corCoisa: '#d8a040' },
+};
