@@ -124,13 +124,14 @@ export function montarSubura(R: (x0: number, y0: number, x1: number, y1: number,
 
 export const moveisDaSubura: Roma['moveis'] = [
   // a taverna: barris, o balcão, as mesas e o banco (dá para sentar e esperar a noite)
-  { x: 162, y: 21, tipo: 'barril' },
-  { x: 163, y: 21, tipo: 'barril' },
-  { x: 166, y: 21, tipo: 'balcao' },
-  { x: 167, y: 21, tipo: 'balcao' },
-  { x: 163, y: 23, tipo: 'mesa' },
-  { x: 166, y: 23, tipo: 'mesa' },
-  { x: 168, y: 22, tipo: 'banco' },
+  { x: 162, y: 21, tipo: 'barris-taverna' },
+  { x: 163, y: 21, tipo: 'barris-taverna' },
+  { x: 166, y: 21, tipo: 'balcao-canecos' },
+  { x: 167, y: 21, tipo: 'balcao-canecos' },
+  { x: 162, y: 23, tipo: 'lareira-taverna' },
+  { x: 163, y: 23, tipo: 'mesa-taverna' },
+  { x: 166, y: 23, tipo: 'mesa-taverna' },
+  { x: 168, y: 22, tipo: 'banco-canto' },
   // a casa da Lívia: a estante escondida atrás da cortina, a cama e a escrivaninha
   { x: 140, y: 33, tipo: 'estante' },
   { x: 141, y: 33, tipo: 'estante' },

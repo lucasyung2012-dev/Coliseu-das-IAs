@@ -40,13 +40,13 @@ export const MARGENS: Predio[] = [
 
 /** Os móveis de dentro (contados do canto de dentro; a coluna da porta fica livre). */
 export const DENTRO_MARGENS: Record<string, [number, number, TipoMovel][]> = {
-  'casa-redes': [[0, 0, 'mesa'], [1, 0, 'banco'], [6, 0, 'barril'], [6, 3, 'barril']],
-  'forno-tulia': [[0, 0, 'balcao'], [1, 0, 'balcao'], [5, 0, 'barril'], [5, 3, 'mesa']],
-  'templo-jano': [[0, 0, 'coluna-interna'], [6, 0, 'coluna-interna'], [2, 0, 'mesa'], [0, 3, 'banco'], [6, 3, 'banco']],
-  'estaleiro': [[0, 0, 'mesa'], [1, 0, 'mesa'], [7, 0, 'barril'], [7, 1, 'barril'], [0, 3, 'banco']],
-  'horreo': [[0, 0, 'barril'], [1, 0, 'barril'], [2, 0, 'barril'], [7, 0, 'barril'], [8, 0, 'barril'], [9, 0, 'barril'], [9, 3, 'mesa-cambio']],
-  'taberna-peixe': [[0, 0, 'balcao'], [1, 0, 'balcao'], [5, 0, 'barril'], [0, 3, 'mesa'], [5, 3, 'mesa']],
-  'casa-faroleiro': [[0, 0, 'mesa'], [5, 0, 'banco'], [5, 2, 'barril']],
+  'casa-redes': [[0, 0, 'redes-parede'], [1, 0, 'redes-parede'], [6, 0, 'boias'], [5, 2, 'bastidor-rede'], [6, 3, 'cesto-redes'], [0, 3, 'caixa-iscas']],
+  'forno-tulia': [[0, 1, 'forno-redondo'], [1, 1, 'forno-redondo-fim'], [3, 0, 'pa-forno'], [5, 0, 'tabuleiro-paes'], [4, 2, 'mesa-sova'], [5, 3, 'cesto-paes']],
+  'templo-jano': [[0, 0, 'portas-jano'], [6, 0, 'portas-jano'], [4, 0, 'estatua-jano'], [4, 2, 'altar-jano'], [0, 3, 'tigela-moedas'], [6, 3, 'tocheiro']],
+  'estaleiro': [[0, 0, 'tabuas-curvas'], [1, 0, 'serrote-parede'], [7, 0, 'rolos-corda'], [5, 1, 'casco-barco'], [6, 1, 'casco-barco-fim'], [0, 3, 'balde-piche'], [7, 3, 'remos-novos']],
+  'horreo': [[0, 0, 'sacos-grao'], [1, 0, 'sacos-grao'], [2, 0, 'sacos-grao'], [7, 0, 'anforas-trigo'], [8, 0, 'anforas-trigo'], [9, 0, 'sacos-grao'], [0, 3, 'modius'], [9, 3, 'mesa-escrivao']],
+  'taberna-peixe': [[0, 0, 'balcao-peixe'], [1, 0, 'balcao-peixe'], [4, 0, 'mapa-mar'], [5, 0, 'peixes-pendurados'], [6, 2, 'caldeirao-sopa'], [0, 3, 'mesa-peixe'], [5, 3, 'mesa-peixe']],
+  'casa-faroleiro': [[0, 0, 'oleo-farol'], [5, 0, 'cama-faroleiro'], [3, 0, 'diario-farol'], [5, 2, 'lanterna-reserva'], [0, 2, 'luneta-farol']],
 };
 
 /** O chão de dentro (nenhum repete o par de cores de outro prédio). */

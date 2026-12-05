@@ -1,6 +1,7 @@
 import { pisoDe, type Piso } from '@/game/roma/interiores';
 import { BAIXO, CIMA, FACHADA, LARGURA, ALTURA, PEDACO, RUA, SALA, baseDe, ladrilho, topoDe, type TipoMovel, type Andar, type Enfeite, type Obstaculo, type Predio, type Roma, type SalaRoma } from '@/game/roma/romaNova';
 import { costa as costaDoMar } from '@/game/roma/geografia';
+import { MOVEIS_DETALHE } from './moveisDetalhe';
 
 /**
  * O DESENHO DA ROMA NOVA (03/12/2026): tudo pintado à mão, pixel por pixel, num canvas (o mapa é
@@ -937,6 +938,7 @@ function pisoDentro(c: Ctx, piso: Piso | undefined, X: number, Y: number, x: num
  * pouco acima do quadradinho, como a estante e o forno).
  */
 const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>> = {
+  ...MOVEIS_DETALHE,
   // ---- a Ilha do Tibre: o templo de Portuno
   'ancora-votiva': (c, X, Y) => {
     r(c, X + 7, Y + 2, 2, 11, '#6a6a72'); r(c, X + 4, Y + 3, 8, 2, '#6a6a72');

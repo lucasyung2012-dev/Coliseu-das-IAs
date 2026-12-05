@@ -272,13 +272,14 @@ function criarRomaAntiga(): Roma {
     { x: 95, y: 53, tipo: 'mesa-cambio' },
     { x: 103, y: 53, tipo: 'mesa-cambio' },
     { x: 107, y: 53, tipo: 'mesa-cambio' },
-    // a loja de vinhos: barris, o balcão, uma mesa e um banco
-    { x: 131, y: 59, tipo: 'barril' },
-    { x: 132, y: 59, tipo: 'barril' },
-    { x: 136, y: 59, tipo: 'barril' },
-    { x: 135, y: 60, tipo: 'balcao' },
-    { x: 131, y: 61, tipo: 'mesa' },
-    { x: 131, y: 62, tipo: 'banco' },
+    // a loja de vinhos da Fúlvia: os barris no cavalete, as ânforas, o balcão de provar, a prensa e as uvas
+    { x: 131, y: 59, tipo: 'barris-vinho' },
+    { x: 132, y: 59, tipo: 'barris-vinho' },
+    { x: 136, y: 59, tipo: 'anforas-pontudas' },
+    { x: 135, y: 60, tipo: 'balcao-degustacao' },
+    { x: 131, y: 61, tipo: 'prensa-uva' },
+    { x: 131, y: 62, tipo: 'cesto-uvas' },
+    { x: 136, y: 62, tipo: 'mesa-tacas' },
     ...moveisDaSubura,
     ...moveisDeDentro(TODOS),
   ];

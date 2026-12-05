@@ -412,6 +412,16 @@ export type TipoMovel =
   | 'mesa-copiar' | 'potes-tinta-preta' | 'rolos-copiados'
   | 'estante-queimada' | 'estante-nova' | 'escada-biblioteca' | 'mesa-leitura' | 'andaime' | 'busto-poeta'
   // a Biblioteca igual às cenas dos atos
+  // os móveis próprios das casas que repetiam barril, mesa e banco
+  | 'barris-vinho' | 'anforas-pontudas' | 'balcao-degustacao' | 'prensa-uva' | 'cesto-uvas' | 'mesa-tacas'
+  | 'barris-taverna' | 'balcao-canecos' | 'lareira-taverna' | 'mesa-taverna' | 'banco-canto'
+  | 'redes-parede' | 'boias' | 'bastidor-rede' | 'cesto-redes' | 'caixa-iscas'
+  | 'forno-redondo' | 'forno-redondo-fim' | 'casco-barco-fim' | 'tabuleiro-paes' | 'mesa-sova' | 'pa-forno' | 'cesto-paes'
+  | 'estatua-jano' | 'portas-jano' | 'altar-jano' | 'tigela-moedas' | 'tocheiro'
+  | 'casco-barco' | 'tabuas-curvas' | 'serrote-parede' | 'rolos-corda' | 'balde-piche' | 'remos-novos'
+  | 'sacos-grao' | 'anforas-trigo' | 'modius' | 'mesa-escrivao'
+  | 'balcao-peixe' | 'peixes-pendurados' | 'mapa-mar' | 'caldeirao-sopa' | 'mesa-peixe'
+  | 'oleo-farol' | 'cama-faroleiro' | 'lanterna-reserva' | 'diario-farol' | 'luneta-farol'
   | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
   | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
   | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'
