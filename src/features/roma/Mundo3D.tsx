@@ -29,7 +29,8 @@ interface Props {
   giroRef: MutableRefObject<number>;
 }
 
-const GIRO_DIAGONAL = (38 * Math.PI) / 180;
+/** Para que lado a câmera gira no morro (o Lucas, 05/12/2026: "pro outro lado"): olhando de sudoeste. */
+const GIRO_DIAGONAL = (-38 * Math.PI) / 180;
 const ELEVACAO_FRENTE = (50 * Math.PI) / 180;
 const ELEVACAO_DIAGONAL = (30 * Math.PI) / 180;
 const CAMPO = 28;
