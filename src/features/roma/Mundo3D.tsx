@@ -7,6 +7,7 @@ import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
+import { andar, criarPoeira } from './andar3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } from './relevo';
 
@@ -237,6 +238,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     emPe: THREE.Object3D[];
     predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
     filtro: ReturnType<typeof criarFiltro>;
+    poeira: ReturnType<typeof criarPoeira>;
     olhaFrente: THREE.Vector3;
     lado: number;
     andandoLado: { dir: number; desde: number };
@@ -305,6 +307,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       emPe: lista,
       predios: new Map(),
       filtro: criarFiltro(),
+      poeira: criarPoeira(cena),
       olhaFrente: new THREE.Vector3(),
       lado: 0,
       andandoLado: { dir: 0, desde: 0 },
@@ -518,8 +521,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
         m.gente.set(p.id, grupo);
       }
       const corpo = grupo.getObjectByName('corpo')!;
-      corpo.scale.x = at.dir === 'esq' ? -1 : 1;
-      corpo.position.y = at.andando ? Math.abs(Math.sin(s.tempo / 110 + p.id.length)) * 0.08 : 0;
+      corpo.userData.balanco = andar(corpo, grupo.children[1], { andando: !!at.andando, correndo: false, esquerda: at.dir === 'esq', tempo: s.tempo, pulo: 0, semente: p.id.length });
       grupo.position.set(at.x, alturaDoChao(at.x, at.y), at.y);
     }
     for (const [id, grupo] of m.gente) {
@@ -551,9 +553,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     }
     const chaoAqui = alturaDoChao(s.x, s.y);
     const pulo = alturaDoPulo(s);
-    const balanco = s.andando && !pulo ? Math.abs(Math.sin(s.tempo / (s.correndo ? 70 : 110))) * 0.1 : 0;
-    m.heroi.corpo.scale.x = s.dir === 'esq' ? -1 : 1;
-    m.heroi.corpo.position.y = pulo + balanco;
+    const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: s.dir === 'esq', tempo: s.tempo, pulo, semente: 0 };
+    const balancoHeroi = andar(m.heroi.corpo, m.heroi.grupo.children[1], jeito);
     m.heroi.grupo.position.set(s.x, chaoAqui, s.y);
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
     // A CÂMERA NA CURVA (só nos lugares que pedem): entrando, vai para o lado do lugar; andando para os lados,
@@ -605,8 +606,12 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     // inclinam para trás junto com a câmera: ficam do tamanho certo, sem achatar
     const olhar = new THREE.Euler(-(m.elev * INCLINA), m.giro, 0, 'YXZ');
     for (const o of m.emPe) o.rotation.copy(olhar);
-    for (const g of m.gente.values()) g.children[0]!.rotation.copy(olhar);
-    m.heroi.corpo.rotation.copy(olhar);
+    for (const g of m.gente.values()) {
+      const c = g.children[0]!;
+      c.rotation.set(olhar.x, olhar.y, (c.userData.balanco as number) ?? 0, 'YXZ');
+    }
+    m.heroi.corpo.rotation.set(olhar.x, olhar.y, balancoHeroi, 'YXZ');
+    m.poeira.quadro(s.x, chaoAqui, s.y, jeito, olhar);
     // os prédios entre a câmera e o gladiador ficam transparentes (para ele não sumir atrás)
     const olho = cam.position.clone();
     const pe = new THREE.Vector3(s.x, chaoAqui + 0.7, s.y);
