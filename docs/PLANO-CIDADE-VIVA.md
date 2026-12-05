@@ -72,3 +72,18 @@ histórias em vários passos; coisas plantadas que abrem depois. NUNCA só uma c
   o Guardião Zero antes do Censor, a construção do Núcleo) e lendas da cidade.
 - O PULO interativo com o mapa: lugares, easter eggs e minijogos que precisam do pulo.
 - O CADERNO do explorador (ainda não existe): guarda as marcas e os desenhos de pista.
+
+## Campo de Marte do Norte: ganchos para a Parte 2 e a Parte 3 (05/12/2026)
+
+O Lucas manteve o bairro e quer ligá-lo à história quando as Partes 2 e 3 abrirem. Pistas já
+plantadas (todas rascunho, podem mudar):
+- Panteão: o PEDESTAL VAZIO (a estátua era pequena, do tamanho de uma criança, e segurava uma coisa
+  redonda). Quintiliano dá aula escondido embaixo do furo do teto.
+- Teatro fechado: a peça que nunca estreou, "O Gladiador Que Perguntou Por Quê".
+- Mausoléu dos Fundadores: o último nome foi raspado da porta (era um nome comprido).
+- Encadernador Silvano: o livro que saiu inteiro do incêndio e ninguém abriu ("está esperando alguém").
+- Livros Salvos: o livro perdido marcado com três estrelas, "Das Máquinas Que Sonham, volume II".
+- Bibliotecária Sulpícia: viu três sombras saindo da Biblioteca na noite do incêndio, uma pequena e
+  brilhando; e guarda uma chave mais velha que ninguém sabe o que abre.
+- Loja de máscaras: a máscara lisa, "a máscara da Lei".
+- Via Flamínia: o marco novo só com um ponto de interrogação (a saída para o norte).
