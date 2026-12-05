@@ -587,7 +587,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       fantasma.geometry = geo;
       fantasma.material = new THREE.MeshBasicMaterial({ map: t, color: '#f2c14e', transparent: true, opacity: 0.55, alphaTest: 0.5, depthFunc: THREE.GreaterDepth, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
       fantasma.renderOrder = 10;
-      grupo.add(corpo, fantasma, new THREE.Mesh(sombraGeo, sombraMat));
+      // sem contorno dourado (o Lucas: "não deixa ele dourado")
+      grupo.add(corpo, new THREE.Mesh(sombraGeo, sombraMat));
       cena.add(grupo);
       m.heroi = { grupo, corpo, fantasma, quem };
     }

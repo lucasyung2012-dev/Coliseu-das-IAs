@@ -823,7 +823,6 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     [sala, ro],
   );
   const pedacos = pedacosVisiveis(vx0 + 1, vy0 + 1, vx1 - vx0 - 2, vy1 - vy0 - 2, w, h);
-  const escondido = atrasDe(ro, s) ?? atrasDeEnfeite(ro, s);
   const naRua = s.andar === 'rua' || s.andar === 'telhado';
   const luz = luzDoDia(s.relogio);
   // quem aparece: as pessoas do andar (no telhado, as da rua também, lá embaixo e mais escuras)
@@ -1012,18 +1011,6 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 )}
               </div>,
             ))}
-            {/* Atrás de um prédio ou de uma árvore: o contorno dourado do gladiador, para não se perder */}
-            {escondido &&
-              emPe('contorno', s.x, s.y, 4200, boneco(
-                heroiDe(s),
-                s.x,
-                s.y,
-                4200,
-                <div className="roma-contorno">
-                  <GladiadorVestido quem={heroiDe(s)} espelhar={s.dir === 'esq'} />
-                </div>,
-                { pointerEvents: 'none' },
-              ))}
             {/* a coisa que dá para usar: o "!" em cima */}
             {pontoAlvo && (() => {
               const [x, y] = pontoAlvo;
