@@ -1,5 +1,5 @@
 import { ALTURA_ANTES, LARGURA_ANTES, blocoDe, deAntes, type Bloco } from './blocos';
-import { costa, larguraDoRio, meioDoRio } from './geografia';
+import { costa, noRio } from './geografia';
 import { montarEsgoto } from './esgoto';
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { MARGENS, acertarMargens, montarMargens } from './margens';
@@ -68,19 +68,40 @@ export function montarMapaNovo(antiga: Roma): Roma {
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (vazio(x, y)) rua[y * W + x] = v;
   };
 
-  // 2. o Tibre: entra pelo norte, abre em volta da ilha e desce até o mar
-  for (let y = 0; y < ALTURA; y++) {
-    if (y > 110 && y < 177) continue;
+  // 2. o Tibre: entra pelo norte com a mesma largura, abre num oval em volta da ilha e desce até o mar
+  //    (o que o bloco da ilha trouxe de rio fora desse desenho vira margem)
+  for (let y = 0; y < ALTURA; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (rua[k] === RUA.RIO && !noRio(x, y) && y < costa(x) + 1) rua[k] = RUA.FORA;
+    }
+  for (let y = 0; y < ALTURA; y++)
     for (let x = 0; x < W; x++) {
       if (y >= costa(x) + 1) continue;
-      if (Math.abs(x + 0.5 - meioDoRio(y + 0.5)) <= larguraDoRio(y + 0.5)) Rf(x, y, x, y, RUA.RIO);
+      if (noRio(x, y)) Rf(x, y, x, y, RUA.RIO);
     }
-  }
-  // em volta da ilha: os braços do rio entre a Margem Velha, a ilha e o cais
-  Rf(51, 111, 66, 112, RUA.RIO);
-  Rf(51, 112, 96, 176, RUA.RIO);
-  R(61, 113, 86, 113, RUA.RIO); // a mureta de antes (o rio agora continua para o norte)
   R(67, 111, 96, 111, RUA.MURETA); // a beirada embaixo da rua do Campo de Marte
+  // A ILHA DE VERDADE (05/12/2026, o Lucas: "essa ilha não é uma ilha"): maior, com chão de terra e grama
+  // em volta do convés de pedra, árvores na beira da água e a proa de pedra na ponta de baixo (a ilha tem
+  // forma de navio). Água dos dois lados, e só se chega pelas duas pontes.
+  const ilha = { x: 73.5, y: 145, rx: 11.5, ry: 21 };
+  const arvoresIlha: { x: number; y: number }[] = [];
+  for (let y = ilha.y - ilha.ry - 1; y <= ilha.y + ilha.ry + 1; y++)
+    for (let x = ilha.x - ilha.rx - 1; x <= ilha.x + ilha.rx + 1; x++) {
+      const ex = (x + 0.5 - ilha.x) / ilha.rx;
+      const ey = (y + 0.5 - ilha.y) / ilha.ry;
+      // a ponta de baixo afina (a proa do navio)
+      const proa = ey > 0.55 ? 1 + (ey - 0.55) * 1.6 : 1;
+      const d = Math.hypot(ex * proa, ey);
+      if (d > 1) continue;
+      const k = y * W + x;
+      if (rua[k] !== RUA.RIO) continue; // o que o bairro já tem (o convés, os templos, as pontes) fica
+      if (ey > 0.78) rua[k] = RUA.MOLHE; // a proa de pedra
+      else if (d > 0.82) {
+        rua[k] = RUA.ARVORE;
+        if ((x * 7 + y * 13) % 5 === 0) arvoresIlha.push({ x, y });
+      } else rua[k] = RUA.GRAMA;
+    }
   // as pontes compridas: a Céstio (Margem Velha - ilha) e a Fabrício (ilha - cais)
   R(51, 144, 60, 146, RUA.PONTE);
   R(87, 144, 96, 146, RUA.PONTE);
@@ -138,6 +159,19 @@ export function montarMapaNovo(antiga: Roma): Roma {
     if (e.tipo === 'cabeco') R(e.x, e.y, e.x, e.y, RUA.COLUNA);
     if (e.tipo === 'rede-secando' || e.tipo === 'anforas-cais' || e.tipo === 'poco') R(e.x, e.y, e.x + 1, e.y, RUA.COLUNA);
   }
+
+  // AS MARGENS VERDES: entre o rio e os bairros, capim alto e árvores (não se anda: a beira do rio é mato)
+  const margemVerde: number[] = [];
+  for (let y = 60; y < ALTURA; y++)
+    for (let x = 36; x < 116; x++) {
+      if (!vazio(x, y) || y >= costa(x)) continue;
+      let perto = false;
+      for (let dy = -5; dy <= 5 && !perto; dy++) for (let dx = -5; dx <= 5 && !perto; dx++) if (rua[(y + dy) * W + x + dx] === RUA.RIO) perto = true;
+      if (perto) margemVerde.push(y * W + x);
+    }
+  for (const k of margemVerde) rua[k] = RUA.ARVORE;
+  const arvoresMargem = margemVerde.filter((k) => (k * 2654435761) % 1000 < 55).map((k) => ({ x: k % W, y: Math.floor(k / W) }));
+  const arvores = [...arvoresIlha, ...arvoresMargem].map((a, i) => ({ id: `arvore-rio-${i}`, tipo: (i % 3 ? 'pinheiro' : 'cipreste') as 'pinheiro' | 'cipreste', x: a.x, y: a.y }));
 
   // 4b. a cidade em volta: DESLIGADA (05/12/2026, o Lucas: "tá muito poluído, todas as casas iguais,
   // casa aleatória em qualquer lugar"). Volta refeita: poucas ruas largas e prédios de verdade na beira.
@@ -198,7 +232,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
     }),
     grades: { rua, telhado, baixo },
     predios: [...antiga.predios.map(moverPredio), ...novos, ...cidade.predios],
-    enfeites: [...margens.enfeites, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
+    enfeites: [...margens.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
     })],

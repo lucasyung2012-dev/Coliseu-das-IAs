@@ -13,14 +13,22 @@ export function meioDoRio(y: number): number {
   return 73.5 - t * 0.45 - 3 * Math.sin(t / 9);
 }
 
-/** Metade da largura do rio em cada altura. */
-export function larguraDoRio(y: number): number {
-  if (y <= 112) return 8 + 1.5 * Math.sin(y / 11);
-  if (y <= 176) return 23;
-  return Math.max(13, 23 - (y - 176) * 0.3);
+/**
+ * Metade da largura do rio (05/12/2026, o Lucas: "o rio tá gordo no meio e fino em cima"): a MESMA largura
+ * do começo ao fim. Só em volta da Ilha ele se abre, como um rio de verdade abre em volta de uma ilha
+ * (o LAGO_DA_ILHA, um oval), e logo depois volta a ter a largura de sempre.
+ */
+export const LARGURA_DO_RIO = 8.5;
+export function larguraDoRio(_y: number): number {
+  return LARGURA_DO_RIO;
 }
 
-export const noRio = (x: number, y: number) => Math.abs(x + 0.5 - meioDoRio(y + 0.5)) <= larguraDoRio(y + 0.5);
+/** Onde o rio se abre em volta da Ilha (um oval com a Ilha no meio). */
+export const LAGO_DA_ILHA = { x: 73.5, y: 144, rx: 23, ry: 29 };
+export const noLagoDaIlha = (x: number, y: number) => ((x - LAGO_DA_ILHA.x) / LAGO_DA_ILHA.rx) ** 2 + ((y - LAGO_DA_ILHA.y) / LAGO_DA_ILHA.ry) ** 2 <= 1;
+
+export const noRio = (x: number, y: number) =>
+  Math.abs(x + 0.5 - meioDoRio(y + 0.5)) <= larguraDoRio(y + 0.5) || noLagoDaIlha(x + 0.5, y + 0.5);
 
 /** A linha da praia: abaixo dela é mar. */
 export const costa = (x: number) => 202 + x * 0.17 + 2 * Math.sin(x / 11);

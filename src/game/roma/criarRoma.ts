@@ -201,7 +201,7 @@ function salaDoPorao(): SalaRoma {
 
 // ------------------------------------------------------------------ o mapa
 /** Roma do jeito que cada bairro é desenhado (no mapa de antes, 200 × 140, todos colados). */
-function criarRomaAntiga(): Roma {
+export function criarRomaAntiga(): Roma {
   const W = LARGURA_ANTES;
   const ALTURA = ALTURA_ANTES;
   const rua = criarGrade(W, ALTURA, RUA.FORA);
