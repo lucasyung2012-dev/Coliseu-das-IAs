@@ -67,7 +67,7 @@ export const OLHAR_APIA: Record<string, [number, number, string]> = {
 
 export const ENFEITES_APIA: Enfeite[] = [
   // o caminho e o marco
-  { id: 'marco-miliario', tipo: 'marco', x: 159, y: 132 },
+  { id: 'marco-miliario', tipo: 'marco', x: 160, y: 131 },
   { id: 'cipreste-caminho', tipo: 'cipreste', x: 165, y: 131 },
   // a estrada
   { id: 'lampiao-apia-1', tipo: 'lampiao', x: 173, y: 133 },

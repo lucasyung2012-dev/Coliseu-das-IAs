@@ -3283,6 +3283,12 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   velas: { teto: 'listrada', parede: 'reboco', janela: 'redonda', porta: 'cortina' },
   'ex-votos': { teto: 'velha', parede: 'cal', janela: 'grade', porta: 'meia' },
   'termas-palatino': { teto: 'terraco', parede: 'pedra', janela: 'arco', porta: 'arco' },
+  // a Via Ápia maior
+  'posto-porta': { teto: 'lajes', parede: 'pedra', janela: 'grade', porta: 'dupla' },
+  'pousada-milha': { teto: 'tabuas', parede: 'reboco', janela: 'dupla', porta: 'cortina' },
+  'tumba-gladiadores': { teto: 'terraco', parede: 'pedra', janela: 'tabuas', porta: 'meia' },
+  lapidario: { teto: 'telha', parede: 'pedra', janela: 'grade', porta: 'tabuas' },
+  'casa-carpideiras': { teto: 'velha', parede: 'cal', janela: 'pano', porta: 'cortina' },
   // o Bairro das Máquinas e o Tabulário
   tabulario: { teto: 'lajes', parede: 'pedra', janela: 'arco', porta: 'dupla' },
   'casa-escrivao': { teto: 'lajes', parede: 'tijolo', janela: 'redonda', porta: 'arco' },
@@ -4163,6 +4169,35 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       for (let k = 0; k < 4; k++) r(c, w / 2 - 4 + Math.round(Math.sin(k) * 3), fachadaY - 24 - k * 5, 6 - k, 4, `rgba(240,240,250,${0.55 - k * 0.12})`);
       for (let k = 0; k < 2; k++) r(c, portaX - 6 - k * 2, total - 4 + k * 2, PX + 12 + k * 4, 2, k ? '#d8ccb0' : '#ece8dc');
       break;
+    case 'posto-porta':
+      // O POSTO DA PORTA: o escudo com a águia da Lei pendurado, o banquinho do guarda e as lanças encostadas
+      r(c, portaX + 3, fachadaY - 12, 10, 10, '#8a2a2a'); r(c, portaX + 5, fachadaY - 10, 6, 6, '#c8a040'); r(c, portaX + 7, fachadaY - 9, 2, 4, '#8a2a2a');
+      for (let k = 0; k < 3; k++) { r(c, w - 10 + k * 3, fachadaY + 2, 1, total - fachadaY - 4, '#6a4a2a'); r(c, w - 11 + k * 3, fachadaY, 3, 3, '#a8a8b0'); }
+      r(c, 6, total - 8, 10, 3, '#6a4a2a');
+      break;
+    case 'pousada-milha':
+      // A POUSADA DA ÚLTIMA MILHA: a placa com a cama desenhada, as malas na porta e o cavalo amarrado
+      r(c, portaX - 2, fachadaY - 10, 18, 8, '#8a6440'); r(c, portaX + 1, fachadaY - 7, 12, 3, '#e8e0cc'); r(c, portaX + 1, fachadaY - 8, 3, 2, '#e8e0cc');
+      for (let k = 0; k < 2; k++) r(c, 4 + k * 8, total - 10, 7, 6, k ? '#6a4a2a' : '#8a5a3a');
+      r(c, w - 6, total - 18, 2, 14, '#5a3a1e');
+      break;
+    case 'tumba-gladiadores':
+      // O TÚMULO DOS GLADIADORES: as espadas cruzadas em cima da porta, os escudos gastos na parede e a
+      // coroa de louro seca
+      for (let k = 0; k < 10; k++) { r(c, portaX - 2 + k * 2, fachadaY - 2 - k * 1.2, 2, 2, '#a8a8b0'); r(c, portaX + 16 - k * 2, fachadaY - 2 - k * 1.2, 2, 2, '#a8a8b0'); }
+      for (let k = 0; k < 3; k++) { r(c, 4 + k * 12, fachadaY + 8, 9, 10, '#7a3a2a'); r(c, 7 + k * 12, fachadaY + 11, 3, 4, '#c8a040'); }
+      break;
+    case 'lapidario':
+      // O LAPIDÁRIO: as lápides prontas encostadas na frente, uma com o nome pela metade, e o pó de pedra
+      for (let k = 0; k < 3; k++) { r(c, 4 + k * 9, total - 16, 7, 12, '#d8d4cc'); r(c, 5 + k * 9, total - 18, 5, 2, '#d8d4cc'); r(c, 5 + k * 9, total - 12, 5 - (k === 2 ? 3 : 0), 1, '#5a5a5a'); }
+      r(c, 2, total - 4, w - 4, 2, 'rgba(230,226,218,0.6)');
+      break;
+    case 'casa-carpideiras':
+      // A CASA DAS CARPIDEIRAS: os véus pretos secando no varal e a jarrinha das lágrimas na janela
+      r(c, 2, fachadaY + 3, w - 4, 1, '#3a2a1a');
+      for (let k = 0; k < 4; k++) r(c, 4 + k * 8, fachadaY + 4, 6, 9 + (k % 2) * 3, '#2a2430');
+      r(c, w - 12, fachadaY + 15, 5, 7, '#a8c8d8');
+      break;
     case 'tabulario': {
       // O TABULÁRIO DA LEI: o frontão triangular de pedra, as colunas na frente, a faixa com as letras
       // gravadas e o selo da Lei (a balança) em cima da porta
@@ -4415,8 +4450,9 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
 function pintarColiseu(c: Ctx, p: Predio, w: number, total: number) {
   const cx = w / 2;
   const rx = w / 2 - 4;
-  const cy = 118;
-  const ry = 110;
+  // (medidas proporcionais à altura do desenho: o Coliseu cresceu, 05/12/2026)
+  const cy = Math.round(total * 0.351);
+  const ry = Math.round(total * 0.327);
   const faixa = total - 4 - (cy + ry); // a altura da parede de fora (no meio)
   const px = (x: number, y: number, cor: string) => r(c, x, y, 1, 1, cor);
   // o chão em volta (o pódio de travertino nas pontas, onde a parede curva não chega)

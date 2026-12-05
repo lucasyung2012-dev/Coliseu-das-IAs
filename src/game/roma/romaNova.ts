@@ -209,6 +209,12 @@ export type JeitoPredio =
   | 'ex-votos' // os ex-votos de barro (pés, mãos, olhos) que o povo oferece
   | 'termas-palatino' // as termas do palácio
   // o Circo Máximo (Lote 6)
+  // a Via Ápia maior (05/12/2026)
+  | 'posto-porta' // o posto da Lei na Porta Ápia
+  | 'pousada-milha' // a pousada da última milha
+  | 'tumba-gladiadores' // o túmulo dos gladiadores
+  | 'lapidario' // o lapidário, que grava os nomes
+  | 'casa-carpideiras' // a casa das carpideiras
   // o Bairro das Máquinas e o Tabulário da Lei (05/12/2026)
   | 'tabulario' // o arquivo de pedra da Lei
   | 'casa-escrivao' // a casa do escrivão do Tabulário
@@ -459,6 +465,8 @@ export type TipoMovel =
   | 'nichos-roupa' | 'banco-vestiario' | 'cesto-esquecidos' | 'prateleira-vidrinhos' | 'jarras-flavia' | 'alambique-flavia' | 'maca-ticio' | 'braseiro-pedras' | 'anforas-vapor' | 'balcao-vapor' | 'mesa-dados-vapor' | 'ganchos-toalha' | 'sandalias-fila' | 'espelho-vestiario' | 'ramos-secando' | 'frascos-cores' | 'pote-mirra' | 'pedras-quentes' | 'toalhas-mornas' | 'lousa-vapor' | 'barrilete-vapor'
   // o Bairro das Máquinas e o Tabulário
   | 'armario-leis' | 'tabuas-bronze' | 'mesa-registro' | 'balanca-lei' | 'gaveta-lacrada' | 'estante-tabuinhas' | 'cama-escrivao' | 'mesa-cera' | 'lampiao-escrivao' | 'parede-engrenagens' | 'torno-pe' | 'bancada-engrenagens' | 'caixa-dentes' | 'fornalha-bronze' | 'moldes-areia' | 'cadinho-bronze' | 'barras-bronze' | 'clepsidra-grande' | 'relogios-parede' | 'mesa-relojoeiro' | 'jarra-gotas' | 'boneco-corda' | 'passaro-mecanico' | 'mesa-molas' | 'caixa-musica' | 'pilha-sucata' | 'balanca-ferro' | 'caixa-parafusos' | 'maquina-coberta' | 'selo-lei-parede' | 'bracos-metal' | 'olho-vermelho'
+  // a Via Ápia maior
+  | 'registro-saidas' | 'lancas-posto' | 'mesa-selos' | 'catre-guarda' | 'camas-viajantes' | 'bauleiros' | 'mesa-pousada' | 'elmos-votivos' | 'lapide-sem-nome' | 'coroa-ferro' | 'tocheiro-tumba' | 'lapides-prontas' | 'cinzel-parede' | 'pedra-meio-gravada' | 'veus-pretos' | 'jarros-lagrimas' | 'banco-choro'
   | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
   | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
   | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'

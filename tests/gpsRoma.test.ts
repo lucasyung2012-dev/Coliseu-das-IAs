@@ -12,7 +12,7 @@ describe('o GPS de Roma', () => {
     expect(r).not.toBeNull();
     expect(r!.pontos.length).toBeGreaterThan(1);
     const fim = r!.pontos[r!.pontos.length - 1]!;
-    expect(Math.hypot(fim.x - deAntes(176, 80)[0], fim.y - deAntes(176, 80)[1])).toBeLessThan(14);
+    expect(Math.hypot(fim.x - deAntes(176, 80)[0], fim.y - deAntes(176, 80)[1])).toBeLessThan(18); // o Coliseu cresceu: o meio dele fica mais longe da praça
   });
   it('marca no subsolo: leva até uma descida', () => {
     const r = rotaGps(ro, s, { x: s.x, y: s.y, andar: 'rua' }, { x: deAntes(100, 62)[0], y: deAntes(100, 62)[1], andar: 'baixo' });

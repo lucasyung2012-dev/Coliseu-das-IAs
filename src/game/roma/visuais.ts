@@ -125,6 +125,15 @@ export const VISUAIS_ESGOTO: Record<string, Visual> = {
   'caio-barqueiro': { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'manto', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#2a2a3a', corRoupa: '#2a3a4a', corDetalhe: '#8a7a5a', corCoisa: '#d8a040' },
 };
 
+/** As pessoas da Via Ápia maior (05/12/2026). */
+export const VISUAIS_APIA_NOVA: Record<string, Visual> = {
+  'galba-porta': { corpo: 'velho', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'escudo', pele: '#e0a878', corCabelo: '#3a2414', corRoupa: '#5a5a64', corDetalhe: '#a42a2a', corCoisa: '#6a4a2a' },
+  'marcia-pousada': { corpo: 'mulher', cabelo: 'lenco', rosto: 'sardas', roupa: 'avental', carrega: 'panela', pele: '#c88a5a', corCabelo: '#6a3a1a', corRoupa: '#8a5a3a', corDetalhe: '#e4d4b4', corCoisa: '#5a5a62' },
+  crixo: { corpo: 'velho', cabelo: 'curto', rosto: 'cicatriz', roupa: 'manto', carrega: 'cajado', pele: '#a86a40', corCabelo: '#c8c8c0', corRoupa: '#6a4a3a', corDetalhe: '#a89a7a', corCoisa: '#7a5a34' },
+  'apio-lapidario': { corpo: 'magro', cabelo: 'capuz', rosto: 'barba', roupa: 'avental', carrega: 'martelo', pele: '#e0a878', corCabelo: '#8a8a80', corRoupa: '#9a948c', corDetalhe: '#5a5a5a', corCoisa: '#a8a8b0' },
+  tercia: { corpo: 'mulher', cabelo: 'capuz', rosto: 'liso', roupa: 'manto', carrega: 'flores', pele: '#f0c8a0', corCabelo: '#1a1410', corRoupa: '#2a2430', corDetalhe: '#5a5060', corCoisa: '#e8e0f0' },
+};
+
 /** As pessoas do Bairro das Máquinas e do Tabulário (05/12/2026). */
 export const VISUAIS_MAQUINAS: Record<string, Visual> = {
   dedala: { corpo: 'mulher', cabelo: 'rabo', rosto: 'oculos', roupa: 'avental', carrega: 'martelo', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#6a5a4a', corDetalhe: '#c8a040', corCoisa: '#8a8a92' },

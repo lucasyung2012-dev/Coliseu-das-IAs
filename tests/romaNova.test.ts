@@ -70,10 +70,11 @@ describe('a Roma nova: o motor', () => {
     expect(s.x).toBeGreaterThan(216); // chega na praça nova entre a Via Sacra e o Coliseu
     s = anda(em(s, 220, Y(165, 68)), { dir: true }, 100);
     expect(s.x).toBeGreaterThan(X(165, 68));
-    // sem o tapume, o caminho do Ludus desce até a Via Ápia (e para no meio-fio do sul)
-    s = anda(ea(s, 162, 118), { baixo: true }, 120, vazia);
-    expect(s.y).toBeGreaterThan(Y(162, 118) + 15);
-    expect(s.y).toBeLessThan(Y(162, 118) + 20.5);
+    // sem o tapume, o caminho do Ludus desce pelo bosque de ciprestes até a Via Ápia, atravessa a estrada e
+    // para no muro atrás da Rua dos Ciprestes
+    s = anda(ea(s, 162, 118), { baixo: true }, 400, vazia);
+    expect(s.y).toBeGreaterThan(Y(162, 118) + 27);
+    expect(s.y).toBeLessThan(Y(162, 118) + 32.5);
   });
 
   it('o Coliseu é redondo: dá para encostar nos cantos, mas o meio e a parede da frente não passam', () => {

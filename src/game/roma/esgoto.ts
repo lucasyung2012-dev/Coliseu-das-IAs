@@ -230,8 +230,8 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
   bueiro('bueiro-campo', [90, 108], [90, 104]);
   bueiro('bueiro-palatino', [140, 168], [130, 168]);
   bueiro('bueiro-circo', [196, 190], [196, 187]);
-  bueiro('bueiro-coliseu', [244, 140], [247, 140]);
-  bueiro('bueiro-apia', [238, 200], [244, 200]);
+  bueiro('bueiro-coliseu', [229, 162], [247, 140]);
+  bueiro('bueiro-apia', [238, 210], [244, 200]);
   bueiro('bueiro-trastevere', [44, 152], [46, 151]);
   bueiro('bueiro-observatorio', [268, 32], [268, 43]);
 

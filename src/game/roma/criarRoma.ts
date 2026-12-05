@@ -261,8 +261,8 @@ export function criarRomaAntiga(): Roma {
     const w = p.w * PX_TILE;
     const cx = w / 2;
     const rx = w / 2 - 4;
-    const cy = 118;
-    const ry = 110;
+    const cy = Math.round(total * 0.351);
+    const ry = Math.round(total * 0.327);
     const faixa = total - 4 - (cy + ry);
     const y0 = topoDe(p);
     for (let j = 0; j < p.h + p.alto; j++)

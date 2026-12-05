@@ -28,7 +28,10 @@ export const BLOCOS: Bloco[] = [
   { id: 'campo', partes: [[0, 0, 66, 43], [0, 44, 67, 60]], d: [44, 50] },
   { id: 'baixada', partes: [[128, 0, 199, 53]], d: [60, 54] },
   { id: 'forum', partes: [[68, 44, 127, 88], [128, 54, 159, 88]], d: [56, 60] },
-  { id: 'leste', partes: [[160, 54, 199, 139]], d: [64, 66] },
+  { id: 'leste', partes: [[160, 54, 199, 125]], d: [64, 66] },
+  // a Via Ápia desce mais 10 (05/12/2026, o Lucas: "o Ludus e a rua lá de baixo estão muito juntos"): no
+  // meio fica o bosque de ciprestes
+  { id: 'apia', partes: [[160, 126, 199, 139]], d: [64, 76] },
   { id: 'sul', partes: [[68, 89, 159, 139]], d: [56, 66] },
   // o Tibre em três tiras: a Margem Velha (Trastevere), a ilha com o rio e o cais. As tiras se afastam,
   // e o espaço entre elas vira rio: a ilha fica solta no meio da água, como uma ilha de verdade.

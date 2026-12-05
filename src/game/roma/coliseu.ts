@@ -29,7 +29,7 @@ export const COLISEU: Predio[] = [
   { id: 'almofadas', nome: 'Almofadas e Toldos da Víbia', x: 179, w: 6, ...NORTE, tipo: 'casa', jeito: 'almofadas', telhado: '#b4683a', parede: '#ecdcc0', porta: 181 },
   { id: 'hospedaria', nome: 'Hospedaria dos Lutadores', x: 188, w: 10, ...NORTE, tipo: 'casa', jeito: 'hospedaria', telhado: '#7a4a32', parede: '#d4bc98', porta: 192 },
   // ---- o Coliseu
-  { id: 'coliseu', nome: 'O Coliseu', x: 165, y: 79, w: 30, h: 14, alto: 7, tipo: 'grande', jeito: 'coliseu', telhado: '#a89a7a', parede: '#d8c8a8', porta: 179, sala: 'arena' },
+  { id: 'coliseu', nome: 'O Coliseu', x: 162, y: 79, w: 36, h: 17, alto: 8, tipo: 'grande', jeito: 'coliseu', telhado: '#a89a7a', parede: '#d8c8a8', porta: 179, sala: 'arena' },
   // ---- o Ludus: a fileira de cima (a frente dá para o pátio)
   { id: 'refeitorio', nome: 'Cozinha do Ludus', x: 166, w: 7, ...LUDUS_1, tipo: 'casa', jeito: 'refeitorio', telhado: '#8a5a3a', parede: '#d8c4a0', porta: 169 },
   { id: 'enfermaria', nome: 'Enfermaria da Gala', x: 173, w: 5, ...LUDUS_1, tipo: 'casa', jeito: 'enfermaria', telhado: '#6a7a6a', parede: '#ece4d4', porta: 175 },
@@ -195,7 +195,7 @@ export const pessoasDoColiseu: PessoaRoma[] = [
   },
   {
     id: 'rufio', nome: 'Rúfio, o porteiro do Coliseu', quem: 'guarda', andar: 'rua', pausa: 3600, velocidade: 0.6,
-    rota: [[176, 94], [182, 94]],
+    rota: [[170, 96], [176, 96]],
     falas: [
       { quem: 'guarda', texto: 'Hoje não tem luta. Pode entrar e olhar a arena vazia. É bonita assim, sem ninguém gritando.' },
       { quem: 'guarda', texto: 'Cuidado com os alçapões no chão da areia. Lá embaixo é o Hipogeu. E lá ninguém entra. Nem eu.' },

@@ -7,6 +7,7 @@ import { DENTRO_CAMPO, OLHAR_CAMPO, PISOS_CAMPO } from './campoMarte';
 import { DENTRO_APIA, OLHAR_APIA, PISOS_APIA } from './viaApia';
 import { DENTRO_TERMAS, OLHAR_TERMAS, PISOS_TERMAS } from './termas';
 import { DENTRO_MAQUINAS, OLHAR_MAQUINAS, PISOS_MAQUINAS } from './maquinas';
+import { DENTRO_APIA_NOVA, OLHAR_APIA_NOVA, PISOS_APIA_NOVA } from './apiaNova';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
 import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
 
@@ -80,6 +81,7 @@ export const PISOS: Record<string, Piso> = {
   ...PISOS_PALATINO,
   ...PISOS_TERMAS,
   ...PISOS_MAQUINAS,
+  ...PISOS_APIA_NOVA,
   ...PISOS_APIA,
   ...PISOS_CAMPO,
   ...PISOS_OBSERVATORIO,
@@ -129,6 +131,7 @@ const DENTRO: Record<string, Lugar[]> = {
   ...DENTRO_PALATINO,
   ...DENTRO_TERMAS,
   ...DENTRO_MAQUINAS,
+  ...DENTRO_APIA_NOVA,
   ...DENTRO_APIA,
   ...DENTRO_CAMPO,
   ...DENTRO_OBSERVATORIO,
@@ -176,6 +179,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   ...OLHAR_PALATINO,
   ...OLHAR_TERMAS,
   ...OLHAR_MAQUINAS,
+  ...OLHAR_APIA_NOVA,
   ...OLHAR_APIA,
   ...OLHAR_CAMPO,
   ...OLHAR_OBSERVATORIO,
