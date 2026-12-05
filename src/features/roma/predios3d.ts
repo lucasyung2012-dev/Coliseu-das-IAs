@@ -19,6 +19,7 @@ export function formaDe(p: Predio): Forma {
   const j = p.jeito;
   if (j === 'coliseu') return 'coliseu';
   if (j === 'vesta') return 'redondo';
+  if (j === 'panteao') return 'redondo';
   if (j === 'basilica') return 'basilica';
   if (j.startsWith('termas')) return 'termas';
   if (j === 'senado') return 'curia';

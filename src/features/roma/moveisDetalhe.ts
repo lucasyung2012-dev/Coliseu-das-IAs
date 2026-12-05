@@ -637,10 +637,41 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
   'veus-pretos': (c, X, Y) => { r(c, X + 1, Y + 1, 14, 1, '#3a2a1a'); for (let k = 0; k < 3; k++) r(c, X + 2 + k * 5, Y + 2, 4, 10 + (k % 2) * 2, '#2a2430'); },
   'jarros-lagrimas': (c, X, Y) => { r(c, X + 1, Y + 12, 14, 2, '#5a4a3a'); for (let k = 0; k < 4; k++) { r(c, X + 2 + k * 3, Y + 6, 2, 6, '#a8c8d8'); r(c, X + 2 + k * 3, Y + 5, 2, 1, '#6a8a9a'); } },
   'banco-choro': (c, X, Y) => { r(c, X + 1, Y + 8, 14, 4, '#3a3440'); r(c, X + 2, Y + 12, 2, 3, '#2a2430'); r(c, X + 12, Y + 12, 2, 3, '#2a2430'); r(c, X + 5, Y + 6, 6, 2, '#e8e0f0'); },
+  // ---- o Campo de Marte do Norte: o Panteão
+  'nicho-deus': (c, X, Y) => { r(c, X + 2, Y - 2, 12, 16, '#c8c0b0'); r(c, X + 4, Y, 8, 12, '#7a7068'); r(c, X + 6, Y + 2, 4, 3, '#e8e2d4'); r(c, X + 5, Y + 5, 6, 7, '#e8e2d4'); r(c, X + 1, Y + 13, 14, 2, '#a8a094'); },
+  'luz-oculo': (c, X, Y) => { r(c, X, Y + 2, PX, 12, 'rgba(255,240,190,0.35)'); r(c, X + 2, Y + 4, 12, 8, 'rgba(255,246,210,0.45)'); r(c, X + 5, Y + 6, 6, 4, 'rgba(255,252,230,0.6)'); },
+  'banco-panteao': (c, X, Y) => { r(c, X, Y + 8, PX, 4, '#d8d0c0'); r(c, X + 1, Y + 12, 3, 3, '#a8a094'); r(c, X + 12, Y + 12, 3, 3, '#a8a094'); },
+  'pedestal-vazio': (c, X, Y) => { r(c, X + 3, Y + 4, 10, 11, '#d8d0c0'); r(c, X + 2, Y + 3, 12, 2, '#e8e2d4'); r(c, X + 5, Y + 2, 6, 1, '#8a8478'); r(c, X + 5, Y + 8, 6, 3, '#8a8478'); },
+  // ---- a escola de retórica fechada
+  'tribuna-orador': (c, X, Y) => { r(c, X + 1, Y + 2, 14, 13, '#6a4a2a'); r(c, X, Y + 1, PX, 2, '#8a6440'); r(c, X + 3, Y + 6, 10, 1, 'rgba(232,224,204,0.5)'); r(c, X + 3, Y + 9, 7, 1, 'rgba(232,224,204,0.5)'); },
+  'bustos-oradores': (c, X, Y) => { for (let k = 0; k < 2; k++) { r(c, X + 1 + k * 8, Y + 8, 6, 7, '#8a8478'); r(c, X + 2 + k * 8, Y + 1, 4, 5, '#d8d4cc'); r(c, X + 1 + k * 8, Y + 6, 6, 2, '#c8c4bc'); } },
+  'bancos-alunos-ret': (c, X, Y) => { for (let k = 0; k < 2; k++) { r(c, X, Y + 4 + k * 6, PX, 3, '#8a6440'); r(c, X + 1, Y + 7 + k * 6, 2, 2, '#5a3a1e'); r(c, X + 13, Y + 7 + k * 6, 2, 2, '#5a3a1e'); } },
+  'clepsidra-discurso': (c, X, Y) => { r(c, X + 4, Y, 8, 6, '#a8c8d8'); r(c, X + 7, Y + 6, 2, 3, '#6a8a9a'); r(c, X + 4, Y + 9, 8, 5, '#a8c8d8'); r(c, X + 4, Y + 12, 8, 2, '#4a7a9a'); r(c, X + 3, Y + 14, 10, 2, '#6a4a2a'); },
+  // ---- a casa dos atores
+  figurinos: (c, X, Y) => { r(c, X + 1, Y - 1, 14, 1, '#5a3a1e'); const cores = ['#9a2a2a', '#c8a040', '#3a5a8a']; for (let k = 0; k < 3; k++) { r(c, X + 2 + k * 5, Y, 1, 2, '#8a8a92'); r(c, X + 1 + k * 5, Y + 2, 4, 11, cores[k]!); } },
+  'espelho-camarim': (c, X, Y) => { r(c, X + 3, Y - 2, 10, 12, '#c8a040'); r(c, X + 4, Y - 1, 8, 10, '#c8d8e0'); r(c, X + 5, Y, 2, 6, '#e8f0f4'); r(c, X + 1, Y + 10, 14, 3, '#6a4a2a'); r(c, X + 3, Y + 9, 3, 1, '#e8a0a0'); },
+  'bau-pecas': (c, X, Y) => { r(c, X + 1, Y + 5, 14, 10, '#7a3a2a'); r(c, X + 1, Y + 4, 14, 3, '#9a4a34'); r(c, X + 7, Y + 7, 2, 3, '#c8a040'); r(c, X + 3, Y + 2, 9, 3, '#e8e0cc'); },
+  // ---- a loja de máscaras
+  'mascaras-parede': (c, X, Y) => { const cores = ['#e8c8a0', '#c8d8e8', '#e8e4dc']; for (let k = 0; k < 3; k++) { r(c, X + 1 + k * 5, Y + 1 + (k % 2) * 4, 4, 5, cores[k]!); if (k < 2) { r(c, X + 1 + k * 5, Y + 2 + (k % 2) * 4, 1, 1, '#2a2a2a'); r(c, X + 3 + k * 5, Y + 2 + (k % 2) * 4, 1, 1, '#2a2a2a'); } } },
+  'mesa-mascaras': (c, X, Y) => { r(c, X, Y + 6, PX, 3, '#8a6440'); pernas(c, X, Y); r(c, X + 2, Y + 2, 5, 5, '#e8c8a0'); r(c, X + 9, Y + 3, 5, 4, '#f0f0ec'); r(c, X + 10, Y + 1, 1, 3, '#c83a3a'); r(c, X + 12, Y + 1, 1, 3, '#3a5a8a'); },
+  // ---- o encadernador
+  'prensa-livros': (c, X, Y) => { r(c, X + 2, Y, 2, 15, '#5a3a1e'); r(c, X + 12, Y, 2, 15, '#5a3a1e'); r(c, X + 1, Y, 14, 2, '#6a4a2a'); r(c, X + 7, Y + 2, 2, 5, '#8a8a92'); r(c, X + 4, Y + 7, 8, 2, '#6a4a2a'); r(c, X + 4, Y + 9, 8, 4, '#e8e0cc'); r(c, X + 2, Y + 13, 12, 2, '#6a4a2a'); },
+  'livros-queimados': (c, X, Y) => { for (let k = 0; k < 4; k++) { r(c, X + 2, Y + 12 - k * 3, 12 - (k % 2) * 3, 3, k % 2 ? '#d8c8a0' : '#8a5a3a'); r(c, X + 10 - (k % 2) * 3, Y + 12 - k * 3, 4, 3, '#2a2420'); } },
+  'mesa-costura': (c, X, Y) => { r(c, X, Y + 6, PX, 3, '#7a5a3a'); pernas(c, X, Y); r(c, X + 2, Y + 3, 7, 3, '#e8e0cc'); r(c, X + 5, Y + 3, 1, 3, '#8a3a2a'); r(c, X + 11, Y + 3, 2, 3, '#c83a3a'); r(c, X + 13, Y + 2, 1, 1, '#a8a8b0'); },
+  'cola-couro': (c, X, Y) => { r(c, X + 2, Y + 8, 6, 7, '#6a5a4a'); r(c, X + 3, Y + 7, 4, 2, '#c8b060'); r(c, X + 4, Y + 3, 1, 5, '#5a3a1e'); r(c, X + 9, Y + 6, 6, 9, '#8a5a3a'); r(c, X + 10, Y + 8, 4, 1, '#6a3a1e'); },
+  // ---- os livros salvos do fogo
+  'estante-salvos': (c, X, Y) => { r(c, X + 1, Y - 2, 14, 17, '#4a3020'); for (let k = 0; k < 3; k++) { r(c, X + 2, Y + 3 + k * 5, 12, 1, '#2a1a0e'); for (let j = 0; j < 4; j++) r(c, X + 2 + j * 3, Y - 1 + k * 5, 2, 4, j % 2 ? '#d8c8a0' : '#3a2a20'); } },
+  'caixa-cinzas': (c, X, Y) => { r(c, X + 2, Y + 6, 12, 9, '#6a5a4a'); r(c, X + 3, Y + 5, 10, 3, '#8a8478'); r(c, X + 4, Y + 4, 3, 2, '#5a5450'); r(c, X + 9, Y + 4, 2, 2, '#e8a040'); },
+  'lista-perdidos': (c, X, Y) => { r(c, X + 2, Y + 4, 12, 3, '#6a4a2a'); r(c, X + 3, Y + 7, 2, 8, '#5a3a1e'); r(c, X + 11, Y + 7, 2, 8, '#5a3a1e'); r(c, X + 3, Y - 2, 10, 7, '#e8e0cc'); for (let k = 0; k < 3; k++) r(c, X + 4, Y - 1 + k * 2, 7 - k, 1, '#5a4a3a'); r(c, X + 11, Y + 2, 1, 1, '#c8a040'); },
+  // ---- a casa da bibliotecária
+  catalogo: (c, X, Y) => { r(c, X + 1, Y - 1, 14, 16, '#7a5a3a'); for (let k = 0; k < 3; k++) for (let j = 0; j < 3; j++) { r(c, X + 2 + j * 4, Y + k * 5, 3, 4, '#9a7a54'); r(c, X + 3 + j * 4, Y + 2 + k * 5, 1, 1, '#c8a040'); } },
+  'cama-bibliotecaria': (c, X, Y) => { r(c, X, Y + 6, PX, 7, '#5a4a3a'); r(c, X + 1, Y + 5, 14, 4, '#4a6a8a'); r(c, X + 1, Y + 4, 4, 3, '#e8e4dc'); r(c, X + 9, Y + 4, 4, 2, '#8a3a2a'); },
+  'mesa-chave-biblioteca': (c, X, Y) => { r(c, X, Y + 6, PX, 3, '#6a4a2a'); pernas(c, X, Y); r(c, X + 3, Y - 2, 1, 4, '#5a3a1e'); r(c, X + 2, Y + 2, 3, 3, '#c8a040'); r(c, X + 9, Y - 2, 1, 4, '#5a3a1e'); r(c, X + 8, Y + 2, 3, 3, '#4a4440'); r(c, X + 12, Y + 3, 3, 3, '#e8e0cc'); },
+  'vaso-papiro': (c, X, Y) => { r(c, X + 4, Y + 8, 8, 7, '#8a5a3a'); r(c, X + 5, Y + 7, 6, 2, '#a86a40'); for (let k = 0; k < 5; k++) { r(c, X + 4 + k * 2, Y + (k % 2) * 2, 1, 7, '#6a8a3a'); r(c, X + 3 + k * 2, Y - 1 + (k % 2) * 2, 3, 2, '#8aa84a'); } },
 };
 
 /** Os da fileira de trás descem um pouco (a faixa da parede cobre o que sobe acima do quadrado). */
-const DESCE: Partial<Record<TipoMovel, number>> = {'cano-chumbo': 8, 'louros-pendurados': 8, 'varal-peixe-seco': 6, 'sino-leilao': 6, 'bandeira-verde': 8, 'partituras-parede': 6, 'engrenagem-moinho': 4, 'mosaico-golfinho': 6, 'cinzel-parede': 6, 'veus-pretos': 6, 'relogios-parede': 6, 'selo-lei-parede': 6, 'ganchos-toalha': 6, 'ramos-secando': 6, 'lousa-vapor': 6, 'estante-copias': 4, 'varal-dentro': 6, 'tribuna-juiz': 8, 'arquivo-processos': 6, 'disco-sol': 4, 'nivel-agua': 2};
+const DESCE: Partial<Record<TipoMovel, number>> = {'cano-chumbo': 8, 'louros-pendurados': 8, 'varal-peixe-seco': 6, 'sino-leilao': 6, 'bandeira-verde': 8, 'partituras-parede': 6, 'engrenagem-moinho': 4, 'mosaico-golfinho': 6, 'cinzel-parede': 6, 'veus-pretos': 6, 'relogios-parede': 6, 'selo-lei-parede': 6, 'ganchos-toalha': 6, 'ramos-secando': 6, 'lousa-vapor': 6, 'estante-copias': 4, 'varal-dentro': 6, 'tribuna-juiz': 8, 'arquivo-processos': 6, 'disco-sol': 4, 'nivel-agua': 2, 'nicho-deus': 4, 'mascaras-parede': 6, figurinos: 4, 'espelho-camarim': 4};
 for (const [tipo, d] of Object.entries(DESCE) as [TipoMovel, number][]) {
   const f = MOVEIS_DETALHE[tipo];
   if (f) MOVEIS_DETALHE[tipo] = (c, X, Y) => f(c, X, Y + d);

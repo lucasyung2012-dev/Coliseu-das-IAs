@@ -3284,6 +3284,13 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'ex-votos': { teto: 'velha', parede: 'cal', janela: 'grade', porta: 'meia' },
   'termas-palatino': { teto: 'terraco', parede: 'pedra', janela: 'arco', porta: 'arco' },
   // a Via Ápia maior
+  panteao: { teto: 'lajes', parede: 'pedra', janela: 'pano', porta: 'ferro' },
+  'escola-retorica': { teto: 'listrada', parede: 'reboco', janela: 'grade', porta: 'arco' },
+  'casa-atores': { teto: 'listrada', parede: 'enxaimel', janela: 'redonda', porta: 'arco' },
+  'loja-mascaras': { teto: 'lajes', parede: 'faixa', janela: 'veneziana', porta: 'arco' },
+  encadernador: { teto: 'tabuas', parede: 'tijolo', janela: 'pano', porta: 'cortina' },
+  'livros-salvos': { teto: 'telha', parede: 'tijolo', janela: 'pano', porta: 'ferro' },
+  'casa-bibliotecaria': { teto: 'tabuas', parede: 'tijolo', janela: 'arco', porta: 'arco' },
   'posto-porta': { teto: 'lajes', parede: 'pedra', janela: 'grade', porta: 'dupla' },
   'pousada-milha': { teto: 'tabuas', parede: 'reboco', janela: 'dupla', porta: 'cortina' },
   'tumba-gladiadores': { teto: 'terraco', parede: 'pedra', janela: 'tabuas', porta: 'meia' },
@@ -4168,6 +4175,50 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, w / 2 - 6, fachadaY - 18, 12, 4, tom(p.telhado, 0.3));
       for (let k = 0; k < 4; k++) r(c, w / 2 - 4 + Math.round(Math.sin(k) * 3), fachadaY - 24 - k * 5, 6 - k, 4, `rgba(240,240,250,${0.55 - k * 0.12})`);
       for (let k = 0; k < 2; k++) r(c, portaX - 6 - k * 2, total - 4 + k * 2, PX + 12 + k * 4, 2, k ? '#d8ccb0' : '#ece8dc');
+      break;
+    case 'panteao':
+      // O PANTEÃO: o pórtico de oito colunas, o frontão com a inscrição e a cúpula atrás com o furo no alto
+      for (let k = 0; k < 12; k++) r(c, w / 2 - 6 - k * 3, fachadaY - 6 - (11 - k) * 1.4, 12 + k * 6, 2, tom(p.parede, -0.04 - k * 0.01));
+      r(c, 6, fachadaY - 6, w - 12, 4, tom(p.parede, -0.16));
+      for (let k = 0; k < 16; k++) r(c, 14 + k * Math.floor((w - 32) / 15), fachadaY - 5, 2, 1, '#6a645a');
+      for (let k = 0; k < 8; k++) { const cx = 8 + k * Math.floor((w - 22) / 7); r(c, cx, fachadaY - 2, 6, total - fachadaY - 2, tom(p.parede, 0.08)); r(c, cx + 1, fachadaY - 2, 1, total - fachadaY - 2, tom(p.parede, -0.12)); r(c, cx - 1, fachadaY - 3, 8, 2, tom(p.parede, -0.1)); }
+      r(c, w / 2 - 3, fachadaY - 30, 6, 3, '#2a2a30');
+      break;
+    case 'escola-retorica':
+      // A ESCOLA DE RETÓRICA: a tábua pregada na porta (FECHADA), os bustos dos oradores no beiral
+      r(c, portaX - 3, fachadaY + 10, PX + 6, 4, '#6a4a2a'); r(c, portaX - 1, fachadaY + 11, PX + 2, 1, '#e8e0cc');
+      for (let k = 0; k < 3; k++) { r(c, 6 + k * 10, fachadaY - 8, 5, 5, '#d8d4cc'); r(c, 5 + k * 10, fachadaY - 3, 7, 3, '#b8b4ac'); }
+      break;
+    case 'casa-atores':
+      // A CASA DOS ATORES: a cortina vermelha na janela, o cartaz rasgado da última peça e uma coroa de palco
+      r(c, 4, fachadaY + 4, 10, 12, '#9a2a2a'); r(c, 8, fachadaY + 4, 2, 12, '#6a1a1a');
+      r(c, w - 16, fachadaY + 6, 11, 14, '#e8d8b0'); r(c, w - 14, fachadaY + 8, 7, 2, '#9a3a3a'); r(c, w - 14, fachadaY + 12, 5, 1, '#5a4a3a'); r(c, w - 8, fachadaY + 16, 3, 4, '#c8b48a');
+      r(c, portaX + 4, fachadaY - 8, 8, 3, '#c8a040'); for (let k = 0; k < 3; k++) r(c, portaX + 4 + k * 3, fachadaY - 11, 2, 3, '#c8a040');
+      break;
+    case 'loja-mascaras':
+      // A LOJA DE MÁSCARAS: as máscaras penduradas na frente, uma rindo, uma chorando, e a lisa no meio
+      for (let k = 0; k < 3; k++) {
+        const mx = 4 + k * 10;
+        r(c, mx, fachadaY + 6, 8, 9, k === 1 ? '#e8e4dc' : k ? '#c8d8e8' : '#e8c8a0');
+        if (k !== 1) { r(c, mx + 1, fachadaY + 8, 2, 2, '#2a2a2a'); r(c, mx + 5, fachadaY + 8, 2, 2, '#2a2a2a'); r(c, mx + 2, fachadaY + (k ? 13 : 11), 4, 1, '#2a2a2a'); r(c, mx + (k ? 1 : 2), fachadaY + 12, 1, 1, '#2a2a2a'); }
+      }
+      break;
+    case 'encadernador':
+      // O ENCADERNADOR: os livros abertos secando no parapeito, a placa com o livro costurado e o fio
+      for (let k = 0; k < 4; k++) { r(c, 3 + k * 7, fachadaY + 14, 6, 3, '#e8e0cc'); r(c, 6 + k * 7, fachadaY + 14, 1, 3, '#8a3a2a'); r(c, 3 + k * 7, fachadaY + 13, 3, 1, '#2a2420'); }
+      r(c, portaX - 1, fachadaY - 9, 16, 7, '#5a3a2a'); r(c, portaX + 3, fachadaY - 8, 8, 5, '#e8e0cc'); r(c, portaX + 7, fachadaY - 8, 1, 5, '#8a3a2a');
+      break;
+    case 'livros-salvos':
+      // OS LIVROS SALVOS DO FOGO: a parede manchada de fuligem, os rolos empilhados na frente e a placa
+      for (let k = 0; k < 6; k++) r(c, 2 + k * 6, fachadaY - 2 + (k % 3) * 2, 5, 6 + (k % 2) * 4, 'rgba(30,24,20,0.35)');
+      for (let k = 0; k < 5; k++) { r(c, 4 + k * 4, total - 8 - (k % 2) * 3, 4, 3, '#d8c8a0'); r(c, 4 + k * 4, total - 8 - (k % 2) * 3, 1, 3, '#7a5a3a'); }
+      r(c, portaX - 2, fachadaY - 9, 18, 6, '#3a2a1e'); r(c, portaX, fachadaY - 7, 14, 1, '#e8a040');
+      break;
+    case 'casa-bibliotecaria':
+      // A CASA DA BIBLIOTECÁRIA: o vaso de papiro na porta, a corujinha de pedra e as chaves penduradas
+      r(c, portaX - 8, total - 12, 6, 8, '#8a5a3a'); for (let k = 0; k < 4; k++) r(c, portaX - 9 + k * 2, total - 20 + (k % 2) * 2, 1, 8, '#6a8a3a');
+      r(c, w - 10, fachadaY - 8, 6, 7, '#9a948c'); r(c, w - 9, fachadaY - 6, 1, 1, '#2a2a2a'); r(c, w - 6, fachadaY - 6, 1, 1, '#2a2a2a');
+      for (let k = 0; k < 2; k++) { r(c, portaX + 14 + k * 4, fachadaY + 4, 1, 4, '#8a8a92'); r(c, portaX + 13 + k * 4, fachadaY + 8, 3, 2, k ? '#5a4a3a' : '#c8a040'); }
       break;
     case 'posto-porta':
       // O POSTO DA PORTA: o escudo com a águia da Lei pendurado, o banquinho do guarda e as lanças encostadas

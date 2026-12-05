@@ -209,6 +209,14 @@ export type JeitoPredio =
   | 'ex-votos' // os ex-votos de barro (pés, mãos, olhos) que o povo oferece
   | 'termas-palatino' // as termas do palácio
   // o Circo Máximo (Lote 6)
+  // o Campo de Marte do Norte (05/12/2026)
+  | 'panteao' // o Panteão: redondo, com o pórtico de colunas e o furo no teto
+  | 'escola-retorica' // a escola de retórica fechada
+  | 'casa-atores' // a casa dos atores sem palco
+  | 'loja-mascaras' // a loja de máscaras
+  | 'encadernador' // o encadernador dos livros queimados
+  | 'livros-salvos' // os livros salvos do fogo
+  | 'casa-bibliotecaria' // a casa da bibliotecária
   // a Via Ápia maior (05/12/2026)
   | 'posto-porta' // o posto da Lei na Porta Ápia
   | 'pousada-milha' // a pousada da última milha
@@ -467,6 +475,8 @@ export type TipoMovel =
   | 'armario-leis' | 'tabuas-bronze' | 'mesa-registro' | 'balanca-lei' | 'gaveta-lacrada' | 'estante-tabuinhas' | 'cama-escrivao' | 'mesa-cera' | 'lampiao-escrivao' | 'parede-engrenagens' | 'torno-pe' | 'bancada-engrenagens' | 'caixa-dentes' | 'fornalha-bronze' | 'moldes-areia' | 'cadinho-bronze' | 'barras-bronze' | 'clepsidra-grande' | 'relogios-parede' | 'mesa-relojoeiro' | 'jarra-gotas' | 'boneco-corda' | 'passaro-mecanico' | 'mesa-molas' | 'caixa-musica' | 'pilha-sucata' | 'balanca-ferro' | 'caixa-parafusos' | 'maquina-coberta' | 'selo-lei-parede' | 'bracos-metal' | 'olho-vermelho'
   // a Via Ápia maior
   | 'registro-saidas' | 'lancas-posto' | 'mesa-selos' | 'catre-guarda' | 'camas-viajantes' | 'bauleiros' | 'mesa-pousada' | 'elmos-votivos' | 'lapide-sem-nome' | 'coroa-ferro' | 'tocheiro-tumba' | 'lapides-prontas' | 'cinzel-parede' | 'pedra-meio-gravada' | 'veus-pretos' | 'jarros-lagrimas' | 'banco-choro'
+  // o Campo de Marte do Norte
+  | 'nicho-deus' | 'luz-oculo' | 'banco-panteao' | 'pedestal-vazio' | 'tribuna-orador' | 'bustos-oradores' | 'bancos-alunos-ret' | 'clepsidra-discurso' | 'figurinos' | 'espelho-camarim' | 'bau-pecas' | 'mascaras-parede' | 'mesa-mascaras' | 'prensa-livros' | 'livros-queimados' | 'mesa-costura' | 'cola-couro' | 'estante-salvos' | 'caixa-cinzas' | 'lista-perdidos' | 'catalogo' | 'cama-bibliotecaria' | 'mesa-chave-biblioteca' | 'vaso-papiro'
   | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
   | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
   | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'

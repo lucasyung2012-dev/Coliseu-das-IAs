@@ -125,6 +125,16 @@ export const VISUAIS_ESGOTO: Record<string, Visual> = {
   'caio-barqueiro': { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'manto', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#2a2a3a', corRoupa: '#2a3a4a', corDetalhe: '#8a7a5a', corCoisa: '#d8a040' },
 };
 
+/** As pessoas do Campo de Marte do Norte (05/12/2026). */
+export const VISUAIS_CAMPO_NORTE: Record<string, Visual> = {
+  silvano: { corpo: 'velho', cabelo: 'careca', rosto: 'oculos', roupa: 'avental', carrega: 'livro', pele: '#d8a070', corCabelo: '#c8c8c0', corRoupa: '#5a3a2a', corDetalhe: '#c8a060', corCoisa: '#8a3a2a' },
+  sulpicia: { corpo: 'velha', cabelo: 'coque', rosto: 'oculos', roupa: 'toga', carrega: 'chave', pele: '#f0c8a0', corCabelo: '#a8a8b0', corRoupa: '#4a6a8a', corDetalhe: '#e8e0cc', corCoisa: '#c8a040' },
+  luperca: { corpo: 'mulher', cabelo: 'cacheado', rosto: 'sardas', roupa: 'vestido', carrega: 'cesto', pele: '#c88a5a', corCabelo: '#2a1a10', corRoupa: '#3a5a4a', corDetalhe: '#e8c040', corCoisa: '#e8e0d0' },
+  roscio: { corpo: 'magro', cabelo: 'cacheado', rosto: 'bigode', roupa: 'toga', carrega: 'flores', pele: '#e0a878', corCabelo: '#6a2a1a', corRoupa: '#9a3a3a', corDetalhe: '#e8c040', corCoisa: '#e85a7a' },
+  quintiliano: { corpo: 'velho', cabelo: 'curto', rosto: 'barba', roupa: 'toga', carrega: 'livro', pele: '#a86a40', corCabelo: '#8a8a80', corRoupa: '#6a5a7a', corDetalhe: '#e4dccc', corCoisa: '#5a3a2a' },
+  vestalina: { corpo: 'mulher', cabelo: 'capuz', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#f0c8a0', corCabelo: '#e8e4dc', corRoupa: '#e8e2d4', corDetalhe: '#c8a060', corCoisa: '#e8a040' },
+};
+
 /** As pessoas da Via Ápia maior (05/12/2026). */
 export const VISUAIS_APIA_NOVA: Record<string, Visual> = {
   'galba-porta': { corpo: 'velho', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'escudo', pele: '#e0a878', corCabelo: '#3a2414', corRoupa: '#5a5a64', corDetalhe: '#a42a2a', corCoisa: '#6a4a2a' },
