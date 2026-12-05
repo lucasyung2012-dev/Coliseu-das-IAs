@@ -6,6 +6,7 @@ import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
+import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } from './relevo';
 
@@ -234,7 +235,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     obstaculos: Map<string, { m: THREE.Object3D; abriu: boolean }>;
     subidas: Map<string, THREE.Object3D>;
     emPe: THREE.Object3D[];
-    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean }>;
+    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
+    filtro: ReturnType<typeof criarFiltro>;
     olhaFrente: THREE.Vector3;
     lado: number;
     andandoLado: { dir: number; desde: number };
@@ -302,6 +304,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       subidas: new Map(),
       emPe: lista,
       predios: new Map(),
+      filtro: criarFiltro(),
       olhaFrente: new THREE.Vector3(),
       lado: 0,
       andandoLado: { dir: 0, desde: 0 },
@@ -355,6 +358,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       const cor = hora === 'noite' ? '#3a3e72' : hora === 'tarde' ? '#e0b48a' : '#ddd6c0';
       (cena.background as THREE.Color).set(cor);
       (cena.fog as THREE.Fog).color.set(cor);
+      m.filtro.hora(hora);
     }
     // o chão: os pedaços em volta do gladiador
     const px0 = Math.floor((s.x - RAIO) / PEDACO);
@@ -404,9 +408,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
           const mat = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
           if (mat) mats.push(mat);
         });
-        m.predios.set(p.id, { g, caixa: new THREE.Box3().setFromObject(g), mats, apagado: false });
+        m.predios.set(p.id, { g, caixa: new THREE.Box3().setFromObject(g), mats, apagado: false, sombra: null, horaSombra: null });
       } else if (!perto && tem) {
         cena.remove(tem.g);
+        if (tem.sombra) {
+          cena.remove(tem.sombra);
+          tem.sombra.geometry.dispose();
+          (tem.sombra.material as THREE.Material).dispose();
+        }
         tem.g.traverse((o) => {
           const mm = o as THREE.Mesh;
           mm.geometry?.dispose();
@@ -416,6 +425,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
         });
         m.predios.delete(p.id);
       }
+    }
+    // a sombra de cada prédio, para o lado contrário do sol desta hora
+    for (const [id, pr] of m.predios) {
+      if (pr.horaSombra === hora) continue;
+      const p = ro.predios.find((q) => q.id === id);
+      if (!p) continue;
+      if (pr.sombra) {
+        cena.remove(pr.sombra);
+        pr.sombra.geometry.dispose();
+        (pr.sombra.material as THREE.Material).dispose();
+      }
+      pr.sombra = sombraDoPredio(p, hora);
+      pr.horaSombra = hora;
+      cena.add(pr.sombra);
     }
     const [sombraGeo, sombraMat] = (m as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra;
     // os caminhos fechados (mudam de cara quando abrem)
@@ -601,7 +624,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
         mat.needsUpdate = true;
       }
     }
-    m.r.render(cena, cam);
+    m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();
     projetorRef.current = (x, y, z = 0) => {
