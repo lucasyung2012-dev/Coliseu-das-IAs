@@ -74,8 +74,18 @@ describe('a Roma nova: o motor', () => {
     expect(s.y).toBeLessThan(Y(162, 118) + 20.5);
   });
 
+  it('o Coliseu é redondo: dá para encostar nos cantos, mas o meio e a parede da frente não passam', () => {
+    const p = ro.predios.find((k) => k.jeito === 'coliseu')!;
+    const meio = p.x + Math.floor(p.w / 2);
+    expect(solido(ro, 'rua', p.x + 0.5, topoDe(p) + 0.5)).toBe(false); // o canto de cima
+    expect(solido(ro, 'rua', p.x + p.w - 0.5, p.y + p.h - 0.5)).toBe(false); // o canto de baixo
+    expect(solido(ro, 'rua', meio + 0.5, topoDe(p) + 7.5)).toBe(true); // a arena
+    expect(solido(ro, 'rua', meio + 0.5, p.y + p.h - 2.5)).toBe(true); // a parede da frente
+  });
+
   it('ninguém passa por trás dos prédios (antes parecia que o gladiador subia no telhado)', () => {
-    for (const p of ro.predios)
+    // (o Coliseu é redondo: os cantos de fora da elipse são praça, e o teste dele é o de baixo)
+    for (const p of ro.predios.filter((k) => k.jeito !== 'coliseu'))
       for (let y = topoDe(p); y < p.y; y++) for (let x = p.x; x < p.x + p.w; x++) expect(solido(ro, 'rua', x + 0.5, y + 0.5), `${p.id} em ${x},${y}`).toBe(true);
     expect(atrasDe(ro, ea(novaRoma(vazia), 90, 73))).toBeNull();
   });

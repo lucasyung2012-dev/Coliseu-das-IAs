@@ -252,6 +252,32 @@ function criarRomaAntiga(): Roma {
     for (let y = topoDe(p); y < p.y; y++) for (let x = p.x; x < p.x + p.w; x++) if (t(x, y) !== RUA.SEBE) rua[y * W + x] = RUA.PAREDE;
     if (p.andavel) retangulo(telhado, W, p.x, topoDe(p), p.x + p.w - 1, baseDe(p) - FACHADA - 1, CIMA.TELHA);
   }
+  // O COLISEU É REDONDO (05/12/2026, o Lucas: "tem barreira quadrada e ele é redondo, não dá pra chegar
+  // perto"): só é parede onde o desenho tem parede (a elipse da arquibancada e a parede curva da frente).
+  // Os cantos do retângulo voltam a ser a praça de travertino, e dá para andar em volta encostado nos arcos.
+  const PX_TILE = 16;
+  for (const p of TODOS.filter((k) => k.jeito === 'coliseu')) {
+    const total = (p.h + p.alto) * PX_TILE;
+    const w = p.w * PX_TILE;
+    const cx = w / 2;
+    const rx = w / 2 - 4;
+    const cy = 118;
+    const ry = 110;
+    const faixa = total - 4 - (cy + ry);
+    const y0 = topoDe(p);
+    for (let j = 0; j < p.h + p.alto; j++)
+      for (let i = 0; i < p.w; i++) {
+        const X = i * PX_TILE + PX_TILE / 2;
+        const Y = j * PX_TILE + PX_TILE / 2;
+        const u = (X - cx) / rx;
+        let dentro = false;
+        if (Math.abs(u) <= 1) {
+          const meia = ry * Math.sqrt(1 - u * u);
+          dentro = Y >= cy - meia && Y <= Math.min(total - 4, cy + meia - 6 + faixa);
+        }
+        if (!dentro && (i + p.x !== p.porta || j < p.alto)) rua[(y0 + j) * W + p.x + i] = RUA.TRAVERTINO;
+      }
+  }
   // a tábua da Subura: passa de um telhado para o outro por cima do beco da lavanderia
   retangulo(telhado, W, 145, 18, 146, 19, CIMA.TABUA);
 
