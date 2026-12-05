@@ -211,7 +211,33 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
   R(fx - 2, fy - 2, fx + 2, fy + 2, RUA.PAREDE); // a base do farol (o farol de verdade é desenhado em 3D)
   const ostia = { cabeco: { x: fx + 2, y: 205 }, barco: { x: 12, y: Math.floor(costa(12)) + 2 }, praia: { x: 18, y: Math.floor(costa(18)) - 1 }, farol: { x: fx, y: fy - 3 } };
 
-  return { pesqueiro, ostia };
+  // --- O PORTO DE ÓSTIA DE VERDADE (05/12/2026, o Lucas: "um mar melhor... tá só um deck"): na frente da
+  // cidade, o cais de pedra vira a beira de uma bacia de água abrigada; um molhe comprido sai da praia,
+  // desce pelo mar e vira para oeste, quase encostando no farol (a boca do porto fica entre os dois).
+  // Dentro da bacia, dois píeres de pedra com os barcos amarrados. A praia continua dos dois lados.
+  const porto: Enfeite[] = [];
+  const x0 = fx + 3; // o cais vai do farol até o molhe
+  const x1 = 43;
+  for (let x = x0; x <= x1; x++) for (let y = 199; y <= Math.floor(costa(x) + 0.4); y++) um(x, y, RUA.MOLHE);
+  // o molhe de leste: desce da praia e vira para o farol
+  const fundo = fy + 6;
+  R(x1 + 1, 199, x1 + 2, fundo, RUA.MOLHE);
+  R(fx + 9, fundo - 1, x1 + 2, fundo, RUA.MOLHE);
+  // os dois píeres dentro da bacia
+  const pieres = [fx + 9, fx + 16];
+  for (const px of pieres) R(px, Math.floor(costa(px) + 1), px + 1, Math.floor(costa(px) + 7), RUA.MOLHE);
+  // os barcos amarrados, os cabeços e os lampiões do molhe
+  pieres.forEach((px, i) => {
+    porto.push({ id: `barco-porto-${i}-a`, tipo: 'barco-rio', x: px - 2, y: Math.floor(costa(px) + 4) });
+    porto.push({ id: `barco-porto-${i}-b`, tipo: 'barco-rio', x: px + 3, y: Math.floor(costa(px) + 6) });
+    porto.push({ id: `cabeco-porto-${i}`, tipo: 'cabeco', x: px, y: Math.floor(costa(px) + 7) });
+  });
+  for (let y = 203; y < fundo - 2; y += 6) porto.push({ id: `lampiao-molhe-${y}`, tipo: 'lampiao', x: x1 + 2, y });
+  for (let x = fx + 12; x <= x1; x += 8) porto.push({ id: `lampiao-molhe-b-${x}`, tipo: 'lampiao', x, y: fundo });
+  porto.push({ id: 'anforas-porto-1', tipo: 'anforas-cais', x: x0 + 1, y: 200 });
+  porto.push({ id: 'anforas-porto-2', tipo: 'anforas-cais', x: x1 - 3, y: 200 });
+
+  return { pesqueiro, ostia, porto };
 }
 
 /** As coisas que dependem do rio e da costa (o Pesqueiro, o barco, o molhe) já no lugar certo. */
@@ -222,7 +248,7 @@ export function acertarMargens(o: ReturnType<typeof montarMargens>) {
     if (e.id === 'cabeco-ostia-1') return { ...e, ...o.ostia.cabeco };
     if (e.id === 'barco-praia') return { ...e, ...o.ostia.barco };
     return e;
-  });
+  }).concat(o.porto);
   const coisas = COISAS_MARGENS.map((c) => {
     if (c.id === 'trapiche') return { ...c, ...o.pesqueiro.trapiche };
     if (c.id === 'praia-ostia') return { ...c, ...o.ostia.praia };
