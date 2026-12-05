@@ -4,6 +4,8 @@ import { montarEsgoto } from './esgoto';
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { MARGENS, acertarMargens, montarMargens } from './margens';
 import { encherCidade } from './cidade';
+
+const LIGAR_CIDADE = false;
 import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, topoDe, type Andar, type Predio, type Roma } from './romaNova';
 
 /**
@@ -137,8 +139,9 @@ export function montarMapaNovo(antiga: Roma): Roma {
     if (e.tipo === 'rede-secando' || e.tipo === 'anforas-cais' || e.tipo === 'poco') R(e.x, e.y, e.x + 1, e.y, RUA.COLUNA);
   }
 
-  // 4b. a cidade em volta: o vazio entre os bairros vira quarteirões, ruas e pracinhas
-  const cidade = encherCidade(rua, bairro);
+  // 4b. a cidade em volta: DESLIGADA (05/12/2026, o Lucas: "tá muito poluído, todas as casas iguais,
+  // casa aleatória em qualquer lugar"). Volta refeita: poucas ruas largas e prédios de verdade na beira.
+  const cidade = LIGAR_CIDADE ? encherCidade(rua, bairro) : { predios: [], enfeites: [], trechos: [] };
 
   // 4c. AS PLACAS DO CAMINHO (05/12/2026, o Lucas: "como que chega a Óstia mesmo?" e "não achei onde a
   // gente olha pela cidade"): no cais da ponte, na passagem da Margem Velha e no pé da escadaria
