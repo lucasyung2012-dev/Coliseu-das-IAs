@@ -29,8 +29,14 @@ interface Props {
   giroRef: MutableRefObject<number>;
 }
 
-/** Para que lado a câmera gira no morro (o Lucas, 05/12/2026: "pro outro lado"): olhando de sudoeste. */
-const GIRO_DIAGONAL = (-38 * Math.PI) / 180;
+/**
+ * O quanto a câmera gira na diagonal. O LADO muda sozinho (o Lucas, 05/12/2026: "às vezes ela fica na
+ * esquerda, às vezes na direita"): andando um tempinho para a direita, ela vai para o lado que mostra a
+ * direita; para a esquerda, o contrário. Parado, fica onde estava.
+ */
+const GIRO_DIAGONAL = (38 * Math.PI) / 180;
+/** Quanto tempo andando para um lado até a câmera trocar de lado (ms). */
+const TROCA_DE_LADO = 900;
 const ELEVACAO_FRENTE = (50 * Math.PI) / 180;
 const ELEVACAO_DIAGONAL = (30 * Math.PI) / 180;
 const CAMPO = 28;
@@ -336,6 +342,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     emPe: THREE.Object3D[];
     predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean }>;
     olhaFrente: THREE.Vector3;
+    lado: number;
+    andandoLado: { dir: number; desde: number };
   } | null>(null);
 
   // monta a cidade uma vez
@@ -399,6 +407,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       emPe: lista,
       predios: new Map(),
       olhaFrente: new THREE.Vector3(),
+      lado: -1,
+      andandoLado: { dir: 0, desde: 0 },
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -626,9 +636,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     m.heroi.grupo.position.set(s.x, chaoAqui, s.y);
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
     const d = quantoDiagonal(s.x, s.y);
-    const giroAlvo = GIRO_DIAGONAL * d;
+    // de que lado: andando para a direita (-1 = câmera a oeste, mostra o leste) ou para a esquerda (+1)
+    const dirAgora = s.andando && s.dir === 'dir' ? -1 : s.andando && s.dir === 'esq' ? 1 : 0;
+    if (dirAgora !== m.andandoLado.dir) m.andandoLado = { dir: dirAgora, desde: s.tempo };
+    else if (dirAgora && s.tempo - m.andandoLado.desde > TROCA_DE_LADO) m.lado = dirAgora;
+    const giroAlvo = GIRO_DIAGONAL * m.lado * d;
     const elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d;
-    m.giro += (giroAlvo - m.giro) * 0.04;
+    m.giro += (giroAlvo - m.giro) * 0.025;
     m.elev += (elevAlvo - m.elev) * 0.04;
     giroRef.current = m.giro;
     // a câmera olha um pouco à frente para onde ele anda
