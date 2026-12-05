@@ -114,7 +114,8 @@ const DesenhoPredio = memo(function DesenhoPredio({ p, aberto, deitar }: { p: Pr
   };
   return (
     <>
-      {p.tipo === 'pequeno' && <Tela largura={p.w * PX} altura={alto * PX} pintar={vazado} className="em-pe" style={{ ...caixa, opacity: aberto ? 1 : 0 }} />}
+      {/* aberto, a casa fica por baixo de quem está dentro (a parede do fundo não cobre mais a cabeça) */}
+      {p.tipo === 'pequeno' && <Tela largura={p.w * PX} altura={alto * PX} pintar={vazado} className="em-pe" style={{ ...caixa, opacity: aberto ? 1 : 0, zIndex: aberto ? 10 + Math.floor(p.y * 10) : caixa.zIndex }} />}
       {/* entrando, o telhado sobe e some; saindo, ele desce de volta */}
       <Tela
         key={deitar ? 'deitado' : 'reto'}
@@ -946,7 +947,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
-            const p = projetorRef.current?.(pontoAlvo[0], pontoAlvo[1] + 1.4, 1.6);
+            // se o gladiador está em cima da coisa (o farol, a praia...), o "!" vai para cima da cabeça dele, não no peito
+            const encima = Math.hypot(s.x - pontoAlvo[0], s.y - (pontoAlvo[1] + 1.4)) < 1.6;
+            const p = encima ? projetorRef.current?.(s.x, s.y, 2.5) : projetorRef.current?.(pontoAlvo[0], pontoAlvo[1] + 1.4, 1.6);
             return p ? (
               <span className="emote-pula pointer-events-none absolute z-[20] block" style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${((0.6 * p.s) / larguraVisivel) * 100}%`, transform: 'translate(-50%, -100%)' }}>
                 <Emote emocao="surpreso" />

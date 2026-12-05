@@ -149,6 +149,8 @@ const ESCALA_GENTE = 1.3;
 const RAIO = 40;
 /** O quanto o que é em pé inclina para trás, acompanhando a câmera (1 = de frente para a câmera). */
 const INCLINA = 0.75;
+/** Quanto o desenho da gente vem na direção da câmera (para não entrar na subida nem na parede de trás). */
+const PUXA_PARA_CAMERA = 1.6;
 
 /** A rocha do morro em pixel: camadas de pedra, rachaduras e a beirada de grama caindo em cima. */
 function pintarRocha(larg: number, alt: number): HTMLCanvasElement {
@@ -797,6 +799,24 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       c.rotation.set(olhar.x, olhar.y, (c.userData.balanco as number) ?? 0, 'YXZ');
     }
     m.heroi.corpo.rotation.set(olhar.x, olhar.y, balancoHeroi, 'YXZ');
+    // PARA A CÂMERA (05/12/2026): o desenho da gente é inclinado para trás; numa subida ou encostado numa parede
+    // ao norte, a cabeça entrava no chão ou na parede e a pessoa sumia pela metade. Puxa o desenho pela linha que
+    // vai da câmera até o pé: na tela fica no mesmo lugar e do mesmo tamanho, mas não atravessa mais nada.
+    const puxar = (grupo: THREE.Object3D, corpo: THREE.Object3D) => {
+      const pe = grupo.position;
+      const v = new THREE.Vector3().subVectors(cam.position, pe);
+      const dist = v.length();
+      if (dist < 2) return;
+      const k = Math.min(PUXA_PARA_CAMERA, dist * 0.25);
+      v.multiplyScalar(k / dist);
+      const f = (dist - k) / dist;
+      corpo.position.set(v.x, corpo.position.y * f + v.y, v.z);
+      corpo.scale.multiplyScalar(f);
+    };
+    {
+      puxar(m.heroi.grupo, m.heroi.corpo);
+      for (const g of m.gente.values()) puxar(g, g.getObjectByName('corpo')!);
+    }
     m.poeira.quadro(s.x, chaoAqui, s.y, jeito, olhar);
     // os prédios entre a câmera e o gladiador ficam transparentes (para ele não sumir atrás)
     const olho = cam.position.clone();
@@ -816,13 +836,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
-    // no molhe, o farol fica entre a câmera e o gladiador: fica transparente
+    // no molhe, o farol fica entre a câmera e o gladiador: some
     if (m.torreFarol) {
       const tampa = s.andar === 'rua' && s.y < FAROL.y && FAROL.y - s.y < 18 && Math.abs(s.x - FAROL.x) < 9;
-      m.torreFarol.traverse((o) => {
-        const mt = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
-        if (mt) mt.opacity = tampa ? 0.22 : 1;
-      });
+      // meio transparente virava um fantasma bege gigante por cima do molhe (e a chama no peito do herói): some inteiro
+      m.torreFarol.visible = !tampa;
     }
     m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
