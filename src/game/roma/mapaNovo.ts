@@ -98,6 +98,10 @@ export function montarMapaNovo(antiga: Roma): Roma {
   R(187, 47, 216, 51, RUA.PEDRA);
   R(188, 48, 216, 50, RUA.SAIBRO);
   R(217, 47, 220, 51, RUA.ESCADA_MONTE); // o pé da escadaria
+  // A ESCADARIA LARGA (05/12/2026, o Lucas: "tá muito estreito... como subir"): 12 de largura, mais comprida
+  // (sobe devagar), e lá em cima um terraço largo antes dos jardins
+  R(209, 43, 220, 51, RUA.ESCADA_MONTE);
+  R(209, 24, 220, 42, RUA.TERRACO);
   // o Argileto: da Baixada desce para o Fórum (mais largo)
   R(212, 108, 220, 113, RUA.LADEIRA);
   // da Baixada para o Coliseu
