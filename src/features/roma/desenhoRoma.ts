@@ -2,6 +2,8 @@ import { pisoDe, type Piso } from '@/game/roma/interiores';
 import { BAIXO, CIMA, FACHADA, LARGURA, ALTURA, PEDACO, RUA, SALA, baseDe, ladrilho, topoDe, type TipoMovel, type Andar, type Enfeite, type Obstaculo, type Predio, type Roma, type SalaRoma } from '@/game/roma/romaNova';
 import { costa as costaDoMar } from '@/game/roma/geografia';
 import { MOVEIS_DETALHE } from './moveisDetalhe';
+import { MOVEL_DO_ESGOTO, enfeiteDeParede, sujeiraDoChao } from './esgotoDetalhe';
+import { MOVEIS_ESGOTO } from '@/game/roma/esgoto';
 
 /**
  * O DESENHO DA ROMA NOVA (03/12/2026): tudo pintado à mão, pixel por pixel, num canvas (o mapa é
@@ -2991,14 +2993,35 @@ function passarelaEsgoto(c: Ctx, X: number, Y: number, x: number, y: number) {
   for (let j = 0; j < PX; j += 4) r(c, X + 2, Y + j, PX - 4, 1, '#5a3e26');
   r(c, X + 2, Y, 1, PX, '#9a7a52');
 }
-/** O mosaico velho da Sala do Eco: pedrinhas em ondas, com o peixe no meio. */
+/** O mosaico velho da Sala do Eco: anéis de pedrinhas em volta de um peixe dourado no meio. */
+const MEIO_ECO: [number, number] = [132, 178.5];
 function mosaicoEsgoto(c: Ctx, X: number, Y: number, x: number, y: number) {
   for (let j = 0; j < 4; j++)
     for (let i = 0; i < 4; i++) {
-      const onda = Math.sin((x * 4 + i) / 3 + (y * 4 + j) / 5);
-      r(c, X + i * 4, Y + j * 4, 4, 4, onda > 0.3 ? '#3a6a8a' : onda > -0.3 ? '#c8b890' : '#8a4a3a');
-      r(c, X + i * 4 + 3, Y + j * 4, 1, 4, '#5a5048');
+      const dx = x + (i * 4 + 2) / PX - MEIO_ECO[0];
+      const dy = y + (j * 4 + 2) / PX - MEIO_ECO[1];
+      const d = Math.hypot(dx, dy);
+      // as ondas em volta (anéis), com um zigue-zague nos anéis de fora
+      const anel = Math.floor(d * 1.6 + (d > 3.5 ? Math.sin(Math.atan2(dy, dx) * 12) * 0.35 : 0));
+      const cor = d < 1.9 ? '#2e5a7a' : ['#3a6a8a', '#e0d0a8', '#8a4a3a', '#e0d0a8', '#3a6a8a', '#c8b890'][anel % 6]!;
+      r(c, X + i * 4, Y + j * 4, 4, 4, cor);
+      r(c, X + i * 4 + 3, Y + j * 4 + 3, 1, 1, '#5a5048');
     }
+  // o peixe dourado, no meio (ocupa os quadradinhos em volta do centro)
+  const ox = (MEIO_ECO[0] - x) * PX;
+  const oy = (MEIO_ECO[1] - y) * PX;
+  if (Math.abs(ox) < PX * 2 && Math.abs(oy) < PX * 2) {
+    const fx = X + ox - 12;
+    const fy = Y + oy - 5;
+    r(c, fx + 4, fy + 2, 14, 7, '#e8b830');
+    r(c, fx + 2, fy + 3, 2, 5, '#e8b830');
+    r(c, fx + 6, fy + 1, 9, 1, '#f2c14e');
+    r(c, fx + 18, fy + 3, 2, 5, '#e8b830');
+    r(c, fx + 20, fy + 1, 4, 3, '#c89820'); // o rabo
+    r(c, fx + 20, fy + 7, 4, 3, '#c89820');
+    r(c, fx + 7, fy + 4, 2, 2, '#1a1a1a'); // o olho
+    for (let k = 0; k < 3; k++) r(c, fx + 10 + k * 3, fy + 4, 1, 3, '#c89820'); // as escamas
+  }
 }
 
 // ------------------------------------------------------------------ os pedaços
@@ -3073,9 +3096,9 @@ const DESENHO_DO_ESGOTO: Record<string, (c: Ctx, X: number, Y: number) => void> 
     }
   },
   'sala-eco': (c, X, Y) => {
-    r(c, X + 2, Y + 5, 10, 5, '#d8a830');
-    r(c, X + 12, Y + 4, 3, 7, '#d8a830');
-    r(c, X + 4, Y + 6, 1, 1, '#2a2420');
+    // os riscos no chão: "fale baixo"
+    for (let k = 0; k < 7; k++) r(c, X + 1 + k * 2, Y + 6 + (k % 2), 1, 3, '#2a2420');
+    r(c, X + 1, Y + 11, 13, 1, '#2a2420');
   },
   'tunel-tapado': (c, X, Y) => {
     for (let k = 0; k < 3; k++) r(c, X + 2, Y + 2 + k * 4, 12, 3, k % 2 ? '#b8683a' : '#a85a30');
@@ -3092,6 +3115,25 @@ const ESTRELA_DE_GIZ = (c: Ctx, X: number, Y: number) => {
 
 /** Os desenhos das salas do esgoto que caem neste pedaço. */
 function desenhosDoEsgoto(c: Ctx, ro: Roma, px: number, py: number) {
+  // o que fica na parede e no chão
+  for (let j = 0; j < PEDACO; j++)
+    for (let i = 0; i < PEDACO; i++) {
+      const x = px * PEDACO + i;
+      const y = py * PEDACO + j;
+      if (x >= LARGURA || y >= ALTURA) continue;
+      const t = ladrilho(ro, 'baixo', x, y);
+      if (t === BAIXO.ROCHA) {
+        const baixo = ladrilho(ro, 'baixo', x, y + 1);
+        if (baixo !== BAIXO.ROCHA && baixo !== BAIXO.MOVEL) enfeiteDeParede(c, i * PX, j * PX, x, y, baixo);
+      } else sujeiraDoChao(c, i * PX, j * PX, x, y, t);
+    }
+  // as coisas grandes das salas (de cima para baixo, para a de baixo ficar na frente)
+  for (const m of MOVEIS_ESGOTO) {
+    const i = m.x - px * PEDACO;
+    const j = m.y - py * PEDACO;
+    if (i < -1 || j < -1 || i > PEDACO || j > PEDACO + 1) continue;
+    MOVEL_DO_ESGOTO[m.tipo](c, i * PX, j * PX, m.x, m.y);
+  }
   for (const k of ro.coisas) {
     if (k.andar !== 'baixo') continue;
     const i = k.x - px * PEDACO;
@@ -3100,6 +3142,32 @@ function desenhosDoEsgoto(c: Ctx, ro: Roma, px: number, py: number) {
     const d = k.id.startsWith('giz-estrela') ? ESTRELA_DE_GIZ : DESENHO_DO_ESGOTO[k.id];
     d?.(c, i * PX, j * PX);
   }
+}
+
+/** O chão de um quadradinho do esgoto. */
+function chaoBaixo(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y: number) {
+  if (t === BAIXO.TUNEL) tunel(c, X, Y, x, y);
+  else if (t === BAIXO.CANAL) canal(c, X, Y, x, y);
+  else if (t === BAIXO.CALCADA) calcadaEsgoto(c, ro, X, Y, x, y);
+  else if (t === BAIXO.TIJOLO) tijoloEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.POCA) pocaEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.LAJE) lajeEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.OSSOS) ossosEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.CISTERNA) cisternaEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.RAIZ) raizEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.GRADE) gradeEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.LODO) lodoEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.PASSARELA) passarelaEsgoto(c, X, Y, x, y);
+  else if (t === BAIXO.MOSAICO) mosaicoEsgoto(c, X, Y, x, y);
+  else rocha(c, X, Y, x, y, (() => { const b = ladrilho(ro, 'baixo', x, y + 1); return b !== BAIXO.ROCHA; })());
+}
+/** O chão de baixo de uma coisa grande do esgoto: o mesmo chão da sala em volta. */
+function chaoEmVoltaBaixo(ro: Roma, x: number, y: number): number {
+  for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1], [-2, 0], [2, 0]] as const) {
+    const v = ladrilho(ro, 'baixo', x + dx, y + dy);
+    if (v !== BAIXO.ROCHA && v !== BAIXO.MOVEL && v !== BAIXO.CANAL && v !== BAIXO.GRADE && v !== BAIXO.LODO && v !== BAIXO.CISTERNA) return v;
+  }
+  return BAIXO.TUNEL;
 }
 
 /** Pinta um pedaço (16 × 16 quadradinhos) de um andar. No andar dos telhados, só as tábuas (o resto é o desenho dos prédios). */
@@ -3117,20 +3185,7 @@ export function pintarPedaco(c: Ctx, ro: Roma, andar: 'rua' | 'telhado' | 'baixo
       else if (andar === 'telhado') {
         if (t === CIMA.TABUA) tabua(c, X, Y, x, y);
         else if (t === CIMA.CANAL) canalAlto(c, X, Y, x, y);
-      } else if (t === BAIXO.TUNEL) tunel(c, X, Y, x, y);
-      else if (t === BAIXO.CANAL) canal(c, X, Y, x, y);
-      else if (t === BAIXO.CALCADA) calcadaEsgoto(c, ro, X, Y, x, y);
-      else if (t === BAIXO.TIJOLO) tijoloEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.POCA) pocaEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.LAJE) lajeEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.OSSOS) ossosEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.CISTERNA) cisternaEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.RAIZ) raizEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.GRADE) gradeEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.LODO) lodoEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.PASSARELA) passarelaEsgoto(c, X, Y, x, y);
-      else if (t === BAIXO.MOSAICO) mosaicoEsgoto(c, X, Y, x, y);
-      else rocha(c, X, Y, x, y, ladrilho(ro, 'baixo', x, y + 1) !== BAIXO.ROCHA);
+      } else chaoBaixo(c, ro, t === BAIXO.MOVEL ? chaoEmVoltaBaixo(ro, x, y) : t, X, Y, x, y);
     }
   }
   if (andar === 'baixo') desenhosDoEsgoto(c, ro, px, py);
@@ -6509,7 +6564,7 @@ const TELHADOS_LONGE = ['#5e3a30', '#664236', '#563830', '#5a4a3c', '#6a4a38', '
 /** A cor de cada chão do esgoto no minimapa. */
 const COR_MINI_BAIXO: Record<number, string> = {
   [BAIXO.CANAL]: '#1e4a44', [BAIXO.CALCADA]: '#6f6858', [BAIXO.TIJOLO]: '#5e3c2e', [BAIXO.POCA]: '#2c4a4e', [BAIXO.LAJE]: '#b0a080', [BAIXO.OSSOS]: '#8a7e66',
-  [BAIXO.CISTERNA]: '#1e4a6a', [BAIXO.RAIZ]: '#5a4430', [BAIXO.GRADE]: '#2a2a30', [BAIXO.LODO]: '#3a5a1e', [BAIXO.PASSARELA]: '#7a5a3a', [BAIXO.MOSAICO]: '#3a6a8a',
+  [BAIXO.CISTERNA]: '#1e4a6a', [BAIXO.RAIZ]: '#5a4430', [BAIXO.GRADE]: '#2a2a30', [BAIXO.LODO]: '#3a5a1e', [BAIXO.PASSARELA]: '#7a5a3a', [BAIXO.MOSAICO]: '#3a6a8a', [BAIXO.MOVEL]: '#6a5038',
 };
 
 export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {

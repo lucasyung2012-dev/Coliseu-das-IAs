@@ -24,6 +24,59 @@ const CHAO_DE_RUA = new Set<number>([
   RUA.PEDRA, RUA.TERRA, RUA.BASALTO, RUA.SEIXO, RUA.LAJOTA, RUA.TIJOLO, RUA.CASCALHO, RUA.CALCADA, RUA.APIA, RUA.SAIBRO, RUA.CAIS, RUA.TRASTEVERE, RUA.PISADO, RUA.TRAVERTINO, RUA.TERRACO,
 ]);
 
+/**
+ * AS COISAS GRANDES DAS SALAS DO ESGOTO (05/12/2026, o Lucas: "detalhar mais os esgotos"). Cada sala com
+ * as coisas de quem usa ela. Não dá para passar por elas (ficam encostadas, sem fechar caminho).
+ */
+export type MovelEsgoto =
+  // o Salão das Três Estrelas
+  | 'estante-salvos' | 'braseiro-esgoto' | 'mesa-copista-esgoto' | 'banco-esgoto' | 'caixotes-estrela' | 'barril-agua-esgoto' | 'remos-esgoto' | 'prensa-livros'
+  // o Arquivo Afogado
+  | 'estante-caida' | 'tabuas-cera' | 'urna-votos' | 'cadeira-senado'
+  // a Sala do Eco
+  | 'coluna-eco' | 'anfora-eco'
+  // o Corredor das Feras
+  | 'carrinho-carne' | 'ossos-feras' | 'balde-feras'
+  // o Ossuário
+  | 'pilha-cranios' | 'altar-ossos'
+  // as Raízes do Campo
+  | 'saco-raiz' | 'cogumelos-raiz' | 'caixote-raiz'
+  // a Cisterna Velha
+  | 'coluna-cisterna' | 'anfora-cisterna'
+  // o Ninho do Jacaré
+  | 'ossada-jacare' | 'cascas-ovo';
+export const MOVEIS_ESGOTO: { x: number; y: number; tipo: MovelEsgoto }[] = [
+  // o Salão das Três Estrelas (124..144 × 147..157; o Ênio anda pela fileira 150 e desce na coluna 137)
+  { x: 129, y: 147, tipo: 'estante-salvos' }, { x: 130, y: 147, tipo: 'estante-salvos' }, { x: 138, y: 147, tipo: 'estante-salvos' }, { x: 139, y: 147, tipo: 'estante-salvos' },
+  { x: 133, y: 154, tipo: 'mesa-copista-esgoto' }, { x: 134, y: 154, tipo: 'prensa-livros' },
+  { x: 128, y: 154, tipo: 'banco-esgoto' }, { x: 129, y: 154, tipo: 'banco-esgoto' },
+  { x: 126, y: 156, tipo: 'caixotes-estrela' }, { x: 127, y: 156, tipo: 'caixotes-estrela' },
+  { x: 143, y: 156, tipo: 'barril-agua-esgoto' }, { x: 142, y: 147, tipo: 'remos-esgoto' },
+  { x: 125, y: 147, tipo: 'estante-salvos' }, { x: 126, y: 147, tipo: 'estante-salvos' }, { x: 139, y: 154, tipo: 'mesa-copista-esgoto' },
+  { x: 143, y: 152, tipo: 'caixotes-estrela' }, { x: 143, y: 153, tipo: 'caixotes-estrela' }, { x: 124, y: 155, tipo: 'barril-agua-esgoto' },
+  { x: 130, y: 154, tipo: 'banco-esgoto' }, { x: 132, y: 156, tipo: 'braseiro-esgoto' },
+  // o Arquivo Afogado (163..177 × 107..114; a entrada é pelas colunas 169 e 170)
+  { x: 164, y: 113, tipo: 'estante-caida' }, { x: 165, y: 113, tipo: 'estante-caida' },
+  { x: 175, y: 108, tipo: 'tabuas-cera' }, { x: 176, y: 108, tipo: 'tabuas-cera' },
+  { x: 172, y: 114, tipo: 'urna-votos' }, { x: 177, y: 111, tipo: 'cadeira-senado' },
+  { x: 165, y: 109, tipo: 'tabuas-cera' }, { x: 167, y: 109, tipo: 'urna-votos' }, { x: 173, y: 111, tipo: 'tabuas-cera' }, { x: 175, y: 112, tipo: 'cadeira-senado' },
+  { x: 163, y: 108, tipo: 'tabuas-cera' }, { x: 167, y: 113, tipo: 'tabuas-cera' }, { x: 176, y: 113, tipo: 'estante-caida' }, { x: 177, y: 113, tipo: 'estante-caida' },
+  // a Sala do Eco (o círculo em volta de 131,178)
+  { x: 127, y: 174, tipo: 'coluna-eco' }, { x: 136, y: 174, tipo: 'coluna-eco' }, { x: 127, y: 182, tipo: 'coluna-eco' }, { x: 136, y: 182, tipo: 'coluna-eco' },
+  { x: 129, y: 183, tipo: 'anfora-eco' }, { x: 134, y: 183, tipo: 'anfora-eco' },
+  // o Corredor das Feras (240..252 × 150..156)
+  { x: 249, y: 156, tipo: 'carrinho-carne' }, { x: 243, y: 156, tipo: 'ossos-feras' }, { x: 241, y: 156, tipo: 'balde-feras' }, { x: 251, y: 152, tipo: 'ossos-feras' },
+  // o Ossuário (244..258 × 196..203)
+  { x: 245, y: 197, tipo: 'pilha-cranios' }, { x: 257, y: 197, tipo: 'pilha-cranios' }, { x: 257, y: 202, tipo: 'pilha-cranios' }, { x: 251, y: 202, tipo: 'altar-ossos' }, { x: 247, y: 203, tipo: 'pilha-cranios' }, { x: 255, y: 203, tipo: 'pilha-cranios' },
+  // as Raízes do Campo (82..97 × 95..105)
+  { x: 87, y: 96, tipo: 'saco-raiz' }, { x: 82, y: 97, tipo: 'caixote-raiz' }, { x: 92, y: 101, tipo: 'cogumelos-raiz' }, { x: 85, y: 104, tipo: 'cogumelos-raiz' },
+  { x: 84, y: 96, tipo: 'saco-raiz' }, { x: 93, y: 96, tipo: 'saco-raiz' }, { x: 83, y: 103, tipo: 'cogumelos-raiz' }, { x: 95, y: 97, tipo: 'caixote-raiz' },
+  // a Cisterna Velha (a calçada em volta da água)
+  { x: 263, y: 44, tipo: 'coluna-cisterna' }, { x: 277, y: 44, tipo: 'coluna-cisterna' }, { x: 277, y: 56, tipo: 'coluna-cisterna' }, { x: 274, y: 56, tipo: 'anfora-cisterna' },
+  // o Ninho do Jacaré
+  { x: 207, y: 81, tipo: 'ossada-jacare' }, { x: 206, y: 88, tipo: 'cascas-ovo' },
+];
+
 type Ponto = [number, number];
 
 export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: Passagem[]; coisas: CoisaRoma[]; pessoas: PessoaRoma[]; tira: string[] } {
@@ -141,6 +194,9 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
   // 9. O TÚNEL DO CONTRABANDO: da boca da Cloaca, por baixo do rio, até a Margem Velha
   caminho([[99, 146], [99, 150], [46, 150]], 2, BAIXO.TUNEL);
   pocas(46, 146, 101, 152, 5);
+
+  // as coisas grandes das salas
+  for (const m of MOVEIS_ESGOTO) baixo[m.y * W + m.x] = BAIXO.MOVEL;
 
   // ------------------------------------------------------------------ os bueiros novos (um em cada bairro)
   const passagens: Passagem[] = [];

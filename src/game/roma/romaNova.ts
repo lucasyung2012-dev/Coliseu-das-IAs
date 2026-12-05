@@ -117,6 +117,7 @@ export const BAIXO = {
   LODO: 11, // o lodo verde do ninho do jacaré (não dá para andar)
   PASSARELA: 12, // a tábua por cima da água
   MOSAICO: 13, // o mosaico velho da Sala do Eco
+  MOVEL: 14, // uma coisa grande numa sala do esgoto (mesa, estante, caixote): não passa
 } as const;
 /** As salas próprias. */
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
@@ -124,7 +125,7 @@ export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
   rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO]),
   telhado: new Set([CIMA.VAZIO]),
-  baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL, BAIXO.CISTERNA, BAIXO.GRADE, BAIXO.LODO]),
+  baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL, BAIXO.CISTERNA, BAIXO.GRADE, BAIXO.LODO, BAIXO.MOVEL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
 };
 
