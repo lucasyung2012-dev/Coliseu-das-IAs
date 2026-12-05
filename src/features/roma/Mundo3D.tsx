@@ -11,7 +11,7 @@ import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, FAROL, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
-import { ALTURA_DO_MORRO, alturaDoChao, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
+import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -154,10 +154,10 @@ function montarMorro(): THREE.Group {
   for (let k = 0; k < passos; k++) {
     const ya = ESCADARIA.cima + ((ENCOSTA.baixo - ESCADARIA.cima) * k) / passos;
     const yb = ESCADARIA.cima + ((ENCOSTA.baixo - ESCADARIA.cima) * (k + 1)) / passos;
-    const ta = alturaDoChao(ESCADARIA.x1 + 0.01, ya);
-    const tb = alturaDoChao(ESCADARIA.x1 + 0.01, yb);
-    const ba = alturaDoChao(ESCADARIA.x1, ya);
-    const bb = alturaDoChao(ESCADARIA.x1, yb);
+    const ta = alturaDoMorro(ESCADARIA.x1 + 0.01, ya);
+    const tb = alturaDoMorro(ESCADARIA.x1 + 0.01, yb);
+    const ba = alturaDoMorro(ESCADARIA.x1, ya);
+    const bb = alturaDoMorro(ESCADARIA.x1, yb);
     if (ta - ba < 0.05 && tb - bb < 0.05) continue;
     const lado = material(textura(pintarRocha(PX * 2, Math.max(4, (ta - ba) * PX))), 0.78);
     g.add(new THREE.Mesh(quad([ESCADARIA.x1, ba, ya], [ESCADARIA.x1, bb, yb], [ESCADARIA.x1, tb, yb], [ESCADARIA.x1, ta, ya]), lado));
@@ -165,6 +165,8 @@ function montarMorro(): THREE.Group {
   // a parede do fim do morro, a leste
   const fundo = material(textura(pintarRocha((ENCOSTA.baixo) * PX, H * PX)), 0.84);
   g.add(new THREE.Mesh(quad([MORRO.x1, 0, ENCOSTA.baixo], [MORRO.x1, 0, 0], [MORRO.x1, H, 0], [MORRO.x1, H, ENCOSTA.cima]), fundo));
+  // o morro fica em cima do relevo da cidade (a Baixada e o pé da escadaria já são mais altos que o rio)
+  g.position.y = BASE_DO_MORRO();
   return g;
 }
 
@@ -718,7 +720,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const alvo = new THREE.Vector3(fx, (foco ? alturaDoChao(fx, fz) : chaoAqui) + 0.9, fz);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
-    const alto = Math.min(1, alturaDoChao(s.x, s.y) / ALTURA_DO_MORRO);
+    const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
     const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10) * (1 - m.perto * 0.35);
     cam.position.set(m.alvo.x + Math.sin(m.giro) * Math.cos(m.elev) * dist, m.alvo.y + Math.sin(m.elev) * dist, m.alvo.z + Math.cos(m.giro) * Math.cos(m.elev) * dist);
     cam.lookAt(m.alvo);

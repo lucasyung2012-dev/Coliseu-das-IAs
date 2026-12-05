@@ -6,6 +6,8 @@
  */
 
 import { BLOCOS } from '@/game/roma/blocos';
+import { costa, noRio } from '@/game/roma/geografia';
+import { ALTURA, LARGURA } from '@/game/roma/romaNova';
 
 const suave = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -30,10 +32,115 @@ export const ENCOSTA = { baixo: 44 + OY, cima: 38.5 + OY };
 
 const entre = (v: number) => Math.max(0, Math.min(1, v));
 
-export function alturaDoChao(x: number, y: number): number {
+/** Só o morro do Observatório (de 0 lá embaixo até ALTURA_DO_MORRO no platô), sem o relevo da cidade. */
+export function alturaDoMorro(x: number, y: number): number {
   if (y > ENCOSTA.baixo || x < ESCADARIA.x0 || x > MORRO.x1) return 0;
   if (x <= ESCADARIA.x1) return ALTURA_DO_MORRO * entre((ESCADARIA.baixo - y) / (ESCADARIA.baixo - ESCADARIA.cima));
   return ALTURA_DO_MORRO * entre((ENCOSTA.baixo - y) / (ENCOSTA.baixo - ENCOSTA.cima));
+}
+
+/**
+ * O RELEVO DA CIDADE INTEIRA (05/12/2026, o Lucas: "meu objetivo é chegar no relevo pra poder aplicar no
+ * mapa inteiro"). Cada bairro fica na sua altura: o rio, a ilha, o Trastevere, a Margem Velha e Óstia lá
+ * embaixo, na altura da água; o Campo de Marte um pouco acima; o Fórum, o Coliseu e a Via Ápia no meio;
+ * a Baixada mais alta, subindo para o morro do Observatório; e o Palatino, o monte dos palácios, bem lá em
+ * cima, com o Circo Máximo no vale embaixo dele. Entre um bairro e o outro o chão vai subindo devagar
+ * (rampas compridas pelas ruas que ligam os bairros), nunca um degrau de repente. A caminhada continua a
+ * mesma (o mapa do jogo é plano): é o que se vê, e o gladiador sobe e desce junto.
+ */
+export const NIVEL_DOS_BAIRROS: Record<string, number> = {
+  observatorio: 1.3,
+  baixada: 1.3,
+  campo: 0.35,
+  forum: 0.8,
+  leste: 0.9,
+  palatino: 1.8,
+  circo: 0.5,
+  trastevere: 0,
+  ilha: 0,
+  porto: 0,
+};
+/** A linha (no mapa de antes) que separa o Palatino (em cima) do Circo (embaixo), dentro do bloco do sul. */
+const FIM_DO_PALATINO = 110;
+
+let campo: Float32Array | null = null;
+function montarRelevo(): Float32Array {
+  const W = LARGURA;
+  const H = ALTURA;
+  const alvo = new Float32Array(W * H).fill(NaN);
+  for (const b of BLOCOS)
+    for (const [x0, y0, x1, y1] of b.partes)
+      for (let y = y0; y <= y1; y++)
+        for (let x = x0; x <= x1; x++) {
+          const nivel = b.id === 'sul' ? (y <= FIM_DO_PALATINO ? NIVEL_DOS_BAIRROS.palatino! : NIVEL_DOS_BAIRROS.circo!) : NIVEL_DOS_BAIRROS[b.id]!;
+          alvo[(y + b.d[1]) * W + x + b.d[0]] = nivel;
+        }
+  // o rio, a Margem Velha, Óstia e a praia: na altura da água
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (noRio(x, y) || y >= costa(x) - 12) alvo[k] = 0;
+      else if (Number.isNaN(alvo[k]!) && x < 50) alvo[k] = 0;
+    }
+  // o resto (o campo entre os bairros): a altura do bairro mais perto
+  const fila: number[] = [];
+  for (let k = 0; k < alvo.length; k++) if (!Number.isNaN(alvo[k]!)) fila.push(k);
+  for (let i = 0; i < fila.length; i++) {
+    const k = fila[i]!;
+    const x = k % W;
+    const y = (k / W) | 0;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx;
+      if (!Number.isNaN(alvo[j]!)) continue;
+      alvo[j] = alvo[k]!;
+      fila.push(j);
+    }
+  }
+  // as rampas: alisa duas vezes (de um bairro para o outro, o chão sobe ao longo de uns 16 quadradinhos)
+  let a = alvo;
+  const R = 4;
+  for (let passo = 0; passo < 2; passo++) {
+    const b = new Float32Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let soma = 0;
+        for (let d = -R; d <= R; d++) soma += a[y * W + Math.max(0, Math.min(W - 1, x + d))]!;
+        b[y * W + x] = soma / (2 * R + 1);
+      }
+    const c = new Float32Array(W * H);
+    for (let y = 0; y < H; y++)
+      for (let x = 0; x < W; x++) {
+        let soma = 0;
+        for (let d = -R; d <= R; d++) soma += b[Math.max(0, Math.min(H - 1, y + d)) * W + x]!;
+        c[y * W + x] = soma / (2 * R + 1);
+      }
+    a = c;
+  }
+  return a;
+}
+
+/** A altura da cidade (sem o morro) num ponto qualquer, suave entre os quadradinhos. */
+export function alturaDaCidade(x: number, y: number): number {
+  campo ??= montarRelevo();
+  const W = LARGURA;
+  const fx = Math.max(0, Math.min(W - 1.001, x - 0.5));
+  const fy = Math.max(0, Math.min(ALTURA - 1.001, y - 0.5));
+  const x0 = Math.floor(fx);
+  const y0 = Math.floor(fy);
+  const tx = fx - x0;
+  const ty = fy - y0;
+  const v = (xx: number, yy: number) => campo![yy * W + xx]!;
+  return (v(x0, y0) * (1 - tx) + v(x0 + 1, y0) * tx) * (1 - ty) + (v(x0, y0 + 1) * (1 - tx) + v(x0 + 1, y0 + 1) * tx) * ty;
+}
+
+/** A altura do pé do morro (o morro em 3D é montado a partir dela). */
+export const BASE_DO_MORRO = () => alturaDaCidade((ESCADARIA.x0 + MORRO.x1) / 2, ENCOSTA.baixo);
+
+export function alturaDoChao(x: number, y: number): number {
+  return alturaDaCidade(x, y) + alturaDoMorro(x, y);
 }
 
 /**

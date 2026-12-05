@@ -38,6 +38,11 @@ export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] 
   { nome: 'ILHA DO TIBRE', ...em(22, 92) },
   { nome: 'VIA ÁPIA', ...em(174, 128) },
   { nome: 'ESGOTOS', ...em(100, 62), andar: 'baixo' },
+  { nome: 'MARGEM VELHA', x: 18, y: 132 },
+  { nome: 'ÓSTIA', x: 22, y: 191 },
+  { nome: 'PESQUEIRO', x: 38, y: 36 },
+  { nome: 'CLOACA MÁXIMA', x: 153, y: 118, andar: 'baixo' },
+  { nome: 'SALÃO DAS ESTRELAS', x: 134, y: 152, andar: 'baixo' },
 ];
 
 /** Um canvas pintado uma vez. */
