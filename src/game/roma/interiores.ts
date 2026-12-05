@@ -5,7 +5,7 @@ import { DENTRO_AQUEDUTO, OLHAR_AQUEDUTO, PISOS_AQUEDUTO } from './aqueduto';
 import { DENTRO_OBSERVATORIO, OLHAR_OBSERVATORIO, PISOS_OBSERVATORIO } from './observatorio';
 import { DENTRO_CAMPO, OLHAR_CAMPO, PISOS_CAMPO } from './campoMarte';
 import { DENTRO_APIA, OLHAR_APIA, PISOS_APIA } from './viaApia';
-import { DENTRO_CIRCO, OLHAR_CIRCO, PISOS_CIRCO } from './circo';
+import { DENTRO_TERMAS, OLHAR_TERMAS, PISOS_TERMAS } from './termas';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
 import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
 
@@ -77,7 +77,7 @@ export const PISOS: Record<string, Piso> = {
   'forja-ludus': { tipo: 'terra', cor: '#2a2420', cor2: '#c8501a' },
   trofeus: { tipo: 'marmore', cor: '#e8dcc0', cor2: '#c8a040' },
   ...PISOS_PALATINO,
-  ...PISOS_CIRCO,
+  ...PISOS_TERMAS,
   ...PISOS_APIA,
   ...PISOS_CAMPO,
   ...PISOS_OBSERVATORIO,
@@ -125,7 +125,7 @@ const DENTRO: Record<string, Lugar[]> = {
   'sala-brutus': [[0, 0, 'cama-grande'], [1, 0, 'cama-grande'], [7, 0, 'bau-brutus'], [8, 0, 'estatua-polux'], [2, 2, 'mesa-mapa'], [7, 2, 'pesos-pedra']],
   trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
   ...DENTRO_PALATINO,
-  ...DENTRO_CIRCO,
+  ...DENTRO_TERMAS,
   ...DENTRO_APIA,
   ...DENTRO_CAMPO,
   ...DENTRO_OBSERVATORIO,
@@ -171,7 +171,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   'sala-brutus': [8, 0, 'A estátua do Pólux, o melhor amigo do Brutus. Alguém deixou uma flor na mão dela. Todo dia uma flor nova.'],
   trofeus: [7, 0, 'O estandarte do Ludus, rasgado e costurado de volta. Embaixo, noventa e nove riscos numa tábua. E um espaço.'],
   ...OLHAR_PALATINO,
-  ...OLHAR_CIRCO,
+  ...OLHAR_TERMAS,
   ...OLHAR_APIA,
   ...OLHAR_CAMPO,
   ...OLHAR_OBSERVATORIO,

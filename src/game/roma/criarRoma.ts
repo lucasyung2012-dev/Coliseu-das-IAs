@@ -6,7 +6,7 @@ import { AQUEDUTO, COISAS_AQUEDUTO, ENFEITES_AQUEDUTO, PESSOAS_AQUEDUTO, enfeite
 import { COISAS_OBSERVATORIO, ENFEITES_OBSERVATORIO, OBSERVATORIO, PESSOAS_OBSERVATORIO, enfeiteDoObservatorio, montarObservatorio } from './observatorio';
 import { CAMPO_MARTE, COISAS_CAMPO, ENFEITES_CAMPO, PESSOAS_CAMPO, enfeiteDoCampo, montarCampoMarte } from './campoMarte';
 import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enfeiteDaApia, montarViaApia, salaDasCatacumbas } from './viaApia';
-import { CIRCO, COISAS_CIRCO, ENFEITES_CIRCO, PESSOAS_CIRCO, enfeiteDoCirco, montarCirco } from './circo';
+import { TERMAS, COISAS_TERMAS, ENFEITES_TERMAS, PESSOAS_TERMAS, montarTermas } from './termas';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
 import { montarEscondidos } from './escondidos';
@@ -160,7 +160,7 @@ function tudoAlcanca(rua: Uint8Array | number[], W: number, p: Predio): boolean 
   return true;
 }
 
-const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU, ...PALATINO, ...CIRCO, ...VIA_APIA, ...CAMPO_MARTE, ...OBSERVATORIO, ...AQUEDUTO, ...TIBRE].map(abrir);
+const TODOS: Predio[] = [...PREDIOS, ...SUBURA, ...COLISEU, ...PALATINO, ...TERMAS, ...VIA_APIA, ...CAMPO_MARTE, ...OBSERVATORIO, ...AQUEDUTO, ...TIBRE].map(abrir);
 
 // ------------------------------------------------------------------ as salas
 function salaDoSenado(): SalaRoma {
@@ -220,7 +220,7 @@ export function criarRomaAntiga(): Roma {
   montarSubura(R);
   montarColiseu(R);
   montarPalatino(R);
-  montarCirco(R);
+  montarTermas(R);
   montarViaApia(R);
   montarCampoMarte(R);
   montarObservatorio(R);
@@ -365,7 +365,7 @@ export function criarRomaAntiga(): Roma {
     ...enfeitesDaSubura,
     ...enfeitesDoColiseu,
     ...ENFEITES_PALATINO,
-    ...ENFEITES_CIRCO,
+    ...ENFEITES_TERMAS,
     ...ENFEITES_APIA,
     ...ENFEITES_CAMPO,
     ...ENFEITES_OBSERVATORIO,
@@ -399,8 +399,6 @@ export function criarRomaAntiga(): Roma {
     if (e.tipo === 'loureiro') um(e.x, e.y, RUA.ARVORE);
     if (e.tipo === 'tripe' || e.tipo === 'relogio-sol') um(e.x, e.y, RUA.COLUNA);
     if (e.tipo === 'pergola') { um(e.x, e.y, RUA.COLUNA); um(e.x + 4, e.y, RUA.COLUNA); }
-    // o Circo
-    enfeiteDoCirco(e, R);
     enfeiteDaApia(e, R);
     enfeiteDoCampo(e, R);
     enfeiteDoObservatorio(e, R);
@@ -575,7 +573,7 @@ export function criarRomaAntiga(): Roma {
     ...pessoasDaSubura,
     ...pessoasDoColiseu,
     ...PESSOAS_PALATINO,
-    ...PESSOAS_CIRCO,
+    ...PESSOAS_TERMAS,
     ...PESSOAS_APIA,
     ...PESSOAS_CAMPO,
     ...PESSOAS_OBSERVATORIO,
@@ -594,7 +592,7 @@ export function criarRomaAntiga(): Roma {
     ...coisasDaSubura,
     ...coisasDoColiseu,
     ...COISAS_PALATINO,
-    ...COISAS_CIRCO,
+    ...COISAS_TERMAS,
     ...COISAS_APIA,
     ...COISAS_CAMPO,
     ...COISAS_OBSERVATORIO,
@@ -639,7 +637,7 @@ export function criarRomaAntiga(): Roma {
       { id: 'banco-clivo', x: 121, y: 90 },
       { id: 'banco-estadio', x: 114, y: 117 },
       { id: 'beira-da-fonte-estadio', x: 110, y: 122 },
-      { id: 'banco-arquibancada', x: 90, y: 136 },
+      { id: 'banco-termas', x: 113, y: 135 },
       { id: 'banco-apia', x: 194, y: 136 },
       { id: 'banco-campo', x: 47, y: 48 },
       { id: 'banco-estrelas-1', x: 86, y: 30 },

@@ -550,10 +550,35 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
   'quadro-vinhos': (c, X, Y) => { r(c, X + 1, Y + 1, 14, 11, '#2a2a24'); for (let k = 0; k < 4; k++) { r(c, X + 3, Y + 3 + k * 2, 6, 1, '#e8e4d8'); r(c, X + 11, Y + 3 + k * 2, 2, 1, '#e8bc40'); } },
   'barril-pequeno-tras': (c, X, Y) => { r(c, X + 3, Y + 5, 10, 10, '#8a5a30'); r(c, X + 3, Y + 7, 10, 1, '#4a4a50'); r(c, X + 3, Y + 12, 10, 1, '#4a4a50'); r(c, X + 7, Y + 9, 2, 2, '#4a2a14'); },
   'gato-taberna': (c, X, Y) => { r(c, X + 2, Y + 10, 12, 4, '#7a5a3a'); r(c, X + 3, Y + 8, 9, 4, '#c8883a'); r(c, X + 11, Y + 6, 4, 4, '#c8883a'); r(c, X + 11, Y + 5, 1, 1, '#c8883a'); r(c, X + 14, Y + 5, 1, 1, '#c8883a'); r(c, X + 1, Y + 10, 3, 1, '#c8883a'); r(c, X + 12, Y + 8, 1, 1, '#2a1a0e'); },
+  // ---- as Termas: o vestiário
+  'nichos-roupa': (c, X, Y) => { r(c, X + 1, Y - 2, 14, 16, '#d8d0c0'); for (let k = 0; k < 4; k++) { r(c, X + 2 + (k % 2) * 7, Y + (k >> 1) * 7, 5, 5, '#5a4a3a'); r(c, X + 2 + (k % 2) * 7, Y + 3 + (k >> 1) * 7, 5, 2, ['#f0ece0', '#a43a3a', '#4a7a9a', '#c8a040'][k] as string); } },
+  'banco-vestiario': (c, X, Y) => { r(c, X + 1, Y + 7, 14, 4, '#e8e2d4'); r(c, X + 2, Y + 11, 2, 4, '#b8b0a0'); r(c, X + 12, Y + 11, 2, 4, '#b8b0a0'); r(c, X + 5, Y + 5, 6, 2, '#f0ece0'); },
+  'cesto-esquecidos': (c, X, Y) => { r(c, X + 3, Y + 7, 10, 8, '#a8844a'); r(c, X + 3, Y + 7, 10, 1, '#6a4a2a'); r(c, X + 4, Y + 4, 5, 4, '#f4f0e8'); r(c, X + 9, Y + 5, 3, 3, '#8a5a34'); r(c, X + 6, Y + 3, 3, 2, '#e8dcc0'); },
+  'ganchos-toalha': (c, X, Y) => { r(c, X + 1, Y + 2, 14, 1, '#5a4a3a'); for (let k = 0; k < 3; k++) { r(c, X + 2 + k * 5, Y + 3, 1, 2, '#3a2a1a'); r(c, X + 1 + k * 5, Y + 5, 4, 8, k === 1 ? '#d8e4ec' : '#f0ece0'); } },
+  'sandalias-fila': (c, X, Y) => { for (let k = 0; k < 3; k++) { r(c, X + 1 + k * 5, Y + 9, 4, 6, '#8a5a34'); r(c, X + 2 + k * 5, Y + 10, 2, 1, '#5a3a1e'); } },
+  'espelho-vestiario': (c, X, Y) => { r(c, X + 7, Y + 9, 2, 6, '#6a4a2a'); r(c, X + 3, Y + 1, 10, 9, '#8a6a2a'); r(c, X + 4, Y + 2, 8, 7, '#d8b860'); r(c, X + 5, Y + 3, 2, 3, '#f4e4a0'); },
+  // ---- os óleos da Flávia
+  'prateleira-vidrinhos': (c, X, Y) => { r(c, X + 1, Y - 2, 14, 16, '#6a4a2a'); for (let k = 0; k < 3; k++) { r(c, X + 1, Y + 3 + k * 5, 14, 1, '#4a2a14'); for (let j = 0; j < 4; j++) r(c, X + 2 + j * 3, Y + k * 5, 2, 3, ['#c84a6a', '#e0b040', '#5a8ac8', '#8ac86a', '#b86ac8'][(j + k) % 5] as string); } },
+  'jarras-flavia': (c, X, Y) => { for (let k = 0; k < 2; k++) { r(c, X + 2 + k * 7, Y + 5, 5, 10, '#c87a4a'); r(c, X + 3 + k * 7, Y + 3, 3, 2, '#a85a2a'); r(c, X + 3 + k * 7, Y + 8, 3, 2, k ? '#e0b040' : '#9a5a7a'); } },
+  'alambique-flavia': (c, X, Y) => { r(c, X + 2, Y + 8, 7, 7, '#b8743a'); r(c, X + 4, Y + 4, 3, 4, '#c8843a'); r(c, X + 6, Y + 4, 7, 1, '#c8843a'); r(c, X + 12, Y + 4, 1, 7, '#c8843a'); r(c, X + 11, Y + 11, 3, 4, '#a8d8e8'); r(c, X + 3, Y + 15, 5, 1, '#e05a1a'); },
+  'ramos-secando': (c, X, Y) => { r(c, X + 1, Y + 2, 14, 1, '#5a4a3a'); for (let k = 0; k < 4; k++) { r(c, X + 2 + k * 4, Y + 3, 1, 6, '#4a7a3a'); r(c, X + 1 + k * 4, Y + 8, 3, 3, k % 2 ? '#c83a4a' : '#b86ac8'); } },
+  'frascos-cores': (c, X, Y) => { r(c, X + 1, Y + 12, 14, 3, '#6a4a2a'); for (let k = 0; k < 5; k++) r(c, X + 2 + k * 3, Y + 7 - (k % 2) * 2, 2, 5 + (k % 2) * 2, ['#c84a6a', '#e0b040', '#5a8ac8', '#8ac86a', '#b86ac8'][k] as string); },
+  'pote-mirra': (c, X, Y) => { r(c, X + 4, Y + 6, 8, 9, '#e8dcc0'); r(c, X + 5, Y + 4, 6, 2, '#c8b890'); r(c, X + 6, Y + 1, 1, 3, 'rgba(240,240,250,0.6)'); r(c, X + 9, Y + 0, 1, 3, 'rgba(240,240,250,0.5)'); },
+  // ---- a massagem do Tício
+  'maca-ticio': (c, X, Y) => { r(c, X + 1, Y + 6, 14, 5, '#8a6440'); r(c, X + 1, Y + 5, 14, 2, '#f0ece0'); r(c, X + 2, Y + 11, 2, 4, '#5a3a1e'); r(c, X + 12, Y + 11, 2, 4, '#5a3a1e'); },
+  'braseiro-pedras': (c, X, Y) => { r(c, X + 3, Y + 9, 10, 6, '#5a5a5e'); r(c, X + 4, Y + 7, 8, 3, '#e05a1a'); for (let k = 0; k < 3; k++) r(c, X + 4 + k * 3, Y + 6, 2, 2, '#3a3a3e'); },
+  'pedras-quentes': (c, X, Y) => { r(c, X + 2, Y + 4, 12, 9, '#c8b890'); for (let k = 0; k < 4; k++) r(c, X + 3 + (k % 2) * 5, Y + 5 + (k >> 1) * 4, 4, 3, '#3a3a3e'); },
+  'toalhas-mornas': (c, X, Y) => { for (let k = 0; k < 3; k++) r(c, X + 3, Y + 12 - k * 3, 10, 3, k % 2 ? '#d8e4ec' : '#f0ece0'); r(c, X + 6, Y + 1, 1, 3, 'rgba(240,240,250,0.6)'); },
+  // ---- a taberna do vapor
+  'anforas-vapor': (c, X, Y) => { for (let k = 0; k < 2; k++) { r(c, X + 2 + k * 7, Y + 2, 5, 12, '#b8643a'); r(c, X + 3 + k * 7, Y, 3, 2, '#985030'); r(c, X + 3 + k * 7, Y + 14, 3, 2, '#985030'); } },
+  'balcao-vapor': (c, X, Y) => { r(c, X, Y + 5, 16, 10, '#7a5a3a'); r(c, X, Y + 4, 16, 2, '#e8e2d4'); r(c, X + 3, Y + 1, 4, 4, '#c87a4a'); r(c, X + 10, Y + 2, 3, 3, '#5a5a62'); },
+  'mesa-dados-vapor': (c, X, Y) => { r(c, X + 1, Y + 5, 14, 6, '#8a6440'); r(c, X + 2, Y + 11, 2, 4, '#5a3a1e'); r(c, X + 12, Y + 11, 2, 4, '#5a3a1e'); r(c, X + 4, Y + 6, 3, 3, '#f0ece0'); r(c, X + 9, Y + 7, 3, 3, '#f0ece0'); r(c, X + 5, Y + 7, 1, 1, '#1a1410'); r(c, X + 10, Y + 8, 1, 1, '#1a1410'); },
+  'lousa-vapor': (c, X, Y) => { r(c, X + 2, Y + 1, 12, 10, '#2a2a24'); for (let k = 0; k < 3; k++) r(c, X + 4, Y + 3 + k * 3, 8 - k * 2, 1, '#e8e4d8'); },
+  'barrilete-vapor': (c, X, Y) => { r(c, X + 3, Y + 6, 10, 9, '#7a4a2a'); r(c, X + 3, Y + 8, 10, 1, '#3a3a3a'); r(c, X + 3, Y + 12, 10, 1, '#3a3a3a'); r(c, X + 7, Y + 10, 2, 2, '#c8a040'); },
 };
 
 /** Os da fileira de trás descem um pouco (a faixa da parede cobre o que sobe acima do quadrado). */
-const DESCE: Partial<Record<TipoMovel, number>> = {'cano-chumbo': 8, 'louros-pendurados': 8, 'varal-peixe-seco': 6, 'sino-leilao': 6, 'bandeira-verde': 8, 'partituras-parede': 6, 'engrenagem-moinho': 4, 'mosaico-golfinho': 6, 'estante-copias': 4, 'varal-dentro': 6, 'tribuna-juiz': 8, 'arquivo-processos': 6, 'disco-sol': 4, 'nivel-agua': 2};
+const DESCE: Partial<Record<TipoMovel, number>> = {'cano-chumbo': 8, 'louros-pendurados': 8, 'varal-peixe-seco': 6, 'sino-leilao': 6, 'bandeira-verde': 8, 'partituras-parede': 6, 'engrenagem-moinho': 4, 'mosaico-golfinho': 6, 'ganchos-toalha': 6, 'ramos-secando': 6, 'lousa-vapor': 6, 'estante-copias': 4, 'varal-dentro': 6, 'tribuna-juiz': 8, 'arquivo-processos': 6, 'disco-sol': 4, 'nivel-agua': 2};
 for (const [tipo, d] of Object.entries(DESCE) as [TipoMovel, number][]) {
   const f = MOVEIS_DETALHE[tipo];
   if (f) MOVEIS_DETALHE[tipo] = (c, X, Y) => f(c, X, Y + d);

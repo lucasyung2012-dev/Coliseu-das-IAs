@@ -19,6 +19,7 @@ function corDaCidade(t: number): string {
   switch (t) {
     case RUA.GRAMA: case RUA.SEBE: case RUA.ARVORE: return '#6f9a4a';
     case RUA.RIO: return '#5b7b84';
+    case RUA.PISCINA: return '#4a9ab8';
     case RUA.MARMORE: case RUA.COLUNA: return '#e8e2d4';
     case RUA.TERRA: case RUA.AREIA: return '#b09068';
     case RUA.FONTE: return '#6aa0c0';

@@ -34,7 +34,7 @@ export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] 
   { nome: 'OBSERVATÓRIO', ...em(104, 18) },
   { nome: 'AQUEDUTO', ...em(178, 14) },
   { nome: 'PALATINO', ...em(110, 98) },
-  { nome: 'CIRCO MÁXIMO', ...em(104, 124) },
+  { nome: 'TERMAS', ...em(104, 124) },
   { nome: 'ILHA DO TIBRE', ...em(22, 92) },
   { nome: 'VIA ÁPIA', ...em(174, 128) },
   { nome: 'ESGOTOS', ...em(100, 62), andar: 'baixo' },

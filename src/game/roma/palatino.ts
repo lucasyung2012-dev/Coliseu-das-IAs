@@ -249,7 +249,7 @@ export const PESSOAS_PALATINO: PessoaRoma[] = [
     rota: [[117, 114], [125, 114]],
     falas: [
       { quem: 'povo', texto: 'Eu fui senador quarenta anos. Hoje eu vou às termas e falo sozinho na água quente. É mais ou menos a mesma coisa.' },
-      { quem: 'povo', texto: 'Lá do fim do jardim dá para ver o Circo Máximo. Ainda tem corrida de biga? Ninguém me conta mais nada.' },
+      { quem: 'povo', texto: 'Lá do fim do jardim dá para ver o vapor das Termas. Dizem que lá embaixo se sabe tudo antes da gente aqui em cima.' },
     ],
   },
 ];
@@ -261,7 +261,7 @@ export const COISAS_PALATINO: CoisaRoma[] = [
   { id: 'mosaico-sois', andar: 'rua', x: 84, y: 104, falas: [{ quem: 'narrador', texto: 'O mosaico de sóis na frente do templo. Contando direitinho, são cem sóis. Um deles está de olhos fechados.' }] },
   { id: 'relogio-sol', andar: 'rua', x: 98, y: 121, falas: [{ quem: 'narrador', texto: 'O relógio de sol do jardim. A sombra do ponteiro marca a hora. Gravado na pedra: "eu só conto as horas de luz".' }] },
   { id: 'pergola', andar: 'rua', x: 74, y: 119, falas: [{ quem: 'narrador', texto: 'A pérgola, com a parreira por cima. As uvas estão verdes. Uma criança já tentou comer e deixou a marca dos dentes.' }] },
-  { id: 'vista-circo', andar: 'rua', x: 112, y: 123, falas: [{ quem: 'narrador', texto: 'Lá embaixo, o Circo Máximo: a pista comprida das corridas de biga, vazia. Daqui de cima, parece um risco de giz na cidade.' }] },
+  { id: 'vista-circo', andar: 'rua', x: 112, y: 123, falas: [{ quem: 'narrador', texto: 'Lá embaixo, as Termas: as piscinas brilhando e o vapor subindo do caldário. Daqui de cima, dá até para ouvir o falatório.' }] },
   { id: 'chave-pendurada', andar: 'rua', x: 122, y: 92, falas: [{ quem: 'narrador', texto: 'Lá no alto do muro das termas, uma chave de bronze pendurada num prego: a do portão do jardim de baixo. Alta demais para alcançar com a mão.' }] },
   { id: 'cabeca-oraculo', andar: 'sala:oraculo', x: 8, y: 3, falas: [{ quem: 'narrador', texto: 'O painel do Sol, feito de pedrinhas douradas. Quando a luz das lâmpadas bate nele, a sala inteira fica da cor do meio-dia.' }] },
   { id: 'fenda-oraculo', andar: 'sala:oraculo', x: 9, y: 6, falas: [{ quem: 'narrador', texto: 'O tripé solta uma fumaça morna. Encostando o ouvido, dá para ouvir uma música bem longe, como se viesse do fundo da cidade.' }] },

@@ -27,7 +27,7 @@ const CENAS_ANTES: CenaCidade[] = [
   { id: 'observatorio', nome: 'O MONTE DO OBSERVATÓRIO', perto: [104, 18], raio: 9, foco: [104, 14], falas: [{ quem: 'narrador', texto: 'Lá de cima, o Helios diz que dá para ler o céu como um livro.' }] },
   { id: 'aqueduto', nome: 'O AQUEDUTO', perto: [178, 14], raio: 9, foco: [184, 9], falas: [{ quem: 'narrador', texto: 'A água de Roma corre lá no alto, em cima dos arcos, sem parar nunca.' }] },
   { id: 'palatino', nome: 'O PALATINO', perto: [110, 98], raio: 9, foco: [110, 94], falas: [{ quem: 'narrador', texto: 'Os palácios dos ricos. Até as estátuas parecem olhar de cima.' }] },
-  { id: 'circo', nome: 'O CIRCO MÁXIMO', perto: [104, 124], raio: 10, foco: [104, 126], falas: [{ quem: 'narrador', texto: 'A pista das bigas. Quando tem corrida, a cidade inteira para.' }] },
+  { id: 'termas', nome: 'AS TERMAS', perto: [104, 124], raio: 10, foco: [106, 131], falas: [{ quem: 'narrador', texto: 'As Termas. Vapor, água morna e gente falando baixo. Aqui, ninguém guarda segredo por muito tempo.' }] },
   { id: 'tibre', nome: 'A ILHA DO TIBRE', perto: [22, 92], raio: 10, foco: [22, 96], falas: [{ quem: 'narrador', texto: 'O rio corta Roma pelo oeste, e a ilha parece um barco de pedra parado no meio dele.' }] },
   { id: 'via-apia', nome: 'A VIA ÁPIA', perto: [174, 128], raio: 9, foco: [176, 130], falas: [{ quem: 'narrador', texto: 'A estrada que sai de Roma para o sul, com os túmulos na beira e as catacumbas embaixo.' }] },
 ];

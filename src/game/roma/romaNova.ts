@@ -108,6 +108,8 @@ export const RUA = {
   PRAIA: 52, // a areia da praia de Óstia, com conchas e as marcas da onda
   OSTIA: 53, // as ruas de Óstia: mosaico preto e branco (golfinhos, âncoras, ondas)
   MOLHE: 54, // o cais e o molhe do mar: blocos grandes de pedra escura, molhados, com alga e cracas
+  // as Termas (05/12/2026, no lugar do Circo)
+  PISCINA: 55, // a água das piscinas das Termas: azul clara, com o mosaico do fundo aparecendo (não se anda)
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2, CANAL: 3 } as const;
@@ -133,7 +135,7 @@ export const BAIXO = {
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
-  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO]),
+  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO, RUA.PISCINA]),
   telhado: new Set([CIMA.VAZIO]),
   baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL, BAIXO.CISTERNA, BAIXO.GRADE, BAIXO.LODO, BAIXO.MOVEL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
@@ -207,10 +209,10 @@ export type JeitoPredio =
   | 'ex-votos' // os ex-votos de barro (pés, mãos, olhos) que o povo oferece
   | 'termas-palatino' // as termas do palácio
   // o Circo Máximo (Lote 6)
-  | 'cocheira-verdes' // a cocheira da facção dos Verdes
-  | 'oficina-bigas' // a oficina onde se fazem e consertam as bigas
-  | 'taberna-azuis' // a taberna dos torcedores Azuis
-  | 'casa-auriga' // a casa do auriga (o condutor de biga)
+  | 'vestiario-termas' // o vestiário das Termas
+  | 'oleos-flavia' // a loja de óleos e perfumes das Termas
+  | 'massagem-ticio' // a casa de massagem das Termas
+  | 'taberna-vapor' // a taberna das Termas
   // a Via Ápia (Lote 7)
   | 'columbario' // o columbário: o pombal de urnas dos libertos
   | 'tumba-padeiro' // o túmulo do padeiro, com os buracos de forno na parede
@@ -354,6 +356,7 @@ export interface Enfeite {
     | 'rede-secando' // a rede de pesca secando num cavalete
     | 'anforas-cais' // ânforas empilhadas no cais
     | 'barco-rio' // um barco no rio
+    | 'vapor' // o vapor subindo da piscina quente das Termas
     | 'poco'; // o poço do Trastevere
   x: number;
   y: number;
@@ -441,6 +444,8 @@ export type TipoMovel =
   | 'pomba-pedestal' | 'oferendas-concordia' | 'banco-marmore' | 'vaso-oliveira' | 'tribuna-juiz' | 'arquivo-processos' | 'banco-espera-basilica' | 'tabuas-leis' | 'cano-chumbo' | 'balde-agua' | 'medidor-agua' | 'ferramentas-aguadeiro' | 'louros-pendurados' | 'disco-sol' | 'banco-templo' | 'cesto-louro' | 'varal-peixe-seco' | 'cama-pescador' | 'lampiao-pescador' | 'rolos-pergaminho' | 'tina-cal' | 'facas-raspar' | 'sino-leilao' | 'cocho-boi' | 'placa-precos' | 'nivel-agua' | 'bacia-amostras' | 'telescopio-pequeno' | 'bau-lumen' | 'mesa-chas' | 'bandeira-verde' | 'escova-cavalo' | 'trofeu-verde' | 'pilha-mapas' | 'banco-desenhista' | 'tinteiro-azul' | 'partituras-parede' | 'bancos-alunos' | 'cimbalos' | 'engrenagem-moinho' | 'pedra-afiar-mo' | 'cesto-trigo' | 'jarros-perfume' | 'toalhas-termas' | 'mosaico-golfinho' | 'estante-copias' | 'lamparina-copista' | 'varal-dentro' | 'bercinho' | 'pilha-canos' | 'ferramentas-encanador' | 'cristais-brutos' | 'lupa-pe' | 'lamparina-pendurada' | 'cesto-pavios' | 'molde-lamparina'
   | 'mapa-rotas-pombo' | 'cesto-penas' | 'jarros-agua-flor' | 'cesto-petalas' | 'retrato-livia' | 'bau-livia' | 'ceu-augure' | 'banco-augure' | 'pendulo-sibila' | 'engrenagens-caixa' | 'escada-pintor' | 'baldes-cal' | 'esbocos-chao' | 'panelas-penduradas' | 'cesto-legumes' | 'escudo-guarda' | 'balde-agua-guarda' | 'sementes-saquinhos' | 'carrinho-terra' | 'velas-penduradas' | 'tacho-cera' | 'pes-barro-parede' | 'forno-pequeno-barro' | 'espelho-termas' | 'unguentos-termas' | 'sandalias-banho' | 'capacete-auriga' | 'botas-auriga' | 'pao-pedra' | 'lamparina-tumba' | 'lanterna-fossor' | 'picareta-fossor' | 'alvo-palha' | 'penas-flecha' | 'jarros-fuligem' | 'penas-escrever' | 'redes-votivas' | 'lampada-portuno' | 'boia-cortica' | 'lanterna-barco' | 'frascos-remedio' | 'bacia-curas'
   | 'rosas-secando' | 'pilao-perfume' | 'moedas-cunho' | 'carvao-bronze' | 'sabao-cinza' | 'varal-lencois' | 'sandalias-parede' | 'banco-couro' | 'ferraduras-parede' | 'carvao-ferraria' | 'paes-prateleira' | 'lenha-padaria' | 'lampadas-barro' | 'jarra-agua-oleiro' | 'tesouras-parede' | 'toalhas-barbeiro' | 'rolos-fio' | 'caixa-ferramentas-fio' | 'panos-remendo' | 'balde-goteira' | 'raizes-penduradas' | 'cesto-cogumelos' | 'serrotes-parede' | 'cola-quente' | 'quadrinhos-coliseu' | 'caixa-lembrancas' | 'tabela-corridas' | 'dados-ossos' | 'trombeta-parede' | 'rolos-anuncios' | 'tecidos-coloridos' | 'agulhas-almofada' | 'guirlanda-parede' | 'velas-mortos' | 'chaves-quartos' | 'malas-viajantes' | 'pratos-barro' | 'pao-cesto-refeitorio' | 'escudo-brutus' | 'armadura-brutus' | 'sementes-aves' | 'ninho-palha' | 'chicotes-bigas' | 'graxa-rodas' | 'escudo-azul' | 'canecas-azuis' | 'serpentes-bronze' | 'ex-voto-cura' | 'bacia-sagrada' | 'quadro-vinhos' | 'barril-pequeno-tras' | 'gato-taberna'
+  // as Termas
+  | 'nichos-roupa' | 'banco-vestiario' | 'cesto-esquecidos' | 'prateleira-vidrinhos' | 'jarras-flavia' | 'alambique-flavia' | 'maca-ticio' | 'braseiro-pedras' | 'anforas-vapor' | 'balcao-vapor' | 'mesa-dados-vapor' | 'ganchos-toalha' | 'sandalias-fila' | 'espelho-vestiario' | 'ramos-secando' | 'frascos-cores' | 'pote-mirra' | 'pedras-quentes' | 'toalhas-mornas' | 'lousa-vapor' | 'barrilete-vapor'
   | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
   | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
   | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'

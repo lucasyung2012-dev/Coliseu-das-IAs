@@ -19,7 +19,7 @@ const ONDE_FORAGIDO: Record<string, [number, number]> = {
   'foragido-tecla': [52, 40], // no Campo de Marte, perto da Biblioteca
   'foragido-garoa': [30, 100], // embaixo da ponte, na beira do Tibre
   'foragido-bigorna': [186, 112], // perto do Ludus
-  'foragido-parafusinha': [96, 128], // no Circo Máximo
+  'foragido-parafusinha': [96, 128], // nas Termas, na beira da piscina (vai para o Bairro das Máquinas)
 };
 
 /** Perto de onde fica o segredo de cada bairro da Roma antiga (medido no mapa de antes). */
