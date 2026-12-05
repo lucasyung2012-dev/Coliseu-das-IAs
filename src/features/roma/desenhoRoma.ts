@@ -3308,7 +3308,7 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'casa-faroleiro': { teto: 'lajes', parede: 'pedra', janela: 'redonda', porta: 'ferro' },
 };
 const PADRAO: Estilo = { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'tabuas' };
-export const estiloDe = (p: Predio): Estilo => ESTILOS[p.jeito] ?? PADRAO;
+export const estiloDe = (p: Predio): Estilo => (p.estilo as Estilo | undefined) ?? ESTILOS[p.jeito] ?? PADRAO;
 
 /** O telhado de cada jeito (de telha nova, de telha velha com musgo, de tábua, o terraço, ...). */
 function teto(c: Ctx, p: Predio, w: number, h: number, tipo: Teto) {
@@ -3624,7 +3624,7 @@ export function pintarPredio(c: Ctx, p: Predio) {
     janela(c, jx, fachadaY + 6, p, k++);
   }
   porta(c, portaX, total - 2, p, p.tipo === 'pequeno');
-  if (p.tipo !== 'casa') soleira(c, portaX, total, !!p.lanterna);
+  if (p.tipo !== 'casa' && p.tipo !== 'fundo') soleira(c, portaX, total, !!p.lanterna);
   jeitoDaLoja(c, p, w, total, fachadaY, portaX);
   c.globalAlpha = 0.6;
   lados(c, w, fachadaY, p.telhado);
@@ -6971,7 +6971,7 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
       continue;
     }
     miniPredio(c, p, X, Y, w, h);
-    if (p.tipo !== 'casa' && p.porta !== undefined) iconePorta(c, p.porta * M, baseDe(p) * M - M, p.tipo === 'grande');
+    if (p.tipo !== 'casa' && p.tipo !== 'fundo' && p.porta !== undefined) iconePorta(c, p.porta * M, baseDe(p) * M - M, p.tipo === 'grande');
   }
   for (const g of ro.passagens) {
     if (g.a.andar !== 'rua') continue;

@@ -3,6 +3,7 @@ import { costa, larguraDoRio, meioDoRio } from './geografia';
 import { montarEsgoto } from './esgoto';
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { MARGENS, acertarMargens, montarMargens } from './margens';
+import { encherCidade } from './cidade';
 import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, topoDe, type Andar, type Predio, type Roma } from './romaNova';
 
 /**
@@ -40,7 +41,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
   const telhado = criarGrade(W, ALTURA, CIMA.VAZIO);
   const baixo = criarGrade(W, ALTURA, BAIXO.ROCHA);
 
-  // 1. cada bairro no seu lugar
+  // 1. cada bairro no seu lugar (e a marca de onde é bairro, para a cidade nova não encostar no miolo deles)
+  const bairro = new Uint8Array(W * ALTURA);
   for (let y = 0; y < ALTURA_ANTES; y++)
     for (let x = 0; x < LARGURA_ANTES; x++) {
       const k = y * LARGURA_ANTES + x;
@@ -52,6 +54,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
       if (!b) continue;
       const n = (y + b.d[1]) * W + x + b.d[0];
       rua[n] = r;
+      if (r !== RUA.FORA) bairro[n] = 1;
       telhado[n] = t;
       baixo[n] = bx;
     }
@@ -134,6 +137,9 @@ export function montarMapaNovo(antiga: Roma): Roma {
     if (e.tipo === 'rede-secando' || e.tipo === 'anforas-cais' || e.tipo === 'poco') R(e.x, e.y, e.x + 1, e.y, RUA.COLUNA);
   }
 
+  // 4b. a cidade em volta: o vazio entre os bairros vira quarteirões, ruas e pracinhas
+  const cidade = encherCidade(rua, bairro);
+
   // 5. o esgoto (por baixo de tudo)
   const esgoto = montarEsgoto(baixo, rua);
 
@@ -179,8 +185,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
       return { ...o, x, y, fecha };
     }),
     grades: { rua, telhado, baixo },
-    predios: [...antiga.predios.map(moverPredio), ...novos],
-    enfeites: [...margens.enfeites, ...antiga.enfeites.map((e) => {
+    predios: [...antiga.predios.map(moverPredio), ...novos, ...cidade.predios],
+    enfeites: [...margens.enfeites, ...cidade.enfeites, ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
     })],

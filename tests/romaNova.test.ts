@@ -49,9 +49,11 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('cada prédio tem o seu jeito e o seu nome (nenhum repetido)', () => {
-    const nomes = ro.predios.map((p) => p.nome);
+    // (as casas da cidade em volta são "de fundo": só de fora, sem nome nem jeito só delas)
+    const daHistoria = ro.predios.filter((p) => p.tipo !== 'fundo');
+    const nomes = daHistoria.map((p) => p.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
-    const jeitos = ro.predios.map((p) => p.jeito);
+    const jeitos = daHistoria.map((p) => p.jeito);
     expect(new Set(jeitos).size).toBe(jeitos.length);
   });
 
@@ -91,7 +93,7 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('toda porta é de verdade: a do prédio pequeno e a do grande dizem ENTRAR; a casa trancada diz por quê', () => {
-    for (const p of ro.predios.filter((k) => k.tipo !== 'casa')) {
+    for (const p of ro.predios.filter((k) => k.tipo !== 'casa' && k.tipo !== 'fundo')) {
       const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
       expect(pertoRoma(vazia, s)?.tipo, p.id).toBe('porta');
     }
@@ -198,7 +200,10 @@ describe('a Roma nova: o motor', () => {
   it('a Baixada: do começo dá para chegar andando em toda pessoa e em toda porta (subindo pelo Argileto)', () => {
     const chega = alcance('rua', ro.inicio[0], ro.inicio[1]);
     for (const p of ro.pessoas.filter((k) => k.andar === 'rua')) for (const [x, y] of p.rota) expect(chega(x, y), `${p.id} em ${x},${y}`).toBe(true);
-    for (const p of ro.predios) expect(chega(p.porta!, baseDe(p)), `porta de ${p.id}`).toBe(true);
+    for (const p of ro.predios.filter((k) => k.tipo !== 'fundo')) expect(chega(p.porta!, baseDe(p)), `porta de ${p.id}`).toBe(true);
+    // as casas da cidade em volta: quase todas com a frente numa rua onde se chega andando
+    const fundo = ro.predios.filter((k) => k.tipo === 'fundo');
+    expect(fundo.filter((p) => chega(p.porta!, baseDe(p))).length / fundo.length).toBeGreaterThan(0.9);
     for (const c of ro.coisas.filter((k) => k.andar === 'rua')) {
       const perto = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => chega(c.x + dx!, c.y + dy!));
       expect(perto, c.id).toBe(true);
@@ -332,10 +337,14 @@ describe('a Roma nova: o motor', () => {
 
   it('cada prédio tem o seu jeito por fora (nenhum repete telhado, parede, janela e porta)', () => {
     const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta', 'coliseu', 'templo-apolo', 'biblioteca', 'observatorio', 'castelo-agua']);
-    const comuns = ro.predios.filter((p) => !proprios.has(p.jeito));
+    const comuns = ro.predios.filter((p) => !proprios.has(p.jeito) && p.tipo !== 'fundo');
     for (const p of comuns) expect(ESTILOS[p.jeito], p.id).toBeDefined();
     const chaves = comuns.map((p) => JSON.stringify(ESTILOS[p.jeito]));
     expect(new Set(chaves).size).toBe(chaves.length);
+    // e as casas da cidade em volta também não repetem a fachada entre elas
+    const fundo = ro.predios.filter((p) => p.tipo === 'fundo').map((p) => JSON.stringify(p.estilo));
+    expect(fundo.length).toBeGreaterThan(80);
+    expect(new Set(fundo).size).toBe(fundo.length);
   });
 
   it('só os pedaços perto da tela são desenhados', () => {

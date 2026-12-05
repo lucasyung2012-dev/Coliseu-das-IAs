@@ -223,6 +223,7 @@ export type JeitoPredio =
   | 'casa-aquario' // a casa do aquário (o fiscal da água)
   | 'moinho' // o moinho da roda d'água
   | 'castelo-agua' // o Castelo da Água: o tanque que divide a água em três
+  | 'cidade' // as casas da cidade em volta (só de fora, cada uma com a sua fachada: cidade.ts)
   // a Ilha do Tibre (Lote 11)
   | 'templo-portuno' // o templo de Portuno, o deus dos portos
   | 'casa-barqueiro' // a casa do barqueiro
@@ -244,8 +245,9 @@ export interface Predio {
   h: number;
   /** Quanto o telhado sobe acima da base (quem passa atrás fica escondido). */
   alto: number;
-  /** casa: só de fora · pequeno: o telhado some quando você entra · grande: tem sala própria. */
-  tipo: 'casa' | 'pequeno' | 'grande';
+  /** casa: só de fora · pequeno: o telhado some quando você entra · grande: tem sala própria · fundo: uma casa
+   * da cidade em volta (só de fora, sem porta para tentar). */
+  tipo: 'casa' | 'pequeno' | 'grande' | 'fundo';
   jeito: JeitoPredio;
   /** As cores do telhado e da parede (cada prédio com as suas). */
   telhado: string;
@@ -265,6 +267,8 @@ export interface Predio {
   fechada?: string;
   /** A lanterna de bronze do lado da porta (acesa de noite). */
   lanterna?: boolean;
+  /** A fachada própria (as casas da cidade em volta, que não têm jeito só delas). */
+  estilo?: { teto: string; parede: string; janela: string; porta: string };
 }
 
 /** Linha de baixo do prédio (a frente) e o topo do desenho. */
@@ -974,7 +978,7 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
   if (s.andar === 'rua') for (const d of r.descansos) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
   // as portas: a do prédio grande leva para a sala; a do pequeno, para dentro (quem já está dentro, só sai andando)
   if (s.andar === 'rua' && !dentroDe(r, s))
-    for (const p of r.predios) if (p.tipo !== 'casa' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
+    for (const p of r.predios) if (p.tipo !== 'casa' && p.tipo !== 'fundo' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
   return (melhor as { d: number; r: AlvoRoma } | null)?.r ?? null;
 }
 
