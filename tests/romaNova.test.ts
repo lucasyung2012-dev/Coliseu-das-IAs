@@ -305,7 +305,7 @@ describe('a Roma nova: o motor', () => {
 
   it('cada pessoa tem o seu desenho (ninguém repete o corpo, o cabelo, a roupa e o que carrega)', () => {
     const daHistoria = new Set(['pintora', 'livia', 'fio', 'cobrador', 'brutus']);
-    for (const p of ro.pessoas) if (!daHistoria.has(p.quem)) expect(p.visual, p.id).toBeDefined();
+    for (const p of ro.pessoas) if (!daHistoria.has(p.quem) && !p.soNoite) expect(p.visual, p.id).toBeDefined();
     const com = ro.pessoas.filter((p) => p.visual);
     const jeitos = com.map((p) => `${p.visual!.corpo}|${p.visual!.cabelo}|${p.visual!.roupa}|${p.visual!.carrega}`);
     expect(new Set(jeitos).size).toBe(jeitos.length);

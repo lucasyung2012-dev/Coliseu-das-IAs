@@ -623,6 +623,13 @@ export default function ColiseuHistoria() {
                   heroi={heroi}
                   herois={e.juntos ? HEROIS : [heroi]}
                   noite={save.capitulo === 4}
+                  achados={[...(save.roma?.foragidos ?? []), ...(save.roma?.segredos ?? []).map((b) => `roma-segredo-${b}`)]}
+                  onAchou={(id) => {
+                    // lê o save de agora (pode ter achado outro há pouco) e guarda do jeito da Roma antiga
+                    const agora = obterProgresso().historia?.find((x) => x.id === save.id) ?? save;
+                    const novo = id.startsWith('foragido-') ? acharForagido(agora, id) : achouEmRoma(agora, id);
+                    gravarSaveHistoria({ ...novo, atualizadoEm: new Date().toISOString() });
+                  }}
                   extras={[
                     {
                       nome: 'LUDUS (TREINO)',

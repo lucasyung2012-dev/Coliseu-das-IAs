@@ -9,6 +9,7 @@ import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enf
 import { CIRCO, COISAS_CIRCO, ENFEITES_CIRCO, PESSOAS_CIRCO, enfeiteDoCirco, montarCirco } from './circo';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
+import { montarEscondidos } from './escondidos';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
 import {
   ALTURA, BAIXO, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
@@ -597,7 +598,7 @@ export function criarRoma(): Roma {
   // as portas trancadas: cada casa diz por que não abre
   for (const p of TODOS) if (p.tipo === 'casa' && p.fechada) coisas.push({ id: `porta-${p.id}`, andar: 'rua', x: p.porta!, y: baseDe(p) - 1, falas: [{ quem: 'narrador', texto: p.fechada }] });
 
-  return {
+  const cidade: Roma = {
     obstaculos: OBSTACULOS,
     grades: { rua, telhado, baixo },
     predios: TODOS,
@@ -630,6 +631,9 @@ export function criarRoma(): Roma {
     inicio: [90, 73],
     pronto,
   };
+  // os foragidos (à noite) e os segredos de cada bairro, nos cantos mais escondidos
+  const esc = montarEscondidos(cidade);
+  return { ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas] };
 }
 
 let romaPronta: Roma | null = null;

@@ -423,6 +423,8 @@ export interface PessoaRoma {
   falas: Fala[];
   /** O desenho próprio dela (corpo, cabelo, rosto, roupa, cores e o que carrega). */
   visual?: Visual;
+  /** Só aparece à noite (os foragidos), e some depois de achado. */
+  soNoite?: boolean;
 }
 
 export interface CoisaRoma {
@@ -431,6 +433,8 @@ export interface CoisaRoma {
   x: number;
   y: number;
   falas: Fala[];
+  /** Um segredo de Roma (some depois de achado). */
+  segredo?: boolean;
 }
 
 /** Escada, escada de mão, bueiro ou a descida para um porão: liga dois andares. */
@@ -665,7 +669,17 @@ export interface EstadoRoma {
   bateu?: boolean;
   /** Quanto falta do pulo (ms); sem pulo, 0 ou nada. */
   pulo?: number;
+  /** Os foragidos e segredos já achados (vem do save; não é guardado aqui). */
+  achados?: string[];
 }
+
+/** A pessoa está na rua agora? (Os foragidos só à noite, e só os que ainda não foram achados.) */
+export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados'>): boolean {
+  if (!p.soNoite) return true;
+  return horaDe(s.relogio) === 'noite' && !s.achados?.includes(p.id);
+}
+/** A coisa ainda está lá? (Um segredo já achado some.) */
+export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'>) => !c.segredo || !s.achados?.includes(c.id);
 
 /** Começa um pulo (se não estiver pulando). */
 export const pular = (s: EstadoRoma): EstadoRoma => ((s.pulo ?? 0) > 0 ? s : { ...s, pulo: PULO_MS });
@@ -765,7 +779,8 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     if (dx || dy) {
       andando = true;
       const passo = VELOCIDADE * seg * n * (correr ? CORRIDA : 1);
-      const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, r.pessoas) && !fechadoEm(r, s, s.andar, nx, ny);
+      const presentes = r.pessoas.filter((p) => presente(p, s));
+      const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes) && !fechadoEm(r, s, s.andar, nx, ny);
       // anda o máximo que der (chega colado na parede, sem ficar um vão)
       const ate = (fx: number, fy: number) => {
         if (livre(x + fx * passo, y + fy * passo)) return 1;
@@ -892,11 +907,11 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
     if (d < raio && (!melhor || d < melhor.d)) melhor = { d, r: alvo };
   };
   for (const p of r.pessoas) {
-    if (p.andar !== s.andar) continue;
+    if (p.andar !== s.andar || !presente(p, s)) continue;
     const at = s.pessoas[p.id]!;
     tenta(Math.hypot(at.x - fx, at.y - 0.3 - fy), { tipo: 'pessoa', p });
   }
-  for (const c of r.coisas) if (c.andar === s.andar) tenta(Math.hypot(c.x + 0.5 - fx, c.y + 0.5 - fy), { tipo: 'coisa', c });
+  for (const c of r.coisas) if (c.andar === s.andar && aindaLa(c, s)) tenta(Math.hypot(c.x + 0.5 - fx, c.y + 0.5 - fy), { tipo: 'coisa', c });
   for (const o of r.obstaculos) if (o.andar === s.andar && !aberto(s, o.id)) tenta(Math.hypot(o.x + 0.5 - fx, o.y + 0.5 - fy), { tipo: 'obstaculo', o }, o.fecha ? 1.6 : 1.25);
   for (const g of r.passagens) {
     if (!passagemLivre(r, s, g)) continue;

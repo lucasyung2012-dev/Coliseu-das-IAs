@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe } from '@/game/roma/romaNova';
+import { aberto, presente, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe } from '@/game/roma/romaNova';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
@@ -24,6 +24,9 @@ import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } fr
 
 export type Projetor = (x: number, y: number, z?: number) => { x: number; y: number; s: number } | null;
 
+/** As coisas em pé que balançam quando alguém passa perto. */
+const MEXE = new Set(['pinheiro', 'cipreste', 'loureiro', 'vaso', 'banca', 'varal', 'bandeira', 'cartaz', 'boneco', 'pergola']);
+
 interface Props {
   ro: Roma;
   s: EstadoRoma;
@@ -36,6 +39,10 @@ interface Props {
   /** O mirante do Observatório aberto (a câmera mostra a cidade inteira até o mar). */
   mirante?: boolean;
   onSairMirante?: () => void;
+  /** Para onde a câmera olha numa cena da cidade (ou nada: o gladiador). */
+  foco?: [number, number] | null;
+  /** Numa conversa: a câmera chega mais perto. */
+  conversando?: boolean;
 }
 
 /**
@@ -224,7 +231,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const motor = useRef<{
     r: THREE.WebGLRenderer;
@@ -247,6 +254,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     arvores: Map<string, THREE.Mesh[]>;
     farol: THREE.Object3D | null;
     mirante: ReturnType<typeof criarMirante>;
+    perto: number;
     olhaFrente: THREE.Vector3;
     lado: number;
     andandoLado: { dir: number; desde: number };
@@ -293,6 +301,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
       m.position.set(px, alturaDoChao(px, pz), pz);
+      // o que balança quando o gladiador passa raspando (plantas, bancas, varais, bandeiras)
+      if (MEXE.has(e.tipo)) m.userData.mexe = { x: e.x + 0.5, y: e.y + 0.5, forca: 0 };
       lista.push(m);
       cena.add(m);
     }
@@ -320,6 +330,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       arvores: new Map(),
       farol: null,
       mirante: criarMirante(ro, ceu.material as THREE.Material),
+      perto: 0,
       olhaFrente: new THREE.Vector3(),
       lado: 0,
       andandoLado: { dir: 0, desde: 0 },
@@ -541,7 +552,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const altoGente = (quem: string) => 1.15 * escalaDe(quem as Parameters<typeof escalaDe>[0]) * ESCALA_GENTE;
     const vistos = new Set<string>();
     for (const p of ro.pessoas) {
-      if (p.andar !== 'rua') continue;
+      if (p.andar !== 'rua' || !presente(p, s)) continue;
       const at = s.pessoas[p.id];
       if (!at || Math.abs(at.x - s.x) > RAIO || at.y < s.y - RAIO * 1.4 || at.y > s.y + RAIO * 0.6) continue;
       vistos.add(p.id);
@@ -630,7 +641,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
     }
     const giroAlvo = GIRO_DIAGONAL * m.lado * d;
-    const elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d;
+    // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
+    m.perto += ((conversando ? 1 : 0) - m.perto) * 0.05;
+    const elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;
     m.giro += (giroAlvo - m.giro) * 0.025;
     m.elev += (elevAlvo - m.elev) * 0.04;
     giroRef.current = m.giro;
@@ -638,11 +651,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const frenteX = s.andando ? (s.dir === 'dir' ? 1 : s.dir === 'esq' ? -1 : 0) : 0;
     const frenteZ = s.andando ? (s.dir === 'baixo' ? 1 : s.dir === 'cima' ? -1 : 0) : 0;
     m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), 0.03);
-    const alvo = new THREE.Vector3(s.x + m.olhaFrente.x, chaoAqui + 0.9, s.y - 0.4 + m.olhaFrente.z);
+    const fx = foco ? foco[0] : s.x + m.olhaFrente.x;
+    const fz = foco ? foco[1] : s.y - 0.4 + m.olhaFrente.z;
+    const alvo = new THREE.Vector3(fx, (foco ? alturaDoChao(fx, fz) : chaoAqui) + 0.9, fz);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
-    m.alvo.lerp(alvo, 0.15);
+    m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
     const alto = Math.min(1, alturaDoChao(s.x, s.y) / (ALTURA_DO_DEGRAU * DEGRAUS.length));
-    const dist = (alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10;
+    const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10) * (1 - m.perto * 0.35);
     cam.position.set(m.alvo.x + Math.sin(m.giro) * Math.cos(m.elev) * dist, m.alvo.y + Math.sin(m.elev) * dist, m.alvo.z + Math.cos(m.giro) * Math.cos(m.elev) * dist);
     cam.lookAt(m.alvo);
     m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
@@ -650,7 +665,16 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // tudo o que é em pé olha para a câmera (só gira em volta do eixo de pé)
     // inclinam para trás junto com a câmera: ficam do tamanho certo, sem achatar
     const olhar = new THREE.Euler(-(m.elev * INCLINA), m.giro, 0, 'YXZ');
-    for (const o of m.emPe) o.rotation.copy(olhar);
+    for (const o of m.emPe) {
+      const mx = o.userData.mexe as { x: number; y: number; forca: number } | undefined;
+      if (!mx) {
+        o.rotation.copy(olhar);
+        continue;
+      }
+      if (s.andando && Math.hypot(mx.x - s.x, mx.y - s.y) < 1.3) mx.forca = 1;
+      mx.forca *= 0.94;
+      o.rotation.set(olhar.x, olhar.y, mx.forca > 0.02 ? Math.sin(s.tempo / 70) * 0.07 * mx.forca : 0, 'YXZ');
+    }
     for (const l of m.arvores.values()) for (const a of l) a.rotation.set(olhar.x * 0.6, olhar.y, 0, 'YXZ');
     for (const g of m.gente.values()) {
       const c = g.children[0]!;

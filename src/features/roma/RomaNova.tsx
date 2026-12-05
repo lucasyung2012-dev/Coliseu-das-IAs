@@ -4,10 +4,11 @@ import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
-  FACHADA, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
+  FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
+import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
@@ -388,7 +389,7 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
       )}
       {rota && !sala && rota.andar === camadaAqui && <LinhaGps pontos={rota.pontos} caixa={[cx, cy, JW, JH]} grossura={2.5} />}
       {ro.pessoas
-        .filter((p) => p.andar === s.andar)
+        .filter((p) => p.andar === s.andar && presente(p, s))
         .map((p) => {
           const at = s.pessoas[p.id]!;
           return <span key={p.id} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
@@ -488,7 +489,17 @@ export interface ExtraRoma {
   acao: () => void;
 }
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras }: { onSair?: () => void; heroi?: Heroi; herois?: Heroi[]; noite?: boolean; extras?: ExtraRoma[] } = {}) {
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou }: {
+  onSair?: () => void;
+  heroi?: Heroi;
+  herois?: Heroi[];
+  noite?: boolean;
+  extras?: ExtraRoma[];
+  /** Os foragidos e segredos já achados (do save): não aparecem de novo. */
+  achados?: string[];
+  /** Achou um foragido ("foragido-x") ou um segredo ("roma-segredo-x"): o jogo guarda no save. */
+  onAchou?: (id: string) => void;
+} = {}) {
   const ro = romaNova();
   const navegar = useNavigate();
   // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
@@ -496,7 +507,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [s, setS] = useState<EstadoRoma>(() => {
     const guardado = lerCaminhos();
     const quem0 = heroi ?? (guardado.quem && herois.includes(guardado.quem) ? guardado.quem : herois[0]);
-    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos };
+    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos, achados: achados ?? [] };
     const hora = (busca.get('hora') as Hora | null) ?? (noite ? 'noite' : null);
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     const x = Number(busca.get('x'));
@@ -744,6 +755,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const c = conversaRef.current;
     if (c) {
       estado.current = marcarVistoRoma(estado.current, c.id);
+      // achou um foragido ou um segredo: some da rua e vai para o save
+      if (daPremio(c.id) && !estado.current.achados?.includes(c.id)) {
+        estado.current = { ...estado.current, achados: [...(estado.current.achados ?? []), c.id] };
+        tocar('vitoria');
+        onAchou?.(c.id);
+      }
       setS(estado.current);
     }
     setConversa(null);
@@ -837,7 +854,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const naRua = s.andar === 'rua' || s.andar === 'telhado';
   const luz = luzDoDia(s.relogio);
   // quem aparece: as pessoas do andar (no telhado, as da rua também, lá embaixo e mais escuras)
-  const pessoas = ro.pessoas.filter((p) => p.andar === s.andar || (s.andar === 'telhado' && p.andar === 'rua'));
+  const pessoas = ro.pessoas.filter((p) => (p.andar === s.andar || (s.andar === 'telhado' && p.andar === 'rua')) && presente(p, s));
+  // as três estrelas pintadas onde tem segredo (só as que ainda não foram achadas)
+  const estrelas = s.andar === 'rua' && !dentro ? ro.coisas.filter((c) => c.segredo && c.andar === 'rua' && aindaLa(c, s)) : [];
   // as luzes da noite: os lampiões, as lanternas da loja das lamparinas e o fogo de Vesta
   const luzes: [number, number][] = [
     ...ro.enfeites.filter((e) => e.tipo === 'lampiao').map((e) => [e.x + 0.5, e.y - 1.4] as [number, number]),
@@ -896,7 +915,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} />
+              <Mundo3D ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1064,6 +1083,31 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                     style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${((4.2 * p.s) / larguraVisivel) * 100}%`, translate: '-50% -50%', opacity: luz.noite, background: 'radial-gradient(circle, #ffd88aaa 0, #ffb04a44 35%, transparent 70%)', mixBlendMode: 'screen' }}
                     aria-hidden
                   />
+                );
+              })}
+          {/* as três estrelas pintadas no muro: ali tem um segredo de Roma */}
+          {!mirante &&
+            estrelas
+              .filter((c) => visivel(c.x - 2, c.y - 2, c.x + 2, c.y + 2))
+              .map((c) => {
+                const p = naTelaAgora(c.x + 0.5, c.y - 0.2);
+                return (
+                  <span
+                    key={c.id}
+                    className="respirar pointer-events-none absolute z-[398] block"
+                    style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${((0.9 * p.s) / larguraVisivel) * 100}%`, translate: '-50% -100%' }}
+                    aria-hidden
+                  >
+                    <svg viewBox="0 0 11 5" className="block w-full" shapeRendering="crispEdges">
+                      {[0, 4, 8].map((x, k) => (
+                        <g key={x} transform={`translate(${x} ${k === 1 ? 0 : 2})`}>
+                          <rect x={1} y={0} width={1} height={3} fill="#f2c14e" />
+                          <rect x={0} y={1} width={3} height={1} fill="#f2c14e" />
+                          <rect x={1} y={1} width={1} height={1} fill="#fff4c8" />
+                        </g>
+                      ))}
+                    </svg>
+                  </span>
                 );
               })}
           {s.andar === 'telhado' && <div className="pointer-events-none absolute inset-0 z-[396] bg-[linear-gradient(180deg,rgba(140,180,255,0.18),transparent_40%)]" aria-hidden />}
