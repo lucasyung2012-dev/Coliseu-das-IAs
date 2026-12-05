@@ -1,10 +1,12 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, FACHADA, type EstadoRoma, type Hora, type Predio, type Roma, horaDe } from '@/game/roma/romaNova';
+import { aberto, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe } from '@/game/roma/romaNova';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
-import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarPredio, pintarSubida, PX } from './desenhoRoma';
+import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
+import { montarPredio } from './predios3d';
+import { material, quad, tela, textura } from './pixel3d';
 import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } from './relevo';
 
 /**
@@ -44,114 +46,6 @@ const ESCALA_GENTE = 1.3;
 const RAIO = 40;
 /** O quanto o que é em pé inclina para trás, acompanhando a câmera (1 = de frente para a câmera). */
 const INCLINA = 0.75;
-
-function textura(c: HTMLCanvasElement) {
-  const t = new THREE.CanvasTexture(c);
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestFilter;
-  t.generateMipmaps = false;
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
-
-function tela(w: number, h: number) {
-  const c = document.createElement('canvas');
-  c.width = Math.max(1, Math.round(w));
-  c.height = Math.max(1, Math.round(h));
-  return c;
-}
-
-const escurecer = (hex: string, k: number) => {
-  const n = parseInt(hex.replace('#', ''), 16);
-  const f = (v: number) => Math.max(0, Math.min(255, Math.round(v * k)));
-  return `rgb(${f((n >> 16) & 255)},${f((n >> 8) & 255)},${f(n & 255)})`;
-};
-
-/** Uma parede em pixel: a cor do prédio, tijolinhos e janelas por andar. */
-function pintarParede(c: CanvasRenderingContext2D, larg: number, alt: number, cor: string, x0 = 0) {
-  c.fillStyle = cor;
-  c.fillRect(x0, 0, larg, alt);
-  c.fillStyle = escurecer(cor, 0.9);
-  for (let y = 3; y < alt; y += 6) for (let x = (y / 6) % 2 ? 0 : 4; x < larg; x += 9) c.fillRect(x0 + x, y, 4, 1);
-  const andares = Math.floor(alt / (PX * 1.6));
-  for (let a = 0; a < andares; a++) {
-    const jy = Math.round(PX * 0.35 + a * PX * 1.6);
-    for (let jx = Math.round(PX * 0.3); jx + PX * 0.45 < larg; jx += PX) {
-      c.fillStyle = escurecer(cor, 0.62);
-      c.fillRect(x0 + jx - 1, jy - 1, Math.round(PX * 0.45) + 2, Math.round(PX * 0.6) + 2);
-      c.fillStyle = '#2a2420';
-      c.fillRect(x0 + jx, jy, Math.round(PX * 0.45), Math.round(PX * 0.6));
-    }
-  }
-  c.fillStyle = escurecer(cor, 0.7);
-  c.fillRect(x0, alt - 2, larg, 2);
-}
-
-function quad(a: number[], b: number[], c: number[], d: number[], uv = [0, 0, 1, 0, 1, 1, 0, 1]) {
-  const g = new THREE.BufferGeometry();
-  g.setAttribute('position', new THREE.Float32BufferAttribute([...a, ...b, ...c, ...a, ...c, ...d], 3));
-  g.setAttribute('uv', new THREE.Float32BufferAttribute([uv[0]!, uv[1]!, uv[2]!, uv[3]!, uv[4]!, uv[5]!, uv[0]!, uv[1]!, uv[4]!, uv[5]!, uv[6]!, uv[7]!], 2));
-  return g;
-}
-
-function material(t: THREE.Texture, sombra = 1) {
-  return new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(sombra, sombra, sombra), side: THREE.DoubleSide });
-}
-
-/** Um prédio com volume: fachada na frente (a de pixel do jogo), paredes, telhado de duas águas. */
-function montarPredio(p: Predio): THREE.Group {
-  const g = new THREE.Group();
-  const total = p.h + p.alto;
-  const sprite = tela(p.w * PX, total * PX);
-  const cs = sprite.getContext('2d');
-  if (cs) pintarPredio(cs, p);
-  const alto = Math.max(FACHADA, p.alto);
-  const x0 = p.x;
-  const x1 = p.x + p.w;
-  const z0 = p.y;
-  const z1 = baseDe(p);
-  const chao = Math.min(alturaDoChao(x0, z1), alturaDoChao(x1, z1), alturaDoChao(x0, z0), alturaDoChao(x1, z0)) - 0.6;
-  const topo = Math.max(alturaDoChao(x0, z1), alturaDoChao(x1, z1)) + alto;
-  // a frente: embaixo a fachada de pixel do jogo; em cima, a parede com janelas
-  const frente = tela(p.w * PX, (topo - chao) * PX);
-  const cf = frente.getContext('2d');
-  if (cf) {
-    pintarParede(cf, frente.width, frente.height, p.parede);
-    cf.imageSmoothingEnabled = false;
-    const f = FACHADA * PX;
-    cf.drawImage(sprite, 0, sprite.height - f, sprite.width, f, 0, frente.height - f - Math.round((alturaDoChao(x0, z1) - chao) * PX), sprite.width, f);
-  }
-  g.add(new THREE.Mesh(quad([x0, chao, z1], [x1, chao, z1], [x1, topo, z1], [x0, topo, z1]), material(textura(frente))));
-  // os lados e o fundo
-  const lado = tela(p.h * PX, (topo - chao) * PX);
-  const cl = lado.getContext('2d');
-  if (cl) pintarParede(cl, lado.width, lado.height, p.parede);
-  const tl = textura(lado);
-  g.add(new THREE.Mesh(quad([x1, chao, z1], [x1, chao, z0], [x1, topo, z0], [x1, topo, z1]), material(tl, 0.8)));
-  g.add(new THREE.Mesh(quad([x0, chao, z0], [x0, chao, z1], [x0, topo, z1], [x0, topo, z0]), material(tl, 0.72)));
-  const fundo = tela(p.w * PX, (topo - chao) * PX);
-  const cb = fundo.getContext('2d');
-  if (cb) pintarParede(cb, fundo.width, fundo.height, p.parede);
-  g.add(new THREE.Mesh(quad([x1, chao, z0], [x0, chao, z0], [x0, topo, z0], [x1, topo, z0]), material(textura(fundo), 0.66)));
-  // o telhado: o de pixel do jogo (visto de cima), em duas águas com a cumeeira no meio
-  const telhado = tela(p.w * PX, Math.max(1, (total - FACHADA) * PX));
-  const ct = telhado.getContext('2d');
-  if (ct) {
-    ct.imageSmoothingEnabled = false;
-    ct.drawImage(sprite, 0, 0, sprite.width, telhado.height, 0, 0, telhado.width, telhado.height);
-  }
-  const tt = textura(telhado);
-  const cume = topo + Math.min(1.8, p.h * 0.28);
-  const meio = (z0 + z1) / 2;
-  const beira = 0.25;
-  g.add(new THREE.Mesh(quad([x0 - beira, topo, z0 - beira], [x1 + beira, topo, z0 - beira], [x1 + beira, cume, meio], [x0 - beira, cume, meio], [0, 1, 1, 1, 1, 0.5, 0, 0.5]), material(tt, 0.82)));
-  g.add(new THREE.Mesh(quad([x0 - beira, cume, meio], [x1 + beira, cume, meio], [x1 + beira, topo, z1 + beira], [x0 - beira, topo, z1 + beira], [0, 0.5, 1, 0.5, 1, 0, 0, 0]), material(tt, 1)));
-  // as pontas do telhado (triângulos na cor da parede)
-  const ponta = new THREE.BufferGeometry();
-  ponta.setAttribute('position', new THREE.Float32BufferAttribute([x0, topo, z0, x0, topo, z1, x0, cume, meio, x1, topo, z1, x1, topo, z0, x1, cume, meio], 3));
-  g.add(new THREE.Mesh(ponta, new THREE.MeshBasicMaterial({ color: new THREE.Color(escurecer(p.parede, 0.78)), side: THREE.DoubleSide })));
-  return g;
-}
 
 /** A rocha do morro em pixel: camadas de pedra, rachaduras e a beirada de grama caindo em cima. */
 function pintarRocha(larg: number, alt: number): HTMLCanvasElement {
