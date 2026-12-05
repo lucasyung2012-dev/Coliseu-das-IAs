@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, presente, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe } from '@/game/roma/romaNova';
+import { aberto, presente, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, RUA } from '@/game/roma/romaNova';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
@@ -26,6 +26,53 @@ export type Projetor = (x: number, y: number, z?: number) => { x: number; y: num
 
 /** As coisas em pé que balançam quando alguém passa perto. */
 const MEXE = new Set(['pinheiro', 'cipreste', 'loureiro', 'vaso', 'banca', 'varal', 'bandeira', 'cartaz', 'boneco', 'pergola']);
+
+/** A água do rio: azul-esverdeada, meio transparente, com as linhas da correnteza (o desenho anda). */
+function criarAgua(): THREE.MeshBasicMaterial {
+  const c = tela(64, 64);
+  const g = c.getContext('2d');
+  if (g) {
+    g.fillStyle = '#3f7486';
+    g.fillRect(0, 0, 64, 64);
+    for (let k = 0; k < 40; k++) {
+      const x = (k * 37) % 64;
+      const y = (k * 23) % 64;
+      g.fillStyle = k % 3 === 0 ? '#7fb4c4' : '#346476';
+      g.fillRect(x, y, k % 3 === 0 ? 6 : 10, 1);
+    }
+    g.fillStyle = '#cfe8ee';
+    for (let k = 0; k < 6; k++) g.fillRect((k * 29) % 64, (k * 41) % 64, 2, 1);
+  }
+  const t = textura(c);
+  t.wrapS = THREE.RepeatWrapping;
+  t.wrapT = THREE.RepeatWrapping;
+  return new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.86, depthWrite: false });
+}
+
+/** Os quadradinhos de rio de um pedaço, juntos numa malha só (ou nada, se não tem rio). */
+function aguaDoPedaco(ro: Roma, px: number, py: number, mat: THREE.MeshBasicMaterial): THREE.Mesh | null {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (let j = 0; j < PEDACO; j++)
+    for (let i = 0; i < PEDACO; i++) {
+      const x = px * PEDACO + i;
+      const y = py * PEDACO + j;
+      if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA || ro.grades.rua[y * LARGURA + x] !== RUA.RIO) continue;
+      const h = -0.2;
+      pos.push(x, h, y, x, h, y + 1, x + 1, h, y, x + 1, h, y, x, h, y + 1, x + 1, h, y + 1);
+      const u = x / 4;
+      const v = y / 4;
+      const q = 1 / 4;
+      uv.push(u, v, u, v + q, u + q, v, u + q, v, u, v + q, u + q, v + q);
+    }
+  if (!pos.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = -4;
+  return m;
+}
 
 interface Props {
   ro: Roma;
@@ -266,6 +313,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     andandoLado: { dir: number; desde: number };
     zona: string | null;
     conferiuVista: number;
+    agua: THREE.MeshBasicMaterial;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -342,6 +390,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       andandoLado: { dir: 0, desde: 0 },
       zona: null,
       conferiuVista: 0,
+      agua: criarAgua(),
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -441,6 +490,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         for (let i = 0; i < pos.count; i++) pos.setY(i, alturaComMorros(ro, pos.getX(i), pos.getZ(i)));
         const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c) }));
         malha.renderOrder = -5;
+        // a água do Tibre por cima do fundo do rio (um pouco abaixo da margem)
+        const agua = aguaDoPedaco(ro, px, py, m.agua);
+        if (agua) malha.add(agua);
         cena.add(malha);
         m.chao.set(chave, malha);
         const arvores = arvoresDoPedaco(ro, px, py, PEDACO);
@@ -452,6 +504,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (quero.has(chave)) continue;
       cena.remove(malha);
       malha.geometry.dispose();
+      for (const f of malha.children) (f as THREE.Mesh).geometry?.dispose();
       const mat = malha.material as THREE.MeshBasicMaterial;
       mat.map?.dispose();
       mat.dispose();
@@ -705,6 +758,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         mat.needsUpdate = true;
       }
     }
+    m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
     m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();

@@ -97,7 +97,16 @@ export function eFora(ro: Roma, x: number, y: number) {
 }
 
 /** A altura do chão em qualquer ponto, com os morros do campo. */
+/** O fundo do rio: onde todos os quadradinhos em volta do ponto são rio, o chão desce (a margem fica). */
+function fundoDoRio(ro: Roma, x: number, y: number) {
+  const xs = [Math.ceil(x) - 1, Math.floor(x)];
+  const ys = [Math.ceil(y) - 1, Math.floor(y)];
+  for (const ty of ys) for (const tx of xs) if (tx < 0 || ty < 0 || tx >= LARGURA || ty >= ALTURA || ro.grades.rua[ty * LARGURA + tx] !== RUA.RIO) return false;
+  return true;
+}
+
 export function alturaComMorros(ro: Roma, x: number, y: number) {
+  if (fundoDoRio(ro, x, y)) return -0.7;
   const cx = Math.max(0, Math.min(LARGURA - 0.01, x));
   const cy = Math.max(0, Math.min(ALTURA - 0.01, y));
   const base = alturaDoChao(cx, cy);
