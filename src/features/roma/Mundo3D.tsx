@@ -5,7 +5,7 @@ import { aberto, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, 
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarPredio, pintarSubida, PX } from './desenhoRoma';
-import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, quantoDiagonal } from './relevo';
+import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, quantoDiagonal, RAMPA } from './relevo';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -183,8 +183,13 @@ function montarMorro(): THREE.Group {
   DEGRAUS.forEach((yb, k) => {
     const z0 = k * ALTURA_DO_DEGRAU;
     const z1 = z0 + ALTURA_DO_DEGRAU;
-    const frente = textura(pintarRocha(larg * PX, ALTURA_DO_DEGRAU * PX));
-    g.add(new THREE.Mesh(quad([MORRO.x0, z0, yb], [MORRO.x1, z0, yb], [MORRO.x1, z1, yb], [MORRO.x0, z1, yb]), material(frente)));
+    // a frente do degrau: uma rampa íngreme de rocha, no mesmo plano do chão (o gladiador sobe por ela)
+    const frente = textura(pintarRocha(larg * PX, Math.hypot(ALTURA_DO_DEGRAU, RAMPA) * PX));
+    const mf = material(frente);
+    mf.polygonOffset = true;
+    mf.polygonOffsetFactor = -1;
+    mf.polygonOffsetUnits = -4;
+    g.add(new THREE.Mesh(quad([MORRO.x0, z0, yb], [MORRO.x1, z0, yb], [MORRO.x1, z1, yb - RAMPA], [MORRO.x0, z1, yb - RAMPA]), mf));
     // os lados (do degrau até o fim do morro lá em cima)
     const fim = 0;
     const comp = yb - fim;
@@ -318,7 +323,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     cena: THREE.Scene;
     cam: THREE.PerspectiveCamera;
     chao: Map<string, THREE.Mesh>;
-    heroi: { grupo: THREE.Group; corpo: THREE.Mesh; fantasma: THREE.Mesh; quem: string } | null;
+    heroi: { grupo: THREE.Group; corpo: THREE.Mesh; quem: string } | null;
     gente: Map<string, THREE.Group>;
     ceu: THREE.Mesh;
     hora: Hora | null;
@@ -328,6 +333,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     obstaculos: Map<string, { m: THREE.Object3D; abriu: boolean }>;
     subidas: Map<string, THREE.Object3D>;
     emPe: THREE.Object3D[];
+    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean }>;
+    olhaFrente: THREE.Vector3;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -355,8 +362,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     const ceu = new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
     ceu.renderOrder = -10;
     cena.add(ceu);
-    // os prédios e o morro
-    for (const p of ro.predios) cena.add(montarPredio(p));
+    // o morro (os prédios são montados aos poucos, perto do gladiador)
     cena.add(montarMorro());
     // as coisas em pé
     const lista: THREE.Object3D[] = [];
@@ -390,6 +396,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       obstaculos: new Map(),
       subidas: new Map(),
       emPe: lista,
+      predios: new Map(),
+      olhaFrente: new THREE.Vector3(),
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -472,6 +480,33 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       mat.map?.dispose();
       mat.dispose();
       m.chao.delete(chave);
+    }
+    // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
+    let montados = 0;
+    for (const p of ro.predios) {
+      const perto = p.x + p.w > s.x - RAIO && p.x < s.x + RAIO && baseDe(p) > s.y - RAIO * 1.4 && p.y < s.y + RAIO * 0.6;
+      const tem = m.predios.get(p.id);
+      if (perto && !tem && montados < 4) {
+        montados++;
+        const g = montarPredio(p);
+        cena.add(g);
+        const mats: THREE.MeshBasicMaterial[] = [];
+        g.traverse((o) => {
+          const mat = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+          if (mat) mats.push(mat);
+        });
+        m.predios.set(p.id, { g, caixa: new THREE.Box3().setFromObject(g), mats, apagado: false });
+      } else if (!perto && tem) {
+        cena.remove(tem.g);
+        tem.g.traverse((o) => {
+          const mm = o as THREE.Mesh;
+          mm.geometry?.dispose();
+          const mat = mm.material as THREE.MeshBasicMaterial | undefined;
+          mat?.map?.dispose();
+          mat?.dispose();
+        });
+        m.predios.delete(p.id);
+      }
     }
     const [sombraGeo, sombraMat] = (m as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra;
     // os caminhos fechados (mudam de cara quando abrem)
@@ -566,7 +601,6 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       if (m.heroi) cena.remove(m.heroi.grupo);
       const grupo = new THREE.Group();
       const corpo = new THREE.Mesh();
-      const fantasma = new THREE.Mesh();
       const c = desenhoDaGente(quem, undefined, () => {
         const mat = corpo.material as THREE.MeshBasicMaterial;
         if (mat.map) mat.map.needsUpdate = true;
@@ -578,21 +612,16 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       const t = textura(c);
       corpo.geometry = geo;
       corpo.material = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-      fantasma.geometry = geo;
-      fantasma.material = new THREE.MeshBasicMaterial({ map: t, color: '#f2c14e', transparent: true, opacity: 0.55, alphaTest: 0.5, depthFunc: THREE.GreaterDepth, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
-      fantasma.renderOrder = 10;
       // sem contorno dourado (o Lucas: "não deixa ele dourado")
       grupo.add(corpo, new THREE.Mesh(sombraGeo, sombraMat));
       cena.add(grupo);
-      m.heroi = { grupo, corpo, fantasma, quem };
+      m.heroi = { grupo, corpo, quem };
     }
     const chaoAqui = alturaDoChao(s.x, s.y);
     const pulo = alturaDoPulo(s);
     const balanco = s.andando && !pulo ? Math.abs(Math.sin(s.tempo / (s.correndo ? 70 : 110))) * 0.1 : 0;
     m.heroi.corpo.scale.x = s.dir === 'esq' ? -1 : 1;
-    m.heroi.fantasma.scale.x = m.heroi.corpo.scale.x;
     m.heroi.corpo.position.y = pulo + balanco;
-    m.heroi.fantasma.position.y = pulo + balanco;
     m.heroi.grupo.position.set(s.x, chaoAqui, s.y);
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
     const d = quantoDiagonal(s.x, s.y);
@@ -601,7 +630,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     m.giro += (giroAlvo - m.giro) * 0.04;
     m.elev += (elevAlvo - m.elev) * 0.04;
     giroRef.current = m.giro;
-    const alvo = new THREE.Vector3(s.x, chaoAqui + 0.9, s.y - 0.4);
+    // a câmera olha um pouco à frente para onde ele anda
+    const frenteX = s.andando ? (s.dir === 'dir' ? 1 : s.dir === 'esq' ? -1 : 0) : 0;
+    const frenteZ = s.andando ? (s.dir === 'baixo' ? 1 : s.dir === 'cima' ? -1 : 0) : 0;
+    m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), 0.03);
+    const alvo = new THREE.Vector3(s.x + m.olhaFrente.x, chaoAqui + 0.9, s.y - 0.4 + m.olhaFrente.z);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, 0.15);
     const alto = Math.min(1, alturaDoChao(s.x, s.y) / (ALTURA_DO_DEGRAU * DEGRAUS.length));
@@ -616,7 +649,23 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     for (const o of m.emPe) o.rotation.copy(olhar);
     for (const g of m.gente.values()) g.children[0]!.rotation.copy(olhar);
     m.heroi.corpo.rotation.copy(olhar);
-    m.heroi.fantasma.rotation.copy(olhar);
+    // os prédios entre a câmera e o gladiador ficam transparentes (para ele não sumir atrás)
+    const olho = cam.position.clone();
+    const pe = new THREE.Vector3(s.x, chaoAqui + 0.7, s.y);
+    const raio = new THREE.Ray(pe, olho.clone().sub(pe).normalize());
+    const ate = olho.distanceTo(pe);
+    const toque = new THREE.Vector3();
+    for (const pr of m.predios.values()) {
+      const bate = !!raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) < ate && toque.distanceTo(pe) > 0.4;
+      if (bate === pr.apagado) continue;
+      pr.apagado = bate;
+      for (const mat of pr.mats) {
+        mat.transparent = bate;
+        mat.opacity = bate ? 0.32 : 1;
+        mat.depthWrite = !bate;
+        mat.needsUpdate = true;
+      }
+    }
     m.r.render(cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();

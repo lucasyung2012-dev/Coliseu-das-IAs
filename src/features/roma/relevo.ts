@@ -15,13 +15,14 @@ export const MORRO = { x0: 62, x1: 132 };
 /** Onde começa cada degrau (indo para o norte, y diminui) e a altura de cada um. */
 export const DEGRAUS = [44, 35, 26];
 export const ALTURA_DO_DEGRAU = 2.4;
-/** O quanto a subida de um degrau ocupa (em quadradinhos): curtinha, é uma parede de rocha. */
-const RAMPA = 0.5;
+/** O quanto a subida de um degrau ocupa (em quadradinhos): uma rampa de rocha curta e íngreme. */
+export const RAMPA = 2;
 
 export function alturaDoChao(x: number, y: number): number {
   if (x < MORRO.x0 || x > MORRO.x1) return 0;
   let h = 0;
-  for (const yb of DEGRAUS) h += ALTURA_DO_DEGRAU * suave(yb, yb - RAMPA, y);
+  // em linha reta (não suave): o chão e a rocha da rampa ficam no mesmo plano
+  for (const yb of DEGRAUS) h += ALTURA_DO_DEGRAU * Math.max(0, Math.min(1, (yb - y) / RAMPA));
   return h;
 }
 

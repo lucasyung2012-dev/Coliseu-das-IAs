@@ -102,21 +102,6 @@ export default function Configuracoes() {
           />
         </Secao>
 
-        <Secao titulo="CÂMERA DE ROMA">
-          <Chave
-            id="camera-inclinada"
-            rotulo="Câmera inclinada, com o céu no fundo (em teste: ainda tem defeitos)"
-            ligado={pref.cameraInclinada}
-            onMudar={() => mudarPreferencia('cameraInclinada', !pref.cameraInclinada)}
-          />
-          <Chave
-            id="roma-3d"
-            rotulo="Roma em 3D, com cara de pixel (em teste: só a rua; a câmera vira na subida do Observatório)"
-            ligado={pref.roma3D}
-            onMudar={() => mudarPreferencia('roma3D', !pref.roma3D)}
-          />
-        </Secao>
-
         <Secao titulo="🗑 PROGRESSO">
           <p className="text-sm text-muted">Apaga troféus, ligas, Maestria e histórico. Pede duas confirmações.</p>
           <ApagarProgresso />
