@@ -257,6 +257,8 @@ export interface Predio {
   sala?: string;
   /** A parede de dentro que separa dois cômodos: em pé, na coluna x, das linhas de..ate, com a passagem
    * em vao; deitada, na linha x, das colunas de..ate. */
+  /** Um salão só, sem a parede de dentro (os lugares que são iguais às cenas dos atos). */
+  inteiro?: boolean;
   divisoria?: { x: number; de: number; ate: number; vao: number; deitada?: boolean };
   /** Casa em que não dá para entrar: o que se vê ao tentar a porta (cada uma com o seu motivo). */
   fechada?: string;
@@ -410,6 +412,11 @@ export type TipoMovel =
   | 'mesa-copiar' | 'potes-tinta-preta' | 'rolos-copiados'
   | 'estante-queimada' | 'estante-nova' | 'escada-biblioteca' | 'mesa-leitura' | 'andaime' | 'busto-poeta'
   // a Biblioteca igual às cenas dos atos
+  | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
+  | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
+  | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'
+  | 'porta-cofre' | 'abaco' | 'engrenagens-parede' | 'balanca-ouro' | 'pilha-ouro' | 'estante-contas'
+  | 'carta-constelacao' | 'astrolabio-parede' | 'estante-astro' | 'janela-noite' | 'planetario' | 'telescopio-dourado' | 'castical' | 'mesa-astronomo'
   | 'estante-alta' | 'estante-escada' | 'janela-arco' | 'coluna-salao' | 'estandarte-livro' | 'estatua-guardiao' | 'escada-pedra' | 'mesa-vela'
   | 'peles-esticadas' | 'mesa-raspar'
   | 'tanque-frio' | 'banco-suor' | 'estrigil'
@@ -474,7 +481,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia' | 'forja';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -487,7 +494,9 @@ export interface SalaRoma {
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'
     | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila'
     | 'loculos' | 'peixe-parede' | 'caixa-esquecidos' | 'lira-escondida'
-    | 'guindaste' | 'anforas-ostia' | 'fardos-trigo' | 'balcao-guilda' | 'caixa-estrelas' | 'barco-glauco' }[];
+    | 'guindaste' | 'anforas-ostia' | 'fardos-trigo' | 'balcao-guilda' | 'caixa-estrelas' | 'barco-glauco'
+    // as salas iguais às cenas dos atos usam os desenhos dos móveis de dentro das casas
+    | TipoMovel }[];
 }
 
 /** Os três gladiadores que andam pela cidade (troca quando quiser). */

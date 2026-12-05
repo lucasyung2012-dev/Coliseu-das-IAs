@@ -173,24 +173,26 @@ export const passagensDaSubura: Passagem[] = [
 ];
 
 export function salaDoCofre(): SalaRoma {
-  // O COFRE DO COBRADOR: paredes de pedra sem janela, baús de ferro, sacos de moeda, a mesa do livro de
-  // contas e a balança. Tudo arrumado demais.
-  const w = 15;
-  const h = 10;
+  // O COFRE DO COBRADOR (igual à cena dos atos, e do tamanho do prédio por fora): a parede de tábuas
+  // escuras com as vigas douradas, a porta redonda do cofre com o olho no meio, o ábaco e as engrenagens,
+  // a balança na mesa, os montes de moedas de ouro, a estante dos livros de contas e os sacos.
+  const w = 11;
+  const h = 9;
   const g = criarGrade(w, h, SALA.NADA);
   retangulo(g, w, 0, 0, w - 1, h - 1, SALA.PAREDE);
   retangulo(g, w, 1, 2, w - 2, h - 2, SALA.PISO);
-  retangulo(g, w, 6, 4, 8, h - 2, SALA.TAPETE);
+  retangulo(g, w, 4, 4, 6, h - 2, SALA.TAPETE);
   const moveis: SalaRoma['moveis'] = [
-    { x: 1, y: 2, tipo: 'bau-ferro' }, { x: 2, y: 2, tipo: 'bau-ferro' }, { x: 3, y: 2, tipo: 'bau-ferro' },
-    { x: 11, y: 2, tipo: 'bau-ferro' }, { x: 12, y: 2, tipo: 'bau-ferro' }, { x: 13, y: 2, tipo: 'bau-ferro' },
-    { x: 7, y: 3, tipo: 'mesa-contas' },
-    { x: 1, y: 6, tipo: 'saco-moedas' }, { x: 2, y: 6, tipo: 'saco-moedas' },
-    { x: 12, y: 6, tipo: 'saco-moedas' }, { x: 13, y: 6, tipo: 'saco-moedas' }, { x: 13, y: 5, tipo: 'saco-moedas' },
+    { x: 1, y: 2, tipo: 'abaco' }, { x: 2, y: 2, tipo: 'engrenagens-parede' },
+    { x: 4, y: 2, tipo: 'porta-cofre' }, { x: 5, y: 2, tipo: 'porta-cofre' }, { x: 6, y: 2, tipo: 'porta-cofre' },
+    { x: 8, y: 2, tipo: 'estante-contas' }, { x: 9, y: 2, tipo: 'estante-contas' },
+    { x: 2, y: 4, tipo: 'balanca-ouro' },
+    { x: 9, y: 4, tipo: 'saco-moedas' },
+    { x: 1, y: 6, tipo: 'pilha-ouro' }, { x: 2, y: 6, tipo: 'pilha-ouro' }, { x: 8, y: 6, tipo: 'pilha-ouro' }, { x: 9, y: 6, tipo: 'pilha-ouro' },
   ];
   for (const m of moveis) g[m.y * w + m.x] = SALA.MOVEL;
-  g[(h - 1) * w + 7] = SALA.SAIDA;
-  return { id: 'cofre', nome: 'Cofre do Cobrador', estilo: 'cofre', w, h, grade: g, entrada: [7, h - 2], moveis };
+  g[(h - 1) * w + 5] = SALA.SAIDA;
+  return { id: 'cofre', nome: 'Cofre do Cobrador', estilo: 'cofre', w, h, grade: g, entrada: [5, h - 2], moveis };
 }
 
 export const pessoasDaSubura: PessoaRoma[] = [
@@ -220,10 +222,10 @@ export const pessoasDaSubura: PessoaRoma[] = [
   },
   {
     id: 'ventidio', nome: 'Ventídio, o cobrador', quem: 'cobrador', andar: 'sala:cofre', pausa: 3000, velocidade: 0.6,
-    rota: [[5, 5], [9, 5]],
+    rota: [[3, 5], [7, 5]],
     falas: [
       { quem: 'cobrador', texto: 'Tudo tem preço na Baixada. Até o silêncio. Principalmente o silêncio.' },
-      { quem: 'cobrador', texto: 'Não toque nos baús. Cada moeda aqui tem nome, e eu sei todos de cor.' },
+      { quem: 'cobrador', texto: 'Não toque na porta do cofre. Cada moeda aqui tem nome, e eu sei todos de cor.' },
     ],
   },
   {
@@ -312,7 +314,7 @@ export const coisasDaSubura: CoisaRoma[] = [
   { id: 'cano-fio', andar: 'rua', x: 171, y: 34, falas: [{ quem: 'narrador', texto: 'Canos de tamanhos diferentes amarrados juntos. Quando passa um vento pela janela, eles tocam três notas. A quarta falta.' }] },
   { id: 'altar-esquina', andar: 'rua', x: 194, y: 21, falas: [{ quem: 'narrador', texto: 'O altarzinho dos deuses da esquina. Velas, flores murchas e um bilhete dobrado: "que a minha filha volte".' }] },
   { id: 'fonte-subura', andar: 'rua', x: 148, y: 39, falas: [{ quem: 'narrador', texto: 'A fonte do bairro. A água sai da boca de um leão sem nariz. Todo mundo da Baixada passa aqui pelo menos uma vez por dia.' }] },
-  { id: 'livro-contas', andar: 'sala:cofre', x: 7, y: 3, falas: [{ quem: 'narrador', texto: 'O livro de contas. Nomes, dívidas e datas. Na última página, uma lista diferente: QUEM PERGUNTOU DEMAIS. Cada nome tem uma multa.' }] },
+  { id: 'livro-contas', andar: 'sala:cofre', x: 2, y: 4, falas: [{ quem: 'narrador', texto: 'O livro de contas. Nomes, dívidas e datas. Na última página, uma lista diferente: QUEM PERGUNTOU DEMAIS. Cada nome tem uma multa.' }] },
   { id: 'musica-eco', andar: 'baixo', x: 151, y: 36, falas: [{ quem: 'narrador', texto: 'Na parede do esgoto, alguém riscou linhas e pontinhos: uma música. Embaixo, uma palavra só: ECO.' }] },
   { id: 'moedas-cofre', andar: 'baixo', x: 157, y: 36, falas: [{ quem: 'narrador', texto: 'Bem em cima daqui fica o cofre. Pela pedra, dá para ouvir alguém contando moedas. E errando a conta.' }] },
 ];

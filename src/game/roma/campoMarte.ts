@@ -21,7 +21,7 @@ const S = { y: 51, h: 6, alto: 2 };
 
 export const CAMPO_MARTE: Predio[] = [
   { id: 'copistas', nome: 'Casa dos Copistas', x: 27, w: 9, ...N, tipo: 'casa', jeito: 'copistas', telhado: '#8a6a4a', parede: '#e8dcc4', porta: 31 },
-  { id: 'biblioteca', nome: 'A Biblioteca', x: 38, w: 18, y: 22, h: 18, alto: 3, tipo: 'pequeno', jeito: 'biblioteca', telhado: '#6a8a9a', parede: '#ece4d0', porta: 46 },
+  { id: 'biblioteca', nome: 'A Biblioteca', x: 38, w: 18, y: 22, h: 18, alto: 3, tipo: 'pequeno', jeito: 'biblioteca', inteiro: true, telhado: '#6a8a9a', parede: '#ece4d0', porta: 46 },
   { id: 'pergaminheiro', nome: 'Pergaminhos do Átalo', x: 57, w: 7, ...N, tipo: 'casa', jeito: 'pergaminheiro', telhado: '#a8844a', parede: '#e0d0b0', porta: 60 },
   { id: 'termas-agripa', nome: 'Termas de Agripa', x: 26, w: 11, ...S, tipo: 'casa', jeito: 'termas-agripa', telhado: '#5a7a8a', parede: '#e4e0d4', porta: 31 },
   { id: 'arqueiro', nome: 'Arcos do Cílon', x: 39, w: 7, ...S, tipo: 'casa', jeito: 'arqueiro', telhado: '#6a4a2a', parede: '#c8b48c', porta: 42 },

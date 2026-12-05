@@ -117,7 +117,11 @@ export function salaDasCatacumbas(): SalaRoma {
     { x: 8, y: 2, tipo: 'loculos' }, { x: 9, y: 2, tipo: 'peixe-parede' }, { x: 10, y: 2, tipo: 'loculos' },
     { x: 14, y: 2, tipo: 'loculos' }, { x: 15, y: 2, tipo: 'loculos' }, { x: 16, y: 2, tipo: 'loculos' },
     { x: 14, y: 11, tipo: 'loculos' }, { x: 16, y: 11, tipo: 'peixe-parede' },
-    { x: 21, y: 2, tipo: 'caixa-esquecidos' }, { x: 23, y: 4, tipo: 'caixa-esquecidos' }, { x: 20, y: 6, tipo: 'lira-escondida' },
+    // o ARQUIVO do fundo (igual à cena dos atos): os gaveteiros até o teto, a escada encostada e, no meio, a
+    // máquina com o olho roxo que lê os papéis; as caixas dos esquecidos e a lira ficam no canto
+    { x: 19, y: 2, tipo: 'arquivo-gaveteiro' }, { x: 20, y: 2, tipo: 'escada-arquivo' }, { x: 21, y: 2, tipo: 'maquina-olho' },
+    { x: 22, y: 2, tipo: 'arquivo-gaveteiro' }, { x: 23, y: 2, tipo: 'arquivo-gaveteiro' },
+    { x: 23, y: 4, tipo: 'caixa-esquecidos' }, { x: 23, y: 5, tipo: 'caixa-esquecidos' }, { x: 20, y: 6, tipo: 'lira-escondida' },
     { x: 3, y: 1, tipo: 'tocha' }, { x: 9, y: 1, tipo: 'tocha' }, { x: 15, y: 1, tipo: 'tocha' }, { x: 21, y: 1, tipo: 'tocha' },
   ];
   for (const m of moveis) if (m.tipo !== 'tocha') g[m.y * w + m.x] = SALA.MOVEL;
@@ -181,6 +185,7 @@ export const COISAS_APIA: CoisaRoma[] = [
   { id: 'sarcofago', andar: 'rua', x: 175, y: 135, falas: [{ quem: 'narrador', texto: 'Um sarcófago de pedra com crianças brincando esculpidas em volta. Uma delas segura um pião. A Lei proibiu o pião (girar é perguntar para onde).' }] },
   { id: 'escada-catacumbas', andar: 'rua', x: 181, y: 135, falas: [{ quem: 'narrador', texto: 'A escada que desce para as catacumbas. Do fundo sobe um ar frio e o cheiro de vela apagada.' }] },
   { id: 'peixe-catacumba', andar: 'sala:catacumbas', x: 9, y: 3, falas: [{ quem: 'narrador', texto: 'Um peixe pintado na parede, com três riscos. Embaixo, em letrinha pequena: "por aqui".' }] },
-  { id: 'esquecidos', andar: 'sala:catacumbas', x: 21, y: 3, falas: [{ quem: 'narrador', texto: 'Caixas e caixas: liras sem corda, piões, tabuleiros de jogo, cartas de amor. Tudo com etiqueta, tudo com o nome do dono. Ninguém roubou nada.' }] },
+  { id: 'maquina-arquivo', andar: 'sala:catacumbas', x: 21, y: 3, falas: [{ quem: 'narrador', texto: 'A máquina do Arquivo, com o olho roxo no meio. Ela lê cada papel que entra e diz em qual gaveta ele vai. Ainda está quente.' }] },
+  { id: 'esquecidos', andar: 'sala:catacumbas', x: 22, y: 4, falas: [{ quem: 'narrador', texto: 'Caixas e caixas: liras sem corda, piões, tabuleiros de jogo, cartas de amor. Tudo com etiqueta, tudo com o nome do dono. Ninguém roubou nada.' }] },
   { id: 'lira-catacumba', andar: 'sala:catacumbas', x: 20, y: 5, falas: [{ quem: 'narrador', texto: 'Uma lira de madeira, a única com todas as cordas. Alguém afina ela toda semana.' }] },
 ];

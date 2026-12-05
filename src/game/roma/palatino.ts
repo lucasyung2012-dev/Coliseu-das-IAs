@@ -146,26 +146,29 @@ export const ENFEITES_PALATINO: Enfeite[] = [
 ];
 
 export const PASSAGENS_PALATINO: Passagem[] = [
-  { id: 'descida-oraculo', tipo: 'descida', a: { andar: 'rua', x: 92, y: 96 }, b: { andar: 'sala:oraculo', x: 8, y: 10 } },
+  { id: 'descida-oraculo', tipo: 'descida', a: { andar: 'rua', x: 92, y: 96 }, b: { andar: 'sala:oraculo', x: 8, y: 7 } },
 ];
 
 /** A SALA DO ORÁCULO: embaixo do templo, a fenda no chão que solta vapor, a cabeça de bronze enorme e o banco da Sibila. */
 export function salaDoOraculo(): SalaRoma {
-  const w = 17;
-  const h = 12;
+  // O ORÁCULO (igual à cena dos atos, do tamanho do templo lá em cima): a parede de tijolo escuro com o
+  // friso azul e dourado, as colunas dos cantos, os nichos com as ânforas, o painel do sol no meio e as
+  // duas luas, as lâmpadas de bronze penduradas que levam a luz, e o tripé com a fumaça e as velas.
+  const w = 16;
+  const h = 9;
   const g = criarGrade(w, h, SALA.NADA);
   retangulo(g, w, 0, 0, w - 1, h - 1, SALA.PAREDE);
   retangulo(g, w, 1, 2, w - 2, h - 2, SALA.PISO);
-  retangulo(g, w, 6, 4, 10, 9, SALA.TAPETE);
   const moveis: SalaRoma['moveis'] = [
-    { x: 8, y: 3, tipo: 'cabeca-bronze' },
-    { x: 7, y: 6, tipo: 'fenda-vapor' }, { x: 8, y: 6, tipo: 'fenda-vapor' }, { x: 9, y: 6, tipo: 'fenda-vapor' },
-    { x: 3, y: 4, tipo: 'trono-sibila' },
-    { x: 13, y: 4, tipo: 'altar' },
-    { x: 4, y: 1, tipo: 'tocha' }, { x: 12, y: 1, tipo: 'tocha' },
+    { x: 1, y: 2, tipo: 'coluna-escura' }, { x: 2, y: 2, tipo: 'nicho-anfora' }, { x: 4, y: 2, tipo: 'painel-lua' },
+    { x: 7, y: 2, tipo: 'painel-sol' }, { x: 8, y: 2, tipo: 'painel-sol' },
+    { x: 11, y: 2, tipo: 'painel-lua' }, { x: 13, y: 2, tipo: 'nicho-anfora' }, { x: 14, y: 2, tipo: 'coluna-escura' },
+    { x: 5, y: 3, tipo: 'lampada-bronze' }, { x: 10, y: 3, tipo: 'lampada-bronze' },
+    { x: 9, y: 5, tipo: 'tripe-fumaca' },
+    { x: 7, y: 6, tipo: 'velas-chao' }, { x: 11, y: 6, tipo: 'velas-chao' },
   ];
-  for (const m of moveis) if (m.tipo !== 'tocha') g[m.y * w + m.x] = SALA.MOVEL;
-  return { id: 'oraculo', nome: 'O Oráculo de Bronze', estilo: 'oraculo', embaixo: true, w, h, grade: g, entrada: [8, 9], moveis };
+  for (const m of moveis) g[m.y * w + m.x] = SALA.MOVEL;
+  return { id: 'oraculo', nome: 'O Oráculo', estilo: 'oraculo', embaixo: true, w, h, grade: g, entrada: [8, 7], moveis };
 }
 
 export const PESSOAS_PALATINO: PessoaRoma[] = [
@@ -260,7 +263,7 @@ export const COISAS_PALATINO: CoisaRoma[] = [
   { id: 'pergola', andar: 'rua', x: 74, y: 119, falas: [{ quem: 'narrador', texto: 'A pérgola, com a parreira por cima. As uvas estão verdes. Uma criança já tentou comer e deixou a marca dos dentes.' }] },
   { id: 'vista-circo', andar: 'rua', x: 112, y: 123, falas: [{ quem: 'narrador', texto: 'Lá embaixo, o Circo Máximo: a pista comprida das corridas de biga, vazia. Daqui de cima, parece um risco de giz na cidade.' }] },
   { id: 'chave-pendurada', andar: 'rua', x: 122, y: 92, falas: [{ quem: 'narrador', texto: 'Lá no alto do muro das termas, uma chave de bronze pendurada num prego: a do portão do jardim de baixo. Alta demais para alcançar com a mão.' }] },
-  { id: 'cabeca-oraculo', andar: 'sala:oraculo', x: 8, y: 4, falas: [{ quem: 'narrador', texto: 'A cabeça de bronze do Oráculo, maior que uma carroça. Os olhos estão fechados. Quando o vapor sobe, a boca parece que mexe.' }] },
-  { id: 'fenda-oraculo', andar: 'sala:oraculo', x: 8, y: 7, falas: [{ quem: 'narrador', texto: 'A fenda no chão solta um vapor morno. Encostando o ouvido, dá para ouvir uma música bem longe, como se viesse do fundo da cidade.' }] },
-  { id: 'trono-sibila', andar: 'sala:oraculo', x: 3, y: 5, falas: [{ quem: 'narrador', texto: 'O banco de pedra da Sibila. Gasto de um lado só: ela sempre senta virada para a porta.' }] },
+  { id: 'cabeca-oraculo', andar: 'sala:oraculo', x: 8, y: 3, falas: [{ quem: 'narrador', texto: 'O painel do Sol, feito de pedrinhas douradas. Quando a luz das lâmpadas bate nele, a sala inteira fica da cor do meio-dia.' }] },
+  { id: 'fenda-oraculo', andar: 'sala:oraculo', x: 9, y: 6, falas: [{ quem: 'narrador', texto: 'O tripé solta uma fumaça morna. Encostando o ouvido, dá para ouvir uma música bem longe, como se viesse do fundo da cidade.' }] },
+  { id: 'trono-sibila', andar: 'sala:oraculo', x: 2, y: 3, falas: [{ quem: 'narrador', texto: 'Uma ânfora velha num nicho da parede. Dentro, o cheiro de óleo de lamparina, de muito tempo atrás.' }] },
 ];

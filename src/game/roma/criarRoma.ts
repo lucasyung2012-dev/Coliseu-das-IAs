@@ -1,6 +1,6 @@
 import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
 import { VISUAIS } from './visuais';
-import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDasCelas } from './coliseu';
+import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDaForja, salaDasCelas } from './coliseu';
 import { COISAS_OSTIA, COISAS_TIBRE, ENFEITES_TIBRE, PASSAGENS_TIBRE, PESSOAS_OSTIA, PESSOAS_TIBRE, TIBRE, enfeiteDoTibre, montarTibre, salaDeOstia } from './tibre';
 import { AQUEDUTO, COISAS_AQUEDUTO, ENFEITES_AQUEDUTO, PESSOAS_AQUEDUTO, enfeiteDoAqueduto, montarAqueduto } from './aqueduto';
 import { COISAS_OBSERVATORIO, ENFEITES_OBSERVATORIO, OBSERVATORIO, PESSOAS_OBSERVATORIO, enfeiteDoObservatorio, montarObservatorio } from './observatorio';
@@ -80,7 +80,7 @@ function dividirComodos(rua: Uint8Array | number[], W: number, moveis: Roma['mov
       else for (let y = d.de; y <= d.ate; y++) if (y !== d.vao) rua[y * W + d.x] = RUA.PAREDE;
       continue;
     }
-    if (p.tipo !== 'pequeno' || p.porta === undefined) continue;
+    if (p.tipo !== 'pequeno' || p.porta === undefined || p.inteiro) continue;
     const iw = p.w - 2;
     const ih = p.h - 2;
     if (iw > 16) continue;
@@ -598,7 +598,7 @@ function criarRomaAntiga(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
+    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), forja: salaDaForja(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
     moveis,
     descansos: [
       { id: 'banco-estatua-oeste', x: 84, y: 62 },

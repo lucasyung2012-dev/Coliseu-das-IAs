@@ -36,7 +36,7 @@ export const COLISEU: Predio[] = [
   { id: 'armaria', nome: 'Armaria do Ludus', x: 181, w: 6, ...LUDUS_1, tipo: 'casa', jeito: 'armaria', telhado: '#5a5450', parede: '#a8a090', porta: 183 },
   { id: 'sala-brutus', nome: 'Casa do Brutus', x: 187, w: 11, ...LUDUS_1, tipo: 'casa', jeito: 'sala-brutus', telhado: '#7a3a2a', parede: '#c8a880', porta: 192 },
   // ---- o Ludus: a fileira de baixo (a frente dá para o corredor)
-  { id: 'forja-ludus', nome: 'Forja do Ludus', x: 168, w: 8, ...LUDUS_2, tipo: 'casa', jeito: 'forja-ludus', telhado: '#4a3e36', parede: '#9a8470', porta: 171 },
+  { id: 'forja-ludus', nome: 'Forja do Ludus', x: 168, w: 8, ...LUDUS_2, tipo: 'grande', jeito: 'forja-ludus', telhado: '#4a3e36', parede: '#9a8470', porta: 171, sala: 'forja' },
   { id: 'celas', nome: 'As Celas', x: 176, w: 10, ...LUDUS_2, tipo: 'grande', jeito: 'celas', telhado: '#6a625a', parede: '#a09888', porta: 180, sala: 'celas' },
   { id: 'trofeus', nome: 'Salão dos Troféus', x: 186, w: 10, ...LUDUS_2, tipo: 'casa', jeito: 'trofeus', telhado: '#8a6a2a', parede: '#e8dcc0', porta: 190 },
 ];
@@ -104,24 +104,44 @@ export function salaDaArena(): SalaRoma {
   return { id: 'arena', nome: 'A Arena', estilo: 'arena', w, h, grade: g, entrada: [18, h - 2], moveis };
 }
 
-/** AS CELAS: o corredor e as três celas, cada uma com o canto de um dos três. */
+/** AS CELAS (igual à cena dos atos, e do tamanho do prédio por fora): pedra escura, a janelinha gradeada
+ * lá no alto, as três celas lado a lado atrás da grade e o corredor na frente. Cada cela tem o canto de um. */
 export function salaDasCelas(): SalaRoma {
-  const w = 16;
-  const h = 10;
+  const w = 10;
+  const h = 9;
   const g = criarGrade(w, h, SALA.PAREDE);
-  retangulo(g, w, 1, 7, w - 2, 8, SALA.PISO); // o corredor
-  for (const x0 of [1, 6, 11]) retangulo(g, w, x0, 2, x0 + 3, 5, SALA.PISO);
+  retangulo(g, w, 1, 6, w - 2, 7, SALA.PISO); // o corredor
+  for (const x0 of [1, 4, 7]) retangulo(g, w, x0, 2, x0 + 1, 4, SALA.PISO);
   const moveis: SalaRoma['moveis'] = [];
-  for (const x0 of [1, 6, 11]) for (let x = x0; x < x0 + 4; x++) if (x !== x0 + 2) moveis.push({ x, y: 6, tipo: 'grade-cela' });
-  for (const x0 of [1, 6, 11]) g[6 * w + x0 + 2] = SALA.PISO; // a porta de cada cela (aberta agora)
+  for (const x0 of [1, 4, 7]) moveis.push({ x: x0 + 1, y: 5, tipo: 'grade-cela' });
+  for (const x0 of [1, 4, 7]) g[5 * w + x0] = SALA.PISO; // a porta de cada cela (aberta agora)
   moveis.push(
-    { x: 1, y: 2, tipo: 'cama-cela' }, { x: 4, y: 2, tipo: 'pilha-livros' }, // a do Cassius
-    { x: 6, y: 2, tipo: 'cama-cela' }, { x: 9, y: 2, tipo: 'rede-pendurada' }, // a do Octavius
-    { x: 11, y: 2, tipo: 'cama-cela' }, { x: 14, y: 2, tipo: 'telescopio' }, // a do Helios
+    { x: 1, y: 2, tipo: 'cama-cela' }, { x: 2, y: 2, tipo: 'pilha-livros' }, // a do Cassius
+    { x: 4, y: 2, tipo: 'cama-cela' }, { x: 5, y: 2, tipo: 'rede-pendurada' }, // a do Octavius
+    { x: 7, y: 2, tipo: 'cama-cela' }, { x: 8, y: 2, tipo: 'telescopio' }, // a do Helios
   );
   for (const m of moveis) g[m.y * w + m.x] = SALA.MOVEL;
-  g[(h - 1) * w + 7] = SALA.SAIDA;
-  return { id: 'celas', nome: 'As Celas', estilo: 'celas', w, h, grade: g, entrada: [7, h - 2], moveis };
+  g[(h - 1) * w + 4] = SALA.SAIDA;
+  return { id: 'celas', nome: 'As Celas', estilo: 'celas', w, h, grade: g, entrada: [4, h - 2], moveis };
+}
+
+/** A FORJA DO LUDUS (igual à cena dos atos, do tamanho do prédio por fora com o telhado): a parede de
+ * tijolo escuro, o forno de pedra com o fogo, as ferramentas penduradas, o escudo, o portão em arco e o
+ * cavalete das armas; no meio, a bigorna, e no canto o balde de temperar e o amolador. */
+export function salaDaForja(): SalaRoma {
+  const w = 8;
+  const h = 7;
+  const g = criarGrade(w, h, SALA.NADA);
+  retangulo(g, w, 0, 0, w - 1, h - 1, SALA.PAREDE);
+  retangulo(g, w, 1, 2, w - 2, h - 2, SALA.PISO);
+  const moveis: SalaRoma['moveis'] = [
+    { x: 1, y: 2, tipo: 'forno-pedra' }, { x: 2, y: 2, tipo: 'forno-pedra' },
+    { x: 3, y: 2, tipo: 'ferramentas-parede' }, { x: 4, y: 2, tipo: 'escudo-redondo' }, { x: 5, y: 2, tipo: 'porta-arco-forja' }, { x: 6, y: 2, tipo: 'suporte-armas' },
+    { x: 1, y: 4, tipo: 'balde-tempera' }, { x: 3, y: 4, tipo: 'bigorna' }, { x: 6, y: 4, tipo: 'amolador' },
+  ];
+  for (const m of moveis) g[m.y * w + m.x] = SALA.MOVEL;
+  g[(h - 1) * w + 3] = SALA.SAIDA;
+  return { id: 'forja', nome: 'Forja do Ludus', estilo: 'forja', w, h, grade: g, entrada: [3, h - 2], moveis };
 }
 
 export const pessoasDoColiseu: PessoaRoma[] = [
@@ -271,7 +291,8 @@ export const coisasDoColiseu: CoisaRoma[] = [
   { id: 'hipogeu', andar: 'sala:arena', x: 18, y: 9, falas: [{ quem: 'narrador', texto: 'Um alçapão de madeira no chão da arena, trancado por baixo. Encostando o ouvido: tum. Tum. Lá embaixo é o Hipogeu. Ainda não.' }] },
   { id: 'estrela-de-pano', andar: 'sala:arena', x: 30, y: 12, falas: [{ quem: 'narrador', texto: 'Na areia, meio enterrada: uma estrela de pano, pisada e suja. Deve ser a do Quintino, o menino da praça.' }] },
   // dentro das celas
-  { id: 'cela-cassius', andar: 'sala:celas', x: 4, y: 3, falas: [{ quem: 'narrador', texto: 'A cela do Cassius. Livros empilhados no canto, todos com a lombada para dentro, para nenhum guarda ler o título.' }] },
-  { id: 'cela-octavius', andar: 'sala:celas', x: 9, y: 3, falas: [{ quem: 'narrador', texto: 'A cela do Octavius. Uma rede de pesca pendurada como cama, e um desenho de navio riscado na parede, com o nome apagado.' }] },
-  { id: 'cela-helios', andar: 'sala:celas', x: 14, y: 3, falas: [{ quem: 'narrador', texto: 'A cela do Helios. Um telescópio feito de canos apontado para a janelinha alta. Dali só dá para ver uma estrela. Ele diz que basta.' }] },
+  { id: 'forja-armaduras', andar: 'sala:forja', x: 3, y: 4, falas: [{ quem: 'narrador', texto: 'A bigorna do Taurino, ainda quente. Cada amassado das armaduras do Ludus passou por aqui, e ele lembra a história de todos.' }] },
+  { id: 'cela-cassius', andar: 'sala:celas', x: 2, y: 3, falas: [{ quem: 'narrador', texto: 'A cela do Cassius. Livros empilhados no canto, todos com a lombada para dentro, para nenhum guarda ler o título.' }] },
+  { id: 'cela-octavius', andar: 'sala:celas', x: 5, y: 3, falas: [{ quem: 'narrador', texto: 'A cela do Octavius. Uma rede de pesca pendurada como cama, e um desenho de navio riscado na parede, com o nome apagado.' }] },
+  { id: 'cela-helios', andar: 'sala:celas', x: 8, y: 3, falas: [{ quem: 'narrador', texto: 'A cela do Helios. Um telescópio feito de canos apontado para a janelinha alta. Dali só dá para ver uma estrela. Ele diz que basta.' }] },
 ];

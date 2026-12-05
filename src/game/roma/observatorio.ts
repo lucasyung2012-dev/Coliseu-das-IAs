@@ -19,7 +19,7 @@ const A = { y: 8, h: 6, alto: 2 };
 
 export const OBSERVATORIO: Predio[] = [
   { id: 'oficina-lentes', nome: 'Lentes do Pólio', x: 76, w: 9, ...A, tipo: 'casa', jeito: 'oficina-lentes', telhado: '#5a6a7a', parede: '#dcd4c4', porta: 80 },
-  { id: 'observatorio', nome: 'O Observatório', x: 87, w: 18, y: 6, h: 8, alto: 4, tipo: 'pequeno', jeito: 'observatorio', telhado: '#3a4a6a', parede: '#e8e2d4', porta: 95 },
+  { id: 'observatorio', nome: 'O Observatório', x: 87, w: 18, y: 4, h: 10, alto: 4, tipo: 'pequeno', jeito: 'observatorio', inteiro: true, telhado: '#3a4a6a', parede: '#e8e2d4', porta: 95 },
   { id: 'casa-lumen', nome: 'Casa do Lumen', x: 107, w: 8, ...A, tipo: 'casa', jeito: 'casa-lumen', telhado: '#7a6a9a', parede: '#e4dccc', porta: 110 },
   { id: 'mapas-ceu', nome: 'Mapas do Céu da Urânia', x: 117, w: 8, ...A, tipo: 'casa', jeito: 'mapas-ceu', telhado: '#2a3a5a', parede: '#d0ccc0', porta: 120 },
 ];
@@ -44,11 +44,15 @@ export function montarObservatorio(R: (x0: number, y0: number, x1: number, y1: n
 /** Os móveis de dentro (contados do canto de dentro de cada prédio; a coluna da porta fica livre). */
 export const DENTRO_OBSERVATORIO: Record<string, [number, number, TipoMovel][]> = {
   'oficina-lentes': [[0, 0, 'roda-polir'], [1, 0, 'roda-polir'], [5, 0, 'lentes-prateleira'], [6, 0, 'lentes-prateleira'], [5, 2, 'bancada-lentes']],
+  // igual à cena dos atos (e mais fundo por fora): as cartas de constelação e o mapa redondo na parede de
+  // tijolo azul, a estante com a vela, a janela da noite, o planetário de latão no meio com os anéis gravados
+  // no chão, o telescópio dourado em cima das engrenagens, o castiçal e a mesinha das velas
   observatorio: [
-    [6, 1, 'telescopio-grande'], [9, 1, 'telescopio-grande'],
-    [0, 0, 'globo-celeste'], [15, 0, 'globo-celeste'],
-    [2, 4, 'mesa-calculos'], [3, 4, 'mesa-calculos'], [12, 4, 'mesa-calculos'], [13, 4, 'mesa-calculos'],
-    [0, 5, 'ampulheta-grande'], [15, 5, 'escada-cupula'],
+    [0, 0, 'carta-constelacao'], [1, 0, 'astrolabio-parede'], [2, 0, 'carta-constelacao'], [3, 0, 'estante-astro'], [5, 0, 'carta-constelacao'], [7, 0, 'astrolabio-parede'],
+    [9, 0, 'carta-constelacao'], [11, 0, 'janela-noite'], [12, 0, 'janela-noite'], [13, 0, 'carta-constelacao'], [14, 0, 'carta-constelacao'], [15, 0, 'escada-cupula'],
+    [0, 2, 'estante-astro'], [0, 3, 'estante-astro'], [7, 3, 'planetario'], [13, 3, 'telescopio-dourado'],
+    [2, 5, 'castical'], [12, 6, 'castical'], [14, 6, 'mesa-astronomo'], [15, 6, 'mesa-astronomo'],
+    [0, 7, 'globo-celeste'], [15, 4, 'ampulheta-grande'],
   ],
   'casa-lumen': [[0, 0, 'cama-lumen'], [3, 0, 'estante-cadernos'], [4, 0, 'estante-cadernos'], [4, 2, 'lampada-azul']],
   'mapas-ceu': [[0, 0, 'mapa-estrelas'], [1, 0, 'mapa-estrelas'], [4, 0, 'compassos'], [4, 2, 'mesa-desenho-ceu']],
@@ -57,7 +61,7 @@ export const DENTRO_OBSERVATORIO: Record<string, [number, number, TipoMovel][]> 
 /** O chão de dentro de cada prédio do Monte do Observatório (nenhum repete o par de cores de outro). */
 export const PISOS_OBSERVATORIO: Record<string, { tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }> = {
   'oficina-lentes': { tipo: 'tabuas', cor: '#a88a68', cor2: '#86684a' },
-  observatorio: { tipo: 'mosaico', cor: '#1e2a4a', cor2: '#d8c070' },
+  observatorio: { tipo: 'pedra', cor: '#34406a', cor2: '#222a48' },
   'casa-lumen': { tipo: 'ladrilho', cor: '#8a7aa8', cor2: '#6e5e8c' },
   'mapas-ceu': { tipo: 'xadrez', cor: '#2a3a5a', cor2: '#d0ccc0' },
 };
@@ -65,7 +69,7 @@ export const PISOS_OBSERVATORIO: Record<string, { tipo: 'tabuas' | 'ladrilho' | 
 /** O que olhar dentro de cada prédio do Monte do Observatório (rascunho). [dx, dy, texto] */
 export const OLHAR_OBSERVATORIO: Record<string, [number, number, string]> = {
   'oficina-lentes': [5, 2, 'Lentes de todos os tamanhos. A maior está guardada num pano: "para quando a Lei deixar olhar de perto de novo".'],
-  observatorio: [6, 2, 'O telescópio grande, apontado para o lugar onde o Sol sumiu no dia do Eclipse. Ninguém teve coragem de mudar a direção dele.'],
+  observatorio: [13, 3, 'O telescópio dourado, apontado para o lugar onde o Sol sumiu no dia do Eclipse. Ninguém teve coragem de mudar a direção dele.'],
   'casa-lumen': [4, 2, 'Uma lamparina azul que nunca apaga. Do lado, os cadernos do Lumen: em cada página, a mesma estrela, noite após noite. Ela está chegando mais perto.'],
   'mapas-ceu': [4, 2, 'O mapa do céu que a Urânia está desenhando. Tem uma constelação nova, que ela inventou: três estrelas juntas. Embaixo: OS TRÊS.'],
 };

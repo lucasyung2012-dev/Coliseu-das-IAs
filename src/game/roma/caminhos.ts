@@ -75,7 +75,7 @@ export const OBSTACULOS: Obstaculo[] = [
     ],
   },
   {
-    id: 'escuro-catacumbas', quem: 'helios', tipo: 'escuro', nome: 'O trecho escuro', andar: 'sala:catacumbas', x: 17, y: 3, fecha: [17, 2, 18, 4], guarda: ['esquecidos', 'lira-catacumba'],
+    id: 'escuro-catacumbas', quem: 'helios', tipo: 'escuro', nome: 'O trecho escuro', andar: 'sala:catacumbas', x: 17, y: 3, fecha: [17, 2, 18, 4], guarda: ['esquecidos', 'lira-catacumba', 'maquina-arquivo'],
     fechado: [{ quem: 'narrador', texto: 'Daqui para frente a galeria fica escura de verdade. Nenhuma lamparina, e o chão some no breu.' }],
     abre: [
       { quem: 'helios', texto: 'Uma lamparina lá atrás, um espelho aqui. A luz faz a curva.', emocao: 'feliz' },
