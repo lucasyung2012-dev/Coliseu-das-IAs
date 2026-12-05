@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, presente, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, RUA } from '@/game/roma/romaNova';
+import { aberto, presente, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
@@ -63,6 +63,48 @@ function aguaDoPedaco(ro: Roma, px: number, py: number, mat: THREE.MeshBasicMate
       const u = x / 4;
       const v = y / 4;
       const q = 1 / 4;
+      uv.push(u, v, u, v + q, u + q, v, u + q, v, u, v + q, u + q, v + q);
+    }
+  if (!pos.length) return null;
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  const m = new THREE.Mesh(geo, mat);
+  m.renderOrder = -4;
+  return m;
+}
+
+/** A altura da parede de pedra do esgoto (em 3D, as galerias são corredores cavados na rocha). */
+const PAREDE_ESGOTO = 1.9;
+const AGUA_ESGOTO = new Set<number>([BAIXO.CANAL, BAIXO.CISTERNA]);
+/** A altura de um canto de quadradinho no esgoto: rocha em volta toda = alto; água em volta toda = fundo. */
+function alturaNoEsgoto(ro: Roma, x: number, y: number) {
+  let rocha = 0;
+  let agua = 0;
+  for (const [tx, ty] of [[x - 1, y - 1], [x, y - 1], [x - 1, y], [x, y]] as const) {
+    const t = tx < 0 || ty < 0 || tx >= LARGURA || ty >= ALTURA ? BAIXO.ROCHA : ro.grades.baixo[ty * LARGURA + tx]!;
+    if (t === BAIXO.ROCHA) rocha++;
+    if (AGUA_ESGOTO.has(t)) agua++;
+  }
+  if (rocha === 4) return PAREDE_ESGOTO + ((x * 7 + y * 13) % 5) * 0.06;
+  if (agua === 4) return -0.55;
+  return 0;
+}
+
+/** A água do esgoto (a Cloaca e a cisterna): um pouco abaixo da calçada. */
+function aguaDoEsgoto(ro: Roma, px: number, py: number, mat: THREE.MeshBasicMaterial): THREE.Mesh | null {
+  const pos: number[] = [];
+  const uv: number[] = [];
+  for (let j = 0; j < PEDACO; j++)
+    for (let i = 0; i < PEDACO; i++) {
+      const x = px * PEDACO + i;
+      const y = py * PEDACO + j;
+      if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA || !AGUA_ESGOTO.has(ro.grades.baixo[y * LARGURA + x]!)) continue;
+      const h = -0.22;
+      pos.push(x, h, y, x, h, y + 1, x + 1, h, y, x + 1, h, y, x, h, y + 1, x + 1, h, y + 1);
+      const q = 1 / 4;
+      const u = x / 4;
+      const v = y / 4;
       uv.push(u, v, u, v + q, u + q, v, u + q, v, u, v + q, u + q, v + q);
     }
   if (!pos.length) return null;
@@ -288,6 +330,10 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
 
 export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
+  // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
+  // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
+  const embaixo = useRef(s.andar === 'baixo').current;
+  const chao = (x: number, y: number) => (embaixo ? 0 : alturaDoChao(x, y));
   const motor = useRef<{
     r: THREE.WebGLRenderer;
     cena: THREE.Scene;
@@ -317,6 +363,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     conferiuVista: number;
     agua: THREE.MeshBasicMaterial;
     torreFarol: THREE.Object3D | undefined;
+    aguaEsgoto: THREE.MeshBasicMaterial | null;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -336,21 +383,24 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     r.domElement.style.imageRendering = 'pixelated';
     el.appendChild(r.domElement);
     const cena = new THREE.Scene();
-    cena.background = new THREE.Color('#ddd6c0');
-    cena.fog = new THREE.Fog('#ddd6c0', 34, 72);
+    cena.background = new THREE.Color(embaixo ? '#08070a' : '#ddd6c0');
+    cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : new THREE.Fog('#ddd6c0', 34, 72);
     const cam = new THREE.PerspectiveCamera(CAMPO, 1, 1, 400);
     // o céu: um cilindro bem grande em volta da câmera
     const ceuGeo = new THREE.CylinderGeometry(300, 300, 260, 48, 1, true);
     const ceu = new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
     ceu.renderOrder = -10;
     cena.add(ceu);
+    ceu.visible = !embaixo;
     const ostia = montarOstia();
-    cena.add(ostia);
-    // o morro (os prédios são montados aos poucos, perto do gladiador)
-    cena.add(montarMorro());
+    if (!embaixo) {
+      cena.add(ostia);
+      // o morro (os prédios são montados aos poucos, perto do gladiador)
+      cena.add(montarMorro());
+    }
     // as coisas em pé
     const lista: THREE.Object3D[] = [];
-    for (const e of ro.enfeites) {
+    for (const e of embaixo ? [] : ro.enfeites) {
       const k = caixaDoEnfeite(e);
       const c = tela(k.w * PX, k.h * PX);
       const cx = c.getContext('2d');
@@ -395,7 +445,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       zona: null,
       conferiuVista: 0,
       agua: criarAgua(),
-      torreFarol: ostia.getObjectByName('farol'),
+      torreFarol: embaixo ? undefined : ostia.getObjectByName('farol'),
+      aguaEsgoto: null,
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -452,7 +503,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const { cena, cam } = m;
     // o céu da hora
     const hora = horaDe(s.relogio);
-    if (m.hora !== hora) {
+    if (!embaixo && m.hora !== hora) {
       m.hora = hora;
       const mat = m.ceu.material as THREE.MeshBasicMaterial;
       mat.map?.dispose();
@@ -478,9 +529,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         const cx = c.getContext('2d');
         if (cx) {
           const naCidade = px >= 0 && py >= 0 && px * PEDACO < LARGURA && py * PEDACO < ALTURA;
-          if (naCidade) pintarPedaco(cx, ro, 'rua', px, py);
+          if (naCidade) pintarPedaco(cx, ro, embaixo ? 'baixo' : 'rua', px, py);
           // o campo em volta (e entre os bairros): no lugar da névoa preta
-          for (let j = 0; j < PEDACO; j++) {
+          for (let j = 0; j < PEDACO && !embaixo; j++) {
             for (let i = 0; i < PEDACO; i++) {
               const x = px * PEDACO + i;
               const y = py * PEDACO + j;
@@ -492,15 +543,16 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         geo.rotateX(-Math.PI / 2);
         geo.translate(px * PEDACO + PEDACO / 2, 0, py * PEDACO + PEDACO / 2);
         const pos = geo.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) pos.setY(i, alturaComMorros(ro, pos.getX(i), pos.getZ(i)));
+        for (let i = 0; i < pos.count; i++) pos.setY(i, embaixo ? alturaNoEsgoto(ro, Math.round(pos.getX(i)), Math.round(pos.getZ(i))) : alturaComMorros(ro, pos.getX(i), pos.getZ(i)));
         const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c) }));
         malha.renderOrder = -5;
-        // a água do Tibre por cima do fundo do rio (um pouco abaixo da margem)
-        const agua = aguaDoPedaco(ro, px, py, m.agua);
+        // a água do Tibre por cima do fundo do rio (um pouco abaixo da margem); no esgoto, a água verde da Cloaca
+        if (embaixo && !m.aguaEsgoto) m.aguaEsgoto = new THREE.MeshBasicMaterial({ map: m.agua.map, color: '#8aa878', transparent: true, opacity: 0.9, depthWrite: false });
+        const agua = embaixo ? aguaDoEsgoto(ro, px, py, m.aguaEsgoto!) : aguaDoPedaco(ro, px, py, m.agua);
         if (agua) malha.add(agua);
         cena.add(malha);
         m.chao.set(chave, malha);
-        const arvores = arvoresDoPedaco(ro, px, py, PEDACO);
+        const arvores = embaixo ? [] : arvoresDoPedaco(ro, px, py, PEDACO);
         for (const a of arvores) cena.add(a);
         m.arvores.set(chave, arvores);
       }
@@ -519,7 +571,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
     let montados = 0;
-    for (const p of ro.predios) {
+    for (const p of embaixo ? [] : ro.predios) {
       const perto = p.x + p.w > s.x - RAIO && p.x < s.x + RAIO && baseDe(p) > s.y - RAIO * 1.4 && p.y < s.y + RAIO * 0.6;
       const tem = m.predios.get(p.id);
       if (perto && !tem && montados < 4) {
@@ -566,7 +618,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const [sombraGeo, sombraMat] = (m as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra;
     // os caminhos fechados (mudam de cara quando abrem)
     for (const o of ro.obstaculos) {
-      if (o.andar !== 'rua') continue;
+      if (o.andar !== (embaixo ? 'baixo' : 'rua')) continue;
       const abriu = aberto(s, o.id);
       const some = abriu && (o.tipo === 'escada-recolhida' || o.tipo === 'escuro' || o.tipo === 'portao-chave');
       const tem = m.obstaculos.get(o.id);
@@ -583,13 +635,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const malha = emPe(c, k.w, k.h);
       const ax = o.x + k.dx + k.w / 2;
       const az = o.y + k.dy + k.h;
-      malha.position.set(ax, alturaDoChao(ax, az), az);
+      malha.position.set(ax, chao(ax, az), az);
       cena.add(malha);
       m.emPe.push(malha);
       m.obstaculos.set(o.id, { m: malha, abriu });
     }
     // as escadas encostadas nas paredes
-    for (const g of ro.passagens) {
+    for (const g of embaixo ? [] : ro.passagens) {
       if (g.tipo !== 'escada' && g.tipo !== 'escadaMao') continue;
       const livre = passagemLivre(ro, s, g);
       const tem = m.subidas.get(g.id);
@@ -607,7 +659,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const cx = c.getContext('2d');
       if (cx) pintarSubida(cx, g.tipo === 'escada' ? 'escada' : 'escadaMao', altura);
       const malha = emPe(c, 1, altura);
-      malha.position.set(g.a.x + 0.5, alturaDoChao(g.a.x, g.a.y), g.a.y + 1.4);
+      malha.position.set(g.a.x + 0.5, chao(g.a.x, g.a.y), g.a.y + 1.4);
       cena.add(malha);
       m.emPe.push(malha);
       m.subidas.set(g.id, malha);
@@ -616,7 +668,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const altoGente = (quem: string) => 1.15 * escalaDe(quem as Parameters<typeof escalaDe>[0]) * ESCALA_GENTE;
     const vistos = new Set<string>();
     for (const p of ro.pessoas) {
-      if (p.andar !== 'rua' || !presente(p, s)) continue;
+      if (p.andar !== (embaixo ? 'baixo' : 'rua') || !presente(p, s)) continue;
       const at = s.pessoas[p.id];
       if (!at || Math.abs(at.x - s.x) > RAIO || at.y < s.y - RAIO * 1.4 || at.y > s.y + RAIO * 0.6) continue;
       vistos.add(p.id);
@@ -642,7 +694,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       const corpo = grupo.getObjectByName('corpo')!;
       corpo.userData.balanco = andar(corpo, grupo.children[1], { andando: !!at.andando, correndo: false, esquerda: at.dir === 'esq', tempo: s.tempo, pulo: 0, semente: p.id.length });
-      grupo.position.set(at.x, alturaDoChao(at.x, at.y), at.y);
+      grupo.position.set(at.x, chao(at.x, at.y), at.y);
     }
     for (const [id, grupo] of m.gente) {
       if (vistos.has(id)) continue;
@@ -671,7 +723,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cena.add(grupo);
       m.heroi = { grupo, corpo, quem };
     }
-    const chaoAqui = alturaDoChao(s.x, s.y);
+    const chaoAqui = chao(s.x, s.y);
     const pulo = alturaDoPulo(s);
     const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: s.dir === 'esq', tempo: s.tempo, pulo, semente: 0 };
     const balancoHeroi = andar(m.heroi.corpo, m.heroi.grupo.children[1], jeito);
@@ -679,7 +731,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
     // A CÂMERA NA CURVA (só nos lugares que pedem): entrando, vai para o lado do lugar; andando para os lados,
     // acompanha; andando para cima ou para baixo, volta para a frente; se algo tapar o gladiador, troca de lado.
-    const aqui = zonaDaCurva(s.x, s.y);
+    const aqui = embaixo ? null : zonaDaCurva(s.x, s.y);
     const d = aqui?.peso ?? 0;
     if ((aqui?.zona.id ?? null) !== m.zona) {
       m.zona = aqui?.zona.id ?? null;
@@ -690,7 +742,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     else if (dirAgora !== null && s.tempo - m.andandoLado.desde > TROCA_DE_LADO) m.lado = dirAgora;
     if (aqui && s.tempo - m.conferiuVista > 500) {
       m.conferiuVista = s.tempo;
-      const pe = new THREE.Vector3(s.x, alturaDoChao(s.x, s.y) + 0.7, s.y);
+      const pe = new THREE.Vector3(s.x, chao(s.x, s.y) + 0.7, s.y);
       const tapa = (lado: number) => {
         const g = GIRO_DIAGONAL * lado * d;
         const dirCam = new THREE.Vector3(Math.sin(g) * Math.cos(m.elev), Math.sin(m.elev), Math.cos(g) * Math.cos(m.elev));
@@ -717,7 +769,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), 0.03);
     const fx = foco ? foco[0] : s.x + m.olhaFrente.x;
     const fz = foco ? foco[1] : s.y - 0.4 + m.olhaFrente.z;
-    const alvo = new THREE.Vector3(fx, (foco ? alturaDoChao(fx, fz) : chaoAqui) + 0.9, fz);
+    const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9, fz);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
     const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
@@ -776,9 +828,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();
     projetorRef.current = (x, y, z = 0) => {
-      v.set(x, alturaDoChao(x, y) + z, y).project(cam);
+      v.set(x, chao(x, y) + z, y).project(cam);
       if (v.z > 1) return null;
-      const longe = cam.position.distanceTo(new THREE.Vector3(x, alturaDoChao(x, y) + z, y));
+      const longe = cam.position.distanceTo(new THREE.Vector3(x, chao(x, y) + z, y));
       return { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100, s: Math.max(0.2, Math.min(2.5, 22 / longe)) };
     };
   });

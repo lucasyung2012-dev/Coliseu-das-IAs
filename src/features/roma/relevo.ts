@@ -49,13 +49,13 @@ export function alturaDoMorro(x: number, y: number): number {
  * mesma (o mapa do jogo é plano): é o que se vê, e o gladiador sobe e desce junto.
  */
 export const NIVEL_DOS_BAIRROS: Record<string, number> = {
-  observatorio: 1.3,
-  baixada: 1.3,
-  campo: 0.35,
-  forum: 0.8,
-  leste: 0.9,
-  palatino: 1.8,
-  circo: 0.5,
+  observatorio: 2.4,
+  baixada: 2.4,
+  campo: 0.6,
+  forum: 1.2,
+  leste: 1.6,
+  palatino: 2.8,
+  circo: 1,
   trastevere: 0,
   ilha: 0,
   porto: 0,
@@ -82,9 +82,41 @@ function montarRelevo(): Float32Array {
       if (noRio(x, y) || y >= costa(x) - 12) alvo[k] = 0;
       else if (Number.isNaN(alvo[k]!) && x < 50) alvo[k] = 0;
     }
-  // o resto (o campo entre os bairros): a altura do bairro mais perto
+  // o miolo de cada bairro fica plano (onde tudo em volta, até 7 quadradinhos, é o mesmo bairro); a beira
+  // dos bairros, as ruas que ligam um no outro e o campo entre eles ficam livres para virar rampa
+  const fixo = new Uint8Array(W * H);
+  const M = 7;
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      const v = alvo[k]!;
+      if (Number.isNaN(v)) continue;
+      if (v === 0 && (noRio(x, y) || y >= costa(x) - 12 || x < 50)) {
+        fixo[k] = 1;
+        continue;
+      }
+      let igual = true;
+      for (let dy = -M; dy <= M && igual; dy++)
+        for (let dx = -M; dx <= M; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H || alvo[ny * W + nx] !== v) {
+            igual = false;
+            break;
+          }
+        }
+      if (igual) fixo[k] = 1;
+    }
+  // para começar, cada quadradinho solto pega a altura do miolo mais perto
+  const a = new Float32Array(W * H);
+  const visto = new Uint8Array(W * H);
   const fila: number[] = [];
-  for (let k = 0; k < alvo.length; k++) if (!Number.isNaN(alvo[k]!)) fila.push(k);
+  for (let k = 0; k < W * H; k++)
+    if (fixo[k]) {
+      a[k] = alvo[k]!;
+      visto[k] = 1;
+      fila.push(k);
+    }
   for (let i = 0; i < fila.length; i++) {
     const k = fila[i]!;
     const x = k % W;
@@ -94,31 +126,22 @@ function montarRelevo(): Float32Array {
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const j = ny * W + nx;
-      if (!Number.isNaN(alvo[j]!)) continue;
-      alvo[j] = alvo[k]!;
+      if (visto[j]) continue;
+      visto[j] = 1;
+      a[j] = a[k]!;
       fila.push(j);
     }
   }
-  // as rampas: alisa duas vezes (de um bairro para o outro, o chão sobe ao longo de uns 16 quadradinhos)
-  let a = alvo;
-  const R = 4;
-  for (let passo = 0; passo < 2; passo++) {
-    const b = new Float32Array(W * H);
+  // e depois as rampas: cada quadradinho solto vira a média dos vizinhos, muitas vezes, até o chão ficar
+  // liso, subindo por igual de um miolo para o outro
+  for (let volta = 0; volta < 260; volta++)
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
-        let soma = 0;
-        for (let d = -R; d <= R; d++) soma += a[y * W + Math.max(0, Math.min(W - 1, x + d))]!;
-        b[y * W + x] = soma / (2 * R + 1);
+        const k = y * W + x;
+        if (fixo[k]) continue;
+        const media = (a[y * W + Math.max(0, x - 1)]! + a[y * W + Math.min(W - 1, x + 1)]! + a[Math.max(0, y - 1) * W + x]! + a[Math.min(H - 1, y + 1) * W + x]!) / 4;
+        a[k] = a[k]! + 1.85 * (media - a[k]!);
       }
-    const c = new Float32Array(W * H);
-    for (let y = 0; y < H; y++)
-      for (let x = 0; x < W; x++) {
-        let soma = 0;
-        for (let d = -R; d <= R; d++) soma += b[Math.max(0, Math.min(H - 1, y + d)) * W + x]!;
-        c[y * W + x] = soma / (2 * R + 1);
-      }
-    a = c;
-  }
   return a;
 }
 

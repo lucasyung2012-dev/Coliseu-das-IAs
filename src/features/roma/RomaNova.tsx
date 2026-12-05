@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
+  ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
@@ -59,6 +59,8 @@ const Pedaco = memo(function Pedaco({ ro, andar, px, py, w, h, style }: { ro: Ro
 });
 
 const Mundo3D = lazy(() => import('./Mundo3D'));
+/** As salas do esgoto que têm luz (as velas do Salão das Estrelas, a galeria do eco, a cisterna): menos escuro. */
+const SALAS_CLARAS = new Set<number>([BAIXO.LAJE, BAIXO.MOSAICO, BAIXO.CISTERNA, BAIXO.OSSOS]);
 
 /** Na câmera 3D girada, o controle segue a TELA: "para cima" é para o fundo da tela, seja qual for o giro. */
 function girarEntrada(e: EntradaMundo, giro: number): EntradaMundo {
@@ -829,7 +831,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // CÂMERA INCLINADA (teste, refeita em 04/12/2026): só o chão deita; o que é em pé anda e encolhe pela
   // mesma conta (inclinada.ts). Só na rua e fora das casas pequenas.
   const dentro = dentroDe(ro, s);
-  const em3D = pref.roma3D && s.andar === 'rua' && !dentro;
+  const em3D = pref.roma3D && (s.andar === 'rua' || s.andar === 'baixo') && !dentro;
   const k = !em3D && inclinada && s.andar === 'rua' && !dentro ? criarInclinacao(camera, larguraVisivel, alturaVisivel) : null;
   inclRef.current = !!k;
   const [vx0, vy0, vx1, vy1] = k ? caixaVisivel(k) : [camera[0] - 1, camera[1] - 1, camera[0] + larguraVisivel + 1, camera[1] + alturaVisivel + 1];
@@ -923,7 +925,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} />
+              <Mundo3D key={s.andar === 'baixo' ? 'baixo' : 'rua'} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1125,7 +1127,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               style={{
                 background: sala?.embaixo
                   ? `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 22%, rgba(10,6,4,0.3) 40%, rgba(6,4,2,0.62) 70%)`
-                  : `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 13%, rgba(4,6,10,0.55) 28%, rgba(2,3,6,0.9) 48%)`,
+                  : SALAS_CLARAS.has(ladrilho(ro, 'baixo', s.x, s.y - 0.2))
+                    ? `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 30%, rgba(10,8,4,0.25) 52%, rgba(6,4,2,0.55) 80%)`
+                    : `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, transparent 0, transparent 18%, rgba(4,6,10,0.45) 36%, rgba(2,3,6,0.82) 60%)`,
               }}
               aria-hidden
             />

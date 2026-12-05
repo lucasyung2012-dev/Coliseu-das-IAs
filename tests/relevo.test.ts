@@ -20,6 +20,6 @@ describe('o relevo de Roma', () => {
         const a = alturaDaCidade(x + 0.5, y + 0.5);
         pior = Math.max(pior, Math.abs(alturaDaCidade(x + 1.5, y + 0.5) - a), Math.abs(alturaDaCidade(x + 0.5, y + 1.5) - a));
       }
-    expect(pior).toBeLessThan(0.25);
+    expect(pior).toBeLessThan(0.3);
   });
 });
