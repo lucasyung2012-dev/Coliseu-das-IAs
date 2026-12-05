@@ -10,9 +10,11 @@ import { CIRCO, COISAS_CIRCO, ENFEITES_CIRCO, PESSOAS_CIRCO, enfeiteDoCirco, mon
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
 import { montarEscondidos } from './escondidos';
+import { ALTURA_ANTES, LARGURA_ANTES } from './blocos';
+import { montarMapaNovo } from './mapaNovo';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
 import {
-  ALTURA, BAIXO, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
+  BAIXO, CIMA, FACHADA, RUA, SALA, baseDe, criarGrade, retangulo, topoDe,
   type CoisaRoma, type Enfeite, type Passagem, type PessoaRoma, type Predio, type Roma, type SalaRoma,
 } from './romaNova';
 
@@ -198,9 +200,10 @@ function salaDoPorao(): SalaRoma {
 }
 
 // ------------------------------------------------------------------ o mapa
-/** O Fórum e a Via Sacra (feito uma vez só). */
-export function criarRoma(): Roma {
-  const W = LARGURA;
+/** Roma do jeito que cada bairro é desenhado (no mapa de antes, 200 × 140, todos colados). */
+function criarRomaAntiga(): Roma {
+  const W = LARGURA_ANTES;
+  const ALTURA = ALTURA_ANTES;
   const rua = criarGrade(W, ALTURA, RUA.FORA);
   const telhado = criarGrade(W, ALTURA, CIMA.VAZIO);
   const baixo = criarGrade(W, ALTURA, BAIXO.ROCHA);
@@ -377,17 +380,6 @@ export function criarRoma(): Roma {
     enfeiteDoAqueduto(e, R);
     enfeiteDoTibre(e, R);
   }
-
-  // o muro: em volta de tudo que foi feito (o resto de Roma, mais para lá, ainda é planta)
-  const muro: number[] = [];
-  for (let y = 1; y < ALTURA - 1; y++)
-    for (let x = 1; x < W - 1; x++) {
-      if (t(x, y) !== RUA.FORA) continue;
-      let perto = false;
-      for (let dy = -1; dy <= 1 && !perto; dy++) for (let dx = -1; dx <= 1; dx++) if (t(x + dx, y + dy) !== RUA.FORA) perto = true;
-      if (perto) muro.push(y * W + x);
-    }
-  for (const k of muro) rua[k] = RUA.MURO;
 
   const passagens: Passagem[] = [
     { id: 'escada-basilica', tipo: 'escada', a: { andar: 'rua', x: 109, y: 58 }, b: { andar: 'telhado', x: 109, y: 55 } },
@@ -631,6 +623,12 @@ export function criarRoma(): Roma {
     inicio: [90, 73],
     pronto,
   };
+  return cidade;
+}
+
+/** Roma no mapa novo: os bairros nos lugares de verdade, o rio, as ruas largas e o esgoto (feito uma vez só). */
+export function criarRoma(): Roma {
+  const cidade = montarMapaNovo(criarRomaAntiga());
   // os foragidos (à noite) e os segredos de cada bairro, nos cantos mais escondidos
   const esc = montarEscondidos(cidade);
   return { ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas] };

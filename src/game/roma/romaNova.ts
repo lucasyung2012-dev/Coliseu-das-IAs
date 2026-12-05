@@ -15,8 +15,8 @@ import type { Fala, Falante } from '@/game/historia/roteiro';
  * O Lote 2 troca o bairro de teste pelo Fórum e pela Via Sacra (o mapa fica em criarRoma.ts); o
  * resto de Roma fica na névoa até os próximos lotes. Funções puras, para dar para testar.
  */
-export const LARGURA = 200;
-export const ALTURA = 140;
+export const LARGURA = 284;
+export const ALTURA = 232;
 /** O mapa é desenhado em pedaços de 16 × 16: só os pedaços perto da tela existem de verdade. */
 export const PEDACO = 16;
 /** Quantos quadradinhos de largura cabem na tela. */

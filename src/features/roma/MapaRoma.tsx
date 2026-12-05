@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
+import { deAntes } from '@/game/roma/blocos';
 import { createPortal } from 'react-dom';
 import { ALTURA, LARGURA, baseDe, ehSala, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
 import Icone from '@/ui/pixel/Icones';
@@ -17,20 +18,26 @@ export interface MarcaRoma {
   andar: 'rua' | 'baixo';
 }
 
+/** Um ponto do mapa de antes, no mapa novo. */
+const em = (x: number, y: number) => {
+  const [nx, ny] = deAntes(x, y);
+  return { x: nx, y: ny };
+};
+
 /** Os nomes dos bairros, no meio de cada um (em quadradinhos do mapa). */
 export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] = [
-  { nome: 'FÓRUM', x: 92, y: 66 },
-  { nome: 'BAIXADA', x: 140, y: 34 },
-  { nome: 'COLISEU', x: 176, y: 72 },
-  { nome: 'LUDUS', x: 182, y: 106 },
-  { nome: 'CAMPO DE MARTE', x: 44, y: 48 },
-  { nome: 'OBSERVATÓRIO', x: 104, y: 18 },
-  { nome: 'AQUEDUTO', x: 178, y: 14 },
-  { nome: 'PALATINO', x: 110, y: 98 },
-  { nome: 'CIRCO MÁXIMO', x: 104, y: 124 },
-  { nome: 'ILHA DO TIBRE', x: 22, y: 92 },
-  { nome: 'VIA ÁPIA', x: 174, y: 128 },
-  { nome: 'ESGOTOS', x: 100, y: 62, andar: 'baixo' },
+  { nome: 'FÓRUM', ...em(92, 66) },
+  { nome: 'BAIXADA', ...em(140, 34) },
+  { nome: 'COLISEU', ...em(176, 72) },
+  { nome: 'LUDUS', ...em(182, 106) },
+  { nome: 'CAMPO DE MARTE', ...em(44, 48) },
+  { nome: 'OBSERVATÓRIO', ...em(104, 18) },
+  { nome: 'AQUEDUTO', ...em(178, 14) },
+  { nome: 'PALATINO', ...em(110, 98) },
+  { nome: 'CIRCO MÁXIMO', ...em(104, 124) },
+  { nome: 'ILHA DO TIBRE', ...em(22, 92) },
+  { nome: 'VIA ÁPIA', ...em(174, 128) },
+  { nome: 'ESGOTOS', ...em(100, 62), andar: 'baixo' },
 ];
 
 /** Um canvas pintado uma vez. */
@@ -310,16 +317,16 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
 
 /** Onde fica cada lugar da história na Roma nova (para o minimapa do canto, na história). */
 export const LUGAR_NA_ROMA: Record<string, { x: number; y: number }> = {
-  forum: { x: 92, y: 66 },
-  subura: { x: 140, y: 34 },
-  coliseu: { x: 176, y: 72 },
-  ludus: { x: 182, y: 106 },
-  observatorio: { x: 104, y: 18 },
-  aqueduto: { x: 178, y: 14 },
-  templo: { x: 110, y: 98 },
-  biblioteca: { x: 44, y: 48 },
-  porto: { x: 22, y: 92 },
-  catacumbas: { x: 174, y: 128 },
+  forum: { ...em(92, 66) },
+  subura: { ...em(140, 34) },
+  coliseu: { ...em(176, 72) },
+  ludus: { ...em(182, 106) },
+  observatorio: { ...em(104, 18) },
+  aqueduto: { ...em(178, 14) },
+  templo: { ...em(110, 98) },
+  biblioteca: { ...em(44, 48) },
+  porto: { ...em(22, 92) },
+  catacumbas: { ...em(174, 128) },
 };
 
 let cidadeDoCanto: Roma | null = null;

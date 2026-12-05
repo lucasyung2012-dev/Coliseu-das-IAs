@@ -3,6 +3,7 @@ import { ALTURA, LARGURA, RUA, type Roma } from '@/game/roma/romaNova';
 import { PX } from './desenhoRoma';
 import { sorteio, tela, textura } from './pixel3d';
 import { alturaDoChao } from './relevo';
+import { costa, FAROL, larguraDoRio, meioDoRio, OSTIA } from '@/game/roma/geografia';
 
 /**
  * EM VOLTA DE ROMA (Roma 3D, passo 5, 05/12/2026). O que era névoa preta entre os bairros e em volta da
@@ -13,21 +14,7 @@ import { alturaDoChao } from './relevo';
 
 export type Fora = 'campo' | 'lavoura' | 'rio' | 'praia' | 'mar' | 'cais';
 
-/** O meio do Tibre, do fim da cidade (linha 124) até o mar, fazendo a curva para sudoeste. */
-export function meioDoRio(y: number) {
-  const t = Math.max(0, y - 120);
-  return 38 - t * 0.42 - 7 * Math.sin(t / 22);
-}
-/** A linha da praia: abaixo dela é mar (fica mais perto da cidade a oeste). */
-export const costa = (x: number) => 222 + x * 0.22 + 3 * Math.sin(x / 13);
-/** Onde fica Óstia e o farol (no mar, numa pedra). */
-export const OSTIA = { x0: -46, x1: -6, y: 0 };
-export const FAROL = { x: -30, y: 0 };
-{
-  const yo = costa(-26) - 6;
-  OSTIA.y = yo;
-  FAROL.y = costa(FAROL.x) + 9;
-}
+export { costa, FAROL, meioDoRio, OSTIA } from '@/game/roma/geografia';
 
 const ruido = (x: number, y: number) => {
   const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453;
@@ -57,10 +44,8 @@ export function oQueTem(x: number, y: number): Fora {
   const c = costa(x);
   if (y > c + 1.5) return 'mar';
   if (y > c - 2.5) return 'praia';
-  if (y > 124 || !dentro(x, y)) {
-    const largura = 12 + Math.max(0, y - 140) * 0.03;
-    if (y > 118 && Math.abs(x - meioDoRio(y)) < largura) return 'rio';
-  }
+  // dentro do mapa o rio já está desenhado no chão; fora dele (para o norte), continua
+  if (!dentro(x, y) && Math.abs(x - meioDoRio(y)) < larguraDoRio(y)) return 'rio';
   if (x > OSTIA.x0 && x < OSTIA.x1 && Math.abs(y - OSTIA.y) < 7) return 'cais';
   return suaveRuido(x / 9, y / 9) > 0.7 ? 'lavoura' : 'campo';
 }
@@ -125,8 +110,8 @@ export function alturaComMorros(ro: Roma, x: number, y: number) {
   const sobe = Math.min(1, (d - 2.5) / 9);
   const morro = (1.2 + suaveRuido(x / 14, y / 14) * 4.5 + (y < 0 ? Math.min(10, -y * 0.25) : 0)) * sobe * sobe;
   // perto do rio e do mar, desce
-  const beira = Math.min(1, Math.abs(x - meioDoRio(y)) / 26, Math.max(0, costa(x) - y) / 16);
-  return base + morro * (y > 118 ? beira : 1);
+  const beira = Math.min(1, Math.max(0, Math.abs(x - meioDoRio(y)) - larguraDoRio(y)) / 18, Math.max(0, costa(x) - y) / 16);
+  return base + morro * beira;
 }
 
 // ------------------------------------------------------------------ o desenho do chão do campo

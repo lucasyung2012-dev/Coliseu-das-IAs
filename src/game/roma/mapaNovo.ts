@@ -1,0 +1,164 @@
+import { ALTURA_ANTES, LARGURA_ANTES, blocoDe, deAntes, type Bloco } from './blocos';
+import { costa, larguraDoRio, meioDoRio } from './geografia';
+import { montarEsgoto } from './esgoto';
+import { montarMargens } from './margens';
+import { ALTURA, BAIXO, CIMA, LARGURA, RUA, criarGrade, retangulo, type Andar, type Predio, type Roma } from './romaNova';
+
+/**
+ * O MAPA NOVO (05/12/2026). Pega Roma do jeito que cada bairro foi desenhado (no mapa de antes) e leva cada
+ * bairro para o lugar dele no mapa grande (blocos.ts). Depois desenha o que fica ENTRE os bairros: o rio com
+ * a ilha solta no meio, as ruas largas e as praças que ligam um bairro ao outro (mais de uma ligação por
+ * bairro, para ninguém ficar separado), o esgoto e o muro em volta de tudo.
+ */
+
+const naRua = (a: Andar) => !a.startsWith('sala:');
+
+/** Leva um ponto (se for na rua, no telhado ou embaixo; as salas têm o seu próprio mapa). */
+function mover<T extends { x: number; y: number }>(p: T, andar: Andar = 'rua'): T {
+  if (!naRua(andar)) return p;
+  const [x, y] = deAntes(p.x, p.y);
+  return { ...p, x, y };
+}
+
+function moverPredio(p: Predio): Predio {
+  const b = blocoDe(p.x, p.y) as Bloco;
+  const [dx, dy] = b.d;
+  const d = p.divisoria;
+  return {
+    ...p,
+    x: p.x + dx,
+    y: p.y + dy,
+    porta: p.porta === undefined ? undefined : p.porta + dx,
+    divisoria: d && (d.deitada ? { ...d, x: d.x + dy, de: d.de + dx, ate: d.ate + dx, vao: d.vao + dx } : { ...d, x: d.x + dx, de: d.de + dy, ate: d.ate + dy, vao: d.vao + dy }),
+  };
+}
+
+export function montarMapaNovo(antiga: Roma): Roma {
+  const W = LARGURA;
+  const rua = criarGrade(W, ALTURA, RUA.FORA);
+  const telhado = criarGrade(W, ALTURA, CIMA.VAZIO);
+  const baixo = criarGrade(W, ALTURA, BAIXO.ROCHA);
+
+  // 1. cada bairro no seu lugar
+  for (let y = 0; y < ALTURA_ANTES; y++)
+    for (let x = 0; x < LARGURA_ANTES; x++) {
+      const k = y * LARGURA_ANTES + x;
+      const r = antiga.grades.rua[k]!;
+      const t = antiga.grades.telhado[k]!;
+      const bx = antiga.grades.baixo[k]!;
+      if (r === RUA.FORA && t === CIMA.VAZIO && bx === BAIXO.ROCHA) continue;
+      const b = blocoDe(x, y);
+      if (!b) continue;
+      const n = (y + b.d[1]) * W + x + b.d[0];
+      rua[n] = r;
+      telhado[n] = t;
+      baixo[n] = bx;
+    }
+
+  const R = (x0: number, y0: number, x1: number, y1: number, v: number) => retangulo(rua, W, x0, y0, x1, y1, v);
+  const vazio = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < ALTURA && rua[y * W + x] === RUA.FORA;
+  /** Só pinta onde ainda não tem nada (não estraga os bairros). */
+  const Rf = (x0: number, y0: number, x1: number, y1: number, v: number) => {
+    for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) if (vazio(x, y)) rua[y * W + x] = v;
+  };
+
+  // 2. o Tibre: entra pelo norte, abre em volta da ilha e desce até o mar
+  for (let y = 0; y < ALTURA; y++) {
+    if (y > 110 && y < 177) continue;
+    for (let x = 0; x < W; x++) {
+      if (y >= costa(x) + 1) continue;
+      if (Math.abs(x + 0.5 - meioDoRio(y + 0.5)) <= larguraDoRio(y + 0.5)) Rf(x, y, x, y, RUA.RIO);
+    }
+  }
+  // em volta da ilha: os braços do rio entre a Margem Velha, a ilha e o cais
+  Rf(51, 111, 66, 112, RUA.RIO);
+  Rf(51, 112, 96, 176, RUA.RIO);
+  R(61, 113, 86, 113, RUA.RIO); // a mureta de antes (o rio agora continua para o norte)
+  R(67, 111, 96, 111, RUA.MURETA); // a beirada embaixo da rua do Campo de Marte
+  // as pontes compridas: a Céstio (Margem Velha - ilha) e a Fabrício (ilha - cais)
+  R(51, 144, 60, 146, RUA.PONTE);
+  R(87, 144, 96, 146, RUA.PONTE);
+
+  // 3. as ligações entre os bairros (ruas largas e praças)
+  // o Campo de Marte desce para o cais (pela beira do rio) e para o Largo do Porto, que entra no Fórum
+  R(97, 111, 113, 112, RUA.CAIS);
+  R(112, 107, 123, 110, RUA.PEDRA);
+  R(114, 111, 123, 130, RUA.PEDRA);
+  R(116, 113, 121, 128, RUA.BASALTO);
+  // o cais desce até o Palatino pela beira (o Caminho do Porto)
+  R(113, 156, 124, 158, RUA.CAIS);
+  // a Via Lata: a rua larga que sai do Campo de Marte para o leste, por cima do Fórum
+  R(111, 89, 186, 93, RUA.PEDRA);
+  R(111, 90, 183, 92, RUA.BASALTO);
+  // a subida do norte: da Via Lata até a escadaria do Observatório, passando pela porta oeste da Baixada
+  R(183, 47, 187, 93, RUA.PEDRA);
+  R(184, 48, 186, 92, RUA.BASALTO);
+  R(184, 66, 187, 69, RUA.TIJOLO); // a entrada oeste da Baixada
+  R(187, 47, 216, 51, RUA.PEDRA);
+  R(188, 48, 216, 50, RUA.SAIBRO);
+  R(217, 47, 220, 51, RUA.ESCADA_MONTE); // o pé da escadaria
+  // o Argileto: da Baixada desce para o Fórum (mais largo)
+  R(212, 108, 220, 113, RUA.LADEIRA);
+  // da Baixada para o Coliseu
+  R(244, 108, 252, 119, RUA.TIJOLO);
+  // a praça entre a Via Sacra e o Coliseu
+  R(216, 121, 223, 138, RUA.PEDRA);
+  R(217, 124, 222, 135, RUA.BASALTO);
+  // do Fórum para o Palatino (o Clivo, mais largo)
+  R(164, 149, 171, 154, RUA.PEDRA);
+  // do Circo para a Via Ápia
+  R(216, 189, 223, 192, RUA.APIA);
+
+  // 4. o que fica em volta: a Margem Velha, a praia e Óstia
+  montarMargens(rua, telhado, R, Rf);
+
+  // 5. o esgoto (por baixo de tudo)
+  const esgoto = montarEsgoto(baixo, rua);
+
+  // 6. o muro: em volta de tudo que se anda (o rio não precisa de muro)
+  const muro: number[] = [];
+  for (let y = 0; y < ALTURA; y++)
+    for (let x = 0; x < W; x++) {
+      if (rua[y * W + x] !== RUA.FORA) continue;
+      let perto = false;
+      for (let dy = -1; dy <= 1 && !perto; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= ALTURA) continue;
+          const v = rua[ny * W + nx]!;
+          if (v !== RUA.FORA && v !== RUA.RIO && v !== RUA.MURO) perto = true;
+        }
+      if (perto) muro.push(y * W + x);
+    }
+  for (const k of muro) rua[k] = RUA.MURO;
+  for (const g of esgoto.passagens) if (g.tipo === 'bueiro') rua[g.a.y * W + g.a.x] = RUA.BUEIRO;
+
+  // 7. tudo o que mora em cada bairro vai junto
+  const passagens = antiga.passagens
+    .filter((g) => !esgoto.tira.includes(g.id))
+    .map((g) => ({ ...g, a: mover(g.a, g.a.andar), b: mover(g.b, g.b.andar) }));
+  return {
+    ...antiga,
+    obstaculos: antiga.obstaculos.map((o) => {
+      if (!naRua(o.andar)) return o;
+      const [x, y] = deAntes(o.x, o.y);
+      const f = o.fecha;
+      const fecha: [number, number, number, number] | undefined = f && [...deAntes(f[0], f[1]), ...deAntes(f[2], f[3])];
+      return { ...o, x, y, fecha };
+    }),
+    grades: { rua, telhado, baixo },
+    predios: antiga.predios.map(moverPredio),
+    enfeites: antiga.enfeites.map((e) => {
+      const b = blocoDe(e.x, e.y) as Bloco;
+      return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
+    }),
+    pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas],
+    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas],
+    passagens: [...passagens, ...esgoto.passagens],
+    moveis: antiga.moveis.map((m) => mover(m)),
+    descansos: antiga.descansos.map((d) => mover(d)),
+    inicio: deAntes(antiga.inicio[0], antiga.inicio[1]),
+    pronto: { x0: 0, y0: 0, x1: W - 1, y1: ALTURA - 1 },
+  };
+}

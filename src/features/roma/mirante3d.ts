@@ -111,8 +111,10 @@ export function criarMirante(ro: Roma, ceuMat: THREE.Material) {
   cena.add(ceu);
   let pronto = false;
   const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 900);
-  const olho = new THREE.Vector3((ZONA_DO_MIRANTE.x0 + ZONA_DO_MIRANTE.x1) / 2, alturaDoChao(97, 8) + 13, 6);
-  let giro = -0.3;
+  const meioX = (ZONA_DO_MIRANTE.x0 + ZONA_DO_MIRANTE.x1) / 2;
+  // o Observatório fica no nordeste: a cidade, o rio e o mar ficam para o sudoeste
+  const olho = new THREE.Vector3(meioX, alturaDoChao(meioX, ZONA_DO_MIRANTE.y0 + 10) + 13, ZONA_DO_MIRANTE.y0 + 10);
+  let giro = -0.75;
   let incl = -0.2;
   let alvoGiro = giro;
   let alvoIncl = incl;
@@ -128,7 +130,7 @@ export function criarMirante(ro: Roma, ceuMat: THREE.Material) {
       cena.add(ostia);
     },
     arrastar(dx: number, dy: number) {
-      alvoGiro = Math.max(-1.25, Math.min(1.0, alvoGiro - dx * 0.005));
+      alvoGiro = Math.max(-1.7, Math.min(0.5, alvoGiro - dx * 0.005));
       alvoIncl = Math.max(-0.5, Math.min(-0.06, alvoIncl - dy * 0.003));
     },
     cor(fundo: THREE.Color) {

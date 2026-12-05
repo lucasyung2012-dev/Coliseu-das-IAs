@@ -1,5 +1,6 @@
 import { FORAGIDOS } from '../historia/ruas';
 import { PASSEIOS, PECAS_SEGREDO, type BairroId } from '../historia/roma';
+import { deAntes } from './blocos';
 import { baseDe, LARGURA, livreRoma, RUA, solido, type CoisaRoma, type PessoaRoma, type Roma } from './romaNova';
 
 /**
@@ -11,7 +12,7 @@ import { baseDe, LARGURA, livreRoma, RUA, solido, type CoisaRoma, type PessoaRom
  * Os lugares são escolhidos sozinhos: o canto mais escondido (mais parede em volta) perto de cada bairro.
  */
 
-/** Perto de onde fica cada foragido (no mapa novo). */
+/** Perto de onde fica cada foragido (medido no mapa de antes; deAntes leva para o novo). */
 const ONDE_FORAGIDO: Record<string, [number, number]> = {
   'foragido-ferrolho': [168, 86], // atrás do Coliseu
   'foragido-pavio': [134, 28], // na Baixada
@@ -21,7 +22,7 @@ const ONDE_FORAGIDO: Record<string, [number, number]> = {
   'foragido-parafusinha': [96, 128], // no Circo Máximo
 };
 
-/** Perto de onde fica o segredo de cada bairro da Roma antiga (no mapa novo). */
+/** Perto de onde fica o segredo de cada bairro da Roma antiga (medido no mapa de antes). */
 const ONDE_SEGREDO: Partial<Record<BairroId, [number, number]>> = {
   biblioteca: [46, 44],
   porto: [50, 104],
@@ -83,8 +84,9 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
   const chega = alcance(r);
   const pessoas: PessoaRoma[] = [];
   for (const f of FORAGIDOS) {
-    const perto = ONDE_FORAGIDO[f.id];
-    if (!perto) continue;
+    const antes = ONDE_FORAGIDO[f.id];
+    if (!antes) continue;
+    const perto = deAntes(...antes);
     const lugar = esconderijo(r, perto, ocupados, chega);
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);
@@ -101,7 +103,8 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
     });
   }
   const coisas: CoisaRoma[] = [];
-  for (const [b, perto] of Object.entries(ONDE_SEGREDO) as [BairroId, [number, number]][]) {
+  for (const [b, antes] of Object.entries(ONDE_SEGREDO) as [BairroId, [number, number]][]) {
+    const perto = deAntes(...antes);
     const texto = PASSEIOS[b]?.segredo;
     if (!texto) continue;
     const lugar = esconderijo(r, perto, ocupados, chega);
