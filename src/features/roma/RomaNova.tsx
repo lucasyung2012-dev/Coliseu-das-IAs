@@ -541,6 +541,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // ROMA EM 3D (teste): o mundo desenhado em 3D com cara de pixel (Mundo3D.tsx)
   const projetorRef = useRef<Projetor | null>(null);
   const giroRef = useRef(0);
+  // enquanto o dedo segura uma direção, o giro fica TRAVADO no de quando começou (sem fazer curvinha)
+  const giroTravado = useRef<number | null>(null);
   const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
   useEffect(() => {
     if (!troca) return;
@@ -599,7 +601,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
       const esperando = esperaAte.current !== null;
-      let novo = passoRoma(ro, estado.current, girarEntrada(entrada.current, giroRef.current), dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || !!cenaRef.current, correrRef.current);
+      const e0 = entrada.current;
+      const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
+      if (!segurando) giroTravado.current = null;
+      else if (giroTravado.current === null) giroTravado.current = giroRef.current;
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);

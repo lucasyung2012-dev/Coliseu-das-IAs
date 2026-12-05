@@ -26,7 +26,31 @@ export function alturaDoChao(x: number, y: number): number {
   return h;
 }
 
-/** O quanto a câmera gira para a diagonal aqui (0 = de frente, 1 = diagonal inteira). */
+/**
+ * OS LUGARES ONDE A CÂMERA PODE FAZER A CURVA (o Lucas, 05/12/2026: "quando você tá nesses lugares que dá
+ * pra ficar na curva, senão fica de frente"). Cada um tem o lado preferido: -1 = a câmera fica a oeste
+ * (mostra o leste), 1 = a leste (mostra o oeste). Óstia e o rio entram aqui quando o mapa novo chegar.
+ */
+export interface ZonaDaCurva {
+  id: string;
+  x0: number;
+  x1: number;
+  y0: number;
+  y1: number;
+  lado: -1 | 1;
+}
+export const ZONAS_DA_CURVA: ZonaDaCurva[] = [{ id: 'morro-observatorio', x0: MORRO.x0, x1: MORRO.x1, y0: 0, y1: 44, lado: -1 }];
+
+/** A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). */
+export function zonaDaCurva(x: number, y: number): { zona: ZonaDaCurva; peso: number } | null {
+  for (const z of ZONAS_DA_CURVA) {
+    const peso = suave(z.y1 + 3, z.y1 - 4, y) * suave(z.y0 - 4, z.y0 + 3, y) * suave(z.x0 - 4, z.x0 + 4, x) * suave(z.x1 + 4, z.x1 - 4, x);
+    if (peso > 0) return { zona: z, peso };
+  }
+  return null;
+}
+
+/** O quanto a câmera pode girar aqui (0 = de frente, 1 = curva inteira). */
 export function quantoDiagonal(x: number, y: number): number {
-  return suave(47, 40, y) * suave(MORRO.x0 - 4, MORRO.x0 + 4, x) * suave(MORRO.x1 + 4, MORRO.x1 - 4, x);
+  return zonaDaCurva(x, y)?.peso ?? 0;
 }

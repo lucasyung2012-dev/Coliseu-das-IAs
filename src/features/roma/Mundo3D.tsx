@@ -5,7 +5,7 @@ import { aberto, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, 
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarPredio, pintarSubida, PX } from './desenhoRoma';
-import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, quantoDiagonal, RAMPA } from './relevo';
+import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } from './relevo';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -30,9 +30,9 @@ interface Props {
 }
 
 /**
- * O quanto a câmera gira na diagonal. O LADO muda sozinho (o Lucas, 05/12/2026: "às vezes ela fica na
- * esquerda, às vezes na direita"): andando um tempinho para a direita, ela vai para o lado que mostra a
- * direita; para a esquerda, o contrário. Parado, fica onde estava.
+ * O quanto a câmera gira na curva. Só nos lugares que pedem (relevo.ts, ZONAS_DA_CURVA); o LADO muda sozinho
+ * (o Lucas, 05/12/2026): entrando no lugar, o lado dele; andando um tempinho para a direita ou para a
+ * esquerda, acompanha; para cima ou para baixo, fica de frente; se um prédio tapar o gladiador, troca.
  */
 const GIRO_DIAGONAL = (38 * Math.PI) / 180;
 /** Quanto tempo andando para um lado até a câmera trocar de lado (ms). */
@@ -344,6 +344,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     olhaFrente: THREE.Vector3;
     lado: number;
     andandoLado: { dir: number; desde: number };
+    zona: string | null;
+    conferiuVista: number;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -407,8 +409,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       emPe: lista,
       predios: new Map(),
       olhaFrente: new THREE.Vector3(),
-      lado: -1,
+      lado: 0,
       andandoLado: { dir: 0, desde: 0 },
+      zona: null,
+      conferiuVista: 0,
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -635,11 +639,33 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     m.heroi.corpo.position.y = pulo + balanco;
     m.heroi.grupo.position.set(s.x, chaoAqui, s.y);
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
-    const d = quantoDiagonal(s.x, s.y);
-    // de que lado: andando para a direita (-1 = câmera a oeste, mostra o leste) ou para a esquerda (+1)
-    const dirAgora = s.andando && s.dir === 'dir' ? -1 : s.andando && s.dir === 'esq' ? 1 : 0;
-    if (dirAgora !== m.andandoLado.dir) m.andandoLado = { dir: dirAgora, desde: s.tempo };
-    else if (dirAgora && s.tempo - m.andandoLado.desde > TROCA_DE_LADO) m.lado = dirAgora;
+    // A CÂMERA NA CURVA (só nos lugares que pedem): entrando, vai para o lado do lugar; andando para os lados,
+    // acompanha; andando para cima ou para baixo, volta para a frente; se algo tapar o gladiador, troca de lado.
+    const aqui = zonaDaCurva(s.x, s.y);
+    const d = aqui?.peso ?? 0;
+    if ((aqui?.zona.id ?? null) !== m.zona) {
+      m.zona = aqui?.zona.id ?? null;
+      m.lado = aqui ? aqui.zona.lado : 0;
+    }
+    const dirAgora = !s.andando ? null : s.dir === 'dir' ? -1 : s.dir === 'esq' ? 1 : 0;
+    if (dirAgora !== m.andandoLado.dir) m.andandoLado = { dir: dirAgora ?? 99, desde: s.tempo };
+    else if (dirAgora !== null && s.tempo - m.andandoLado.desde > TROCA_DE_LADO) m.lado = dirAgora;
+    if (aqui && s.tempo - m.conferiuVista > 500) {
+      m.conferiuVista = s.tempo;
+      const pe = new THREE.Vector3(s.x, alturaDoChao(s.x, s.y) + 0.7, s.y);
+      const tapa = (lado: number) => {
+        const g = GIRO_DIAGONAL * lado * d;
+        const dirCam = new THREE.Vector3(Math.sin(g) * Math.cos(m.elev), Math.sin(m.elev), Math.cos(g) * Math.cos(m.elev));
+        const raio = new THREE.Ray(pe, dirCam);
+        const toque = new THREE.Vector3();
+        for (const pr of m.predios.values()) if (raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) > 0.4 && toque.distanceTo(pe) < 14) return true;
+        return false;
+      };
+      if (tapa(m.lado)) {
+        const outro = [-m.lado || -1, 0, m.lado ? -m.lado : 1].find((l) => l !== m.lado && !tapa(l));
+        if (outro !== undefined) m.lado = outro;
+      }
+    }
     const giroAlvo = GIRO_DIAGONAL * m.lado * d;
     const elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d;
     m.giro += (giroAlvo - m.giro) * 0.025;
