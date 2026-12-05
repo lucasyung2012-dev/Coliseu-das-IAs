@@ -422,6 +422,8 @@ export type TipoMovel =
   | 'sacos-grao' | 'anforas-trigo' | 'modius' | 'mesa-escrivao'
   | 'balcao-peixe' | 'peixes-pendurados' | 'mapa-mar' | 'caldeirao-sopa' | 'mesa-peixe'
   | 'oleo-farol' | 'cama-faroleiro' | 'lanterna-reserva' | 'diario-farol' | 'luneta-farol'
+  // os detalhes a mais dos interiores que estavam vazios
+  | 'pomba-pedestal' | 'oferendas-concordia' | 'banco-marmore' | 'vaso-oliveira' | 'tribuna-juiz' | 'arquivo-processos' | 'banco-espera-basilica' | 'tabuas-leis' | 'cano-chumbo' | 'balde-agua' | 'medidor-agua' | 'ferramentas-aguadeiro' | 'louros-pendurados' | 'disco-sol' | 'banco-templo' | 'cesto-louro' | 'varal-peixe-seco' | 'cama-pescador' | 'lampiao-pescador' | 'rolos-pergaminho' | 'tina-cal' | 'facas-raspar' | 'sino-leilao' | 'cocho-boi' | 'placa-precos' | 'nivel-agua' | 'bacia-amostras' | 'telescopio-pequeno' | 'bau-lumen' | 'mesa-chas' | 'bandeira-verde' | 'escova-cavalo' | 'trofeu-verde' | 'pilha-mapas' | 'banco-desenhista' | 'tinteiro-azul' | 'partituras-parede' | 'bancos-alunos' | 'cimbalos' | 'engrenagem-moinho' | 'pedra-afiar-mo' | 'cesto-trigo' | 'jarros-perfume' | 'toalhas-termas' | 'mosaico-golfinho' | 'estante-copias' | 'lamparina-copista' | 'varal-dentro' | 'bercinho' | 'pilha-canos' | 'ferramentas-encanador' | 'cristais-brutos' | 'lupa-pe' | 'lamparina-pendurada' | 'cesto-pavios' | 'molde-lamparina'
   | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
   | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
   | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'

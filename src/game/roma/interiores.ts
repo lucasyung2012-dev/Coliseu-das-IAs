@@ -1,3 +1,4 @@
+import { DETALHES } from './detalhes';
 import { DENTRO_MARGENS, OLHAR_MARGENS, PISOS_MARGENS } from './margens';
 import { DENTRO_TIBRE, OLHAR_TIBRE, PISOS_TIBRE } from './tibre';
 import { DENTRO_AQUEDUTO, OLHAR_AQUEDUTO, PISOS_AQUEDUTO } from './aqueduto';
@@ -189,7 +190,7 @@ export function abrir(p: Predio): Predio {
 
 /** Os móveis de dentro dos prédios abertos (em coordenadas do mapa). */
 export function moveisDeDentro(predios: Predio[]): Roma['moveis'] {
-  return predios.flatMap((p) => (DENTRO[p.jeito] ?? []).map(([dx, dy, tipo]) => ({ x: p.x + 1 + dx, y: p.y + 1 + dy, tipo })));
+  return predios.flatMap((p) => [...(DENTRO[p.jeito] ?? []), ...(DETALHES[p.jeito] ?? [])].map(([dx, dy, tipo]) => ({ x: p.x + 1 + dx, y: p.y + 1 + dy, tipo })));
 }
 
 /** As coisas para olhar dentro dos prédios abertos. */

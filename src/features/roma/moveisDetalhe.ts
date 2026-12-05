@@ -234,4 +234,223 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
   'luneta-farol': (c, X, Y) => {
     r(c, X + 7, Y + 6, 2, 9, '#5a4a3a'); r(c, X + 4, Y + 14, 8, 2, '#5a4a3a'); for (let k = 0; k < 5; k++) r(c, X + 3 + k * 2, Y + 4 - k, 4, 3, '#a8803a');
   },
+
+  // ======== os detalhes a mais dos interiores que estavam vazios ========
+  // ---- o Templo da Concórdia
+  'pomba-pedestal': (c, X, Y) => {
+    r(c, X + 4, Y + 6, 8, 10, '#d8d0bc'); r(c, X + 3, Y + 5, 10, 2, '#ece4d2');
+    r(c, X + 4, Y + 1, 7, 4, '#f4f0e8'); r(c, X + 10, Y, 3, 3, '#f4f0e8'); r(c, X + 12, Y + 1, 2, 1, '#e8a040'); r(c, X + 2, Y + 2, 3, 2, '#e4e0d8');
+  },
+  'oferendas-concordia': (c, X, Y) => {
+    r(c, X + 1, Y + 8, 14, 7, '#c8b898'); r(c, X + 1, Y + 8, 14, 1, '#e4dcc8');
+    r(c, X + 2, Y + 4, 4, 4, '#c8a040'); r(c, X + 7, Y + 5, 3, 3, '#8a3a2a'); r(c, X + 11, Y + 3, 3, 5, '#e8dcc0'); r(c, X + 12, Y + 1, 1, 2, '#4a7a34');
+  },
+  'banco-marmore': (c, X, Y) => {
+    r(c, X, Y + 6, PX, 4, '#e8e0d0'); r(c, X, Y + 6, PX, 1, '#f8f4ec'); r(c, X + 1, Y + 10, 3, 6, '#d0c8b8'); r(c, X + 12, Y + 10, 3, 6, '#d0c8b8');
+  },
+  'vaso-oliveira': (c, X, Y) => {
+    r(c, X + 4, Y + 9, 8, 7, '#b8683a'); r(c, X + 3, Y + 8, 10, 2, '#a85a30'); r(c, X + 7, Y + 1, 2, 8, '#6a5a3a');
+    for (let k = 0; k < 7; k++) r(c, X + 2 + ((k * 5) % 12), Y - 4 + ((k * 3) % 7), 3, 2, k % 2 ? '#7a8a5a' : '#9aa870');
+  },
+  // ---- a Basílica Júlia
+  'tribuna-juiz': (c, X, Y) => {
+    r(c, X, Y + 4, PX, 11, '#d8cfbc'); r(c, X, Y + 3, PX, 2, '#ece4d4'); r(c, X, Y + 9, PX, 1, '#b8ae9a');
+    r(c, X + 4, Y - 6, 8, 10, '#6a3a2a'); r(c, X + 5, Y - 8, 6, 3, '#8a4a3a'); r(c, X + 6, Y - 3, 4, 2, '#c8a040'); // a cadeira do juiz
+  },
+  'arquivo-processos': (c, X, Y) => {
+    r(c, X, Y - 6, PX, 21, '#6a5440'); for (let f = 0; f < 4; f++) for (let k = 0; k < 4; k++) { r(c, X + 1 + k * 4, Y - 5 + f * 5, 3, 4, '#3a2a1a'); r(c, X + 2 + k * 4, Y - 4 + f * 5, 2, 2, (k + f) % 3 ? '#e8dcc0' : '#c8b890'); }
+  },
+  'banco-espera-basilica': (c, X, Y) => {
+    r(c, X, Y + 7, PX, 3, '#c8bea8'); r(c, X, Y + 7, PX, 1, '#e0d8c4'); r(c, X + 2, Y + 10, 2, 6, '#a89e88'); r(c, X + 12, Y + 10, 2, 6, '#a89e88');
+    r(c, X + 3, Y + 4, 5, 3, '#e8dcc0'); // um rolo esquecido
+  },
+  'tabuas-leis': (c, X, Y) => {
+    for (let k = 0; k < 2; k++) { r(c, X + 1 + k * 7, Y - 4, 6, 18, '#8a8070'); r(c, X + 2 + k * 7, Y - 3, 4, 16, '#b8ae9a'); for (let f = 0; f < 6; f++) r(c, X + 2 + k * 7, Y - 1 + f * 2, 4, 1, '#6a6050'); }
+  },
+  // ---- o Castelo d'Água
+  'cano-chumbo': (c, X, Y) => {
+    r(c, X + 2, Y - 8, 4, 24, '#7a7a84'); r(c, X + 10, Y - 4, 4, 20, '#6a6a74'); r(c, X + 2, Y + 4, 12, 3, '#7a7a84'); r(c, X + 3, Y - 8, 1, 24, '#9a9aa4');
+    r(c, X + 6, Y + 10, 3, 4, 'rgba(120,180,220,0.7)');
+  },
+  'balde-agua': (c, X, Y) => {
+    r(c, X + 4, Y + 6, 8, 9, '#8a6440'); r(c, X + 4, Y + 8, 8, 1, '#4a4a50'); r(c, X + 4, Y + 6, 8, 2, '#4a8ac8'); r(c, X + 5, Y + 1, 6, 1, '#6a6a70'); r(c, X + 4, Y + 1, 1, 5, '#6a6a70'); r(c, X + 11, Y + 1, 1, 5, '#6a6a70');
+  },
+  'medidor-agua': (c, X, Y) => {
+    // a régua de bronze que mostra quanta água cada bairro recebe
+    r(c, X + 5, Y - 8, 6, 23, '#a8803a'); for (let k = 0; k < 7; k++) r(c, X + 6, Y - 6 + k * 3, k % 2 ? 2 : 4, 1, '#4a3a20');
+    r(c, X + 6, Y + 4, 4, 11, 'rgba(74,138,200,0.6)');
+  },
+  'ferramentas-aguadeiro': (c, X, Y) => {
+    r(c, X + 1, Y + 10, 14, 5, '#5a4a3a'); r(c, X + 2, Y + 2, 2, 9, '#8a8a90'); r(c, X + 1, Y + 1, 4, 2, '#8a8a90');
+    r(c, X + 7, Y + 4, 6, 6, '#6a6a74'); r(c, X + 8, Y + 5, 4, 4, '#3a3a40'); // a chave da comporta
+  },
+  // ---- o Templo de Apolo (lá em cima)
+  'louros-pendurados': (c, X, Y) => {
+    r(c, X, Y - 8, PX, 1, '#c8a040');
+    for (let a = 0; a < 18; a++) { const t = (a / 18) * Math.PI; r(c, X + 8 + Math.round(Math.cos(t) * 6), Y - 6 + Math.round(Math.sin(t) * 8), 3, 2, a % 2 ? '#6a8a3a' : '#8aaa4a'); }
+    r(c, X + 7, Y + 3, 2, 3, '#c8a040');
+  },
+  'disco-sol': (c, X, Y) => {
+    r(c, X + 7, Y + 6, 2, 10, '#c8a040'); r(c, X + 4, Y + 14, 8, 2, '#a8803a');
+    for (let yy = -5; yy <= 5; yy++) { const meia = Math.round(Math.sqrt(25 - yy * yy)); r(c, X + 8 - meia, Y + yy, meia * 2, 1, '#f2c14e'); }
+    for (let a = 0; a < 8; a++) { const t = (a / 8) * Math.PI * 2; r(c, X + 8 + Math.round(Math.cos(t) * 7) - 1, Y + Math.round(Math.sin(t) * 7) - 1, 2, 2, '#e8a030'); }
+  },
+  'banco-templo': (c, X, Y) => {
+    r(c, X, Y + 7, PX, 4, '#f0e8d8'); r(c, X, Y + 7, PX, 1, '#fffaf0'); r(c, X + 1, Y + 11, 2, 5, '#d8cfbc'); r(c, X + 13, Y + 11, 2, 5, '#d8cfbc'); r(c, X + 5, Y + 9, 6, 1, '#d8b048');
+  },
+  'cesto-louro': (c, X, Y) => {
+    r(c, X + 2, Y + 8, 12, 7, '#c8a060'); for (let k = 0; k < 8; k++) r(c, X + 2 + k * 1.5, Y + 4 + (k % 3), 2, 4, k % 2 ? '#6a8a3a' : '#8aaa4a');
+  },
+  // ---- a casa do pescador
+  'varal-peixe-seco': (c, X, Y) => {
+    r(c, X + 1, Y - 6, 1, 20, '#6a4424'); r(c, X + 14, Y - 6, 1, 20, '#6a4424'); r(c, X + 1, Y - 6, 14, 1, '#a89870');
+    for (let k = 0; k < 3; k++) { r(c, X + 3 + k * 4, Y - 5, 3, 7, '#b8a888'); r(c, X + 3 + k * 4, Y + 2, 3, 2, '#8a7a5a'); }
+  },
+  'cama-pescador': (c, X, Y) => {
+    r(c, X, Y + 6, PX, 8, '#6a5a44'); r(c, X + 1, Y + 6, 14, 3, '#8a9a8a'); r(c, X + 1, Y + 5, 4, 3, '#d8d0c0'); r(c, X + 8, Y + 7, 6, 2, '#5a6a8a');
+  },
+  'lampiao-pescador': (c, X, Y) => {
+    r(c, X + 5, Y + 4, 6, 9, '#5a5a50'); r(c, X + 6, Y + 6, 4, 5, '#f8c050'); r(c, X + 7, Y + 1, 2, 3, '#5a5a50'); r(c, X + 4, Y + 13, 8, 2, '#4a4a40');
+  },
+  // ---- o pergaminheiro
+  'rolos-pergaminho': (c, X, Y) => {
+    for (let k = 0; k < 5; k++) { r(c, X + 1 + (k % 3) * 5, Y + 9 - Math.floor(k / 3) * 4, 4, 4, '#e8d8b0'); r(c, X + 2 + (k % 3) * 5, Y + 10 - Math.floor(k / 3) * 4, 2, 2, '#c8b890'); }
+  },
+  'tina-cal': (c, X, Y) => {
+    r(c, X + 2, Y + 6, 12, 9, '#8a7a6a'); r(c, X + 3, Y + 6, 10, 3, '#e8e8e0'); r(c, X + 5, Y + 3, 6, 4, '#d8c8a0'); // a pele de molho na cal
+  },
+  'facas-raspar': (c, X, Y) => {
+    r(c, X, Y - 6, PX, 1, '#3a2a1a');
+    for (let k = 0; k < 3; k++) { r(c, X + 2 + k * 5, Y - 5, 2, 4, '#6a4424'); r(c, X + 1 + k * 5, Y - 1, 4, 3 + k, '#b8b8c0'); }
+  },
+  // ---- o Mercado dos Bois
+  'sino-leilao': (c, X, Y) => {
+    r(c, X + 3, Y - 8, 2, 23, '#6a4424'); r(c, X + 3, Y - 8, 10, 2, '#6a4424');
+    r(c, X + 8, Y - 6, 6, 6, '#c8a040'); r(c, X + 7, Y - 1, 8, 2, '#a8803a'); r(c, X + 10, Y + 1, 2, 2, '#6a5a2a');
+  },
+  'cocho-boi': (c, X, Y) => {
+    r(c, X, Y + 6, PX, 9, '#8a7a6a'); r(c, X + 1, Y + 7, 14, 3, '#4a6a8a'); r(c, X + 1, Y + 7, 14, 1, '#6a8aaa');
+  },
+  'placa-precos': (c, X, Y) => {
+    r(c, X + 7, Y + 4, 2, 12, '#6a4424'); r(c, X + 1, Y - 6, 14, 11, '#3a3a34'); for (let k = 0; k < 4; k++) r(c, X + 3, Y - 4 + k * 2, 6 + (k % 2) * 3, 1, '#e8e4d8');
+  },
+  // ---- a casa do Aquário (o encarregado das águas)
+  'nivel-agua': (c, X, Y) => {
+    r(c, X + 2, Y - 2, 12, 16, '#5a4a3a'); r(c, X + 3, Y - 1, 10, 14, '#c8d8e0'); r(c, X + 3, Y + 6, 10, 7, '#4a8ac8'); for (let k = 0; k < 5; k++) r(c, X + 3, Y + k * 3, 3, 1, '#3a3a3a');
+  },
+  'bacia-amostras': (c, X, Y) => {
+    r(c, X + 1, Y + 9, 14, 6, '#a8a090'); for (let k = 0; k < 3; k++) { r(c, X + 2 + k * 5, Y + 4, 3, 6, 'rgba(160,200,230,0.7)'); r(c, X + 2 + k * 5, Y + 3, 3, 1, '#8a6440'); }
+  },
+  // ---- a casa do Lumen
+  'telescopio-pequeno': (c, X, Y) => {
+    r(c, X + 4, Y + 14, 8, 2, '#5a4a6a'); r(c, X + 5, Y + 6, 1, 9, '#5a4a6a'); r(c, X + 10, Y + 6, 1, 9, '#5a4a6a');
+    for (let k = 0; k < 5; k++) r(c, X + 3 + k * 2, Y + 6 - k * 2, 4, 3, '#8a8ab0');
+  },
+  'bau-lumen': (c, X, Y) => {
+    r(c, X + 1, Y + 6, 14, 9, '#4a3a6a'); r(c, X + 1, Y + 6, 14, 3, '#5a4a7a'); for (let k = 0; k < 4; k++) r(c, X + 3 + k * 3, Y + 11, 1, 1, '#f8e070');
+  },
+  'mesa-chas': (c, X, Y) => {
+    r(c, X + 2, Y + 7, 12, 5, '#6a5a7a'); r(c, X + 3, Y + 12, 2, 4, '#3a2a4a'); r(c, X + 11, Y + 12, 2, 4, '#3a2a4a');
+    r(c, X + 4, Y + 3, 4, 4, '#c8c0e0'); r(c, X + 9, Y + 4, 3, 3, '#e8e0f0'); r(c, X + 5, Y, 2, 3, 'rgba(230,230,240,0.4)');
+  },
+  // ---- a cocheira dos Verdes
+  'bandeira-verde': (c, X, Y) => {
+    r(c, X + 2, Y - 8, 1, 22, '#6a4424'); r(c, X + 3, Y - 8, 11, 8, '#3a8a3a'); r(c, X + 3, Y - 8, 11, 1, '#5aaa5a'); r(c, X + 7, Y - 6, 3, 3, '#e8e0c0');
+  },
+  'escova-cavalo': (c, X, Y) => {
+    r(c, X + 1, Y + 10, 14, 5, '#6a5a44'); r(c, X + 3, Y + 6, 6, 4, '#8a6440'); for (let k = 0; k < 5; k++) r(c, X + 3 + k, Y + 10, 1, 2, '#3a2a1a');
+    r(c, X + 10, Y + 5, 4, 6, '#c8b080'); // o pente
+  },
+  'trofeu-verde': (c, X, Y) => {
+    r(c, X + 4, Y + 11, 8, 4, '#5a4a3a'); r(c, X + 7, Y + 7, 2, 4, '#c8a040'); r(c, X + 4, Y + 1, 8, 6, '#e8bc40'); r(c, X + 2, Y + 2, 2, 3, '#c8a040'); r(c, X + 12, Y + 2, 2, 3, '#c8a040'); r(c, X + 6, Y + 3, 4, 2, '#3a8a3a');
+  },
+  // ---- os mapas do céu da Urânia
+  'pilha-mapas': (c, X, Y) => {
+    for (let k = 0; k < 4; k++) { r(c, X + 1 + (k % 2), Y + 12 - k * 3, 13, 3, k % 2 ? '#1e2a4a' : '#e8dcc0'); }
+    r(c, X + 3, Y + 1, 1, 1, '#f8e070'); r(c, X + 9, Y + 2, 1, 1, '#f8e070');
+  },
+  'banco-desenhista': (c, X, Y) => {
+    r(c, X + 4, Y + 6, 8, 3, '#3a3a5a'); r(c, X + 5, Y + 9, 1, 7, '#2a2a3a'); r(c, X + 10, Y + 9, 1, 7, '#2a2a3a'); r(c, X + 4, Y + 13, 8, 1, '#2a2a3a');
+  },
+  'tinteiro-azul': (c, X, Y) => {
+    r(c, X + 3, Y + 9, 10, 6, '#3a3a5a'); r(c, X + 5, Y + 6, 3, 4, '#2a4a9a'); r(c, X + 9, Y + 7, 3, 3, '#c8a040'); r(c, X + 6, Y, 1, 7, '#f0e8d8');
+  },
+  // ---- a escola de música
+  'partituras-parede': (c, X, Y) => {
+    for (let k = 0; k < 2; k++) { r(c, X + 1 + k * 7, Y - 6, 6, 10, '#e8dcc0'); for (let f = 0; f < 4; f++) r(c, X + 2 + k * 7, Y - 4 + f * 2, 4, 1, '#5a4a3a'); r(c, X + 3 + k * 7, Y - 3, 1, 1, '#1a1a1a'); }
+  },
+  'bancos-alunos': (c, X, Y) => {
+    for (let k = 0; k < 2; k++) { r(c, X + 1 + k * 8, Y + 8, 6, 3, '#8a6440'); r(c, X + 2 + k * 8, Y + 11, 1, 5, '#5a3a1e'); r(c, X + 5 + k * 8, Y + 11, 1, 5, '#5a3a1e'); }
+  },
+  cimbalos: (c, X, Y) => {
+    r(c, X + 7, Y + 4, 2, 12, '#6a4424'); r(c, X + 2, Y + 3, 12, 2, '#d8b040'); r(c, X + 4, Y + 2, 8, 1, '#f2c14e');
+    r(c, X + 3, Y + 9, 4, 2, '#c8a040'); r(c, X + 9, Y + 9, 4, 2, '#c8a040');
+  },
+  // ---- o moinho
+  'engrenagem-moinho': (c, X, Y) => {
+    for (let a = 0; a < 16; a++) { const t = (a / 16) * Math.PI * 2; r(c, X + 8 + Math.round(Math.cos(t) * 7) - 1, Y + 2 + Math.round(Math.sin(t) * 7) - 1, 3, 3, '#8a6440'); }
+    r(c, X + 7, Y - 4, 2, 12, '#6a4424'); r(c, X + 2, Y + 1, 12, 2, '#6a4424'); r(c, X + 6, Y + 1, 4, 3, '#4a3020'); r(c, X + 7, Y + 9, 2, 7, '#5a3a1e');
+  },
+  'pedra-afiar-mo': (c, X, Y) => {
+    r(c, X + 2, Y + 9, 12, 6, '#8a8a84'); r(c, X + 2, Y + 9, 12, 1, '#aaaaa4'); r(c, X + 6, Y + 5, 3, 5, '#6a4424'); r(c, X + 5, Y + 4, 6, 2, '#a8a8b0'); // o picão de picar a mó
+  },
+  'cesto-trigo': (c, X, Y) => {
+    r(c, X + 2, Y + 8, 12, 7, '#a8844a'); for (let k = 0; k < 6; k++) { r(c, X + 3 + k * 2, Y + 1 + (k % 2), 1, 8, '#c8a860'); r(c, X + 2 + k * 2, Y + (k % 2), 3, 2, '#e8c870'); }
+  },
+  // ---- as Termas de Agripa
+  'jarros-perfume': (c, X, Y) => {
+    for (let k = 0; k < 3; k++) { r(c, X + 1 + k * 5, Y + 7 - (k % 2) * 2, 4, 8, ['#c8a0d0', '#a0c8b0', '#e8c890'][k]!); r(c, X + 2 + k * 5, Y + 5 - (k % 2) * 2, 2, 2, '#8a6440'); }
+  },
+  'toalhas-termas': (c, X, Y) => {
+    r(c, X + 1, Y + 6, 14, 9, '#8a6440'); for (let k = 0; k < 3; k++) r(c, X + 2, Y + 2 + k * 4, 12, 3, k % 2 ? '#e8e4dc' : '#c8d8e0');
+  },
+  'mosaico-golfinho': (c, X, Y) => {
+    r(c, X, Y - 6, PX, 14, '#e4e0d4'); r(c, X, Y - 6, PX, 1, '#3a7a9a');
+    r(c, X + 3, Y - 2, 9, 4, '#3a7a9a'); r(c, X + 11, Y - 4, 2, 3, '#3a7a9a'); r(c, X + 2, Y + 1, 3, 2, '#3a7a9a'); r(c, X + 5, Y - 1, 1, 1, '#ffffff');
+    for (let k = 0; k < 4; k++) r(c, X + 1 + k * 4, Y + 5, 3, 1, '#3a7a9a');
+  },
+  // ---- os copistas
+  'estante-copias': (c, X, Y) => {
+    r(c, X, Y - 4, PX, 19, '#7a5030'); for (let f = 0; f < 3; f++) { r(c, X + 1, Y + 1 + f * 5, 14, 1, '#4a2a14'); for (let k = 0; k < 4; k++) r(c, X + 2 + k * 3, Y - 3 + f * 5, 3, 4, '#e8dcc0'); r(c, X + 2, Y - 2 + f * 5, 12, 1, '#a42a2a'); }
+  },
+  'lamparina-copista': (c, X, Y) => {
+    r(c, X + 6, Y + 8, 4, 8, '#6a4424'); r(c, X + 4, Y + 6, 8, 3, '#b8683a'); r(c, X + 10, Y + 5, 2, 2, '#f8d060'); r(c, X + 6, Y + 2, 10, 10, 'rgba(248,208,96,0.15)');
+  },
+  // ---- a ínsula dos varais
+  'varal-dentro': (c, X, Y) => {
+    r(c, X, Y - 6, PX, 1, '#a89870'); for (let k = 0; k < 3; k++) r(c, X + 1 + k * 5, Y - 5, 4, 7 + (k % 2) * 2, ['#c84a3a', '#e8e0c8', '#4a6aa8'][k]!);
+    r(c, X + 4, Y + 8, 8, 7, '#a8844a'); // o cesto embaixo
+  },
+  bercinho: (c, X, Y) => {
+    r(c, X + 2, Y + 7, 12, 6, '#a87a4a'); r(c, X + 3, Y + 7, 10, 3, '#e8dcc8'); r(c, X + 4, Y + 6, 3, 2, '#f0e8d8');
+    for (let k = 0; k < 2; k++) for (let i = 0; i < 12; i++) r(c, X + 2 + i, Y + 13 + k + Math.round(Math.sin(i / 4)), 1, 1, '#6a4424');
+  },
+  // ---- a oficina dos canos
+  'pilha-canos': (c, X, Y) => {
+    for (let k = 0; k < 6; k++) { const x0 = X + 1 + (k % 3) * 5 + (k >= 3 ? 2 : 0); const y0 = Y + (k >= 3 ? 5 : 10); r(c, x0, y0, 4, 4, '#7a7a84'); r(c, x0 + 1, y0 + 1, 2, 2, '#2a2a30'); }
+  },
+  'ferramentas-encanador': (c, X, Y) => {
+    r(c, X, Y - 6, PX, 1, '#3a2a1a'); r(c, X + 2, Y - 5, 3, 10, '#8a8a90'); r(c, X + 1, Y + 4, 5, 2, '#6a4424');
+    r(c, X + 8, Y - 5, 2, 12, '#6a4424'); r(c, X + 7, Y - 5, 5, 3, '#8a8a90'); r(c, X + 12, Y - 4, 2, 8, '#c8a040');
+  },
+  // ---- as lentes do Pólio
+  'cristais-brutos': (c, X, Y) => {
+    r(c, X + 1, Y + 11, 14, 4, '#6a5a44'); for (let k = 0; k < 4; k++) { r(c, X + 2 + k * 3, Y + 6 - (k % 2) * 2, 3, 6 + (k % 2) * 2, 'rgba(200,230,250,0.8)'); r(c, X + 2 + k * 3, Y + 6 - (k % 2) * 2, 1, 3, '#ffffff'); }
+  },
+  'lupa-pe': (c, X, Y) => {
+    r(c, X + 7, Y + 4, 2, 11, '#a8803a'); r(c, X + 4, Y + 14, 8, 2, '#5a4a3a');
+    for (let a = 0; a < 16; a++) { const t = (a / 16) * Math.PI * 2; r(c, X + 8 + Math.round(Math.cos(t) * 5), Y - 1 + Math.round(Math.sin(t) * 5), 2, 2, '#c8a040'); }
+    r(c, X + 5, Y - 4, 7, 7, 'rgba(200,230,250,0.6)');
+  },
+  // ---- as lamparinas
+  'lamparina-pendurada': (c, X, Y) => {
+    r(c, X + 7, Y - 8, 1, 10, '#6a6a70'); r(c, X + 3, Y + 2, 10, 4, '#b8683a'); r(c, X + 12, Y + 1, 2, 2, '#f8d060'); r(c, X + 2, Y - 2, 14, 12, 'rgba(248,208,96,0.12)');
+    r(c, X + 4, Y + 9, 8, 6, '#8a6440'); // a caixa embaixo
+  },
+  'cesto-pavios': (c, X, Y) => {
+    r(c, X + 2, Y + 8, 12, 7, '#a8844a'); for (let k = 0; k < 6; k++) r(c, X + 3 + k * 2, Y + 3 + (k % 3), 1, 6, '#f0e8d0');
+  },
+  'molde-lamparina': (c, X, Y) => {
+    r(c, X + 1, Y + 6, 14, 9, '#8a7a6a'); r(c, X + 1, Y + 6, 14, 2, '#a89a8a'); r(c, X + 3, Y + 9, 7, 3, '#5a4a3a'); r(c, X + 10, Y + 10, 3, 1, '#5a4a3a');
+  },
 };
