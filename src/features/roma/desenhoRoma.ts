@@ -1,5 +1,6 @@
 import { pisoDe, type Piso } from '@/game/roma/interiores';
 import { BAIXO, CIMA, FACHADA, LARGURA, ALTURA, PEDACO, RUA, SALA, baseDe, ladrilho, topoDe, type TipoMovel, type Andar, type Enfeite, type Obstaculo, type Predio, type Roma, type SalaRoma } from '@/game/roma/romaNova';
+import { costa as costaDoMar } from '@/game/roma/geografia';
 
 /**
  * O DESENHO DA ROMA NOVA (03/12/2026): tudo pintado à mão, pixel por pixel, num canvas (o mapa é
@@ -670,12 +671,68 @@ function trastevere(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma
   beiraDoRio(c, ro, X, Y, x, y, '#8a7058');
 }
 
+function margem(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
+  // A MARGEM VELHA: lajes velhas de tamanhos diferentes, tortas e meio afundadas, com musgo e capim nas
+  // juntas (ninguém conserta a rua daqui há cem anos)
+  r(c, X, Y, PX, PX, '#6e7a4e');
+  const cores = ['#a49a84', '#9a907a', '#aea690', '#8e8672'];
+  const corta = 4 + Math.floor(sorte(x, y, 900) * 8);
+  const ca = escolhe(cores, sorte(x, y, 901));
+  const cb = escolhe(cores, sorte(x, y, 902));
+  r(c, X + 1, Y + 1, corta - 1, PX - 2, ca);
+  r(c, X + corta + 1, Y + 1, PX - corta - 2, PX - 2, cb);
+  r(c, X + 1, Y + PX - 2, corta - 1, 1, tom(ca, -0.25));
+  r(c, X + corta + 1, Y + PX - 2, PX - corta - 2, 1, tom(cb, -0.25));
+  if (sorte(x, y, 903) < 0.35) r(c, X + Math.floor(sorte(x, y, 904) * 12), Y + Math.floor(sorte(x, y, 905) * 12), 3, 2, '#5a7a3a');
+  if (sorte(x, y, 906) < 0.18) { r(c, X + corta, Y + 3, 1, 3, '#6a9a3a'); r(c, X + corta + 1, Y + 2, 1, 2, '#7aaa44'); }
+  beiraDoRio(c, ro, X, Y, x, y, '#7a7660');
+}
+
+function praia(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // A PRAIA DE ÓSTIA: areia fina e clara, mais escura e molhada perto do mar, com conchinhas, as marcas
+  // onduladas que a onda deixa e de vez em quando uma pegada
+  const molhada = y >= Math.floor(costaDoMar(x)) - 1;
+  const base = molhada ? '#c8b486' : '#e6d4a4';
+  r(c, X, Y, PX, PX, base);
+  for (let k = 0; k < 6; k++) r(c, X + Math.floor(sorte(x, y, k + 910) * 15), Y + Math.floor(sorte(x, y, k + 916) * 15), 1, 1, tom(base, sorte(x, y, k + 922) < 0.5 ? -0.12 : 0.08));
+  // as marcas da onda
+  for (let k = 0; k < 2; k++) { const yy = Y + 4 + k * 7 + ((x * 3) % 3); for (let i = 0; i < PX; i += 4) r(c, X + i, yy + ((i >> 2) % 2), 3, 1, tom(base, -0.08)); }
+  if (sorte(x, y, 930) < 0.12) { r(c, X + 5, Y + 6, 3, 2, '#f4ece0'); r(c, X + 6, Y + 5, 1, 1, '#e0a890'); }
+  if (sorte(x, y, 931) < 0.06) { r(c, X + 9, Y + 9, 2, 3, tom(base, -0.18)); r(c, X + 12, Y + 5, 2, 3, tom(base, -0.18)); }
+  if (molhada) { r(c, X, Y + PX - 3, PX, 1, '#f4f0e4'); r(c, X, Y + PX - 2, PX, 2, '#9ab4b0'); }
+}
+
+function ostiaChao(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // AS RUAS DE ÓSTIA: mosaico de pedrinhas pretas e brancas. Branco em volta, e a cada pedaço um desenho
+  // preto: onda, golfinho, âncora ou estrela
+  r(c, X, Y, PX, PX, '#ece6d6');
+  for (let i = 0; i < PX; i += 2) { r(c, X + i, Y, 1, PX, '#e2dccc'); r(c, X, Y + i, PX, 1, '#e2dccc'); }
+  r(c, X, Y, PX, 1, '#2a2a2e');
+  const d = (x + y * 3) % 4;
+  const p = '#26262a';
+  if (d === 0) { for (let i = 0; i < 14; i += 4) { r(c, X + 1 + i, Y + 8, 2, 1, p); r(c, X + 3 + i, Y + 7, 2, 1, p); } } // a onda
+  else if (d === 1) { r(c, X + 4, Y + 7, 7, 2, p); r(c, X + 10, Y + 5, 2, 2, p); r(c, X + 3, Y + 5, 2, 2, p); r(c, X + 7, Y + 5, 2, 2, p); } // o golfinho
+  else if (d === 2) { r(c, X + 7, Y + 3, 2, 9, p); r(c, X + 4, Y + 5, 8, 1, p); r(c, X + 4, Y + 11, 8, 1, p); r(c, X + 3, Y + 10, 1, 1, p); r(c, X + 12, Y + 10, 1, 1, p); } // a âncora
+  else { r(c, X + 7, Y + 4, 2, 8, p); r(c, X + 4, Y + 7, 8, 2, p); } // a estrela
+}
+
+function molhe(c: Ctx, X: number, Y: number, x: number, y: number) {
+  // O MOLHE: blocos grandes de pedra escura, sempre molhados, com alga verde e cracas brancas nas beiras
+  const cor = escolhe(['#6a6a68', '#62625e', '#72706a'], sorte(x >> 1, y >> 1, 940));
+  r(c, X, Y, PX, PX, cor);
+  if (x % 2 === 0) r(c, X, Y, 1, PX, '#3e3e3c');
+  if (y % 2 === 0) r(c, X, Y, PX, 1, '#3e3e3c');
+  r(c, X + 2, Y + 2, 5, 1, tom(cor, 0.15));
+  if (sorte(x, y, 941) < 0.4) r(c, X + Math.floor(sorte(x, y, 942) * 12), Y + 12, 4, 3, '#3e6a3a');
+  if (sorte(x, y, 943) < 0.3) for (let k = 0; k < 3; k++) r(c, X + 3 + k * 4, Y + 10 + (k % 2), 1, 1, '#e8e4d8');
+}
+
 /** O chão que fica embaixo de uma coisa (o mais comum em volta). */
 function chaoEmVolta(ro: Roma, x: number, y: number): number {
   const conta = new Map<number, number>();
   for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [-1, -1], [1, 1]] as const) {
     const t = ladrilho(ro, 'rua', x + dx, y + dy);
-    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO || t === RUA.CASCALHO || t === RUA.MOSAICO || t === RUA.ARQUIBANCADA || t === RUA.PISTA || t === RUA.CALCADA || t === RUA.APIA || t === RUA.SAIBRO || t === RUA.TERRACO || t === RUA.TUFO || t === RUA.BREJO || t === RUA.CAIS || t === RUA.ILHA || t === RUA.TRASTEVERE) conta.set(t, (conta.get(t) ?? 0) + 1);
+    if (t === RUA.PEDRA || t === RUA.MARMORE || t === RUA.GRAMA || t === RUA.TERRA || t === RUA.MADEIRA || t === RUA.DEGRAU || t === RUA.BASALTO || t === RUA.SEIXO || t === RUA.LAJOTA || t === RUA.TIJOLO || t === RUA.LADEIRA || t === RUA.CACO || t === RUA.TRAVERTINO || t === RUA.AREIA || t === RUA.PISADO || t === RUA.CASCALHO || t === RUA.MOSAICO || t === RUA.ARQUIBANCADA || t === RUA.PISTA || t === RUA.CALCADA || t === RUA.APIA || t === RUA.SAIBRO || t === RUA.TERRACO || t === RUA.TUFO || t === RUA.BREJO || t === RUA.CAIS || t === RUA.ILHA || t === RUA.TRASTEVERE || t === RUA.MARGEM || t === RUA.PRAIA || t === RUA.OSTIA || t === RUA.MOLHE) conta.set(t, (conta.get(t) ?? 0) + 1);
   }
   let melhor: number = RUA.PEDRA;
   let n = 0;
@@ -785,6 +842,18 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
       return sombraDaParede(c, ro, X, Y, x, y);
     case RUA.TRASTEVERE:
       trastevere(c, X, Y, x, y, ro);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.MARGEM:
+      margem(c, X, Y, x, y, ro);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.PRAIA:
+      praia(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.OSTIA:
+      ostiaChao(c, X, Y, x, y);
+      return sombraDaParede(c, ro, X, Y, x, y);
+    case RUA.MOLHE:
+      molhe(c, X, Y, x, y);
       return sombraDaParede(c, ro, X, Y, x, y);
     case RUA.ESCADARIA:
       return escadaria(c, X, Y, y);
@@ -2894,6 +2963,15 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'casa-curas': { teto: 'terraco', parede: 'reboco', janela: 'veneziana', porta: 'cortina' },
   'taberna-trastevere': { teto: 'listrada', parede: 'tijolo', janela: 'tabuas', porta: 'meia' },
   'casa-pescador': { teto: 'velha', parede: 'enxaimel', janela: 'redonda', porta: 'tabuas' },
+  // a Margem Velha e Óstia
+  'casa-redes': { teto: 'tabuas', parede: 'enxaimel', janela: 'pano', porta: 'meia' },
+  'forno-tulia': { teto: 'velha', parede: 'pedra', janela: 'arco', porta: 'meia' },
+  'templo-jano': { teto: 'lajes', parede: 'cal', janela: 'grade', porta: 'dupla' },
+  estaleiro: { teto: 'tabuas', parede: 'tijolo', janela: 'tabuas', porta: 'dupla' },
+  horreo: { teto: 'telha', parede: 'tijolo', janela: 'grade', porta: 'ferro' },
+  'taberna-peixe': { teto: 'listrada', parede: 'cal', janela: 'veneziana', porta: 'cortina' },
+  corporacoes: { teto: 'terraco', parede: 'faixa', janela: 'dupla', porta: 'arco' },
+  'casa-faroleiro': { teto: 'lajes', parede: 'pedra', janela: 'redonda', porta: 'ferro' },
 };
 const PADRAO: Estilo = { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'tabuas' };
 export const estiloDe = (p: Predio): Estilo => ESTILOS[p.jeito] ?? PADRAO;
@@ -6289,6 +6367,19 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
           break;
         case RUA.TRASTEVERE:
           r(c, X, Y, M, M, '#a07a58');
+          break;
+        case RUA.MARGEM:
+          r(c, X, Y, M, M, '#9a927c');
+          break;
+        case RUA.PRAIA:
+          r(c, X, Y, M, M, '#e6d4a4');
+          break;
+        case RUA.OSTIA:
+          r(c, X, Y, M, M, '#ece6d6');
+          if ((x + y) % 2 === 0) r(c, X + 1, Y + 1, 1, 1, '#26262a');
+          break;
+        case RUA.MOLHE:
+          r(c, X, Y, M, M, '#6a6a68');
           break;
         case RUA.LINHA_HORA:
           r(c, X, Y, M, M, '#5a8a3a');

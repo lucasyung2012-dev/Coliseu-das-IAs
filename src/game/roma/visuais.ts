@@ -124,3 +124,12 @@ export const VISUAIS_ESGOTO: Record<string, Visual> = {
   tita: { corpo: 'mulher', cabelo: 'lenco', rosto: 'rugas', roupa: 'remendada', carrega: 'vassoura', pele: '#a86a40', corCabelo: '#4a6a3a', corRoupa: '#6a6a4a', corDetalhe: '#3a3a2a', corCoisa: '#8a6a3a' },
   'caio-barqueiro': { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'manto', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#2a2a3a', corRoupa: '#2a3a4a', corDetalhe: '#8a7a5a', corCoisa: '#d8a040' },
 };
+
+/** As pessoas da Margem Velha e de Óstia (05/12/2026). */
+export const VISUAIS_MARGENS: Record<string, Visual> = {
+  nona: { corpo: 'velha', cabelo: 'lenco', rosto: 'rugas', roupa: 'avental', carrega: 'rede', pele: '#d0a07a', corCabelo: '#8a3a3a', corRoupa: '#5a6a7a', corDetalhe: '#d8ccb0', corCoisa: '#a89870' },
+  tulia: { corpo: 'gordo', cabelo: 'coque', rosto: 'sardas', roupa: 'avental', carrega: 'pao', pele: '#e8c09a', corCabelo: '#8a5a2a', corRoupa: '#e8e0cc', corDetalhe: '#a4502e', corCoisa: '#c88a40' },
+  lino: { corpo: 'magro', cabelo: 'chapeu', rosto: 'barba-branca', roupa: 'tunica-curta', carrega: 'peixe', pele: '#b07a4a', corCabelo: '#c8b070', corRoupa: '#4a6a5a', corDetalhe: '#3a3a2a', corCoisa: '#9ab0b8' },
+  nereu: { corpo: 'homem', cabelo: 'rabo', rosto: 'cicatriz', roupa: 'remendada', carrega: 'ancora', pele: '#8a5a3a', corCabelo: '#1a1a22', corRoupa: '#2a4a7a', corDetalhe: '#e8e0d0', corCoisa: '#6a6a70' },
+  cora: { corpo: 'crianca', cabelo: 'trancas', rosto: 'sardas', roupa: 'vestido', carrega: 'concha', pele: '#c89068', corCabelo: '#3a2414', corRoupa: '#e0a0a0', corDetalhe: '#f0e8d8', corCoisa: '#f0d0c0' },
+};

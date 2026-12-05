@@ -110,6 +110,8 @@ export function alturaComMorros(ro: Roma, x: number, y: number) {
   const cx = Math.max(0, Math.min(LARGURA - 0.01, x));
   const cy = Math.max(0, Math.min(ALTURA - 0.01, y));
   const base = alturaDoChao(cx, cy);
+  // perto do chão de andar (a praia, o molhe, as ruas de Óstia) fica na altura do chão
+  if (longeDaCidade(ro, x, y) < 1) return base;
   const o = oQueTem(x, y);
   if (o === 'mar') return -0.5;
   if (o === 'rio' && !dentro(x, y)) return -0.35;
@@ -248,28 +250,16 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
 export function montarOstia(): THREE.Group {
   const g = new THREE.Group();
   const s = sorteio(77);
-  const cores = ['#e4d6b8', '#d8c4a0', '#efe4cc', '#c8b090'];
-  const tetos = ['#a6573a', '#9a4e34', '#b4643f'];
-  for (let i = 0; i < 9; i++) {
-    const w = 3 + s() * 4;
-    const h = 2 + s() * 3;
-    const d = 3 + s() * 3;
-    const x = OSTIA.x0 + 3 + i * 4.2;
-    const z = OSTIA.y - 4 - s() * 5;
-    const casa = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), new THREE.MeshBasicMaterial({ color: cores[i % cores.length] }));
-    casa.position.set(x, h / 2, z);
-    const teto = new THREE.Mesh(new THREE.ConeGeometry(Math.max(w, d) * 0.72, 1.4, 4), new THREE.MeshBasicMaterial({ color: tetos[i % tetos.length] }));
-    teto.rotation.y = Math.PI / 4;
-    teto.scale.set(w / Math.max(w, d), 1, d / Math.max(w, d));
-    teto.position.set(x, h + 0.7, z);
-    g.add(casa, teto);
-  }
+  // as casas de Óstia agora são prédios de verdade, no mapa (margens.ts); aqui fica o farol, o mar e os barcos
+  const farol = new THREE.Group();
+  farol.name = 'farol';
+  g.add(farol);
   // o farol: base de pedra, três andares e o fogo lá em cima
   const fx = FAROL.x;
   const fz = FAROL.y;
-  const pedra = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 1.2, 8), new THREE.MeshBasicMaterial({ color: '#8a8070' }));
+  const pedra = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 1.2, 8), new THREE.MeshBasicMaterial({ color: '#8a8070', transparent: true }));
   pedra.position.set(fx, 0, fz);
-  g.add(pedra);
+  farol.add(pedra);
   const andares: [number, number, number, string][] = [
     [3, 3.2, 7, '#e8e0cc'],
     [2.2, 2.6, 5, '#ddd2b8'],
@@ -277,15 +267,15 @@ export function montarOstia(): THREE.Group {
   ];
   let y = 0.6;
   for (const [r0, r1, h, cor] of andares) {
-    const a = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 8), new THREE.MeshBasicMaterial({ color: cor }));
+    const a = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 8), new THREE.MeshBasicMaterial({ color: cor, transparent: true }));
     a.position.set(fx, y + h / 2, fz);
-    g.add(a);
+    farol.add(a);
     y += h;
   }
-  const fogo = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), new THREE.MeshBasicMaterial({ color: '#ffd24a', fog: false }));
+  const fogo = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), new THREE.MeshBasicMaterial({ color: '#ffd24a', fog: false, transparent: true }));
   fogo.position.set(fx, y + 1, fz);
   fogo.name = 'fogo-do-farol';
-  g.add(fogo);
+  farol.add(fogo);
   // o mar que continua até o horizonte (por baixo do chão perto da praia)
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), new THREE.MeshBasicMaterial({ color: '#3a6c98' }));
   mar.rotation.x = -Math.PI / 2;

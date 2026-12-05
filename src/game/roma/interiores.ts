@@ -1,3 +1,4 @@
+import { DENTRO_MARGENS, OLHAR_MARGENS, PISOS_MARGENS } from './margens';
 import { DENTRO_TIBRE, OLHAR_TIBRE, PISOS_TIBRE } from './tibre';
 import { DENTRO_AQUEDUTO, OLHAR_AQUEDUTO, PISOS_AQUEDUTO } from './aqueduto';
 import { DENTRO_OBSERVATORIO, OLHAR_OBSERVATORIO, PISOS_OBSERVATORIO } from './observatorio';
@@ -81,6 +82,7 @@ export const PISOS: Record<string, Piso> = {
   ...PISOS_OBSERVATORIO,
   ...PISOS_AQUEDUTO,
   ...PISOS_TIBRE,
+  ...PISOS_MARGENS,
 };
 
 type Lugar = [dx: number, dy: number, tipo: TipoMovel];
@@ -129,6 +131,7 @@ const DENTRO: Record<string, Lugar[]> = {
   ...DENTRO_OBSERVATORIO,
   ...DENTRO_AQUEDUTO,
   ...DENTRO_TIBRE,
+  ...DENTRO_MARGENS,
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
@@ -175,6 +178,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   ...OLHAR_OBSERVATORIO,
   ...OLHAR_AQUEDUTO,
   ...OLHAR_TIBRE,
+  ...OLHAR_MARGENS,
 };
 
 /** Abre o prédio (vira um prédio pequeno, em que dá para entrar) se não for um dos trancados. */

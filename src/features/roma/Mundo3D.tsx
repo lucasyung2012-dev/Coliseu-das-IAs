@@ -8,7 +8,7 @@ import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pinta
 import { montarPredio } from './predios3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
-import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
+import { alturaComMorros, arvoresDoPedaco, eFora, FAROL, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { ALTURA_DO_MORRO, alturaDoChao, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
@@ -314,6 +314,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     zona: string | null;
     conferiuVista: number;
     agua: THREE.MeshBasicMaterial;
+    torreFarol: THREE.Object3D | undefined;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -341,7 +342,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const ceu = new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
     ceu.renderOrder = -10;
     cena.add(ceu);
-    cena.add(montarOstia());
+    const ostia = montarOstia();
+    cena.add(ostia);
     // o morro (os prédios são montados aos poucos, perto do gladiador)
     cena.add(montarMorro());
     // as coisas em pé
@@ -391,6 +393,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       zona: null,
       conferiuVista: 0,
       agua: criarAgua(),
+      torreFarol: ostia.getObjectByName('farol'),
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -759,6 +762,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
+    // no molhe, o farol fica entre a câmera e o gladiador: fica transparente
+    if (m.torreFarol) {
+      const tampa = s.andar === 'rua' && s.y < FAROL.y && FAROL.y - s.y < 18 && Math.abs(s.x - FAROL.x) < 9;
+      m.torreFarol.traverse((o) => {
+        const mt = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
+        if (mt) mt.opacity = tampa ? 0.22 : 1;
+      });
+    }
     m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();

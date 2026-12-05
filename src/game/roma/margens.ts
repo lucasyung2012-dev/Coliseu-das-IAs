@@ -1,2 +1,238 @@
+import { costa, FAROL, larguraDoRio, meioDoRio } from './geografia';
+import { VISUAIS_MARGENS } from './visuais';
+import { RUA, type CoisaRoma, type Enfeite, type PessoaRoma, type Predio, type TipoMovel } from './romaNova';
+
+/**
+ * A MARGEM VELHA, A PRAIA E ÓSTIA (05/12/2026, o Lucas: "a praia também bem detalhada, tudo. Pode começar
+ * também a fazer a margem velha e a Óstia"). Tudo isso era só paisagem (via-se de longe, não se andava).
+ * Agora é chão de verdade, no mapa grande, já nas coordenadas novas:
+ * - a MARGEM VELHA, do lado oeste do rio, atrás do Trastevere: a Roma de antes da Lei, que ficou esquecida
+ *   do outro lado da água. Hortas, poço, pinheiros, o santuário de Jano (o deus das portas e dos começos),
+ *   o forno da Túlia, a casa das redes e o estaleiro. Pela beira do rio sobe o Caminho dos Barqueiros até
+ *   o Pesqueiro, com o trapiche de madeira;
+ * - a Rua Velha desce da Margem Velha até ÓSTIA, na boca do rio: o decumano de mosaico preto e branco,
+ *   o hórreo do trigo, a taberna do peixe, a Praça das Corporações (é a sala do porto, onde o barco do
+ *   Glauco chega) e a casa do faroleiro;
+ * - a PRAIA na frente de Óstia e o MOLHE de pedra que entra no mar até o farol.
+ *
+ * Entra-se pelo Trastevere (três passagens na cerca viva, uma delas bem na frente da Ponte Céstio), por
+ * cima (o Caminho dos Barqueiros chega na ponta de cima do Trastevere) e por baixo (a trilha da beira do
+ * rio). As falas são RASCUNHO para o Lucas reescrever.
+ */
+
 type Ret = (x0: number, y0: number, x1: number, y1: number, v: number) => void;
-export function montarMargens(_rua: Uint8Array, _telhado: Uint8Array, _R: Ret, _Rf: Ret) {}
+
+const A = { h: 6, alto: 2 };
+
+export const MARGENS: Predio[] = [
+  // a Margem Velha
+  { id: 'casa-redes', nome: 'Casa das Redes da Nona', x: 8, w: 9, y: 112, ...A, tipo: 'casa', jeito: 'casa-redes', telhado: '#6a5a4a', parede: '#d4c8a8', porta: 12 },
+  { id: 'forno-tulia', nome: 'Forno da Túlia', x: 27, w: 8, y: 112, ...A, tipo: 'casa', jeito: 'forno-tulia', telhado: '#a4502e', parede: '#e8d4b0', porta: 30 },
+  { id: 'templo-jano', nome: 'Santuário de Jano', x: 10, w: 9, y: 136, ...A, tipo: 'casa', jeito: 'templo-jano', telhado: '#7a6a4a', parede: '#ece2c8', porta: 14 },
+  { id: 'estaleiro', nome: 'Estaleiro do Tito', x: 8, w: 10, y: 158, ...A, tipo: 'casa', jeito: 'estaleiro', telhado: '#5a4a3a', parede: '#c4b090', porta: 12 },
+  // Óstia (a fileira de cima: a frente no decumano)
+  { id: 'horreo', nome: 'Hórreo do Trigo', x: 5, w: 12, y: 181, h: 6, alto: 3, tipo: 'casa', jeito: 'horreo', telhado: '#9a5434', parede: '#c87a54', porta: 10 },
+  { id: 'taberna-peixe', nome: 'Taberna do Peixe Frito', x: 30, w: 9, y: 181, ...A, tipo: 'casa', jeito: 'taberna-peixe', telhado: '#3a6a8a', parede: '#e8dcc0', porta: 33 },
+  // Óstia (a fileira de baixo: a frente para o cais e a praia)
+  { id: 'corporacoes', nome: 'Praça das Corporações', x: 6, w: 13, y: 192, h: 5, alto: 2, tipo: 'grande', jeito: 'corporacoes', telhado: '#8a6a4a', parede: '#f0e6d0', porta: 12, sala: 'ostia', lanterna: true },
+  { id: 'casa-faroleiro', nome: 'Casa do Faroleiro', x: 30, w: 8, y: 192, h: 5, alto: 2, tipo: 'casa', jeito: 'casa-faroleiro', telhado: '#4a5a6a', parede: '#e4e0d4', porta: 33 },
+];
+
+/** Os móveis de dentro (contados do canto de dentro; a coluna da porta fica livre). */
+export const DENTRO_MARGENS: Record<string, [number, number, TipoMovel][]> = {
+  'casa-redes': [[0, 0, 'mesa'], [1, 0, 'banco'], [6, 0, 'barril'], [6, 3, 'barril']],
+  'forno-tulia': [[0, 0, 'balcao'], [1, 0, 'balcao'], [5, 0, 'barril'], [5, 3, 'mesa']],
+  'templo-jano': [[0, 0, 'coluna-interna'], [6, 0, 'coluna-interna'], [2, 0, 'mesa'], [0, 3, 'banco'], [6, 3, 'banco']],
+  'estaleiro': [[0, 0, 'mesa'], [1, 0, 'mesa'], [7, 0, 'barril'], [7, 1, 'barril'], [0, 3, 'banco']],
+  'horreo': [[0, 0, 'barril'], [1, 0, 'barril'], [2, 0, 'barril'], [7, 0, 'barril'], [8, 0, 'barril'], [9, 0, 'barril'], [9, 3, 'mesa-cambio']],
+  'taberna-peixe': [[0, 0, 'balcao'], [1, 0, 'balcao'], [5, 0, 'barril'], [0, 3, 'mesa'], [5, 3, 'mesa']],
+  'casa-faroleiro': [[0, 0, 'mesa'], [5, 0, 'banco'], [5, 2, 'barril']],
+};
+
+/** O chão de dentro (nenhum repete o par de cores de outro prédio). */
+export const PISOS_MARGENS: Record<string, { tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }> = {
+  'casa-redes': { tipo: 'tabuas', cor: '#8a7a60', cor2: '#6a5a44' },
+  'forno-tulia': { tipo: 'ladrilho', cor: '#c8784a', cor2: '#9a5432' },
+  'templo-jano': { tipo: 'marmore', cor: '#e4dcc8', cor2: '#b8a888' },
+  'estaleiro': { tipo: 'terra', cor: '#9a8460', cor2: '#c8a870' },
+  'horreo': { tipo: 'palha', cor: '#e0c880', cor2: '#b49448' },
+  'taberna-peixe': { tipo: 'xadrez', cor: '#e8e4d8', cor2: '#3a6a8a' },
+  'casa-faroleiro': { tipo: 'pedra', cor: '#9a9a90', cor2: '#6e7068' },
+};
+
+/** O que olhar dentro de cada prédio (rascunho). [dx, dy, texto] */
+export const OLHAR_MARGENS: Record<string, [number, number, string]> = {
+  'casa-redes': [3, 2, 'Redes penduradas no teto, secando. Presa nos nós de uma delas, uma página de livro, molhada. A Nona não joga fora: o que o rio traz, ela guarda.'],
+  'forno-tulia': [3, 2, 'O forno da Túlia, ainda quente. Na pá de madeira, alguém entalhou três estrelas. A Túlia diz que é para o pão crescer.'],
+  'templo-jano': [4, 2, 'Jano tem duas caras: uma olha para trás, a outra para a frente. É o deus das portas e dos começos. Alguém deixou uma vela acesa para cada cara.'],
+  'estaleiro': [4, 2, 'Um barco pela metade, com as costelas de madeira à mostra. No fundo do casco, um compartimento escondido, do tamanho exato de um caixote.'],
+  'horreo': [5, 2, 'Sacos de trigo até o teto, cada um com o selo da Lei. No canto, um saco tem o selo raspado. No lugar, três estrelas pequenas.'],
+  'taberna-peixe': [3, 2, 'Na parede da taberna, um mapa do mar riscado a carvão: Óstia, o farol e uma seta que sai para longe, onde o mapa acaba.'],
+  'casa-faroleiro': [2, 2, 'O caderno do faroleiro, com as noites anotadas: noite clara, noite de névoa, noite de vento. Uma diz só: a noite em que o barco das estrelas saiu.'],
+};
+
+export const ENFEITES_MARGENS: Enfeite[] = [
+  // a Margem Velha
+  { id: 'poco-margem', tipo: 'poco', x: 20, y: 130 },
+  { id: 'pinheiro-margem-1', tipo: 'pinheiro', x: 8, y: 100 },
+  { id: 'pinheiro-margem-2', tipo: 'pinheiro', x: 19, y: 104 },
+  { id: 'pinheiro-margem-3', tipo: 'pinheiro', x: 33, y: 128 },
+  { id: 'pinheiro-margem-4', tipo: 'pinheiro', x: 7, y: 150 },
+  { id: 'pinheiro-margem-5', tipo: 'pinheiro', x: 32, y: 160 },
+  { id: 'cipreste-jano-1', tipo: 'cipreste', x: 9, y: 141 },
+  { id: 'cipreste-jano-2', tipo: 'cipreste', x: 19, y: 141 },
+  { id: 'banco-jano', tipo: 'banco', x: 12, y: 148 },
+  { id: 'rede-margem', tipo: 'rede-secando', x: 18, y: 118 },
+  { id: 'lampiao-margem-1', tipo: 'lampiao', x: 23, y: 124 },
+  { id: 'lampiao-margem-2', tipo: 'lampiao', x: 23, y: 150 },
+  { id: 'lampiao-margem-3', tipo: 'lampiao', x: 28, y: 176 },
+  // o Pesqueiro
+  { id: 'barco-pesqueiro', tipo: 'barco-rio', x: 0, y: 0 },
+  { id: 'cabeco-pesqueiro', tipo: 'cabeco', x: 0, y: 0 },
+  // Óstia
+  { id: 'anforas-ostia', tipo: 'anforas-cais', x: 20, y: 185 },
+  { id: 'lampiao-ostia-1', tipo: 'lampiao', x: 4, y: 190 },
+  { id: 'lampiao-ostia-2', tipo: 'lampiao', x: 29, y: 190 },
+  { id: 'cabeco-ostia-1', tipo: 'cabeco', x: 0, y: 0 },
+  { id: 'rede-praia', tipo: 'rede-secando', x: 34, y: 200 },
+  { id: 'barco-praia', tipo: 'barco-rio', x: 12, y: 0 },
+];
+
+export const PESSOAS_MARGENS: PessoaRoma[] = [
+  {
+    id: 'nona', nome: 'Nona, a das redes', quem: 'povo', andar: 'rua', pausa: 5000, velocidade: 0.35,
+    rota: [[11, 119], [17, 121]],
+    falas: [
+      { quem: 'povo', texto: 'Aqui é a Margem Velha. A Roma de antes. A Lei esqueceu da gente do lado de cá da água, e a gente agradece.' },
+      { quem: 'povo', texto: 'O rio traz de tudo. Peixe, galho, sandália. Ultimamente, página de livro. Eu seco e guardo.' },
+    ],
+  },
+  {
+    id: 'tulia', nome: 'Túlia, a padeira', quem: 'feirante', andar: 'rua', pausa: 4000, velocidade: 0.45,
+    rota: [[30, 119], [30, 127]],
+    falas: [
+      { quem: 'feirante', texto: 'Pão da Margem Velha! Feito do jeito antigo, com o fermento da minha avó, que era da avó dela.' },
+      { quem: 'feirante', texto: 'De noite passa gente pela Rua Velha, carregando caixote para Óstia. Eu dou pão e não pergunto nada.' },
+    ],
+  },
+  {
+    id: 'lino', nome: 'Lino, o pescador do Pesqueiro', quem: 'povo', andar: 'rua', pausa: 6000, velocidade: 0.3,
+    rota: [[0, 0], [0, 0]],
+    falas: [
+      { quem: 'povo', texto: 'Shh. O peixe escuta. Igual a Lei: se você fizer barulho, ele foge.' },
+      { quem: 'povo', texto: 'Daqui dá para ver o Campo de Marte do outro lado. Lá eles medem o tempo com sombra. Aqui a gente mede com peixe.' },
+    ],
+  },
+  {
+    id: 'nereu', nome: 'Nereu, o marinheiro sem navio', quem: 'povo', andar: 'rua', pausa: 5000, velocidade: 0.4,
+    rota: [[14, 198], [28, 198]],
+    falas: [
+      { quem: 'povo', texto: 'Meu navio foi embora sem mim. Eu estava na taberna. Faz onze anos. Um dia ele volta.' },
+      { quem: 'povo', texto: 'Está vendo o farol? A menina do faroleiro sobe lá todo dia. Diz que de cima dá para ver onde o mapa acaba.' },
+    ],
+  },
+  {
+    id: 'cora', nome: 'Cora, a vendedora de conchas', quem: 'crianca', andar: 'rua', pausa: 3000, velocidade: 0.8,
+    rota: [[8, 201], [20, 202]],
+    falas: [
+      { quem: 'crianca', texto: 'Concha da praia de Óstia! Encosta no ouvido: dá para ouvir o mar perguntando.' },
+      { quem: 'crianca', texto: 'Perguntando o quê? Ah, isso cada um ouve uma coisa.' },
+    ],
+  },
+];
+
+export const COISAS_MARGENS: CoisaRoma[] = [
+  { id: 'placa-margem', andar: 'rua', x: 36, y: 145, falas: [{ quem: 'narrador', texto: 'Uma placa de madeira torta: MARGEM VELHA. Embaixo, mais novo: AQUI AINDA SE PERGUNTA.' }] },
+  { id: 'horta-margem', andar: 'rua', x: 15, y: 127, falas: [{ quem: 'narrador', texto: 'Uma horta de couve, alho e manjericão. Cada canteiro tem uma plaquinha com o nome de quem planta. São doze nomes, e nenhum é igual.' }] },
+  { id: 'trapiche', andar: 'rua', x: 0, y: 0, falas: [{ quem: 'narrador', texto: 'O trapiche do Pesqueiro: tábuas velhas em cima da água. Lá embaixo o rio passa rápido. Uma tábua tem um nome entalhado: HELIOS. Não é recente.' }] },
+  { id: 'decumano-ostia', andar: 'rua', x: 22, y: 188, falas: [{ quem: 'narrador', texto: 'O decumano de Óstia: a rua grande, com mosaico preto e branco no chão. Golfinhos, âncoras, navios. Cada loja tem o seu desenho na porta.' }] },
+  { id: 'praia-ostia', andar: 'rua', x: 18, y: 0, falas: [{ quem: 'narrador', texto: 'A areia é fina e quente. As ondas chegam devagar, apagam as pegadas e voltam. Na areia, alguém escreveu com um graveto uma pergunta. A onda levou antes de dar para ler.' }] },
+  { id: 'molhe-farol', andar: 'rua', x: 0, y: 0, falas: [{ quem: 'narrador', texto: 'O farol de Óstia, de perto. A porta está fechada com corrente. Riscado na pedra, à altura de uma criança: QUIETA ESTEVE AQUI. E uma estrela.' }] },
+];
+
+/** A primeira coluna de água do rio em cada linha (a beira oeste). */
+export function beiraOeste(y: number) {
+  return Math.ceil(meioDoRio(y + 0.5) - larguraDoRio(y + 0.5) - 0.5);
+}
+
+/**
+ * Desenha o chão da Margem Velha, do caminho até Óstia, da praia e do molhe (só onde não tem nada) e
+ * acerta as coordenadas que dependem do rio e da costa. Os prédios e os móveis o mapaNovo põe depois.
+ */
+export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
+  const um = (x: number, y: number, v: number) => (rua[y * W + x] = v);
+  const vazio = (x: number, y: number) => rua[y * W + x] === RUA.FORA;
+
+  // --- a Margem Velha: a horta e o capim, as ruas de pedra velha, a cerca viva do lado do Trastevere
+  Rf(6, 98, 38, 114, RUA.GRAMA);
+  Rf(6, 115, 36, 176, RUA.GRAMA);
+  // a cerca viva (com três passagens para o Trastevere) e as ruas
+  R(37, 116, 37, 174, RUA.SEBE);
+  R(24, 96, 27, 186, RUA.MARGEM); // a Rua Velha, de cima a baixo, até Óstia
+  R(6, 120, 37, 122, RUA.MARGEM); // o Beco do Forno
+  R(6, 144, 37, 146, RUA.MARGEM); // a Travessa da Ponte (na frente da Ponte Céstio)
+  R(6, 168, 37, 170, RUA.MARGEM); // a Rua de Baixo
+  // a horta (canteiros de terra entre o capim)
+  for (let y = 125; y <= 133; y += 2) R(9, y, 18, y, RUA.TERRA);
+
+  // --- o Caminho dos Barqueiros: pela beira do rio, do Pesqueiro até a ponta de cima do Trastevere
+  for (let y = 40; y <= 114; y++) {
+    const b = Math.min(beiraOeste(y), 51);
+    for (let x = b - 6; x < b; x++) if (vazio(x, y)) um(x, y, RUA.MARGEM);
+  }
+  R(39, 115, 49, 115, RUA.MARGEM);
+  // o Pesqueiro: a pracinha de cima e o trapiche de tábuas que entra no rio
+  const bp = beiraOeste(38);
+  Rf(bp - 10, 33, bp - 1, 41, RUA.MARGEM);
+  R(bp, 37, bp + 4, 38, RUA.PONTE);
+  const pesqueiro = { x: bp - 4, y: 36, trapiche: { x: bp + 2, y: 37 }, cabeco: { x: bp - 1, y: 35 }, barco: { x: bp + 3, y: 40 } };
+
+  // --- a trilha da beira do rio, do Trastevere até Óstia
+  R(39, 175, 44, 175, RUA.MARGEM);
+  for (let y = 176; y <= 186; y++) {
+    const b = beiraOeste(y);
+    for (let x = b - 6; x < b; x++) if (vazio(x, y)) um(x, y, RUA.MARGEM);
+  }
+
+  // --- Óstia: o decumano, as ruas de mosaico, o cais e a praia
+  R(3, 187, 45, 189, RUA.OSTIA); // o decumano
+  R(24, 190, 27, 197, RUA.OSTIA); // o cardo, descendo para o mar
+  R(19, 190, 23, 191, RUA.OSTIA); // a frente da Praça das Corporações
+  // o cais de Óstia (na frente das casas de baixo) e a praia
+  for (let x = 2; x <= 46; x++) {
+    const c = costa(x);
+    for (let y = 197; y <= Math.floor(c + 0.4); y++) if (vazio(x, y)) um(x, y, y <= 198 ? RUA.MOLHE : RUA.PRAIA);
+  }
+  // o molhe que entra no mar até o farol
+  const fx = FAROL.x;
+  const fy = FAROL.y;
+  R(fx - 1, 199, fx + 1, fy - 4, RUA.MOLHE);
+  R(fx - 5, fy - 4, fx + 5, fy + 4, RUA.MOLHE);
+  R(fx - 2, fy - 2, fx + 2, fy + 2, RUA.PAREDE); // a base do farol (o farol de verdade é desenhado em 3D)
+  const ostia = { cabeco: { x: fx + 2, y: 205 }, barco: { x: 12, y: Math.floor(costa(12)) + 2 }, praia: { x: 18, y: Math.floor(costa(18)) - 1 }, farol: { x: fx, y: fy - 3 } };
+
+  return { pesqueiro, ostia };
+}
+
+/** As coisas que dependem do rio e da costa (o Pesqueiro, o barco, o molhe) já no lugar certo. */
+export function acertarMargens(o: ReturnType<typeof montarMargens>) {
+  const enfeites = ENFEITES_MARGENS.map((e) => {
+    if (e.id === 'barco-pesqueiro') return { ...e, ...o.pesqueiro.barco };
+    if (e.id === 'cabeco-pesqueiro') return { ...e, ...o.pesqueiro.cabeco };
+    if (e.id === 'cabeco-ostia-1') return { ...e, ...o.ostia.cabeco };
+    if (e.id === 'barco-praia') return { ...e, ...o.ostia.barco };
+    return e;
+  });
+  const coisas = COISAS_MARGENS.map((c) => {
+    if (c.id === 'trapiche') return { ...c, ...o.pesqueiro.trapiche };
+    if (c.id === 'praia-ostia') return { ...c, ...o.ostia.praia };
+    if (c.id === 'molhe-farol') return { ...c, ...o.ostia.farol };
+    return c;
+  });
+  const pessoas = PESSOAS_MARGENS.map((p) => {
+    const v = VISUAIS_MARGENS[p.id];
+    if (p.id === 'lino') return { ...p, visual: v, rota: [[o.pesqueiro.x, o.pesqueiro.y], [o.pesqueiro.x - 4, o.pesqueiro.y + 2]] as [number, number][] };
+    return { ...p, visual: v };
+  });
+  return { enfeites, coisas, pessoas };
+}

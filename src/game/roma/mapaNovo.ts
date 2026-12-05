@@ -1,8 +1,9 @@
 import { ALTURA_ANTES, LARGURA_ANTES, blocoDe, deAntes, type Bloco } from './blocos';
 import { costa, larguraDoRio, meioDoRio } from './geografia';
 import { montarEsgoto } from './esgoto';
-import { montarMargens } from './margens';
-import { ALTURA, BAIXO, CIMA, LARGURA, RUA, criarGrade, retangulo, type Andar, type Predio, type Roma } from './romaNova';
+import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
+import { MARGENS, acertarMargens, montarMargens } from './margens';
+import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, topoDe, type Andar, type Predio, type Roma } from './romaNova';
 
 /**
  * O MAPA NOVO (05/12/2026). Pega Roma do jeito que cada bairro foi desenhado (no mapa de antes) e leva cada
@@ -110,7 +111,24 @@ export function montarMapaNovo(antiga: Roma): Roma {
   R(216, 189, 223, 192, RUA.APIA);
 
   // 4. o que fica em volta: a Margem Velha, a praia e Óstia
-  montarMargens(rua, telhado, R, Rf);
+  const margens = acertarMargens(montarMargens(rua, W, R, Rf));
+  const novos = MARGENS.map(abrir);
+  for (const p of novos) {
+    R(p.x, p.y, p.x + p.w - 1, p.y + p.h - 1, RUA.PAREDE);
+    if (p.tipo === 'pequeno') {
+      R(p.x + 1, p.y + 1, p.x + p.w - 2, p.y + p.h - 2, RUA.MADEIRA);
+      rua[(p.y + p.h - 1) * W + p.porta!] = RUA.MADEIRA;
+    }
+    R(p.x, topoDe(p), p.x + p.w - 1, p.y - 1, RUA.PAREDE); // ninguém passa por trás
+  }
+  const moveisNovos = moveisDeDentro(novos);
+  for (const m of moveisNovos) rua[m.y * W + m.x] = RUA.MOVEL;
+  for (const e of margens.enfeites) {
+    if (e.tipo === 'pinheiro' || e.tipo === 'cipreste' || e.tipo === 'lampiao') R(e.x, e.y, e.x, e.y, RUA.ARVORE);
+    if (e.tipo === 'banco') R(e.x, e.y, e.x + 2, e.y, RUA.BANCO);
+    if (e.tipo === 'cabeco') R(e.x, e.y, e.x, e.y, RUA.COLUNA);
+    if (e.tipo === 'rede-secando' || e.tipo === 'anforas-cais' || e.tipo === 'poco') R(e.x, e.y, e.x + 1, e.y, RUA.COLUNA);
+  }
 
   // 5. o esgoto (por baixo de tudo)
   const esgoto = montarEsgoto(baixo, rua);
@@ -138,8 +156,17 @@ export function montarMapaNovo(antiga: Roma): Roma {
   const passagens = antiga.passagens
     .filter((g) => !esgoto.tira.includes(g.id))
     .map((g) => ({ ...g, a: mover(g.a, g.a.andar), b: mover(g.b, g.b.andar) }));
+  // a sala do porto de Óstia agora também tem porta (a Praça das Corporações), não só o barco
+  const salaOstia = antiga.salas.ostia;
+  const salas = { ...antiga.salas };
+  if (salaOstia) {
+    const g = salaOstia.grade.slice();
+    g[6 * salaOstia.w] = SALA.SAIDA;
+    salas.ostia = { ...salaOstia, grade: g, entrada: [1, 6] };
+  }
   return {
     ...antiga,
+    salas,
     obstaculos: antiga.obstaculos.map((o) => {
       if (!naRua(o.andar)) return o;
       const [x, y] = deAntes(o.x, o.y);
@@ -148,15 +175,15 @@ export function montarMapaNovo(antiga: Roma): Roma {
       return { ...o, x, y, fecha };
     }),
     grades: { rua, telhado, baixo },
-    predios: antiga.predios.map(moverPredio),
-    enfeites: antiga.enfeites.map((e) => {
+    predios: [...antiga.predios.map(moverPredio), ...novos],
+    enfeites: [...margens.enfeites, ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
-    }),
-    pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas],
-    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas],
+    })],
+    pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas, ...margens.pessoas],
+    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...coisasDeDentro(novos)],
     passagens: [...passagens, ...esgoto.passagens],
-    moveis: antiga.moveis.map((m) => mover(m)),
+    moveis: [...antiga.moveis.map((m) => mover(m)), ...moveisNovos],
     descansos: antiga.descansos.map((d) => mover(d)),
     inicio: deAntes(antiga.inicio[0], antiga.inicio[1]),
     pronto: { x0: 0, y0: 0, x1: W - 1, y1: ALTURA - 1 },

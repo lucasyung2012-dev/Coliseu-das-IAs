@@ -93,6 +93,11 @@ export const RUA = {
   PONTE: 48, // as pontes de pedra, com a mureta dos lados
   ILHA: 49, // o chão da ilha: tábuas de pedra compridas, como o convés de um navio
   TRASTEVERE: 50, // o outro lado do rio: terra batida com paralelepípedos soltos
+  // a Margem Velha, Óstia e a praia (05/12/2026)
+  MARGEM: 51, // as ruas da Margem Velha: lajes velhas e tortas, afundadas, com musgo e capim nas juntas
+  PRAIA: 52, // a areia da praia de Óstia, com conchas e as marcas da onda
+  OSTIA: 53, // as ruas de Óstia: mosaico preto e branco (golfinhos, âncoras, ondas)
+  MOLHE: 54, // o cais e o molhe do mar: blocos grandes de pedra escura, molhados, com alga e cracas
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2, CANAL: 3 } as const;
@@ -224,7 +229,9 @@ export type JeitoPredio =
   | 'templo-esculapio' // o templo de Esculápio, na ilha (os doentes dormem lá)
   | 'casa-curas' // a casa das curas
   | 'taberna-trastevere' // a taberna do Trastevere
-  | 'casa-pescador'; // a casa do pescador
+  | 'casa-pescador' // a casa do pescador
+  // a Margem Velha e Óstia (05/12/2026)
+  | 'casa-redes' | 'forno-tulia' | 'templo-jano' | 'estaleiro' | 'horreo' | 'taberna-peixe' | 'corporacoes' | 'casa-faroleiro';
 
 export interface Predio {
   id: string;
