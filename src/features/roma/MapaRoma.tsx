@@ -40,6 +40,7 @@ export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] 
   { nome: 'ESGOTOS', ...em(100, 62), andar: 'baixo' },
   { nome: 'MARGEM VELHA', x: 18, y: 132 },
   { nome: 'ÓSTIA', x: 22, y: 191 },
+  { nome: 'MIRANTE', x: 232, y: 30 },
   { nome: 'PESQUEIRO', x: 38, y: 36 },
   { nome: 'CLOACA MÁXIMA', x: 153, y: 118, andar: 'baixo' },
   { nome: 'SALÃO DAS ESTRELAS', x: 134, y: 152, andar: 'baixo' },
