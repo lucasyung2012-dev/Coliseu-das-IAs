@@ -91,12 +91,65 @@ function contexto(): AudioContext | null {
 
 let desbloqueado = false;
 
+/**
+ * SOM MESMO NO SILENCIOSO (05/12/2026, o Lucas: "o som funcionasse mesmo se tivesse no silencioso"). No
+ * iPhone e no iPad, a chave do silencioso cala o áudio dos jogos da web. Duas saídas, para funcionar em
+ * todas as versões:
+ * - nas novas (iOS 17+), dizer ao Safari que o jogo é "playback" (como um app de música, que toca mesmo
+ *   no silencioso);
+ * - nas antigas, tocar um somzinho mudo em loop por um <audio> (que não obedece a chave): enquanto ele
+ *   toca, o resto do som do jogo também passa.
+ */
+function tocarMesmoNoSilencioso() {
+  try {
+    const sessao = (navigator as unknown as { audioSession?: { type: string } }).audioSession;
+    if (sessao) sessao.type = 'playback';
+  } catch {
+    /* sem audioSession: fica o <audio> mudo */
+  }
+  if (mudo || typeof document === 'undefined') return;
+  try {
+    // meio segundo de silêncio, num WAV pequenininho feito aqui mesmo
+    const n = 4000;
+    const b = new Uint8Array(44 + n);
+    const v = new DataView(b.buffer);
+    const txt = (o: number, t: string) => { for (let i = 0; i < t.length; i++) b[o + i] = t.charCodeAt(i); };
+    txt(0, 'RIFF'); v.setUint32(4, 36 + n, true); txt(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, 8000, true); v.setUint32(28, 8000, true); v.setUint16(32, 1, true); v.setUint16(34, 8, true); txt(36, 'data'); v.setUint32(40, n, true);
+    b.fill(128, 44);
+    mudo = document.createElement('audio');
+    mudo.src = URL.createObjectURL(new Blob([b], { type: 'audio/wav' }));
+    mudo.loop = true;
+    mudo.setAttribute('playsinline', '');
+    mudo.setAttribute('x-webkit-airplay', 'deny');
+    void mudo.play().catch(() => undefined);
+    document.addEventListener('visibilitychange', () => {
+      if (!mudo) return;
+      if (document.hidden) mudo.pause();
+      else void mudo.play().catch(() => undefined);
+    });
+  } catch {
+    mudo = null;
+  }
+}
+let mudo: HTMLAudioElement | null = null;
+
 /** Chame dentro de um toque/clique: cria e acorda o áudio (exigência do iPad e dos navegadores). */
 export function desbloquear() {
   const c = contexto();
   if (!c) return;
+  if (!desbloqueado) tocarMesmoNoSilencioso();
   desbloqueado = true;
   if (c.state === 'suspended') void c.resume();
+}
+
+// qualquer primeiro toque na tela já acorda o som (não só os botões que chamam desbloquear)
+if (typeof window !== 'undefined') {
+  const acordar = () => {
+    desbloquear();
+    if (desbloqueado) for (const e of ['touchend', 'pointerdown', 'keydown'] as const) window.removeEventListener(e, acordar, true);
+  };
+  for (const e of ['touchend', 'pointerdown', 'keydown'] as const) window.addEventListener(e, acordar, true);
 }
 
 export function somLigado(): boolean {
