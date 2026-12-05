@@ -92,7 +92,7 @@ export const ENFEITES_TERMAS: Enfeite[] = [
   { id: 'boneco-palestra', tipo: 'boneco', x: 86, y: 129 },
   { id: 'bebedouro-palestra', tipo: 'bebedouro', x: 75, y: 136 },
   // a natatio
-  { id: 'fonte-natatio', tipo: 'fonte', x: 106, y: 128 },
+  { id: 'fonte-natatio', tipo: 'fonte', x: 106, y: 131 },
   { id: 'loureiro-natatio-1', tipo: 'loureiro', x: 92, y: 128 },
   { id: 'loureiro-natatio-2', tipo: 'loureiro', x: 121, y: 136 },
   { id: 'banco-natatio-1', tipo: 'banco', x: 96, y: 135 },

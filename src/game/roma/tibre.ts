@@ -107,7 +107,7 @@ export const ENFEITES_TIBRE: Enfeite[] = [
   { id: 'lampiao-cais', tipo: 'lampiao', x: 56, y: 95 },
   // os barcos no rio
   { id: 'barco-rio-1', tipo: 'barco-rio', x: 47, y: 76 },
-  { id: 'barco-rio-2', tipo: 'barco-rio', x: 47, y: 101 },
+  { id: 'barco-rio-2', tipo: 'barco-rio', x: 50, y: 101 },
   { id: 'barco-rio-3', tipo: 'barco-rio', x: 25, y: 110 },
   // o Trastevere
   { id: 'poco-trastevere', tipo: 'poco', x: 17, y: 88 },

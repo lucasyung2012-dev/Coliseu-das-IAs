@@ -192,7 +192,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
   // 4c. AS PLACAS DO CAMINHO (05/12/2026, o Lucas: "como que chega a Óstia mesmo?" e "não achei onde a
   // gente olha pela cidade"): no cais da ponte, na passagem da Margem Velha e no pé da escadaria
   const placas: { id: string; x: number; y: number; texto: string }[] = [
-    { id: 'placa-ostia-cais', x: 98, y: 143, texto: 'Uma placa de madeira com uma seta para o oeste: ÓSTIA E O MAR. Pelas duas pontes, atravessando a ilha, depois a Margem Velha e a Rua Velha, sempre descendo. Embaixo, riscado: "ou pede carona pro Glauco".' },
+    { id: 'placa-ostia-cais', x: 100, y: 143, texto: 'Uma placa de madeira com uma seta para o oeste: ÓSTIA E O MAR. Pelas duas pontes, atravessando a ilha, depois a Margem Velha e a Rua Velha, sempre descendo. Embaixo, riscado: "ou pede carona pro Glauco".' },
     { id: 'placa-ostia-margem', x: 38, y: 147, texto: 'Uma placa presa na cerca viva: MARGEM VELHA, pela passagem. ÓSTIA, lá embaixo, no fim da Rua Velha. Alguém desenhou uma onda do lado.' },
     { id: 'placa-mirante', x: 207, y: 47, texto: 'Uma placa de pedra no pé da escadaria: OBSERVATÓRIO E MIRANTE. Lá em cima, no terraço, dá para ver Roma inteira até o mar. Embaixo, mais novo: "vale cada degrau".' },
   ];

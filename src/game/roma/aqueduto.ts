@@ -139,7 +139,7 @@ export const PESSOAS_AQUEDUTO: PessoaRoma[] = [
   },
   {
     id: 'servia', nome: 'Sérvia, a aguadeira', quem: 'povo', andar: 'rua', pausa: 3500, velocidade: 0.45,
-    rota: [[127, 13], [146, 14]],
+    rota: [[132, 13], [146, 13]],
     falas: [
       { quem: 'povo', texto: 'Eu levo água para quem mora lá no alto da Baixada, onde o cano não chega. Sobe e desce, sobe e desce, o dia inteiro.' },
       { quem: 'povo', texto: 'Antes a fonte da praça jorrava alto. Agora pinga. Dizem que é a seca. Não choveu menos. Alguém está bebendo mais.' },
