@@ -54,6 +54,7 @@ export const NIVEL_DOS_BAIRROS: Record<string, number> = {
   campo: 0.6,
   forum: 1.2,
   leste: 1.6,
+  ludus: 1.6,
   apia: 1.3,
   palatino: 2.8,
   circo: 1,

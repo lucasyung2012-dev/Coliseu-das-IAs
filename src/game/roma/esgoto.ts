@@ -88,7 +88,6 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
     for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) baixo[y * W + x] = antes[y * W + x]!;
   };
   guarda(188, 54, 259, 107);
-  guarda(253, 154, 254, 178);
 
   const B = (x0: number, y0: number, x1: number, y1: number, v: number) => {
     for (let y = Math.min(y0, y1); y <= Math.max(y0, y1); y++) for (let x = Math.min(x0, x1); x <= Math.max(x0, x1); x++) if (x >= 0 && y >= 0 && x < W && y < ALTURA) baixo[y * W + x] = v;
@@ -175,6 +174,11 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
   B(239, 150, 239, 156, BAIXO.GRADE); // o Hipogeu (trancado)
   B(229, 150, 238, 156, BAIXO.LAJE);
   B(252, 154, 252, 155, BAIXO.TUNEL); // encontra o túnel do Ludus
+  // O TÚNEL DO LUDUS (05/12/2026: o Ludus foi para o leste do Coliseu): da arena desce para o sul, e no
+  // meio vira para o leste até o alçapão do pátio do Ludus
+  B(253, 154, 254, 178, BAIXO.TUNEL);
+  B(255, 163, 293, 164, BAIXO.TUNEL);
+  B(292, 150, 293, 164, BAIXO.TUNEL);
   pocas(240, 108, 252, 156, 7);
   // 5. A VIA ÁPIA: o Ossuário (do fim do túnel do Ludus para o sul)
   caminho([[253, 179], [253, 195]], 2, BAIXO.TUNEL);

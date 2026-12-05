@@ -140,6 +140,12 @@ export function montarMapaNovo(antiga: Roma): Roma {
   R(217, 124, 222, 135, RUA.BASALTO);
   // do Fórum para o Palatino (o Clivo, mais largo)
   R(164, 149, 171, 154, RUA.PEDRA);
+  // O LUDUS AO LADO DO COLISEU: a rua que sai da praça para o leste e vira até o portão do Ludus (um pouco
+  // torta, como rua de verdade), o túnel de baixo fica em esgoto.ts
+  R(262, 130, 280, 134, RUA.PEDRA);
+  R(270, 129, 278, 129, RUA.PEDRA);
+  R(278, 131, 286, 137, RUA.PEDRA);
+  R(281, 135, 283, 137, RUA.PISADO);
   // do Circo para a Via Ápia
   R(216, 189, 223, 192, RUA.APIA);
 
