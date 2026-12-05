@@ -110,6 +110,9 @@ export const RUA = {
   MOLHE: 54, // o cais e o molhe do mar: blocos grandes de pedra escura, molhados, com alga e cracas
   // as Termas (05/12/2026, no lugar do Circo)
   PISCINA: 55, // a água das piscinas das Termas: azul clara, com o mosaico do fundo aparecendo (não se anda)
+  // os morros e os bosques (05/12/2026)
+  TRILHA: 56, // a trilha do morro: terra com pedras soltas e capim no meio, torta como trilha de verdade
+  LAGO: 57, // a água parada do lago do bosque: verde-escura, com folhas e juncos na beira (não se anda)
 } as const;
 /** Os telhados: onde dá para pisar lá em cima. */
 export const CIMA = { VAZIO: 0, TELHA: 1, TABUA: 2, CANAL: 3 } as const;
@@ -135,7 +138,7 @@ export const BAIXO = {
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
-  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO, RUA.PISCINA]),
+  rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO, RUA.PISCINA, RUA.LAGO]),
   telhado: new Set([CIMA.VAZIO]),
   baixo: new Set([BAIXO.ROCHA, BAIXO.CANAL, BAIXO.CISTERNA, BAIXO.GRADE, BAIXO.LODO, BAIXO.MOVEL]),
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),

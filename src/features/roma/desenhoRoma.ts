@@ -397,6 +397,31 @@ function pisado(c: Ctx, X: number, Y: number, x: number, y: number) {
   }
 }
 
+/** A TRILHA DO MORRO: terra clara e batida, pedras soltas, capim no meio e nas beiradas (não é rua: é trilha). */
+function trilha(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  r(c, X, Y, PX, PX, '#9a8260');
+  for (let k = 0; k < 5; k++) r(c, X + Math.floor(sorte(x, y, k + 601) * 14), Y + Math.floor(sorte(x, y, k + 611) * 14), 2, 1 + Math.floor(sorte(x, y, k + 621) * 2), escolhe(['#a89070', '#86704f', '#b8a888'], sorte(x, y, k + 631)));
+  if (sorte(x, y, 641) < 0.3) { r(c, X + 4 + Math.floor(sorte(x, y, 642) * 6), Y + 3 + Math.floor(sorte(x, y, 643) * 8), 3, 2, '#8a8478'); r(c, X + 5 + Math.floor(sorte(x, y, 642) * 6), Y + 3 + Math.floor(sorte(x, y, 643) * 8), 1, 1, '#b0aaa0'); }
+  if (sorte(x, y, 644) < 0.35) { r(c, X + 6, Y + 6, 1, 3, '#6a8a3a'); r(c, X + 8, Y + 5, 1, 4, '#5a7a30'); }
+  // a beirada vira capim
+  const verde = '#6a8a42';
+  if (ladrilho(ro, 'rua', x - 1, y) === RUA.FORA || ladrilho(ro, 'rua', x - 1, y) === RUA.ARVORE) for (let k = 0; k < 4; k++) r(c, X, Y + k * 4 + Math.floor(sorte(x, y, 650 + k) * 3), 2 + Math.floor(sorte(x, y, 655 + k) * 2), 2, verde);
+  if (ladrilho(ro, 'rua', x + 1, y) === RUA.FORA || ladrilho(ro, 'rua', x + 1, y) === RUA.ARVORE) for (let k = 0; k < 4; k++) r(c, X + PX - 3, Y + k * 4 + Math.floor(sorte(x, y, 660 + k) * 3), 3, 2, verde);
+}
+
+/** O LAGO DO BOSQUE: água parada, verde-escura, com o reflexo do céu, folhas boiando e a margem de lama. */
+function lago(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  r(c, X, Y, PX, PX, '#3e6a5a');
+  if (sorte(x, y, 701) < 0.35) r(c, X + Math.floor(sorte(x, y, 702) * 10), Y + Math.floor(sorte(x, y, 703) * 12), 5, 1, '#6a9a88');
+  if (sorte(x, y, 704) < 0.18) r(c, X + Math.floor(sorte(x, y, 705) * 12), Y + Math.floor(sorte(x, y, 706) * 12), 2, 2, '#7a8a3a');
+  if (sorte(x, y, 707) < 0.1) { r(c, X + 5, Y + 6, 4, 3, '#4a8a4a'); r(c, X + 6, Y + 7, 2, 1, '#e8e0f0'); }
+  const lama = '#6a5a40';
+  if (ladrilho(ro, 'rua', x, y - 1) !== RUA.LAGO) { r(c, X, Y, PX, 2, lama); r(c, X, Y + 2, PX, 1, '#2e5244'); }
+  if (ladrilho(ro, 'rua', x - 1, y) !== RUA.LAGO) r(c, X, Y, 2, PX, lama);
+  if (ladrilho(ro, 'rua', x + 1, y) !== RUA.LAGO) r(c, X + PX - 2, Y, 2, PX, lama);
+  if (ladrilho(ro, 'rua', x, y + 1) !== RUA.LAGO) r(c, X, Y + PX - 2, PX, 2, '#7a6a4a');
+}
+
 function alcapao(c: Ctx, X: number, Y: number, x: number, y: number) {
   // O ALÇAPÃO DO PÁTIO: tampa de madeira grossa com argola de ferro, na areia (desce para o túnel)
   areia(c, X, Y, x, y);
@@ -853,6 +878,10 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
       return rio(c, X, Y, x, y);
     case RUA.PISCINA:
       return piscina(c, ro, X, Y, x, y);
+    case RUA.TRILHA:
+      return trilha(c, ro, X, Y, x, y);
+    case RUA.LAGO:
+      return lago(c, ro, X, Y, x, y);
     case RUA.CAIS:
       cais(c, X, Y, x, y, ro);
       return sombraDaParede(c, ro, X, Y, x, y);
@@ -6971,6 +7000,13 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
           break;
         case RUA.PISCINA:
           r(c, X, Y, M, M, '#4a9ab8');
+          break;
+        case RUA.LAGO:
+          r(c, X, Y, M, M, '#3e6a5a');
+          break;
+        case RUA.TRILHA:
+          r(c, X, Y, M, M, '#9a8260');
+          if ((x * 5 + y) % 4 === 0) r(c, X + 1, Y + 1, 1, 1, '#6a8a42');
           break;
         case RUA.LINHA_HORA:
           r(c, X, Y, M, M, '#5a8a3a');

@@ -7,6 +7,7 @@
 
 import { BLOCOS } from '@/game/roma/blocos';
 import { costa, noRio } from '@/game/roma/geografia';
+import { alturaDosMorros } from '@/game/roma/morros';
 import { ALTURA, LARGURA } from '@/game/roma/romaNova';
 
 const suave = (a: number, b: number, v: number) => {
@@ -165,7 +166,7 @@ export function alturaDaCidade(x: number, y: number): number {
 export const BASE_DO_MORRO = () => alturaDaCidade((ESCADARIA.x0 + MORRO.x1) / 2, ENCOSTA.baixo);
 
 export function alturaDoChao(x: number, y: number): number {
-  return alturaDaCidade(x, y) + alturaDoMorro(x, y);
+  return alturaDaCidade(x, y) + alturaDoMorro(x, y) + alturaDosMorros(x, y);
 }
 
 /**
