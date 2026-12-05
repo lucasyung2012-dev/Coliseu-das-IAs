@@ -46,7 +46,7 @@ const DOS_CHEFES: Record<string, ArenaDef> = {
   // O Leviatã: o Coliseu alagado, com a ilha de pedra no meio.
   leviata: { largura: 22, degraus: [d(9.6, 12.4, 0.5, 'ilha')], nome: 'O COLISEU ALAGADO' },
   // O Cobrador: a viela da Subura, a escada de uma casa num lado.
-  cobrador: { largura: 18, degraus: [d(0, 2.6, 0.55, 'pedra')], nome: 'A VIELA DA SUBURA' },
+  cobrador: { largura: 18, degraus: [d(0, 2.6, 0.55, 'pedra')], nome: 'A VIELA DA BAIXADA' },
   // O Eclipse: os telhados do Observatório, cada casa de uma altura.
   eclipse: { largura: 22, degraus: [d(0, 5.5, 0.8, 'telhado'), d(16, 22, 0.45, 'telhado')], nome: 'OS TELHADOS DO OBSERVATÓRIO' },
   // O Caçador de Sombras: telhados de novo, com o meio mais alto.

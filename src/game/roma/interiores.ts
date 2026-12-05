@@ -149,7 +149,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   barbeiro: [3, 0, 'O espelho de bronze polido. Você se vê meio dourado, meio torto, e bem mais cansado do que achava.'],
   banhos: [4, 1, 'A água quente sobe vapor. No fundo da piscina, alguém desenhou um peixe com cara de senador.'],
   'insula-remendada': [5, 3, 'Um baú feito de três baús. Em cima, um recado: "quem consertar a porta ganha bolo".'],
-  tecelao: [2, 0, 'O tear com um pano pela metade. O desenho é um mapa: as ruas da Subura, ponto por ponto.'],
+  tecelao: [2, 0, 'O tear com um pano pela metade. O desenho é um mapa: as ruas da Baixada, ponto por ponto.'],
   pombal: [3, 2, 'Bilhetinhos enrolados para amarrar nos pombos. Um diz só: "o Coliseu ainda canta".'],
   termopolio: [0, 2, 'Os potes do balcão: grão-de-bico, lentilha e uma coisa que o Prisco chama de "surpresa". É sempre linguiça.'],
   ervanaria: [4, 2, 'O pilão com folhas moídas. Cheira tão forte que você lembra de uma coisa que nem sabia que tinha esquecido.'],

@@ -15,6 +15,7 @@ import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
 import { usePreferencias } from '@/ui/preferencias';
 import type { Projetor } from './Mundo3D';
+import { noMirante } from './relevo';
 import { caixaVisivel, criarInclinacao, DEITAR_TELHADO, ESCALA_GENTE, estiloDoChao, LINHA_DO_HEROI, nevoa, projetar } from './inclinada';
 import { tocar } from '@/ui/somHistoria';
 import { Falas } from '../coliseu/Cenas';
@@ -552,6 +553,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [mapaAberto, setMapaAberto] = useState(false);
   const mapaRef = useRef(mapaAberto);
   mapaRef.current = mapaAberto;
+  // o mirante do Observatório (só na Roma 3D): enquanto está aberto, o gladiador fica parado
+  const [mirante, setMirante] = useState(false);
+  const miranteRef = useRef(mirante);
+  miranteRef.current = mirante;
   const [marca, setMarca] = useState<MarcaRoma | null>(lerMarca);
   const marcar = (m: MarcaRoma | null) => {
     setMarca(m);
@@ -605,7 +610,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
       if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -875,7 +880,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
+      {!onSair && !mirante && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {/* CÂMERA INCLINADA: o céu lá no fundo, o chão deitado por cima dele e a névoa onde o chão acaba */}
@@ -891,10 +896,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} />
+              <Mundo3D ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} />
             </Suspense>
           )}
-          {em3D && pontoAlvo && (() => {
+          {em3D && !mirante && pontoAlvo && (() => {
             const p = projetorRef.current?.(pontoAlvo[0], pontoAlvo[1] + 1.4, 1.6);
             return p ? (
               <span className="emote-pula pointer-events-none absolute z-[20] block" style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${((0.6 * p.s) / larguraVisivel) * 100}%`, transform: 'translate(-50%, -100%)' }}>
@@ -1104,6 +1109,18 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
 
+          {mirante && <style>{'.z-\\[480\\]{visibility:hidden}'}</style>}
+          {/* O MIRANTE: lá no alto do Observatório, olhar a cidade inteira até o mar */}
+          {em3D && !mirante && !conversa && !cena && noMirante(s.x, s.y) && (
+            <button
+              type="button"
+              onPointerDown={(ev) => ev.stopPropagation()}
+              onClick={() => setMirante(true)}
+              className="absolute left-1/2 top-[13%] z-[480] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/65 px-3 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]"
+            >
+              OLHAR A CIDADE DO MIRANTE
+            </button>
+          )}
           {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
@@ -1151,7 +1168,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3">
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <button

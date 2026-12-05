@@ -534,7 +534,7 @@ export function FugaSubura({ lugar, antes, depois, onFim }: { lugar: Lugar; ante
       {etapa === 'jogo' && (
         <div className="flex items-center justify-between gap-3">
           <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-            {!toque && 'FUGA PELA SUBURA - '}TRECHO {jogo.trecho + 1}/{jogo.trechos.length}
+            {!toque && 'FUGA PELA BAIXADA - '}TRECHO {jogo.trecho + 1}/{jogo.trechos.length}
           </p>
           <span className="inline-flex shrink-0 items-center gap-2 font-pixel text-[9px] text-[#ffb0a0]">
             {/* as chances: cada vez que a Guarda alcança, apaga uma */}

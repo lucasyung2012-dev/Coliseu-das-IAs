@@ -178,7 +178,7 @@ describe('a Roma nova: o motor', () => {
     return (x: number, y: number) => visto.has(y * LARGURA + x);
   };
 
-  it('a Subura: do começo dá para chegar andando em toda pessoa e em toda porta (subindo pelo Argileto)', () => {
+  it('a Baixada: do começo dá para chegar andando em toda pessoa e em toda porta (subindo pelo Argileto)', () => {
     const chega = alcance('rua', ro.inicio[0], ro.inicio[1]);
     for (const p of ro.pessoas.filter((k) => k.andar === 'rua')) for (const [x, y] of p.rota) expect(chega(x, y), `${p.id} em ${x},${y}`).toBe(true);
     for (const p of ro.predios) expect(chega(p.porta!, baseDe(p)), `porta de ${p.id}`).toBe(true);
@@ -191,7 +191,7 @@ describe('a Roma nova: o motor', () => {
     expect(s.y).toBeLessThan(54);
   });
 
-  it('a Subura: pelos telhados, a escada da sapataria leva até a escada de mão da lavanderia (pela tábua)', () => {
+  it('a Baixada: pelos telhados, a escada da sapataria leva até a escada de mão da lavanderia (pela tábua)', () => {
     const sapataria = ro.passagens.find((g) => g.id === 'escada-sapataria')!;
     const lavanderia = ro.passagens.find((g) => g.id === 'escada-mao-lavanderia')!;
     const chega = alcance('telhado', sapataria.b.x, sapataria.b.y);
@@ -203,7 +203,7 @@ describe('a Roma nova: o motor', () => {
     expect(chega(165, 20)).toBe(false);
   });
 
-  it('a Subura: no cofre do Cobrador entra na sala própria, o Cobrador está lá, e sai pela porta', () => {
+  it('a Baixada: no cofre do Cobrador entra na sala própria, o Cobrador está lá, e sai pela porta', () => {
     const cofre = ro.predios.find((p) => p.id === 'cofre')!;
     let s: EstadoRoma = { ...em(novaRoma(vazia), cofre.porta!, baseDe(cofre)), dir: 'cima' };
     expect(pertoRoma(vazia, s)?.tipo).toBe('porta');

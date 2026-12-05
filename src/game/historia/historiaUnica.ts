@@ -356,7 +356,7 @@ const U4_CATA_CHEFE = junto('u4-cata-chefe', 'catacumbas-arquivo', [
 const U4_CATA_FIM = junto('u4-cata-fim', 'catacumbas-arquivo', [
   { quem: 'octavius', texto: 'Um guardião de biblioteca com medo de briga. Cassius, isso parece alguém que eu conheço.' },
   { quem: 'cassius', texto: 'Por isso mesmo eu entendo ele. E por isso mesmo ele vai ter que ouvir.' },
-  { quem: 'helios', texto: 'Tem mais olhos desenhados pela cidade. O próximo aponta para a Subura.' },
+  { quem: 'helios', texto: 'Tem mais olhos desenhados pela cidade. O próximo aponta para a Baixada.' },
   // A CHAVE (29/11/2026): o primeiro pedaço. Rascunho: o Lucas reescreve.
   { quem: 'cassius', texto: '(No chão do Arquivo, onde o Arquivista caiu, sobrou uma página rasgada. No meio dela, um furo no formato de dente de chave.) Isso não é uma página qualquer. Guardem.' },
   { quem: 'narrador', texto: 'PEDAÇO DA CHAVE 1 DE 3: A PÁGINA RASGADA.' },
@@ -563,9 +563,9 @@ export function parte1(): Capitulo[] {
     ]),
     ato(4, 'A Marca do Olho', 'Roma à noite', [
       { heroi: 'cassius', corte: { lugar: 'catacumbas', texto: 'Um olho desenhado. Na Biblioteca, no porto, no céu. Hora de descobrir o que ele quer dizer.' }, cenas: [U4_CATA_SAIDA, ...trecho(C4C, 'c4-descida', 'c4-arquivista-entra'), U4_CATA_CHEFE, ...trecho(C4C, 'c4-chefao'), U4_CATA_FIM] },
-      { heroi: 'octavius', corte: { lugar: 'subura-mercado', texto: 'Na noite seguinte, na Subura...' }, cenas: [
+      { heroi: 'octavius', corte: { lugar: 'subura-mercado', texto: 'Na noite seguinte, na Baixada...' }, cenas: [
           ...comQuadros(so(C4O, 'o4-tunel')[0], {
-            1: 'O túnel se divide em três. À esquerda, as catacumbas, que vocês já conhecem. Lá em cima, o aqueduto. À direita, o esgoto da Subura. Eu não vi nada, Tagarela. Eu estava dormindo.',
+            1: 'O túnel se divide em três. À esquerda, as catacumbas, que vocês já conhecem. Lá em cima, o aqueduto. À direita, o esgoto da Baixada. Eu não vi nada, Tagarela. Eu estava dormindo.',
             2: 'Brutus... obrigado. Você ronca muito alto, aliás. Dá para ouvir daqui. (Atrás dele, o Cassius e o Helios já estão com os pés no túnel.)',
           }),
           ...so(C4O, 'o4-selos'),

@@ -18,7 +18,7 @@ export interface CenaCidade {
 }
 
 export const CENAS_CIDADE: CenaCidade[] = [
-  { id: 'subura', nome: 'A SUBURA', perto: [140, 34], raio: 9, foco: [140, 30], falas: [{ quem: 'narrador', texto: 'Ruas tortas, varais de lado a lado e gente demais para pouco chão. Aqui todo mundo sabe de tudo, e ninguém viu nada.' }] },
+  { id: 'subura', nome: 'A BAIXADA', perto: [140, 34], raio: 9, foco: [140, 30], falas: [{ quem: 'narrador', texto: 'Ruas tortas, varais de lado a lado e gente demais para pouco chão. Aqui todo mundo sabe de tudo, e ninguém viu nada.' }] },
   { id: 'coliseu', nome: 'O COLISEU', perto: [176, 72], raio: 10, foco: [176, 70], falas: [{ quem: 'narrador', texto: 'Dá para ouvir a plateia mesmo com ele vazio. Foi aqui que tudo começou.' }] },
   { id: 'ludus', nome: 'O LUDUS', perto: [182, 106], raio: 8, foco: [182, 103], falas: [{ quem: 'narrador', texto: 'A casa, o pátio de treino e a voz do Brutus, que alcança a rua.' }] },
   { id: 'campo-marte', nome: 'O CAMPO DE MARTE', perto: [44, 48], raio: 10, foco: [47, 42], falas: [{ quem: 'narrador', texto: 'Grama, templos e a cúpula azul da Biblioteca, ainda com a marca do fogo.' }] },

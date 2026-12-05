@@ -39,7 +39,11 @@ export interface ZonaDaCurva {
   y1: number;
   lado: -1 | 1;
 }
-export const ZONAS_DA_CURVA: ZonaDaCurva[] = [{ id: 'morro-observatorio', x0: MORRO.x0, x1: MORRO.x1, y0: 0, y1: 44, lado: -1 }];
+export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
+  { id: 'morro-observatorio', x0: MORRO.x0, x1: MORRO.x1, y0: 0, y1: 44, lado: -1 },
+  // a beira do Tibre: a câmera vai para o leste e mostra o rio e a Margem Velha do outro lado
+  { id: 'beira-do-tibre', x0: 12, x1: 58, y0: 62, y1: 124, lado: 1 },
+];
 
 /** A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). */
 export function zonaDaCurva(x: number, y: number): { zona: ZonaDaCurva; peso: number } | null {
@@ -54,3 +58,7 @@ export function zonaDaCurva(x: number, y: number): { zona: ZonaDaCurva; peso: nu
 export function quantoDiagonal(x: number, y: number): number {
   return zonaDaCurva(x, y)?.peso ?? 0;
 }
+
+/** Onde aparece o botão do mirante (o terraço do Observatório, lá no alto). */
+export const ZONA_DO_MIRANTE = { x0: 70, x1: 125, y0: 0, y1: 16 };
+export const noMirante = (x: number, y: number) => x >= ZONA_DO_MIRANTE.x0 && x <= ZONA_DO_MIRANTE.x1 && y >= ZONA_DO_MIRANTE.y0 && y <= ZONA_DO_MIRANTE.y1;

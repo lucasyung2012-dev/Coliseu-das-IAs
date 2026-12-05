@@ -24,7 +24,7 @@ export const BAIRROS: Bairro[] = [
   { id: 'biblioteca', nome: 'BIBLIOTECA', x: 36, y: 24 },
   { id: 'observatorio', nome: 'OBSERVATÓRIO', x: 132, y: 16 },
   { id: 'templo', nome: 'TEMPLO DE APOLO', x: 108, y: 32 },
-  { id: 'subura', nome: 'SUBURA', x: 64, y: 30 },
+  { id: 'subura', nome: 'BAIXADA', x: 64, y: 30 },
   { id: 'forum', nome: 'FÓRUM', x: 82, y: 42 },
   { id: 'coliseu', nome: 'COLISEU', x: 94, y: 58 },
   { id: 'ludus', nome: 'LUDUS', x: 118, y: 66 },

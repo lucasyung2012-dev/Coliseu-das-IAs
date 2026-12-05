@@ -27,7 +27,7 @@ function jogar(semente = 1, atraso = 0): Jogo {
   return j;
 }
 
-describe('A fuga pela Subura', () => {
+describe('A fuga pela Baixada', () => {
   it('obstáculos não ficam colados (dá tempo de reagir)', () => {
     for (const tr of TRECHOS) for (let k = 1; k < tr.length; k++) expect(tr[k]!.x - tr[k - 1]!.x).toBeGreaterThanOrEqual(8);
   });
@@ -66,7 +66,7 @@ describe('A fuga pela Subura', () => {
   });
 });
 
-describe('A fuga pela Subura: gente de verdade', () => {
+describe('A fuga pela Baixada: gente de verdade', () => {
   /** Um jogador humano: vê o que vem (e a Bússola), mas aperta com erro de até `erro` s; às vezes erra feio. */
   function humano(semente: number, erro = 0.12, feio = 0.04) {
     let j = novoJogo(semente);

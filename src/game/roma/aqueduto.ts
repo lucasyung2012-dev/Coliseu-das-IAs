@@ -66,7 +66,7 @@ export const PISOS_AQUEDUTO: Record<string, { tipo: 'tabuas' | 'ladrilho' | 'mos
 export const OLHAR_AQUEDUTO: Record<string, [number, number, string]> = {
   'oficina-canos': [5, 2, 'Canos de chumbo enrolados como cobras. Cada um tem um nome gravado: o da casa para onde vai a água. Num deles, raspado e escrito de novo: LUDUS.'],
   'casa-aquario': [3, 1, 'O mapa de todos os canos de Roma, desenhado à mão. Tem um cano a lápis que não está em nenhum outro mapa: ele desce do castelo e some embaixo do Fórum.'],
-  moinho: [7, 1, 'Uma peneira do tamanho de uma roda de carroça. A farinha que sai daqui faz o pão da Subura inteira. A Ceres diz que a água do aqueduto deixa o pão mais macio.'],
+  moinho: [7, 1, 'Uma peneira do tamanho de uma roda de carroça. A farinha que sai daqui faz o pão da Baixada inteira. A Ceres diz que a água do aqueduto deixa o pão mais macio.'],
   'castelo-agua': [5, 2, 'O tanque grande onde a água chega e se divide em três: FONTES, TERMAS, CASAS. Alguém virou a placa das CASAS para dentro, e o cano delas está quase seco.'],
 };
 
@@ -126,7 +126,7 @@ export const PESSOAS_AQUEDUTO: PessoaRoma[] = [
     rota: [[151, 13], [159, 13]],
     falas: [
       { quem: 'povo', texto: 'A roda gira com a água que o castelo não quer. Tudo o que sobra serve para alguma coisa, se alguém deixar.' },
-      { quem: 'povo', texto: 'Quando a roda para, a Subura fica sem pão. Por isso eu fico de olho na água. E por isso eu sei que ela anda diminuindo.' },
+      { quem: 'povo', texto: 'Quando a roda para, a Baixada fica sem pão. Por isso eu fico de olho na água. E por isso eu sei que ela anda diminuindo.' },
     ],
   },
   {
@@ -141,7 +141,7 @@ export const PESSOAS_AQUEDUTO: PessoaRoma[] = [
     id: 'servia', nome: 'Sérvia, a aguadeira', quem: 'povo', andar: 'rua', pausa: 3500, velocidade: 0.45,
     rota: [[127, 13], [146, 14]],
     falas: [
-      { quem: 'povo', texto: 'Eu levo água para quem mora lá no alto da Subura, onde o cano não chega. Sobe e desce, sobe e desce, o dia inteiro.' },
+      { quem: 'povo', texto: 'Eu levo água para quem mora lá no alto da Baixada, onde o cano não chega. Sobe e desce, sobe e desce, o dia inteiro.' },
       { quem: 'povo', texto: 'Antes a fonte da praça jorrava alto. Agora pinga. Dizem que é a seca. Não choveu menos. Alguém está bebendo mais.' },
     ],
   },
@@ -168,5 +168,5 @@ export const COISAS_AQUEDUTO: CoisaRoma[] = [
   { id: 'inscricao-aqueduto', andar: 'rua', x: 185, y: 12, falas: [{ quem: 'narrador', texto: 'No arco do meio, letras grandes: A ÁGUA É DE TODOS. Por cima, mais novo e torto: A ÁGUA É DA LEI. A tinta nova está descascando.' }] },
   { id: 'canaleta-aqueduto', andar: 'rua', x: 152, y: 14, falas: [{ quem: 'narrador', texto: 'A canaleta da rua corre limpa e gelada. Nela boia um barquinho de casca de pinheiro, com uma vela de pano onde alguém desenhou três estrelas.' }] },
   { id: 'subida-canal', andar: 'rua', x: 196, y: 10, falas: [{ quem: 'narrador', texto: 'Pelo último pilar dá para ver o canal lá em cima, com a água correndo. A única escada fica no beco do Castelo da Água, enrolada lá no alto.' }] },
-  { id: 'degraus-tufo', andar: 'rua', x: 146, y: 15, falas: [{ quem: 'narrador', texto: 'Os degraus de tufo que descem para a Subura. Cada um está gasto no meio, de tanta gente subindo com balde.' }] },
+  { id: 'degraus-tufo', andar: 'rua', x: 146, y: 15, falas: [{ quem: 'narrador', texto: 'Os degraus de tufo que descem para a Baixada. Cada um está gasto no meio, de tanta gente subindo com balde.' }] },
 ];

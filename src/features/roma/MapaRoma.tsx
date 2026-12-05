@@ -20,7 +20,7 @@ export interface MarcaRoma {
 /** Os nomes dos bairros, no meio de cada um (em quadradinhos do mapa). */
 export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] = [
   { nome: 'FÓRUM', x: 92, y: 66 },
-  { nome: 'SUBURA', x: 140, y: 34 },
+  { nome: 'BAIXADA', x: 140, y: 34 },
   { nome: 'COLISEU', x: 176, y: 72 },
   { nome: 'LUDUS', x: 182, y: 106 },
   { nome: 'CAMPO DE MARTE', x: 44, y: 48 },

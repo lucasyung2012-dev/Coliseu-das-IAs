@@ -210,7 +210,7 @@ export const CHEFES: Record<string, DefChefe> = {
   },
   cobrador: {
     inimigo: 'cobrador',
-    titulo: 'Tudo tem preço na Subura',
+    titulo: 'Tudo tem preço na Baixada',
     chegada: 'sombra',
     clima: 'moedas',
     arena: arena('arena-cobrador', 'mercado', 'cofre-cobrador', A([

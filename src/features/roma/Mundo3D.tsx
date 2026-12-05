@@ -8,6 +8,8 @@ import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pinta
 import { montarPredio } from './predios3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
+import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
+import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { ALTURA_DO_DEGRAU, alturaDoChao, DEGRAUS, MORRO, RAMPA, zonaDaCurva } from './relevo';
 
@@ -31,6 +33,9 @@ interface Props {
   projetorRef: MutableRefObject<Projetor | null>;
   /** O giro da câmera agora (radianos), para o controle seguir a tela. */
   giroRef: MutableRefObject<number>;
+  /** O mirante do Observatório aberto (a câmera mostra a cidade inteira até o mar). */
+  mirante?: boolean;
+  onSairMirante?: () => void;
 }
 
 /**
@@ -219,7 +224,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   const motor = useRef<{
     r: THREE.WebGLRenderer;
@@ -239,6 +244,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
     filtro: ReturnType<typeof criarFiltro>;
     poeira: ReturnType<typeof criarPoeira>;
+    arvores: Map<string, THREE.Mesh[]>;
+    farol: THREE.Object3D | null;
+    mirante: ReturnType<typeof criarMirante>;
     olhaFrente: THREE.Vector3;
     lado: number;
     andandoLado: { dir: number; desde: number };
@@ -271,6 +279,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     const ceu = new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
     ceu.renderOrder = -10;
     cena.add(ceu);
+    cena.add(montarOstia());
     // o morro (os prédios são montados aos poucos, perto do gladiador)
     cena.add(montarMorro());
     // as coisas em pé
@@ -308,6 +317,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       predios: new Map(),
       filtro: criarFiltro(),
       poeira: criarPoeira(cena),
+      arvores: new Map(),
+      farol: null,
+      mirante: criarMirante(ro, ceu.material as THREE.Material),
       olhaFrente: new THREE.Vector3(),
       lado: 0,
       andandoLado: { dir: 0, desde: 0 },
@@ -345,10 +357,27 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     };
   }, [ro, projetorRef, giroRef]);
 
+  // o mirante: um laço próprio de desenho enquanto está aberto (o jogo fica parado)
+  const arrasto = useRef<{ x: number; y: number } | null>(null);
+  useEffect(() => {
+    const m = motor.current;
+    if (!m || !mirante) return;
+    m.mirante.preparar();
+    m.mirante.cor(m.cena.background as THREE.Color);
+    const abriu = performance.now();
+    let id = 0;
+    const quadro = (agora: number) => {
+      m.mirante.desenhar(m.r, m.filtro, agora, abriu);
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [mirante]);
+
   // a cada quadro: chão por perto, gente, gladiador, câmera e o desenho
   useEffect(() => {
     const m = motor.current;
-    if (!m) return;
+    if (!m || mirante) return;
     const { cena, cam } = m;
     // o céu da hora
     const hora = horaDe(s.relogio);
@@ -369,23 +398,37 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     const py0 = Math.floor((s.y - RAIO * 1.4) / PEDACO);
     const py1 = Math.floor((s.y + RAIO * 0.6) / PEDACO);
     const quero = new Set<string>();
-    for (let px = Math.max(0, px0); px <= Math.min(Math.ceil(LARGURA / PEDACO) - 1, px1); px++) {
-      for (let py = Math.max(0, py0); py <= Math.min(Math.ceil(ALTURA / PEDACO) - 1, py1); py++) {
+    for (let px = Math.max(-8, px0); px <= Math.min(Math.ceil(LARGURA / PEDACO) + 6, px1); px++) {
+      for (let py = Math.max(-8, py0); py <= Math.min(Math.ceil(ALTURA / PEDACO) + 8, py1); py++) {
         const chave = `${px},${py}`;
         quero.add(chave);
         if (m.chao.has(chave)) continue;
         const c = tela(PEDACO * PX, PEDACO * PX);
         const cx = c.getContext('2d');
-        if (cx) pintarPedaco(cx, ro, 'rua', px, py);
+        if (cx) {
+          const naCidade = px >= 0 && py >= 0 && px * PEDACO < LARGURA && py * PEDACO < ALTURA;
+          if (naCidade) pintarPedaco(cx, ro, 'rua', px, py);
+          // o campo em volta (e entre os bairros): no lugar da névoa preta
+          for (let j = 0; j < PEDACO; j++) {
+            for (let i = 0; i < PEDACO; i++) {
+              const x = px * PEDACO + i;
+              const y = py * PEDACO + j;
+              if (eFora(ro, x, y)) pintarFora(cx, i * PX, j * PX, x, y);
+            }
+          }
+        }
         const geo = new THREE.PlaneGeometry(PEDACO, PEDACO, PEDACO, PEDACO);
         geo.rotateX(-Math.PI / 2);
         geo.translate(px * PEDACO + PEDACO / 2, 0, py * PEDACO + PEDACO / 2);
         const pos = geo.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) pos.setY(i, alturaDoChao(pos.getX(i), pos.getZ(i)));
+        for (let i = 0; i < pos.count; i++) pos.setY(i, alturaComMorros(ro, pos.getX(i), pos.getZ(i)));
         const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c) }));
         malha.renderOrder = -5;
         cena.add(malha);
         m.chao.set(chave, malha);
+        const arvores = arvoresDoPedaco(ro, px, py, PEDACO);
+        for (const a of arvores) cena.add(a);
+        m.arvores.set(chave, arvores);
       }
     }
     for (const [chave, malha] of m.chao) {
@@ -396,6 +439,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       mat.map?.dispose();
       mat.dispose();
       m.chao.delete(chave);
+      for (const a of m.arvores.get(chave) ?? []) cena.remove(a);
+      m.arvores.delete(chave);
     }
     // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
     let montados = 0;
@@ -606,6 +651,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     // inclinam para trás junto com a câmera: ficam do tamanho certo, sem achatar
     const olhar = new THREE.Euler(-(m.elev * INCLINA), m.giro, 0, 'YXZ');
     for (const o of m.emPe) o.rotation.copy(olhar);
+    for (const l of m.arvores.values()) for (const a of l) a.rotation.set(olhar.x * 0.6, olhar.y, 0, 'YXZ');
     for (const g of m.gente.values()) {
       const c = g.children[0]!;
       c.rotation.set(olhar.x, olhar.y, (c.userData.balanco as number) ?? 0, 'YXZ');
@@ -640,5 +686,38 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
     };
   });
 
-  return <div ref={caixa} className="absolute inset-0" aria-hidden />;
+  return (
+    <>
+      <div ref={caixa} className="absolute inset-0" aria-hidden />
+      {mirante && (
+        <div
+          className="absolute inset-0 z-[600] touch-none select-none"
+          onPointerDown={(ev) => {
+            arrasto.current = { x: ev.clientX, y: ev.clientY };
+            (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
+          }}
+          onPointerMove={(ev) => {
+            if (!arrasto.current) return;
+            motor.current?.mirante.arrastar(ev.clientX - arrasto.current.x, ev.clientY - arrasto.current.y);
+            arrasto.current = { x: ev.clientX, y: ev.clientY };
+          }}
+          onPointerUp={() => (arrasto.current = null)}
+          onPointerCancel={() => (arrasto.current = null)}
+        >
+          <div className="pointer-events-none absolute left-1/2 top-[4%] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/60 px-3 py-1 text-center font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]">
+            MIRANTE DO OBSERVATÓRIO
+            <div className="mt-0.5 text-[7px] text-[#f4e2b4] sm:text-[9px]">ARRASTE PARA OLHAR EM VOLTA</div>
+          </div>
+          <button
+            type="button"
+            onPointerDown={(ev) => ev.stopPropagation()}
+            onClick={() => onSairMirante?.()}
+            className="absolute bottom-[5%] left-1/2 -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/70 px-4 py-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]"
+          >
+            VOLTAR AO CAMINHO
+          </button>
+        </div>
+      )}
+    </>
+  );
 }

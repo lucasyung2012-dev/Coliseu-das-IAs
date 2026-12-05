@@ -141,7 +141,7 @@ const CANTOS: Record<'cassius' | 'octavius' | 'helios', Record<number, string>> 
   },
   octavius: {
     3: 'O canto do Octavius: uma rede de dormir e um mapa de Roma desenhado na parede, a carvão, cheio de setas.',
-    4: 'O canto do Octavius: um barril da Subura, "pego emprestado". Dentro, os selos que sobraram, de lembrança.',
+    4: 'O canto do Octavius: um barril da Baixada, "pego emprestado". Dentro, os selos que sobraram, de lembrança.',
     5: 'O canto do Octavius: a rede de pesca do Marco e uma âncora da Frota Fantasma. "Todo marinheiro precisa de uma âncora. Mesmo em terra."',
     6: 'O canto do Octavius: o mapa da parede agora tem um X enorme em cima do Coliseu. E embaixo, escrito: "LIVRE".',
   },
@@ -167,7 +167,7 @@ const VISITAS: Visita[] = [
     onde: [[30, 7], [31, 7]],
     falas: {
       3: 'QUÉ! (A Bússola está dormindo ao lado do suporte de armas. Ela abre um olho, vê que não é comida, e fecha de novo.)',
-      5: 'QUÉ-QUÉ! (A Bússola traz uma moeda da Subura no bico e deixa no seu pé. Pagamento pelo mingau.)',
+      5: 'QUÉ-QUÉ! (A Bússola traz uma moeda da Baixada no bico e deixa no seu pé. Pagamento pelo mingau.)',
     },
   },
   {

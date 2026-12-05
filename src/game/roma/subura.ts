@@ -222,7 +222,7 @@ export const pessoasDaSubura: PessoaRoma[] = [
     id: 'ventidio', nome: 'Ventídio, o cobrador', quem: 'cobrador', andar: 'sala:cofre', pausa: 3000, velocidade: 0.6,
     rota: [[5, 5], [9, 5]],
     falas: [
-      { quem: 'cobrador', texto: 'Tudo tem preço na Subura. Até o silêncio. Principalmente o silêncio.' },
+      { quem: 'cobrador', texto: 'Tudo tem preço na Baixada. Até o silêncio. Principalmente o silêncio.' },
       { quem: 'cobrador', texto: 'Não toque nos baús. Cada moeda aqui tem nome, e eu sei todos de cor.' },
     ],
   },
@@ -263,7 +263,7 @@ export const pessoasDaSubura: PessoaRoma[] = [
     rota: [[157, 52], [159, 52]],
     falas: [
       { quem: 'povo', texto: 'Hortelã para a barriga, alecrim para a memória. Para a Lei, não tem chá que resolva.' },
-      { quem: 'povo', texto: 'Desce o Argileto e você está na Via Sacra. Sobe, e está em casa. Quem é da Subura sabe a diferença.' },
+      { quem: 'povo', texto: 'Desce o Argileto e você está na Via Sacra. Sobe, e está em casa. Quem é da Baixada sabe a diferença.' },
     ],
   },
   {
@@ -301,7 +301,7 @@ export const pessoasDaSubura: PessoaRoma[] = [
     id: 'marcial', nome: 'Marcial, o guarda da ronda', quem: 'guarda', andar: 'rua', pausa: 2000, velocidade: 0.9,
     rota: [[132, 41], [194, 41]],
     falas: [
-      { quem: 'guarda', texto: 'Ronda da Subura. Rua de cima, rua grande, rua de baixo. Todo dia. Eu conheço cada pedra pelo nome.' },
+      { quem: 'guarda', texto: 'Ronda da Baixada. Rua de cima, rua grande, rua de baixo. Todo dia. Eu conheço cada pedra pelo nome.' },
       { quem: 'guarda', texto: 'Se vir alguém com livro, avisa. Se vir alguém com livro e cara de boa pessoa, avisa mais devagar.' },
     ],
   },
@@ -311,7 +311,7 @@ export const coisasDaSubura: CoisaRoma[] = [
   { id: 'estante-livia', andar: 'rua', x: 140, y: 33, falas: [{ quem: 'narrador', texto: 'Atrás de uma cortina, uma estante cheia: poesia, história, mapas do céu. Na lombada de um deles, o carimbo: RECOLHIDO.' }] },
   { id: 'cano-fio', andar: 'rua', x: 171, y: 34, falas: [{ quem: 'narrador', texto: 'Canos de tamanhos diferentes amarrados juntos. Quando passa um vento pela janela, eles tocam três notas. A quarta falta.' }] },
   { id: 'altar-esquina', andar: 'rua', x: 194, y: 21, falas: [{ quem: 'narrador', texto: 'O altarzinho dos deuses da esquina. Velas, flores murchas e um bilhete dobrado: "que a minha filha volte".' }] },
-  { id: 'fonte-subura', andar: 'rua', x: 148, y: 39, falas: [{ quem: 'narrador', texto: 'A fonte do bairro. A água sai da boca de um leão sem nariz. Todo mundo da Subura passa aqui pelo menos uma vez por dia.' }] },
+  { id: 'fonte-subura', andar: 'rua', x: 148, y: 39, falas: [{ quem: 'narrador', texto: 'A fonte do bairro. A água sai da boca de um leão sem nariz. Todo mundo da Baixada passa aqui pelo menos uma vez por dia.' }] },
   { id: 'livro-contas', andar: 'sala:cofre', x: 7, y: 3, falas: [{ quem: 'narrador', texto: 'O livro de contas. Nomes, dívidas e datas. Na última página, uma lista diferente: QUEM PERGUNTOU DEMAIS. Cada nome tem uma multa.' }] },
   { id: 'musica-eco', andar: 'baixo', x: 151, y: 36, falas: [{ quem: 'narrador', texto: 'Na parede do esgoto, alguém riscou linhas e pontinhos: uma música. Embaixo, uma palavra só: ECO.' }] },
   { id: 'moedas-cofre', andar: 'baixo', x: 157, y: 36, falas: [{ quem: 'narrador', texto: 'Bem em cima daqui fica o cofre. Pela pedra, dá para ouvir alguém contando moedas. E errando a conta.' }] },

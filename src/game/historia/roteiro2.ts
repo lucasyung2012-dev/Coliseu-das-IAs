@@ -2328,7 +2328,7 @@ export const CAP3_OCTAVIUS: Capitulo = {
           quem: 'marco',
           efeito: 'escuro',
           personagens: [{ quem: 'marco', x: 50, tamanho: 12 }],
-          texto: '(O bilhete) "Garoto. Chegamos à ilha. Tem navios esquecidos no porto velho de Óstia, mas o Cobrador da Subura confiscou os selos deles. Sem selo, nada sai. Não morra. Marco."',
+          texto: '(O bilhete) "Garoto. Chegamos à ilha. Tem navios esquecidos no porto velho de Óstia, mas o Cobrador da Baixada confiscou os selos deles. Sem selo, nada sai. Não morra. Marco."',
         },
         { lugar: 'ludus-celas', quem: 'octavius', personagens: [{ quem: 'octavius', x: 40 }], texto: 'Uma frota. Esperando por mim. Agora só falta sair daqui. Plano: a janela.' },
       ],
@@ -2396,7 +2396,7 @@ const rota = (valor: string) => ({ so: { escolha: 'o4-rota', valor } });
 export const CAP4_OCTAVIUS: Capitulo = {
   numero: 4,
   titulo: 'O Mercado das Engrenagens',
-  lugar: 'O bairro da Subura',
+  lugar: 'O bairro da Baixada',
   cenas: [
     {
       tipo: 'cutscene',
@@ -2410,7 +2410,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
             { quem: 'octavius', x: 36 },
             { quem: 'brutus', x: 64, espelhar: true, tamanho: 18 },
           ],
-          texto: 'O túnel se divide em três. À esquerda, as catacumbas. Lá em cima, o aqueduto. À direita, o esgoto da Subura. Eu não vi nada, Tagarela. Eu estava dormindo.',
+          texto: 'O túnel se divide em três. À esquerda, as catacumbas. Lá em cima, o aqueduto. À direita, o esgoto da Baixada. Eu não vi nada, Tagarela. Eu estava dormindo.',
         },
         { lugar: 'ludus-forja', quem: 'octavius', personagens: [{ quem: 'octavius', x: 36, efeito: 'brilhar' }], texto: 'Brutus... obrigado. Você ronca muito alto, aliás. Dá para ouvir daqui.' },
         {
@@ -2421,7 +2421,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
             { quem: 'octavius', de: -12, x: 30 },
             { quem: 'gaivota', de: -20, x: 40, tamanho: 6 },
           ],
-          texto: 'O sol nasce sobre a Subura, o bairro mais barulhento de Roma. Feirantes, engrenagens, fumaça. E cartazes do Cobrador em todas as paredes.',
+          texto: 'O sol nasce sobre a Baixada, o bairro mais barulhento de Roma. Feirantes, engrenagens, fumaça. E cartazes do Cobrador em todas as paredes.',
         },
       ],
     },
@@ -2430,7 +2430,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
       id: 'o4-selos',
       lugar: 'subura-mercado',
       falas: [
-        { quem: 'gaivota', texto: 'QUÉ! (A Bússola solta no chão um papel amassado: o mapa que ela fez da Subura, com garranchos de bico.)' },
+        { quem: 'gaivota', texto: 'QUÉ! (A Bússola solta no chão um papel amassado: o mapa que ela fez da Baixada, com garranchos de bico.)' },
         { quem: 'octavius', texto: 'Telhados, esgoto e feira. E aqui no meio... o cofre do Cobrador.' },
         { quem: 'octavius', texto: 'O Marco escreveu: os navios da frota estão presos no porto porque o Cobrador confiscou os SELOS. Sem selo, navio nenhum sai.' },
         { quem: 'gaivota', texto: 'QUÉ-QUÉ?' },
@@ -2462,7 +2462,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
           personagem: 'feirante',
           falas: [
             { quem: 'feirante', texto: 'O Cobrador leva tudo. A fruta, a moeda, até a balança. Diz que é "imposto da Resposta Única".' },
-            { quem: 'feirante', texto: 'O cofre dele fica no meio da Subura. Dá para chegar por cima, pelos telhados. Por baixo, pelo esgoto. Ou pelo meio da feira, se você for corajoso.' },
+            { quem: 'feirante', texto: 'O cofre dele fica no meio da Baixada. Dá para chegar por cima, pelos telhados. Por baixo, pelo esgoto. Ou pelo meio da feira, se você for corajoso.' },
           ],
         },
         {
@@ -2561,7 +2561,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
       lugar: 'subura-telhados',
       inimigo: 'vigia-chefe',
       ...rota('telhados'),
-      antes: [{ quem: 'guarda', texto: 'Ninguém passa pelos telhados da Subura!' }, { quem: 'octavius', texto: 'Ele atira três pedras de uma vez. Rolar na primeira protege das outras!' }],
+      antes: [{ quem: 'guarda', texto: 'Ninguém passa pelos telhados da Baixada!' }, { quem: 'octavius', texto: 'Ele atira três pedras de uma vez. Rolar na primeira protege das outras!' }],
     },
 
     // --- Rota B: esgoto ---
@@ -2730,7 +2730,7 @@ export const CAP4_OCTAVIUS: Capitulo = {
       lugar: 'subura-mercado',
       desafio: 'perseguicao',
       antes: [
-        { quem: 'octavius', texto: 'Selos na mão! Agora, CORRE! A Guarda inteira da Subura está atrás da gente!' },
+        { quem: 'octavius', texto: 'Selos na mão! Agora, CORRE! A Guarda inteira da Baixada está atrás da gente!' },
         { quem: 'octavius', texto: 'Muro: PULAR. Carroça: DESLIZAR por baixo. Muro alto: pular NO toldo e quicar. E caixote no caminho... derruba na cara deles!' },
       ],
       depois: [{ quem: 'octavius', texto: 'Despistamos! Rumo ao mar, Bússola!' }],

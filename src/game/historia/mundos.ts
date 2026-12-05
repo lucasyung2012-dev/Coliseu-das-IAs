@@ -632,7 +632,7 @@ export const OLHOS_PINTADOS: Record<string, { quem: Falante; texto: string }[]> 
   ],
   'o4-feira': [
     { quem: 'narrador', texto: 'Atrás das barracas, um OLHO pintado no muro. A pupila é uma moeda.' },
-    { quem: 'octavius', texto: 'Na Subura, olho pintado quer dizer "cuidado, estão vigiando". Ou "promoção". Depende do dia.' },
+    { quem: 'octavius', texto: 'Na Baixada, olho pintado quer dizer "cuidado, estão vigiando". Ou "promoção". Depende do dia.' },
   ],
   'h4-canal': [
     { quem: 'narrador', texto: 'Na pedra do arco, um OLHO pintado, olhando para o Templo de Apolo.' },
@@ -640,7 +640,7 @@ export const OLHOS_PINTADOS: Record<string, { quem: Falante; texto: string }[]> 
   ],
   'h5-oraculo': [
     { quem: 'narrador', texto: 'Na parede do oráculo, o último OLHO pintado. Igual a todos os outros.' },
-    { quem: 'helios', texto: 'Biblioteca, Catacumbas, Subura, Aqueduto, Templo. Os olhos fazem um caminho. E o caminho termina debaixo do Coliseu.' },
+    { quem: 'helios', texto: 'Biblioteca, Catacumbas, Baixada, Aqueduto, Templo. Os olhos fazem um caminho. E o caminho termina debaixo do Coliseu.' },
   ],
 };
 /**
