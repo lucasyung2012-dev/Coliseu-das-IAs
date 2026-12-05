@@ -356,6 +356,36 @@ describe('a Roma nova: o motor', () => {
     }
   });
 
+  it('correr: o joystick no máximo corre, o fôlego acaba e o gladiador cansa (depois volta)', () => {
+    // uma rua comprida e livre (40 quadradinhos para a direita)
+    let ponto: [number, number] | null = null;
+    for (let y = 2; y < ALTURA - 2 && !ponto; y++) {
+      for (let x = 2; x < LARGURA - 42 && !ponto; x++) {
+        let ok = true;
+        for (let k = 0; k < 40 && ok; k++) ok = livreRoma(vazia, 'rua', x + k + 0.5, y + 0.8);
+        if (ok) ponto = [x, y];
+      }
+    }
+    expect(ponto).not.toBeNull();
+    const s0 = em(novaRoma(vazia), ponto![0], ponto![1]);
+    // meio joystick: anda, não corre, não gasta
+    const devagar = anda(s0, { vx: 0.6, vy: 0 }, 20, vazia);
+    expect(devagar.correndo).toBe(false);
+    expect(devagar.folego).toBe(1);
+    // joystick no máximo: corre e gasta
+    const corre = anda(s0, { vx: 1, vy: 0 }, 20, vazia);
+    expect(corre.correndo).toBe(true);
+    expect(corre.folego!).toBeLessThan(1);
+    expect(corre.x - s0.x).toBeGreaterThan(devagar.x - s0.x);
+    // 6 segundos correndo: acabou o fôlego e cansou (não corre mais)
+    let s = anda(s0, { vx: 1, vy: 0 }, 110, vazia);
+    expect(s.cansado).toBe(true);
+    expect(s.correndo).toBe(false);
+    // parado um pouco, recupera e corre de novo
+    s = anda(s, {}, 30, vazia);
+    expect(s.cansado).toBe(false);
+  });
+
   it('o relógio de Roma: manhã, tarde e noite, 20 minutos cada, e para nas conversas', () => {
     expect(horaDe(0)).toBe('manha');
     expect(horaDe(PARTE_DO_DIA + 1)).toBe('tarde');

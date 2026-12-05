@@ -431,6 +431,23 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
  * O RELÓGIO DE ROMA, embaixo do minimapa: um mostrador redondo dividido em manhã (dourado),
  * tarde (laranja) e noite (azul), com o sol e a lua desenhados e o ponteiro andando devagar.
  */
+/** O FÔLEGO: uma barrinha em pixel que só aparece quando o gladiador gastou (corre empurrando o joystick até o fim). */
+function Folego({ folego, cansado }: { folego: number; cansado: boolean }) {
+  const cheio = folego >= 0.999;
+  const blocos = 10;
+  const acesos = Math.ceil(folego * blocos);
+  return (
+    <div className="flex h-14 w-10 flex-col items-center justify-end gap-1 transition-opacity duration-500 lg:h-20 lg:w-12" style={{ opacity: cheio ? 0 : 1 }} aria-label={`Fôlego ${Math.round(folego * 100)}%`} role="meter" aria-valuenow={Math.round(folego * 100)}>
+      <div className={`flex flex-col-reverse gap-[2px] border-2 border-[#c8962a] bg-black/55 p-[2px] ${cansado ? 'folego-cansado' : ''}`}>
+        {Array.from({ length: blocos }, (_, i) => (
+          <div key={i} className="h-[3px] w-4 lg:h-[5px] lg:w-5" style={{ background: i < acesos ? (cansado ? '#c84a3a' : folego < 0.3 ? '#e0a040' : '#8ac850') : '#2a2420' }} />
+        ))}
+      </div>
+      <span className="font-pixel text-[6px] text-[#f4e2b4] lg:text-[8px]">{cansado ? 'CANSOU' : 'FÔLEGO'}</span>
+    </div>
+  );
+}
+
 function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) {
   const f = fracaoDoDia(relogio);
   const ang = f * 360;
@@ -1227,23 +1244,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
-            <button
-              type="button"
-              onPointerDown={(ev) => {
-                ev.preventDefault();
-                correrRef.current = true;
-              }}
-              onPointerUp={() => (correrRef.current = false)}
-              onPointerCancel={() => (correrRef.current = false)}
-              onPointerLeave={() => (correrRef.current = false)}
-              className="controle-toque flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-[#c8962a] bg-black/55 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:h-20 lg:w-20 lg:text-[11px]"
-              aria-label="Correr (segure)"
-            >
-              <span className="block w-6 lg:w-8">
-                <Icone nome="dir" className="w-full" />
-              </span>
-              CORRER
-            </button>
+            <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
             <button
               type="button"
               onPointerDown={(ev) => {

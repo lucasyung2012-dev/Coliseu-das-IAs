@@ -24,6 +24,16 @@ export const VISIVEL = 16;
 export const VELOCIDADE = 3.4;
 /** Correndo, o gladiador anda bem mais rápido. */
 export const CORRIDA = 1.75;
+/**
+ * O FÔLEGO (05/12/2026, o Lucas: "dá pra correr pra sempre"). Corre quem empurra o joystick até o fim
+ * (ou segura o Shift no teclado). Correndo, o fôlego acaba em uns 5 segundos; andando ou parado, volta.
+ * Quando acaba, o gladiador fica CANSADO e só volta a correr depois de recuperar um pouco.
+ */
+export const JOYSTICK_CORRE = 0.92;
+export const FOLEGO_GASTA = 0.2; // por segundo correndo
+export const FOLEGO_VOLTA_ANDANDO = 0.18;
+export const FOLEGO_VOLTA_PARADO = 0.35;
+export const FOLEGO_DESCANSADO = 0.35; // cansado, só corre de novo a partir daqui
 /** Quanto dura um pulo (ms) e quão alto ele vai (em quadradinhos). */
 export const PULO_MS = 520;
 export const PULO_ALTO = 0.55;
@@ -715,8 +725,12 @@ export interface EstadoRoma {
   quem?: Heroi;
   /** Os caminhos já abertos. */
   abertos?: string[];
-  /** Correndo (segurando o botão de correr ou o Shift). */
+  /** Correndo (joystick no máximo ou Shift). */
   correndo?: boolean;
+  /** O fôlego, de 0 a 1 (sem nada: cheio). */
+  folego?: number;
+  /** Ficou sem fôlego: só corre de novo depois de recuperar um pouco. */
+  cansado?: boolean;
   /** Andando contra uma parede (o gladiador para e sai uma poeirinha). */
   bateu?: boolean;
   /** Quanto falta do pulo (ms); sem pulo, 0 ou nada. */
@@ -818,19 +832,25 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
   let { x, y, dir } = s;
   let andando = false;
   let bateu = false;
+  let folego = s.folego ?? 1;
+  let cansado = !!s.cansado;
+  let querCorrer = false;
   if (!parado) {
     let dx = (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
     let dy = (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
     let n = dx && dy ? Math.SQRT1_2 : 1;
     const forca = Math.hypot(e.vx ?? 0, e.vy ?? 0);
+    querCorrer = correr;
     if (forca > 0.05) {
       dx = (e.vx ?? 0) / forca;
       dy = (e.vy ?? 0) / forca;
       n = Math.min(1, 0.45 + forca * 0.7);
+      querCorrer = correr || forca >= JOYSTICK_CORRE;
     }
+    querCorrer = querCorrer && !cansado && folego > 0;
     if (dx || dy) {
       andando = true;
-      const passo = VELOCIDADE * seg * n * (correr ? CORRIDA : 1);
+      const passo = VELOCIDADE * seg * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1);
       const presentes = r.pessoas.filter((p) => presente(p, s));
       const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes) && !fechadoEm(r, s, s.andar, nx, ny);
       // anda o máximo que der (chega colado na parede, sem ficar um vão)
@@ -901,7 +921,14 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     }
   }
   const pulo = parado ? s.pulo : Math.max(0, (s.pulo ?? 0) - dt);
-  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo: andando && correr && !bateu, pulo, bateu };
+  const correndo = andando && querCorrer && !bateu;
+  if (!parado) {
+    if (correndo) folego = Math.max(0, folego - FOLEGO_GASTA * seg);
+    else folego = Math.min(1, folego + (andando ? FOLEGO_VOLTA_ANDANDO : FOLEGO_VOLTA_PARADO) * seg);
+    if (folego <= 0) cansado = true;
+    else if (cansado && folego >= FOLEGO_DESCANSADO) cansado = false;
+  }
+  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo, folego, cansado, pulo, bateu };
 }
 
 /** O prédio pequeno em que o gladiador está dentro (o telhado dele some). */

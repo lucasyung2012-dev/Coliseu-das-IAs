@@ -2533,3 +2533,7 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   100% { transform: translate(-50%, -40%); opacity: 0; }
 }
 
+/* o fôlego acabou: a barrinha pisca devagar até recuperar */
+.folego-cansado { animation: folego-cansado 0.5s steps(2) infinite; }
+@keyframes folego-cansado { from { opacity: 1; } to { opacity: 0.45; } }
+@media (prefers-reduced-motion: reduce) { .folego-cansado { animation: none; } }
