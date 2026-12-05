@@ -21,7 +21,7 @@ const S = { y: 51, h: 6, alto: 2 };
 
 export const CAMPO_MARTE: Predio[] = [
   { id: 'copistas', nome: 'Casa dos Copistas', x: 27, w: 9, ...N, tipo: 'casa', jeito: 'copistas', telhado: '#8a6a4a', parede: '#e8dcc4', porta: 31 },
-  { id: 'biblioteca', nome: 'A Biblioteca', x: 38, w: 18, y: 32, h: 8, alto: 3, tipo: 'pequeno', jeito: 'biblioteca', telhado: '#6a8a9a', parede: '#ece4d0', porta: 46 },
+  { id: 'biblioteca', nome: 'A Biblioteca', x: 38, w: 18, y: 22, h: 18, alto: 3, tipo: 'pequeno', jeito: 'biblioteca', telhado: '#6a8a9a', parede: '#ece4d0', porta: 46 },
   { id: 'pergaminheiro', nome: 'Pergaminhos do Átalo', x: 57, w: 7, ...N, tipo: 'casa', jeito: 'pergaminheiro', telhado: '#a8844a', parede: '#e0d0b0', porta: 60 },
   { id: 'termas-agripa', nome: 'Termas de Agripa', x: 26, w: 11, ...S, tipo: 'casa', jeito: 'termas-agripa', telhado: '#5a7a8a', parede: '#e4e0d4', porta: 31 },
   { id: 'arqueiro', nome: 'Arcos do Cílon', x: 39, w: 7, ...S, tipo: 'casa', jeito: 'arqueiro', telhado: '#6a4a2a', parede: '#c8b48c', porta: 42 },
@@ -46,12 +46,20 @@ export function montarCampoMarte(R: (x0: number, y0: number, x1: number, y1: num
 /** Os móveis de dentro (contados do canto de dentro de cada prédio; a coluna da porta fica livre). */
 export const DENTRO_CAMPO: Record<string, [number, number, TipoMovel][]> = {
   copistas: [[0, 0, 'mesa-copiar'], [1, 0, 'mesa-copiar'], [5, 0, 'potes-tinta-preta'], [6, 2, 'mesa-copiar'], [0, 3, 'rolos-copiados']],
+  // A BIBLIOTECA (igual às cenas dos atos, e maior por fora também): as estantes da parede do fundo com a
+  // escada de pedra no canto, duas fileiras de estantes com corredores e escadinhas, as mesas de leitura com
+  // vela, o salão das colunas com a estátua de bronze entre os estandartes e as estantes dos lados da porta
   biblioteca: [
-    [0, 0, 'estante-queimada'], [1, 0, 'estante-queimada'], [2, 0, 'estante-queimada'],
-    [5, 0, 'estante-nova'], [6, 0, 'estante-nova'], [9, 0, 'estante-nova'], [10, 0, 'estante-nova'],
-    [13, 0, 'estante-nova'], [14, 0, 'estante-nova'], [15, 0, 'escada-biblioteca'],
-    [3, 3, 'mesa-leitura'], [4, 3, 'mesa-leitura'], [11, 3, 'mesa-leitura'], [12, 3, 'mesa-leitura'],
-    [0, 5, 'andaime'], [15, 5, 'busto-poeta'],
+    [0, 0, 'estante-alta'], [1, 0, 'estante-escada'], [2, 0, 'estante-alta'], [3, 0, 'estante-alta'], [4, 0, 'janela-arco'], [5, 0, 'estante-alta'], [6, 0, 'estante-alta'], [7, 0, 'estante-alta'], [8, 0, 'estante-alta'], [9, 0, 'estante-alta'], [10, 0, 'estante-alta'], [11, 0, 'janela-arco'], [12, 0, 'estante-alta'], [13, 0, 'estante-escada'], [14, 0, 'estante-alta'], [15, 0, 'escada-pedra'],
+    [0, 2, 'estante-alta'], [1, 2, 'estante-escada'], [2, 2, 'estante-alta'], [4, 2, 'estante-alta'], [5, 2, 'estante-escada'], [6, 2, 'estante-alta'], [9, 2, 'estante-alta'], [10, 2, 'estante-escada'], [11, 2, 'estante-alta'], [13, 2, 'estante-alta'], [14, 2, 'estante-escada'], [15, 2, 'estante-alta'],
+    [0, 4, 'estante-alta'], [1, 4, 'estante-escada'], [2, 4, 'estante-alta'], [4, 4, 'estante-alta'], [5, 4, 'estante-escada'], [6, 4, 'estante-alta'], [9, 4, 'estante-alta'], [10, 4, 'estante-escada'], [11, 4, 'estante-alta'], [13, 4, 'estante-alta'], [14, 4, 'estante-escada'], [15, 4, 'estante-alta'],
+    [1, 6, 'mesa-vela'], [2, 6, 'mesa-vela'], [13, 6, 'mesa-vela'], [14, 6, 'mesa-vela'],
+    [3, 7, 'coluna-salao'], [12, 7, 'coluna-salao'],
+    [6, 8, 'estandarte-livro'], [7, 8, 'estatua-guardiao'], [8, 8, 'estandarte-livro'],
+    [3, 10, 'coluna-salao'], [5, 10, 'mesa-vela'], [6, 10, 'mesa-vela'], [9, 10, 'mesa-vela'], [10, 10, 'mesa-vela'], [12, 10, 'coluna-salao'],
+    [0, 12, 'estante-alta'], [1, 12, 'estante-alta'], [2, 12, 'estante-alta'], [13, 12, 'estante-alta'], [14, 12, 'estante-alta'], [15, 12, 'estante-alta'],
+    [3, 13, 'coluna-salao'], [12, 13, 'coluna-salao'],
+    [0, 14, 'estante-alta'], [1, 14, 'estante-alta'], [2, 14, 'estante-alta'], [5, 14, 'estante-alta'], [6, 14, 'estante-alta'], [8, 14, 'estante-alta'], [9, 14, 'estante-alta'], [13, 14, 'estante-alta'], [14, 14, 'estante-alta'], [15, 14, 'estante-alta'],
   ],
   pergaminheiro: [[0, 0, 'peles-esticadas'], [1, 0, 'peles-esticadas'], [4, 2, 'mesa-raspar']],
   'termas-agripa': [[0, 0, 'tanque-frio'], [1, 0, 'tanque-frio'], [2, 0, 'tanque-frio'], [7, 0, 'banco-suor'], [8, 0, 'banco-suor'], [8, 3, 'estrigil']],
@@ -62,7 +70,7 @@ export const DENTRO_CAMPO: Record<string, [number, number, TipoMovel][]> = {
 /** O chão de dentro de cada prédio do Campo de Marte (nenhum repete o par de cores de outro). */
 export const PISOS_CAMPO: Record<string, { tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }> = {
   copistas: { tipo: 'tabuas', cor: '#c09868', cor2: '#9a7448' },
-  biblioteca: { tipo: 'marmore', cor: '#e8e0cc', cor2: '#6a8a9a' },
+  biblioteca: { tipo: 'xadrez', cor: '#6a6070', cor2: '#4a4252' },
   pergaminheiro: { tipo: 'pedra', cor: '#c8b898', cor2: '#a89878' },
   'termas-agripa': { tipo: 'mosaico', cor: '#e4e0d4', cor2: '#3a7a9a' },
   arqueiro: { tipo: 'terra', cor: '#8a7050', cor2: '#6a5238' },
@@ -72,7 +80,7 @@ export const PISOS_CAMPO: Record<string, { tipo: 'tabuas' | 'ladrilho' | 'mosaic
 /** O que olhar dentro de cada prédio do Campo de Marte (rascunho). [dx, dy, texto] */
 export const OLHAR_CAMPO: Record<string, [number, number, string]> = {
   copistas: [6, 2, 'Um livro copiado pela metade. A cópia tem um erro de propósito em cada página: assim, se a Lei mandar queimar, dá para provar qual era o original.'],
-  biblioteca: [1, 0, 'As estantes queimadas no incêndio. Ninguém tirou: os livros novos vão ficar do lado delas, para ninguém esquecer o que aconteceu.'],
+  biblioteca: [7, 8, 'A estátua de bronze do salão, de braço erguido segurando um livro aberto. Do jeito que sempre esteve.'],
   pergaminheiro: [4, 2, 'Peles raspadas, prontas para virar pergaminho. Numa delas, ainda dá para ler uma palavra antiga embaixo da raspagem: "POR QUÊ".'],
   'termas-agripa': [8, 3, 'O estrígil, a raspadeira de bronze que tira o óleo e o suor. Diz o banhista que a melhor conversa de Roma acontece com ela na mão.'],
   arqueiro: [4, 2, 'Flechas sem ponta, só para treino. O Cílon diz que a Lei proibiu acertar o meio do alvo. Então todo mundo treina errando de propósito, bem pertinho.'],

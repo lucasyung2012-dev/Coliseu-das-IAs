@@ -409,6 +409,8 @@ export type TipoMovel =
   // o Campo de Marte (Lote 8)
   | 'mesa-copiar' | 'potes-tinta-preta' | 'rolos-copiados'
   | 'estante-queimada' | 'estante-nova' | 'escada-biblioteca' | 'mesa-leitura' | 'andaime' | 'busto-poeta'
+  // a Biblioteca igual às cenas dos atos
+  | 'estante-alta' | 'estante-escada' | 'janela-arco' | 'coluna-salao' | 'estandarte-livro' | 'estatua-guardiao' | 'escada-pedra' | 'mesa-vela'
   | 'peles-esticadas' | 'mesa-raspar'
   | 'tanque-frio' | 'banco-suor' | 'estrigil'
   | 'arcos-parede' | 'aljavas' | 'mesa-flechas'

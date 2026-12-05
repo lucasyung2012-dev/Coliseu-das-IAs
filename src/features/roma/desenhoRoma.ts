@@ -2289,6 +2289,69 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
     r(c, X + 3, Y - 5, 10, 2, '#8aa060'); // a coroa de louro
     r(c, X + 2, Y + 2, 2, 4, '#3a3a3a'); // a marca de fumaça no ombro
   },
+  // ---- a Biblioteca igual às cenas dos atos (salão, estantes, porta e escada)
+  'estante-alta': (c, X, Y) => {
+    // a estante escura até o teto, cheia de livros coloridos (como na cena das estantes)
+    r(c, X, Y - 12, PX, 27, '#3a2414'); r(c, X + 1, Y - 11, 14, 25, '#5a3a20');
+    for (let f = 0; f < 4; f++) {
+      r(c, X + 1, Y - 5 + f * 6, 14, 1, '#2a1a0e');
+      for (let k = 0; k < 6; k++) {
+        const alto = 3 + Math.floor(sorte(X + k, f, 370) * 3);
+        r(c, X + 2 + k * 2, Y - 5 + f * 6 - alto, 2, alto, escolhe(['#c83a3a', '#3a6ab0', '#3a9a4a', '#e0b030', '#8a4ab0', '#e8dcc0'], sorte(X, k + f * 7, 371)));
+      }
+    }
+    r(c, X + 1, Y + 11, 14, 4, '#4a2e18'); r(c, X + 7, Y + 12, 2, 2, '#c8a040'); // as portinhas de baixo
+  },
+  'estante-escada': (c, X, Y) => {
+    MOVEIS['estante-alta']!(c, X, Y);
+    r(c, X + 10, Y - 14, 1, 29, '#a8743a'); r(c, X + 14, Y - 14, 1, 29, '#a8743a');
+    for (let k = 0; k < 7; k++) r(c, X + 10, Y - 12 + k * 4, 5, 1, '#c8945a');
+  },
+  'janela-arco': (c, X, Y) => {
+    // a janela alta em arco, com a luz alaranjada do fim de tarde (como no salão)
+    r(c, X, Y - 12, PX, 27, '#4a4252');
+    r(c, X + 3, Y - 8, 10, 20, '#e8762a'); r(c, X + 4, Y - 10, 8, 2, '#e8762a'); r(c, X + 6, Y - 11, 4, 1, '#e8762a');
+    r(c, X + 3, Y + 2, 10, 10, '#c85a1e'); r(c, X + 4, Y + 6, 3, 6, '#5a2a1a'); r(c, X + 9, Y + 4, 3, 8, '#5a2a1a'); // os telhados lá fora
+    r(c, X + 7, Y - 10, 2, 22, '#2a2030'); r(c, X + 3, Y + 1, 10, 1, '#2a2030');
+    r(c, X + 2, Y + 12, 12, 2, '#d8d0c0'); // o peitoril
+  },
+  'coluna-salao': (c, X, Y) => {
+    r(c, X + 2, Y - 14, 12, 3, '#ece4d4'); r(c, X + 1, Y - 12, 14, 2, '#d8d0c0'); // o capitel
+    r(c, X + 4, Y - 10, 8, 22, '#e8e0d0'); r(c, X + 5, Y - 10, 1, 22, '#f8f4ec'); r(c, X + 10, Y - 10, 1, 22, '#c8c0b0');
+    r(c, X + 7, Y - 10, 1, 22, '#d8d0c0');
+    r(c, X + 2, Y + 12, 12, 3, '#d8d0c0'); r(c, X + 1, Y + 14, 14, 2, '#bcb4a4'); // a base
+  },
+  'estandarte-livro': (c, X, Y) => {
+    // o estandarte vermelho com o livro dourado
+    r(c, X + 3, Y - 12, 10, 2, '#c8a040'); r(c, X + 4, Y - 10, 8, 20, '#a42a3a'); r(c, X + 5, Y - 10, 1, 20, '#c83a4a');
+    r(c, X + 4, Y + 10, 3, 2, '#a42a3a'); r(c, X + 9, Y + 10, 3, 2, '#a42a3a'); // a ponta recortada
+    r(c, X + 6, Y - 4, 4, 5, '#f2c14e'); r(c, X + 7, Y - 4, 1, 5, '#a42a3a'); r(c, X + 4, Y + 6, 8, 1, '#c8a040');
+  },
+  'estatua-guardiao': (c, X, Y) => {
+    // a estátua de bronze do salão, de braço erguido com o livro aberto, em cima do pedestal
+    r(c, X + 1, Y + 6, 14, 10, '#c8c0b0'); r(c, X, Y + 5, PX, 2, '#ece4d4'); r(c, X + 5, Y + 9, 6, 2, '#8a6a3a'); // o pedestal e a placa
+    r(c, X + 4, Y - 6, 8, 11, '#a8783a'); r(c, X + 5, Y - 5, 6, 1, '#c8944a'); // o corpo
+    r(c, X + 6, Y - 2, 4, 3, '#6a4a20'); r(c, X + 7, Y - 1, 2, 1, '#f2c14e'); // a fechadura do peito
+    r(c, X + 5, Y - 13, 6, 6, '#b8884a'); r(c, X + 6, Y - 11, 1, 1, '#2a1a0e'); r(c, X + 9, Y - 11, 1, 1, '#2a1a0e'); // a cabeça e os olhos
+    r(c, X + 7, Y - 16, 1, 3, '#a8783a'); r(c, X + 7, Y - 17, 1, 1, '#f2c14e'); // a antena
+    r(c, X + 2, Y - 5, 2, 8, '#8a6030'); // o braço de baixo
+    r(c, X + 12, Y - 12, 2, 8, '#8a6030'); r(c, X + 11, Y - 16, 5, 3, '#e8dcb0'); r(c, X + 13, Y - 16, 1, 3, '#a8783a'); // o braço erguido e o livro
+    r(c, X + 5, Y + 1, 2, 4, '#8a6030'); r(c, X + 9, Y + 1, 2, 4, '#8a6030'); // as pernas
+    r(c, X + 3, Y - 3, 1, 2, '#4a8a6a'); r(c, X + 10, Y + 2, 1, 2, '#4a8a6a'); // o verdinho do bronze velho
+  },
+  'escada-pedra': (c, X, Y) => {
+    // a escada de pedra que sobe para o andar de cima, com a tocha na parede
+    for (let k = 0; k < 6; k++) { r(c, X, Y - 12 + k * 4, PX, 4, k % 2 ? '#6a6272' : '#7a7282'); r(c, X, Y - 12 + k * 4, PX, 1, '#9a92a2'); }
+    r(c, X, Y + 12, PX, 3, '#5a5262');
+    r(c, X + 13, Y - 16, 2, 4, '#5a3a1e'); r(c, X + 12, Y - 19, 4, 3, '#f8a030'); r(c, X + 13, Y - 20, 2, 1, '#ffe080');
+  },
+  'mesa-vela': (c, X, Y) => {
+    // a mesa de leitura com o livro aberto e a vela (como embaixo da janela das estantes)
+    r(c, X, Y + 5, PX, 7, '#5a3a20'); r(c, X, Y + 5, PX, 2, '#7a5030');
+    r(c, X + 2, Y + 3, 9, 4, '#f0e8d0'); r(c, X + 6, Y + 3, 1, 4, '#c8b890');
+    r(c, X + 12, Y, 2, 5, '#f0ece0'); r(c, X + 12, Y - 2, 2, 2, '#f8d060');
+    r(c, X + 1, Y + 12, 2, 4, '#2a1a0e'); r(c, X + 13, Y + 12, 2, 4, '#2a1a0e');
+  },
   // ---- o pergaminheiro
   'peles-esticadas': (c, X, Y) => {
     r(c, X + 1, Y, 14, 2, '#6a4424'); r(c, X + 1, Y, 2, 15, '#6a4424'); r(c, X + 13, Y, 2, 15, '#6a4424');
