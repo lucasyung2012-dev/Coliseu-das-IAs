@@ -125,6 +125,18 @@ export const VISUAIS_ESGOTO: Record<string, Visual> = {
   'caio-barqueiro': { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'manto', carrega: 'lanterna', pele: '#c88a5a', corCabelo: '#2a2a3a', corRoupa: '#2a3a4a', corDetalhe: '#8a7a5a', corCoisa: '#d8a040' },
 };
 
+/** As pessoas do Bairro das Máquinas e do Tabulário (05/12/2026). */
+export const VISUAIS_MAQUINAS: Record<string, Visual> = {
+  dedala: { corpo: 'mulher', cabelo: 'rabo', rosto: 'oculos', roupa: 'avental', carrega: 'martelo', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#6a5a4a', corDetalhe: '#c8a040', corCoisa: '#8a8a92' },
+  brontes: { corpo: 'gordo', cabelo: 'careca', rosto: 'cicatriz', roupa: 'avental', carrega: 'tabua', pele: '#8a5030', corCabelo: '#140c08', corRoupa: '#3a3a3e', corDetalhe: '#e05a1a', corCoisa: '#b8843a' },
+  ctesibia: { corpo: 'velha', cabelo: 'coque', rosto: 'oculos', roupa: 'vestido', carrega: 'jarro', pele: '#f0c8a0', corCabelo: '#a8a8b0', corRoupa: '#3a6a7a', corDetalhe: '#e8e0cc', corCoisa: '#6aa0c0' },
+  herao: { corpo: 'magro', cabelo: 'cacheado', rosto: 'barba', roupa: 'tunica', carrega: 'chave', pele: '#c88a5a', corCabelo: '#6a4a2a', corRoupa: '#8a4a5a', corDetalhe: '#e8d8b0', corCoisa: '#c8a040' },
+  ferrucio: { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'remendada', carrega: 'balde', pele: '#a86a40', corCabelo: '#5a4a3a', corRoupa: '#7a6a54', corDetalhe: '#4a4a40', corCoisa: '#6a6a72' },
+  tabulo: { corpo: 'velho', cabelo: 'careca', rosto: 'oculos', roupa: 'toga', carrega: 'livro', pele: '#e0a878', corCabelo: '#d8d8d0', corRoupa: '#e8e4dc', corDetalhe: '#5a5a64', corCoisa: '#7a5a34' },
+  severo: { corpo: 'homem', cabelo: 'elmo', rosto: 'bigode', roupa: 'armadura', carrega: 'chave', pele: '#c88a5a', corCabelo: '#2a1a10', corRoupa: '#5a5a64', corDetalhe: '#b8b8c0', corCoisa: '#c8a040' },
+  faisca: { corpo: 'crianca', cabelo: 'espetado', rosto: 'sardas', roupa: 'avental', carrega: 'martelo', pele: '#f0c8a0', corCabelo: '#e07a1a', corRoupa: '#8a6a48', corDetalhe: '#3a3a3e', corCoisa: '#8a8a92' },
+};
+
 /** As pessoas da Margem Velha e de Óstia (05/12/2026). */
 export const VISUAIS_MARGENS: Record<string, Visual> = {
   nona: { corpo: 'velha', cabelo: 'lenco', rosto: 'rugas', roupa: 'avental', carrega: 'rede', pele: '#d0a07a', corCabelo: '#8a3a3a', corRoupa: '#5a6a7a', corDetalhe: '#d8ccb0', corCoisa: '#a89870' },

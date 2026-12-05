@@ -19,7 +19,10 @@ const ONDE_FORAGIDO: Record<string, [number, number]> = {
   'foragido-tecla': [52, 40], // no Campo de Marte, perto da Biblioteca
   'foragido-garoa': [30, 100], // embaixo da ponte, na beira do Tibre
   'foragido-bigorna': [186, 112], // perto do Ludus
-  'foragido-parafusinha': [96, 128], // nas Termas, na beira da piscina (vai para o Bairro das Máquinas)
+};
+/** Os que já moram no mapa novo (medido no mapa novo, sem levar). */
+const ONDE_FORAGIDO_NOVO: Record<string, [number, number]> = {
+  'foragido-parafusinha': [12, 90], // no Pátio das Sucatas do Bairro das Máquinas
 };
 
 /** Perto de onde fica o segredo de cada bairro da Roma antiga (medido no mapa de antes). */
@@ -85,8 +88,9 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
   const pessoas: PessoaRoma[] = [];
   for (const f of FORAGIDOS) {
     const antes = ONDE_FORAGIDO[f.id];
-    if (!antes) continue;
-    const perto = deAntes(...antes);
+    const novo = ONDE_FORAGIDO_NOVO[f.id];
+    if (!antes && !novo) continue;
+    const perto = novo ?? deAntes(...antes!);
     const lugar = esconderijo(r, perto, ocupados, chega);
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);

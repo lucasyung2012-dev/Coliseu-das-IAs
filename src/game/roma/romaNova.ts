@@ -209,6 +209,15 @@ export type JeitoPredio =
   | 'ex-votos' // os ex-votos de barro (pés, mãos, olhos) que o povo oferece
   | 'termas-palatino' // as termas do palácio
   // o Circo Máximo (Lote 6)
+  // o Bairro das Máquinas e o Tabulário da Lei (05/12/2026)
+  | 'tabulario' // o arquivo de pedra da Lei
+  | 'casa-escrivao' // a casa do escrivão do Tabulário
+  | 'oficina-engrenagens' // a oficina das engrenagens
+  | 'fundicao' // a fundição de bronze
+  | 'relojoeiro' // os relógios de água
+  | 'casa-automatos' // os bonecos de corda
+  | 'ferro-velho' // o ferro-velho
+  | 'oficina-lacrada' // a oficina que a Lei lacrou
   | 'vestiario-termas' // o vestiário das Termas
   | 'oleos-flavia' // a loja de óleos e perfumes das Termas
   | 'massagem-ticio' // a casa de massagem das Termas
@@ -357,6 +366,8 @@ export interface Enfeite {
     | 'anforas-cais' // ânforas empilhadas no cais
     | 'barco-rio' // um barco no rio
     | 'vapor' // o vapor subindo da piscina quente das Termas
+    | 'engrenagem' // uma engrenagem grande de bronze, em pé (o Bairro das Máquinas)
+    | 'sucata' // um monte de sucata: rodas, canos, pedaços de armadura
     | 'poco'; // o poço do Trastevere
   x: number;
   y: number;
@@ -446,6 +457,8 @@ export type TipoMovel =
   | 'rosas-secando' | 'pilao-perfume' | 'moedas-cunho' | 'carvao-bronze' | 'sabao-cinza' | 'varal-lencois' | 'sandalias-parede' | 'banco-couro' | 'ferraduras-parede' | 'carvao-ferraria' | 'paes-prateleira' | 'lenha-padaria' | 'lampadas-barro' | 'jarra-agua-oleiro' | 'tesouras-parede' | 'toalhas-barbeiro' | 'rolos-fio' | 'caixa-ferramentas-fio' | 'panos-remendo' | 'balde-goteira' | 'raizes-penduradas' | 'cesto-cogumelos' | 'serrotes-parede' | 'cola-quente' | 'quadrinhos-coliseu' | 'caixa-lembrancas' | 'tabela-corridas' | 'dados-ossos' | 'trombeta-parede' | 'rolos-anuncios' | 'tecidos-coloridos' | 'agulhas-almofada' | 'guirlanda-parede' | 'velas-mortos' | 'chaves-quartos' | 'malas-viajantes' | 'pratos-barro' | 'pao-cesto-refeitorio' | 'escudo-brutus' | 'armadura-brutus' | 'sementes-aves' | 'ninho-palha' | 'chicotes-bigas' | 'graxa-rodas' | 'escudo-azul' | 'canecas-azuis' | 'serpentes-bronze' | 'ex-voto-cura' | 'bacia-sagrada' | 'quadro-vinhos' | 'barril-pequeno-tras' | 'gato-taberna'
   // as Termas
   | 'nichos-roupa' | 'banco-vestiario' | 'cesto-esquecidos' | 'prateleira-vidrinhos' | 'jarras-flavia' | 'alambique-flavia' | 'maca-ticio' | 'braseiro-pedras' | 'anforas-vapor' | 'balcao-vapor' | 'mesa-dados-vapor' | 'ganchos-toalha' | 'sandalias-fila' | 'espelho-vestiario' | 'ramos-secando' | 'frascos-cores' | 'pote-mirra' | 'pedras-quentes' | 'toalhas-mornas' | 'lousa-vapor' | 'barrilete-vapor'
+  // o Bairro das Máquinas e o Tabulário
+  | 'armario-leis' | 'tabuas-bronze' | 'mesa-registro' | 'balanca-lei' | 'gaveta-lacrada' | 'estante-tabuinhas' | 'cama-escrivao' | 'mesa-cera' | 'lampiao-escrivao' | 'parede-engrenagens' | 'torno-pe' | 'bancada-engrenagens' | 'caixa-dentes' | 'fornalha-bronze' | 'moldes-areia' | 'cadinho-bronze' | 'barras-bronze' | 'clepsidra-grande' | 'relogios-parede' | 'mesa-relojoeiro' | 'jarra-gotas' | 'boneco-corda' | 'passaro-mecanico' | 'mesa-molas' | 'caixa-musica' | 'pilha-sucata' | 'balanca-ferro' | 'caixa-parafusos' | 'maquina-coberta' | 'selo-lei-parede' | 'bracos-metal' | 'olho-vermelho'
   | 'arquivo-gaveteiro' | 'escada-arquivo' | 'maquina-olho'
   | 'painel-sol' | 'painel-lua' | 'lampada-bronze' | 'nicho-anfora' | 'coluna-escura' | 'tripe-fumaca' | 'velas-chao'
   | 'forno-pedra' | 'escudo-redondo' | 'porta-arco-forja'

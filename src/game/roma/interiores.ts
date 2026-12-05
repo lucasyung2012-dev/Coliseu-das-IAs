@@ -6,6 +6,7 @@ import { DENTRO_OBSERVATORIO, OLHAR_OBSERVATORIO, PISOS_OBSERVATORIO } from './o
 import { DENTRO_CAMPO, OLHAR_CAMPO, PISOS_CAMPO } from './campoMarte';
 import { DENTRO_APIA, OLHAR_APIA, PISOS_APIA } from './viaApia';
 import { DENTRO_TERMAS, OLHAR_TERMAS, PISOS_TERMAS } from './termas';
+import { DENTRO_MAQUINAS, OLHAR_MAQUINAS, PISOS_MAQUINAS } from './maquinas';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
 import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
 
@@ -78,6 +79,7 @@ export const PISOS: Record<string, Piso> = {
   trofeus: { tipo: 'marmore', cor: '#e8dcc0', cor2: '#c8a040' },
   ...PISOS_PALATINO,
   ...PISOS_TERMAS,
+  ...PISOS_MAQUINAS,
   ...PISOS_APIA,
   ...PISOS_CAMPO,
   ...PISOS_OBSERVATORIO,
@@ -126,6 +128,7 @@ const DENTRO: Record<string, Lugar[]> = {
   trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
   ...DENTRO_PALATINO,
   ...DENTRO_TERMAS,
+  ...DENTRO_MAQUINAS,
   ...DENTRO_APIA,
   ...DENTRO_CAMPO,
   ...DENTRO_OBSERVATORIO,
@@ -172,6 +175,7 @@ const OLHAR: Record<string, [number, number, string]> = {
   trofeus: [7, 0, 'O estandarte do Ludus, rasgado e costurado de volta. Embaixo, noventa e nove riscos numa tábua. E um espaço.'],
   ...OLHAR_PALATINO,
   ...OLHAR_TERMAS,
+  ...OLHAR_MAQUINAS,
   ...OLHAR_APIA,
   ...OLHAR_CAMPO,
   ...OLHAR_OBSERVATORIO,

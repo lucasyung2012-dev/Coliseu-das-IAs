@@ -3283,6 +3283,15 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   velas: { teto: 'listrada', parede: 'reboco', janela: 'redonda', porta: 'cortina' },
   'ex-votos': { teto: 'velha', parede: 'cal', janela: 'grade', porta: 'meia' },
   'termas-palatino': { teto: 'terraco', parede: 'pedra', janela: 'arco', porta: 'arco' },
+  // o Bairro das Máquinas e o Tabulário
+  tabulario: { teto: 'lajes', parede: 'pedra', janela: 'arco', porta: 'dupla' },
+  'casa-escrivao': { teto: 'lajes', parede: 'tijolo', janela: 'redonda', porta: 'arco' },
+  'oficina-engrenagens': { teto: 'tabuas', parede: 'tijolo', janela: 'grade', porta: 'ferro' },
+  fundicao: { teto: 'velha', parede: 'tijolo', janela: 'tabuas', porta: 'dupla' },
+  relojoeiro: { teto: 'telha', parede: 'faixa', janela: 'redonda', porta: 'meia' },
+  'casa-automatos': { teto: 'listrada', parede: 'enxaimel', janela: 'redonda', porta: 'dupla' },
+  'ferro-velho': { teto: 'velha', parede: 'pedra', janela: 'tabuas', porta: 'ferro' },
+  'oficina-lacrada': { teto: 'telha', parede: 'tijolo', janela: 'veneziana', porta: 'ferro' },
   // as Termas
   'vestiario-termas': { teto: 'terraco', parede: 'cal', janela: 'arco', porta: 'cortina' },
   'oleos-flavia': { teto: 'listrada', parede: 'cal', janela: 'redonda', porta: 'cortina' },
@@ -4153,6 +4162,63 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, w / 2 - 6, fachadaY - 18, 12, 4, tom(p.telhado, 0.3));
       for (let k = 0; k < 4; k++) r(c, w / 2 - 4 + Math.round(Math.sin(k) * 3), fachadaY - 24 - k * 5, 6 - k, 4, `rgba(240,240,250,${0.55 - k * 0.12})`);
       for (let k = 0; k < 2; k++) r(c, portaX - 6 - k * 2, total - 4 + k * 2, PX + 12 + k * 4, 2, k ? '#d8ccb0' : '#ece8dc');
+      break;
+    case 'tabulario': {
+      // O TABULÁRIO DA LEI: o frontão triangular de pedra, as colunas na frente, a faixa com as letras
+      // gravadas e o selo da Lei (a balança) em cima da porta
+      for (let k = 0; k < 10; k++) r(c, w / 2 - 4 - k * 4, fachadaY - 4 - (9 - k) * 2, 8 + k * 8, 2, tom(p.parede, -0.05 - k * 0.01));
+      r(c, 4, fachadaY - 4, w - 8, 3, tom(p.parede, -0.18));
+      for (let k = 0; k < 14; k++) r(c, 10 + k * Math.floor((w - 24) / 13), fachadaY + 1, 3, 1, '#5a5a64');
+      for (let k = 0; k < 6; k++) { const cx = 8 + k * Math.floor((w - 20) / 5); r(c, cx, fachadaY + 4, 6, total - fachadaY - 8, tom(p.parede, 0.06)); r(c, cx + 1, fachadaY + 4, 1, total - fachadaY - 8, tom(p.parede, -0.12)); r(c, cx - 1, fachadaY + 3, 8, 2, tom(p.parede, -0.1)); }
+      r(c, portaX + 2, fachadaY - 12, 12, 1, '#8a8a92'); r(c, portaX + 7, fachadaY - 16, 2, 5, '#8a8a92');
+      r(c, portaX + 1, fachadaY - 11, 4, 2, '#8a8a92'); r(c, portaX + 11, fachadaY - 11, 4, 2, '#8a8a92');
+      break;
+    }
+    case 'casa-escrivao':
+      // A CASA DO ESCRIVÃO: tabuinhas de cera penduradas na janela e uma pilha de rolos na porta
+      for (let k = 0; k < 4; k++) { r(c, 6 + k * 6, fachadaY + 6, 1, 3, '#5a4a3a'); r(c, 4 + k * 6, fachadaY + 9, 5, 7, '#c8a868'); r(c, 5 + k * 6, fachadaY + 10, 3, 5, '#e8d498'); }
+      for (let k = 0; k < 3; k++) r(c, w - 14, total - 6 - k * 3, 10, 3, k % 2 ? '#e8dcc0' : '#d8c8a0');
+      break;
+    case 'oficina-engrenagens':
+      // A OFICINA DAS ENGRENAGENS: duas engrenagens de bronze presas na parede, uma grande e uma pequena,
+      // encaixadas, e a fumacinha da forja pequena
+      for (const [cx, cy, rr] of [[14, fachadaY + 12, 7], [25, fachadaY + 8, 4]] as const) {
+        for (let a = 0; a < 12; a++) r(c, Math.round(cx + Math.cos((a / 12) * Math.PI * 2) * (rr + 1)) - 1, Math.round(cy + Math.sin((a / 12) * Math.PI * 2) * (rr + 1)) - 1, 3, 3, '#a8742a');
+        r(c, cx - rr, cy - rr, rr * 2, rr * 2, '#c8943a');
+        r(c, cx - 2, cy - 2, 4, 4, '#5a3a1e');
+      }
+      for (let k = 0; k < 3; k++) r(c, w - 14 + k, fachadaY - 12 - k * 5, 5 - k, 4, `rgba(90,90,96,${0.5 - k * 0.12})`);
+      break;
+    case 'fundicao':
+      // A FUNDIÇÃO: a chaminé grossa soltando fumaça escura e a boca do forno brilhando ao lado da porta
+      r(c, w - 16, fachadaY - 20, 10, 20, tom(p.parede, -0.2));
+      for (let k = 0; k < 4; k++) r(c, w - 17 + k * 2, fachadaY - 26 - k * 6, 10 - k, 5, `rgba(50,46,46,${0.6 - k * 0.12})`);
+      r(c, 6, total - 16, 12, 10, '#2a1a10'); r(c, 8, total - 13, 8, 6, '#e05a1a'); r(c, 10, total - 11, 4, 3, '#f0b040');
+      break;
+    case 'relojoeiro':
+      // OS RELÓGIOS DE ÁGUA: o relógio grande na parede (o mostrador com o ponteiro) e a bica pingando na bacia
+      r(c, 6, fachadaY + 2, 16, 16, '#e8e0cc'); r(c, 7, fachadaY + 3, 14, 14, '#3a6a7a'); r(c, 8, fachadaY + 4, 12, 12, '#f0ece0');
+      r(c, 13, fachadaY + 6, 2, 5, '#1a1410'); r(c, 13, fachadaY + 10, 5, 2, '#1a1410');
+      r(c, w - 10, fachadaY + 10, 2, 6, '#8a8a92'); r(c, w - 14, total - 8, 10, 4, '#9a9284'); r(c, w - 13, total - 8, 8, 2, '#6aa0c0');
+      break;
+    case 'casa-automatos':
+      // OS BONECOS DE CORDA: um boneco de latão sentado na janela, com a chave nas costas, e um passarinho
+      // de metal pendurado na porta
+      r(c, 8, fachadaY + 8, 8, 10, '#c8a040'); r(c, 9, fachadaY + 4, 6, 5, '#d8b050'); r(c, 10, fachadaY + 6, 1, 1, '#1a1410'); r(c, 13, fachadaY + 6, 1, 1, '#1a1410');
+      r(c, 16, fachadaY + 11, 3, 1, '#8a8a92'); r(c, 18, fachadaY + 10, 1, 3, '#8a8a92');
+      r(c, portaX + 6, fachadaY - 6, 1, 4, '#5a4a3a'); r(c, portaX + 4, fachadaY - 2, 6, 3, '#a8a8b0'); r(c, portaX + 9, fachadaY - 3, 2, 2, '#a8a8b0');
+      break;
+    case 'ferro-velho':
+      // O FERRO-VELHO: a pilha de sucata encostada na parede (uma roda, um capacete, canos) e a placa torta
+      r(c, 2, total - 12, 18, 8, '#6a6a68'); r(c, 4, total - 18, 8, 8, '#5a5a5e'); r(c, 6, total - 16, 4, 4, '#2a2a2e');
+      r(c, 12, total - 15, 6, 4, '#8a6a3a'); r(c, 3, total - 9, 16, 2, '#8a8a92');
+      r(c, w - 22, fachadaY + 2, 16, 6, '#8a6440'); r(c, w - 20, fachadaY + 4, 12, 1, '#3a2a1a');
+      break;
+    case 'oficina-lacrada':
+      // A OFICINA LACRADA: tábuas pregadas em X na porta, o selo da Lei de cera vermelha e as janelas tampadas
+      for (let k = 0; k < 10; k++) { r(c, portaX + k * 1.6, total - 20 + k * 2, 3, 2, '#7a5a34'); r(c, portaX + 14 - k * 1.6, total - 20 + k * 2, 3, 2, '#7a5a34'); }
+      r(c, portaX + 5, total - 13, 6, 6, '#a42a2a'); r(c, portaX + 7, total - 11, 2, 2, '#e8c040');
+      for (let k = 0; k < 3; k++) r(c, 4, fachadaY + 6 + k * 4, 16, 2, '#6a4a2a');
       break;
     case 'vestiario-termas':
       // O VESTIÁRIO: a fileira de ganchos com toalhas brancas e sandálias na porta
@@ -5152,6 +5218,10 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 3, h: 2, dx: 0, dy: -1 };
     case 'vapor':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'engrenagem':
+      return { w: 2, h: 3, dx: 0, dy: -2 };
+    case 'sucata':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
     case 'poco':
       return { w: 2, h: 2, dx: 0, dy: -1 };
   }
@@ -5951,6 +6021,28 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       // AS ÂNFORAS DO CAIS: as jarras compridas de barro deitadas e de pé, esperando o barco
       r(c, 0, H - 3, W, 3, 'rgba(0,0,0,0.25)');
       for (let k = 0; k < 3; k++) { const ax = 2 + k * 10; r(c, ax + 2, 4, 4, 3, '#b8683a'); r(c, ax, 7, 8, 16, '#c87a4a'); r(c, ax + 1, 7, 2, 14, '#e09a6a'); r(c, ax + 3, 23, 2, 4, '#a85a2a'); }
+      break;
+    }
+    case 'engrenagem': {
+      // UMA ENGRENAGEM GRANDE DE BRONZE, EM PÉ NUM PEDESTAL: os dentes em volta, o furo do eixo e a pátina
+      // verde do tempo
+      const cx = W / 2;
+      const cy = H / 2 - 4;
+      const rr = Math.min(W, H) / 2 - 6;
+      r(c, cx - 8, H - 8, 16, 6, '#9a9284'); r(c, cx - 10, H - 4, 20, 3, '#7a7468');
+      for (let a = 0; a < 14; a++) r(c, Math.round(cx + Math.cos((a / 14) * Math.PI * 2) * (rr + 2)) - 2, Math.round(cy + Math.sin((a / 14) * Math.PI * 2) * (rr + 2)) - 2, 4, 4, '#9a6a2a');
+      for (let y = -rr; y <= rr; y += 2) { const m = Math.round(Math.sqrt(rr * rr - y * y)); r(c, cx - m, cy + y, m * 2, 2, '#b8843a'); }
+      r(c, cx - rr / 2, cy - rr / 2, 3, 3, '#6a9a7a'); r(c, cx + 2, cy + rr / 3, 4, 2, '#6a9a7a');
+      r(c, cx - 3, cy - 3, 6, 6, '#3a2a1a');
+      break;
+    }
+    case 'sucata': {
+      // UM MONTE DE SUCATA: uma roda de biga, canos, um capacete amassado e uma chapa de armadura
+      r(c, 2, H - 8, W - 4, 6, 'rgba(20,16,12,0.3)');
+      r(c, 4, H - 14, W - 8, 8, '#6a6a68'); r(c, 6, H - 18, W - 14, 5, '#5a5a5e');
+      for (let a = 0; a < 10; a++) r(c, Math.round(10 + Math.cos((a / 10) * Math.PI * 2) * 6), Math.round(H - 16 + Math.sin((a / 10) * Math.PI * 2) * 6), 2, 2, '#7a5a34');
+      r(c, W - 16, H - 20, 8, 5, '#a8a8b0'); r(c, W - 15, H - 16, 6, 2, '#2a2a2e');
+      r(c, 14, H - 10, W - 18, 2, '#8a8a92'); r(c, 16, H - 12, 3, 2, '#a85a2a');
       break;
     }
     case 'vapor': {
@@ -6913,6 +7005,8 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
       r(c, X, Y, M, M, e.tipo === 'cabeco' ? '#9a9284' : '#4a7a5a');
     } else if (e.tipo === 'boi-bronze' || e.tipo === 'rede-secando' || e.tipo === 'anforas-cais' || e.tipo === 'poco') {
       r(c, X, Y, M * 2, M, e.tipo === 'boi-bronze' ? '#5a4a30' : e.tipo === 'anforas-cais' ? '#c87a4a' : e.tipo === 'poco' ? '#9a9284' : '#b8a878');
+    } else if (e.tipo === 'engrenagem' || e.tipo === 'sucata') {
+      r(c, X, Y, M * 2, M, e.tipo === 'engrenagem' ? '#b8843a' : '#6a6a68');
     } else if (e.tipo === 'barco-rio') {
       r(c, X, Y, M * 3, M, '#6a4424');
     } else if (e.tipo === 'esfera-armilar' || e.tipo === 'luneta-publica') {
