@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import {
-  ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
+  ALTURA, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
   type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';

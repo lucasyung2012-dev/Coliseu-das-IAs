@@ -365,17 +365,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef }: 
       const c = tela(k.w * PX, k.h * PX);
       const cx = c.getContext('2d');
       if (cx) pintarEnfeite(cx, e);
-      const deitado = e.tipo === 'bueiro' || e.tipo === 'descida';
       const m = emPe(c, k.w, k.h);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
-      if (deitado) {
-        m.rotation.x = -Math.PI / 2;
-        m.position.set(px, alturaDoChao(px, pz) + 0.02, pz);
-      } else {
-        m.position.set(px, alturaDoChao(px, pz), pz);
-        lista.push(m);
-      }
+      m.position.set(px, alturaDoChao(px, pz), pz);
+      lista.push(m);
       cena.add(m);
     }
     const sombraGeo = new THREE.CircleGeometry(0.42, 12);
