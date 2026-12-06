@@ -612,8 +612,14 @@ export const SAIDAS: Record<string, SaidaMundo> = {
 export const RONDAS: Record<string, { id: string; inimigo: string; rota: [number, number][] }[]> = {
   'c4-tuneis': [{ id: 'ronda-rato', inimigo: 'rato-engrenagem', rota: [[11, 6], [18, 6]] }],
   'c4-ossario': [{ id: 'ronda-rato', inimigo: 'rato-engrenagem', rota: [[4, 5], [14, 5]] }],
-  'c4-gavetas': [{ id: 'ronda-patrulha', inimigo: 'patrulha-catacumba', rota: [[4, 6], [16, 6]] }],
-  'o1-cais': [{ id: 'ronda-sentinela', inimigo: 'sentinela-cais', rota: [[6, 6], [17, 6]] }],
+  'c4-gavetas': [
+    { id: 'ronda-patrulha', inimigo: 'patrulha-catacumba', rota: [[4, 6], [16, 6]] },
+    { id: 'ronda-coveiro', inimigo: 'coveiro-mecanico', rota: [[6, 3], [18, 3]] },
+  ],
+  'o1-cais': [
+    { id: 'ronda-sentinela', inimigo: 'sentinela-cais', rota: [[6, 6], [17, 6]] },
+    { id: 'ronda-caranguejo', inimigo: 'caranguejo-ferro', rota: [[8, 7], [16, 7]] },
+  ],
   'o2-planejar': [{ id: 'ronda-chicote', inimigo: 'guarda-chicote', rota: [[3, 6], [13, 6]] }],
   'o4-feira': [{ id: 'ronda-guarda', inimigo: 'guarda-feira', rota: [[3, 2], [18, 2]] }],
   'h2-janelas': [{ id: 'ronda-vigia', inimigo: 'vigia-telhado', rota: [[7, 4], [17, 4]] }],

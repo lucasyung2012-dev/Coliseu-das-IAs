@@ -574,6 +574,29 @@ export const INIMIGOS: Record<string, DefInimigo> = {
     ],
   },
 
+  // ---------- Os dois das Ondas (06/12/2026): entram como rondas no cais (Ato 1) e nas gavetas (Ato 4) ----------
+  // Caranguejo de Ferro: fraco e rápido, belisca duas vezes seguidas.
+  'caranguejo-ferro': {
+    id: 'caranguejo-ferro',
+    nome: 'Caranguejo de Ferro',
+    vida: 52,
+    contra: 14,
+    fases: [{ ataques: [golpe('Pinça dupla', 520, 8, 750, 2, 260), finta(400), investida('Corrida de lado', 600, 16, 900)], pausaMs: [600, 950] }],
+  },
+  // Coveiro Mecânico: de longe joga terra com a pá; na fase 2 chega perto e bate.
+  'coveiro-mecanico': {
+    id: 'coveiro-mecanico',
+    nome: 'Coveiro Mecânico',
+    vida: 134,
+    contra: 20,
+    pecas: 3,
+    trocaDeFase: [0.5],
+    fases: [
+      { ataques: [fogo('Pá de terra', 700, 16, 950), finta(450), fogo('Terra nos olhos', 650, 12, 900, 2, 380)], pausaMs: [650, 1000] },
+      { ataques: [golpe('Pazada', 560, 28, 950), golpe('Pá em giro', 520, 12, 900, 2, 300), finta(420), fogo('Pá de terra', 600, 16, 900)], pausaMs: [520, 850] },
+    ],
+  },
+
   // ---------- Caminho do Octavius: Capítulo 5, A Frota Fantasma ----------
   'sentinela-cais': {
     id: 'sentinela-cais',

@@ -90,6 +90,10 @@ import {
   SENTINELA_CAIS,
   TRITAO_MECANICO,
   VIGIA_TELHADO,
+  CARANGUEJO_FERRO,
+  PALETA_CARANGUEJO,
+  COVEIRO_MECANICO,
+  PALETA_COVEIRO,
 } from '@/ui/pixel/historia4';
 import {
   APAGADOR,
@@ -183,6 +187,8 @@ const VISUAL: Record<string, { grade: string[]; paleta: Paleta; largura: number 
   'feirante-chefe': { grade: FEIRANTE_AUTOMATO, paleta: { ...PALETA_FEIRANTE, E: '#ffd04a' }, largura: 18 },
   'guarda-cofre': { grade: GUARDA_FEIRA, paleta: { ...PALETA_GUARDA_FEIRA, E: '#ffd04a' }, largura: 17 },
   'sentinela-cais': { grade: SENTINELA_CAIS, paleta: PALETA_SENTINELA, largura: 15 },
+  'caranguejo-ferro': { grade: CARANGUEJO_FERRO, paleta: PALETA_CARANGUEJO, largura: 24 },
+  'coveiro-mecanico': { grade: COVEIRO_MECANICO, paleta: PALETA_COVEIRO, largura: 17 },
   'imediato-ferro': { grade: IMEDIATO_FERRO, paleta: PALETA_IMEDIATO, largura: 18 },
   'tritao-mecanico': { grade: TRITAO_MECANICO, paleta: PALETA_TRITAO, largura: 18 },
   mergulhador: { grade: MERGULHADOR, paleta: PALETA_MERGULHADOR, largura: 17 },

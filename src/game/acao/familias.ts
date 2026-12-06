@@ -1,5 +1,5 @@
 import { despencar, marcar, pilares, tiroArco, tiroReto } from './chefesAcao';
-import { ARENA, evento, golpearHeroi, novoInimigo, type EstadoAcao, type Inimigo } from './motor';
+import { ARENA, esperarVez, evento, golpearHeroi, novoInimigo, vezDeAtacar, type EstadoAcao, type Inimigo } from './motor';
 
 /**
  * AS FAMÍLIAS DE INIMIGOS (29/11/2026, o Lucas: "todos os bichos diferentes"). Cada inimigo comum da história
@@ -346,6 +346,23 @@ export const FAMILIAS: Record<string, Familia> = {
       }
     },
   },
+  // CARANGUEJOS: correm DE LADO até você, beliscando (pule por cima)
+  caranguejo: {
+    texto: 'CORRIDA DE LADO: PULE POR CIMA!',
+    cada: 2, aviso: 0.6, dura: 0.8, cor: '#e08a5a',
+    pode: (_s, _i, dist) => dist < 7,
+    comeca: (_s, i) => {
+      i.acertou = false;
+    },
+    passo: (s, i) => correr(s, i, 7, 8),
+  },
+  // COVEIROS: cavam uma COVA embaixo de você (a terra sobe na marca)
+  coveiro: {
+    texto: 'COVA: SAIA DA MARCA!',
+    cada: 3, aviso: 1, dura: 0.4, cor: '#7aff9a',
+    prepara: (s, i) => marcar(i, [s.heroi.x]),
+    comeca: (s, i) => pilares(s, i, 15, 'pedra', 1),
+  },
   // CHEFES DE GRUPO (sargento, contramestre, capataz...): o APITO, todos atacam juntos
   lider: {
     texto: 'APITO: TODOS VÃO ATACAR JUNTOS!',
@@ -435,6 +452,8 @@ export function familiaDe(id: string): string | undefined {
     [/valentao/, 'valentao'],
     [/guardiao-nucleo/, 'guardiao'],
     [/sucata/, 'sucata'],
+    [/caranguejo/, 'caranguejo'],
+    [/coveiro/, 'coveiro'],
     [/pretoriano|guarda-aqueduto|marinheiro|marujo/, 'pretoriano'],
   ];
   for (const [r, f] of regras) if (r.test(id)) return f;
@@ -475,6 +494,8 @@ export const ULTIMO_RECURSO: Record<string, string> = {
   valentao: 'BRIGA DE RUA',
   guardiao: 'ÚLTIMA GUARDA',
   sucata: 'FERRO-VELHO VIVO',
+  caranguejo: 'MARÉ DE PINÇAS',
+  coveiro: 'CEMITÉRIO INTEIRO',
 };
 export const LIMITE_ULTIMO = 0.35;
 
@@ -533,6 +554,10 @@ export function passoFamilia(s: EstadoAcao, i: Inimigo, dist: number, dt: number
     i.escondido = false;
   }
   if (i.estado === 'anda' && s.t >= i.estadoAte && i.vez % fam.cada === fam.cada - 1 && (fam.pode?.(s, i, dist) ?? dist < 8)) {
+    if (!vezDeAtacar(s, i)) {
+      esperarVez(s, i, dist, i.gen?.vel ?? 1.5);
+      return true;
+    }
     i.vez += 1;
     i.dir = s.heroi.x < i.x ? -1 : 1;
     i.estado = 'aviso';

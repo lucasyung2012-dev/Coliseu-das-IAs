@@ -209,6 +209,8 @@ export interface PropsArena {
   onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number; ondas?: number }) => void;
   /** As Ondas do Coliseu: o recorde de antes (aparece em cima, do lado da onda de agora). */
   recorde?: number;
+  /** Uma dica na tela agora (a onda de treino das Ondas), ou nada. */
+  dica?: (s: EstadoAcao) => string | null;
   /** O prêmio raro desta luta (a peça rara do chefão), para mostrar no fim. */
   premio?: string;
   /** A peça do chefão que cada gladiador veste (aparece no ombro). */
@@ -221,7 +223,7 @@ export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas, recorde }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas, recorde, dica }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
   useEffect(() => {
@@ -1381,7 +1383,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             {/* AS ONDAS DO COLISEU: a onda de agora e o recorde, junto dos botões */}
             {estado.semFim && !estado.fim && (
               <span className="pointer-events-none flex flex-col items-center justify-center rounded-lg bg-black/70 px-[1.4vmin] py-[0.4vmin] leading-tight">
-                <span className="font-pixel text-[2vmin] text-[#ff8a6a]">ONDA {estado.onda + 1}</span>
+                <span className="font-pixel text-[2vmin] text-[#ff8a6a]">{dica && estado.onda === 0 ? 'TREINO' : `ONDA ${estado.onda + 1}`}</span>
                 <span className={`font-pixel text-[1.3vmin] ${recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
                   {recorde !== undefined && estado.onda > recorde ? 'RECORDE NOVO!' : `RECORDE ${recorde ?? 0}`}
                 </span>
@@ -1571,6 +1573,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {cinema && (
           <div className="pointer-events-none absolute inset-0 z-[58]">
             <CinemaEspecial key={cinema.id} tipo={cinema.tipo} heroi={h.quem} cor={gd.cor} />
+          </div>
+        )}
+        {/* as Ondas: a dica da onda de treino */}
+        {dica && !estado.fim && dica(estado) && (
+          <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 flex justify-center text-center">
+            <span className="max-w-[80%] rounded bg-black/75 px-[1.6vmin] py-[0.8vmin] font-pixel text-[2vmin] text-[#9fe8ff]">{dica(estado)}</span>
           </div>
         )}
         {/* o treino: o que falta fazer */}

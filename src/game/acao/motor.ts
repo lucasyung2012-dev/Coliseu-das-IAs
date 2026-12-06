@@ -448,6 +448,10 @@ export interface EstadoAcao {
    * A luta só acaba quando ele cai; `onda` conta quantas ele já venceu.
    */
   semFim?: Inimigo[][];
+  /** Quantas ondas do fim da fila se repetem quando ela acaba (sem isso, as últimas 10). */
+  semFimVolta?: number;
+  /** As coisas da arena de cada onda (a do chefão traz as dele); -1 = a arena de sempre. */
+  semFimCenas?: Record<number, { aderecos: Adereco[]; escuro: boolean }>;
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -1315,6 +1319,26 @@ function passoBesteiro(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   }
 }
 
+/**
+ * A VEZ DE ATACAR (06/12/2026, o Lucas: "não quero que todos ataquem ao mesmo tempo"). Nas Ondas, só DOIS comuns
+ * atacam de cada vez (com um chefão na arena, só UM, porque o chefão ataca sempre). Os outros esperam a vez
+ * rondando por perto, um pouco afastados, cada um no seu jeito. Fora das Ondas, todo mundo ataca como sempre.
+ */
+export function vezDeAtacar(s: EstadoAcao, i: Inimigo): boolean {
+  if (!s.semFim || i.gen?.chefe || i.chefe) return true;
+  const vivos = s.inimigos.filter((o) => o.estado !== 'morto' && o.tipo !== 'boneco');
+  const temChefe = vivos.some((o) => o.gen?.chefe || o.chefe || o.tipo === 'fornalha' || o.tipo === 'arquivista' || o.tipo === 'leao');
+  const atacando = vivos.filter((o) => o !== i && !(o.gen?.chefe || o.chefe) && (o.estado === 'aviso' || o.estado === 'ataca')).length;
+  return atacando < (temChefe ? 1 : 2);
+}
+/** Quem está esperando a vez: não encosta (fica a uns 3 passos, indo e voltando). */
+export function esperarVez(s: EstadoAcao, i: Inimigo, dist: number, vel: number) {
+  const k = (i.id.length * 37 + i.vez * 13) % 10;
+  const longe = 2.6 + k * 0.12;
+  i.vx = dist < longe ? -i.dir * vel * 0.7 : dist > longe + 1.2 ? i.dir * vel * 0.6 : 0;
+  i.estadoAte = s.t + 0.25 + k * 0.03;
+}
+
 /** O INIMIGO DA HISTÓRIA: anda até perto e usa os golpes que tinha na luta antiga, um de cada vez. */
 function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   const h = s.heroi;
@@ -1340,6 +1364,7 @@ function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
       if (proximo.tipo === 'fogo' && lista.some((a) => a.tipo === 'soco')) i.vez += 1;
       return;
     }
+    if (!vezDeAtacar(s, i)) return esperarVez(s, i, dist, gen.vel);
     i.estado = 'aviso';
     i.ataque = proximo.tipo;
     i.acertou = false;
@@ -2378,10 +2403,20 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     } else if (s.t >= s.proximaOndaEm) {
       s.proximaOndaEm = null;
       const fila = s.semFim;
-      // ONDAS INFINITAS: passou do fim da fila, volta as últimas 10, cada vez mais fortes (mais vida e mais dano)
+      // ONDAS INFINITAS: passou do fim da fila, volta a última volta inteira, cada vez um pouco mais forte
+      const volta = Math.min(fila.length, s.semFimVolta ?? 10);
       const alem = s.onda - (fila.length - 1);
-      const base = alem <= 0 ? fila[s.onda]! : fila[fila.length - 10 + ((alem - 1) % 10)] ?? fila[fila.length - 1]!;
-      const m = alem <= 0 ? 1 : 1 + 0.06 * alem;
+      const idx = alem <= 0 ? s.onda : fila.length - volta + ((alem - 1) % volta);
+      const base = fila[idx] ?? fila[fila.length - 1]!;
+      const m = alem <= 0 ? 1 : 1 + (s.semFimVolta ? 0.012 : 0.06) * alem;
+      // a onda do chefão traz as coisas dele para a arena (barris, luz, colunas...) e o escuro, se for o caso
+      if (s.semFimCenas) {
+        const cena = s.semFimCenas[idx] ?? s.semFimCenas[-1];
+        if (cena) {
+          s.aderecos = cena.aderecos.map((d) => ({ ...d }));
+          s.escuro = cena.escuro;
+        }
+      }
       const molde = m === 1 ? base : base.map((i) => ({ ...i, vida: Math.round(i.vidaMax * m), vidaMax: Math.round(i.vidaMax * m), ...(i.gen ? { gen: { ...i.gen, fases: i.gen.fases.map((f) => f.map((a) => ({ ...a, dano: Math.round(a.dano * m) }))) } } : {}) }));
       const L = s.largura ?? ARENA.largura;
       const daDireita = h.x < L / 2;

@@ -1,7 +1,8 @@
 import { passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { INIMIGOS } from '@/game/historia/inimigos';
-import { CAMPEOES, FAIXAS, guardarOndas, idsDaOnda, LISTA_DAS_ONDAS, montarOndas, premioDasOndas } from '@/game/historia/ondasColiseu';
+import { CHEFOES, COMUNS, guardarOndas, LISTA_DAS_ONDAS, montarOndas, ondaDaLista, premioDasOndas } from '@/game/historia/ondasColiseu';
+import { vezDeAtacar } from '@/game/acao/motor';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { salaDaArena } from '@/game/roma/coliseu';
 
@@ -17,24 +18,53 @@ const rodar = (s: EstadoAcao, segundos: number) => {
 };
 
 describe('As Ondas do Coliseu', () => {
-  it('todo inimigo das ondas existe e não é chefão', () => {
-    for (const id of [...FAIXAS.flat(), ...CAMPEOES]) {
-      expect(INIMIGOS[id], id).toBeDefined();
-      expect(INIMIGOS[id]!.chefao, id).toBeFalsy();
-      expect(CHEFES_ACAO[id], id).toBeUndefined();
-    }
+  it('80 comuns e 16 chefões, todos existem', () => {
+    expect(COMUNS).toHaveLength(80);
+    expect(CHEFOES).toHaveLength(16);
+    for (const id of COMUNS) expect(CHEFES_ACAO[id], id).toBeUndefined();
+    expect(CHEFOES.at(-1)).toBe('nucleo');
   });
 
-  it('as ondas crescem e de 5 em 5 vem um campeão', () => {
-    expect(idsDaOnda(0)).toHaveLength(1);
-    expect(idsDaOnda(7).length).toBeGreaterThan(idsDaOnda(1).length);
-    for (const n of [4, 9, 14]) expect(CAMPEOES).toContain(idsDaOnda(n)[0]);
-    // a mesma semente dá as mesmas ondas
-    expect(idsDaOnda(6, 42)).toEqual(idsDaOnda(6, 42));
+  it('a ordem: treino, de 4 em 4, 4 + chefão, depois 5 + chefão, 6 + chefão...', () => {
+    expect(ondaDaLista(0)).toEqual({ ids: COMUNS.slice(0, 4), treino: true });
+    expect(ondaDaLista(1).ids).toEqual(COMUNS.slice(0, 4));
+    expect(ondaDaLista(2).ids).toEqual(COMUNS.slice(4, 8));
+    expect(ondaDaLista(20).ids).toEqual(COMUNS.slice(76, 80));
+    expect(ondaDaLista(21).ids).toEqual([...COMUNS.slice(0, 4), CHEFOES[0]]);
+    expect(ondaDaLista(22).ids).toEqual([...COMUNS.slice(4, 8), CHEFOES[1]]);
+    expect(ondaDaLista(36).ids).toEqual([...COMUNS.slice(60, 64), 'nucleo']);
+    expect(ondaDaLista(37).ids).toEqual([...COMUNS.slice(0, 5), CHEFOES[0]]);
+    expect(ondaDaLista(38).ids).toEqual([...COMUNS.slice(5, 10), CHEFOES[1]]);
+    expect(ondaDaLista(53).ids).toEqual([...COMUNS.slice(0, 6), CHEFOES[0]]);
+    // o Caranguejo cai na onda 2, o Coveiro na 16
+    expect(ondaDaLista(2).ids).toContain('caranguejo-ferro');
+    expect(ondaDaLista(16).ids).toContain('coveiro-mecanico');
+  });
+
+  it('a onda do chefão traz as coisas dele (a Fornalha, os barris de água)', () => {
+    const n = 21 + CHEFOES.indexOf('fornalha');
+    const s = montarOndas(save(), 'cassius', n);
+    expect(s.inimigos.some((i) => i.tipo === 'fornalha')).toBe(true);
+    expect(s.aderecos.some((a) => a.def.efeito === 'agua')).toBe(true);
+  });
+
+  it('só dois atacam de cada vez (com chefão, só um comum)', () => {
+    let s = montarOndas(save(), 'cassius', 2);
+    s = { ...s, naoPerde: true, heroi: { ...s.heroi, x: 10 }, inimigos: s.inimigos.map((i, k) => ({ ...i, x: 9 + k * 0.6, estadoAte: 0 })) };
+    let max = 0;
+    for (let k = 0; k < 20 / DT; k++) {
+      s = passoAcao(s, SEM_ENTRADA, DT);
+      const atacando = s.inimigos.filter((i) => i.estado === 'aviso' || i.estado === 'ataca').length;
+      max = Math.max(max, atacando);
+    }
+    expect(max).toBeLessThanOrEqual(2);
+    expect(max).toBeGreaterThan(0);
+    // fora das Ondas, a regra não vale
+    expect(vezDeAtacar({ ...s, semFim: undefined }, s.inimigos[0]!)).toBe(true);
   });
 
   it('vencida a onda, o gladiador recupera vida e entra a próxima, do outro lado', () => {
-    let s = montarOndas(save(), 'cassius', 7);
+    let s = montarOndas(save(), 'cassius');
     expect(s.semFim).toBeDefined();
     s = { ...s, heroi: { ...s.heroi, vida: Math.round(s.heroi.vidaMax / 2), x: 4 } };
     const antes = s.heroi.vida;
@@ -43,7 +73,7 @@ describe('As Ondas do Coliseu', () => {
     expect(s.heroi.vida).toBeGreaterThan(antes);
     s = rodar(s, 2.5);
     const vivos = s.inimigos.filter((i) => i.estado !== 'morto');
-    expect(vivos.length).toBe(idsDaOnda(1, 7).length);
+    expect(vivos.length).toBe(ondaDaLista(1).ids.length);
     expect(vivos.every((i) => i.x > 10)).toBe(true);
     expect(s.fim).toBeNull();
     // mais uma
@@ -53,7 +83,7 @@ describe('As Ondas do Coliseu', () => {
   });
 
   it('só acaba quando o gladiador cai', () => {
-    let s = montarOndas(save(), 'helios', 3);
+    let s = montarOndas(save(), 'helios');
     expect(s.naoPerde).toBe(false);
     // com 1 de vida, parado: o primeiro golpe que entrar acaba com as ondas
     s = { ...s, heroi: { ...s.heroi, vida: 1 } };
@@ -86,7 +116,7 @@ describe('As Ondas do Coliseu', () => {
 
 describe('Ondas infinitas', () => {
   it('passou do fim da fila, continua vindo onda e cada vez mais forte', () => {
-    let s = montarOndas(save(), 'cassius', 2);
+    let s = montarOndas(save(), 'cassius');
     const fila = s.semFim!;
     const vidaDa = (e: EstadoAcao) => e.inimigos.filter((i) => i.estado !== 'morto').reduce((n, i) => n + i.vidaMax, 0);
     s = { ...s, onda: fila.length - 1 };
@@ -100,7 +130,7 @@ describe('Ondas infinitas', () => {
       vidas.push(vidaDa(s));
     }
     expect(s.onda).toBe(fila.length - 1 + 12);
-    // a mesma onda da fila, 10 ondas depois, vem mais forte
+    // a mesma onda da última volta, 16 ondas depois, vem mais forte (aqui: a 1ª e a 11ª da repetição crescem)
     expect(vidas[10]!).toBeGreaterThan(vidas[0]!);
   });
 });

@@ -1,5 +1,6 @@
 import { useRef, useState } from 'react';
 import type { Quem } from '@/game/acao/golpes';
+import type { EstadoAcao } from '@/game/acao/motor';
 import { guardarOndas, montarOndas, premioDasOndas, type PremioOndas } from '@/game/historia/ondasColiseu';
 import type { Fala } from '@/game/historia/roteiro';
 import type { SaveHistoria } from '@/game/historia/saves';
@@ -24,6 +25,16 @@ export function falasDoFim(ondas: number, p: PremioOndas): Fala[] {
   return f;
 }
 
+/** A ONDA DE TREINO: as dicas, uma depois da outra (rascunho). */
+export const DICAS_DO_TREINO = [
+  'ONDA DE TREINO: ESTES QUATRO ESTÃO FRACOS. APRENDA COM ELES.',
+  'SÓ DOIS ATACAM DE CADA VEZ. OS OUTROS ESPERAM RONDANDO.',
+  'QUEM VAI ATACAR BRILHA ANTES. DEFENDA OU SAIA DA FRENTE.',
+  'TROQUE DE GLADIADOR QUANDO QUISER. CADA UM TEM SEU JEITO.',
+  'ENTRE UMA ONDA E OUTRA VOLTA UM POUCO DE VIDA.',
+];
+export const dicaDoTreino = (s: EstadoAcao) => (s.onda === 0 ? DICAS_DO_TREINO[Math.floor(s.t / 6) % DICAS_DO_TREINO.length]! : null);
+
 export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistoria; quem: Quem; onGravar: (s: SaveHistoria) => void; onFim: () => void }) {
   const [fase, setFase] = useState<'conversa' | 'luta' | 'fim'>('conversa');
   const resultado = useRef<{ ondas: number; premio: PremioOndas } | null>(null);
@@ -35,7 +46,8 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
         <Falas
           falas={[
             albino('O GONGO! Alguém bateu o gongo! Senhoras e senhores, AS ONDAS DO COLISEU!', 'grito'),
-            albino('Uma onda depois da outra, cada uma maior. Entre uma e outra, um respiro. Acaba quando você cair.'),
+            albino('A primeira é de treino, para aquecer. Depois, uma onda atrás da outra, do mais fraco ao mais forte. E os chefões!'),
+            albino('Entre uma e outra, um respiro. Acaba quando você cair.'),
             albino(recorde > 0 ? `O recorde da arena é ${recorde} ${recorde === 1 ? 'onda' : 'ondas'}. Vai lá.` : 'Ninguém tem recorde ainda. O primeiro é seu.'),
           ]}
           onFim={() => {
@@ -60,6 +72,7 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
       lugar="coliseu-arena"
       vestidas={save.vestidas}
       recorde={recorde}
+      dica={dicaDoTreino}
       onFim={(r) => {
         const ondas = r.ondas ?? 0;
         const premio = premioDasOndas(save, ondas, r.pecas);
