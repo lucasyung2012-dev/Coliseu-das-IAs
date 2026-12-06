@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { baseDe, FACHADA, LARGURA, RUA, type Roma } from '@/game/roma/romaNova';
-import { alturaComMorros, COR, eFora, montarOstia, oQueTem } from './arredores3d';
+import { alturaComMorros, COR, eFora, FAROL, montarOstia, oQueTem } from './arredores3d';
 import { escurecer, tela, textura } from './pixel3d';
 import { alturaDoChao, ZONA_DO_MIRANTE } from './relevo';
 
@@ -116,7 +116,12 @@ export function criarMirante(ro: Roma, ceuMat: THREE.Material) {
   const cam = new THREE.PerspectiveCamera(34, 1, 0.5, 900);
   const meioX = (ZONA_DO_MIRANTE.x0 + ZONA_DO_MIRANTE.x1) / 2;
   // o Observatório fica no nordeste: a cidade, o rio e o mar ficam para o sudoeste
-  const olho = new THREE.Vector3(meioX, alturaDoChao(meioX, ZONA_DO_MIRANTE.y0 + 10) + 13, ZONA_DO_MIRANTE.y0 + 10);
+  const olhoObs = new THREE.Vector3(meioX, alturaDoChao(meioX, ZONA_DO_MIRANTE.y0 + 10) + 13, ZONA_DO_MIRANTE.y0 + 10);
+  // o alto do farol de Óstia (06/12/2026): do lado do fogo, olhando Roma lá longe, rio acima (e o mar atrás)
+  const olhoFarol = new THREE.Vector3(FAROL.x + 1.6, alturaDoChao(FAROL.x + 0.5, FAROL.y) + 16, FAROL.y - 1.2);
+  const LIMITES = { observatorio: { giro: -0.75, min: -1.7, max: 0.5, olho: olhoObs }, farol: { giro: 2.45, min: 0.6, max: 5.2, olho: olhoFarol } };
+  let lim = LIMITES.observatorio;
+  let olho = olhoObs;
   let giro = -0.75;
   let incl = -0.2;
   let alvoGiro = giro;
@@ -132,8 +137,15 @@ export function criarMirante(ro: Roma, ceuMat: THREE.Material) {
       fogo = ostia.getObjectByName('fogo-do-farol') ?? null;
       cena.add(ostia);
     },
+    /** De onde se olha: o terraço do Observatório ou o alto do farol. */
+    ponto(qual: 'observatorio' | 'farol') {
+      lim = LIMITES[qual];
+      olho = lim.olho;
+      giro = alvoGiro = lim.giro;
+      incl = alvoIncl = -0.2;
+    },
     arrastar(dx: number, dy: number) {
-      alvoGiro = Math.max(-1.7, Math.min(0.5, alvoGiro - dx * 0.005));
+      alvoGiro = Math.max(lim.min, Math.min(lim.max, alvoGiro - dx * 0.005));
       alvoIncl = Math.max(-0.5, Math.min(-0.06, alvoIncl - dy * 0.003));
     },
     cor(fundo: THREE.Color) {

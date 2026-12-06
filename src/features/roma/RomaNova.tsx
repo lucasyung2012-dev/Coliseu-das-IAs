@@ -641,7 +641,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const mapaRef = useRef(mapaAberto);
   mapaRef.current = mapaAberto;
   // o mirante do Observatório (só na Roma 3D): enquanto está aberto, o gladiador fica parado
-  const [mirante, setMirante] = useState(false);
+  const [mirante, setMirante] = useState<false | 'observatorio' | 'farol'>(false);
   const miranteRef = useRef(mirante);
   miranteRef.current = mirante;
   const [marca, setMarca] = useState<MarcaRoma | null>(lerMarca);
@@ -697,7 +697,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
       if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -1351,10 +1351,24 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             <button
               type="button"
               onPointerDown={(ev) => ev.stopPropagation()}
-              onClick={() => setMirante(true)}
+              onClick={() => setMirante('observatorio')}
               className="absolute left-1/2 top-[13%] z-[480] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/65 px-3 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]"
             >
               OLHAR A CIDADE DO MIRANTE
+            </button>
+          )}
+          {/* O ALTO DO FAROL: dentro do farol, a escada em caracol sobe até o fogo */}
+          {em3D && !mirante && !conversa && !cena && dentro?.id === 'farol' && (
+            <button
+              type="button"
+              onPointerDown={(ev) => ev.stopPropagation()}
+              onClick={() => {
+                tocar('passos');
+                setMirante('farol');
+              }}
+              className="absolute left-1/2 top-[13%] z-[480] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/65 px-3 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]"
+            >
+              SUBIR A ESCADA ATÉ O ALTO DO FAROL
             </button>
           )}
           {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} />}

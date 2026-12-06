@@ -128,7 +128,7 @@ interface Props {
   /** O giro da câmera agora (radianos), para o controle seguir a tela. */
   giroRef: MutableRefObject<number>;
   /** O mirante do Observatório aberto (a câmera mostra a cidade inteira até o mar). */
-  mirante?: boolean;
+  mirante?: false | 'observatorio' | 'farol';
   onSairMirante?: () => void;
   /** Para onde a câmera olha numa cena da cidade (ou nada: o gladiador). */
   foco?: [number, number] | null;
@@ -509,7 +509,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const m = motor.current;
     if (!m || !mirante) return;
     m.mirante.preparar();
-    m.mirante.cor(m.cena.background as THREE.Color);
+    m.mirante.ponto(mirante);
+    // de dentro de uma sala (o farol) o fundo é escuro: a névoa toma a cor do céu da hora
+    const h = horaDe(s.relogio);
+    m.mirante.cor(fechado ? new THREE.Color(h === 'noite' ? '#2c3066' : h === 'tarde' ? '#e0b48a' : '#cfe0ec') : (m.cena.background as THREE.Color));
     const abriu = performance.now();
     let id = 0;
     const quadro = (agora: number) => {
@@ -951,7 +954,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           onPointerCancel={() => (arrasto.current = null)}
         >
           <div className="pointer-events-none absolute left-1/2 top-[4%] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/60 px-3 py-1 text-center font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]">
-            MIRANTE DO OBSERVATÓRIO
+            {mirante === 'farol' ? 'NO ALTO DO FAROL' : 'MIRANTE DO OBSERVATÓRIO'}
             <div className="mt-0.5 text-[7px] text-[#f4e2b4] sm:text-[9px]">ARRASTE PARA OLHAR EM VOLTA</div>
           </div>
           <button
@@ -960,7 +963,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
             onClick={() => onSairMirante?.()}
             className="absolute bottom-[5%] left-1/2 -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/70 px-4 py-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]"
           >
-            VOLTAR AO CAMINHO
+            {mirante === 'farol' ? 'DESCER A ESCADA' : 'VOLTAR AO CAMINHO'}
           </button>
         </div>
       )}
