@@ -1,6 +1,7 @@
 import { FORAGIDOS } from '../historia/ruas';
 import { PASSEIOS, PECAS_SEGREDO, type BairroId } from '../historia/roma';
 import { deAntes } from './blocos';
+import { MISSOES, missaoDe } from './missoes';
 import { baseDe, LARGURA, livreRoma, RUA, solido, type CoisaRoma, type PessoaRoma, type Roma } from './romaNova';
 
 /**
@@ -124,7 +125,11 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
       pausa: 99999,
       velocidade: 0,
       soNoite: true,
-      falas: [...f.falas.map((texto) => ({ quem: f.quem, texto })), { quem: 'narrador', texto: 'FORAGIDO ACHADO! (+5 peças)' }],
+      falas: [
+        ...f.falas.map((texto) => ({ quem: f.quem, texto })),
+        ...(missaoDe(f.id) ? [{ quem: f.quem, texto: missaoDe(f.id)!.pedido }] : []),
+        { quem: 'narrador', texto: 'FORAGIDO ACHADO! (+5 peças)' },
+      ],
     });
   }
   const coisas: CoisaRoma[] = [];
@@ -144,6 +149,13 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
       segredo: true,
       falas: [{ quem: 'narrador', texto: `SEGREDO DE ROMA: ${texto} (+${PECAS_SEGREDO} peças)` }, ...(pista ? [{ quem: 'narrador' as const, texto: `Do lado das estrelas, um desenho a carvão: ${pista}` }] : [])],
     });
+  }
+  // as coisas que os foragidos pedem (já estão lá desde o começo)
+  for (const m of MISSOES) {
+    const lugar = esconderijo(r, m.novo ? m.perto : deAntes(...m.perto), ocupados, chega);
+    if (!lugar) continue;
+    ocupados.add(`${lugar[0]},${lugar[1]}`);
+    coisas.push({ id: `missao-${m.foragido}`, andar: 'rua', x: lugar[0], y: lugar[1], missao: m.foragido, falas: [{ quem: 'narrador', texto: m.antes }] });
   }
   // o fim da trilha: o Refúgio, no fundo do Salão das Três Estrelas (lá embaixo, no esgoto)
   coisas.push({

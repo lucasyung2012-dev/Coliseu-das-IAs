@@ -546,6 +546,8 @@ export interface CoisaRoma {
   segredo?: boolean;
   /** Um treino do pátio do Ludus: o botão vira TREINAR e a hora passa treinando. */
   treino?: Treino;
+  /** A coisa que um foragido pediu (o id dele): ver missoes.ts. */
+  missao?: string;
   /** Só abre depois de achar tudo isso (antes, fala as falas de fechada). */
   fechadaAte?: { achados: string[]; falas: Fala[] };
 }

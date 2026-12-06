@@ -11,6 +11,7 @@ import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
 import { papoAgora } from '@/game/roma/conversas';
+import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Emote from '@/ui/pixel/Emotes';
@@ -782,6 +783,20 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setTreinando(alvo.c.treino);
       setDormindo(false);
       esperaAte.current = relogioAte(estado.current.relogio, proximasHoras(estado.current.relogio)[0]!);
+    } else if (alvo.tipo === 'coisa' && alvo.c.missao) {
+      // a coisa que um foragido pediu: antes do pedido é só uma coisa estranha; depois, fecha a missão
+      const m = missaoDe(alvo.c.missao);
+      const conheceu = !!estado.current.achados?.includes(alvo.c.missao);
+      const feita = lerMissoes().includes(alvo.c.missao);
+      if (m && conheceu && !feita) {
+        fazerMissao(alvo.c.missao);
+        tocar('portao');
+        if (m.abre && !estado.current.abertos?.includes(m.abre)) {
+          estado.current = { ...estado.current, abertos: [...(estado.current.abertos ?? []), m.abre] };
+          guardarCaminhos(heroiDe(estado.current), estado.current.abertos ?? []);
+        }
+      } else tocar('pagina');
+      setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
       setConversa({ id: alvo.c.id, falas: falasDaCoisa(alvo.c, estado.current) });
