@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { HudContexto } from './HudJogo';
 import { AlbumRoma, GladiadoresDoSave, MissoesDoSave } from './AlbumRoma';
 import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
@@ -56,6 +56,9 @@ import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
 import { ArvoreForja } from './ArvoreForja';
 import { TreinoForja } from './TreinoForja';
+import { QuadroBrutus } from './QuadroBrutus';
+import { RegistroLuta } from '../acao/registroLuta';
+import { registrarLuta, type Contagem } from '@/game/historia/desafios';
 import { PrologoNovo } from './PrologoNovo';
 import { vitoriasDoSave } from '@/game/roma/vitoriasLudus';
 import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
@@ -163,6 +166,7 @@ export default function ColiseuHistoria() {
   /** A forja aberta pelo ferreiro do Ludus, nas ruas de Roma (com quem estava andando). */
   const [forjaDe, setForjaDe] = useState<Heroi | null>(null);
   const [treinoDe, setTreinoDe] = useState<string | null>(null);
+  const [quadroAberto, setQuadroAberto] = useState(false);
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
   // ANDAR PELAS RUAS de dia: a Roma nova (04/12/2026). De noite (Ato 4, os foragidos) continua a de antes.
   const [romaNova, setRomaNova] = useState(false);
@@ -204,7 +208,23 @@ export default function ColiseuHistoria() {
     if (tela.tipo === 'jogo' && !save) setTela({ tipo: 'saves' });
   }, [tela, save]);
 
+  // O QUADRO DO BRUTUS: cada luta de ação que termina soma no save aberto. Lê o save de agora um instante depois
+  // (a luta grava as engrenagens primeiro; assim uma gravação não apaga a outra).
+  const idAberto = tela.tipo === 'jogo' ? tela.id : null;
+  const registrarNoQuadro = useMemo(
+    () =>
+      idAberto
+        ? (c: Contagem) =>
+            window.setTimeout(() => {
+              const s = obterProgresso().historia?.find((x) => x.id === idAberto);
+              if (s) gravarSaveHistoria(registrarLuta(s, c));
+            }, 0)
+        : null,
+    [idAberto],
+  );
+
   return (
+    <RegistroLuta.Provider value={registrarNoQuadro}>
     <main data-area="coliseu" className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
       {portao && <Portoes modo="abre" />}
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
@@ -646,6 +666,7 @@ export default function ColiseuHistoria() {
             return (
               <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
                 {forjaDe && !treinoDe && <ArvoreForja save={save} quemInicial={forjaDe} onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })} onFechar={() => setForjaDe(null)} onTreinar={(id) => setTreinoDe(id)} />}
+                {quadroAberto && <QuadroBrutus save={save} onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })} onFechar={() => setQuadroAberto(false)} />}
                 {/* o TREINO do nível: por cima de tudo; no fim volta para a árvore */}
                 {treinoDe && (
                   <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#0c0a10]">
@@ -655,7 +676,8 @@ export default function ColiseuHistoria() {
                   </div>
                 )}
                 <RomaNova
-                  parado={!!forjaDe || !!treinoDe}
+                  parado={!!forjaDe || !!treinoDe || quadroAberto}
+                  onQuadro={() => setQuadroAberto(true)}
                   onSair={() => setRomaNova(false)}
                   ludus={vitoriasDoSave(save)}
                   onForja={(q) => setForjaDe(q)}
@@ -735,6 +757,7 @@ export default function ColiseuHistoria() {
           })()}
       </div>
     </main>
+    </RegistroLuta.Provider>
   );
 }
 

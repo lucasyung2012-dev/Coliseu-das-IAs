@@ -1,6 +1,8 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { chavesDoEvento, type MetaTreino as Objetivo } from '@/game/historia/treinos';
+import { CHAVES_HABILIDADE, type Contagem } from '@/game/historia/desafios';
+import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
@@ -248,6 +250,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const ultimaConta = useRef(-99);
   const diferentes = useRef(new Set<string>());
   const [avisoMeta, setAvisoMeta] = useState<{ texto: string; t: number } | null>(null);
+  // O QUADRO DO BRUTUS: o que aconteceu nesta luta (vai para o save quando ela termina)
+  const registro = useContext(RegistroLuta);
+  const contagem = useRef<Contagem>({});
+  const somar = (k: string, n = 1) => {
+    contagem.current[k] = (contagem.current[k] ?? 0) + n;
+  };
+  const registrar = (extra: Contagem) => {
+    registro?.({ ...contagem.current, ...extra });
+    contagem.current = {};
+  };
   const perfeitas = useRef(0);
   // O ESPECIAL DE CINEMA (28/11/2026): a luta para, entra a faixa na diagonal com o gladiador grande e o nome do golpe.
   const [cinema, setCinema] = useState<{ tipo: EventoLuta['tipo']; id: number } | null>(null);
@@ -397,6 +409,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         setCinema({ tipo: (ev.texto ?? 'especial') as EventoLuta['tipo'], id });
         window.setTimeout(() => setCinema((c) => (c?.id === id ? null : c)), 1600);
       }
+      {
+        const ch = chavesDoEvento(ev);
+        somar(ev.tipo);
+        if (ch.includes('meta:adereco')) somar('meta:adereco');
+        if (ch.some((c) => CHAVES_HABILIDADE.has(c))) somar('habilidade');
+      }
       if (objetivo) {
         const chaves = chavesDoEvento(ev);
         if (objetivo.zeraCom?.some((z) => chaves.includes(z))) {
@@ -432,6 +450,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       setEstado((e) => ({ ...e, heroi: { ...e.heroi, x: objetivo.corda! - 0.8, vx: 0 } }));
     }
   }, [estadoVivo.heroi.x]);
+  useEffect(() => {
+    if (estadoVivo.combo >= 12) contagem.current.combo12 = 1;
+  }, [estadoVivo.combo]);
   const recomecarTreino = () => {
     vistos.current = 0;
     ultimaConta.current = -99;
@@ -1569,7 +1590,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {objetivo && feitos >= objetivo.quantos && !estado.fim && (
           <div className="absolute inset-0 z-[61] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
             <p className="font-pixel text-[5vmin] text-[#9fe85a]">TREINO FEITO!</p>
-            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) })}>
+            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => { registrar({ treino: onSair ? 1 : 0 }); onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) }); }}>
               CONTINUAR ▶
             </button>
           </div>
@@ -1737,11 +1758,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]"
               onClick={() => {
                 if (historia && estado.fim === 'vitoria') {
+                  registrar({ vitoria: 1, 'vitoria-inteira': h.vida / h.vidaMax > 0.8 ? 1 : 0, treino: objetivo?.vencer && onSair ? 1 : 0 });
                   onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) });
                   return;
                 }
                 if (estado.fim) {
                   if (estado.fim === 'derrota') onCaiu?.();
+                  registrar({});
                   vistos.current = 0;
                   setFeitos(0);
                   perfeitas.current = 0;

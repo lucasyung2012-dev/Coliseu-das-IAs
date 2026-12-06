@@ -58,6 +58,8 @@ export interface SaveHistoria {
   rarasGastas?: number;
   /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
   ludus?: { medalha?: number; desafios?: string[]; revividos?: Record<string, string> };
+  /** O QUADRO DE DESAFIOS DO BRUTUS (desafios.ts): a semana, a contagem das lutas e os desafios já pagos. */
+  quadro?: { semana: string; conta: Record<string, number>; pagos: string[] };
   /** Versão da ordem das cenas (2 = capítulo 1 do Cassius com o treino no começo; 3 = a fuga do mercado no capítulo 2). */
   ordem?: number;
 }

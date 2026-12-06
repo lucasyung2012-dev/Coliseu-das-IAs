@@ -2571,3 +2571,8 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .andar-balanco { animation: andar-balanco 0.4s ease-in-out infinite; }
 @keyframes andar-balanco { 50% { transform: translateY(-4%); } }
 @media (prefers-reduced-motion: reduce) { .treino-andando { animation: none; left: 30%; } .andar-balanco { animation: none; } }
+
+/* O QUADRO DO BRUTUS: o papel cumprido brilha esperando o toque */
+.papel-pronto { animation: papel-pronto 1.1s ease-in-out infinite; }
+@keyframes papel-pronto { 50% { box-shadow: 0 0 14px 3px #f2c14e, 3px 4px 0 #0006; } }
+@media (prefers-reduced-motion: reduce) { .papel-pronto { animation: none; outline: 3px solid #f2c14e; } }
