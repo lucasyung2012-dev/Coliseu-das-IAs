@@ -38,6 +38,27 @@ const ONDE_SEGREDO: Partial<Record<BairroId, [number, number]>> = {
   coliseu: [184, 80],
 };
 
+/**
+ * A TRILHA DAS ESTRELAS (06/12/2026): os nove segredos em corrente. Cada um, além das três estrelas, tem
+ * um desenho a carvão que mostra onde fica o próximo. Começa no Fórum; o último aponta para baixo, para
+ * o Salão das Três Estrelas, e lá a pedra das estrelas abre o REFÚGIO (só com as nove achadas).
+ * Os desenhos ficam guardados no caderno do explorador. Falas em rascunho (o Lucas reescreve).
+ */
+export const ORDEM_DA_TRILHA: BairroId[] = ['forum', 'subura', 'coliseu', 'catacumbas', 'templo', 'porto', 'biblioteca', 'observatorio', 'aqueduto'];
+export const PISTA_DA_TRILHA: Partial<Record<BairroId, string>> = {
+  forum: 'um beco apertado, com roupa pendurada de uma janela para a outra.',
+  subura: 'um arco enorme cheio de buracos, como um queijo de pedra.',
+  coliseu: 'uma estrada comprida saindo da cidade, com pinheiros e túmulos dos dois lados.',
+  catacumbas: 'um telhado com colunas e uma fumacinha subindo do altar.',
+  templo: 'um barco amarrado num poste, com uma gaivota em cima.',
+  porto: 'uma pilha de livros com uma vela acesa no alto.',
+  biblioteca: 'uma luneta no alto de um morro, apontada para três pontinhos.',
+  observatorio: 'arcos e mais arcos, com água correndo lá em cima.',
+  aqueduto: 'uma tampa de bueiro com três estrelas de giz e uma seta para baixo.',
+};
+/** A pedra das estrelas, na parede do fundo do Salão (no mapa novo, lá embaixo). */
+const REFUGIO: [number, number] = [124, 154];
+
 /** Até onde dá para chegar andando pela rua, a partir do começo (sem passar por caminho fechado). */
 function alcance(r: Roma): Set<number> {
   const livre = (x: number, y: number) => !solido(r, 'rua', x + 0.5, y + 0.5);
@@ -114,8 +135,32 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
     const lugar = esconderijo(r, perto, ocupados, chega);
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);
-    coisas.push({ id: `roma-segredo-${b}`, andar: 'rua', x: lugar[0], y: lugar[1], segredo: true, falas: [{ quem: 'narrador', texto: `SEGREDO DE ROMA: ${texto} (+${PECAS_SEGREDO} peças)` }] });
+    const pista = PISTA_DA_TRILHA[b];
+    coisas.push({
+      id: `roma-segredo-${b}`,
+      andar: 'rua',
+      x: lugar[0],
+      y: lugar[1],
+      segredo: true,
+      falas: [{ quem: 'narrador', texto: `SEGREDO DE ROMA: ${texto} (+${PECAS_SEGREDO} peças)` }, ...(pista ? [{ quem: 'narrador' as const, texto: `Do lado das estrelas, um desenho a carvão: ${pista}` }] : [])],
+    });
   }
+  // o fim da trilha: o Refúgio, no fundo do Salão das Três Estrelas (lá embaixo, no esgoto)
+  coisas.push({
+    id: 'refugio-estrelas',
+    andar: 'baixo',
+    x: REFUGIO[0],
+    y: REFUGIO[1],
+    falas: [
+      { quem: 'narrador', texto: 'As nove marcas, uma em cada canto de Roma. A pedra das três estrelas cede com um empurrão: atrás dela, uma salinha seca, com uma lamparina acesa.' },
+      { quem: 'narrador', texto: 'O REFÚGIO. Uma mesa, três cadeiras e um caderno aberto com o nome de cada um que seguiu a trilha até o fim. A última linha está em branco, esperando.' },
+      { quem: 'narrador', texto: 'Na parede, um mapa de Roma com as nove estrelas ligadas por um risco. Juntas, desenham uma coisa só: um olho aberto.' },
+    ],
+    fechadaAte: {
+      achados: ORDEM_DA_TRILHA.map((b) => `roma-segredo-${b}`),
+      falas: [{ quem: 'narrador', texto: 'Uma pedra da parede, diferente das outras, com três estrelas riscadas e nove buraquinhos em volta. Alguns parecem esperar alguma coisa. Quem achar todas as marcas de Roma volta aqui.' }],
+    },
+  });
   return { pessoas, coisas };
 }
 

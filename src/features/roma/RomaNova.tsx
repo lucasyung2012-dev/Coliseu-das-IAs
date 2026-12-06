@@ -5,7 +5,7 @@ import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
-  NOME_DO_TREINO, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
+  NOME_DO_TREINO, falasDaCoisa, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
@@ -784,7 +784,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       esperaAte.current = relogioAte(estado.current.relogio, proximasHoras(estado.current.relogio)[0]!);
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
-      setConversa({ id: alvo.c.id, falas: alvo.c.falas });
+      setConversa({ id: alvo.c.id, falas: falasDaCoisa(alvo.c, estado.current) });
     } else if (alvo.tipo === 'descanso') {
       tocar('selecionar');
       setEscolhendo(alvo.d.cama ? 'cama' : 'banco');

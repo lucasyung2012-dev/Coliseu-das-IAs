@@ -546,6 +546,14 @@ export interface CoisaRoma {
   segredo?: boolean;
   /** Um treino do pátio do Ludus: o botão vira TREINAR e a hora passa treinando. */
   treino?: Treino;
+  /** Só abre depois de achar tudo isso (antes, fala as falas de fechada). */
+  fechadaAte?: { achados: string[]; falas: Fala[] };
+}
+
+/** As falas da coisa agora (a que está fechada fala outra coisa até achar o que falta). */
+export function falasDaCoisa(c: CoisaRoma, s: Pick<EstadoRoma, 'achados'>): Fala[] {
+  if (c.fechadaAte && !c.fechadaAte.achados.every((id) => s.achados?.includes(id))) return c.fechadaAte.falas;
+  return c.falas;
 }
 
 /** Os treinos do pátio do Ludus (versão simples: o Brutus anota quantos cada um fez). */

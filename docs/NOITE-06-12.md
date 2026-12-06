@@ -15,7 +15,7 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 6. [x] Semana romana de 7 dias; de madrugada desmaia e acorda no Ludus (o Brutus carrega).
 7. [x] Rotinas de todos (história: agenda; povo: profissão + casa + amigos).
 8. [x] Pessoas conversando entre si (balões); Termas como lugar de boatos.
-9. [ ] Trilha das estrelas (segredos em corrente, pista em desenho, Refúgio no fim).
+9. [x] Trilha das estrelas (segredos em corrente, pista em desenho, Refúgio no fim).
 10. [ ] Foragidos com missões curtas que ajudam depois.
 11. [ ] Mais easter eggs (Parte 2, Parte 3, história antiga, lendas).
 12. [ ] O pulo valendo no mapa.
@@ -35,3 +35,4 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
   BUG ACHADO E CONSERTADO: sair da rua para uma sala quebrava a tela inteira (os blocos sólidos da cidade usam uma lista de materiais e a limpeza do 3D não esperava lista).
 - 7. Rotinas (rotinas.ts): cada pessoa tem a sua parte do dia na rua, pela profissão. Criança só de dia (de noite dorme); feirante abre de manhã, uns fecham de tarde, de noite só a feira da noite (1 em 4); copista, arquivista e sacerdote de dia; povo: a maioria de dia, uns até a noite (taverna), uns só de tarde; guarda sempre; quem mora dentro de casa e os da história, sempre. De manhã a rua enche, de noite esvazia. (Casa e amigos de cada um: os amigos entram nas conversas do item 8.)
 - 8. Pessoas conversando (conversas.ts): duas pessoas perto uma da outra, perto do gladiador, trocam duas falas num balão em cima da cabeça (uma de cada vez); a cada 7 segundos é outra dupla. Nas Termas o balão é lilás e o assunto é BOATO (o Censor que não dorme, o Colosso só com cabeça, gente no esgoto, as três estrelas, o farol que acendeu sozinho...). 12 papos e 10 boatos, todos rascunho.
+- 9. Trilha das estrelas: os 9 segredos das três estrelas viraram corrente (Fórum, Subura, Coliseu, Catacumbas, Templo, Porto, Biblioteca, Observatório, Aqueduto). Cada um, ao ser achado, mostra "um desenho a carvão" do lugar do próximo; o último aponta para o bueiro. A parede do Salão das Três Estrelas diz onde começa (no Fórum). No fundo do Salão, a pedra das estrelas: fechada até achar as 9; aberta, o REFÚGIO (salinha com caderno de quem chegou ao fim e o mapa com as 9 estrelas formando um olho). Os desenhos vão aparecer no caderno (item 13).
