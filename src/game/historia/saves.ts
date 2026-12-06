@@ -60,6 +60,8 @@ export interface SaveHistoria {
   ludus?: { medalha?: number; desafios?: string[]; revividos?: Record<string, string> };
   /** O QUADRO DE DESAFIOS DO BRUTUS (desafios.ts): a semana, a contagem das lutas e os desafios já pagos. */
   quadro?: { semana: string; conta: Record<string, number>; pagos: string[] };
+  /** AS ONDAS DO COLISEU (ondasColiseu.ts): o recorde de ondas vencidas e o dia de verdade em que as peças já vieram. */
+  ondas?: { recorde: number; dia?: string };
   /** Versão da ordem das cenas (2 = capítulo 1 do Cassius com o treino no começo; 3 = a fuga do mercado no capítulo 2). */
   ordem?: number;
 }

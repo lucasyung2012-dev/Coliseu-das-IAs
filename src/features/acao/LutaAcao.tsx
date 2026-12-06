@@ -206,7 +206,9 @@ export interface PropsArena {
   /** Sair sem terminar (o treino da forja: não gasta nada). */
   onSair?: () => void;
   /** Venceu (ou terminou o treino): quanto tempo levou. */
-  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number }) => void;
+  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number; ondas?: number }) => void;
+  /** As Ondas do Coliseu: o recorde de antes (aparece em cima, do lado da onda de agora). */
+  recorde?: number;
   /** O prêmio raro desta luta (a peça rara do chefão), para mostrar no fim. */
   premio?: string;
   /** A peça do chefão que cada gladiador veste (aparece no ombro). */
@@ -219,7 +221,7 @@ export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas, recorde }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
   useEffect(() => {
@@ -1376,6 +1378,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             </div>
           </div>
           <div className="pointer-events-auto flex gap-[1vmin]">
+            {/* AS ONDAS DO COLISEU: a onda de agora e o recorde, junto dos botões */}
+            {estado.semFim && !estado.fim && (
+              <span className="pointer-events-none flex flex-col items-center justify-center rounded-lg bg-black/70 px-[1.4vmin] py-[0.4vmin] leading-tight">
+                <span className="font-pixel text-[2vmin] text-[#ff8a6a]">ONDA {estado.onda + 1}</span>
+                <span className={`font-pixel text-[1.3vmin] ${recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
+                  {recorde !== undefined && estado.onda > recorde ? 'RECORDE NOVO!' : `RECORDE ${recorde ?? 0}`}
+                </span>
+              </span>
+            )}
             <button type="button" className="rounded-lg bg-black/55 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => setAjuda(true)}>
               GOLPES
             </button>
@@ -1383,8 +1394,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               II
             </button>
             {/* fora da história: SAIR sempre à vista (o Lucas: "não consegui sair do protótipo") */}
-            {onSair && (
-              <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={onSair} aria-label="Sair do treino">
+            {(onSair || estado.semFim) && !estado.fim && (
+              <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={estado.semFim ? () => setEstado((e) => ({ ...e, fim: 'derrota' })) : onSair} aria-label="Sair">
                 SAIR
               </button>
             )}
@@ -1729,7 +1740,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           })()}
         {(estado.fim || pausado) && !replay && (
           <div className="absolute inset-0 z-[60] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
-            <p className="font-pixel text-[5vmin] text-[#f2c14e]">{estado.fim === 'vitoria' ? 'VENCEU!' : estado.fim === 'derrota' ? 'CAIU...' : 'PAUSA'}</p>
+            <p className="font-pixel text-[5vmin] text-[#f2c14e]">{estado.semFim && estado.fim === 'derrota' ? 'FIM DAS ONDAS' : estado.fim === 'vitoria' ? 'VENCEU!' : estado.fim === 'derrota' ? 'CAIU...' : 'PAUSA'}</p>
+            {/* AS ONDAS DO COLISEU: quantas venceu, o recorde e as peças que pegou */}
+            {estado.semFim && estado.fim === 'derrota' && (
+              <div className="conta-pecas flex flex-col items-center gap-[1vmin]">
+                <span className="font-pixel text-[3.4vmin] text-[#ff8a6a]">ONDAS VENCIDAS: {estado.onda}</span>
+                <span className={`font-pixel text-[2.2vmin] ${recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
+                  {recorde !== undefined && estado.onda > recorde ? `RECORDE NOVO! (ANTES: ${recorde})` : `RECORDE: ${recorde ?? 0}`}
+                </span>
+                <span className="flex items-center gap-[1vmin] font-pixel text-[2vmin] text-[#f2c14e]">
+                  <span className="block w-[3vmin]"><Icone nome="engrenagem" className="w-full" /></span>
+                  PEGOU {estado.pegas ?? 0}
+                </span>
+              </div>
+            )}
             {/* a conta do fim: as peças que você pegou (e metade das que ficaram no chão) e a peça rara */}
             {estado.fim === 'vitoria' && gravacao.current.length > 30 && estado.inimigos.some((i) => i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe) && (
               <button type="button" className="rounded border-2 border-[#f2c14e] bg-black/60 px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-[#f2c14e]" onClick={() => { desbloquear(); tocar('clique'); setQuadroReplay(0); setReplay({ comeco: performance.now(), foto: false }); }}>
@@ -1757,6 +1781,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               type="button"
               className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]"
               onClick={() => {
+                if (estado.semFim && estado.fim === 'derrota') {
+                  registrar({});
+                  onFim?.({ segundos: estado.t, vidaPct: 0, perfeitas: perfeitas.current, pecas: estado.pegas ?? 0, ondas: estado.onda });
+                  return;
+                }
                 if (historia && estado.fim === 'vitoria') {
                   registrar({ vitoria: 1, 'vitoria-inteira': h.vida / h.vidaMax > 0.8 ? 1 : 0, treino: objetivo?.vencer && onSair ? 1 : 0 });
                   onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) });
@@ -1773,7 +1802,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 setPausado(false);
               }}
             >
-              {historia && estado.fim === 'vitoria' ? 'CONTINUAR ▶' : estado.fim ? '↻ TENTAR DE NOVO' : '▶ CONTINUAR'}
+              {(historia && estado.fim === 'vitoria') || (estado.semFim && estado.fim === 'derrota') ? 'CONTINUAR ▶' : estado.fim ? '↻ TENTAR DE NOVO' : '▶ CONTINUAR'}
             </button>
             {!historia && (
               <>

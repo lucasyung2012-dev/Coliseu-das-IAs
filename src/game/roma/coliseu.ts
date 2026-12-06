@@ -74,6 +74,7 @@ export function salaDaArena(): SalaRoma {
     { x: 18, y: 8, tipo: 'alcapao-arena' },
     { x: 24, y: 14, tipo: 'alcapao-arena' },
     { x: 2, y: 11, tipo: 'portao-tunel' },
+    { x: 26, y: 8, tipo: 'gongo-ondas' },
   ];
   for (const m of moveis) g[m.y * w + m.x] = SALA.MOVEL;
   return { id: 'arena', nome: 'A Arena', estilo: 'arena', w, h, grade: g, entrada: [18, h - 2], moveis };
@@ -214,6 +215,7 @@ export const coisasDoColiseu: CoisaRoma[] = [
   { id: 'colosso', andar: 'rua', x: 190, y: 66, falas: [{ quem: 'narrador', texto: 'O Colosso do Censor, ainda no andaime. A cabeça é a única parte pronta, e olha para o Coliseu. No andaime, alguém pendurou uma meia para secar.' }] },
   { id: 'placa-apia', andar: 'rua', x: 164, y: 97, falas: [{ quem: 'narrador', texto: 'VIA ÁPIA, para o sul: o portão da muralha e as Catacumbas. Embaixo, outra placa pregada: EM OBRAS.' }] },
   // dentro da arena
+  { id: 'gongo-ondas', andar: 'sala:arena', x: 26, y: 8, falas: [{ quem: 'narrador', texto: 'Um gongo de bronze do tamanho de uma roda de carroça, com uma marreta pendurada. Embaixo, riscado: AS ONDAS DO COLISEU. Os três juntos, um dia, vão bater nele.' }] },
   { id: 'camarote', andar: 'sala:arena', x: 18, y: 3, falas: [{ quem: 'narrador', texto: 'Lá em cima, o camarote do Censor. Do lado da cadeira dele, uma segunda cadeira. Maior. Vazia. Com uma almofada roxa.' }] },
   { id: 'riscos', andar: 'sala:arena', x: 3, y: 11, falas: [{ quem: 'narrador', texto: 'Riscado no portão do túnel: noventa e nove riscos e um espaço vazio. O espaço do Brutus.' }] },
   { id: 'hipogeu', andar: 'sala:arena', x: 18, y: 9, falas: [{ quem: 'narrador', texto: 'Um alçapão de madeira no chão da arena, trancado por baixo. Encostando o ouvido: tum. Tum. Lá embaixo é o Hipogeu. Ainda não.' }] },

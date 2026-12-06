@@ -7020,6 +7020,20 @@ function pintarSalaDoColiseu(c: Ctx, sala: SalaRoma, modo: ModoSala = 'tudo') {
         r(c, X, Y + 10, PX, 1, '#5a5a62');
         for (let k = 0; k < 10; k++) r(c, X - 3, Y + 18 + k * 2, 3, 1, '#2a2420'); // os riscos
         break;
+      case 'gongo-ondas':
+        // O GONGO DAS ONDAS: o disco de bronze num cavalete de madeira, com a marreta pendurada do lado
+        r(c, X - 7, Y - 22, 3, 38, '#5a3a1e');
+        r(c, X + PX + 4, Y - 22, 3, 38, '#5a3a1e');
+        r(c, X - 8, Y - 25, PX + 16, 4, '#7a5030');
+        r(c, X - 3, Y - 19, PX + 6, 22, '#8a5a1a');
+        r(c, X - 1, Y - 21, PX + 2, 26, '#8a5a1a');
+        r(c, X - 1, Y - 17, PX + 2, 18, '#d8a040');
+        r(c, X + 1, Y - 19, PX - 2, 22, '#d8a040');
+        r(c, X + 4, Y - 12, PX - 8, 8, '#f2c14e');
+        r(c, X + 6, Y - 10, 2, 2, '#fff2c0');
+        r(c, X + PX + 8, Y - 14, 2, 14, '#6a4424'); // o cabo da marreta
+        r(c, X + PX + 6, Y, 6, 4, '#4a4a50');
+        break;
       case 'grade-cela':
         r(c, X, Y + 2, PX, 2, '#4a4a50');
         r(c, X, Y + 12, PX, 2, '#4a4a50');

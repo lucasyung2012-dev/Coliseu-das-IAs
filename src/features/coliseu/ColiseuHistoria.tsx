@@ -56,6 +56,7 @@ import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
 import { ArvoreForja } from './ArvoreForja';
 import { TreinoForja } from './TreinoForja';
+import { OndasColiseu } from './OndasColiseu';
 import { QuadroBrutus } from './QuadroBrutus';
 import { RegistroLuta } from '../acao/registroLuta';
 import { registrarLuta, type Contagem } from '@/game/historia/desafios';
@@ -167,6 +168,8 @@ export default function ColiseuHistoria() {
   const [forjaDe, setForjaDe] = useState<Heroi | null>(null);
   const [treinoDe, setTreinoDe] = useState<string | null>(null);
   const [quadroAberto, setQuadroAberto] = useState(false);
+  /** Bateu no gongo da arena: as Ondas do Coliseu, com este gladiador. */
+  const [ondasDe, setOndasDe] = useState<Heroi | null>(null);
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
   // ANDAR PELAS RUAS de dia: a Roma nova (04/12/2026). De noite (Ato 4, os foragidos) continua a de antes.
   const [romaNova, setRomaNova] = useState(false);
@@ -675,9 +678,18 @@ export default function ColiseuHistoria() {
                     </div>
                   </div>
                 )}
+                {/* AS ONDAS DO COLISEU: por cima de tudo; no fim volta para a arena */}
+                {ondasDe && (
+                  <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#0c0a10]">
+                    <div className="w-full max-w-5xl">
+                      <OndasColiseu save={save} quem={ondasDe} onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })} onFim={() => setOndasDe(null)} />
+                    </div>
+                  </div>
+                )}
                 <RomaNova
-                  parado={!!forjaDe || !!treinoDe || quadroAberto}
+                  parado={!!forjaDe || !!treinoDe || quadroAberto || !!ondasDe}
                   onQuadro={() => setQuadroAberto(true)}
+                  onOndas={e.juntos ? (q) => setOndasDe(q) : undefined}
                   onSair={() => setRomaNova(false)}
                   ludus={vitoriasDoSave(save)}
                   onForja={(q) => setForjaDe(q)}

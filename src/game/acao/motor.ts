@@ -442,6 +442,12 @@ export interface EstadoAcao {
   renasce?: Inimigo[];
   /** Treino de golpe final: o ânimo enche sozinho (dá para tentar de novo logo). */
   animoLivre?: boolean;
+  /**
+   * AS ONDAS DO COLISEU (06/12/2026): a luta sem fim. A fila das próximas ondas (a primeira já está na arena);
+   * cada uma vencida, a próxima entra pelo lado mais longe do gladiador, e ele recupera um pouco de vida.
+   * A luta só acaba quando ele cai; `onda` conta quantas ele já venceu.
+   */
+  semFim?: Inimigo[][];
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -2360,6 +2366,24 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       s.proximaOndaEm = null;
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...s.renasce.map((i) => ({ ...i, id: `${i.id}-${s.seq}` }))];
       evento(s, 'onda', h.x, 3, undefined, 'DE PÉ DE NOVO!');
+    }
+  } else if (!s.fim && s.semFim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
+    // AS ONDAS DO COLISEU: todos caíram; um respiro, um pouco de vida de volta, e entra a próxima onda
+    if (s.proximaOndaEm === null) {
+      s.proximaOndaEm = s.t + 2.2;
+      s.onda += 1;
+      const cura = Math.round(h.vidaMax * 0.2);
+      h.vida = Math.min(h.vidaMax, h.vida + cura);
+      evento(s, 'cura', h.x, 2.4, cura);
+    } else if (s.t >= s.proximaOndaEm) {
+      s.proximaOndaEm = null;
+      const fila = s.semFim;
+      const molde = fila[Math.min(s.onda, fila.length - 1)]!;
+      const L = s.largura ?? ARENA.largura;
+      const daDireita = h.x < L / 2;
+      const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - k * 1.6 : 1.2 + k * 1.6, dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));
+      s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
+      evento(s, 'onda', h.x, 3, s.onda + 1);
     }
   } else if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
     // A próxima onda chega pela direita (ou a luta acaba, se era a última).

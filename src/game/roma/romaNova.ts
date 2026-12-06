@@ -630,7 +630,7 @@ export interface SalaRoma {
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'
-    | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila'
+    | 'fenda-vapor' | 'cabeca-bronze' | 'trono-sibila' | 'gongo-ondas'
     | 'loculos' | 'peixe-parede' | 'caixa-esquecidos' | 'lira-escondida'
     | 'guindaste' | 'anforas-ostia' | 'fardos-trigo' | 'balcao-guilda' | 'caixa-estrelas' | 'barco-glauco'
     // as salas iguais às cenas dos atos usam os desenhos dos móveis de dentro das casas

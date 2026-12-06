@@ -552,9 +552,11 @@ function vitoriasDoUltimoSave(): VitoriasLudus | null {
   }
 }
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, parado }: {
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado }: {
   /** Tocou no quadro do Brutus: abre os desafios da semana. */
   onQuadro?: () => void;
+  /** Bateu no gongo da arena do Coliseu (os três juntos): as Ondas do Coliseu, com quem está andando. */
+  onOndas?: (quem: Heroi) => void;
   /** Algo por cima (a forja, o treino): o teclado não mexe no gladiador da cidade. */
   parado?: boolean;
   onSair?: () => void;
@@ -841,6 +843,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
       // o nome e o desenho de quem fala são os da própria pessoa (só nas falas dela)
       setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => (f.quem === alvo.p.quem ? { ...f, nome: alvo.p.nome } : f)), quem: alvo.p.quem, visual: alvo.p.visual });
+    } else if (alvo.tipo === 'coisa' && alvo.c.id === 'gongo-ondas' && onOndas) {
+      tocar('portao');
+      onOndas(heroiDe(estado.current));
     } else if (alvo.tipo === 'coisa' && alvo.c.id === 'quadro-brutus' && onQuadro) {
       tocar('pagina');
       onQuadro();

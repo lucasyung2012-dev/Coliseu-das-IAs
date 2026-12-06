@@ -1,0 +1,73 @@
+import { useRef, useState } from 'react';
+import type { Quem } from '@/game/acao/golpes';
+import { guardarOndas, montarOndas, premioDasOndas, type PremioOndas } from '@/game/historia/ondasColiseu';
+import type { Fala } from '@/game/historia/roteiro';
+import type { SaveHistoria } from '@/game/historia/saves';
+import { tocar } from '@/ui/somHistoria';
+import { ArenaAcao } from '../acao/LutaAcao';
+import { Falas, Palco } from './Cenas';
+
+/**
+ * AS ONDAS DO COLISEU (06/12/2026): tocou no gongo da arena. O Albino, o arauto, anuncia; a luta não acaba
+ * até o gladiador cair; no fim, as ondas vencidas, o recorde e as peças. Falas em rascunho (o Lucas reescreve).
+ */
+const albino = (texto: string, jeito?: Fala['jeito']): Fala => ({ quem: 'arauto', nome: 'Albino', texto, ...(jeito ? { jeito } : {}) });
+
+export function falasDoFim(ondas: number, p: PremioOndas): Fala[] {
+  const f: Fala[] = [];
+  if (ondas === 0) f.push(albino('Nenhuma onda? A plateia nem tinha sentado ainda. Bate o gongo de novo, vai.'));
+  else if (p.recordeNovo && p.recordeAntes > 0) f.push(albino(`${ondas} ONDAS! RECORDE NOVO! O antigo era ${p.recordeAntes}. Alguém escreve isso no muro!`, 'grito'));
+  else if (p.recordeNovo) f.push(albino(`${ondas} ${ondas === 1 ? 'ONDA' : 'ONDAS'}! O primeiro recorde da arena é seu. Agora todo mundo vai querer bater.`, 'grito'));
+  else f.push(albino(`${ondas} ${ondas === 1 ? 'onda' : 'ondas'}. O recorde continua ${p.recordeAntes}. A plateia gostou mesmo assim.`));
+  if (p.pecas > 0) f.push({ quem: 'narrador', texto: `+${p.pecas} PEÇAS${p.pegasValeram ? '' : ' (pelo recorde)'}.` });
+  else if (ondas > 0 && !p.pegasValeram) f.push({ quem: 'narrador', texto: 'As peças do chão já vieram hoje. Amanhã valem de novo; bater o recorde vale sempre.' });
+  return f;
+}
+
+export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistoria; quem: Quem; onGravar: (s: SaveHistoria) => void; onFim: () => void }) {
+  const [fase, setFase] = useState<'conversa' | 'luta' | 'fim'>('conversa');
+  const resultado = useRef<{ ondas: number; premio: PremioOndas } | null>(null);
+  const recorde = save.ondas?.recorde ?? 0;
+
+  if (fase === 'conversa')
+    return (
+      <Palco lugar="coliseu-arena">
+        <Falas
+          falas={[
+            albino('O GONGO! Alguém bateu o gongo! Senhoras e senhores, AS ONDAS DO COLISEU!', 'grito'),
+            albino('Uma onda depois da outra, cada uma maior. Entre uma e outra, um respiro. Acaba quando você cair.'),
+            albino(recorde > 0 ? `O recorde da arena é ${recorde} ${recorde === 1 ? 'onda' : 'ondas'}. Vai lá.` : 'Ninguém tem recorde ainda. O primeiro é seu.'),
+          ]}
+          onFim={() => {
+            tocar('trombeta');
+            setFase('luta');
+          }}
+        />
+      </Palco>
+    );
+
+  if (fase === 'fim' && resultado.current)
+    return (
+      <Palco lugar="coliseu-arena">
+        <Falas falas={falasDoFim(resultado.current.ondas, resultado.current.premio)} onFim={onFim} />
+      </Palco>
+    );
+
+  return (
+    <ArenaAcao
+      key="ondas"
+      inicial={() => montarOndas(save, quem)}
+      lugar="coliseu-arena"
+      vestidas={save.vestidas}
+      recorde={recorde}
+      onFim={(r) => {
+        const ondas = r.ondas ?? 0;
+        const premio = premioDasOndas(save, ondas, r.pecas);
+        resultado.current = { ondas, premio };
+        onGravar(guardarOndas(save, ondas, r.pecas));
+        tocar(premio.recordeNovo ? 'fanfarra' : 'palmas');
+        setFase('fim');
+      }}
+    />
+  );
+}
