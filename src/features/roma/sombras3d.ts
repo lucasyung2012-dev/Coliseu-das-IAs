@@ -1,3 +1,4 @@
+import { alturaDaTorre, ehTorre } from './torres3d';
 import * as THREE from 'three';
 import { baseDe, FACHADA, type Hora, type Predio } from '@/game/roma/romaNova';
 import { alturaDoChao } from './relevo';
@@ -45,7 +46,7 @@ export function sombraDoPredio(p: Predio, hora: Hora): THREE.Mesh {
   const x1 = p.x + p.w;
   const z0 = p.y;
   const z1 = baseDe(p);
-  const alto = Math.max(FACHADA, p.alto) + (p.jeito.startsWith('insula') ? 1.2 : 0);
+  const alto = ehTorre(p) ? alturaDaTorre(p) : Math.max(FACHADA, p.alto) + (p.jeito.startsWith('insula') ? 1.2 : 0);
   const redondo = p.jeito === 'coliseu' || p.jeito === 'vesta';
   const pe: [number, number][] = [];
   if (redondo) {

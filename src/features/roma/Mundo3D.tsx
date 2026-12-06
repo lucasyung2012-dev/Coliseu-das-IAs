@@ -898,6 +898,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const bate = !!raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) < ate && toque.distanceTo(pe) > 0.4;
       if (bate === pr.apagado) continue;
       pr.apagado = bate;
+      // o prédio moderno que tapa: some tudo acima do térreo
+      const alto = pr.g.getObjectByName('alto-da-torre');
+      if (alto) alto.visible = !bate;
       for (const mat of pr.mats) {
         mat.transparent = bate;
         mat.opacity = bate ? 0.32 : 1;

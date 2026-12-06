@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { baseDe, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
 import { movelDaCasa, pintarPredioAberto, pintarSala, PX } from './desenhoRoma';
 import { alturaDoChao } from './relevo';
+import { ehTorre } from './torres3d';
 import { escurecer, sorteio, tela, textura } from './pixel3d';
 
 /**
@@ -166,6 +167,29 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
     cf.drawImage(aberto, 0, Math.max(0, y0 - 14), aberto.width, faixa, 0, fundo.height - faixa - 2, aberto.width, faixa);
     cf.fillStyle = escurecer(p.parede, 0.5);
     cf.fillRect(0, fundo.height - 2, fundo.width, 2);
+    if (ehTorre(p)) {
+      // A RECEPÇÃO DO PRÉDIO: no canto do fundo, a porta de bronze do elevador (com o mostrador dos
+      // andares em cima) e a placa com quem mora em cada andar
+      const ex = fundo.width - 30;
+      const eh = fundo.height - 10;
+      cf.fillStyle = '#5a4022';
+      cf.fillRect(ex - 2, fundo.height - eh - 4, 26, eh + 2);
+      cf.fillStyle = '#b07a3a';
+      cf.fillRect(ex, fundo.height - eh - 2, 22, eh);
+      cf.fillStyle = '#d8a858';
+      cf.fillRect(ex + 2, fundo.height - eh, 1, eh - 4);
+      cf.fillRect(ex + 13, fundo.height - eh, 1, eh - 4);
+      cf.fillStyle = '#5a4022';
+      cf.fillRect(ex + 10, fundo.height - eh - 2, 2, eh);
+      for (let k = 0; k < 5; k++) {
+        cf.fillStyle = k === 2 ? '#f8c050' : '#6a5030';
+        cf.fillRect(ex + 2 + k * 4, fundo.height - eh - 8, 3, 2);
+      }
+      cf.fillStyle = '#e8e0cc';
+      cf.fillRect(ex - 14, fundo.height - 22, 9, 12);
+      cf.fillStyle = '#6a5a4a';
+      for (let k = 0; k < 4; k++) cf.fillRect(ex - 13, fundo.height - 20 + k * 3, 7, 1);
+    }
   }
   const matFundo = new THREE.MeshBasicMaterial({ map: textura(fundo), side: THREE.DoubleSide });
   const parede = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2, H), matFundo);

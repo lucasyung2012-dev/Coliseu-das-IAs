@@ -3,6 +3,7 @@ import { baseDe, FACHADA, type Predio } from '@/game/roma/romaNova';
 import { pintarPredio, PX } from './desenhoRoma';
 import { escurecer, material, quad, sorteio, tela, textura } from './pixel3d';
 import { alturaDoChao } from './relevo';
+import { ehTorre, montarTorre } from './torres3d';
 
 /**
  * OS PRÉDIOS DE ROMA EM 3D (passo 2, 05/12/2026). Cada tipo com a sua forma, sempre em pixel:
@@ -13,7 +14,7 @@ import { alturaDoChao } from './relevo';
  */
 
 type Estilo = 'casa' | 'insula' | 'marmore' | 'arcos' | 'tijolo';
-type Forma = 'casa' | 'insula' | 'templo' | 'curia' | 'basilica' | 'termas' | 'redondo' | 'coliseu' | 'farol';
+type Forma = 'torre' | 'casa' | 'insula' | 'templo' | 'curia' | 'basilica' | 'termas' | 'redondo' | 'coliseu' | 'farol';
 
 export function formaDe(p: Predio): Forma {
   const j = p.jeito;
@@ -25,6 +26,7 @@ export function formaDe(p: Predio): Forma {
   if (j.startsWith('termas')) return 'termas';
   if (j === 'senado') return 'curia';
   if (j.startsWith('templo') || j === 'concordia') return 'templo';
+  if (ehTorre(p)) return 'torre';
   if (j.startsWith('insula')) return 'insula';
   return 'casa';
 }
@@ -416,6 +418,10 @@ export function montarPredio(p: Predio): THREE.Group {
     return g;
   }
 
+  if (forma === 'torre') {
+    montarTorre(g, p, sprite, x0, x1, z0, z1, chao, frenteChao);
+    return g;
+  }
   // casa, loja, ínsula e termas
   caixaDeParedes(g, p, sprite, x0, x1, z0, z1, chao, topo, frenteChao, forma === 'insula' ? 'insula' : forma === 'termas' ? 'marmore' : 'casa');
   if (forma === 'termas') {

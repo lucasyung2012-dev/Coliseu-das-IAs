@@ -7,7 +7,7 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 
 ## A ordem
 1. [x] Óstia virada para o mar (a câmera olha para o mar: praia, porto e farol na frente).
-2. [ ] Prédios modernos no lugar da maioria das casas (altos, com recepção/saguão/portaria, estilo Roma:
+2. [x] Prédios modernos no lugar da maioria das casas (altos, com recepção/saguão/portaria, estilo Roma:
        mármore, colunas, arcos, bronze). Não é casa empilhada.
 3. [ ] A cama no Ludus ("dormir até de manhã" / "descansar até a noite").
 4. [ ] O Ludus como casa de verdade (dormitório, refeitório, pátio de treino, enfermaria, canto do Brutus).
@@ -27,3 +27,4 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 
 ## Feito
 - 1. Óstia virada para o mar: zona 'ostia-mar' em relevo.ts (giro = PI); o joystick gira junto.
+- 2. Prédios modernos (torres3d.ts): 63 das ~100 casas viraram prédio (térreo de recepção com marquise de bronze e colunas finas, andares com pilastras e vidro, cornija, terraço com pérgula e ciprestes). Margem Velha e Óstia continuam antigas; 1 em 5 continua casa. Quando o prédio tapa o gladiador, some tudo acima do térreo. Por dentro: elevador de bronze e placa dos andares.
