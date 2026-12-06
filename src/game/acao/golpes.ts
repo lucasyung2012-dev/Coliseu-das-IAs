@@ -27,6 +27,8 @@ export interface DefGolpe {
   tiro?: { tipo: 'arpao' | 'raio'; vel: number; alcance: number };
   /** O inimigo erra os próximos ataques (o lampejo do Helios). */
   cega?: number;
+  /** Quebra o escudo de quem apanha (o Golpe Carregado do Cassius com os 3 brilhos). */
+  quebraEscudo?: boolean;
 }
 
 export interface DefGladiador {

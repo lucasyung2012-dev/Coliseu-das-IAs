@@ -1,32 +1,30 @@
 import type { Quem } from '../acao/golpes';
 import type { SaveHistoria } from './saves';
 import { INIMIGOS } from './inimigos';
+import { heroiDaCena, parte1 } from './historiaUnica';
+import { CHEFES } from './chefoesDefs';
 
 /**
- * A ÁRVORE DE CADA GLADIADOR, NA FORJA DO LUDUS (29/11/2026, combinado com o Lucas; pesquisa: o ferro do Hollow
- * Knight com poucas melhorias grandes, as escolhas do Espelho do Hades, as peças de monstro do Monster Hunter).
+ * A ÁRVORE DE BRONZE NA FORJA DO LUDUS (06/12/2026, plano docs/PLANO-LUDUS-FORJA.md, combinado com o Lucas).
  *
- * - Cada gladiador tem TRÊS GALHOS com a cara dele, cada galho com 3 degraus, e um GOLPE FINAL em cima.
- * - Cada degrau dá uma coisa que dá para ver e usar na luta (nunca só "+1%").
- * - No 2º degrau de cada galho você ESCOLHE um entre dois (e pode trocar depois na forja, de graça).
- * - O NÍVEL (NV) é quantos degraus você já tem (0 a 10). Cada nível também dá um pouco de vida e de força sozinho.
- * - Paga com PEÇAS (caem dos inimigos) e PEÇAS RARAS (cada chefão dá uma na primeira vitória, e mais uma na
- *   revanche do Ludus com nota OVAÇÃO ou melhor).
+ * - Cada gladiador tem 4 HABILIDADES: 3 habilidades e o GOLPE FINAL.
+ * - Cada habilidade tem 3 NÍVEIS. Sem escolha A ou B: cada nível é uma coisa só e MUDA O JEITO DE LUTAR.
+ * - O NV do gladiador é quantos níveis ele já tem (0 a 12). Cada nível também dá um pouco de vida e de força.
+ * - Paga com ENGRENAGENS (caem dos inimigos) e PEÇAS RARAS (dos chefões).
+ * - Libera aos poucos: o nível 1 no Ludus (Ato 3); o golpe final depois do primeiro chefão vencido junto;
+ *   o nível 3 depois do meio do Ato 4.
+ *
+ * Save antigo (a árvore de 29/11, com escolha A/B): os níveis comprados continuam (o "cassius.final" vira o
+ * nível 1 do golpe final) e as escolhas são esquecidas. Nada é apagado do save.
  */
-export interface Opcao {
-  id: 'a' | 'b';
-  nome: string;
-  texto: string;
-}
+export type Nivel = 1 | 2 | 3;
 export interface NoArvore {
-  /** id completo: "cassius.escudo.1" (o final é "cassius.final"). */
+  /** id completo: "cassius.escudo.1" (o golpe final é "cassius.final.1"). */
   id: string;
   galho: string;
-  degrau: 1 | 2 | 3 | 4;
+  nivel: Nivel;
   nome: string;
   texto: string;
-  /** No 2º degrau: as duas escolhas. */
-  opcoes?: [Opcao, Opcao];
 }
 export interface Galho {
   id: string;
@@ -35,20 +33,17 @@ export interface Galho {
   cor: string;
 }
 
-/** O preço de cada degrau: peças e peças raras. */
-export const PRECO: Record<1 | 2 | 3 | 4, { pecas: number; raras: number }> = {
+/** O preço de cada nível: engrenagens e peças raras. */
+export const PRECO: Record<Nivel, { pecas: number; raras: number }> = {
   1: { pecas: 15, raras: 0 },
   2: { pecas: 35, raras: 1 },
-  3: { pecas: 70, raras: 1 },
-  4: { pecas: 120, raras: 2 },
+  3: { pecas: 70, raras: 2 },
 };
-/** O golpe final abre com 6 degraus comprados. */
-export const PARA_O_FINAL = 6;
 /** O que cada nível dá sozinho. */
 export const VIDA_POR_NIVEL = 6;
 export const DANO_POR_NIVEL = 0.04;
 
-const n = (quem: Quem, galho: string, degrau: 1 | 2 | 3, nome: string, texto: string, opcoes?: [Opcao, Opcao]): NoArvore => ({ id: `${quem}.${galho}.${degrau}`, galho, degrau, nome, texto, opcoes });
+const n = (quem: Quem, galho: string, nivel: Nivel, nome: string, texto: string): NoArvore => ({ id: `${quem}.${galho}.${nivel}`, galho, nivel, nome, texto });
 
 export const ARVORES: Record<Quem, { galhos: Galho[]; nos: NoArvore[] }> = {
   cassius: {
@@ -56,27 +51,21 @@ export const ARVORES: Record<Quem, { galhos: Galho[]; nos: NoArvore[] }> = {
       { id: 'escudo', nome: 'ESCUDO', icone: 'escudo', cor: '#e0782c' },
       { id: 'livros', nome: 'ESTRATÉGIA', icone: 'livro', cor: '#c8962a' },
       { id: 'gladio', nome: 'GLÁDIO', icone: 'gladio', cor: '#d0383c' },
+      { id: 'final', nome: 'MURALHA', icone: 'coroa', cor: '#f2c14e' },
     ],
     nos: [
-      n('cassius', 'escudo', 1, 'ESCUDO FIRME', 'A defesa perfeita fica mais fácil de acertar (a janela fica 50% maior).'),
-      n('cassius', 'escudo', 2, 'ESCUDO VIVO', 'Escolha o jeito do escudo:', [
-        { id: 'a', nome: 'MURALHA VIVA', texto: 'Quem bate no escudo é empurrado e fica tonto.' },
-        { id: 'b', nome: 'BRONZE POLIDO', texto: 'O escudo segura todo o fogo e devolve os tiros de fogo.' },
-      ]),
-      n('cassius', 'escudo', 3, 'EMPURRÃO', 'A pancada de escudo empurra o dobro e deixa tonto por mais tempo.'),
-      n('cassius', 'livros', 1, 'CITAÇÃO DUPLA', 'Guarda até 4 citações (em vez de 3), e a defesa perfeita enche mais o Ânimo.'),
-      n('cassius', 'livros', 2, 'A CITAÇÃO CERTA', 'Escolha o que a citação faz:', [
-        { id: 'a', nome: 'CITAÇÃO CERTEIRA', texto: 'Cada citação bate mais forte.' },
-        { id: 'b', nome: 'CITAÇÃO QUE CURA', texto: 'Cada citação usada cura um pouco o gladiador.' },
-      ]),
-      n('cassius', 'livros', 3, 'OLHO DE ESTRATEGISTA', 'Bater em inimigo tonto ou cansado tira 30% a mais.'),
-      n('cassius', 'gladio', 1, 'CORTE FINAL', 'O terceiro golpe da sequência bate 50% mais e empurra mais.'),
-      n('cassius', 'gladio', 2, 'GOLPE FORTE', 'Escolha o golpe forte:', [
-        { id: 'a', nome: 'RÁPIDO', texto: 'Precisa segurar menos tempo para sair o golpe forte.' },
-        { id: 'b', nome: 'PESADO', texto: 'O golpe forte bate 40% mais.' },
-      ]),
-      n('cassius', 'gladio', 3, 'INVESTIDA QUE DERRUBA', 'O golpe correndo passa pela guarda e deixa o inimigo tonto.'),
-      { id: 'cassius.final', galho: 'final', degrau: 4, nome: 'MURALHA DE LIVROS II', texto: 'O especial dura mais e a muralha bate muito mais forte.' },
+      n('cassius', 'escudo', 1, 'ESCUDO FIRME', 'O tempo certo de defender dura 50% mais, e o escudo pisca laranja na hora certa.'),
+      n('cassius', 'escudo', 2, 'ESCUDO QUE DEVOLVE', 'A defesa perfeita devolve pedra, fogo e páginas em quem jogou.'),
+      n('cassius', 'escudo', 3, 'CONTRA-GOLPE', 'Logo depois da defesa perfeita, o GOLPE vira uma pancada de escudo que deixa tonto.'),
+      n('cassius', 'livros', 1, 'ANOTAR', 'Quando um inimigo aprende um golpe seu, o desenho do golpe aparece riscado em cima dele. E ele esquece mais rápido se você variar.'),
+      n('cassius', 'livros', 2, 'PÁGINA VOADORA', 'Com páginas guardadas e o inimigo longe, o GOLPE atira uma página que persegue ele.'),
+      n('cassius', 'livros', 3, 'PONTO FRACO', 'O inimigo tonto mostra um ponto brilhando. Acertar ali tira o dobro e solta engrenagem a mais.'),
+      n('cassius', 'gladio', 1, 'SEQUÊNCIA COMPLETA', 'A sequência ganha um 4º golpe: um giro que pega dos dois lados.'),
+      n('cassius', 'gladio', 2, 'GOLPE CARREGADO', 'Segurar o GOLPE carrega a espada (3 brilhos). Com os 3, quebra qualquer escudo.'),
+      n('cassius', 'gladio', 3, 'INVESTIDA', 'Correndo e atacando, o Cassius atravessa quem estiver na frente e derruba.'),
+      n('cassius', 'final', 1, 'MURALHA QUE ANDA', 'A muralha anda junto com você (sem isso, ela fica onde nasceu).'),
+      n('cassius', 'final', 2, 'MURALHA QUE DESABA', 'No fim, os livros caem para a frente, em cima dos inimigos.'),
+      n('cassius', 'final', 3, 'BIBLIOTECA INTEIRA', 'A muralha vira um círculo inteiro, e cada golpe que bate nela devolve Ânimo.'),
     ],
   },
   octavius: {
@@ -84,27 +73,21 @@ export const ARVORES: Record<Quem, { galhos: Galho[]; nos: NoArvore[] }> = {
       { id: 'rede', nome: 'REDE', icone: 'rede', cor: '#4ad46a' },
       { id: 'planos', nome: 'PLANOS', icone: 'mapa', cor: '#7ad0ff' },
       { id: 'tridente', nome: 'TRIDENTE', icone: 'tridente', cor: '#2aa08a' },
+      { id: 'final', nome: 'PLANO B', icone: 'coroa', cor: '#f2c14e' },
     ],
     nos: [
-      n('octavius', 'rede', 1, 'REDE LONGA', 'A rede vai mais longe e volta mais rápido.'),
-      n('octavius', 'rede', 2, 'A REDE', 'Escolha a rede:', [
-        { id: 'a', nome: 'REDE DUPLA', texto: 'A rede atravessa o primeiro e prende até dois inimigos.' },
-        { id: 'b', nome: 'REDE DE CHUMBO', texto: 'Quem fica preso fica bem mais tempo.' },
-      ]),
-      n('octavius', 'rede', 3, 'REDE QUE PUXA', 'A rede pega as coisas do cenário (barril, gancho, estante) e leva até o inimigo mais perto.'),
-      n('octavius', 'planos', 1, 'ENGENHEIRO', 'As coisas do cenário voltam a ficar prontas duas vezes mais rápido.'),
-      n('octavius', 'planos', 2, 'O PLANO', 'Escolha o plano:', [
-        { id: 'a', nome: 'PLANO GUIADO', texto: 'Quando você usa uma coisa do cenário, ela explode (ou cai) em cima do inimigo mais perto.' },
-        { id: 'b', nome: 'PLANO SEGURO', texto: 'As explosões e quedas do cenário não machucam você.' },
-      ]),
-      n('octavius', 'planos', 3, 'MESTRE DOS PLANOS', 'As coisas do cenário tiram o dobro.'),
-      n('octavius', 'tridente', 1, 'TRIDENTE LONGO', 'Os golpes da sequência alcançam mais longe.'),
-      n('octavius', 'tridente', 2, 'O ARPÃO', 'Escolha o arpão:', [
-        { id: 'a', nome: 'TRÊS PONTAS', texto: 'O golpe correndo pega dos dois lados.' },
-        { id: 'b', nome: 'ARPÃO FISGADO', texto: 'Quem o arpão puxa fica tonto mais tempo.' },
-      ]),
-      n('octavius', 'tridente', 3, 'PRESO É ALVO', 'Inimigo preso na rede leva 50% a mais.'),
-      { id: 'octavius.final', galho: 'final', degrau: 4, nome: 'PLANO B GIGANTE', texto: 'O especial derruba três barris, um em cada inimigo (ou todos no mesmo).' },
+      n('octavius', 'rede', 1, 'REDE DE MIRA', 'A rede vai mais longe e mostra a linha pontilhada de onde vai cair.'),
+      n('octavius', 'rede', 2, 'REDE QUE PUXA', 'Com alguém preso, apertar a REDE de novo puxa ele até você (e quem estiver no caminho leva junto).'),
+      n('octavius', 'rede', 3, 'REDE DUPLA', 'A rede atravessa o primeiro e prende dois.'),
+      n('octavius', 'planos', 1, 'ENGENHEIRO', 'As coisas do cenário voltam duas vezes mais rápido e brilham quando estão prontas.'),
+      n('octavius', 'planos', 2, 'ARMADILHA', 'Rolar deixa um laço de corda no chão. Quem pisa fica preso.'),
+      n('octavius', 'planos', 3, 'REAÇÃO EM CADEIA', 'A coisa do cenário que acerta um inimigo quica para o próximo.'),
+      n('octavius', 'tridente', 1, 'CONTRA-ATAQUE À VISTA', 'Rolar na hora certa solta um brilho verde, e o contra-ataque derruba.'),
+      n('octavius', 'tridente', 2, 'ARPÃO DE VOLTA', 'O arpão também puxa o Octavius até um poste ou um inimigo grande (como um gancho).'),
+      n('octavius', 'tridente', 3, 'PRESO É ALVO', 'O inimigo preso na rede leva um golpe finalizador do tridente.'),
+      n('octavius', 'final', 1, 'PLANO ESCOLHIDO', 'Você mira onde o barril cai.'),
+      n('octavius', 'final', 2, 'CHUVA DE BARRIS', 'Caem três barris, um em cada inimigo.'),
+      n('octavius', 'final', 3, 'A ÂNCORA DO PORTO', 'Cai a âncora, sobe uma onda que derruba todos e o chão fica molhado (eles escorregam).'),
     ],
   },
   helios: {
@@ -112,46 +95,84 @@ export const ARVORES: Record<Quem, { galhos: Galho[]; nos: NoArvore[] }> = {
       { id: 'luz', nome: 'LUZ', icone: 'sol', cor: '#f2c14e' },
       { id: 'lanca', nome: 'LANÇA', icone: 'lanca', cor: '#7ad0ff' },
       { id: 'sombra', nome: 'SOMBRA', icone: 'eclipse', cor: '#6a4aa0' },
+      { id: 'final', nome: 'ECLIPSE', icone: 'coroa', cor: '#f2c14e' },
     ],
     nos: [
-      n('helios', 'luz', 1, 'BRILHO', 'Refletir um golpe com o espelho enche mais o Ânimo.'),
-      n('helios', 'luz', 2, 'O ESPELHO', 'Escolha o espelho:', [
-        { id: 'a', nome: 'LAMPEJO', texto: 'A defesa perfeita deixa o atacante cego (ele erra o próximo ataque).' },
-        { id: 'b', nome: 'ESPELHO LARGO', texto: 'O espelho segura mais do soco (passa só um quarto).' },
-      ]),
-      n('helios', 'luz', 3, 'ACENDER', 'As coisas de luz do cenário (tocha, lanterna, espelho) voltam mais rápido e o clarão pega mais longe.'),
-      n('helios', 'lanca', 1, 'LANÇA LONGA', 'Os golpes da sequência alcançam mais longe.'),
-      n('helios', 'lanca', 2, 'A LANÇA', 'Escolha a lança:', [
-        { id: 'a', nome: 'LANÇA DO CÉU', texto: 'O golpe no ar bate 60% mais.' },
-        { id: 'b', nome: 'RAIO FORTE', texto: 'O raio de luz (golpe forte) bate 50% mais.' },
-      ]),
-      n('helios', 'lanca', 3, 'PERFURAR', 'Os golpes da lança passam por qualquer escudo e armadura.'),
-      n('helios', 'sombra', 1, 'PASSO LEVE', 'A esquiva gasta metade do fôlego.'),
-      n('helios', 'sombra', 2, 'A SOMBRA', 'Escolha a sombra:', [
-        { id: 'a', nome: 'SOMBRA FALSA', texto: 'Depois da esquiva, quem está perto ataca a sombra e erra.' },
-        { id: 'b', nome: 'SOMBRA LONGA', texto: 'A esquiva vai 50% mais longe.' },
-      ]),
-      n('helios', 'sombra', 3, 'GOLPE DA SOMBRA', 'O golpe logo depois da esquiva tira o dobro.'),
-      { id: 'helios.final', galho: 'final', degrau: 4, nome: 'ECLIPSE TOTAL', texto: 'O especial cega os inimigos por mais ataques e bate mais forte.' },
+      n('helios', 'luz', 1, 'LAMPEJO', 'A defesa perfeita com o espelho solta um clarão que cega quem está na frente.'),
+      n('helios', 'luz', 2, 'FEIXE', 'A luz guardada sai como um raio reto que atravessa todos da fila.'),
+      n('helios', 'luz', 3, 'ACENDER', 'Acende tochas e lanternas do cenário de longe. Inimigo perto da luz fica lento.'),
+      n('helios', 'lanca', 1, 'ALCANCE', 'A lança alcança mais longe, também no ar.'),
+      n('helios', 'lanca', 2, 'LANÇA DO CÉU', 'O golpe no ar para baixo quica no inimigo (dá para ir quicando de um em um).'),
+      n('helios', 'lanca', 3, 'PERFURAR', 'A lança passa por escudo e armadura.'),
+      n('helios', 'sombra', 1, 'PASSO LEVE', 'A esquiva gasta metade do fôlego e deixa um rastro.'),
+      n('helios', 'sombra', 2, 'SOMBRA FALSA', 'A esquiva deixa uma sombra parada, e os inimigos batem nela.'),
+      n('helios', 'sombra', 3, 'GOLPE DA SOMBRA', 'Depois da esquiva, o GOLPE aparece atrás do inimigo e bate nas costas.'),
+      n('helios', 'final', 1, 'ECLIPSE LONGO', 'Os inimigos ficam cegos por mais tempo.'),
+      n('helios', 'final', 2, 'ECLIPSE ESCONDIDO', 'Durante o eclipse, o Helios some, e os golpes dele saem mais fortes.'),
+      n('helios', 'final', 3, 'ECLIPSE TOTAL', 'No fim, a luz volta num clarão que derruba todos.'),
     ],
   },
 };
 
-/** Os nós da árvore de um gladiador, por id. */
+/** O TREINO de cada nível (plano, seção 3): o que fazer e onde. Passou: cobra as peças e o nível acende. */
+export const TREINO_DO_NIVEL: Record<string, { nome: string; meta: string; onde: string }> = {
+  'cassius.escudo.1': { nome: 'Chuva de pedras', meta: 'O Brutus joga pedras do muro: fazer 6 defesas perfeitas.', onde: 'Muro de pedras' },
+  'cassius.escudo.2': { nome: 'Arqueiros de palha', meta: 'Devolver 5 tiros nos bonecos arqueiros.', onde: 'Campo de alvos' },
+  'cassius.escudo.3': { nome: 'O Brutus ataca', meta: 'Responder 5 ataques dele com contra-golpe.', onde: 'Areia de duelo' },
+  'cassius.livros.1': { nome: 'O boneco que aprende', meta: 'Vencer o boneco usando 4 golpes diferentes.', onde: 'Areia de duelo' },
+  'cassius.livros.2': { nome: 'Alvos longe', meta: 'Derrubar 4 alvos do outro lado da vala com páginas.', onde: 'Campo de alvos' },
+  'cassius.livros.3': { nome: 'O boneco blindado', meta: 'Deixar tonto e acertar o ponto fraco 5 vezes.', onde: 'Areia de duelo' },
+  'cassius.gladio.1': { nome: 'Cercado', meta: 'Bonecos dos dois lados: acertar o giro do fim da sequência 4 vezes.', onde: 'Pátio' },
+  'cassius.gladio.2': { nome: 'Escudos de madeira', meta: 'Quebrar o escudo de 3 bonecos com o golpe carregado.', onde: 'Muro de pedras' },
+  'cassius.gladio.3': { nome: 'A fila', meta: 'Derrubar 5 bonecos numa investida só.', onde: 'Corredor das lâminas' },
+  'cassius.final.1': { nome: 'Debaixo da chuva', meta: 'Atravessar o pátio protegido pela muralha que anda.', onde: 'Pátio' },
+  'cassius.final.2': { nome: 'O desabamento', meta: 'Derrubar 4 bonecos com os livros caindo.', onde: 'Areia de duelo' },
+  'cassius.final.3': { nome: 'A prova do Brutus', meta: 'Luta contra o próprio Brutus.', onde: 'Areia de duelo' },
+  'octavius.rede.1': { nome: 'As galinhas fugiram', meta: 'Prender 5 galinhas soltas no pátio, de longe.', onde: 'Pátio' },
+  'octavius.rede.2': { nome: 'Para dentro do círculo', meta: 'Puxar 4 bonecos para dentro do círculo.', onde: 'Areia de duelo' },
+  'octavius.rede.3': { nome: 'Dois de uma vez', meta: 'Prender dois bonecos com uma rede só, 3 vezes.', onde: 'Piscina' },
+  'octavius.planos.1': { nome: 'Corrida das alavancas', meta: 'Usar 6 coisas do cenário antes da ampulheta acabar.', onde: 'Muro de pedras' },
+  'octavius.planos.2': { nome: 'O laço', meta: 'Pegar 3 bonecos que correm na armadilha.', onde: 'Pátio' },
+  'octavius.planos.3': { nome: 'Um barril, quatro bonecos', meta: 'Derrubar 4 com a reação em cadeia.', onde: 'Campo de alvos' },
+  'octavius.tridente.1': { nome: 'Por baixo do golpe', meta: 'Rolar por baixo de 5 golpes do Brutus e contra-atacar.', onde: 'Areia de duelo' },
+  'octavius.tridente.2': { nome: 'Atravessar a piscina', meta: 'Ir de poste em poste puxado pelo arpão.', onde: 'Piscina' },
+  'octavius.tridente.3': { nome: 'Rede e tridente', meta: 'Prender e finalizar 5 vezes.', onde: 'Piscina' },
+  'octavius.final.1': { nome: 'No alvo', meta: 'Acertar o barril nos 3 bonecos que andam.', onde: 'Campo de alvos' },
+  'octavius.final.2': { nome: 'A chuva', meta: 'Derrubar 6 bonecos espalhados com uma chuva de barris só.', onde: 'Areia de duelo' },
+  'octavius.final.3': { nome: 'A prova do Brutus', meta: 'Luta contra o Brutus e dois aprendizes.', onde: 'Areia de duelo' },
+  'helios.luz.1': { nome: 'Cegar e passar', meta: 'Cegar 3 guardas de treino e passar por eles.', onde: 'Salão escuro' },
+  'helios.luz.2': { nome: 'A fila de bonecos', meta: 'Derrubar 5 bonecos em fila com um feixe só.', onde: 'Campo de alvos' },
+  'helios.luz.3': { nome: 'As tochas', meta: 'Acender todas as tochas do salão antes da vela acabar.', onde: 'Salão escuro' },
+  'helios.lanca.1': { nome: 'Atrás da corda', meta: 'Acertar os alvos sem pisar na corda.', onde: 'Campo de alvos' },
+  'helios.lanca.2': { nome: 'Os espetos', meta: 'Atravessar o chão de espetos quicando nos bonecos.', onde: 'Corredor das lâminas' },
+  'helios.lanca.3': { nome: 'Armadura de bronze', meta: 'Vencer os bonecos blindados.', onde: 'Areia de duelo' },
+  'helios.sombra.1': { nome: 'O corredor', meta: 'Atravessar os pêndulos desviando, sem cansar.', onde: 'Corredor das lâminas' },
+  'helios.sombra.2': { nome: 'Engana o Brutus', meta: 'Fazer o Brutus bater na sua sombra 3 vezes.', onde: 'Areia de duelo' },
+  'helios.sombra.3': { nome: 'Pelas costas', meta: 'Esquivar e bater nas costas 5 vezes.', onde: 'Areia de duelo' },
+  'helios.final.1': { nome: 'No escuro', meta: 'Vencer 4 guardas enquanto estão cegos.', onde: 'Salão escuro' },
+  'helios.final.2': { nome: 'Invisível', meta: 'Atravessar a sala sem ser tocado durante o eclipse.', onde: 'Salão escuro' },
+  'helios.final.3': { nome: 'A prova do Brutus', meta: 'Luta contra o Brutus no salão escuro.', onde: 'Salão escuro' },
+};
+
+/** Os nós da árvore, por id. */
 export const noDe = (id: string): NoArvore | undefined => (Object.values(ARVORES).flatMap((a) => a.nos) as NoArvore[]).find((x) => x.id === id);
 const quemDe = (id: string) => id.split('.')[0] as Quem;
 
 export interface ArvoreSave {
-  /** Os degraus comprados (ids). */
+  /** Os níveis comprados (ids). */
   nos: string[];
-  /** A escolha de cada 2º degrau. */
-  escolhas: Record<string, 'a' | 'b'>;
+  /** Só nos saves antigos (a árvore com escolha A/B): fica guardado, mas não vale mais. */
+  escolhas?: Record<string, 'a' | 'b'>;
 }
-const arvoreDo = (s: SaveHistoria): ArvoreSave => s.arvore ?? { nos: [], escolhas: {} };
+/** Os níveis comprados, com o id antigo do golpe final ("cassius.final") lido como o nível 1. */
+export function nosDo(s: SaveHistoria): string[] {
+  const nos = (s.arvore?.nos ?? []).map((id) => (/^[a-z]+\.final$/.test(id) ? `${id}.1` : id)).filter((id) => !!noDe(id));
+  return [...new Set(nos)];
+}
 
-/** O nível de um gladiador: quantos degraus ele já tem. */
+/** O nível de um gladiador: quantos níveis ele já tem. */
 export function nivelDe(s: SaveHistoria, quem: Quem): number {
-  return arvoreDo(s).nos.filter((id) => quemDe(id) === quem).length;
+  return nosDo(s).filter((id) => quemDe(id) === quem).length;
 }
 
 /** Peças raras ainda sem usar. */
@@ -159,53 +180,90 @@ export function rarasLivres(s: SaveHistoria): number {
   return (s.raras ?? []).length - (s.rarasGastas ?? 0);
 }
 
-/** Dá para comprar este degrau agora? Devolve o motivo quando não dá. */
+/** Os chefões de cada gladiador: os que ele enfrentou à frente da história (a peça deles vale para o nível 3 do golpe final). */
+let chefoesDe: Record<Quem, string[]> | null = null;
+export function chefoesDoGladiador(quem: Quem): string[] {
+  if (!chefoesDe) {
+    const m: Record<Quem, string[]> = { cassius: [], octavius: [], helios: [] };
+    for (const a of parte1())
+      for (const c of a.cenas) {
+        if (c.tipo !== 'luta' || c.treino || !CHEFES[c.inimigo]) continue;
+        const q = heroiDaCena(c) as Quem;
+        if (m[q] && !m[q].includes(c.inimigo)) m[q].push(c.inimigo);
+      }
+    chefoesDe = m;
+  }
+  return chefoesDe[quem];
+}
+
+/**
+ * LIBERAR AOS POUCOS: o que já abriu neste ponto da história.
+ * - o nível 1 abre no Ludus (Ato 3);
+ * - o golpe final abre depois do primeiro chefão vencido junto (do Ato 3 em diante);
+ * - o nível 3 abre depois do meio do Ato 4.
+ * Save de teste e saves dos caminhos antigos (que não são a história única) têm tudo aberto a partir do capítulo 3.
+ */
+export function liberado(s: SaveHistoria): { nivel1: boolean; final: boolean; nivel3: boolean } {
+  if (s.teste) return { nivel1: true, final: true, nivel3: true };
+  const nivel1 = s.capitulo >= 3;
+  if (!s.unica) return { nivel1, final: nivel1, nivel3: nivel1 };
+  const atos = parte1();
+  let final = s.capitulo > 4;
+  if (!final && s.capitulo >= 3) {
+    for (let a = 3; a <= s.capitulo && !final; a++) {
+      const cenas = atos[a - 1]?.cenas ?? [];
+      const ate = a < s.capitulo ? cenas.length : s.cena;
+      final = cenas.slice(0, ate).some((c) => c.tipo === 'luta' && !c.treino && !!CHEFES[c.inimigo]);
+    }
+  }
+  const metade = Math.floor((atos[3]?.cenas.length ?? 0) / 2);
+  const nivel3 = s.capitulo > 4 || (s.capitulo === 4 && s.cena >= metade);
+  return { nivel1, final, nivel3 };
+}
+
+/** Dá para evoluir este nível agora? Devolve o motivo quando não dá. */
 export function podeComprar(s: SaveHistoria, id: string): { pode: boolean; motivo?: string } {
   const no = noDe(id);
-  if (!no) return { pode: false, motivo: 'Esse degrau não existe.' };
-  const a = arvoreDo(s);
-  if (a.nos.includes(id)) return { pode: false, motivo: 'Você já tem esse degrau.' };
+  if (!no) return { pode: false, motivo: 'Esse nível não existe.' };
+  const nos = nosDo(s);
+  if (nos.includes(id)) return { pode: false, motivo: 'Você já tem esse nível.' };
   const quem = quemDe(id);
-  if (no.degrau === 4) {
-    if (nivelDe(s, quem) < PARA_O_FINAL) return { pode: false, motivo: `O golpe final abre com ${PARA_O_FINAL} degraus.` };
-  } else if (no.degrau > 1 && !a.nos.includes(`${quem}.${no.galho}.${no.degrau - 1}`)) return { pode: false, motivo: 'Primeiro o degrau de baixo.' };
-  const preco = PRECO[no.degrau];
-  if ((s.pecas ?? 0) < preco.pecas) return { pode: false, motivo: `Faltam ${preco.pecas - (s.pecas ?? 0)} peças.` };
-  if (rarasLivres(s) < preco.raras) return { pode: false, motivo: `Falta ${preco.raras - rarasLivres(s)} peça rara (vencer chefões).` };
+  const lib = liberado(s);
+  if (!lib.nivel1) return { pode: false, motivo: 'A forja abre quando vocês chegarem ao Ludus.' };
+  if (no.galho === 'final' && !lib.final) return { pode: false, motivo: 'O golpe final abre depois do primeiro chefão que vocês vencerem juntos.' };
+  if (no.nivel === 3 && !lib.nivel3) return { pode: false, motivo: 'O nível 3 abre mais para a frente na história (no meio da Marca do Olho).' };
+  if (no.nivel > 1 && !nos.includes(`${quem}.${no.galho}.${no.nivel - 1}`)) return { pode: false, motivo: 'Primeiro o nível de baixo.' };
+  const preco = PRECO[no.nivel];
+  if ((s.pecas ?? 0) < preco.pecas) return { pode: false, motivo: `Faltam ${preco.pecas - (s.pecas ?? 0)} engrenagens.` };
+  if (rarasLivres(s) < preco.raras) return { pode: false, motivo: `Falta${preco.raras - rarasLivres(s) > 1 ? 'm' : ''} ${preco.raras - rarasLivres(s)} peça${preco.raras - rarasLivres(s) > 1 ? 's' : ''} rara${preco.raras - rarasLivres(s) > 1 ? 's' : ''} (vencer chefões).` };
+  if (no.galho === 'final' && no.nivel === 3 && !(s.raras ?? []).some((r) => chefoesDoGladiador(quem).includes(r.replace(/\+$/, ''))))
+    return { pode: false, motivo: `Uma das peças raras tem de ser de um chefão que o ${quem === 'cassius' ? 'Cassius' : quem === 'octavius' ? 'Octavius' : 'Helios'} enfrentou.` };
   return { pode: true };
 }
 
-/** Compra o degrau (no 2º degrau, com a escolha). */
-export function comprarNo(s: SaveHistoria, id: string, escolha?: 'a' | 'b'): SaveHistoria {
+/** Evolui o nível (gasta as engrenagens e as raras). */
+export function comprarNo(s: SaveHistoria, id: string): SaveHistoria {
   if (!podeComprar(s, id).pode) return s;
   const no = noDe(id)!;
-  const preco = PRECO[no.degrau];
-  const a = arvoreDo(s);
+  const preco = PRECO[no.nivel];
   return {
     ...s,
     pecas: (s.pecas ?? 0) - preco.pecas,
     rarasGastas: (s.rarasGastas ?? 0) + preco.raras,
-    arvore: { nos: [...a.nos, id], escolhas: no.opcoes ? { ...a.escolhas, [id]: escolha ?? 'a' } : a.escolhas },
+    arvore: { ...(s.arvore ?? { nos: [] }), nos: [...nosDo(s), id] },
   };
 }
 
-/** Troca a escolha de um 2º degrau já comprado (de graça). */
-export function trocarEscolha(s: SaveHistoria, id: string, escolha: 'a' | 'b'): SaveHistoria {
-  const a = arvoreDo(s);
-  if (!a.nos.includes(id) || !noDe(id)?.opcoes) return s;
-  return { ...s, arvore: { ...a, escolhas: { ...a.escolhas, [id]: escolha } } };
-}
-
 /**
- * Os PODERES de cada gladiador para a luta: os ids dos degraus, e no 2º degrau o id com a escolha
- * ("cassius.escudo.2a"). O motor da luta pergunta "tem este poder?".
+ * Os PODERES de cada gladiador para a luta: os ids dos níveis ("cassius.escudo.2") e os emblemas equipados.
+ * O motor da luta pergunta "tem este poder?".
  */
 export function poderesDe(s: SaveHistoria): Record<Quem, { nivel: number; poderes: string[] }> {
-  const a = arvoreDo(s);
+  const nos = nosDo(s);
   const de = (quem: Quem) => ({
     nivel: nivelDe(s, quem),
     poderes: [
-      ...a.nos.filter((id) => quemDe(id) === quem).map((id) => (noDe(id)?.opcoes ? `${id}${a.escolhas[id] ?? 'a'}` : id)),
+      ...nos.filter((id) => quemDe(id) === quem),
       // os emblemas equipados viram poderes também ("emblema.fornalha")
       ...(s.emblemas?.[quem] ?? []).filter((r) => (s.raras ?? []).includes(r)).map((r) => `emblema.${r}`),
     ],

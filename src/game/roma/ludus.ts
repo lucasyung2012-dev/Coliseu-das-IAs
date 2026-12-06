@@ -173,7 +173,8 @@ const PESSOAS: PessoaRoma[] = [
     ],
   },
   {
-    id: 'taurino', nome: 'Mestre Taurino, o ferreiro do Ludus', quem: 'povo', andar: 'rua', pausa: 3400, velocidade: 0.6,
+    // o ferreiro fica na forja o dia todo (tocar nele abre a árvore de bronze)
+    id: 'taurino', nome: 'Mestre Taurino, o ferreiro do Ludus', quem: 'povo', andar: 'rua', pausa: 3400, velocidade: 0.6, turno: ['manha', 'tarde', 'noite'],
     rota: [[296, 147], [301, 148]],
     falas: [
       { quem: 'povo', texto: 'Escudo, gládio, tridente, rede com peso. Eu conserto tudo. Só não conserto coração partido: isso é com a Gala.' },

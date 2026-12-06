@@ -552,7 +552,7 @@ function vitoriasDoUltimoSave(): VitoriasLudus | null {
   }
 }
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver }: {
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja }: {
   onSair?: () => void;
   heroi?: Heroi;
   herois?: Heroi[];
@@ -566,6 +566,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   ludus?: VitoriasLudus;
   /** Tocou no mosaico de um chefão vencido e escolheu reviver a luta. */
   onReviver?: (chefe: string) => void;
+  /** Tocou no ferreiro do Ludus: abre a árvore de bronze de quem está andando. */
+  onForja?: (quem: Heroi) => void;
 } = {}) {
   // sem save da história (o protótipo): lê o último save da história única, só para mostrar (não grava nada)
   const [vitorias] = useState<VitoriasLudus | null>(() => ludus ?? vitoriasDoUltimoSave());
@@ -821,7 +823,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo) return;
     desbloquear();
-    if (alvo.tipo === 'pessoa') {
+    if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {
+      // o ferreiro do Ludus abre a ÁRVORE DE BRONZE na parede da forja
+      tocar('martelo');
+      onForja(heroiDe(estado.current));
+    } else if (alvo.tipo === 'pessoa') {
       tocar('pagina');
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
       // o nome e o desenho de quem fala são os da própria pessoa (só nas falas dela)

@@ -96,7 +96,7 @@ export interface Heroi {
   animo: number;
   /** Páginas (Cassius) ou luz (Helios): a defesa perfeita guarda; o próximo golpe sai mais forte. */
   cargas: number;
-  golpe: null | { momento: Momento; t: number; acertou: string[]; caiu: boolean };
+  golpe: null | { momento: Momento; t: number; acertou: string[]; caiu: boolean; carga?: number };
   comboAte: number;
   comboIndice: number;
   segurandoDesde: number | null;
@@ -113,6 +113,20 @@ export interface Heroi {
   muralhaAte: number;
   pousouEm: number;
   trocaPronta: number;
+  /** A ÁRVORE DE BRONZE (06/12/2026): quando foi a última defesa perfeita (Contra-Golpe do Cassius). */
+  perfeitaEm?: number;
+  /** Onde a muralha nasceu (sem a Muralha que Anda, ela fica ali) e se ela desaba no fim. */
+  muralhaX?: number;
+  muralhaDesaba?: boolean;
+  /** O eclipse do Helios: até quando dura (o Eclipse Total clareia no fim) e se ele está escondido. */
+  eclipseAte?: number;
+  eclipseFlash?: boolean;
+  escondidoAte?: number;
+  /** O PLANO ESCOLHIDO do Octavius: a mira do barril andando, até quando. */
+  miraAte?: number;
+  miraX?: number;
+  /** A ARMADILHA do Octavius: quando dá para deixar outro laço. */
+  lacoPronto?: number;
 }
 
 /**
@@ -267,6 +281,10 @@ export interface Inimigo {
   plateia?: number;
   vistoEv?: number;
   filhotes?: boolean;
+  /** PONTO FRACO (Cassius): este tonto já deu a engrenagem a mais (o fim do tonto em que deu). */
+  pontoEm?: number;
+  /** GOLPE CARREGADO (Cassius): o escudo dele quebrou. */
+  semEscudo?: boolean;
 }
 
 export interface Projetil {
@@ -286,6 +304,8 @@ export interface Projetil {
   fogo?: boolean;
   /** A rede: quem leva fica lento. */
   prende?: boolean;
+  /** A PÁGINA VOADORA do Cassius: o inimigo que ela persegue. */
+  persegue?: string;
   acertou: string[];
 }
 
@@ -367,7 +387,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou';
   x: number;
   y: number;
   valor?: number;
@@ -412,6 +432,12 @@ export interface EstadoAcao {
   /** O CHÃO EM BRASA (o fogo do Leão na fase 3): queima quem pisa, de `desde` até `ate`. */
   chamas?: { x: number; desde: number; ate: number }[];
   pegas?: number;
+  /** A ÁRVORE DE BRONZE (06/12/2026): os laços no chão (Armadilha), o chão molhado (Âncora do Porto), as luzes
+   *  acesas (Acender: quem está perto fica lento) e a sombra parada (Sombra Falsa). */
+  lacos?: { x: number; ate: number }[];
+  molhadoAte?: number;
+  luzes?: { x: number; ate: number }[];
+  sombraFalsa?: { x: number; ate: number };
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -590,7 +616,7 @@ function lembrar(s: EstadoAcao, r: string) {
   if (m.ultimos.length === 3 && m.ultimos.every((x) => x === r) && !m.aprendidos.includes(r)) {
     m.aprendidos = [...m.aprendidos, r];
     evento(s, 'aprendeu', s.heroi.x, 2.6, undefined, r);
-  } else if (m.ultimos.length === 3 && new Set(m.ultimos).size === 3 && m.aprendidos.length) {
+  } else if (m.aprendidos.length && ((m.ultimos.length === 3 && new Set(m.ultimos).size === 3) || (tem(s, 'cassius.livros.1') && m.ultimos.length >= 2 && new Set(m.ultimos.slice(-2)).size === 2 && !m.aprendidos.includes(r)))) {
     m.aprendidos = [];
     evento(s, 'esqueceu', s.heroi.x, 2.6);
   }
@@ -603,21 +629,38 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   if (i.escondido) return;
   let dano = g.dano;
   if (usaCarga && h.cargas > 0) {
-    dano *= 1 + (tem(s, 'cassius.livros.2a') ? 0.8 : 0.6) * h.cargas;
-    // CITAÇÃO QUE CURA: cada citação usada cura um pouco
-    if (tem(s, 'cassius.livros.2b')) {
-      const cura = 6 * h.cargas;
-      h.vida = Math.min(h.vidaMax, h.vida + cura);
-      evento(s, 'cura', h.x, 2.4, cura);
-    }
+    dano *= 1 + 0.6 * h.cargas;
     evento(s, 'carga', i.x, 2.2, h.cargas);
     h.cargas = 0;
   }
-  // os poderes da árvore que mudam o golpe
+  // A ÁRVORE DE BRONZE (06/12/2026): os níveis que mudam o golpe
   dano *= 1 + 0.04 * nivelAgora(s);
-  if (tem(s, 'cassius.livros.3') && i.estado === 'atordoado') dano *= 1.3;
-  if (tem(s, 'octavius.tridente.3') && s.t < i.presoAte) dano *= 1.5;
-  if (tem(s, 'cassius.escudo.3') && resposta === 'forte') g = { ...g, empurra: g.empurra * 2, atordoa: g.atordoa + 0.4 };
+  // PONTO FRACO (Cassius 3): o tonto mostra o ponto brilhando; ali tira o dobro (e uma engrenagem a mais por tonto)
+  if (tem(s, 'cassius.livros.3') && i.estado === 'atordoado' && i.tipo !== 'boneco') {
+    dano *= 2;
+    evento(s, 'ponto', i.x, 2.8, undefined, 'PONTO FRACO!');
+    if (i.pontoEm !== i.estadoAte) {
+      i.pontoEm = i.estadoAte;
+      s.pecas = s.pecas ?? [];
+      s.seq += 1;
+      s.pecas.push({ id: s.seq, x: i.x, y: 1.6, vx: -h.dir * 2, vy: 6 });
+    }
+  }
+  // PRESO É ALVO (Octavius 3): preso na rede leva mais; a estocada final do tridente FINALIZA (e solta da rede)
+  if (tem(s, 'octavius.tridente.3') && s.t < i.presoAte) {
+    if (h.golpe?.momento === 'seq3' || resposta === 'devolver') {
+      dano *= 2.5;
+      i.presoAte = 0;
+      evento(s, 'contra', i.x, 2.8, undefined, 'FINALIZOU!');
+    } else dano *= 1.5;
+  }
+  // ECLIPSE ESCONDIDO (Helios final 2): escondido no escuro, os golpes saem mais fortes
+  if (s.t < (h.escondidoAte ?? 0)) dano *= 1.5;
+  // GOLPE CARREGADO (Cassius 2): com os 3 brilhos, quebra o escudo
+  if (g.quebraEscudo && (i.tipo === 'pretoriano' || i.gen?.escudo) && !i.semEscudo) {
+    i.semEscudo = true;
+    evento(s, 'quebrou', i.x, 2.8, undefined, 'ESCUDO QUEBRADO!');
+  }
   // OS EMBLEMAS (29/11/2026): as peças raras equipadas
   if (resposta === 'forte' && tem(s, 'emblema.fornalha')) dano *= 1.2;
   if (resposta === 'correndo' && tem(s, 'emblema.leao-mecanico')) dano *= 1.25;
@@ -638,7 +681,7 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   }
   // O PRETORIANO ESCUDEIRO defende de frente: só os golpes que quebram a guarda passam (ou nas costas).
   const deFrente = Math.sign(h.x - i.x) === i.dir;
-  if ((i.tipo === 'pretoriano' || i.gen?.escudo) && i.estado !== 'atordoado' && s.t >= i.presoAte && deFrente && !QUEBRA_GUARDA.has(guarda)) {
+  if ((i.tipo === 'pretoriano' || i.gen?.escudo) && !i.semEscudo && i.estado !== 'atordoado' && s.t >= i.presoAte && deFrente && !QUEBRA_GUARDA.has(guarda)) {
     i.vx = dir * 1;
     evento(s, 'defendeu', i.x, 2.2);
     h.animo = Math.min(ANIMO_MAX, h.animo + 2);
@@ -719,8 +762,18 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
     i.cego = Math.max(i.cego, g.cega);
     evento(s, 'cego', i.x, 2.2);
   }
+  // O CHÃO MOLHADO (Âncora do Porto): quem apanha escorrega e cai
+  const molhado = s.t < (s.molhadoAte ?? 0) && i.tipo !== 'boneco';
+  if (molhado && !(i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe) && i.estado !== 'morto') {
+    i.estado = 'atordoado';
+    i.estadoAte = s.t + 1;
+    i.ataque = null;
+    evento(s, 'escorregou', i.x, 2.6, undefined, 'ESCORREGOU!');
+  }
   if (i.tipo === 'boneco') i.vida = i.vidaMax;
-  else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe) {
+  else if (molhado && i.estado === 'atordoado') {
+    /* já caiu escorregando */
+  } else if (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe) {
     /* o chefão não fica tonto com golpe: só cansa (depois do bote, da investida, ou de vários golpes) */
   } else if (i.estado !== 'ataca') {
     i.estado = 'atordoado';
@@ -786,10 +839,12 @@ function comecarGolpe(s: EstadoAcao, m: Momento) {
 /** A COISA DO CENÁRIO foi usada: só ajuda (o Octavius faz valer o dobro, e ela volta mais rápido). */
 function usarAdereco(s: EstadoAcao, a: Adereco) {
   const h = s.heroi;
-  // ENGENHEIRO e ACENDER (árvore): a coisa volta mais rápido; MESTRE DOS PLANOS: vale o dobro
+  // ENGENHEIRO e ACENDER (árvore): a coisa volta mais rápido
   const luz = a.def.efeito === 'clarao' && tem(s, 'helios.luz.3');
   const mestre = tem(s, 'octavius.planos.1') || luz;
-  const forca = tem(s, 'octavius.planos.3') ? 2 : 1;
+  const forca = 1;
+  // ACENDER (Helios 3): a luz fica acesa um tempo, e quem passa perto dela fica lento
+  if (luz) s.luzes = [...(s.luzes ?? []).filter((l) => l.ate > s.t), { x: a.x, ate: s.t + 6 }];
   a.prontoEm = s.t + (mestre ? RECARGA_ADERECO / 2 : RECARGA_ADERECO);
   const efeito = a.def.efeito;
   const golpe: DefGolpe = { nome: a.def.nome, dano: 0, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
@@ -844,7 +899,7 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
     return;
   }
   // O BARRIL ROLA (29/11/2026): sai rolando para o lado do golpe e explode quando encosta num inimigo
-  if (efeito === 'explode' && a.def.desenho === 'barril' && !tem(s, 'octavius.planos.2a')) {
+  if (efeito === 'explode' && a.def.desenho === 'barril') {
     a.origem = a.origem ?? a.x;
     a.rolando = { vx: h.dir * 6.5, ate: s.t + 1.8 };
     evento(s, 'rolou', a.x, 2.4, undefined, a.def.nome);
@@ -867,11 +922,6 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
     a.armadoAte = s.t + 0.4;
     evento(s, 'empurrou', a.x, 2.4, undefined, a.def.nome);
   }
-  // PLANO GUIADO: a explosão (ou a queda) vai parar em cima do inimigo mais perto
-  if (tem(s, 'octavius.planos.2a')) {
-    const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - a.x) - Math.abs(y.x - a.x))[0];
-    if (alvo) a.centro = alvo.x;
-  }
   evento(s, 'armado', a.centro, 2, raioDe(a), a.def.nome);
   void golpe;
 }
@@ -881,7 +931,7 @@ const raioDe = (a: Adereco) => (a.def.efeito === 'explode' ? 2.2 : 1.7);
 /** A hora chegou: explode (ou cai) e pega todo mundo perto, inclusive o gladiador (metade do dano nele). */
 function detonar(s: EstadoAcao, a: Adereco) {
   const h = s.heroi;
-  const forca = s.arvore?.octavius?.poderes.includes('octavius.planos.3') && h.quem === 'octavius' ? 2 : 1;
+  const forca = 1;
   const centro = a.centro ?? a.x;
   const raio = raioDe(a);
   const explode = a.def.efeito === 'explode';
@@ -889,26 +939,48 @@ function detonar(s: EstadoAcao, a: Adereco) {
   a.armadoAte = undefined;
   evento(s, explode ? 'explosao' : 'queda', centro, 0, raio, a.def.nome);
   const golpe: DefGolpe = { nome: a.def.nome, dano: dano * forca, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
+  const pegou: string[] = [];
   for (const i of s.inimigos) {
     if (i.estado === 'morto' || Math.abs(i.x - centro) > raio) continue;
+    pegou.push(i.id);
     bater(s, i, golpe, 'cenario', Math.sign(i.x - centro || 1), false);
   }
-  // PLANO SEGURO: a explosão do cenário não machuca o Octavius
-  if (Math.abs(h.x - centro) <= raio && h.y < 1.6 && !tem(s, 'octavius.planos.2b')) golpearHeroi(s, Math.round(dano / 2), centro, explode);
+  if (Math.abs(h.x - centro) <= raio && h.y < 1.6) golpearHeroi(s, Math.round(dano / 2), centro, explode);
+  // REAÇÃO EM CADEIA (Octavius planos 3): acertou alguém? a coisa quica para o próximo (até 3 pulos)
+  if (pegou.length && tem(s, 'octavius.planos.3')) {
+    let x = centro;
+    for (let pulo = 0; pulo < 3; pulo++) {
+      const prox = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && !pegou.includes(i.id) && Math.abs(i.x - x) < 7).sort((p, q) => Math.abs(p.x - x) - Math.abs(q.x - x))[0];
+      if (!prox) break;
+      pegou.push(prox.id);
+      evento(s, 'quicou', (x + prox.x) / 2, 3, undefined, 'QUICOU!');
+      evento(s, explode ? 'explosao' : 'queda', prox.x, 0, raio * 0.8, a.def.nome);
+      x = prox.x;
+      bater(s, prox, golpe, 'cenario', Math.sign(prox.x - centro || 1), false);
+    }
+  }
 }
 
 /** O golpe com os poderes da árvore do gladiador de agora. */
 function golpeDaArvore(s: EstadoAcao, m: Momento): DefGolpe {
-  let g = golpeDe(s.heroi, m);
+  const h = s.heroi;
+  let g = golpeDe(h, m);
   const seq = m === 'seq1' || m === 'seq2' || m === 'seq3';
-  if (m === 'seq3' && tem(s, 'cassius.gladio.1')) g = { ...g, dano: g.dano * 1.5, empurra: g.empurra + 2 };
-  if (m === 'forte' && tem(s, 'cassius.gladio.2b')) g = { ...g, dano: g.dano * 1.4 };
-  if (m === 'correndo' && tem(s, 'cassius.gladio.3')) g = { ...g, atordoa: Math.max(g.atordoa, 1.2) };
-  if (seq && (tem(s, 'octavius.tridente.1') || tem(s, 'helios.lanca.1'))) g = { ...g, alcance: g.alcance + 0.6 };
-  if (m === 'correndo' && tem(s, 'octavius.tridente.2a')) g = { ...g, ambos: true };
-  if (m === 'giro' && tem(s, 'helios.sombra.3')) g = { ...g, dano: g.dano * 2 };
-  if (m === 'ar' && tem(s, 'helios.lanca.2a')) g = { ...g, dano: g.dano * 1.6 };
-  if (m === 'forte' && tem(s, 'helios.lanca.2b')) g = { ...g, dano: g.dano * 1.5 };
+  // CONTRA-GOLPE (Cassius escudo 3): logo depois da defesa perfeita, o contra vira pancada de escudo que deixa tonto
+  if (m === 'devolver' && h.quem === 'cassius' && tem(s, 'cassius.escudo.3') && s.t - (h.perfeitaEm ?? -9) < 0.9) g = { ...g, nome: 'CONTRA-GOLPE', dano: g.dano * 1.3, empurra: 6, atordoa: 1.6 };
+  // GOLPE CARREGADO (Cassius gládio 2): quanto mais brilhos, mais forte; com 3, quebra escudo
+  if (m === 'forte' && h.quem === 'cassius' && h.golpe?.carga) g = { ...g, nome: h.golpe.carga >= 3 ? 'GOLPE CARREGADO' : g.nome, dano: g.dano * (1 + 0.6 * h.golpe.carga), quebraEscudo: h.golpe.carga >= 3, atordoa: g.atordoa + 0.3 * h.golpe.carga };
+  // INVESTIDA (Cassius gládio 3): atravessa todos da frente e derruba
+  if (m === 'correndo' && tem(s, 'cassius.gladio.3')) g = { ...g, nome: 'INVESTIDA', atordoa: 1.4, empurra: 6 };
+  // CONTRA-ATAQUE À VISTA (Octavius tridente 1): o contra derruba
+  if (m === 'devolver' && h.quem === 'octavius' && tem(s, 'octavius.tridente.1')) g = { ...g, dano: g.dano * 1.3, atordoa: 1.5, empurra: 5 };
+  // ALCANCE (Helios lança 1): a lança vai mais longe, também no ar
+  if (tem(s, 'helios.lanca.1') && h.quem === 'helios') {
+    if (seq) g = { ...g, alcance: g.alcance + 0.7 };
+    if (m === 'ar' && g.queda) g = { ...g, queda: { ...g.queda, raio: g.queda.raio + 0.6 } };
+  }
+  // GOLPE DA SOMBRA (Helios sombra 3): pelas costas tira o dobro
+  if (m === 'giro' && tem(s, 'helios.sombra.3')) g = { ...g, nome: 'GOLPE DA SOMBRA', dano: g.dano * 2, atordoa: 1 };
   return g;
 }
 
@@ -954,12 +1026,17 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     if (d.esquiva.tipo === 'rolar' && s.t - h.esquivaDesde <= JANELA_PERFEITA + 0.1) {
       h.devolverAte = s.t + 0.7;
       evento(s, 'perfeito', h.x, 2.4);
+      // CONTRA-ATAQUE À VISTA (Octavius tridente 1): o brilho verde
+      if (tem(s, 'octavius.tridente.1')) evento(s, 'contra', h.x, 3, undefined, 'CONTRA!');
     } else evento(s, 'esquivou', h.x, 2.2);
     return 'falhou';
   }
   const deFrente = Math.sign(deX - h.x) === h.dir || deX === h.x;
-  if (s.t < h.muralhaAte) {
+  // A MURALHA: fica onde nasceu (a Muralha que Anda vai junto) e protege a frente (a Biblioteca Inteira, em volta)
+  const naMuralha = s.t < h.muralhaAte && (tem(s, 'cassius.final.1') || Math.abs(h.x - (h.muralhaX ?? h.x)) < 1.7) && (deFrente || tem(s, 'cassius.final.3'));
+  if (naMuralha) {
     evento(s, 'reflexo', h.x, 2.2);
+    if (tem(s, 'cassius.final.3')) h.animo = Math.min(ANIMO_MAX, h.animo + 10);
     if (de && !fogo) {
       de.vida -= Math.round(dano / 2);
       evento(s, 'acerto', de.x, 1.8, Math.round(dano / 2));
@@ -970,19 +1047,31 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   if (h.defendendo && deFrente) {
     h.devolverAte = s.t + 0.6;
     const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1);
-    if ((d.defesa.tipo === 'espelho' || tem(s, 'cassius.escudo.2b')) && fogo) {
+    // LAMPEJO (Helios luz 1): a defesa perfeita com o espelho solta um clarão que cega quem está na frente
+    if (perfeita && d.defesa.tipo === 'espelho' && tem(s, 'helios.luz.1')) {
+      evento(s, 'clarao', h.x + h.dir, 2.2, undefined, 'LAMPEJO');
+      for (const i of s.inimigos)
+        if (i.estado !== 'morto' && i.tipo !== 'boneco' && (i.x - h.x) * h.dir > -0.3 && Math.abs(i.x - h.x) < 4) {
+          i.cego = Math.max(i.cego, 1);
+          evento(s, 'cego', i.x, 2.2);
+        }
+    }
+    if (d.defesa.tipo === 'espelho' && fogo) {
       evento(s, 'reflexo', h.x, 2.2);
-      if (tem(s, 'helios.luz.1')) h.animo = Math.min(ANIMO_MAX, h.animo + 10);
+      if (perfeita) h.perfeitaEm = s.t;
+      return 'refletiu';
+    }
+    // ESCUDO QUE DEVOLVE (Cassius escudo 2): a defesa perfeita devolve pedra, fogo e páginas
+    if (perfeita && !de && d.defesa.tipo === 'escudo' && tem(s, 'cassius.escudo.2')) {
+      h.perfeitaEm = s.t;
+      h.cargas = Math.min(3, h.cargas + 1);
+      evento(s, 'reflexo', h.x, 2.6, undefined, 'DEVOLVEU!');
       return 'refletiu';
     }
     if (perfeita) {
-      h.cargas = Math.min(tem(s, 'cassius.livros.1') ? 4 : 3, h.cargas + 1);
-      h.animo = Math.min(ANIMO_MAX, h.animo + (tem(s, 'cassius.livros.1') ? 18 : 12));
-      // LAMPEJO: a defesa perfeita do espelho cega quem atacou
-      if (de && tem(s, 'helios.luz.2a')) {
-        de.cego += 1;
-        evento(s, 'cego', de.x, 2.2);
-      }
+      h.perfeitaEm = s.t;
+      h.cargas = Math.min(3, h.cargas + 1);
+      h.animo = Math.min(ANIMO_MAX, h.animo + 12);
       if (tem(s, 'emblema.arquivista')) h.animo = Math.min(ANIMO_MAX, h.animo + 8);
       if (de && tem(s, 'emblema.eclipse')) {
         de.cego += 1;
@@ -992,18 +1081,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       return 'falhou';
     }
     h.animo = Math.min(ANIMO_MAX, h.animo + 5);
-    // MURALHA VIVA: quem bate no escudo é empurrado e fica tonto (chefão só é empurrado)
-    if (de && !fogo && tem(s, 'cassius.escudo.2a')) {
-      de.vx = Math.sign(de.x - h.x || 1) * 7;
-      if (!(de.tipo === 'leao' || de.tipo === 'fornalha' || de.tipo === 'arquivista' || de.tipo === 'feito' || de.gen?.chefe) && de.estado !== 'morto') {
-        de.estado = 'atordoado';
-        de.ataque = null;
-        de.estadoAte = s.t + 0.8;
-      }
-      evento(s, 'defendeu', de.x, 2.2);
-    }
     // O escudo do Cassius segura o soco inteiro e 75% do fogo; o espelho do Helios segura metade do soco.
-    const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * (tem(s, 'helios.luz.2b') ? 0.25 : 0.5) : fogo ? dano * 0.25 : 0);
+    const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * 0.5 : fogo ? dano * 0.25 : 0);
     if (passa) h.vida = Math.max(0, h.vida - passa);
     evento(s, 'bloqueio', h.x, 2.2, passa || undefined);
     if (h.vida <= 0) s.fim = 'derrota';
@@ -1732,6 +1811,30 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   }
 }
 
+/**
+ * O PLANO B solta: um barril no alvo (ou onde a mira do Plano Escolhido está). A Chuva de Barris solta mais dois,
+ * um em cada outro inimigo; a Âncora do Porto derruba todos com uma onda e deixa o chão molhado.
+ */
+function soltarPlanoB(s: EstadoAcao, mira: number | undefined) {
+  const h = s.heroi;
+  const vivos = s.inimigos.filter((i) => i.estado !== 'morto').sort((a, b) => Math.abs(a.x - (mira ?? h.x)) - Math.abs(b.x - (mira ?? h.x)));
+  const xs: number[] = [mira ?? vivos[0]?.x ?? h.x + h.dir * 3];
+  if (tem(s, 'octavius.final.2'))
+    for (const i of vivos) if (xs.length < 3 && xs.every((x) => Math.abs(x - i.x) > 1)) xs.push(i.x);
+  for (const x of xs) {
+    s.seq += 1;
+    s.projeteis.push({ id: s.seq, tipo: 'barril', x, y: 7, vx: 0, vy: -4, dano: 24, de: 'heroi', resta: 99, acertou: [] });
+  }
+  if (tem(s, 'octavius.final.3')) {
+    evento(s, 'onda', xs[0]!, 0, undefined, 'A ÂNCORA DO PORTO!');
+    s.molhadoAte = s.t + 7;
+    for (const i of s.inimigos) {
+      if (i.estado === 'morto' || i.tipo === 'boneco') continue;
+      bater(s, i, { ...golpeDe(h, 'forte'), dano: 16, empurra: 5, atordoa: 1.4 }, 'especial', Math.sign(i.x - xs[0]! || 1), false);
+    }
+  }
+}
+
 function atirar(s: EstadoAcao, tipo: Projetil['tipo'], dano: number, vel: number, alcance: number) {
   const h = s.heroi;
   s.seq += 1;
@@ -1780,9 +1883,17 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const custoEsquiva = (tem(s, 'helios.sombra.1') ? 9 : 18) - (tem(s, 'emblema.almirante-ferrugem') ? 5 : 0);
   if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && h.folego >= custoEsquiva) {
     h.folego -= custoEsquiva;
-    // SOMBRA FALSA: quem está perto ataca a sombra e erra
-    if (tem(s, 'helios.sombra.2a'))
-      for (const i of s.inimigos) if (i.estado !== 'morto' && Math.abs(i.x - h.x) < 3) i.cego = Math.max(i.cego, 1);
+    // SOMBRA FALSA (Helios sombra 2): fica uma sombra parada, e quem está perto bate nela
+    if (tem(s, 'helios.sombra.2')) {
+      s.sombraFalsa = { x: h.x, ate: s.t + 1.6 };
+      for (const i of s.inimigos) if (i.estado !== 'morto' && Math.abs(i.x - h.x) < 3.2) i.cego = Math.max(i.cego, 1);
+    }
+    // ARMADILHA (Octavius planos 2): rolar deixa um laço de corda no chão (até 2 de cada vez)
+    if (tem(s, 'octavius.planos.2') && h.quem === 'octavius' && s.t >= (h.lacoPronto ?? 0)) {
+      s.lacos = [...(s.lacos ?? []).filter((l) => l.ate > s.t), { x: h.x, ate: s.t + 9 }].slice(-2);
+      h.lacoPronto = s.t + 3.5;
+      evento(s, 'laco', h.x, 1.2, undefined, 'LAÇO!');
+    }
     h.esquivaDesde = s.t;
     h.esquivaAte = s.t + g0.esquiva.dura;
     h.invulAte = Math.max(h.invulAte, s.t + g0.esquiva.dura + 0.08);
@@ -1790,7 +1901,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.golpe = null;
     const lado = e.esq ? -1 : e.dir ? 1 : h.dir;
     if (g0.esquiva.tipo === 'sombra') {
-      h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + lado * g0.esquiva.vel * (tem(s, 'helios.sombra.2b') ? 1.5 : 1)));
+      h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + lado * g0.esquiva.vel));
       h.vx = 0;
     } else h.vx = lado * g0.esquiva.vel;
   }
@@ -1799,36 +1910,51 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.animo = 0;
     evento(s, 'especial', h.x, 2.4, undefined, g0.especial.tipo);
     if (g0.especial.tipo === 'muralha') {
-      const ii = tem(s, 'cassius.final');
-      h.muralhaAte = s.t + (ii ? 5.5 : 3.5);
+      // MURALHA DE LIVROS: fica onde nasceu (a Muralha que Anda vai junto e dura mais); a Biblioteca Inteira pega em volta
+      const anda = tem(s, 'cassius.final.1');
+      const inteira = tem(s, 'cassius.final.3');
+      h.muralhaAte = s.t + (anda ? 5.5 : 3.5);
+      h.muralhaX = h.x;
+      h.muralhaDesaba = tem(s, 'cassius.final.2');
       for (const i of s.inimigos) {
-        if (i.estado === 'morto' || Math.abs(i.x - h.x) > (ii ? 3.6 : 2.6)) continue;
-        bater(s, i, { ...g0.golpes.forte, dano: ii ? 26 : 14, empurra: 7, atordoa: 1 }, 'especial', Math.sign(i.x - h.x || 1), false);
+        if (i.estado === 'morto' || Math.abs(i.x - h.x) > (inteira ? 3.6 : 2.6)) continue;
+        bater(s, i, { ...g0.golpes.forte, dano: inteira ? 22 : 14, empurra: 7, atordoa: 1 }, 'especial', Math.sign(i.x - h.x || 1), false);
       }
     } else if (g0.especial.tipo === 'planob') {
-      // PLANO B: um barril cai do alto em cima do inimigo mais perto.
-      const vivos = s.inimigos.filter((i) => i.estado !== 'morto').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x));
-      // PLANO B GIGANTE (árvore): três barris, um em cada inimigo (ou em volta do único)
-      const alvos = tem(s, 'octavius.final') ? [0, 1, 2].map((k) => vivos[k] ?? (vivos[0] ? { ...vivos[0], x: vivos[0].x + (k === 1 ? -1.4 : 1.4) } : undefined)) : [vivos[0]];
-      for (const alvo of alvos) {
-        if (!alvo) continue;
-        s.seq += 1;
-        s.projeteis.push({ id: s.seq, tipo: 'barril', x: alvo.x, y: 7, vx: 0, vy: -4, dano: 24, de: 'heroi', resta: 99, acertou: [] });
-      }
+      // PLANO B: um barril cai do alto. O PLANO ESCOLHIDO deixa mirar antes (a mira anda com as setas).
+      if (tem(s, 'octavius.final.1')) {
+        const vivo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+        h.miraAte = s.t + 1.6;
+        h.miraX = vivo?.x ?? Math.max(1, Math.min(ARENA.largura - 1, h.x + h.dir * 4));
+      } else soltarPlanoB(s, undefined);
     } else {
-      // ECLIPSE: tudo escurece; os inimigos erram os próximos 3 ataques e ficam tontos.
+      // ECLIPSE: tudo escurece; os inimigos erram os próximos ataques e ficam tontos.
+      const longo = tem(s, 'helios.final.1');
+      h.eclipseAte = s.t + 4;
+      h.eclipseFlash = tem(s, 'helios.final.3');
+      if (tem(s, 'helios.final.2')) h.escondidoAte = s.t + 4;
       for (const i of s.inimigos) {
         if (i.estado === 'morto') continue;
-        const total = tem(s, 'helios.final');
-        i.cego = total ? 5 : 3;
-        bater(s, i, { ...g0.golpes.forte, dano: total ? 18 : 10, empurra: 1, atordoa: 0.8 }, 'especial', Math.sign(i.x - h.x || 1), false);
+        i.cego = longo ? 5 : 3;
+        bater(s, i, { ...g0.golpes.forte, dano: 10, empurra: 1, atordoa: longo ? 1.4 : 0.8 }, 'especial', Math.sign(i.x - h.x || 1), false);
       }
     }
   }
   // Defesa: escudo e espelho seguram; a rede é atirada.
   if (apertou('defesa')) {
     h.defesaDesde = s.t;
-    if (g0.defesa.tipo === 'rede' && livre && s.t >= h.redePronta && h.folego >= 12 && !h.golpe) {
+    // REDE QUE PUXA (Octavius rede 2): com alguém preso, a REDE puxa ele até você (e quem estiver no caminho leva junto)
+    const preso = g0.defesa.tipo === 'rede' && tem(s, 'octavius.rede.2') ? s.inimigos.filter((i) => i.estado !== 'morto' && s.t < i.presoAte && Math.abs(i.x - h.x) > 1.6).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] : undefined;
+    if (preso && livre && !h.golpe && h.folego >= 6) {
+      h.folego -= 6;
+      const de = preso.x;
+      const para = Math.max(0.6, Math.min(ARENA.largura - 0.6, h.x + Math.sign(de - h.x) * 1.3));
+      for (const o of s.inimigos)
+        if (o !== preso && o.estado !== 'morto' && o.tipo !== 'boneco' && (o.x - Math.min(de, para)) * (o.x - Math.max(de, para)) < 0)
+          bater(s, o, { ...golpeDe(h, 'forte'), dano: 10, empurra: 3, atordoa: 1 }, 'cenario', Math.sign(h.x - de), false);
+      preso.x = para;
+      evento(s, 'puxou', para, 2.4, undefined, 'PUXOU!');
+    } else if (g0.defesa.tipo === 'rede' && livre && s.t >= h.redePronta && h.folego >= 12 && !h.golpe) {
       h.folego -= 12;
       const longa = tem(s, 'octavius.rede.1');
       h.redePronta = s.t + (longa ? 1.8 : RECARGA_REDE);
@@ -1836,8 +1962,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
   }
   h.defendendo = g0.defesa.tipo !== 'rede' && livre && e.defesa && !h.golpe && s.t >= h.esquivaAte;
+  // O PLANO ESCOLHIDO: enquanto mira, as setas andam com a mira (o Octavius fica parado); o tempo acabou, o barril cai
+  const mirando = s.t < (h.miraAte ?? 0);
+  if (mirando) h.miraX = Math.max(0.8, Math.min(ARENA.largura - 0.8, (h.miraX ?? h.x) + ((e.dir ? 1 : 0) - (e.esq ? 1 : 0)) * 9 * dt));
+  else if (h.miraAte) {
+    h.miraAte = 0;
+    soltarPlanoB(s, h.miraX);
+  }
   // Correndo: segurando um lado, no chão, por um tempinho.
-  const querAndar = livre && s.t >= h.esquivaAte ? (e.dir ? 1 : 0) - (e.esq ? 1 : 0) : 0;
+  const querAndar = livre && s.t >= h.esquivaAte && !mirando ? (e.dir ? 1 : 0) - (e.esq ? 1 : 0) : 0;
   if (querAndar !== 0 && h.noChao && !h.defendendo) h.correndoDesde = h.correndoDesde ?? s.t;
   else if (querAndar === 0) h.correndoDesde = null;
   // Golpe: soltou rápido = sequência, contra-ataque ou combinação; segurou = golpe forte.
@@ -1845,18 +1978,57 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (soltou('golpe') && h.segurandoDesde !== null) {
     const segurou = s.t - h.segurandoDesde;
     h.segurandoDesde = null;
-    if (livre && !h.golpe && !h.defendendo) {
-      if (segurou >= SEGURAR_FORTE * (tem(s, 'cassius.gladio.2a') ? 0.6 : 1)) comecarGolpe(s, 'forte');
-      else if (s.t < h.devolverAte) {
+    const longe = (dist: number) => !s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - h.x) < dist);
+    const alvoLonge = () => s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && !i.copia).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+    if (livre && !h.golpe && !h.defendendo && s.t < (h.miraAte ?? 0)) {
+      // o Plano Escolhido: GOLPE solta o barril onde a mira está
+      soltarPlanoB(s, h.miraX);
+      h.miraAte = 0;
+    } else if (livre && !h.golpe && !h.defendendo) {
+      if (segurou >= SEGURAR_FORTE) {
+        comecarGolpe(s, 'forte');
+        // GOLPE CARREGADO (Cassius gládio 2): 1, 2 ou 3 brilhos
+        const gg = h.golpe as Heroi['golpe'];
+        if (gg && h.quem === 'cassius' && tem(s, 'cassius.gladio.2')) {
+          gg.carga = segurou >= 1.05 ? 3 : segurou >= 0.7 ? 2 : 1;
+          if (gg.carga >= 3) evento(s, 'carregou', h.x, 2.8, 3, 'CARREGADO!');
+        }
+      } else if (h.quem === 'cassius' && h.cargas > 0 && tem(s, 'cassius.livros.2') && h.noChao && s.t >= h.devolverAte && longe(3) && alvoLonge()) {
+        // PÁGINA VOADORA (Cassius estratégia 2): o inimigo longe, a página voa atrás dele
+        const alvo = alvoLonge()!;
+        h.dir = alvo.x > h.x ? 1 : -1;
+        s.seq += 1;
+        s.projeteis.push({ id: s.seq, tipo: 'pagina', x: h.x + h.dir * 0.6, y: 1.5, vx: h.dir * 9, vy: 2, dano: 16, de: 'heroi', resta: 30, acertou: [], persegue: alvo.id });
+        h.cargas -= 1;
+        evento(s, 'golpe', h.x, 1, undefined, 'pagina');
+      } else if (s.t < h.devolverAte) {
         h.devolverAte = 0;
         comecarGolpe(s, 'devolver');
       } else if (!h.noChao) comecarGolpe(s, 'ar');
-      else if (s.t - h.esquivaDesde < 0.45) comecarGolpe(s, 'giro');
-      else if (h.correndoDesde !== null && s.t - h.correndoDesde >= 0.4) comecarGolpe(s, 'correndo');
+      else if (s.t - h.esquivaDesde < 0.45) {
+        // GOLPE DA SOMBRA (Helios sombra 3): aparece atrás do inimigo e bate nas costas
+        const perto = h.quem === 'helios' && tem(s, 'helios.sombra.3') ? s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && Math.abs(i.x - h.x) < 5).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] : undefined;
+        if (perto) {
+          const costas = perto.tipo === 'boneco' ? Math.sign(perto.x - h.x || 1) : -perto.dir;
+          h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, perto.x + costas * 1));
+          h.dir = perto.x > h.x ? 1 : -1;
+          evento(s, 'costas', h.x, 2.6, undefined, 'PELAS COSTAS!');
+        }
+        comecarGolpe(s, 'giro');
+      } else if (h.correndoDesde !== null && s.t - h.correndoDesde >= 0.4) comecarGolpe(s, 'correndo');
       else {
+        // SEQUÊNCIA COMPLETA (Cassius gládio 1): o 4º golpe é um giro dos dois lados
+        const quatro = h.quem === 'cassius' && tem(s, 'cassius.gladio.1');
         const idx = s.t < h.comboAte ? h.comboIndice : 0;
-        comecarGolpe(s, (['seq1', 'seq2', 'seq3'] as const)[idx]!);
-        h.comboIndice = (idx + 1) % 3;
+        // FEIXE (Helios luz 2): a luz guardada sai como um raio que atravessa a fila
+        if (h.quem === 'helios' && h.cargas > 0 && tem(s, 'helios.luz.2')) {
+          atirar(s, 'raio', 10 + 8 * h.cargas, 18, 14);
+          evento(s, 'carga', h.x + h.dir, 2.2, h.cargas, 'FEIXE!');
+          h.cargas = 0;
+        }
+        if (idx === 3) comecarGolpe(s, 'giro');
+        else comecarGolpe(s, (['seq1', 'seq2', 'seq3'] as const)[Math.min(idx, 2)]!);
+        h.comboIndice = (idx + 1) % (quatro ? 4 : 3);
       }
     }
   }
@@ -1871,7 +2043,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.golpe.acertou.push('atirou');
       atirar(s, g.tiro.tipo, g.dano, g.tiro.vel, g.tiro.alcance);
     }
-    if (g.avanco && h.golpe.t >= g.antes && h.golpe.t <= g.antes + g.ativo) h.vx = h.dir * g.avanco;
+    if (g.avanco && h.golpe.t >= g.antes && h.golpe.t <= g.antes + g.ativo) {
+      h.vx = h.dir * g.avanco;
+      // INVESTIDA (Cassius gládio 3): atravessa quem estiver na frente (nada pega nele no meio da corrida)
+      if (h.golpe.momento === 'correndo' && h.quem === 'cassius' && tem(s, 'cassius.gladio.3')) h.invulAte = Math.max(h.invulAte, s.t + 0.06);
+    }
     acertarDePerto(s);
     if (h.golpe && h.golpe.t >= g.antes + g.ativo + g.depois) {
       h.golpe = null;
@@ -1938,9 +2114,54 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       }
     }
   }
+  // LANÇA DO CÉU (Helios lança 2): caindo com a lança em cima de um inimigo, o Helios quica e pode cair em outro
+  if (h.golpe && h.golpe.momento === 'ar' && !h.golpe.caiu && h.quem === 'helios' && h.vy < 0 && tem(s, 'helios.lanca.2')) {
+    const embaixo = s.inimigos.find((i) => i.estado !== 'morto' && !i.escondido && !h.golpe!.acertou.includes(i.id) && Math.abs(i.x - h.x) < 0.9 && h.y > 0.3 && h.y < 2.6);
+    if (embaixo) {
+      bater(s, embaixo, golpeDaArvore(s, 'ar'), 'ar', h.dir, false);
+      h.golpe = null;
+      h.vy = 11;
+      h.pulosNoAr = 0;
+      h.invulAte = Math.max(h.invulAte, s.t + 0.25);
+      evento(s, 'quicou', h.x, h.y + 1, undefined, 'QUICOU!');
+    }
+  }
+  // MURALHA QUE DESABA (Cassius final 2): no fim, os livros caem para a frente
+  if (h.muralhaDesaba && s.t >= h.muralhaAte) {
+    h.muralhaDesaba = false;
+    const x0 = tem(s, 'cassius.final.1') ? h.x : h.muralhaX ?? h.x;
+    evento(s, 'desabou', x0 + h.dir * 2.2, 0, 2.4, 'OS LIVROS DESABARAM!');
+    for (const i of s.inimigos)
+      if (i.estado !== 'morto' && (i.x - x0) * h.dir > -0.3 && Math.abs(i.x - x0) < 4.6) bater(s, i, { ...golpeDe(h, 'forte'), dano: 22, empurra: 5, atordoa: 1.4 }, 'especial', h.dir, false);
+  }
+  // ECLIPSE TOTAL (Helios final 3): a luz volta num clarão que derruba todos
+  if (h.eclipseFlash && s.t >= (h.eclipseAte ?? 0)) {
+    h.eclipseFlash = false;
+    evento(s, 'clarao', h.x, 3, undefined, 'ECLIPSE TOTAL!');
+    for (const i of s.inimigos) if (i.estado !== 'morto') bater(s, i, { ...golpeDe(h, 'forte'), dano: 20, empurra: 4, atordoa: 1.6 }, 'especial', Math.sign(i.x - h.x || 1), false);
+  }
+  // OS LAÇOS da Armadilha: quem pisa fica preso
+  if (s.lacos?.length) {
+    s.lacos = s.lacos.filter((l) => {
+      if (l.ate <= s.t) return false;
+      const pisou = s.inimigos.find((i) => i.estado !== 'morto' && !i.escondido && i.y < 0.5 && Math.abs(i.x - l.x) < 0.6 && s.t >= i.presoAte);
+      if (!pisou) return true;
+      const grande = pisou.tipo === 'leao' || pisou.tipo === 'fornalha' || pisou.tipo === 'arquivista' || pisou.tipo === 'feito' || !!pisou.gen?.chefe;
+      pisou.presoAte = s.t + (grande ? 1 : 2.2);
+      if (pisou.tipo !== 'boneco' && !grande) {
+        pisou.estado = 'atordoado';
+        pisou.estadoAte = pisou.presoAte;
+        pisou.ataque = null;
+      }
+      evento(s, 'laco', pisou.x, 2.4, undefined, 'PRESO NO LAÇO!');
+      return false;
+    });
+  }
   if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * (tem(s, 'emblema.guardiao-aqueduto') ? 1.35 : 1) * dt);
 
-  for (const i of s.inimigos) passoInimigo(s, i, dt);
+  // ACENDER (Helios luz 3): perto da luz acesa, o inimigo fica lento
+  if (s.luzes?.length) s.luzes = s.luzes.filter((l) => l.ate > s.t);
+  for (const i of s.inimigos) passoInimigo(s, i, s.luzes?.some((l) => Math.abs(l.x - i.x) < 3.2) ? dt * 0.5 : dt);
   if (s.pecas?.length) {
     s.pecas = s.pecas
       .map((p) => ({ ...p }))
@@ -1999,6 +2220,17 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
 
   // Os tiros.
   s.projeteis = s.projeteis.filter((p) => {
+    // a PÁGINA VOADORA vira no ar atrás do inimigo
+    if (p.persegue) {
+      const alvo = s.inimigos.find((i) => i.id === p.persegue && i.estado !== 'morto');
+      if (alvo) {
+        const dx = alvo.x - p.x;
+        const dy = 1.2 + alvo.y - p.y;
+        const d = Math.hypot(dx, dy) || 1;
+        p.vx += ((dx / d) * 11 - p.vx) * Math.min(1, dt * 6);
+        p.vy += ((dy / d) * 11 - p.vy) * Math.min(1, dt * 6);
+      }
+    }
     p.x += p.vx * dt;
     p.y += p.vy * dt;
     if (p.tipo === 'barril') p.vy -= 18 * dt;
@@ -2030,6 +2262,16 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       }
       return true;
     }
+    // ARPÃO DE VOLTA (Octavius tridente 2): fisgou um poste (mastro, coluna)? o Octavius voa até ele
+    if (p.tipo === 'arpao' && tem(s, 'octavius.tridente.2')) {
+      const poste = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.5 && (a.def.efeito === 'mastro' || a.def.efeito === 'coluna'));
+      if (poste) {
+        h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, poste.x - Math.sign(p.vx) * 0.7));
+        h.vy = Math.max(h.vy, 6);
+        evento(s, 'gancho', h.x, 2.4, undefined, 'GANCHO!');
+        return false;
+      }
+    }
     // O JEITO DO OCTAVIUS (29/11/2026): o ARPÃO fisga o barril, o gancho ou a estante e manda em cima do inimigo mais perto
     if (p.tipo === 'arpao') {
       const coisa = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && (a.def.efeito === 'explode' || a.def.efeito === 'cai'));
@@ -2052,41 +2294,34 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         usarAdereco(s, luz);
       }
     }
-    // REDE QUE PUXA: a rede pega a coisa do cenário e leva até o inimigo mais perto (ela explode ou cai lá)
-    if (p.tipo === 'rede' && tem(s, 'octavius.rede.3')) {
-      const coisa = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && (a.def.efeito === 'explode' || a.def.efeito === 'cai'));
-      const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - p.x) - Math.abs(y.x - p.x))[0];
-      if (coisa && alvo) {
-        coisa.prontoEm = s.t + RECARGA_ADERECO;
-        coisa.armadoAte = s.t + 0.5;
-        coisa.centro = alvo.x;
-        evento(s, 'puxou', coisa.x, 2.4, undefined, coisa.def.nome);
-        evento(s, 'armado', alvo.x, 2, raioDe(coisa), coisa.def.nome);
-        return false;
-      }
-    }
     for (const i of s.inimigos) {
       if (i.estado === 'morto' || p.acertou.includes(i.id)) continue;
       const perto = p.tipo === 'barril' ? Math.abs(i.x - p.x) < 0.9 && p.y < 2 : Math.abs(i.x - p.x) < 0.6;
       if (!perto) continue;
       p.acertou.push(i.id);
       if (p.tipo === 'rede') {
-        const preso = tem(s, 'octavius.rede.2b') ? 2.6 : 1.6;
+        const preso = 1.8;
         if (i.tipo !== 'boneco') i.presoAte = s.t + preso;
         i.estado = i.tipo === 'boneco' ? i.estado : 'atordoado';
         i.estadoAte = s.t + preso;
         i.ataque = null;
         evento(s, 'preso', i.x, 2.2);
-        // REDE DUPLA: atravessa o primeiro e ainda prende o segundo
-        if (tem(s, 'octavius.rede.2a') && p.acertou.length < 2) continue;
+        // REDE DUPLA (Octavius rede 3): atravessa o primeiro e ainda prende o segundo
+        if (tem(s, 'octavius.rede.3') && p.acertou.length < 2) continue;
         return false;
       }
       if (p.tipo === 'arpao') {
-        // O ARPÃO puxa o inimigo para perto do Octavius.
-        i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, h.x + h.dir * 1.3));
-        evento(s, 'puxou', i.x, 2.2);
-        const fisga = tem(s, 'octavius.tridente.2b');
-        bater(s, i, fisga ? { ...golpeDe(h, 'forte'), atordoa: 1.4 } : golpeDe(h, 'forte'), 'forte', h.dir, false);
+        const grande = i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || !!i.gen?.chefe;
+        if (grande && tem(s, 'octavius.tridente.2')) {
+          // ARPÃO DE VOLTA (Octavius tridente 2): o grande não vem; o Octavius é que vai até ele
+          h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, i.x - h.dir * 1.3));
+          evento(s, 'gancho', h.x, 2.4, undefined, 'GANCHO!');
+        } else {
+          // O ARPÃO puxa o inimigo para perto do Octavius.
+          i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, h.x + h.dir * 1.3));
+          evento(s, 'puxou', i.x, 2.2);
+        }
+        bater(s, i, golpeDe(h, 'forte'), 'forte', h.dir, false);
         return false;
       }
       const g = p.tipo === 'barril' ? { ...golpeDe(h, 'forte'), dano: p.dano, empurra: 2, atordoa: 1.2 } : { ...golpeDe(h, 'forte'), dano: p.dano };

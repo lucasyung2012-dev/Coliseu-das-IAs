@@ -44,7 +44,7 @@ export function turnoDe(p: PessoaRoma, r: Pick<Roma, 'predios'>): Hora[] {
   }
 }
 
-/** Dá a rotina a todo mundo (quem já é só da noite continua como está). */
+/** Dá a rotina a todo mundo (quem já é só da noite, ou já tem a sua, continua como está). */
 export function comRotinas<T extends Pick<Roma, 'predios' | 'pessoas'>>(r: T): T {
-  return { ...r, pessoas: r.pessoas.map((p) => (p.soNoite ? p : { ...p, turno: turnoDe(p, r) })) };
+  return { ...r, pessoas: r.pessoas.map((p) => (p.soNoite || p.turno ? p : { ...p, turno: turnoDe(p, r) })) };
 }

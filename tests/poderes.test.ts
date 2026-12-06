@@ -1,4 +1,4 @@
-import { novaLutaHistoria, novoInimigo, passoAcao, SEM_ENTRADA, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { novaLutaHistoria, passoAcao, SEM_ENTRADA, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import type { Quem } from '@/game/acao/golpes';
 
@@ -27,7 +27,7 @@ describe('os poderes da árvore na luta', () => {
     const forte = rodar(tocar(alvo(luta('cassius', [], 10))), {}, 0.2);
     expect(500 - forte.inimigos[0]!.vida).toBeGreaterThan(500 - fraco.inimigos[0]!.vida);
   });
-  it('Cassius, Olho de Estrategista: tonto leva mais', () => {
+  it('Cassius, Ponto Fraco: tonto leva o dobro', () => {
     const sem = rodar(tocar(alvo(luta('cassius', []))), {}, 0.2);
     const com = rodar(tocar(alvo(luta('cassius', ['cassius.livros.3'], 0))), {}, 0.2);
     expect(500 - com.inimigos[0]!.vida).toBeGreaterThan(500 - sem.inimigos[0]!.vida);
@@ -47,36 +47,46 @@ describe('os poderes da árvore na luta', () => {
     const com = rodar(luta('helios', ['helios.sombra.1'], 0), { esquiva: true }, 0.05);
     expect(com.heroi.folego).toBeGreaterThan(sem.heroi.folego);
   });
-  it('Octavius, Rede de Chumbo: preso fica mais tempo', () => {
-    const base = (p: string[]) => alvo(luta('octavius', p, 0), { x: 11, estado: 'anda', estadoAte: 99 });
-    const sem = rodar(rodar(base([]), { defesa: true }, 0.05), {}, 2.2);
-    const com = rodar(rodar(base(['octavius.rede.2b']), { defesa: true }, 0.05), {}, 2.2);
-    expect(sem.inimigos[0]!.presoAte).toBeLessThan(com.inimigos[0]!.presoAte);
-  });
-  it('Octavius, Plano Seguro: a explosão do cenário não machuca ele', () => {
+  it('Octavius, Reação em Cadeia: a coisa do cenário quica para o próximo inimigo', () => {
     const base = (p: string[]) => {
-      const s = novaLutaHistoria({ quem: 'octavius', equipe: ['octavius'], inimigos: [INIMIGOS.incinerador!], lugar: 'porto-docas', arvore: { octavius: { nivel: 0, poderes: p } } });
-      return { ...s, heroi: { ...s.heroi, x: 4.5 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 6, estado: 'atordoado' as const, estadoAte: 99 })) };
-    };
-    const sem = rodar(tocar(base([])), {}, 1.4);
-    const com = rodar(tocar(base(['octavius.planos.2b'])), {}, 1.4);
-    expect(sem.heroi.vida).toBeLessThan(sem.heroi.vidaMax);
-    expect(com.heroi.vida).toBe(com.heroi.vidaMax);
-  });
-  it('sem a árvore, o Octavius não dá mais o dobro com o cenário (agora é da árvore)', () => {
-    const base = (p: string[]) => {
-      const s = novaLutaHistoria({ quem: 'octavius', equipe: ['octavius'], inimigos: [INIMIGOS.incinerador!], lugar: 'porto-docas', arvore: { octavius: { nivel: 0, poderes: p } } });
-      return { ...s, heroi: { ...s.heroi, x: 4.5 }, inimigos: s.inimigos.map((i) => ({ ...i, x: 6, vida: 300, vidaMax: 300, estado: 'atordoado' as const, estadoAte: 99 })) };
+      const s = novaLutaHistoria({ quem: 'octavius', equipe: ['octavius'], inimigos: [INIMIGOS.incinerador!, INIMIGOS.incinerador!], lugar: 'porto-docas', arvore: { octavius: { nivel: 0, poderes: p } } });
+      return { ...s, heroi: { ...s.heroi, x: 4.5 }, inimigos: s.inimigos.map((i, k) => ({ ...i, x: k ? 11 : 6, vida: 300, vidaMax: 300, estado: 'atordoado' as const, estadoAte: 99 })) };
     };
     const sem = rodar(tocar(base([])), {}, 1.4);
     const com = rodar(tocar(base(['octavius.planos.3'])), {}, 1.4);
-    expect(300 - com.inimigos[0]!.vida).toBeGreaterThan(300 - sem.inimigos[0]!.vida);
+    expect(sem.inimigos[1]!.vida).toBe(300);
+    expect(com.inimigos[1]!.vida).toBeLessThan(300);
   });
-  it('Cassius, Muralha Viva: quem bate no escudo fica tonto', () => {
-    const s0 = luta('cassius', ['cassius.escudo.2a'], 0);
-    const s = { ...s0, inimigos: [{ ...novoInimigo('incinerador', 9.2, 'x', 0), estado: 'aviso' as const, ataque: 'soco' as const, estadoAte: 0.3, dir: -1 as const }] };
-    const d = rodar(rodar(s, { defesa: true }, 0.25), { defesa: true }, 0.4);
-    expect(d.inimigos[0]!.estado).toBe('atordoado');
+  it('Cassius, Escudo que Devolve: a defesa perfeita devolve o fogo em quem jogou', () => {
+    const base = (p: string[]): EstadoAcao => {
+      const s = luta('cassius', p, 0);
+      return { ...s, heroi: { ...s.heroi, dir: 1 }, inimigos: [{ ...s.inimigos[0]!, x: 16, estado: 'atordoado', estadoAte: 99 }], projeteis: [{ id: 999, tipo: 'fogo', x: 9.4, y: 1.1, vx: -8, vy: 0, dano: 10, de: 'inimigo', resta: 20, acertou: [] }] };
+    };
+    const sem = rodar(base([]), { defesa: true }, 0.3);
+    const com = rodar(base(['cassius.escudo.2']), { defesa: true }, 0.3);
+    expect(sem.projeteis.some((p) => p.de === 'heroi')).toBe(false);
+    expect(com.projeteis.some((p) => p.de === 'heroi')).toBe(true);
+  });
+  it('Cassius, Sequência Completa: o 4º golpe da sequência é um giro', () => {
+    const quatro = (p: string[]) => {
+      let s = alvo(luta('cassius', p, 0), { x: 20 });
+      for (const espera of [0.36, 0.36, 0.55]) s = rodar(tocar(s), {}, espera);
+      return tocar(s);
+    };
+    expect(quatro([]).heroi.golpe?.momento).toBe('seq1');
+    expect(quatro(['cassius.gladio.1']).heroi.golpe?.momento).toBe('giro');
+  });
+  it('Octavius, Armadilha: rolar deixa um laço, e quem pisa fica preso', () => {
+    let s = rodar(alvo(luta('octavius', ['octavius.planos.2'], 0), { x: 18, estado: 'anda', estadoAte: 99 }), { esquiva: true }, 0.05);
+    expect(s.lacos?.length).toBe(1);
+    s = { ...s, inimigos: [{ ...s.inimigos[0]!, x: s.lacos![0]!.x }] };
+    s = rodar(s, {}, 0.05);
+    expect(s.inimigos[0]!.presoAte).toBeGreaterThan(s.t);
+    expect(s.lacos?.length).toBe(0);
+  });
+  it('Helios, Sombra Falsa: a esquiva deixa uma sombra parada', () => {
+    expect(rodar(luta('helios', []), { esquiva: true }, 0.05).sombraFalsa).toBeUndefined();
+    expect(rodar(luta('helios', ['helios.sombra.2'], 0), { esquiva: true }, 0.05).sombraFalsa).toBeTruthy();
   });
 });
 

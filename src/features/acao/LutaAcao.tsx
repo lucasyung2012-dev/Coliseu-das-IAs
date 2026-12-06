@@ -5,6 +5,7 @@ import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
 import { ANIMO_MAX, chaoEm, golpeDe, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
+import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
 import type { Lugar } from '@/game/historia/roteiro';
 import type { Expressao } from '@/ui/pixel/expressoes';
@@ -37,6 +38,9 @@ import type { EventoLuta } from '@/game/historia/luta';
  */
 /** A largura da vista: 10 perto; a câmera abre até 16 para mostrar você e o inimigo ao mesmo tempo. */
 /** As falas de luta de cada gladiador (rascunho: o Lucas reescreve do jeito dele). */
+/** O nome de cada resposta (o que a máquina aprendeu), para a Anotação do Cassius. */
+const NOME_DA_RESPOSTA: Record<string, string> = { golpe: 'SEQUÊNCIA', forte: 'GOLPE FORTE', devolver: 'CONTRA', correndo: 'CORRENDO', ar: 'NO AR', giro: 'GIRO' };
+
 const FALAS_DE_LUTA: Record<Quem, Record<'entrar' | 'perfeito' | 'cenario' | 'especial' | 'dano', string[]>> = {
   cassius: {
     entrar: ['Deixa comigo. Eu li sobre isso.', 'Capítulo um: não cair.'],
@@ -212,6 +216,12 @@ export default function LutaAcao() {
 
 export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, vestidas }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
+  // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
+  useEffect(() => {
+    if (inicial || estadoVivo.arvore || !/[?&]arvore=tudo/.test(window.location.hash)) return;
+    const tudo = (q: Quem) => ({ nivel: 12, poderes: ARVORES[q].nos.map((n) => n.id) });
+    setEstado((e) => ({ ...e, arvore: { cassius: tudo('cassius'), octavius: tudo('octavius'), helios: tudo('helios') } }));
+  }, [inicial, estadoVivo.arvore]);
   /**
    * O REPLAY DO GOLPE FINAL E A FOTO DA VITÓRIA (29/11/2026, o Lucas: "modo foto ou replay depois de vencer um
    * chefão, para mostrar para os amigos"). A luta guarda os últimos 4 segundos; depois de vencer um chefão, VER O
@@ -526,7 +536,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
   } as const;
   const ARMA: Record<string, string> = { cassius: 'gladio', octavius: 'tridente', helios: 'lanca' };
   // A HORA CERTA: um golpe chegando perto do gladiador; o botão de defender (o de rolar, no Octavius) pisca laranja
-  const horaCerta = estado.inimigos.some((i) => i.estado === 'aviso' && i.estadoAte - t < 0.28 && Math.abs(i.x - h.x) < 3.5);
+  // A ÁRVORE DE BRONZE (06/12/2026): o gladiador de agora tem este nível?
+  const temP = (id: string) => !!estado.arvore?.[h.quem]?.poderes.includes(id);
+  // (o Escudo Firme do Cassius dá mais tempo: o aviso começa antes)
+  const horaCerta = estado.inimigos.some((i) => i.estado === 'aviso' && i.estadoAte - t < (h.quem === 'cassius' && temP('cassius.escudo.1') ? 0.42 : 0.28) && Math.abs(i.x - h.x) < 3.5);
+  // GOLPE CARREGADO: quantos brilhos a espada já tem enquanto segura
+  const segurando = h.segurandoDesde !== null && h.segurandoDesde !== undefined ? t - h.segurandoDesde : 0;
+  const brilhos = h.quem === 'cassius' && temP('cassius.gladio.2') && segurando > 0 ? (segurando >= 1.05 ? 3 : segurando >= 0.7 ? 2 : segurando >= 0.35 ? 1 : 0) : 0;
   const botao = (k: Botao, nome: string, cor: string, tam: number, pos: CSSProperties, icone: string, forma: keyof typeof FORMAS, extra = ''): ReactNode => (
     <button
       key={k}
@@ -708,7 +724,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { grade: 'A GRADE CAIU NELE!', empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!' };
+  const nomesEvento: Partial<Record<string, string>> = { grade: 'A GRADE CAIU NELE!', empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!', contra: 'CONTRA!', ponto: 'PONTO FRACO!', laco: 'LAÇO!', escorregou: 'ESCORREGOU!', gancho: 'GANCHO!', quicou: 'QUICOU!', costas: 'PELAS COSTAS!', desabou: 'OS LIVROS DESABARAM!', carregou: 'CARREGADO!' };
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
@@ -878,7 +894,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             const perto = pronto && Math.abs(a.x - h.x) < 2.4 && !parado;
             const largura = a.def.efeito === 'coluna' || a.def.efeito === 'mastro' ? 1.1 : a.def.efeito === 'chamine' ? 1.2 : 0.9;
             return (
-              <div key={a.id} className="absolute" style={{ left: emX(a.x), bottom: emY(cx(a.x)), width: larg(largura), translate: '-50% 0', zIndex: 9, opacity: pronto || armado ? 1 : 0.35, filter: armado ? `drop-shadow(0 0 1.4vmin #ff3a3a) brightness(${Math.floor(t * 14) % 2 ? 2 : 1})` : perto ? 'drop-shadow(0 0 1.2vmin #f2c14e)' : undefined }}>
+              <div key={a.id} className="absolute" style={{ left: emX(a.x), bottom: emY(cx(a.x)), width: larg(largura), translate: '-50% 0', zIndex: 9, opacity: pronto || armado ? 1 : 0.35, filter: armado ? `drop-shadow(0 0 1.4vmin #ff3a3a) brightness(${Math.floor(t * 14) % 2 ? 2 : 1})` : perto ? 'drop-shadow(0 0 1.2vmin #f2c14e)' : pronto && !parado && temP('octavius.planos.1') ? `drop-shadow(0 0 ${0.6 + 0.5 * Math.abs(Math.sin(t * 4))}vmin #7ad0ff)` : undefined }}>
                 {a.luzAte !== undefined && a.luzAte > t && <span className="pointer-events-none absolute bottom-0 left-1/2 block aspect-square -translate-x-1/2 translate-y-1/3 rounded-full" style={{ width: `${(3.5 * 2 * 100) / largura}%`, background: 'radial-gradient(circle, #fff6c088, #ffe08a33 50%, transparent 70%)' }} />}
                 <div style={{ transformOrigin: a.rolando ? '50% 60%' : 'bottom center', rotate: a.rolando ? `${(a.x - (a.origem ?? a.x)) * 110}deg` : armado && a.def.efeito === 'cai' && a.armadoAte !== undefined ? `${Math.sign((a.centro ?? a.x) - a.x || 1) * Math.min(1, Math.max(0, 1 - (a.armadoAte - t) / 0.9)) * 28}deg` : undefined }}>
                   <DesenhoAdereco desenho={a.def.desenho} />
@@ -959,7 +975,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
               style={{
                 transform: `perspective(400px) rotateY(${p.giroY}deg) rotate(${p.rot * h.dir}deg) scale(${p.sx}, ${p.sy})`,
                 transformOrigin: 'bottom center',
-                opacity: t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
+                opacity: t < (h.escondidoAte ?? 0) ? 0.22 : t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
                 filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? 'brightness(2.4) saturate(0)' : undefined,
               }}
             >
@@ -985,6 +1001,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             {h.quem === 'octavius' && t < h.devolverAte && (
               <span className="pointer-events-none absolute -inset-[10%] block rounded-full" style={{ boxShadow: '0 0 3vmin #ffb04a inset', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 14)) }} />
             )}
+            {/* GOLPE CARREGADO: os brilhos da espada (3 = quebra escudo) */}
+            {brilhos > 0 && (
+              <span className="pointer-events-none absolute -top-[8%] left-1/2 flex -translate-x-1/2 gap-[0.6vmin]" aria-hidden>
+                {[1, 2, 3].map((k) => (
+                  <span key={k} className="block aspect-square w-[1.6vmin] rotate-45" style={{ background: k <= brilhos ? '#fff2a0' : '#0006', boxShadow: k <= brilhos ? `0 0 ${brilhos >= 3 ? 2 : 1}vmin #ffd04a` : undefined }} />
+                ))}
+              </span>
+            )}
             {/* defesa: escudo ou espelho */}
             {h.defendendo && (
               <span
@@ -1000,13 +1024,59 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           </div>
 
           {/* a MURALHA DE LIVROS: uma parede de livros na frente do Cassius enquanto dura */}
-          {t < h.muralhaAte && (
-            <div className="pointer-events-none absolute z-[21] flex flex-col-reverse" style={{ left: emX(h.x + h.dir * 1.1), bottom: emY(cx(h.x + h.dir * 1.1)), width: larg(0.5), height: '42%', translate: '-50% 0' }}>
-              {['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0'].map((c, k) => (
-                <span key={k} className="block w-full flex-1 border border-black" style={{ background: c, translate: `${Math.sin(t * 6 + k) * 6}% 0`, opacity: Math.min(1, (h.muralhaAte - t) * 2) }} />
-              ))}
+          {t < h.muralhaAte &&
+            (temP('cassius.final.3') ? [1, -1] : [1]).map((lado) => {
+              // sem a Muralha que Anda, ela fica onde nasceu
+              const mx = (temP('cassius.final.1') ? h.x : h.muralhaX ?? h.x) + h.dir * lado * 1.1;
+              return (
+                <div key={`muralha-${lado}`} className="pointer-events-none absolute z-[21] flex flex-col-reverse" style={{ left: emX(mx), bottom: emY(cx(mx)), width: larg(0.5), height: '42%', translate: '-50% 0' }}>
+                  {['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0'].map((c, k) => (
+                    <span key={k} className="block w-full flex-1 border border-black" style={{ background: c, translate: `${Math.sin(t * 6 + k) * 6}% 0`, opacity: Math.min(1, (h.muralhaAte - t) * 2) }} />
+                  ))}
+                </div>
+              );
+            })}
+          {/* OS DESENHOS DA ÁRVORE DE BRONZE: laços, chão molhado, luzes acesas, sombra falsa, mira do barril, ponto fraco e o que o inimigo aprendeu */}
+          {(estado.lacos ?? []).map((l, k) => (
+            <span key={`laco-${k}`} className="pointer-events-none absolute block rounded-[50%] border-[0.6vmin] border-[#c8a060]" style={{ left: emX(l.x), bottom: emY(cx(l.x)), width: larg(1), height: '3.4%', translate: '-50% 40%', zIndex: 8, boxShadow: '0 0 0 0.3vmin #5a3a1a' }} />
+          ))}
+          {t < (estado.molhadoAte ?? 0) && <div className="pointer-events-none absolute inset-x-0 z-[8]" style={{ bottom: `${CHAO - 3}%`, height: '7%', background: 'linear-gradient(#5ab0ff00, #5ab0ff66)', opacity: Math.min(1, (estado.molhadoAte! - t) / 1.5) }} />}
+          {(estado.luzes ?? [])
+            .filter((l) => l.ate > t)
+            .map((l, k) => (
+              <span key={`luz-${k}`} className="pointer-events-none absolute block aspect-square rounded-full" style={{ left: emX(l.x), bottom: emY(cx(l.x) + 1), width: larg(6.4), translate: '-50% 50%', zIndex: 7, background: 'radial-gradient(circle, #fff6c055, #ffe08a22 50%, transparent 70%)' }} />
+            ))}
+          {estado.sombraFalsa && estado.sombraFalsa.ate > t && (
+            <div className="pointer-events-none absolute" style={{ left: emX(estado.sombraFalsa.x), bottom: emY(cx(estado.sombraFalsa.x)), width: larg(1.8), translate: '-50% 0', zIndex: 17, opacity: 0.55, filter: 'brightness(0) drop-shadow(0 0 0.8vmin #6a4aa0)' }}>
+              <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} />
             </div>
           )}
+          {t < (h.miraAte ?? 0) && h.miraX !== undefined && (
+            <>
+              <span className="pointer-events-none absolute block aspect-square rounded-full border-[0.6vmin] border-[#ff5a3a]" style={{ left: emX(h.miraX), bottom: emY(cx(h.miraX)), width: larg(1.6), translate: '-50% 50%', zIndex: 30, opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 12)) }} />
+              <span className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-[0.8vmin] font-pixel text-[1.8vmin] text-[#ffb04a]" style={{ left: emX(h.miraX), bottom: emY(cx(h.miraX) + 3.2), zIndex: 40 }}>
+                MIRE COM AS SETAS · GOLPE SOLTA
+              </span>
+            </>
+          )}
+          {h.quem === 'octavius' && temP('octavius.rede.1') && t >= h.redePronta && !h.golpe && (
+            <span className="pointer-events-none absolute block border-t-[0.5vmin] border-dotted border-[#4ad46a]" style={{ left: emX(Math.min(h.x, h.x + h.dir * 10)), bottom: emY(cx(h.x) + 1.1), width: larg(10), zIndex: 16, opacity: 0.45 }} />
+          )}
+          {temP('cassius.livros.3') &&
+            estado.inimigos
+              .filter((i) => i.estado === 'atordoado' && i.tipo !== 'boneco')
+              .map((i) => (
+                <span key={`ponto-${i.id}`} className="pointer-events-none absolute block aspect-square rotate-45 bg-[#fff2a0]" style={{ left: emX(i.x), bottom: emY(cx(i.x) + 1.4), width: larg(0.35), translate: '-50% 0', zIndex: 26, boxShadow: '0 0 1.6vmin #ffd04a', scale: `${1 + 0.3 * Math.sin(t * 10)}` }} />
+              ))}
+          {temP('cassius.livros.1') &&
+            estado.memoria.aprendidos.length > 0 &&
+            estado.inimigos
+              .filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && !i.copia)
+              .map((i) => (
+                <span key={`anota-${i.id}`} className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded bg-[#f4ecd8] px-[0.6vmin] font-pixel text-[1.6vmin] text-[#c0283c] line-through" style={{ left: emX(i.x), bottom: emY(cx(i.x) + 3.6), zIndex: 39, boxShadow: '0.3vmin 0.3vmin 0 #000' }}>
+                  {estado.memoria.aprendidos.map((r) => NOME_DA_RESPOSTA[r] ?? r.toUpperCase()).join(' · ')}
+                </span>
+              ))}
           {/* tiros e coisas que voam */}
           {estado.projeteis.map((q) => {
             const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
@@ -1138,7 +1208,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
 
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo') && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
             if (!texto) return null;
             const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;
