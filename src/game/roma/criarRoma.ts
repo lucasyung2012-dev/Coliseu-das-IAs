@@ -626,6 +626,10 @@ export function criarRomaAntiga(): Roma {
     salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), forja: salaDaForja(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
     moveis,
     descansos: [
+      // as camas das celas do Ludus (a de cada um)
+      { id: 'cama-cassius', x: 1, y: 2, andar: 'sala:celas', cama: true },
+      { id: 'cama-octavius', x: 4, y: 2, andar: 'sala:celas', cama: true },
+      { id: 'cama-helios', x: 7, y: 2, andar: 'sala:celas', cama: true },
       { id: 'banco-estatua-oeste', x: 84, y: 62 },
       { id: 'banco-estatua-leste', x: 95, y: 62 },
       { id: 'banco-jardim', x: 82, y: 86 },

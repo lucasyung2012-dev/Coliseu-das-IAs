@@ -1021,6 +1021,10 @@ export interface Descanso {
   id: string;
   x: number;
   y: number;
+  /** Em que andar fica (sem nada, na rua). */
+  andar?: Andar;
+  /** É uma cama: dá para dormir até de manhã ou descansar até a noite. */
+  cama?: boolean;
 }
 
 const ORDEM: Andar[] = ['baixo', 'rua', 'telhado'];
@@ -1052,7 +1056,7 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
       if (ponta.andar === s.andar) tenta(Math.hypot(ponta.x + 0.5 - s.x, ponta.y + 0.6 - s.y), { tipo: 'passagem', g, sobe: altura(r, outra.andar) > altura(r, ponta.andar) }, 0.9);
     }
   }
-  if (s.andar === 'rua') for (const d of r.descansos) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
+  for (const d of r.descansos) if ((d.andar ?? 'rua') === s.andar) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
   // as portas: a do prédio grande leva para a sala; a do pequeno, para dentro (quem já está dentro, só sai andando)
   if (s.andar === 'rua' && !dentroDe(r, s))
     for (const p of r.predios) if (p.tipo !== 'casa' && p.tipo !== 'fundo' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });

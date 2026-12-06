@@ -303,7 +303,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
     coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
     passagens: [...passagens, ...esgoto.passagens],
     moveis: [...antiga.moveis.map((m) => mover(m)), ...moveisNovos],
-    descansos: antiga.descansos.map((d) => mover(d)),
+    descansos: antiga.descansos.map((d) => mover(d, d.andar)),
     inicio: deAntes(antiga.inicio[0], antiga.inicio[1]),
     pronto: { x0: 0, y0: 0, x1: W - 1, y1: ALTURA - 1 },
   };

@@ -491,7 +491,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
   if (a.tipo === 'coisa') return { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
-  if (a.tipo === 'descanso') return { icone: 'relogio', texto: 'ESPERAR' };
+  if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
   if (a.tipo === 'obstaculo') return { icone: a.o.quem === 'cassius' ? 'mao' : a.o.quem === 'octavius' ? 'corda' : 'olho', texto: a.o.quem === 'cassius' ? 'EMPURRAR' : a.o.quem === 'octavius' ? 'SUBIR' : 'REPARAR' };
   if (a.g.tipo === 'barco') return { icone: 'barco', texto: 'EMBARCAR' };
   return { icone: a.sobe ? 'cima' : 'baixo', texto: a.sobe ? 'SUBIR' : 'DESCER' };
@@ -544,7 +544,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   conversaRef.current = conversa;
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
-  const [escolhendo, setEscolhendo] = useState(false);
+  const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama'>(false);
+  /** Dormindo na cama: a tela escurece enquanto a hora passa. */
+  const [dormindo, setDormindo] = useState(false);
   const escolhendoRef = useRef(escolhendo);
   escolhendoRef.current = escolhendo;
   const esperaAte = useRef<number | null>(null);
@@ -641,7 +643,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
       if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || escolhendoRef.current || esperando || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || esperando || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -735,7 +737,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setConversa({ id: alvo.c.id, falas: alvo.c.falas });
     } else if (alvo.tipo === 'descanso') {
       tocar('selecionar');
-      setEscolhendo(true);
+      setEscolhendo(alvo.d.cama ? 'cama' : 'banco');
     } else if (alvo.tipo === 'obstaculo') {
       const r = abrirObstaculo(estado.current, alvo.o);
       tocar(r.abriu ? 'portao' : 'pagina');
@@ -794,9 +796,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     setConversa(null);
   };
   const esperar = (hora: Hora | null) => {
+    const naCama = escolhendo === 'cama';
     setEscolhendo(false);
     if (!hora) return;
     tocar('pagina');
+    setDormindo(naCama);
     esperaAte.current = relogioAte(estado.current.relogio, hora);
   };
 
@@ -1204,18 +1208,37 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {escolhendo && (
             <div className="absolute inset-x-0 bottom-[6%] z-[490] flex justify-center px-3">
               <div className="pixel-box flex flex-col gap-1.5 bg-[#1a120a]/95 p-2 sm:p-3" role="dialog" aria-label="Esperar a hora passar">
-                {proximasHoras(s.relogio).map((hora, k) => (
-                  <button key={hora} type="button" autoFocus={k === 0} onClick={() => esperar(hora)} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
-                    <span className="block w-4">
-                      <Icone nome={hora === 'noite' ? 'lua' : 'sol'} className="w-full" />
-                    </span>
-                    ESPERAR ATÉ A {NOME_DA_HORA[hora]}
-                  </button>
-                ))}
+                {escolhendo === 'cama'
+                  ? ([
+                      ['manha', 'DORMIR ATÉ DE MANHÃ', 'lua'],
+                      ['noite', 'DESCANSAR ATÉ A NOITE', 'sol'],
+                    ] as const).map(([hora, texto, icone], k) => (
+                      <button key={hora} type="button" autoFocus={k === 0} onClick={() => esperar(hora)} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
+                        <span className="block w-4">
+                          <Icone nome={icone} className="w-full" />
+                        </span>
+                        {texto}
+                      </button>
+                    ))
+                  : proximasHoras(s.relogio).map((hora, k) => (
+                    <button key={hora} type="button" autoFocus={k === 0} onClick={() => esperar(hora)} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
+                      <span className="block w-4">
+                        <Icone nome={hora === 'noite' ? 'lua' : 'sol'} className="w-full" />
+                      </span>
+                      ESPERAR ATÉ A {NOME_DA_HORA[hora]}
+                    </button>
+                  ))}
                 <button type="button" onClick={() => esperar(null)} className="pixel-hover border-2 border-[#6a5a3a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#c8b890] sm:text-xs">
                   LEVANTAR
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* DORMINDO: a tela escurece e o tempo passa */}
+          {dormindo && esperando && (
+            <div className="pointer-events-none absolute inset-0 z-[489] flex items-center justify-center bg-black/80" aria-live="polite">
+              <span className="font-pixel text-[10px] tracking-widest text-[#c8b890] sm:text-sm">DORMINDO...</span>
             </div>
           )}
 

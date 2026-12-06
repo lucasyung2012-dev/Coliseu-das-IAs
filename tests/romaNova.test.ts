@@ -427,9 +427,16 @@ describe('a Roma nova: o motor', () => {
 
   it('dá para sentar nos bancos e na beira das fontes', () => {
     for (const d of ro.descansos) {
-      const s = { ...em(novaRoma(vazia), d.x, d.y + 1), dir: 'cima' as const };
-      expect(livreRoma(ro, 'rua', s.x, s.y), d.id).toBe(true);
+      const andar = d.andar ?? 'rua';
+      const s = { ...em(novaRoma(vazia), d.x, d.y + 1), andar, dir: 'cima' as const };
+      expect(livreRoma(ro, andar, s.x, s.y), d.id).toBe(true);
       expect(pertoRoma(vazia, s)?.tipo, d.id).toBe('descanso');
     }
+  });
+
+  it('as camas das celas do Ludus: deitar para dormir', () => {
+    const camas = ro.descansos.filter((d) => d.cama);
+    expect(camas.map((d) => d.id)).toEqual(['cama-cassius', 'cama-octavius', 'cama-helios']);
+    for (const d of camas) expect(d.andar).toBe('sala:celas');
   });
 });
