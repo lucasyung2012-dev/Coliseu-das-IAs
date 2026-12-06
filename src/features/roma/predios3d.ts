@@ -13,11 +13,12 @@ import { alturaDoChao } from './relevo';
  */
 
 type Estilo = 'casa' | 'insula' | 'marmore' | 'arcos' | 'tijolo';
-type Forma = 'casa' | 'insula' | 'templo' | 'curia' | 'basilica' | 'termas' | 'redondo' | 'coliseu';
+type Forma = 'casa' | 'insula' | 'templo' | 'curia' | 'basilica' | 'termas' | 'redondo' | 'coliseu' | 'farol';
 
 export function formaDe(p: Predio): Forma {
   const j = p.jeito;
   if (j === 'coliseu') return 'coliseu';
+  if (j === 'farol') return 'farol';
   if (j === 'vesta') return 'redondo';
   if (j === 'panteao') return 'redondo';
   if (j === 'basilica') return 'basilica';
@@ -284,6 +285,71 @@ export function montarPredio(p: Predio): THREE.Group {
     areia.scale.set(rx - 1.6, rz - 1.6, 1);
     areia.position.set(cxm, frenteChao + 0.05, czm);
     g.add(areia);
+    return g;
+  }
+
+  if (forma === 'farol') {
+    // O FAROL DE ÓSTIA: a base quadrada (com a porta de pixel na frente) e a torre em três andares, cada um
+    // mais fino (quadrado, oitavado e redondo, como os faróis romanos), com o fogo e o espelho lá em cima.
+    caixaDeParedes(g, p, sprite, x0, x1, z0, z1, chao, frenteChao + FACHADA + 0.4, frenteChao, 'casa');
+    const cxm = (x0 + x1) / 2;
+    const czm = (z0 + z1) / 2;
+    let y = frenteChao + FACHADA + 0.4;
+    const laje = new THREE.Mesh(new THREE.BoxGeometry(p.w + 0.3, 0.3, p.h + 0.3), new THREE.MeshBasicMaterial({ color: new THREE.Color('#b8b0a0') }));
+    laje.position.set(cxm, y + 0.15, czm);
+    g.add(laje);
+    y += 0.3;
+    const andares: [number, number, number, number][] = [
+      // [lados, raio embaixo, raio em cima, altura]
+      [4, 2.6, 2.3, 4.6],
+      [8, 1.8, 1.6, 3.2],
+      [16, 1.15, 1.05, 1.9],
+    ];
+    andares.forEach(([lados, r0, r1, h], i) => {
+      const volta = Math.round(Math.PI * 2 * r0);
+      const tex = textura(paredeTela(volta, h, p, 'marmore', 17 + i));
+      const torre = new THREE.Mesh(new THREE.CylinderGeometry(r1, r0, h, lados, 1, false), material(tex));
+      torre.rotation.y = lados === 4 ? Math.PI / 4 : 0;
+      torre.position.set(cxm, y + h / 2, czm);
+      g.add(torre);
+      // as janelinhas escuras na frente de cada andar
+      for (let k = 0; k < 2; k++) {
+        const jan = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 0.7), new THREE.MeshBasicMaterial({ color: new THREE.Color('#2a2622') }));
+        jan.position.set(cxm, y + h * (0.35 + k * 0.35), czm + r0 * (lados === 4 ? 0.73 : 0.95) + 0.02);
+        g.add(jan);
+      }
+      // a beirada em cima de cada andar
+      const beira = new THREE.Mesh(new THREE.CylinderGeometry(r1 + 0.25, r1 + 0.25, 0.25, lados), new THREE.MeshBasicMaterial({ color: new THREE.Color('#c8c0ae') }));
+      beira.rotation.y = torre.rotation.y;
+      beira.position.set(cxm, y + h + 0.12, czm);
+      g.add(beira);
+      y += h + 0.25;
+    });
+    // o fogo (aceso sempre; de noite brilha mais e a luz gira no mar) e o espelho de bronze atrás dele
+    const fogo = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), new THREE.MeshBasicMaterial({ color: '#ffb43a', fog: false }));
+    fogo.position.set(cxm, y + 0.8, czm);
+    fogo.name = 'fogo-do-farol';
+    g.add(fogo);
+    const espelho = new THREE.Mesh(new THREE.CircleGeometry(0.9, 12), new THREE.MeshBasicMaterial({ color: '#d8a848', side: THREE.DoubleSide }));
+    espelho.position.set(cxm, y + 0.9, czm - 0.7);
+    g.add(espelho);
+    for (let k = 0; k < 4; k++) {
+      const a = (k / 4) * Math.PI * 2 + Math.PI / 4;
+      g.add(coluna(cxm + Math.sin(a) * 0.95, czm + Math.cos(a) * 0.95, y, y + 1.7, 0.1));
+    }
+    const chapeu = new THREE.Mesh(new THREE.ConeGeometry(1.3, 0.9, 8), new THREE.MeshBasicMaterial({ color: new THREE.Color(p.telhado) }));
+    chapeu.position.set(cxm, y + 2.15, czm);
+    g.add(chapeu);
+    // a luz que gira no mar (só de noite: o Mundo3D liga e gira)
+    const feixe = new THREE.Group();
+    feixe.name = 'feixe-do-farol';
+    feixe.position.set(cxm, y + 0.8, czm);
+    const cone = new THREE.Mesh(new THREE.ConeGeometry(3.2, 34, 12, 1, true), new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: 0.16, depthWrite: false, side: THREE.DoubleSide, fog: false }));
+    cone.rotation.z = Math.PI / 2;
+    cone.position.x = 17;
+    feixe.add(cone);
+    feixe.visible = false;
+    g.add(feixe);
     return g;
   }
 

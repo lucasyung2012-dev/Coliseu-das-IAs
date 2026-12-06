@@ -8,7 +8,7 @@ import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pinta
 import { montarPredio } from './predios3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
-import { alturaComMorros, arvoresDoPedaco, eFora, FAROL, montarOstia, pintarFora } from './arredores3d';
+import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
@@ -364,7 +364,6 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     zona: string | null;
     conferiuVista: number;
     agua: THREE.MeshBasicMaterial;
-    torreFarol: THREE.Object3D | undefined;
     aguaEsgoto: THREE.MeshBasicMaterial | null;
   } | null>(null);
 
@@ -419,6 +418,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const sombraGeo = new THREE.CircleGeometry(0.42, 12);
     sombraGeo.rotateX(-Math.PI / 2);
     const sombraMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false });
+    // para conferir a cena de fora (os testes de tela olham o que foi montado)
+    (window as unknown as { __motor: unknown }).__motor = motor;
     motor.current = {
       r,
       cena,
@@ -447,7 +448,6 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       zona: null,
       conferiuVista: 0,
       agua: criarAgua(),
-      torreFarol: embaixo ? undefined : ostia.getObjectByName('farol'),
       aguaEsgoto: null,
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
@@ -771,11 +771,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), 0.03);
     const fx = foco ? foco[0] : s.x + m.olhaFrente.x;
     const fz = foco ? foco[1] : s.y - 0.4 + m.olhaFrente.z;
-    const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9, fz);
+    const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9 + (foco ? 0 : (aqui?.zona.olhaAlto ?? 0) * d), fz);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
     const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
-    const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10) * (1 - m.perto * 0.35);
+    const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10 + (aqui?.zona.longe ?? 0) * d) * (1 - m.perto * 0.35);
     cam.position.set(m.alvo.x + Math.sin(m.giro) * Math.cos(m.elev) * dist, m.alvo.y + Math.sin(m.elev) * dist, m.alvo.z + Math.cos(m.giro) * Math.cos(m.elev) * dist);
     cam.lookAt(m.alvo);
     m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
@@ -836,11 +836,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
-    // no molhe, o farol fica entre a câmera e o gladiador: some
-    if (m.torreFarol) {
-      const tampa = s.andar === 'rua' && s.y < FAROL.y && FAROL.y - s.y < 18 && Math.abs(s.x - FAROL.x) < 9;
-      // meio transparente virava um fantasma bege gigante por cima do molhe (e a chama no peito do herói): some inteiro
-      m.torreFarol.visible = !tampa;
+    // O FAROL DE NOITE: a luz gira devagar por cima do mar (o farol é um prédio; a torre fica transparente
+    // como os outros quando tapa o gladiador)
+    const farol = m.predios.get('farol');
+    if (farol) {
+      const feixe = farol.g.getObjectByName('feixe-do-farol');
+      if (feixe) {
+        feixe.visible = m.hora === 'noite' || m.hora === 'tarde';
+        feixe.rotation.y = s.tempo / 1400;
+      }
     }
     m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo

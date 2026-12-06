@@ -3375,6 +3375,7 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'taberna-peixe': { teto: 'listrada', parede: 'cal', janela: 'veneziana', porta: 'cortina' },
   corporacoes: { teto: 'terraco', parede: 'faixa', janela: 'dupla', porta: 'arco' },
   'casa-faroleiro': { teto: 'lajes', parede: 'pedra', janela: 'redonda', porta: 'ferro' },
+  farol: { teto: 'lajes', parede: 'pedra', janela: 'redonda', porta: 'arco' },
 };
 const PADRAO: Estilo = { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'tabuas' };
 export const estiloDe = (p: Predio): Estilo => (p.estilo as Estilo | undefined) ?? ESTILOS[p.jeito] ?? PADRAO;
@@ -4287,6 +4288,11 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, portaX - 2, fachadaY - 9, 18, 7, '#3a6a8a'); r(c, portaX + 2, fachadaY - 7, 9, 3, '#c8c8d0'); r(c, portaX + 11, fachadaY - 8, 3, 5, '#c8c8d0'); r(c, portaX + 3, fachadaY - 7, 1, 1, '#2a2a2a');
       r(c, w - 10, fachadaY + 4, 6, 6, '#3a3a3e'); r(c, w - 8, fachadaY + 1, 1, 3, '#3a3a3e');
       for (let k = 0; k < 2; k++) { r(c, 3 + k * 9, total - 9, 7, 2, '#8a6440'); r(c, 6 + k * 9, total - 7, 1, 4, '#5a3a1e'); }
+      break;
+    case 'farol':
+      // O FAROL: a base de pedra grossa, a porta em arco com a argola de ferro e as pedras grandes do mar
+      r(c, portaX - 3, fachadaY - 3, 14, 2, '#b8b0a0'); r(c, portaX + 8, fachadaY + 8, 2, 2, '#3a3a3e');
+      for (let k = 0; k < 4; k++) r(c, 2 + k * 26, total - 5, 9, 4, '#8a8478');
       break;
     case 'casa-faroleiro':
       // A CASA DO FAROLEIRO: a lanterna grande na parede, o sino de nevoeiro e a luneta na janela

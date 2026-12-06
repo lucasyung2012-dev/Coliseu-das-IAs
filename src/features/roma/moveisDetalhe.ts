@@ -235,6 +235,28 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
     r(c, X + 7, Y + 6, 2, 9, '#5a4a3a'); r(c, X + 4, Y + 14, 8, 2, '#5a4a3a'); for (let k = 0; k < 5; k++) r(c, X + 3 + k * 2, Y + 4 - k, 4, 3, '#a8803a');
   },
 
+  // ---- o farol
+  'escada-caracol': (c, X, Y) => {
+    // os degraus de pedra girando em volta do pilar do meio, subindo para fora do quadradinho
+    r(c, X + 6, Y - 10, 4, 26, '#9a9284');
+    for (let k = 0; k < 7; k++) { const d = k % 4; r(c, X + (d < 2 ? 1 : 9), Y + 12 - k * 3.6, 6, 3, k % 2 ? '#d8d0bc' : '#c4bca8'); r(c, X + (d < 2 ? 1 : 9), Y + 14 - k * 3.6, 6, 1, '#7a7266'); }
+  },
+  'braseiro-farol': (c, X, Y) => {
+    r(c, X + 2, Y + 8, 12, 6, '#5a4a3a'); r(c, X + 1, Y + 7, 14, 2, '#3a3a3e'); r(c, X + 3, Y + 14, 2, 2, '#3a3a3e'); r(c, X + 11, Y + 14, 2, 2, '#3a3a3e');
+    r(c, X + 4, Y + 3, 8, 5, '#e87a2a'); r(c, X + 6, Y, 4, 4, '#f8c040'); r(c, X + 7, Y - 2, 2, 2, '#fff0a0');
+  },
+  'espelho-farol': (c, X, Y) => {
+    r(c, X + 2, Y - 4, 12, 16, '#8a6a2a'); r(c, X + 3, Y - 3, 10, 14, '#d8a848'); r(c, X + 5, Y - 1, 3, 8, '#f8e0a0'); r(c, X + 7, Y + 12, 2, 4, '#5a4a3a');
+  },
+  'roldana-farol': (c, X, Y) => {
+    // a roldana que sobe a lenha pelo meio da torre: a corda, o cesto pendurado e a manivela
+    r(c, X + 7, Y - 8, 2, 14, '#c8b080'); r(c, X + 4, Y - 10, 8, 3, '#5a4a3a'); r(c, X + 3, Y + 4, 10, 7, '#8a6a3a'); r(c, X + 4, Y + 5, 8, 2, '#7a5432');
+    r(c, X + 1, Y + 12, 14, 3, '#5a4a3a'); r(c, X + 12, Y + 9, 2, 4, '#3a3a3e');
+  },
+  'lenha-farol': (c, X, Y) => {
+    for (let k = 0; k < 4; k++) for (let j = 0; j < 3 - (k % 2); j++) { r(c, X + 1 + j * 5 + (k % 2) * 2, Y + 12 - k * 3, 4, 3, '#7a5432'); r(c, X + 2 + j * 5 + (k % 2) * 2, Y + 13 - k * 3, 2, 1, '#c8a070'); }
+  },
+
   // ======== os detalhes a mais dos interiores que estavam vazios ========
   // ---- o Templo da Concórdia
   'pomba-pedestal': (c, X, Y) => {

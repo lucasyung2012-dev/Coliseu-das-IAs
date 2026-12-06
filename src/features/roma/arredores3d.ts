@@ -250,32 +250,8 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
 export function montarOstia(): THREE.Group {
   const g = new THREE.Group();
   const s = sorteio(77);
-  // as casas de Óstia agora são prédios de verdade, no mapa (margens.ts); aqui fica o farol, o mar e os barcos
-  const farol = new THREE.Group();
-  farol.name = 'farol';
-  g.add(farol);
-  // o farol: base de pedra, três andares e o fogo lá em cima
+  // as casas de Óstia e o farol agora são prédios de verdade, no mapa (margens.ts); aqui fica o mar e os barcos
   const fx = FAROL.x;
-  const fz = FAROL.y;
-  const pedra = new THREE.Mesh(new THREE.CylinderGeometry(4, 5, 1.2, 8), new THREE.MeshBasicMaterial({ color: '#8a8070', transparent: true }));
-  pedra.position.set(fx, 0, fz);
-  farol.add(pedra);
-  const andares: [number, number, number, string][] = [
-    [3, 3.2, 7, '#e8e0cc'],
-    [2.2, 2.6, 5, '#ddd2b8'],
-    [1.4, 1.7, 4, '#e8e0cc'],
-  ];
-  let y = 0.6;
-  for (const [r0, r1, h, cor] of andares) {
-    const a = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 8), new THREE.MeshBasicMaterial({ color: cor, transparent: true }));
-    a.position.set(fx, y + h / 2, fz);
-    farol.add(a);
-    y += h;
-  }
-  const fogo = new THREE.Mesh(new THREE.OctahedronGeometry(1.1, 0), new THREE.MeshBasicMaterial({ color: '#ffd24a', fog: false, transparent: true }));
-  fogo.position.set(fx, y + 1, fz);
-  fogo.name = 'fogo-do-farol';
-  farol.add(fogo);
   // o mar que continua até o horizonte (por baixo do chão perto da praia)
   const mar = new THREE.Mesh(new THREE.PlaneGeometry(1400, 700), new THREE.MeshBasicMaterial({ color: '#3a6c98' }));
   mar.rotation.x = -Math.PI / 2;
@@ -284,8 +260,9 @@ export function montarOstia(): THREE.Group {
   g.add(mar);
   // os barcos no mar
   for (let i = 0; i < 5; i++) {
-    const bx = fx + 12 + i * 9 + s() * 4;
-    const bz = costa(bx) + 6 + s() * 14;
+    // longe, fora do porto (perto, a vela virava um pano bege gigante em cima do molhe)
+    const bx = fx + 40 + i * 16 + s() * 6;
+    const bz = costa(bx) + 30 + s() * 24;
     const casco = new THREE.Mesh(new THREE.BoxGeometry(3, 0.8, 1.2), new THREE.MeshBasicMaterial({ color: '#6a4a32' }));
     casco.position.set(bx, -0.2, bz);
     const vela = new THREE.Mesh(new THREE.PlaneGeometry(2, 2.4), new THREE.MeshBasicMaterial({ color: '#f0e8d4', side: THREE.DoubleSide }));

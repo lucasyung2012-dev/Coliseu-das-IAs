@@ -36,6 +36,10 @@ export const MARGENS: Predio[] = [
   // Óstia (a fileira de baixo: a frente para o cais e a praia)
   { id: 'corporacoes', nome: 'Praça das Corporações', x: 6, w: 13, y: 192, h: 5, alto: 2, tipo: 'grande', jeito: 'corporacoes', telhado: '#8a6a4a', parede: '#f0e6d0', porta: 12, sala: 'ostia', lanterna: true },
   { id: 'casa-faroleiro', nome: 'Casa do Faroleiro', x: 30, w: 8, y: 192, h: 5, alto: 2, tipo: 'casa', jeito: 'casa-faroleiro', telhado: '#4a5a6a', parede: '#e4e0d4', porta: 33 },
+  // O FAROL (05/12/2026, o Lucas: "a torre é o farol... não dá pra entrar, não faz nada"): agora é um prédio
+  // de verdade na pedra do mar, no fim do molhe. A porta fica do lado do mar (dá a volta pela plataforma);
+  // dentro, a escada em caracol, a lenha e o óleo; de noite o fogo lá em cima acende e a luz gira no mar.
+  { id: 'farol', nome: 'Farol de Óstia', x: FAROL.x - 3, w: 7, y: FAROL.y - 3, h: 5, alto: 0, tipo: 'casa', jeito: 'farol', telhado: '#7a7266', parede: '#e8e0cc', porta: FAROL.x },
 ];
 
 /** Os móveis de dentro (contados do canto de dentro; a coluna da porta fica livre). */
@@ -47,6 +51,7 @@ export const DENTRO_MARGENS: Record<string, [number, number, TipoMovel][]> = {
   'horreo': [[0, 0, 'sacos-grao'], [1, 0, 'sacos-grao'], [2, 0, 'sacos-grao'], [7, 0, 'anforas-trigo'], [8, 0, 'anforas-trigo'], [9, 0, 'sacos-grao'], [0, 3, 'modius'], [9, 3, 'mesa-escrivao']],
   'taberna-peixe': [[0, 0, 'balcao-peixe'], [1, 0, 'balcao-peixe'], [4, 0, 'mapa-mar'], [5, 0, 'peixes-pendurados'], [6, 2, 'caldeirao-sopa'], [0, 3, 'mesa-peixe'], [5, 3, 'mesa-peixe']],
   'casa-faroleiro': [[0, 0, 'oleo-farol'], [5, 0, 'cama-faroleiro'], [3, 0, 'diario-farol'], [5, 2, 'lanterna-reserva'], [0, 2, 'luneta-farol']],
+  farol: [[2, 0, 'escada-caracol'], [0, 0, 'lenha-farol'], [4, 0, 'roldana-farol'], [0, 2, 'espelho-farol'], [4, 2, 'braseiro-farol']],
 };
 
 /** O chão de dentro (nenhum repete o par de cores de outro prédio). */
@@ -58,6 +63,7 @@ export const PISOS_MARGENS: Record<string, { tipo: 'tabuas' | 'ladrilho' | 'mosa
   'horreo': { tipo: 'palha', cor: '#e0c880', cor2: '#b49448' },
   'taberna-peixe': { tipo: 'xadrez', cor: '#e8e4d8', cor2: '#3a6a8a' },
   'casa-faroleiro': { tipo: 'pedra', cor: '#9a9a90', cor2: '#6e7068' },
+  farol: { tipo: 'marmore', cor: '#d8d0bc', cor2: '#a89a80' },
 };
 
 /** O que olhar dentro de cada prédio (rascunho). [dx, dy, texto] */
@@ -69,6 +75,7 @@ export const OLHAR_MARGENS: Record<string, [number, number, string]> = {
   'horreo': [5, 2, 'Sacos de trigo até o teto, cada um com o selo da Lei. No canto, um saco tem o selo raspado. No lugar, três estrelas pequenas.'],
   'taberna-peixe': [3, 2, 'Na parede da taberna, um mapa do mar riscado a carvão: Óstia, o farol e uma seta que sai para longe, onde o mapa acaba.'],
   'casa-faroleiro': [2, 2, 'O caderno do faroleiro, com as noites anotadas: noite clara, noite de névoa, noite de vento. Uma diz só: a noite em que o barco das estrelas saiu.'],
+  farol: [2, 1, 'A escada em caracol sobe pela torre inteira, girando, até o fogo lá em cima. Nos degraus, marcas de pés pequenos, sempre os mesmos. No alto, o espelho de bronze joga a luz do fogo longe no mar.'],
 };
 
 export const ENFEITES_MARGENS: Enfeite[] = [
@@ -147,7 +154,7 @@ export const COISAS_MARGENS: CoisaRoma[] = [
   { id: 'trapiche', andar: 'rua', x: 0, y: 0, falas: [{ quem: 'narrador', texto: 'O trapiche do Pesqueiro: tábuas velhas em cima da água. Lá embaixo o rio passa rápido. Uma tábua tem um nome entalhado: HELIOS. Não é recente.' }] },
   { id: 'decumano-ostia', andar: 'rua', x: 22, y: 188, falas: [{ quem: 'narrador', texto: 'O decumano de Óstia: a rua grande, com mosaico preto e branco no chão. Golfinhos, âncoras, navios. Cada loja tem o seu desenho na porta.' }] },
   { id: 'praia-ostia', andar: 'rua', x: 18, y: 0, falas: [{ quem: 'narrador', texto: 'A areia é fina e quente. As ondas chegam devagar, apagam as pegadas e voltam. Na areia, alguém escreveu com um graveto uma pergunta. A onda levou antes de dar para ler.' }] },
-  { id: 'molhe-farol', andar: 'rua', x: 0, y: 0, falas: [{ quem: 'narrador', texto: 'O farol de Óstia, de perto. A porta está fechada com corrente. Riscado na pedra, à altura de uma criança: QUIETA ESTEVE AQUI. E uma estrela.' }] },
+  { id: 'molhe-farol', andar: 'rua', x: 0, y: 0, falas: [{ quem: 'narrador', texto: 'O farol de Óstia, de perto, tão alto que dá para ouvir o fogo estalar lá em cima. A porta fica do outro lado, virada para o mar. Riscado na pedra, à altura de uma criança: QUIETA ESTEVE AQUI. E uma estrela.' }] },
 ];
 
 /** A primeira coluna de água do rio em cada linha (a beira oeste). */
@@ -206,25 +213,28 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
   // o molhe que entra no mar até o farol
   const fx = FAROL.x;
   const fy = FAROL.y;
-  R(fx - 1, 199, fx + 1, fy - 4, RUA.MOLHE);
-  R(fx - 5, fy - 4, fx + 5, fy + 4, RUA.MOLHE);
-  R(fx - 2, fy - 2, fx + 2, fy + 2, RUA.PAREDE); // a base do farol (o farol de verdade é desenhado em 3D)
-  const ostia = { cabeco: { x: fx + 2, y: 205 }, barco: { x: 12, y: Math.floor(costa(12)) + 2 }, praia: { x: 18, y: Math.floor(costa(18)) - 1 }, farol: { x: fx, y: fy - 3 } };
+  // o molhe chega pelo LADO LESTE da torre (nunca pela frente dela: assim a torre não fica entre a câmera e
+  // quem anda) e dá a volta por baixo até a porta, que fica virada para o mar
+  R(fx + 5, 199, fx + 6, fy + 4, RUA.MOLHE);
+  R(fx - 5, fy + 2, fx + 6, fy + 4, RUA.MOLHE);
+  R(fx - 5, fy - 1, fx - 4, fy + 4, RUA.MOLHE);
+  // a torre do farol é um prédio (MARGENS): a base dela fica sólida sozinha
+  const ostia = { cabeco: { x: 24, y: 205 }, barco: { x: 12, y: Math.floor(costa(12)) + 2 }, praia: { x: 18, y: Math.floor(costa(18)) - 1 }, farol: { x: fx + 5, y: fy - 2 } };
 
   // --- O PORTO DE ÓSTIA DE VERDADE (05/12/2026, o Lucas: "um mar melhor... tá só um deck"): na frente da
   // cidade, o cais de pedra vira a beira de uma bacia de água abrigada; um molhe comprido sai da praia,
   // desce pelo mar e vira para oeste, quase encostando no farol (a boca do porto fica entre os dois).
   // Dentro da bacia, dois píeres de pedra com os barcos amarrados. A praia continua dos dois lados.
   const porto: Enfeite[] = [];
-  const x0 = fx + 3; // o cais vai do farol até o molhe
+  const x0 = 20; // o cais vai da ponta do farol até o molhe
   const x1 = 43;
   for (let x = x0; x <= x1; x++) for (let y = 199; y <= Math.floor(costa(x) + 0.4); y++) um(x, y, RUA.MOLHE);
   // o molhe de leste: desce da praia e vira para o farol
-  const fundo = fy + 6;
+  const fundo = 223;
   R(x1 + 1, 199, x1 + 2, fundo, RUA.MOLHE);
-  R(fx + 9, fundo - 1, x1 + 2, fundo, RUA.MOLHE);
+  R(31, fundo - 1, x1 + 2, fundo, RUA.MOLHE);
   // os dois píeres dentro da bacia
-  const pieres = [fx + 9, fx + 16];
+  const pieres = [31, 38];
   for (const px of pieres) R(px, Math.floor(costa(px) + 1), px + 1, Math.floor(costa(px) + 7), RUA.MOLHE);
   // os barcos amarrados, os cabeços e os lampiões do molhe
   pieres.forEach((px, i) => {
@@ -233,7 +243,7 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
     porto.push({ id: `cabeco-porto-${i}`, tipo: 'cabeco', x: px, y: Math.floor(costa(px) + 7) });
   });
   for (let y = 203; y < fundo - 2; y += 6) porto.push({ id: `lampiao-molhe-${y}`, tipo: 'lampiao', x: x1 + 2, y });
-  for (let x = fx + 12; x <= x1; x += 8) porto.push({ id: `lampiao-molhe-b-${x}`, tipo: 'lampiao', x, y: fundo });
+  for (let x = 34; x <= x1; x += 8) porto.push({ id: `lampiao-molhe-b-${x}`, tipo: 'lampiao', x, y: fundo });
   porto.push({ id: 'anforas-porto-1', tipo: 'anforas-cais', x: x0 + 1, y: 200 });
   porto.push({ id: 'anforas-porto-2', tipo: 'anforas-cais', x: x1 - 3, y: 200 });
 

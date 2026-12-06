@@ -181,6 +181,10 @@ export interface ZonaDaCurva {
   y0: number;
   y1: number;
   lado: -1 | 1;
+  /** A câmera vai mais para longe aqui (para caber uma coisa alta, como o farol). */
+  longe?: number;
+  /** A câmera olha mais para cima aqui (o gladiador fica mais embaixo na tela e o alto aparece). */
+  olhaAlto?: number;
 }
 /** Uma zona medida no mapa de antes, levada junto com o bairro dela. */
 const zona = (id: string, bloco: string, x0: number, x1: number, y0: number, y1: number, lado: -1 | 1): ZonaDaCurva => {
@@ -196,6 +200,8 @@ export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
   zona('baixada', 'baixada', 128, 198, 2, 53, 1),
   // a beira do Tibre: a câmera vai para o leste e mostra o rio, a ilha e a Margem Velha do outro lado
   { id: 'beira-do-tibre', x0: 30, x1: 114, y0: 108, y1: 180, lado: 1 },
+  // o farol de Óstia: a câmera deita e vai para o lado, para a torre aparecer inteira
+  { id: 'farol', x0: 6, x1: 20, y0: 214, y1: 228, lado: 1, longe: 22, olhaAlto: 15 },
 ];
 
 /** A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). */

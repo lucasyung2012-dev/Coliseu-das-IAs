@@ -30,10 +30,13 @@ export const CORRIDA = 1.75;
  * Quando acaba, o gladiador fica CANSADO e só volta a correr depois de recuperar um pouco.
  */
 export const JOYSTICK_CORRE = 0.92;
-export const FOLEGO_GASTA = 0.2; // por segundo correndo
-export const FOLEGO_VOLTA_ANDANDO = 0.18;
-export const FOLEGO_VOLTA_PARADO = 0.35;
-export const FOLEGO_DESCANSADO = 0.35; // cansado, só corre de novo a partir daqui
+// FÔLEGO (05/12/2026, o Lucas: "quero poder correr bastante; quando acaba, espera um pouco mais pra voltar"):
+// uns 16 segundos correndo; cansado, o fôlego volta mais devagar e só deixa correr de novo com mais da metade.
+export const FOLEGO_GASTA = 0.062; // por segundo correndo
+export const FOLEGO_VOLTA_ANDANDO = 0.16;
+export const FOLEGO_VOLTA_PARADO = 0.3;
+export const FOLEGO_CANSADO_VOLTA = 0.45; // cansado, volta nessa fração da velocidade normal
+export const FOLEGO_DESCANSADO = 0.6; // cansado, só corre de novo a partir daqui
 /** Quanto dura um pulo (ms) e quão alto ele vai (em quadradinhos). */
 export const PULO_MS = 520;
 export const PULO_ALTO = 0.55;
@@ -271,7 +274,7 @@ export type JeitoPredio =
   | 'taberna-trastevere' // a taberna do Trastevere
   | 'casa-pescador' // a casa do pescador
   // a Margem Velha e Óstia (05/12/2026)
-  | 'casa-redes' | 'forno-tulia' | 'templo-jano' | 'estaleiro' | 'horreo' | 'taberna-peixe' | 'corporacoes' | 'casa-faroleiro';
+  | 'casa-redes' | 'forno-tulia' | 'templo-jano' | 'estaleiro' | 'horreo' | 'taberna-peixe' | 'corporacoes' | 'casa-faroleiro' | 'farol';
 
 export interface Predio {
   id: string;
@@ -468,6 +471,7 @@ export type TipoMovel =
   | 'sacos-grao' | 'anforas-trigo' | 'modius' | 'mesa-escrivao'
   | 'balcao-peixe' | 'peixes-pendurados' | 'mapa-mar' | 'caldeirao-sopa' | 'mesa-peixe'
   | 'oleo-farol' | 'cama-faroleiro' | 'lanterna-reserva' | 'diario-farol' | 'luneta-farol'
+  | 'escada-caracol' | 'braseiro-farol' | 'espelho-farol' | 'lenha-farol' | 'roldana-farol'
   // os detalhes a mais dos interiores que estavam vazios
   | 'pomba-pedestal' | 'oferendas-concordia' | 'banco-marmore' | 'vaso-oliveira' | 'tribuna-juiz' | 'arquivo-processos' | 'banco-espera-basilica' | 'tabuas-leis' | 'cano-chumbo' | 'balde-agua' | 'medidor-agua' | 'ferramentas-aguadeiro' | 'louros-pendurados' | 'disco-sol' | 'banco-templo' | 'cesto-louro' | 'varal-peixe-seco' | 'cama-pescador' | 'lampiao-pescador' | 'rolos-pergaminho' | 'tina-cal' | 'facas-raspar' | 'sino-leilao' | 'cocho-boi' | 'placa-precos' | 'nivel-agua' | 'bacia-amostras' | 'telescopio-pequeno' | 'bau-lumen' | 'mesa-chas' | 'bandeira-verde' | 'escova-cavalo' | 'trofeu-verde' | 'pilha-mapas' | 'banco-desenhista' | 'tinteiro-azul' | 'partituras-parede' | 'bancos-alunos' | 'cimbalos' | 'engrenagem-moinho' | 'pedra-afiar-mo' | 'cesto-trigo' | 'jarros-perfume' | 'toalhas-termas' | 'mosaico-golfinho' | 'estante-copias' | 'lamparina-copista' | 'varal-dentro' | 'bercinho' | 'pilha-canos' | 'ferramentas-encanador' | 'cristais-brutos' | 'lupa-pe' | 'lamparina-pendurada' | 'cesto-pavios' | 'molde-lamparina'
   | 'mapa-rotas-pombo' | 'cesto-penas' | 'jarros-agua-flor' | 'cesto-petalas' | 'retrato-livia' | 'bau-livia' | 'ceu-augure' | 'banco-augure' | 'pendulo-sibila' | 'engrenagens-caixa' | 'escada-pintor' | 'baldes-cal' | 'esbocos-chao' | 'panelas-penduradas' | 'cesto-legumes' | 'escudo-guarda' | 'balde-agua-guarda' | 'sementes-saquinhos' | 'carrinho-terra' | 'velas-penduradas' | 'tacho-cera' | 'pes-barro-parede' | 'forno-pequeno-barro' | 'espelho-termas' | 'unguentos-termas' | 'sandalias-banho' | 'capacete-auriga' | 'botas-auriga' | 'pao-pedra' | 'lamparina-tumba' | 'lanterna-fossor' | 'picareta-fossor' | 'alvo-palha' | 'penas-flecha' | 'jarros-fuligem' | 'penas-escrever' | 'redes-votivas' | 'lampada-portuno' | 'boia-cortica' | 'lanterna-barco' | 'frascos-remedio' | 'bacia-curas'
@@ -963,7 +967,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
   const correndo = andando && querCorrer && !bateu;
   if (!parado) {
     if (correndo) folego = Math.max(0, folego - FOLEGO_GASTA * seg);
-    else folego = Math.min(1, folego + (andando ? FOLEGO_VOLTA_ANDANDO : FOLEGO_VOLTA_PARADO) * seg);
+    else folego = Math.min(1, folego + (andando ? FOLEGO_VOLTA_ANDANDO : FOLEGO_VOLTA_PARADO) * (cansado ? FOLEGO_CANSADO_VOLTA : 1) * seg);
     if (folego <= 0) cansado = true;
     else if (cansado && folego >= FOLEGO_DESCANSADO) cansado = false;
   }

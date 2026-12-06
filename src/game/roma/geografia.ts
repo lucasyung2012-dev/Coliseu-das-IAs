@@ -35,6 +35,7 @@ export const costa = (x: number) => 202 + x * 0.17 + 2 * Math.sin(x / 11);
 
 /** Óstia, na boca do rio, do lado oeste (a Margem Velha), e o farol numa pedra no mar. */
 export const OSTIA = { x0: 4, x1: 40, y: 0 };
-export const FAROL = { x: 22, y: 0 };
+// o farol fica na ponta oeste, bem para dentro do mar (de longe, a torre não tapa a praia nem o cais)
+export const FAROL = { x: 12, y: 0 };
 OSTIA.y = Math.round(costa(22) - 7);
-FAROL.y = Math.round(costa(FAROL.x) + 9);
+FAROL.y = Math.round(costa(FAROL.x) + 16);

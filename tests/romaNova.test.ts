@@ -378,12 +378,18 @@ describe('a Roma nova: o motor', () => {
     expect(corre.correndo).toBe(true);
     expect(corre.folego!).toBeLessThan(1);
     expect(corre.x - s0.x).toBeGreaterThan(devagar.x - s0.x);
-    // 6 segundos correndo: acabou o fôlego e cansou (não corre mais)
-    let s = anda(s0, { vx: 1, vy: 0 }, 110, vazia);
+    // 6 segundos correndo ainda tem fôlego (o Lucas: "quero poder correr bastante")
+    let s = anda(s0, { vx: 1, vy: 0 }, 60, vazia);
+    s = anda(s, { vx: -1, vy: 0 }, 60, vazia);
+    expect(s.cansado).toBeFalsy();
+    // correndo de lá para cá até acabar: cansa (não corre mais)
+    for (let k = 0; k < 20 && !s.cansado; k++) s = anda(s, { vx: k % 2 ? -1 : 1, vy: 0 }, 30, vazia);
     expect(s.cansado).toBe(true);
     expect(s.correndo).toBe(false);
-    // parado um pouco, recupera e corre de novo
+    // parado um pouquinho ainda não dá; esperando mais, recupera e corre de novo
     s = anda(s, {}, 30, vazia);
+    expect(s.cansado).toBe(true);
+    s = anda(s, {}, 90, vazia);
     expect(s.cansado).toBe(false);
   });
 
