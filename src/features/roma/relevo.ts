@@ -185,6 +185,8 @@ export interface ZonaDaCurva {
   longe?: number;
   /** A câmera olha mais para cima aqui (o gladiador fica mais embaixo na tela e o alto aparece). */
   olhaAlto?: number;
+  /** A câmera vira para um lado fixo (em radianos; Math.PI = olhando para o sul, para o mar). */
+  giro?: number;
 }
 /** Uma zona medida no mapa de antes, levada junto com o bairro dela. */
 const zona = (id: string, bloco: string, x0: number, x1: number, y0: number, y1: number, lado: -1 | 1): ZonaDaCurva => {
@@ -202,6 +204,9 @@ export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
   { id: 'beira-do-tibre', x0: 30, x1: 114, y0: 108, y1: 180, lado: 1 },
   // o farol de Óstia: a câmera deita e vai para o lado, para a torre aparecer inteira
   { id: 'farol', x0: 6, x1: 20, y0: 214, y1: 228, lado: 1, longe: 22, olhaAlto: 15 },
+  // ÓSTIA VIRADA PARA O MAR (06/12/2026, combinado com o Lucas): na cidade de Óstia, na praia e no porto a
+  // câmera fica do lado da terra e olha para o sul: o mar, a praia, o porto e o farol ficam na frente
+  { id: 'ostia-mar', x0: 2, x1: 46, y0: 190, y1: 231, lado: 1, giro: Math.PI },
 ];
 
 /** A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). */

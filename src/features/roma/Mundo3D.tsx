@@ -796,7 +796,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const dirAgora = !s.andando ? null : s.dir === 'dir' ? -1 : s.dir === 'esq' ? 1 : 0;
     if (dirAgora !== m.andandoLado.dir) m.andandoLado = { dir: dirAgora ?? 99, desde: s.tempo };
     else if (dirAgora !== null && s.tempo - m.andandoLado.desde > TROCA_DE_LADO) m.lado = dirAgora;
-    if (aqui && s.tempo - m.conferiuVista > 500) {
+    if (aqui && aqui.zona.giro === undefined && s.tempo - m.conferiuVista > 500) {
       m.conferiuVista = s.tempo;
       const pe = new THREE.Vector3(s.x, chao(s.x, s.y) + 0.7, s.y);
       const tapa = (lado: number) => {
@@ -812,7 +812,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         if (outro !== undefined) m.lado = outro;
       }
     }
-    const giroAlvo = GIRO_DIAGONAL * m.lado * d;
+    const giroAlvo = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : GIRO_DIAGONAL * m.lado * d;
     // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
     m.perto += ((conversando ? 1 : 0) - m.perto) * 0.05;
     let elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;

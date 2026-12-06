@@ -1,0 +1,29 @@
+# Noite de 06/12/2026 (modo noite)
+
+O Lucas foi dormir e deixou rodando. "Modo noite" = ele dorme, eu sigo sozinho, sem perguntar.
+Se eu parar (limite), volto sozinho às 2h (horário de Brasília) e continuo daqui.
+NÃO publicar no main (precisa do OK dele). Commit e push só no branch claude/roma-nova-planning-6xu6et.
+Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
+
+## A ordem
+1. [x] Óstia virada para o mar (a câmera olha para o mar: praia, porto e farol na frente).
+2. [ ] Prédios modernos no lugar da maioria das casas (altos, com recepção/saguão/portaria, estilo Roma:
+       mármore, colunas, arcos, bronze). Não é casa empilhada.
+3. [ ] A cama no Ludus ("dormir até de manhã" / "descansar até a noite").
+4. [ ] O Ludus como casa de verdade (dormitório, refeitório, pátio de treino, enfermaria, canto do Brutus).
+5. [ ] Treinos no Ludus para evoluir na árvore (versão simples; detalhes para decidir com o Lucas).
+6. [ ] Semana romana de 7 dias; de madrugada desmaia e acorda no Ludus (o Brutus carrega).
+7. [ ] Rotinas de todos (história: agenda; povo: profissão + casa + amigos).
+8. [ ] Pessoas conversando entre si (balões); Termas como lugar de boatos.
+9. [ ] Trilha das estrelas (segredos em corrente, pista em desenho, Refúgio no fim).
+10. [ ] Foragidos com missões curtas que ajudam depois.
+11. [ ] Mais easter eggs (Parte 2, Parte 3, história antiga, lendas).
+12. [ ] O pulo valendo no mapa.
+13. [ ] O caderno do explorador.
+14. [ ] Andar de barco pelo rio (Óstia, Ilha, Fórum Boário, Campo).
+15. [ ] Subir até o alto do farol.
+16. [ ] Abrir os 4 prédios só de fora (livreiro, duas ínsulas, escola).
+17. [ ] Caça aos bugs bairro por bairro.
+
+## Feito
+- 1. Óstia virada para o mar: zona 'ostia-mar' em relevo.ts (giro = PI); o joystick gira junto.
