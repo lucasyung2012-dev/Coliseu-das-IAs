@@ -5,7 +5,7 @@ import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
-  NOME_DO_TREINO, PULO_MS, falasDaCoisa, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
+  NOME_DO_TREINO, PULO_MS, falasDaCoisa, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
@@ -23,6 +23,7 @@ import { desbloquear } from '@/ui/som';
 import { usePreferencias } from '@/ui/preferencias';
 import type { Projetor } from './Mundo3D';
 import { noMirante } from './relevo';
+import { FALA_DA_CHEGADA, PARADAS, chegarDeBarco, paradaDe } from '@/game/roma/barco';
 import { caixaVisivel, criarInclinacao, DEITAR_TELHADO, ESCALA_GENTE, estiloDoChao, LINHA_DO_HEROI, nevoa, projetar } from './inclinada';
 import { tocar } from '@/ui/somHistoria';
 import FalaRoma from './FalaRoma';
@@ -515,6 +516,7 @@ function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) 
 function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (!a) return { icone: 'acao', texto: 'INTERAGIR' };
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
+  if (a.tipo === 'coisa' && a.c.barco) return { icone: 'barco', texto: 'NAVEGAR' };
   if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
@@ -572,7 +574,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   conversaRef.current = conversa;
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
-  const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama'>(false);
+  const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco }>(false);
+  /** No barco do Glauco: a tela mostra o rio passando e depois desce na outra parada. */
+  const [navegando, setNavegando] = useState<{ de: ParadaBarco; para: ParadaBarco } | null>(null);
+  const navegandoRef = useRef(false);
+  navegandoRef.current = !!navegando;
   /** Dormindo na cama: a tela escurece enquanto a hora passa. */
   const [dormindo, setDormindo] = useState(false);
   /** O caderno do explorador aberto (com o que já foi anotado). */
@@ -691,7 +697,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
       if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -786,7 +792,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   const interagir = () => {
     if (mapaRef.current || cenaRef.current) return;
-    if (conversaRef.current || escolhendoRef.current || cadernoRef.current || esperaAte.current !== null) return;
+    if (conversaRef.current || escolhendoRef.current || cadernoRef.current || navegandoRef.current || esperaAte.current !== null) return;
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo) return;
     desbloquear();
@@ -795,6 +801,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
       // o nome e o desenho de quem fala são os da própria pessoa (só nas falas dela)
       setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => (f.quem === alvo.p.quem ? { ...f, nome: alvo.p.nome } : f)), quem: alvo.p.quem, visual: alvo.p.visual });
+    } else if (alvo.tipo === 'coisa' && alvo.c.barco) {
+      tocar('selecionar');
+      setEscolhendo({ barco: alvo.c.barco });
     } else if (alvo.tipo === 'coisa' && alvo.c.treino) {
       tocar('selecionar');
       setTreinando(alvo.c.treino);
@@ -846,7 +855,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   };
   /** Trocar de gladiador: a fila Cassius, Octavius, Helios. */
   const trocar = () => {
-    if (conversaRef.current || escolhendoRef.current || cadernoRef.current || esperaAte.current !== null) return;
+    if (conversaRef.current || escolhendoRef.current || cadernoRef.current || navegandoRef.current || esperaAte.current !== null) return;
     tocar('selecionar');
     if (herois.length < 2) return;
     const agora = herois.indexOf(heroiDe(estado.current));
@@ -879,6 +888,17 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setS(estado.current);
     }
     setConversa(null);
+  };
+  const irDeBarco = (de: ParadaBarco, para: ParadaBarco) => {
+    setEscolhendo(false);
+    tocar('portao');
+    setNavegando({ de, para });
+    window.setTimeout(() => {
+      estado.current = chegarDeBarco(estado.current, de, para);
+      setS(estado.current);
+      setNavegando(null);
+      setConversa({ id: `barco-${para}`, falas: [{ quem: 'feirante', nome: 'Glauco, o barqueiro', texto: FALA_DA_CHEGADA[para] }] });
+    }, 2400);
   };
   const esperar = (hora: Hora | null) => {
     const naCama = escolhendo === 'cama';
@@ -1343,7 +1363,16 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {escolhendo && (
             <div className="absolute inset-x-0 bottom-[6%] z-[490] flex justify-center px-3">
               <div className="pixel-box flex flex-col gap-1.5 bg-[#1a120a]/95 p-2 sm:p-3" role="dialog" aria-label="Esperar a hora passar">
-                {escolhendo === 'cama'
+                {typeof escolhendo === 'object'
+                  ? PARADAS.filter((p) => p.id !== escolhendo.barco).map((p, k) => (
+                      <button key={p.id} type="button" autoFocus={k === 0} onClick={() => irDeBarco(escolhendo.barco, p.id)} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
+                        <span className="block w-4">
+                          <Icone nome="barco" className="w-full" />
+                        </span>
+                        IR PARA {p.nome}
+                      </button>
+                    ))
+                  : escolhendo === 'cama'
                   ? ([
                       ['manha', 'DORMIR ATÉ DE MANHÃ', 'lua'],
                       ['noite', 'DESCANSAR ATÉ A NOITE', 'sol'],
@@ -1364,9 +1393,22 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                     </button>
                   ))}
                 <button type="button" onClick={() => esperar(null)} className="pixel-hover border-2 border-[#6a5a3a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#c8b890] sm:text-xs">
-                  LEVANTAR
+                  {typeof escolhendo === 'object' ? 'FICAR AQUI' : 'LEVANTAR'}
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* NO BARCO: o rio passando */}
+          {navegando && (
+            <div className="roma-desmaio pointer-events-none absolute inset-0 z-[495] flex flex-col items-center justify-center gap-3 bg-[#0e1a22]" aria-live="polite">
+              <span className="barco-balanca block w-14 sm:w-20">
+                <Icone nome="barco" className="w-full" />
+              </span>
+              <span className="font-pixel text-[10px] tracking-widest text-[#9ec8d8] sm:text-sm">
+                {PARADAS.findIndex((p) => p.id === navegando.para) > PARADAS.findIndex((p) => p.id === navegando.de) ? 'DESCENDO' : 'SUBINDO'} O TIBRE...
+              </span>
+              <span className="font-pixel text-[9px] text-[#f2c14e] sm:text-xs">{paradaDe(navegando.para).nome}</span>
             </div>
           )}
 

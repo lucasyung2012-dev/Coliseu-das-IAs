@@ -11,6 +11,7 @@ import { TERMAS, COISAS_TERMAS, ENFEITES_TERMAS, PESSOAS_TERMAS, montarTermas } 
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
 import { montarEscondidos } from './escondidos';
+import { abrirCaisDoCampo, coisasDoBarco, enfeitesDoBarco } from './barco';
 import { ALTURA_ANTES, LARGURA_ANTES } from './blocos';
 import { montarMapaNovo } from './mapaNovo';
 import { SUBURA, coisasDaSubura, enfeitesDaSubura, moveisDaSubura, montarSubura, passagensDaSubura, pessoasDaSubura, salaDoCofre } from './subura';
@@ -662,7 +663,7 @@ export function criarRoma(): Roma {
   const cidade = montarMapaNovo(criarRomaAntiga());
   // os foragidos (à noite) e os segredos de cada bairro, nos cantos mais escondidos
   const esc = montarEscondidos(cidade);
-  return comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas] });
+  return comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas, ...coisasDoBarco()], enfeites: [...abrirCaisDoCampo(cidade.grades.rua, cidade.enfeites), ...enfeitesDoBarco()] });
 }
 
 let romaPronta: Roma | null = null;

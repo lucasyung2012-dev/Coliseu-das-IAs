@@ -558,7 +558,11 @@ export interface CoisaRoma {
   missao?: string;
   /** Só abre depois de achar tudo isso (antes, fala as falas de fechada). */
   fechadaAte?: { achados: string[]; falas: Fala[] };
+  /** O barco amarrado numa parada do rio: o botão vira NAVEGAR (ver barco.ts). */
+  barco?: ParadaBarco;
 }
+/** As paradas do barco pelo Tibre. */
+export type ParadaBarco = 'campo' | 'ilha' | 'boario' | 'ostia';
 
 /** As falas da coisa agora (a que está fechada fala outra coisa até achar o que falta). */
 export function falasDaCoisa(c: CoisaRoma, s: Pick<EstadoRoma, 'achados' | 'relogio'>): Fala[] {
