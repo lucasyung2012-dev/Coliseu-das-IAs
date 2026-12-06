@@ -31,6 +31,7 @@ const EVENTOS_DO_TREINO: Partial<Record<EventoLuta['tipo'], string[]>> = {
   citacao: ['carga'],
   arremate: ['acerto'],
   lampejo: ['golpe:forte'],
+  revezamento: ['troca'],
 };
 
 const TRES: Quem[] = ['cassius', 'octavius', 'helios'];

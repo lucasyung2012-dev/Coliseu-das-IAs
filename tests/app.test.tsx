@@ -52,8 +52,8 @@ describe('App', () => {
     // O modo teste fica nas configurações do modo História, atrás de uma senha.
     expect(screen.getByLabelText(/Modo teste: digite a senha/)).toHaveAttribute('type', 'password');
     fireEvent.click(screen.getByRole('button', { name: /NOVA HISTÓRIA/ }));
-    // O prólogo é uma cutscene (o texto aparece letra por letra); dá para pular.
-    fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
+    // O começo (o filme da Roma Eterna e o treino do Brutus) dá para pular inteiro.
+    fireEvent.click(screen.getByRole('button', { name: /PULAR O COMEÇO/ }));
     // A história é uma só (versão 2): sem escolher condenado, abre o primeiro ato.
     expect(screen.getByText('A NOITE DAS TRÊS ESTRELAS')).toBeInTheDocument();
     expect(screen.getByText('A LEI DA RESPOSTA ÚNICA')).toBeInTheDocument();

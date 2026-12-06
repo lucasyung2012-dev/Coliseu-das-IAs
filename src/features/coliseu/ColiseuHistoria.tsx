@@ -7,7 +7,7 @@ import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
-import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, PROLOGO_UNICO, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
+import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma } from './MapaRoma';
 import { MiniRoma } from '../roma/MapaRoma';
@@ -54,6 +54,7 @@ import { Sombras } from './minigames/Sombras';
 import { Naumaquia } from './minigames/Naumaquia';
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
+import { PrologoNovo } from './PrologoNovo';
 import { vitoriasDoSave } from '@/game/roma/vitoriasLudus';
 import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
 import { lutaAcaoLigada } from '../acao/modoLuta';
@@ -251,7 +252,7 @@ export default function ColiseuHistoria() {
         </div>
         )}
 
-        {tela.tipo === 'prologo' && <Cutscene quadros={PROLOGO_UNICO} onFim={fimDoPrologo} />}
+        {tela.tipo === 'prologo' && <PrologoNovo onFim={fimDoPrologo} />}
 
         {tela.tipo === 'saves' && (
           <section aria-label="Saves" className="flex flex-col gap-4">
