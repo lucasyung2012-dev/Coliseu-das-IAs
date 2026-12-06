@@ -13,7 +13,7 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 4. [x] O Ludus como casa de verdade (dormitório, refeitório, pátio de treino, enfermaria, canto do Brutus).
 5. [x] Treinos no Ludus para evoluir na árvore (versão simples; detalhes para decidir com o Lucas).
 6. [x] Semana romana de 7 dias; de madrugada desmaia e acorda no Ludus (o Brutus carrega).
-7. [ ] Rotinas de todos (história: agenda; povo: profissão + casa + amigos).
+7. [x] Rotinas de todos (história: agenda; povo: profissão + casa + amigos).
 8. [ ] Pessoas conversando entre si (balões); Termas como lugar de boatos.
 9. [ ] Trilha das estrelas (segredos em corrente, pista em desenho, Refúgio no fim).
 10. [ ] Foragidos com missões curtas que ajudam depois.
@@ -33,3 +33,4 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 - 5. Treinos (versão simples, treinos.ts): no pátio do Ludus, o boneco, o poste e as pedras de peso têm o botão TREINAR. A hora passa ("TREINANDO: GOLPES NO BONECO...") e o Brutus anota no quadro quantos treinos cada um fez (chave própria coliseu.roma-nova.treinos, sem mexer em save). A cada 5 treinos ele manda ir na forja. PARA DECIDIR COM O LUCAS: se a forja vai pedir treinos para cada degrau da árvore.
 - 6. Semana romana: sete dias com o nome dos astros (DIA DO SOL, DA LUA, DE MARTE, DE MERCÚRIO, DE JÚPITER, DE VÊNUS, DE SATURNO), aparece no relógio em cima da hora e fica guardado (chave própria coliseu.roma-nova.dia). A madrugada é o fim da noite: quem está na rua (sem estar esperando ou dormindo) desmaia, a tela apaga, e acorda de manhã nas celas do Ludus, na frente da própria cama; o Brutus conta onde achou (7 falas, uma por dia). Para conferir: #/roma-nova?hora=madrugada.
   BUG ACHADO E CONSERTADO: sair da rua para uma sala quebrava a tela inteira (os blocos sólidos da cidade usam uma lista de materiais e a limpeza do 3D não esperava lista).
+- 7. Rotinas (rotinas.ts): cada pessoa tem a sua parte do dia na rua, pela profissão. Criança só de dia (de noite dorme); feirante abre de manhã, uns fecham de tarde, de noite só a feira da noite (1 em 4); copista, arquivista e sacerdote de dia; povo: a maioria de dia, uns até a noite (taverna), uns só de tarde; guarda sempre; quem mora dentro de casa e os da história, sempre. De manhã a rua enche, de noite esvazia. (Casa e amigos de cada um: os amigos entram nas conversas do item 8.)

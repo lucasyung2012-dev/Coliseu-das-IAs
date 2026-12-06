@@ -532,6 +532,8 @@ export interface PessoaRoma {
   visual?: Visual;
   /** Só aparece à noite (os foragidos), e some depois de achado. */
   soNoite?: boolean;
+  /** A rotina: em que partes do dia está na rua (sem nada, o dia todo). Feita em rotinas.ts. */
+  turno?: Hora[];
 }
 
 export interface CoisaRoma {
@@ -813,8 +815,8 @@ export interface EstadoRoma {
 
 /** A pessoa está na rua agora? (Os foragidos só à noite, e só os que ainda não foram achados.) */
 export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados'>): boolean {
-  if (!p.soNoite) return true;
-  return horaDe(s.relogio) === 'noite' && !s.achados?.includes(p.id);
+  if (p.soNoite) return horaDe(s.relogio) === 'noite' && !s.achados?.includes(p.id);
+  return !p.turno || p.turno.includes(horaDe(s.relogio));
 }
 /** A coisa ainda está lá? (Um segredo já achado some.) */
 export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'>) => !c.segredo || !s.achados?.includes(c.id);

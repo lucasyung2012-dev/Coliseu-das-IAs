@@ -1,4 +1,5 @@
 import { abrir, coisasDeDentro, descansosDeDentro, moveisDeDentro } from './interiores';
+import { comRotinas } from './rotinas';
 import { VISUAIS } from './visuais';
 import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDaForja, salaDasCelas } from './coliseu';
 import { COISAS_OSTIA, COISAS_TIBRE, ENFEITES_TIBRE, PASSAGENS_TIBRE, PESSOAS_OSTIA, PESSOAS_TIBRE, TIBRE, enfeiteDoTibre, montarTibre, salaDeOstia } from './tibre';
@@ -661,7 +662,7 @@ export function criarRoma(): Roma {
   const cidade = montarMapaNovo(criarRomaAntiga());
   // os foragidos (à noite) e os segredos de cada bairro, nos cantos mais escondidos
   const esc = montarEscondidos(cidade);
-  return { ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas] };
+  return comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas] });
 }
 
 let romaPronta: Roma | null = null;
