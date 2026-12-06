@@ -1,4 +1,5 @@
 import type { Visual } from '@/ui/pixel/gente';
+import { alturaDosMorros } from './morros';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala, Falante } from '@/game/historia/roteiro';
 
@@ -896,7 +897,10 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     querCorrer = querCorrer && !cansado && folego > 0;
     if (dx || dy) {
       andando = true;
-      const passo = VELOCIDADE * seg * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1);
+      // morro acima cansa: quanto mais íngreme, mais devagar (descer não muda)
+      const sobe = s.andar === 'rua' ? (alturaDosMorros(x + dx * 0.35, y + dy * 0.35) - alturaDosMorros(x, y)) / 0.35 : 0;
+      const ladeira = sobe > 0 ? Math.max(0.55, 1 - sobe * 1.6) : 1;
+      const passo = VELOCIDADE * seg * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1) * ladeira;
       const presentes = r.pessoas.filter((p) => presente(p, s));
       const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes) && !fechadoEm(r, s, s.andar, nx, ny);
       // anda o máximo que der (chega colado na parede, sem ficar um vão)

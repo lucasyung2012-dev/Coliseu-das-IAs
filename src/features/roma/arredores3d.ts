@@ -3,6 +3,7 @@ import { ALTURA, LARGURA, RUA, type Roma } from '@/game/roma/romaNova';
 import { PX } from './desenhoRoma';
 import { sorteio, tela, textura } from './pixel3d';
 import { alturaDoChao } from './relevo';
+import { eParedao } from '@/game/roma/morros';
 import { costa, FAROL, larguraDoRio, meioDoRio, OSTIA } from '@/game/roma/geografia';
 
 /**
@@ -116,6 +117,8 @@ export function alturaComMorros(ro: Roma, x: number, y: number) {
   if (o === 'mar') return -0.5;
   if (o === 'rio' && !dentro(x, y)) return -0.35;
   if (o === 'praia' || o === 'cais') return 0.05;
+  // dentro do mapa o relevo é o dos morros (patamares e paredões): sem morrinho de ruído por cima
+  if (dentro(x, y)) return base;
   const d = longeDaCidade(ro, x, y);
   if (d < 2.5) return base;
   const sobe = Math.min(1, (d - 2.5) / 9);
@@ -139,6 +142,24 @@ export const COR: Record<Fora, string[]> = {
 export function pintarFora(c: CanvasRenderingContext2D, X: number, Y: number, x: number, y: number) {
   const o = oQueTem(x, y);
   const s = sorteio(x * 7919 + y * 104729);
+  if ((o === 'campo' || o === 'lavoura') && eParedao(x, y)) {
+    // o paredão do morro: pedra com camadas
+    c.fillStyle = '#8a7c66';
+    c.fillRect(X, Y, PX, PX);
+    for (let j = 1; j < PX; j += 4) {
+      c.fillStyle = j % 8 === 1 ? '#6e624f' : '#a09078';
+      c.fillRect(X, Y + j, PX, 1);
+    }
+    for (let k = 0; k < 6; k++) {
+      c.fillStyle = s() < 0.5 ? '#5e5444' : '#b4a68c';
+      c.fillRect(X + Math.floor(s() * 14), Y + Math.floor(s() * 14), 2, 1);
+    }
+    if (s() < 0.3) {
+      c.fillStyle = '#5d8540';
+      c.fillRect(X + Math.floor(s() * 13), Y, 3, 2);
+    }
+    return;
+  }
   const cores = COR[o];
   c.fillStyle = cores[0]!;
   c.fillRect(X, Y, PX, PX);

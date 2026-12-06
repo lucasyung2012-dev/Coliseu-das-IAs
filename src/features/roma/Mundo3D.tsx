@@ -774,7 +774,23 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const giroAlvo = GIRO_DIAGONAL * m.lado * d;
     // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
     m.perto += ((conversando ? 1 : 0) - m.perto) * 0.05;
-    const elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;
+    let elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;
+    // se o morro fica entre a câmera e ele (atrás de um paredão), a câmera sobe até ver por cima
+    if (!foco && s.andar === 'rua') {
+      const g = m.giro;
+      const pe0 = chaoAqui + 0.9;
+      for (let k = 0; k < 6; k++) {
+        const e = Math.min(1.4, elevAlvo);
+        let tapado = false;
+        for (let t = 1.5; t < 22 && !tapado; t += 1.5) {
+          const px = s.x + Math.sin(g) * Math.cos(e) * t;
+          const pz = s.y + Math.cos(g) * Math.cos(e) * t;
+          if (alturaComMorros(ro, px, pz) > pe0 + Math.sin(e) * t) tapado = true;
+        }
+        if (!tapado) break;
+        elevAlvo = Math.min(1.4, elevAlvo + 0.15);
+      }
+    }
     m.giro += (giroAlvo - m.giro) * 0.025;
     m.elev += (elevAlvo - m.elev) * 0.04;
     giroRef.current = m.giro;

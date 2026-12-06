@@ -25,7 +25,7 @@ const suave = (a: number, b: number, v: number) => {
 const [OX, OY] = BLOCOS.find((b) => b.id === 'observatorio')!.d;
 export const MORRO = { x0: 67 + OX, x1: 130 + OX };
 /** A altura do platô lá em cima (o ponto mais alto de Roma). */
-export const ALTURA_DO_MORRO = 6;
+export const ALTURA_DO_MORRO = 9;
 /** A escadaria: as colunas dela e onde começa (embaixo) e termina (em cima). */
 export const ESCADARIA = { x0: 58.8 + OX, x1: 71.5 + OX, baixo: 47.6 + OY, cima: 38.4 + OY };
 /** A frente de rocha do morro: de onde começa (embaixo) até a beirada do platô. */

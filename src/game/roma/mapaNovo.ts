@@ -7,7 +7,8 @@ import { CAMPO_NORTE, COISAS_CAMPO_NORTE, ENFEITES_CAMPO_NORTE, montarCampoNorte
 import { APIA_NOVA, COISAS_APIA_NOVA, ENFEITES_APIA_NOVA, montarApiaNova, pessoasApiaNova, solidoApiaNova } from './apiaNova';
 import { COISAS_MAQUINAS, ENFEITES_MAQUINAS, MAQUINAS, montarMaquinas, pessoasMaquinas, solidoMaquinas } from './maquinas';
 import { encherCidade } from './cidade';
-import { montarMorros } from './morros';
+import { montarMorros, montarRelevoDosMorros } from './morros';
+import { BLOCOS } from './blocos';
 import { coisasDasBancas } from './bancas';
 
 const LIGAR_CIDADE = false;
@@ -227,7 +228,18 @@ export function montarMapaNovo(antiga: Roma): Roma {
         }
       if (perto) muro.push(y * W + x);
     }
-  for (const k of muro) rua[k] = RUA.MURO;
+  // na beira das trilhas e dos lagos dos morros, o muro é mato baixo (cerca viva), não pedra de cidade
+  const doMorro = (k: number) => {
+    const x = k % W;
+    const y = (k / W) | 0;
+    for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < ALTURA && morros.marca[ny * W + nx] && morros.marca[ny * W + nx] !== 3) return true;
+    }
+    return false;
+  };
+  for (const k of muro) rua[k] = doMorro(k) ? RUA.SEBE : RUA.MURO;
   for (const g of esgoto.passagens) if (g.tipo === 'bueiro') rua[g.a.y * W + g.a.x] = RUA.BUEIRO;
 
   // 6b. ATRÁS DOS PRÉDIOS (06/12/2026, o Lucas: "um monte de barreira invisível"): no 2D, as linhas atrás de
@@ -252,6 +264,9 @@ export function montarMapaNovo(antiga: Roma): Roma {
   // 6c. NADA SOLTO (06/12/2026, o Lucas: "nada tá conectado"): todo pedaço andável grande que ficou preso
   // (cercado de mato ou de árvore) ganha uma trilha até o resto da cidade, pelo caminho mais curto
   ligarSoltos(rua, W, ALTURA, inicioNovo(antiga));
+  // 6d. AS MONTANHAS: o espaço escuro entre os bairros vira patamares (o morro do Observatório tem o dele)
+  const [ox, oy] = BLOCOS.find((b) => b.id === 'observatorio')!.d;
+  montarRelevoDosMorros(rua, W, ALTURA, morros.marca, (x, y) => x >= 56 + ox && x <= 132 + ox && y <= 48 + oy);
 
   // 7. tudo o que mora em cada bairro vai junto
   const passagens = antiga.passagens

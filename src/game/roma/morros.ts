@@ -15,39 +15,47 @@ import { RUA, type CoisaRoma, type Enfeite } from './romaNova';
 
 type Ponto = [number, number];
 
-/** A forma de cada morro (para o relevo): o meio, o tamanho, a altura e o jeito torto da beirada. */
-export interface Morro {
-  id: string;
-  x: number;
-  y: number;
-  raio: number;
-  altura: number;
-  torto: number;
+/**
+ * O RELEVO DE VERDADE (06/12/2026, o Lucas: "isso é uma montanha? ... é uma rampa. A proporção não bate"):
+ * todo o espaço escuro entre os bairros vira MONTANHA, em PATAMARES. Quanto mais longe das ruas, mais alto;
+ * cada patamar sobe ALTO_DO_DEGRAU (quase dois gladiadores) e entre um e outro tem um PAREDÃO de rocha
+ * (ninguém passa). Só se sobe pelas trilhas, que vão subindo devagar e entram na montanha entre paredões,
+ * até as clareiras lá em cima. Os lagos ficam no fundo dos vales. O Observatório continua o mais alto.
+ */
+export const ALTO_DO_DEGRAU = 2.2;
+const MAIS_ALTO = 7; // patamares no máximo (no meio dos morros grandes)
+const SUBIDA = 0.24; // quanto a trilha sobe por quadradinho (em patamares)
+
+let NIVEL: Float32Array | null = null;
+let CANTOS: Float32Array | null = null;
+let NW = 0;
+let NH = 0;
+
+/** O patamar de um quadradinho (0 = a altura da rua; pode ser quebrado numa trilha que sobe). */
+export function nivelDoQuadradinho(x: number, y: number): number {
+  if (!NIVEL || x < 0 || y < 0 || x >= NW || y >= NH) return 0;
+  return NIVEL[y * NW + x]!;
 }
 
-export const MORROS: Morro[] = [
-  { id: 'celio', x: 246, y: 177, raio: 12, altura: 3.2, torto: 1.3 },
-  { id: 'esquilino', x: 291, y: 93, raio: 22, altura: 4.4, torto: 2.1 },
-  { id: 'aventino', x: 174, y: 221, raio: 14, altura: 3.0, torto: 3.4 },
-  { id: 'janiculo', x: 22, y: 20, raio: 19, altura: 3.6, torto: 4.7 },
-];
-
-/** A altura que os morros somam num ponto (a beirada é torta e o topo é quase plano, como morro de verdade). */
+/** A altura que a montanha soma num ponto: cada canto pega o MENOR patamar em volta (assim o paredão fica
+ * dentro do quadradinho de rocha, nunca no chão de andar), e entre os cantos o chão é liso. */
 export function alturaDosMorros(x: number, y: number): number {
-  let h = 0;
-  for (const m of MORROS) {
-    const dx = x - m.x;
-    const dy = y - m.y;
-    const d = Math.hypot(dx, dy);
-    if (d > m.raio * 1.35) continue;
-    const a = Math.atan2(dy, dx);
-    const r = m.raio * (1 + 0.16 * Math.sin(3 * a + m.torto) + 0.09 * Math.sin(5 * a + m.torto * 2.3) + 0.05 * Math.sin(9 * a + m.torto * 0.7));
-    const t = Math.max(0, Math.min(1, (1 - d / r) / 0.72));
-    // a encosta sobe devagar no começo, mais forte no meio e acalma no topo; umas ondinhas no chão
-    const forma = t * t * (3 - 2 * t);
-    h += m.altura * forma + (forma > 0 && forma < 1 ? 0.18 * Math.sin(x * 0.9 + y * 0.7 + m.torto) * forma * (1 - forma) * 4 : 0);
-  }
-  return h;
+  if (!CANTOS) return 0;
+  const fx = Math.max(0, Math.min(NW - 0.001, x));
+  const fy = Math.max(0, Math.min(NH - 0.001, y));
+  const i = Math.floor(fx);
+  const j = Math.floor(fy);
+  const tx = fx - i;
+  const ty = fy - j;
+  const c = (a: number, b: number) => CANTOS![b * (NW + 1) + a]!;
+  return ((c(i, j) * (1 - tx) + c(i + 1, j) * tx) * (1 - ty) + (c(i, j + 1) * (1 - tx) + c(i + 1, j + 1) * tx) * ty) * ALTO_DO_DEGRAU;
+}
+
+/** É um quadradinho de paredão (mato mais alto que algum vizinho)? */
+export function eParedao(x: number, y: number): boolean {
+  const n = nivelDoQuadradinho(x, y);
+  if (n < 0.5) return false;
+  return [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => n - nivelDoQuadradinho(x + dx!, y + dy!) >= 0.5);
 }
 
 /** Os lagos dos bosques. */
@@ -85,13 +93,19 @@ const CLAREIRAS: { id: string; x: number; y: number; raio: number; texto: string
 ];
 
 /** Monta os morros e os bosques no mapa: as trilhas, as clareiras, os lagos e as árvores. */
-export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites: Enfeite[]; coisas: CoisaRoma[] } {
+export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites: Enfeite[]; coisas: CoisaRoma[]; marca: Uint8Array } {
   const em = (x: number, y: number) => x >= 0 && y >= 0 && x < W && y < H;
   const v = (x: number, y: number) => (em(x, y) ? rua[y * W + x]! : -1);
   const pode = (x: number, y: number) => v(x, y) === RUA.FORA || v(x, y) === RUA.MURO || v(x, y) === RUA.MURETA;
+  // o que é de cada morro: 1 = trilha e clareira, 2 = lago e a beira dele, 3 = árvore do mato
+  const marca = new Uint8Array(W * H);
   const pinta = (x: number, y: number, t: number) => {
-    if (em(x, y) && pode(x, y)) rua[y * W + x] = t;
+    if (em(x, y) && pode(x, y)) {
+      rua[y * W + x] = t;
+      marca[y * W + x] = t === RUA.LAGO || lagoAgora ? 2 : 1;
+    }
   };
+  let lagoAgora = false;
   const ruido = (x: number, y: number, k: number) => {
     const s = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
     return s - Math.floor(s);
@@ -101,6 +115,7 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
 
   // 1. os lagos: a água com a beirada torta, e a margem de terra em volta (dá para dar a volta no lago)
   for (const l of LAGOS) {
+    lagoAgora = true;
     for (let y = Math.floor(l.y - l.ry * 1.8); y <= Math.ceil(l.y + l.ry * 1.8); y++)
       for (let x = Math.floor(l.x - l.rx * 1.8); x <= Math.ceil(l.x + l.rx * 1.8); x++) {
         const a = Math.atan2(y + 0.5 - l.y, x + 0.5 - l.x);
@@ -124,6 +139,7 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
     });
   }
 
+  lagoAgora = false;
   // 2. as trilhas: entre um ponto e o outro o caminho entorta para os lados, e a largura muda um pouco
   for (const t of TRILHAS) {
     for (let i = 0; i + 1 < t.pontos.length; i++) {
@@ -170,6 +186,7 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
       for (let dy = 1; dy <= 3 && !tampa; dy++) for (let dx = -1; dx <= 1 && !tampa; dx++) if (trilha(x + dx, y - dy)) tampa = true;
       if (tampa) continue;
       rua[y * W + x] = RUA.ARVORE;
+      marca[y * W + x] = 3;
       enfeites.push({ id: `mato-${n++}`, tipo: tipos[Math.floor(ruido(x, y, 12) * tipos.length)]!, x, y });
     }
   // os bancos das clareiras
@@ -177,9 +194,142 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
     const bx = Math.round(c.x) - 1;
     const by = Math.round(c.y) - 2;
     if ([0, 1, 2].every((k) => v(bx + k, by) === RUA.GRAMA) && [0, 1, 2].every((k) => v(bx + k, by + 1) === RUA.GRAMA)) {
-      for (let k = 0; k < 3; k++) rua[by * W + bx + k] = RUA.BANCO;
+      for (let k = 0; k < 3; k++) {
+        rua[by * W + bx + k] = RUA.BANCO;
+        marca[by * W + bx + k] = 1;
+      }
       enfeites.push({ id: `banco-${c.id}`, tipo: 'banco', x: bx, y: by });
     }
   }
-  return { enfeites, coisas };
+  return { enfeites, coisas, marca };
+}
+
+/** A linha do meio de cada trilha, de meio em meio quadradinho (a mesma torta que o desenho). */
+function amostrasDaTrilha(t: (typeof TRILHAS)[number]): Ponto[] {
+  const ruido = (x: number, y: number, k: number) => {
+    const s = Math.sin(x * 12.9898 + y * 78.233 + k * 37.719) * 43758.5453;
+    return s - Math.floor(s);
+  };
+  const lista: Ponto[] = [];
+  for (let i = 0; i + 1 < t.pontos.length; i++) {
+    const [x0, y0] = t.pontos[i]!;
+    const [x1, y1] = t.pontos[i + 1]!;
+    const comp = Math.hypot(x1 - x0, y1 - y0);
+    const nx = -(y1 - y0) / (comp || 1);
+    const ny = (x1 - x0) / (comp || 1);
+    const passos = Math.max(1, Math.ceil(comp * 2));
+    const onda = 0.9 + ruido(x0, y0, i) * 1.1;
+    for (let k = i ? 1 : 0; k <= passos; k++) {
+      const f = k / passos;
+      const lado = Math.sin(f * Math.PI) * Math.sin(f * Math.PI * 2 + i) * onda;
+      lista.push([x0 + (x1 - x0) * f + nx * lado, y0 + (y1 - y0) * f + ny * lado]);
+    }
+  }
+  return lista;
+}
+
+/**
+ * Monta os patamares de tudo (depois do muro em volta da cidade): a distância até a rua mais perto decide o
+ * patamar do mato; as trilhas sobem devagar (nunca mais alto que o mato em volta); a beirada da trilha fica
+ * na altura dela; os lagos ficam no fundo. `fora` diz onde não tem montanha (o morro do Observatório já
+ * tem a altura dele).
+ */
+export function montarRelevoDosMorros(rua: Uint8Array, W: number, H: number, marca: Uint8Array, fora: (x: number, y: number) => boolean) {
+  NW = W;
+  NH = H;
+  const nivel = new Float32Array(W * H);
+  const mato = (v: number) => v === RUA.FORA || v === RUA.MURO || v === RUA.SEBE;
+  const cidade = (k: number) => (marca[k] === 2 ? true : marca[k] ? false : !mato(rua[k]!));
+  // a distância até a cidade (andando em 8 direções), com um pouco de torto
+  const d = new Float32Array(W * H).fill(1e9);
+  const fila: number[] = [];
+  for (let k = 0; k < W * H; k++) if (cidade(k)) {
+    d[k] = 0;
+    fila.push(k);
+  }
+  for (let q = 0; q < fila.length; q++) {
+    const k = fila[q]!;
+    const x = k % W;
+    const y = (k / W) | 0;
+    for (const [dx, dy, c] of [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.41], [-1, 1, 1.41], [1, -1, 1.41], [-1, -1, 1.41]] as const) {
+      const nx = x + dx;
+      const ny = y + dy;
+      if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+      const j = ny * W + nx;
+      if (d[j]! > d[k]! + c + 0.01) {
+        d[j] = d[k]! + c;
+        fila.push(j);
+      }
+    }
+  }
+  const ruido = (x: number, y: number) => Math.sin(x * 0.37 + Math.sin(y * 0.23) * 2) * 0.5 + Math.sin(y * 0.31 + x * 0.11) * 0.5;
+  const patamar = (x: number, y: number) => {
+    if (fora(x, y)) return 0;
+    const k = y * W + x;
+    const dd = d[k]! + ruido(x, y) * 1.6;
+    return Math.max(0, Math.min(MAIS_ALTO, Math.floor((dd - 2) / 3.4)));
+  };
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (mato(rua[k]!) || marca[k] === 3) nivel[k] = patamar(x, y);
+    }
+  // as trilhas: sobem devagar a partir da rua; nunca passam do mato em volta; descem devagar também
+  const perto = (x: number, y: number) => {
+    for (let dy = -2; dy <= 2; dy++) for (let dx = -2; dx <= 2; dx++) {
+      const nx = Math.round(x) + dx;
+      const ny = Math.round(y) + dy;
+      if (nx >= 0 && ny >= 0 && nx < W && ny < H && cidade(ny * W + nx)) return true;
+    }
+    return false;
+  };
+  const melhor = new Float32Array(W * H).fill(1e9);
+  for (const t of TRILHAS) {
+    const a = amostrasDaTrilha(t);
+    const teto = a.map(([x, y]) => patamar(Math.floor(x), Math.floor(y)));
+    const n = teto.slice();
+    if (perto(a[0]![0], a[0]![1])) n[0] = 0;
+    if (perto(a[a.length - 1]![0], a[a.length - 1]![1])) n[n.length - 1] = 0;
+    const passo = SUBIDA * 0.5;
+    for (let i = 1; i < n.length; i++) n[i] = Math.min(n[i]!, n[i - 1]! + passo);
+    for (let i = n.length - 2; i >= 0; i--) n[i] = Math.min(n[i]!, n[i + 1]! + passo);
+    // cada quadradinho da trilha (e da clareira) pega a altura da amostra mais perto
+    for (let i = 0; i < a.length; i++) {
+      const [cx, cy] = a[i]!;
+      for (let y = Math.floor(cy - 4); y <= Math.ceil(cy + 4); y++)
+        for (let x = Math.floor(cx - 4); x <= Math.ceil(cx + 4); x++) {
+          if (x < 0 || y < 0 || x >= W || y >= H) continue;
+          const k = y * W + x;
+          if (marca[k] !== 1) continue;
+          const dist = Math.hypot(x + 0.5 - cx, y + 0.5 - cy);
+          if (dist < melhor[k]!) {
+            melhor[k] = dist;
+            nivel[k] = n[i]!;
+          }
+        }
+    }
+  }
+  // a beirada da trilha (a cerca viva) fica na altura da trilha do lado
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (rua[k] !== RUA.SEBE && rua[k] !== RUA.MURO) continue;
+      let m = -1;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+        const j = (y + dy) * W + x + dx;
+        if (x + dx < 0 || y + dy < 0 || x + dx >= W || y + dy >= H) continue;
+        if (marca[j] === 1) m = Math.max(m, nivel[j]!);
+      }
+      if (m >= 0) nivel[k] = m;
+    }
+  NIVEL = nivel;
+  // os cantos: o menor patamar dos quatro quadradinhos em volta
+  const cantos = new Float32Array((W + 1) * (H + 1));
+  for (let j = 0; j <= H; j++)
+    for (let i = 0; i <= W; i++) {
+      let m = 1e9;
+      for (const [a, b] of [[i - 1, j - 1], [i, j - 1], [i - 1, j], [i, j]] as const) if (a >= 0 && b >= 0 && a < W && b < H) m = Math.min(m, nivel[b * W + a]!);
+      cantos[j * (W + 1) + i] = m === 1e9 ? 0 : m;
+    }
+  CANTOS = cantos;
 }
