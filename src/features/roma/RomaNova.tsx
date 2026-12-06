@@ -10,6 +10,7 @@ import {
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
+import { papoAgora } from '@/game/roma/conversas';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Emote from '@/ui/pixel/Emotes';
@@ -978,6 +979,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             : alvo.tipo === 'obstaculo'
               ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
               : [s.x, s.y - 1.7];
+  // duas pessoas conversando perto do gladiador (um balão em cima de quem fala)
+  const papo = conversa || cena || mirante || esperando ? null : papoAgora(ro, s);
   const mundoTransl = `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)`;
 
   const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala0 = escalaDe(quem)) => {
@@ -1020,6 +1023,22 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 <Emote emocao="surpreso" />
               </span>
             ) : null;
+          })()}
+          {papo && (() => {
+            const at = s.pessoas[papo.fala.id];
+            if (!at) return null;
+            const p = em3D ? projetorRef.current?.(at.x, at.y, 2.35) : naTelaAgora(at.x, at.y - 2.1);
+            if (!p || p.x < -10 || p.x > 110 || p.y < -10 || p.y > 110) return null;
+            return (
+              <div
+                className={`pointer-events-none absolute z-[21] w-max max-w-[34%] rounded-[3px] border-2 px-1.5 py-1 font-pixel text-[7px] leading-tight sm:text-[9px] ${papo.boato ? 'border-[#5a3a6a] bg-[#efe4f4] text-[#2a1a34]' : 'border-[#3a2a1a] bg-[#f8f0d8] text-[#2a1a0a]'}`}
+                style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -100%)' }}
+                aria-live="off"
+              >
+                {papo.texto}
+                <span className={`absolute left-1/2 top-full block h-1.5 w-1.5 -translate-x-1/2 border-x-[3px] border-t-[4px] border-x-transparent ${papo.boato ? 'border-t-[#5a3a6a]' : 'border-t-[#3a2a1a]'}`} />
+              </div>
+            );
           })()}
           {!em3D && <div className="absolute left-0 top-0" style={{ width: `${(w / larguraVisivel) * 100}%`, aspectRatio: `${w} / ${h}`, transform: mundoTransl }}>
             {/* A RUA (e, de cima dos telhados, a rua lá embaixo mais escura) */}
