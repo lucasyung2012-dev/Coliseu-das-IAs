@@ -2,6 +2,7 @@ import { FORAGIDOS } from '../historia/ruas';
 import { PASSEIOS, PECAS_SEGREDO, type BairroId } from '../historia/roma';
 import { deAntes } from './blocos';
 import { MISSOES, missaoDe } from './missoes';
+import { CURIOSIDADES } from './curiosidades';
 import { baseDe, LARGURA, livreRoma, RUA, solido, type CoisaRoma, type PessoaRoma, type Roma } from './romaNova';
 
 /**
@@ -156,6 +157,15 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);
     coisas.push({ id: `missao-${m.foragido}`, andar: 'rua', x: lugar[0], y: lugar[1], missao: m.foragido, falas: [{ quem: 'narrador', texto: m.antes }] });
+  }
+  // os easter eggs: perto de um prédio, no canto mais escondido (sem "!")
+  for (const k of CURIOSIDADES) {
+    const p = r.predios.find((x) => x.id === k.perto);
+    if (!p) continue;
+    const lugar = esconderijo(r, [p.porta ?? Math.floor(p.x + p.w / 2), baseDe(p) + 2], ocupados, chega, 8);
+    if (!lugar) continue;
+    ocupados.add(`${lugar[0]},${lugar[1]}`);
+    coisas.push({ id: `curiosidade-${k.id}`, andar: 'rua', x: lugar[0], y: lugar[1], escondida: true, hora: k.hora, porDia: k.porDia, falas: k.falas.map((texto) => ({ quem: 'narrador' as const, texto })) });
   }
   // o fim da trilha: o Refúgio, no fundo do Salão das Três Estrelas (lá embaixo, no esgoto)
   coisas.push({

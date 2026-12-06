@@ -21,7 +21,7 @@ describe('a trilha das estrelas', () => {
     // dá para chegar perto da pedra
     expect([[1, 0], [0, 1], [0, -1], [1, 1]].some(([dx, dy]) => livreRoma(ro, 'baixo', r.x + dx! + 0.5, r.y + dy! + 0.8))).toBe(true);
     const quase = ORDEM_DA_TRILHA.slice(0, 8).map((b) => `roma-segredo-${b}`);
-    expect(falasDaCoisa(r, { achados: quase })[0]!.texto).toContain('nove buraquinhos');
-    expect(falasDaCoisa(r, { achados: [...quase, 'roma-segredo-aqueduto'] })[1]!.texto).toContain('REFÚGIO');
+    expect(falasDaCoisa(r, { achados: quase, relogio: 0 })[0]!.texto).toContain('nove buraquinhos');
+    expect(falasDaCoisa(r, { achados: [...quase, 'roma-segredo-aqueduto'], relogio: 0 })[1]!.texto).toContain('REFÚGIO');
   });
 });

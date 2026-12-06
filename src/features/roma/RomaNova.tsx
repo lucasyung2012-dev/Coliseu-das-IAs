@@ -983,7 +983,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   };
   const heroiNaTela = naTelaAgora(s.x, s.y - 0.6);
   const pontoAlvo: [number, number] | null =
-    !alvo || alvo.tipo === 'pessoa'
+    !alvo || alvo.tipo === 'pessoa' || (alvo.tipo === 'coisa' && alvo.c.escondida)
       ? null
       : alvo.tipo === 'coisa'
         ? [alvo.c.x + 0.5, alvo.c.y]
@@ -1039,6 +1039,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               </span>
             ) : null;
           })()}
+          {/* os easter eggs: sem "!", só um brilho fraco piscando quando o gladiador chega perto */}
+          {!mirante && !conversa &&
+            ro.coisas
+              .filter((c) => c.escondida && c.andar === s.andar && Math.hypot(c.x + 0.5 - s.x, c.y + 0.5 - s.y) < 4.5 && aindaLa(c, s))
+              .map((c) => {
+                const p = em3D ? projetorRef.current?.(c.x + 0.5, c.y + 0.5, 0.6) : naTelaAgora(c.x + 0.5, c.y);
+                return p ? <span key={c.id} className="brilho-curioso pointer-events-none absolute z-[19] block h-[5px] w-[5px] bg-[#fff6c8]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -50%) rotate(45deg)' }} aria-hidden /> : null;
+              })}
           {papo && (() => {
             const at = s.pessoas[papo.fala.id];
             if (!at) return null;

@@ -2541,3 +2541,7 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .roma-desmaio { animation: roma-desmaio 1.3s ease-in forwards; }
 @keyframes roma-desmaio { from { opacity: 0; } to { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { .roma-desmaio { animation-duration: 0.01s; } }
+/* O brilho dos easter eggs de Roma: fraco, piscando devagar (sem ponto de exclamação). */
+.brilho-curioso { animation: brilho-curioso 1.6s ease-in-out infinite; box-shadow: 0 0 4px 1px rgba(255, 240, 180, 0.8); }
+@keyframes brilho-curioso { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.85; } }
+@media (prefers-reduced-motion: reduce) { .brilho-curioso { animation: none; opacity: 0.5; } }

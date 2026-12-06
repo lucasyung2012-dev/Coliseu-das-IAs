@@ -546,6 +546,12 @@ export interface CoisaRoma {
   segredo?: boolean;
   /** Um treino do pátio do Ludus: o botão vira TREINAR e a hora passa treinando. */
   treino?: Treino;
+  /** Um easter egg: sem o "!" em cima (só um brilho fraco de perto). Ver curiosidades.ts. */
+  escondida?: boolean;
+  /** Só existe nessa parte do dia. */
+  hora?: Hora;
+  /** Um texto para cada dia da semana (no lugar das falas). */
+  porDia?: string[];
   /** A coisa que um foragido pediu (o id dele): ver missoes.ts. */
   missao?: string;
   /** Só abre depois de achar tudo isso (antes, fala as falas de fechada). */
@@ -553,7 +559,8 @@ export interface CoisaRoma {
 }
 
 /** As falas da coisa agora (a que está fechada fala outra coisa até achar o que falta). */
-export function falasDaCoisa(c: CoisaRoma, s: Pick<EstadoRoma, 'achados'>): Fala[] {
+export function falasDaCoisa(c: CoisaRoma, s: Pick<EstadoRoma, 'achados' | 'relogio'>): Fala[] {
+  if (c.porDia) return [{ quem: 'narrador', texto: c.porDia[((diaDe(s.relogio) % 7) + 7) % 7]! }];
   if (c.fechadaAte && !c.fechadaAte.achados.every((id) => s.achados?.includes(id))) return c.fechadaAte.falas;
   return c.falas;
 }
@@ -829,7 +836,8 @@ export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados
   return !p.turno || p.turno.includes(horaDe(s.relogio));
 }
 /** A coisa ainda está lá? (Um segredo já achado some.) */
-export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'>) => !c.segredo || !s.achados?.includes(c.id);
+export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'> & Partial<Pick<EstadoRoma, 'relogio'>>) =>
+  (!c.segredo || !s.achados?.includes(c.id)) && (!c.hora || s.relogio === undefined || horaDe(s.relogio) === c.hora);
 
 /** Começa um pulo (se não estiver pulando). */
 export const pular = (s: EstadoRoma): EstadoRoma => ((s.pulo ?? 0) > 0 ? s : { ...s, pulo: PULO_MS });
