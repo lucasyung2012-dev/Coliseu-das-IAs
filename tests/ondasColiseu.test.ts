@@ -147,7 +147,7 @@ describe('A lista das ondas', () => {
   });
 });
 
-describe('A arena inclinada das Ondas', () => {
+describe('A arena na diagonal das Ondas', () => {
   it('é maior, tem fundura e o gladiador anda para cima e para baixo', () => {
     let s = montarOndas(save(), 'cassius');
     expect(s.profundo).toBeGreaterThan(0);
@@ -169,7 +169,7 @@ describe('A arena inclinada das Ondas', () => {
     for (let k = 0; k < 20; k++) s = passoAcao(s, SEM_ENTRADA, DT);
     expect(s.inimigos[0]!.vida).toBe(vida);
     // e ele anda para a linha do gladiador
-    for (let k = 0; k < 4 / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
+    for (let k = 0; k < 10 / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
     expect(Math.abs(s.inimigos[0]!.z! - (s.heroi.z ?? 0))).toBeLessThan(1);
   });
 });

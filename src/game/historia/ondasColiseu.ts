@@ -108,9 +108,9 @@ function cenaDoChefao(id: string, largura: number): { aderecos: Adereco[]; escur
   return { aderecos: s.aderecos.map((a) => ({ ...a, x: a.x * k, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) })), escuro: s.escuro };
 }
 
-/** A ARENA INCLINADA DAS ONDAS: mais comprida que a da história e com fundura (anda para cima e para baixo). */
-export const LARGURA_ONDAS = 28;
-export const FUNDURA = 3;
+/** A ARENA NA DIAGONAL DAS ONDAS: um chão de verdade (comprido e fundo), visto na diagonal. */
+export const LARGURA_ONDAS = 24;
+export const FUNDURA = 10;
 
 /** Uma luta das Ondas a partir de uma onda qualquer (para testar e para o modo teste). */
 export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoAcao {
@@ -136,7 +136,7 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
     ...s,
     nomeArena: 'AS ONDAS DO COLISEU',
     heroi: { ...s.heroi, x: 4, dir: 1, z: FUNDURA / 2 },
-    inimigos: fila[comeco]!.map((i, n) => ({ ...i, id: `${i.id}-${comeco}-${n}`, x: 14 + (n % 3) * 1.6, z: (n * 1.7 + 0.4) % FUNDURA })),
+    inimigos: fila[comeco]!.map((i, n) => ({ ...i, id: `${i.id}-${comeco}-${n}`, x: 14 + (n % 3) * 1.6, z: (n * 2.3 + 1) % FUNDURA })),
     largura,
     profundo: FUNDURA,
     aderecos: primeira.aderecos.map((a) => ({ ...a })),

@@ -1154,8 +1154,8 @@ function andarFundura(s: EstadoAcao, i: Inimigo, dt: number) {
   const grande = alcanceZ(i) > 1;
   if (i.estado === 'ataca' || (i.estado === 'aviso' && !grande)) return;
   const k = ((i.id.length * 7 + i.id.charCodeAt(i.id.length - 1)) % 5) - 2;
-  const alvo = grande || vezDeAtacar(s, i) ? hz : Math.max(0, Math.min(P, hz + (k === 0 ? 1.4 : k * 0.9)));
-  const vel = (i.gen?.vel ?? 1.5) * (grande ? 0.45 : 0.7);
+  const alvo = grande || vezDeAtacar(s, i) ? hz : Math.max(0, Math.min(P, hz + (k === 0 ? 2.2 : k * 1.5)));
+  const vel = (i.gen?.vel ?? 1.5) * (grande ? 0.7 : 1);
   const dz = alvo - z;
   i.z = Math.abs(dz) < vel * dt ? alvo : z + Math.sign(dz) * vel * dt;
 }
@@ -2147,7 +2147,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     // A ARENA INCLINADA: para cima e para baixo (um pouco mais devagar que para os lados)
     if (s.profundo) {
       const qz = (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
-      h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + qz * g0.velocidade * 0.65 * fator * dt));
+      h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + qz * g0.velocidade * fator * dt));
     }
   } else if (!livre) h.vx *= Math.pow(0.05, dt);
   if (livre && apertou('pular') && !h.golpe) {
@@ -2480,7 +2480,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const L = s.largura ?? ARENA.largura;
       const daDireita = h.x < L / 2;
       const P = s.profundo;
-      const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - (P ? (k % 3) * 1.4 : k * 1.6) : 1.2 + (P ? (k % 3) * 1.4 : k * 1.6), ...(P ? { z: (k * 1.7 + 0.4) % P } : {}), dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));
+      const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - (P ? (k % 3) * 1.4 : k * 1.6) : 1.2 + (P ? (k % 3) * 1.4 : k * 1.6), ...(P ? { z: (k * 2.3 + 1) % P } : {}), dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
       evento(s, 'onda', h.x, 3, s.onda + 1);
     }

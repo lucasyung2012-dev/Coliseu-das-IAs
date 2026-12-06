@@ -10,7 +10,7 @@ Primeiro os 80 comuns, depois os 16 chefões. A ordem está em `src/game/histori
 3. **Os chefões**: 1 a 4 + o chefão mais fraco, 5 a 8 + o segundo... até o Núcleo (16 ondas).
 4. **Depois, para sempre**: 5 comuns + cada chefão, depois 6 + cada chefão, depois 7...
 5. A cada onda tudo fica um pouquinho mais forte (pouco, porque já vêm mais bichos).
-6. **Arena inclinada** (só nas Ondas): mais comprida (28 em vez de 20) e com fundo. W/S, as setas ou o direcional para cima/baixo andam para o fundo e para a frente (o espaço pula). Golpe de perto só pega quem está na mesma linha; tiro sai na linha de quem atirou.
+6. **Arena na diagonal** (só nas Ondas, como Minecraft Dungeons): um chão de blocos em losango, 24 de comprimento e 10 de fundo, com a câmera seguindo o gladiador. WASD, as setas ou o direcional andam na direção da tela (para cima = para o fundo); o espaço pula. Golpe de perto só pega quem está na mesma linha; tiro sai na linha de quem atirou.
 7. **Só dois atacam de cada vez** (com chefão na arena, só um comum); os outros esperam rondando.
 
 **Força** = vida × (1 + golpe mais forte ÷ 30) × (1 + 0,2 por fase a mais).
