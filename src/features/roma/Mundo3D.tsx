@@ -780,6 +780,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       corpo.geometry = geo;
       corpo.material = new THREE.MeshBasicMaterial({ map: t, transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
       // sem contorno dourado (o Lucas: "não deixa ele dourado")
+      // (06/12/2026) mas nunca some: um "fantasma" fraquinho do próprio desenho, por cima de tudo. À vista, ele cai
+      // em cima do gladiador e não muda nada; atrás de um muro, de uma coluna ou de uma árvore, aparece a silhueta.
+      const fantasma = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: t, transparent: true, opacity: 0.38, alphaTest: 0.15, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+      fantasma.renderOrder = 999;
+      corpo.add(fantasma);
       grupo.add(corpo, new THREE.Mesh(sombraGeo, sombraMat));
       cena.add(grupo);
       m.heroi = { grupo, corpo, quem };

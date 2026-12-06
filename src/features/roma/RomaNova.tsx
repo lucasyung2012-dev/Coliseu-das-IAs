@@ -1035,7 +1035,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
               : [s.x, s.y - 1.7];
   // duas pessoas conversando perto do gladiador (um balão em cima de quem fala)
-  const papo = conversa || cena || mirante || esperando ? null : papoAgora(ro, s);
+  const papo = conversa || cena || mirante || esperando || navegando ? null : papoAgora(ro, s);
   const mundoTransl = `translate(${(-camera[0] / w) * 100}%, ${(-camera[1] / h) * 100}%)`;
 
   const boneco = (quem: Parameters<typeof Retrato>[0]['quem'], x: number, y: number, z: number, conteudo: ReactNode, extra?: CSSProperties, escala0 = escalaDe(quem)) => {
