@@ -702,6 +702,25 @@ export const NOME_DA_HORA: Record<Hora, string> = { manha: 'MANHÃ', tarde: 'TAR
 export const horaDe = (relogio: number): Hora => HORAS[Math.floor((((relogio % DIA) + DIA) % DIA) / PARTE_DO_DIA)]!;
 /** Quanto do dia já passou (de 0 a 1). */
 export const fracaoDoDia = (relogio: number) => (((relogio % DIA) + DIA) % DIA) / DIA;
+/**
+ * A SEMANA ROMANA (06/12/2026): sete dias com o nome dos astros, como em Roma (Sol, Lua, Marte, Mercúrio,
+ * Júpiter, Vênus e Saturno). E a MADRUGADA: o fim da noite. Quem ainda está na rua quando ela chega
+ * desmaia de sono e acorda no Ludus, na própria cama (o Brutus carrega).
+ */
+export const DIAS_DA_SEMANA = ['DIA DO SOL', 'DIA DA LUA', 'DIA DE MARTE', 'DIA DE MERCÚRIO', 'DIA DE JÚPITER', 'DIA DE VÊNUS', 'DIA DE SATURNO'] as const;
+export const diaDe = (relogio: number) => Math.floor(relogio / DIA);
+export const nomeDoDia = (relogio: number) => DIAS_DA_SEMANA[((diaDe(relogio) % 7) + 7) % 7]!;
+/** A madrugada começa nesse tanto do dia (o fim da noite). */
+export const MADRUGADA = 0.93;
+export const eMadrugada = (relogio: number) => fracaoDoDia(relogio) >= MADRUGADA;
+/** A cama de cada um nas celas do Ludus (a coluna da cama; acorda de pé na frente dela). */
+export const CAMA_DE: Record<Heroi, number> = { cassius: 1, octavius: 4, helios: 7 };
+/** Desmaiou de madrugada: acorda no Ludus, na frente da própria cama, de manhã. */
+export function acordarNoLudus(s: EstadoRoma): EstadoRoma {
+  const cama = CAMA_DE[heroiDe(s)];
+  return { ...s, andar: 'sala:celas', x: cama + 0.5, y: 3.8, dir: 'cima', andando: false, correndo: false, relogio: relogioAte(s.relogio, 'manha') };
+}
+
 /** Quando começa a próxima vez que chega essa hora (sempre para a frente). */
 export function relogioAte(relogio: number, hora: Hora): number {
   const inicio = HORAS.indexOf(hora) * PARTE_DO_DIA;

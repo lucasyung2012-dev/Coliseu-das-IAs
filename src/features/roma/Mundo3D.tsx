@@ -489,8 +489,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cena.traverse((o) => {
         const m = o as THREE.Mesh;
         if (m.geometry) m.geometry.dispose();
-        const mat = m.material as THREE.MeshBasicMaterial | undefined;
-        if (mat) {
+        // o material pode ser uma lista (uma caixa com um desenho por face, nos prédios novos)
+        const mats = ([] as (THREE.MeshBasicMaterial | undefined)[]).concat(m.material as THREE.MeshBasicMaterial | THREE.MeshBasicMaterial[] | undefined);
+        for (const mat of mats) {
+          if (!mat) continue;
           mat.map?.dispose();
           mat.dispose();
         }

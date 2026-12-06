@@ -5,10 +5,11 @@ import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
-  NOME_DO_TREINO, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
+  NOME_DO_TREINO, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
+import { falaDoDesmaio } from '@/game/roma/desmaio';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Emote from '@/ui/pixel/Emotes';
@@ -196,6 +197,23 @@ function lerCaminhos(): { quem?: Heroi; abertos: string[] } {
     return { quem, abertos };
   } catch {
     return { abertos: [] };
+  }
+}
+/** O dia da semana fica guardado (chave própria, fora do save): a semana continua de onde parou. */
+const CHAVE_DIA = 'coliseu.roma-nova.dia';
+function lerDia(): number {
+  try {
+    const n = Number(localStorage.getItem(CHAVE_DIA) ?? 0);
+    return Number.isFinite(n) && n >= 0 ? Math.floor(n) % 7 : 0;
+  } catch {
+    return 0;
+  }
+}
+function guardarDia(dia: number) {
+  try {
+    localStorage.setItem(CHAVE_DIA, String(((dia % 7) + 7) % 7));
+  } catch {
+    // sem lugar para guardar
   }
 }
 function guardarCaminhos(quem: Heroi, abertos: string[]) {
@@ -460,7 +478,7 @@ function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) 
   };
   const hora = horaDe(relogio);
   return (
-    <div className="flex items-center gap-1.5 rounded-[3px] border-2 border-[#c8962a] bg-black/60 px-1 py-0.5" aria-label={`Relógio de Roma: ${NOME_DA_HORA[hora]}`}>
+    <div className="flex items-center gap-1.5 rounded-[3px] border-2 border-[#c8962a] bg-black/60 px-1 py-0.5" aria-label={`Relógio de Roma: ${nomeDoDia(relogio)}, ${NOME_DA_HORA[hora]}`}>
       <svg viewBox="0 0 32 32" className={`block w-[38%] max-w-[2.6rem] ${correndo ? 'relogio-correndo' : ''}`} shapeRendering="crispEdges">
         <circle cx="16" cy="16" r="15" fill="#5a3a12" />
         <circle cx="16" cy="16" r="13.5" fill="#c8962a" />
@@ -481,7 +499,10 @@ function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) 
         </g>
         <circle cx="16" cy="16" r="1.8" fill="#1a1410" />
       </svg>
-      <span className="font-pixel text-[7px] leading-none text-[#f4e2b4] sm:text-[9px]">{NOME_DA_HORA[hora]}</span>
+      <span className="flex flex-col gap-0.5">
+        <span className="font-pixel text-[5px] leading-none text-[#c8b890] sm:text-[7px]">{nomeDoDia(relogio)}</span>
+        <span className="font-pixel text-[7px] leading-none text-[#f4e2b4] sm:text-[9px]">{NOME_DA_HORA[hora]}</span>
+      </span>
     </div>
   );
 }
@@ -531,6 +552,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos, achados: achados ?? [] };
     const hora = (busca.get('hora') as Hora | null) ?? (noite ? 'noite' : null);
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
+    if (busca.get('hora') === 'madrugada') s0 = { ...s0, relogio: DIA * 0.928 }; // para conferir o desmaio (falta pouco)
+    s0 = { ...s0, relogio: s0.relogio + lerDia() * DIA };
     const x = Number(busca.get('x'));
     const y = Number(busca.get('y'));
     const andar = (busca.get('andar') ?? 'rua') as Andar;
@@ -550,6 +573,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [dormindo, setDormindo] = useState(false);
   /** Treinando no pátio do Ludus: a hora passa e no fim o Brutus anota. */
   const [treinando, setTreinando] = useState<Treino | null>(null);
+  /** Desmaiou de madrugada: a tela apaga e acorda no Ludus. */
+  const [desmaio, setDesmaio] = useState(false);
+  const desmaioRef = useRef(false);
   const escolhendoRef = useRef(escolhendo);
   escolhendoRef.current = escolhendo;
   const esperaAte = useRef<number | null>(null);
@@ -646,12 +672,27 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
       if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || esperando || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || esperando || desmaioRef.current || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
         novo = { ...novo, relogio };
         if (relogio >= alvo) esperaAte.current = null;
+      }
+      // a madrugada chegou com o gladiador na rua (sem estar esperando): desmaia e acorda no Ludus
+      if (!esperando && !desmaioRef.current && eMadrugada(novo.relogio) && !eMadrugada(estado.current.relogio)) {
+        desmaioRef.current = true;
+        setDesmaio(true);
+        tocar('pagina');
+        window.setTimeout(() => {
+          const acordou = acordarNoLudus(estado.current);
+          estado.current = acordou;
+          setS(acordou);
+          trocou();
+          desmaioRef.current = false;
+          setDesmaio(false);
+          setConversa({ id: 'desmaio', falas: falaDoDesmaio(diaDe(acordou.relogio), NOME_DO_HEROI[heroiDe(acordou)]) });
+        }, 1700);
       }
       if (naSaida(ro, novo)) {
         novo = sairDaSala(ro, novo);
@@ -853,6 +894,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   }, []);
 
   const esperando = esperaAte.current !== null;
+  const diaAgora = diaDe(s.relogio);
+  useEffect(() => guardarDia(diaAgora), [diaAgora]);
   // acabou o treino: o Brutus anota no quadro
   useEffect(() => {
     if (!treinando || esperando) return;
@@ -1249,6 +1292,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                   LEVANTAR
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* DESMAIO: a tela apaga devagar */}
+          {desmaio && (
+            <div className="roma-desmaio pointer-events-none absolute inset-0 z-[495] flex items-center justify-center bg-black" aria-live="polite">
+              <span className="font-pixel text-[10px] tracking-widest text-[#8a7a5a] sm:text-sm">ZZZ...</span>
             </div>
           )}
 

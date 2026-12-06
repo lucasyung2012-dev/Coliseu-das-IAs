@@ -12,7 +12,7 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 3. [x] A cama no Ludus ("dormir até de manhã" / "descansar até a noite").
 4. [x] O Ludus como casa de verdade (dormitório, refeitório, pátio de treino, enfermaria, canto do Brutus).
 5. [x] Treinos no Ludus para evoluir na árvore (versão simples; detalhes para decidir com o Lucas).
-6. [ ] Semana romana de 7 dias; de madrugada desmaia e acorda no Ludus (o Brutus carrega).
+6. [x] Semana romana de 7 dias; de madrugada desmaia e acorda no Ludus (o Brutus carrega).
 7. [ ] Rotinas de todos (história: agenda; povo: profissão + casa + amigos).
 8. [ ] Pessoas conversando entre si (balões); Termas como lugar de boatos.
 9. [ ] Trilha das estrelas (segredos em corrente, pista em desenho, Refúgio no fim).
@@ -31,3 +31,5 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 - 3. A cama no Ludus: as três camas das celas viraram descanso (cama: true, andar sala:celas). O botão vira DEITAR; a janelinha dá DORMIR ATÉ DE MANHÃ, DESCANSAR ATÉ A NOITE ou LEVANTAR. Dormindo, a tela escurece com "DORMINDO..." enquanto a hora passa.
 - 4. O Ludus como casa: já tinha cozinha, enfermaria, armaria, casa do Brutus, forja, celas (com a cama de cada um), troféus e pátio de treino. Agora: sentar no banco da cozinha (esperar a hora), deitar na maca da Gala (dormir/descansar) e os prédios do Ludus continuam a escola antiga (não viram prédio moderno).
 - 5. Treinos (versão simples, treinos.ts): no pátio do Ludus, o boneco, o poste e as pedras de peso têm o botão TREINAR. A hora passa ("TREINANDO: GOLPES NO BONECO...") e o Brutus anota no quadro quantos treinos cada um fez (chave própria coliseu.roma-nova.treinos, sem mexer em save). A cada 5 treinos ele manda ir na forja. PARA DECIDIR COM O LUCAS: se a forja vai pedir treinos para cada degrau da árvore.
+- 6. Semana romana: sete dias com o nome dos astros (DIA DO SOL, DA LUA, DE MARTE, DE MERCÚRIO, DE JÚPITER, DE VÊNUS, DE SATURNO), aparece no relógio em cima da hora e fica guardado (chave própria coliseu.roma-nova.dia). A madrugada é o fim da noite: quem está na rua (sem estar esperando ou dormindo) desmaia, a tela apaga, e acorda de manhã nas celas do Ludus, na frente da própria cama; o Brutus conta onde achou (7 falas, uma por dia). Para conferir: #/roma-nova?hora=madrugada.
+  BUG ACHADO E CONSERTADO: sair da rua para uma sala quebrava a tela inteira (os blocos sólidos da cidade usam uma lista de materiais e a limpeza do 3D não esperava lista).
