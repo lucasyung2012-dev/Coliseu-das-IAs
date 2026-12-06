@@ -128,6 +128,63 @@ export interface Interior {
   emPe: THREE.Object3D[];
   /** As fileiras de parede (abaixam quando ficam na frente do gladiador). */
   fileiras: { z: number; m: THREE.Object3D }[];
+  /** A janela de verdade (os quartos do Ludus): pinta o céu da hora (fração do dia, de 0 a 1). */
+  janela?: (f: number) => void;
+}
+
+/**
+ * A JANELA DOS QUARTOS (06/12/2026, o Lucas: "a janela no quarto certinho"): na parede do fundo, alta, com a
+ * cruz de madeira. Por ela o céu passa: de dia o sol anda pelo arco, no fim da tarde fica laranja, de noite a
+ * lua sobe e as estrelas giram devagar.
+ */
+const JANELA_DO_QUARTO: Record<string, number> = { 'quarto-cassius': 2.5, 'quarto-octavius': 5.5, 'quarto-helios': 6.5 };
+function corDoCeu(f: number): string {
+  if (f < 0.06) return '#e8a070';
+  if (f < 0.6) return '#7ab8e0';
+  if (f < 0.66) return '#d87a4a';
+  if (f < 0.72) return '#4a3a6a';
+  return '#141a34';
+}
+function pintarJanela(c: CanvasRenderingContext2D, f: number, madeira: string) {
+  const W = c.canvas.width;
+  const Hh = c.canvas.height;
+  c.fillStyle = corDoCeu(f);
+  c.fillRect(2, 2, W - 4, Hh - 4);
+  const arco = (t: number): [number, number] => [3 + t * (W - 9), Hh - 6 - Math.sin(t * Math.PI) * (Hh - 10)];
+  if (f < 0.66) {
+    const [x, y] = arco(f / 0.66);
+    c.fillStyle = '#f0a030';
+    c.fillRect(Math.round(x) - 1, Math.round(y) - 1, 5, 5);
+    c.fillStyle = '#f8d860';
+    c.fillRect(Math.round(x), Math.round(y), 3, 3);
+  } else {
+    const giro = f * Math.PI * 6;
+    c.fillStyle = '#f0e8a0';
+    for (let k = 0; k < 7; k++) {
+      const a = giro + k * 0.9;
+      const r = 3 + (k % 3) * 3;
+      const x = Math.round(W / 2 + Math.cos(a) * r);
+      const y = Math.round(Hh / 2 + Math.sin(a) * r * 0.8);
+      if (x > 2 && x < W - 2 && y > 2 && y < Hh - 2) c.fillRect(x, y, 1, 1);
+    }
+    if (f > 0.7) {
+      const [x, y] = arco((f - 0.7) / 0.3);
+      c.fillStyle = '#e8e4d0';
+      c.fillRect(Math.round(x), Math.round(y), 3, 3);
+      c.fillStyle = corDoCeu(f);
+      c.fillRect(Math.round(x) + 2, Math.round(y), 1, 2);
+    }
+  }
+  // a moldura e a cruz de madeira
+  c.fillStyle = madeira;
+  c.fillRect(0, 0, W, 2);
+  c.fillRect(0, Hh - 2, W, 2);
+  c.fillRect(0, 0, 2, Hh);
+  c.fillRect(W - 2, 0, 2, Hh);
+  c.fillRect(Math.floor(W / 2) - 1, 0, 2, Hh);
+  c.fillRect(0, Math.floor(Hh / 2) - 1, W, 2);
+  c.fillStyle = '#c8b090';
+  c.fillRect(0, Hh - 1, W, 1); // o parapeito
 }
 
 /** Uma caixa de parede (a base no chão). */
@@ -195,6 +252,24 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
   const parede = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2, H), matFundo);
   parede.position.set((x0 + x1) / 2, chao + H / 2, z0 + 1.02);
   g.add(parede);
+  let janela: Interior['janela'];
+  if (JANELA_DO_QUARTO[p.jeito] !== undefined) {
+    const t = tela(22, 18);
+    const ct = t.getContext('2d');
+    const tex = textura(t);
+    const madeira = '#5a3a1e';
+    const jm = new THREE.Mesh(new THREE.PlaneGeometry(1.35, 1.1), new THREE.MeshBasicMaterial({ map: tex }));
+    jm.position.set(x0 + 1 + JANELA_DO_QUARTO[p.jeito]!, chao + H - 0.85, z0 + 1.04);
+    g.add(jm);
+    let antes = -1;
+    janela = (f) => {
+      if (!ct || Math.abs(f - antes) < 0.002) return;
+      antes = f;
+      pintarJanela(ct, f, madeira);
+      tex.needsUpdate = true;
+    };
+    janela(0);
+  }
   // as paredes dos lados, por dentro: o mesmo reboco, com um pedaço do desenho de dentro (prateleira,
   // nicho, ferramenta) em cada uma, e uma janelinha com a luz de fora
   const fundoDoLado = (lado: number) => {
@@ -288,7 +363,7 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
   luz.rotation.x = -Math.PI / 2;
   luz.position.set((x0 + x1) / 2, chao + 0.03, (z0 + z1) / 2);
   g.add(luz);
-  return { g, emPe: lista, fileiras };
+  return { g, emPe: lista, fileiras, janela };
 }
 
 // ------------------------------------------------------------------ sala de prédio grande

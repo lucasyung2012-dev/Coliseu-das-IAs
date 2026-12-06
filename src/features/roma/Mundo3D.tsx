@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, RUA, BAIXO } from '@/game/roma/romaNova';
+import { aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { cortarFrente, montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
@@ -665,6 +665,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
     }
     for (const [id, pr] of m.predios) pr.g.visible = id !== m.casa?.id;
+    m.casa?.i.janela?.(fracaoDoDia(s.relogio));
     if (m.sala) cortarFrente(m.sala, s.y);
     // a sombra de cada prédio, para o lado contrário do sol desta hora
     for (const [id, pr] of m.predios) {
