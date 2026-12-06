@@ -1,4 +1,4 @@
-import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
+import { abrir, coisasDeDentro, descansosDeDentro, moveisDeDentro } from './interiores';
 import { VISUAIS } from './visuais';
 import { COLISEU, coisasDoColiseu, enfeitesDoColiseu, montarColiseu, passagensDoColiseu, pessoasDoColiseu, salaDaArena, salaDaForja, salaDasCelas } from './coliseu';
 import { COISAS_OSTIA, COISAS_TIBRE, ENFEITES_TIBRE, PASSAGENS_TIBRE, PESSOAS_OSTIA, PESSOAS_TIBRE, TIBRE, enfeiteDoTibre, montarTibre, salaDeOstia } from './tibre';
@@ -630,6 +630,7 @@ export function criarRomaAntiga(): Roma {
       { id: 'cama-cassius', x: 1, y: 2, andar: 'sala:celas', cama: true },
       { id: 'cama-octavius', x: 4, y: 2, andar: 'sala:celas', cama: true },
       { id: 'cama-helios', x: 7, y: 2, andar: 'sala:celas', cama: true },
+      ...descansosDeDentro(TODOS),
       { id: 'banco-estatua-oeste', x: 84, y: 62 },
       { id: 'banco-estatua-leste', x: 95, y: 62 },
       { id: 'banco-jardim', x: 82, y: 86 },

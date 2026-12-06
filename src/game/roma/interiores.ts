@@ -10,7 +10,7 @@ import { DENTRO_MAQUINAS, OLHAR_MAQUINAS, PISOS_MAQUINAS } from './maquinas';
 import { DENTRO_CAMPO_NORTE, OLHAR_CAMPO_NORTE, PISOS_CAMPO_NORTE } from './campoNorte';
 import { DENTRO_APIA_NOVA, OLHAR_APIA_NOVA, PISOS_APIA_NOVA } from './apiaNova';
 import { DENTRO_PALATINO, OLHAR_PALATINO, PISOS_PALATINO } from './palatino';
-import { baseDe, type CoisaRoma, type Predio, type Roma, type TipoMovel } from './romaNova';
+import { baseDe, type CoisaRoma, type Descanso, type Predio, type Roma, type TipoMovel } from './romaNova';
 
 /**
  * DENTRO DE TODOS OS PRÉDIOS (05/12/2026, o Lucas: "mais detalhes fora e dentro de todos os edifícios").
@@ -203,6 +203,15 @@ export function abrir(p: Predio): Predio {
 /** Os móveis de dentro dos prédios abertos (em coordenadas do mapa). */
 export function moveisDeDentro(predios: Predio[]): Roma['moveis'] {
   return predios.flatMap((p) => [...(DENTRO[p.jeito] ?? []), ...(DETALHES[p.jeito] ?? [])].map(([dx, dy, tipo]) => ({ x: p.x + 1 + dx, y: p.y + 1 + dy, tipo })));
+}
+
+/** Onde dá para sentar (ou deitar, cama) dentro dos prédios: no Ludus, o banco da cozinha e a maca da Gala. */
+const SENTAR: Record<string, [number, number, boolean][]> = {
+  refeitorio: [[3, 1, false]],
+  enfermaria: [[2, 0, true]],
+};
+export function descansosDeDentro(predios: Predio[]): Descanso[] {
+  return predios.flatMap((p) => (SENTAR[p.jeito] ?? []).map(([dx, dy, cama], k) => ({ id: `sentar-${p.id}-${k}`, x: p.x + 1 + dx, y: p.y + 1 + dy, ...(cama ? { cama } : {}) })));
 }
 
 /** As coisas para olhar dentro dos prédios abertos. */

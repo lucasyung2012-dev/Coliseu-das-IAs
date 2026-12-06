@@ -435,8 +435,10 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('as camas das celas do Ludus: deitar para dormir', () => {
-    const camas = ro.descansos.filter((d) => d.cama);
+    const camas = ro.descansos.filter((d) => d.cama && d.andar === 'sala:celas');
     expect(camas.map((d) => d.id)).toEqual(['cama-cassius', 'cama-octavius', 'cama-helios']);
-    for (const d of camas) expect(d.andar).toBe('sala:celas');
+    // e no resto do Ludus: o banco da cozinha (sentar) e a maca da enfermaria (deitar)
+    expect(ro.descansos.find((d) => d.id === 'sentar-refeitorio-0')?.cama).toBeUndefined();
+    expect(ro.descansos.find((d) => d.id === 'sentar-enfermaria-0')?.cama).toBe(true);
   });
 });
