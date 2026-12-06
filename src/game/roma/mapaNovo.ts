@@ -10,7 +10,7 @@ import { encherCidade } from './cidade';
 import { montarMorros } from './morros';
 
 const LIGAR_CIDADE = false;
-import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, topoDe, type Andar, type Predio, type Roma } from './romaNova';
+import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, ruaSolida, topoDe, type Andar, type Predio, type Roma } from './romaNova';
 
 /**
  * O MAPA NOVO (05/12/2026). Pega Roma do jeito que cada bairro foi desenhado (no mapa de antes) e leva cada
@@ -229,6 +229,29 @@ export function montarMapaNovo(antiga: Roma): Roma {
   for (const k of muro) rua[k] = RUA.MURO;
   for (const g of esgoto.passagens) if (g.tipo === 'bueiro') rua[g.a.y * W + g.a.x] = RUA.BUEIRO;
 
+  // 6b. ATRÁS DOS PRÉDIOS (06/12/2026, o Lucas: "um monte de barreira invisível"): no 2D, as linhas atrás de
+  // cada prédio eram o telhado subindo (ninguém passava). No 3D o prédio é uma caixa de verdade e essas linhas
+  // ficavam chão que não deixava passar. Agora viram o chão da rua de trás (onde tem rua atrás).
+  const todos = [...antiga.predios.map(moverPredio), ...novos, ...cidade.predios];
+  const debaixo = new Uint8Array(W * ALTURA);
+  for (const p of todos) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (x >= 0 && y >= 0 && x < W && y < ALTURA) debaixo[y * W + x] = 1;
+  const andavel = (v: number) => v !== RUA.PAREDE && v !== RUA.FORA && v !== RUA.MURO && v !== RUA.RIO && v !== RUA.MOVEL && v !== RUA.LAGO && v !== RUA.PISCINA && v !== RUA.MURETA && v !== RUA.SEBE;
+  for (const p of todos) {
+    if (p.jeito === 'coliseu') continue; // o Coliseu é redondo: a arena e a parede dele ficam
+    for (let x = p.x; x < p.x + p.w; x++) {
+      // o chão logo atrás da faixa (se for rua, a faixa vira essa rua)
+      const atras = topoDe(p) - 1;
+      if (atras < 0) continue;
+      const v = rua[atras * W + x]!;
+      if (!andavel(v)) continue;
+      for (let y = topoDe(p); y < p.y; y++) if (y >= 0 && !debaixo[y * W + x] && rua[y * W + x] === RUA.PAREDE) rua[y * W + x] = v;
+    }
+  }
+
+  // 6c. NADA SOLTO (06/12/2026, o Lucas: "nada tá conectado"): todo pedaço andável grande que ficou preso
+  // (cercado de mato ou de árvore) ganha uma trilha até o resto da cidade, pelo caminho mais curto
+  ligarSoltos(rua, W, ALTURA, inicioNovo(antiga));
+
   // 7. tudo o que mora em cada bairro vai junto
   const passagens = antiga.passagens
     .filter((g) => !esgoto.tira.includes(g.id))
@@ -252,7 +275,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
       return { ...o, x, y, fecha };
     }),
     grades: { rua, telhado, baixo },
-    predios: [...antiga.predios.map(moverPredio), ...novos, ...cidade.predios],
+    predios: todos,
     enfeites: [...margens.enfeites, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
@@ -265,4 +288,82 @@ export function montarMapaNovo(antiga: Roma): Roma {
     inicio: deAntes(antiga.inicio[0], antiga.inicio[1]),
     pronto: { x0: 0, y0: 0, x1: W - 1, y1: ALTURA - 1 },
   };
+}
+
+/** O começo do jogo no mapa novo (de onde se mede o que está ligado). */
+function inicioNovo(antiga: Roma): [number, number] {
+  return deAntes(antiga.inicio[0], antiga.inicio[1]);
+}
+
+/**
+ * Liga cada pedaço andável solto (de 10 quadradinhos ou mais) ao pedaço principal: procura o caminho mais curto
+ * passando só por mato, árvore, cerca viva ou mureta (nunca por prédio, muro da cidade, rio ou lago) e abre
+ * uma trilha de terra nele.
+ */
+function ligarSoltos(rua: Uint8Array, W: number, H: number, inicio: [number, number]) {
+  const mole = new Set<number>([RUA.ARVORE, RUA.SEBE, RUA.MURETA, RUA.FORA, RUA.ENTULHO]);
+  for (let volta = 0; volta < 12; volta++) {
+    const reg = new Int32Array(W * H).fill(-1);
+    const tam: number[] = [];
+    for (let k = 0; k < W * H; k++) {
+      if (reg[k] !== -1 || ruaSolida(rua[k]!)) continue;
+      const id = tam.length;
+      let n = 0;
+      const fila = [k];
+      reg[k] = id;
+      while (fila.length) {
+        const q = fila.pop()!;
+        n++;
+        const x = q % W;
+        const y = (q / W) | 0;
+        for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+          const nx = x + dx;
+          const ny = y + dy;
+          if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+          const j = ny * W + nx;
+          if (reg[j] !== -1 || ruaSolida(rua[j]!)) continue;
+          reg[j] = id;
+          fila.push(j);
+        }
+      }
+      tam.push(n);
+    }
+    const principal = reg[inicio[1] * W + inicio[0]]!;
+    const solto = tam.findIndex((n, i) => i !== principal && n >= 10);
+    if (solto < 0 || principal < 0) return;
+    // a busca sai do pedaço solto, anda só pelo que é mole e para no primeiro quadradinho do principal
+    const de = new Int32Array(W * H).fill(-2);
+    const fila: number[] = [];
+    for (let k = 0; k < W * H; k++) if (reg[k] === solto) {
+      de[k] = -1;
+      fila.push(k);
+    }
+    let achou = -1;
+    for (let i = 0; i < fila.length && achou < 0; i++) {
+      const q = fila[i]!;
+      const x = q % W;
+      const y = (q / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 1 || ny < 1 || nx >= W - 1 || ny >= H - 1) continue;
+        const j = ny * W + nx;
+        if (de[j] !== -2) continue;
+        if (reg[j] === principal) {
+          de[j] = q;
+          achou = j;
+          break;
+        }
+        if (!mole.has(rua[j]!)) continue;
+        de[j] = q;
+        fila.push(j);
+      }
+    }
+    if (achou < 0) {
+      // não tem por onde: o pedaço vira mato (não fica chão que engana)
+      for (let k = 0; k < W * H; k++) if (reg[k] === solto) rua[k] = RUA.ARVORE;
+      continue;
+    }
+    for (let k = de[achou]!; k >= 0 && reg[k] !== solto; k = de[k]!) rua[k] = RUA.TRILHA;
+  }
 }

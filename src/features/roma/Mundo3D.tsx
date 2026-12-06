@@ -6,6 +6,7 @@ import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
+import { solidosDoPedaco } from './solidos3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
@@ -355,6 +356,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     filtro: ReturnType<typeof criarFiltro>;
     poeira: ReturnType<typeof criarPoeira>;
     arvores: Map<string, THREE.Mesh[]>;
+    solidos: Map<string, THREE.Object3D[]>;
     farol: THREE.Object3D | null;
     mirante: ReturnType<typeof criarMirante>;
     perto: number;
@@ -439,6 +441,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       filtro: criarFiltro(),
       poeira: criarPoeira(cena),
       arvores: new Map(),
+      solidos: new Map(),
       farol: null,
       mirante: criarMirante(ro, ceu.material as THREE.Material),
       perto: 0,
@@ -555,6 +558,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         cena.add(malha);
         m.chao.set(chave, malha);
         const arvores = embaixo ? [] : arvoresDoPedaco(ro, px, py, PEDACO);
+        // o que bloqueia fica em pé (muros, muretas, cercas vivas, bancos, fontes...): nada de parede invisível
+        for (const o of embaixo ? [] : solidosDoPedaco(ro, px, py, PEDACO)) {
+          cena.add(o);
+          m.solidos.set(chave, [...(m.solidos.get(chave) ?? []), o]);
+        }
         for (const a of arvores) cena.add(a);
         m.arvores.set(chave, arvores);
       }
@@ -570,6 +578,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       m.chao.delete(chave);
       for (const a of m.arvores.get(chave) ?? []) cena.remove(a);
       m.arvores.delete(chave);
+      for (const o of m.solidos.get(chave) ?? []) {
+        cena.remove(o);
+        (o as THREE.InstancedMesh).dispose?.();
+      }
+      m.solidos.delete(chave);
     }
     // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
     let montados = 0;

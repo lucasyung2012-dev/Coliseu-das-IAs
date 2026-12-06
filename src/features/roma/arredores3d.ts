@@ -220,6 +220,17 @@ const geoArvore = (() => {
 })();
 
 /** As árvores de um pedaço do campo (sempre as mesmas no mesmo lugar). */
+const enfeitados = new WeakMap<Roma, Set<number>>();
+/** Os quadradinhos que já têm um enfeite em pé (a árvore pintada ali já tem desenho). */
+function comEnfeite(ro: Roma): Set<number> {
+  let s = enfeitados.get(ro);
+  if (!s) {
+    s = new Set(ro.enfeites.map((e) => e.y * LARGURA + e.x));
+    enfeitados.set(ro, s);
+  }
+  return s;
+}
+
 export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number): THREE.Mesh[] {
   matsArvore ??= (['cipreste', 'pinheiro', 'oliveira'] as const).map((t) => new THREE.MeshBasicMaterial({ map: textura(pintarArvore(t)), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
   const lista: THREE.Mesh[] = [];
@@ -227,6 +238,15 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
     for (let i = 0; i < pedaco; i++) {
       const x = px * pedaco + i;
       const y = py * pedaco + j;
+      // AS ÁRVORES DA CIDADE (06/12/2026): o quadradinho de árvore era só pintado no chão (e bloqueava)
+      if (x >= 0 && y >= 0 && x < LARGURA && y < ALTURA && ro.grades.rua[y * LARGURA + x] === RUA.ARVORE && !comEnfeite(ro).has(y * LARGURA + x)) {
+        const t = ruido(x, y) < 0.5 ? 0 : ruido(x, y) < 0.8 ? 1 : 2;
+        const m = new THREE.Mesh(geoArvore, matsArvore[t]!);
+        m.scale.setScalar(0.62 + ruido(x + 2, y) * 0.2);
+        m.position.set(x + 0.5, alturaDoChao(x + 0.5, y + 0.8), y + 0.8);
+        lista.push(m);
+        continue;
+      }
       const o = oQueTem(x, y);
       if (o !== 'campo' && o !== 'lavoura') continue;
       if (!eFora(ro, x, y) || longeDaCidade(ro, x, y) < 2) continue;

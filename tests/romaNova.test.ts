@@ -1,6 +1,6 @@
 import type { EntradaMundo } from '@/game/historia/mundo';
 import {
-  ALTURA, DIA, LARGURA, PARTE_DO_DIA, PEDACO, horaDe, luzDoDia, proximasHoras, relogioAte, atravessar, atrasDe, atrasDeEnfeite, baseDe, dentroDe, entrarNoPredio, entrarNaSala, ladrilho, livreRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis,
+  ALTURA, DIA, LARGURA, PARTE_DO_DIA, PEDACO, horaDe, luzDoDia, proximasHoras, relogioAte, atravessar, RUA, atrasDeEnfeite, baseDe, dentroDe, entrarNoPredio, entrarNaSala, ladrilho, livreRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis,
   pertoRoma, sairDaSala, solido, topoDe, type EstadoRoma,
 } from '@/game/roma/romaNova';
 import { criarRoma } from '@/game/roma/criarRoma';
@@ -86,11 +86,17 @@ describe('a Roma nova: o motor', () => {
     expect(solido(ro, 'rua', meio + 0.5, p.y + p.h - 2.5)).toBe(true); // a parede da frente
   });
 
-  it('ninguém passa por trás dos prédios (antes parecia que o gladiador subia no telhado)', () => {
-    // (o Coliseu é redondo: os cantos de fora da elipse são praça, e o teste dele é o de baixo)
+  it('atrás dos prédios não tem parede invisível: ou é a rua de trás, ou não se chega lá', () => {
+    // (06/12/2026, no 3D o prédio é uma caixa de verdade: a faixa atrás dele vira a rua de trás)
     for (const p of ro.predios.filter((k) => k.jeito !== 'coliseu'))
-      for (let y = topoDe(p); y < p.y; y++) for (let x = p.x; x < p.x + p.w; x++) expect(solido(ro, 'rua', x + 0.5, y + 0.5), `${p.id} em ${x},${y}`).toBe(true);
-    expect(atrasDe(ro, ea(novaRoma(vazia), 90, 73))).toBeNull();
+      for (let x = p.x; x < p.x + p.w; x++) {
+        const atras = topoDe(p) - 1;
+        if (atras < 0 || solido(ro, 'rua', x + 0.5, atras + 0.5)) continue;
+        for (let y = topoDe(p); y < p.y; y++) {
+          const embaixoDeOutro = ro.predios.some((k) => x >= k.x && x < k.x + k.w && y >= k.y && y < k.y + k.h);
+          if (!embaixoDeOutro && ladrilho(ro, 'rua', x, y) === RUA.PAREDE) expect.fail(`${p.id} em ${x},${y}`);
+        }
+      }
   });
 
   it('toda porta é de verdade: a do prédio pequeno e a do grande dizem ENTRAR; a casa trancada diz por quê', () => {

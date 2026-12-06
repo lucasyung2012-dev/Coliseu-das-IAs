@@ -147,6 +147,9 @@ const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
   sala: new Set([SALA.NADA, SALA.PAREDE, SALA.MOVEL]),
 };
 
+/** Um ladrilho da rua que não deixa passar. */
+export const ruaSolida = (v: number) => SOLIDO.rua.has(v);
+
 /** O jeito de cada prédio: o que o desenho mostra só nele. */
 export type JeitoPredio =
   // os grandes do Fórum
