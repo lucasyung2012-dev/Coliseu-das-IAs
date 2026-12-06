@@ -690,6 +690,31 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
   'cama-bibliotecaria': (c, X, Y) => { r(c, X, Y + 6, PX, 7, '#5a4a3a'); r(c, X + 1, Y + 5, 14, 4, '#4a6a8a'); r(c, X + 1, Y + 4, 4, 3, '#e8e4dc'); r(c, X + 9, Y + 4, 4, 2, '#8a3a2a'); },
   'mesa-chave-biblioteca': (c, X, Y) => { r(c, X, Y + 6, PX, 3, '#6a4a2a'); pernas(c, X, Y); r(c, X + 3, Y - 2, 1, 4, '#5a3a1e'); r(c, X + 2, Y + 2, 3, 3, '#c8a040'); r(c, X + 9, Y - 2, 1, 4, '#5a3a1e'); r(c, X + 8, Y + 2, 3, 3, '#4a4440'); r(c, X + 12, Y + 3, 3, 3, '#e8e0cc'); },
   'vaso-papiro': (c, X, Y) => { r(c, X + 4, Y + 8, 8, 7, '#8a5a3a'); r(c, X + 5, Y + 7, 6, 2, '#a86a40'); for (let k = 0; k < 5; k++) { r(c, X + 4 + k * 2, Y + (k % 2) * 2, 1, 7, '#6a8a3a'); r(c, X + 3 + k * 2, Y - 1 + (k % 2) * 2, 3, 2, '#8aa84a'); } },
+  // ---- o quarto do Cassius: cama arrumada, a estante vazia que vai encher de troféus pequenos, o escudo
+  'cama-cassius': (c, X, Y) => { r(c, X, Y + 1, PX, 14, '#5a3a1e'); r(c, X + 1, Y + 2, 14, 12, '#c8b48a'); r(c, X + 2, Y + 3, 6, 4, '#ece4d0'); r(c, X + 1, Y + 8, 14, 6, '#8a2a2a'); r(c, X + 1, Y + 8, 14, 1, '#a83a3a'); r(c, X + 1, Y + 11, 14, 1, '#c8a040'); },
+  'estante-cassius': (c, X, Y) => { r(c, X + 1, Y - 3, 14, 18, '#6a4424'); for (let k = 0; k < 3; k++) r(c, X + 2, Y + 2 + k * 5, 12, 1, '#3a2010'); r(c, X + 3, Y - 1, 2, 3, '#c8a040'); r(c, X + 10, Y + 4, 3, 2, '#8a8a92'); },
+  'suporte-escudo': (c, X, Y) => { r(c, X + 7, Y + 4, 2, 11, '#4a2a14'); r(c, X + 4, Y + 14, 8, 2, '#4a2a14'); r(c, X + 2, Y - 3, 12, 12, '#a43a2a'); r(c, X + 3, Y - 2, 10, 10, '#c84a34'); r(c, X + 6, Y + 1, 4, 4, '#c8a040'); r(c, X + 2, Y - 3, 12, 1, '#c8a040'); },
+  'bau-cassius': (c, X, Y) => { r(c, X + 1, Y + 5, 14, 10, '#6a3a1e'); r(c, X + 1, Y + 5, 14, 3, '#8a5030'); r(c, X + 1, Y + 8, 14, 1, '#3a1a0a'); r(c, X + 2, Y + 10, 5, 2, '#4a2a14'); r(c, X + 9, Y + 10, 5, 2, '#4a2a14'); r(c, X + 7, Y + 9, 2, 2, '#c8a040'); },
+  'bacia-cassius': (c, X, Y) => { r(c, X + 3, Y + 8, 10, 7, '#7a5434'); r(c, X + 2, Y + 6, 12, 3, '#b8b0a0'); r(c, X + 4, Y + 6, 8, 1, '#6a9ac8'); r(c, X + 11, Y + 1, 3, 5, '#ece4d0'); },
+  // ---- o quarto do Octavius: a rede (agora de verdade), a mesa com os mapas dos trajetos, os remos
+  'cama-octavius': (c, X, Y) => { r(c, X, Y + 3, PX, 12, '#4a3020'); r(c, X + 1, Y + 4, 14, 10, '#a89878'); r(c, X + 2, Y + 5, 5, 4, '#e0d8c4'); r(c, X + 1, Y + 9, 14, 5, '#3a5a7a'); for (let k = 0; k < 4; k++) r(c, X + 2 + k * 4, Y + 11, 2, 1, '#6a8aa8'); },
+  'rede-octavius': (c, X, Y) => { r(c, X, Y - 2, 2, 17, '#5a3a1e'); r(c, X + 14, Y - 2, 2, 17, '#5a3a1e'); for (let k = 0; k < 12; k++) r(c, X + 2 + k, Y + 4 + Math.round(Math.sin((k / 11) * Math.PI) * 5), 1, 3, k % 2 ? '#c8a860' : '#a88a48'); },
+  'mesa-mapas-octavius': (c, X, Y) => { r(c, X - 1, Y + 5, PX + 2, 3, '#6a4424'); pernas(c, X, Y); r(c, X, Y + 1, 9, 5, '#e8dcc0'); r(c, X + 1, Y + 3, 7, 1, '#3a5a8a'); r(c, X + 4, Y + 2, 1, 3, '#a43a2a'); r(c, X + 9, Y + 2, 6, 4, '#d8c8a0'); r(c, X + 12, Y - 1, 1, 4, '#3a2010'); },
+  'remos-octavius': (c, X, Y) => { for (const dx of [3, 9]) { r(c, X + dx, Y - 4, 2, 14, '#8a6a3a'); r(c, X + dx - 1, Y + 9, 4, 6, '#a07a44'); } r(c, X + 1, Y + 1, 14, 1, '#5a3a1e'); },
+  'bau-octavius': (c, X, Y) => { r(c, X + 1, Y + 6, 14, 9, '#3a4a5a'); r(c, X + 1, Y + 6, 14, 2, '#5a6a7a'); r(c, X + 2, Y + 9, 12, 1, '#2a3440'); r(c, X + 7, Y + 8, 2, 3, '#a8a8b0'); r(c, X + 3, Y + 4, 6, 2, '#c8b080'); },
+  // ---- o quarto do Helios: cama perto da janela do leste, a luneta, o mapa das estrelas na parede
+  'cama-helios': (c, X, Y) => { r(c, X, Y + 2, PX, 13, '#6a4a2a'); r(c, X + 1, Y + 3, 14, 11, '#d8c898'); r(c, X + 9, Y + 4, 5, 4, '#f0e8d0'); r(c, X + 1, Y + 9, 14, 5, '#d8a030'); r(c, X + 4, Y + 10, 3, 3, '#f0d060'); },
+  'luneta-helios': (c, X, Y) => { r(c, X + 4, Y + 8, 1, 7, '#4a3020'); r(c, X + 11, Y + 8, 1, 7, '#4a3020'); r(c, X + 7, Y + 7, 2, 8, '#4a3020'); for (let k = 0; k < 8; k++) r(c, X + 3 + k, Y + 7 - k, 4, 3, k > 5 ? '#e0c060' : '#b08a30'); },
+  'ceu-helios': (c, X, Y) => { r(c, X, Y - 2, PX, 12, '#1a2240'); r(c, X, Y - 2, PX, 1, '#c8a040'); r(c, X, Y + 9, PX, 1, '#c8a040'); for (const [a, b] of [[2, 1], [5, 4], [9, 0], [12, 5], [7, 7], [3, 6]] as [number, number][]) r(c, X + a, Y + b, 1, 1, '#f0e8a0'); r(c, X + 10, Y + 2, 2, 2, '#f0d060'); },
+  'bau-helios': (c, X, Y) => { r(c, X + 1, Y + 6, 14, 9, '#8a5a2a'); r(c, X + 1, Y + 6, 14, 2, '#a87038'); r(c, X + 5, Y + 9, 6, 4, '#d8a030'); r(c, X + 7, Y + 10, 2, 2, '#f0d060'); },
+  'vaso-girassol': (c, X, Y) => { r(c, X + 4, Y + 9, 8, 6, '#a85a34'); r(c, X + 7, Y + 1, 2, 8, '#4a7a34'); r(c, X + 4, Y + 4, 3, 2, '#5a8a3a'); r(c, X + 4, Y - 4, 8, 6, '#e8b830'); r(c, X + 6, Y - 2, 4, 2, '#6a3a1a'); },
+  // ---- o salão escuro: tochas de parede, os guardas de treino feitos de pano preto, a venda
+  'tocha-salao': (c, X, Y) => { r(c, X + 7, Y + 2, 2, 13, '#3a2a1a'); r(c, X + 5, Y + 1, 6, 2, '#5a4a3a'); r(c, X + 6, Y - 3, 4, 4, '#e88a20'); r(c, X + 7, Y - 5, 2, 3, '#f0d060'); },
+  'guarda-sombra': (c, X, Y) => { r(c, X + 7, Y + 10, 2, 5, '#3a2a1a'); r(c, X + 4, Y + 14, 8, 2, '#3a2a1a'); r(c, X + 4, Y, 8, 10, '#1a1820'); r(c, X + 5, Y - 4, 6, 5, '#24222a'); r(c, X + 6, Y - 2, 1, 1, '#a42a2a'); r(c, X + 9, Y - 2, 1, 1, '#a42a2a'); r(c, X + 1, Y + 2, 3, 2, '#1a1820'); r(c, X + 12, Y + 2, 3, 2, '#1a1820'); },
+  'venda-olhos': (c, X, Y) => { r(c, X + 2, Y + 8, 12, 7, '#4a3a2a'); r(c, X + 2, Y + 7, 12, 2, '#6a5a4a'); r(c, X + 3, Y + 5, 10, 2, '#1a1a1a'); r(c, X + 12, Y + 6, 2, 4, '#1a1a1a'); },
+  // ---- mais coisas na casa do Brutus
+  'braco-bronze': (c, X, Y) => { r(c, X + 3, Y + 11, 10, 4, '#6a4424'); r(c, X + 5, Y + 2, 7, 9, '#b8862a'); r(c, X + 6, Y + 3, 2, 7, '#e0b050'); r(c, X + 10, Y - 2, 4, 5, '#a8781e'); for (let k = 0; k < 3; k++) r(c, X + 5, Y + 4 + k * 3, 7, 1, '#7a5418'); },
+  'anotacoes-brutus': (c, X, Y) => { r(c, X, Y + 6, PX, 3, '#5a3a1e'); pernas(c, X, Y); r(c, X + 1, Y + 2, 6, 4, '#e8dcc0'); r(c, X + 8, Y + 1, 6, 5, '#d8c8a0'); for (let k = 0; k < 2; k++) { r(c, X + 2, Y + 3 + k * 2, 4, 1, '#3a2a1a'); r(c, X + 9, Y + 2 + k * 2, 4, 1, '#3a2a1a'); } r(c, X + 13, Y - 1, 1, 4, '#2a1a0a'); },
 };
 
 /** Os da fileira de trás descem um pouco (a faixa da parede cobre o que sobe acima do quadrado). */

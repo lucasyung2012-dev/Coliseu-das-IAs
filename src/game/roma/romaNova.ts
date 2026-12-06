@@ -451,6 +451,11 @@ export type TipoMovel =
   | 'maca' | 'prateleira-unguentos'
   | 'suporte-armas' | 'escudos-parede' | 'manequim-armadura'
   | 'cama-grande' | 'bau-brutus' | 'estatua-polux' | 'mesa-mapa' | 'pesos-pedra'
+  // os quartos dos três e o salão escuro (06/12/2026)
+  | 'cama-cassius' | 'estante-cassius' | 'suporte-escudo' | 'bau-cassius' | 'bacia-cassius'
+  | 'rede-octavius' | 'mesa-mapas-octavius' | 'remos-octavius' | 'bau-octavius' | 'cama-octavius'
+  | 'cama-helios' | 'luneta-helios' | 'ceu-helios' | 'bau-helios' | 'vaso-girassol'
+  | 'tocha-salao' | 'guarda-sombra' | 'venda-olhos' | 'braco-bronze' | 'anotacoes-brutus'
   | 'forja-grande' | 'amolador' | 'armaduras-penduradas'
   | 'pedestal' | 'estandarte'
   // o Monte Palatino (Lote 5)

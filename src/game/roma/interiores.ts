@@ -143,7 +143,11 @@ const DENTRO: Record<string, Lugar[]> = {
   refeitorio: [[0, 0, 'caldeirao'], [3, 0, 'mesa-comprida'], [4, 0, 'mesa-comprida'], [3, 1, 'banco-comprido']],
   enfermaria: [[0, 0, 'maca'], [2, 0, 'maca'], [2, 2, 'prateleira-unguentos']],
   armaria: [[0, 0, 'suporte-armas'], [2, 0, 'escudos-parede'], [3, 0, 'escudos-parede'], [3, 2, 'manequim-armadura']],
-  'sala-brutus': [[0, 0, 'cama-grande'], [1, 0, 'cama-grande'], [7, 0, 'bau-brutus'], [8, 0, 'estatua-polux'], [2, 2, 'mesa-mapa'], [7, 2, 'pesos-pedra']],
+  'sala-brutus': [[0, 0, 'cama-grande'], [1, 0, 'cama-grande'], [7, 0, 'bau-brutus'], [8, 0, 'estatua-polux'], [2, 2, 'mesa-mapa'], [7, 2, 'pesos-pedra'], [11, 0, 'braco-bronze'], [12, 2, 'anotacoes-brutus']],
+  'quarto-cassius': [[0, 0, 'cama-cassius'], [2, 0, 'bacia-cassius'], [4, 0, 'estante-cassius'], [5, 0, 'estante-cassius'], [7, 0, 'suporte-escudo'], [7, 2, 'bau-cassius']],
+  'quarto-octavius': [[0, 0, 'cama-octavius'], [3, 0, 'mesa-mapas-octavius'], [6, 0, 'rede-octavius'], [7, 0, 'rede-octavius'], [0, 2, 'remos-octavius'], [7, 3, 'bau-octavius']],
+  'quarto-helios': [[7, 0, 'cama-helios'], [0, 0, 'luneta-helios'], [3, 0, 'ceu-helios'], [4, 0, 'ceu-helios'], [0, 3, 'vaso-girassol'], [5, 0, 'bau-helios']],
+  'salao-escuro': [[0, 0, 'tocha-salao'], [4, 0, 'tocha-salao'], [2, 0, 'guarda-sombra'], [0, 2, 'guarda-sombra'], [4, 2, 'venda-olhos']],
   trofeus: [[0, 0, 'pedestal'], [1, 0, 'pedestal'], [2, 0, 'pedestal'], [4, 0, 'pedestal'], [5, 0, 'pedestal'], [6, 0, 'pedestal'], [7, 0, 'estandarte']],
   ...DENTRO_PALATINO,
   ...DENTRO_TERMAS,
@@ -233,6 +237,9 @@ export function moveisDeDentro(predios: Predio[]): Roma['moveis'] {
 const SENTAR: Record<string, [number, number, boolean][]> = {
   refeitorio: [[3, 1, false]],
   enfermaria: [[2, 0, true]],
+  'quarto-cassius': [[0, 0, true]],
+  'quarto-octavius': [[0, 0, true]],
+  'quarto-helios': [[7, 0, true]],
 };
 export function descansosDeDentro(predios: Predio[]): Descanso[] {
   return predios.flatMap((p) => (SENTAR[p.jeito] ?? []).map(([dx, dy, cama], k) => ({ id: `sentar-${p.id}-${k}`, x: p.x + 1 + dx, y: p.y + 1 + dy, ...(cama ? { cama } : {}) })));
