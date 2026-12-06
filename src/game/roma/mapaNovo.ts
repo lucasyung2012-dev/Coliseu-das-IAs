@@ -217,6 +217,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
   for (let y = 0; y < ALTURA; y++)
     for (let x = 0; x < W; x++) {
       if (rua[y * W + x] !== RUA.FORA) continue;
+      // o mar também não precisa de muro: a praia e o cais chegam na água
+      if (y + 0.5 > costa(x + 0.5)) continue;
       let perto = false;
       for (let dy = -1; dy <= 1 && !perto; dy++)
         for (let dx = -1; dx <= 1; dx++) {

@@ -101,7 +101,6 @@ export const ENFEITES_MARGENS: Enfeite[] = [
   { id: 'lampiao-ostia-1', tipo: 'lampiao', x: 4, y: 190 },
   { id: 'lampiao-ostia-2', tipo: 'lampiao', x: 29, y: 190 },
   { id: 'cabeco-ostia-1', tipo: 'cabeco', x: 0, y: 0 },
-  { id: 'rede-praia', tipo: 'rede-secando', x: 34, y: 200 },
   { id: 'barco-praia', tipo: 'barco-rio', x: 12, y: 0 },
 ];
 
@@ -205,47 +204,69 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
   R(3, 187, 45, 189, RUA.OSTIA); // o decumano
   R(24, 190, 27, 197, RUA.OSTIA); // o cardo, descendo para o mar
   R(19, 190, 23, 191, RUA.OSTIA); // a frente da Praça das Corporações
-  // o cais de Óstia (na frente das casas de baixo) e a praia
-  for (let x = 2; x <= 46; x++) {
+  // --- A PRAIA DE ÓSTIA (06/12/2026, o Lucas: "o porto de Óstia é praia; a praia tem que ser maior; o porto
+  // tem que ser mais organizado"). Do oeste até o porto, areia larga: a areia seca em cima e a molhada
+  // embaixo, entrando um pouco no mar. O PORTO fica separado, a leste: uma praça de pedra reta na frente
+  // dos armazéns, três píeres iguais entrando no mar e o molhe que fecha a bacia.
+  const PORTO_X = 33; // a praia vai até aqui; o porto começa aqui
+  const PORTO_FIM = 48; // a beira do rio
+  for (let x = 1; x < PORTO_X; x++) {
     const c = costa(x);
-    for (let y = 197; y <= Math.floor(c + 0.4); y++) if (vazio(x, y)) um(x, y, y <= 198 ? RUA.MOLHE : RUA.PRAIA);
+    for (let y = 192; y <= Math.floor(c + 2.4); y++) if (vazio(x, y)) um(x, y, RUA.PRAIA);
   }
-  // o molhe que entra no mar até o farol
+  // o molhe que sai da praia e entra no mar até o farol (chega pelo LADO LESTE da torre e dá a volta por
+  // baixo até a porta, virada para o mar: a torre nunca fica entre a câmera e quem anda)
   const fx = FAROL.x;
   const fy = FAROL.y;
-  // o molhe chega pelo LADO LESTE da torre (nunca pela frente dela: assim a torre não fica entre a câmera e
-  // quem anda) e dá a volta por baixo até a porta, que fica virada para o mar
-  R(fx + 5, 199, fx + 6, fy + 4, RUA.MOLHE);
+  R(fx + 5, Math.floor(costa(fx + 5) + 2), fx + 6, fy + 4, RUA.MOLHE);
   R(fx - 5, fy + 2, fx + 6, fy + 4, RUA.MOLHE);
   R(fx - 5, fy - 1, fx - 4, fy + 4, RUA.MOLHE);
   // a torre do farol é um prédio (MARGENS): a base dela fica sólida sozinha
-  const ostia = { cabeco: { x: 24, y: 205 }, barco: { x: 12, y: Math.floor(costa(12)) + 2 }, praia: { x: 18, y: Math.floor(costa(18)) - 1 }, farol: { x: fx + 5, y: fy - 2 } };
+  const ostia = {
+    cabeco: { x: 38, y: Math.floor(costa(38) + 7) },
+    barco: { x: 10, y: Math.floor(costa(10)) },
+    praia: { x: 18, y: Math.floor(costa(18)) - 2 },
+    farol: { x: fx + 5, y: fy - 2 },
+  };
 
-  // --- O PORTO DE ÓSTIA DE VERDADE (05/12/2026, o Lucas: "um mar melhor... tá só um deck"): na frente da
-  // cidade, o cais de pedra vira a beira de uma bacia de água abrigada; um molhe comprido sai da praia,
-  // desce pelo mar e vira para oeste, quase encostando no farol (a boca do porto fica entre os dois).
-  // Dentro da bacia, dois píeres de pedra com os barcos amarrados. A praia continua dos dois lados.
+  // --- O PORTO: a praça do cais (pedra, reta), os píeres e o molhe
   const porto: Enfeite[] = [];
-  const x0 = 20; // o cais vai da ponta do farol até o molhe
-  const x1 = 43;
-  for (let x = x0; x <= x1; x++) for (let y = 199; y <= Math.floor(costa(x) + 0.4); y++) um(x, y, RUA.MOLHE);
-  // o molhe de leste: desce da praia e vira para o farol
-  const fundo = 223;
-  R(x1 + 1, 199, x1 + 2, fundo, RUA.MOLHE);
-  R(31, fundo - 1, x1 + 2, fundo, RUA.MOLHE);
-  // os dois píeres dentro da bacia
-  const pieres = [31, 38];
-  for (const px of pieres) R(px, Math.floor(costa(px) + 1), px + 1, Math.floor(costa(px) + 7), RUA.MOLHE);
-  // os barcos amarrados, os cabeços e os lampiões do molhe
+  for (let x = PORTO_X; x <= PORTO_FIM; x++) for (let y = 192; y <= Math.floor(costa(x) + 0.4); y++) if (vazio(x, y)) um(x, y, RUA.MOLHE);
+  // a borda do cais em linha reta (o que sobra de terra abaixo dela vira pedra também)
+  const borda = Math.floor(costa(PORTO_FIM) + 0.4);
+  R(PORTO_X, 199, PORTO_FIM, borda, RUA.MOLHE);
+  // três píeres iguais, com o mesmo espaço entre eles
+  const pieres = [35, 39, 43];
+  const fundo = borda + 9;
+  for (const px of pieres) R(px, borda + 1, px + 1, borda + 7, RUA.MOLHE);
+  // o molhe de leste: desce do cais e vira para oeste, fechando a bacia (a boca do porto fica a oeste)
+  R(PORTO_FIM - 1, borda + 1, PORTO_FIM, fundo, RUA.MOLHE);
+  R(37, fundo - 1, PORTO_FIM, fundo, RUA.MOLHE);
+  // os barcos amarrados (um de cada lado de cada píer) e os cabeços na ponta
   pieres.forEach((px, i) => {
-    porto.push({ id: `barco-porto-${i}-a`, tipo: 'barco-rio', x: px - 2, y: Math.floor(costa(px) + 4) });
-    porto.push({ id: `barco-porto-${i}-b`, tipo: 'barco-rio', x: px + 3, y: Math.floor(costa(px) + 6) });
-    porto.push({ id: `cabeco-porto-${i}`, tipo: 'cabeco', x: px, y: Math.floor(costa(px) + 7) });
+    porto.push({ id: `barco-porto-${i}-a`, tipo: 'barco-rio', x: px - 2, y: borda + 4 });
+    if (i < pieres.length - 1) porto.push({ id: `barco-porto-${i}-b`, tipo: 'barco-rio', x: px + 2, y: borda + 6 });
+    porto.push({ id: `cabeco-porto-${i}`, tipo: 'cabeco', x: px + (i % 2), y: borda + 7 });
   });
-  for (let y = 203; y < fundo - 2; y += 6) porto.push({ id: `lampiao-molhe-${y}`, tipo: 'lampiao', x: x1 + 2, y });
-  for (let x = 34; x <= x1; x += 8) porto.push({ id: `lampiao-molhe-b-${x}`, tipo: 'lampiao', x, y: fundo });
-  porto.push({ id: 'anforas-porto-1', tipo: 'anforas-cais', x: x0 + 1, y: 200 });
-  porto.push({ id: 'anforas-porto-2', tipo: 'anforas-cais', x: x1 - 3, y: 200 });
+  // os lampiões em fila na beira do cais e no molhe (sempre o mesmo espaço)
+  for (let x = PORTO_X + 1; x <= PORTO_FIM - 1; x += 4) porto.push({ id: `lampiao-cais-${x}`, tipo: 'lampiao', x, y: borda });
+  for (let y = borda + 4; y < fundo - 1; y += 4) porto.push({ id: `lampiao-molhe-${y}`, tipo: 'lampiao', x: PORTO_FIM, y });
+  // a carga arrumada em fileiras no fundo da praça (ânforas, barris), com o caminho livre no meio
+  for (let x = PORTO_X + 1; x <= PORTO_FIM - 2; x += 3) {
+    if (x >= 39 && x <= 41) continue;
+    porto.push({ id: `carga-${x}`, tipo: x % 2 ? 'anforas-cais' : 'barris', x, y: 200 });
+  }
+  porto.push({ id: 'carroca-porto', tipo: 'carroca', x: PORTO_FIM - 3, y: 203 });
+  porto.push({ id: 'banca-peixe-1', tipo: 'banca', x: PORTO_X + 1, y: 204 });
+  porto.push({ id: 'banca-peixe-2', tipo: 'banca', x: PORTO_X + 4, y: 204 });
+  // --- a praia: barcos puxados para a areia, redes secando, os pinheiros-guarda-sol na beira da duna
+  porto.push({ id: 'barco-areia-1', tipo: 'barco-rio', x: 22, y: Math.floor(costa(22)) });
+  porto.push({ id: 'barco-areia-2', tipo: 'barco-rio', x: 28, y: Math.floor(costa(28)) - 1 });
+  porto.push({ id: 'rede-areia-1', tipo: 'rede-secando', x: 5, y: 199 });
+  porto.push({ id: 'rede-areia-2', tipo: 'rede-secando', x: 25, y: 200 });
+  porto.push({ id: 'pinheiro-duna-1', tipo: 'pinheiro', x: 2, y: 198 });
+  porto.push({ id: 'pinheiro-duna-2', tipo: 'pinheiro', x: 30, y: 198 });
+  for (let x = 3; x < PORTO_X - 2; x += 7) porto.push({ id: `junco-duna-${x}`, tipo: 'junco', x, y: 198 });
 
   return { pesqueiro, ostia, porto };
 }

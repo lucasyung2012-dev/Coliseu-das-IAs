@@ -849,7 +849,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // CÂMERA INCLINADA (teste, refeita em 04/12/2026): só o chão deita; o que é em pé anda e encolhe pela
   // mesma conta (inclinada.ts). Só na rua e fora das casas pequenas.
   const dentro = dentroDe(ro, s);
-  const em3D = pref.roma3D && (s.andar === 'rua' || s.andar === 'baixo') && !dentro;
+  // tudo em 3D (06/12/2026): a rua, o esgoto, dentro das casas e as salas dos prédios grandes
+  const em3D = pref.roma3D && (s.andar === 'rua' || s.andar === 'baixo' || ehSala(s.andar));
   const k = !em3D && inclinada && s.andar === 'rua' && !dentro ? criarInclinacao(camera, larguraVisivel, alturaVisivel) : null;
   inclRef.current = !!k;
   const [vx0, vy0, vx1, vy1] = k ? caixaVisivel(k) : [camera[0] - 1, camera[1] - 1, camera[0] + larguraVisivel + 1, camera[1] + alturaVisivel + 1];
@@ -943,7 +944,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'baixo' ? 'baixo' : 'rua'} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {

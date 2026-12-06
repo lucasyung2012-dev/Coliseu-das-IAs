@@ -1,7 +1,8 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, presente, alturaDoPulo, baseDe, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, RUA, BAIXO } from '@/game/roma/romaNova';
+import { aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, RUA, BAIXO } from '@/game/roma/romaNova';
+import { cortarFrente, montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
@@ -336,7 +337,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
   const embaixo = useRef(s.andar === 'baixo').current;
-  const chao = (x: number, y: number) => (embaixo ? 0 : alturaDoChao(x, y));
+  // DENTRO DE UM PRÉDIO GRANDE (06/12/2026): a sala também em 3D (o jogo monta de novo a cada sala)
+  const naSala = useRef(ehSala(s.andar)).current;
+  const andarAqui = useRef(s.andar).current;
+  const fechado = embaixo || naSala;
+  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y));
   const motor = useRef<{
     r: THREE.WebGLRenderer;
     cena: THREE.Scene;
@@ -367,6 +372,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     conferiuVista: number;
     agua: THREE.MeshBasicMaterial;
     aguaEsgoto: THREE.MeshBasicMaterial | null;
+    sala: Interior | null;
+    casa: { id: string; i: Interior } | null;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -386,24 +393,24 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     r.domElement.style.imageRendering = 'pixelated';
     el.appendChild(r.domElement);
     const cena = new THREE.Scene();
-    cena.background = new THREE.Color(embaixo ? '#08070a' : '#ddd6c0');
-    cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : new THREE.Fog('#ddd6c0', 34, 72);
+    cena.background = new THREE.Color(embaixo ? '#08070a' : naSala ? '#0e0a08' : '#ddd6c0');
+    cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : naSala ? new THREE.Fog('#0e0a08', 40, 90) : new THREE.Fog('#ddd6c0', 34, 72);
     const cam = new THREE.PerspectiveCamera(CAMPO, 1, 1, 400);
     // o céu: um cilindro bem grande em volta da câmera
     const ceuGeo = new THREE.CylinderGeometry(300, 300, 260, 48, 1, true);
     const ceu = new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
     ceu.renderOrder = -10;
     cena.add(ceu);
-    ceu.visible = !embaixo;
+    ceu.visible = !fechado;
     const ostia = montarOstia();
-    if (!embaixo) {
+    if (!fechado) {
       cena.add(ostia);
       // o morro (os prédios são montados aos poucos, perto do gladiador)
       cena.add(montarMorro());
     }
     // as coisas em pé
     const lista: THREE.Object3D[] = [];
-    for (const e of embaixo ? [] : ro.enfeites) {
+    for (const e of fechado ? [] : ro.enfeites) {
       const k = caixaDoEnfeite(e);
       const c = tela(k.w * PX, k.h * PX);
       const cx = c.getContext('2d');
@@ -420,6 +427,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const sombraGeo = new THREE.CircleGeometry(0.42, 12);
     sombraGeo.rotateX(-Math.PI / 2);
     const sombraMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false });
+    // a sala do prédio grande: o chão, as paredes em blocos e os móveis em pé
+    let sala: Interior | null = null;
+    const salaRoma = naSala ? ro.salas[andarAqui.slice(5)] : undefined;
+    if (salaRoma) {
+      sala = montarSala(salaRoma, ro.passagens.filter((g) => g.b.andar === andarAqui && g.tipo !== 'barco').map((g) => g.b));
+      cena.add(sala.g);
+      lista.push(...sala.emPe);
+    }
     // para conferir a cena de fora (os testes de tela olham o que foi montado)
     (window as unknown as { __motor: unknown }).__motor = motor;
     motor.current = {
@@ -452,6 +467,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       conferiuVista: 0,
       agua: criarAgua(),
       aguaEsgoto: null,
+      sala,
+      casa: null,
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
     const medir = () => {
@@ -508,7 +525,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const { cena, cam } = m;
     // o céu da hora
     const hora = horaDe(s.relogio);
-    if (!embaixo && m.hora !== hora) {
+    if (!fechado && m.hora !== hora) {
       m.hora = hora;
       const mat = m.ceu.material as THREE.MeshBasicMaterial;
       mat.map?.dispose();
@@ -525,7 +542,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const py0 = Math.floor((s.y - RAIO * 1.4) / PEDACO);
     const py1 = Math.floor((s.y + RAIO * 0.6) / PEDACO);
     const quero = new Set<string>();
-    for (let px = Math.max(-8, px0); px <= Math.min(Math.ceil(LARGURA / PEDACO) + 6, px1); px++) {
+    for (let px = Math.max(-8, px0); px <= Math.min(Math.ceil(LARGURA / PEDACO) + 6, px1) && !naSala; px++) {
       for (let py = Math.max(-8, py0); py <= Math.min(Math.ceil(ALTURA / PEDACO) + 8, py1); py++) {
         const chave = `${px},${py}`;
         quero.add(chave);
@@ -534,7 +551,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         const cx = c.getContext('2d');
         if (cx) {
           const naCidade = px >= 0 && py >= 0 && px * PEDACO < LARGURA && py * PEDACO < ALTURA;
-          if (naCidade) pintarPedaco(cx, ro, embaixo ? 'baixo' : 'rua', px, py);
+          if (naCidade) pintarPedaco(cx, ro, embaixo ? 'baixo' : 'rua', px, py, false);
           // o campo em volta (e entre os bairros): no lugar da névoa preta
           for (let j = 0; j < PEDACO && !embaixo; j++) {
             for (let i = 0; i < PEDACO; i++) {
@@ -586,7 +603,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
     let montados = 0;
-    for (const p of embaixo ? [] : ro.predios) {
+    for (const p of fechado ? [] : ro.predios) {
       const perto = p.x + p.w > s.x - RAIO && p.x < s.x + RAIO && baseDe(p) > s.y - RAIO * 1.4 && p.y < s.y + RAIO * 0.6;
       const tem = m.predios.get(p.id);
       if (perto && !tem && montados < 4) {
@@ -616,6 +633,30 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         m.predios.delete(p.id);
       }
     }
+    // DENTRO DE UMA CASA PEQUENA: o prédio de fora some e aparece a casa cortada, com os móveis em pé
+    const casa = fechado ? null : dentroDe(ro, s);
+    if ((casa?.id ?? null) !== (m.casa?.id ?? null)) {
+      if (m.casa) {
+        cena.remove(m.casa.i.g);
+        m.emPe = m.emPe.filter((o) => !m.casa!.i.emPe.includes(o));
+        m.casa.i.g.traverse((o) => {
+          const mm = o as THREE.Mesh;
+          mm.geometry?.dispose();
+          const mat = mm.material as THREE.MeshBasicMaterial | undefined;
+          mat?.map?.dispose();
+          mat?.dispose();
+        });
+        m.casa = null;
+      }
+      if (casa) {
+        const i = montarCasaPorDentro(ro, casa);
+        cena.add(i.g);
+        m.emPe.push(...i.emPe);
+        m.casa = { id: casa.id, i };
+      }
+    }
+    for (const [id, pr] of m.predios) pr.g.visible = id !== m.casa?.id;
+    if (m.sala) cortarFrente(m.sala, s.y);
     // a sombra de cada prédio, para o lado contrário do sol desta hora
     for (const [id, pr] of m.predios) {
       if (pr.horaSombra === hora) continue;
@@ -633,7 +674,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const [sombraGeo, sombraMat] = (m as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra;
     // os caminhos fechados (mudam de cara quando abrem)
     for (const o of ro.obstaculos) {
-      if (o.andar !== (embaixo ? 'baixo' : 'rua')) continue;
+      if (o.andar !== andarAqui) continue;
       const abriu = aberto(s, o.id);
       const some = abriu && (o.tipo === 'escada-recolhida' || o.tipo === 'escuro' || o.tipo === 'portao-chave');
       const tem = m.obstaculos.get(o.id);
@@ -656,7 +697,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       m.obstaculos.set(o.id, { m: malha, abriu });
     }
     // as escadas encostadas nas paredes
-    for (const g of embaixo ? [] : ro.passagens) {
+    for (const g of fechado ? [] : ro.passagens) {
       if (g.tipo !== 'escada' && g.tipo !== 'escadaMao') continue;
       const livre = passagemLivre(ro, s, g);
       const tem = m.subidas.get(g.id);
@@ -683,7 +724,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const altoGente = (quem: string) => 1.15 * escalaDe(quem as Parameters<typeof escalaDe>[0]) * ESCALA_GENTE;
     const vistos = new Set<string>();
     for (const p of ro.pessoas) {
-      if (p.andar !== (embaixo ? 'baixo' : 'rua') || !presente(p, s)) continue;
+      if (p.andar !== andarAqui || !presente(p, s)) continue;
       const at = s.pessoas[p.id];
       if (!at || Math.abs(at.x - s.x) > RAIO || at.y < s.y - RAIO * 1.4 || at.y > s.y + RAIO * 0.6) continue;
       vistos.add(p.id);
@@ -746,7 +787,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
     // A CÂMERA NA CURVA (só nos lugares que pedem): entrando, vai para o lado do lugar; andando para os lados,
     // acompanha; andando para cima ou para baixo, volta para a frente; se algo tapar o gladiador, troca de lado.
-    const aqui = embaixo ? null : zonaDaCurva(s.x, s.y);
+    const aqui = fechado || casa ? null : zonaDaCurva(s.x, s.y);
     const d = aqui?.peso ?? 0;
     if ((aqui?.zona.id ?? null) !== m.zona) {
       m.zona = aqui?.zona.id ?? null;

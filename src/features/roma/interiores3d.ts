@@ -1,0 +1,323 @@
+import * as THREE from 'three';
+import { baseDe, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
+import { movelDaCasa, pintarPredioAberto, pintarSala, PX } from './desenhoRoma';
+import { alturaDoChao } from './relevo';
+import { escurecer, sorteio, tela, textura } from './pixel3d';
+
+/**
+ * OS INTERIORES EM 3D (06/12/2026, o Lucas: "o interior de todas as casas agora é 3D também").
+ *
+ * - CASA PEQUENA: entrando, o prédio de fora some e fica a casa cortada, como numa maquete: a parede do
+ *   fundo com o desenho de dentro (prateleiras, nichos, ferramentas...), as paredes dos lados, a frente
+ *   baixinha (com o vão da porta) e cada móvel em pé, virado para a câmera.
+ * - SALA DE PRÉDIO GRANDE: o chão é o desenho da sala deitado; as paredes sobem em blocos (as que ficam
+ *   entre a câmera e o gladiador abaixam, para ele não sumir) e os móveis ficam em pé.
+ */
+
+export const ALTO_DA_PAREDE = 2.4;
+
+/** Os móveis que são do chão (ficam deitados, pintados no piso). */
+const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore']);
+
+/** Um desenho deitado no chão (16 × 16, com folga para os maiores). */
+function deitado(pinta: (c: CanvasRenderingContext2D, X: number, Y: number) => void, x: number, y: number, chao: number) {
+  const F = 16;
+  const c = tela(PX + F * 2, PX + F * 2);
+  const g = c.getContext('2d');
+  if (!g) return null;
+  pinta(g, F, F);
+  const geo = new THREE.PlaneGeometry(3, 3);
+  geo.rotateX(-Math.PI / 2);
+  const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), transparent: true, alphaTest: 0.5, depthWrite: false }));
+  m.position.set(x + 0.5, chao + 0.025, y + 0.5);
+  return m;
+}
+
+/** A coluna de dentro do templo: de pé de verdade. */
+function coluna(x: number, y: number, chao: number, alto: number) {
+  const g = new THREE.Group();
+  const fuste = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.34, alto - 0.3, 12), new THREE.MeshBasicMaterial({ color: '#efe8da' }));
+  fuste.position.set(x + 0.5, chao + (alto - 0.3) / 2 + 0.15, y + 0.5);
+  const base = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.15, 0.8), new THREE.MeshBasicMaterial({ color: '#c8bea8' }));
+  base.position.set(x + 0.5, chao + 0.075, y + 0.5);
+  const capitel = base.clone();
+  capitel.position.y = chao + alto - 0.075;
+  g.add(fuste, base, capitel);
+  return g;
+}
+
+/** Um desenho em pé, virado para a câmera (a âncora é o pé). */
+function emPe(c: HTMLCanvasElement, larg: number, alt: number) {
+  const geo = new THREE.PlaneGeometry(larg, alt);
+  geo.translate(0, alt / 2, 0);
+  return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+}
+
+/** Corta a tela no que tem desenho (sem a parte transparente em volta). */
+function aparar(c: HTMLCanvasElement): { c: HTMLCanvasElement; x: number; y: number; w: number; h: number } | null {
+  const g = c.getContext('2d');
+  if (!g) return null;
+  const d = g.getImageData(0, 0, c.width, c.height).data;
+  let x0 = c.width;
+  let y0 = c.height;
+  let x1 = -1;
+  let y1 = -1;
+  for (let y = 0; y < c.height; y++)
+    for (let x = 0; x < c.width; x++)
+      if (d[(y * c.width + x) * 4 + 3]! > 20) {
+        x0 = Math.min(x0, x);
+        x1 = Math.max(x1, x);
+        y0 = Math.min(y0, y);
+        y1 = Math.max(y1, y);
+      }
+  if (x1 < 0) return null;
+  const w = x1 - x0 + 1;
+  const h = y1 - y0 + 1;
+  const n = tela(w, h);
+  n.getContext('2d')?.drawImage(c, x0, y0, w, h, 0, 0, w, h);
+  return { c: n, x: x0, y: y0, w, h };
+}
+
+/**
+ * Um móvel em pé: o desenho dele (16 × 16, alguns sobem acima do quadradinho) numa tela com folga,
+ * aparado e posto com o pé na frente do quadradinho.
+ */
+function movelEmPe(pinta: (c: CanvasRenderingContext2D, X: number, Y: number) => void, x: number, y: number, chao: number): THREE.Mesh | null {
+  const F = 32; // folga em volta (os móveis grandes passam do quadradinho)
+  const c = tela(PX + F * 2, PX + F * 2);
+  const g = c.getContext('2d');
+  if (!g) return null;
+  pinta(g, F, F);
+  const a = aparar(c);
+  if (!a) return null;
+  const larg = a.w / PX;
+  const alt = a.h / PX;
+  const m = emPe(a.c, larg, alt);
+  // o meio do desenho na horizontal; o pé no fundo do desenho (um pouco para a frente do quadradinho)
+  const meioX = x + (a.x + a.w / 2 - F) / PX;
+  const pe = y + Math.min(1, (a.y + a.h - F) / PX) * 0.85;
+  m.position.set(meioX, chao, pe);
+  return m;
+}
+
+/** A tela de um bloco de parede (pedra/reboco claro: a cor de cada bloco vem por cima). */
+function telaDaParede(semente: number, tijolo: boolean) {
+  const c = tela(16, 16);
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const s = sorteio(semente);
+  g.fillStyle = '#f0f0f0';
+  g.fillRect(0, 0, 16, 16);
+  g.fillStyle = '#c4c4c4';
+  const alto = tijolo ? 4 : 8;
+  for (let y = 0; y < 16; y += alto) {
+    g.fillRect(0, y, 16, 1);
+    for (let x = (y / alto) % 2 ? 0 : 4; x < 16; x += 8) g.fillRect(x, y, 1, alto);
+  }
+  for (let k = 0; k < 8; k++) {
+    g.fillStyle = s() < 0.5 ? '#dcdcdc' : '#ffffff';
+    g.fillRect(Math.floor(s() * 15), Math.floor(s() * 15), 1, 1);
+  }
+  return c;
+}
+
+export interface Interior {
+  g: THREE.Group;
+  /** O que fica virado para a câmera. */
+  emPe: THREE.Object3D[];
+  /** As fileiras de parede (abaixam quando ficam na frente do gladiador). */
+  fileiras: { z: number; m: THREE.Object3D }[];
+}
+
+/** Uma caixa de parede (a base no chão). */
+function caixa(x0: number, x1: number, z0: number, z1: number, chao: number, alto: number, mat: THREE.Material) {
+  const geo = new THREE.BoxGeometry(x1 - x0, alto, z1 - z0);
+  geo.translate(0, alto / 2, 0);
+  const m = new THREE.Mesh(geo, mat);
+  m.position.set((x0 + x1) / 2, chao, (z0 + z1) / 2);
+  return m;
+}
+
+// ------------------------------------------------------------------ casa pequena
+export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
+  const g = new THREE.Group();
+  const lista: THREE.Object3D[] = [];
+  const fileiras: Interior['fileiras'] = [];
+  const x0 = p.x;
+  const x1 = p.x + p.w;
+  const z0 = p.y;
+  const z1 = baseDe(p);
+  const chao = Math.min(alturaDoChao(x0 + 1, z0 + 1), alturaDoChao(x1 - 1, z1 - 1)) + 0.01;
+  const H = ALTO_DA_PAREDE;
+  // a parede do fundo: o desenho de dentro do prédio (pintarPredioAberto) é a faixa logo acima do chão
+  const aberto = tela(p.w * PX, (p.h + p.alto) * PX);
+  const ca = aberto.getContext('2d');
+  const fundo = tela(p.w * PX, Math.round(H * PX));
+  const cf = fundo.getContext('2d');
+  if (ca && cf) {
+    pintarPredioAberto(ca, p);
+    cf.fillStyle = escurecer(p.parede, 0.82);
+    cf.fillRect(0, 0, fundo.width, fundo.height);
+    // a faixa de cima (mais escura, onde batia o telhado) e o rodapé
+    cf.fillStyle = escurecer(p.parede, 0.62);
+    cf.fillRect(0, 0, fundo.width, 4);
+    const y0 = p.alto * PX;
+    const faixa = 14 + PX;
+    cf.drawImage(aberto, 0, Math.max(0, y0 - 14), aberto.width, faixa, 0, fundo.height - faixa - 2, aberto.width, faixa);
+    cf.fillStyle = escurecer(p.parede, 0.5);
+    cf.fillRect(0, fundo.height - 2, fundo.width, 2);
+  }
+  const matFundo = new THREE.MeshBasicMaterial({ map: textura(fundo), side: THREE.DoubleSide });
+  const parede = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2, H), matFundo);
+  parede.position.set((x0 + x1) / 2, chao + H / 2, z0 + 1.0);
+  g.add(parede);
+  // as paredes (grossas, de um quadradinho), com o topo escuro como numa maquete cortada
+  const tex = textura(telaDaParede(p.x * 7 + p.y, p.parede.length % 2 === 0));
+  const matLado = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(escurecer(p.parede, 0.9)) });
+  const matFrente = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(escurecer(p.parede, 1)) });
+  g.add(caixa(x0, x1, z0, z0 + 1, chao, H + 0.1, matLado));
+  g.add(caixa(x0, x0 + 1, z0 + 1, z1, chao, H, matLado));
+  g.add(caixa(x1 - 1, x1, z0 + 1, z1, chao, H, matLado));
+  // a frente: baixinha (para ver dentro), com o vão da porta
+  const porta = p.porta ?? Math.floor((x0 + x1) / 2);
+  const frente = new THREE.Group();
+  if (porta > x0 + 1) frente.add(caixa(x0 + 1, porta, z1 - 1, z1, chao, 0.55, matFrente));
+  if (porta + 1 < x1 - 1) frente.add(caixa(porta + 1, x1 - 1, z1 - 1, z1, chao, 0.55, matFrente));
+  g.add(frente);
+  // os móveis em pé
+  for (const mv of ro.moveis) {
+    if (mv.x < x0 || mv.x >= x1 || mv.y < z0 || mv.y >= z1) continue;
+    const ch = alturaDoChao(mv.x + 0.5, mv.y + 0.5);
+    if (mv.tipo === 'coluna-interna') {
+      g.add(coluna(mv.x, mv.y, ch, H));
+      continue;
+    }
+    if (DEITADO.has(mv.tipo)) {
+      const d = deitado((c, X, Y) => movelDaCasa(c, mv.tipo, X, Y), mv.x, mv.y, ch);
+      if (d) g.add(d);
+      continue;
+    }
+    const m = movelEmPe((c, X, Y) => movelDaCasa(c, mv.tipo, X, Y), mv.x, mv.y, alturaDoChao(mv.x + 0.5, mv.y + 0.5));
+    if (!m) continue;
+    g.add(m);
+    lista.push(m);
+  }
+  // a luz quente de lamparina no chão
+  const luz = new THREE.Mesh(
+    new THREE.CircleGeometry(Math.min(p.w, p.h) * 0.45, 24),
+    new THREE.MeshBasicMaterial({ color: '#ffb860', transparent: true, opacity: 0.16, depthWrite: false }),
+  );
+  luz.rotation.x = -Math.PI / 2;
+  luz.position.set((x0 + x1) / 2, chao + 0.03, (z0 + z1) / 2);
+  g.add(luz);
+  return { g, emPe: lista, fileiras };
+}
+
+// ------------------------------------------------------------------ sala de prédio grande
+/** A cor de cada estilo de sala (para as paredes em pé). */
+const TIJOLO = new Set<SalaRoma['estilo']>(['senado', 'forja', 'ostia']);
+
+export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): Interior {
+  const g = new THREE.Group();
+  const lista: THREE.Object3D[] = [];
+  const fileiras: Interior['fileiras'] = [];
+  // o chão: o desenho da sala sem os móveis
+  const c = tela(sala.w * PX, sala.h * PX);
+  const cx = c.getContext('2d');
+  if (cx) pintarSala(cx, sala, saidas, 'chao');
+  const geo = new THREE.PlaneGeometry(sala.w, sala.h);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(sala.w / 2, 0, sala.h / 2);
+  const chao = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c) }));
+  chao.renderOrder = -5;
+  g.add(chao);
+  // as paredes: cada bloco com a cor do desenho dele; abaixam as que ficam na frente
+  const dados = cx?.getImageData(0, 0, c.width, c.height).data;
+  const corDe = (x: number, y: number) => {
+    if (!dados) return new THREE.Color('#8a7a64');
+    let rr = 0;
+    let gg = 0;
+    let bb = 0;
+    let n = 0;
+    for (let j = 2; j < PX; j += 4)
+      for (let i = 2; i < PX; i += 4) {
+        const k = ((y * PX + j) * c.width + x * PX + i) * 4;
+        rr += dados[k]!;
+        gg += dados[k + 1]!;
+        bb += dados[k + 2]!;
+        n++;
+      }
+    return new THREE.Color().setRGB(rr / n / 255, gg / n / 255, bb / n / 255, THREE.SRGBColorSpace);
+  };
+  const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
+  const tex = textura(telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
+  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  const bloco = new THREE.BoxGeometry(1, 1, 1);
+  bloco.translate(0, 0.5, 0);
+  const alto = sala.estilo === 'arena' ? 1.6 : ALTO_DA_PAREDE;
+  for (let y = 0; y < sala.h; y++) {
+    const cel: number[] = [];
+    for (let x = 0; x < sala.w; x++) {
+      if (t(x, y) !== SALA.PAREDE) continue;
+      // em Óstia, a parte de baixo da "parede" é o mar do porto (fica deitado)
+      if (sala.estilo === 'ostia' && y >= 2) continue;
+      // só as paredes que encostam em chão (o miolo de parede grossa não precisa de bloco)
+      const encosta = [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]].some(([dx, dy]) => {
+        const v = t(x + dx!, y + dy!);
+        return v !== SALA.PAREDE && v !== SALA.NADA;
+      });
+      if (encosta) cel.push(x);
+    }
+    if (!cel.length) continue;
+    const linha = new THREE.InstancedMesh(bloco, mat, cel.length);
+    const mm = new THREE.Matrix4();
+    cel.forEach((x, i) => {
+      mm.makeScale(1, alto, 1).setPosition(x + 0.5, 0, y + 0.5);
+      linha.setMatrixAt(i, mm);
+      linha.setColorAt(i, corDe(x, y).multiplyScalar(1.05));
+    });
+    linha.instanceMatrix.needsUpdate = true;
+    if (linha.instanceColor) linha.instanceColor.needsUpdate = true;
+    g.add(linha);
+    fileiras.push({ z: y, m: linha });
+  }
+  // os móveis em pé
+  for (const mv of sala.moveis) {
+    const so: SalaRoma = { ...sala, moveis: [mv] };
+    if (DEITADO.has(mv.tipo) && cx) {
+      pintarSala(cx, so, [], 'moveis');
+      continue;
+    }
+    if (mv.tipo === 'coluna-interna') {
+      g.add(coluna(mv.x, mv.y, 0, ALTO_DA_PAREDE));
+      continue;
+    }
+    const m = movelEmPe(
+      (cc, X, Y) => {
+        cc.save();
+        cc.translate(X - mv.x * PX, Y - mv.y * PX);
+        pintarSala(cc, so, [], 'moveis');
+        cc.restore();
+      },
+      mv.x,
+      mv.y,
+      0,
+    );
+    if (!m) continue;
+    g.add(m);
+    lista.push(m);
+  }
+  (chao.material as THREE.MeshBasicMaterial).map!.needsUpdate = true;
+  return { g, emPe: lista, fileiras };
+}
+
+/** Abaixa as paredes que ficam entre a câmera (no sul) e o gladiador. */
+export function cortarFrente(i: Interior, zHeroi: number) {
+  for (const f of i.fileiras) {
+    const baixa = f.z > zHeroi + 0.2;
+    const alvo = baixa ? 0.22 : 1;
+    f.m.scale.y += (alvo - f.m.scale.y) * 0.2;
+  }
+}
+
+export type { TipoMovel };

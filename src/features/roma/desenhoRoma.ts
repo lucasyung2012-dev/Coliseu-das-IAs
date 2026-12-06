@@ -735,7 +735,7 @@ function margem(c: Ctx, X: number, Y: number, x: number, y: number, ro: Roma) {
 function praia(c: Ctx, X: number, Y: number, x: number, y: number) {
   // A PRAIA DE ÓSTIA: areia fina e clara, mais escura e molhada perto do mar, com conchinhas, as marcas
   // onduladas que a onda deixa e de vez em quando uma pegada
-  const molhada = y >= Math.floor(costaDoMar(x)) - 1;
+  const molhada = y >= Math.floor(costaDoMar(x));
   const base = molhada ? '#c8b486' : '#e6d4a4';
   r(c, X, Y, PX, PX, base);
   for (let k = 0; k < 6; k++) r(c, X + Math.floor(sorte(x, y, k + 910) * 15), Y + Math.floor(sorte(x, y, k + 916) * 15), 1, 1, tom(base, sorte(x, y, k + 922) < 0.5 ? -0.12 : 0.08));
@@ -743,7 +743,8 @@ function praia(c: Ctx, X: number, Y: number, x: number, y: number) {
   for (let k = 0; k < 2; k++) { const yy = Y + 4 + k * 7 + ((x * 3) % 3); for (let i = 0; i < PX; i += 4) r(c, X + i, yy + ((i >> 2) % 2), 3, 1, tom(base, -0.08)); }
   if (sorte(x, y, 930) < 0.12) { r(c, X + 5, Y + 6, 3, 2, '#f4ece0'); r(c, X + 6, Y + 5, 1, 1, '#e0a890'); }
   if (sorte(x, y, 931) < 0.06) { r(c, X + 9, Y + 9, 2, 3, tom(base, -0.18)); r(c, X + 12, Y + 5, 2, 3, tom(base, -0.18)); }
-  if (molhada) { r(c, X, Y + PX - 3, PX, 1, '#f4f0e4'); r(c, X, Y + PX - 2, PX, 2, '#9ab4b0'); }
+  // a espuma só na última fileira de areia, onde a água chega (a praia entra um pouco no mar)
+  if (y === Math.floor(costaDoMar(x) + 2.4)) { r(c, X, Y + PX - 3, PX, 1, '#f4f0e4'); r(c, X, Y + PX - 2, PX, 2, '#9ab4b0'); }
 }
 
 function ostiaChao(c: Ctx, X: number, Y: number, x: number, y: number) {
@@ -922,6 +923,7 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
       const m = ro.moveis.find((k) => k.x === x && k.y === y);
       if (!m) return chaoRua(c, ro, chaoEmVolta(ro, x, y), X, Y, x, y);
       pisoDentro(c, pisoDe(ro, x, y), X, Y, x, y);
+      if (semMoveis) return;
       return movelDaCasa(c, m.tipo, X, Y);
     }
     default:
@@ -2772,7 +2774,7 @@ function tina(c: Ctx, X: number, Y: number, cor: string) {
   r(c, X + 4, Y + 4, 3, 1, tom(cor, 0.3));
 }
 
-function movelDaCasa(c: Ctx, tipo: TipoMovel, X: number, Y: number) {
+export function movelDaCasa(c: Ctx, tipo: TipoMovel, X: number, Y: number) {
   const proprio = MOVEIS[tipo];
   if (proprio) return proprio(c, X, Y);
   if (tipo === 'barril') {
@@ -3218,7 +3220,10 @@ function chaoEmVoltaBaixo(ro: Roma, x: number, y: number): number {
 }
 
 /** Pinta um pedaço (16 × 16 quadradinhos) de um andar. No andar dos telhados, só as tábuas (o resto é o desenho dos prédios). */
-export function pintarPedaco(c: Ctx, ro: Roma, andar: 'rua' | 'telhado' | 'baixo', px: number, py: number) {
+/** No 3D os móveis de dentro das casas ficam em pé (o chão só leva o piso). */
+let semMoveis = false;
+export function pintarPedaco(c: Ctx, ro: Roma, andar: 'rua' | 'telhado' | 'baixo', px: number, py: number, moveisNoChao = true) {
+  semMoveis = !moveisNoChao;
   c.clearRect(0, 0, PEDACO * PX, PEDACO * PX);
   for (let j = 0; j < PEDACO; j++) {
     for (let i = 0; i < PEDACO; i++) {
@@ -6288,11 +6293,13 @@ export function pintarSubida(c: Ctx, tipo: 'escada' | 'escadaMao', altura: numbe
 
 // ------------------------------------------------------------------ as salas
 
-export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: number }[] = []) {
+export type ModoSala = 'tudo' | 'chao' | 'moveis';
+/** modo 'chao': só o chão e as paredes (o 3D põe os móveis em pé); 'moveis': só os móveis. */
+export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: number }[] = [], modo: ModoSala = 'tudo') {
   const W = sala.w * PX;
   const H = sala.h * PX;
-  c.clearRect(0, 0, W, H);
-  if (sala.estilo === 'arena' || sala.estilo === 'celas') return pintarSalaDoColiseu(c, sala);
+  if (modo !== 'moveis') c.clearRect(0, 0, W, H);
+  if (sala.estilo === 'arena' || sala.estilo === 'celas') return pintarSalaDoColiseu(c, sala, modo);
   const porao = sala.estilo === 'porao';
   const cofre = sala.estilo === 'cofre';
   const oraculo = sala.estilo === 'oraculo';
@@ -6300,6 +6307,7 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
   const ostia = sala.estilo === 'ostia';
   const forja = sala.estilo === 'forja';
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
+  if (modo !== 'moveis') {
   for (let y = 0; y < sala.h; y++) {
     for (let x = 0; x < sala.w; x++) {
       const X = x * PX;
@@ -6486,6 +6494,8 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
     for (let k = 0; k < 6; k++) r(c, X - 4, Y + 4 + k * 4, PX + 8, 4, tom('#a89c84', 0.05 * k - 0.1));
     r(c, X - 4, Y + 24, PX + 8, 4, 'rgba(255,230,170,0.35)');
   }
+  }
+  if (modo === 'chao') return;
   for (const m of sala.moveis) {
     const X = m.x * PX;
     const Y = m.y * PX;
@@ -6677,9 +6687,10 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
  *   o camarote do Censor em cima, os alçapões do Hipogeu na areia e o portão do túnel com os riscos.
  * - AS CELAS: pedra escura, palha no chão, a grade de ferro e o canto de cada um dos três.
  */
-function pintarSalaDoColiseu(c: Ctx, sala: SalaRoma) {
+function pintarSalaDoColiseu(c: Ctx, sala: SalaRoma, modo: ModoSala = 'tudo') {
   const arena = sala.estilo === 'arena';
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
+  if (modo !== 'moveis') {
   for (let y = 0; y < sala.h; y++) {
     for (let x = 0; x < sala.w; x++) {
       const X = x * PX;
@@ -6746,6 +6757,8 @@ function pintarSalaDoColiseu(c: Ctx, sala: SalaRoma) {
     r(c, X + 54, 14, 12, 6, '#8a4a9a'); // a almofada roxa
     r(c, X, 2 * PX, 6 * PX, 4, '#a89a7a');
   }
+  }
+  if (modo === 'chao') return;
   for (const m of sala.moveis) {
     const X = m.x * PX;
     const Y = m.y * PX;
