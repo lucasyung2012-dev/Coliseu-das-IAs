@@ -11,6 +11,8 @@ import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
 import { papoAgora } from '@/game/roma/conversas';
+import { anotar, lerCaderno, vaiProCaderno } from '@/game/roma/caderno';
+import Caderno from './Caderno';
 import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
@@ -573,6 +575,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama'>(false);
   /** Dormindo na cama: a tela escurece enquanto a hora passa. */
   const [dormindo, setDormindo] = useState(false);
+  /** O caderno do explorador aberto (com o que já foi anotado). */
+  const [caderno, setCaderno] = useState<string[] | null>(null);
+  const cadernoRef = useRef(false);
+  cadernoRef.current = !!caderno;
   /** Treinando no pátio do Ludus: a hora passa e no fim o Brutus anota. */
   const [treinando, setTreinando] = useState<Treino | null>(null);
   /** Desmaiou de madrugada: a tela apaga e acorda no Ludus. */
@@ -590,7 +596,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // correr (segurar o botão ou o Shift) e pular (botão ou espaço)
   const correrRef = useRef(false);
   const pularAgora = () => {
-    if (mapaRef.current || cenaRef.current || conversaRef.current || escolhendoRef.current) return;
+    if (mapaRef.current || cadernoRef.current || cenaRef.current || conversaRef.current || escolhendoRef.current) return;
     const antes = estado.current;
     const depois = pular(antes);
     if (depois !== antes) {
@@ -603,6 +609,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         window.setTimeout(() => {
           if (conversaRef.current) return;
           tocar('pagina');
+          anotar(c.id);
           setConversa({ id: c.id, falas: falasDaCoisa(c, estado.current) });
         }, PULO_MS / 2);
       }
@@ -684,7 +691,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
       if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || esperando || desmaioRef.current || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -779,7 +786,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   const interagir = () => {
     if (mapaRef.current || cenaRef.current) return;
-    if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
+    if (conversaRef.current || escolhendoRef.current || cadernoRef.current || esperaAte.current !== null) return;
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo) return;
     desbloquear();
@@ -809,7 +816,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
-      setConversa({ id: alvo.c.id, falas: falasDaCoisa(alvo.c, estado.current) });
+      const falas = falasDaCoisa(alvo.c, estado.current);
+      // o caderno anota (o Refúgio só depois de aberto)
+      if (vaiProCaderno(alvo.c.id) && falas === alvo.c.falas) anotar(alvo.c.id);
+      setConversa({ id: alvo.c.id, falas });
     } else if (alvo.tipo === 'descanso') {
       tocar('selecionar');
       setEscolhendo(alvo.d.cama ? 'cama' : 'banco');
@@ -836,7 +846,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   };
   /** Trocar de gladiador: a fila Cassius, Octavius, Helios. */
   const trocar = () => {
-    if (conversaRef.current || escolhendoRef.current || esperaAte.current !== null) return;
+    if (conversaRef.current || escolhendoRef.current || cadernoRef.current || esperaAte.current !== null) return;
     tocar('selecionar');
     if (herois.length < 2) return;
     const agora = herois.indexOf(heroiDe(estado.current));
@@ -1297,6 +1307,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </span>
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>}
+          {/* O CADERNO DO EXPLORADOR: as marcas, as pistas desenhadas, os foragidos e as curiosidades */}
+          <button
+            type="button"
+            onPointerDown={(ev) => ev.stopPropagation()}
+            onClick={() => !conversa && !escolhendo && setCaderno([...new Set([...(estado.current.achados ?? []), ...lerCaderno()])])}
+            className={`absolute left-[2%] ${herois.length > 1 ? 'top-[19.5%]' : 'top-[11%]'} z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]`}
+          >
+            <span className="block w-3 sm:w-3.5">
+              <Icone nome="livro" className="w-full" />
+            </span>
+            CADERNO
+          </button>
+          {caderno && <Caderno achados={caderno} onFechar={() => setCaderno(null)} />}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />
