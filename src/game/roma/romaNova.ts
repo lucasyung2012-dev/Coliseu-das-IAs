@@ -542,7 +542,13 @@ export interface CoisaRoma {
   falas: Fala[];
   /** Um segredo de Roma (some depois de achado). */
   segredo?: boolean;
+  /** Um treino do pátio do Ludus: o botão vira TREINAR e a hora passa treinando. */
+  treino?: Treino;
 }
+
+/** Os treinos do pátio do Ludus (versão simples: o Brutus anota quantos cada um fez). */
+export type Treino = 'boneco' | 'poste' | 'pesos';
+export const NOME_DO_TREINO: Record<Treino, string> = { boneco: 'GOLPES NO BONECO', poste: 'CORRIDA DO POSTE', pesos: 'PEDRAS DE PESO' };
 
 /** Escada, escada de mão, bueiro ou a descida para um porão: liga dois andares. */
 export interface Passagem {

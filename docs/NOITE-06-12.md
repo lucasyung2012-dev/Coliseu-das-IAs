@@ -11,7 +11,7 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
        mármore, colunas, arcos, bronze). Não é casa empilhada.
 3. [x] A cama no Ludus ("dormir até de manhã" / "descansar até a noite").
 4. [x] O Ludus como casa de verdade (dormitório, refeitório, pátio de treino, enfermaria, canto do Brutus).
-5. [ ] Treinos no Ludus para evoluir na árvore (versão simples; detalhes para decidir com o Lucas).
+5. [x] Treinos no Ludus para evoluir na árvore (versão simples; detalhes para decidir com o Lucas).
 6. [ ] Semana romana de 7 dias; de madrugada desmaia e acorda no Ludus (o Brutus carrega).
 7. [ ] Rotinas de todos (história: agenda; povo: profissão + casa + amigos).
 8. [ ] Pessoas conversando entre si (balões); Termas como lugar de boatos.
@@ -30,3 +30,4 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 - 2. Prédios modernos (torres3d.ts): 63 das ~100 casas viraram prédio (térreo de recepção com marquise de bronze e colunas finas, andares com pilastras e vidro, cornija, terraço com pérgula e ciprestes). Margem Velha e Óstia continuam antigas; 1 em 5 continua casa. Quando o prédio tapa o gladiador, some tudo acima do térreo. Por dentro: elevador de bronze e placa dos andares.
 - 3. A cama no Ludus: as três camas das celas viraram descanso (cama: true, andar sala:celas). O botão vira DEITAR; a janelinha dá DORMIR ATÉ DE MANHÃ, DESCANSAR ATÉ A NOITE ou LEVANTAR. Dormindo, a tela escurece com "DORMINDO..." enquanto a hora passa.
 - 4. O Ludus como casa: já tinha cozinha, enfermaria, armaria, casa do Brutus, forja, celas (com a cama de cada um), troféus e pátio de treino. Agora: sentar no banco da cozinha (esperar a hora), deitar na maca da Gala (dormir/descansar) e os prédios do Ludus continuam a escola antiga (não viram prédio moderno).
+- 5. Treinos (versão simples, treinos.ts): no pátio do Ludus, o boneco, o poste e as pedras de peso têm o botão TREINAR. A hora passa ("TREINANDO: GOLPES NO BONECO...") e o Brutus anota no quadro quantos treinos cada um fez (chave própria coliseu.roma-nova.treinos, sem mexer em save). A cada 5 treinos ele manda ir na forja. PARA DECIDIR COM O LUCAS: se a forja vai pedir treinos para cada degrau da árvore.

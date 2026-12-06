@@ -5,9 +5,10 @@ import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
-  type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
+  NOME_DO_TREINO, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
+import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Emote from '@/ui/pixel/Emotes';
@@ -489,7 +490,7 @@ function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) 
 function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (!a) return { icone: 'acao', texto: 'INTERAGIR' };
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
-  if (a.tipo === 'coisa') return { icone: 'lupa', texto: 'EXAMINAR' };
+  if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
   if (a.tipo === 'obstaculo') return { icone: a.o.quem === 'cassius' ? 'mao' : a.o.quem === 'octavius' ? 'corda' : 'olho', texto: a.o.quem === 'cassius' ? 'EMPURRAR' : a.o.quem === 'octavius' ? 'SUBIR' : 'REPARAR' };
@@ -547,6 +548,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama'>(false);
   /** Dormindo na cama: a tela escurece enquanto a hora passa. */
   const [dormindo, setDormindo] = useState(false);
+  /** Treinando no pátio do Ludus: a hora passa e no fim o Brutus anota. */
+  const [treinando, setTreinando] = useState<Treino | null>(null);
   const escolhendoRef = useRef(escolhendo);
   escolhendoRef.current = escolhendo;
   const esperaAte = useRef<number | null>(null);
@@ -732,6 +735,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
       // o nome e o desenho de quem fala são os da própria pessoa (só nas falas dela)
       setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => (f.quem === alvo.p.quem ? { ...f, nome: alvo.p.nome } : f)), quem: alvo.p.quem, visual: alvo.p.visual });
+    } else if (alvo.tipo === 'coisa' && alvo.c.treino) {
+      tocar('selecionar');
+      setTreinando(alvo.c.treino);
+      setDormindo(false);
+      esperaAte.current = relogioAte(estado.current.relogio, proximasHoras(estado.current.relogio)[0]!);
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
       setConversa({ id: alvo.c.id, falas: alvo.c.falas });
@@ -845,6 +853,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   }, []);
 
   const esperando = esperaAte.current !== null;
+  // acabou o treino: o Brutus anota no quadro
+  useEffect(() => {
+    if (!treinando || esperando) return;
+    const quem = heroiDe(estado.current);
+    const n = contarTreino(quem);
+    tocar('pagina');
+    setConversa({ id: `treino-${treinando}`, falas: falaDoTreino(treinando, n, NOME_DO_HEROI[quem]) });
+    setTreinando(null);
+  }, [treinando, esperando]);
   const alvo = conversa || escolhendo || esperando ? null : pertoRoma(ro, s);
   const rotulo = rotuloDe(alvo);
   const [w, h] = tamanhoDo(ro, s.andar);
@@ -1232,6 +1249,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                   LEVANTAR
                 </button>
               </div>
+            </div>
+          )}
+
+          {/* TREINANDO: o nome do treino e a hora passando */}
+          {treinando && esperando && (
+            <div className="pointer-events-none absolute inset-0 z-[489] flex items-center justify-center bg-black/55" aria-live="polite">
+              <span className="font-pixel text-[10px] tracking-widest text-[#f2c14e] sm:text-sm">TREINANDO: {NOME_DO_TREINO[treinando]}...</span>
             </div>
           )}
 
