@@ -128,7 +128,7 @@ export const TREINO_DO_NIVEL: Record<string, { nome: string; meta: string; onde:
   'cassius.final.1': { nome: 'Debaixo da chuva', meta: 'Atravessar o pátio protegido pela muralha que anda.', onde: 'Pátio' },
   'cassius.final.2': { nome: 'O desabamento', meta: 'Derrubar 4 bonecos com os livros caindo.', onde: 'Areia de duelo' },
   'cassius.final.3': { nome: 'A prova do Brutus', meta: 'Luta contra o próprio Brutus.', onde: 'Areia de duelo' },
-  'octavius.rede.1': { nome: 'As galinhas fugiram', meta: 'Prender 5 galinhas soltas no pátio, de longe.', onde: 'Pátio' },
+  'octavius.rede.1': { nome: 'Os ratos fugiram', meta: 'Prender 5 ratos de engrenagem soltos no pátio, de longe.', onde: 'Pátio' },
   'octavius.rede.2': { nome: 'Para dentro do círculo', meta: 'Puxar 4 bonecos para dentro do círculo.', onde: 'Areia de duelo' },
   'octavius.rede.3': { nome: 'Dois de uma vez', meta: 'Prender dois bonecos com uma rede só, 3 vezes.', onde: 'Piscina' },
   'octavius.planos.1': { nome: 'Corrida das alavancas', meta: 'Usar 6 coisas do cenário antes da ampulheta acabar.', onde: 'Muro de pedras' },

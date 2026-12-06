@@ -2564,3 +2564,10 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .hora-certa { animation: hora-certa 0.16s steps(2) infinite; filter: drop-shadow(0 0 1.6vmin #ff9a2a) brightness(1.4); }
 @keyframes hora-certa { 0% { opacity: 1; } 100% { opacity: 0.55; } }
 @media (prefers-reduced-motion: reduce) { .contador-pula, .hora-certa { animation: none; } }
+
+/* O TREINO DA FORJA (06/12/2026): o gladiador e o Brutus andam juntos pelo pátio até o lugar do treino */
+.treino-andando { animation: treino-andar 2.6s linear forwards; }
+@keyframes treino-andar { from { left: -30%; } to { left: 72%; } }
+.andar-balanco { animation: andar-balanco 0.4s ease-in-out infinite; }
+@keyframes andar-balanco { 50% { transform: translateY(-4%); } }
+@media (prefers-reduced-motion: reduce) { .treino-andando { animation: none; left: 30%; } .andar-balanco { animation: none; } }

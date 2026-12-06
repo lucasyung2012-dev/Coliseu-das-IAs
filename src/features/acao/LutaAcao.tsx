@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
+import { chavesDoEvento, type MetaTreino as Objetivo } from '@/game/historia/treinos';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
@@ -199,7 +200,9 @@ export interface PropsArena {
   /** O cenário do lugar da história, lá atrás. */
   lugar?: Lugar;
   /** Treino: o que precisa fazer (os eventos que contam) e quantas vezes. */
-  objetivo?: { eventos: string[]; quantos: number; rotulo: string };
+  objetivo?: Objetivo;
+  /** Sair sem terminar (o treino da forja: não gasta nada). */
+  onSair?: () => void;
   /** Venceu (ou terminou o treino): quanto tempo levou. */
   onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number }) => void;
   /** O prêmio raro desta luta (a peça rara do chefão), para mostrar no fim. */
@@ -214,7 +217,7 @@ export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, vestidas }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
   useEffect(() => {
@@ -241,6 +244,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     return () => document.body.classList.remove('luta-acao-aberta');
   }, [historia]);
   const [feitos, setFeitos] = useState(0);
+  // a meta do treino: quando contou por último (janela), as coisas diferentes, e o aviso de zerar
+  const ultimaConta = useRef(-99);
+  const diferentes = useRef(new Set<string>());
+  const [avisoMeta, setAvisoMeta] = useState<{ texto: string; t: number } | null>(null);
   const perfeitas = useRef(0);
   // O ESPECIAL DE CINEMA (28/11/2026): a luta para, entra a faixa na diagonal com o gladiador grande e o nome do golpe.
   const [cinema, setCinema] = useState<{ tipo: EventoLuta['tipo']; id: number } | null>(null);
@@ -391,12 +398,50 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
         window.setTimeout(() => setCinema((c) => (c?.id === id ? null : c)), 1600);
       }
       if (objetivo) {
-        const chave = ev.tipo === 'golpe' ? `golpe:${ev.texto}` : ev.tipo;
-        if (objetivo.eventos.includes(chave)) setFeitos((n) => n + 1);
+        const chaves = chavesDoEvento(ev);
+        if (objetivo.zeraCom?.some((z) => chaves.includes(z))) {
+          ultimaConta.current = -99;
+          diferentes.current.clear();
+          setFeitos(0);
+          setAvisoMeta({ texto: objetivo.chegarX !== undefined ? 'TOCOU EM VOCÊ! DO COMEÇO' : 'DE NOVO!', t: ev.t });
+          if (objetivo.chegarX !== undefined) setEstado((e) => ({ ...e, heroi: { ...e.heroi, x: 1.2, vx: 0 } }));
+        } else {
+          const achou = chaves.find((c) => objetivo.eventos.includes(c));
+          if (achou) {
+            const zera = objetivo.janela !== undefined && ev.t - ultimaConta.current > objetivo.janela;
+            ultimaConta.current = ev.t;
+            if (objetivo.distintos) {
+              diferentes.current.add(achou);
+              setFeitos(diferentes.current.size);
+            } else setFeitos((n) => (zera ? 1 : n + 1));
+          }
+        }
       }
       vistos.current = Math.max(vistos.current, ev.id);
     }
   }, [estadoVivo.eventos]);
+
+  // a meta pelo lugar: chegar do outro lado (atravessar) ou não passar da corda
+  useEffect(() => {
+    if (!objetivo || feitos >= objetivo.quantos) return;
+    const hx = estadoVivo.heroi.x;
+    if (objetivo.chegarX !== undefined && hx >= objetivo.chegarX) setFeitos(objetivo.quantos);
+    if (objetivo.corda !== undefined && hx > objetivo.corda) {
+      setFeitos(0);
+      setAvisoMeta({ texto: 'NÃO PASSE DA CORDA!', t: estadoVivo.t });
+      setEstado((e) => ({ ...e, heroi: { ...e.heroi, x: objetivo.corda! - 0.8, vx: 0 } }));
+    }
+  }, [estadoVivo.heroi.x]);
+  const recomecarTreino = () => {
+    vistos.current = 0;
+    ultimaConta.current = -99;
+    diferentes.current.clear();
+    setFeitos(0);
+    perfeitas.current = 0;
+    setAvisoMeta(null);
+    if (inicial) setEstado(inicial());
+  };
+  const tempoAcabou = !!objetivo?.tempo && estado.t > objetivo.tempo && feitos < objetivo.quantos && !estado.fim;
 
   /** O quadro da FOTO: logo depois do último golpe que tirou vida do chefão. */
   const quadroDaFoto = () => {
@@ -1206,6 +1251,18 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             </div>
           )}
 
+          {/* o treino: a linha de chegada (listrada) e a corda que não pode passar (com os dois postes) */}
+          {objetivo?.chegarX !== undefined && (
+            <div className="pointer-events-none absolute w-[0.8%]" style={{ left: emX(objetivo.chegarX), bottom: emY(0), height: '38%', zIndex: 18, background: 'repeating-linear-gradient(#f2c14e 0 8%, #1a1206 8% 16%)' }} />
+          )}
+          {objetivo?.corda !== undefined && (
+            <>
+              <div className="pointer-events-none absolute w-[0.7%] bg-[#6a4426]" style={{ left: emX(objetivo.corda), bottom: emY(0), height: '16%', zIndex: 18 }} />
+              <div className="pointer-events-none absolute w-[0.7%] bg-[#6a4426]" style={{ left: emX(objetivo.corda), bottom: emY(0), height: '16%', zIndex: 18, translate: '-0.3vmin -1vmin' }} />
+              <div className="pointer-events-none absolute h-[0.7%] w-[3%] bg-[#d8b070]" style={{ left: emX(objetivo.corda - 0.6), bottom: emY(1.3), zIndex: 18 }} />
+              <span className="pointer-events-none absolute font-pixel text-[1.6vmin] text-[#f2c14e]" style={{ left: emX(objetivo.corda), bottom: emY(1.7), translate: '-50% 0', zIndex: 18, textShadow: '0.2vmin 0.2vmin 0 #000' }}>CORDA</span>
+            </>
+          )}
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
             const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
@@ -1238,7 +1295,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           })()}
           {/* a onda nova chegando */}
           {(() => {
-            const ev = [...estado.eventos].reverse().find((x) => x.tipo === 'onda');
+            const ev = [...estado.eventos].reverse().find((x) => x.tipo === 'onda' && x.valor !== undefined);
             if (!ev || t - ev.t > 1.4) return null;
             return (
               <span className="pointer-events-none absolute left-1/2 top-[40%] z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[5vmin] text-[#ff8a6a]" style={{ textShadow: '0.4vmin 0.4vmin 0 #000', opacity: 1 - (t - ev.t) / 1.4 }}>
@@ -1305,6 +1362,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
               II
             </button>
             {/* fora da história: SAIR sempre à vista (o Lucas: "não consegui sair do protótipo") */}
+            {onSair && (
+              <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={onSair} aria-label="Sair do treino">
+                SAIR
+              </button>
+            )}
             {!historia && (
               <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={() => { setPausado(false); setModo(null); }} aria-label="Sair desta luta">
                 SAIR
@@ -1481,10 +1543,27 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
         )}
         {/* o treino: o que falta fazer */}
         {objetivo && (
-          <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 text-center">
+          <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 flex flex-col items-center gap-[0.8vmin] text-center">
             <span className="rounded bg-black/75 px-[1.4vmin] py-[0.8vmin] font-pixel text-[2vmin] text-[#9fe8ff]">
-              {objetivo.rotulo}: {Math.min(feitos, objetivo.quantos)}/{objetivo.quantos}
+              {objetivo.vencer || objetivo.chegarX !== undefined ? objetivo.rotulo : `${objetivo.rotulo}: ${Math.min(feitos, objetivo.quantos)}/${objetivo.quantos}`}
             </span>
+            {objetivo.tempo && !tempoAcabou && feitos < objetivo.quantos && (
+              <span className="flex items-center gap-[0.8vmin] rounded bg-black/75 px-[1.2vmin] py-[0.5vmin] font-pixel text-[1.8vmin]" style={{ color: objetivo.tempo - estado.t < 8 ? '#ff7a5a' : '#f2c14e' }}>
+                <span className="block w-[2.4vmin]"><Icone nome="relogio" className="w-full" /></span>
+                {Math.max(0, Math.ceil(objetivo.tempo - estado.t))}
+              </span>
+            )}
+            {avisoMeta && estado.t - avisoMeta.t < 1.6 && (
+              <span className="rounded bg-black/80 px-[1.2vmin] py-[0.5vmin] font-pixel text-[2vmin] text-[#ff7a5a]">{avisoMeta.texto}</span>
+            )}
+          </div>
+        )}
+        {tempoAcabou && (
+          <div className="absolute inset-0 z-[61] flex flex-col items-center justify-center gap-[2vmin] bg-black/70">
+            <p className="font-pixel text-[5vmin] text-[#ff7a5a]">O TEMPO ACABOU</p>
+            <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={recomecarTreino}>
+              TENTAR DE NOVO
+            </button>
           </div>
         )}
         {objetivo && feitos >= objetivo.quantos && !estado.fim && (

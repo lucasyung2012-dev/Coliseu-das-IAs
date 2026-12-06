@@ -387,7 +387,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta';
   x: number;
   y: number;
   valor?: number;
@@ -438,6 +438,10 @@ export interface EstadoAcao {
   molhadoAte?: number;
   luzes?: { x: number; ate: number }[];
   sombraFalsa?: { x: number; ate: number };
+  /** OS TREINOS DA FORJA (06/12/2026): quem cai levanta de novo (os moldes de como eram no começo). */
+  renasce?: Inimigo[];
+  /** Treino de golpe final: o ânimo enche sozinho (dá para tentar de novo logo). */
+  animoLivre?: boolean;
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -782,6 +786,8 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   }
   h.animo = Math.min(ANIMO_MAX, h.animo + 6);
   evento(s, 'acerto', i.x, 1.8, dano);
+  // para os TREINOS: o que acertou (o jeito e o nome do golpe)
+  evento(s, 'meta', i.x, 0, undefined, `${resposta}|${g.nome}`);
   morreu(s, i);
 }
 
@@ -810,6 +816,7 @@ function morreu(s: EstadoAcao, i: Inimigo) {
     i.vida = 0;
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
+    if (i.cego > 0) evento(s, 'meta', i.x, 0, undefined, 'caiu-cego');
     soltarPecas(s, i);
     if (i.gen?.familia) FAMILIAS[i.gen.familia]?.morreu?.(s, i);
     // o Arquivista caiu: as cópias e o apagão vão junto
@@ -839,6 +846,7 @@ function comecarGolpe(s: EstadoAcao, m: Momento) {
 /** A COISA DO CENÁRIO foi usada: só ajuda (o Octavius faz valer o dobro, e ela volta mais rápido). */
 function usarAdereco(s: EstadoAcao, a: Adereco) {
   const h = s.heroi;
+  evento(s, 'meta', a.x, 0, undefined, `adereco|${a.id}`);
   // ENGENHEIRO e ACENDER (árvore): a coisa volta mais rápido
   const luz = a.def.efeito === 'clarao' && tem(s, 'helios.luz.3');
   const mestre = tem(s, 'octavius.planos.1') || luz;
@@ -938,7 +946,7 @@ function detonar(s: EstadoAcao, a: Adereco) {
   const dano = explode ? 18 : 22;
   a.armadoAte = undefined;
   evento(s, explode ? 'explosao' : 'queda', centro, 0, raio, a.def.nome);
-  const golpe: DefGolpe = { nome: a.def.nome, dano: dano * forca, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
+  const golpe: DefGolpe = { nome: 'EXPLOSÃO', dano: dano * forca, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
   const pegou: string[] = [];
   for (const i of s.inimigos) {
     if (i.estado === 'morto' || Math.abs(i.x - centro) > raio) continue;
@@ -971,12 +979,12 @@ function golpeDaArvore(s: EstadoAcao, m: Momento): DefGolpe {
   // GOLPE CARREGADO (Cassius gládio 2): quanto mais brilhos, mais forte; com 3, quebra escudo
   if (m === 'forte' && h.quem === 'cassius' && h.golpe?.carga) g = { ...g, nome: h.golpe.carga >= 3 ? 'GOLPE CARREGADO' : g.nome, dano: g.dano * (1 + 0.6 * h.golpe.carga), quebraEscudo: h.golpe.carga >= 3, atordoa: g.atordoa + 0.3 * h.golpe.carga };
   // INVESTIDA (Cassius gládio 3): atravessa todos da frente e derruba
-  if (m === 'correndo' && tem(s, 'cassius.gladio.3')) g = { ...g, nome: 'INVESTIDA', atordoa: 1.4, empurra: 6 };
+  if (m === 'correndo' && tem(s, 'cassius.gladio.3')) g = { ...g, nome: 'INVESTIDA', atordoa: 1.4, empurra: 1.5, alcance: g.alcance + 3.5 };
   // CONTRA-ATAQUE À VISTA (Octavius tridente 1): o contra derruba
   if (m === 'devolver' && h.quem === 'octavius' && tem(s, 'octavius.tridente.1')) g = { ...g, dano: g.dano * 1.3, atordoa: 1.5, empurra: 5 };
   // ALCANCE (Helios lança 1): a lança vai mais longe, também no ar
   if (tem(s, 'helios.lanca.1') && h.quem === 'helios') {
-    if (seq) g = { ...g, alcance: g.alcance + 0.7 };
+    if (seq) g = { ...g, nome: 'LANÇA LONGA', alcance: g.alcance + 0.7 };
     if (m === 'ar' && g.queda) g = { ...g, queda: { ...g.queda, raio: g.queda.raio + 0.6 } };
   }
   // GOLPE DA SOMBRA (Helios sombra 3): pelas costas tira o dobro
@@ -1019,6 +1027,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   if (de && de.cego > 0) {
     de.cego -= 1;
     evento(s, 'errou', h.x, 2.2);
+    if (s.sombraFalsa && s.t < s.sombraFalsa.ate) evento(s, 'meta', h.x, 0, undefined, 'sombra');
     return 'falhou';
   }
   if (s.t < h.invulAte || s.t < h.esquivaAte) {
@@ -1053,7 +1062,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       for (const i of s.inimigos)
         if (i.estado !== 'morto' && i.tipo !== 'boneco' && (i.x - h.x) * h.dir > -0.3 && Math.abs(i.x - h.x) < 4) {
           i.cego = Math.max(i.cego, 1);
-          evento(s, 'cego', i.x, 2.2);
+          evento(s, 'cego', i.x, 2.2, undefined, 'LAMPEJO');
         }
     }
     if (d.defesa.tipo === 'espelho' && fogo) {
@@ -2034,7 +2043,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   }
   // O golpe anda no tempo.
   if (h.golpe) {
-    const g = golpeDe(h, h.golpe.momento);
+    const g = golpeDaArvore(s, h.golpe.momento);
     if (g.queda && !h.golpe.caiu) {
       // Caindo com tudo: o golpe espera chegar no chão.
       h.golpe.t = Math.min(h.golpe.t + dt, g.antes);
@@ -2132,13 +2141,13 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     const x0 = tem(s, 'cassius.final.1') ? h.x : h.muralhaX ?? h.x;
     evento(s, 'desabou', x0 + h.dir * 2.2, 0, 2.4, 'OS LIVROS DESABARAM!');
     for (const i of s.inimigos)
-      if (i.estado !== 'morto' && (i.x - x0) * h.dir > -0.3 && Math.abs(i.x - x0) < 4.6) bater(s, i, { ...golpeDe(h, 'forte'), dano: 22, empurra: 5, atordoa: 1.4 }, 'especial', h.dir, false);
+      if (i.estado !== 'morto' && (i.x - x0) * h.dir > -0.3 && Math.abs(i.x - x0) < 4.6) bater(s, i, { ...golpeDe(h, 'forte'), nome: 'DESABOU', dano: 22, empurra: 5, atordoa: 1.4 }, 'especial', h.dir, false);
   }
   // ECLIPSE TOTAL (Helios final 3): a luz volta num clarão que derruba todos
   if (h.eclipseFlash && s.t >= (h.eclipseAte ?? 0)) {
     h.eclipseFlash = false;
     evento(s, 'clarao', h.x, 3, undefined, 'ECLIPSE TOTAL!');
-    for (const i of s.inimigos) if (i.estado !== 'morto') bater(s, i, { ...golpeDe(h, 'forte'), dano: 20, empurra: 4, atordoa: 1.6 }, 'especial', Math.sign(i.x - h.x || 1), false);
+    for (const i of s.inimigos) if (i.estado !== 'morto') bater(s, i, { ...golpeDe(h, 'forte'), nome: 'ECLIPSE', dano: 20, empurra: 4, atordoa: 1.6 }, 'especial', Math.sign(i.x - h.x || 1), false);
   }
   // OS LAÇOS da Armadilha: quem pisa fica preso
   if (s.lacos?.length) {
@@ -2157,6 +2166,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       return false;
     });
   }
+  if (s.animoLivre) h.animo = Math.min(ANIMO_MAX, h.animo + 25 * dt);
   if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * (tem(s, 'emblema.guardiao-aqueduto') ? 1.35 : 1) * dt);
 
   // ACENDER (Helios luz 3): perto da luz acesa, o inimigo fica lento
@@ -2306,6 +2316,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         i.estadoAte = s.t + preso;
         i.ataque = null;
         evento(s, 'preso', i.x, 2.2);
+        if (p.acertou.length === 2) evento(s, 'meta', i.x, 0, undefined, 'rede-dupla');
         // REDE DUPLA (Octavius rede 3): atravessa o primeiro e ainda prende o segundo
         if (tem(s, 'octavius.rede.3') && p.acertou.length < 2) continue;
         return false;
@@ -2324,10 +2335,16 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         bater(s, i, golpeDe(h, 'forte'), 'forte', h.dir, false);
         return false;
       }
-      const g = p.tipo === 'barril' ? { ...golpeDe(h, 'forte'), dano: p.dano, empurra: 2, atordoa: 1.2 } : { ...golpeDe(h, 'forte'), dano: p.dano };
+      const g = p.tipo === 'barril' ? { ...golpeDe(h, 'forte'), nome: 'barril', dano: p.dano, empurra: 2, atordoa: 1.2 } : { ...golpeDe(h, 'forte'), nome: p.tipo, dano: p.dano };
       bater(s, i, g, p.tipo === 'fogo' ? 'reflexo' : 'forte', Math.sign(p.vx || 1), false);
       if (p.tipo === 'barril') {
         evento(s, 'impacto', i.x, 0, 1.2);
+        // o barril arrebenta e pega quem está colado (até 1,3 de distância)
+        for (const o of s.inimigos)
+          if (o !== i && o.estado !== 'morto' && !p.acertou.includes(o.id) && Math.abs(o.x - i.x) < 1.3) {
+            p.acertou.push(o.id);
+            bater(s, o, g, 'forte', Math.sign(o.x - i.x || 1), false);
+          }
         return false;
       }
       if (p.tipo !== 'raio') return false; // o raio de luz atravessa
@@ -2336,7 +2353,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   });
 
   const lutadores = s.inimigos.filter((i) => i.tipo !== 'boneco');
-  if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
+  if (!s.fim && s.renasce && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
+    // O TREINO: todos caíram; um instante depois, levantam de novo (o treino só acaba quando a meta for feita)
+    if (s.proximaOndaEm === null) s.proximaOndaEm = s.t + 1.6;
+    else if (s.t >= s.proximaOndaEm) {
+      s.proximaOndaEm = null;
+      s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...s.renasce.map((i) => ({ ...i, id: `${i.id}-${s.seq}` }))];
+      evento(s, 'onda', h.x, 3, undefined, 'DE PÉ DE NOVO!');
+    }
+  } else if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
     // A próxima onda chega pela direita (ou a luta acaba, se era a última).
     if (s.modo !== 'ondas' || s.onda >= ONDAS.length - 1) {
       s.fim = 'vitoria';

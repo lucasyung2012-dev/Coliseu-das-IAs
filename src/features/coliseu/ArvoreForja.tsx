@@ -21,7 +21,7 @@ const COR: Record<Quem, string> = { cassius: '#e0782c', octavius: '#4ad46a', hel
 const BRONZE = '#b8743a';
 const OURO = '#f2c14e';
 
-export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar }: { save: SaveHistoria; quemInicial?: Quem; onGravar: (s: SaveHistoria) => void; onFechar: () => void }) {
+export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar, onTreinar }: { save: SaveHistoria; quemInicial?: Quem; onGravar: (s: SaveHistoria) => void; onFechar: () => void; /** EVOLUIR leva ao treino (o nível só acende depois de passar). */ onTreinar?: (id: string) => void }) {
   const [quem, setQuem] = useState<Quem>(quemInicial);
   const [escolhido, setEscolhido] = useState<string>(`${quemInicial}.${ARVORES[quemInicial].galhos[0]!.id}.1`);
   const [faisca, setFaisca] = useState(0);
@@ -40,6 +40,11 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar 
       return;
     }
     desbloquear();
+    if (onTreinar) {
+      tocar('martelo');
+      onTreinar(no.id);
+      return;
+    }
     tocar('martelo');
     window.setTimeout(() => tocar('fanfarra'), 350);
     onGravar(comprarNo(save, no.id));

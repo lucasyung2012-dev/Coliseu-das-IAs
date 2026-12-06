@@ -552,7 +552,9 @@ function vitoriasDoUltimoSave(): VitoriasLudus | null {
   }
 }
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja }: {
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, parado }: {
+  /** Algo por cima (a forja, o treino): o teclado não mexe no gladiador da cidade. */
+  parado?: boolean;
   onSair?: () => void;
   heroi?: Heroi;
   herois?: Heroi[];
@@ -592,6 +594,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   });
   const estado = useRef(s);
   const entrada = useRef<EntradaMundo>({ cima: false, baixo: false, esq: false, dir: false });
+  const paradoRef = useRef(!!parado);
+  paradoRef.current = !!parado;
+  useEffect(() => {
+    if (parado) entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+  }, [parado]);
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const conversaRef = useRef(conversa);
   conversaRef.current = conversa;
@@ -949,6 +956,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // Teclado: setas ou WASD para andar; E, Z, espaço ou Enter para usar.
   useEffect(() => {
     const muda = (ev: KeyboardEvent, valor: boolean) => {
+      if (paradoRef.current) return;
       const k = ev.key.toLowerCase();
       const mapa: Record<string, keyof EntradaMundo> = { arrowup: 'cima', w: 'cima', arrowdown: 'baixo', s: 'baixo', arrowleft: 'esq', a: 'esq', arrowright: 'dir', d: 'dir' };
       if (mapaRef.current) {

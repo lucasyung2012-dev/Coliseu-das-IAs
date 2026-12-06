@@ -55,6 +55,7 @@ import { Naumaquia } from './minigames/Naumaquia';
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
 import { ArvoreForja } from './ArvoreForja';
+import { TreinoForja } from './TreinoForja';
 import { PrologoNovo } from './PrologoNovo';
 import { vitoriasDoSave } from '@/game/roma/vitoriasLudus';
 import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
@@ -161,6 +162,7 @@ export default function ColiseuHistoria() {
   const [revivendo, setRevivendo] = useState<string | null>(null);
   /** A forja aberta pelo ferreiro do Ludus, nas ruas de Roma (com quem estava andando). */
   const [forjaDe, setForjaDe] = useState<Heroi | null>(null);
+  const [treinoDe, setTreinoDe] = useState<string | null>(null);
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
   // ANDAR PELAS RUAS de dia: a Roma nova (04/12/2026). De noite (Ato 4, os foragidos) continua a de antes.
   const [romaNova, setRomaNova] = useState(false);
@@ -643,8 +645,17 @@ export default function ColiseuHistoria() {
             const heroi: Heroi = quem === 'octavius' || quem === 'helios' ? quem : 'cassius';
             return (
               <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
-                {forjaDe && <ArvoreForja save={save} quemInicial={forjaDe} onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })} onFechar={() => setForjaDe(null)} />}
+                {forjaDe && !treinoDe && <ArvoreForja save={save} quemInicial={forjaDe} onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })} onFechar={() => setForjaDe(null)} onTreinar={(id) => setTreinoDe(id)} />}
+                {/* o TREINO do nível: por cima de tudo; no fim volta para a árvore */}
+                {treinoDe && (
+                  <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#0c0a10]">
+                    <div className="w-full max-w-5xl">
+                      <TreinoForja save={save} id={treinoDe} onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })} onFim={() => setTreinoDe(null)} />
+                    </div>
+                  </div>
+                )}
                 <RomaNova
+                  parado={!!forjaDe || !!treinoDe}
                   onSair={() => setRomaNova(false)}
                   ludus={vitoriasDoSave(save)}
                   onForja={(q) => setForjaDe(q)}

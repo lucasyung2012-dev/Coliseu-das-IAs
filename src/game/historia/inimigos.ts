@@ -152,6 +152,24 @@ export const INIMIGOS: Record<string, DefInimigo> = {
     pecas: 0,
     fases: [{ ataques: [golpe('Espada de pau', 1000, 4, 1100), golpe('Espada de pau', 900, 4, 1000), finta(800)], pausaMs: [700, 1100] }],
   },
+  // ---------- Os treinos da forja (06/12/2026): os bonecos do Ludus, os aprendizes e o Brutus de verdade ----------
+  'boneco-palha': { id: 'boneco-palha', nome: 'Boneco de palha', vida: 22, contra: 0, pecas: 0, fases: [{ ataques: [golpe('Braço de pau', 1000, 4, 1200)], pausaMs: [1200, 1800] }] },
+  'boneco-arqueiro': { id: 'boneco-arqueiro', nome: 'Arqueiro de palha', vida: 26, contra: 0, pecas: 0, fases: [{ ataques: [fogo('Pedrinha', 900, 6, 1000)], pausaMs: [900, 1400] }] },
+  'boneco-blindado': { id: 'boneco-blindado', nome: 'Boneco blindado', vida: 40, contra: 4, pecas: 0, escudoGigante: true, fases: [{ ataques: [golpe('Tranco de bronze', 950, 5, 1100)], pausaMs: [1100, 1600] }] },
+  'guarda-de-treino': { id: 'guarda-de-treino', nome: 'Guarda de treino', vida: 30, contra: 4, pecas: 0, fases: [{ ataques: [golpe('Espada de pau', 800, 6, 900), golpe('Duas pauladas', 750, 5, 900, 2, 380)], pausaMs: [800, 1200] }] },
+  'aprendiz-ludus': { id: 'aprendiz-ludus', nome: 'Aprendiz', vida: 45, contra: 6, pecas: 0, fases: [{ ataques: [golpe('Gládio de pau', 700, 7, 850), finta(600), golpe('Dois golpes', 650, 6, 850, 2, 340)], pausaMs: [700, 1100] }] },
+  'brutus-prova': {
+    id: 'brutus-prova',
+    nome: 'Brutus',
+    vida: 110,
+    contra: 14,
+    pecas: 0,
+    trocaDeFase: [0.5],
+    fases: [
+      { ataques: [golpe('Espada de pau', 700, 9, 850), finta(600), golpe('Duas pauladas', 650, 8, 850, 2, 340), investida('Trombada do velho', 750, 12, 1000)], pausaMs: [700, 1000] },
+      { ataques: [golpe('Três pauladas', 600, 8, 900, 3, 320), investida('Trombada do velho', 650, 13, 950), finta(500), golpe('Pancada do campeão', 650, 12, 900)], pausaMs: [550, 850] },
+    ],
+  },
   // O teste do Brutus: os Cães de Ferro, rápidos e com mordida dupla.
   'caes-de-ferro': {
     id: 'caes-de-ferro',

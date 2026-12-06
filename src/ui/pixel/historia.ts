@@ -381,7 +381,7 @@ export const PALETA_SUCATA = { G: '#5a5a60', g: '#a8a8b0', O: '#140c10', E: '#ff
 
 // ---------- Brutus, o Lanista ----------
 // Grandalhão, careca, barba grisalha, cicatriz no olho, avental de couro e o braço de bronze.
-export const BRUTUS = desenhar(26, 34, [
+export const BRUTUS = desenhar(28, 36, [
   ['P', 8, 0, 9, 8],
   ['p', 8, 0, 9, 1],
   ['K', 10, 3, 1, 1],
