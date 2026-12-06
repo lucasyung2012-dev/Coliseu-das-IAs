@@ -1,4 +1,5 @@
 import Icone from '@/ui/pixel/Icones';
+import { fonteDe } from '@/ui/fontes';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HudNoQuadro } from './HudJogo';
 import { NOMES, type EmCena, type Emocao, type Fala, type Falante, type JeitoFala, type Lugar, type PontoExplorar, type Quadro, type ZoomFala } from '@/game/historia/roteiro';
@@ -109,7 +110,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
         <span
           className={`mt-1 block leading-snug ${fala.quem === 'narrador' ? 'italic text-white/70' : 'text-white'} ${jeito === 'sussurro' ? 'text-xs italic text-white/70 sm:text-sm' : jeito === 'grito' ? 'text-base font-bold sm:text-lg' : 'text-sm sm:text-base'}`}
         >
-          <TextoComEmocao texto={fala.texto} n={mostrado.length} jeito={jeito} />
+          <span className={fonteDe(fala.quem)}><TextoComEmocao texto={fala.texto} n={mostrado.length} jeito={jeito} /></span>
         </span>
         <span className={`mt-1 block text-right font-pixel text-[9px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}><Icone nome="baixo" className="ml-auto inline-block w-2.5" /></span>
       </button>

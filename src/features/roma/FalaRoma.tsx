@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { NOMES, type Fala } from '@/game/historia/roteiro';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
+import { fonteDe } from '@/ui/fontes';
 import { emocaoDa, TextoComEmocao, useDigitando } from '../coliseu/Cenas';
 
 /**
@@ -65,7 +66,7 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
           </span>
         )}
         <span className={`relative block leading-snug ${narrador ? 'italic text-[#e8d8b0]/80' : 'text-[#fbf2dc]'} ${jeito === 'sussurro' ? 'text-xs italic sm:text-sm' : jeito === 'grito' ? 'text-base font-bold sm:text-lg' : 'text-sm sm:text-base'}`}>
-          <TextoComEmocao texto={fala.texto} n={mostrado.length} jeito={jeito} />
+          <span className={fonteDe(fala.quem)}><TextoComEmocao texto={fala.texto} n={mostrado.length} jeito={jeito} /></span>
         </span>
         <span className={`relative mt-1 flex justify-end ${completo ? '' : 'opacity-0'}`} aria-hidden>
           <svg viewBox="0 0 5 3" className="fala-roma-seta block w-3 sm:w-4" shapeRendering="crispEdges">

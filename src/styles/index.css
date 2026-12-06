@@ -97,4 +97,15 @@ button, a, [role='button'] { touch-action: manipulation; }
 
 /* As maiúsculas com acento (Ã, Â, É...) passam um pouco do topo da letra: texto em pixel que corta o que sobra
    (truncate) precisa de linha alta, senão o til e o chapéu somem (29/11/2026: "LEAO MECANICO" no quadro do chefão). */
-.font-pixel.truncate { line-height: 1.6; }
+.font-pixel.truncate { }
+
+/* A letra de cada personagem nas falas (src/ui/fontes.ts). O font-size em em acerta o tamanho de cada fonte. */
+.fonte-roma { font-family: 'Pixelify Sans', 'Pixel Coliseu', sans-serif; }
+.fonte-cassius { font-family: 'Tiny5', 'Pixelify Sans', sans-serif; }
+.fonte-octavius { font-family: 'VT323', 'Pixelify Sans', monospace; font-size: 1.3em; }
+.fonte-helios { font-family: 'DotGothic16', 'Pixelify Sans', sans-serif; }
+.fonte-livia { font-family: 'Handjet', 'Pixelify Sans', sans-serif; font-size: 1.2em; }
+.fonte-brutus { font-family: 'Jersey 10', 'Pixelify Sans', sans-serif; font-size: 1.3em; }
+.fonte-censor { font-family: 'Silkscreen', 'Pixelify Sans', monospace; font-size: 0.95em; letter-spacing: 0.02em; }
+.fonte-pistao { font-family: 'Micro 5', 'Pixelify Sans', sans-serif; font-size: 1.5em; }
+.fonte-sibila { font-family: 'Jacquarda Bastarda 9', 'Pixelify Sans', serif; font-size: 1.2em; }
