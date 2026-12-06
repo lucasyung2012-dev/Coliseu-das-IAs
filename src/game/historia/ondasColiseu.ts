@@ -1,4 +1,4 @@
-import { inimigoDaHistoria, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
+import { ARENA, inimigoDaHistoria, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
 import { poderesDe } from './arvore';
@@ -108,11 +108,15 @@ function cenaDoChefao(id: string, largura: number): { aderecos: Adereco[]; escur
   return { aderecos: s.aderecos.map((a) => ({ ...a, x: a.x * k, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) })), escuro: s.escuro };
 }
 
+/** A ARENA INCLINADA DAS ONDAS: mais comprida que a da história e com fundura (anda para cima e para baixo). */
+export const LARGURA_ONDAS = 28;
+export const FUNDURA = 3;
+
 /** Uma luta das Ondas a partir de uma onda qualquer (para testar e para o modo teste). */
 export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoAcao {
   const atr = atributosDoSave(save);
   // primeiro o cenário de cada chefão (montar a luta dele mexe na largura da arena), depois a arena das Ondas
-  const largura = 20;
+  const largura = LARGURA_ONDAS;
   const cenas: Record<number, { aderecos: Adereco[]; escuro: boolean }> = {};
   const porChefao: Record<string, { aderecos: Adereco[]; escuro: boolean }> = {};
   for (let n = 0; n < ONDAS_NA_FILA; n++) {
@@ -120,7 +124,10 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
     if (c) cenas[n] = porChefao[c] ??= cenaDoChefao(c, largura);
   }
   const s = novaLutaHistoria({ quem, equipe: ['cassius', 'octavius', 'helios'], inimigos: [], vida: atr.vida, forca: atr.forca, defesa: atr.defesa, lugar: 'coliseu-arena', arvore: poderesDe(save) });
-  const arena = { aderecos: s.aderecos, escuro: s.escuro };
+  // a arena das Ondas é maior que a das lutas da história (cabe mais gente)
+  const k = largura / (s.largura ?? 20);
+  ARENA.largura = largura;
+  const arena = { aderecos: s.aderecos.map((a) => ({ ...a, x: a.x * k, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) })), escuro: s.escuro };
   cenas[-1] = arena;
   for (let n = 0; n < ONDAS_NA_FILA; n++) cenas[n] ??= arena;
   const fila = Array.from({ length: ONDAS_NA_FILA }, (_, n) => inimigosDaOnda(n));
@@ -128,8 +135,10 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
   return {
     ...s,
     nomeArena: 'AS ONDAS DO COLISEU',
-    heroi: { ...s.heroi, x: 4, dir: 1 },
-    inimigos: fila[comeco]!.map((i, k) => ({ ...i, id: `${i.id}-${comeco}-${k}`, x: 13 + k * 1.6 })),
+    heroi: { ...s.heroi, x: 4, dir: 1, z: FUNDURA / 2 },
+    inimigos: fila[comeco]!.map((i, n) => ({ ...i, id: `${i.id}-${comeco}-${n}`, x: 14 + (n % 3) * 1.6, z: (n * 1.7 + 0.4) % FUNDURA })),
+    largura,
+    profundo: FUNDURA,
     aderecos: primeira.aderecos.map((a) => ({ ...a })),
     escuro: primeira.escuro,
     semFim: fila,

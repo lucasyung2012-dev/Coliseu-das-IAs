@@ -146,3 +146,30 @@ describe('A lista das ondas', () => {
     expect(LISTA_DAS_ONDAS.some((id) => id.startsWith('boneco'))).toBe(false);
   });
 });
+
+describe('A arena inclinada das Ondas', () => {
+  it('é maior, tem fundura e o gladiador anda para cima e para baixo', () => {
+    let s = montarOndas(save(), 'cassius');
+    expect(s.profundo).toBeGreaterThan(0);
+    expect(s.largura).toBeGreaterThan(20);
+    const z0 = s.heroi.z!;
+    for (let k = 0; k < 30; k++) s = passoAcao(s, { ...SEM_ENTRADA, cima: true }, DT);
+    expect(s.heroi.z!).toBeGreaterThan(z0);
+    for (let k = 0; k < 200; k++) s = passoAcao(s, { ...SEM_ENTRADA, baixo: true }, DT);
+    expect(s.heroi.z).toBe(0);
+  });
+
+  it('o golpe de perto não pega quem está em outra linha; os inimigos vêm para a sua linha', () => {
+    let s = montarOndas(save(), 'cassius', 2);
+    const um = { ...s.inimigos[0]!, x: 6, z: s.profundo!, estadoAte: 0 };
+    s = { ...s, naoPerde: true, heroi: { ...s.heroi, x: 5, z: 0 }, inimigos: [um] };
+    // o gladiador bate: o inimigo lá no fundo não apanha
+    const vida = um.vida;
+    for (let k = 0; k < 3; k++) s = passoAcao(s, { ...SEM_ENTRADA, golpe: k === 0 }, DT);
+    for (let k = 0; k < 20; k++) s = passoAcao(s, SEM_ENTRADA, DT);
+    expect(s.inimigos[0]!.vida).toBe(vida);
+    // e ele anda para a linha do gladiador
+    for (let k = 0; k < 4 / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
+    expect(Math.abs(s.inimigos[0]!.z! - (s.heroi.z ?? 0))).toBeLessThan(1);
+  });
+});

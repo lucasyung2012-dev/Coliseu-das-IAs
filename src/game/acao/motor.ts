@@ -66,6 +66,9 @@ export interface Entrada {
   especial: boolean;
   /** Trocar de gladiador (o número que foi apertado). */
   troca?: Quem | null;
+  /** A ARENA INCLINADA (as Ondas): andar para o fundo e para a frente. */
+  cima?: boolean;
+  baixo?: boolean;
 }
 export const SEM_ENTRADA: Entrada = { esq: false, dir: false, pular: false, golpe: false, defesa: false, esquiva: false, especial: false, troca: null };
 
@@ -80,6 +83,8 @@ export const TROCA_RECARGA = 6;
 const RECARGA_REDE = 2.5;
 
 export interface Heroi {
+  /** A ARENA INCLINADA: a fundura (0 = na frente, perto da tela). */
+  z?: number;
   /** Preso na rede (ou agarrado): anda devagar até quando. */
   lentoAte?: number;
   quem: Quem;
@@ -230,6 +235,8 @@ export function novoInimigo(tipo: TipoInimigo, x: number, id: string, espera = 1
 }
 
 export interface Inimigo {
+  /** A ARENA INCLINADA: a fundura (0 = na frente). */
+  z?: number;
   id: string;
   tipo: TipoInimigo;
   x: number;
@@ -288,6 +295,8 @@ export interface Inimigo {
 }
 
 export interface Projetil {
+  /** A ARENA INCLINADA: a fundura de onde saiu (só pega quem está nessa linha). */
+  z?: number;
   id: number;
   tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa' | 'pagina' | 'tiro';
   x: number;
@@ -448,6 +457,12 @@ export interface EstadoAcao {
    * A luta só acaba quando ele cai; `onda` conta quantas ele já venceu.
    */
   semFim?: Inimigo[][];
+  /**
+   * A ARENA INCLINADA (06/12/2026, o Lucas: "estilo Minecraft Dungeons, mas pouco inclinado"). Só nas Ondas:
+   * o chão tem FUNDURA (de 0, na frente, até este número, lá no fundo). Dá para andar para cima e para baixo;
+   * um golpe de perto só pega quem está na mesma linha (mais ou menos), então dá para sair da frente andando.
+   */
+  profundo?: number;
   /** Quantas ondas do fim da fila se repetem quando ela acaba (sem isso, as últimas 10). */
   semFimVolta?: number;
   /** As coisas da arena de cada onda (a do chefão traz as dele); -1 = a arena de sempre. */
@@ -1023,17 +1038,23 @@ function acertarDePerto(s: EstadoAcao) {
     const dx = (i.x - h.x) * h.dir;
     const dentro = g.ambos ? Math.abs(i.x - h.x) <= g.alcance + 0.4 : dx > -0.3 && dx <= g.alcance + 0.4;
     if (!dentro || Math.abs(i.y - h.y) > 1.8) continue;
+    if (s.profundo && Math.abs((i.z ?? 0) - (h.z ?? 0)) > alcanceZ(i)) continue;
     golpe.acertou.push(i.id);
     bater(s, i, g, respostaDe(golpe.momento), g.ambos ? Math.sign(i.x - h.x || h.dir) : h.dir, golpe.momento.startsWith('seq') || golpe.momento === 'correndo');
   }
 }
 
 /** O golpe do inimigo chega no herói: esquiva, muralha, defesa (perfeita ou não) ou dano. */
+/** Na arena inclinada: até que distância de fundura o golpe de perto pega (os grandes pegam mais). */
+export const alcanceZ = (i: Inimigo) => (i.gen?.chefe || i.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'leao' ? 1.4 : 0.85);
+
 export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
   const d = def(h);
   // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
   if (de && (de.ultimo ?? 0) > 0) dano = Math.round(dano * 1.25);
+  // na arena inclinada, o golpe de perto (que sai do corpo dele) não pega quem está em outra linha
+  if (s.profundo && de && Math.abs(deX - de.x) < 0.7 && Math.abs((de.z ?? 0) - (h.z ?? 0)) > alcanceZ(de)) return 'falhou';
   if (de && de.cego > 0) {
     de.cego -= 1;
     evento(s, 'errou', h.x, 2.2);
@@ -1122,6 +1143,23 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   return 'acertou';
 }
 
+/**
+ * Na arena inclinada, cada inimigo vai para a sua linha: quem tem a vez (e o chefão) vem para a linha do gladiador;
+ * quem espera fica numa linha só dele, um pouco para o fundo ou para a frente (assim eles se espalham pelo chão).
+ */
+function andarFundura(s: EstadoAcao, i: Inimigo, dt: number) {
+  const P = s.profundo ?? 0;
+  const hz = s.heroi.z ?? 0;
+  const z = i.z ?? P / 2;
+  const grande = alcanceZ(i) > 1;
+  if (i.estado === 'ataca' || (i.estado === 'aviso' && !grande)) return;
+  const k = ((i.id.length * 7 + i.id.charCodeAt(i.id.length - 1)) % 5) - 2;
+  const alvo = grande || vezDeAtacar(s, i) ? hz : Math.max(0, Math.min(P, hz + (k === 0 ? 1.4 : k * 0.9)));
+  const vel = (i.gen?.vel ?? 1.5) * (grande ? 0.45 : 0.7);
+  const dz = alvo - z;
+  i.z = Math.abs(dz) < vel * dt ? alvo : z + Math.sign(dz) * vel * dt;
+}
+
 function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   const h = s.heroi;
   i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, i.x + i.vx * dt));
@@ -1133,7 +1171,12 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   } else i.vx *= Math.pow(0.02, dt);
   if (i.tipo === 'boneco' || i.estado === 'morto') return;
   if (s.t < i.presoAte) return;
-  const dist = Math.abs(h.x - i.x);
+  let dist = Math.abs(h.x - i.x);
+  if (s.profundo) {
+    andarFundura(s, i, dt);
+    // longe na fundura conta como longe (ele chega na sua linha antes de bater)
+    dist = Math.hypot(dist, Math.max(0, Math.abs((h.z ?? 0) - (i.z ?? 0)) - alcanceZ(i) * 0.6) * 1.6);
+  }
   if (i.tipo === 'rato') return passoRato(s, i, dist);
   if (i.tipo === 'pretoriano') return passoPretoriano(s, i, dist, dt);
   if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
@@ -2101,6 +2144,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (s.t >= h.esquivaAte && livre && !caindoDeGolpe && !avancando) {
     const fator = (h.defendendo ? 0.4 : h.golpe ? 0.25 : 1) * (s.t < (h.lentoAte ?? 0) ? 0.45 : 1);
     h.vx = querAndar * g0.velocidade * fator;
+    // A ARENA INCLINADA: para cima e para baixo (um pouco mais devagar que para os lados)
+    if (s.profundo) {
+      const qz = (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
+      h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + qz * g0.velocidade * 0.65 * fator * dt));
+    }
   } else if (!livre) h.vx *= Math.pow(0.05, dt);
   if (livre && apertou('pular') && !h.golpe) {
     if (h.noChao) {
@@ -2260,6 +2308,16 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   }
 
   // Os tiros.
+  // na arena inclinada, o tiro sai na linha de quem atirou (o do herói, na dele; o do inimigo, na do mais perto)
+  if (s.profundo)
+    for (const p of s.projeteis) {
+      if (p.z !== undefined) continue;
+      if (p.de === 'heroi') p.z = h.z ?? 0;
+      else {
+        const quem = s.inimigos.filter((i) => i.estado !== 'morto').sort((q, r) => Math.abs(q.x - p.x) - Math.abs(r.x - p.x))[0];
+        p.z = quem?.z ?? 0;
+      }
+    }
   s.projeteis = s.projeteis.filter((p) => {
     // a PÁGINA VOADORA vira no ar atrás do inimigo
     if (p.persegue) {
@@ -2287,7 +2345,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       }
       const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
       const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
-      if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo) {
+      if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo && !(s.profundo && p.z !== undefined && Math.abs(p.z - (h.z ?? 0)) > 0.9)) {
         const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda' || !!p.fogo, undefined);
         if (r === 'acertou' && p.prende) {
           h.lentoAte = s.t + 1.6;
@@ -2339,6 +2397,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       if (i.estado === 'morto' || p.acertou.includes(i.id)) continue;
       const perto = p.tipo === 'barril' ? Math.abs(i.x - p.x) < 0.9 && p.y < 2 : Math.abs(i.x - p.x) < 0.6;
       if (!perto) continue;
+      if (s.profundo && p.z !== undefined && Math.abs(p.z - (i.z ?? 0)) > alcanceZ(i) + 0.1) continue;
       p.acertou.push(i.id);
       if (p.tipo === 'rede') {
         const preso = 1.8;
@@ -2420,7 +2479,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const molde = m === 1 ? base : base.map((i) => ({ ...i, vida: Math.round(i.vidaMax * m), vidaMax: Math.round(i.vidaMax * m), ...(i.gen ? { gen: { ...i.gen, fases: i.gen.fases.map((f) => f.map((a) => ({ ...a, dano: Math.round(a.dano * m) }))) } } : {}) }));
       const L = s.largura ?? ARENA.largura;
       const daDireita = h.x < L / 2;
-      const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - k * 1.6 : 1.2 + k * 1.6, dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));
+      const P = s.profundo;
+      const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - (P ? (k % 3) * 1.4 : k * 1.6) : 1.2 + (P ? (k % 3) * 1.4 : k * 1.6), ...(P ? { z: (k * 1.7 + 0.4) % P } : {}), dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
       evento(s, 'onda', h.x, 3, s.onda + 1);
     }

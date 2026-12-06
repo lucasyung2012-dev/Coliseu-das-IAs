@@ -77,6 +77,8 @@ const MARGEM = 1.6;
 /** O tamanho de cada inimigo (em unidades da arena). */
 const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6, fornalha: 3.4, arquivista: 2.6 };
 const CHAO = 17; // % da altura onde fica o chão
+/** Na arena inclinada: quanto da tela (%) cada passo de fundura sobe. */
+const KZ = 8;
 
 const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esquiva' | 'especial'> = {
   a: 'esq',
@@ -92,6 +94,7 @@ const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esq
   u: 'especial',
 };
 type Botao = (typeof TECLAS)[string];
+const FUNDURA_TECLA: Record<string, 'cima' | 'baixo'> = { w: 'cima', arrowup: 'cima', s: 'baixo', arrowdown: 'baixo' };
 const TROCAS: Record<string, Quem> = { '1': 'cassius', '2': 'octavius', '3': 'helios' };
 const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
 const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'espadas', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
@@ -310,6 +313,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     return () => ro.disconnect();
   }, []);
   const direcional = useRef<HTMLDivElement>(null);
+  // a arena inclinada (as Ondas): W/S e as setas viram fundo/frente (o espaço continua pulando)
+  const profundoRef = useRef(false);
+  profundoRef.current = !!estadoVivo.profundo;
+  const [polegarY, setPolegarY] = useState(0);
   const [polegar, setPolegar] = useState(0);
   // Os desenhos de cada inimigo (os mesmos da história).
   const sprites = useMemo(
@@ -506,6 +513,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         entrada.current.troca = TROCAS[tecla];
         return;
       }
+      if (profundoRef.current && FUNDURA_TECLA[tecla]) {
+        ev.preventDefault();
+        desbloquear();
+        entrada.current[FUNDURA_TECLA[tecla]] = true;
+        return;
+      }
       const k = TECLAS[tecla];
       if (!k) {
         // na história, o Esc é da pausa da história (uma pausa só)
@@ -517,6 +530,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       entrada.current[k] = true;
     };
     const cima = (ev: KeyboardEvent) => {
+      const f = FUNDURA_TECLA[ev.key.toLowerCase()];
+      if (f) entrada.current[f] = false;
+      if (profundoRef.current && f) return;
       const k = TECLAS[ev.key.toLowerCase()];
       if (k) entrada.current[k] = false;
     };
@@ -581,7 +597,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const tremor = rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0;
   const treme = tremor ? `translate(${Math.sin(t * 90) * tremor}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
   const emX = (x: number) => `${((x - cam) / vista) * 100}%`;
-  const emY = (y: number) => `${CHAO + (y / VISTA_ALT) * 100}%`;
+  // A ARENA INCLINADA (as Ondas): quem está mais no fundo aparece mais alto na tela, um pouco menor e atrás
+  const P = estado.profundo ?? 0;
+  const CHAO_ = P ? 5 : CHAO;
+  const zOff = (z?: number) => (P ? (z ?? 0) * KZ : 0);
+  const esc = (z?: number) => (P ? 1 - (z ?? 0) * 0.07 : 1);
+  const zi = (z?: number) => (P ? Math.round((P - (z ?? 0)) * 10) : 0);
+  const emYz = (y: number, z?: number) => `${CHAO_ + zOff(z) + (y / VISTA_ALT) * 100}%`;
+  // o resto (efeitos, avisos) fica na linha do gladiador
+  const emY = (y: number) => emYz(y, h.z);
 
   const expressao: Expressao =
     estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe && h.golpe.momento !== 'seq1' && h.golpe.momento !== 'seq2' ? 'bravo' : h.vida < h.vidaMax * 0.25 ? 'medo' : h.defendendo ? 'determinado' : 'normal';
@@ -642,7 +666,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   );
 
   // O direcional: arrastar o dedo para os lados.
-  const moverDirecional = (clientX: number) => {
+  const moverDirecional = (clientX: number, clientY?: number) => {
     const el = direcional.current;
     if (!el) return;
     const r = el.getBoundingClientRect();
@@ -650,11 +674,21 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     setPolegar(v);
     entrada.current.esq = v < -0.25;
     entrada.current.dir = v > 0.25;
+    // na arena inclinada, o direcional também vai para cima e para baixo
+    if (profundoRef.current && clientY !== undefined) {
+      const w = Math.max(-1, Math.min(1, (clientY - (r.top + r.height / 2)) / (r.height / 2)));
+      setPolegarY(w);
+      entrada.current.cima = w < -0.3;
+      entrada.current.baixo = w > 0.3;
+    }
   };
   const soltarDirecional = () => {
     setPolegar(0);
+    setPolegarY(0);
     entrada.current.esq = false;
     entrada.current.dir = false;
+    entrada.current.cima = false;
+    entrada.current.baixo = false;
   };
 
   const barra = (valor: number, max: number, cor: string) => (
@@ -716,7 +750,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const recuo = t - i.apanhouEm < 0.3 && i.estado !== 'morto' && i.tipo !== 'boneco' ? Math.pow(1 - (t - i.apanhouEm) / 0.3, 2) : 0;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emX(i.x + avanca * i.dir + ch.dx), bottom: emY(i.y + anda + cx(i.x) + ch.dy - ch.afunda), width: larg(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2), translate: '-50% 0', zIndex: 10 }}>
+      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emX(i.x + avanca * i.dir + ch.dx), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, i.z), width: larg((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z) }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
@@ -811,7 +845,24 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             palco={estado.tema === 'coliseu' ? <Arquibancada cam={cam} vista={vista} t={t} animo={chefe?.plateia ?? 45} festa={festa} escura={estado.escuro} nome={gd.nome} /> : undefined}
           />
           {/* as paredes das pontas (o limite da arena) e os degraus do chão */}
-          <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={CHAO} />
+          <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={P ? CHAO_ + P * KZ : CHAO} />
+          {/* A ARENA INCLINADA: o chão de areia com fundura (as linhas mostram cada passo para o fundo) */}
+          {P > 0 && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-0 z-[5]" style={{ height: `${CHAO_ + P * KZ + 2}%`, background: 'linear-gradient(#a8804c, #c8a068 30%, #b8905a 70%, #8a6a40)' }}>
+              {Array.from({ length: P + 1 }, (_, k) => (
+                <span key={k} className="absolute inset-x-0 block h-[0.4vmin] bg-[#6a4a2a]/30" style={{ bottom: `${((CHAO_ - 1 + k * KZ) / (CHAO_ + P * KZ + 2)) * 100}%` }} />
+              ))}
+              <span className="absolute inset-x-0 top-0 block h-[1vmin] bg-[#4a3020]/60" />
+              {/* as linhas para o fundo, que vão fechando um pouco (a inclinação) e andam com a câmera */}
+              <svg className="absolute inset-0 h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
+                {Array.from({ length: Math.ceil(L / 2) + 1 }, (_, k) => {
+                  const xb = ((k * 2 - cam) / vista) * 100;
+                  const xt = 50 + (xb - 50) * 0.8;
+                  return <line key={k} x1={xb} y1={100} x2={xt} y2={0} stroke="#6a4a2a" strokeOpacity="0.3" strokeWidth="2" vectorEffect="non-scaling-stroke" />;
+                })}
+              </svg>
+            </div>
+          )}
           {estado.degraus?.length ? <DegrausArena degraus={estado.degraus} emX={emX} larg={larg} altura={(u) => `${(u / VISTA_ALT) * 100}%`} /> : null}
           {/* os PORTÕES DAS JAULAS (a grade da luta do Leão), dentro da parede */}
           {estado.aderecos
@@ -1039,7 +1090,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </div>
             ))}
           {/* o gladiador */}
-          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + cx(h.x) + p.dy), width: larg(1.8), translate: '-50% 0', zIndex: 20 }}>
+          <div className="absolute" style={{ left: emX(h.x + p.dx * h.dir), bottom: emY(h.y + cx(h.x) + p.dy), width: larg(1.8 * esc(h.z)), translate: '-50% 0', zIndex: P ? 11 + zi(h.z) : 20 }}>
             <span className="absolute -bottom-[2%] left-1/2 h-[6%] -translate-x-1/2 rounded-[50%] bg-black/45" style={{ width: `${Math.max(30, 70 - h.y * 12)}%` }} />
             <div
               style={{
@@ -1149,7 +1200,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               ))}
           {/* tiros e coisas que voam */}
           {estado.projeteis.map((q) => {
-            const estilo: CSSProperties = { left: emX(q.x), bottom: emY(q.y), translate: '-50% 50%', zIndex: 30 };
+            const estilo: CSSProperties = { left: emX(q.x), bottom: emYz(q.y, q.z ?? h.z), translate: '-50% 50%', zIndex: P ? 12 + zi(q.z) : 30 };
             if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
             if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
             if (q.tipo === 'tiro')
@@ -1637,15 +1688,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 ev.preventDefault();
                 ev.currentTarget.setPointerCapture?.(ev.pointerId);
                 desbloquear();
-                moverDirecional(ev.clientX);
+                moverDirecional(ev.clientX, ev.clientY);
               }}
               onPointerMove={(ev) => {
-                if (ev.buttons) moverDirecional(ev.clientX);
+                if (ev.buttons) moverDirecional(ev.clientX, ev.clientY);
               }}
               onPointerUp={soltarDirecional}
               onPointerCancel={soltarDirecional}
             >
-              <span className="absolute left-1/2 top-1/2 h-[45%] w-[45%] rounded-full bg-white/35" style={{ translate: `calc(-50% + ${polegar * 60}%) -50%` }} />
+              <span className="absolute left-1/2 top-1/2 h-[45%] w-[45%] rounded-full bg-white/35" style={{ translate: `calc(-50% + ${polegar * 60}%) calc(-50% + ${polegarY * 60}%)` }} />
               <span className="absolute left-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">◀</span>
               <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
             </div>
