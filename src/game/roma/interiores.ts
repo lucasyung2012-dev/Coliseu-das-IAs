@@ -25,7 +25,8 @@ import { baseDe, type CoisaRoma, type Descanso, type Predio, type Roma, type Tip
  * parede de cima e da parede da esquerda). A coluna da porta fica sempre livre.
  */
 
-export const TRANCADOS = new Set(['livreiro', 'insula-escura', 'insula-rachada', 'escola']);
+// (06/12/2026: a livraria do Hermes, as duas ínsulas e a escola também abriram: dá para entrar em todos)
+export const TRANCADOS = new Set<string>([]);
 
 /** As portas com a lanterna de bronze do lado (acesa de noite). As outras têm só a soleira. */
 export const COM_LANTERNA = new Set(['concordia', 'senado', 'basilica', 'vinhos', 'taverna', 'cofre', 'lamparinas', 'padaria', 'termopolio', 'banhos', 'casa-livia', 'oficina-fio', 'coliseu', 'hospedaria', 'refeitorio']);
@@ -41,6 +42,10 @@ export const PISOS: Record<string, Piso> = {
   concordia: { tipo: 'marmore', cor: '#ece4d4', cor2: '#d8cfbc' },
   basilica: { tipo: 'xadrez', cor: '#e4dccb', cor2: '#8a7a6a' },
   vinhos: { tipo: 'tabuas', cor: '#7a5030', cor2: '#5a3418' },
+  livreiro: { tipo: 'tabuas', cor: '#5a4a3e', cor2: '#2e241c' },
+  'insula-escura': { tipo: 'terra', cor: '#4a4038', cor2: '#2a241e' },
+  'insula-rachada': { tipo: 'pedra', cor: '#8a7462', cor2: '#5a4434' },
+  escola: { tipo: 'ladrilho', cor: '#c8b48e', cor2: '#8e6e4a' },
   taverna: { tipo: 'tabuas', cor: '#6a4428', cor2: '#3e2614' },
   'casa-livia': { tipo: 'tabuas', cor: '#a07a50', cor2: '#7a5a34' },
   'oficina-fio': { tipo: 'pedra', cor: '#7a7468', cor2: '#5a554c' },
@@ -120,6 +125,11 @@ const DENTRO: Record<string, Lugar[]> = {
   carpintaria: [[0, 0, 'tabuas-empilhadas'], [4, 0, 'bancada-serra'], [4, 1, 'bancada-serra'], [0, 3, 'banco-porta-velha'], [4, 3, 'serragem']],
   estabulo: [[0, 0, 'baia-mula'], [1, 0, 'baia-mula'], [4, 0, 'feno'], [4, 1, 'feno'], [0, 3, 'cocho'], [4, 3, 'sela']],
   // o Coliseu e o Ludus (Lote 4)
+  // os quatro que eram trancados (06/12/2026)
+  livreiro: [[0, 0, 'estante-hermes'], [1, 0, 'estante-hermes'], [4, 0, 'caixote-livros'], [4, 2, 'balcao-hermes'], [0, 3, 'livros-chao']],
+  'insula-escura': [[0, 0, 'cama-abandonada'], [1, 0, 'berco-vazio'], [5, 0, 'cortina-rasgada'], [6, 0, 'mesa-pratos']],
+  'insula-rachada': [[0, 0, 'escora-viga'], [5, 0, 'beliche-rachado'], [0, 3, 'reboco-caido'], [5, 3, 'balde-rachada']],
+  escola: [[0, 0, 'lousa-lino'], [5, 0, 'mesa-mestre'], [4, 2, 'bancos-escola'], [5, 2, 'bancos-escola'], [0, 3, 'abaco-escola']],
   lembrancas: [[0, 0, 'prateleira-miniaturas'], [1, 0, 'prateleira-miniaturas'], [4, 0, 'mesa-pintura'], [4, 2, 'cesto-estrelas']],
   apostas: [[0, 0, 'lousa-apostas'], [3, 0, 'mesa-apostas'], [3, 2, 'cofrinho']],
   'casa-arauto': [[0, 0, 'pulpito'], [3, 0, 'cortina-ensaio'], [3, 2, 'cama-arauto']],
@@ -145,6 +155,10 @@ const DENTRO: Record<string, Lugar[]> = {
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
 const OLHAR: Record<string, [number, number, string]> = {
+  livreiro: [4, 2, 'Na mesa do Hermes, um livro aberto que a Lei esqueceu de levar. Na margem, a letra dele: "quando queimarem o último, eu ainda sei de cor".'],
+  'insula-escura': [6, 0, 'Quatro pratos ainda na mesa, como se a família tivesse saído no meio do jantar. Na parede, riscado com carvão: "fomos para onde a Lei não olha".'],
+  'insula-rachada': [0, 0, 'A rachadura corre a parede inteira, do chão até o teto. Alguém escreveu do lado dela, bem pequeno, a data de cada vez que ela cresceu.'],
+  escola: [0, 0, 'A lousa ainda escrita: "Por que o céu é azul?". Embaixo, com letra de criança, um monte de respostas. A última diz: "porque alguém perguntou".'],
   lamparinas: [3, 3, 'Pavios de todos os tamanhos e um bilhete: "a lamparina grande é para quem precisa ler escondido".'],
   perfumista: [4, 0, 'O alambique borbulha devagar. Cheira a rosa, a jasmim e, bem no fundo, a coragem.'],
   bronze: [0, 0, 'O molde de um Censor de bronze. Alguém riscou por dentro, onde ninguém vê: "ele também tem medo".'],

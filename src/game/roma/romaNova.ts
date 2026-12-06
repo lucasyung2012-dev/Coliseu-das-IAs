@@ -401,6 +401,11 @@ export interface Enfeite {
 
 /** Os móveis de dentro dos prédios (cada prédio com os seus: quase nenhum se repete de um para outro). */
 export type TipoMovel =
+  // 06/12: os quatro que eram trancados (a livraria do Hermes, as duas ínsulas e a escola)
+  | 'estante-hermes' | 'balcao-hermes' | 'caixote-livros' | 'livros-chao'
+  | 'cama-abandonada' | 'mesa-pratos' | 'berco-vazio' | 'cortina-rasgada'
+  | 'escora-viga' | 'beliche-rachado' | 'balde-rachada' | 'reboco-caido'
+  | 'lousa-lino' | 'bancos-escola' | 'mesa-mestre' | 'abaco-escola'
   | 'barril' | 'mesa' | 'balcao' | 'banco' | 'mesa-cambio' | 'coluna-interna' | 'altar' | 'estatua-maos' | 'estante' | 'cama' | 'escrivaninha' | 'mesa-oficina' | 'canos'
   // 05/12: os de dentro de todos os prédios abertos
   | 'estante-lamparinas' | 'mesa-pavio' | 'jarra-oleo'

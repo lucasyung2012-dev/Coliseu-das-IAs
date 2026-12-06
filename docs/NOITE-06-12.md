@@ -22,7 +22,7 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 13. [x] O caderno do explorador.
 14. [x] Andar de barco pelo rio (Óstia, Ilha, Fórum Boário, Campo).
 15. [x] Subir até o alto do farol.
-16. [ ] Abrir os 4 prédios só de fora (livreiro, duas ínsulas, escola).
+16. [x] Abrir os 4 prédios só de fora (livreiro, duas ínsulas, escola).
 17. [ ] Caça aos bugs bairro por bairro.
 
 ## Feito
@@ -42,3 +42,4 @@ Falas novas são rascunho. Nada de emoji. Nunca mexer em save.
 - 13. O caderno do explorador (botão CADERNO à esquerda, embaixo do herói): a trilha das estrelas em 9 quadros (cada marca achada mostra o desenho de pixel do lugar seguinte e o texto da pista; as outras ficam com ?), se o Refúgio já abriu, os 6 foragidos (achado ou não, missão feita ou pedida), as 16 curiosidades achadas e quantos treinos cada gladiador fez no Ludus. O jogo pausa com o caderno aberto. Chave própria coliseu.roma-nova.caderno (segredos do save também aparecem).
 - 14. Barco pelo rio (barco.ts): 4 paradas com um barco amarrado (Campo de Marte, Ilha do Tibre, Fórum Boário e a ponta do píer de Óstia). Perto do barco o botão vira NAVEGAR; escolhe IR PARA ... (ou FICAR AQUI), a tela fica da cor do rio com o barco balançando ("DESCENDO/SUBINDO O TIBRE..."), a hora passa (mais longe, mais tempo; nunca até a madrugada) e desce na outra parada com uma fala do Glauco (rascunho). No Campo a beira do rio era só a fileira de árvores: abri um cais de pedra até a água. PARA DECIDIR: o retrato do Glauco usa o desenho de feirante (sai uma mulher); se quiser, um desenho de barqueiro.
 - 15. O alto do farol: dentro do farol de Óstia (no 3D) aparece SUBIR A ESCADA ATÉ O ALTO DO FAROL. Lá em cima abre a vista igual ao mirante do Observatório, mas do alto da torre: Óstia embaixo, o rio subindo até Roma, os morros, a praia e o mar (arrasta para girar quase a volta inteira). De noite, o céu com estrelas e a luz do farol no chão. DESCER A ESCADA volta para dentro.
+- 16. Os 4 prédios que eram só de fora agora abrem (TRANCADOS ficou vazio), cada um com chão próprio, 16 móveis novos desenhados em pixel (nenhum repete) e uma coisa para examinar (rascunho): a Livraria do Hermes (estantes quase vazias, caixote de livros, o balcão com o livro aberto, livros no chão; "quando queimarem o último, eu ainda sei de cor"), a Ínsula Escura (cama abandonada, berço vazio, cortina rasgada, a mesa com quatro pratos: "fomos para onde a Lei não olha"), a Ínsula Rachada (viga escorando, beliche rachado, reboco caído, balde da goteira; a rachadura com as datas) e a Escola do Mestre Lino (a lousa com "Por que o céu é azul?", bancos, a mesa do mestre com o globo, o ábaco). Os nomes continuam "(fechada)" nas placas: PARA DECIDIR se tira.
