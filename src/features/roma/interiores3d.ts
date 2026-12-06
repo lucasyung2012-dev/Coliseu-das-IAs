@@ -169,8 +169,62 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
   }
   const matFundo = new THREE.MeshBasicMaterial({ map: textura(fundo), side: THREE.DoubleSide });
   const parede = new THREE.Mesh(new THREE.PlaneGeometry(p.w - 2, H), matFundo);
-  parede.position.set((x0 + x1) / 2, chao + H / 2, z0 + 1.0);
+  parede.position.set((x0 + x1) / 2, chao + H / 2, z0 + 1.02);
   g.add(parede);
+  // as paredes dos lados, por dentro: o mesmo reboco, com um pedaço do desenho de dentro (prateleira,
+  // nicho, ferramenta) em cada uma, e uma janelinha com a luz de fora
+  const fundoDoLado = (lado: number) => {
+    const larg = Math.max(1, z1 - z0 - 2);
+    const t = tela(larg * PX, fundo.height);
+    const ct = t.getContext('2d');
+    if (ct) {
+      ct.fillStyle = escurecer(p.parede, 0.74);
+      ct.fillRect(0, 0, t.width, t.height);
+      ct.fillStyle = escurecer(p.parede, 0.56);
+      ct.fillRect(0, 0, t.width, 4);
+      ct.fillRect(0, t.height - 2, t.width, 2);
+      // um pedaço do desenho da parede do fundo (cada lado pega um pedaço diferente)
+      const pedaco = Math.min(fundo.width, Math.max(PX, Math.floor(t.width * 0.55)));
+      const de = lado < 0 ? 0 : Math.max(0, fundo.width - pedaco);
+      ct.drawImage(fundo, de, 0, pedaco, fundo.height - 2, Math.floor((t.width - pedaco) / 2), 0, pedaco, fundo.height - 2);
+      // a janelinha alta
+      if (t.width >= 3 * PX) {
+        const jx = lado < 0 ? 6 : t.width - 18;
+        ct.fillStyle = escurecer(p.parede, 0.45);
+        ct.fillRect(jx - 1, 7, 14, 12);
+        ct.fillStyle = '#f2e2b0';
+        ct.fillRect(jx, 8, 12, 10);
+        ct.fillStyle = escurecer(p.parede, 0.45);
+        ct.fillRect(jx + 5, 8, 2, 10);
+      }
+    }
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, H), new THREE.MeshBasicMaterial({ map: textura(t), side: THREE.DoubleSide }));
+    m.rotation.y = lado < 0 ? Math.PI / 2 : -Math.PI / 2;
+    m.position.set(lado < 0 ? x0 + 1.01 : x1 - 1.01, chao + H / 2, z0 + 1 + larg / 2);
+    return m;
+  };
+  g.add(fundoDoLado(-1), fundoDoLado(1));
+  // a lamparina pendurada no meio (corrente e a chama), virada para a câmera
+  {
+    const t = tela(8, 24);
+    const ct = t.getContext('2d');
+    if (ct) {
+      ct.fillStyle = '#3a3026';
+      ct.fillRect(3, 0, 2, 14);
+      ct.fillStyle = '#a8743a';
+      ct.fillRect(1, 14, 6, 4);
+      ct.fillStyle = '#7a5428';
+      ct.fillRect(2, 18, 4, 2);
+      ct.fillStyle = '#f8c050';
+      ct.fillRect(3, 11, 2, 3);
+      ct.fillStyle = '#fff0b0';
+      ct.fillRect(3, 12, 1, 1);
+    }
+    const lamp = emPe(t, 0.4, 1.2);
+    lamp.position.set((x0 + x1) / 2, chao + H - 1.25, z0 + 1 + (z1 - z0 - 2) * 0.35);
+    g.add(lamp);
+    lista.push(lamp);
+  }
   // as paredes (grossas, de um quadradinho), com o topo escuro como numa maquete cortada
   const tex = textura(telaDaParede(p.x * 7 + p.y, p.parede.length % 2 === 0));
   const matLado = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(escurecer(p.parede, 0.9)) });
