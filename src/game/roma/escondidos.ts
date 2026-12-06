@@ -165,7 +165,7 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
     const lugar = esconderijo(r, [p.porta ?? Math.floor(p.x + p.w / 2), baseDe(p) + 2], ocupados, chega, 8);
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);
-    coisas.push({ id: `curiosidade-${k.id}`, andar: 'rua', x: lugar[0], y: lugar[1], escondida: true, hora: k.hora, porDia: k.porDia, falas: k.falas.map((texto) => ({ quem: 'narrador' as const, texto })) });
+    coisas.push({ id: `curiosidade-${k.id}`, andar: 'rua', x: lugar[0], y: lugar[1], escondida: true, hora: k.hora, porDia: k.porDia, falas: (k.falas.length ? k.falas : (k.porDia ?? []).slice(0, 1)).map((texto) => ({ quem: 'narrador' as const, texto })) });
   }
   // o fim da trilha: o Refúgio, no fundo do Salão das Três Estrelas (lá embaixo, no esgoto)
   coisas.push({
