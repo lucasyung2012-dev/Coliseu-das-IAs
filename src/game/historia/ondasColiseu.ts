@@ -10,10 +10,40 @@ import { atributosDoSave, diaDeVerdade, type SaveHistoria } from './saves';
  * O gongo de bronze no meio da arena chama as ondas: cada onda vencida, entra a próxima, maior e mais forte,
  * e o gladiador recupera um pouco de vida (20%). Acaba quando ele cai; o RECORDE é quantas ondas venceu.
  * - de 5 em 5 ondas vem um CAMPEÃO (um inimigo mais duro) com a turma dele;
- * - os inimigos começam fracos e vão ficando mais fortes (mais vida a cada onda) e chegam os mais difíceis da história;
+ * - ONDAS INFINITAS: os inimigos começam fracos e ficam mais fortes a cada onda, sem limite (mais vida e mais dano) e chegam os mais difíceis da história;
  * - SEM FARM: as peças pegas no chão só valem na primeira vez do dia de verdade; bater o recorde
  *   dá peças sempre (3 por onda acima do recorde antigo).
  */
+
+/**
+ * A LISTA DAS ONDAS (06/12/2026, o Lucas: "faz uma lista de todos os bichos, todos os inimigos, do mais fraco até
+ * o mais forte. E aí essa vai ser a lista das ondas"). Todos os inimigos da história, menos os bonecos de treino:
+ * primeiro os comuns, do mais fraco ao mais forte, depois os chefões, até o mais difícil (o Núcleo).
+ * A força de cada um é a conta: vida × (1 + golpe mais forte / 30) × (1 + 0,2 por fase a mais).
+ * A lista com os números está em docs/ONDAS-LISTA.md.
+ */
+export const LISTA_DAS_ONDAS: string[] = [
+  // os comuns (78)
+  'incinerador', 'apagador', 'marinheiro-ferro', 'incinerador-veloz', 'morcego-mecanico', 'incinerador-lanca-chamas',
+  'marinheiro-arpao', 'pretoriano-noturno', 'vigia-noturno', 'guarda-chicote', 'apagador-grande',
+  'pretoriano-batedor', 'incinerador-duplo', 'morcego-gigante', 'marinheiro-canhao', 'rato-engrenagem',
+  'morcego-enxame', 'pretoriano-besteiro', 'cozinheiro-bordo', 'cacador-aprendiz', 'marujo-ferro',
+  'pretoriano-lanceiro', 'valentao-celas', 'gato-telhado', 'feirante-automato', 'carcereiro-noturno',
+  'guarda-aqueduto', 'limpador-esgoto', 'vigia-telhado', 'apagador-espiao', 'morcego-aqueduto', 'patrulha-catacumba',
+  'guarda-feira', 'capitao-incinerador', 'contramestre-ferro', 'pretoriano-escudeiro', 'jacare-esgoto',
+  'guarda-comporta', 'sentinela-cais', 'apagador-aqueduto', 'pretoriano-incendiario', 'guarda-cofre', 'estatua-viva',
+  'sacerdote-bronze', 'sacerdote-incenso', 'gato-ferro', 'pretoriano-noturno-elite', 'pretoriano-veterano',
+  'rato-rei', 'pretoriano-eclipse', 'mergulhador', 'retiario-mecanico', 'capataz', 'pretoriano-lanceiro-elite',
+  'estatua-arqueira', 'apagador-colosso', 'tritao-mecanico', 'gladiador-sombra', 'caes-de-ferro',
+  'mergulhador-elite', 'morcego-eclipse', 'patrulha-sargento', 'feirante-chefe', 'jacare-rei', 'touro-bronze',
+  'imediato-ferro', 'vigia-chefe', 'sombra-octavius', 'gladiador-de-sucata', 'dimaquero', 'sombra-cassius',
+  'sacerdote-supremo', 'centuriao-de-aco', 'mirmilao-bronze', 'sombra-helios', 'campeao-naval', 'campeao-sombrio',
+  'guardiao-nucleo',
+  // os chefões (16)
+  'eclipse', 'cacador-sombras', 'almirante-ferrugem', 'pretor-de-aco', 'feitor-tambor', 'arquivista', 'fornalha',
+  'cobrador', 'guardiao-aqueduto', 'sibila-corrompida', 'almirante-aco', 'gigante-sombras', 'leviata',
+  'leao-mecanico', 'censor-tita', 'nucleo',
+];
 
 /** Os inimigos de cada faixa (do mais fácil ao mais difícil). Só os comuns da história, nada de chefão. */
 export const FAIXAS: string[][] = [
@@ -58,12 +88,12 @@ export function idsDaOnda(n: number, semente = 1): string[] {
 
 /**
  * A vida deles: as lutas da história são um contra um e longas; nas Ondas eles vêm em turma, então começam
- * com menos da metade da vida e vão ganhando (a vida inteira lá pela onda 12; no máximo 1,5 vez).
+ * com menos da metade da vida e vão ganhando a cada onda, SEM LIMITE (a vida inteira lá pela onda 12).
  */
-export const forcaDaOnda = (n: number) => Math.min(1.5, 0.45 + 0.05 * n);
+export const forcaDaOnda = (n: number) => 0.45 + 0.05 * n;
 
-/** E batem mais forte a cada onda (até o dobro), para a luta acabar um dia. */
-export const danoDaOnda = (n: number) => Math.min(2, 1 + 0.06 * n);
+/** E batem mais forte a cada onda, sem limite (o dobro na onda 17). */
+export const danoDaOnda = (n: number) => 1 + 0.06 * n;
 
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
 export function inimigosDaOnda(n: number, semente = 1): Inimigo[] {
@@ -77,7 +107,7 @@ export function inimigosDaOnda(n: number, semente = 1): Inimigo[] {
   });
 }
 
-/** Quantas ondas ficam prontas na fila (ninguém chega tão longe; depois disso, repete a última). */
+/** Quantas ondas ficam prontas na fila. Depois disso não acaba: o motor repete as últimas 10, cada vez mais fortes. */
 export const ONDAS_NA_FILA = 60;
 
 /** A luta das Ondas: os três (troca quando quiser), com a árvore da forja; a primeira onda já na arena. */

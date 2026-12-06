@@ -1,7 +1,7 @@
 import { passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { INIMIGOS } from '@/game/historia/inimigos';
-import { CAMPEOES, FAIXAS, guardarOndas, idsDaOnda, montarOndas, premioDasOndas } from '@/game/historia/ondasColiseu';
+import { CAMPEOES, FAIXAS, guardarOndas, idsDaOnda, LISTA_DAS_ONDAS, montarOndas, premioDasOndas } from '@/game/historia/ondasColiseu';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { salaDaArena } from '@/game/roma/coliseu';
 
@@ -81,5 +81,38 @@ describe('As Ondas do Coliseu', () => {
   it('o gongo fica na areia da arena', () => {
     const sala = salaDaArena();
     expect(sala.moveis.some((m) => m.tipo === 'gongo-ondas')).toBe(true);
+  });
+});
+
+describe('Ondas infinitas', () => {
+  it('passou do fim da fila, continua vindo onda e cada vez mais forte', () => {
+    let s = montarOndas(save(), 'cassius', 2);
+    const fila = s.semFim!;
+    const vidaDa = (e: EstadoAcao) => e.inimigos.filter((i) => i.estado !== 'morto').reduce((n, i) => n + i.vidaMax, 0);
+    s = { ...s, onda: fila.length - 1 };
+    const vidas: number[] = [];
+    for (let k = 0; k < 12; k++) {
+      s = { ...s, heroi: { ...s.heroi, vida: s.heroi.vidaMax } };
+      s = rodar(derrubar(s), 0.1);
+      // espera a próxima onda entrar (a luta às vezes dá uma paradinha, então o tempo dela anda mais devagar)
+      for (let q = 0; q < 300 && s.inimigos.every((i) => i.estado === 'morto'); q++) s = rodar(s, 0.05);
+      expect(s.inimigos.some((i) => i.estado !== 'morto')).toBe(true);
+      vidas.push(vidaDa(s));
+    }
+    expect(s.onda).toBe(fila.length - 1 + 12);
+    // a mesma onda da fila, 10 ondas depois, vem mais forte
+    expect(vidas[10]!).toBeGreaterThan(vidas[0]!);
+  });
+});
+
+describe('A lista das ondas', () => {
+  it('tem todos os inimigos da história, sem repetir e sem bonecos de treino, e acaba nos chefões', () => {
+    expect(new Set(LISTA_DAS_ONDAS).size).toBe(LISTA_DAS_ONDAS.length);
+    for (const id of LISTA_DAS_ONDAS) expect(INIMIGOS[id], id).toBeDefined();
+    expect(LISTA_DAS_ONDAS[0]).toBe('incinerador');
+    expect(LISTA_DAS_ONDAS.at(-1)).toBe('nucleo');
+    const primeiroChefao = LISTA_DAS_ONDAS.findIndex((id) => INIMIGOS[id]!.chefao);
+    expect(LISTA_DAS_ONDAS.slice(primeiroChefao).every((id) => INIMIGOS[id]!.chefao)).toBe(true);
+    expect(LISTA_DAS_ONDAS.some((id) => id.startsWith('boneco'))).toBe(false);
   });
 });

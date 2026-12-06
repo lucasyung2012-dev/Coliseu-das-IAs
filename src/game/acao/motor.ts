@@ -2378,7 +2378,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     } else if (s.t >= s.proximaOndaEm) {
       s.proximaOndaEm = null;
       const fila = s.semFim;
-      const molde = fila[Math.min(s.onda, fila.length - 1)]!;
+      // ONDAS INFINITAS: passou do fim da fila, volta as últimas 10, cada vez mais fortes (mais vida e mais dano)
+      const alem = s.onda - (fila.length - 1);
+      const base = alem <= 0 ? fila[s.onda]! : fila[fila.length - 10 + ((alem - 1) % 10)] ?? fila[fila.length - 1]!;
+      const m = alem <= 0 ? 1 : 1 + 0.06 * alem;
+      const molde = m === 1 ? base : base.map((i) => ({ ...i, vida: Math.round(i.vidaMax * m), vidaMax: Math.round(i.vidaMax * m), ...(i.gen ? { gen: { ...i.gen, fases: i.gen.fases.map((f) => f.map((a) => ({ ...a, dano: Math.round(a.dano * m) }))) } } : {}) }));
       const L = s.largura ?? ARENA.largura;
       const daDireita = h.x < L / 2;
       const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - k * 1.6 : 1.2 + k * 1.6, dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));

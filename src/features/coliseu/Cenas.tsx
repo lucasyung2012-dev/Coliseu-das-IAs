@@ -35,25 +35,20 @@ export function TextoComEmocao({ texto, n, jeito }: { texto: string; n: number; 
         <span className="invisible">{texto.slice(n)}</span>
       </>
     );
-  // No grito cada letra treme, mas a palavra fica inteira na mesma linha (nunca "estante s").
+  // No grito cada PALAVRA treme (06/12/2026, o Lucas: as letras tremendo uma por uma separavam as letras,
+  // "bat eu"). A palavra é um pedaço só: o que já foi digitado e o que falta (invisível), sem cortar letra.
   let k = 0;
   return (
     <>
       {texto.split(/(\s+)/).map((parte, p) => {
-        if (/^\s+$/.test(parte)) {
-          k += parte.length;
-          return parte;
-        }
+        const ini = k;
+        k += parte.length;
+        if (/^\s+$/.test(parte)) return parte;
+        const vistas = Math.max(0, Math.min(parte.length, n - ini));
         return (
-          <span key={p} className="inline-block whitespace-nowrap">
-            {parte.split('').map((c) => {
-              const i = k++;
-              return (
-                <span key={i} className={`letra-treme inline-block ${i >= n ? 'invisible' : ''}`} style={{ animationDelay: `${(i * 53) % 300}ms` }}>
-                  {c}
-                </span>
-              );
-            })}
+          <span key={p} className="letra-treme inline-block whitespace-nowrap" style={{ animationDelay: `${(p * 53) % 300}ms` }}>
+            {parte.slice(0, vistas)}
+            {vistas < parte.length && <span className="invisible">{parte.slice(vistas)}</span>}
           </span>
         );
       })}
