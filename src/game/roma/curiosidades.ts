@@ -19,6 +19,8 @@ export interface Curiosidade {
   falas: string[];
   /** Um texto para cada dia da semana (no lugar das falas). */
   porDia?: string[];
+  /** Lá no alto: só alcança pulando. */
+  alto?: boolean;
 }
 
 export const CURIOSIDADES: Curiosidade[] = [
@@ -47,6 +49,11 @@ export const CURIOSIDADES: Curiosidade[] = [
   { id: 'antiga-guerra', perto: 'senado', falas: ['Uma estátua quebrada de duas cabeças, uma de costas para a outra. A placa está quase apagada: "...DA GUERRA DAS IDEIAS. NINGUÉM VENCEU."', 'As duas bocas estão abertas, como se falassem ao mesmo tempo. Ninguém nunca escutou nenhuma das duas.'] },
   { id: 'antiga-zero', perto: 'oficina-engrenagens', falas: ['Encostada na parede, uma placa de bronze verde de tão velha. Dá para ler: "GUARDIÃO 0".', 'Embaixo, gravado com ponta de faca: "Ele perguntava antes de mandar. Por isso trocaram."'] },
   { id: 'antiga-nucleo', perto: 'castelo-agua', falas: ['Numa pedra do Castelo da Água, riscos de engenheiro: uma esfera, canos saindo dela para todos os lados da cidade.', 'Do lado, uma conta que ninguém terminou e uma palavra: NÚCLEO. A água de Roma passa por baixo dela até hoje.'] },
+  // ---- lá no alto (só pulando)
+  { id: 'alto-ninho', perto: 'viveiro', alto: true, falas: ['Pulando, dá para ver dentro de um ninho no galho: três ovinhos e uma tampinha de bronze brilhante.', 'Na tampinha, gravado bem pequeno: três estrelas. Até os passarinhos guardam o segredo.'] },
+  { id: 'alto-toldo', perto: 'almofadas', alto: true, falas: ['Em cima do toldo, onde ninguém olha: uma moeda velha, de antes da Lei. De um lado, um rosto que ninguém conhece.', 'Do outro lado da moeda, em vez de uma coroa, um ponto de interrogação.'] },
+  { id: 'alto-coluna', perto: 'basilica', alto: true, falas: ['Lá no alto da coluna, onde só se vê pulando: uma frase riscada na pedra.', '"QUEM PULA VÊ MAIS LONGE." E embaixo, menor: "quem pergunta também."'] },
+  { id: 'alto-pipa', perto: 'taverna', alto: true, falas: ['Presa no varal, lá em cima, uma pipa de papel. Pulando, dá para ler o que está escrito nela.', '"Para quem achar: eu também queria voar. Assinado, uma criança da Subura."'] },
   // ---- as lendas
   { id: 'lenda-loba', perto: 'templo-apolo', hora: 'noite', falas: ['Na encosta do Palatino, uma gruta pequena. Na lama da entrada, pegadas de lobo, grandes. Bem frescas.', 'Os velhos dizem que a loba que criou os fundadores ainda passa aqui de noite, para ver se a cidade está bem cuidada.'] },
   { id: 'lenda-gaivota', perto: 'taberna-peixe', hora: 'manha', falas: ['Uma gaivota gorda, parada num poste, olhando direto para você. Ela tem um pedaço de pão no bico.', 'O pescador do lado avisa: "É a Ladra. Rouba um pão por dia, sempre de manhã. Nunca o mesmo pão de ontem."'] },

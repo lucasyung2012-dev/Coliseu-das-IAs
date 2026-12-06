@@ -5,7 +5,7 @@ import type { Fala } from '@/game/historia/roteiro';
 import {
   ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, aberto, alturaDoPulo, pular, heroiDe, passagemLivre, trocarHeroi, type Heroi, type Obstaculo, PEDACO, VISIVEL, atravessar,  baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma,
   FACHADA, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pedacosVisiveis, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, topoDe,
-  NOME_DO_TREINO, falasDaCoisa, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
+  NOME_DO_TREINO, PULO_MS, falasDaCoisa, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type Andar, type AlvoRoma, type Enfeite, type EstadoRoma, type Hora, type LuzDoDia, type Passagem, type Predio, type Roma,
 } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
@@ -596,6 +596,16 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (depois !== antes) {
       estado.current = depois;
       tocar('esquiva');
+      // lá no alto (o ninho, a moeda no toldo...): pulando de frente para ela, no meio do pulo já dá para ver
+      const noAlto = pertoRoma(ro, { ...depois, pulo: PULO_MS / 2 });
+      if (noAlto?.tipo === 'coisa' && noAlto.c.noAlto) {
+        const c = noAlto.c;
+        window.setTimeout(() => {
+          if (conversaRef.current) return;
+          tocar('pagina');
+          setConversa({ id: c.id, falas: falasDaCoisa(c, estado.current) });
+        }, PULO_MS / 2);
+      }
     }
   };
   // A TROCA DE GLADIADOR (04/12/2026, o Lucas: "uma animaçãozinha rápida"): o que sai gira e some numa
@@ -1044,7 +1054,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             ro.coisas
               .filter((c) => c.escondida && c.andar === s.andar && Math.hypot(c.x + 0.5 - s.x, c.y + 0.5 - s.y) < 4.5 && aindaLa(c, s))
               .map((c) => {
-                const p = em3D ? projetorRef.current?.(c.x + 0.5, c.y + 0.5, 0.6) : naTelaAgora(c.x + 0.5, c.y);
+                const p = em3D ? projetorRef.current?.(c.x + 0.5, c.y + 0.5, c.noAlto ? 1.9 : 0.6) : naTelaAgora(c.x + 0.5, c.y - (c.noAlto ? 1.5 : 0));
                 return p ? <span key={c.id} className="brilho-curioso pointer-events-none absolute z-[19] block h-[5px] w-[5px] bg-[#fff6c8]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -50%) rotate(45deg)' }} aria-hidden /> : null;
               })}
           {papo && (() => {

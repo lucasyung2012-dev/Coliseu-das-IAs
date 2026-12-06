@@ -546,6 +546,8 @@ export interface CoisaRoma {
   segredo?: boolean;
   /** Um treino do pátio do Ludus: o botão vira TREINAR e a hora passa treinando. */
   treino?: Treino;
+  /** Lá no alto: só alcança pulando (o ninho no galho, a moeda no toldo...). */
+  noAlto?: boolean;
   /** Um easter egg: sem o "!" em cima (só um brilho fraco de perto). Ver curiosidades.ts. */
   escondida?: boolean;
   /** Só existe nessa parte do dia. */
@@ -839,6 +841,13 @@ export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados
 export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'> & Partial<Pick<EstadoRoma, 'relogio'>>) =>
   (!c.segredo || !s.achados?.includes(c.id)) && (!c.hora || s.relogio === undefined || horaDe(s.relogio) === c.hora);
 
+/**
+ * O PULO VALENDO (06/12/2026): no ar, dá para passar por cima do que é baixo (a mureta e o banco de
+ * pedra). Se cair em cima de uma, fica equilibrado lá em cima até sair andando (nunca dentro dela).
+ */
+export const PULAVEL = new Set<number>([RUA.MURETA, RUA.BANCO]);
+/** No ar o bastante para passar por cima do que é baixo. */
+export const noAr = (s: EstadoRoma) => alturaDoPulo(s) > 0.12;
 /** Começa um pulo (se não estiver pulando). */
 export const pular = (s: EstadoRoma): EstadoRoma => ((s.pulo ?? 0) > 0 ? s : { ...s, pulo: PULO_MS });
 /** A altura do pulo agora (0 no chão, PULO_ALTO no alto). */
@@ -886,13 +895,14 @@ export function abrirObstaculo(s: EstadoRoma, o: Obstaculo): { s: EstadoRoma; fa
 }
 
 /** Os pés do gladiador: uma caixa de 0,6 × 0,32, como no mapa de hoje. */
-export function livreRoma(r: Roma, a: Andar, x: number, y: number, pessoas: EstadoRoma['pessoas'] = {}, quem: PessoaRoma[] = []): boolean {
+export function livreRoma(r: Roma, a: Andar, x: number, y: number, pessoas: EstadoRoma['pessoas'] = {}, quem: PessoaRoma[] = [], pulando = false): boolean {
   for (const [cx, cy] of [
     [x - 0.3, y - 0.32],
     [x + 0.3, y - 0.32],
     [x - 0.3, y - 0.02],
     [x + 0.3, y - 0.02],
   ] as const) {
+    if (pulando && a === 'rua' && PULAVEL.has(ladrilho(r, a, cx, cy))) continue;
     if (bate(r, a, cx, cy)) return false;
   }
   for (const p of quem) {
@@ -947,7 +957,8 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       const ladeira = sobe > 0 ? Math.max(0.55, 1 - sobe * 1.6) : 1;
       const passo = VELOCIDADE * seg * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1) * ladeira;
       const presentes = r.pessoas.filter((p) => presente(p, s));
-      const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes) && !fechadoEm(r, s, s.andar, nx, ny);
+      const pulando = noAr(s);
+      const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes, pulando) && !fechadoEm(r, s, s.andar, nx, ny);
       // anda o máximo que der (chega colado na parede, sem ficar um vão)
       const ate = (fx: number, fy: number) => {
         if (livre(x + fx * passo, y + fy * passo)) return 1;
@@ -1015,7 +1026,9 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       pessoas[p.id] = { ...at, x: at.x + (ddx / d) * passo, y: at.y + (ddy / d) * passo, dir: Math.abs(ddx) > Math.abs(ddy) ? (ddx > 0 ? 'dir' : 'esq') : ddy > 0 ? 'baixo' : 'cima', andando: true };
     }
   }
-  const pulo = parado ? s.pulo : Math.max(0, (s.pulo ?? 0) - dt);
+  let pulo = parado ? s.pulo : Math.max(0, (s.pulo ?? 0) - dt);
+  // caiu em cima de uma mureta ou de um banco: fica lá em cima, equilibrado, até sair andando
+  if (!parado && (s.pulo ?? 0) > 0 && (pulo ?? 0) < 80 && s.andar === 'rua' && !livreRoma(r, 'rua', x, y)) pulo = 80;
   const correndo = andando && querCorrer && !bateu;
   if (!parado) {
     if (correndo) folego = Math.max(0, folego - FOLEGO_GASTA * seg);
@@ -1089,7 +1102,7 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
     const at = s.pessoas[p.id]!;
     tenta(Math.hypot(at.x - fx, at.y - 0.3 - fy), { tipo: 'pessoa', p });
   }
-  for (const c of r.coisas) if (c.andar === s.andar && aindaLa(c, s)) tenta(Math.hypot(c.x + 0.5 - fx, c.y + 0.5 - fy), { tipo: 'coisa', c });
+  for (const c of r.coisas) if (c.andar === s.andar && aindaLa(c, s) && (!c.noAlto || alturaDoPulo(s) > 0.2)) tenta(Math.hypot(c.x + 0.5 - fx, c.y + 0.5 - fy), { tipo: 'coisa', c });
   for (const o of r.obstaculos) if (o.andar === s.andar && !aberto(s, o.id)) tenta(Math.hypot(o.x + 0.5 - fx, o.y + 0.5 - fy), { tipo: 'obstaculo', o }, o.fecha ? 1.6 : 1.25);
   for (const g of r.passagens) {
     if (!passagemLivre(r, s, g)) continue;
