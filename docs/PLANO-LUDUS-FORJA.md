@@ -1,39 +1,131 @@
-# Plano: o Ludus novo, a Forja, a árvore e os treinos (06/12/2026)
+# O plano grande: o Ludus, a forja, as habilidades, os treinos e o começo da história (06/12/2026)
 
-Pedido do Lucas: o Ludus organizado e bonito, com os quartos, a forja num lugar fácil de achar, a árvore mais
-bonita e um treino diferente para cada degrau, com o Brutus levando você até o lugar do treino. Também
-entram o salão dos troféus, a sala de reviver as batalhas e um jeito de impedir que a revanche vire
-"farm" de peças.
-
-A esquerda e a direita são só proposta: dá para mudar.
+Tudo o que o Lucas e o Claude decidiram juntos em 06/12/2026. Todas as falas são rascunho: o Lucas reescreve.
 
 ---
 
-## 0. Como a árvore funciona hoje
+## 1. As palavras (para não confundir)
 
-- Cada gladiador tem uma árvore com **10 degraus**.
-- Um **galho** é um caminho de habilidade. Cada gladiador tem 3:
-  - Cassius: Escudo, Estratégia e Gládio.
-  - Octavius: Rede, Planos e Tridente.
-  - Helios: Luz, Lança e Sombra.
-- Um **degrau** é um passo dentro do galho. Cada galho tem 3 degraus, um em cima do outro, e só se compra o
-  de cima depois do de baixo.
-- Total: 3 galhos x 3 degraus = 9 degraus, mais o **golpe final** lá no topo = 10.
-- No **2º degrau** de cada galho tem uma escolha, A ou B. Por exemplo, no Escudo do Cassius: Muralha Viva (empurra e deixa
-  tonto) ou Bronze Polido (devolve fogo). Dá para trocar a escolha de graça depois.
-- O **golpe final** (o especial mais forte) abre quando o gladiador já tem 6 degraus, de qualquer galho.
-- Cada degrau comprado também dá mais vida e mais dano.
+- Cada gladiador tem **4 HABILIDADES**. São 3 habilidades e o golpe final.
+- Cada habilidade tem **3 NÍVEIS**: nível 1, nível 2 e nível 3.
+- Total: 12 níveis por gladiador. Cada nível tem **o seu treino**, então são 36 treinos.
+- Sem escolha A ou B: cada nível é uma coisa só, bem pensada.
 
-### As peças hoje
-- **Engrenagens** (as pecinhas): caem dos bichos na luta.
-- **Peças raras**: cada chefão dá a sua na primeira vitória. Na revanche, tirando nota 5 ou mais, dá a
-  versão "+" (ovação).
-- Hoje a rara é de um chefão específico (tem nome e dá para vestir no ombro como emblema). Mas na hora de
-  pagar um degrau, qualquer rara serve.
+**A regra de todo nível:** nada de "fica X% mais forte". Todo nível **muda o jeito de lutar**, aparece na tela,
+tem um treino que ensina a usar, não repete o que outro gladiador já tem e não é roubado (não ganha a luta sozinho).
+
+### O preço
+| Nível | Engrenagens | Peça rara |
+|---|---|---|
+| 1 | 15 | nenhuma |
+| 2 | 35 | 1 (de qualquer chefão) |
+| 3 | 70 | 2 (no golpe final, uma delas tem de ser do chefão daquele gladiador) |
+
+- Completar um gladiador custa 480 engrenagens e 12 raras. Os três juntos: 1440 engrenagens e 36 raras.
+- O jogo tem 17 chefões, que dão 34 raras contando as versões "+". Completar tudo vira o "fim de jogo".
+- **Liberar aos poucos:**
+  - o nível 1 abre no Ludus, no Ato 3;
+  - o golpe final abre depois do primeiro chefão vencido junto;
+  - o nível 3 abre depois do meio do Ato 4.
+
+### O prêmio da hora certa (páginas, luz e contra-ataque)
+Já existe, mas ninguém entende porque não aparece. Fica assim:
+- **Cassius**: defesa perfeita guarda uma **página** (até 3). O próximo golpe vira **CITAÇÃO** e bate muito mais forte.
+- **Helios**: defesa perfeita com o espelho guarda **luz**.
+- **Octavius**: rolar na hora certa deixa o próximo golpe como **CONTRA-ATAQUE**.
+
+Para ficar à vista:
+- as páginas e a luz ficam **grandes, girando em volta** do gladiador;
+- quando são usadas, voam para a arma e aparece **CITAÇÃO!**;
+- o escudo e o espelho **piscam** na hora certa de defender;
+- quem ensina é sempre um personagem, nunca uma caixa de texto do narrador.
 
 ---
 
-## 1. O Ludus novo (o mapa)
+## 2. As habilidades de cada um (rascunho)
+
+### Cassius (o Guardião)
+| Habilidade | Nível 1 | Nível 2 | Nível 3 |
+|---|---|---|---|
+| **ESCUDO** | **Escudo Firme**: o tempo certo para defender dura 50% mais, e o escudo pisca laranja na hora certa | **Escudo que Devolve**: a defesa perfeita devolve pedra, fogo e páginas em quem jogou | **Contra-Golpe**: logo depois da defesa perfeita, atacar dá uma pancada de escudo que deixa tonto |
+| **ESTRATÉGIA** | **Anotar**: quando um inimigo aprende um golpe seu, aparece o desenho do golpe riscado em cima dele, e ele esquece mais rápido se você variar | **Página Voadora**: as páginas guardadas podem ser atiradas de longe (perseguem um inimigo) em vez de gastar no golpe | **Ponto Fraco**: o inimigo tonto mostra um ponto brilhando; acertar ali tira o dobro e solta engrenagem a mais |
+| **GLÁDIO** | **Sequência Completa**: o combo ganha um 4º golpe giratório, que pega dos dois lados | **Golpe Carregado**: segurar o ataque carrega a espada (3 brilhos); solto, quebra escudo | **Investida**: correndo e atacando, atravessa quem estiver na frente e derruba |
+| **GOLPE FINAL: Muralha de Livros** | **Muralha que Anda**: a muralha anda junto com você | **Muralha que Desaba**: no fim, os livros caem para a frente em cima dos inimigos | **Biblioteca Inteira**: vira um círculo completo, e cada golpe que bate nela devolve Ânimo |
+
+### Octavius (o Estrategista)
+| Habilidade | Nível 1 | Nível 2 | Nível 3 |
+|---|---|---|---|
+| **REDE** | **Rede de Mira**: a rede vai mais longe e mostra a linha pontilhada de onde vai cair | **Rede que Puxa**: com alguém preso, apertar de novo puxa ele até você (ou joga em outro) | **Rede Dupla**: a rede atravessa o primeiro e prende dois |
+| **PLANOS** | **Engenheiro**: as coisas do cenário voltam duas vezes mais rápido e brilham quando estão prontas | **Armadilha**: deixa um laço de corda no chão; quem pisa fica preso | **Reação em Cadeia**: a coisa do cenário que acerta um inimigo quica para o próximo |
+| **TRIDENTE** | **Contra-Ataque à Vista**: rolar na hora certa solta um brilho verde, e o contra-ataque derruba | **Arpão de Volta**: o arpão também puxa o Octavius até um poste ou inimigo longe (como gancho) | **Preso é Alvo**: o inimigo preso na rede leva um golpe finalizador do tridente |
+| **GOLPE FINAL: Plano B** | **Plano Escolhido**: você mira onde o barril cai | **Chuva de Barris**: caem três barris, um em cada inimigo | **A Âncora do Porto**: cai a âncora, sobe uma onda que derruba todos e o chão fica molhado (eles escorregam) |
+
+### Helios (o Vidente)
+| Habilidade | Nível 1 | Nível 2 | Nível 3 |
+|---|---|---|---|
+| **LUZ** | **Lampejo**: a defesa perfeita com o espelho solta um clarão que cega quem está na frente por um instante | **Feixe**: a luz guardada sai como um raio reto que atravessa todos da fila | **Acender**: acende tochas e lanternas do cenário de longe; inimigo perto da luz fica lento |
+| **LANÇA** | **Alcance**: a lança alcança mais longe, também no ar | **Lança do Céu**: golpe no ar para baixo que quica no inimigo (dá para atravessar espetos quicando) | **Perfurar**: a lança passa por escudo e armadura |
+| **SOMBRA** | **Passo Leve**: a esquiva gasta metade do fôlego e deixa um rastro | **Sombra Falsa**: a esquiva deixa uma sombra parada, e os inimigos batem nela | **Golpe da Sombra**: depois da esquiva, aparece atrás do inimigo e bate nas costas |
+| **GOLPE FINAL: Eclipse** | **Eclipse Longo**: os inimigos ficam cegos por mais tempo | **Eclipse Escondido**: durante o eclipse, o Helios some, e os golpes dele saem mais fortes | **Eclipse Total**: no fim, a luz volta num clarão que derruba todos |
+
+---
+
+## 3. Os 36 treinos (um para cada nível)
+
+Usam a luta de verdade do jogo, com uma meta. Cada um é feito e **testado jogando** antes de ser mostrado.
+Passou: cobra as peças e o nível acende. Não passou: não gasta nada e tenta de novo.
+
+### Cassius
+| Nível | Treino | Onde |
+|---|---|---|
+| Escudo 1 | **Chuva de pedras**: o Brutus joga pedras do muro; fazer 6 defesas perfeitas | Muro de pedras |
+| Escudo 2 | **Arqueiros de palha**: devolver 5 tiros nos bonecos arqueiros | Campo de alvos |
+| Escudo 3 | **O Brutus ataca**: responder 5 ataques dele com contra-golpe | Areia de duelo |
+| Estratégia 1 | **O boneco que aprende**: vencer o boneco usando 4 golpes diferentes | Areia de duelo |
+| Estratégia 2 | **Alvos longe**: derrubar 4 alvos do outro lado da vala com páginas | Campo de alvos |
+| Estratégia 3 | **O boneco blindado**: deixar tonto e acertar o ponto fraco 5 vezes | Areia de duelo |
+| Gládio 1 | **Cercado**: bonecos dos dois lados; acertar o combo completo 4 vezes | Pátio |
+| Gládio 2 | **Escudos de madeira**: quebrar o escudo de 3 bonecos com o golpe carregado | Muro de pedras |
+| Gládio 3 | **A fila**: derrubar 5 bonecos numa investida só | Corredor das lâminas |
+| Final 1 | **Debaixo da chuva**: atravessar o pátio protegido pela muralha que anda | Pátio |
+| Final 2 | **O desabamento**: derrubar 4 bonecos com os livros caindo | Areia de duelo |
+| Final 3 | **A prova do Brutus**: luta contra o próprio Brutus | Areia de duelo |
+
+### Octavius
+| Nível | Treino | Onde |
+|---|---|---|
+| Rede 1 | **As galinhas fugiram**: prender 5 galinhas soltas no pátio, de longe | Pátio |
+| Rede 2 | **Para dentro do círculo**: puxar 4 bonecos para dentro do círculo | Areia de duelo |
+| Rede 3 | **Dois de uma vez**: prender dois bonecos com uma rede só, 3 vezes | Piscina |
+| Planos 1 | **Corrida das alavancas**: usar 6 coisas do cenário antes da ampulheta acabar | Muro de pedras |
+| Planos 2 | **O laço**: pegar 3 bonecos que correm na armadilha | Pátio |
+| Planos 3 | **Um barril, quatro bonecos**: derrubar 4 com a reação em cadeia | Campo de alvos |
+| Tridente 1 | **Por baixo do golpe**: rolar por baixo de 5 golpes do Brutus e contra-atacar | Areia de duelo |
+| Tridente 2 | **Atravessar a piscina**: ir de poste em poste puxado pelo arpão | Piscina |
+| Tridente 3 | **Rede e tridente**: prender e finalizar 5 vezes | Piscina |
+| Final 1 | **No alvo**: acertar o barril nos 3 bonecos que andam | Campo de alvos |
+| Final 2 | **A chuva**: derrubar 6 bonecos espalhados com uma chuva de barris só | Areia de duelo |
+| Final 3 | **A prova do Brutus**: luta contra o Brutus e dois aprendizes | Areia de duelo |
+
+### Helios
+| Nível | Treino | Onde |
+|---|---|---|
+| Luz 1 | **Cegar e passar**: cegar 3 guardas de treino e passar por eles | Salão escuro |
+| Luz 2 | **A fila de bonecos**: derrubar 5 bonecos em fila com um feixe só | Campo de alvos |
+| Luz 3 | **As tochas**: acender todas as tochas do salão antes da vela acabar | Salão escuro |
+| Lança 1 | **Atrás da corda**: acertar os alvos sem pisar na corda | Campo de alvos |
+| Lança 2 | **Os espetos**: atravessar o chão de espetos quicando nos bonecos | Corredor das lâminas |
+| Lança 3 | **Armadura de bronze**: vencer os bonecos blindados | Areia de duelo |
+| Sombra 1 | **O corredor**: atravessar os pêndulos desviando, sem cansar | Corredor das lâminas |
+| Sombra 2 | **Engana o Brutus**: fazer o Brutus bater na sua sombra 3 vezes | Areia de duelo |
+| Sombra 3 | **Pelas costas**: esquivar e bater nas costas 5 vezes | Areia de duelo |
+| Final 1 | **No escuro**: vencer 4 guardas enquanto estão cegos | Salão escuro |
+| Final 2 | **Invisível**: atravessar a sala sem ser tocado durante o eclipse | Salão escuro |
+| Final 3 | **A prova do Brutus**: luta contra o Brutus no salão escuro | Salão escuro |
+
+---
+
+## 4. O Ludus novo
 
 ```
                  [ CASA DO BRUTUS ]   [ SALÃO DOS TROFÉUS ]   [ SALA DAS BATALHAS ]
@@ -46,220 +138,136 @@ A esquerda e a direita são só proposta: dá para mudar.
                                        (entrada pela rua)
 ```
 
-### Pátio central (logo que entra)
-- Areia, com 4 ou 5 bonecos de treino desenhados diferentes (palha, couro, madeira com escudo, o boneco
-  remendado), o poste, as pedras de peso, a cerca de lanças e os bancos.
-- Os **aprendizes** treinam de verdade: batem no boneco, levantam peso, descansam no banco.
-- O **Brutus** sempre está fazendo alguma coisa:
-  - corrige a postura de um aprendiz;
-  - anda até a forja;
-  - grita a contagem do treino;
-  - de noite, vai para a casa dele.
-- Os treinos do pátio que já existem (boneco, poste, pesos) continuam, para passar o tempo e conversar.
+- **Pátio central** (logo que entra):
+  - bonecos diferentes (palha, couro, madeira com escudo, o remendado), o poste, os pesos, a cerca de lanças e os bancos;
+  - os aprendizes treinam de verdade;
+  - o Brutus sempre está fazendo alguma coisa: corrige postura, grita a contagem, vai até a forja e de noite volta para casa.
+- **Esquerda, os quartos** (no lugar das celas):
+  - Na história, eles começam presos nas celas. Depois de uma vitória grande, o Brutus dá os quartos. No protótipo já são quartos.
+  - Cada fachada é diferente:
+    - Cassius: escudo pendurado e rolos na janela;
+    - Octavius: redes e remo cruzado;
+    - Helios: sol e lua pintados, luneta na janela.
+  - Por dentro:
+    - a **cama** (dormir com animação);
+    - o **baú com gavetas** (um menu que só existe ali: equipamento, emblemas, peças e o caderno);
+    - um **móvel especial de cada um**: a estante do Cassius (reler as lembranças), a mesa de mapas do Octavius (o mapa e os planos) e a luneta do Helios (o céu e as constelações achadas).
+  - Cozinha e enfermaria continuam.
+- **Direita, a ala de treino**:
+  - a **FORJA** logo na entrada: grande, com fogo, o ferreiro e uma luz laranja que dá para ver do pátio;
+  - atrás dela, 6 lugares de treino: areia de duelo, piscina, salão escuro, corredor das lâminas, campo de alvos e muro de pedras.
+- **No fundo:**
+  - a **Casa do Brutus** cheia: a estátua do Pólux, o braço de bronze, a mesa com o mapa dos chefões e as anotações de cada aluno;
+  - o **Salão dos Troféus**: um pedestal por chefão vencido, com a nota e a fala do Brutus; os vazios ficam com pano em cima;
+  - a **Sala das Batalhas**: um mosaico no chão por chefão. Pisa no mosaico e revive a luta.
+- **O túnel atrás da forja** desce para as Catacumbas (na história, no Ato 3: a Lívia deixou um sinal ali). No
+  protótipo fica aberto.
+- **Personagens com motivo:** todos com um caminho certo que não atravessa parede:
+  - o ferreiro na forja, a Gala na enfermaria e o cozinheiro na cozinha;
+  - os aprendizes entre o quarto, o pátio e a cozinha;
+  - todos seguem a rotina da semana.
 
-### Esquerda: os quartos
-- Um quarto para cada gladiador, cada um com a **fachada diferente**:
-  - Cassius: porta de madeira com escudo pendurado e uma pilha de rolos na janela.
-  - Octavius: redes e um remo cruzado na porta, mapa náutico na janela.
-  - Helios: porta com sol e lua pintados, luneta na janela.
-- Dentro, tudo de pixel e dá para mexer em quase tudo:
-  - **Cama**: dormir (ver a parte 2).
-  - **Baú / gavetas**: abre um menu que só existe ali (equipamento, emblemas, peças guardadas, o caderno).
-  - **Um móvel especial de cada um**:
-    - Cassius: a estante, para reler as lembranças e falas da história.
-    - Octavius: a mesa de mapas, para abrir o mapa e os planos.
-    - Helios: a luneta, que abre o céu (as constelações achadas).
-  - Tapete, lamparina, roupa pendurada e coisas da história de cada um (o rolo do Cassius, a bússola do
-    Octavius, o espelho do Helios).
-- Cozinha e enfermaria continuam (o banco da cozinha e a maca da enfermaria para descansar).
-
-### Direita: a ala de treino
-- Logo que entra, a **FORJA**. Fica grande e fácil de achar: fogo aceso, bigorna e o ferreiro trabalhando.
-  Tem placa e uma luz laranja saindo, dá para ver do pátio.
-- Atrás da forja, os **lugares de treino**. São 6 lugares, e cada treino arruma o lugar de um jeito diferente:
-  1. **Areia de duelo**: círculo de areia com corda em volta.
-  2. **Piscina de treino**: água rasa, para a rede e o tridente.
-  3. **Salão escuro**: tochas apagadas e espelhos, para a luz do Helios.
-  4. **Corredor das lâminas**: pêndulos e espetos de madeira, para a esquiva.
-  5. **Campo de alvos**: alvos que sobem, descem e andam em trilhos.
-  6. **Muro de pedras**: catapulta de treino e troncos para quebrar.
-- **Ligação com a história**: no capítulo 3 tem "um túnel atrás da forja leva às catacumbas" (Lívia deixa
-  um sinal ali). O túnel fica no fundo da forja e desce para as Catacumbas/esgoto. Fica fechado até esse
-  ponto da história, e no protótipo fica aberto.
-
-### No fundo: Brutus, troféus e batalhas
-- **Casa do Brutus**: hoje está vazia. Vai ter cama grande, baú, a mesa com o mapa dos chefões, a estátua do
-  Pólux (o amigo que virou o Leão Mecânico), o braço de bronze dele na parede e as anotações de cada aluno.
-  Falar com ele em casa, de noite, dá conversas diferentes.
-- **Salão dos Troféus**: cada chefão vencido vira um troféu num pedestal (a peça rara dele, desenhada).
-  Tocando, aparece a nota que você tirou, quantas vezes venceu e uma fala do Brutus sobre a luta. Os
-  pedestais vazios ficam com pano em cima, para dar vontade de completar.
-- **Sala das Batalhas** (reviver as lutas): uma sala com mosaicos no chão, um por chefão. Pisa no mosaico
-  e revive a luta (é a revanche de hoje, num lugar de verdade).
-
-### Personagens sem bug e com motivo
-- Cada um que anda no Ludus tem um caminho que faz sentido e não atravessa parede:
-  - os aprendizes vão do quarto ao pátio e do pátio à cozinha;
-  - o ferreiro fica na forja;
-  - a Gala fica na enfermaria;
-  - o cozinheiro fica na cozinha.
-- Usam a rotina da semana (manhã treino, tarde trabalho, noite dormir).
-
----
-
-## 2. Dormir bonito
-
-Hoje a tela só escurece e escreve DORMINDO... Fica assim:
-1. O gladiador anda até a cama, deita e puxa o cobertor (animação de pixel).
+### Dormir
+1. Anda até a cama, deita e puxa o cobertor.
 2. A lamparina apaga.
-3. Pela janela, o céu passa: o sol desce, a lua sobe, as estrelas giram e a lua desce.
-4. ZZZ saindo dele, e às vezes um sonho rápido (um desenho da história).
-5. Amanhece: ele levanta, espreguiça e aparece o nome do dia ("DIA DE MARTE, MANHÃ").
+3. Pela janela o céu passa: o sol desce, a lua sobe e as estrelas giram.
+4. Saem uns ZZZ e às vezes um sonho rápido (um desenho da história).
+5. De manhã ele levanta, espreguiça e aparece o nome do dia.
 
-Vale para a cama do quarto de cada gladiador. As celas continuam para a história.
-
----
-
-## 3. A Forja e a árvore nova
-
-### Abrir a forja
-- Chega na forja e toca no ferreiro (ou na bigorna), e abre a **árvore** do gladiador que está com você.
-  Dá para trocar de gladiador ali dentro.
-
-### A árvore bonita
-- Desenhada como uma **árvore de bronze de verdade**, pregada na parede da forja:
-  - o tronco embaixo, com o rosto do gladiador;
-  - 3 galhos subindo (cada um com a sua cor e o seu ícone);
-  - em cada galho, 3 engrenagens (os degraus), uma em cima da outra;
-  - lá no topo, a engrenagem grande dourada: o golpe final.
-- Cada degrau mostra o seu jeito:
-  - apagado e com corrente: ainda falta o de baixo;
-  - aceso e pulsando: dá para evoluir agora;
+### A forja e a árvore
+- Toca no ferreiro e abre a árvore do gladiador que está com você (dá para trocar ali dentro).
+- A árvore é **de bronze, pregada na parede da forja**:
+  - o tronco com o rosto do gladiador;
+  - 4 ramos, um por habilidade, cada um com 3 engrenagens (os níveis).
+- Cada nível mostra o seu jeito:
+  - apagado com corrente: ainda falta o de baixo;
+  - aceso e pulsando: dá para evoluir;
   - dourado: já tem.
-- Tocando num degrau aparece um cartão:
-  - o nome e o que ele faz;
-  - o preço (engrenagens e rara, com os desenhos);
-  - **qual é o treino** e onde ele fica;
-  - o botão **EVOLUIR**.
-- No 2º degrau o cartão mostra as duas escolhas, A e B, lado a lado.
+- Tocando num nível aparece um cartão: o que muda, o preço com os desenhos, o treino e o botão **EVOLUIR**.
+- No EVOLUIR, o Brutus diz "Mostra que sabe usar isso", e os dois **andam juntos** até o lugar do treino.
 
-### O preço (proposta)
-| Degrau | Engrenagens | Peça rara |
+---
+
+## 5. Engrenagens e vontade de jogar
+
+- **Engrenagens à vista em toda luta:**
+  - maiores, girando e brilhando;
+  - puxadas de mais longe;
+  - um "tlin" a cada uma;
+  - um contador grande que pula quando pega;
+  - a conta animada no fim.
+- **Mais lugares para ganhar:**
+  - a sala das batalhas;
+  - o **quadro de desafios do Brutus** (3 novos por semana);
+  - as **Ondas do Coliseu** (luta sem fim, com recorde);
+  - as missões dos foragidos;
+  - os segredos;
+  - o Ponto Fraco do Cassius.
+- **Sala das batalhas sem farm:**
+  - só leva as peças quem **vence**;
+  - cada chefão dá engrenagens **uma vez por dia de verdade** (o dia do jogo não serve, porque dormindo ele passa em 3 segundos);
+  - a rara vem só uma vez, e a "+" só com nota alta.
+- **Tutorial:** depois do primeiro chefão no Ato 3, o Brutus leva até a forja e mostra a sala das batalhas.
+  Fica uma marca no mapa até entrar uma vez.
+
+---
+
+## 6. O começo da história, novo
+
+1. **Prólogo da Roma Eterna** (uns 2 minutos, tudo com animação, ninguém só lendo):
+   - Tela preta, barulho de engrenagem: "Mil anos atrás, Roma não caiu." A Roma antiga ganha engrenagens, aquedutos de vapor, dirigíveis e o Coliseu de máquinas.
+   - A Guerra das Ideias só em sombras: fogo, gente gritando, duas estátuas de costas uma para a outra. A história inteira fica nas Catacumbas.
+   - O Censor sobe: o olho vermelho acende em cima da cidade.
+   - A Lei mostrada, não contada: os livros no fogo, a criança perguntando "por que o céu é azul?" e o guarda fechando a porta da escola, o telescópio coberto com pano.
+   - O Censor: "PARA CADA PERGUNTA, UMA RESPOSTA. A MINHA."
+   - Três estrelas acendem no céu e iluminam três silhuetas: um escudo na biblioteca, uma rede no porto e um espelho no Observatório. "Mas nem toda IA obedece."
+2. **Prólogo do Brutus**: a véspera dos Grandes Jogos.
+   - O Brutus treina os três na areia do Ludus, de noite, e ensina o básico jogando (uns 3 minutos): andar, atacar, defender na hora certa (as páginas grandes), esquivar e trocar de gladiador.
+   - Uma explosão no portão, a tela apaga.
+3. **"Três semanas antes..."**, e começa o Ato 1, a Noite das Três Estrelas.
+4. **Professores nos capítulos 1 e 2**, cada um ensina jogando, sem caixa de texto do narrador:
+   - a **Lívia** ensina as páginas ao Cassius;
+   - o **Vovô Pistão** ensina a rolar e a rede ao Octavius;
+   - a **Sibila** (ou o velho do Observatório) ensina o espelho e a luz ao Helios.
+5. **Ato 3, o Brutus ensina o que é do Ludus**: lutar juntos, a forja, as habilidades e a sala das batalhas.
+   "Vocês chegaram com o bolso cheio de engrenagens. Vem, que eu mostro o que fazer com isso."
+
+### O tempo passando (3 semanas, sem calendário)
+- **Cartão de tempo** depois de um corte forte: uma frase curta e a **lua mudando**.
+- **O mundo mostra:**
+  - o Helios risca a parede da cela, um risquinho por dia;
+  - o Feitor grita a conta das remadas;
+  - os cartazes do Censor mudam ("PROCURADO", depois "RECOMPENSA DOBRADA").
+
+| Quando | O que acontece | Cartão |
 |---|---|---|
-| 1º de cada galho | 15 | nenhuma |
-| 2º de cada galho | 35 | 1 (de qualquer chefão) |
-| 3º de cada galho | 70 | 1 (de qualquer chefão) |
-| Golpe final | 120 | 2, e uma delas tem de ser do chefão do capítulo daquele gladiador |
-
-Assim, no começo dá para evoluir só juntando pecinhas. Depois tem que vencer chefões. E o golpe final pede
-a rara "do inimigo dele", para ter um gostinho de história.
-
-### O que acontece no EVOLUIR
-1. Toca em EVOLUIR, com as peças certas.
-2. A forja fecha e começa uma **cena**: o Brutus larga o que estava fazendo e diz "Mostra que sabe usar
-   isso". Os dois andam juntos até o lugar do treino. A câmera acompanha, a porta abre e eles entram.
-3. Começa o **treino** daquele degrau. O Brutus fica do lado, de braços cruzados, dando dica.
-4. **Passou**: as peças são cobradas, o degrau acende na árvore, toca uma música e o Brutus fala.
-5. **Não passou**: não gasta nada. O Brutus dá a dica de novo e você tenta outra vez (ou volta depois).
+| Dia 1 | Ato 1: a Noite das Três Estrelas | lua cheia |
+| Dia 2 | Helios é pego no telhado | "Na noite seguinte" |
+| Dia 3 a 10 | Cassius nas Correntes de Bronze e a primeira luta na arena | "Uma semana depois" |
+| Dia 3 a 14 | Octavius nas galés | "Duas semanas no mar" |
+| Dia 15 | Ato 3: o Encontro no Ludus (a parede do Helios cheia de risquinhos) | "Duas semanas depois da noite das estrelas" |
+| Dia 15 a 20 | Ato 4: as noites em Roma | a lua diminuindo |
+| Dia 21 | Ato 5: os Grandes Jogos (o prólogo do Brutus é a véspera) | lua nova |
 
 ---
 
-## 4. Os 30 treinos (um para cada degrau, todos diferentes)
+## 7. Coisas menores combinadas
 
-Os treinos usam a luta de verdade do jogo, mas com uma meta, e ensinam a usar aquela habilidade. São todos
-possíveis, nenhum muito difícil. No 2º degrau o treino é o da escolha (A ou B) que você fez.
-
-### Cassius
-| Degrau | O que ganha | O treino | Onde |
-|---|---|---|---|
-| Escudo 1 | Escudo Firme | **Chuva de pedras**: o Brutus joga pedras de cima do muro; fazer 6 defesas perfeitas | Muro de pedras |
-| Escudo 2A | Muralha Viva | **Empurra-empurra**: tirar 3 bonecos do círculo só com o escudo | Areia de duelo |
-| Escudo 2B | Bronze Polido | **Devolver o fogo**: devolver 5 bolas de fogo do braseiro nos alvos | Campo de alvos |
-| Escudo 3 | Empurrão | **O carrinho de pedra**: levar o carrinho até a marca na pancada de escudo | Muro de pedras |
-| Estratégia 1 | Citação Dupla | **Leitura rápida**: juntar 4 citações e encher o Ânimo só com defesas | Areia de duelo |
-| Estratégia 2A | Citação Certeira | **Alvos andando**: acertar 4 citações nos bonecos que andam no trilho | Campo de alvos |
-| Estratégia 2B | Citação que Cura | **Aguentar firme**: ficar de pé 40 segundos, curando com as citações | Areia de duelo |
-| Estratégia 3 | Olho de Estrategista | **Tonto é alvo**: deixar os bonecos tontos e bater 5 vezes enquanto estão tontos | Areia de duelo |
-| Gládio 1 | Corte Final | **A sequência**: os três golpes certinhos em 5 bonecos | Pátio (bonecos) |
-| Gládio 2A | Golpe Forte Rápido | **Alvos que somem**: golpe forte nos alvos antes de eles se esconderem | Campo de alvos |
-| Gládio 2B | Golpe Forte Pesado | **Os troncos**: quebrar 3 troncos com o golpe forte | Muro de pedras |
-| Gládio 3 | Investida que Derruba | **A parede de escudos**: correr e atravessar 3 bonecos com escudo | Areia de duelo |
-| Final | Muralha de Livros II | **A prova do Brutus**: luta curta contra o próprio Brutus, usando o especial | Areia de duelo |
-
-### Octavius
-| Degrau | O que ganha | O treino | Onde |
-|---|---|---|---|
-| Rede 1 | Rede Longa | **As galinhas fugiram**: prender 5 galinhas soltas no pátio com a rede, de longe | Pátio |
-| Rede 2A | Rede Dupla | **Dois de uma vez**: prender os bonecos de dois em dois | Piscina |
-| Rede 2B | Rede de Chumbo | **Segura!**: manter 3 bonecos fortes presos até a areia da ampulheta cair | Areia de duelo |
-| Rede 3 | Rede que Puxa | **Barris no alvo**: puxar barris com a rede e jogar nos alvos | Campo de alvos |
-| Planos 1 | Engenheiro | **Corrida de alavancas**: usar 6 coisas do cenário antes do tempo acabar | Muro de pedras |
-| Planos 2A | Plano Guiado | **O plano certo**: derrubar 4 bonecos só com coisas do cenário | Muro de pedras |
-| Planos 2B | Plano Seguro | **Entre explosões**: ganhar lutando no meio dos barris que explodem | Areia de duelo |
-| Planos 3 | Mestre dos Planos | **A armadilha**: montar e usar uma sequência de 3 coisas do cenário | Corredor das lâminas |
-| Tridente 1 | Tridente Longo | **Peixes de madeira**: acertar os peixes que passam na água, de longe | Piscina |
-| Tridente 2A | Três Pontas | **Cercado**: bonecos chegando dos dois lados ao mesmo tempo | Areia de duelo |
-| Tridente 2B | Arpão Fisgado | **Puxa e bate**: puxar 4 bonecos com o arpão e bater enquanto estão tontos | Piscina |
-| Tridente 3 | Preso é Alvo | **Rede e tridente**: prender e acertar, 5 vezes | Piscina |
-| Final | Plano B Gigante | **A prova do Brutus**: luta contra o Brutus e dois aprendizes, usando o especial | Areia de duelo |
-
-### Helios
-| Degrau | O que ganha | O treino | Onde |
-|---|---|---|---|
-| Luz 1 | Brilho | **Espelho na mão**: refletir 6 golpes dos bonecos de mola | Salão escuro |
-| Luz 2A | Lampejo | **Cegar e passar**: cegar 3 guardas de treino e passar por eles | Salão escuro |
-| Luz 2B | Espelho Largo | **Chuva de flechas cegas**: aguentar as flechas de palha atrás do espelho | Campo de alvos |
-| Luz 3 | Acender | **As tochas**: acender todas as tochas do salão escuro antes da vela acabar | Salão escuro |
-| Lança 1 | Lança Longa | **Alcance**: acertar os alvos atrás da corda sem pisar nela | Campo de alvos |
-| Lança 2A | Lança do Céu | **Bonecos pendurados**: acertar no ar os bonecos pendurados nas cordas | Corredor das lâminas |
-| Lança 2B | Raio Forte | **O raio**: derrubar 4 bonecos com o raio de luz | Salão escuro |
-| Lança 3 | Perfurar | **Armadura de bronze**: vencer bonecos com escudo e armadura | Areia de duelo |
-| Sombra 1 | Passo Leve | **O corredor**: atravessar o corredor dos pêndulos desviando, sem cansar | Corredor das lâminas |
-| Sombra 2A | Sombra Falsa | **Engana o Brutus**: fazer o Brutus errar 3 vezes batendo na sua sombra | Areia de duelo |
-| Sombra 2B | Sombra Longa | **O salto do rio**: esquivar por cima das valas de água | Piscina |
-| Sombra 3 | Golpe da Sombra | **Esquiva e golpe**: esquivar e logo bater, 5 vezes | Areia de duelo |
-| Final | Eclipse Total | **A prova do Brutus**: luta contra o Brutus no salão escuro, usando o especial | Salão escuro |
-
-(Tudo rascunho: o Lucas troca o que quiser.)
+- **Glauco** (o barqueiro de Óstia): desenho de homem barqueiro.
+- **Foragidos**: a 2ª e a 3ª missão de cada um (como os Estranhos do Red Dead).
+- **Prédios que estão fechados na história**: no protótipo ficam abertos e, quando entrarem na história, fecham.
+- **Melhorar todas as lutas**: depois da forja. Jogar cada luta, anotar o que está fraco e mandar a lista com
+  fotos antes de mexer.
 
 ---
 
-## 5. A sala de reviver as batalhas, sem "farm" de peças
+## 8. A ordem de fazer (cada parte com fotos para o Lucas aprovar)
 
-**O problema:** volta no chefão, pega as engrenagens que caem, morre, sai, e fica com as peças.
-
-**A solução (proposta, junta as três):**
-1. **Só leva as peças quem vence.** Na sala das batalhas, se perder ou sair, perde tudo o que pegou naquela
-   luta. Ganhando, recebe as peças (e o Brutus recolhe metade das que ficaram no chão, como hoje).
-2. **Um mosaico por dia.** Cada chefão dá peças **uma vez por dia do jogo** (a semana já existe). Lutar
-   de novo no mesmo dia vale como treino: dá nota, mas não dá peça. Isso também faz o jogador voltar no
-   outro dia.
-3. **A rara não repete.** A rara do chefão vem só na primeira vitória da história. A versão "+" vem só
-   com nota 5 ou mais, uma vez. (Já é assim.)
-
-E os treinos garantem que ninguém "compra" o degrau sem aprender a usar.
-
----
-
-## 6. A ordem de fazer
-
-1. **Ludus novo**: o mapa (pátio, quartos, ala de treino, forja na entrada, fundo com Brutus, troféus e
-   batalhas), as fachadas, os móveis e os personagens com caminho certo.
-2. **Quartos**: a cama com a animação de dormir, as gavetas com o menu e o móvel especial de cada um.
-3. **Forja e árvore nova**: o visual de árvore de bronze, o cartão do degrau e os preços novos.
-4. **A cena do Brutus** levando até o treino, e o "motor" dos treinos (meta, tempo, dica, passou/não passou).
-5. **Os 10 treinos do Cassius**, depois os **10 do Octavius**, depois os **10 do Helios**.
-6. **Salão dos troféus** e **sala das batalhas**, com a regra nova das peças.
-7. **Ligações com a história**: o túnel atrás da forja e o que fecha e abre em cada capítulo.
-
-Cada passo vai com fotos para o Lucas aprovar antes do próximo.
-
----
-
-## 7. Perguntas para o Lucas
-
-1. A rara do golpe final ser "do chefão do capítulo daquele gladiador" está bom, ou qualquer rara serve?
-2. Os quartos substituem as celas no protótipo? Na história, eles começam presos nas celas e ganham o
-   quarto depois.
-3. A regra "uma vez por dia" na sala das batalhas está boa, ou prefere outra (por exemplo, só ganha peça
-   com nota boa)?
+1. **Ludus novo**: o mapa, os quartos no lugar das celas, a ala de treino com a forja na entrada, o fundo (Brutus, troféus e batalhas) e os personagens com caminho certo.
+2. **Quartos por dentro e o dormir** com animação.
+3. **Páginas, luz e contra-ataque à vista**, e as engrenagens à vista em toda luta.
+4. **As habilidades novas** no motor da luta, a árvore de bronze, os preços e o liberar aos poucos.
+5. **A cena do Brutus, o motor dos treinos e os 36 treinos** (12 do Cassius, depois 12 do Octavius, depois 12 do Helios).
+6. **Salão dos troféus, sala das batalhas** (com a regra das peças), **quadro de desafios e Ondas do Coliseu**.
+7. **O começo da história**: o prólogo da Roma Eterna, o prólogo do Brutus, os cartões de tempo, os professores e o Brutus no Ato 3.
+8. **As coisas menores**: Glauco, as missões dos foragidos e a lista das lutas.
