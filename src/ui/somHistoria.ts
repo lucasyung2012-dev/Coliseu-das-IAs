@@ -50,7 +50,8 @@ export type SomHistoria =
   | 'plano'
   | 'aliado'
   | 'guarda'
-  | 'reflexo';
+  | 'reflexo'
+  | 'tlin';
 
 type Audio = { c: AudioContext; saida: GainNode };
 
@@ -339,6 +340,11 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
     [NOTA.A5, NOTA.D5, NOTA.A4].forEach((f, i) => nota(a, { freq: f * 2, dur: 0.4, tipo: 'sine', vol: 0.08, atraso: i * 0.04 }, e));
     metal(a, 700, 0.5, 0.1);
     baque(a, 110, 0.4, 0.08, 0.2);
+  },
+  tlin: (a) => {
+    // pegou uma engrenagem: um "tlin" de metal pequeno, agudo e curto
+    nota(a, { freq: 1760, dur: 0.12, tipo: 'sine', vol: 0.09 });
+    nota(a, { freq: 2637, dur: 0.18, tipo: 'sine', vol: 0.06, atraso: 0.05 });
   },
   guarda: (a) => {
     nota(a, { freq: 300, dur: 0.06, tipo: 'square', vol: 0.06, corte: 1200 });

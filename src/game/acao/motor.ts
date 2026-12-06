@@ -1947,7 +1947,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       .filter((p) => {
         const dx = h.x - p.x;
         const dy = h.y + 0.8 - p.y;
-        if (Math.abs(dx) < (tem(s, 'emblema.cobrador') ? 3.2 : 1.6) && Math.abs(dy) < 2.5) {
+        if (Math.abs(dx) < (tem(s, 'emblema.cobrador') ? 4 : 2.6) && Math.abs(dy) < 3) {
           // o ímã: perto do gladiador, a peça voa até ele
           p.vx = Math.sign(dx) * 9;
           p.vy = Math.sign(dy) * 6;

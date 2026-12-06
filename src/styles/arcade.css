@@ -2557,3 +2557,10 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .sono-z { opacity: 0; animation: sono-z 2.1s ease-out infinite; }
 @keyframes sono-z { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -46px); } }
 @media (prefers-reduced-motion: reduce) { .sono-apaga { animation-duration: 0.01s; } .sono-z { animation: none; opacity: 0.8; } }
+
+/* A luta: o contador de engrenagens pula quando pega uma, e o botão de defender pisca na hora certa. */
+.contador-pula { animation: contador-pula 0.35s ease-out; }
+@keyframes contador-pula { 0% { transform: scale(1.5); } 100% { transform: scale(1); } }
+.hora-certa { animation: hora-certa 0.16s steps(2) infinite; filter: drop-shadow(0 0 1.6vmin #ff9a2a) brightness(1.4); }
+@keyframes hora-certa { 0% { opacity: 1; } 100% { opacity: 0.55; } }
+@media (prefers-reduced-motion: reduce) { .contador-pula, .hora-certa { animation: none; } }

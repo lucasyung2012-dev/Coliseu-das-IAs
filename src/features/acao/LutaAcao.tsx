@@ -87,7 +87,7 @@ const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esq
 type Botao = (typeof TECLAS)[string];
 const TROCAS: Record<string, Quem> = { '1': 'cassius', '2': 'octavius', '3': 'helios' };
 const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
-const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'espadas', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo' };
+const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'espadas', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
 
 /** A pose do gladiador agora: deslocamento, giro e esticada (tudo calculado do estado, quadro a quadro). */
 function pose(h: Heroi, t: number) {
@@ -525,6 +525,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
     octogono: 'M30 3 L70 3 L97 30 L97 70 L70 97 L30 97 L3 70 L3 30 Z',
   } as const;
   const ARMA: Record<string, string> = { cassius: 'gladio', octavius: 'tridente', helios: 'lanca' };
+  // A HORA CERTA: um golpe chegando perto do gladiador; o botão de defender (o de rolar, no Octavius) pisca laranja
+  const horaCerta = estado.inimigos.some((i) => i.estado === 'aviso' && i.estadoAte - t < 0.28 && Math.abs(i.x - h.x) < 3.5);
   const botao = (k: Botao, nome: string, cor: string, tam: number, pos: CSSProperties, icone: string, forma: keyof typeof FORMAS, extra = ''): ReactNode => (
     <button
       key={k}
@@ -798,7 +800,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
           )}
           {/* as peças no chão: engrenagens douradas girando */}
           {(estado.pecas ?? []).map((p) => (
-            <span key={`peca-${p.id}`} className="pointer-events-none absolute block" style={{ left: emX(p.x), bottom: emY(p.y + cx(p.x)), width: larg(0.38), translate: '-50% 50%', rotate: `${(t * 400 + p.id * 37) % 360}deg`, zIndex: 22, filter: 'drop-shadow(0 0 0.6vmin #f2c14e)' }}>
+            <span key={`peca-${p.id}`} className="pointer-events-none absolute block" style={{ left: emX(p.x), bottom: emY(p.y + cx(p.x)), width: larg(0.58), translate: '-50% 50%', rotate: `${(t * 400 + p.id * 37) % 360}deg`, zIndex: 22, filter: `drop-shadow(0 0 ${0.8 + 0.6 * Math.abs(Math.sin(t * 6 + p.id))}vmin #f2c14e) brightness(${1.1 + 0.25 * Math.abs(Math.sin(t * 6 + p.id))})` }}>
               <Icone nome="engrenagem" className="w-full" />
             </span>
           ))}
@@ -963,6 +965,26 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             >
               <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
             </div>
+            {/* O PRÊMIO DA HORA CERTA À VISTA (06/12/2026): as páginas do Cassius e a luz do Helios giram grandes em
+                volta dele; o contra-ataque pronto do Octavius brilha laranja */}
+            {h.cargas > 0 &&
+              Array.from({ length: h.cargas }, (_, n) => {
+                const a = t * 3 + (n * Math.PI * 2) / h.cargas;
+                const frente = Math.sin(a) > 0;
+                return h.quem === 'helios' ? (
+                  <span key={`luz-${n}`} className="pointer-events-none absolute block aspect-square w-[14%] bg-[#fff2a0]" style={{ left: `${50 + Math.cos(a) * 46}%`, top: `${44 + Math.sin(a) * 12}%`, translate: '-50% -50%', boxShadow: '0 0 1.6vmin #ffd04a, 0 0 0.6vmin #fff', zIndex: frente ? 3 : -1 }} />
+                ) : (
+                  <span key={`pag-${n}`} className="pointer-events-none absolute block w-[16%] border-[0.25vmin] border-[#5a4a3a] bg-[#f4ecd8]" style={{ height: '13%', left: `${50 + Math.cos(a) * 46}%`, top: `${44 + Math.sin(a) * 12}%`, translate: '-50% -50%', rotate: `${Math.cos(a) * 20}deg`, boxShadow: '0 0 1vmin #fff8', zIndex: frente ? 3 : -1, backgroundImage: 'repeating-linear-gradient(180deg, transparent 0 22%, #8a7a6a 22% 30%)' }} />
+                );
+              })}
+            {h.quem === 'octavius' && t < h.devolverAte && (
+              <span className="pointer-events-none absolute -top-[6%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[2.4vmin] text-[#ffb04a]" style={{ textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+                CONTRA-ATAQUE!
+              </span>
+            )}
+            {h.quem === 'octavius' && t < h.devolverAte && (
+              <span className="pointer-events-none absolute -inset-[10%] block rounded-full" style={{ boxShadow: '0 0 3vmin #ffb04a inset', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 14)) }} />
+            )}
             {/* defesa: escudo ou espelho */}
             {h.defendendo && (
               <span
@@ -1368,8 +1390,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
         )}
         {/* quantas peças você já pegou nesta luta */}
         {(estado.pegas ?? 0) > 0 && !estado.fim && (
-          <div className="pointer-events-none absolute right-[2%] top-[14%] z-50 flex items-center gap-[0.8vmin] rounded bg-black/60 px-[1vmin] py-[0.4vmin] font-pixel text-[1.9vmin] text-[#f2c14e]">
-            <span className="block w-[2.4vmin]"><Icone nome="engrenagem" className="w-full" /></span>
+          <div key={`pegas-${estado.pegas}`} className="contador-pula pointer-events-none absolute right-[2%] top-[14%] z-50 flex items-center gap-[1vmin] rounded border-2 border-[#c8962a] bg-black/70 px-[1.4vmin] py-[0.6vmin] font-pixel text-[3vmin] text-[#f2c14e]">
+            <span className="block w-[3.6vmin]" style={{ rotate: `${(t * 120) % 360}deg` }}><Icone nome="engrenagem" className="w-full" /></span>
             {estado.pegas}
           </div>
         )}
@@ -1440,8 +1462,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, premio, ves
             </div>
             <div className="controle-toque absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
               {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' }, ARMA[h.quem] ?? 'gladio', 'circulo')}
-              {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' }, gd.defesa.tipo, 'escudo')}
-              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' }, 'esquiva', 'losango')}
+              {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' }, gd.defesa.tipo, 'escudo', horaCerta && h.quem !== 'octavius' ? 'hora-certa' : '')}
+              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' }, 'esquiva', 'losango', horaCerta && h.quem === 'octavius' ? 'hora-certa' : '')}
               {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' }, 'pular', 'seta')}
               {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 11, { right: '40%', bottom: '70%' }, 'especial', 'octogono', h.animo >= ANIMO_MAX ? 'especial-cheio' : 'opacity-70')}
             </div>
