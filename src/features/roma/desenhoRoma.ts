@@ -3394,6 +3394,11 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'forja-ludus': { teto: 'lajes', parede: 'enxaimel', janela: 'grade', porta: 'ferro' },
   celas: { teto: 'velha', parede: 'pedra', janela: 'grade', porta: 'ferro' },
   trofeus: { teto: 'terraco', parede: 'tijolo', janela: 'arco', porta: 'dupla' },
+  'quarto-cassius': { teto: 'telha', parede: 'reboco', janela: 'veneziana', porta: 'dupla' },
+  'quarto-octavius': { teto: 'tabuas', parede: 'faixa', janela: 'redonda', porta: 'tabuas' },
+  'quarto-helios': { teto: 'terraco', parede: 'faixa', janela: 'arco', porta: 'cortina' },
+  'salao-escuro': { teto: 'lajes', parede: 'pedra', janela: 'tabuas', porta: 'dupla' },
+  'sala-batalhas': { teto: 'lajes', parede: 'cal', janela: 'redonda', porta: 'dupla' },
   // o Monte Palatino
   augures: { teto: 'lajes', parede: 'cal', janela: 'redonda', porta: 'cortina' },
   'casa-sibila': { teto: 'lajes', parede: 'faixa', janela: 'redonda', porta: 'ferro' },
@@ -4200,6 +4205,56 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
         r(c, tx, total - 22, 3, 18, '#4a3a2a');
         r(c, tx - 1, total - 26, 5, 5, '#f2a03a');
       }
+      break;
+    case 'quarto-cassius':
+      // O QUARTO DO CASSIUS: o escudo redondo pendurado do lado da porta, os rolos de pergaminho saindo da
+      // janela e uma pilha de livros no degrau
+      r(c, portaX - 22, fachadaY + 1, 16, 16, '#7a2a22');
+      r(c, portaX - 20, fachadaY + 3, 12, 12, '#a43a2a');
+      r(c, portaX - 16, fachadaY + 7, 4, 4, '#c8a040');
+      r(c, portaX - 22, fachadaY + 1, 16, 1, '#c8a040');
+      for (let k = 0; k < 4; k++) r(c, w - 34 + k * 5, fachadaY - 2, 4, 9, escolhe(['#e8dcb8', '#d8c8a0', '#f0e4c8'], k / 4));
+      for (let k = 0; k < 3; k++) r(c, portaX + 20, total - 6 - k * 3, 10 - k * 2, 3, ['#6a3a2a', '#3a5a6a', '#8a6a2a'][k]!);
+      break;
+    case 'quarto-octavius':
+      // O QUARTO DO OCTAVIUS: a rede de pesca estendida na parede, o remo cruzado com o tridente em cima da
+      // porta e uma boia velha pendurada
+      for (let y = 0; y < 16; y += 3) r(c, 6, fachadaY + y, 30, 1, '#c8b088');
+      for (let x = 6; x < 37; x += 4) r(c, x, fachadaY, 1, 16, '#c8b088');
+      for (let k = 0; k < 24; k++) r(c, portaX - 4 + k, fachadaY - 8 + Math.round(k * 0.3), 2, 2, '#8a6a40'); // o remo
+      for (let k = 0; k < 24; k++) r(c, portaX - 4 + k, fachadaY - 1 - Math.round(k * 0.3), 1, 1, '#a8a8b0'); // o tridente
+      r(c, portaX + 18, fachadaY - 10, 3, 3, '#a8a8b0'); r(c, portaX + 18, fachadaY - 12, 1, 2, '#a8a8b0'); r(c, portaX + 20, fachadaY - 12, 1, 2, '#a8a8b0');
+      r(c, w - 24, fachadaY + 2, 12, 12, '#e8e0cc'); r(c, w - 21, fachadaY + 5, 6, 6, tom(p.parede, 0)); // a boia
+      r(c, w - 24, fachadaY + 7, 12, 2, '#c03a2a');
+      break;
+    case 'quarto-helios':
+      // O QUARTO DO HELIOS: o sol e a lua pintados na parede, a luneta de canos saindo da janela e três
+      // estrelas de giz em cima da porta
+      r(c, 8, fachadaY + 2, 12, 12, '#f2c14e'); r(c, 10, fachadaY + 4, 8, 8, '#f8d878');
+      for (const [dx, dy] of [[-3, 6], [21, 6], [12, -3], [12, 15]] as const) r(c, 8 + dx, fachadaY + 2 + dy, 2, 2, '#f2c14e');
+      r(c, 30, fachadaY + 2, 12, 12, '#d8dce8'); r(c, 34, fachadaY + 2, 10, 10, tom(p.parede, 0)); // a lua
+      for (let k = 0; k < 3; k++) r(c, portaX + 2 + k * 6, fachadaY - 10, 2, 2, '#f0f0f0');
+      r(c, w - 30, fachadaY - 4, 20, 4, '#b8843a'); r(c, w - 12, fachadaY - 5, 4, 6, '#8a6a2a'); // a luneta
+      break;
+    case 'salao-escuro':
+      // O SALÃO ESCURO: parede de pedra sem janela, a porta preta e duas tochas apagadas
+      r(c, portaX - 2, total - 30, PX + 4, 28, '#14121a');
+      for (const tx of [portaX - 12, portaX + PX + 8]) {
+        r(c, tx, total - 24, 3, 14, '#3a2a1a');
+        r(c, tx - 1, total - 27, 5, 4, '#2a2420');
+      }
+      r(c, 6, fachadaY + 2, w - 12, 1, '#3a3640');
+      break;
+    case 'sala-batalhas':
+      // A SALA DAS BATALHAS: o frontão com as espadas cruzadas e uma fileira de mosaicos (um quadradinho de
+      // cor para cada chefão) em cima da porta
+      r(c, portaX - 14, fachadaY - 10, PX + 28, 6, '#e8dcc8');
+      for (let k = 0; k < 9; k++) r(c, portaX - 12 + k * 5, fachadaY - 9, 4, 4, ['#a43a2a', '#3a5a8a', '#c8a040', '#4a8a4a', '#6a3a8a', '#c86a2a', '#3a8a8a', '#8a2a4a', '#5a5a64'][k]!);
+      for (let k = 0; k < 18; k++) {
+        r(c, 10 + k, fachadaY + 2 + k * 0.7, 2, 2, '#b8b8c0');
+        r(c, 28 - k, fachadaY + 2 + k * 0.7, 2, 2, '#b8b8c0');
+      }
+      r(c, 18, fachadaY + 14, 4, 4, '#c8a040');
       break;
     case 'augures':
       // OS ÁUGURES: o lituo (o cajado curvo) pintado em cima da porta e o poleiro das galinhas sagradas
@@ -5239,6 +5294,21 @@ const PAREDES_DE_DENTRO: Partial<Record<Predio['jeito'], (c: Ctx, w: number, y0:
   'forja-ludus': (c, _w, y0) => {
     for (let k = 0; k < 6; k++) r(c, 8 + k * 14, y0 - 9, 8, 8, 'rgba(30,24,20,0.5)');
   },
+  'quarto-cassius': (c, w, y0) => {
+    for (let x = 8; x < w - 8; x += 7) r(c, x, y0 - 9, 5, 8, escolhe(['#6a3a2a', '#3a5a6a', '#8a6a2a', '#5a3a5a'], sorte(x, 3, 9)));
+  },
+  'quarto-octavius': (c, w, y0) => {
+    for (let x = 6; x < w - 6; x += 4) r(c, x, y0 - 10, 1, 10, '#c8b088');
+  },
+  'quarto-helios': (c, w, y0) => {
+    for (let x = 10; x < w - 10; x += 12) r(c, x, y0 - 9, 2, 2, '#f2c14e');
+  },
+  'salao-escuro': (c, w, y0) => {
+    r(c, 4, y0 - 10, w - 8, 10, '#1a1820');
+  },
+  'sala-batalhas': (c, w, y0) => {
+    for (let x = 10; x < w - 10; x += 8) r(c, x, y0 - 9, 6, 6, escolhe(['#a43a2a', '#3a5a8a', '#c8a040', '#4a8a4a'], sorte(x, 5, 11)));
+  },
   trofeus: (c, w, y0) => {
     for (let x = 10; x < w - 10; x += 18) {
       r(c, x, y0 - 10, 10, 10, '#c8a040');
@@ -5398,7 +5468,15 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
     case 'portao-ludus':
       return { w: 5, h: 2, dx: 0, dy: -1 };
     case 'boneco':
+    case 'boneco-couro':
+    case 'boneco-escudo':
       return { w: 1, h: 3, dx: 0, dy: -2 };
+    case 'lancas':
+      return { w: 1, h: 5, dx: 0, dy: -2 };
+    case 'pedras-treino':
+      return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'lamina':
+      return { w: 2, h: 4, dx: -0.5, dy: -3 };
     case 'poste':
       return { w: 1, h: 4, dx: 0, dy: -3 };
     case 'quadro':
@@ -5875,6 +5953,81 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       r(c, 9, 6, 2, 2, '#1a1410');
       r(c, 6, 10, 4, 1, '#7a3a2a'); // o sorriso
       r(c, 3, 22, 4, 3, '#7a5a34'); // um remendo
+      break;
+    }
+    case 'boneco-couro': {
+      // O BONECO DE COURO: um saco comprido de couro marrom recheado de areia, pendurado num poste, cheio
+      // de costura e de amassado (não cai, só balança)
+      r(c, 2, H - 3, 12, 3, 'rgba(0,0,0,0.3)');
+      r(c, 7, 2, 2, H - 4, '#5a3a1e');
+      r(c, 3, 2, 10, 2, '#5a3a1e');
+      r(c, 4, 4, 1, 4, '#3a2a1a'); r(c, 11, 4, 1, 4, '#3a2a1a'); // as cordas
+      r(c, 2, 8, 12, 26, '#8a5a32');
+      r(c, 2, 8, 3, 26, '#a06a3a');
+      for (let y = 12; y < 34; y += 5) r(c, 3, y, 10, 1, '#5a3418'); // as costuras
+      r(c, 8, 16, 3, 3, '#6a4424'); r(c, 5, 25, 4, 2, '#6a4424'); // os amassados
+      r(c, 3, 34, 10, 2, '#5a3418');
+      break;
+    }
+    case 'boneco-escudo': {
+      // O BONECO DE ESCUDO: madeira dura, um braço com o escudo redondo pregado (gira quando apanha) e um
+      // elmo velho na cabeça
+      r(c, 2, H - 3, 12, 3, 'rgba(0,0,0,0.3)');
+      r(c, 7, 10, 2, H - 12, '#5a3a1e');
+      r(c, 4, 14, 8, 14, '#9a7a4a');
+      r(c, 4, 14, 2, 14, '#b89a6a');
+      r(c, 5, 4, 6, 8, '#9a7a4a'); // a cabeça
+      r(c, 4, 2, 8, 4, '#8a8a92'); r(c, 4, 2, 8, 1, '#b8b8c0'); // o elmo
+      r(c, 6, 7, 1, 1, '#2a1a10'); r(c, 9, 7, 1, 1, '#2a1a10');
+      r(c, 0, 13, 9, 11, '#7a2a22'); // o escudo, na frente do corpo
+      r(c, 1, 14, 7, 9, '#a43a2a');
+      r(c, 3, 17, 3, 3, '#c8a040'); // o umbo de bronze
+      r(c, 0, 13, 9, 1, '#c8a040');
+      break;
+    }
+    case 'lancas': {
+      // A CERCA DE LANÇAS DE TREINO: um cavalete comprido com as lanças em pé, ponta de madeira (uma de
+      // ferro, escondida no meio: a do Brutus)
+      r(c, 1, H - 3, 14, 3, 'rgba(0,0,0,0.3)');
+      r(c, 2, 18, 12, 2, '#5a3a1e');
+      r(c, 2, H - 14, 12, 2, '#5a3a1e');
+      r(c, 3, 18, 2, H - 21, '#6a4424'); r(c, 11, 18, 2, H - 21, '#6a4424');
+      for (let k = 0; k < 6; k++) {
+        const y0 = 4 + k * 8;
+        r(c, 6, y0, 4, 1, '#8a6a40');
+        r(c, 7, y0 + 1, 2, 9, '#a07a48');
+        r(c, 7, y0 - 2, 2, 2, k === 3 ? '#c8c8d0' : '#d8b878'); // a ponta (a de ferro brilha)
+      }
+      break;
+    }
+    case 'pedras-treino': {
+      // A PILHA DE PEDRAS DO MURO DE PEDRAS: pedras do tamanho de um pão, empilhadas num cesto de vime
+      r(c, 2, H - 4, W - 4, 4, 'rgba(0,0,0,0.3)');
+      r(c, 3, H - 14, W - 6, 11, '#8a6a3a');
+      for (let x = 4; x < W - 4; x += 3) r(c, x, H - 14, 1, 11, '#6a4a24');
+      const cores = ['#9a948a', '#7a746a', '#aaa49a', '#8a847a'];
+      for (let k = 0; k < 9; k++) {
+        const px = 4 + (k % 4) * 6 + (Math.floor(k / 4) % 2) * 3;
+        const py = H - 20 - Math.floor(k / 4) * 5;
+        r(c, px, py, 6, 5, cores[k % 4]!);
+        r(c, px, py, 6, 1, '#c8c2b8');
+      }
+      break;
+    }
+    case 'lamina': {
+      // O PÊNDULO DO CORREDOR DAS LÂMINAS: a trave lá em cima, a corda e a lâmina cega de madeira com a
+      // borda pintada de vermelho (aqui parada no meio do balanço, meio de lado)
+      r(c, 4, H - 3, W - 8, 3, 'rgba(0,0,0,0.25)');
+      r(c, 0, 0, W, 4, '#5a3a1e');
+      r(c, 0, 0, W, 1, '#7a5a34');
+      r(c, 2, 4, 2, H - 4, '#4a3018'); r(c, W - 4, 4, 2, H - 4, '#4a3018'); // os dois pés da trave
+      const lado = e.y % 2 ? 1 : -1;
+      for (let k = 0; k < 28; k++) r(c, W / 2 + Math.round(lado * k * 0.18), 4 + k, 1, 1, '#c8b088'); // a corda
+      const lx = W / 2 + lado * 5;
+      r(c, lx - 7, 32, 14, 14, '#9a7a4a');
+      r(c, lx - 7, 32, 14, 2, '#b89a6a');
+      r(c, lx - 7, 44, 14, 2, '#c03a2a');
+      r(c, lx - 1, 33, 2, 11, '#6a4a24');
       break;
     }
     case 'poste': {
@@ -7312,6 +7465,8 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
       r(c, X, Y, M, M, '#9a8e78');
       r(c, X + M * 4, Y, M, M, '#9a8e78');
       r(c, X + M, Y + 1, M * 3, 2, '#a42a2a');
+    } else if (e.tipo === 'boneco-couro' || e.tipo === 'boneco-escudo' || e.tipo === 'lancas' || e.tipo === 'lamina' || e.tipo === 'pedras-treino') {
+      r(c, X + 1, Y + 1, M - 2, M - 2, e.tipo === 'boneco-escudo' ? '#a43a2a' : e.tipo === 'pedras-treino' ? '#8a847a' : '#8a5a32');
     } else if (e.tipo === 'boneco' || e.tipo === 'poste' || e.tipo === 'quadro' || e.tipo === 'bandeira' || e.tipo === 'pesos') {
       r(c, X + 1, Y + 1, M - 2, M - 2, e.tipo === 'bandeira' ? '#a42a2a' : e.tipo === 'boneco' ? '#c8a858' : '#7a5a34');
     } else if (e.tipo === 'placa') {

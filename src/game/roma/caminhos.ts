@@ -32,14 +32,8 @@ export const OBSTACULOS: Obstaculo[] = [
       { quem: 'narrador', texto: 'O Cassius rola a estátua para o lado. O caminho do cais está aberto.' },
     ],
   },
-  {
-    id: 'portao-ludus', quem: 'cassius', tipo: 'portao-pesado', nome: 'O portão de tranca', andar: 'rua', x: 178, y: 102, fecha: [178, 102, 180, 102],
-    fechado: [{ quem: 'narrador', texto: 'Um portão de madeira grossa com uma tranca de ferro do tamanho de um remo. Dizem que precisa de dois guardas para levantar.' }],
-    abre: [
-      { quem: 'cassius', texto: 'Dois guardas? Eu treinei aqui dentro.', emocao: 'feliz' },
-      { quem: 'narrador', texto: 'O Cassius ergue a tranca sozinho e escora o portão aberto.' },
-    ],
-  },
+  // (o portão de tranca do Ludus fica em ludus.ts: o Ludus novo já mora nas coordenadas novas)
+
   // ---------------------------------------------------------------- Octavius
   {
     id: 'escada-aqueduto', quem: 'octavius', tipo: 'escada-recolhida', nome: 'A escada recolhida', andar: 'rua', x: 174, y: 10, passagem: 'escada-canal', guarda: ['canal-alto'],

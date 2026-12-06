@@ -29,7 +29,7 @@ export const BAIRROS: { nome: string; x: number; y: number; andar?: 'baixo' }[] 
   { nome: 'FÓRUM', ...em(92, 66) },
   { nome: 'BAIXADA', ...em(140, 34) },
   { nome: 'COLISEU', ...em(176, 72) },
-  { nome: 'LUDUS', ...em(182, 106) },
+  { nome: 'LUDUS', x: 291, y: 165 }, // o Ludus novo já mora nas coordenadas novas (ludus.ts)
   { nome: 'CAMPO DE MARTE', ...em(44, 48) },
   { nome: 'OBSERVATÓRIO', ...em(104, 18) },
   { nome: 'AQUEDUTO', ...em(178, 14) },
@@ -331,7 +331,7 @@ export const LUGAR_NA_ROMA: Record<string, { x: number; y: number }> = {
   forum: { ...em(92, 66) },
   subura: { ...em(140, 34) },
   coliseu: { ...em(176, 72) },
-  ludus: { ...em(182, 106) },
+  ludus: { x: 291, y: 165 },
   observatorio: { ...em(104, 18) },
   aqueduto: { ...em(178, 14) },
   templo: { ...em(110, 98) },

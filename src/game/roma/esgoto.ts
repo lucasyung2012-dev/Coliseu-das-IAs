@@ -177,8 +177,8 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
   // O TÚNEL DO LUDUS (05/12/2026: o Ludus foi para o leste do Coliseu): da arena desce para o sul, e no
   // meio vira para o leste até o alçapão do pátio do Ludus
   B(253, 154, 254, 178, BAIXO.TUNEL);
-  B(255, 163, 293, 164, BAIXO.TUNEL);
-  B(292, 150, 293, 164, BAIXO.TUNEL);
+  B(255, 163, 308, 164, BAIXO.TUNEL);
+  B(307, 142, 308, 164, BAIXO.TUNEL); // sobe até a escada atrás da forja (o Ludus novo)
   pocas(240, 108, 252, 156, 7);
   // 5. A VIA ÁPIA: o Ossuário (do fim do túnel do Ludus para o sul)
   caminho([[253, 179], [253, 195]], 2, BAIXO.TUNEL);

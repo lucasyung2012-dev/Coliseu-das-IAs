@@ -428,8 +428,6 @@ export function criarRomaAntiga(): Roma {
   B(187, 41, 188, 53, BAIXO.TUNEL);
   B(150, 36, 152, 38, BAIXO.TUNEL); // o nicho da música
   B(157, 36, 158, 38, BAIXO.TUNEL); // embaixo do cofre
-  // o túnel do Ludus: do alçapão do pátio até embaixo da arena
-  B(189, 88, 190, 112, BAIXO.TUNEL);
   // a Cloaca Máxima (04/12, noite): da ponta oeste do esgoto da Subura, por baixo do Fórum, até a boca no cais
   B(100, 39, 131, 40, BAIXO.TUNEL);
   B(100, 41, 101, 80, BAIXO.TUNEL);

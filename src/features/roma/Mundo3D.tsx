@@ -27,7 +27,7 @@ import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, E
 export type Projetor = (x: number, y: number, z?: number) => { x: number; y: number; s: number } | null;
 
 /** As coisas em pé que balançam quando alguém passa perto. */
-const MEXE = new Set(['pinheiro', 'cipreste', 'loureiro', 'vaso', 'banca', 'varal', 'bandeira', 'cartaz', 'boneco', 'pergola']);
+const MEXE = new Set(['pinheiro', 'cipreste', 'loureiro', 'vaso', 'banca', 'varal', 'bandeira', 'cartaz', 'boneco', 'boneco-couro', 'lamina', 'pergola']);
 
 /** A água do rio: azul-esverdeada, meio transparente, com as linhas da correnteza (o desenho anda). */
 function criarAgua(): THREE.MeshBasicMaterial {

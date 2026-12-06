@@ -5,6 +5,7 @@ import {
 } from '@/game/roma/romaNova';
 import { criarRoma } from '@/game/roma/criarRoma';
 import { deAntes } from '@/game/roma/blocos';
+import { LUDUS, LUDUS_CAIXA, PORTAO_LUDUS } from '@/game/roma/ludus';
 import { PISOS, TRANCADOS } from '@/game/roma/interiores';
 import { montarPessoa } from '@/ui/pixel/gente';
 import { ESTILOS } from '@/features/roma/desenhoRoma';
@@ -273,14 +274,40 @@ describe('a Roma nova: o motor', () => {
 
   it('o Ludus: só se entra pelo portão; lá dentro dá para chegar em todo mundo e em toda porta; as celas têm o canto de cada um', () => {
     const chega = alcance('rua', ro.inicio[0], ro.inicio[1]);
+    const { x0, y0, x1, y1 } = LUDUS_CAIXA;
     // o muro em volta do Ludus: de fora, o pátio só é alcançado passando pelo portão
-    for (const x of [178, 179, 180]) expect(chega(...deAntes(x, 98)), `portão ${x}`).toBe(true);
-    expect(solido(ro, 'rua', ...deAntes(165.5, 110.5))).toBe(true);
-    expect(solido(ro, 'rua', ...deAntes(176.5, 98.5))).toBe(true);
-    for (const id of ['brutus', 'gala', 'taurino', 'ticio', 'cipiao', 'fabricio']) {
-      const p = ro.pessoas.find((k) => k.id === id)!;
-      for (const [x, y] of p.rota) expect(chega(x, y), `${id} ${x},${y}`).toBe(true);
+    for (let x = PORTAO_LUDUS.x0; x <= PORTAO_LUDUS.x1; x++) expect(chega(x, PORTAO_LUDUS.y), `portão ${x}`).toBe(true);
+    for (let x = x0; x <= x1; x++) if (x < PORTAO_LUDUS.x0 || x > PORTAO_LUDUS.x1) expect(solido(ro, 'rua', x + 0.5, y0 + 0.5), `muro de cima ${x}`).toBe(true);
+    for (let y = y0; y <= y1; y++) {
+      expect(solido(ro, 'rua', x0 + 0.5, y + 0.5), `muro da esquerda ${y}`).toBe(true);
+      expect(solido(ro, 'rua', x1 + 0.5, y + 0.5), `muro da direita ${y}`).toBe(true);
     }
+    for (let x = x0; x <= x1; x++) expect(solido(ro, 'rua', x + 0.5, y1 + 0.5), `muro de baixo ${x}`).toBe(true);
+    // toda porta do Ludus, e toda pessoa, e toda coisa (encostada) se alcança andando
+    const doLudus = (x: number, y: number) => x >= x0 && x <= x1 && y >= y0 && y <= y1;
+    const predios = ro.predios.filter((p) => doLudus(p.x, p.y));
+    expect(predios.map((p) => p.id).sort()).toEqual(LUDUS.map((p) => p.id).sort());
+    for (const p of predios) expect(chega(p.porta!, baseDe(p)), `porta de ${p.id}`).toBe(true);
+    for (const c of ro.coisas.filter((k) => k.andar === 'rua' && doLudus(k.x, k.y))) {
+      const perto = [[0, 0], [0, 1], [1, 0], [-1, 0], [0, -1]].some(([dx, dy]) => chega(c.x + dx!, c.y + dy!));
+      expect(perto, c.id).toBe(true);
+    }
+    const daqui = ro.pessoas.filter((p) => p.andar === 'rua' && p.rota.every(([x, y]) => doLudus(x, y)));
+    expect(daqui.map((p) => p.id).sort()).toEqual(['brutus', 'cipiao', 'fabricio', 'gala', 'lelia-ludus', 'marcelo-ludus', 'taurino', 'ticio']);
+    // CAMINHO CERTO: ninguém atravessa parede, muro, móvel ou enfeite indo de um ponto para o outro
+    for (const p of daqui)
+      p.rota.forEach(([ax, ay], i) => {
+        const [bx, by] = p.rota[(i + 1) % p.rota.length]!;
+        for (let k = 0; k <= 40; k++) {
+          const x = ax + 0.5 + ((bx - ax) * k) / 40;
+          const y = ay + 0.8 + ((by - ay) * k) / 40;
+          expect(solido(ro, 'rua', x, y), `${p.id}: de ${ax},${ay} para ${bx},${by}`).toBe(false);
+        }
+      });
+    // os lugares de treino estão lá: a piscina com água, os alvos, as lâminas e o salão escuro
+    expect(ro.grades.rua[152 * LARGURA + 314]).toBe(RUA.PISCINA);
+    for (const id of ['areia-duelo', 'piscina-ludus', 'campo-alvos', 'muro-pedras', 'corredor-laminas', 'porta-salao-escuro']) expect(ro.coisas.some((c) => c.id === id), id).toBe(true);
+    // as celas velhas (onde a história começa) continuam, com o canto de cada um
     const celas = ro.predios.find((p) => p.id === 'celas')!;
     let s: EstadoRoma = { ...em(novaRoma(vazia), celas.porta!, baseDe(celas)), dir: 'cima' };
     expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
@@ -293,6 +320,7 @@ describe('a Roma nova: o motor', () => {
     }
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
+    expect(sairDaSala(ro, s).y).toBeGreaterThan(baseDe(celas));
   });
 
   it('quase tudo abre: só os quatro trancados da história continuam fechados, cada um com o seu motivo', () => {

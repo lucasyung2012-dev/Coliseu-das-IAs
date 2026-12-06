@@ -59,7 +59,8 @@ export const MISSOES: Missao[] = [
   {
     foragido: 'foragido-bigorna',
     pedido: 'Tem um recado meu para o Brutus embaixo de uma pedra no pátio do Ludus. Eu não posso entrar. Lê para ele?',
-    perto: [180, 112],
+    perto: [281, 177],
+    novo: true,
     antes: 'Uma tabuinha de cera escondida embaixo de uma pedra solta. Fechada com um nó de corda de forja.',
     feito: ['O recado da Bigorna para o Brutus: "Ainda bato o ferro do jeito que você ensinou. Não me esqueça. B."', 'Quando você conta, o Brutus fica quieto um tempão. Depois diz só: "Ela batia torto. Mas batia com vontade." E sorri, pela primeira vez em muito tempo.'],
   },

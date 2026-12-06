@@ -144,6 +144,12 @@ export const VISUAIS_APIA_NOVA: Record<string, Visual> = {
   tercia: { corpo: 'mulher', cabelo: 'capuz', rosto: 'liso', roupa: 'manto', carrega: 'flores', pele: '#f0c8a0', corCabelo: '#1a1410', corRoupa: '#2a2430', corDetalhe: '#5a5060', corCoisa: '#e8e0f0' },
 };
 
+/** Os aprendizes novos do Ludus (06/12/2026). */
+export const VISUAIS_LUDUS: Record<string, Visual> = {
+  'lelia-ludus': { corpo: 'mulher', cabelo: 'rabo', rosto: 'sardas', roupa: 'tunica-curta', carrega: 'graveto', pele: '#a86a40', corCabelo: '#1a1410', corRoupa: '#3a5a8a', corDetalhe: '#e8dcc0', corCoisa: '#a8844e' },
+  'marcelo-ludus': { corpo: 'gordo', cabelo: 'curto', rosto: 'liso', roupa: 'tunica-curta', carrega: 'pedra', pele: '#e0a878', corCabelo: '#6a3a1a', corRoupa: '#6a7a4a', corDetalhe: '#4a3a2a', corCoisa: '#7a5a34' },
+};
+
 /** As pessoas do Bairro das Máquinas e do Tabulário (05/12/2026). */
 export const VISUAIS_MAQUINAS: Record<string, Visual> = {
   dedala: { corpo: 'mulher', cabelo: 'rabo', rosto: 'oculos', roupa: 'avental', carrega: 'martelo', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#6a5a4a', corDetalhe: '#c8a040', corCoisa: '#8a8a92' },

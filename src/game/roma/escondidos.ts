@@ -20,10 +20,10 @@ const ONDE_FORAGIDO: Record<string, [number, number]> = {
   'foragido-pavio': [134, 28], // na Baixada
   'foragido-tecla': [52, 40], // no Campo de Marte, perto da Biblioteca
   'foragido-garoa': [30, 100], // embaixo da ponte, na beira do Tibre
-  'foragido-bigorna': [186, 112], // perto do Ludus
 };
 /** Os que já moram no mapa novo (medido no mapa novo, sem levar). */
 const ONDE_FORAGIDO_NOVO: Record<string, [number, number]> = {
+  'foragido-bigorna': [284, 131], // na rua do Ludus, do lado de fora (ela não pode entrar)
   'foragido-parafusinha': [12, 90], // no Pátio das Sucatas do Bairro das Máquinas
 };
 

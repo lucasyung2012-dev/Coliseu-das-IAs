@@ -1,5 +1,6 @@
 import type { Fala } from '@/game/historia/roteiro';
 import { deAntes } from './blocos';
+import { CENA_LUDUS } from './ludus';
 
 /**
  * AS CENAS DA CIDADE (04/12/2026, pedido do Lucas): na primeira vez que você chega num bairro grande,
@@ -22,7 +23,6 @@ export interface CenaCidade {
 const CENAS_ANTES: CenaCidade[] = [
   { id: 'subura', nome: 'A BAIXADA', perto: [140, 34], raio: 9, foco: [140, 30], falas: [{ quem: 'narrador', texto: 'Ruas tortas, varais de lado a lado e gente demais para pouco chão. Aqui todo mundo sabe de tudo, e ninguém viu nada.' }] },
   { id: 'coliseu', nome: 'O COLISEU', perto: [176, 72], raio: 10, foco: [176, 70], falas: [{ quem: 'narrador', texto: 'Dá para ouvir a plateia mesmo com ele vazio. Foi aqui que tudo começou.' }] },
-  { id: 'ludus', nome: 'O LUDUS', perto: [182, 106], raio: 8, foco: [182, 103], falas: [{ quem: 'narrador', texto: 'A casa, o pátio de treino e a voz do Brutus, que alcança a rua.' }] },
   { id: 'campo-marte', nome: 'O CAMPO DE MARTE', perto: [44, 48], raio: 10, foco: [47, 42], falas: [{ quem: 'narrador', texto: 'Grama, templos e a cúpula azul da Biblioteca, ainda com a marca do fogo.' }] },
   { id: 'observatorio', nome: 'O MONTE DO OBSERVATÓRIO', perto: [104, 18], raio: 9, foco: [104, 14], falas: [{ quem: 'narrador', texto: 'Lá de cima, o Helios diz que dá para ler o céu como um livro.' }] },
   { id: 'aqueduto', nome: 'O AQUEDUTO', perto: [178, 14], raio: 9, foco: [184, 9], falas: [{ quem: 'narrador', texto: 'A água de Roma corre lá no alto, em cima dos arcos, sem parar nunca.' }] },
@@ -31,7 +31,7 @@ const CENAS_ANTES: CenaCidade[] = [
   { id: 'tibre', nome: 'A ILHA DO TIBRE', perto: [22, 92], raio: 10, foco: [22, 96], falas: [{ quem: 'narrador', texto: 'O rio corta Roma pelo oeste, e a ilha parece um barco de pedra parado no meio dele.' }] },
   { id: 'via-apia', nome: 'A VIA ÁPIA', perto: [174, 128], raio: 9, foco: [176, 130], falas: [{ quem: 'narrador', texto: 'A estrada que sai de Roma para o sul, com os túmulos na beira e as catacumbas embaixo.' }] },
 ];
-export const CENAS_CIDADE: CenaCidade[] = CENAS_ANTES.map((c) => ({ ...c, perto: deAntes(...c.perto), foco: deAntes(...c.foco) }));
+export const CENAS_CIDADE: CenaCidade[] = [...CENAS_ANTES.map((c) => ({ ...c, perto: deAntes(...c.perto), foco: deAntes(...c.foco) })), CENA_LUDUS];
 
 /** A cena que começa aqui (ainda não vista), ou nada. */
 export function cenaAqui(x: number, y: number, andar: string, vistas: readonly string[]): CenaCidade | null {

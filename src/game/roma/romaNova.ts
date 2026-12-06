@@ -205,6 +205,11 @@ export type JeitoPredio =
   | 'forja-ludus' // a forja grande do Ludus
   | 'celas' // as celas (onde os três se conheceram)
   | 'trofeus' // o salão dos troféus
+  | 'quarto-cassius' // o quarto do Cassius (o escudo pendurado e os rolos na janela)
+  | 'quarto-octavius' // o quarto do Octavius (as redes e o remo cruzado)
+  | 'quarto-helios' // o quarto do Helios (o sol e a lua pintados e a luneta na janela)
+  | 'salao-escuro' // o salão escuro da ala de treino (sem janela)
+  | 'sala-batalhas' // a sala das batalhas (os mosaicos dos chefões no chão)
   // o Monte Palatino (Lote 5)
   | 'templo-apolo' // o Templo de Apolo: colunas brancas, telhado dourado e o sol no frontão
   | 'augures' // a casa dos áugures, que leem o voo dos pássaros
@@ -343,6 +348,11 @@ export interface Enfeite {
     | 'colosso' // a estátua gigante do Censor, ainda no andaime
     | 'portao-ludus' // o portão do Ludus, com a bandeira
     | 'boneco' // o boneco de treino (de palha e couro)
+    | 'boneco-couro' // o boneco de couro recheado de areia (só balança)
+    | 'boneco-escudo' // o boneco de madeira com o escudo que gira
+    | 'lancas' // a cerca de lanças de treino (ponta de madeira)
+    | 'pedras-treino' // a pilha de pedras do muro de pedras
+    | 'lamina' // o pêndulo de lâmina cega do corredor das lâminas
     | 'poste' // o poste do revezamento
     | 'quadro' // o quadro do Brutus, com o desafio
     | 'bandeira' // a bandeira do Ludus num mastro alto

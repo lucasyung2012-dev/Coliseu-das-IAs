@@ -1,10 +1,11 @@
 import { ALTURA_ANTES, LARGURA_ANTES, blocoDe, deAntes, type Bloco } from './blocos';
 import { costa, noRio } from './geografia';
 import { montarEsgoto } from './esgoto';
-import { abrir, coisasDeDentro, moveisDeDentro } from './interiores';
+import { abrir, coisasDeDentro, descansosDeDentro, moveisDeDentro } from './interiores';
 import { MARGENS, acertarMargens, montarMargens } from './margens';
 import { CAMPO_NORTE, COISAS_CAMPO_NORTE, ENFEITES_CAMPO_NORTE, montarCampoNorte, pessoasCampoNorte, solidoCampoNorte } from './campoNorte';
 import { APIA_NOVA, COISAS_APIA_NOVA, ENFEITES_APIA_NOVA, montarApiaNova, pessoasApiaNova, solidoApiaNova } from './apiaNova';
+import { COISAS_LUDUS, ENFEITES_LUDUS, LUDUS, OBSTACULO_LUDUS, PASSAGENS_LUDUS, montarLudus, pessoasLudus, solidoLudus } from './ludus';
 import { COISAS_MAQUINAS, ENFEITES_MAQUINAS, MAQUINAS, montarMaquinas, pessoasMaquinas, solidoMaquinas } from './maquinas';
 import { encherCidade } from './cidade';
 import { montarMorros, montarRelevoDosMorros } from './morros';
@@ -149,6 +150,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
   R(270, 129, 278, 129, RUA.PEDRA);
   R(278, 131, 286, 137, RUA.PEDRA);
   R(281, 135, 283, 137, RUA.PISADO);
+  // O LUDUS NOVO (06/12/2026): bem maior, com os quartos, a ala de treino e o fundo (ludus.ts)
+  montarLudus(R);
   // do Circo para a Via Ápia
   R(216, 189, 223, 192, RUA.APIA);
 
@@ -160,7 +163,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
   montarApiaNova(R, Rf);
   // 4c. o Campo de Marte do Norte (o Panteão, o Teatro, o Mausoléu e a Rua dos Livros)
   montarCampoNorte(rua, W, R, Rf);
-  const novos = [...MARGENS, ...MAQUINAS, ...APIA_NOVA, ...CAMPO_NORTE].map(abrir);
+  const novos = [...MARGENS, ...MAQUINAS, ...APIA_NOVA, ...CAMPO_NORTE, ...LUDUS].map(abrir);
   for (const p of novos) {
     R(p.x, p.y, p.x + p.w - 1, p.y + p.h - 1, RUA.PAREDE);
     if (p.tipo === 'pequeno') {
@@ -180,6 +183,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
   for (const e of ENFEITES_MAQUINAS) solidoMaquinas(e, R);
   for (const e of ENFEITES_APIA_NOVA) solidoApiaNova(e, R);
   for (const e of ENFEITES_CAMPO_NORTE) solidoCampoNorte(e, R);
+  for (const e of ENFEITES_LUDUS) solidoLudus(e, R);
   // 4d. os morros e os bosques com lago, nos espaços vazios entre os bairros
   const morros = montarMorros(rua, W, ALTURA);
 
@@ -282,7 +286,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
     g[6 * salaOstia.w] = SALA.SAIDA;
     salas.ostia = { ...salaOstia, grade: g, entrada: [1, 6] };
   }
-  const enfeitesFinais = [...margens.enfeites, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
+  const enfeitesFinais = [...margens.enfeites, ...ENFEITES_LUDUS, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
     })];
@@ -295,15 +299,15 @@ export function montarMapaNovo(antiga: Roma): Roma {
       const f = o.fecha;
       const fecha: [number, number, number, number] | undefined = f && [...deAntes(f[0], f[1]), ...deAntes(f[2], f[3])];
       return { ...o, x, y, fecha };
-    }),
+    }).concat(OBSTACULO_LUDUS),
     grades: { rua, telhado, baixo },
     predios: todos,
     enfeites: enfeitesFinais,
-    pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas, ...margens.pessoas, ...pessoasMaquinas(), ...pessoasApiaNova(), ...pessoasCampoNorte()],
-    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
-    passagens: [...passagens, ...esgoto.passagens],
+    pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas, ...margens.pessoas, ...pessoasMaquinas(), ...pessoasApiaNova(), ...pessoasCampoNorte(), ...pessoasLudus()],
+    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
+    passagens: [...passagens, ...esgoto.passagens, ...PASSAGENS_LUDUS],
     moveis: [...antiga.moveis.map((m) => mover(m)), ...moveisNovos],
-    descansos: antiga.descansos.map((d) => mover(d, d.andar)),
+    descansos: [...antiga.descansos.map((d) => mover(d, d.andar)), ...descansosDeDentro(novos)],
     inicio: deAntes(antiga.inicio[0], antiga.inicio[1]),
     pronto: { x0: 0, y0: 0, x1: W - 1, y1: ALTURA - 1 },
   };

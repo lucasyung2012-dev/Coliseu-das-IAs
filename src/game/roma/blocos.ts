@@ -38,9 +38,7 @@ export const BLOCOS: Bloco[] = [
   { id: 'trastevere', partes: [[0, 61, 24, 139]], d: [26, 52] },
   { id: 'ilha', partes: [[25, 61, 50, 139]], d: [36, 52] },
   { id: 'porto', partes: [[51, 61, 67, 139]], d: [46, 52] },
-  // O LUDUS AO LADO DO COLISEU (05/12/2026, o Lucas: "o Ludus fica como estava no mapa"): sai de baixo do
-  // Coliseu e vai para o leste dele (o mapa cresceu para a direita). Fica por último: ganha do bloco do leste.
-  { id: 'ludus', partes: [[165, 98, 197, 126]], d: [103, 40] },
+  // (o Ludus saiu daqui em 06/12/2026: o Ludus novo, bem maior, mora em ludus.ts, já nas coordenadas novas)
 ];
 
 const porPonto = new Int16Array(LARGURA_ANTES * ALTURA_ANTES).fill(-1);
