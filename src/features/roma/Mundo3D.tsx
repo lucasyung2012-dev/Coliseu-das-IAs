@@ -134,6 +134,10 @@ interface Props {
   foco?: [number, number] | null;
   /** Numa conversa: a câmera chega mais perto. */
   conversando?: boolean;
+  /** Dormindo: o gladiador aparece deitado nesse quadradinho (a cama). */
+  deitado?: [number, number] | null;
+  /** Acabou de acordar: espreguiça. */
+  espreguica?: boolean;
 }
 
 /**
@@ -332,7 +336,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
@@ -878,7 +882,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const c = g.children[0]!;
       c.rotation.set(olhar.x, olhar.y, (c.userData.balanco as number) ?? 0, 'YXZ');
     }
-    m.heroi.corpo.rotation.set(olhar.x, olhar.y, balancoHeroi, 'YXZ');
+    m.heroi.corpo.rotation.set(olhar.x, olhar.y, deitado ? Math.PI / 2 : balancoHeroi, 'YXZ');
+    if (deitado) {
+      const [bx, by] = deitado;
+      m.heroi.grupo.position.set(bx + 1.0, chao(bx, by) + 0.32, by + 0.55);
+    } else if (espreguica) {
+      // espreguiçando: estica para cima duas vezes
+      m.heroi.corpo.scale.y *= 1 + 0.14 * Math.abs(Math.sin(s.tempo / 260));
+    }
     // PARA A CÂMERA (05/12/2026): o desenho da gente é inclinado para trás; numa subida ou encostado numa parede
     // ao norte, a cabeça entrava no chão ou na parede e a pessoa sumia pela metade. Puxa o desenho pela linha que
     // vai da câmera até o pé: na tela fica no mesmo lugar e do mesmo tamanho, mas não atravessa mais nada.

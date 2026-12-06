@@ -65,6 +65,7 @@ const Pedaco = memo(function Pedaco({ ro, andar, px, py, w, h, style }: { ro: Ro
   );
 });
 
+import { Acordou, SonoNaCama } from './Sono';
 const Mundo3D = lazy(() => import('./Mundo3D'));
 /** As salas do esgoto que têm luz (as velas do Salão das Estrelas, a galeria do eco, a cisterna): menos escuro. */
 const SALAS_CLARAS = new Set<number>([BAIXO.LAJE, BAIXO.MOSAICO, BAIXO.CISTERNA, BAIXO.OSSOS]);
@@ -581,6 +582,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   navegandoRef.current = !!navegando;
   /** Dormindo na cama: a tela escurece enquanto a hora passa. */
   const [dormindo, setDormindo] = useState(false);
+  /** A cama em que deitou (o gladiador aparece deitado nela) e o acordar (o nome do dia, espreguiçando). */
+  const camaRef = useRef<[number, number] | null>(null);
+  const [acordando, setAcordando] = useState(false);
+  const [sementeSono, setSementeSono] = useState(0);
   /** O caderno do explorador aberto (com o que já foi anotado). */
   const [caderno, setCaderno] = useState<string[] | null>(null);
   const cadernoRef = useRef(false);
@@ -831,6 +836,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setConversa({ id: alvo.c.id, falas });
     } else if (alvo.tipo === 'descanso') {
       tocar('selecionar');
+      camaRef.current = alvo.d.cama ? [Math.floor(alvo.d.x), Math.floor(alvo.d.y)] : null;
       setEscolhendo(alvo.d.cama ? 'cama' : 'banco');
     } else if (alvo.tipo === 'obstaculo') {
       const r = abrirObstaculo(estado.current, alvo.o);
@@ -906,6 +912,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (!hora) return;
     tocar('pagina');
     setDormindo(naCama);
+    if (naCama) setSementeSono((n) => n + 1);
     esperaAte.current = relogioAte(estado.current.relogio, hora);
   };
 
@@ -961,7 +968,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     setConversa({ id: `treino-${treinando}`, falas: falaDoTreino(treinando, n, NOME_DO_HEROI[quem]) });
     setTreinando(null);
   }, [treinando, esperando]);
-  const alvo = conversa || escolhendo || esperando ? null : pertoRoma(ro, s);
+  // acabou o sono: levanta, espreguiça e aparece o nome do dia
+  useEffect(() => {
+    if (!dormindo || esperando) return;
+    setDormindo(false);
+    setAcordando(true);
+    tocar('selecionar');
+  }, [dormindo, esperando]);
+  useEffect(() => {
+    if (!acordando) return;
+    const t = window.setTimeout(() => setAcordando(false), 2600);
+    return () => window.clearTimeout(t);
+  }, [acordando]);
+  const alvo = conversa || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   const rotulo = rotuloDe(alvo);
   const [w, h] = tamanhoDo(ro, s.andar);
   const emMundo = (x: number, y: number): CSSProperties => ({ left: `${(x / w) * 100}%`, top: `${(y / h) * 100}%` });
@@ -1066,7 +1085,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {k && k.fimDoChao > 0 && <NevoaDoFundo relogio={s.relogio} fim={k.fimDoChao} />}
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1441,11 +1460,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
 
           {/* DORMINDO: a tela escurece e o tempo passa */}
-          {dormindo && esperando && (
-            <div className="pointer-events-none absolute inset-0 z-[489] flex items-center justify-center bg-black/80" aria-live="polite">
-              <span className="font-pixel text-[10px] tracking-widest text-[#c8b890] sm:text-sm">DORMINDO...</span>
-            </div>
-          )}
+          {dormindo && esperando && <SonoNaCama relogio={s.relogio} semente={sementeSono} />}
+          {acordando && <Acordou dia={nomeDoDia(s.relogio)} hora={NOME_DA_HORA[horaDe(s.relogio)]} />}
 
           {/* A CENA DA CIDADE: as faixas de cinema, o nome do bairro e a fala */}
           {cena && (

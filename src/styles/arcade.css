@@ -2550,3 +2550,10 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 @keyframes barco-balanca { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(3px) rotate(3deg); } }
 .barco-balanca { animation: barco-balanca 1.1s ease-in-out infinite; }
 @media (prefers-reduced-motion: reduce) { .barco-balanca { animation: none; } }
+
+/* Dormindo na cama: a lamparina apaga devagar e os ZZZ sobem. */
+.sono-apaga { animation: sono-apaga 1.6s ease-in forwards; }
+@keyframes sono-apaga { 0% { opacity: 0; } 30% { opacity: 0.35; } 100% { opacity: 0.62; } }
+.sono-z { opacity: 0; animation: sono-z 2.1s ease-out infinite; }
+@keyframes sono-z { 0% { opacity: 0; transform: translate(0, 0); } 25% { opacity: 1; } 100% { opacity: 0; transform: translate(26px, -46px); } }
+@media (prefers-reduced-motion: reduce) { .sono-apaga { animation-duration: 0.01s; } .sono-z { animation: none; opacity: 0.8; } }

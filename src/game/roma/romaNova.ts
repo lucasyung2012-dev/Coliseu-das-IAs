@@ -758,12 +758,15 @@ export const nomeDoDia = (relogio: number) => DIAS_DA_SEMANA[((diaDe(relogio) % 
 /** A madrugada começa nesse tanto do dia (o fim da noite). */
 export const MADRUGADA = 0.93;
 export const eMadrugada = (relogio: number) => fracaoDoDia(relogio) >= MADRUGADA;
-/** A cama de cada um nas celas do Ludus (a coluna da cama; acorda de pé na frente dela). */
-export const CAMA_DE: Record<Heroi, number> = { cassius: 1, octavius: 4, helios: 7 };
-/** Desmaiou de madrugada: acorda no Ludus, na frente da própria cama, de manhã. */
+/**
+ * A cama de cada um, no próprio quarto do Ludus (06/12/2026: "no protótipo já são quartos"). É o quadradinho
+ * da cama; acorda de pé logo abaixo dela. (Os quartos ficam em ludus.ts: x 267, y 142 / 153 / 164.)
+ */
+export const CAMA_DE: Record<Heroi, [number, number]> = { cassius: [268, 143], octavius: [268, 154], helios: [275, 165] };
+/** Desmaiou de madrugada: acorda no Ludus, no próprio quarto, do lado da cama, de manhã. */
 export function acordarNoLudus(s: EstadoRoma): EstadoRoma {
-  const cama = CAMA_DE[heroiDe(s)];
-  return { ...s, andar: 'sala:celas', x: cama + 0.5, y: 3.8, dir: 'cima', andando: false, correndo: false, relogio: relogioAte(s.relogio, 'manha') };
+  const [x, y] = CAMA_DE[heroiDe(s)];
+  return { ...s, andar: 'rua', x: x + 0.5, y: y + 1.8, dir: 'baixo', andando: false, correndo: false, relogio: relogioAte(s.relogio, 'manha') };
 }
 
 /** Quando começa a próxima vez que chega essa hora (sempre para a frente). */

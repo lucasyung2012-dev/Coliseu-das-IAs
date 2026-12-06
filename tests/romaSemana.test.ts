@@ -18,11 +18,13 @@ describe('a semana romana e a madrugada', () => {
     expect(horaDe(DIA * 0.95)).toBe('noite');
   });
 
-  it('desmaiou: acorda de manhã no Ludus, na frente da própria cama, no dia seguinte', () => {
+  it('desmaiou: acorda de manhã no Ludus, no próprio quarto, do lado da cama, no dia seguinte', () => {
     for (const quem of ['cassius', 'octavius', 'helios'] as const) {
       const s = { ...novaRoma(ro), quem, relogio: DIA * 3 + DIA * 0.95 };
       const a = acordarNoLudus(s);
-      expect(a.andar).toBe('sala:celas');
+      expect(a.andar).toBe('rua');
+      const quarto = ro.predios.find((p) => p.jeito === `quarto-${quem}`)!;
+      expect(a.x > quarto.x && a.x < quarto.x + quarto.w && a.y > quarto.y && a.y < quarto.y + quarto.h, quem).toBe(true);
       expect(livreRoma(ro, a.andar, a.x, a.y), quem).toBe(true);
       expect(horaDe(a.relogio)).toBe('manha');
       expect(nomeDoDia(a.relogio)).toBe('DIA DE JÚPITER');
