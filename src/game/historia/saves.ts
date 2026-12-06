@@ -57,7 +57,7 @@ export interface SaveHistoria {
   emblemas?: Partial<Record<'cassius' | 'octavius' | 'helios', string[]>>;
   rarasGastas?: number;
   /** O Ludus melhor (28/11/2026): a melhor medalha do revezamento (1 a 3) e os desafios do Brutus já cobrados. */
-  ludus?: { medalha?: number; desafios?: string[] };
+  ludus?: { medalha?: number; desafios?: string[]; revividos?: Record<string, string> };
   /** Versão da ordem das cenas (2 = capítulo 1 do Cassius com o treino no começo; 3 = a fuga do mercado no capítulo 2). */
   ordem?: number;
 }
@@ -193,6 +193,19 @@ export function guardarNota(s: SaveHistoria, inimigo: string, nota?: number): Sa
   if (!nota) return s;
   const antes = s.notas?.[inimigo] ?? 0;
   return { ...s, notaVista: true, notas: { ...s.notas, [inimigo]: Math.max(antes, nota) } };
+}
+
+/** O dia de verdade (do aparelho), para as engrenagens da revanche valerem uma vez por dia. */
+export function diaDeVerdade(d = new Date()): string {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+/**
+ * REVIVER UMA LUTA (a Sala das Batalhas, 06/12/2026): quem vence ganha as engrenagens daquele chefão uma vez por
+ * dia de verdade (o dia do jogo não serve: dormindo, ele passa em segundos). Perder não dá nada.
+ */
+export function pecasDaRevanche(s: SaveHistoria, chefe: string, pecas: number, hoje = diaDeVerdade()): SaveHistoria {
+  if (!pecas || s.ludus?.revividos?.[chefe] === hoje) return s;
+  return { ...s, pecas: (s.pecas ?? 0) + pecas, ludus: { ...s.ludus, revividos: { ...s.ludus?.revividos, [chefe]: hoje } } };
 }
 
 /** Guarda quantas vezes caiu numa luta que venceu (fica o maior número). */

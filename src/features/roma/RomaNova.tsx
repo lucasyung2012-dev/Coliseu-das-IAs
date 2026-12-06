@@ -66,6 +66,9 @@ const Pedaco = memo(function Pedaco({ ro, andar, px, py, w, h, style }: { ro: Ro
 });
 
 import { Acordou, SonoNaCama } from './Sono';
+import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from '@/game/roma/vitoriasLudus';
+import { obterProgresso } from '@/game/progresso';
+import type { ChefeLudus } from '@/game/roma/romaNova';
 const Mundo3D = lazy(() => import('./Mundo3D'));
 /** As salas do esgoto que têm luz (as velas do Salão das Estrelas, a galeria do eco, a cisterna): menos escuro. */
 const SALAS_CLARAS = new Set<number>([BAIXO.LAJE, BAIXO.MOSAICO, BAIXO.CISTERNA, BAIXO.OSSOS]);
@@ -538,7 +541,18 @@ export interface ExtraRoma {
   acao: () => void;
 }
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou }: {
+/** O save da história única mexido por último (só leitura). */
+function vitoriasDoUltimoSave(): VitoriasLudus | null {
+  try {
+    const saves = (obterProgresso().historia ?? []).filter((x) => x.unica);
+    const ultimo = saves.sort((a, b) => (a.atualizadoEm < b.atualizadoEm ? 1 : -1))[0];
+    return ultimo ? vitoriasDoSave(ultimo) : null;
+  } catch {
+    return null;
+  }
+}
+
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver }: {
   onSair?: () => void;
   heroi?: Heroi;
   herois?: Heroi[];
@@ -548,8 +562,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   achados?: string[];
   /** Achou um foragido ("foragido-x") ou um segredo ("roma-segredo-x"): o jogo guarda no save. */
   onAchou?: (id: string) => void;
+  /** Os chefões vencidos e as notas (do save): os troféus e os mosaicos do fundo do Ludus. */
+  ludus?: VitoriasLudus;
+  /** Tocou no mosaico de um chefão vencido e escolheu reviver a luta. */
+  onReviver?: (chefe: string) => void;
 } = {}) {
-  const ro = romaNova();
+  // sem save da história (o protótipo): lê o último save da história única, só para mostrar (não grava nada)
+  const [vitorias] = useState<VitoriasLudus | null>(() => ludus ?? vitoriasDoUltimoSave());
+  const [ro] = useState(() => comVitorias(romaNova(), vitorias));
   const navegar = useNavigate();
   // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
   const [busca] = useSearchParams();
@@ -575,7 +595,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   conversaRef.current = conversa;
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
-  const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco }>(false);
+  const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
   /** No barco do Glauco: a tela mostra o rio passando e depois desce na outra parada. */
   const [navegando, setNavegando] = useState<{ de: ParadaBarco; para: ParadaBarco } | null>(null);
   const navegandoRef = useRef(false);
@@ -806,6 +826,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
       // o nome e o desenho de quem fala são os da própria pessoa (só nas falas dela)
       setConversa({ id: alvo.p.id, falas: alvo.p.falas.map((f) => (f.quem === alvo.p.quem ? { ...f, nome: alvo.p.nome } : f)), quem: alvo.p.quem, visual: alvo.p.visual });
+    } else if (alvo.tipo === 'coisa' && alvo.c.reviver && onReviver) {
+      // o mosaico de um chefão vencido: escolhe se revive a luta
+      tocar('selecionar');
+      setEscolhendo({ reviver: alvo.c.reviver });
     } else if (alvo.tipo === 'coisa' && alvo.c.barco) {
       tocar('selecionar');
       setEscolhendo({ barco: alvo.c.barco });
@@ -1396,7 +1420,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {escolhendo && (
             <div className="absolute inset-x-0 bottom-[6%] z-[490] flex justify-center px-3">
               <div className="pixel-box flex flex-col gap-1.5 bg-[#1a120a]/95 p-2 sm:p-3" role="dialog" aria-label="Esperar a hora passar">
-                {typeof escolhendo === 'object'
+                {typeof escolhendo === 'object' && 'reviver' in escolhendo
+                  ? (
+                      <>
+                        <p className="max-w-md px-1 pb-1 text-xs leading-snug text-[#f4e2b4] sm:text-sm">{textoDoMosaico(escolhendo.reviver as ChefeLudus, vitorias)}</p>
+                        <button type="button" autoFocus onClick={() => { const id = escolhendo.reviver; setEscolhendo(false); tocar('portao'); onReviver?.(id); }} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
+                          <span className="block w-4">
+                            <Icone nome="gladio" className="w-full" />
+                          </span>
+                          REVIVER A LUTA
+                        </button>
+                      </>
+                    )
+                  : typeof escolhendo === 'object'
                   ? PARADAS.filter((p) => p.id !== escolhendo.barco).map((p, k) => (
                       <button key={p.id} type="button" autoFocus={k === 0} onClick={() => irDeBarco(escolhendo.barco, p.id)} className="pixel-hover flex items-center gap-2 border-2 border-[#c8962a] bg-black/60 px-3 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">
                         <span className="block w-4">

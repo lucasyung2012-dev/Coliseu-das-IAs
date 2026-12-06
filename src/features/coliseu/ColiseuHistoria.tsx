@@ -54,6 +54,7 @@ import { Sombras } from './minigames/Sombras';
 import { Naumaquia } from './minigames/Naumaquia';
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
+import { vitoriasDoSave } from '@/game/roma/vitoriasLudus';
 import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
 import { lutaAcaoLigada } from '../acao/modoLuta';
 import type { Quem } from '@/game/acao/golpes';
@@ -154,6 +155,8 @@ export default function ColiseuHistoria() {
   const [passeio, setPasseio] = useState<BairroId | null>(null);
   // O Ludus, a casa dos três (pátio e arena de revanche), aberto pelo mapa de Roma.
   const [ludusAberto, setLudusAberto] = useState(false);
+  /** Tocou no mosaico de um chefão na Sala das Batalhas (Roma nova): a luta de novo, e depois volta para Roma. */
+  const [revivendo, setRevivendo] = useState<string | null>(null);
   // A Roma caminhável (25/11/2026): começa na porta do lugar de agora; a Pintora muda de lugar a cada vez.
   // ANDAR PELAS RUAS de dia: a Roma nova (04/12/2026). De noite (Ato 4, os foragidos) continua a de antes.
   const [romaNova, setRomaNova] = useState(false);
@@ -440,11 +443,11 @@ export default function ColiseuHistoria() {
         )}
 
         {tela.tipo === 'jogo' && save && (
-          <PausaContexto.Provider value={pausado || !!ruas || romaNova || !!passeio || ludusAberto}>
+          <PausaContexto.Provider value={pausado || !!ruas || romaNova || !!passeio || ludusAberto || !!revivendo}>
             <HudContexto.Provider
               value={{
                 registrar: registrarHud,
-                oculto: pausado || romaNova || ludusAberto || !!ruas || !!passeio,
+                oculto: pausado || romaNova || ludusAberto || !!revivendo || !!ruas || !!passeio,
                 abrirMenu: () => {
                   desbloquear();
                   tocar('clique');
@@ -506,6 +509,24 @@ export default function ColiseuHistoria() {
           />
         )}
         {/* O Ludus, a casa dos três (por cima do mapa) */}
+        {tela.tipo === 'jogo' && save?.unica && revivendo && (
+          <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0c0a10] p-3" role="dialog" aria-modal="true" aria-label="A Sala das Batalhas">
+            <div className="mx-auto flex max-w-4xl flex-col gap-2">
+              <CasaLudus
+                key={`reviver-${revivendo}`}
+                save={save}
+                heroi={heroiDaCena(capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena])}
+                onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })}
+                onSair={() => setRevivendo(null)}
+                lutarDireto={revivendo}
+                onFimDireto={() => {
+                  setRevivendo(null);
+                  setRomaNova(true);
+                }}
+              />
+            </div>
+          </div>
+        )}
         {tela.tipo === 'jogo' && save?.unica && ludusAberto && (
           <div className="fixed inset-0 z-[70] overflow-y-auto bg-[#0c0a10] p-3" role="dialog" aria-modal="true" aria-label="O Ludus">
             <div className="mx-auto flex max-w-4xl flex-col gap-2">
@@ -620,6 +641,11 @@ export default function ColiseuHistoria() {
               <div className="fixed inset-0 z-[65] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="As ruas de Roma">
                 <RomaNova
                   onSair={() => setRomaNova(false)}
+                  ludus={vitoriasDoSave(save)}
+                  onReviver={(id) => {
+                    setRomaNova(false);
+                    setRevivendo(id);
+                  }}
                   heroi={heroi}
                   herois={e.juntos ? HEROIS : [heroi]}
                   noite={save.capitulo === 4}

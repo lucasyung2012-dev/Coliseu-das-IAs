@@ -1,4 +1,4 @@
-import type { TipoMovel } from '@/game/roma/romaNova';
+import { CHEFOES_LUDUS, type ChefeLudus, type TipoMovel } from '@/game/roma/romaNova';
 
 /**
  * OS MÓVEIS PRÓPRIOS DE CADA CASA (05/12/2026, o Lucas: "todos os interiores tem que ser diferentes"):
@@ -17,6 +17,70 @@ export function sorteDetalhe(x: number, y: number, k = 0): number {
   return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
 }
 const pernas = (c: Ctx, X: number, Y: number, cor = '#2a1a0e') => { r(c, X + 1, Y + 12, 2, 4, cor); r(c, X + 13, Y + 12, 2, 4, cor); };
+
+/** O pedestal de mármore com o troféu em cima (cada chefão deixou uma coisa). */
+const base = (c: Ctx, X: number, Y: number) => { r(c, X + 3, Y + 9, 10, 6, '#d8ccb0'); r(c, X + 2, Y + 8, 12, 2, '#ece2c8'); r(c, X + 5, Y + 11, 6, 2, '#c8a040'); };
+type Desenho = (c: Ctx, X: number, Y: number) => void;
+const TROFEU: Record<ChefeLudus, Desenho> = {
+  'almirante-ferrugem': (c, X, Y) => { r(c, X + 6, Y - 2, 4, 10, '#8a5a3a'); r(c, X + 4, Y - 3, 8, 3, '#a06a40'); for (let k = 0; k < 4; k++) r(c, X + 6, Y + k * 2, 4, 1, '#5a3a24'); r(c, X + 9, Y + 2, 1, 2, '#c87a3a'); },
+  'cacador-sombras': (c, X, Y) => { r(c, X + 7, Y - 4, 2, 2, '#4a4440'); r(c, X + 5, Y - 2, 6, 2, '#3a3430'); r(c, X + 5, Y, 6, 7, '#2a2a30'); r(c, X + 6, Y + 1, 4, 5, '#4a4a58'); r(c, X + 5, Y + 7, 6, 1, '#3a3430'); },
+  'feitor-tambor': (c, X, Y) => { r(c, X + 3, Y + 4, 6, 2, '#a07a4a'); r(c, X + 2, Y + 3, 2, 4, '#c8a060'); r(c, X + 9, Y + 5, 5, 2, '#a07a4a'); r(c, X + 12, Y + 4, 2, 4, '#c8a060'); r(c, X + 9, Y + 4, 1, 1, '#e8d8b0'); },
+  'leao-mecanico': (c, X, Y) => { r(c, X + 6, Y - 3, 4, 3, '#c8902a'); r(c, X + 5, Y, 6, 4, '#b8862a'); r(c, X + 6, Y + 4, 4, 2, '#a8781e'); r(c, X + 7, Y + 6, 2, 2, '#e0b050'); r(c, X + 6, Y - 2, 1, 6, '#e0b050'); },
+  'pretor-de-aco': (c, X, Y) => { r(c, X + 3, Y - 1, 10, 9, '#9a9aa8'); r(c, X + 4, Y, 8, 7, '#b8b8c4'); r(c, X + 6, Y + 2, 5, 4, '#7a7a88'); r(c, X + 7, Y + 3, 3, 2, '#5a5a68'); },
+  'guardiao-aqueduto': (c, X, Y) => { r(c, X + 4, Y + 2, 8, 6, '#8a9aa0'); r(c, X + 5, Y + 1, 6, 2, '#a0b0b8'); r(c, X + 6, Y + 3, 2, 1, '#d0e8f0'); r(c, X + 9, Y + 7, 1, 2, '#6ab0e0'); r(c, X + 5, Y + 8, 1, 1, '#6ab0e0'); },
+  'sibila-corrompida': (c, X, Y) => { r(c, X + 4, Y + 1, 8, 7, '#e8e0e8'); r(c, X + 6, Y + 2, 4, 5, '#6a1a1a'); r(c, X + 7, Y + 3, 2, 2, '#3a0a0a'); r(c, X + 5, Y + 2, 1, 1, '#ffffff'); },
+  'almirante-aco': (c, X, Y) => { r(c, X + 2, Y + 3, 10, 4, '#5a5a62'); r(c, X + 11, Y + 2, 3, 6, '#7a7a82'); r(c, X + 3, Y + 7, 3, 2, '#4a3020'); r(c, X + 8, Y + 7, 3, 2, '#4a3020'); r(c, X + 4, Y + 1, 3, 2, '#8a6a3a'); r(c, X + 5, Y, 1, 1, '#c8b080'); },
+  'gigante-sombras': (c, X, Y) => { r(c, X + 4, Y - 2, 8, 10, '#5a4a3a'); r(c, X + 5, Y - 1, 6, 8, '#a8c0d0'); for (let k = 0; k < 6; k++) r(c, X + 5 + k, Y + (k % 3) * 2 + k, 1, 1, '#2a2a30'); },
+  'censor-tita': (c, X, Y) => { r(c, X + 3, Y, 10, 8, '#6a6a7a'); r(c, X + 4, Y + 1, 8, 6, '#8a8a9a'); r(c, X + 7, Y + 2, 3, 1, '#2a2a30'); r(c, X + 9, Y + 3, 1, 1, '#2a2a30'); r(c, X + 8, Y + 4, 1, 1, '#2a2a30'); r(c, X + 8, Y + 6, 1, 1, '#2a2a30'); },
+  fornalha: (c, X, Y) => { r(c, X + 3, Y, 10, 8, '#4a3a34'); for (let k = 0; k < 4; k++) r(c, X + 4 + k * 2, Y + 1, 1, 6, '#2a2020'); r(c, X + 3, Y + 6, 10, 2, '#c85a2a'); r(c, X + 5, Y + 7, 2, 1, '#f0a040'); },
+  eclipse: (c, X, Y) => { r(c, X + 3, Y - 1, 10, 10, '#f0c050'); r(c, X + 4, Y, 8, 8, '#2a2420'); r(c, X + 5, Y + 1, 2, 2, '#4a4038'); },
+  arquivista: (c, X, Y) => { r(c, X + 2, Y + 2, 12, 5, '#e8dcc0'); r(c, X + 1, Y + 1, 2, 7, '#c8b890'); r(c, X + 13, Y + 1, 2, 7, '#c8b890'); r(c, X + 6, Y + 3, 4, 3, '#a42a2a'); r(c, X + 8, Y + 3, 1, 3, '#e8dcc0'); },
+  cobrador: (c, X, Y) => { r(c, X + 7, Y - 2, 2, 10, '#8a6a3a'); r(c, X + 3, Y - 2, 10, 1, '#c8a040'); r(c, X + 2, Y + 2, 5, 2, '#c8a040'); r(c, X + 3, Y - 1, 1, 3, '#8a6a3a'); r(c, X + 6, Y - 1, 1, 3, '#8a6a3a'); },
+  leviata: (c, X, Y) => { r(c, X + 3, Y, 10, 8, '#b8642a'); r(c, X + 4, Y + 1, 8, 6, '#d8843a'); for (let k = 0; k < 3; k++) r(c, X + 4 + k * 3, Y + 3 + (k % 2), 2, 1, '#8a4a1a'); r(c, X + 5, Y + 1, 2, 1, '#f0b060'); },
+  nucleo: (c, X, Y) => { r(c, X + 4, Y, 8, 8, '#5a5a62'); r(c, X + 3, Y + 2, 10, 4, '#5a5a62'); r(c, X + 6, Y - 1, 4, 10, '#5a5a62'); r(c, X + 6, Y + 2, 4, 4, '#3a3a42'); r(c, X + 7, Y + 3, 2, 2, '#7ab8e0'); },
+};
+function trofeus(): Partial<Record<TipoMovel, Desenho>> {
+  const o: Partial<Record<TipoMovel, Desenho>> = {};
+  for (const id of CHEFOES_LUDUS) o[`trofeu-${id}`] = (c, X, Y) => { base(c, X, Y); TROFEU[id](c, X, Y); };
+  return o;
+}
+/** O mosaico de cada luta: a moldura dourada e um desenho de pedrinhas nas cores do chefão. */
+const CORES_DO_MOSAICO: Record<ChefeLudus, [string, string, string]> = {
+  'almirante-ferrugem': ['#3a6a9a', '#a06a40', '#e8dcc0'],
+  'cacador-sombras': ['#2a2a3a', '#f0d060', '#5a5a6a'],
+  'feitor-tambor': ['#6a3a2a', '#c8a060', '#3a6a9a'],
+  'leao-mecanico': ['#c8902a', '#e8c860', '#6a4a2a'],
+  'pretor-de-aco': ['#9a9aa8', '#a43a2a', '#e8dcc0'],
+  'guardiao-aqueduto': ['#6ab0e0', '#8a9aa0', '#e8f0f0'],
+  'sibila-corrompida': ['#6a1a1a', '#e8e0e8', '#a43a5a'],
+  'almirante-aco': ['#5a5a62', '#3a6a9a', '#e8dcc0'],
+  'gigante-sombras': ['#1a1a2a', '#a8c0d0', '#4a3a5a'],
+  'censor-tita': ['#6a6a7a', '#a43a2a', '#e8dcc0'],
+  fornalha: ['#4a3a34', '#c85a2a', '#f0a040'],
+  eclipse: ['#2a2420', '#f0c050', '#4a4038'],
+  arquivista: ['#3a3040', '#e8dcc0', '#a42a2a'],
+  cobrador: ['#3a4a3a', '#c8a040', '#e8dcc0'],
+  leviata: ['#1a4a6a', '#d8843a', '#6ab0e0'],
+  nucleo: ['#1a1a24', '#7ab8e0', '#5a5a62'],
+};
+function mosaicos(): Partial<Record<TipoMovel, Desenho>> {
+  const o: Partial<Record<TipoMovel, Desenho>> = {};
+  CHEFOES_LUDUS.forEach((id, k) => {
+    const [fundo, figura, luz] = CORES_DO_MOSAICO[id];
+    o[`mosaico-${id}`] = (c, X, Y) => {
+      r(c, X, Y, PX, PX, '#c8a040');
+      r(c, X + 1, Y + 1, 14, 14, '#e8dcc0');
+      r(c, X + 2, Y + 2, 12, 12, fundo);
+      // a figura do chefão (cada um com um desenho) e a figurinha do gladiador na frente
+      for (let j = 0; j < 9; j++) if ((k * 7 + j * 5) % 3 !== 0) r(c, X + 4 + (j % 3) * 2, Y + 3 + Math.floor(j / 3) * 2, 2, 2, figura);
+      r(c, X + 6, Y + 3, 2, 1, luz);
+      r(c, X + 4, Y + 10, 2, 3, '#a43a2a');
+      r(c, X + 10, Y + 10, 2, 3, '#f2c14e');
+      for (let j = 0; j < 6; j++) r(c, X + 2 + j * 2, Y + 13, 1, 1, '#4a3a2a'); // as pedrinhas da borda
+    };
+  });
+  return o;
+}
 
 export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>> = {
   // ---- a loja de vinhos da Fúlvia
@@ -715,6 +779,11 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
   // ---- mais coisas na casa do Brutus
   'braco-bronze': (c, X, Y) => { r(c, X + 3, Y + 11, 10, 4, '#6a4424'); r(c, X + 5, Y + 2, 7, 9, '#b8862a'); r(c, X + 6, Y + 3, 2, 7, '#e0b050'); r(c, X + 10, Y - 2, 4, 5, '#a8781e'); for (let k = 0; k < 3; k++) r(c, X + 5, Y + 4 + k * 3, 7, 1, '#7a5418'); },
   'anotacoes-brutus': (c, X, Y) => { r(c, X, Y + 6, PX, 3, '#5a3a1e'); pernas(c, X, Y); r(c, X + 1, Y + 2, 6, 4, '#e8dcc0'); r(c, X + 8, Y + 1, 6, 5, '#d8c8a0'); for (let k = 0; k < 2; k++) { r(c, X + 2, Y + 3 + k * 2, 4, 1, '#3a2a1a'); r(c, X + 9, Y + 2 + k * 2, 4, 1, '#3a2a1a'); } r(c, X + 13, Y - 1, 1, 4, '#2a1a0a'); },
+  // ---- o Salão dos Troféus: o troféu de cada chefão vencido, em cima do pedestal
+  ...trofeus(),
+  // ---- a Sala das Batalhas: o mosaico de cada luta no chão (e o pano dos que faltam)
+  'mosaico-pano': (c, X, Y) => { r(c, X, Y, PX, PX, '#5a4a6a'); r(c, X + 1, Y + 1, 14, 14, '#8a7a9a'); for (let k = 0; k < 3; k++) r(c, X + 3 + k * 4, Y + 1, 1, 14, '#6a5a7a'); r(c, X + 1, Y + 7, 14, 1, '#9a8aaa'); },
+  ...mosaicos(),
 };
 
 /** Os da fileira de trás descem um pouco (a faixa da parede cobre o que sobe acima do quadrado). */

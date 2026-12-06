@@ -409,8 +409,17 @@ export interface Enfeite {
   ate?: number;
 }
 
+/** Os chefões que viram troféu e mosaico no fundo do Ludus: os dezesseis da história única, na ordem em que aparecem. */
+export const CHEFOES_LUDUS = [
+  'fornalha', 'almirante-ferrugem', 'eclipse', 'cacador-sombras', 'feitor-tambor', 'arquivista', 'cobrador', 'guardiao-aqueduto',
+  'sibila-corrompida', 'almirante-aco', 'pretor-de-aco', 'leao-mecanico', 'leviata', 'gigante-sombras', 'censor-tita', 'nucleo',
+] as const;
+export type ChefeLudus = (typeof CHEFOES_LUDUS)[number];
+
 /** Os móveis de dentro dos prédios (cada prédio com os seus: quase nenhum se repete de um para outro). */
 export type TipoMovel =
+  // o fundo do Ludus: o troféu de cada chefão vencido e o mosaico da luta (06/12/2026)
+  | `trofeu-${ChefeLudus}` | `mosaico-${ChefeLudus}` | 'mosaico-pano'
   // 06/12: os quatro que eram trancados (a livraria do Hermes, as duas ínsulas e a escola)
   | 'estante-hermes' | 'balcao-hermes' | 'caixote-livros' | 'livros-chao'
   | 'cama-abandonada' | 'mesa-pratos' | 'berco-vazio' | 'cortina-rasgada'
@@ -576,6 +585,8 @@ export interface CoisaRoma {
   porDia?: string[];
   /** A coisa que um foragido pediu (o id dele): ver missoes.ts. */
   missao?: string;
+  /** O mosaico de um chefão vencido na Sala das Batalhas: tocar revive a luta. */
+  reviver?: string;
   /** Só abre depois de achar tudo isso (antes, fala as falas de fechada). */
   fechadaAte?: { achados: string[]; falas: Fala[] };
   /** O barco amarrado numa parada do rio: o botão vira NAVEGAR (ver barco.ts). */

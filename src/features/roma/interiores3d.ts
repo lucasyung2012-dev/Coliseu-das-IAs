@@ -18,7 +18,8 @@ import { escurecer, sorteio, tela, textura } from './pixel3d';
 export const ALTO_DA_PAREDE = 2.4;
 
 /** Os móveis que são do chão (ficam deitados, pintados no piso). */
-const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore']);
+const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore', 'mosaico-pano']);
+const ehDeitado = (t: string) => DEITADO.has(t) || t.startsWith('mosaico-');
 
 /** Um desenho deitado no chão (16 × 16, com folga para os maiores). */
 function deitado(pinta: (c: CanvasRenderingContext2D, X: number, Y: number) => void, x: number, y: number, chao: number) {
@@ -345,7 +346,7 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
       g.add(coluna(mv.x, mv.y, ch, H));
       continue;
     }
-    if (DEITADO.has(mv.tipo)) {
+    if (ehDeitado(mv.tipo)) {
       const d = deitado((c, X, Y) => movelDaCasa(c, mv.tipo, X, Y), mv.x, mv.y, ch);
       if (d) g.add(d);
       continue;
@@ -437,7 +438,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   // os móveis em pé
   for (const mv of sala.moveis) {
     const so: SalaRoma = { ...sala, moveis: [mv] };
-    if (DEITADO.has(mv.tipo) && cx) {
+    if (ehDeitado(mv.tipo) && cx) {
       pintarSala(cx, so, [], 'moveis');
       continue;
     }

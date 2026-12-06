@@ -1916,15 +1916,15 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
   },
   // ---- o Salão dos Troféus
   pedestal: (c, X, Y) => {
+    // o pedestal ainda vazio, com um pano em cima (o troféu de um chefão que ainda não foi vencido)
     r(c, X + 3, Y + 9, 10, 6, '#d8ccb0');
     r(c, X + 2, Y + 8, 12, 2, '#ece2c8');
-    const k = (X / PX) % 6;
-    if (k < 1) { r(c, X + 4, Y + 2, 8, 6, '#c8a040'); r(c, X + 6, Y, 4, 2, '#e8c860'); } // uma coroa de louro de bronze
-    else if (k < 2) { r(c, X + 6, Y - 4, 4, 12, '#b8b8c0'); r(c, X + 4, Y + 4, 8, 1, '#8a6a3a'); } // um gládio de madeira
-    else if (k < 3) { r(c, X + 4, Y + 1, 8, 7, '#8a2a2a'); r(c, X + 7, Y + 1, 2, 7, '#c8a040'); } // um escudo pequeno
-    else if (k < 4) { r(c, X + 5, Y, 6, 8, '#9a9aa2'); r(c, X + 6, Y + 3, 4, 1, '#1a1410'); } // um elmo velho
-    else if (k < 5) { for (let f = 0; f < 3; f++) r(c, X + 4 + f * 3, Y + 4, 2, 4, '#7a5a34'); } // as sandálias da primeira vitória
-    else { r(c, X + 5, Y + 2, 6, 6, '#e8dcc0'); r(c, X + 7, Y + 4, 2, 2, '#a43a2a'); } // um pergaminho com selo
+    r(c, X + 3, Y + 1, 10, 8, '#8a7a9a');
+    r(c, X + 4, Y, 8, 2, '#9a8aaa');
+    r(c, X + 2, Y + 6, 2, 4, '#7a6a8a');
+    r(c, X + 12, Y + 6, 2, 4, '#7a6a8a');
+    r(c, X + 6, Y + 2, 1, 6, '#6a5a7a'); // as dobras do pano
+    r(c, X + 9, Y + 3, 1, 5, '#6a5a7a');
   },
   estandarte: (c, X, Y) => {
     r(c, X + 7, Y - 8, 2, 23, '#6a4424');

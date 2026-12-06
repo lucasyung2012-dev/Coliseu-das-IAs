@@ -6,7 +6,7 @@ import { INIMIGOS } from '@/game/historia/inimigos';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
 import { CORES_NOTA, NOMES_NOTA } from '@/game/historia/notas';
 import type { ConversaLudus, Falante } from '@/game/historia/roteiro';
-import { atributosDoSave, cobrarDesafio, ganharMedalha, guardarNota, type SaveHistoria } from '@/game/historia/saves';
+import { atributosDoSave, cobrarDesafio, ganharMedalha, guardarNota, pecasDaRevanche, type SaveHistoria } from '@/game/historia/saves';
 import { desafioDoAto, MEDALHAS, medalhaDoTempo, mundoDaCasa } from '@/game/historia/ludusCasa';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -42,9 +42,21 @@ function equipeDoSave(save: SaveHistoria): Record<'cassius' | 'octavius' | 'heli
   return { cassius: { ...base, estilo: ESTILO_DO_HEROI.cassius }, octavius: { ...base, estilo: ESTILO_DO_HEROI.octavius }, helios: { ...base, estilo: ESTILO_DO_HEROI.helios } };
 }
 
-export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistoria; heroi: Falante; onGravar: (s: SaveHistoria) => void; onSair: () => void }) {
+export function CasaLudus({ save, heroi, onGravar, onSair, lutarDireto, onFimDireto }: {
+  save: SaveHistoria;
+  heroi: Falante;
+  onGravar: (s: SaveHistoria) => void;
+  onSair: () => void;
+  /** Veio do mosaico da Sala das Batalhas (Roma nova): começa já na luta e, no fim, volta para lá. */
+  lutarDireto?: string;
+  onFimDireto?: () => void;
+}) {
   const [aba, setAba] = useState<'patio' | 'revanche'>('patio');
-  const [lutando, setLutando] = useState<string | null>(null);
+  const [lutando, setLutandoEstado] = useState<string | null>(lutarDireto ?? null);
+  const setLutando = (v: string | null) => {
+    setLutandoEstado(v);
+    if (v === null && lutarDireto) onFimDireto?.();
+  };
   const [revezando, setRevezando] = useState(false);
   const segundosRef = useRef(0);
   // O aviso por cima da casa (o desafio do quadro, a medalha nova).
@@ -139,7 +151,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
         atributos={equipe[heroi as 'cassius'] ?? atributosDoSave(save)}
         antes={[{ quem: 'brutus', texto: 'REVANCHE! A plateia quer ver de novo. Aqui só vale a nota.', jeito: 'grito' }]}
         depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver o que a plateia achou desta vez.' }]}
-        onVitoria={(_pecas, nota) => onGravar(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0))}
+        onVitoria={(pecas, nota) => onGravar(pecasDaRevanche(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0), lutando, pecas ?? 0))}
         onFim={() => setLutando(null)}
       />
     );
@@ -166,7 +178,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
               depois={[{ quem: 'brutus', texto: 'Hunf. Vamos ver o que a plateia achou desta vez.' }]}
               vidaInicial={def.vidaNoDuelo}
               quedasAntes={quedas}
-              onVitoria={(_pecas, nota) => onGravar(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0))}
+              onVitoria={(pecas, nota) => onGravar(pecasDaRevanche(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0), lutando, pecas ?? 0))}
               onFim={() => setLutando(null)}
             />
           ) : (
@@ -181,7 +193,7 @@ export function CasaLudus({ save, heroi, onGravar, onSair }: { save: SaveHistori
             vidaInicial={def.vidaNoDuelo}
             semEntrada
             quedasAntes={quedas}
-            onVitoria={(_pecas, nota) => onGravar(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0))}
+            onVitoria={(pecas, nota) => onGravar(pecasDaRevanche(ganharRara(guardarNota(save, lutando, nota), lutando, true, nota ?? 0), lutando, pecas ?? 0))}
             onFim={() => setLutando(null)}
           />
           )

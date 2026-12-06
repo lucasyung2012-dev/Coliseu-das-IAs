@@ -33,7 +33,7 @@ export const ORDEM_DOS_TROFEUS = [
 ];
 
 /** O que o troféu de cada chefão conta (rascunho). */
-const HISTORIA_DO_TROFEU: Record<string, string> = {
+export const HISTORIA_DO_TROFEU: Record<string, string> = {
   'almirante-ferrugem': 'Um parafuso enferrujado do tamanho de um punho. Do navio que o Octavius afundou nas pedras.',
   'cacador-sombras': 'Uma lanterna apagada. O Caçador de Sombras nunca mais vai achar ninguém no escuro.',
   'feitor-tambor': 'Uma baqueta de tambor partida ao meio. Os remadores da galé remam no ritmo que quiserem agora.',
