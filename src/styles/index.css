@@ -108,4 +108,4 @@ button, a, [role='button'] { touch-action: manipulation; }
 .fonte-brutus { font-family: 'Jersey 10', 'Pixelify Sans', sans-serif; font-size: 1.3em; }
 .fonte-censor { font-family: 'Silkscreen', 'Pixelify Sans', monospace; font-size: 0.95em; letter-spacing: 0.02em; }
 .fonte-pistao { font-family: 'Micro 5', 'Pixelify Sans', sans-serif; font-size: 1.5em; }
-.fonte-sibila { font-family: 'Jacquarda Bastarda 9', 'Pixelify Sans', serif; font-size: 1.2em; }
+.fonte-sibila { font-family: 'Bitcount Prop Double', 'Pixelify Sans', sans-serif; font-size: 1.15em; color: #e6d4ff; text-shadow: 0 0 6px rgba(190,150,255,0.55); }

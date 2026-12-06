@@ -15,7 +15,7 @@ const FONTES: Partial<Record<Falante, string>> = {
   brutus: 'fonte-brutus', // Jersey 10: grossa, de lutador
   censor: 'fonte-censor', // Silkscreen: larga e mandona, de carimbo
   pistao: 'fonte-pistao', // Micro 5: miúda, de engrenagem
-  sibila: 'fonte-sibila', // Jacquarda Bastarda 9: letra antiga, de profecia
+  sibila: 'fonte-sibila', // Bitcount Prop Double: letras de pontinhos, como estrelas, num brilho lilás
 };
 
 /** A classe da fonte de quem fala. */
