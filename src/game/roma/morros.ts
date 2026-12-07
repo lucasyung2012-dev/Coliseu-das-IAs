@@ -24,6 +24,8 @@ type Ponto = [number, number];
  */
 export const ALTO_DO_DEGRAU = 2.2;
 const MAIS_ALTO = 7; // patamares no máximo (no meio dos morros grandes)
+/** O raio da trilha em relação à largura (07/12/2026, o Lucas: "os caminhos estão muito estreitos"): era 0.62. */
+const LARGO = 1.05;
 const SUBIDA = 0.24; // quanto a trilha sobe por quadradinho (em patamares)
 
 let NIVEL: Float32Array | null = null;
@@ -122,7 +124,7 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
         const torto = 1 + 0.12 * Math.sin(3 * a + l.torto) + 0.07 * Math.sin(7 * a + l.torto * 2);
         const d = Math.hypot((x + 0.5 - l.x) / l.rx, (y + 0.5 - l.y) / l.ry) / torto;
         if (d <= 1) pinta(x, y, RUA.LAGO);
-        else if (d <= 1.32 + ruido(x, y, 1) * 0.12) pinta(x, y, RUA.TRILHA);
+        else if (d <= 1.55 + ruido(x, y, 1) * 0.12) pinta(x, y, RUA.TRILHA);
       }
     // os juncos na beira
     for (let k = 0; k < 8; k++) {
@@ -157,7 +159,7 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
         const cy = y0 + (y1 - y0) * f + ny * lado;
         const larg = t.largura * (0.85 + 0.3 * ruido(Math.round(cx), Math.round(cy), 7));
         for (let y = Math.floor(cy - larg); y <= Math.ceil(cy + larg); y++)
-          for (let x = Math.floor(cx - larg); x <= Math.ceil(cx + larg); x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= larg * 0.62) pinta(x, y, RUA.TRILHA);
+          for (let x = Math.floor(cx - larg); x <= Math.ceil(cx + larg); x++) if (Math.hypot(x + 0.5 - cx, y + 0.5 - cy) <= larg * LARGO) pinta(x, y, RUA.TRILHA);
       }
     }
   }
@@ -169,6 +171,21 @@ export function montarMorros(rua: Uint8Array, W: number, H: number): { enfeites:
         if (Math.hypot(x + 0.5 - c.x, y + 0.5 - c.y) <= c.raio * (0.85 + ruido(x, y, 3) * 0.3)) pinta(x, y, RUA.GRAMA);
     coisas.push({ id: c.id, andar: 'rua', x: Math.round(c.x), y: Math.round(c.y), falas: [{ quem: 'narrador', texto: c.texto }] });
   }
+
+  // 3b. sem buraco no meio do caminho: um quadradinho de mato cercado de trilha vira trilha (senão vira um
+  // pedaço de cerca viva no meio do caminho e fecha a passagem)
+  const chao = (x: number, y: number) => v(x, y) === RUA.TRILHA || v(x, y) === RUA.GRAMA || v(x, y) === RUA.LAGO;
+  for (let volta = 0; volta < 4; volta++)
+    for (let y = 1; y < H - 1; y++)
+      for (let x = 1; x < W - 1; x++) {
+        if (v(x, y) !== RUA.FORA) continue;
+        const lados = [chao(x - 1, y), chao(x + 1, y), chao(x, y - 1), chao(x, y + 1)];
+        const n4 = lados.filter(Boolean).length;
+        if (n4 >= 3 || (lados[0] && lados[1]) || (lados[2] && lados[3])) {
+          rua[y * W + x] = RUA.TRILHA;
+          marca[y * W + x] = 1;
+        }
+      }
 
   // 4. as árvores: dos lados das trilhas e em volta dos lagos, no mato (cipreste, pinheiro e loureiro)
   const tipos = ['cipreste', 'pinheiro', 'pinheiro', 'loureiro'] as const;

@@ -432,15 +432,72 @@ function alcapao(c: Ctx, X: number, Y: number, x: number, y: number) {
   r(c, X + 7, Y + 10, 2, 2, '#4a3018');
 }
 
-function escadaria(c: Ctx, X: number, Y: number, y: number) {
-  // A ESCADA QUE DESCE PARA O PORÃO: cada degrau mais escuro que o de cima, até sumir no escuro
-  const fundo = y === 76 ? 1 : 0;
-  for (let k = 0; k < 4; k++) {
-    const t = fundo * 4 + k;
-    r(c, X, Y + k * 4, PX, 4, tom('#a89c84', -0.12 * t));
-    r(c, X, Y + k * 4, PX, 1, tom('#c8bca4', -0.12 * t));
+function escadaria(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
+  // A ESCADA QUE DESCE (07/12/2026, o Lucas: "a escada está deitada e mal detalhada"): um poço de pedra com
+  // os degraus descendo para o norte, cada um mais escuro, as paredes dos lados ficando mais altas quanto
+  // mais fundo, e lá embaixo a boca escura do porão. Cada quadradinho sabe onde está no retângulo da escada.
+  const e = (dx: number, dy: number) => ladrilho(ro, 'rua', x + dx, y + dy) === RUA.ESCADARIA;
+  let sul = 0;
+  while (e(0, sul + 1)) sul++;
+  let norte = 0;
+  while (e(0, -norte - 1)) norte++;
+  const linhas = (norte + sul + 1) * PX; // o comprimento da escada em pixels
+  const deBaixo = sul * PX; // quantos pixels da escada ficam ao sul deste quadradinho
+  const esq = !e(-1, 0);
+  const dir = !e(1, 0);
+  const passo = 5;
+  for (let py = 0; py < PX; py++) {
+    // p: a distância (em pixels) desde a beirada do sul da escada; f: quanto já desceu (0 a 1)
+    const p = deBaixo + (PX - 1 - py);
+    const f = Math.min(1, p / linhas);
+    const k = p % passo;
+    const base = tom('#bcae92', -0.62 * f);
+    // o piso do degrau; a quina da frente (sul) clara e gasta; a sombra do degrau de cima no fundo
+    const cor = k === 0 ? tom('#e2d6bc', -0.6 * f) : k === passo - 1 ? tom('#6e6350', -0.62 * f) : base;
+    r(c, X, Y + py, PX, 1, cor);
+    // as paredes dos lados: blocos de pedra, mais largas quanto mais fundo (a parede cresce descendo)
+    const larg = Math.round(2 + f * 4);
+    const fiada = Math.floor(p / 4) % 2;
+    if (esq) {
+      r(c, X, Y + py, larg, 1, tom('#7a6e5a', -0.55 * f));
+      r(c, X + larg, Y + py, 1, 1, tom('#4a4236', -0.5 * f));
+      if ((p % 4) === 0) r(c, X, Y + py, larg, 1, tom('#5e5546', -0.55 * f));
+      else if (fiada && larg > 3) r(c, X + 2, Y + py, 1, 1, tom('#5e5546', -0.55 * f));
+    }
+    if (dir) {
+      r(c, X + PX - larg, Y + py, larg, 1, tom('#6e6352', -0.58 * f));
+      r(c, X + PX - larg - 1, Y + py, 1, 1, tom('#3e372d', -0.5 * f));
+      if ((p % 4) === 0) r(c, X + PX - larg, Y + py, larg, 1, tom('#544c3f', -0.58 * f));
+      else if (!fiada && larg > 3) r(c, X + PX - 3, Y + py, 1, 1, tom('#544c3f', -0.58 * f));
+    }
   }
-  if (fundo) r(c, X, Y + 8, PX, 8, 'rgba(8,6,4,0.6)');
+  // as emendas das pedras dos degraus (uma ou outra, para não ficar listrado demais)
+  for (let py = 0; py < PX; py++) {
+    const p = deBaixo + (PX - 1 - py);
+    if (p % passo !== 2) continue;
+    const f = Math.min(1, p / linhas);
+    const ex = 4 + Math.floor(sorte(x * 7 + Math.floor(p / passo), y * 3) * 8);
+    r(c, X + ex, Y + py - 1, 1, 3, tom('#8a7e66', -0.6 * f));
+  }
+  // lá no fundo (a fileira do norte): a parede da frente e a boca escura do porão, em arco
+  if (norte === 0) {
+    r(c, X, Y, PX, 5, '#3a332a');
+    r(c, X, Y + 5, PX, 1, '#241f19');
+    for (let bx = (x % 2) * 4; bx < PX; bx += 8) r(c, X + bx, Y, 1, 5, '#2c261f');
+    r(c, X, Y + 2, PX, 1, '#2c261f');
+    const meio = esq === dir;
+    if (meio) {
+      r(c, X + 3, Y + 1, PX - 6, 6, '#0c0a08');
+      r(c, X + 4, Y, PX - 8, 1, '#0c0a08');
+      r(c, X + 2, Y + 1, 1, 6, '#5a5040');
+      r(c, X + PX - 3, Y + 1, 1, 6, '#5a5040');
+    }
+  }
+  // a beirada do sul (onde começa a descer): a quina de mármore do chão da praça
+  if (sul === 0) {
+    r(c, X, Y + PX - 2, PX, 2, '#efe7d6');
+    r(c, X, Y + PX - 3, PX, 1, '#8a7e68');
+  }
 }
 
 function mureta(c: Ctx, ro: Roma, X: number, Y: number, x: number, y: number) {
@@ -907,7 +964,7 @@ function chaoRua(c: Ctx, ro: Roma, t: number, X: number, Y: number, x: number, y
       molhe(c, X, Y, x, y);
       return sombraDaParede(c, ro, X, Y, x, y);
     case RUA.ESCADARIA:
-      return escadaria(c, X, Y, y);
+      return escadaria(c, ro, X, Y, x, y);
     case RUA.MURETA:
       return mureta(c, ro, X, Y, x, y);
     case RUA.MURO:

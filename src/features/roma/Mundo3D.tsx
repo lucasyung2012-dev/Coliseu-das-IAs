@@ -8,6 +8,7 @@ import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
 import { solidosDoPedaco } from './solidos3d';
+import { afundaDaEscada, eEscada, escadasDoPedaco } from './escada3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
@@ -345,7 +346,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
   const naSala = useRef(ehSala(s.andar)).current;
   const andarAqui = useRef(s.andar).current;
   const fechado = embaixo || naSala;
-  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y));
+  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y) - afundaDaEscada(ro, x, y));
   const motor = useRef<{
     r: THREE.WebGLRenderer;
     cena: THREE.Scene;
@@ -558,6 +559,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         if (m.chao.has(chave)) continue;
         const c = tela(PEDACO * PX, PEDACO * PX);
         const cx = c.getContext('2d');
+        let vazado = false;
         if (cx) {
           const naCidade = px >= 0 && py >= 0 && px * PEDACO < LARGURA && py * PEDACO < ALTURA;
           if (naCidade) pintarPedaco(cx, ro, embaixo ? 'baixo' : 'rua', px, py, false);
@@ -569,13 +571,19 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
               if (eFora(ro, x, y)) pintarFora(cx, i * PX, j * PX, x, y);
             }
           }
+          // a escada que desce: o chão fica vazado ali (os degraus de verdade ficam embaixo)
+          for (let j = 0; j < PEDACO && !embaixo; j++)
+            for (let i = 0; i < PEDACO; i++) if (eEscada(ro, px * PEDACO + i, py * PEDACO + j)) {
+              vazado = true;
+              cx.clearRect(i * PX, j * PX, PX, PX);
+            }
         }
         const geo = new THREE.PlaneGeometry(PEDACO, PEDACO, PEDACO, PEDACO);
         geo.rotateX(-Math.PI / 2);
         geo.translate(px * PEDACO + PEDACO / 2, 0, py * PEDACO + PEDACO / 2);
         const pos = geo.attributes.position as THREE.BufferAttribute;
         for (let i = 0; i < pos.count; i++) pos.setY(i, embaixo ? alturaNoEsgoto(ro, Math.round(pos.getX(i)), Math.round(pos.getZ(i))) : alturaComMorros(ro, pos.getX(i), pos.getZ(i)));
-        const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c) }));
+        const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), alphaTest: vazado ? 0.5 : 0 }));
         malha.renderOrder = -5;
         // a água do Tibre por cima do fundo do rio (um pouco abaixo da margem); no esgoto, a água verde da Cloaca
         if (embaixo && !m.aguaEsgoto) m.aguaEsgoto = new THREE.MeshBasicMaterial({ map: m.agua.map, color: '#8aa878', transparent: true, opacity: 0.9, depthWrite: false });
@@ -585,7 +593,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         m.chao.set(chave, malha);
         const arvores = embaixo ? [] : arvoresDoPedaco(ro, px, py, PEDACO);
         // o que bloqueia fica em pé (muros, muretas, cercas vivas, bancos, fontes...): nada de parede invisível
-        for (const o of embaixo ? [] : solidosDoPedaco(ro, px, py, PEDACO)) {
+        for (const o of embaixo ? [] : [...solidosDoPedaco(ro, px, py, PEDACO), ...escadasDoPedaco(ro, px, py, PEDACO)]) {
           cena.add(o);
           m.solidos.set(chave, [...(m.solidos.get(chave) ?? []), o]);
         }
