@@ -1,3 +1,4 @@
+import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
@@ -844,7 +845,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -865,6 +866,30 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 const p = em3D ? projetorRef.current?.(c.x + 0.5, c.y + 0.5, c.noAlto ? 1.9 : 0.6) : naTelaAgora(c.x + 0.5, c.y - (c.noAlto ? 1.5 : 0));
                 return p ? <span key={c.id} className="brilho-curioso pointer-events-none absolute z-[19] block h-[5px] w-[5px] bg-[#fff6c8]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -50%) rotate(45deg)' }} aria-hidden /> : null;
               })}
+          {/* A TROCA DE GLADIADOR no 3D: o que saiu gira e some, a poeira sobe dos pés e o nome de quem entrou */}
+          {troca && (() => {
+            const pe = projetorRef.current?.(s.x, s.y, 0);
+            const cabeca = projetorRef.current?.(s.x, s.y, 2.2);
+            if (!pe || !cabeca) return null;
+            const alto = Math.max(4, pe.y - cabeca.y);
+            return (
+              <div key={`troca-${troca.n}`} className="pointer-events-none absolute z-[18]" style={{ left: `${pe.x}%`, top: `${cabeca.y}%`, height: `${alto}%`, aspectRatio: '1 / 1', transform: 'translateX(-50%)' }} aria-hidden>
+                <div className="roma-troca-sai absolute inset-0">
+                  <GladiadorVestido quem={troca.de} espelhar={s.dir === 'esq'} />
+                </div>
+                {Array.from({ length: 10 }, (_, k) => (
+                  <span
+                    key={k}
+                    className="roma-poeira absolute block aspect-square w-[14%] bg-[#efe6cf]"
+                    style={{ left: '43%', bottom: '4%', ['--px' as string]: `${Math.cos((k / 10) * Math.PI * 2) * 160}%`, ['--py' as string]: `${Math.sin((k / 10) * Math.PI * 2) * 60 - 40}%` }}
+                  />
+                ))}
+                <span className="roma-troca-nome absolute -top-[22%] left-1/2 whitespace-nowrap border-2 border-[#1a1410] bg-[#f2c14e] px-1 font-pixel text-[8px] leading-3 text-[#1a1410] sm:text-[10px]">
+                  {NOME_DO_HEROI[heroiDe(s)]}
+                </span>
+              </div>
+            );
+          })()}
           {papo && (() => {
             const at = s.pessoas[papo.fala.id];
             if (!at) return null;

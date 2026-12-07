@@ -141,6 +141,8 @@ interface Props {
   deitado?: [number, number] | null;
   /** Acabou de acordar: espreguiça. */
   espreguica?: boolean;
+  /** Conta as trocas de gladiador: quando muda, quem entrou chega girando. */
+  troca?: number;
 }
 
 /**
@@ -339,7 +341,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0 }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
@@ -376,6 +378,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     farol: THREE.Object3D | null;
     mirante: ReturnType<typeof criarMirante>;
     perto: number;
+    trocaVista: number;
+    trocaDesde: number;
     olhaFrente: THREE.Vector3;
     lado: number;
     andandoLado: { dir: number; desde: number };
@@ -471,6 +475,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       farol: null,
       mirante: criarMirante(ro, ceu.material as THREE.Material),
       perto: 0,
+      trocaVista: 0,
+      trocaDesde: 0,
       olhaFrente: new THREE.Vector3(),
       lado: 0,
       andandoLado: { dir: 0, desde: 0 },
@@ -908,6 +914,17 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     } else if (espreguica) {
       // espreguiçando: estica para cima duas vezes
       m.heroi.corpo.scale.y *= 1 + 0.14 * Math.abs(Math.sin(s.tempo / 260));
+    }
+    // A TROCA: quem entrou chega girando (fica fino e volta, três meias-voltas) e cresce do chão
+    if (troca !== m.trocaVista) {
+      m.trocaVista = troca;
+      m.trocaDesde = troca ? performance.now() : 0;
+    }
+    if (m.trocaDesde) {
+      const t = Math.min(1, (performance.now() - m.trocaDesde) / 500);
+      m.heroi.corpo.scale.x *= Math.max(0.08, Math.abs(Math.cos((1 - t) * Math.PI * 1.5)));
+      m.heroi.corpo.scale.y *= 0.7 + 0.3 * t;
+      if (t >= 1) m.trocaDesde = 0;
     }
     // PARA A CÂMERA (05/12/2026): o desenho da gente é inclinado para trás; numa subida ou encostado numa parede
     // ao norte, a cabeça entrava no chão ou na parede e a pessoa sumia pela metade. Puxa o desenho pela linha que
