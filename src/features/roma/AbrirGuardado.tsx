@@ -21,9 +21,14 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
   const puxador = g.tipo === 'gaveteiro' ? 'PUXAR' : g.tipo === 'bau' ? 'LEVANTAR' : g.tipo === 'despensa' ? 'ABRIR A PORTA' : 'OLHAR';
 
   return (
-    <div className="absolute inset-0 z-[500] flex flex-col items-center justify-center gap-2 bg-[#0c0a08]/95 p-3" role="dialog" aria-label={g.titulo}>
-      <p className="font-pixel text-[10px] text-[#f2c14e] lg:text-[13px]">{g.titulo.toUpperCase()}</p>
-      <div className="flex max-h-[78%] w-full max-w-[560px] gap-3">
+    <div className="absolute inset-0 z-[500] flex flex-col items-center gap-2 bg-[#0c0a08]/95 p-3" role="dialog" aria-label={g.titulo}>
+      <div className="flex w-full max-w-[560px] items-center justify-between gap-2">
+        <p className="font-pixel text-[10px] text-[#f2c14e] lg:text-[13px]">{g.titulo.toUpperCase()}</p>
+        <button type="button" onClick={onFechar} className="border-2 border-[#c8962a] bg-black/60 px-3 py-1 font-pixel text-[9px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:text-[11px]">
+          FECHAR
+        </button>
+      </div>
+      <div className="flex min-h-0 w-full max-w-[560px] shrink gap-3">
         {/* o móvel */}
         <div className="flex flex-1 flex-col gap-[6px] overflow-y-auto border-4 p-2" style={{ background: madeira, borderColor: '#3a2410', boxShadow: 'inset 0 0 0 3px rgba(255,255,255,0.08), 6px 6px 0 #000' }}>
           {g.tipo === 'bau' && <div className="h-3 border-b-4 border-[#3a2410]" style={{ background: 'repeating-linear-gradient(90deg, #c8962a 0 6px, transparent 6px 40px)' }} />}
@@ -40,7 +45,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
                   <span className="absolute left-2 opacity-70">{p.nome.toUpperCase()}</span>
                   {/* o puxador: uma argola de bronze */}
                   {!aberta && <span className="block h-[8px] w-[14px] border-2 border-[#e0b050] bg-[#7a5418]" aria-hidden />}
-                  {aberta && <span className="opacity-60">FECHAR</span>}
+                  {aberta && <span className="opacity-60">EMPURRAR</span>}
                 </button>
                 {aberta && (
                   <div className="flex min-h-[56px] flex-wrap items-center gap-2 border-x-2 border-b-2 border-[#3a2410] bg-[#1c1208] p-2" style={{ boxShadow: 'inset 0 6px 0 rgba(0,0,0,0.5)' }}>
@@ -67,12 +72,9 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
           })}
         </div>
       </div>
-      <div className="flex min-h-[44px] w-full max-w-[560px] items-center border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]">
+      <div className="flex min-h-[44px] w-full max-w-[560px] shrink-0 items-center border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]">
         {lendo ? lendo.texto : `Toque para ${puxador.toLowerCase()}. Toque numa coisa para ver de perto.`}
       </div>
-      <button type="button" onClick={onFechar} className="border-2 border-[#c8962a] bg-black/60 px-4 py-2 font-pixel text-[9px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:text-[11px]">
-        FECHAR
-      </button>
     </div>
   );
 }
