@@ -1,4 +1,4 @@
-import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
+import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Guardado, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
 
 /**
  * AS PLANTAS DE DENTRO (07/12/2026, o Lucas: "quando você entra numa casa, você não olha o que tá lá fora.
@@ -25,6 +25,9 @@ export interface AndarDaPlanta {
   w: number;
   h: number;
   comodos: Comodo[];
+  /** A parede deste andar (sem nada, a da planta). */
+  parede?: string;
+  paredeEstilo?: SalaRoma['paredeEstilo'];
   /** Pares de cômodos que encostam mas NÃO têm porta entre eles. */
   semPorta?: [number, number][];
 }
@@ -35,12 +38,13 @@ export interface Planta {
   /** As escadas: o móvel fica em (x, y) em todos os andares que ela liga; sobe-se e desce-se pisando embaixo dela. */
   escadas?: { x: number; y: number; de: number; ate: number; tipo?: TipoMovel }[];
   /** O que olhar (em cada andar). `escondida`: um easter egg, só um brilho fraco de perto. */
-  olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean }[];
+  olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean; abrir?: Guardado }[];
   /** As camas (deitar) e os assentos (sentar e esperar a hora passar). */
   camas?: { andar: number; x: number; y: number }[];
   sentar?: { andar: number; x: number; y: number }[];
-  /** A cor da parede de dentro (sem nada, a parede de fora do prédio). */
+  /** A cor da parede de dentro (sem nada, a parede de fora do prédio) e o jeito dela. */
   parede?: string;
+  paredeEstilo?: SalaRoma['paredeEstilo'];
 }
 
 const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${p.id}-${k}`);
@@ -90,7 +94,8 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
       entrada: k === 0 ? [pl.porta, a.h - 2] : [pl.escadas?.find((e) => k >= e.de && k <= e.ate)?.x ?? 1, (pl.escadas?.find((e) => k >= e.de && k <= e.ate)?.y ?? 1) + 1],
       moveis,
       pisos,
-      parede: pl.parede ?? p.parede,
+      parede: a.parede ?? pl.parede ?? p.parede,
+      paredeEstilo: a.paredeEstilo ?? pl.paredeEstilo ?? 'reboco',
     };
   });
 }
@@ -113,7 +118,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     for (const e of pl.escadas ?? [])
       for (let k = e.de; k < e.ate; k++)
         passagens.push({ id: `escada-${p.id}-${k}`, tipo: 'escada', a: { andar: `sala:${idDoAndar(p, k)}`, x: e.x, y: e.y + 1 }, b: { andar: `sala:${idDoAndar(p, k + 1)}`, x: e.x, y: e.y + 1 } });
-    (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}) }));
+    (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}) }));
     (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
   }

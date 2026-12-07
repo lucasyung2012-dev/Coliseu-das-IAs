@@ -884,7 +884,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
     const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
-    const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10 + (aqui?.zona.longe ?? 0) * d) * (1 - m.perto * 0.35);
+    const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10 + (aqui?.zona.longe ?? 0) * d) * (1 - m.perto * 0.35) * (ro.salas[s.andar.slice(5)]?.estilo === 'casa' ? 0.62 : 1);
     cam.position.set(m.alvo.x + Math.sin(m.giro) * Math.cos(m.elev) * dist, m.alvo.y + Math.sin(m.elev) * dist, m.alvo.z + Math.cos(m.giro) * Math.cos(m.elev) * dist);
     cam.lookAt(m.alvo);
     m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);

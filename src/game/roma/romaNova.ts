@@ -507,7 +507,7 @@ export type TipoMovel =
   | 'escada-caracol' | 'braseiro-farol' | 'espelho-farol' | 'lenha-farol' | 'roldana-farol'
   // os detalhes a mais dos interiores que estavam vazios
   | 'pomba-pedestal' | 'oferendas-concordia' | 'banco-marmore' | 'vaso-oliveira' | 'tribuna-juiz' | 'arquivo-processos' | 'banco-espera-basilica' | 'tabuas-leis' | 'cano-chumbo' | 'balde-agua' | 'medidor-agua' | 'ferramentas-aguadeiro' | 'louros-pendurados' | 'disco-sol' | 'banco-templo' | 'cesto-louro' | 'varal-peixe-seco' | 'cama-pescador' | 'lampiao-pescador' | 'rolos-pergaminho' | 'tina-cal' | 'facas-raspar' | 'sino-leilao' | 'cocho-boi' | 'placa-precos' | 'nivel-agua' | 'bacia-amostras' | 'telescopio-pequeno' | 'bau-lumen' | 'mesa-chas' | 'bandeira-verde' | 'escova-cavalo' | 'trofeu-verde' | 'pilha-mapas' | 'banco-desenhista' | 'tinteiro-azul' | 'partituras-parede' | 'bancos-alunos' | 'cimbalos' | 'engrenagem-moinho' | 'pedra-afiar-mo' | 'cesto-trigo' | 'jarros-perfume' | 'toalhas-termas' | 'mosaico-golfinho' | 'estante-copias' | 'lamparina-copista' | 'varal-dentro' | 'bercinho' | 'pilha-canos' | 'ferramentas-encanador' | 'cristais-brutos' | 'lupa-pe' | 'lamparina-pendurada' | 'cesto-pavios' | 'molde-lamparina'
-  | 'mapa-rotas-pombo' | 'cesto-penas' | 'jarros-agua-flor' | 'cesto-petalas' | 'retrato-livia' | 'bau-livia' | 'ceu-augure' | 'banco-augure' | 'pendulo-sibila' | 'engrenagens-caixa' | 'escada-pintor' | 'baldes-cal' | 'esbocos-chao' | 'panelas-penduradas' | 'cesto-legumes' | 'escudo-guarda' | 'balde-agua-guarda' | 'sementes-saquinhos' | 'carrinho-terra' | 'velas-penduradas' | 'tacho-cera' | 'pes-barro-parede' | 'forno-pequeno-barro' | 'espelho-termas' | 'unguentos-termas' | 'sandalias-banho' | 'capacete-auriga' | 'botas-auriga' | 'pao-pedra' | 'lamparina-tumba' | 'lanterna-fossor' | 'picareta-fossor' | 'alvo-palha' | 'penas-flecha' | 'jarros-fuligem' | 'penas-escrever' | 'redes-votivas' | 'lampada-portuno' | 'boia-cortica' | 'lanterna-barco' | 'frascos-remedio' | 'bacia-curas'
+  | 'mapa-rotas-pombo' | 'cesto-penas' | 'jarros-agua-flor' | 'cesto-petalas' | 'retrato-livia' | 'bau-livia' | 'comoda' | 'despensa' | 'impluvio' | 'larario' | 'leito-mesa' | 'ceu-augure' | 'banco-augure' | 'pendulo-sibila' | 'engrenagens-caixa' | 'escada-pintor' | 'baldes-cal' | 'esbocos-chao' | 'panelas-penduradas' | 'cesto-legumes' | 'escudo-guarda' | 'balde-agua-guarda' | 'sementes-saquinhos' | 'carrinho-terra' | 'velas-penduradas' | 'tacho-cera' | 'pes-barro-parede' | 'forno-pequeno-barro' | 'espelho-termas' | 'unguentos-termas' | 'sandalias-banho' | 'capacete-auriga' | 'botas-auriga' | 'pao-pedra' | 'lamparina-tumba' | 'lanterna-fossor' | 'picareta-fossor' | 'alvo-palha' | 'penas-flecha' | 'jarros-fuligem' | 'penas-escrever' | 'redes-votivas' | 'lampada-portuno' | 'boia-cortica' | 'lanterna-barco' | 'frascos-remedio' | 'bacia-curas'
   | 'rosas-secando' | 'pilao-perfume' | 'moedas-cunho' | 'carvao-bronze' | 'sabao-cinza' | 'varal-lencois' | 'sandalias-parede' | 'banco-couro' | 'ferraduras-parede' | 'carvao-ferraria' | 'paes-prateleira' | 'lenha-padaria' | 'lampadas-barro' | 'jarra-agua-oleiro' | 'tesouras-parede' | 'toalhas-barbeiro' | 'rolos-fio' | 'caixa-ferramentas-fio' | 'panos-remendo' | 'balde-goteira' | 'raizes-penduradas' | 'cesto-cogumelos' | 'serrotes-parede' | 'cola-quente' | 'quadrinhos-coliseu' | 'caixa-lembrancas' | 'tabela-corridas' | 'dados-ossos' | 'trombeta-parede' | 'rolos-anuncios' | 'tecidos-coloridos' | 'agulhas-almofada' | 'guirlanda-parede' | 'velas-mortos' | 'chaves-quartos' | 'malas-viajantes' | 'pratos-barro' | 'pao-cesto-refeitorio' | 'escudo-brutus' | 'armadura-brutus' | 'sementes-aves' | 'ninho-palha' | 'chicotes-bigas' | 'graxa-rodas' | 'escudo-azul' | 'canecas-azuis' | 'serpentes-bronze' | 'ex-voto-cura' | 'bacia-sagrada' | 'quadro-vinhos' | 'barril-pequeno-tras' | 'gato-taberna'
   // as Termas
   | 'nichos-roupa' | 'banco-vestiario' | 'cesto-esquecidos' | 'prateleira-vidrinhos' | 'jarras-flavia' | 'alambique-flavia' | 'maca-ticio' | 'braseiro-pedras' | 'anforas-vapor' | 'balcao-vapor' | 'mesa-dados-vapor' | 'ganchos-toalha' | 'sandalias-fila' | 'espelho-vestiario' | 'ramos-secando' | 'frascos-cores' | 'pote-mirra' | 'pedras-quentes' | 'toalhas-mornas' | 'lousa-vapor' | 'barrilete-vapor'
@@ -591,6 +591,17 @@ export interface CoisaRoma {
   fechadaAte?: { achados: string[]; falas: Fala[] };
   /** O barco amarrado numa parada do rio: o botão vira NAVEGAR (ver barco.ts). */
   barco?: ParadaBarco;
+  /** Um móvel que abre (gaveteiro, baú, estante, despensa): o botão vira ABRIR e a tela mostra ele de perto. */
+  guardado?: Guardado;
+}
+/** Uma coisa guardada dentro de um móvel: o desenho (um nome de Icones.tsx) e o que se lê ao tocar. */
+export interface ItemGuardado { nome: string; icone: string; texto: string }
+/** O móvel de perto: cada parte é uma gaveta, uma prateleira, uma porta ou o fundo do baú. */
+export interface Guardado {
+  titulo: string;
+  tipo: 'gaveteiro' | 'bau' | 'estante' | 'despensa';
+  cor?: string;
+  partes: { nome: string; itens: ItemGuardado[] }[];
 }
 /** As paradas do barco pelo Tibre. */
 export type ParadaBarco = 'campo' | 'ilha' | 'boario' | 'ostia';
@@ -630,6 +641,7 @@ export interface SalaRoma {
   /** As casas com planta (plantas.ts): o chão de cada cômodo e a cor da parede de dentro. */
   pisos?: { x0: number; y0: number; x1: number; y1: number; tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }[];
   parede?: string;
+  paredeEstilo?: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore';
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'

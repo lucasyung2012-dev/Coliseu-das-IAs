@@ -15,8 +15,8 @@ import type { SaveHistoria } from '@/game/historia/saves';
 import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
-import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
+import AbrirGuardado from './AbrirGuardado';
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
 import type { Projetor } from './Mundo3D';
@@ -53,7 +53,7 @@ function Tela({ largura, altura, pintar, className, style }: { largura: number; 
 import { Acordou, SonoNaCama } from './Sono';
 import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from '@/game/roma/vitoriasLudus';
 import { obterProgresso } from '@/game/progresso';
-import type { ChefeLudus } from '@/game/roma/romaNova';
+import type { ChefeLudus, Guardado } from '@/game/roma/romaNova';
 const Mundo3D = lazy(() => import('./Mundo3D'));
 /** As salas do esgoto que têm luz (as velas do Salão das Estrelas, a galeria do eco, a cisterna): menos escuro. */
 const SALAS_CLARAS = new Set<number>([BAIXO.LAJE, BAIXO.MOSAICO, BAIXO.CISTERNA, BAIXO.OSSOS]);
@@ -291,6 +291,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (!a) return { icone: 'acao', texto: 'INTERAGIR' };
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
   if (a.tipo === 'coisa' && a.c.barco) return { icone: 'barco', texto: 'NAVEGAR' };
+  if (a.tipo === 'coisa' && a.c.guardado) return { icone: 'mao', texto: 'ABRIR' };
   if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
@@ -381,8 +382,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (parado) entrada.current = { cima: false, baixo: false, esq: false, dir: false };
   }, [parado]);
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
+  const [aberto, setAberto] = useState<Guardado | null>(null);
   const conversaRef = useRef(conversa);
-  conversaRef.current = conversa;
+  // com um móvel aberto na tela, o jogo para igual numa conversa
+  conversaRef.current = conversa ?? (aberto ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -556,7 +559,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   // chegou num bairro grande pela primeira vez: começa a cena
   useEffect(() => {
-    if (cena || conversa || escolhendo || mapaAberto || esperaAte.current !== null) return;
+    if (cena || conversa || aberto || escolhendo || mapaAberto || esperaAte.current !== null) return;
     const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current);
     if (!c) return;
     cenasVistas.current = [...cenasVistas.current, c.id];
@@ -647,6 +650,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         }
       } else tocar('pagina');
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
+    } else if (alvo.tipo === 'coisa' && alvo.c.guardado) {
+      tocar('portao');
+      setAberto(alvo.c.guardado);
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
       const falas = falasDaCoisa(alvo.c, estado.current);
@@ -800,7 +806,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const t = window.setTimeout(() => setAcordando(false), 2600);
     return () => window.clearTimeout(t);
   }, [acordando]);
-  const alvo = conversa || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  const alvo = conversa || aberto || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   const rotulo = rotuloDe(alvo);
   const dentro = dentroDe(ro, s);
   // SÓ 3D (07/12/2026, o Lucas: "não vai ser mais 2D, é só 3D agora"): a rua, os telhados, o esgoto e as salas
@@ -849,7 +855,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -857,9 +863,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             const encima = Math.hypot(s.x - pontoAlvo[0], s.y - (pontoAlvo[1] + 1.4)) < 1.6;
             const p = encima ? projetorRef.current?.(s.x, s.y, 2.5) : projetorRef.current?.(pontoAlvo[0], pontoAlvo[1] + 1.4, 1.6);
             return p ? (
-              <span className="emote-pula pointer-events-none absolute z-[20] block" style={{ left: `${p.x}%`, top: `${p.y}%`, width: `${((0.6 * p.s) / larguraVisivel) * 100}%`, transform: 'translate(-50%, -100%)' }}>
-                <Emote emocao="surpreso" />
-              </span>
+              // 07/12 (o Lucas não gosta do "!"): só um losango dourado pequeno, pulsando devagar
+              <span className="marca-perto pointer-events-none absolute z-[20] block h-[7px] w-[7px] border border-[#5a3a10] bg-[#f2c14e]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -100%) rotate(45deg)' }} aria-hidden />
             ) : null;
           })()}
           {/* os easter eggs: sem "!", só um brilho fraco piscando quando o gladiador chega perto */}
@@ -1204,6 +1209,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               )}
             </div>
           )}
+          {aberto && <AbrirGuardado g={aberto} onFechar={() => setAberto(null)} />}
           {conversa && (
             <div className="absolute inset-0 z-[500]">
               <FalaRoma key={conversa.id} falas={conversa.falas} retratoDe={retratoDe} onFim={fimDaConversa} />
@@ -1211,7 +1217,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />

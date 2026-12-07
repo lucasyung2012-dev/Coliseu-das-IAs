@@ -18,7 +18,7 @@ import { escurecer, sorteio, tela, textura } from './pixel3d';
 export const ALTO_DA_PAREDE = 2.4;
 
 /** Os móveis que são do chão (ficam deitados, pintados no piso). */
-const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore', 'mosaico-pano']);
+const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore', 'mosaico-pano', 'impluvio']);
 const ehDeitado = (t: string) => DEITADO.has(t) || t.startsWith('mosaico-');
 
 /** Um desenho deitado no chão (16 × 16, com folga para os maiores). */
@@ -120,6 +120,64 @@ function telaDaParede(semente: number, tijolo: boolean) {
     g.fillStyle = s() < 0.5 ? '#dcdcdc' : '#ffffff';
     g.fillRect(Math.floor(s() * 15), Math.floor(s() * 15), 1, 1);
   }
+  return c;
+}
+
+/**
+ * A PAREDE DE CADA CASA (07/12/2026, o Lucas: "cada casa tem que ter um bloco, uma parede pelo menos diferente
+ * ou personalizada"): o reboco pintado, o tijolo, a madeira, a pedra, o azulejo, o afresco ou o mármore,
+ * cada um na cor da casa, com o rodapé e a faixa.
+ */
+export function telaDaParedeDaCasa(estilo: NonNullable<SalaRoma['paredeEstilo']>, cor: string, semente: number) {
+  const c = tela(16, 32);
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const s = sorteio(semente);
+  const base = new THREE.Color(cor);
+  const tom = (k: number) => '#' + base.clone().offsetHSL(0, 0, k).getHexString();
+  const r = (x: number, y: number, w: number, h: number, f: string) => {
+    g.fillStyle = f;
+    g.fillRect(x, y, w, h);
+  };
+  r(0, 0, 16, 32, cor);
+  if (estilo === 'tijolo') {
+    for (let y = 0; y < 28; y += 4) {
+      r(0, y, 16, 1, tom(-0.18));
+      for (let x = (y / 4) % 2 ? 0 : 4; x < 16; x += 8) r(x, y, 1, 4, tom(-0.18));
+    }
+    for (let k = 0; k < 6; k++) r(Math.floor(s() * 15), Math.floor(s() * 27), 2, 1, tom(0.06));
+  } else if (estilo === 'madeira') {
+    for (let x = 0; x < 16; x += 4) { r(x, 0, 1, 28, tom(-0.2)); r(x + 2, Math.floor(s() * 24), 1, 3, tom(-0.1)); }
+    r(0, 10, 16, 1, tom(-0.25));
+  } else if (estilo === 'pedra') {
+    for (let y = 0; y < 28; y += 7) {
+      r(0, y, 16, 1, tom(-0.22));
+      const o = Math.floor(s() * 8);
+      r(o, y, 1, 7, tom(-0.22));
+      r((o + 8) % 16, y, 1, 7, tom(-0.22));
+    }
+  } else if (estilo === 'azulejo') {
+    r(0, 14, 16, 14, '#e8e4d8');
+    for (let y = 14; y < 28; y += 4) for (let x = 0; x < 16; x += 4) { r(x, y, 4, 1, '#9ab0c0'); r(x, y, 1, 4, '#9ab0c0'); if ((x + y) % 8 === 2) r(x + 1, y + 1, 2, 2, tom(-0.1)); }
+  } else if (estilo === 'afresco') {
+    // a pintura na parede: o céu, o morro verde e um pássaro
+    r(0, 4, 16, 10, '#9ac0d8');
+    r(0, 11, 16, 3, '#6a9a5a');
+    r(3 + Math.floor(s() * 8), 6, 3, 1, '#3a3a4a');
+    r(0, 3, 16, 1, '#8a3a2a');
+    r(0, 14, 16, 1, '#8a3a2a');
+  } else if (estilo === 'marmore') {
+    for (let k = 0; k < 5; k++) r(Math.floor(s() * 14), Math.floor(s() * 26), 1 + Math.floor(s() * 3), 1, tom(-0.12));
+    r(0, 12, 16, 2, tom(-0.3));
+  } else {
+    // o reboco pintado: a barra de baixo mais escura e a faixa colorida
+    r(0, 18, 16, 10, tom(-0.12));
+    r(0, 17, 16, 1, tom(-0.35));
+    for (let k = 0; k < 6; k++) r(Math.floor(s() * 15), Math.floor(s() * 16), 1, 1, tom(0.06));
+  }
+  // o rodapé
+  r(0, 28, 16, 4, tom(-0.45));
+  r(0, 28, 16, 1, tom(-0.25));
   return c;
 }
 
@@ -404,7 +462,8 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     return new THREE.Color().setRGB(rr / n / 255, gg / n / 255, bb / n / 255, THREE.SRGBColorSpace);
   };
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
-  const tex = textura(telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
+  const naCasa = sala.estilo === 'casa';
+  const tex = textura(naCasa ? telaDaParedeDaCasa(sala.paredeEstilo ?? 'reboco', sala.parede ?? '#e4d0b0', sala.w * 13 + sala.h) : telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
   const mat = new THREE.MeshBasicMaterial({ map: tex });
   const bloco = new THREE.BoxGeometry(1, 1, 1);
   bloco.translate(0, 0.5, 0);
@@ -428,7 +487,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     cel.forEach((x, i) => {
       mm.makeScale(1, alto, 1).setPosition(x + 0.5, 0, y + 0.5);
       linha.setMatrixAt(i, mm);
-      linha.setColorAt(i, corDe(x, y).multiplyScalar(1.05));
+      linha.setColorAt(i, naCasa ? new THREE.Color('#ffffff') : corDe(x, y).multiplyScalar(1.05));
     });
     linha.instanceMatrix.needsUpdate = true;
     if (linha.instanceColor) linha.instanceColor.needsUpdate = true;

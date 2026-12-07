@@ -2601,3 +2601,7 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 @keyframes col-ola-0 { 0%, 100% { transform: none; } 10% { transform: translateY(-0.55px) scaleY(1.04); } 22% { transform: none; } }
 @keyframes col-ola-1 { 0%, 100% { transform: none; } 10% { transform: translateY(-0.55px) scaleY(1.04); } 22% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .plateia-ola-0 .col-setor, .plateia-ola-1 .col-setor { animation: none; } }
+/* 07/12: a marca do que dá para usar (no lugar do "!") */
+.marca-perto { animation: marca-perto 1.4s ease-in-out infinite; box-shadow: 0 0 5px 1px rgba(242, 193, 78, 0.6); }
+@keyframes marca-perto { 0%, 100% { opacity: 0.55; margin-top: 0; } 50% { opacity: 1; margin-top: -3px; } }
+@media (prefers-reduced-motion: reduce) { .marca-perto { animation: none; opacity: 0.85; } }
