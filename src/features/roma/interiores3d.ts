@@ -473,7 +473,8 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const mat = new THREE.MeshBasicMaterial({ map: tex });
   const bloco = new THREE.BoxGeometry(1, 1, 1);
   bloco.translate(0, 0.5, 0);
-  const alto = sala.estilo === 'arena' ? 1.6 : ALTO_DA_PAREDE;
+  // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
+  const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
   for (let y = 0; y < sala.h; y++) {
     const cel: number[] = [];
     for (let x = 0; x < sala.w; x++) {

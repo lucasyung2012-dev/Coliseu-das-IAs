@@ -56,7 +56,13 @@ export type SomHistoria =
   | 'aliado'
   | 'guarda'
   | 'reflexo'
-  | 'tlin';
+  | 'tlin'
+  // 07/12: os móveis que abrem de perto
+  | 'gaveta'
+  | 'gavetaFecha'
+  | 'tampa'
+  | 'armario'
+  | 'pegar';
 
 type Audio = { c: AudioContext; saida: GainNode };
 
@@ -230,6 +236,31 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
     nota(a, { freq: 80, ate: 55, dur: 0.08, tipo: 'sine', vol: 0.25, atraso: t });
     ruido(a, { dur: 0.05, vol: 0.08, filtro: 'highpass', freq: 3000, atraso: t + 0.01 });
   }),
+  gaveta: (a) => {
+    // madeira deslizando em madeira, e a gaveta batendo no fim do trilho
+    ruido(a, { dur: 0.28, vol: 0.16, filtro: 'bandpass', freq: 700, ate: 1100, q: 1.5, ataque: 0.02 });
+    ruido(a, { dur: 0.22, vol: 0.06, filtro: 'highpass', freq: 3000, ataque: 0.03 });
+    baque(a, 180, 0.18, 0.27, 0.1);
+  },
+  gavetaFecha: (a) => {
+    ruido(a, { dur: 0.2, vol: 0.14, filtro: 'bandpass', freq: 1000, ate: 600, q: 1.5, ataque: 0.01 });
+    baque(a, 140, 0.3, 0.19, 0.14);
+  },
+  tampa: (a) => {
+    // a dobradiça rangendo e a tampa caindo para trás
+    nota(a, { freq: 520, ate: 760, dur: 0.45, tipo: 'sawtooth', vol: 0.035, corte: 1400, vibrato: 18, ataque: 0.05 });
+    ruido(a, { dur: 0.4, vol: 0.06, filtro: 'bandpass', freq: 900, q: 3, ataque: 0.05 });
+    baque(a, 95, 0.35, 0.48, 0.25);
+  },
+  armario: (a) => {
+    nota(a, { freq: 380, ate: 300, dur: 0.5, tipo: 'sawtooth', vol: 0.03, corte: 1100, vibrato: 9, ataque: 0.06 });
+    nota(a, { freq: 300, ate: 420, dur: 0.4, tipo: 'sawtooth', vol: 0.025, corte: 1100, vibrato: 12, atraso: 0.12, ataque: 0.06 });
+    baque(a, 160, 0.12, 0.5, 0.08);
+  },
+  pegar: (a) => {
+    nota(a, { freq: 880, ate: 1320, dur: 0.07, tipo: 'triangle', vol: 0.09 });
+    ruido(a, { dur: 0.05, vol: 0.05, filtro: 'highpass', freq: 2500 });
+  },
   portao: (a) => {
     // Portão de pedra arrastando, com o ferro rangendo.
     ruido(a, { dur: 1.3, vol: 0.2, filtro: 'lowpass', freq: 180, ate: 90, ataque: 0.15 });
