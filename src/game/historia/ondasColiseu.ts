@@ -1,4 +1,4 @@
-import { ARENA, inimigoDaHistoria, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
+import { ARENA, inimigoDaHistoria, lugarNoPortao, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
 import { poderesDe } from './arvore';
@@ -102,7 +102,7 @@ export function inimigosDaOnda(n: number): Inimigo[] {
 export const ONDAS_NA_FILA = 1 + Math.ceil(COMUNS.length / 4) + CHEFOES.length * 7;
 
 /** Espalha as coisas do cenário pelo fundo do chão (na diagonal, cada uma numa fundura). */
-const FUNDURAS = [7.2, 2.8, 5.2, 8.4, 1.6, 4];
+const FUNDURAS = [9.4, 3.2, 6.4, 11, 1.8, 5];
 function espalhar(as: Adereco[], k: number): Adereco[] {
   return as.map((a, n) => ({ ...a, x: a.x * k, z: a.z ?? FUNDURAS[n % FUNDURAS.length]!, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) }));
 }
@@ -115,8 +115,8 @@ function cenaDoChefao(id: string, largura: number): { aderecos: Adereco[]; escur
 }
 
 /** A ARENA NA DIAGONAL DAS ONDAS: um chão de verdade (comprido e fundo), visto na diagonal. */
-export const LARGURA_ONDAS = 24;
-export const FUNDURA = 10;
+export const LARGURA_ONDAS = 28;
+export const FUNDURA = 13;
 
 /** Uma luta das Ondas a partir de uma onda qualquer (para testar e para o modo teste). */
 export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoAcao {
@@ -142,7 +142,7 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
     ...s,
     nomeArena: 'AS ONDAS DO COLISEU',
     heroi: { ...s.heroi, x: 4, dir: 1, z: FUNDURA / 2 },
-    inimigos: fila[comeco]!.map((i, n) => ({ ...i, id: `${i.id}-${comeco}-${n}`, x: 14 + (n % 3) * 1.6, z: (n * 2.3 + 1) % FUNDURA })),
+    inimigos: fila[comeco]!.map((i, n) => ({ ...i, id: `${i.id}-${comeco}-${n}`, ...lugarNoPortao(largura, FUNDURA, n, 4, FUNDURA / 2), dir: -1 as const })),
     largura,
     profundo: FUNDURA,
     aderecos: primeira.aderecos.map((a) => ({ ...a })),

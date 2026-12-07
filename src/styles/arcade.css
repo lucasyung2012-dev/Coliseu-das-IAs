@@ -2576,3 +2576,16 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .papel-pronto { animation: papel-pronto 1.1s ease-in-out infinite; }
 @keyframes papel-pronto { 50% { box-shadow: 0 0 14px 3px #f2c14e, 3px 4px 0 #0006; } }
 @media (prefers-reduced-motion: reduce) { .papel-pronto { animation: none; outline: 3px solid #f2c14e; } }
+
+/* O ESTÁDIO NA DIAGONAL (as Ondas): a plateia balança devagar e pula na festa; as tochas tremem */
+.plateia-pula-a, .plateia-pula-b, .plateia-pula-c { animation: plateia-balanca 1.6s ease-in-out infinite alternate; }
+.plateia-pula-b { animation-delay: -0.5s; }
+.plateia-pula-c { animation-delay: -1.1s; }
+.plateia-festa .plateia-pula-a, .plateia-festa .plateia-pula-b, .plateia-festa .plateia-pula-c { animation: plateia-pula 0.32s ease-in-out infinite alternate; }
+.plateia-festa .plateia-pula-b { animation-delay: -0.1s; }
+.plateia-festa .plateia-pula-c { animation-delay: -0.2s; }
+@keyframes plateia-balanca { to { transform: translateY(0.05px); } }
+@keyframes plateia-pula { to { transform: translateY(0.22px); } }
+.tocha-chama { transform-box: fill-box; transform-origin: 50% 100%; animation: tocha-treme 0.18s steps(2) infinite alternate; }
+@keyframes tocha-treme { to { transform: scale(0.85, 1.15); } }
+@media (prefers-reduced-motion: reduce) { .plateia-pula-a, .plateia-pula-b, .plateia-pula-c, .tocha-chama { animation: none; } }

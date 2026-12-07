@@ -644,6 +644,22 @@ export function marcarSombra(i: Inimigo) {
   i.alvos = [Math.max(1, Math.min(ARENA.largura - 1, i.alvoX ?? i.x))];
   i.alvosZ = CHAO.p ? [i.alvoZ ?? i.z ?? 0] : undefined;
 }
+/** Os PORTÕES da arena na diagonal (dois no muro do fundo, um no muro da direita): de onde os inimigos entram. */
+export function portoesDaArena(L: number, P: number): { x: number; z: number; ix: number; iz: number }[] {
+  return [
+    { x: L * 0.3, z: P, ix: 0, iz: -1 },
+    { x: L * 0.7, z: P, ix: 0, iz: -1 },
+    { x: L, z: P * 0.5, ix: -1, iz: 0 },
+  ];
+}
+/** Onde o k-ésimo inimigo da onda aparece: na frente de um portão (os portões mais longe do gladiador primeiro). */
+export function lugarNoPortao(L: number, P: number, k: number, hx: number, hz: number): { x: number; z: number } {
+  const ps = portoesDaArena(L, P).sort((a, b) => Math.hypot(b.x - hx, b.z - hz) - Math.hypot(a.x - hx, a.z - hz));
+  const g = ps[k % ps.length]!;
+  const fundo = 0.8 + Math.floor(k / ps.length) * 1.1;
+  const lado = (Math.floor(k / ps.length) % 2 ? 0.7 : -0.7) * (k >= ps.length ? 1 : 0);
+  return { x: g.x + g.ix * fundo + g.iz * lado, z: g.z + g.iz * fundo + g.ix * lado };
+}
 const MEDIU = { id: '', t: -1 };
 /** O gladiador está perto dele? Na diagonal mede no chão (x e fundura); de lado, só o x. */
 export function pertoNoChao(s: EstadoAcao, i: Inimigo, raio: number): boolean {
@@ -2658,7 +2674,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const L = s.largura ?? ARENA.largura;
       const daDireita = h.x < L / 2;
       const P = s.profundo;
-      const novos = molde.map((i, k) => ({ ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, x: daDireita ? L - 1.2 - (P ? (k % 3) * 1.4 : k * 1.6) : 1.2 + (P ? (k % 3) * 1.4 : k * 1.6), ...(P ? { z: (k * 2.3 + 1) % P } : {}), dir: (daDireita ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 }));
+      const novos = molde.map((i, k) => {
+        // na diagonal, cada um sai de um portão da arena
+        const lugar = P ? lugarNoPortao(L, P, k, h.x, h.z ?? 0) : { x: daDireita ? L - 1.2 - k * 1.6 : 1.2 + k * 1.6 };
+        return { ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, ...lugar, dir: (lugar.x > h.x ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 };
+      });
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
       evento(s, 'onda', h.x, 3, s.onda + 1);
     }

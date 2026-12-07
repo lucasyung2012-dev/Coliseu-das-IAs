@@ -17,6 +17,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { FrenteArena, FundoArena } from './FundoArena';
+import { A_ISO, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia } from './EstadioIso';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
@@ -78,13 +79,10 @@ const MARGEM = 1.6;
 const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6, fornalha: 3.4, arquivista: 2.6 };
 const CHAO = 17; // % da altura onde fica o chão
 /** A ARENA NA DIAGONAL: quanto do chão cabe na tela, e como o chão vira tela (x vai para a direita e para cima; z para a esquerda e para cima). */
-const VISTA_ISO = 21;
-const A_ISO = 0.72;
-const B_ISO = 0.4;
+const VISTA_ISO = 24;
 const sxIso = (x: number, z: number) => (x - z) * A_ISO;
 const syIso = (x: number, z: number) => (x + z) * B_ISO;
 /** Na diagonal, o gladiador fica nesta altura da tela (%). */
-const BASE_ISO = 30;
 
 const TECLAS: Record<string, 'esq' | 'dir' | 'pular' | 'golpe' | 'defesa' | 'esquiva' | 'especial'> = {
   a: 'esq',
@@ -630,7 +628,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const P = estado.profundo ?? 0;
   const ISO = P > 0;
   if (ISO) {
-    const alvo = { x: sxIso(h.x, h.z ?? 0) - vista / 2, y: syIso(h.x, h.z ?? 0) };
+    // enquadra você e um pouco o inimigo mais perto (no chão)
+    const perto = [...vivos].sort((a, b) => Math.hypot(a.x - h.x, (a.z ?? 0) - (h.z ?? 0)) - Math.hypot(b.x - h.x, (b.z ?? 0) - (h.z ?? 0)))[0];
+    const fx = perto ? h.x * 0.75 + perto.x * 0.25 : h.x;
+    const fz = perto ? (h.z ?? 0) * 0.75 + (perto.z ?? 0) * 0.25 : h.z ?? 0;
+    const alvo = { x: sxIso(fx, fz) - vista / 2, y: syIso(fx, fz) };
     const c = (isoCam.current ??= alvo);
     c.x += (alvo.x - c.x) * (replay ? 1 : 0.12);
     c.y += (alvo.y - c.y) * (replay ? 1 : 0.12);
@@ -668,7 +670,6 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // na diagonal, quem está mais na frente (x + z menor) fica por cima
   const zi = (z?: number, x = 0) => (ISO ? Math.max(0, Math.min(38, Math.round(L + P - (x + (z ?? 0))))) : 0);
   // o chão na tela: (x, z) vira um ponto do quadro, de 0 a 100 (para o desenho do losango)
-  const ponto = (x: number, z: number, alto = 0) => `${((sxIso(x, z) - ic.x) / vista) * 100},${100 - (BASE_ISO + ((syIso(x, z) - ic.y + alto) / VISTA_ALT) * 100)}`;
 
   const expressao: Expressao =
     estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe && h.golpe.momento !== 'seq1' && h.golpe.momento !== 'seq2' ? 'bravo' : h.vida < h.vidaMax * 0.25 ? 'medo' : h.defendendo ? 'determinado' : 'normal';
@@ -676,6 +677,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const g = h.golpe ? golpeDe(h, h.golpe.momento) : null;
   const ativo = !!(h.golpe && g && h.golpe.t >= g.antes && h.golpe.t <= g.antes + g.ativo + 0.04);
   const ultimoGolpe = [...estado.eventos].reverse().find((ev) => ev.tipo === 'golpe');
+  // na diagonal: o lado da tela para onde o gladiador olha (vem de para onde ele está virado no chão)
+  const hfx = h.fx ?? h.dir;
+  const hfz = h.fz ?? 0;
+  const hd: 1 | -1 = ISO ? ((Math.sign(hfx - hfz) || h.dir) as 1 | -1) : h.dir;
   const avisoMemoria = [...estado.eventos].reverse().find((ev) => ev.tipo === 'aprendeu' || ev.tipo === 'esqueceu');
 
   const solta = (k: Botao) => () => {
@@ -811,13 +816,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const avanca = (i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0) - (t - i.apanhouEm < 0.25 && i.estado !== 'morto' ? (1 - (t - i.apanhouEm) / 0.25) * 0.18 : 0);
     // o recuo do golpe: inclina para trás e amassa um pouco, voltando macio
     const recuo = t - i.apanhouEm < 0.3 && i.estado !== 'morto' && i.tipo !== 'boneco' ? Math.pow(1 - (t - i.apanhouEm) / 0.3, 2) : 0;
+    // na diagonal: o lado da tela para onde ele olha vem do caminho dele no chão
+    const ex = i.eixo?.x ?? Math.sign(h.x - i.x);
+    const ez = i.eixo?.z ?? 0;
+    const idir = ISO ? ((Math.sign(ex - ez) || i.dir) as 1 | -1) : i.dir;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + avanca * i.dir + ch.dx, i.z), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, i.z), width: larg((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
+      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0)), width: larg((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
-        {aviso && (
+        {aviso && !ISO && (
           <span
             className="pointer-events-none absolute -bottom-[4%] block h-[9%] rounded-[50%]"
             style={{
@@ -832,7 +841,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           className={apresenta?.ids.includes(i.id) ? `entrada-${apresenta.estilo}` : undefined}
           style={{
             opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
-            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : i.dir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.06) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * i.dir + recuo * 9}deg)`,
+            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.06) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * idir + recuo * 9}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
             filter: i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
@@ -842,7 +851,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           {(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma) ? <DesenhoForma forma={(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma)!} /> : i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
         </div>
         {i.tipo === 'pretoriano' && i.estado !== 'atordoado' && i.estado !== 'morto' && !preso && (
-          <span className="pointer-events-none absolute top-[28%] block h-[46%] w-[22%] rounded-md border-[0.4vmin] border-black" style={{ [i.dir > 0 ? 'right' : 'left']: '-6%', background: 'linear-gradient(90deg, #8a2a2a, #c8962a 50%, #8a2a2a)', boxShadow: t - i.apanhouEm < 0.2 ? '0 0 2vmin #fff' : undefined } as CSSProperties} />
+          <span className="pointer-events-none absolute top-[28%] block h-[46%] w-[22%] rounded-md border-[0.4vmin] border-black" style={{ [idir > 0 ? 'right' : 'left']: '-6%', background: 'linear-gradient(90deg, #8a2a2a, #c8962a 50%, #8a2a2a)', boxShadow: t - i.apanhouEm < 0.2 ? '0 0 2vmin #fff' : undefined } as CSSProperties} />
         )}
         {preso && (
           <svg viewBox="0 0 20 20" className="absolute inset-[10%] h-[80%] w-[80%] opacity-80" aria-hidden>
@@ -898,7 +907,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       <div ref={arenaRef} className={`arena-acao relative overflow-hidden bg-black sm:rounded-lg ${replay ? 'luta-em-replay' : ''}`} style={{ width: historia ? 'min(100%, calc((100dvh - var(--topo-luta, 0px)) * 16 / 9))' : 'min(100%, calc((100dvh - 1.5rem) * 16 / 9))', aspectRatio: '16 / 9' }}>
         <div className="absolute inset-0" style={{ transform: treme }}>
           {/* o fundo no estilo do protótipo, com o jeito de cada lugar (Coliseu, Biblioteca, porto, navio...) */}
-          <FundoArena
+          {/* na diagonal: o céu da noite atrás da plateia */}
+          {ISO && <div className="absolute inset-0" style={{ background: 'radial-gradient(ellipse at 50% -20%, #3a2a5a 0%, #1a1028 45%, #0a0610 100%)' }} />}
+          {!ISO && <FundoArena
             tema={estado.tema}
             cam={cam}
             vista={vista}
@@ -906,31 +917,61 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             chuva={/tempestade/.test(lugar ?? '')}
             fogo={/chamas/.test(lugar ?? '')}
             palco={estado.tema === 'coliseu' ? <Arquibancada cam={cam} vista={vista} t={t} animo={chefe?.plateia ?? 45} festa={festa} escura={estado.escuro} nome={gd.nome} /> : undefined}
-          />
+          />}
           {/* as paredes das pontas (o limite da arena) e os degraus do chão */}
           {!ISO && <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={CHAO} />}
           {/* A ARENA NA DIAGONAL: o chão de blocos de areia em losango, o muro do fundo e a beirada da frente */}
+          {ISO && <EstadioIso L={L} P={P} cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }} festa={festa} escuro={estado.escuro} />}
+          {/* NO CHÃO DA DIAGONAL: o aviso de cada inimigo (uma faixa para onde ele vai), o arco do golpe e a seta do gladiador */}
           {ISO && (
-            <svg className="pointer-events-none absolute inset-0 z-[5] h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
-              {/* fora da arena, embaixo da beirada da frente: escuro */}
-              <polygon points={`-100,${ponto(0, P, -1.2).split(',')[1]} ${ponto(0, P, -1.2)} ${ponto(0, 0, -1.2)} ${ponto(L, 0, -1.2)} 200,${ponto(L, 0, -1.2).split(',')[1]} 200,200 -100,200`} fill="#140c08" />
-              {/* a beirada da frente (a terra embaixo do chão) */}
-              <polygon points={`${ponto(0, P)} ${ponto(0, 0)} ${ponto(L, 0)} ${ponto(L, 0, -1.2)} ${ponto(0, 0, -1.2)} ${ponto(0, P, -1.2)}`} fill="#5a3e22" />
-              {/* os blocos do chão (2 x 2), um mais claro e um mais escuro */}
-              {Array.from({ length: Math.ceil(L / 2) * Math.ceil(P / 2) }, (_, k) => {
-                const bx = (k % Math.ceil(L / 2)) * 2;
-                const bz = Math.floor(k / Math.ceil(L / 2)) * 2;
-                const x2 = Math.min(L, bx + 2);
-                const z2 = Math.min(P, bz + 2);
-                const claro = (bx / 2 + bz / 2) % 2 === 0;
-                const v = ((bx * 7 + bz * 13) % 5) * 3;
-                return <polygon key={k} points={`${ponto(bx, bz)} ${ponto(x2, bz)} ${ponto(x2, z2)} ${ponto(bx, z2)}`} fill={claro ? `rgb(${200 - v},${160 - v},${104 - v})` : `rgb(${184 - v},${144 - v},${90 - v})`} stroke="#6a4a2a" strokeOpacity="0.35" strokeWidth="1" vectorEffect="non-scaling-stroke" />;
-              })}
-              {/* o muro do fundo (as duas beiradas de trás) */}
-              <polygon points={`${ponto(0, P)} ${ponto(L, P)} ${ponto(L, P, 1.6)} ${ponto(0, P, 1.6)}`} fill="#8a7a64" stroke="#3a2e22" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-              <polygon points={`${ponto(L, 0)} ${ponto(L, P)} ${ponto(L, P, 1.6)} ${ponto(L, 0, 1.6)}`} fill="#6e604e" stroke="#3a2e22" strokeWidth="1.5" vectorEffect="non-scaling-stroke" />
-              <polyline points={`${ponto(0, P, 1.6)} ${ponto(L, P, 1.6)} ${ponto(L, 0, 1.6)}`} fill="none" stroke="#c8b898" strokeWidth="2" vectorEffect="non-scaling-stroke" />
-            </svg>
+            <ChaoIso cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }}>
+              {estado.inimigos
+                .filter((i) => i.estado === 'aviso' && i.ataque && i.ataque !== 'bote' && i.ataque !== 'rugido' && !(i.tipo === 'generico' && i.golpe === 'familia'))
+                .map((i) => {
+                  const dx = h.x - i.x;
+                  const dz = (h.z ?? 0) - (i.z ?? 0);
+                  const d = Math.hypot(dx, dz) || 1;
+                  const e = i.eixo ?? { x: dx / d, z: dz / d };
+                  const comp = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'fogo3' ? 8 : i.ataque === 'investida' ? 9 : i.ataque === 'lanca' ? 3.2 : i.ataque === 'garra' ? 1.8 : i.ataque === 'pulo' ? 4.4 : 2.4;
+                  const w = ((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) > 2.6 ? 1.6 : 1.1) / 2;
+                  const nx = -e.z;
+                  const nz = e.x;
+                  const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' ? '#ff3a3a' : '#ffd04a';
+                  const z0 = i.z ?? 0;
+                  const pts = [
+                    [i.x + e.x * 0.4 + nx * w, z0 + e.z * 0.4 + nz * w],
+                    [i.x + e.x * comp + nx * w, z0 + e.z * comp + nz * w],
+                    [i.x + e.x * (comp + 0.5), z0 + e.z * (comp + 0.5)],
+                    [i.x + e.x * comp - nx * w, z0 + e.z * comp - nz * w],
+                    [i.x + e.x * 0.4 - nx * w, z0 + e.z * 0.4 - nz * w],
+                  ];
+                  const preparo = Math.max(0, Math.min(1, 1 - (i.estadoAte - t) / 0.7));
+                  return (
+                    <g key={`aviso-${i.id}`} opacity={0.45 + 0.4 * Math.abs(Math.sin(t * 16))}>
+                      <polygon points={pts.map((p) => p.join(',')).join(' ')} fill={cor} fillOpacity={0.22} stroke={cor} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                      {/* a faixa enche conforme o golpe chega */}
+                      <polygon points={[pts[0], [i.x + e.x * (0.4 + (comp - 0.4) * preparo) + nx * w, z0 + e.z * (0.4 + (comp - 0.4) * preparo) + nz * w], [i.x + e.x * (0.4 + (comp - 0.4) * preparo) - nx * w, z0 + e.z * (0.4 + (comp - 0.4) * preparo) - nz * w], pts[4]].map((p) => p!.join(',')).join(' ')} fill={cor} fillOpacity={0.35} />
+                    </g>
+                  );
+                })}
+              {/* a seta de para onde o gladiador está virado */}
+              {(() => {
+                const fx = h.fx ?? h.dir;
+                const fz = h.fz ?? 0;
+                const a = Math.atan2(fz, fx);
+                return <path d={fatia(h.x, h.z ?? 0, 1.25, a - 0.32, a + 0.32, 0.85)} fill="#f2c14e" fillOpacity={0.55} stroke="#3a2a10" strokeOpacity={0.5} strokeWidth={1} vectorEffect="non-scaling-stroke" />;
+              })()}
+              {/* o arco do golpe: varre o chão na frente dele */}
+              {h.golpe && g && (() => {
+                const total = g.antes + g.ativo + g.depois;
+                const k = Math.min(1, h.golpe.t / Math.max(0.05, total));
+                const a = Math.atan2(h.fz ?? 0, h.fx ?? h.dir);
+                const meia = h.golpe.momento === 'giro' ? Math.PI : 1.25;
+                const r = g.alcance + 0.5;
+                const ate = -meia + 2 * meia * Math.min(1, k * 1.8);
+                return <path d={fatia(h.x, h.z ?? 0, r, a - meia, a + Math.max(-meia + 0.05, ate), 0.5)} fill="#fff6d0" fillOpacity={0.4 * (1 - k)} stroke="#fff" strokeOpacity={0.7 * (1 - k)} strokeWidth={2} vectorEffect="non-scaling-stroke" />;
+              })()}
+            </ChaoIso>
           )}
           {estado.degraus?.length ? <DegrausArena degraus={estado.degraus} emX={emX} larg={larg} altura={(u) => `${(u / VISTA_ALT) * 100}%`} /> : null}
           {/* os PORTÕES DAS JAULAS (a grade da luta do Leão), dentro da parede */}
@@ -1154,22 +1195,22 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           {/* rastro da investida e da esquiva */}
           {(t < h.esquivaAte || (g?.avanco && ativo)) &&
             [1, 2, 3].map((k) => (
-              <div key={k} className="pointer-events-none absolute" style={{ left: emX(h.x - h.dir * k * 0.35), bottom: emY(h.y + cx(h.x)), width: larg(1.8), translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
-                <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
+              <div key={k} className="pointer-events-none absolute" style={{ left: emXz(h.x - (ISO ? hfx : h.dir) * k * 0.35, (h.z ?? 0) - (ISO ? hfz * k * 0.35 : 0)), bottom: emY(h.y + cx(h.x)), width: larg(1.8), translate: '-50% 0', opacity: 0.28 / k, zIndex: 18, filter: `drop-shadow(0 0 0.6vmin ${gd.cor})` }}>
+                <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
               </div>
             ))}
           {/* o gladiador */}
-          <div className="absolute" style={{ left: emXz(h.x + p.dx * h.dir, h.z), bottom: emY(h.y + cx(h.x) + p.dy), width: larg(1.8 * esc(h.z)), translate: '-50% 0', zIndex: P ? 11 + zi(h.z, h.x) : 20 }}>
+          <div className="absolute" style={{ left: emXz(h.x + p.dx * (ISO ? hfx : h.dir), (h.z ?? 0) + (ISO ? p.dx * hfz : 0)), bottom: emY(h.y + cx(h.x) + p.dy), width: larg(1.8 * esc(h.z)), translate: '-50% 0', zIndex: P ? 11 + zi(h.z, h.x) : 20 }}>
             <span className="absolute -bottom-[2%] left-1/2 h-[6%] -translate-x-1/2 rounded-[50%] bg-black/45" style={{ width: `${Math.max(30, 70 - h.y * 12)}%` }} />
             <div
               style={{
-                transform: `perspective(400px) rotateY(${p.giroY}deg) rotate(${p.rot * h.dir}deg) scale(${p.sx}, ${p.sy})`,
+                transform: `perspective(400px) rotateY(${p.giroY}deg) rotate(${p.rot * hd}deg) scale(${p.sx}, ${p.sy})`,
                 transformOrigin: 'bottom center',
                 opacity: t < (h.escondidoAte ?? 0) ? 0.22 : t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
                 filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? 'brightness(2.4) saturate(0)' : undefined,
               }}
             >
-              <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
+              <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
             </div>
             {/* O PRÊMIO DA HORA CERTA À VISTA (06/12/2026): as páginas do Cassius e a luz do Helios giram grandes em
                 volta dele; o contra-ataque pronto do Octavius brilha laranja */}
@@ -1203,13 +1244,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             {h.defendendo && (
               <span
                 className="absolute top-[24%] block h-[52%] w-[22%] rounded-md border-[0.4vmin] border-black"
-                style={{ [h.dir > 0 ? 'right' : 'left']: '-14%', background: gd.defesa.tipo === 'espelho' ? 'linear-gradient(135deg, #fff8, #9fe8ff, #fff8)' : `linear-gradient(90deg, ${gd.cor}, #f2c14e 50%, ${gd.cor})`, boxShadow: t - h.defesaDesde < 0.18 ? '0 0 2vmin #fff' : undefined } as CSSProperties}
+                style={{ [hd > 0 ? 'right' : 'left']: '-14%', background: gd.defesa.tipo === 'espelho' ? 'linear-gradient(135deg, #fff8, #9fe8ff, #fff8)' : `linear-gradient(90deg, ${gd.cor}, #f2c14e 50%, ${gd.cor})`, boxShadow: t - h.defesaDesde < 0.18 ? '0 0 2vmin #fff' : undefined } as CSSProperties}
                 aria-hidden
               />
             )}
             {/* o rastro do golpe */}
             {ativo && g && h.golpe && !g.tiro && !g.queda && (
-              <RastroGolpe quem={h.quem} momento={h.golpe.momento} k={Math.max(0, Math.min(1, (h.golpe.t - g.antes) / (g.ativo + 0.04)))} cor={gd.cor} alcance={g.alcance} ambos={g.ambos} avanco={!!g.avanco} dir={h.dir} t={t} />
+              <RastroGolpe quem={h.quem} momento={h.golpe.momento} k={Math.max(0, Math.min(1, (h.golpe.t - g.antes) / (g.ativo + 0.04)))} cor={gd.cor} alcance={g.alcance} ambos={g.ambos} avanco={!!g.avanco} dir={hd} t={t} />
             )}
           </div>
 
@@ -1238,7 +1279,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             ))}
           {estado.sombraFalsa && estado.sombraFalsa.ate > t && (
             <div className="pointer-events-none absolute" style={{ left: emX(estado.sombraFalsa.x), bottom: emY(cx(estado.sombraFalsa.x)), width: larg(1.8), translate: '-50% 0', zIndex: 17, opacity: 0.55, filter: 'brightness(0) drop-shadow(0 0 0.8vmin #6a4aa0)' }}>
-              <GladiadorVestido quem={h.quem} espelhar={h.dir < 0} />
+              <GladiadorVestido quem={h.quem} espelhar={hd < 0} />
             </div>
           )}
           {t < (h.miraAte ?? 0) && h.miraX !== undefined && (

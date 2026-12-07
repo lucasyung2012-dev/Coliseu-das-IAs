@@ -63,7 +63,7 @@ describe('As Ondas do Coliseu', () => {
     expect(vezDeAtacar({ ...s, semFim: undefined }, s.inimigos[0]!)).toBe(true);
   });
 
-  it('vencida a onda, o gladiador recupera vida e entra a próxima, do outro lado', () => {
+  it('vencida a onda, o gladiador recupera vida e entra a próxima pelos portões, longe dele', () => {
     let s = montarOndas(save(), 'cassius');
     expect(s.semFim).toBeDefined();
     s = { ...s, heroi: { ...s.heroi, vida: Math.round(s.heroi.vidaMax / 2), x: 4 } };
@@ -74,7 +74,7 @@ describe('As Ondas do Coliseu', () => {
     s = rodar(s, 2.5);
     const vivos = s.inimigos.filter((i) => i.estado !== 'morto');
     expect(vivos.length).toBe(ondaDaLista(1).ids.length);
-    expect(vivos.every((i) => i.x > 10)).toBe(true);
+    expect(vivos.every((i) => Math.hypot(i.x - s.heroi.x, (i.z ?? 0) - (s.heroi.z ?? 0)) > 5)).toBe(true);
     expect(s.fim).toBeNull();
     // mais uma
     s = rodar(rodar(derrubar(s), 0.1), 2.5);
