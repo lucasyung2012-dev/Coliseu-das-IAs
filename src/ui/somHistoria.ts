@@ -62,7 +62,8 @@ export type SomHistoria =
   | 'gavetaFecha'
   | 'tampa'
   | 'armario'
-  | 'pegar';
+  | 'pegar'
+  | 'chiado';
 
 type Audio = { c: AudioContext; saida: GainNode };
 
@@ -256,6 +257,11 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
     nota(a, { freq: 380, ate: 300, dur: 0.5, tipo: 'sawtooth', vol: 0.03, corte: 1100, vibrato: 9, ataque: 0.06 });
     nota(a, { freq: 300, ate: 420, dur: 0.4, tipo: 'sawtooth', vol: 0.025, corte: 1100, vibrato: 12, atraso: 0.12, ataque: 0.06 });
     baque(a, 160, 0.12, 0.5, 0.08);
+  },
+  chiado: (a) => {
+    // a caixa de imagens trocando de canal: chiado e um zumbido grave
+    ruido(a, { dur: 0.5, vol: 0.12, filtro: 'highpass', freq: 1500, ataque: 0.01 });
+    nota(a, { freq: 60, dur: 0.5, tipo: 'square', vol: 0.025, corte: 300 });
   },
   pegar: (a) => {
     nota(a, { freq: 880, ate: 1320, dur: 0.07, tipo: 'triangle', vol: 0.09 });

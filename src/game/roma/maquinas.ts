@@ -37,7 +37,7 @@ export const DENTRO_MAQUINAS: Record<string, [number, number, TipoMovel][]> = {
   'oficina-engrenagens': [[0, 0, 'parede-engrenagens'], [1, 0, 'parede-engrenagens'], [5, 0, 'torno-pe'], [6, 2, 'bancada-engrenagens'], [0, 3, 'caixa-dentes']],
   fundicao: [[0, 0, 'fornalha-bronze'], [4, 0, 'moldes-areia'], [5, 2, 'cadinho-bronze'], [0, 3, 'barras-bronze']],
   relojoeiro: [[0, 0, 'clepsidra-grande'], [4, 0, 'relogios-parede'], [5, 2, 'mesa-relojoeiro'], [0, 3, 'jarra-gotas']],
-  'casa-automatos': [[0, 0, 'boneco-corda'], [1, 0, 'boneco-corda'], [5, 0, 'passaro-mecanico'], [6, 2, 'mesa-molas'], [0, 3, 'caixa-musica']],
+  'casa-automatos': [[0, 0, 'boneco-corda'], [1, 0, 'boneco-corda'], [3, 0, 'caixa-imagens'], [5, 0, 'passaro-mecanico'], [6, 2, 'mesa-molas'], [0, 3, 'caixa-musica']],
   'ferro-velho': [[0, 0, 'pilha-sucata'], [1, 0, 'pilha-sucata'], [5, 0, 'balanca-ferro'], [4, 2, 'caixa-parafusos']],
   'oficina-lacrada': [[0, 0, 'maquina-coberta'], [1, 0, 'maquina-coberta'], [5, 0, 'selo-lei-parede'], [4, 2, 'bracos-metal'], [0, 3, 'olho-vermelho']],
 };
@@ -166,6 +166,9 @@ export const PESSOAS_MAQUINAS: PessoaRoma[] = [
 ];
 
 export const COISAS_MAQUINAS: CoisaRoma[] = [
+  // a CAIXA DE IMAGENS (07/12/2026, o Lucas: "estranho, misterioso"): ninguém sabe quem fez nem como ela
+  // sabe o que mostra. Mostra as lutas que o gladiador já venceu (e um dia que ainda não aconteceu)
+  { id: 'caixa-imagens', andar: 'rua', x: 9, y: 76, caixaImagens: true, falas: [{ quem: 'narrador', texto: 'Uma caixa de madeira com um vidro verde na frente e dois botões de latão.' }] },
   { id: 'placa-maquinas', andar: 'rua', x: 23, y: 83, falas: [{ quem: 'narrador', texto: 'Uma placa de ferro presa num poste: BAIRRO DAS MÁQUINAS. Embaixo, alguém parafusou uma plaquinha menor: AQUI SE CONSERTA. NÃO SE PERGUNTA O QUÊ.' }] },
   { id: 'escadaria-tabulario', andar: 'rua', x: 12, y: 53, falas: [{ quem: 'narrador', texto: 'A escadaria do Tabulário da Lei. Em cima da porta, gravado na pedra: O QUE ESTÁ ESCRITO É. Alguém, com muita paciência, riscou o É e escreveu FOI.' }] },
   { id: 'canal-rodas', andar: 'rua', x: 36, y: 87, falas: [{ quem: 'narrador', texto: 'O Canal das Rodas sai do Tibre e gira a roda d\'água que move as oficinas. Na água, girando no redemoinho da roda, uma engrenagem pequena de ouro. Ela afunda antes de você alcançar.' }] },

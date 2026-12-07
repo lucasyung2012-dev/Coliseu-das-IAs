@@ -78,6 +78,24 @@ export const MODELOS_BASE: Record<string, Modelo> = {
   'prateleira-frascos': estante('frascos'),
   'prateleira-unguentos': estante('frascos', MAD_CL),
   'potes-ervas': estante('vasos', MAD_CL),
+  'caixa-imagens': (g) => {
+    // a caixa de imagens: madeira escura, vidro verde que brilha, dois botões de latão e duas antenas
+    const z = -0.2;
+    pernas(g, 0.8, 0.46, 0.4, MAD_ESC, 0.07);
+    cx(g, 0.9, 0.78, 0.56, 0, 0.4, z, '#5a3a24', 'madeira');
+    cx(g, 0.94, 0.05, 0.6, 0, 1.18, z, '#6a4a2e', 'madeira');
+    cx(g, 0.56, 0.5, 0.02, -0.1, 0.54, z + 0.28, '#1a2a22');
+    brilho(g, 0.48, 0.42, 0.02, -0.1, 0.58, z + 0.29, '#6ab08a');
+    for (let k = 0; k < 4; k++) brilho(g, 0.46, 0.02, 0.025, -0.1, 0.62 + k * 0.1, z + 0.3, '#8ad0aa');
+    for (const y of [0.88, 0.62]) {
+      ci(g, 0.06, 0.06, 0.05, 0.3, y, z + 0.28, BRONZE, 'metal', 12).rotation.x = Math.PI / 2;
+    }
+    for (const lado of [-1, 1]) {
+      const a = cx(g, 0.02, 0.5, 0.02, lado * 0.18, 1.2, z, BRONZE, 'metal');
+      a.rotation.z = -lado * 0.35;
+    }
+    for (let k = 0; k < 5; k++) cx(g, 0.1, 0.02, 0.02, 0.3, 0.45 + k * 0.03, z + 0.29, '#2a1a10');
+  },
   comoda: (g) => {
     const z = -0.2;
     cx(g, 0.9, 0.98, 0.5, 0, 0.05, z, '#7a4a28', 'madeira');

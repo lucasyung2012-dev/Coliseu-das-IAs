@@ -17,6 +17,7 @@ import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
+const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
 import type { Projetor } from './Mundo3D';
@@ -292,6 +293,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
   if (a.tipo === 'coisa' && a.c.barco) return { icone: 'barco', texto: 'NAVEGAR' };
   if (a.tipo === 'coisa' && a.c.guardado) return { icone: 'mao', texto: 'ABRIR' };
+  if (a.tipo === 'coisa' && a.c.caixaImagens) return { icone: 'olho', texto: 'LIGAR' };
   if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
@@ -383,9 +385,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   }, [parado]);
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const [aberto, setAberto] = useState<Guardado | null>(null);
+  const [caixaLigada, setCaixaLigada] = useState(false);
   const conversaRef = useRef(conversa);
   // com um móvel aberto na tela, o jogo para igual numa conversa
-  conversaRef.current = conversa ?? (aberto ? { id: 'aberto', falas: [] } : null);
+  conversaRef.current = conversa ?? (aberto || caixaLigada ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -650,6 +653,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         }
       } else tocar('pagina');
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
+    } else if (alvo.tipo === 'coisa' && alvo.c.caixaImagens) {
+      setCaixaLigada(true);
     } else if (alvo.tipo === 'coisa' && alvo.c.guardado) {
       tocar('portao');
       setAberto(alvo.c.guardado);
@@ -806,7 +811,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const t = window.setTimeout(() => setAcordando(false), 2600);
     return () => window.clearTimeout(t);
   }, [acordando]);
-  const alvo = conversa || aberto || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  const alvo = conversa || aberto || caixaLigada || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   const rotulo = rotuloDe(alvo);
   const dentro = dentroDe(ro, s);
   // SÓ 3D (07/12/2026, o Lucas: "não vai ser mais 2D, é só 3D agora"): a rua, os telhados, o esgoto e as salas
@@ -1210,6 +1215,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </div>
           )}
           {aberto && <AbrirGuardado g={aberto} onFechar={() => setAberto(null)} />}
+          {caixaLigada && (
+            <Suspense fallback={null}>
+              <CaixaDeImagens vitorias={vitorias} heroi={heroiDe(s)} onFechar={() => setCaixaLigada(false)} />
+            </Suspense>
+          )}
           {conversa && (
             <div className="absolute inset-0 z-[500]">
               <FalaRoma key={conversa.id} falas={conversa.falas} retratoDe={retratoDe} onFim={fimDaConversa} />
@@ -1217,7 +1227,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
