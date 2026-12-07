@@ -105,6 +105,16 @@ export const ENFEITES_TIBRE: Enfeite[] = [
   { id: 'rede-secando', tipo: 'rede-secando', x: 60, y: 78 },
   { id: 'anforas-cais', tipo: 'anforas-cais', x: 63, y: 86 },
   { id: 'lampiao-cais', tipo: 'lampiao', x: 56, y: 95 },
+  // 07/12/2026 (bairros fracos com mais detalhe): o cais cheio de trabalho
+  { id: 'barris-cais-1', tipo: 'barris', x: 64, y: 71 },
+  { id: 'lampiao-cais-2', tipo: 'lampiao', x: 56, y: 75 },
+  { id: 'banca-cais', tipo: 'banca', x: 55, y: 82 },
+  { id: 'barris-cais-2', tipo: 'barris', x: 64, y: 80 },
+  { id: 'rede-cais-2', tipo: 'rede-secando', x: 60, y: 84 },
+  { id: 'bandeira-cais', tipo: 'bandeira', x: 66, y: 90 },
+  { id: 'lampiao-cais-3', tipo: 'lampiao', x: 65, y: 95 },
+  { id: 'carroca-cais', tipo: 'carroca', x: 60, y: 98 },
+  { id: 'anforas-cais-2', tipo: 'anforas-cais', x: 63, y: 101 },
   // os barcos no rio
   { id: 'barco-rio-1', tipo: 'barco-rio', x: 47, y: 76 },
   { id: 'barco-rio-2', tipo: 'barco-rio', x: 50, y: 101 },

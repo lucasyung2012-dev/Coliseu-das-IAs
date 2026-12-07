@@ -93,6 +93,22 @@ export const ENFEITES_OBSERVATORIO: Enfeite[] = [
   { id: 'lampiao-terraco-1', tipo: 'lampiao', x: 86, y: 14 },
   { id: 'lampiao-terraco-2', tipo: 'lampiao', x: 106, y: 14 },
   { id: 'vaso-lumen', tipo: 'vaso', x: 116, y: 15 },
+  // 07/12/2026 (bairros fracos com mais detalhe): o jardim lá em cima ganha o relógio de sol, a fonte, as
+  // pérgolas, mais árvores e vasos; o terraço, mais vasos e um lampião
+  { id: 'relogio-sol-estrelas', tipo: 'relogio-sol', x: 84, y: 23 },
+  { id: 'loureiro-estrelas-1', tipo: 'loureiro', x: 75, y: 22 },
+  { id: 'cipreste-estrelas-2', tipo: 'cipreste', x: 93, y: 24 },
+  { id: 'fonte-estrelas', tipo: 'fonte', x: 108, y: 23 },
+  { id: 'loureiro-estrelas-2', tipo: 'loureiro', x: 120, y: 22 },
+  { id: 'pergola-estrelas-1', tipo: 'pergola', x: 80, y: 33 },
+  { id: 'cipreste-estrelas-3', tipo: 'cipreste', x: 92, y: 36 },
+  { id: 'vaso-estrelas-2', tipo: 'vaso', x: 72, y: 30 },
+  { id: 'pergola-estrelas-2', tipo: 'pergola', x: 110, y: 33 },
+  { id: 'loureiro-estrelas-3', tipo: 'loureiro', x: 102, y: 36 },
+  { id: 'vaso-estrelas-3', tipo: 'vaso', x: 125, y: 30 },
+  { id: 'vaso-terraco-1', tipo: 'vaso', x: 76, y: 18 },
+  { id: 'vaso-terraco-2', tipo: 'vaso', x: 124, y: 18 },
+  { id: 'lampiao-terraco-3', tipo: 'lampiao', x: 100, y: 18 },
 ];
 
 /** Onde cada enfeite novo do Observatório fica sólido (o criarRoma chama). */
