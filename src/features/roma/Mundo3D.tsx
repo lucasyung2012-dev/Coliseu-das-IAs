@@ -9,6 +9,7 @@ import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pinta
 import { montarPredio } from './predios3d';
 import { solidosDoPedaco } from './solidos3d';
 import { afundaDaEscada, eEscada, escadasDoPedaco } from './escada3d';
+import { noTelhado } from './telhado3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
@@ -346,6 +347,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
   const naSala = useRef(ehSala(s.andar)).current;
   const andarAqui = useRef(s.andar).current;
   const fechado = embaixo || naSala;
+  // EM CIMA DOS TELHADOS (07/12/2026): a rua é a mesma, mas o gladiador (e quem anda lá em cima) fica na
+  // altura do telhado, e a linha do mapa vira a linha em cima da caixa do prédio (telhado3d.ts)
+  const noAlto = andarAqui === 'telhado';
+  const pe3 = (x: number, y: number, andar: string = andarAqui) => (noAlto && andar === 'telhado' ? noTelhado(ro, x, y) : { z: y, alt: chao(x, y) });
   const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y) - afundaDaEscada(ro, x, y));
   const motor = useRef<{
     r: THREE.WebGLRenderer;
@@ -692,7 +697,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const [sombraGeo, sombraMat] = (m as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra;
     // os caminhos fechados (mudam de cara quando abrem)
     for (const o of ro.obstaculos) {
-      if (o.andar !== andarAqui) continue;
+      if (o.andar !== andarAqui && !(noAlto && o.andar === 'rua')) continue;
       const abriu = aberto(s, o.id);
       const some = abriu && (o.tipo === 'escada-recolhida' || o.tipo === 'escuro' || o.tipo === 'portao-chave');
       const tem = m.obstaculos.get(o.id);
@@ -742,7 +747,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const altoGente = (quem: string) => 1.15 * escalaDe(quem as Parameters<typeof escalaDe>[0]) * ESCALA_GENTE;
     const vistos = new Set<string>();
     for (const p of ro.pessoas) {
-      if (p.andar !== andarAqui || !presente(p, s)) continue;
+      if ((p.andar !== andarAqui && !(noAlto && p.andar === 'rua')) || !presente(p, s)) continue;
       const at = s.pessoas[p.id];
       if (!at || Math.abs(at.x - s.x) > RAIO || at.y < s.y - RAIO * 1.4 || at.y > s.y + RAIO * 0.6) continue;
       vistos.add(p.id);
@@ -768,7 +773,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       const corpo = grupo.getObjectByName('corpo')!;
       corpo.userData.balanco = andar(corpo, grupo.children[1], { andando: !!at.andando, correndo: false, esquerda: at.dir === 'esq', tempo: s.tempo, pulo: 0, semente: p.id.length });
-      grupo.position.set(at.x, chao(at.x, at.y), at.y);
+      const ond = pe3(at.x, at.y, p.andar);
+      grupo.position.set(at.x, ond.alt, ond.z);
     }
     for (const [id, grupo] of m.gente) {
       if (vistos.has(id)) continue;
@@ -802,11 +808,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cena.add(grupo);
       m.heroi = { grupo, corpo, quem };
     }
-    const chaoAqui = chao(s.x, s.y);
+    const ondeHeroi = pe3(s.x, s.y);
+    const chaoAqui = ondeHeroi.alt;
+    const heroiZ = ondeHeroi.z;
     const pulo = alturaDoPulo(s);
     const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: s.dir === 'esq', tempo: s.tempo, pulo, semente: 0 };
     const balancoHeroi = andar(m.heroi.corpo, m.heroi.grupo.children[1], jeito);
-    m.heroi.grupo.position.set(s.x, chaoAqui, s.y);
+    m.heroi.grupo.position.set(s.x, chaoAqui, heroiZ);
     // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
     // A CÂMERA NA CURVA (só nos lugares que pedem): entrando, vai para o lado do lugar; andando para os lados,
     // acompanha; andando para cima ou para baixo, volta para a frente; se algo tapar o gladiador, troca de lado.
@@ -863,7 +871,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const frenteZ = s.andando ? (s.dir === 'baixo' ? 1 : s.dir === 'cima' ? -1 : 0) : 0;
     m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), 0.03);
     const fx = foco ? foco[0] : s.x + m.olhaFrente.x;
-    const fz = foco ? foco[1] : s.y - 0.4 + m.olhaFrente.z;
+    const fz = foco ? foco[1] : heroiZ - 0.4 + m.olhaFrente.z;
     const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9 + (foco ? 0 : (aqui?.zona.olhaAlto ?? 0) * d), fz);
     if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
     m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
@@ -917,15 +925,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       puxar(m.heroi.grupo, m.heroi.corpo);
       for (const g of m.gente.values()) puxar(g, g.getObjectByName('corpo')!);
     }
-    m.poeira.quadro(s.x, chaoAqui, s.y, jeito, olhar);
+    m.poeira.quadro(s.x, chaoAqui, heroiZ, jeito, olhar);
     // os prédios entre a câmera e o gladiador ficam transparentes (para ele não sumir atrás)
     const olho = cam.position.clone();
-    const pe = new THREE.Vector3(s.x, chaoAqui + 0.7, s.y);
+    const pe = new THREE.Vector3(s.x, chaoAqui + 0.7, heroiZ);
     const raio = new THREE.Ray(pe, olho.clone().sub(pe).normalize());
     const ate = olho.distanceTo(pe);
     const toque = new THREE.Vector3();
     for (const pr of m.predios.values()) {
-      const bate = !!raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) < ate && toque.distanceTo(pe) > 0.4;
+      const bate = !(noAlto && pr.caixa.containsPoint(pe)) && !!raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) < ate && toque.distanceTo(pe) > 0.4;
       if (bate === pr.apagado) continue;
       pr.apagado = bate;
       // o prédio moderno que tapa: some tudo acima do térreo
@@ -953,9 +961,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();
     projetorRef.current = (x, y, z = 0) => {
-      v.set(x, chao(x, y) + z, y).project(cam);
+      const o = noAlto && ro.grades.telhado[Math.floor(y) * LARGURA + Math.floor(x)] ? noTelhado(ro, x, y) : { z: y, alt: chao(x, y) };
+      v.set(x, o.alt + z, o.z).project(cam);
       if (v.z > 1) return null;
-      const longe = cam.position.distanceTo(new THREE.Vector3(x, chao(x, y) + z, y));
+      const longe = cam.position.distanceTo(new THREE.Vector3(x, o.alt + z, o.z));
       return { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100, s: Math.max(0.2, Math.min(2.5, 22 / longe)) };
     };
   });

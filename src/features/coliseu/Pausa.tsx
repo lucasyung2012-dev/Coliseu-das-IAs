@@ -5,7 +5,6 @@ import { ligarVozes, tocar, vozesEstaoLigadas } from '@/ui/somHistoria';
 import { ligarLutaAcao, lutaAcaoLigada } from '../acao/modoLuta';
 import { alternarMusica, useMusicaLigada } from '@/ui/musica';
 import Icone from '@/ui/pixel/Icones';
-import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
 
 /**
  * O MENU DE PAUSA do modo História (pedido do Lucas, 22/11/2026: "como todos os jogos têm,
@@ -41,7 +40,6 @@ export function MenuPausa({
   const som = useSomLigado();
   const volume = useVolume();
   const musica = useMusicaLigada();
-  const pref = usePreferencias();
   const [auto, setAuto] = useState(() => {
     try {
       return localStorage.getItem('coliseu.cutscene.auto') === '1';
@@ -194,10 +192,6 @@ export function MenuPausa({
               }}
             >
               {acao ? 'LUTAS: AÇÃO (NOVA)' : 'LUTAS: CLÁSSICAS'}
-            </button>
-            {/* ROMA EM 3D (teste, 05/12/2026): também aqui, para quem joga a história achar */}
-            <button type="button" className={item} onClick={() => (clique(), mudarPreferencia('roma3D', !pref.roma3D))}>
-              {pref.roma3D ? 'ROMA EM 3D (TESTE): LIGADA' : 'ROMA EM 3D (TESTE): DESLIGADA'}
             </button>
             <button type="button" className={item} onClick={() => (alternarMusica(), clique())}>
               {musica ? 'MÚSICA: LIGADA' : 'MÚSICA: DESLIGADA'}
