@@ -696,7 +696,13 @@ export function portoesDaArena(L: number, P: number): { x: number; z: number; ix
 }
 /** Onde o k-ésimo inimigo da onda aparece: na frente de um portão (os portões mais longe do gladiador primeiro). */
 export function lugarNoPortao(L: number, P: number, k: number, hx: number, hz: number): { x: number; z: number } {
-  const ps = portoesDaArena(L, P).sort((a, b) => Math.hypot(b.x - hx, b.z - hz) - Math.hypot(a.x - hx, a.z - hz));
+  // a onda sai por DOIS portões vizinhos (o mais longe dele e o vizinho mais longe), um de cada lado: assim a
+  // câmera mostra todo mundo saindo
+  const todos = portoesDaArena(L, P);
+  const longe = (g: { x: number; z: number }) => Math.hypot(g.x - hx, g.z - hz);
+  const f = todos.reduce((m, g, n) => (longe(g) > longe(todos[m]!) ? n : m), 0);
+  const viz = [f - 1, f + 1].filter((n) => n >= 0 && n < todos.length).sort((a, b) => longe(todos[b]!) - longe(todos[a]!))[0] ?? f;
+  const ps = [todos[f]!, todos[viz]!];
   const g = ps[k % ps.length]!;
   const fila = Math.floor(k / ps.length);
   const fundo = 1.2 + fila * 1.1;
@@ -2155,7 +2161,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   CHAO.z = s0.heroi.z ?? 0;
   CHAO.p = s0.profundo ?? 0;
   CHAO.l = s0.largura ?? ARENA.largura;
-  const dt = s0.t < s0.paradaAte ? dt0 * 0.12 : dt0;
+  const dt = Math.max(0, s0.t < s0.paradaAte ? dt0 * 0.12 : dt0); // o relógio nunca volta (um quadro pode chegar antes da hora)
   const s: EstadoAcao = {
     ...s0,
     t: s0.t + dt,

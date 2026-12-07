@@ -25,6 +25,11 @@ export type SomHistoria =
   | 'trombeta'
   | 'plateia'
   | 'palmas'
+  | 'grito'
+  | 'aplausos'
+  | 'oh'
+  | 'ola'
+  | 'murmurio'
   | 'pergunta'
   | 'refuta'
   | 'senador'
@@ -242,6 +247,28 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
     [400, 700, 1100].forEach((f, i) => ruido(a, { dur: 2.2, vol: 0.12, freq: f, ate: f * 1.3, q: 2, ataque: 0.5 + i * 0.1 }));
   },
   palmas: (a) => Array.from({ length: 14 }, (_, i) => ruido(a, { dur: 0.04, vol: 0.12, freq: 1600 + (i % 3) * 400, q: 3, atraso: i * 0.07 + (i % 2) * 0.03 })),
+  // A PLATEIA DO COLISEU (as Ondas, 07/12/2026, o Lucas: "aqueles gritos, aplausos, onda")
+  grito: (a) => {
+    // "UHHH!": muita gente gritando junto (vozes em várias alturas que sobem) com um chiado de multidão
+    [180, 230, 290, 360].forEach((f, i) => nota(a, { freq: f, ate: f * 1.35, dur: 1.1, tipo: 'sawtooth', vol: 0.035, corte: 1100, coro: 25, vibrato: 5 + i, ataque: 0.12, atraso: i * 0.03 }));
+    [500, 900, 1500].forEach((f, i) => ruido(a, { dur: 1.3, vol: 0.09, freq: f, ate: f * 1.4, q: 1.5, ataque: 0.15 + i * 0.05 }));
+  },
+  aplausos: (a) =>
+    // muitas palmas fora do compasso, uns 2 segundos, sumindo no fim
+    Array.from({ length: 70 }, (_, i) => ruido(a, { dur: 0.03, vol: 0.09 * (1 - i / 90), freq: 1300 + ((i * 37) % 9) * 160, q: 3, atraso: (i * 0.029 + ((i * 53) % 7) * 0.011) % 2.1 })),
+  oh: (a) => {
+    // "OOOH...": a plateia com dó (desce)
+    [220, 277, 330].forEach((f, i) => nota(a, { freq: f, ate: f * 0.7, dur: 1, tipo: 'sawtooth', vol: 0.035, corte: 700, coro: 20, ataque: 0.1, atraso: i * 0.02 }));
+    ruido(a, { dur: 0.9, vol: 0.06, filtro: 'lowpass', freq: 700, ate: 400, ataque: 0.1 });
+  },
+  ola: (a) => {
+    // a ola passando: "ÊÊÊ" que vem chegando de um lado e vai para o outro
+    [0, 0.6, 1.2, 1.8].forEach((d, i) => {
+      nota(a, { freq: 300 + i * 20, ate: 420 + i * 20, dur: 0.7, tipo: 'sawtooth', vol: 0.03, corte: 1300, coro: 30, ataque: 0.2, atraso: d });
+      ruido(a, { dur: 0.8, vol: 0.07, freq: 1100, ate: 1600, q: 1.2, ataque: 0.25, atraso: d });
+    });
+  },
+  murmurio: (a) => [300, 600].forEach((f) => ruido(a, { dur: 3.2, vol: 0.035, freq: f, ate: f * 1.1, q: 1.5, ataque: 0.9 })),
   pergunta: (a) => {
     nota(a, { freq: NOTA.E5, dur: 0.12, tipo: 'sine', vol: 0.12 });
     nota(a, { freq: NOTA.A5, dur: 0.25, tipo: 'sine', vol: 0.12, atraso: 0.1, vibrato: 7 });

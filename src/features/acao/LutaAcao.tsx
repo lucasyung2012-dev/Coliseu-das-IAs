@@ -6,7 +6,7 @@ import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, chaoEm, golpeDe, ovalDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
@@ -17,7 +17,8 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { FrenteArena, FundoArena } from './FundoArena';
-import { A_ISO, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia } from './EstadioIso';
+import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia, noMundo } from './EstadioIso';
+import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
@@ -80,6 +81,134 @@ const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, 
 const CHAO = 17; // % da altura onde fica o chão
 /** A ARENA NA DIAGONAL: quanto do chão cabe na tela, e como o chão vira tela (x vai para a direita e para cima; z para a esquerda e para cima). */
 const VISTA_ISO = 30;
+
+/** O que a plateia grita (rascunho: o Lucas reescreve do jeito dele). */
+const GRITOS_UHU = ['UHHH!', 'BRAVO!', 'DE NOVO!', 'ISSO!', 'VAI!', 'QUE GOLPE!', 'GLÓRIA!'];
+const GRITOS_OH = ['OHHH!', 'AI!', 'LEVANTA!', 'AGUENTA!'];
+const GRITOS_OLA = ['ÊÊÊÊ!', 'ROMA!', 'MAIS UMA!', 'ÊÊÊ!'];
+
+/**
+ * A AGENDA DA SAÍDA PELO PORTÃO (as Ondas): quem sai quando (um depois do outro; o chefão por último, com mais
+ * tempo) e de onde (o portão mais perto do lugar dele, ou o alçapão, para os bichos da água).
+ */
+interface SaidaAgendada {
+  saida: Saida;
+  comeca: number;
+  dura: number;
+  de: { x: number; z: number };
+}
+function agendaDaSaida(inimigos: Inimigo[], ids: string[], L: number, P: number): Map<string, SaidaAgendada> {
+  const m = new Map<string, SaidaAgendada>();
+  const portoes = portoesDaArena(L, P);
+  const alcapoes = ALCAPOES.map(([u, v]) => noMundo(L, P, u, v));
+  const passo = Math.min(0.3, 1.5 / Math.max(1, ids.length - 1));
+  ids.forEach((id, j) => {
+    const i = inimigos.find((q) => q.id === id);
+    if (!i) return;
+    const saida = saidaDe(defIdDe(i));
+    const z = i.z ?? 0;
+    const perto = <T extends { x: number; z: number }>(l: T[]) => [...l].sort((a, b) => Math.hypot(a.x - i.x, a.z - z) - Math.hypot(b.x - i.x, b.z - z))[0]!;
+    let de: { x: number; z: number };
+    if (saida.jeito === 'alcapao') de = perto(alcapoes);
+    else {
+      const g = perto(portoes);
+      de = { x: g.x + g.ix * 0.25, z: g.z + g.iz * 0.25 };
+    }
+    const chefao = INIMIGOS[defIdDe(i)]?.chefao;
+    const comeca = chefao ? (ids.length - 1) * passo + 0.4 : j * passo;
+    m.set(id, { saida, comeca, dura: DURA_SAIDA[saida.jeito] * (chefao ? 1.25 : 1), de });
+  });
+  return m;
+}
+const quantoDuraASaida = (ag: Map<string, SaidaAgendada>) => Math.max(1.7, ...[...ag.values()].map((a) => a.comeca + a.dura + DURA_GESTO + 0.35));
+
+/** As cores e o jeito de cada efeito da saída pelo portão. */
+const EFEITOS: Record<EfeitoDeSaida, { cores: string[]; jeito: 'sobe' | 'voa' | 'anel' | 'raio' | 'flutua'; tam: number; forma: 'bola' | 'quadrado' | 'losango' | 'tira' }> = {
+  poeira: { cores: ['#d8c098', '#c0a478'], jeito: 'sobe', tam: 0.55, forma: 'bola' },
+  vapor: { cores: ['#f4f4f4', '#d8dce4'], jeito: 'sobe', tam: 0.6, forma: 'bola' },
+  fumaca: { cores: ['#5a3a6a', '#3a2a4a', '#8a4ad8'], jeito: 'sobe', tam: 0.6, forma: 'bola' },
+  brasa: { cores: ['#ff8a3a', '#ffd04a', '#ff4a1a'], jeito: 'flutua', tam: 0.18, forma: 'quadrado' },
+  faisca: { cores: ['#ffe060', '#fff6c0'], jeito: 'voa', tam: 0.14, forma: 'quadrado' },
+  agua: { cores: ['#5ab0ff', '#9fd8ff'], jeito: 'voa', tam: 0.18, forma: 'bola' },
+  pedra: { cores: ['#8a8a8a', '#b0a898'], jeito: 'voa', tam: 0.2, forma: 'quadrado' },
+  terra: { cores: ['#6a4a2a', '#8a6a3a'], jeito: 'voa', tam: 0.22, forma: 'quadrado' },
+  estrela: { cores: ['#ffe08a', '#fff6c0'], jeito: 'flutua', tam: 0.22, forma: 'losango' },
+  luz: { cores: ['#fff0a0', '#ffd04a'], jeito: 'raio', tam: 0.12, forma: 'tira' },
+  moeda: { cores: ['#f2c14e', '#e8a020'], jeito: 'voa', tam: 0.22, forma: 'bola' },
+  folha: { cores: ['#4aa04a', '#7ac04a'], jeito: 'flutua', tam: 0.2, forma: 'losango' },
+  som: { cores: ['#f4e2b4'], jeito: 'anel', tam: 1, forma: 'bola' },
+  papel: { cores: ['#f4ecd8', '#d8ccb0'], jeito: 'flutua', tam: 0.26, forma: 'quadrado' },
+  raio: { cores: ['#8adfff', '#ffffff'], jeito: 'raio', tam: 0.1, forma: 'tira' },
+};
+function EfeitoSaida({ efeito, vida, semente, left, bottom, kx, ky }: { efeito: EfeitoDeSaida; vida: number; semente: number; left: number; bottom: number; kx: number; ky: number }) {
+  const e = EFEITOS[efeito];
+  const L = vida;
+  if (e.jeito === 'anel')
+    return (
+      <>
+        {[0, 0.25, 0.5].map((d, k) => {
+          const v = Math.max(0, L - d);
+          if (v <= 0) return null;
+          return <span key={k} className="pointer-events-none absolute block rounded-[50%] border-[0.4vmin]" style={{ left: `${left}%`, bottom: `${bottom + 1.2 * ky}%`, width: `${(0.6 + v * 3) * kx}%`, aspectRatio: '1.8 / 1', translate: '-50% 50%', borderColor: e.cores[0], opacity: 1 - v, zIndex: 34 }} />;
+        })}
+      </>
+    );
+  return (
+    <>
+      {Array.from({ length: 9 }, (_, k) => {
+        const a = (k / 9) * Math.PI * 2 + semente;
+        const r = ((semente * 31 + k * 17) % 10) / 10;
+        let dx = 0;
+        let dy = 0;
+        let giro = 0;
+        let tam = e.tam;
+        let op = 1 - L;
+        if (e.jeito === 'sobe') {
+          dx = Math.cos(a) * (0.6 + r * 0.6) * L;
+          dy = 0.2 + (0.6 + r) * L;
+          tam = e.tam * (0.6 + L * 1.3);
+          op = 0.75 * (1 - L);
+        } else if (e.jeito === 'voa') {
+          dx = Math.cos(a) * (0.8 + r) * L * 1.4;
+          dy = 0.4 + (1.6 + Math.sin(a) * 0.6 + r) * L - 3 * L * L;
+          giro = L * 720 * (r - 0.5);
+          op = L > 0.7 ? (1 - L) / 0.3 : 1;
+        } else if (e.jeito === 'flutua') {
+          dx = Math.cos(a) * 0.7 * L + Math.sin(L * 10 + k) * 0.15;
+          dy = 0.3 + (1 + r) * 1.3 * L;
+          giro = Math.sin(L * 8 + k) * 40;
+        } else {
+          // raio: tiras que saem do meio
+          dx = Math.cos(a) * (0.4 + L * 1.6);
+          dy = 1 + Math.sin(a) * (0.3 + L * 1.2);
+          giro = (-a * 180) / Math.PI;
+          op = efeito === 'raio' ? (Math.floor(L * 20 + k) % 2 ? 1 : 0.2) * (1 - L) : 1 - L;
+        }
+        const cor = e.cores[k % e.cores.length]!;
+        const forma = e.forma;
+        return (
+          <span
+            key={k}
+            className="pointer-events-none absolute block"
+            style={{
+              left: `${left + dx * kx}%`,
+              bottom: `${bottom + dy * ky}%`,
+              width: `${(forma === 'tira' ? 0.9 : tam) * kx}%`,
+              aspectRatio: forma === 'tira' ? `${0.9 / tam} / 1` : '1 / 1',
+              translate: '-50% 50%',
+              rotate: `${giro + (forma === 'losango' ? 45 : 0)}deg`,
+              borderRadius: forma === 'bola' ? '50%' : undefined,
+              background: efeito === 'estrela' ? (L > 0.5 ? '#8a8a9a' : cor) : cor,
+              boxShadow: efeito === 'brasa' || efeito === 'faisca' || efeito === 'luz' || efeito === 'raio' ? `0 0 1vmin ${cor}` : efeito === 'moeda' ? 'inset 0 0 0 0.25vmin #a86a10' : undefined,
+              opacity: Math.max(0, op),
+              zIndex: 34,
+            }}
+          />
+        );
+      })}
+    </>
+  );
+}
 
 /** O mapinha do Coliseu: a oval vista de cima (como na tela), você e eles. */
 function MapaColiseu({ L, P, heroi, inimigos, nome }: { L: number; P: number; heroi: { x: number; z: number; cor: string }; inimigos: { id: string; x: number; z: number; chefe: boolean }[]; nome?: string }) {
@@ -393,7 +522,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     let id = 0;
     let antes = performance.now();
     const quadro = (agora: number) => {
-      const dt = Math.min(0.05, (agora - antes) / 1000);
+      const dt = Math.max(0, Math.min(0.05, (agora - antes) / 1000));
       antes = agora;
       const e = { ...entrada.current };
       entrada.current.troca = null;
@@ -419,8 +548,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // A entrada: na primeira vez que cada grupo de inimigos aparece (no "tentar de novo" não repete).
   useEffect(() => {
     if (!modo || estadoVivo.naoPerde) return;
-    const a = apresentacaoDe(estadoVivo.inimigos);
-    if (!a || apresentados.current.has(a.chave)) return;
+    const a0 = apresentacaoDe(estadoVivo.inimigos);
+    if (!a0 || apresentados.current.has(a0.chave)) return;
+    let a = a0;
+    // NO COLISEU: todos saem pelos portões (o chefão por último) e a entrada dura até o último chegar
+    if (estadoVivo.profundo) {
+      const lutadores = estadoVivo.inimigos.filter((i) => i.tipo !== 'boneco' && !i.copia).map((i) => i.id);
+      const ids = a0.chefao ? [...lutadores.filter((id) => id !== a0.ids[0]), a0.ids[0]!] : lutadores;
+      const ag = agendaDaSaida(estadoVivo.inimigos, ids, estadoVivo.largura ?? 20, estadoVivo.profundo);
+      a = { ...a0, ids, dura: quantoDuraASaida(ag) };
+    }
     apresentados.current.add(a.chave);
     const n = Date.now();
     setApresenta({ ...a, n });
@@ -452,6 +589,50 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       setFala({ texto: lista[(ev.id * 7) % lista.length]!, ate: estadoVivo.t + 1.8, n: ev.id });
     }
   }, [estadoVivo.eventos]);
+
+  // A PLATEIA DO COLISEU (as Ondas, 07/12/2026, o Lucas: "a plateia realmente aqueles gritos, aplausos, onda"):
+  // grita no lance bonito, faz "ohhh" quando você apanha forte, aplaude e faz a OLA quando a onda acaba, e
+  // fica murmurando o tempo todo. As palavras que saem da arquibancada são rascunho (o Lucas reescreve).
+  const plateia = useRef({ gritoMs: -9999, som: -9, murmurio: 0, ola: 0, olaAte: 0, gritos: [] as { texto: string; x: number; y: number; t0: number; cor: string }[], semOnda: true });
+  const gritar = (tipo: 'grito' | 'aplausos' | 'oh' | 'ola', agora: number) => {
+    const pl = plateia.current;
+    if (agora - pl.som < 1.1 && tipo !== 'ola') return;
+    pl.som = agora;
+    if (tipo !== 'oh') pl.gritoMs = performance.now();
+    tocar(tipo);
+    if (tipo === 'ola') {
+      pl.ola += 1;
+      pl.olaAte = performance.now() + 5800;
+    }
+    const lista = tipo === 'oh' ? GRITOS_OH : tipo === 'ola' ? GRITOS_OLA : GRITOS_UHU;
+    const n = tipo === 'grito' ? 3 : 2;
+    for (let k = 0; k < n; k++)
+      pl.gritos.push({ texto: lista[Math.floor(Math.random() * lista.length)]!, x: 12 + Math.random() * 76, y: 16 + Math.random() * 14, t0: performance.now() + k * 180, cor: ['#ffe08a', '#ff8a6a', '#9fe8ff', '#f4f0e0'][k % 4]! });
+    pl.gritos = pl.gritos.slice(-8);
+  };
+  useEffect(() => {
+    if (!estadoVivo.profundo || !modo) return;
+    const agora = estadoVivo.t;
+    const pl = plateia.current;
+    for (const ev of estadoVivo.eventos) {
+      if (ev.id <= vistos.current) continue;
+      if (ev.tipo === 'perfeito' || ev.tipo === 'especial' || ev.tipo === 'grade' || ev.tipo === 'quebrou' || ev.tipo === 'empurrou' || ev.tipo === 'plateia') gritar('grito', agora);
+      else if (ev.tipo === 'dano' && (ev.valor ?? 0) >= 15) gritar('oh', agora);
+    }
+    // a onda acabou: aplausos e a ola
+    const acabou = estadoVivo.proximaOndaEm !== null && estadoVivo.proximaOndaEm !== undefined;
+    if (acabou && pl.semOnda) {
+      pl.semOnda = false;
+      gritar('aplausos', agora);
+      window.setTimeout(() => gritar('ola', estadoVivo.t), 500);
+    } else if (!acabou) pl.semOnda = true;
+    if (estadoVivo.combo > 0 && estadoVivo.combo % 10 === 0) gritar('grito', agora);
+    // o murmúrio de fundo
+    if (agora - pl.murmurio > 5) {
+      pl.murmurio = agora;
+      tocar('murmurio');
+    }
+  }, [estadoVivo.eventos, estadoVivo.proximaOndaEm]);
 
   // Os sons.
   useEffect(() => {
@@ -627,7 +808,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     if (!alvo) return 0;
     return Math.hypot(sxIso(alvo.x, alvo.z ?? 0) - sxIso(h.x, h.z ?? 0), (syIso(alvo.x, alvo.z ?? 0) - syIso(h.x, h.z ?? 0)) * 1.8);
   })();
-  const alvoVista = estado.profundo ? Math.min(40, Math.max(VISTA_ISO, longeIso * 1.2 + 8)) : Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
+  const alvoVista = estado.profundo ? (apresenta ? 32 : Math.min(40, Math.max(VISTA_ISO, longeIso * 1.2 + 8))) : Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
   // no replay e na foto, a câmera vai direto (sem andar devagar): a foto parada precisa enquadrar a cena
   vistaRef.current += (alvoVista - vistaRef.current) * (replay ? 1 : 0.06);
   const vista = vistaRef.current;
@@ -656,13 +837,29 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // de blocos visto de cima e de lado; quem está mais no fundo fica mais alto na tela e atrás. A câmera segue o gladiador.
   const P = estado.profundo ?? 0;
   const ISO = P > 0;
+  // a saída pelo portão (no Coliseu): quem sai quando e de onde, e quanto tempo já passou
+  const agenda = useMemo(() => (ISO && apresenta ? agendaDaSaida(estado.inimigos, apresenta.ids, L, P) : null), [apresenta?.n]);
+  const eSaida = apresenta ? (Date.now() - apresenta.n) / 1000 : 0;
   if (ISO) {
     // enquadra você e um pouco o inimigo mais perto (no chão)
     const chefao = vivos.find((i) => i.gen?.chefe || i.tipo === 'feito' || i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista');
     const perto = chefao ?? [...vivos].sort((a, b) => Math.hypot(a.x - h.x, (a.z ?? 0) - (h.z ?? 0)) - Math.hypot(b.x - h.x, (b.z ?? 0) - (h.z ?? 0)))[0];
     const peso = chefao ? 0.4 : 0.25;
-    const fx = perto ? h.x * (1 - peso) + perto.x * peso : h.x;
-    const fz = perto ? (h.z ?? 0) * (1 - peso) + (perto.z ?? 0) * peso : h.z ?? 0;
+    let fx = perto ? h.x * (1 - peso) + perto.x * peso : h.x;
+    let fz = perto ? (h.z ?? 0) * (1 - peso) + (perto.z ?? 0) * peso : h.z ?? 0;
+    // na saída pelo portão a câmera olha para quem está saindo (o chefão, quando é a vez dele)
+    if (agenda?.size) {
+      const vez = [...agenda.entries()].filter(([, a]) => eSaida >= a.comeca - 0.3);
+      const lista = vez.length ? vez : [...agenda.entries()];
+      const ultimo = lista[lista.length - 1]!;
+      const chefaoSaindo = INIMIGOS[defIdDe(estado.inimigos.find((i) => i.id === ultimo[0]) ?? estado.inimigos[0]!)]?.chefao && eSaida >= ultimo[1].comeca - 0.3;
+      const alvos = (chefaoSaindo ? [ultimo] : lista).map(([id, a]) => {
+        const i = estado.inimigos.find((q) => q.id === id);
+        return { x: ((i?.x ?? a.de.x) + a.de.x) / 2, z: ((i?.z ?? a.de.z) + a.de.z) / 2 };
+      });
+      fx = alvos.reduce((t0, a) => t0 + a.x, 0) / alvos.length;
+      fz = alvos.reduce((t0, a) => t0 + a.z, 0) / alvos.length;
+    }
     const alvo = { x: sxIso(fx, fz) - vista / 2, y: syIso(fx, fz) };
     const c = (isoCam.current ??= alvo);
     c.x += (alvo.x - c.x) * (replay ? 1 : 0.12);
@@ -818,7 +1015,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     if (!apareceu.current.has(i.id)) apareceu.current.set(i.id, t);
     if (i.estado === 'morto' && !caiuEm.current.has(i.id)) caiuEm.current.set(i.id, t);
     const jeito = JEITO_DE_CHEGAR[i.gen?.familia ?? i.tipo] ?? 'cai';
-    const k = chefeLike ? 1 : Math.min(1, (t - apareceu.current.get(i.id)!) / 0.6);
+    // no Coliseu quem chega sai pelo portão (a saída de cada um); a chegada de lado é só da luta de lado
+    const k = chefeLike || P > 0 ? 1 : Math.min(1, (t - apareceu.current.get(i.id)!) / 0.6);
     const m = caiuEm.current.get(i.id);
     const queda = m === undefined ? 0 : Math.min(1, (t - m) / 1.6);
     const resto = 1 - k;
@@ -835,12 +1033,43 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       afunda: queda > 0.55 ? (queda - 0.55) * 0.8 : 0,
     };
   };
+  /** NO COLISEU, saindo pelo portão: onde ele está no caminho (no chão), a altura, o giro e o tamanho. */
+  const saidaAgora = (i: Inimigo) => {
+    const a = agenda?.get(i.id);
+    if (!a) return null;
+    const p = Math.max(0, Math.min(1, (eSaida - a.comeca) / a.dura));
+    const g = Math.max(0, Math.min(1, (eSaida - a.comeca - a.dura) / DURA_GESTO));
+    const z = i.z ?? 0;
+    const lado = Math.sign(h.x - i.x - (h.z ?? 0) + z) || 1;
+    const ps = poseDaSaida(a.saida.jeito, p);
+    const gs = p >= 1 && g < 1 ? poseDoGesto(a.saida.gesto, g, lado) : {};
+    const anda = ps.anda;
+    // olhando para onde anda (na saída) e depois para o gladiador
+    const mx = i.x - a.de.x;
+    const mz = z - a.de.z;
+    const olha = (p < 1 ? Math.sign(mx - mz) : lado) || 1;
+    const d = Math.hypot(h.x - i.x, (h.z ?? 0) - z) || 1;
+    const frente = gs.frente ?? 0;
+    return {
+      dx: a.de.x + mx * anda - i.x + ((h.x - i.x) / d) * frente,
+      dz: a.de.z + mz * anda - z + (((h.z ?? 0) - z) / d) * frente,
+      alto: ps.alto + (gs.alto ?? 0),
+      giro: ps.giro + (gs.giro ?? 0),
+      sx: ps.sx * (gs.sx ?? 1),
+      sy: ps.sy * (gs.sy ?? 1),
+      opacidade: eSaida < a.comeca ? 0 : ps.opacidade,
+      escuro: ps.escuro,
+      olha: olha as 1 | -1,
+    };
+  };
   const desenhoInimigo = (i: Inimigo) => {
-    const ch = chegadaDe(i);
+    const ch0 = chegadaDe(i);
+    const sa = saidaAgora(i);
+    const ch = sa ? { ...ch0, dx: ch0.dx + sa.dx, dy: ch0.dy + sa.alto, opacidade: ch0.opacidade * sa.opacidade } : ch0;
     const aviso = i.estado === 'aviso';
     const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
     const apanhou = t - i.apanhouEm < 0.12;
-    const preso = t < i.presoAte;
+    const preso = i.presoAte > 0 && t < i.presoAte && i.estado !== 'morto';
     const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
     // preparando o golpe: encolhe para trás; na hora do golpe, avança
     const preparo = aviso ? Math.min(1, 1 - (i.estadoAte - t) / (i.ataque === 'fogo' ? 0.75 : 0.6)) : 0;
@@ -853,7 +1082,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const idir = ISO ? ((Math.sign(ex - ez) || i.dir) as 1 | -1) : i.dir;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0)), width: larg((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
+      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), width: larg((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
@@ -869,13 +1098,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           />
         )}
         <div
-          className={apresenta?.ids.includes(i.id) ? `entrada-${apresenta.estilo}` : undefined}
+          className={apresenta?.ids.includes(i.id) && !sa ? `entrada-${apresenta.estilo}` : undefined}
           style={{
             opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
-            transform: `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.06) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * idir + recuo * 9}deg)`,
+            transform: sa
+              ? `scaleX(${(sa.olha > 0 ? -1 : 1) * sa.sx}) scaleY(${sa.sy}) rotate(${sa.giro}deg)`
+              : `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.06) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * idir + recuo * 9}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
-            filter: i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
+            filter: sa && sa.escuro > 0.01 ? `brightness(${1 - sa.escuro * 0.95}) drop-shadow(0 0 ${sa.escuro * 1.5}vmin #8a4ad8)` : i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
             translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
@@ -952,7 +1183,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           {/* as paredes das pontas (o limite da arena) e os degraus do chão */}
           {!ISO && <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={CHAO} />}
           {/* A ARENA NA DIAGONAL: o chão de blocos de areia em losango, o muro do fundo e a beirada da frente */}
-          {ISO && <EstadioIso L={L} P={P} cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }} festa={festa} escuro={estado.escuro} />}
+          {ISO && <EstadioIso L={L} P={P} cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }} festa={Math.max(festa, 1 - (performance.now() - plateia.current.gritoMs) / 1100)} ola={performance.now() < plateia.current.olaAte ? plateia.current.ola : 0} escuro={estado.escuro} />}
           {/* NO CHÃO DA DIAGONAL: o aviso de cada inimigo (uma faixa para onde ele vai), o arco do golpe e a seta do gladiador */}
           {ISO && (
             <ChaoIso cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }}>
@@ -1220,6 +1451,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emXz(c.x, c.z), bottom: emY(cx(c.x)), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
           ))}
           {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
+          {/* a SAÍDA PELO PORTÃO: o efeito de cada um no portão (quando sai) e no lugar (quando chega) */}
+          {agenda &&
+            [...agenda.entries()].flatMap(([id, a]) => {
+              const i = estado.inimigos.find((q) => q.id === id);
+              if (!i) return [];
+              return [
+                { x: a.de.x, z: a.de.z, t0: a.comeca, k: 0 },
+                { x: i.x, z: i.z ?? 0, t0: a.comeca + a.dura, k: 1 },
+              ].map((b) => {
+                const vida = (eSaida - b.t0) / 1.1;
+                if (vida <= 0 || vida >= 1) return null;
+                return <EfeitoSaida key={`sai-${id}-${b.k}`} efeito={a.saida.efeito} vida={vida} semente={id.length * 7 + b.k * 3} left={((sxIso(b.x, b.z) - ic.x) / vista) * 100} bottom={BASE_ISO + ((syIso(b.x, b.z) - ic.y + alturaDoChao(L, P, b.x, b.z)) / VISTA_ALT) * 100} kx={100 / vista} ky={100 / VISTA_ALT} />;
+              });
+            })}
           {/* na frente de todo mundo: as silhuetas que dão profundidade */}
           {!ISO && <FrenteArena tema={estado.tema} cam={cam} vista={vista} t={t} />}
 
@@ -1544,6 +1789,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 <span>{dist}m</span>
                 {!esquerda && <span className="text-[3vmin]">▶</span>}
               </div>
+            );
+          })}
+        {/* NO COLISEU: os gritos da plateia (as palavras sobem da arquibancada e somem) */}
+        {ISO &&
+          plateia.current.gritos.map((g, k) => {
+            const v = (performance.now() - g.t0) / 1300;
+            if (v < 0 || v > 1) return null;
+            return (
+              <span key={`grito-${g.t0}-${k}`} className="pointer-events-none absolute z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[2.6vmin]" style={{ left: `${g.x}%`, top: `${g.y - v * 6}%`, color: g.cor, opacity: v < 0.15 ? v / 0.15 : 1 - Math.max(0, v - 0.6) / 0.4, scale: `${0.7 + Math.min(1, v * 5) * 0.4}`, rotate: `${(k % 2 ? 1 : -1) * 6}deg`, textShadow: '0.3vmin 0.3vmin 0 #000, -0.2vmin -0.2vmin 0 #000' }}>
+                {g.texto}
+              </span>
             );
           })}
         {/* NO COLISEU: quem está fora da tela ganha uma seta na beirada, apontando para onde ele está */}

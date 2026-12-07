@@ -1,4 +1,4 @@
-import { memo, type ReactNode } from 'react';
+import { memo, type CSSProperties, type ReactNode } from 'react';
 import { ANGULOS_PORTOES, ovalDaArena } from '@/game/acao/motor';
 
 /**
@@ -53,6 +53,20 @@ export function alturaDoChao(L: number, P: number, x: number, z: number): number
   return 0;
 }
 
+/** Os alçapões do subterrâneo (u, v em volta do meio): os bichos da água sobem por eles. */
+export const ALCAPOES: [number, number][] = [
+  [-7, 4.5],
+  [7, 4.5],
+  [-7, -5.5],
+  [7, -5.5],
+  [0, 8.2],
+];
+/** Um ponto (u, v) da oval no chão do mundo (x, z). */
+export function noMundo(L: number, P: number, u: number, v: number): { x: number; z: number } {
+  const o = ovalDaArena(L, P);
+  return { x: o.cx + (u + v) * Math.SQRT1_2, z: o.cz + (v - u) * Math.SQRT1_2 };
+}
+
 type Cam = { x: number; y: number; kx: number; ky: number };
 type Pt = [number, number];
 
@@ -91,7 +105,9 @@ function caixa(L: number, P: number) {
 /** A gente de uma fileira: corpos, cabeças e braços juntos (um desenho por cor), em três turmas que pulam juntas. */
 function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: number; a1: number; deFrente: boolean; semente: number }) {
   const r = PASSARELA + k * FUNDO_DEGRAU + FUNDO_DEGRAU * 0.42;
-  const turmas = [new Map<string, string>(), new Map<string, string>(), new Map<string, string>()];
+  // em pedaços pela volta (para a OLA passar de um em um) e em três turmas (que pulam juntas na festa)
+  const SETORES = 32;
+  const pedacos = new Map<number, Map<string, string>[]>();
   const poe = (m: Map<string, string>, cor: string, d: string) => m.set(cor, (m.get(cor) ?? '') + d);
   let t = a0;
   let n = 0;
@@ -104,7 +120,9 @@ function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: num
     // o camarote do imperador (no meio do fundo) não tem gente comum
     if (!deFrente && Math.abs(tt - Math.PI / 2) < 0.12 && k < 4) continue;
     const [x, y] = g.em(tt, r, altoDegrau(tt, k));
-    const m = turmas[s % 3]!;
+    const setor = Math.floor(((((tt % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI)) * SETORES);
+    if (!pedacos.has(setor)) pedacos.set(setor, [new Map(), new Map(), new Map()]);
+    const m = pedacos.get(setor)![s % 3]!;
     const roupa = ROUPAS[s % ROUPAS.length]!;
     const pele = PELES[(s >> 3) % PELES.length]!;
     const cabelo = CABELOS[(s >> 5) % CABELOS.length]!;
@@ -123,10 +141,14 @@ function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: num
   }
   return (
     <>
-      {turmas.map((m, q) => (
-        <g key={q} className={`col-pula-${'abc'[q]}`}>
-          {[...m].map(([cor, d]) => (
-            <path key={cor} d={d} fill={cor} />
+      {[...pedacos].map(([setor, turmas]) => (
+        <g key={setor} className="col-setor" style={{ '--d': `${((setor / SETORES) * 2.6).toFixed(2)}s` } as CSSProperties}>
+          {turmas.map((m, q) => (
+            <g key={q} className={`col-pula-${'abc'[q]}`}>
+              {[...m].map(([cor, d]) => (
+                <path key={cor} d={d} fill={cor} />
+              ))}
+            </g>
           ))}
         </g>
       ))}
@@ -344,13 +366,7 @@ const Coliseu = memo(function Coliseu({ L, P }: { L: number; P: number }) {
         return <ellipse key={`a${k}`} cx={x} cy={y} rx={0.7 + (k % 4) * 0.35} ry={0.25 + (k % 3) * 0.1} fill={k % 2 ? '#a8804c' : '#e8c890'} fillOpacity={0.3} />;
       })}
       {/* os alçapões do subterrâneo (de madeira, com grade) */}
-      {[
-        [-7, 4.5],
-        [7, 4.5],
-        [-7, -5.5],
-        [7, -5.5],
-        [0, 8.2],
-      ].map(([u, v], k) => {
+      {ALCAPOES.map(([u, v], k) => {
         const x = KU * u!;
         const y = -KV * v!;
         return (
@@ -417,7 +433,7 @@ const Tochas = memo(function Tochas({ L, P }: { L: number; P: number }) {
 
 /** A camada do Coliseu, posta no lugar certo pela câmera (só arrasta e aproxima; o desenho não muda). */
 const VISTA_REF = 28;
-export function EstadioIso({ L, P, cam, festa, escuro }: { L: number; P: number; cam: Cam; festa: number; escuro?: boolean }) {
+export function EstadioIso({ L, P, cam, festa, ola, escuro }: { L: number; P: number; cam: Cam; festa: number; ola?: number; escuro?: boolean }) {
   const o = ovalDaArena(L, P);
   const cx = caixa(L, P);
   // onde fica o meio da arena na tela (nas mesmas contas da câmera do LutaAcao)
@@ -439,7 +455,7 @@ export function EstadioIso({ L, P, cam, festa, escuro }: { L: number; P: number;
   );
   return (
     <>
-      {camada(<Coliseu L={L} P={P} />, 5, festa > 0.2 ? 'plateia-festa' : '')}
+      {camada(<Coliseu L={L} P={P} />, 5, `${festa > 0.2 ? 'plateia-festa' : ''} ${ola ? `plateia-ola plateia-ola-${ola % 2}` : ''}`)}
       {camada(<Tochas L={L} P={P} />, 5)}
     </>
   );
