@@ -101,11 +101,17 @@ export function inimigosDaOnda(n: number): Inimigo[] {
 /** Quantas ondas ficam prontas na fila: o treino, os comuns, os chefões e mais 6 voltas (até 10 comuns + chefão). */
 export const ONDAS_NA_FILA = 1 + Math.ceil(COMUNS.length / 4) + CHEFOES.length * 7;
 
+/** Espalha as coisas do cenário pelo fundo do chão (na diagonal, cada uma numa fundura). */
+const FUNDURAS = [7.2, 2.8, 5.2, 8.4, 1.6, 4];
+function espalhar(as: Adereco[], k: number): Adereco[] {
+  return as.map((a, n) => ({ ...a, x: a.x * k, z: a.z ?? FUNDURAS[n % FUNDURAS.length]!, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) }));
+}
+
 /** As coisas que cada chefão traz para a arena (a luta dele montada sozinha, só para pegar o cenário). */
 function cenaDoChefao(id: string, largura: number): { aderecos: Adereco[]; escuro: boolean } {
   const s = novaLutaHistoria({ quem: 'cassius', equipe: ['cassius'], inimigos: [INIMIGOS[id]!], lugar: 'coliseu-arena' });
   const k = largura / (s.largura ?? 20);
-  return { aderecos: s.aderecos.map((a) => ({ ...a, x: a.x * k, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) })), escuro: s.escuro };
+  return { aderecos: espalhar(s.aderecos, k), escuro: s.escuro };
 }
 
 /** A ARENA NA DIAGONAL DAS ONDAS: um chão de verdade (comprido e fundo), visto na diagonal. */
@@ -127,7 +133,7 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
   // a arena das Ondas é maior que a das lutas da história (cabe mais gente)
   const k = largura / (s.largura ?? 20);
   ARENA.largura = largura;
-  const arena = { aderecos: s.aderecos.map((a) => ({ ...a, x: a.x * k, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) })), escuro: s.escuro };
+  const arena = { aderecos: espalhar(s.aderecos, k), escuro: s.escuro };
   cenas[-1] = arena;
   for (let n = 0; n < ONDAS_NA_FILA; n++) cenas[n] ??= arena;
   const fila = Array.from({ length: ONDAS_NA_FILA }, (_, n) => inimigosDaOnda(n));

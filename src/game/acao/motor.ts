@@ -13,13 +13,15 @@ import { arenaDe, chaoNos, SOBE_ANDANDO, type Degrau } from './arenas';
  */
 export interface Adereco {
   id: string;
+  /** Na diagonal: a fundura onde a coisa fica no chão. */
+  z?: number;
   def: DefAdereco;
   x: number;
   prontoEm: number;
   /** Armado: explode (ou cai) quando chegar a hora, no centro marcado. */
   armadoAte?: number;
   /** O BARRIL ROLANDO (29/11/2026): sai rolando para o lado do golpe e explode quando encosta num inimigo. */
-  rolando?: { vx: number; ate: number };
+  rolando?: { vx: number; ate: number; vz?: number };
   /** Onde a coisa fica (o barril volta para cá depois de explodir). */
   origem?: number;
   centro?: number;
@@ -83,8 +85,11 @@ export const TROCA_RECARGA = 6;
 const RECARGA_REDE = 2.5;
 
 export interface Heroi {
-  /** A ARENA INCLINADA: a fundura (0 = na frente, perto da tela). */
+  /** A ARENA NA DIAGONAL: a fundura (0 = na frente, perto da tela). */
   z?: number;
+  /** Na diagonal: para onde ele está virado no chão (um vetor de tamanho 1). */
+  fx?: number;
+  fz?: number;
   /** Preso na rede (ou agarrado): anda devagar até quando. */
   lentoAte?: number;
   quem: Quem;
@@ -235,8 +240,12 @@ export function novoInimigo(tipo: TipoInimigo, x: number, id: string, espera = 1
 }
 
 export interface Inimigo {
-  /** A ARENA INCLINADA: a fundura (0 = na frente). */
+  /** A ARENA NA DIAGONAL: a fundura (0 = na frente). */
   z?: number;
+  /** Na diagonal: para onde ele está indo (a frente dele, no chão). Fica parado durante o golpe (a investida vai reto). */
+  eixo?: { x: number; z: number };
+  /** Na diagonal: o lugar onde ele espera a vez (em volta do gladiador). */
+  vaga?: { x: number; z: number };
   id: string;
   tipo: TipoInimigo;
   x: number;
@@ -253,6 +262,8 @@ export interface Inimigo {
   calor?: number;
   superAte?: number;
   alvos?: number[];
+  /** Na diagonal: a fundura de cada marca. */
+  alvosZ?: number[];
   /** Só o Arquivista: se é uma CÓPIA (ilusão, sem sombra) e até quando dura o apagão. */
   copia?: boolean;
   apagaoAte?: number;
@@ -270,6 +281,8 @@ export interface Inimigo {
   garraDano?: number;
   garraQuebrada?: boolean;
   alvoX?: number;
+  /** Na diagonal: a fundura do alvoX (a sombra que anda no chão). */
+  alvoZ?: number;
   noAr?: boolean;
   /** Só o inimigo genérico (vindo da história): os golpes dele e quantos golpes ainda faltam no combo. */
   gen?: Generico;
@@ -295,8 +308,9 @@ export interface Inimigo {
 }
 
 export interface Projetil {
-  /** A ARENA INCLINADA: a fundura de onde saiu (só pega quem está nessa linha). */
+  /** A ARENA NA DIAGONAL: a fundura e a velocidade para o fundo. */
   z?: number;
+  vz?: number;
   id: number;
   tipo: 'fogo' | 'rede' | 'arpao' | 'raio' | 'barril' | 'virote' | 'onda' | 'brasa' | 'pagina' | 'tiro';
   x: number;
@@ -326,6 +340,8 @@ export interface EventoFundo {
   /** Quando acontece (antes disso, é o aviso). */
   em: number;
   alvos?: number[];
+  /** Na diagonal: a fundura de cada marca. */
+  alvosZ?: number[];
   corredor?: { x: number; vx: number; acertou: string[] };
   dano: number;
 }
@@ -358,6 +374,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
     if (def.tipo === 'chuva') {
       const lado = s.seq % 2 ? 2.6 : -2.6;
       ev.alvos = [h.x, h.x + lado, h.x - lado * 1.8].map((x) => Math.max(1, Math.min(ARENA.largura - 1, x)));
+      ev.alvosZ = zDasMarcas(ev.alvos);
     } else {
       const daEsquerda = h.x > ARENA.largura / 2;
       ev.corredor = { x: daEsquerda ? -1.5 : ARENA.largura + 1.5, vx: daEsquerda ? 10 : -10, acertou: [] };
@@ -370,11 +387,13 @@ function passoFundo(s: EstadoAcao, dt: number) {
   if (s.t < ev.em) return;
   const golpe: DefGolpe = { nome: ev.forma, dano: ev.dano, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 5, atordoa: 1, folego: 0 };
   if (ev.tipo === 'chuva') {
-    for (const x of ev.alvos ?? []) {
-      evento(s, ev.forma === 'fogo' || ev.forma === 'agua' ? 'pilar' : 'cai', x, 0, 1.1, ev.forma);
-      if (Math.abs(h.x - x) < 1.1 && h.y < 2.4) golpearHeroi(s, ev.dano, x, ev.forma === 'fogo');
-      for (const i of s.inimigos) if (i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - x) < 1.1) bater(s, i, golpe, 'cenario', Math.sign(i.x - x || 1), false);
-    }
+    (ev.alvos ?? []).forEach((x, k) => {
+      const z = ev.alvosZ?.[k];
+      evento(s, ev.forma === 'fogo' || ev.forma === 'agua' ? 'pilar' : 'cai', x, 0, 1.1, ev.forma, z);
+      if (naMarca(s, x, z, 1.1) && h.y < 2.4) golpearHeroi(s, ev.dano, x, ev.forma === 'fogo');
+      for (const i of s.inimigos)
+        if (i.estado !== 'morto' && i.tipo !== 'boneco' && (z !== undefined && s.profundo ? Math.hypot(i.x - x, (i.z ?? 0) - z) : Math.abs(i.x - x)) < 1.1) bater(s, i, golpe, 'cenario', Math.sign(i.x - x || 1), false);
+    });
     f.atual = undefined;
   } else if (ev.corredor) {
     const c = ev.corredor;
@@ -399,6 +418,8 @@ export interface EventoAcao {
   tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta';
   x: number;
   y: number;
+  /** Na diagonal: a fundura onde aconteceu. */
+  z?: number;
   valor?: number;
   texto?: string;
 }
@@ -591,10 +612,65 @@ function lutaAcaoBase(quem: Quem, modo: 'ondas' | 'chefe', qualChefe: QualChefe)
 const tem = (s: EstadoAcao, id: string) => !!s.arvore?.[s.heroi.quem]?.poderes.includes(id);
 const nivelAgora = (s: EstadoAcao) => s.arvore?.[s.heroi.quem]?.nivel ?? 0;
 
-export function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, valor?: number, texto?: string) {
-  s.seq += 1;
-  s.eventos.push({ id: s.seq, t: s.t, tipo, x, y, valor, texto });
+/** Onde o gladiador está no chão (para marcar o chão sem receber o estado). */
+export const CHAO = { x: 0, z: 0, p: 0 };
+const ESPALHA = [1.7, -1.7, 2.8, -2.8, 0.9, -0.9];
+/** Na diagonal: a fundura de cada marca (a que cai em cima dele fica na linha dele; as outras se espalham em volta). */
+export function zDasMarcas(xs: number[]): number[] | undefined {
+  if (!CHAO.p) return undefined;
+  let k = 0;
+  return xs.map((x) => (Math.abs(x - CHAO.x) < 0.5 ? CHAO.z : Math.max(0.3, Math.min(CHAO.p - 0.3, CHAO.z + ESPALHA[k++ % ESPALHA.length]!))));
 }
+/** A marca (x, z) pega o gladiador? Na diagonal é um círculo no chão; de lado, uma faixa. */
+export function naMarca(s: EstadoAcao, x: number, z: number | undefined, raio: number): boolean {
+  if (s.profundo && z !== undefined) return Math.hypot(s.heroi.x - x, (s.heroi.z ?? 0) - z) < raio;
+  return Math.abs(s.heroi.x - x) < raio;
+}
+/** A sombra dele (alvoX, e na diagonal alvoZ) anda até o gladiador. */
+export function seguirSombra(s: EstadoAcao, i: Inimigo, vel: number, dt: number) {
+  const x = i.alvoX ?? i.x;
+  const h = s.heroi;
+  if (!s.profundo) {
+    i.alvoX = x + Math.sign(h.x - x) * Math.min(Math.abs(h.x - x), vel * dt);
+    return;
+  }
+  const z = i.alvoZ ?? i.z ?? 0;
+  const dx = h.x - x, dz = (h.z ?? 0) - z, d = Math.hypot(dx, dz), p = Math.min(d, vel * dt);
+  i.alvoX = x + (d ? (dx / d) * p : 0);
+  i.alvoZ = z + (d ? (dz / d) * p : 0);
+}
+/** Marca o chão onde está a sombra. */
+export function marcarSombra(i: Inimigo) {
+  i.alvos = [Math.max(1, Math.min(ARENA.largura - 1, i.alvoX ?? i.x))];
+  i.alvosZ = CHAO.p ? [i.alvoZ ?? i.z ?? 0] : undefined;
+}
+const MEDIU = { id: '', t: -1 };
+/** O gladiador está perto dele? Na diagonal mede no chão (x e fundura); de lado, só o x. */
+export function pertoNoChao(s: EstadoAcao, i: Inimigo, raio: number): boolean {
+  const ok = s.profundo ? noChao(s.heroi, i) < raio + (grandao(i) ? 0.6 : 0) : Math.abs(s.heroi.x - i.x) < raio;
+  if (ok) {
+    MEDIU.id = i.id;
+    MEDIU.t = s.t;
+  }
+  return ok;
+}
+export function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, valor?: number, texto?: string, z?: number) {
+  s.seq += 1;
+  s.eventos.push({ id: s.seq, t: s.t, tipo, x, y, valor, texto, ...(s.profundo ? { z: z ?? zPerto(s, x) } : {}) });
+}
+/** Na diagonal: a fundura de quem está mais perto deste x (o gladiador, se estiver perto). */
+export function zPerto(s: EstadoAcao, x: number): number {
+  let z = s.heroi.z ?? 0;
+  let d = Math.abs(s.heroi.x - x) - 0.6;
+  for (const i of s.inimigos)
+    if (i.estado !== 'morto' && Math.abs(i.x - x) < d) {
+      d = Math.abs(i.x - x);
+      z = i.z ?? 0;
+    }
+  return z;
+}
+/** Na diagonal: a distância no chão entre duas coisas. */
+export const noChao = (a: { x: number; z?: number }, b: { x: number; z?: number }) => Math.hypot(a.x - b.x, (a.z ?? 0) - (b.z ?? 0));
 
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
 export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore'] }): EstadoAcao {
@@ -854,12 +930,41 @@ function morreu(s: EstadoAcao, i: Inimigo) {
   }
 }
 
+/** Na diagonal: vira o gladiador para o inimigo mais perto (até 4,5 de distância; prefere quem está na frente). */
+export function mirar(s: EstadoAcao) {
+  const h = s.heroi;
+  let melhor: Inimigo | undefined;
+  let nota = Infinity;
+  for (const i of s.inimigos) {
+    if (i.estado === 'morto' || i.escondido || i.tipo === 'boneco') continue;
+    const vx = i.x - h.x;
+    const vz = (i.z ?? 0) - (h.z ?? 0);
+    const d = Math.hypot(vx, vz);
+    if (d > 4.5) continue;
+    const frente = d > 0 ? (vx * (h.fx ?? h.dir) + vz * (h.fz ?? 0)) / d : 1;
+    const n = d * (1.6 - frente);
+    if (n < nota) {
+      nota = n;
+      melhor = i;
+    }
+  }
+  if (!melhor) return;
+  const vx = melhor.x - h.x;
+  const vz = (melhor.z ?? 0) - (h.z ?? 0);
+  const d = Math.hypot(vx, vz) || 1;
+  h.fx = vx / d;
+  h.fz = vz / d;
+  if (Math.abs(vx) > 0.05) h.dir = vx > 0 ? 1 : -1;
+}
+
 function comecarGolpe(s: EstadoAcao, m: Momento) {
   const h = s.heroi;
   const g = golpeDe(h, m);
   if (h.folego < g.folego) return;
   h.folego -= g.folego;
   h.golpe = { momento: m, t: 0, acertou: [], caiu: false };
+  // na diagonal, o golpe MIRA SOZINHO no inimigo mais perto que está mais ou menos na frente (como no Minecraft Dungeons)
+  if (s.profundo) mirar(s);
   lembrar(s, respostaDe(m));
   evento(s, 'golpe', h.x, 1, undefined, m);
   if (g.queda) {
@@ -934,7 +1039,7 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
   // O BARRIL ROLA (29/11/2026): sai rolando para o lado do golpe e explode quando encosta num inimigo
   if (efeito === 'explode' && a.def.desenho === 'barril') {
     a.origem = a.origem ?? a.x;
-    a.rolando = { vx: h.dir * 6.5, ate: s.t + 1.8 };
+    a.rolando = s.profundo ? { vx: (h.fx ?? h.dir) * 6.5, vz: (h.fz ?? 0) * 6.5, ate: s.t + 1.8 } : { vx: h.dir * 6.5, ate: s.t + 1.8 };
     evento(s, 'rolou', a.x, 2.4, undefined, a.def.nome);
     return;
   }
@@ -970,15 +1075,18 @@ function detonar(s: EstadoAcao, a: Adereco) {
   const explode = a.def.efeito === 'explode';
   const dano = explode ? 18 : 22;
   a.armadoAte = undefined;
-  evento(s, explode ? 'explosao' : 'queda', centro, 0, raio, a.def.nome);
+  // na diagonal a explosão é um círculo no chão em volta da coisa
+  const cz = s.profundo ? a.z : undefined;
+  const longe = (x: number, z?: number) => (cz !== undefined ? Math.hypot(x - centro, (z ?? 0) - cz) : Math.abs(x - centro));
+  evento(s, explode ? 'explosao' : 'queda', centro, 0, raio, a.def.nome, cz);
   const golpe: DefGolpe = { nome: 'EXPLOSÃO', dano: dano * forca, alcance: 0, antes: 0, ativo: 0, depois: 0, empurra: 4, atordoa: 1.2, folego: 0 };
   const pegou: string[] = [];
   for (const i of s.inimigos) {
-    if (i.estado === 'morto' || Math.abs(i.x - centro) > raio) continue;
+    if (i.estado === 'morto' || longe(i.x, i.z) > raio) continue;
     pegou.push(i.id);
     bater(s, i, golpe, 'cenario', Math.sign(i.x - centro || 1), false);
   }
-  if (Math.abs(h.x - centro) <= raio && h.y < 1.6) golpearHeroi(s, Math.round(dano / 2), centro, explode);
+  if (longe(h.x, h.z) <= raio && h.y < 1.6) golpearHeroi(s, Math.round(dano / 2), centro, explode);
   // REAÇÃO EM CADEIA (Octavius planos 3): acertou alguém? a coisa quica para o próximo (até 3 pulos)
   if (pegou.length && tem(s, 'octavius.planos.3')) {
     let x = centro;
@@ -1018,6 +1126,16 @@ function golpeDaArvore(s: EstadoAcao, m: Momento): DefGolpe {
 }
 
 /** O golpe de perto pega quem está na frente (ou dos dois lados, no giro), dentro do alcance. */
+/** Na diagonal: a coisa está na frente do gladiador (num arco de uns 140 graus), até esta distância no chão? */
+function naFrente(h: Heroi, o: { x: number; z?: number }, alcance: number, emVolta: boolean): boolean {
+  const vx = o.x - h.x;
+  const vz = (o.z ?? 0) - (h.z ?? 0);
+  const d = Math.hypot(vx, vz);
+  if (d > alcance) return false;
+  if (emVolta || d < 0.6) return true;
+  return (vx * (h.fx ?? h.dir) + vz * (h.fz ?? 0)) / d > 0.34;
+}
+
 function acertarDePerto(s: EstadoAcao) {
   const h = s.heroi;
   const golpe = h.golpe;
@@ -1028,7 +1146,7 @@ function acertarDePerto(s: EstadoAcao) {
   for (const a of s.aderecos) {
     if (s.t < a.prontoEm || a.armadoAte !== undefined || golpe.acertou.includes(a.id) || PARADOS.includes(a.def.efeito)) continue;
     const dx = (a.x - h.x) * h.dir;
-    if (dx > -0.3 && dx <= g.alcance + 0.6) {
+    if (s.profundo ? naFrente(h, a, g.alcance + 0.8, false) : dx > -0.3 && dx <= g.alcance + 0.6) {
       golpe.acertou.push(a.id);
       usarAdereco(s, a);
     }
@@ -1036,17 +1154,18 @@ function acertarDePerto(s: EstadoAcao) {
   for (const i of s.inimigos) {
     if (i.estado === 'morto' || golpe.acertou.includes(i.id)) continue;
     const dx = (i.x - h.x) * h.dir;
-    const dentro = g.ambos ? Math.abs(i.x - h.x) <= g.alcance + 0.4 : dx > -0.3 && dx <= g.alcance + 0.4;
+    const dentro = s.profundo ? naFrente(h, i, g.alcance + 0.5 + (grandao(i) ? 0.9 : 0), !!g.ambos) : g.ambos ? Math.abs(i.x - h.x) <= g.alcance + 0.4 : dx > -0.3 && dx <= g.alcance + 0.4;
     if (!dentro || Math.abs(i.y - h.y) > 1.8) continue;
-    if (s.profundo && Math.abs((i.z ?? 0) - (h.z ?? 0)) > alcanceZ(i)) continue;
     golpe.acertou.push(i.id);
     bater(s, i, g, respostaDe(golpe.momento), g.ambos ? Math.sign(i.x - h.x || h.dir) : h.dir, golpe.momento.startsWith('seq') || golpe.momento === 'correndo');
   }
 }
 
 /** O golpe do inimigo chega no herói: esquiva, muralha, defesa (perfeita ou não) ou dano. */
-/** Na arena inclinada: até que distância de fundura o golpe de perto pega (os grandes pegam mais). */
-export const alcanceZ = (i: Inimigo) => (i.gen?.chefe || i.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'leao' ? 1.4 : 0.85);
+/** Na diagonal: os grandes (chefões) ocupam mais chão. */
+export const grandao = (i: Inimigo) => !!(i.gen?.chefe || i.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'leao');
+/** Na diagonal: até onde o golpe de perto dele alcança no chão. */
+export const alcanceNoChao = (i: Inimigo) => (grandao(i) ? 3.2 : 2);
 
 export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
@@ -1054,7 +1173,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
   if (de && (de.ultimo ?? 0) > 0) dano = Math.round(dano * 1.25);
   // na arena inclinada, o golpe de perto (que sai do corpo dele) não pega quem está em outra linha
-  if (s.profundo && de && Math.abs(deX - de.x) < 0.7 && Math.abs((de.z ?? 0) - (h.z ?? 0)) > alcanceZ(de)) return 'falhou';
+  if (s.profundo && de && !(MEDIU.id === de.id && MEDIU.t === s.t) && Math.abs(deX - de.x) < 0.7 && noChao(h, de) > alcanceNoChao(de)) return 'falhou';
   if (de && de.cego > 0) {
     de.cego -= 1;
     evento(s, 'errou', h.x, 2.2);
@@ -1144,25 +1263,33 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
 }
 
 /**
- * Na arena inclinada, cada inimigo vai para a sua linha: quem tem a vez (e o chefão) vem para a linha do gladiador;
- * quem espera fica numa linha só dele, um pouco para o fundo ou para a frente (assim eles se espalham pelo chão).
+ * NA DIAGONAL, o inimigo anda pelo chão todo. A IA de sempre decide a velocidade "para a frente" (vx com o sinal de
+ * dir: positivo = indo para o gladiador, negativo = recuando); aqui ela vira um passo no chão, na direção do eixo:
+ * para o gladiador (ou para a vaga onde ele espera a vez). Durante o golpe o eixo fica parado (a investida vai reto).
  */
-function andarFundura(s: EstadoAcao, i: Inimigo, dt: number) {
+function moverNoChao(s: EstadoAcao, i: Inimigo, dt: number) {
   const P = s.profundo ?? 0;
-  const hz = s.heroi.z ?? 0;
+  const h = s.heroi;
   const z = i.z ?? P / 2;
-  const grande = alcanceZ(i) > 1;
-  if (i.estado === 'ataca' || (i.estado === 'aviso' && !grande)) return;
-  const k = ((i.id.length * 7 + i.id.charCodeAt(i.id.length - 1)) % 5) - 2;
-  const alvo = grande || vezDeAtacar(s, i) ? hz : Math.max(0, Math.min(P, hz + (k === 0 ? 2.2 : k * 1.5)));
-  const vel = (i.gen?.vel ?? 1.5) * (grande ? 0.7 : 1);
-  const dz = alvo - z;
-  i.z = Math.abs(dz) < vel * dt ? alvo : z + Math.sign(dz) * vel * dt;
+  if (i.estado !== 'ataca' || !i.eixo) {
+    const alvo = i.estado === 'anda' && i.vaga ? i.vaga : { x: h.x, z: h.z ?? 0 };
+    const dx = alvo.x - i.x;
+    const dz = alvo.z - z;
+    const d = Math.hypot(dx, dz);
+    if (d > 0.05) i.eixo = { x: dx / d, z: dz / d };
+    else i.eixo ??= { x: i.dir, z: 0 };
+  }
+  // empurrado (apanhou) ou recuando: vx tem o sinal contrário de dir
+  const f = i.vx * i.dir;
+  i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, i.x + i.eixo.x * f * dt));
+  i.z = Math.max(0.3, Math.min(P - 0.3, z + i.eixo.z * f * dt));
+  i.vaga = undefined;
 }
 
 function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   const h = s.heroi;
-  i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, i.x + i.vx * dt));
+  if (s.profundo) moverNoChao(s, i, dt);
+  else i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, i.x + i.vx * dt));
   // gravidade (o rato pula)
   if (i.y > 0 || i.vy > 0) {
     i.vy -= GRAVIDADE * dt;
@@ -1171,12 +1298,8 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   } else i.vx *= Math.pow(0.02, dt);
   if (i.tipo === 'boneco' || i.estado === 'morto') return;
   if (s.t < i.presoAte) return;
-  let dist = Math.abs(h.x - i.x);
-  if (s.profundo) {
-    andarFundura(s, i, dt);
-    // longe na fundura conta como longe (ele chega na sua linha antes de bater)
-    dist = Math.hypot(dist, Math.max(0, Math.abs((h.z ?? 0) - (i.z ?? 0)) - alcanceZ(i) * 0.6) * 1.6);
-  }
+  // na diagonal, a distância é no chão (para os lados e para o fundo)
+  const dist = s.profundo ? noChao(h, i) : Math.abs(h.x - i.x);
   if (i.tipo === 'rato') return passoRato(s, i, dist);
   if (i.tipo === 'pretoriano') return passoPretoriano(s, i, dist, dt);
   if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
@@ -1269,7 +1392,7 @@ function passoRato(s: EstadoAcao, i: Inimigo, dist: number) {
     return;
   }
   if (i.estado === 'ataca') {
-    if (!i.acertou && Math.abs(h.x - i.x) < 0.7 && Math.abs(h.y - i.y) < 1.2) {
+    if (!i.acertou && pertoNoChao(s, i, 0.7) && Math.abs(h.y - i.y) < 1.2) {
       i.acertou = true;
       golpearHeroi(s, 7, i.x, false, i);
     }
@@ -1376,6 +1499,19 @@ export function vezDeAtacar(s: EstadoAcao, i: Inimigo): boolean {
 }
 /** Quem está esperando a vez: não encosta (fica a uns 3 passos, indo e voltando). */
 export function esperarVez(s: EstadoAcao, i: Inimigo, dist: number, vel: number) {
+  if (s.profundo) {
+    // na diagonal: cada um tem a sua vaga numa roda em volta do gladiador (uns 3,4 de distância)
+    const h = s.heroi;
+    const n = (i.id.length * 37 + i.id.charCodeAt(i.id.length - 1) * 11) % 12;
+    const ang = (n / 12) * Math.PI * 2 + s.t * 0.15;
+    const P = s.profundo;
+    const vaga = { x: Math.max(1, Math.min(ARENA.largura - 1, h.x + Math.cos(ang) * 3.4)), z: Math.max(0.5, Math.min(P - 0.5, (h.z ?? 0) + Math.sin(ang) * 3.4)) };
+    i.vaga = vaga;
+    i.dir = vaga.x < i.x ? -1 : 1;
+    i.vx = noChao(i, vaga) > 0.4 ? i.dir * vel * 0.8 : 0;
+    i.estadoAte = s.t + 0.2;
+    return;
+  }
   const k = (i.id.length * 37 + i.vez * 13) % 10;
   const longe = 2.6 + k * 0.12;
   i.vx = dist < longe ? -i.dir * vel * 0.7 : dist > longe + 1.2 ? i.dir * vel * 0.6 : 0;
@@ -1451,7 +1587,7 @@ function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   }
   if (i.ataque === 'investida') {
     i.vx = i.dir * 9;
-    if (!i.acertou && Math.abs(h.x - i.x) < 1 && h.y < 1.2) {
+    if (!i.acertou && pertoNoChao(s, i, 1) && h.y < 1.2) {
       i.acertou = true;
       golpearHeroi(s, atual?.dano ?? 12, i.x, false, i);
     }
@@ -1490,7 +1626,7 @@ function passoFornalha(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
       i.superAte = undefined;
       i.calor = 0;
       evento(s, 'impacto', i.x, 0, 4);
-      if (Math.abs(h.x - i.x) < 4 && h.y < 2.2) golpearHeroi(s, 22, i.x, true, i);
+      if (pertoNoChao(s, i, 4) && h.y < 2.2) golpearHeroi(s, 22, i.x, true, i);
       i.estado = 'atordoado';
       i.ataque = null;
       i.estadoAte = s.t + 2.5;
@@ -1526,7 +1662,10 @@ function passoFornalha(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
     i.acertou = false;
     i.vx = 0;
     i.estadoAte = s.t + { bafo: 0.9, rolar: 0.7, brasas: 0.7, onda: 0.8 }[ataque as 'bafo'] * (fase === 2 ? 0.85 : 1);
-    if (ataque === 'bafo') i.alvos = [h.x, Math.max(1, Math.min(ARENA.largura - 1, h.x + (i.vez % 2 ? 2.4 : -2.4)))];
+    if (ataque === 'bafo') {
+      i.alvos = [h.x, Math.max(1, Math.min(ARENA.largura - 1, h.x + (i.vez % 2 ? 2.4 : -2.4)))];
+      i.alvosZ = zDasMarcas(i.alvos);
+    }
     return;
   }
   if (i.estado === 'aviso' && i.ataque !== 'explosao' && s.t >= i.estadoAte) {
@@ -1534,10 +1673,10 @@ function passoFornalha(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
     const a = i.ataque as string;
     if (a === 'bafo') {
       i.estadoAte = s.t + 0.35;
-      for (const x of i.alvos ?? []) {
-        evento(s, 'pilar', x, 0);
-        if (Math.abs(h.x - x) < 0.9 && h.y < 2.4) golpearHeroi(s, 14, x, true, i);
-      }
+      (i.alvos ?? []).forEach((x, k) => {
+        evento(s, 'pilar', x, 0, undefined, undefined, i.alvosZ?.[k]);
+        if (naMarca(s, x, i.alvosZ?.[k], 0.9) && h.y < 2.4) golpearHeroi(s, 14, x, true, i);
+      });
       i.alvos = undefined;
       i.calor = Math.min(CALOR_MAX, (i.calor ?? 0) + 8);
     } else if (a === 'onda') {
@@ -1565,7 +1704,7 @@ function passoFornalha(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   if (i.estado !== 'ataca') return;
   if (i.ataque === 'rolar') {
     i.vx = i.dir * 9;
-    if (!i.acertou && Math.abs(h.x - i.x) < 1.3 && h.y < 1.4) {
+    if (!i.acertou && pertoNoChao(s, i, 1.3) && h.y < 1.4) {
       i.acertou = true;
       golpearHeroi(s, 16, i.x, false, i);
     }
@@ -1647,6 +1786,7 @@ function passoArquivista(s: EstadoAcao, i: Inimigo, dist: number) {
     if (ataque === 'gavetas') {
       const lado = i.vez % 2 ? 2.3 : -2.3;
       i.alvos = [h.x, h.x + lado, h.x - lado * 2].map((x) => Math.max(1, Math.min(ARENA.largura - 1, x)));
+      i.alvosZ = zDasMarcas(i.alvos);
     }
     return;
   }
@@ -1660,10 +1800,10 @@ function passoArquivista(s: EstadoAcao, i: Inimigo, dist: number) {
     } else if (a === 'gavetas') {
       i.estado = 'ataca';
       i.estadoAte = s.t + 0.4;
-      for (const x of i.alvos ?? []) {
-        evento(s, 'gaveta', x, 0);
-        if (Math.abs(h.x - x) < 0.9 && h.y < 2.4) golpearHeroi(s, 15, x, false, i);
-      }
+      (i.alvos ?? []).forEach((x, k) => {
+        evento(s, 'gaveta', x, 0, undefined, undefined, i.alvosZ?.[k]);
+        if (naMarca(s, x, i.alvosZ?.[k], 0.9) && h.y < 2.4) golpearHeroi(s, 15, x, false, i);
+      });
       i.alvos = undefined;
     } else if (a === 'copias') {
       // some na tinta e aparece em vários lugares: só o verdadeiro tem sombra
@@ -1715,7 +1855,7 @@ function passoArquivista(s: EstadoAcao, i: Inimigo, dist: number) {
   }
   if (i.ataque === 'apagao') {
     i.vx = i.dir * 8;
-    if (!i.acertou && Math.abs(h.x - i.x) < 1.2 && h.y < 1.6) {
+    if (!i.acertou && pertoNoChao(s, i, 1.2) && h.y < 1.6) {
       i.acertou = true;
       golpearHeroi(s, 18, i.x, false, i);
     }
@@ -1845,7 +1985,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
       i.noAr = false;
       i.vx = 0;
       evento(s, 'impacto', i.x, 0, 1.8);
-      if (Math.abs(h.x - i.x) < 1.8 && h.y < 1) golpearHeroi(s, 20, i.x, false, i);
+      if (pertoNoChao(s, i, 1.8) && h.y < 1) golpearHeroi(s, 20, i.x, false, i);
       i.estado = 'atordoado';
       i.estadoAte = s.t + 1.4 * rapido;
       evento(s, 'cansado', i.x, 3);
@@ -1853,7 +1993,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
     }
   } else if (a === 'investida') {
     i.vx = i.dir * 10;
-    if (!i.acertou && Math.abs(h.x - i.x) < 1.2 && h.y < 1.2) {
+    if (!i.acertou && pertoNoChao(s, i, 1.2) && h.y < 1.2) {
       i.acertou = true;
       golpearHeroi(s, 18, i.x, false, i);
     }
@@ -1928,6 +2068,9 @@ function atirar(s: EstadoAcao, tipo: Projetil['tipo'], dano: number, vel: number
 export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (s0.fim) return s0;
   ARENA.largura = s0.largura ?? 20;
+  CHAO.x = s0.heroi.x;
+  CHAO.z = s0.heroi.z ?? 0;
+  CHAO.p = s0.profundo ?? 0;
   const dt = s0.t < s0.paradaAte ? dt0 * 0.12 : dt0;
   const s: EstadoAcao = {
     ...s0,
@@ -2139,6 +2282,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   }
   // Andar e pular.
   if (querAndar !== 0 && !h.golpe) h.dir = querAndar > 0 ? 1 : -1;
+  // na diagonal: para onde ele está virado no chão (o lado que ele anda)
+  if (s.profundo && !h.golpe && s.t >= h.esquivaAte && livre) {
+    const qz0 = (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
+    if (querAndar !== 0 || qz0 !== 0) {
+      const n = Math.hypot(querAndar, qz0);
+      h.fx = querAndar / n;
+      h.fz = qz0 / n;
+    }
+  }
   const caindoDeGolpe = !!(h.golpe && golpeDe(h, h.golpe.momento).queda && !h.golpe.caiu);
   const avancando = !!(h.golpe && golpeDe(h, h.golpe.momento).avanco && h.golpe.t >= golpeDe(h, h.golpe.momento).antes && h.golpe.t <= golpeDe(h, h.golpe.momento).antes + golpeDe(h, h.golpe.momento).ativo);
   if (s.t >= h.esquivaAte && livre && !caindoDeGolpe && !avancando) {
@@ -2165,6 +2317,12 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     // OS DEGRAUS: o y do gladiador é a altura acima do chão onde ele está. Mudando de chão, ele sobe (se der) ou cai.
     const x0 = h.x;
     let x1 = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + h.vx * dt));
+    // na diagonal, o avanço do golpe, a esquiva e o empurrão vão na direção para onde ele está virado (não só para o lado)
+    if (s.profundo && (h.golpe || s.t < h.esquivaAte || !livre) && (h.fz ?? 0) !== 0) {
+      const f = h.vx * h.dir;
+      x1 = Math.max(0.5, Math.min(ARENA.largura - 0.5, h.x + (h.fx ?? h.dir) * f * dt));
+      h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + (h.fz ?? 0) * f * dt));
+    }
     const c0 = chaoEm(s, x0);
     const c1 = chaoEm(s, x1);
     if (c1 > c0 + h.y + SOBE_ANDANDO) {
@@ -2283,7 +2441,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     // o barril rolando: encostou num inimigo, na parede ou acabou o pavio, explode ali
     if (a.rolando) {
       a.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, a.x + a.rolando.vx * dt));
-      const bateu = s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - a.x) < 0.8 && i.y < 1.5);
+      if (s.profundo && a.rolando.vz) a.z = Math.max(0.4, Math.min(s.profundo - 0.4, (a.z ?? 0) + a.rolando.vz * dt));
+      const bateu = s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - a.x) < 0.8 && !(s.profundo && a.z !== undefined && Math.abs((i.z ?? 0) - a.z) > 0.9) && i.y < 1.5);
       if (bateu || s.t >= a.rolando.ate || a.x <= 0.6 || a.x >= ARENA.largura - 0.6) {
         a.rolando = undefined;
         a.centro = a.x;
@@ -2309,13 +2468,30 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
 
   // Os tiros.
   // na arena inclinada, o tiro sai na linha de quem atirou (o do herói, na dele; o do inimigo, na do mais perto)
+  // NA DIAGONAL: o tiro novo sai na fundura de quem atirou e vai na direção certa no chão (o do gladiador, para
+  // onde ele está virado; o do inimigo, no gladiador). O que cai em arco cai onde o gladiador está.
   if (s.profundo)
     for (const p of s.projeteis) {
       if (p.z !== undefined) continue;
-      if (p.de === 'heroi') p.z = h.z ?? 0;
-      else {
-        const quem = s.inimigos.filter((i) => i.estado !== 'morto').sort((q, r) => Math.abs(q.x - p.x) - Math.abs(r.x - p.x))[0];
-        p.z = quem?.z ?? 0;
+      const vel = Math.abs(p.vx);
+      if (p.de === 'heroi') {
+        p.z = h.z ?? 0;
+        p.vx = (h.fx ?? h.dir) * vel;
+        p.vz = (h.fz ?? 0) * vel;
+        continue;
+      }
+      const quem = s.inimigos.filter((i) => i.estado !== 'morto').sort((q, r) => Math.abs(q.x - p.x) - Math.abs(r.x - p.x))[0];
+      p.z = quem?.z ?? 0;
+      const dx = h.x - p.x;
+      const dz = (h.z ?? 0) - p.z;
+      if (p.gravidade) {
+        const T = (p.vy + Math.sqrt(Math.max(0, p.vy * p.vy + 2 * p.gravidade * Math.max(0, p.y)))) / p.gravidade || 1;
+        p.vx = dx / T;
+        p.vz = dz / T;
+      } else {
+        const d = Math.hypot(dx, dz) || 1;
+        p.vx = (dx / d) * vel;
+        p.vz = (dz / d) * vel;
       }
     }
   s.projeteis = s.projeteis.filter((p) => {
@@ -2332,20 +2508,22 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
     p.x += p.vx * dt;
     p.y += p.vy * dt;
+    if (p.vz) p.z = (p.z ?? 0) + p.vz * dt;
     if (p.tipo === 'barril') p.vy -= 18 * dt;
     if (p.tipo === 'brasa') p.vy -= 12 * dt;
     if (p.gravidade) p.vy -= p.gravidade * dt;
-    p.resta -= Math.abs(p.vx * dt);
+    p.resta -= Math.hypot(p.vx, p.vz ?? 0) * dt;
+    if (s.profundo && p.z !== undefined && (p.z < -0.5 || p.z > s.profundo + 0.5)) return false;
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5 || p.y > 9) return false;
     if (p.de === 'inimigo') {
       // o mastro, os caixotes ou a coluna no caminho seguram o tiro (esconda atrás)
-      if (p.tipo === 'tiro' && s.aderecos.some((a) => (a.def.efeito === 'mastro' || a.def.efeito === 'coluna') && Math.abs(a.x - p.x) < 0.45 && p.y < 3)) {
+      if (p.tipo === 'tiro' && s.aderecos.some((a) => (a.def.efeito === 'mastro' || a.def.efeito === 'coluna') && Math.abs(a.x - p.x) < 0.45 && p.y < 3 && !(s.profundo && Math.abs((a.z ?? 0) - (p.z ?? 0)) > 0.6))) {
         evento(s, 'bloqueio', p.x, p.y + 0.6);
         return false;
       }
       const alto = p.tipo === 'onda' ? 0.6 : p.y + 0.6;
       const baixo = p.tipo === 'onda' ? -1 : p.y - 1.6;
-      if (Math.abs(p.x - h.x) < 0.5 && h.y < alto && h.y > baixo && !(s.profundo && p.z !== undefined && Math.abs(p.z - (h.z ?? 0)) > 0.9)) {
+      if ((s.profundo && p.z !== undefined ? noChao(p, h) < 0.65 : Math.abs(p.x - h.x) < 0.5) && h.y < alto && h.y > baixo) {
         const r = golpearHeroi(s, p.dano, p.x - Math.sign(p.vx), p.tipo === 'fogo' || p.tipo === 'onda' || !!p.fogo, undefined);
         if (r === 'acertou' && p.prende) {
           h.lentoAte = s.t + 1.6;
@@ -2363,7 +2541,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
     // ARPÃO DE VOLTA (Octavius tridente 2): fisgou um poste (mastro, coluna)? o Octavius voa até ele
     if (p.tipo === 'arpao' && tem(s, 'octavius.tridente.2')) {
-      const poste = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.5 && (a.def.efeito === 'mastro' || a.def.efeito === 'coluna'));
+      const poste = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.5 && !(s.profundo && a.z !== undefined && p.z !== undefined && Math.abs(a.z - p.z) > 0.7) && (a.def.efeito === 'mastro' || a.def.efeito === 'coluna'));
       if (poste) {
         h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, poste.x - Math.sign(p.vx) * 0.7));
         h.vy = Math.max(h.vy, 6);
@@ -2373,7 +2551,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
     // O JEITO DO OCTAVIUS (29/11/2026): o ARPÃO fisga o barril, o gancho ou a estante e manda em cima do inimigo mais perto
     if (p.tipo === 'arpao') {
-      const coisa = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && (a.def.efeito === 'explode' || a.def.efeito === 'cai'));
+      const coisa = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && !(s.profundo && a.z !== undefined && p.z !== undefined && Math.abs(a.z - p.z) > 0.7) && s.t >= a.prontoEm && a.armadoAte === undefined && (a.def.efeito === 'explode' || a.def.efeito === 'cai'));
       const alvo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((x, y) => Math.abs(x.x - p.x) - Math.abs(y.x - p.x))[0];
       if (coisa && alvo) {
         coisa.prontoEm = s.t + RECARGA_ADERECO;
@@ -2386,7 +2564,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
     // O JEITO DO HELIOS (29/11/2026): o RAIO DE LUZ acende de longe a tocha, a lanterna, o lustre e o espelho
     if (p.tipo === 'raio') {
-      const luz = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && s.t >= a.prontoEm && a.armadoAte === undefined && a.def.efeito === 'clarao' && !p.acertou.includes(a.id));
+      const luz = s.aderecos.find((a) => Math.abs(a.x - p.x) < 0.6 && !(s.profundo && a.z !== undefined && p.z !== undefined && Math.abs(a.z - p.z) > 0.7) && s.t >= a.prontoEm && a.armadoAte === undefined && a.def.efeito === 'clarao' && !p.acertou.includes(a.id));
       if (luz) {
         p.acertou.push(luz.id);
         evento(s, 'acendeu', luz.x, 2.6, undefined, luz.def.nome);
@@ -2395,9 +2573,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
     for (const i of s.inimigos) {
       if (i.estado === 'morto' || p.acertou.includes(i.id)) continue;
-      const perto = p.tipo === 'barril' ? Math.abs(i.x - p.x) < 0.9 && p.y < 2 : Math.abs(i.x - p.x) < 0.6;
+      const raio = (p.tipo === 'barril' ? 0.9 : 0.6) + (s.profundo && grandao(i) ? 0.7 : 0);
+      const perto = (s.profundo && p.z !== undefined ? noChao(p, i) < raio : Math.abs(i.x - p.x) < raio) && (p.tipo !== 'barril' || p.y < 2);
       if (!perto) continue;
-      if (s.profundo && p.z !== undefined && Math.abs(p.z - (i.z ?? 0)) > alcanceZ(i) + 0.1) continue;
       p.acertou.push(i.id);
       if (p.tipo === 'rede') {
         const preso = 1.8;

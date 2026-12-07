@@ -1,5 +1,5 @@
 import { despencar, marcar, pilares, tiroArco, tiroReto } from './chefesAcao';
-import { ARENA, esperarVez, evento, golpearHeroi, novoInimigo, vezDeAtacar, type EstadoAcao, type Inimigo } from './motor';
+import { ARENA, esperarVez, evento, golpearHeroi, novoInimigo, vezDeAtacar, type EstadoAcao, type Inimigo, marcarSombra, pertoNoChao, seguirSombra } from './motor';
 
 /**
  * AS FAMÍLIAS DE INIMIGOS (29/11/2026, o Lucas: "todos os bichos diferentes"). Cada inimigo comum da história
@@ -35,13 +35,20 @@ export interface Familia {
 const QUEBRA = new Set(['forte', 'ar', 'giro', 'correndo', 'devolver', 'especial', 'cenario', 'reflexo']);
 const naArena = (x: number) => Math.max(0.8, Math.min(ARENA.largura - 0.8, x));
 const perto = (s: EstadoAcao, i: Inimigo, alcance: number, alto = 1.6) => {
+  if (s.profundo) {
+    // na diagonal: perto no chão e na frente dele (para onde ele está virado)
+    const ddx = s.heroi.x - i.x, ddz = (s.heroi.z ?? 0) - (i.z ?? 0), d = Math.hypot(ddx, ddz);
+    const e = i.eixo;
+    const frente = !e || d < 0.6 || (ddx * e.x + ddz * e.z) / d > 0.3;
+    return frente && d < alcance && s.heroi.y < alto;
+  }
   const dx = (s.heroi.x - i.x) * i.dir;
   return dx > -0.3 && dx < alcance && s.heroi.y < alto;
 };
 /** Corre numa direção batendo em quem encostar (uma vez). */
 function correr(s: EstadoAcao, i: Inimigo, vel: number, dano: number) {
   i.vx = i.dir * vel;
-  if (!i.acertou && Math.abs(s.heroi.x - i.x) < 1 && s.heroi.y < 1.3) {
+  if (!i.acertou && pertoNoChao(s, i, 1) && s.heroi.y < 1.3) {
     i.acertou = true;
     golpearHeroi(s, dano, i.x, false, i);
   }
@@ -51,7 +58,12 @@ function puxar(s: EstadoAcao, i: Inimigo, dano: number) {
   const h = s.heroi;
   if (h.y > 0.3 || s.t < h.esquivaAte) return evento(s, 'esquivou', h.x, 2.2);
   if (h.defendendo) return evento(s, 'bloqueio', h.x, 2.2);
-  h.x = naArena(i.x + (h.x < i.x ? -1.2 : 1.2));
+  if (s.profundo) {
+    // na diagonal: puxa pelo chão até a frente dele
+    const dx = h.x - i.x, dz = (h.z ?? 0) - (i.z ?? 0), d = Math.hypot(dx, dz) || 1;
+    h.x = naArena(i.x + (dx / d) * 1.2);
+    h.z = Math.max(0, Math.min(s.profundo, (i.z ?? 0) + (dz / d) * 1.2));
+  } else h.x = naArena(i.x + (h.x < i.x ? -1.2 : 1.2));
   evento(s, 'puxou', h.x, 2.2);
   golpearHeroi(s, dano, i.x, false, i);
 }
@@ -60,17 +72,19 @@ const MERGULHO: Pick<Familia, 'comeca' | 'passo' | 'apanhou'> = {
   comeca: (s, i) => {
     i.escondido = true;
     i.alvoX = i.x;
+    i.alvoZ = i.z;
     i.ate = s.t;
     evento(s, 'sumiu', i.x, 0.6);
   },
   passo: (s, i, dt) => {
     const passou = s.t - (i.ate ?? s.t);
     const x = i.alvoX ?? i.x;
-    if (passou < 1.3) i.alvoX = x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 4 * dt);
-    else if (!i.alvos) marcar(i, [x]);
+    if (passou < 1.3) seguirSombra(s, i, 4, dt);
+    else if (!i.alvos) marcarSombra(i);
     if (passou >= 1.9) {
       i.escondido = false;
       i.x = x;
+      if (s.profundo && i.alvoZ !== undefined) i.z = i.alvoZ;
       pilares(s, i, 13, 'agua', 1);
       return true;
     }
@@ -94,7 +108,7 @@ const ATRAS: Pick<Familia, 'comeca' | 'passo'> = {
     }
     if (i.medidor === 1 && s.t - (i.ate ?? 0) > 0.35) {
       i.medidor = 0;
-      if (Math.abs(s.heroi.x - i.x) < 1.8 && s.heroi.y < 1.6) golpearHeroi(s, 12, i.x, false, i);
+      if (pertoNoChao(s, i, 1.8) && s.heroi.y < 1.6) golpearHeroi(s, 12, i.x, false, i);
       return true;
     }
   },
@@ -186,7 +200,7 @@ export const FAMILIAS: Record<string, Familia> = {
     passo: (s, i) => {
       if (s.t - (i.ate ?? 0) > 0.3 && !i.acertou) {
         i.acertou = true;
-        if (Math.abs(s.heroi.x - i.x) < 1.6 && s.heroi.y < 1.2) golpearHeroi(s, 9, i.x, false, i);
+        if (pertoNoChao(s, i, 1.6) && s.heroi.y < 1.2) golpearHeroi(s, 9, i.x, false, i);
       }
     },
   },
@@ -197,11 +211,12 @@ export const FAMILIAS: Record<string, Familia> = {
     prepara: (s, i) => marcar(i, [s.heroi.x - (i.x < s.heroi.x ? -1.2 : 1.2)]),
     comeca: (s, i) => {
       const x = i.alvos?.[0] ?? i.x;
+      if (i.alvosZ && s.profundo) i.z = i.alvosZ[0];
       i.alvos = undefined;
       i.x = naArena(x);
       i.dir = s.heroi.x < i.x ? -1 : 1;
       evento(s, 'pousou', i.x, 0, 1);
-      if (Math.abs(s.heroi.x - i.x) < 1.6 && s.heroi.y < 1.4) golpearHeroi(s, 10, i.x, false, i);
+      if (pertoNoChao(s, i, 1.6) && s.heroi.y < 1.4) golpearHeroi(s, 10, i.x, false, i);
     },
   },
   // MORCEGOS: voam (só o golpe no ar ou pulando pega) e MERGULHAM em você
@@ -223,7 +238,7 @@ export const FAMILIAS: Record<string, Familia> = {
       i.x += Math.sign(x - i.x) * Math.min(Math.abs(x - i.x), 9 * dt);
       i.y = Math.max(0.4, i.y - 8 * dt);
       i.vy = 0;
-      if (!i.acertou && Math.abs(s.heroi.x - i.x) < 0.9 && Math.abs(s.heroi.y + 0.8 - i.y) < 1.2) {
+      if (!i.acertou && pertoNoChao(s, i, 0.9) && Math.abs(s.heroi.y + 0.8 - i.y) < 1.2) {
         i.acertou = true;
         golpearHeroi(s, 10, i.x, false, i);
       }

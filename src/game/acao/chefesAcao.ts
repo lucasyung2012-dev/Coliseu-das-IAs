@@ -1,4 +1,4 @@
-import { ARENA, evento, golpearHeroi, novoInimigo, type Adereco, type EstadoAcao, type Inimigo, type Projetil } from './motor';
+import { ARENA, evento, golpearHeroi, naMarca, novoInimigo, zDasMarcas, type Adereco, type EstadoAcao, type Inimigo, type Projetil, marcarSombra, pertoNoChao, seguirSombra } from './motor';
 import type { DefAdereco, TemaArena } from './temas';
 
 /**
@@ -66,22 +66,23 @@ const QUEBRA = new Set(['forte', 'ar', 'giro', 'correndo', 'devolver', 'especial
 /** Marca lugares no chão (o golpe cai ali depois do aviso). */
 export function marcar(i: Inimigo, xs: number[]) {
   i.alvos = xs.map(borda);
+  i.alvosZ = zDasMarcas(i.alvos);
 }
 /** Sobe uma coluna (de fogo, água, pedra, sombra, luz) em cada marca. */
 export function pilares(s: EstadoAcao, i: Inimigo, dano: number, forma: string, raio = 0.9) {
-  for (const x of i.alvos ?? []) {
-    evento(s, 'pilar', x, 0, raio, forma);
-    if (Math.abs(s.heroi.x - x) < raio && s.heroi.y < 2.4) golpearHeroi(s, dano, x, forma === 'fogo', i);
-  }
+  (i.alvos ?? []).forEach((x, k) => pilarAqui(s, i, x, dano, forma, raio, false, i.alvosZ?.[k]));
   i.alvos = undefined;
+  i.alvosZ = undefined;
 }
 /** Uma coisa despenca em cada marca (gaveta, âncora, pedra, moeda...). */
 export function despencar(s: EstadoAcao, i: Inimigo, dano: number, forma: string, raio = 0.9) {
-  for (const x of i.alvos ?? []) {
-    evento(s, 'cai', x, 0, raio, forma);
-    if (Math.abs(s.heroi.x - x) < raio && s.heroi.y < 2.4) golpearHeroi(s, dano, x, false, i);
-  }
+  (i.alvos ?? []).forEach((x, k) => {
+    const z = i.alvosZ?.[k];
+    evento(s, 'cai', x, 0, raio, forma, z);
+    if (naMarca(s, x, z, raio) && s.heroi.y < 2.4) golpearHeroi(s, dano, x, false, i);
+  });
   i.alvos = undefined;
+  i.alvosZ = undefined;
 }
 /** Tiro reto na altura y (baixo: pule; alto: fique no chão). */
 export function tiroReto(s: EstadoAcao, i: Inimigo, y: number, dano: number, forma: string, vel = 8, fogo = false) {
@@ -137,9 +138,9 @@ function tiro(s: EstadoAcao, x: number, y: number, vx: number, vy: number, dano:
 }
 const tirosCom = (s: EstadoAcao, marca: string) => s.projeteis.filter((p) => p.de === 'inimigo' && p.acertou.includes(marca));
 /** Uma coluna que sobe só ali (pulo escapa quando `baixo`). */
-function pilarAqui(s: EstadoAcao, i: Inimigo, x: number, dano: number, forma: string, raio: number, baixo = false) {
-  evento(s, 'pilar', x, 0, raio, forma);
-  if (Math.abs(s.heroi.x - x) < raio && s.heroi.y < (baixo ? 1.2 : 2.4)) golpearHeroi(s, dano, x, forma === 'fogo', i);
+function pilarAqui(s: EstadoAcao, i: Inimigo, x: number, dano: number, forma: string, raio: number, baixo = false, z?: number) {
+  evento(s, 'pilar', x, 0, raio, forma, z);
+  if (naMarca(s, x, z, raio) && s.heroi.y < (baixo ? 1.2 : 2.4)) golpearHeroi(s, dano, x, forma === 'fogo', i);
 }
 
 // ---------- os chefões ----------
@@ -233,7 +234,7 @@ function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
         aviso: 0.7,
         dura: 0.35,
         comeca: (s, i) => {
-          if (deFrente(s, i) || true) if (Math.abs(s.heroi.x - i.x) < 3.2 && s.heroi.y < 1.8) golpearHeroi(s, 20, i.x, false, i);
+          if (deFrente(s, i) || true) if (pertoNoChao(s, i, 3.2) && s.heroi.y < 1.8) golpearHeroi(s, 20, i.x, false, i);
         },
       },
       raio: {
@@ -343,7 +344,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
         passo: (s, i) => {
           i.vx = i.dir * 11;
-          if (!i.acertou && Math.abs(s.heroi.x - i.x) < 1.2 && s.heroi.y < 1.6) {
+          if (!i.acertou && pertoNoChao(s, i, 1.2) && s.heroi.y < 1.6) {
             i.acertou = true;
             golpearHeroi(s, 20, i.x, false, i);
           }
@@ -541,7 +542,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
           i.acertou = false;
         },
         passo: (s, i) => {
-          if (!i.acertou && Math.abs(s.heroi.x - i.x) < 1.1 && s.heroi.y < 1.4) {
+          if (!i.acertou && pertoNoChao(s, i, 1.1) && s.heroi.y < 1.4) {
             i.acertou = true;
             golpearHeroi(s, 13, i.x, false, i);
           }
@@ -562,8 +563,8 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
         passo: (s, i) => {
           if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0) && i.alvos) {
-            const x = i.alvos[i.alvos.length - (i.comboResta ?? 0)]!;
-            pilarAqui(s, i, x, 16, 'luz', 0.8);
+            const k = i.alvos.length - (i.comboResta ?? 0);
+            pilarAqui(s, i, i.alvos[k]!, 16, 'luz', 0.8, false, i.alvosZ?.[k]);
             i.comboResta = (i.comboResta ?? 0) - 1;
             i.ate = s.t + 0.24;
             if (i.comboResta === 0) i.alvos = undefined;
@@ -629,6 +630,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         prepara: (s, i) => marcar(i, [s.heroi.x]),
         comeca: (s, i) => {
           i.x = i.alvos?.[0] ?? i.x;
+          if (i.alvosZ) i.z = i.alvosZ[0];
           pilares(s, i, 18, 'pedra', 1.3);
           evento(s, 'impacto', i.x, 0, 1.6);
           // o convés treme: sai uma onda pequena para cada lado (pule depois de sair da marca)
@@ -710,17 +712,19 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         comeca: (s, i) => {
           i.escondido = true;
           i.alvoX = i.x;
+          i.alvoZ = i.z;
           i.ate = s.t;
           evento(s, 'sumiu', i.x, 0.6);
         },
         passo: (s, i, dt) => {
           const passou = s.t - (i.ate ?? s.t);
           const x = i.alvoX ?? i.x;
-          if (passou < 2.2) i.alvoX = x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 4.5 * dt);
-          else if (!i.alvos) marcar(i, [x]);
+          if (passou < 2.2) seguirSombra(s, i, 4.5, dt);
+          else if (!i.alvos) marcarSombra(i);
           if (passou >= 2.9) {
             i.escondido = false;
             i.x = x;
+            if (s.profundo && i.alvoZ !== undefined) i.z = i.alvoZ;
             pilares(s, i, 22, 'agua', 1.4);
             evento(s, 'impacto', x, 0, 1.6);
             cansar(s, i, 2.2);
@@ -790,7 +794,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
         passo: (s, i) => {
           i.vx = i.dir * 8;
-          if (!i.acertou && Math.abs(s.heroi.x - i.x) < 1.1 && s.heroi.y < 1.5) {
+          if (!i.acertou && pertoNoChao(s, i, 1.1) && s.heroi.y < 1.5) {
             i.acertou = true;
             cobrar(s, i, 14);
           }
@@ -880,9 +884,15 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         passo: (s, i, dt) => {
           if (!i.alvos) return;
           const x = i.alvos[0]!;
-          i.alvos = [x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 3.4 * dt)];
+          const z = i.alvosZ?.[0];
+          if (z !== undefined && s.profundo) {
+            // na diagonal a marca persegue você pelo chão todo
+            const dx = s.heroi.x - x, dz = (s.heroi.z ?? 0) - z, d = Math.hypot(dx, dz), passo = Math.min(d, 3.4 * dt);
+            i.alvos = [x + (d ? (dx / d) * passo : 0)];
+            i.alvosZ = [z + (d ? (dz / d) * passo : 0)];
+          } else i.alvos = [x + Math.sign(s.heroi.x - x) * Math.min(Math.abs(s.heroi.x - x), 3.4 * dt)];
           if (s.t < (i.ate ?? 0)) return;
-          pilarAqui(s, i, i.alvos[0]!, 16, 'sombra', 0.9);
+          pilarAqui(s, i, i.alvos[0]!, 16, 'sombra', 0.9, false, i.alvosZ?.[0]);
           i.comboResta = (i.comboResta ?? 0) - 1;
           i.ate = s.t + 0.85;
           if ((i.comboResta ?? 0) <= 0) {
@@ -903,9 +913,10 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         },
         passo: (s, i) => {
           if ((i.comboResta ?? 0) > 0 && s.t >= (i.ate ?? 0) && i.alvos) {
-            const x = i.alvos[i.alvos.length - (i.comboResta ?? 0)]!;
-            evento(s, 'cai', x, 0, 0.9, 'luz');
-            if (Math.abs(s.heroi.x - x) < 0.9 && s.heroi.y < 2.4) golpearHeroi(s, 14, x, false, i);
+            const k = i.alvos.length - (i.comboResta ?? 0);
+            const x = i.alvos[k]!;
+            evento(s, 'cai', x, 0, 0.9, 'luz', i.alvosZ?.[k]);
+            if (naMarca(s, x, i.alvosZ?.[k], 0.9) && s.heroi.y < 2.4) golpearHeroi(s, 14, x, false, i);
             i.comboResta = (i.comboResta ?? 0) - 1;
             i.ate = s.t + 0.3;
             if (i.comboResta === 0) i.alvos = undefined;
@@ -934,7 +945,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
           }
           if (i.medidor === 1 && s.t - (i.ate ?? 0) >= 0.45) {
             i.medidor = 0;
-            if (Math.abs(s.heroi.x - i.x) < 2.2 && s.heroi.y < 1.8) golpearHeroi(s, 18, i.x, false, i);
+            if (pertoNoChao(s, i, 2.2) && s.heroi.y < 1.8) golpearHeroi(s, 18, i.x, false, i);
             evento(s, 'impacto', i.x, 0, 1.2);
             return true;
           }
@@ -1104,7 +1115,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         passo: (s, i, dt) => {
           const h = s.heroi;
           if (h.y < 0.3 && s.t >= h.esquivaAte) h.x += Math.sign(i.x - h.x) * 2.4 * dt;
-          if (!i.acertou && Math.abs(h.x - i.x) < 1.3 && h.y < 1.5) {
+          if (!i.acertou && pertoNoChao(s, i, 1.3) && h.y < 1.5) {
             i.acertou = true;
             golpearHeroi(s, 16, i.x, false, i);
           }
@@ -1167,8 +1178,8 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
             const errada = (i.fase ?? 0) >= 2;
             const k = errada ? (i.comboResta ?? 1) - 1 : 3 - (i.comboResta ?? 0);
             const x = i.alvos[k]!;
-            evento(s, 'pilar', x, 0, 1, 'luz');
-            if (Math.abs(s.heroi.x - x) < 1 && s.heroi.y < 2.4) golpearHeroi(s, 15, x, false, i);
+            evento(s, 'pilar', x, 0, 1, 'luz', i.alvosZ?.[k]);
+            if (naMarca(s, x, i.alvosZ?.[k], 1) && s.heroi.y < 2.4) golpearHeroi(s, 15, x, false, i);
             i.comboResta = (i.comboResta ?? 0) - 1;
             i.ate = s.t + 0.42;
             if (i.comboResta === 0) i.alvos = undefined;
@@ -1253,6 +1264,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         prepara: (s, i) => marcar(i, [s.heroi.x]),
         comeca: (s, i) => {
           i.x = i.alvos?.[0] ?? i.x;
+          if (i.alvosZ) i.z = i.alvosZ[0];
           pilares(s, i, 20, 'sombra', 1.5);
           evento(s, 'impacto', i.x, 0, 2);
         },
@@ -1261,7 +1273,7 @@ export const CHEFES_ACAO: Record<string, ChefeAcao> = {
         aviso: 0.7,
         dura: 0.35,
         comeca: (s, i) => {
-          if (Math.abs(s.heroi.x - i.x) < 3.2 && s.heroi.y < 1.8) golpearHeroi(s, 20, i.x, false, i);
+          if (pertoNoChao(s, i, 3.2) && s.heroi.y < 1.8) golpearHeroi(s, 20, i.x, false, i);
         },
       },
       circulos: {
@@ -1398,6 +1410,7 @@ function botar(s: EstadoAcao, i: Inimigo) {
     return;
   }
   i.x = x;
+  if (i.alvosZ) i.z = i.alvosZ[0];
   pilares(s, i, 18, 'sombra', 1.1);
   evento(s, 'impacto', x, 0, 1.2);
 }

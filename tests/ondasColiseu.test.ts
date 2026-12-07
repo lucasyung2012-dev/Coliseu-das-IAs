@@ -168,8 +168,9 @@ describe('A arena na diagonal das Ondas', () => {
     for (let k = 0; k < 3; k++) s = passoAcao(s, { ...SEM_ENTRADA, golpe: k === 0 }, DT);
     for (let k = 0; k < 20; k++) s = passoAcao(s, SEM_ENTRADA, DT);
     expect(s.inimigos[0]!.vida).toBe(vida);
-    // e ele anda para a linha do gladiador
+    // e ele anda pelo chão até ficar perto do gladiador
     for (let k = 0; k < 10 / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
-    expect(Math.abs(s.inimigos[0]!.z! - (s.heroi.z ?? 0))).toBeLessThan(1);
+    const i = s.inimigos[0]!;
+    expect(Math.hypot(i.x - s.heroi.x, i.z! - (s.heroi.z ?? 0))).toBeLessThan(3);
   });
 });
