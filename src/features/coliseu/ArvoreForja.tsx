@@ -6,6 +6,8 @@ import type { SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
+import { AULA_FORJA } from '@/game/historia/tutoriais';
+import { AulaUmaVez } from './Professor';
 
 /**
  * A FORJA DO BRUTUS (06/12/2026, plano docs/PLANO-LUDUS-FORJA.md): a ÁRVORE DE BRONZE pregada na parede da forja.
@@ -121,6 +123,7 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
 
   return (
     <div className="forja-tela fixed inset-0 z-[85] overflow-y-auto bg-[#0b0810]/95 p-3" role="dialog" aria-modal="true" aria-label="A forja do Brutus">
+      <AulaUmaVez id="forja" falas={AULA_FORJA} />
       <div className="mx-auto flex max-w-4xl flex-col gap-2">
         {/* o topo: a forja, as engrenagens e as raras */}
         <div className="flex flex-wrap items-center justify-between gap-2">

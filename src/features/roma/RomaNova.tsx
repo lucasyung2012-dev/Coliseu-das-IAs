@@ -12,7 +12,8 @@ import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
 import { papoAgora } from '@/game/roma/conversas';
 import { anotar, lerCaderno, vaiProCaderno } from '@/game/roma/caderno';
-import Caderno from './Caderno';
+import Mochila from './Mochila';
+import type { SaveHistoria } from '@/game/historia/saves';
 import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
@@ -542,17 +543,24 @@ export interface ExtraRoma {
 }
 
 /** O save da história única mexido por último (só leitura). */
-function vitoriasDoUltimoSave(): VitoriasLudus | null {
+function ultimoSave(): SaveHistoria | null {
   try {
     const saves = (obterProgresso().historia ?? []).filter((x) => x.unica);
-    const ultimo = saves.sort((a, b) => (a.atualizadoEm < b.atualizadoEm ? 1 : -1))[0];
-    return ultimo ? vitoriasDoSave(ultimo) : null;
+    return saves.sort((a, b) => (a.atualizadoEm < b.atualizadoEm ? 1 : -1))[0] ?? null;
   } catch {
     return null;
   }
 }
+function vitoriasDoUltimoSave(): VitoriasLudus | null {
+  const ultimo = ultimoSave();
+  return ultimo ? vitoriasDoSave(ultimo) : null;
+}
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado }: {
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado, save, onGravar }: {
+  /** O save da história (a MOCHILA mostra as peças, os emblemas e o equipamento dele). */
+  save?: SaveHistoria;
+  /** Trocou um emblema na mochila: guardar. */
+  onGravar?: (s: SaveHistoria) => void;
   /** Tocou no quadro do Brutus: abre os desafios da semana. */
   onQuadro?: () => void;
   /** Bateu no gongo da arena do Coliseu (os três juntos): as Ondas do Coliseu, com quem está andando. */
@@ -621,6 +629,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [sementeSono, setSementeSono] = useState(0);
   /** O caderno do explorador aberto (com o que já foi anotado). */
   const [caderno, setCaderno] = useState<string[] | null>(null);
+  // a MOCHILA: o save de agora (ou, no protótipo, o último save só para ver)
+  const [saveDaMochila, setSaveDaMochila] = useState<SaveHistoria | null>(null);
   const cadernoRef = useRef(false);
   cadernoRef.current = !!caderno;
   /** Treinando no pátio do Ludus: a hora passa e no fim o Brutus anota. */
@@ -1394,19 +1404,38 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </span>
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
           </button>}
-          {/* O CADERNO DO EXPLORADOR: as marcas, as pistas desenhadas, os foragidos e as curiosidades */}
+          {/* A MOCHILA: o caderno (marcas, pistas, foragidos, curiosidades), as peças, os emblemas e o equipamento */}
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => !conversa && !escolhendo && setCaderno([...new Set([...(estado.current.achados ?? []), ...lerCaderno()])])}
+            onClick={() => {
+              if (conversa || escolhendo) return;
+              setSaveDaMochila(save ?? ultimoSave());
+              setCaderno([...new Set([...(estado.current.achados ?? []), ...lerCaderno()])]);
+            }}
+            aria-label="Abrir a mochila"
             className={`absolute left-[2%] ${herois.length > 1 ? 'top-[19.5%]' : 'top-[11%]'} z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]`}
           >
             <span className="block w-3 sm:w-3.5">
-              <Icone nome="livro" className="w-full" />
+              <Icone nome="mochila" className="w-full" />
             </span>
-            CADERNO
+            MOCHILA
           </button>
-          {caderno && <Caderno achados={caderno} onFechar={() => setCaderno(null)} />}
+          {caderno && (
+            <Mochila
+              achados={caderno}
+              save={saveDaMochila}
+              onGravar={
+                save && onGravar
+                  ? (novo) => {
+                      onGravar(novo);
+                      setSaveDaMochila(novo);
+                    }
+                  : undefined
+              }
+              onFechar={() => setCaderno(null)}
+            />
+          )}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />

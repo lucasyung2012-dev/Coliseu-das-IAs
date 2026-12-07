@@ -4,6 +4,8 @@ import type { SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
+import { AULA_QUADRO } from '@/game/historia/tutoriais';
+import { AulaUmaVez } from './Professor';
 
 /**
  * O QUADRO DE DESAFIOS DO BRUTUS (06/12/2026): uma tábua de madeira com três papéis pregados, escritos a carvão.
@@ -28,6 +30,7 @@ export function QuadroBrutus({ save, onGravar, onFechar }: { save: SaveHistoria;
   };
   return (
     <div className="fixed inset-0 z-[80] flex items-center justify-center overflow-y-auto bg-black/75 p-3" role="dialog" aria-modal="true" aria-label="O quadro do Brutus">
+      <AulaUmaVez id="quadro" falas={AULA_QUADRO} />
       <div className="quadro-madeira relative w-full max-w-3xl rounded-md border-4 border-[#3a2412] p-3 sm:p-5" style={{ background: 'repeating-linear-gradient(90deg, #7a4a24 0 46px, #6a3e1c 46px 48px)', boxShadow: 'inset 0 0 24px #0008, 0 6px 0 #1a0e06' }}>
         <div className="mb-3 flex items-center justify-between gap-2">
           <p className="font-pixel text-xs text-[#f4e2b4] sm:text-sm" style={{ textShadow: '2px 2px 0 #000' }}>DESAFIOS DA SEMANA</p>

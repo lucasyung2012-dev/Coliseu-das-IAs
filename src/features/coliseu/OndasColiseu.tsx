@@ -4,6 +4,7 @@ import type { EstadoAcao } from '@/game/acao/motor';
 import { guardarOndas, montarOndas, premioDasOndas, type PremioOndas } from '@/game/historia/ondasColiseu';
 import type { Fala } from '@/game/historia/roteiro';
 import type { SaveHistoria } from '@/game/historia/saves';
+import { AULA_ENGRENAGEM, AULA_ONDAS, aulasQueFaltam } from '@/game/historia/tutoriais';
 import { tocar } from '@/ui/somHistoria';
 import { ArenaAcao } from '../acao/LutaAcao';
 import { Falas, Palco } from './Cenas';
@@ -40,6 +41,7 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
   const [fase, setFase] = useState<'conversa' | 'luta' | 'fim'>('conversa');
   const resultado = useRef<{ ondas: number; premio: PremioOndas } | null>(null);
   const recorde = save.ondas?.recorde ?? 0;
+  const [aulas] = useState(() => aulasQueFaltam([AULA_ONDAS, AULA_ENGRENAGEM]));
 
   if (fase === 'conversa')
     return (
@@ -48,7 +50,8 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
           falas={[
             albino('O GONGO! Alguém bateu o gongo! Senhoras e senhores, AS ONDAS DO COLISEU!', 'grito'),
             albino('A primeira é de treino, para aquecer. Depois, uma onda atrás da outra, do mais fraco ao mais forte. E os chefões!'),
-            albino('Entre uma e outra, um respiro. Acaba quando você cair.'),
+            albino('Entre uma e outra, um respiro. Acaba quando você cair. Quanto mais ondas, mais engrenagens.'),
+            ...(aulas.some((a) => a.id === 'ondas') ? [albino('Primeira vez? O Brutus fica ali na beira da arena e vai te explicando no treino. Escuta ele.')] : []),
             albino(recorde > 0 ? `O recorde da arena é ${recorde} ${recorde === 1 ? 'onda' : 'ondas'}. Vai lá.` : 'Ninguém tem recorde ainda. O primeiro é seu.'),
           ]}
           onFim={() => {
@@ -74,6 +77,7 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
       vestidas={save.vestidas}
       recorde={recorde}
       dica={dicaDoTreino}
+      aulas={aulas}
       onFim={(r) => {
         const ondas = r.ondas ?? 0;
         const premio = premioDasOndas(save, ondas, r.pecas);

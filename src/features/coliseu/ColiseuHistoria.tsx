@@ -687,6 +687,8 @@ export default function ColiseuHistoria() {
                   </div>
                 )}
                 <RomaNova
+                  save={save}
+                  onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })}
                   parado={!!forjaDe || !!treinoDe || quadroAberto || !!ondasDe}
                   onQuadro={() => setQuadroAberto(true)}
                   onOndas={e.juntos ? (q) => setOndasDe(q) : undefined}

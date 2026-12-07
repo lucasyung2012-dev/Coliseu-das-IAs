@@ -29,6 +29,8 @@ import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
 import { EntradaCinema } from './EntradaCinema';
 import { usePausado } from '../coliseu/Pausa';
+import { BalaoProfessor, useAulasDaLuta } from '../coliseu/Professor';
+import { marcarAula, type AulaLuta } from '@/game/historia/tutoriais';
 import type { EventoLuta } from '@/game/historia/luta';
 
 /**
@@ -388,13 +390,17 @@ export interface PropsArena {
   vestidas?: Partial<Record<Quem, string>>;
   /** Caiu e vai tentar de novo (conta para a nota da plateia). */
   onCaiu?: () => void;
+  /** OS TUTORIAIS (tutoriais.ts): alguém explica no canto e espera o jogador fazer. Cada uma, uma vez só. */
+  aulas?: AulaLuta[];
+  /** Uma aula acabou: guardar no save para não repetir. */
+  onAula?: (id: string) => void;
 }
 
 export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas, recorde, dica }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas, recorde, dica, aulas, onAula }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
   useEffect(() => {
@@ -776,6 +782,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
   const h = estado.heroi;
   const t = estado.t;
+  const aulaAgora = useAulasDaLuta(aulas, estadoVivo, !!apresenta || !!replay || !!cinema, onAula ?? marcarAula);
   // a arena desta luta: a largura e a altura do chão em cada ponto (os degraus)
   const L = estado.largura ?? 20;
   const cx = (x: number) => chaoEm(estado, x);
@@ -2046,8 +2053,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             <CinemaEspecial key={cinema.id} tipo={cinema.tipo} heroi={h.quem} cor={gd.cor} />
           </div>
         )}
-        {/* as Ondas: a dica da onda de treino */}
-        {dica && !estado.fim && dica(estado) && (
+        {/* O PROFESSOR: a aula de agora (fala no canto e espera o jogador fazer) */}
+        {aulaAgora && <BalaoProfessor {...aulaAgora} />}
+        {/* as Ondas: a dica da onda de treino (com professor falando, a dica espera) */}
+        {dica && !aulaAgora && !estado.fim && dica(estado) && (
           <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 flex justify-center text-center">
             <span className="max-w-[80%] rounded bg-black/75 px-[1.6vmin] py-[0.8vmin] font-pixel text-[2vmin] text-[#9fe8ff]">{dica(estado)}</span>
           </div>

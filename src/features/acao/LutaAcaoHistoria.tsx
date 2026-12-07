@@ -9,6 +9,7 @@ import { CORES_NOTA, FRASES_NOTA, NOMES_NOTA, notaDosPontos, pontosDaLuta } from
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import { Falas, Palco } from '../coliseu/Cenas';
 import { ArenaAcao } from './LutaAcao';
+import { AULA_ENGRENAGEM, AULA_LUTA, aulasQueFaltam } from '@/game/historia/tutoriais';
 
 /**
  * AS LUTAS DA HISTÓRIA NA LUTA DE AÇÃO (28/11/2026, o Lucas: "levar para a história"). As falas de antes, a
@@ -77,6 +78,8 @@ export function LutaAcaoHistoria({
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
   const [quedas, setQuedas] = useState(quedasAntes);
+  // OS TUTORIAIS: a primeira luta de verdade (o básico) e a primeira engrenagem
+  const [aulas] = useState(() => aulasQueFaltam(treino ? [AULA_ENGRENAGEM] : [AULA_LUTA, AULA_ENGRENAGEM]));
   const def = INIMIGOS[inimigo];
   const premio = def?.chefao && rarasJa && !rarasJa.includes(inimigo) ? nomeDaRara(inimigo) : undefined;
   const quem: Quem = (TRES as string[]).includes(heroi) ? (heroi as Quem) : 'cassius';
@@ -129,6 +132,7 @@ export function LutaAcaoHistoria({
         })
       }
       onCaiu={() => setQuedas((q) => q + 1)}
+      aulas={aulas}
       premio={premio}
       vestidas={vestidas}
       lugar={lugar}
