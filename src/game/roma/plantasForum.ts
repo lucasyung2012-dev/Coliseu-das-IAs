@@ -1,4 +1,826 @@
 import type { Planta } from './plantas';
 
 /** As casas do Fórum por dentro (07/12/2026). As falas e o que tem guardado são RASCUNHO para o Lucas. */
-export const PLANTAS_FORUM: Record<string, Planta> = {};
+
+// os chãos
+const MARMORE = { tipo: 'marmore' as const, cor: '#ece4d4', cor2: '#d8cfbc' };
+const MARMORE_ROSA = { tipo: 'marmore' as const, cor: '#e8d4c8', cor2: '#c8a898' };
+const MARMORE_VERDE = { tipo: 'marmore' as const, cor: '#d4dcc8', cor2: '#8aa088' };
+const XADREZ = { tipo: 'xadrez' as const, cor: '#e4dccb', cor2: '#8a7a6a' };
+const XADREZ_ESCURO = { tipo: 'xadrez' as const, cor: '#c8bca8', cor2: '#4a4038' };
+const MOSAICO_OURO = { tipo: 'mosaico' as const, cor: '#f0e8d8', cor2: '#c8a040' };
+const MOSAICO_ROXO = { tipo: 'mosaico' as const, cor: '#eadcd0', cor2: '#7a3a8a' };
+const MOSAICO_VINHO = { tipo: 'mosaico' as const, cor: '#e8d8c0', cor2: '#7a2a2a' };
+const MOSAICO_AZUL = { tipo: 'mosaico' as const, cor: '#e0e4e8', cor2: '#3a4aa4' };
+const LADRILHO = { tipo: 'ladrilho' as const, cor: '#b8683a', cor2: '#a05a32' };
+const LADRILHO_CLARO = { tipo: 'ladrilho' as const, cor: '#d8a070', cor2: '#e8d0b0' };
+const LADRILHO_VERDE = { tipo: 'ladrilho' as const, cor: '#5a8a6a', cor2: '#d0dcc8' };
+const TABUA = { tipo: 'tabuas' as const, cor: '#a07a50', cor2: '#7a5a34' };
+const TABUA_CLARA = { tipo: 'tabuas' as const, cor: '#c8a878', cor2: '#a08050' };
+const TABUA_ESCURA = { tipo: 'tabuas' as const, cor: '#5a4a3e', cor2: '#2e241c' };
+const TABUA_VINHO = { tipo: 'tabuas' as const, cor: '#7a5030', cor2: '#5a3418' };
+const TERRA = { tipo: 'terra' as const, cor: '#8a7050', cor2: '#6a5434' };
+const TERRA_ESCURA = { tipo: 'terra' as const, cor: '#4a3e34', cor2: '#2e2620' };
+const PEDRA = { tipo: 'pedra' as const, cor: '#9a9488', cor2: '#7a746a' };
+const PEDRA_ESCURA = { tipo: 'pedra' as const, cor: '#6a645c', cor2: '#4a453f' };
+const PEDRA_TINTA = { tipo: 'pedra' as const, cor: '#8a8a94', cor2: '#3a4aa4' };
+const PALHA = { tipo: 'palha' as const, cor: '#c8b070', cor2: '#a08a50' };
+
+export const PLANTAS_FORUM: Record<string, Planta> = {
+  // O TEMPLO DA CONCÓRDIA: o pórtico de entrada, a nave com as duas mãos dadas e o altar; dos lados, a sala
+  // das oferendas, a sala das estátuas, o arquivo dos juramentos e o quarto do sacerdote
+  concordia: {
+    porta: 12,
+    parede: '#ece4d4',
+    paredeEstilo: 'marmore',
+    andares: [
+      {
+        nome: 'templo',
+        w: 25,
+        h: 17,
+        comodos: [
+          {
+            nome: 'pórtico',
+            r: [7, 12, 17, 15],
+            piso: MARMORE_ROSA,
+            moveis: [[7, 12, 'coluna-interna'], [17, 12, 'coluna-interna'], [7, 15, 'vaso-oliveira'], [17, 15, 'vaso-oliveira'], [9, 15, 'banco-marmore'], [15, 15, 'banco-marmore'], [10, 12, 'pomba-pedestal'], [14, 12, 'cesto-oferendas']],
+          },
+          {
+            nome: 'nave',
+            r: [7, 1, 17, 10],
+            piso: MARMORE,
+            moveis: [
+              [12, 1, 'estatua-maos'], [11, 1, 'lamparina-votiva'], [13, 1, 'lamparina-votiva'], [12, 3, 'altar'], [7, 1, 'tocheiro'], [17, 1, 'tocheiro'],
+              [9, 4, 'coluna-interna'], [15, 4, 'coluna-interna'], [9, 8, 'coluna-interna'], [15, 8, 'coluna-interna'], [10, 3, 'incensario'], [14, 3, 'incensario'],
+              [7, 6, 'banco-templo'], [17, 6, 'banco-templo'],
+            ],
+          },
+          {
+            nome: 'sala das oferendas',
+            r: [1, 1, 5, 6],
+            piso: MOSAICO_OURO,
+            moveis: [[1, 1, 'prateleira-exvotos'], [3, 1, 'oferendas-concordia'], [5, 1, 'prateleira-velas'], [1, 6, 'cesta-oferenda'], [5, 6, 'jarro-sagrado'], [1, 4, 'cesto-louro']],
+          },
+          {
+            nome: 'sala das estátuas',
+            r: [1, 8, 5, 15],
+            piso: MARMORE_VERDE,
+            moveis: [[1, 8, 'estatua-ninfa'], [3, 8, 'pedestal-vazio'], [1, 11, 'busto-poeta'], [1, 15, 'bau-remendado'], [3, 15, 'pedestal'], [5, 15, 'vaso-grande']],
+          },
+          {
+            nome: 'arquivo dos juramentos',
+            r: [19, 1, 23, 6],
+            piso: XADREZ,
+            moveis: [[19, 1, 'estante-tabuinhas'], [21, 1, 'armario-leis'], [23, 1, 'estante'], [23, 4, 'arquivo-processos'], [19, 6, 'mesa-cera'], [23, 6, 'lamparina-pendurada']],
+          },
+          {
+            nome: 'quarto do sacerdote',
+            r: [19, 8, 23, 15],
+            piso: TABUA_CLARA,
+            moveis: [[23, 8, 'catre'], [21, 8, 'bacia-sagrada'], [23, 11, 'comoda'], [23, 15, 'bau-viajante'], [20, 15, 'braseiro']],
+          },
+        ],
+        // as salas de um lado não se abrem uma na outra
+        semPorta: [[2, 3], [4, 5]],
+      },
+    ],
+    camas: [{ andar: 0, x: 23, y: 8 }],
+    sentar: [{ andar: 0, x: 7, y: 6 }, { andar: 0, x: 17, y: 6 }],
+    olhar: [
+      { andar: 0, x: 12, y: 2, texto: 'A estátua das duas mãos dadas. Uma mão é de homem velho, a outra de menina. Os dedos foram polidos de tanta gente que encostou pedindo paz em casa.' },
+      { andar: 0, x: 12, y: 4, texto: 'O altar da Concórdia. Aqui se jurava fazer as pazes. Na pedra, riscados, dois nomes que brigaram a vida inteira e um coração no meio.' },
+      { andar: 0, x: 10, y: 13, texto: 'A pomba de pedra no pedestal. Alguém amarrou no pé dela um fiozinho de lã vermelha, como quem não quer que ela voe embora.' },
+      { andar: 0, x: 3, y: 9, texto: 'Um pedestal vazio. A plaquinha diz A CONCÓRDIA DE ROMA. A estátua saiu numa noite, de carroça, e nunca voltou.' },
+      { andar: 0, x: 20, y: 6, texto: 'A mesa de cera do arquivo. Cada tabuinha é um juramento: dois vizinhos, um muro, uma promessa. A última está pela metade.' },
+      { andar: 0, x: 21, y: 9, texto: 'O quarto do sacerdote é pequeno e limpo. Ele acorda antes do sol para varrer as pétalas que o povo joga na escada.' },
+      { andar: 0, x: 4, y: 14, texto: 'Atrás do pedestal, no rodapé de mármore, alguém gravou bem pequeno: A CONCÓRDIA NÃO SAIU DE CARROÇA. ELA SÓ ESTÁ ESCONDIDA.', escondida: true },
+      {
+        andar: 0, x: 1, y: 2, texto: '',
+        abrir: { titulo: 'A prateleira das oferendas', tipo: 'estante', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Mãozinhas de barro', icone: 'mao', texto: 'Duas mãozinhas de barro grudadas. Quem traz isso quer fazer as pazes com alguém.' }, { nome: 'Vela gasta', icone: 'vela', texto: 'Uma vela que alguém acende toda semana, sempre no mesmo dia, sempre sozinho.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Bilhete dobrado', icone: 'pagina', texto: 'DESCULPA, IRMÃO. A VINHA É SUA. Ninguém veio buscar o bilhete.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Pombinha de madeira', icone: 'ave', texto: 'Uma pombinha de madeira entalhada por criança. Tem uma asa maior que a outra.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 21, y: 2, texto: '',
+        abrir: { titulo: 'O armário dos juramentos', tipo: 'gaveteiro', cor: '#8a7a5a', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Juramento antigo', icone: 'pagina', texto: 'Um juramento de cem anos atrás: o Senado e o povo prometem se escutar. Tem marca de dedo de muita gente.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Selo partido', icone: 'cadeado', texto: 'Um selo de cera partido ao meio. As duas metades estão guardadas juntas.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Balancinha', icone: 'balanca', texto: 'Uma balança de brinquedo, com os dois pratos parados no mesmo lugar.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 22, y: 11, texto: '',
+        abrir: { titulo: 'A cômoda do sacerdote', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Vassourinha', icone: 'folha', texto: 'Uma vassourinha de ramos para varrer as pétalas do altar.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Chave grande', icone: 'chave', texto: 'Uma chave enorme, de bronze. Na etiqueta: PORÃO. Mas o templo não tem porão. Ou tem?' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A BASÍLICA JÚLIA: a recepção, a nave das colunas com os cambistas, o cofre, o tribunal, o arquivo e o
+  // pé da escada; em cima, a galeria com as salas dos escrivães, dos processos, do conselho e a varanda
+  basilica: {
+    porta: 13,
+    escadas: [{ x: 24, y: 8, de: 0, ate: 1 }],
+    parede: '#e4dccb',
+    andares: [
+      {
+        nome: 'o salão',
+        w: 26,
+        h: 18,
+        paredeEstilo: 'marmore',
+        comodos: [
+          {
+            nome: 'recepção',
+            r: [7, 13, 18, 16],
+            piso: MARMORE_ROSA,
+            moveis: [[7, 13, 'vaso-grande'], [18, 13, 'vaso-grande'], [9, 16, 'banco-marmore'], [16, 16, 'banco-marmore'], [10, 13, 'placa-precos'], [15, 13, 'tabuas-leis'], [7, 16, 'bustos-oradores'], [18, 16, 'vaso-oliveira']],
+          },
+          {
+            nome: 'nave dos cambistas',
+            r: [7, 1, 18, 11],
+            piso: XADREZ,
+            moveis: [
+              [9, 3, 'coluna-interna'], [16, 3, 'coluna-interna'], [9, 6, 'coluna-interna'], [16, 6, 'coluna-interna'], [9, 9, 'coluna-interna'], [16, 9, 'coluna-interna'],
+              [11, 1, 'mesa-cambio'], [14, 1, 'mesa-cambio'], [11, 6, 'mesa-cambio'], [14, 6, 'mesa-cambio'], [7, 11, 'banco-espera-basilica'], [18, 11, 'banco-espera-basilica'], [18, 1, 'balanca-grande'], [7, 1, 'tocheiro'],
+            ],
+          },
+          { nome: 'cofre dos cambistas', r: [1, 1, 5, 6], piso: XADREZ_ESCURO, moveis: [[1, 1, 'pilha-ouro'], [2, 1, 'balanca-ouro'], [4, 1, 'estante-contas'], [1, 4, 'abaco'], [1, 6, 'tigela-moedas'], [5, 6, 'cofrinho']] },
+          {
+            nome: 'tribunal',
+            r: [1, 8, 5, 16],
+            piso: MARMORE_VERDE,
+            moveis: [[3, 8, 'tribuna-juiz'], [1, 8, 'estandarte'], [2, 12, 'banco-espera'], [3, 12, 'banco-espera'], [1, 16, 'arquivo-processos'], [3, 16, 'clepsidra-discurso'], [5, 16, 'balanca-lei']],
+          },
+          { nome: 'arquivo', r: [20, 1, 24, 6], piso: TABUA_CLARA, moveis: [[21, 1, 'arquivo-gaveteiro'], [23, 1, 'estante-alta'], [24, 1, 'escada-arquivo'], [24, 4, 'mesa-registro'], [24, 6, 'gaveta-lacrada'], [21, 6, 'pilha-rolos']] },
+          { nome: 'pé da escada', r: [20, 8, 24, 16], piso: PEDRA, moveis: [[21, 8, 'vaso-grande'], [24, 12, 'escudo-guarda'], [24, 16, 'malas-viajantes'], [22, 16, 'banco'], [20, 16, 'balde-agua-guarda']] },
+        ],
+        semPorta: [[2, 3], [4, 5]],
+      },
+      {
+        nome: 'a galeria',
+        w: 26,
+        h: 18,
+        parede: '#e8d8b8',
+        paredeEstilo: 'afresco',
+        comodos: [
+          { nome: 'galeria', r: [1, 1, 24, 3], piso: TABUA, moveis: [[1, 1, 'busto-poeta'], [8, 1, 'afresco'], [16, 1, 'afresco'], [24, 1, 'vaso-grande']] },
+          { nome: 'sala dos escrivães', r: [1, 5, 7, 10], piso: TABUA_CLARA, moveis: [[1, 5, 'mesa-escrivao'], [3, 5, 'mesa-escrivao'], [6, 5, 'potes-tinta-preta'], [1, 10, 'estante-copias'], [6, 10, 'pilha-rolos']] },
+          { nome: 'sala dos processos', r: [9, 5, 15, 10], piso: XADREZ, moveis: [[9, 5, 'arquivo-processos'], [15, 5, 'estante-tabuinhas'], [12, 8, 'mesa-leitura'], [15, 10, 'lampiao-escrivao'], [9, 10, 'caixote-livros']] },
+          { nome: 'sala do conselho', r: [17, 5, 24, 10], piso: MOSAICO_VINHO, moveis: [[18, 7, 'mesa-comprida'], [19, 7, 'mesa-comprida'], [20, 7, 'mesa-comprida'], [18, 8, 'banco-comprido'], [19, 8, 'banco-comprido'], [17, 10, 'bau-viajante'], [24, 5, 'estandarte-livro']] },
+          {
+            nome: 'varanda',
+            r: [1, 12, 24, 16],
+            piso: PEDRA,
+            moveis: [[3, 16, 'janela-arco'], [8, 16, 'janela-arco'], [17, 16, 'janela-arco'], [22, 16, 'janela-arco'], [12, 14, 'banco-comprido'], [13, 14, 'banco-comprido'], [1, 12, 'vasos-mudas'], [24, 14, 'vasos-mudas']],
+          },
+        ],
+        semPorta: [[2, 3]],
+      },
+    ],
+    sentar: [{ andar: 1, x: 12, y: 14 }, { andar: 0, x: 2, y: 12 }],
+    olhar: [
+      { andar: 0, x: 12, y: 2, texto: 'As mesas dos cambistas. Trocam moeda de toda parte do mundo. Um deles pesa cada moeda duas vezes, porque uma vez só nunca dá o mesmo peso.' },
+      { andar: 0, x: 3, y: 9, texto: 'A tribuna do juiz. Antigamente, aqui se discutia por dias. Agora tem um bilhete preso nela: SÓ UMA RESPOSTA POR CASO.' },
+      { andar: 0, x: 12, y: 14, texto: 'A recepção da Basílica. O mármore do chão está gasto em duas trilhas: uma para quem vem pedir, outra para quem vem pagar.' },
+      { andar: 0, x: 23, y: 4, texto: 'A mesa dos registros. Cada nome que entra na Basílica é anotado. Hoje, alguém anotou o seu, antes de você chegar.' },
+      { andar: 1, x: 9, y: 13, texto: 'Da varanda se vê o Fórum inteiro: a estátua do Censor, a praça, o arco. Daqui de cima, a estátua parece bem menor.' },
+      { andar: 1, x: 20, y: 9, texto: 'A sala do conselho. Na mesa comprida, os lugares estão marcados com nomes. Metade foi raspada com faca.' },
+      { andar: 1, x: 5, y: 7, texto: 'Os escrivães copiam as sentenças com letra bonita. Numa delas, a letra treme bem na palavra CULPADO.' },
+      { andar: 1, x: 2, y: 13, texto: 'Embaixo do vaso de mudas, uma moedinha furada presa num barbante, e um risco no chão apontando para o porão da praça.', escondida: true },
+      {
+        andar: 0, x: 4, y: 2, texto: '',
+        abrir: { titulo: 'A estante das contas', tipo: 'estante', cor: '#6a5040', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Moeda do Egito', icone: 'moeda', texto: 'Uma moeda com um crocodilo. O cambista diz que vale três galinhas e meia.' }, { nome: 'Livro das dívidas', icone: 'livro', texto: 'Quem deve, quanto deve, desde quando. A última página tem um nome escrito e apagado muitas vezes.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Pesos de bronze', icone: 'balanca', texto: 'Pesinhos de bronze para a balança. Um deles é oco. Alguém anda roubando no peso.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Saquinho', icone: 'saco', texto: 'Um saquinho de moedas com a etiqueta: PARA QUEM PERGUNTAR DEMAIS. Está vazio.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 21, y: 2, texto: '',
+        abrir: { titulo: 'O gaveteiro do arquivo', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta 1', itens: [{ nome: 'Processo de um gato', icone: 'pagina', texto: 'Um processo contra um gato que roubou um peixe da banca. Sentença: absolvido, por ser gato.' }] },
+          { nome: 'gaveta 2', itens: [{ nome: 'Processo lacrado', icone: 'cadeado', texto: 'Um processo lacrado com o selo do Censor. Na capa, só uma palavra: PERGUNTAS.' }] },
+          { nome: 'gaveta 3', itens: [] },
+        ] },
+      },
+      {
+        andar: 1, x: 17, y: 9, texto: '',
+        abrir: { titulo: 'O baú do conselho', tipo: 'bau', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Toga dobrada', icone: 'capa', texto: 'Uma toga branca com a barra roxa. Faz muito tempo que ninguém usa.' }, { nome: 'Sineta', icone: 'sino', texto: 'A sineta de pedir silêncio. O badalo foi tirado.' }] },
+          { nome: 'no fundo', itens: [{ nome: 'Ata da última reunião', icone: 'pagina', texto: 'A ata da última reunião do conselho tem uma linha só: NINGUÉM DISSE NADA.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A LOJA DAS LAMPARINAS: a loja com as estantes de lanternas, a oficina dos moldes, o depósito de óleo,
+  // a sala escura (onde se testa a luz, e onde se lê escondido) e o balcão do óleo
+  lamparinas: {
+    porta: 9,
+    parede: '#d8bc90',
+    paredeEstilo: 'reboco',
+    andares: [
+      {
+        nome: 'loja',
+        w: 18,
+        h: 16,
+        comodos: [
+          {
+            nome: 'loja',
+            r: [6, 9, 11, 14],
+            piso: LADRILHO,
+            moveis: [[6, 9, 'estante-lamparinas'], [7, 9, 'lamparina-pendurada'], [11, 9, 'estante-lamparinas'], [7, 12, 'balcao'], [6, 14, 'jarra-oleo'], [11, 14, 'cesto-pavios'], [11, 12, 'velas-penduradas']],
+          },
+          {
+            nome: 'oficina dos moldes',
+            r: [1, 1, 7, 7],
+            piso: TERRA,
+            moveis: [[1, 1, 'molde-lamparina'], [3, 1, 'mesa-pavio'], [5, 1, 'forno-pequeno-barro'], [7, 1, 'lampadas-barro'], [1, 5, 'mesa-oficina'], [1, 7, 'monte-argila'], [7, 7, 'tacho-cera']],
+          },
+          {
+            nome: 'depósito de óleo',
+            r: [9, 1, 16, 7],
+            piso: PEDRA,
+            moveis: [[9, 1, 'jarros-oleo'], [10, 1, 'jarros-oleo'], [12, 1, 'nicho-anfora'], [16, 1, 'barril'], [16, 3, 'barril'], [16, 5, 'prateleira-velas'], [9, 7, 'pilha-lenha'], [12, 4, 'oleo-farol']],
+          },
+          { nome: 'sala escura', r: [1, 9, 4, 14], piso: TABUA_ESCURA, moveis: [[1, 9, 'lampada-azul'], [4, 9, 'castical'], [1, 14, 'mesa-leitura'], [2, 12, 'banco'], [4, 14, 'estante'], [1, 11, 'lamparina-copista']] },
+          { nome: 'balcão do óleo', r: [13, 9, 16, 14], piso: LADRILHO_CLARO, moveis: [[16, 9, 'jarra-oleo'], [16, 11, 'balcao-potes'], [16, 14, 'barril'], [13, 14, 'balanca-ferro'], [15, 14, 'lanterna-reserva']] },
+        ],
+        semPorta: [[0, 1], [1, 3]],
+      },
+    ],
+    sentar: [{ andar: 0, x: 2, y: 12 }],
+    mover: { 'dentro-lamparinas': { andar: 0, x: 3, y: 2 } },
+    olhar: [
+      { andar: 0, x: 9, y: 10, texto: 'Lanternas de todos os jeitos: de barro, de bronze, com furinhos em forma de estrela. Todas apagadas. Mas estão mornas, como se tivessem apagado agora.' },
+      { andar: 0, x: 2, y: 4, texto: 'Os moldes de lamparina. Num deles, em vez de bico, tem uma carinha sorrindo. A luz sai pela boca.' },
+      { andar: 0, x: 13, y: 4, texto: 'O óleo do farol, guardado aqui por engano. Ou não: o rótulo diz PARA QUANDO O FAROL APAGAR.' },
+      { andar: 0, x: 3, y: 10, texto: 'A sala escura. Aqui se testa a luz de cada lamparina. Tem cheiro de óleo e de livro. Muito cheiro de livro, para uma loja de luz.' },
+      { andar: 0, x: 14, y: 11, texto: 'O balcão do óleo, com as medidas na parede. A menor é para quem só precisa de luz para uma página.' },
+      { andar: 0, x: 3, y: 13, texto: 'Embaixo do banco, uma lamparina pequenininha, do tamanho de um dedo. Tem uma estrela riscada e um nome: PARA O HERMES.', escondida: true },
+      {
+        andar: 0, x: 6, y: 10, texto: '',
+        abrir: { titulo: 'A estante das lanternas', tipo: 'estante', cor: '#7a4a2a', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Lanterna estrelada', icone: 'lanterna', texto: 'Uma lanterna de bronze furada em forma de estrelas. Acesa, ela desenha o céu na parede.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Lamparina de dois bicos', icone: 'fogo', texto: 'Uma lamparina com dois bicos: um para ler, outro para quem está lendo junto.' }, { nome: 'Pavio comprido', icone: 'corda', texto: 'Um pavio que dá para a noite inteira. Na etiqueta: PARA QUEM NÃO CONSEGUE PARAR DE LER.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Lamparina quebrada', icone: 'pedra', texto: 'Uma lamparina quebrada em três pedaços, guardada assim mesmo. Foi a primeira que o dono fez.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 2, y: 5, texto: '',
+        abrir: { titulo: 'As gavetas da oficina', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Pavios', icone: 'corda', texto: 'Pavios de linho, de todos os tamanhos, enrolados e separados por fitinhas.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Encomenda', icone: 'pagina', texto: 'UMA LAMPARINA QUE NÃO FAÇA FUMAÇA. PARA LER NO PORÃO. NÃO CONTE A NINGUÉM. Sem assinatura.' }, { nome: 'Pederneira', icone: 'brasa', texto: 'Uma pedra de fazer faísca, gasta de um lado.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 4, y: 13, texto: '',
+        abrir: { titulo: 'A estante da sala escura', tipo: 'estante', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Livro sem capa', icone: 'livro', texto: 'Um livro sem capa e sem título. Alguém arrancou a capa para ninguém saber o que era.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Óculo de vidro', icone: 'lupa', texto: 'Um pedaço de vidro redondo que aumenta as letras. Muito raro. Muito caro.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // O TEMPLO DE VESTA: o vestíbulo, o santuário redondo com o fogo no meio; o depósito sagrado, o quarto
+  // das vestais, a cozinha da farinha sagrada e a sala da água da fonte
+  vesta: {
+    porta: 10,
+    parede: '#f0e8d8',
+    paredeEstilo: 'marmore',
+    andares: [
+      {
+        nome: 'templo',
+        w: 21,
+        h: 17,
+        comodos: [
+          { nome: 'vestíbulo', r: [6, 13, 14, 15], piso: MARMORE_ROSA, moveis: [[6, 13, 'louros-pendurados'], [14, 13, 'louros-pendurados'], [6, 15, 'cesto-louro'], [14, 15, 'cesto-oferendas'], [8, 13, 'banco-templo']] },
+          {
+            nome: 'santuário do fogo',
+            r: [6, 1, 14, 11],
+            piso: MOSAICO_OURO,
+            moveis: [
+              [10, 5, 'fogo-sagrado'], [8, 5, 'jarro-sagrado'], [12, 5, 'jarro-sagrado'], [10, 8, 'banquinho-vestal'],
+              [7, 2, 'coluna-interna'], [13, 2, 'coluna-interna'], [7, 8, 'coluna-interna'], [13, 8, 'coluna-interna'], [10, 1, 'altar'], [6, 11, 'tocheiro'], [14, 11, 'tocheiro'],
+            ],
+          },
+          { nome: 'depósito sagrado', r: [1, 1, 4, 7], piso: PEDRA, moveis: [[1, 1, 'nicho-deus'], [3, 1, 'nicho-anfora'], [4, 1, 'jarro-sagrado'], [1, 7, 'pedestal-vazio'], [4, 7, 'cesto-oferendas'], [1, 4, 'veus-pretos']] },
+          { nome: 'quarto das vestais', r: [1, 9, 4, 15], piso: TABUA_CLARA, moveis: [[1, 9, 'cama'], [1, 12, 'cama'], [1, 15, 'comoda'], [4, 15, 'tear'], [4, 12, 'espelho-bronze']] },
+          { nome: 'cozinha da farinha sagrada', r: [16, 1, 19, 7], piso: LADRILHO_CLARO, moveis: [[19, 1, 'forno-pao'], [17, 1, 'mo-grao'], [16, 1, 'despensa'], [19, 4, 'sacos-farinha'], [19, 7, 'pilao'], [16, 7, 'mesa-massa']] },
+          { nome: 'sala da água', r: [16, 9, 19, 15], piso: LADRILHO_VERDE, moveis: [[19, 9, 'tanque-agua'], [19, 12, 'jarros-agua-flor'], [19, 15, 'balde-agua'], [16, 15, 'bacia-sagrada'], [18, 9, 'jarro-sagrado']] },
+        ],
+        // o vestíbulo só dá para o santuário; o depósito só pelo santuário
+        semPorta: [[0, 3], [0, 5], [2, 3]],
+      },
+    ],
+    camas: [{ andar: 0, x: 1, y: 9 }],
+    sentar: [{ andar: 0, x: 10, y: 8 }, { andar: 0, x: 8, y: 13 }],
+    mover: { 'dentro-vesta': { andar: 0, x: 10, y: 6 }, 'fogo-vesta': { andar: 0, x: 11, y: 13 } },
+    olhar: [
+      { andar: 0, x: 9, y: 2, texto: 'O altar de Vesta não tem estátua. Vesta é o próprio fogo. Por isso o templo é redondo: como uma lareira de casa, só que da cidade inteira.' },
+      { andar: 0, x: 2, y: 5, texto: 'O depósito sagrado. Só as vestais podem entrar. Os véus pretos cobrem coisas que ninguém lembra mais o que são, mas que ninguém tem coragem de jogar fora.' },
+      { andar: 0, x: 3, y: 11, texto: 'O quarto das vestais. Elas ficam trinta anos cuidando do fogo. Numa parede, trinta risquinhos, e muitos ainda por fazer.' },
+      { andar: 0, x: 17, y: 4, texto: 'A cozinha da farinha sagrada: farinha com sal, feita só três vezes por ano, para as oferendas. O moinho é tão velho que range uma musiquinha.' },
+      { andar: 0, x: 17, y: 12, texto: 'A água daqui vem da fonte, carregada na mão. Água de cano não serve para Vesta, dizem as vestais.' },
+      { andar: 0, x: 2, y: 6, texto: 'Atrás do pedestal vazio, no chão, uma marca redonda sem poeira, do tamanho de uma estatuazinha. Alguém levou daqui há pouco tempo. Ou escondeu.', escondida: true },
+      {
+        andar: 0, x: 2, y: 15, texto: '',
+        abrir: { titulo: 'A cômoda das vestais', tipo: 'gaveteiro', cor: '#e0d4c0', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Fitas brancas', icone: 'etiqueta', texto: 'As fitas brancas do cabelo das vestais, seis voltas certinhas.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Carta da família', icone: 'pagina', texto: 'Uma carta da mãe de uma das vestais. A tinta borrou bem em SAUDADE.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Brinquedo', icone: 'boneco', texto: 'Uma bonequinha de osso. Ela entrou no templo com seis anos e trouxe a boneca escondida.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 16, y: 2, texto: '',
+        abrir: { titulo: 'A despensa sagrada', tipo: 'despensa', partes: [
+          { nome: 'prateleira de cima', itens: [{ nome: 'Sal da salina', icone: 'gota', texto: 'Sal grosso, socado no pilão e assado no forno. É para a farinha sagrada.' }] },
+          { nome: 'prateleira de baixo', itens: [{ nome: 'Espigas', icone: 'folha', texto: 'As primeiras espigas do ano, colhidas pelas vestais mesmo. Estão secando.' }, { nome: 'Lenha escolhida', icone: 'fogo', texto: 'Lenha de árvore que dá fruto. Só essa serve para o fogo de Vesta.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 2, y: 2, texto: '',
+        abrir: { titulo: 'O nicho do depósito', tipo: 'estante', cor: '#c8bca8', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Testamento lacrado', icone: 'cadeado', texto: 'Um testamento guardado pelas vestais. Os mais importantes de Roma ficam aqui: ninguém ousa roubar de Vesta.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Brasa antiga', icone: 'brasa', texto: 'Um potinho de barro com uma brasa dentro, ainda quente. Se o fogo grande apagar, é daqui que ele volta.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A LIVRARIA DO HERMES (fechada pela Lei): embaixo a loja com as estantes vazias, a sala de leitura, o
+  // depósito dos livros queimados e a oficina de cópia; em cima a casa do Hermes; lá no alto, o sótão
+  // onde ele esconde os livros que salvou
+  livreiro: {
+    porta: 6,
+    parede: '#8a6a4a',
+    escadas: [{ x: 18, y: 1, de: 0, ate: 1 }, { x: 18, y: 9, de: 1, ate: 2 }],
+    andares: [
+      {
+        nome: 'a loja',
+        w: 20,
+        h: 15,
+        paredeEstilo: 'madeira',
+        comodos: [
+          {
+            nome: 'loja',
+            r: [1, 8, 11, 13],
+            piso: TABUA_ESCURA,
+            moveis: [[1, 8, 'estante-hermes'], [2, 8, 'estante-hermes'], [6, 8, 'estante-hermes'], [7, 8, 'estante-hermes'], [11, 8, 'estante-queimada'], [9, 11, 'balcao-hermes'], [3, 11, 'livros-chao'], [1, 12, 'tabuas-empilhadas'], [11, 13, 'caixote-livros'], [1, 13, 'cortina-rasgada']],
+          },
+          { nome: 'sala de leitura', r: [13, 8, 18, 13], piso: TABUA, moveis: [[18, 8, 'estante-nova'], [16, 10, 'mesa-leitura'], [14, 12, 'banco-canto'], [18, 13, 'vaso-papiro'], [18, 11, 'lamparina-copista'], [15, 8, 'busto-poeta']] },
+          { nome: 'depósito', r: [1, 1, 7, 6], piso: TERRA, moveis: [[1, 1, 'caixote-livros'], [2, 1, 'caixote-livros'], [4, 1, 'prensa-livros'], [7, 1, 'estante'], [1, 4, 'livros-queimados'], [1, 6, 'caixa-cinzas'], [7, 6, 'pilha-rolos']] },
+          { nome: 'oficina de cópia', r: [9, 1, 18, 6], piso: TABUA_CLARA, moveis: [[9, 1, 'mesa-copista'], [11, 1, 'mesa-copista'], [13, 1, 'potes-tinta-preta'], [15, 1, 'rolos-copiados'], [9, 4, 'penas-escrever'], [13, 4, 'mesa-costura'], [9, 6, 'cola-couro'], [18, 5, 'estante-copias']] },
+        ],
+        semPorta: [[1, 3], [2, 3]],
+      },
+      {
+        nome: 'a casa do Hermes',
+        w: 20,
+        h: 15,
+        parede: '#e0cca8',
+        paredeEstilo: 'afresco',
+        comodos: [
+          { nome: 'sala', r: [12, 1, 18, 7], piso: MOSAICO_VINHO, moveis: [[12, 1, 'estante'], [14, 1, 'leito-mesa'], [13, 7, 'braseiro'], [16, 4, 'mesa'], [18, 7, 'vaso-grande']] },
+          { nome: 'quarto', r: [1, 1, 10, 5], piso: TABUA, moveis: [[1, 1, 'cama'], [3, 1, 'comoda'], [5, 1, 'pilha-rolos'], [10, 1, 'lamparina-pendurada'], [1, 5, 'bau-remendado'], [10, 5, 'cesto-roupa'], [7, 1, 'espelho-bronze']] },
+          { nome: 'cozinha', r: [1, 7, 10, 13], piso: LADRILHO, moveis: [[1, 7, 'fogao'], [3, 7, 'panelas-penduradas'], [6, 7, 'despensa'], [9, 7, 'tanque-agua'], [4, 10, 'mesa'], [1, 13, 'cesto-legumes'], [10, 13, 'barril'], [5, 13, 'gato-taberna']] },
+          { nome: 'escritório', r: [12, 9, 18, 13], piso: TABUA_ESCURA, moveis: [[12, 9, 'escrivaninha'], [14, 9, 'estante-salvos'], [12, 13, 'lista-perdidos'], [16, 13, 'catalogo'], [18, 13, 'caixote-livros']] },
+        ],
+        semPorta: [[1, 2], [2, 3]],
+      },
+      {
+        nome: 'o sótão',
+        w: 20,
+        h: 15,
+        parede: '#6e5a4a',
+        paredeEstilo: 'madeira',
+        comodos: [
+          { nome: 'sótão', r: [11, 8, 18, 13], piso: TABUA_ESCURA, moveis: [[11, 8, 'escora-viga'], [16, 8, 'caixote-livros'], [11, 13, 'livros-chao'], [18, 13, 'balde-goteira'], [15, 13, 'velas-chao']] },
+          { nome: 'esconderijo dos livros', r: [1, 8, 9, 13], piso: PALHA, moveis: [[1, 8, 'estante-salvos'], [3, 8, 'estante-salvos'], [6, 8, 'bau-cassius'], [9, 8, 'castical'], [1, 11, 'catre'], [4, 13, 'mesa-leitura'], [9, 13, 'livros-chao']] },
+          { nome: 'canto das goteiras', r: [1, 1, 9, 6], piso: TABUA, moveis: [[1, 1, 'balde-goteira'], [9, 1, 'escora-viga'], [1, 6, 'caixote-livros'], [4, 1, 'tabuas-empilhadas'], [9, 6, 'bau-remendado']] },
+          { nome: 'janela do telhado', r: [11, 1, 18, 6], piso: TABUA_CLARA, moveis: [[13, 1, 'janela-noite'], [16, 1, 'gaiola-pombos'], [18, 6, 'cesto-penas'], [11, 6, 'saco-milho']] },
+        ],
+        semPorta: [[2, 3]],
+      },
+    ],
+    camas: [{ andar: 1, x: 1, y: 1 }, { andar: 2, x: 1, y: 11 }],
+    sentar: [{ andar: 0, x: 14, y: 12 }],
+    mover: { 'dentro-livreiro': { andar: 0, x: 8, y: 11 } },
+    olhar: [
+      { andar: 0, x: 4, y: 9, texto: 'As estantes da loja estão vazias. Nas tábuas ficou a marca de cada livro, mais clara, como sombra ao contrário.' },
+      { andar: 0, x: 2, y: 5, texto: 'Um monte de livros queimados pela metade. A Lei mandou queimar. Alguém tirou do fogo antes de acabar e guardou as cinzas numa caixa, com cuidado.' },
+      { andar: 0, x: 11, y: 3, texto: 'A oficina de cópia. Os rolos aqui são de poesia, de receita de bolo, de conta de somar. Tudo proibido agora: tudo tinha pergunta dentro.' },
+      { andar: 0, x: 15, y: 11, texto: 'A sala de leitura. Na mesa, um livro aberto numa página só: a do fim. Quem lê o fim primeiro, dizia o Hermes, tem coragem para o resto.' },
+      { andar: 1, x: 15, y: 3, texto: 'A sala do Hermes. Tudo tem cara de quem saiu correndo: a almofada amassada, um copo pela metade, o braseiro ainda com cinza.' },
+      { andar: 1, x: 5, y: 11, texto: 'Na cozinha, um gato gordo dorme em cima de um livro de receitas. Ele não sai de cima de jeito nenhum. Parece que guarda alguma coisa.' },
+      { andar: 1, x: 14, y: 11, texto: 'A lista dos livros perdidos: o nome de cada um que a Lei levou. Do lado de vários, o Hermes escreveu: EU SEI DE COR.' },
+      { andar: 2, x: 5, y: 10, texto: 'O esconderijo dos livros. Estantes cheias, um catre e uma vela. O Hermes não fugiu de Roma. Ele subiu.' },
+      { andar: 2, x: 14, y: 3, texto: 'Pela janelinha do telhado se vê a Via Sacra inteira. Os pombos daqui levam bilhetes. Num ninho, um papel enrolado: AINDA ESTOU AQUI.' },
+      { andar: 2, x: 17, y: 12, texto: 'Na goteira do sótão, embaixo do balde, uma tábua solta. Dentro, um livrinho minúsculo do tamanho de uma noz: O LIVRO DAS PERGUNTAS, VOLUME ZERO.', escondida: true },
+      {
+        andar: 0, x: 6, y: 2, texto: '',
+        abrir: { titulo: 'A estante do depósito', tipo: 'estante', cor: '#4a3a2a', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Rolo chamuscado', icone: 'pagina', texto: 'Um rolo de poesia com a ponta queimada. Dá para ler o último verso: E O CÉU NÃO RESPONDEU, MAS ESCUTOU.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Recibo', icone: 'moeda', texto: 'Um recibo da Lei: CONFISCADOS, 312 LIVROS. Embaixo, a letra do Hermes: E UM NÃO.' }] },
+          { nome: 'embaixo', itens: [] },
+        ] },
+      },
+      {
+        andar: 1, x: 3, y: 2, texto: '',
+        abrir: { titulo: 'A cômoda do Hermes', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Óculos de vidro', icone: 'lupa', texto: 'Dois vidrinhos redondos presos num arame. O Hermes enxerga mal e lê de nariz encostado.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Chave pequena', icone: 'chave', texto: 'Uma chave pequenininha com um fio. Abre alguma coisa lá em cima.' }] },
+        ] },
+      },
+      {
+        andar: 1, x: 6, y: 8, texto: '',
+        abrir: { titulo: 'A despensa do Hermes', tipo: 'despensa', partes: [
+          { nome: 'prateleira de cima', itens: [{ nome: 'Pão duro', icone: 'saco', texto: 'Um pão de muitos dias. Do lado, uma tigela de leite para o gato, cheia: alguém continua enchendo.' }] },
+          { nome: 'prateleira de baixo', itens: [{ nome: 'Figos secos', icone: 'folha', texto: 'Figos secos num barbante. Faltam os de cima, comidos de noite.' }] },
+        ] },
+      },
+      {
+        andar: 2, x: 6, y: 9, texto: '',
+        abrir: { titulo: 'O baú do esconderijo', tipo: 'bau', cor: '#5a4030', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Cobertor de lã', icone: 'capa', texto: 'Um cobertor velho, com cheiro de gente. Usado ontem.' }, { nome: 'Lista de leitores', icone: 'pagina', texto: 'Nomes de quem pegou livro emprestado escondido. Tem crianças, velhos, até um guarda.' }] },
+          { nome: 'no fundo', itens: [{ nome: 'Livro inteiro', icone: 'livro', texto: 'Um livro inteiro, sem queimadura nenhuma. Na primeira página: PARA QUEM CHEGAR ATÉ AQUI.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A PERFUMARIA DA SELENE: a loja dos frascos, o laboratório do alambique, a sala das flores, o provador e o
+  // depósito; em cima, a casa da Selene, as essências raras e o terraço onde secam as pétalas
+  perfumista: {
+    porta: 9,
+    parede: '#eadcd0',
+    escadas: [{ x: 17, y: 7, de: 0, ate: 1 }],
+    andares: [
+      {
+        nome: 'a perfumaria',
+        w: 19,
+        h: 14,
+        paredeEstilo: 'azulejo',
+        comodos: [
+          { nome: 'loja', r: [6, 7, 12, 12], piso: MOSAICO_ROXO, moveis: [[6, 7, 'prateleira-frascos'], [8, 7, 'prateleira-frascos'], [10, 7, 'prateleira-vidrinhos'], [6, 11, 'cesto-flores'], [12, 11, 'cesto-petalas'], [8, 10, 'balcao'], [10, 10, 'balcao'], [12, 7, 'jarros-perfume']] },
+          { nome: 'laboratório', r: [1, 1, 9, 5], piso: LADRILHO_VERDE, moveis: [[1, 1, 'alambique'], [3, 1, 'pilao-perfume'], [5, 1, 'braseiro'], [9, 1, 'potes-ervas'], [1, 5, 'mesa-oficina'], [9, 5, 'frascos-cores'], [4, 3, 'pote-mirra']] },
+          { nome: 'sala das flores', r: [11, 1, 17, 5], piso: TERRA, moveis: [[17, 1, 'rosas-secando'], [13, 1, 'ramos-secando'], [15, 1, 'ervas-penduradas'], [17, 5, 'jarros-agua-flor'], [17, 3, 'vasos-mudas']] },
+          { nome: 'provador', r: [1, 7, 4, 12], piso: MARMORE_ROSA, moveis: [[1, 7, 'espelho-bronze'], [1, 10, 'diva'], [4, 12, 'mesa-chas'], [1, 12, 'pilha-almofadas'], [4, 7, 'prateleira-unguentos']] },
+          { nome: 'depósito', r: [14, 7, 17, 12], piso: PEDRA, moveis: [[14, 12, 'cesto-flores'], [17, 12, 'barril'], [16, 12, 'nicho-anfora'], [14, 7, 'sacos-farinha']] },
+        ],
+        semPorta: [[2, 4]],
+      },
+      {
+        nome: 'a casa da Selene',
+        w: 19,
+        h: 14,
+        parede: '#e8d8e0',
+        paredeEstilo: 'afresco',
+        comodos: [
+          { nome: 'sala', r: [12, 7, 17, 12], piso: MOSAICO_ROXO, moveis: [[15, 10, 'leito-mesa'], [14, 12, 'mesa'], [17, 12, 'vaso-grande'], [12, 7, 'tear']] },
+          { nome: 'quarto', r: [1, 7, 10, 12], piso: TABUA_CLARA, moveis: [[1, 7, 'cama-florida'], [4, 7, 'comoda'], [6, 7, 'espelho-bronze'], [10, 7, 'cesto-roupa'], [1, 12, 'novelos'], [8, 12, 'vaso-girassol']] },
+          { nome: 'terraço das pétalas', r: [1, 1, 10, 5], piso: PEDRA, moveis: [[2, 2, 'varal-dentro'], [3, 2, 'varal-dentro'], [7, 2, 'varal-dentro'], [8, 2, 'varal-dentro'], [1, 5, 'vasos-mudas'], [10, 5, 'regador-mudas'], [5, 5, 'mesa-flores']] },
+          { nome: 'sala das essências raras', r: [12, 1, 17, 5], piso: MOSAICO_OURO, moveis: [[12, 1, 'prateleira-vidrinhos'], [15, 1, 'alambique-flavia'], [17, 1, 'bau-helios'], [17, 5, 'castical'], [12, 5, 'incensario']] },
+        ],
+        semPorta: [[1, 2]],
+      },
+    ],
+    camas: [{ andar: 1, x: 1, y: 7 }],
+    sentar: [{ andar: 0, x: 1, y: 10 }, { andar: 1, x: 15, y: 10 }],
+    mover: { 'dentro-perfumista': { andar: 0, x: 1, y: 2 } },
+    olhar: [
+      { andar: 0, x: 9, y: 8, texto: 'Frascos de todas as cores: rosa, jasmim, cidreira, mirra. Num frasco sem rótulo, só uma etiqueta: CHEIRO DE CASA.' },
+      { andar: 0, x: 15, y: 3, texto: 'A sala das flores. As rosas secam de cabeça para baixo, para o cheiro descer e ficar nas pétalas.' },
+      { andar: 0, x: 3, y: 9, texto: 'O provador. Aqui a Selene cheira o pulso de cada cliente e escolhe o perfume certo. Ela diz que cada pessoa já tem um cheiro de saudade, e o perfume só ajuda.' },
+      { andar: 0, x: 15, y: 10, texto: 'O depósito da perfumaria: caixas de flores do campo, ânforas de óleo de amêndoa e um saco de farinha que ninguém sabe o que faz aqui.' },
+      { andar: 1, x: 5, y: 3, texto: 'O terraço das pétalas. O vento leva o cheiro para a Via Sacra inteira. Por isso, quem passa na frente sempre sorri sem saber por quê.' },
+      { andar: 1, x: 14, y: 3, texto: 'As essências raras: uma gota custa um mês de trabalho. Num frasquinho azul, a etiqueta diz CORAGEM. Está quase vazio.' },
+      { andar: 1, x: 5, y: 9, texto: 'O quarto da Selene tem cheiro de chuva. Ela faz esse perfume só para ela, e nunca vendeu.' },
+      { andar: 0, x: 2, y: 11, texto: 'Embaixo do divã, um vidrinho caído com uma estrela pintada. Destampado, não cheira a nada. Mas dá vontade de lembrar de alguém.', escondida: true },
+      {
+        andar: 0, x: 7, y: 8, texto: '',
+        abrir: { titulo: 'A prateleira dos frascos', tipo: 'estante', cor: '#7a4a6a', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Água de rosas', icone: 'gota', texto: 'Água de rosas para o rosto. A mais vendida, desde sempre.' }, { nome: 'Óleo de jasmim', icone: 'gota', texto: 'Tão forte que uma gota perfuma uma casa. A Selene diz: só uma gota. Ninguém escuta.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Encomenda do Censor', icone: 'etiqueta', texto: 'Um frasco com o selo do Censor: PERFUME QUE NÃO LEMBRE NADA. Ela não conseguiu fazer.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 2, y: 4, texto: '',
+        abrir: { titulo: 'As gavetas do laboratório', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Receita', icone: 'pagina', texto: 'Uma receita de perfume escrita de trás para frente, para ninguém copiar.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Pétalas prensadas', icone: 'folha', texto: 'Pétalas prensadas dentro de um livrinho, uma de cada flor de Roma.' }] },
+        ] },
+      },
+      {
+        andar: 1, x: 4, y: 8, texto: '',
+        abrir: { titulo: 'A cômoda da Selene', tipo: 'gaveteiro', cor: '#a07a90', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Lenço bordado', icone: 'capa', texto: 'Um lenço bordado com uma letra que não é a dela. Ainda tem um cheiro que não está à venda.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Cartas perfumadas', icone: 'pagina', texto: 'Cartas que ela escreve e borrifa, mas não manda. Todas começam igual: VOCÊ AINDA LEMBRA DESTE CHEIRO?' }] },
+        ] },
+      },
+      {
+        andar: 1, x: 17, y: 2, texto: '',
+        abrir: { titulo: 'O baú das essências', tipo: 'bau', cor: '#5a3a5a', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Âmbar', icone: 'pedra', texto: 'Um pedaço de âmbar do norte, com uma formiguinha dentro, parada para sempre.' }] },
+          { nome: 'no fundo', itens: [{ nome: 'Frasco de coragem', icone: 'coracao', texto: 'O vidro da coragem, igual ao da prateleira, mas cheio. Este ela guarda para um dia muito difícil.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // OS VINHOS DA FÚLVIA: a sala de provar, o lagar das uvas, a cozinha dela, a sala dos barris e o
+  // escritório das contas; pela escada de pedra se desce para a adega, com a cave do segredo no fundo
+  vinhos: {
+    porta: 15,
+    parede: '#d8b48c',
+    escadas: [{ x: 14, y: 1, de: 0, ate: 1, tipo: 'escada-pedra' }],
+    andares: [
+      {
+        nome: 'a loja',
+        w: 22,
+        h: 15,
+        paredeEstilo: 'reboco',
+        comodos: [
+          {
+            nome: 'sala de provar',
+            r: [11, 7, 20, 13],
+            piso: TABUA_VINHO,
+            moveis: [[11, 7, 'quadro-vinhos'], [14, 7, 'balcao-degustacao'], [15, 7, 'balcao-degustacao'], [20, 7, 'anforas-pontudas'], [13, 10, 'mesa-taverna'], [17, 10, 'mesa-taverna'], [13, 11, 'banco'], [17, 11, 'banco'], [11, 13, 'barril-pequeno-tras'], [20, 13, 'mesa-tacas'], [20, 10, 'barris-taverna']],
+          },
+          { nome: 'lagar', r: [1, 7, 9, 13], piso: LADRILHO, moveis: [[1, 7, 'prensa-uva'], [5, 7, 'cesto-uvas'], [6, 7, 'cesto-uvas'], [9, 7, 'cesto-uvas'], [1, 13, 'tonel-trastevere'], [4, 13, 'balde-agua'], [9, 13, 'barris-vinho'], [1, 10, 'mesa-oficina']] },
+          { nome: 'cozinha da Fúlvia', r: [1, 1, 6, 5], piso: LADRILHO_CLARO, moveis: [[1, 1, 'fogao'], [3, 1, 'panelas-penduradas'], [6, 1, 'despensa'], [1, 5, 'mesa-familia'], [6, 5, 'anforas-vinho']] },
+          { nome: 'sala dos barris', r: [8, 1, 14, 5], piso: TABUA_ESCURA, moveis: [[8, 1, 'barris-vinho'], [9, 1, 'barris-vinho'], [11, 1, 'barris-vinho'], [8, 5, 'anforas-pontudas'], [10, 3, 'barril'], [14, 5, 'pilha-lenha']] },
+          { nome: 'escritório das contas', r: [16, 1, 20, 5], piso: TABUA, moveis: [[16, 1, 'escrivaninha'], [18, 1, 'estante-contas'], [20, 1, 'arquivo-gaveteiro'], [20, 5, 'cofrinho'], [16, 5, 'abaco']] },
+        ],
+        semPorta: [[1, 3], [2, 3]],
+      },
+      {
+        nome: 'a adega',
+        w: 22,
+        h: 15,
+        parede: '#5a4a40',
+        paredeEstilo: 'pedra',
+        comodos: [
+          { nome: 'corredor da adega', r: [12, 1, 15, 13], piso: PEDRA_ESCURA, moveis: [[12, 13, 'barril'], [15, 13, 'barril'], [12, 7, 'velas-chao'], [15, 7, 'castical']] },
+          { nome: 'adega velha', r: [1, 1, 10, 6], piso: TERRA_ESCURA, moveis: [[1, 1, 'barris-vinho'], [2, 1, 'barris-vinho'], [3, 1, 'barris-vinho'], [5, 1, 'barris-vinho'], [6, 1, 'barris-vinho'], [1, 6, 'barril'], [2, 6, 'barril'], [10, 1, 'escora-viga'], [10, 6, 'balde-agua']] },
+          { nome: 'adega das ânforas', r: [1, 8, 10, 13], piso: TERRA, moveis: [[1, 8, 'anforas-pontudas'], [2, 8, 'anforas-pontudas'], [3, 8, 'anforas-vinho'], [1, 13, 'anforas-pontudas'], [2, 13, 'anforas-pontudas'], [5, 13, 'anforas-vinho'], [10, 13, 'nicho-anfora'], [5, 10, 'mesa-tacas']] },
+          { nome: 'cave do segredo', r: [17, 1, 20, 6], piso: PEDRA, moveis: [[20, 1, 'estante'], [17, 1, 'barril-pequeno-tras'], [20, 6, 'bau-remendado'], [17, 6, 'castical']] },
+          { nome: 'sala de envelhecer', r: [17, 8, 20, 13], piso: PEDRA_ESCURA, moveis: [[20, 8, 'barris-vinho'], [20, 10, 'barris-vinho'], [20, 13, 'tonel-trastevere'], [17, 13, 'velas-chao']] },
+        ],
+        semPorta: [[1, 2], [3, 4]],
+      },
+    ],
+    sentar: [{ andar: 0, x: 13, y: 11 }, { andar: 0, x: 17, y: 11 }],
+    olhar: [
+      { andar: 0, x: 15, y: 8, texto: 'O balcão de provar. A Fúlvia serve um golinho em copo de barro e espera você dizer alguma coisa. Se disser só BOM, ela serve de novo, até sair uma palavra melhor.' },
+      { andar: 0, x: 12, y: 8, texto: 'O quadro dos vinhos: cada um tem nome de gente. O mais caro chama MEU AVÔ. O mais barato chama SEGUNDA-FEIRA.' },
+      { andar: 0, x: 3, y: 9, texto: 'O lagar. Na época da colheita, as crianças da Via Sacra pisam as uvas aqui cantando. O chão ainda é roxo nos cantos.' },
+      { andar: 0, x: 3, y: 3, texto: 'A cozinha da Fúlvia: um caldo de lentilha no fogo e pão para quem bebe demais. Ela diz que vinho sem comida é briga na certa.' },
+      { andar: 0, x: 11, y: 4, texto: 'Os barris do ano. Cada um tem uma data e um desenho a giz: um sol, uma chuva, uma lua. É o tempo que fez no dia da colheita.' },
+      { andar: 1, x: 14, y: 5, texto: 'A adega é fresca e escura. Cheira a terra molhada e a madeira velha. Lá em cima, o barulho da Via Sacra some de repente.' },
+      { andar: 1, x: 18, y: 10, texto: 'A sala de envelhecer. Um barril tem escrito: ABRIR QUANDO ROMA PUDER PERGUNTAR DE NOVO.' },
+      { andar: 1, x: 9, y: 2, texto: 'Atrás da escora da adega velha, um tijolo solto. Atrás dele, uma ânfora pequenininha com um bilhete: O VINHO DA CONCÓRDIA. SÓ PARA BRINDAR À PAZ.', escondida: true },
+      {
+        andar: 0, x: 6, y: 2, texto: '',
+        abrir: { titulo: 'A despensa da Fúlvia', tipo: 'despensa', partes: [
+          { nome: 'prateleira de cima', itens: [{ nome: 'Queijo duro', icone: 'gota', texto: 'Um queijo de ovelha, duro feito pedra. Com vinho, amolece. A Fúlvia jura.' }] },
+          { nome: 'prateleira do meio', itens: [{ nome: 'Uvas passas', icone: 'folha', texto: 'Uvas passas num pote de mel. Ela dá um punhado para cada criança que passa.' }] },
+          { nome: 'no chão', itens: [{ nome: 'Vinagre', icone: 'barril', texto: 'Um barrilzinho de vinagre: o vinho que não deu certo. Nada se perde na casa da Fúlvia.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 20, y: 2, texto: '',
+        abrir: { titulo: 'O gaveteiro das contas', tipo: 'gaveteiro', cor: '#6a3a28', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Fiado', icone: 'pagina', texto: 'A lista do fiado. É comprida. Do lado de muitos nomes, ela escreveu: ESQUECE.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Imposto do Censor', icone: 'moeda', texto: 'Um aviso: IMPOSTO SOBRE VINHO QUE FAZ RIR. A Fúlvia desenhou uma careta embaixo.' }] },
+          { nome: 'gaveta de baixo', itens: [] },
+        ] },
+      },
+      {
+        andar: 1, x: 19, y: 6, texto: '',
+        abrir: { titulo: 'O baú da cave', tipo: 'bau', cor: '#4a3020', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Taça de prata', icone: 'trofeu', texto: 'Uma taça de prata, a única da casa. Foi do casamento da Fúlvia. Ela nunca bebeu nela.' }] },
+          { nome: 'no fundo', itens: [{ nome: 'Mapa da adega', icone: 'mapa', texto: 'Um mapa desenhado a carvão: a adega, e um risco que continua pela parede até o porão da praça.' }, { nome: 'Rolha', icone: 'pedra', texto: 'Uma rolha de cortiça com um nome riscado: HERMES. Ele vinha aqui ler escondido.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A FUNDIÇÃO DE BRONZE: o pátio de carga, a sala do forno, a sala dos moldes (com o molde do Censor), a
+  // oficina de acabamento (onde está o Censor sem cabeça) e o depósito do metal, onde o aprendiz dorme
+  bronze: {
+    porta: 5,
+    parede: '#8a6a58',
+    paredeEstilo: 'tijolo',
+    andares: [
+      {
+        nome: 'fundição',
+        w: 23,
+        h: 16,
+        comodos: [
+          { nome: 'pátio de carga', r: [1, 10, 9, 14], piso: TERRA_ESCURA, moveis: [[1, 10, 'carvao-bronze'], [2, 10, 'carvao-bronze'], [9, 10, 'pilha-lenha'], [1, 14, 'barras-bronze'], [9, 14, 'balanca-grande'], [1, 12, 'pilha-sucata']] },
+          {
+            nome: 'sala do forno',
+            r: [1, 1, 9, 8],
+            piso: TERRA,
+            moveis: [[1, 1, 'forno-fundicao'], [3, 1, 'fornalha-bronze'], [5, 1, 'cadinho'], [7, 1, 'cadinho-bronze'], [9, 1, 'ferramentas-parede'], [1, 5, 'balde-tempera'], [1, 8, 'lingotes'], [9, 8, 'carvao-ferraria'], [5, 4, 'bigorna'], [9, 6, 'bau-remendado']],
+          },
+          { nome: 'sala dos moldes', r: [11, 1, 21, 6], piso: PEDRA, moveis: [[12, 1, 'molde-censor'], [15, 1, 'moldes-areia'], [17, 1, 'moldes-areia'], [21, 1, 'pes-barro-parede'], [21, 4, 'mesa-oficina'], [11, 6, 'monte-argila'], [16, 4, 'mesa-barro'], [21, 6, 'cinzel-parede']] },
+          { nome: 'oficina de acabamento', r: [11, 8, 16, 14], piso: PEDRA_ESCURA, moveis: [[11, 8, 'roda-polir'], [16, 8, 'braco-bronze'], [14, 11, 'pedestal'], [11, 14, 'amolador'], [16, 14, 'caixa-parafusos'], [13, 14, 'serpentes-bronze']] },
+          { nome: 'depósito do metal', r: [18, 8, 21, 14], piso: TERRA_ESCURA, moveis: [[21, 8, 'barras-bronze'], [21, 10, 'lingotes'], [21, 12, 'catre'], [18, 14, 'pilha-sucata'], [21, 14, 'estante']] },
+        ],
+        semPorta: [[1, 3], [2, 4]],
+      },
+    ],
+    camas: [{ andar: 0, x: 21, y: 12 }],
+    mover: { 'dentro-bronze': { andar: 0, x: 12, y: 2 }, 'censor-bronze': { andar: 0, x: 14, y: 12 } },
+    olhar: [
+      { andar: 0, x: 4, y: 3, texto: 'O forno da fundição nunca esfria de todo. O bronze derretido brilha como um pôr do sol dentro de um pote.' },
+      { andar: 0, x: 5, y: 12, texto: 'O pátio de carga: carvão, lenha, e um monte de sucata. No meio da sucata, sinos velhos, panelas, até uma lamparina. Tudo vai virar Censor.' },
+      { andar: 0, x: 16, y: 3, texto: 'Os moldes de areia. Um tem a forma de uma mão aberta, outro de uma mão fechada. O fundidor diz que ainda não decidiram qual vai na estátua.' },
+      { andar: 0, x: 15, y: 9, texto: 'Um braço de bronze apontando para cima. Era para uma estátua de um poeta. Agora está aqui, esperando outro corpo.' },
+      { andar: 0, x: 19, y: 11, texto: 'O depósito do metal. O aprendiz dorme aqui no catre, para vigiar o bronze. Tem um cobertor e um desenho de passarinho pregado na parede.' },
+      { andar: 0, x: 2, y: 7, texto: 'Na parede do forno, escondido na fuligem, um passarinho de bronze do tamanho de uma unha, fundido escondido. Na asa: PARA VOAR, NÃO PARA OBEDECER.', escondida: true },
+      {
+        andar: 0, x: 8, y: 6, texto: '',
+        abrir: { titulo: 'O baú do fundidor', tipo: 'bau', cor: '#4a3a30', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Luvas de couro', icone: 'mao', texto: 'Luvas grossas de couro, queimadas na ponta dos dedos.' }, { nome: 'Avental', icone: 'capa', texto: 'Um avental de couro com furinhos de faísca. Parece um céu estrelado.' }] },
+          { nome: 'no fundo', itens: [{ nome: 'Encomenda', icone: 'pagina', texto: 'A encomenda do Censor: CEM ESTÁTUAS IGUAIS. TODAS OLHANDO PARA A MESMA DIREÇÃO.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 20, y: 4, texto: '',
+        abrir: { titulo: 'As gavetas dos moldes', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Desenho do rosto', icone: 'quadro', texto: 'O desenho do rosto do Censor, muitas vezes. Em cada um, a boca está mais fechada.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Cinzel fino', icone: 'engrenagem', texto: 'Um cinzel para detalhes. A ponta está gasta de tanto riscar coisas pequenas.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 20, y: 14, texto: '',
+        abrir: { titulo: 'A estante do aprendiz', tipo: 'estante', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Sino rachado', icone: 'sino', texto: 'Um sino de templo, rachado. Veio na carroça da sucata. O aprendiz escondeu, para não derreter.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Cabeça pequena', icone: 'boneco', texto: 'Uma cabecinha de bronze, treino do aprendiz. É o rosto de uma menina sorrindo. Nada a ver com o Censor.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A CASA DOS ESCRIBAS: a antessala (só com hora marcada), o salão das cópias, a sala de espera, a sala
+  // das tintas e a sala do mestre; em cima, o arquivo, o dormitório, a sala de lacrar e o lavatório
+  escriba: {
+    porta: 10,
+    parede: '#e8e0cc',
+    escadas: [{ x: 1, y: 1, de: 0, ate: 1 }],
+    andares: [
+      {
+        nome: 'as cópias',
+        w: 20,
+        h: 18,
+        paredeEstilo: 'reboco',
+        comodos: [
+          { nome: 'antessala', r: [7, 12, 12, 16], piso: XADREZ, moveis: [[7, 12, 'banco-espera'], [12, 12, 'relogio-agua'], [7, 16, 'vaso-grande'], [12, 16, 'mesa-bilhetes']] },
+          {
+            nome: 'salão das cópias',
+            r: [1, 1, 12, 10],
+            piso: TABUA_CLARA,
+            moveis: [
+              [4, 3, 'mesa-copista'], [6, 3, 'mesa-copista'], [8, 3, 'mesa-copista'], [10, 3, 'mesa-copista'], [4, 6, 'mesa-copista'], [6, 6, 'mesa-copista'], [8, 6, 'mesa-copista'], [10, 6, 'mesa-copista'],
+              [3, 1, 'estante-copias'], [5, 1, 'estante-copias'], [12, 1, 'pilha-rolos'], [1, 10, 'pilha-rolos'], [12, 10, 'lamparina-copista'], [1, 6, 'prateleira-tinteiros'], [8, 1, 'selo-lei-parede'],
+            ],
+          },
+          { nome: 'sala de espera', r: [1, 12, 5, 16], piso: TABUA, moveis: [[1, 12, 'banco-comprido'], [2, 12, 'banco-comprido'], [1, 16, 'banco-comprido'], [2, 16, 'banco-comprido'], [5, 12, 'clepsidra-grande'], [5, 16, 'vaso-grande']] },
+          { nome: 'sala das tintas', r: [14, 12, 18, 16], piso: LADRILHO, moveis: [[14, 12, 'caldeirao-tinta'], [18, 12, 'pilao-fuligem'], [18, 14, 'jarros-fuligem'], [18, 16, 'potes-tinta'], [14, 16, 'tinteiro-azul'], [16, 16, 'mesa-oficina']] },
+          { nome: 'sala do mestre', r: [14, 1, 18, 10], piso: MOSAICO_AZUL, moveis: [[14, 1, 'escrivaninha'], [16, 1, 'estante'], [18, 1, 'armario-leis'], [18, 5, 'cama-escrivao'], [18, 8, 'gaveta-lacrada'], [14, 10, 'bau-remendado'], [18, 10, 'busto-poeta']] },
+        ],
+        semPorta: [[1, 2]],
+      },
+      {
+        nome: 'o arquivo',
+        w: 20,
+        h: 18,
+        parede: '#e0d0a8',
+        paredeEstilo: 'reboco',
+        comodos: [
+          { nome: 'arquivo', r: [1, 1, 9, 10], piso: TABUA_ESCURA, moveis: [[3, 1, 'estante-tabuinhas'], [5, 1, 'estante-alta'], [7, 1, 'estante-alta'], [9, 1, 'escada-arquivo'], [1, 6, 'arquivo-gaveteiro'], [1, 8, 'estante-tabuinhas'], [4, 5, 'mesa-registro'], [1, 10, 'pilha-rolos'], [9, 10, 'caixote-livros']] },
+          { nome: 'dormitório', r: [11, 1, 18, 7], piso: TABUA, moveis: [[12, 1, 'beliche'], [14, 1, 'beliche'], [16, 1, 'beliche'], [18, 1, 'cesto-roupa'], [18, 4, 'bau-viajante'], [18, 7, 'bacia-barbeiro'], [11, 7, 'nichos-roupa']] },
+          { nome: 'sala de lacrar', r: [11, 9, 18, 16], piso: MOSAICO_AZUL, moveis: [[18, 9, 'mesa-selos'], [16, 9, 'tabuas-bronze'], [18, 12, 'tacho-cera'], [18, 16, 'estante-tabuinhas'], [11, 16, 'mesa-cera'], [15, 13, 'balanca-lei']] },
+          { nome: 'lavatório', r: [1, 12, 9, 16], piso: LADRILHO_VERDE, moveis: [[1, 12, 'tanque-lavar'], [1, 16, 'pilha-toalhas'], [9, 16, 'bacia-cassius'], [3, 16, 'espelho-bronze'], [9, 12, 'balde-agua']] },
+        ],
+        semPorta: [[1, 2]],
+      },
+    ],
+    camas: [{ andar: 0, x: 18, y: 5 }, { andar: 1, x: 12, y: 1 }],
+    sentar: [{ andar: 0, x: 1, y: 12 }, { andar: 0, x: 7, y: 12 }],
+    mover: { 'dentro-escriba': { andar: 0, x: 5, y: 4 } },
+    olhar: [
+      { andar: 0, x: 9, y: 8, texto: 'O salão das cópias. Oito mesas, oito escribas, a mesma Lei copiada oito vezes por dia. O único barulho é o das penas, como chuva fininha.' },
+      { andar: 0, x: 9, y: 14, texto: 'A antessala. Na mesa, o livro das horas marcadas, cheio até daqui a três anos. Tem um nome escrito em todas as páginas: o do Censor.' },
+      { andar: 0, x: 3, y: 14, texto: 'A sala de espera. Tem gente que espera aqui desde a manhã. Um velho dormiu sentado, com o pedido no colo: QUERO SABER POR QUÊ.' },
+      { andar: 0, x: 16, y: 14, texto: 'A tinta preta é feita aqui: fuligem, goma e água. O escriba mais novo tem as mãos pretas até o cotovelo.' },
+      { andar: 0, x: 16, y: 6, texto: 'A sala do mestre dos escribas. Ele copia mais rápido que todos e nunca erra. Dizem que não lê o que copia, para não ter que pensar.' },
+      { andar: 1, x: 6, y: 7, texto: 'O arquivo: cada cópia da Lei tem a sua tabuinha, numerada. Faltam a 7, a 23 e a 101. Ninguém sabe onde estão.' },
+      { andar: 1, x: 14, y: 11, texto: 'A sala de lacrar. Cada cópia sai daqui com o selo do Censor em cera vermelha. O selo é pesado e frio, mesmo no verão.' },
+      { andar: 1, x: 5, y: 14, texto: 'Atrás do espelho do lavatório, colado na parede, um passarinho de papel, igual ao da margem das cópias. Embaixo da asa, um número: 7.', escondida: true },
+      {
+        andar: 0, x: 18, y: 2, texto: '',
+        abrir: { titulo: 'O armário do mestre', tipo: 'gaveteiro', cor: '#6a5a4a', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Pena de ouro', icone: 'pagina', texto: 'Uma pena com a ponta de ouro, presente do Censor. Nunca foi usada.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Lista de palavras', icone: 'proibido', texto: 'A lista das palavras que não se pode mais copiar. A primeira é POR QUÊ. A última é TALVEZ.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Cópia errada', icone: 'quadro', texto: 'Uma cópia da Lei com um passarinho na margem. O mestre tirou da pilha, mas não teve coragem de jogar fora.' }] },
+        ] },
+      },
+      {
+        andar: 1, x: 2, y: 6, texto: '',
+        abrir: { titulo: 'O gaveteiro do arquivo', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta 1', itens: [{ nome: 'Tabuinha 23', icone: 'etiqueta', texto: 'A tabuinha 23, guardada na gaveta errada. Em vez da Lei, tem uma receita de sopa.' }] },
+          { nome: 'gaveta 2', itens: [{ nome: 'Lacre partido', icone: 'cadeado', texto: 'Um lacre do Censor partido, de uma cópia que alguém abriu para ler antes de entregar.' }] },
+          { nome: 'gaveta 3', itens: [] },
+        ] },
+      },
+      {
+        andar: 1, x: 17, y: 4, texto: '',
+        abrir: { titulo: 'O baú do escriba novo', tipo: 'bau', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Túnica manchada', icone: 'capa', texto: 'Uma túnica com manchas de tinta preta. As manchas formam um desenho, se olhar de longe: uma estrela.' }] },
+          { nome: 'no fundo', itens: [{ nome: 'Cópia escondida', icone: 'livro', texto: 'Uma cópia de um poema proibido, feita de noite, letra por letra. Faltam só três versos para acabar.' }] },
+        ] },
+      },
+    ],
+  },
+
+  // A TINTURARIA: a entrada com os panos à venda, a sala das tinas, a sala de enxaguar, a sala das cores e a
+  // lavagem; em cima, o terraço onde os panos secam ao sol, a varanda dos varais, o quarto e o depósito
+  tinturaria: {
+    porta: 18,
+    parede: '#d4c0a8',
+    escadas: [{ x: 23, y: 1, de: 0, ate: 1 }],
+    andares: [
+      {
+        nome: 'as tinas',
+        w: 25,
+        h: 13,
+        paredeEstilo: 'tijolo',
+        comodos: [
+          { nome: 'entrada', r: [15, 6, 23, 11], piso: PEDRA_TINTA, moveis: [[15, 6, 'tecidos-coloridos'], [23, 6, 'panos-secando'], [23, 11, 'balcao'], [15, 11, 'cesto-roupa'], [23, 9, 'rolos-fio'], [20, 8, 'mesa-costura']] },
+          { nome: 'sala das tinas', r: [1, 1, 13, 6], piso: PEDRA, moveis: [[1, 1, 'tina-azul'], [4, 1, 'tina-vermelha'], [7, 1, 'tina-amarela'], [10, 1, 'caldeirao-tinta'], [1, 4, 'tina-vermelha'], [4, 4, 'tina-azul'], [10, 4, 'tina-amarela'], [13, 6, 'pilha-lenha'], [1, 6, 'braseiro']] },
+          { nome: 'sala de enxaguar', r: [1, 8, 13, 11], piso: LADRILHO_VERDE, moveis: [[1, 8, 'tanque-lavar'], [3, 8, 'tanque-lavar'], [1, 11, 'balde-agua'], [13, 11, 'prensa-roupa'], [10, 8, 'varal-dentro'], [11, 8, 'varal-dentro'], [5, 11, 'sabao-cinza'], [9, 11, 'cesto-roupa']] },
+          { nome: 'sala das cores', r: [15, 1, 18, 4], piso: MOSAICO_AZUL, moveis: [[15, 1, 'frascos-cores'], [17, 1, 'pilao'], [18, 1, 'potes-tinta'], [18, 4, 'estante'], [15, 4, 'cesto-ervas']] },
+          { nome: 'lavagem', r: [20, 1, 23, 4], piso: LADRILHO, moveis: [[20, 1, 'tanque-agua'], [20, 4, 'balde-agua'], [23, 4, 'pilha-toalhas']] },
+        ],
+        semPorta: [[0, 1], [3, 4]],
+      },
+      {
+        nome: 'o terraço',
+        w: 25,
+        h: 13,
+        parede: '#c8b8a0',
+        paredeEstilo: 'pedra',
+        comodos: [
+          { nome: 'terraço de secar', r: [12, 1, 23, 7], piso: PEDRA, moveis: [[14, 4, 'varal-dentro'], [15, 4, 'varal-dentro'], [16, 4, 'varal-dentro'], [19, 4, 'varal-dentro'], [20, 4, 'varal-dentro'], [12, 1, 'panos-secando'], [18, 1, 'ramos-secando'], [14, 7, 'vasos-mudas']] },
+          { nome: 'quarto do tintureiro', r: [1, 1, 10, 5], piso: TABUA, moveis: [[1, 1, 'cama'], [3, 1, 'comoda'], [10, 1, 'cesto-roupa'], [1, 5, 'bau-remendado'], [6, 1, 'tear'], [10, 5, 'roca']] },
+          { nome: 'depósito de panos', r: [1, 7, 10, 11], piso: TABUA_ESCURA, moveis: [[1, 7, 'tecidos-coloridos'], [3, 7, 'novelos'], [1, 11, 'rolos-fio'], [10, 11, 'couro-rolos'], [6, 11, 'agulhas-almofada'], [10, 9, 'estante']] },
+          { nome: 'varanda dos varais', r: [12, 9, 23, 11], piso: PEDRA_TINTA, moveis: [[14, 9, 'varal-lencois'], [20, 9, 'varal-lencois'], [23, 9, 'banco'], [12, 11, 'vasos-mudas'], [15, 11, 'cesto-roupa']] },
+        ],
+        semPorta: [[2, 3]],
+      },
+    ],
+    camas: [{ andar: 1, x: 1, y: 1 }],
+    sentar: [{ andar: 1, x: 23, y: 9 }],
+    mover: { 'dentro-tinturaria': { andar: 0, x: 4, y: 2 } },
+    olhar: [
+      { andar: 0, x: 19, y: 10, texto: 'Na entrada, os panos à venda: azul do mar, vermelho de romã, amarelo de açafrão. Por cima de todos, um aviso novo: SÓ CINZA, POR ORDEM DA LEI.' },
+      { andar: 0, x: 7, y: 3, texto: 'As tinas fervem devagar. O vapor sobe colorido e mancha o teto: um arco-íris sujo de fumaça.' },
+      { andar: 0, x: 7, y: 10, texto: 'A sala de enxaguar. A água que sai daqui desce para o esgoto em três cores. Lá embaixo, dizem, os ratos são azuis.' },
+      { andar: 0, x: 17, y: 3, texto: 'A sala das cores: pó de raiz, de casca, de concha de caramujo. O roxo do caramujo é tão caro que só tem uma colherzinha.' },
+      { andar: 1, x: 17, y: 6, texto: 'Do terraço, os panos coloridos balançam no vento e dá para ver as pessoas da Via Sacra olhando para cima. É a única coisa colorida que sobrou na rua.' },
+      { andar: 1, x: 17, y: 10, texto: 'Os lençóis dos vizinhos também secam aqui. O tintureiro não cobra. Diz que pano branco é pano esperando cor.' },
+      { andar: 1, x: 5, y: 3, texto: 'O quarto do tintureiro. As mãos dele são de três cores e não saem nunca. Ele diz que é para não esquecer como era Roma antes.' },
+      { andar: 1, x: 22, y: 6, texto: 'No canto do terraço, um paninho azul amarrado na grade, quase escondido. Bordado nele: QUANDO TUDO FOR CINZA, PROCURE O AZUL.', escondida: true },
+      {
+        andar: 0, x: 17, y: 4, texto: '',
+        abrir: { titulo: 'A estante das cores', tipo: 'estante', cor: '#3a4a7a', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Pó de açafrão', icone: 'sol', texto: 'Um saquinho de açafrão. Um punhado tinge um rio de amarelo, quase.' }, { nome: 'Concha roxa', icone: 'gota', texto: 'Uma concha de caramujo do mar. Mil delas dão um pano roxo para um senador.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Pó cinza', icone: 'nuvem', texto: 'Um saco enorme de pó cinza, mandado pela Lei. Ainda fechado. O tintureiro não tem pressa.' }] },
+        ] },
+      },
+      {
+        andar: 1, x: 3, y: 2, texto: '',
+        abrir: { titulo: 'A cômoda do tintureiro', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Retalhos', icone: 'etiqueta', texto: 'Retalhos de cada cor que ele já fez na vida, amarrados num cordão. São mais de cem.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Pano da filha', icone: 'capa', texto: 'Um paninho de criança pintado de todas as cores ao mesmo tempo. A filha dele que fez, quando era pequena.' }] },
+        ] },
+      },
+      {
+        andar: 1, x: 9, y: 9, texto: '',
+        abrir: { titulo: 'A estante dos panos', tipo: 'estante', partes: [
+          { nome: 'em cima', itens: [{ nome: 'Pano vermelho', icone: 'bandeira', texto: 'Um pano vermelho do tamanho de uma bandeira, guardado dobrado. Para um dia de festa que ainda não chegou.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Encomenda azul', icone: 'pagina', texto: 'UM PANO AZUL PARA A LÍVIA. PAGO. Ele ainda não entregou: azul agora é proibido.' }] },
+        ] },
+      },
+    ],
+  },
+};

@@ -105,10 +105,10 @@ describe('a Roma nova: o motor', () => {
       const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
       expect(pertoRoma(vazia, s)?.tipo, p.id).toBe('porta');
     }
-    const pequeno = ro.predios.find((k) => k.id === 'vinhos')!;
+    const pequeno = ro.predios.find((k) => k.id === 'taverna')!;
     const dentro = entrarNoPredio(em(novaRoma(vazia), pequeno.porta!, baseDe(pequeno)), pequeno);
     expect(livreRoma(ro, 'rua', dentro.x, dentro.y)).toBe(true);
-    expect(dentroDe(ro, dentro)?.id).toBe('vinhos');
+    expect(dentroDe(ro, dentro)?.id).toBe('taverna');
     for (const p of ro.predios.filter((k) => k.tipo === 'casa' && k.fechada)) {
       const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
       expect(pertoRoma(vazia, s), p.id).toMatchObject({ tipo: 'coisa' });
@@ -140,7 +140,7 @@ describe('a Roma nova: o motor', () => {
   });
 
   it('na Cúria (prédio grande), entra na sala própria e sai pela porta', () => {
-    const salao = ro.predios.find((p) => p.tipo === 'grande')!;
+    const salao = ro.predios.find((p) => p.id === 'senado')!;
     let s = em(novaRoma(vazia), salao.porta!, baseDe(salao));
     s = { ...s, dir: 'cima' };
     const alvo = pertoRoma(vazia, s);
