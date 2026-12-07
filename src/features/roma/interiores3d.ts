@@ -4,6 +4,7 @@ import { movelDaCasa, pintarPredioAberto, pintarSala, PX } from './desenhoRoma';
 import { alturaDoChao } from './relevo';
 import { ehTorre } from './torres3d';
 import { escurecer, sorteio, tela, textura } from './pixel3d';
+import { frenteDoMovel, movel3d } from './moveis3d';
 
 /**
  * OS INTERIORES EM 3D (06/12/2026, o Lucas: "o interior de todas as casas agora é 3D também").
@@ -409,6 +410,11 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
       if (d) g.add(d);
       continue;
     }
+    const m3 = movel3d(mv.tipo, mv.x, mv.y, ch, mv.y === z0 + 1 ? 0 : mv.x === x0 + 1 ? 1 : mv.x === x1 - 2 ? 3 : 0);
+    if (m3) {
+      g.add(m3);
+      continue;
+    }
     const m = movelEmPe((c, X, Y) => movelDaCasa(c, mv.tipo, X, Y), mv.x, mv.y, alturaDoChao(mv.x + 0.5, mv.y + 0.5));
     if (!m) continue;
     g.add(m);
@@ -503,6 +509,12 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     }
     if (mv.tipo === 'coluna-interna') {
       g.add(coluna(mv.x, mv.y, 0, ALTO_DA_PAREDE));
+      continue;
+    }
+    // 07/12: os que têm modelo viram 3D de verdade (com as costas na parede)
+    const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, frenteDoMovel((dx, dy) => t(mv.x + dx, mv.y + dy) === SALA.PAREDE));
+    if (m3) {
+      g.add(m3);
       continue;
     }
     const m = movelEmPe(
