@@ -157,11 +157,11 @@ export function ParedesArena({ tema, largura, emX, larg, chao }: { tema: TemaAre
  * filhotes e a grade de ferro que fica lá em cima, pronta. Quando o Leão bate na parede embaixo dela, ela despenca.
  * `aberta` vai de 1 (lá em cima, pronta) a 0 (no chão, acabou de cair).
  */
-export function PortaoJaula({ x, lado, aberta, pronta, avisar, olhos, t, emX, larg }: { x: number; lado: 'esq' | 'dir'; aberta: number; pronta: boolean; avisar: boolean; olhos: boolean; t: number; emX: (x: number) => string; larg: (u: number) => string }) {
+export function PortaoJaula({ x, lado, aberta, pronta, avisar, olhos, t, emX, larg, noMuro }: { x: number; lado: 'esq' | 'dir'; aberta: number; pronta: boolean; avisar: boolean; olhos: boolean; t: number; emX: (x: number) => string; larg: (u: number) => string; noMuro?: { bottom: string; height: string } }) {
   const largura = 2.6;
   const centro = lado === 'esq' ? Math.max(largura / 2 - 0.3, x - 0.2) : x + 0.2;
   return (
-    <div className="pointer-events-none absolute z-[9]" style={{ left: emX(centro), width: larg(largura), translate: '-50% 0', bottom: '17%', height: '46%' }}>
+    <div className="pointer-events-none absolute z-[9]" style={noMuro ? { left: emX(x), width: larg(largura * 0.9), translate: '-50% 0', bottom: noMuro.bottom, height: noMuro.height, transform: 'skewY(-29deg)', transformOrigin: 'bottom' } : { left: emX(centro), width: larg(largura), translate: '-50% 0', bottom: '17%', height: '46%' }}>
       {/* o arco de pedra */}
       <span className="absolute inset-0 block rounded-t-[50%]" style={{ background: 'linear-gradient(90deg, #4a3028, #8a6a5a 20%, #8a6a5a 80%, #4a3028)' }} />
       <span className="absolute inset-x-[12%] bottom-0 top-[10%] block rounded-t-[50%]" style={{ background: 'radial-gradient(ellipse at 50% 80%, #1a0a0a, #050304 70%)' }} />

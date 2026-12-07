@@ -104,7 +104,12 @@ export const ONDAS_NA_FILA = 1 + Math.ceil(COMUNS.length / 4) + CHEFOES.length *
 /** Espalha as coisas do cenário pelo fundo do chão (na diagonal, cada uma numa fundura). */
 const FUNDURAS = [9.4, 3.2, 6.4, 11, 1.8, 5];
 function espalhar(as: Adereco[], k: number): Adereco[] {
-  return as.map((a, n) => ({ ...a, x: a.x * k, z: a.z ?? FUNDURAS[n % FUNDURAS.length]!, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) }));
+  // as GRADES das jaulas (o Leão) ficam nos portões do muro do fundo
+  let grades = 0;
+  return as.map((a, n) => {
+    if (a.def.desenho === 'grade') return { ...a, x: LARGURA_ONDAS * (grades++ % 2 ? 0.7 : 0.3), z: FUNDURA - 0.3 };
+    return { ...a, x: a.x * k, z: a.z ?? FUNDURAS[n % FUNDURAS.length]!, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) };
+  });
 }
 
 /** As coisas que cada chefão traz para a arena (a luta dele montada sozinha, só para pegar o cenário). */

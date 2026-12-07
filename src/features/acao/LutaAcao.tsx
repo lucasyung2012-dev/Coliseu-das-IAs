@@ -598,7 +598,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const vivos = estado.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco');
   const maisPerto = [...vivos].sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
   const chegando = apresenta?.chefao ? estado.inimigos.find((i) => i.id === apresenta.ids[0]) : undefined;
-  const alvoVista = estado.profundo ? VISTA_ISO : Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
+  // na diagonal: a câmera abre quando o inimigo mais perto (ou o chefão) está longe na tela
+  const longeIso = (() => {
+    if (!estado.profundo) return 0;
+    const alvo = vivos.find((i) => i.gen?.chefe || i.tipo === 'feito' || i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista') ?? [...vivos].sort((a, b) => Math.hypot(a.x - h.x, (a.z ?? 0) - (h.z ?? 0)) - Math.hypot(b.x - h.x, (b.z ?? 0) - (h.z ?? 0)))[0];
+    if (!alvo) return 0;
+    return Math.hypot(sxIso(alvo.x, alvo.z ?? 0) - sxIso(h.x, h.z ?? 0), (syIso(alvo.x, alvo.z ?? 0) - syIso(h.x, h.z ?? 0)) * 1.8);
+  })();
+  const alvoVista = estado.profundo ? Math.min(32, Math.max(VISTA_ISO, longeIso * 1.25 + 6)) : Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
   // no replay e na foto, a câmera vai direto (sem andar devagar): a foto parada precisa enquadrar a cena
   vistaRef.current += (alvoVista - vistaRef.current) * (replay ? 1 : 0.06);
   const vista = vistaRef.current;
@@ -629,9 +636,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const ISO = P > 0;
   if (ISO) {
     // enquadra você e um pouco o inimigo mais perto (no chão)
-    const perto = [...vivos].sort((a, b) => Math.hypot(a.x - h.x, (a.z ?? 0) - (h.z ?? 0)) - Math.hypot(b.x - h.x, (b.z ?? 0) - (h.z ?? 0)))[0];
-    const fx = perto ? h.x * 0.75 + perto.x * 0.25 : h.x;
-    const fz = perto ? (h.z ?? 0) * 0.75 + (perto.z ?? 0) * 0.25 : h.z ?? 0;
+    const chefao = vivos.find((i) => i.gen?.chefe || i.tipo === 'feito' || i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista');
+    const perto = chefao ?? [...vivos].sort((a, b) => Math.hypot(a.x - h.x, (a.z ?? 0) - (h.z ?? 0)) - Math.hypot(b.x - h.x, (b.z ?? 0) - (h.z ?? 0)))[0];
+    const peso = chefao ? 0.4 : 0.25;
+    const fx = perto ? h.x * (1 - peso) + perto.x * peso : h.x;
+    const fz = perto ? (h.z ?? 0) * (1 - peso) + (perto.z ?? 0) * peso : h.z ?? 0;
     const alvo = { x: sxIso(fx, fz) - vista / 2, y: syIso(fx, fz) };
     const c = (isoCam.current ??= alvo);
     c.x += (alvo.x - c.x) * (replay ? 1 : 0.12);
@@ -982,7 +991,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               const total = 9 * 1.5;
               // acabou de cair: fica no chão 3 segundos; depois sobe devagar até ficar pronta de novo
               const aberta = falta <= 0 ? 1 : falta > total - 3 ? 0 : 1 - falta / (total - 3);
-              return <PortaoJaula key={a.id} x={a.x} lado={a.x < L / 2 ? 'esq' : 'dir'} aberta={aberta} pronta={falta <= 0} avisar={!!chefe && chefe.estado !== 'morto' && Math.abs(chefe.x - a.x) < 7} olhos={!!chefe && !chefe.filhotes} t={t} emX={emX} larg={larg} />;
+              return <PortaoJaula key={a.id} x={a.x} lado={a.x < L / 2 ? 'esq' : 'dir'} aberta={aberta} pronta={falta <= 0} avisar={!!chefe && chefe.estado !== 'morto' && Math.abs(chefe.x - a.x) < 7} olhos={!!chefe && !chefe.filhotes} t={t} emX={ISO ? (x) => emXz(x, P) : emX} larg={larg} noMuro={ISO ? { bottom: (emXz(a.x, P), emYz(0, P)), height: `${(2.1 / VISTA_ALT) * 100}%` } : undefined} />;
             })}
           {florEv && <FloresDaPlateia t={t} desde={florEv.t} alvo={emX(h.x)} />}
 
@@ -1107,7 +1116,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             ))}
           {/* a marca do bote: onde o Leão vai cair */}
           {chefe && chefe.ataque === 'bote' && (chefe.estado === 'aviso' || chefe.noAr) && chefe.alvoX !== undefined && (
-            <span className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emXz(chefe.alvoX), bottom: emY(cx(chefe.alvoX)), width: '34%', translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 16)), zIndex: 9 }} />
+            <span className="pointer-events-none absolute block h-[6%] rounded-[50%] border-[0.5vmin] border-[#ff3a3a]" style={{ left: emXz(chefe.alvoX, chefe.alvoZ), bottom: emY(cx(chefe.alvoX)), width: ISO ? larg(3.6) : '34%', translate: '-50% 50%', background: '#ff3a3a33', opacity: 0.5 + 0.5 * Math.abs(Math.sin(t * 16)), zIndex: 9 }} />
           )}
           {/* fase 2: o chão racha; fase 3: luz vermelha na arena */}
           {modo === 'chefe' && faseChefe >= 1 && (
@@ -1186,7 +1195,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           })()}
           {/* o chão em brasa (o fogo do Leão): pisca antes de pegar fogo */}
           {(estado.chamas ?? []).map((c, k) => (
-            <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emX(c.x), bottom: emY(cx(c.x)), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
+            <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emXz(c.x, c.z), bottom: emY(cx(c.x)), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
           ))}
           {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
           {/* na frente de todo mundo: as silhuetas que dão profundidade */}
@@ -1271,7 +1280,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           {(estado.lacos ?? []).map((l, k) => (
             <span key={`laco-${k}`} className="pointer-events-none absolute block rounded-[50%] border-[0.6vmin] border-[#c8a060]" style={{ left: emX(l.x), bottom: emY(cx(l.x)), width: larg(1), height: '3.4%', translate: '-50% 40%', zIndex: 8, boxShadow: '0 0 0 0.3vmin #5a3a1a' }} />
           ))}
-          {t < (estado.molhadoAte ?? 0) && <div className="pointer-events-none absolute inset-x-0 z-[8]" style={{ bottom: `${CHAO - 3}%`, height: '7%', background: 'linear-gradient(#5ab0ff00, #5ab0ff66)', opacity: Math.min(1, (estado.molhadoAte! - t) / 1.5) }} />}
+          {t < (estado.molhadoAte ?? 0) && ISO && <span className="pointer-events-none absolute block rounded-[50%]" style={{ ...marca(h.x, h.z, 7), zIndex: 8, background: 'radial-gradient(ellipse, #5ab0ff66, #5ab0ff22 60%, transparent 72%)', opacity: Math.min(1, (estado.molhadoAte! - t) / 1.5) }} />}
+          {t < (estado.molhadoAte ?? 0) && !ISO && <div className="pointer-events-none absolute inset-x-0 z-[8]" style={{ bottom: `${CHAO - 3}%`, height: '7%', background: 'linear-gradient(#5ab0ff00, #5ab0ff66)', opacity: Math.min(1, (estado.molhadoAte! - t) / 1.5) }} />}
           {(estado.luzes ?? [])
             .filter((l) => l.ate > t)
             .map((l, k) => (
@@ -1284,8 +1294,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           )}
           {t < (h.miraAte ?? 0) && h.miraX !== undefined && (
             <>
-              <span className="pointer-events-none absolute block aspect-square rounded-full border-[0.6vmin] border-[#ff5a3a]" style={{ left: emX(h.miraX), bottom: emY(cx(h.miraX)), width: larg(1.6), translate: '-50% 50%', zIndex: 30, opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 12)) }} />
-              <span className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-[0.8vmin] font-pixel text-[1.8vmin] text-[#ffb04a]" style={{ left: emX(h.miraX), bottom: emY(cx(h.miraX) + 3.2), zIndex: 40 }}>
+              <span className="pointer-events-none absolute block aspect-square rounded-full border-[0.6vmin] border-[#ff5a3a]" style={{ ...marca(h.miraX, h.miraZ, 1.6), zIndex: 30, opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 12)) }} />
+              <span className="pointer-events-none absolute -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-[0.8vmin] font-pixel text-[1.8vmin] text-[#ffb04a]" style={{ left: emXz(h.miraX, h.miraZ), bottom: emY(cx(h.miraX) + 3.2), zIndex: 40 }}>
                 MIRE COM AS SETAS · GOLPE SOLTA
               </span>
             </>
@@ -1310,8 +1320,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               ))}
           {/* tiros e coisas que voam */}
           {estado.projeteis.map((q) => {
+            // para onde o tiro aponta na tela (na diagonal, o caminho no chão vira uma linha inclinada)
+            const vz = q.vz ?? 0;
+            const giro = ISO ? `${Math.atan2(-((q.vx + vz) * B_ISO + (q.gravidade ? q.vy : 0)), (q.vx - vz) * A_ISO) * (180 / Math.PI)}deg` : q.gravidade ? `${Math.atan2(-q.vy, q.vx) * (180 / Math.PI)}deg` : q.vx < 0 ? '180deg' : undefined;
             const estilo: CSSProperties = { left: emXz(q.x, q.z ?? h.z), bottom: emYz(q.y, q.z ?? h.z), translate: '-50% 50%', zIndex: P ? 12 + zi(q.z ?? h.z, q.x) : 30 };
-            if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
+            if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : undefined, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
             if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
             if (q.tipo === 'tiro')
               return (
@@ -1320,7 +1333,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                   className={`absolute block ${q.acertou.includes('segue') ? 'w-[4.5%]' : 'w-[3%]'}`}
                   style={{
                     ...estilo,
-                    rotate: q.gravidade ? `${Math.atan2(-q.vy, q.vx) * (180 / Math.PI)}deg` : q.vx < 0 ? '180deg' : undefined,
+                    rotate: giro,
                     // os orbes que seguem (Eclipse): brilham em roxo para dar para ver no escuro
                     filter: q.acertou.includes('segue') ? `drop-shadow(0 0 1.4vmin #c8a0ff) brightness(${1.4 + 0.4 * Math.sin(t * 12)})` : undefined,
                   }}
@@ -1332,7 +1345,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             if (q.tipo === 'brasa') return <span key={q.id} className="absolute block aspect-square w-[2.6%] rounded-full" style={{ ...estilo, background: 'radial-gradient(circle, #fff6c0, #ff8a3a 50%, #c0283c)', boxShadow: '0 0 1.6vmin #ff6a1a' }} />;
             if (q.tipo === 'onda')
               return (
-                <span key={q.id} className="absolute block" style={{ left: emX(q.x), bottom: emY(cx(q.x)), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: 30 }}>
+                <span key={q.id} className="absolute block" style={{ left: emXz(q.x, q.z), bottom: emY(cx(q.x)), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: P ? 12 + zi(q.z ?? h.z, q.x) : 30 }}>
                   {/* o rastro de poeira atrás */}
                   <span className="absolute bottom-0 block h-[30%] w-[160%] rounded-full" style={{ [q.vx > 0 ? 'right' : 'left']: '40%', background: `linear-gradient(${q.vx > 0 ? 270 : 90}deg, #e8d8b0aa, transparent)` } as CSSProperties} />
                   {/* a onda: um arco alto e brilhante */}
@@ -1342,8 +1355,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                   </span>
                 </span>
               );
-            if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
-            if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
+            if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
+            if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
             if (q.tipo === 'barril') return <span key={q.id} className="absolute block aspect-[3/4] w-[5%] rounded-md border-[0.4vmin] border-black" style={{ ...estilo, background: 'repeating-linear-gradient(#8a5a2a 0 30%, #3a3a44 30% 36%)' }} />;
             return <span key={q.id} className="absolute block aspect-square w-[3.4%] rounded-full" style={{ ...estilo, background: q.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 1.5vmin #ff8a3a' }} />;
           })}

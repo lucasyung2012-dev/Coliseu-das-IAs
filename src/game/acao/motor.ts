@@ -135,6 +135,8 @@ export interface Heroi {
   /** O PLANO ESCOLHIDO do Octavius: a mira do barril andando, até quando. */
   miraAte?: number;
   miraX?: number;
+  /** Na diagonal: a fundura da mira. */
+  miraZ?: number;
   /** A ARMADILHA do Octavius: quando dá para deixar outro laço. */
   lacoPronto?: number;
 }
@@ -460,7 +462,7 @@ export interface EstadoAcao {
   /** O FUNDO QUE MEXE NA LUTA (29/11/2026): o próximo evento do cenário de trás e o de agora. */
   fundo?: { proximo: number; atual?: EventoFundo };
   /** O CHÃO EM BRASA (o fogo do Leão na fase 3): queima quem pisa, de `desde` até `ate`. */
-  chamas?: { x: number; desde: number; ate: number }[];
+  chamas?: { x: number; desde: number; ate: number; z?: number }[];
   pegas?: number;
   /** A ÁRVORE DE BRONZE (06/12/2026): os laços no chão (Armadilha), o chão molhado (Âncora do Porto), as luzes
    *  acesas (Acender: quem está perto fica lento) e a sombra parada (Sombra Falsa). */
@@ -1595,7 +1597,7 @@ function passoGenerico(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
   if (i.estado !== 'ataca') return;
   if (i.ataque === 'soco' && !i.acertou) {
     const dx = (h.x - i.x) * i.dir;
-    if (dx > -0.2 && dx < 1.8 && h.y < 1.5) {
+    if ((s.profundo ? pertoNoChao(s, i, 1.9) : dx > -0.2 && dx < 1.8) && h.y < 1.5) {
       i.acertou = true;
       golpearHeroi(s, atual?.dano ?? 10, i.x, false, i);
       if ((i.estado as Inimigo['estado']) === 'morto') return;
@@ -1955,7 +1957,10 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
     i.acertou = false;
     i.vx = 0;
     i.estadoAte = s.t + { garra: 0.65, bote: 0.8, rugido: 0.9, investida: 0.8, fogo3: 0.7 }[ataque as 'garra'] * rapido;
-    if (ataque === 'bote') i.alvoX = h.x;
+    if (ataque === 'bote') {
+      i.alvoX = h.x;
+      i.alvoZ = h.z;
+    }
     return;
   }
   if (i.estado === 'aviso' && s.t >= i.estadoAte) {
@@ -1966,6 +1971,12 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
       i.estadoAte = s.t + 2;
       i.vy = 11;
       i.vx = ((i.alvoX ?? h.x) - i.x) / 0.85;
+      if (s.profundo) {
+        // na diagonal: pula reto até a marca no chão (x e fundura)
+        const dx = (i.alvoX ?? h.x) - i.x, dz = (i.alvoZ ?? h.z ?? 0) - (i.z ?? 0), d = Math.hypot(dx, dz);
+        i.eixo = d > 0.01 ? { x: dx / d, z: dz / d } : i.eixo;
+        i.vx = (i.dir * d) / 0.85;
+      }
       i.y = 0.01;
       i.noAr = true;
     } else if (a === 'rugido') {
@@ -1984,7 +1995,9 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
         s.projeteis.push({ id: s.seq, tipo: 'fogo', x: i.x + i.dir * 1.4, y, vx: i.dir * 7, vy: 0, dano: 13, de: 'inimigo', resta: 20, acertou: [] });
       }
       // O CHÃO EM BRASA: o fogo cai no chão em três lugares (avisa, depois queima por 5 segundos)
-      s.chamas = [...(s.chamas ?? []), ...[h.x, h.x + 2.6, h.x - 2.6].map((x) => ({ x: Math.max(0.8, Math.min(ARENA.largura - 0.8, x)), desde: s.t + 0.9, ate: s.t + 5.9 }))];
+      const xs = [h.x, h.x + 2.6, h.x - 2.6].map((x) => Math.max(0.8, Math.min(ARENA.largura - 0.8, x)));
+      const zs = zDasMarcas(xs);
+      s.chamas = [...(s.chamas ?? []), ...xs.map((x, k) => ({ x, ...(zs ? { z: zs[k] } : {}), desde: s.t + 0.9, ate: s.t + 5.9 }))];
     }
     return;
   }
@@ -1992,7 +2005,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   const a = i.ataque;
   if (a === 'garra') {
     const dx = (h.x - i.x) * i.dir;
-    if (!i.acertou && dx > -0.3 && dx < 2.7 && h.y < 1.8) {
+    if (!i.acertou && (s.profundo ? pertoNoChao(s, i, 2.7) : dx > -0.3 && dx < 2.7) && h.y < 1.8) {
       i.acertou = true;
       golpearHeroi(s, 16, i.x, false, i);
     }
@@ -2020,7 +2033,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
       evento(s, 'impacto', i.x, 0, 1);
       evento(s, 'cansado', i.x, 3);
       // A GRADE DO PORTÃO: se está pronta daquele lado, cai em cima dele
-      const grade = s.aderecos.find((a) => a.def.desenho === 'grade' && Math.abs(a.x - i.x) < 2.4 && s.t >= a.prontoEm && a.armadoAte === undefined);
+      const grade = s.aderecos.find((a) => a.def.desenho === 'grade' && (s.profundo && a.z !== undefined ? Math.hypot(a.x - i.x, a.z - (i.z ?? 0)) : Math.abs(a.x - i.x)) < 2.4 && s.t >= a.prontoEm && a.armadoAte === undefined);
       if (grade) {
         grade.prontoEm = s.t + RECARGA_ADERECO * 1.5;
         const dano = 40;
@@ -2056,14 +2069,22 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
  */
 function soltarPlanoB(s: EstadoAcao, mira: number | undefined) {
   const h = s.heroi;
-  const vivos = s.inimigos.filter((i) => i.estado !== 'morto').sort((a, b) => Math.abs(a.x - (mira ?? h.x)) - Math.abs(b.x - (mira ?? h.x)));
+  // na diagonal a mira tem fundura (e o barril cai no ponto certo do chão)
+  const mz = s.profundo ? (mira !== undefined ? h.miraZ : undefined) : undefined;
+  const longe = (i: Inimigo) => (s.profundo ? Math.hypot(i.x - (mira ?? h.x), (i.z ?? 0) - (mz ?? h.z ?? 0)) : Math.abs(i.x - (mira ?? h.x)));
+  const vivos = s.inimigos.filter((i) => i.estado !== 'morto').sort((a, b) => longe(a) - longe(b));
   const xs: number[] = [mira ?? vivos[0]?.x ?? h.x + h.dir * 3];
+  const zs: (number | undefined)[] = [mira !== undefined ? mz : vivos[0]?.z ?? h.z];
   if (tem(s, 'octavius.final.2'))
-    for (const i of vivos) if (xs.length < 3 && xs.every((x) => Math.abs(x - i.x) > 1)) xs.push(i.x);
-  for (const x of xs) {
+    for (const i of vivos)
+      if (xs.length < 3 && xs.every((x, k) => (s.profundo ? Math.hypot(x - i.x, (zs[k] ?? 0) - (i.z ?? 0)) : Math.abs(x - i.x)) > 1)) {
+        xs.push(i.x);
+        zs.push(i.z);
+      }
+  xs.forEach((x, k) => {
     s.seq += 1;
-    s.projeteis.push({ id: s.seq, tipo: 'barril', x, y: 7, vx: 0, vy: -4, dano: 24, de: 'heroi', resta: 99, acertou: [] });
-  }
+    s.projeteis.push({ id: s.seq, tipo: 'barril', x, y: 7, vx: 0, vy: -4, dano: 24, de: 'heroi', resta: 99, acertou: [], ...(s.profundo ? { z: zs[k] ?? h.z ?? 0, vz: 0 } : {}) });
+  });
   if (tem(s, 'octavius.final.3')) {
     evento(s, 'onda', xs[0]!, 0, undefined, 'A ÂNCORA DO PORTO!');
     s.molhadoAte = s.t + 7;
@@ -2159,7 +2180,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.muralhaX = h.x;
       h.muralhaDesaba = tem(s, 'cassius.final.2');
       for (const i of s.inimigos) {
-        if (i.estado === 'morto' || Math.abs(i.x - h.x) > (inteira ? 3.6 : 2.6)) continue;
+        if (i.estado === 'morto' || (s.profundo ? noChao(i, h) : Math.abs(i.x - h.x)) > (inteira ? 3.6 : 2.6)) continue;
         bater(s, i, { ...g0.golpes.forte, dano: inteira ? 22 : 14, empurra: 7, atordoa: 1 }, 'especial', Math.sign(i.x - h.x || 1), false);
       }
     } else if (g0.especial.tipo === 'planob') {
@@ -2168,6 +2189,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         const vivo = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
         h.miraAte = s.t + 1.6;
         h.miraX = vivo?.x ?? Math.max(1, Math.min(ARENA.largura - 1, h.x + h.dir * 4));
+        h.miraZ = s.profundo ? (vivo?.z ?? h.z) : undefined;
       } else soltarPlanoB(s, undefined);
     } else {
       // ECLIPSE: tudo escurece; os inimigos erram os próximos ataques e ficam tontos.
@@ -2206,7 +2228,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   h.defendendo = g0.defesa.tipo !== 'rede' && livre && e.defesa && !h.golpe && s.t >= h.esquivaAte;
   // O PLANO ESCOLHIDO: enquanto mira, as setas andam com a mira (o Octavius fica parado); o tempo acabou, o barril cai
   const mirando = s.t < (h.miraAte ?? 0);
-  if (mirando) h.miraX = Math.max(0.8, Math.min(ARENA.largura - 0.8, (h.miraX ?? h.x) + ((e.dir ? 1 : 0) - (e.esq ? 1 : 0)) * 9 * dt));
+  if (mirando) {
+    h.miraX = Math.max(0.8, Math.min(ARENA.largura - 0.8, (h.miraX ?? h.x) + ((e.dir ? 1 : 0) - (e.esq ? 1 : 0)) * 9 * dt));
+    if (s.profundo) h.miraZ = Math.max(0.4, Math.min(s.profundo - 0.4, (h.miraZ ?? h.z ?? 0) + ((e.cima ? 1 : 0) - (e.baixo ? 1 : 0)) * 9 * dt));
+  }
   else if (h.miraAte) {
     h.miraAte = 0;
     soltarPlanoB(s, h.miraX);
@@ -2300,7 +2325,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (querAndar !== 0 && !h.golpe) h.dir = querAndar > 0 ? 1 : -1;
   // na diagonal: para onde ele está virado no chão (o lado que ele anda)
   if (s.profundo && !h.golpe && s.t >= h.esquivaAte && livre) {
-    const qz0 = (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
+    const qz0 = mirando ? 0 : (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
     if (querAndar !== 0 || qz0 !== 0) {
       const n = Math.hypot(querAndar, qz0);
       h.fx = querAndar / n;
@@ -2314,7 +2339,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.vx = querAndar * g0.velocidade * fator;
     // A ARENA INCLINADA: para cima e para baixo (um pouco mais devagar que para os lados)
     if (s.profundo) {
-      const qz = (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
+      const qz = mirando ? 0 : (e.cima ? 1 : 0) - (e.baixo ? 1 : 0);
       h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + qz * g0.velocidade * fator * dt));
     }
   } else if (!livre) h.vx *= Math.pow(0.05, dt);
@@ -2475,7 +2500,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (s.chamas?.length) {
     s.chamas = s.chamas.filter((c) => c.ate > s.t);
     for (const c of s.chamas)
-      if (s.t >= c.desde && s.t >= h.invulAte && s.t >= h.esquivaAte && Math.abs(h.x - c.x) < 0.8 && h.y < 0.4) {
+      if (s.t >= c.desde && s.t >= h.invulAte && s.t >= h.esquivaAte && naMarca(s, c.x, c.z, 0.8) && h.y < 0.4) {
         golpearHeroi(s, 6, c.x, true);
         // defendendo ou não, a próxima queimadura só vem daqui a meio segundo
         h.invulAte = Math.max(h.invulAte, s.t + 0.5);
