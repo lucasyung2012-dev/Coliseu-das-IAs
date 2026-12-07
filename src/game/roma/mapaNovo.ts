@@ -3,6 +3,7 @@ import { costa, noRio } from './geografia';
 import { montarEsgoto } from './esgoto';
 import { abrir, coisasDeDentro, descansosDeDentro, moveisDeDentro } from './interiores';
 import { MARGENS, acertarMargens, montarMargens } from './margens';
+import { COISAS_FAROL, PASSAGENS_FAROL } from './farol';
 import { CAMPO_NORTE, COISAS_CAMPO_NORTE, ENFEITES_CAMPO_NORTE, montarCampoNorte, pessoasCampoNorte, solidoCampoNorte } from './campoNorte';
 import { APIA_NOVA, COISAS_APIA_NOVA, ENFEITES_APIA_NOVA, montarApiaNova, pessoasApiaNova, solidoApiaNova } from './apiaNova';
 import { COISAS_LUDUS, ENFEITES_LUDUS, LUDUS, OBSTACULO_LUDUS, PASSAGENS_LUDUS, montarLudus, pessoasLudus, solidoLudus } from './ludus';
@@ -304,8 +305,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
     predios: todos,
     enfeites: enfeitesFinais,
     pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas, ...margens.pessoas, ...pessoasMaquinas(), ...pessoasApiaNova(), ...pessoasCampoNorte(), ...pessoasLudus()],
-    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
-    passagens: [...passagens, ...esgoto.passagens, ...PASSAGENS_LUDUS],
+    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_FAROL, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
+    passagens: [...passagens, ...esgoto.passagens, ...PASSAGENS_LUDUS, ...PASSAGENS_FAROL],
     moveis: [...antiga.moveis.map((m) => mover(m)), ...moveisNovos],
     descansos: [...antiga.descansos.map((d) => mover(d, d.andar)), ...descansosDeDentro(novos)],
     inicio: deAntes(antiga.inicio[0], antiga.inicio[1]),

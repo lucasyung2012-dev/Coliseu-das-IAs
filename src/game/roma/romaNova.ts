@@ -619,7 +619,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia' | 'forja';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia' | 'forja' | 'farol';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;

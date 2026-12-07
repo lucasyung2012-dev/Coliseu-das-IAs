@@ -9,6 +9,7 @@ import { CAMPO_MARTE, COISAS_CAMPO, ENFEITES_CAMPO, PESSOAS_CAMPO, enfeiteDoCamp
 import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enfeiteDaApia, montarViaApia, salaDasCatacumbas } from './viaApia';
 import { TERMAS, COISAS_TERMAS, ENFEITES_TERMAS, PESSOAS_TERMAS, montarTermas } from './termas';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
+import { salaDoFogoDoFarol, salaDoMeioDoFarol } from './farol';
 import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
 import { montarEscondidos } from './escondidos';
 import { abrirCaisDoCampo, coisasDoBarco, enfeitesDoBarco } from './barco';
@@ -623,7 +624,7 @@ export function criarRomaAntiga(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), forja: salaDaForja(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
+    salas: { 'farol-meio': salaDoMeioDoFarol(), 'farol-fogo': salaDoFogoDoFarol(), senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), forja: salaDaForja(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
     moveis,
     descansos: [
       // as camas das celas do Ludus (a de cada um)

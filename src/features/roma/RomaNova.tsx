@@ -1086,8 +1086,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               OLHAR A CIDADE DO MIRANTE
             </button>
           )}
-          {/* O ALTO DO FAROL: dentro do farol, a escada em caracol sobe até o fogo */}
-          {em3D && !mirante && !conversa && !cena && dentro?.id === 'farol' && (
+          {/* O ALTO DO FAROL: na sala do fogo (subindo os andares pela escada em caracol), olha pela janela */}
+          {em3D && !mirante && !conversa && !cena && s.andar === 'sala:farol-fogo' && (
             <button
               type="button"
               onPointerDown={(ev) => ev.stopPropagation()}
@@ -1097,7 +1097,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               }}
               className="absolute left-1/2 top-[13%] z-[480] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/65 px-3 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]"
             >
-              SUBIR A ESCADA ATÉ O ALTO DO FAROL
+              OLHAR O MAR E ROMA LÁ DE CIMA
             </button>
           )}
           {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} />}

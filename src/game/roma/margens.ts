@@ -51,7 +51,8 @@ export const DENTRO_MARGENS: Record<string, [number, number, TipoMovel][]> = {
   'horreo': [[0, 0, 'sacos-grao'], [1, 0, 'sacos-grao'], [2, 0, 'sacos-grao'], [7, 0, 'anforas-trigo'], [8, 0, 'anforas-trigo'], [9, 0, 'sacos-grao'], [0, 3, 'modius'], [9, 3, 'mesa-escrivao']],
   'taberna-peixe': [[0, 0, 'balcao-peixe'], [1, 0, 'balcao-peixe'], [4, 0, 'mapa-mar'], [5, 0, 'peixes-pendurados'], [6, 2, 'caldeirao-sopa'], [0, 3, 'mesa-peixe'], [5, 3, 'mesa-peixe']],
   'casa-faroleiro': [[0, 0, 'oleo-farol'], [5, 0, 'cama-faroleiro'], [3, 0, 'diario-farol'], [5, 2, 'lanterna-reserva'], [0, 2, 'luneta-farol']],
-  farol: [[2, 0, 'escada-caracol'], [0, 0, 'lenha-farol'], [4, 0, 'roldana-farol'], [0, 2, 'espelho-farol'], [4, 2, 'braseiro-farol']],
+  // (07/12/2026: o espelho e o braseiro subiram para a sala do fogo, lá no alto: ver farol.ts)
+  farol: [[2, 0, 'escada-caracol'], [0, 0, 'lenha-farol'], [4, 0, 'roldana-farol']],
 };
 
 /** O chão de dentro (nenhum repete o par de cores de outro prédio). */
@@ -75,7 +76,7 @@ export const OLHAR_MARGENS: Record<string, [number, number, string]> = {
   'horreo': [5, 2, 'Sacos de trigo até o teto, cada um com o selo da Lei. No canto, um saco tem o selo raspado. No lugar, três estrelas pequenas.'],
   'taberna-peixe': [3, 2, 'Na parede da taberna, um mapa do mar riscado a carvão: Óstia, o farol e uma seta que sai para longe, onde o mapa acaba.'],
   'casa-faroleiro': [2, 2, 'O caderno do faroleiro, com as noites anotadas: noite clara, noite de névoa, noite de vento. Uma diz só: a noite em que o barco das estrelas saiu.'],
-  farol: [2, 1, 'A escada em caracol sobe pela torre inteira, girando, até o fogo lá em cima. Nos degraus, marcas de pés pequenos, sempre os mesmos. No alto, o espelho de bronze joga a luz do fogo longe no mar.'],
+  farol: [4, 2, 'A escada em caracol sobe pela torre inteira, girando, até o fogo lá em cima. Nos degraus, marcas de pés pequenos, sempre os mesmos. No alto, o espelho de bronze joga a luz do fogo longe no mar.'],
 };
 
 export const ENFEITES_MARGENS: Enfeite[] = [
