@@ -42,6 +42,8 @@ export interface Planta {
   /** As camas (deitar) e os assentos (sentar e esperar a hora passar). */
   camas?: { andar: number; x: number; y: number }[];
   sentar?: { andar: number; x: number; y: number }[];
+  /** Onde fica cada coisa da história que já morava dentro do prédio (o id dela). Sem isso, vai para um canto livre do térreo. */
+  mover?: Record<string, { andar: number; x: number; y: number }>;
   /** A cor da parede de dentro (sem nada, a parede de fora do prédio) e o jeito dela. */
   parede?: string;
   paredeEstilo?: SalaRoma['paredeEstilo'];
@@ -123,6 +125,38 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
   }
   const foi = (x: number, y: number, andar: string) => andar === 'rua' && comPlanta.some((p) => dentroDoPredio(p, x, y));
+  // as coisas da história que moravam dentro do prédio NÃO somem (segredos, missões, caderno): vão para a
+  // casa nova, no lugar que a planta disser ou num canto livre do térreo
+  const ocupado = new Set([...coisas, ...descansos].map((c) => `${c.andar}|${c.x}|${c.y}`));
+  const cantoLivre = (p: Predio) => {
+    const sala = salas[idDoAndar(p, 0)]!;
+    for (let y = 1; y < sala.h - 1; y++)
+      for (let x = 1; x < sala.w - 1; x++) {
+        const k = `sala:${sala.id}|${x}|${y}`;
+        if (sala.grade[y * sala.w + x] !== SALA.PISO || ocupado.has(k) || x === plantas[p.id]!.porta) continue;
+        // longe das portas entre cômodos (o vizinho de cima/baixo/lado não pode ser parede dos dois lados)
+        const t = (dx: number, dy: number) => sala.grade[(y + dy) * sala.w + x + dx];
+        if ((t(-1, 0) === SALA.PAREDE && t(1, 0) === SALA.PAREDE) || (t(0, -1) === SALA.PAREDE && t(0, 1) === SALA.PAREDE)) continue;
+        ocupado.add(k);
+        return { andar: `sala:${sala.id}` as const, x, y };
+      }
+    return null;
+  };
+  const mudadas: CoisaRoma[] = [];
+  for (const c of ro.coisas) {
+    if (!foi(c.x, c.y, c.andar)) continue;
+    const p = comPlanta.find((q) => dentroDoPredio(q, c.x, c.y))!;
+    const m = plantas[p.id]!.mover?.[c.id];
+    const onde = m ? { andar: `sala:${idDoAndar(p, m.andar)}` as const, x: m.x, y: m.y } : cantoLivre(p);
+    if (onde) mudadas.push({ ...c, ...onde });
+  }
+  for (const d of ro.descansos) {
+    if (!foi(d.x, d.y, d.andar ?? 'rua')) continue;
+    const p = comPlanta.find((q) => dentroDoPredio(q, d.x, d.y))!;
+    if ((plantas[p.id]!.camas?.length && d.cama) || (plantas[p.id]!.sentar?.length && !d.cama)) continue;
+    const onde = cantoLivre(p);
+    if (onde) descansos.push({ ...d, ...onde });
+  }
   // quem morava dentro do prédio (na rua) passa para o térreo de dentro, perto da porta
   const pessoas = ro.pessoas.map((pe) => {
     const p = pe.andar === 'rua' ? comPlanta.find((q) => pe.rota.some(([x, y]) => dentroDoPredio(q, x, y))) : undefined;
@@ -140,7 +174,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     salas,
     passagens,
     pessoas,
-    coisas: [...ro.coisas.filter((c) => !foi(c.x, c.y, c.andar)), ...coisas],
+    coisas: [...ro.coisas.filter((c) => !foi(c.x, c.y, c.andar)), ...mudadas, ...coisas],
     moveis: ro.moveis.filter((m) => !comPlanta.some((p) => dentroDoPredio(p, m.x, m.y))),
     descansos: [...ro.descansos.filter((d) => !foi(d.x, d.y, d.andar ?? 'rua')), ...descansos],
   };
