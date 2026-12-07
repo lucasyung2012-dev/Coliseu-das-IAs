@@ -10,12 +10,13 @@ import { montarPredio } from './predios3d';
 import { solidosDoPedaco } from './solidos3d';
 import { afundaDaEscada, eEscada, escadasDoPedaco } from './escada3d';
 import { noTelhado } from './telhado3d';
+import { ladeirasDoPedaco, sobeDoDegrau } from './ladeira3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
-import { alturaDaCidade, ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
+import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -154,8 +155,6 @@ const ELEVACAO_FRENTE = (50 * Math.PI) / 180;
 const ELEVACAO_DIAGONAL = (30 * Math.PI) / 180;
 const CAMPO = 28;
 const ESCALA_GENTE = 1.3;
-/** A partir de quanto o chão sobe por quadradinho a rua vira degraus. */
-const DEGRAUS_A_PARTIR = 0.34;
 const RAIO = 40;
 /** O quanto o que é em pé inclina para trás, acompanhando a câmera (1 = de frente para a câmera). */
 const INCLINA = 0.75;
@@ -353,7 +352,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
   // altura do telhado, e a linha do mapa vira a linha em cima da caixa do prédio (telhado3d.ts)
   const noAlto = andarAqui === 'telhado';
   const pe3 = (x: number, y: number, andar: string = andarAqui) => (noAlto && andar === 'telhado' ? noTelhado(ro, x, y) : { z: y, alt: chao(x, y) });
-  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y) - afundaDaEscada(ro, x, y));
+  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y) - afundaDaEscada(ro, x, y) + sobeDoDegrau(ro, x, y));
   const motor = useRef<{
     r: THREE.WebGLRenderer;
     cena: THREE.Scene;
@@ -578,35 +577,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
               if (eFora(ro, x, y)) pintarFora(cx, i * PX, j * PX, x, y);
             }
           }
-          // AS LADEIRAS FORTES (07/12/2026, o relevo dobrou): onde o chão sobe muito de um quadradinho para o
-          // outro, a rua vira degraus de pedra atravessados (riscos claros e escuros no sentido da subida)
-          for (let j = 0; j < PEDACO && !embaixo; j++)
-            for (let i = 0; i < PEDACO; i++) {
-              const x = px * PEDACO + i;
-              const y = py * PEDACO + j;
-              if (eFora(ro, x, y) || ro.grades.rua[y * LARGURA + x] === RUA.PAREDE || ro.grades.rua[y * LARGURA + x] === RUA.TRILHA) continue;
-              const dx = alturaDaCidade(x + 1, y + 0.5) - alturaDaCidade(x, y + 0.5);
-              const dy = alturaDaCidade(x + 0.5, y + 1) - alturaDaCidade(x + 0.5, y);
-              if (Math.max(Math.abs(dx), Math.abs(dy)) < DEGRAUS_A_PARTIR) continue;
-              const X = i * PX;
-              const Y = j * PX;
-              for (let k = 0; k < 4; k++) {
-                if (Math.abs(dy) >= Math.abs(dx)) {
-                  // sobe para o norte ou para o sul: degraus deitados de lado a lado
-                  const yy = Y + k * 4 + (dy < 0 ? 0 : 3);
-                  cx.fillStyle = 'rgba(40,30,20,0.42)';
-                  cx.fillRect(X, yy, PX, 1);
-                  cx.fillStyle = 'rgba(255,245,220,0.28)';
-                  cx.fillRect(X, dy < 0 ? yy + 1 : yy - 1, PX, 1);
-                } else {
-                  const xx = X + k * 4 + (dx < 0 ? 0 : 3);
-                  cx.fillStyle = 'rgba(40,30,20,0.42)';
-                  cx.fillRect(xx, Y, 1, PX);
-                  cx.fillStyle = 'rgba(255,245,220,0.28)';
-                  cx.fillRect(dx < 0 ? xx + 1 : xx - 1, Y, 1, PX);
-                }
-              }
-            }
+          // AS LADEIRAS FORTES viram escadarias de pedra de verdade (ladeira3d.ts)
           // a escada que desce: o chão fica vazado ali (os degraus de verdade ficam embaixo)
           for (let j = 0; j < PEDACO && !embaixo; j++)
             for (let i = 0; i < PEDACO; i++) if (eEscada(ro, px * PEDACO + i, py * PEDACO + j)) {
@@ -629,7 +600,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         m.chao.set(chave, malha);
         const arvores = embaixo ? [] : arvoresDoPedaco(ro, px, py, PEDACO);
         // o que bloqueia fica em pé (muros, muretas, cercas vivas, bancos, fontes...): nada de parede invisível
-        for (const o of embaixo ? [] : [...solidosDoPedaco(ro, px, py, PEDACO), ...escadasDoPedaco(ro, px, py, PEDACO)]) {
+        for (const o of embaixo ? [] : [...solidosDoPedaco(ro, px, py, PEDACO), ...escadasDoPedaco(ro, px, py, PEDACO), ...ladeirasDoPedaco(ro, px, py, PEDACO)]) {
           cena.add(o);
           m.solidos.set(chave, [...(m.solidos.get(chave) ?? []), o]);
         }

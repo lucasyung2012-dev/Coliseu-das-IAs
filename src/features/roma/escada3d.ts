@@ -85,7 +85,7 @@ export function eEscada(ro: Roma, x: number, y: number) {
 let pedra: { degrau: THREE.MeshBasicMaterial; espelho: THREE.MeshBasicMaterial; parede: THREE.MeshBasicMaterial; fundo: THREE.MeshBasicMaterial } | null = null;
 
 /** As pedras (pintadas uma vez): o piso do degrau com a quina gasta, o espelho e os blocos da parede. */
-function pedras() {
+export function pedras() {
   if (pedra) return pedra;
   const S = PX;
   // o piso do degrau: mármore gasto, a quina da frente mais clara, umas rachaduras
@@ -140,7 +140,7 @@ function pedras() {
 }
 
 /** Junta pedaços de geometria com uma cor por pedaço (quanto mais fundo, mais escuro). */
-function juntar(partes: { g: THREE.BufferGeometry; luz: number[] }[]) {
+export function juntar(partes: { g: THREE.BufferGeometry; luz: number[] }[]) {
   const pos: number[] = [];
   const uv: number[] = [];
   const cor: number[] = [];
@@ -163,7 +163,7 @@ function juntar(partes: { g: THREE.BufferGeometry; luz: number[] }[]) {
 }
 
 /** O quad do `quad` tem 6 vértices na ordem a, b, c, a, c, d: a luz de cada canto vai junto. */
-const luz4 = (la: number, lb: number, lc: number, ld: number) => [la, lb, lc, la, lc, ld];
+export const luz4 = (la: number, lb: number, lc: number, ld: number) => [la, lb, lc, la, lc, ld];
 
 /** A luz numa profundidade (1 em cima, escurece descendo). */
 const luzEm = (desceu: number) => Math.max(0.28, 1 - (desceu / FUNDO_DA_ESCADA) * 0.62);
