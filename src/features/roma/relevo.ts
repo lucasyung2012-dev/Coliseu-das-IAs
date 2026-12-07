@@ -50,15 +50,16 @@ export function alturaDoMorro(x: number, y: number): number {
  * mesma (o mapa do jogo é plano): é o que se vê, e o gladiador sobe e desce junto.
  */
 export const NIVEL_DOS_BAIRROS: Record<string, number> = {
-  observatorio: 2.4,
-  baixada: 2.4,
-  campo: 0.6,
-  forum: 1.2,
-  leste: 1.6,
-  ludus: 1.6,
-  apia: 1.3,
-  palatino: 2.8,
-  circo: 1,
+  // 07/12/2026, o Lucas: "relevo, a gente tem que botar relevo": as alturas dobraram (Roma em cima das colinas)
+  observatorio: 5,
+  baixada: 5,
+  campo: 1,
+  forum: 2.2,
+  leste: 3.4,
+  ludus: 3.4,
+  apia: 2.6,
+  palatino: 6.2,
+  circo: 1.6,
   trastevere: 0,
   ilha: 0,
   porto: 0,

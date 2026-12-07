@@ -11,7 +11,7 @@ describe('o relevo de Roma', () => {
     expect(alturaDaCidade(170, 165)).toBeCloseTo(NIVEL_DOS_BAIRROS.palatino!, 1);
     expect(alturaDaCidade(220, 80)).toBeGreaterThan(alturaDaCidade(150, 130));
   });
-  it('nunca tem degrau de repente no chão de andar (só rampas)', () => {
+  it('nunca tem degrau de repente no chão de andar (rampas; as fortes viram degraus desenhados)', () => {
     let pior = 0;
     for (let y = 1; y < ALTURA - 1; y++)
       for (let x = 1; x < LARGURA - 1; x++) {
@@ -20,6 +20,7 @@ describe('o relevo de Roma', () => {
         const a = alturaDaCidade(x + 0.5, y + 0.5);
         pior = Math.max(pior, Math.abs(alturaDaCidade(x + 1.5, y + 0.5) - a), Math.abs(alturaDaCidade(x + 0.5, y + 1.5) - a));
       }
-    expect(pior).toBeLessThan(0.3);
+    // 07/12/2026: o relevo dobrou; acima de 0.34 por quadradinho a rua vira degraus (Mundo3D)
+    expect(pior).toBeLessThan(0.75);
   });
 });
