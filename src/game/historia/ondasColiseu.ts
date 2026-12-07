@@ -1,4 +1,4 @@
-import { ARENA, inimigoDaHistoria, lugarNoPortao, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
+import { ANGULOS_PORTOES, ARENA, beiraDoOval, dentroDoOval, inimigoDaHistoria, lugarNoPortao, ovalDaArena, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
 import { poderesDe } from './arvore';
@@ -101,14 +101,27 @@ export function inimigosDaOnda(n: number): Inimigo[] {
 /** Quantas ondas ficam prontas na fila: o treino, os comuns, os chefões e mais 6 voltas (até 10 comuns + chefão). */
 export const ONDAS_NA_FILA = 1 + Math.ceil(COMUNS.length / 4) + CHEFOES.length * 7;
 
-/** Espalha as coisas do cenário pelo fundo do chão (na diagonal, cada uma numa fundura). */
-const FUNDURAS = [9.4, 3.2, 6.4, 11, 1.8, 5];
+/**
+ * Espalha as coisas do cenário pela OVAL do Coliseu: o lugar da esquerda para a direita (na luta da história)
+ * vira o lugar da esquerda para a direita da tela, e cada uma ganha uma fundura (umas mais no fundo, outras na frente).
+ */
+const FUNDURAS = [0.42, -0.3, 0.12, 0.58, -0.5, 0.02];
 function espalhar(as: Adereco[], k: number): Adereco[] {
-  // as GRADES das jaulas (o Leão) ficam nos portões do muro do fundo
+  const L = LARGURA_ONDAS;
+  const o = ovalDaArena(L, FUNDURA);
+  const largo = (s0: number) => s0 * k; // a largura da luta da história, já na escala das Ondas
+  // as GRADES das jaulas (o Leão) ficam em dois portões do fundo
   let grades = 0;
   return as.map((a, n) => {
-    if (a.def.desenho === 'grade') return { ...a, x: LARGURA_ONDAS * (grades++ % 2 ? 0.7 : 0.3), z: FUNDURA - 0.3 };
-    return { ...a, x: a.x * k, z: a.z ?? FUNDURAS[n % FUNDURAS.length]!, ...(a.origem !== undefined ? { origem: a.origem * k } : {}) };
+    if (a.def.desenho === 'grade') {
+      const g = beiraDoOval(L, FUNDURA, ANGULOS_PORTOES[grades++ % 2 ? 2 : 1]!, 0.4);
+      return { ...a, x: g.x, z: g.z };
+    }
+    const f = Math.max(0, Math.min(1, largo(a.x) / L));
+    const u = (f - 0.5) * 2 * o.ru * 0.78;
+    const v = FUNDURAS[n % FUNDURAS.length]! * o.rv;
+    const p = dentroDoOval(L, FUNDURA, o.cx + (u + v) * Math.SQRT1_2, o.cz + (v - u) * Math.SQRT1_2, 1.6);
+    return { ...a, x: p.x, z: p.z, ...(a.origem !== undefined ? { origem: p.x + (a.origem - a.x) * k } : {}) };
   });
 }
 
@@ -119,9 +132,11 @@ function cenaDoChefao(id: string, largura: number): { aderecos: Adereco[]; escur
   return { aderecos: espalhar(s.aderecos, k), escuro: s.escuro };
 }
 
-/** A ARENA NA DIAGONAL DAS ONDAS: um chão de verdade (comprido e fundo), visto na diagonal. */
-export const LARGURA_ONDAS = 28;
-export const FUNDURA = 13;
+/** A ARENA NA DIAGONAL DAS ONDAS: o Coliseu (a oval cabe num quadrado de 36 x 36), visto na diagonal. */
+export const LARGURA_ONDAS = 36;
+export const FUNDURA = 36;
+/** Onde o gladiador começa: no meio, um pouco para a frente (os portões ficam no fundo). */
+export const COMECO_ONDAS = { x: LARGURA_ONDAS / 2 - 3.6, z: FUNDURA / 2 - 3.6 };
 
 /** Uma luta das Ondas a partir de uma onda qualquer (para testar e para o modo teste). */
 export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoAcao {
@@ -146,8 +161,11 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
   return {
     ...s,
     nomeArena: 'AS ONDAS DO COLISEU',
-    heroi: { ...s.heroi, x: 4, dir: 1, z: FUNDURA / 2 },
-    inimigos: fila[comeco]!.map((i, n) => ({ ...i, id: `${i.id}-${comeco}-${n}`, ...lugarNoPortao(largura, FUNDURA, n, 4, FUNDURA / 2), dir: -1 as const })),
+    heroi: { ...s.heroi, x: COMECO_ONDAS.x, dir: 1, z: COMECO_ONDAS.z },
+    inimigos: fila[comeco]!.map((i, n) => {
+      const lugar = lugarNoPortao(largura, FUNDURA, n, COMECO_ONDAS.x, COMECO_ONDAS.z);
+      return { ...i, id: `${i.id}-${comeco}-${n}`, ...lugar, dir: (lugar.x > COMECO_ONDAS.x ? -1 : 1) as 1 | -1 };
+    }),
     largura,
     profundo: FUNDURA,
     aderecos: primeira.aderecos.map((a) => ({ ...a })),

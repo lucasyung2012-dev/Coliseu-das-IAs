@@ -2589,3 +2589,9 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .tocha-chama { transform-box: fill-box; transform-origin: 50% 100%; animation: tocha-treme 0.18s steps(2) infinite alternate; }
 @keyframes tocha-treme { to { transform: scale(0.85, 1.15); } }
 @media (prefers-reduced-motion: reduce) { .plateia-pula-a, .plateia-pula-b, .plateia-pula-c, .tocha-chama { animation: none; } }
+/* O Coliseu das Ondas: a plateia só pula na festa (parada, a camada grande não precisa desenhar de novo). */
+.plateia-festa .col-pula-a, .plateia-festa .col-pula-b, .plateia-festa .col-pula-c { animation: col-pula 0.3s ease-in-out infinite alternate; }
+.plateia-festa .col-pula-b { animation-delay: -0.1s; }
+.plateia-festa .col-pula-c { animation-delay: -0.2s; }
+@keyframes col-pula { to { transform: translateY(-0.28px); } }
+@media (prefers-reduced-motion: reduce) { .plateia-festa .col-pula-a, .plateia-festa .col-pula-b, .plateia-festa .col-pula-c { animation: none; } }

@@ -615,13 +615,18 @@ const tem = (s: EstadoAcao, id: string) => !!s.arvore?.[s.heroi.quem]?.poderes.i
 const nivelAgora = (s: EstadoAcao) => s.arvore?.[s.heroi.quem]?.nivel ?? 0;
 
 /** Onde o gladiador está no chão (para marcar o chão sem receber o estado). */
-export const CHAO = { x: 0, z: 0, p: 0 };
+export const CHAO = { x: 0, z: 0, p: 0, l: 0 };
 const ESPALHA = [1.7, -1.7, 2.8, -2.8, 0.9, -0.9];
 /** Na diagonal: a fundura de cada marca (a que cai em cima dele fica na linha dele; as outras se espalham em volta). */
 export function zDasMarcas(xs: number[]): number[] | undefined {
   if (!CHAO.p) return undefined;
   let k = 0;
-  return xs.map((x) => (Math.abs(x - CHAO.x) < 0.5 ? CHAO.z : Math.max(0.3, Math.min(CHAO.p - 0.3, CHAO.z + ESPALHA[k++ % ESPALHA.length]!))));
+  return xs.map((x) => {
+    if (Math.abs(x - CHAO.x) < 0.5) return CHAO.z;
+    const z = Math.max(0.3, Math.min(CHAO.p - 0.3, CHAO.z + ESPALHA[k++ % ESPALHA.length]!));
+    // a marca que cairia fora da oval vem para a beirada de dentro (na mesma linha de x, se der)
+    return CHAO.l ? dentroDoOval(CHAO.l, CHAO.p, x, z, 0.8).z : z;
+  });
 }
 /** A marca (x, z) pega o gladiador? Na diagonal é um círculo no chão; de lado, uma faixa. */
 export function naMarca(s: EstadoAcao, x: number, z: number | undefined, raio: number): boolean {
@@ -647,20 +652,57 @@ export function marcarSombra(i: Inimigo) {
   i.alvosZ = CHAO.p ? [i.alvoZ ?? i.z ?? 0] : undefined;
 }
 /** Os PORTÕES da arena na diagonal (dois no muro do fundo, um no muro da direita): de onde os inimigos entram. */
+/**
+ * O COLISEU (07/12/2026, o Lucas: "Eu quero uma arena realmente grande. Tipo, um coliseu"): na diagonal o chão é
+ * uma OVAL deitada na tela (larga da esquerda para a direita, como o Coliseu visto de frente e de cima).
+ * u vai para a direita da tela, v para o fundo; a oval é (u/ru)² + (v/rv)² <= 1, em volta do meio (L/2, P/2).
+ */
+export function ovalDaArena(L: number, P: number) {
+  const m = Math.min(L, P);
+  return { cx: L / 2, cz: P / 2, ru: 0.575 * m, rv: 0.375 * m };
+}
+const R2 = Math.SQRT1_2;
+/** Leva o ponto (x, z) para dentro da oval (a `m` da beirada). */
+export function dentroDoOval(L: number, P: number, x: number, z: number, m = 0.7): { x: number; z: number; fora: boolean } {
+  const o = ovalDaArena(L, P);
+  const dx = x - o.cx;
+  const dz = z - o.cz;
+  let u = (dx - dz) * R2;
+  let v = (dx + dz) * R2;
+  const k = (u / (o.ru - m)) ** 2 + (v / (o.rv - m)) ** 2;
+  if (k <= 1) return { x, z, fora: false };
+  const f = 1 / Math.sqrt(k);
+  u *= f;
+  v *= f;
+  return { x: o.cx + (u + v) * R2, z: o.cz + (v - u) * R2, fora: true };
+}
+/** Um ponto da beirada da oval no ângulo `a` (0 = ponta direita da tela, PI/2 = o fundo), com a normal para dentro. */
+export function beiraDoOval(L: number, P: number, a: number, m = 0): { x: number; z: number; ix: number; iz: number } {
+  const o = ovalDaArena(L, P);
+  const u = (o.ru - m) * Math.cos(a);
+  const v = (o.rv - m) * Math.sin(a);
+  let nu = -Math.cos(a) / o.ru;
+  let nv = -Math.sin(a) / o.rv;
+  const n = Math.hypot(nu, nv) || 1;
+  nu /= n;
+  nv /= n;
+  return { x: o.cx + (u + v) * R2, z: o.cz + (v - u) * R2, ix: (nu + nv) * R2, iz: (nv - nu) * R2 };
+}
+/** Os ângulos dos portões do Coliseu (todos no fundo; no meio do fundo fica o camarote do imperador). */
+export const ANGULOS_PORTOES = [0.14, 0.98, Math.PI - 0.98, Math.PI - 0.14];
+/** Os portões da arena na diagonal (de onde os inimigos saem), com a direção para dentro. */
 export function portoesDaArena(L: number, P: number): { x: number; z: number; ix: number; iz: number }[] {
-  return [
-    { x: L * 0.3, z: P, ix: 0, iz: -1 },
-    { x: L * 0.7, z: P, ix: 0, iz: -1 },
-    { x: L, z: P * 0.5, ix: -1, iz: 0 },
-  ];
+  return ANGULOS_PORTOES.map((a) => beiraDoOval(L, P, a));
 }
 /** Onde o k-ésimo inimigo da onda aparece: na frente de um portão (os portões mais longe do gladiador primeiro). */
 export function lugarNoPortao(L: number, P: number, k: number, hx: number, hz: number): { x: number; z: number } {
   const ps = portoesDaArena(L, P).sort((a, b) => Math.hypot(b.x - hx, b.z - hz) - Math.hypot(a.x - hx, a.z - hz));
   const g = ps[k % ps.length]!;
-  const fundo = 0.8 + Math.floor(k / ps.length) * 1.1;
-  const lado = (Math.floor(k / ps.length) % 2 ? 0.7 : -0.7) * (k >= ps.length ? 1 : 0);
-  return { x: g.x + g.ix * fundo + g.iz * lado, z: g.z + g.iz * fundo + g.ix * lado };
+  const fila = Math.floor(k / ps.length);
+  const fundo = 1.2 + fila * 1.1;
+  const lado = fila === 0 ? 0 : fila % 2 ? 0.8 : -0.8;
+  const p = dentroDoOval(L, P, g.x + g.ix * fundo - g.iz * lado, g.z + g.iz * fundo + g.ix * lado, 0.9);
+  return { x: p.x, z: p.z };
 }
 const MEDIU = { id: '', t: -1 };
 /** O gladiador está perto dele? Na diagonal mede no chão (x e fundura); de lado, só o x. */
@@ -1298,9 +1340,13 @@ function moverNoChao(s: EstadoAcao, i: Inimigo, dt: number) {
     else i.eixo ??= { x: i.dir, z: 0 };
   }
   // empurrado (apanhou) ou recuando: vx tem o sinal contrário de dir
-  const f = i.vx * i.dir;
-  i.x = Math.max(0.6, Math.min(ARENA.largura - 0.6, i.x + i.eixo.x * f * dt));
-  i.z = Math.max(0.3, Math.min(P - 0.3, z + i.eixo.z * f * dt));
+  let f = i.vx * i.dir;
+  // o Coliseu é grande: quem está longe anda mais depressa até chegar perto (não fica meio minuto andando)
+  if (f > 0 && i.estado !== 'ataca') f *= 1 + Math.max(0, Math.min(1.2, (noChao(h, i) - 5) * 0.2));
+  const L = s.largura ?? ARENA.largura;
+  const q = dentroDoOval(L, P, i.x + i.eixo.x * f * dt, z + i.eixo.z * f * dt, grandao(i) ? 1.3 : 0.8);
+  i.x = Math.max(0.6, Math.min(L - 0.6, q.x));
+  i.z = Math.max(0.3, Math.min(P - 0.3, q.z));
   i.vaga = undefined;
 }
 
@@ -2108,6 +2154,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   CHAO.x = s0.heroi.x;
   CHAO.z = s0.heroi.z ?? 0;
   CHAO.p = s0.profundo ?? 0;
+  CHAO.l = s0.largura ?? ARENA.largura;
   const dt = s0.t < s0.paradaAte ? dt0 * 0.12 : dt0;
   const s: EstadoAcao = {
     ...s0,
@@ -2554,7 +2601,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     if (p.tipo === 'brasa') p.vy -= 12 * dt;
     if (p.gravidade) p.vy -= p.gravidade * dt;
     p.resta -= Math.hypot(p.vx, p.vz ?? 0) * dt;
-    if (s.profundo && p.z !== undefined && (p.z < -0.5 || p.z > s.profundo + 0.5)) return false;
+    if (s.profundo && p.z !== undefined && (p.z < -0.5 || p.z > s.profundo + 0.5 || dentroDoOval(s.largura ?? ARENA.largura, s.profundo, p.x, p.z, -0.6).fora)) return false;
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5 || p.y > 9) return false;
     if (p.de === 'inimigo') {
       // o mastro, os caixotes ou a coluna no caminho seguram o tiro (esconda atrás)
@@ -2722,6 +2769,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const novos = ONDAS[s.onda]!.map((tipo, k) => novoInimigo(tipo, Math.min(ARENA.largura - 0.8, Math.max(h.x + 6, 12) + k * 1.8), `${tipo}-${s.onda}-${k}`, 1 + k * 0.4));
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
       evento(s, 'onda', h.x, 3, s.onda + 1);
+    }
+  }
+  // no Coliseu ninguém sai da oval (o gladiador, empurrado ou rolando, para no muro)
+  if (s.profundo) {
+    const L = s.largura ?? ARENA.largura;
+    const q = dentroDoOval(L, s.profundo, h.x, h.z ?? 0, 0.6);
+    if (q.fora) {
+      h.x = q.x;
+      h.z = q.z;
     }
   }
   s.antes = e;

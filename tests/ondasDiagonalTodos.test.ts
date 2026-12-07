@@ -1,4 +1,4 @@
-import { passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
+import { dentroDoOval, passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
 import { LISTA_DAS_ONDAS, montarOndas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
 import { criarSaveUnica } from '@/game/historia/saves';
 
@@ -22,7 +22,7 @@ describe('Ondas na diagonal: cada um dos 96 luta sem quebrar', () => {
       let s: EstadoAcao = montarOndas(save(), 'cassius', n);
       const um = s.inimigos.filter((i) => i.id.startsWith(`onda-${id}-`)).slice(0, 1);
       expect(um.length).toBe(1);
-      s = { ...s, naoPerde: true, semFim: undefined, inimigos: um, heroi: { ...s.heroi, x: 14, z: 6, vida: 99999, vidaMax: 99999 } };
+      s = { ...s, naoPerde: true, semFim: undefined, inimigos: um, heroi: { ...s.heroi, vida: 99999, vidaMax: 99999 } };
       const L = s.largura!;
       const P = s.profundo!;
       let perto = false;
@@ -42,9 +42,11 @@ describe('Ondas na diagonal: cada um dos 96 luta sem quebrar', () => {
         expect(h.x).toBeLessThanOrEqual(L);
         expect(h.z ?? 0).toBeGreaterThanOrEqual(0);
         expect(h.z ?? 0).toBeLessThanOrEqual(P);
+        expect(dentroDoOval(L, P, h.x, h.z ?? 0, 0.5).fora, 'o gladiador ficou dentro do Coliseu').toBe(false);
         for (const i of s.inimigos) {
           if (!(ok(i.x) && ok(i.z) && ok(i.y))) throw new Error(`${i.id} NaN em ${(k * DT).toFixed(1)}s (${i.estado} ${i.ataque ?? i.golpe ?? ''})`);
           if (i.x < -0.6 || i.x > L + 0.6 || (i.z ?? 0) < -0.6 || (i.z ?? 0) > P + 0.6) throw new Error(`${i.id} saiu da arena: x ${i.x.toFixed(1)} z ${(i.z ?? 0).toFixed(1)} (${i.estado} ${i.ataque ?? i.golpe ?? ''})`);
+          if (dentroDoOval(L, P, i.x, i.z ?? 0, -0.3).fora) throw new Error(`${i.id} passou do muro: x ${i.x.toFixed(1)} z ${(i.z ?? 0).toFixed(1)} (${i.estado} ${i.ataque ?? i.golpe ?? ''})`);
           if (Math.hypot(i.x - h.x, (i.z ?? 0) - (h.z ?? 0)) < 3) perto = true;
         }
         for (const p of s.projeteis) if (!(ok(p.x) && ok(p.y) && ok(p.z))) throw new Error(`tiro NaN (${p.forma ?? p.tipo})`);

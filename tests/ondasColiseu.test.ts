@@ -1,4 +1,4 @@
-import { passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
+import { beiraDoOval, dentroDoOval, passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { CHEFOES, COMUNS, guardarOndas, LISTA_DAS_ONDAS, montarOndas, ondaDaLista, premioDasOndas } from '@/game/historia/ondasColiseu';
@@ -155,21 +155,30 @@ describe('A arena na diagonal das Ondas', () => {
     const z0 = s.heroi.z!;
     for (let k = 0; k < 30; k++) s = passoAcao(s, { ...SEM_ENTRADA, cima: true }, DT);
     expect(s.heroi.z!).toBeGreaterThan(z0);
-    for (let k = 0; k < 200; k++) s = passoAcao(s, { ...SEM_ENTRADA, baixo: true }, DT);
-    expect(s.heroi.z).toBe(0);
+    // anda para a frente até o muro do Coliseu e para nele (não sai da oval)
+    for (let k = 0; k < 300; k++) s = passoAcao(s, { ...SEM_ENTRADA, baixo: true }, DT);
+    expect(s.heroi.z!).toBeLessThan(z0);
+    expect(dentroDoOval(s.largura!, s.profundo!, s.heroi.x, s.heroi.z!, 0.55).fora).toBe(false);
+    for (let k = 0; k < 60; k++) {
+      s = passoAcao(s, { ...SEM_ENTRADA, baixo: true, esq: true }, DT);
+      expect(dentroDoOval(s.largura!, s.profundo!, s.heroi.x, s.heroi.z!, 0.55).fora).toBe(false);
+    }
   });
 
   it('o golpe de perto não pega quem está em outra linha; os inimigos vêm para a sua linha', () => {
     let s = montarOndas(save(), 'cassius', 2);
-    const um = { ...s.inimigos[0]!, x: 6, z: s.profundo!, estadoAte: 0 };
-    s = { ...s, naoPerde: true, heroi: { ...s.heroi, x: 5, z: 0 }, inimigos: [um] };
+    // ele no fundo do Coliseu (perto do muro), o gladiador lá na frente
+    const fundo = beiraDoOval(s.largura!, s.profundo!, Math.PI / 2, 1);
+    const frente = beiraDoOval(s.largura!, s.profundo!, -Math.PI / 2, 2);
+    const um = { ...s.inimigos[0]!, x: fundo.x, z: fundo.z, estadoAte: 0 };
+    s = { ...s, naoPerde: true, heroi: { ...s.heroi, x: frente.x, z: frente.z }, inimigos: [um] };
     // o gladiador bate: o inimigo lá no fundo não apanha
     const vida = um.vida;
     for (let k = 0; k < 3; k++) s = passoAcao(s, { ...SEM_ENTRADA, golpe: k === 0 }, DT);
     for (let k = 0; k < 20; k++) s = passoAcao(s, SEM_ENTRADA, DT);
     expect(s.inimigos[0]!.vida).toBe(vida);
     // e ele anda pelo chão até ficar perto do gladiador
-    for (let k = 0; k < 10 / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
+    for (let k = 0; k < 14 / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
     const i = s.inimigos[0]!;
     expect(Math.hypot(i.x - s.heroi.x, i.z! - (s.heroi.z ?? 0))).toBeLessThan(3);
   });

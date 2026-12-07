@@ -6,7 +6,7 @@ import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, chaoEm, golpeDe, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, chaoEm, golpeDe, ovalDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
@@ -17,7 +17,7 @@ import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { FrenteArena, FundoArena } from './FundoArena';
-import { A_ISO, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia } from './EstadioIso';
+import { A_ISO, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia } from './EstadioIso';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
@@ -79,7 +79,29 @@ const MARGEM = 1.6;
 const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6, fornalha: 3.4, arquivista: 2.6 };
 const CHAO = 17; // % da altura onde fica o chão
 /** A ARENA NA DIAGONAL: quanto do chão cabe na tela, e como o chão vira tela (x vai para a direita e para cima; z para a esquerda e para cima). */
-const VISTA_ISO = 24;
+const VISTA_ISO = 30;
+
+/** O mapinha do Coliseu: a oval vista de cima (como na tela), você e eles. */
+function MapaColiseu({ L, P, heroi, inimigos, nome }: { L: number; P: number; heroi: { x: number; z: number; cor: string }; inimigos: { id: string; x: number; z: number; chefe: boolean }[]; nome?: string }) {
+  const o = ovalDaArena(L, P);
+  // u para a direita, v para o fundo (em cima no mapinha)
+  const pos = (x: number, z: number) => {
+    const u = (x - o.cx - (z - o.cz)) * Math.SQRT1_2;
+    const v = (x - o.cx + (z - o.cz)) * Math.SQRT1_2;
+    return { left: `${50 + (u / o.ru) * 46}%`, top: `${50 - (v / o.rv) * 42}%` };
+  };
+  return (
+    <div className="pointer-events-none absolute left-1/2 top-[13.5%] z-50 w-[17%] -translate-x-1/2">
+      {nome && <p className="mb-[0.3vmin] text-center font-pixel text-[1.25vmin] tracking-wider text-[#f4e2b4]/80">{nome}</p>}
+      <div className="relative aspect-[2.6/1] w-full rounded-[50%] border-[0.5vmin] border-[#b8a888]/80 bg-[#c9a26a]/45" style={{ boxShadow: 'inset 0 0 0 0.5vmin #6a5a4a88, 0 0 0 0.3vmin #000a' }}>
+        {inimigos.map((i) => (
+          <span key={i.id} className="absolute block -translate-x-1/2 -translate-y-1/2 rounded-sm border border-black" style={{ ...pos(i.x, i.z), width: i.chefe ? '1.8vmin' : '1vmin', height: i.chefe ? '1.8vmin' : '1vmin', background: '#ff3a3a', boxShadow: i.chefe ? '0 0 0.8vmin #ff3a3a' : undefined }} />
+        ))}
+        <span className="absolute block h-[1.4vmin] w-[1.4vmin] -translate-x-1/2 -translate-y-1/2 rounded-full border-[0.25vmin] border-black" style={{ ...pos(heroi.x, heroi.z), background: heroi.cor }} />
+      </div>
+    </div>
+  );
+}
 const sxIso = (x: number, z: number) => (x - z) * A_ISO;
 const syIso = (x: number, z: number) => (x + z) * B_ISO;
 /** Na diagonal, o gladiador fica nesta altura da tela (%). */
@@ -605,7 +627,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     if (!alvo) return 0;
     return Math.hypot(sxIso(alvo.x, alvo.z ?? 0) - sxIso(h.x, h.z ?? 0), (syIso(alvo.x, alvo.z ?? 0) - syIso(h.x, h.z ?? 0)) * 1.8);
   })();
-  const alvoVista = estado.profundo ? Math.min(32, Math.max(VISTA_ISO, longeIso * 1.25 + 6)) : Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
+  const alvoVista = estado.profundo ? Math.min(40, Math.max(VISTA_ISO, longeIso * 1.2 + 8)) : Math.min(L, chegando ? 10 : maisPerto ? Math.max(VISTA_PERTO, Math.min(VISTA_LONGE, Math.abs(maisPerto.x - h.x) + 6)) : VISTA_PERTO);
   // no replay e na foto, a câmera vai direto (sem andar devagar): a foto parada precisa enquadrar a cena
   vistaRef.current += (alvoVista - vistaRef.current) * (replay ? 1 : 0.06);
   const vista = vistaRef.current;
@@ -665,7 +687,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     return `${((sxIso(x, ultimo.z) - ic.x) / vista) * 100}%`;
   };
   const emX = (x: number) => emXz(x);
-  const emYz = (y: number, z?: number) => (ISO ? `${BASE_ISO + ((syIso(ultimo.x, z ?? ultimo.z) - ic.y + y) / VISTA_ALT) * 100}%` : `${CHAO + (y / VISTA_ALT) * 100}%`);
+  const emYz = (y: number, z?: number) => (ISO ? `${BASE_ISO + ((syIso(ultimo.x, z ?? ultimo.z) - ic.y + y + alturaDoChao(L, P, ultimo.x, z ?? ultimo.z)) / VISTA_ALT) * 100}%` : `${CHAO + (y / VISTA_ALT) * 100}%`);
   const emY = (y: number) => emYz(y);
   /** Uma marca redonda no chão: na diagonal vira a elipse do chão (larga e baixa), no lugar certo da fundura. */
   const marca = (x: number, z: number | undefined, diam: number): CSSProperties => ({
@@ -991,7 +1013,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               const total = 9 * 1.5;
               // acabou de cair: fica no chão 3 segundos; depois sobe devagar até ficar pronta de novo
               const aberta = falta <= 0 ? 1 : falta > total - 3 ? 0 : 1 - falta / (total - 3);
-              return <PortaoJaula key={a.id} x={a.x} lado={a.x < L / 2 ? 'esq' : 'dir'} aberta={aberta} pronta={falta <= 0} avisar={!!chefe && chefe.estado !== 'morto' && Math.abs(chefe.x - a.x) < 7} olhos={!!chefe && !chefe.filhotes} t={t} emX={ISO ? (x) => emXz(x, P) : emX} larg={larg} noMuro={ISO ? { bottom: (emXz(a.x, P), emYz(0, P)), height: `${(2.1 / VISTA_ALT) * 100}%` } : undefined} />;
+              return <PortaoJaula key={a.id} x={a.x} lado={a.x < L / 2 ? 'esq' : 'dir'} aberta={aberta} pronta={falta <= 0} avisar={!!chefe && chefe.estado !== 'morto' && Math.abs(chefe.x - a.x) < 7} olhos={!!chefe && !chefe.filhotes} t={t} emX={ISO ? (x) => emXz(x, a.z ?? P) : emX} larg={larg} noMuro={ISO ? { bottom: (emXz(a.x, a.z ?? P), emYz(0, a.z ?? P)), height: `${(2.1 / VISTA_ALT) * 100}%` } : undefined} />;
             })}
           {florEv && <FloresDaPlateia t={t} desde={florEv.t} alvo={emX(h.x)} />}
 
@@ -1511,7 +1533,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         </div>
 
         {/* quem está fora da tela: uma seta na beirada, com a distância */}
-        {vivos
+        {!ISO && vivos
           .filter((i) => i.x < cam - 0.3 || i.x > cam + vista + 0.3)
           .map((i) => {
             const esquerda = i.x < cam;
@@ -1524,8 +1546,27 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </div>
             );
           })}
-        {/* o mapinha da arena, desenhado: as paredes, os degraus, os portões, você e eles */}
-        <MapaArena
+        {/* NO COLISEU: quem está fora da tela ganha uma seta na beirada, apontando para onde ele está */}
+        {ISO &&
+          vivos.map((i) => {
+            const px = ((sxIso(i.x, i.z ?? 0) - ic.x) / vista) * 100;
+            const py = 100 - (BASE_ISO + ((syIso(i.x, i.z ?? 0) - ic.y + 1) / VISTA_ALT) * 100);
+            if (px > -2 && px < 102 && py > -2 && py < 102) return null;
+            const ox = px - 50;
+            const oy = py - 55;
+            const k = Math.min(44 / Math.max(0.01, Math.abs(ox)), 38 / Math.max(0.01, Math.abs(oy)));
+            const ang = Math.atan2(oy * proporcao, ox);
+            const chefe = !!(i.gen?.chefe || i.tipo === 'feito' || i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista');
+            return (
+              <div key={`seta-${i.id}`} className="pointer-events-none absolute z-50 flex flex-col items-center" style={{ left: `${50 + ox * k}%`, top: `${55 + oy * k}%`, translate: '-50% -50%', opacity: 0.7 + 0.3 * Math.abs(Math.sin(t * 6)) }}>
+                <span className="block border-y-[1.2vmin] border-l-[2vmin] border-y-transparent" style={{ borderLeftColor: chefe ? '#ff3a3a' : '#ff8a6a', rotate: `${ang}rad`, filter: 'drop-shadow(0 0 0.4vmin #000)' }} />
+                <span className="font-pixel text-[1.5vmin] text-[#ffcf8a]" style={{ textShadow: '0.2vmin 0.2vmin 0 #000' }}>{Math.round(Math.hypot(i.x - h.x, (i.z ?? 0) - (h.z ?? 0)))}m</span>
+              </div>
+            );
+          })}
+        {/* o mapinha da arena, desenhado: as paredes, os degraus, os portões, você e eles (no Coliseu, a oval vista de cima) */}
+        {ISO && <MapaColiseu L={L} P={P} heroi={{ x: h.x, z: h.z ?? 0, cor: gd.cor }} inimigos={vivos.map((i) => ({ id: i.id, x: i.x, z: i.z ?? 0, chefe: !!(i.gen?.chefe || i.tipo === 'feito' || i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista') }))} nome={estado.nomeArena} />}
+        {!ISO && <MapaArena
           largura={L}
           degraus={estado.degraus ?? []}
           cam={cam}
@@ -1534,7 +1575,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           heroi={{ x: h.x, cor: gd.cor }}
           inimigos={estado.inimigos.filter((i) => i.estado !== 'morto').map((i) => ({ id: i.id, x: i.x, chefe: i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || (i.tipo === 'feito' && !i.copia) || !!i.gen?.chefe, boneco: i.tipo === 'boneco' }))}
           coisas={estado.aderecos.map((a) => ({ id: a.id, x: a.x, pronta: t >= a.prontoEm, grade: a.def.desenho === 'grade' }))}
-        />
+        />}
         {/* HUD limpo, em cima */}
         <div className="pointer-events-none absolute inset-x-[2%] top-[3%] z-50 flex items-start justify-between gap-[2%]">
           <div className="flex w-[34%] items-center gap-[4%] rounded-lg bg-black/55 p-[1%]">
