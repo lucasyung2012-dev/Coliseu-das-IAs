@@ -6590,6 +6590,40 @@ export function pintarSubida(c: Ctx, tipo: 'escada' | 'escadaMao', altura: numbe
   }
 }
 
+
+/** AS CASAS COM PLANTA (plantas.ts): a parede de dentro (reboco da cor da casa, rodapé e janelas) e o chão de cada cômodo. */
+function pintarCasaPorDentro(c: Ctx, sala: SalaRoma, x: number, y: number, X: number, Y: number, v: number, t: (x: number, y: number) => number) {
+  const parede = sala.parede ?? '#e4d0b0';
+  if (v === SALA.NADA) return;
+  if (v === SALA.PAREDE) {
+    const chaoEmbaixo = t(x, y + 1) !== SALA.PAREDE && t(x, y + 1) !== SALA.NADA;
+    if (chaoEmbaixo && y <= 1) {
+      // a parede do fundo, de frente: reboco, a faixa pintada, o rodapé e, de três em três, uma janelinha
+      r(c, X, Y, PX, PX, parede);
+      r(c, X, Y + 5, PX, 2, tom(parede, -0.22));
+      r(c, X, Y + 13, PX, 3, tom(parede, -0.4));
+      if (x % 4 === 2) { r(c, X + 4, Y + 1, 8, 9, '#3a5a7a'); r(c, X + 4, Y + 1, 8, 1, '#f0e8d0'); r(c, X + 7, Y + 1, 1, 9, '#6a4a2a'); r(c, X + 4, Y + 5, 8, 1, '#6a4a2a'); }
+      return;
+    }
+    if (y === 0) return r(c, X, Y, PX, PX, tom(parede, -0.6));
+    // as paredes do meio (vistas de cima): o topo de reboco com a beirada mais escura
+    r(c, X, Y, PX, PX, tom(parede, -0.12));
+    r(c, X, Y, PX, 2, tom(parede, 0.08));
+    r(c, X, Y + PX - 3, PX, 3, tom(parede, -0.35));
+    return;
+  }
+  const p = (sala.pisos ?? []).find((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+  pisoDentro(c, p, X, Y, x, y);
+  // a sombra da parede de cima no chão
+  if (t(x, y - 1) === SALA.PAREDE) r(c, X, Y, PX, 3, 'rgba(30,20,10,0.25)');
+  if (v === SALA.SAIDA) {
+    // a porta da rua: a soleira de pedra e a luz de fora entrando
+    r(c, X, Y, PX, PX, '#c8b898');
+    r(c, X + 2, Y + 4, 12, 12, 'rgba(255,240,200,0.55)');
+    r(c, X, Y, PX, 2, '#8a7a5a');
+  }
+}
+
 // ------------------------------------------------------------------ as salas
 
 export type ModoSala = 'tudo' | 'chao' | 'moveis';
@@ -6612,6 +6646,10 @@ export function pintarSala(c: Ctx, sala: SalaRoma, saidas: { x: number; y: numbe
       const X = x * PX;
       const Y = y * PX;
       const v = t(x, y);
+      if (sala.estilo === 'casa') {
+        pintarCasaPorDentro(c, sala, x, y, X, Y, v, t);
+        continue;
+      }
       if (v === SALA.PAREDE && ostia) {
         if (y <= 1) {
           // os HÓRREOS (os armazéns de trigo): tijolo laranja, as portas em arco e o céu da noite em cima

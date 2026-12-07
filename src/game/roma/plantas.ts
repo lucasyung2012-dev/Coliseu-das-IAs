@@ -1,0 +1,142 @@
+import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
+
+/**
+ * AS PLANTAS DE DENTRO (07/12/2026, o Lucas: "quando você entra numa casa, você não olha o que tá lá fora.
+ * Você só olha o que tá dentro. Aí cada casa tem uma planta diferente. Tem detalhes diferentes, móveis
+ * interativos, camas, tem cozinha... E nos prédios tem elevador ou escada, recepção, e cada andar tem").
+ *
+ * Um prédio com planta vira um prédio de porta: entrando, a cidade some e fica só o lado de dentro, bem
+ * maior que o prédio parece por fora. Cada andar é uma sala com cômodos (cada um com o seu chão e os seus
+ * móveis), as portas entre os cômodos abrem sozinhas onde dois cômodos encostam, e a escada liga os andares.
+ * As falas são RASCUNHO para o Lucas reescrever.
+ */
+
+export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha';
+export interface Comodo {
+  nome: string;
+  /** O retângulo do chão do cômodo (inclusive), contado na sala. */
+  r: [number, number, number, number];
+  piso: { tipo: TipoPiso; cor: string; cor2: string };
+  /** Os móveis (na sala inteira, não no cômodo). */
+  moveis?: [number, number, TipoMovel][];
+}
+export interface AndarDaPlanta {
+  nome: string;
+  w: number;
+  h: number;
+  comodos: Comodo[];
+  /** Pares de cômodos que encostam mas NÃO têm porta entre eles. */
+  semPorta?: [number, number][];
+}
+export interface Planta {
+  andares: AndarDaPlanta[];
+  /** A coluna da porta da rua (na parede de baixo do térreo). */
+  porta: number;
+  /** As escadas: o móvel fica em (x, y) em todos os andares que ela liga; sobe-se e desce-se pisando embaixo dela. */
+  escadas?: { x: number; y: number; de: number; ate: number; tipo?: TipoMovel }[];
+  /** O que olhar (em cada andar). `escondida`: um easter egg, só um brilho fraco de perto. */
+  olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean }[];
+  /** As camas (deitar) e os assentos (sentar e esperar a hora passar). */
+  camas?: { andar: number; x: number; y: number }[];
+  sentar?: { andar: number; x: number; y: number }[];
+  /** A cor da parede de dentro (sem nada, a parede de fora do prédio). */
+  parede?: string;
+}
+
+const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${p.id}-${k}`);
+
+/** Monta as salas de um prédio com planta. */
+export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
+  return pl.andares.map((a, k) => {
+    const g = criarGrade(a.w, a.h, SALA.PAREDE);
+    for (const c of a.comodos) for (let y = c.r[1]; y <= c.r[3]; y++) for (let x = c.r[0]; x <= c.r[2]; x++) g[y * a.w + x] = SALA.PISO;
+    // as portas entre os cômodos: onde dois encostam (uma parede de 1 no meio), uma passagem no meio do encosto
+    const sem = new Set((a.semPorta ?? []).map(([i, j]) => `${Math.min(i, j)}-${Math.max(i, j)}`));
+    const pisos: NonNullable<SalaRoma['pisos']> = a.comodos.map((c) => ({ x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3], ...c.piso }));
+    a.comodos.forEach((ca, i) =>
+      a.comodos.forEach((cb, j) => {
+        if (j <= i || sem.has(`${i}-${j}`)) return;
+        const [ax0, ay0, ax1, ay1] = ca.r;
+        const [bx0, by0, bx1, by1] = cb.r;
+        const oy0 = Math.max(ay0, by0);
+        const oy1 = Math.min(ay1, by1);
+        const ox0 = Math.max(ax0, bx0);
+        const ox1 = Math.min(ax1, bx1);
+        let px = -1;
+        let py = -1;
+        if (oy1 >= oy0 && (ax1 + 2 === bx0 || bx1 + 2 === ax0)) {
+          px = ax1 + 2 === bx0 ? ax1 + 1 : bx1 + 1;
+          py = Math.floor((oy0 + oy1) / 2);
+        } else if (ox1 >= ox0 && (ay1 + 2 === by0 || by1 + 2 === ay0)) {
+          py = ay1 + 2 === by0 ? ay1 + 1 : by1 + 1;
+          px = Math.floor((ox0 + ox1) / 2);
+        }
+        if (px < 0) return;
+        g[py * a.w + px] = SALA.PISO;
+        pisos.push({ x0: px, y0: py, x1: px, y1: py, ...ca.piso });
+      }),
+    );
+    const moveis: SalaRoma['moveis'] = a.comodos.flatMap((c) => (c.moveis ?? []).map(([x, y, tipo]) => ({ x, y, tipo })));
+    for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna' });
+    for (const m of moveis) g[m.y * a.w + m.x] = SALA.MOVEL;
+    if (k === 0) g[(a.h - 1) * a.w + pl.porta] = SALA.SAIDA;
+    return {
+      id: idDoAndar(p, k),
+      nome: `${p.nome}${pl.andares.length > 1 ? `: ${a.nome}` : ''}`,
+      estilo: 'casa' as const,
+      w: a.w,
+      h: a.h,
+      grade: g,
+      entrada: k === 0 ? [pl.porta, a.h - 2] : [pl.escadas?.find((e) => k >= e.de && k <= e.ate)?.x ?? 1, (pl.escadas?.find((e) => k >= e.de && k <= e.ate)?.y ?? 1) + 1],
+      moveis,
+      pisos,
+      parede: pl.parede ?? p.parede,
+    };
+  });
+}
+
+/** Põe as plantas na cidade: cada prédio com planta vira prédio de porta, com as salas, as escadas e o que olhar. */
+export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
+  const salas = { ...ro.salas };
+  const passagens: Passagem[] = [...ro.passagens];
+  const coisas: CoisaRoma[] = [];
+  const descansos: Descanso[] = [];
+  const dentroDoPredio = (p: Predio, x: number, y: number) => x >= p.x && x < p.x + p.w && y >= p.y && y < baseDe(p);
+  const comPlanta = ro.predios.filter((p) => plantas[p.id] && p.porta !== undefined);
+  const rua = ro.grades.rua.slice();
+  const W = LARGURA;
+  for (const p of comPlanta) {
+    const pl = plantas[p.id]!;
+    for (const s of salasDaPlanta(p, pl)) salas[s.id] = s;
+    // o chão de dentro da casa na rua vira parede de novo (agora se entra pela porta, para a sala)
+    for (let y = p.y; y < baseDe(p); y++) for (let x = p.x; x < p.x + p.w; x++) rua[y * W + x] = RUA.PAREDE;
+    for (const e of pl.escadas ?? [])
+      for (let k = e.de; k < e.ate; k++)
+        passagens.push({ id: `escada-${p.id}-${k}`, tipo: 'escada', a: { andar: `sala:${idDoAndar(p, k)}`, x: e.x, y: e.y + 1 }, b: { andar: `sala:${idDoAndar(p, k + 1)}`, x: e.x, y: e.y + 1 } });
+    (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}) }));
+    (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
+    (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
+  }
+  const foi = (x: number, y: number, andar: string) => andar === 'rua' && comPlanta.some((p) => dentroDoPredio(p, x, y));
+  // quem morava dentro do prédio (na rua) passa para o térreo de dentro, perto da porta
+  const pessoas = ro.pessoas.map((pe) => {
+    const p = pe.andar === 'rua' ? comPlanta.find((q) => pe.rota.some(([x, y]) => dentroDoPredio(q, x, y))) : undefined;
+    if (!p) return pe;
+    const sala = salas[idDoAndar(p, 0)]!;
+    const c = plantas[p.id]!.andares[0]!.comodos[0]!;
+    const livres: [number, number][] = [];
+    for (let y = c.r[1]; y <= c.r[3]; y++) for (let x = c.r[0]; x <= c.r[2]; x++) if (sala.grade[y * sala.w + x] === SALA.PISO) livres.push([x, y]);
+    return { ...pe, andar: `sala:${sala.id}` as const, rota: [livres[0]!, livres[livres.length - 1]!] };
+  });
+  return {
+    ...ro,
+    grades: { ...ro.grades, rua },
+    predios: ro.predios.map((p) => (plantas[p.id] && p.porta !== undefined ? { ...p, tipo: 'grande' as const, sala: idDoAndar(p, 0) } : p)),
+    salas,
+    passagens,
+    pessoas,
+    coisas: [...ro.coisas.filter((c) => !foi(c.x, c.y, c.andar)), ...coisas],
+    moveis: ro.moveis.filter((m) => !comPlanta.some((p) => dentroDoPredio(p, m.x, m.y))),
+    descansos: [...ro.descansos.filter((d) => !foi(d.x, d.y, d.andar ?? 'rua')), ...descansos],
+  };
+}

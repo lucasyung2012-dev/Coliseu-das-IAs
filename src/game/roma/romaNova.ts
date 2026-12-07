@@ -619,7 +619,7 @@ export interface SalaRoma {
   id: string;
   nome: string;
   /** O jeito da sala (cada uma pintada do seu jeito). */
-  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia' | 'forja' | 'farol';
+  estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia' | 'forja' | 'farol' | 'casa';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
   w: number;
@@ -627,6 +627,9 @@ export interface SalaRoma {
   grade: Uint8Array;
   /** Onde você aparece ao entrar (na frente da saída). */
   entrada: [number, number];
+  /** As casas com planta (plantas.ts): o chão de cada cômodo e a cor da parede de dentro. */
+  pisos?: { x0: number; y0: number; x1: number; y1: number; tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }[];
+  parede?: string;
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'
