@@ -180,14 +180,38 @@ describe('ordem 12: o save do Ato 4 continua na mesma cena (28/11/2026)', () => 
     for (const k of [0, 10, 20, 40, 51, 60]) {
       const s = ajustarUnica(save(k));
       expect(cenas[s.cena]!.id).toBe(antigas[k]!.id);
-      expect(s.ordem).toBe(12);
+      expect(s.ordem).toBe(13);
     }
     expect(ajustarUnica(save(51)).cena).toBeGreaterThan(51);
   });
   it('save gravado depois da mudança não anda; save já na ordem 12 não muda', () => {
     expect(ajustarUnica(save(51, '2026-11-28T22:00:00.000Z')).cena).toBe(51);
     const novo = { ...save(51), ordem: 12 };
-    expect(ajustarUnica(novo)).toBe(novo);
+    expect(ajustarUnica(novo).cena).toBe(51);
+    const atual = { ...save(51), ordem: 13 };
+    expect(ajustarUnica(atual)).toBe(atual);
+  });
+});
+
+describe('ordem 13: o Brutus mostrando o Ludus entrou no Ato 3 (07/12/2026)', () => {
+  const cenas = parte1()[2]!.cenas;
+  const onde = cenas.findIndex((c) => c.id === 'u3-ludus');
+  const antigas = cenas.filter((c) => c.id !== 'u3-ludus');
+  const save = (cena: number) => ({ ...criarSaveUnica(), capitulo: 3, cena, ordem: 12 });
+  it('a cena nova fica logo antes da madrugada do Pólux', () => {
+    expect(onde).toBeGreaterThan(0);
+    expect(cenas[onde + 1]!.id).toBe('u3-polux');
+  });
+  it('quem estava no Ato 3 continua na mesma cena', () => {
+    for (let k = 0; k < antigas.length; k++) {
+      const s = ajustarUnica(save(k));
+      expect(cenas[s.cena]!.id).toBe(antigas[k]!.id);
+      expect(s.ordem).toBe(13);
+    }
+  });
+  it('save de outro ato não anda', () => {
+    const s = { ...criarSaveUnica(), capitulo: 5, cena: 4, ordem: 12 };
+    expect(ajustarUnica(s).cena).toBe(4);
   });
 });
 

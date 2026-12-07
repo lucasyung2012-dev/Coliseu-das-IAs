@@ -103,7 +103,9 @@ export const VISUAIS: Record<string, Visual> = {
   nevio: { corpo: 'crianca', cabelo: 'cacheado', rosto: 'sardas', roupa: 'tunica', carrega: 'balde', pele: '#f0c8a0', corCabelo: '#a85a1a', corRoupa: '#5a8a4a', corDetalhe: '#3a5a2a', corCoisa: '#8a6a40' },
   mamerco: { corpo: 'homem', cabelo: 'elmo', rosto: 'rugas', roupa: 'manto', carrega: 'lanca', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a5a6a', corDetalhe: '#b8b8c0', corCoisa: '#6a4a2a' },
   // ---------------- a Ilha do Tibre
-  glauco: { corpo: 'homem', cabelo: 'gorro', rosto: 'barba', roupa: 'tunica-curta', carrega: 'ancora', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#3a5a7a', corDetalhe: '#d8ccb4', corCoisa: '#5a5a62' },
+  // o GLAUCO, o barqueiro (07/12/2026): chapéu de palha de aba larga, barba de quem vive no sol, a túnica azul
+  // de rio desbotada e o remo na mão
+  glauco: { corpo: 'homem', cabelo: 'chapeu', rosto: 'barba', roupa: 'tunica-curta', carrega: 'remo', pele: '#9a5a30', corCabelo: '#3a2a1e', corRoupa: '#3a6a8a', corDetalhe: '#c8b890', corCoisa: '#c09a52' },
   bovio: { corpo: 'gordo', cabelo: 'chapeu', rosto: 'bigode', roupa: 'remendada', carrega: 'cajado', pele: '#c88a5a', corCabelo: '#4a2a14', corRoupa: '#7a4a2a', corDetalhe: '#d8c47a', corCoisa: '#8a6440' },
   cocles: { corpo: 'magro', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'escudo', pele: '#e0a878', corCabelo: '#6a3a1a', corRoupa: '#6a6a4a', corDetalhe: '#c8b070', corCoisa: '#3a5a7a' },
   eutiquio: { corpo: 'velho', cabelo: 'coroa-flores', rosto: 'barba-branca', roupa: 'toga', carrega: 'cajado', pele: '#d8a070', corCabelo: '#e8e8e0', corRoupa: '#f2ece0', corDetalhe: '#4a7a5a', corCoisa: '#6a9a5a' },

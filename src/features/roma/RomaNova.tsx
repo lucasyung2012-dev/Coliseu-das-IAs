@@ -13,6 +13,7 @@ import { falaDoDesmaio } from '@/game/roma/desmaio';
 import { papoAgora } from '@/game/roma/conversas';
 import { anotar, lerCaderno, vaiProCaderno } from '@/game/roma/caderno';
 import Mochila from './Mochila';
+import { guardarMarca, lerMarca } from './marca';
 import type { SaveHistoria } from '@/game/historia/saves';
 import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
@@ -31,6 +32,7 @@ import FalaRoma from './FalaRoma';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import Sprite from '@/ui/pixel/Sprite';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
+import { VISUAIS } from '@/game/roma/visuais';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { rotaGps } from '@/game/roma/gps';
 import { BandeiraMarca, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
@@ -161,25 +163,6 @@ const DesenhoObstaculo = memo(function DesenhoObstaculo({ o, abriu, w, h }: { o:
     />
   );
 });
-
-/** Quem está andando e o que já foi aberto: uma chave só da Roma nova (não mexe em nenhum save). */
-const CHAVE_MARCA = 'coliseu.roma-nova.marca';
-function lerMarca(): MarcaRoma | null {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE_MARCA) ?? 'null') as MarcaRoma | null;
-    return v && Number.isFinite(v.x) && Number.isFinite(v.y) && (v.andar === 'rua' || v.andar === 'baixo') ? v : null;
-  } catch {
-    return null;
-  }
-}
-function guardarMarca(m: MarcaRoma | null) {
-  try {
-    if (m) localStorage.setItem(CHAVE_MARCA, JSON.stringify(m));
-    else localStorage.removeItem(CHAVE_MARCA);
-  } catch {
-    /* sem guardar: tudo bem */
-  }
-}
 
 const CHAVE_CENAS = 'coliseu.roma-nova.cenas';
 function lerCenas(): string[] {
@@ -960,7 +943,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       estado.current = chegarDeBarco(estado.current, de, para);
       setS(estado.current);
       setNavegando(null);
-      setConversa({ id: `barco-${para}`, falas: [{ quem: 'feirante', nome: 'Glauco, o barqueiro', texto: FALA_DA_CHEGADA[para] }] });
+      setConversa({ id: `barco-${para}`, falas: [{ quem: 'feirante', nome: 'Glauco, o barqueiro', texto: FALA_DA_CHEGADA[para] }], quem: 'feirante', visual: VISUAIS.glauco });
     }, 2400);
   };
   const esperar = (hora: Hora | null) => {

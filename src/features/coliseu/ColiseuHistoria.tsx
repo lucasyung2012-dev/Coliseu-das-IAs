@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { MARCA_LUDUS, marcarSeVazio } from '../roma/marca';
 import { HudContexto } from './HudJogo';
 import { AlbumRoma, GladiadoresDoSave, MissoesDoSave } from './AlbumRoma';
 import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
@@ -884,6 +885,8 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
           falas={falas}
           onFim={() => {
             const base = cena.presente ? ganharEquipamento(save, cena.presente) : save;
+            // o Brutus no Ato 3 marca o Ludus no mapa de Roma (some quando chegar lá)
+            if (cena.id === 'u3-ludus') marcarSeVazio(MARCA_LUDUS);
             proxima(lem.id ? { ...base, lembrou: [...(base.lembrou ?? []), lem.id] } : base);
           }}
         />

@@ -16,7 +16,7 @@ export type Roupa = 'tunica' | 'toga' | 'vestido' | 'avental' | 'armadura' | 'ma
 export type Carrega =
   | 'nada' | 'pao' | 'cesto' | 'vassoura' | 'martelo' | 'livro' | 'jarro' | 'lanca' | 'balde' | 'pombo' | 'pergaminho'
   | 'bolsa' | 'tocha' | 'cajado' | 'tesoura' | 'flores' | 'rede' | 'peixe' | 'escudo' | 'pincel' | 'serrote' | 'chave'
-  | 'lanterna' | 'ervas' | 'concha' | 'ovelha-de-pano' | 'pedra' | 'graveto' | 'ancora' | 'panela' | 'tabua';
+  | 'lanterna' | 'ervas' | 'concha' | 'ovelha-de-pano' | 'pedra' | 'graveto' | 'ancora' | 'panela' | 'tabua' | 'remo';
 
 export interface Visual {
   corpo: Corpo;
@@ -291,6 +291,10 @@ export function montarPessoa(v: Visual): { grade: string[]; paleta: Record<strin
       break;
     case 'tabua':
       p.push(['A', mx, my - 8, 3, 14], ['a', mx + 1, my - 8, 1, 14]);
+      break;
+    case 'remo':
+      // o remo do barqueiro: o cabo comprido passando da cabeça, a pá larga embaixo, gasta de tanto rio
+      p.push(['A', mx + 1, my - 15, 1, 20], ['a', mx, my - 15, 3, 1], ['A', mx - 0, my + 4, 3, 6], ['a', mx + 1, my + 5, 1, 4]);
       break;
   }
   const coisa = v.corCoisa ?? '#8a5a2a';

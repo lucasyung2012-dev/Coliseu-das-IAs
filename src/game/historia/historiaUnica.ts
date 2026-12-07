@@ -276,6 +276,29 @@ const GANCHO_5: Cena = {
   ],
 };
 
+/**
+ * O BRUTUS ENSINA O QUE É DO LUDUS (07/12/2026, docs/PLANO-LUDUS-FORJA.md §6.5): depois da muralha, ele leva os
+ * três para conhecer a casa: a forja e as árvores, o treino do golpe, as peças raras e os emblemas, a sala das
+ * batalhas e o quadro. No fim, o Ludus fica marcado no mapa de Roma até eles chegarem lá. Falas em rascunho.
+ */
+export const U3_LUDUS: Cena = {
+  tipo: 'conversa',
+  id: 'u3-ludus',
+  lugar: 'ludus-patio',
+  falas: [
+    { quem: 'brutus', texto: 'Vocês chegaram com o bolso cheio de engrenagens. Vem, que eu mostro o que fazer com isso.' },
+    { quem: 'brutus', texto: 'Primeiro, a forja. O Mestre Taurino transforma engrenagem em golpe. Cada um de vocês tem a sua árvore de bronze, um degrau de cada vez.' },
+    { quem: 'octavius', texto: 'Uma árvore que dá golpe em vez de fruta. Gostei.' },
+    { quem: 'brutus', texto: 'Golpe forjado não vale nada sem treino. Forjou, treina comigo. Aprendeu, o golpe é seu.' },
+    { quem: 'brutus', texto: 'Chefão vencido deixa peça rara. Ela abre os degraus de cima da árvore, e também vira emblema: dois por gladiador. Fica tudo na mochila.' },
+    { quem: 'brutus', texto: 'Lá no fundo, a sala das batalhas: um mosaico para cada chefão que vocês derrubarem. Tocou num, luta de novo. Vencer de novo paga engrenagem, uma vez por dia.' },
+    { quem: 'helios', texto: 'Lembrar uma luta para lutar melhor. As estrelas fazem isso toda noite.' },
+    { quem: 'brutus', texto: 'E na parede, o meu quadro: três desafios por semana. Cumpriu, eu pago.' },
+    { quem: 'brutus', texto: 'Marquei o Ludus no mapa de Roma. Andem pela cidade, voltem quando quiserem. Aqui é a casa de vocês agora.' },
+    { quem: 'cassius', texto: 'Casa. Faz tempo que eu não tenho uma.' },
+  ],
+};
+
 const U3_POLUX: Cena = {
   tipo: 'cutscene',
   id: 'u3-polux',
@@ -559,7 +582,7 @@ export function parte1(): Capitulo[] {
           ],
         ),
       },
-      { heroi: 'cassius', cenas: [U3_POLUX, GANCHO_3] },
+      { heroi: 'cassius', cenas: [U3_LUDUS, U3_POLUX, GANCHO_3] },
     ]),
     ato(4, 'A Marca do Olho', 'Roma à noite', [
       { heroi: 'cassius', corte: { lugar: 'catacumbas', texto: 'Um olho desenhado. Na Biblioteca, no porto, no céu. Hora de descobrir o que ele quer dizer.' }, cenas: [U4_CATA_SAIDA, ...trecho(C4C, 'c4-descida', 'c4-arquivista-entra'), U4_CATA_CHEFE, ...trecho(C4C, 'c4-chefao'), U4_CATA_FIM] },
@@ -629,14 +652,26 @@ export function heroiDaCena(c: Cena | undefined): Falante {
  */
 const INSERIDAS_ORDEM_12 = new Set(['u4-cata-chefe', 'u4-cata-fim', 'u4-sub-chega', 'u4-sub-chefe', 'u4-sub-fim', 'u4-aq-chega', 'u4-aq-chefe', 'u4-aq-fim', 'u4-templo-chega', 'u4-templo-chefe', 'u4-postos']);
 const SITE_COM_ORDEM_12 = Date.parse('2026-11-28T20:15:00Z');
-export function ajustarUnica(s: SaveHistoria): SaveHistoria {
-  if (!s.unica || (s.ordem ?? 1) >= 12) return s;
+function ajustarAte12(s: SaveHistoria): SaveHistoria {
+  if ((s.ordem ?? 1) >= 12) return s;
   const quando = new Date(s.atualizadoEm).getTime();
   if (s.capitulo !== 4 || !(quando < SITE_COM_ORDEM_12)) return { ...s, ordem: 12 };
   const cenas = parte1()[3]!.cenas;
   const antiga = cenas.filter((c) => !INSERIDAS_ORDEM_12.has(c.id))[s.cena];
   const nova = antiga ? cenas.findIndex((c) => c.id === antiga.id) : -1;
   return { ...s, cena: nova >= 0 ? nova : s.cena, ordem: 12 };
+}
+/**
+ * ORDEM 13 (07/12/2026): o Brutus mostrando o Ludus (u3-ludus) entrou no Ato 3, antes da madrugada do Pólux.
+ * Quem já estava dali para frente no Ato 3 continua na MESMA cena (o número dela sobe um).
+ */
+export function ajustarUnica(s: SaveHistoria): SaveHistoria {
+  if (!s.unica) return s;
+  const r = ajustarAte12(s);
+  if ((r.ordem ?? 1) >= 13) return r;
+  if (r.capitulo !== 3) return { ...r, ordem: 13 };
+  const onde = parte1()[2]!.cenas.findIndex((c) => c.id === 'u3-ludus');
+  return { ...r, cena: onde >= 0 && r.cena >= onde ? r.cena + 1 : r.cena, ordem: 13 };
 }
 
 /** O último dia do Ato 4 (a frota e o Fórum): cada um no seu posto, sem troca. */
