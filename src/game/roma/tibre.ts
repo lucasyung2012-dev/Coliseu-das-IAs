@@ -113,6 +113,27 @@ export const ENFEITES_TIBRE: Enfeite[] = [
   { id: 'poco-trastevere', tipo: 'poco', x: 17, y: 88 },
   { id: 'pinheiro-trastevere', tipo: 'pinheiro', x: 21, y: 118 },
   { id: 'rede-trastevere', tipo: 'rede-secando', x: 18, y: 113 },
+  // 07/12/2026 (o Lucas: refazer os bairros fracos com mais detalhe): o Trastevere era uma praça vazia; agora é
+  // o bairro do povo do rio, com varal, barris da taberna, a banca de peixe, a carroça, lampiões na beira e a
+  // pérgola de uva no fim da rua
+  { id: 'loureiro-trastevere', tipo: 'loureiro', x: 15, y: 65 },
+  { id: 'cipreste-trastevere-1', tipo: 'cipreste', x: 23, y: 65 },
+  { id: 'vaso-taberna-1', tipo: 'vaso', x: 13, y: 77 },
+  { id: 'vaso-taberna-2', tipo: 'vaso', x: 21, y: 77 },
+  { id: 'barris-taberna', tipo: 'barris', x: 22, y: 79 },
+  { id: 'varal-trastevere', tipo: 'varal', x: 14, y: 81 },
+  { id: 'banca-peixe-trastevere', tipo: 'banca', x: 19, y: 84 },
+  { id: 'lampiao-trastevere-1', tipo: 'lampiao', x: 23, y: 85 },
+  { id: 'banco-poco', tipo: 'banco', x: 14, y: 89 },
+  { id: 'carroca-trastevere', tipo: 'carroca', x: 19, y: 98 },
+  { id: 'barris-trastevere', tipo: 'barris', x: 14, y: 99 },
+  { id: 'lampiao-trastevere-2', tipo: 'lampiao', x: 23, y: 100 },
+  { id: 'altar-trastevere', tipo: 'altar-esquina', x: 22, y: 103 },
+  { id: 'vaso-pescador', tipo: 'vaso', x: 13, y: 111 },
+  { id: 'banco-pescador', tipo: 'banco', x: 14, y: 114 },
+  { id: 'lampiao-trastevere-3', tipo: 'lampiao', x: 23, y: 116 },
+  { id: 'pergola-trastevere', tipo: 'pergola', x: 14, y: 120 },
+  { id: 'cipreste-trastevere-2', tipo: 'cipreste', x: 23, y: 121 },
 ];
 
 /** Onde cada enfeite novo do Tibre fica sólido (o criarRoma chama). */

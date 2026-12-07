@@ -433,7 +433,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const m = emPe(c, k.w, k.h);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
-      m.position.set(px, alturaDoChao(px, pz), pz);
+      m.position.set(px, chao(px, pz), pz);
       // o que balança quando o gladiador passa raspando (plantas, bancas, varais, bandeiras)
       if (MEXE.has(e.tipo)) m.userData.mexe = { x: e.x + 0.5, y: e.y + 0.5, forca: 0 };
       lista.push(m);
