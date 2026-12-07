@@ -812,6 +812,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const luz = luzDoDia(s.relogio);
   // as três estrelas pintadas onde tem segredo (só as que ainda não foram achadas)
   const estrelas = s.andar === 'rua' && !dentro ? ro.coisas.filter((c) => c.segredo && c.andar === 'rua' && aindaLa(c, s)) : [];
+  const centroDoFarol = useMemo<[number, number] | null>(() => {
+    const f = ro.predios.find((p) => p.id === 'farol');
+    return f ? [f.x + f.w / 2, (f.y + baseDe(f)) / 2] : null;
+  }, [ro]);
   // as luzes da noite: os lampiões, as lanternas da loja das lamparinas e o fogo de Vesta
   const luzes: [number, number][] = [
     ...ro.enfeites.filter((e) => e.tipo === 'lampiao').map((e) => [e.x + 0.5, e.y - 1.4] as [number, number]),
@@ -936,6 +940,38 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                   />
                 );
               })}
+          {/* A LUZ DO FAROL DE LONGE (07/12/2026, o Lucas: o farol tem que aparecer de longe): o farol fica no mar,
+              atrás da câmera; de noite, a luz dele gira e passa por cima da cidade como uma faixa clara */}
+          {naRua && luz.noite > 0.05 && centroDoFarol && (() => {
+            const a = s.tempo / 2600;
+            const dx = Math.cos(a);
+            const dz = Math.sin(a);
+            const rx = s.x - centroDoFarol[0];
+            const rz = s.y - centroDoFarol[1];
+            const longe = Math.abs(-rx * dz + rz * dx);
+            const ao = rx * dx + rz * dz;
+            if (longe > 26 || Math.hypot(rx, rz) > 200) return null;
+            const esq: string[] = [];
+            const dir: string[] = [];
+            for (let t = ao - 45; t <= ao + 45; t += 5) {
+              const d = Math.abs(t);
+              const w = 1.2 + d * 0.05;
+              const cx = centroDoFarol[0] + dx * t;
+              const cz = centroDoFarol[1] + dz * t;
+              const p1 = projetorRef.current?.(cx - dz * w, cz + dx * w, 0.3);
+              const p2 = projetorRef.current?.(cx + dz * w, cz - dx * w, 0.3);
+              if (!p1 || !p2) continue;
+              esq.push(`${p1.x.toFixed(1)},${p1.y.toFixed(1)}`);
+              dir.unshift(`${p2.x.toFixed(1)},${p2.y.toFixed(1)}`);
+            }
+            if (esq.length < 2) return null;
+            return (
+              <svg className="pointer-events-none absolute inset-0 z-[396] h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" style={{ mixBlendMode: 'screen', opacity: luz.noite * 0.85 }} aria-hidden>
+                <polygon points={[...esq, ...dir].join(' ')} fill="#4a4228" />
+                <polygon points={[...esq, ...dir].join(' ')} fill="none" stroke="#2c2818" strokeWidth="3" />
+              </svg>
+            );
+          })()}
           {/* as três estrelas pintadas no muro: ali tem um segredo de Roma */}
           {!mirante &&
             estrelas
