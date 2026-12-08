@@ -739,6 +739,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     for (const [id, pr] of m.predios) pr.g.visible = id !== m.casa?.id;
     m.casa?.i.janela?.(fracaoDoDia(s.relogio));
+    m.sala?.janela?.(fracaoDoDia(s.relogio));
     if (m.sala) cortarFrente(m.sala, s.y);
     // O ELEVADOR (08/12/2026): as portas abrem quando o gladiador está na frente (chegando de elevador ou
     // andando até ele) e fecham quando ele vai embora; o ponteiro anda até o andar; os botões acendem

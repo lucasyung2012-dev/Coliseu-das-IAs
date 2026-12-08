@@ -32,7 +32,7 @@ export const TRANCADOS = new Set<string>([]);
 export const COM_LANTERNA = new Set(['concordia', 'senado', 'basilica', 'vinhos', 'taverna', 'cofre', 'lamparinas', 'padaria', 'termopolio', 'banhos', 'casa-livia', 'oficina-fio', 'coliseu', 'hospedaria', 'refeitorio']);
 
 /** O chão de dentro de cada prédio: o tipo e as cores (nenhum repete o par). */
-export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha';
+export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha' | 'grama' | 'caminho';
 export interface Piso {
   tipo: TipoPiso;
   cor: string;

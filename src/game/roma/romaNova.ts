@@ -551,7 +551,9 @@ export type TipoMovel =
   // o quebrado tem a placa de FORA DE SERVIÇO pendurada na porta
   | 'elevador' | 'elevador-quebrado'
   // 09/12: a casa grande da Lívia (o sofá, a cadeira, a latrina e as coisas velhas do sótão e do porão)
-  | 'sofa' | 'cadeira' | 'latrina' | 'cavalinho-pau' | 'caixas-velhas' | 'espelho-coberto' | 'cadeira-balanco' | 'louca-velha';
+  | 'sofa' | 'cadeira' | 'latrina' | 'cavalinho-pau' | 'caixas-velhas' | 'espelho-coberto' | 'cadeira-balanco' | 'louca-velha'
+  // 09/12: o jardim de verdade no fundo da casa da Lívia e o canto dos brinquedos do quarto dela
+  | 'canteiro-flores' | 'arbusto' | 'cerca-viva' | 'horta' | 'canteiro-ervas' | 'arvore-fruta' | 'cipreste' | 'oliveira' | 'poco' | 'banho-passaros' | 'prateleira-brinquedos' | 'boneca-pano';
 
 export interface PessoaRoma {
   id: string;
@@ -655,7 +657,9 @@ export interface SalaRoma {
   /** Onde você aparece ao entrar (na frente da saída). */
   entrada: [number, number];
   /** As casas com planta (plantas.ts): o chão de cada cômodo e a cor da parede de dentro. */
-  pisos?: { x0: number; y0: number; x1: number; y1: number; tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }[];
+  pisos?: { x0: number; y0: number; x1: number; y1: number; tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha' | 'grama' | 'caminho'; cor: string; cor2: string }[];
+  /** 09/12: os cômodos ao ar livre (o jardim do fundo da casa da Lívia): muro baixo em volta e o céu atrás. */
+  aoArLivre?: { x0: number; y0: number; x1: number; y1: number }[];
   parede?: string;
   paredeEstilo?: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore';
   /** 09/12: o cômodo que tem a parede dele (a cozinha de azulejo, o porão de pedra): a parede em volta dele. */

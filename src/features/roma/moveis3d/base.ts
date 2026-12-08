@@ -293,6 +293,8 @@ export const MODELOS_BASE: Record<string, Modelo> = {
     cx(g, 0.78, 0.5, 0.02, 0, 1.08, z + 0.03, '#3a6a9a', 'pano');
     cx(g, 0.78, 0.08, 0.02, 0, 1.2, z + 0.04, '#c8962a', 'pano');
     for (let k = 0; k < 4; k++) ci(g, 0.04, 0.05, 0.12, -0.3 + k * 0.2, 0.0, z + 0.05, '#7a6a5a');
+    // os pés do tear, para a frente (o tear fica de pé sozinho, encostado na parede)
+    for (const x of [-0.42, 0.42]) cx(g, 0.08, 0.08, 0.66, x, 0, 0.0, MAD_ESC, 'madeira');
   },
   'retrato-livia': (g) => {
     cx(g, 0.62, 0.74, 0.05, 0, 1.0, naParede, '#a8803a', 'madeira');

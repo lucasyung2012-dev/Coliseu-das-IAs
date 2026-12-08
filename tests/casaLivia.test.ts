@@ -1,0 +1,190 @@
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
+import * as THREE from 'three';
+import { criarRoma } from '@/game/roma/criarRoma';
+import { CASA_LIVIA } from '@/game/roma/plantaCasaLivia';
+import { lancesDaEscada, moveisDoAndar } from '@/game/roma/plantas';
+import { SALA } from '@/game/roma/romaNova';
+import { NUM_FRENTE, deixaPassar, ehDeParede, tipoDeGuardado } from '@/game/roma/tamanhoMovel';
+import { movel3d } from '@/features/roma/moveis3d';
+
+/**
+ * A CASA GRANDE DA LÍVIA, depois do teste do Lucas (09/12/2026):
+ * 1. "Não dá para passar entre a mesa e a estante, parece que dá": todo chão livre da casa se alcança da porta,
+ *    nenhum vão em diagonal entre dois móveis (parece passagem e não é), e o 3D de cada móvel tem o tamanho da
+ *    pegada que bate (nem maior, nem bem menor);
+ * 2. "Isso não é jardim... Não é pra estar tipo no fundo?": o jardim fica no fundo, ao ar livre, com grama,
+ *    caminho de pedra, canteiros, horta, árvores e poço;
+ * 3. "Muito bagunçado, 2 baús no mesmo quarto, monte de brinquedo jogado": um baú por cômodo, os brinquedos
+ *    juntos num canto.
+ */
+const ro = criarRoma();
+const ID = 'casa-livia';
+const ids = CASA_LIVIA.andares.map((_, k) => (k === 0 ? `casa-${ID}` : `casa-${ID}-${k}`));
+const anda = (v: number) => v === SALA.PISO || v === SALA.TAPETE || v === SALA.SAIDA;
+
+/** Os quadradinhos onde se chega andando da porta da rua (as escadas ligam os andares): "k|x|y". */
+function alcance() {
+  const visto = new Set<string>();
+  const fila: [number, number, number][] = [[0, CASA_LIVIA.porta, CASA_LIVIA.andares[0]!.h - 2]];
+  while (fila.length) {
+    const [k, x, y] = fila.pop()!;
+    const ch = `${k}|${x}|${y}`;
+    if (visto.has(ch)) continue;
+    const s = ro.salas[ids[k]!]!;
+    if (x < 0 || y < 0 || x >= s.w || y >= s.h || !anda(s.grade[y * s.w + x]!)) continue;
+    visto.add(ch);
+    fila.push([k, x + 1, y], [k, x - 1, y], [k, x, y + 1], [k, x, y - 1]);
+    for (const e of CASA_LIVIA.escadas ?? []) if (x === e.x && y === e.y + 1) for (const [a, b] of lancesDaEscada(e)) if (a === k || b === k) fila.push([a === k ? b : a, x, y]);
+  }
+  return visto;
+}
+
+describe('a casa grande da Lívia', () => {
+  it('todo chão livre de todo cômodo, em todo andar, se alcança da porta da rua', () => {
+    const visto = alcance();
+    const presos: string[] = [];
+    CASA_LIVIA.andares.forEach((a, k) => {
+      const s = ro.salas[ids[k]!]!;
+      for (const c of a.comodos)
+        for (let y = c.r[1]; y <= c.r[3]; y++)
+          for (let x = c.r[0]; x <= c.r[2]; x++) if (anda(s.grade[y * s.w + x]!) && !visto.has(`${k}|${x}|${y}`)) presos.push(`${c.nome} (andar ${k}) ${x},${y}`);
+    });
+    expect(presos).toEqual([]);
+  });
+
+  it('nenhum vão em diagonal entre dois móveis (parece passagem e não passa)', () => {
+    const erros: string[] = [];
+    CASA_LIVIA.andares.forEach((a, k) => {
+      const s = ro.salas[ids[k]!]!;
+      const v = (x: number, y: number) => s.grade[y * s.w + x]!;
+      const fechado = (x: number, y: number) => v(x, y) === SALA.MOVEL || v(x, y) === SALA.PAREDE;
+      for (let y = 0; y < s.h - 1; y++)
+        for (let x = 0; x < s.w - 1; x++)
+          for (const [p, q, r, t] of [
+            [[x, y], [x + 1, y + 1], [x + 1, y], [x, y + 1]],
+            [[x + 1, y], [x, y + 1], [x, y], [x + 1, y + 1]],
+          ] as const) {
+            // dois quadradinhos fechados encostados só pela quina, com os outros dois livres: o vão em diagonal
+            if (!fechado(p[0], p[1]) || !fechado(q[0], q[1]) || fechado(r[0], r[1]) || fechado(t[0], t[1])) continue;
+            if (v(p[0], p[1]) !== SALA.MOVEL && v(q[0], q[1]) !== SALA.MOVEL) continue;
+            erros.push(`${a.nome}: entre ${p} e ${q}`);
+          }
+    });
+    expect(erros).toEqual([]);
+  });
+
+  describe('o 3D de cada móvel tem o tamanho da pegada que bate', () => {
+    // sem o pacote canvas no jsdom: as texturas ficam vazias (só as medidas importam)
+    beforeAll(() => {
+      vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(null);
+    });
+    afterAll(() => vi.restoreAllMocks());
+    /** A caixa do corpo do móvel (o que fica na altura de quem anda: a copa da árvore e a viga lá em cima não contam). */
+    function corpo(g: THREE.Object3D) {
+      g.updateMatrixWorld(true);
+      const b = new THREE.Box3();
+      g.traverse((o) => {
+        if (!(o instanceof THREE.Mesh)) return;
+        const m = new THREE.Box3().setFromObject(o);
+        if (m.min.y < 1.2) b.union(m);
+      });
+      return b;
+    }
+    it('nem maior que a pegada (não se atravessa o desenho), nem um fiapo dentro dela (não bate no vazio)', () => {
+      const erros: string[] = [];
+      const vistos = new Set<string>();
+      CASA_LIVIA.andares.forEach((a) => {
+        for (const m of moveisDoAndar(a)) {
+          const ch = `${m.tipo}|${m.w}x${m.h}|${m.frente}`;
+          if (vistos.has(ch) || deixaPassar(m.tipo) && !ehDeParede(m.tipo)) continue;
+          vistos.add(ch);
+          if (m.tipo === 'coluna-interna') continue; // a coluna é montada em interiores3d.ts: um cilindro de 0,68 no meio do quadradinho
+          const g = movel3d(m.tipo, m.x, m.y, 0, NUM_FRENTE[m.frente], m.w, m.h);
+          if (!g) {
+            erros.push(`${ch}: sem modelo 3D`);
+            continue;
+          }
+          const b = corpo(g);
+          const sobra = Math.max(m.x - b.min.x, b.max.x - (m.x + m.w), m.y - b.min.z, b.max.z - (m.y + m.h));
+          if (sobra > 0.15) erros.push(`${ch}: o desenho sai ${sobra.toFixed(2)} da pegada`);
+          if (ehDeParede(m.tipo)) {
+            // o pendurado é fino e fica colado na parede (por isso deixa passar embaixo)
+            const fundo = m.frente === 'sul' || m.frente === 'norte' ? b.max.z - b.min.z : b.max.x - b.min.x;
+            if (fundo > 0.62) erros.push(`${ch}: pendurado, mas com ${fundo.toFixed(2)} de fundo`);
+            continue;
+          }
+          const lx = (b.max.x - b.min.x) / m.w;
+          const lz = (b.max.z - b.min.z) / m.h;
+          if (lx < 0.28 || lz < 0.28) erros.push(`${ch}: o desenho enche só ${lx.toFixed(2)} x ${lz.toFixed(2)} da pegada`);
+        }
+      });
+      expect(erros).toEqual([]);
+    });
+  });
+
+  it('o que fica pendurado está encostado numa parede', () => {
+    const erros: string[] = [];
+    CASA_LIVIA.andares.forEach((a, k) => {
+      const s = ro.salas[ids[k]!]!;
+      for (const m of moveisDoAndar(a)) {
+        if (!ehDeParede(m.tipo)) continue;
+        const atras = m.frente === 'sul' ? [m.x, m.y - 1] : m.frente === 'norte' ? [m.x, m.y + 1] : m.frente === 'leste' ? [m.x - 1, m.y] : [m.x + 1, m.y];
+        if (s.grade[atras[1]! * s.w + atras[0]!] !== SALA.PAREDE) erros.push(`${m.tipo} em ${m.x},${m.y} (andar ${k}) no meio do cômodo`);
+      }
+    });
+    expect(erros).toEqual([]);
+  });
+
+  it('o jardim fica no fundo da casa, ao ar livre, e é jardim de verdade', () => {
+    const a = CASA_LIVIA.andares[0]!;
+    const j = a.comodos.find((c) => c.nome === 'jardim')!;
+    expect(j.aoArLivre).toBe(true);
+    // no fundo: encostado na parede de trás, longe da porta da rua (que fica na parede da frente)
+    expect(j.r[1]).toBe(1);
+    expect(j.r[3]).toBeLessThan(a.h / 3);
+    for (const c of a.comodos) if (c !== j) expect(c.r[3] >= j.r[3], `${c.nome} fica na frente do jardim`).toBe(true);
+    // grama, caminho de pedra e as coisas de jardim de verdade
+    expect(j.piso.tipo).toBe('grama');
+    expect(j.trechos?.some((t) => t.piso.tipo === 'caminho')).toBe(true);
+    const tipos = new Set((j.moveis ?? []).map((m) => m[2]));
+    for (const t of ['canteiro-flores', 'cerca-viva', 'horta', 'canteiro-ervas', 'arvore-fruta', 'oliveira', 'arbusto', 'poco', 'banho-passaros', 'banco-marmore']) expect(tipos.has(t as never), `o jardim tem ${t}`).toBe(true);
+    // a sala do 3D sabe que ele é ao ar livre
+    expect(ro.salas[ids[0]!]!.aoArLivre).toEqual([{ x0: j.r[0], y0: j.r[1], x1: j.r[2], y1: j.r[3] }]);
+  });
+
+  it('um baú por cômodo, e os brinquedos do quarto da Lívia juntos num canto', () => {
+    CASA_LIVIA.andares.forEach((a, k) => {
+      const ms = moveisDoAndar(a);
+      a.comodos.forEach((c, ci) => {
+        const baus = ms.filter((m) => m.comodo === ci && /^bau/.test(m.tipo));
+        expect(baus.length, `${c.nome} (andar ${k}): ${baus.map((m) => m.tipo).join(', ')}`).toBeLessThanOrEqual(1);
+        // nada repetido demais no mesmo cômodo (fora os bancos da mesa, as tinas e os pares de vaso e de vela)
+        const conta = new Map<string, number>();
+        for (const m of ms) if (m.comodo === ci && !deixaPassar(m.tipo)) conta.set(m.tipo, (conta.get(m.tipo) ?? 0) + 1);
+        for (const [t, n] of conta) if (!/^(banco|cadeira|coluna-interna|cerca-viva|canteiro-flores|arbusto|caixas-velhas|barris-vinho)$/.test(t)) expect(n, `${c.nome} (andar ${k}): ${n} ${t}`).toBeLessThanOrEqual(2);
+      });
+    });
+    const a = CASA_LIVIA.andares[0]!;
+    const qi = a.comodos.findIndex((c) => c.nome === 'quarto da Lívia');
+    const doQuarto = moveisDoAndar(a).filter((m) => m.comodo === qi);
+    expect(doQuarto.filter((m) => m.tipo === 'bau-livia')).toHaveLength(1);
+    expect(doQuarto.some((m) => m.tipo === 'livros-chao')).toBe(false);
+    const cesto = doQuarto.find((m) => m.tipo === 'cesto-brinquedos')!;
+    const prateleira = doQuarto.find((m) => m.tipo === 'prateleira-brinquedos')!;
+    expect(Math.abs(cesto.x - prateleira.x) + Math.abs(cesto.y - prateleira.y), 'o cesto do lado da prateleira dos brinquedos').toBe(1);
+  });
+
+  it('nada da história sumiu: as falas, a cama, o assento, o retrato, o baú e a estante do RECOLHIDO', () => {
+    const daCasa = ro.coisas.filter((c) => ids.some((sid) => c.andar === `sala:${sid}`));
+    for (let i = 0; i < (CASA_LIVIA.olhar ?? []).length; i++) expect(daCasa.some((c) => c.id === `planta-${ID}-${i}`), `planta-${ID}-${i}`).toBe(true);
+    expect(daCasa.find((c) => c.id === 'estante-livia')?.andar).toBe(`sala:${ids[0]}`);
+    const tipos = new Set(CASA_LIVIA.andares.flatMap((a) => moveisDoAndar(a).map((m) => m.tipo)));
+    for (const t of ['retrato-livia', 'bau-livia', 'estante-salvos', 'cama']) expect(tipos.has(t as never), t).toBe(true);
+    expect(JSON.stringify(CASA_LIVIA.olhar)).toContain('RECOLHIDO');
+    expect(JSON.stringify(CASA_LIVIA)).not.toMatch(/Subura/);
+    // a estante da história fica em cima de uma estante (e abre)
+    const e = daCasa.find((c) => c.id === 'estante-livia')!;
+    const embaixo = moveisDoAndar(CASA_LIVIA.andares[0]!).find((m) => e.x >= m.x && e.x < m.x + m.w && e.y >= m.y && e.y < m.y + m.h);
+    expect(embaixo && tipoDeGuardado(embaixo.tipo)).toBe('estante');
+  });
+});

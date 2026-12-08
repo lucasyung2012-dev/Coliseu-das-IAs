@@ -1038,6 +1038,39 @@ function pisoDentro(c: Ctx, piso: Piso | undefined, X: number, Y: number, x: num
       r(c, X, Y, PX, PX, tom(cor, -0.25));
       for (let k = 0; k < 6; k++) r(c, X + ((k * 5 + x * 3) % 12), Y + k * 2 + 2, 5, 1, k % 2 ? cor : cor2);
       return;
+    case 'grama': {
+      // 09/12: a grama de verdade do jardim: manchas de dois verdes, tufos em pé e, de vez em quando, uma florzinha
+      r(c, X, Y, PX, PX, cor);
+      for (let k = 0; k < 5; k++) r(c, X + Math.floor(sorte(x * 7 + k, y, 610) * 13), Y + Math.floor(sorte(x, y * 5 + k, 611) * 13), 3, 2, cor2);
+      for (let k = 0; k < 7; k++) {
+        const tx = X + Math.floor(sorte(x + k * 3, y, 612) * 15);
+        const ty = Y + 1 + Math.floor(sorte(x, y + k * 3, 613) * 13);
+        r(c, tx, ty, 1, 2, tom(cor, 0.16));
+        r(c, tx + 1, ty + 1, 1, 1, tom(cor2, -0.12));
+      }
+      if (sorte(x, y, 614) < 0.22) {
+        const fx = X + 3 + Math.floor(sorte(x, y, 615) * 9);
+        const fy = Y + 3 + Math.floor(sorte(y, x, 616) * 9);
+        const flor = escolhe(['#f0e8d8', '#e8c840', '#d86a8a', '#a8b8e8'], sorte(x, y, 617));
+        r(c, fx - 1, fy, 3, 1, flor);
+        r(c, fx, fy - 1, 1, 3, flor);
+        r(c, fx, fy, 1, 1, '#e8a830');
+      }
+      return;
+    }
+    case 'caminho': {
+      // 09/12: o caminho do jardim: pedras chatas e irregulares deitadas na terra, com grama nas frestas
+      r(c, X, Y, PX, PX, cor2);
+      for (let k = 0; k < 4; k++) r(c, X + Math.floor(sorte(x, y * 3 + k, 620) * 14), Y + Math.floor(sorte(x * 3 + k, y, 621) * 14), 2, 1, '#5a7a3a');
+      const pedras: [number, number, number, number][] = (x + y) % 2 ? [[1, 1, 8, 6], [10, 2, 5, 5], [2, 8, 5, 7], [8, 9, 7, 6]] : [[1, 1, 6, 7], [8, 1, 7, 5], [1, 9, 8, 6], [10, 7, 5, 8]];
+      for (const [px, py, pw, ph] of pedras) {
+        const t = (sorte(x * 5 + px, y * 7 + py, 622) - 0.5) * 0.12;
+        r(c, X + px, Y + py, pw, ph, tom(cor, t));
+        r(c, X + px, Y + py, pw, 1, tom(cor, t + 0.14));
+        r(c, X + px, Y + py + ph - 1, pw, 1, tom(cor, t - 0.2));
+      }
+      return;
+    }
   }
 }
 
