@@ -45,6 +45,19 @@ const FALAS: Record<string, { quem: 'povo' | 'narrador'; texto: string }[]> = {
     { quem: 'povo', texto: 'Louro para Apolo, rosa para Vênus, e violeta para quem perdeu alguém. Leva uma para o templo, ele gosta.' },
     { quem: 'narrador', texto: 'Uma coroa de louro pronta, esperando um vencedor que ainda não apareceu para buscar.' },
   ],
+  // o Beco das Bancas, do lado leste do Argileto (08/12/2026)
+  'recanto-banca-azeitonas': [
+    { quem: 'povo', texto: 'Azeitona verde, azeitona preta, azeitona com alho! Prova uma. Se não gostar, a próxima é mais salgada.' },
+    { quem: 'narrador', texto: 'Num pote separado, azeitonas enormes. A plaquinha diz: SÓ PARA QUEM GANHOU NA ARENA HOJE.' },
+  ],
+  'recanto-banca-mel': [
+    { quem: 'povo', texto: 'Mel do Monte Híbla, o melhor que existe! As abelhas trabalham o dia inteiro e nunca reclamam. Aprende com elas.' },
+    { quem: 'narrador', texto: 'Uma abelha pousa no pote, olha para você e vai embora, como se tivesse visto o que precisava.' },
+  ],
+  'recanto-banca-cestos': [
+    { quem: 'povo', texto: 'Cesto de vime, cesto de junco, cesto com tampa para quem tem segredo. Os grandes servem até de berço.' },
+    { quem: 'narrador', texto: 'Dentro de um cesto pequeno, um gato dorme enrolado. O vendedor diz que o gato não está à venda. O gato não diz nada.' },
+  ],
 };
 
 /** As coisas para usar em cada banca (no meio da banca: chega-se pela frente). */

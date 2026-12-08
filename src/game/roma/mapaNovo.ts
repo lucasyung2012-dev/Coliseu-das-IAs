@@ -12,6 +12,7 @@ import { encherCidade } from './cidade';
 import { montarMorros, montarRelevoDosMorros } from './morros';
 import { BLOCOS } from './blocos';
 import { coisasDasBancas } from './bancas';
+import { montarRecantos } from './recantos';
 
 const LIGAR_CIDADE = false;
 import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, ruaSolida, topoDe, type Andar, type Predio, type Roma } from './romaNova';
@@ -187,6 +188,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
   for (const e of ENFEITES_LUDUS) solidoLudus(e, R);
   // 4d. os morros e os bosques com lago, nos espaços vazios entre os bairros
   const morros = montarMorros(rua, W, ALTURA);
+  // 4e. OS RECANTOS (08/12/2026, o Lucas: "por que aqui tá fechado?"): os blocos vazios viram lugares
+  const recantos = montarRecantos(rua, W, ALTURA, morros.marca);
 
   // AS MARGENS VERDES: entre o rio e os bairros, capim alto e árvores (não se anda: a beira do rio é mato)
   const margemVerde: number[] = [];
@@ -252,7 +255,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
   // 6b. ATRÁS DOS PRÉDIOS (06/12/2026, o Lucas: "um monte de barreira invisível"): no 2D, as linhas atrás de
   // cada prédio eram o telhado subindo (ninguém passava). No 3D o prédio é uma caixa de verdade e essas linhas
   // ficavam chão que não deixava passar. Agora viram o chão da rua de trás (onde tem rua atrás).
-  const todos = [...antiga.predios.map(moverPredio), ...novos, ...cidade.predios];
+  const todos = [...antiga.predios.map(moverPredio), ...novos, ...cidade.predios, ...recantos.predios];
   const debaixo = new Uint8Array(W * ALTURA);
   for (const p of todos) for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (x >= 0 && y >= 0 && x < W && y < ALTURA) debaixo[y * W + x] = 1;
   const andavel = (v: number) => v !== RUA.PAREDE && v !== RUA.FORA && v !== RUA.MURO && v !== RUA.RIO && v !== RUA.MOVEL && v !== RUA.LAGO && v !== RUA.PISCINA && v !== RUA.MURETA && v !== RUA.SEBE;
@@ -287,7 +290,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
     g[6 * salaOstia.w] = SALA.SAIDA;
     salas.ostia = { ...salaOstia, grade: g, entrada: [1, 6] };
   }
-  const enfeitesFinais = [...margens.enfeites, ...ENFEITES_LUDUS, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
+  const enfeitesFinais = [...margens.enfeites, ...ENFEITES_LUDUS, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...recantos.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
     })];
@@ -305,7 +308,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
     predios: todos,
     enfeites: enfeitesFinais,
     pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas, ...margens.pessoas, ...pessoasMaquinas(), ...pessoasApiaNova(), ...pessoasCampoNorte(), ...pessoasLudus()],
-    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_FAROL, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
+    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_FAROL, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...recantos.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
     passagens: [...passagens, ...esgoto.passagens, ...PASSAGENS_LUDUS, ...PASSAGENS_FAROL],
     moveis: [...antiga.moveis.map((m) => mover(m)), ...moveisNovos],
     descansos: [...antiga.descansos.map((d) => mover(d, d.andar)), ...descansosDeDentro(novos)],

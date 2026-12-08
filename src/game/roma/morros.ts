@@ -71,6 +71,9 @@ const TRILHAS: { id: string; pontos: Ponto[]; largura: number }[] = [
   // o Célio: sai do caminho da Via Ápia, sobe em zigue-zague e desce pelo outro lado
   { id: 'celio-sobe', largura: 2.2, pontos: [[226, 169], [233, 166], [240, 171], [236, 176], [243, 180], [246, 177]] },
   { id: 'celio-desce', largura: 1.8, pontos: [[246, 177], [253, 182], [249, 187], [238, 185], [226, 187]] },
+  // (08/12/2026, os recantos) do alto, um caminho para o vinhedo e outro para o bosque dos ciprestes
+  { id: 'celio-vinhas', largura: 1.8, pontos: [[246, 177], [251, 172], [257, 169]] },
+  { id: 'celio-ciprestes', largura: 1.6, pontos: [[253, 182], [257, 185], [259, 186]] },
   // o Esquilino: sai da rua do Ludus e sobe comprido, virando para lá e para cá, até o alto
   { id: 'esquilino', largura: 2.2, pontos: [[274, 129], [271, 123], [278, 117], [285, 112], [281, 105], [289, 100], [296, 95], [291, 91]] },
   { id: 'esquilino-pedra', largura: 1.6, pontos: [[291, 91], [299, 86], [297, 79]] },
@@ -90,6 +93,8 @@ const CLAREIRAS: { id: string; x: number; y: number; raio: number; texto: string
   { id: 'alto-celio', x: 246, y: 177, raio: 2.6, texto: 'O alto do Célio. De um lado, o Coliseu inteiro, redondo. Do outro, a Via Ápia sumindo entre os ciprestes. Alguém riscou no banco: "daqui dá para ver os dois portões".' },
   { id: 'alto-esquilino', x: 291, y: 91, raio: 3, texto: 'O alto do Esquilino. Daqui se vê o aqueduto chegando de longe, arco por arco, e o Ludus lá embaixo, pequenininho. O vento sopra forte e leva as vozes embora.' },
   { id: 'pedra-esquilino', x: 297, y: 79, raio: 1.8, texto: 'Uma pedra grande e chata na ponta do Esquilino, quente de sol. Tem três marcas de mão gravadas nela, uma maior, uma média e uma pequena.' },
+  { id: 'vinhedo-celio', x: 257, y: 169, raio: 2.8, texto: 'O vinhedo do Célio, em cima do morro. As parreiras sobem pelas colunas e fazem sombra. As uvas ainda estão verdes. Um cesto vazio espera do lado, com um nome riscado: "Ápio".' },
+  { id: 'ciprestes-celio', x: 259, y: 186, raio: 2.6, texto: 'O bosque dos ciprestes, quieto, do lado da Via Ápia. Entre as árvores, sarcófagos velhos de pedra, com nomes que a chuva já apagou. Só um ainda se lê: "aqui descansa quem perguntava muito".' },
   { id: 'alto-aventino', x: 174, y: 222, raio: 2.6, texto: 'O alto do Aventino. Lá embaixo, o vapor das Termas subindo devagar. Mais longe, o mar brilhando atrás de Óstia.' },
   { id: 'alto-janiculo', x: 22, y: 19, raio: 2.8, texto: 'O alto do Janículo, do outro lado do rio. Roma inteira aparece daqui: o Tibre em curva, a ilha, o Fórum, o Coliseu e, bem no alto, o Observatório.' },
 ];
