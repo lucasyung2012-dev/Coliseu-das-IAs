@@ -117,40 +117,81 @@ export const CREME = '#ece0c4';
 export const LIVROS = ['#a83a2a', '#3a6a9a', '#4a7a3a', '#c8962a', '#6a3a7a', '#d8c8a0', '#2a4a6a'];
 
 // ------------------------------------------------------------------ os modelos
-export type Modelo = (g: THREE.Group, s: () => number) => void;
+/** O tamanho do móvel em quadradinhos: l = largura (ao longo da parede), f = fundura (para a frente). */
+export interface Tam { l: number; f: number }
+/**
+ * Um modelo: monta o móvel no grupo, com o meio da pegada na origem e a frente para +z. O que é `nativo`
+ * sabe se montar em qualquer tamanho (a mesa comprida com as pernas nos cantos, a cama de casal com dois
+ * travesseiros); os outros são montados num quadradinho e quem chama repete ou estica (moveis3d.ts).
+ */
+export interface Modelo {
+  (g: THREE.Group, s: () => number, t?: Tam): void;
+  nativo?: boolean;
+}
+/** Marca o modelo como um que se monta em qualquer tamanho. */
+export function nativo(m: (g: THREE.Group, s: () => number, t: Tam) => void): Modelo {
+  const r: Modelo = (g, s, t) => m(g, s, t ?? { l: 1, f: 1 });
+  r.nativo = true;
+  return r;
+}
 
 export const pernas = (g: THREE.Group, w: number, d: number, h: number, cor: string, grossa = 0.07) => {
   for (const [sx, sz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]] as const) cx(g, grossa, h, grossa, (sx * (w - grossa)) / 2, 0, (sz * (d - grossa)) / 2, cor, 'madeira');
 };
 
-export const cama = (coberta: string, madeira = MAD, palha = false): Modelo => (g) => {
-  // estrado, cabeceira, colchão, travesseiro e a coberta dobrada até a metade
-  pernas(g, 0.9, 0.96, 0.18, madeira, 0.09);
-  cx(g, 0.9, 0.14, 0.96, 0, 0.16, 0, madeira, 'madeira');
-  cx(g, 0.9, 0.62, 0.08, 0, 0, -0.44, madeira, 'madeira');
-  cx(g, 0.96, 0.06, 0.1, 0, 0.62, -0.44, MAD_CL, 'madeira');
-  cx(g, 0.82, 0.13, 0.88, 0, 0.3, 0.02, palha ? '#d8b860' : CREME, palha ? 'palha' : 'pano');
-  if (!palha) cx(g, 0.56, 0.1, 0.2, 0, 0.43, -0.3, '#f8f4ea', 'pano');
-  cx(g, 0.86, 0.06, 0.52, 0, 0.42, 0.2, coberta, 'pano');
-  cx(g, 0.86, 0.12, 0.04, 0, 0.32, 0.47, coberta, 'pano');
-};
+export const cama = (coberta: string, madeira = MAD, palha = false): Modelo =>
+  nativo((g, _s, { l, f }) => {
+    // estrado, cabeceira (na parede, atrás), colchão, travesseiro (um por pessoa) e a coberta até a metade
+    const W = l - 0.1;
+    const D = f - 0.08;
+    const tras = -D / 2;
+    pernas(g, W, D, 0.18, madeira, 0.09);
+    cx(g, W, 0.14, D, 0, 0.16, 0, madeira, 'madeira');
+    cx(g, W, 0.66, 0.08, 0, 0, tras + 0.04, madeira, 'madeira');
+    cx(g, W + 0.06, 0.06, 0.1, 0, 0.66, tras + 0.04, MAD_CL, 'madeira');
+    // o pé da cama, mais baixo
+    cx(g, W, 0.36, 0.06, 0, 0, D / 2 - 0.03, madeira, 'madeira');
+    cx(g, W - 0.08, 0.13, D - 0.14, 0, 0.3, 0.02, palha ? '#d8b860' : CREME, palha ? 'palha' : 'pano');
+    if (!palha) for (let k = 0; k < l; k++) cx(g, 0.56, 0.1, 0.24, -(l - 1) / 2 + k, 0.43, tras + 0.3, '#f8f4ea', 'pano');
+    // a coberta cobre da metade para o pé e cai um pouco do lado
+    const dc = D * 0.58;
+    cx(g, W - 0.02, 0.06, dc, 0, 0.42, D / 2 - dc / 2 - 0.08, coberta, 'pano');
+    for (const sx of [-1, 1]) cx(g, 0.04, 0.16, dc, (sx * (W - 0.02)) / 2, 0.3, D / 2 - dc / 2 - 0.08, coberta, 'pano');
+    cx(g, W - 0.02, 0.1, 0.06, 0, 0.36, D / 2 - 0.1, tom(coberta, 0.82).getStyle(), 'pano');
+  });
 
-export const mesa = (enfeite?: (g: THREE.Group, s: () => number, alto: number) => void, larg = 0.92, cor = MAD): Modelo => (g, s) => {
-  const alto = 0.7;
-  pernas(g, larg - 0.06, 0.66, alto, MAD_ESC);
-  cx(g, larg, 0.07, 0.76, 0, alto, 0, cor, 'madeira');
-  enfeite?.(g, s, alto + 0.07);
-};
+export const mesa = (enfeite?: (g: THREE.Group, s: () => number, alto: number) => void, larg = 0.92, cor = MAD): Modelo =>
+  nativo((g, s, { l, f }) => {
+    // o tampo do tamanho da pegada, as pernas nos cantos (e no meio, se for comprida) e, em cima, o enfeite
+    // de cada quadradinho (cada um sorteado de novo: a mesa comprida tem mais pratos, não pratos esticados)
+    const alto = 0.7;
+    const W = larg + (l - 1);
+    const D = 0.76 + (f - 1) * 0.9;
+    pernas(g, W - 0.06, D - 0.1, alto, MAD_ESC);
+    if (l >= 3) for (const sz of [-1, 1]) cx(g, 0.07, alto, 0.07, 0, 0, (sz * (D - 0.17)) / 2, MAD_ESC, 'madeira');
+    cx(g, W, 0.07, D, 0, alto, 0, cor, 'madeira');
+    if (l > 1 || f > 1) cx(g, W - 0.12, 0.08, 0.05, 0, alto - 0.08, D / 2 - 0.06, tom(cor, 0.7).getStyle(), 'madeira');
+    for (let i = 0; i < l; i++)
+      for (let j = 0; j < f; j++) {
+        const parte = new THREE.Group();
+        parte.position.set(-(l - 1) / 2 + i, 0, (-(f - 1) / 2 + j) * 0.9);
+        enfeite?.(parte, s, alto + 0.07);
+        g.add(parte);
+      }
+  });
 
 export const prato = (g: THREE.Group, x: number, y: number, z: number) => {
   ci(g, 0.1, 0.08, 0.025, x, y, z, '#e8e0d0');
   ci(g, 0.05, 0.05, 0.03, x, y + 0.01, z, '#c87a3a');
 };
 
-export const banco = (larg = 0.86): Modelo => (g) => {
-  pernas(g, larg - 0.08, 0.32, 0.4, MAD_ESC, 0.06);
-  cx(g, larg, 0.07, 0.38, 0, 0.4, 0, MAD, 'madeira');
-};
+export const banco = (larg = 0.86): Modelo =>
+  nativo((g, _s, { l }) => {
+    const W = larg + (l - 1);
+    pernas(g, W - 0.08, 0.32, 0.4, MAD_ESC, 0.06);
+    if (l >= 2) cx(g, 0.06, 0.4, 0.06, 0, 0, 0, MAD_ESC, 'madeira');
+    cx(g, W, 0.07, 0.38, 0, 0.4, 0, MAD, 'madeira');
+  });
 
 export const estante = (coisas: 'livros' | 'vasos' | 'frascos' | 'rolos', cor = MAD): Modelo => (g, s) => {
   const z = -0.26;

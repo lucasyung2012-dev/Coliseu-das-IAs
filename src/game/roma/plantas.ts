@@ -1,4 +1,6 @@
 import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
+import { NUM_FRENTE, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
+import { guardadoDaCasa } from './guardadosDaCasa';
 
 /**
  * AS PLANTAS DE DENTRO (07/12/2026, o Lucas: "quando você entra numa casa, você não olha o que tá lá fora.
@@ -17,9 +19,14 @@ export interface Comodo {
   /** O retângulo do chão do cômodo (inclusive), contado na sala. */
   r: [number, number, number, number];
   piso: { tipo: TipoPiso; cor: string; cor2: string };
-  /** Os móveis (na sala inteira, não no cômodo). */
-  moveis?: [number, number, TipoMovel][];
+  /**
+   * Os móveis (na sala inteira, não no cômodo): [x, y, tipo] ou [x, y, tipo, frente]. (x, y) é o canto de
+   * cima à esquerda da pegada (ver tamanhoMovel.ts: a cama ocupa 1 × 2, a estante 2 × 1...). Sem a frente,
+   * o móvel fica de costas para a parede em que encosta.
+   */
+  moveis?: MovelDaPlanta[];
 }
+export type MovelDaPlanta = [number, number, TipoMovel] | [number, number, TipoMovel, Frente];
 export interface AndarDaPlanta {
   nome: string;
   w: number;
@@ -38,8 +45,9 @@ export interface Planta {
   /** As escadas: o móvel fica em (x, y) em todos os andares que ela liga; sobe-se e desce-se pisando embaixo dela. */
   escadas?: { x: number; y: number; de: number; ate: number; tipo?: TipoMovel }[];
   /**
-   * O elevador (08/12/2026): o mesmo quadradinho em todos os andares (dentro de um cômodo em cada um); o
-   * quadradinho embaixo dele é o de embarcar e fica livre. `foraDeServico`: quebrado, tocar só lê a placa.
+   * O elevador (08/12/2026): o poço na parede de cima de um cômodo, com 2 de largura ((x, y) e (x + 1, y)),
+   * no mesmo lugar em todos os andares; os dois quadradinhos embaixo são os de embarcar e ficam livres.
+   * `foraDeServico`: quebrado, tocar só lê a placa.
    */
   elevador?: { x: number; y: number; foraDeServico?: string };
   /** O que olhar (em cada andar). `escondida`: um easter egg, só um brilho fraco de perto. */
@@ -54,46 +62,66 @@ export interface Planta {
   paredeEstilo?: SalaRoma['paredeEstilo'];
 }
 
-/** Os móveis do chão (tapete, esteira): ficam deitados e dá para pisar por cima. */
-export const DE_PISAR = new Set<string>(['tapete', 'tapete-azul', 'esteira']);
+export { DE_PISAR } from './tamanhoMovel';
+/** A largura do elevador (o poço na parede). */
+export const LARGURA_DO_ELEVADOR = 2;
 
 const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${p.id}-${k}`);
+
+/** As portas entre os cômodos de um andar: onde dois encostam (uma parede de 1 no meio), uma passagem no meio do encosto. */
+export function portasDoAndar(a: AndarDaPlanta): { x: number; y: number; de: number; para: number }[] {
+  const sem = new Set((a.semPorta ?? []).map(([i, j]) => `${Math.min(i, j)}-${Math.max(i, j)}`));
+  const portas: { x: number; y: number; de: number; para: number }[] = [];
+  a.comodos.forEach((ca, i) =>
+    a.comodos.forEach((cb, j) => {
+      if (j <= i || sem.has(`${i}-${j}`)) return;
+      const [ax0, ay0, ax1, ay1] = ca.r;
+      const [bx0, by0, bx1, by1] = cb.r;
+      const oy0 = Math.max(ay0, by0);
+      const oy1 = Math.min(ay1, by1);
+      const ox0 = Math.max(ax0, bx0);
+      const ox1 = Math.min(ax1, bx1);
+      let px = -1;
+      let py = -1;
+      if (oy1 >= oy0 && (ax1 + 2 === bx0 || bx1 + 2 === ax0)) {
+        px = ax1 + 2 === bx0 ? ax1 + 1 : bx1 + 1;
+        py = Math.floor((oy0 + oy1) / 2);
+      } else if (ox1 >= ox0 && (ay1 + 2 === by0 || by1 + 2 === ay0)) {
+        py = ay1 + 2 === by0 ? ay1 + 1 : by1 + 1;
+        px = Math.floor((ox0 + ox1) / 2);
+      }
+      if (px < 0) return;
+      portas.push({ x: px, y: py, de: i, para: j });
+    }),
+  );
+  return portas;
+}
+
+/** Os móveis de um andar, cada um com a pegada (x, y, w, h), a frente e o cômodo onde fica. */
+export function moveisDoAndar(a: AndarDaPlanta) {
+  return a.comodos.flatMap((c, i) => (c.moveis ?? []).map((m) => ({ tipo: m[2], comodo: i, ...pegadaNoComodo(m, c.r) })));
+}
 
 /** Monta as salas de um prédio com planta. */
 export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
   return pl.andares.map((a, k) => {
     const g = criarGrade(a.w, a.h, SALA.PAREDE);
     for (const c of a.comodos) for (let y = c.r[1]; y <= c.r[3]; y++) for (let x = c.r[0]; x <= c.r[2]; x++) g[y * a.w + x] = SALA.PISO;
-    // as portas entre os cômodos: onde dois encostam (uma parede de 1 no meio), uma passagem no meio do encosto
-    const sem = new Set((a.semPorta ?? []).map(([i, j]) => `${Math.min(i, j)}-${Math.max(i, j)}`));
     const pisos: NonNullable<SalaRoma['pisos']> = a.comodos.map((c) => ({ x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3], ...c.piso }));
-    a.comodos.forEach((ca, i) =>
-      a.comodos.forEach((cb, j) => {
-        if (j <= i || sem.has(`${i}-${j}`)) return;
-        const [ax0, ay0, ax1, ay1] = ca.r;
-        const [bx0, by0, bx1, by1] = cb.r;
-        const oy0 = Math.max(ay0, by0);
-        const oy1 = Math.min(ay1, by1);
-        const ox0 = Math.max(ax0, bx0);
-        const ox1 = Math.min(ax1, bx1);
-        let px = -1;
-        let py = -1;
-        if (oy1 >= oy0 && (ax1 + 2 === bx0 || bx1 + 2 === ax0)) {
-          px = ax1 + 2 === bx0 ? ax1 + 1 : bx1 + 1;
-          py = Math.floor((oy0 + oy1) / 2);
-        } else if (ox1 >= ox0 && (ay1 + 2 === by0 || by1 + 2 === ay0)) {
-          py = ay1 + 2 === by0 ? ay1 + 1 : by1 + 1;
-          px = Math.floor((ox0 + ox1) / 2);
-        }
-        if (px < 0) return;
-        g[py * a.w + px] = SALA.PISO;
-        pisos.push({ x0: px, y0: py, x1: px, y1: py, ...ca.piso });
-      }),
-    );
-    const moveis: SalaRoma['moveis'] = a.comodos.flatMap((c) => (c.moveis ?? []).map(([x, y, tipo]) => ({ x, y, tipo })));
+    for (const pt of portasDoAndar(a)) {
+      g[pt.y * a.w + pt.x] = SALA.PISO;
+      pisos.push({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y, ...a.comodos[pt.de]!.piso });
+    }
+    // os tapetes primeiro (ficam embaixo da mesa), depois o resto
+    const daPlanta = moveisDoAndar(a).sort((m, n) => Number(ehDePisar(n.tipo)) - Number(ehDePisar(m.tipo)));
+    const moveis: SalaRoma['moveis'] = daPlanta.map((m) => ({ x: m.x, y: m.y, tipo: m.tipo, w: m.w, h: m.h, frente: NUM_FRENTE[m.frente] }));
     for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna' });
-    if (pl.elevador) moveis.push({ x: pl.elevador.x, y: pl.elevador.y, tipo: pl.elevador.foraDeServico ? 'elevador-quebrado' : 'elevador' });
-    for (const m of moveis) if (!DE_PISAR.has(m.tipo)) g[m.y * a.w + m.x] = SALA.MOVEL;
+    if (pl.elevador) moveis.push({ x: pl.elevador.x, y: pl.elevador.y, tipo: pl.elevador.foraDeServico ? 'elevador-quebrado' : 'elevador', w: LARGURA_DO_ELEVADOR, h: 1, frente: 0 });
+    // a pegada inteira de cada móvel não deixa passar (os do chão deixam)
+    for (const m of moveis) {
+      if (ehDePisar(m.tipo)) continue;
+      for (let y = m.y; y < m.y + (m.h ?? 1); y++) for (let x = m.x; x < m.x + (m.w ?? 1); x++) g[y * a.w + x] = SALA.MOVEL;
+    }
     if (k === 0) g[(a.h - 1) * a.w + pl.porta] = SALA.SAIDA;
     return {
       id: idDoAndar(p, k),
@@ -109,6 +137,55 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
       paredeEstilo: a.paredeEstilo ?? pl.paredeEstilo ?? 'reboco',
     };
   });
+}
+
+/**
+ * TODO MÓVEL DE GUARDAR ABRE (08/12/2026, o Lucas: os baús que não abriam). Baú, cômoda, despensa, armário,
+ * gaveteiro e estante: o que a planta já diz o que tem dentro (o `abrir` de um olhar em cima dele) fica como
+ * está; os outros ganham o que se guarda naquele cômodo (guardadosDaCasa.ts), sempre o mesmo para o mesmo
+ * móvel. A coisa fica num quadradinho da frente do móvel, onde o gladiador chega.
+ */
+function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRoma>, coisas: CoisaRoma[], descansos: Descanso[]): CoisaRoma[] {
+  const novas: CoisaRoma[] = [];
+  pl.andares.forEach((a, k) => {
+    const andar = `sala:${idDoAndar(p, k)}` as const;
+    const sala = salas[idDoAndar(p, k)]!;
+    const chao = (x: number, y: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => sala.grade[(y + dy!) * sala.w + x + dx!] === SALA.PISO);
+    const aqui = [...coisas, ...descansos].filter((c) => c.andar === andar);
+    for (const m of moveisDoAndar(a)) {
+      const tipo = tipoDeGuardado(m.tipo);
+      if (!tipo) continue;
+      const dentro = (c: { x: number; y: number }) => c.x >= m.x && c.x < m.x + m.w && c.y >= m.y && c.y < m.y + m.h;
+      const emCima = aqui.filter(dentro);
+      if (emCima.some((c) => 'guardado' in c && c.guardado)) continue;
+      // um quadradinho da pegada do lado da frente (o do meio primeiro) que não tenha outra coisa em cima
+      const fila: [number, number][] = [];
+      for (let y = m.y; y < m.y + m.h; y++) for (let x = m.x; x < m.x + m.w; x++) fila.push([x, y]);
+      const frenteDe = ([x, y]: [number, number]) =>
+        m.frente === 'sul' ? -y : m.frente === 'norte' ? y : m.frente === 'leste' ? -x : x;
+      fila.sort((u, v) => frenteDe(u) - frenteDe(v));
+      const livre = fila.find(([x, y]) => chao(x, y) && !emCima.some((c) => c.x === x && c.y === y));
+      const comodo = a.comodos[m.comodo]!;
+      const g = guardadoDaCasa(p.nome, comodo.nome, m.tipo, tipo, `${p.id}|${k}|${m.x}|${m.y}`);
+      if (livre) {
+        novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: livre[0], y: livre[1], falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g });
+        continue;
+      }
+      // o móvel pequeno com um texto de olhar em cima: o texto vira o bilhete de cima do que tem dentro
+      const c = emCima.find((q): q is CoisaRoma => 'falas' in q && !q.escondida);
+      // (com um segredo escondido em cima: a coisa de abrir fica no chão da frente dele)
+      const frente = m.frente === 'sul' ? [m.x, m.y + 1] : m.frente === 'norte' ? [m.x, m.y - 1] : m.frente === 'leste' ? [m.x + 1, m.y] : [m.x - 1, m.y];
+      if (!c && sala.grade[frente[1]! * sala.w + frente[0]!] === SALA.PISO && !aqui.some((q) => q.x === frente[0] && q.y === frente[1])) {
+        novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: frente[0]!, y: frente[1]!, falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g });
+        continue;
+      }
+      if (c) {
+        const texto = c.falas.map((f) => f.texto).join(' ');
+        c.guardado = { ...g, partes: g.partes.map((pt, i) => (i === 0 ? { ...pt, itens: [{ nome: 'De perto', icone: 'pagina', texto }, ...pt.itens] } : pt)) };
+      }
+    }
+  });
+  return novas;
 }
 
 /** Põe as plantas na cidade: cada prédio com planta vira prédio de porta, com as salas, as escadas e o que olhar. */
@@ -136,19 +213,21 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
         predio: p.nome,
         x: pl.elevador.x,
         y: pl.elevador.y,
+        w: LARGURA_DO_ELEVADOR,
         andares: pl.andares.map((a, k) => ({ andar: `sala:${idDoAndar(p, k)}` as const, nome: a.nome })),
         ...(pl.elevador.foraDeServico ? { foraDeServico: pl.elevador.foraDeServico } : {}),
       });
     (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}) }));
     (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
+    coisas.push(...guardadosDosMoveis(p, pl, salas, coisas, descansos));
   }
   const foi = (x: number, y: number, andar: string) => andar === 'rua' && comPlanta.some((p) => dentroDoPredio(p, x, y));
   // as coisas da história que moravam dentro do prédio NÃO somem (segredos, missões, caderno): vão para a
   // casa nova, no lugar que a planta disser ou num canto livre do térreo
   const ocupado = new Set([...coisas, ...descansos].map((c) => `${c.andar}|${c.x}|${c.y}`));
   // o quadradinho de embarcar no elevador fica livre
-  for (const e of elevadores) for (const a of e.andares) ocupado.add(`${a.andar}|${e.x}|${e.y + 1}`);
+  for (const e of elevadores) for (const a of e.andares) for (let dx = 0; dx < (e.w ?? 1); dx++) ocupado.add(`${a.andar}|${e.x + dx}|${e.y + 1}`);
   const cantoLivre = (p: Predio) => {
     const sala = salas[idDoAndar(p, 0)]!;
     for (let y = 1; y < sala.h - 1; y++)
@@ -170,6 +249,16 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     const m = plantas[p.id]!.mover?.[c.id];
     const onde = m ? { andar: `sala:${idDoAndar(p, m.andar)}` as const, x: m.x, y: m.y } : cantoLivre(p);
     if (onde) mudadas.push({ ...c, ...onde });
+  }
+  // a coisa da história que a planta pôs em cima de um móvel de guardar: o texto dela vira o bilhete de cima
+  for (const c of mudadas) {
+    if (c.guardado || c.escondida) continue;
+    const i = coisas.findIndex((q) => q.id.startsWith('guardado-') && q.andar === c.andar && q.x === c.x && q.y === c.y);
+    if (i < 0) continue;
+    const g = coisas[i]!.guardado!;
+    const texto = c.falas.map((f) => f.texto).join(' ');
+    c.guardado = { ...g, partes: g.partes.map((pt, j) => (j === 0 ? { ...pt, itens: [{ nome: 'De perto', icone: 'pagina', texto }, ...pt.itens] } : pt)) };
+    coisas.splice(i, 1);
   }
   for (const d of ro.descansos) {
     if (!foi(d.x, d.y, d.andar ?? 'rua')) continue;

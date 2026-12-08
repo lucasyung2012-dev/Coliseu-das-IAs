@@ -1,23 +1,44 @@
 import * as THREE from 'three';
-import { BARRO, BRONZE, CREME, FERRO, LIVROS, MAD, MAD_CL, MAD_ESC, Modelo, PEDRA, anfora, banco, barril, bau, brilho, cama, cesto, ci, ciDeitado, cx, estante, fogo, matsCaixa, mesa, naParede, pernas, prato, vasoComPlanta } from './pecas';
+import { BARRO, BRONZE, CREME, FERRO, LIVROS, MAD, MAD_CL, MAD_ESC, Modelo, PEDRA, nativo, anfora, banco, barril, bau, brilho, cama, cesto, ci, ciDeitado, cx, estante, fogo, matsCaixa, mesa, naParede, pernas, prato, vasoComPlanta } from './pecas';
+
+/** O tapete do tamanho da pegada: a barra, o miolo, o desenho do meio e a franja nas duas pontas. */
+const tapeteDe = (barra: string, miolo: string, meio: string): Modelo =>
+  nativo((g, _s, { l, f }) => {
+    const W = l - 0.14;
+    const D = f - 0.14;
+    cx(g, W, 0.02, D, 0, 0, 0, barra, 'pano');
+    cx(g, W - 0.3, 0.022, D - 0.3, 0, 0.001, 0, miolo, 'pano');
+    cx(g, Math.max(0.2, W - 0.9), 0.024, Math.max(0.2, D - 0.9), 0, 0.002, 0, meio, 'pano');
+    // os losangos nos cantos do miolo
+    for (const sx of [-1, 1]) for (const sz of [-1, 1]) cx(g, 0.14, 0.025, 0.14, sx * (W / 2 - 0.3), 0.002, sz * (D / 2 - 0.3), barra, 'pano');
+    // a franja nas pontas (ao longo do comprimento maior)
+    const longo = W >= D;
+    const n = Math.round((longo ? D : W) * 6);
+    for (let k = 0; k < n; k++) {
+      const t = -0.5 + (k + 0.5) / n;
+      for (const sx of [-1, 1])
+        if (longo) cx(g, 0.07, 0.015, 0.03, sx * (W / 2 + 0.035), 0, t * D, '#e8dcc0', 'pano');
+        else cx(g, 0.03, 0.015, 0.07, t * W, 0, sx * (D / 2 + 0.035), '#e8dcc0', 'pano');
+    }
+  });
 
 /** Os primeiros modelos (as casas-piloto, 07/12/2026). */
 export const MODELOS_BASE: Record<string, Modelo> = {
-  // 08/12: os do chão (de pisar por cima): o tapete, a passadeira azul e a esteira de palha
-  tapete: (g) => {
-    cx(g, 0.96, 0.02, 0.96, 0, 0, 0, '#8a2a2a', 'pano');
-    cx(g, 0.7, 0.022, 0.7, 0, 0.001, 0, '#c8963a', 'pano');
-    cx(g, 0.4, 0.024, 0.4, 0, 0.002, 0, '#8a2a2a', 'pano');
-  },
-  'tapete-azul': (g) => {
-    cx(g, 0.96, 0.02, 0.96, 0, 0, 0, '#2a4a7a', 'pano');
-    cx(g, 0.72, 0.022, 0.72, 0, 0.001, 0, '#e0d4b0', 'pano');
-    cx(g, 0.26, 0.024, 0.26, 0, 0.002, 0, '#2a4a7a', 'pano');
-  },
-  esteira: (g) => {
-    cx(g, 0.92, 0.025, 0.86, 0, 0, 0, '#c8b070', 'palha');
-    for (let k = 0; k < 4; k++) cx(g, 0.92, 0.027, 0.04, 0, 0.001, -0.3 + k * 0.2, '#a08a50', 'palha');
-  },
+  // 08/12: os do chão (de pisar por cima), do tamanho da pegada: o tapete (com a barra, o miolo e a franja
+  // nas pontas), o azul, a esteira de palha trançada e a passadeira comprida do corredor
+  tapete: tapeteDe('#8a2a2a', '#c8963a', '#8a2a2a'),
+  'tapete-grande': tapeteDe('#8a2a2a', '#c8963a', '#5a1a3a'),
+  'tapete-azul': tapeteDe('#2a4a7a', '#e0d4b0', '#2a4a7a'),
+  'tapete-azul-grande': tapeteDe('#2a4a7a', '#e0d4b0', '#8a2a2a'),
+  passadeira: tapeteDe('#6a2a2a', '#b8823a', '#6a2a2a'),
+  esteira: nativo((g, _s, { l, f }) => {
+    const W = l - 0.12;
+    const D = f - 0.16;
+    cx(g, W, 0.025, D, 0, 0, 0, '#c8b070', 'palha');
+    for (let k = 0; k < f * 4; k++) cx(g, W, 0.027, 0.04, 0, 0.001, -D / 2 + 0.1 + k * ((D - 0.2) / (f * 4 - 1)), '#a08a50', 'palha');
+    cx(g, 0.04, 0.03, D, -W / 2 + 0.02, 0.001, 0, '#8a7440', 'palha');
+    cx(g, 0.04, 0.03, D, W / 2 - 0.02, 0.001, 0, '#8a7440', 'palha');
+  }),
   cama: cama('#3a6a9a'),
   'cama-hospedaria': cama('#7a5a3a', MAD_ESC),
   'cama-florida': cama('#c86a8a'),

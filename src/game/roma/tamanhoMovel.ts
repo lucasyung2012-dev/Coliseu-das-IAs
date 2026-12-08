@@ -1,0 +1,110 @@
+/**
+ * O TAMANHO DE CADA MÓVEL (08/12/2026, o Lucas: "móvel em qualquer lugar, tamanho de um bloco só,
+ * pequenininho. Ajuste os móveis do tamanho que devem ser, o lugar que deve ser").
+ *
+ * Cada móvel tem a sua pegada no chão: a LARGURA (ao longo da parede em que ele encosta) e a FUNDURA (para
+ * dentro do cômodo). A cama tem 1 de largura e 2 de fundura (a cabeceira na parede, o pé para o meio); a
+ * estante tem 2 de largura e 1 de fundura; o balcão tem 3 de largura; o forno grande tem 2 × 2. O que é
+ * pequeno (cesto, balde, vaso, banquinho) continua num quadradinho só.
+ *
+ * A FRENTE é para onde o móvel olha (o lado de usar). Ele fica de costas para a parede: a frente 'sul' é a
+ * do móvel encostado na parede de cima, 'leste' na da esquerda, 'oeste' na da direita, 'norte' na de baixo.
+ * Na planta, (x, y) é o canto de cima à esquerda da pegada; a frente vem da parede em que ele encosta, ou do
+ * quarto valor do móvel quando a planta diz (o tapete no meio do cômodo, a mesa virada).
+ */
+
+export type Frente = 'sul' | 'leste' | 'norte' | 'oeste';
+/** O número da frente no 3D (0 = sul, 1 = leste, 2 = norte, 3 = oeste). */
+export const NUM_FRENTE: Record<Frente, 0 | 1 | 2 | 3> = { sul: 0, leste: 1, norte: 2, oeste: 3 };
+
+/** Os do chão (de pisar por cima): nunca atrapalham o caminho. */
+export const DE_PISAR = new Set<string>(['tapete', 'tapete-azul', 'tapete-grande', 'tapete-azul-grande', 'esteira', 'passadeira']);
+export const ehDePisar = (tipo: string) => DE_PISAR.has(tipo);
+
+/** As medidas que não seguem a regra do nome: [largura, fundura]. */
+const MEDIDAS: Record<string, [number, number]> = {
+  // os tapetes: um por cômodo, no meio (embaixo da mesa ou na frente da cama); a passadeira é a do corredor
+  tapete: [3, 2], 'tapete-azul': [3, 2], 'tapete-grande': [4, 3], 'tapete-azul-grande': [4, 3], esteira: [2, 2], passadeira: [4, 1],
+  // camas de casal e as que já são largas
+  'cama-grande': [2, 2], 'camas-viajantes': [2, 2], maca: [1, 2], 'maca-ticio': [1, 2],
+  // os divãs de comer (deitado, do lado da mesa)
+  'leito-mesa': [2, 1], diva: [2, 1],
+  // as mesas grandes
+  'mesa-comprida': [3, 1], 'mesa-banquete': [2, 2], 'mesa-mapa': [2, 2], 'mesa-pratos': [2, 1],
+  // a cozinha
+  fogao: [2, 1], 'balcao-potes': [2, 1], 'lareira-taverna': [2, 1], 'forno-pequeno-barro': [1, 1], 'forno-pao': [2, 2], 'forno-pedra': [2, 2], 'forno-redondo': [2, 2],
+  // a oficina, o tear e as prensas
+  tear: [2, 1], 'prensa-uva': [2, 2], 'prensa-roupa': [2, 1], 'prensa-livros': [2, 1], 'roda-polir': [2, 1], 'engrenagem-moinho': [2, 1], 'mo-pedra': [2, 2],
+  'maquina-coberta': [2, 2], 'maquina-olho': [2, 2], 'tribuna-juiz': [2, 1], andaime: [2, 1], 'casco-barco': [3, 2], 'biga-quebrada': [2, 2],
+  'parede-engrenagens': [2, 1], 'tabuas-empilhadas': [2, 1], 'pilha-canos': [2, 1], 'tonel-trastevere': [2, 2], 'balanca-grande': [2, 1], 'balanca-ferro': [2, 1],
+  // a água
+  'tanque-agua': [2, 1], 'tanque-lavar': [2, 1], 'tanque-frio': [2, 2], 'tanque-divisor': [2, 2], impluvio: [2, 2], piscina: [2, 2], 'banheira-marmore': [2, 2],
+  // os bichos
+  'baia-mula': [2, 2], 'baia-corrida': [2, 2], feno: [2, 1], 'feno-mercado': [2, 1], cocho: [2, 1], 'cocho-boi': [2, 1],
+  // os varais e os panos
+  'varal-dentro': [2, 1], 'varal-lencois': [2, 1], 'varal-peixe-seco': [2, 1], 'panos-secando': [2, 1], 'bastidor-rede': [2, 1],
+  // os barris juntos
+  'barris-vinho': [2, 1], 'barris-taverna': [2, 1],
+  // os do altar
+  altar: [2, 1], 'altar-jano': [2, 1],
+  // o elevador: o poço na parede, 2 de largura
+  elevador: [2, 1], 'elevador-quebrado': [2, 1],
+};
+
+/** Os bancos compridos (2 de largura); o 'banco' sozinho é o banquinho de sentar na mesa. */
+const BANCO_COMPRIDO = /^(banco-(comprido|espera|marmore|templo|espera-basilica|vestiario|banho|canto|suor|porta-velha|choro)|bancos-)/;
+/** Os de um quadradinho mesmo que o nome pareça de móvel grande. */
+const PEQUENO = /^(mesa-pavio|forno-pequeno|cama-gato|bercinho|berco)/;
+
+/** [largura, fundura] do móvel (sem girar). */
+export function tamanhoDoMovel(tipo: string): [number, number] {
+  const m = MEDIDAS[tipo];
+  if (m) return m;
+  if (PEQUENO.test(tipo)) return [1, 1];
+  if (/^(cama|beliche|catre|leito-cura|rede-cama)/.test(tipo)) return [1, 2];
+  if (/^(mesa|escrivaninha|bancada)/.test(tipo)) return [2, 1];
+  if (/^balcao/.test(tipo)) return [3, 1];
+  if (/^(estante|prateleira|armario|arquivo-|nichos-|despensa|comoda)/.test(tipo) && tipo !== 'estante-queimada') return [2, 1];
+  if (/^(forja|fornalha|forno-)/.test(tipo)) return [2, 2];
+  if (BANCO_COMPRIDO.test(tipo)) return [2, 1];
+  return [1, 1];
+}
+
+/** A pegada no chão da sala (x, y, largura e altura em quadradinhos), com o móvel virado para `frente`. */
+export function pegada(x: number, y: number, tipo: string, frente: Frente): { x: number; y: number; w: number; h: number } {
+  const [l, f] = tamanhoDoMovel(tipo);
+  return frente === 'sul' || frente === 'norte' ? { x, y, w: l, h: f } : { x, y, w: f, h: l };
+}
+
+/**
+ * Para onde o móvel olha quando a planta não diz: de costas para a parede em que encosta (a de cima
+ * primeiro, depois a da esquerda, a da direita e a de baixo); no meio do cômodo, para o sul.
+ */
+export function frenteNoComodo(x: number, y: number, tipo: string, r: [number, number, number, number]): Frente {
+  const [x0, y0, x1, y1] = r;
+  if (y === y0) return 'sul';
+  if (x === x0) return 'leste';
+  const lo = pegada(x, y, tipo, 'oeste');
+  if (lo.x + lo.w - 1 === x1) return 'oeste';
+  const no = pegada(x, y, tipo, 'norte');
+  if (no.y + no.h - 1 === y1) return 'norte';
+  return 'sul';
+}
+
+/** A pegada e a frente de um móvel da planta ([x, y, tipo] ou [x, y, tipo, frente]) no seu cômodo. */
+export function pegadaNoComodo(m: readonly [number, number, string, Frente?], r: [number, number, number, number]) {
+  const frente = m[3] ?? frenteNoComodo(m[0], m[1], m[2], r);
+  return { ...pegada(m[0], m[1], m[2], frente), frente };
+}
+
+/**
+ * Os móveis que guardam coisas (baú, cômoda, despensa, armário, gaveteiro, estante, cofrinho): todos abrem
+ * (o botão vira ABRIR e a tela mostra o móvel de perto).
+ */
+export function tipoDeGuardado(tipo: string): 'bau' | 'gaveteiro' | 'estante' | 'despensa' | null {
+  if (/^bau/.test(tipo) || tipo === 'bauleiros' || tipo === 'cofrinho' || tipo === 'caixa-lembrancas' || tipo === 'caixote-livros' || tipo === 'malas-viajantes') return 'bau';
+  if (tipo === 'comoda' || tipo === 'arquivo-gaveteiro' || tipo === 'gaveta-lacrada' || tipo === 'arquivo-processos') return 'gaveteiro';
+  if (tipo === 'despensa' || /^armario/.test(tipo)) return 'despensa';
+  if (/^estante/.test(tipo) && tipo !== 'estante-queimada') return 'estante';
+  return null;
+}

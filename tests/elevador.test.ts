@@ -17,7 +17,8 @@ describe('elevador', () => {
     const s0: EstadoRoma = { ...novaRoma(ro), andar: 'sala:casa-hospedaria', x: hosp.x + 0.5, y: hosp.y + 1.8, dir: 'cima', andando: true };
     const s1 = irDeElevador(s0, hosp, 2);
     expect(s1.andar).toBe('sala:casa-hospedaria-2');
-    expect([Math.floor(s1.x), Math.floor(s1.y)]).toEqual([hosp.x, hosp.y + 1]);
+    expect(Math.floor(s1.y)).toBe(hosp.y + 1);
+    expect(s1.x).toBe(hosp.x + (hosp.w ?? 1) / 2); // no meio dos dois quadradinhos de embarcar
     expect(s1.dir).toBe('baixo');
     expect(s1.andando).toBe(false);
     // andar que não existe: fica onde está

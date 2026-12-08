@@ -36,50 +36,50 @@ export const PLANTAS: Record<string, Planta> = {
         w: 22,
         h: 16,
         comodos: [
-          { nome: 'átrio', r: [10, 8, 13, 14], piso: MOSAICO, moveis: [[12, 11, 'impluvio'], [13, 8, 'larario'], [10, 8, 'coluna-interna'], [10, 14, 'vaso-grande'], [13, 14, 'vaso-grande']] },
+          { nome: 'átrio', r: [10, 8, 13, 14], piso: MOSAICO, moveis: [[13, 14, 'larario'], [11, 10, 'impluvio', 'leste'], [13, 11, 'coluna-interna'], [10, 8, 'vaso-grande'], [13, 8, 'vaso-grande']] },
           {
             nome: 'sala da família',
             r: [1, 8, 8, 14],
             piso: MOSAICO_VERDE,
-            moveis: [[4, 11, 'mesa-familia'], [4, 12, 'banco'], [1, 10, 'leito-mesa'], [1, 8, 'estante'], [6, 8, 'tear'], [8, 8, 'braseiro'], [1, 14, 'cesto-brinquedos'], [8, 14, 'vaso-grande']],
+            moveis: [[5, 8, 'estante'], [7, 8, 'tear'], [4, 11, 'mesa-familia'], [1, 10, 'leito-mesa'], [4, 12, 'banco', 'norte'], [1, 8, 'braseiro'], [1, 12, 'cesto-brinquedos'], [1, 14, 'vaso-grande'], [8, 13, 'banco-espera'], [4, 11, 'tapete']],
           },
           {
             nome: 'cozinha',
             r: [15, 8, 20, 11],
             piso: LADRILHO,
-            moveis: [[15, 8, 'forno-pao'], [16, 8, 'balcao-potes'], [19, 8, 'panelas-penduradas'], [20, 8, 'fogao'], [19, 10, 'mesa-massa'], [20, 11, 'tanque-agua'], [15, 11, 'cesto-legumes']],
+            moveis: [[19, 9, 'mesa-massa', 'leste'], [15, 10, 'forno-pao'], [19, 8, 'fogao'], [15, 8, 'tanque-agua'], [19, 9, 'tapete', 'leste']],
           },
-          { nome: 'despensa', r: [15, 13, 20, 14], piso: TERRA, moveis: [[15, 13, 'anforas-vinho'], [15, 14, 'sacos-farinha'], [19, 13, 'despensa'], [20, 13, 'potes-ervas'], [20, 14, 'barril']] },
+          { nome: 'despensa', r: [15, 13, 20, 14], piso: TERRA, moveis: [[19, 13, 'despensa'], [15, 13, 'potes-ervas'], [16, 13, 'sacos-farinha'], [18, 13, 'barril']] },
           {
             nome: 'quarto da Lívia',
             r: [1, 1, 6, 6],
             piso: TABUA,
-            moveis: [[1, 1, 'cama'], [3, 1, 'retrato-livia'], [5, 1, 'comoda'], [6, 1, 'estante'], [1, 5, 'bau-livia'], [6, 6, 'cesto-roupa'], [4, 3, 'mesa']],
+            moveis: [[1, 1, 'cama'], [3, 1, 'estante'], [2, 1, 'retrato-livia'], [3, 3, 'mesa'], [5, 1, 'comoda'], [3, 4, 'banco', 'norte'], [1, 6, 'bau-livia'], [1, 5, 'cesto-roupa'], [3, 3, 'tapete']],
           },
-          { nome: 'quarto dos pais', r: [8, 1, 13, 6], piso: TABUA_ESCURA, moveis: [[13, 1, 'cama'], [10, 1, 'espelho-bronze'], [8, 1, 'bau-remendado'], [8, 4, 'comoda'], [13, 6, 'cesto-roupa'], [10, 3, 'tapete']] },
+          { nome: 'quarto dos pais', r: [8, 1, 13, 6], piso: TABUA_ESCURA, moveis: [[8, 1, 'cama'], [9, 1, 'espelho-bronze'], [10, 3, 'mesa'], [10, 1, 'comoda'], [10, 4, 'banco', 'norte'], [13, 1, 'bau-remendado'], [12, 1, 'cesto-roupa'], [10, 3, 'tapete']] },
           {
             nome: 'estudo',
             r: [15, 1, 20, 6],
             piso: TABUA_CLARA,
-            moveis: [[17, 1, 'escrivaninha'], [18, 1, 'lamparina-pendurada'], [15, 1, 'estante'], [20, 1, 'estante'], [20, 4, 'pilha-rolos'], [15, 6, 'caixote-livros'], [18, 3, 'mesa-leitura']],
+            moveis: [[17, 1, 'estante'], [15, 1, 'estante'], [20, 1, 'lamparina-pendurada'], [17, 3, 'escrivaninha'], [15, 6, 'caixote-livros'], [20, 6, 'pilha-rolos'], [17, 3, 'tapete']],
           },
         ],
         // a despensa só pela cozinha; os quartos não se abrem um no outro
         semPorta: [[0, 3], [1, 5], [4, 5], [5, 6]],
       },
     ],
-    camas: [{ andar: 0, x: 1, y: 1 }],
+    camas: [{ andar: 0, x: 1, y: 2 }],
     sentar: [{ andar: 0, x: 4, y: 12 }],
     olhar: [
-      { andar: 0, x: 12, y: 9, texto: 'O altarzinho da família. Uma vela acesa, um pão pequeno e três bonequinhos de barro. Um quarto bonequinho está deitado, embrulhado num pano.' },
-      { andar: 0, x: 11, y: 11, texto: 'O tanque do átrio guarda a água da chuva que cai pelo buraco do teto. No fundo, alguém jogou uma moeda e um desejo.' },
-      { andar: 0, x: 4, y: 10, texto: 'A mesa da família, com quatro pratos. Só três estão usados. O quarto prato fica sempre limpo, esperando alguém.' },
-      { andar: 0, x: 20, y: 9, texto: 'Uma panela de lentilhas no fogo, ainda morna. Do lado, um bilhete: COMA ANTES DE ESFRIAR. E LEIA O CAPÍTULO DOIS.' },
-      { andar: 0, x: 3, y: 2, texto: 'O retrato da Lívia pequena, com um livro maior que ela no colo. Alguém escreveu embaixo: A PROFESSORA.' },
-      { andar: 0, x: 17, y: 2, texto: 'A escrivaninha cheia de tabuinhas de cera: lições para crianças, com letras grandes. Numa delas, uma pergunta só: POR QUÊ?' },
+      { andar: 0, x: 13, y: 14, texto: 'O altarzinho da família. Uma vela acesa, um pão pequeno e três bonequinhos de barro. Um quarto bonequinho está deitado, embrulhado num pano.' },
+      { andar: 0, x: 12, y: 10, texto: 'O tanque do átrio guarda a água da chuva que cai pelo buraco do teto. No fundo, alguém jogou uma moeda e um desejo.' },
+      { andar: 0, x: 4, y: 11, texto: 'A mesa da família, com quatro pratos. Só três estão usados. O quarto prato fica sempre limpo, esperando alguém.' },
+      { andar: 0, x: 19, y: 8, texto: 'Uma panela de lentilhas no fogo, ainda morna. Do lado, um bilhete: COMA ANTES DE ESFRIAR. E LEIA O CAPÍTULO DOIS.' },
+      { andar: 0, x: 2, y: 1, texto: 'O retrato da Lívia pequena, com um livro maior que ela no colo. Alguém escreveu embaixo: A PROFESSORA.' },
+      { andar: 0, x: 17, y: 3, texto: 'A escrivaninha cheia de tabuinhas de cera: lições para crianças, com letras grandes. Numa delas, uma pergunta só: POR QUÊ?' },
       { andar: 0, x: 2, y: 2, texto: 'Embaixo da cama, encostada na parede, uma tabuinha escondida com três estrelas riscadas e um nome apagado.', escondida: true },
       {
-        andar: 0, x: 6, y: 2, texto: '',
+        andar: 0, x: 3, y: 1, texto: '',
         abrir: { titulo: 'A estante da Lívia', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Rolo da história', icone: 'pagina', texto: 'A HISTÓRIA DE ROMA, VOLUME 3. Cheio de anotações na margem: ISSO NÃO FOI BEM ASSIM.' }, { nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta de areia. A Lívia vira ela para as crianças saberem quanto tempo falta para o recreio.' }] },
           { nome: 'no meio', itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Pedrinha', icone: 'pedra', texto: 'Uma pedrinha lisa do rio. Embaixo, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
@@ -87,7 +87,7 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 0, x: 5, y: 2, texto: '',
+        andar: 0, x: 5, y: 1, texto: '',
         abrir: { titulo: 'A cômoda da Lívia', tipo: 'gaveteiro', partes: [
           { nome: 'gaveta de cima', itens: [{ nome: 'Fita azul', icone: 'etiqueta', texto: 'Uma fita azul de cabelo, bem gasta. Ela não usa mais, mas também não joga fora.' }, { nome: 'Pente', icone: 'mao', texto: 'Um pente de osso com um dente quebrado.' }] },
           { nome: 'gaveta do meio', itens: [{ nome: 'Túnica', icone: 'capa', texto: 'As túnicas dobradas certinho. A de dia de festa está embaixo de todas.' }] },
@@ -95,14 +95,14 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 0, x: 2, y: 5, texto: '',
+        andar: 0, x: 1, y: 6, texto: '',
         abrir: { titulo: 'O baú da Lívia', tipo: 'bau', partes: [
           { nome: 'em cima', itens: [{ nome: 'Cobertor', icone: 'capa', texto: 'Um cobertor de lã para as noites frias, dobrado em quatro.' }, { nome: 'Boneca', icone: 'boneco', texto: 'Uma boneca de pano sem um olho. O nome dela está bordado no pé: MINERVA.' }] },
           { nome: 'no fundo', itens: [{ nome: 'Caixinha', icone: 'presente', texto: 'Uma caixinha trancada. A chave não está aqui.' }, { nome: 'Moeda velha', icone: 'moeda', texto: 'Uma moeda de um imperador que ninguém lembra mais.' }] },
         ] },
       },
       {
-        andar: 0, x: 1, y: 9, texto: '',
+        andar: 0, x: 5, y: 8, texto: '',
         abrir: { titulo: 'A estante da sala', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Lamparina', icone: 'lanterna', texto: 'A lamparina boa, de bronze, que só acende quando tem visita.' }] },
           { nome: 'no meio', itens: [{ nome: 'Jogo de pedras', icone: 'pedra', texto: 'Um tabuleiro e as pedrinhas do jogo do moinho. A família joga depois do jantar.' }, { nome: 'Sino', icone: 'sino', texto: 'Um sininho para chamar todo mundo para a mesa.' }] },
@@ -110,7 +110,7 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 0, x: 9, y: 4, texto: '',
+        andar: 0, x: 10, y: 1, texto: '',
         abrir: { titulo: 'A cômoda dos pais', tipo: 'gaveteiro', cor: '#6a4024', partes: [
           { nome: 'gaveta de cima', itens: [{ nome: 'Anel', icone: 'coroa', texto: 'O anel de casamento da mãe, guardado num paninho. Ela só tira para sovar o pão.' }] },
           { nome: 'gaveta do meio', itens: [{ nome: 'Contas', icone: 'moeda', texto: 'As contas da casa, anotadas com cuidado. Na última linha: LIVROS DA LÍVIA, e um número grande.' }] },
@@ -118,7 +118,7 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 0, x: 19, y: 14, texto: '',
+        andar: 0, x: 19, y: 13, texto: '',
         abrir: { titulo: 'A despensa', tipo: 'despensa', partes: [
           { nome: 'prateleira de cima', itens: [{ nome: 'Queijo', icone: 'gota', texto: 'Um queijo de cabra embrulhado em folha de figo. Fica no alto, longe dos ratos.' }, { nome: 'Mel', icone: 'gota', texto: 'Um pote de mel com uma colher dentro. Alguém anda roubando de colherada.' }] },
           { nome: 'prateleira do meio', itens: [{ nome: 'Azeitonas', icone: 'folha', texto: 'Um pote de azeitonas em salmoura. O cheiro sobe quando abre.' }, { nome: 'Tomates', icone: 'tomate', texto: 'Tomates maduros do Bairro das Máquinas. A mãe diz que não confia, mas compra toda semana.' }] },
@@ -133,7 +133,7 @@ export const PLANTAS: Record<string, Planta> = {
   hospedaria: {
     porta: 12,
     escadas: [{ x: 12, y: 2, de: 0, ate: 1 }, { x: 14, y: 2, de: 1, ate: 2 }],
-    elevador: { x: 13, y: 11 },
+    elevador: { x: 10, y: 1 },
     andares: [
       {
         nome: 'térreo',
@@ -142,16 +142,16 @@ export const PLANTAS: Record<string, Planta> = {
         parede: '#8a6440',
         paredeEstilo: 'madeira',
         comodos: [
-          { nome: 'recepção', r: [9, 11, 15, 16], piso: MOSAICO, moveis: [[9, 12, 'balcao'], [10, 12, 'livro-hospedes'], [9, 11, 'chaves-quartos'], [15, 16, 'malas-viajantes'], [15, 11, 'banco-espera'], [9, 16, 'vaso-grande']] },
-          { nome: 'pé da escada', r: [9, 1, 15, 9], piso: PEDRA, moveis: [[9, 1, 'vaso-grande'], [15, 9, 'bau-viajante'], [15, 1, 'escudo-guarda'], [9, 8, 'tocheiro'], [9, 3, 'banco-espera'], [15, 3, 'vaso-papiro'], [15, 7, 'cesto-flores'], [12, 6, 'tapete']] },
+          { nome: 'recepção', r: [9, 11, 15, 16], piso: MOSAICO, moveis: [[9, 11, 'balcao'], [15, 11, 'chaves-quartos'], [11, 13, 'mesa'], [13, 11, 'banco-espera'], [9, 16, 'malas-viajantes'], [15, 16, 'livro-hospedes'], [9, 15, 'vaso-grande'], [11, 13, 'tapete']] },
+          { nome: 'pé da escada', r: [9, 1, 15, 9], piso: PEDRA, moveis: [[15, 1, 'escudo-guarda'], [9, 9, 'bau-viajante'], [15, 9, 'vaso-grande'], [12, 4, 'passadeira', 'leste']] },
           {
             nome: 'salão de comer',
             r: [1, 1, 7, 16],
             piso: TABUA_ESCURA,
-            moveis: [[2, 4, 'mesa-comprida'], [3, 4, 'mesa-comprida'], [4, 4, 'mesa-comprida'], [2, 5, 'banco-comprido'], [3, 5, 'banco-comprido'], [4, 5, 'banco-comprido'], [2, 10, 'mesa-comprida'], [3, 10, 'mesa-comprida'], [4, 10, 'mesa-comprida'], [2, 11, 'banco-comprido'], [3, 11, 'banco-comprido'], [4, 11, 'banco-comprido'], [7, 1, 'lareira-taverna'], [1, 1, 'anforas-vinho'], [1, 16, 'barris-taverna'], [2, 16, 'barris-taverna']],
+            moveis: [[3, 1, 'lareira-taverna'], [4, 7, 'mesa-comprida', 'leste'], [3, 12, 'mesa-comprida', 'leste'], [5, 1, 'barris-taverna'], [3, 7, 'banco-comprido', 'leste'], [2, 12, 'banco-comprido', 'leste'], [5, 7, 'banco-comprido', 'oeste'], [4, 12, 'banco-comprido', 'oeste'], [7, 1, 'anforas-vinho'], [3, 3, 'mesa-comprida', 'leste'], [3, 6, 'banco', 'norte'], [2, 4, 'banco', 'leste'], [5, 10, 'mesa-comprida', 'leste'], [5, 13, 'banco', 'norte'], [5, 9, 'banco'], [3, 6, 'tapete-grande', 'leste']],
           },
-          { nome: 'cozinha', r: [17, 1, 22, 9], piso: LADRILHO, moveis: [[22, 1, 'caldeirao'], [17, 1, 'fogao'], [20, 1, 'despensa'], [22, 5, 'pilha-lenha'], [22, 9, 'anforas-vinho'], [17, 9, 'sacos-farinha'], [19, 5, 'mesa-massa'], [17, 3, 'anforas-trigo']] },
-          { nome: 'lavatório', r: [17, 11, 22, 16], piso: LADRILHO_AZUL, moveis: [[22, 11, 'bacia-barbeiro'], [20, 11, 'espelho-bronze'], [22, 16, 'tanque-lavar'], [17, 16, 'pilha-toalhas'], [19, 13, 'tina-azul'], [17, 11, 'sandalias-banho']] },
+          { nome: 'cozinha', r: [17, 1, 22, 9], piso: LADRILHO, moveis: [[19, 1, 'despensa'], [19, 5, 'mesa-massa'], [17, 1, 'fogao'], [19, 6, 'banco', 'norte'], [20, 6, 'banco', 'norte'], [22, 1, 'caldeirao'], [17, 9, 'pilha-lenha'], [22, 9, 'anforas-vinho'], [22, 8, 'sacos-farinha'], [19, 5, 'tapete']] },
+          { nome: 'lavatório', r: [17, 11, 22, 16], piso: LADRILHO_AZUL, moveis: [[17, 11, 'espelho-bronze'], [18, 11, 'tanque-lavar'], [19, 13, 'tanque-lavar'], [20, 11, 'bacia-barbeiro'], [21, 11, 'pilha-toalhas'], [22, 11, 'varal-dentro', 'oeste']] },
         ],
         semPorta: [[3, 4]],
       },
@@ -162,12 +162,12 @@ export const PLANTAS: Record<string, Planta> = {
         parede: '#b06a48',
         paredeEstilo: 'tijolo',
         comodos: [
-          { nome: 'corredor', r: [9, 1, 15, 16], piso: TABUA, moveis: [[9, 16, 'vaso-grande'], [15, 16, 'banco'], [10, 9, 'tapete'], [15, 7, 'vaso-papiro'], [9, 5, 'cesto-flores'], [9, 12, 'castical'], [15, 10, 'lampada-bronze'], [12, 16, 'vaso-oliveira'], [10, 1, 'tocheiro'], [15, 5, 'banco-espera'], [15, 14, 'lamparina-pendurada'], [12, 6, 'tapete-azul'], [12, 12, 'tapete'], [11, 4, 'tapete']] },
-          { nome: 'quarto do gaulês', r: [1, 1, 7, 4], piso: TABUA_ESCURA, moveis: [[1, 1, 'cama-hospedaria'], [4, 1, 'escudos-parede'], [1, 4, 'bau-viajante'], [6, 1, 'bacia-barbeiro']] },
-          { nome: 'quarto da trácia', r: [1, 6, 7, 10], piso: TERRA, moveis: [[1, 6, 'cama-hospedaria'], [4, 6, 'suporte-lancas'], [1, 10, 'comoda'], [6, 10, 'alvo-palha'], [3, 8, 'banco']] },
-          { nome: 'quarto do velho', r: [1, 12, 7, 16], piso: TABUA, moveis: [[1, 16, 'cama-hospedaria'], [1, 12, 'estante'], [3, 12, 'pilha-rolos'], [5, 12, 'escrivaninha'], [4, 14, 'mesa']] },
-          { nome: 'quarto do poeta', r: [17, 1, 22, 6], piso: TABUA_CLARA, moveis: [[22, 1, 'cama-hospedaria'], [19, 1, 'mesa-copista'], [20, 1, 'penas-escrever'], [22, 6, 'rolos-pergaminho'], [19, 3, 'tapete-azul'], [17, 6, 'pilha-almofadas']] },
-          { nome: 'quarto vazio', r: [17, 8, 22, 16], piso: PEDRA, moveis: [[22, 8, 'cama-hospedaria'], [22, 16, 'bau-remendado'], [19, 12, 'mesa'], [17, 8, 'cesto-roupa'], [17, 16, 'lamparina-pendurada'], [22, 11, 'nichos-roupa'], [19, 8, 'espelho-bronze'], [17, 10, 'pilha-almofadas']] },
+          { nome: 'corredor', r: [9, 1, 15, 16], piso: TABUA, moveis: [[15, 1, 'banco'], [9, 16, 'vaso-grande'], [12, 7, 'passadeira', 'leste']] },
+          { nome: 'quarto do gaulês', r: [1, 1, 7, 4], piso: TABUA_ESCURA, moveis: [[1, 1, 'cama-hospedaria'], [2, 1, 'escudos-parede'], [1, 4, 'bau-viajante'], [3, 1, 'bacia-barbeiro'], [4, 1, 'comoda'], [1, 3, 'tapete', 'sul']] },
+          { nome: 'quarto da trácia', r: [1, 6, 7, 10], piso: TERRA, moveis: [[1, 6, 'cama-hospedaria'], [2, 6, 'suporte-lancas'], [3, 6, 'alvo-palha'], [3, 8, 'mesa'], [4, 6, 'comoda'], [3, 9, 'banco', 'norte'], [3, 8, 'esteira']] },
+          { nome: 'quarto do velho', r: [1, 12, 7, 16], piso: TABUA, moveis: [[1, 12, 'cama-hospedaria'], [3, 12, 'estante'], [3, 14, 'escrivaninha'], [3, 15, 'banco', 'norte'], [2, 12, 'pilha-rolos'], [3, 14, 'tapete']] },
+          { nome: 'quarto do poeta', r: [17, 1, 22, 6], piso: TABUA_CLARA, moveis: [[22, 1, 'cama-hospedaria'], [19, 3, 'mesa-copista'], [19, 4, 'banco', 'norte'], [21, 1, 'penas-escrever'], [20, 1, 'rolos-pergaminho'], [18, 1, 'comoda'], [19, 3, 'tapete-azul']] },
+          { nome: 'quarto vazio', r: [17, 8, 22, 16], piso: PEDRA, moveis: [[17, 8, 'cama-hospedaria'], [19, 12, 'mesa'], [19, 13, 'banco', 'norte'], [22, 8, 'bau-remendado'], [19, 8, 'comoda'], [22, 11, 'estante'], [18, 8, 'espelho-bronze'], [21, 8, 'cesto-roupa'], [19, 12, 'tapete']] },
         ],
         semPorta: [[1, 2], [2, 3], [4, 5]],
       },
@@ -178,25 +178,25 @@ export const PLANTAS: Record<string, Planta> = {
         parede: '#c8c0b0',
         paredeEstilo: 'pedra',
         comodos: [
-          { nome: 'terraço', r: [3, 1, 20, 16], piso: PEDRA, moveis: [[5, 5, 'varal-dentro'], [6, 5, 'varal-dentro'], [17, 5, 'varal-dentro'], [18, 5, 'varal-dentro'], [3, 16, 'vasos-mudas'], [4, 16, 'vasos-mudas'], [20, 16, 'pilha-toalhas'], [10, 12, 'banco'], [16, 11, 'esteira'], [3, 10, 'panos-secando'], [14, 16, 'vaso-girassol'], [9, 1, 'regador-mudas'], [3, 1, 'ferramentas-jardim'], [20, 1, 'cesto-flores'], [20, 9, 'vaso-oliveira'], [9, 16, 'balde-agua'], [6, 1, 'cesto-ervas'], [17, 1, 'panos-secando'], [20, 12, 'vasos-mudas'], [3, 13, 'vaso-girassol'], [17, 16, 'regador-mudas'], [3, 7, 'ferramentas-jardim'], [12, 1, 'cesto-flores'], [3, 4, 'varal-dentro'], [20, 4, 'banco'], [20, 6, 'vaso-oliveira'], [20, 14, 'balde-agua'], [6, 16, 'cesto-ervas'], [11, 16, 'panos-secando'], [11, 7, 'varal-lencois'], [7, 9, 'mesa-flores'], [10, 4, 'vasos-mudas'], [14, 6, 'vaso-girassol'], [13, 10, 'regador-mudas'], [6, 12, 'cesto-flores'], [17, 8, 'banco'], [13, 13, 'vaso-oliveira'], [7, 3, 'balde-agua'], [16, 3, 'cesto-ervas'], [12, 5, 'panos-secando'], [8, 6, 'varal-lencois']] },
+          { nome: 'terraço', r: [3, 1, 20, 16], piso: PEDRA, moveis: [[13, 1, 'varal-dentro'], [15, 1, 'varal-dentro'], [11, 8, 'mesa-flores'], [11, 9, 'banco', 'norte'], [17, 1, 'pilha-toalhas'], [3, 1, 'vasos-mudas'], [4, 1, 'vasos-mudas'], [5, 10, 'mesa-flores'], [5, 11, 'banco', 'norte'], [6, 11, 'banco', 'norte'], [17, 10, 'mesa-flores'], [17, 11, 'banco', 'norte'], [18, 11, 'banco', 'norte'], [5, 1, 'regador-mudas'], [9, 14, 'mesa-flores'], [9, 15, 'banco', 'norte'], [10, 15, 'banco', 'norte'], [6, 1, 'vaso-oliveira'], [7, 4, 'mesa-flores'], [7, 5, 'banco', 'norte'], [8, 5, 'banco', 'norte'], [18, 1, 'banco-marmore'], [16, 3, 'mesa-flores'], [16, 4, 'banco', 'norte'], [17, 4, 'banco', 'norte'], [7, 1, 'vaso-grande'], [13, 12, 'mesa-flores'], [13, 13, 'banco', 'norte'], [14, 13, 'banco', 'norte'], [8, 1, 'vasos-mudas'], [15, 7, 'mesa-flores'], [15, 8, 'banco', 'norte'], [16, 8, 'banco', 'norte'], [20, 1, 'regador-mudas'], [11, 8, 'esteira']] },
         ],
       },
     ],
-    camas: [{ andar: 1, x: 22, y: 8 }],
-    sentar: [{ andar: 0, x: 2, y: 5 }, { andar: 2, x: 10, y: 12 }],
+    camas: [{ andar: 1, x: 17, y: 9 }],
+    sentar: [{ andar: 0, x: 3, y: 8 }, { andar: 2, x: 11, y: 9 }],
     olhar: [
-      { andar: 0, x: 10, y: 13, texto: 'O livro dos hóspedes. Lutadores de tudo quanto é canto. Uma página tem só uma marca de mão, grande.' },
-      { andar: 0, x: 3, y: 6, texto: 'O salão de comer. Na mesa comprida, cada lugar tem um nome riscado na madeira. Alguns foram riscados por cima, de novo, com uma cruz.' },
-      { andar: 0, x: 21, y: 2, texto: 'O caldeirão da sopa da hospedaria: tem de tudo e ninguém pergunta o quê. Lutador come duas vezes.' },
-      { andar: 1, x: 4, y: 2, texto: 'O quarto do gaulês. Os escudos na parede têm marcas de muitas lutas. Num deles, pintado por dentro, o desenho de uma casa com chaminé.' },
-      { andar: 1, x: 4, y: 7, texto: 'O quarto da trácia. As lanças estão em ordem, da menor para a maior.' },
-      { andar: 1, x: 3, y: 13, texto: 'O quarto do velho lutador, cheio de rolos. Ele escreve o nome de cada um que conheceu na arena, para ninguém ser esquecido.' },
-      { andar: 1, x: 19, y: 2, texto: 'O quarto do poeta. Ele não luta: escreve as lutas dos outros. Na mesa, um verso riscado dez vezes.' },
-      { andar: 1, x: 21, y: 9, texto: 'O quarto vazio. A cama está feita há muito tempo. O dono da hospedaria diz que é de alguém que vai voltar. Dá para deitar e descansar.' },
+      { andar: 0, x: 15, y: 16, texto: 'O livro dos hóspedes. Lutadores de tudo quanto é canto. Uma página tem só uma marca de mão, grande.' },
+      { andar: 0, x: 3, y: 7, texto: 'O salão de comer. Na mesa comprida, cada lugar tem um nome riscado na madeira. Alguns foram riscados por cima, de novo, com uma cruz.' },
+      { andar: 0, x: 22, y: 1, texto: 'O caldeirão da sopa da hospedaria: tem de tudo e ninguém pergunta o quê. Lutador come duas vezes.' },
+      { andar: 1, x: 2, y: 1, texto: 'O quarto do gaulês. Os escudos na parede têm marcas de muitas lutas. Num deles, pintado por dentro, o desenho de uma casa com chaminé.' },
+      { andar: 1, x: 2, y: 6, texto: 'O quarto da trácia. As lanças estão em ordem, da menor para a maior.' },
+      { andar: 1, x: 2, y: 12, texto: 'O quarto do velho lutador, cheio de rolos. Ele escreve o nome de cada um que conheceu na arena, para ninguém ser esquecido.' },
+      { andar: 1, x: 19, y: 3, texto: 'O quarto do poeta. Ele não luta: escreve as lutas dos outros. Na mesa, um verso riscado dez vezes.' },
+      { andar: 1, x: 18, y: 9, texto: 'O quarto vazio. A cama está feita há muito tempo. O dono da hospedaria diz que é de alguém que vai voltar. Dá para deitar e descansar.' },
       { andar: 2, x: 12, y: 8, texto: 'Do terraço da hospedaria se vê o Coliseu inteiro, pertinho. De noite, dizem, dá para ouvir a areia da arena chiando no vento.' },
-      { andar: 2, x: 19, y: 16, texto: 'Atrás das toalhas, alguém riscou na parede uma contagem: dias, muitos dias. A última marca é uma estrela.', escondida: true },
+      { andar: 2, x: 17, y: 1, texto: 'Atrás das toalhas, alguém riscou na parede uma contagem: dias, muitos dias. A última marca é uma estrela.', escondida: true },
       {
-        andar: 0, x: 10, y: 11, texto: '',
+        andar: 0, x: 14, y: 16, texto: '',
         abrir: { titulo: 'O quadro das chaves', tipo: 'estante', cor: '#6a4a2a', partes: [
           { nome: 'gancho 1', itens: [{ nome: 'Chave grande', icone: 'chave', texto: 'A chave do quarto do gaulês. Tem um nó de corda vermelha.' }] },
           { nome: 'gancho 2', itens: [{ nome: 'Chave fina', icone: 'chave', texto: 'A chave da trácia. Ela pediu para trocar a fechadura duas vezes.' }] },
@@ -205,7 +205,7 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 0, x: 20, y: 2, texto: '',
+        andar: 0, x: 19, y: 1, texto: '',
         abrir: { titulo: 'A despensa da hospedaria', tipo: 'despensa', partes: [
           { nome: 'prateleira de cima', itens: [{ nome: 'Salsichas', icone: 'corda', texto: 'Uma corda de salsichas penduradas. Contadas: o cozinheiro sabe se sumir uma.' }] },
           { nome: 'prateleira do meio', itens: [{ nome: 'Pão duro', icone: 'saco', texto: 'Pão de três dias. Vai para a sopa amanhã.' }, { nome: 'Ovos', icone: 'gota', texto: 'Uma cesta de ovos. Lutador come seis de uma vez.' }] },
@@ -213,14 +213,14 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 1, x: 2, y: 4, texto: '',
+        andar: 1, x: 1, y: 4, texto: '',
         abrir: { titulo: 'O baú do gaulês', tipo: 'bau', partes: [
           { nome: 'em cima', itens: [{ nome: 'Capa de pele', icone: 'capa', texto: 'Uma capa de pele de urso, grande demais para o calor de Roma.' }] },
           { nome: 'no fundo', itens: [{ nome: 'Carta da mãe', icone: 'pagina', texto: 'Uma carta numa língua que ninguém aqui lê. Está dobrada e desdobrada tantas vezes que parece pano.' }] },
         ] },
       },
       {
-        andar: 1, x: 2, y: 10, texto: '',
+        andar: 1, x: 4, y: 6, texto: '',
         abrir: { titulo: 'A cômoda da trácia', tipo: 'gaveteiro', partes: [
           { nome: 'gaveta de cima', itens: [{ nome: 'Pedra de afiar', icone: 'pedra', texto: 'A pedra de afiar dela, gasta no meio de tanto uso.' }] },
           { nome: 'gaveta do meio', itens: [{ nome: 'Fitas', icone: 'etiqueta', texto: 'Fitas coloridas para amarrar o cabelo antes da luta. Uma de cada vitória.' }] },
@@ -228,7 +228,7 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 1, x: 1, y: 13, texto: '',
+        andar: 1, x: 3, y: 12, texto: '',
         abrir: { titulo: 'A estante do velho lutador', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Rolo dos nomes', icone: 'pagina', texto: 'O rolo dos nomes. Começa há quarenta anos. O último nome ainda está com a tinta molhada.' }] },
           { nome: 'no meio', itens: [{ nome: 'Elmo amassado', icone: 'escudo', texto: 'O elmo da última luta dele. O amassado do lado é o motivo de ele ter parado.' }] },
@@ -236,7 +236,7 @@ export const PLANTAS: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 1, x: 21, y: 16, texto: '',
+        andar: 1, x: 22, y: 8, texto: '',
         abrir: { titulo: 'O baú do quarto vazio', tipo: 'bau', cor: '#5a4030', partes: [
           { nome: 'em cima', itens: [{ nome: 'Túnica dobrada', icone: 'capa', texto: 'Uma túnica de criança, pequena. Bem dobrada, como se alguém fosse usar amanhã.' }] },
           { nome: 'no fundo', itens: [{ nome: 'Estrela de bronze', icone: 'estrela', texto: 'Uma estrela de bronze com um furo para pendurar. É igual às estrelas riscadas pela cidade.' }] },

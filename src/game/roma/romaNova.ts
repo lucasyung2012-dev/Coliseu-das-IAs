@@ -421,7 +421,7 @@ export type TipoMovel =
   // o fundo do Ludus: o troféu de cada chefão vencido e o mosaico da luta (06/12/2026)
   | `trofeu-${ChefeLudus}` | `mosaico-${ChefeLudus}` | 'mosaico-pano'
   // 08/12: os do chão, de pisar por cima (tapete, passadeira de corredor, esteira de palha)
-  | 'tapete' | 'tapete-azul' | 'esteira'
+  | 'tapete' | 'tapete-azul' | 'esteira' | 'tapete-grande' | 'tapete-azul-grande' | 'passadeira'
   // 06/12: os quatro que eram trancados (a livraria do Hermes, as duas ínsulas e a escola)
   | 'estante-hermes' | 'balcao-hermes' | 'caixote-livros' | 'livros-chao'
   | 'cama-abandonada' | 'mesa-pratos' | 'berco-vazio' | 'cortina-rasgada'
@@ -656,7 +656,11 @@ export interface SalaRoma {
     | 'loculos' | 'peixe-parede' | 'caixa-esquecidos' | 'lira-escondida'
     | 'guindaste' | 'anforas-ostia' | 'fardos-trigo' | 'balcao-guilda' | 'caixa-estrelas' | 'barco-glauco'
     // as salas iguais às cenas dos atos usam os desenhos dos móveis de dentro das casas
-    | TipoMovel }[];
+    | TipoMovel;
+    /** Nas casas com planta: a pegada no chão (largura e altura em quadradinhos) e a frente (0 = sul, 1 = leste, 2 = norte, 3 = oeste). */
+    w?: number;
+    h?: number;
+    frente?: 0 | 1 | 2 | 3 }[];
 }
 
 /** Os três gladiadores que andam pela cidade (troca quando quiser). */
@@ -701,6 +705,8 @@ export interface Elevador {
   predio: string;
   x: number;
   y: number;
+  /** A largura do poço (o elevador das casas tem 2: embarca-se nos dois quadradinhos da frente). */
+  w?: number;
   /** Os andares, de baixo para cima: a sala e o nome do andar na planta. */
   andares: { andar: Andar; nome: string }[];
   /** Quebrado: tocar só lê a placa (a escada continua sendo o caminho). */
@@ -712,7 +718,7 @@ export const andarDoElevador = (e: Elevador, andar: Andar) => e.andares.findInde
 export function irDeElevador(s: EstadoRoma, e: Elevador, k: number): EstadoRoma {
   const destino = e.andares[k];
   if (!destino || e.foraDeServico) return s;
-  return { ...s, andar: destino.andar, x: e.x + 0.5, y: e.y + 1.8, dir: 'baixo', andando: false };
+  return { ...s, andar: destino.andar, x: e.x + (e.w ?? 1) / 2, y: e.y + 1.8, dir: 'baixo', andando: false };
 }
 
 export interface Roma {
@@ -1204,7 +1210,7 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
   }
   for (const e of r.elevadores ?? []) {
     const k = andarDoElevador(e, s.andar);
-    if (k >= 0) tenta(Math.hypot(e.x + 0.5 - fx, e.y + 0.5 - fy), { tipo: 'elevador', e, andar: k });
+    if (k >= 0) tenta(Math.hypot(e.x + (e.w ?? 1) / 2 - fx, e.y + 0.5 - fy), { tipo: 'elevador', e, andar: k });
   }
   for (const d of r.descansos) if ((d.andar ?? 'rua') === s.andar) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
   // as portas: a do prédio grande leva para a sala; a do pequeno, para dentro (quem já está dentro, só sai andando)

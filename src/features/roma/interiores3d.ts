@@ -505,16 +505,31 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   for (const mv of sala.moveis) {
     const so: SalaRoma = { ...sala, moveis: [mv] };
     if (ehDeitado(mv.tipo) && cx) {
-      pintarSala(cx, so, [], 'moveis');
+      const w = mv.w ?? 1;
+      const h = mv.h ?? 1;
+      if (w === 1 && h === 1) pintarSala(cx, so, [], 'moveis');
+      else {
+        // o desenho de um quadradinho, esticado para a pegada inteira (o tanque do átrio tem 2 × 2)
+        const tmp = tela(PX * 3, PX * 3);
+        const ct = tmp.getContext('2d');
+        if (ct) {
+          ct.translate(PX - mv.x * PX, PX - mv.y * PX);
+          pintarSala(ct, so, [], 'moveis');
+          cx.imageSmoothingEnabled = false;
+          cx.drawImage(tmp, (mv.x - w) * PX, (mv.y - h) * PX, PX * 3 * w, PX * 3 * h);
+        }
+      }
       continue;
     }
     if (mv.tipo === 'coluna-interna') {
       g.add(coluna(mv.x, mv.y, 0, ALTO_DA_PAREDE));
       continue;
     }
-    // 07/12: os que têm modelo viram 3D de verdade (com as costas na parede)
-    // o elevador sempre de frente para o sul: o quadradinho de embarcar é o da frente dele
-    const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, mv.tipo.startsWith('elevador') ? 0 : frenteDoMovel((dx, dy) => t(mv.x + dx, mv.y + dy) === SALA.PAREDE));
+    // 07/12: os que têm modelo viram 3D de verdade (com as costas na parede); 08/12: nas casas com planta,
+    // do tamanho da pegada e virados para a frente que a planta diz
+    // o elevador sempre de frente para o sul: os quadradinhos de embarcar são os da frente dele
+    const frente = mv.frente ?? (mv.tipo.startsWith('elevador') ? 0 : frenteDoMovel((dx, dy) => t(mv.x + dx, mv.y + dy) === SALA.PAREDE));
+    const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, frente, mv.w ?? 1, mv.h ?? 1);
     if (m3) {
       g.add(m3);
       continue;
