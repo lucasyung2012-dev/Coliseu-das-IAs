@@ -510,6 +510,24 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   }
   // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
   const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
+  // 09/12: o jardim ao ar livre: o muro que só encosta no jardim fica baixo (de pedra, com a beirada), e o céu aparece atrás dele (ceuDoJardim)
+  const abertos = naCasa ? sala.aoArLivre ?? [] : [];
+  const noAberto = (x: number, y: number) => abertos.some((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+  const ehMuro = (x: number, y: number) => {
+    if (!abertos.length) return false;
+    let jardim = false;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]] as const) {
+      const v = t(x + dx, y + dy);
+      if (v === SALA.PAREDE || v === SALA.NADA) continue;
+      if (!noAberto(x + dx, y + dy)) return false;
+      jardim = true;
+    }
+    return jardim;
+  };
+  const MURO = -2;
+  const ALTO_DO_MURO = 1.15;
+  const matMuro = new THREE.MeshBasicMaterial({ map: textura(telaDoMuro(sala.w * 7 + sala.h)) });
+  const matBeira = new THREE.MeshBasicMaterial({ color: '#d8ccb0' });
   for (let y = 0; y < sala.h; y++) {
     const porMat = new Map<string, number[]>();
     for (let x = 0; x < sala.w; x++) {
@@ -522,10 +540,11 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
         return v !== SALA.PAREDE && v !== SALA.NADA;
       });
       if (!encosta) continue;
-      // 09/12: a câmera agora vira, então cada face mostra a parede do cômodo para onde ela olha (a divisória
-      // entre o banheiro e o quarto: azulejo do lado do banheiro, a parede do quarto do lado do quarto)
+      // 09/12: a câmera agora vira, então cada face mostra a parede do cômodo para onde ela olha (do jardim
+      // se vê o muro de pedra da casa, não o azulejo do lavatório do outro lado)
       let chave = '-1';
-      if (proprias.length) {
+      if (ehMuro(x, y)) chave = String(MURO);
+      else if (proprias.length) {
         const geral = comodoDoBloco(x, y);
         const daFace = (dx: number, dy: number) => {
           const v = t(x + dx, y + dy);
@@ -537,18 +556,30 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
       porMat.set(chave, [...(porMat.get(chave) ?? []), x]);
     }
     for (const [chave, cel] of porMat) {
-      const faces = chave.split(',').map((q) => (Number(q) < 0 ? mat : matsProprios[Number(q)]!));
+      const muro = chave === String(MURO);
+      const altoAqui = muro ? ALTO_DO_MURO : alto;
+      const faces = muro ? [matMuro] : chave.split(',').map((q) => (Number(q) < 0 ? mat : matsProprios[Number(q)]!));
       const linha = new THREE.InstancedMesh(bloco, faces.length === 1 ? faces[0]! : faces, cel.length);
       const mm = new THREE.Matrix4();
       cel.forEach((x, i) => {
-        mm.makeScale(1, alto, 1).setPosition(x + 0.5, 0, y + 0.5);
+        mm.makeScale(1, altoAqui, 1).setPosition(x + 0.5, 0, y + 0.5);
         linha.setMatrixAt(i, mm);
         linha.setColorAt(i, naCasa ? new THREE.Color('#ffffff') : corDe(x, y).multiplyScalar(1.05));
       });
       linha.instanceMatrix.needsUpdate = true;
       if (linha.instanceColor) linha.instanceColor.needsUpdate = true;
       g.add(linha);
-      fileiras.push({ z: y, m: linha, alto });
+      fileiras.push({ z: y, m: linha, alto: altoAqui });
+      // a beirada de pedra em cima do muro (sobe e desce junto com ele: fica dentro da fileira)
+      if (muro) {
+        const beira = new THREE.InstancedMesh(bloco, matBeira, cel.length);
+        cel.forEach((x, i) => {
+          mm.makeScale(1.06, 0.08, 1.06).setPosition(x + 0.5, ALTO_DO_MURO, y + 0.5);
+          beira.setMatrixAt(i, mm);
+        });
+        beira.instanceMatrix.needsUpdate = true;
+        linha.add(beira);
+      }
     }
   }
   // os móveis em pé
@@ -612,7 +643,209 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     moveis.push(m);
   }
   (chao.material as THREE.MeshBasicMaterial).map!.needsUpdate = true;
-  return { g, emPe: lista, fileiras, moveis };
+  // 09/12: o céu em cima do jardim (atrás do muro baixo) e a luz do sol (ou da lua) no chão dele
+  const janela = abertos.length ? ceuDoJardim(g, sala, abertos) : undefined;
+  return { g, emPe: lista, fileiras, moveis, janela };
+}
+
+/** O muro do jardim: pedras irregulares cor de areia, com musgo embaixo. */
+function telaDoMuro(semente: number) {
+  const c = tela(16, 16);
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const s = sorteio(semente);
+  g.fillStyle = '#8a8070';
+  g.fillRect(0, 0, 16, 16);
+  for (let y = 0; y < 16; y += 4)
+    for (let x = (y / 4) % 2 ? -3 : 0; x < 16; x += 6) {
+      g.fillStyle = ['#c8bca0', '#b8ac90', '#d4c8ac'][Math.floor(s() * 3)]!;
+      g.fillRect(x + 1, y + 1, 5, 3);
+    }
+  g.fillStyle = '#5a7a3a';
+  for (let k = 0; k < 6; k++) g.fillRect(Math.floor(s() * 15), 13 + Math.floor(s() * 3), 2, 1);
+  return c;
+}
+
+/**
+ * O CÉU DO JARDIM (09/12/2026, o Lucas: "isso não é jardim... e por que tem um jardim no meio da casa?"): o
+ * jardim fica no fundo da casa, sem teto. Atrás do muro baixo aparece o céu da hora (com os ciprestes e os
+ * telhados dos vizinhos ao longe), e o chão dele fica com a luz do sol de dia e azulado de noite.
+ */
+function ceuDoJardim(g: THREE.Group, sala: SalaRoma, abertos: NonNullable<SalaRoma['aoArLivre']>): Interior['janela'] {
+  const pinturas: ((f: number) => void)[] = [];
+  const ALTO = 9;
+  const fundo = (larg: number, semente: number, onde: (m: THREE.Mesh) => void) => {
+    const t = tela(Math.round(larg * 16), ALTO * 16);
+    const ct = t.getContext('2d');
+    const tex = textura(t);
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(larg, ALTO), new THREE.MeshBasicMaterial({ map: tex, side: THREE.DoubleSide }));
+    m.renderOrder = -6;
+    onde(m);
+    g.add(m);
+    if (ct)
+      pinturas.push((f) => {
+        pintarCeuDoJardim(ct, f, semente);
+        tex.needsUpdate = true;
+      });
+  };
+  const LONGE = 7;
+  for (const [i, q] of abertos.entries()) {
+    const norte = q.y0 === 1;
+    const leste = q.x1 === sala.w - 2;
+    const oeste = q.x0 === 1;
+    if (!norte && !leste && !oeste) continue;
+    // o lado de fora do muro: o chão de fora (a grama do vizinho, a trilha de terra) e os ciprestes de verdade
+    const fx0 = oeste ? -LONGE : q.x0 - 1;
+    const fx1 = leste ? sala.w + LONGE : q.x1 + 2;
+    const fz0 = norte ? -LONGE : q.y0 - 1;
+    const fz1 = q.y1 + 2;
+    const fora = tela((fx1 - fx0) * 8, (fz1 - fz0) * 8);
+    const cf = fora.getContext('2d');
+    if (cf) pintarChaoDeFora(cf, i * 13 + 2);
+    const geo = new THREE.PlaneGeometry(fx1 - fx0, fz1 - fz0);
+    geo.rotateX(-Math.PI / 2);
+    const chaoFora = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(fora) }));
+    chaoFora.position.set((fx0 + fx1) / 2, -0.03, (fz0 + fz1) / 2);
+    chaoFora.renderOrder = -7;
+    g.add(chaoFora);
+    const s = sorteio(i * 31 + 9);
+    const arvore = (x: number, z: number) => {
+      const m = movel3d(s() < 0.75 ? 'cipreste' : 'arvore-fruta', x - 0.5, z - 0.5, 0, 0);
+      if (m) g.add(m);
+    };
+    if (norte) for (let x = fx0 + 1.5 + s() * 2; x < fx1 - 1; x += 2.5 + s() * 2.5) arvore(x, -2.2 - s() * 3);
+    if (leste) for (let z = fz0 + 2 + s() * 2; z < fz1 - 1; z += 2.5 + s() * 2.5) arvore(sala.w + 2 + s() * 3, z);
+    if (oeste) for (let z = fz0 + 2 + s() * 2; z < fz1 - 1; z += 2.5 + s() * 2.5) arvore(-2 - s() * 3, z);
+    // bem longe, o céu da hora (com o morro e os telhados dos vizinhos)
+    if (norte) fundo(fx1 - fx0, i * 11 + 1, (m) => m.position.set((fx0 + fx1) / 2, ALTO / 2 - 0.6, -LONGE));
+  }
+  // a luz no chão do jardim
+  const luzes = abertos.map((q) => {
+    const geo = new THREE.PlaneGeometry(q.x1 - q.x0 + 1, q.y1 - q.y0 + 1);
+    geo.rotateX(-Math.PI / 2);
+    const mat = new THREE.MeshBasicMaterial({ color: '#fff4c8', transparent: true, opacity: 0.12, depthWrite: false });
+    const m = new THREE.Mesh(geo, mat);
+    m.position.set((q.x0 + q.x1 + 1) / 2, 0.02, (q.y0 + q.y1 + 1) / 2);
+    m.renderOrder = -4;
+    g.add(m);
+    return mat;
+  });
+  let antes = -1;
+  return (f) => {
+    if (Math.abs(f - antes) < 0.002) return;
+    antes = f;
+    for (const p of pinturas) p(f);
+    const noite = f >= 0.68;
+    for (const l of luzes) {
+      l.color.set(noite ? '#1a2850' : f >= 0.6 ? '#ffb070' : '#fff4c8');
+      l.opacity = noite ? 0.38 : f >= 0.6 ? 0.16 : 0.12;
+    }
+  };
+}
+
+/** O chão do lado de fora do muro do jardim: grama mais escura, uma trilha de terra e umas moitas. */
+function pintarChaoDeFora(c: CanvasRenderingContext2D, semente: number) {
+  const W = c.canvas.width;
+  const H = c.canvas.height;
+  const s = sorteio(semente);
+  c.fillStyle = '#4e7a38';
+  c.fillRect(0, 0, W, H);
+  for (let k = 0; k < (W * H) / 40; k++) {
+    c.fillStyle = s() < 0.5 ? '#5a8a42' : '#42692e';
+    c.fillRect(Math.floor(s() * W), Math.floor(s() * H), 2 + Math.floor(s() * 3), 1 + Math.floor(s() * 2));
+  }
+  // a trilha de terra que passa atrás das casas
+  const ty = Math.floor(H * 0.35);
+  c.fillStyle = '#8a7050';
+  c.fillRect(0, ty, W, 10);
+  c.fillStyle = '#9a8060';
+  for (let x = 0; x < W; x += 7) c.fillRect(x + Math.floor(s() * 4), ty + 2 + Math.floor(s() * 6), 2, 1);
+  for (let k = 0; k < W / 30; k++) {
+    const x = Math.floor(s() * W);
+    const y = Math.floor(s() * H);
+    c.fillStyle = '#3a5a2a';
+    c.fillRect(x, y, 7, 4);
+    c.fillStyle = '#5a8a3e';
+    c.fillRect(x + 1, y, 4, 2);
+  }
+}
+
+/** Pinta o céu de trás do jardim na hora f: o céu, as nuvens (ou as estrelas), o morro, os telhados e os ciprestes. */
+function pintarCeuDoJardim(c: CanvasRenderingContext2D, f: number, semente: number) {
+  const W = c.canvas.width;
+  const H = c.canvas.height;
+  const s = sorteio(semente * 97 + 3);
+  const noite = f >= 0.68;
+  const tarde = f >= 0.6 && !noite;
+  const r = (x: number, y: number, w: number, h: number, cor: string) => {
+    c.fillStyle = cor;
+    c.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+  };
+  r(0, 0, W, H, corDoCeu(f));
+  // a faixa mais clara perto do horizonte
+  r(0, H * 0.42, W, H * 0.3, noite ? '#1e2850' : tarde ? '#e8a070' : '#a8d4ec');
+  if (noite) {
+    for (let k = 0; k < W / 6; k++) r(s() * W, s() * H * 0.5, 1, 1, s() < 0.3 ? '#ffffff' : '#c8d0f0');
+  } else {
+    // as nuvens: blocos brancos empilhados
+    for (let k = 0; k < Math.max(2, W / 60); k++) {
+      const nx = s() * W;
+      const ny = 8 + s() * H * 0.3;
+      const cor = tarde ? '#f8d0b0' : '#f4f8fc';
+      r(nx, ny, 22, 5, cor);
+      r(nx + 5, ny - 4, 12, 4, cor);
+      r(nx + 3, ny + 5, 18, 1, tarde ? '#d8a080' : '#d8e4ec');
+    }
+  }
+  const base = H * 0.78;
+  // o morro ao longe
+  const morro = noite ? '#1a2a2a' : tarde ? '#7a6a4a' : '#7a9a6a';
+  for (let x = 0; x < W; x += 2) {
+    const h = 12 + Math.sin(x * 0.02 + semente) * 6 + Math.sin(x * 0.07) * 3;
+    r(x, base - h, 2, h + 2, morro);
+  }
+  // os telhados dos vizinhos (telha vermelha) e os ciprestes na frente deles
+  let x = s() * 20;
+  while (x < W) {
+    const w = 24 + s() * 30;
+    const h = 8 + s() * 10;
+    r(x, base - h, w, h + 4, noite ? '#3a3a48' : tarde ? '#d0a880' : '#e4d4b4');
+    const telha = noite ? '#4a2a2a' : '#a8503a';
+    r(x - 2, base - h - 4, w + 4, 3, telha);
+    r(x - 1, base - h - 1, w + 2, 1, noite ? '#2a1a1a' : '#7a3a2a');
+    if (s() < 0.6) r(x + w * 0.3, base - h + 3, 3, 4, noite ? '#f8d070' : '#3a2a20');
+    x += w + 4 + s() * 18;
+    if (s() < 0.7) {
+      const ch = 26 + s() * 18;
+      const cx = x - 2;
+      const verde = noite ? '#0e1a14' : '#2e4a2a';
+      for (let k = 0; k < ch; k++) {
+        const larg = Math.max(1, Math.round(Math.sin((k / ch) * Math.PI) * 4));
+        r(cx - larg, base - k, larg * 2 + 1, 1, verde);
+      }
+      r(cx, base - 2, 1, 4, '#4a3020');
+    }
+  }
+  r(0, base, W, H - base, noite ? '#141e18' : '#4a6a3a');
+}
+
+
+/** Quão alta fica a parede abaixada (em quadradinhos): um rodapé, para ver o gladiador inteiro. */
+export const PAREDE_CORTADA = 0.4;
+
+/**
+ * As fileiras de parede que tapam o gladiador: toda fileira cuja frente (a face do sul, em z + 1) fica na
+ * frente do pé dele. (08/12/2026: antes era `z > pé + 0.2`; com o pé em y + 0.8, a fileira logo ao sul
+ * ficava em pé, e nas casas a parede tem 4,6 de altura: tapava a tela inteira.)
+ */
+export const tapaOPe = (zFileira: number, zHeroi: number) => zFileira + 1 > zHeroi + 0.02;
+
+/** Abaixa as paredes que ficam entre a câmera (no sul) e o gladiador, devagar. */
+export function cortarFrente(i: Interior, zHeroi: number) {
+  for (const f of i.fileiras) {
+    const alvo = tapaOPe(f.z, zHeroi) ? Math.min(1, PAREDE_CORTADA / (f.alto ?? ALTO_DA_PAREDE)) : 1;
+    f.m.scale.y += (alvo - f.m.scale.y) * 0.2;
+  }
 }
 
 export type { TipoMovel };

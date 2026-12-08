@@ -1,5 +1,5 @@
 import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type LadoDaEscada, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
-import { NUM_FRENTE, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
+import { NUM_FRENTE, deixaPassar, ehDeParede, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
 import { guardadoDaCasa } from './guardadosDaCasa';
 
 /**
@@ -13,7 +13,7 @@ import { guardadoDaCasa } from './guardadosDaCasa';
  * As falas são RASCUNHO para o Lucas reescrever.
  */
 
-export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha';
+export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha' | 'grama' | 'caminho';
 export interface Comodo {
   nome: string;
   /** O retângulo do chão do cômodo (inclusive), contado na sala. */
@@ -28,6 +28,13 @@ export interface Comodo {
   /** 09/12: a parede própria do cômodo (a cor e o jeito); sem isso, a do andar. */
   parede?: string;
   paredeEstilo?: SalaRoma['paredeEstilo'];
+  /** 09/12: pedaços do chão com outro piso (o caminho de pedra e a terra da horta no meio da grama). */
+  trechos?: { r: [number, number, number, number]; piso: { tipo: TipoPiso; cor: string; cor2: string } }[];
+  /**
+   * 09/12 (o Lucas: "isso não é jardim, só pintou o chão de verde"): o cômodo ao ar livre (o jardim do fundo).
+   * O muro em volta dele fica baixo, e atrás dele aparece o céu da hora.
+   */
+  aoArLivre?: boolean;
 }
 export type MovelDaPlanta = [number, number, TipoMovel] | [number, number, TipoMovel, Frente];
 export interface AndarDaPlanta {
@@ -153,7 +160,11 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
   return pl.andares.map((a, k) => {
     const g = criarGrade(a.w, a.h, SALA.PAREDE);
     for (const c of a.comodos) for (let y = c.r[1]; y <= c.r[3]; y++) for (let x = c.r[0]; x <= c.r[2]; x++) g[y * a.w + x] = SALA.PISO;
-    const pisos: NonNullable<SalaRoma['pisos']> = a.comodos.map((c) => ({ x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3], ...c.piso }));
+    // os trechos primeiro (o primeiro piso que cobre o quadradinho é o que vale)
+    const pisos: NonNullable<SalaRoma['pisos']> = [
+      ...a.comodos.flatMap((c) => (c.trechos ?? []).map((t) => ({ x0: t.r[0], y0: t.r[1], x1: t.r[2], y1: t.r[3], ...t.piso }))),
+      ...a.comodos.map((c) => ({ x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3], ...c.piso })),
+    ];
     for (const pt of portasDoAndar(a)) {
       g[pt.y * a.w + pt.x] = SALA.PISO;
       pisos.push({ x0: pt.x, y0: pt.y, x1: pt.x, y1: pt.y, ...a.comodos[pt.de]!.piso });
@@ -163,9 +174,9 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
     const moveis: SalaRoma['moveis'] = daPlanta.map((m) => ({ x: m.x, y: m.y, tipo: m.tipo, w: m.w, h: m.h, frente: NUM_FRENTE[m.frente] }));
     for (const e of pl.escadas ?? []) if (escadaNoAndar(e, k)) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna', escada: ladoDaEscada(pl, k, e.x, e.y) });
     if (pl.elevador) moveis.push({ x: pl.elevador.x, y: pl.elevador.y, tipo: pl.elevador.foraDeServico ? 'elevador-quebrado' : 'elevador', w: LARGURA_DO_ELEVADOR, h: 1, frente: 0 });
-    // a pegada inteira de cada móvel não deixa passar (os do chão deixam)
+    // a pegada inteira de cada móvel não deixa passar (os do chão e os pendurados na parede deixam)
     for (const m of moveis) {
-      if (ehDePisar(m.tipo)) continue;
+      if (deixaPassar(m.tipo)) continue;
       for (let y = m.y; y < m.y + (m.h ?? 1); y++) for (let x = m.x; x < m.x + (m.w ?? 1); x++) g[y * a.w + x] = SALA.MOVEL;
     }
     if (k === 0) g[(a.h - 1) * a.w + pl.porta] = SALA.SAIDA;
@@ -184,6 +195,7 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
       comodos: a.comodos.map((c) => ({ nome: c.nome, x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3] })),
       parede: a.parede ?? pl.parede ?? p.parede,
       paredeEstilo: a.paredeEstilo ?? pl.paredeEstilo ?? 'reboco',
+      ...(a.comodos.some((c) => c.aoArLivre) ? { aoArLivre: a.comodos.filter((c) => c.aoArLivre).map((c) => ({ x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3] })) } : {}),
       ...(a.comodos.some((c) => c.parede || c.paredeEstilo)
         ? {
             paredesDosComodos: a.comodos
@@ -282,6 +294,11 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
   // as coisas da história que moravam dentro do prédio NÃO somem (segredos, missões, caderno): vão para a
   // casa nova, no lugar que a planta disser ou num canto livre do térreo
   const ocupado = new Set([...coisas, ...descansos].map((c) => `${c.andar}|${c.x}|${c.y}`));
+  // embaixo do que fica pendurado na parede (o quadro, a janela) não vai coisa da história
+  for (const p of comPlanta)
+    plantas[p.id]!.andares.forEach((a, k) => {
+      for (const m of moveisDoAndar(a)) if (ehDeParede(m.tipo)) ocupado.add(`sala:${idDoAndar(p, k)}|${m.x}|${m.y}`);
+    });
   // o quadradinho de embarcar no elevador fica livre
   for (const e of elevadores) for (const a of e.andares) for (let dx = 0; dx < (e.w ?? 1); dx++) ocupado.add(`${a.andar}|${e.x + dx}|${e.y + 1}`);
   const cantoLivre = (p: Predio) => {

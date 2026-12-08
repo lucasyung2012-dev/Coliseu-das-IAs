@@ -960,11 +960,12 @@ export const MODELOS_LOTE_1: Record<string, Modelo> = {
     cx(g, 1.0, 0.18, 0.24, 0, 2.2, -0.1, '#5a3a1e', 'madeira');
     cx(g, 0.18, 2.2, 0.18, -0.3, 0, -0.1, '#6a4a2a', 'madeira');
     cx(g, 0.18, 2.2, 0.18, 0.3, 0, -0.1, '#6a4a2a', 'madeira');
-    const a = cx(g, 0.1, 1.1, 0.1, 0.0, 0.6, -0.1, '#7a5a34', 'madeira');
-    a.rotation.z = 0.9;
-    const b = cx(g, 0.1, 1.1, 0.1, 0.0, 0.6, -0.1, '#7a5a34', 'madeira');
-    b.rotation.z = -0.9;
-    for (const x of [-0.3, 0.3]) cx(g, 0.28, 0.06, 0.28, x, 0.0, -0.1, PEDRA, 'pedra');
+    // as mãos-francesas em X entre os dois esteios (sem passar deles: 09/12, o desenho do tamanho da pegada)
+    const a = cx(g, 0.08, 0.5, 0.08, -0.17, 0.4, -0.1, '#7a5a34', 'madeira');
+    a.rotation.z = -0.75;
+    const b = cx(g, 0.08, 0.5, 0.08, 0.17, 0.4, -0.1, '#7a5a34', 'madeira');
+    b.rotation.z = 0.75;
+    for (const x of [-0.3, 0.3]) cx(g, 0.3, 0.06, 0.34, x, 0.0, -0.1, PEDRA, 'pedra');
     cx(g, 0.3, 0.04, 0.04, 0.0, 1.4, 0.02, FERRO, 'metal');
   },
   'escova-cavalo': (g) => {

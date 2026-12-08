@@ -3,7 +3,7 @@ import { criarRoma } from '@/game/roma/criarRoma';
 import { PLANTAS } from '@/game/roma/plantasDaCidade';
 import { LARGURA_DO_ELEVADOR, escadaNoAndar, lancesDaEscada, moveisDoAndar, nivelDoAndar, portasDoAndar, type Planta } from '@/game/roma/plantas';
 import { SALA, novaRoma, pertoRoma, type EstadoRoma } from '@/game/roma/romaNova';
-import { ehDePisar, tipoDeGuardado } from '@/game/roma/tamanhoMovel';
+import { ehDeParede, ehDePisar, tipoDeGuardado } from '@/game/roma/tamanhoMovel';
 import { DENTRO_DE, jeitoDoMovel } from '@/game/roma/guardadosDaCasa';
 import type { AndarDaPlanta } from '@/game/roma/plantas';
 
@@ -83,8 +83,10 @@ describe('plantas das casas', () => {
               const ja = dono.get(`${x}|${y}`);
               expect(ja, `${onde}: encavala em ${ja} (${x},${y})`).toBeUndefined();
               dono.set(`${x}|${y}`, m.tipo);
-              expect(s.grade[y * s.w + x], `${onde}: a pegada não deixa passar`).toBe(SALA.MOVEL);
-              for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) if (visto.has(`${k}|${x + dx!}|${y + dy!}`)) chega = true;
+              // 09/12: o que fica pendurado na parede (o quadro, a lamparina) deixa passar embaixo
+              if (ehDeParede(m.tipo)) expect(anda(s.grade[y * s.w + x]!), `${onde}: embaixo do que é pendurado se passa`).toBe(true);
+              else expect(s.grade[y * s.w + x], `${onde}: a pegada não deixa passar`).toBe(SALA.MOVEL);
+              for (const [dx, dy] of [[0, 0], [1, 0], [-1, 0], [0, 1], [0, -1]]) if (visto.has(`${k}|${x + dx!}|${y + dy!}`)) chega = true;
             }
           expect(chega, `${onde}: sem chão do lado onde se chega`).toBe(true);
         }

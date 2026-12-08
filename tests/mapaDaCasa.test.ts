@@ -43,7 +43,7 @@ describe('mapa de dentro da casa', () => {
 
   it('sabe em que cômodo você está', () => {
     expect(comodoEm(terreo, 19.5, 25.8)).toBe('ÁTRIO');
-    expect(comodoEm(terreo, 33.5, 3.2)).toBe('QUARTO DA LÍVIA');
+    expect(comodoEm(terreo, 38.5, 16.5)).toBe('QUARTO DA LÍVIA');
     expect(comodoEm(terreo, 0, 0)).toBeNull();
   });
 

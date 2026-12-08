@@ -20,6 +20,20 @@ export const NUM_FRENTE: Record<Frente, 0 | 1 | 2 | 3> = { sul: 0, leste: 1, nor
 /** Os do chão (de pisar por cima): nunca atrapalham o caminho. */
 export const DE_PISAR = new Set<string>(['tapete', 'tapete-azul', 'tapete-grande', 'tapete-azul-grande', 'esteira', 'passadeira']);
 export const ehDePisar = (tipo: string) => DE_PISAR.has(tipo);
+/**
+ * Os de pendurar na parede (09/12/2026, o Lucas: "parece que dá para passar, mas não passa"): o quadro, a
+ * janela, o retrato, a lamparina, as ervas e as panelas penduradas ficam no alto da parede, finos; o chão
+ * embaixo deles aparece inteiro, então ele também deixa passar (e nada mais fica em cima dele).
+ */
+export const DE_PAREDE = new Set<string>([
+  'afresco', 'retrato-livia', 'janela-arco', 'ervas-penduradas', 'panelas-penduradas', 'raizes-penduradas', 'lamparina-pendurada', 'quadro-vinhos',
+  // os ganchos, os mapas e as prateleirinhas presas na parede (moveis3d: ganchos, mapa e prat)
+  'ganchos-toalha', 'ferraduras-parede', 'ferramentas-jardim', 'ferramentas-parede', 'mapa-canos', 'mapa-estrelas', 'mapa-galerias', 'mapa-mar',
+  'prateleira-exvotos', 'prateleira-miniaturas', 'prateleira-tinteiros', 'prateleira-velas', 'prateleira-vidrinhos',
+]);
+export const ehDeParede = (tipo: string) => DE_PAREDE.has(tipo);
+/** Deixa passar por cima (ou por baixo): o do chão e o da parede. */
+export const deixaPassar = (tipo: string) => ehDePisar(tipo) || ehDeParede(tipo);
 
 /** As medidas que não seguem a regra do nome: [largura, fundura]. */
 const MEDIDAS: Record<string, [number, number]> = {
@@ -49,6 +63,8 @@ const MEDIDAS: Record<string, [number, number]> = {
   'barris-vinho': [2, 1], 'barris-taverna': [2, 1],
   // os do altar
   altar: [2, 1], 'altar-jano': [2, 1],
+  // 09/12: o jardim do fundo da casa da Lívia (o canteiro, a cerca viva, a horta e as ervas)
+  'canteiro-flores': [2, 1], 'cerca-viva': [2, 1], horta: [3, 2], 'canteiro-ervas': [2, 1],
   // o elevador: o poço na parede, 2 de largura
   elevador: [2, 1], 'elevador-quebrado': [2, 1],
 };
