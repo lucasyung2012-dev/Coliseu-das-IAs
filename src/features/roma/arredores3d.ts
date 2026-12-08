@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { ALTURA, LARGURA, RUA, type Roma } from '@/game/roma/romaNova';
 import { PX } from './desenhoRoma';
 import { sorteio, tela, textura } from './pixel3d';
+import { fixar } from './descartar3d';
 import { alturaDoChao } from './relevo';
 import { eParedao } from '@/game/roma/morros';
 import { costa, FAROL, larguraDoRio, meioDoRio, OSTIA } from '@/game/roma/geografia';
@@ -235,10 +236,21 @@ function pintarArvore(tipo: 'cipreste' | 'pinheiro' | 'oliveira'): HTMLCanvasEle
 
 let matsArvore: THREE.MeshBasicMaterial[] | null = null;
 const geoArvore = (() => {
-  const g = new THREE.PlaneGeometry(1.6, 3.2);
+  const g = fixar(new THREE.PlaneGeometry(1.6, 3.2));
   g.translate(0, 1.6, 0);
   return g;
 })();
+
+/**
+ * A árvore fica parada (08/12/2026, o Lucas não gosta das coisas girando atrás da câmera): dois desenhos
+ * cruzados, retos, um pouco mais altos (antes inclinavam para trás junto com a câmera).
+ */
+function cruzada(m: THREE.Mesh) {
+  const outro = new THREE.Mesh(m.geometry, m.material);
+  outro.rotation.y = Math.PI / 2;
+  m.add(outro);
+  m.scale.y *= 1.15;
+}
 
 /** As árvores de um pedaço do campo (sempre as mesmas no mesmo lugar). */
 const enfeitados = new WeakMap<Roma, Set<number>>();
@@ -253,7 +265,7 @@ function comEnfeite(ro: Roma): Set<number> {
 }
 
 export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number): THREE.Mesh[] {
-  matsArvore ??= (['cipreste', 'pinheiro', 'oliveira'] as const).map((t) => new THREE.MeshBasicMaterial({ map: textura(pintarArvore(t)), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+  matsArvore ??= (['cipreste', 'pinheiro', 'oliveira'] as const).map((t) => fixar(new THREE.MeshBasicMaterial({ map: fixar(textura(pintarArvore(t))), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })));
   const lista: THREE.Mesh[] = [];
   for (let j = 0; j < pedaco; j++) {
     for (let i = 0; i < pedaco; i++) {
@@ -264,6 +276,7 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
         const t = ruido(x, y) < 0.5 ? 0 : ruido(x, y) < 0.8 ? 1 : 2;
         const m = new THREE.Mesh(geoArvore, matsArvore[t]!);
         m.scale.setScalar(0.62 + ruido(x + 2, y) * 0.2);
+        cruzada(m);
         m.position.set(x + 0.5, alturaDoChao(x + 0.5, y + 0.8), y + 0.8);
         lista.push(m);
         continue;
@@ -280,6 +293,7 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
       const az = y + 0.5 + (ruido(x + 5, y) - 0.5) * 0.6;
       const tam = 0.85 + ruido(x + 1, y + 1) * 0.6;
       m.scale.setScalar(tipo === 0 ? tam * 1.15 : tam);
+      cruzada(m);
       m.position.set(ax, alturaComMorros(ro, ax, az), az);
       lista.push(m);
     }

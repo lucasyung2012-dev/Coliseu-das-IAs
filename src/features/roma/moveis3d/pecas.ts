@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { sorteio, tela, textura } from '../pixel3d';
+import { fixar } from '../descartar3d';
 
 /**
  * OS MÓVEIS EM 3D DE VERDADE (07/12/2026, pedido do Lucas: "os objetos, móveis, tudo 3D também e mais
@@ -39,7 +40,8 @@ export function texDe(t: Tex): THREE.Texture | null {
       if (t === 'metal') v = 230 + (y < 3 ? 20 : 0) + Math.round((s() - 0.5) * 16);
       px(x, y, Math.max(0, Math.min(255, v)));
     }
-  const tx = textura(c);
+  // guardada para todos os móveis: não se joga fora quando uma casa sai da cena (descartar3d.ts)
+  const tx = fixar(textura(c));
   tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
   TEXTURAS.set(t, tx);
   return tx;
@@ -54,7 +56,7 @@ export function matsCaixa(cor: string, t: Tex): THREE.Material[] {
   const tem = MATS.get(ch);
   if (tem) return tem;
   const map = texDe(t);
-  const m = (k: number) => new THREE.MeshBasicMaterial({ color: tom(cor, k), map });
+  const m = (k: number) => fixar(new THREE.MeshBasicMaterial({ color: tom(cor, k), map }));
   const lado = m(0.78);
   const r = [lado, lado, m(1.12), m(0.5), m(0.95), m(0.66)];
   MATS.set(ch, r);
@@ -67,7 +69,7 @@ export function matsCil(cor: string, t: Tex): THREE.Material[] {
 }
 
 // ------------------------------------------------------------------ peças
-export const GEO_CAIXA = new THREE.BoxGeometry(1, 1, 1);
+export const GEO_CAIXA = fixar(new THREE.BoxGeometry(1, 1, 1));
 GEO_CAIXA.translate(0, 0.5, 0);
 /** Uma caixa: largura (x), altura (y), fundura (z); (x, y, z) é o meio do fundo dela. */
 export function cx(g: THREE.Object3D, w: number, h: number, d: number, x: number, y: number, z: number, cor: string, t: Tex = 'liso') {

@@ -23,6 +23,31 @@ interface Parte {
   prog: number;
   /** Onde estão as coisas dessa parte (para só poder pegar com ela aberta). */
   itens: THREE.Object3D[];
+  /**
+   * Para onde a câmera vai com a parte aberta (08/12/2026, o Lucas: "não dá para ver o que tem na gaveta de
+   * cima" e "no baú, depois que a bandeja sobe, não aparece nada"): o meio das coisas dela (no móvel, já
+   * aberta), o quanto a câmera olha de cima (radianos) e a distância (vezes a largura do móvel).
+   */
+  vista: { foco: THREE.Vector3; elev: number; perto: number };
+}
+
+/** A câmera de longe, vendo o móvel inteiro, e a de perto, olhando a parte aberta. */
+export interface VistaGuardado {
+  foco: THREE.Vector3;
+  elev: number;
+  dist: number;
+}
+
+/**
+ * Para onde a câmera olha: a parte aberta por último que ainda está aberta (olhando de cima para dentro
+ * dela) ou, com tudo fechado, o móvel inteiro.
+ */
+export function vistaDoGuardado(partes: Pick<Parte, 'alvo' | 'vista'>[], ordem: number[], geral: VistaGuardado, largo: number): VistaGuardado {
+  for (let i = ordem.length - 1; i >= 0; i--) {
+    const p = partes[ordem[i]!];
+    if (p && p.alvo === 1) return { foco: p.vista.foco, elev: p.vista.elev, dist: Math.max(1.5, largo * p.vista.perto) };
+  }
+  return geral;
 }
 
 // ------------------------------------------------------------------ as coisas guardadas em 3D
@@ -236,10 +261,12 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
       gv.position.set(0, y, 0.02);
       gv.userData.z0 = 0.02;
       grupo.add(gv);
-      const itens = porItens(gv, p.itens, -W / 2 + 0.2, W / 2 - 0.2, 0.04, -0.02, base);
+      const itens = porItens(gv, p.itens, -W / 2 + 0.2, W / 2 - 0.2, 0.04, 0.03, base);
       base += p.itens.length;
       gv.traverse((o) => (o.userData.parte ??= k));
-      partes.push({ mexe: gv, jeito: 'gaveta', alvo: 0, prog: 0, itens });
+      // aberta, a gaveta sai PUXA para a frente: a câmera olha de cima para dentro dela (a frente da gaveta
+      // tapava as coisas com a câmera baixa)
+      partes.push({ mexe: gv, jeito: 'gaveta', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, y + 0.06, 0.02 + PUXA + 0.03), elev: 1.0, perto: 1.45 } });
     });
     return { grupo, partes, alto: H, largo: W };
   }
@@ -252,10 +279,16 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
     cx(grupo, W, H, 0.06, 0, 0, -D / 2 + 0.03, madeira, 'madeira');
     cx(grupo, W, H, 0.06, 0, 0, D / 2 - 0.03, madeira, 'madeira');
     for (const x of [-W / 2 + 0.03, W / 2 - 0.03]) cx(grupo, 0.06, H, D, x, 0, 0, madeira, 'madeira');
-    for (const x of [-0.45, 0.45]) cx(grupo, 0.08, H + 0.02, D + 0.04, x, 0, 0, FERRO, 'metal');
+    // as cintas de ferro por fora (frente e costas; antes era uma barra maciça que atravessava o baú por dentro
+    // e tapava o fundo)
+    for (const x of [-0.45, 0.45]) for (const z of [-D / 2 - 0.0125, D / 2 + 0.0125]) cx(grupo, 0.08, H + 0.02, 0.025, x, 0, z, FERRO, 'metal');
     for (const x of [-W / 2 - 0.05, W / 2 + 0.05]) cx(grupo, 0.05, 0.06, 0.3, x, H * 0.6, 0, FERRO, 'metal');
     cx(grupo, 0.14, 0.16, 0.03, 0, H - 0.2, D / 2 + 0.01, BRONZE, 'metal');
-    cx(grupo, W - 0.14, 0.01, D - 0.14, 0, 0.061, 0, '#6a2a2a', 'pano');
+    // o forro do fundo, claro (no escuro do baú, as coisas sumiam no pano vinho)
+    cx(grupo, W - 0.14, 0.01, D - 0.14, 0, 0.061, 0, '#c87a5a', 'pano');
+    // e as paredes de dentro forradas de madeira clara
+    for (const z of [-D / 2 + 0.065, D / 2 - 0.065]) cx(grupo, W - 0.14, H - 0.08, 0.008, 0, 0.07, z, '#c8a070', 'madeira');
+    for (const x of [-W / 2 + 0.065, W / 2 - 0.065]) cx(grupo, 0.008, H - 0.08, D - 0.14, x, 0.07, 0, '#c8a070', 'madeira');
     // a tampa: gira na dobradiça de trás
     const tampa = new THREE.Group();
     cx(tampa, W + 0.04, 0.12, D + 0.04, 0, 0, D / 2, clara, 'madeira');
@@ -280,14 +313,15 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
       base += g.partes[0]!.itens.length;
       bandeja.traverse((o) => (o.userData.parte ??= 1));
       it0.forEach((o) => o.traverse((c) => (c.userData.parte = 0)));
-      partes.push({ mexe: tampa, jeito: 'tampa', alvo: 0, prog: 0, itens: it0 });
+      partes.push({ mexe: tampa, jeito: 'tampa', alvo: 0, prog: 0, itens: it0, vista: { foco: new THREE.Vector3(0, H - 0.12, 0), elev: 0.95, perto: 1.6 } });
       const it1 = porItens(grupo, g.partes.slice(1).flatMap((p) => p.itens), -W / 2 + 0.25, W / 2 - 0.25, fundoY, 0, base);
       it1.forEach((o) => o.traverse((c) => (c.userData.parte = 1)));
-      partes.push({ mexe: bandeja, jeito: 'bandeja', alvo: 0, prog: 0, itens: it1 });
+      // com a bandeja levantada, a câmera sobe e olha lá no fundo, por cima da parede da frente do baú
+      partes.push({ mexe: bandeja, jeito: 'bandeja', alvo: 0, prog: 0, itens: it1, vista: { foco: new THREE.Vector3(0, fundoY + 0.05, 0), elev: 1.15, perto: 1.7 } });
     } else {
       const it0 = porItens(grupo, g.partes[0]?.itens ?? [], -W / 2 + 0.25, W / 2 - 0.25, fundoY, 0, base);
       it0.forEach((o) => o.traverse((c) => (c.userData.parte = 0)));
-      partes.push({ mexe: tampa, jeito: 'tampa', alvo: 0, prog: 0, itens: it0 });
+      partes.push({ mexe: tampa, jeito: 'tampa', alvo: 0, prog: 0, itens: it0, vista: { foco: new THREE.Vector3(0, fundoY + 0.05, 0), elev: 1.15, perto: 1.7 } });
     }
     return { grupo, partes, alto: H + 0.3, largo: W };
   }
@@ -320,7 +354,7 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
       pivo.userData.pano = pano;
       pivo.traverse((o) => (o.userData.parte = k));
       grupo.add(pivo);
-      partes.push({ mexe: pivo, jeito: 'cortina', alvo: 0, prog: 0, itens });
+      partes.push({ mexe: pivo, jeito: 'cortina', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, y + 0.12, 0), elev: 0.32, perto: 1.3 } });
     } else {
       // a portinha: gira na dobradiça da esquerda
       const pivo = new THREE.Group();
@@ -330,11 +364,14 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
       pivo.position.set(-W / 2 + 0.05, y - 0.02, D / 2);
       pivo.traverse((o) => (o.userData.parte = k));
       grupo.add(pivo);
-      partes.push({ mexe: pivo, jeito: 'porta', alvo: 0, prog: 0, itens });
+      partes.push({ mexe: pivo, jeito: 'porta', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, y + 0.12, 0), elev: 0.32, perto: 1.3 } });
     }
   });
   return { grupo, partes, alto: H + 0.1, largo: W };
 }
+
+/** O quanto a gaveta sai (quase inteira: a de cima ficava meio escondida embaixo do tampo). */
+const PUXA = 0.66;
 
 const SOM_ABRE: Record<Parte['jeito'], Parameters<typeof tocar>[0]> = { gaveta: 'gaveta', tampa: 'tampa', bandeja: 'pagina', cortina: 'pagina', porta: 'armario' };
 
@@ -377,6 +414,12 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
 
     const meio = new THREE.Vector3(0, alto * 0.45, 0);
     const longe = Math.max(alto * 1.25, largo * 1.15) * 1.55 + 0.5;
+    // a câmera de longe (o móvel inteiro): o quanto olha de cima depende do móvel
+    const deCima = g.tipo === 'gaveteiro' ? 0.72 : g.tipo === 'bau' ? 0.62 : 0.4;
+    const geral: VistaGuardado = { foco: new THREE.Vector3(meio.x, meio.y - 0.05, meio.z), elev: Math.atan(deCima), dist: longe * Math.hypot(1, deCima) };
+    /** A ordem em que as partes foram abertas (a câmera olha a última aberta). */
+    const ordem: number[] = [];
+    const vista = { foco: geral.foco.clone(), elev: geral.elev, dist: geral.dist };
     const inicio = performance.now();
     let giro = 0;
     let giroAlvo = 0;
@@ -406,16 +449,23 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
       // o zoomão de entrada: chega de longe em meio segundo
       const e = Math.min(1, t / 0.55);
       const suave = 1 - Math.pow(1 - e, 3);
-      const dist = longe * (cam.userData.cabe as number) * (1 + (1 - suave) * 1.6);
       if (!arrasto) giroAlvo *= 0.985;
       giro += (giroAlvo + Math.sin(t * 0.6) * 0.04 - giro) * 0.12;
       pivo.rotation.y = giro;
-      cam.position.set(0, meio.y + dist * (g.tipo === 'gaveteiro' ? 0.72 : g.tipo === 'bau' ? 0.62 : 0.4), dist);
-      cam.lookAt(meio.x, meio.y - 0.05, meio.z);
+      pivo.updateMatrixWorld();
+      // vai devagar para a vista da parte aberta (ou de volta ao móvel inteiro)
+      const quer = vistaDoGuardado(partes, ordem, geral, largo);
+      const focoAqui = quer === geral ? quer.foco : grupo.localToWorld(quer.foco.clone());
+      vista.foco.lerp(focoAqui, 0.08);
+      vista.elev += (quer.elev - vista.elev) * 0.08;
+      vista.dist += (quer.dist - vista.dist) * 0.08;
+      const dist = vista.dist * (cam.userData.cabe as number) * (1 + (1 - suave) * 1.6);
+      cam.position.set(vista.foco.x, vista.foco.y + Math.sin(vista.elev) * dist, vista.foco.z + Math.cos(vista.elev) * dist);
+      cam.lookAt(vista.foco);
       for (const p of partes) {
         p.prog += (p.alvo - p.prog) * 0.16;
         const v = p.prog;
-        if (p.jeito === 'gaveta') p.mexe.position.z = (p.mexe.userData.z0 as number) + v * 0.6;
+        if (p.jeito === 'gaveta') p.mexe.position.z = (p.mexe.userData.z0 as number) + v * PUXA;
         if (p.jeito === 'tampa') p.mexe.rotation.x = -v * 1.95;
         if (p.jeito === 'bandeja') {
           p.mexe.position.y = (p.mexe.userData.y0 as number) + Math.sin(v * Math.PI) * 0.25 + v * 0.15;
@@ -473,6 +523,17 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
     };
     const abrirFechar = (p: Parte) => {
       p.alvo = p.alvo ? 0 : 1;
+      const k = partes.indexOf(p);
+      const ja = ordem.indexOf(k);
+      if (ja >= 0) ordem.splice(ja, 1);
+      if (p.alvo) ordem.push(k);
+      // no gaveteiro, puxar uma gaveta fecha a outra (a de cima aberta tapava o que tem na de baixo)
+      if (p.alvo && p.jeito === 'gaveta')
+        for (const q of partes)
+          if (q !== p && q.alvo) {
+            q.alvo = 0;
+            ordem.splice(ordem.indexOf(partes.indexOf(q)), 1);
+          }
       tocar(p.alvo ? SOM_ABRE[p.jeito] : p.jeito === 'gaveta' ? 'gavetaFecha' : p.jeito === 'tampa' ? 'tampa' : 'pagina');
       setLendo(null);
       setAlgumaAberta(partes.some((q) => q.alvo === 1));
@@ -496,8 +557,16 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', sobe);
     cv.addEventListener('pointercancel', () => (arrasto = null));
+    // para conferir de fora (os testes de tela abrem uma parte sem precisar mirar o dedo)
+    (window as unknown as { __abrirParte?: (k: number) => void }).__abrirParte = (k) => {
+      const p = partes[k];
+      if (!p) return;
+      if (p.jeito === 'bandeja' && partes[0]!.alvo === 0) abrirFechar(partes[0]!);
+      abrirFechar(p);
+    };
     return () => {
       vivo = false;
+      delete (window as unknown as { __abrirParte?: unknown }).__abrirParte;
       ro.disconnect();
       cena.traverse((o) => {
         if (o instanceof THREE.Mesh && o.geometry !== undefined) o.geometry.dispose();

@@ -186,8 +186,10 @@ export interface Interior {
   g: THREE.Group;
   /** O que fica virado para a câmera. */
   emPe: THREE.Object3D[];
-  /** As fileiras de parede (abaixam quando ficam na frente do gladiador). */
-  fileiras: { z: number; m: THREE.Object3D }[];
+  /** As fileiras de parede (abaixam quando ficam na frente do gladiador); `alto` é a altura cheia delas. */
+  fileiras: { z: number; m: THREE.Object3D; alto?: number }[];
+  /** Os móveis e colunas em pé (desbotam quando ficam entre a câmera e o gladiador). */
+  moveis: THREE.Object3D[];
   /** A janela de verdade (os quartos do Ludus): pinta o céu da hora (fração do dia, de 0 a 1). */
   janela?: (f: number) => void;
 }
@@ -260,6 +262,7 @@ function caixa(x0: number, x1: number, z0: number, z1: number, chao: number, alt
 export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
   const g = new THREE.Group();
   const lista: THREE.Object3D[] = [];
+  const moveis: THREE.Object3D[] = [];
   const fileiras: Interior['fileiras'] = [];
   const x0 = p.x;
   const x1 = p.x + p.w;
@@ -402,7 +405,9 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
     if (mv.x < x0 || mv.x >= x1 || mv.y < z0 || mv.y >= z1) continue;
     const ch = alturaDoChao(mv.x + 0.5, mv.y + 0.5);
     if (mv.tipo === 'coluna-interna') {
-      g.add(coluna(mv.x, mv.y, ch, H));
+      const co = coluna(mv.x, mv.y, ch, H);
+      g.add(co);
+      moveis.push(co);
       continue;
     }
     if (ehDeitado(mv.tipo)) {
@@ -413,12 +418,14 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
     const m3 = movel3d(mv.tipo, mv.x, mv.y, ch, mv.y === z0 + 1 ? 0 : mv.x === x0 + 1 ? 1 : mv.x === x1 - 2 ? 3 : 0);
     if (m3) {
       g.add(m3);
+      moveis.push(m3);
       continue;
     }
     const m = movelEmPe((c, X, Y) => movelDaCasa(c, mv.tipo, X, Y), mv.x, mv.y, alturaDoChao(mv.x + 0.5, mv.y + 0.5));
     if (!m) continue;
     g.add(m);
     lista.push(m);
+    moveis.push(m);
   }
   // a luz quente de lamparina no chão
   const luz = new THREE.Mesh(
@@ -428,7 +435,7 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
   luz.rotation.x = -Math.PI / 2;
   luz.position.set((x0 + x1) / 2, chao + 0.03, (z0 + z1) / 2);
   g.add(luz);
-  return { g, emPe: lista, fileiras, janela };
+  return { g, emPe: lista, fileiras, moveis, janela };
 }
 
 // ------------------------------------------------------------------ sala de prédio grande
@@ -438,6 +445,7 @@ const TIJOLO = new Set<SalaRoma['estilo']>(['senado', 'forja', 'ostia']);
 export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): Interior {
   const g = new THREE.Group();
   const lista: THREE.Object3D[] = [];
+  const moveis: THREE.Object3D[] = [];
   const fileiras: Interior['fileiras'] = [];
   // o chão: o desenho da sala sem os móveis
   const c = tela(sala.w * PX, sala.h * PX);
@@ -499,7 +507,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     linha.instanceMatrix.needsUpdate = true;
     if (linha.instanceColor) linha.instanceColor.needsUpdate = true;
     g.add(linha);
-    fileiras.push({ z: y, m: linha });
+    fileiras.push({ z: y, m: linha, alto });
   }
   // os móveis em pé
   for (const mv of sala.moveis) {
@@ -522,7 +530,9 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
       continue;
     }
     if (mv.tipo === 'coluna-interna') {
-      g.add(coluna(mv.x, mv.y, 0, ALTO_DA_PAREDE));
+      const co = coluna(mv.x, mv.y, 0, ALTO_DA_PAREDE);
+      g.add(co);
+      moveis.push(co);
       continue;
     }
     // 07/12: os que têm modelo viram 3D de verdade (com as costas na parede); 08/12: nas casas com planta,
@@ -532,6 +542,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, frente, mv.w ?? 1, mv.h ?? 1);
     if (m3) {
       g.add(m3);
+      moveis.push(m3);
       continue;
     }
     const m = movelEmPe(
@@ -548,16 +559,26 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     if (!m) continue;
     g.add(m);
     lista.push(m);
+    moveis.push(m);
   }
   (chao.material as THREE.MeshBasicMaterial).map!.needsUpdate = true;
-  return { g, emPe: lista, fileiras };
+  return { g, emPe: lista, fileiras, moveis };
 }
 
-/** Abaixa as paredes que ficam entre a câmera (no sul) e o gladiador. */
+/** Quão alta fica a parede abaixada (em quadradinhos): um rodapé, para ver o gladiador inteiro. */
+export const PAREDE_CORTADA = 0.4;
+
+/**
+ * As fileiras de parede que tapam o gladiador: toda fileira cuja frente (a face do sul, em z + 1) fica na
+ * frente do pé dele. (08/12/2026: antes era `z > pé + 0.2`; com o pé em y + 0.8, a fileira logo ao sul
+ * ficava em pé, e nas casas a parede tem 4,6 de altura: tapava a tela inteira.)
+ */
+export const tapaOPe = (zFileira: number, zHeroi: number) => zFileira + 1 > zHeroi + 0.02;
+
+/** Abaixa as paredes que ficam entre a câmera (no sul) e o gladiador, devagar. */
 export function cortarFrente(i: Interior, zHeroi: number) {
   for (const f of i.fileiras) {
-    const baixa = f.z > zHeroi + 0.2;
-    const alvo = baixa ? 0.22 : 1;
+    const alvo = tapaOPe(f.z, zHeroi) ? Math.min(1, PAREDE_CORTADA / (f.alto ?? ALTO_DA_PAREDE)) : 1;
     f.m.scale.y += (alvo - f.m.scale.y) * 0.2;
   }
 }

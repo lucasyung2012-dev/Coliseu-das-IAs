@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { baseDe, LARGURA, ALTURA, RUA, type Roma } from '@/game/roma/romaNova';
 import { alturaDoChao } from './relevo';
 import { escurecer, sorteio, tela, textura } from './pixel3d';
+import { fixar } from './descartar3d';
 
 /**
  * O QUE BLOQUEIA, EM PÉ (06/12/2026, o Lucas: "tem um monte de barreira invisível"). No 3D, os muros, as
@@ -134,9 +135,9 @@ function materiais(tipo: Tipo): THREE.MeshBasicMaterial[] {
   mats ??= new Map();
   let m = mats.get(tipo);
   if (!m) {
-    const lado = textura(pintar(tipo, false));
-    const topo = textura(pintar(tipo, true));
-    const mk = (t: THREE.Texture, k: number) => new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(k, k, k) });
+    const lado = fixar(textura(pintar(tipo, false)));
+    const topo = fixar(textura(pintar(tipo, true)));
+    const mk = (t: THREE.Texture, k: number) => fixar(new THREE.MeshBasicMaterial({ map: t, color: new THREE.Color(k, k, k) }));
     // a caixa: +x, -x, +y (topo), -y, +z (a frente, para a câmera), -z
     m = [mk(lado, 0.8), mk(lado, 0.8), mk(topo, 1), mk(lado, 0.5), mk(lado, 0.95), mk(lado, 0.7)];
     mats.set(tipo, m);
@@ -147,8 +148,8 @@ function materiais(tipo: Tipo): THREE.MeshBasicMaterial[] {
 /** O que bloqueia neste pedaço do mapa, em pé (um bloco por tipo, todos de uma vez). */
 export function solidosDoPedaco(ro: Roma, px: number, py: number, pedaco: number): THREE.Object3D[] {
   if (px < 0 || py < 0 || px * pedaco >= LARGURA || py * pedaco >= ALTURA) return [];
-  caixa ??= new THREE.BoxGeometry(1, 1, 1);
-  cilindro ??= new THREE.CylinderGeometry(0.5, 0.5, 1, 8);
+  caixa ??= fixar(new THREE.BoxGeometry(1, 1, 1));
+  cilindro ??= fixar(new THREE.CylinderGeometry(0.5, 0.5, 1, 8));
   const g = ro.grades.rua;
   const x0 = px * pedaco;
   const y0 = py * pedaco;

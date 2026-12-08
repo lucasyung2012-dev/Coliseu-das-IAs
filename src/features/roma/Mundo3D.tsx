@@ -16,6 +16,9 @@ import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
+import { descartar, desbotar } from './descartar3d';
+import { raiosAteACamera } from './vista3d';
+import { movel3d } from './moveis3d';
 import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
 
 /**
@@ -225,11 +228,45 @@ function montarMorro(): THREE.Group {
   return g;
 }
 
-/** Um desenho em pé (árvore, barraca, lampião...), virado para a câmera. A âncora é o pé. */
+/** Um desenho em pé (árvore, barraca, lampião...), de frente para o sul. A âncora é o pé. */
 function emPe(c: HTMLCanvasElement, larg: number, alt: number) {
   const geo = new THREE.PlaneGeometry(larg, alt);
   geo.translate(0, alt / 2, 0);
   const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
+  m.userData.tam = { w: larg, h: alt };
+  return m;
+}
+
+/**
+ * AS COISAS NÃO GIRAM MAIS ATRÁS DA CÂMERA (08/12/2026, o Lucas: "quando a câmera vira, os vasos, as
+ * plantas e as placas viram junto, fica muito estranho"). O que tem modelo 3D (moveis3d.ts) vira 3D de
+ * verdade; as plantas viram dois desenhos cruzados (de qualquer lado parecem uma planta); o resto fica
+ * parado, de frente para o sul. Só a gente (e o gladiador) continua olhando para a câmera.
+ */
+const PLANTA_CRUZADA = new Set(['pinheiro', 'cipreste', 'loureiro', 'junco']);
+/** Os enfeites que têm um móvel 3D parecido (o tipo do modelo e a pegada em quadradinhos). */
+const MODELO_DO_ENFEITE: Record<string, { tipo: string; w: number; h: number }> = {
+  vaso: { tipo: 'vaso-grande', w: 1, h: 1 },
+  barris: { tipo: 'barril', w: 1, h: 1 },
+  'anforas-cais': { tipo: 'anforas-vinho', w: 1, h: 1 },
+  banco: { tipo: 'banco', w: 2, h: 1 },
+  alvo: { tipo: 'alvo-palha', w: 1, h: 1 },
+  pesos: { tipo: 'pesos-pedra', w: 1, h: 1 },
+};
+
+
+/** Para onde fica virado um desenho parado nesse lugar: o sul, ou o lado fixo da câmera da zona (Óstia). */
+function frenteFixa(x: number, y: number) {
+  const z = zonaDaCurva(x, y);
+  return z && z.zona.giro !== undefined && z.peso > 0.5 ? z.zona.giro : 0;
+}
+
+/** Um segundo desenho atravessado no primeiro (a planta cruzada), com o mesmo desenho. */
+function cruzar(m: THREE.Mesh) {
+  const outro = new THREE.Mesh(m.geometry, m.material);
+  outro.rotation.y = Math.PI / 2;
+  m.add(outro);
+  m.userData.cruz = true;
   return m;
 }
 
@@ -370,7 +407,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     obstaculos: Map<string, { m: THREE.Object3D; abriu: boolean }>;
     subidas: Map<string, THREE.Object3D>;
     emPe: THREE.Object3D[];
-    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; mats: THREE.MeshBasicMaterial[]; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
+    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
     filtro: ReturnType<typeof criarFiltro>;
     poeira: ReturnType<typeof criarPoeira>;
     arvores: Map<string, THREE.Mesh[]>;
@@ -407,6 +444,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     r.domElement.style.height = '100%';
     r.domElement.style.imageRendering = 'pixelated';
     el.appendChild(r.domElement);
+    // o iPhone pode tirar o desenho 3D (pouca memória): pede de volta em vez de ficar preto para sempre
+    const perdeu = (ev: Event) => ev.preventDefault();
+    r.domElement.addEventListener('webglcontextlost', perdeu);
     const cena = new THREE.Scene();
     cena.background = new THREE.Color(embaixo ? '#08070a' : naSala ? '#0e0a08' : '#ddd6c0');
     cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : naSala ? new THREE.Fog('#0e0a08', 40, 90) : new THREE.Fog('#ddd6c0', 34, 72);
@@ -430,10 +470,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const c = tela(k.w * PX, k.h * PX);
       const cx = c.getContext('2d');
       if (cx) pintarEnfeite(cx, e);
-      const m = emPe(c, k.w, k.h);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
+      const modelo = MODELO_DO_ENFEITE[e.tipo];
+      const m3 = modelo ? movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), 0, modelo.w, modelo.h) : null;
+      if (m3) {
+        cena.add(m3);
+        continue;
+      }
+      const m = emPe(c, k.w, k.h);
+      // as plantas cruzadas ficam retas (não inclinam com a câmera): um pouco mais altas, para não achatar
+      if (PLANTA_CRUZADA.has(e.tipo)) cruzar(m).scale.y = 1.2;
       m.position.set(px, chao(px, pz), pz);
+      // de frente para onde a câmera fica nesse lugar (em Óstia ela olha para o mar, do norte): fixo
+      m.userData.giro = frenteFixa(px, pz);
       // o que balança quando o gladiador passa raspando (plantas, bancas, varais, bandeiras)
       if (MEXE.has(e.tipo)) m.userData.mexe = { x: e.x + 0.5, y: e.y + 0.5, forca: 0 };
       lista.push(m);
@@ -503,17 +553,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       obs?.disconnect();
       projetorRef.current = null;
       giroRef.current = 0;
-      cena.traverse((o) => {
-        const m = o as THREE.Mesh;
-        if (m.geometry) m.geometry.dispose();
-        // o material pode ser uma lista (uma caixa com um desenho por face, nos prédios novos)
-        const mats = ([] as (THREE.MeshBasicMaterial | undefined)[]).concat(m.material as THREE.MeshBasicMaterial | THREE.MeshBasicMaterial[] | undefined);
-        for (const mat of mats) {
-          if (!mat) continue;
-          mat.map?.dispose();
-          mat.dispose();
-        }
-      });
+      r.domElement.removeEventListener('webglcontextlost', perdeu);
+      // o material pode ser uma lista (uma caixa com um desenho por face) e o que é de todos fica (descartar3d.ts)
+      descartar(cena);
       r.dispose();
       r.domElement.remove();
       motor.current = null;
@@ -540,8 +582,18 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     return () => cancelAnimationFrame(id);
   }, [mirante]);
 
-  // a cada quadro: chão por perto, gente, gladiador, câmera e o desenho
+  // a cada quadro: chão por perto, gente, gladiador, câmera e o desenho. Um erro num quadro não derruba o
+  // mundo inteiro (antes: a tela preta); fica no console uma vez e o próximo quadro tenta de novo.
+  const errou = useRef(false);
   useEffect(() => {
+    try {
+      desenharQuadro();
+    } catch (e) {
+      if (!errou.current) console.error('Mundo3D: um quadro falhou', e);
+      errou.current = true;
+    }
+  });
+  const desenharQuadro = () => {
     const m = motor.current;
     if (!m || mirante) return;
     const { cena, cam } = m;
@@ -640,12 +692,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         montados++;
         const g = montarPredio(p);
         cena.add(g);
-        const mats: THREE.MeshBasicMaterial[] = [];
-        g.traverse((o) => {
-          const mat = (o as THREE.Mesh).material as THREE.MeshBasicMaterial | undefined;
-          if (mat) mats.push(mat);
-        });
-        m.predios.set(p.id, { g, caixa: new THREE.Box3().setFromObject(g), mats, apagado: false, sombra: null, horaSombra: null });
+        m.predios.set(p.id, { g, caixa: new THREE.Box3().setFromObject(g), apagado: false, sombra: null, horaSombra: null });
       } else if (!perto && tem) {
         cena.remove(tem.g);
         if (tem.sombra) {
@@ -653,13 +700,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           tem.sombra.geometry.dispose();
           (tem.sombra.material as THREE.Material).dispose();
         }
-        tem.g.traverse((o) => {
-          const mm = o as THREE.Mesh;
-          mm.geometry?.dispose();
-          const mat = mm.material as THREE.MeshBasicMaterial | undefined;
-          mat?.map?.dispose();
-          mat?.dispose();
-        });
+        descartar(tem.g);
         m.predios.delete(p.id);
       }
     }
@@ -669,13 +710,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (m.casa) {
         cena.remove(m.casa.i.g);
         m.emPe = m.emPe.filter((o) => !m.casa!.i.emPe.includes(o));
-        m.casa.i.g.traverse((o) => {
-          const mm = o as THREE.Mesh;
-          mm.geometry?.dispose();
-          const mat = mm.material as THREE.MeshBasicMaterial | undefined;
-          mat?.map?.dispose();
-          mat?.dispose();
-        });
+        // (08/12) antes isto quebrava com os móveis 3D (material em lista): o mundo caía, ficava o fantasma
+        // da casa por cima da rua e depois a tela preta. Agora descartar3d.ts sabe jogar fora qualquer coisa.
+        descartar(m.casa.i.g);
         m.casa = null;
       }
       if (casa) {
@@ -723,6 +760,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const ax = o.x + k.dx + k.w / 2;
       const az = o.y + k.dy + k.h;
       malha.position.set(ax, chao(ax, az), az);
+      if (!fechado) malha.userData.giro = frenteFixa(ax, az);
       cena.add(malha);
       m.emPe.push(malha);
       m.obstaculos.set(o.id, { m: malha, abriu });
@@ -889,20 +927,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     cam.lookAt(m.alvo);
     m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
     m.ceu.rotation.y = 0;
-    // tudo o que é em pé olha para a câmera (só gira em volta do eixo de pé)
-    // inclinam para trás junto com a câmera: ficam do tamanho certo, sem achatar
+    // a gente olha para a câmera (só gira em volta do eixo de pé) e inclina para trás junto com ela
     const olhar = new THREE.Euler(-(m.elev * INCLINA), m.giro, 0, 'YXZ');
+    // AS COISAS EM PÉ NÃO GIRAM (08/12/2026): ficam de frente para o sul; só inclinam para trás com a câmera
+    // (para não achatar). As plantas cruzadas ficam retas. O balanço quando alguém passa raspando continua.
     for (const o of m.emPe) {
       const mx = o.userData.mexe as { x: number; y: number; forca: number } | undefined;
-      if (!mx) {
-        o.rotation.copy(olhar);
-        continue;
+      let balanco = 0;
+      if (mx) {
+        if (s.andando && Math.hypot(mx.x - s.x, mx.y - s.y) < 1.3) mx.forca = 1;
+        mx.forca *= 0.94;
+        balanco = mx.forca > 0.02 ? Math.sin(s.tempo / 70) * 0.07 * mx.forca : 0;
       }
-      if (s.andando && Math.hypot(mx.x - s.x, mx.y - s.y) < 1.3) mx.forca = 1;
-      mx.forca *= 0.94;
-      o.rotation.set(olhar.x, olhar.y, mx.forca > 0.02 ? Math.sin(s.tempo / 70) * 0.07 * mx.forca : 0, 'YXZ');
+      o.rotation.set(o.userData.cruz ? 0 : olhar.x, (o.userData.giro as number | undefined) ?? 0, balanco, 'YXZ');
     }
-    for (const l of m.arvores.values()) for (const a of l) a.rotation.set(olhar.x * 0.6, olhar.y, 0, 'YXZ');
     for (const g of m.gente.values()) {
       const c = g.children[0]!;
       c.rotation.set(olhar.x, olhar.y, (c.userData.balanco as number) ?? 0, 'YXZ');
@@ -945,25 +983,32 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       for (const g of m.gente.values()) puxar(g, g.getObjectByName('corpo')!);
     }
     m.poeira.quadro(s.x, chaoAqui, heroiZ, jeito, olhar);
-    // os prédios entre a câmera e o gladiador ficam transparentes (para ele não sumir atrás)
-    const olho = cam.position.clone();
-    const pe = new THREE.Vector3(s.x, chaoAqui + 0.7, heroiZ);
-    const raio = new THREE.Ray(pe, olho.clone().sub(pe).normalize());
-    const ate = olho.distanceTo(pe);
-    const toque = new THREE.Vector3();
+    // O QUE TAPA O GLADIADOR DESBOTA (08/12/2026, o Lucas: "a parede tapa a visão"): os prédios, os móveis e
+    // as coisas altas entre a câmera e ele somem devagar até virar um vidro fraquinho (descartar3d.ts). Olha
+    // do pé, da cintura e da cabeça (antes era um raio só, da cintura: o prédio tapava a cabeça e ficava).
+    const tapa = raiosAteACamera(cam.position, new THREE.Vector3(s.x, chaoAqui, heroiZ));
     for (const pr of m.predios.values()) {
-      const bate = !(noAlto && pr.caixa.containsPoint(pe)) && !!raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) < ate && toque.distanceTo(pe) > 0.4;
+      const bate = tapa(pr.caixa, noAlto);
+      desbotar(pr.g, bate);
       if (bate === pr.apagado) continue;
       pr.apagado = bate;
       // o prédio moderno que tapa: some tudo acima do térreo
       const alto = pr.g.getObjectByName('alto-da-torre');
       if (alto) alto.visible = !bate;
-      for (const mat of pr.mats) {
-        mat.transparent = bate;
-        mat.opacity = bate ? 0.32 : 1;
-        mat.depthWrite = !bate;
-        mat.needsUpdate = true;
+    }
+    for (const o of [...(m.sala?.moveis ?? []), ...(m.casa?.i.moveis ?? [])]) {
+      const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));
+      // só o que é alto (a mesa e a cama baixinhas não tapam ninguém)
+      desbotar(o, cx0.max.y - cx0.min.y > 0.9 && tapa(cx0));
+    }
+    for (const o of m.emPe) {
+      const t = o.userData.tam as { w: number; h: number } | undefined;
+      if (!t || t.h < 1.6 || Math.abs(o.position.x - s.x) > 8 || o.position.z < heroiZ || o.position.z > heroiZ + 10) {
+        if (o.userData.desbote) desbotar(o, false);
+        continue;
       }
+      const b = new THREE.Box3(new THREE.Vector3(o.position.x - t.w / 2, o.position.y, o.position.z - 0.3), new THREE.Vector3(o.position.x + t.w / 2, o.position.y + t.h, o.position.z + 0.3));
+      desbotar(o, tapa(b));
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
     // O FAROL DE NOITE: a luz gira devagar por cima do mar (o farol é um prédio; a torre fica transparente
@@ -986,7 +1031,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const longe = cam.position.distanceTo(new THREE.Vector3(x, o.alt + z, o.z));
       return { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100, s: Math.max(0.2, Math.min(2.5, 22 / longe)) };
     };
-  });
+  };
 
   return (
     <>
