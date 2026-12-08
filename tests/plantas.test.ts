@@ -58,6 +58,28 @@ describe('plantas das casas', () => {
     });
   }
 
+  // 08/12/2026, o Lucas: "Nenhum cômodo pode ficar sem móveis". Todo cômodo (corredor e patamar de escada
+  // também) tem pelo menos max(3, área/7) móveis, e cômodo grande (30 quadradinhos ou mais) tem alguma coisa
+  // no meio, longe das paredes, para o chão não ficar vazio.
+  it('nenhum cômodo fica vazio: móveis que chegam para o tamanho, e coisa no meio dos grandes', () => {
+    const vazios: string[] = [];
+    for (const [id, pl] of Object.entries(PLANTAS))
+      pl.andares.forEach((a, k) =>
+        a.comodos.forEach((c) => {
+          const [x0, y0, x1, y1] = c.r;
+          const area = (x1 - x0 + 1) * (y1 - y0 + 1);
+          const ms = (c.moveis ?? []).filter(([x, y]) => x >= x0 && x <= x1 && y >= y0 && y <= y1);
+          // a escada conta como móvel do cômodo onde ela fica
+          const esc = (pl.escadas ?? []).filter((e) => k >= e.de && k <= e.ate && e.x >= x0 && e.x <= x1 && e.y >= y0 && e.y <= y1);
+          const todos = [...ms.map(([x, y]) => [x, y] as const), ...esc.map((e) => [e.x, e.y] as const)];
+          const precisa = Math.max(3, Math.ceil(area / 7));
+          if (todos.length < precisa) vazios.push(`${id} "${c.nome}" (andar ${k}): ${todos.length} de ${precisa} móveis`);
+          if (area >= 30 && !todos.some(([x, y]) => x > x0 && x < x1 && y > y0 && y < y1)) vazios.push(`${id} "${c.nome}" (andar ${k}): nada no meio`);
+        }),
+      );
+    expect(vazios).toEqual([]);
+  });
+
   it('as coisas que moravam dentro dos prédios com planta continuam existindo, dentro da casa', () => {
     for (const id of Object.keys(PLANTAS)) {
       const p = ro.predios.find((q) => q.id === id)!;

@@ -420,6 +420,8 @@ export type ChefeLudus = (typeof CHEFOES_LUDUS)[number];
 export type TipoMovel =
   // o fundo do Ludus: o troféu de cada chefão vencido e o mosaico da luta (06/12/2026)
   | `trofeu-${ChefeLudus}` | `mosaico-${ChefeLudus}` | 'mosaico-pano'
+  // 08/12: os do chão, de pisar por cima (tapete, passadeira de corredor, esteira de palha)
+  | 'tapete' | 'tapete-azul' | 'esteira'
   // 06/12: os quatro que eram trancados (a livraria do Hermes, as duas ínsulas e a escola)
   | 'estante-hermes' | 'balcao-hermes' | 'caixote-livros' | 'livros-chao'
   | 'cama-abandonada' | 'mesa-pratos' | 'berco-vazio' | 'cortina-rasgada'

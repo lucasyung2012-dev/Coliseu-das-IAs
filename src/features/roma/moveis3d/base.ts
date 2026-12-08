@@ -3,6 +3,21 @@ import { BARRO, BRONZE, CREME, FERRO, LIVROS, MAD, MAD_CL, MAD_ESC, Modelo, PEDR
 
 /** Os primeiros modelos (as casas-piloto, 07/12/2026). */
 export const MODELOS_BASE: Record<string, Modelo> = {
+  // 08/12: os do chão (de pisar por cima): o tapete, a passadeira azul e a esteira de palha
+  tapete: (g) => {
+    cx(g, 0.96, 0.02, 0.96, 0, 0, 0, '#8a2a2a', 'pano');
+    cx(g, 0.7, 0.022, 0.7, 0, 0.001, 0, '#c8963a', 'pano');
+    cx(g, 0.4, 0.024, 0.4, 0, 0.002, 0, '#8a2a2a', 'pano');
+  },
+  'tapete-azul': (g) => {
+    cx(g, 0.96, 0.02, 0.96, 0, 0, 0, '#2a4a7a', 'pano');
+    cx(g, 0.72, 0.022, 0.72, 0, 0.001, 0, '#e0d4b0', 'pano');
+    cx(g, 0.26, 0.024, 0.26, 0, 0.002, 0, '#2a4a7a', 'pano');
+  },
+  esteira: (g) => {
+    cx(g, 0.92, 0.025, 0.86, 0, 0, 0, '#c8b070', 'palha');
+    for (let k = 0; k < 4; k++) cx(g, 0.92, 0.027, 0.04, 0, 0.001, -0.3 + k * 0.2, '#a08a50', 'palha');
+  },
   cama: cama('#3a6a9a'),
   'cama-hospedaria': cama('#7a5a3a', MAD_ESC),
   'cama-florida': cama('#c86a8a'),

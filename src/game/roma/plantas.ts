@@ -49,6 +49,9 @@ export interface Planta {
   paredeEstilo?: SalaRoma['paredeEstilo'];
 }
 
+/** Os móveis do chão (tapete, esteira): ficam deitados e dá para pisar por cima. */
+export const DE_PISAR = new Set<string>(['tapete', 'tapete-azul', 'esteira']);
+
 const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${p.id}-${k}`);
 
 /** Monta as salas de um prédio com planta. */
@@ -84,7 +87,7 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
     );
     const moveis: SalaRoma['moveis'] = a.comodos.flatMap((c) => (c.moveis ?? []).map(([x, y, tipo]) => ({ x, y, tipo })));
     for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna' });
-    for (const m of moveis) g[m.y * a.w + m.x] = SALA.MOVEL;
+    for (const m of moveis) if (!DE_PISAR.has(m.tipo)) g[m.y * a.w + m.x] = SALA.MOVEL;
     if (k === 0) g[(a.h - 1) * a.w + pl.porta] = SALA.SAIDA;
     return {
       id: idDoAndar(p, k),

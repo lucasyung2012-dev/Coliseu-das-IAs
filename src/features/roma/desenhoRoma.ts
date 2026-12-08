@@ -1047,6 +1047,17 @@ function pisoDentro(c: Ctx, piso: Piso | undefined, X: number, Y: number, x: num
  */
 const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>> = {
   ...MOVEIS_DETALHE,
+  // ---- 08/12: os do chão, de pisar por cima
+  tapete: (c, X, Y) => {
+    r(c, X + 1, Y + 1, 14, 14, '#8a2a2a'); r(c, X + 3, Y + 3, 10, 10, '#c8963a'); r(c, X + 5, Y + 5, 6, 6, '#8a2a2a');
+  },
+  'tapete-azul': (c, X, Y) => {
+    r(c, X + 1, Y + 1, 14, 14, '#2a4a7a'); r(c, X + 3, Y + 3, 10, 10, '#e0d4b0'); r(c, X + 6, Y + 6, 4, 4, '#2a4a7a');
+  },
+  esteira: (c, X, Y) => {
+    r(c, X + 1, Y + 2, 14, 12, '#c8b070');
+    for (let k = 0; k < 4; k++) r(c, X + 1, Y + 3 + k * 3, 14, 1, '#a08a50');
+  },
   // ---- a Ilha do Tibre: o templo de Portuno
   'ancora-votiva': (c, X, Y) => {
     r(c, X + 7, Y + 2, 2, 11, '#6a6a72'); r(c, X + 4, Y + 3, 8, 2, '#6a6a72');
