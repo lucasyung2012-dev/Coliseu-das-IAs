@@ -54,6 +54,7 @@ function Tela({ largura, altura, pintar, className, style }: { largura: number; 
 }
 
 import { Acordou, SonoNaCama } from './Sono';
+import { entradaRelativa, travarGiro } from './camera3d';
 import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from '@/game/roma/vitoriasLudus';
 import { obterProgresso } from '@/game/progresso';
 import type { ChefeLudus, Guardado } from '@/game/roma/romaNova';
@@ -81,9 +82,7 @@ function girarEntrada(e: EntradaMundo, giro: number): EntradaMundo {
     ix /= n;
     iy /= n;
   }
-  const c = Math.cos(giro);
-  const sn = Math.sin(giro);
-  return { cima: false, baixo: false, esq: false, dir: false, vx: ix * c + iy * sn, vy: -ix * sn + iy * c };
+  return { cima: false, baixo: false, esq: false, dir: false, ...entradaRelativa(ix, iy, giro) };
 }
 
 const CHAVE_CENAS = 'coliseu.roma-nova.cenas';
@@ -471,6 +470,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const giroRef = useRef(0);
   // enquanto o dedo segura uma direção, o giro fica TRAVADO no de quando começou (sem fazer curvinha)
   const giroTravado = useRef<number | null>(null);
+  const travaDaSala = useRef<{ giro: number; ang: number } | null>(null);
   const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
   useEffect(() => {
     if (!troca) return;
@@ -531,7 +531,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const esperando = esperaAte.current !== null;
       const e0 = entrada.current;
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
-      if (!segurando) giroTravado.current = null;
+      if (ehSala(estado.current.andar)) {
+        // dentro de casa a câmera vira atrás dele: o controle pega o giro novo quando o dedo muda de direção
+        const forte = Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
+        const ix = forte ? e0.vx! : (e0.dir ? 1 : 0) - (e0.esq ? 1 : 0);
+        const iy = forte ? e0.vy! : (e0.baixo ? 1 : 0) - (e0.cima ? 1 : 0);
+        travaDaSala.current = travarGiro(travaDaSala.current, giroRef.current, segurando && (ix || iy) ? Math.atan2(iy, ix) : null);
+        giroTravado.current = travaDaSala.current?.giro ?? null;
+      } else if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
       let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
