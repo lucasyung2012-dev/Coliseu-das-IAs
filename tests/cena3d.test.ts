@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { descartar, desbotar, ehFixo, fixar, VIDRO } from '@/features/roma/descartar3d';
 import { raiosAteACamera } from '@/features/roma/vista3d';
-import { tapaOPe } from '@/features/roma/interiores3d';
+import { montarSala } from '@/features/roma/interiores3d';
+import { SALA, type SalaRoma } from '@/game/roma/romaNova';
 import { movel3d } from '@/features/roma/moveis3d';
 import { GEO_CAIXA, matsCaixa } from '@/features/roma/moveis3d/pecas';
 import { vistaDoGuardado } from '@/features/roma/AbrirGuardado';
@@ -83,13 +84,23 @@ describe('a cena 3D de Roma: jogar fora, desbotar e a câmera', () => {
     expect(o.material).toBe(mat);
   });
 
-  it('a parede logo ao sul do gladiador abaixa (antes ficava em pé e tapava a tela)', () => {
-    // o pé fica em y + 0.8 do quadradinho; a fileira de parede do quadradinho seguinte (z = y + 1)
-    expect(tapaOPe(7, 6.8)).toBe(true);
-    // na porta da própria fileira, a frente dela fica na frente do pé
-    expect(tapaOPe(7, 7.8)).toBe(true);
-    // a fileira atrás (ao norte) fica em pé
-    expect(tapaOPe(6, 7.8)).toBe(false);
+  it('as paredes da sala ficam inteiras e paradas (nada de abaixar na frente dele)', () => {
+    const w = 6;
+    const h = 5;
+    const grade = Array.from({ length: w * h }, (_, i) => {
+      const x = i % w;
+      const y = Math.floor(i / w);
+      return x === 0 || y === 0 || x === w - 1 || y === h - 1 ? SALA.PAREDE : SALA.PISO;
+    });
+    const sala = { w, h, grade, estilo: 'casa', moveis: [] } as unknown as SalaRoma;
+    const i = montarSala(sala, []);
+    expect(i.fileiras.length).toBeGreaterThan(0);
+    // todas na altura cheia (4,6 nas casas), inclusive a da frente (a do sul, a mais perto da câmera de antes)
+    for (const f of i.fileiras) {
+      expect(f.alto).toBe(4.6);
+      expect(f.m.scale.y).toBe(1);
+    }
+    expect(i.fileiras.some((f) => f.z === h - 1)).toBe(true);
   });
 
   it('a caixa entre a câmera e o gladiador tapa; a de trás e a do lado não', () => {

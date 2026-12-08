@@ -31,6 +31,46 @@ export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'norma
   return compor(comRosto(GLADIADORES_HD[ia], ia, expressao), atras, frente);
 }
 
+/**
+ * DE COSTAS (09/12/2026, a câmera dentro de casa vem atrás dele): o mesmo desenho visto por trás. O rosto vira
+ * o capacete (ou os cabos do Octavius), a luz do peito vira a placa das costas, e o desenho vira de lado (o
+ * escudo e a espada trocam de lado na tela, como é visto de trás). Regiões na grade 44 × 50, sem a margem:
+ * [linha de cima, linha de baixo, coluna da esquerda, coluna da direita, a cor que cobre].
+ */
+const COSTAS: Record<IaId, { cabeca: [number, number, number, number, string]; peito: [number, number, number, number, string] }> = {
+  claude: { cabeca: [6, 18, 14, 29, 'M'], peito: [21, 28, 18, 25, 'M'] },
+  chatgpt: { cabeca: [8, 17, 13, 28, 'H'], peito: [19, 26, 18, 24, 'S'] },
+  gemini: { cabeca: [6, 18, 15, 28, 'M'], peito: [20, 29, 18, 27, 'M'] },
+};
+const ROSTO_SOME = new Set(['S', 's', 'K', 'W', 'c', 'R']);
+const PEITO_SOME = new Set(['D', 'W', 'L', 'J', 's']);
+
+export function gradeGladiadorDeCostas(ia: IaId): string[] {
+  const r = COSTAS[ia];
+  const g = GLADIADORES_HD[ia].map((l) => [...l]);
+  const cobrir = ([y0, y1, x0, x1, cor]: [number, number, number, number, string], some: Set<string>) => {
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= x1; x++) {
+        const c = g[y]?.[x];
+        if (c !== undefined && some.has(c)) g[y]![x] = cor;
+      }
+  };
+  cobrir(r.cabeca, ROSTO_SOME);
+  cobrir(r.peito, PEITO_SOME);
+  // a sombra na nuca e a costura no meio das costas
+  const [hy0, hy1, hx0, hx1] = r.cabeca;
+  for (let y = hy0; y <= hy1; y++) {
+    const linha = g[y]!;
+    let ultimo = -1;
+    for (let x = hx0; x <= hx1; x++) if (linha[x] === r.cabeca[4]) ultimo = x;
+    if (ultimo > 0) linha[ultimo] = r.cabeca[4] === 'H' ? 'H' : 'm';
+  }
+  const [py0, py1, px0, px1, pc] = r.peito;
+  const meio = Math.round((px0 + px1) / 2);
+  for (let y = py0; y <= py1; y++) if (g[y]?.[meio] === pc) g[y]![meio] = pc === 'S' ? 's' : 'm';
+  return compor(g.map((l) => l.reverse().join('')), [], []);
+}
+
 /** Junta o equipamento de trás, o desenho e o equipamento da frente, com 1 de margem e o contorno escuro. */
 function compor(arte: string[], atras: Passo[], frente: Passo[]): string[] {
   const largura = (arte[0]?.length ?? 44) + 2;

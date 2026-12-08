@@ -13,8 +13,9 @@ import { BURACO_DA_DESCIDA, escadaDaCasa } from './moveis3d/escadaCasa';
  * - CASA PEQUENA: entrando, o prédio de fora some e fica a casa cortada, como numa maquete: a parede do
  *   fundo com o desenho de dentro (prateleiras, nichos, ferramentas...), as paredes dos lados, a frente
  *   baixinha (com o vão da porta) e cada móvel em pé, virado para a câmera.
- * - SALA DE PRÉDIO GRANDE: o chão é o desenho da sala deitado; as paredes sobem em blocos (as que ficam
- *   entre a câmera e o gladiador abaixam, para ele não sumir) e os móveis ficam em pé.
+ * - SALA DE PRÉDIO GRANDE: o chão é o desenho da sala deitado; as paredes sobem em blocos, inteiras e fixas
+ *   (09/12/2026: a câmera vem atrás dele e chega perto quando tem parede no caminho, camera3d.ts) e os móveis
+ *   ficam em pé.
  */
 
 export const ALTO_DA_PAREDE = 2.4;
@@ -187,7 +188,7 @@ export interface Interior {
   g: THREE.Group;
   /** O que fica virado para a câmera. */
   emPe: THREE.Object3D[];
-  /** As fileiras de parede (abaixam quando ficam na frente do gladiador); `alto` é a altura cheia delas. */
+  /** As fileiras de parede (inteiras e fixas); `alto` é a altura delas. */
   fileiras: { z: number; m: THREE.Object3D; alto?: number }[];
   /** Os móveis e colunas em pé (desbotam quando ficam entre a câmera e o gladiador). */
   moveis: THREE.Object3D[];
@@ -462,7 +463,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const chao = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), ...(buracos.length ? { alphaTest: 0.5 } : {}) }));
   chao.renderOrder = -5;
   g.add(chao);
-  // as paredes: cada bloco com a cor do desenho dele; abaixam as que ficam na frente
+  // as paredes: cada bloco com a cor do desenho dele, todas inteiras
   const dados = cx?.getImageData(0, 0, c.width, c.height).data;
   const corDe = (x: number, y: number) => {
     if (!dados) return new THREE.Color('#8a7a64');
@@ -483,11 +484,11 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
   const naCasa = sala.estilo === 'casa';
   const tex = textura(naCasa ? telaDaParedeDaCasa(sala.paredeEstilo ?? 'reboco', sala.parede ?? '#e4d0b0', sala.w * 13 + sala.h) : telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
-  const mat = new THREE.MeshBasicMaterial({ map: tex });
+  const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
   // 09/12: na casa grande, cada cômodo pode ter a parede dele (a cozinha de azulejo, o porão de pedra): o
   // bloco de parede fica com a do cômodo que ele mostra para a câmera (o de baixo primeiro, depois os lados)
   const proprias = naCasa ? sala.paredesDosComodos ?? [] : [];
-  const matsProprios = proprias.map((q, i) => new THREE.MeshBasicMaterial({ map: textura(telaDaParedeDaCasa(q.estilo, q.cor, sala.w * 13 + sala.h + i * 7)) }));
+  const matsProprios = proprias.map((q, i) => new THREE.MeshBasicMaterial({ map: textura(telaDaParedeDaCasa(q.estilo, q.cor, sala.w * 13 + sala.h + i * 7)), vertexColors: true }));
   const dentroDe = (x: number, y: number) => proprias.findIndex((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
   const comodoDoBloco = (x: number, y: number) => {
     for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [-1, -1], [1, -1]] as const) {
@@ -499,10 +500,18 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   };
   const bloco = new THREE.BoxGeometry(1, 1, 1);
   bloco.translate(0, 0.5, 0);
+  // 09/12: cada face com a sua luz (a câmera agora vira e chega baixinho: com a mesma cor em todas, a parede
+  // ficava chapada). A ordem das faces da caixa: leste, oeste, topo, baixo, sul, norte.
+  {
+    const luz = [0.8, 0.72, 0.55, 1, 1, 0.9];
+    const cores = new Float32Array(24 * 3);
+    for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) cores.set([luz[f]!, luz[f]!, luz[f]!], (f * 4 + v) * 3);
+    bloco.setAttribute('color', new THREE.BufferAttribute(cores, 3));
+  }
   // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
   const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
   for (let y = 0; y < sala.h; y++) {
-    const porMat = new Map<number, number[]>();
+    const porMat = new Map<string, number[]>();
     for (let x = 0; x < sala.w; x++) {
       if (t(x, y) !== SALA.PAREDE) continue;
       // em Óstia, a parte de baixo da "parede" é o mar do porto (fica deitado)
@@ -513,11 +522,23 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
         return v !== SALA.PAREDE && v !== SALA.NADA;
       });
       if (!encosta) continue;
-      const qual = proprias.length ? comodoDoBloco(x, y) : -1;
-      porMat.set(qual, [...(porMat.get(qual) ?? []), x]);
+      // 09/12: a câmera agora vira, então cada face mostra a parede do cômodo para onde ela olha (a divisória
+      // entre o banheiro e o quarto: azulejo do lado do banheiro, a parede do quarto do lado do quarto)
+      let chave = '-1';
+      if (proprias.length) {
+        const geral = comodoDoBloco(x, y);
+        const daFace = (dx: number, dy: number) => {
+          const v = t(x + dx, y + dy);
+          return v === SALA.PAREDE || v === SALA.NADA ? geral : dentroDe(x + dx, y + dy);
+        };
+        // a ordem das faces da caixa: leste, oeste, topo, baixo, sul, norte
+        chave = [daFace(1, 0), daFace(-1, 0), geral, geral, daFace(0, 1), daFace(0, -1)].join(',');
+      }
+      porMat.set(chave, [...(porMat.get(chave) ?? []), x]);
     }
-    for (const [qual, cel] of porMat) {
-      const linha = new THREE.InstancedMesh(bloco, qual < 0 ? mat : matsProprios[qual]!, cel.length);
+    for (const [chave, cel] of porMat) {
+      const faces = chave.split(',').map((q) => (Number(q) < 0 ? mat : matsProprios[Number(q)]!));
+      const linha = new THREE.InstancedMesh(bloco, faces.length === 1 ? faces[0]! : faces, cel.length);
       const mm = new THREE.Matrix4();
       cel.forEach((x, i) => {
         mm.makeScale(1, alto, 1).setPosition(x + 0.5, 0, y + 0.5);
@@ -592,24 +613,6 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   }
   (chao.material as THREE.MeshBasicMaterial).map!.needsUpdate = true;
   return { g, emPe: lista, fileiras, moveis };
-}
-
-/** Quão alta fica a parede abaixada (em quadradinhos): um rodapé, para ver o gladiador inteiro. */
-export const PAREDE_CORTADA = 0.4;
-
-/**
- * As fileiras de parede que tapam o gladiador: toda fileira cuja frente (a face do sul, em z + 1) fica na
- * frente do pé dele. (08/12/2026: antes era `z > pé + 0.2`; com o pé em y + 0.8, a fileira logo ao sul
- * ficava em pé, e nas casas a parede tem 4,6 de altura: tapava a tela inteira.)
- */
-export const tapaOPe = (zFileira: number, zHeroi: number) => zFileira + 1 > zHeroi + 0.02;
-
-/** Abaixa as paredes que ficam entre a câmera (no sul) e o gladiador, devagar. */
-export function cortarFrente(i: Interior, zHeroi: number) {
-  for (const f of i.fileiras) {
-    const alvo = tapaOPe(f.z, zHeroi) ? Math.min(1, PAREDE_CORTADA / (f.alto ?? ALTO_DA_PAREDE)) : 1;
-    f.m.scale.y += (alvo - f.m.scale.y) * 0.2;
-  }
 }
 
 export type { TipoMovel };
