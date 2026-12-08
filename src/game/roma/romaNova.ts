@@ -658,6 +658,8 @@ export interface SalaRoma {
   pisos?: { x0: number; y0: number; x1: number; y1: number; tipo: 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha'; cor: string; cor2: string }[];
   parede?: string;
   paredeEstilo?: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore';
+  /** As casas com planta: o nome de cada cômodo e o retângulo do chão dele (para o mapa escrever o nome). */
+  comodos?: { nome: string; x0: number; y0: number; x1: number; y1: number }[];
   /** 09/12: o cômodo que tem a parede dele (a cozinha de azulejo, o porão de pedra): a parede em volta dele. */
   paredesDosComodos?: { x0: number; y0: number; x1: number; y1: number; cor: string; estilo: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore' }[];
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */

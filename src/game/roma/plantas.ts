@@ -181,6 +181,7 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
       entrada: k === 0 ? [pl.porta, a.h - 2] : [pl.escadas?.find((e) => escadaNoAndar(e, k))?.x ?? 1, (pl.escadas?.find((e) => escadaNoAndar(e, k))?.y ?? 1) + 1],
       moveis,
       pisos,
+      comodos: a.comodos.map((c) => ({ nome: c.nome, x0: c.r[0], y0: c.r[1], x1: c.r[2], y1: c.r[3] })),
       parede: a.parede ?? pl.parede ?? p.parede,
       paredeEstilo: a.paredeEstilo ?? pl.paredeEstilo ?? 'reboco',
       ...(a.comodos.some((c) => c.parede || c.paredeEstilo)

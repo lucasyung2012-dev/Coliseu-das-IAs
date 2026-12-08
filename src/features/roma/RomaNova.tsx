@@ -33,7 +33,9 @@ import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { VISUAIS } from '@/game/roma/visuais';
 import { rotaGps } from '@/game/roma/gps';
 import { BandeiraMarca, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
-import { MINI, REAL, pintarFoto, pintarMiniSala } from './desenhoRoma';
+import { PX, REAL, pintarFoto } from './desenhoRoma';
+import { pintarPlanta } from './plantaNoMapa';
+import { comodoEm } from '@/game/roma/mapaDaCasa';
 
 /**
  * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
@@ -150,14 +152,14 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'baixo'), [ro]);
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
-  const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarMiniSala(c, sala) : null), [sala]);
+  const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarPlanta(c, ro, sala) : null), [ro, sala]);
   const [w, h] = tamanhoDo(ro, s.andar);
   // numa sala, o minimapa mostra a sala inteira, grande; na rua, 34 × 23 quadradinhos em volta
   const JW = sala ? Math.max(w + 2, ((h + 2) * 34) / 23) : 34;
   const JH = (JW * 23) / 34;
   const cx = sala ? (w - JW) / 2 : Math.max(0, Math.min(LARGURA - JW, s.x - JW / 2));
   const cy = sala ? (h - JH) / 2 : Math.max(0, Math.min(ALTURA - JH, s.y - JH / 2));
-  const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void, px = MINI, style?: CSSProperties) => (
+  const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void, px = PX, style?: CSSProperties) => (
     <div className="absolute left-0 top-0" style={{ width: `${(largura / JW) * 100}%`, height: `${(altura / JH) * 100}%`, transform: `translate(${(-cx / largura) * 100}%, ${(-cy / altura) * 100}%)` }}>
       <Tela largura={largura * px} altura={altura * px} pintar={pintar} className="inset-0 h-full w-full" style={style} />
     </div>
@@ -227,6 +229,12 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
             <rect x={2} y={4} width={3} height={3} fill="#e8402a" />
             <rect x={3} y={1} width={1} height={3} fill="#ff8a6a" />
           </svg>
+        </span>
+      )}
+      {/* dentro da casa: o nome do cômodo onde você está */}
+      {sala && comodoEm(sala, s.x, s.y) && (
+        <span className="pointer-events-none absolute bottom-0 left-0 max-w-[82%] truncate bg-black/70 px-1 font-pixel text-[6px] leading-[10px] text-[#ffe9b0] sm:text-[8px] sm:leading-3" aria-hidden>
+          {comodoEm(sala, s.x, s.y)}
         </span>
       )}
       {/* o canto que diz: dá para abrir */}

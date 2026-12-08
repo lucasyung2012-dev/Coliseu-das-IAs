@@ -1,17 +1,23 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { deAntes } from '@/game/roma/blocos';
 import { createPortal } from 'react-dom';
-import { ALTURA, LARGURA, baseDe, ehSala, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
+import { ALTURA, LARGURA, baseDe, ehSala, presente, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
+import { andaresDoPredio, caixaDaCasa, nomesDosComodos, rotuloDoAndar } from '@/game/roma/mapaDaCasa';
 import Icone from '@/ui/pixel/Icones';
 import CabecaPixel from '@/ui/pixel/CabecaPixel';
 import { MORADAS_IMPORTANTES } from '@/game/roma/moradasImportantes';
-import { REAL, pintarFoto } from './desenhoRoma';
+import { PX, REAL, pintarFoto } from './desenhoRoma';
+import { pintarPlanta } from './plantaNoMapa';
 
 /**
  * O MAPA DE ROMA (04/12/2026, pedido do Lucas): tocar no minimapa abre a cidade inteira. Dá para
  * aproximar e afastar (botões, roda do mouse ou pinça com dois dedos), arrastar, trocar entre a rua e
  * o subsolo, e tocar num lugar para MARCAR o destino. A marca aparece no minimapa (com uma seta na
  * borda quando está longe). Tocar na marca de novo tira a marca.
+ *
+ * DENTRO DE UM PRÉDIO (08/12/2026, o Lucas, com o vídeo da casa da Lívia): o mapa abre na planta do andar
+ * onde você está (plantaNoMapa.ts), com o nome de cada cômodo, e dá para trocar de andar (sótão, térreo,
+ * porão) ou olhar a rua e o subsolo. A marca do destino é só da cidade: dentro da casa, tocar não marca.
  */
 
 export interface MarcaRoma {
@@ -114,12 +120,27 @@ export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
   return null;
 }
 
+/** O que o mapa grande está mostrando: a rua, o subsolo, ou um andar de dentro do prédio (o id da sala). */
+type Vista = 'rua' | 'baixo' | `sala:${string}`;
+
+/** O ícone de cada andar no botão (o térreo, os de cima e os de baixo da terra). */
+const iconeDoAndar = (nivel: number) => (nivel > 0 ? 'cima' : nivel < 0 ? 'baixo' : 'templo');
+
 export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null }) {
-  const [camada, setCamada] = useState<'rua' | 'baixo'>(() => ondeNaCidade(ro, s)?.andar ?? 'rua');
+  // dentro de um prédio, o mapa abre na planta do andar onde você está (e dá para trocar de andar)
+  const salaAqui = ehSala(s.andar) && ro.salas[s.andar.slice(5)] ? s.andar.slice(5) : null;
+  const andares = useMemo(() => (salaAqui ? andaresDoPredio(ro, salaAqui) : []), [ro, salaAqui]);
+  const [vista, setVista] = useState<Vista>(() => (salaAqui ? `sala:${salaAqui}` : (ondeNaCidade(ro, s)?.andar ?? 'rua')));
+  const sala = ehSala(vista) ? ro.salas[vista.slice(5)] : undefined;
+  const camada: 'rua' | 'baixo' | null = sala ? null : vista === 'baixo' ? 'baixo' : 'rua';
+  const W = sala ? sala.w : LARGURA;
+  const H = sala ? sala.h : ALTURA;
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'baixo'), [ro]);
+  const pintarSala = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarPlanta(c, ro, sala) : null), [ro, sala]);
+  const nomes = useMemo(() => (sala ? nomesDosComodos(sala) : []), [sala]);
 
-  // onde você está (numa sala: na porta por onde entrou)
+  // onde você está na cidade (numa sala: na porta por onde entrou)
   const aqui = ondeNaCidade(ro, s);
   const minhaCamada = aqui?.andar ?? null;
 
@@ -135,21 +156,34 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
     return () => obs.disconnect();
   }, []);
 
-  const [zoom, setZoom] = useState(1.8);
-  const [centro, setCentro] = useState<[number, number]>(() => (aqui ? [aqui.x, aqui.y] : [LARGURA / 2, ALTURA / 2]));
-  // a escala: no zoom 1 a cidade cobre a tela inteira (sem sobrar faixa vazia dos lados)
-  const base = Math.max(tam.w / LARGURA, tam.h / ALTURA);
+  const zoomInicial = (v: Vista) => (ehSala(v) ? 1 : 1.8);
+  const [zoom, setZoom] = useState(() => zoomInicial(vista));
+  const casa = useMemo(() => (sala ? caixaDaCasa(sala) : null), [sala]);
+  const meioDa = (cx: { x0: number; y0: number; x1: number; y1: number }): [number, number] => [(cx.x0 + cx.x1 + 1) / 2, (cx.y0 + cx.y1 + 1) / 2];
+  const [centro, setCentro] = useState<[number, number]>(() => (casa ? meioDa(casa) : aqui ? [aqui.x, aqui.y] : [LARGURA / 2, ALTURA / 2]));
+  // a escala: no zoom 1 a cidade cobre a tela inteira (sem sobrar faixa vazia dos lados); a casa cabe inteira
+  const base = casa ? Math.min(tam.w / (casa.x1 - casa.x0 + 1), tam.h / (casa.y1 - casa.y0 + 1)) * 0.94 : Math.max(tam.w / W, tam.h / H);
   const esc = base * zoom;
   const prender = (c: [number, number], e = esc): [number, number] => {
     const mx = tam.w / e / 2;
     const my = tam.h / e / 2;
-    const fx = LARGURA / 2 <= mx ? LARGURA / 2 : Math.max(mx, Math.min(LARGURA - mx, c[0]));
-    const fy = ALTURA / 2 <= my ? ALTURA / 2 : Math.max(my, Math.min(ALTURA - my, c[1]));
+    const fx = W / 2 <= mx ? W / 2 : Math.max(mx, Math.min(W - mx, c[0]));
+    const fy = H / 2 <= my ? H / 2 : Math.max(my, Math.min(H - my, c[1]));
     return [fx, fy];
   };
   const [cx, cy] = prender(centro);
   const paraTela = (x: number, y: number) => ({ left: tam.w / 2 + (x - cx) * esc, top: tam.h / 2 + (y - cy) * esc });
   const paraMapa = (px: number, py: number): [number, number] => [cx + (px - tam.w / 2) / esc, cy + (py - tam.h / 2) / esc];
+
+  /** Troca o que o mapa mostra (outro andar da casa, a rua ou o subsolo), começando no meio certo. */
+  const verOutro = (v: Vista) => {
+    if (v === vista) return;
+    setVista(v);
+    setZoom(zoomInicial(v));
+    const outra = ehSala(v) ? ro.salas[v.slice(5)] : undefined;
+    if (outra) setCentro(meioDa(caixaDaCasa(outra)));
+    else if (aqui) setCentro([aqui.x, aqui.y]);
+  };
 
   const mudarZoom = (dir: 1 | -1, foco?: [number, number]) => {
     const novo = Math.max(ZOOMS[0]!, Math.min(ZOOMS[ZOOMS.length - 1]!, zoom * (dir > 0 ? 1.25 : 0.8)));
@@ -200,7 +234,8 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
     const eraUm = dedos.current.size === 1;
     dedos.current.delete(ev.pointerId);
     if (dedos.current.size === 0) inicio.current = null;
-    if (!i || i.moveu || !eraUm) return;
+    // dentro da casa não se marca destino (a marca e o GPS são da cidade)
+    if (!i || i.moveu || !eraUm || !camada) return;
     // um toque: marca (ou tira a marca, se tocou nela)
     const [x, y] = paraMapa(...local(ev));
     if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA) return;
@@ -221,16 +256,26 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
     return () => window.removeEventListener('keydown', tecla);
   });
 
-  const eu = aqui && minhaCamada === camada ? paraTela(aqui.x, aqui.y - 0.3) : null;
-  const m = marca && marca.andar === camada ? paraTela(marca.x, marca.y) : null;
-  const tamIcone = Math.max(18, Math.min(34, esc * 3));
+  const eu = sala ? (salaAqui && vista === `sala:${salaAqui}` ? paraTela(s.x, s.y - 0.3) : null) : aqui && minhaCamada === camada ? paraTela(aqui.x, aqui.y - 0.3) : null;
+  const m = camada && marca && marca.andar === camada ? paraTela(marca.x, marca.y) : null;
+  const tamIcone = sala ? Math.max(20, Math.min(40, esc * 1.6)) : Math.max(18, Math.min(34, esc * 3));
   const letra = Math.max(9, Math.min(15, 6 + zoom * 2.2));
+  const letraComodo = Math.max(7, Math.min(14, esc * 0.42));
   const tamCabeca = Math.max(14, Math.min(30, esc * 2.4));
+  const pessoasAqui = sala ? ro.pessoas.filter((p) => p.andar === vista && presente(p, s) && s.pessoas[p.id]) : [];
+
+  // os botões de trocar o que se vê: os andares da casa (de cima para baixo) e depois a rua e o subsolo
+  const opcoes: { v: Vista; nome: string; icone: string }[] = [
+    ...andares.map((a) => ({ v: `sala:${a.id}` as Vista, nome: a.rotulo, icone: iconeDoAndar(a.nivel) })),
+    { v: 'rua', nome: 'RUA', icone: 'sol' },
+    { v: 'baixo', nome: 'SUBSOLO', icone: 'lanterna' },
+  ];
+  const ondeEstou = salaAqui ? (`sala:${salaAqui}` as Vista) : minhaCamada;
 
   const botao = 'flex items-center justify-center gap-1 rounded border-2 border-[#c8962a] bg-[#1a120a]/95 font-pixel text-[9px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-[11px] lg:text-sm';
   // fica na frente de tudo (fora da tela do jogo, que rola e corta)
   return createPortal(
-    <div className="fixed inset-0 z-[2000] flex flex-col bg-[#0a0d14]" role="dialog" aria-label="Mapa de Roma" onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()} onClick={(ev) => ev.stopPropagation()}>
+    <div className="fixed inset-0 z-[2000] flex flex-col bg-[#0a0d14]" role="dialog" aria-label={sala ? `Mapa de ${sala.nome}` : 'Mapa de Roma'} onPointerDown={(ev) => ev.stopPropagation()} onPointerUp={(ev) => ev.stopPropagation()} onClick={(ev) => ev.stopPropagation()}>
       <div
         ref={caixa}
         className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden"
@@ -240,12 +285,33 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
         onPointerCancel={soltou}
         onWheel={(ev) => mudarZoom(ev.deltaY < 0 ? 1 : -1, local(ev as unknown as PE))}
       >
-        <div className="absolute" style={{ ...paraTela(0, 0), width: LARGURA * esc, height: ALTURA * esc }}>
-          {/* no subsolo, a rua aparece apagada embaixo dos túneis (para saber onde fica cada coisa) */}
-          <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarRua} style={camada === 'baixo' ? { filter: 'brightness(0.3) saturate(0.3)' } : undefined} />
-          {camada === 'baixo' && <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarBaixo} />}
-          {rota && rota.andar === camada && <LinhaGps pontos={rota.pontos} caixa={[0, 0, LARGURA, ALTURA]} grossura={Math.max(3, Math.min(6, esc * 0.5))} />}
+        <div className="absolute" style={{ ...paraTela(0, 0), width: W * esc, height: H * esc }}>
+          {sala && pintarSala ? (
+            <Tela key={sala.id} largura={sala.w * PX} altura={sala.h * PX} pintar={pintarSala} />
+          ) : (
+            <>
+              {/* no subsolo, a rua aparece apagada embaixo dos túneis (para saber onde fica cada coisa) */}
+              <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarRua} style={camada === 'baixo' ? { filter: 'brightness(0.3) saturate(0.3)' } : undefined} />
+              {camada === 'baixo' && <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarBaixo} />}
+              {rota && rota.andar === camada && <LinhaGps pontos={rota.pontos} caixa={[0, 0, LARGURA, ALTURA]} grossura={Math.max(3, Math.min(6, esc * 0.5))} />}
+            </>
+          )}
         </div>
+        {/* dentro da casa: o nome de cada cômodo, no meio dele */}
+        {nomes.map((n) => (
+          <span
+            key={`${n.nome}-${n.x}-${n.y}`}
+            className="pointer-events-none absolute border border-[#c8962a]/70 bg-black/70 px-1 text-center font-pixel leading-tight text-[#ffe9b0]"
+            style={{ ...paraTela(n.x, n.y), translate: '-50% -50%', fontSize: letraComodo, maxWidth: Math.max(48, n.w * esc - 4), width: 'max-content' }}
+          >
+            {n.nome}
+          </span>
+        ))}
+        {/* quem está no mesmo andar da casa */}
+        {pessoasAqui.map((p) => {
+          const at = s.pessoas[p.id]!;
+          return <span key={p.id} className="pointer-events-none absolute block aspect-square rounded-full border border-black/70 bg-[#e8f4ff]" style={{ ...paraTela(at.x, at.y - 0.3), width: Math.max(6, esc * 0.45), translate: '-50% -50%' }} />;
+        })}
         {/* onde mora cada um: só a cabeça, na porta (embaixo dos nomes dos bairros, da marca e de você) */}
         {camada === 'rua' &&
           MORADAS_IMPORTANTES.map((c) => (
@@ -259,15 +325,16 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
               <CabecaPixel quem={c.quem} />
             </span>
           ))}
-        {BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
-          <span
-            key={b.nome}
-            className="pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/70 bg-black/70 px-1 font-pixel text-[#ffe9b0]"
-            style={{ ...paraTela(b.x, b.y), translate: '-50% -50%', fontSize: letra }}
-          >
-            {b.nome}
-          </span>
-        ))}
+        {camada &&
+          BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
+            <span
+              key={b.nome}
+              className="pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/70 bg-black/70 px-1 font-pixel text-[#ffe9b0]"
+              style={{ ...paraTela(b.x, b.y), translate: '-50% -50%', fontSize: letra }}
+            >
+              {b.nome}
+            </span>
+          ))}
         {m && (
           <span className="pointer-events-none absolute block" style={{ ...m, width: tamIcone, translate: '-15% -95%' }} aria-label="Marca">
             <BandeiraMarca />
@@ -276,6 +343,12 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
         {eu && (
           <span className="pointer-events-none absolute block animate-pulse" style={{ ...eu, width: tamIcone * 0.8, translate: '-50% -50%' }} aria-label="Você">
             <VoceNoMapa />
+          </span>
+        )}
+        {/* o nome do prédio e do andar, em cima à esquerda */}
+        {sala && (
+          <span className="pointer-events-none absolute left-2 top-2 border-2 border-[#c8962a] bg-[#140e08]/90 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-[11px]">
+            {andares.length > 1 ? `${sala.nome.split(':')[0]} - ${rotuloDoAndar(sala)}` : sala.nome}
           </span>
         )}
       </div>
@@ -292,29 +365,35 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
             {x.nome}
           </button>
         ))}
-        {/* RUA / SUBSOLO: um interruptor só, com o desenho de cada andar; o lado aceso é onde você está olhando */}
-        <button
-          type="button"
-          onClick={() => setCamada(camada === 'rua' ? 'baixo' : 'rua')}
-          className="relative flex h-10 items-stretch overflow-hidden rounded border-2 border-[#c8962a] bg-[#0c0a10] font-pixel text-[9px] sm:text-[11px] lg:h-14 lg:text-sm"
-          aria-label={camada === 'rua' ? 'Ver o subsolo' : 'Ver a rua'}
-        >
-          <span className={`absolute inset-y-0 w-1/2 bg-[#c8962a] transition-transform duration-200 ${camada === 'rua' ? 'translate-x-0' : 'translate-x-full'}`} aria-hidden />
-          {(['rua', 'baixo'] as const).map((k) => (
-            <span key={k} className={`relative z-[1] flex w-24 items-center justify-center gap-1.5 lg:w-36 ${camada === k ? 'text-[#1a1410]' : 'text-[#f2c14e]/70'}`}>
+        {/* o interruptor de andares: dentro da casa, cada andar dela (sótão, térreo, porão), e a rua e o subsolo; o aceso é o que se vê */}
+        <div className="relative flex h-10 items-stretch overflow-hidden rounded border-2 border-[#c8962a] bg-[#0c0a10] font-pixel text-[9px] sm:text-[11px] lg:h-14 lg:text-sm" role="group" aria-label="Andar do mapa">
+          {opcoes.map((o, i) => (
+            <button
+              key={o.v}
+              type="button"
+              onClick={() => verOutro(o.v)}
+              aria-pressed={vista === o.v}
+              aria-label={`Ver ${o.nome.toLowerCase()}`}
+              className={`relative flex items-center justify-center gap-1.5 px-2 transition-colors duration-200 ${andares.length ? 'min-w-[4.5rem] lg:min-w-[7rem]' : 'w-24 lg:w-36'} ${i > 0 ? 'border-l border-[#c8962a]/50' : ''} ${vista === o.v ? 'bg-[#c8962a] text-[#1a1410]' : 'text-[#f2c14e]/70'} ${i === andares.length && andares.length ? 'border-l-2 border-l-[#c8962a]' : ''}`}
+            >
               <span className="block w-3.5 lg:w-5">
-                <Icone nome={k === 'rua' ? 'sol' : 'lanterna'} className="w-full" />
+                <Icone nome={o.icone} className="w-full" />
               </span>
-              {k === 'rua' ? 'RUA' : 'SUBSOLO'}
-            </span>
+              {o.nome}
+            </button>
           ))}
-        </button>
+        </div>
         <div className="flex items-center gap-1.5 lg:gap-3">
-          {minhaCamada && (
+          {ondeEstou && (
             <button
               type="button"
               onClick={() => {
-                setCamada(minhaCamada);
+                if (salaAqui) {
+                  verOutro(`sala:${salaAqui}`);
+                  setCentro([s.x, s.y]);
+                  return;
+                }
+                if (minhaCamada) setVista(minhaCamada);
                 if (aqui) setCentro(prender([aqui.x, aqui.y]));
               }}
               className={`${botao} h-10 w-10 lg:h-14 lg:w-14`}
