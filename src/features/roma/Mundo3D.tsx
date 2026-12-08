@@ -1,7 +1,7 @@
 import { useEffect, useRef, type MutableRefObject } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
-import { aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
+import { andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { cortarFrente, montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
@@ -19,6 +19,8 @@ import { material, quad, tela, textura } from './pixel3d';
 import { descartar, desbotar } from './descartar3d';
 import { raiosAteACamera } from './vista3d';
 import { movel3d } from './moveis3d';
+import { animarElevador } from './moveis3d/elevador';
+import { tocar } from '@/ui/somHistoria';
 import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
 
 /**
@@ -124,6 +126,15 @@ function aguaDoEsgoto(ro: Roma, px: number, py: number, mat: THREE.MeshBasicMate
   return m;
 }
 
+/** O aparelho pediu menos movimento (as portas do elevador abrem de uma vez). */
+const menosMovimento = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
+
 interface Props {
   ro: Roma;
   s: EstadoRoma;
@@ -144,6 +155,10 @@ interface Props {
   deitado?: [number, number] | null;
   /** Acabou de acordar: espreguiça. */
   espreguica?: boolean;
+  /** Subindo ou descendo a escada da casa: a altura do pé acima do chão (negativa no buraco que desce). */
+  naEscada?: number | null;
+  /** O painel do elevador aberto: as portas fecham (ele está partindo). */
+  noElevador?: boolean;
   /** Conta as trocas de gladiador: quando muda, quem entrou chega girando. */
   troca?: number;
 }
@@ -378,7 +393,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0 }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
@@ -725,6 +740,18 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     for (const [id, pr] of m.predios) pr.g.visible = id !== m.casa?.id;
     m.casa?.i.janela?.(fracaoDoDia(s.relogio));
     if (m.sala) cortarFrente(m.sala, s.y);
+    // O ELEVADOR (08/12/2026): as portas abrem quando o gladiador está na frente (chegando de elevador ou
+    // andando até ele) e fecham quando ele vai embora; o ponteiro anda até o andar; os botões acendem
+    if (m.sala)
+      for (const o of m.sala.moveis) {
+        if (!o.userData.elevador) continue;
+        const e = (ro.elevadores ?? []).find((q) => andarDoElevador(q, s.andar) >= 0 && Math.abs(q.x + (q.w ?? 1) / 2 - o.position.x) < 0.1 && Math.abs(q.y + 0.5 - o.position.z) < 0.1);
+        if (!e) continue;
+        const k = andarDoElevador(e, s.andar);
+        const meio = e.x + (e.w ?? 1) / 2;
+        const naFrente = !noElevador && Math.abs(s.x - meio) < 1.4 && s.y > e.y + 1 && s.y < e.y + 2.9;
+        if (animarElevador(o, e.id, naFrente, k, k < e.andares.length - 1, k > 0, performance.now(), menosMovimento()) === 'abriu') tocar('elevadorPorta');
+      }
     // a sombra de cada prédio, para o lado contrário do sol desta hora
     for (const [id, pr] of m.predios) {
       if (pr.horaSombra === hora) continue;
@@ -855,7 +882,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       m.heroi = { grupo, corpo, quem };
     }
     const ondeHeroi = pe3(s.x, s.y);
-    const chaoAqui = ondeHeroi.alt;
+    const chaoAqui = ondeHeroi.alt + (naEscada ?? 0);
     const heroiZ = ondeHeroi.z;
     const pulo = alturaDoPulo(s);
     const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: s.dir === 'esq', tempo: s.tempo, pulo, semente: 0 };
@@ -998,8 +1025,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     for (const o of [...(m.sala?.moveis ?? []), ...(m.casa?.i.moveis ?? [])]) {
       const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));
-      // só o que é alto (a mesa e a cama baixinhas não tapam ninguém)
-      desbotar(o, cx0.max.y - cx0.min.y > 0.9 && tapa(cx0));
+      // só o que é alto (a mesa e a cama baixinhas não tapam ninguém); a escada em que ele está subindo não some
+      desbotar(o, cx0.max.y - cx0.min.y > 0.9 && !(naEscada !== null && o.userData.escada) && tapa(cx0));
     }
     for (const o of m.emPe) {
       const t = o.userData.tam as { w: number; h: number } | undefined;

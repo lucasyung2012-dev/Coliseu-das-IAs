@@ -1,4 +1,4 @@
-import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
+import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type LadoDaEscada, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
 import { NUM_FRENTE, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
 import { guardadoDaCasa } from './guardadosDaCasa';
 
@@ -37,6 +37,8 @@ export interface AndarDaPlanta {
   paredeEstilo?: SalaRoma['paredeEstilo'];
   /** Pares de cômodos que encostam mas NÃO têm porta entre eles. */
   semPorta?: [number, number][];
+  /** Quem mora neste andar (aparece no painel do elevador embaixo do nome do andar). RASCUNHO. */
+  moradores?: string[];
 }
 export interface Planta {
   andares: AndarDaPlanta[];
@@ -45,7 +47,7 @@ export interface Planta {
   /** As escadas: o móvel fica em (x, y) em todos os andares que ela liga; sobe-se e desce-se pisando embaixo dela. */
   escadas?: { x: number; y: number; de: number; ate: number; tipo?: TipoMovel }[];
   /**
-   * O elevador (08/12/2026): o poço na parede de cima de um cômodo, com 2 de largura ((x, y) e (x + 1, y)),
+   * O elevador (08/12/2026; só nas ínsulas, os prédios altos de apartamento): o poço na parede de cima de um cômodo, com 2 de largura ((x, y) e (x + 1, y)),
    * no mesmo lugar em todos os andares; os dois quadradinhos embaixo são os de embarcar e ficam livres.
    * `foraDeServico`: quebrado, tocar só lê a placa.
    */
@@ -74,6 +76,18 @@ const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${
 export function placaDoAndar(pl: Planta, k: number): string {
   const qual = k === 0 ? 'TÉRREO' : pl.paraBaixo ? (k === 1 ? 'SUBSOLO' : `${k}º SUBSOLO`) : `${k}º ANDAR`;
   return `${qual} - ${pl.andares[k]!.nome.toUpperCase()}`;
+}
+
+/**
+ * Para onde vai a escada do quadradinho (x, y) no andar k: 'sobe' (só tem andar em cima), 'desce' (só
+ * embaixo: o buraco no chão) ou 'ambos'. Na adega (paraBaixo), o andar 1 fica embaixo do térreo.
+ */
+export function ladoDaEscada(pl: Planta, k: number, x: number, y: number): LadoDaEscada {
+  const aqui = (pl.escadas ?? []).filter((e) => e.x === x && e.y === y && k >= e.de && k <= e.ate);
+  let acima = aqui.some((e) => k < e.ate);
+  let abaixo = aqui.some((e) => k > e.de);
+  if (pl.paraBaixo) [acima, abaixo] = [abaixo, acima];
+  return acima && abaixo ? 'ambos' : acima ? 'sobe' : 'desce';
 }
 
 /** As portas entre os cômodos de um andar: onde dois encostam (uma parede de 1 no meio), uma passagem no meio do encosto. */
@@ -123,7 +137,7 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
     // os tapetes primeiro (ficam embaixo da mesa), depois o resto
     const daPlanta = moveisDoAndar(a).sort((m, n) => Number(ehDePisar(n.tipo)) - Number(ehDePisar(m.tipo)));
     const moveis: SalaRoma['moveis'] = daPlanta.map((m) => ({ x: m.x, y: m.y, tipo: m.tipo, w: m.w, h: m.h, frente: NUM_FRENTE[m.frente] }));
-    for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna' });
+    for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna', escada: ladoDaEscada(pl, k, e.x, e.y) });
     if (pl.elevador) moveis.push({ x: pl.elevador.x, y: pl.elevador.y, tipo: pl.elevador.foraDeServico ? 'elevador-quebrado' : 'elevador', w: LARGURA_DO_ELEVADOR, h: 1, frente: 0 });
     // a pegada inteira de cada móvel não deixa passar (os do chão deixam)
     for (const m of moveis) {
@@ -224,7 +238,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
         x: pl.elevador.x,
         y: pl.elevador.y,
         w: LARGURA_DO_ELEVADOR,
-        andares: pl.andares.map((a, k) => ({ andar: `sala:${idDoAndar(p, k)}` as const, nome: a.nome })),
+        andares: pl.andares.map((a, k) => ({ andar: `sala:${idDoAndar(p, k)}` as const, nome: a.nome, ...(a.moradores?.length ? { moradores: a.moradores } : {}) })),
         ...(pl.elevador.foraDeServico ? { foraDeServico: pl.elevador.foraDeServico } : {}),
       });
     (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}) }));

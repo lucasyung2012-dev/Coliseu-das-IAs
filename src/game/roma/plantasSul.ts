@@ -126,7 +126,6 @@ export const PLANTAS_SUL: Record<string, Planta> = {
     porta: 10,
     parede: '#d8d4c8',
     escadas: [{ x: 17, y: 1, de: 0, ate: 2 }],
-    elevador: { x: 9, y: 1 },
     andares: [
       {
         nome: 'a oficina dos relógios',
@@ -140,7 +139,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
             nome: 'oficina',
             r: [1, 1, 18, 6],
             piso: TABUA_ESCURA,
-            moveis: [[6, 1, 'prateleira-miniaturas'], [12, 1, 'parede-engrenagens'], [14, 1, 'pendulo-sibila'], [9, 4, 'mesa-relojoeiro'], [4, 1, 'bancada-engrenagens'], [3, 3, 'mesa-engrenagens'], [15, 3, 'mesa-engrenagens'], [15, 1, 'relogio-agua'], [1, 1, 'relogio-agua'], [2, 1, 'relogio-agua'], [3, 1, 'engrenagens-caixa'], [11, 1, 'caixa-parafusos'], [16, 1, 'clepsidra-quebrada'], [1, 6, 'pilha-sucata'], [1, 5, 'ferramentas-parede'], [9, 4, 'tapete']],
+            moveis: [[9, 1, 'relogio-agua'], [10, 1, 'relogio-agua'], [6, 1, 'prateleira-miniaturas'], [12, 1, 'parede-engrenagens'], [14, 1, 'pendulo-sibila'], [9, 4, 'mesa-relojoeiro'], [4, 1, 'bancada-engrenagens'], [3, 3, 'mesa-engrenagens'], [15, 3, 'mesa-engrenagens'], [15, 1, 'relogio-agua'], [1, 1, 'relogio-agua'], [2, 1, 'relogio-agua'], [3, 1, 'engrenagens-caixa'], [11, 1, 'caixa-parafusos'], [16, 1, 'clepsidra-quebrada'], [1, 6, 'pilha-sucata'], [1, 5, 'ferramentas-parede'], [9, 4, 'tapete']],
           },
           { nome: 'sala dos relógios parados', r: [1, 8, 5, 12], piso: PEDRA_ESCURA, moveis: [[1, 8, 'relogios-parede'], [5, 8, 'lampada-azul'], [2, 10, 'mesa'], [2, 11, 'banco', 'norte'], [1, 12, 'caixa-lembrancas'], [1, 11, 'clepsidra-quebrada'], [2, 10, 'tapete']] },
           { nome: 'cozinha', r: [15, 8, 18, 12], piso: LADRILHO, moveis: [[16, 8, 'despensa'], [17, 10, 'mesa', 'leste'], [18, 10, 'fogao'], [18, 8, 'tanque-agua', 'oeste'], [17, 10, 'tapete', 'leste']] },
@@ -155,7 +154,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         paredeEstilo: 'afresco',
         comodos: [
           { nome: 'sala', r: [7, 5, 13, 12], piso: MOSAICO_AZUL, moveis: [[7, 5, 'estante'], [13, 5, 'larario'], [10, 8, 'mesa-familia', 'leste'], [10, 10, 'banco', 'norte'], [7, 12, 'braseiro'], [12, 5, 'pilha-almofadas'], [11, 5, 'relogio-agua'], [13, 12, 'vaso-grande'], [7, 8, 'banco-espera'], [13, 8, 'comoda'], [10, 8, 'tapete-azul', 'leste']] },
-          { nome: 'corredor', r: [1, 1, 18, 3], piso: TABUA, moveis: [[1, 1, 'relogios-parede'], [1, 3, 'vaso-papiro'], [18, 1, 'tocheiro'], [2, 1, 'banco'], [3, 1, 'vaso-grande'], [8, 2, 'passadeira']] },
+          { nome: 'corredor', r: [1, 1, 18, 3], piso: TABUA, moveis: [[9, 1, 'relogios-parede'], [10, 1, 'tocheiro'], [1, 1, 'relogios-parede'], [1, 3, 'vaso-papiro'], [18, 1, 'tocheiro'], [2, 1, 'banco'], [3, 1, 'vaso-grande'], [8, 2, 'passadeira']] },
           { nome: 'quarto da Sibila', r: [1, 5, 5, 12], piso: TABUA_CLARA, moveis: [[1, 5, 'cama'], [5, 8, 'estante'], [5, 5, 'clepsidra-grande'], [2, 5, 'espelho-bronze'], [3, 8, 'mesa', 'leste'], [5, 10, 'comoda'], [3, 10, 'banco', 'norte'], [1, 12, 'cesto-roupa'], [1, 11, 'bau-remendado'], [3, 8, 'tapete', 'leste']] },
           { nome: 'biblioteca', r: [15, 5, 18, 12], piso: TABUA_MEL, moveis: [[15, 8, 'estante-alta'], [15, 10, 'estante-alta'], [17, 8, 'mesa-leitura', 'leste'], [17, 10, 'banco', 'norte'], [17, 7, 'banco'], [18, 5, 'caixote-livros'], [18, 7, 'pilha-rolos'], [15, 12, 'lamparina-copista'], [16, 7, 'tapete-grande', 'leste']] },
         ],
@@ -168,7 +167,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#e8e4dc',
         paredeEstilo: 'marmore',
         comodos: [
-          { nome: 'sala do relógio grande', r: [6, 1, 12, 12], piso: MARMORE, moveis: [[6, 1, 'parede-engrenagens'], [6, 2, 'clepsidra-grande'], [12, 1, 'pendulo-sibila'], [8, 1, 'relogios-parede'], [9, 6, 'mesa', 'leste'], [9, 8, 'banco', 'norte'], [11, 1, 'relogio-agua'], [6, 12, 'engrenagens-caixa'], [6, 10, 'ampulheta-grande'], [6, 7, 'estante'], [9, 6, 'tapete', 'leste']] },
+          { nome: 'sala do relógio grande', r: [6, 1, 12, 12], piso: MARMORE, moveis: [[9, 1, 'ampulheta-grande'], [10, 1, 'clepsidra-grande'], [6, 1, 'parede-engrenagens'], [6, 2, 'clepsidra-grande'], [12, 1, 'pendulo-sibila'], [8, 1, 'relogios-parede'], [9, 6, 'mesa', 'leste'], [9, 8, 'banco', 'norte'], [11, 1, 'relogio-agua'], [6, 12, 'engrenagens-caixa'], [6, 10, 'ampulheta-grande'], [6, 7, 'estante'], [9, 6, 'tapete', 'leste']] },
           { nome: 'patamar', r: [14, 1, 18, 4], piso: PEDRA_CLARA, moveis: [[14, 1, 'relogios-parede'], [14, 4, 'lampada-azul'], [18, 1, 'lamparina-pendurada'], [15, 1, 'banco'], [16, 1, 'vaso-grande'], [15, 3, 'passadeira']] },
           { nome: 'sala das horas da noite', r: [1, 1, 4, 12], piso: LADRILHO_AZUL, moveis: [[1, 6, 'estante'], [1, 1, 'mapa-estrelas'], [4, 1, 'lampada-bronze'], [2, 6, 'mesa-calculos', 'leste'], [2, 8, 'banco-augure', 'norte'], [2, 1, 'globo-celeste'], [1, 12, 'ampulheta-grande'], [2, 6, 'tapete-azul', 'leste']] },
           { nome: 'depósito das peças', r: [14, 6, 18, 12], piso: PEDRA_ESCURA, moveis: [[15, 8, 'tabuas-empilhadas', 'leste'], [18, 6, 'bau-pecas'], [14, 8, 'caixa-parafusos'], [14, 9, 'pilha-sucata'], [14, 12, 'clepsidra-quebrada'], [14, 11, 'engrenagens-caixa'], [18, 9, 'tabuas-empilhadas']] },
@@ -297,7 +296,6 @@ export const PLANTAS_SUL: Record<string, Planta> = {
     porta: 11,
     parede: '#f0e4cc',
     escadas: [{ x: 20, y: 1, de: 0, ate: 2 }],
-    elevador: { x: 12, y: 9 },
     andares: [
       {
         nome: 'a entrada e as flautas',
@@ -306,7 +304,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#a0603a',
         paredeEstilo: 'tijolo',
         comodos: [
-          { nome: 'recepção', r: [8, 9, 14, 13], piso: TABUA_MEL, moveis: [[8, 13, 'estandarte'], [14, 13, 'partituras-parede'], [10, 10, 'mesa-leitura'], [8, 9, 'banco-espera', 'leste'], [11, 9, 'caixa-musica'], [14, 9, 'vaso-grande'], [8, 9, 'tapete-grande']] },
+          { nome: 'recepção', r: [8, 9, 14, 13], piso: TABUA_MEL, moveis: [[12, 9, 'harpa'], [13, 9, 'partituras-parede'], [8, 13, 'estandarte'], [14, 13, 'partituras-parede'], [10, 10, 'mesa-leitura'], [8, 9, 'banco-espera', 'leste'], [11, 9, 'caixa-musica'], [14, 9, 'vaso-grande'], [8, 9, 'tapete-grande']] },
           {
             nome: 'sala das flautas',
             r: [1, 1, 10, 7],
@@ -331,7 +329,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#8a6440',
         paredeEstilo: 'madeira',
         comodos: [
-          { nome: 'sala da harpa', r: [8, 9, 14, 13], piso: MOSAICO_SOL, moveis: [[8, 9, 'estante-flautas'], [8, 13, 'partituras-parede'], [10, 11, 'mesa-leitura'], [10, 12, 'banco', 'norte'], [14, 13, 'harpa'], [14, 12, 'harpa'], [10, 11, 'tapete-azul']] },
+          { nome: 'sala da harpa', r: [8, 9, 14, 13], piso: MOSAICO_SOL, moveis: [[12, 9, 'caixa-musica'], [13, 9, 'harpa'], [8, 9, 'estante-flautas'], [8, 13, 'partituras-parede'], [10, 11, 'mesa-leitura'], [10, 12, 'banco', 'norte'], [14, 13, 'harpa'], [14, 12, 'harpa'], [10, 11, 'tapete-azul']] },
           { nome: 'corredor', r: [1, 1, 20, 3], piso: TABUA, moveis: [[1, 1, 'partituras-parede'], [1, 3, 'vaso-papiro'], [2, 1, 'tocheiro'], [10, 1, 'banco-espera'], [9, 1, 'busto-poeta'], [9, 2, 'passadeira']] },
           { nome: 'sala do coro', r: [1, 5, 6, 13], piso: TABUA_CLARA, moveis: [[5, 5, 'estante'], [3, 9, 'mesa-mestre'], [3, 10, 'bancos-alunos', 'norte'], [3, 8, 'bancos-alunos'], [1, 5, 'caixa-musica'], [2, 5, 'pilha-almofadas'], [1, 13, 'vaso-grande'], [1, 8, 'escrivaninha'], [3, 8, 'tapete', 'leste']] },
           { nome: 'sala do mestre', r: [16, 5, 20, 13], piso: TABUA_VINHO, moveis: [[16, 5, 'cama'], [16, 9, 'estante'], [20, 5, 'partituras-parede'], [18, 8, 'escrivaninha', 'leste'], [16, 11, 'comoda'], [18, 10, 'banco', 'norte'], [18, 7, 'banco'], [16, 13, 'bau-remendado'], [17, 5, 'harpa'], [17, 7, 'tapete-grande', 'leste']] },
@@ -346,7 +344,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#c8c0b0',
         paredeEstilo: 'pedra',
         comodos: [
-          { nome: 'terraço do ensaio', r: [8, 9, 14, 13], piso: PEDRA_CLARA, moveis: [[8, 9, 'vaso-girassol'], [9, 9, 'vaso-oliveira'], [10, 11, 'mesa-flores'], [10, 12, 'banco', 'norte'], [8, 13, 'harpa'], [10, 9, 'vasos-mudas'], [10, 11, 'esteira']] },
+          { nome: 'terraço do ensaio', r: [8, 9, 14, 13], piso: PEDRA_CLARA, moveis: [[12, 9, 'vaso-oliveira'], [13, 9, 'vaso-girassol'], [8, 9, 'vaso-girassol'], [9, 9, 'vaso-oliveira'], [10, 11, 'mesa-flores'], [10, 12, 'banco', 'norte'], [8, 13, 'harpa'], [10, 9, 'vasos-mudas'], [10, 11, 'esteira']] },
           { nome: 'patamar', r: [16, 1, 20, 4], piso: PEDRA, moveis: [[16, 1, 'estandarte'], [16, 4, 'vaso-papiro'], [17, 1, 'lampada-bronze'], [18, 1, 'tocheiro'], [19, 1, 'banco'], [17, 3, 'passadeira']] },
           { nome: 'dormitório dos alunos', r: [1, 1, 6, 13], piso: TABUA_MEL, moveis: [[1, 1, 'beliche'], [2, 1, 'beliche'], [6, 1, 'beliche'], [1, 6, 'estante-flautas'], [3, 7, 'mesa'], [1, 9, 'comoda'], [3, 8, 'banco', 'norte'], [4, 8, 'banco', 'norte'], [1, 13, 'bau-viajante'], [1, 12, 'cesto-roupa'], [3, 7, 'tapete-azul']] },
           { nome: 'quarto da Eco', r: [16, 6, 20, 13], piso: TABUA_CLARA, moveis: [[16, 6, 'cama-crianca'], [16, 9, 'estante-flautas'], [20, 6, 'janela-noite'], [18, 9, 'mesa', 'leste'], [16, 11, 'comoda'], [18, 11, 'banco', 'norte'], [16, 8, 'caixa-lembrancas'], [16, 13, 'bau-remendado'], [17, 6, 'cesto-brinquedos'], [18, 9, 'tapete', 'leste']] },
@@ -482,7 +480,6 @@ export const PLANTAS_SUL: Record<string, Planta> = {
     porta: 11,
     parede: '#d4bc98',
     escadas: [{ x: 20, y: 1, de: 0, ate: 2 }],
-    elevador: { x: 9, y: 9 },
     andares: [
       {
         nome: 'as cozinhas',
@@ -491,7 +488,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#b06a48',
         paredeEstilo: 'tijolo',
         comodos: [
-          { nome: 'copa', r: [8, 9, 14, 13], piso: LADRILHO, moveis: [[13, 9, 'balcao-potes'], [12, 10, 'mesa-pratos', 'leste'], [8, 12, 'banco-espera'], [12, 9, 'cesto-paes'], [14, 13, 'pratos-barro'], [12, 10, 'tapete', 'leste']] },
+          { nome: 'copa', r: [8, 9, 14, 13], piso: LADRILHO, moveis: [[9, 9, 'balcao-potes'], [13, 9, 'balcao-potes'], [12, 10, 'mesa-pratos', 'leste'], [8, 12, 'banco-espera'], [12, 9, 'cesto-paes'], [14, 13, 'pratos-barro'], [12, 10, 'tapete', 'leste']] },
           {
             nome: 'cozinha grande',
             r: [1, 1, 20, 7],
@@ -510,7 +507,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#e8dcc4',
         paredeEstilo: 'marmore',
         comodos: [
-          { nome: 'antessala', r: [9, 9, 14, 13], piso: MARMORE, moveis: [[11, 11, 'mesa-familia'], [14, 9, 'banco-espera', 'oeste'], [13, 9, 'pedestal'], [9, 13, 'busto-poeta'], [14, 13, 'vaso-grande'], [12, 9, 'vaso-grande'], [11, 11, 'tapete-azul']] },
+          { nome: 'antessala', r: [9, 9, 14, 13], piso: MARMORE, moveis: [[9, 9, 'pedestal'], [10, 9, 'busto-poeta'], [11, 11, 'mesa-familia'], [14, 9, 'banco-espera', 'oeste'], [13, 9, 'pedestal'], [9, 13, 'busto-poeta'], [14, 13, 'vaso-grande'], [12, 9, 'vaso-grande'], [11, 11, 'tapete-azul']] },
           {
             nome: 'salão do banquete',
             r: [1, 1, 7, 13],
@@ -529,7 +526,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#7a5040',
         paredeEstilo: 'madeira',
         comodos: [
-          { nome: 'sala comum', r: [8, 9, 14, 13], piso: TABUA, moveis: [[14, 9, 'lamparina-pendurada'], [11, 11, 'mesa-dados'], [11, 12, 'banco', 'norte'], [8, 13, 'cesto-roupa'], [14, 13, 'barril'], [11, 11, 'esteira']] },
+          { nome: 'sala comum', r: [8, 9, 14, 13], piso: TABUA, moveis: [[9, 9, 'barril'], [10, 9, 'cesto-roupa'], [14, 9, 'lamparina-pendurada'], [11, 11, 'mesa-dados'], [11, 12, 'banco', 'norte'], [8, 13, 'cesto-roupa'], [14, 13, 'barril'], [11, 11, 'esteira']] },
           { nome: 'corredor', r: [1, 1, 20, 3], piso: TABUA_CLARA, moveis: [[1, 1, 'vaso-papiro'], [1, 3, 'tocheiro'], [2, 1, 'banco'], [3, 1, 'barril'], [4, 1, 'vaso-grande'], [9, 2, 'passadeira']] },
           { nome: 'quarto do Apício', r: [1, 5, 6, 13], piso: TABUA_ESCURA, moveis: [[5, 5, 'cama-grande'], [1, 8, 'estante'], [1, 5, 'espelho-bronze'], [3, 9, 'escrivaninha'], [1, 10, 'comoda'], [3, 10, 'banco', 'norte'], [1, 13, 'braseiro'], [6, 13, 'bau-viajante'], [2, 5, 'cesto-ervas'], [3, 9, 'tapete-azul']] },
           { nome: 'sala do garum', r: [16, 5, 20, 13], piso: TERRA_ESCURA, moveis: [[16, 5, 'potes-ervas'], [20, 5, 'peixes-pendurados'], [18, 8, 'mesa-oficina', 'leste'], [16, 8, 'balanca-grande'], [18, 10, 'banco', 'norte'], [18, 7, 'banco'], [16, 13, 'anforas-garum'], [16, 12, 'anforas-garum'], [16, 11, 'sacos-grao'], [16, 10, 'barril'], [16, 7, 'gaveta-lacrada'], [18, 8, 'esteira', 'leste']] },
@@ -859,7 +856,6 @@ export const PLANTAS_SUL: Record<string, Planta> = {
     porta: 11,
     parede: '#ece8dc',
     escadas: [{ x: 1, y: 1, de: 0, ate: 2 }],
-    elevador: { x: 9, y: 9 },
     andares: [
       {
         nome: 'os banhos',
@@ -868,7 +864,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#ece8dc',
         paredeEstilo: 'marmore',
         comodos: [
-          { nome: 'vestíbulo', r: [8, 9, 14, 13], piso: XADREZ, moveis: [[14, 9, 'ganchos-toalha'], [12, 9, 'banco-marmore'], [8, 13, 'sandalias-banho'], [14, 13, 'pedestal'], [10, 11, 'passadeira']] },
+          { nome: 'vestíbulo', r: [8, 9, 14, 13], piso: XADREZ, moveis: [[9, 9, 'ganchos-toalha'], [10, 9, 'pilha-toalhas'], [14, 9, 'ganchos-toalha'], [12, 9, 'banco-marmore'], [8, 13, 'sandalias-banho'], [14, 13, 'pedestal'], [10, 11, 'passadeira']] },
           {
             nome: 'tepidário',
             r: [1, 1, 20, 7],
@@ -887,7 +883,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#6a8aa4',
         paredeEstilo: 'azulejo',
         comodos: [
-          { nome: 'sala de espera', r: [8, 9, 14, 13], piso: MOSAICO_SOL, moveis: [[14, 9, 'vaso-papiro'], [11, 11, 'mesa-chas'], [9, 13, 'banco-espera'], [11, 13, 'banco-marmore'], [8, 13, 'pilha-toalhas'], [13, 9, 'vaso-grande']] },
+          { nome: 'sala de espera', r: [8, 9, 14, 13], piso: MOSAICO_SOL, moveis: [[9, 9, 'banco-marmore'], [14, 9, 'vaso-papiro'], [11, 11, 'mesa-chas'], [9, 13, 'banco-espera'], [11, 13, 'banco-marmore'], [8, 13, 'pilha-toalhas'], [13, 9, 'vaso-grande']] },
           { nome: 'galeria', r: [1, 1, 20, 3], piso: MARMORE, moveis: [[20, 1, 'vaso-papiro'], [20, 3, 'lampada-bronze'], [3, 1, 'tocheiro'], [10, 1, 'banco-marmore'], [9, 1, 'bustos-oradores'], [9, 2, 'passadeira']] },
           { nome: 'sala de massagem', r: [1, 5, 6, 13], piso: TABUA, moveis: [[1, 5, 'maca'], [2, 5, 'maca'], [5, 5, 'prateleira-unguentos'], [3, 8, 'maca', 'sul'], [1, 13, 'braseiro-pedras'], [6, 13, 'jarros-oleo'], [1, 8, 'pedras-quentes'], [1, 9, 'pilha-toalhas']] },
           { nome: 'sala dos senadores', r: [16, 5, 20, 13], piso: XADREZ_ESCURO, moveis: [[18, 8, 'mesa-tacas', 'leste'], [16, 8, 'leito-mesa'], [16, 6, 'leito-mesa'], [16, 10, 'leito-mesa'], [16, 5, 'banco-marmore'], [20, 5, 'busto-poeta'], [18, 8, 'tapete', 'leste']] },
@@ -902,7 +898,7 @@ export const PLANTAS_SUL: Record<string, Planta> = {
         parede: '#d8d0c0',
         paredeEstilo: 'pedra',
         comodos: [
-          { nome: 'sala de descanso', r: [9, 9, 14, 13], piso: PALHA, moveis: [[14, 9, 'banco'], [13, 9, 'pilha-almofadas'], [9, 13, 'vasos-mudas'], [14, 13, 'vaso-grande'], [14, 12, 'cesto-flores'], [11, 11, 'mesa-chas']] },
+          { nome: 'sala de descanso', r: [9, 9, 14, 13], piso: PALHA, moveis: [[9, 9, 'pilha-almofadas'], [10, 9, 'vaso-papiro'], [14, 9, 'banco'], [13, 9, 'pilha-almofadas'], [9, 13, 'vasos-mudas'], [14, 13, 'vaso-grande'], [14, 12, 'cesto-flores'], [11, 11, 'mesa-chas']] },
           { nome: 'terraço', r: [9, 1, 14, 7], piso: PEDRA_CLARA, moveis: [[13, 1, 'varal-dentro'], [14, 2, 'vaso-girassol'], [9, 7, 'vaso-oliveira'], [10, 3, 'mesa-flores'], [11, 1, 'banco-marmore'], [9, 5, 'vasos-mudas'], [9, 4, 'vaso-grande'], [9, 3, 'regador-mudas'], [9, 1, 'cesto-flores'], [10, 1, 'vaso-oliveira'], [10, 2, 'esteira']] },
           { nome: 'solário', r: [1, 6, 7, 13], piso: PEDRA, moveis: [[5, 6, 'varal-dentro'], [1, 6, 'vaso-girassol'], [1, 9, 'banco-banho'], [1, 11, 'banco-banho'], [1, 8, 'pilha-toalhas'], [1, 13, 'balde-agua'], [2, 6, 'vasos-mudas'], [4, 10, 'mesa-flores']] },
           { nome: 'casa do banhista', r: [16, 1, 20, 13], piso: TABUA_CLARA, moveis: [[16, 1, 'cama'], [16, 7, 'despensa'], [18, 6, 'mesa', 'leste'], [16, 10, 'comoda'], [18, 8, 'banco', 'norte'], [18, 5, 'banco'], [20, 1, 'fogareiro'], [16, 13, 'bau-remendado'], [17, 5, 'tapete-grande', 'leste']] },

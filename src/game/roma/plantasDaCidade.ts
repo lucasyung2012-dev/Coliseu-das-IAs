@@ -142,7 +142,6 @@ export const PLANTAS: Record<string, Planta> = {
   hospedaria: {
     porta: 12,
     escadas: [{ x: 12, y: 2, de: 0, ate: 1 }, { x: 14, y: 2, de: 1, ate: 2 }],
-    elevador: { x: 10, y: 1 },
     andares: [
       {
         nome: 'térreo',
@@ -152,7 +151,7 @@ export const PLANTAS: Record<string, Planta> = {
         paredeEstilo: 'madeira',
         comodos: [
           { nome: 'recepção', r: [9, 11, 15, 16], piso: MOSAICO, moveis: [[9, 11, 'balcao'], [15, 11, 'chaves-quartos'], [11, 13, 'mesa'], [13, 11, 'banco-espera'], [9, 16, 'malas-viajantes'], [15, 16, 'livro-hospedes'], [9, 15, 'vaso-grande'], [11, 13, 'tapete']] },
-          { nome: 'pé da escada', r: [9, 1, 15, 9], piso: PEDRA, moveis: [[15, 1, 'escudo-guarda'], [9, 9, 'bau-viajante'], [15, 9, 'vaso-grande'], [12, 4, 'passadeira', 'leste']] },
+          { nome: 'pé da escada', r: [9, 1, 15, 9], piso: PEDRA, moveis: [[10, 1, 'banco-espera'], [15, 1, 'escudo-guarda'], [9, 9, 'bau-viajante'], [15, 9, 'vaso-grande'], [12, 4, 'passadeira', 'leste']] },
           {
             nome: 'salão de comer',
             r: [1, 1, 7, 16],
@@ -171,7 +170,7 @@ export const PLANTAS: Record<string, Planta> = {
         parede: '#b06a48',
         paredeEstilo: 'tijolo',
         comodos: [
-          { nome: 'corredor', r: [9, 1, 15, 16], piso: TABUA, moveis: [[15, 1, 'banco'], [9, 16, 'vaso-grande'], [12, 7, 'passadeira', 'leste']] },
+          { nome: 'corredor', r: [9, 1, 15, 16], piso: TABUA, moveis: [[10, 1, 'banco-espera'], [15, 1, 'banco'], [9, 16, 'vaso-grande'], [12, 7, 'passadeira', 'leste']] },
           { nome: 'quarto do gaulês', r: [1, 1, 7, 4], piso: TABUA_ESCURA, moveis: [[1, 1, 'cama-hospedaria'], [2, 1, 'escudos-parede'], [1, 4, 'bau-viajante'], [3, 1, 'bacia-barbeiro'], [4, 1, 'comoda'], [1, 3, 'tapete', 'sul']] },
           { nome: 'quarto da trácia', r: [1, 6, 7, 10], piso: TERRA, moveis: [[1, 6, 'cama-hospedaria'], [2, 6, 'suporte-lancas'], [3, 6, 'alvo-palha'], [3, 8, 'mesa'], [4, 6, 'comoda'], [3, 9, 'banco', 'norte'], [3, 8, 'esteira']] },
           { nome: 'quarto do velho', r: [1, 12, 7, 16], piso: TABUA, moveis: [[1, 12, 'cama-hospedaria'], [3, 12, 'estante'], [3, 14, 'escrivaninha'], [3, 15, 'banco', 'norte'], [2, 12, 'pilha-rolos'], [3, 14, 'tapete']] },
@@ -187,7 +186,7 @@ export const PLANTAS: Record<string, Planta> = {
         parede: '#c8c0b0',
         paredeEstilo: 'pedra',
         comodos: [
-          { nome: 'terraço', r: [3, 1, 20, 16], piso: PEDRA, moveis: [[13, 1, 'varal-dentro'], [15, 1, 'varal-dentro'], [11, 8, 'mesa-flores'], [11, 9, 'banco', 'norte'], [17, 1, 'pilha-toalhas'], [3, 1, 'vasos-mudas'], [4, 1, 'vasos-mudas'], [5, 10, 'mesa-flores'], [5, 11, 'banco', 'norte'], [6, 11, 'banco', 'norte'], [17, 10, 'mesa-flores'], [17, 11, 'banco', 'norte'], [18, 11, 'banco', 'norte'], [5, 1, 'regador-mudas'], [9, 14, 'mesa-flores'], [9, 15, 'banco', 'norte'], [10, 15, 'banco', 'norte'], [6, 1, 'vaso-oliveira'], [7, 4, 'mesa-flores'], [7, 5, 'banco', 'norte'], [8, 5, 'banco', 'norte'], [18, 1, 'banco-marmore'], [16, 3, 'mesa-flores'], [16, 4, 'banco', 'norte'], [17, 4, 'banco', 'norte'], [7, 1, 'vaso-grande'], [13, 12, 'mesa-flores'], [13, 13, 'banco', 'norte'], [14, 13, 'banco', 'norte'], [8, 1, 'vasos-mudas'], [15, 7, 'mesa-flores'], [15, 8, 'banco', 'norte'], [16, 8, 'banco', 'norte'], [20, 1, 'regador-mudas'], [11, 8, 'esteira']] },
+          { nome: 'terraço', r: [3, 1, 20, 16], piso: PEDRA, moveis: [[10, 1, 'vasos-mudas'], [11, 1, 'vaso-oliveira'], [13, 1, 'varal-dentro'], [15, 1, 'varal-dentro'], [11, 8, 'mesa-flores'], [11, 9, 'banco', 'norte'], [17, 1, 'pilha-toalhas'], [3, 1, 'vasos-mudas'], [4, 1, 'vasos-mudas'], [5, 10, 'mesa-flores'], [5, 11, 'banco', 'norte'], [6, 11, 'banco', 'norte'], [17, 10, 'mesa-flores'], [17, 11, 'banco', 'norte'], [18, 11, 'banco', 'norte'], [5, 1, 'regador-mudas'], [9, 14, 'mesa-flores'], [9, 15, 'banco', 'norte'], [10, 15, 'banco', 'norte'], [6, 1, 'vaso-oliveira'], [7, 4, 'mesa-flores'], [7, 5, 'banco', 'norte'], [8, 5, 'banco', 'norte'], [18, 1, 'banco-marmore'], [16, 3, 'mesa-flores'], [16, 4, 'banco', 'norte'], [17, 4, 'banco', 'norte'], [7, 1, 'vaso-grande'], [13, 12, 'mesa-flores'], [13, 13, 'banco', 'norte'], [14, 13, 'banco', 'norte'], [8, 1, 'vasos-mudas'], [15, 7, 'mesa-flores'], [15, 8, 'banco', 'norte'], [16, 8, 'banco', 'norte'], [20, 1, 'regador-mudas'], [11, 8, 'esteira']] },
         ],
       },
     ],

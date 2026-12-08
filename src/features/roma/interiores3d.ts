@@ -5,6 +5,7 @@ import { alturaDoChao } from './relevo';
 import { ehTorre } from './torres3d';
 import { escurecer, sorteio, tela, textura } from './pixel3d';
 import { frenteDoMovel, movel3d } from './moveis3d';
+import { BURACO_DA_DESCIDA, escadaDaCasa } from './moveis3d/escadaCasa';
 
 /**
  * OS INTERIORES EM 3D (06/12/2026, o Lucas: "o interior de todas as casas agora é 3D também").
@@ -451,10 +452,14 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const c = tela(sala.w * PX, sala.h * PX);
   const cx = c.getContext('2d');
   if (cx) pintarSala(cx, sala, saidas, 'chao');
+  // 08/12: a escada que desce (o último andar da casa): o chão fica vazado em cima dela, e os degraus de
+  // verdade ficam lá embaixo, no escuro (moveis3d/escadaCasa.ts)
+  const buracos = sala.estilo === 'casa' ? sala.moveis.filter((mv) => mv.escada === 'desce') : [];
+  if (cx) for (const mv of buracos) cx.clearRect((mv.x + BURACO_DA_DESCIDA.x0) * PX, (mv.y + BURACO_DA_DESCIDA.z0) * PX, (BURACO_DA_DESCIDA.x1 - BURACO_DA_DESCIDA.x0) * PX, (BURACO_DA_DESCIDA.z1 - BURACO_DA_DESCIDA.z0) * PX);
   const geo = new THREE.PlaneGeometry(sala.w, sala.h);
   geo.rotateX(-Math.PI / 2);
   geo.translate(sala.w / 2, 0, sala.h / 2);
-  const chao = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c) }));
+  const chao = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), ...(buracos.length ? { alphaTest: 0.5 } : {}) }));
   chao.renderOrder = -5;
   g.add(chao);
   // as paredes: cada bloco com a cor do desenho dele; abaixam as que ficam na frente
@@ -533,6 +538,14 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
       const co = coluna(mv.x, mv.y, 0, ALTO_DA_PAREDE);
       g.add(co);
       moveis.push(co);
+      continue;
+    }
+    // 08/12: a escada da casa com planta, detalhada (subindo até o teto ou descendo pelo buraco do chão),
+    // sempre com o pé para o sul (é de lá que se sobe)
+    if (mv.escada && sala.estilo === 'casa') {
+      const e = escadaDaCasa(mv.tipo, mv.escada, sala.paredeEstilo, mv.x, mv.y);
+      g.add(e);
+      moveis.push(e);
       continue;
     }
     // 07/12: os que têm modelo viram 3D de verdade (com as costas na parede); 08/12: nas casas com planta,

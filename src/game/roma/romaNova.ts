@@ -667,7 +667,9 @@ export interface SalaRoma {
     /** Nas casas com planta: a pegada no chão (largura e altura em quadradinhos) e a frente (0 = sul, 1 = leste, 2 = norte, 3 = oeste). */
     w?: number;
     h?: number;
-    frente?: 0 | 1 | 2 | 3 }[];
+    frente?: 0 | 1 | 2 | 3;
+    /** A escada da casa com planta: para onde ela vai deste andar (o 3D mostra a subida, o buraco que desce ou a subida dos dois). */
+    escada?: LadoDaEscada }[];
 }
 
 /** Os três gladiadores que andam pela cidade (troca quando quiser). */
@@ -714,8 +716,8 @@ export interface Elevador {
   y: number;
   /** A largura do poço (o elevador das casas tem 2: embarca-se nos dois quadradinhos da frente). */
   w?: number;
-  /** Os andares, de baixo para cima: a sala e o nome do andar na planta. */
-  andares: { andar: Andar; nome: string }[];
+  /** Os andares, de baixo para cima: a sala e o nome do andar na planta (e quem mora nele, RASCUNHO). */
+  andares: { andar: Andar; nome: string; moradores?: string[] }[];
   /** Quebrado: tocar só lê a placa (a escada continua sendo o caminho). */
   foraDeServico?: string;
 }
@@ -726,6 +728,66 @@ export function irDeElevador(s: EstadoRoma, e: Elevador, k: number): EstadoRoma 
   const destino = e.andares[k];
   if (!destino || e.foraDeServico) return s;
   return { ...s, andar: destino.andar, x: e.x + (e.w ?? 1) / 2, y: e.y + 1.8, dir: 'baixo', andando: false };
+}
+
+/**
+ * SUBIR A ESCADA ANDANDO (08/12/2026, aprovado pelo Lucas: "começa pelo elevador e a escada"). Antes o
+ * gladiador sumia no pé da escada e aparecia no outro andar. Agora ele anda até a escada e sobe os degraus
+ * (ou desce pelo buraco do chão), a tela escurece um instante e, no andar novo, ele sai da escada andando.
+ * `LadoDaEscada` é o desenho da escada neste andar: 'sobe' (degraus até o buraco do teto), 'desce' (o buraco
+ * no chão com o parapeito) ou 'ambos' (o andar do meio: o desenho da subida).
+ */
+export type LadoDaEscada = 'sobe' | 'desce' | 'ambos';
+/** Quanto dura cada metade (indo, no andar velho; chegando, no novo). */
+export const TEMPO_DA_ESCADA = { indo: 1000, chegando: 650 };
+/** A altura do alto da escada (o patamar) e a fundura do buraco que desce. */
+export const ALTO_DA_ESCADA = 2.4;
+export const FUNDO_DA_ESCADA = 1.8;
+/** A passagem é a escada de dentro de uma casa com planta (dos dois lados, um andar da casa)? */
+export const ehEscadaDaCasa = (r: Roma, g: Passagem) => g.tipo === 'escada' && [g.a.andar, g.b.andar].every((a) => ehSala(a) && r.salas[a.slice(5)]?.estilo === 'casa');
+export interface PassoNaEscada {
+  x: number;
+  y: number;
+  /** A altura do pé (acima do chão; negativa dentro do buraco). */
+  alt: number;
+  dir: 'cima' | 'baixo';
+  /** O escuro por cima da tela (0 a 1). */
+  escuro: number;
+}
+const entre = (a: number, b: number, t: number) => a + (b - a) * Math.max(0, Math.min(1, t));
+/**
+ * Onde o gladiador está na escada: `ex, ey` é o quadradinho da escada (o pé fica embaixo, em ey + 1);
+ * `entrando`: indo para dentro da escada (no andar velho) ou saindo dela (no novo); `pelosDegraus`: o
+ * caminho é pelos degraus que sobem (true) ou pelo buraco que desce (false); `t` de 0 a 1; `de`: onde ele
+ * estava quando apertou o botão (só para entrar).
+ */
+export function passoNaEscada(ex: number, ey: number, entrando: boolean, pelosDegraus: boolean, t: number, de?: { x: number; y: number }): PassoNaEscada {
+  const x = ex + 0.5;
+  const pe = ey + 1.8;
+  const borda = ey + (pelosDegraus ? 1.25 : 1.2);
+  const fim = ey + (pelosDegraus ? 0.12 : 0.2);
+  const altFim = pelosDegraus ? ALTO_DA_ESCADA : -FUNDO_DA_ESCADA;
+  // cada degrau, um pulinho: a altura anda em degraus de verdade (12 na subida, 8 na descida)
+  const degraus = pelosDegraus ? 12 : 8;
+  const naRampa = (u: number) => {
+    const k = Math.max(0, Math.min(1, u));
+    const deg = Math.min(degraus, Math.floor(k * degraus + 0.5)) / degraus;
+    return altFim * (deg * 0.7 + k * 0.3);
+  };
+  if (entrando) {
+    const o = de ?? { x, y: pe };
+    const a = 0.22;
+    if (t < a) return { x: entre(o.x, x, t / a), y: entre(o.y, borda, t / a), alt: 0, dir: 'cima', escuro: 0 };
+    const u = (t - a) / (1 - a);
+    return { x, y: entre(borda, fim, u), alt: naRampa(u), dir: 'cima', escuro: Math.max(0, Math.min(1, (t - 0.7) / 0.3)) };
+  }
+  // saindo: o caminho de volta (do alto da escada ou do fundo do buraco até o pé)
+  const b = 0.75;
+  if (t < b) {
+    const u = 1 - t / b;
+    return { x, y: entre(borda, fim, u), alt: naRampa(u), dir: 'baixo', escuro: Math.max(0, 1 - t / 0.35) };
+  }
+  return { x, y: entre(borda, pe, (t - b) / (1 - b)), alt: 0, dir: 'baixo', escuro: 0 };
 }
 
 export interface Roma {

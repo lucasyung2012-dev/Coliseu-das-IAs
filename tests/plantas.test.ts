@@ -169,9 +169,18 @@ describe('plantas das casas', () => {
   // tá no meio do nada"): o poço fica encostado na parede de cima de um cômodo em todo andar, com 2 de
   // largura, os dois quadradinhos de embarcar livres na frente, e eles se alcançam pela escada (o elevador
   // quebrado também: ele é só enfeite, e a escada continua sendo o caminho).
-  it('os prédios de três andares ou mais têm elevador na parede, e dá para embarcar em todo andar', () => {
+  // Mudado no mesmo dia (o Lucas: "começa pelo elevador e a escada"): elevador SÓ nos prédios altos de
+  // apartamento (as ínsulas); a livraria, a taverna, o moinho, a hospedaria... ficam só com a escada.
+  it('só as ínsulas têm elevador', () => {
+    const com = Object.entries(PLANTAS).filter(([, pl]) => pl.elevador).map(([id]) => id).sort();
+    expect(com).toEqual(['insula-escura', 'insula-flores', 'insula-pombos', 'insula-rachada', 'insula-remendada', 'insula-varais']);
+    expect((ro.elevadores ?? []).map((e) => e.id).sort()).toEqual(com.map((id) => `elevador-${id}`));
+  });
+
+  it('as ínsulas têm elevador na parede, e dá para embarcar em todo andar', () => {
     for (const [id, pl] of Object.entries(PLANTAS)) {
-      if (pl.andares.length < 3) continue;
+      if (!id.startsWith('insula-')) continue;
+      expect(pl.andares.length, `${id}: ínsula alta`).toBeGreaterThanOrEqual(3);
       const el = pl.elevador;
       expect(el, `${id}: tem que ter elevador`).toBeTruthy();
       const { x, y } = el!;

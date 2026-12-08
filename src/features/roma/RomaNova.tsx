@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSPropertie
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
-import { ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, irDeElevador, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Elevador, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
+import { ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, irDeElevador, passoNaEscada, ehEscadaDaCasa, TEMPO_DA_ESCADA, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Elevador, type Passagem, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
@@ -18,6 +18,7 @@ import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
 import PainelElevador from './PainelElevador';
+import { guardarPonteiro } from './ponteiroElevador';
 const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
@@ -57,6 +58,14 @@ import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from 
 import { obterProgresso } from '@/game/progresso';
 import type { ChefeLudus, Guardado } from '@/game/roma/romaNova';
 const Mundo3D = lazy(() => import('./Mundo3D'));
+/** O aparelho pediu menos movimento (a escada vira só o escurecer rápido de antes). */
+const menosMovimento = () => {
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
+};
 /** As salas do esgoto que têm luz (as velas do Salão das Estrelas, a galeria do eco, a cisterna): menos escuro. */
 const SALAS_CLARAS = new Set<number>([BAIXO.LAJE, BAIXO.MOSAICO, BAIXO.CISTERNA, BAIXO.OSSOS]);
 
@@ -390,9 +399,16 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [caixaLigada, setCaixaLigada] = useState(false);
   /** O painel do elevador aberto (o elevador e o andar em que embarcou). */
   const [elevador, setElevador] = useState<{ e: Elevador; de: number } | null>(null);
+  /**
+   * SUBINDO OU DESCENDO A ESCADA DA CASA (08/12/2026): `indo` no andar velho (anda até a escada e sobe os
+   * degraus, ou desce pelo buraco), a tela escurece, e `chegando` no andar novo (sai da escada andando).
+   * O jogo fica parado enquanto isso.
+   */
+  const [naEscada, setNaEscada] = useState<{ g: Passagem; ex: number; ey: number; fase: 'indo' | 'chegando'; t0: number; sobe: boolean; de: { x: number; y: number } } | null>(null);
+  const [, setQuadroEscada] = useState(0);
   const conversaRef = useRef(conversa);
-  // com um móvel aberto na tela (ou o painel do elevador), o jogo para igual numa conversa
-  conversaRef.current = conversa ?? (aberto || caixaLigada || elevador ? { id: 'aberto', falas: [] } : null);
+  // com um móvel aberto na tela (ou o painel do elevador, ou subindo a escada), o jogo para igual numa conversa
+  conversaRef.current = conversa ?? (aberto || caixaLigada || elevador || naEscada ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -689,6 +705,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         tocar('clique');
         setElevador({ e: alvo.e, de: alvo.andar });
       }
+    } else if (alvo.tipo === 'passagem' && ehEscadaDaCasa(ro, outraDirecao && alvo.outra ? alvo.outra.g : alvo.g) && !menosMovimento()) {
+      // a escada da casa: ele anda até ela e sobe (ou desce) os degraus em 3D
+      const g = outraDirecao && alvo.outra ? alvo.outra.g : alvo.g;
+      const sobe = outraDirecao && alvo.outra ? alvo.outra.sobe : alvo.sobe;
+      entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+      const pe = g.a.andar === estado.current.andar ? g.a : g.b;
+      tocar('degrau');
+      setNaEscada({ g, ex: pe.x, ey: pe.y - 1, fase: 'indo', t0: performance.now(), sobe, de: { x: estado.current.x, y: estado.current.y } });
     } else if (alvo.tipo === 'passagem') {
       tocar(alvo.g.tipo === 'bueiro' ? 'escudoMetal' : 'passos');
       const novo = atravessar(estado.current, outraDirecao && alvo.outra ? alvo.outra.g : alvo.g);
@@ -703,6 +727,35 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       if (alvo.predio.tipo !== 'pequeno') trocou();
     }
   };
+  // a escada: um quadro de cada vez; no fim do `indo`, troca de andar; no fim do `chegando`, devolve o jogo
+  useEffect(() => {
+    if (!naEscada) return;
+    let id = 0;
+    let passo = -1;
+    const quadro = () => {
+      const t = (performance.now() - naEscada.t0) / TEMPO_DA_ESCADA[naEscada.fase];
+      // um toc em cada degrau pisado (de dois em dois, para não virar metralhadora)
+      const nosDegraus = naEscada.fase === 'indo' ? (t - 0.22) / 0.78 : 1 - t / 0.75;
+      const k = nosDegraus > 0 && nosDegraus < 1 ? Math.floor(nosDegraus * 6) : -1;
+      if (k >= 0 && k !== passo) {
+        passo = k;
+        tocar('degrau');
+      }
+      if (t >= 1) {
+        if (naEscada.fase === 'indo') {
+          const novo = { ...atravessar(estado.current, naEscada.g), dir: 'baixo' as const };
+          estado.current = novo;
+          setS(novo);
+          setNaEscada({ ...naEscada, fase: 'chegando', t0: performance.now() });
+        } else setNaEscada(null);
+        return;
+      }
+      setQuadroEscada(t);
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [naEscada]);
   /** Trocar de gladiador: a fila Cassius, Octavius, Helios. */
   const trocar = () => {
     if (conversaRef.current || escolhendoRef.current || cadernoRef.current || navegandoRef.current || esperaAte.current !== null) return;
@@ -829,7 +882,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const t = window.setTimeout(() => setAcordando(false), 2600);
     return () => window.clearTimeout(t);
   }, [acordando]);
-  const alvo = conversa || aberto || caixaLigada || elevador || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  const alvo = conversa || aberto || caixaLigada || elevador || naEscada || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  // na escada: onde o gladiador está agora (o 3D mostra ele nos degraus) e o escuro por cima da tela
+  const passoEscada = naEscada ? passoNaEscada(naEscada.ex, naEscada.ey, naEscada.fase === 'indo', naEscada.fase === 'indo' ? naEscada.sobe : !naEscada.sobe, Math.min(1, (performance.now() - naEscada.t0) / TEMPO_DA_ESCADA[naEscada.fase]), naEscada.de) : null;
+  const sVisto = passoEscada ? { ...s, x: passoEscada.x, y: passoEscada.y, dir: passoEscada.dir, andando: true, correndo: false } : s;
   const rotulo = rotuloDe(alvo);
   const dentro = dentroDe(ro, s);
   // SÓ 3D (07/12/2026, o Lucas: "não vai ser mais 2D, é só 3D agora"): a rua, os telhados, o esgoto e as salas
@@ -880,7 +936,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1041,6 +1097,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               aria-hidden
             />
           )}
+          {passoEscada && passoEscada.escuro > 0 && <div className="pointer-events-none absolute inset-0 z-[470] bg-black" style={{ opacity: passoEscada.escuro }} aria-hidden />}
           {escuro > 0 && <div key={`escuro-${escuro}`} className="roma-escurece pointer-events-none absolute inset-0 z-[470] bg-black" aria-hidden />}
 
           {/* O VOLTAR, o minimapa e o relógio, dentro da tela */}
@@ -1247,6 +1304,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               de={elevador.de}
               onFechar={() => setElevador(null)}
               onIr={(k) => {
+                // o ponteiro do elevador em 3D começa no andar de onde partiu e anda até o novo
+                guardarPonteiro(elevador.e.id, elevador.de);
                 const novo = irDeElevador(estado.current, elevador.e, k);
                 estado.current = novo;
                 setS(novo);

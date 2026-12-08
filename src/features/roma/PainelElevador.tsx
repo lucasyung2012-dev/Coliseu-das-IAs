@@ -9,6 +9,7 @@ import { tocar } from '@/ui/somHistoria';
  * fecha, as engrenagens giram, o ponteiro do mostrador anda até o andar e o sino toca na chegada; aí o
  * gladiador aparece na frente do elevador do andar escolhido. Com "menos movimento" ligado no aparelho, vai
  * direto (só o sino). Tocar no desenho durante a viagem pula a animação. Os textos são RASCUNHO.
+ * Embaixo do nome de cada andar, quem mora nele (o `moradores` da planta, quando tem).
  */
 
 const FECHA = 450;
@@ -216,7 +217,7 @@ export default function PainelElevador({ e, de, onIr, onFechar }: { e: Elevador;
         <div className="flex min-h-0 shrink-0 flex-col gap-1 landscape:w-[46%]">
           <p className="shrink-0 font-pixel text-[8px] text-[#c8b890] lg:text-[10px]">{viagem ? (agora >= FECHA + VIAJA ? 'CHEGAMOS!' : viagem.para > de ? 'SUBINDO...' : 'DESCENDO...') : 'PARA QUE ANDAR?'}</p>
           <div className="flex min-h-0 flex-col gap-1 overflow-y-auto pr-1">
-            {ordem.map(({ nome, k }) => {
+            {ordem.map(({ nome, moradores, k }) => {
               const aqui = k === de;
               const indo = viagem?.para === k;
               return (
@@ -228,7 +229,11 @@ export default function PainelElevador({ e, de, onIr, onFechar }: { e: Elevador;
                   className={`flex min-h-[34px] shrink-0 items-center gap-2 border-2 px-2 py-1 text-left font-pixel text-[9px] lg:text-[11px] ${aqui ? 'border-[#f2c14e] bg-[#c8962a]/30 text-[#ffe9b0]' : indo ? 'border-[#f2c14e] bg-[#c8962a]/50 text-[#ffe9b0]' : 'border-[#8a6a3a] bg-black/60 text-[#f4e2b4] active:bg-[#c8962a]/40 disabled:opacity-50'}`}
                 >
                   <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#d8a838] bg-[#2a1e16] text-[9px] text-[#f0c860]">{k === 0 ? 'T' : k}</span>
-                  <span className="min-w-0 flex-1">{nome.toUpperCase()}</span>
+                  <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                    <span>{nome.toUpperCase()}</span>
+                    {/* quem mora no andar (RASCUNHO): a plaquinha da caixa de correio de cada um */}
+                    {moradores?.length ? <span className="text-[7px] leading-[10px] text-[#c8b890] lg:text-[9px] lg:leading-3" data-moradores>{moradores.join(' · ')}</span> : null}
+                  </span>
                   {aqui ? (
                     <span className="shrink-0 text-[7px] text-[#f2c14e] lg:text-[9px]">VOCÊ ESTÁ AQUI</span>
                   ) : (

@@ -66,7 +66,8 @@ export type SomHistoria =
   | 'chiado'
   | 'elevadorPorta'
   | 'elevadorEngrenagem'
-  | 'elevadorSino';
+  | 'elevadorSino'
+  | 'degrau';
 
 type Audio = { c: AudioContext; saida: GainNode };
 
@@ -430,6 +431,11 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
     for (let i = 0; i < 10; i++) ruido(a, { dur: 0.03, vol: 0.09, filtro: 'bandpass', freq: i % 2 ? 2200 : 1500, q: 6, atraso: i * 0.12 });
     nota(a, { freq: 70, ate: 85, dur: 1.25, tipo: 'sawtooth', vol: 0.035, corte: 260, ataque: 0.15 });
     ruido(a, { dur: 1.2, vol: 0.05, filtro: 'lowpass', freq: 500, ataque: 0.2 });
+  },
+  // 08/12: um passo num degrau de madeira (subindo ou descendo a escada da casa): o toc oco e o rangido
+  degrau: (a) => {
+    nota(a, { freq: 120, ate: 70, dur: 0.09, tipo: 'sine', vol: 0.22 });
+    ruido(a, { dur: 0.05, vol: 0.07, filtro: 'bandpass', freq: 900, q: 3, atraso: 0.005 });
   },
   elevadorSino: (a) => {
     // chegou: o sininho de bronze, "plim"
