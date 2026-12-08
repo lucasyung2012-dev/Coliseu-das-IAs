@@ -3,6 +3,8 @@ import { deAntes } from '@/game/roma/blocos';
 import { createPortal } from 'react-dom';
 import { ALTURA, LARGURA, baseDe, ehSala, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
 import Icone from '@/ui/pixel/Icones';
+import CabecaPixel from '@/ui/pixel/CabecaPixel';
+import { MORADAS_IMPORTANTES } from '@/game/roma/moradasImportantes';
 import { REAL, pintarFoto } from './desenhoRoma';
 
 /**
@@ -223,6 +225,7 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
   const m = marca && marca.andar === camada ? paraTela(marca.x, marca.y) : null;
   const tamIcone = Math.max(18, Math.min(34, esc * 3));
   const letra = Math.max(9, Math.min(15, 6 + zoom * 2.2));
+  const tamCabeca = Math.max(14, Math.min(30, esc * 2.4));
 
   const botao = 'flex items-center justify-center gap-1 rounded border-2 border-[#c8962a] bg-[#1a120a]/95 font-pixel text-[9px] text-[#f2c14e] active:bg-[#c8962a]/40 sm:text-[11px] lg:text-sm';
   // fica na frente de tudo (fora da tela do jogo, que rola e corta)
@@ -243,6 +246,19 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
           {camada === 'baixo' && <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintarBaixo} />}
           {rota && rota.andar === camada && <LinhaGps pontos={rota.pontos} caixa={[0, 0, LARGURA, ALTURA]} grossura={Math.max(3, Math.min(6, esc * 0.5))} />}
         </div>
+        {/* onde mora cada um: só a cabeça, na porta (embaixo dos nomes dos bairros, da marca e de você) */}
+        {camada === 'rua' &&
+          MORADAS_IMPORTANTES.map((c) => (
+            <span
+              key={c.nome}
+              role="img"
+              aria-label={c.nome}
+              className="pointer-events-none absolute block rounded-sm border border-[#1a1410] bg-[#f2e2b8]/90 p-px shadow-[0_0_0_1px_#c8962a]"
+              style={{ ...paraTela(c.x + 0.5, c.y + 0.2), width: tamCabeca, height: tamCabeca, translate: '-50% -85%' }}
+            >
+              <CabecaPixel quem={c.quem} />
+            </span>
+          ))}
         {BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
           <span
             key={b.nome}
