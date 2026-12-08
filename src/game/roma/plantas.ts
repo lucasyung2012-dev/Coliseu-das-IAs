@@ -1,4 +1,4 @@
-import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Guardado, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
+import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
 
 /**
  * AS PLANTAS DE DENTRO (07/12/2026, o Lucas: "quando você entra numa casa, você não olha o que tá lá fora.
@@ -37,6 +37,11 @@ export interface Planta {
   porta: number;
   /** As escadas: o móvel fica em (x, y) em todos os andares que ela liga; sobe-se e desce-se pisando embaixo dela. */
   escadas?: { x: number; y: number; de: number; ate: number; tipo?: TipoMovel }[];
+  /**
+   * O elevador (08/12/2026): o mesmo quadradinho em todos os andares (dentro de um cômodo em cada um); o
+   * quadradinho embaixo dele é o de embarcar e fica livre. `foraDeServico`: quebrado, tocar só lê a placa.
+   */
+  elevador?: { x: number; y: number; foraDeServico?: string };
   /** O que olhar (em cada andar). `escondida`: um easter egg, só um brilho fraco de perto. */
   olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean; abrir?: Guardado }[];
   /** As camas (deitar) e os assentos (sentar e esperar a hora passar). */
@@ -87,6 +92,7 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
     );
     const moveis: SalaRoma['moveis'] = a.comodos.flatMap((c) => (c.moveis ?? []).map(([x, y, tipo]) => ({ x, y, tipo })));
     for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) moveis.push({ x: e.x, y: e.y, tipo: e.tipo ?? 'escada-interna' });
+    if (pl.elevador) moveis.push({ x: pl.elevador.x, y: pl.elevador.y, tipo: pl.elevador.foraDeServico ? 'elevador-quebrado' : 'elevador' });
     for (const m of moveis) if (!DE_PISAR.has(m.tipo)) g[m.y * a.w + m.x] = SALA.MOVEL;
     if (k === 0) g[(a.h - 1) * a.w + pl.porta] = SALA.SAIDA;
     return {
@@ -111,6 +117,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
   const passagens: Passagem[] = [...ro.passagens];
   const coisas: CoisaRoma[] = [];
   const descansos: Descanso[] = [];
+  const elevadores: Elevador[] = [];
   const dentroDoPredio = (p: Predio, x: number, y: number) => x >= p.x && x < p.x + p.w && y >= p.y && y < baseDe(p);
   const comPlanta = ro.predios.filter((p) => plantas[p.id] && p.porta !== undefined);
   const rua = ro.grades.rua.slice();
@@ -123,6 +130,15 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     for (const e of pl.escadas ?? [])
       for (let k = e.de; k < e.ate; k++)
         passagens.push({ id: `escada-${p.id}-${k}`, tipo: 'escada', a: { andar: `sala:${idDoAndar(p, k)}`, x: e.x, y: e.y + 1 }, b: { andar: `sala:${idDoAndar(p, k + 1)}`, x: e.x, y: e.y + 1 } });
+    if (pl.elevador)
+      elevadores.push({
+        id: `elevador-${p.id}`,
+        predio: p.nome,
+        x: pl.elevador.x,
+        y: pl.elevador.y,
+        andares: pl.andares.map((a, k) => ({ andar: `sala:${idDoAndar(p, k)}` as const, nome: a.nome })),
+        ...(pl.elevador.foraDeServico ? { foraDeServico: pl.elevador.foraDeServico } : {}),
+      });
     (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}) }));
     (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
@@ -131,6 +147,8 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
   // as coisas da história que moravam dentro do prédio NÃO somem (segredos, missões, caderno): vão para a
   // casa nova, no lugar que a planta disser ou num canto livre do térreo
   const ocupado = new Set([...coisas, ...descansos].map((c) => `${c.andar}|${c.x}|${c.y}`));
+  // o quadradinho de embarcar no elevador fica livre
+  for (const e of elevadores) for (const a of e.andares) ocupado.add(`${a.andar}|${e.x}|${e.y + 1}`);
   const cantoLivre = (p: Predio) => {
     const sala = salas[idDoAndar(p, 0)]!;
     for (let y = 1; y < sala.h - 1; y++)
@@ -176,6 +194,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     predios: ro.predios.map((p) => (plantas[p.id] && p.porta !== undefined ? { ...p, tipo: 'grande' as const, sala: idDoAndar(p, 0) } : p)),
     salas,
     passagens,
+    elevadores: [...(ro.elevadores ?? []), ...elevadores],
     pessoas,
     coisas: [...ro.coisas.filter((c) => !foi(c.x, c.y, c.andar)), ...mudadas, ...coisas],
     moveis: ro.moveis.filter((m) => !comPlanta.some((p) => dentroDoPredio(p, m.x, m.y))),

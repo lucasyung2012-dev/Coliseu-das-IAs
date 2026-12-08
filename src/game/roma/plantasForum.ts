@@ -360,6 +360,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
     porta: 6,
     parede: '#8a6a4a',
     escadas: [{ x: 18, y: 1, de: 0, ate: 1 }, { x: 18, y: 9, de: 1, ate: 2 }],
+    elevador: { x: 8, y: 8 },
     andares: [
       {
         nome: 'a loja',

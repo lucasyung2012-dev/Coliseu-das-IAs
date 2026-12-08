@@ -3,7 +3,7 @@ import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSPropertie
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
-import { ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
+import { ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, irDeElevador, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Elevador, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
@@ -17,6 +17,7 @@ import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
+import PainelElevador from './PainelElevador';
 const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
@@ -298,6 +299,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
   if (a.tipo === 'obstaculo') return { icone: a.o.quem === 'cassius' ? 'mao' : a.o.quem === 'octavius' ? 'corda' : 'olho', texto: a.o.quem === 'cassius' ? 'EMPURRAR' : a.o.quem === 'octavius' ? 'SUBIR' : 'REPARAR' };
+  if (a.tipo === 'elevador') return a.e.foraDeServico ? { icone: 'lupa', texto: 'LER PLACA' } : { icone: 'engrenagem', texto: 'ELEVADOR' };
   if (a.g.tipo === 'barco') return { icone: 'barco', texto: 'EMBARCAR' };
   return { icone: a.sobe ? 'cima' : 'baixo', texto: a.sobe ? 'SUBIR' : 'DESCER' };
 }
@@ -386,9 +388,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const [aberto, setAberto] = useState<Guardado | null>(null);
   const [caixaLigada, setCaixaLigada] = useState(false);
+  /** O painel do elevador aberto (o elevador e o andar em que embarcou). */
+  const [elevador, setElevador] = useState<{ e: Elevador; de: number } | null>(null);
   const conversaRef = useRef(conversa);
-  // com um móvel aberto na tela, o jogo para igual numa conversa
-  conversaRef.current = conversa ?? (aberto || caixaLigada ? { id: 'aberto', falas: [] } : null);
+  // com um móvel aberto na tela (ou o painel do elevador), o jogo para igual numa conversa
+  conversaRef.current = conversa ?? (aberto || caixaLigada || elevador ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -675,6 +679,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setS(r.s);
       if (r.abriu) guardarCaminhos(heroiDe(r.s), r.s.abertos ?? []);
       if (r.falas.length) setConversa({ id: alvo.o.id, falas: r.falas });
+    } else if (alvo.tipo === 'elevador') {
+      entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+      if (alvo.e.foraDeServico) {
+        tocar('pagina');
+        setConversa({ id: alvo.e.id, falas: [{ quem: 'narrador', texto: alvo.e.foraDeServico }] });
+      } else {
+        tocar('clique');
+        setElevador({ e: alvo.e, de: alvo.andar });
+      }
     } else if (alvo.tipo === 'passagem') {
       tocar(alvo.g.tipo === 'bueiro' ? 'escudoMetal' : 'passos');
       const novo = atravessar(estado.current, alvo.g);
@@ -811,7 +824,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const t = window.setTimeout(() => setAcordando(false), 2600);
     return () => window.clearTimeout(t);
   }, [acordando]);
-  const alvo = conversa || aberto || caixaLigada || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  const alvo = conversa || aberto || caixaLigada || elevador || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   const rotulo = rotuloDe(alvo);
   const dentro = dentroDe(ro, s);
   // SÓ 3D (07/12/2026, o Lucas: "não vai ser mais 2D, é só 3D agora"): a rua, os telhados, o esgoto e as salas
@@ -849,18 +862,20 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
             : alvo.tipo === 'obstaculo'
               ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
-              : [s.x, s.y - 1.7];
+              : alvo.tipo === 'elevador'
+                ? [alvo.e.x + 0.5, alvo.e.y - 1.2]
+                : [s.x, s.y - 1.7];
   // duas pessoas conversando perto do gladiador (um balão em cima de quem fala)
   const papo = conversa || cena || mirante || esperando || navegando ? null : papoAgora(ro, s);
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && !mirante && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
+      {!onSair && !mirante && !elevador && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={s} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1215,6 +1230,20 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </div>
           )}
           {aberto && <AbrirGuardado g={aberto} onFechar={() => setAberto(null)} />}
+          {elevador && (
+            <PainelElevador
+              e={elevador.e}
+              de={elevador.de}
+              onFechar={() => setElevador(null)}
+              onIr={(k) => {
+                const novo = irDeElevador(estado.current, elevador.e, k);
+                estado.current = novo;
+                setS(novo);
+                setElevador(null);
+                trocou();
+              }}
+            />
+          )}
           {caixaLigada && (
             <Suspense fallback={null}>
               <CaixaDeImagens vitorias={vitorias} heroi={heroiDe(s)} onFechar={() => setCaixaLigada(false)} />
@@ -1227,7 +1256,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || elevador || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />

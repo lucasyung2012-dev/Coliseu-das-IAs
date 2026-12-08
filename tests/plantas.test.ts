@@ -80,6 +80,57 @@ describe('plantas das casas', () => {
     expect(vazios).toEqual([]);
   });
 
+  // 08/12/2026: o elevador de verdade nos prédios de três andares ou mais. Fica dentro de um cômodo em todo
+  // andar, sem nada em cima dele nem no quadradinho de embarcar, e esse quadradinho se alcança pela escada
+  // (o elevador quebrado também: ele é só enfeite, e a escada continua sendo o caminho).
+  it('os prédios de três andares ou mais têm elevador, e dá para embarcar em todo andar', () => {
+    for (const [id, pl] of Object.entries(PLANTAS)) {
+      if (pl.andares.length < 3) continue;
+      const el = pl.elevador;
+      expect(el, `${id}: tem que ter elevador`).toBeTruthy();
+      const { x, y } = el!;
+      const ids = pl.andares.map((_, k) => (k === 0 ? `casa-${id}` : `casa-${id}-${k}`));
+      const anda = (v: number) => v === SALA.PISO || v === SALA.TAPETE || v === SALA.SAIDA;
+      // anda só pela escada (sem o elevador) a partir da porta
+      const visto = new Set<string>();
+      const fila: [number, number, number][] = [[0, pl.porta, pl.andares[0]!.h - 2]];
+      while (fila.length) {
+        const [k, fx, fy] = fila.pop()!;
+        const ch = `${k}|${fx}|${fy}`;
+        if (visto.has(ch)) continue;
+        const s = ro.salas[ids[k]!]!;
+        if (fx < 0 || fy < 0 || fx >= s.w || fy >= s.h || !anda(s.grade[fy * s.w + fx]!)) continue;
+        visto.add(ch);
+        fila.push([k, fx + 1, fy], [k, fx - 1, fy], [k, fx, fy + 1], [k, fx, fy - 1]);
+        for (const e of pl.escadas ?? []) if (fx === e.x && fy === e.y + 1) for (let j = e.de; j <= e.ate; j++) if (j !== k) fila.push([j, fx, fy]);
+      }
+      pl.andares.forEach((a, k) => {
+        const s = ro.salas[ids[k]!]!;
+        const dentro = (xx: number, yy: number) => a.comodos.some((c) => xx >= c.r[0] && xx <= c.r[2] && yy >= c.r[1] && yy <= c.r[3]);
+        expect(dentro(x, y), `${id}: o elevador (andar ${k}) fica dentro de um cômodo`).toBe(true);
+        expect(dentro(x, y + 1), `${id}: o embarque (andar ${k}) fica dentro de um cômodo`).toBe(true);
+        const aqui = s.moveis.filter((m) => m.x === x && m.y === y);
+        expect(aqui.map((m) => m.tipo), `${id}: só o elevador em ${x},${y} (andar ${k})`).toEqual([el!.foraDeServico ? 'elevador-quebrado' : 'elevador']);
+        expect(s.moveis.filter((m) => m.x === x && m.y === y + 1).map((m) => m.tipo), `${id}: o embarque (andar ${k}) livre`).toEqual([]);
+        expect(s.grade[(y + 1) * s.w + x], `${id}: o embarque (andar ${k}) é chão`).toBe(SALA.PISO);
+        expect(visto.has(`${k}|${x}|${y + 1}`), `${id}: o embarque (andar ${k}) se alcança`).toBe(true);
+        // nada da planta (olhar, cama, assento) e nenhuma coisa da história no embarque
+        const sid = `sala:${ids[k]}`;
+        expect([...ro.coisas, ...ro.descansos].filter((c) => (c.andar ?? 'rua') === sid && c.x === x && c.y === y + 1).map((c) => c.id), `${id}: embarque ocupado (andar ${k})`).toEqual([]);
+      });
+      // o elevador da cidade liga todos os andares, na ordem, com o nome de cada um
+      const e = ro.elevadores?.find((q) => q.id === `elevador-${id}`);
+      expect(e, `${id}: o elevador está na cidade`).toBeTruthy();
+      expect(e!.andares.map((a) => a.nome)).toEqual(pl.andares.map((a) => a.nome));
+      expect(e!.andares.map((a) => a.andar)).toEqual(ids.map((sid) => `sala:${sid}`));
+    }
+  });
+
+  it('o elevador da ínsula rachada está fora de serviço (pausa para o almoço)', () => {
+    expect(PLANTAS['insula-rachada']!.elevador?.foraDeServico).toMatch(/FORA DE SERVIÇO/);
+    expect(ro.elevadores?.find((e) => e.id === 'elevador-insula-rachada')?.foraDeServico).toMatch(/almoço/);
+  });
+
   it('as coisas que moravam dentro dos prédios com planta continuam existindo, dentro da casa', () => {
     for (const id of Object.keys(PLANTAS)) {
       const p = ro.predios.find((q) => q.id === id)!;

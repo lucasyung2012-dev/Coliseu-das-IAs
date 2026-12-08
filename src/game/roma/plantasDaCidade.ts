@@ -131,6 +131,7 @@ export const PLANTAS: Record<string, Planta> = {
   hospedaria: {
     porta: 12,
     escadas: [{ x: 12, y: 2, de: 0, ate: 1 }, { x: 14, y: 2, de: 1, ate: 2 }],
+    elevador: { x: 13, y: 11 },
     andares: [
       {
         nome: 'térreo',

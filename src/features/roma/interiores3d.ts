@@ -513,7 +513,8 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
       continue;
     }
     // 07/12: os que têm modelo viram 3D de verdade (com as costas na parede)
-    const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, frenteDoMovel((dx, dy) => t(mv.x + dx, mv.y + dy) === SALA.PAREDE));
+    // o elevador sempre de frente para o sul: o quadradinho de embarcar é o da frente dele
+    const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, mv.tipo.startsWith('elevador') ? 0 : frenteDoMovel((dx, dy) => t(mv.x + dx, mv.y + dy) === SALA.PAREDE));
     if (m3) {
       g.add(m3);
       continue;

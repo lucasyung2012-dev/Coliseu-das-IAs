@@ -546,7 +546,10 @@ export type TipoMovel =
   | 'cobra-bastao' | 'oferenda-barro' | 'leito-cura'
   | 'ervas-secas' | 'cama-doente' | 'pilao-ervas'
   | 'tonel-trastevere' | 'balcao-trastevere' | 'mesa-jogo-dados'
-  | 'cesto-peixe' | 'anzois' | 'barco-quebrado';
+  | 'cesto-peixe' | 'anzois' | 'barco-quebrado'
+  // 08/12: o elevador de verdade dos prédios altos (gaiola de bronze, engrenagens e o mostrador dos andares);
+  // o quebrado tem a placa de FORA DE SERVIÇO pendurada na porta
+  | 'elevador' | 'elevador-quebrado';
 
 export interface PessoaRoma {
   id: string;
@@ -687,7 +690,34 @@ export interface Obstaculo {
   abre: Fala[];
 }
 
+/**
+ * O ELEVADOR DE VERDADE (08/12/2026, aprovado pelo Lucas): nos prédios de três andares ou mais. O elevador
+ * fica no mesmo quadradinho em todos os andares; embarca-se no quadradinho da frente (embaixo dele), escolhe
+ * o andar no painel e desce no quadradinho da frente do andar escolhido.
+ */
+export interface Elevador {
+  id: string;
+  /** O nome do prédio (o título do painel). */
+  predio: string;
+  x: number;
+  y: number;
+  /** Os andares, de baixo para cima: a sala e o nome do andar na planta. */
+  andares: { andar: Andar; nome: string }[];
+  /** Quebrado: tocar só lê a placa (a escada continua sendo o caminho). */
+  foraDeServico?: string;
+}
+/** Em que andar do elevador o gladiador está (-1: não está neste prédio). */
+export const andarDoElevador = (e: Elevador, andar: Andar) => e.andares.findIndex((a) => a.andar === andar);
+/** Subir ou descer de elevador: aparece no quadradinho da frente do andar escolhido, de costas para a porta. */
+export function irDeElevador(s: EstadoRoma, e: Elevador, k: number): EstadoRoma {
+  const destino = e.andares[k];
+  if (!destino || e.foraDeServico) return s;
+  return { ...s, andar: destino.andar, x: e.x + 0.5, y: e.y + 1.8, dir: 'baixo', andando: false };
+}
+
 export interface Roma {
+  /** Os elevadores dos prédios altos (plantas.ts). */
+  elevadores?: Elevador[];
   /** Os caminhos que só um gladiador abre. */
   obstaculos: Obstaculo[];
   grades: { rua: Uint8Array; telhado: Uint8Array; baixo: Uint8Array };
@@ -1129,7 +1159,8 @@ export type AlvoRoma =
   | { tipo: 'passagem'; g: Passagem; sobe: boolean }
   | { tipo: 'porta'; predio: Predio }
   | { tipo: 'descanso'; d: Descanso }
-  | { tipo: 'obstaculo'; o: Obstaculo };
+  | { tipo: 'obstaculo'; o: Obstaculo }
+  | { tipo: 'elevador'; e: Elevador; andar: number };
 
 /** Onde dá para sentar e esperar a hora passar. */
 export interface Descanso {
@@ -1170,6 +1201,10 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
       // a passagem se usa em cima dela (pisando no bueiro, no pé da escada)
       if (ponta.andar === s.andar) tenta(Math.hypot(ponta.x + 0.5 - s.x, ponta.y + 0.6 - s.y), { tipo: 'passagem', g, sobe: altura(r, outra.andar) > altura(r, ponta.andar) }, 0.9);
     }
+  }
+  for (const e of r.elevadores ?? []) {
+    const k = andarDoElevador(e, s.andar);
+    if (k >= 0) tenta(Math.hypot(e.x + 0.5 - fx, e.y + 0.5 - fy), { tipo: 'elevador', e, andar: k });
   }
   for (const d of r.descansos) if ((d.andar ?? 'rua') === s.andar) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
   // as portas: a do prédio grande leva para a sala; a do pequeno, para dentro (quem já está dentro, só sai andando)

@@ -48,6 +48,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 10,
     parede: '#d4b892',
     escadas: [{ x: 17, y: 1, de: 0, ate: 1 }, { x: 2, y: 1, de: 1, ate: 2 }],
+    elevador: { x: 15, y: 9 },
     andares: [
       {
         nome: 'o térreo',
@@ -213,6 +214,8 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 9,
     parede: '#c4a888',
     escadas: [{ x: 13, y: 1, de: 0, ate: 1 }, { x: 3, y: 1, de: 1, ate: 2 }],
+    // FORA DE SERVIÇO (decisão do Lucas, 08/12): a placa pendurada na porta; sobe-se pela escada
+    elevador: { x: 10, y: 10, foraDeServico: 'FORA DE SERVIÇO. Embaixo, escrito menor: pausa para o almoço.' },
     andares: [
       {
         nome: 'o térreo',
@@ -370,6 +373,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 12,
     parede: '#c89a6a',
     escadas: [{ x: 17, y: 1, de: 0, ate: 1 }, { x: 3, y: 1, de: 1, ate: 2 }],
+    elevador: { x: 8, y: 6 },
     andares: [
       {
         nome: 'o salão',
@@ -540,6 +544,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 10,
     parede: '#e8d4b4',
     escadas: [{ x: 16, y: 1, de: 0, ate: 1, tipo: 'escada-flores' }, { x: 2, y: 1, de: 1, ate: 2, tipo: 'escada-flores' }],
+    elevador: { x: 12, y: 11 },
     andares: [
       {
         nome: 'o pátio das flores',
@@ -982,6 +987,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 10,
     parede: '#c8ac8c',
     escadas: [{ x: 16, y: 1, de: 0, ate: 1, tipo: 'escada-remendada' }, { x: 2, y: 1, de: 1, ate: 2, tipo: 'escada-remendada' }],
+    elevador: { x: 11, y: 11 },
     andares: [
       {
         nome: 'o térreo',
@@ -1133,6 +1139,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 10,
     parede: '#8a7a6a',
     escadas: [{ x: 16, y: 1, de: 0, ate: 1 }, { x: 2, y: 1, de: 1, ate: 2 }],
+    elevador: { x: 11, y: 11 },
     andares: [
       {
         nome: 'o térreo',
@@ -1495,6 +1502,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 11,
     parede: '#dcc4a0',
     escadas: [{ x: 18, y: 1, de: 0, ate: 1 }, { x: 2, y: 1, de: 1, ate: 2 }],
+    elevador: { x: 10, y: 11 },
     andares: [
       {
         nome: 'o pátio dos varais',
@@ -1861,6 +1869,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 11,
     parede: '#e8dcc0',
     escadas: [{ x: 18, y: 1, de: 0, ate: 1 }, { x: 2, y: 1, de: 1, ate: 2 }],
+    elevador: { x: 13, y: 10 },
     andares: [
       {
         nome: 'a sala das mós',
@@ -1949,6 +1958,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     porta: 13,
     parede: '#e4ded0',
     escadas: [{ x: 21, y: 1, de: 0, ate: 1 }, { x: 3, y: 1, de: 1, ate: 2 }],
+    elevador: { x: 14, y: 13 },
     andares: [
       {
         nome: 'o tanque',

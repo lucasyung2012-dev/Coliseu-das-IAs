@@ -63,7 +63,10 @@ export type SomHistoria =
   | 'tampa'
   | 'armario'
   | 'pegar'
-  | 'chiado';
+  | 'chiado'
+  | 'elevadorPorta'
+  | 'elevadorEngrenagem'
+  | 'elevadorSino';
 
 type Audio = { c: AudioContext; saida: GainNode };
 
@@ -413,6 +416,26 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
   guarda: (a) => {
     nota(a, { freq: 300, dur: 0.06, tipo: 'square', vol: 0.06, corte: 1200 });
     ruido(a, { dur: 0.04, vol: 0.1, freq: 1800, q: 4 });
+  },
+  // 08/12: o elevador de verdade dos prédios altos
+  elevadorPorta: (a) => {
+    // a grade sanfonada de bronze correndo no trilho e batendo no fim
+    ruido(a, { dur: 0.45, vol: 0.12, filtro: 'bandpass', freq: 1800, ate: 2600, q: 4, ataque: 0.03 });
+    [0, 0.08, 0.16, 0.24, 0.32].forEach((t) => metal(a, 900 + t * 400, 0.06, 0.025, t));
+    metal(a, 420, 0.35, 0.08, 0.42);
+    baque(a, 150, 0.2, 0.42, 0.12);
+  },
+  elevadorEngrenagem: (a) => {
+    // as engrenagens rodando lá em cima: tique-taque de dentes, a corrente e um zumbido grave
+    for (let i = 0; i < 10; i++) ruido(a, { dur: 0.03, vol: 0.09, filtro: 'bandpass', freq: i % 2 ? 2200 : 1500, q: 6, atraso: i * 0.12 });
+    nota(a, { freq: 70, ate: 85, dur: 1.25, tipo: 'sawtooth', vol: 0.035, corte: 260, ataque: 0.15 });
+    ruido(a, { dur: 1.2, vol: 0.05, filtro: 'lowpass', freq: 500, ataque: 0.2 });
+  },
+  elevadorSino: (a) => {
+    // chegou: o sininho de bronze, "plim"
+    const e = eco(a, 0.12, 0.3);
+    metal(a, NOTA.E5, 1.1, 0.12);
+    [NOTA.E5, NOTA.C5].forEach((f, i) => nota(a, { freq: f * 2, dur: 0.9, tipo: 'sine', vol: 0.07, atraso: i * 0.28 }, e));
   },
 };
 

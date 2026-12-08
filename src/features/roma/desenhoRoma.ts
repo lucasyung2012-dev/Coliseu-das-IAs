@@ -1045,6 +1045,32 @@ function pisoDentro(c: Ctx, piso: Piso | undefined, X: number, Y: number, x: num
  * OS MÓVEIS DE DENTRO DE CADA PRÉDIO (05/12/2026). Cada um desenhado em 16 × 16 (alguns sobem um
  * pouco acima do quadradinho, como a estante e o forno).
  */
+/** O elevador em 2D: a moldura de bronze, a cabine escura com as grades, o mostrador e as engrenagens em cima. */
+function desenharElevador(c: Ctx, X: number, Y: number, quebrado: boolean) {
+  r(c, X, Y - 10, PX, 25, '#5a4022');
+  r(c, X + 1, Y - 9, 14, 23, '#c8963a');
+  r(c, X + 3, Y - 2, 10, 16, '#2a1e16');
+  r(c, X + 3, Y + 12, 10, 2, '#7a5a34');
+  for (let k = 0; k < 4; k++) r(c, X + 4 + k * 3, Y - 2, 1, 14, '#e0b050');
+  r(c, X + 3, Y + 4, 10, 1, '#a07028');
+  // o mostrador (meia-lua) e o ponteiro
+  r(c, X + 5, Y - 7, 6, 4, '#f0e4c4');
+  r(c, X + 5, Y - 8, 6, 1, '#f0c860');
+  r(c, quebrado ? X + 6 : X + 9, Y - 6, 1, 2, '#1a1410');
+  // as engrenagens lá em cima
+  r(c, X + 2, Y - 14, 6, 5, '#d8a838');
+  r(c, X + 4, Y - 12, 2, 1, '#5a4022');
+  r(c, X + 9, Y - 13, 4, 4, '#f0c860');
+  r(c, X + 10, Y - 12, 2, 2, '#9a6a24');
+  if (quebrado) {
+    // a placa pendurada: FORA DE SERVIÇO
+    r(c, X + 2, Y + 2, 12, 6, '#c8a070');
+    r(c, X + 2, Y + 2, 12, 1, '#5a3a1e');
+    r(c, X + 4, Y + 4, 8, 1, '#8a1a14');
+    r(c, X + 5, Y + 6, 6, 1, '#3a2414');
+  }
+}
+
 const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>> = {
   ...MOVEIS_DETALHE,
   // ---- 08/12: os do chão, de pisar por cima
@@ -1330,6 +1356,9 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
     r(c, X + 10, Y + 10, 2, 5, '#c8bea8');
     r(c, X + 5, Y + 6, 6, 1, '#a42a2a');
   },
+  // ---- 08/12: o elevador de verdade (gaiola de bronze, engrenagens em cima, mostrador com ponteiro)
+  elevador: (c, X, Y) => desenharElevador(c, X, Y, false),
+  'elevador-quebrado': (c, X, Y) => desenharElevador(c, X, Y, true),
   // ---- a Ínsula dos Pombos
   'escada-interna': (c, X, Y) => {
     for (let k = 0; k < 5; k++) r(c, X + 1, Y + 1 + k * 3, 14, 3, tom('#8a6a44', k * 0.05 - 0.1));
