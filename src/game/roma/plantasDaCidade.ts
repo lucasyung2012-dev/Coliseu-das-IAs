@@ -24,8 +24,9 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_FORUM,
   ...PLANTAS_BAIXADA,
   ...PLANTAS_SUL,
-  // A CASA DA LÍVIA: entra pelo átrio (o tanque da chuva no meio e o altarzinho da família); à esquerda a
-  // sala da família, à direita a cozinha e a despensa; em cima o quarto dela, o dos pais e o estudo
+  // A CASA DA LÍVIA: entra pelo átrio (o altarzinho da família, o banco e o busto do avô; 08/12/2026, o Lucas:
+  // o tanque da chuva no meio era "uma fonte no meio do nada" e saiu); à esquerda a sala da família, à direita
+  // a cozinha e a despensa; em cima o quarto dela, o dos pais e o estudo
   'casa-livia': {
     porta: 11,
     parede: '#ead8b4',
@@ -36,12 +37,12 @@ export const PLANTAS: Record<string, Planta> = {
         w: 22,
         h: 16,
         comodos: [
-          { nome: 'átrio', r: [10, 8, 13, 14], piso: MOSAICO, moveis: [[13, 14, 'larario'], [11, 10, 'impluvio', 'leste'], [13, 11, 'coluna-interna'], [10, 8, 'vaso-grande'], [13, 8, 'vaso-grande']] },
+          { nome: 'átrio', r: [10, 8, 13, 14], piso: MOSAICO, moveis: [[13, 14, 'larario'], [10, 12, 'banco-espera'], [13, 11, 'busto-poeta'], [10, 8, 'vaso-grande'], [13, 8, 'vaso-grande'], [11, 10, 'passadeira', 'leste']] },
           {
             nome: 'sala da família',
             r: [1, 8, 8, 14],
             piso: MOSAICO_VERDE,
-            moveis: [[5, 8, 'estante'], [7, 8, 'tear'], [4, 11, 'mesa-familia'], [1, 10, 'leito-mesa'], [4, 12, 'banco', 'norte'], [1, 8, 'braseiro'], [1, 12, 'cesto-brinquedos'], [1, 14, 'vaso-grande'], [8, 13, 'banco-espera'], [4, 11, 'tapete']],
+            moveis: [[5, 8, 'estante'], [7, 8, 'tear'], [4, 11, 'mesa-familia'], [1, 10, 'leito-mesa'], [4, 12, 'banco', 'norte'], [1, 8, 'braseiro'], [1, 12, 'cesto-brinquedos'], [1, 14, 'vaso-grande'], [8, 13, 'banco-espera'], [2, 14, 'comoda'], [4, 11, 'tapete']],
           },
           {
             nome: 'cozinha',
@@ -72,7 +73,7 @@ export const PLANTAS: Record<string, Planta> = {
     sentar: [{ andar: 0, x: 4, y: 12 }],
     olhar: [
       { andar: 0, x: 13, y: 14, texto: 'O altarzinho da família. Uma vela acesa, um pão pequeno e três bonequinhos de barro. Um quarto bonequinho está deitado, embrulhado num pano.' },
-      { andar: 0, x: 12, y: 10, texto: 'O tanque do átrio guarda a água da chuva que cai pelo buraco do teto. No fundo, alguém jogou uma moeda e um desejo.' },
+      { andar: 0, x: 13, y: 11, texto: 'O busto de pedra do avô da Lívia, de nariz comprido e cara séria. Alguém pôs uma coroinha de flores na cabeça dele.' },
       { andar: 0, x: 4, y: 11, texto: 'A mesa da família, com quatro pratos. Só três estão usados. O quarto prato fica sempre limpo, esperando alguém.' },
       { andar: 0, x: 19, y: 8, texto: 'Uma panela de lentilhas no fogo, ainda morna. Do lado, um bilhete: COMA ANTES DE ESFRIAR. E LEIA O CAPÍTULO DOIS.' },
       { andar: 0, x: 2, y: 1, texto: 'O retrato da Lívia pequena, com um livro maior que ela no colo. Alguém escreveu embaixo: A PROFESSORA.' },
@@ -82,7 +83,7 @@ export const PLANTAS: Record<string, Planta> = {
         andar: 0, x: 3, y: 1, texto: '',
         abrir: { titulo: 'A estante da Lívia', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Rolo da história', icone: 'pagina', texto: 'A HISTÓRIA DE ROMA, VOLUME 3. Cheio de anotações na margem: ISSO NÃO FOI BEM ASSIM.' }, { nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta de areia. A Lívia vira ela para as crianças saberem quanto tempo falta para o recreio.' }] },
-          { nome: 'no meio', itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Pedrinha', icone: 'pedra', texto: 'Uma pedrinha lisa do rio. Embaixo, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Caderno de lições', icone: 'quadro', texto: 'As tabuinhas das primeiras aulas dela. Na primeira, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
           { nome: 'embaixo', itens: [] },
         ] },
       },
@@ -104,9 +105,17 @@ export const PLANTAS: Record<string, Planta> = {
       {
         andar: 0, x: 5, y: 8, texto: '',
         abrir: { titulo: 'A estante da sala', tipo: 'estante', partes: [
-          { nome: 'em cima', itens: [{ nome: 'Lamparina', icone: 'lanterna', texto: 'A lamparina boa, de bronze, que só acende quando tem visita.' }] },
-          { nome: 'no meio', itens: [{ nome: 'Jogo de pedras', icone: 'pedra', texto: 'Um tabuleiro e as pedrinhas do jogo do moinho. A família joga depois do jantar.' }, { nome: 'Sino', icone: 'sino', texto: 'Um sininho para chamar todo mundo para a mesa.' }] },
+          { nome: 'em cima', itens: [{ nome: 'Livro de receitas', icone: 'livro', texto: 'O livro de receitas da avó. A página do bolo de mel tem mais manchas que letras.' }, { nome: 'Fábulas', icone: 'pagina', texto: 'Um rolo de fábulas para ler em voz alta depois do jantar. A da tartaruga tem um desenho de lebre cansada na margem.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Histórias de família', icone: 'livro', texto: 'Um livro onde cada um da casa escreve uma coisa por ano. A letra do avô para no meio de uma frase.' }] },
           { nome: 'embaixo', itens: [{ nome: 'Tabuinhas', icone: 'quadro', texto: 'As tabuinhas de quando a Lívia aprendeu a escrever. A primeira palavra é ROMA, com o R ao contrário.' }] },
+        ] },
+      },
+      {
+        andar: 0, x: 2, y: 14, texto: '',
+        abrir: { titulo: 'A cômoda da sala', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Lamparina', icone: 'lanterna', texto: 'A lamparina boa, de bronze, que só acende quando tem visita.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Jogo de pedras', icone: 'pedra', texto: 'Um tabuleiro e as pedrinhas do jogo do moinho. A família joga depois do jantar.' }, { nome: 'Sino', icone: 'sino', texto: 'Um sininho para chamar todo mundo para a mesa.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Toalha de festa', icone: 'capa', texto: 'A toalha de mesa bordada. Só sai daqui em dia de festa.' }] },
         ] },
       },
       {
@@ -231,8 +240,8 @@ export const PLANTAS: Record<string, Planta> = {
         andar: 1, x: 3, y: 12, texto: '',
         abrir: { titulo: 'A estante do velho lutador', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Rolo dos nomes', icone: 'pagina', texto: 'O rolo dos nomes. Começa há quarenta anos. O último nome ainda está com a tinta molhada.' }] },
-          { nome: 'no meio', itens: [{ nome: 'Elmo amassado', icone: 'escudo', texto: 'O elmo da última luta dele. O amassado do lado é o motivo de ele ter parado.' }] },
-          { nome: 'embaixo', itens: [{ nome: 'Coroa de louro', icone: 'folha', texto: 'Uma coroa de louro seca, quebradiça. Ele não deixa ninguém encostar.' }] },
+          { nome: 'no meio', itens: [{ nome: 'Livro das lutas', icone: 'livro', texto: 'Cada luta dele numa página, com o nome de quem lutou com ele. Do lado de cada nome, escrito depois: VIVO.' }] },
+          { nome: 'embaixo', itens: [{ nome: 'Poema da vitória', icone: 'pagina', texto: 'Um poema que um menino escreveu para ele depois da última vitória. Tem uma folha de louro seca guardada dentro.' }] },
         ] },
       },
       {

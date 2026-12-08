@@ -640,6 +640,13 @@ export interface SalaRoma {
   estilo: 'senado' | 'porao' | 'cofre' | 'arena' | 'celas' | 'oraculo' | 'catacumbas' | 'ostia' | 'forja' | 'farol' | 'casa';
   /** Fica embaixo da rua (a saída é SUBIR). */
   embaixo?: boolean;
+  /**
+   * O andar dentro do prédio (08/12/2026, o Lucas: "a escada só fala pra descer em todos os lugares"): 0 é o
+   * térreo, 1 o primeiro andar, -1 a adega. A escada entre duas salas sobe para a de nível maior.
+   */
+  nivel?: number;
+  /** O nome do andar que aparece na tela enquanto se está nele (só nos prédios de mais de um andar). */
+  placaDoAndar?: string;
   w: number;
   h: number;
   grade: Uint8Array;
@@ -1162,7 +1169,8 @@ export function atrasDeEnfeite(r: Roma, s: EstadoRoma): Enfeite | null {
 export type AlvoRoma =
   | { tipo: 'pessoa'; p: PessoaRoma }
   | { tipo: 'coisa'; c: CoisaRoma }
-  | { tipo: 'passagem'; g: Passagem; sobe: boolean }
+  /** `outra`: no andar do meio, a mesma escada sobe e desce (a outra direção, para escolher). */
+  | { tipo: 'passagem'; g: Passagem; sobe: boolean; outra?: { g: Passagem; sobe: boolean } }
   | { tipo: 'porta'; predio: Predio }
   | { tipo: 'descanso'; d: Descanso }
   | { tipo: 'obstaculo'; o: Obstaculo }
@@ -1180,7 +1188,12 @@ export interface Descanso {
 }
 
 const ORDEM: Andar[] = ['baixo', 'rua', 'telhado'];
-const altura = (r: Roma, a: Andar) => (ehSala(a) ? (r.salas[a.slice(5)]?.embaixo ? 0 : 1) : ORDEM.indexOf(a));
+/** A altura de um andar (para a escada saber se sobe ou desce): a sala de um prédio de andares soma o nível dela. */
+export const altura = (r: Roma, a: Andar) => {
+  if (!ehSala(a)) return ORDEM.indexOf(a);
+  const sala = r.salas[a.slice(5)];
+  return (sala?.embaixo ? 0 : 1) + (sala?.nivel ?? 0) * 0.01;
+};
 
 /** O que dá para usar agora, na frente do gladiador. */
 export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
@@ -1206,6 +1219,26 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
     ] as const) {
       // a passagem se usa em cima dela (pisando no bueiro, no pé da escada)
       if (ponta.andar === s.andar) tenta(Math.hypot(ponta.x + 0.5 - s.x, ponta.y + 0.6 - s.y), { tipo: 'passagem', g, sobe: altura(r, outra.andar) > altura(r, ponta.andar) }, 0.9);
+    }
+  }
+  // a escada do andar do meio: o mesmo pé serve para subir e para descer. O botão grande SOBE e a outra
+  // direção vem junto, para a tela mostrar o botão de DESCER do lado
+  const achado = melhor as { d: number; r: AlvoRoma } | null;
+  if (achado?.r.tipo === 'passagem') {
+    const a = achado.r;
+    const ponta = a.g.a.andar === s.andar && Math.hypot(a.g.a.x + 0.5 - s.x, a.g.a.y + 0.6 - s.y) < 1.2 ? a.g.a : a.g.b;
+    for (const g of r.passagens) {
+      if (g === a.g || !passagemLivre(r, s, g)) continue;
+      for (const [p, o] of [
+        [g.a, g.b],
+        [g.b, g.a],
+      ] as const) {
+        if (p.andar !== s.andar || p.x !== ponta.x || p.y !== ponta.y) continue;
+        const sobe = altura(r, o.andar) > altura(r, p.andar);
+        if (sobe === a.sobe) continue;
+        const outra = { g, sobe };
+        achado.r = sobe ? { tipo: 'passagem', g, sobe, outra: { g: a.g, sobe: a.sobe } } : { ...a, outra };
+      }
     }
   }
   for (const e of r.elevadores ?? []) {

@@ -60,6 +60,8 @@ export interface Planta {
   /** A cor da parede de dentro (sem nada, a parede de fora do prédio) e o jeito dela. */
   parede?: string;
   paredeEstilo?: SalaRoma['paredeEstilo'];
+  /** Os andares de cima da lista ficam EMBAIXO do térreo (a adega): a escada desce. */
+  paraBaixo?: boolean;
 }
 
 export { DE_PISAR } from './tamanhoMovel';
@@ -67,6 +69,12 @@ export { DE_PISAR } from './tamanhoMovel';
 export const LARGURA_DO_ELEVADOR = 2;
 
 const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${p.id}-${k}`);
+
+/** O nome do andar na tela (08/12/2026, o Lucas: "não tem sinalização de andar"): TÉRREO, 1º ANDAR, SUBSOLO. */
+export function placaDoAndar(pl: Planta, k: number): string {
+  const qual = k === 0 ? 'TÉRREO' : pl.paraBaixo ? (k === 1 ? 'SUBSOLO' : `${k}º SUBSOLO`) : `${k}º ANDAR`;
+  return `${qual} - ${pl.andares[k]!.nome.toUpperCase()}`;
+}
 
 /** As portas entre os cômodos de um andar: onde dois encostam (uma parede de 1 no meio), uma passagem no meio do encosto. */
 export function portasDoAndar(a: AndarDaPlanta): { x: number; y: number; de: number; para: number }[] {
@@ -127,6 +135,8 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
       id: idDoAndar(p, k),
       nome: `${p.nome}${pl.andares.length > 1 ? `: ${a.nome}` : ''}`,
       estilo: 'casa' as const,
+      nivel: pl.paraBaixo ? -k : k,
+      ...(pl.andares.length > 1 ? { placaDoAndar: placaDoAndar(pl, k) } : {}),
       w: a.w,
       h: a.h,
       grade: g,

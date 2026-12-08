@@ -610,11 +610,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     }
   });
 
-  const interagir = () => {
+  /** Usar o que está na frente. `outraDirecao`: na escada do andar do meio, o botão pequeno (DESCER). */
+  const interagir = (outraDirecao = false) => {
     if (mapaRef.current || cenaRef.current) return;
     if (conversaRef.current || escolhendoRef.current || cadernoRef.current || navegandoRef.current || esperaAte.current !== null) return;
     const alvo = pertoRoma(ro, estado.current);
-    if (!alvo) return;
+    if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
     if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {
       // o ferreiro do Ludus abre a ÁRVORE DE BRONZE na parede da forja
@@ -690,7 +691,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       }
     } else if (alvo.tipo === 'passagem') {
       tocar(alvo.g.tipo === 'bueiro' ? 'escudoMetal' : 'passos');
-      const novo = atravessar(estado.current, alvo.g);
+      const novo = atravessar(estado.current, outraDirecao && alvo.outra ? alvo.outra.g : alvo.g);
       estado.current = novo;
       setS(novo);
       trocou();
@@ -788,6 +789,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       } else if (valor && !conversaRef.current && !escolhendoRef.current && (k === 'e' || k === 'z' || k === 'enter')) {
         ev.preventDefault();
         interagirRef.current();
+      } else if (valor && !conversaRef.current && !escolhendoRef.current && k === 'q') {
+        // a outra direção da escada do andar do meio (o botão pequeno de DESCER)
+        ev.preventDefault();
+        interagirRef.current(true);
       }
     };
     const desce = (ev: KeyboardEvent) => muda(ev, true);
@@ -1094,6 +1099,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               onFechar={() => setCaderno(null)}
             />
           )}
+          {/* A PLACA DO ANDAR (08/12/2026, o Lucas: "não tem sinalização de andar"): dentro de um prédio de andares, sempre na tela */}
+          {sala?.placaDoAndar && !mirante && (
+            <p className="placa-andar pointer-events-none absolute left-1/2 top-[12%] z-[480] max-w-[44%] -translate-x-1/2 truncate rounded-[3px] border-2 border-[#c8962a] bg-black/70 px-2 py-1 font-pixel text-[8px] leading-none text-[#f4e2b4] sm:text-[10px]" aria-live="polite">
+              {sala.placaDoAndar}
+            </p>
+          )}
           <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />
@@ -1260,6 +1271,23 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
+            {/* a escada do andar do meio sobe E desce: o botão grande SOBE, este pequeno faz a outra direção */}
+            {alvo?.tipo === 'passagem' && alvo.outra && (
+              <button
+                type="button"
+                onPointerDown={(ev) => {
+                  ev.preventDefault();
+                  interagir(true);
+                }}
+                className="controle-toque flex h-14 w-14 flex-col items-center justify-center rounded-full border-2 border-[#f2c14e] bg-black/70 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:h-20 lg:w-20 lg:text-[11px]"
+                aria-label={alvo.outra.sobe ? 'Subir' : 'Descer'}
+              >
+                <span className="block w-6 lg:w-8">
+                  <Icone nome={alvo.outra.sobe ? 'cima' : 'baixo'} className="w-full" />
+                </span>
+                {alvo.outra.sobe ? 'SUBIR' : 'DESCER'}
+              </button>
+            )}
             <button
               type="button"
               onPointerDown={(ev) => {

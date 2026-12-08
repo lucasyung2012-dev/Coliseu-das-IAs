@@ -377,12 +377,12 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         parede: '#e0cca8',
         paredeEstilo: 'afresco',
         comodos: [
-          { nome: 'sala', r: [12, 1, 18, 7], piso: MOSAICO_VINHO, moveis: [[14, 1, 'estante'], [14, 4, 'mesa'], [12, 1, 'leito-mesa'], [14, 5, 'banco', 'norte'], [15, 5, 'banco', 'norte'], [18, 7, 'braseiro'], [16, 1, 'vaso-grande'], [14, 4, 'tapete']] },
-          { nome: 'quarto', r: [1, 1, 10, 5], piso: TABUA, moveis: [[1, 1, 'cama'], [2, 1, 'espelho-bronze'], [10, 1, 'lamparina-pendurada'], [5, 4, 'mesa'], [8, 1, 'comoda'], [5, 5, 'banco'], [1, 5, 'bau-remendado'], [10, 5, 'cesto-roupa'], [3, 1, 'pilha-rolos'], [5, 4, 'tapete', 'sul']] },
-          { nome: 'cozinha', r: [1, 7, 10, 13], piso: LADRILHO, moveis: [[1, 7, 'panelas-penduradas'], [5, 7, 'despensa'], [5, 10, 'mesa'], [3, 7, 'fogao'], [7, 7, 'tanque-agua'], [5, 11, 'banco', 'norte'], [6, 11, 'banco', 'norte'], [1, 13, 'barril'], [10, 13, 'cesto-legumes'], [10, 12, 'gato-taberna'], [1, 9, 'balcao-potes'], [5, 10, 'esteira']] },
-          { nome: 'escritório', r: [12, 9, 18, 13], piso: TABUA_ESCURA, moveis: [[12, 9, 'estante-salvos'], [12, 13, 'lista-perdidos'], [14, 11, 'escrivaninha'], [18, 13, 'caixote-livros'], [12, 12, 'catalogo'], [14, 11, 'tapete']] },
+          { nome: 'sala', r: [14, 1, 18, 6], piso: MOSAICO_VINHO, moveis: [[16, 1, 'estante'], [15, 3, 'mesa'], [14, 1, 'leito-mesa'], [15, 4, 'banco', 'norte'], [16, 4, 'banco', 'norte'], [18, 6, 'braseiro'], [14, 2, 'vaso-grande'], [15, 3, 'tapete']] },
+          { nome: 'quarto', r: [1, 1, 6, 13], piso: TABUA, moveis: [[1, 1, 'cama'], [2, 1, 'espelho-bronze'], [4, 1, 'lamparina-pendurada'], [2, 11, 'mesa'], [6, 4, 'comoda'], [3, 13, 'banco'], [1, 13, 'bau-remendado'], [6, 13, 'cesto-roupa'], [3, 1, 'pilha-rolos'], [2, 11, 'tapete']] },
+          { nome: 'cozinha', r: [8, 1, 12, 13], piso: LADRILHO, moveis: [[8, 1, 'panelas-penduradas'], [11, 1, 'despensa'], [10, 8, 'mesa'], [9, 1, 'fogao'], [8, 3, 'tanque-agua'], [10, 9, 'banco', 'norte'], [11, 9, 'banco', 'norte'], [8, 13, 'barril'], [12, 13, 'cesto-legumes'], [12, 11, 'gato-taberna'], [8, 5, 'balcao-potes'], [10, 8, 'esteira']] },
+          { nome: 'escritório', r: [14, 8, 18, 13], piso: TABUA_ESCURA, moveis: [[14, 8, 'estante-salvos'], [14, 13, 'lista-perdidos'], [15, 11, 'escrivaninha'], [18, 13, 'caixote-livros'], [14, 12, 'catalogo'], [15, 11, 'tapete']] },
         ],
-        semPorta: [[1, 2], [2, 3]],
+        semPorta: [[2, 3]],
       },
       {
         nome: 'o sótão',
@@ -391,15 +391,15 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         parede: '#6e5a4a',
         paredeEstilo: 'madeira',
         comodos: [
-          { nome: 'sótão', r: [11, 8, 18, 13], piso: TABUA_ESCURA, moveis: [[11, 8, 'escora-viga'], [14, 10, 'mesa'], [14, 11, 'banco', 'norte'], [15, 11, 'banco', 'norte'], [18, 8, 'caixote-livros'], [12, 8, 'livros-chao'], [13, 8, 'balde-goteira'], [11, 13, 'velas-chao'], [18, 12, 'estante'], [14, 10, 'tapete']] },
-          { nome: 'esconderijo dos livros', r: [1, 8, 9, 13], piso: PALHA, moveis: [[1, 8, 'catre'], [2, 8, 'estante-salvos'], [7, 8, 'estante-salvos'], [5, 10, 'mesa-leitura', 'leste'], [5, 12, 'banco', 'norte'], [5, 9, 'banco'], [9, 8, 'bau-cassius'], [4, 8, 'livros-chao'], [1, 13, 'castical'], [5, 10, 'esteira', 'leste']] },
-          { nome: 'canto das goteiras', r: [1, 1, 9, 6], piso: TABUA, moveis: [[1, 1, 'escora-viga'], [4, 4, 'mesa'], [2, 1, 'tabuas-empilhadas'], [4, 5, 'banco', 'norte'], [5, 5, 'banco', 'norte'], [9, 1, 'caixote-livros'], [8, 1, 'bau-remendado'], [4, 1, 'balde-goteira'], [4, 4, 'tapete']] },
-          { nome: 'janela do telhado', r: [11, 1, 18, 6], piso: TABUA_CLARA, moveis: [[11, 1, 'janela-noite'], [14, 3, 'mesa-flores'], [14, 4, 'banco', 'norte'], [15, 4, 'banco', 'norte'], [18, 1, 'saco-milho'], [12, 1, 'gaiola-pombos'], [13, 1, 'cesto-penas'], [11, 6, 'vaso-oliveira'], [11, 5, 'vasos-mudas'], [14, 1, 'banco-marmore'], [14, 3, 'tapete']] },
+          { nome: 'sótão', r: [15, 5, 18, 13], piso: TABUA_ESCURA, moveis: [[15, 5, 'escora-viga'], [16, 9, 'mesa'], [16, 10, 'banco', 'norte'], [17, 10, 'banco', 'norte'], [15, 6, 'caixote-livros'], [17, 5, 'livros-chao'], [18, 5, 'balde-goteira'], [15, 13, 'velas-chao'], [18, 12, 'estante'], [16, 9, 'tapete']] },
+          { nome: 'esconderijo dos livros', r: [9, 5, 13, 13], piso: PALHA, moveis: [[9, 5, 'catre'], [12, 5, 'estante-salvos'], [13, 6, 'estante-salvos'], [11, 9, 'mesa-leitura', 'leste'], [11, 11, 'banco', 'norte'], [11, 8, 'banco'], [9, 10, 'bau-cassius'], [10, 5, 'livros-chao'], [9, 13, 'castical'], [11, 9, 'esteira', 'leste']] },
+          { nome: 'canto das goteiras', r: [1, 5, 7, 13], piso: TABUA, moveis: [[1, 5, 'escora-viga'], [3, 10, 'mesa'], [2, 5, 'tabuas-empilhadas'], [3, 11, 'banco', 'norte'], [4, 11, 'banco', 'norte'], [7, 5, 'caixote-livros'], [6, 5, 'bau-remendado'], [4, 5, 'balde-goteira'], [3, 10, 'tapete']] },
+          { nome: 'janela do telhado', r: [1, 1, 18, 3], piso: TABUA_CLARA, moveis: [[1, 1, 'janela-noite'], [11, 1, 'mesa-flores'], [11, 2, 'banco', 'norte'], [12, 2, 'banco', 'norte'], [18, 1, 'saco-milho'], [3, 1, 'gaiola-pombos'], [7, 1, 'cesto-penas'], [1, 2, 'vaso-oliveira'], [1, 3, 'vasos-mudas'], [9, 1, 'banco-marmore'], [11, 1, 'tapete']] },
         ],
         semPorta: [[2, 3]],
       },
     ],
-    camas: [{ andar: 1, x: 1, y: 2 }, { andar: 2, x: 1, y: 9 }],
+    camas: [{ andar: 1, x: 1, y: 2 }, { andar: 2, x: 9, y: 6 }],
     sentar: [{ andar: 0, x: 15, y: 11 }],
     mover: { 'dentro-livreiro': { andar: 0, x: 7, y: 8 } },
     olhar: [
@@ -407,12 +407,12 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
       { andar: 0, x: 1, y: 5, texto: 'Um monte de livros queimados pela metade. A Lei mandou queimar. Alguém tirou do fogo antes de acabar e guardou as cinzas numa caixa, com cuidado.' },
       { andar: 0, x: 11, y: 3, texto: 'A oficina de cópia. Os rolos aqui são de poesia, de receita de bolo, de conta de somar. Tudo proibido agora: tudo tinha pergunta dentro.' },
       { andar: 0, x: 15, y: 10, texto: 'A sala de leitura. Na mesa, um livro aberto numa página só: a do fim. Quem lê o fim primeiro, dizia o Hermes, tem coragem para o resto.' },
-      { andar: 1, x: 14, y: 4, texto: 'A sala do Hermes. Tudo tem cara de quem saiu correndo: a almofada amassada, um copo pela metade, o braseiro ainda com cinza.' },
-      { andar: 1, x: 5, y: 10, texto: 'Na cozinha, um gato gordo dorme em cima de um livro de receitas. Ele não sai de cima de jeito nenhum. Parece que guarda alguma coisa.' },
-      { andar: 1, x: 14, y: 11, texto: 'A lista dos livros perdidos: o nome de cada um que a Lei levou. Do lado de vários, o Hermes escreveu: EU SEI DE COR.' },
-      { andar: 2, x: 5, y: 10, texto: 'O esconderijo dos livros. Estantes cheias, um catre e uma vela. O Hermes não fugiu de Roma. Ele subiu.' },
-      { andar: 2, x: 14, y: 3, texto: 'Pela janelinha do telhado se vê a Via Sacra inteira. Os pombos daqui levam bilhetes. Num ninho, um papel enrolado: AINDA ESTOU AQUI.' },
-      { andar: 2, x: 13, y: 8, texto: 'Na goteira do sótão, embaixo do balde, uma tábua solta. Dentro, um livrinho minúsculo do tamanho de uma noz: O LIVRO DAS PERGUNTAS, VOLUME ZERO.', escondida: true },
+      { andar: 1, x: 15, y: 3, texto: 'A sala do Hermes. Tudo tem cara de quem saiu correndo: a almofada amassada, um copo pela metade, o braseiro ainda com cinza.' },
+      { andar: 1, x: 10, y: 8, texto: 'Na cozinha, um gato gordo dorme em cima de um livro de receitas. Ele não sai de cima de jeito nenhum. Parece que guarda alguma coisa.' },
+      { andar: 1, x: 15, y: 11, texto: 'A lista dos livros perdidos: o nome de cada um que a Lei levou. Do lado de vários, o Hermes escreveu: EU SEI DE COR.' },
+      { andar: 2, x: 11, y: 9, texto: 'O esconderijo dos livros. Estantes cheias, um catre e uma vela. O Hermes não fugiu de Roma. Ele subiu.' },
+      { andar: 2, x: 12, y: 1, texto: 'Pela janelinha do telhado se vê a Via Sacra inteira. Os pombos daqui levam bilhetes. Num ninho, um papel enrolado: AINDA ESTOU AQUI.' },
+      { andar: 2, x: 18, y: 5, texto: 'Na goteira do sótão, embaixo do balde, uma tábua solta. Dentro, um livrinho minúsculo do tamanho de uma noz: O LIVRO DAS PERGUNTAS, VOLUME ZERO.', escondida: true },
       {
         andar: 0, x: 2, y: 1, texto: '',
         abrir: { titulo: 'A estante do depósito', tipo: 'estante', cor: '#4a3a2a', partes: [
@@ -422,21 +422,21 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 1, x: 8, y: 1, texto: '',
+        andar: 1, x: 6, y: 4, texto: '',
         abrir: { titulo: 'A cômoda do Hermes', tipo: 'gaveteiro', partes: [
           { nome: 'gaveta de cima', itens: [{ nome: 'Óculos de vidro', icone: 'lupa', texto: 'Dois vidrinhos redondos presos num arame. O Hermes enxerga mal e lê de nariz encostado.' }] },
           { nome: 'gaveta de baixo', itens: [{ nome: 'Chave pequena', icone: 'chave', texto: 'Uma chave pequenininha com um fio. Abre alguma coisa lá em cima.' }] },
         ] },
       },
       {
-        andar: 1, x: 5, y: 7, texto: '',
+        andar: 1, x: 11, y: 1, texto: '',
         abrir: { titulo: 'A despensa do Hermes', tipo: 'despensa', partes: [
           { nome: 'prateleira de cima', itens: [{ nome: 'Pão duro', icone: 'saco', texto: 'Um pão de muitos dias. Do lado, uma tigela de leite para o gato, cheia: alguém continua enchendo.' }] },
           { nome: 'prateleira de baixo', itens: [{ nome: 'Figos secos', icone: 'folha', texto: 'Figos secos num barbante. Faltam os de cima, comidos de noite.' }] },
         ] },
       },
       {
-        andar: 2, x: 9, y: 8, texto: '',
+        andar: 2, x: 9, y: 10, texto: '',
         abrir: { titulo: 'O baú do esconderijo', tipo: 'bau', cor: '#5a4030', partes: [
           { nome: 'em cima', itens: [{ nome: 'Cobertor de lã', icone: 'capa', texto: 'Um cobertor velho, com cheiro de gente. Usado ontem.' }, { nome: 'Lista de leitores', icone: 'pagina', texto: 'Nomes de quem pegou livro emprestado escondido. Tem crianças, velhos, até um guarda.' }] },
           { nome: 'no fundo', itens: [{ nome: 'Livro inteiro', icone: 'livro', texto: 'Um livro inteiro, sem queimadura nenhuma. Na primeira página: PARA QUEM CHEGAR ATÉ AQUI.' }] },
@@ -473,25 +473,25 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         parede: '#e8d8e0',
         paredeEstilo: 'afresco',
         comodos: [
-          { nome: 'sala', r: [12, 7, 17, 12], piso: MOSAICO_ROXO, moveis: [[17, 10, 'tear'], [14, 9, 'mesa'], [12, 7, 'leito-mesa'], [14, 10, 'banco', 'norte'], [15, 10, 'banco', 'norte'], [12, 12, 'vaso-grande'], [14, 9, 'tapete']] },
-          { nome: 'quarto', r: [1, 7, 10, 12], piso: TABUA_CLARA, moveis: [[1, 7, 'cama-florida'], [2, 7, 'espelho-bronze'], [10, 7, 'vaso-girassol'], [5, 9, 'mesa'], [5, 7, 'comoda'], [5, 10, 'banco', 'norte'], [1, 12, 'cesto-roupa'], [3, 7, 'novelos'], [1, 11, 'bau-remendado'], [7, 7, 'estante'], [5, 9, 'tapete-azul']] },
-          { nome: 'terraço das pétalas', r: [1, 1, 10, 5], piso: PEDRA, moveis: [[5, 1, 'varal-dentro'], [3, 1, 'varal-dentro'], [5, 3, 'mesa-flores'], [5, 4, 'banco', 'norte'], [6, 4, 'banco', 'norte'], [1, 1, 'vasos-mudas'], [2, 1, 'regador-mudas'], [10, 1, 'vaso-oliveira'], [5, 3, 'tapete']] },
-          { nome: 'sala das essências raras', r: [12, 1, 17, 5], piso: MOSAICO_OURO, moveis: [[14, 1, 'prateleira-vidrinhos'], [14, 3, 'mesa'], [14, 4, 'banco', 'norte'], [15, 4, 'banco', 'norte'], [12, 1, 'bau-helios'], [17, 1, 'alambique-flavia'], [12, 5, 'castical'], [17, 5, 'incensario'], [14, 3, 'esteira']] },
+          { nome: 'sala', r: [13, 7, 17, 12], piso: MOSAICO_ROXO, moveis: [[17, 10, 'tear'], [14, 9, 'mesa'], [13, 7, 'leito-mesa'], [14, 10, 'banco', 'norte'], [15, 10, 'banco', 'norte'], [13, 12, 'vaso-grande'], [14, 9, 'tapete']] },
+          { nome: 'quarto', r: [7, 1, 11, 12], piso: TABUA_CLARA, moveis: [[7, 1, 'cama-florida'], [8, 1, 'espelho-bronze'], [7, 5, 'vaso-girassol'], [8, 6, 'mesa'], [10, 1, 'comoda'], [8, 7, 'banco', 'norte'], [7, 12, 'cesto-roupa'], [9, 1, 'novelos'], [7, 10, 'bau-remendado'], [11, 2, 'estante'], [8, 6, 'tapete-azul']] },
+          { nome: 'terraço das pétalas', r: [1, 1, 5, 12], piso: PEDRA, moveis: [[1, 3, 'varal-dentro'], [3, 1, 'varal-dentro'], [2, 8, 'mesa-flores'], [2, 9, 'banco', 'norte'], [3, 9, 'banco', 'norte'], [1, 1, 'vasos-mudas'], [2, 1, 'regador-mudas'], [5, 1, 'vaso-oliveira'], [2, 8, 'tapete']] },
+          { nome: 'sala das essências raras', r: [13, 1, 17, 5], piso: MOSAICO_OURO, moveis: [[15, 1, 'prateleira-vidrinhos'], [15, 3, 'mesa'], [15, 4, 'banco', 'norte'], [16, 4, 'banco', 'norte'], [13, 1, 'bau-helios'], [17, 1, 'alambique-flavia'], [13, 5, 'castical'], [17, 5, 'incensario'], [15, 3, 'esteira']] },
         ],
-        semPorta: [[1, 2]],
+        semPorta: [[1, 3]],
       },
     ],
-    camas: [{ andar: 1, x: 1, y: 8 }],
-    sentar: [{ andar: 0, x: 1, y: 11 }, { andar: 1, x: 12, y: 7 }],
+    camas: [{ andar: 1, x: 7, y: 2 }],
+    sentar: [{ andar: 0, x: 1, y: 11 }, { andar: 1, x: 13, y: 7 }],
     mover: { 'dentro-perfumista': { andar: 0, x: 4, y: 5 } },
     olhar: [
       { andar: 0, x: 6, y: 7, texto: 'Frascos de todas as cores: rosa, jasmim, cidreira, mirra. Num frasco sem rótulo, só uma etiqueta: CHEIRO DE CASA.' },
       { andar: 0, x: 15, y: 3, texto: 'A sala das flores. As rosas secam de cabeça para baixo, para o cheiro descer e ficar nas pétalas.' },
       { andar: 0, x: 3, y: 9, texto: 'O provador. Aqui a Selene cheira o pulso de cada cliente e escolhe o perfume certo. Ela diz que cada pessoa já tem um cheiro de saudade, e o perfume só ajuda.' },
       { andar: 0, x: 15, y: 10, texto: 'O depósito da perfumaria: caixas de flores do campo, ânforas de óleo de amêndoa e um saco de farinha que ninguém sabe o que faz aqui.' },
-      { andar: 1, x: 5, y: 3, texto: 'O terraço das pétalas. O vento leva o cheiro para a Via Sacra inteira. Por isso, quem passa na frente sempre sorri sem saber por quê.' },
-      { andar: 1, x: 14, y: 3, texto: 'As essências raras: uma gota custa um mês de trabalho. Num frasquinho azul, a etiqueta diz CORAGEM. Está quase vazio.' },
-      { andar: 1, x: 5, y: 9, texto: 'O quarto da Selene tem cheiro de chuva. Ela faz esse perfume só para ela, e nunca vendeu.' },
+      { andar: 1, x: 2, y: 8, texto: 'O terraço das pétalas. O vento leva o cheiro para a Via Sacra inteira. Por isso, quem passa na frente sempre sorri sem saber por quê.' },
+      { andar: 1, x: 15, y: 3, texto: 'As essências raras: uma gota custa um mês de trabalho. Num frasquinho azul, a etiqueta diz CORAGEM. Está quase vazio.' },
+      { andar: 1, x: 8, y: 6, texto: 'O quarto da Selene tem cheiro de chuva. Ela faz esse perfume só para ela, e nunca vendeu.' },
       { andar: 0, x: 2, y: 11, texto: 'Embaixo do divã, um vidrinho caído com uma estrela pintada. Destampado, não cheira a nada. Mas dá vontade de lembrar de alguém.', escondida: true },
       {
         andar: 0, x: 8, y: 7, texto: '',
@@ -508,14 +508,14 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         ] },
       },
       {
-        andar: 1, x: 5, y: 7, texto: '',
+        andar: 1, x: 10, y: 1, texto: '',
         abrir: { titulo: 'A cômoda da Selene', tipo: 'gaveteiro', cor: '#a07a90', partes: [
           { nome: 'gaveta de cima', itens: [{ nome: 'Lenço bordado', icone: 'capa', texto: 'Um lenço bordado com uma letra que não é a dela. Ainda tem um cheiro que não está à venda.' }] },
           { nome: 'gaveta de baixo', itens: [{ nome: 'Cartas perfumadas', icone: 'pagina', texto: 'Cartas que ela escreve e borrifa, mas não manda. Todas começam igual: VOCÊ AINDA LEMBRA DESTE CHEIRO?' }] },
         ] },
       },
       {
-        andar: 1, x: 12, y: 1, texto: '',
+        andar: 1, x: 13, y: 1, texto: '',
         abrir: { titulo: 'O baú das essências', tipo: 'bau', cor: '#5a3a5a', partes: [
           { nome: 'em cima', itens: [{ nome: 'Âmbar', icone: 'pedra', texto: 'Um pedaço de âmbar do norte, com uma formiguinha dentro, parada para sempre.' }] },
           { nome: 'no fundo', itens: [{ nome: 'Frasco de coragem', icone: 'coracao', texto: 'O vidro da coragem, igual ao da prateleira, mas cheio. Este ela guarda para um dia muito difícil.' }] },
@@ -528,6 +528,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
   // escritório das contas; pela escada de pedra se desce para a adega, com a cave do segredo no fundo
   vinhos: {
     porta: 15,
+    paraBaixo: true,
     parede: '#d8b48c',
     escadas: [{ x: 14, y: 1, de: 0, ate: 1, tipo: 'escada-pedra' }],
     andares: [
@@ -558,12 +559,12 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         paredeEstilo: 'pedra',
         comodos: [
           { nome: 'corredor da adega', r: [12, 1, 15, 13], piso: PEDRA_ESCURA, moveis: [[12, 1, 'barril'], [13, 1, 'barril'], [12, 13, 'velas-chao'], [15, 13, 'castical'], [14, 6, 'passadeira', 'leste']] },
-          { nome: 'adega velha', r: [1, 1, 10, 6], piso: TERRA_ESCURA, moveis: [[1, 1, 'escora-viga'], [5, 3, 'tabuas-empilhadas'], [5, 1, 'barris-vinho'], [3, 1, 'barris-vinho'], [7, 1, 'barris-vinho'], [2, 1, 'barril'], [9, 1, 'barril'], [10, 1, 'balde-agua'], [1, 6, 'sacos-grao'], [1, 5, 'anforas-trigo']] },
-          { nome: 'adega das ânforas', r: [1, 8, 10, 13], piso: TERRA, moveis: [[1, 8, 'nicho-anfora'], [5, 10, 'mesa-tacas'], [5, 11, 'banco', 'norte'], [6, 11, 'banco', 'norte'], [10, 8, 'anforas-pontudas'], [9, 8, 'anforas-pontudas'], [8, 8, 'anforas-vinho'], [7, 8, 'anforas-pontudas'], [6, 8, 'anforas-pontudas'], [5, 8, 'anforas-vinho'], [3, 8, 'barris-vinho'], [2, 8, 'sacos-grao'], [5, 10, 'esteira']] },
-          { nome: 'cave do segredo', r: [17, 1, 20, 6], piso: PEDRA, moveis: [[18, 1, 'estante'], [17, 1, 'bau-remendado'], [20, 1, 'barril-pequeno-tras'], [17, 6, 'castical'], [20, 3, 'barris-vinho'], [17, 3, 'tapete', 'sul']] },
-          { nome: 'sala de envelhecer', r: [17, 8, 20, 13], piso: PEDRA_ESCURA, moveis: [[18, 11, 'tonel-trastevere', 'leste'], [17, 12, 'barris-vinho'], [18, 8, 'barris-vinho'], [17, 8, 'velas-chao']] },
+          { nome: 'adega velha', r: [1, 1, 5, 13], piso: TERRA_ESCURA, moveis: [[1, 1, 'escora-viga'], [3, 6, 'tabuas-empilhadas'], [1, 3, 'barris-vinho'], [3, 1, 'barris-vinho'], [1, 5, 'barris-vinho'], [2, 1, 'barril'], [5, 1, 'barril'], [1, 7, 'balde-agua'], [1, 13, 'sacos-grao'], [1, 11, 'anforas-trigo']] },
+          { nome: 'adega das ânforas', r: [7, 1, 10, 13], piso: TERRA, moveis: [[7, 1, 'nicho-anfora'], [8, 8, 'mesa-tacas'], [8, 9, 'banco', 'norte'], [9, 9, 'banco', 'norte'], [7, 9, 'anforas-pontudas'], [7, 8, 'anforas-pontudas'], [7, 6, 'anforas-vinho'], [7, 5, 'anforas-pontudas'], [7, 4, 'anforas-pontudas'], [7, 3, 'anforas-vinho'], [9, 1, 'barris-vinho'], [8, 1, 'sacos-grao'], [8, 8, 'esteira']] },
+          { nome: 'cave do segredo', r: [17, 1, 20, 5], piso: PEDRA, moveis: [[18, 1, 'estante'], [17, 1, 'bau-remendado'], [20, 1, 'barril-pequeno-tras'], [17, 5, 'castical'], [20, 3, 'barris-vinho'], [17, 3, 'tapete', 'sul']] },
+          { nome: 'sala de envelhecer', r: [17, 7, 20, 13], piso: PEDRA_ESCURA, moveis: [[18, 11, 'tonel-trastevere', 'leste'], [17, 12, 'barris-vinho'], [18, 7, 'barris-vinho'], [17, 7, 'velas-chao']] },
         ],
-        semPorta: [[1, 2], [3, 4]],
+        semPorta: [[3, 4]],
       },
     ],
     sentar: [{ andar: 0, x: 16, y: 11 }, { andar: 0, x: 14, y: 10 }],
@@ -574,7 +575,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
       { andar: 0, x: 3, y: 3, texto: 'A cozinha da Fúlvia: um caldo de lentilha no fogo e pão para quem bebe demais. Ela diz que vinho sem comida é briga na certa.' },
       { andar: 0, x: 13, y: 1, texto: 'Os barris do ano. Cada um tem uma data e um desenho a giz: um sol, uma chuva, uma lua. É o tempo que fez no dia da colheita.' },
       { andar: 1, x: 14, y: 5, texto: 'A adega é fresca e escura. Cheira a terra molhada e a madeira velha. Lá em cima, o barulho da Via Sacra some de repente.' },
-      { andar: 1, x: 18, y: 10, texto: 'A sala de envelhecer. Um barril tem escrito: ABRIR QUANDO ROMA PUDER PERGUNTAR DE NOVO.' },
+      { andar: 1, x: 20, y: 11, texto: 'A sala de envelhecer. Um barril tem escrito: ABRIR QUANDO ROMA PUDER PERGUNTAR DE NOVO.' },
       { andar: 1, x: 1, y: 1, texto: 'Atrás da escora da adega velha, um tijolo solto. Atrás dele, uma ânfora pequenininha com um bilhete: O VINHO DA CONCÓRDIA. SÓ PARA BRINDAR À PAZ.', escondida: true },
       {
         andar: 0, x: 3, y: 1, texto: '',
@@ -623,7 +624,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
           },
           { nome: 'sala dos moldes', r: [11, 1, 21, 6], piso: PEDRA, moveis: [[11, 1, 'pes-barro-parede'], [12, 1, 'cinzel-parede'], [16, 3, 'mesa-oficina', 'leste'], [13, 1, 'mesa-barro'], [16, 5, 'banco', 'norte'], [16, 2, 'banco'], [15, 1, 'molde-censor'], [16, 1, 'moldes-areia'], [21, 1, 'moldes-areia'], [20, 1, 'monte-argila'], [18, 1, 'estante'], [21, 3, 'banco-espera'], [15, 2, 'tapete-grande', 'leste']] },
           { nome: 'oficina de acabamento', r: [11, 8, 16, 14], piso: PEDRA_ESCURA, moveis: [[11, 8, 'serpentes-bronze'], [13, 11, 'mesa-oficina'], [15, 8, 'roda-polir'], [12, 8, 'braco-bronze'], [14, 8, 'pedestal'], [11, 14, 'amolador'], [16, 14, 'caixa-parafusos'], [11, 10, 'estante'], [13, 11, 'tapete']] },
-          { nome: 'depósito do metal', r: [18, 8, 21, 14], piso: TERRA_ESCURA, moveis: [[18, 8, 'catre'], [19, 8, 'estante'], [21, 8, 'barras-bronze'], [18, 14, 'lingotes'], [18, 13, 'pilha-sucata'], [18, 10, 'esteira', 'sul']] },
+          { nome: 'depósito do metal', r: [18, 8, 21, 14], piso: TERRA_ESCURA, moveis: [[18, 8, 'catre'], [19, 8, 'prateleira-miniaturas'], [21, 8, 'barras-bronze'], [18, 14, 'lingotes'], [18, 13, 'pilha-sucata'], [18, 10, 'esteira', 'sul']] },
         ],
         semPorta: [[1, 3], [2, 4]],
       },
@@ -653,7 +654,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
       },
       {
         andar: 0, x: 19, y: 8, texto: '',
-        abrir: { titulo: 'A estante do aprendiz', tipo: 'estante', partes: [
+        abrir: { titulo: 'A prateleira do aprendiz', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Sino rachado', icone: 'sino', texto: 'Um sino de templo, rachado. Veio na carroça da sucata. O aprendiz escondeu, para não derreter.' }] },
           { nome: 'embaixo', itens: [{ nome: 'Cabeça pequena', icone: 'boneco', texto: 'Uma cabecinha de bronze, treino do aprendiz. É o rosto de uma menina sorrindo. Nada a ver com o Censor.' }] },
         ] },
@@ -756,7 +757,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
           { nome: 'entrada', r: [15, 6, 23, 11], piso: PEDRA_TINTA, moveis: [[23, 7, 'balcao'], [23, 10, 'panos-secando'], [23, 6, 'tecidos-coloridos'], [20, 8, 'mesa-costura', 'leste'], [20, 10, 'banco', 'norte'], [20, 7, 'banco'], [15, 11, 'cesto-roupa'], [19, 6, 'rolos-fio'], [19, 7, 'tapete-grande', 'leste']] },
           { nome: 'sala das tinas', r: [1, 1, 13, 6], piso: PEDRA, moveis: [[7, 3, 'tanque-lavar', 'leste'], [1, 1, 'caldeirao-tinta'], [2, 1, 'braseiro'], [1, 6, 'pilha-lenha'], [13, 6, 'tina-azul'], [13, 5, 'tina-vermelha'], [13, 4, 'tina-amarela'], [13, 1, 'tina-vermelha'], [12, 1, 'tina-azul'], [11, 1, 'tina-amarela'], [3, 3, 'tanque-lavar'], [9, 1, 'varal-dentro'], [10, 3, 'tanque-lavar'], [8, 1, 'balde-agua']] },
           { nome: 'sala de enxaguar', r: [1, 8, 13, 11], piso: LADRILHO_VERDE, moveis: [[4, 8, 'varal-dentro'], [2, 8, 'tanque-lavar'], [1, 8, 'tanque-lavar', 'leste'], [6, 10, 'tanque-lavar'], [1, 10, 'prensa-roupa'], [13, 11, 'cesto-roupa'], [6, 8, 'balde-agua'], [13, 8, 'sabao-cinza']] },
-          { nome: 'sala das cores', r: [15, 1, 18, 4], piso: MOSAICO_AZUL, moveis: [[17, 1, 'estante'], [18, 4, 'potes-tinta'], [18, 3, 'frascos-cores'], [15, 1, 'pilao'], [16, 1, 'cesto-ervas'], [15, 2, 'tapete', 'sul']] },
+          { nome: 'sala das cores', r: [15, 1, 18, 4], piso: MOSAICO_AZUL, moveis: [[17, 1, 'prateleira-frascos'], [18, 4, 'potes-tinta'], [18, 3, 'frascos-cores'], [15, 1, 'pilao'], [16, 1, 'cesto-ervas'], [15, 2, 'tapete', 'sul']] },
           { nome: 'lavagem', r: [20, 1, 23, 4], piso: LADRILHO, moveis: [[20, 1, 'tanque-agua'], [23, 4, 'balde-agua'], [23, 3, 'pilha-toalhas'], [20, 2, 'tapete', 'sul']] },
         ],
         semPorta: [[0, 1], [3, 4]],
@@ -770,7 +771,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
         comodos: [
           { nome: 'terraço de secar', r: [12, 1, 23, 7], piso: PEDRA, moveis: [[17, 1, 'varal-dentro'], [15, 1, 'varal-dentro'], [13, 1, 'varal-dentro'], [19, 1, 'panos-secando'], [12, 1, 'ramos-secando'], [17, 4, 'mesa-flores'], [17, 5, 'banco', 'norte'], [18, 5, 'banco', 'norte'], [23, 7, 'vasos-mudas'], [14, 3, 'mesa-flores'], [14, 4, 'banco', 'norte'], [15, 4, 'banco', 'norte'], [15, 4, 'tapete-grande']] },
           { nome: 'quarto do tintureiro', r: [1, 1, 10, 5], piso: TABUA, moveis: [[1, 1, 'cama'], [5, 3, 'tear'], [5, 1, 'comoda'], [10, 1, 'cesto-roupa'], [9, 1, 'bau-remendado'], [2, 1, 'roca'], [3, 1, 'estante']] },
-          { nome: 'depósito de panos', r: [1, 7, 10, 11], piso: TABUA_ESCURA, moveis: [[7, 7, 'estante'], [1, 7, 'tecidos-coloridos'], [5, 9, 'tabuas-empilhadas'], [2, 7, 'novelos'], [3, 7, 'rolos-fio'], [4, 7, 'couro-rolos'], [1, 11, 'agulhas-almofada'], [1, 9, 'barris-vinho']] },
+          { nome: 'depósito de panos', r: [1, 7, 10, 11], piso: TABUA_ESCURA, moveis: [[7, 7, 'nichos-roupa'], [1, 7, 'tecidos-coloridos'], [5, 9, 'tabuas-empilhadas'], [2, 7, 'novelos'], [3, 7, 'rolos-fio'], [4, 7, 'couro-rolos'], [1, 11, 'agulhas-almofada'], [1, 9, 'panos-secando']] },
           { nome: 'varanda dos varais', r: [12, 9, 23, 11], piso: PEDRA_TINTA, moveis: [[19, 9, 'varal-lencois'], [21, 9, 'varal-lencois'], [15, 10, 'mesa-flores'], [14, 10, 'banco', 'leste'], [12, 9, 'cesto-roupa'], [23, 9, 'vasos-mudas'], [15, 10, 'esteira', 'sul']] },
         ],
         semPorta: [[2, 3]],
@@ -790,7 +791,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
       { andar: 1, x: 22, y: 6, texto: 'No canto do terraço, um paninho azul amarrado na grade, quase escondido. Bordado nele: QUANDO TUDO FOR CINZA, PROCURE O AZUL.', escondida: true },
       {
         andar: 0, x: 18, y: 1, texto: '',
-        abrir: { titulo: 'A estante das cores', tipo: 'estante', cor: '#3a4a7a', partes: [
+        abrir: { titulo: 'A prateleira das cores', tipo: 'estante', cor: '#3a4a7a', partes: [
           { nome: 'em cima', itens: [{ nome: 'Pó de açafrão', icone: 'sol', texto: 'Um saquinho de açafrão. Um punhado tinge um rio de amarelo, quase.' }, { nome: 'Concha roxa', icone: 'gota', texto: 'Uma concha de caramujo do mar. Mil delas dão um pano roxo para um senador.' }] },
           { nome: 'embaixo', itens: [{ nome: 'Pó cinza', icone: 'nuvem', texto: 'Um saco enorme de pó cinza, mandado pela Lei. Ainda fechado. O tintureiro não tem pressa.' }] },
         ] },
@@ -804,7 +805,7 @@ export const PLANTAS_FORUM: Record<string, Planta> = {
       },
       {
         andar: 1, x: 7, y: 7, texto: '',
-        abrir: { titulo: 'A estante dos panos', tipo: 'estante', partes: [
+        abrir: { titulo: 'Os nichos dos panos', tipo: 'estante', partes: [
           { nome: 'em cima', itens: [{ nome: 'Pano vermelho', icone: 'bandeira', texto: 'Um pano vermelho do tamanho de uma bandeira, guardado dobrado. Para um dia de festa que ainda não chegou.' }] },
           { nome: 'embaixo', itens: [{ nome: 'Encomenda azul', icone: 'pagina', texto: 'UM PANO AZUL PARA A LÍVIA. PAGO. Ele ainda não entregou: azul agora é proibido.' }] },
         ] },

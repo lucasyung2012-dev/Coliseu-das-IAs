@@ -15,7 +15,7 @@ import { SALA, criarGrade, retangulo, type CoisaRoma, type Passagem, type SalaRo
 const PE_DA_ESCADA = { x: FAROL.x, y: FAROL.y - 1 };
 
 /** Um andar redondo da torre: paredes em volta, o chão no meio, a escada que sobe e a que desce. */
-function andar(id: string, nome: string, moveis: SalaRoma['moveis']): SalaRoma {
+function andar(id: string, nome: string, moveis: SalaRoma['moveis'], nivel: number): SalaRoma {
   const w = 9;
   const h = 9;
   const g = criarGrade(w, h, SALA.NADA);
@@ -25,7 +25,7 @@ function andar(id: string, nome: string, moveis: SalaRoma['moveis']): SalaRoma {
   for (const [x, y] of [[1, 2], [7, 2], [1, 7], [7, 7]] as const) g[y * w + x] = SALA.PAREDE;
   retangulo(g, w, 3, 4, 5, 6, SALA.TAPETE);
   for (const m of moveis) g[m.y * w + m.x] = SALA.MOVEL;
-  return { id, nome, estilo: 'farol', w, h, grade: g, entrada: [4, 6], moveis };
+  return { id, nome, estilo: 'farol', w, h, grade: g, entrada: [4, 6], moveis, nivel };
 }
 
 export function salaDoMeioDoFarol(): SalaRoma {
@@ -38,7 +38,7 @@ export function salaDoMeioDoFarol(): SalaRoma {
     { x: 6, y: 4, tipo: 'lenha-farol' },
     { x: 6, y: 5, tipo: 'lenha-farol' },
     { x: 2, y: 6, tipo: 'lanterna-reserva' },
-  ]);
+  ], 1);
 }
 
 export function salaDoFogoDoFarol(): SalaRoma {
@@ -49,7 +49,7 @@ export function salaDoFogoDoFarol(): SalaRoma {
     { x: 2, y: 3, tipo: 'lenha-farol' },
     { x: 6, y: 3, tipo: 'luneta-farol' },
     { x: 2, y: 6, tipo: 'oleo-farol' },
-  ]);
+  ], 2);
 }
 
 export const PASSAGENS_FAROL: Passagem[] = [

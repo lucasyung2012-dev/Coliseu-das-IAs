@@ -4,6 +4,8 @@ import { PLANTAS } from '@/game/roma/plantasDaCidade';
 import { LARGURA_DO_ELEVADOR, moveisDoAndar, portasDoAndar, type Planta } from '@/game/roma/plantas';
 import { SALA, novaRoma, pertoRoma, type EstadoRoma } from '@/game/roma/romaNova';
 import { ehDePisar, tipoDeGuardado } from '@/game/roma/tamanhoMovel';
+import { DENTRO_DE, jeitoDoMovel } from '@/game/roma/guardadosDaCasa';
+import type { AndarDaPlanta } from '@/game/roma/plantas';
 
 /**
  * As casas com planta (07/12/2026): toda casa tem que dar para andar inteira (todo cômodo, todo andar),
@@ -212,5 +214,112 @@ describe('plantas das casas', () => {
       const naRua = ro.coisas.filter((c) => c.andar === 'rua' && c.x >= p.x && c.x < p.x + p.w && c.y >= p.y && c.y < p.y + p.h - 1);
       expect(naRua.map((c) => c.id), `${id}: nada pode ficar no chão de rua de dentro`).toEqual([]);
     }
+  });
+
+  // 08/12/2026, o Lucas: "todas as casas estão com a mesma planta nos andares". O esqueleto de um andar são as
+  // paredes compridas de dentro (as que atravessam 60% do andar ou mais). Dois andares do mesmo prédio não podem
+  // ter uma parede comprida deitada na mesma altura (com 1 de folga) nem o mesmo esqueleto inteiro.
+  it('cada andar de um prédio tem uma planta diferente dos outros', () => {
+    const piso = (a: AndarDaPlanta, x: number, y: number) => a.comodos.some((c) => x >= c.r[0] && x <= c.r[2] && y >= c.r[1] && y <= c.r[3]);
+    const esqueleto = (a: AndarDaPlanta) => {
+      const H: number[] = [];
+      const V: number[] = [];
+      for (let y = 2; y < a.h - 2; y++) {
+        let n = 0;
+        for (let x = 1; x < a.w - 1; x++) if (!piso(a, x, y)) n++;
+        if (n >= 0.6 * (a.w - 2)) H.push(y);
+      }
+      for (let x = 2; x < a.w - 2; x++) {
+        let n = 0;
+        for (let y = 1; y < a.h - 1; y++) if (!piso(a, x, y)) n++;
+        if (n >= 0.6 * (a.h - 2)) V.push(x);
+      }
+      return { H, V };
+    };
+    const parecido = (p: number[], q: number[]) => p.length === q.length && p.every((v, i) => Math.abs(v - q[i]!) <= 1);
+    const erros: string[] = [];
+    for (const [id, pl] of Object.entries(PLANTAS)) {
+      const es = pl.andares.map(esqueleto);
+      const rets = pl.andares.map((a) => a.comodos.map((c) => c.r.join(',')).sort().join('|'));
+      for (let i = 0; i < es.length; i++)
+        for (let j = i + 1; j < es.length; j++) {
+          const [a, b] = [es[i]!, es[j]!];
+          if (rets[i] === rets[j]) erros.push(`${id}: andares ${i} e ${j} com os mesmos cômodos`);
+          else if (a.H.some((h) => b.H.some((g) => Math.abs(g - h) <= 1))) erros.push(`${id}: andares ${i} e ${j} com a mesma parede deitada (${a.H} / ${b.H})`);
+          else if (parecido(a.H, b.H) && parecido(a.V, b.V)) erros.push(`${id}: andares ${i} e ${j} com o mesmo esqueleto`);
+        }
+    }
+    expect(erros).toEqual([]);
+  });
+
+  // 08/12/2026, o Lucas: "a escada só fala pra descer em todos os lugares. Não tem subida, não tem sinalização
+  // de andar". No pé da escada o botão diz SUBIR ou DESCER de verdade; no andar do meio, onde a mesma escada
+  // sobe e desce, vem as duas direções (o botão grande sobe, o pequeno desce). E cada andar tem a placa.
+  it('a escada diz SUBIR e DESCER certo, e cada andar tem a placa com o nome', () => {
+    for (const [id, pl] of Object.entries(PLANTAS)) {
+      const ids = idsDe(id, pl);
+      ids.forEach((sid, k) => {
+        const placa = ro.salas[sid]!.placaDoAndar;
+        if (pl.andares.length < 2) expect(placa, `${sid}: casa de um andar só, sem placa`).toBeUndefined();
+        else expect(placa, `${sid}: a placa do andar`).toBe(`${k === 0 ? 'TÉRREO' : pl.paraBaixo ? 'SUBSOLO' : `${k}º ANDAR`} - ${pl.andares[k]!.nome.toUpperCase()}`);
+      });
+      for (const e of pl.escadas ?? [])
+        for (let k = e.de; k <= e.ate; k++) {
+          // as escadas que começam e terminam neste mesmo quadradinho (de mais de uma escada)
+          const aqui = (pl.escadas ?? []).filter((q) => q.x === e.x && q.y === e.y && k >= q.de && k <= q.ate);
+          const temCima = aqui.some((q) => k < q.ate);
+          const temBaixo = aqui.some((q) => k > q.de);
+          const s0: EstadoRoma = { ...novaRoma(ro), andar: `sala:${ids[k]}`, x: e.x + 0.5, y: e.y + 1.6, dir: 'cima' };
+          const alvo = pertoRoma(ro, s0);
+          expect(alvo?.tipo, `${id} (andar ${k}): no pé da escada o botão é o da escada`).toBe('passagem');
+          if (alvo?.tipo !== 'passagem') continue;
+          const sobeDeVerdade = (a: boolean) => (pl.paraBaixo ? !a : a);
+          if (temCima && temBaixo) {
+            expect(alvo.sobe, `${id} (andar ${k}): o botão grande SOBE`).toBe(true);
+            expect(alvo.outra?.sobe, `${id} (andar ${k}): o botão pequeno DESCE`).toBe(false);
+          } else {
+            expect(alvo.sobe, `${id} (andar ${k}): ${temCima ? 'só sobe' : 'só desce'}`).toBe(sobeDeVerdade(temCima));
+            expect(alvo.outra, `${id} (andar ${k}): uma direção só`).toBeUndefined();
+          }
+        }
+    }
+    // a adega dos vinhos fica embaixo: do térreo, DESCE
+    const pe = PLANTAS.vinhos!.escadas![0]!;
+    const s0: EstadoRoma = { ...novaRoma(ro), andar: 'sala:casa-vinhos', x: pe.x + 0.5, y: pe.y + 1.6, dir: 'cima' };
+    expect(pertoRoma(ro, s0)).toMatchObject({ tipo: 'passagem', sobe: false });
+  });
+
+  // 08/12/2026, o Lucas: "a fonte no meio do nada" (o tanque do átrio) e "a estante tem uma tigela e um sino".
+  it('nada fora do lugar: sem fonte no meio da casa, e o que tem dentro combina com o móvel', () => {
+    const erros: string[] = [];
+    const DE_LIVRO = new Set(['livro', 'pagina', 'quadro', 'mapa', 'globo']);
+    const ESTANTE_DE_LIVRO = /^(estante|estante-(alta|copias|nova|salvos|hermes|cadernos|tabuinhas)|caixote-livros)$/;
+    for (const [id, pl] of Object.entries(PLANTAS)) {
+      const ids = idsDe(id, pl);
+      pl.andares.forEach((a, k) => {
+        for (const m of moveisDoAndar(a)) {
+          const c = a.comodos[m.comodo]!.nome;
+          if (m.tipo === 'impluvio') erros.push(`${id} "${c}": o tanque da chuva saiu das casas`);
+          if (m.tipo === 'tanque-frio' && !/banho|piscina|tepid|frigid|fria|cald/i.test(c)) erros.push(`${id} "${c}": piscina fora da sala de banho`);
+          const tipo = tipoDeGuardado(m.tipo);
+          if (!tipo) continue;
+          const g = ro.coisas.find((q) => q.andar === `sala:${ids[k]}` && q.guardado && (q.id === `guardado-${id}-${k}-${m.x}-${m.y}` || (q.x >= m.x && q.x < m.x + m.w && q.y >= m.y && q.y < m.y + m.h)));
+          if (!g?.guardado) continue;
+          const itens = g.guardado.partes.flatMap((p) => p.itens).filter((i) => i.nome !== 'De perto');
+          if (g.id.startsWith('guardado-')) {
+            // o que o jogo sorteou: só da lista do jeito do móvel
+            const pode = new Set(DENTRO_DE[jeitoDoMovel(m.tipo, tipo)].map(([n]) => n));
+            for (const i of itens) if (!pode.has(i.nome)) erros.push(`${id} "${c}": ${i.nome} não se guarda em ${m.tipo}`);
+          } else if (ESTANTE_DE_LIVRO.test(m.tipo)) {
+            // a estante que a planta escreveu: livro, rolo, tabuinha e mapa (e no máximo uma coisinha de quem lê)
+            const fora = itens.filter((i) => !DE_LIVRO.has(i.icone));
+            if (fora.length > 1 || fora.length === itens.length) erros.push(`${id} "${g.guardado.titulo}": estante com ${fora.map((i) => i.nome).join(', ')}`);
+          } else if (tipo === 'despensa' && /despensa/.test(m.tipo)) {
+            for (const i of itens) if (!['gota', 'folha', 'saco', 'tomate', 'corda', 'barril', 'pedra', 'brasa', 'fogo'].includes(i.icone)) erros.push(`${id} "${g.guardado.titulo}": ${i.nome} na despensa`);
+          }
+        }
+      });
+    }
+    expect(erros).toEqual([]);
   });
 });
