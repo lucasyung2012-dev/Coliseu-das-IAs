@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { criarRoma } from '@/game/roma/criarRoma';
 import { PLANTAS } from '@/game/roma/plantasDaCidade';
-import { LARGURA_DO_ELEVADOR, moveisDoAndar, portasDoAndar, type Planta } from '@/game/roma/plantas';
+import { LARGURA_DO_ELEVADOR, escadaNoAndar, lancesDaEscada, moveisDoAndar, nivelDoAndar, portasDoAndar, type Planta } from '@/game/roma/plantas';
 import { SALA, novaRoma, pertoRoma, type EstadoRoma } from '@/game/roma/romaNova';
 import { ehDePisar, tipoDeGuardado } from '@/game/roma/tamanhoMovel';
 import { DENTRO_DE, jeitoDoMovel } from '@/game/roma/guardadosDaCasa';
@@ -27,7 +27,7 @@ function alcance(id: string, pl: Planta) {
     if (x < 0 || y < 0 || x >= s.w || y >= s.h || !anda(s.grade[y * s.w + x]!)) continue;
     visto.add(ch);
     fila.push([k, x + 1, y], [k, x - 1, y], [k, x, y + 1], [k, x, y - 1]);
-    for (const e of pl.escadas ?? []) if (x === e.x && y === e.y + 1) for (let j = e.de; j <= e.ate; j++) if (j !== k) fila.push([j, x, y]);
+    for (const e of pl.escadas ?? []) if (x === e.x && y === e.y + 1) for (const [a, b] of lancesDaEscada(e)) if (a === k || b === k) fila.push([a === k ? b : a, x, y]);
   }
   return visto;
 }
@@ -66,7 +66,7 @@ describe('plantas das casas', () => {
       pl.andares.forEach((a, k) => {
         const s = ro.salas[ids[k]!]!;
         const dono = new Map<string, string>();
-        for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) dono.set(`${e.x}|${e.y}`, 'escada');
+        for (const e of pl.escadas ?? []) if (escadaNoAndar(e, k)) dono.set(`${e.x}|${e.y}`, 'escada');
         if (pl.elevador) for (let dx = 0; dx < LARGURA_DO_ELEVADOR; dx++) dono.set(`${pl.elevador.x + dx}|${pl.elevador.y}`, 'elevador');
         const tapetes = new Map<number, number>();
         for (const m of moveisDoAndar(a)) {
@@ -100,7 +100,7 @@ describe('plantas das casas', () => {
           }
         }
         if (k === 0) livre(pl.porta, a.h - 2, 'a entrada');
-        for (const e of pl.escadas ?? []) if (k >= e.de && k <= e.ate) livre(e.x, e.y + 1, 'o pé da escada');
+        for (const e of pl.escadas ?? []) if (escadaNoAndar(e, k)) livre(e.x, e.y + 1, 'o pé da escada');
       });
     });
   }
@@ -121,7 +121,7 @@ describe('plantas das casas', () => {
           const ms = todos.filter((m) => m.comodo === ci && !ehDePisar(m.tipo));
           // a escada e o elevador contam como móvel do cômodo onde ficam
           const fixos = [
-            ...(pl.escadas ?? []).filter((e) => k >= e.de && k <= e.ate).map((e) => ({ x: e.x, y: e.y, w: 1, h: 1 })),
+            ...(pl.escadas ?? []).filter((e) => escadaNoAndar(e, k)).map((e) => ({ x: e.x, y: e.y, w: 1, h: 1 })),
             ...(pl.elevador ? [{ x: pl.elevador.x, y: pl.elevador.y, w: LARGURA_DO_ELEVADOR, h: 1 }] : []),
           ].filter((f) => f.x >= x0 && f.x <= x1 && f.y >= y0 && f.y <= y1);
           const coberto = [...ms, ...fixos].reduce((n, m) => n + m.w * m.h, 0) / area;
@@ -269,25 +269,26 @@ describe('plantas das casas', () => {
       const ids = idsDe(id, pl);
       ids.forEach((sid, k) => {
         const placa = ro.salas[sid]!.placaDoAndar;
+        const n = nivelDoAndar(pl, k);
         if (pl.andares.length < 2) expect(placa, `${sid}: casa de um andar só, sem placa`).toBeUndefined();
-        else expect(placa, `${sid}: a placa do andar`).toBe(`${k === 0 ? 'TÉRREO' : pl.paraBaixo ? 'SUBSOLO' : `${k}º ANDAR`} - ${pl.andares[k]!.nome.toUpperCase()}`);
+        else expect(placa, `${sid}: a placa do andar`).toBe(`${n === 0 ? 'TÉRREO' : n < 0 ? 'SUBSOLO' : `${n}º ANDAR`} - ${pl.andares[k]!.nome.toUpperCase()}`);
       });
       for (const e of pl.escadas ?? [])
         for (let k = e.de; k <= e.ate; k++) {
-          // as escadas que começam e terminam neste mesmo quadradinho (de mais de uma escada)
-          const aqui = (pl.escadas ?? []).filter((q) => q.x === e.x && q.y === e.y && k >= q.de && k <= q.ate);
-          const temCima = aqui.some((q) => k < q.ate);
-          const temBaixo = aqui.some((q) => k > q.de);
+          if (!escadaNoAndar(e, k)) continue;
+          // os andares que as escadas deste quadradinho ligam a este (em cima ou embaixo de verdade)
+          const outros = (pl.escadas ?? []).filter((q) => q.x === e.x && q.y === e.y).flatMap((q) => lancesDaEscada(q).filter((l) => l.includes(k)).map(([a, b]) => (a === k ? b : a)));
+          const temCima = outros.some((j) => nivelDoAndar(pl, j) > nivelDoAndar(pl, k));
+          const temBaixo = outros.some((j) => nivelDoAndar(pl, j) < nivelDoAndar(pl, k));
           const s0: EstadoRoma = { ...novaRoma(ro), andar: `sala:${ids[k]}`, x: e.x + 0.5, y: e.y + 1.6, dir: 'cima' };
           const alvo = pertoRoma(ro, s0);
           expect(alvo?.tipo, `${id} (andar ${k}): no pé da escada o botão é o da escada`).toBe('passagem');
           if (alvo?.tipo !== 'passagem') continue;
-          const sobeDeVerdade = (a: boolean) => (pl.paraBaixo ? !a : a);
           if (temCima && temBaixo) {
             expect(alvo.sobe, `${id} (andar ${k}): o botão grande SOBE`).toBe(true);
             expect(alvo.outra?.sobe, `${id} (andar ${k}): o botão pequeno DESCE`).toBe(false);
           } else {
-            expect(alvo.sobe, `${id} (andar ${k}): ${temCima ? 'só sobe' : 'só desce'}`).toBe(sobeDeVerdade(temCima));
+            expect(alvo.sobe, `${id} (andar ${k}): ${temCima ? 'só sobe' : 'só desce'}`).toBe(temCima);
             expect(alvo.outra, `${id} (andar ${k}): uma direção só`).toBeUndefined();
           }
         }

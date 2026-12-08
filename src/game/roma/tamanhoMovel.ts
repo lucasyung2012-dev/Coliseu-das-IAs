@@ -28,7 +28,9 @@ const MEDIDAS: Record<string, [number, number]> = {
   // camas de casal e as que já são largas
   'cama-grande': [2, 2], 'camas-viajantes': [2, 2], maca: [1, 2], 'maca-ticio': [1, 2],
   // os divãs de comer (deitado, do lado da mesa)
-  'leito-mesa': [2, 1], diva: [2, 1],
+  'leito-mesa': [2, 1], diva: [2, 1], sofa: [3, 1],
+  // o lavatório da casa grande
+  latrina: [2, 1],
   // as mesas grandes
   'mesa-comprida': [3, 1], 'mesa-banquete': [2, 2], 'mesa-mapa': [2, 2], 'mesa-pratos': [2, 1],
   // a cozinha

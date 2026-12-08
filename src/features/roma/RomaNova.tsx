@@ -1156,9 +1156,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               onFechar={() => setCaderno(null)}
             />
           )}
-          {/* A PLACA DO ANDAR (08/12/2026, o Lucas: "não tem sinalização de andar"): dentro de um prédio de andares, sempre na tela */}
+          {/* A PLACA DO ANDAR (08/12/2026, o Lucas: "não tem sinalização de andar"): dentro de um prédio de andares, sempre na tela.
+              09/12: no canto de cima à esquerda, embaixo da MOCHILA, pequena (no meio de cima ela tapava o mostrador do elevador) */}
           {sala?.placaDoAndar && !mirante && (
-            <p className="placa-andar pointer-events-none absolute left-1/2 top-[12%] z-[480] max-w-[44%] -translate-x-1/2 truncate rounded-[3px] border-2 border-[#c8962a] bg-black/70 px-2 py-1 font-pixel text-[8px] leading-none text-[#f4e2b4] sm:text-[10px]" aria-live="polite">
+            <p className={`placa-andar pointer-events-none absolute left-[2%] ${herois.length > 1 ? 'top-[28%]' : 'top-[19.5%]'} z-[480] max-w-[26%] truncate rounded-[3px] border border-[#c8962a] bg-black/70 px-1.5 py-[3px] font-pixel text-[7px] leading-none text-[#f4e2b4] opacity-90 sm:text-[8px] lg:text-[9px]`} aria-live="polite">
               {sala.placaDoAndar}
             </p>
           )}

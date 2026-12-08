@@ -2,6 +2,7 @@ import type { Planta } from './plantas';
 import { PLANTAS_FORUM } from './plantasForum';
 import { PLANTAS_BAIXADA } from './plantasBaixada';
 import { PLANTAS_SUL } from './plantasSul';
+import { CASA_LIVIA } from './plantaCasaLivia';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -16,7 +17,6 @@ const TABUA_ESCURA = { tipo: 'tabuas' as const, cor: '#8a6440', cor2: '#5e4226' 
 const LADRILHO = { tipo: 'ladrilho' as const, cor: '#b8683a', cor2: '#e0c8a0' };
 const LADRILHO_AZUL = { tipo: 'ladrilho' as const, cor: '#4a7a9a', cor2: '#d8e4e8' };
 const MOSAICO = { tipo: 'mosaico' as const, cor: '#e8dcc4', cor2: '#8a3a2a' };
-const MOSAICO_VERDE = { tipo: 'mosaico' as const, cor: '#e0dcc8', cor2: '#3a6a4a' };
 const TERRA = { tipo: 'terra' as const, cor: '#8a7050', cor2: '#6a5434' };
 const PEDRA = { tipo: 'pedra' as const, cor: '#9a9488', cor2: '#7a746a' };
 
@@ -24,118 +24,8 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_FORUM,
   ...PLANTAS_BAIXADA,
   ...PLANTAS_SUL,
-  // A CASA DA LÍVIA: entra pelo átrio (o altarzinho da família, o banco e o busto do avô; 08/12/2026, o Lucas:
-  // o tanque da chuva no meio era "uma fonte no meio do nada" e saiu); à esquerda a sala da família, à direita
-  // a cozinha e a despensa; em cima o quarto dela, o dos pais e o estudo
-  'casa-livia': {
-    porta: 11,
-    parede: '#ead8b4',
-    paredeEstilo: 'afresco',
-    andares: [
-      {
-        nome: 'casa',
-        w: 22,
-        h: 16,
-        comodos: [
-          { nome: 'átrio', r: [10, 8, 13, 14], piso: MOSAICO, moveis: [[13, 14, 'larario'], [10, 12, 'banco-espera'], [13, 11, 'busto-poeta'], [10, 8, 'vaso-grande'], [13, 8, 'vaso-grande'], [11, 10, 'passadeira', 'leste']] },
-          {
-            nome: 'sala da família',
-            r: [1, 8, 8, 14],
-            piso: MOSAICO_VERDE,
-            moveis: [[5, 8, 'estante'], [7, 8, 'tear'], [4, 11, 'mesa-familia'], [1, 10, 'leito-mesa'], [4, 12, 'banco', 'norte'], [1, 8, 'braseiro'], [1, 12, 'cesto-brinquedos'], [1, 14, 'vaso-grande'], [8, 13, 'banco-espera'], [2, 14, 'comoda'], [4, 11, 'tapete']],
-          },
-          {
-            nome: 'cozinha',
-            r: [15, 8, 20, 11],
-            piso: LADRILHO,
-            moveis: [[19, 9, 'mesa-massa', 'leste'], [15, 10, 'forno-pao'], [19, 8, 'fogao'], [15, 8, 'tanque-agua'], [19, 9, 'tapete', 'leste']],
-          },
-          { nome: 'despensa', r: [15, 13, 20, 14], piso: TERRA, moveis: [[19, 13, 'despensa'], [15, 13, 'potes-ervas'], [16, 13, 'sacos-farinha'], [18, 13, 'barril']] },
-          {
-            nome: 'quarto da Lívia',
-            r: [1, 1, 6, 6],
-            piso: TABUA,
-            moveis: [[1, 1, 'cama'], [3, 1, 'estante'], [2, 1, 'retrato-livia'], [3, 3, 'mesa'], [5, 1, 'comoda'], [3, 4, 'banco', 'norte'], [1, 6, 'bau-livia'], [1, 5, 'cesto-roupa'], [3, 3, 'tapete']],
-          },
-          { nome: 'quarto dos pais', r: [8, 1, 13, 6], piso: TABUA_ESCURA, moveis: [[8, 1, 'cama'], [9, 1, 'espelho-bronze'], [10, 3, 'mesa'], [10, 1, 'comoda'], [10, 4, 'banco', 'norte'], [13, 1, 'bau-remendado'], [12, 1, 'cesto-roupa'], [10, 3, 'tapete']] },
-          {
-            nome: 'estudo',
-            r: [15, 1, 20, 6],
-            piso: TABUA_CLARA,
-            moveis: [[17, 1, 'estante'], [15, 1, 'estante'], [20, 1, 'lamparina-pendurada'], [17, 3, 'escrivaninha'], [15, 6, 'caixote-livros'], [20, 6, 'pilha-rolos'], [17, 3, 'tapete']],
-          },
-        ],
-        // a despensa só pela cozinha; os quartos não se abrem um no outro
-        semPorta: [[0, 3], [1, 5], [4, 5], [5, 6]],
-      },
-    ],
-    camas: [{ andar: 0, x: 1, y: 2 }],
-    sentar: [{ andar: 0, x: 4, y: 12 }],
-    olhar: [
-      { andar: 0, x: 13, y: 14, texto: 'O altarzinho da família. Uma vela acesa, um pão pequeno e três bonequinhos de barro. Um quarto bonequinho está deitado, embrulhado num pano.' },
-      { andar: 0, x: 13, y: 11, texto: 'O busto de pedra do avô da Lívia, de nariz comprido e cara séria. Alguém pôs uma coroinha de flores na cabeça dele.' },
-      { andar: 0, x: 4, y: 11, texto: 'A mesa da família, com quatro pratos. Só três estão usados. O quarto prato fica sempre limpo, esperando alguém.' },
-      { andar: 0, x: 19, y: 8, texto: 'Uma panela de lentilhas no fogo, ainda morna. Do lado, um bilhete: COMA ANTES DE ESFRIAR. E LEIA O CAPÍTULO DOIS.' },
-      { andar: 0, x: 2, y: 1, texto: 'O retrato da Lívia pequena, com um livro maior que ela no colo. Alguém escreveu embaixo: A PROFESSORA.' },
-      { andar: 0, x: 17, y: 3, texto: 'A escrivaninha cheia de tabuinhas de cera: lições para crianças, com letras grandes. Numa delas, uma pergunta só: POR QUÊ?' },
-      { andar: 0, x: 2, y: 2, texto: 'Embaixo da cama, encostada na parede, uma tabuinha escondida com três estrelas riscadas e um nome apagado.', escondida: true },
-      {
-        andar: 0, x: 3, y: 1, texto: '',
-        abrir: { titulo: 'A estante da Lívia', tipo: 'estante', partes: [
-          { nome: 'em cima', itens: [{ nome: 'Rolo da história', icone: 'pagina', texto: 'A HISTÓRIA DE ROMA, VOLUME 3. Cheio de anotações na margem: ISSO NÃO FOI BEM ASSIM.' }, { nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta de areia. A Lívia vira ela para as crianças saberem quanto tempo falta para o recreio.' }] },
-          { nome: 'no meio', itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Caderno de lições', icone: 'quadro', texto: 'As tabuinhas das primeiras aulas dela. Na primeira, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
-          { nome: 'embaixo', itens: [] },
-        ] },
-      },
-      {
-        andar: 0, x: 5, y: 1, texto: '',
-        abrir: { titulo: 'A cômoda da Lívia', tipo: 'gaveteiro', partes: [
-          { nome: 'gaveta de cima', itens: [{ nome: 'Fita azul', icone: 'etiqueta', texto: 'Uma fita azul de cabelo, bem gasta. Ela não usa mais, mas também não joga fora.' }, { nome: 'Pente', icone: 'mao', texto: 'Um pente de osso com um dente quebrado.' }] },
-          { nome: 'gaveta do meio', itens: [{ nome: 'Túnica', icone: 'capa', texto: 'As túnicas dobradas certinho. A de dia de festa está embaixo de todas.' }] },
-          { nome: 'gaveta de baixo', itens: [{ nome: 'Cartas', icone: 'pagina', texto: 'Um maço de cartas amarradas com barbante. Todas do mesmo remetente. Nenhuma foi aberta.' }] },
-        ] },
-      },
-      {
-        andar: 0, x: 1, y: 6, texto: '',
-        abrir: { titulo: 'O baú da Lívia', tipo: 'bau', partes: [
-          { nome: 'em cima', itens: [{ nome: 'Cobertor', icone: 'capa', texto: 'Um cobertor de lã para as noites frias, dobrado em quatro.' }, { nome: 'Boneca', icone: 'boneco', texto: 'Uma boneca de pano sem um olho. O nome dela está bordado no pé: MINERVA.' }] },
-          { nome: 'no fundo', itens: [{ nome: 'Caixinha', icone: 'presente', texto: 'Uma caixinha trancada. A chave não está aqui.' }, { nome: 'Moeda velha', icone: 'moeda', texto: 'Uma moeda de um imperador que ninguém lembra mais.' }] },
-        ] },
-      },
-      {
-        andar: 0, x: 5, y: 8, texto: '',
-        abrir: { titulo: 'A estante da sala', tipo: 'estante', partes: [
-          { nome: 'em cima', itens: [{ nome: 'Livro de receitas', icone: 'livro', texto: 'O livro de receitas da avó. A página do bolo de mel tem mais manchas que letras.' }, { nome: 'Fábulas', icone: 'pagina', texto: 'Um rolo de fábulas para ler em voz alta depois do jantar. A da tartaruga tem um desenho de lebre cansada na margem.' }] },
-          { nome: 'no meio', itens: [{ nome: 'Histórias de família', icone: 'livro', texto: 'Um livro onde cada um da casa escreve uma coisa por ano. A letra do avô para no meio de uma frase.' }] },
-          { nome: 'embaixo', itens: [{ nome: 'Tabuinhas', icone: 'quadro', texto: 'As tabuinhas de quando a Lívia aprendeu a escrever. A primeira palavra é ROMA, com o R ao contrário.' }] },
-        ] },
-      },
-      {
-        andar: 0, x: 2, y: 14, texto: '',
-        abrir: { titulo: 'A cômoda da sala', tipo: 'gaveteiro', partes: [
-          { nome: 'gaveta de cima', itens: [{ nome: 'Lamparina', icone: 'lanterna', texto: 'A lamparina boa, de bronze, que só acende quando tem visita.' }] },
-          { nome: 'gaveta do meio', itens: [{ nome: 'Jogo de pedras', icone: 'pedra', texto: 'Um tabuleiro e as pedrinhas do jogo do moinho. A família joga depois do jantar.' }, { nome: 'Sino', icone: 'sino', texto: 'Um sininho para chamar todo mundo para a mesa.' }] },
-          { nome: 'gaveta de baixo', itens: [{ nome: 'Toalha de festa', icone: 'capa', texto: 'A toalha de mesa bordada. Só sai daqui em dia de festa.' }] },
-        ] },
-      },
-      {
-        andar: 0, x: 10, y: 1, texto: '',
-        abrir: { titulo: 'A cômoda dos pais', tipo: 'gaveteiro', cor: '#6a4024', partes: [
-          { nome: 'gaveta de cima', itens: [{ nome: 'Anel', icone: 'coroa', texto: 'O anel de casamento da mãe, guardado num paninho. Ela só tira para sovar o pão.' }] },
-          { nome: 'gaveta do meio', itens: [{ nome: 'Contas', icone: 'moeda', texto: 'As contas da casa, anotadas com cuidado. Na última linha: LIVROS DA LÍVIA, e um número grande.' }] },
-          { nome: 'gaveta de baixo', itens: [{ nome: 'Desenho', icone: 'quadro', texto: 'Um desenho de criança: quatro pessoas de mão dada na frente de uma casa.' }] },
-        ] },
-      },
-      {
-        andar: 0, x: 19, y: 13, texto: '',
-        abrir: { titulo: 'A despensa', tipo: 'despensa', partes: [
-          { nome: 'prateleira de cima', itens: [{ nome: 'Queijo', icone: 'gota', texto: 'Um queijo de cabra embrulhado em folha de figo. Fica no alto, longe dos ratos.' }, { nome: 'Mel', icone: 'gota', texto: 'Um pote de mel com uma colher dentro. Alguém anda roubando de colherada.' }] },
-          { nome: 'prateleira do meio', itens: [{ nome: 'Azeitonas', icone: 'folha', texto: 'Um pote de azeitonas em salmoura. O cheiro sobe quando abre.' }, { nome: 'Tomates', icone: 'tomate', texto: 'Tomates maduros do Bairro das Máquinas. A mãe diz que não confia, mas compra toda semana.' }] },
-          { nome: 'no chão', itens: [{ nome: 'Pote fresco', icone: 'gota', texto: 'Um pote de barro dentro de um balde de água fria: é assim que se guarda o leite sem estragar.' }] },
-        ] },
-      },
-    ],
-  },
+  // A CASA DA LÍVIA: o protótipo da casa grande (09/12/2026), com porão e sótão (plantaCasaLivia.ts)
+  'casa-livia': CASA_LIVIA,
 
   // A HOSPEDARIA DOS LUTADORES: embaixo a recepção, o salão de comer, a cozinha e o lavatório; a escada
   // sobe para o corredor dos quartos (cada hóspede deixou o seu jeito no quarto) e, lá em cima, o terraço

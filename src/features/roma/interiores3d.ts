@@ -484,12 +484,25 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const naCasa = sala.estilo === 'casa';
   const tex = textura(naCasa ? telaDaParedeDaCasa(sala.paredeEstilo ?? 'reboco', sala.parede ?? '#e4d0b0', sala.w * 13 + sala.h) : telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
   const mat = new THREE.MeshBasicMaterial({ map: tex });
+  // 09/12: na casa grande, cada cômodo pode ter a parede dele (a cozinha de azulejo, o porão de pedra): o
+  // bloco de parede fica com a do cômodo que ele mostra para a câmera (o de baixo primeiro, depois os lados)
+  const proprias = naCasa ? sala.paredesDosComodos ?? [] : [];
+  const matsProprios = proprias.map((q, i) => new THREE.MeshBasicMaterial({ map: textura(telaDaParedeDaCasa(q.estilo, q.cor, sala.w * 13 + sala.h + i * 7)) }));
+  const dentroDe = (x: number, y: number) => proprias.findIndex((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
+  const comodoDoBloco = (x: number, y: number) => {
+    for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [-1, -1], [1, -1]] as const) {
+      const v = t(x + dx, y + dy);
+      if (v === SALA.PAREDE || v === SALA.NADA) continue;
+      return dentroDe(x + dx, y + dy);
+    }
+    return -1;
+  };
   const bloco = new THREE.BoxGeometry(1, 1, 1);
   bloco.translate(0, 0.5, 0);
   // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
   const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
   for (let y = 0; y < sala.h; y++) {
-    const cel: number[] = [];
+    const porMat = new Map<number, number[]>();
     for (let x = 0; x < sala.w; x++) {
       if (t(x, y) !== SALA.PAREDE) continue;
       // em Óstia, a parte de baixo da "parede" é o mar do porto (fica deitado)
@@ -499,20 +512,23 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
         const v = t(x + dx!, y + dy!);
         return v !== SALA.PAREDE && v !== SALA.NADA;
       });
-      if (encosta) cel.push(x);
+      if (!encosta) continue;
+      const qual = proprias.length ? comodoDoBloco(x, y) : -1;
+      porMat.set(qual, [...(porMat.get(qual) ?? []), x]);
     }
-    if (!cel.length) continue;
-    const linha = new THREE.InstancedMesh(bloco, mat, cel.length);
-    const mm = new THREE.Matrix4();
-    cel.forEach((x, i) => {
-      mm.makeScale(1, alto, 1).setPosition(x + 0.5, 0, y + 0.5);
-      linha.setMatrixAt(i, mm);
-      linha.setColorAt(i, naCasa ? new THREE.Color('#ffffff') : corDe(x, y).multiplyScalar(1.05));
-    });
-    linha.instanceMatrix.needsUpdate = true;
-    if (linha.instanceColor) linha.instanceColor.needsUpdate = true;
-    g.add(linha);
-    fileiras.push({ z: y, m: linha, alto });
+    for (const [qual, cel] of porMat) {
+      const linha = new THREE.InstancedMesh(bloco, qual < 0 ? mat : matsProprios[qual]!, cel.length);
+      const mm = new THREE.Matrix4();
+      cel.forEach((x, i) => {
+        mm.makeScale(1, alto, 1).setPosition(x + 0.5, 0, y + 0.5);
+        linha.setMatrixAt(i, mm);
+        linha.setColorAt(i, naCasa ? new THREE.Color('#ffffff') : corDe(x, y).multiplyScalar(1.05));
+      });
+      linha.instanceMatrix.needsUpdate = true;
+      if (linha.instanceColor) linha.instanceColor.needsUpdate = true;
+      g.add(linha);
+      fileiras.push({ z: y, m: linha, alto });
+    }
   }
   // os móveis em pé
   for (const mv of sala.moveis) {
