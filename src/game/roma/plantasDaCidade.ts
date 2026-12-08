@@ -1,5 +1,6 @@
 import type { Planta } from './plantas';
 import { PLANTAS_FORUM } from './plantasForum';
+import { PLANTAS_BAIXADA } from './plantasBaixada';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -20,6 +21,7 @@ const PEDRA = { tipo: 'pedra' as const, cor: '#9a9488', cor2: '#7a746a' };
 
 export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_FORUM,
+  ...PLANTAS_BAIXADA,
   // A CASA DA LÍVIA: entra pelo átrio (o tanque da chuva no meio e o altarzinho da família); à esquerda a
   // sala da família, à direita a cozinha e a despensa; em cima o quarto dela, o dos pais e o estudo
   'casa-livia': {
