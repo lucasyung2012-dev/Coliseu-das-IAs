@@ -251,14 +251,15 @@ export function plantaDaSala(ro: Roma, sala: SalaRoma): HTMLCanvasElement {
   for (const p of portasDaSala(sala)) {
     const X = p.x * PX;
     const Y = p.y * PX;
+    const L = p.n * PX;
     if (p.deitada) {
       r(c, X, Y, 3, PX, '#3a2414');
-      r(c, X + PX - 3, Y, 3, PX, '#3a2414');
+      r(c, X + L - 3, Y, 3, PX, '#3a2414');
       r(c, X + 3, Y + 1, 2, PX - 4, '#a8743a');
       r(c, X + 3, Y + 1, 1, PX - 4, '#c8945a');
     } else {
       r(c, X, Y, PX, 3, '#3a2414');
-      r(c, X, Y + PX - 3, PX, 3, '#3a2414');
+      r(c, X, Y + L - 3, PX, 3, '#3a2414');
       r(c, X + 1, Y + 3, PX - 4, 2, '#a8743a');
       r(c, X + 1, Y + 3, PX - 4, 1, '#c8945a');
     }

@@ -3,7 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
-import { deCostas, distanciaLivre, ladoNaTela, proximoGiro } from './camera3d';
+import { deCostas, distanciaLivre, folgaDaParede, giroAtras, giroComEspaco, ladoNaTela, molaCritica, opacidadeDePerto, proximoGiro, seguirComFolga } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
@@ -190,14 +190,30 @@ const PUXA_PARA_CAMERA = 1.6;
  */
 const CAMPO_DENTRO = 48;
 /** A distância dela até ele, no chão (quando não tem parede no caminho). */
-const LONGE_DENTRO = 5.6;
-/** O quanto ela olha para baixo (de longe); chegando perto (parede atrás), sobe por cima da cabeça. */
-const ELEVACAO_DENTRO = (24 * Math.PI) / 180;
-/** A altura da câmera quando chega bem perto dele (abaixo do alto das paredes da casa, 4,6). */
-const ALTO_PERTO = 3.9;
-/** O ponto para onde ela olha: um pouco à frente dele e na altura do peito. */
-const OLHA_A_FRENTE = 0.5;
-const ALTURA_DO_OLHAR = 0.95;
+const LONGE_DENTRO = 4.6;
+/**
+ * O quanto ela olha para baixo (09/12, o Lucas: "quero inclinada para trás, uma terceira pessoa de verdade"):
+ * sempre a mesma, baixa, perto ou longe. Ela nunca sobe por cima da cabeça.
+ */
+const ELEVACAO_DENTRO = (15 * Math.PI) / 180;
+/** O ponto para onde ela olha: à frente dele e na altura do peito. */
+const OLHA_A_FRENTE = 1.2;
+const ALTURA_DO_OLHAR = 1.0;
+/** As molas da câmera de dentro (ms): o ponto que ela segue, a distância. */
+const MOLA_DO_ALVO = 110;
+const MOLA_DA_DISTANCIA = 220;
+/** A coleira do ponto que ela segue: mexidinhas menores que isto (a parede empurrando) não mexem a câmera. */
+const FOLGA_DO_ALVO = 0.12;
+/** O raio "de verdade" (a câmera nunca chega mais perto de uma parede que isto, nem com a mola atrasada). */
+const RAIO_DURO = 0.12;
+/** A mola de quando a quina aparece de repente atrás dele (ms): rápida, sem pulo. */
+const MOLA_DA_QUINA = 45;
+/** O quanto ela vira por segundo para desviar da quina de uma porta (radianos). */
+const GIRO_DESVIA = 1.4;
+/** Quanto à frente dele (quadradinhos, para onde anda) ela confere se vai ter espaço atrás. */
+const OLHA_O_PASSO = 1.2;
+/** Do pé (o ponto dele no mapa) até o meio do corpo, no chão (a caixa de bater vai de y - 0,32 a y - 0,02). */
+const MEIO_DO_CORPO = 0.17;
 
 /** Os três gladiadores e o desenho de cada um. */
 const IA_DO_HEROI: Record<string, IaId> = { cassius: 'claude', octavius: 'chatgpt', helios: 'gemini' };
@@ -478,12 +494,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     andandoLado: { dir: number; desde: number };
     zona: string | null;
     conferiuVista: number;
+    /** Quanto da altura do desenho aparece na tela, de cima (no celular deitado, o de baixo fica escondido). */
+    visivel: number;
     agua: THREE.MeshBasicMaterial;
     aguaEsgoto: THREE.MeshBasicMaterial | null;
     sala: Interior | null;
     casa: { id: string; i: Interior } | null;
     /** A câmera de dentro de casa: o passo dele (suavizado), a distância livre e o relógio do quadro. */
-    dentro: { eParede: (x: number, y: number) => boolean; vel: { x: number; z: number }; antes: { x: number; z: number } | null; dist: number; ultimo: number; esquerda: boolean } | null;
+    dentro: { eParede: (x: number, y: number) => boolean; vel: { x: number; z: number }; antes: { x: number; z: number } | null; dist: number; distV: number; ultimo: number; esquerda: boolean; ponto: { x: number; z: number } | null; alvoV: { x: number; z: number }; rapido: number } | null;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -565,11 +583,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // as paredes da sala, para a câmera não entrar nelas (em Óstia, o "muro" de baixo é o mar)
     const dentro = salaRoma
       ? {
-          eParede: (x: number, y: number) => x < 0 || y < 0 || x >= salaRoma.w || y >= salaRoma.h || (salaRoma.grade[y * salaRoma.w + x] === SALA.PAREDE && !(salaRoma.estilo === 'ostia' && y >= 2)),
+          eParede: (x: number, y: number) => x < 0 || y < 0 || x >= salaRoma.w || y >= salaRoma.h || salaRoma.grade[y * salaRoma.w + x] === SALA.SAIDA || (salaRoma.grade[y * salaRoma.w + x] === SALA.PAREDE && !(salaRoma.estilo === 'ostia' && y >= 2)),
           vel: { x: 0, z: -1 },
           antes: null,
           dist: LONGE_DENTRO,
+          distV: 0,
           ultimo: 0,
+          ponto: null,
+          alvoV: { x: 0, z: 0 },
+          rapido: 0,
           esquerda: s.dir === 'esq',
         }
       : null;
@@ -605,6 +627,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       andandoLado: { dir: 0, desde: 0 },
       zona: null,
       conferiuVista: 0,
+      visivel: 1,
       agua: criarAgua(),
       aguaEsgoto: null,
       sala,
@@ -619,12 +642,16 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       r.setSize(w, h, false);
       cam.aspect = w / h;
       cam.updateProjectionMatrix();
+      const caixa = el.getBoundingClientRect();
+      if (motor.current && caixa.height > 0) motor.current.visivel = Math.max(0.35, Math.min(1, (window.innerHeight - caixa.top) / caixa.height));
     };
     medir();
     const obs = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(medir) : null;
     obs?.observe(el);
+    window.addEventListener('resize', medir);
     return () => {
       obs?.disconnect();
+      window.removeEventListener('resize', medir);
       projetorRef.current = null;
       giroRef.current = 0;
       r.domElement.removeEventListener('webglcontextlost', perdeu);
@@ -960,7 +987,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         const mz = s.y - dd.antes.z;
         const passo = Math.hypot(mx, mz);
         const k = 1 - Math.exp(-dtDentro / 90);
-        if (passo > 1e-4 && passo < 0.6) {
+        // a velocidade de verdade (quadradinhos por segundo): batendo na parede ela cai a quase zero, e o
+        // empurrãozinho da parede (um passo minúsculo) não muda para onde ele vai
+        const rapidez = passo < 0.6 ? (passo / dtDentro) * 1000 : 0;
+        dd.rapido += (rapidez - dd.rapido) * k;
+        if (passo > 1e-4 && passo < 0.6 && rapidez > 1.2) {
           dd.vel.x += (mx / passo - dd.vel.x) * k;
           dd.vel.z += (mz / passo - dd.vel.z) * k;
         }
@@ -983,34 +1014,68 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const balancoHeroi = andar(m.heroi.corpo, m.heroi.grupo.children[1], jeito);
     m.heroi.grupo.position.set(s.x, chaoAqui, heroiZ);
     // A CÂMERA DE DENTRO DE CASA (09/12/2026): atrás dele, baixa, vira junto quando ele anda para a frente ou
-    // para o lado (camera3d.ts); se tem parede atrás, chega perto e sobe por cima da cabeça. Fora (a cidade), a
-    // câmera de sempre.
+    // para o lado (camera3d.ts). Sempre na mesma inclinação (nunca sobe por cima da cabeça); com parede atrás,
+    // chega mais perto devagar (a mola) e ele fica meio transparente. Fora (a cidade), a câmera de sempre.
     if (dd && !foco) {
       m.perto += ((conversando ? 1 : 0) - m.perto) * 0.05;
-      const andandoMesmo = !!s.andando && !naEscada && !deitado && Math.hypot(dd.vel.x, dd.vel.z) > 0.35;
+      // só vira andando de verdade (batendo na parede, ou escorregando nela bem devagar, não vira)
+      const andandoMesmo = !!s.andando && !naEscada && !deitado && Math.hypot(dd.vel.x, dd.vel.z) > 0.35 && dd.rapido > 1.5;
       m.giro = proximoGiro(m.giro, andandoMesmo ? dd.vel : null, dtDentro);
+      // entrando numa porta de lado, ela vira um pouco para o lado que tem espaço (em vez de colar nele)
+      if (andandoMesmo && m.alvo.lengthSq() > 0) {
+        const quer0 = LONGE_DENTRO * (1 - m.perto * 0.3);
+        // olha também um pouquinho à frente (para onde ele vai): começa a virar antes de ele entrar na porta
+        const fx = m.alvo.x + dd.vel.x * OLHA_O_PASSO;
+        const fz = m.alvo.z + dd.vel.z * OLHA_O_PASSO;
+        const passo = giroAtras(dd.vel.x, dd.vel.z);
+        const g = giroComEspaco(dd.eParede, m.alvo.x, m.alvo.z, m.giro, quer0, passo) ?? (folgaDaParede(dd.eParede, fx, fz) > 0.2 ? giroComEspaco(dd.eParede, fx, fz, m.giro, quer0, passo) : null);
+        if (g !== null) {
+          const max = (GIRO_DESVIA * dtDentro) / 1000;
+          m.giro += Math.max(-max, Math.min(max, g - m.giro));
+        }
+      }
       giroRef.current = m.giro;
       const sg = Math.sin(m.giro);
       const cg = Math.cos(m.giro);
-      // o ponto dele (suave, para o passo não sacudir a câmera)
-      const pe = new THREE.Vector3(s.x, chaoAqui, heroiZ);
-      if (m.alvo.lengthSq() === 0) m.alvo.copy(pe);
-      m.alvo.lerp(pe, 1 - Math.exp(-dtDentro / 60));
-      // até onde ela pode ir para trás sem entrar na parede: chega perto na hora, volta devagar
+      // o ponto dele: na coleira (a parede empurrando não mexe) e numa mola (o passo não sacode)
+      // (o meio do corpo dele, não o pé: o pé chega a 0,02 da parede de baixo, e aí não cabia câmera atrás)
+      const meio = { x: s.x, z: heroiZ - MEIO_DO_CORPO };
+      dd.ponto = dd.ponto ? seguirComFolga(dd.ponto, meio, FOLGA_DO_ALVO) : meio;
+      if (m.alvo.lengthSq() === 0) m.alvo.set(dd.ponto.x, chaoAqui, dd.ponto.z);
+      const ax = molaCritica(m.alvo.x, dd.alvoV.x, dd.ponto.x, dtDentro, MOLA_DO_ALVO);
+      const az = molaCritica(m.alvo.z, dd.alvoV.z, dd.ponto.z, dtDentro, MOLA_DO_ALVO);
+      m.alvo.set(ax.x, chaoAqui, az.x);
+      dd.alvoV = { x: ax.v, z: az.v };
+      // até onde ela pode ir para trás: a mola vai até a distância livre (igual para chegar e para voltar);
+      // a distância "dura" (o raio pequeno) ela nunca passa, nem com a mola atrasada
       const quer = LONGE_DENTRO * (1 - m.perto * 0.3);
       const livre = distanciaLivre(dd.eParede, m.alvo.x, m.alvo.z, m.giro, quer);
-      if (livre < dd.dist) dd.dist = Math.max(livre, dd.dist + (livre - dd.dist) * (1 - Math.exp(-dtDentro / 40)));
-      else dd.dist += (livre - dd.dist) * (1 - Math.exp(-dtDentro / 380));
-      dd.dist = Math.min(dd.dist, livre + 0.05);
-      const perto = Math.max(0, Math.min(1, 1 - dd.dist / LONGE_DENTRO));
-      // de perto ela sobe (por cima da cabeça, olhando para a frente dele), sem passar do alto das paredes
-      const frente = OLHA_A_FRENTE + perto * 0.7;
-      const olhar0 = new THREE.Vector3(m.alvo.x - sg * frente, m.alvo.y + ALTURA_DO_OLHAR - perto * 0.5, m.alvo.z - cg * frente);
-      const alcance = dd.dist + frente;
-      const alto = Math.max(olhar0.y + Math.tan(ELEVACAO_DENTRO) * alcance, m.alvo.y + ALTO_PERTO * Math.pow(perto, 0.7));
+      const duro = distanciaLivre(dd.eParede, m.alvo.x, m.alvo.z, m.giro, quer, RAIO_DURO);
+      const md = molaCritica(dd.dist, dd.distV, livre, dtDentro, MOLA_DA_DISTANCIA);
+      dd.dist = md.x;
+      dd.distV = md.v;
+      // passou do duro (a quina apareceu de repente atrás dele): chega bem rápido, mas sem pular
+      if (dd.dist > duro) {
+        const rapida = molaCritica(dd.dist, Math.min(0, dd.distV), duro, dtDentro, MOLA_DA_QUINA);
+        dd.dist = Math.max(duro, Math.min(dd.dist, rapida.x));
+        dd.distV = rapida.v;
+      }
+      const olhar0 = new THREE.Vector3(m.alvo.x - sg * OLHA_A_FRENTE, m.alvo.y + ALTURA_DO_OLHAR, m.alvo.z - cg * OLHA_A_FRENTE);
+      const alcance = dd.dist + OLHA_A_FRENTE;
+      const alto = olhar0.y + Math.tan(ELEVACAO_DENTRO) * alcance;
       cam.position.set(m.alvo.x + sg * dd.dist, alto, m.alvo.z + cg * dd.dist);
       cam.lookAt(olhar0);
-      m.elev = Math.atan2(alto - olhar0.y, Math.max(0.3, alcance));
+      // o pedaço de baixo do desenho pode ficar fora da tela (no celular deitado): o meio do que APARECE é que
+      // olha para o ponto (senão o pé dele some embaixo e a inclinação de verdade fica menor)
+      if (m.visivel < 0.999) cam.rotateX(-Math.atan((1 - m.visivel) * Math.tan((cam.fov * Math.PI) / 360)));
+      m.elev = ELEVACAO_DENTRO;
+      // bem perto: ele fica meio transparente (para não tapar a tela), em vez de a câmera subir
+      const op = opacidadeDePerto(dd.dist);
+      const matH = m.heroi.corpo.material as THREE.MeshBasicMaterial;
+      if (Math.abs(matH.opacity - op) > 0.01) {
+        matH.opacity = op;
+        matH.alphaTest = 0.5 * op;
+      }
     } else {
       // a câmera: de frente nas ruas, gira para a diagonal no morro; segue com suavidade
       // A CÂMERA NA CURVA (só nos lugares que pedem): entrando, vai para o lado do lugar; andando para os lados,

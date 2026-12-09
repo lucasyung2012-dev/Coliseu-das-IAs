@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deCostas, difAngulo, distanciaLivre, entradaRelativa, FOLGA_DA_PAREDE, giroAtras, ladoNaTela, PERTO_MINIMO, proximoGiro, travarGiro, ZONA_MORTA } from '@/features/roma/camera3d';
+import { deCostas, difAngulo, distanciaLivre, entradaRelativa, folgaDaParede, giroAtras, ladoNaTela, molaCritica, opacidadeDePerto, PERTO_DEMAIS, PERTO_MINIMO, proximoGiro, RAIO_DA_CAMERA, seguirComFolga, travarGiro, ZONA_MORTA } from '@/features/roma/camera3d';
 import { gradeGladiadorDeCostas, gradeGladiador } from '@/ui/pixel/sprites';
 
 const GRAU = Math.PI / 180;
@@ -69,12 +69,13 @@ describe('a câmera de dentro de casa', () => {
     // parede na linha y = 10; ele em y = 8,5, câmera no sul (giro 0, para y maior)
     const eParede = (_x: number, y: number) => y >= 10;
     const d = distanciaLivre(eParede, 5.5, 8.5, 0, 4.4);
-    expect(d).toBeLessThan(1.5 - FOLGA_DA_PAREDE + 0.01);
+    expect(d).toBeLessThan(1.5 - RAIO_DA_CAMERA + 0.01);
+    expect(d).toBeGreaterThan(1.5 - RAIO_DA_CAMERA - 0.06);
     expect(d).toBeGreaterThanOrEqual(PERTO_MINIMO);
     // olhando para o outro lado (câmera no norte), nada no caminho: vai longe
     expect(distanciaLivre(eParede, 5.5, 8.5, Math.PI, 4.4)).toBe(4.4);
     // encostado na parede: o mais perto possível
-    expect(distanciaLivre(eParede, 5.5, 9.9, 0, 4.4)).toBe(PERTO_MINIMO);
+    expect(distanciaLivre(eParede, 5.5, 9.9, 0, 4.4)).toBeCloseTo(PERTO_MINIMO, 1);
   });
 
   it('o lado da tela e o de costas dependem da câmera', () => {
@@ -114,5 +115,90 @@ describe('os gladiadores de costas', () => {
       expect(cabeca.split('S').length).toBeLessThan(peleFrente);
       expect(costas).not.toEqual(frente);
     }
+  });
+});
+
+describe('a câmera sem pulo (09/12/2026, o Lucas: "eu bato na parede e a câmera bate também")', () => {
+  it('a mola chega no alvo sem passar dele, sempre andando para o mesmo lado (de perto e de longe)', () => {
+    for (const [de, ate] of [[0.3, 4.6], [4.6, 0.3]] as const) {
+      let x: number = de;
+      let v = 0;
+      let antes = x;
+      for (let i = 0; i < 200; i++) {
+        ({ x, v } = molaCritica(x, v, ate, 16, 220));
+        // monótona: nunca volta
+        expect((x - antes) * (ate - de)).toBeGreaterThanOrEqual(-1e-12);
+        // sem passar do ponto
+        expect((x - ate) * (de - ate)).toBeGreaterThanOrEqual(-1e-12);
+        antes = x;
+      }
+      expect(Math.abs(x - ate)).toBeLessThan(0.01);
+    }
+  });
+
+  it('a mola é igual para os dois lados (chegar perto e voltar levam o mesmo tempo)', () => {
+    const passos = (de: number, ate: number) => {
+      let x = de;
+      let v = 0;
+      let n = 0;
+      while (Math.abs(x - ate) > 0.05 * Math.abs(de - ate) && n < 1000) {
+        ({ x, v } = molaCritica(x, v, ate, 16, 220));
+        n++;
+      }
+      return n;
+    };
+    expect(passos(4, 1)).toBe(passos(1, 4));
+  });
+
+  it('com o alvo mudando sem parar (ele andando contra a parede), não passa do ponto nem treme', () => {
+    let x = 4;
+    let v = 0;
+    const alvos = Array.from({ length: 120 }, (_, i) => 4 - Math.min(2.5, i * 0.04));
+    let antes = x;
+    for (const a of alvos) {
+      ({ x, v } = molaCritica(x, v, a, 16, 220));
+      expect(x).toBeLessThanOrEqual(antes + 1e-12);
+      expect(x).toBeGreaterThanOrEqual(a - 1e-12);
+      antes = x;
+    }
+  });
+
+  it('a coleira: mexidinha pequena (a parede empurrando) não mexe o ponto; andando, ele vem junto', () => {
+    const p = { x: 5, z: 5 };
+    expect(seguirComFolga(p, { x: 5.08, z: 5 }, 0.12)).toBe(p);
+    expect(seguirComFolga(p, { x: 5, z: 4.95 }, 0.12)).toBe(p);
+    const q = seguirComFolga(p, { x: 6, z: 5 }, 0.12);
+    expect(q.x).toBeCloseTo(5.88);
+    expect(q.z).toBe(5);
+  });
+
+  it('a distância livre muda pouco quando ele mexe pouco (sem pulo perto da parede)', () => {
+    // parede em y = 10 e uma parede comprida no oeste (x = 0)
+    const eParede = (x: number, y: number) => y >= 10 || x <= 0;
+    let antes = distanciaLivre(eParede, 1.3, 7, 0.4, 4.6);
+    for (let i = 1; i <= 60; i++) {
+      const d = distanciaLivre(eParede, 1.3 + i * 0.005, 7 + i * 0.01, 0.4 + i * 0.002, 4.6);
+      expect(Math.abs(d - antes)).toBeLessThan(0.08);
+      antes = d;
+    }
+  });
+
+  it('a bolinha da câmera fica longe da parede', () => {
+    const eParede = (_x: number, y: number) => y >= 10;
+    expect(folgaDaParede(eParede, 5.5, 8.5)).toBeCloseTo(1.5);
+    expect(folgaDaParede(eParede, 5.5, 10.5)).toBe(0);
+    const d = distanciaLivre(eParede, 5.5, 6, 0, 4.6);
+    expect(folgaDaParede(eParede, 5.5, 6 + d)).toBeGreaterThanOrEqual(RAIO_DA_CAMERA - 0.06);
+    // num corredor de 3 de largura (paredes em y = 9 e y = 13), andando para o leste, a câmera vai longe
+    const corredor = (_x: number, y: number) => y <= 9 || y >= 13;
+    expect(distanciaLivre(corredor, 10.5, 11.5, Math.PI / 2 + Math.PI, 4.6)).toBe(4.6);
+  });
+
+  it('bem perto, o gladiador fica meio transparente (a câmera não sobe)', () => {
+    expect(opacidadeDePerto(4)).toBe(1);
+    expect(opacidadeDePerto(PERTO_DEMAIS)).toBeCloseTo(1);
+    expect(opacidadeDePerto(0.8)).toBeLessThan(1);
+    expect(opacidadeDePerto(0.1)).toBeGreaterThanOrEqual(0.4);
+    for (let d = 0.1; d < 2; d += 0.05) expect(opacidadeDePerto(d + 0.05)).toBeGreaterThanOrEqual(opacidadeDePerto(d));
   });
 });

@@ -51,10 +51,11 @@ describe('mapa de dentro da casa', () => {
     const portas = portasDaSala(terreo);
     expect(portas.length).toBeGreaterThan(8);
     const t = (x: number, y: number) => terreo.grade[y * terreo.w + x];
+    // (09/12: a porta pode ser larga, de n quadradinhos; a parede fica dos dois lados da porta inteira)
     for (const p of portas) {
-      expect(t(p.x, p.y)).toBe(SALA.PISO);
-      if (p.deitada) expect([t(p.x - 1, p.y), t(p.x + 1, p.y)]).toEqual([SALA.PAREDE, SALA.PAREDE]);
-      else expect([t(p.x, p.y - 1), t(p.x, p.y + 1)]).toEqual([SALA.PAREDE, SALA.PAREDE]);
+      for (let k = 0; k < p.n; k++) expect(p.deitada ? t(p.x + k, p.y) : t(p.x, p.y + k)).toBe(SALA.PISO);
+      if (p.deitada) expect([t(p.x - 1, p.y), t(p.x + p.n, p.y)]).toEqual([SALA.PAREDE, SALA.PAREDE]);
+      else expect([t(p.x, p.y - 1), t(p.x, p.y + p.n)]).toEqual([SALA.PAREDE, SALA.PAREDE]);
     }
   });
 

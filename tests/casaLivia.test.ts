@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { criarRoma } from '@/game/roma/criarRoma';
 import { CASA_LIVIA } from '@/game/roma/plantaCasaLivia';
-import { lancesDaEscada, moveisDoAndar } from '@/game/roma/plantas';
+import { lancesDaEscada, moveisDoAndar, portasDoAndar } from '@/game/roma/plantas';
+import { portasDaSala } from '@/game/roma/mapaDaCasa';
 import { SALA } from '@/game/roma/romaNova';
 import { NUM_FRENTE, deixaPassar, ehDeParede, tipoDeGuardado } from '@/game/roma/tamanhoMovel';
 import { movel3d } from '@/features/roma/moveis3d';
@@ -12,8 +13,7 @@ import { movel3d } from '@/features/roma/moveis3d';
  * 1. "Não dá para passar entre a mesa e a estante, parece que dá": todo chão livre da casa se alcança da porta,
  *    nenhum vão em diagonal entre dois móveis (parece passagem e não é), e o 3D de cada móvel tem o tamanho da
  *    pegada que bate (nem maior, nem bem menor);
- * 2. "Isso não é jardim... Não é pra estar tipo no fundo?": o jardim fica no fundo, ao ar livre, com grama,
- *    caminho de pedra, canteiros, horta, árvores e poço;
+ * 2. (depois) o jardim saiu da casa: jardim só nas casas que têm espaço de verdade na cidade;
  * 3. "Muito bagunçado, 2 baús no mesmo quarto, monte de brinquedo jogado": um baú por cômodo, os brinquedos
  *    juntos num canto.
  */
@@ -135,21 +135,45 @@ describe('a casa grande da Lívia', () => {
     expect(erros).toEqual([]);
   });
 
-  it('o jardim fica no fundo da casa, ao ar livre, e é jardim de verdade', () => {
+  it('sem jardim dentro de casa (o Lucas: jardim só nas casas com espaço de verdade na cidade)', () => {
+    for (const a of CASA_LIVIA.andares) for (const c of a.comodos) {
+      expect(c.nome).not.toMatch(/jardim/i);
+      expect(c.aoArLivre).toBeFalsy();
+    }
+    for (const sid of ids) expect(ro.salas[sid]!.aoArLivre).toBeUndefined();
+    // as marcas de altura (que eram da oliveira) ficam no batente da porta do quarto da Lívia
+    expect(JSON.stringify(CASA_LIVIA.olhar)).toContain('batente da porta do quarto da Lívia');
+    expect(JSON.stringify(CASA_LIVIA.olhar)).not.toMatch(/oliveira|poço|horta|passarinhos/i);
+  });
+
+  // 09/12/2026, o Lucas: "os corredores e as passagens são estreitos demais" (e a câmera de trás precisa de espaço)
+  it('corredor largo, portas largas e cômodos com espaço', () => {
     const a = CASA_LIVIA.andares[0]!;
-    const j = a.comodos.find((c) => c.nome === 'jardim')!;
-    expect(j.aoArLivre).toBe(true);
-    // no fundo: encostado na parede de trás, longe da porta da rua (que fica na parede da frente)
-    expect(j.r[1]).toBe(1);
-    expect(j.r[3]).toBeLessThan(a.h / 3);
-    for (const c of a.comodos) if (c !== j) expect(c.r[3] >= j.r[3], `${c.nome} fica na frente do jardim`).toBe(true);
-    // grama, caminho de pedra e as coisas de jardim de verdade
-    expect(j.piso.tipo).toBe('grama');
-    expect(j.trechos?.some((t) => t.piso.tipo === 'caminho')).toBe(true);
-    const tipos = new Set((j.moveis ?? []).map((m) => m[2]));
-    for (const t of ['canteiro-flores', 'cerca-viva', 'horta', 'canteiro-ervas', 'arvore-fruta', 'oliveira', 'arbusto', 'poco', 'banho-passaros', 'banco-marmore']) expect(tipos.has(t as never), `o jardim tem ${t}`).toBe(true);
-    // a sala do 3D sabe que ele é ao ar livre
-    expect(ro.salas[ids[0]!]!.aoArLivre).toEqual([{ x0: j.r[0], y0: j.r[1], x1: j.r[2], y1: j.r[3] }]);
+    const corredor = a.comodos.find((c) => c.nome === 'corredor')!;
+    expect(Math.min(corredor.r[2] - corredor.r[0], corredor.r[3] - corredor.r[1]) + 1, 'o corredor com 3 de largura').toBeGreaterThanOrEqual(3);
+    CASA_LIVIA.andares.forEach((an, k) => {
+      // cada porta entre dois cômodos: pelo menos 2; as do átrio e do corredor, 3
+      const portas = portasDoAndar(an);
+      const pares = new Map<string, number>();
+      for (const p of portas) pares.set(`${p.de}-${p.para}`, (pares.get(`${p.de}-${p.para}`) ?? 0) + 1);
+      for (const [par, n] of pares) {
+        const [i, j] = par.split('-').map(Number) as [number, number];
+        const nomes = [an.comodos[i]!.nome, an.comodos[j]!.nome];
+        const principal = nomes.some((nm) => nm === 'átrio' || nm === 'corredor');
+        expect(n, `${an.nome}: a porta ${nomes.join(' / ')}`).toBeGreaterThanOrEqual(principal ? 3 : 2);
+      }
+      // e cada porta está aberta de verdade na sala (todos os quadradinhos)
+      const s = ro.salas[ids[k]!]!;
+      for (const p of portas) expect(anda(s.grade[p.y * s.w + p.x]!), `${an.nome}: porta em ${p.x},${p.y}`).toBe(true);
+      // nenhum cômodo estreito: pelo menos 6 de chão de um lado ao outro (fora o corredor, que tem 3)
+      for (const c of an.comodos) {
+        if (c.nome === 'corredor') continue;
+        expect(Math.min(c.r[2] - c.r[0], c.r[3] - c.r[1]) + 1, `${an.nome}: ${c.nome}`).toBeGreaterThanOrEqual(6);
+      }
+    });
+    // o mapa da casa acha as portas largas inteiras
+    const doMapa = portasDaSala(ro.salas[ids[0]!]!);
+    expect(doMapa.filter((p) => p.n === 3).length).toBeGreaterThanOrEqual(7);
   });
 
   it('um baú por cômodo, e os brinquedos do quarto da Lívia juntos num canto', () => {

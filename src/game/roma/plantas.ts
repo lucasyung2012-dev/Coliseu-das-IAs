@@ -47,6 +47,14 @@ export interface AndarDaPlanta {
   paredeEstilo?: SalaRoma['paredeEstilo'];
   /** Pares de cômodos que encostam mas NÃO têm porta entre eles. */
   semPorta?: [number, number][];
+  /**
+   * 09/12/2026 (o Lucas: "os corredores e as passagens são estreitos demais"): a largura das portas entre os
+   * cômodos (sem isso, 1). `portasPrincipais`: as portas que encostam nestes cômodos (o átrio, o corredor)
+   * ficam com `larguraPrincipal`.
+   */
+  larguraDasPortas?: number;
+  portasPrincipais?: number[];
+  larguraPrincipal?: number;
   /** Quem mora neste andar (aparece no painel do elevador embaixo do nome do andar). RASCUNHO. */
   moradores?: string[];
   /**
@@ -121,10 +129,14 @@ export function ladoDaEscada(pl: Planta, k: number, x: number, y: number): LadoD
   return acima && abaixo ? 'ambos' : acima ? 'sobe' : 'desce';
 }
 
-/** As portas entre os cômodos de um andar: onde dois encostam (uma parede de 1 no meio), uma passagem no meio do encosto. */
-export function portasDoAndar(a: AndarDaPlanta): { x: number; y: number; de: number; para: number }[] {
+/**
+ * As portas entre os cômodos de um andar: onde dois encostam (uma parede de 1 no meio), uma passagem no meio
+ * do encosto, com a largura do andar (cada quadradinho da porta é um item da lista; `n` é a largura da porta).
+ */
+export function portasDoAndar(a: AndarDaPlanta): { x: number; y: number; de: number; para: number; n: number }[] {
   const sem = new Set((a.semPorta ?? []).map(([i, j]) => `${Math.min(i, j)}-${Math.max(i, j)}`));
-  const portas: { x: number; y: number; de: number; para: number }[] = [];
+  const principais = new Set(a.portasPrincipais ?? []);
+  const portas: { x: number; y: number; de: number; para: number; n: number }[] = [];
   a.comodos.forEach((ca, i) =>
     a.comodos.forEach((cb, j) => {
       if (j <= i || sem.has(`${i}-${j}`)) return;
@@ -134,17 +146,22 @@ export function portasDoAndar(a: AndarDaPlanta): { x: number; y: number; de: num
       const oy1 = Math.min(ay1, by1);
       const ox0 = Math.max(ax0, bx0);
       const ox1 = Math.min(ax1, bx1);
-      let px = -1;
-      let py = -1;
+      const quer = principais.has(i) || principais.has(j) ? (a.larguraPrincipal ?? a.larguraDasPortas ?? 1) : (a.larguraDasPortas ?? 1);
+      // a porta de largura n, centrada no encosto [o0, o1] (sem passar dele)
+      const vao = (o0: number, o1: number) => {
+        const n = Math.max(1, Math.min(quer, o1 - o0 + 1));
+        const ini = Math.max(o0, Math.min(o1 - n + 1, Math.floor((o0 + o1) / 2) - Math.floor((n - 1) / 2)));
+        return { ini, n };
+      };
       if (oy1 >= oy0 && (ax1 + 2 === bx0 || bx1 + 2 === ax0)) {
-        px = ax1 + 2 === bx0 ? ax1 + 1 : bx1 + 1;
-        py = Math.floor((oy0 + oy1) / 2);
+        const px = ax1 + 2 === bx0 ? ax1 + 1 : bx1 + 1;
+        const { ini, n } = vao(oy0, oy1);
+        for (let k = 0; k < n; k++) portas.push({ x: px, y: ini + k, de: i, para: j, n });
       } else if (ox1 >= ox0 && (ay1 + 2 === by0 || by1 + 2 === ay0)) {
-        py = ay1 + 2 === by0 ? ay1 + 1 : by1 + 1;
-        px = Math.floor((ox0 + ox1) / 2);
+        const py = ay1 + 2 === by0 ? ay1 + 1 : by1 + 1;
+        const { ini, n } = vao(ox0, ox1);
+        for (let k = 0; k < n; k++) portas.push({ x: ini + k, y: py, de: i, para: j, n });
       }
-      if (px < 0) return;
-      portas.push({ x: px, y: py, de: i, para: j });
     }),
   );
   return portas;

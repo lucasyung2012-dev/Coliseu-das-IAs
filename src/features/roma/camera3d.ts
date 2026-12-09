@@ -11,6 +11,17 @@
  * - O controle segue a câmera: "para cima" no joystick é para a frente da câmera (`entradaRelativa`).
  * - Ela não atravessa parede: se tem parede entre ele e o lugar da câmera, ela chega mais perto
  *   (`distanciaLivre`).
+ *
+ * 09/12/2026, de novo (o Lucas: "eu bato na parede e a câmera bate também, fica pulando. E a câmera vai por
+ * cima. Quero inclinada para trás, uma terceira pessoa de verdade"): a câmera fica SEMPRE na mesma inclinação
+ * baixa (atrás e um pouco acima do ombro), nunca sobe por cima da cabeça. Sem pulo:
+ * - o ponto que ela segue é o dele suavizado, com uma folguinha (`seguirComFolga`): o empurrãozinho da parede
+ *   quando ele bate não chega na câmera;
+ * - a distância de verdade vai até a distância livre por uma mola criticamente amortecida (`molaCritica`):
+ *   o mesmo jeito para chegar perto e para voltar, sem passar do ponto e sem tremer;
+ * - a distância livre é medida com uma bolinha de raio (`distanciaLivre`), contínua: um tiquinho de mudança
+ *   na posição não vira um pulo;
+ * - bem perto (parede logo atrás), em vez de subir, o gladiador fica meio transparente (`opacidadeDePerto`).
  */
 
 /** Diferença de ângulo de `a` até `b`, entre -pi e pi. */
@@ -53,34 +64,110 @@ export function entradaRelativa(ix: number, iy: number, giro: number) {
   return { vx: ix * c + iy * sn, vy: -ix * sn + iy * c };
 }
 
-/** Quanto a câmera fica longe da parede (para não ver por dentro dela). */
-export const FOLGA_DA_PAREDE = 0.35;
-/** Meia largura da câmera, para os lados: mais que meio quadradinho, para ela não entrar numa porta estreita. */
-export const LARGURA_DA_CAMERA = 0.6;
-/** O mais perto que a câmera chega dele. */
-export const PERTO_MINIMO = 0.15;
+/** O raio da câmera (no chão): o quanto ela fica longe das paredes. */
+export const RAIO_DA_CAMERA = 0.4;
+/**
+ * O mais perto que a câmera chega dele: até em cima dele (de costas na parede, ela fica no lugar dele, e ele
+ * transparente), nunca dentro da parede.
+ */
+export const PERTO_MINIMO = 0;
+
+/** A distância do ponto (x, z) até a parede mais perto (0 se está dentro de uma), olhando até 2 quadradinhos. */
+export function folgaDaParede(eParede: (x: number, y: number) => boolean, x: number, z: number) {
+  const ix = Math.floor(x);
+  const iz = Math.floor(z);
+  let melhor = Infinity;
+  for (let j = iz - 2; j <= iz + 2; j++)
+    for (let i = ix - 2; i <= ix + 2; i++) {
+      if (!eParede(i, j)) continue;
+      const dx = Math.max(i - x, 0, x - (i + 1));
+      const dz = Math.max(j - z, 0, z - (j + 1));
+      melhor = Math.min(melhor, Math.hypot(dx, dz));
+    }
+  return melhor;
+}
 
 /**
- * Até onde a câmera pode ir para trás dele sem entrar numa parede: anda do pé dele, (ox, oz), na direção da
- * câmera (o giro), de pouquinho em pouquinho, até `distMax` (no chão). Se bate numa parede, para antes dela
- * com uma folga. `eParede(x, y)` diz se o quadradinho é parede.
+ * Até onde a câmera pode ir para trás dele sem encostar numa parede: anda do ponto dele, (ox, oz), na direção
+ * da câmera (o giro), de pouquinho em pouquinho, até `distMax` (no chão), com uma bolinha de raio `raio`.
+ * Colado numa parede (andando junto dela), a parede do lado não conta: a bolinha só para quando chega MAIS
+ * perto de uma parede do que ele já está. O resultado muda pouco quando ele mexe pouco (sem pulo).
  */
-export function distanciaLivre(eParede: (x: number, y: number) => boolean, ox: number, oz: number, giro: number, distMax: number, passo = 0.08) {
+export function distanciaLivre(eParede: (x: number, y: number) => boolean, ox: number, oz: number, giro: number, distMax: number, raio = RAIO_DA_CAMERA, passo = 0.05) {
   const sx = Math.sin(giro);
   const sz = Math.cos(giro);
-  const parede = (x: number, z: number) => eParede(Math.floor(x), Math.floor(z));
-  // dos lados também (a câmera tem largura: numa porta estreita ela via por dentro do batente). O lado que
-  // já é parede onde ele está (andando colado numa parede comprida) não conta.
-  const px = sz * LARGURA_DA_CAMERA;
-  const pz = -sx * LARGURA_DA_CAMERA;
-  const ladoE = !parede(ox + px, oz + pz);
-  const ladoD = !parede(ox - px, oz - pz);
-  for (let t = passo; t <= distMax + FOLGA_DA_PAREDE; t += passo) {
-    const x = ox + sx * t;
-    const z = oz + sz * t;
-    if (parede(x, z) || (ladoE && parede(x + px, z + pz)) || (ladoD && parede(x - px, z - pz))) return Math.max(PERTO_MINIMO, Math.min(distMax, t - passo - FOLGA_DA_PAREDE));
+  const f0 = folgaDaParede(eParede, ox, oz);
+  const limite = Math.min(raio, f0 * 0.98);
+  let antes = f0;
+  for (let t = passo; t <= distMax + 1e-9; t += passo) {
+    const f = folgaDaParede(eParede, ox + sx * t, oz + sz * t);
+    if (f <= 0 || f < limite) {
+      // entre o passo de antes (livre) e este: a conta de onde a folga cruzou o limite
+      const fa = antes;
+      const frac = fa > f ? Math.max(0, Math.min(1, (fa - limite) / (fa - f))) : 0;
+      return Math.max(PERTO_MINIMO, Math.min(distMax, t - passo + passo * frac));
+    }
+    antes = f;
   }
   return distMax;
+}
+
+/**
+ * A MOLA SEM PULO: leva `x` até `alvo` como uma mola criticamente amortecida (o jeito mais rápido de chegar sem
+ * passar do ponto). `tempo` (ms) é o quanto ela demora (~2/3 do caminho num `tempo`). Igual para os dois
+ * lados (chegar perto e voltar). `v` é a velocidade (por ms), guardada de um quadro para o outro.
+ */
+export function molaCritica(x: number, v: number, alvo: number, dt: number, tempo: number): { x: number; v: number } {
+  if (dt <= 0) return { x, v };
+  const w = 2 / Math.max(1, tempo);
+  const e = Math.exp(-w * dt);
+  const d = x - alvo;
+  const tmp = (v + w * d) * dt;
+  let nx = alvo + (d + tmp) * e;
+  let nv = (v - w * tmp) * e;
+  // nunca passa do alvo (com a velocidade de antes contra, a conta exata passaria um tiquinho)
+  if ((d > 0 && nx < alvo) || (d < 0 && nx > alvo)) {
+    nx = alvo;
+    nv = 0;
+  }
+  return { x: nx, v: nv };
+}
+
+/**
+ * O ponto que a câmera segue: anda atrás dele numa coleira curta (`folga`). Mexidinhas menores que a folga
+ * (o empurrão da parede quando ele bate, o escorregão na quina) não mexem o ponto; andando, o ponto vem junto.
+ */
+export function seguirComFolga(ponto: { x: number; z: number }, pos: { x: number; z: number }, folga: number) {
+  const dx = pos.x - ponto.x;
+  const dz = pos.z - ponto.z;
+  const d = Math.hypot(dx, dz);
+  if (d <= folga) return ponto;
+  const k = (d - folga) / d;
+  return { x: ponto.x + dx * k, z: ponto.z + dz * k };
+}
+
+/**
+ * A CÂMERA DESVIA DA QUINA: entrando numa porta de lado (andando na diagonal), a parede do lado da porta fica
+ * bem atrás dele e a câmera teria de chegar colada nele. Andando, ela procura o giro mais perto do de agora
+ * com espaço livre atrás (pelo menos `bom` da distância que ela quer) e devolve esse giro; null se o de agora
+ * já tem espaço ou se nenhum serve. Não passa do limite de virar (ela nunca dá meia volta).
+ */
+export function giroComEspaco(eParede: (x: number, y: number) => boolean, ox: number, oz: number, giro: number, quer: number, giroDoPasso: number, bom = 0.75) {
+  if (distanciaLivre(eParede, ox, oz, giro, quer) >= quer * 0.5) return null;
+  for (let k = 1; k <= 8; k++)
+    for (const lado of [1, -1]) {
+      const g = giro + lado * k * 0.15;
+      if (Math.abs(difAngulo(giroDoPasso, g)) > LIMITE_DE_FRENTE) continue;
+      if (distanciaLivre(eParede, ox, oz, g, quer) >= quer * bom) return g;
+    }
+  return null;
+}
+
+/** Bem perto dele (parede logo atrás), o gladiador fica meio transparente em vez de a câmera subir. */
+export const PERTO_DEMAIS = 1.2;
+export function opacidadeDePerto(dist: number) {
+  if (dist >= PERTO_DEMAIS) return 1;
+  return Math.max(0.4, 0.4 + (0.6 * (dist - 0.5)) / (PERTO_DEMAIS - 0.5));
 }
 
 /** O lado da tela para onde ele anda (para virar o desenho): -1 esquerda, 1 direita, 0 reto. */

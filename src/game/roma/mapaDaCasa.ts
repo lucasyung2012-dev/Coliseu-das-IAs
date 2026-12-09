@@ -126,19 +126,32 @@ const ehParede = (v: number) => v === SALA.PAREDE || v === SALA.NADA;
 
 /**
  * As portas entre os cômodos: o chão no meio de uma parede (parede dos dois lados). `deitada`: a parede é
- * de leste a oeste (passa-se de cima para baixo); sem isso, a parede é de cima para baixo.
+ * de leste a oeste (passa-se de cima para baixo); sem isso, a parede é de cima para baixo. (x, y) é o primeiro
+ * quadradinho da porta e `n` a largura (09/12/2026: as portas largas da casa da Lívia, de 2 e de 3).
  */
-export function portasDaSala(sala: SalaRoma): { x: number; y: number; deitada: boolean }[] {
-  const portas: { x: number; y: number; deitada: boolean }[] = [];
-  for (let y = 1; y < sala.h - 1; y++)
-    for (let x = 1; x < sala.w - 1; x++) {
-      const v = ladrilhoDa(sala, x, y);
-      if (v !== SALA.PISO && v !== SALA.TAPETE) continue;
-      const deitada = ehParede(ladrilhoDa(sala, x - 1, y)) && ehParede(ladrilhoDa(sala, x + 1, y)) && !ehParede(ladrilhoDa(sala, x, y - 1)) && !ehParede(ladrilhoDa(sala, x, y + 1));
-      const empe = ehParede(ladrilhoDa(sala, x, y - 1)) && ehParede(ladrilhoDa(sala, x, y + 1)) && !ehParede(ladrilhoDa(sala, x - 1, y)) && !ehParede(ladrilhoDa(sala, x + 1, y));
-      if (deitada || empe) portas.push({ x, y, deitada });
-    }
-  return portas;
+export function portasDaSala(sala: SalaRoma): { x: number; y: number; deitada: boolean; n: number }[] {
+  const portas: { x: number; y: number; deitada: boolean; n: number }[] = [];
+  const t = (x: number, y: number) => ladrilhoDa(sala, x, y);
+  const chao = (x: number, y: number) => t(x, y) === SALA.PISO || t(x, y) === SALA.TAPETE;
+  for (const deitada of [true, false]) {
+    // (u, v): u corre ao longo da parede, v atravessa a porta
+    const em = (u: number, v: number) => (deitada ? [u, v] : [v, u]) as [number, number];
+    const U = deitada ? sala.w : sala.h;
+    const V = deitada ? sala.h : sala.w;
+    for (let v = 1; v < V - 1; v++)
+      for (let u = 1; u < U - 1; u++) {
+        if (!chao(...em(u, v)) || !ehParede(t(...em(u - 1, v)))) continue;
+        let n = 0;
+        while (u + n < U - 1 && chao(...em(u + n, v)) && !ehParede(t(...em(u + n, v - 1))) && !ehParede(t(...em(u + n, v + 1)))) n++;
+        if (n < 1 || n > 3 || !ehParede(t(...em(u + n, v)))) continue;
+        // a de 2 ou 3: a parede de pelo menos um lado é fina (cômodo dos dois lados), para a fatia de um corredor largo não virar porta
+        const fina = (w: number) => !ehParede(t(...em(w, v - 1))) && !ehParede(t(...em(w, v + 1)));
+        if (n > 1 && !fina(u - 1) && !fina(u + n)) continue;
+        const [x, y] = em(u, v);
+        portas.push({ x, y, deitada, n });
+      }
+  }
+  return portas.sort((p, q) => p.y - q.y || p.x - q.x);
 }
 
 /**
