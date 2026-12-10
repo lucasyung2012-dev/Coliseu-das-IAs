@@ -539,8 +539,8 @@ const NOS_MOVEIS: PorNoMovel[] = [
   { predio: 'casa-livia', andar: 1, titulo: 'A estante escondida', parte: 2, marca: 'Cópias novas', objeto: 'copia-dos-porques' },
   { predio: 'casa-livia', andar: 2, titulo: 'O baú dos brinquedos', parte: 1, novo: { nome: 'Pedrinha preta', icone: 'pedrinha', texto: 'Uma pedrinha preta, lisa, embaixo da espadinha de pau. É do jogo do moinho lá de baixo.' }, objeto: 'pedrinha-1' },
   // a oficina do Fio
-  { predio: 'oficina-fio', andar: 1, titulo: 'A caixinha da irmã', parte: 0, marca: 'Fita', objeto: 'coisas-da-eco' },
-  { predio: 'oficina-fio', andar: 1, titulo: 'A caixinha da irmã', parte: 0, marca: 'Flautinha', objeto: 'coisas-da-eco' },
+  { predio: 'oficina-fio', andar: 0, titulo: 'A caixinha da irmã', parte: 0, marca: 'Fita', objeto: 'coisas-da-eco' },
+  { predio: 'oficina-fio', andar: 0, titulo: 'A caixinha da irmã', parte: 0, marca: 'Flautinha', objeto: 'coisas-da-eco' },
 ];
 
 /** A caixa dos achados e perdidos da Baixada: embaixo do balcão da taverna do Marcelo. */
