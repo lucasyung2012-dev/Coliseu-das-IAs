@@ -94,7 +94,10 @@ export function inimigosDaOnda(n: number): Inimigo[] {
     // o chefão vem com um pouco mais de vida que os comuns da onda (ele aguenta a turma toda)
     const vida = Math.max(1, Math.round(i.vidaMax * (def.chefao ? Math.min(1, f + 0.2) : f)));
     const gen = i.gen && { ...i.gen, fases: i.gen.fases.map((fase) => fase.map((a) => ({ ...a, dano: Math.max(1, Math.round(a.dano * d)) }))) };
-    return { ...i, vida, vidaMax: vida, ...(gen ? { gen } : {}) };
+    // o ataque próprio (ataquesProprios.ts) fica mais forte com a onda, e avisa conforme o lugar dele na lista
+    const forcaGolpe = Math.max(1, Math.round((i.forcaGolpe ?? 12) * d));
+    const lista: [number, number] = [Math.max(0, LISTA_DAS_ONDAS.indexOf(id)), LISTA_DAS_ONDAS.length];
+    return { ...i, vida, vidaMax: vida, forcaGolpe, lista, ...(gen ? { gen } : {}) };
   });
 }
 

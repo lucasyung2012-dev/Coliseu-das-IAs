@@ -26,6 +26,10 @@ import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
 import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
+import { golpeDe as golpeProprio } from '@/game/acao/ataquesProprios';
+import { montarOndas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
+import { criarSaveUnica } from '@/game/historia/saves';
+import { AreaNoChao } from './AreaNoChao';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
 import { EntradaCinema } from './EntradaCinema';
 import { usePausado } from '../coliseu/Pausa';
@@ -397,6 +401,24 @@ export interface PropsArena {
 }
 
 export default function LutaAcao() {
+  // SÓ PARA TESTE (dev): #/luta-acao?ondas=N abre as Ondas já na onda N; ?so=<id> deixa só esse inimigo, na onda dele (para ver o
+  // ataque próprio dele de perto). No jogo de verdade (build) isto não existe.
+  const hash = import.meta.env.DEV ? window.location.hash : '';
+  const so = /[?&]so=([a-z0-9-]+)/.exec(hash)?.[1];
+  const ondasTeste = /[?&]ondas=(\d+)/.exec(hash)?.[1] ?? (so ? String(Array.from({ length: ONDAS_NA_FILA }, (_, n) => n).find((n) => ondaDaLista(n).ids.includes(so)) ?? 1) : undefined);
+  if (ondasTeste !== undefined) {
+    return (
+      <ArenaAcao
+        inicial={() => {
+          const s = montarOndas({ ...criarSaveUnica(), teste: true }, 'cassius', Number(ondasTeste));
+          if (!so) return { ...s, naoPerde: true };
+          const um = s.inimigos.filter((i) => i.id.startsWith(`onda-${so}-`)).slice(0, 1).map((i) => ({ ...i, proprioPronto: 0 }));
+          return { ...s, naoPerde: true, semFim: undefined, inimigos: um };
+        }}
+        lugar="coliseu-arena"
+      />
+    );
+  }
   return <ArenaAcao />;
 }
 
@@ -1074,12 +1096,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const sa = saidaAgora(i);
     const ch = sa ? { ...ch0, dx: ch0.dx + sa.dx, dy: ch0.dy + sa.alto, opacidade: ch0.opacidade * sa.opacidade } : ch0;
     const aviso = i.estado === 'aviso';
-    const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
+    const cor = i.golpe === 'proprio' ? (golpeProprio(i)?.cor ?? '#ffd04a') : i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
     const apanhou = t - i.apanhouEm < 0.12;
     const preso = i.presoAte > 0 && t < i.presoAte && i.estado !== 'morto';
     const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
     // preparando o golpe: encolhe para trás; na hora do golpe, avança
-    const preparo = aviso ? Math.min(1, 1 - (i.estadoAte - t) / (i.ataque === 'fogo' ? 0.75 : 0.6)) : 0;
+    const preparo = aviso ? Math.max(0, Math.min(1, 1 - (i.estadoAte - t) / (i.ataque === 'fogo' ? 0.75 : 0.6))) : 0;
     const avanca = (i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0) - (t - i.apanhouEm < 0.25 && i.estado !== 'morto' ? (1 - (t - i.apanhouEm) / 0.25) * 0.18 : 0);
     // o recuo do golpe: inclina para trás e amassa um pouco, voltando macio
     const recuo = t - i.apanhouEm < 0.3 && i.estado !== 'morto' && i.tipo !== 'boneco' ? Math.pow(1 - (t - i.apanhouEm) / 0.3, 2) : 0;
@@ -1135,7 +1157,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {aviso && (
           <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
             <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
-            {!(i.tipo === 'feito' && !i.copia) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.tipo === 'generico' && i.golpe === 'familia' ? ((i.ultimo ?? 0) > 0 ? `${ULTIMO_RECURSO[i.gen?.familia ?? ''] ?? 'FÚRIA'}: CUIDADO, SÃO TRÊS!` : FAMILIAS[i.gen?.familia ?? '']?.texto) : i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
+            {!(i.tipo === 'feito' && !i.copia) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.golpe === 'proprio' ? golpeProprio(i)?.nome : i.tipo === 'generico' && i.golpe === 'familia' ? ((i.ultimo ?? 0) > 0 ? `${ULTIMO_RECURSO[i.gen?.familia ?? ''] ?? 'FÚRIA'}: CUIDADO, SÃO TRÊS!` : FAMILIAS[i.gen?.familia ?? '']?.texto) : i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
           </span>
         )}
         {/* O ÚLTIMO RECURSO: uma aura vermelha e dourada pulsando em volta dele enquanto dura */}
@@ -1223,6 +1245,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                     </g>
                   );
                 })}
+              {/* O ATAQUE PRÓPRIO de cada um (ataquesProprios.ts): o desenho no chão enche até a hora; quando cai, pisca */}
+              {estado.inimigos.flatMap((i) => (i.areas ?? []).filter((a) => t < a.em + 0.3).map((a, k) => <AreaNoChao key={`area-${i.id}-${k}`} a={a} cor={golpeProprio(i)?.cor ?? '#ffd04a'} t={t} />))}
               {/* a seta de para onde o gladiador está virado */}
               {(() => {
                 const fx = h.fx ?? h.dir;
@@ -1301,6 +1325,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           {/* no apagão, só a sombra dele aparece (uma mancha de tinta que anda no chão) */}
           {apagao && arq && (
             <span className="pointer-events-none absolute block h-[5%] rounded-[50%]" style={{ left: emX(arq.x), bottom: emY(cx(arq.x)), width: larg(2.4), translate: '-50% 50%', background: 'radial-gradient(ellipse, #000 40%, #a86ad8aa 70%, transparent)', boxShadow: '0 0 2vmin #a86ad8', zIndex: 35 }} />
+          )}
+          {/* os NÚMEROS da ordem do ataque próprio (a profecia da Sibila: cai na ordem) */}
+          {estado.inimigos.flatMap((i) =>
+            (i.areas ?? [])
+              .filter((a) => a.n !== undefined && t < a.em)
+              .map((a) => (
+                <span key={`num-${i.id}-${a.n}`} className="pointer-events-none absolute block font-pixel text-[3vmin]" style={{ left: emXz(a.x, a.z), bottom: emYz(cx(a.x) + 0.4, a.z), translate: '-50% 50%', color: '#fff6e0', textShadow: '0.3vmin 0.3vmin 0 #000', zIndex: 30 }}>
+                  {a.n}
+                </span>
+              )),
           )}
           {/* as marcas do golpe da família (rastro de fogo, salto do gato, lanterna...) */}
           {estado.inimigos
@@ -2016,7 +2050,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {feito && feito.estado === 'aviso' && defFeito && !apresenta && (
           <div className="pointer-events-none absolute inset-x-0 top-[19%] z-50 flex justify-center px-[2%]">
             <span className="rounded border-[0.4vmin] bg-black/85 px-[1.6vmin] py-[0.8vmin] text-center font-pixel text-[2.3vmin]" style={{ borderColor: defFeito.cor, color: '#fff6e0', textShadow: '0.3vmin 0.3vmin 0 #000' }}>
-              {defFeito.avisos[feito.golpe ?? ''] ?? '!'}
+              {feito.golpe === 'proprio' ? golpeProprio(feito)?.nome : (defFeito.avisos[feito.golpe ?? ''] ?? '!')}
             </span>
           </div>
         )}
