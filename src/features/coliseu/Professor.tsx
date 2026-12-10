@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import type { EstadoAcao } from '@/game/acao/motor';
-import { andarAula, aulaAcabou, jaViu, marcarAula, type AndamentoAula, type AulaLuta, type FalaAula, type PassoAula } from '@/game/historia/tutoriais';
+import { andarAula, aulaAcabou, erroDoPasso, jaViu, marcarAula, type AndamentoAula, type AulaLuta, type FalaAula, type PassoAula } from '@/game/historia/tutoriais';
 import { Retrato } from './Cenarios';
 import { CaixaFala } from './Cenas';
 
@@ -36,8 +36,11 @@ export function AulaUmaVez({ id, falas }: { id: string; falas: FalaAula[] }) {
   );
 }
 
-/** O balão do professor durante a luta (não pega o toque: a luta continua). */
-export function BalaoProfessor({ passo, n, total }: { passo: PassoAula; n: number; total: number }) {
+/**
+ * O balão do professor durante a luta (não pega o toque: a luta continua). Se o jogador acabou de errar, o
+ * professor reage (`erro`). JÁ SEI pula a aula inteira (quem já sabe não precisa ouvir).
+ */
+export function BalaoProfessor({ passo, n, total, erro, onPular }: { passo: PassoAula; n: number; total: number; erro?: string | null; onPular?: () => void }) {
   return (
     <div className="pointer-events-none absolute left-[11%] top-[17%] z-[60] flex max-w-[56%] items-end gap-[1vmin]" role="status" aria-live="polite">
       <span className="block w-[9vmin] shrink-0 drop-shadow-[0_0.4vmin_0_#000]">
@@ -46,11 +49,24 @@ export function BalaoProfessor({ passo, n, total }: { passo: PassoAula; n: numbe
       <span className="rounded-[0.6vmin] border-[0.5vmin] border-double border-[#e8d8b0] bg-black/85 px-[1.4vmin] py-[0.9vmin]">
         <span className="flex items-center justify-between gap-[2vmin] font-pixel text-[1.7vmin] text-[#f2c14e]">
           {passo.nome.toUpperCase()}
-          <span className="text-white/50">
+          <span className="flex items-center gap-[1.2vmin] text-white/50">
             {n}/{total}
+            {onPular && (
+              <button
+                type="button"
+                className="pointer-events-auto rounded-[0.4vmin] border-[0.3vmin] border-white/40 bg-white/10 px-[0.9vmin] py-[0.3vmin] font-pixel text-[1.5vmin] text-white/85"
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={(ev) => {
+                  ev.stopPropagation();
+                  onPular();
+                }}
+              >
+                JÁ SEI
+              </button>
+            )}
           </span>
         </span>
-        <span className="mt-[0.4vmin] block text-[2.3vmin] leading-snug text-white">{passo.texto}</span>
+        <span className={`mt-[0.4vmin] block text-[2.3vmin] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
       </span>
     </div>
   );
@@ -82,5 +98,12 @@ export function useAulasDaLuta(aulas: AulaLuta[] | undefined, s: EstadoAcao, par
   const a = aula && andamento.current?.id === aula.id ? andamento.current.a : null;
   if (!aula || !a || parado || s.fim) return null;
   const passo = aula.passos[a.passo];
-  return passo ? { passo, n: a.passo + 1, total: aula.passos.length } : null;
+  // JÁ SEI: a aula acaba aqui (e fica marcada, igual a quem fez tudo)
+  const onPular = () => {
+    feitas.current.add(aula.id);
+    andamento.current = null;
+    onAula?.(aula.id);
+    redesenhar((n) => n + 1);
+  };
+  return passo ? { passo, n: a.passo + 1, total: aula.passos.length, erro: erroDoPasso(passo, s, a.comeco), onPular } : null;
 }

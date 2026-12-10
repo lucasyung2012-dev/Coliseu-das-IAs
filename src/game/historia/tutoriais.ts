@@ -20,6 +20,8 @@ export interface PassoAula {
   feito?: (s: EstadoAcao, comeco: EstadoAcao) => boolean;
   /** Segundos até passar sozinho (se `feito` existir, é o tempo máximo de espera). */
   dura?: number;
+  /** O professor reage quando o jogador erra (o texto troca por um instante): os tipos de evento e a fala. */
+  erros?: { tipos: string[]; texto: string }[];
 }
 
 export interface AulaLuta {
@@ -138,5 +140,16 @@ export function andarAula(aula: AulaLuta, a: AndamentoAula | null, s: EstadoAcao
   // um aviso fica pelo menos 2,5 s na tela, mesmo se o jogador já fez (dá tempo de ler)
   if ((fez && tempo > 2.5) || tempo > (p.dura ?? 6)) return { passo: a.passo + 1, comeco: s };
   return a;
+}
+/** O jogador acabou de errar neste passo (nos últimos 1,8 s)? A fala do professor para isso, ou nada. Puro. */
+export function erroDoPasso(p: PassoAula | undefined, s: EstadoAcao, comeco: EstadoAcao): string | null {
+  if (!p?.erros?.length) return null;
+  let ultimo: { t: number; texto: string } | null = null;
+  for (const e of s.eventos) {
+    if (e.t < comeco.t || s.t - e.t > 1.8) continue;
+    const err = p.erros.find((x) => x.tipos.includes(e.tipo));
+    if (err && (!ultimo || e.t >= ultimo.t)) ultimo = { t: e.t, texto: err.texto };
+  }
+  return ultimo?.texto ?? null;
 }
 export const aulaAcabou = (aula: AulaLuta, a: AndamentoAula | null) => !!a && a.passo >= aula.passos.length;

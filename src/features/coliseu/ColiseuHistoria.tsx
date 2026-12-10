@@ -8,6 +8,9 @@ import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
+import { cartaoAntesDe } from '@/game/historia/cartoesTempo';
+import { professorDaCena } from '@/game/historia/professores';
+import { CartaoTempo } from './CartaoTempo';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma } from './MapaRoma';
@@ -801,6 +804,9 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   // O DONO DO LUGAR (Atos 4 e 5): o gladiador de cada pedaço da história bate mais forte ali.
   const dono = timeUnico && (save.capitulo === 4 || save.capitulo === 5) ? heroi : undefined;
   const [aberturaCapitulo, setAberturaCapitulo] = useState(save.cena === 0);
+  // O CARTÃO DE TEMPO (cartoesTempo.ts): depois de um corte forte, a lua e uma frase curta, antes da cena.
+  const cartao = save.unica ? cartaoAntesDe(cap?.cenas[save.cena]?.id) : undefined;
+  const [verCartao, setVerCartao] = useState(!!cartao);
 
   if (!cap) {
     const completo = saveCompleto(save);
@@ -838,6 +844,8 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     const fimDoCapitulo = i >= cap.cenas.length;
     gravarSaveHistoria(fimDoCapitulo ? avancarSave(s, s.capitulo + 1, 0) : avancarSave(s, s.capitulo, i));
   };
+
+  if (cartao && verCartao) return <CartaoTempo cartao={cartao} onFim={() => setVerCartao(false)} />;
 
   if (aberturaCapitulo) {
     return (
@@ -1038,6 +1046,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         antes={cena.antes}
         depois={cena.depois}
         treino={cena.treino}
+        professor={save.unica ? professorDaCena(cena.id) : undefined}
         onVitoria={(n, nota, quedas) => gravarSaveHistoria(guardarQuedas(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo), cena.inimigo, quedas))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />

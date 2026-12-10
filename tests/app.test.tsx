@@ -54,6 +54,9 @@ describe('App', () => {
     fireEvent.click(screen.getByRole('button', { name: /NOVA HISTÓRIA/ }));
     // O começo (o filme da Roma Eterna e o treino do Brutus) dá para pular inteiro.
     fireEvent.click(screen.getByRole('button', { name: /PULAR O COMEÇO/ }));
+    // O primeiro cartão de tempo (a lua cheia): um toque pula.
+    expect(screen.getByText('TRÊS SEMANAS ANTES DOS GRANDES JOGOS')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Três semanas antes dos Grandes Jogos\. lua cheia/ }));
     // A história é uma só (versão 2): sem escolher condenado, abre o primeiro ato.
     expect(screen.getByText('A NOITE DAS TRÊS ESTRELAS')).toBeInTheDocument();
     expect(screen.getByText('A LEI DA RESPOSTA ÚNICA')).toBeInTheDocument();
