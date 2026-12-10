@@ -58,4 +58,20 @@ export const CURIOSIDADES: Curiosidade[] = [
   { id: 'lenda-loba', perto: 'templo-apolo', hora: 'noite', falas: ['Na encosta do Palatino, uma gruta pequena. Na lama da entrada, pegadas de lobo, grandes. Bem frescas.', 'Os velhos dizem que a loba que criou os fundadores ainda passa aqui de noite, para ver se a cidade está bem cuidada.'] },
   { id: 'lenda-gaivota', perto: 'taberna-peixe', hora: 'manha', falas: ['Uma gaivota gorda, parada num poste, olhando direto para você. Ela tem um pedaço de pão no bico.', 'O pescador do lado avisa: "É a Ladra. Rouba um pão por dia, sempre de manhã. Nunca o mesmo pão de ontem."'] },
   { id: 'lenda-fantasma', perto: 'moinho', hora: 'noite', falas: ['Lá em cima, nos arcos do Aqueduto, uma luzinha anda devagar, de um arco para o outro.', 'Dizem que é o primeiro engenheiro, conferindo se a água ainda corre direito. Ele nunca desceu.'] },
+
+  // ---- (10/12/2026) mais easter eggs: o pulo, a noite, a manhã, a história antiga e as lendas
+  // lá no alto (só pulando)
+  { id: 'alto-pombo', perto: 'pombal', alto: true, falas: ['Pulando, dá para ver em cima do pombal: um pombo com um bilhetinho enrolado na pata.', 'No bilhete, uma pena desenhada a carvão e a frase: "A pena voa mais longe que a Lei." O pombo sai voando antes de você ler de novo.'] },
+  { id: 'alto-pedestal', perto: 'panteao', alto: true, falas: ['Pulando na frente do Panteão, dá para ver em cima do muro: a marca de dois pezinhos pequenos na poeira.', 'E, do lado, um círculo perfeito, como se alguém tivesse deixado uma bola ali por muito tempo. Do tamanho certo para o pedestal vazio lá de dentro.'] },
+  { id: 'alto-mastro', perto: 'estaleiro', alto: true, falas: ['No alto de um mastro do estaleiro, uma bandeirinha velha da frota de Óstia. Pulando, dá para ler o nome bordado nela.', '"ESPERANÇA." Alguém riscou o brasão do Censor por cima, com carvão. A bandeira está virada para o mar.'] },
+  { id: 'alto-cabaca', perto: 'oficina-canos', alto: true, falas: ['Pulando, dá para ver uma cabacinha amarrada lá em cima de um cano, pingando devagar.', 'Alguém pega um pouquinho de água do Aqueduto escondido, para quem não pode pagar. Riscado do lado: "água é de todos".'] },
+  // de noite
+  { id: 'noite-vidente', perto: 'mapas-ceu', hora: 'noite', falas: ['No muro da loja de mapas do céu, alguém desenhou com giz: três estrelas em fila e uma quarta caindo.', 'Embaixo, a letra de criança: "O Vidente viu primeiro." De manhã, a chuva já vai ter apagado.'] },
+  { id: 'editor-pena', perto: 'encadernador', hora: 'noite', falas: ['No degrau do encadernador, esquecida: uma pena de escrever dourada, com a ponta ainda molhada de tinta vermelha.', 'Do lado, um papel com uma linha só: "Próximo capítulo: o herói hesita." Alguém está escrevendo isso. Sobre você?'] },
+  // de manhã
+  { id: 'lenda-sino', perto: 'recanto-oficios-sineiro', hora: 'manha', falas: ['Na porta do sineiro, um sininho sem badalo. Mesmo assim, ele toca uma vez, bem baixinho, quando você chega perto.', 'O sineiro jura que é o vento. Não tem vento nenhum.'] },
+  // a história antiga
+  { id: 'antiga-lei', perto: 'casa-escrivao', falas: ['Numa pedra do muro, a Lei escrita do jeito antigo: "Para cada pergunta existe uma resposta."', 'Depois da palavra "resposta", alguém raspou o resto. Mas dá para ler o que tinha: "E todas merecem ser ouvidas."'] },
+  // as lendas
+  { id: 'lenda-tartaruga', perto: 'templo-esculapio', falas: ['Uma tartaruga velhíssima, andando devagar na beira do templo. No casco, números gravados: um ano de antes da Lei.', 'Os curandeiros dizem que ela já era velha quando o Censor foi ligado. Ela não tem pressa nenhuma de ver o fim dele.'] },
 ];

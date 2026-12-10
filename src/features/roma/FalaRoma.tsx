@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { NOMES, type Fala } from '@/game/historia/roteiro';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -38,6 +38,10 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
   const [mostrado, completo, completar] = useDigitando(fala.texto, 0, fala.quem, jeito === 'devagar' ? 70 : jeito === 'grito' ? 22 : 28, { jeito });
   const nome = fala.nome ?? NOMES[fala.quem];
   const narrador = fala.quem === 'narrador';
+  // o foco vai para a caixa (Enter/espaço seguem), mas sem rolar a página: com autoFocus, no celular deitado a
+  // tela pulava para baixo e cortava o alto do jogo (10/12/2026)
+  const caixa = useRef<HTMLButtonElement>(null);
+  useEffect(() => caixa.current?.focus({ preventScroll: true }), []);
   return (
     <div className={`absolute inset-x-[3%] bottom-[4%] z-20 flex items-end gap-2 sm:gap-3 ${primeira ? 'fala-roma' : ''}`}>
       {retrato && !narrador && (
@@ -47,8 +51,8 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
         </span>
       )}
       <button
+        ref={caixa}
         type="button"
-        autoFocus
         onClick={() => {
           desbloquear();
           if (!completo) return completar();

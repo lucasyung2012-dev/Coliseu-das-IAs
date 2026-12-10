@@ -17,7 +17,7 @@ describe('cenas da cidade', () => {
       let achou = false;
       for (let y = -c.raio; y <= c.raio && !achou; y++)
         for (let x = -c.raio; x <= c.raio && !achou; x++)
-          if (Math.hypot(x, y) < c.raio && livreRoma(ro, 'rua', c.perto[0] + x + 0.5, c.perto[1] + y + 0.8)) achou = true;
+          if (Math.hypot(x, y) < c.raio && livreRoma(ro, c.andar ?? 'rua', c.perto[0] + x + 0.5, c.perto[1] + y + 0.8)) achou = true;
       expect(achou, c.id).toBe(true);
     }
   });

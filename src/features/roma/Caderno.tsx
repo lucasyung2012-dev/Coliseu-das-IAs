@@ -1,6 +1,7 @@
 import { BAIRROS, type BairroId } from '@/game/historia/roma';
 import { FORAGIDOS } from '@/game/historia/ruas';
-import { DESENHO_DA_PISTA, TITULO_DA_CURIOSIDADE } from '@/game/roma/caderno';
+import { DESENHO_DA_PISTA, TITULO_DA_CURIOSIDADE, bairrosVistos, faltandoPorJeito } from '@/game/roma/caderno';
+import { lerCenas } from '@/game/roma/cenas';
 import { ORDEM_DA_TRILHA, PISTA_DA_TRILHA } from '@/game/roma/escondidos';
 import { lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { lerTreinos } from '@/game/roma/treinos';
@@ -56,6 +57,9 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
   const treinos = lerTreinos();
   const curiosas = Object.keys(TITULO_DA_CURIOSIDADE);
   const achadas = curiosas.filter(tem);
+  const falta = faltandoPorJeito(achados);
+  const bairros = bairrosVistos(lerCenas());
+  const dica = [falta.noite && `${falta.noite} só de noite`, falta.manha && `${falta.manha} só de manhã`, falta.alto && `${falta.alto} lá no alto (só pulando)`, falta.outras && `${falta.outras} a qualquer hora`].filter(Boolean).join(', ');
   return (
   <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
     <Titulo icone="estrela" texto="A TRILHA DAS ESTRELAS" conta={`${marcas}/9`} />
@@ -81,6 +85,19 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
       {tem('refugio-estrelas') ? 'O REFÚGIO: achado. A última linha do caderno de lá é sua.' : 'O REFÚGIO: ainda fechado.'}
     </p>
 
+    <Titulo icone="mapa" texto="OS BAIRROS" conta={`${bairros.filter((b) => b.visto).length}/${bairros.length}`} />
+    <p className="mb-1 text-[#6a4a2a]">Cada bairro novo que você chega fica anotado aqui.</p>
+    <ul className="grid grid-cols-3 gap-x-2 gap-y-0.5">
+      {bairros.map((b) => (
+        <li key={b.id} className={`flex items-center gap-1 ${b.visto ? '' : 'text-[#a88a5a]'}`}>
+          <span className="block w-2.5">
+            <Icone nome={b.visto ? 'check' : 'interrogacao'} className="w-full" />
+          </span>
+          {b.visto ? b.nome : '???'}
+        </li>
+      ))}
+    </ul>
+
     <Titulo icone="olho" texto="OS FORAGIDOS" conta={`${FORAGIDOS.filter((f) => tem(f.id)).length}/${FORAGIDOS.length}`} />
     <ul className="flex flex-col gap-0.5">
       {FORAGIDOS.map((f) => {
@@ -99,6 +116,7 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
     </ul>
 
     <Titulo icone="lupa" texto="CURIOSIDADES" conta={`${achadas.length}/${curiosas.length}`} />
+    {dica && <p className="mb-1 text-[#6a4a2a]">Faltam: {dica}.</p>}
     {achadas.length ? (
       <ul className="grid grid-cols-2 gap-x-2 gap-y-0.5">
         {achadas.map((id) => (

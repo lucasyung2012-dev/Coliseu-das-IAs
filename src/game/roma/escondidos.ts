@@ -52,12 +52,23 @@ export const PISTA_DA_TRILHA: Partial<Record<BairroId, string>> = {
   subura: 'um arco enorme cheio de buracos, como um queijo de pedra.',
   coliseu: 'uma estrada comprida saindo da cidade, com pinheiros e túmulos dos dois lados.',
   catacumbas: 'um telhado com colunas e uma fumacinha subindo do altar.',
-  templo: 'um barco amarrado num poste, com uma gaivota em cima.',
+  templo: 'um barco amarrado num poste alto, com uma gaivota em cima e um bonequinho pulando para alcançar o topo.',
   porto: 'uma pilha de livros com uma vela acesa no alto.',
-  biblioteca: 'uma luneta no alto de um morro, apontada para três pontinhos.',
+  biblioteca: 'uma luneta no alto de um morro, apontada para três pontinhos, e uma lua fina em cima: é coisa da noite.',
   observatorio: 'arcos e mais arcos, com água correndo lá em cima.',
   aqueduto: 'uma tampa de bueiro com três estrelas de giz e uma seta para baixo.',
 };
+/**
+ * (10/12/2026) Duas marcas da trilha pedem uma mecânica, e a pista de antes já avisa com o desenho:
+ * - a do OBSERVATÓRIO foi pintada com tinta que só aparece no escuro: só existe de noite;
+ * - a do PORTO fica lá no alto de um poste do cais: só alcança PULANDO de frente para ela.
+ * Os ids e o prêmio são os mesmos (quem já achou não perde nada).
+ */
+export const JEITO_DA_MARCA: Partial<Record<BairroId, { hora?: 'noite'; noAlto?: boolean; antes: string }>> = {
+  observatorio: { hora: 'noite', antes: 'No escuro, três estrelas acendem na parede, pintadas com uma tinta que brilha fraquinho. De dia, ninguém vê nada aqui.' },
+  porto: { noAlto: true, antes: 'Pulando, dá para ver lá no alto do poste do cais, onde ninguém olha.' },
+};
+
 /** A pedra das estrelas, na parede do fundo do Salão (no mapa novo, lá embaixo). */
 const REFUGIO: [number, number] = [124, 154];
 
@@ -142,13 +153,20 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);
     const pista = PISTA_DA_TRILHA[b];
+    const jeito = JEITO_DA_MARCA[b];
     coisas.push({
       id: `roma-segredo-${b}`,
       andar: 'rua',
       x: lugar[0],
       y: lugar[1],
       segredo: true,
-      falas: [{ quem: 'narrador', texto: `SEGREDO DE ROMA: ${texto} (+${PECAS_SEGREDO} peças)` }, ...(pista ? [{ quem: 'narrador' as const, texto: `Do lado das estrelas, um desenho a carvão: ${pista}` }] : [])],
+      ...(jeito?.hora ? { hora: jeito.hora } : {}),
+      ...(jeito?.noAlto ? { noAlto: true } : {}),
+      falas: [
+        ...(jeito ? [{ quem: 'narrador' as const, texto: jeito.antes }] : []),
+        { quem: 'narrador', texto: `SEGREDO DE ROMA: ${texto} (+${PECAS_SEGREDO} peças)` },
+        ...(pista ? [{ quem: 'narrador' as const, texto: `Do lado das estrelas, um desenho a carvão: ${pista}` }] : []),
+      ],
     });
   }
   // as coisas que os foragidos pedem (já estão lá desde o começo)

@@ -14,7 +14,8 @@ import { guardarMarca, lerMarca } from './marca';
 import type { SaveHistoria } from '@/game/historia/saves';
 import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
-import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
+import { veuDaHora } from '@/game/roma/veu';
+import { cenaAqui, falasDaCena, guardarCenas, lerCenas, type CenaCidade } from '@/game/roma/cenas';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
 import DePerto from './DePerto';
@@ -97,23 +98,6 @@ function rumoDe(e: EntradaMundo): { x: number; z: number } | null {
   const x = forca > 0.05 ? e.vx! : (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
   const z = forca > 0.05 ? e.vy! : (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
   return x || z ? { x, z } : null;
-}
-
-const CHAVE_CENAS = 'coliseu.roma-nova.cenas';
-function lerCenas(): string[] {
-  try {
-    const v = JSON.parse(localStorage.getItem(CHAVE_CENAS) ?? '[]') as unknown;
-    return Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : [];
-  } catch {
-    return [];
-  }
-}
-function guardarCenas(v: string[]) {
-  try {
-    localStorage.setItem(CHAVE_CENAS, JSON.stringify(v));
-  } catch {
-    /* sem guardar: tudo bem */
-  }
 }
 
 const CHAVE_CAMINHOS = 'coliseu.roma-nova.caminhos';
@@ -637,7 +621,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     cenasVistas.current = [...cenasVistas.current, c.id];
     guardarCenas(cenasVistas.current);
     entrada.current = { cima: false, baixo: false, esq: false, dir: false };
-    setCena({ c, fase: 'indo' });
+    setCena({ c: { ...c, falas: falasDaCena(c, heroiDe(estado.current)) }, fase: 'indo' });
     tocar('trombeta');
   });
   useEffect(() => {
@@ -1077,17 +1061,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             );
           })()}
 
-          {/* A LUZ DO DIA: a cor de cada hora por cima da cidade (de noite, só a luz em volta do gladiador e das lanternas) */}
+          {/* A LUZ DO DIA: a cor de cada hora por cima da cidade (de noite, igual em todo lugar: o gladiador não brilha; só os lampiões e as lanternas clareiam) */}
           {naRua && (
             <div
               className="pointer-events-none absolute inset-0 z-[395]"
-              style={{
-                background:
-                  luz.noite > 0.05
-                    ? `radial-gradient(circle at ${heroiNaTela.x}% ${heroiNaTela.y}%, rgba(${luz.cor.join(',')},${luz.forca * 0.35}) 0, rgba(${luz.cor.join(',')},${luz.forca * 0.35}) 6%, rgba(${luz.cor.join(',')},${luz.forca}) 22%)`
-                    : `rgba(${luz.cor.join(',')},${luz.forca})`,
-                mixBlendMode: luz.noite > 0.05 ? 'normal' : 'multiply',
-              }}
+              style={veuDaHora(luz)}
               aria-hidden
             />
           )}
@@ -1143,7 +1121,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             estrelas
               .filter((c) => visivel(c.x - 2, c.y - 2, c.x + 2, c.y + 2))
               .map((c) => {
-                const p = naTelaAgora(c.x + 0.5, c.y - 0.2);
+                const p = c.noAlto ? projetorRef.current?.(c.x + 0.5, c.y + 0.5, 1.9) ?? naTelaAgora(c.x + 0.5, c.y - 1.5) : naTelaAgora(c.x + 0.5, c.y - 0.2);
                 return (
                   <span
                     key={c.id}
@@ -1376,6 +1354,23 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 <div className="pointer-events-auto absolute inset-0">
                   <FalaRoma key={cena.c.id} falas={cena.c.falas} retratoDe={retratoDe} onFim={() => setCena((v) => (v ? { ...v, fase: 'voltando' } : v))} />
                 </div>
+              )}
+              {/* PASSAR: a cena acaba na hora (ela já ficou guardada como vista) */}
+              {cena.fase !== 'voltando' && (
+                <button
+                  type="button"
+                  onPointerDown={(ev) => ev.stopPropagation()}
+                  onClick={(ev) => {
+                    ev.stopPropagation();
+                    setCena((v) => (v ? { ...v, fase: 'voltando' } : v));
+                  }}
+                  className="pixel-hover pointer-events-auto absolute right-2 top-[2%] z-[2] flex items-center gap-1 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[8px] text-[#ffe9b0] sm:text-[10px]"
+                >
+                  PASSAR
+                  <span className="block w-2.5">
+                    <Icone nome="dir" className="w-full" />
+                  </span>
+                </button>
               )}
             </div>
           )}
