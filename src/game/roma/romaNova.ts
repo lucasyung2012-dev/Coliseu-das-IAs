@@ -554,7 +554,9 @@ export type TipoMovel =
   // 09/12: a casa grande da Lívia (o sofá, a cadeira, a latrina e as coisas velhas do sótão e do porão)
   | 'sofa' | 'cadeira' | 'latrina' | 'cavalinho-pau' | 'caixas-velhas' | 'espelho-coberto' | 'cadeira-balanco' | 'louca-velha'
   // 09/12: o jardim de verdade no fundo da casa da Lívia e o canto dos brinquedos do quarto dela
-  | 'canteiro-flores' | 'arbusto' | 'cerca-viva' | 'horta' | 'canteiro-ervas' | 'arvore-fruta' | 'cipreste' | 'oliveira' | 'poco' | 'banho-passaros' | 'prateleira-brinquedos' | 'boneca-pano';
+  | 'canteiro-flores' | 'arbusto' | 'cerca-viva' | 'horta' | 'canteiro-ervas' | 'arvore-fruta' | 'cipreste' | 'oliveira' | 'poco' | 'banho-passaros' | 'prateleira-brinquedos' | 'boneca-pano'
+  // 10/12: os prédios de apartamento (as caixas de recado da portaria e o quadro dos moradores do patamar)
+  | 'caixas-recado' | 'quadro-moradores';
 
 export interface PessoaRoma {
   id: string;
