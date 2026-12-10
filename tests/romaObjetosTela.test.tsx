@@ -2,7 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react';
 import Mochila from '@/features/roma/Mochila';
 import Luneta from '@/features/roma/Luneta';
 import DePerto from '@/features/roma/DePerto';
-import { NADA, OBJETOS, vistaDaLuneta } from '@/game/roma/objetosDaHistoria';
+import { NADA, OBJETOS, pedidosAtivos, vistaDaLuneta } from '@/game/roma/objetosDaHistoria';
 
 /** As telas dos objetos da história (10/12/2026): a aba OBJETOS da mochila, a luneta e o "de perto". */
 describe('as telas dos objetos da história', () => {
@@ -12,8 +12,41 @@ describe('as telas dos objetos da história', () => {
     fireEvent.click(screen.getByRole('tab', { name: /OBJETOS/ }));
     expect(screen.getByText(OBJETOS['chave-do-avo']!.nome.toUpperCase())).toBeTruthy();
     expect(screen.getByText(OBJETOS['cano-fa']!.nome.toUpperCase())).toBeTruthy();
-    expect(screen.getByText(/EMPRESTADO: DEVOLVER PARA DONA CALPÚRNIA/)).toBeTruthy();
+    // no bolsinho, só o desenho, o nome e as marquinhas (a etiqueta do emprestado e a seta de devolver)
+    const chave = screen.getByRole('button', { name: /CHAVE DE FERRO DO AVÔ.*EMPRESTADO.*DEVOLVER: DONA CALPÚRNIA/ });
+    expect(screen.queryByText(/ONDE ACHOU/)).toBeNull();
     expect(screen.getByText('JÁ DEVOLVIDOS E ENTREGUES')).toBeTruthy();
+    // tocando, abre a ficha com todo o texto de antes
+    fireEvent.click(chave);
+    expect(screen.getByText(/EMPRESTADO: DEVOLVER PARA DONA CALPÚRNIA/)).toBeTruthy();
+    expect(screen.getByText(`ONDE ACHOU: ${OBJETOS['chave-do-avo']!.onde}`)).toBeTruthy();
+    expect(screen.getByText(`PARA QUÊ: ${OBJETOS['chave-do-avo']!.paraQue}`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a mochila' }));
+    expect(screen.queryByText(/ONDE ACHOU/)).toBeNull();
+  });
+
+  it('as coisas iguais ficam juntas num bolsinho só', () => {
+    const e = { ...NADA, tem: ['pedrinha-1', 'pedrinha-3'] };
+    render(<Mochila achados={[]} objetos={e} save={null} onFechar={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: /OBJETOS/ }));
+    expect(screen.getAllByText('PEDRINHA PRETA')).toHaveLength(1);
+    fireEvent.click(screen.getByRole('button', { name: /PEDRINHA PRETA/ }));
+    expect(screen.getByText(`ONDE ACHOU: ${OBJETOS['pedrinha-1']!.onde}`)).toBeTruthy();
+    expect(screen.getByText(`ONDE ACHOU: ${OBJETOS['pedrinha-3']!.onde}`)).toBeTruthy();
+  });
+
+  it('a aba PEDIDOS mostra quem pediu e o que fazer (e diz quando não tem nenhum)', () => {
+    const e = { ...NADA, tem: ['chave-do-avo', 'cano-fa'], emprestados: ['chave-do-avo'] };
+    const { unmount } = render(<Mochila achados={[]} objetos={e} save={null} onFechar={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: /PEDIDOS/ }));
+    for (const p of pedidosAtivos(e)) {
+      expect(screen.getByText(p.texto)).toBeTruthy();
+      expect(screen.getAllByText(p.quem.toUpperCase()).length).toBeGreaterThan(0);
+    }
+    unmount();
+    render(<Mochila achados={[]} save={null} onFechar={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: /PEDIDOS/ }));
+    expect(screen.getByText(/Ninguém pediu nada ainda/)).toBeTruthy();
   });
 
   it('a mochila vazia diz como achar objetos', () => {
