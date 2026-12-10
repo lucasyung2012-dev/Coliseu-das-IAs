@@ -166,7 +166,7 @@ const DENTRO: Record<string, Lugar[]> = {
 };
 
 /** O que olhar dentro de cada prédio aberto (rascunho: o Lucas reescreve). [dx, dy, texto] */
-const OLHAR: Record<string, [number, number, string]> = {
+export const OLHAR: Record<string, [number, number, string]> = {
   livreiro: [4, 2, 'Na mesa do Hermes, um livro aberto que a Lei esqueceu de levar. Na margem, a letra dele: "quando queimarem o último, eu ainda sei de cor".'],
   'insula-escura': [6, 0, 'Quatro pratos ainda na mesa, como se a família tivesse saído no meio do jantar. Na parede, riscado com carvão: "fomos para onde a Lei não olha".'],
   'insula-rachada': [0, 0, 'A rachadura corre a parede inteira, do chão até o teto. Alguém escreveu do lado dela, bem pequeno, a data de cada vez que ela cresceu.'],

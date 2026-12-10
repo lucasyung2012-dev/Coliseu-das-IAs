@@ -105,10 +105,11 @@ describe('a Roma nova: o motor', () => {
       const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
       expect(pertoRoma(vazia, s)?.tipo, p.id).toBe('porta');
     }
-    const pequeno = ro.predios.find((k) => k.id === 'lembrancas')!;
+    // (10/12: a loja de lembranças ganhou planta grande; vale qualquer prédio pequeno que ainda não tem)
+    const pequeno = ro.predios.find((k) => k.tipo === 'pequeno' && k.porta !== undefined && !k.inteiro)!;
     const dentro = entrarNoPredio(em(novaRoma(vazia), pequeno.porta!, baseDe(pequeno)), pequeno);
     expect(livreRoma(ro, 'rua', dentro.x, dentro.y)).toBe(true);
-    expect(dentroDe(ro, dentro)?.id).toBe('lembrancas');
+    expect(dentroDe(ro, dentro)?.id).toBe(pequeno.id);
     for (const p of ro.predios.filter((k) => k.tipo === 'casa' && k.fechada)) {
       const s = { ...em(novaRoma(vazia), p.porta!, baseDe(p)), dir: 'cima' as const };
       expect(pertoRoma(vazia, s), p.id).toMatchObject({ tipo: 'coisa' });
