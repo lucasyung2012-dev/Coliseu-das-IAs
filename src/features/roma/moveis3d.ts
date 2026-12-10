@@ -12,13 +12,14 @@ import { MODELOS_CASA_GRANDE } from './moveis3d/casaGrande';
 import { MODELOS_JARDIM } from './moveis3d/jardim';
 import { MODELOS_APARTAMENTOS } from './moveis3d/apartamentos';
 import { MODELOS_GRANDES_BAIXADA_1 } from './moveis3d/grandesBaixada1';
+import { MODELOS_GRANDES_BAIXADA_2 } from './moveis3d/grandesBaixada2';
 
 
 /**
  * OS MÓVEIS EM 3D DE VERDADE (07/12/2026, pedido do Lucas). As peças (caixa, cilindro, texturas) ficam em
  * moveis3d/pecas.ts; os modelos em moveis3d/base.ts e nos lotes. O que não tem modelo fica no desenho em pé.
  */
-const MODELOS: Record<string, Modelo> = { ...MODELOS_LOTE_0, ...MODELOS_LOTE_1, ...MODELOS_LOTE_2, ...MODELOS_LOTE_3, ...MODELOS_LOTE_4, ...MODELOS_BASE, ...MODELOS_ELEVADOR, ...MODELOS_CASA_GRANDE, ...MODELOS_JARDIM, ...MODELOS_APARTAMENTOS, ...MODELOS_GRANDES_BAIXADA_1 };
+const MODELOS: Record<string, Modelo> = { ...MODELOS_LOTE_0, ...MODELOS_LOTE_1, ...MODELOS_LOTE_2, ...MODELOS_LOTE_3, ...MODELOS_LOTE_4, ...MODELOS_BASE, ...MODELOS_ELEVADOR, ...MODELOS_CASA_GRANDE, ...MODELOS_JARDIM, ...MODELOS_APARTAMENTOS, ...MODELOS_GRANDES_BAIXADA_1, ...MODELOS_GRANDES_BAIXADA_2 };
 
 /** O troféu de cada chefão vencido (o Ludus): taça de bronze no pedestal de mármore. */
 const trofeu: Modelo = (g) => {
