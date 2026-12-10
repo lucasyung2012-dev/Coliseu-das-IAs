@@ -1,4 +1,6 @@
 import type { BairroId } from '../historia/roma';
+import { CENAS_CIDADE } from './cenas';
+import { CURIOSIDADES } from './curiosidades';
 
 /**
  * O CADERNO DO EXPLORADOR (06/12/2026): guarda as marcas da trilha das estrelas com o desenho de cada
@@ -63,4 +65,34 @@ export const TITULO_DA_CURIOSIDADE: Record<string, string> = {
   'curiosidade-lenda-loba': 'As pegadas da loba',
   'curiosidade-lenda-gaivota': 'A gaivota Ladra',
   'curiosidade-lenda-fantasma': 'A luz nos arcos',
+  'curiosidade-alto-pombo': 'O pombo do bilhete',
+  'curiosidade-alto-pedestal': 'Os pezinhos no muro',
+  'curiosidade-alto-mastro': 'A bandeira do mastro',
+  'curiosidade-alto-cabaca': 'A cabaça do Aqueduto',
+  'curiosidade-noite-vidente': 'A estrela caindo',
+  'curiosidade-editor-pena': 'A pena dourada',
+  'curiosidade-lenda-sino': 'O sino sem badalo',
+  'curiosidade-antiga-lei': 'A Lei raspada',
+  'curiosidade-lenda-tartaruga': 'A tartaruga velha',
 };
+
+/**
+ * (10/12/2026) A DICA DO CADERNO: das curiosidades que faltam, quantas são só de noite, só de manhã ou lá no
+ * alto (só pulando). Não diz onde (pista é desenho, não marca no mapa): só o jeito de procurar.
+ */
+export function faltandoPorJeito(achados: readonly string[]): { noite: number; manha: number; alto: number; outras: number } {
+  const conta = { noite: 0, manha: 0, alto: 0, outras: 0 };
+  for (const k of CURIOSIDADES) {
+    if (achados.includes(`curiosidade-${k.id}`)) continue;
+    if (k.alto) conta.alto++;
+    else if (k.hora === 'noite') conta.noite++;
+    else if (k.hora === 'manha') conta.manha++;
+    else conta.outras++;
+  }
+  return conta;
+}
+
+/** Os bairros que já viu (a cena da primeira chegada), na ordem do mapa, com o nome de cada um. */
+export function bairrosVistos(vistas: readonly string[]): { id: string; nome: string; visto: boolean }[] {
+  return CENAS_CIDADE.map((c) => ({ id: c.id, nome: c.nome.replace(/^(O|A|OS|AS) /, ''), visto: vistas.includes(c.id) }));
+}
