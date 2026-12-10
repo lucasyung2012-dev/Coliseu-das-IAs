@@ -114,3 +114,14 @@ Primeiro os 80 comuns, depois os 16 chefões. A ordem está em `src/game/histori
 | 94 | O Leão Mecânico | 280 | 45 | 3 | 980 | Ato 5, cena 12 |
 | 95 | O Censor, Titã do Coliseu | 380 | 40 | 3 | 1241 | Ato 6, cena 3 |
 | 96 | O Núcleo | 420 | 36 | 3 | 1294 | Ato 6, cena 22 |
+
+## O ataque próprio de cada um (10/12/2026)
+
+Nas Ondas (a arena na diagonal), cada um dos 96 tem um golpe que é só dele, em `src/game/acao/ataquesProprios.ts`:
+
+- O aviso é desenhado **no chão** (círculo, faixa, leque ou anel) na cor dele e vai enchendo; quando enche, o golpe cai ali. Quem está fora não leva nada. Linha tracejada = dá para pular por cima.
+- Cada golpe pega o gladiador **uma vez só**. Sempre sobra um lugar seguro a poucos passos.
+- Os primeiros da lista avisam com mais calma (quase 1 segundo); os últimos, mais depressa (nunca menos de 0,6 s).
+- Os **16 chefões** têm um golpe de arena que muda em cada fase (fase 2 e 3 maiores e mais difíceis), ligado à história de cada um: a lua do Eclipse, os botes do Caçador, a âncora do Ferrugem, a marcha do Pretor, o compasso do Feitor, as páginas do Arquivista, a porta da Fornalha, as moedas do Cobrador, os canais do Guardião, a profecia numerada da Sibila (ao contrário na fase 3), a bordada do Almirante de Aço, os pés do Gigante, a onda do Leviatã, o salto do Leão, a Sentença do Censor e, no Núcleo, um pouco de cada.
+- Os nomes dos golpes são rascunho (o Lucas reescreve).
+- Para testar (só no modo de desenvolvimento): `#/luta-acao?so=<id>` abre a onda daquele inimigo com só ele na arena; `#/luta-acao?ondas=N` abre na onda N.

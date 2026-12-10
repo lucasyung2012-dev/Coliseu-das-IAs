@@ -3,6 +3,7 @@ import { GLADIADORES_ACAO, type DefGolpe, type Momento, type Quem } from './golp
 import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
 import { CHEFES_ACAO, novoChefeFeito, passoFeito } from './chefesAcao';
 import { FAMILIAS, familiaDe, passoFamilia } from './familias';
+import { passoProprio, type Area } from './ataquesProprios';
 import { arenaDe, chaoNos, SOBE_ANDANDO, type Degrau } from './arenas';
 
 /**
@@ -201,6 +202,10 @@ export interface Generico {
 export const VIDA_DA_HISTORIA = 3.2;
 
 export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera = 1.4): Inimigo {
+  const forte = Math.max(8, ...def.fases.flatMap((f) => f.ataques.map((a) => a.dano)));
+  return { ...criarDaHistoria(def, x, id, espera), forcaGolpe: Math.round(forte * 0.9) };
+}
+function criarDaHistoria(def: DefInimigo, x: number, id: string, espera: number): Inimigo {
   // O Leão Mecânico tem a versão de ação feita à mão (bote, rugido, investida, garra que quebra).
   if (def.id === 'fornalha') return novaFornalha(x, id, espera);
   if (def.id === 'arquivista') return novoArquivista(x, id, espera);
@@ -307,6 +312,14 @@ export interface Inimigo {
   pontoEm?: number;
   /** GOLPE CARREGADO (Cassius): o escudo dele quebrou. */
   semEscudo?: boolean;
+  /** O ATAQUE PRÓPRIO (ataquesProprios.ts, só nas Ondas): o desenho no chão, quando pode de novo e para onde corre. */
+  areas?: Area[];
+  proprioPronto?: number;
+  corre?: { x: number; z: number };
+  /** O golpe mais forte dele na história (já com a força da onda): a base do dano do ataque próprio. */
+  forcaGolpe?: number;
+  /** A posição dele na lista das Ondas e o tamanho da lista (a curva do aviso). */
+  lista?: [number, number];
 }
 
 export interface Projetil {
@@ -719,6 +732,12 @@ export function pertoNoChao(s: EstadoAcao, i: Inimigo, raio: number): boolean {
     MEDIU.t = s.t;
   }
   return ok;
+}
+/** Um golpe de área (o ataque próprio): o desenho no chão já mediu, então vale mesmo longe do corpo dele. */
+export function golpeDeArea(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
+  MEDIU.id = de.id;
+  MEDIU.t = s.t;
+  return golpearHeroi(s, dano, deX, fogo, de);
 }
 export function evento(s: EstadoAcao, tipo: EventoAcao['tipo'], x: number, y: number, valor?: number, texto?: string, z?: number) {
   s.seq += 1;
@@ -1370,6 +1389,8 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (s.t < i.presoAte) return;
   // na diagonal, a distância é no chão (para os lados e para o fundo)
   const dist = s.profundo ? noChao(h, i) : Math.abs(h.x - i.x);
+  // NA DIAGONAL (as Ondas): o ataque próprio de cada um, desenhado no chão
+  if (s.profundo && passoProprio(s, i, dist)) return;
   if (i.tipo === 'rato') return passoRato(s, i, dist);
   if (i.tipo === 'pretoriano') return passoPretoriano(s, i, dist, dt);
   if (i.tipo === 'besteiro') return passoBesteiro(s, i, dist, dt);
