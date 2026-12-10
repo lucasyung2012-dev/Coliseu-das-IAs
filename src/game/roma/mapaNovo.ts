@@ -290,7 +290,8 @@ export function montarMapaNovo(antiga: Roma): Roma {
     g[6 * salaOstia.w] = SALA.SAIDA;
     salas.ostia = { ...salaOstia, grade: g, entrada: [1, 6] };
   }
-  const enfeitesFinais = [...margens.enfeites, ...ENFEITES_LUDUS, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...recantos.enfeites, ...arvores, ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
+  // (10/12, caça aos bugs: a árvore da beira do rio que ficou no meio de uma rua pintada depois não entra; o tronco não se atravessa)
+  const enfeitesFinais = [...margens.enfeites, ...ENFEITES_LUDUS, ...ENFEITES_MAQUINAS, ...ENFEITES_APIA_NOVA, ...ENFEITES_CAMPO_NORTE, ...morros.enfeites, ...recantos.enfeites, ...arvores.filter((a) => rua[a.y * W + a.x] === RUA.ARVORE), ...cidade.enfeites, ...placas.map((k) => ({ id: k.id, tipo: 'placa' as const, x: k.x, y: k.y })), ...antiga.enfeites.map((e) => {
       const b = blocoDe(e.x, e.y) as Bloco;
       return { ...e, x: e.x + b.d[0], y: e.y + b.d[1], ate: e.ate === undefined ? undefined : e.ate + (e.tipo === 'varal' ? b.d[0] : b.d[1]) };
     })];

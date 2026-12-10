@@ -39,3 +39,11 @@ export const OSTIA = { x0: 4, x1: 40, y: 0 };
 export const FAROL = { x: 12, y: 0 };
 OSTIA.y = Math.round(costa(22) - 7);
 FAROL.y = Math.round(costa(FAROL.x) + 16);
+
+/**
+ * A bacia do porto de Óstia (10/12/2026, caça aos bugs): entre os píeres é água, mesmo onde a linha da costa
+ * ainda daria areia (antes aparecia uma faixa de areia embaixo do cais que não deixava pisar).
+ */
+export const BACIA_DO_PORTO = { x0: 33, x1: 49, y0: 209, y1: 218 };
+export const naBaciaDoPorto = (x: number, y: number) =>
+  Math.floor(x) >= BACIA_DO_PORTO.x0 && Math.floor(x) <= BACIA_DO_PORTO.x1 && Math.floor(y) >= BACIA_DO_PORTO.y0 && Math.floor(y) <= BACIA_DO_PORTO.y1;

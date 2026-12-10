@@ -2444,6 +2444,26 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
     r(c, X + 10, Y + 6, 3, 3, '#4a3a2a'); // um livro que sobrou, chamuscado
     r(c, X + 2, Y + 13, 12, 2, '#5a5a5a'); // a cinza
   },
+  'estante-obra': (c, X, Y) => {
+    r(c, X, Y, 2, 15, '#d8b884');
+    r(c, X + PX - 2, Y, 2, 15, '#d8b884');
+    for (let f = 0; f < 3; f++) r(c, X, Y + 4 + f * 5, PX, 1, '#b8945c');
+    r(c, X + 3, Y + 10, 2, 4, '#6a3a2a');
+    r(c, X + 5, Y + 10, 2, 4, '#3a4a5a');
+    r(c, X + 2, Y + 15, 12, 1, '#e8d4a8');
+  },
+  cinzas: (c, X, Y) => {
+    r(c, X + 2, Y + 10, 12, 5, '#5e5a56');
+    r(c, X + 4, Y + 8, 8, 3, '#77726c');
+    r(c, X + 6, Y + 6, 4, 2, '#8e8982');
+    r(c, X + 4, Y + 12, 2, 1, '#1a1410');
+    r(c, X + 10, Y + 9, 1, 1, '#d0581c');
+  },
+  'viga-queimada': (c, X, Y) => {
+    for (let k = 0; k < 14; k++) r(c, X + 1 + k, Y + 11 - Math.floor(k / 3), 2, 3, k % 4 === 3 ? '#0e0a08' : '#1c1612');
+    r(c, X + 13, Y + 7, 2, 2, '#e0621e');
+    r(c, X + 2, Y + 14, 12, 1, '#6e6862');
+  },
   'estante-nova': (c, X, Y) => {
     r(c, X, Y, PX, 15, '#a8743a');
     for (let f = 0; f < 3; f++) {

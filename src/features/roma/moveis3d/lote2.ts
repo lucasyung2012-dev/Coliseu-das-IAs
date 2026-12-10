@@ -330,10 +330,59 @@ export const MODELOS_LOTE_2: Record<string, Modelo> = {
     }
   }),
   'estante-nova': estanteCom('livros', '#c89a5a', (g) => cx(g, 0.4, 0.04, 0.3, 0, 0.9, -0.26, CREME, 'pano')),
+  // A ESTANTE QUEIMADA (10/12/2026, o Lucas: a ala queimada parecia uma biblioteca normal): carvão preto, sem
+  // livro de cor nenhum; um lado comido pelo fogo, a prateleira do meio caída, só tocos pretos e cinza no pé
   'estante-queimada': (g, s) => {
-    estante('livros', '#2a2220')(g, s);
-    for (let k = 0; k < 5; k++) cx(g, 0.08, 0.08, 0.1, -0.35 + k * 0.17, 0.07 + (k % 4) * 0.45, -0.2, '#161210');
-    brilho(g, 0.05, 0.03, 0.05, 0.2, 0.5, -0.18, '#c8481a');
+    const z = -0.26;
+    const CARVAO = '#1c1612';
+    const TOCO = '#120e0c';
+    cx(g, 0.9, 1.05, 0.04, 0, 0, z - 0.17, '#140f0c', 'madeira');
+    cx(g, 0.42, 0.4, 0.04, -0.24, 1.05, z - 0.17, '#140f0c', 'madeira');
+    cx(g, 0.07, 1.55, 0.38, -0.43, 0, z, CARVAO, 'madeira');
+    cx(g, 0.07, 0.9 + s() * 0.15, 0.38, 0.43, 0, z, CARVAO, 'madeira');
+    cx(g, 0.86, 0.05, 0.36, 0, 0.08, z, '#2a201a', 'madeira');
+    cx(g, 0.72, 0.05, 0.34, 0.06, 0.32, z, '#2a201a', 'madeira').rotation.z = -0.38;
+    cx(g, 0.36, 0.05, 0.36, -0.23, 0.98, z, '#2a201a', 'madeira');
+    for (let k = 0; k < 4; k++) cx(g, 0.07, 0.08 + s() * 0.1, 0.2, -0.34 + k * 0.09, 0.13, z, k === 1 ? '#3a2a1e' : TOCO);
+    cx(g, 0.09, 0.09, 0.18, -0.3, 1.03, z, TOCO);
+    // a cinza no pé e uma brasa que ainda brilha
+    cx(g, 0.84, 0.05, 0.34, 0, 0, z + 0.3, '#6e6862', 'pedra');
+    cx(g, 0.4, 0.09, 0.2, -0.15 + s() * 0.2, 0, z + 0.32, '#8a847c', 'pedra');
+    brilho(g, 0.05, 0.03, 0.05, 0.22, 0.06, z + 0.36, '#c8481a');
+  },
+  // a estante que o Aulo acabou de montar na ala queimada: madeira crua, ainda quase vazia (só uns livros
+  // salvos embaixo), a prateleira de cima encostada esperando prego, o martelo e a serragem no chão
+  'estante-obra': (g, s) => {
+    const z = -0.26;
+    const CRUA = '#d8b884';
+    cx(g, 0.07, 1.85, 0.38, -0.43, 0, z, CRUA, 'madeira');
+    cx(g, 0.07, 1.85, 0.38, 0.43, 0, z, CRUA, 'madeira');
+    cx(g, 0.92, 0.06, 0.06, 0, 1.6, z - 0.16, CRUA, 'madeira');
+    for (const y of [0.08, 0.53, 0.98]) cx(g, 0.86, 0.05, 0.36, 0, y, z, '#e4c898', 'madeira');
+    for (let k = 0; k < 3; k++) cx(g, 0.07, 0.26 + s() * 0.06, 0.22, -0.34 + k * 0.08, 0.13, z, ['#6a3a2a', '#3a4a5a', '#5a4a2a'][k]!, 'pano');
+    cx(g, 0.22, 0.05, 0.16, 0.2, 0.58, z, '#ece0c4', 'pano');
+    cx(g, 0.05, 0.05, 0.22, -0.1, 1.03, z, '#5a5a62', 'metal');
+    cx(g, 0.06, 0.05, 0.08, -0.1, 1.03, z + 0.12, '#8a5a32', 'madeira');
+    cx(g, 0.84, 0.05, 0.08, 0.05, 0, z + 0.3, '#e4c898', 'madeira').rotation.z = 0.08;
+    cx(g, 0.6, 0.03, 0.26, 0, 0, z + 0.36, '#e8d4a8');
+  },
+  // o monte de cinza no chão da ala queimada (o que o fogo deixou e ainda ninguém varreu)
+  cinzas: (g, s) => {
+    cx(g, 0.78, 0.07, 0.66, 0, 0, 0, '#5e5a56', 'pedra');
+    cx(g, 0.56, 0.1, 0.48, (s() - 0.5) * 0.1, 0.07, 0, '#77726c', 'pedra');
+    cx(g, 0.3, 0.09, 0.26, (s() - 0.5) * 0.12, 0.17, 0, '#8e8982', 'pedra');
+    for (let k = 0; k < 4; k++) cx(g, 0.1, 0.05, 0.06, -0.3 + k * 0.2, 0.06, (s() - 0.5) * 0.5, k % 2 ? '#1a1410' : '#e0d8c4');
+    brilho(g, 0.05, 0.03, 0.05, 0.12, 0.2, 0.05, '#d0581c');
+  },
+  // a viga do teto que caiu no incêndio: carvão rachado, apoiada num toco, com a ponta ainda em brasa
+  'viga-queimada': (g, s) => {
+    cx(g, 0.24, 0.22, 0.24, -0.26, 0, 0.05, '#2a201a', 'madeira');
+    const v = cx(g, 0.96, 0.16, 0.2, 0, 0.04, -0.05, '#1c1612', 'madeira');
+    v.rotation.z = 0.22;
+    v.rotation.y = 0.35;
+    for (let k = 0; k < 3; k++) cx(g, 0.04, 0.17, 0.21, -0.3 + k * 0.28, 0.1 + k * 0.06, -0.05, '#0e0a08');
+    brilho(g, 0.06, 0.04, 0.06, 0.4, 0.15, 0.08, '#e0621e');
+    cx(g, 0.7, 0.05, 0.5, 0.05 + (s() - 0.5) * 0.06, 0, 0.1, '#6e6862', 'pedra');
   },
   'estante-salvos': estanteCom('livros', MAD, (g) => {
     cx(g, 0.5, 0.05, 0.3, 0, 0.99, -0.2, '#d8b860', 'pano');

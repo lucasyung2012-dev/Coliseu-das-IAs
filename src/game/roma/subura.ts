@@ -256,7 +256,7 @@ export const pessoasDaSubura: PessoaRoma[] = [
   },
   {
     id: 'nico', nome: 'Nico', quem: 'crianca', andar: 'telhado', pausa: 700, velocidade: 2,
-    rota: [[132, 18], [142, 20], [151, 17], [158, 21]],
+    rota: [[132, 18], [142, 20], [151, 17], [158, 21], [146, 19]], // 10/12: volta pelo vão do muro (antes atravessava)
     falas: [
       { quem: 'crianca', texto: 'Aqui em cima é o meu bairro. Lá embaixo é dos adultos. A tábua do beco aguenta, eu já pulei nela cem vezes.' },
       { quem: 'crianca', texto: 'Tem bueiro na rua grande que dá no esgoto. Lá embaixo alguém riscou uma música na parede. Eu não sei ler música.' },

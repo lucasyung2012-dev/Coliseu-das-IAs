@@ -152,7 +152,7 @@ export const PESSOAS_OBSERVATORIO: PessoaRoma[] = [
   },
   {
     id: 'gaia-jardim', nome: 'Gaia, a jardineira do monte', quem: 'povo', andar: 'rua', pausa: 4500, velocidade: 0.5,
-    rota: [[99, 33], [112, 33]],
+    rota: [[99, 34], [112, 34]], // 10/12: uma linha abaixo (antes passava por dentro da pérgola)
     falas: [
       { quem: 'povo', texto: 'Eu planto flores que só abrem de noite. Assim o jardim das estrelas fica bonito na hora certa.' },
       { quem: 'povo', texto: 'Os astrônomos dizem que as plantas não sabem a hora. Mas elas sabem. Quem não sabe é a gente.' },

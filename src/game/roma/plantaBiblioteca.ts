@@ -56,7 +56,8 @@ const MOSAICO = { tipo: 'mosaico' as const, cor: '#e4dccb', cor2: '#3a5a8a' };
 const TABUA = { tipo: 'tabuas' as const, cor: '#a07a50', cor2: '#7a5a34' };
 const TABUA_ESCURA = { tipo: 'tabuas' as const, cor: '#5e4a38', cor2: '#3a2c20' };
 const TABUA_CLARA = { tipo: 'tabuas' as const, cor: '#c8a878', cor2: '#a08050' };
-const TABUA_QUEIMADA = { tipo: 'tabuas' as const, cor: '#4a3a30', cor2: '#2a201a' };
+// o chão da ala queimada: tábua preta de carvão (10/12: mais escura, para não parecer o chão de sempre)
+const TABUA_QUEIMADA = { tipo: 'tabuas' as const, cor: '#342a24', cor2: '#1a1410' };
 const PEDRA = { tipo: 'pedra' as const, cor: '#9a9488', cor2: '#7a746a' };
 const PEDRA_ESCURA = { tipo: 'pedra' as const, cor: '#6a645c', cor2: '#4a453f' };
 const PEDRA_UMIDA = { tipo: 'pedra' as const, cor: '#5a6058', cor2: '#3e443e' };
@@ -160,18 +161,19 @@ export const BIBLIOTECA: Planta = {
           ...fileira(3, 9, 27, 'estante-alta'), [11, 27, 'escada-biblioteca'],
           [1, 31, 'pilha-rolos'], [12, 31, 'vaso-papiro'],
         ], { parede: '#d8ccb4', paredeEstilo: 'reboco' }),
-        // 3: a ala queimada, que o Aulo está consertando: as estantes queimadas do lado das novas, os andaimes,
-        // a cal, as cinzas e o carrinho de terra
+        // 3: a ala queimada, que o Aulo está consertando. 10/12/2026 (o Lucas: "parece uma biblioteca normal"):
+        // quase tudo ainda é carvão (as estantes pretas, a viga que caiu, os montes de cinza, a parede preta de
+        // fuligem); o conserto está só começando: duas estantes novas quase vazias, os andaimes, a cal e as tábuas
         comodo('ala queimada', T.queimada, TABUA_QUEIMADA, [
           [37, 13, 'balde-agua'], [48, 13, 'baldes-cal'], [37, 16, 'caixas-velhas'],
-          [39, 15, 'estante-queimada'], [40, 15, 'estante-queimada'], [41, 15, 'estante-nova'], [43, 15, 'estante-queimada'], [44, 15, 'estante-nova'], [46, 15, 'estante-queimada'],
+          [39, 15, 'estante-queimada'], [40, 15, 'estante-queimada'], [41, 15, 'cinzas'], [43, 15, 'estante-queimada'], [44, 15, 'estante-queimada'], [46, 15, 'estante-queimada'],
           [48, 17, 'escada-biblioteca'],
-          [39, 19, 'andaime'], [41, 19, 'estante-nova'], [43, 19, 'andaime'], [45, 19, 'estante-queimada'], [46, 19, 'estante-queimada'],
-          [48, 22, 'tina-cal'],
-          [39, 24, 'estante-queimada'], [40, 24, 'estante-queimada'], [41, 24, 'andaime'], [43, 24, 'estante-nova'], [45, 24, 'andaime'],
-          [37, 28, 'escada-pintor'], [39, 28, 'livros-queimados'], [40, 28, 'caixa-cinzas'], [44, 28, 'tabuas-empilhadas'], [46, 28, 'carrinho-terra'],
-          [48, 31, 'balde-agua'],
-        ], { parede: '#6a5e54', paredeEstilo: 'pedra' }),
+          [39, 19, 'andaime'], [41, 19, 'estante-obra'], [43, 19, 'andaime'], [45, 19, 'estante-queimada'], [46, 19, 'estante-queimada'], [47, 19, 'cinzas'],
+          [42, 22, 'viga-queimada'], [48, 22, 'tina-cal'],
+          [39, 24, 'estante-queimada'], [40, 24, 'estante-queimada'], [41, 24, 'viga-queimada'], [43, 24, 'estante-obra'], [45, 24, 'andaime'], [47, 24, 'estante-queimada'],
+          [37, 28, 'escada-pintor'], [39, 28, 'livros-queimados'], [40, 28, 'caixa-cinzas'], [42, 28, 'cinzas'], [44, 28, 'tabuas-empilhadas'], [46, 28, 'carrinho-terra'],
+          [38, 31, 'cinzas'], [48, 31, 'balde-agua'],
+        ], { parede: '#4a403a', paredeEstilo: 'fuligem' }),
         // 4: o corredor do fundo, comprido, que liga os quartos de trás ao salão (e a escada do porão no fim)
         comodo('corredor do fundo', T.corredor, PEDRA, [
           [10, 9, 'lamparina-pendurada'], [20, 9, 'busto-poeta'], [29, 9, 'lamparina-pendurada'], [40, 9, 'busto-poeta'], [48, 9, 'vaso-grande'],
@@ -335,7 +337,7 @@ export const BIBLIOTECA: Planta = {
     { andar: 0, x: 11, y: 1, titulo: 'A estante do guardião', livros: ESTANTE_DO_GUARDIAO },
     { andar: 0, x: 3, y: 15, titulo: 'A estante dos poetas', livros: ESTANTE_DOS_POETAS },
     { andar: 0, x: 9, y: 21, titulo: 'A estante das perguntas', livros: ESTANTE_DAS_PERGUNTAS },
-    { andar: 0, x: 41, y: 15, titulo: 'A estante nova do Aulo', livros: ESTANTE_DA_OBRA },
+    { andar: 0, x: 43, y: 24, titulo: 'A estante nova do Aulo', livros: ESTANTE_DA_OBRA },
     { andar: 0, x: 34, y: 33, titulo: 'A estante dos copistas', livros: ESTANTE_DOS_COPISTAS },
     { andar: 2, x: 5, y: 3, titulo: 'A estante dos salvos', livros: ESTANTE_DOS_SALVOS },
     { andar: 1, x: 21, y: 1, titulo: 'A estante dos mapas', livros: ESTANTE_DOS_MAPAS },

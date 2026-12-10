@@ -252,6 +252,8 @@ export function montarRecantos(rua: Uint8Array, W: number, H: number, marca: Uin
   enf('vinhedo-pergola-2', 'pergola', 255, 171);
   enf('ciprestes-sarcofago-1', 'sarcofago', 257, 187);
   enf('ciprestes-sarcofago-2', 'sarcofago', 260, 184);
+  // 10/12 (caça aos bugs): o buraquinho de grama embaixo do sarcófago, fechado de sebe em volta, vira sebe também
+  if (rua[188 * W + 258] === RUA.GRAMA) rua[188 * W + 258] = RUA.SEBE;
   // o resto do morro (e a alameda entre o Coliseu e o Ludus) vira oliveiral: árvores que sobem com a montanha
   const vizinhoFeito = (x: number, y: number) => {
     for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if (em(x + dx, y + dy) && rua[(y + dy) * W + x + dx] !== RUA.FORA && rua[(y + dy) * W + x + dx] !== RUA.ARVORE) return true;

@@ -117,6 +117,42 @@ export const LARGURA_DO_ELEVADOR = 2;
 
 const idDoAndar = (p: Predio, k: number) => (k === 0 ? `casa-${p.id}` : `casa-${p.id}-${k}`);
 
+const SOLIDO_DA_SALA = new Set<number>([SALA.NADA, SALA.PAREDE, SALA.MOVEL]);
+/** A pessoa anda em linha reta de a até b (os pés em y + 0.8) sem passar por parede nem por móvel? */
+export function linhaLivreNaSala(s: Pick<SalaRoma, 'w' | 'h' | 'grade'>, a: [number, number], b: [number, number]): boolean {
+  const n = Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) * 4);
+  for (let k = 0; k <= n; k++) {
+    const t = k / Math.max(1, n);
+    const x = a[0] + 0.5 + (b[0] - a[0]) * t;
+    const y = Math.floor(a[1] + 0.7 + (b[1] - a[1]) * t);
+    for (const dx of [-0.25, 0, 0.25]) {
+      const xi = Math.floor(x + dx);
+      if (xi < 0 || y < 0 || xi >= s.w || y >= s.h || SOLIDO_DA_SALA.has(s.grade[y * s.w + xi]!)) return false;
+    }
+  }
+  return true;
+}
+/**
+ * O VAI E VEM DE QUEM MORA NA CASA (10/12/2026, caça aos bugs): antes ia do primeiro chão livre do cômodo até
+ * o último, em linha reta, e atravessava a mesa ou a parede do meio. Agora escolhe os dois pontos mais
+ * longe um do outro que se ligam em linha reta sem nada no caminho.
+ */
+function idaEVolta(s: SalaRoma, livres: [number, number][]): [number, number][] {
+  let melhor: [[number, number], [number, number]] | null = null;
+  let d = -1;
+  for (let i = 0; i < livres.length; i++)
+    for (let j = i + 1; j < livres.length; j++) {
+      const a = livres[i]!;
+      const b = livres[j]!;
+      const dd = Math.hypot(a[0] - b[0], a[1] - b[1]);
+      if (dd > d && linhaLivreNaSala(s, a, b)) {
+        d = dd;
+        melhor = [a, b];
+      }
+    }
+  return melhor ?? [livres[0]!, livres[livres.length - 1]!];
+}
+
 /** O nome do andar na tela (08/12/2026, o Lucas: "não tem sinalização de andar"): TÉRREO, 1º ANDAR, SUBSOLO. */
 export function placaDoAndar(pl: Planta, k: number): string {
   const n = nivelDoAndar(pl, k);
@@ -383,7 +419,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     const c = plantas[p.id]!.andares[0]!.comodos[0]!;
     const livres: [number, number][] = [];
     for (let y = c.r[1]; y <= c.r[3]; y++) for (let x = c.r[0]; x <= c.r[2]; x++) if (sala.grade[y * sala.w + x] === SALA.PISO) livres.push([x, y]);
-    return { ...pe, andar: `sala:${sala.id}` as const, rota: [livres[0]!, livres[livres.length - 1]!] };
+    return { ...pe, andar: `sala:${sala.id}` as const, rota: idaEVolta(sala, livres) };
   });
   return {
     ...ro,

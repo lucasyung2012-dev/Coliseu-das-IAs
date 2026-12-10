@@ -820,7 +820,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
     let montados = 0;
     for (const p of fechado ? [] : ro.predios) {
-      const perto = p.x + p.w > s.x - RAIO && p.x < s.x + RAIO && baseDe(p) > s.y - RAIO * 1.4 && p.y < s.y + RAIO * 0.6;
+      // o farol é o marco de longe (10/12/2026, o Lucas: "farol visível"): fica montado sempre, em qualquer
+      // canto da rua (é um prédio só, leve); os outros só perto da tela
+      const perto = p.id === 'farol' || (p.x + p.w > s.x - RAIO && p.x < s.x + RAIO && baseDe(p) > s.y - RAIO * 1.4 && p.y < s.y + RAIO * 0.6);
       const tem = m.predios.get(p.id);
       if (perto && !tem && montados < 4) {
         montados++;

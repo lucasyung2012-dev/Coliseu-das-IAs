@@ -350,8 +350,33 @@ export function montarPredio(p: Predio): THREE.Group {
     cone.rotation.z = Math.PI / 2;
     cone.position.x = 17;
     feixe.add(cone);
+    // 10/12/2026 (o Lucas: "o farol funcionar de noite"): a luz também passa por cima da água, girando; da
+    // praia e do porto dá para ver a faixa clara correndo no mar mesmo sem ver o alto da torre
+    const forma = new THREE.Shape();
+    forma.moveTo(2.5, -0.5);
+    forma.lineTo(34, -3.4);
+    forma.lineTo(34, 3.4);
+    forma.lineTo(2.5, 0.5);
+    const faixa = new THREE.Mesh(
+      new THREE.ShapeGeometry(forma),
+      new THREE.MeshBasicMaterial({ color: '#fff0b0', transparent: true, opacity: 0.2, depthWrite: false, side: THREE.DoubleSide, fog: false }),
+    );
+    faixa.name = 'faixa-do-farol';
+    faixa.rotation.x = -Math.PI / 2;
+    faixa.position.y = -0.3 - (y + 0.8);
+    feixe.add(faixa);
     feixe.visible = false;
     g.add(feixe);
+    // a torre não some na névoa: de longe, de qualquer canto de Óstia, ela continua lá (o farol é o marco)
+    g.traverse((o) => {
+      if (!(o instanceof THREE.Mesh)) return;
+      const ms = (Array.isArray(o.material) ? o.material : [o.material]).map((m: THREE.Material) => {
+        const c = m.clone() as THREE.MeshBasicMaterial;
+        c.fog = false;
+        return c;
+      });
+      o.material = Array.isArray(o.material) ? ms : ms[0]!;
+    });
     return g;
   }
 

@@ -170,6 +170,19 @@ export function telaDaParedeDaCasa(estilo: NonNullable<SalaRoma['paredeEstilo']>
     r(3 + Math.floor(s() * 8), 6, 3, 1, '#3a3a4a');
     r(0, 3, 16, 1, '#8a3a2a');
     r(0, 14, 16, 1, '#8a3a2a');
+  } else if (estilo === 'fuligem') {
+    // a parede da ala queimada (10/12/2026): pedra, preta de fuligem de baixo para cima, as manchas subindo
+    // em línguas como o fogo subiu, e uma faixa de cal nova onde o Aulo já começou a raspar
+    for (let y = 0; y < 28; y += 7) {
+      r(0, y, 16, 1, tom(-0.22));
+      r(Math.floor(s() * 8), y, 1, 7, tom(-0.22));
+    }
+    for (let x = 0; x < 16; x++) {
+      const sobe = 10 + Math.floor(s() * 14);
+      r(x, 28 - sobe, 1, sobe, s() < 0.5 ? '#16120f' : '#221c18');
+    }
+    for (let k = 0; k < 4; k++) r(Math.floor(s() * 14), Math.floor(s() * 8), 2, 1, '#2a241f');
+    r(2 + Math.floor(s() * 6), 3, 5, 2, '#d8d2c4');
   } else if (estilo === 'marmore') {
     for (let k = 0; k < 5; k++) r(Math.floor(s() * 14), Math.floor(s() * 26), 1 + Math.floor(s() * 3), 1, tom(-0.12));
     r(0, 12, 16, 2, tom(-0.3));

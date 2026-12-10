@@ -268,6 +268,19 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
   porto.push({ id: 'pinheiro-duna-1', tipo: 'pinheiro', x: 2, y: 198 });
   porto.push({ id: 'pinheiro-duna-2', tipo: 'pinheiro', x: 30, y: 198 });
   for (let x = 3; x < PORTO_X - 2; x += 7) porto.push({ id: `junco-duna-${x}`, tipo: 'junco', x, y: 198 });
+  // 10/12/2026 (caça aos bugs): a carga, as bancas, a carroça e os barcos na areia ocupam o chão de verdade
+  // (antes se passava por dentro deles); o muro do oeste desce até a água (não fica areia que não se pisa)
+  for (const e of [...porto, { id: 'barco-praia', tipo: 'barco-rio' as const, ...ostia.barco }]) {
+    if (!['banca', 'carroca', 'barco-rio', 'barris', 'anforas-cais', 'pinheiro'].includes(e.tipo)) continue;
+    const larg = e.tipo === 'banca' || e.tipo === 'carroca' || e.tipo === 'barco-rio' ? 3 : e.tipo === 'barris' ? 2 : 1;
+    const v = e.tipo === 'banca' || e.tipo === 'carroca' ? RUA.BANCA : RUA.MOVEL;
+    for (let dx = 0; dx < larg; dx++) {
+      const x = e.x + dx;
+      const t = rua[e.y * W + x];
+      if (t === RUA.PRAIA || t === RUA.MOLHE) um(x, e.y, v);
+    }
+  }
+  for (let y = 190; y <= Math.floor(costa(0) + 1.5); y++) if (vazio(0, y)) um(0, y, RUA.MURO);
 
   return { pesqueiro, ostia, porto };
 }
