@@ -4,6 +4,7 @@ import {
   pertoRoma, sairDaSala, solido, topoDe, type EstadoRoma,
 } from '@/game/roma/romaNova';
 import { criarRoma } from '@/game/roma/criarRoma';
+import { NETO_DA_PESSOA } from '@/game/roma/netosDaCasa';
 import { deAntes } from '@/game/roma/blocos';
 import { LUDUS, LUDUS_CAIXA, PORTAO_LUDUS } from '@/game/roma/ludus';
 import { PISOS, TRANCADOS } from '@/game/roma/interiores';
@@ -45,7 +46,8 @@ describe('a Roma nova: o motor', () => {
       expect(p.falas.length, p.id).toBeGreaterThan(0);
       for (const [x, y] of p.rota) expect(solido(ro, p.andar, x + 0.5, y + 0.5), `${p.id} em ${x},${y}`).toBe(false);
     }
-    const nomes = ro.pessoas.map((p) => p.nome);
+    // (10/12: os netos da Dona Calpúrnia são uma pessoa de manhã e outra de noite, com o mesmo nome)
+    const nomes = ro.pessoas.filter((p) => !NETO_DA_PESSOA[p.id] || NETO_DA_PESSOA[p.id] === p.id).map((p) => p.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
   });
 

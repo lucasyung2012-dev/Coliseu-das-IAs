@@ -37,13 +37,53 @@
 | --- | --- | --- | --- |
 | Lívia | o cantinho dela, dentro da Biblioteca (Campo de Marte) | manhã e noite | de tarde, entregando pão (as cópias saem escondidas nos cestos) |
 | Dona Calpúrnia | Casa do Relojoeiro, na Baixada (3 andares) | manhã (ensina as crianças do bairro) e noite | de tarde, no mercado com os netos |
+| Clélia e Pérsio (os netos) | Casa do Relojoeiro | manhã e noite (cada um num cômodo) | de tarde, no mercado com a avó |
 | Fio | oficina do Fio | manhã e noite | de tarde, cantando as músicas da irmã pela cidade |
 | Marcelo | Taverna do Caneco Torto | sempre | - |
 | Ápio, o zelador | a Cúria (senado, no Fórum) | pela rotina dele | - |
 | Dédala | oficina das engrenagens | pela rotina dela | - |
 
-Os netos (Clélia e Pérsio) não aparecem como pessoas: a Dona Calpúrnia responde pela casa inteira. Na Biblioteca,
-só o cantinho é da Lívia (a cama, o baú, a escrivaninha, a estante); o resto do salão não tem dono.
+Na Biblioteca, só o cantinho é da Lívia (a cama, o baú, a escrivaninha, a estante); o resto do salão não tem dono.
+
+## Depois do Lucas jogar a Casa do Relojoeiro (10/12/2026)
+
+O que o Lucas disse e o que mudou (tudo RASCUNHO para ele reescrever):
+
+1. **"A avó tá falando pra todos os objetos que a gente pega. Pelo menos fala diferente."** Cada coisa de cada
+   móvel da casa tem a fala dela (`src/game/roma/falasDaCasa.ts`), e pegando de novo ela fala outra. As coisas
+   escritas à mão (a fita da Clélia, as pedras do Pérsio, o anel...) têm falas próprias; as sorteadas (livros,
+   cartas, tabuinhas) juntam a fala da coisa com a do móvel, para nunca repetir. O cantinho da Lívia também. As
+   recusas (as cartas, a Minerva, a caixinha, as coisas da irmã do Fio) mudam quando se pede de novo.
+2. **"Onde que estão os netos?"** A Clélia e o Pérsio moram lá (`src/game/roma/netosDaCasa.ts`):
+   | Hora | Clélia | Pérsio |
+   | --- | --- | --- |
+   | manhã | sala das lições (ajuda a avó) | sala de brinquedos (fugiu da lição) |
+   | tarde | no mercado com a avó | no mercado com a avó |
+   | noite | no sótão, perto da luneta do avô | no quarto dos netos |
+   Cada um tem conversa própria (pistas, o que sabem da casa, e um papo que muda a cada vez).
+3. **"Eu queria mais diálogo. Ela dá pistas... As missões aparecem."** A primeira conversa com a Dona Calpúrnia
+   (ou com um neto) faz o PEDIDO das três pedrinhas. Depois, cada um dá pistas, que ficam mais claras a cada vez
+   (a terceira já diz o lugar):
+   - a do **sótão**: a avó e a Clélia desconfiam do Pérsio; o Pérsio confessa ("no baú dos brinquedos do sótão");
+   - a da **escola**: o Pérsio perdeu no caminho da escola; os meninos deixam recado na mesa do Mestre Lino; só
+     entra quem leva livro: a cópia da Lívia;
+   - a da **taverna**: o Pérsio trocou por um figo com um menino que esquece tudo na taverna; o Marcelo guarda a
+     caixa dos achados embaixo do balcão.
+   Depois do jogo inteiro: a avó diz onde está a chave dos barris; com a engrenagem, diz que é para a Dédala; com o
+   bilhete da Lívia, diz que pode subir no sótão (de noite). A Lívia, quando recusa a caixinha, pede a chavinha e
+   dá pistas até o Marcelo. **O que me pediram**: `pedidosAtivos(objetos)` (em `objetosDaHistoria.ts`) devolve os
+   pedidos que estão valendo (quem pediu e o que fazer), tirados dos marcos e da mochila. A Mochila pode mostrar.
+4. **Sinalizar o que dá para pegar.** Um brilho discreto: chegando a uns 2,5 quadradinhos de um lugar onde ainda
+   dá para pegar ou abrir um objeto da história, aparecem uns pixels dourados piscando devagar. De longe, nada; o
+   que já foi pego, nada (`src/game/roma/brilhoDosObjetos.ts` faz a conta; `src/features/roma/BrilhoDosObjetos.tsx`
+   desenha por cima da cena 3D).
+5. **Os mistérios ficam**: o berço vazio, o cavalinho com M, o bilhete QUANDO EU VOLTAR A GENTE TERMINA O JOGO e as
+   cartas fechadas da Lívia continuam sem resposta. Olhando o berço, a Dona Calpúrnia só muda de assunto (uma vez).
+
+Os saves: as contagens novas (quantas vezes se pegou cada coisa, quantas pistas já pediu) ficam na mesma chave dos
+objetos (`coliseu.roma-nova.objetos`), num campo novo e opcional (`vezes`). O que já estava guardado continua
+valendo. Os marcos novos: `pedido-moinho`, `pedido-chavinha`, `viu-o-berco`, `calpurnia-mudou-de-assunto` e as
+conversas dos netos.
 
 ## Os objetos e as missões
 

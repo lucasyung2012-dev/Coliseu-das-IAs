@@ -149,7 +149,10 @@ describe('os objetos da história', () => {
     const conta = falarCom('calpurnia', r.e, 'octavius')!;
     expect(conta.falas.map((f) => f.texto).join(' ')).toContain('minha cômoda');
     expect(conta.e.marcos).toContain('livia-contou-dos-barris'); // o marco guardado continua com o nome antigo
-    expect(falarCom('calpurnia', conta.e, 'octavius')).toBe(null);
+    // falando de novo, ela não conta outra vez: diz onde fica a chave (10/12: ela sempre tem o que dizer)
+    const deNovo = falarCom('calpurnia', conta.e, 'octavius')!;
+    expect(deNovo.falas.map((f) => f.texto).join(' ')).toContain('gaveta do meio');
+    expect(deNovo.e.marcos).toEqual(conta.e.marcos);
   });
 
   it('OS BARRIS DO AVÔ: a chave emprestada abre, sai a engrenagem número 1, a chave volta e a Dédala explica', () => {
