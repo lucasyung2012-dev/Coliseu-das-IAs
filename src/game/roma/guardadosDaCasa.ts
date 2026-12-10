@@ -1,4 +1,5 @@
 import type { Guardado, ItemGuardado } from './romaNova';
+import { ehLivro, livrosSorteados } from './livrosDaEstante';
 
 /**
  * O QUE TEM GUARDADO NOS MÓVEIS (08/12/2026, o Lucas: os baús que não abriam). Todo baú, cômoda, despensa,
@@ -279,5 +280,11 @@ export function guardadoDaCasa(predio: string, comodo: string, movel: string, ti
     return { nome, itens };
   });
   const de = /^[^ ]*a( |$)/i.test(comodo) && !/^(sofá|dia|mapa)/i.test(comodo) ? 'da' : 'do';
+  // a estante é cheia de livros de verdade (10/12/2026): cada prateleira ganha os dela, para ler
+  if (tipo === 'estante') {
+    const jaTem = partes.flatMap((pt) => pt.itens).filter(ehLivro).length;
+    const livros = livrosSorteados(comodo, chave, partes.length, jaTem);
+    return { titulo: `${nomeDoMovel(movel, tipo)} ${de} ${comodo}`, tipo, partes: partes.map((pt, i) => ({ ...pt, livros: livros[i] ?? [] })) };
+  }
   return { titulo: `${nomeDoMovel(movel, tipo)} ${de} ${comodo}`, tipo, partes };
 }

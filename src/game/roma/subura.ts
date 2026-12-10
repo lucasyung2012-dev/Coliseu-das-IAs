@@ -132,7 +132,7 @@ export const moveisDaSubura: Roma['moveis'] = [
   { x: 163, y: 23, tipo: 'mesa-taverna' },
   { x: 166, y: 23, tipo: 'mesa-taverna' },
   { x: 168, y: 22, tipo: 'banco-canto' },
-  // a casa da Lívia: a estante escondida atrás da cortina, a cama e a escrivaninha
+  // a casa da Lívia: a estante cheia de livros, a cama e a escrivaninha
   { x: 140, y: 33, tipo: 'estante' },
   { x: 141, y: 33, tipo: 'estante' },
   { x: 144, y: 33, tipo: 'cama' },
@@ -311,7 +311,7 @@ export const pessoasDaSubura: PessoaRoma[] = [
 ];
 
 export const coisasDaSubura: CoisaRoma[] = [
-  { id: 'estante-livia', andar: 'rua', x: 140, y: 33, falas: [{ quem: 'narrador', texto: 'Atrás de uma cortina, uma estante cheia: poesia, história, mapas do céu. Na lombada de um deles, o carimbo: RECOLHIDO.' }] },
+  { id: 'estante-livia', andar: 'rua', x: 140, y: 33, falas: [{ quem: 'narrador', texto: 'Uma estante cheia até o alto: poesia, história, mapas do céu, máquinas. Na lombada de um dos livros, um carimbo vermelho: RECOLHIDO.' }] },
   { id: 'cano-fio', andar: 'rua', x: 171, y: 34, falas: [{ quem: 'narrador', texto: 'Canos de tamanhos diferentes amarrados juntos. Quando passa um vento pela janela, eles tocam três notas. A quarta falta.' }] },
   { id: 'altar-esquina', andar: 'rua', x: 194, y: 21, falas: [{ quem: 'narrador', texto: 'O altarzinho dos deuses da esquina. Velas, flores murchas e um bilhete dobrado: "que a minha filha volte".' }] },
   { id: 'fonte-subura', andar: 'rua', x: 148, y: 39, falas: [{ quem: 'narrador', texto: 'A fonte do bairro. A água sai da boca de um leão sem nariz. Todo mundo da Baixada passa aqui pelo menos uma vez por dia.' }] },

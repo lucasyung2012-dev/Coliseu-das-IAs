@@ -1,24 +1,29 @@
 import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Guardado, ItemGuardado } from '@/game/roma/romaNova';
+import { foiLido, livrosDaPrateleira, type Livro } from '@/game/roma/livrosDaEstante';
 import { tocar } from '@/ui/somHistoria';
-import { BRONZE, CREME, FERRO, MAD_ESC, ci, ciDeitado, cx, brilho, matsCaixa } from './moveis3d/pecas';
+import Icone from '@/ui/pixel/Icones';
+import { BRONZE, CREME, FERRO, MAD_ESC, ci, ciDeitado, cx, brilho, encherPrateleira, livroEmPe, matsCaixa } from './moveis3d/pecas';
+import { sorteio } from './pixel3d';
+import LeitorDeLivro from './LeitorDeLivro';
 
 /**
  * O MÓVEL DE PERTO EM 3D (07/12/2026, pedido do Lucas: "quando você abre, ele tem que estar 3D e bem
  * detalhado, com animação e efeito sonoro, e bem bonitão"). A cidade some e fica só o móvel, grande:
  * - gaveteiro: cada gaveta desliza para fora e mostra o que tem dentro;
  * - baú: a tampa abre na dobradiça; a bandeja de cima levanta e mostra o fundo;
- * - estante: a cortina de cada prateleira enrola para cima;
+ * - estante: sem cortina (10/12/2026, o Lucas: "estante de verdade, cheia de livros"): tocar numa prateleira
+ *   chega perto dela, tocar num livro abre o livro para ler (LeitorDeLivro.tsx);
  * - despensa: cada portinha abre girando.
  * Arrastar o dedo gira o móvel um pouco. Tocar numa coisa guardada: ela pula e aparece o que é.
  * Tudo montado em peças 3D (nada de emoji).
  */
 
 interface Parte {
-  /** O que se mexe (gaveta, tampa, cortina, porta) e como. */
+  /** O que se mexe (gaveta, tampa, porta; a prateleira da estante não se mexe, a câmera chega perto) e como. */
   mexe: THREE.Object3D;
-  jeito: 'gaveta' | 'tampa' | 'bandeja' | 'cortina' | 'porta';
+  jeito: 'gaveta' | 'tampa' | 'bandeja' | 'prateleira' | 'porta';
   alvo: number;
   prog: number;
   /** Onde estão as coisas dessa parte (para só poder pegar com ela aberta). */
@@ -29,6 +34,8 @@ interface Parte {
    * aberta), o quanto a câmera olha de cima (radianos) e a distância (vezes a largura do móvel).
    */
   vista: { foco: THREE.Vector3; elev: number; perto: number };
+  /** Na estante: os livros da prateleira (cada um com o Livro em userData.livro). */
+  livros?: THREE.Object3D[];
 }
 
 /** A câmera de longe, vendo o móvel inteiro, e a de perto, olhando a parte aberta. */
@@ -206,13 +213,13 @@ function coisa3d(it: ItemGuardado, k: number): THREE.Group {
 }
 
 /** Põe as coisas de uma parte em fila, no chão dela (y), entre x0 e x1, na fundura z. */
-function porItens(pai: THREE.Object3D, itens: ItemGuardado[], x0: number, x1: number, y: number, z: number, base: number): THREE.Object3D[] {
+function porItens(pai: THREE.Object3D, itens: ItemGuardado[], x0: number, x1: number, y: number, z: number, base: number, escala = 1.25): THREE.Object3D[] {
   const n = itens.length;
   return itens.map((it, k) => {
     const o = coisa3d(it, base + k);
     o.position.set(x0 + ((k + 0.5) * (x1 - x0)) / Math.max(1, n), y, z + (k % 2 ? 0.05 : -0.04));
     o.rotation.y = (k % 2 ? 0.25 : -0.2);
-    o.scale.setScalar(1.25);
+    o.scale.setScalar(escala);
     o.userData.item = it;
     o.userData.y0 = y;
     pai.add(o);
@@ -326,46 +333,141 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
     return { grupo, partes, alto: H + 0.3, largo: W };
   }
 
-  // estante e despensa: um armário de prateleiras; cada prateleira com cortina (estante) ou portinha (despensa)
-  const W = g.tipo === 'despensa' ? 1.3 : 1.4;
+  if (g.tipo === 'estante') return montarEstante(g, madeira, clara, escura);
+
+  // a despensa: um armário de prateleiras, cada prateleira com a sua portinha
+  const W = 1.3;
   const D = 0.55;
   const hP = 0.46;
   const H = n * hP + 0.14;
   cx(grupo, W, H, 0.04, 0, 0, -D / 2, escura, 'madeira');
   for (const x of [-W / 2, W / 2]) cx(grupo, 0.06, H, D, x, 0, 0, madeira, 'madeira');
   cx(grupo, W + 0.1, 0.07, D + 0.08, 0, H, 0, clara, 'madeira');
-  if (g.tipo === 'despensa') for (let k = 0; k < 3; k++) ci(grupo, 0.07, 0.09, 0.2 + k * 0.05, -0.4 + k * 0.4, H + 0.07, 0, ['#b8683a', '#d8c8a0', '#6a8a3a'][k]!);
+  for (let k = 0; k < 3; k++) ci(grupo, 0.07, 0.09, 0.2 + k * 0.05, -0.4 + k * 0.4, H + 0.07, 0, ['#b8683a', '#d8c8a0', '#6a8a3a'][k]!);
   g.partes.forEach((p, k) => {
     const y = 0.1 + (n - 1 - k) * hP;
     cx(grupo, W - 0.08, 0.04, D - 0.04, 0, y - 0.04, 0, clara, 'madeira');
     const itens = porItens(grupo, p.itens, -W / 2 + 0.22, W / 2 - 0.22, y, -0.03, base);
     base += p.itens.length;
     itens.forEach((o) => o.traverse((c) => (c.userData.parte = k)));
-    if (g.tipo === 'estante') {
-      // a cortina: pano listrado na varinha; enrola para cima
-      const pivo = new THREE.Group();
-      const pano = new THREE.Group();
-      const corPano = ['#a83a2a', '#3a6a5a', '#6a4a8a', '#c8962a'][k % 4]!;
-      cx(pano, W - 0.1, hP - 0.06, 0.02, 0, -(hP - 0.06), 0, corPano, 'pano');
-      for (let i = 0; i < 3; i++) cx(pano, W - 0.1, 0.03, 0.025, 0, -(hP - 0.06) + 0.06 + i * 0.12, 0, '#e8d8b0', 'pano');
-      pivo.add(pano);
-      ciDeitado(grupo, 0.02, W - 0.04, 0, y + hP - 0.1, D / 2 + 0.02, BRONZE, 'metal');
-      pivo.position.set(0, y + hP - 0.06, D / 2 + 0.03);
-      pivo.userData.pano = pano;
-      pivo.traverse((o) => (o.userData.parte = k));
-      grupo.add(pivo);
-      partes.push({ mexe: pivo, jeito: 'cortina', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, y + 0.12, 0), elev: 0.32, perto: 1.3 } });
-    } else {
-      // a portinha: gira na dobradiça da esquerda
-      const pivo = new THREE.Group();
-      cx(pivo, W - 0.1, hP - 0.06, 0.04, (W - 0.1) / 2, 0, 0, madeira, 'madeira');
-      cx(pivo, W - 0.26, hP - 0.18, 0.015, (W - 0.1) / 2, 0.06, 0.025, clara, 'madeira');
-      cx(pivo, 0.04, 0.12, 0.05, W - 0.2, (hP - 0.06) / 2 - 0.06, 0.04, BRONZE, 'metal');
-      pivo.position.set(-W / 2 + 0.05, y - 0.02, D / 2);
-      pivo.traverse((o) => (o.userData.parte = k));
-      grupo.add(pivo);
-      partes.push({ mexe: pivo, jeito: 'porta', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, y + 0.12, 0), elev: 0.32, perto: 1.3 } });
+    // a portinha: gira na dobradiça da esquerda
+    const pivo = new THREE.Group();
+    cx(pivo, W - 0.1, hP - 0.06, 0.04, (W - 0.1) / 2, 0, 0, madeira, 'madeira');
+    cx(pivo, W - 0.26, hP - 0.18, 0.015, (W - 0.1) / 2, 0.06, 0.025, clara, 'madeira');
+    cx(pivo, 0.04, 0.12, 0.05, W - 0.2, (hP - 0.06) / 2 - 0.06, 0.04, BRONZE, 'metal');
+    pivo.position.set(-W / 2 + 0.05, y - 0.02, D / 2);
+    pivo.traverse((o) => (o.userData.parte = k));
+    grupo.add(pivo);
+    partes.push({ mexe: pivo, jeito: 'porta', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, y + 0.12, 0), elev: 0.32, perto: 1.3 } });
+  });
+  return { grupo, partes, alto: H + 0.1, largo: W };
+}
+
+/** Um número para o sorteio dos enfeites, sempre o mesmo para a mesma estante. */
+function numeroDe(t: string) {
+  let h = 7;
+  for (let i = 0; i < t.length; i++) h = (h * 31 + t.charCodeAt(i)) % 233279;
+  return h + 1;
+}
+
+/**
+ * Um livro da estante que se pode pegar (maior que os de enfeite, com a etiqueta do título na lombada): o livro
+ * de capa em pé, o rolo deitado com a etiqueta pendurada ou as tabuinhas de cera amarradas. A origem é o meio
+ * do chão dele; a largura fica em userData.larg. Lido, ganha a fitinha vermelha (userData.fita).
+ */
+function livro3d(l: Livro, s: () => number): THREE.Group {
+  const o = new THREE.Group();
+  const forma = l.forma ?? 'livro';
+  let fita: THREE.Object3D;
+  if (forma === 'rolo') {
+    ciDeitado(o, 0.055, 0.28, 0, 0, 0.02, CREME, 'pano');
+    ciDeitado(o, 0.02, 0.36, 0, 0.035, 0.02, MAD_ESC, 'madeira');
+    // a etiqueta do título pendurada na frente (era assim que se achava o rolo em Roma)
+    cx(o, 0.06, 0.08, 0.012, 0.07, -0.0, 0.085, l.cor, 'pano');
+    cx(o, 0.008, 0.04, 0.008, 0.07, 0.07, 0.08, '#e8d8b0');
+    fita = cx(o, 0.025, 0.1, 0.01, -0.08, 0.0, 0.08, '#d0383c', 'pano');
+    o.userData.larg = 0.37;
+  } else if (forma === 'tabuinha') {
+    for (let i = 0; i < 3; i++) {
+      cx(o, 0.034, 0.26, 0.22, -0.04 + i * 0.04, 0, 0, '#8a6a44', 'madeira');
+      cx(o, 0.036, 0.2, 0.012, -0.04 + i * 0.04, 0.03, 0.105, '#4a3a22');
     }
+    cx(o, 0.13, 0.02, 0.23, 0, 0.13, 0, l.cor, 'pano');
+    fita = cx(o, 0.025, 0.16, 0.01, 0.04, 0.14, 0.118, '#d0383c', 'pano');
+    o.userData.larg = 0.13;
+  } else {
+    const w = 0.08 + s() * 0.03 + Math.min(0.03, l.paginas.length * 0.006);
+    const h = 0.32 + s() * 0.06;
+    const d = 0.3;
+    livroEmPe(o, -w / 2, 0, 0, w, h, d, l.cor, true);
+    if (l.carimbo) {
+      // o carimbo vermelho atravessado na lombada
+      cx(o, w + 0.01, 0.09, 0.014, 0, h * 0.38, d / 2, '#b0242a');
+      cx(o, w - 0.02, 0.05, 0.016, 0, h * 0.38 + 0.02, d / 2, '#e8c8a8');
+      cx(o, w - 0.04, 0.012, 0.018, 0, h * 0.38 + 0.039, d / 2, '#b0242a');
+    } else {
+      // a etiqueta clara do título
+      cx(o, w * 0.66, 0.07, 0.012, 0, h * 0.48, d / 2, '#efe2c0', 'pano');
+      cx(o, w * 0.4, 0.01, 0.014, 0, h * 0.48 + 0.035, d / 2, '#5a3a1e');
+    }
+    fita = cx(o, 0.024, 0.2, 0.01, w * 0.2, h - 0.15, d / 2 + 0.008, '#d0383c', 'pano');
+    o.userData.larg = w;
+  }
+  fita.visible = false;
+  o.userData.fita = fita;
+  return o;
+}
+
+/**
+ * A ESTANTE DE PERTO (10/12/2026): três prateleiras cheias, sem cortina. Em cada uma, da esquerda, os livros
+ * que se pode ler (da planta ou sorteados); no meio, a fileira de enfeite (livros em pé, deitados, rolos); na
+ * direita, o que mais estiver guardado (a ampulheta, a tabuinha, o mapa).
+ */
+function montarEstante(g: Guardado, madeira: string, clara: string, escura: string): { grupo: THREE.Group; partes: Parte[]; alto: number; largo: number } {
+  const grupo = new THREE.Group();
+  const partes: Parte[] = [];
+  const n = g.partes.length;
+  const W = 1.5;
+  const D = 0.5;
+  const hP = 0.52;
+  const H = n * hP + 0.14;
+  const s = sorteio(numeroDe(g.titulo));
+  // a estante que não é de livro (a das lanternas, a dos frascos) não ganha a fileira de livros de enfeite
+  const deLivros = g.partes.some((_, k) => livrosDaPrateleira(g, k).livros.length > 0);
+  cx(grupo, W, H, 0.04, 0, 0, -D / 2, escura, 'madeira');
+  for (const x of [-W / 2, W / 2]) cx(grupo, 0.06, H, D, x, 0, 0, madeira, 'madeira');
+  cx(grupo, W + 0.1, 0.07, D + 0.08, 0, H, 0, clara, 'madeira');
+  cx(grupo, W, 0.1, D, 0, 0, 0, escura, 'madeira');
+  let base = 0;
+  g.partes.forEach((_, k) => {
+    const y = 0.1 + (n - 1 - k) * hP;
+    cx(grupo, W - 0.08, 0.04, D - 0.04, 0, y - 0.04, 0, clara, 'madeira');
+    const prat = new THREE.Group();
+    grupo.add(prat);
+    const { livros, coisas } = livrosDaPrateleira(g, k);
+    const z = -0.02;
+    let x = -W / 2 + 0.08;
+    const objs = livros.map((l) => {
+      const o = livro3d(l, s);
+      const larg = o.userData.larg as number;
+      o.position.set(x + larg / 2, y, z);
+      x += larg + 0.035;
+      o.userData.livro = l;
+      o.userData.z0 = z;
+      o.userData.y0 = y;
+      prat.add(o);
+      return o;
+    });
+    // o que mais tem guardado, na ponta direita
+    const LARG_COISA = 0.27;
+    const xC1 = W / 2 - 0.06;
+    const xC0 = xC1 - coisas.length * LARG_COISA;
+    const itens = porItens(prat, coisas, xC0, xC1, y, -0.02, base, 1.05);
+    base += coisas.length;
+    // e o resto da prateleira cheio de livros de enfeite
+    if (deLivros && xC0 - x > 0.12) encherPrateleira(prat, s, x + 0.01, xC0 - 0.03, y, z - 0.03, 0.34, 0.28, k + 1);
+    prat.traverse((o) => (o.userData.parte = k));
+    partes.push({ mexe: prat, jeito: 'prateleira', alvo: 0, prog: 0, itens, livros: objs, vista: { foco: new THREE.Vector3(0, y + 0.19, 0.05), elev: 0.1, perto: 1.0 } });
   });
   return { grupo, partes, alto: H + 0.1, largo: W };
 }
@@ -373,12 +475,25 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
 /** O quanto a gaveta sai (quase inteira: a de cima ficava meio escondida embaixo do tampo). */
 const PUXA = 0.66;
 
-const SOM_ABRE: Record<Parte['jeito'], Parameters<typeof tocar>[0]> = { gaveta: 'gaveta', tampa: 'tampa', bandeja: 'pagina', cortina: 'pagina', porta: 'armario' };
+const SOM_ABRE: Record<Parte['jeito'], Parameters<typeof tocar>[0]> = { gaveta: 'gaveta', tampa: 'tampa', bandeja: 'pagina', prateleira: 'pagina', porta: 'armario' };
+
+/** O que a tela de fora (os botões de baixo) manda a estante fazer. */
+interface Controle {
+  focar: (k: number | null) => void;
+  abrirLivro: (l: Livro) => void;
+}
 
 export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: () => void }) {
   const caixa = useRef<HTMLDivElement>(null);
   const [lendo, setLendo] = useState<ItemGuardado | null>(null);
   const [algumaAberta, setAlgumaAberta] = useState(false);
+  const ehEstante = g.tipo === 'estante';
+  /** Na estante: a prateleira de perto (ou null, a estante inteira) e o livro aberto. */
+  const [prateleira, setPrateleira] = useState<number | null>(null);
+  const [livro, setLivro] = useState<Livro | null>(null);
+  const livroRef = useRef<Livro | null>(null);
+  livroRef.current = livro;
+  const ctrl = useRef<Controle | null>(null);
 
   useEffect(() => {
     const el = caixa.current;
@@ -415,7 +530,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
     const meio = new THREE.Vector3(0, alto * 0.45, 0);
     const longe = Math.max(alto * 1.25, largo * 1.15) * 1.55 + 0.5;
     // a câmera de longe (o móvel inteiro): o quanto olha de cima depende do móvel
-    const deCima = g.tipo === 'gaveteiro' ? 0.72 : g.tipo === 'bau' ? 0.62 : 0.4;
+    const deCima = g.tipo === 'gaveteiro' ? 0.72 : g.tipo === 'bau' ? 0.62 : g.tipo === 'estante' ? 0.18 : 0.4;
     const geral: VistaGuardado = { foco: new THREE.Vector3(meio.x, meio.y - 0.05, meio.z), elev: Math.atan(deCima), dist: longe * Math.hypot(1, deCima) };
     /** A ordem em que as partes foram abertas (a câmera olha a última aberta). */
     const ordem: number[] = [];
@@ -450,7 +565,9 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
       const e = Math.min(1, t / 0.55);
       const suave = 1 - Math.pow(1 - e, 3);
       if (!arrasto) giroAlvo *= 0.985;
-      giro += (giroAlvo + Math.sin(t * 0.6) * 0.04 - giro) * 0.12;
+      // de perto de uma prateleira, a estante fica quietinha (para mirar o livro com o dedo)
+      const balanco = ehEstante && ordem.length ? 0 : Math.sin(t * 0.6) * 0.04;
+      giro += (giroAlvo + balanco - giro) * 0.12;
       pivo.rotation.y = giro;
       pivo.updateMatrixWorld();
       // vai devagar para a vista da parte aberta (ou de volta ao móvel inteiro)
@@ -472,11 +589,15 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
           p.mexe.position.z = -v * 0.75;
           p.mexe.rotation.x = -v * 0.3;
         }
-        if (p.jeito === 'cortina') {
-          const pano = p.mexe.userData.pano as THREE.Object3D;
-          pano.scale.y = Math.max(0.06, 1 - v);
-        }
         if (p.jeito === 'porta') p.mexe.rotation.y = -v * 1.9;
+        // o livro aberto sai da estante (e volta quando fecha); o lido ganha a fitinha
+        for (const o of p.livros ?? []) {
+          const l = o.userData.livro as Livro;
+          const fora = livroRef.current?.id === l.id ? 1 : 0;
+          o.position.z += ((o.userData.z0 as number) + fora * 0.22 - o.position.z) * 0.18;
+          o.position.y += ((o.userData.y0 as number) + fora * 0.03 - o.position.y) * 0.18;
+          (o.userData.fita as THREE.Object3D).visible = foiLido(l.id);
+        }
       }
       // a coisa tocada pula e gira
       for (const [o, t0] of pulo) {
@@ -494,20 +615,53 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
     };
     requestAnimationFrame(tick);
 
+    /** Na estante: chega perto de uma prateleira (ou volta para a estante inteira, com null). */
+    const focar = (k: number | null) => {
+      partes.forEach((q, i) => (q.alvo = i === k ? 1 : 0));
+      ordem.length = 0;
+      if (k !== null && partes[k]) ordem.push(k);
+      tocar('pagina');
+      setLendo(null);
+      setPrateleira(k !== null && partes[k] ? k : null);
+      setAlgumaAberta(k !== null);
+    };
+    const abrirLivro = (l: Livro) => {
+      const k = partes.findIndex((p) => p.livros?.some((o) => (o.userData.livro as Livro).id === l.id));
+      if (k >= 0 && partes[k]!.alvo !== 1) focar(k);
+      tocar('pegar');
+      setLendo(null);
+      setLivro(l);
+    };
+    ctrl.current = { focar, abrirLivro };
+
     const ray = new THREE.Raycaster();
     const pegar = (ev: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect();
       ray.setFromCamera(new THREE.Vector2(((ev.clientX - r.left) / r.width) * 2 - 1, -((ev.clientY - r.top) / r.height) * 2 + 1), cam);
       const hit = ray.intersectObject(grupo, true)[0];
       if (!hit) return;
-      // subiu até achar uma coisa guardada ou uma parte
+      // subiu até achar uma coisa guardada, um livro ou uma parte
       let o: THREE.Object3D | null = hit.object;
       let item: THREE.Object3D | null = null;
+      let livroAchado: Livro | null = null;
       while (o && o !== grupo) {
         if (o.userData.item) item = o;
+        if (o.userData.livro) livroAchado = o.userData.livro as Livro;
         o = o.parent;
       }
       const k = hit.object.userData.parte as number | undefined;
+      if (ehEstante) {
+        if (k === undefined || !partes[k]) return;
+        // longe, o toque chega perto da prateleira; de perto, pega o livro (ou a coisa) tocado
+        if (partes[k]!.alvo !== 1) return void focar(k);
+        if (livroAchado) return void abrirLivro(livroAchado);
+        if (item && partes[k]!.itens.includes(item)) {
+          tocar('pegar');
+          pulo.set(item, performance.now());
+          setLendo(item.userData.item as ItemGuardado);
+        }
+        return;
+      }
       if (item && k !== undefined && partes[k] && partes[k]!.prog > 0.6 && partes[k]!.itens.includes(item)) {
         tocar('pegar');
         pulo.set(item, performance.now());
@@ -557,16 +711,23 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
     cv.addEventListener('pointermove', move);
     cv.addEventListener('pointerup', sobe);
     cv.addEventListener('pointercancel', () => (arrasto = null));
-    // para conferir de fora (os testes de tela abrem uma parte sem precisar mirar o dedo)
-    (window as unknown as { __abrirParte?: (k: number) => void }).__abrirParte = (k) => {
+    // para conferir de fora (os testes de tela abrem uma parte ou um livro sem precisar mirar o dedo)
+    const w = window as unknown as { __abrirParte?: (k: number) => void; __abrirLivro?: (id: string) => void };
+    w.__abrirParte = (k) => {
       const p = partes[k];
       if (!p) return;
+      if (ehEstante) return void focar(k);
       if (p.jeito === 'bandeja' && partes[0]!.alvo === 0) abrirFechar(partes[0]!);
       abrirFechar(p);
     };
+    w.__abrirLivro = (id) => {
+      for (const p of partes) for (const o of p.livros ?? []) if ((o.userData.livro as Livro).id === id) return void abrirLivro(o.userData.livro as Livro);
+    };
     return () => {
       vivo = false;
-      delete (window as unknown as { __abrirParte?: unknown }).__abrirParte;
+      ctrl.current = null;
+      delete w.__abrirParte;
+      delete w.__abrirLivro;
       ro.disconnect();
       cena.traverse((o) => {
         if (o instanceof THREE.Mesh && o.geometry !== undefined) o.geometry.dispose();
@@ -574,31 +735,85 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
       renderer.dispose();
       cv.remove();
     };
-  }, [g]);
+  }, [g, ehEstante]);
 
-  const dica = g.tipo === 'gaveteiro' ? 'Toque numa gaveta para puxar.' : g.tipo === 'bau' ? 'Toque no baú para abrir a tampa.' : g.tipo === 'despensa' ? 'Toque numa portinha para abrir.' : 'Toque numa cortina para enrolar.';
+  const dica = g.tipo === 'gaveteiro' ? 'Toque numa gaveta para puxar.' : g.tipo === 'bau' ? 'Toque no baú para abrir a tampa.' : g.tipo === 'despensa' ? 'Toque numa portinha para abrir.' : 'Toque numa prateleira para ver os livros de perto.';
+  const largura = 'max-w-[640px] lg:max-w-[880px]';
+  const botao = 'flex min-h-[36px] items-center gap-1.5 border-2 border-[#c8962a] bg-black/60 px-2 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:min-h-[44px] lg:px-3 lg:text-[11px]';
+  const daPrateleira = ehEstante && prateleira !== null ? livrosDaPrateleira(g, prateleira).livros : [];
 
   return (
     <div className="fixed inset-0 z-[600] flex flex-col items-center gap-1 p-2" style={{ background: 'radial-gradient(ellipse at 50% 45%, #4a3424 0%, #1a120c 60%, #0a0705 100%)' }} role="dialog" aria-label={g.titulo}>
-      <div className="flex w-full max-w-[640px] items-center justify-between gap-2">
+      <div className={`flex w-full ${largura} items-center justify-between gap-2`}>
         <p className="font-pixel text-[10px] text-[#f2c14e] lg:text-[13px]">{g.titulo.toUpperCase()}</p>
-        <button type="button" onClick={onFechar} className="border-2 border-[#c8962a] bg-black/60 px-3 py-1 font-pixel text-[9px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:text-[11px]">
+        <button type="button" onClick={onFechar} className={botao}>
+          <span className="block w-2.5 lg:w-3.5">
+            <Icone nome="xis" className="w-full" />
+          </span>
           FECHAR
         </button>
       </div>
-      <div ref={caixa} className="relative min-h-0 w-full max-w-[640px] flex-1 overflow-hidden" />
-      <div className="flex min-h-[40px] w-full max-w-[640px] shrink-0 items-center border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]">
-        {lendo ? (
-          <span>
-            <span className="text-[#f2c14e]">{lendo.nome.toUpperCase()}: </span>
-            {lendo.texto}
-          </span>
-        ) : algumaAberta ? (
-          'Toque numa coisa para ver de perto. Arraste para girar.'
-        ) : (
-          dica
-        )}
-      </div>
+      <div ref={caixa} className={`relative min-h-0 w-full ${largura} flex-1 overflow-hidden`} />
+      {ehEstante ? (
+        <div className={`flex w-full ${largura} shrink-0 flex-col gap-1 border-2 border-[#c8962a] bg-black/70 p-1.5 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:p-2 lg:text-[10px]`}>
+          <p className="px-0.5">
+            {lendo ? (
+              <>
+                <span className="text-[#f2c14e]">{lendo.nome.toUpperCase()}: </span>
+                {lendo.texto}
+              </>
+            ) : prateleira !== null ? (
+              `${(g.partes[prateleira]?.nome ?? '').toUpperCase()}: toque num livro para ler.`
+            ) : (
+              g.bilhete ?? dica
+            )}
+          </p>
+          <div className="flex flex-wrap gap-1">
+            {prateleira === null
+              ? g.partes.map((pt, k) => (
+                  <button key={k} type="button" className={botao} onClick={() => ctrl.current?.focar(k)}>
+                    <span className="block w-3 lg:w-4">
+                      <Icone nome="livro" className="w-full" />
+                    </span>
+                    {pt.nome.toUpperCase()} ({livrosDaPrateleira(g, k).livros.length})
+                  </button>
+                ))
+              : (
+                  <>
+                    <button type="button" className={botao} onClick={() => ctrl.current?.focar(null)} aria-label="Ver a estante inteira">
+                      <span className="block w-3 lg:w-4">
+                        <Icone nome="voltar" className="w-full" />
+                      </span>
+                      ESTANTE
+                    </button>
+                    {daPrateleira.map((l) => (
+                      <button key={l.id} type="button" className={botao} onClick={() => ctrl.current?.abrirLivro(l)}>
+                        <span className="block w-3 lg:w-4">
+                          <Icone nome={foiLido(l.id) ? 'check' : l.forma === 'rolo' ? 'pagina' : l.forma === 'tabuinha' ? 'quadro' : 'livro'} className="w-full" />
+                        </span>
+                        {l.titulo}
+                        {l.carimbo && <span className="ml-1 border border-[#d0383c] px-1 text-[#ff6a5a]">{l.carimbo}</span>}
+                      </button>
+                    ))}
+                  </>
+                )}
+          </div>
+        </div>
+      ) : (
+        <div className={`flex min-h-[40px] w-full ${largura} shrink-0 items-center border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]`}>
+          {lendo ? (
+            <span>
+              <span className="text-[#f2c14e]">{lendo.nome.toUpperCase()}: </span>
+              {lendo.texto}
+            </span>
+          ) : algumaAberta ? (
+            'Toque numa coisa para ver de perto. Arraste para girar.'
+          ) : (
+            dica
+          )}
+        </div>
+      )}
+      {livro && <LeitorDeLivro livro={livro} onFechar={() => setLivro(null)} />}
     </div>
   );
 }

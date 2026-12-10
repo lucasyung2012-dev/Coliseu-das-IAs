@@ -195,6 +195,111 @@ export const banco = (larg = 0.86): Modelo =>
     cx(g, W, 0.07, 0.38, 0, 0.4, 0, MAD, 'madeira');
   });
 
+/** Os tons das lombadas (mais que os de LIVROS: estante de verdade tem de tudo). */
+export const LOMBADAS = [...LIVROS, '#7a2a3a', '#3a5a4a', '#8a5a2a', '#c8b078', '#4a3a6a', '#9a4a2a', '#2a5a5a'];
+
+/** Um livro em pé (x é a esquerda dele, y o chão da prateleira, z o meio da fundura); devolve a lombada. */
+export function livroEmPe(g: THREE.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, cor: string, faixa = true, inclina = 0) {
+  const p = new THREE.Group();
+  cx(p, w, h, d, 0, 0, 0, cor, 'pano');
+  // as páginas aparecendo em cima (um pouco mais para dentro) e as faixas douradas da lombada
+  cx(p, w * 0.8, 0.008, d - 0.03, 0, h - 0.004, -0.008, CREME);
+  if (faixa) {
+    cx(p, w + 0.004, 0.014, 0.01, 0, h * 0.78, d / 2, '#d8b860', 'metal');
+    cx(p, w + 0.004, 0.014, 0.01, 0, h * 0.18, d / 2, '#d8b860', 'metal');
+  }
+  p.position.set(x + w / 2, y, z);
+  p.rotation.z = inclina;
+  g.add(p);
+  return p;
+}
+
+/** Um rolo de pergaminho deitado de ponta para a frente (a rodelinha clara aparece). */
+export function roloDePonta(g: THREE.Object3D, x: number, y: number, z: number, r: number, comp: number, cor = CREME) {
+  const m = ci(g, r, r, comp, x, y + r, z - comp / 2, cor, 'pano', 8);
+  m.rotation.x = Math.PI / 2;
+  // o cabinho de madeira no meio do rolo
+  const c = ci(g, r * 0.22, r * 0.22, comp + 0.02, x, y + r, z - comp / 2 - 0.01, '#9a7448', 'madeira', 6);
+  c.rotation.x = Math.PI / 2;
+  return m;
+}
+
+/**
+ * ENCHE UMA PRATELEIRA DE LIVROS (10/12/2026, o Lucas: "estante de verdade, cheia de livros"): fileiras de
+ * lombadas de cores, alturas e grossuras diferentes, um livro encostado no outro de vez em quando, uma pilha
+ * deitada, os rolos de pergaminho num nicho (é Roma) e, às vezes, uma lamparina ou uma estatueta. Entre x0 e
+ * x1, no chão y, na fundura z (o meio); `alto` é o maior livro que cabe.
+ */
+export function encherPrateleira(g: THREE.Object3D, s: () => number, x0: number, x1: number, y: number, z: number, alto: number, fundo: number, k = 0) {
+  // em cada prateleira, uma coisa diferente num canto (o nicho de rolos, a pilha deitada, um enfeite ou nada)
+  const especial = (k + Math.floor(s() * 4)) % 4;
+  const naDireita = s() < 0.5;
+  const larg = especial === 0 ? 0.24 : especial === 1 ? 0.22 : especial === 2 ? 0.12 : 0;
+  const ex = naDireita ? x1 - larg : x0;
+  if (especial === 0) {
+    // o nicho dos rolos: uma caixinha de madeira com as pontas dos rolos para fora
+    const hN = Math.min(alto, 0.26);
+    cx(g, larg, 0.02, fundo, ex + larg / 2, y, z, MAD_ESC, 'madeira');
+    cx(g, larg, 0.02, fundo, ex + larg / 2, y + hN, z, MAD_ESC, 'madeira');
+    for (const dx of [0, larg / 2, larg]) cx(g, 0.02, hN, fundo, ex + Math.min(larg - 0.01, Math.max(0.01, dx)), y, z, MAD_ESC, 'madeira');
+    cx(g, larg, 0.015, fundo, ex + larg / 2, y + hN / 2, z, MAD_ESC, 'madeira');
+    for (let i = 0; i < 2; i++)
+      for (let j = 0; j < 2; j++) {
+        const cor = s() < 0.3 ? '#e0d0a8' : CREME;
+        roloDePonta(g, ex + larg * 0.25 + i * larg * 0.5, y + 0.02 + j * (hN / 2), z + 0.03, Math.min(0.045, hN / 4 - 0.012), fundo - 0.02, cor);
+      }
+  } else if (especial === 1) {
+    // a pilha de livros deitados
+    let yy = y;
+    const n = 2 + Math.floor(s() * 3);
+    for (let i = 0; i < n; i++) {
+      const w = larg - 0.02 - s() * 0.04;
+      const h = 0.035 + s() * 0.02;
+      const b = cx(g, w, h, fundo * 0.8, ex + larg / 2 + (s() - 0.5) * 0.02, yy, z, LOMBADAS[Math.floor(s() * LOMBADAS.length)]!, 'pano');
+      b.rotation.y = (s() - 0.5) * 0.25;
+      yy += h;
+    }
+  } else if (especial === 2) {
+    if (s() < 0.5) {
+      // a lamparina de barro acesa
+      ci(g, 0.035, 0.045, 0.04, ex + larg / 2, y, z + 0.04, BARRO, 'liso', 8);
+      cx(g, 0.05, 0.02, 0.025, ex + larg / 2 + 0.04, y + 0.03, z + 0.04, BARRO);
+      brilho(g, 0.018, 0.04, 0.018, ex + larg / 2 + 0.055, y + 0.05, z + 0.04, '#ffc850');
+    } else {
+      // a estatueta: um bustinho de pedra num pedestal
+      cx(g, 0.07, 0.05, 0.07, ex + larg / 2, y, z, '#c8c0b0', 'pedra');
+      ci(g, 0.025, 0.035, 0.07, ex + larg / 2, y + 0.05, z, '#d8d0c0', 'pedra', 8);
+      const cab = new THREE.Mesh(new THREE.IcosahedronGeometry(0.028, 0), matsCaixa('#e0d8c8', 'pedra')[2]!);
+      cab.position.set(ex + larg / 2, y + 0.145, z);
+      g.add(cab);
+    }
+  }
+  // as fileiras de livros em pé no resto
+  let x = naDireita ? x0 : x0 + larg + 0.02;
+  const fim = naDireita ? x1 - larg - 0.02 : x1;
+  while (x < fim - 0.03) {
+    const r = s();
+    if (r < 0.06) {
+      x += 0.03;
+      continue;
+    }
+    const w = Math.min(fim - x, 0.03 + s() * 0.045);
+    if (w < 0.025) break;
+    const h = alto * (0.62 + s() * 0.36);
+    const d = fundo * (0.82 + s() * 0.16);
+    const cor = LOMBADAS[Math.floor(s() * LOMBADAS.length)]!;
+    // de vez em quando um livro encostado no vizinho (só se sobrar lugar para ele deitar um pouco)
+    if (r < 0.14 && fim - x > h * 0.3 + w + 0.02) {
+      const a = 0.28;
+      livroEmPe(g, x + Math.sin(a) * h, y, z, w, h, d, cor, s() < 0.5, a);
+      x += Math.sin(a) * h + w + 0.015;
+      continue;
+    }
+    livroEmPe(g, x, y, z, w, h, d, cor, s() < 0.55);
+    x += w + 0.004;
+  }
+}
+
 export const estante = (coisas: 'livros' | 'vasos' | 'frascos' | 'rolos', cor = MAD): Modelo => (g, s) => {
   const z = -0.26;
   const H = 1.85;
@@ -213,10 +318,9 @@ export const estante = (coisas: 'livros' | 'vasos' | 'frascos' | 'rolos', cor = 
       }
       const cor2 = LIVROS[Math.floor(s() * LIVROS.length)]!;
       if (coisas === 'livros') {
-        const w = 0.05 + s() * 0.04;
-        const h = 0.24 + s() * 0.12;
-        cx(g, w, h, 0.26, x + w / 2, y + 0.05, z + 0.02, cor2, 'pano');
-        x += w + 0.01;
+        // a prateleira inteira de uma vez: livros em pé, deitados, encostados, rolos e um enfeite
+        encherPrateleira(g, s, -0.38, 0.38, y + 0.05, z + 0.02, 0.36, 0.28, k);
+        x = 1;
       } else if (coisas === 'rolos') {
         ciDeitado(g, 0.045, 0.3, 0, y + 0.05, z + 0.04, CREME);
         ciDeitado(g, 0.045, 0.3, 0, y + 0.14, z + 0.04, '#e0d0a8');

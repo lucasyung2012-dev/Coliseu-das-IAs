@@ -1,4 +1,5 @@
 import type { Planta } from './plantas';
+import { ESTANTE_DA_BIBLIOTECA, ESTANTE_DA_SALA, ESTANTE_DAS_ESTRELAS, ESTANTE_DAS_LICOES, ESTANTE_DO_AVO, ESTANTE_DO_QUARTO, ESTANTE_DOS_SALVOS, ESTANTE_ESCONDIDA } from './livrosDaLivia';
 
 /**
  * A CASA DA LÍVIA, GRANDE (09/12/2026, o protótipo aprovado pelo Lucas: "todas as casas estão muito
@@ -326,6 +327,15 @@ export const CASA_LIVIA: Planta = {
   sentar: [{ andar: 0, x: 1, y: 28 }],
   // a estante da história (a do carimbo RECOLHIDO) fica na biblioteca
   mover: { 'estante-livia': { andar: 0, x: 37, y: 24 } },
+  // os livros escritos à mão das estantes da casa (10/12/2026; as do quarto, da sala e do esconderijo estão
+  // no `abrir` delas, lá embaixo)
+  estantes: [
+    { andar: 0, x: 37, y: 24, titulo: 'A estante da biblioteca', livros: ESTANTE_DA_BIBLIOTECA },
+    { andar: 0, x: 39, y: 24, titulo: 'A estante alta do avô', livros: ESTANTE_DO_AVO },
+    { andar: 0, x: 43, y: 24, titulo: 'A estante das estrelas', livros: ESTANTE_DAS_ESTRELAS },
+    { andar: 0, x: 25, y: 1, titulo: 'A estante das lições', livros: ESTANTE_DAS_LICOES },
+    { andar: 1, x: 19, y: 9, titulo: 'A estante dos livros salvos', livros: ESTANTE_DOS_SALVOS },
+  ],
   olhar: [
     // ---- as falas da casa antiga (no lugar novo)
     { andar: 0, x: 24, y: 20, texto: 'O altarzinho da família. Uma vela acesa, um pão pequeno e três bonequinhos de barro. Um quarto bonequinho está deitado, embrulhado num pano.' },
@@ -338,9 +348,9 @@ export const CASA_LIVIA: Planta = {
     {
       andar: 0, x: 37, y: 17, texto: '',
       abrir: { titulo: 'A estante da Lívia', tipo: 'estante', partes: [
-        { nome: 'em cima', itens: [{ nome: 'Rolo da história', icone: 'pagina', texto: 'A HISTÓRIA DE ROMA, VOLUME 3. Cheio de anotações na margem: ISSO NÃO FOI BEM ASSIM.' }, { nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta de areia. A Lívia vira ela para as crianças saberem quanto tempo falta para o recreio.' }] },
-        { nome: 'no meio', itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Caderno de lições', icone: 'quadro', texto: 'As tabuinhas das primeiras aulas dela. Na primeira, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
-        { nome: 'embaixo', itens: [] },
+        { nome: 'em cima', livros: ESTANTE_DO_QUARTO[0], itens: [{ nome: 'Rolo da história', icone: 'pagina', texto: 'A HISTÓRIA DE ROMA, VOLUME 3. Cheio de anotações na margem: ISSO NÃO FOI BEM ASSIM.' }, { nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta de areia. A Lívia vira ela para as crianças saberem quanto tempo falta para o recreio.' }] },
+        { nome: 'no meio', livros: ESTANTE_DO_QUARTO[1], itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Caderno de lições', icone: 'quadro', texto: 'As tabuinhas das primeiras aulas dela. Na primeira, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
+        { nome: 'embaixo', livros: ESTANTE_DO_QUARTO[2], itens: [] },
       ] },
     },
     {
@@ -362,7 +372,7 @@ export const CASA_LIVIA: Planta = {
       andar: 0, x: 2, y: 24, texto: '',
       abrir: { titulo: 'A estante da sala', tipo: 'estante', partes: [
         { nome: 'em cima', itens: [{ nome: 'Livro de receitas', icone: 'livro', texto: 'O livro de receitas da avó. A página do bolo de mel tem mais manchas que letras.' }, { nome: 'Fábulas', icone: 'pagina', texto: 'Um rolo de fábulas para ler em voz alta depois do jantar. A da tartaruga tem um desenho de lebre cansada na margem.' }] },
-        { nome: 'no meio', itens: [{ nome: 'Histórias de família', icone: 'livro', texto: 'Um livro onde cada um da casa escreve uma coisa por ano. A letra do avô para no meio de uma frase.' }] },
+        { nome: 'no meio', livros: ESTANTE_DA_SALA[1], itens: [{ nome: 'Histórias de família', icone: 'livro', texto: 'Um livro onde cada um da casa escreve uma coisa por ano. A letra do avô para no meio de uma frase.' }] },
         { nome: 'embaixo', itens: [{ nome: 'Tabuinhas', icone: 'quadro', texto: 'As tabuinhas de quando a Lívia aprendeu a escrever. A primeira palavra é ROMA, com o R ao contrário.' }] },
       ] },
     },
@@ -406,7 +416,7 @@ export const CASA_LIVIA: Planta = {
     {
       andar: 1, x: 13, y: 9, texto: '',
       abrir: { titulo: 'A estante escondida', tipo: 'estante', cor: '#5a4030', partes: [
-        { nome: 'em cima', itens: [{ nome: 'Livro recolhido', icone: 'livro', texto: 'Um livro com o carimbo RECOLHIDO na capa. Por dentro, alguém anotou do lado de cada página cortada o que estava escrito antes.' }, { nome: 'Poemas proibidos', icone: 'pagina', texto: 'Um rolo de poemas que falam de gente livre. O papel está mole de tanto que já foi lido.' }] },
+        { nome: 'em cima', livros: ESTANTE_ESCONDIDA[0], itens: [{ nome: 'Livro recolhido', icone: 'livro', texto: 'Um livro com o carimbo RECOLHIDO na capa. Por dentro, alguém anotou do lado de cada página cortada o que estava escrito antes.' }, { nome: 'Poemas proibidos', icone: 'pagina', texto: 'Um rolo de poemas que falam de gente livre. O papel está mole de tanto que já foi lido.' }] },
         { nome: 'no meio', itens: [{ nome: 'Mapa do céu', icone: 'mapa', texto: 'Um mapa das estrelas com três delas ligadas por um traço de tinta. Do lado: É AQUI QUE A GENTE SE ENCONTRA.' }, { nome: 'Lista de leitores', icone: 'quadro', texto: 'Uma tabuinha com nomes de crianças do bairro e, do lado de cada um, o livro que levou emprestado.' }] },
         { nome: 'embaixo', itens: [{ nome: 'Cópias novas', icone: 'livro', texto: 'Livros copiados à mão, com a tinta ainda cheirando. Estão prontos para sair daqui escondidos dentro de cestos de pão.' }] },
       ] },

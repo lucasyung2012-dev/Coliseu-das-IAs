@@ -1,3 +1,4 @@
+import type { Livro } from './livrosDaEstante';
 import type { Visual } from '@/ui/pixel/gente';
 import { alturaDosMorros } from './morros';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
@@ -612,7 +613,10 @@ export interface Guardado {
   titulo: string;
   tipo: 'gaveteiro' | 'bau' | 'estante' | 'despensa';
   cor?: string;
-  partes: { nome: string; itens: ItemGuardado[] }[];
+  /** Na estante, os livros de cada prateleira (ver livrosDaEstante.ts): tocar num deles abre o livro. */
+  partes: { nome: string; itens: ItemGuardado[]; livros?: Livro[] }[];
+  /** O que se lê ao abrir, antes de tocar em qualquer coisa (o texto da história que mora em cima do móvel). */
+  bilhete?: string;
 }
 /** As paradas do barco pelo Tibre. */
 export type ParadaBarco = 'campo' | 'ilha' | 'boario' | 'ostia';

@@ -1,6 +1,7 @@
 import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type LadoDaEscada, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
 import { NUM_FRENTE, deixaPassar, ehDeParede, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
 import { guardadoDaCasa } from './guardadosDaCasa';
+import type { Livro } from './livrosDaEstante';
 
 /**
  * AS PLANTAS DE DENTRO (07/12/2026, o Lucas: "quando você entra numa casa, você não olha o que tá lá fora.
@@ -77,6 +78,12 @@ export interface Planta {
   elevador?: { x: number; y: number; foraDeServico?: string };
   /** O que olhar (em cada andar). `escondida`: um easter egg, só um brilho fraco de perto. */
   olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean; abrir?: Guardado }[];
+  /**
+   * As estantes da história (10/12/2026): os livros escritos à mão de uma estante da planta (o canto de cima
+   * à esquerda dela), prateleira por prateleira, de cima para baixo. As outras estantes ganham livros
+   * sorteados pelo cômodo (livrosDaEstante.ts).
+   */
+  estantes?: { andar: number; x: number; y: number; titulo?: string; livros: Livro[][] }[];
   /** As camas (deitar) e os assentos (sentar e esperar a hora passar). */
   camas?: { andar: number; x: number; y: number }[];
   sentar?: { andar: number; x: number; y: number }[];
@@ -225,6 +232,15 @@ export function salasDaPlanta(p: Predio, pl: Planta): SalaRoma[] {
 }
 
 /**
+ * O texto da história que mora em cima de um móvel de guardar: na estante de livros, é o bilhete que se lê
+ * ao abrir (10/12/2026: sem virar um papel no meio dos livros); nos outros, o papel de cima ("De perto").
+ */
+function comBilhete(g: Guardado, texto: string): Guardado {
+  if (g.tipo === 'estante' && g.partes.some((pt) => pt.livros?.length)) return { ...g, bilhete: texto };
+  return { ...g, partes: g.partes.map((pt, i) => (i === 0 ? { ...pt, itens: [{ nome: 'De perto', icone: 'pagina', texto }, ...pt.itens] } : pt)) };
+}
+
+/**
  * TODO MÓVEL DE GUARDAR ABRE (08/12/2026, o Lucas: os baús que não abriam). Baú, cômoda, despensa, armário,
  * gaveteiro e estante: o que a planta já diz o que tem dentro (o `abrir` de um olhar em cima dele) fica como
  * está; os outros ganham o que se guarda naquele cômodo (guardadosDaCasa.ts), sempre o mesmo para o mesmo
@@ -251,7 +267,10 @@ function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRom
       fila.sort((u, v) => frenteDe(u) - frenteDe(v));
       const livre = fila.find(([x, y]) => chao(x, y) && !emCima.some((c) => c.x === x && c.y === y));
       const comodo = a.comodos[m.comodo]!;
-      const g = guardadoDaCasa(p.nome, comodo.nome, m.tipo, tipo, `${p.id}|${k}|${m.x}|${m.y}`);
+      const sorteado = guardadoDaCasa(p.nome, comodo.nome, m.tipo, tipo, `${p.id}|${k}|${m.x}|${m.y}`);
+      // a estante que a planta escreveu: os livros dela no lugar dos sorteados (o resto continua)
+      const escrita = tipo === 'estante' ? pl.estantes?.find((e) => e.andar === k && e.x === m.x && e.y === m.y) : undefined;
+      const g = escrita ? { ...sorteado, ...(escrita.titulo ? { titulo: escrita.titulo } : {}), partes: sorteado.partes.map((pt, i) => ({ ...pt, livros: escrita.livros[i] ?? [] })) } : sorteado;
       if (livre) {
         novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: livre[0], y: livre[1], falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g });
         continue;
@@ -264,10 +283,7 @@ function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRom
         novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: frente[0]!, y: frente[1]!, falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g });
         continue;
       }
-      if (c) {
-        const texto = c.falas.map((f) => f.texto).join(' ');
-        c.guardado = { ...g, partes: g.partes.map((pt, i) => (i === 0 ? { ...pt, itens: [{ nome: 'De perto', icone: 'pagina', texto }, ...pt.itens] } : pt)) };
-      }
+      if (c) c.guardado = comBilhete(g, c.falas.map((f) => f.texto).join(' '));
     }
   });
   return novas;
@@ -345,9 +361,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     if (c.guardado || c.escondida) continue;
     const i = coisas.findIndex((q) => q.id.startsWith('guardado-') && q.andar === c.andar && q.x === c.x && q.y === c.y);
     if (i < 0) continue;
-    const g = coisas[i]!.guardado!;
-    const texto = c.falas.map((f) => f.texto).join(' ');
-    c.guardado = { ...g, partes: g.partes.map((pt, j) => (j === 0 ? { ...pt, itens: [{ nome: 'De perto', icone: 'pagina', texto }, ...pt.itens] } : pt)) };
+    c.guardado = comBilhete(coisas[i]!.guardado!, c.falas.map((f) => f.texto).join(' '));
     coisas.splice(i, 1);
   }
   for (const d of ro.descansos) {

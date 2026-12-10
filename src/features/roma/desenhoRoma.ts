@@ -3047,14 +3047,12 @@ export function movelDaCasa(c: Ctx, tipo: TipoMovel, X: number, Y: number) {
     r(c, X + 9, Y - 14, 4, 4, '#628a78');
     r(c, X + 6, Y - 4, 4, 2, '#8ab09c'); // as mãos dadas, polidas de tanta gente tocar
   } else if (tipo === 'estante') {
-    // a estante da Lívia: livros de todas as cores, apertados, e a cortina meio aberta na frente
+    // a estante da Lívia: livros de todas as cores, apertados (10/12/2026, o Lucas: estante sem cortina)
     r(c, X, Y, PX, 15, '#5a3418');
     for (let f = 0; f < 2; f++) {
       r(c, X + 1, Y + 7 + f * 7, 14, 1, '#3a2010');
       for (let k = 0; k < 5; k++) r(c, X + 2 + k * 3, Y + 2 + f * 7, 2, 5 - (k % 2), escolhe(['#8a3a2a', '#3a5a8a', '#c8b890', '#4a7a3a', '#a8743a'], sorte(X + k, f, 6)));
     }
-    r(c, X + (X % 32 ? 10 : 0), Y, 6, 15, '#8a2a3a'); // a cortina
-    r(c, X + (X % 32 ? 10 : 0), Y, 1, 15, '#a84a5a');
   } else if (tipo === 'cama') {
     // a cama: palha, um lençol remendado e o travesseiro
     r(c, X + 1, Y + 1, 14, 14, '#6a4020');
