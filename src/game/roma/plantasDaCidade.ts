@@ -3,6 +3,7 @@ import { PLANTAS_FORUM } from './plantasForum';
 import { PLANTAS_BAIXADA } from './plantasBaixada';
 import { PLANTAS_SUL } from './plantasSul';
 import { CASA_LIVIA } from './plantaCasaLivia';
+import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -24,6 +25,7 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_FORUM,
   ...PLANTAS_BAIXADA,
   ...PLANTAS_SUL,
+  ...PLANTAS_GRANDES_BAIXADA_1,
   // A CASA DA LÍVIA: o protótipo da casa grande (09/12/2026), com porão e sótão (plantaCasaLivia.ts)
   'casa-livia': CASA_LIVIA,
 
