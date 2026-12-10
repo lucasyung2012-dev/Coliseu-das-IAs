@@ -4,6 +4,7 @@ import { PLANTAS_BAIXADA } from './plantasBaixada';
 import { PLANTAS_SUL } from './plantasSul';
 import { PLANTAS_APARTAMENTOS } from './plantasApartamentos';
 import { PLANTAS_GRANDES_BAIXADA_2 } from './plantasGrandesBaixada2';
+import { PLANTAS_GRANDES_FORUM } from './plantasGrandesForum';
 import { CASA_LIVIA } from './plantaCasaLivia';
 import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 
@@ -30,6 +31,7 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_APARTAMENTOS,
   ...PLANTAS_GRANDES_BAIXADA_1,
   ...PLANTAS_GRANDES_BAIXADA_2,
+  ...PLANTAS_GRANDES_FORUM,
   // A CASA DA LÍVIA: o protótipo da casa grande (09/12/2026), com porão e sótão (plantaCasaLivia.ts)
   'casa-livia': CASA_LIVIA,
 
