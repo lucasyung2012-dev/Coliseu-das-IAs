@@ -12,6 +12,7 @@ import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
 import { PLANTAS_GRANDES_MAQUINAS } from './plantasGrandesMaquinas';
 import { PLANTAS_RECANTOS } from './plantasRecantos';
 import { PLANTAS_GRANDES_LESTE } from './plantasGrandesLeste';
+import { PLANTAS_DA_HISTORIA } from './plantasDaHistoria';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -42,6 +43,8 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_GRANDES_BAIXADA_2,
   ...PLANTAS_GRANDES_FORUM,
   ...PLANTAS_GRANDES_SUL,
+  // 10/12/2026: os lugares da história (o Ludus, a Cúria, o Cofre, o Coliseu, o Observatório...), com as salas dos atos como alas
+  ...PLANTAS_DA_HISTORIA,
   // A CASA DO RELOJOEIRO (a da Dona Calpúrnia): o protótipo da casa grande (09/12/2026), com porão e sótão
   // (plantaCasaRelojoeiro.ts). Era a "casa da Lívia"; desde 10/12/2026 a Lívia mora na Biblioteca (cantinhoDaLivia.ts)
   'casa-calpurnia': CASA_RELOJOEIRO,

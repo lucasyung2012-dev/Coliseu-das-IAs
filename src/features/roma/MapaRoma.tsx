@@ -111,7 +111,9 @@ export function LinhaGps({ pontos, caixa, grossura = 3 }: { pontos: { x: number;
 export function ondeNaCidade(ro: Roma, s: EstadoRoma): MarcaRoma | null {
   if (!ehSala(s.andar)) return { x: s.x, y: s.y, andar: s.andar === 'baixo' ? 'baixo' : 'rua' };
   const id = s.andar.slice(5);
-  const p = ro.predios.find((x) => x.sala === id);
+  // a ala feita à mão (a Cúria, a arena) fica dentro do prédio com planta: a porta dele
+  const base = ro.salas[id]?.daCasa ?? id;
+  const p = ro.predios.find((x) => x.sala === base);
   if (p && p.porta !== undefined) return { x: p.porta + 0.5, y: baseDe(p) + 0.85, andar: 'rua' };
   for (const q of ro.passagens) {
     const [dentro, fora] = q.a.andar === s.andar ? [q.a, q.b] : q.b.andar === s.andar ? [q.b, q.a] : [null, null];

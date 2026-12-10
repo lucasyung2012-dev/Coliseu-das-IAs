@@ -691,6 +691,15 @@ export interface SalaRoma {
   paredeEstilo?: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore';
   /** As casas com planta: o nome de cada cômodo e o retângulo do chão dele (para o mapa escrever o nome). */
   comodos?: { nome: string; x0: number; y0: number; x1: number; y1: number }[];
+  /**
+   * 10/12/2026 (as salas da história dentro dos prédios grandes): as portas de dentro. Pisando num destes
+   * quadradinhos de saída, o gladiador vai para `para` (outra sala do mesmo prédio), e não para a rua.
+   */
+  portas?: { x: number; y: number; para: { andar: Andar; x: number; y: number }; dir: 'cima' | 'baixo' | 'esq' | 'dir' }[];
+  /** A sala feita à mão (a Cúria, a arena, as celas...) que virou uma ala de um prédio com planta: o térreo dele. */
+  daCasa?: string;
+  /** O nome curto no botão do andar do mapa (a ala: PLENÁRIO, ARENA...). */
+  rotuloNoMapa?: string;
   /** 09/12: o cômodo que tem a parede dele (a cozinha de azulejo, o porão de pedra): a parede em volta dele. */
   paredesDosComodos?: { x0: number; y0: number; x1: number; y1: number; cor: string; estilo: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore' }[];
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
@@ -1374,6 +1383,9 @@ export function entrarNaSala(r: Roma, s: EstadoRoma, p: Predio): EstadoRoma {
 export function sairDaSala(r: Roma, s: EstadoRoma): EstadoRoma {
   if (!ehSala(s.andar)) return s;
   const id = s.andar.slice(5);
+  // a porta de dentro (da ala para a planta, ou da planta para a ala): vai para a outra sala do prédio
+  const porta = r.salas[id]?.portas?.find((q) => q.x === Math.floor(s.x) && q.y === Math.floor(s.y - 0.1));
+  if (porta) return { ...s, andar: porta.para.andar, x: porta.para.x + 0.5, y: porta.para.y + 0.8, dir: porta.dir, andando: false };
   const p = r.predios.find((x) => x.sala === id);
   if (!p || p.porta === undefined) return s;
   return { ...s, andar: 'rua', x: p.porta + 0.5, y: baseDe(p) + 0.85, dir: 'baixo', andando: false };

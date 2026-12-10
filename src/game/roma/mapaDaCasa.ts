@@ -19,6 +19,9 @@ export interface AndarDoMapa {
 
 /** O id da sala do térreo de uma casa com planta e o número do andar (casa-<prédio> é o 0, casa-<prédio>-2 é o 2). */
 function andarDaCasa(ro: Roma, id: string): { base: string; k: number } | null {
+  // a ala feita à mão de um prédio com planta (a Cúria, a arena): conta como um andar dele
+  const daCasa = ro.salas[id]?.daCasa;
+  if (daCasa) return { base: daCasa, k: -1 };
   for (const p of ro.predios) {
     if (!p.sala || p.sala !== `casa-${p.id}`) continue;
     if (id === p.sala) return { base: p.sala, k: 0 };
@@ -29,6 +32,7 @@ function andarDaCasa(ro: Roma, id: string): { base: string; k: number } | null {
 
 /** O nome curto do andar no botão (o térreo é sempre TÉRREO; os outros, o nome do andar na planta). */
 export function rotuloDoAndar(sala: SalaRoma): string {
+  if (sala.rotuloNoMapa) return sala.rotuloNoMapa;
   const nivel = sala.nivel ?? 0;
   if (nivel === 0) return 'TÉRREO';
   const nome = sala.placaDoAndar?.split(' - ').slice(1).join(' - ').trim() || sala.nome.split(':').pop()!.trim();
@@ -51,6 +55,8 @@ export function andaresDoPredio(ro: Roma, salaId: string): AndarDoMapa[] {
       if (!ro.salas[id]) break;
       ids.push(id);
     }
+    // as alas feitas à mão (a Cúria, a arena...) logo depois dos andares da planta
+    for (const s of Object.values(ro.salas)) if (s.daCasa === casa.base) ids.push(s.id);
   } else if (ro.salas[salaId]) {
     // as salas ligadas por passagem de sala para sala (o farol: o pé, o meio e o fogo)
     const vistos = new Set([salaId]);

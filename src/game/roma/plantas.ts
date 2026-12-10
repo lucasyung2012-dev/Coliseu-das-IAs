@@ -94,6 +94,14 @@ export interface Planta {
   paredeEstilo?: SalaRoma['paredeEstilo'];
   /** Os andares de cima da lista ficam EMBAIXO do térreo (a adega): a escada desce. */
   paraBaixo?: boolean;
+  /**
+   * AS ALAS DA HISTÓRIA (10/12/2026, o Lucas: "deixar 3D todas as casas e prédios"): a sala feita à mão que os
+   * atos usam (a Cúria, a arena, as celas, a forja, o cofre) continua igualzinha, com o mesmo id, as mesmas
+   * pessoas e as mesmas coisas; o prédio ganha a planta inteira em volta dela. (x, y) é um quadradinho da
+   * parede de um cômodo do andar `andar` que vira a porta de dentro: pisando nele, entra na sala; saindo
+   * pela porta de baixo da sala, volta para a frente desta porta. `rotulo`: o nome no botão do mapa.
+   */
+  alas?: { sala: string; andar: number; x: number; y: number; rotulo: string }[];
 }
 
 /**
@@ -289,6 +297,26 @@ function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRom
   return novas;
 }
 
+/**
+ * Liga a sala feita à mão (a ala) ao andar da planta: a parede vira a porta de dentro (um quadradinho de saída
+ * que leva para a entrada da ala), e as saídas da ala levam de volta para a frente dessa porta.
+ */
+function ligarAla(p: Predio, pl: Planta, ala: NonNullable<Planta['alas']>[number], salas: Record<string, SalaRoma>) {
+  const sid = idDoAndar(p, ala.andar);
+  const casa = salas[sid]!;
+  const velha = salas[ala.sala];
+  if (!velha) return;
+  const lados = [[0, 1, 'baixo'], [0, -1, 'cima'], [1, 0, 'dir'], [-1, 0, 'esq']] as const;
+  const dentro = lados.find(([dx, dy]) => casa.grade[(ala.y + dy) * casa.w + ala.x + dx] === SALA.PISO);
+  if (!dentro) return;
+  casa.grade[ala.y * casa.w + ala.x] = SALA.SAIDA;
+  casa.portas = [...(casa.portas ?? []), { x: ala.x, y: ala.y, para: { andar: `sala:${velha.id}`, x: velha.entrada[0], y: velha.entrada[1] }, dir: 'cima' }];
+  const voltas: NonNullable<SalaRoma['portas']> = [];
+  for (let y = 0; y < velha.h; y++)
+    for (let x = 0; x < velha.w; x++) if (velha.grade[y * velha.w + x] === SALA.SAIDA) voltas.push({ x, y, para: { andar: `sala:${sid}`, x: ala.x + dentro[0], y: ala.y + dentro[1] }, dir: dentro[2] });
+  salas[ala.sala] = { ...velha, portas: voltas, daCasa: idDoAndar(p, 0), nivel: nivelDoAndar(pl, ala.andar), rotuloNoMapa: ala.rotulo };
+}
+
 /** Põe as plantas na cidade: cada prédio com planta vira prédio de porta, com as salas, as escadas e o que olhar. */
 export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
   const salas = { ...ro.salas };
@@ -322,6 +350,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
     coisas.push(...guardadosDosMoveis(p, pl, salas, coisas, descansos));
+    for (const ala of pl.alas ?? []) ligarAla(p, pl, ala, salas);
   }
   const foi = (x: number, y: number, andar: string) => andar === 'rua' && comPlanta.some((p) => dentroDoPredio(p, x, y));
   // as coisas da história que moravam dentro do prédio NÃO somem (segredos, missões, caderno): vão para a

@@ -143,6 +143,8 @@ describe('a Roma nova: o motor', () => {
     expect(atrasDeEnfeite(ro, ea(novaRoma(vazia), 90, 73))).toBeNull();
   });
 
+  // 10/12/2026: a Cúria ganhou o prédio inteiro (plantasDaHistoria.ts): a porta da rua dá no vestíbulo, e o
+  // plenário (a sala dos atos, igual) fica atrás da porta de dentro
   it('na Cúria (prédio grande), entra na sala própria e sai pela porta', () => {
     const salao = ro.predios.find((p) => p.id === 'senado')!;
     let s = em(novaRoma(vazia), salao.porta!, baseDe(salao));
@@ -150,7 +152,7 @@ describe('a Roma nova: o motor', () => {
     const alvo = pertoRoma(vazia, s);
     expect(alvo?.tipo).toBe('porta');
     s = entrarNaSala(ro, s, salao);
-    expect(s.andar).toBe('sala:senado');
+    expect(s.andar).toBe('sala:casa-senado');
     expect(livreRoma(ro, s.andar, s.x, s.y)).toBe(true);
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
