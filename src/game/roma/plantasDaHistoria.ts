@@ -21,12 +21,206 @@ const TABUA_ESCURA = { tipo: 'tabuas' as const, cor: '#8a6440', cor2: '#5e4226' 
 const LADRILHO_AZUL = { tipo: 'ladrilho' as const, cor: '#4a7a9a', cor2: '#d8e4e8' };
 const XADREZ = { tipo: 'xadrez' as const, cor: '#e8dcc4', cor2: '#6a4a3a' };
 const PEDRA = { tipo: 'pedra' as const, cor: '#9a9488', cor2: '#7a746a' };
+const TERRA = { tipo: 'terra' as const, cor: '#8a7050', cor2: '#6a5434' };
 
 /** Quem mora (ou dorme) no prédio: esses têm cama, quarto e sala. Os outros são lugar de trabalho. */
 export const MORADORES_DA_HISTORIA = new Set<string>(['senado', 'quarto-cassius', 'quarto-octavius', 'quarto-helios', 'sala-brutus']);
 
 export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
   ...PLANTAS_LUDUS,
+
+  // O COFRE DO COBRADOR: o salão de cobrança com o balcão e a fila, o corredor comprido (com a porta redonda
+  // do COFRE, a sala dos atos, igualzinha), o escritório do Cobrador, a sala dos guardas, a sala de espera dos
+  // devedores e o dormitório dos guardas. Embaixo, nos porões: as penhoras (o que ele tomou de quem não pagou),
+  // a sala das moedas, o arquivo das dívidas, a adega, o lavatório e a despensa.
+  cofre: {
+    porta: 18,
+    parede: '#6a5040',
+    paredeEstilo: 'madeira',
+    escadas: [{ x: 35, y: 1, de: 0, ate: 1, tipo: 'escada-pedra' }],
+    alas: [{ sala: 'cofre', andar: 0, x: 18, y: 12, rotulo: 'COFRE' }],
+    andares: [
+      {
+        nome: 'térreo',
+        w: 38,
+        h: 30,
+        larguraDasPortas: 2,
+        portasPrincipais: [0, 1],
+        larguraPrincipal: 3,
+        semPorta: [[0, 5]],
+        comodos: [
+          {
+            nome: 'salão de cobrança',
+            r: [12, 17, 25, 28],
+            piso: XADREZ,
+            moveis: [
+              [12, 17, 'vaso-grande'], [25, 17, 'estandarte'], [15, 18, 'mesa-cambio'], [22, 18, 'balanca-sacos'],
+              [12, 19, 'arquivo-gaveteiro', 'leste'], [14, 20, 'balcao'], [21, 20, 'balcao'], [25, 20, 'lamparina-pendurada', 'oeste'],
+              [16, 24, 'banco-comprido'], [20, 24, 'banco-comprido'],
+              [12, 25, 'banco-espera', 'leste'], [25, 25, 'banco-espera', 'oeste'],
+              [12, 28, 'vaso-grande'], [22, 28, 'tocheiro'], [25, 28, 'placa-precos'],
+              [17, 22, 'tapete-grande'],
+            ],
+          },
+          {
+            nome: 'corredor do cofre',
+            r: [1, 13, 36, 15],
+            piso: TABUA_ESCURA,
+            moveis: [[1, 13, 'vaso-grande'], [10, 13, 'lamparina-pendurada'], [24, 13, 'afresco'], [36, 13, 'vaso-grande'], [1, 14, 'banco-espera', 'leste'], [23, 15, 'escudo-guarda'], [36, 15, 'barril'], [12, 14, 'passadeira']],
+          },
+          {
+            nome: 'escritório do cobrador',
+            r: [1, 1, 10, 11],
+            piso: MOSAICO_CURIA,
+            moveis: [
+              [1, 1, 'estante-contas'], [4, 1, 'abaco'], [5, 1, 'engrenagens-parede'], [7, 1, 'cofrinho'], [9, 1, 'arquivo-processos'],
+              [1, 5, 'estante', 'leste'], [10, 4, 'lampada-bronze'],
+              [5, 4, 'cadeira'], [5, 5, 'mesa-calculos'], [6, 6, 'banco', 'norte'],
+              [1, 11, 'vaso-grande'], [10, 8, 'pilha-mapas'], [10, 11, 'pilha-rolos'],
+              [4, 8, 'tapete'],
+            ],
+          },
+          {
+            nome: 'sala dos guardas',
+            r: [25, 1, 36, 11],
+            piso: PEDRA,
+            paredeEstilo: 'pedra',
+            parede: '#8a8478',
+            moveis: [
+              [25, 1, 'suporte-armas'], [26, 1, 'escudo-guarda'], [28, 1, 'escudo-na-parede'], [30, 1, 'suporte-armas'], [33, 1, 'barril'], [36, 1, 'tocheiro'],
+              [29, 4, 'banco'], [30, 4, 'banco'], [29, 5, 'mesa-dados'], [29, 6, 'banco', 'norte'], [30, 6, 'banco', 'norte'], [33, 5, 'lancas-posto'],
+              [25, 8, 'manequim-armadura'], [36, 5, 'bau-viajante', 'oeste'], [36, 8, 'manequim-armadura'],
+              [25, 11, 'balde-agua-guarda'], [27, 11, 'barril'], [36, 11, 'escudo-guarda'],
+            ],
+          },
+          {
+            nome: 'sala dos devedores',
+            r: [1, 17, 10, 28],
+            piso: TABUA,
+            moveis: [
+              [1, 17, 'vaso-grande'], [2, 17, 'afresco'], [8, 17, 'lista-na-parede'], [10, 18, 'relogio-agua'],
+              [1, 19, 'banco-espera', 'leste'], [1, 24, 'banco-espera', 'leste'], [5, 22, 'mesa-bilhetes'], [5, 23, 'banco', 'norte'],
+              [10, 24, 'pilha-rolos'], [10, 26, 'vaso-grande'],
+              [1, 28, 'balde-goteira'], [3, 28, 'banco-comprido', 'norte'], [7, 28, 'banco-comprido', 'norte'], [10, 28, 'cesto-paes'],
+            ],
+          },
+          {
+            nome: 'dormitório dos guardas',
+            r: [27, 17, 36, 28],
+            piso: TABUA_ESCURA,
+            parede: '#d8c8a8',
+            paredeEstilo: 'reboco',
+            moveis: [
+              [27, 17, 'bau-remendado'], [34, 17, 'catre-guarda'], [36, 17, 'catre-guarda'],
+              [27, 22, 'escudo-na-parede'], [31, 22, 'mesa'], [31, 23, 'banco', 'norte'], [36, 22, 'balde-agua'],
+              [28, 27, 'catre-guarda', 'norte'], [30, 27, 'catre-guarda', 'norte'], [32, 27, 'catre-guarda', 'norte'], [34, 27, 'catre-guarda', 'norte'], [36, 28, 'pilha-toalhas'],
+            ],
+          },
+        ],
+      },
+      {
+        nome: 'os porões',
+        nivel: -1,
+        w: 38,
+        h: 30,
+        parede: '#7a7064',
+        paredeEstilo: 'pedra',
+        larguraDasPortas: 2,
+        portasPrincipais: [0],
+        larguraPrincipal: 3,
+        semPorta: [[2, 5], [3, 5], [5, 6], [3, 6]],
+        comodos: [
+          {
+            nome: 'corredor de baixo',
+            r: [33, 1, 35, 28],
+            piso: PEDRA,
+            moveis: [[33, 1, 'barril'], [33, 9, 'lamparina-pendurada', 'leste'], [35, 10, 'raizes-penduradas', 'oeste'], [33, 28, 'balde-agua'], [35, 28, 'pilha-lenha'], [34, 18, 'passadeira', 'leste']],
+          },
+          {
+            nome: 'depósito das penhoras',
+            r: [1, 1, 15, 8],
+            piso: TERRA,
+            moveis: [
+              [1, 1, 'caixas-velhas'], [2, 1, 'caixas-velhas'], [3, 1, 'caixas-velhas'], [5, 1, 'harpa'], [7, 1, 'tear'], [10, 1, 'estatua-ninfa'], [12, 1, 'cadeira-balanco'], [14, 1, 'gaiola-pombos'], [15, 1, 'boneca-pano'],
+              [1, 4, 'bau-remendado'], [1, 6, 'roca'], [1, 8, 'cavalinho-pau'], [6, 4, 'mesa'], [11, 5, 'carrinho-terra'],
+              [4, 8, 'caixa-musica'], [12, 8, 'lousa-cavalete'], [15, 8, 'vaso-grande'],
+            ],
+          },
+          {
+            nome: 'sala das moedas',
+            r: [17, 1, 31, 8],
+            piso: PEDRA,
+            moveis: [
+              [18, 1, 'pilha-ouro'], [19, 1, 'pilha-ouro'], [21, 1, 'balanca-ouro'], [23, 1, 'estante-contas'], [26, 1, 'cofrinho'], [28, 1, 'moedas-cunho'], [30, 1, 'barras-bronze'],
+              [22, 4, 'mesa-cambio'], [22, 5, 'cadeira', 'norte'], [26, 4, 'tigela-moedas'], [29, 5, 'carvao-bronze'],
+              [17, 8, 'lingotes'], [21, 8, 'abaco'], [25, 8, 'balanca-sacos'], [31, 8, 'vaso-grande'],
+              [21, 3, 'tapete'],
+            ],
+          },
+          {
+            nome: 'arquivo das dívidas',
+            r: [1, 10, 15, 18],
+            piso: TABUA_ESCURA,
+            moveis: [
+              [1, 10, 'arquivo-processos'], [3, 10, 'arquivo-processos'], [11, 10, 'estante-copias'], [14, 10, 'arquivo-gaveteiro'],
+              [1, 13, 'estante', 'leste'], [15, 13, 'estante', 'oeste'],
+              [6, 14, 'mesa-escrivao'], [6, 15, 'cadeira', 'norte'], [11, 14, 'mesa-registro'], [11, 15, 'banco', 'norte'],
+              [1, 18, 'pilha-rolos'], [4, 18, 'caixote-livros'], [13, 18, 'catalogo'], [15, 18, 'lampiao-escrivao'],
+            ],
+          },
+          {
+            nome: 'adega do cobrador',
+            r: [1, 20, 15, 28],
+            piso: TERRA,
+            moveis: [
+              [1, 20, 'barris-vinho'], [4, 20, 'barris-vinho'], [11, 20, 'anforas-vinho'], [12, 20, 'anforas-vinho'], [14, 20, 'barris-taverna'],
+              [1, 23, 'barril', 'leste'], [1, 25, 'barril', 'leste'], [6, 24, 'mesa-tacas'], [6, 25, 'banco', 'norte'],
+              [1, 28, 'prateleira-vasos', 'norte'], [5, 28, 'cesto-uvas'], [9, 27, 'prensa-uva'], [13, 28, 'barril-azul'], [15, 28, 'vaso-grande'],
+            ],
+          },
+          {
+            nome: 'lavatório',
+            r: [17, 10, 31, 16],
+            piso: LADRILHO_AZUL,
+            parede: '#dce4e4',
+            paredeEstilo: 'azulejo',
+            moveis: [
+              [17, 10, 'latrina'], [20, 10, 'latrina'], [23, 10, 'espelho-bronze'], [25, 10, 'tanque-lavar'], [28, 10, 'pilha-toalhas'], [30, 10, 'sabao-cinza'],
+              [17, 14, 'balde-agua'], [22, 13, 'banco-banho'], [17, 16, 'cesto-roupa'], [24, 16, 'cabide-toalhas'], [27, 16, 'bacia-barbeiro'], [29, 16, 'jarros-perfume'], [31, 16, 'ganchos-toalha'],
+            ],
+          },
+          {
+            nome: 'despensa',
+            r: [17, 18, 31, 28],
+            piso: TERRA,
+            moveis: [
+              [17, 18, 'despensa'], [20, 18, 'sacos-farinha'], [21, 18, 'sacos-farinha'], [23, 18, 'anforas-trigo'], [25, 18, 'prateleira-vasos'], [28, 18, 'sacos-grao'], [30, 18, 'barril'], [31, 18, 'cesto-legumes'],
+              [17, 21, 'pilha-lenha'], [17, 26, 'raizes-penduradas', 'leste'], [22, 23, 'mesa-massa'], [22, 24, 'banco', 'norte'], [26, 23, 'balanca-sacos'], [29, 23, 'sacos-moinho'], [31, 26, 'barril-pequeno-tras'],
+              [17, 28, 'cesto-paes'], [20, 28, 'anforas-garum'], [23, 28, 'paes-prateleira'], [26, 28, 'cesto-trigo'], [28, 28, 'mo-grao'], [31, 28, 'vaso-grande'],
+            ],
+          },
+        ],
+      },
+    ],
+    sentar: [{ andar: 0, x: 12, y: 26 }],
+    olhar: [
+      { andar: 0, x: 15, y: 21, texto: 'O balcão de cobrança. A madeira tem marcas de mão de tanto os devedores apertarem enquanto esperam. Tem mão de criança também.' },
+      { andar: 0, x: 7, y: 5, texto: 'A mesa de contas do Cobrador. Os números estão todos certos, sem nenhum borrão. É isso que dá medo.' },
+      { andar: 0, x: 4, y: 21, texto: 'Na parede da sala de espera, riscado com a unha: tracinhos, um por dia. Do lado: "esperando para pagar o que eu não devo".' },
+      { andar: 0, x: 31, y: 5, texto: 'O jogo de dados dos guardas. Os dados são viciados, mas para o lado de quem perde. Nem os guardas gostam do Cobrador.' },
+      { andar: 1, x: 7, y: 5, texto: 'As coisas que o Cobrador tomou de quem não pagou: uma harpa, um tear, uma boneca de pano. Cada uma com uma etiqueta com o nome do dono.' },
+      { andar: 1, x: 24, y: 5, texto: 'A mesa de trocar moedas. Uma pilha só de moedas com o rosto do Censor, e outra, bem menor, das antigas, com uma coruja.' },
+      { andar: 1, x: 14, y: 27, texto: 'Num canto da adega, alguém escreveu a lista ao contrário: o que o Cobrador ficou devendo para a cidade. A lista não cabe na parede.', escondida: true },
+      {
+        andar: 0, x: 12, y: 19, texto: '',
+        abrir: { titulo: 'As fichas dos devedores', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Ficha do padeiro', icone: 'pagina', texto: 'DEVE: três sacos de farinha. MOTIVO: perguntou por que o pão ficou menor.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Ficha da costureira', icone: 'pagina', texto: 'DEVE: dez moedas. MOTIVO: costurou uma pergunta na barra de uma túnica.' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Ficha em branco', icone: 'pagina', texto: 'Uma ficha em branco, com o carimbo já batido. Só falta o nome.' }] },
+        ] },
+      },
+    ],
+  },
 
   // A CÚRIA DO SENADO: o vestíbulo dos bustos leva ao PLENÁRIO (a sala dos atos, igualzinha) e aos dois
   // corredores; de um lado o arquivo das atas, os escribas e o quarto do Ápio (o zelador mora aqui); do outro a
