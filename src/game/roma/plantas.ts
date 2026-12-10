@@ -324,15 +324,18 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
   const coisas: CoisaRoma[] = [];
   const descansos: Descanso[] = [];
   const elevadores: Elevador[] = [];
-  const dentroDoPredio = (p: Predio, x: number, y: number) => x >= p.x && x < p.x + p.w && y >= p.y && y < baseDe(p);
+  const W = LARGURA;
+  // 10/12: o prédio que já tinha a sala dele (a Cúria, o Coliseu redondo): a base na rua fica como estava (os
+  // cantos de fora do Coliseu continuam sendo rua), e só o que está em cima da base conta como de dentro
+  const jaTinhaSala = (p: Predio) => p.sala !== undefined && ro.salas[p.sala] !== undefined;
+  const dentroDoPredio = (p: Predio, x: number, y: number) => x >= p.x && x < p.x + p.w && y >= p.y && y < baseDe(p) && (!jaTinhaSala(p) || ro.grades.rua[y * W + x] === RUA.PAREDE);
   const comPlanta = ro.predios.filter((p) => plantas[p.id] && p.porta !== undefined);
   const rua = ro.grades.rua.slice();
-  const W = LARGURA;
   for (const p of comPlanta) {
     const pl = plantas[p.id]!;
     for (const s of salasDaPlanta(p, pl)) salas[s.id] = s;
     // o chão de dentro da casa na rua vira parede de novo (agora se entra pela porta, para a sala)
-    for (let y = p.y; y < baseDe(p); y++) for (let x = p.x; x < p.x + p.w; x++) rua[y * W + x] = RUA.PAREDE;
+    if (!jaTinhaSala(p)) for (let y = p.y; y < baseDe(p); y++) for (let x = p.x; x < p.x + p.w; x++) rua[y * W + x] = RUA.PAREDE;
     for (const e of pl.escadas ?? [])
       for (const [k, j] of lancesDaEscada(e))
         passagens.push({ id: e.direta ? `escada-${p.id}-${k}-${j}` : `escada-${p.id}-${k}`, tipo: 'escada', a: { andar: `sala:${idDoAndar(p, k)}`, x: e.x, y: e.y + 1 }, b: { andar: `sala:${idDoAndar(p, j)}`, x: e.x, y: e.y + 1 } });
@@ -377,6 +380,18 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
       }
     return null;
   };
+  // 10/12: a descida que saía de dentro do prédio pequeno (a do Oráculo, no Templo de Apolo) vai junto, para o
+  // lugar que a planta disser (`mover` com o id da passagem)
+  for (let i = 0; i < passagens.length; i++) {
+    const g = passagens[i]!;
+    const ponta = (q: Passagem['a']): Passagem['a'] => {
+      if (!foi(q.x, q.y, q.andar)) return q;
+      const p = comPlanta.find((k) => dentroDoPredio(k, q.x, q.y))!;
+      const m = plantas[p.id]!.mover?.[g.id];
+      return m ? { andar: `sala:${idDoAndar(p, m.andar)}`, x: m.x, y: m.y } : q;
+    };
+    passagens[i] = { ...g, a: ponta(g.a), b: ponta(g.b) };
+  }
   const mudadas: CoisaRoma[] = [];
   for (const c of ro.coisas) {
     if (!foi(c.x, c.y, c.andar)) continue;

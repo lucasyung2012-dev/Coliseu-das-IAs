@@ -31,7 +31,7 @@ export const PLANTAS_LUDUS: Record<string, Planta> = {
     alas: [{ sala: 'forja', andar: 0, x: 17, y: 10, rotulo: 'A FORJA' }],
     andares: [
       {
-        nome: 'térreo',
+        nome: 'a oficina',
         w: 34,
         h: 26,
         larguraDasPortas: 2,
@@ -103,7 +103,7 @@ export const PLANTAS_LUDUS: Record<string, Planta> = {
         ],
       },
       {
-        nome: 'o andar de cima',
+        nome: 'a casa do Taurino',
         w: 34,
         h: 26,
         parede: '#8a7a68',
@@ -207,7 +207,7 @@ export const PLANTAS_LUDUS: Record<string, Planta> = {
     alas: [{ sala: 'celas', andar: 0, x: 15, y: 11, rotulo: 'AS CELAS' }],
     andares: [
       {
-        nome: 'térreo',
+        nome: 'a guarda',
         w: 32,
         h: 26,
         larguraDasPortas: 2,
@@ -280,7 +280,7 @@ export const PLANTAS_LUDUS: Record<string, Planta> = {
         ],
       },
       {
-        nome: 'o andar de cima',
+        nome: 'a sala dos nomes',
         w: 32,
         h: 26,
         parede: '#a89c88',

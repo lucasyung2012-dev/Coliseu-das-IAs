@@ -1,5 +1,6 @@
 import type { Planta } from './plantas';
 import { PLANTAS_LUDUS } from './plantasLudus';
+import { PLANTAS_LUDUS_CASAS } from './plantasLudusCasas';
 
 /**
  * OS LUGARES DA HISTÓRIA POR DENTRO (10/12/2026, o Lucas: "deixar 3D todas as casas e prédios, edifícios").
@@ -28,6 +29,7 @@ export const MORADORES_DA_HISTORIA = new Set<string>(['senado', 'forja-ludus', '
 
 export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
   ...PLANTAS_LUDUS,
+  ...PLANTAS_LUDUS_CASAS,
 
   // O COFRE DO COBRADOR: o salão de cobrança com o balcão e a fila, o corredor comprido (com a porta redonda
   // do COFRE, a sala dos atos, igualzinha), o escritório do Cobrador, a sala dos guardas, a sala de espera dos
@@ -41,7 +43,7 @@ export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
     alas: [{ sala: 'cofre', andar: 0, x: 18, y: 12, rotulo: 'COFRE' }],
     andares: [
       {
-        nome: 'térreo',
+        nome: 'a cobrança',
         w: 38,
         h: 30,
         larguraDasPortas: 2,
@@ -143,7 +145,7 @@ export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
             moveis: [
               [1, 1, 'caixas-velhas'], [2, 1, 'caixas-velhas'], [3, 1, 'caixas-velhas'], [5, 1, 'harpa'], [7, 1, 'tear'], [10, 1, 'estatua-ninfa'], [12, 1, 'cadeira-balanco'], [14, 1, 'gaiola-pombos'], [15, 1, 'boneca-pano'],
               [1, 4, 'bau-remendado'], [1, 6, 'roca'], [1, 8, 'cavalinho-pau'], [6, 4, 'mesa'], [11, 5, 'carrinho-terra'],
-              [4, 8, 'caixa-musica'], [12, 8, 'lousa-cavalete'], [15, 8, 'vaso-grande'],
+              [4, 8, 'caixa-musica'], [12, 8, 'cavalete-pintor'], [15, 8, 'vaso-grande'],
             ],
           },
           {
@@ -186,7 +188,7 @@ export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
             paredeEstilo: 'azulejo',
             moveis: [
               [17, 10, 'latrina'], [20, 10, 'latrina'], [23, 10, 'espelho-bronze'], [25, 10, 'tanque-lavar'], [28, 10, 'pilha-toalhas'], [30, 10, 'sabao-cinza'],
-              [17, 14, 'balde-agua'], [22, 13, 'banco-banho'], [17, 16, 'cesto-roupa'], [24, 16, 'cabide-toalhas'], [27, 16, 'bacia-barbeiro'], [29, 16, 'jarros-perfume'], [31, 16, 'ganchos-toalha'],
+              [17, 14, 'balde-agua'], [22, 13, 'banco-banho'], [17, 16, 'cesto-roupa'], [24, 16, 'pilha-toalhas'], [27, 16, 'bacia-barbeiro'], [29, 16, 'jarros-perfume'], [31, 16, 'ganchos-toalha'],
             ],
           },
           {
@@ -235,7 +237,7 @@ export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
     alas: [{ sala: 'senado', andar: 0, x: 20, y: 17, rotulo: 'PLENÁRIO' }],
     andares: [
       {
-        nome: 'térreo',
+        nome: 'o vestíbulo',
         w: 40,
         h: 30,
         larguraDasPortas: 2,
@@ -465,6 +467,171 @@ export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
           { nome: 'no fundo', itens: [{ nome: 'Toga velha', icone: 'capa', texto: 'Uma toga de senador, dobrada. Na barra, bordado pequeno: "para quem tiver coragem de sentar".' }] },
         ] },
       },
+    ],
+  },
+  // O COLISEU: a ARENA (a sala dos atos, igualzinha, com o gongo, o camarote, o Albino e o Sabino) fica no meio;
+  // em volta dela, embaixo das arquibancadas, o átrio dos portões, a galeria de baixo (a porta de dentro dá na
+  // areia), a bilheteria, o vestiário dos gladiadores, a enfermaria da arena, a sala de descanso, o depósito dos
+  // cenários e o lavatório. Em cima, nas arquibancadas: a sala do arauto, o camarote dos convidados, a sala dos
+  // estandartes, a despensa e o quarto do zelador da arena.
+  coliseu: {
+    porta: 20,
+    parede: '#c8b898',
+    paredeEstilo: 'pedra',
+    escadas: [{ x: 38, y: 15, de: 0, ate: 1, tipo: 'escada-pedra' }],
+    alas: [{ sala: 'arena', andar: 0, x: 20, y: 14, rotulo: 'ARENA' }],
+    andares: [
+      {
+        nome: 'os portões',
+        w: 40,
+        h: 30,
+        larguraDasPortas: 2,
+        portasPrincipais: [0, 1],
+        larguraPrincipal: 3,
+        comodos: [
+          {
+            nome: 'átrio dos portões',
+            r: [14, 19, 26, 28],
+            piso: MARMORE,
+            moveis: [
+              [14, 19, 'estatua-guardiao'], [16, 19, 'placa-precos'], [17, 19, 'estandarte'], [23, 19, 'estandarte'], [24, 19, 'placa-precos'], [26, 19, 'estatua-guardiao'],
+              [16, 21, 'coluna-interna'], [24, 21, 'coluna-interna'], [19, 23, 'mesa-bilhetes'], [16, 26, 'coluna-interna'], [24, 26, 'coluna-interna'],
+              [14, 28, 'vaso-grande'], [26, 28, 'vaso-grande'],
+              [15, 28, 'tocheiro'], [17, 28, 'banco-espera'], [22, 28, 'banco-espera'], [25, 28, 'tocheiro'], [18, 19, 'lamparina-pendurada'],
+              [18, 22, 'tapete-grande'],
+            ],
+          },
+          {
+            nome: 'galeria de baixo',
+            r: [1, 15, 38, 17],
+            piso: PEDRA,
+            moveis: [
+              [1, 15, 'vaso-grande'], [12, 15, 'estatua-guardiao'], [16, 15, 'lamparina-pendurada'], [24, 15, 'lamparina-pendurada'], [27, 15, 'estatua-guardiao'],
+              [1, 17, 'banco-espera', 'norte'], [11, 17, 'vaso-grande'], [27, 17, 'vaso-grande'], [36, 17, 'barril'], [14, 16, 'passadeira'],
+            ],
+          },
+          {
+            nome: 'bilheteria',
+            r: [1, 19, 12, 28],
+            piso: TABUA,
+            moveis: [
+              [1, 19, 'estante-contas'], [9, 19, 'arquivo-gaveteiro'], [12, 19, 'cofrinho'],
+              [1, 22, 'banco-espera', 'leste'], [4, 23, 'balcao'], [5, 24, 'cadeira', 'norte'], [1, 25, 'abaco'], [12, 26, 'placa-precos'],
+              [1, 28, 'vaso-grande'], [4, 28, 'pilha-rolos'], [8, 27, 'banco'], [8, 28, 'mesa-bilhetes'], [12, 28, 'lampada-bronze'],
+              [6, 20, 'tapete'],
+            ],
+          },
+          {
+            nome: 'vestiário dos gladiadores',
+            r: [28, 19, 38, 28],
+            piso: PEDRA,
+            paredeEstilo: 'pedra',
+            parede: '#8a8478',
+            moveis: [
+              [28, 19, 'suporte-armas'], [30, 19, 'escudo-na-parede'], [36, 19, 'manequim-armadura'], [37, 19, 'escudo-guarda'], [38, 19, 'tocheiro'],
+              [38, 21, 'banco-vestiario', 'oeste'], [31, 23, 'banco-vestiario'], [35, 24, 'bau-viajante'], [38, 25, 'manequim-armadura'], [28, 26, 'pesos-pedra'],
+              [28, 28, 'balde-agua'], [30, 28, 'pilha-toalhas'], [33, 28, 'estante'], [38, 28, 'cesto-roupa'],
+            ],
+          },
+          {
+            nome: 'enfermaria da arena',
+            r: [1, 1, 10, 6],
+            piso: LADRILHO_AZUL,
+            parede: '#dce4e4',
+            paredeEstilo: 'reboco',
+            moveis: [[1, 1, 'leito-cura'], [3, 1, 'leito-cura'], [7, 1, 'prateleira-vasos'], [10, 1, 'balde-agua'], [5, 3, 'mesa'], [10, 4, 'cesto-roupa'], [1, 6, 'pilha-toalhas'], [9, 6, 'bau-remendado']],
+          },
+          {
+            nome: 'sala de descanso dos gladiadores',
+            r: [1, 8, 10, 13],
+            piso: TABUA_ESCURA,
+            moveis: [[1, 8, 'catre-guarda'], [8, 8, 'catre-guarda'], [10, 8, 'catre-guarda'], [1, 12, 'catre-guarda'], [4, 10, 'mesa-dados'], [4, 11, 'banco', 'norte'], [10, 12, 'barril'], [10, 13, 'balde-agua'], [8, 13, 'bau-remendado']],
+          },
+          {
+            nome: 'depósito dos cenários',
+            r: [29, 1, 38, 6],
+            piso: TERRA,
+            moveis: [[29, 1, 'cenario-pintado'], [31, 1, 'carrinho-terra'], [32, 1, 'lancas-posto'], [35, 1, 'caixas-velhas'], [36, 1, 'caixas-velhas'], [38, 1, 'estandarte'], [29, 4, 'tabuas-empilhadas', 'leste'], [33, 4, 'rodas-empilhadas'], [38, 5, 'barril'], [36, 6, 'escudo-guarda']],
+          },
+          {
+            nome: 'lavatório',
+            r: [29, 8, 38, 13],
+            piso: LADRILHO_AZUL,
+            parede: '#dce4e4',
+            paredeEstilo: 'azulejo',
+            moveis: [[29, 8, 'latrina'], [31, 8, 'latrina'], [36, 8, 'tanque-lavar'], [38, 10, 'pilha-toalhas'], [29, 12, 'balde-agua'], [33, 10, 'banco-banho'], [36, 12, 'espelho-bronze'], [38, 13, 'cesto-roupa']],
+          },
+        ],
+      },
+      {
+        nome: 'as arquibancadas',
+        w: 40,
+        h: 18,
+        larguraDasPortas: 2,
+        portasPrincipais: [0],
+        larguraPrincipal: 3,
+        semPorta: [[3, 5]],
+        comodos: [
+          {
+            nome: 'galeria de cima',
+            r: [36, 1, 38, 16],
+            piso: PEDRA,
+            moveis: [[36, 1, 'vaso-grande'], [38, 1, 'estandarte'], [38, 8, 'lamparina-pendurada'], [36, 16, 'balde-agua'], [37, 8, 'passadeira', 'leste']],
+          },
+          {
+            nome: 'sala do arauto',
+            r: [1, 1, 11, 9],
+            piso: TABUA,
+            moveis: [
+              [1, 1, 'estante'], [4, 1, 'trombeta-parede'], [6, 1, 'tabela-corridas'], [9, 1, 'quadrinhos-coliseu'], [11, 1, 'lampada-bronze'],
+              [1, 3, 'estante', 'leste'], [5, 4, 'mesa-escrivao'], [5, 5, 'cadeira', 'norte'], [9, 4, 'cavalete-pintor'], [1, 6, 'pilha-rolos'],
+              [1, 9, 'vaso-grande'], [9, 9, 'bau-viajante'], [11, 8, 'relogio-agua'],
+            ],
+          },
+          {
+            nome: 'quarto do zelador da arena',
+            r: [1, 11, 11, 16],
+            piso: TABUA_ESCURA,
+            parede: '#d8c8a8',
+            paredeEstilo: 'reboco',
+            moveis: [[1, 11, 'cama'], [3, 11, 'comoda'], [9, 11, 'estante'], [11, 11, 'lamparina-pendurada'], [5, 14, 'mesa'], [5, 15, 'banco', 'norte'], [1, 16, 'bau-remendado'], [3, 16, 'balde-agua'], [9, 16, 'cesto-roupa']],
+          },
+          {
+            nome: 'camarote dos convidados',
+            r: [13, 1, 34, 9],
+            piso: MOSAICO_CURIA,
+            moveis: [
+              [14, 1, 'janela-arco'], [17, 1, 'janela-arco'], [20, 1, 'janela-arco'], [23, 1, 'janela-arco'], [26, 1, 'janela-arco'], [29, 1, 'janela-arco'], [32, 1, 'janela-arco'],
+              [13, 1, 'tocheiro'], [34, 1, 'tocheiro'],
+              [15, 3, 'banco-templo'], [18, 3, 'banco-templo'], [21, 3, 'banco-templo'], [24, 3, 'banco-templo'], [27, 3, 'banco-templo'], [30, 3, 'banco-templo'],
+              [15, 5, 'banco-templo'], [18, 5, 'banco-templo'], [21, 5, 'banco-templo'], [24, 5, 'banco-templo'], [27, 5, 'banco-templo'], [30, 5, 'banco-templo'],
+              [22, 8, 'mesa-pratos'], [26, 8, 'anforas-vinho'], [13, 9, 'vaso-grande'], [34, 9, 'vaso-grande'],
+            ],
+          },
+          {
+            nome: 'sala dos estandartes',
+            r: [13, 11, 23, 16],
+            piso: TABUA,
+            moveis: [[13, 11, 'estandarte'], [15, 11, 'estandarte'], [20, 11, 'suporte-armas'], [22, 11, 'escudo-na-parede'], [17, 14, 'mesa'], [21, 14, 'manequim-armadura'], [13, 16, 'caixas-velhas'], [15, 16, 'caixas-velhas'], [20, 16, 'bau-viajante'], [23, 16, 'vaso-grande']],
+          },
+          {
+            nome: 'despensa da arena',
+            r: [25, 11, 34, 16],
+            piso: TERRA,
+            moveis: [[26, 11, 'sacos-farinha'], [27, 11, 'sacos-farinha'], [29, 11, 'anforas-vinho'], [31, 11, 'prateleira-vasos'], [34, 11, 'barril'], [29, 14, 'mesa-massa'], [25, 16, 'cesto-paes'], [27, 16, 'barril'], [32, 16, 'pilha-lenha'], [34, 16, 'cesto-legumes']],
+          },
+        ],
+      },
+    ],
+    camas: [{ andar: 1, x: 1, y: 12 }],
+    olhar: [
+      { andar: 0, x: 20, y: 22, texto: 'A mesa dos bilhetes. Hoje é de graça: "PÃO E JOGOS, OFERTA DO CENSOR". Embaixo, em letra pequena: "quem entra, aplaude".' },
+      { andar: 0, x: 5, y: 22, texto: 'O livro de quem entrou. Cada nome tem um risquinho do lado: aplaudiu. Alguns nomes não têm risquinho. Esses foram copiados numa outra folha.' },
+      { andar: 0, x: 31, y: 22, texto: 'No banco do vestiário, nomes riscados na madeira: um para cada gladiador que sentou aqui antes de entrar na areia. Alguns têm uma estrelinha do lado.' },
+      { andar: 0, x: 5, y: 4, texto: 'Faixas limpas dobradas, um pote de mel para os cortes e um bilhete: "Aqui não importa de que lado você lutou."' },
+      { andar: 1, x: 23, y: 7, texto: 'Da janela do camarote se vê a arena inteira, lá embaixo. Daqui de cima a areia parece pequena. Quem está lá dentro, não.' },
+      { andar: 1, x: 6, y: 6, texto: 'O rolo do arauto com o programa dos jogos. A última linha foi raspada e escrita de novo, com outra tinta: "e no fim, a surpresa do Censor".' },
+      { andar: 1, x: 6, y: 13, texto: 'Embaixo da mesa do zelador, uma caixinha com coisas achadas na areia: uma sandália, um dente de leão, uma estrela de pano igual à do Quintino.', escondida: true },
     ],
   },
 };

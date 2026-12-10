@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 import * as THREE from 'three';
 import { criarRoma } from '@/game/roma/criarRoma';
 import { PLANTAS_DA_HISTORIA, MORADORES_DA_HISTORIA } from '@/game/roma/plantasDaHistoria';
+import { PLANTAS_LUDUS_CASAS } from '@/game/roma/plantasLudusCasas';
 import { PLANTAS } from '@/game/roma/plantasDaCidade';
 import { OLHAR } from '@/game/roma/interiores';
 import { escadaNoAndar, lancesDaEscada, moveisDoAndar, portasDoAndar, type Planta } from '@/game/roma/plantas';
@@ -62,8 +63,10 @@ describe('os lugares da história por dentro (Ludus, Cúria, Cofre, Coliseu, Obs
   });
 
   it('cada um diferente dos outros (a planta e os nomes dos cômodos)', () => {
-    const jeitos = FEITOS.map((id) => PLANTAS_GRANDES_LESTE[id]!.andares.map((a) => `${a.w}x${a.h}:${a.comodos.map((c) => c.r.join(',')).join('|')}`).join('/'));
-    expect(new Set(jeitos).size).toBe(FEITOS.length);
+    // (as casas do Ludus e os lugares pequenos têm a mesma divisão de propósito: plantasLudusCasas.ts; o que
+    // muda é o que tem em cada cômodo, e o nome)
+    const jeitos = FEITOS.filter((id) => !(id in PLANTAS_LUDUS_CASAS)).map((id) => PLANTAS_GRANDES_LESTE[id]!.andares.map((a) => `${a.w}x${a.h}:${a.comodos.map((c) => c.r.join(',')).join('|')}`).join('/'));
+    expect(new Set(jeitos).size).toBe(jeitos.length);
     const comuns = /^(corredor|cozinha|lavatório|latrina|despensa|sala de jantar|depósito|porão|sótão|escada|quarto|sala$)/i;
     const vistos = new Map<string, string>();
     for (const id of FEITOS)
@@ -331,7 +334,7 @@ describe('os lugares da história por dentro (Ludus, Cúria, Cofre, Coliseu, Obs
         for (const a of PLANTAS_GRANDES_LESTE[id]!.andares)
           for (const m of moveisDoAndar(a)) {
             const ch = `${m.tipo}|${m.w}x${m.h}|${m.frente}`;
-            if (vistos.has(ch) || (deixaPassar(m.tipo) && !ehDeParede(m.tipo)) || m.tipo === 'coluna-interna') continue;
+            if (vistos.has(ch) || (deixaPassar(m.tipo) && !ehDeParede(m.tipo)) || m.tipo === 'coluna-interna' || m.tipo === 'telescopio-dourado') continue; // (o telescópio dourado é o da cena do Ato 1: inclinado para a frente)
             vistos.add(ch);
             const g = movel3d(m.tipo, m.x, m.y, 0, NUM_FRENTE[m.frente], m.w, m.h);
             if (!g) {
