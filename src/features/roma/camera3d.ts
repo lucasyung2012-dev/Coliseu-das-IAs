@@ -46,11 +46,12 @@ export const TEMPO_DO_GIRO = 480;
  * O próximo giro da câmera: `mov` é para onde ele anda agora (no chão: x e z), ou null parado.
  * O giro devolvido é contínuo (pode passar de pi), para a câmera nunca pular.
  */
-export function proximoGiro(giro: number, mov: { x: number; z: number } | null, dt: number) {
-  if (!mov || Math.hypot(mov.x, mov.z) < 1e-4) return giro;
+export function proximoGiro(giro: number, mov: { x: number; z: number } | null, dt: number, forca = 1) {
+  if (!mov || Math.hypot(mov.x, mov.z) < 1e-4 || forca <= 0) return giro;
   const d = difAngulo(giro, giroAtras(mov.x, mov.z));
   if (Math.abs(d) > LIMITE_DE_FRENTE || Math.abs(d) < ZONA_MORTA) return giro;
-  const k = 1 - Math.exp(-Math.max(0, dt) / TEMPO_DO_GIRO);
+  // `forca` (0 a 1): logo depois do dedo, ela volta a seguir devagarinho (retomarSeguir)
+  const k = 1 - Math.exp((-Math.max(0, dt) * Math.min(1, forca)) / TEMPO_DO_GIRO);
   return giro + d * k;
 }
 
@@ -201,4 +202,97 @@ export function travarGiro(trava: { giro: number; ang: number } | null, giroCame
   if (ang === null) return null;
   if (!trava || Math.abs(difAngulo(trava.ang, ang)) > MUDOU_O_DEDO) return { giro: giroCamera, ang };
   return trava;
+}
+
+/*
+ * MEXER A CÂMERA COM O DEDO (10/12/2026, o Lucas: "quero poder mexer a câmera com o dedo. E no computador mexer
+ * a câmera com o botão direito"). Arrastando na tela (fora do joystick e dos botões), a câmera gira em volta
+ * dele; para cima e para baixo, inclina um pouco. Na cidade, só até um certo ângulo (as fachadas dos prédios
+ * são desenhadas de frente: de trás ficariam erradas). Dentro de casa, gira para qualquer lado; ela fica onde
+ * o dedo deixou até ele andar de novo, e aí volta devagar a seguir atrás dele (sem pulo).
+ */
+
+/** O quanto a câmera gira arrastando o dedo a tela inteira de um lado ao outro (radianos). */
+export const GIRO_POR_LARGURA = Math.PI * 1.1;
+/** O quanto ela inclina arrastando a tela inteira de cima a baixo (radianos). */
+export const INCLINA_POR_ALTURA = Math.PI * 0.4;
+/** Na cidade: o quanto ela pode girar para cada lado, a partir da vista de frente (radianos). */
+export const LIMITE_DA_CIDADE = (55 * Math.PI) / 180;
+/** Na cidade: a inclinação mais baixa e a mais alta (radianos). */
+export const ELEV_CIDADE_MIN = (24 * Math.PI) / 180;
+export const ELEV_CIDADE_MAX = (72 * Math.PI) / 180;
+/** Dentro de casa: a inclinação mais baixa e a mais alta (nunca por cima da cabeça). */
+export const ELEV_DENTRO_MIN = (6 * Math.PI) / 180;
+export const ELEV_DENTRO_MAX = (38 * Math.PI) / 180;
+/** Quanto tempo (ms), depois que ele volta a andar, até a câmera seguir atrás dele com toda a força. */
+export const TEMPO_DE_RETOMAR = 900;
+
+export const limitar = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+/**
+ * Um arrasto do dedo (dx, dy em pixels, numa tela de `largura` x `altura`) vira giro e inclinação. Igual aos
+ * visualizadores 3D: arrastando para a direita, o mundo gira junto com o dedo (a câmera vai para a esquerda);
+ * arrastando para baixo, a câmera sobe (olha mais de cima).
+ */
+export function arrastoParaGiro(dx: number, dy: number, largura: number, altura: number) {
+  return { giro: (-dx / Math.max(1, largura)) * GIRO_POR_LARGURA, elev: (dy / Math.max(1, altura)) * INCLINA_POR_ALTURA };
+}
+
+/**
+ * Na cidade: o giro do dedo (somado ao giro sozinho da câmera, `auto`) não passa de `limite` para cada lado da
+ * vista de frente do lugar (`frente`). Devolve o giro do dedo já cortado (para arrastar mais não acumular).
+ */
+export function giroManualDaCidade(manual: number, auto: number, frente: number, limite = LIMITE_DA_CIDADE) {
+  const total = limitar(auto + manual, frente - limite, frente + limite);
+  return total - auto;
+}
+
+/**
+ * A volta a seguir atrás dele depois do dedo: `forca` vai de 0 (o dedo acabou de soltar: a câmera fica onde
+ * estava) a 1 (segue como sempre), só enquanto ele anda, em `TEMPO_DE_RETOMAR` ms, pelo tempo de verdade.
+ */
+export function retomarSeguir(forca: number, andando: boolean, dt: number) {
+  if (!andando) return forca;
+  return Math.min(1, forca + Math.max(0, dt) / TEMPO_DE_RETOMAR);
+}
+/** A força de verdade: começa e termina devagar (sem tranco na hora que ele sai andando). */
+export const pesoDeRetomar = (forca: number) => {
+  const f = limitar(forca, 0, 1);
+  return f * f * (3 - 2 * f);
+};
+
+/**
+ * Suavizar pelo tempo de verdade (não pelo quadro): a fração do caminho até o alvo andada em `dt` ms, com
+ * `tempo` ms para chegar a ~2/3. Num celular mais lento (menos quadros por segundo) o resultado é o mesmo.
+ */
+export function suave(dt: number, tempo: number) {
+  if (dt <= 0) return 0;
+  return 1 - Math.exp(-dt / Math.max(1e-6, tempo));
+}
+
+/**
+ * Para que lado da tela o desenho dele olha (true = esquerda), com folga: só troca quando ele anda mesmo para
+ * o outro lado (mais de `FOLGA_DO_LADO` do passo para o lado). Andando quase reto para cima ou para baixo da
+ * tela, ou escorregando na parede, o desenho não fica virando de um lado para o outro.
+ */
+export const FOLGA_DO_LADO = 0.3;
+export function olhaParaEsquerda(mov: { x: number; z: number }, giro: number, antes: boolean) {
+  const n = Math.hypot(mov.x, mov.z);
+  if (n < 1e-4) return antes;
+  const d = (mov.x * Math.cos(giro) - mov.z * Math.sin(giro)) / n;
+  if (d < -FOLGA_DO_LADO) return true;
+  if (d > FOLGA_DO_LADO) return false;
+  return antes;
+}
+
+/**
+ * O GLADIADOR NO PIXEL CERTO: o desenho dele é em pixel (sem borrar); parando entre dois pixels da tela, os
+ * pixels do desenho mudam de largura de um quadro para o outro e ele "treme". A câmera anda o pedacinho de
+ * pixel que falta para ele cair certinho num pixel. Recebe onde ele cai na tela (-1 a 1) e o tamanho da tela;
+ * devolve o deslocamento (em pixels, menos de meio) para a câmera.
+ */
+export function encaixeNoPixel(ndcX: number, ndcY: number, largura: number, altura: number) {
+  const px = ((ndcX + 1) / 2) * largura;
+  const py = ((1 - ndcY) / 2) * altura;
+  return { x: px - Math.round(px), y: py - Math.round(py) };
 }

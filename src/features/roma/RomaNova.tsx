@@ -91,6 +91,14 @@ function girarEntrada(e: EntradaMundo, giro: number): EntradaMundo {
   return { cima: false, baixo: false, esq: false, dir: false, ...entradaRelativa(ix, iy, giro) };
 }
 
+/** Para onde o controle (já girado com a câmera) manda ir, no mapa (x, z), ou null solto. */
+function rumoDe(e: EntradaMundo): { x: number; z: number } | null {
+  const forca = Math.hypot(e.vx ?? 0, e.vy ?? 0);
+  const x = forca > 0.05 ? e.vx! : (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
+  const z = forca > 0.05 ? e.vy! : (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
+  return x || z ? { x, z } : null;
+}
+
 const CHAVE_CENAS = 'coliseu.roma-nova.cenas';
 function lerCenas(): string[] {
   try {
@@ -492,6 +500,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // enquanto o dedo segura uma direção, o giro fica TRAVADO no de quando começou (sem fazer curvinha)
   const giroTravado = useRef<number | null>(null);
   const travaDaSala = useRef<{ giro: number; ang: number } | null>(null);
+  // (10/12/2026) o dedo (ou o botão direito) gira a câmera: Mundo3D conta os arrastos; quando muda, o controle
+  // pega a frente nova da câmera na hora, mesmo segurando o joystick ("para cima" é sempre a frente da câmera)
+  const arrastoRef = useRef(0);
+  const arrastoVisto = useRef(0);
+  // para onde o jogador quer ir (no mapa), para a câmera de dentro de casa seguir sem balançar com a parede
+  const rumoRef = useRef<{ x: number; z: number } | null>(null);
   const [troca, setTroca] = useState<{ n: number; de: Heroi } | null>(null);
   useEffect(() => {
     if (!troca) return;
@@ -552,6 +566,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const esperando = esperaAte.current !== null;
       const e0 = entrada.current;
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
+      if (arrastoRef.current !== arrastoVisto.current) {
+        arrastoVisto.current = arrastoRef.current;
+        if (travaDaSala.current) travaDaSala.current = { ...travaDaSala.current, giro: giroRef.current };
+        if (segurando) giroTravado.current = giroRef.current;
+      }
       if (ehSala(estado.current.andar)) {
         // dentro de casa a câmera vira atrás dele: o controle pega o giro novo quando o dedo muda de direção
         const forte = Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
@@ -561,7 +580,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         giroTravado.current = travaDaSala.current?.giro ?? null;
       } else if (!segurando) giroTravado.current = null;
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
-      let novo = passoRoma(ro, estado.current, girarEntrada(e0, giroTravado.current ?? giroRef.current), dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
+      const entradaGirada = girarEntrada(e0, giroTravado.current ?? giroRef.current);
+      rumoRef.current = rumoDe(entradaGirada);
+      let novo = passoRoma(ro, estado.current, entradaGirada, dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -993,7 +1014,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {

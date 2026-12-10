@@ -35,18 +35,22 @@ export function andar(corpo: THREE.Object3D, sombra: THREE.Object3D | undefined,
   const ritmo = j.correndo ? 70 : 110;
   if (j.andando && !j.pulo) mem.fase += dt / ritmo;
   else mem.fase = Math.round(mem.fase / Math.PI) * Math.PI;
+  // (10/12/2026, o Lucas: "o andar tá meio wobbly, desengonçado") o pulinho era |seno|: batia no chão com um
+  // bico (um tranco a cada passo) e era alto; o corpo balançava muito de lado (o desenho em pixel, girado,
+  // fica todo serrilhado e "treme"). Agora o pulinho é redondo (seno ao quadrado: chega e sai do chão devagar),
+  // mais baixo, e o balanço e o amasso são bem menores.
   const onda = Math.sin(mem.fase + j.semente);
-  const pulinho = j.andando && !j.pulo ? Math.abs(onda) * (j.correndo ? 0.13 : 0.08) : 0;
-  const pisando = j.andando && !j.pulo ? 1 - Math.abs(onda) : 0;
-  const amassa = 1 - pisando * 0.05;
-  corpo.scale.set(fino * (1 + pisando * 0.03), amassa, 1);
+  const pulinho = j.andando && !j.pulo ? onda * onda * (j.correndo ? 0.075 : 0.045) : 0;
+  const pisando = j.andando && !j.pulo ? 1 - onda * onda : 0;
+  const amassa = 1 - pisando * 0.025;
+  corpo.scale.set(fino * (1 + pisando * 0.015), amassa, 1);
   corpo.position.y = j.pulo + pulinho;
   if (sombra) {
     const s = Math.max(0.45, 1 - j.pulo * 0.35);
     sombra.scale.set(s, 1, s);
   }
   mem.noAr = j.pulo > 0;
-  return j.andando && !j.pulo ? Math.cos(mem.fase + j.semente) * (j.correndo ? 0.07 : 0.045) : 0;
+  return j.andando && !j.pulo ? Math.cos(mem.fase + j.semente) * (j.correndo ? 0.025 : 0.014) : 0;
 }
 
 /** A poeira dos pés: uns quadradinhos que sobem e somem. */
