@@ -1,9 +1,9 @@
-import { useEffect, useRef, type MutableRefObject } from 'react';
+import { useEffect, useRef, type MutableRefObject, type PointerEvent as EventoDoDedo } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
-import { deCostas, distanciaLivre, folgaDaParede, giroAtras, giroComEspaco, ladoNaTela, molaCritica, opacidadeDePerto, proximoGiro, seguirComFolga } from './camera3d';
+import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, limitar, molaCritica, olhaParaEsquerda, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
@@ -164,6 +164,13 @@ interface Props {
   noElevador?: boolean;
   /** Conta as trocas de gladiador: quando muda, quem entrou chega girando. */
   troca?: number;
+  /**
+   * Conta os arrastos de câmera do dedo (ou do botão direito) já aplicados: muda a cada quadro em que o dedo
+   * girou a câmera, para o controle pegar a frente nova ("para cima" no joystick é a frente da câmera).
+   */
+  arrastoRef?: MutableRefObject<number>;
+  /** Para onde o jogador quer ir agora (no mapa: x e z), ou null parado. Dentro de casa a câmera segue isto. */
+  rumoRef?: MutableRefObject<{ x: number; z: number } | null>;
 }
 
 /**
@@ -214,6 +221,21 @@ const GIRO_DESVIA = 1.4;
 const OLHA_O_PASSO = 1.2;
 /** Do pé (o ponto dele no mapa) até o meio do corpo, no chão (a caixa de bater vai de y - 0,32 a y - 0,02). */
 const MEIO_DO_CORPO = 0.17;
+
+/**
+ * AS MOLAS PELO TEMPO DE VERDADE (10/12/2026, o Lucas: "o andar tá meio wobbly"): antes a câmera da cidade
+ * andava uma fração fixa POR QUADRO até o alvo (0,15, 0,025...). Num quadro mais lento (o celular ocupado), ele
+ * andava mais e a câmera ficava mais para trás: o gladiador sacudia na tela. Agora tudo é pelo tempo (ms para
+ * chegar a ~2/3), o mesmo a 60, a 30 ou a 120 quadros por segundo. Os tempos são os de antes a 60 por segundo.
+ */
+const TEMPO_DO_ALVO = 100;
+const TEMPO_DO_ALVO_CENA = 410;
+const TEMPO_DO_GIRO_CIDADE = 660;
+const TEMPO_DA_ELEVACAO = 410;
+const TEMPO_DO_OLHA_FRENTE = 550;
+const TEMPO_DO_PERTO = 325;
+const TEMPO_DO_RUMO = 90;
+const TEMPO_DO_BALANCO_DA_PLANTA = 270;
 
 /** Os três gladiadores e o desenho de cada um. */
 const IA_DO_HEROI: Record<string, IaId> = { cassius: 'claude', octavius: 'chatgpt', helios: 'gemini' };
@@ -450,7 +472,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
@@ -475,6 +497,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     hora: Hora | null;
     giro: number;
     elev: number;
+    /** O giro e a inclinação que aparecem (na cidade: o da câmera sozinha mais o do dedo). */
+    giroVisto: number;
+    elevVista: number;
+    /** O relógio do jogo no quadro de antes (para o tempo de verdade de cada quadro). */
+    relogio: number | null;
+    /** Como ele anda (pela posição de verdade, suavizado): para a câmera e para o lado do desenho. */
+    mov: { antes: { x: number; z: number } | null; vel: { x: number; z: number }; rumo: { x: number; z: number }; rapido: number; esquerda: boolean; dir: string };
+    /** A câmera do dedo: o que falta aplicar, o giro e a inclinação a mais, e a volta a seguir (dentro de casa). */
+    manual: { dGiro: number; dElev: number; giro: number; elev: number; arrastando: boolean; segura: boolean; forca: number };
     alvo: THREE.Vector3;
     obstaculos: Map<string, { m: THREE.Object3D; abriu: boolean }>;
     subidas: Map<string, THREE.Object3D>;
@@ -501,7 +532,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     sala: Interior | null;
     casa: { id: string; i: Interior } | null;
     /** A câmera de dentro de casa: o passo dele (suavizado), a distância livre e o relógio do quadro. */
-    dentro: { eParede: (x: number, y: number) => boolean; vel: { x: number; z: number }; antes: { x: number; z: number } | null; dist: number; distV: number; ultimo: number; esquerda: boolean; ponto: { x: number; z: number } | null; alvoV: { x: number; z: number }; rapido: number } | null;
+    dentro: { eParede: (x: number, y: number) => boolean; dist: number; distV: number; ponto: { x: number; z: number } | null; alvoV: { x: number; z: number } } | null;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -584,15 +615,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const dentro = salaRoma
       ? {
           eParede: (x: number, y: number) => x < 0 || y < 0 || x >= salaRoma.w || y >= salaRoma.h || salaRoma.grade[y * salaRoma.w + x] === SALA.SAIDA || (salaRoma.grade[y * salaRoma.w + x] === SALA.PAREDE && !(salaRoma.estilo === 'ostia' && y >= 2)),
-          vel: { x: 0, z: -1 },
-          antes: null,
           dist: LONGE_DENTRO,
           distV: 0,
-          ultimo: 0,
           ponto: null,
           alvoV: { x: 0, z: 0 },
-          rapido: 0,
-          esquerda: s.dir === 'esq',
         }
       : null;
     // para conferir a cena de fora (os testes de tela olham o que foi montado)
@@ -608,6 +634,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       hora: null,
       giro: 0,
       elev: ELEVACAO_FRENTE,
+      giroVisto: 0,
+      elevVista: ELEVACAO_FRENTE,
+      relogio: null,
+      mov: { antes: null, vel: { x: 0, z: -1 }, rumo: { x: 0, z: -1 }, rapido: 0, esquerda: s.dir === 'esq', dir: s.dir },
+      manual: { dGiro: 0, dElev: 0, giro: 0, elev: 0, arrastando: false, segura: false, forca: 1 },
       alvo: new THREE.Vector3(),
       obstaculos: new Map(),
       subidas: new Map(),
@@ -974,33 +1005,57 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const chaoAqui = ondeHeroi.alt + (naEscada ?? 0);
     const heroiZ = ondeHeroi.z;
     const pulo = alturaDoPulo(s);
-    // DENTRO DE CASA: o passo de verdade (pela posição, suavizado) diz para onde ele vai; o lado da tela e o
-    // "de costas" vêm dele e do giro da câmera (andando para a direita no mapa pode ser a esquerda da tela)
-    const dd = m.dentro;
-    let dtDentro = 1000 / 60;
-    if (dd) {
-      const agora = performance.now();
-      dtDentro = dd.ultimo ? Math.min(100, Math.max(1, agora - dd.ultimo)) : 1000 / 60;
-      dd.ultimo = agora;
-      if (dd.antes) {
-        const mx = s.x - dd.antes.x;
-        const mz = s.y - dd.antes.z;
-        const passo = Math.hypot(mx, mz);
-        const k = 1 - Math.exp(-dtDentro / 90);
-        // a velocidade de verdade (quadradinhos por segundo): batendo na parede ela cai a quase zero, e o
-        // empurrãozinho da parede (um passo minúsculo) não muda para onde ele vai
-        const rapidez = passo < 0.6 ? (passo / dtDentro) * 1000 : 0;
-        dd.rapido += (rapidez - dd.rapido) * k;
-        if (passo > 1e-4 && passo < 0.6 && rapidez > 1.2) {
-          dd.vel.x += (mx / passo - dd.vel.x) * k;
-          dd.vel.z += (mz / passo - dd.vel.z) * k;
-        }
+    // O TEMPO DE VERDADE DESTE QUADRO: pelo relógio do jogo (o mesmo que anda com ele), não pelo número de quadros
+    const dt = m.relogio === null ? 1000 / 60 : limitar(s.tempo - m.relogio, 0, 100);
+    m.relogio = s.tempo;
+    // COMO ELE ANDA (cidade e casa): o passo de verdade (pela posição, suavizado) diz para onde ele vai; o lado
+    // da tela para onde o desenho olha vem disso e do giro da câmera (andando para a direita no mapa pode ser a
+    // esquerda da tela), com folga para não ficar virando de um lado para o outro
+    const mv = m.mov;
+    if (mv.antes && dt > 0) {
+      const mx = s.x - mv.antes.x;
+      const mz = s.y - mv.antes.z;
+      const passo = Math.hypot(mx, mz);
+      const k = suave(dt, 90);
+      // a velocidade de verdade (quadradinhos por segundo): batendo na parede ela cai a quase zero, e o
+      // empurrãozinho da parede (um passo minúsculo) não muda para onde ele vai
+      const rapidez = passo < 0.6 ? (passo / dt) * 1000 : 0;
+      mv.rapido += (rapidez - mv.rapido) * k;
+      if (passo > 1e-4 && passo < 0.6 && rapidez > 1.2) {
+        mv.vel.x += (mx / passo - mv.vel.x) * k;
+        mv.vel.z += (mz / passo - mv.vel.z) * k;
       }
-      dd.antes = { x: s.x, z: s.y };
+    }
+    mv.antes = { x: s.x, z: s.y };
+    // para onde ele QUER ir (o controle): escorregando na parede, o passo de verdade fica mudando de direção
+    // (ora reto, ora de lado); a câmera de dentro segue o que ele quer, e não fica balançando com a parede
+    const quer = rumoRef?.current;
+    if (quer && s.andando && Math.hypot(quer.x, quer.z) > 1e-3) {
+      const n = Math.hypot(quer.x, quer.z);
+      const k = suave(dt, TEMPO_DO_RUMO);
+      mv.rumo.x += (quer.x / n - mv.rumo.x) * k;
+      mv.rumo.z += (quer.z / n - mv.rumo.z) * k;
+    } else if (s.andando) {
+      mv.rumo.x = mv.vel.x;
+      mv.rumo.z = mv.vel.z;
+    }
+    // o jogo virou ele sem andar (numa cena): o desenho acompanha
+    if (s.dir !== mv.dir) {
+      if (!s.andando && (s.dir === 'esq' || s.dir === 'dir')) mv.esquerda = s.dir === 'esq';
+      mv.dir = s.dir;
+    }
+    // A CÂMERA DO DEDO: o que o dedo arrastou desde o quadro de antes
+    const man = m.manual;
+    const dG = man.dGiro;
+    const dE = man.dElev;
+    man.dGiro = 0;
+    man.dElev = 0;
+    const arrastou = dG !== 0 || dE !== 0;
+    const dd = m.dentro;
+    if (s.andando) mv.esquerda = olhaParaEsquerda(mv.vel, m.giroVisto, mv.esquerda);
+    if (dd) {
       if (s.andando) {
-        const lado = ladoNaTela(dd.vel, m.giro);
-        if (lado) dd.esquerda = lado < 0;
-        if (m.heroi.costas) m.heroi.deCostas = deCostas(dd.vel, m.giro, m.heroi.deCostas);
+        if (m.heroi.costas) m.heroi.deCostas = deCostas(mv.vel, m.giroVisto, m.heroi.deCostas);
       } else if (conversando) m.heroi.deCostas = false;
       const mapa = m.heroi.deCostas && m.heroi.costas ? m.heroi.costas : m.heroi.frente;
       const mat = m.heroi.corpo.material as THREE.MeshBasicMaterial;
@@ -1010,31 +1065,44 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         if (f) (f.material as THREE.MeshBasicMaterial).map = mapa;
       }
     }
-    const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: dd ? dd.esquerda : s.dir === 'esq', tempo: s.tempo, pulo, semente: 0 };
+    const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: mv.esquerda, tempo: s.tempo, pulo, semente: 0 };
     const balancoHeroi = andar(m.heroi.corpo, m.heroi.grupo.children[1], jeito);
     m.heroi.grupo.position.set(s.x, chaoAqui, heroiZ);
     // A CÂMERA DE DENTRO DE CASA (09/12/2026): atrás dele, baixa, vira junto quando ele anda para a frente ou
     // para o lado (camera3d.ts). Sempre na mesma inclinação (nunca sobe por cima da cabeça); com parede atrás,
     // chega mais perto devagar (a mola) e ele fica meio transparente. Fora (a cidade), a câmera de sempre.
     if (dd && !foco) {
-      m.perto += ((conversando ? 1 : 0) - m.perto) * 0.05;
+      m.perto += ((conversando ? 1 : 0) - m.perto) * suave(dt, TEMPO_DO_PERTO);
+      // (10/12) o dedo gira a câmera em volta dele (para qualquer lado) e inclina um pouco; ela fica onde o
+      // dedo deixou até ele andar de novo, e aí volta a seguir atrás dele bem devagarinho (retomarSeguir)
+      if (arrastou) {
+        m.giro += dG;
+        man.elev = limitar(ELEVACAO_DENTRO + man.elev + dE, ELEV_DENTRO_MIN, ELEV_DENTRO_MAX) - ELEVACAO_DENTRO;
+        man.segura = true;
+        man.forca = 0;
+      }
       // só vira andando de verdade (batendo na parede, ou escorregando nela bem devagar, não vira)
-      const andandoMesmo = !!s.andando && !naEscada && !deitado && Math.hypot(dd.vel.x, dd.vel.z) > 0.35 && dd.rapido > 1.5;
-      m.giro = proximoGiro(m.giro, andandoMesmo ? dd.vel : null, dtDentro);
+      const andandoMesmo = !!s.andando && !naEscada && !deitado && Math.hypot(mv.rumo.x, mv.rumo.z) > 0.35 && mv.rapido > 1.5;
+      if (andandoMesmo && !man.arrastando) man.segura = false;
+      if (!man.segura && !man.arrastando) man.forca = retomarSeguir(man.forca, andandoMesmo, dt);
+      const peso = man.segura || man.arrastando ? 0 : pesoDeRetomar(man.forca);
+      m.giro = proximoGiro(m.giro, andandoMesmo ? mv.rumo : null, dt, peso);
       // entrando numa porta de lado, ela vira um pouco para o lado que tem espaço (em vez de colar nele)
-      if (andandoMesmo && m.alvo.lengthSq() > 0) {
+      if (andandoMesmo && peso > 0 && m.alvo.lengthSq() > 0) {
         const quer0 = LONGE_DENTRO * (1 - m.perto * 0.3);
         // olha também um pouquinho à frente (para onde ele vai): começa a virar antes de ele entrar na porta
-        const fx = m.alvo.x + dd.vel.x * OLHA_O_PASSO;
-        const fz = m.alvo.z + dd.vel.z * OLHA_O_PASSO;
-        const passo = giroAtras(dd.vel.x, dd.vel.z);
+        const fx = m.alvo.x + mv.vel.x * OLHA_O_PASSO;
+        const fz = m.alvo.z + mv.vel.z * OLHA_O_PASSO;
+        const passo = giroAtras(mv.rumo.x, mv.rumo.z);
         const g = giroComEspaco(dd.eParede, m.alvo.x, m.alvo.z, m.giro, quer0, passo) ?? (folgaDaParede(dd.eParede, fx, fz) > 0.2 ? giroComEspaco(dd.eParede, fx, fz, m.giro, quer0, passo) : null);
         if (g !== null) {
-          const max = (GIRO_DESVIA * dtDentro) / 1000;
+          const max = (GIRO_DESVIA * dt * peso) / 1000;
           m.giro += Math.max(-max, Math.min(max, g - m.giro));
         }
       }
+      m.giroVisto = m.giro;
       giroRef.current = m.giro;
+      const elevDentro = ELEVACAO_DENTRO + man.elev;
       const sg = Math.sin(m.giro);
       const cg = Math.cos(m.giro);
       // o ponto dele: na coleira (a parede empurrando não mexe) e numa mola (o passo não sacode)
@@ -1042,33 +1110,34 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const meio = { x: s.x, z: heroiZ - MEIO_DO_CORPO };
       dd.ponto = dd.ponto ? seguirComFolga(dd.ponto, meio, FOLGA_DO_ALVO) : meio;
       if (m.alvo.lengthSq() === 0) m.alvo.set(dd.ponto.x, chaoAqui, dd.ponto.z);
-      const ax = molaCritica(m.alvo.x, dd.alvoV.x, dd.ponto.x, dtDentro, MOLA_DO_ALVO);
-      const az = molaCritica(m.alvo.z, dd.alvoV.z, dd.ponto.z, dtDentro, MOLA_DO_ALVO);
+      const ax = molaCritica(m.alvo.x, dd.alvoV.x, dd.ponto.x, dt, MOLA_DO_ALVO);
+      const az = molaCritica(m.alvo.z, dd.alvoV.z, dd.ponto.z, dt, MOLA_DO_ALVO);
       m.alvo.set(ax.x, chaoAqui, az.x);
       dd.alvoV = { x: ax.v, z: az.v };
       // até onde ela pode ir para trás: a mola vai até a distância livre (igual para chegar e para voltar);
       // a distância "dura" (o raio pequeno) ela nunca passa, nem com a mola atrasada
-      const quer = LONGE_DENTRO * (1 - m.perto * 0.3);
-      const livre = distanciaLivre(dd.eParede, m.alvo.x, m.alvo.z, m.giro, quer);
-      const duro = distanciaLivre(dd.eParede, m.alvo.x, m.alvo.z, m.giro, quer, RAIO_DURO);
-      const md = molaCritica(dd.dist, dd.distV, livre, dtDentro, MOLA_DA_DISTANCIA);
+      const longe = LONGE_DENTRO * (1 - m.perto * 0.3);
+      const livre = distanciaLivre(dd.eParede, m.alvo.x, m.alvo.z, m.giro, longe);
+      const duro = distanciaLivre(dd.eParede, m.alvo.x, m.alvo.z, m.giro, longe, RAIO_DURO);
+      const md = molaCritica(dd.dist, dd.distV, livre, dt, MOLA_DA_DISTANCIA);
       dd.dist = md.x;
       dd.distV = md.v;
       // passou do duro (a quina apareceu de repente atrás dele): chega bem rápido, mas sem pular
       if (dd.dist > duro) {
-        const rapida = molaCritica(dd.dist, Math.min(0, dd.distV), duro, dtDentro, MOLA_DA_QUINA);
+        const rapida = molaCritica(dd.dist, Math.min(0, dd.distV), duro, dt, MOLA_DA_QUINA);
         dd.dist = Math.max(duro, Math.min(dd.dist, rapida.x));
         dd.distV = rapida.v;
       }
       const olhar0 = new THREE.Vector3(m.alvo.x - sg * OLHA_A_FRENTE, m.alvo.y + ALTURA_DO_OLHAR, m.alvo.z - cg * OLHA_A_FRENTE);
       const alcance = dd.dist + OLHA_A_FRENTE;
-      const alto = olhar0.y + Math.tan(ELEVACAO_DENTRO) * alcance;
+      const alto = olhar0.y + Math.tan(elevDentro) * alcance;
       cam.position.set(m.alvo.x + sg * dd.dist, alto, m.alvo.z + cg * dd.dist);
       cam.lookAt(olhar0);
       // o pedaço de baixo do desenho pode ficar fora da tela (no celular deitado): o meio do que APARECE é que
       // olha para o ponto (senão o pé dele some embaixo e a inclinação de verdade fica menor)
       if (m.visivel < 0.999) cam.rotateX(-Math.atan((1 - m.visivel) * Math.tan((cam.fov * Math.PI) / 360)));
-      m.elev = ELEVACAO_DENTRO;
+      m.elev = elevDentro;
+      m.elevVista = elevDentro;
       // bem perto: ele fica meio transparente (para não tapar a tela), em vez de a câmera subir
       const op = opacidadeDePerto(dd.dist);
       const matH = m.heroi.corpo.material as THREE.MeshBasicMaterial;
@@ -1093,8 +1162,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         m.conferiuVista = s.tempo;
         const pe = new THREE.Vector3(s.x, chao(s.x, s.y) + 0.7, s.y);
         const tapa = (lado: number) => {
-          const g = GIRO_DIAGONAL * lado * d;
-          const dirCam = new THREE.Vector3(Math.sin(g) * Math.cos(m.elev), Math.sin(m.elev), Math.cos(g) * Math.cos(m.elev));
+          const g = GIRO_DIAGONAL * lado * d + man.giro;
+          const dirCam = new THREE.Vector3(Math.sin(g) * Math.cos(m.elevVista), Math.sin(m.elevVista), Math.cos(g) * Math.cos(m.elevVista));
           const raio = new THREE.Ray(pe, dirCam);
           const toque = new THREE.Vector3();
           for (const pr of m.predios.values()) if (raio.intersectBox(pr.caixa, toque) && toque.distanceTo(pe) > 0.4 && toque.distanceTo(pe) < 14) return true;
@@ -1107,14 +1176,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       const giroAlvo = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : GIRO_DIAGONAL * m.lado * d;
       // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
-      m.perto += ((conversando ? 1 : 0) - m.perto) * 0.05;
+      m.perto += ((conversando ? 1 : 0) - m.perto) * suave(dt, TEMPO_DO_PERTO);
       let elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;
       // se o morro fica entre a câmera e ele (atrás de um paredão), a câmera sobe até ver por cima
       if (!foco && s.andar === 'rua') {
-        const g = m.giro;
+        const g = m.giroVisto;
         const pe0 = chaoAqui + 0.9;
         for (let k = 0; k < 6; k++) {
-          const e = Math.min(1.4, elevAlvo);
+          const e = Math.min(1.4, elevAlvo + man.elev);
           let tapado = false;
           for (let t = 1.5; t < 22 && !tapado; t += 1.5) {
             const px = s.x + Math.sin(g) * Math.cos(e) * t;
@@ -1125,27 +1194,39 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           elevAlvo = Math.min(1.4, elevAlvo + 0.15);
         }
       }
-      m.giro += (giroAlvo - m.giro) * 0.025;
-      m.elev += (elevAlvo - m.elev) * 0.04;
-      giroRef.current = m.giro;
-      // a câmera olha um pouco à frente para onde ele anda
-      const frenteX = s.andando ? (s.dir === 'dir' ? 1 : s.dir === 'esq' ? -1 : 0) : 0;
-      const frenteZ = s.andando ? (s.dir === 'baixo' ? 1 : s.dir === 'cima' ? -1 : 0) : 0;
-      m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), 0.03);
+      m.giro += (giroAlvo - m.giro) * suave(dt, TEMPO_DO_GIRO_CIDADE);
+      m.elev += (elevAlvo - m.elev) * suave(dt, TEMPO_DA_ELEVACAO);
+      // (10/12) O DEDO GIRA A CIDADE TAMBÉM, mas só até LIMITE_DA_CIDADE para cada lado da vista de frente: as
+      // fachadas dos prédios são desenhadas para quem olha do sul, e de trás (ou bem de lado) ficariam erradas.
+      // O giro do dedo fica (não volta sozinho); a inclinação também, entre um mínimo e um máximo.
+      const frente = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : 0;
+      man.giro = giroManualDaCidade(man.giro + dG, m.giro, frente);
+      man.elev = limitar(m.elev + man.elev + dE, Math.min(m.elev, ELEV_CIDADE_MIN), Math.max(m.elev, ELEV_CIDADE_MAX)) - m.elev;
+      m.giroVisto = m.giro + man.giro;
+      m.elevVista = m.elev + man.elev;
+      giroRef.current = m.giroVisto;
+      // a câmera olha um pouco à frente para onde ele anda (pelo passo de verdade, suave: antes ia pela direção
+      // mais forte do controle e pulava de um lado para o outro andando na diagonal)
+      const frenteX = s.andando ? mv.vel.x : 0;
+      const frenteZ = s.andando ? mv.vel.z : 0;
+      m.olhaFrente.lerp(new THREE.Vector3(frenteX * 1.6, 0, frenteZ * 1.2), suave(dt, TEMPO_DO_OLHA_FRENTE));
       const fx = foco ? foco[0] : s.x + m.olhaFrente.x;
       const fz = foco ? foco[1] : heroiZ - 0.4 + m.olhaFrente.z;
       const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9 + (foco ? 0 : (aqui?.zona.olhaAlto ?? 0) * d), fz);
       if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
-      m.alvo.lerp(alvo, foco ? 0.04 : 0.15);
+      m.alvo.lerp(alvo, suave(dt, foco ? TEMPO_DO_ALVO_CENA : TEMPO_DO_ALVO));
       const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
       const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10 + (aqui?.zona.longe ?? 0) * d) * (1 - m.perto * 0.35) * (ro.salas[s.andar.slice(5)]?.estilo === 'casa' ? 0.62 : 1);
-      cam.position.set(m.alvo.x + Math.sin(m.giro) * Math.cos(m.elev) * dist, m.alvo.y + Math.sin(m.elev) * dist, m.alvo.z + Math.cos(m.giro) * Math.cos(m.elev) * dist);
+      const gv = m.giroVisto;
+      const ev = m.elevVista;
+      cam.position.set(m.alvo.x + Math.sin(gv) * Math.cos(ev) * dist, m.alvo.y + Math.sin(ev) * dist, m.alvo.z + Math.cos(gv) * Math.cos(ev) * dist);
       cam.lookAt(m.alvo);
     }
+    if (arrastou && arrastoRef) arrastoRef.current++;
     m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
     m.ceu.rotation.y = 0;
     // a gente olha para a câmera (só gira em volta do eixo de pé) e inclina para trás junto com ela
-    const olhar = new THREE.Euler(-(m.elev * INCLINA), m.giro, 0, 'YXZ');
+    const olhar = new THREE.Euler(-(m.elevVista * INCLINA), m.giroVisto, 0, 'YXZ');
     // AS COISAS EM PÉ NÃO GIRAM (08/12/2026): ficam de frente para o sul; só inclinam para trás com a câmera
     // (para não achatar). As plantas cruzadas ficam retas. O balanço quando alguém passa raspando continua.
     for (const o of m.emPe) {
@@ -1153,7 +1234,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       let balanco = 0;
       if (mx) {
         if (s.andando && Math.hypot(mx.x - s.x, mx.y - s.y) < 1.3) mx.forca = 1;
-        mx.forca *= 0.94;
+        mx.forca *= 1 - suave(dt, TEMPO_DO_BALANCO_DA_PLANTA);
         balanco = mx.forca > 0.02 ? Math.sin(s.tempo / 70) * 0.07 * mx.forca : 0;
       }
       o.rotation.set(o.userData.cruz ? 0 : olhar.x, (o.userData.giro as number | undefined) ?? 0, balanco, 'YXZ');
@@ -1238,6 +1319,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         feixe.rotation.y = s.tempo / 1400;
       }
     }
+    // O GLADIADOR NO PIXEL CERTO (10/12/2026, camera3d.ts): a câmera anda o pedacinho de pixel que falta para o
+    // desenho dele cair certinho num pixel da tela (senão os pixels do desenho mudam de largura e ele "treme")
+    {
+      const w = m.r.domElement.width;
+      const h = m.r.domElement.height;
+      cam.clearViewOffset();
+      cam.updateMatrixWorld();
+      m.heroi.grupo.updateMatrixWorld(true);
+      const p = m.heroi.corpo.getWorldPosition(new THREE.Vector3()).project(cam);
+      if (w > 0 && h > 0 && Math.abs(p.x) < 1.5 && Math.abs(p.y) < 1.5 && p.z < 1) {
+        const e = encaixeNoPixel(p.x, p.y, w, h);
+        cam.setViewOffset(w, h, e.x, e.y, w, h);
+      }
+    }
     m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();
@@ -1250,9 +1345,50 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     };
   };
 
+  // MEXER A CÂMERA (10/12/2026, o Lucas): arrastando o dedo na tela (o joystick e os botões ficam por cima e
+  // pegam o dedo deles), ou no computador segurando o botão direito do mouse. Só um dedo por vez gira.
+  const dedoNaCamera = useRef<{ id: number; x: number; y: number } | null>(null);
+  const soltarCamera = (ev: EventoDoDedo) => {
+    if (dedoNaCamera.current?.id !== ev.pointerId) return;
+    dedoNaCamera.current = null;
+    if (motor.current) motor.current.manual.arrastando = false;
+  };
+
   return (
     <>
-      <div ref={caixa} className="absolute inset-0" aria-hidden />
+      <div
+        ref={caixa}
+        className="absolute inset-0"
+        aria-hidden
+        style={{ touchAction: 'none' }}
+        onContextMenu={(ev) => ev.preventDefault()}
+        onPointerDown={(ev) => {
+          if (mirante || dedoNaCamera.current) return;
+          if (ev.pointerType === 'mouse' && ev.button !== 2) return;
+          ev.preventDefault();
+          try {
+            ev.currentTarget.setPointerCapture?.(ev.pointerId);
+          } catch {
+            // sem captura (um dedo que o navegador já soltou): segue sem ela
+          }
+          dedoNaCamera.current = { id: ev.pointerId, x: ev.clientX, y: ev.clientY };
+          if (motor.current) motor.current.manual.arrastando = true;
+        }}
+        onPointerMove={(ev) => {
+          const a = dedoNaCamera.current;
+          const m = motor.current;
+          if (!a || a.id !== ev.pointerId || !m) return;
+          const r = ev.currentTarget.getBoundingClientRect();
+          const g = arrastoParaGiro(ev.clientX - a.x, ev.clientY - a.y, r.width, r.height);
+          m.manual.dGiro += g.giro;
+          m.manual.dElev += g.elev;
+          a.x = ev.clientX;
+          a.y = ev.clientY;
+        }}
+        onPointerUp={soltarCamera}
+        onPointerCancel={soltarCamera}
+        onLostPointerCapture={soltarCamera}
+      />
       {mirante && (
         <div
           className="absolute inset-0 z-[600] touch-none select-none"
