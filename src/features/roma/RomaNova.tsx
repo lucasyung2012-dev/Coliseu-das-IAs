@@ -12,10 +12,11 @@ import { anotar, lerCaderno, vaiProCaderno } from '@/game/roma/caderno';
 import Mochila from './Mochila';
 import { guardarMarca, lerMarca } from './marca';
 import type { SaveHistoria } from '@/game/historia/saves';
-import { fazerMissao, falasDaMissao, lerMissoes, missaoDe } from '@/game/roma/missoes';
+import { falasDaMissao, falasDaVolta, falasDoGlauco, fazerMissao, foragidosQueVoltam, idDaMissao, jaPediu, lerMissoes, lerPedidas, missaoAgora, missaoDe, ouvirPedido, premioDaMissao } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
 import { veuDaHora } from '@/game/roma/veu';
 import { cenaAqui, falasDaCena, guardarCenas, lerCenas, type CenaCidade } from '@/game/roma/cenas';
+import { brutusJaMostrou, licaoAqui, MARCA_BATALHAS } from '@/game/roma/licoesDoBrutus';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
 import DePerto from './DePerto';
@@ -378,7 +379,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [s, setS] = useState<EstadoRoma>(() => {
     const guardado = lerCaminhos();
     const quem0 = heroi ?? (guardado.quem && herois.includes(guardado.quem) ? guardado.quem : herois[0]);
-    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos, achados: achados ?? [], pegos: pegos(lerObjetos()) };
+    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos, achados: achados ?? [], voltam: foragidosQueVoltam(achados ?? [], lerMissoes()), pegos: pegos(lerObjetos()) };
     const hora = (busca.get('hora') as Hora | null) ?? (noite ? 'noite' : null);
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     if (busca.get('hora') === 'madrugada') s0 = { ...s0, relogio: DIA * 0.928 }; // para conferir o desmaio (falta pouco)
@@ -454,6 +455,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const cenaRef = useRef(cena);
   cenaRef.current = cena;
   const cenasVistas = useRef<string[]>(lerCenas());
+  // o Brutus mostra a forja, as habilidades e a sala das batalhas no próprio Ludus (depois do Ato 3; no protótipo, sempre)
+  const [brutusLiberado] = useState(() => brutusJaMostrou(save));
   // correr (segurar o botão ou o Shift) e pular (botão ou espaço)
   const correrRef = useRef(false);
   const pularAgora = () => {
@@ -616,7 +619,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // chegou num bairro grande pela primeira vez: começa a cena
   useEffect(() => {
     if (cena || conversa || aberto || escolhendo || mapaAberto || esperaAte.current !== null) return;
-    const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current);
+    const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current) ?? licaoAqui(s.x, s.y, s.andar, cenasVistas.current, heroiDe(s), brutusLiberado);
     if (!c) return;
     cenasVistas.current = [...cenasVistas.current, c.id];
     guardarCenas(cenasVistas.current);
@@ -631,6 +634,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       return () => window.clearTimeout(id);
     }
     if (cena.fase === 'voltando') {
+      // a última lição do Brutus deixa a porta da sala das batalhas marcada no mapa (se não tiver outra marca)
+      if (cena.c.id === 'brutus-batalhas' && !lerMarca()) marcar(MARCA_BATALHAS);
       const id = window.setTimeout(() => setCena(null), 1000);
       return () => window.clearTimeout(id);
     }
@@ -699,6 +704,17 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       // o ferreiro do Ludus abre a ÁRVORE DE BRONZE na parede da forja
       tocar('martelo');
       onForja(heroiDe(estado.current));
+    } else if (alvo.tipo === 'pessoa' && estado.current.voltam?.includes(alvo.p.id)) {
+      // um foragido que voltou ao beco: agradece e pede a próxima missão (fica ouvida no aparelho)
+      tocar('pagina');
+      const proxima = missaoAgora(alvo.p.id, lerMissoes());
+      if (proxima) ouvirPedido(idDaMissao(proxima));
+      const falas = falasDaVolta(alvo.p.id, alvo.p.quem, alvo.p.nome, lerMissoes()) ?? alvo.p.falas;
+      setConversa({ id: `volta-${alvo.p.id}`, falas, quem: alvo.p.quem, visual: alvo.p.visual });
+    } else if (alvo.tipo === 'pessoa' && alvo.p.id === 'glauco') {
+      // o Glauco muda de assunto depois que você ajuda a Garoa (ele leva os caixotes dela)
+      tocar('pagina');
+      setConversa({ id: alvo.p.id, falas: falasDoGlauco(lerMissoes(), alvo.p.falas).map((f) => (f.quem === alvo.p.quem ? { ...f, nome: alvo.p.nome } : f)), quem: alvo.p.quem, visual: alvo.p.visual });
     } else if (alvo.tipo === 'pessoa') {
       tocar('pagina');
       // o nome de quem fala aparece na própria caixa de fala (sem plaquinha solta em cima da pessoa)
@@ -725,15 +741,21 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     } else if (alvo.tipo === 'coisa' && alvo.c.missao) {
       // a coisa que um foragido pediu: antes do pedido é só uma coisa estranha; depois, fecha a missão
       const m = missaoDe(alvo.c.missao);
-      const conheceu = !!estado.current.achados?.includes(alvo.c.missao);
-      const feita = lerMissoes().includes(alvo.c.missao);
+      const feitas = lerMissoes();
+      const conheceu = !!m && jaPediu(m, estado.current.achados ?? [], lerPedidas(), feitas);
+      const feita = feitas.includes(alvo.c.missao);
       if (m && conheceu && !feita) {
-        fazerMissao(alvo.c.missao);
+        const agora = fazerMissao(alvo.c.missao);
         tocar('portao');
+        // o foragido volta ao beco para pedir a próxima (ou some de vez, depois da 3ª)
+        estado.current = { ...estado.current, voltam: foragidosQueVoltam(estado.current.achados ?? [], agora) };
         if (m.abre && !estado.current.abertos?.includes(m.abre)) {
           estado.current = { ...estado.current, abertos: [...(estado.current.abertos ?? []), m.abre] };
           guardarCaminhos(heroiDe(estado.current), estado.current.abertos ?? []);
         }
+        setS(estado.current);
+        const premio = premioDaMissao(m);
+        if (premio) onAchou?.(premio);
       } else tocar('pagina');
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
     } else if (alvo.tipo === 'coisa' && alvo.c.caixaImagens) {

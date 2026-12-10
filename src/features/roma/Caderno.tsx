@@ -3,7 +3,7 @@ import { FORAGIDOS } from '@/game/historia/ruas';
 import { DESENHO_DA_PISTA, TITULO_DA_CURIOSIDADE, bairrosVistos, faltandoPorJeito } from '@/game/roma/caderno';
 import { lerCenas } from '@/game/roma/cenas';
 import { ORDEM_DA_TRILHA, PISTA_DA_TRILHA } from '@/game/roma/escondidos';
-import { lerMissoes, missaoDe } from '@/game/roma/missoes';
+import { lerMissoes, missoesDe, situacaoDoForagido } from '@/game/roma/missoes';
 import { lerTreinos } from '@/game/roma/treinos';
 import { NOME_DO_HEROI } from '@/game/roma/romaNova';
 import Icone from '@/ui/pixel/Icones';
@@ -102,14 +102,13 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
     <ul className="flex flex-col gap-0.5">
       {FORAGIDOS.map((f) => {
         const achou = tem(f.id);
-        const feita = missoes.includes(f.id);
         return (
           <li key={f.id} className="flex items-center gap-1">
             <span className="block w-3">
               <Icone nome={achou ? 'check' : 'interrogacao'} className="w-full" />
             </span>
             <span className="w-20 sm:w-24">{achou ? f.nome.toUpperCase() : '???'}</span>
-            <span className="text-[#6a4a2a]">{!achou ? 'só de noite, num beco escondido' : !missaoDe(f.id) ? 'achado' : feita ? 'missão feita: está ajudando' : 'pediu uma coisa (veja o que ele falou)'}</span>
+            <span className="text-[#6a4a2a]">{!achou ? 'só de noite, num beco escondido' : !missoesDe(f.id).length ? 'achado' : situacaoDoForagido(f.id, missoes)}</span>
           </li>
         );
       })}
