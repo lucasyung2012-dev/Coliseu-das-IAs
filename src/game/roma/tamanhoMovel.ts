@@ -30,6 +30,8 @@ export const DE_PAREDE = new Set<string>([
   // os ganchos, os mapas e as prateleirinhas presas na parede (moveis3d: ganchos, mapa e prat)
   'ganchos-toalha', 'ferraduras-parede', 'ferramentas-jardim', 'ferramentas-parede', 'mapa-canos', 'mapa-estrelas', 'mapa-galerias', 'mapa-mar',
   'prateleira-exvotos', 'prateleira-miniaturas', 'prateleira-tinteiros', 'prateleira-velas', 'prateleira-vidrinhos',
+  // 10/12: o quadro dos moradores no patamar dos prédios de apartamento
+  'quadro-moradores',
 ]);
 export const ehDeParede = (tipo: string) => DE_PAREDE.has(tipo);
 /** Deixa passar por cima (ou por baixo): o do chão e o da parede. */
