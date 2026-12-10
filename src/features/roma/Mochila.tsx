@@ -4,9 +4,11 @@ import { EMBLEMAS, equiparEmblema, MAX_EMBLEMAS, nomeDaRara, rarasLivres } from 
 import { FERREIRO, type SaveHistoria } from '@/game/historia/saves';
 import { AULA_MOCHILA } from '@/game/historia/tutoriais';
 import { NOME_DO_HEROI } from '@/game/roma/romaNova';
-import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, type EstadoObjetos, type Objeto, type TipoObjeto } from '@/game/roma/objetosDaHistoria';
+import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, pedidosAtivos, type EstadoObjetos, type Objeto, type Pedido, type TipoObjeto } from '@/game/roma/objetosDaHistoria';
+import type { Falante } from '@/game/historia/roteiro';
 import Icone from '@/ui/pixel/Icones';
 import { tocar } from '@/ui/somHistoria';
+import { Retrato } from '../coliseu/Cenarios';
 import { AulaUmaVez } from '../coliseu/Professor';
 import { PaginasDoCaderno } from './Caderno';
 
@@ -15,11 +17,13 @@ import { PaginasDoCaderno } from './Caderno';
  * emblemas e o equipamento"). Quatro abas. O baú fica para outra coisa, especial do Ludus (a detalhar).
  * Sem save (o protótipo), mostra o último save só para ver, e não deixa trocar emblema.
  */
-type Aba = 'caderno' | 'objetos' | 'pecas' | 'emblemas' | 'equipamento';
+type Aba = 'caderno' | 'objetos' | 'pedidos' | 'pecas' | 'emblemas' | 'equipamento';
 const ABAS: { id: Aba; nome: string; icone: string }[] = [
   { id: 'caderno', nome: 'CADERNO', icone: 'livro' },
   // 10/12/2026: os objetos da história (chaves, a engrenagem, cartas, lembranças, o que é para entregar)
   { id: 'objetos', nome: 'OBJETOS', icone: 'chave' },
+  // 10/12/2026: o que me pediram (pedidosAtivos), cada pedido com o rosto de quem pediu
+  { id: 'pedidos', nome: 'PEDIDOS', icone: 'balao' },
   { id: 'pecas', nome: 'PEÇAS', icone: 'engrenagem' },
   { id: 'emblemas', nome: 'EMBLEMAS', icone: 'estrela' },
   { id: 'equipamento', nome: 'EQUIPAMENTO', icone: 'escudo' },
@@ -187,25 +191,9 @@ function empilhar(objs: Objeto[]): Objeto[][] {
   return [...pilhas.values()];
 }
 
-/**
- * Um pedido de alguém da cidade que ainda está valendo (a parte PEDIDOS, no alto dos objetos). A mochila
- * mostra os que receber em `pedidos`; quem monta a lista é a tela de Roma (com os dados dos objetos da história).
- */
-export interface PedidoNaMochila {
-  id: string;
-  /** O desenho (um nome de Icones.tsx). */
-  icone: string;
-  nome: string;
-  /** O que foi pedido, do jeito que a pessoa falou. */
-  texto: string;
-  /** Quem pediu. */
-  quem?: string;
-}
-
 /** A aba dos OBJETOS DA HISTÓRIA: os bolsinhos com o que está na mochila (tocar abre a ficha) e o que já foi devolvido. */
-function Objetos({ e, pedidos = [] }: { e: EstadoObjetos; pedidos?: PedidoNaMochila[] }) {
+function Objetos({ e }: { e: EstadoObjetos }) {
   const [ficha, setFicha] = useState<{ pilha: Objeto[]; foi: boolean } | null>(null);
-  const [pedido, setPedido] = useState<PedidoNaMochila | null>(null);
   const tem = empilhar(e.tem.map((id) => OBJETOS[id]).filter((o): o is Objeto => !!o));
   const foram = empilhar(e.foram.map((id) => OBJETOS[id]).filter((o): o is Objeto => !!o));
   const vazios = Math.max(8, Math.ceil((tem.length + 1) / 4) * 4) - tem.length;
@@ -213,23 +201,6 @@ function Objetos({ e, pedidos = [] }: { e: EstadoObjetos; pedidos?: PedidoNaMoch
   return (
     <>
       <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
-        {pedidos.length > 0 && (
-          <>
-            <h3 className="mb-1 flex items-center gap-1.5 text-[9px] text-[#7a3a1a] sm:text-[11px]">
-              <span className="block w-3 sm:w-4">
-                <Icone nome="balao" className="w-full" />
-              </span>
-              PEDIDOS
-            </h3>
-            <div className="mb-3">
-              <Bolsinhos pequeno>
-                {pedidos.map((p) => (
-                  <Bolsinho key={p.id} icone={p.icone} nome={nomeCurto(p.nome)} pequeno marcas={[{ icone: 'balao', diz: 'PEDIDO' }]} onAbrir={() => setPedido(p)} />
-                ))}
-              </Bolsinhos>
-            </div>
-          </>
-        )}
         {!tem.length && (
           <div className="mb-2">
             <Vazio texto="Nada ainda. Nas casas tem chaves, cartas e lembranças: com o dono em casa, peça; sem ele, só dá para pegar o que está perdido ou foi deixado para você." />
@@ -281,12 +252,66 @@ function Objetos({ e, pedidos = [] }: { e: EstadoObjetos; pedidos?: PedidoNaMoch
           })}
         </Ficha>
       )}
-      {pedido && (
-        <Ficha icone={pedido.icone} titulo={pedido.nome} marcas={[{ icone: 'balao', diz: pedido.quem ? `PEDIDO DE ${pedido.quem.toUpperCase()}` : 'PEDIDO' }]} onFechar={() => setPedido(null)}>
-          <p>{pedido.texto}</p>
-        </Ficha>
-      )}
     </>
+  );
+}
+
+// ----------------------------------------------------------------------------------------------- os pedidos
+/** O desenho da coisa de cada pedido (o que tem que achar, levar ou devolver). */
+const COISA_DO_PEDIDO: Record<string, string> = {
+  pedrinhas: 'pedrinha', barris: 'barril', 'chave-do-avo': 'chave-velha', engrenagem: 'engrenagem-um', chavinha: 'chave-pequena',
+  copia: 'livro-copia', caderno: 'caderno', 'cano-fa': 'cano', 'chaves-do-apio': 'molho-chaves',
+};
+
+/** Quem pediu, para o retrato: o dono com esse nome (o "Dédala" do pedido é a "Dédala, a mestra das engrenagens"). */
+function rostoDe(quem: string): Falante {
+  const d = Object.values(DONOS).find((x) => x.nome === quem || x.nome.startsWith(`${quem},`));
+  return d?.quem ?? 'povo';
+}
+
+/** O rosto de quem pediu, numa moldura redonda (o retrato inteiro, aparecendo só a cabeça e os ombros). */
+function Rosto({ quem }: { quem: string }) {
+  return (
+    <span className="relative block h-12 w-12 shrink-0 overflow-hidden rounded-full border-[3px] border-[#8a5a2a] lg:h-16 lg:w-16" style={{ background: 'radial-gradient(circle at 50% 35%, #f6e2b0, #c8a060)', boxShadow: '0 2px 0 #2a1808, inset 0 0 0 2px #f6ead0' }} aria-hidden>
+      <span className="absolute left-1/2 top-[6%] block w-[150%] -translate-x-1/2">
+        <Retrato quem={rostoDe(quem)} />
+      </span>
+    </span>
+  );
+}
+
+/** A aba dos PEDIDOS: cada pedido que ainda vale, com o rosto de quem pediu, o texto curto e o desenho da coisa. */
+function Pedidos({ e }: { e: EstadoObjetos }) {
+  const lista: Pedido[] = pedidosAtivos(e);
+  return (
+    <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px] lg:text-[11px]">
+      {lista.length ? (
+        <ul className="grid grid-cols-1 gap-1.5 sm:grid-cols-2 lg:gap-2.5">
+          {lista.map((p) => (
+            <li key={p.id} className="relative flex items-center gap-2 rounded-[6px] border-2 border-[#6a4220] p-1.5 lg:p-2" style={{ background: 'radial-gradient(ellipse at 50% 40%, #f6ead0 0%, #ead8b0 70%, #dcc49a 100%)', boxShadow: 'inset 0 -4px 0 #c8a87055, 0 2px 0 #2a180866' }}>
+              <span className="pointer-events-none absolute inset-[3px] block rounded-[3px] border border-dashed border-[#a07a48]/60" aria-hidden />
+              <Rosto quem={p.quem} />
+              <span className="relative flex min-w-0 flex-1 flex-col gap-0.5">
+                <span className="flex items-center gap-1 text-[#7a3a1a]">
+                  <span className="block w-3 shrink-0 lg:w-4">
+                    <Icone nome="balao" className="w-full" />
+                  </span>
+                  {p.quem.toUpperCase()}
+                </span>
+                <span>{p.texto}</span>
+              </span>
+              {COISA_DO_PEDIDO[p.id] && (
+                <span className="relative block w-8 shrink-0 lg:w-11" aria-hidden>
+                  <Icone nome={COISA_DO_PEDIDO[p.id]!} className="w-full" />
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <Vazio texto="Ninguém pediu nada ainda. Converse com o povo da cidade: tem gente precisando de ajuda." />
+      )}
+    </div>
   );
 }
 
@@ -335,11 +360,9 @@ function Equipamentos({ save }: { save: SaveHistoria | null }) {
   );
 }
 
-export default function Mochila({ achados, objetos = NADA, pedidos, save, onGravar, onFechar }: {
+export default function Mochila({ achados, objetos = NADA, save, onGravar, onFechar }: {
   achados: string[];
   objetos?: EstadoObjetos;
-  /** Os pedidos que ainda valem (aparecem no alto da aba OBJETOS; sem nenhum, a parte nem aparece). */
-  pedidos?: PedidoNaMochila[];
   save: SaveHistoria | null;
   onGravar?: (s: SaveHistoria) => void;
   onFechar: () => void;
@@ -419,7 +442,8 @@ export default function Mochila({ achados, objetos = NADA, pedidos, save, onGrav
           {/* DENTRO DA MOCHILA: o forro de lona clara, com o que está guardado */}
           <div className="relative z-[1] mx-3 mb-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[6px] border-2 border-[#2a1808] bg-[#efe0bc] shadow-[inset_0_3px_6px_#0006]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #c8a87014 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #c8a87014 0 1px, transparent 1px 4px)' }}>
         {aba === 'caderno' && <PaginasDoCaderno achados={achados} />}
-        {aba === 'objetos' && <Objetos e={objetos} pedidos={pedidos} />}
+        {aba === 'objetos' && <Objetos e={objetos} />}
+        {aba === 'pedidos' && <Pedidos e={objetos} />}
 
         {aba === 'pecas' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
