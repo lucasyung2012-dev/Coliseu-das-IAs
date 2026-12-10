@@ -13,13 +13,15 @@ import { RUA, topoDe, type CoisaRoma, type Enfeite, type Predio } from './romaNo
  * - no CÉLIO, o vinhedo e o bosque dos ciprestes (as trilhas ficam em morros.ts) e o resto do morro coberto
  *   de oliveiras, e a alameda de ciprestes entre o Coliseu e o Ludus;
  * - em Óstia, o QUINTAL DOS PESCADORES e o PÁTIO DAS ÂNFORAS; perto da Via Ápia, o PÁTIO DOS CIPRESTES.
- * As casas novas são só de fora por enquanto (o dentro vem depois): a porta diz por que está fechada.
+ * As casas abrem (10/12/2026): cada uma tem a sua planta de dentro, a do morador (plantasRecantos.ts).
  * As falas são RASCUNHO para o Lucas reescrever.
  */
 
 type Estilo = NonNullable<Predio['estilo']>;
 interface Casa {
   id: string;
+  /** O nome da casa (de quem mora nela). RASCUNHO. */
+  nome: string;
   x: number;
   /** A linha da frente (a última da base). */
   frente: number;
@@ -29,8 +31,6 @@ interface Casa {
   telhado: string;
   parede: string;
   estilo: Estilo;
-  /** O que se lê ao tentar a porta (sem isso, nada acontece). */
-  fechada?: string;
   h?: number;
   alto?: number;
   /** O chão atrás da casa (onde ela encosta numa rua: a faixa do telhado vira essa rua). Sem isso, parede. */
@@ -39,38 +39,38 @@ interface Casa {
 
 const e = (teto: string, parede: string, janela: string, porta: string): Estilo => ({ teto, parede, janela, porta });
 
-/** As casas de cada recanto (todas de fora, cada uma com a sua fachada). */
+/** As casas de cada recanto (cada uma com a sua fachada; o lado de dentro está em plantasRecantos.ts). */
 const CASAS: Casa[] = [
   // a Rua dos Ofícios (a frente na linha 99, a rua de 100 a 103)
-  { id: 'oficios-cesteiro', x: 115, frente: 99, w: 7, porta: 3, atras: RUA.PEDRA, telhado: '#a4502e', parede: '#e8d8b8', estilo: e('telha', 'reboco', 'veneziana', 'tabuas'), fechada: 'A porta do cesteiro está fechada com um cesto pendurado no trinco. Escrito a carvão: "fui buscar vime no rio".' },
-  { id: 'oficios-cordoeiro', x: 122, frente: 99, w: 6, porta: 2, atras: RUA.PEDRA, telhado: '#8e4a30', parede: '#e4c8a0', estilo: e('velha', 'tijolo', 'arco', 'arco') },
-  { id: 'oficios-tanoeiro', x: 130, frente: 99, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#9a5a3a', parede: '#d8c0a0', estilo: e('tabuas', 'pedra', 'grade', 'dupla'), fechada: 'Fechado. Do lado de dentro, alguém martela um barril: tum, tum, tum. Ninguém atende.' },
-  { id: 'oficios-lanterneiro', x: 136, frente: 99, w: 7, porta: 4, atras: RUA.PEDRA, telhado: '#7a4a34', parede: '#f0e4cc', estilo: e('terraco', 'enxaimel', 'pano', 'cortina') },
-  { id: 'oficios-vidreiro', x: 143, frente: 99, w: 7, porta: 2, atras: RUA.PEDRA, telhado: '#b4643c', parede: '#e6d0b0', estilo: e('listrada', 'faixa', 'redonda', 'ferro'), fechada: 'A porta do vidreiro está trancada. Pela janela redonda, garrafas de todas as cores pegam o sol.' },
-  { id: 'oficios-pentes', x: 152, frente: 99, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#a86040', parede: '#dcc4a4', estilo: e('lajes', 'cal', 'dupla', 'meia') },
-  { id: 'oficios-sineiro', x: 158, frente: 99, w: 5, porta: 2, atras: RUA.PEDRA, telhado: '#8a5a44', parede: '#ecd4b4', estilo: e('telha', 'pedra', 'tabuas', 'cortina') },
-  { id: 'oficios-colchoeiro', x: 163, frente: 99, w: 7, porta: 4, atras: RUA.PEDRA, telhado: '#c06a3a', parede: '#e0b898', estilo: e('velha', 'reboco', 'grade', 'meia'), fechada: 'Fechado para o almoço. Do lado de dentro, alguém ronca em cima de um colchão de palha novinho.' },
-  { id: 'oficios-tintas', x: 172, frente: 99, w: 6, porta: 2, atras: RUA.PEDRA, telhado: '#946048', parede: '#f2e0c0', estilo: e('tabuas', 'cal', 'veneziana', 'ferro') },
-  { id: 'oficios-avo', x: 178, frente: 99, w: 5, porta: 2, atras: RUA.PEDRA, telhado: '#a4502e', parede: '#d4b894', estilo: e('terraco', 'tijolo', 'redonda', 'tabuas') },
-  { id: 'oficios-relojoeiro-sol', x: 183, frente: 99, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#7a4a34', parede: '#e8ccb0', estilo: e('listrada', 'enxaimel', 'arco', 'dupla') },
+  { id: 'oficios-cesteiro', nome: 'Casa do Sérvio, o cesteiro', x: 115, frente: 99, w: 7, porta: 3, atras: RUA.PEDRA, telhado: '#a4502e', parede: '#e8d8b8', estilo: e('telha', 'reboco', 'veneziana', 'tabuas') },
+  { id: 'oficios-cordoeiro', nome: 'Casa da Restituta, a cordoeira', x: 122, frente: 99, w: 6, porta: 2, atras: RUA.PEDRA, telhado: '#8e4a30', parede: '#e4c8a0', estilo: e('velha', 'tijolo', 'arco', 'arco') },
+  { id: 'oficios-tanoeiro', nome: 'Casa do Fúlvio, o tanoeiro', x: 130, frente: 99, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#9a5a3a', parede: '#d8c0a0', estilo: e('tabuas', 'pedra', 'grade', 'dupla') },
+  { id: 'oficios-lanterneiro', nome: 'Casa da Lucila, a lanterneira', x: 136, frente: 99, w: 7, porta: 4, atras: RUA.PEDRA, telhado: '#7a4a34', parede: '#f0e4cc', estilo: e('terraco', 'enxaimel', 'pano', 'cortina') },
+  { id: 'oficios-vidreiro', nome: 'Casa do Ciro, o vidreiro', x: 143, frente: 99, w: 7, porta: 2, atras: RUA.PEDRA, telhado: '#b4643c', parede: '#e6d0b0', estilo: e('listrada', 'faixa', 'redonda', 'ferro') },
+  { id: 'oficios-pentes', nome: 'Casa da Petrônia, a dos pentes', x: 152, frente: 99, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#a86040', parede: '#dcc4a4', estilo: e('lajes', 'cal', 'dupla', 'meia') },
+  { id: 'oficios-sineiro', nome: 'Casa do Tintino, o sineiro', x: 158, frente: 99, w: 5, porta: 2, atras: RUA.PEDRA, telhado: '#8a5a44', parede: '#ecd4b4', estilo: e('telha', 'pedra', 'tabuas', 'cortina') },
+  { id: 'oficios-colchoeiro', nome: 'Casa da Plácida, a colchoeira', x: 163, frente: 99, w: 7, porta: 4, atras: RUA.PEDRA, telhado: '#c06a3a', parede: '#e0b898', estilo: e('velha', 'reboco', 'grade', 'meia') },
+  { id: 'oficios-tintas', nome: 'Casa da Fausta, a das tintas', x: 172, frente: 99, w: 6, porta: 2, atras: RUA.PEDRA, telhado: '#946048', parede: '#f2e0c0', estilo: e('tabuas', 'cal', 'veneziana', 'ferro') },
+  { id: 'oficios-avo', nome: 'Casa da vó Tércia', x: 178, frente: 99, w: 5, porta: 2, atras: RUA.PEDRA, telhado: '#a4502e', parede: '#d4b894', estilo: e('terraco', 'tijolo', 'redonda', 'tabuas') },
+  { id: 'oficios-relojoeiro-sol', nome: 'Casa do Aurélio, o dos relógios de sol', x: 183, frente: 99, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#7a4a34', parede: '#e8ccb0', estilo: e('listrada', 'enxaimel', 'arco', 'dupla') },
   // o Beco das Bancas (a frente na linha 112, o beco de 113 a 118)
-  { id: 'beco-azeite', x: 222, frente: 112, w: 6, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#6a7a3a', parede: '#e4d4b4', estilo: e('lajes', 'reboco', 'pano', 'arco'), fechada: 'A loja de azeite está fechada. Pela fresta, o cheiro de azeitona e uma fila de potes com o nome de cada família.' },
-  { id: 'beco-sal', x: 228, frente: 112, w: 5, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#9a9488', parede: '#f0ece0', estilo: e('telha', 'faixa', 'grade', 'cortina') },
-  { id: 'beco-cestos', x: 233, frente: 112, w: 5, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#8a6a3a', parede: '#dcc8a0', estilo: e('tabuas', 'enxaimel', 'veneziana', 'meia') },
-  { id: 'beco-chaves', x: 238, frente: 112, w: 5, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#5a5a64', parede: '#d8d0c0', estilo: e('velha', 'pedra', 'redonda', 'ferro'), fechada: 'Na porta, uma plaquinha: FAZEM-SE CHAVES. Embaixo, menor: "menos a da Lei".' },
+  { id: 'beco-azeite', nome: 'Casa da Olívia, a do azeite', x: 222, frente: 112, w: 6, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#6a7a3a', parede: '#e4d4b4', estilo: e('lajes', 'reboco', 'pano', 'arco') },
+  { id: 'beco-sal', nome: 'Casa do Salústio, o do sal', x: 228, frente: 112, w: 5, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#9a9488', parede: '#f0ece0', estilo: e('telha', 'faixa', 'grade', 'cortina') },
+  { id: 'beco-cestos', nome: 'Casa da Quieta, a dos cestos', x: 233, frente: 112, w: 5, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#8a6a3a', parede: '#dcc8a0', estilo: e('tabuas', 'enxaimel', 'veneziana', 'meia') },
+  { id: 'beco-chaves', nome: 'Casa do Clávio, o das chaves', x: 238, frente: 112, w: 5, porta: 2, alto: 1, atras: RUA.TIJOLO, telhado: '#5a5a64', parede: '#d8d0c0', estilo: e('velha', 'pedra', 'redonda', 'ferro') },
   // a Escadinha do Porto (as casas de lado, cada uma com a porta para um patamar) e a casinha da horta
-  { id: 'escadinha-barqueira', x: 114, frente: 137, w: 5, porta: 2, atras: RUA.CALCADA, h: 4, alto: 1, telhado: '#3a5a7a', parede: '#e0d8c4', estilo: e('lajes', 'tijolo', 'pano', 'tabuas'), fechada: 'A casa da barqueira está fechada. Na porta, um remo pendurado e um recado: "volto quando a maré deixar".' },
-  { id: 'escadinha-meio', x: 114, frente: 143, w: 5, porta: 2, atras: RUA.CALCADA, h: 4, alto: 1, telhado: '#8a4a3a', parede: '#ecdcc0', estilo: e('telha', 'enxaimel', 'dupla', 'arco') },
-  { id: 'escadinha-baixo', x: 114, frente: 149, w: 5, porta: 2, atras: RUA.CALCADA, h: 4, alto: 1, telhado: '#5a6a4a', parede: '#d8ccb0', estilo: e('velha', 'cal', 'tabuas', 'ferro') },
-  { id: 'horta-casinha', x: 155, frente: 152, w: 6, porta: 2, h: 3, alto: 1, telhado: '#6a5a3a', parede: '#e4d8bc', estilo: e('tabuas', 'reboco', 'redonda', 'cortina'), fechada: 'A casinha das ferramentas da horta. Trancada com um pau atravessado. Lá dentro, enxadas, regadores e um espantalho de folga.' },
+  { id: 'escadinha-barqueira', nome: 'Casa da Nerina, a barqueira', x: 114, frente: 137, w: 5, porta: 2, atras: RUA.CALCADA, h: 4, alto: 1, telhado: '#3a5a7a', parede: '#e0d8c4', estilo: e('lajes', 'tijolo', 'pano', 'tabuas') },
+  { id: 'escadinha-meio', nome: 'Casa do Numério, o que conta os degraus', x: 114, frente: 143, w: 5, porta: 2, atras: RUA.CALCADA, h: 4, alto: 1, telhado: '#8a4a3a', parede: '#ecdcc0', estilo: e('telha', 'enxaimel', 'dupla', 'arco') },
+  { id: 'escadinha-baixo', nome: 'Casa da Piscila, a peixeira', x: 114, frente: 149, w: 5, porta: 2, atras: RUA.CALCADA, h: 4, alto: 1, telhado: '#5a6a4a', parede: '#d8ccb0', estilo: e('velha', 'cal', 'tabuas', 'ferro') },
+  { id: 'horta-casinha', nome: 'Casa do Fábio, o hortelão', x: 155, frente: 152, w: 6, porta: 2, h: 3, alto: 1, telhado: '#6a5a3a', parede: '#e4d8bc', estilo: e('tabuas', 'reboco', 'redonda', 'cortina') },
   // o Jardim do Lago (as casas de costas para a Via Sacra, com a porta para o jardim)
-  { id: 'jardim-poeta', x: 173, frente: 137, w: 7, porta: 3, atras: RUA.PEDRA, telhado: '#7a3a4a', parede: '#f0e4d0', estilo: e('terraco', 'faixa', 'veneziana', 'cortina'), fechada: 'Na porta, um bilhete: "saí para procurar uma rima para Coliseu". Faz três dias, diz a vizinha.' },
-  { id: 'jardim-jardineira', x: 180, frente: 137, w: 6, porta: 2, atras: RUA.PEDRA, telhado: '#4a6a3a', parede: '#e8dcc0', estilo: e('listrada', 'pedra', 'pano', 'meia') },
-  { id: 'jardim-flautista', x: 186, frente: 137, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#9a6a3a', parede: '#dcc8a8', estilo: e('lajes', 'enxaimel', 'grade', 'dupla') },
-  { id: 'jardim-pintor', x: 201, frente: 137, w: 7, porta: 3, atras: RUA.PEDRA, telhado: '#3a4a6a', parede: '#ece0c8', estilo: e('telha', 'cal', 'arco', 'ferro'), fechada: 'Fechada. Pela janela, um quadro pela metade: o lago do bosque, com três sombras pequenas na beira.' },
-  { id: 'jardim-viuva', x: 208, frente: 137, w: 7, porta: 4, atras: RUA.PEDRA, telhado: '#6a4a5a', parede: '#e4d0c0', estilo: e('velha', 'faixa', 'dupla', 'tabuas') },
+  { id: 'jardim-poeta', nome: 'Casa do Versílio, o poeta', x: 173, frente: 137, w: 7, porta: 3, atras: RUA.PEDRA, telhado: '#7a3a4a', parede: '#f0e4d0', estilo: e('terraco', 'faixa', 'veneziana', 'cortina') },
+  { id: 'jardim-jardineira', nome: 'Casa da Rosália, a jardineira', x: 180, frente: 137, w: 6, porta: 2, atras: RUA.PEDRA, telhado: '#4a6a3a', parede: '#e8dcc0', estilo: e('listrada', 'pedra', 'pano', 'meia') },
+  { id: 'jardim-flautista', nome: 'Casa do Aulo, o flautista', x: 186, frente: 137, w: 6, porta: 3, atras: RUA.PEDRA, telhado: '#9a6a3a', parede: '#dcc8a8', estilo: e('lajes', 'enxaimel', 'grade', 'dupla') },
+  { id: 'jardim-pintor', nome: 'Casa do Ápelo, o pintor', x: 201, frente: 137, w: 7, porta: 3, atras: RUA.PEDRA, telhado: '#3a4a6a', parede: '#ece0c8', estilo: e('telha', 'cal', 'arco', 'ferro') },
+  { id: 'jardim-viuva', nome: 'Casa da Hortênsia, a viúva', x: 208, frente: 137, w: 7, porta: 4, atras: RUA.PEDRA, telhado: '#6a4a5a', parede: '#e4d0c0', estilo: e('velha', 'faixa', 'dupla', 'tabuas') },
   // o Pomar das Termas
-  { id: 'pomar-pomareiro', x: 205, frente: 177, w: 6, porta: 2, h: 4, alto: 1, telhado: '#8a5a2a', parede: '#e8d4ac', estilo: e('tabuas', 'tijolo', 'pano', 'dupla'), fechada: 'A casa do pomareiro. Fechada, mas tem uma cesta de figos na janela com uma placa: "pega um, deixa uma pergunta".' },
+  { id: 'pomar-pomareiro', nome: 'Casa do Pomônio, o pomareiro', x: 205, frente: 177, w: 6, porta: 2, h: 4, alto: 1, telhado: '#8a5a2a', parede: '#e8d4ac', estilo: e('tabuas', 'tijolo', 'pano', 'dupla') },
 ];
 
 /** Monta os recantos no chão. `marca` é a marca dos morros (3 = árvore do mato, que sobe com a montanha). */
@@ -270,7 +270,7 @@ export function montarRecantos(rua: Uint8Array, W: number, H: number, marca: Uin
     const alto = c.alto ?? 2;
     return {
       id: `recanto-${c.id}`,
-      nome: 'Casa da cidade',
+      nome: c.nome,
       x: c.x,
       y: c.frente - h + 1,
       w: c.w,
@@ -291,6 +291,5 @@ export function montarRecantos(rua: Uint8Array, W: number, H: number, marca: Uin
     if (atras === undefined) chao(p.x, topoDe(p), p.x + p.w - 1, p.y - 1, RUA.PAREDE);
     else abre(p.x, topoDe(p), p.x + p.w - 1, p.y - 1, atras);
   });
-  for (const c of CASAS) if (c.fechada) olhar(`porta-${c.id}`, c.x + c.porta, c.frente, c.fechada);
   return { predios, enfeites, coisas };
 }

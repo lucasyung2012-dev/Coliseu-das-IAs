@@ -54,7 +54,8 @@ describe('a Roma nova: o motor', () => {
     const daHistoria = ro.predios.filter((p) => p.tipo !== 'fundo');
     const nomes = daHistoria.map((p) => p.nome);
     expect(new Set(nomes).size).toBe(nomes.length);
-    const jeitos = daHistoria.map((p) => p.jeito);
+    // (10/12: as casas dos recantos agora abrem e têm nome, mas continuam com o jeito 'cidade' e a fachada própria)
+    const jeitos = daHistoria.filter((p) => p.jeito !== 'cidade').map((p) => p.jeito);
     expect(new Set(jeitos).size).toBe(jeitos.length);
   });
 
@@ -372,12 +373,12 @@ describe('a Roma nova: o motor', () => {
 
   it('cada prédio tem o seu jeito por fora (nenhum repete telhado, parede, janela e porta)', () => {
     const proprios = new Set(['senado', 'concordia', 'basilica', 'vesta', 'coliseu', 'templo-apolo', 'biblioteca', 'observatorio', 'castelo-agua']);
-    const comuns = ro.predios.filter((p) => !proprios.has(p.jeito) && p.tipo !== 'fundo');
+    const comuns = ro.predios.filter((p) => !proprios.has(p.jeito) && p.tipo !== 'fundo' && p.jeito !== 'cidade');
     for (const p of comuns) expect(ESTILOS[p.jeito], p.id).toBeDefined();
     const chaves = comuns.map((p) => JSON.stringify(ESTILOS[p.jeito]));
     expect(new Set(chaves).size).toBe(chaves.length);
     // e as casas da cidade em volta também não repetem a fachada entre elas
-    const fundo = ro.predios.filter((p) => p.tipo === 'fundo').map((p) => JSON.stringify(p.estilo));
+    const fundo = ro.predios.filter((p) => p.tipo === 'fundo' || p.jeito === 'cidade').map((p) => JSON.stringify(p.estilo));
     expect(new Set(fundo).size).toBe(fundo.length);
   });
 
