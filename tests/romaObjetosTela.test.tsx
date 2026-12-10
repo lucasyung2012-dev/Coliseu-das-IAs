@@ -12,8 +12,34 @@ describe('as telas dos objetos da história', () => {
     fireEvent.click(screen.getByRole('tab', { name: /OBJETOS/ }));
     expect(screen.getByText(OBJETOS['chave-do-avo']!.nome.toUpperCase())).toBeTruthy();
     expect(screen.getByText(OBJETOS['cano-fa']!.nome.toUpperCase())).toBeTruthy();
-    expect(screen.getByText(/EMPRESTADO: DEVOLVER PARA DONA CALPÚRNIA/)).toBeTruthy();
+    // no bolsinho, só o desenho, o nome e as marquinhas (a etiqueta do emprestado e a seta de devolver)
+    const chave = screen.getByRole('button', { name: /CHAVE DE FERRO DO AVÔ.*EMPRESTADO.*DEVOLVER: DONA CALPÚRNIA/ });
+    expect(screen.queryByText(/ONDE ACHOU/)).toBeNull();
     expect(screen.getByText('JÁ DEVOLVIDOS E ENTREGUES')).toBeTruthy();
+    // tocando, abre a ficha com todo o texto de antes
+    fireEvent.click(chave);
+    expect(screen.getByText(/EMPRESTADO: DEVOLVER PARA DONA CALPÚRNIA/)).toBeTruthy();
+    expect(screen.getByText(`ONDE ACHOU: ${OBJETOS['chave-do-avo']!.onde}`)).toBeTruthy();
+    expect(screen.getByText(`PARA QUÊ: ${OBJETOS['chave-do-avo']!.paraQue}`)).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Voltar para a mochila' }));
+    expect(screen.queryByText(/ONDE ACHOU/)).toBeNull();
+  });
+
+  it('as coisas iguais ficam juntas num bolsinho só; os pedidos só aparecem quando tem', () => {
+    const e = { ...NADA, tem: ['pedrinha-1', 'pedrinha-3'] };
+    const { unmount } = render(<Mochila achados={[]} objetos={e} save={null} onFechar={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: /OBJETOS/ }));
+    expect(screen.getAllByText('PEDRINHA PRETA')).toHaveLength(1);
+    expect(screen.queryByText('PEDIDOS')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: /PEDRINHA PRETA/ }));
+    expect(screen.getByText(`ONDE ACHOU: ${OBJETOS['pedrinha-1']!.onde}`)).toBeTruthy();
+    expect(screen.getByText(`ONDE ACHOU: ${OBJETOS['pedrinha-3']!.onde}`)).toBeTruthy();
+    unmount();
+    render(<Mochila achados={[]} objetos={NADA} pedidos={[{ id: 'p', icone: 'carta', nome: 'Levar a carta', texto: 'Leva para mim?', quem: 'Lívia' }]} save={null} onFechar={() => {}} />);
+    fireEvent.click(screen.getByRole('tab', { name: /OBJETOS/ }));
+    expect(screen.getByText('PEDIDOS')).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: /Levar a carta/ }));
+    expect(screen.getByText('Leva para mim?')).toBeTruthy();
   });
 
   it('a mochila vazia diz como achar objetos', () => {

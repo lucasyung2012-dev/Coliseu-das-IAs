@@ -7,6 +7,7 @@ import Icone from '@/ui/pixel/Icones';
 import { BRONZE, CREME, FERRO, MAD_ESC, ci, ciDeitado, cx, brilho, encherPrateleira, livroEmPe, matsCaixa } from './moveis3d/pecas';
 import { sorteio } from './pixel3d';
 import LeitorDeLivro from './LeitorDeLivro';
+import { MiniPrateleira, PrateleiraDeLombadas } from './Lombadas';
 
 /**
  * O MÓVEL DE PERTO EM 3D (07/12/2026, pedido do Lucas: "quando você abre, ele tem que estar 3D e bem
@@ -778,6 +779,8 @@ export default function AbrirGuardado({ g, onFechar, onPegar }: { g: Guardado; o
     </button>
   );
   const daPrateleira = ehEstante && prateleira !== null ? livrosDaPrateleira(g, prateleira).livros : [];
+  // a altura das lombadas: cabe no celular deitado (a estante 3D continua em cima) e cresce no tablet
+  const altoLombada = typeof window !== 'undefined' && window.innerHeight >= 700 ? 132 : 84;
 
   return (
     <div className="fixed inset-0 z-[600] flex flex-col items-center gap-1 p-2" style={{ background: 'radial-gradient(ellipse at 50% 45%, #4a3424 0%, #1a120c 60%, #0a0705 100%)' }} role="dialog" aria-label={g.titulo}>
@@ -806,36 +809,26 @@ export default function AbrirGuardado({ g, onFechar, onPegar }: { g: Guardado; o
               g.bilhete ?? dica
             )}
           </p>
-          <div className="flex flex-wrap gap-1">
-            {prateleira === null
-              ? g.partes.map((pt, k) => (
-                  <button key={k} type="button" className={botao} onClick={() => ctrl.current?.focar(k)}>
-                    <span className="block w-3 lg:w-4">
-                      <Icone nome="livro" className="w-full" />
-                    </span>
-                    {pt.nome.toUpperCase()} ({livrosDaPrateleira(g, k).livros.length})
-                  </button>
-                ))
-              : (
-                  <>
-                    <button type="button" className={botao} onClick={() => ctrl.current?.focar(null)} aria-label="Ver a estante inteira">
-                      <span className="block w-3 lg:w-4">
-                        <Icone nome="voltar" className="w-full" />
-                      </span>
-                      ESTANTE
-                    </button>
-                    {daPrateleira.map((l) => (
-                      <button key={l.id} type="button" className={botao} onClick={() => ctrl.current?.abrirLivro(l)}>
-                        <span className="block w-3 lg:w-4">
-                          <Icone nome={foiLido(l.id) ? 'check' : l.forma === 'rolo' ? 'pagina' : l.forma === 'tabuinha' ? 'quadro' : 'livro'} className="w-full" />
-                        </span>
-                        {l.titulo}
-                        {l.carimbo && <span className="ml-1 border border-[#d0383c] px-1 text-[#ff6a5a]">{l.carimbo}</span>}
-                      </button>
-                    ))}
-                  </>
-                )}
-          </div>
+          {prateleira === null ? (
+            <div className="flex gap-1 overflow-x-auto">
+              {g.partes.map((pt, k) => (
+                <MiniPrateleira key={k} nome={pt.nome} livros={livrosDaPrateleira(g, k).livros} onClick={() => ctrl.current?.focar(k)} />
+              ))}
+            </div>
+          ) : (
+            <div className="flex items-stretch gap-1">
+              <button type="button" className={`${botao} shrink-0 flex-col justify-center px-1.5`} onClick={() => ctrl.current?.focar(null)} aria-label="Ver a estante inteira">
+                <span className="block w-4 lg:w-5">
+                  <Icone nome="voltar" className="w-full" />
+                </span>
+                ESTANTE
+              </button>
+              {/* a prateleira de perto, desenhada: as lombadas dos livros na tábua (tocar abre o livro) */}
+              <div className="min-w-0 flex-1 border-2 border-[#2a1808]">
+                <PrateleiraDeLombadas livros={daPrateleira} alto={altoLombada} onAbrir={(l) => ctrl.current?.abrirLivro(l)} />
+              </div>
+            </div>
+          )}
         </div>
       ) : (
         <div className={`flex min-h-[40px] w-full ${largura} shrink-0 items-center gap-2 border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]`}>
