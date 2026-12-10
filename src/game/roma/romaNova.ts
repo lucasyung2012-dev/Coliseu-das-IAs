@@ -562,7 +562,9 @@ export type TipoMovel =
   // 10/12: as casas grandes da Baixada, leva 2 (moveis3d/grandesBaixada2.ts)
   | 'varal-linguicas' | 'varal-ervas' | 'tanque-castelo' | 'carteira-dupla' | 'mo-grande' | 'registros-agua' | 'funil-trigo' | 'balanca-sacos'
   // 10/12: os prédios grandes do rio (moveis3d/grandesRio.ts)
-  | 'remos-na-parede' | 'redes-na-parede' | 'redes-votivas-na-parede' | 'serrotes-na-parede' | 'peixe-seco-na-parede' | 'arcos-na-parede' | 'aljavas-na-parede' | 'anzois-na-parede' | 'portas-na-parede' | 'chave-na-parede' | 'alvo-tiro';
+  | 'remos-na-parede' | 'redes-na-parede' | 'redes-votivas-na-parede' | 'serrotes-na-parede' | 'peixe-seco-na-parede' | 'arcos-na-parede' | 'aljavas-na-parede' | 'anzois-na-parede' | 'portas-na-parede' | 'chave-na-parede' | 'alvo-tiro'
+  | 'quadro-engrenagens' | 'eixo-engrenagens' | 'fole-grande' | 'cenario-pintado' | 'bastidor-livros' | 'palco-ensaio'
+  | 'mascaras-na-parede' | 'relogios-na-parede' | 'lista-na-parede';
 
 export interface PessoaRoma {
   id: string;

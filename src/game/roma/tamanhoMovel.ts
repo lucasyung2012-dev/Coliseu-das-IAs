@@ -39,6 +39,8 @@ export const DE_PAREDE = new Set<string>([
   'nichos-cartas', 'mapa-rotas-pombo', 'lousa-lino', 'selo-lei-parede', 'serrotes-parede', 'cinzel-parede', 'canos-parede', 'arreios', 'chicote-parede', 'engrenagens-parede', 'chaves-quartos',
   // 10/12: os de pendurar dos prédios grandes do rio (moveis3d/grandesRio.ts)
   'remos-na-parede', 'redes-na-parede', 'redes-votivas-na-parede', 'serrotes-na-parede', 'peixe-seco-na-parede', 'arcos-na-parede', 'aljavas-na-parede', 'anzois-na-parede', 'portas-na-parede', 'chave-na-parede',
+  // 10/12: o quadro dos números da Dédala (moveis3d/grandesMaquinas.ts)
+  'quadro-engrenagens', 'mascaras-na-parede', 'relogios-na-parede', 'lista-na-parede',
 ]);
 export const ehDeParede = (tipo: string) => DE_PAREDE.has(tipo);
 /** Deixa passar por cima (ou por baixo): o do chão e o da parede. */
@@ -77,6 +79,8 @@ const MEDIDAS: Record<string, [number, number]> = {
   // 10/12: as casas grandes da Baixada (o varal das linguiças, o tanque do castelo, a carteira dupla da escola,
   // a mó grande do moinho e o banco de registros da água)
   'varal-linguicas': [2, 1], 'varal-ervas': [2, 1], 'tanque-castelo': [6, 4], 'carteira-dupla': [2, 1], 'mo-grande': [3, 3], 'registros-agua': [3, 1], 'funil-trigo': [2, 2], 'balanca-sacos': [2, 1],
+  // 10/12: as casas grandes do Bairro das Máquinas e do Campo de Marte (moveis3d/grandesMaquinas.ts)
+  'quadro-engrenagens': [2, 1], 'eixo-engrenagens': [3, 2], 'fole-grande': [2, 1], 'cenario-pintado': [2, 1], 'bastidor-livros': [2, 1], 'palco-ensaio': [3, 2],
   // o elevador: o poço na parede, 2 de largura
   elevador: [2, 1], 'elevador-quebrado': [2, 1],
 };
