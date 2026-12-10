@@ -58,9 +58,9 @@ describe('a Casa do Relojoeiro: a avó, os netos, as pistas e o brilho', () => {
     expect(tentarPegar(NADA, { nome: 'Anel' }, contexto('cassius', 'calpurnia', false, DIA * TARDE), 'A cômoda da avó').falas[0]!.texto).toBe('Não é meu.');
   });
 
-  it('a Lívia também fala de cada coisa do cantinho dela; as recusas mudam pedindo de novo', () => {
+  it('a Lívia também fala de cada coisa do quarto dela; as recusas mudam pedindo de novo', () => {
     const ctxL = contexto('cassius', 'livia', true, DIA * MANHA);
-    const pares = coisasQuaisquer((a) => a === 'rua').filter(([t]) => /da Lívia/.test(t));
+    const pares = coisasQuaisquer((a) => a === 'sala:casa-biblioteca').filter(([t]) => /da Lívia/.test(t));
     expect(pares.length).toBeGreaterThanOrEqual(6);
     const ditas = pares.map(([movel, nome]) => textos(tentarPegar(NADA, { nome }, ctxL, movel)));
     expect(new Set(ditas).size).toBe(ditas.length);

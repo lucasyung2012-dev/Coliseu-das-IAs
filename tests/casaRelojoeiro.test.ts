@@ -10,7 +10,7 @@ import { movel3d } from '@/features/roma/moveis3d';
 
 /**
  * A CASA GRANDE DO RELOJOEIRO (a da Dona Calpúrnia e dos netos; até 10/12/2026 era "a casa da Lívia", que agora
- * mora na Biblioteca: tests/cantinhoDaLivia.test.ts), depois do teste do Lucas (09/12/2026):
+ * mora na Biblioteca: tests/quartoDaLivia.test.ts), depois do teste do Lucas (09/12/2026):
  * 1. "Não dá para passar entre a mesa e a estante, parece que dá": todo chão livre da casa se alcança da porta,
  *    nenhum vão em diagonal entre dois móveis (parece passagem e não é), e o 3D de cada móvel tem o tamanho da
  *    pegada que bate (nem maior, nem bem menor);

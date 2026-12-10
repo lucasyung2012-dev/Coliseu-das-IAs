@@ -29,13 +29,13 @@
   (uma pista, uma chave, um caminho aberto, uma lembrança). Existe uma **caixa de achados e perdidos** embaixo do
   balcão da Taverna do Caneco Torto (o Marcelo guarda o que os fregueses esquecem).
 - **Pontos de olhar de perto**: na Casa do Relojoeiro, a luneta, o tear, os brinquedos e o tabuleiro do moinho; no
-  cantinho da Lívia, o retrato. Uma tela com a coisa grande e um comentário. Não vão para a mochila.
+  quarto da Lívia, o retrato. Uma tela com a coisa grande e um comentário. Não vão para a mochila.
 
 ## As rotinas (quem está em casa quando)
 
 | Dono | Casa | Em casa | Fora |
 | --- | --- | --- | --- |
-| Lívia | o cantinho dela, dentro da Biblioteca (Campo de Marte) | manhã e noite | de tarde, entregando pão (as cópias saem escondidas nos cestos) |
+| Lívia | o quarto dela, no fundo do térreo da Biblioteca (Campo de Marte) | manhã e noite | de tarde, entregando pão (as cópias saem escondidas nos cestos) |
 | Dona Calpúrnia | Casa do Relojoeiro, na Baixada (3 andares) | manhã (ensina as crianças do bairro) e noite | de tarde, no mercado com os netos |
 | Clélia e Pérsio (os netos) | Casa do Relojoeiro | manhã e noite (cada um num cômodo) | de tarde, no mercado com a avó |
 | Fio | oficina do Fio | manhã e noite | de tarde, cantando as músicas da irmã pela cidade |
@@ -43,7 +43,12 @@
 | Ápio, o zelador | a Cúria (senado, no Fórum) | pela rotina dele | - |
 | Dédala | oficina das engrenagens | pela rotina dela | - |
 
-Na Biblioteca, só o cantinho é da Lívia (a cama, o baú, a escrivaninha, a estante); o resto do salão não tem dono.
+Na Biblioteca, só o quarto é da Lívia (a cama, o baú, a escrivaninha, a estante); o resto da Biblioteca não tem dono.
+
+> **Mudança de 10/12/2026:** a Biblioteca virou um prédio de entrar, com três andares (o térreo do salão de leitura,
+> a galeria e o porão: `src/game/roma/plantaBiblioteca.ts`). O cantinho do salão virou o **quarto da Lívia**, no
+> fundo do térreo (`src/game/roma/quartoDaLivia.ts`). Os ids dos objetos e dos marcos são os mesmos: o que já estava
+> guardado no aparelho continua valendo.
 
 ## Depois do Lucas jogar a Casa do Relojoeiro (10/12/2026)
 
@@ -52,7 +57,7 @@ O que o Lucas disse e o que mudou (tudo RASCUNHO para ele reescrever):
 1. **"A avó tá falando pra todos os objetos que a gente pega. Pelo menos fala diferente."** Cada coisa de cada
    móvel da casa tem a fala dela (`src/game/roma/falasDaCasa.ts`), e pegando de novo ela fala outra. As coisas
    escritas à mão (a fita da Clélia, as pedras do Pérsio, o anel...) têm falas próprias; as sorteadas (livros,
-   cartas, tabuinhas) juntam a fala da coisa com a do móvel, para nunca repetir. O cantinho da Lívia também. As
+   cartas, tabuinhas) juntam a fala da coisa com a do móvel, para nunca repetir. O quarto da Lívia também. As
    recusas (as cartas, a Minerva, a caixinha, as coisas da irmã do Fio) mudam quando se pede de novo.
 2. **"Onde que estão os netos?"** A Clélia e o Pérsio moram lá (`src/game/roma/netosDaCasa.ts`):
    | Hora | Clélia | Pérsio |
@@ -89,7 +94,7 @@ conversas dos netos.
 
 ### 1. A chavinha de bronze (chave) e a caixinha trancada
 
-- **Por que existe**: no baú da Lívia (no cantinho dela, na Biblioteca) tem a caixinha trancada, com "a chave não
+- **Por que existe**: no baú da Lívia (no quarto dela, na Biblioteca) tem a caixinha trancada, com "a chave não
   está aqui".
 - **Onde**: na caixa dos achados e perdidos da taverna. Perdida (pode pegar mesmo sem ninguém olhando).
   Com o Marcelo: "Achei no chão na noite do incêndio da Biblioteca. A fitinha azul é da menina da Biblioteca."
@@ -136,7 +141,7 @@ conversas dos netos.
 
 - **Por que existe**: a Lívia é copista; as cópias saem escondidas nos cestos de pão; a Lei fechou a escola do
   Mestre Lino. (O nome do livro é o da HISTORIA.md; o id continua `copia-dos-porques`, do nome antigo.)
-- **Onde**: na gaveta do meio da escrivaninha da Lívia, no cantinho dela na Biblioteca. Com a Lívia em casa ela pede
+- **Onde**: na gaveta do meio da escrivaninha da Lívia, no quarto dela na Biblioteca. Com a Lívia em casa ela pede
   um **favor**: "Deixa na mesa do Mestre Lino?". Sem ela: "Não é meu." (as cópias continuam na gaveta: são várias).
 - **Para quê**: entregar na mesa do Mestre Lino, na escola fechada da Baixada.
 - **Desbloqueia**: o marco `copia-entregue` e a pedrinha número 2 (um colega deixou para o Pérsio: "É DO JOGO DA SUA
@@ -145,7 +150,7 @@ conversas dos netos.
 ### 7. O bilhete PARA QUEM VIER (deixado para você)
 
 - **Por que existe**: mostra a regra "dono fora": a Lívia sai de tarde e deixa um recado para os três.
-- **Onde**: em cima da cama da Lívia, no cantinho dela na Biblioteca, só de tarde.
+- **Onde**: em cima da cama da Lívia, no quarto dela na Biblioteca, só de tarde.
 - **O que diz**: o mapa do céu está na biblioteca da Casa do Relojoeiro, e a Dona Calpúrnia deixa subir no sótão,
   onde fica a luneta do avô.
 - **Para quê**: leva até o livro "O mapa do céu" e até a **luneta do sótão da Casa do Relojoeiro**, de noite.
@@ -176,9 +181,9 @@ conversas dos netos.
 
 ### Os pontos de olhar de perto
 
-- **O retrato** (no cantinho da Lívia, pendurado do lado da cama): um desenho de carvão da Lívia pequena; atrás,
+- **O retrato** (no quarto da Lívia, pendurado do lado da cama): um desenho de carvão da Lívia pequena; atrás,
   "MINHA PRIMEIRA ALUNA" assinado "C." (o Mestre Cass). Cada gladiador comenta de um jeito.
-- **As marcas de altura** (na coluna da entrada do cantinho): riscadas a faca, a primeira com um 5 do lado.
+- **As marcas de altura** (no batente da porta do quarto): riscadas a faca, a primeira com um 5 do lado.
 - **O tear** (Casa do Relojoeiro): o pano azul com três estrelas (as bandeiras do Ato 6). Se a Dona Calpúrnia está
   em casa, ela comenta.
 - **O cavalinho de pau e o pião** (Casa do Relojoeiro): brinquedos dos netos, só para olhar.
@@ -188,7 +193,7 @@ conversas dos netos.
 
 - **Cartas fechadas** (no fundo do baú da Lívia): "São todas da mesma pessoa. Um dia eu abro." (o mistério de quem
   manda as cartas ficou sem resposta).
-- **Minerva, a boneca** (no baú da Lívia): "Ela vigia o meu cantinho quando eu saio."
+- **Minerva, a boneca** (no baú da Lívia): "Ela vigia o meu quarto quando eu saio."
 - **A caixinha trancada** (no baú da Lívia): antes da chavinha, a Lívia conta que perdeu a chave no incêndio.
 - **As coisas da irmã do Fio** (fita, flautinha): "Fica aqui, esperando ela."
 
@@ -204,9 +209,9 @@ objetos não toca nele.
 | Coisa | Onde | De quem |
 | --- | --- | --- |
 | Chavinha de bronze | achados e perdidos da taverna | Lívia |
-| Caixinha trancada, Minerva, cartas fechadas | baú da Lívia (cantinho na Biblioteca) | Lívia |
+| Caixinha trancada, Minerva, cartas fechadas | baú da Lívia (quarto dela na Biblioteca) | Lívia |
 | A primeira lição | dentro da caixinha (a Lívia dá) | (fica com você) |
-| Retrato da Lívia pequena, marcas de altura | cantinho na Biblioteca | Lívia |
+| Retrato da Lívia pequena, marcas de altura | quarto dela na Biblioteca | Lívia |
 | Cópia do Livro das Mil Perguntas | escrivaninha da Lívia | Lívia (favor) |
 | Livro das Mil Perguntas (o do carimbo RECOLHIDO) | estante da Lívia | Lívia |
 | Bilhete PARA QUEM VIER | cama da Lívia, de tarde | deixado para você |

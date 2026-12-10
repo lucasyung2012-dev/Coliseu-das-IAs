@@ -7,6 +7,7 @@ import { PLANTAS_GRANDES_BAIXADA_2 } from './plantasGrandesBaixada2';
 import { PLANTAS_GRANDES_FORUM } from './plantasGrandesForum';
 import { PLANTAS_GRANDES_SUL } from './plantasGrandesSul';
 import { CASA_RELOJOEIRO } from './plantaCasaRelojoeiro';
+import { BIBLIOTECA } from './plantaBiblioteca';
 import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
 import { PLANTAS_GRANDES_MAQUINAS } from './plantasGrandesMaquinas';
@@ -43,8 +44,10 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_GRANDES_FORUM,
   ...PLANTAS_GRANDES_SUL,
   // A CASA DO RELOJOEIRO (a da Dona Calpúrnia): o protótipo da casa grande (09/12/2026), com porão e sótão
-  // (plantaCasaRelojoeiro.ts). Era a "casa da Lívia"; desde 10/12/2026 a Lívia mora na Biblioteca (cantinhoDaLivia.ts)
+  // (plantaCasaRelojoeiro.ts). Era a "casa da Lívia"; desde 10/12/2026 a Lívia mora na Biblioteca (quartoDaLivia.ts)
   'casa-calpurnia': CASA_RELOJOEIRO,
+  // A GRANDE BIBLIOTECA do Campo de Marte (10/12/2026): de entrar, com a galeria e o porão (plantaBiblioteca.ts)
+  biblioteca: BIBLIOTECA,
 
   // A HOSPEDARIA DOS LUTADORES: embaixo a recepção, o salão de comer, a cozinha e o lavatório; a escada
   // sobe para o corredor dos quartos (cada hóspede deixou o seu jeito no quarto) e, lá em cima, o terraço

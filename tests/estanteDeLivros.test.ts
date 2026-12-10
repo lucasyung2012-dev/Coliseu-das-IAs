@@ -114,12 +114,10 @@ describe('os livros sorteados', () => {
 });
 
 describe('as estantes da Lívia e da Casa do Relojoeiro', () => {
-  it('a estante do RECOLHIDO está no cantinho da Lívia, na Biblioteca, com o livro carimbado e a pista do porão da Casa do Relojoeiro', () => {
+  it('a estante do RECOLHIDO está no quarto da Lívia, na Biblioteca, com o livro carimbado e a pista do porão da Casa do Relojoeiro', () => {
     const e = ro.coisas.find((c) => c.id === 'estante-livia')!;
-    const bib = ro.predios.find((p) => p.id === 'biblioteca')!;
-    expect(e.andar).toBe('rua');
-    expect(e.x >= bib.x && e.x < bib.x + bib.w && e.y >= bib.y && e.y < bib.y + bib.h).toBe(true);
-    expect(ro.moveis.find((m) => m.x === e.x && m.y === e.y)?.tipo).toBe('estante');
+    expect(e.andar).toBe('sala:casa-biblioteca');
+    expect(ro.salas['casa-biblioteca']!.moveis.find((m) => m.x === e.x && m.y === e.y)?.tipo).toBe('estante');
     expect(e.guardado?.tipo).toBe('estante');
     // o texto da história é o bilhete da estante (sem cortina)
     expect(e.guardado!.bilhete).toContain('RECOLHIDO');

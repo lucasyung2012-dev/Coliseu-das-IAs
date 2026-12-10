@@ -1,13 +1,14 @@
 import { RUA, type CoisaRoma, type Enfeite, type PessoaRoma, type Predio, type TipoMovel } from './romaNova';
-import { MOVEIS_DO_CANTINHO, coisasDoCantinho } from './cantinhoDaLivia';
+import { ANDAR_DA_LIVIA, ROTA_DA_LIVIA, coisasDoQuarto } from './quartoDaLivia';
 
 /**
  * O CAMPO DE MARTE (Lote 8 da Roma nova, 04/12/2026, noite). O campo aberto a oeste do Fórum, na curva
  * do Tibre, onde os jovens treinavam e onde fica a BIBLIOTECA (a do Ato 1: queimou no incêndio, e agora
  * estão consertando, com as estantes novas ao lado das queimadas). Sai do Fórum pela rua de saibro
  * vermelho do oeste. Lá:
- * - a fileira do norte: a casa dos copistas, a Biblioteca (a cúpula que se vê de longe; lá dentro, no lado
- *   direito do salão, o cantinho onde a Lívia mora: cantinhoDaLivia.ts) e o pergaminheiro;
+ * - a fileira do norte: a casa dos copistas, a Biblioteca (a cúpula que se vê de longe; desde 10/12/2026 é de
+ *   entrar, grande por dentro, com a galeria e o porão: plantaBiblioteca.ts; lá dentro, no fundo, o quarto onde a
+ *   Lívia mora: quartoDaLivia.ts) e o pergaminheiro;
  * - o campo no meio: grama, o relógio de sol gigante (o obelisco com as linhas no chão), o Altar da Paz,
  *   o alvo dos arqueiros e a pista de corrida dos meninos;
  * - a fileira do sul: as termas de Agripa, o arqueiro e o tinteiro.
@@ -30,11 +31,6 @@ export const CAMPO_MARTE: Predio[] = [
   { id: 'tinteiro', nome: 'Tintas da Ênia', x: 48, w: 7, ...S, tipo: 'casa', jeito: 'tinteiro', telhado: '#3a3a5a', parede: '#d8d0c4', porta: 51 },
 ];
 
-/** O canto de dentro da Biblioteca (o primeiro quadradinho depois das paredes): onde começa o cantinho da Lívia. */
-const BIBLIOTECA = CAMPO_MARTE.find((p) => p.id === 'biblioteca')!;
-const BIB_X = BIBLIOTECA.x + 1;
-const BIB_Y = BIBLIOTECA.y + 1;
-
 /** As ruas e o campo (antes dos prédios). */
 export function montarCampoMarte(R: (x0: number, y0: number, x1: number, y1: number, v: number) => void) {
   // a rua de cima, de saibro vermelho, na frente da Biblioteca
@@ -53,23 +49,8 @@ export function montarCampoMarte(R: (x0: number, y0: number, x1: number, y1: num
 /** Os móveis de dentro (contados do canto de dentro de cada prédio; a coluna da porta fica livre). */
 export const DENTRO_CAMPO: Record<string, [number, number, TipoMovel][]> = {
   copistas: [[0, 0, 'mesa-copiar'], [1, 0, 'mesa-copiar'], [5, 0, 'potes-tinta-preta'], [6, 2, 'mesa-copiar'], [0, 3, 'rolos-copiados']],
-  // A BIBLIOTECA (igual às cenas dos atos, e maior por fora também): as estantes da parede do fundo com a
-  // escada de pedra no canto, duas fileiras de estantes com corredores e escadinhas, as mesas de leitura com
-  // vela, o salão das colunas com a estátua de bronze entre os estandartes e as estantes dos lados da porta.
-  // 10/12/2026: as duas mesas de leitura da direita deram lugar ao cantinho da Lívia (cantinhoDaLivia.ts)
-  biblioteca: [
-    [0, 0, 'estante-alta'], [1, 0, 'estante-escada'], [2, 0, 'estante-alta'], [3, 0, 'estante-alta'], [4, 0, 'janela-arco'], [5, 0, 'estante-alta'], [6, 0, 'estante-alta'], [7, 0, 'estante-alta'], [8, 0, 'estante-alta'], [9, 0, 'estante-alta'], [10, 0, 'estante-alta'], [11, 0, 'janela-arco'], [12, 0, 'estante-alta'], [13, 0, 'estante-escada'], [14, 0, 'estante-alta'], [15, 0, 'escada-pedra'],
-    [0, 2, 'estante-alta'], [1, 2, 'estante-escada'], [2, 2, 'estante-alta'], [4, 2, 'estante-alta'], [5, 2, 'estante-escada'], [6, 2, 'estante-alta'], [9, 2, 'estante-alta'], [10, 2, 'estante-escada'], [11, 2, 'estante-alta'], [13, 2, 'estante-alta'], [14, 2, 'estante-escada'], [15, 2, 'estante-alta'],
-    [0, 4, 'estante-alta'], [1, 4, 'estante-escada'], [2, 4, 'estante-alta'], [4, 4, 'estante-alta'], [5, 4, 'estante-escada'], [6, 4, 'estante-alta'], [9, 4, 'estante-alta'], [10, 4, 'estante-escada'], [11, 4, 'estante-alta'], [13, 4, 'estante-alta'], [14, 4, 'estante-escada'], [15, 4, 'estante-alta'],
-    [1, 6, 'mesa-vela'], [2, 6, 'mesa-vela'],
-    ...MOVEIS_DO_CANTINHO,
-    [3, 7, 'coluna-salao'], [12, 7, 'coluna-salao'],
-    [6, 8, 'estandarte-livro'], [7, 8, 'estatua-guardiao'], [8, 8, 'estandarte-livro'],
-    [3, 10, 'coluna-salao'], [5, 10, 'mesa-vela'], [6, 10, 'mesa-vela'], [9, 10, 'mesa-vela'], [10, 10, 'mesa-vela'], [12, 10, 'coluna-salao'],
-    [0, 12, 'estante-alta'], [1, 12, 'estante-alta'], [2, 12, 'estante-alta'], [13, 12, 'estante-alta'], [14, 12, 'estante-alta'], [15, 12, 'estante-alta'],
-    [3, 13, 'coluna-salao'], [12, 13, 'coluna-salao'],
-    [0, 14, 'estante-alta'], [1, 14, 'estante-alta'], [2, 14, 'estante-alta'], [5, 14, 'estante-alta'], [6, 14, 'estante-alta'], [8, 14, 'estante-alta'], [9, 14, 'estante-alta'], [13, 14, 'estante-alta'], [14, 14, 'estante-alta'], [15, 14, 'estante-alta'],
-  ],
+  // (a BIBLIOTECA não tem mais os móveis desenhados no lugar: desde 10/12/2026 ela é de entrar, com a planta
+  // de três andares em plantaBiblioteca.ts; as 53 estantes daqui travavam a rua)
   pergaminheiro: [[0, 0, 'peles-esticadas'], [1, 0, 'peles-esticadas'], [4, 2, 'mesa-raspar']],
   'termas-agripa': [[0, 0, 'tanque-frio'], [1, 0, 'tanque-frio'], [2, 0, 'tanque-frio'], [7, 0, 'banco-suor'], [8, 0, 'banco-suor'], [8, 3, 'estrigil']],
   arqueiro: [[0, 0, 'arcos-parede'], [1, 0, 'arcos-parede'], [4, 0, 'aljavas'], [4, 2, 'mesa-flechas']],
@@ -181,11 +162,11 @@ export const PESSOAS_CAMPO: PessoaRoma[] = [
     ],
   },
   {
-    // a Lívia, em casa: no cantinho dela, dentro da Biblioteca (de tarde ela sai com os cestos de pão)
-    id: 'livia-casa', nome: 'Lívia', quem: 'livia', andar: 'rua', pausa: 6000, velocidade: 0.5,
-    rota: [[BIB_X + 13, BIB_Y + 8], [BIB_X + 13, BIB_Y + 10]],
+    // a Lívia, em casa: no quarto dela, no fundo da Biblioteca (de tarde ela sai com os cestos de pão)
+    id: 'livia-casa', nome: 'Lívia', quem: 'livia', andar: ANDAR_DA_LIVIA, pausa: 6000, velocidade: 0.5,
+    rota: ROTA_DA_LIVIA,
     falas: [
-      { quem: 'livia', texto: 'Bem-vindo ao meu cantinho. É pequeno, mas tem a Biblioteca inteira de quintal.' },
+      { quem: 'livia', texto: 'Bem-vindo ao meu quarto. É pequeno, mas tem a Biblioteca inteira de quintal.' },
       { quem: 'livia', texto: 'Aqueles livros na minha estante deviam estar no porão do Fórum. Eu só... esqueci de entregar. Todos.', emocao: 'feliz' },
     ],
   },
@@ -200,8 +181,8 @@ export const PESSOAS_CAMPO: PessoaRoma[] = [
 ];
 
 export const COISAS_CAMPO: CoisaRoma[] = [
-  // o cantinho da Lívia, dentro da Biblioteca
-  ...coisasDoCantinho(BIB_X, BIB_Y),
+  // o quarto da Lívia, no fundo da Biblioteca (já na sala do térreo dela)
+  ...coisasDoQuarto(),
   { id: 'cupula-biblioteca', andar: 'rua', x: 47, y: 41, falas: [{ quem: 'narrador', texto: 'A Biblioteca, com a cúpula azul que se vê de longe. As paredes ainda têm a marca preta do fogo. Por cima, alguém pintou uma faixa nova: REABRE EM BREVE.' }] },
   { id: 'gnomon-campo', andar: 'rua', x: 43, y: 45, falas: [{ quem: 'narrador', texto: 'O obelisco do relógio de sol do Campo de Marte. A sombra dele risca o chão como o ponteiro de um relógio enorme.' }] },
   { id: 'ara-paz-campo', andar: 'rua', x: 61, y: 53, falas: [{ quem: 'narrador', texto: 'O Altar da Paz, de mármore branco, com uma família esculpida em procissão. Uma criança da procissão puxa a toga do pai, como quem faz uma pergunta.' }] },

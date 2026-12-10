@@ -246,17 +246,21 @@ function comBilhete(g: Guardado, texto: string): Guardado {
  * está; os outros ganham o que se guarda naquele cômodo (guardadosDaCasa.ts), sempre o mesmo para o mesmo
  * móvel. A coisa fica num quadradinho da frente do móvel, onde o gladiador chega.
  */
-function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRoma>, coisas: CoisaRoma[], descansos: Descanso[]): CoisaRoma[] {
+function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRoma>, coisas: CoisaRoma[], descansos: Descanso[], daCidade: CoisaRoma[]): CoisaRoma[] {
   const novas: CoisaRoma[] = [];
   pl.andares.forEach((a, k) => {
     const andar = `sala:${idDoAndar(p, k)}` as const;
     const sala = salas[idDoAndar(p, k)]!;
     const chao = (x: number, y: number) => [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => sala.grade[(y + dy!) * sala.w + x + dx!] === SALA.PISO);
     const aqui = [...coisas, ...descansos].filter((c) => c.andar === andar);
+    // 10/12: as coisas da história que já moram nesta sala com o que tem dentro (a estante e o baú da Lívia, na
+    // Biblioteca: quartoDaLivia.ts) já são o móvel de abrir: nada de um segundo em cima
+    const jaAbrem = daCidade.filter((c) => c.andar === andar && c.guardado);
     for (const m of moveisDoAndar(a)) {
       const tipo = tipoDeGuardado(m.tipo);
       if (!tipo) continue;
       const dentro = (c: { x: number; y: number }) => c.x >= m.x && c.x < m.x + m.w && c.y >= m.y && c.y < m.y + m.h;
+      if (jaAbrem.some(dentro)) continue;
       const emCima = aqui.filter(dentro);
       if (emCima.some((c) => 'guardado' in c && c.guardado)) continue;
       // um quadradinho da pegada do lado da frente (o do meio primeiro) que não tenha outra coisa em cima
@@ -321,12 +325,12 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
     (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}) }));
     (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
-    coisas.push(...guardadosDosMoveis(p, pl, salas, coisas, descansos));
+    coisas.push(...guardadosDosMoveis(p, pl, salas, coisas, descansos, ro.coisas));
   }
   const foi = (x: number, y: number, andar: string) => andar === 'rua' && comPlanta.some((p) => dentroDoPredio(p, x, y));
   // as coisas da história que moravam dentro do prédio NÃO somem (segredos, missões, caderno): vão para a
   // casa nova, no lugar que a planta disser ou num canto livre do térreo
-  const ocupado = new Set([...coisas, ...descansos].map((c) => `${c.andar}|${c.x}|${c.y}`));
+  const ocupado = new Set([...coisas, ...descansos, ...ro.coisas.filter((c) => c.andar !== 'rua')].map((c) => `${c.andar}|${c.x}|${c.y}`));
   // embaixo do que fica pendurado na parede (o quadro, a janela) não vai coisa da história
   for (const p of comPlanta)
     plantas[p.id]!.andares.forEach((a, k) => {

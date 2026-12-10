@@ -3,7 +3,7 @@ import type { Livro } from './livrosDaEstante';
 /**
  * OS LIVROS DA LÍVIA E DA CASA DO RELOJOEIRO (10/12/2026). Tudo RASCUNHO para o Lucas reescrever (páginas curtas,
  * para ler rápido).
- * - A estante da LÍVIA, no cantinho dela na Biblioteca (cantinhoDaLivia.ts): os livros que ela escreveu e o livro
+ * - A estante da LÍVIA, no quarto dela na Biblioteca (quartoDaLivia.ts): os livros que ela escreveu e o livro
  *   do carimbo RECOLHIDO.
  * - A CASA DO RELOJOEIRO (a da Dona Calpúrnia e dos netos, na Baixada): a biblioteca do avô Teófilo, o quarto dos
  *   netos, a sala das lições (a Dona Calpúrnia é "a professora" do bairro) e o esconderijo dos Copistas no porão.
@@ -32,7 +32,7 @@ export const LIVRO_RECOLHIDO: Livro = L(
   { autor: 'Um professor sem nome', carimbo: 'RECOLHIDO' },
 );
 
-/** A estante da Lívia, no cantinho dela na Biblioteca: o livro do carimbo e os que ela mesma escreveu. */
+/** A estante da Lívia, no quarto dela na Biblioteca: o livro do carimbo e os que ela mesma escreveu. */
 export const ESTANTE_DO_CANTINHO: Livro[][] = [
   [
     L('dormir', 'Histórias para dormir', '#6a3a7a', ['Era uma vez uma estrela que tinha medo do escuro.', 'Até que percebeu: sem o escuro, ninguém conseguia ver ela brilhar.']),

@@ -130,7 +130,7 @@ const DO_MOVEL: Record<string, string> = {
   'O caixote de livros do canto da janela': 'O caixote da janela é dos meus netos e das estrelas deles.',
 };
 
-/** O cantinho da Lívia na Biblioteca (cantinhoDaLivia.ts): as coisas dela, cada uma com a sua fala. */
+/** O quarto da Lívia na Biblioteca (quartoDaLivia.ts): as coisas dela, cada uma com a sua fala. */
 const DA_LIVIA: Record<string, Record<string, Par>> = {
   'A estante da Lívia': {
     Ampulheta: ['A minha ampulheta! Uma ampulheta, uma página. Sem ela eu copio a noite inteira.', 'Deixa a ampulheta de pé, senão a areia acaba e eu nem vi.'],

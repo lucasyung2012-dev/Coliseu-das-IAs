@@ -113,7 +113,7 @@ describe('as três pedrinhas do moinho, de ponta a ponta', () => {
     s = sairDaSala(ro, s);
     expect(s.andar).toBe('rua');
 
-    // 3. a Biblioteca: a Lívia no cantinho fala da pedrinha e da escola, e dá a cópia
+    // 3. a Biblioteca: a Lívia no quarto fala da pedrinha e da escola, e dá a cópia
     const livia = ro.pessoas.find((p) => p.id === 'livia-casa')!;
     expect(presente(livia, s)).toBe(true);
     u = usar(naFrenteDe(s, 'livia-casa'), e);
@@ -167,7 +167,7 @@ describe('as três pedrinhas do moinho, de ponta a ponta', () => {
     for (const f of [MANHA, TARDE, NOITE]) {
       const s: EstadoRoma = { ...novaRoma(ro), relogio: DIA * f };
       const tarde = f === TARDE;
-      // de manhã e de noite: o Pérsio em casa, a Lívia no cantinho (e ela dá a cópia)
+      // de manhã e de noite: o Pérsio em casa, a Lívia no quarto (e ela dá a cópia)
       expect(persio.some((p) => presente(p, s)), `pérsio ${f}`).toBe(!tarde);
       expect(presente(livia, s), `lívia ${f}`).toBe(!tarde);
       expect(donoEmCasa(ro, s, 'livia')).toBe(!tarde);

@@ -708,7 +708,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
-    // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do cantinho da Lívia
+    // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do quarto da Lívia
     const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current), horaDe(estado.current.relogio)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
     if (daHistoria) return void mostrar(daHistoria);
     if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {

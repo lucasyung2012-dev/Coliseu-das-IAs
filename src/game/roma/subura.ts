@@ -206,7 +206,7 @@ export const pessoasDaSubura: PessoaRoma[] = [
     ],
   },
   {
-    // a Dona Calpúrnia, a viúva do relojoeiro (a Lívia mora na Biblioteca: campoMarte.ts e cantinhoDaLivia.ts)
+    // a Dona Calpúrnia, a viúva do relojoeiro (a Lívia mora na Biblioteca: campoMarte.ts e quartoDaLivia.ts)
     id: 'calpurnia', nome: 'Dona Calpúrnia', quem: 'povo', andar: 'rua', pausa: 6000, velocidade: 0.4,
     rota: [[141, 35], [142, 35]],
     falas: [

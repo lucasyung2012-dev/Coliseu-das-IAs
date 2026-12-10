@@ -60,11 +60,11 @@ describe('os objetos da história', () => {
     expect(donoDaSala('sala:casa-casa-calpurnia-2')).toBe('calpurnia');
     // a oficina da Ctesíbia (o prédio 'relojoeiro') não é da Dona Calpúrnia
     expect(donoDaSala('sala:casa-relojoeiro')).toBe(null);
-    // a Lívia mora num cantinho dentro da Biblioteca (na rua): só o cantinho é dela, não a Biblioteca inteira
+    // a Lívia mora num quarto dentro da Biblioteca: só o quarto é dela, não a Biblioteca inteira
     const estante = coisa('estante-livia')!;
-    expect(donoDoLugar(ro, 'rua', estante.x - 1, estante.y)).toBe('livia');
-    const bib = ro.predios.find((p) => p.id === 'biblioteca')!;
-    expect(donoDoLugar(ro, 'rua', bib.x + 3, bib.y + 3)).toBe(null);
+    expect(donoDoLugar(ro, estante.andar, estante.x - 1, estante.y)).toBe('livia');
+    expect(donoDoLugar(ro, estante.andar, 24, 30)).toBe(null);
+    expect(donoDaSala('sala:casa-biblioteca')).toBe(null);
     expect(donoDoLugar(ro, 'sala:casa-oficina-fio', 2, 2)).toBe('fio');
     expect(donoDaSala('sala:casa-oficina-fio-1')).toBe('fio');
     expect(donoDaSala('sala:casa-taverna')).toBe('marcelo');

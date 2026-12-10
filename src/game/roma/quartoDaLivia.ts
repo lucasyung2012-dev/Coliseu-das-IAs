@@ -1,47 +1,62 @@
-import type { CoisaRoma, TipoMovel } from './romaNova';
+import type { CoisaRoma } from './romaNova';
+import type { MovelDaPlanta } from './plantas';
 import { ESTANTE_DO_CANTINHO } from './livrosDaLivia';
 
 /**
- * O CANTINHO DA LÍVIA NA BIBLIOTECA (10/12/2026, a correção aprovada pelo Lucas). A HISTORIA.md diz que a Lívia
- * é órfã e foi criada DENTRO da Grande Biblioteca (foi lá que o Mestre Cass ensinou ela a ler, com 5 anos). Então
- * ela mora lá, num cantinho só dela, e não numa casa grande da Baixada (essa virou a Casa do Relojoeiro, da Dona
- * Calpúrnia e dos netos: plantaCasaRelojoeiro.ts).
+ * O QUARTO DA LÍVIA NA BIBLIOTECA (10/12/2026). A HISTORIA.md diz que a Lívia é órfã e foi criada DENTRO da Grande
+ * Biblioteca (foi lá que o Mestre Cass ensinou ela a ler, com 5 anos). Primeiro ela ganhou um cantinho no salão da
+ * Biblioteca desenhada na rua; depois (o Lucas: "a gente tem que fazer a biblioteca também") a Biblioteca virou um
+ * prédio de entrar, grande por dentro (plantaBiblioteca.ts), e o cantinho virou um QUARTO de verdade, no fundo,
+ * do lado do posto vazio do Mestre Cass.
  *
- * O cantinho fica no lado direito do salão, entre duas fileiras de estantes e as colunas (o lugar onde antes
- * havia duas mesas de leitura): a cama encostada na parede, o retrato da Lívia pequena pendurado do lado, o baú
- * dela (com a caixinha trancada), a escrivaninha de copiar e uma estante de verdade, com os livros dela. Na
- * coluna da entrada, as marcas de altura riscadas a faca, ano depois de ano.
+ * O quarto: a cama encostada na parede, o retrato da Lívia pequena pendurado do lado, o baú dela no pé da cama
+ * (com a caixinha trancada), a escrivaninha de copiar, uma estante de verdade com os livros dela e a mesinha
+ * onde ela ensina as crianças. No batente da porta, as marcas de altura riscadas a faca, ano depois de ano.
  *
- * Tudo contado do canto de dentro da Biblioteca (o mesmo jeito do DENTRO_CAMPO). As falas são RASCUNHO para o
- * Lucas reescrever.
+ * Os ids das coisas (estante-livia, bau-da-livia, escrivaninha-da-livia, retrato-livia, marcas-livia e
+ * historia-bilhete-quem-vier) NÃO mudaram: o que já está guardado continua valendo. Tudo contado na sala do
+ * térreo da Biblioteca. As falas são RASCUNHO para o Lucas reescrever.
  */
 
-/** O prédio onde a Lívia mora (o id em ro.predios). */
+/** O prédio onde a Lívia mora (o id em ro.predios) e a sala do térreo dele (a planta: plantaBiblioteca.ts). */
 export const PREDIO_DA_LIVIA = 'biblioteca';
+export const SALA_DA_LIVIA = `casa-${PREDIO_DA_LIVIA}`;
+/** O andar (o térreo da Biblioteca). */
+export const ANDAR_DA_LIVIA = `sala:${SALA_DA_LIVIA}` as const;
 
-/** O canto dela, contado do canto de dentro da Biblioteca: [dx0, dy0, dx1, dy1] (inclusive). */
-export const CANTO_DA_LIVIA: [number, number, number, number] = [12, 5, 15, 11];
+/** O quarto dela, na sala do térreo da Biblioteca: [x0, y0, x1, y1] (inclusive). */
+export const QUARTO_DA_LIVIA: [number, number, number, number] = [1, 1, 9, 7];
 
-/** Os móveis do cantinho (a parede da direita é a da Biblioteca: o que fica na última coluna encosta nela). */
-export const MOVEIS_DO_CANTINHO: [number, number, TipoMovel][] = [
-  [13, 5, 'bau-livia'],
-  [15, 5, 'cama'],
-  [15, 6, 'retrato-livia'],
-  [15, 7, 'escrivaninha'],
-  [14, 7, 'cadeira'],
-  [15, 9, 'estante'],
-  [15, 10, 'caixote-livros'],
+/** Os móveis do quarto (na planta: o canto de cima à esquerda de cada um, e a frente quando não é a da parede). */
+export const MOVEIS_DO_QUARTO: MovelDaPlanta[] = [
+  [1, 1, 'cama'],
+  [2, 1, 'retrato-livia'],
+  [1, 3, 'bau-livia', 'leste'],
+  [7, 1, 'escrivaninha'],
+  [9, 1, 'castical'],
+  [7, 2, 'cadeira', 'norte'],
+  [9, 3, 'estante', 'oeste'],
+  // a mesinha de ensinar as crianças, no meio, com o banquinho e o tapete
+  [4, 4, 'mesa'],
+  [4, 5, 'banco', 'norte'],
+  [3, 4, 'tapete'],
 ];
 
-/** As coisas do cantinho (para olhar, abrir e os pontos da história), com (x0, y0) o canto de dentro da Biblioteca. */
-export function coisasDoCantinho(x0: number, y0: number): CoisaRoma[] {
-  const em = (dx: number, dy: number) => ({ andar: 'rua' as const, x: x0 + dx, y: y0 + dy });
+/** Por onde a Lívia anda no quarto (de manhã e de noite; de tarde ela sai com os cestos de pão). */
+export const ROTA_DA_LIVIA: [number, number][] = [
+  [2, 6],
+  [8, 6],
+];
+
+/** As coisas do quarto (para olhar, abrir e os pontos da história). */
+export function coisasDoQuarto(): CoisaRoma[] {
+  const em = (x: number, y: number) => ({ andar: ANDAR_DA_LIVIA, x, y });
   const narra = (texto: string) => [{ quem: 'narrador' as const, texto }];
   const RECOLHIDO = 'A estante da Lívia: pequena, mas cheia até o alto. Na lombada de um dos livros, um carimbo vermelho: RECOLHIDO.';
   return [
     // a estante de verdade, com o livro do carimbo (a pista do esconderijo da Casa do Relojoeiro)
     {
-      id: 'estante-livia', ...em(15, 9), falas: narra(RECOLHIDO),
+      id: 'estante-livia', ...em(9, 3), falas: narra(RECOLHIDO),
       guardado: {
         titulo: 'A estante da Lívia', tipo: 'estante', bilhete: RECOLHIDO,
         partes: [
@@ -53,7 +68,7 @@ export function coisasDoCantinho(x0: number, y0: number): CoisaRoma[] {
     },
     // o baú no pé da cama (a caixinha trancada, a Minerva e as cartas que ela não abre)
     {
-      id: 'bau-da-livia', ...em(13, 5), falas: narra('O baú da Lívia.'),
+      id: 'bau-da-livia', ...em(1, 3), falas: narra('O baú da Lívia.'),
       guardado: {
         titulo: 'O baú da Lívia', tipo: 'bau',
         partes: [
@@ -71,7 +86,7 @@ export function coisasDoCantinho(x0: number, y0: number): CoisaRoma[] {
     },
     // a escrivaninha de copiar (as cópias para a escola do Mestre Lino saem daqui)
     {
-      id: 'escrivaninha-da-livia', ...em(15, 7), falas: narra('A escrivaninha da Lívia, cheia de manchas de tinta.'),
+      id: 'escrivaninha-da-livia', ...em(8, 1), falas: narra('A escrivaninha da Lívia, cheia de manchas de tinta.'),
       guardado: {
         titulo: 'A escrivaninha da Lívia', tipo: 'gaveteiro',
         partes: [
@@ -82,10 +97,10 @@ export function coisasDoCantinho(x0: number, y0: number): CoisaRoma[] {
       },
     },
     // o retrato da Lívia pequena (o Mestre Cass desenhou), pendurado do lado da cama
-    { id: 'retrato-livia', ...em(15, 6), falas: narra('O retrato da Lívia pequena, pendurado do lado da cama, com um livro maior que ela no colo.'), historia: 'retrato' },
-    // as marcas de altura, riscadas na coluna da entrada do cantinho
-    { id: 'marcas-livia', ...em(12, 7), falas: narra('Na coluna do cantinho, riscadas a faca, as alturas de uma menina, ano depois de ano. A primeira marca é bem baixinha, com um 5 do lado. As marcas param na altura do seu ombro.') },
+    { id: 'retrato-livia', ...em(2, 1), falas: narra('O retrato da Lívia pequena, pendurado do lado da cama, com um livro maior que ela no colo.'), historia: 'retrato' },
+    // as marcas de altura, riscadas no batente da porta do quarto
+    { id: 'marcas-livia', ...em(7, 7), falas: narra('No batente da porta do quarto, riscadas a faca, as alturas de uma menina, ano depois de ano. A primeira marca é bem baixinha, com um 5 do lado. As marcas param na altura do seu ombro.') },
     // o bilhete PARA QUEM VIER: em cima da cama, só de tarde (quando a Lívia sai com os cestos de pão)
-    { id: 'historia-bilhete-quem-vier', ...em(15, 5), falas: narra('Um bilhete dobrado em cima da cama da Lívia.'), historia: 'bilhete-quem-vier', objetoNoChao: 'bilhete-para-quem-vier', hora: 'tarde' },
+    { id: 'historia-bilhete-quem-vier', ...em(1, 2), falas: narra('Um bilhete dobrado em cima da cama da Lívia.'), historia: 'bilhete-quem-vier', objetoNoChao: 'bilhete-para-quem-vier', hora: 'tarde' },
   ];
 }

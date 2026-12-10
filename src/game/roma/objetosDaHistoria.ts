@@ -1,6 +1,6 @@
 import type { Fala, Falante } from '../historia/roteiro';
 import { ehSala, horaDe, livreRoma, presente, ruaSolida, ladrilho, type Andar, type EstadoRoma, type Guardado, type Heroi, type Hora, type ItemGuardado, type Roma } from './romaNova';
-import { CANTO_DA_LIVIA, PREDIO_DA_LIVIA } from './cantinhoDaLivia';
+import { QUARTO_DA_LIVIA, SALA_DA_LIVIA } from './quartoDaLivia';
 import { falaDaCoisa } from './falasDaCasa';
 import { FALAS_DOS_NETOS, NETO_DA_PESSOA, NOME_DO_NETO, ORDEM_DAS_PISTAS, PAPO, PEDIDO_PELO_NETO, PESSOAS_NETOS, PISTAS, type NetoId, type QuemDaPista } from './netosDaCasa';
 
@@ -18,12 +18,12 @@ import { FALAS_DOS_NETOS, NETO_DA_PESSOA, NOME_DO_NETO, ORDEM_DAS_PISTAS, PAPO, 
  *   uma chave, um caminho aberto, uma fala de amizade). O Marcelo guarda os esquecidos da Baixada embaixo do
  *   balcão da taverna.
  * - Os PONTOS da Casa do Relojoeiro (a casa modelo, da Dona Calpúrnia e dos netos): a luneta do sótão, o tear, os
- *   brinquedos, o tabuleiro do moinho e os barris do avô Teófilo. E no cantinho da Lívia, na Biblioteca: o
+ *   brinquedos, o tabuleiro do moinho e os barris do avô Teófilo. E no quarto da Lívia, na Biblioteca: o
  *   retrato e o bilhete PARA QUEM VIER.
  *
  * 10/12/2026 (correção aprovada pelo Lucas): a Lívia é órfã e foi criada DENTRO da Biblioteca (HISTORIA.md). A
  * casa grande da Baixada era "a casa da Lívia" e virou a Casa do Relojoeiro. As coisas DELA (a caixinha, a
- * chavinha, o retrato, o caderno, as cópias, o livro do carimbo) foram com ela para o cantinho na Biblioteca; as
+ * chavinha, o retrato, o caderno, as cópias, o livro do carimbo) foram com ela para a Biblioteca (hoje o quarto dela lá dentro); as
  * da FAMÍLIA (a chave do avô, os barris, a engrenagem, as pedrinhas, os brinquedos, a luneta, o tear) ficaram na
  * casa, com a Dona Calpúrnia. Os ids dos objetos e dos marcos NÃO mudaram (o que já está guardado continua valendo).
  *
@@ -43,10 +43,10 @@ export interface Dono {
   /** Os prédios (ou salas) que são dele: o que tem guardado lá dentro é dele. */
   casas: string[];
   /**
-   * Um canto dentro de um prédio aberto na rua (o cantinho da Lívia na Biblioteca): o prédio e o retângulo
-   * [dx0, dy0, dx1, dy1], contado do canto de dentro dele. O que tem guardado ali é dele.
+   * Um canto dentro de uma sala que não é a casa dele (o quarto da Lívia, no térreo da Biblioteca): a sala e o
+   * retângulo [x0, y0, x1, y1] nela. O que tem guardado ali é dele; o resto da sala, não.
    */
-  canto?: { predio: string; r: [number, number, number, number] };
+  canto?: { sala: string; r: readonly [number, number, number, number] };
   /** O que ele diz quando você tenta pegar uma coisa qualquer da casa (com ele em casa). */
   generico: string;
   /** Outras falas para a coisa qualquer (uma de cada vez, em roda: ninguém repete a mesma frase sempre). */
@@ -60,10 +60,10 @@ export interface Dono {
 }
 export const DONOS: Record<DonoId, Dono> = {
   livia: {
-    // a Lívia mora num cantinho dentro da Biblioteca (cantinhoDaLivia.ts)
-    pessoa: 'livia-casa', nome: 'Lívia', quem: 'livia', casas: [], canto: { predio: PREDIO_DA_LIVIA, r: CANTO_DA_LIVIA },
-    generico: 'Isso é do meu cantinho. Fica aqui, tá? Se precisar de alguma coisa, é só pedir.',
-    genericos: ['Isso fica no cantinho. O cantinho é pequeno, mas tudo tem lugar.'],
+    // a Lívia mora num quarto no fundo da Biblioteca (quartoDaLivia.ts)
+    pessoa: 'livia-casa', nome: 'Lívia', quem: 'livia', casas: [], canto: { sala: SALA_DA_LIVIA, r: QUARTO_DA_LIVIA },
+    generico: 'Isso é do meu quarto. Fica aqui, tá? Se precisar de alguma coisa, é só pedir.',
+    genericos: ['Isso fica no quarto. O quarto é pequeno, mas tudo tem lugar.'],
     // de manhã e de noite ela copia na escrivaninha; de tarde sai com os cestos de pão (e as cópias escondidas dentro)
     emCasa: ['manha', 'noite'],
     fora: 'De tarde a Lívia sai com os cestos de pão. De noite ela volta.',
@@ -139,7 +139,7 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
       id: 'chave-da-caixinha', nome: 'Chavinha de bronze', icone: 'chave-pequena', tipo: 'chave', dono: 'livia',
       texto: 'Uma chave pequena de bronze, com uma fitinha azul amarrada no anel. A mesma fita azul que a Lívia guarda na gaveta da escrivaninha.',
       onde: 'Na caixa dos achados e perdidos da Taverna do Caneco Torto (embaixo do balcão do Marcelo).',
-      paraQue: 'Abre a caixinha trancada do baú da Lívia, no cantinho dela na Biblioteca. Devolva para ela.',
+      paraQue: 'Abre a caixinha trancada do baú da Lívia, no quarto dela na Biblioteca. Devolva para ela.',
       pegar: {
         livre: 'perdido', achou: 'Uma chavinha perdida, com uma fita azul. Alguém deve estar procurando.',
         comDono: { jeito: 'da', falas: ['Essa chavinha? Achei no chão da taverna na noite do incêndio da Biblioteca. Uma menina passou correndo, cheia de livros, e ela caiu.', 'A fitinha azul... é da menina da Biblioteca, não é? A Lívia. Leva para ela. Eu ia levar faz um tempão.'] },
@@ -199,7 +199,7 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
     O({
       id: 'copia-dos-porques', nome: 'Cópia do Livro das Mil Perguntas', icone: 'livro-copia', tipo: 'entrega', dono: 'livia',
       texto: 'Uma cópia nova, feita à mão, com a tinta ainda cheirando. Na primeira página: PARA AS CRIANÇAS DO MESTRE LINO.',
-      onde: 'Na escrivaninha da Lívia, no cantinho dela na Biblioteca. Ela pediu para você levar.',
+      onde: 'Na escrivaninha da Lívia, no quarto dela na Biblioteca. Ela pediu para você levar.',
       paraQue: 'Deixar na mesa do Mestre Lino, na escola fechada da Baixada. É um favor para a Lívia.',
       pegar: {
         ficaNoLugar: true,
@@ -211,7 +211,7 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
     O({
       id: 'bilhete-para-quem-vier', nome: 'Bilhete: PARA QUEM VIER', icone: 'bilhete', tipo: 'carta', dono: 'livia',
       texto: 'PARA QUEM VIER (E FOR UM DOS TRÊS): saí para entregar pão. O mapa do céu está na biblioteca da Casa do Relojoeiro, na Baixada. A Dona Calpúrnia deixa subir no sótão: a luneta do avô mostra o resto. Só de noite. - L.',
-      onde: 'Em cima da cama da Lívia, no cantinho dela na Biblioteca, só de tarde (quando ela sai).',
+      onde: 'Em cima da cama da Lívia, no quarto dela na Biblioteca, só de tarde (quando ela sai).',
       paraQue: 'Foi deixado para você. Leva até a luneta do sótão da Casa do Relojoeiro, de noite.',
       pegar: { livre: 'deixado', achou: 'Um bilhete dobrado em cima da mesinha: PARA QUEM VIER. Foi deixado para a gente.' },
     }),
@@ -259,7 +259,7 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
     }),
     O({
       id: 'minerva', nome: 'Minerva', icone: 'boneco', tipo: 'da-casa', dono: 'livia', texto: '', onde: '', paraQue: '',
-      pegar: { comDono: { jeito: 'recusa', falas: ['A Minerva fica. Ela vigia o meu cantinho quando eu saio.'] }, deNovo: ['Ela está de olho em você, sabia? Com o olho que sobrou.'] },
+      pegar: { comDono: { jeito: 'recusa', falas: ['A Minerva fica. Ela vigia o meu quarto quando eu saio.'] }, deNovo: ['Ela está de olho em você, sabia? Com o olho que sobrou.'] },
     }),
     O({
       id: 'coisas-da-eco', nome: 'As coisas da irmã do Fio', icone: 'som', tipo: 'da-casa', dono: 'fio', texto: '', onde: '', paraQue: '',
@@ -347,21 +347,20 @@ export function donoDaSala(andar: Andar): DonoId | null {
   return (Object.keys(DONOS) as DonoId[]).find((d) => DONOS[d].casas.includes(predio) || DONOS[d].casas.includes(id)) ?? null;
 }
 /**
- * De quem é o lugar onde o gladiador está: a casa da sala (donoDaSala) ou, na rua, o canto de alguém dentro de um
- * prédio aberto (o cantinho da Lívia, dentro da Biblioteca).
+ * De quem é o lugar onde o gladiador está: o canto de alguém dentro de uma sala (o quarto da Lívia, no térreo da
+ * Biblioteca) ou a casa da sala (donoDaSala). Na rua, ninguém.
  */
-export function donoDoLugar(ro: Pick<Roma, 'predios'>, andar: Andar, x: number, y: number): DonoId | null {
-  if (ehSala(andar)) return donoDaSala(andar);
-  if (andar !== 'rua') return null;
-  return (
-    (Object.keys(DONOS) as DonoId[]).find((d) => {
-      const c = DONOS[d].canto;
-      const p = c && ro.predios.find((q) => q.id === c.predio);
-      if (!c || !p) return false;
-      const [dx0, dy0, dx1, dy1] = c.r;
-      return x >= p.x + 1 + dx0 && x <= p.x + 1 + dx1 && y >= p.y + 1 + dy0 && y <= p.y + 1 + dy1;
-    }) ?? null
-  );
+export function donoDoLugar(_ro: Pick<Roma, 'predios'>, andar: Andar, x: number, y: number): DonoId | null {
+  if (!ehSala(andar)) return null;
+  const sala = andar.slice(5);
+  const doCanto = (Object.keys(DONOS) as DonoId[]).find((d) => {
+    const c = DONOS[d].canto;
+    if (!c || c.sala !== sala) return false;
+    // (conta a parede em volta também: parado na porta do quarto, ainda é o quarto dela)
+    const [x0, y0, x1, y1] = c.r;
+    return x >= x0 - 1 && x <= x1 + 1 && y >= y0 - 1 && y <= y1 + 1;
+  });
+  return doCanto ?? donoDaSala(andar);
 }
 /** O dono está em casa agora? (A pessoa dele está presente, pela rotina.) */
 export function donoEmCasa(ro: Pick<Roma, 'pessoas'>, s: Pick<EstadoRoma, 'relogio' | 'achados'>, d: DonoId): boolean {
@@ -777,7 +776,7 @@ export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
   if (e.tem.includes('copia-dos-porques'))
     l.push({ id: 'copia', quem: 'Lívia', texto: `Deixar a cópia do Livro das Mil Perguntas na mesa do Mestre Lino, na escola fechada da Baixada.${escolaSemPedrinha(e) ? ' A pedrinha do Pérsio deve estar lá.' : ''}` });
   else if (escolaSemPedrinha(e) && ouviuDaLivia(e))
-    l.push({ id: 'copia', quem: 'Lívia', texto: 'Pedir uma cópia para a Lívia (no cantinho dela na Biblioteca, de manhã ou de noite) e levar para a escola do Mestre Lino.' });
+    l.push({ id: 'copia', quem: 'Lívia', texto: 'Pedir uma cópia para a Lívia (no quarto dela na Biblioteca, de manhã ou de noite) e levar para a escola do Mestre Lino.' });
   if (e.tem.includes('caderno-da-livia')) l.push({ id: 'caderno', quem: 'Lívia', texto: 'Devolver o caderno queimado para a Lívia.' });
   if (e.tem.includes('cano-fa')) l.push({ id: 'cano-fa', quem: 'Fio', texto: 'Devolver o cano do FÁ para o Fio.' });
   if (e.tem.includes('chaves-do-apio')) l.push({ id: 'chaves-do-apio', quem: 'Ápio', texto: 'Devolver o molho de chaves para o Ápio, o zelador da Cúria.' });
@@ -800,7 +799,7 @@ interface PorNoMovel {
   objeto: string;
 }
 const NOS_MOVEIS: PorNoMovel[] = [
-  // a Casa do Relojoeiro (as coisas da Lívia já moram com os objetos no cantinho dela: cantinhoDaLivia.ts)
+  // a Casa do Relojoeiro (as coisas da Lívia já moram com os objetos no quarto dela: quartoDaLivia.ts)
   { predio: 'casa-calpurnia', andar: 0, titulo: 'A cômoda da avó', parte: 1, novo: { nome: 'Chave de ferro', icone: 'chave-velha', texto: 'Uma chave de ferro pesada, com uma etiqueta de couro: BARRIS. NÃO SÃO PARA BEBER.' }, objeto: 'chave-do-avo' },
   { predio: 'casa-calpurnia', andar: 2, titulo: 'O baú dos brinquedos', parte: 1, novo: { nome: 'Pedrinha preta', icone: 'pedrinha', texto: 'Uma pedrinha preta, lisa, embaixo da espadinha de pau. É do jogo do moinho lá de baixo.' }, objeto: 'pedrinha-1' },
   // a oficina do Fio
@@ -834,7 +833,7 @@ export const ACHADOS_E_PERDIDOS: Guardado = {
 
 /**
  * Os pontos da Casa do Relojoeiro: [andar, x, y, ponto, falas se a coisa ainda não existe, objeto no chão, só nessa
- * hora]. (O retrato e o bilhete PARA QUEM VIER estão no cantinho da Lívia, na Biblioteca: cantinhoDaLivia.ts.)
+ * hora]. (O retrato e o bilhete PARA QUEM VIER estão no quarto da Lívia, na Biblioteca: quartoDaLivia.ts.)
  */
 const PONTOS_DA_CASA: [number, number, number, string, string?, string?, Hora?][] = [
   [2, 44, 1, 'luneta', 'A luneta do avô Teófilo, apontada para a janela redonda. Tem um banquinho na frente, gasto de tanto os netos sentarem.'],

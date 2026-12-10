@@ -41,7 +41,7 @@ export const MORADAS_IMPORTANTES: Morada[] = [
   { nome: 'Fio', quem: 'fio', predio: 'oficina-fio', x: 228, y: 92 },
   { nome: 'Marcelo, o taverneiro', quem: 'cozinheiro', predio: 'taverna', x: 225, y: 80 },
   { nome: 'Dona Rufina, a lavadeira', quem: 'feirante', predio: 'lavanderia', x: 200, y: 80 },
-  // no Campo de Marte: a Lívia mora num cantinho dentro da Biblioteca (cantinhoDaLivia.ts)
+  // no Campo de Marte: a Lívia mora num quarto dentro da Biblioteca (quartoDaLivia.ts)
   { nome: 'Lívia', quem: 'livia', predio: 'biblioteca', x: 90, y: 90 },
   // no Fórum
   { nome: 'Ápio, o zelador da Cúria', quem: 'zelador', predio: 'senado', x: 139, y: 118 },

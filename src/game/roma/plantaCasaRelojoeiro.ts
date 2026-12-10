@@ -4,7 +4,7 @@ import { ESTANTE_DA_BIBLIOTECA, ESTANTE_DA_SALA, ESTANTE_DAS_ESTRELAS, ESTANTE_D
 /**
  * A CASA DO RELOJOEIRO (10/12/2026, a correção aprovada pelo Lucas). Esta casa grande era a "casa da Lívia", mas
  * a HISTORIA.md diz que a Lívia é órfã e foi criada DENTRO da Grande Biblioteca. Então a Lívia voltou a morar lá
- * (no cantinho dela: cantinhoDaLivia.ts) e esta casa virou a de outra família: a DONA CALPÚRNIA, viúva, e os dois
+ * (no quarto dela: quartoDaLivia.ts) e esta casa virou a de outra família: a DONA CALPÚRNIA, viúva, e os dois
  * netos, a CLÉLIA e o PÉRSIO. O marido dela, o TEÓFILO (já morreu), era o relojoeiro do bairro: foi ele quem
  * escondeu a engrenagem número 1 da Dédala num dos barris do porão. Desde que a Lei fechou a escola do Mestre Lino,
  * a Dona Calpúrnia ensina as crianças do bairro na sala das lições ("a professora"). Os nomes e as falas novas são
@@ -333,7 +333,7 @@ export const CASA_RELOJOEIRO: Planta = {
   ],
   camas: [{ andar: 0, x: 38, y: 15 }],
   sentar: [{ andar: 0, x: 1, y: 28 }],
-  // (a estante da história, a do carimbo RECOLHIDO, foi com a Lívia para o cantinho dela na Biblioteca)
+  // (a estante da história, a do carimbo RECOLHIDO, foi com a Lívia para o quarto dela na Biblioteca)
   // os livros escritos à mão das estantes da casa (10/12/2026; as do quarto, da sala e do esconderijo estão
   // no `abrir` delas, lá embaixo)
   estantes: [
@@ -409,7 +409,7 @@ export const CASA_RELOJOEIRO: Planta = {
     },
     // ---- as falas novas da casa grande (RASCUNHO)
     { andar: 0, x: 18, y: 1, texto: 'A latrina da casa, de pedra, com água correndo embaixo. Quase ninguém no bairro tem uma dentro de casa. Foi o Teófilo que fez o cano. A Dona Calpúrnia fala dela para as visitas mais do que fala do tempo.' },
-    // (as marcas de altura da Lívia foram com ela para a Biblioteca: estão riscadas na coluna do cantinho dela)
+    // (as marcas de altura da Lívia foram com ela para a Biblioteca: estão riscadas no batente do quarto dela)
     { andar: 0, x: 43, y: 12, texto: 'No batente da porta do quarto dos netos, um relógio de sol pequenininho, pregado torto. Não funciona aqui dentro. O avô pregou assim mesmo, para eles aprenderem as horas.' },
     { andar: 0, x: 10, y: 28, texto: 'O tabuleiro do jogo do moinho, com uma partida parada no meio. Faltam três pedrinhas pretas. Ninguém mexe: dizem que é a vez de alguém que não está.' },
     { andar: 0, x: 27, y: 24, texto: 'O tear da Dona Calpúrnia, com um pano azul pela metade. O desenho tem três estrelinhas brancas no canto.' },
