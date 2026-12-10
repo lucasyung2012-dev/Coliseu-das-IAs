@@ -26,6 +26,7 @@ const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
 import { Joystick } from '@/ui/Joystick';
 import { desbloquear } from '@/ui/som';
 import type { Projetor } from './Mundo3D';
+import BrilhoDosObjetos from './BrilhoDosObjetos';
 import { noMirante } from './relevo';
 import { FALA_DA_CHEGADA, PARADAS, chegarDeBarco, paradaDe } from '@/game/roma/barco';
 import { tocar } from '@/ui/somHistoria';
@@ -674,7 +675,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (r.dePerto) return void setDePerto(r.dePerto);
     if (!r.falas.length) return;
     if (!r.pegou) tocar('pagina');
-    const p = r.dono ? ro.pessoas.find((q) => q.id === DONOS[r.dono!].pessoa) : undefined;
+    const quem = r.pessoa ?? (r.dono ? DONOS[r.dono].pessoa : undefined);
+    const p = quem ? ro.pessoas.find((q) => q.id === quem) : undefined;
     setConversa({ id: `objetos-${Date.now()}`, falas: r.falas, quem: p?.quem, visual: p?.visual });
   };
 
@@ -686,7 +688,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
     // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do cantinho da Lívia
-    const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
+    const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current), horaDe(estado.current.relogio)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
     if (daHistoria) return void mostrar(daHistoria);
     if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {
       // o ferreiro do Ludus abre a ÁRVORE DE BRONZE na parede da forja
@@ -1003,6 +1005,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               <span className="marca-perto pointer-events-none absolute z-[20] block h-[7px] w-[7px] border border-[#5a3a10] bg-[#f2c14e]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -100%) rotate(45deg)' }} aria-hidden />
             ) : null;
           })()}
+          {/* os objetos da história: um brilhinho dourado só de perto (BrilhoDosObjetos.tsx) */}
+          {em3D && !mirante && !conversa && <BrilhoDosObjetos ro={ro} s={s} objetos={objetos} projetorRef={projetorRef} />}
           {/* os easter eggs: sem "!", só um brilho fraco piscando quando o gladiador chega perto */}
           {!mirante && !conversa &&
             ro.coisas
@@ -1362,7 +1366,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                 // só dentro das casas (e no balcão de achados e perdidos da taverna): o dono decide, ou não é seu
                 s.andar.startsWith('sala:casa-')
                   ? (item) => {
-                      const r = tentarPegar(objetosRef.current, item, ctxAgora());
+                      const r = tentarPegar(objetosRef.current, item, ctxAgora(), aberto.titulo);
                       mostrar(r);
                       return !!r.pegou && !aindaNoMovel(r.e, item);
                     }

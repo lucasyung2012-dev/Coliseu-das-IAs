@@ -37,6 +37,12 @@ export const VISUAIS: Record<string, Visual> = {
   lia: { corpo: 'crianca', cabelo: 'rabo', rosto: 'liso', roupa: 'vestido', carrega: 'pedra', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#c84a3a', corDetalhe: '#f0d040', corCoisa: '#8a8272' },
   // a Dona Calpúrnia, a viúva do relojoeiro (a casa grande que era da Lívia): velha, de óculos, com uma chave na mão
   calpurnia: { corpo: 'velha', cabelo: 'coque', rosto: 'oculos', roupa: 'vestido', carrega: 'chave', pele: '#d8a070', corCabelo: '#e0dcd4', corRoupa: '#3a5a8a', corDetalhe: '#e8dcc0', corCoisa: '#c84a3a' },
+  // os netos dela (netosDaCasa.ts): a Clélia (o rabo de cavalo com a fita vermelha) e o Pérsio (o joelho remendado);
+  // de dia e de noite são duas pessoas da cidade, com o mesmo jeito e uma coisa diferente na mão
+  clelia: { corpo: 'crianca', cabelo: 'rabo', rosto: 'sardas', roupa: 'tunica', carrega: 'livro', pele: '#d8a070', corCabelo: '#6a3a1a', corRoupa: '#3a6a8a', corDetalhe: '#c83a3a', corCoisa: '#8a5a2a' },
+  'clelia-noite': { corpo: 'crianca', cabelo: 'rabo', rosto: 'sardas', roupa: 'tunica', carrega: 'lanterna', pele: '#d8a070', corCabelo: '#6a3a1a', corRoupa: '#3a6a8a', corDetalhe: '#c83a3a', corCoisa: '#e8c050' },
+  persio: { corpo: 'crianca', cabelo: 'cacheado', rosto: 'liso', roupa: 'remendada', carrega: 'pedra', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#8a6a3a', corDetalhe: '#5a7a4a', corCoisa: '#7a7a72' },
+  'persio-noite': { corpo: 'crianca', cabelo: 'cacheado', rosto: 'liso', roupa: 'remendada', carrega: 'nada', pele: '#d8a070', corCabelo: '#4a2a14', corRoupa: '#8a6a3a', corDetalhe: '#5a7a4a' },
   marcial: { corpo: 'homem', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'lanterna', pele: '#d8a070', corCabelo: '#3a2414', corRoupa: '#7a5a2a', corDetalhe: '#a8a8a0', corCoisa: '#4a4a50' },
   // ---------------- o Coliseu e o Ludus
   celso: { corpo: 'magro', cabelo: 'cacheado', rosto: 'liso', roupa: 'tunica', carrega: 'pincel', pele: '#e0a878', corCabelo: '#8a4a1a', corRoupa: '#d8b060', corDetalhe: '#a4523a', corCoisa: '#c84a3a' },

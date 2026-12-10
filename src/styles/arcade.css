@@ -2545,6 +2545,10 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .brilho-curioso { animation: brilho-curioso 1.6s ease-in-out infinite; box-shadow: 0 0 4px 1px rgba(255, 240, 180, 0.8); }
 @keyframes brilho-curioso { 0%, 100% { opacity: 0.1; } 50% { opacity: 0.85; } }
 @media (prefers-reduced-motion: reduce) { .brilho-curioso { animation: none; opacity: 0.5; } }
+/* O brilho dos objetos da história (10/12/2026): uns pixels dourados quentes, piscando devagar, só de perto. */
+.brilho-objeto { opacity: 0; animation: brilho-objeto 3.2s ease-in-out infinite; box-shadow: 0 0 3px 0 rgba(255, 200, 90, 0.9); }
+@keyframes brilho-objeto { 0%, 70%, 100% { opacity: 0; } 35% { opacity: 0.95; } }
+@media (prefers-reduced-motion: reduce) { .brilho-objeto { animation: none; opacity: 0.6; } }
 
 /* o barco do Glauco balançando no rio */
 @keyframes barco-balanca { 0%, 100% { transform: translateY(0) rotate(-3deg); } 50% { transform: translateY(3px) rotate(3deg); } }

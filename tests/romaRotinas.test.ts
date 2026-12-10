@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { romaNova } from '../src/game/roma/criarRoma';
 import { DIA, novaRoma, presente } from '../src/game/roma/romaNova';
+import { NETO_DA_PESSOA } from '../src/game/roma/netosDaCasa';
 
 describe('as rotinas de todo mundo', () => {
   const ro = romaNova();
@@ -28,6 +29,7 @@ describe('as rotinas de todo mundo', () => {
   it('o Brutus e quem está numa sala ficam o dia todo', () => {
     const brutus = ro.pessoas.find((p) => p.id === 'brutus')!;
     for (const f of [0.1, 0.5, 0.8]) expect(presente(brutus, em(f))).toBe(true);
-    for (const p of ro.pessoas.filter((x) => x.andar !== 'rua' && !x.soNoite)) expect(presente(p, em(0.8)), p.id).toBe(true);
+    // (menos os netos da Dona Calpúrnia: de manhã e de noite cada um está num cômodo; de tarde, no mercado)
+    for (const p of ro.pessoas.filter((x) => x.andar !== 'rua' && !x.soNoite && !NETO_DA_PESSOA[x.id])) expect(presente(p, em(0.8)), p.id).toBe(true);
   });
 });

@@ -1,6 +1,8 @@
 import type { Fala, Falante } from '../historia/roteiro';
 import { ehSala, horaDe, livreRoma, presente, ruaSolida, ladrilho, type Andar, type EstadoRoma, type Guardado, type Heroi, type Hora, type ItemGuardado, type Roma } from './romaNova';
 import { CANTO_DA_LIVIA, PREDIO_DA_LIVIA } from './cantinhoDaLivia';
+import { falaDaCoisa } from './falasDaCasa';
+import { FALAS_DOS_NETOS, NETO_DA_PESSOA, NOME_DO_NETO, ORDEM_DAS_PISTAS, PAPO, PEDIDO_PELO_NETO, PESSOAS_NETOS, PISTAS, type NetoId, type QuemDaPista } from './netosDaCasa';
 
 /**
  * OS OBJETOS DA HISTÓRIA (10/12/2026, o Lucas: "todo objeto tem que fazer sentido para a história, ou pelo menos
@@ -47,6 +49,8 @@ export interface Dono {
   canto?: { predio: string; r: [number, number, number, number] };
   /** O que ele diz quando você tenta pegar uma coisa qualquer da casa (com ele em casa). */
   generico: string;
+  /** Outras falas para a coisa qualquer (uma de cada vez, em roda: ninguém repete a mesma frase sempre). */
+  genericos?: string[];
   /** A rotina em casa (sem nada: está sempre). Fora dessas horas, a casa fica vazia. */
   emCasa?: Hora[];
   /** Onde ele está quando não está em casa (o gladiador comenta). */
@@ -59,6 +63,7 @@ export const DONOS: Record<DonoId, Dono> = {
     // a Lívia mora num cantinho dentro da Biblioteca (cantinhoDaLivia.ts)
     pessoa: 'livia-casa', nome: 'Lívia', quem: 'livia', casas: [], canto: { predio: PREDIO_DA_LIVIA, r: CANTO_DA_LIVIA },
     generico: 'Isso é do meu cantinho. Fica aqui, tá? Se precisar de alguma coisa, é só pedir.',
+    genericos: ['Isso fica no cantinho. O cantinho é pequeno, mas tudo tem lugar.'],
     // de manhã e de noite ela copia na escrivaninha; de tarde sai com os cestos de pão (e as cópias escondidas dentro)
     emCasa: ['manha', 'noite'],
     fora: 'De tarde a Lívia sai com os cestos de pão.',
@@ -67,6 +72,8 @@ export const DONOS: Record<DonoId, Dono> = {
     // a Dona Calpúrnia, a viúva do Teófilo (o relojoeiro), com os dois netos: a Casa do Relojoeiro, na Baixada
     pessoa: 'calpurnia', nome: 'Dona Calpúrnia', quem: 'povo', casas: ['casa-calpurnia'],
     generico: 'Isso é da casa. Fica aqui, tá? Se precisar de alguma coisa, é só pedir.',
+    // (cada coisa da casa tem a fala dela: falasDaCasa.ts; estas são só para uma coisa nova, sem fala ainda)
+    genericos: ['Isso fica no lugar dele, querido. Nesta casa tudo tem lugar.'],
     // de manhã ela ensina as crianças do bairro na sala das lições; de tarde leva os netos ao mercado
     emCasa: ['manha', 'noite'],
     fora: 'De tarde a Dona Calpúrnia leva os netos ao mercado.',
@@ -74,6 +81,7 @@ export const DONOS: Record<DonoId, Dono> = {
   fio: {
     pessoa: 'fio-oficina', nome: 'Fio', quem: 'fio', casas: ['oficina-fio'],
     generico: 'Ei! Isso aí faz parte de uma máquina. Ou vai fazer. Deixa no lugar?',
+    genericos: ['Cuidado! Se mexer nisso, a máquina perde a afinação.'],
     // de tarde ele sai cantando as músicas da irmã pela cidade
     emCasa: ['manha', 'noite'],
     fora: 'De tarde o Fio sai cantando pela cidade.',
@@ -98,6 +106,10 @@ export interface RegraDePegar {
   comDono?: { jeito: 'da' | 'empresta' | 'recusa' | 'favor'; falas: string[] };
   /** Depois desse marco da história, a recusa muda de fala. */
   depois?: { marco: string; falas: string[] };
+  /** A recusa pedida de novo: outra fala (sem repetir a mesma frase toda vez). */
+  deNovo?: string[];
+  /** A recusa vira um pedido (o que a dona perdeu): o marco do pedido e o que aparece escrito. */
+  pedido?: { marco: string; texto: string };
   /** Fica no móvel mesmo depois de pego (as cópias: são várias). */
   ficaNoLugar?: boolean;
 }
@@ -234,22 +246,24 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
     // ---- as coisas da casa que NÃO saem (só têm o motivo de quem não dá)
     O({
       id: 'cartas-fechadas', nome: 'Cartas fechadas', icone: 'carta', tipo: 'da-casa', dono: 'livia', texto: '', onde: '', paraQue: '',
-      pegar: { comDono: { jeito: 'recusa', falas: ['Essas não. São todas da mesma pessoa.', 'Um dia eu abro. Hoje não.'] } },
+      pegar: { comDono: { jeito: 'recusa', falas: ['Essas não. São todas da mesma pessoa.', 'Um dia eu abro. Hoje não.'] }, deNovo: ['As cartas ficam fechadas. Por favor.'] },
     }),
     O({
       id: 'caixinha-trancada', nome: 'Caixinha trancada', icone: 'presente', tipo: 'da-casa', dono: 'livia', texto: '', onde: '', paraQue: '',
       pegar: {
         comDono: { jeito: 'recusa', falas: ['Essa caixinha é minha. E a chave sumiu faz tempo.', 'Eu perdi na noite do incêndio, correndo. Se alguém achou, deve ter guardado em algum lugar da Baixada.'] },
         depois: { marco: 'caixinha-aberta', falas: ['Agora ela está aberta. E vazia: o que tinha dentro está com você.'] },
+        deNovo: ['Sem a chavinha, ela não abre. Eu já tentei com grampo.'],
+        pedido: { marco: 'pedido-chavinha', texto: 'PEDIDO DA LÍVIA: achar a chavinha da caixinha (perdida na noite do incêndio).' },
       },
     }),
     O({
       id: 'minerva', nome: 'Minerva', icone: 'boneco', tipo: 'da-casa', dono: 'livia', texto: '', onde: '', paraQue: '',
-      pegar: { comDono: { jeito: 'recusa', falas: ['A Minerva fica. Ela vigia o meu cantinho quando eu saio.'] } },
+      pegar: { comDono: { jeito: 'recusa', falas: ['A Minerva fica. Ela vigia o meu cantinho quando eu saio.'] }, deNovo: ['Ela está de olho em você, sabia? Com o olho que sobrou.'] },
     }),
     O({
       id: 'coisas-da-eco', nome: 'As coisas da irmã do Fio', icone: 'som', tipo: 'da-casa', dono: 'fio', texto: '', onde: '', paraQue: '',
-      pegar: { comDono: { jeito: 'recusa', falas: ['Isso é da minha irmã. Fica aqui, esperando ela.'] } },
+      pegar: { comDono: { jeito: 'recusa', falas: ['Isso é da minha irmã. Fica aqui, esperando ela.'] }, deNovo: ['Não. Isso eu não deixo. É dela.'] },
     }),
   ].map((o) => [o.id, o]),
 );
@@ -267,16 +281,30 @@ export interface EstadoObjetos {
   foram: string[];
   /** Os passos da história já dados (a caixinha aberta, a grade do porão, o jogo inteiro...). */
   marcos: string[];
+  /**
+   * Quantas vezes cada coisa já aconteceu (10/12/2026): tentar pegar a mesma coisa, pedir a mesma pista. É o que
+   * faz a fala mudar da segunda vez e a pista ficar mais clara. Opcional: o que já estava guardado sem isso
+   * continua valendo (começa do zero).
+   */
+  vezes?: Record<string, number>;
 }
 export const NADA: EstadoObjetos = { tem: [], emprestados: [], foram: [], marcos: [] };
 
 const lista = (v: unknown) => (Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []);
+/** As contagens guardadas (só número inteiro de 0 para cima; o resto some). Vazio: nada. */
+function contagem(v: unknown): Record<string, number> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const ok = Object.entries(v as Record<string, unknown>).filter((kv): kv is [string, number] => typeof kv[1] === 'number' && Number.isInteger(kv[1]) && kv[1] >= 0);
+  return ok.length ? Object.fromEntries(ok) : undefined;
+}
 /** O estado guardado no aparelho (qualquer coisa estranha vira o começo). */
 export function lerObjetos(): EstadoObjetos {
   try {
     const v = JSON.parse(localStorage.getItem(CHAVE_OBJETOS) ?? 'null') as Partial<Record<keyof EstadoObjetos, unknown>> | null;
     if (!v || typeof v !== 'object') return NADA;
-    return { tem: lista(v.tem), emprestados: lista(v.emprestados), foram: lista(v.foram), marcos: lista(v.marcos) };
+    const e: EstadoObjetos = { tem: lista(v.tem), emprestados: lista(v.emprestados), foram: lista(v.foram), marcos: lista(v.marcos) };
+    const vezes = contagem(v.vezes);
+    return vezes ? { ...e, vezes } : e;
   } catch {
     return NADA;
   }
@@ -305,6 +333,10 @@ function largar(e: EstadoObjetos, id: string): EstadoObjetos {
   return { ...e, tem: sem(e.tem, id), emprestados: sem(e.emprestados, id), foram: mais(e.foram, id) };
 }
 const marcar = (e: EstadoObjetos, m: string): EstadoObjetos => ({ ...e, marcos: mais(e.marcos, m) });
+/** Quantas vezes isso já aconteceu. */
+export const vezDe = (e: EstadoObjetos, k: string) => e.vezes?.[k] ?? 0;
+/** Conta mais uma vez. */
+const contar = (e: EstadoObjetos, k: string): EstadoObjetos => ({ ...e, vezes: { ...e.vezes, [k]: vezDe(e, k) + 1 } });
 
 // ---------------------------------------------------------------------------------------------- quem está em casa
 /** De quem é a casa desta sala (pela planta: "casa-<prédio>" e "casa-<prédio>-<andar>"; ou a sala própria). */
@@ -348,6 +380,8 @@ export interface Resultado {
   falas: Fala[];
   /** Quem fala (para o retrato da caixa de fala). */
   dono?: DonoId;
+  /** Quem fala, quando não é dono de casa (os netos): o id em ro.pessoas, para o retrato. */
+  pessoa?: string;
   /** Foi para a mochila. */
   pegou?: string;
   /** Olhar pela luneta do sótão. */
@@ -381,13 +415,30 @@ function naoEMeu(ctx: Contexto): Fala[] {
 }
 
 /**
- * TENTAR PEGAR uma coisa guardada num móvel. Coisa qualquer: com o dono em casa, ele pede para deixar; sem ele, o
- * gladiador diz "Não é meu.". Objeto da história: a regra dele (dá, empresta, recusa, favor; perdido ou deixado).
+ * O que o dono diz da coisa qualquer (10/12/2026, o Lucas: "A avó tá falando pra todos os objetos que a gente
+ * pega. Pelo menos fala diferente."): cada coisa de cada móvel tem a fala dela (falasDaCasa.ts) e, pegando de
+ * novo, ele fala outra. Sem fala própria, as falas gerais do dono, uma de cada vez.
  */
-export function tentarPegar(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 'objeto'>, ctx: Contexto): Resultado {
+function falaDoDono(e: EstadoObjetos, d: DonoId, movel: string | undefined, nome: string): { e: EstadoObjetos; texto: string } {
+  const k = `pegar:${d}:${movel ?? ''}:${nome}`;
+  const n = vezDe(e, k);
+  const geral = [DONOS[d].generico, ...(DONOS[d].genericos ?? [])];
+  return { e: contar(e, k), texto: falaDaCoisa(d, movel, nome, n) ?? geral[n % geral.length]! };
+}
+
+/**
+ * TENTAR PEGAR uma coisa guardada num móvel. Coisa qualquer: com o dono em casa, ele pede para deixar (cada coisa
+ * com a sua fala); sem ele, o gladiador diz "Não é meu.". Objeto da história: a regra dele (dá, empresta, recusa,
+ * favor; perdido ou deixado). `movel`: o título do móvel aberto (para a fala certa daquela coisa).
+ */
+export function tentarPegar(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 'objeto'>, ctx: Contexto, movel?: string): Resultado {
   const o = item.objeto ? OBJETOS[item.objeto] : undefined;
   const r = o?.pegar;
-  if (!o || !r) return ctx.dono && ctx.emCasa ? { e, falas: [doDono(ctx.dono, DONOS[ctx.dono].generico)], dono: ctx.dono } : { e, falas: naoEMeu(ctx) };
+  if (!o || !r) {
+    if (!ctx.dono || !ctx.emCasa) return { e, falas: naoEMeu(ctx) };
+    const f = falaDoDono(e, ctx.dono, movel, item.nome);
+    return { e: f.e, falas: [doDono(ctx.dono, f.texto)], dono: ctx.dono };
+  }
   if (o.tipo !== 'da-casa' && jaPegou(e, o.id)) {
     const falas = r.depois && temMarco(e, r.depois.marco) && ctx.dono && ctx.emCasa ? r.depois.falas.map((t) => doDono(ctx.dono!, t)) : [doHeroi(ctx.heroi, e.foram.includes(o.id) ? 'Esse já foi para onde tinha que ir.' : 'Esse já está na mochila.')];
     return { e, falas, dono: ctx.dono && ctx.emCasa ? ctx.dono : undefined };
@@ -397,7 +448,14 @@ export function tentarPegar(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 
     const d = ctx.dono;
     if (r.depois && temMarco(e, r.depois.marco)) return { e, falas: r.depois.falas.map((t) => doDono(d, t)), dono: d };
     const falas = r.comDono.falas.map((t) => doDono(d, t));
-    if (r.comDono.jeito === 'recusa') return { e, falas, dono: d };
+    if (r.comDono.jeito === 'recusa') {
+      // pedindo de novo, outra fala; e a recusa que é um pedido (a chavinha da Lívia) fica anotada
+      const k = `recusa:${o.id}`;
+      const novo = contar(e, k);
+      if (vezDe(e, k) > 0 && r.deNovo?.length) return { e: novo, falas: [doDono(d, r.deNovo[(vezDe(e, k) - 1) % r.deNovo.length]!)], dono: d };
+      if (r.pedido && !temMarco(e, r.pedido.marco)) return { e: marcar(novo, r.pedido.marco), falas: [...falas, narra(r.pedido.texto)], dono: d };
+      return { e: novo, falas, dono: d };
+    }
     const novo = ganhar(r.comDono.jeito === 'favor' ? marcar(e, `favor-${o.id}`) : e, o.id, r.comDono.jeito === 'empresta');
     falas.push(narra(r.comDono.jeito === 'empresta' ? `${o.nome.toUpperCase()}: EMPRESTADA. Foi para a mochila (tem que devolver).` : `${o.nome.toUpperCase()} foi para a mochila.`));
     return { e: novo, falas, dono: d, pegou: o.id };
@@ -431,6 +489,8 @@ const FALA_DOS_BARRIS: Record<Heroi, string> = {
   helios: 'Número um. A primeira de alguma coisa grande.',
 };
 
+const TEXTO_DO_BERCO = 'Um berço pequeno, vazio, com um paninho dobrado dentro. Está limpo. Alguém sobe aqui para tirar a poeira dele.';
+
 /**
  * TOCAR NUM PONTO DA HISTÓRIA. Devolve o que acontece, ou null (a coisa fala as falas de sempre).
  * `emCasa`: a dona da casa está em casa (a Dona Calpúrnia comenta o tear e o tabuleiro).
@@ -451,6 +511,9 @@ export function usarPonto(id: string, e: EstadoObjetos, ctx: Contexto): Resultad
           fala: ctx.emCasa ? doDono('calpurnia', 'Um dia Roma inteira vai pendurar isso na janela. Eu só estou adiantada.') : doHeroi(h, 'Seis bandeiras de três estrelas. Alguém nesta casa acha que vai precisar.'),
         },
       };
+    case 'berco':
+      // o berço vazio do sótão: um mistério (o Lucas decide). Olhar fica anotado: a Dona Calpúrnia muda de assunto.
+      return { e: temMarco(e, 'viu-o-berco') ? e : marcar(e, 'viu-o-berco'), falas: [narra(TEXTO_DO_BERCO)] };
     case 'cavalinho':
       return { e, falas: [], dePerto: { icone: 'cavalo', nome: 'O cavalinho de pau', texto: 'Você levanta o cavalinho. As rodinhas ainda giram. Embaixo da sela, um papelzinho colado: ESTE CAVALO É MUITO RÁPIDO. NÃO EMPRESTE PARA O GATO.' } };
     case 'piao':
@@ -518,11 +581,108 @@ export function usarPonto(id: string, e: EstadoObjetos, ctx: Contexto): Resultad
 }
 
 // ---------------------------------------------------------------------------------------------- devolver e mostrar
+/** As pedrinhas que ainda não voltaram para casa (nem estão na mochila). */
+const pedrinhasSumidas = (e: EstadoObjetos) => PEDRINHAS.filter((p) => !jaPegou(e, p));
+
+/**
+ * A PISTA DAS PEDRINHAS (10/12/2026, o Lucas: "Eu queria mais diálogo. Ela dá pistas onde que tá..."): cada um
+ * lembra das pedrinhas numa ordem; a pista é da primeira que ainda falta, e fica mais clara a cada vez que se
+ * pergunta (a terceira já diz o lugar). Sem pedrinha faltando: null.
+ */
+export function pistaDasPedrinhas(e: EstadoObjetos, quem: QuemDaPista): { e: EstadoObjetos; texto: string; pedrinha: string } | null {
+  const p = ORDEM_DAS_PISTAS[quem].find((x) => !jaPegou(e, x));
+  if (!p) return null;
+  const k = `pista:${quem}:${p}`;
+  const n = Math.min(vezDe(e, k), 2);
+  return { e: contar(e, k), texto: PISTAS[p]![quem][n]!, pedrinha: p };
+}
+
+/** Uma fala de papo, em roda (cada conversa, a próxima). */
+function papo(e: EstadoObjetos, quem: QuemDaPista): { e: EstadoObjetos; texto: string } {
+  const k = `papo:${quem}`;
+  const l = PAPO[quem];
+  return { e: contar(e, k), texto: l[vezDe(e, k) % l.length]! };
+}
+
+const PEDIDO_DO_MOINHO = 'PEDIDO DA DONA CALPÚRNIA: achar as três pedrinhas pretas do jogo do moinho e pôr no tabuleiro da sala da família.';
+
+/**
+ * A CONVERSA COM A DONA CALPÚRNIA (sem nada para devolver): ela pede, dá pista, conta da chave, da engrenagem e
+ * da luneta, muda de assunto sobre o berço do sótão e, sem nada disso, conversa (cada vez uma coisa).
+ */
+function conversaDaCalpurnia(e: EstadoObjetos, h: Heroi): Resultado {
+  const d: DonoId = 'calpurnia';
+  const com = (novo: EstadoObjetos, textos: string[], extra: Fala[] = [], antes: Fala[] = []): Resultado => ({ e: novo, falas: [...antes, ...textos.map((t) => doDono(d, t)), ...extra], dono: d });
+  // o berço do sótão: ela não explica (o mistério fica para o Lucas). Uma vez só.
+  if (temMarco(e, 'viu-o-berco') && !temMarco(e, 'calpurnia-mudou-de-assunto'))
+    return com(marcar(e, 'calpurnia-mudou-de-assunto'), ['Ah, aquilo é coisa antiga.', 'Vamos falar de outra coisa, tá? Você já comeu?'], [], [doHeroi(h, 'Dona Calpúrnia... e o berço lá no sótão?')]);
+  if (!temMarco(e, 'moinho-inteiro')) {
+    // as pedrinhas trazidas: é só pôr no tabuleiro
+    if (PEDRINHAS.some((p) => e.tem.includes(p))) return com(e, ['Achou uma pedrinha! Põe no tabuleiro do jogo do moinho, lá na sala da família.']);
+    // o pedido (a primeira conversa)
+    if (!temMarco(e, 'pedido-moinho'))
+      return com(
+        marcar(e, 'pedido-moinho'),
+        [
+          'Entra, entra. De manhã a casa enche de criança: a Lei fechou a escola do Mestre Lino, então eu ensino aqui.',
+          'Já que você está aqui: o jogo do moinho da sala está parado faz tempo. Sumiram três pedrinhas pretas. Os meus netos espalham tudo.',
+          'Se achar, põe no tabuleiro para mim?',
+        ],
+        [narra(PEDIDO_DO_MOINHO)],
+      );
+    const p = pistaDasPedrinhas(e, 'calpurnia');
+    if (p) return com(p.e, [p.texto]);
+  }
+  // o jogo inteiro e a conversa dos barris já contada: a chave na cômoda
+  if (temMarco(e, 'livia-contou-dos-barris') && !temMarco(e, 'barris-abertos') && !e.tem.includes('chave-do-avo')) {
+    const k = 'pista:calpurnia:chave';
+    const l = ['A chave dos barris fica na gaveta do meio da minha cômoda, no meu quarto. Pode pegar, eu empresto.', 'A cômoda é a do meu quarto, do lado do espelho. Gaveta do meio.'];
+    return com(contar(e, k), [l[vezDe(e, k) % 2]!]);
+  }
+  // a engrenagem do barril: o bilhete diz para quem é
+  if (e.tem.includes('engrenagem-numero-1') && !temMarco(e, 'dedala-viu-a-engrenagem'))
+    return com(e, ['Essa engrenagem é para a Dédala, está escrito no bilhete do Teófilo. Ela tem a oficina das engrenagens, no Bairro das Máquinas.']);
+  // o bilhete da Lívia: pode subir no sótão (a luneta só mostra as estrelas de noite)
+  if (jaPegou(e, 'bilhete-para-quem-vier') && !temMarco(e, 'viu-as-tres-estrelas'))
+    return com(e, ['A Lívia te mandou? Pode subir no sótão, a escada fica no fim do corredor. Mas a luneta só mostra as estrelas de noite.']);
+  const f = papo(e, 'calpurnia');
+  return com(f.e, [f.texto]);
+}
+
+/** A CONVERSA COM UM NETO (a Clélia ou o Pérsio): pista das pedrinhas, o que eles sabem da casa, ou papo. */
+function conversaDoNeto(pessoa: string, n: NetoId, e: EstadoObjetos, hora: Hora | undefined): Resultado {
+  const fala = (t: string): Fala => ({ quem: 'crianca', nome: NOME_DO_NETO[n], texto: t });
+  const com = (novo: EstadoObjetos, textos: string[], extra: Fala[] = []): Resultado => ({ e: novo, falas: [...textos.map(fala), ...extra], pessoa });
+  const uma = (marco: string, texto: string) => com(marcar(e, marco), [texto]);
+  if (!temMarco(e, 'moinho-inteiro') && pedrinhasSumidas(e).length) {
+    // o primeiro a falar das pedrinhas conta que a avó quer elas de volta (o pedido é dela)
+    if (!temMarco(e, 'pedido-moinho')) return com(marcar(e, 'pedido-moinho'), [PEDIDO_PELO_NETO[n]], [narra(PEDIDO_DO_MOINHO)]);
+    const p = pistaDasPedrinhas(e, n)!;
+    return com(p.e, [p.texto]);
+  }
+  if (n === 'clelia') {
+    const luneta = `clelia-luneta-${hora === 'noite' ? 'noite' : 'dia'}`;
+    if (temMarco(e, 'viu-o-berco') && !temMarco(e, 'clelia-falou-do-berco')) return uma('clelia-falou-do-berco', FALAS_DOS_NETOS.cleliaBerco);
+    if (!temMarco(e, 'viu-as-tres-estrelas') && !temMarco(e, luneta)) return uma(luneta, hora === 'noite' ? FALAS_DOS_NETOS.cleliaLunetaNoite : FALAS_DOS_NETOS.cleliaLunetaDia);
+    if (temMarco(e, 'viu-as-tres-estrelas') && !temMarco(e, 'clelia-falou-da-luzinha')) return uma('clelia-falou-da-luzinha', FALAS_DOS_NETOS.cleliaLuzinha);
+  } else {
+    if (temMarco(e, 'livia-contou-dos-barris') && !temMarco(e, 'barris-abertos') && !temMarco(e, 'persio-falou-dos-barris')) return uma('persio-falou-dos-barris', FALAS_DOS_NETOS.persioBarris);
+    if (temMarco(e, 'barris-abertos') && !temMarco(e, 'persio-viu-a-engrenagem')) return uma('persio-viu-a-engrenagem', FALAS_DOS_NETOS.persioEngrenagem);
+    if (temMarco(e, 'moinho-inteiro') && !temMarco(e, 'persio-falou-do-moinho')) return uma('persio-falou-do-moinho', FALAS_DOS_NETOS.persioMoinho);
+  }
+  const f = papo(e, n);
+  return com(f.e, [f.texto]);
+}
+
 /**
  * FALAR COM ALGUÉM levando o que é dele: devolver o perdido, o emprestado, mostrar a engrenagem. Uma coisa por
  * conversa (falando de novo, vem a próxima). Sem nada para ele: null (a pessoa fala as falas de sempre).
+ * A Dona Calpúrnia e os netos sempre têm o que dizer (o pedido, as pistas, a casa); a Lívia dá pista da chavinha.
+ * `hora`: a parte do dia (a Clélia fala da luneta de um jeito de dia e de outro de noite).
  */
-export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi): Resultado | null {
+export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora): Resultado | null {
+  const neto = NETO_DA_PESSOA[pessoa];
+  if (neto) return conversaDoNeto(pessoa, neto, e, hora);
   const d = (Object.keys(DONOS) as DonoId[]).find((k) => DONOS[k].pessoa === pessoa);
   if (!d) return null;
   const fala = (t: string) => doDono(d, t);
@@ -535,7 +695,7 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi): Resultado 
     // (o marco continua com o nome antigo, 'livia-contou-dos-barris': o que já está guardado continua valendo)
     if (temMarco(e, 'moinho-inteiro') && !temMarco(e, 'livia-contou-dos-barris'))
       return com(marcar(e, 'livia-contou-dos-barris'), ['Você pôs as três pedrinhas no tabuleiro! O jogo está inteiro de novo. O Teófilo ia gostar.', 'Sabe o que ele dizia? Que os dois barris que sobraram no porão não são para beber.', 'A chave deles fica na gaveta da minha cômoda. Se quiser ver, eu empresto.']);
-    return null;
+    return conversaDaCalpurnia(e, h);
   }
   if (d === 'livia') {
     if (e.tem.includes('chave-da-caixinha'))
@@ -548,6 +708,16 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi): Resultado 
     if (temMarco(e, 'copia-entregue') && !temMarco(e, 'livia-agradeceu-a-copia'))
       return com(marcar(e, 'livia-agradeceu-a-copia'), ['O Mestre Lino vai chorar quando vir aquele livro. Ele chora fácil. Obrigada.']);
     if (e.tem.includes('copia-dos-porques')) return com(e, ['A cópia é para a mesa do Mestre Lino, na escola fechada. Não esquece!']);
+    // ela pediu a chavinha (a caixinha trancada): a pista fica mais clara a cada conversa
+    if (temMarco(e, 'pedido-chavinha') && !jaPegou(e, 'chave-da-caixinha')) {
+      const k = 'pista:livia:chavinha';
+      const l = [
+        'Aquela noite eu corri pela Baixada inteira, com os braços cheios de livro. A chavinha caiu em algum lugar.',
+        'Se alguém achou, guardou. Na Baixada ninguém joga nada fora.',
+        'O Marcelo, da taverna, guarda tudo o que acha numa caixa embaixo do balcão. Vai ver está lá.',
+      ];
+      return com(contar(e, k), [l[Math.min(vezDe(e, k), 2)]!]);
+    }
     return null;
   }
   if (d === 'fio' && e.tem.includes('cano-fa'))
@@ -557,6 +727,38 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi): Resultado 
   if (d === 'dedala' && e.tem.includes('engrenagem-numero-1') && !temMarco(e, 'dedala-viu-a-engrenagem'))
     return com(marcar(e, 'dedala-viu-a-engrenagem'), ['Deixa eu ver isso. A número 1. A primeira de todas! Eu procurei essa engrenagem a vida inteira.', 'Quem fez a primeira máquina de Roma começou por ela. Depois vieram as outras, e as outras, até a maior de todas, lá embaixo da cidade.', 'Não me dá. O bilhete diz: não antes. Guarda bem. Quando a Lei acabar, você traz.']);
   return null;
+}
+
+// ---------------------------------------------------------------------------------------------- o que me pediram
+/** Um pedido (uma missão de alguém): quem pediu (ou para quem é a coisa) e o que fazer. */
+export interface Pedido {
+  id: string;
+  /** Quem pediu, ou para quem é a coisa (o nome que aparece). */
+  quem: string;
+  texto: string;
+}
+
+/**
+ * O QUE ME PEDIRAM (10/12/2026, o Lucas: "As missões aparecem"): os pedidos que ainda estão valendo, tirados do
+ * que já está guardado (os marcos e a mochila; nada novo no save). Para a Mochila mostrar numa lista.
+ */
+export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
+  const l: Pedido[] = [];
+  const noLugar = PEDRINHAS.filter((p) => e.foram.includes(p)).length;
+  if ((temMarco(e, 'pedido-moinho') || PEDRINHAS.some((p) => jaPegou(e, p))) && !temMarco(e, 'moinho-inteiro'))
+    l.push({ id: 'pedrinhas', quem: 'Dona Calpúrnia', texto: `Achar as três pedrinhas pretas do jogo do moinho e pôr no tabuleiro da sala da família (${noLugar} de 3 no lugar).` });
+  if (temMarco(e, 'livia-contou-dos-barris') && !temMarco(e, 'barris-abertos'))
+    l.push({ id: 'barris', quem: 'Dona Calpúrnia', texto: 'Abrir os dois barris do avô Teófilo, no porão. A chave fica na cômoda dela (ela empresta).' });
+  if (e.emprestados.includes('chave-do-avo')) l.push({ id: 'chave-do-avo', quem: 'Dona Calpúrnia', texto: 'Devolver a chave de ferro do avô para a Dona Calpúrnia.' });
+  if (e.tem.includes('engrenagem-numero-1') && !temMarco(e, 'dedala-viu-a-engrenagem'))
+    l.push({ id: 'engrenagem', quem: 'Dédala', texto: 'Mostrar a engrenagem número 1 para a Dédala, na oficina das engrenagens (o bilhete do Teófilo diz que é para ela).' });
+  if (e.tem.includes('chave-da-caixinha')) l.push({ id: 'chavinha', quem: 'Lívia', texto: 'Devolver a chavinha de bronze para a Lívia.' });
+  else if (temMarco(e, 'pedido-chavinha') && !jaPegou(e, 'chave-da-caixinha')) l.push({ id: 'chavinha', quem: 'Lívia', texto: 'Achar a chavinha da caixinha da Lívia (perdida na noite do incêndio).' });
+  if (e.tem.includes('copia-dos-porques')) l.push({ id: 'copia', quem: 'Lívia', texto: 'Deixar a cópia do Livro das Mil Perguntas na mesa do Mestre Lino, na escola fechada.' });
+  if (e.tem.includes('caderno-da-livia')) l.push({ id: 'caderno', quem: 'Lívia', texto: 'Devolver o caderno queimado para a Lívia.' });
+  if (e.tem.includes('cano-fa')) l.push({ id: 'cano-fa', quem: 'Fio', texto: 'Devolver o cano do FÁ para o Fio.' });
+  if (e.tem.includes('chaves-do-apio')) l.push({ id: 'chaves-do-apio', quem: 'Ápio', texto: 'Devolver o molho de chaves para o Ápio, o zelador da Cúria.' });
+  return l;
 }
 
 // ---------------------------------------------------------------------------------------------- pôr na cidade
@@ -618,6 +820,8 @@ const PONTOS_DA_CASA: [number, number, number, string, string?, string?, Hora?][
   [0, 38, 1, 'piao', 'A prateleira dos brinquedos, com um pião na frente.'],
   [0, 10, 28, 'tabuleiro'],
   [1, 5, 1, 'barris-do-avo'],
+  // o berço vazio do sótão (o mistério fica: olhar só faz a Dona Calpúrnia mudar de assunto)
+  [2, 33, 1, 'berco', TEXTO_DO_BERCO],
 ];
 
 const salaDe = (predio: string, andar: number) => (andar === 0 ? `casa-${predio}` : `casa-${predio}-${andar}`);
@@ -706,7 +910,9 @@ export function comObjetosDaHistoria(ro: Roma): Roma {
     const d = (Object.keys(DONOS) as DonoId[]).find((k) => DONOS[k].pessoa === p.id && DONOS[k].emCasa);
     return d ? { ...p, turno: DONOS[d].emCasa } : p;
   });
-  return { ...ro, coisas, pessoas };
+  // 8. os netos da Dona Calpúrnia, em casa de manhã e de noite (netosDaCasa.ts)
+  const netos = ro.salas['casa-casa-calpurnia'] ? PESSOAS_NETOS.filter((p) => !pessoas.some((q) => q.id === p.id)) : [];
+  return { ...ro, coisas, pessoas: [...pessoas, ...netos] };
 }
 
 // ---------------------------------------------------------------------------------------------- a luneta do sótão
