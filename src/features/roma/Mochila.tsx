@@ -4,6 +4,7 @@ import { EMBLEMAS, equiparEmblema, MAX_EMBLEMAS, nomeDaRara, rarasLivres } from 
 import { FERREIRO, type SaveHistoria } from '@/game/historia/saves';
 import { AULA_MOCHILA } from '@/game/historia/tutoriais';
 import { NOME_DO_HEROI } from '@/game/roma/romaNova';
+import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, type EstadoObjetos } from '@/game/roma/objetosDaHistoria';
 import Icone from '@/ui/pixel/Icones';
 import { tocar } from '@/ui/somHistoria';
 import { AulaUmaVez } from '../coliseu/Professor';
@@ -14,9 +15,11 @@ import { PaginasDoCaderno } from './Caderno';
  * emblemas e o equipamento"). Quatro abas. O baú fica para outra coisa, especial do Ludus (a detalhar).
  * Sem save (o protótipo), mostra o último save só para ver, e não deixa trocar emblema.
  */
-type Aba = 'caderno' | 'pecas' | 'emblemas' | 'equipamento';
+type Aba = 'caderno' | 'objetos' | 'pecas' | 'emblemas' | 'equipamento';
 const ABAS: { id: Aba; nome: string; icone: string }[] = [
   { id: 'caderno', nome: 'CADERNO', icone: 'livro' },
+  // 10/12/2026: os objetos da história (chaves, a engrenagem, cartas, lembranças, o que é para entregar)
+  { id: 'objetos', nome: 'OBJETOS', icone: 'chave' },
   { id: 'pecas', nome: 'PEÇAS', icone: 'engrenagem' },
   { id: 'emblemas', nome: 'EMBLEMAS', icone: 'estrela' },
   { id: 'equipamento', nome: 'EQUIPAMENTO', icone: 'escudo' },
@@ -30,7 +33,59 @@ function Vazio({ texto }: { texto: string }) {
   return <p className="border-2 border-dashed border-[#c8a870] p-2 text-center text-[#6a4a2a]">{texto}</p>;
 }
 
-export default function Mochila({ achados, save, onGravar, onFechar }: { achados: string[]; save: SaveHistoria | null; onGravar?: (s: SaveHistoria) => void; onFechar: () => void }) {
+/** A aba dos OBJETOS DA HISTÓRIA: o que está na mochila (com onde achou e para que serve) e o que já foi devolvido. */
+function Objetos({ e }: { e: EstadoObjetos }) {
+  const tem = e.tem.map((id) => OBJETOS[id]).filter((o) => !!o);
+  const foram = e.foram.map((id) => OBJETOS[id]).filter((o) => !!o);
+  return (
+    <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
+      {tem.length ? (
+        <ul className="flex flex-col gap-1">
+          {tem.map((o) => {
+            const emprestado = e.emprestados.includes(o.id);
+            const dono = o.dono ? DONOS[o.dono] : null;
+            return (
+              <li key={o.id} className="flex items-start gap-2 border-2 border-[#8a5a2a] bg-[#f8f0d8] p-1.5">
+                <span className="block w-7 shrink-0 sm:w-9">
+                  <Icone nome={o.icone} className="w-full" />
+                </span>
+                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
+                  <span className="flex flex-wrap items-center gap-1">
+                    <span className="text-[8px] text-[#7a3a1a] sm:text-[10px]">{o.nome.toUpperCase()}</span>
+                    <span className="border border-[#c8a870] px-0.5 text-[#8a6a3a]">{NOME_DO_TIPO[o.tipo]}</span>
+                    {emprestado && dono && <span className="border border-[#d0383c] px-0.5 text-[#b02a2a]">EMPRESTADO: DEVOLVER PARA {dono.nome.toUpperCase()}</span>}
+                  </span>
+                  <span>{o.texto}</span>
+                  <span className="text-[#6a4a2a]">ONDE ACHOU: {o.onde}</span>
+                  <span className="text-[#6a4a2a]">PARA QUÊ: {o.paraQue}</span>
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      ) : (
+        <Vazio texto="Nada ainda. Nas casas tem chaves, cartas e lembranças: com o dono em casa, peça; sem ele, só dá para pegar o que está perdido ou foi deixado para você." />
+      )}
+      {foram.length > 0 && (
+        <>
+          <h3 className="mb-1 mt-3 text-[9px] text-[#7a3a1a] sm:text-[11px]">JÁ DEVOLVIDOS E ENTREGUES</h3>
+          <ul className="grid grid-cols-2 gap-1">
+            {foram.map((o) => (
+              <li key={o.id} className="flex items-center gap-1 border-2 border-dashed border-[#c8a870] p-1 text-[#8a6a3a]">
+                <span className="block w-3 opacity-60">
+                  <Icone nome={o.icone} className="w-full" />
+                </span>
+                {o.nome}
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+    </div>
+  );
+}
+
+export default function Mochila({ achados, objetos = NADA, save, onGravar, onFechar }: { achados: string[]; objetos?: EstadoObjetos; save: SaveHistoria | null; onGravar?: (s: SaveHistoria) => void; onFechar: () => void }) {
   const [aba, setAba] = useState<Aba>('caderno');
   const [aviso, setAviso] = useState<string | null>(null);
   const raras = [...new Set((save?.raras ?? []).map((r) => r.replace(/\+$/, '')))];
@@ -106,6 +161,7 @@ export default function Mochila({ achados, save, onGravar, onFechar }: { achados
           {/* DENTRO DA MOCHILA: o forro de lona clara, com o que está guardado */}
           <div className="relative z-[1] mx-3 mb-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[6px] border-2 border-[#2a1808] bg-[#efe0bc] shadow-[inset_0_3px_6px_#0006]">
         {aba === 'caderno' && <PaginasDoCaderno achados={achados} />}
+        {aba === 'objetos' && <Objetos e={objetos} />}
 
         {aba === 'pecas' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">

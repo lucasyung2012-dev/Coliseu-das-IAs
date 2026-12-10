@@ -10,6 +10,7 @@ import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enf
 import { TERMAS, COISAS_TERMAS, ENFEITES_TERMAS, PESSOAS_TERMAS, montarTermas } from './termas';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
 import { comPlantas } from './plantas';
+import { comObjetosDaHistoria } from './objetosDaHistoria';
 import { PLANTAS } from './plantasDaCidade';
 import { salaDoFogoDoFarol, salaDoMeioDoFarol } from './farol';
 import { COISAS_CAMINHOS, OBSTACULOS, PASSAGENS_CAMINHOS, montarCaminhos } from './caminhos';
@@ -664,7 +665,7 @@ export function criarRoma(): Roma {
   const cidade = montarMapaNovo(criarRomaAntiga());
   // os foragidos (à noite) e os segredos de cada bairro, nos cantos mais escondidos
   const esc = montarEscondidos(cidade);
-  return comPlantas(comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas, ...coisasDoBarco()], enfeites: [...abrirCaisDoCampo(cidade.grades.rua, cidade.enfeites), ...enfeitesDoBarco()] }), PLANTAS);
+  return comObjetosDaHistoria(comPlantas(comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas, ...coisasDoBarco()], enfeites: [...abrirCaisDoCampo(cidade.grades.rua, cidade.enfeites), ...enfeitesDoBarco()] }), PLANTAS));
 }
 
 let romaPronta: Roma | null = null;

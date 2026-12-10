@@ -17,6 +17,9 @@ import { daPremio } from '@/game/roma/escondidos';
 import { cenaAqui, type CenaCidade } from '@/game/roma/cenas';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
+import DePerto from './DePerto';
+import Luneta from './Luneta';
+import { DONOS, aindaNoMovel, contexto, donoDaSala, donoEmCasa, falarCom, guardarObjetos, lerObjetos, pegos, semOsPegos, tentarPegar, usarPonto, vistaDaLuneta, type DePerto as CoisaDePerto, type EstadoObjetos, type Resultado } from '@/game/roma/objetosDaHistoria';
 import PainelElevador from './PainelElevador';
 import { guardarPonteiro } from './ponteiroElevador';
 const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
@@ -382,7 +385,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [s, setS] = useState<EstadoRoma>(() => {
     const guardado = lerCaminhos();
     const quem0 = heroi ?? (guardado.quem && herois.includes(guardado.quem) ? guardado.quem : herois[0]);
-    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos, achados: achados ?? [] };
+    let s0: EstadoRoma = { ...novaRoma(ro), quem: quem0, abertos: guardado.abertos, achados: achados ?? [], pegos: pegos(lerObjetos()) };
     const hora = (busca.get('hora') as Hora | null) ?? (noite ? 'noite' : null);
     if (hora === 'tarde' || hora === 'noite' || hora === 'manha') s0 = { ...s0, relogio: relogioAte(0, hora) + (hora === 'manha' ? 0.15 : 0.35) * 20 * 60 * 1000 };
     if (busca.get('hora') === 'madrugada') s0 = { ...s0, relogio: DIA * 0.928 }; // para conferir o desmaio (falta pouco)
@@ -403,6 +406,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   }, [parado]);
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const [aberto, setAberto] = useState<Guardado | null>(null);
+  /**
+   * OS OBJETOS DA HISTÓRIA (10/12/2026): o que está na mochila, o que foi devolvido e os marcos (numa chave própria
+   * do localStorage, fora do save). E as duas telas deles: olhar uma coisa de perto e olhar pela luneta.
+   */
+  const [objetos, setObjetos] = useState<EstadoObjetos>(lerObjetos);
+  const objetosRef = useRef(objetos);
+  objetosRef.current = objetos;
+  const [dePerto, setDePerto] = useState<CoisaDePerto | null>(null);
+  const [luneta, setLuneta] = useState<ReturnType<typeof vistaDaLuneta> | null>(null);
   const [caixaLigada, setCaixaLigada] = useState(false);
   /** O painel do elevador aberto (o elevador e o andar em que embarcou). */
   const [elevador, setElevador] = useState<{ e: Elevador; de: number } | null>(null);
@@ -415,7 +427,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [, setQuadroEscada] = useState(0);
   const conversaRef = useRef(conversa);
   // com um móvel aberto na tela (ou o painel do elevador, ou subindo a escada), o jogo para igual numa conversa
-  conversaRef.current = conversa ?? (aberto || caixaLigada || elevador || naEscada ? { id: 'aberto', falas: [] } : null);
+  conversaRef.current = conversa ?? (aberto || caixaLigada || elevador || naEscada || dePerto || luneta ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -641,6 +653,31 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     }
   });
 
+  /** Guarda os objetos (fora do save) e tira da cidade o que já foi pego. */
+  const mudarObjetos = (e: EstadoObjetos) => {
+    objetosRef.current = e;
+    setObjetos(e);
+    guardarObjetos(e);
+    estado.current = { ...estado.current, pegos: pegos(e) };
+    setS(estado.current);
+  };
+  /** Quem é o dono da casa onde o gladiador está, e se está em casa agora. */
+  const ctxAgora = () => {
+    const d = donoDaSala(estado.current.andar);
+    return contexto(heroiDe(estado.current), d, !!d && donoEmCasa(ro, estado.current, d), estado.current.relogio);
+  };
+  /** Mostra o que um objeto da história fez: a luneta, o "de perto" ou a conversa (com o retrato do dono). */
+  const mostrar = (r: Resultado) => {
+    if (r.e !== objetosRef.current) mudarObjetos(r.e);
+    if (r.pegou) tocar('pegar');
+    if (r.luneta) return void setLuneta(vistaDaLuneta(horaDe(estado.current.relogio), heroiDe(estado.current)));
+    if (r.dePerto) return void setDePerto(r.dePerto);
+    if (!r.falas.length) return;
+    if (!r.pegou) tocar('pagina');
+    const p = r.dono ? ro.pessoas.find((q) => q.id === DONOS[r.dono!].pessoa) : undefined;
+    setConversa({ id: `objetos-${Date.now()}`, falas: r.falas, quem: p?.quem, visual: p?.visual });
+  };
+
   /** Usar o que está na frente. `outraDirecao`: na escada do andar do meio, o botão pequeno (DESCER). */
   const interagir = (outraDirecao = false) => {
     if (mapaRef.current || cenaRef.current) return;
@@ -648,6 +685,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
+    // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa da Lívia
+    const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
+    if (daHistoria) return void mostrar(daHistoria);
     if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {
       // o ferreiro do Ludus abre a ÁRVORE DE BRONZE na parede da forja
       tocar('martelo');
@@ -693,7 +733,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setCaixaLigada(true);
     } else if (alvo.tipo === 'coisa' && alvo.c.guardado) {
       tocar('portao');
-      setAberto(alvo.c.guardado);
+      setAberto(semOsPegos(alvo.c.guardado, objetosRef.current));
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
       const falas = falasDaCoisa(alvo.c, estado.current);
@@ -897,7 +937,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const t = window.setTimeout(() => setAcordando(false), 2600);
     return () => window.clearTimeout(t);
   }, [acordando]);
-  const alvo = conversa || aberto || caixaLigada || elevador || naEscada || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  const alvo = conversa || aberto || caixaLigada || elevador || naEscada || dePerto || luneta || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   // na escada: onde o gladiador está agora (o 3D mostra ele nos degraus) e o escuro por cima da tela
   const passoEscada = naEscada ? passoNaEscada(naEscada.ex, naEscada.ey, naEscada.fase === 'indo', naEscada.fase === 'indo' ? naEscada.sobe : !naEscada.sobe, Math.min(1, (performance.now() - naEscada.t0) / TEMPO_DA_ESCADA[naEscada.fase]), naEscada.de) : null;
   const sVisto = passoEscada ? { ...s, x: passoEscada.x, y: passoEscada.y, dir: passoEscada.dir, andando: true, correndo: false } : s;
@@ -1159,6 +1199,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {caderno && (
             <Mochila
               achados={caderno}
+              objetos={objetos}
               save={saveDaMochila}
               onGravar={
                 save && onGravar
@@ -1313,7 +1354,24 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               )}
             </div>
           )}
-          {aberto && <AbrirGuardado g={aberto} onFechar={() => setAberto(null)} />}
+          {aberto && (
+            <AbrirGuardado
+              g={aberto}
+              onFechar={() => setAberto(null)}
+              onPegar={
+                // só dentro das casas (e no balcão de achados e perdidos da taverna): o dono decide, ou não é seu
+                s.andar.startsWith('sala:casa-')
+                  ? (item) => {
+                      const r = tentarPegar(objetosRef.current, item, ctxAgora());
+                      mostrar(r);
+                      return !!r.pegou && !aindaNoMovel(r.e, item);
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {dePerto && <DePerto coisa={dePerto} onFechar={() => setDePerto(null)} />}
+          {luneta && <Luneta noite={luneta.noite} texto={luneta.texto} fala={luneta.fala} onFechar={() => setLuneta(null)} />}
           {elevador && (
             <PainelElevador
               e={elevador.e}
@@ -1336,13 +1394,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </Suspense>
           )}
           {conversa && (
-            <div className="absolute inset-0 z-[500]">
+            <div className={aberto ? 'fixed inset-0 z-[650]' : 'absolute inset-0 z-[500]'}>
               <FalaRoma key={conversa.id} falas={conversa.falas} retratoDe={retratoDe} onFim={fimDaConversa} />
             </div>
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || elevador || caderno || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || elevador || caderno || dePerto || luneta || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <div className="flex items-end gap-2">
             <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />

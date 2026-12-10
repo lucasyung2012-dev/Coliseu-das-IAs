@@ -153,6 +153,35 @@ const desenhos: Record<string, Passo[]> = {
   mais: [['G', 5, 1, 4, 12], ['G', 1, 5, 12, 4]],
   xis: [['R', 1, 1, 3, 3], ['R', 3, 3, 3, 3], ['R', 5, 5, 4, 4], ['R', 8, 3, 3, 3], ['R', 10, 1, 3, 3], ['R', 3, 8, 3, 3], ['R', 1, 10, 3, 3], ['R', 8, 8, 3, 3], ['R', 10, 10, 3, 3]],
   lupa: [['S', 1, 1, 8, 8], ['C', 3, 3, 4, 4], ['B', 8, 8, 3, 3], ['B', 10, 10, 3, 3]],
+  // OS OBJETOS DA HISTÓRIA (10/12/2026, objetosDaHistoria.ts): cada um com o seu desenho na mochila.
+  // a chavinha de bronze da caixinha da Lívia, com a fitinha azul amarrada no anel
+  'chave-pequena': [['O', 1, 3, 5, 5], ['K', 3, 5, 1, 1], ['O', 6, 5, 6, 2], ['O', 9, 7, 1, 2], ['O', 11, 7, 1, 3], ['c', 0, 8, 2, 5], ['C', 2, 8, 1, 3], ['Y', 2, 3, 2, 1]],
+  // a chave grande de ferro do avô, de dentes quadrados
+  'chave-velha': [['D', 0, 2, 6, 7], ['K', 2, 4, 2, 3], ['S', 6, 5, 8, 2], ['S', 10, 7, 2, 4], ['S', 13, 7, 1, 3], ['W', 1, 2, 3, 1], ['D', 7, 4, 1, 1]],
+  // a engrenagem número 1: de bronze, com o 1 gravado no meio
+  'engrenagem-um': [['O', 3, 3, 8, 8], ['O', 6, 0, 2, 14], ['O', 0, 6, 14, 2], ['O', 1, 1, 2, 2], ['O', 11, 1, 2, 2], ['O', 1, 11, 2, 2], ['O', 11, 11, 2, 2], ['Y', 4, 4, 6, 6], ['K', 7, 4, 1, 6], ['K', 6, 5, 1, 1], ['K', 6, 9, 3, 1]],
+  // uma pedrinha preta do jogo do moinho, lisa e brilhante
+  pedrinha: [['P', 3, 5, 8, 6], ['P', 2, 6, 10, 4], ['p', 4, 6, 3, 1], ['W', 4, 6, 1, 1], ['K', 4, 10, 6, 1]],
+  // o cano de cobre com a nota gravada
+  cano: [['E', 1, 5, 12, 4], ['O', 1, 5, 12, 1], ['b', 0, 4, 2, 6], ['b', 12, 4, 2, 6], ['K', 5, 6, 1, 2], ['K', 7, 6, 2, 1], ['K', 7, 7, 1, 1]],
+  // o molho de chaves do zelador: a argola e três chaves penduradas
+  'molho-chaves': [['S', 4, 0, 6, 1], ['S', 3, 1, 1, 4], ['S', 10, 1, 1, 4], ['S', 4, 4, 6, 1], ['Y', 2, 5, 2, 8], ['Y', 1, 12, 2, 2], ['S', 6, 5, 2, 7], ['S', 7, 11, 2, 2], ['O', 10, 5, 2, 6], ['O', 11, 10, 2, 2]],
+  // o caderno de capa queimada na ponta
+  caderno: [['c', 2, 1, 10, 12], ['W', 3, 2, 8, 10], ['S', 4, 4, 6, 1], ['S', 4, 6, 5, 1], ['S', 4, 8, 6, 1], ['K', 10, 1, 2, 3], ['K', 11, 4, 1, 1], ['E', 9, 1, 1, 1], ['B', 2, 1, 1, 12]],
+  // a pena de carvão dos Copistas
+  pena: [...diagonal('S', 2, 12, 10, 1, -1, 2), ...diagonal('W', 4, 9, 7, 1, -1), ['K', 1, 12, 2, 2], ['D', 0, 13, 1, 1]],
+  // o bilhete dobrado, com um recado escrito
+  bilhete: [['W', 2, 2, 10, 10], ['S', 2, 2, 10, 1], ['S', 7, 2, 1, 10], ['B', 3, 5, 3, 1], ['B', 3, 7, 3, 1], ['B', 8, 5, 3, 1], ['B', 8, 8, 2, 1], ['R', 10, 10, 2, 2]],
+  // a carta de rolo com o lacre vermelho
+  carta: [['W', 1, 3, 12, 8], ['S', 1, 3, 1, 8], ['S', 12, 3, 1, 8], ['B', 3, 5, 7, 1], ['B', 3, 7, 5, 1], ['R', 6, 9, 3, 3], ['r', 7, 10, 1, 1]],
+  // a cópia do Livro dos Porquês: o livro vermelho com o ponto de interrogação
+  'livro-copia': [['r', 2, 1, 10, 12], ['R', 3, 1, 9, 11], ['W', 3, 12, 9, 1], ['Y', 6, 3, 3, 1], ['Y', 8, 4, 1, 2], ['Y', 6, 6, 2, 1], ['Y', 6, 8, 2, 1]],
+  // a luneta do sótão, no tripé
+  luneta: [...diagonal('O', 2, 8, 9, 1, -1, 2), ['Y', 10, 0, 3, 3], ['B', 5, 9, 1, 5], ['B', 3, 12, 1, 2], ['B', 8, 12, 1, 2], ['B', 3, 11, 6, 1], ['C', 11, 1, 1, 1]],
+  // o pião de madeira, com a corda
+  piao: [['R', 3, 3, 8, 5], ['B', 4, 8, 6, 2], ['B', 6, 10, 2, 3], ['Y', 3, 5, 8, 1], ['O', 6, 0, 2, 3]],
+  // o tear com o pano azul de três estrelas
+  tear: [['B', 1, 0, 2, 14], ['B', 11, 0, 2, 14], ['B', 1, 1, 12, 1], ['c', 3, 3, 8, 8], ['W', 4, 4, 1, 1], ['W', 6, 5, 1, 1], ['W', 8, 6, 1, 1], ['B', 1, 11, 12, 1]],
   // A mão de interagir (examinar, falar).
   acao: [['W', 3, 6, 9, 7], ['W', 3, 2, 2, 5], ['W', 5, 1, 2, 6], ['W', 7, 1, 2, 6], ['W', 9, 2, 2, 5], ['W', 1, 7, 2, 3], ['S', 4, 10, 7, 1], ['S', 11, 7, 1, 5]],
 };

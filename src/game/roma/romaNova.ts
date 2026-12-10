@@ -605,9 +605,20 @@ export interface CoisaRoma {
   caixaImagens?: boolean;
   /** Um móvel que abre (gaveteiro, baú, estante, despensa): o botão vira ABRIR e a tela mostra ele de perto. */
   guardado?: Guardado;
+  /**
+   * Um ponto da história (10/12/2026, objetosDaHistoria.ts): a luneta, o retrato, o tabuleiro, os barris do avô,
+   * a mesa do Mestre Lino... Tocar pergunta primeiro à história o que acontece (e, se ela não tiver nada a dizer,
+   * a coisa fala as falas de sempre).
+   */
+  historia?: string;
+  /** O objeto da história que está aqui no chão (o cano caído, as chaves perdidas): some depois de pego. */
+  objetoNoChao?: string;
 }
-/** Uma coisa guardada dentro de um móvel: o desenho (um nome de Icones.tsx) e o que se lê ao tocar. */
-export interface ItemGuardado { nome: string; icone: string; texto: string }
+/**
+ * Uma coisa guardada dentro de um móvel: o desenho (um nome de Icones.tsx) e o que se lê ao tocar.
+ * `objeto`: é um objeto da história (objetosDaHistoria.ts), com dono e motivo, que pode ir para a mochila.
+ */
+export interface ItemGuardado { nome: string; icone: string; texto: string; objeto?: string }
 /** O móvel de perto: cada parte é uma gaveta, uma prateleira, uma porta ou o fundo do baú. */
 export interface Guardado {
   titulo: string;
@@ -1006,6 +1017,8 @@ export interface EstadoRoma {
   pulo?: number;
   /** Os foragidos e segredos já achados (vem do save; não é guardado aqui). */
   achados?: string[];
+  /** Os objetos da história que já saíram do lugar (objetosDaHistoria.ts; chave própria, fora do save). */
+  pegos?: string[];
 }
 
 /** A pessoa está na rua agora? (Os foragidos só à noite, e só os que ainda não foram achados.) */
@@ -1014,8 +1027,8 @@ export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados
   return !p.turno || p.turno.includes(horaDe(s.relogio));
 }
 /** A coisa ainda está lá? (Um segredo já achado some.) */
-export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'> & Partial<Pick<EstadoRoma, 'relogio'>>) =>
-  (!c.segredo || !s.achados?.includes(c.id)) && (!c.hora || s.relogio === undefined || horaDe(s.relogio) === c.hora);
+export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'> & Partial<Pick<EstadoRoma, 'relogio' | 'pegos'>>) =>
+  (!c.segredo || !s.achados?.includes(c.id)) && (!c.hora || s.relogio === undefined || horaDe(s.relogio) === c.hora) && (!c.objetoNoChao || !s.pegos?.includes(c.objetoNoChao));
 
 /**
  * O PULO VALENDO (06/12/2026): no ar, dá para passar por cima do que é baixo (a mureta e o banco de

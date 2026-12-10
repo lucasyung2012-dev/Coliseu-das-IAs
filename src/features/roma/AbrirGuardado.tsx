@@ -82,11 +82,14 @@ function bola(g: THREE.Group, r: number, x: number, y: number, z: number, cor: s
   return m;
 }
 
+/** Os desenhos dos objetos da história (10/12/2026) que usam a forma 3D de um desenho que já existe. */
+const FORMA_IGUAL: Record<string, string> = { 'chave-pequena': 'chave', 'chave-velha': 'chave', 'molho-chaves': 'chave', pedrinha: 'pedra', carta: 'pagina', bilhete: 'pagina', 'livro-copia': 'livro', caderno: 'livro' };
+
 /** Monta a coisa guardada pelo desenho dela (o nome em Icones.tsx). Cabe num quadrado de ~0.25. */
 function coisa3d(it: ItemGuardado, k: number): THREE.Group {
   const g = new THREE.Group();
   const cor = COR_ITEM[k % COR_ITEM.length]!;
-  switch (it.icone) {
+  switch (FORMA_IGUAL[it.icone] ?? it.icone) {
     case 'livro':
       cx(g, 0.22, 0.06, 0.28, 0, 0, 0, cor, 'pano');
       cx(g, 0.2, 0.045, 0.26, 0.01, 0.008, 0, CREME, 'pano');
@@ -483,8 +486,15 @@ interface Controle {
   abrirLivro: (l: Livro) => void;
 }
 
-export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: () => void }) {
+/**
+ * `onPegar` (10/12/2026, os objetos da história): quando vem, a coisa vista de perto ganha o botão PEGAR. A cidade
+ * decide (o dono está em casa? é perdido? é para quem vier?) e devolve true se a coisa saiu do móvel: aí ela some
+ * daqui na hora, sem remontar o móvel.
+ */
+export default function AbrirGuardado({ g, onFechar, onPegar }: { g: Guardado; onFechar: () => void; onPegar?: (item: ItemGuardado) => boolean }) {
   const caixa = useRef<HTMLDivElement>(null);
+  /** O objeto 3D da última coisa tocada (para sumir quando é pega). */
+  const tocado = useRef<THREE.Object3D | null>(null);
   const [lendo, setLendo] = useState<ItemGuardado | null>(null);
   const [algumaAberta, setAlgumaAberta] = useState(false);
   const ehEstante = g.tipo === 'estante';
@@ -658,6 +668,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
         if (item && partes[k]!.itens.includes(item)) {
           tocar('pegar');
           pulo.set(item, performance.now());
+          tocado.current = item;
           setLendo(item.userData.item as ItemGuardado);
         }
         return;
@@ -665,6 +676,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
       if (item && k !== undefined && partes[k] && partes[k]!.prog > 0.6 && partes[k]!.itens.includes(item)) {
         tocar('pegar');
         pulo.set(item, performance.now());
+        tocado.current = item;
         setLendo(item.userData.item as ItemGuardado);
         return;
       }
@@ -712,7 +724,13 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
     cv.addEventListener('pointerup', sobe);
     cv.addEventListener('pointercancel', () => (arrasto = null));
     // para conferir de fora (os testes de tela abrem uma parte ou um livro sem precisar mirar o dedo)
-    const w = window as unknown as { __abrirParte?: (k: number) => void; __abrirLivro?: (id: string) => void };
+    const w = window as unknown as { __abrirParte?: (k: number) => void; __abrirLivro?: (id: string) => void; __tocarCoisa?: (k: number, i: number) => void };
+    w.__tocarCoisa = (k, i) => {
+      const item = partes[k]?.itens[i];
+      if (!item) return;
+      tocado.current = item;
+      setLendo(item.userData.item as ItemGuardado);
+    };
     w.__abrirParte = (k) => {
       const p = partes[k];
       if (!p) return;
@@ -728,6 +746,8 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
       ctrl.current = null;
       delete w.__abrirParte;
       delete w.__abrirLivro;
+      delete w.__tocarCoisa;
+      tocado.current = null;
       ro.disconnect();
       cena.traverse((o) => {
         if (o instanceof THREE.Mesh && o.geometry !== undefined) o.geometry.dispose();
@@ -740,6 +760,23 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
   const dica = g.tipo === 'gaveteiro' ? 'Toque numa gaveta para puxar.' : g.tipo === 'bau' ? 'Toque no baú para abrir a tampa.' : g.tipo === 'despensa' ? 'Toque numa portinha para abrir.' : 'Toque numa prateleira para ver os livros de perto.';
   const largura = 'max-w-[640px] lg:max-w-[880px]';
   const botao = 'flex min-h-[36px] items-center gap-1.5 border-2 border-[#c8962a] bg-black/60 px-2 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:min-h-[44px] lg:px-3 lg:text-[11px]';
+  const podePegar = !!onPegar && !!lendo && lendo.nome !== 'De perto';
+  const pegarAgora = () => {
+    if (!lendo || !onPegar) return;
+    if (onPegar(lendo)) {
+      if (tocado.current) tocado.current.visible = false;
+      tocado.current = null;
+      setLendo(null);
+    }
+  };
+  const botaoPegar = podePegar && (
+    <button type="button" onClick={pegarAgora} className={`${botao} ml-auto shrink-0`}>
+      <span className="block w-3 lg:w-4">
+        <Icone nome="mochila" className="w-full" />
+      </span>
+      PEGAR
+    </button>
+  );
   const daPrateleira = ehEstante && prateleira !== null ? livrosDaPrateleira(g, prateleira).livros : [];
 
   return (
@@ -761,6 +798,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
               <>
                 <span className="text-[#f2c14e]">{lendo.nome.toUpperCase()}: </span>
                 {lendo.texto}
+                {botaoPegar && <span className="ml-2 inline-flex align-middle">{botaoPegar}</span>}
               </>
             ) : prateleira !== null ? (
               `${(g.partes[prateleira]?.nome ?? '').toUpperCase()}: toque num livro para ler.`
@@ -800,7 +838,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
           </div>
         </div>
       ) : (
-        <div className={`flex min-h-[40px] w-full ${largura} shrink-0 items-center border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]`}>
+        <div className={`flex min-h-[40px] w-full ${largura} shrink-0 items-center gap-2 border-2 border-[#c8962a] bg-black/70 p-2 font-pixel text-[8px] leading-relaxed text-[#f4e2b4] lg:text-[10px]`}>
           {lendo ? (
             <span>
               <span className="text-[#f2c14e]">{lendo.nome.toUpperCase()}: </span>
@@ -811,6 +849,7 @@ export default function AbrirGuardado({ g, onFechar }: { g: Guardado; onFechar: 
           ) : (
             dica
           )}
+          {botaoPegar}
         </div>
       )}
       {livro && <LeitorDeLivro livro={livro} onFechar={() => setLivro(null)} />}
