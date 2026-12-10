@@ -554,7 +554,9 @@ export type TipoMovel =
   // 09/12: a casa grande da Lívia (o sofá, a cadeira, a latrina e as coisas velhas do sótão e do porão)
   | 'sofa' | 'cadeira' | 'latrina' | 'cavalinho-pau' | 'caixas-velhas' | 'espelho-coberto' | 'cadeira-balanco' | 'louca-velha'
   // 09/12: o jardim de verdade no fundo da casa da Lívia e o canto dos brinquedos do quarto dela
-  | 'canteiro-flores' | 'arbusto' | 'cerca-viva' | 'horta' | 'canteiro-ervas' | 'arvore-fruta' | 'cipreste' | 'oliveira' | 'poco' | 'banho-passaros' | 'prateleira-brinquedos' | 'boneca-pano';
+  | 'canteiro-flores' | 'arbusto' | 'cerca-viva' | 'horta' | 'canteiro-ervas' | 'arvore-fruta' | 'cipreste' | 'oliveira' | 'poco' | 'banho-passaros' | 'prateleira-brinquedos' | 'boneca-pano'
+  // 10/12: as casas grandes da Baixada, leva 2 (moveis3d/grandesBaixada2.ts)
+  | 'varal-linguicas' | 'varal-ervas' | 'tanque-castelo' | 'carteira-dupla' | 'mo-grande' | 'registros-agua' | 'funil-trigo' | 'balanca-sacos';
 
 export interface PessoaRoma {
   id: string;
