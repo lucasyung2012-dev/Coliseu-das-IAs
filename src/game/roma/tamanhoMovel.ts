@@ -37,6 +37,8 @@ export const DE_PAREDE = new Set<string>([
   // 10/12: os finos de parede das casas grandes da Baixada (as caixinhas de recado, a lousa, os serrotes, os
   // canos, os arreios): no 3D já eram finos, colados na parede, e o chão embaixo deles parecia livre
   'nichos-cartas', 'mapa-rotas-pombo', 'lousa-lino', 'selo-lei-parede', 'serrotes-parede', 'cinzel-parede', 'canos-parede', 'arreios', 'chicote-parede', 'engrenagens-parede', 'chaves-quartos',
+  // 10/12: os de pendurar dos prédios grandes do rio (moveis3d/grandesRio.ts)
+  'remos-na-parede', 'redes-na-parede', 'redes-votivas-na-parede', 'serrotes-na-parede', 'peixe-seco-na-parede', 'arcos-na-parede', 'aljavas-na-parede', 'anzois-na-parede', 'portas-na-parede', 'chave-na-parede',
 ]);
 export const ehDeParede = (tipo: string) => DE_PAREDE.has(tipo);
 /** Deixa passar por cima (ou por baixo): o do chão e o da parede. */
@@ -65,7 +67,7 @@ const MEDIDAS: Record<string, [number, number]> = {
   // os bichos
   'baia-mula': [2, 2], 'baia-corrida': [2, 2], feno: [2, 1], 'feno-mercado': [2, 1], cocho: [2, 1], 'cocho-boi': [2, 1],
   // os varais e os panos
-  'varal-dentro': [2, 1], 'varal-lencois': [2, 1], 'varal-roupa': [2, 1], 'varal-peixe-seco': [2, 1], 'panos-secando': [2, 1], 'bastidor-rede': [2, 1],
+  'varal-dentro': [2, 1], 'varal-lencois': [2, 1], 'varal-roupa': [2, 1], 'varal-peixe-seco': [2, 1], 'peixe-seco-na-parede': [2, 1], 'panos-secando': [2, 1], 'bastidor-rede': [2, 1],
   // os barris juntos
   'barris-vinho': [2, 1], 'barris-taverna': [2, 1],
   // os do altar

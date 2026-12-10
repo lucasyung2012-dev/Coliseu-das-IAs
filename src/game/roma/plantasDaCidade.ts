@@ -7,6 +7,7 @@ import { PLANTAS_GRANDES_BAIXADA_2 } from './plantasGrandesBaixada2';
 import { PLANTAS_GRANDES_FORUM } from './plantasGrandesForum';
 import { CASA_LIVIA } from './plantaCasaLivia';
 import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
+import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -28,6 +29,7 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_FORUM,
   ...PLANTAS_BAIXADA,
   ...PLANTAS_SUL,
+  ...PLANTAS_GRANDES_RIO,
   ...PLANTAS_APARTAMENTOS,
   ...PLANTAS_GRANDES_BAIXADA_1,
   ...PLANTAS_GRANDES_BAIXADA_2,
