@@ -7,7 +7,7 @@ import type { EventoLuta } from './luta';
  * 2. o PRÓLOGO DO BRUTUS: a véspera dos Grandes Jogos. O Brutus treina os três na areia do Ludus, de noite,
  *    e o jogador aprende jogando (andar e bater, defender na hora certa, esquivar, trocar). No fim, a explosão
  *    no portão;
- * 3. "TRÊS SEMANAS ANTES...", e começa o Ato 1.
+ * 3. "TRÊS SEMANAS ANTES...", e começa o Ato 1 (agora é o primeiro cartão de tempo, com a lua cheia: cartoesTempo.ts).
  * Nada disso entra no save: o save nasce no fim, igual antes (as cenas dos atos não mudam de número).
  * Falas em rascunho: o Lucas reescreve.
  */
@@ -103,5 +103,5 @@ export const EXPLOSAO_E_VOLTA: Quadro[] = [
   { lugar: 'ludus-patio-noite', personagens: [{ quem: 'brutus', x: 50 }, { quem: 'helios', x: 74, espelhar: true }], quem: 'helios', texto: 'Esperem. O portão. Tem uma luz vermelha no portão.' },
   { lugar: 'ludus-patio-noite', efeito: 'clarao', som: 'catapulta', texto: 'BUM.' },
   { lugar: 'roma-chamas', efeito: 'tremor', som: 'pesada', texto: 'O portão do Ludus voa pelos ares. Depois, só silêncio.' },
-  { lugar: 'roma-noite', efeito: 'escuro', texto: 'TRÊS SEMANAS ANTES...' },
+  // o "TRÊS SEMANAS ANTES..." virou o primeiro cartão de tempo, com a lua cheia (cartoesTempo.ts)
 ];

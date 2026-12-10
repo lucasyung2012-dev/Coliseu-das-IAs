@@ -2609,3 +2609,14 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .marca-perto { animation: marca-perto 1.4s ease-in-out infinite; box-shadow: 0 0 5px 1px rgba(242, 193, 78, 0.6); }
 @keyframes marca-perto { 0%, 100% { opacity: 0.55; margin-top: 0; } 50% { opacity: 1; margin-top: -3px; } }
 @media (prefers-reduced-motion: reduce) { .marca-perto { animation: none; opacity: 0.85; } }
+
+/* ===== O cartão de tempo (a lua mudando entre os cortes da história) ===== */
+.cartao-tempo { animation: cartao-tempo-entra 900ms ease-out both; }
+.cartao-tempo-lua { animation: cartao-tempo-lua 1400ms ease-out 200ms both; }
+.cartao-tempo-frase { animation: cartao-tempo-entra 900ms ease-out 900ms both; }
+.cartao-tempo-toque { animation: cartao-tempo-entra 600ms ease-out 2000ms both; }
+@keyframes cartao-tempo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cartao-tempo-lua { from { opacity: 0; transform: translateY(12%); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) {
+  .cartao-tempo, .cartao-tempo-lua, .cartao-tempo-frase, .cartao-tempo-toque { animation: none; }
+}

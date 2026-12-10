@@ -3,6 +3,7 @@ import { CAP_SECRETO } from './roteiro4';
 import { CHEFES } from './chefoesDefs';
 import type { SaveHistoria } from './saves';
 import { CORTE_LEVE } from './corteLeve';
+import { comProfessor } from './professores';
 
 /**
  * A HISTÓRIA ÚNICA, Parte 1: A Lei da Resposta Única (22/11/2026, docs/HISTORIA-V2.md).
@@ -48,7 +49,7 @@ function ato(numero: number, titulo: string, lugar: string, pedacos: Pedaco[]): 
     if (p.corte) QUEM_DA_CENA.set(`u${numero}-corte-${k}`, p.heroi);
     if (p.corte) cenas.push({ tipo: 'cutscene', id: `u${numero}-corte-${k}`, quadros: [{ lugar: p.corte.lugar, texto: p.corte.texto, efeito: 'panoramica' }] });
     for (const c0 of p.cenas) {
-      const c1 = semCartaoAntigo(cortar(c0));
+      const c1 = semCartaoAntigo(comProfessor(cortar(c0)));
       if (!c1) continue;
       for (const c of ludusCurto(c1)) {
         QUEM_DA_CENA.set(c.id, p.heroi);
@@ -465,24 +466,13 @@ function semFalas(c: Cena | undefined, tirar: number[], trocar: Record<number, s
   return [{ ...c, falas }];
 }
 
-/** A primeira luta já no fogo, com a Lívia gritando: o treino do escudo vira a cena de abertura. */
+/**
+ * A primeira luta já no fogo: o treino das páginas vira a cena de abertura. As falas são da Lívia, que ensina as
+ * páginas jogando (professores.ts, aplicado em `ato`).
+ */
 function lutaNoFogo(c: Cena | undefined): Cena[] {
   if (!c || c.tipo !== 'luta') return c ? [c] : [];
-  return [
-    {
-      ...c,
-      lugar: 'biblioteca-chamas',
-      antes: [
-        { quem: 'livia', texto: 'MESTRE CASS! Um Incinerador! Ele vai queimar a seção das perguntas!', jeito: 'grito' },
-        { quem: 'cassius', texto: 'Fique atrás de mim, Lívia.' },
-        { quem: 'narrador', texto: 'Espere o sinal AMARELO e levante o ESCUDO bem quando o golpe chegar. Cada bloqueio assim guarda uma PÁGINA.' },
-      ],
-      depois: [
-        { quem: 'cassius', texto: 'Duas páginas. Agora ele vai ouvir o que está escrito nelas.' },
-        { quem: 'narrador', texto: 'Com páginas guardadas, o GLÁDIO no inimigo ABERTO vira CITAÇÃO: um golpe muito mais forte.' },
-      ],
-    },
-  ];
+  return [{ ...c, lugar: 'biblioteca-chamas' }];
 }
 
 const U1_OLHO: Cena = {

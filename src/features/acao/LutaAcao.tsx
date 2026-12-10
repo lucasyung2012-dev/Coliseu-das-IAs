@@ -2063,7 +2063,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         )}
         {/* o treino: o que falta fazer */}
         {objetivo && (
-          <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 flex flex-col items-center gap-[0.8vmin] text-center">
+          <div className={`pointer-events-none absolute inset-x-0 ${aulaAgora ? 'top-[37%]' : 'top-[20%]'} z-50 flex flex-col items-center gap-[0.8vmin] text-center`}>
             <span className="rounded bg-black/75 px-[1.4vmin] py-[0.8vmin] font-pixel text-[2vmin] text-[#9fe8ff]">
               {objetivo.vencer || objetivo.chegarX !== undefined ? objetivo.rotulo : `${objetivo.rotulo}: ${Math.min(feitos, objetivo.quantos)}/${objetivo.quantos}`}
             </span>

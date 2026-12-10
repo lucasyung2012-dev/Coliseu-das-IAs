@@ -9,7 +9,7 @@ import { CORES_NOTA, FRASES_NOTA, NOMES_NOTA, notaDosPontos, pontosDaLuta } from
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
 import { Falas, Palco } from '../coliseu/Cenas';
 import { ArenaAcao } from './LutaAcao';
-import { AULA_ENGRENAGEM, AULA_LUTA, aulasQueFaltam } from '@/game/historia/tutoriais';
+import { AULA_ENGRENAGEM, AULA_LUTA, aulasQueFaltam, marcarAula, type AulaLuta } from '@/game/historia/tutoriais';
 
 /**
  * AS LUTAS DA HISTÓRIA NA LUTA DE AÇÃO (28/11/2026, o Lucas: "levar para a história"). As falas de antes, a
@@ -53,6 +53,7 @@ export function LutaAcaoHistoria({
   arvore,
   rarasJa,
   vestidas,
+  professor,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -74,12 +75,15 @@ export function LutaAcaoHistoria({
   rarasJa?: string[];
   /** A peça do chefão que cada gladiador veste. */
   vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
+  /** OS PROFESSORES dos Atos 1 e 2 (professores.ts): a Lívia, a Sibila ou o Vovô Pistão ensinando no canto. */
+  professor?: AulaLuta;
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
   const [quedas, setQuedas] = useState(quedasAntes);
   // OS TUTORIAIS: a primeira luta de verdade (o básico) e a primeira engrenagem
-  const [aulas] = useState(() => aulasQueFaltam(treino ? [AULA_ENGRENAGEM] : [AULA_LUTA, AULA_ENGRENAGEM]));
+  // (o professor do capítulo fala primeiro; quem já ouviu, ou tocou em JÁ SEI, não ouve de novo)
+  const [aulas] = useState(() => aulasQueFaltam([...(professor ? [professor] : []), ...(treino ? [AULA_ENGRENAGEM] : [AULA_LUTA, AULA_ENGRENAGEM])]));
   const def = INIMIGOS[inimigo];
   const premio = def?.chefao && rarasJa && !rarasJa.includes(inimigo) ? nomeDaRara(inimigo) : undefined;
   const quem: Quem = (TRES as string[]).includes(heroi) ? (heroi as Quem) : 'cassius';
@@ -138,6 +142,8 @@ export function LutaAcaoHistoria({
       lugar={lugar}
       objetivo={treino ? { eventos: EVENTOS_DO_TREINO[treino.evento] ?? ['acerto'], quantos: treino.quantos, rotulo: treino.rotulo } : undefined}
       onFim={(r) => {
+        // terminou a luta do professor: a aula fica como aprendida (não repete), mesmo se acabou antes do último passo
+        if (professor) marcarAula(professor.id);
         if (treino) return depois?.length ? setFase('depois') : onFim();
         const n = def?.chefao ? notaDosPontos(pontosDaLuta({ vidaPct: r.vidaPct, segundos: r.segundos, perfeitas: r.perfeitas, quedas })) : undefined;
         onVitoria?.(r.pecas, n, quedas);
