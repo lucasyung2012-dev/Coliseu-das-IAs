@@ -5,7 +5,7 @@ import { sorteio, tela, textura } from './pixel3d';
 import { fixar } from './descartar3d';
 import { alturaDoChao } from './relevo';
 import { eParedao } from '@/game/roma/morros';
-import { costa, FAROL, larguraDoRio, meioDoRio, OSTIA } from '@/game/roma/geografia';
+import { costa, FAROL, larguraDoRio, meioDoRio, naBaciaDoPorto, OSTIA } from '@/game/roma/geografia';
 
 /**
  * EM VOLTA DE ROMA (Roma 3D, passo 5, 05/12/2026). O que era névoa preta entre os bairros e em volta da
@@ -45,6 +45,7 @@ export function dentro(x: number, y: number) {
 export function oQueTem(x: number, y: number): Fora {
   const c = costa(x);
   if (y > c + 1.5) return 'mar';
+  if (naBaciaDoPorto(x, y)) return 'mar';
   if (y > c - 2.5) return 'praia';
   // dentro do mapa o rio já está desenhado no chão; fora dele (para o norte), continua
   if (!dentro(x, y) && Math.abs(x - meioDoRio(y)) < larguraDoRio(y)) return 'rio';

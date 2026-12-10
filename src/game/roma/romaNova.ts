@@ -495,7 +495,7 @@ export type TipoMovel =
   | 'coroas-flores' | 'balde-rosas' | 'mesa-coroas'
   // o Campo de Marte (Lote 8)
   | 'mesa-copiar' | 'potes-tinta-preta' | 'rolos-copiados'
-  | 'estante-queimada' | 'estante-nova' | 'escada-biblioteca' | 'mesa-leitura' | 'andaime' | 'busto-poeta'
+  | 'estante-queimada' | 'estante-nova' | 'cinzas' | 'viga-queimada' | 'estante-obra' | 'escada-biblioteca' | 'mesa-leitura' | 'andaime' | 'busto-poeta'
   // a Biblioteca igual às cenas dos atos
   // os móveis próprios das casas que repetiam barril, mesa e banco
   | 'barris-vinho' | 'anforas-pontudas' | 'balcao-degustacao' | 'prensa-uva' | 'cesto-uvas' | 'mesa-tacas'
@@ -688,11 +688,11 @@ export interface SalaRoma {
   /** 09/12: os cômodos ao ar livre (o jardim do fundo da casa da Lívia): muro baixo em volta e o céu atrás. */
   aoArLivre?: { x0: number; y0: number; x1: number; y1: number }[];
   parede?: string;
-  paredeEstilo?: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore';
+  paredeEstilo?: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore' | 'fuligem';
   /** As casas com planta: o nome de cada cômodo e o retângulo do chão dele (para o mapa escrever o nome). */
   comodos?: { nome: string; x0: number; y0: number; x1: number; y1: number }[];
   /** 09/12: o cômodo que tem a parede dele (a cozinha de azulejo, o porão de pedra): a parede em volta dele. */
-  paredesDosComodos?: { x0: number; y0: number; x1: number; y1: number; cor: string; estilo: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore' }[];
+  paredesDosComodos?: { x0: number; y0: number; x1: number; y1: number; cor: string; estilo: 'reboco' | 'tijolo' | 'madeira' | 'pedra' | 'azulejo' | 'afresco' | 'marmore' | 'fuligem' }[];
   /** O que tem em cada móvel (para o desenho de cada um ser diferente). */
   moveis: { x: number; y: number; tipo: 'bancada' | 'cadeira-censor' | 'altar' | 'caixotes' | 'tijolos' | 'tocha' | 'busto' | 'bau-ferro' | 'mesa-contas' | 'saco-moedas'
     | 'alcapao-arena' | 'portao-tunel' | 'grade-cela' | 'cama-cela' | 'pilha-livros' | 'rede-pendurada' | 'telescopio'

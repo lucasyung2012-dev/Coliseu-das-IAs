@@ -161,7 +161,12 @@ export function solidosDoPedaco(ro: Roma, px: number, py: number, pedaco: number
     if (p.x + p.w < x0 - 1 || p.x > x1 || baseDe(p) < y0 - 3 || p.y > y1) continue;
     for (let y = p.y; y < baseDe(p); y++) for (let x = p.x; x < p.x + p.w; x++) coberto.add(y * LARGURA + x);
   }
-  for (const e of ro.enfeites) if (e.x >= x0 - 1 && e.x <= x1 && e.y >= y0 - 1 && e.y <= y1) coberto.add(e.y * LARGURA + e.x);
+  for (const e of ro.enfeites)
+    if (e.x >= x0 - 3 && e.x <= x1 && e.y >= y0 - 1 && e.y <= y1) {
+      coberto.add(e.y * LARGURA + e.x);
+      // o barco puxado para a areia ocupa três quadradinhos: o desenho dele já é o que bloqueia
+      if (e.tipo === 'barco-rio') for (let dx = 1; dx < 3; dx++) coberto.add(e.y * LARGURA + e.x + dx);
+    }
   for (const o of ro.obstaculos) if (o.andar === 'rua' && o.x >= x0 - 1 && o.x <= x1 && o.y >= y0 - 1 && o.y <= y1) coberto.add(o.y * LARGURA + o.x);
   const porTipo = new Map<Tipo, THREE.Matrix4[]>();
   const mt = new THREE.Matrix4();

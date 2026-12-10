@@ -197,7 +197,7 @@ export const PESSOAS_TIBRE: PessoaRoma[] = [
   },
   {
     id: 'porcia', nome: 'Pórcia, a dona da taberna', quem: 'povo', andar: 'rua', pausa: 5000, velocidade: 0.5,
-    rota: [[14, 77], [22, 77]],
+    rota: [[14, 76], [22, 76]], // 10/12: um passo para cima (na linha de baixo tinha a mesa da taberna no caminho)
     falas: [
       { quem: 'povo', texto: 'Do lado de cá do rio, a Lei chega atrasada. Atravessar a ponte cansa até os guardas.' },
       { quem: 'povo', texto: 'Aqui no Trastevere a gente canta alto de noite. Se alguém perguntar, é só cantoria. Às vezes é.' },
@@ -205,7 +205,7 @@ export const PESSOAS_TIBRE: PessoaRoma[] = [
   },
   {
     id: 'doriao', nome: 'Dorião, o pescador', quem: 'feirante', andar: 'rua', pausa: 6000, velocidade: 0.4,
-    rota: [[22, 111], [23, 99]],
+    rota: [[24, 111], [24, 99]], // 10/12: na beira do cais (antes cortava pelo meio do caixote)
     falas: [
       { quem: 'feirante', texto: 'O peixe do Tibre tem gosto de cidade. O do mar tem gosto de longe. Eu prefiro o de longe.' },
       { quem: 'feirante', texto: 'Ontem a rede veio com um livro dentro. Molhado, mas inteiro. Alguém jogou no rio para salvar. Eu sequei e guardei.' },
