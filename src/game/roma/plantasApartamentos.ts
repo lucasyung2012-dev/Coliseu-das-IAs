@@ -403,7 +403,7 @@ const RACHADA = (() => {
     ],
     [
       {
-        quem: 'O VELHO ÁPIO',
+        quem: 'O VELHO ÊNIO',
         porta: 'patamar da escada',
         comodos: [
           c('quarto do velho Ápio', apio, TERRA, [
@@ -426,7 +426,7 @@ const RACHADA = (() => {
         ],
       },
       {
-        quem: 'CAIO, O PEDREIRO',
+        quem: 'GÁVIO, O PEDREIRO',
         comodos: [
           c('oficina do pedreiro', oficinaCaio, TERRA, [
             [0, 0, 'tabuas-empilhadas'], [-3, 0, 'ferramentas-parede'], [-2, 0, 'andaime'], [-1, 2, 'baldes-cal', 'oeste'], [4, 3, 'bancada-serra'], [4, 4, 'banco', 'norte'],
@@ -708,7 +708,7 @@ const FLORES = (() => {
         ],
       },
       {
-        quem: 'OS NOIVOS, CAIO E LÍDIA',
+        quem: 'OS NOIVOS, QUINTO E LÍDIA',
         comodos: [
           c('sala dos noivos', salaNoivos, MOSAICO, [
             [0, 0, 'fogareiro'], [1, 0, 'pilha-lenha'], [-2, 0, 'prateleira-vasos'], [-1, 2, 'despensa', 'oeste'], [4, 2, 'banco'], [4, 3, 'mesa-familia'], [5, 4, 'banco', 'norte'],
@@ -989,7 +989,7 @@ const REMENDADA = (() => {
         ],
       },
       {
-        quem: 'AS GÊMEAS, LIA E LÍVIA',
+        quem: 'AS GÊMEAS, LIA E LUNA',
         porta: 'corredor',
         comodos: [
           c('sala das gêmeas', salaGemeas, TABUA_CLARA, [

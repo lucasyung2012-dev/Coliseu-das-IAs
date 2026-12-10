@@ -222,7 +222,7 @@ export const PLANTAS_BAIXADA: Record<string, Planta> = {
     andares: [
       {
         nome: 'o térreo',
-        moradores: ['A FAMÍLIA SÉXTIA', 'O VELHO ÁPIO'],
+        moradores: ['A FAMÍLIA SÉXTIA', 'O VELHO ÊNIO'],
         w: 18,
         h: 16,
         paredeEstilo: 'tijolo',
