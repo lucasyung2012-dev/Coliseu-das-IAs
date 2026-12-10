@@ -66,7 +66,7 @@ export const DONOS: Record<DonoId, Dono> = {
     genericos: ['Isso fica no cantinho. O cantinho é pequeno, mas tudo tem lugar.'],
     // de manhã e de noite ela copia na escrivaninha; de tarde sai com os cestos de pão (e as cópias escondidas dentro)
     emCasa: ['manha', 'noite'],
-    fora: 'De tarde a Lívia sai com os cestos de pão.',
+    fora: 'De tarde a Lívia sai com os cestos de pão. De noite ela volta.',
   },
   calpurnia: {
     // a Dona Calpúrnia, a viúva do Teófilo (o relojoeiro), com os dois netos: a Casa do Relojoeiro, na Baixada
@@ -583,6 +583,11 @@ export function usarPonto(id: string, e: EstadoObjetos, ctx: Contexto): Resultad
 // ---------------------------------------------------------------------------------------------- devolver e mostrar
 /** As pedrinhas que ainda não voltaram para casa (nem estão na mochila). */
 const pedrinhasSumidas = (e: EstadoObjetos) => PEDRINHAS.filter((p) => !jaPegou(e, p));
+/** O pedido do moinho valendo e a pedrinha da escola ainda na mesa do Mestre Lino (a Lívia é quem leva até lá). */
+const escolaSemPedrinha = (e: EstadoObjetos) =>
+  (temMarco(e, 'pedido-moinho') || PEDRINHAS.some((p) => jaPegou(e, p))) && !temMarco(e, 'moinho-inteiro') && !jaPegou(e, 'pedrinha-2') && !temMarco(e, 'copia-entregue');
+/** Já ouviu a pista que leva até a Lívia (a terceira pista da pedrinha da escola, de qualquer um da casa)? */
+const ouviuDaLivia = (e: EstadoObjetos) => (['calpurnia', 'persio', 'clelia'] as const).some((q) => vezDe(e, `pista:${q}:pedrinha-2`) >= 3);
 
 /**
  * A PISTA DAS PEDRINHAS (10/12/2026, o Lucas: "Eu queria mais diálogo. Ela dá pistas onde que tá..."): cada um
@@ -707,7 +712,22 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora
       return com(marcar(ganhar(largar(e, 'caderno-da-livia'), 'pena-dos-copistas'), 'caderno-devolvido'), ['O meu caderno de leitura! A Lei levou ele da Biblioteca.', 'Aqui estão as páginas que eu vou ler para o povo no Fórum, quando chegar a hora. Sem ele eu ia ler de memória. E tremendo.', 'Toma: a pena de carvão. É o sinal dos Copistas. Quem tem uma é dos nossos.'], [narra('A PENA DE CARVÃO foi para a mochila.')]);
     if (temMarco(e, 'copia-entregue') && !temMarco(e, 'livia-agradeceu-a-copia'))
       return com(marcar(e, 'livia-agradeceu-a-copia'), ['O Mestre Lino vai chorar quando vir aquele livro. Ele chora fácil. Obrigada.']);
-    if (e.tem.includes('copia-dos-porques')) return com(e, ['A cópia é para a mesa do Mestre Lino, na escola fechada. Não esquece!']);
+    if (e.tem.includes('copia-dos-porques'))
+      return com(e, escolaSemPedrinha(e) ? ['A cópia é para a mesa do Mestre Lino, na escola fechada da Baixada. Não esquece!', 'E olha os recados das crianças em cima da mesa. A pedrinha do Pérsio deve estar lá.'] : ['A cópia é para a mesa do Mestre Lino, na escola fechada. Não esquece!']);
+    // 10/12/2026 (o Lucas: "O menino tá pedindo pra ir pra Lívia, eu fui pra Lívia e ela não falou nada da
+    // pedrinha, ou da escola."): com o pedido do moinho valendo e a pedrinha da escola sumida, ela dá a cópia
+    // (o mesmo favor da escrivaninha) e explica o caminho
+    if (escolaSemPedrinha(e))
+      return com(
+        ganhar(marcar(e, 'favor-copia-dos-porques'), 'copia-dos-porques'),
+        [
+          'Uma pedrinha do Pérsio? Aquele menino perde tudo. Mas eu sei onde as coisas perdidas das crianças vão parar.',
+          'A Lei fechou a escola do Mestre Lino. As crianças ainda entram escondidas para ler, e quem acha alguma coisa na rua deixa na mesa do mestre.',
+          'Só que lá só entra quem leva livro. Toma: uma cópia do Livro das Mil Perguntas, que eu acabei de fazer. Leva escondida, como se fosse pão.',
+          'Deixa a cópia na mesa do Mestre Lino, na escola fechada da Baixada. Se a pedrinha estiver lá, é sua.',
+        ],
+        [narra('A CÓPIA DO LIVRO DAS MIL PERGUNTAS foi para a mochila.')],
+      );
     // ela pediu a chavinha (a caixinha trancada): a pista fica mais clara a cada conversa
     if (temMarco(e, 'pedido-chavinha') && !jaPegou(e, 'chave-da-caixinha')) {
       const k = 'pista:livia:chavinha';
@@ -746,7 +766,7 @@ export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
   const l: Pedido[] = [];
   const noLugar = PEDRINHAS.filter((p) => e.foram.includes(p)).length;
   if ((temMarco(e, 'pedido-moinho') || PEDRINHAS.some((p) => jaPegou(e, p))) && !temMarco(e, 'moinho-inteiro'))
-    l.push({ id: 'pedrinhas', quem: 'Dona Calpúrnia', texto: `Achar as três pedrinhas pretas do jogo do moinho e pôr no tabuleiro da sala da família (${noLugar} de 3 no lugar).` });
+    l.push({ id: 'pedrinhas', quem: 'Dona Calpúrnia', texto: `Achar as três pedrinhas pretas do jogo do moinho e pôr no tabuleiro da sala da família (${noLugar} de 3 no lugar). A Dona Calpúrnia e os netos dão pista de manhã e de noite.` });
   if (temMarco(e, 'livia-contou-dos-barris') && !temMarco(e, 'barris-abertos'))
     l.push({ id: 'barris', quem: 'Dona Calpúrnia', texto: 'Abrir os dois barris do avô Teófilo, no porão. A chave fica na cômoda dela (ela empresta).' });
   if (e.emprestados.includes('chave-do-avo')) l.push({ id: 'chave-do-avo', quem: 'Dona Calpúrnia', texto: 'Devolver a chave de ferro do avô para a Dona Calpúrnia.' });
@@ -754,7 +774,10 @@ export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
     l.push({ id: 'engrenagem', quem: 'Dédala', texto: 'Mostrar a engrenagem número 1 para a Dédala, na oficina das engrenagens (o bilhete do Teófilo diz que é para ela).' });
   if (e.tem.includes('chave-da-caixinha')) l.push({ id: 'chavinha', quem: 'Lívia', texto: 'Devolver a chavinha de bronze para a Lívia.' });
   else if (temMarco(e, 'pedido-chavinha') && !jaPegou(e, 'chave-da-caixinha')) l.push({ id: 'chavinha', quem: 'Lívia', texto: 'Achar a chavinha da caixinha da Lívia (perdida na noite do incêndio).' });
-  if (e.tem.includes('copia-dos-porques')) l.push({ id: 'copia', quem: 'Lívia', texto: 'Deixar a cópia do Livro das Mil Perguntas na mesa do Mestre Lino, na escola fechada.' });
+  if (e.tem.includes('copia-dos-porques'))
+    l.push({ id: 'copia', quem: 'Lívia', texto: `Deixar a cópia do Livro das Mil Perguntas na mesa do Mestre Lino, na escola fechada da Baixada.${escolaSemPedrinha(e) ? ' A pedrinha do Pérsio deve estar lá.' : ''}` });
+  else if (escolaSemPedrinha(e) && ouviuDaLivia(e))
+    l.push({ id: 'copia', quem: 'Lívia', texto: 'Pedir uma cópia para a Lívia (no cantinho dela na Biblioteca, de manhã ou de noite) e levar para a escola do Mestre Lino.' });
   if (e.tem.includes('caderno-da-livia')) l.push({ id: 'caderno', quem: 'Lívia', texto: 'Devolver o caderno queimado para a Lívia.' });
   if (e.tem.includes('cano-fa')) l.push({ id: 'cano-fa', quem: 'Fio', texto: 'Devolver o cano do FÁ para o Fio.' });
   if (e.tem.includes('chaves-do-apio')) l.push({ id: 'chaves-do-apio', quem: 'Ápio', texto: 'Devolver o molho de chaves para o Ápio, o zelador da Cúria.' });

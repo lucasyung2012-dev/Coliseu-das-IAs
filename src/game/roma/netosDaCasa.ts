@@ -84,17 +84,17 @@ export const PISTAS: Record<string, Record<QuemDaPista, [string, string, string]
     persio: [
       'Eu levei uma pedrinha para mostrar para os meus amigos da escola do Mestre Lino. E perdi.',
       'A escola está fechada, mas os meninos ainda deixam recado na mesa do Mestre Lino. Quem acha alguma coisa deixa lá.',
-      'Só que só entra lá quem leva livro. A Lívia, da Biblioteca, faz cópias para a escola. Pede uma e leva para a mesa do Mestre Lino.',
+      'Só que só entra lá quem leva livro. A Lívia faz cópias para a escola. Ela mora num cantinho dentro da Biblioteca, no Campo de Marte: de manhã e de noite ela está lá. Pede uma e leva para a mesa do Mestre Lino.',
     ],
     calpurnia: [
       'Outra o Pérsio levou para a rua. Pergunta para ele.',
       'O Pérsio vive levando coisa para a escola do Mestre Lino. A escola está fechada, mas criança entra.',
-      'Quem leva livro para a escola é a Lívia, da Biblioteca. E na mesa do Mestre Lino sempre tem recado das crianças.',
+      'Quem leva livro para a escola é a Lívia. Ela mora dentro da Biblioteca e de manhã e de noite está no cantinho dela. Pede uma cópia: na mesa do Mestre Lino sempre tem recado das crianças.',
     ],
     clelia: [
       'O Pérsio perdeu uma no caminho da escola. Bem feito.',
       'Os meninos da escola deixam o que acham na mesa do Mestre Lino.',
-      'A Lívia manda livros para a mesa do Mestre Lino. Quem leva um vê os recados que estão lá.',
+      'A Lívia manda livros para a mesa do Mestre Lino. Pede um para ela, na Biblioteca (de tarde ela sai com os cestos de pão). Quem leva um livro vê os recados que estão lá.',
     ],
   },
   'pedrinha-3': {

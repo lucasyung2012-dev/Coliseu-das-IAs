@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { juntarMovel } from './juntar3d';
 import { baseDe, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
 import { movelDaCasa, pintarPredioAberto, pintarSala, PX } from './desenhoRoma';
 import { alturaDoChao } from './relevo';
@@ -417,7 +418,8 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
       if (d) g.add(d);
       continue;
     }
-    const m3 = movel3d(mv.tipo, mv.x, mv.y, ch, mv.y === z0 + 1 ? 0 : mv.x === x0 + 1 ? 1 : mv.x === x1 - 2 ? 3 : 0);
+    // (10/12) as peças do móvel numa malha só (juntar3d.ts): a Biblioteca, cheia de estantes, travava
+    const m3 = juntarMovel(movel3d(mv.tipo, mv.x, mv.y, ch, mv.y === z0 + 1 ? 0 : mv.x === x0 + 1 ? 1 : mv.x === x1 - 2 ? 3 : 0));
     if (m3) {
       g.add(m3);
       moveis.push(m3);
@@ -620,7 +622,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     // do tamanho da pegada e virados para a frente que a planta diz
     // o elevador sempre de frente para o sul: os quadradinhos de embarcar são os da frente dele
     const frente = mv.frente ?? (mv.tipo.startsWith('elevador') ? 0 : frenteDoMovel((dx, dy) => t(mv.x + dx, mv.y + dy) === SALA.PAREDE));
-    const m3 = movel3d(mv.tipo, mv.x, mv.y, 0, frente, mv.w ?? 1, mv.h ?? 1);
+    const m3 = juntarMovel(movel3d(mv.tipo, mv.x, mv.y, 0, frente, mv.w ?? 1, mv.h ?? 1));
     if (m3) {
       g.add(m3);
       moveis.push(m3);

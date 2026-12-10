@@ -3,6 +3,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
+import { juntarMovel } from './juntar3d';
 import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, limitar, molaCritica, olhaParaEsquerda, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
@@ -580,7 +581,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
       const modelo = MODELO_DO_ENFEITE[e.tipo];
-      const m3 = modelo ? movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), 0, modelo.w, modelo.h) : null;
+      // (10/12) as peças do modelo numa malha só (juntar3d.ts): menos desenhos por quadro
+      const m3 = modelo ? juntarMovel(movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), 0, modelo.w, modelo.h)) : null;
       if (m3) {
         cena.add(m3);
         continue;
