@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { MARCA_LUDUS, marcarSeVazio } from '../roma/marca';
+import { missaoDe } from '@/game/roma/missoes';
 import { HudContexto } from './HudJogo';
 import { AlbumRoma, GladiadoresDoSave, MissoesDoSave } from './AlbumRoma';
 import { ganharRara, poderesDe, rarasDoPassado } from '@/game/historia/arvore';
 import { Link, useLocation } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
-import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
+import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, pagarMissao, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
@@ -707,7 +708,8 @@ export default function ColiseuHistoria() {
                   onAchou={(id) => {
                     // lê o save de agora (pode ter achado outro há pouco) e guarda do jeito da Roma antiga
                     const agora = obterProgresso().historia?.find((x) => x.id === save.id) ?? save;
-                    const novo = id.startsWith('foragido-') ? acharForagido(agora, id) : achouEmRoma(agora, id);
+                    const missao = id.startsWith('missao-') ? missaoDe(id.slice('missao-'.length)) : undefined;
+                    const novo = id.startsWith('foragido-') ? acharForagido(agora, id) : missao ? pagarMissao(agora, id, missao.pecas ?? 0) : achouEmRoma(agora, id);
                     gravarSaveHistoria({ ...novo, atualizadoEm: new Date().toISOString() });
                   }}
                   extras={[

@@ -46,7 +46,7 @@ export interface SaveHistoria {
   /** Já viu a explicação das notas. */
   notaVista?: boolean;
   /** Os bairros vivos de Roma: segredos achados e pedidos feitos (pelo id do bairro). */
-  roma?: { segredos?: string[]; pedidos?: string[]; foragidos?: string[] };
+  roma?: { segredos?: string[]; pedidos?: string[]; foragidos?: string[]; missoes?: string[] };
   /** A ÁRVORE de cada gladiador na forja do Ludus (arvore.ts): os degraus comprados e as escolhas. */
   arvore?: ArvoreSave;
   /** As PEÇAS RARAS dos chefões ("fornalha", e "fornalha+" pela revanche com nota 5 ou mais) e quantas já foram usadas. */
@@ -190,6 +190,17 @@ export function acharForagido(s: SaveHistoria, id: string): SaveHistoria {
   const ja = s.roma?.foragidos ?? [];
   if (ja.includes(id)) return s;
   return { ...s, pecas: (s.pecas ?? 0) + 5, roma: { ...s.roma, foragidos: [...ja, id] } };
+}
+
+/**
+ * Fez a 2ª ou a 3ª missão de um foragido na Roma nova (id "missao-foragido-x-2", ver roma/missoes.ts): guarda e dá
+ * as peças da missão (uma vez cada). Campo novo e opcional: save antigo continua igual.
+ */
+export function pagarMissao(s: SaveHistoria, id: string, pecas: number): SaveHistoria {
+  if (!id.startsWith('missao-') || !(pecas > 0)) return s;
+  const ja = s.roma?.missoes ?? [];
+  if (ja.includes(id)) return s;
+  return { ...s, pecas: (s.pecas ?? 0) + pecas, roma: { ...s.roma, missoes: [...ja, id] } };
 }
 
 /** Guarda a nota da plateia (fica a melhor de cada chefão). */

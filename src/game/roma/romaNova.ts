@@ -1029,13 +1029,15 @@ export interface EstadoRoma {
   pulo?: number;
   /** Os foragidos e segredos já achados (vem do save; não é guardado aqui). */
   achados?: string[];
+  /** Os foragidos já achados que voltaram ao beco para pedir a próxima missão (missoes.ts). */
+  voltam?: string[];
   /** Os objetos da história que já saíram do lugar (objetosDaHistoria.ts; chave própria, fora do save). */
   pegos?: string[];
 }
 
 /** A pessoa está na rua agora? (Os foragidos só à noite, e só os que ainda não foram achados.) */
-export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados'>): boolean {
-  if (p.soNoite) return horaDe(s.relogio) === 'noite' && !s.achados?.includes(p.id);
+export function presente(p: PessoaRoma, s: Pick<EstadoRoma, 'relogio' | 'achados'> & Partial<Pick<EstadoRoma, 'voltam'>>): boolean {
+  if (p.soNoite) return horaDe(s.relogio) === 'noite' && (!s.achados?.includes(p.id) || !!s.voltam?.includes(p.id));
   return !p.turno || p.turno.includes(horaDe(s.relogio));
 }
 /** A coisa ainda está lá? (Um segredo já achado some.) */

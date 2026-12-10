@@ -1,7 +1,7 @@
 import { FORAGIDOS } from '../historia/ruas';
 import { PASSEIOS, PECAS_SEGREDO, type BairroId } from '../historia/roma';
 import { deAntes } from './blocos';
-import { MISSOES, missaoDe } from './missoes';
+import { TODAS_AS_MISSOES, idDaMissao, missaoDe } from './missoes';
 import { CURIOSIDADES } from './curiosidades';
 import { baseDe, LARGURA, livreRoma, RUA, solido, type CoisaRoma, type PessoaRoma, type Roma } from './romaNova';
 
@@ -152,11 +152,16 @@ export function montarEscondidos(r: Roma): { pessoas: PessoaRoma[]; coisas: Cois
     });
   }
   // as coisas que os foragidos pedem (já estão lá desde o começo)
-  for (const m of MISSOES) {
-    const lugar = esconderijo(r, m.novo ? m.perto : deAntes(...m.perto), ocupados, chega);
+  // (a 2ª e a 3ª de cada um ficam perto da porta de um prédio que existe no mapa novo)
+  for (const m of TODAS_AS_MISSOES) {
+    const p = m.pertoDe ? r.predios.find((x) => x.id === m.pertoDe) : undefined;
+    const perto: [number, number] | undefined = p ? [p.porta ?? Math.floor(p.x + p.w / 2), baseDe(p) + 2] : m.perto ? (m.novo ? m.perto : deAntes(...m.perto)) : undefined;
+    if (!perto) continue;
+    const lugar = m.exato && !ocupados.has(`${m.exato[0]},${m.exato[1]}`) ? m.exato : esconderijo(r, perto, ocupados, chega, p ? 8 : 12);
     if (!lugar) continue;
     ocupados.add(`${lugar[0]},${lugar[1]}`);
-    coisas.push({ id: `missao-${m.foragido}`, andar: 'rua', x: lugar[0], y: lugar[1], missao: m.foragido, falas: [{ quem: 'narrador', texto: m.antes }] });
+    const id = idDaMissao(m);
+    coisas.push({ id: `missao-${id}`, andar: 'rua', x: lugar[0], y: lugar[1], missao: id, falas: [{ quem: 'narrador', texto: m.antes }] });
   }
   // os easter eggs: perto de um prédio, no canto mais escondido (sem "!")
   for (const k of CURIOSIDADES) {
