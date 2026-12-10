@@ -22,6 +22,7 @@ import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoD
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
+import { novaPlateia, passoPlateia, reacaoAgora, type GritoPlateia } from '@/game/acao/plateia';
 import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
 import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
@@ -85,9 +86,12 @@ const CHAO = 17; // % da altura onde fica o chão
 const VISTA_ISO = 30;
 
 /** O que a plateia grita (rascunho: o Lucas reescreve do jeito dele). */
-const GRITOS_UHU = ['UHHH!', 'BRAVO!', 'DE NOVO!', 'ISSO!', 'VAI!', 'QUE GOLPE!', 'GLÓRIA!'];
-const GRITOS_OH = ['OHHH!', 'AI!', 'LEVANTA!', 'AGUENTA!'];
-const GRITOS_OLA = ['ÊÊÊÊ!', 'ROMA!', 'MAIS UMA!', 'ÊÊÊ!'];
+const GRITOS: Record<GritoPlateia, string[]> = {
+  uhu: ['UHHH!', 'BRAVO!', 'DE NOVO!', 'ISSO!', 'VAI!', 'QUE GOLPE!', 'GLÓRIA!'],
+  oh: ['OHHH!', 'AI!', 'LEVANTA!', 'AGUENTA!'],
+  ola: ['ÊÊÊÊ!', 'ROMA!', 'MAIS UMA!', 'ÊÊÊ!'],
+  chefao: ['UOOOOH!', 'OLHA O TAMANHO!', 'CUIDADO!', 'É AGORA!'],
+};
 
 /**
  * A AGENDA DA SAÍDA PELO PORTÃO (as Ondas): quem sai quando (um depois do outro; o chefão por último, com mais
@@ -599,46 +603,22 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // A PLATEIA DO COLISEU (as Ondas, 07/12/2026, o Lucas: "a plateia realmente aqueles gritos, aplausos, onda"):
   // grita no lance bonito, faz "ohhh" quando você apanha forte, aplaude e faz a OLA quando a onda acaba, e
   // fica murmurando o tempo todo. As palavras que saem da arquibancada são rascunho (o Lucas reescreve).
-  const plateia = useRef({ gritoMs: -9999, som: -9, murmurio: 0, ola: 0, olaAte: 0, gritos: [] as { texto: string; x: number; y: number; t0: number; cor: string }[], semOnda: true });
-  const gritar = (tipo: 'grito' | 'aplausos' | 'oh' | 'ola', agora: number) => {
-    const pl = plateia.current;
-    if (agora - pl.som < 1.1 && tipo !== 'ola') return;
-    pl.som = agora;
-    if (tipo !== 'oh') pl.gritoMs = performance.now();
-    tocar(tipo);
-    if (tipo === 'ola') {
-      pl.ola += 1;
-      pl.olaAte = performance.now() + 5800;
-    }
-    const lista = tipo === 'oh' ? GRITOS_OH : tipo === 'ola' ? GRITOS_OLA : GRITOS_UHU;
-    const n = tipo === 'grito' ? 3 : 2;
-    for (let k = 0; k < n; k++)
-      pl.gritos.push({ texto: lista[Math.floor(Math.random() * lista.length)]!, x: 12 + Math.random() * 76, y: 16 + Math.random() * 14, t0: performance.now() + k * 180, cor: ['#ffe08a', '#ff8a6a', '#9fe8ff', '#f4f0e0'][k % 4]! });
-    pl.gritos = pl.gritos.slice(-8);
-  };
+  // 10/12 (o Lucas: "plateia com gritos, aplausos e ola [...] sem jogar coisas"): a cabeça da plateia está em
+  // plateia.ts (os eventos viram reações e sons); aqui só toca os sons e solta as palavras.
+  const plateia = useRef({ cabeca: novaPlateia(), gritos: [] as { texto: string; x: number; y: number; t0: number; cor: string }[] });
   useEffect(() => {
     if (!estadoVivo.profundo || !modo) return;
-    const agora = estadoVivo.t;
     const pl = plateia.current;
-    for (const ev of estadoVivo.eventos) {
-      if (ev.id <= vistos.current) continue;
-      if (ev.tipo === 'perfeito' || ev.tipo === 'especial' || ev.tipo === 'grade' || ev.tipo === 'quebrou' || ev.tipo === 'empurrou' || ev.tipo === 'plateia') gritar('grito', agora);
-      else if (ev.tipo === 'dano' && (ev.valor ?? 0) >= 15) gritar('oh', agora);
+    const r = passoPlateia(pl.cabeca, { t: estadoVivo.t, eventos: estadoVivo.eventos, proximaOndaEm: estadoVivo.proximaOndaEm, combo: estadoVivo.combo, chefao: apresenta?.chefao ? apresenta.chave : null });
+    r.sons.forEach((som) => tocar(som));
+    for (const tipo of r.gritos) {
+      const lista = GRITOS[tipo];
+      const n = tipo === 'oh' || tipo === 'ola' ? 2 : 3;
+      for (let k = 0; k < n; k++)
+        pl.gritos.push({ texto: lista[Math.floor(Math.random() * lista.length)]!, x: 12 + Math.random() * 76, y: 16 + Math.random() * 14, t0: performance.now() + k * 180, cor: ['#ffe08a', '#ff8a6a', '#9fe8ff', '#f4f0e0'][k % 4]! });
     }
-    // a onda acabou: aplausos e a ola
-    const acabou = estadoVivo.proximaOndaEm !== null && estadoVivo.proximaOndaEm !== undefined;
-    if (acabou && pl.semOnda) {
-      pl.semOnda = false;
-      gritar('aplausos', agora);
-      window.setTimeout(() => gritar('ola', estadoVivo.t), 500);
-    } else if (!acabou) pl.semOnda = true;
-    if (estadoVivo.combo > 0 && estadoVivo.combo % 10 === 0) gritar('grito', agora);
-    // o murmúrio de fundo
-    if (agora - pl.murmurio > 5) {
-      pl.murmurio = agora;
-      tocar('murmurio');
-    }
-  }, [estadoVivo.eventos, estadoVivo.proximaOndaEm]);
+    pl.gritos = pl.gritos.slice(-8);
+  }, [estadoVivo.t, apresenta]);
 
   // Os sons.
   useEffect(() => {
@@ -1190,7 +1170,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           {/* as paredes das pontas (o limite da arena) e os degraus do chão */}
           {!ISO && <ParedesArena tema={estado.tema} largura={L} emX={emX} larg={larg} chao={CHAO} />}
           {/* A ARENA NA DIAGONAL: o chão de blocos de areia em losango, o muro do fundo e a beirada da frente */}
-          {ISO && <EstadioIso L={L} P={P} cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }} festa={Math.max(festa, 1 - (performance.now() - plateia.current.gritoMs) / 1100)} ola={performance.now() < plateia.current.olaAte ? plateia.current.ola : 0} escuro={estado.escuro} />}
+          {ISO && <EstadioIso L={L} P={P} cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }} reacao={reacaoAgora(plateia.current.cabeca, estado.t)} olas={plateia.current.cabeca.olas} escuro={estado.escuro} />}
           {/* NO CHÃO DA DIAGONAL: o aviso de cada inimigo (uma faixa para onde ele vai), o arco do golpe e a seta do gladiador */}
           {ISO && (
             <ChaoIso cam={{ x: ic.x, y: ic.y, kx: 100 / vista, ky: 100 / VISTA_ALT }}>
@@ -1253,7 +1233,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               const aberta = falta <= 0 ? 1 : falta > total - 3 ? 0 : 1 - falta / (total - 3);
               return <PortaoJaula key={a.id} x={a.x} lado={a.x < L / 2 ? 'esq' : 'dir'} aberta={aberta} pronta={falta <= 0} avisar={!!chefe && chefe.estado !== 'morto' && Math.abs(chefe.x - a.x) < 7} olhos={!!chefe && !chefe.filhotes} t={t} emX={ISO ? (x) => emXz(x, a.z ?? P) : emX} larg={larg} noMuro={ISO ? { bottom: (emXz(a.x, a.z ?? P), emYz(0, a.z ?? P)), height: `${(2.1 / VISTA_ALT) * 100}%` } : undefined} />;
             })}
-          {florEv && <FloresDaPlateia t={t} desde={florEv.t} alvo={emX(h.x)} />}
+          {florEv && !ISO && <FloresDaPlateia t={t} desde={florEv.t} alvo={emX(h.x)} />}
 
           {/* a FORNALHA: as marcas do bafo, os pilares de fogo, o anel da explosão e o vapor quando esfria */}
           {forno && forno.ataque === 'bafo' && forno.estado === 'aviso' &&
@@ -1738,7 +1718,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           )}
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            const texto0 = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            // no Coliseu das Ondas a plateia só torce: não joga flores (10/12, o Lucas: "sem jogar coisas")
+            const texto = ISO && texto0 ? texto0.replace(' FLORES!', '') : texto0;
             if (!texto) return null;
             const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;

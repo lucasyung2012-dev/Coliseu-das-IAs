@@ -1,5 +1,6 @@
 import { memo, type CSSProperties, type ReactNode } from 'react';
 import { ANGULOS_PORTOES, ovalDaArena } from '@/game/acao/motor';
+import type { ReacaoPlateia } from '@/game/acao/plateia';
 
 /**
  * O COLISEU NA DIAGONAL (as Ondas, 07/12/2026, o Lucas: "Eu quero uma arena realmente grande. Tipo, um coliseu").
@@ -108,6 +109,8 @@ function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: num
   // em pedaços pela volta (para a OLA passar de um em um) e em três turmas (que pulam juntas na festa)
   const SETORES = 32;
   const pedacos = new Map<number, Map<string, string>[]>();
+  // os braços para cima (um desenho por turma; só aparecem na festa, com o chefão e na ola: arcade.css .col-braco)
+  const bracos = new Map<number, string[]>();
   const poe = (m: Map<string, string>, cor: string, d: string) => m.set(cor, (m.get(cor) ?? '') + d);
   let t = a0;
   let n = 0;
@@ -121,7 +124,13 @@ function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: num
     if (!deFrente && Math.abs(tt - Math.PI / 2) < 0.12 && k < 4) continue;
     const [x, y] = g.em(tt, r, altoDegrau(tt, k));
     const setor = Math.floor(((((tt % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI)) / (2 * Math.PI)) * SETORES);
-    if (!pedacos.has(setor)) pedacos.set(setor, [new Map(), new Map(), new Map()]);
+    if (!pedacos.has(setor)) {
+      pedacos.set(setor, [new Map(), new Map(), new Map()]);
+      bracos.set(setor, ['', '', '']);
+    }
+    const bs = bracos.get(setor)!;
+    // os dois braços em V, para cima
+    bs[s % 3] += `M${n2(x - 0.27)} ${n2(y - 1.08)}h0.09v0.6h-0.09ZM${n2(x + 0.18)} ${n2(y - 1.08)}h0.09v0.6h-0.09Z`;
     const m = pedacos.get(setor)![s % 3]!;
     const roupa = ROUPAS[s % ROUPAS.length]!;
     const pele = PELES[(s >> 3) % PELES.length]!;
@@ -148,6 +157,7 @@ function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: num
               {[...m].map(([cor, d]) => (
                 <path key={cor} d={d} fill={cor} />
               ))}
+              <path className="col-braco" d={bracos.get(setor)![q]} fill={PELES[(q * 2 + setor) % PELES.length]} />
             </g>
           ))}
         </g>
@@ -156,8 +166,23 @@ function Gente({ g, k, a0, a1, deFrente, semente }: { g: Geo; k: number; a0: num
   );
 }
 
-/** Um portão do muro do pódio: o arco escuro com a grade levantada. */
-function Portao({ g, a }: { g: Geo; a: number }) {
+/** O número romano de um portão (I, II, III, IV...), riscado com traços (sem letra de fonte). */
+const ROMANOS = ['I', 'II', 'III', 'IV', 'V', 'VI'];
+function riscoRomano(n: number, x: number, y: number, h: number): string {
+  const txt = ROMANOS[n] ?? 'I';
+  const w = h * 0.55;
+  let d = '';
+  let cx = x - (txt.length * w * 0.9) / 2;
+  for (const ch of txt) {
+    if (ch === 'I') d += `M${n2(cx + w * 0.45)} ${n2(y)}v${n2(h)}`;
+    else if (ch === 'V') d += `M${n2(cx)} ${n2(y)}L${n2(cx + w * 0.45)} ${n2(y + h)}L${n2(cx + w * 0.9)} ${n2(y)}`;
+    cx += w * 0.9;
+  }
+  return d;
+}
+
+/** Um portão do muro do pódio: o arco escuro com a grade levantada, a pedra do meio do arco e a placa com o número. */
+function Portao({ g, a, n }: { g: Geo; a: number; n: number }) {
   const d = 1.25 / g.passo(a, 0);
   const alto = Math.min(1.9, altoMuro(a) - 0.35);
   const ts = g.angulos(a - d, a + d, 12);
@@ -173,6 +198,26 @@ function Portao({ g, a }: { g: Geo; a: number }) {
         return <rect key={k} x={x - 0.05} y={y} width={0.1} height={0.45} fill="#6a5a48" />;
       })}
       <polyline points={pts(arco)} fill="none" stroke="#e8dcc0" strokeWidth={0.18} />
+      {/* os rebites de ferro da grade, a pedra do meio do arco (a chave) e a placa de bronze com o número */}
+      {(() => {
+        const [kx, ky] = g.em(a, -0.03, alto + 0.2);
+        const [px, py] = g.em(a, -0.03, Math.min(altoMuro(a) - 0.3, alto + 0.62));
+        return (
+          <>
+            <polygon points={pts([[kx - 0.22, ky - 0.05], [kx + 0.22, ky - 0.05], [kx + 0.15, ky + 0.38], [kx - 0.15, ky + 0.38]])} fill="#d8ccb0" stroke="#8a7a62" strokeWidth={0.04} />
+            {altoMuro(a) - alto > 0.75 && (
+              <>
+                <rect x={px - 0.45} y={py - 0.22} width={0.9} height={0.44} fill="#b8862e" stroke="#5a3a12" strokeWidth={0.05} />
+                <path d={riscoRomano(n, px, py - 0.13, 0.26)} stroke="#3a2410" strokeWidth={0.07} fill="none" />
+              </>
+            )}
+          </>
+        );
+      })()}
+      {g.angulos(a - d * 0.8, a + d * 0.8, 6).map((t, k) => {
+        const [x, y] = g.em(t, -0.02, curva(t) - 0.28);
+        return <rect key={`r${k}`} x={x - 0.07} y={y} width={0.14} height={0.1} fill="#3a3028" />;
+      })}
       {/* a luz que sai de dentro (os inimigos esperam ali) */}
       <polygon points={pts([g.em(a - d * 0.7, -0.6, 0), g.em(a + d * 0.7, -0.6, 0), g.em(a + d, -0.02, 0), g.em(a - d, -0.02, 0)])} fill="#000" fillOpacity={0.25} />
     </g>
@@ -212,9 +257,104 @@ function Camarote({ g }: { g: Geo }) {
       <rect x={-w - 0.3} y={base - 0.6} width={2 * w + 0.6} height={0.6} fill="#e8dcc0" stroke="#a89878" strokeWidth={0.05} />
       <rect x={-1} y={base - 0.5} width={2} height={0.4} fill="#a8202e" />
       <rect x={-0.2} y={base - 0.46} width={0.4} height={0.32} fill="#e8b030" />
+      {/* o toldo roxo do imperador, com a franja dourada */}
+      <polygon points={pts([[-w - 0.2, base - alto + 0.05], [w + 0.2, base - alto + 0.05], [w + 0.7, base - alto + 0.85], [-w - 0.7, base - alto + 0.85]])} fill="#6a1a6a" />
+      <path d={`M${-w - 0.2} ${base - alto + 0.3}L${w + 0.2} ${base - alto + 0.3}`} stroke="#8a3a8a" strokeWidth={0.12} />
+      {Array.from({ length: 12 }, (_, k) => (
+        <circle key={`fr${k}`} cx={-w - 0.55 + ((2 * w + 1.1) * (k + 0.5)) / 12} cy={base - alto + 0.88} r={0.13} fill="#e8b030" />
+      ))}
+      {/* os estandartes dos dois lados: a haste, a águia e o pano vermelho */}
+      {[-w - 1.1, w + 1.1].map((x) => (
+        <g key={`est${x}`}>
+          <rect x={x - 0.06} y={base - alto - 0.9} width={0.12} height={alto + 0.9} fill="#7a5a2a" />
+          <path d={`M${x - 0.35} ${base - alto - 0.85} h0.7 l-0.15 -0.2 h-0.12 l-0.08 -0.22 l-0.08 0.22 h-0.12 Z`} fill="#e8b030" />
+          <rect x={x - 0.45} y={base - alto - 0.55} width={0.9} height={0.06} fill="#e8b030" />
+          <path d={`M${x - 0.42} ${base - alto - 0.5} h0.84 v1.3 l-0.42 -0.25 l-0.42 0.25 Z`} fill="#a8202e" />
+          <rect x={x - 0.22} y={base - alto - 0.2} width={0.44} height={0.44} fill="none" stroke="#e8b030" strokeWidth={0.07} />
+        </g>
+      ))}
       {/* o frontão com a águia dourada */}
       <polygon points={pts([[-w - 0.45, base - alto], [w + 0.45, base - alto], [0, base - alto - 1.2]])} fill="#efe6d0" stroke="#a89878" strokeWidth={0.06} />
       <path d={`M-0.5 ${base - alto - 0.35} h1 l-0.2 -0.25 h-0.2 l-0.1 -0.25 l-0.1 0.25 h-0.2 Z`} fill="#e8b030" />
+    </g>
+  );
+}
+
+/** Uma estátua em cima do muro (no pedestal): de bronze, com a lança e o escudo, ou de mármore, com a coroa de louros. */
+function Estatua({ g, t, bronze }: { g: Geo; t: number; bronze: boolean }) {
+  const [x, y] = g.em(t, PASSARELA * 0.5, altoMuro(t));
+  const cor = bronze ? '#7a8a5a' : '#e4dccb';
+  const sombra = bronze ? '#4a5a3a' : '#b0a68e';
+  const lado = x < 0 ? 1 : -1; // olha para o meio
+  return (
+    <g>
+      <rect x={x - 0.4} y={y - 0.55} width={0.8} height={0.55} fill="#d8ccb0" stroke="#8a7a62" strokeWidth={0.04} />
+      <rect x={x - 0.48} y={y - 0.62} width={0.96} height={0.1} fill="#efe6d0" />
+      {/* o corpo de toga (mais largo embaixo), as dobras, o pescoço e a cabeça redonda */}
+      <polygon points={pts([[x - 0.2, y - 1.75], [x + 0.2, y - 1.75], [x + 0.3, y - 0.62], [x - 0.3, y - 0.62]])} fill={cor} stroke={sombra} strokeWidth={0.04} />
+      <path d={`M${n2(x - 0.05)} ${n2(y - 1.6)}l-0.1 0.95M${n2(x + 0.08)} ${n2(y - 1.5)}l0.06 0.85`} stroke={sombra} strokeWidth={0.04} />
+      <rect x={x - 0.06} y={y - 1.86} width={0.12} height={0.12} fill={sombra} />
+      <circle cx={x} cy={y - 2.02} r={0.17} fill={cor} stroke={sombra} strokeWidth={0.04} />
+      {/* o braço levantado, para o meio da arena */}
+      <path d={`M${n2(x + lado * 0.16)} ${n2(y - 1.68)}l${n2(lado * 0.22)} -0.5`} stroke={cor} strokeWidth={0.12} strokeLinecap="round" />
+      {bronze ? (
+        <>
+          <path d={`M${n2(x - 0.19)} ${n2(y - 2.08)}a0.19 0.19 0 0 1 0.38 0Z`} fill={sombra} />
+          <rect x={x + lado * 0.38 - 0.04} y={y - 2.6} width={0.08} height={1.98} fill="#5a4a2a" />
+          <path d={`M${n2(x + lado * 0.38 - 0.1)} ${n2(y - 2.6)}l0.1 -0.25l0.1 0.25Z`} fill="#c8c8b8" />
+          <ellipse cx={x - lado * 0.3} cy={y - 1.2} rx={0.2} ry={0.36} fill={sombra} stroke="#c8a040" strokeWidth={0.04} />
+        </>
+      ) : (
+        <>
+          <path d={`M${n2(x - 0.18)} ${n2(y - 2.12)}h0.36`} stroke="#9aba6a" strokeWidth={0.08} />
+          <circle cx={x + lado * 0.4} cy={y - 2.3} r={0.13} fill="none" stroke="#9aba6a" strokeWidth={0.06} />
+        </>
+      )}
+    </g>
+  );
+}
+
+/**
+ * AS MARCAS NA AREIA (10/12): o rastelo em volta do pódio, as pegadas que vão dos portões para o meio, o risco
+ * de algo arrastado e uns arranhões. Tudo num desenho só por cor (fica leve).
+ */
+function MarcasNaAreia({ o }: { o: { ru: number; rv: number } }) {
+  const tela = (u: number, v: number): Pt => [KU * u, -KV * v];
+  let rastelo = '';
+  for (const r of [5.2, 5.9, 6.6]) {
+    const ps = Array.from({ length: 49 }, (_, k) => tela(r * 1.15 * Math.cos((k / 48) * 2 * Math.PI), r * 0.95 * Math.sin((k / 48) * 2 * Math.PI)));
+    rastelo += `M${pts(ps).replace(/ /g, 'L')}`;
+  }
+  let pegadas = '';
+  ANGULOS_PORTOES.forEach((a, n) => {
+    const u0 = (o.ru - 1.5) * Math.cos(a);
+    const v0 = (o.rv - 1.5) * Math.sin(a);
+    const passos = 9 + n;
+    for (let k = 0; k < passos; k++) {
+      const f = k / passos;
+      const curva = Math.sin(f * Math.PI) * (n % 2 ? 1.5 : -1.5);
+      const u = u0 * (1 - f * 0.6) + curva * Math.sin(a);
+      const v = v0 * (1 - f * 0.6) - curva * Math.cos(a) * 0.5;
+      const lado = k % 2 ? 0.22 : -0.22;
+      const [x, y] = tela(u + lado * Math.sin(a), v - lado * Math.cos(a));
+      pegadas += `M${n2(x - 0.11)} ${n2(y - 0.05)}h0.22v0.1h-0.22Z`;
+    }
+  });
+  // algo arrastado (dois riscos juntos) do portão da esquerda e uns arranhões de garra
+  const [ax, ay] = tela(-o.ru * 0.75, o.rv * 0.15);
+  const [bx, by] = tela(-o.ru * 0.35, -o.rv * 0.2);
+  const arrasto = `M${n2(ax)} ${n2(ay)}Q${n2((ax + bx) / 2)} ${n2(ay + 1)} ${n2(bx)} ${n2(by)}M${n2(ax)} ${n2(ay + 0.25)}Q${n2((ax + bx) / 2)} ${n2(ay + 1.25)} ${n2(bx)} ${n2(by + 0.25)}`;
+  let arranhoes = '';
+  for (const [u, v] of [[9, 7], [-10, -6], [4, -9], [-3, 9.5], [14, -2]] as Pt[]) {
+    const [x, y] = tela(u, v);
+    for (let k = 0; k < 3; k++) arranhoes += `M${n2(x + k * 0.22)} ${n2(y)}l0.45 0.3`;
+  }
+  return (
+    <g>
+      <path d={rastelo} fill="none" stroke="#e8c890" strokeOpacity={0.45} strokeWidth={0.1} strokeDasharray="0.6 0.3" />
+      <path d={pegadas} fill="#9a7444" fillOpacity={0.4} />
+      <path d={arrasto} fill="none" stroke="#a07a48" strokeOpacity={0.45} strokeWidth={0.1} />
+      <path d={arranhoes} fill="none" stroke="#8a6a3a" strokeOpacity={0.5} strokeWidth={0.08} />
     </g>
   );
 }
@@ -333,13 +473,17 @@ const Coliseu = memo(function Coliseu({ L, P }: { L: number; P: number }) {
       {degraus.slice().reverse().map((k) => degrau(k, TRAS, false))}
       {/* a passarela em cima do muro do pódio */}
       <polygon points={faixa(TRAS[0], TRAS[1], 0, altoMuro, PASSARELA, altoMuro)} fill="#e8dcc0" />
+      {/* as estátuas em cima do muro, entre os portões e do lado do camarote */}
+      {[0.56, 1.24, Math.PI - 1.24, Math.PI - 0.56].map((t, k) => (
+        <Estatua key={`es${k}`} g={g} t={t} bronze={k % 3 === 0} />
+      ))}
       <Camarote g={g} />
       {/* o muro do pódio no fundo (de mármore, com a faixa vermelha em cima) e os portões */}
       <polygon points={faixa(TRAS[0], TRAS[1], 0, () => 0, 0, altoMuro, 96)} fill="url(#col-marmore)" />
       <polygon points={faixa(TRAS[0], TRAS[1], 0, (t) => altoMuro(t) - 0.42, 0, (t) => altoMuro(t) - 0.12, 96)} fill="#9a2a2a" />
       <polygon points={faixa(TRAS[0], TRAS[1], 0, () => 0, 0, altoMuro, 96)} fill="url(#col-luz)" />
-      {portoes.map((a) => (
-        <Portao key={a} g={g} a={a} />
+      {portoes.map((a, k) => (
+        <Portao key={a} g={g} a={a} n={k} />
       ))}
       {/* as faixas penduradas no muro, entre os portões */}
       {angulos(0.15, Math.PI - 0.15, 16)
@@ -365,6 +509,7 @@ const Coliseu = memo(function Coliseu({ L, P }: { L: number; P: number }) {
         const y = -KV * o.rv * rr * Math.sin(a);
         return <ellipse key={`a${k}`} cx={x} cy={y} rx={0.7 + (k % 4) * 0.35} ry={0.25 + (k % 3) * 0.1} fill={k % 2 ? '#a8804c' : '#e8c890'} fillOpacity={0.3} />;
       })}
+      <MarcasNaAreia o={o} />
       {/* os alçapões do subterrâneo (de madeira, com grade) */}
       {ALCAPOES.map(([u, v], k) => {
         const x = KU * u!;
@@ -416,6 +561,27 @@ const Tochas = memo(function Tochas({ L, P }: { L: number; P: number }) {
   const lugares = g.angulos(0.3, Math.PI - 0.3, 14).filter((t) => portoes.every((p) => Math.abs(p - t) > 0.2) && Math.abs(t - Math.PI / 2) > 0.2);
   return (
     <svg className="h-full w-full" viewBox={`${n2(cx.x0)} ${n2(cx.y0)} ${n2(cx.x1 - cx.x0)} ${n2(cx.y1 - cx.y0)}`} preserveAspectRatio="none" aria-hidden>
+      {/* as flâmulas no alto dos mastros do toldo, balançando no vento (uma sim, uma não) */}
+      {g.angulos(0.12, Math.PI - 0.12, 22).map((t, k) => {
+        if (k % 2) return null;
+        const [x, y] = g.em(t, R_FORA, altoTopo(t) + ATICO * fAlto(t));
+        return <path key={`fl${k}`} className={`col-flamula col-flamula-${k % 3}`} d={`M${n2(x + 0.07)} ${n2(y - 2.2)}l1.1 0.22l-1.1 0.25Z`} fill={k % 4 ? '#c0283c' : '#e8b030'} />;
+      })}
+      {/* os dois braseiros grandes do lado do camarote (o tripé de bronze e o fogo) */}
+      {[-1, 1].map((lado) => {
+        const t = Math.PI / 2 - lado * 0.2;
+        const [x0, y] = g.em(t, PASSARELA * 0.5, altoMuro(t));
+        const x = lado * Math.max(Math.abs(x0), 4.6);
+        return (
+          <g key={`br${lado}`}>
+            <ellipse cx={x} cy={y - 1.3} rx={1.3} ry={1} fill="#ffb03a" fillOpacity={0.16} />
+            <path d={`M${n2(x - 0.4)} ${n2(y)}L${n2(x - 0.1)} ${n2(y - 0.9)}M${n2(x + 0.4)} ${n2(y)}L${n2(x + 0.1)} ${n2(y - 0.9)}M${n2(x)} ${n2(y)}V${n2(y - 0.9)}`} stroke="#6a4a2a" strokeWidth={0.09} />
+            <path d={`M${n2(x - 0.45)} ${n2(y - 1.05)}h0.9l-0.15 0.2h-0.6Z`} fill="#a8742e" />
+            <ellipse className="tocha-chama" cx={x} cy={y - 1.4} rx={0.32} ry={0.45} fill="#ff8a2a" />
+            <ellipse className="tocha-chama" cx={x} cy={y - 1.35} rx={0.18} ry={0.3} fill="#ffd060" />
+          </g>
+        );
+      })}
       {lugares.map((t, k) => {
         const [x, y] = g.em(t, -0.05, altoMuro(t) * 0.55);
         return (
@@ -433,7 +599,15 @@ const Tochas = memo(function Tochas({ L, P }: { L: number; P: number }) {
 
 /** A camada do Coliseu, posta no lugar certo pela câmera (só arrasta e aproxima; o desenho não muda). */
 const VISTA_REF = 28;
-export function EstadioIso({ L, P, cam, festa, ola, escuro }: { L: number; P: number; cam: Cam; festa: number; ola?: number; escuro?: boolean }) {
+/** A classe da plateia para cada reação (arcade.css): pula, fica de pé, leva a mão na cabeça, faz a ola. */
+export function classeDaPlateia(reacao: ReacaoPlateia, olas: number): string {
+  if (reacao === 'vibra' || reacao === 'aplaude') return 'plateia-festa plateia-bracos';
+  if (reacao === 'empe') return 'plateia-empe plateia-bracos';
+  if (reacao === 'oh') return 'plateia-oh';
+  if (reacao === 'ola') return `plateia-ola plateia-ola-${olas % 2}`;
+  return '';
+}
+export function EstadioIso({ L, P, cam, reacao, olas, escuro }: { L: number; P: number; cam: Cam; reacao: ReacaoPlateia; olas: number; escuro?: boolean }) {
   const o = ovalDaArena(L, P);
   const cx = caixa(L, P);
   // onde fica o meio da arena na tela (nas mesmas contas da câmera do LutaAcao)
@@ -455,7 +629,7 @@ export function EstadioIso({ L, P, cam, festa, ola, escuro }: { L: number; P: nu
   );
   return (
     <>
-      {camada(<Coliseu L={L} P={P} />, 5, `${festa > 0.2 ? 'plateia-festa' : ''} ${ola ? `plateia-ola plateia-ola-${ola % 2}` : ''}`)}
+      {camada(<Coliseu L={L} P={P} />, 5, classeDaPlateia(reacao, olas))}
       {camada(<Tochas L={L} P={P} />, 5)}
     </>
   );
