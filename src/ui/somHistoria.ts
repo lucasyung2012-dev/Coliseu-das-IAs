@@ -30,6 +30,8 @@ export type SomHistoria =
   | 'oh'
   | 'ola'
   | 'murmurio'
+  | 'viva'
+  | 'rugido'
   | 'pergunta'
   | 'refuta'
   | 'senador'
@@ -309,7 +311,19 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
       ruido(a, { dur: 0.8, vol: 0.07, freq: 1100, ate: 1600, q: 1.2, ataque: 0.25, atraso: d });
     });
   },
-  murmurio: (a) => [300, 600].forEach((f) => ruido(a, { dur: 3.2, vol: 0.035, freq: f, ate: f * 1.1, q: 1.5, ataque: 0.9 })),
+  // o murmúrio de fundo: volta a cada 3,4 s (plateia.ts) e dura um pouco mais, para um emendar no outro sem buraco
+  murmurio: (a) => [300, 600].forEach((f, i) => ruido(a, { dur: 4.2, vol: 0.03, freq: f * (0.95 + Math.random() * 0.1), ate: f * 1.1, q: 1.5, ataque: 1.2 + i * 0.2 })),
+  // 10/12: "ÊÊ!" curtinho quando um inimigo cai (mais baixo que o grito, porque acontece toda hora)
+  viva: (a) => {
+    [240, 300, 370].forEach((f, i) => nota(a, { freq: f, ate: f * 1.25, dur: 0.5, tipo: 'sawtooth', vol: 0.022, corte: 1200, coro: 25, ataque: 0.06, atraso: i * 0.02 }));
+    ruido(a, { dur: 0.55, vol: 0.05, freq: 1000, ate: 1300, q: 1.3, ataque: 0.06 });
+  },
+  // 10/12: o chefão entrou; a arena inteira ruge ("UOOOOH!"), grave e comprido, com o pé batendo na arquibancada
+  rugido: (a) => {
+    [110, 147, 185, 220].forEach((f, i) => nota(a, { freq: f, ate: f * 1.3, dur: 2.2, tipo: 'sawtooth', vol: 0.03, corte: 800, coro: 30, vibrato: 4 + i, ataque: 0.35, atraso: i * 0.04 }));
+    [250, 600, 1100].forEach((f, i) => ruido(a, { dur: 2.4, vol: 0.08, freq: f, ate: f * 1.5, q: 1.2, ataque: 0.4 + i * 0.1 }));
+    [0, 0.45, 0.9, 1.35].forEach((d) => baque(a, 70, 0.22, d, 0.18));
+  },
   pergunta: (a) => {
     nota(a, { freq: NOTA.E5, dur: 0.12, tipo: 'sine', vol: 0.12 });
     nota(a, { freq: NOTA.A5, dur: 0.25, tipo: 'sine', vol: 0.12, atraso: 0.1, vibrato: 7 });

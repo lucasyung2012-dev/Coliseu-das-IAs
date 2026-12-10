@@ -2605,6 +2605,22 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 @keyframes col-ola-0 { 0%, 100% { transform: none; } 10% { transform: translateY(-0.55px) scaleY(1.04); } 22% { transform: none; } }
 @keyframes col-ola-1 { 0%, 100% { transform: none; } 10% { transform: translateY(-0.55px) scaleY(1.04); } 22% { transform: none; } }
 @media (prefers-reduced-motion: reduce) { .plateia-ola-0 .col-setor, .plateia-ola-1 .col-setor { animation: none; } }
+/* 10/12 A PLATEIA REAGE: os braços para cima (festa e chefão), de pé quando o chefão entra, encolhida no "ohhh",
+   os braços sobem junto com a ola. As flâmulas dos mastros balançam (na camada pequena das tochas). */
+.col-braco { visibility: hidden; }
+.plateia-bracos .col-braco { visibility: visible; }
+.plateia-ola .col-braco { animation: col-braco-ola 1.6s linear 2 both; animation-delay: var(--d); }
+@keyframes col-braco-ola { 0%, 4%, 24%, 100% { visibility: hidden; } 5%, 23% { visibility: visible; } }
+.plateia-empe .col-pula-a, .plateia-empe .col-pula-b, .plateia-empe .col-pula-c { animation: col-empe 0.5s ease-in-out infinite alternate; transform: translateY(-0.4px); }
+.plateia-empe .col-pula-b { animation-delay: -0.17s; }
+.plateia-empe .col-pula-c { animation-delay: -0.33s; }
+@keyframes col-empe { from { transform: translateY(-0.32px); } to { transform: translateY(-0.45px); } }
+.plateia-oh .col-pula-a, .plateia-oh .col-pula-b, .plateia-oh .col-pula-c { transform: translateY(0.14px) scaleY(0.97); }
+.col-flamula { transform-box: fill-box; transform-origin: 0 50%; animation: col-flamula 0.9s ease-in-out infinite alternate; }
+.col-flamula-1 { animation-delay: -0.3s; }
+.col-flamula-2 { animation-delay: -0.6s; }
+@keyframes col-flamula { from { transform: scaleX(1) skewY(-6deg); } to { transform: scaleX(0.82) skewY(8deg); } }
+@media (prefers-reduced-motion: reduce) { .plateia-ola .col-braco, .plateia-empe .col-pula-a, .plateia-empe .col-pula-b, .plateia-empe .col-pula-c, .col-flamula { animation: none; } }
 /* 07/12: a marca do que dá para usar (no lugar do "!") */
 .marca-perto { animation: marca-perto 1.4s ease-in-out infinite; box-shadow: 0 0 5px 1px rgba(242, 193, 78, 0.6); }
 @keyframes marca-perto { 0%, 100% { opacity: 0.55; margin-top: 0; } 50% { opacity: 1; margin-top: -3px; } }
