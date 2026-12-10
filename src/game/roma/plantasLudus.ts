@@ -19,6 +19,182 @@ const AREIA = { tipo: 'terra' as const, cor: '#c8b080', cor2: '#a8905e' };
 const MOSAICO = { tipo: 'mosaico' as const, cor: '#e8dcc4', cor2: '#8a3a2a' };
 
 export const PLANTAS_LUDUS: Record<string, Planta> = {
+  // A FORJA DO LUDUS: a oficina da entrada (onde chega o que quebrou no pátio), o corredor com a porta da
+  // FORJA (a sala dos atos, do forno de pedra e da bigorna do Taurino, igualzinha), o depósito de carvão, a sala
+  // dos moldes, o quarto do aprendiz e o lavatório. Em cima: as encomendas, a sala de afiar, o quarto do
+  // Taurino, a sala de desenho das armas e a despensa.
+  'forja-ludus': {
+    porta: 17,
+    parede: '#6a5a4a',
+    paredeEstilo: 'tijolo',
+    escadas: [{ x: 32, y: 11, de: 0, ate: 1, tipo: 'escada-pedra' }],
+    alas: [{ sala: 'forja', andar: 0, x: 17, y: 10, rotulo: 'A FORJA' }],
+    andares: [
+      {
+        nome: 'térreo',
+        w: 34,
+        h: 26,
+        larguraDasPortas: 2,
+        portasPrincipais: [0, 1],
+        larguraPrincipal: 3,
+        semPorta: [[0, 4], [0, 5]],
+        comodos: [
+          {
+            nome: 'oficina da entrada',
+            r: [11, 15, 23, 24],
+            piso: PEDRA_ESCURA,
+            moveis: [
+              [11, 15, 'ferramentas-parede'], [12, 15, 'suporte-armas'], [13, 15, 'lancas-posto'], [21, 15, 'escudo-na-parede'], [22, 15, 'manequim-armadura'], [23, 15, 'vaso-grande'],
+              [11, 18, 'balcao', 'leste'], [23, 18, 'estante', 'oeste'], [15, 19, 'bigorna'], [19, 19, 'mesa-oficina'], [19, 20, 'banco', 'norte'],
+              [11, 22, 'balde-agua'], [23, 22, 'amolador'], [11, 24, 'balde-tempera'], [13, 24, 'pilha-lenha'], [21, 24, 'carvao-ferraria'], [23, 24, 'barril'],
+              [15, 21, 'tapete'],
+            ],
+          },
+          {
+            nome: 'corredor da forja',
+            r: [1, 11, 32, 13],
+            piso: PEDRA,
+            moveis: [[1, 11, 'barril'], [9, 11, 'lamparina-pendurada'], [24, 11, 'lamparina-pendurada'], [1, 13, 'pilha-lenha'], [12, 13, 'banco-espera', 'norte'], [22, 13, 'afresco'], [32, 13, 'vaso-grande'], [7, 12, 'passadeira']],
+          },
+          {
+            nome: 'depósito de carvão',
+            r: [1, 1, 8, 9],
+            piso: TERRA,
+            moveis: [
+              [1, 1, 'carvao-ferraria'], [2, 1, 'carvao-bronze'], [4, 1, 'lingotes'], [6, 1, 'barras-bronze'], [8, 1, 'pilha-sucata'],
+              [1, 4, 'pilha-lenha'], [1, 6, 'pa-forno'], [4, 5, 'carrinho-terra'], [8, 5, 'barril'], [8, 7, 'balde-piche'],
+              [1, 9, 'bau-pecas'], [7, 9, 'tabuas-empilhadas', 'norte'],
+            ],
+          },
+          {
+            nome: 'sala dos moldes',
+            r: [26, 1, 32, 9],
+            piso: AREIA,
+            moveis: [
+              [26, 1, 'moldes-areia'], [27, 1, 'molde-lamparina'], [29, 1, 'molde-censor'], [31, 1, 'estante'],
+              [26, 4, 'prateleira-vasos', 'leste'], [29, 5, 'mesa-oficina'], [29, 6, 'banco', 'norte'], [32, 5, 'cadinho'],
+              [26, 9, 'monte-argila'], [32, 9, 'cadinho-bronze'],
+            ],
+          },
+          {
+            nome: 'quarto do aprendiz',
+            r: [1, 15, 9, 24],
+            piso: TABUA,
+            parede: '#d8c8a8',
+            paredeEstilo: 'reboco',
+            moveis: [
+              [1, 15, 'cama'], [2, 15, 'comoda'], [8, 15, 'vaso-girassol'], [9, 15, 'escudo-na-parede'],
+              [1, 19, 'bau-viajante', 'leste'], [9, 18, 'estante', 'oeste'], [4, 20, 'mesa'], [4, 21, 'cadeira', 'norte'],
+              [1, 24, 'balde-agua'], [3, 24, 'pilha-toalhas'], [7, 24, 'cesto-roupa'], [9, 24, 'braseiro'],
+              [5, 18, 'tapete'],
+            ],
+          },
+          {
+            nome: 'lavatório',
+            r: [25, 15, 32, 24],
+            piso: LADRILHO_AZUL,
+            parede: '#dce4e4',
+            paredeEstilo: 'azulejo',
+            moveis: [
+              [25, 15, 'tanque-lavar'], [31, 15, 'pilha-toalhas'], [32, 15, 'espelho-bronze'], [25, 19, 'latrina', 'leste'], [32, 19, 'ganchos-toalha', 'oeste'],
+              [28, 20, 'banco-banho'], [25, 24, 'balde-agua'], [27, 24, 'sabao-cinza'], [30, 24, 'cesto-roupa'], [32, 24, 'bacia-barbeiro'],
+            ],
+          },
+        ],
+      },
+      {
+        nome: 'o andar de cima',
+        w: 34,
+        h: 26,
+        parede: '#8a7a68',
+        paredeEstilo: 'madeira',
+        larguraDasPortas: 2,
+        portasPrincipais: [0],
+        larguraPrincipal: 3,
+        semPorta: [[2, 3], [4, 5], [1, 2], [2, 5]],
+        comodos: [
+          {
+            nome: 'corredor de cima',
+            r: [30, 1, 32, 24],
+            piso: TABUA_ESCURA,
+            moveis: [[30, 1, 'vaso-grande'], [32, 1, 'barril'], [32, 6, 'lamparina-pendurada', 'oeste'], [30, 9, 'afresco', 'leste'], [30, 23, 'banco-espera', 'leste'], [32, 24, 'vaso-grande'], [31, 17, 'passadeira', 'leste']],
+          },
+          {
+            nome: 'sala das encomendas',
+            r: [17, 1, 28, 7],
+            piso: TABUA,
+            moveis: [
+              [17, 1, 'lista-na-parede'], [19, 1, 'estante'], [22, 1, 'manequim-armadura'], [23, 1, 'manequim-armadura'], [25, 1, 'escudo-guarda'], [27, 1, 'suporte-armas'], [28, 1, 'vaso-grande'],
+              [21, 4, 'mesa-registro'], [21, 5, 'cadeira', 'norte'], [17, 7, 'bau-pecas'], [24, 7, 'caixas-velhas'], [25, 7, 'caixas-velhas'], [28, 7, 'malas-viajantes'],
+            ],
+          },
+          {
+            nome: 'sala de afiar',
+            r: [17, 9, 28, 17],
+            piso: PEDRA,
+            moveis: [
+              [17, 9, 'amolador'], [18, 9, 'pedra-afiar-mo'], [20, 9, 'ferramentas-parede'], [22, 9, 'torno-pe'], [23, 9, 'cadinho'], [26, 9, 'balde-tempera'], [28, 9, 'escudo-na-parede'],
+              [17, 12, 'suporte-armas', 'leste'], [21, 13, 'bancada-serra'], [21, 14, 'banco', 'norte'], [25, 13, 'bigorna'],
+              [17, 17, 'carvao-ferraria'], [19, 17, 'balde-agua'], [21, 17, 'pilha-sucata'], [24, 17, 'barril'], [28, 17, 'vaso-grande'],
+            ],
+          },
+          {
+            nome: 'quarto do Taurino',
+            r: [1, 1, 15, 12],
+            piso: TABUA_ESCURA,
+            parede: '#e0cca8',
+            paredeEstilo: 'reboco',
+            moveis: [
+              [1, 1, 'cama-grande'], [3, 1, 'castical'], [5, 1, 'comoda'], [8, 1, 'janela-arco'], [10, 1, 'estante'], [13, 1, 'escudo-na-parede'], [15, 1, 'vaso-girassol'],
+              [1, 5, 'bau-viajante', 'leste'], [1, 8, 'cadeira-balanco'], [15, 8, 'estante-tabuinhas', 'oeste'], [13, 4, 'gato-taberna'],
+              [6, 6, 'mesa'], [6, 7, 'cadeira', 'norte'], [10, 6, 'braseiro'], [11, 9, 'mesa-oficina'], [11, 10, 'banco', 'norte'],
+              [1, 12, 'cesto-roupa'], [4, 12, 'pilha-toalhas'], [12, 12, 'balde-agua'], [15, 12, 'bacia-barbeiro'],
+              [5, 5, 'tapete-grande'],
+            ],
+          },
+          {
+            nome: 'sala de desenho das armas',
+            r: [1, 14, 15, 24],
+            piso: TABUA_CLARA,
+            moveis: [
+              [1, 14, 'quadro-engrenagens'], [4, 14, 'estante-copias'], [11, 14, 'cavalete-pintor'], [13, 14, 'pilha-mapas'],
+              [1, 17, 'estante', 'leste'], [1, 21, 'lamparina-pendurada', 'leste'], [13, 17, 'boneco-corda'],
+              [5, 19, 'mesa-pintura'], [5, 20, 'banco', 'norte'], [10, 19, 'mesa-calculos'], [10, 20, 'cadeira', 'norte'], [15, 19, 'arquivo-gaveteiro', 'oeste'], [15, 22, 'cesto-penas'],
+              [1, 24, 'caixote-livros'], [4, 24, 'rolos-pergaminho'], [7, 24, 'banco-desenhista'], [8, 24, 'potes-tinta'], [12, 24, 'lampiao-escrivao'], [15, 24, 'vaso-grande'],
+            ],
+          },
+          {
+            nome: 'despensa',
+            r: [17, 19, 28, 24],
+            piso: TERRA,
+            moveis: [
+              [17, 19, 'despensa'], [20, 19, 'sacos-farinha'], [22, 19, 'anforas-trigo'], [24, 19, 'pilha-lenha'], [26, 19, 'barril'],
+              [21, 22, 'mesa-massa'], [17, 24, 'cesto-paes'], [20, 24, 'cesto-legumes'], [25, 24, 'sacos-grao'], [28, 24, 'raizes-penduradas'],
+            ],
+          },
+        ],
+      },
+    ],
+    camas: [{ andar: 1, x: 1, y: 2 }, { andar: 0, x: 1, y: 16 }],
+    sentar: [{ andar: 0, x: 19, y: 20 }],
+    olhar: [
+      { andar: 0, x: 16, y: 19, texto: 'A bigorna da entrada, onde o Taurino conserta o que chega quebrado do pátio. Tem um amassado em forma de mão. Dizem que é do Brutus, novinho.' },
+      { andar: 0, x: 28, y: 4, texto: 'Um molde do rosto do Censor, quebrado ao meio com uma marretada. Do lado, um molde novo, pequeno: uma estrela.' },
+      { andar: 0, x: 4, y: 4, texto: 'O carvão da forja em dois montes: o de todo dia, e o bom, para quando o Taurino faz alguma coisa que importa.' },
+      { andar: 1, x: 21, y: 3, texto: 'A lista das encomendas: um escudo novo para o Cassius, uma rede com peso para o Octavius, uma tira de bronze polido para o Helios. Em cima de tudo: "SEM PRESSA. BEM FEITO."' },
+      { andar: 1, x: 8, y: 6, texto: 'O quarto do Taurino tem cheiro de ferro e de pão. Pendurado em cima da cama, o primeiro martelo que ele usou, do tamanho de uma colher.' },
+      { andar: 1, x: 7, y: 18, texto: 'Os desenhos das armas, todos com uma regra escrita no canto: "a arma protege quem segura E quem está do outro lado".' },
+      {
+        andar: 1, x: 5, y: 1, texto: '',
+        abrir: { titulo: 'A cômoda do Taurino', tipo: 'gaveteiro', partes: [
+          { nome: 'gaveta de cima', itens: [{ nome: 'Luvas de couro', icone: 'mao', texto: 'As luvas de couro do Taurino, duras de tanto fogo. Têm o formato da mão dele mesmo quando estão vazias.' }] },
+          { nome: 'gaveta do meio', itens: [{ nome: 'Desenho de criança', icone: 'quadro', texto: 'Um desenho de criança: um homem grande na frente de um fogo, sorrindo. Embaixo: "o tio da forja".' }] },
+          { nome: 'gaveta de baixo', itens: [{ nome: 'Peça de bronze', icone: 'engrenagem', texto: 'Uma peça de bronze que ele fez e nunca soube para que serve. Ele diz que um dia alguém vai saber.' }] },
+        ] },
+      },
+    ],
+  },
+
   // AS CELAS VELHAS: a sala do carcereiro (que hoje ninguém tranca), o corredor comprido com a porta das CELAS
   // (a sala dos atos, onde os três se conheceram, igualzinha), o depósito das correntes velhas, a sala das
   // lembranças, a sala de guarda e o lavatório. Em cima: a sala dos nomes, o quarto do vigia, as armas velhas e

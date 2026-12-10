@@ -24,7 +24,7 @@ const PEDRA = { tipo: 'pedra' as const, cor: '#9a9488', cor2: '#7a746a' };
 const TERRA = { tipo: 'terra' as const, cor: '#8a7050', cor2: '#6a5434' };
 
 /** Quem mora (ou dorme) no prédio: esses têm cama, quarto e sala. Os outros são lugar de trabalho. */
-export const MORADORES_DA_HISTORIA = new Set<string>(['senado', 'quarto-cassius', 'quarto-octavius', 'quarto-helios', 'sala-brutus']);
+export const MORADORES_DA_HISTORIA = new Set<string>(['senado', 'forja-ludus', 'quarto-cassius', 'quarto-octavius', 'quarto-helios', 'sala-brutus']);
 
 export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
   ...PLANTAS_LUDUS,
