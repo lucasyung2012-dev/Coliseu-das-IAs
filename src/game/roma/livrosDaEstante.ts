@@ -5,7 +5,7 @@ import type { Guardado, ItemGuardado } from './romaNova';
  * dá para abrir e ler pelo menos um livro"). Sem cortina: a estante mostra os livros de lombada, cada
  * prateleira com os dela, e tocar num livro abre o livro (duas páginas, virar com as setas).
  *
- * - As estantes que a história escreveu (a biblioteca da Lívia, o quarto dela, a sala das lições...) têm os
+ * - As estantes que a história escreveu (o cantinho da Lívia na Biblioteca, a biblioteca da Casa do Relojoeiro, a sala das lições...) têm os
  *   livros escritos à mão (livrosDaLivia.ts).
  * - As outras ganham livros sorteados pelo cômodo, sempre os mesmos para a mesma estante (a semente é o prédio
  *   e o lugar), de 4 a 8 por estante.

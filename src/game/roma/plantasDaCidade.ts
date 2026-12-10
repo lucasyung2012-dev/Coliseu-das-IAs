@@ -6,7 +6,7 @@ import { PLANTAS_APARTAMENTOS } from './plantasApartamentos';
 import { PLANTAS_GRANDES_BAIXADA_2 } from './plantasGrandesBaixada2';
 import { PLANTAS_GRANDES_FORUM } from './plantasGrandesForum';
 import { PLANTAS_GRANDES_SUL } from './plantasGrandesSul';
-import { CASA_LIVIA } from './plantaCasaLivia';
+import { CASA_RELOJOEIRO } from './plantaCasaRelojoeiro';
 import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
 import { PLANTAS_GRANDES_MAQUINAS } from './plantasGrandesMaquinas';
@@ -15,7 +15,7 @@ import { PLANTAS_GRANDES_LESTE } from './plantasGrandesLeste';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
- * todas. Uma casa (a da Lívia) e um prédio de andares com recepção (a Hospedaria dos Lutadores).
+ * todas. Uma casa (a que hoje é a Casa do Relojoeiro) e um prédio de andares com recepção (a Hospedaria dos Lutadores).
  * Segunda versão (pedido do Lucas): cômodos bem maiores, parede própria de cada casa, mais móveis e os
  * que abrem de perto (gaveta, baú, estante, despensa). As falas e o que tem dentro são RASCUNHO.
  */
@@ -42,8 +42,9 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_GRANDES_BAIXADA_2,
   ...PLANTAS_GRANDES_FORUM,
   ...PLANTAS_GRANDES_SUL,
-  // A CASA DA LÍVIA: o protótipo da casa grande (09/12/2026), com porão e sótão (plantaCasaLivia.ts)
-  'casa-livia': CASA_LIVIA,
+  // A CASA DO RELOJOEIRO (a da Dona Calpúrnia): o protótipo da casa grande (09/12/2026), com porão e sótão
+  // (plantaCasaRelojoeiro.ts). Era a "casa da Lívia"; desde 10/12/2026 a Lívia mora na Biblioteca (cantinhoDaLivia.ts)
+  'casa-calpurnia': CASA_RELOJOEIRO,
 
   // A HOSPEDARIA DOS LUTADORES: embaixo a recepção, o salão de comer, a cozinha e o lavatório; a escada
   // sobe para o corredor dos quartos (cada hóspede deixou o seu jeito no quarto) e, lá em cima, o terraço

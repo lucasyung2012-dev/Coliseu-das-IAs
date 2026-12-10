@@ -3494,7 +3494,7 @@ export const ESTILOS: Partial<Record<Predio['jeito'], Estilo>> = {
   'insula-flores': { teto: 'listrada', parede: 'cal', janela: 'dupla', porta: 'arco' },
   padaria: { teto: 'telha', parede: 'tijolo', janela: 'redonda', porta: 'meia' },
   oleiro: { teto: 'telha', parede: 'faixa', janela: 'veneziana', porta: 'dupla' },
-  'casa-livia': { teto: 'listrada', parede: 'reboco', janela: 'pano', porta: 'tabuas' },
+  'casa-calpurnia': { teto: 'listrada', parede: 'reboco', janela: 'pano', porta: 'tabuas' },
   barbeiro: { teto: 'tabuas', parede: 'faixa', janela: 'dupla', porta: 'cortina' },
   cofre: { teto: 'lajes', parede: 'pedra', janela: 'grade', porta: 'ferro' },
   'oficina-fio': { teto: 'tabuas', parede: 'enxaimel', janela: 'redonda', porta: 'dupla' },
@@ -3801,12 +3801,12 @@ function janela(c: Ctx, x: number, y: number, p: Predio, k: number) {
   if (p.jeito === 'tecelao') r(c, x - 1, y + 8, 8, 6, escolhe(['#3a6ab4', '#c84a3a', '#e8b83a', '#4a9a5a'], sorte(p.x, k, 9)));
   if (p.jeito === 'perfumista') for (let f = 0; f < 3; f++) r(c, x + f * 2, y + 5, 1, 3, escolhe(['#c060c0', '#60a0e0', '#e0a040', '#e06080'], sorte(p.x + k, f, 4)));
   if (p.jeito === 'escriba') r(c, x + 1, y + 4, 4, 3, '#e8dcc0'); // alguém copiando na janela
-  if (p.jeito === 'insula-flores' || p.jeito === 'casa-livia') {
+  if (p.jeito === 'insula-flores' || p.jeito === 'casa-calpurnia') {
     // o vaso de flor no peitoril
     r(c, x - 1, y + 7, 8, 3, '#a0603a');
     for (let f = 0; f < 4; f++) r(c, x + f * 2 - 1, y + 4 + (f % 2), 2, 3, escolhe(['#e06080', '#f0d040', '#f4f4f0', '#c84a3a'], sorte(p.x + k, f, 8)));
   }
-  if (p.jeito === 'casa-livia') r(c, x, y, 6, 3, '#8a2a3a'); // a cortina vermelha
+  if (p.jeito === 'casa-calpurnia') r(c, x, y, 6, 3, '#8a2a3a'); // a cortina vermelha
 }
 
 function porta(c: Ctx, x: number, y: number, p: Predio, aberta: boolean) {
@@ -4107,7 +4107,7 @@ function jeitoDaLoja(c: Ctx, p: Predio, w: number, total: number, fachadaY: numb
       r(c, portaX + 20, total - 12, 16, 8, '#a8743a');
       for (let k = 0; k < 4; k++) r(c, portaX + 21 + k * 4, total - 15, 4, 4, k % 2 ? '#d8a050' : '#c08a3a');
       break;
-    case 'casa-livia':
+    case 'casa-calpurnia':
       // um banquinho na porta e uma vassoura encostada (a casa mais arrumada da rua)
       r(c, portaX - 14, total - 8, 10, 3, '#7a4a24');
       r(c, portaX - 13, total - 5, 2, 3, '#4a2a10');
@@ -5473,8 +5473,8 @@ export function pintarPredioAberto(c: Ctx, p: Predio) {
     r(c, w - 39, y0 - 11, 1, 2, '#3a2a1a');
     r(c, w - 28, y0 - 9, 18, 11, '#3a4a3a');
     for (let k = 0; k < 4; k++) r(c, w - 26, y0 - 7 + k * 2, 6 + ((k * 5) % 9), 1, '#d8d8d0');
-  } else if (p.jeito === 'casa-livia') {
-    // a parede da Lívia: um mapa do céu pregado e uma lamparina
+  } else if (p.jeito === 'casa-calpurnia') {
+    // a parede da Casa do Relojoeiro: o mapa do céu dos netos pregado e uma lamparina
     r(c, w / 2 - 10, y0 - 9, 20, 12, '#e8dcc0');
     for (let k = 0; k < 6; k++) r(c, w / 2 - 8 + Math.floor(sorte(k, 3, 7) * 16), y0 - 7 + Math.floor(sorte(k, 4, 7) * 8), 1, 1, '#3a3a6a');
     r(c, w - 22, y0 - 6, 4, 4, '#f2c14e');

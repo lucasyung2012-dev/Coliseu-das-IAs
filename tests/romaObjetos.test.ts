@@ -3,7 +3,7 @@ import { romaNova } from '../src/game/roma/criarRoma';
 import { DIA, aindaLa, livreRoma, novaRoma, type EstadoRoma, type Heroi } from '../src/game/roma/romaNova';
 import {
   ACHADOS_E_PERDIDOS, CHAVE_OBJETOS, DA_MOCHILA, DONOS, NADA, OBJETOS, PEDRINHAS, contexto, donoDaSala, donoEmCasa, falarCom, guardarObjetos, jaPegou, lerObjetos,
-  pegos, semOsPegos, tentarPegar, usarPonto, type EstadoObjetos,
+  donoDoLugar, pegos, semOsPegos, tentarPegar, usarPonto, type EstadoObjetos,
 } from '../src/game/roma/objetosDaHistoria';
 import { ICONES } from '../src/ui/pixel/Icones';
 import { validarProgresso } from '../src/game/progresso';
@@ -14,7 +14,7 @@ const em = (f: number): EstadoRoma => ({ ...s0, relogio: DIA * f });
 const MANHA = 0.15;
 const TARDE = 0.5;
 const NOITE = 0.8;
-const ctx = (dono: 'livia' | 'fio' | 'marcelo' | null, emCasa: boolean, heroi: Heroi = 'cassius', f = MANHA) => contexto(heroi, dono, emCasa, DIA * f);
+const ctx = (dono: 'livia' | 'calpurnia' | 'fio' | 'marcelo' | null, emCasa: boolean, heroi: Heroi = 'cassius', f = MANHA) => contexto(heroi, dono, emCasa, DIA * f);
 const coisa = (id: string) => ro.coisas.find((c) => c.id === id || c.historia === id);
 const itemDe = (titulo: string, objeto: string) => {
   const c = ro.coisas.find((k) => k.guardado?.titulo === titulo && k.guardado.partes.some((pt) => pt.itens.some((it) => it.objeto === objeto)));
@@ -55,15 +55,25 @@ describe('os objetos da história', () => {
     }
   });
 
-  it('a casa tem dono, e a rotina diz quando ele está em casa (a Lívia sai de tarde)', () => {
-    expect(donoDaSala('sala:casa-casa-livia')).toBe('livia');
-    expect(donoDaSala('sala:casa-casa-livia-2')).toBe('livia');
+  it('a casa tem dono, e a rotina diz quando ele está em casa (a Lívia e a Dona Calpúrnia saem de tarde)', () => {
+    expect(donoDaSala('sala:casa-casa-calpurnia')).toBe('calpurnia');
+    expect(donoDaSala('sala:casa-casa-calpurnia-2')).toBe('calpurnia');
+    // a oficina da Ctesíbia (o prédio 'relojoeiro') não é da Dona Calpúrnia
+    expect(donoDaSala('sala:casa-relojoeiro')).toBe(null);
+    // a Lívia mora num cantinho dentro da Biblioteca (na rua): só o cantinho é dela, não a Biblioteca inteira
+    const estante = coisa('estante-livia')!;
+    expect(donoDoLugar(ro, 'rua', estante.x - 1, estante.y)).toBe('livia');
+    const bib = ro.predios.find((p) => p.id === 'biblioteca')!;
+    expect(donoDoLugar(ro, 'rua', bib.x + 3, bib.y + 3)).toBe(null);
+    expect(donoDoLugar(ro, 'sala:casa-oficina-fio', 2, 2)).toBe('fio');
     expect(donoDaSala('sala:casa-oficina-fio-1')).toBe('fio');
     expect(donoDaSala('sala:casa-taverna')).toBe('marcelo');
     expect(donoDaSala('rua')).toBe(null);
     expect(donoEmCasa(ro, em(MANHA), 'livia')).toBe(true);
     expect(donoEmCasa(ro, em(TARDE), 'livia')).toBe(false);
     expect(donoEmCasa(ro, em(NOITE), 'livia')).toBe(true);
+    expect(donoEmCasa(ro, em(MANHA), 'calpurnia')).toBe(true);
+    expect(donoEmCasa(ro, em(TARDE), 'calpurnia')).toBe(false);
     expect(donoEmCasa(ro, em(TARDE), 'marcelo')).toBe(true);
     for (const d of Object.values(DONOS)) expect(ro.pessoas.some((p) => p.id === d.pessoa), d.pessoa).toBe(true);
   });
@@ -72,10 +82,10 @@ describe('os objetos da história', () => {
     const r = tentarPegar(NADA, { nome: 'Túnica' }, ctx('livia', false));
     expect(r.falas[0]).toEqual({ quem: 'cassius', texto: 'Não é meu.' });
     expect(r.pegou).toBeUndefined();
-    // a chave do avô não é perdida: sem a Lívia, não sai
-    expect(tentarPegar(NADA, itemDe('A cômoda dos pais', 'chave-do-avo')!, ctx('livia', false)).pegou).toBeUndefined();
+    // a chave do avô não é perdida: sem a Dona Calpúrnia, não sai
+    expect(tentarPegar(NADA, itemDe('A cômoda da avó', 'chave-do-avo')!, ctx('calpurnia', false)).pegou).toBeUndefined();
     // a pedrinha perdida no baú dos brinquedos sai
-    const p = tentarPegar(NADA, itemDe('O baú dos brinquedos', 'pedrinha-1')!, ctx('livia', false, 'helios'));
+    const p = tentarPegar(NADA, itemDe('O baú dos brinquedos', 'pedrinha-1')!, ctx('calpurnia', false, 'helios'));
     expect(p.pegou).toBe('pedrinha-1');
     expect(p.falas[0]!.quem).toBe('helios');
   });
@@ -86,22 +96,23 @@ describe('os objetos da história', () => {
     expect(g.falas[0]!.quem).toBe('livia');
     expect(g.pegou).toBeUndefined();
     // empresta
-    const e1 = tentarPegar(NADA, itemDe('A cômoda dos pais', 'chave-do-avo')!, ctx('livia', true));
+    const e1 = tentarPegar(NADA, itemDe('A cômoda da avó', 'chave-do-avo')!, ctx('calpurnia', true));
     expect(e1.pegou).toBe('chave-do-avo');
+    expect(e1.falas[0]!.nome).toBe('Dona Calpúrnia');
     expect(e1.e.emprestados).toEqual(['chave-do-avo']);
     // recusa (as cartas) e a recusa muda depois da caixinha aberta
-    expect(tentarPegar(NADA, itemDe('A cômoda da Lívia', 'cartas-fechadas')!, ctx('livia', true)).pegou).toBeUndefined();
+    expect(tentarPegar(NADA, itemDe('O baú da Lívia', 'cartas-fechadas')!, ctx('livia', true)).pegou).toBeUndefined();
     const caixinha = itemDe('O baú da Lívia', 'caixinha-trancada')!;
     const antes = tentarPegar(NADA, caixinha, ctx('livia', true)).falas.map((f) => f.texto).join(' ');
     const depois = tentarPegar({ ...NADA, marcos: ['caixinha-aberta'] }, caixinha, ctx('livia', true)).falas.map((f) => f.texto).join(' ');
     expect(antes).toContain('chave sumiu');
     expect(depois).toContain('aberta');
     // favor: a cópia vai para a mochila como entrega, e as outras cópias continuam no móvel
-    const f = tentarPegar(NADA, itemDe('A estante escondida', 'copia-dos-porques')!, ctx('livia', true));
+    const f = tentarPegar(NADA, itemDe('A escrivaninha da Lívia', 'copia-dos-porques')!, ctx('livia', true));
     expect(f.pegou).toBe('copia-dos-porques');
     expect(f.falas.map((x) => x.texto).join(' ')).toContain('Mestre Lino');
-    const estante = ro.coisas.find((c) => c.guardado?.titulo === 'A estante escondida')!.guardado!;
-    expect(semOsPegos(estante, f.e).partes[2]!.itens.some((it) => it.objeto === 'copia-dos-porques')).toBe(true);
+    const escrivaninha = ro.coisas.find((c) => c.guardado?.titulo === 'A escrivaninha da Lívia')!.guardado!;
+    expect(semOsPegos(escrivaninha, f.e).partes[1]!.itens.some((it) => it.objeto === 'copia-dos-porques')).toBe(true);
     // o Marcelo dá o que está nos achados e perdidos
     const m = tentarPegar(NADA, ACHADOS_E_PERDIDOS.partes[0]!.itens[0]!, ctx('marcelo', true));
     expect(m.pegou).toBe('chave-da-caixinha');
@@ -123,30 +134,33 @@ describe('os objetos da história', () => {
     expect(falarCom('livia-casa', e, 'cassius')).toBe(null);
   });
 
-  it('AS TRÊS PEDRINHAS voltam para o tabuleiro, e a Lívia conta dos barris do avô', () => {
+  it('AS TRÊS PEDRINHAS voltam para o tabuleiro, e a Dona Calpúrnia conta dos barris do avô', () => {
     let e: EstadoObjetos = { ...NADA, tem: ['pedrinha-1'] };
-    expect(usarPonto('tabuleiro', NADA, ctx('livia', true))).toBe(null);
-    e = usarPonto('tabuleiro', e, ctx('livia', true))!.e;
+    expect(usarPonto('tabuleiro', NADA, ctx('calpurnia', true))).toBe(null);
+    e = usarPonto('tabuleiro', e, ctx('calpurnia', true))!.e;
     expect(e.foram).toEqual(['pedrinha-1']);
     e = { ...e, tem: ['pedrinha-2', 'pedrinha-3'] };
-    const r = usarPonto('tabuleiro', e, ctx('livia', true))!;
+    const r = usarPonto('tabuleiro', e, ctx('calpurnia', true))!;
     expect(r.e.marcos).toContain('moinho-inteiro');
-    expect(r.dePerto?.fala?.quem).toBe('livia');
+    expect(r.dePerto?.fala?.nome).toBe('Dona Calpúrnia');
     expect(PEDRINHAS.every((p) => r.e.foram.includes(p))).toBe(true);
-    const conta = falarCom('livia-casa', r.e, 'octavius')!;
-    expect(conta.falas.map((f) => f.texto).join(' ')).toContain('cômoda dos meus pais');
-    expect(falarCom('livia-casa', conta.e, 'octavius')).toBe(null);
+    // a Lívia não tem nada a ver com os barris (não é a casa dela)
+    expect(falarCom('livia-casa', r.e, 'octavius')).toBe(null);
+    const conta = falarCom('calpurnia', r.e, 'octavius')!;
+    expect(conta.falas.map((f) => f.texto).join(' ')).toContain('minha cômoda');
+    expect(conta.e.marcos).toContain('livia-contou-dos-barris'); // o marco guardado continua com o nome antigo
+    expect(falarCom('calpurnia', conta.e, 'octavius')).toBe(null);
   });
 
   it('OS BARRIS DO AVÔ: a chave emprestada abre, sai a engrenagem número 1, a chave volta e a Dédala explica', () => {
-    expect(usarPonto('barris-do-avo', NADA, ctx('livia', true))).toBe(null);
-    let e = tentarPegar(NADA, itemDe('A cômoda dos pais', 'chave-do-avo')!, ctx('livia', true)).e;
-    const r = usarPonto('barris-do-avo', e, ctx('livia', true, 'octavius'))!;
+    expect(usarPonto('barris-do-avo', NADA, ctx('calpurnia', true))).toBe(null);
+    let e = tentarPegar(NADA, itemDe('A cômoda da avó', 'chave-do-avo')!, ctx('calpurnia', true)).e;
+    const r = usarPonto('barris-do-avo', e, ctx('calpurnia', true, 'octavius'))!;
     expect(r.pegou).toBe('engrenagem-numero-1');
     e = r.e;
     // abrir de novo não dá outra engrenagem
-    expect(usarPonto('barris-do-avo', e, ctx('livia', true))!.e).toBe(e);
-    const volta = falarCom('livia-casa', e, 'octavius')!;
+    expect(usarPonto('barris-do-avo', e, ctx('calpurnia', true))!.e).toBe(e);
+    const volta = falarCom('calpurnia', e, 'octavius')!;
     expect(volta.e.emprestados).toEqual([]);
     expect(volta.e.foram).toContain('chave-do-avo');
     const dedala = falarCom('dedala', volta.e, 'octavius')!;
@@ -156,10 +170,11 @@ describe('os objetos da história', () => {
   });
 
   it('A CÓPIA PARA A ESCOLA: o favor da Lívia vira uma pedrinha na mesa do Mestre Lino', () => {
-    const e = tentarPegar(NADA, itemDe('A estante escondida', 'copia-dos-porques')!, ctx('livia', true)).e;
+    const e = tentarPegar(NADA, itemDe('A escrivaninha da Lívia', 'copia-dos-porques')!, ctx('livia', true)).e;
     expect(falarCom('livia-casa', e, 'helios')!.falas[0]!.texto).toContain('Mestre Lino');
     const r = usarPonto('entrega-escola', e, ctx(null, false))!;
     expect(r.e.tem).toEqual(['pedrinha-2']);
+    expect(r.falas.map((f) => f.texto).join(' ')).toContain('Livro das Mil Perguntas');
     expect(r.e.foram).toContain('copia-dos-porques');
     expect(usarPonto('entrega-escola', r.e, ctx(null, false))).toBe(null);
   });
@@ -171,6 +186,9 @@ describe('os objetos da história', () => {
     const r = usarPonto('bilhete-quem-vier', NADA, ctx('livia', false, 'cassius', TARDE))!;
     expect(r.pegou).toBe('bilhete-para-quem-vier');
     expect(r.falas.map((f) => f.texto).join(' ')).toContain('luneta');
+    // o bilhete aponta para lugares que existem: a biblioteca e o sótão da Casa do Relojoeiro
+    expect(OBJETOS['bilhete-para-quem-vier']!.texto).toContain('Casa do Relojoeiro');
+    expect(ro.predios.find((p) => p.id === 'casa-calpurnia')?.nome).toBe('Casa do Relojoeiro');
     expect(aindaLa(c, { ...em(TARDE), pegos: pegos(r.e) })).toBe(false);
     expect(usarPonto('luneta', NADA, ctx('livia', true, 'helios', MANHA))!.e.marcos).toEqual([]);
     expect(usarPonto('luneta', NADA, ctx('livia', true, 'helios', NOITE))!.e.marcos).toEqual(['viu-as-tres-estrelas']);
@@ -193,9 +211,9 @@ describe('os objetos da história', () => {
 
   it('os pontos de olhar de perto (retrato, tear, brinquedos) têm o comentário de cada um', () => {
     for (const h of ['cassius', 'octavius', 'helios'] as Heroi[]) expect(usarPonto('retrato', NADA, ctx('livia', true, h))!.dePerto!.fala!.quem).toBe(h);
-    expect(usarPonto('tear', NADA, ctx('livia', true))!.dePerto!.fala!.quem).toBe('livia');
-    expect(usarPonto('tear', NADA, ctx('livia', false))!.dePerto!.fala!.quem).toBe('cassius');
-    for (const p of ['cavalinho', 'piao']) expect(ICONES).toContain(usarPonto(p, NADA, ctx('livia', true))!.dePerto!.icone);
+    expect(usarPonto('tear', NADA, ctx('calpurnia', true))!.dePerto!.fala!.nome).toBe('Dona Calpúrnia');
+    expect(usarPonto('tear', NADA, ctx('calpurnia', false))!.dePerto!.fala!.quem).toBe('cassius');
+    for (const p of ['cavalinho', 'piao']) expect(ICONES).toContain(usarPonto(p, NADA, ctx('calpurnia', true))!.dePerto!.icone);
   });
 
   it('guarda numa chave própria e lê de volta; lixo vira o começo', () => {

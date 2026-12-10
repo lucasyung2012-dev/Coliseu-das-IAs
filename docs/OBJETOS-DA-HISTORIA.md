@@ -6,6 +6,14 @@
 > que TODAS fazer sentido para a história. Nada de 'vai buscar meu gato só porque sim'."
 >
 > O baú pessoal NÃO foi feito (o Lucas ainda vai definir).
+>
+> **Correção de 10/12/2026 (aprovada pelo Lucas):** a HISTORIA.md diz que a Lívia é órfã e foi criada DENTRO da
+> Grande Biblioteca. Então a Lívia mora num **cantinho dela dentro da Biblioteca** (Campo de Marte), e a casa grande
+> da Baixada (que era "a casa da Lívia") virou a **Casa do Relojoeiro**: a casa da **Dona Calpúrnia**, viúva, e dos
+> dois netos, a **Clélia** e o **Pérsio**. O marido dela, o **Teófilo** (já morreu), era o relojoeiro do bairro e
+> escondeu a engrenagem número 1 num barril. As coisas da Lívia foram com ela; as da família ficaram na casa. Os ids
+> dos objetos e dos marcos não mudaram (o que já está guardado no aparelho continua valendo). Nomes e falas novas são
+> RASCUNHO.
 
 ## Como funciona (as regras do jogo)
 
@@ -20,28 +28,31 @@
 - **Achados e perdidos**: coisas perdidas têm dono. Falar com o dono devolve e dá uma recompensa que faz sentido
   (uma pista, uma chave, um caminho aberto, uma lembrança). Existe uma **caixa de achados e perdidos** embaixo do
   balcão da Taverna do Caneco Torto (o Marcelo guarda o que os fregueses esquecem).
-- **Pontos da casa da Lívia** (a casa modelo): a luneta, o retrato, o tear, os brinquedos e o tabuleiro do moinho
-  são de olhar de perto (uma tela com a coisa grande e um comentário). Não vão para a mochila.
+- **Pontos de olhar de perto**: na Casa do Relojoeiro, a luneta, o tear, os brinquedos e o tabuleiro do moinho; no
+  cantinho da Lívia, o retrato. Uma tela com a coisa grande e um comentário. Não vão para a mochila.
 
 ## As rotinas (quem está em casa quando)
 
 | Dono | Casa | Em casa | Fora |
 | --- | --- | --- | --- |
-| Lívia | casa da Lívia (3 andares) | manhã e noite | de tarde, entregando pão (as cópias saem escondidas nos cestos) |
+| Lívia | o cantinho dela, dentro da Biblioteca (Campo de Marte) | manhã e noite | de tarde, entregando pão (as cópias saem escondidas nos cestos) |
+| Dona Calpúrnia | Casa do Relojoeiro, na Baixada (3 andares) | manhã (ensina as crianças do bairro) e noite | de tarde, no mercado com os netos |
 | Fio | oficina do Fio | manhã e noite | de tarde, cantando as músicas da irmã pela cidade |
 | Marcelo | Taverna do Caneco Torto | sempre | - |
 | Ápio, o zelador | a Cúria (senado, no Fórum) | pela rotina dele | - |
 | Dédala | oficina das engrenagens | pela rotina dela | - |
 
-Os pais da Lívia não são personagens (não aparecem). Por isso a Lívia responde pela casa inteira.
+Os netos (Clélia e Pérsio) não aparecem como pessoas: a Dona Calpúrnia responde pela casa inteira. Na Biblioteca,
+só o cantinho é da Lívia (a cama, o baú, a escrivaninha, a estante); o resto do salão não tem dono.
 
 ## Os objetos e as missões
 
 ### 1. A chavinha de bronze (chave) e a caixinha trancada
 
-- **Por que existe**: na casa da Lívia já existia a caixinha trancada no baú dela, com "a chave não está aqui".
+- **Por que existe**: no baú da Lívia (no cantinho dela, na Biblioteca) tem a caixinha trancada, com "a chave não
+  está aqui".
 - **Onde**: na caixa dos achados e perdidos da taverna. Perdida (pode pegar mesmo sem ninguém olhando).
-  Com o Marcelo: "Achei no chão na noite do incêndio da Biblioteca. A fitinha azul é da professora."
+  Com o Marcelo: "Achei no chão na noite do incêndio da Biblioteca. A fitinha azul é da menina da Biblioteca."
 - **Para quê**: devolver para a Lívia. Ela abre a caixinha e dá **A primeira lição** (carta).
 - **Desbloqueia**: o marco `caixinha-aberta`. Depois disso, a recusa da caixinha muda de fala.
 
@@ -53,44 +64,53 @@ Os pais da Lívia não são personagens (não aparecem). Por isso a Lívia respo
 
 ### 3. As três pedrinhas pretas (o jogo do moinho)
 
-- **Por que existe**: o tabuleiro do moinho na sala da família já dizia que faltavam três pedrinhas pretas.
+- **Por que existe**: o tabuleiro do moinho na sala da família da Casa do Relojoeiro já dizia que faltavam três
+  pedrinhas pretas. São da Dona Calpúrnia.
 - **Onde**: (1) no baú dos brinquedos do sótão (perdida); (2) na mesa do Mestre Lino na escola (recompensa do
-  favor da cópia, item 6); (3) na caixa dos achados e perdidos da taverna (perdida).
+  favor da cópia, item 6: um colega da escola deixou para o Pérsio); (3) na caixa dos achados e perdidos da taverna
+  (perdida).
 - **Para quê**: pôr no tabuleiro (usar o tabuleiro com elas na mochila).
-- **Desbloqueia**: com as três, o marco `moinho-inteiro`. A Lívia conta a pista dos **barris do
-  avô** ("dois barris que não são para beber").
+- **Desbloqueia**: com as três, o marco `moinho-inteiro`. A Dona Calpúrnia conta a pista dos **barris do
+  avô** ("dois barris que não são para beber"). O marco dessa conversa continua com o nome antigo
+  (`livia-contou-dos-barris`), para não mexer no que já está guardado.
 
 ### 4. A chave de ferro do avô (chave, EMPRESTADA)
 
 - **Por que existe**: no porão havia o recado do avô: dois barris "não são para beber".
-- **Onde**: gaveta do meio da cômoda dos pais. Com a Lívia em casa ela **empresta** ("É a única coisa dele que
-  ainda abre alguma coisa"). Sem ela: "Não é meu."
-- **Para quê**: abrir os barris do avô no porão. Depois, devolver para a Lívia.
+- **Onde**: gaveta do meio da cômoda da avó (Casa do Relojoeiro). Com a Dona Calpúrnia em casa ela **empresta** ("É
+  a única coisa dele que ainda abre alguma coisa"). Sem ela: "Não é meu."
+- **Para quê**: abrir os barris do avô Teófilo no porão. Depois, devolver para a Dona Calpúrnia.
 - **Desbloqueia**: o marco `barris-abertos` e a engrenagem número 1.
 
 ### 5. A engrenagem número 1 (engrenagem da história)
 
 - **Por que existe**: a Dédala, na oficina das engrenagens, diz que "falta a número 1".
-- **Onde**: no fundo falso de um dos barris do avô.
+- **Onde**: no fundo falso de um dos barris do avô, com um bilhete do Teófilo: PARA A DÉDALA, QUANDO A LEI ACABAR.
+  (Na oficina da Ctesíbia, no Bairro das Máquinas, já se falava de "um relojoeiro da Baixada" que vinha olhar o
+  quadro das engrenagens: é ele.)
 - **Para quê**: mostrar para a Dédala. Ela explica que é a primeira de todas, mas não fica com ela: "não antes"
   ("Guarda bem. Quando a Lei acabar, você traz": a primeira engrenagem da primeira máquina, a maior de todas embaixo da cidade). RASCUNHO de lore, para o Lucas decidir.
 - **Importante**: NÃO é a moeda ENGRENAGENS do ferreiro (o `pecas` do save). É outra coisa, um objeto único.
 
-### 6. A cópia do Livro dos Porquês (favor da Lívia)
+### 6. A cópia do Livro das Mil Perguntas (favor da Lívia)
 
-- **Por que existe**: as cópias saem escondidas nos cestos de pão; a Lei fechou a escola do Mestre Lino.
-- **Onde**: na estante escondida do porão. Com a Lívia em casa ela pede um **favor**: "Deixa na mesa do Mestre
-  Lino?". Sem ela: "Não é meu." (as cópias continuam na estante: são várias).
+- **Por que existe**: a Lívia é copista; as cópias saem escondidas nos cestos de pão; a Lei fechou a escola do
+  Mestre Lino. (O nome do livro é o da HISTORIA.md; o id continua `copia-dos-porques`, do nome antigo.)
+- **Onde**: na gaveta do meio da escrivaninha da Lívia, no cantinho dela na Biblioteca. Com a Lívia em casa ela pede
+  um **favor**: "Deixa na mesa do Mestre Lino?". Sem ela: "Não é meu." (as cópias continuam na gaveta: são várias).
 - **Para quê**: entregar na mesa do Mestre Lino, na escola fechada da Baixada.
-- **Desbloqueia**: o marco `copia-entregue` e a pedrinha número 2 (as crianças deixaram para "a professora").
+- **Desbloqueia**: o marco `copia-entregue` e a pedrinha número 2 (um colega deixou para o Pérsio: "É DO JOGO DA SUA
+  AVÓ?").
 
 ### 7. O bilhete PARA QUEM VIER (deixado para você)
 
 - **Por que existe**: mostra a regra "dono fora": a Lívia sai de tarde e deixa um recado para os três.
-- **Onde**: na mesinha de flores do átrio, só de tarde.
-- **Para quê**: leva até o livro "O mapa do céu" e até a **luneta do sótão**, de noite.
+- **Onde**: em cima da cama da Lívia, no cantinho dela na Biblioteca, só de tarde.
+- **O que diz**: o mapa do céu está na biblioteca da Casa do Relojoeiro, e a Dona Calpúrnia deixa subir no sótão,
+  onde fica a luneta do avô.
+- **Para quê**: leva até o livro "O mapa do céu" e até a **luneta do sótão da Casa do Relojoeiro**, de noite.
 
-### 8. A luneta do sótão (ponto)
+### 8. A luneta do sótão (ponto, na Casa do Relojoeiro: a luneta do avô Teófilo, onde os netos olham as estrelas)
 
 - **Por que existe**: o livro "O mapa do céu" diz que três estrelas juntas em cima do Coliseu apontam para o norte, e
   que é preciso estar no alto para ver as três.
@@ -114,20 +134,22 @@ Os pais da Lívia não são personagens (não aparecem). Por isso a Lívia respo
 - **Recompensa**: a Lívia dá **a pena de carvão** (lembrança: amigo dos Copistas) e fala de ler para o povo no Fórum
   (prepara o Ato 4).
 
-### Os pontos de olhar de perto da casa da Lívia
+### Os pontos de olhar de perto
 
-- **O retrato**: um desenho de carvão da Lívia pequena; atrás, "MINHA PRIMEIRA ALUNA" assinado "C." (o Mestre Cass).
-  Cada gladiador comenta de um jeito.
-- **O tear**: o pano azul com três estrelas (as bandeiras do Ato 6). Se a Lívia está em casa, ela comenta.
-- **O cavalinho de pau e o pião**: brinquedos da Lívia pequena, só para olhar (e uma frase de cada gladiador).
-- **O tabuleiro do moinho**: onde se põem as três pedrinhas.
+- **O retrato** (no cantinho da Lívia, pendurado do lado da cama): um desenho de carvão da Lívia pequena; atrás,
+  "MINHA PRIMEIRA ALUNA" assinado "C." (o Mestre Cass). Cada gladiador comenta de um jeito.
+- **As marcas de altura** (na coluna da entrada do cantinho): riscadas a faca, a primeira com um 5 do lado.
+- **O tear** (Casa do Relojoeiro): o pano azul com três estrelas (as bandeiras do Ato 6). Se a Dona Calpúrnia está
+  em casa, ela comenta.
+- **O cavalinho de pau e o pião** (Casa do Relojoeiro): brinquedos dos netos, só para olhar.
+- **O tabuleiro do moinho** (Casa do Relojoeiro): onde se põem as três pedrinhas.
 
 ### As coisas que ficam (recusas com motivo)
 
-- **Cartas fechadas** (cômoda da Lívia): "São todas da mesma pessoa. Um dia eu abro." (deixei o mistério do irmão
-  com M sem tocar).
-- **Minerva, a boneca**: "Ela vigia o quarto quando eu saio."
-- **A caixinha trancada**: antes da chavinha, a Lívia conta que perdeu a chave no incêndio.
+- **Cartas fechadas** (no fundo do baú da Lívia): "São todas da mesma pessoa. Um dia eu abro." (o mistério de quem
+  manda as cartas ficou sem resposta).
+- **Minerva, a boneca** (no baú da Lívia): "Ela vigia o meu cantinho quando eu saio."
+- **A caixinha trancada** (no baú da Lívia): antes da chavinha, a Lívia conta que perdeu a chave no incêndio.
 - **As coisas da irmã do Fio** (fita, flautinha): "Fica aqui, esperando ela."
 
 ## Onde o progresso fica guardado (os saves)
@@ -137,10 +159,29 @@ Regra do Lucas: "Nunca mexa nos saves de ninguém." Os objetos ficam numa chave 
 mudou nada. Tem um teste que carrega um save do jeito antigo e confere que fica igualzinho, e que pegar e devolver
 objetos não toca nele.
 
+## Onde mora cada coisa (depois da correção de 10/12/2026)
+
+| Coisa | Onde | De quem |
+| --- | --- | --- |
+| Chavinha de bronze | achados e perdidos da taverna | Lívia |
+| Caixinha trancada, Minerva, cartas fechadas | baú da Lívia (cantinho na Biblioteca) | Lívia |
+| A primeira lição | dentro da caixinha (a Lívia dá) | (fica com você) |
+| Retrato da Lívia pequena, marcas de altura | cantinho na Biblioteca | Lívia |
+| Cópia do Livro das Mil Perguntas | escrivaninha da Lívia | Lívia (favor) |
+| Livro das Mil Perguntas (o do carimbo RECOLHIDO) | estante da Lívia | Lívia |
+| Bilhete PARA QUEM VIER | cama da Lívia, de tarde | deixado para você |
+| Caderno queimado | porão do Fórum | Lívia |
+| Chave do avô | cômoda da avó (Casa do Relojoeiro) | Dona Calpúrnia (emprestada) |
+| Barris e engrenagem número 1 | adega do porão da Casa do Relojoeiro | do avô Teófilo, para a Dédala |
+| Pedrinhas e tabuleiro do moinho | sótão, escola, taverna / sala da família | Dona Calpúrnia |
+| Brinquedos, luneta, tear | Casa do Relojoeiro | a família |
+
 ## Perguntas para o Lucas
 
-1. A HISTORIA.md antiga diz que a Lívia é órfã; a casa tem a "cômoda dos pais". Deixei os pais como quem não
-   aparece (viajando? já se foram?). Você decide.
+1. (Resolvida em 10/12/2026: a Lívia é órfã e mora na Biblioteca; a casa grande virou a Casa do Relojoeiro.) No
+   sótão da Casa do Relojoeiro continuam o berço vazio, o cavalinho com um nome que começa com M e o bilhete
+   "QUANDO EU VOLTAR A GENTE TERMINA O JOGO". Antes era um mistério da família da Lívia; agora é da família da Dona
+   Calpúrnia (um filho que foi embora? o pai dos netos?). Você decide.
 2. A Dédala e a engrenagem número 1: o que ela abre lá na frente? (Deixei "não antes".)
 3. A pedrinha da escola: está bom ser a recompensa do favor da cópia?
 4. Quer mais coisas na caixa de achados e perdidos do Marcelo (de outros personagens)?

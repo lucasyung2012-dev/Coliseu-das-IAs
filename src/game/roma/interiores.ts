@@ -29,7 +29,7 @@ import { baseDe, type CoisaRoma, type Descanso, type Predio, type Roma, type Tip
 export const TRANCADOS = new Set<string>([]);
 
 /** As portas com a lanterna de bronze do lado (acesa de noite). As outras têm só a soleira. */
-export const COM_LANTERNA = new Set(['concordia', 'senado', 'basilica', 'vinhos', 'taverna', 'cofre', 'lamparinas', 'padaria', 'termopolio', 'banhos', 'casa-livia', 'oficina-fio', 'coliseu', 'hospedaria', 'refeitorio']);
+export const COM_LANTERNA = new Set(['concordia', 'senado', 'basilica', 'vinhos', 'taverna', 'cofre', 'lamparinas', 'padaria', 'termopolio', 'banhos', 'casa-calpurnia', 'oficina-fio', 'coliseu', 'hospedaria', 'refeitorio']);
 
 /** O chão de dentro de cada prédio: o tipo e as cores (nenhum repete o par). */
 export type TipoPiso = 'tabuas' | 'ladrilho' | 'mosaico' | 'terra' | 'pedra' | 'xadrez' | 'marmore' | 'palha' | 'grama' | 'caminho';
@@ -47,7 +47,7 @@ export const PISOS: Record<string, Piso> = {
   'insula-rachada': { tipo: 'pedra', cor: '#8a7462', cor2: '#5a4434' },
   escola: { tipo: 'ladrilho', cor: '#c8b48e', cor2: '#8e6e4a' },
   taverna: { tipo: 'tabuas', cor: '#6a4428', cor2: '#3e2614' },
-  'casa-livia': { tipo: 'tabuas', cor: '#a07a50', cor2: '#7a5a34' },
+  'casa-calpurnia': { tipo: 'tabuas', cor: '#a07a50', cor2: '#7a5a34' },
   'oficina-fio': { tipo: 'pedra', cor: '#7a7468', cor2: '#5a554c' },
   lamparinas: { tipo: 'ladrilho', cor: '#b8683a', cor2: '#a05a32' },
   perfumista: { tipo: 'mosaico', cor: '#eadcd0', cor2: '#7a3a8a' },

@@ -27,7 +27,7 @@ export const DETALHES: Record<string, [number, number, TipoMovel][]> = {
   'lamparinas': [[0, 1, 'molde-lamparina'], [0, 7, 'lamparina-pendurada'], [3, 7, 'cesto-pavios']],
   'insula-pombos': [[1, 0, 'mapa-rotas-pombo'], [4, 3, 'cesto-penas']],
   'insula-flores': [[1, 0, 'jarros-agua-flor'], [4, 3, 'cesto-petalas']],
-  'casa-livia': [[3, 0, 'retrato-livia'], [0, 3, 'bau-livia']],
+  'casa-calpurnia': [[3, 0, 'afresco'], [0, 3, 'bau-viajante']],
   'augures': [[3, 0, 'ceu-augure'], [0, 3, 'banco-augure']],
   'casa-sibila': [[3, 0, 'pendulo-sibila'], [0, 3, 'engrenagens-caixa']],
   'afrescos': [[7, 0, 'escada-pintor'], [0, 3, 'baldes-cal'], [5, 3, 'esbocos-chao']],

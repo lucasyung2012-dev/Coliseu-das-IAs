@@ -1,8 +1,16 @@
 import type { Planta } from './plantas';
-import { ESTANTE_DA_BIBLIOTECA, ESTANTE_DA_SALA, ESTANTE_DAS_ESTRELAS, ESTANTE_DAS_LICOES, ESTANTE_DO_AVO, ESTANTE_DO_QUARTO, ESTANTE_DOS_SALVOS, ESTANTE_ESCONDIDA } from './livrosDaLivia';
+import { ESTANTE_DA_BIBLIOTECA, ESTANTE_DA_SALA, ESTANTE_DAS_ESTRELAS, ESTANTE_DAS_LICOES, ESTANTE_DO_AVO, ESTANTE_DO_QUARTO_DOS_NETOS, ESTANTE_DOS_SALVOS, ESTANTE_ESCONDIDA } from './livrosDaLivia';
 
 /**
- * A CASA DA LÍVIA, GRANDE (09/12/2026, o protótipo aprovado pelo Lucas: "todas as casas estão muito
+ * A CASA DO RELOJOEIRO (10/12/2026, a correção aprovada pelo Lucas). Esta casa grande era a "casa da Lívia", mas
+ * a HISTORIA.md diz que a Lívia é órfã e foi criada DENTRO da Grande Biblioteca. Então a Lívia voltou a morar lá
+ * (no cantinho dela: cantinhoDaLivia.ts) e esta casa virou a de outra família: a DONA CALPÚRNIA, viúva, e os dois
+ * netos, a CLÉLIA e o PÉRSIO. O marido dela, o TEÓFILO (já morreu), era o relojoeiro do bairro: foi ele quem
+ * escondeu a engrenagem número 1 da Dédala num dos barris do porão. Desde que a Lei fechou a escola do Mestre Lino,
+ * a Dona Calpúrnia ensina as crianças do bairro na sala das lições ("a professora"). Os nomes e as falas novas são
+ * RASCUNHO para o Lucas reescrever.
+ *
+ * A CASA GRANDE (09/12/2026, o protótipo aprovado pelo Lucas: "todas as casas estão muito
  * pequenininhas... A ideia é casa ser tipo uma planta de um andar bem gigante, bem detalhada, vários
  * quartos, uma sala... podia ter um porão, um sótão"). Uma casa de um andar só, bem grande, mais o porão
  * (pela despensa) e o sótão (pela escada no fim do corredor).
@@ -14,12 +22,13 @@ import { ESTANTE_DA_BIBLIOTECA, ESTANTE_DA_SALA, ESTANTE_DAS_ESTRELAS, ESTANTE_D
  * de brinquedos.
  *
  * - no FUNDO (longe da porta da rua): a despensa (com o alçapão do porão), a cozinha, o lavatório, a sala das
- *   lições (onde a Lívia ensina as crianças do bairro) e a sala de brinquedos;
+ *   lições (onde a Dona Calpúrnia ensina as crianças do bairro) e a sala de brinquedos;
  * - embaixo deles, o corredor comprido (e a escada do sótão no fim);
- * - no meio: a sala de jantar, o átrio (que vai da porta da rua até o corredor), o quarto dos pais e o da Lívia;
- * - na frente: a sala da família, a sala de costura da mãe e a biblioteca (pelo quarto da Lívia);
- * - o porão: a adega do avô, o depósito das coisas velhas e, atrás dos barris, o esconderijo dos livros;
- * - o sótão: os baús da família e o canto da janela, onde a Lívia ia olhar as estrelas.
+ * - no meio: a sala de jantar, o átrio (que vai da porta da rua até o corredor), o quarto da avó e o dos netos;
+ * - na frente: a sala da família, a sala de costura da avó e a biblioteca (pelo quarto dos netos);
+ * - o porão: a adega do avô, o depósito das coisas velhas e, atrás dos barris, o esconderijo dos livros (dos
+ *   Copistas: a Lívia vem copiar aqui de vez em quando);
+ * - o sótão: os baús da família e o canto da janela, onde os netos olham as estrelas pela luneta do avô.
  *
  * Tudo da casa antiga continua (as falas, o que tem dentro das gavetas, a cama, o assento e a estante da
  * história). As falas novas e o que tem dentro dos móveis novos são RASCUNHO para o Lucas reescrever.
@@ -38,7 +47,7 @@ const XADREZ = { tipo: 'xadrez' as const, cor: '#e8dcc4', cor2: '#6a4a3a' };
 const TERRA = { tipo: 'terra' as const, cor: '#8a7050', cor2: '#6a5434' };
 const PEDRA = { tipo: 'pedra' as const, cor: '#8a8478', cor2: '#6a645a' };
 
-export const CASA_LIVIA: Planta = {
+export const CASA_RELOJOEIRO: Planta = {
   porta: 20,
   parede: '#ead8b4',
   paredeEstilo: 'afresco',
@@ -119,10 +128,10 @@ export const CASA_LIVIA: Planta = {
           paredeEstilo: 'azulejo',
           moveis: [[18, 1, 'latrina'], [20, 1, 'espelho-bronze'], [22, 1, 'tanque-lavar'], [23, 3, 'bacia-barbeiro'], [23, 4, 'pilha-toalhas'], [18, 4, 'ganchos-toalha'], [18, 7, 'balde-agua'], [23, 7, 'jarros-perfume'], [20, 5, 'banco-banho'], [19, 2, 'tapete-azul']],
         },
-        // 5: o quarto dos pais (a cama de casal com as velas dos dois lados, um baú só no pé da cama, a cômoda
-        // da mãe com o espelho e o canto da roca)
+        // 5: o quarto da avó (a cama de casal com as velas dos dois lados, um baú só no pé da cama, a cômoda
+        // com o espelho e o canto da roca)
         {
-          nome: 'quarto dos pais',
+          nome: 'quarto da avó',
           r: [26, 14, 35, 22],
           piso: TABUA_ESCURA,
           parede: '#e4c8b0',
@@ -133,18 +142,17 @@ export const CASA_LIVIA: Planta = {
             [29, 17, 'tapete'],
           ],
         },
-        // 6: o quarto da Lívia, arrumado (09/12, o Lucas: "muito bagunçado, 2 baús no mesmo quarto, monte de
-        // brinquedo jogado"): a cama com o baú dela do lado, a estante e a cômoda na parede, a mesa de
-        // estudar na janela, os brinquedos todos no canto (o cesto e a prateleira) e só a boneca esquecida
-        // do lado da cama
+        // 6: o quarto dos netos, arrumado (09/12, o Lucas: "muito bagunçado, 2 baús no mesmo quarto, monte de
+        // brinquedo jogado"): a cama com o baú do lado, a estante e a cômoda na parede, a mesa de estudar na
+        // janela, os brinquedos todos no canto (o cesto e a prateleira) e só a boneca esquecida do lado da cama
         {
-          nome: 'quarto da Lívia',
+          nome: 'quarto dos netos',
           r: [37, 14, 46, 22],
           piso: TABUA,
           parede: '#d8e0c8',
           paredeEstilo: 'reboco',
           moveis: [
-            [37, 14, 'bau-livia', 'sul'], [38, 14, 'cama'], [39, 14, 'retrato-livia'], [43, 14, 'comoda'], [45, 14, 'janela-arco'], [46, 14, 'vaso-girassol'],
+            [37, 14, 'bau-viajante', 'sul'], [38, 14, 'cama'], [39, 14, 'afresco'], [43, 14, 'comoda'], [45, 14, 'janela-arco'], [46, 14, 'vaso-girassol'],
             [39, 15, 'boneca-pano'], [37, 17, 'estante', 'leste'],
             [46, 17, 'escrivaninha', 'oeste'], [45, 17, 'cadeira', 'leste'],
             [37, 22, 'cesto-brinquedos'], [38, 22, 'prateleira-brinquedos'], [44, 22, 'estante-tabuinhas'], [46, 22, 'caixote-livros'],
@@ -177,7 +185,7 @@ export const CASA_LIVIA: Planta = {
             [2, 26, 'tapete-grande'],
           ],
         },
-        // 9: a sala das lições (09/12, no lugar do jardim): a mesa da Lívia na frente, os banquinhos das
+        // 9: a sala das lições (09/12, no lugar do jardim): a mesa da Dona Calpúrnia na frente, os banquinhos das
         // crianças do bairro em duas turmas, as tabuinhas e os rolos
         {
           nome: 'sala das lições',
@@ -193,8 +201,8 @@ export const CASA_LIVIA: Planta = {
             [25, 8, 'pilha-rolos'], [35, 8, 'vaso-grande'],
           ],
         },
-        // 10: a biblioteca (o estudo da Lívia, pela porta do quarto dela: as estantes do avô, a escrivaninha
-        // das lições, o globo do céu)
+        // 10: a biblioteca (pela porta do quarto dos netos: as estantes do avô, a escrivaninha das lições, o
+        // globo do céu)
         {
           nome: 'biblioteca',
           r: [37, 24, 46, 32],
@@ -208,7 +216,7 @@ export const CASA_LIVIA: Planta = {
             [39, 26, 'tapete'],
           ],
         },
-        // 11: a sala de costura da mãe (o tear, a mesa de cortar, o canto da roca, as tinas de tingir)
+        // 11: a sala de costura da avó (o tear, a mesa de cortar, o canto da roca, as tinas de tingir)
         {
           nome: 'sala de costura',
           r: [26, 24, 35, 32],
@@ -240,7 +248,7 @@ export const CASA_LIVIA: Planta = {
         },
       ],
       // a despensa só pela cozinha; o lavatório não se abre na cozinha nem na sala das lições; os quartos não se
-      // abrem um no outro nem no átrio; a biblioteca só pelo quarto da Lívia; a costura só pelo átrio
+      // abrem um no outro nem no átrio; a biblioteca só pelo quarto dos netos; a costura só pelo átrio
       semPorta: [[1, 3], [2, 4], [4, 9], [0, 5], [5, 6], [5, 11], [10, 11]],
     },
     {
@@ -325,8 +333,7 @@ export const CASA_LIVIA: Planta = {
   ],
   camas: [{ andar: 0, x: 38, y: 15 }],
   sentar: [{ andar: 0, x: 1, y: 28 }],
-  // a estante da história (a do carimbo RECOLHIDO) fica na biblioteca
-  mover: { 'estante-livia': { andar: 0, x: 37, y: 24 } },
+  // (a estante da história, a do carimbo RECOLHIDO, foi com a Lívia para o cantinho dela na Biblioteca)
   // os livros escritos à mão das estantes da casa (10/12/2026; as do quarto, da sala e do esconderijo estão
   // no `abrir` delas, lá embaixo)
   estantes: [
@@ -339,41 +346,41 @@ export const CASA_LIVIA: Planta = {
   olhar: [
     // ---- as falas da casa antiga (no lugar novo)
     { andar: 0, x: 24, y: 20, texto: 'O altarzinho da família. Uma vela acesa, um pão pequeno e três bonequinhos de barro. Um quarto bonequinho está deitado, embrulhado num pano.' },
-    { andar: 0, x: 16, y: 14, texto: 'O busto de pedra do avô da Lívia, de nariz comprido e cara séria. Alguém pôs uma coroinha de flores na cabeça dele.' },
+    { andar: 0, x: 16, y: 14, texto: 'O busto de pedra do Teófilo, o relojoeiro, de nariz comprido e cara séria. Alguém pôs uma coroinha de flores na cabeça dele.' },
     { andar: 0, x: 7, y: 18, texto: 'A mesa da família, com quatro pratos. Só três estão usados. O quarto prato fica sempre limpo, esperando alguém.' },
     { andar: 0, x: 9, y: 1, texto: 'Uma panela de lentilhas no fogo, ainda morna. Do lado, um bilhete: COMA ANTES DE ESFRIAR. E LEIA O CAPÍTULO DOIS.' },
-    { andar: 0, x: 39, y: 14, texto: 'O retrato da Lívia pequena, com um livro maior que ela no colo. Alguém escreveu embaixo: A PROFESSORA.' },
+    { andar: 0, x: 39, y: 14, texto: 'Um desenho pendurado na parede: dois netos e uma avó na frente de um relógio de água. Embaixo, em letra de criança: A NOSSA CASA.' },
     { andar: 0, x: 40, y: 28, texto: 'A escrivaninha cheia de tabuinhas de cera: lições para crianças, com letras grandes. Numa delas, uma pergunta só: POR QUÊ?' },
     { andar: 0, x: 37, y: 15, texto: 'Embaixo da cama, encostada na parede, uma tabuinha escondida com três estrelas riscadas e um nome apagado.', escondida: true },
     {
       andar: 0, x: 37, y: 17, texto: '',
-      abrir: { titulo: 'A estante da Lívia', tipo: 'estante', partes: [
-        { nome: 'em cima', livros: ESTANTE_DO_QUARTO[0], itens: [{ nome: 'Rolo da história', icone: 'pagina', texto: 'A HISTÓRIA DE ROMA, VOLUME 3. Cheio de anotações na margem: ISSO NÃO FOI BEM ASSIM.' }, { nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta de areia. A Lívia vira ela para as crianças saberem quanto tempo falta para o recreio.' }] },
-        { nome: 'no meio', livros: ESTANTE_DO_QUARTO[1], itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }, { nome: 'Caderno de lições', icone: 'quadro', texto: 'As tabuinhas das primeiras aulas dela. Na primeira, escrito pequeno: DO DIA EM QUE EU DECIDI ENSINAR.' }] },
-        { nome: 'embaixo', livros: ESTANTE_DO_QUARTO[2], itens: [] },
+      abrir: { titulo: 'A estante dos netos', tipo: 'estante', partes: [
+        { nome: 'em cima', livros: ESTANTE_DO_QUARTO_DOS_NETOS[0], itens: [{ nome: 'Ampulheta', icone: 'relogio', texto: 'Uma ampulheta que o avô fez. A Clélia vira ela para saber quanto tempo falta para o Pérsio devolver o pião.' }] },
+        { nome: 'no meio', livros: ESTANTE_DO_QUARTO_DOS_NETOS[1], itens: [{ nome: 'Livro grosso', icone: 'livro', texto: 'Um livro sobre as estrelas. A página das TRÊS ESTRELAS está marcada com uma pena.' }] },
+        { nome: 'embaixo', livros: ESTANTE_DO_QUARTO_DOS_NETOS[2], itens: [] },
       ] },
     },
     {
       andar: 0, x: 43, y: 14, texto: '',
-      abrir: { titulo: 'A cômoda da Lívia', tipo: 'gaveteiro', partes: [
-        { nome: 'gaveta de cima', itens: [{ nome: 'Fita azul', icone: 'etiqueta', texto: 'Uma fita azul de cabelo, bem gasta. Ela não usa mais, mas também não joga fora.' }, { nome: 'Pente', icone: 'mao', texto: 'Um pente de osso com um dente quebrado.' }] },
-        { nome: 'gaveta do meio', itens: [{ nome: 'Túnica', icone: 'capa', texto: 'As túnicas dobradas certinho. A de dia de festa está embaixo de todas.' }] },
-        { nome: 'gaveta de baixo', itens: [{ nome: 'Cartas', icone: 'pagina', texto: 'Um maço de cartas amarradas com barbante. Todas do mesmo remetente. Nenhuma foi aberta.' }] },
+      abrir: { titulo: 'A cômoda dos netos', tipo: 'gaveteiro', partes: [
+        { nome: 'gaveta de cima', itens: [{ nome: 'Fita vermelha', icone: 'etiqueta', texto: 'Uma fita vermelha de cabelo, da Clélia. Está com um nó que ninguém consegue desfazer.' }, { nome: 'Pente', icone: 'mao', texto: 'Um pente de osso com um dente quebrado.' }] },
+        { nome: 'gaveta do meio', itens: [{ nome: 'Túnica', icone: 'capa', texto: 'As túnicas dos dois, dobradas pela avó. As do Pérsio têm remendo no joelho.' }] },
+        { nome: 'gaveta de baixo', itens: [{ nome: 'Pedras de rio', icone: 'pedra', texto: 'Uma coleção de pedras lisas do Tibre. Cada uma tem um nome escrito a carvão.' }] },
       ] },
     },
     {
       andar: 0, x: 37, y: 14, texto: '',
-      abrir: { titulo: 'O baú da Lívia', tipo: 'bau', partes: [
-        { nome: 'em cima', itens: [{ nome: 'Cobertor', icone: 'capa', texto: 'Um cobertor de lã para as noites frias, dobrado em quatro.' }, { nome: 'Boneca', icone: 'boneco', texto: 'Uma boneca de pano sem um olho. O nome dela está bordado no pé: MINERVA.' }] },
-        { nome: 'no fundo', itens: [{ nome: 'Caixinha', icone: 'presente', texto: 'Uma caixinha trancada. A chave não está aqui.' }, { nome: 'Moeda velha', icone: 'moeda', texto: 'Uma moeda de um imperador que ninguém lembra mais.' }] },
+      abrir: { titulo: 'O baú dos netos', tipo: 'bau', partes: [
+        { nome: 'em cima', itens: [{ nome: 'Cobertor', icone: 'capa', texto: 'Um cobertor de lã para as noites frias, grande o bastante para os dois.' }] },
+        { nome: 'no fundo', itens: [{ nome: 'Moeda velha', icone: 'moeda', texto: 'Uma moeda de um imperador que ninguém lembra mais. O Pérsio diz que é um tesouro.' }] },
       ] },
     },
     {
       andar: 0, x: 2, y: 24, texto: '',
       abrir: { titulo: 'A estante da sala', tipo: 'estante', partes: [
-        { nome: 'em cima', itens: [{ nome: 'Livro de receitas', icone: 'livro', texto: 'O livro de receitas da avó. A página do bolo de mel tem mais manchas que letras.' }, { nome: 'Fábulas', icone: 'pagina', texto: 'Um rolo de fábulas para ler em voz alta depois do jantar. A da tartaruga tem um desenho de lebre cansada na margem.' }] },
+        { nome: 'em cima', itens: [{ nome: 'Livro de receitas', icone: 'livro', texto: 'O livro de receitas da Dona Calpúrnia. A página do bolo de mel tem mais manchas que letras.' }, { nome: 'Fábulas', icone: 'pagina', texto: 'Um rolo de fábulas para ler em voz alta depois do jantar. A da tartaruga tem um desenho de lebre cansada na margem.' }] },
         { nome: 'no meio', livros: ESTANTE_DA_SALA[1], itens: [{ nome: 'Histórias de família', icone: 'livro', texto: 'Um livro onde cada um da casa escreve uma coisa por ano. A letra do avô para no meio de uma frase.' }] },
-        { nome: 'embaixo', itens: [{ nome: 'Tabuinhas', icone: 'quadro', texto: 'As tabuinhas de quando a Lívia aprendeu a escrever. A primeira palavra é ROMA, com o R ao contrário.' }] },
+        { nome: 'embaixo', itens: [{ nome: 'Tabuinhas', icone: 'quadro', texto: 'As tabuinhas de quando os netos aprenderam a escrever. A primeira palavra do Pérsio é ROMA, com o R ao contrário.' }] },
       ] },
     },
     {
@@ -386,9 +393,9 @@ export const CASA_LIVIA: Planta = {
     },
     {
       andar: 0, x: 26, y: 14, texto: '',
-      abrir: { titulo: 'A cômoda dos pais', tipo: 'gaveteiro', cor: '#6a4024', partes: [
-        { nome: 'gaveta de cima', itens: [{ nome: 'Anel', icone: 'coroa', texto: 'O anel de casamento da mãe, guardado num paninho. Ela só tira para sovar o pão.' }] },
-        { nome: 'gaveta do meio', itens: [{ nome: 'Contas', icone: 'moeda', texto: 'As contas da casa, anotadas com cuidado. Na última linha: LIVROS DA LÍVIA, e um número grande.' }] },
+      abrir: { titulo: 'A cômoda da avó', tipo: 'gaveteiro', cor: '#6a4024', partes: [
+        { nome: 'gaveta de cima', itens: [{ nome: 'Anel', icone: 'coroa', texto: 'O anel de casamento da Dona Calpúrnia, guardado num paninho. Ela só tira para sovar o pão.' }] },
+        { nome: 'gaveta do meio', itens: [{ nome: 'Contas', icone: 'moeda', texto: 'As contas da casa, anotadas com cuidado. Na última linha: TINTA E PERGAMINHO PARA A LÍVIA, e um número grande.' }] },
         { nome: 'gaveta de baixo', itens: [{ nome: 'Desenho', icone: 'quadro', texto: 'Um desenho de criança: quatro pessoas de mão dada na frente de uma casa.' }] },
       ] },
     },
@@ -396,33 +403,33 @@ export const CASA_LIVIA: Planta = {
       andar: 0, x: 3, y: 1, texto: '',
       abrir: { titulo: 'A despensa', tipo: 'despensa', partes: [
         { nome: 'prateleira de cima', itens: [{ nome: 'Queijo', icone: 'gota', texto: 'Um queijo de cabra embrulhado em folha de figo. Fica no alto, longe dos ratos.' }, { nome: 'Mel', icone: 'gota', texto: 'Um pote de mel com uma colher dentro. Alguém anda roubando de colherada.' }] },
-        { nome: 'prateleira do meio', itens: [{ nome: 'Azeitonas', icone: 'folha', texto: 'Um pote de azeitonas em salmoura. O cheiro sobe quando abre.' }, { nome: 'Tomates', icone: 'tomate', texto: 'Tomates maduros do Bairro das Máquinas. A mãe diz que não confia, mas compra toda semana.' }] },
+        { nome: 'prateleira do meio', itens: [{ nome: 'Azeitonas', icone: 'folha', texto: 'Um pote de azeitonas em salmoura. O cheiro sobe quando abre.' }, { nome: 'Tomates', icone: 'tomate', texto: 'Tomates maduros do Bairro das Máquinas. A avó diz que não confia, mas compra toda semana.' }] },
         { nome: 'no chão', itens: [{ nome: 'Pote fresco', icone: 'gota', texto: 'Um pote de barro dentro de um balde de água fria: é assim que se guarda o leite sem estragar.' }] },
       ] },
     },
     // ---- as falas novas da casa grande (RASCUNHO)
-    { andar: 0, x: 18, y: 1, texto: 'A latrina da casa, de pedra, com água correndo embaixo. Quase ninguém no bairro tem uma dentro de casa. O pai da Lívia fala dela para as visitas mais do que fala do tempo.' },
-    // (a oliveira do jardim saiu com o jardim; as marcas de altura foram para o batente da porta do quarto dela)
-    { andar: 0, x: 43, y: 12, texto: 'No batente da porta do quarto da Lívia, riscadas a faca, as alturas de uma criança, ano depois de ano. As marcas param na altura do seu ombro.' },
+    { andar: 0, x: 18, y: 1, texto: 'A latrina da casa, de pedra, com água correndo embaixo. Quase ninguém no bairro tem uma dentro de casa. Foi o Teófilo que fez o cano. A Dona Calpúrnia fala dela para as visitas mais do que fala do tempo.' },
+    // (as marcas de altura da Lívia foram com ela para a Biblioteca: estão riscadas na coluna do cantinho dela)
+    { andar: 0, x: 43, y: 12, texto: 'No batente da porta do quarto dos netos, um relógio de sol pequenininho, pregado torto. Não funciona aqui dentro. O avô pregou assim mesmo, para eles aprenderem as horas.' },
     { andar: 0, x: 10, y: 28, texto: 'O tabuleiro do jogo do moinho, com uma partida parada no meio. Faltam três pedrinhas pretas. Ninguém mexe: dizem que é a vez de alguém que não está.' },
-    { andar: 0, x: 27, y: 24, texto: 'O tear da mãe da Lívia, com um pano azul pela metade. O desenho tem três estrelinhas brancas no canto.' },
+    { andar: 0, x: 27, y: 24, texto: 'O tear da Dona Calpúrnia, com um pano azul pela metade. O desenho tem três estrelinhas brancas no canto.' },
     { andar: 0, x: 7, y: 32, texto: 'O gato da casa, enrolado no chão quente perto do braseiro. Ele abre um olho para você e decide que você não é importante.' },
     // ---- o porão
-    { andar: 1, x: 5, y: 1, texto: 'Os barris do avô. Cada um tem um ano escrito a giz. O último ano está escrito com outra letra, mais redondinha: a da Lívia.' },
+    { andar: 1, x: 5, y: 1, texto: 'Os barris do avô Teófilo. Cada um tem um ano escrito a giz. Em dois deles, em vez do ano, tem uma engrenagem desenhada.' },
     { andar: 1, x: 10, y: 10, texto: 'Atrás dos barris, uma passagem estreita que alguém tentou esconder com uma cortina velha. Dela sai uma luzinha de lamparina.' },
     { andar: 1, x: 18, y: 4, texto: 'A escora de madeira segura o teto do porão. Alguém pendurou nela uma plaquinha: NÃO TIRE. É SÉRIO. A letra é do avô.' },
-    { andar: 1, x: 17, y: 11, texto: 'A mesa de ler do esconderijo. Uma lamparina, uma pena e um livro aberto na página em que o Censor mandou cortar. A Lívia copiou a página de novo, à mão, inteirinha.' },
+    { andar: 1, x: 17, y: 11, texto: 'A mesa de ler do esconderijo. Uma lamparina, uma pena e um livro aberto na página em que o Censor mandou cortar. Alguém dos Copistas copiou a página de novo, à mão, inteirinha. A letra é redondinha: a da Lívia.' },
     { andar: 1, x: 21, y: 9, texto: 'Riscadas bem pequenas na parede, atrás da estante: três estrelas. Embaixo delas, uma lista de nomes. Alguns têm um risco por cima. O último não tem.', escondida: true },
     {
       andar: 1, x: 13, y: 9, texto: '',
       abrir: { titulo: 'A estante escondida', tipo: 'estante', cor: '#5a4030', partes: [
-        { nome: 'em cima', livros: ESTANTE_ESCONDIDA[0], itens: [{ nome: 'Livro recolhido', icone: 'livro', texto: 'Um livro com o carimbo RECOLHIDO na capa. Por dentro, alguém anotou do lado de cada página cortada o que estava escrito antes.' }, { nome: 'Poemas proibidos', icone: 'pagina', texto: 'Um rolo de poemas que falam de gente livre. O papel está mole de tanto que já foi lido.' }] },
+        { nome: 'em cima', livros: ESTANTE_ESCONDIDA[0], itens: [{ nome: 'Livro cortado', icone: 'livro', texto: 'Um livro com as páginas cortadas pela Lei. Do lado de cada corte, alguém anotou o que estava escrito antes.' }, { nome: 'Poemas proibidos', icone: 'pagina', texto: 'Um rolo de poemas que falam de gente livre. O papel está mole de tanto que já foi lido.' }] },
         { nome: 'no meio', itens: [{ nome: 'Mapa do céu', icone: 'mapa', texto: 'Um mapa das estrelas com três delas ligadas por um traço de tinta. Do lado: É AQUI QUE A GENTE SE ENCONTRA.' }, { nome: 'Lista de leitores', icone: 'quadro', texto: 'Uma tabuinha com nomes de crianças do bairro e, do lado de cada um, o livro que levou emprestado.' }] },
-        { nome: 'embaixo', itens: [{ nome: 'Cópias novas', icone: 'livro', texto: 'Livros copiados à mão, com a tinta ainda cheirando. Estão prontos para sair daqui escondidos dentro de cestos de pão.' }] },
+        { nome: 'embaixo', itens: [{ nome: 'Cópias velhas', icone: 'livro', texto: 'Livros copiados à mão pelos Copistas. Estes já foram lidos por meio bairro e voltaram para cá, esperando o próximo leitor.' }] },
       ] },
     },
     // ---- o sótão
-    { andar: 2, x: 43, y: 1, texto: 'A janelinha redonda do sótão. Daqui se veem os telhados do bairro, as chaminés e, à noite, três estrelas bem em cima do Coliseu.' },
+    { andar: 2, x: 43, y: 1, texto: 'A janelinha redonda do sótão. Daqui se veem os telhados do bairro, as chaminés e, à noite, três estrelas bem em cima do Coliseu. Os netos sobem aqui para olhar pela luneta do avô.' },
     { andar: 2, x: 33, y: 1, texto: 'Um berço pequeno, vazio, com um paninho dobrado dentro. Está limpo. Alguém sobe aqui para tirar a poeira dele.' },
     { andar: 2, x: 32, y: 1, texto: 'Um cavalinho de pau, de rodinhas. Na sela, um nome gravado com a ponta de um prego. O nome está riscado, mas dá para ver que começa com M.' },
     {
@@ -440,6 +447,6 @@ export const CASA_LIVIA: Planta = {
       ] },
     },
     // ---- a sala das lições (RASCUNHO; fica no fim da lista para não mudar o número das outras)
-    { andar: 0, x: 30, y: 3, texto: 'A mesa da Lívia na sala das lições. Em cima, uma pilha de tabuinhas para corrigir e uma vara de apontar. Na madeira, alguém pequeno escreveu: A PROFESSORA É BRAVA. Embaixo, com a letra dela: MAS É JUSTA.' },
+    { andar: 0, x: 30, y: 3, texto: 'A mesa da Dona Calpúrnia na sala das lições. Em cima, uma pilha de tabuinhas para corrigir e uma vara de apontar. Na madeira, alguém pequeno escreveu: A PROFESSORA É BRAVA. Embaixo, com a letra dela: MAS É JUSTA.' },
   ],
 };

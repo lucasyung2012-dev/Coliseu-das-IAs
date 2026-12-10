@@ -1,9 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { criarRoma } from '@/game/roma/criarRoma';
-import { CASA_LIVIA } from '@/game/roma/plantaCasaLivia';
+import { CASA_RELOJOEIRO } from '@/game/roma/plantaCasaRelojoeiro';
 import { moveisDoAndar } from '@/game/roma/plantas';
-import { tipoDeGuardado } from '@/game/roma/tamanhoMovel';
 import { LIVRO_RECOLHIDO } from '@/game/roma/livrosDaLivia';
 import {
   TITULOS_SORTEADOS,
@@ -26,11 +25,12 @@ import type { CoisaRoma } from '@/game/roma/romaNova';
 /**
  * AS ESTANTES DE LIVROS DE VERDADE (10/12/2026, o Lucas: "estante de verdade, cheia de livros, sem cortina,
  * e dá para abrir e ler pelo menos um livro"): cada estante tem os livros dela, o livro abre em duas páginas
- * e vira, e a estante do RECOLHIDO da casa da Lívia continua lá, com a pista.
+ * e vira, e a estante do RECOLHIDO da Lívia (no cantinho dela na Biblioteca) continua com a pista do esconderijo
+ * da Casa do Relojoeiro.
  */
 const ro = criarRoma();
-const ID = 'casa-livia';
-const ids = CASA_LIVIA.andares.map((_, k) => (k === 0 ? `casa-${ID}` : `casa-${ID}-${k}`));
+const ID = 'casa-calpurnia';
+const ids = CASA_RELOJOEIRO.andares.map((_, k) => (k === 0 ? `casa-${ID}` : `casa-${ID}-${k}`));
 const daCasa = ro.coisas.filter((c) => ids.some((sid) => c.andar === `sala:${sid}`));
 /** A coisa de abrir da estante da planta em (x, y) do andar k. */
 const estanteEm = (k: number, x: number, y: number): CoisaRoma | undefined =>
@@ -113,10 +113,13 @@ describe('os livros sorteados', () => {
   });
 });
 
-describe('as estantes da casa da Lívia', () => {
-  it('a estante do RECOLHIDO continua na biblioteca, com o livro carimbado e a pista do porão', () => {
-    const e = daCasa.find((c) => c.id === 'estante-livia')!;
-    expect(e.andar).toBe(`sala:${ids[0]}`);
+describe('as estantes da Lívia e da Casa do Relojoeiro', () => {
+  it('a estante do RECOLHIDO está no cantinho da Lívia, na Biblioteca, com o livro carimbado e a pista do porão da Casa do Relojoeiro', () => {
+    const e = ro.coisas.find((c) => c.id === 'estante-livia')!;
+    const bib = ro.predios.find((p) => p.id === 'biblioteca')!;
+    expect(e.andar).toBe('rua');
+    expect(e.x >= bib.x && e.x < bib.x + bib.w && e.y >= bib.y && e.y < bib.y + bib.h).toBe(true);
+    expect(ro.moveis.find((m) => m.x === e.x && m.y === e.y)?.tipo).toBe('estante');
     expect(e.guardado?.tipo).toBe('estante');
     // o texto da história é o bilhete da estante (sem cortina)
     expect(e.guardado!.bilhete).toContain('RECOLHIDO');
@@ -125,26 +128,29 @@ describe('as estantes da casa da Lívia', () => {
     const rec = livros.find((l) => l.carimbo === 'RECOLHIDO')!;
     expect(rec).toBe(LIVRO_RECOLHIDO);
     expect(rec.id).toBe('livia-recolhido');
-    // a pista aponta para o esconderijo atrás dos barris do avô, que existe no porão
+    expect(rec.titulo).toBe('Livro das Mil Perguntas');
+    // a pista aponta para o esconderijo atrás dos barris do avô, que existe no porão da Casa do Relojoeiro
     const pista = rec.paginas.map((p) => `${texto(p)} ${nota(p) ?? ''}`).join(' ');
     expect(pista).toMatch(/barris/);
     expect(pista).toMatch(/despensa/);
-    const porao = CASA_LIVIA.andares[1]!;
+    expect(pista).toMatch(/Casa do Relojoeiro/);
+    const porao = CASA_RELOJOEIRO.andares[1]!;
     expect(porao.comodos.some((c) => c.nome === 'esconderijo dos livros')).toBe(true);
     expect(moveisDoAndar(porao).some((m) => m.tipo === 'barris-vinho')).toBe(true);
-    // e a estante de baixo dela é uma estante de verdade
-    const embaixo = moveisDoAndar(CASA_LIVIA.andares[0]!).find((m) => e.x >= m.x && e.x < m.x + m.w && e.y >= m.y && e.y < m.y + m.h);
-    expect(embaixo && tipoDeGuardado(embaixo.tipo)).toBe('estante');
+    // e os livros que a Lívia escreveu estão com ela
+    const titulos = livros.map((l) => l.titulo).join(' | ');
+    for (const t of ['A coruja que aprendeu a ler', 'O que eu quero ensinar', 'As aventuras de Minerva']) expect(titulos).toContain(t);
   });
 
-  it('a biblioteca tem poesia, história, mapa do céu, máquinas e o livro das crianças', () => {
-    const e = daCasa.find((c) => c.id === 'estante-livia')!;
-    const titulos = livrosDaEstante(e.guardado!).map((l) => l.titulo).join(' | ');
-    for (const t of ['Poemas da janela', 'História de Roma', 'O mapa do céu', 'O livro das máquinas', 'A coruja que aprendeu a ler']) expect(titulos).toContain(t);
+  it('a biblioteca da Casa do Relojoeiro tem poesia, história, mapa do céu, máquinas e o livro do avô', () => {
+    const e = estanteEm(0, 37, 24);
+    const titulos = livrosDaEstante(e!.guardado!).map((l) => l.titulo).join(' | ');
+    for (const t of ['Poemas da janela', 'História de Roma', 'O mapa do céu', 'O livro das máquinas', 'Como fazer um relógio de água']) expect(titulos).toContain(t);
+    expect(titulos).not.toContain('Livro das Mil Perguntas');
     // o mapa do céu leva para a janela redonda do sótão (onde fica a luneta)
-    const mapa = livrosDaEstante(e.guardado!).find((l) => l.titulo === 'O mapa do céu')!;
+    const mapa = livrosDaEstante(e!.guardado!).find((l) => l.titulo === 'O mapa do céu')!;
     expect(mapa.paginas.map((p) => nota(p) ?? '').join(' ')).toMatch(/janela redonda do sótão/);
-    const sotao = moveisDoAndar(CASA_LIVIA.andares[2]!);
+    const sotao = moveisDoAndar(CASA_RELOJOEIRO.andares[2]!);
     expect(sotao.some((m) => m.tipo === 'telescopio-pequeno')).toBe(true);
   });
 
@@ -154,12 +160,11 @@ describe('as estantes da casa da Lívia', () => {
     expect(titulosDe(estanteEm(0, 43, 24))).toContain('O livro das luas');
     expect(titulosDe(estanteEm(0, 25, 1))).toContain('As letras de A a Z');
     expect(titulosDe(estanteEm(1, 19, 9))).toContain('Canções da gente livre');
-    const quarto = daCasa.find((c) => c.guardado?.titulo === 'A estante da Lívia');
-    expect(titulosDe(quarto)).toContain('O que eu quero ensinar');
+    const quarto = daCasa.find((c) => c.guardado?.titulo === 'A estante dos netos');
+    expect(titulosDe(quarto)).toContain('O caderno das estrelas');
     const escondida = daCasa.find((c) => c.guardado?.titulo === 'A estante escondida');
-    const rec = livrosDaEstante(escondida!.guardado!).find((l) => l.titulo === 'Livro recolhido');
-    expect(rec?.carimbo).toBe('RECOLHIDO');
-    expect(titulosDe(escondida)).toContain('O Livro dos Porquês (cópia à mão)');
+    expect(titulosDe(escondida)).toContain('Livro cortado');
+    expect(titulosDe(escondida)).toContain('Livro das Mil Perguntas (cópia à mão)');
     // todas as páginas são curtas (para ler rápido) e nada fala do bairro com o nome antigo
     const tudo = daCasa.filter((c) => c.guardado?.tipo === 'estante').flatMap((c) => livrosDaEstante(c.guardado!));
     for (const l of tudo) for (const p of l.paginas) expect(texto(p).length + (nota(p)?.length ?? 0), l.titulo).toBeLessThanOrEqual(180);

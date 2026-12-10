@@ -19,7 +19,7 @@ import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
 import DePerto from './DePerto';
 import Luneta from './Luneta';
-import { DONOS, aindaNoMovel, contexto, donoDaSala, donoEmCasa, falarCom, guardarObjetos, lerObjetos, pegos, semOsPegos, tentarPegar, usarPonto, vistaDaLuneta, type DePerto as CoisaDePerto, type EstadoObjetos, type Resultado } from '@/game/roma/objetosDaHistoria';
+import { DONOS, aindaNoMovel, contexto, donoDoLugar, donoEmCasa, falarCom, guardarObjetos, lerObjetos, pegos, semOsPegos, tentarPegar, usarPonto, vistaDaLuneta, type DePerto as CoisaDePerto, type EstadoObjetos, type Resultado } from '@/game/roma/objetosDaHistoria';
 import PainelElevador from './PainelElevador';
 import { guardarPonteiro } from './ponteiroElevador';
 const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
@@ -661,9 +661,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     estado.current = { ...estado.current, pegos: pegos(e) };
     setS(estado.current);
   };
-  /** Quem é o dono da casa onde o gladiador está, e se está em casa agora. */
+  /** Quem é o dono da casa (ou do canto, como o da Lívia na Biblioteca) onde o gladiador está, e se está em casa agora. */
   const ctxAgora = () => {
-    const d = donoDaSala(estado.current.andar);
+    const d = donoDoLugar(ro, estado.current.andar, Math.floor(estado.current.x), Math.floor(estado.current.y));
     return contexto(heroiDe(estado.current), d, !!d && donoEmCasa(ro, estado.current, d), estado.current.relogio);
   };
   /** Mostra o que um objeto da história fez: a luneta, o "de perto" ou a conversa (com o retrato do dono). */
@@ -685,7 +685,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const alvo = pertoRoma(ro, estado.current);
     if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
-    // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa da Lívia
+    // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do cantinho da Lívia
     const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
     if (daHistoria) return void mostrar(daHistoria);
     if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {

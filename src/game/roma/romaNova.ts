@@ -179,7 +179,7 @@ export type JeitoPredio =
   | 'ferraria' // a forja com fagulhas saindo da chaminé
   | 'insula-flores' // o prédio com vasos em todas as sacadas
   | 'padaria' // o forno, os pães na janela e a fumaça cheirosa
-  | 'casa-livia' // a casa da Lívia: simples, com uma janela sempre com luz
+  | 'casa-calpurnia' // a Casa do Relojoeiro (a da Dona Calpúrnia e dos netos): simples, com uma janela sempre com luz
   | 'cofre' // o Cofre do Cobrador: pedra, grade de ferro e o olho do Censor na porta
   | 'oficina-fio' // a oficina do Fio: canos, engrenagens e um cata-vento torto
   | 'banhos' // os banhos baratos: vapor saindo pelas frestas

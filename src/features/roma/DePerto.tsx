@@ -3,9 +3,9 @@ import type { DePerto as Coisa } from '@/game/roma/objetosDaHistoria';
 import Icone from '@/ui/pixel/Icones';
 
 /**
- * PEGAR E OLHAR DE PERTO (10/12/2026, os objetos da história): o retrato, o tear, os brinquedos e o tabuleiro
- * do moinho da casa da Lívia. A coisa aparece grande, em pixel, numa mesa de madeira, com o que se vê de perto
- * e, embaixo, o comentário de quem estiver junto (o gladiador, ou a Lívia se estiver em casa).
+ * PEGAR E OLHAR DE PERTO (10/12/2026, os objetos da história): o retrato da Lívia, o tear, os brinquedos e o tabuleiro
+ * do moinho da Casa do Relojoeiro. A coisa aparece grande, em pixel, numa mesa de madeira, com o que se vê de perto
+ * e, embaixo, o comentário de quem estiver junto (o gladiador, ou a dona da casa se estiver em casa).
  */
 export function LinhaDeFala({ fala }: { fala: Fala }) {
   return (

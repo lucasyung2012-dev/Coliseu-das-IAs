@@ -12,7 +12,7 @@ describe('as telas dos objetos da história', () => {
     fireEvent.click(screen.getByRole('tab', { name: /OBJETOS/ }));
     expect(screen.getByText(OBJETOS['chave-do-avo']!.nome.toUpperCase())).toBeTruthy();
     expect(screen.getByText(OBJETOS['cano-fa']!.nome.toUpperCase())).toBeTruthy();
-    expect(screen.getByText(/EMPRESTADO: DEVOLVER PARA LÍVIA/)).toBeTruthy();
+    expect(screen.getByText(/EMPRESTADO: DEVOLVER PARA DONA CALPÚRNIA/)).toBeTruthy();
     expect(screen.getByText('JÁ DEVOLVIDOS E ENTREGUES')).toBeTruthy();
   });
 

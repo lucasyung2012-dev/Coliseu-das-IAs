@@ -1,14 +1,19 @@
 import type { Livro } from './livrosDaEstante';
 
 /**
- * OS LIVROS DA CASA DA LÍVIA (10/12/2026). A casa da professora do bairro: a biblioteca do avô, a estante do
- * quarto dela, a sala das lições e o esconderijo do porão. Tudo RASCUNHO para o Lucas reescrever (páginas
- * curtas, para ler rápido).
+ * OS LIVROS DA LÍVIA E DA CASA DO RELOJOEIRO (10/12/2026). Tudo RASCUNHO para o Lucas reescrever (páginas curtas,
+ * para ler rápido).
+ * - A estante da LÍVIA, no cantinho dela na Biblioteca (cantinhoDaLivia.ts): os livros que ela escreveu e o livro
+ *   do carimbo RECOLHIDO.
+ * - A CASA DO RELOJOEIRO (a da Dona Calpúrnia e dos netos, na Baixada): a biblioteca do avô Teófilo, o quarto dos
+ *   netos, a sala das lições (a Dona Calpúrnia é "a professora" do bairro) e o esconderijo dos Copistas no porão.
  *
- * A história: o Censor mandou RECOLHER os livros que fazem perguntas. Um deles, o Livro dos Porquês, ficou na
- * biblioteca com o carimbo na lombada; dentro, a Lívia anotou o que as páginas cortadas diziam e deixou a pista
- * do esconderijo (atrás dos barris do avô, no porão). O mapa do céu aponta para a janela redonda do sótão,
- * onde ela olhava as três estrelas.
+ * A história: o Censor mandou RECOLHER os livros que fazem perguntas. Um deles, o Livro das Mil Perguntas, está na
+ * estante da Lívia com o carimbo na lombada; dentro, ela anotou o que as páginas cortadas diziam e deixou a pista
+ * do esconderijo (atrás dos barris do avô, no porão da Casa do Relojoeiro). O mapa do céu (na biblioteca da casa)
+ * aponta para a janela redonda do sótão, onde fica a luneta do avô.
+ *
+ * Os ids dos livros continuam começando com "livia-" (não mudam nada para quem já jogou).
  */
 
 const L = (id: string, titulo: string, cor: string, paginas: Livro['paginas'], mais: Partial<Livro> = {}): Livro => ({ id: `livia-${id}`, titulo, cor, paginas, ...mais });
@@ -16,21 +21,34 @@ const L = (id: string, titulo: string, cor: string, paginas: Livro['paginas'], m
 /** O livro da história: o carimbo RECOLHIDO na lombada e a pista do porão. */
 export const LIVRO_RECOLHIDO: Livro = L(
   'recolhido',
-  'O Livro dos Porquês',
+  'Livro das Mil Perguntas',
   '#7a2a3a',
   [
     { texto: 'Por que o céu é azul? Por que o rio corre? Por que uns mandam e outros obedecem?', nota: 'Esta é a pergunta que incomodou.' },
     { texto: '(Página cortada por ordem do Censor.)', nota: 'Dizia: toda criança tem o direito de perguntar.' },
     { texto: '(Página cortada por ordem do Censor.)', nota: 'Dizia: um livro guardado é uma pergunta esperando alguém.' },
-    { texto: 'Os livros recolhidos não foram queimados. Alguém guardou todos.', nota: 'Desça pela despensa. Procure atrás dos barris do avô. - L.' },
+    { texto: 'Os livros recolhidos não foram queimados. Alguém guardou todos.', nota: 'Casa do Relojoeiro: desça pela despensa e procure atrás dos barris do avô. - L.' },
   ],
   { autor: 'Um professor sem nome', carimbo: 'RECOLHIDO' },
 );
 
-/** A estante da biblioteca (a da história, onde mora o carimbo). */
+/** A estante da Lívia, no cantinho dela na Biblioteca: o livro do carimbo e os que ela mesma escreveu. */
+export const ESTANTE_DO_CANTINHO: Livro[][] = [
+  [
+    L('dormir', 'Histórias para dormir', '#6a3a7a', ['Era uma vez uma estrela que tinha medo do escuro.', 'Até que percebeu: sem o escuro, ninguém conseguia ver ela brilhar.']),
+    L('coruja', 'A coruja que aprendeu a ler', '#c8962a', ['Era uma vez uma coruja que só sabia dizer UH.', 'Um dia ela achou um livro caído no chão da floresta.', 'Aprendeu uma letra por noite. No fim do ano, já sabia dizer UH, OBRIGADA.'], { autor: 'Lívia, para as crianças' }),
+  ],
+  [
+    LIVRO_RECOLHIDO,
+    L('o-que-ensinar', 'O que eu quero ensinar', '#3a5a4a', ['Ler. Escrever. Contar.', 'E perguntar POR QUÊ, sem ter medo da resposta.'], { forma: 'tabuinha', autor: 'Lívia' }),
+  ],
+  [L('minerva', 'As aventuras de Minerva', '#a83a2a', ['Minerva era uma boneca de pano com um olho só.', 'Com o olho que tinha, ela via tudo o que importava.'], { autor: 'Lívia, quando era pequena' })],
+];
+
+/** A estante da biblioteca da Casa do Relojoeiro (a do avô Teófilo, com o mapa do céu). */
 export const ESTANTE_DA_BIBLIOTECA: Livro[][] = [
   [
-    L('poemas-janela', 'Poemas da janela', '#3a6a9a', ['Da minha janela eu vejo um pedaço de céu.', 'É pequeno. Mas é meu. E de noite ele tem três estrelas.'], { forma: 'rolo', autor: 'Lívia' }),
+    L('poemas-janela', 'Poemas da janela', '#3a6a9a', ['Da minha janela eu vejo um pedaço de céu.', 'É pequeno. Mas é meu. E de noite ele tem três estrelas.'], { forma: 'rolo', autor: 'Clélia' }),
     L('versos', 'Versos para ler baixinho', '#6a3a7a', ['Fala baixo, que o livro escuta.', 'Fala alto, que o vizinho escuta. Fala nada, e ninguém aprende.'], { autor: 'Poetas da Baixada' }),
     L('historia-3', 'História de Roma, volume 3', '#8a5a2a', [
       { texto: 'E o imperador venceu todas as batalhas, sem errar nenhuma vez.', nota: 'Isso não foi bem assim.' },
@@ -39,8 +57,7 @@ export const ESTANTE_DA_BIBLIOTECA: Livro[][] = [
     ]),
   ],
   [
-    LIVRO_RECOLHIDO,
-    L('coruja', 'A coruja que aprendeu a ler', '#c8962a', ['Era uma vez uma coruja que só sabia dizer UH.', 'Um dia ela achou um livro caído no chão da floresta.', 'Aprendeu uma letra por noite. No fim do ano, já sabia dizer UH, OBRIGADA.'], { autor: 'Lívia, para as crianças' }),
+    L('relogio-agua', 'Como fazer um relógio de água', '#5a4030', ['Um pote com um furinho no fundo. A água pinga devagar.', 'Risque uma linha por hora. Pronto: a água conta o tempo para você.'], { autor: 'Teófilo, o relojoeiro' }),
   ],
   [
     L('mapa-ceu', 'O mapa do céu', '#2a4a6a', [
@@ -56,7 +73,7 @@ export const ESTANTE_DA_BIBLIOTECA: Livro[][] = [
   ],
 ];
 
-/** A estante alta da biblioteca (a do avô). */
+/** A estante alta da biblioteca (a do avô Teófilo). */
 export const ESTANTE_DO_AVO: Livro[][] = [
   [
     L('aquedutos', 'Como a água chega a Roma', '#3a5a4a', ['A água vem das montanhas por um canal de pedra: o aqueduto.', 'Ele desce bem devagar, um pouquinho por passo, até a fonte do bairro.'], { autor: 'Frontino' }),
@@ -79,7 +96,7 @@ export const ESTANTE_DAS_ESTRELAS: Livro[][] = [
 /** A estante das tabuinhas, na sala das lições (os livros das crianças do bairro). */
 export const ESTANTE_DAS_LICOES: Livro[][] = [
   [
-    L('letras', 'As letras de A a Z', '#a83a2a', ['A de AMIGO. B de BARCO. C de COLISEU.', 'L de LÍVIA. P de PERGUNTA. Pergunte sempre.'], { forma: 'tabuinha', autor: 'Lívia' }),
+    L('letras', 'As letras de A a Z', '#a83a2a', ['A de AMIGO. B de BARCO. C de COLISEU.', 'L de LIVRO. P de PERGUNTA. Pergunte sempre.'], { forma: 'tabuinha', autor: 'Dona Calpúrnia' }),
     L('pedrinhas', 'Contar com pedrinhas', '#4a7a3a', ['Uma pedrinha na mão. Mais uma: duas.', 'Dez pedrinhas fazem uma pedra grande. Agora conte as pedras grandes.'], { forma: 'tabuinha' }),
   ],
   [
@@ -91,11 +108,11 @@ export const ESTANTE_DAS_LICOES: Livro[][] = [
   ],
 ];
 
-/** Os livros da estante do quarto da Lívia (junto com o que já estava guardado nela). */
-export const ESTANTE_DO_QUARTO: Livro[][] = [
-  [L('dormir', 'Histórias para dormir', '#6a3a7a', ['Era uma vez uma estrela que tinha medo do escuro.', 'Até que percebeu: sem o escuro, ninguém conseguia ver ela brilhar.'])],
-  [L('o-que-ensinar', 'O que eu quero ensinar', '#3a5a4a', ['Ler. Escrever. Contar.', 'E perguntar POR QUÊ, sem ter medo da resposta.'], { forma: 'tabuinha', autor: 'Lívia' })],
-  [L('minerva', 'As aventuras de Minerva', '#a83a2a', ['Minerva era uma boneca de pano com um olho só.', 'Com o olho que tinha, ela via tudo o que importava.'], { autor: 'Lívia, quando era pequena' })],
+/** Os livros da estante do quarto dos netos (junto com o que já estava guardado nela). */
+export const ESTANTE_DO_QUARTO_DOS_NETOS: Livro[][] = [
+  [L('piao', 'Como girar um pião', '#a83a2a', ['Enrole a corda bem apertada.', 'Puxe rápido. Se cair de lado, a culpa é do chão.'], { forma: 'tabuinha', autor: 'Pérsio' })],
+  [L('caderno-estrelas', 'O caderno das estrelas', '#2a4a6a', ['Hoje eu vi as três estrelas pela luneta do vovô.', 'O Pérsio dormiu antes. Eu contei para ele de manhã.'], { forma: 'tabuinha', autor: 'Clélia' })],
+  [L('cavalo-rapido', 'O cavalo mais rápido de Roma', '#6a3a7a', ['Era uma vez um cavalo de pau que corria mais que uma biga.', 'Só tinha um problema: o gato.'], { autor: 'Pérsio, com a ajuda da Clélia' })],
 ];
 
 /** Os livros novos da estante da sala da família. */
@@ -105,10 +122,10 @@ export const ESTANTE_DA_SALA: Livro[][] = [
   [],
 ];
 
-/** A estante escondida do porão: a cópia inteira do Livro dos Porquês. */
+/** A estante escondida do porão: a cópia inteira do Livro das Mil Perguntas. */
 export const ESTANTE_ESCONDIDA: Livro[][] = [
   [
-    L('porques-copia', 'O Livro dos Porquês (cópia à mão)', '#7a2a3a', [
+    L('porques-copia', 'Livro das Mil Perguntas (cópia à mão)', '#7a2a3a', [
       'Por que o céu é azul? Por que o rio corre? Por que uns mandam e outros obedecem?',
       'Toda criança tem o direito de perguntar.',
       'Um livro guardado é uma pergunta esperando alguém.',

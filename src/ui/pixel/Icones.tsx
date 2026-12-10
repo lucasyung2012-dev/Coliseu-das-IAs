@@ -174,7 +174,7 @@ const desenhos: Record<string, Passo[]> = {
   bilhete: [['W', 2, 2, 10, 10], ['S', 2, 2, 10, 1], ['S', 7, 2, 1, 10], ['B', 3, 5, 3, 1], ['B', 3, 7, 3, 1], ['B', 8, 5, 3, 1], ['B', 8, 8, 2, 1], ['R', 10, 10, 2, 2]],
   // a carta de rolo com o lacre vermelho
   carta: [['W', 1, 3, 12, 8], ['S', 1, 3, 1, 8], ['S', 12, 3, 1, 8], ['B', 3, 5, 7, 1], ['B', 3, 7, 5, 1], ['R', 6, 9, 3, 3], ['r', 7, 10, 1, 1]],
-  // a cópia do Livro dos Porquês: o livro vermelho com o ponto de interrogação
+  // a cópia do Livro das Mil Perguntas: o livro vermelho com o ponto de interrogação
   'livro-copia': [['r', 2, 1, 10, 12], ['R', 3, 1, 9, 11], ['W', 3, 12, 9, 1], ['Y', 6, 3, 3, 1], ['Y', 8, 4, 1, 2], ['Y', 6, 6, 2, 1], ['Y', 6, 8, 2, 1]],
   // a luneta do sótão, no tripé
   luneta: [...diagonal('O', 2, 8, 9, 1, -1, 2), ['Y', 10, 0, 3, 3], ['B', 5, 9, 1, 5], ['B', 3, 12, 1, 2], ['B', 8, 12, 1, 2], ['B', 3, 11, 6, 1], ['C', 11, 1, 1, 1]],

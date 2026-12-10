@@ -1,7 +1,7 @@
 /**
  * ONDE MORA CADA UM (08/12/2026, pedido do Lucas): no mapa grande de Roma aparece só a CABEÇA de
- * cada personagem importante, na porta da casa ou do trabalho dele. Assim dá para achar a casa da
- * Lívia, a barbearia do Cosme, o quarto de cada gladiador...
+ * cada personagem importante, na porta da casa ou do trabalho dele. Assim dá para achar o cantinho
+ * da Lívia na Biblioteca, a barbearia do Cosme, o quarto de cada gladiador...
  *
  * `x` e `y` estão no mapa NOVO (o final): é o quadradinho da rua bem na frente da porta do prédio
  * (`predio` é o id dele em `ro.predios`). O teste confere que o ponto continua na porta.
@@ -34,13 +34,15 @@ export interface Morada {
 }
 
 export const MORADAS_IMPORTANTES: Morada[] = [
-  // na Baixada
-  { nome: 'Lívia', quem: 'livia', predio: 'casa-livia', x: 202, y: 92 },
+  // na Baixada (a Casa do Relojoeiro era a "casa da Lívia"; a Lívia mora na Biblioteca, lá embaixo)
+  { nome: 'Dona Calpúrnia', quem: 'feirante', predio: 'casa-calpurnia', x: 202, y: 92 },
   { nome: 'Cosme, o barbeiro', quem: 'povo', predio: 'barbeiro', x: 208, y: 92 },
   { nome: 'O Cobrador', quem: 'cobrador', predio: 'cofre', x: 217, y: 92 },
   { nome: 'Fio', quem: 'fio', predio: 'oficina-fio', x: 228, y: 92 },
   { nome: 'Marcelo, o taverneiro', quem: 'cozinheiro', predio: 'taverna', x: 225, y: 80 },
   { nome: 'Dona Rufina, a lavadeira', quem: 'feirante', predio: 'lavanderia', x: 200, y: 80 },
+  // no Campo de Marte: a Lívia mora num cantinho dentro da Biblioteca (cantinhoDaLivia.ts)
+  { nome: 'Lívia', quem: 'livia', predio: 'biblioteca', x: 90, y: 90 },
   // no Fórum
   { nome: 'Ápio, o zelador da Cúria', quem: 'zelador', predio: 'senado', x: 139, y: 118 },
   // no Palatino

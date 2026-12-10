@@ -35,6 +35,8 @@ export const VISUAIS: Record<string, Visual> = {
   galba: { corpo: 'gordo', cabelo: 'rabo', rosto: 'rugas', roupa: 'toga', carrega: 'jarro', pele: '#f0c8a0', corCabelo: '#7a7a72', corRoupa: '#b8a888', corDetalhe: '#6a2a3a', corCoisa: '#8a4a28' },
   vulcacio: { corpo: 'gordo', cabelo: 'curto', rosto: 'barba', roupa: 'avental', carrega: 'martelo', pele: '#8a5030', corCabelo: '#1a1410', corRoupa: '#4a3a32', corDetalhe: '#2a2420', corCoisa: '#3a3a40' },
   lia: { corpo: 'crianca', cabelo: 'rabo', rosto: 'liso', roupa: 'vestido', carrega: 'pedra', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#c84a3a', corDetalhe: '#f0d040', corCoisa: '#8a8272' },
+  // a Dona Calpúrnia, a viúva do relojoeiro (a casa grande que era da Lívia): velha, de óculos, com uma chave na mão
+  calpurnia: { corpo: 'velha', cabelo: 'coque', rosto: 'oculos', roupa: 'vestido', carrega: 'chave', pele: '#d8a070', corCabelo: '#e0dcd4', corRoupa: '#3a5a8a', corDetalhe: '#e8dcc0', corCoisa: '#c84a3a' },
   marcial: { corpo: 'homem', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'lanterna', pele: '#d8a070', corCabelo: '#3a2414', corRoupa: '#7a5a2a', corDetalhe: '#a8a8a0', corCoisa: '#4a4a50' },
   // ---------------- o Coliseu e o Ludus
   celso: { corpo: 'magro', cabelo: 'cacheado', rosto: 'liso', roupa: 'tunica', carrega: 'pincel', pele: '#e0a878', corCabelo: '#8a4a1a', corRoupa: '#d8b060', corDetalhe: '#a4523a', corCoisa: '#c84a3a' },

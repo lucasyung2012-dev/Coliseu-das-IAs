@@ -3,7 +3,7 @@ import type { TipoMovel } from './romaNova';
 import type { Frente } from './tamanhoMovel';
 
 /**
- * AS CASAS GRANDES DA BAIXADA, LEVA 2 (10/12/2026), do jeito da casa da Lívia (plantaCasaLivia.ts, o protótipo
+ * AS CASAS GRANDES DA BAIXADA, LEVA 2 (10/12/2026), do jeito da Casa do Relojoeiro (plantaCasaRelojoeiro.ts, o protótipo
  * aprovado pelo Lucas: "uma planta de um andar bem gigante, bem detalhada, vários quartos, uma sala... podia ter
  * um porão, um sótão"). O pombal, a comida de rua do Prisco, a ervanária da Ópia, a escola do Mestre Lino, a
  * carpintaria, o estábulo, a oficina dos canos do Plúmbio, a casa do Aquário Caio, o moinho da Ceres e o

@@ -19,7 +19,7 @@ import { escurecer, material, quad, sorteio, tela, textura } from './pixel3d';
 const ANTIGOS = new Set(MARGENS.map((p) => p.id));
 /** Os jeitos que continuam casa (a Roma de antes, lugares pequenos que pedem casa). */
 // o Ludus continua a escola antiga dos gladiadores (cozinha, enfermaria, armaria, casa do Brutus, troféus)
-const CASA_SEMPRE = new Set<string>(['casa-livia', 'oficina-fio', 'estabulo', 'viveiro', 'refeitorio', 'enfermaria', 'armaria', 'sala-brutus', 'trofeus', 'quarto-cassius', 'quarto-octavius', 'quarto-helios', 'salao-escuro', 'sala-batalhas']);
+const CASA_SEMPRE = new Set<string>(['casa-calpurnia', 'oficina-fio', 'estabulo', 'viveiro', 'refeitorio', 'enfermaria', 'armaria', 'sala-brutus', 'trofeus', 'quarto-cassius', 'quarto-octavius', 'quarto-helios', 'salao-escuro', 'sala-batalhas']);
 
 const hash = (p: Predio) => {
   let h = 7;

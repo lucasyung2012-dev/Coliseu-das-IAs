@@ -5,7 +5,7 @@ import { RUA, SALA, criarGrade, retangulo, type CoisaRoma, type Enfeite, type Pa
  * pelo Argileto. Três ruas cheias de casas coladas umas nas outras, ligadas por becos estreitos, com
  * varais de um lado para o outro. Lá ficam:
  * - a Taverna do Caneco Torto (dá para entrar e sentar);
- * - a casa da Lívia e a oficina do Fio (dá para entrar);
+ * - a Casa do Relojoeiro (a da Dona Calpúrnia e dos netos) e a oficina do Fio (dá para entrar);
  * - o Cofre do Cobrador (sala própria).
  * Por cima, os telhados (sobe pela escada de mão da lavanderia ou pela escada da sapataria; uma tábua
  * passa por cima do beco). Por baixo, o esgoto (desce pelos bueiros).
@@ -56,7 +56,7 @@ export const SUBURA: Predio[] = [
     id: 'oleiro', nome: 'Oficina do Oleiro', x: 130, w: 7, ...B, tipo: 'casa', jeito: 'oleiro', telhado: '#b4603a', parede: '#dcc0a0', porta: 133,
     fechada: 'Trancada. Na porta, um vaso quebrado com um bilhete dentro: "Foi o gato".',
   },
-  { id: 'casa-livia', nome: 'Casa da Lívia', x: 139, w: 7, ...B, tipo: 'pequeno', jeito: 'casa-livia', telhado: '#9a5844', parede: '#e4d0b0', porta: 142 },
+  { id: 'casa-calpurnia', nome: 'Casa do Relojoeiro', x: 139, w: 7, ...B, tipo: 'pequeno', jeito: 'casa-calpurnia', telhado: '#9a5844', parede: '#e4d0b0', porta: 142 },
   {
     id: 'barbeiro', nome: 'Barbearia do Cosme', x: 146, w: 6, ...B, tipo: 'casa', jeito: 'barbeiro', telhado: '#8e5040', parede: '#e6d6b8', porta: 148,
     fechada: 'O Cosme cochila na cadeira de dentro. Na porta: "Corto cabelo, barba e conversa comprida".',
@@ -132,7 +132,7 @@ export const moveisDaSubura: Roma['moveis'] = [
   { x: 163, y: 23, tipo: 'mesa-taverna' },
   { x: 166, y: 23, tipo: 'mesa-taverna' },
   { x: 168, y: 22, tipo: 'banco-canto' },
-  // a casa da Lívia: a estante cheia de livros, a cama e a escrivaninha
+  // a Casa do Relojoeiro (a planta grande de dentro troca estes: plantaCasaRelojoeiro.ts)
   { x: 140, y: 33, tipo: 'estante' },
   { x: 141, y: 33, tipo: 'estante' },
   { x: 144, y: 33, tipo: 'cama' },
@@ -206,11 +206,12 @@ export const pessoasDaSubura: PessoaRoma[] = [
     ],
   },
   {
-    id: 'livia-casa', nome: 'Lívia', quem: 'livia', andar: 'rua', pausa: 6000, velocidade: 0.5,
+    // a Dona Calpúrnia, a viúva do relojoeiro (a Lívia mora na Biblioteca: campoMarte.ts e cantinhoDaLivia.ts)
+    id: 'calpurnia', nome: 'Dona Calpúrnia', quem: 'povo', andar: 'rua', pausa: 6000, velocidade: 0.4,
     rota: [[141, 35], [142, 35]],
     falas: [
-      { quem: 'livia', texto: 'Entra e fecha a porta. Se alguém perguntar, você veio consertar a goteira.' },
-      { quem: 'livia', texto: 'Aqueles livros na estante deviam estar no porão do Fórum. Eu só... esqueci de entregar. Todos.', emocao: 'feliz' },
+      { quem: 'povo', texto: 'Entra e fecha a porta. Se alguém perguntar, você veio consertar a goteira. O Teófilo consertava tudo nesta casa. Menos a goteira.' },
+      { quem: 'povo', texto: 'De manhã a casa enche de criança: a Lei fechou a escola do Mestre Lino, então eu ensino aqui. Os meus netos acham que eu sou brava. Eles têm razão.', emocao: 'feliz' },
     ],
   },
   {
@@ -311,7 +312,6 @@ export const pessoasDaSubura: PessoaRoma[] = [
 ];
 
 export const coisasDaSubura: CoisaRoma[] = [
-  { id: 'estante-livia', andar: 'rua', x: 140, y: 33, falas: [{ quem: 'narrador', texto: 'Uma estante cheia até o alto: poesia, história, mapas do céu, máquinas. Na lombada de um dos livros, um carimbo vermelho: RECOLHIDO.' }] },
   { id: 'cano-fio', andar: 'rua', x: 171, y: 34, falas: [{ quem: 'narrador', texto: 'Canos de tamanhos diferentes amarrados juntos. Quando passa um vento pela janela, eles tocam três notas. A quarta falta.' }] },
   { id: 'altar-esquina', andar: 'rua', x: 194, y: 21, falas: [{ quem: 'narrador', texto: 'O altarzinho dos deuses da esquina. Velas, flores murchas e um bilhete dobrado: "que a minha filha volte".' }] },
   { id: 'fonte-subura', andar: 'rua', x: 148, y: 39, falas: [{ quem: 'narrador', texto: 'A fonte do bairro. A água sai da boca de um leão sem nariz. Todo mundo da Baixada passa aqui pelo menos uma vez por dia.' }] },

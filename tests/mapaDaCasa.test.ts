@@ -3,13 +3,13 @@ import { criarRoma } from '@/game/roma/criarRoma';
 import { SALA } from '@/game/roma/romaNova';
 import { andaresDoPredio, caixaDaCasa, comodoEm, corDoMovel, ehParedeMacica, ehSubida, janelasDaSala, nomesDosComodos, portasDaSala, rotuloDoAndar } from '@/game/roma/mapaDaCasa';
 
-/** O mapa de dentro da casa (08/12/2026, o Lucas: dentro da casa da Lívia o mapa grande mostrava a cidade). */
+/** O mapa de dentro da casa (08/12/2026, o Lucas: dentro da casa da Lívia, que hoje é a Casa do Relojoeiro, o mapa grande mostrava a cidade). */
 const ro = criarRoma();
-const terreo = ro.salas['casa-casa-livia']!;
+const terreo = ro.salas['casa-casa-calpurnia']!;
 
 describe('mapa de dentro da casa', () => {
-  it('a casa da Lívia tem sótão, térreo e porão, de cima para baixo, de qualquer andar', () => {
-    const a = andaresDoPredio(ro, 'casa-casa-livia');
+  it('a Casa do Relojoeiro (a que era da Lívia) tem sótão, térreo e porão, de cima para baixo, de qualquer andar', () => {
+    const a = andaresDoPredio(ro, 'casa-casa-calpurnia');
     expect(a.map((x) => x.rotulo)).toEqual(['SÓTÃO', 'TÉRREO', 'PORÃO']);
     expect(a.map((x) => x.nivel)).toEqual([1, 0, -1]);
     expect(andaresDoPredio(ro, a[0]!.id).map((x) => x.id)).toEqual(a.map((x) => x.id));
@@ -33,7 +33,7 @@ describe('mapa de dentro da casa', () => {
 
   it('cada cômodo tem o nome no meio do chão dele', () => {
     const nomes = nomesDosComodos(terreo);
-    expect(nomes.map((n) => n.nome)).toContain('QUARTO DA LÍVIA');
+    expect(nomes.map((n) => n.nome)).toContain('QUARTO DOS NETOS');
     expect(nomes.map((n) => n.nome)).toContain('ÁTRIO');
     for (const n of nomes) expect(terreo.grade[Math.floor(n.y) * terreo.w + Math.floor(n.x)]).not.toBe(SALA.PAREDE);
     // a sala sem planta tem um nome só
@@ -43,7 +43,7 @@ describe('mapa de dentro da casa', () => {
 
   it('sabe em que cômodo você está', () => {
     expect(comodoEm(terreo, 19.5, 25.8)).toBe('ÁTRIO');
-    expect(comodoEm(terreo, 38.5, 16.5)).toBe('QUARTO DA LÍVIA');
+    expect(comodoEm(terreo, 38.5, 16.5)).toBe('QUARTO DOS NETOS');
     expect(comodoEm(terreo, 0, 0)).toBeNull();
   });
 
@@ -63,12 +63,12 @@ describe('mapa de dentro da casa', () => {
     const j = janelasDaSala(terreo);
     expect(j.length).toBeGreaterThan(4);
     for (const w of j) expect(w.x === 0 || w.y === 0 || w.x === terreo.w - 1 || w.y === terreo.h - 1).toBe(true);
-    const porao = ro.salas[andaresDoPredio(ro, 'casa-casa-livia').find((a) => a.nivel < 0)!.id]!;
+    const porao = ro.salas[andaresDoPredio(ro, 'casa-casa-calpurnia').find((a) => a.nivel < 0)!.id]!;
     expect(janelasDaSala(porao)).toEqual([]);
   });
 
   it('o sótão (metade da largura) abre mostrando só a casa de verdade', () => {
-    const sotao = ro.salas[andaresDoPredio(ro, 'casa-casa-livia')[0]!.id]!;
+    const sotao = ro.salas[andaresDoPredio(ro, 'casa-casa-calpurnia')[0]!.id]!;
     const c = caixaDaCasa(sotao);
     expect(c.x1 - c.x0 + 1).toBeLessThan(sotao.w);
     expect(ehParedeMacica(sotao, 1, 1)).toBe(true);
