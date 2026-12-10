@@ -11,6 +11,7 @@ import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
 import { PLANTAS_GRANDES_MAQUINAS } from './plantasGrandesMaquinas';
 import { PLANTAS_RECANTOS } from './plantasRecantos';
+import { PLANTAS_GRANDES_LESTE } from './plantasGrandesLeste';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -35,6 +36,7 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_RECANTOS,
   ...PLANTAS_GRANDES_RIO,
   ...PLANTAS_GRANDES_MAQUINAS,
+  ...PLANTAS_GRANDES_LESTE,
   ...PLANTAS_APARTAMENTOS,
   ...PLANTAS_GRANDES_BAIXADA_1,
   ...PLANTAS_GRANDES_BAIXADA_2,
