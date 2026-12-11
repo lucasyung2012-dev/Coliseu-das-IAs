@@ -207,17 +207,21 @@ export function travarGiro(trava: { giro: number; ang: number } | null, giroCame
 /*
  * MEXER A CÂMERA COM O DEDO (10/12/2026, o Lucas: "quero poder mexer a câmera com o dedo. E no computador mexer
  * a câmera com o botão direito"). Arrastando na tela (fora do joystick e dos botões), a câmera gira em volta
- * dele; para cima e para baixo, inclina um pouco. Na cidade, só até um certo ângulo (as fachadas dos prédios
- * são desenhadas de frente: de trás ficariam erradas). Dentro de casa, gira para qualquer lado; ela fica onde
- * o dedo deixou até ele andar de novo, e aí volta devagar a seguir atrás dele (sem pulo).
+ * dele; para cima e para baixo, inclina um pouco. Dentro de casa, gira para qualquer lado; ela fica onde o dedo
+ * deixou até ele andar de novo, e aí volta devagar a seguir atrás dele (sem pulo).
+ *
+ * NA CIDADE, A VOLTA INTEIRA (10/12/2026, o Lucas: "deixar 3D todas as casas e prédios, edifícios"): antes o
+ * giro parava em 55 graus para cada lado, porque os prédios eram só a fachada de frente. Agora cada prédio tem
+ * os quatro lados (janelas, portas dos fundos, calhas, varandas) e o telhado de verdade (predios3d.ts), então a
+ * câmera dá a volta inteira, 360 graus.
  */
 
 /** O quanto a câmera gira arrastando o dedo a tela inteira de um lado ao outro (radianos). */
 export const GIRO_POR_LARGURA = Math.PI * 1.1;
 /** O quanto ela inclina arrastando a tela inteira de cima a baixo (radianos). */
 export const INCLINA_POR_ALTURA = Math.PI * 0.4;
-/** Na cidade: o quanto ela pode girar para cada lado, a partir da vista de frente (radianos). */
-export const LIMITE_DA_CIDADE = (55 * Math.PI) / 180;
+/** Na cidade: o quanto ela pode girar para cada lado, a partir da vista de frente (sem limite: a volta inteira). */
+export const LIMITE_DA_CIDADE = Infinity;
 /** Na cidade: a inclinação mais baixa e a mais alta (radianos). */
 export const ELEV_CIDADE_MIN = (24 * Math.PI) / 180;
 export const ELEV_CIDADE_MAX = (72 * Math.PI) / 180;
@@ -241,10 +245,26 @@ export function arrastoParaGiro(dx: number, dy: number, largura: number, altura:
 /**
  * Na cidade: o giro do dedo (somado ao giro sozinho da câmera, `auto`) não passa de `limite` para cada lado da
  * vista de frente do lugar (`frente`). Devolve o giro do dedo já cortado (para arrastar mais não acumular).
+ * Com o limite de sempre (sem limite), o dedo gira à vontade: só guarda o giro numa volta (entre -pi e pi da
+ * frente), para o número não crescer sem fim de tanto girar.
  */
 export function giroManualDaCidade(manual: number, auto: number, frente: number, limite = LIMITE_DA_CIDADE) {
+  if (!Number.isFinite(limite)) return frente - auto + difAngulo(0, auto + manual - frente);
   const total = limitar(auto + manual, frente - limite, frente + limite);
   return total - auto;
+}
+
+/**
+ * Até onde os pedaços do chão, os prédios e a gente são montados em volta dele (x de..ate, y de..ate). A
+ * câmera olha de `giro` (0 = do sul para o norte): para a frente da câmera vai mais longe (`raio` + `frente`),
+ * para trás dela, menos (`raio` - `frente`). Com o giro 0 é o mesmo de sempre (40 para os lados, 56 para o
+ * norte, 24 para o sul).
+ */
+export function janelaDaVista(x: number, y: number, giro: number, raio = 40, frente = 16) {
+  // a frente da câmera, no chão: (-sen giro, -cos giro)
+  const fx = -Math.sin(giro);
+  const fz = -Math.cos(giro);
+  return { x0: x - (raio - frente * fx), x1: x + raio + frente * fx, y0: y - (raio - frente * fz), y1: y + raio + frente * fz };
 }
 
 /**

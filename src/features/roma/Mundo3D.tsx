@@ -4,13 +4,14 @@ import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
 import { juntarMovel } from './juntar3d';
-import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, limitar, molaCritica, olhaParaEsquerda, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
+import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
+import { montarArquitetura } from './arquitetura3d';
 import { solidosDoPedaco } from './solidos3d';
 import { afundaDaEscada, eEscada, escadasDoPedaco } from './escada3d';
 import { noTelhado } from './telhado3d';
@@ -339,6 +340,8 @@ function emPe(c: HTMLCanvasElement, larg: number, alt: number) {
  * parado, de frente para o sul. Só a gente (e o gladiador) continua olhando para a câmera.
  */
 const PLANTA_CRUZADA = new Set(['pinheiro', 'cipreste', 'loureiro', 'junco']);
+/** Os desenhos estreitos que ficam de frente mesmo com a câmera dando a volta (encostados numa parede). */
+const SEMPRE_DE_FRENTE = new Set(['cartaz', 'quadro', 'altar-esquina', 'cipo-agua']);
 /** Os enfeites que têm um móvel 3D parecido (o tipo do modelo e a pegada em quadradinhos). */
 const MODELO_DO_ENFEITE: Record<string, { tipo: string; w: number; h: number }> = {
   vaso: { tipo: 'vaso-grande', w: 1, h: 1 },
@@ -511,7 +514,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     obstaculos: Map<string, { m: THREE.Object3D; abriu: boolean }>;
     subidas: Map<string, THREE.Object3D>;
     emPe: THREE.Object3D[];
-    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
+    /** Os arcos e o aqueduto de pedra (arquitetura3d.ts): desbotam quando tapam o gladiador. */
+    pedras: THREE.Object3D[];
+    predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; esfera: THREE.Sphere; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
     filtro: ReturnType<typeof criarFiltro>;
     poeira: ReturnType<typeof criarPoeira>;
     arvores: Map<string, THREE.Mesh[]>;
@@ -573,6 +578,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     // as coisas em pé
     const lista: THREE.Object3D[] = [];
+    const pedras: THREE.Object3D[] = [];
     for (const e of fechado ? [] : ro.enfeites) {
       const k = caixaDoEnfeite(e);
       const c = tela(k.w * PX, k.h * PX);
@@ -587,9 +593,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         cena.add(m3);
         continue;
       }
+      // (10/12) os arcos e o aqueduto viram pedra de verdade, em 3D (arquitetura3d.ts): a câmera dá a volta
+      const arq = montarArquitetura(e, c, chao);
+      if (arq) {
+        cena.add(arq);
+        pedras.push(arq);
+        continue;
+      }
       const m = emPe(c, k.w, k.h);
       // as plantas cruzadas ficam retas (não inclinam com a câmera): um pouco mais altas, para não achatar
       if (PLANTA_CRUZADA.has(e.tipo)) cruzar(m).scale.y = 1.2;
+      // (10/12) a câmera da cidade agora dá a volta inteira: o desenho estreito (placa, lampião, vaso, estátua)
+      // vira duas placas cruzadas, como nas salas (de lado não some); o largo (banca, portão, varal) fica de pé
+      // de frente para o sul, como sempre (de lado ele é fino de verdade)
+      else if (k.w <= 2 && !SEMPRE_DE_FRENTE.has(e.tipo)) cruzar(m);
       m.position.set(px, chao(px, pz), pz);
       // de frente para onde a câmera fica nesse lugar (em Óstia ela olha para o mar, do norte): fixo
       m.userData.giro = frenteFixa(px, pz);
@@ -645,6 +662,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       obstaculos: new Map(),
       subidas: new Map(),
       emPe: lista,
+      pedras,
       predios: new Map(),
       filtro: criarFiltro(),
       poeira: criarPoeira(cena),
@@ -744,12 +762,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       (cena.fog as THREE.Fog).color.set(cor);
       m.filtro.hora(hora);
     }
-    // o chão: os pedaços em volta do gladiador
-    const px0 = Math.floor((s.x - RAIO) / PEDACO);
-    const px1 = Math.floor((s.x + RAIO) / PEDACO);
-    const py0 = Math.floor((s.y - RAIO * 1.4) / PEDACO);
-    const py1 = Math.floor((s.y + RAIO * 0.6) / PEDACO);
+    // o chão: os pedaços em volta do gladiador, mais longe para o lado que a câmera olha (ela dá a volta
+    // inteira: janelaDaVista). Monta o que entra na janela; só joga fora o que saiu de uma janela um pouco
+    // maior (girando a câmera para lá e para cá, nada fica montando e desmontando)
+    const jv = janelaDaVista(s.x, s.y, m.giroVisto, RAIO);
+    const jl = janelaDaVista(s.x, s.y, m.giroVisto, RAIO + PEDACO);
+    const px0 = Math.floor(jv.x0 / PEDACO);
+    const px1 = Math.floor(jv.x1 / PEDACO);
+    const py0 = Math.floor(jv.y0 / PEDACO);
+    const py1 = Math.floor(jv.y1 / PEDACO);
     const quero = new Set<string>();
+    const fica = (chave: string) => {
+      const [cx0, cy0] = chave.split(',').map(Number) as [number, number];
+      return (cx0 + 1) * PEDACO > jl.x0 && cx0 * PEDACO < jl.x1 && (cy0 + 1) * PEDACO > jl.y0 && cy0 * PEDACO < jl.y1;
+    };
     for (let px = Math.max(-8, px0); px <= Math.min(Math.ceil(LARGURA / PEDACO) + 6, px1) && !naSala; px++) {
       for (let py = Math.max(-8, py0); py <= Math.min(Math.ceil(ALTURA / PEDACO) + 8, py1); py++) {
         const chave = `${px},${py}`;
@@ -801,7 +827,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
     }
     for (const [chave, malha] of m.chao) {
-      if (quero.has(chave)) continue;
+      if (quero.has(chave) || (!naSala && fica(chave))) continue;
       cena.remove(malha);
       malha.geometry.dispose();
       for (const f of malha.children) (f as THREE.Mesh).geometry?.dispose();
@@ -820,16 +846,18 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // os prédios por perto: monta até 4 por quadro (sem travar) e desmonta os que ficaram longe
     let montados = 0;
     for (const p of fechado ? [] : ro.predios) {
-      // o farol é o marco de longe (10/12/2026, o Lucas: "farol visível"): fica montado sempre, em qualquer
-      // canto da rua (é um prédio só, leve); os outros só perto da tela
-      const perto = p.id === 'farol' || (p.x + p.w > s.x - RAIO && p.x < s.x + RAIO && baseDe(p) > s.y - RAIO * 1.4 && p.y < s.y + RAIO * 0.6);
+      // o farol é o marco de longe (10/12/2026, o Lucas: "farol visível"): fica montado sempre
+      const ehFarol = p.id === 'farol';
+      const perto = ehFarol || (p.x + p.w > jv.x0 && p.x < jv.x1 && baseDe(p) > jv.y0 && p.y < jv.y1);
+      const longe = !ehFarol && !(p.x + p.w > jl.x0 && p.x < jl.x1 && baseDe(p) > jl.y0 && p.y < jl.y1);
       const tem = m.predios.get(p.id);
       if (perto && !tem && montados < 4) {
         montados++;
         const g = montarPredio(p);
         cena.add(g);
-        m.predios.set(p.id, { g, caixa: new THREE.Box3().setFromObject(g), apagado: false, sombra: null, horaSombra: null });
-      } else if (!perto && tem) {
+        const caixa = new THREE.Box3().setFromObject(g);
+        m.predios.set(p.id, { g, caixa, esfera: caixa.getBoundingSphere(new THREE.Sphere()), apagado: false, sombra: null, horaSombra: null });
+      } else if (longe && tem) {
         cena.remove(tem.g);
         if (tem.sombra) {
           cena.remove(tem.sombra);
@@ -858,7 +886,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         m.casa = { id: casa.id, i };
       }
     }
-    for (const [id, pr] of m.predios) pr.g.visible = id !== m.casa?.id;
+    // (10/12) o prédio que fica inteiro além da neblina (a câmera agora olha para todo lado) nem é desenhado
+    const longe = (cena.fog as THREE.Fog | null)?.far ?? Infinity;
+    for (const [id, pr] of m.predios) {
+      const perto = id === 'farol' || pr.esfera.distanceToPoint(cam.position) < longe;
+      pr.g.visible = id !== m.casa?.id && perto;
+      if (pr.sombra) pr.sombra.visible = perto;
+    }
     m.casa?.i.janela?.(fracaoDoDia(s.relogio));
     // (09/12) as paredes das salas ficam inteiras e paradas: quem chega perto, quando precisa, é a câmera
     m.sala?.janela?.(fracaoDoDia(s.relogio));
@@ -944,7 +978,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     for (const p of ro.pessoas) {
       if ((p.andar !== andarAqui && !(noAlto && p.andar === 'rua')) || !presente(p, s)) continue;
       const at = s.pessoas[p.id];
-      if (!at || Math.abs(at.x - s.x) > RAIO || at.y < s.y - RAIO * 1.4 || at.y > s.y + RAIO * 0.6) continue;
+      if (!at || at.x < jv.x0 || at.x > jv.x1 || at.y < jv.y0 || at.y > jv.y1) continue;
       vistos.add(p.id);
       let grupo = m.gente.get(p.id);
       if (!grupo) {
@@ -1200,9 +1234,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       m.giro += (giroAlvo - m.giro) * suave(dt, TEMPO_DO_GIRO_CIDADE);
       m.elev += (elevAlvo - m.elev) * suave(dt, TEMPO_DA_ELEVACAO);
-      // (10/12) O DEDO GIRA A CIDADE TAMBÉM, mas só até LIMITE_DA_CIDADE para cada lado da vista de frente: as
-      // fachadas dos prédios são desenhadas para quem olha do sul, e de trás (ou bem de lado) ficariam erradas.
-      // O giro do dedo fica (não volta sozinho); a inclinação também, entre um mínimo e um máximo.
+      // (10/12) O DEDO GIRA A CIDADE TAMBÉM, a volta inteira: os prédios têm os quatro lados e o telhado de
+      // verdade (predios3d.ts). O giro do dedo fica (não volta sozinho); a inclinação também, entre um mínimo
+      // e um máximo.
       const frente = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : 0;
       man.giro = giroManualDaCidade(man.giro + dG, m.giro, frente);
       man.elev = limitar(m.elev + man.elev + dE, Math.min(m.elev, ELEV_CIDADE_MIN), Math.max(m.elev, ELEV_CIDADE_MAX)) - m.elev;
@@ -1297,6 +1331,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // o prédio moderno que tapa: some tudo acima do térreo
       const alto = pr.g.getObjectByName('alto-da-torre');
       if (alto) alto.visible = !bate;
+    }
+    for (const o of m.pedras) {
+      const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));
+      desbotar(o, tapa(cx0));
     }
     for (const o of [...(m.sala?.moveis ?? []), ...(m.casa?.i.moveis ?? [])]) {
       const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));

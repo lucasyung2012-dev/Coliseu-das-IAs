@@ -1,5 +1,5 @@
 import { baseDe, CIMA, FACHADA, LARGURA, ALTURA, topoDe, type Predio, type Roma } from '@/game/roma/romaNova';
-import { formaDe } from './predios3d';
+import { alturaDaCumeeira, formaDe, telhadoPlano } from './predios3d';
 import { alturaDoChao } from './relevo';
 
 /**
@@ -26,7 +26,8 @@ function caixa(p: Predio) {
   const alto = Math.max(FACHADA, p.alto) + (forma === 'insula' ? 1.2 : 0);
   let topo = frenteChao + alto;
   if (forma === 'basilica') topo += 0.3;
-  const plano = forma === 'termas' || forma === 'torre' || forma === 'redondo';
+  // (10/12) o terraço chato (ínsulas, lavanderia...) também: a mesma conta de predios3d.ts
+  const plano = telhadoPlano(p) || forma === 'torre';
   return { x0, x1, z0, z1, topo: plano ? topo + 0.3 : topo, plano };
 }
 
@@ -34,7 +35,7 @@ function caixa(p: Predio) {
 function superficie(p: Predio, z: number) {
   const c = caixa(p);
   if (c.plano) return c.topo;
-  const cume = c.topo + Math.min(1.8, (c.z1 - c.z0) * 0.28);
+  const cume = alturaDaCumeeira(c.topo, c.z0, c.z1);
   const meio = (c.z0 + c.z1) / 2;
   const f = Math.max(0, 1 - Math.abs(z - meio) / ((c.z1 - c.z0) / 2));
   return c.topo + (cume - c.topo) * f;
