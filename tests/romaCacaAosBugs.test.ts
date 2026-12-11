@@ -56,6 +56,13 @@ function alcance() {
     }
     if (p.tipo === 'pequeno') liga(['rua', p.porta, baseDe(p)], ['rua', p.porta, baseDe(p) - 2]);
   }
+  // 10/12: as portas de dentro (a do prédio com planta que leva à sala da história, a ala) e a volta pela saída da ala
+  for (const [id, sala] of Object.entries(ro.salas))
+    for (const q of sala.portas ?? []) {
+      liga([`sala:${id}`, q.x, q.y], [q.para.andar, q.para.x, q.para.y]);
+      const ala = ehSala(q.para.andar) ? ro.salas[q.para.andar.slice(5)] : undefined;
+      if (ala) for (let y = 0; y < ala.h; y++) for (let x = 0; x < ala.w; x++) if (ala.grade[y * ala.w + x] === SALA.SAIDA) liga([q.para.andar, x, y], [`sala:${id}`, q.x, q.y]);
+    }
   for (const e of ro.elevadores ?? []) for (const a of e.andares) for (const b of e.andares) if (a !== b) liga([a.andar, e.x, e.y + 1], [b.andar, e.x, e.y + 1]);
   for (const a of PARADAS) for (const b of PARADAS) if (a !== b) liga(['rua', a.x, a.y], ['rua', b.x, b.y]);
   const visto = new Set<string>();
@@ -145,7 +152,7 @@ describe('a caça aos bugs da Roma nova, bairro por bairro', () => {
     // e toda sala tem um jeito de chegar (porta, escada ou elevador)
     for (const s of Object.values(ro.salas)) {
       const a = `sala:${s.id}`;
-      const ligada = ro.predios.some((p) => p.sala === s.id) || ro.passagens.some((g) => g.a.andar === a || g.b.andar === a) || (ro.elevadores ?? []).some((e) => e.andares.some((q) => q.andar === a));
+      const ligada = ro.predios.some((p) => p.sala === s.id) || Object.values(ro.salas).some((o) => o.portas?.some((q) => q.para.andar === a)) || ro.passagens.some((g) => g.a.andar === a || g.b.andar === a) || (ro.elevadores ?? []).some((e) => e.andares.some((q) => q.andar === a));
       if (!ligada) erros.push(`${s.id}: sala sem porta, escada nem elevador`);
     }
     expect(erros).toEqual([]);

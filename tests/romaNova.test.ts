@@ -143,6 +143,8 @@ describe('a Roma nova: o motor', () => {
     expect(atrasDeEnfeite(ro, ea(novaRoma(vazia), 90, 73))).toBeNull();
   });
 
+  // 10/12/2026: a Cúria ganhou o prédio inteiro (plantasDaHistoria.ts): a porta da rua dá no vestíbulo, e o
+  // plenário (a sala dos atos, igual) fica atrás da porta de dentro
   it('na Cúria (prédio grande), entra na sala própria e sai pela porta', () => {
     const salao = ro.predios.find((p) => p.id === 'senado')!;
     let s = em(novaRoma(vazia), salao.porta!, baseDe(salao));
@@ -150,7 +152,7 @@ describe('a Roma nova: o motor', () => {
     const alvo = pertoRoma(vazia, s);
     expect(alvo?.tipo).toBe('porta');
     s = entrarNaSala(ro, s, salao);
-    expect(s.andar).toBe('sala:senado');
+    expect(s.andar).toBe('sala:casa-senado');
     expect(livreRoma(ro, s.andar, s.x, s.y)).toBe(true);
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
@@ -242,11 +244,15 @@ describe('a Roma nova: o motor', () => {
     let s: EstadoRoma = { ...em(novaRoma(vazia), cofre.porta!, baseDe(cofre)), dir: 'cima' };
     expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
     s = entrarNaSala(ro, s, cofre);
+    // 10/12: o prédio todo por dentro; o cofre redondo é a ala, pela porta de dentro do corredor
+    expect(s.andar).toBe('sala:casa-cofre');
+    const porta = ro.salas['casa-cofre']!.portas!.find((q) => q.para.andar === 'sala:cofre')!;
+    s = sairDaSala(ro, { ...s, x: porta.x + 0.5, y: porta.y + 0.5 });
     expect(s.andar).toBe('sala:cofre');
     expect(ro.pessoas.some((p) => p.andar === 'sala:cofre')).toBe(true);
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
-    expect(sairDaSala(ro, s).andar).toBe('rua');
+    expect(sairDaSala(ro, s).andar).toBe('sala:casa-cofre');
   });
 
   it('o Coliseu: entra pela porta grande na arena, e pelo túnel do Ludus também se chega lá', () => {
@@ -254,6 +260,11 @@ describe('a Roma nova: o motor', () => {
     let s: EstadoRoma = { ...em(novaRoma(vazia), coliseu.porta!, baseDe(coliseu)), dir: 'cima' };
     expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
     s = entrarNaSala(ro, s, coliseu);
+    // 10/12: o Coliseu tem o prédio todo por dentro (plantasDaHistoria.ts): a porta grande dá no átrio, e a
+    // porta de dentro da galeria de baixo dá na arena (a arena continua igualzinha)
+    expect(s.andar).toBe('sala:casa-coliseu');
+    const porta = ro.salas['casa-coliseu']!.portas!.find((q) => q.para.andar === 'sala:arena')!;
+    s = sairDaSala(ro, { ...s, x: porta.x + 0.5, y: porta.y + 0.5 });
     expect(s.andar).toBe('sala:arena');
     expect(ro.pessoas.filter((p) => p.andar === 'sala:arena').length).toBe(2);
     // as pessoas e as coisas da arena ficam na areia (ou encostadas nela)
@@ -266,7 +277,7 @@ describe('a Roma nova: o motor', () => {
     expect(arena.w).toBeGreaterThan(30);
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
-    expect(sairDaSala(ro, s).andar).toBe('rua');
+    expect(sairDaSala(ro, s).andar).toBe('sala:casa-coliseu');
     // o alçapão do pátio desce no túnel, e o túnel vai dar embaixo da arena
     const alcapao = ro.passagens.find((g) => g.id === 'alcapao-ludus')!;
     const tunel = ro.passagens.find((g) => g.id === 'tunel-arena')!;
@@ -316,6 +327,10 @@ describe('a Roma nova: o motor', () => {
     let s: EstadoRoma = { ...em(novaRoma(vazia), celas.porta!, baseDe(celas)), dir: 'cima' };
     expect(pertoRoma(vazia, s)?.tipo).toBe('porta');
     s = entrarNaSala(ro, s, celas);
+    // 10/12: o prédio todo por dentro; as celas são a ala, pela porta de dentro do corredor
+    expect(s.andar).toBe('sala:casa-celas');
+    const porta = ro.salas['casa-celas']!.portas!.find((q) => q.para.andar === 'sala:celas')!;
+    s = sairDaSala(ro, { ...s, x: porta.x + 0.5, y: porta.y + 0.5 });
     expect(s.andar).toBe('sala:celas');
     for (const id of ['cela-cassius', 'cela-octavius', 'cela-helios']) {
       const c = ro.coisas.find((k) => k.id === id)!;
@@ -324,7 +339,7 @@ describe('a Roma nova: o motor', () => {
     }
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
-    expect(sairDaSala(ro, s).y).toBeGreaterThan(baseDe(celas));
+    expect(sairDaSala(ro, s).andar).toBe('sala:casa-celas');
   });
 
   it('quase tudo abre: só os quatro trancados da história continuam fechados, cada um com o seu motivo', () => {
@@ -472,6 +487,7 @@ describe('a Roma nova: o motor', () => {
     expect(camas.map((d) => d.id)).toEqual(['cama-cassius', 'cama-octavius', 'cama-helios']);
     // e no resto do Ludus: o banco da cozinha (sentar) e a maca da enfermaria (deitar)
     expect(ro.descansos.find((d) => d.id === 'sentar-refeitorio-0')?.cama).toBeUndefined();
-    expect(ro.descansos.find((d) => d.id === 'sentar-enfermaria-0')?.cama).toBe(true);
+    // (10/12: a enfermaria tem a planta inteira; o leito da sala dos leitos é a segunda cama dela)
+    expect(ro.descansos.find((d) => d.id === 'cama-enfermaria-1')?.cama).toBe(true);
   });
 });

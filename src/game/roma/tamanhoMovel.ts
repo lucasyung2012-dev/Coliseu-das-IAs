@@ -45,6 +45,9 @@ export const DE_PAREDE = new Set<string>([
   'aros-na-parede', 'pentes-na-parede', 'flautas-na-parede',
   // 10/12: os finos de parede dos prédios grandes do leste (a lousa das apostas, os quadros, a trombeta, as cartas do céu)
   'lousa-apostas', 'tabela-corridas', 'quadrinhos-coliseu', 'trombeta-parede', 'carta-constelacao', 'astrolabio-parede', 'veus-pretos', 'lapides-prontas',
+  // 10/12: os finos de parede das casas do Ludus (o escudo do Brutus, os remos do Octavius, o céu do Helios, as
+  // tochas do salão escuro): no 3D já eram finos, colados na parede
+  'escudo-brutus', 'remos-octavius', 'ceu-helios', 'tocha-salao',
 ]);
 export const ehDeParede = (tipo: string) => DE_PAREDE.has(tipo);
 /** Deixa passar por cima (ou por baixo): o do chão e o da parede. */

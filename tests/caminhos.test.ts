@@ -22,6 +22,8 @@ function alcance(r: Roma, s: EstadoRoma): Set<string> {
     liga('rua', p.porta, p.y + p.h, [`sala:${sala.id}`, sala.entrada[0], sala.entrada[1]]);
     liga(`sala:${sala.id}`, sala.entrada[0], sala.entrada[1], ['rua', p.porta, p.y + p.h]);
   }
+  // 10/12: as portas de dentro (a do prédio com planta que leva à sala dos atos, a ala, e a de volta)
+  for (const [id, sala] of Object.entries(r.salas)) for (const q of sala.portas ?? []) liga(`sala:${id}`, q.x, q.y, [q.para.andar, q.para.x, q.para.y]);
   while (fila.length) {
     const [a, x, y] = fila.pop()!;
     const k = `${a}|${x}|${y}`;
