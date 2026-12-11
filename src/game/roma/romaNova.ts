@@ -142,6 +142,28 @@ export const BAIXO = {
 /** As salas próprias. */
 export const SALA = { NADA: 0, PISO: 1, PAREDE: 2, MOVEL: 3, SAIDA: 4, TAPETE: 5 } as const;
 
+/**
+ * AS PORTAS DE DENTRO (11/12/2026, o Lucas: "não tem porta"): a saída que fica num buraco da parede (a porta
+ * da arena na galeria do Coliseu, a do plenário na Cúria, a do cofre...) era só um vão de um quadradinho com
+ * parede atrás, e de longe parecia parede lisa. Cada uma ganha o arco de pedra com o corredor escuro e a luz
+ * do outro lado, na parede do fundo do vão (interiores3d.ts), e o mapa mostra a porta. `fundo`: para que lado fica a parede do fundo.
+ */
+export function portasNaParede(sala: SalaRoma): { x: number; y: number; fundo: readonly [number, number] }[] {
+  const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? -1 : sala.grade[y * sala.w + x]!);
+  const lados = [[0, -1], [0, 1], [-1, 0], [1, 0]] as const;
+  const anda = (v: number) => v === SALA.PISO || v === SALA.TAPETE || v === SALA.MOVEL;
+  const res: { x: number; y: number; fundo: readonly [number, number] }[] = [];
+  if (sala.estilo === 'ostia') return res;
+  for (let y = 0; y < sala.h; y++)
+    for (let x = 0; x < sala.w; x++) {
+      if (t(x, y) !== SALA.SAIDA) continue;
+      // o fundo é a parede do lado contrário ao chão de onde se chega
+      const fundo = lados.find(([dx, dy]) => t(x + dx, y + dy) === SALA.PAREDE && anda(t(x - dx, y - dy)));
+      if (fundo) res.push({ x, y, fundo });
+    }
+  return res;
+}
+
 const SOLIDO: Record<'rua' | 'telhado' | 'baixo' | 'sala', Set<number>> = {
   rua: new Set([RUA.FORA, RUA.PAREDE, RUA.MOVEL, RUA.FONTE, RUA.ARVORE, RUA.COLUNA, RUA.MURO, RUA.ENTULHO, RUA.PLACA, RUA.BANCA, RUA.BANCO, RUA.MURETA, RUA.SEBE, RUA.ESPINHA, RUA.RIO, RUA.PISCINA, RUA.LAGO]),
   telhado: new Set([CIMA.VAZIO]),

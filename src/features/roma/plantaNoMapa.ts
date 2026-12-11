@@ -1,4 +1,4 @@
-import { SALA, type Roma, type SalaRoma } from '@/game/roma/romaNova';
+import { portasNaParede, SALA, type Roma, type SalaRoma } from '@/game/roma/romaNova';
 import { corDoMovel, ehParedeMacica, ehSubida, janelasDaSala, portasDaSala } from '@/game/roma/mapaDaCasa';
 import { PX, pintarSala, tom } from './desenhoRoma';
 
@@ -279,9 +279,18 @@ export function plantaDaSala(ro: Roma, sala: SalaRoma): HTMLCanvasElement {
       /* um móvel que falhar não apaga a planta */
     }
   }
-  // a porta da rua
+  // a porta da rua; 11/12: a porta de dentro (a da arena, a do plenário...) fica em cima da parede do fundo do
+  // vão, maior, para ver no mapa que ali dá para passar
+  const deDentro = portasNaParede(sala);
   for (let y = 0; y < sala.h; y++)
-    for (let x = 0; x < sala.w; x++) if (t(x, y) === SALA.SAIDA && t(x - 1, y) !== SALA.SAIDA) portaDaRuaNoMapa(c, x * PX + PX / 2, y * PX + PX / 2);
+    for (let x = 0; x < sala.w; x++) {
+      if (t(x, y) !== SALA.SAIDA || t(x - 1, y) === SALA.SAIDA) continue;
+      const d = deDentro.find((q) => q.x === x && q.y === y);
+      if (d) {
+        r(c, x * PX + (d.fundo[0] > 0 ? PX / 2 : d.fundo[0] < 0 ? -PX / 2 : 0), y * PX + (d.fundo[1] > 0 ? PX / 2 : d.fundo[1] < 0 ? -PX / 2 : 0), PX, PX, '#1a1410');
+        portaDaRuaNoMapa(c, x * PX + PX / 2 + (d.fundo[0] * PX) / 2, y * PX + PX / 2 + (d.fundo[1] * PX) / 2);
+      } else portaDaRuaNoMapa(c, x * PX + PX / 2, y * PX + PX / 2);
+    }
   // as escadas e o elevador da planta
   for (const m of subidas) {
     if (m.tipo === 'elevador' || m.tipo === 'elevador-quebrado') elevadorNoMapa(c, m.x * PX, m.y * PX, (m.w ?? 2) * PX, m.tipo === 'elevador-quebrado');

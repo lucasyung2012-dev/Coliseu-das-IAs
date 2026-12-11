@@ -351,6 +351,12 @@ export default function ColiseuHistoria() {
             <Link to="/roma-nova" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#a8f0d8] sm:text-[10px]">
               ROMA: ANDAR PELA CIDADE (TESTE)
             </Link>
+            <Link to="/ondas" className="pixel-box pixel-hover flex items-center justify-center gap-2 py-2 text-center font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
+              <span className="block w-4 shrink-0">
+                <Icone nome="estadio" className="w-full" />
+              </span>
+              PROTÓTIPO: AS ONDAS DO COLISEU
+            </Link>
             <button
               type="button"
               onClick={() => {

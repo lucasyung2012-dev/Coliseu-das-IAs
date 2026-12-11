@@ -1,9 +1,10 @@
 import { useRef, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import type { Quem } from '@/game/acao/golpes';
 import type { EstadoAcao } from '@/game/acao/motor';
 import { guardarOndas, montarOndas, premioDasOndas, type PremioOndas } from '@/game/historia/ondasColiseu';
 import type { Fala } from '@/game/historia/roteiro';
-import type { SaveHistoria } from '@/game/historia/saves';
+import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { AULA_ENGRENAGEM, AULA_ONDAS, aulasQueFaltam } from '@/game/historia/tutoriais';
 import { tocar } from '@/ui/somHistoria';
 import { ArenaAcao } from '../acao/LutaAcao';
@@ -87,5 +88,27 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
         setFase('fim');
       }}
     />
+  );
+}
+
+/**
+ * AS ONDAS NO PROTÓTIPO (11/12/2026, o Lucas: "bota também de protótipo a onda, lembra?"): sem save da
+ * história (a Roma nova de teste, o menu dos protótipos). A luta usa um save de teste que vive só na memória:
+ * o recorde vale até sair, e nada é gravado no aparelho.
+ */
+export function OndasDoPrototipo({ quem = 'cassius', onFim }: { quem?: Quem; onFim: () => void }) {
+  const [save, setSave] = useState<SaveHistoria>(() => ({ ...criarSaveUnica(), teste: true }));
+  return <OndasColiseu save={save} quem={quem} onGravar={setSave} onFim={onFim} />;
+}
+
+/** A tela das Ondas no protótipo (#/ondas): do menu dos protótipos. No fim, volta para onde estava. */
+export function TelaOndasDoPrototipo() {
+  const navegar = useNavigate();
+  return (
+    <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#0c0a10]">
+      <div className="w-full max-w-5xl">
+        <OndasDoPrototipo onFim={() => (window.history.length > 1 ? navegar(-1) : navegar('/coliseu'))} />
+      </div>
+    </div>
   );
 }

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { juntarMovel } from './juntar3d';
-import { baseDe, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
+import { baseDe, portasNaParede, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
 import { movelDaCasa, pintarPredioAberto, pintarSala, PX } from './desenhoRoma';
 import { alturaDoChao } from './relevo';
 import { ehTorre } from './torres3d';
@@ -657,10 +657,82 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     lista.push(m);
     moveis.push(m);
   }
+  // 11/12: as portas de dentro (a da arena, a do plenário, a do cofre...): o vão com o arco e a luz do outro lado
+  for (const pd of portasNaParede(sala)) g.add(portaNaParede(pd, sala.estilo === 'casa' ? sala.paredeEstilo : undefined));
   (chao.material as THREE.MeshBasicMaterial).map!.needsUpdate = true;
   // 09/12: o céu em cima do jardim (atrás do muro baixo) e a luz do sol (ou da lua) no chão dele
   const janela = abertos.length ? ceuDoJardim(g, sala, abertos) : undefined;
   return { g, emPe: lista, fileiras, moveis, janela };
+}
+
+/** O desenho do vão da porta (16 × 32): o arco de pedra, o corredor escuro e a luz lá no fim. */
+function telaDaPortaDeDentro(estilo: SalaRoma['paredeEstilo'] | undefined) {
+  const c = tela(16, 32);
+  const g = c.getContext('2d');
+  if (!g) return c;
+  const madeira = estilo === 'madeira';
+  const pedra = madeira ? '#8a5a34' : '#e2d6bc';
+  const pedra2 = madeira ? '#5e3c20' : '#b8aa8c';
+  const px = (x: number, y: number, w: number, h: number, cor: string) => {
+    g.fillStyle = cor;
+    g.fillRect(x, y, w, h);
+  };
+  // o arco: a moldura (as pedras em volta) e, dentro, o corredor
+  const dentro = (x: number, y: number) => x >= 3 && x <= 12 && (y >= 8 || (x - 7.5) ** 2 + (y - 8) ** 2 <= 5.2 ** 2);
+  const moldura = (x: number, y: number) => x >= 1 && x <= 14 && (y >= 8 || (x - 7.5) ** 2 + (y - 8) ** 2 <= 7.3 ** 2);
+  for (let y = 0; y < 32; y++)
+    for (let x = 0; x < 16; x++) {
+      if (dentro(x, y)) {
+        // escuro em cima, a luz quente chegando pelo chão lá do outro lado
+        const k = y / 31;
+        const cor = k < 0.55 ? '#120c08' : k < 0.7 ? '#2a1a10' : k < 0.82 ? '#5a3a1e' : k < 0.92 ? '#a8783a' : '#f2d898';
+        px(x, y, 1, 1, cor);
+      } else if (moldura(x, y)) px(x, y, 1, 1, (Math.floor(y / 4) + (x < 8 ? 0 : 1)) % 2 ? pedra : pedra2);
+    }
+  // a pedra do meio do arco (a chave) e a soleira
+  px(6, 0, 4, 3, pedra2);
+  px(7, 1, 2, 1, '#f2c14e');
+  px(1, 30, 14, 2, pedra2);
+  // o portão de grade levantado (as pontas aparecendo embaixo do arco)
+  for (let x = 4; x <= 11; x += 2) px(x, 5, 1, 5, '#3a3430');
+  px(3, 9, 10, 1, '#3a3430');
+  return c;
+}
+
+/** Monta uma porta de dentro: o vão desenhado na parede do fundo, os batentes de pedra e a luz no chão. */
+function portaNaParede(pd: { x: number; y: number; fundo: readonly [number, number] }, estilo: SalaRoma['paredeEstilo'] | undefined) {
+  const grupo = new THREE.Group();
+  grupo.userData.portaDeDentro = { x: pd.x, y: pd.y };
+  const ALTO = 2.6;
+  const vao = new THREE.Mesh(new THREE.PlaneGeometry(1, ALTO), new THREE.MeshBasicMaterial({ map: textura(telaDaPortaDeDentro(estilo)), transparent: true, alphaTest: 0.5 }));
+  vao.geometry.translate(0, ALTO / 2, 0);
+  // o plano fica colado na parede do fundo, virado para o vão (de onde se chega)
+  const [fx, fz] = pd.fundo;
+  vao.position.set(pd.x + 0.5 + fx * 0.48, 0, pd.y + 0.5 + fz * 0.48);
+  vao.rotation.y = Math.atan2(-fx, -fz);
+  grupo.add(vao);
+  // a moldura de fora, na parede de onde se chega: duas pilastras saindo da parede e a verga em cima (de longe
+  // e de lado, é ela que mostra que ali tem porta)
+  const matBatente = new THREE.MeshBasicMaterial({ color: estilo === 'madeira' ? '#6a4428' : '#efe6d0' });
+  const matVerga = new THREE.MeshBasicMaterial({ color: estilo === 'madeira' ? '#5a3820' : '#d8ccb0' });
+  const ax = fz !== 0; // a parede corre no sentido x (fundo ao norte ou ao sul)
+  const cx = pd.x + 0.5;
+  const cz = pd.y + 0.5;
+  const face = 0.5 + 0.09; // do meio do vão até o meio da pilastra, para fora da parede
+  const caixaEm = (larg: number, alt: number, prof: number, ao: number, y: number, fora: number, mat: THREE.Material) => {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(ax ? larg : prof, alt, ax ? prof : larg), mat);
+    b.position.set(cx + (ax ? ao : -fx * fora), y, cz + (ax ? -fz * fora : ao));
+    grupo.add(b);
+  };
+  for (const lado of [-1, 1]) caixaEm(0.22, 2.5, 0.18, lado * 0.61, 1.25, face, matBatente);
+  caixaEm(1.5, 0.3, 0.2, 0, 2.6, face, matVerga);
+  caixaEm(0.3, 0.2, 0.24, 0, 2.62, face, new THREE.MeshBasicMaterial({ color: '#c8a040' }));
+  // a luz do outro lado no chão, na frente da porta
+  const luz = new THREE.Mesh(new THREE.CircleGeometry(0.7, 16), new THREE.MeshBasicMaterial({ color: '#ffd890', transparent: true, opacity: 0.22, depthWrite: false }));
+  luz.rotation.x = -Math.PI / 2;
+  luz.position.set(pd.x + 0.5 - fx * 0.6, 0.03, pd.y + 0.5 - fz * 0.6);
+  grupo.add(luz);
+  return grupo;
 }
 
 /** O muro do jardim: pedras irregulares cor de areia, com musgo embaixo. */

@@ -26,6 +26,8 @@ import PainelElevador from './PainelElevador';
 import { guardarPonteiro } from './ponteiroElevador';
 const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
 import { Joystick } from '@/ui/Joystick';
+// as Ondas no protótipo (sem save): só carrega quando bate no gongo
+const OndasDoPrototipo = lazy(() => import('../coliseu/OndasColiseu').then((m) => ({ default: m.OndasDoPrototipo })));
 import { desbloquear } from '@/ui/som';
 import type { Projetor } from './Mundo3D';
 import BrilhoDosObjetos from './BrilhoDosObjetos';
@@ -393,11 +395,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   });
   const estado = useRef(s);
   const entrada = useRef<EntradaMundo>({ cima: false, baixo: false, esq: false, dir: false });
+  /** As Ondas abertas no protótipo (bateu no gongo sem save da história): com quem está lutando. */
+  const [ondasTeste, setOndasTeste] = useState<Heroi | null>(null);
   const paradoRef = useRef(!!parado);
-  paradoRef.current = !!parado;
+  paradoRef.current = !!parado || !!ondasTeste;
   useEffect(() => {
-    if (parado) entrada.current = { cima: false, baixo: false, esq: false, dir: false };
-  }, [parado]);
+    if (parado || ondasTeste) entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+  }, [parado, ondasTeste]);
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const [aberto, setAberto] = useState<Guardado | null>(null);
   /**
@@ -723,6 +727,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     } else if (alvo.tipo === 'coisa' && alvo.c.id === 'gongo-ondas' && onOndas) {
       tocar('portao');
       onOndas(heroiDe(estado.current));
+    } else if (alvo.tipo === 'coisa' && alvo.c.id === 'gongo-ondas' && !save) {
+      // 11/12/2026 (o Lucas: "bota também de protótipo a onda"): no protótipo (sem save) o gongo abre as
+      // Ondas com um save de teste, que não grava nada; no fim volta para a arena
+      tocar('portao');
+      setOndasTeste(heroiDe(estado.current));
     } else if (alvo.tipo === 'coisa' && alvo.c.id === 'quadro-brutus' && onQuadro) {
       tocar('pagina');
       onQuadro();
@@ -1015,8 +1024,18 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && !mirante && !elevador && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
+      {!onSair && !mirante && !elevador && !ondasTeste && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
       <div className="area-jogo relative flex flex-col gap-2">
+        {/* AS ONDAS NO PROTÓTIPO: por cima de tudo; no fim volta para a arena */}
+        {ondasTeste && (
+          <div className="fixed inset-0 z-[900] flex items-center justify-center overflow-y-auto bg-[#0c0a10]">
+            <div className="w-full max-w-5xl">
+              <Suspense fallback={null}>
+                <OndasDoPrototipo quem={ondasTeste} onFim={() => setOndasTeste(null)} />
+              </Suspense>
+            </div>
+          </div>
+        )}
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
@@ -1185,7 +1204,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
             onClick={() => (onSair ? onSair() : navegar('/coliseu'))}
-            className="absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
+            className="hud-esq absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
           >
             <span className="block w-3 sm:w-3.5">
               <Icone nome="voltar" className="w-full" />
@@ -1196,7 +1215,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {herois.length > 1 && <button
             type="button"
             onClick={trocar}
-            className="absolute left-[2%] top-[11%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 py-0.5 pl-0.5 pr-1.5 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
+            className="hud-esq absolute left-[2%] top-[11%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 py-0.5 pl-0.5 pr-1.5 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
             aria-label={`Trocar de gladiador (agora: ${NOME_DO_HEROI[heroiDe(s)]})`}
           >
             <span className="block w-5 overflow-hidden sm:w-6">
@@ -1214,7 +1233,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               setCaderno([...new Set([...(estado.current.achados ?? []), ...lerCaderno()])]);
             }}
             aria-label="Abrir a mochila"
-            className={`absolute left-[2%] ${herois.length > 1 ? 'top-[19.5%]' : 'top-[11%]'} z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]`}
+            className={`hud-esq absolute left-[2%] ${herois.length > 1 ? 'top-[19.5%]' : 'top-[11%]'} z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]`}
           >
             <span className="block w-3 sm:w-3.5">
               <Icone nome="mochila" className="w-full" />
@@ -1240,11 +1259,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           {/* A PLACA DO ANDAR (08/12/2026, o Lucas: "não tem sinalização de andar"): dentro de um prédio de andares, sempre na tela.
               09/12: no canto de cima à esquerda, embaixo da MOCHILA, pequena (no meio de cima ela tapava o mostrador do elevador) */}
           {sala?.placaDoAndar && !mirante && (
-            <p className={`placa-andar pointer-events-none absolute left-[2%] ${herois.length > 1 ? 'top-[28%]' : 'top-[19.5%]'} z-[480] max-w-[26%] truncate rounded-[3px] border border-[#c8962a] bg-black/70 px-1.5 py-[3px] font-pixel text-[7px] leading-none text-[#f4e2b4] opacity-90 sm:text-[8px] lg:text-[9px]`} aria-live="polite">
+            <p className={`placa-andar hud-esq pointer-events-none absolute left-[2%] ${herois.length > 1 ? 'top-[28%]' : 'top-[19.5%]'} z-[480] max-w-[26%] truncate rounded-[3px] border border-[#c8962a] bg-black/70 px-1.5 py-[3px] font-pixel text-[7px] leading-none text-[#f4e2b4] opacity-90 sm:text-[8px] lg:text-[9px]`} aria-live="polite">
               {sala.placaDoAndar}
             </p>
           )}
-          <div className="absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
+          <div className="hud-dir absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
             <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>

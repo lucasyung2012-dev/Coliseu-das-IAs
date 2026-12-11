@@ -2171,6 +2171,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             </Link>
             <p className="font-pixel text-[4vmin] text-[#f2c14e]">ESCOLHA A LUTA</p>
             <div className="flex flex-wrap justify-center gap-[2vmin]">
+              {/* 11/12/2026 (o Lucas: "bota também de protótipo a onda"): as Ondas de verdade, as do gongo da arena */}
+              <Link to="/ondas" onClick={() => desbloquear()} className="pixel-box flex items-center gap-[1.2vmin] px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f2c14e]">
+                <span className="block w-[3.4vmin] shrink-0">
+                  <Icone nome="estadio" className="w-full" />
+                </span>
+                AS ONDAS DO COLISEU
+              </Link>
               <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
                 TREINO: 3 ONDAS
               </button>

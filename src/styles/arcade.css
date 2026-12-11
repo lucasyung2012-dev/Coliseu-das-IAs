@@ -2464,6 +2464,11 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   :is(.tela-jogo, .arena-acao) .hud-minimapa { right: max(2%, calc(env(safe-area-inset-right, 0px) + 0.3rem)); }
 }
 
+/* (11/12/2026) A Roma nova no iPhone deitado: a ilha da câmera fica no lado (esquerdo ou direito) e cobria o
+   VOLTAR, a MOCHILA e a placa do andar. Os botões dos lados saem da área dela. */
+.tela-jogo .hud-esq { left: max(2%, calc(env(safe-area-inset-left, 0px) + 0.3rem)); }
+.tela-jogo .hud-dir { right: max(2%, calc(env(safe-area-inset-right, 0px) + 0.3rem)); }
+
 /* Nos minigames o minimapa sai (ele cobria peças do jogo); o mapa continua no MENU. */
 .em-desafio .hud-minimapa { display: none; }
 
