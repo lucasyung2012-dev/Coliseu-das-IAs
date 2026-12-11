@@ -92,7 +92,7 @@ export function enfeiteDaApia(e: Enfeite, R: (x0: number, y0: number, x1: number
 }
 
 export const PASSAGENS_APIA: Passagem[] = [
-  { id: 'descida-catacumbas', tipo: 'descida', a: { andar: 'rua', x: 180, y: 136 }, b: { andar: 'sala:catacumbas', x: 12, y: 12 } },
+  { id: 'descida-catacumbas', tipo: 'descida', a: { andar: 'rua', x: 180, y: 136 }, b: { andar: 'sala:catacumbas', x: 12, y: 10 } },
 ];
 
 /**
@@ -125,7 +125,7 @@ export function salaDasCatacumbas(): SalaRoma {
     { x: 3, y: 1, tipo: 'tocha' }, { x: 9, y: 1, tipo: 'tocha' }, { x: 15, y: 1, tipo: 'tocha' }, { x: 21, y: 1, tipo: 'tocha' },
   ];
   for (const m of moveis) if (m.tipo !== 'tocha') g[m.y * w + m.x] = SALA.MOVEL;
-  return { id: 'catacumbas', nome: 'As Catacumbas', estilo: 'catacumbas', embaixo: true, w, h, grade: g, entrada: [12, 11], moveis };
+  return { id: 'catacumbas', nome: 'As Catacumbas', estilo: 'catacumbas', embaixo: true, w, h, grade: g, entrada: [12, 9], moveis };
 }
 
 export const PESSOAS_APIA: PessoaRoma[] = [
