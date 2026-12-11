@@ -140,6 +140,10 @@ export interface Heroi {
   miraZ?: number;
   /** A ARMADILHA do Octavius: quando dá para deixar outro laço. */
   lacoPronto?: number;
+  /** Na diagonal (as Ondas): a fundura onde a muralha nasceu (ela é uma roda de livros em volta dele). */
+  muralhaZ?: number;
+  /** AS ONDAS (11/12/2026, o Lucas: "só pulava e batia"): a queda do pulo só volta depois disto. */
+  quedaPronta?: number;
 }
 
 /**
@@ -320,6 +324,13 @@ export interface Inimigo {
   forcaGolpe?: number;
   /** A posição dele na lista das Ondas e o tamanho da lista (a curva do aviso). */
   lista?: [number, number];
+  /**
+   * A VEZ DE ATACAR nas Ondas (11/12/2026): até quando ele tem a vez, se já usou (atacou) e até quando descansa
+   * depois (aí a vez vai para outro). Sem a vez, ele ronda em volta do gladiador, longe.
+   */
+  vezAte?: number;
+  vezUsou?: boolean;
+  descansaAte?: number;
 }
 
 export interface Projetil {
@@ -377,7 +388,10 @@ const AVISO_FUNDO = 1.5;
 /** O fundo mexe na luta: avisa, depois o corredor atravessa (ou as coisas caem) e pega gladiador e inimigos. */
 function passoFundo(s: EstadoAcao, dt: number) {
   const leao = s.inimigos.some((i) => i.tipo === 'leao' && i.estado !== 'morto');
-  const def: Omit<EventoFundo, 'em' | 'alvos' | 'corredor'> | undefined = leao ? { tipo: 'chuva', forma: 'pedra', texto: 'A ARQUIBANCADA TREMEU: PEDRAS! SAIA DAS MARCAS!', dano: 14 } : FUNDO[s.tema];
+  const def0: Omit<EventoFundo, 'em' | 'alvos' | 'corredor'> | undefined = leao ? { tipo: 'chuva', forma: 'pedra', texto: 'A ARQUIBANCADA TREMEU: PEDRAS! SAIA DAS MARCAS!', dano: 14 } : FUNDO[s.tema];
+  // AS ONDAS (11/12/2026, o Lucas: "por que o Leão aparece em toda onda?"): o leão que atravessa a arena é da luta
+  // do Leão; nas Ondas ele só vem na onda dele (com o portão da jaula), não correndo em toda onda
+  const def = s.semFim && def0?.forma === 'leao' ? undefined : def0;
   if (!def || s.naoPerde) return;
   const h = s.heroi;
   const chefao = s.inimigos.some((i) => i.estado !== 'morto' && (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe));
@@ -406,8 +420,10 @@ function passoFundo(s: EstadoAcao, dt: number) {
       const z = ev.alvosZ?.[k];
       evento(s, ev.forma === 'fogo' || ev.forma === 'agua' ? 'pilar' : 'cai', x, 0, 1.1, ev.forma, z);
       if (naMarca(s, x, z, 1.1) && h.y < 2.4) golpearHeroi(s, ev.dano, x, ev.forma === 'fogo');
-      for (const i of s.inimigos)
-        if (i.estado !== 'morto' && i.tipo !== 'boneco' && (z !== undefined && s.profundo ? Math.hypot(i.x - x, (i.z ?? 0) - z) : Math.abs(i.x - x)) < 1.1) bater(s, i, golpe, 'cenario', Math.sign(i.x - x || 1), false);
+      // nas Ondas, o que cai do fundo só pega o gladiador (os inimigos não se machucam uns aos outros)
+      if (!s.semFim)
+        for (const i of s.inimigos)
+          if (i.estado !== 'morto' && i.tipo !== 'boneco' && (z !== undefined && s.profundo ? Math.hypot(i.x - x, (i.z ?? 0) - z) : Math.abs(i.x - x)) < 1.1) bater(s, i, golpe, 'cenario', Math.sign(i.x - x || 1), false);
     });
     f.atual = undefined;
   } else if (ev.corredor) {
@@ -418,7 +434,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
       golpearHeroi(s, ev.dano, c.x - Math.sign(c.vx), false);
     }
     for (const i of s.inimigos) {
-      if (i.estado === 'morto' || i.tipo === 'boneco' || c.acertou.includes(i.id) || Math.abs(i.x - c.x) > 0.9 || i.y > 1.2) continue;
+      if (s.semFim || i.estado === 'morto' || i.tipo === 'boneco' || c.acertou.includes(i.id) || Math.abs(i.x - c.x) > 0.9 || i.y > 1.2) continue;
       c.acertou.push(i.id);
       bater(s, i, golpe, 'cenario', Math.sign(c.vx), false);
     }
@@ -503,6 +519,13 @@ export interface EstadoAcao {
   semFimVolta?: number;
   /** As coisas da arena de cada onda (a do chefão traz as dele); -1 = a arena de sempre. */
   semFimCenas?: Record<number, { aderecos: Adereco[]; escuro: boolean }>;
+  /**
+   * O INTERVALO (11/12/2026, o Lucas: "uma pausa de 5 em 5 ondas"): a arena para depois da onda 5, 10, 15...
+   * (o treino conta como a 1). A próxima onda só entra quando o jogador escolhe uma vantagem (ondasColiseu.ts).
+   */
+  intervalo?: { onda: number; desde: number };
+  /** As vantagens escolhidas nos intervalos desta ida (valem até o fim dela). */
+  vantagens?: string[];
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
@@ -829,7 +852,7 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   if (tem(s, 'cassius.livros.3') && i.estado === 'atordoado' && i.tipo !== 'boneco') {
     dano *= 2;
     evento(s, 'ponto', i.x, 2.8, undefined, 'PONTO FRACO!');
-    if (i.pontoEm !== i.estadoAte) {
+    if (i.pontoEm !== i.estadoAte && !s.semFim) {
       i.pontoEm = i.estadoAte;
       s.pecas = s.pecas ?? [];
       s.seq += 1;
@@ -985,6 +1008,9 @@ export function pecasDe(i: Inimigo): number {
   return 3;
 }
 function soltarPecas(s: EstadoAcao, i: Inimigo) {
+  // AS ONDAS (11/12/2026, o Lucas: "32 engrenagens na onda 3"): nas Ondas ninguém solta peça no chão; quem paga
+  // é a arena, por onda vencida (ondasColiseu.ts: premioDasOndas)
+  if (s.semFim) return;
   const n = pecasDe(i);
   if (!n) return;
   s.pecas = s.pecas ?? [];
@@ -1002,6 +1028,9 @@ function morreu(s: EstadoAcao, i: Inimigo) {
     i.vida = 0;
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
+    // a vantagem FÔLEGO DE CAMPEÃO (o intervalo das Ondas): cada um que cai devolve um pouco de vida
+    const cura = 3 * quantasVantagens(s, 'cura');
+    if (cura && !i.copia) s.heroi.vida = Math.min(s.heroi.vidaMax, s.heroi.vida + cura);
     if (i.cego > 0) evento(s, 'meta', i.x, 0, undefined, 'caiu-cego');
     soltarPecas(s, i);
     if (i.gen?.familia) FAMILIAS[i.gen.familia]?.morreu?.(s, i);
@@ -1252,6 +1281,66 @@ export const grandao = (i: Inimigo) => !!(i.gen?.chefe || i.chefe || i.tipo === 
 /** Na diagonal: até onde o golpe de perto dele alcança no chão. */
 export const alcanceNoChao = (i: Inimigo) => (grandao(i) ? 3.2 : 2);
 
+/** O INTERVALO das Ondas: depois de quantas ondas vencidas (5, 10, 15...; o treino conta como a 1). */
+export const ehIntervalo = (vencidas: number) => vencidas > 0 && vencidas % 5 === 0;
+/** No intervalo, a vida volta metade (entre as outras ondas, 20%). */
+export const CURA_INTERVALO = 0.5;
+/** Quantas vezes esta vantagem foi escolhida nesta ida. */
+export const quantasVantagens = (s: EstadoAcao, id: string) => (s.vantagens ?? []).filter((v) => v === id).length;
+/** Nas Ondas: quanto tempo a queda do pulo demora para voltar (segundos). */
+export const QUEDA_RECARGA = 1.6;
+/** O raio da roda de livros (a Muralha de Livros nas Ondas). */
+export const RAIO_MURALHA = 2;
+/** O centro da muralha agora (a Muralha que Anda vai junto com ele). */
+export function centroDaMuralha(s: EstadoAcao): { x: number; z: number } {
+  const h = s.heroi;
+  return tem(s, 'cassius.final.1') ? { x: h.x, z: h.z ?? 0 } : { x: h.muralhaX ?? h.x, z: h.muralhaZ ?? h.z ?? 0 };
+}
+/** Na diagonal: o gladiador está dentro da roda de livros (e ela ainda está de pé)? */
+export function dentroDaMuralha(s: EstadoAcao): boolean {
+  const h = s.heroi;
+  if (s.t >= h.muralhaAte) return false;
+  return noChao(h, centroDaMuralha(s)) < RAIO_MURALHA + 0.2;
+}
+/**
+ * A MURALHA DE LIVROS NAS ONDAS (11/12/2026, o Lucas: "a parede não bloqueia nada"): enquanto ela está de pé,
+ * ninguém entra na roda (quem encosta é empurrado para fora) e o tiro que bate nela volta para quem atirou.
+ */
+function segurarNaMuralha(s: EstadoAcao) {
+  const h = s.heroi;
+  if (!s.profundo || s.t >= h.muralhaAte) return;
+  const c = centroDaMuralha(s);
+  const L = s.largura ?? ARENA.largura;
+  for (const i of s.inimigos) {
+    if (i.estado === 'morto' || i.tipo === 'boneco' || i.escondido) continue;
+    const min = RAIO_MURALHA + (grandao(i) ? 1.2 : 0.5);
+    const dx = i.x - c.x;
+    const dz = (i.z ?? 0) - c.z;
+    const d = Math.hypot(dx, dz);
+    if (d >= min) continue;
+    const ux = d > 0.01 ? dx / d : 1;
+    const uz = d > 0.01 ? dz / d : 0;
+    const q = dentroDoOval(L, s.profundo, c.x + ux * min, c.z + uz * min, grandao(i) ? 1.3 : 0.8);
+    i.x = q.x;
+    i.z = Math.max(0.3, Math.min(s.profundo - 0.3, q.z));
+    // o que corria para cima dele para na parede de livros
+    i.corre = undefined;
+  }
+  for (const p of s.projeteis) {
+    if (p.de !== 'inimigo' || p.z === undefined) continue;
+    const d = Math.hypot(p.x - c.x, p.z - c.z);
+    if (d > RAIO_MURALHA + 0.3) continue;
+    // bateu nos livros: volta (metade da força) para o lado de onde veio
+    p.de = 'heroi';
+    p.vx = -p.vx;
+    p.vz = -(p.vz ?? 0);
+    p.dano = Math.max(1, Math.round(p.dano / 2));
+    p.resta = 20;
+    p.acertou = [];
+    evento(s, 'reflexo', p.x, 2, undefined, undefined, p.z);
+  }
+}
+
 export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
   const d = def(h);
@@ -1277,7 +1366,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   }
   const deFrente = Math.sign(deX - h.x) === h.dir || deX === h.x;
   // A MURALHA: fica onde nasceu (a Muralha que Anda vai junto) e protege a frente (a Biblioteca Inteira, em volta)
-  const naMuralha = s.t < h.muralhaAte && (tem(s, 'cassius.final.1') || Math.abs(h.x - (h.muralhaX ?? h.x)) < 1.7) && (deFrente || tem(s, 'cassius.final.3'));
+  // NA DIAGONAL (as Ondas): a muralha é uma RODA de livros em volta dele; dentro dela, tudo é bloqueado
+  const naMuralha = s.profundo ? dentroDaMuralha(s) : s.t < h.muralhaAte && (tem(s, 'cassius.final.1') || Math.abs(h.x - (h.muralhaX ?? h.x)) < 1.7) && (deFrente || tem(s, 'cassius.final.3'));
   if (naMuralha) {
     evento(s, 'reflexo', h.x, 2.2);
     if (tem(s, 'cassius.final.3')) h.animo = Math.min(ANIMO_MAX, h.animo + 10);
@@ -1389,6 +1479,8 @@ function passoInimigo(s: EstadoAcao, i: Inimigo, dt: number) {
   if (s.t < i.presoAte) return;
   // na diagonal, a distância é no chão (para os lados e para o fundo)
   const dist = s.profundo ? noChao(h, i) : Math.abs(h.x - i.x);
+  // AS ONDAS: quem não tem a vez não ataca; ronda em volta, longe (só dois atacam de cada vez)
+  if (s.semFim && s.profundo && i.estado === 'anda' && comumDasOndas(i) && !i.golpe && !i.escondido && i.y === 0 && !vezDeAtacar(s, i)) return rondar(s, i);
   // NA DIAGONAL (as Ondas): o ataque próprio de cada um, desenhado no chão
   if (s.profundo && passoProprio(s, i, dist)) return;
   if (i.tipo === 'rato') return passoRato(s, i, dist);
@@ -1583,11 +1675,142 @@ function passoBesteiro(s: EstadoAcao, i: Inimigo, dist: number, dt: number) {
  */
 export function vezDeAtacar(s: EstadoAcao, i: Inimigo): boolean {
   if (!s.semFim || i.gen?.chefe || i.chefe) return true;
+  // NA DIAGONAL (11/12/2026): a vez é uma ficha (distribuirVez): só quem tem a ficha ataca
+  if (s.profundo) return grandao(i) || i.copia === true || (i.vezAte !== undefined && s.t < i.vezAte);
   const vivos = s.inimigos.filter((o) => o.estado !== 'morto' && o.tipo !== 'boneco');
   const temChefe = vivos.some((o) => o.gen?.chefe || o.chefe || o.tipo === 'fornalha' || o.tipo === 'arquivista' || o.tipo === 'leao');
   const atacando = vivos.filter((o) => o !== i && !(o.gen?.chefe || o.chefe) && (o.estado === 'aviso' || o.estado === 'ataca')).length;
   return atacando < (temChefe ? 1 : 2);
 }
+/** Quantos comuns atacam ao mesmo tempo nas Ondas: 2 (3 depois da onda 20); com chefão na arena, só 1. */
+export function maxAtacantes(s: EstadoAcao): number {
+  const chefe = s.inimigos.some((o) => o.estado !== 'morto' && !o.copia && grandao(o));
+  return chefe ? 1 : s.onda >= 20 ? 3 : 2;
+}
+const semente = (i: Inimigo) => [...i.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
+/** Comum das Ondas (não é chefão, cópia nem boneco): é quem precisa da vez. */
+const comumDasOndas = (i: Inimigo) => i.estado !== 'morto' && i.tipo !== 'boneco' && !i.copia && !grandao(i);
+
+/**
+ * A VEZ DE ATACAR NAS ONDAS (11/12/2026, o Lucas: "vêm todos de uma vez"). A cada quadro: quem já atacou (ou
+ * passou do tempo) devolve a vez e descansa um pouco; a vez livre vai para quem está mais perto e descansado.
+ * Assim só 2 (ou 3, ou 1 com chefão) atacam, e eles vão se revezando.
+ */
+export function distribuirVez(s: EstadoAcao) {
+  if (!s.semFim || !s.profundo) return;
+  const h = s.heroi;
+  const comuns = s.inimigos.filter(comumDasOndas);
+  for (const i of comuns) {
+    if (i.vezAte === undefined) continue;
+    const atacando = i.estado === 'aviso' || i.estado === 'ataca' || !!i.golpe;
+    if (atacando) {
+      i.vezUsou = true;
+      continue;
+    }
+    if (i.vezUsou || s.t >= i.vezAte) {
+      i.vezAte = undefined;
+      i.vezUsou = false;
+      i.descansaAte = s.t + 1.4 + (semente(i) % 10) / 10;
+    }
+  }
+  // quem está no meio de um golpe sem a vez (ficou tonto e voltou, por exemplo) também conta
+  let ocupados = comuns.filter((i) => i.vezAte !== undefined || i.estado === 'aviso' || i.estado === 'ataca').length;
+  const max = maxAtacantes(s);
+  if (ocupados >= max) return;
+  const livres = comuns
+    .filter((i) => i.vezAte === undefined && s.t >= (i.descansaAte ?? 0) && i.estado === 'anda' && !i.escondido)
+    .sort((a, b) => noChao(a, h) - noChao(b, h));
+  for (const i of livres) {
+    if (ocupados >= max) break;
+    i.vezAte = s.t + 6;
+    i.vezUsou = false;
+    ocupados += 1;
+  }
+}
+
+/** O RAIO DA RODA: quem espera a vez ronda a uns 5 passos do gladiador (cada um no seu raio). */
+export const RAIO_DA_RODA = 5.2;
+const temAVez = (s: EstadoAcao, i: Inimigo) => i.vezAte !== undefined && s.t < i.vezAte;
+const angulo = (a: number) => Math.atan2(Math.sin(a), Math.cos(a));
+/**
+ * RONDAR (as Ondas): quem não tem a vez anda em roda em volta do gladiador, longe. Os que esperam dividem a roda
+ * entre eles (cada um no seu lugar, uns ao lado dos outros, até cercar), e a roda gira devagar.
+ */
+export function rondar(s: EstadoAcao, i: Inimigo) {
+  const h = s.heroi;
+  const P = s.profundo ?? 0;
+  const L = s.largura ?? ARENA.largura;
+  const hz = h.z ?? 0;
+  const k = semente(i);
+  const ang = (o: Inimigo) => Math.atan2((o.z ?? 0) - hz, o.x - h.x);
+  // quem está esperando agora, em ordem em volta do gladiador
+  const espera = s.inimigos.filter((o) => comumDasOndas(o) && !temAVez(s, o) && o.estado !== 'aviso' && o.estado !== 'ataca');
+  if (!espera.includes(i)) espera.push(i);
+  const meio = Math.atan2(espera.reduce((n, o) => n + Math.sin(ang(o)), 0), espera.reduce((n, o) => n + Math.cos(ang(o)), 0));
+  espera.sort((a, b) => angulo(ang(a) - meio) - angulo(ang(b) - meio));
+  const n = espera.length;
+  const abre = Math.min((Math.PI * 2) / n, 1.3);
+  const lugar = meio + (espera.indexOf(i) - (n - 1) / 2) * abre + Math.sin(s.t * 0.25) * 0.35;
+  // vai pela roda (não corta pelo meio, por cima do gladiador)
+  const falta = angulo(lugar - ang(i));
+  const alvo = ang(i) + Math.max(-0.7, Math.min(0.7, falta));
+  const R = RAIO_DA_RODA + (k % 3) * 0.5;
+  let tx = h.x + Math.cos(alvo) * R;
+  let tz = hz + Math.sin(alvo) * R;
+  // longe dos outros
+  for (const o of s.inimigos) {
+    if (o === i || o.estado === 'morto' || o.tipo === 'boneco') continue;
+    const d = noChao(i, o);
+    const min = 2 + (grandao(o) ? 1.4 : 0);
+    if (d >= min || d < 0.001) continue;
+    tx += ((i.x - o.x) / d) * (min - d);
+    tz += (((i.z ?? 0) - (o.z ?? 0)) / d) * (min - d);
+  }
+  const q = dentroDoOval(L, P, tx, tz, 1);
+  i.vaga = { x: q.x, z: Math.max(0.5, Math.min(P - 0.5, q.z)) };
+  const longe = noChao(i, i.vaga);
+  i.dir = i.vaga.x < i.x ? -1 : 1;
+  // perto demais (acabou de atacar): sai depressa; já na roda, anda devagar
+  const vel = (i.gen?.vel ?? 1.6) * (noChao(i, h) < R - 1.2 ? 1.3 : 0.85);
+  i.vx = longe > 0.35 ? i.dir * Math.min(vel, longe * 2) : 0;
+}
+
+/** NINGUÉM EM CIMA DE NINGUÉM (as Ondas): quem ficou colado no outro é afastado um pouco a cada quadro. */
+export function separar(s: EstadoAcao) {
+  if (!s.semFim || !s.profundo) return;
+  const P = s.profundo;
+  const L = s.largura ?? ARENA.largura;
+  const vivos = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && !i.escondido && !i.corre && i.y < 0.5);
+  for (let a = 0; a < vivos.length; a++)
+    for (let b = a + 1; b < vivos.length; b++) {
+      const i = vivos[a]!;
+      const o = vivos[b]!;
+      const min = 1.2 + (grandao(i) || grandao(o) ? 1 : 0);
+      let dx = o.x - i.x;
+      let dz = (o.z ?? 0) - (i.z ?? 0);
+      let d = Math.hypot(dx, dz);
+      if (d >= min) continue;
+      if (d < 0.001) {
+        // um em cima do outro: separa para um lado qualquer (sempre o mesmo para os dois)
+        const ang = (semente(o) % 360) * (Math.PI / 180);
+        dx = Math.cos(ang);
+        dz = Math.sin(ang);
+        d = 0.001;
+      }
+      const empurra = ((min - d) / 2) * 0.5;
+      const ux = dx / Math.max(d, 0.001);
+      const uz = dz / Math.max(d, 0.001);
+      // o grandão quase não se mexe (o pequeno é que sai do caminho)
+      const pi = grandao(i) && !grandao(o) ? 0.2 : grandao(o) && !grandao(i) ? 1.8 : 1;
+      const qi = dentroDoOval(L, P, i.x - ux * empurra * pi, (i.z ?? 0) - uz * empurra * pi, grandao(i) ? 1.3 : 0.8);
+      const qo = dentroDoOval(L, P, o.x + ux * empurra * (2 - pi), (o.z ?? 0) + uz * empurra * (2 - pi), grandao(o) ? 1.3 : 0.8);
+      i.x = qi.x;
+      i.z = Math.max(0.3, Math.min(P - 0.3, qi.z));
+      o.x = qo.x;
+      o.z = Math.max(0.3, Math.min(P - 0.3, qo.z));
+    }
+}
+
 /** Quem está esperando a vez: não encosta (fica a uns 3 passos, indo e voltando). */
 export function esperarVez(s: EstadoAcao, i: Inimigo, dist: number, vel: number) {
   if (s.profundo) {
@@ -2252,9 +2475,13 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       const inteira = tem(s, 'cassius.final.3');
       h.muralhaAte = s.t + (anda ? 5.5 : 3.5);
       h.muralhaX = h.x;
+      h.muralhaZ = h.z;
       h.muralhaDesaba = tem(s, 'cassius.final.2');
+      // na diagonal, a roda de livros nasce empurrando quem está em volta (um pouco mais longe)
+      const raio = (inteira ? 3.6 : 2.6) + (s.profundo ? RAIO_MURALHA - 1.2 : 0);
+      if (s.profundo) h.muralhaAte = s.t + (anda ? 5.5 : 4.5);
       for (const i of s.inimigos) {
-        if (i.estado === 'morto' || (s.profundo ? noChao(i, h) : Math.abs(i.x - h.x)) > (inteira ? 3.6 : 2.6)) continue;
+        if (i.estado === 'morto' || (s.profundo ? noChao(i, h) : Math.abs(i.x - h.x)) > raio) continue;
         bater(s, i, { ...g0.golpes.forte, dano: inteira ? 22 : 14, empurra: 7, atordoa: 1 }, 'especial', Math.sign(i.x - h.x || 1), false);
       }
     } else if (g0.especial.tipo === 'planob') {
@@ -2345,7 +2572,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       } else if (s.t < h.devolverAte) {
         h.devolverAte = 0;
         comecarGolpe(s, 'devolver');
-      } else if (!h.noChao) comecarGolpe(s, 'ar');
+      } else if (!h.noChao) {
+        // nas Ondas, a queda tem recarga: antes dela voltar, o golpe no ar não sai
+        if (!s.semFim || s.t >= (h.quedaPronta ?? 0)) comecarGolpe(s, 'ar');
+      }
       else if (s.t - h.esquivaDesde < 0.45) {
         // GOLPE DA SOMBRA (Helios sombra 3): aparece atrás do inimigo e bate nas costas
         const perto = h.quem === 'helios' && tem(s, 'helios.sombra.3') ? s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && Math.abs(i.x - h.x) < 5).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] : undefined;
@@ -2468,10 +2698,17 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         h.golpe.t = g.antes;
         h.vx = 0;
         evento(s, 'impacto', h.x, 0, g.queda.raio);
-        for (const i of s.inimigos) {
-          if (i.estado === 'morto' || Math.abs(i.x - h.x) > g.queda.raio) continue;
-          bater(s, i, g, respostaDe(h.golpe.momento), Math.sign(i.x - h.x || h.dir), false);
-        }
+        // na diagonal, a queda pega em roda no chão (não a coluna inteira da arena)
+        const longe = (i: Inimigo) => (s.profundo ? noChao(i, h) - (grandao(i) ? 0.6 : 0) : Math.abs(i.x - h.x));
+        const pegos = s.inimigos.filter((i) => i.estado !== 'morto' && longe(i) <= g.queda!.raio).sort((a, b) => longe(a) - longe(b));
+        pegos.forEach((i, n) => {
+          // AS ONDAS (11/12/2026, o Lucas: "só pulava e batia e matava todo mundo"): a queda pega dois em cheio;
+          // os outros da pilha levam metade e não ficam tontos
+          const fraco = !!s.semFim && n >= 2;
+          bater(s, i, fraco ? { ...g, dano: g.dano / 2, atordoa: 0, empurra: g.empurra / 2 } : g, respostaDe(h.golpe!.momento), Math.sign(i.x - h.x || h.dir), false);
+        });
+        // e ela demora para voltar (pular e cair sem parar não vence a onda sozinho)
+        if (s.semFim) h.quedaPronta = s.t + QUEDA_RECARGA;
       }
     }
   }
@@ -2523,7 +2760,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
 
   // ACENDER (Helios luz 3): perto da luz acesa, o inimigo fica lento
   if (s.luzes?.length) s.luzes = s.luzes.filter((l) => l.ate > s.t);
+  distribuirVez(s);
   for (const i of s.inimigos) passoInimigo(s, i, s.luzes?.some((l) => Math.abs(l.x - i.x) < 3.2) ? dt * 0.5 : dt);
+  separar(s);
+  segurarNaMuralha(s);
   if (s.pecas?.length) {
     s.pecas = s.pecas
       .map((p) => ({ ...p }))
@@ -2629,6 +2869,17 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     if (p.gravidade) p.vy -= p.gravidade * dt;
     p.resta -= Math.hypot(p.vx, p.vz ?? 0) * dt;
     if (s.profundo && p.z !== undefined && (p.z < -0.5 || p.z > s.profundo + 0.5 || dentroDoOval(s.largura ?? ARENA.largura, s.profundo, p.x, p.z, -0.6).fora)) return false;
+    // O PLANO B NA DIAGONAL (11/12/2026): o barril que chega no chão arrebenta em roda (pega quem andou para o lado)
+    if (s.profundo && p.tipo === 'barril' && p.de === 'heroi' && p.y <= 0.15 && p.z !== undefined) {
+      evento(s, 'explosao', p.x, 0, 1.9, 'PLANO B', p.z);
+      const g = { ...golpeDe(h, 'forte'), nome: 'barril', dano: p.dano, empurra: 2.5, atordoa: 1.2 };
+      for (const o of s.inimigos)
+        if (o.estado !== 'morto' && !p.acertou.includes(o.id) && noChao(o, p) < 1.9 + (grandao(o) ? 0.7 : 0)) {
+          p.acertou.push(o.id);
+          bater(s, o, g, 'forte', Math.sign(o.x - p.x || 1), false);
+        }
+      return false;
+    }
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5 || p.y > 9) return false;
     if (p.de === 'inimigo') {
       // o mastro, os caixotes ou a coluna no caminho seguram o tiro (esconda atrás)
@@ -2646,6 +2897,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         }
         if (r === 'refletiu') {
           p.vx = -p.vx;
+          if (p.vz) p.vz = -p.vz;
           p.de = 'heroi';
           p.resta = 20;
           return true;
@@ -2724,7 +2976,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         evento(s, 'impacto', i.x, 0, 1.2);
         // o barril arrebenta e pega quem está colado (até 1,3 de distância)
         for (const o of s.inimigos)
-          if (o !== i && o.estado !== 'morto' && !p.acertou.includes(o.id) && Math.abs(o.x - i.x) < 1.3) {
+          if (o !== i && o.estado !== 'morto' && !p.acertou.includes(o.id) && (s.profundo ? noChao(o, i) < 1.6 : Math.abs(o.x - i.x) < 1.3)) {
             p.acertou.push(o.id);
             bater(s, o, g, 'forte', Math.sign(o.x - i.x || 1), false);
           }
@@ -2749,9 +3001,16 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     if (s.proximaOndaEm === null) {
       s.proximaOndaEm = s.t + 2.2;
       s.onda += 1;
-      const cura = Math.round(h.vidaMax * 0.2);
+      // O INTERVALO (11/12/2026): de 5 em 5 ondas (o treino é a 1) a arena para, a vida volta bem mais e o
+      // jogador escolhe uma vantagem; a próxima onda espera a escolha (ondasColiseu.ts: escolherVantagem)
+      const intervalo = ehIntervalo(s.onda);
+      const cura = Math.round(h.vidaMax * (intervalo ? CURA_INTERVALO : 0.2));
       h.vida = Math.min(h.vidaMax, h.vida + cura);
       evento(s, 'cura', h.x, 2.4, cura);
+      if (intervalo) {
+        s.intervalo = { onda: s.onda, desde: s.t };
+        s.proximaOndaEm = Number.POSITIVE_INFINITY;
+      }
     } else if (s.t >= s.proximaOndaEm) {
       s.proximaOndaEm = null;
       const fila = s.semFim;
@@ -2806,6 +3065,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.x = q.x;
       h.z = q.z;
     }
+  }
+  // AS VANTAGENS DO INTERVALO: o ânimo (o especial) e o fôlego enchem mais depressa
+  if (s.vantagens?.length) {
+    const ka = quantasVantagens(s, 'animo');
+    const ganhoA = h.animo - s0.heroi.animo;
+    if (ka && ganhoA > 0 && h.quem === s0.heroi.quem) h.animo = Math.min(ANIMO_MAX, s0.heroi.animo + ganhoA * (1 + 0.35 * ka));
+    const kf = quantasVantagens(s, 'folego');
+    const ganhoF = h.folego - s0.heroi.folego;
+    if (kf && ganhoF > 0) h.folego = Math.min(100, s0.heroi.folego + ganhoF * (1 + 0.4 * kf));
   }
   s.antes = e;
   return s;

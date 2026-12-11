@@ -1,4 +1,4 @@
-import { ANGULOS_PORTOES, ARENA, beiraDoOval, dentroDoOval, inimigoDaHistoria, lugarNoPortao, ovalDaArena, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
+import { ANGULOS_PORTOES, ARENA, ANIMO_MAX, beiraDoOval, dentroDoOval, inimigoDaHistoria, lugarNoPortao, ovalDaArena, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
 import { poderesDe } from './arvore';
@@ -10,8 +10,10 @@ import { atributosDoSave, diaDeVerdade, type SaveHistoria } from './saves';
  * e o gladiador recupera um pouco de vida (20%). Acaba quando ele cai; o RECORDE é quantas ondas venceu.
  * - de 5 em 5 ondas vem um CAMPEÃO (um inimigo mais duro) com a turma dele;
  * - ONDAS INFINITAS: os inimigos começam fracos e ficam mais fortes a cada onda, sem limite (mais vida e mais dano) e chegam os mais difíceis da história;
- * - SEM FARM: as peças pegas no chão só valem na primeira vez do dia de verdade; bater o recorde
- *   dá peças sempre (3 por onda acima do recorde antigo).
+ * - SEM FARM (11/12/2026, rebalanceado): nas Ondas ninguém solta peça no chão; a arena paga 1 engrenagem por
+ *   onda vencida (o chefão vale 3), só na primeira ida do dia de verdade; bater o recorde paga sempre
+ *   (1 por onda acima do recorde antigo). Veja premioDasOndas.
+ * - O INTERVALO (11/12/2026): de 5 em 5 ondas a arena para e o jogador escolhe uma vantagem.
  */
 
 /**
@@ -80,8 +82,9 @@ export function ondaDaLista(n: number): OndaDaLista {
  * A DIFICULDADE sobe um pouquinho a cada onda (os bichos da lista já vão ficando mais fortes e vêm mais deles).
  * Nas Ondas eles vêm em turma, então começam com metade da vida da história; o treino é bem mais fraco.
  */
-export const forcaDaOnda = (n: number) => (n === 0 ? 0.3 : 0.5 + 0.012 * n);
-export const danoDaOnda = (n: number) => (n === 0 ? 0.5 : 0.8 + 0.01 * n);
+// 11/12/2026 (o Lucas: "fácil demais"): um pouco mais de vida e de dano; o treino continua fraquinho
+export const forcaDaOnda = (n: number) => (n === 0 ? 0.3 : 0.55 + 0.015 * n);
+export const danoDaOnda = (n: number) => (n === 0 ? 0.5 : 0.85 + 0.012 * n);
 
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
 export function inimigosDaOnda(n: number): Inimigo[] {
@@ -180,29 +183,99 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
   };
 }
 
+/**
+ * AS ENGRENAGENS DAS ONDAS (11/12/2026, o Lucas: "32 engrenagens na onda 3, muito"). A conta de verdade: a forja
+ * inteira custa 1440 (12 golpes por gladiador: 15 + 35 + 70 cada galho; docs/PLANO-LUDUS-FORJA.md), e a história,
+ * os desafios do Brutus, a sala das batalhas e os segredos pagam o grosso. As Ondas são um extra:
+ * - 1 por onda vencida e +2 por chefão vencido, só na PRIMEIRA ida do dia de verdade (até 30);
+ * - recorde novo: +1 por onda acima do recorde antigo (até 15 numa ida), sempre.
+ * Exemplo: vencer 3 ondas na primeira vez = 3 + 3 (recorde) = 6. Chegar na onda 25 num dia = 25 + 8 (4 chefões) = 30.
+ */
+export const ENGRENAGENS_ONDAS = { porOnda: 1, porChefao: 2, maxDoDia: 30, porRecorde: 1, maxRecorde: 15 };
+
+/** Quantos chefões ele venceu em `ondas` ondas vencidas (as ondas 0 até ondas - 1). */
+export function chefoesVencidos(ondas: number): number {
+  let n = 0;
+  for (let k = 0; k < ondas; k++) if (ondaDaLista(k).chefao) n += 1;
+  return n;
+}
+
 /** O resultado de uma ida às Ondas. */
 export interface PremioOndas {
   pecas: number;
-  /** As peças pegas no chão valeram (primeira vez hoje). */
+  /** As engrenagens do dia valeram (primeira ida de hoje). */
   pegasValeram: boolean;
+  /** Quanto veio das ondas (do dia) e quanto do recorde. */
+  doDia: number;
+  doRecorde: number;
   recordeAntes: number;
   recordeNovo: boolean;
 }
 
-/** Quanto ganha: as peças do chão (só a primeira vez do dia de verdade, até 40) e 3 por onda acima do recorde. */
-export function premioDasOndas(save: SaveHistoria, ondas: number, pegas: number, hoje = diaDeVerdade()): PremioOndas {
+/** Quanto ganha (veja ENGRENAGENS_ONDAS). */
+export function premioDasOndas(save: SaveHistoria, ondas: number, hoje = diaDeVerdade()): PremioOndas {
+  const E = ENGRENAGENS_ONDAS;
   const recordeAntes = save.ondas?.recorde ?? 0;
   const pegasValeram = save.ondas?.dia !== hoje && ondas > 0;
-  const pecas = (pegasValeram ? Math.min(40, pegas) : 0) + 3 * Math.max(0, ondas - recordeAntes);
-  return { pecas, pegasValeram, recordeAntes, recordeNovo: ondas > recordeAntes };
+  const doDia = pegasValeram ? Math.min(E.maxDoDia, ondas * E.porOnda + chefoesVencidos(ondas) * E.porChefao) : 0;
+  const doRecorde = Math.min(E.maxRecorde, E.porRecorde * Math.max(0, ondas - recordeAntes));
+  return { pecas: doDia + doRecorde, pegasValeram, doDia, doRecorde, recordeAntes, recordeNovo: ondas > recordeAntes };
 }
 
-/** Guarda o recorde e as peças (o dia só conta se venceu ao menos uma onda). */
-export function guardarOndas(save: SaveHistoria, ondas: number, pegas: number, hoje = diaDeVerdade()): SaveHistoria {
-  const p = premioDasOndas(save, ondas, pegas, hoje);
+/** Guarda o recorde e as engrenagens (o dia só conta se venceu ao menos uma onda). */
+export function guardarOndas(save: SaveHistoria, ondas: number, hoje = diaDeVerdade()): SaveHistoria {
+  const p = premioDasOndas(save, ondas, hoje);
   return {
     ...save,
     pecas: (save.pecas ?? 0) + p.pecas,
     ondas: { recorde: Math.max(p.recordeAntes, ondas), dia: p.pegasValeram ? hoje : save.ondas?.dia },
   };
+}
+
+/**
+ * O INTERVALO (11/12/2026, o Lucas: "uma pausa de 5 em 5 ondas, para não ficar lutando sem parar e ir mais longe").
+ * Depois da onda 5, 10, 15... (o treino conta como a 1): a arena para, o Albino anuncia, a plateia festeja, a vida
+ * volta metade, e o jogador escolhe 1 de 3 vantagens, que valem até o fim desta ida. Textos em rascunho.
+ */
+export interface Vantagem {
+  id: string;
+  nome: string;
+  texto: string;
+  icone: string;
+  cor: string;
+}
+export const VANTAGENS: Vantagem[] = [
+  { id: 'forca', nome: 'BRAÇO FORTE', texto: 'Seus golpes tiram mais.', icone: 'gladio', cor: '#d0383c' },
+  { id: 'defesa', nome: 'PELE DE BRONZE', texto: 'Os golpes deles tiram menos.', icone: 'escudo', cor: '#e0782c' },
+  { id: 'vida', nome: 'CORAÇÃO GRANDE', texto: 'Mais vida máxima.', icone: 'coracao', cor: '#4ad46a' },
+  { id: 'animo', nome: 'PLATEIA DO SEU LADO', texto: 'O golpe especial enche mais rápido.', icone: 'estrela', cor: '#f2c14e' },
+  { id: 'folego', nome: 'PULMÃO DE FERRO', texto: 'O fôlego volta mais rápido.', icone: 'gota', cor: '#5ab0ff' },
+  { id: 'cura', nome: 'ÂNIMO DA VITÓRIA', texto: 'Cada inimigo que cai devolve um pouco de vida.', icone: 'mais', cor: '#a8f0d8' },
+];
+export const vantagemDe = (id: string) => VANTAGENS.find((v) => v.id === id);
+
+/** As 3 vantagens oferecidas neste intervalo (mudam de intervalo para intervalo). */
+export function opcoesDoIntervalo(onda: number): Vantagem[] {
+  const semente = (onda * 7919 + 13) % 104729;
+  return [...VANTAGENS]
+    .map((v, k) => ({ v, n: ((k + 1) * semente * 2654435761) % 4294967296 }))
+    .sort((a, b) => a.n - b.n)
+    .slice(0, 3)
+    .map((x) => x.v);
+}
+
+/** Escolheu: a vantagem vale até o fim da ida, o intervalo acaba e a próxima onda entra daqui a pouco. */
+export function escolherVantagem(s: EstadoAcao, id: string): EstadoAcao {
+  if (!s.intervalo || !vantagemDe(id)) return s;
+  const h = { ...s.heroi };
+  let mult = s.mult;
+  if (id === 'forca') mult = { ...mult, dano: mult.dano * 1.15 };
+  if (id === 'defesa') mult = { ...mult, defesa: mult.defesa * 1.15 };
+  if (id === 'vida') {
+    const mais = Math.round(h.vidaMax * 0.15);
+    h.vidaMax += mais;
+    h.vida += mais;
+  }
+  if (id === 'animo') h.animo = Math.min(ANIMO_MAX, h.animo + 25);
+  return { ...s, heroi: h, mult, intervalo: undefined, vantagens: [...(s.vantagens ?? []), id], proximaOndaEm: s.t + 1.6 };
 }

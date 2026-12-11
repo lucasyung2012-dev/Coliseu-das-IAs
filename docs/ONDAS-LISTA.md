@@ -11,7 +11,11 @@ Primeiro os 80 comuns, depois os 16 chefões. A ordem está em `src/game/histori
 4. **Depois, para sempre**: 5 comuns + cada chefão, depois 6 + cada chefão, depois 7...
 5. A cada onda tudo fica um pouquinho mais forte (pouco, porque já vêm mais bichos).
 6. **Arena na diagonal** (só nas Ondas, como Minecraft Dungeons): um chão de blocos em losango, 24 de comprimento e 10 de fundo, com a câmera seguindo o gladiador. WASD, as setas ou o direcional andam na direção da tela (para cima = para o fundo); o espaço pula. Golpe de perto só pega quem está na mesma linha; tiro sai na linha de quem atirou.
-7. **Só dois atacam de cada vez** (com chefão na arena, só um comum); os outros esperam rondando.
+7. **Só dois atacam de cada vez** (com chefão na arena, só um comum; depois da onda 20, três). A vez passa de um para o outro: quem atacou descansa e outro vem. Os outros esperam rondando em roda, longe (uns 5 passos), cercando o gladiador; ninguém fica em cima de ninguém, e o golpe de um inimigo nunca machuca outro.
+8. **O INTERVALO** (11/12/2026): depois da onda 5, 10, 15... (o treino é a 1), a arena para. O Albino anuncia, a plateia aplaude, a vida volta metade (nas outras ondas, 20%) e o jogador escolhe 1 de 3 vantagens que valem até o fim da ida: Braço Forte (+15% de dano), Pele de Bronze (+15% de defesa), Coração Grande (+15% de vida máxima), Plateia do Seu Lado (o especial enche 35% mais rápido), Pulmão de Ferro (o fôlego volta 40% mais rápido), Ânimo da Vitória (cada inimigo que cai devolve 3 de vida). Toca na carta e em VAMOS (ou setas e Enter/J).
+9. **A queda do pulo** (o golpe no ar) pega em roda no chão, só dois em cheio (o resto da pilha leva metade e não fica tonto) e demora 1,6 s para voltar.
+10. **O Leão só na onda dele** (a 14ª dos chefões). Antes, o leão que atravessa o fundo da arena do Coliseu (o evento do cenário) aparecia em toda onda; nas Ondas ele não aparece mais.
+11. **As engrenagens** (11/12/2026): nas Ondas ninguém solta peça no chão. A arena paga 1 por onda vencida e +2 por chefão vencido, só na primeira ida do dia de verdade (até 30); recorde novo paga sempre +1 por onda acima do recorde antigo (até 15 numa ida). A forja inteira custa 1440, então as Ondas são um extra, não o principal.
 
 **Força** = vida × (1 + golpe mais forte ÷ 30) × (1 + 0,2 por fase a mais).
 

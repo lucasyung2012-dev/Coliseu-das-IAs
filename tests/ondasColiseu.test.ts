@@ -1,7 +1,7 @@
 import { beiraDoOval, dentroDoOval, passoAcao, SEM_ENTRADA, type EstadoAcao } from '@/game/acao/motor';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { INIMIGOS } from '@/game/historia/inimigos';
-import { CHEFOES, COMUNS, guardarOndas, LISTA_DAS_ONDAS, montarOndas, ondaDaLista, premioDasOndas } from '@/game/historia/ondasColiseu';
+import { CHEFOES, COMUNS, escolherVantagem, guardarOndas, LISTA_DAS_ONDAS, montarOndas, ondaDaLista, premioDasOndas } from '@/game/historia/ondasColiseu';
 import { vezDeAtacar } from '@/game/acao/motor';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { salaDaArena } from '@/game/roma/coliseu';
@@ -91,21 +91,22 @@ describe('As Ondas do Coliseu', () => {
     expect(s.fim).toBe('derrota');
   });
 
-  it('peças sem farm: as do chão só na primeira vez do dia; o recorde paga sempre', () => {
+  it('engrenagens sem farm: as das ondas só na primeira ida do dia; o recorde paga sempre', () => {
     const hoje = '2026-12-06';
-    const p1 = premioDasOndas(save(), 4, 20, hoje);
-    expect(p1).toMatchObject({ pecas: 20 + 12, pegasValeram: true, recordeNovo: true });
-    const s1 = guardarOndas(save(), 4, 20, hoje);
+    const p1 = premioDasOndas(save(), 4, hoje);
+    // 4 ondas (sem chefão) + 4 de recorde novo
+    expect(p1).toMatchObject({ pecas: 8, doDia: 4, doRecorde: 4, pegasValeram: true, recordeNovo: true });
+    const s1 = guardarOndas(save(), 4, hoje);
     expect(s1.ondas).toEqual({ recorde: 4, dia: hoje });
-    expect(s1.pecas).toBe(32);
+    expect(s1.pecas).toBe(8);
     // de novo no mesmo dia, sem recorde: nada
-    expect(premioDasOndas(s1, 3, 30, hoje).pecas).toBe(0);
-    // de novo no mesmo dia, com recorde: só o recorde
-    expect(premioDasOndas(s1, 6, 30, hoje).pecas).toBe(6);
-    // no dia seguinte, as do chão valem de novo (até 40)
-    expect(premioDasOndas(s1, 1, 99, '2026-12-07').pecas).toBe(40);
+    expect(premioDasOndas(s1, 3, hoje).pecas).toBe(0);
+    // de novo no mesmo dia, com recorde: só o recorde (1 por onda a mais)
+    expect(premioDasOndas(s1, 6, hoje).pecas).toBe(2);
+    // no dia seguinte, as das ondas valem de novo
+    expect(premioDasOndas(s1, 2, '2026-12-07').pecas).toBe(2);
     // nenhuma onda vencida não gasta o dia
-    expect(guardarOndas(save(), 0, 5, hoje).ondas?.dia).toBeUndefined();
+    expect(guardarOndas(save(), 0, hoje).ondas?.dia).toBeUndefined();
   });
 
   it('o gongo fica na areia da arena', () => {
@@ -124,6 +125,8 @@ describe('Ondas infinitas', () => {
     for (let k = 0; k < 12; k++) {
       s = { ...s, heroi: { ...s.heroi, vida: s.heroi.vidaMax } };
       s = rodar(derrubar(s), 0.1);
+      // de 5 em 5, o intervalo: escolhe uma vantagem para a próxima entrar
+      if (s.intervalo) s = escolherVantagem(s, 'forca');
       // espera a próxima onda entrar (a luta às vezes dá uma paradinha, então o tempo dela anda mais devagar)
       for (let q = 0; q < 300 && s.inimigos.every((i) => i.estado === 'morto'); q++) s = rodar(s, 0.05);
       expect(s.inimigos.some((i) => i.estado !== 'morto')).toBe(true);

@@ -49,7 +49,7 @@ export function estiloDeEntrada(id: string, chefao: boolean): EntradaInimigo {
 }
 
 export function apresentacaoDe(inimigos: Inimigo[]): Apresentacao | null {
-  const lutadores = inimigos.filter((i) => i.tipo !== 'boneco' && !i.copia);
+  const lutadores = inimigos.filter((i) => i.tipo !== 'boneco' && !i.copia && i.estado !== 'morto');
   if (!lutadores.length) return null;
   const chave = lutadores.map((i) => i.id).sort().join('|');
   const chefe = lutadores.find((i) => INIMIGOS[defIdDe(i)]?.chefao);

@@ -6,7 +6,7 @@ import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
@@ -28,7 +28,8 @@ import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada'
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { golpeDe as golpeProprio } from '@/game/acao/ataquesProprios';
-import { montarOndas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
+import { escolherVantagem, montarOndas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
+import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
 import { AreaNoChao } from './AreaNoChao';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
@@ -414,7 +415,10 @@ export default function LutaAcao() {
     return (
       <ArenaAcao
         inicial={() => {
-          const s = montarOndas({ ...criarSaveUnica(), teste: true }, 'cassius', Number(ondasTeste));
+          const s0 = montarOndas({ ...criarSaveUnica(), teste: true }, 'cassius', Number(ondasTeste));
+          // &animo=1: o ânimo enche sozinho (para ver os especiais); &intervalo=1: começa no intervalo (as cartas)
+          const s = { ...s0, animoLivre: /[?&]animo=1/.test(hash) || undefined };
+          if (/[?&]intervalo=1/.test(hash)) return { ...s, naoPerde: true, onda: Math.max(5, s.onda), inimigos: s.inimigos.map((i) => ({ ...i, vida: 0, estado: 'morto' as const })), intervalo: { onda: Math.max(5, s.onda), desde: -5 }, proximaOndaEm: Number.POSITIVE_INFINITY };
           if (!so) return { ...s, naoPerde: true };
           const um = s.inimigos.filter((i) => i.id.startsWith(`onda-${so}-`)).slice(0, 1).map((i) => ({ ...i, proprioPronto: 0 }));
           return { ...s, naoPerde: true, semFim: undefined, inimigos: um };
@@ -477,6 +481,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const apresentaRef = useRef(false);
   apresentaRef.current = !!apresenta;
   const apresentados = useRef(new Set<string>());
+  // O INTERVALO das Ondas: enquanto ele está na tela, o gladiador não recebe os botões (a arena descansa)
+  const intervaloRef = useRef(false);
+  intervaloRef.current = !!estadoVivo.intervalo;
   const sonsEntrada = useRef<number[]>([]);
   const pularEntrada = () => {
     sonsEntrada.current.forEach((id) => window.clearTimeout(id));
@@ -556,7 +563,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const quadro = (agora: number) => {
       const dt = Math.max(0, Math.min(0.05, (agora - antes) / 1000));
       antes = agora;
-      const e = { ...entrada.current };
+      const e = intervaloRef.current ? { ...SEM_ENTRADA } : { ...entrada.current };
       entrada.current.troca = null;
       if (!cinemaRef.current && !apresentaRef.current)
         setEstado((s) => {
@@ -578,8 +585,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   }, [pausado, ajuda, modo, pausaExterna, toque, emPe]);
 
   // A entrada: na primeira vez que cada grupo de inimigos aparece (no "tentar de novo" não repete).
+  // AS ONDAS (11/12/2026, o Lucas: "você não fez uma animação para cada bicho?"): a onda nova entra uns 2 segundos
+  // DEPOIS do número da onda mudar (o respiro), então a entrada olha também quem é o primeiro da onda de agora
+  // (a onda nova troca a lista inteira; quem entra no meio da luta vai para o fim dela, então o primeiro não muda)
+  const primeiroDaOnda = estadoVivo.semFim ? (estadoVivo.inimigos.find((i) => i.tipo !== 'boneco')?.id ?? null) : null;
   useEffect(() => {
-    if (!modo || estadoVivo.naoPerde) return;
+    if (!modo || (estadoVivo.naoPerde && !estadoVivo.semFim)) return;
     const a0 = apresentacaoDe(estadoVivo.inimigos);
     if (!a0 || apresentados.current.has(a0.chave)) return;
     let a = a0;
@@ -598,7 +609,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     window.setTimeout(() => setApresenta((x) => (x?.n === n ? null : x)), a.dura * 1000);
     return () => ids.forEach((id) => window.clearTimeout(id));
     // só no começo e a cada onda nova: quem entra no meio da luta (escudeiros, pedaços da sucata) não ganha entrada
-  }, [modo, estadoVivo.onda]);
+  }, [modo, estadoVivo.onda, primeiroDaOnda]);
   useEffect(() => {
     if (!apresenta) return;
     window.addEventListener('keydown', pularEntrada);
@@ -1552,7 +1563,26 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
 
           {/* a MURALHA DE LIVROS: uma parede de livros na frente do Cassius enquanto dura */}
+          {/* NA DIAGONAL (as Ondas, 11/12/2026): a muralha é uma RODA de pilhas de livros em volta do Cassius */}
           {t < h.muralhaAte &&
+            ISO &&
+            Array.from({ length: 12 }, (_, k) => {
+              const cxz = temP('cassius.final.1') ? { x: h.x, z: h.z ?? 0 } : { x: h.muralhaX ?? h.x, z: h.muralhaZ ?? h.z ?? 0 };
+              const a = (k / 12) * Math.PI * 2;
+              const x = cxz.x + Math.cos(a) * RAIO_MURALHA;
+              const z = cxz.z + Math.sin(a) * RAIO_MURALHA;
+              const cores = ['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040'];
+              const sobe = Math.min(1, (t - (h.muralhaAte - 4.5)) * 4);
+              return (
+                <div key={`muralha-${k}`} className="pointer-events-none absolute flex flex-col-reverse" style={{ left: emXz(x, z), bottom: emYz(cx(x), z), width: larg(0.62), height: `${8 * Math.max(0.1, sobe)}%`, translate: '-50% 0', zIndex: 10 + zi(z, x), opacity: Math.min(1, (h.muralhaAte - t) * 2) }}>
+                  {[0, 1, 2].map((n) => (
+                    <span key={n} className="block w-full flex-1 border border-black" style={{ background: cores[(k + n * 2) % cores.length], translate: `${Math.sin(t * 6 + k + n) * 5}% 0` }} />
+                  ))}
+                </div>
+              );
+            })}
+          {t < h.muralhaAte &&
+            !ISO &&
             (temP('cassius.final.3') ? [1, -1] : [1]).map((lado) => {
               // sem a Muralha que Anda, ela fica onde nasceu
               const mx = (temP('cassius.final.1') ? h.x : h.muralhaX ?? h.x) + h.dir * lado * 1.1;
@@ -2064,6 +2094,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
         )}
         {apresenta && <EntradaCinema key={apresenta.n} a={apresenta} onPular={pularEntrada} />}
+        {/* O INTERVALO das Ondas (de 5 em 5): um instante de calma, depois as três cartas */}
+        {estado.intervalo && !estado.fim && !replay && estado.t - estado.intervalo.desde > 1.2 && (
+          <IntervaloOndas key={estado.intervalo.onda} onda={estado.intervalo.onda} vida={h.vida} vidaMax={h.vidaMax} onEscolher={(id) => setEstado((e) => escolherVantagem(e, id))} />
+        )}
         {cinema && (
           <div className="pointer-events-none absolute inset-0 z-[58]">
             <CinemaEspecial key={cinema.id} tipo={cinema.tipo} heroi={h.quem} cor={gd.cor} />

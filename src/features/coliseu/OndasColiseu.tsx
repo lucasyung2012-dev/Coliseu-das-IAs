@@ -22,8 +22,8 @@ export function falasDoFim(ondas: number, p: PremioOndas): Fala[] {
   else if (p.recordeNovo && p.recordeAntes > 0) f.push(albino(`${ondas} ONDAS! RECORDE NOVO! O antigo era ${p.recordeAntes}. Alguém escreve isso no muro!`, 'grito'));
   else if (p.recordeNovo) f.push(albino(`${ondas} ${ondas === 1 ? 'ONDA' : 'ONDAS'}! O primeiro recorde da arena é seu. Agora todo mundo vai querer bater.`, 'grito'));
   else f.push(albino(`${ondas} ${ondas === 1 ? 'onda' : 'ondas'}. O recorde continua ${p.recordeAntes}. A plateia gostou mesmo assim.`));
-  if (p.pecas > 0) f.push({ quem: 'narrador', texto: `+${p.pecas} PEÇAS${p.pegasValeram ? '' : ' (pelo recorde)'}.` });
-  else if (ondas > 0 && !p.pegasValeram) f.push({ quem: 'narrador', texto: 'As peças do chão já vieram hoje. Amanhã valem de novo; bater o recorde vale sempre.' });
+  if (p.pecas > 0) f.push({ quem: 'narrador', texto: `+${p.pecas} ${p.pecas === 1 ? 'ENGRENAGEM' : 'ENGRENAGENS'}${p.doDia && p.doRecorde ? ` (${p.doDia} das ondas, ${p.doRecorde} do recorde)` : p.doRecorde ? ' (pelo recorde)' : ''}.` });
+  if (ondas > 0 && !p.pegasValeram) f.push({ quem: 'narrador', texto: 'As engrenagens das ondas já vieram hoje. Amanhã valem de novo; bater o recorde vale sempre.' });
   return f;
 }
 
@@ -35,6 +35,7 @@ export const DICAS_DO_TREINO = [
   'QUEM VAI ATACAR BRILHA ANTES. DEFENDA OU SAIA DA FRENTE.',
   'TROQUE DE GLADIADOR QUANDO QUISER. CADA UM TEM SEU JEITO.',
   'ENTRE UMA ONDA E OUTRA VOLTA UM POUCO DE VIDA.',
+  'DE 5 EM 5 ONDAS VEM O INTERVALO: DESCANSE E ESCOLHA UMA VANTAGEM.',
 ];
 export const dicaDoTreino = (s: EstadoAcao) => (s.onda === 0 ? DICAS_DO_TREINO[Math.floor(s.t / 6) % DICAS_DO_TREINO.length]! : null);
 
@@ -51,7 +52,8 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
           falas={[
             albino('O GONGO! Alguém bateu o gongo! Senhoras e senhores, AS ONDAS DO COLISEU!', 'grito'),
             albino('A primeira é de treino, para aquecer. Depois, uma onda atrás da outra, do mais fraco ao mais forte. E os chefões!'),
-            albino('Entre uma e outra, um respiro. Acaba quando você cair. Quanto mais ondas, mais engrenagens.'),
+            albino('Entre uma e outra, um respiro. De cinco em cinco ondas, o INTERVALO: você descansa e escolhe uma vantagem.'),
+            albino('Acaba quando você cair. Cada onda vencida vale uma engrenagem, e chefão vale mais. Uma vez por dia! Recorde novo vale sempre.'),
             ...(aulas.some((a) => a.id === 'ondas') ? [albino('Primeira vez? O Brutus fica ali na beira da arena e vai te explicando no treino. Escuta ele.')] : []),
             albino(recorde > 0 ? `O recorde da arena é ${recorde} ${recorde === 1 ? 'onda' : 'ondas'}. Vai lá.` : 'Ninguém tem recorde ainda. O primeiro é seu.'),
           ]}
@@ -81,9 +83,9 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
       aulas={aulas}
       onFim={(r) => {
         const ondas = r.ondas ?? 0;
-        const premio = premioDasOndas(save, ondas, r.pecas);
+        const premio = premioDasOndas(save, ondas);
         resultado.current = { ondas, premio };
-        onGravar(guardarOndas(save, ondas, r.pecas));
+        onGravar(guardarOndas(save, ondas));
         tocar(premio.recordeNovo ? 'fanfarra' : 'palmas');
         setFase('fim');
       }}
