@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
 import { juntarMovel } from './juntar3d';
-import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
+import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_ARENA_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, olharDeBaixo, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
@@ -205,6 +205,8 @@ const LONGE_DENTRO = 4.6;
  * sempre a mesma, baixa, perto ou longe. Ela nunca sobe por cima da cabeça.
  */
 const ELEVACAO_DENTRO = (15 * Math.PI) / 180;
+/** 11/12: na arena, a câmera fica mais baixa (olhando mais para a frente): a arquibancada aparece em volta. */
+const ELEVACAO_ARENA = (5 * Math.PI) / 180;
 /** O ponto para onde ela olha: à frente dele e na altura do peito. */
 const OLHA_A_FRENTE = 1.2;
 const ALTURA_DO_OLHAR = 1.0;
@@ -538,7 +540,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     sala: Interior | null;
     casa: { id: string; i: Interior } | null;
     /** A câmera de dentro de casa: o passo dele (suavizado), a distância livre e o relógio do quadro. */
-    dentro: { eParede: (x: number, y: number) => boolean; dist: number; distV: number; ponto: { x: number; z: number } | null; alvoV: { x: number; z: number } } | null;
+    dentro: { eParede: (x: number, y: number) => boolean; ceuAberto?: boolean; dist: number; distV: number; ponto: { x: number; z: number } | null; alvoV: { x: number; z: number } } | null;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -634,6 +636,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const dentro = salaRoma
       ? {
           eParede: (x: number, y: number) => x < 0 || y < 0 || x >= salaRoma.w || y >= salaRoma.h || salaRoma.grade[y * salaRoma.w + x] === SALA.SAIDA || (salaRoma.grade[y * salaRoma.w + x] === SALA.PAREDE && !(salaRoma.estilo === 'ostia' && y >= 2)),
+          ceuAberto: salaRoma.estilo === 'arena',
           dist: LONGE_DENTRO,
           distV: 0,
           ponto: null,
@@ -896,6 +899,12 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     m.casa?.i.janela?.(fracaoDoDia(s.relogio));
     // (09/12) as paredes das salas ficam inteiras e paradas: quem chega perto, quando precisa, é a câmera
     m.sala?.janela?.(fracaoDoDia(s.relogio));
+    // 11/12: a arena é a céu aberto: o fundo e a névoa ficam da cor do céu da hora (arena3d.ts)
+    const corDoFundo = m.sala?.fundo?.(fracaoDoDia(s.relogio));
+    if (corDoFundo) {
+      (cena.background as THREE.Color).set(corDoFundo);
+      (cena.fog as THREE.Fog).color.set(corDoFundo);
+    }
     // O ELEVADOR (08/12/2026): as portas abrem quando o gladiador está na frente (chegando de elevador ou
     // andando até ele) e fecham quando ele vai embora; o ponteiro anda até o andar; os botões acendem
     if (m.sala)
@@ -1115,7 +1124,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // dedo deixou até ele andar de novo, e aí volta a seguir atrás dele bem devagarinho (retomarSeguir)
       if (arrastou) {
         m.giro += dG;
-        man.elev = limitar(ELEVACAO_DENTRO + man.elev + dE, ELEV_DENTRO_MIN, ELEV_DENTRO_MAX) - ELEVACAO_DENTRO;
+        const base = dd.ceuAberto ? ELEVACAO_ARENA : ELEVACAO_DENTRO;
+        man.elev = limitar(base + man.elev + dE, dd.ceuAberto ? ELEV_ARENA_MIN : ELEV_DENTRO_MIN, ELEV_DENTRO_MAX) - base;
         man.segura = true;
         man.forca = 0;
       }
@@ -1140,7 +1150,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       m.giroVisto = m.giro;
       giroRef.current = m.giro;
-      const elevDentro = ELEVACAO_DENTRO + man.elev;
+      const elevDentro = (dd.ceuAberto ? ELEVACAO_ARENA : ELEVACAO_DENTRO) + man.elev;
       const sg = Math.sin(m.giro);
       const cg = Math.cos(m.giro);
       // o ponto dele: na coleira (a parede empurrando não mexe) e numa mola (o passo não sacode)
@@ -1168,8 +1178,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       const olhar0 = new THREE.Vector3(m.alvo.x - sg * OLHA_A_FRENTE, m.alvo.y + ALTURA_DO_OLHAR, m.alvo.z - cg * OLHA_A_FRENTE);
       const alcance = dd.dist + OLHA_A_FRENTE;
-      const alto = olhar0.y + Math.tan(elevDentro) * alcance;
-      cam.position.set(m.alvo.x + sg * dd.dist, alto, m.alvo.z + cg * dd.dist);
+      const deBaixo = olharDeBaixo(olhar0.y + Math.tan(elevDentro) * alcance, olhar0.y);
+      olhar0.y = deBaixo.olharY;
+      cam.position.set(m.alvo.x + sg * dd.dist, deBaixo.camY, m.alvo.z + cg * dd.dist);
       cam.lookAt(olhar0);
       // o pedaço de baixo do desenho pode ficar fora da tela (no celular deitado): o meio do que APARECE é que
       // olha para o ponto (senão o pé dele some embaixo e a inclinação de verdade fica menor)

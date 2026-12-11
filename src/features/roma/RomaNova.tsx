@@ -17,6 +17,7 @@ import { daPremio } from '@/game/roma/escondidos';
 import { veuDaHora } from '@/game/roma/veu';
 import { cenaAqui, falasDaCena, guardarCenas, lerCenas, type CenaCidade } from '@/game/roma/cenas';
 import { brutusJaMostrou, licaoAqui, MARCA_BATALHAS } from '@/game/roma/licoesDoBrutus';
+import { MARCA_COLISEU, MARCAS_DAS_ONDAS, ondasAqui, pedidoDasOndas } from '@/game/roma/dicaDasOndas';
 import Icone from '@/ui/pixel/Icones';
 import AbrirGuardado from './AbrirGuardado';
 import DePerto from './DePerto';
@@ -227,6 +228,12 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
             <rect x={2} y={4} width={3} height={3} fill="#e8402a" />
             <rect x={3} y={1} width={1} height={3} fill="#ff8a6a" />
           </svg>
+        </span>
+      )}
+      {/* as Ondas (dicaDasOndas.ts): no térreo do Coliseu, o arco da arena; na arena, o gongo */}
+      {sala && MARCAS_DAS_ONDAS[sala.id] && (
+        <span className="pointer-events-none absolute block w-[8%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(MARCAS_DAS_ONDAS[sala.id]!.x + 0.5, MARCAS_DAS_ONDAS[sala.id]!.y + 0.5), translate: '-50% -50%' }} aria-hidden>
+          <Icone nome="gongo" className="w-full" />
         </span>
       )}
       {/* dentro da casa: o nome do cômodo onde você está */}
@@ -623,7 +630,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // chegou num bairro grande pela primeira vez: começa a cena
   useEffect(() => {
     if (cena || conversa || aberto || escolhendo || mapaAberto || esperaAte.current !== null) return;
-    const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current) ?? licaoAqui(s.x, s.y, s.andar, cenasVistas.current, heroiDe(s), brutusLiberado);
+    const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current) ?? licaoAqui(s.x, s.y, s.andar, cenasVistas.current, heroiDe(s), brutusLiberado) ?? ondasAqui(s.x, s.y, s.andar, cenasVistas.current, heroiDe(s), !!onOndas);
     if (!c) return;
     cenasVistas.current = [...cenasVistas.current, c.id];
     guardarCenas(cenasVistas.current);
@@ -640,6 +647,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (cena.fase === 'voltando') {
       // a última lição do Brutus deixa a porta da sala das batalhas marcada no mapa (se não tiver outra marca)
       if (cena.c.id === 'brutus-batalhas' && !lerMarca()) marcar(MARCA_BATALHAS);
+      // a lição das Ondas deixa o Coliseu marcado (a porta grande)
+      if (cena.c.id === 'brutus-ondas' && !lerMarca()) marcar(MARCA_COLISEU);
       const id = window.setTimeout(() => setCena(null), 1000);
       return () => window.clearTimeout(id);
     }
@@ -1254,6 +1263,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                   : undefined
               }
               onFechar={() => setCaderno(null)}
+              pedidos={pedidoDasOndas(!!onOndas, save?.ondas?.recorde)}
             />
           )}
           {/* A PLACA DO ANDAR (08/12/2026, o Lucas: "não tem sinalização de andar"): dentro de um prédio de andares, sempre na tela.
