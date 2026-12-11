@@ -44,17 +44,23 @@ describe('mexer a câmera com o dedo (ou com o botão direito)', () => {
     expect(soma).toBeCloseTo(arrastoParaGiro(300, 0, 932, 430).giro);
   });
 
-  it('na cidade não passa do limite para cada lado (as fachadas são de frente), e arrastar mais não acumula', () => {
+  it('na cidade a câmera dá a volta inteira (os prédios têm os quatro lados), e com limite pedido ainda corta', () => {
+    expect(LIMITE_DA_CIDADE).toBe(Infinity);
     let manual = 0;
-    for (let k = 0; k < 50; k++) manual = giroManualDaCidade(manual + 0.1, 0, 0);
-    expect(manual).toBeCloseTo(LIMITE_DA_CIDADE);
-    // voltando um pouco, já sai do limite (não precisa "desfazer" o que passou)
-    expect(giroManualDaCidade(manual - 0.1, 0, 0)).toBeCloseTo(LIMITE_DA_CIDADE - 0.1);
-    // com a câmera sozinha já virada (a diagonal do morro), o total é que fica no limite
+    let maior = 0;
+    for (let k = 0; k < 50; k++) {
+      manual = giroManualDaCidade(manual + 0.1, 0, 0);
+      maior = Math.max(maior, Math.abs(manual));
+    }
+    expect(maior).toBeGreaterThan(Math.PI * 0.95);
+    // um limite pedido continua igual a antes: arrastar mais não acumula
+    const lim = 55 * GRAU;
+    manual = 0;
+    for (let k = 0; k < 50; k++) manual = giroManualDaCidade(manual + 0.1, 0, 0, lim);
+    expect(manual).toBeCloseTo(lim);
+    expect(giroManualDaCidade(manual - 0.1, 0, 0, lim)).toBeCloseTo(lim - 0.1);
     const auto = 38 * GRAU;
-    const m = giroManualDaCidade(2, auto, 0);
-    expect(auto + m).toBeCloseTo(LIMITE_DA_CIDADE);
-    expect(auto + giroManualDaCidade(-3, auto, 0)).toBeCloseTo(-LIMITE_DA_CIDADE);
+    expect(auto + giroManualDaCidade(2, auto, 0, lim)).toBeCloseTo(lim);
   });
 
   it('"para cima" no controle é a frente da câmera, girada pelo dedo', () => {

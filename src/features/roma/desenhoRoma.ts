@@ -3892,6 +3892,21 @@ function lados(c: Ctx, w: number, total: number, cor: string) {
   r(c, w - 3, 0, 3, total, tom(cor, -0.45));
 }
 
+/**
+ * (10/12/2026) AS PEÇAS DA FACHADA PARA O 3D (paredes3d.ts): os outros lados do prédio (os fundos, os lados e
+ * o telhado) são pintados com as mesmas peças da frente, para cada prédio ter a mesma cara de todo lado.
+ */
+export const pecasDaFachada = {
+  /** O telhado do jeito do prédio (telha, telha velha, tábua, terraço, listrada, lajes), em w x h. */
+  teto: (c: Ctx, p: Predio, w: number, h: number) => teto(c, p, w, h, estiloDe(p).teto),
+  /** A parede do jeito do prédio (reboco, tijolo, pedra, enxaimel, faixa, cal), em w x h. */
+  parede: (c: Ctx, p: Predio, w: number, h: number) => fachada(c, p, w, 0, h, estiloDe(p).parede),
+  /** Uma janela do jeito do prédio (6 x 8 por dentro, a moldura em volta), com o canto de cima em (x, y). */
+  janela: (c: Ctx, x: number, y: number, p: Predio, k: number) => janela(c, x, y, p, k),
+  /** A porta do jeito do prédio (PX de largura), com o pé em y. */
+  porta: (c: Ctx, x: number, y: number, p: Predio) => porta(c, x, y, p, false),
+};
+
 /** Pinta um prédio fechado (telhado e fachada). O canvas tem w × (h + alto) quadradinhos. */
 export function pintarPredio(c: Ctx, p: Predio) {
   const w = p.w * PX;
