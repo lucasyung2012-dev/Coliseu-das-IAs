@@ -261,10 +261,12 @@ function Objetos({ e }: { e: EstadoObjetos }) {
 const COISA_DO_PEDIDO: Record<string, string> = {
   pedrinhas: 'pedrinha', barris: 'barril', 'chave-do-avo': 'chave-velha', engrenagem: 'engrenagem-um', chavinha: 'chave-pequena',
   copia: 'livro-copia', caderno: 'caderno', 'cano-fa': 'cano', 'chaves-do-apio': 'molho-chaves',
+  ondas: 'gongo',
 };
 
 /** Quem pediu, para o retrato: o dono com esse nome (o "Dédala" do pedido é a "Dédala, a mestra das engrenagens"). */
 function rostoDe(quem: string): Falante {
+  if (quem === 'Brutus') return 'brutus';
   const d = Object.values(DONOS).find((x) => x.nome === quem || x.nome.startsWith(`${quem},`));
   return d?.quem ?? 'povo';
 }
@@ -281,8 +283,8 @@ function Rosto({ quem }: { quem: string }) {
 }
 
 /** A aba dos PEDIDOS: cada pedido que ainda vale, com o rosto de quem pediu, o texto curto e o desenho da coisa. */
-function Pedidos({ e }: { e: EstadoObjetos }) {
-  const lista: Pedido[] = pedidosAtivos(e);
+function Pedidos({ e, extras = [] }: { e: EstadoObjetos; extras?: Pedido[] }) {
+  const lista: Pedido[] = [...extras, ...pedidosAtivos(e)];
   return (
     <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px] lg:text-[11px]">
       {lista.length ? (
@@ -360,8 +362,10 @@ function Equipamentos({ save }: { save: SaveHistoria | null }) {
   );
 }
 
-export default function Mochila({ achados, objetos = NADA, save, onGravar, onFechar }: {
+export default function Mochila({ achados, objetos = NADA, save, onGravar, onFechar, pedidos }: {
   achados: string[];
+  /** Pedidos que não vêm dos objetos da história (o do Brutus: as Ondas do Coliseu, dicaDasOndas.ts). */
+  pedidos?: Pedido[];
   objetos?: EstadoObjetos;
   save: SaveHistoria | null;
   onGravar?: (s: SaveHistoria) => void;
@@ -443,7 +447,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
           <div className="relative z-[1] mx-3 mb-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[6px] border-2 border-[#2a1808] bg-[#efe0bc] shadow-[inset_0_3px_6px_#0006]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #c8a87014 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #c8a87014 0 1px, transparent 1px 4px)' }}>
         {aba === 'caderno' && <PaginasDoCaderno achados={achados} />}
         {aba === 'objetos' && <Objetos e={objetos} />}
-        {aba === 'pedidos' && <Pedidos e={objetos} />}
+        {aba === 'pedidos' && <Pedidos e={objetos} extras={pedidos} />}
 
         {aba === 'pecas' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">

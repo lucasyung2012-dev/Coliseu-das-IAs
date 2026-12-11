@@ -7,6 +7,8 @@ import { ehTorre } from './torres3d';
 import { escurecer, sorteio, tela, textura } from './pixel3d';
 import { frenteDoMovel, movel3d } from './moveis3d';
 import { BURACO_DA_DESCIDA, escadaDaCasa } from './moveis3d/escadaCasa';
+import { ehDoColiseu, enfeitarColiseu, materialDaArcada, pintarChaoDoColiseu } from './coliseu3d';
+import { arredoresDaArena, pintarChaoDaArena } from './arena3d';
 
 /**
  * OS INTERIORES EM 3D (06/12/2026, o Lucas: "o interior de todas as casas agora é 3D também").
@@ -208,6 +210,8 @@ export interface Interior {
   moveis: THREE.Object3D[];
   /** A janela de verdade (os quartos do Ludus): pinta o céu da hora (fração do dia, de 0 a 1). */
   janela?: (f: number) => void;
+  /** 11/12: a sala a céu aberto (a arena do Coliseu): a cor do fundo e da névoa na hora f. */
+  fundo?: (f: number) => string;
 }
 
 /**
@@ -475,6 +479,10 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const geo = new THREE.PlaneGeometry(sala.w, sala.h);
   geo.rotateX(-Math.PI / 2);
   geo.translate(sala.w / 2, 0, sala.h / 2);
+  // 11/12: o Coliseu por dentro: as lajes gastas, a areia da arena e as setas até ela (coliseu3d.ts)
+  const doColiseu = ehDoColiseu(sala);
+  if (cx && doColiseu) pintarChaoDoColiseu(cx, sala, PX);
+  if (cx && sala.estilo === 'arena') pintarChaoDaArena(cx, sala, PX);
   const chao = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), ...(buracos.length ? { alphaTest: 0.5 } : {}) }));
   chao.renderOrder = -5;
   g.add(chao);
@@ -499,11 +507,15 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
   const naCasa = sala.estilo === 'casa';
   const tex = textura(naCasa ? telaDaParedeDaCasa(sala.paredeEstilo ?? 'reboco', sala.parede ?? '#e4d0b0', sala.w * 13 + sala.h) : telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
-  const mat = new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
+  // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
+  const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
+  // 11/12: no Coliseu, a parede de pedra vira arcada de travertino (os arcos seguem a parede, sem esticar)
+  const arcada = (estilo: SalaRoma['paredeEstilo'], cor: string) => (doColiseu && estilo === 'pedra' ? materialDaArcada(cor, alto) : null);
+  const mat = arcada(sala.paredeEstilo, sala.parede ?? '#c8b898') ?? new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });
   // 09/12: na casa grande, cada cômodo pode ter a parede dele (a cozinha de azulejo, o porão de pedra): o
   // bloco de parede fica com a do cômodo que ele mostra para a câmera (o de baixo primeiro, depois os lados)
   const proprias = naCasa ? sala.paredesDosComodos ?? [] : [];
-  const matsProprios = proprias.map((q, i) => new THREE.MeshBasicMaterial({ map: textura(telaDaParedeDaCasa(q.estilo, q.cor, sala.w * 13 + sala.h + i * 7)), vertexColors: true }));
+  const matsProprios = proprias.map((q, i) => arcada(q.estilo, q.cor) ?? new THREE.MeshBasicMaterial({ map: textura(telaDaParedeDaCasa(q.estilo, q.cor, sala.w * 13 + sala.h + i * 7)), vertexColors: true }));
   const dentroDe = (x: number, y: number) => proprias.findIndex((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
   const comodoDoBloco = (x: number, y: number) => {
     for (const [dx, dy] of [[0, 1], [0, -1], [-1, 0], [1, 0], [-1, 1], [1, 1], [-1, -1], [1, -1]] as const) {
@@ -523,8 +535,6 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
     for (let f = 0; f < 6; f++) for (let v = 0; v < 4; v++) cores.set([luz[f]!, luz[f]!, luz[f]!], (f * 4 + v) * 3);
     bloco.setAttribute('color', new THREE.BufferAttribute(cores, 3));
   }
-  // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
-  const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
   // 09/12: o jardim ao ar livre: o muro que só encosta no jardim fica baixo (de pedra, com a beirada), e o céu aparece atrás dele (ceuDoJardim)
   const abertos = naCasa ? sala.aoArLivre ?? [] : [];
   const noAberto = (x: number, y: number) => abertos.some((q) => x >= q.x0 && x <= q.x1 && y >= q.y0 && y <= q.y1);
@@ -543,7 +553,10 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const ALTO_DO_MURO = 1.15;
   const matMuro = new THREE.MeshBasicMaterial({ map: textura(telaDoMuro(sala.w * 7 + sala.h)) });
   const matBeira = new THREE.MeshBasicMaterial({ color: '#d8ccb0' });
-  for (let y = 0; y < sala.h; y++) {
+  // 11/12: a arena não tem os blocos de parede: o pódio, a arquibancada e o céu vêm inteiros (arena3d.ts)
+  const arena = sala.estilo === 'arena' ? arredoresDaArena() : null;
+  if (arena) g.add(arena.g);
+  for (let y = 0; y < (arena ? 0 : sala.h); y++) {
     const porMat = new Map<string, number[]>();
     for (let x = 0; x < sala.w; x++) {
       if (t(x, y) !== SALA.PAREDE) continue;
@@ -661,8 +674,22 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   for (const pd of portasNaParede(sala)) g.add(portaNaParede(pd, sala.estilo === 'casa' ? sala.paredeEstilo : undefined));
   (chao.material as THREE.MeshBasicMaterial).map!.needsUpdate = true;
   // 09/12: o céu em cima do jardim (atrás do muro baixo) e a luz do sol (ou da lua) no chão dele
-  const janela = abertos.length ? ceuDoJardim(g, sala, abertos) : undefined;
-  return { g, emPe: lista, fileiras, moveis, janela };
+  const doJardim = abertos.length ? ceuDoJardim(g, sala, abertos) : undefined;
+  // 11/12: os enfeites do Coliseu (os arcos das portas, o teto, as tochas, os cartazes, as placas da arena)
+  const enfeites = doColiseu ? enfeitarColiseu(sala, alto) : null;
+  if (enfeites) {
+    g.add(enfeites.g);
+    moveis.push(...enfeites.moveis);
+  }
+  const janela =
+    enfeites || arena
+      ? (f: number) => {
+          doJardim?.(f);
+          enfeites?.quadro(performance.now());
+          arena?.janela(f, performance.now());
+        }
+      : doJardim;
+  return { g, emPe: lista, fileiras, moveis, janela, ...(arena ? { fundo: arena.fundo } : {}) };
 }
 
 /** O desenho do vão da porta (16 × 32): o arco de pedra, o corredor escuro e a luz lá no fim. */

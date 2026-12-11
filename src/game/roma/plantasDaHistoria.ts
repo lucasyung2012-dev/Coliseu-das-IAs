@@ -625,6 +625,7 @@ export const PLANTAS_DA_HISTORIA: Record<string, Planta> = {
     ],
     camas: [{ andar: 1, x: 1, y: 12 }],
     olhar: [
+      { andar: 0, x: 24, y: 26, texto: 'Uma placa de madeira pregada na coluna: "ARENA - AS ONDAS", com uma seta. A seta aponta reto: o átrio, a galeria de baixo e o arco grande. Lá dentro, na areia, o gongo.' },
       { andar: 0, x: 20, y: 22, texto: 'A mesa dos bilhetes. Hoje é de graça: "PÃO E JOGOS, OFERTA DO CENSOR". Embaixo, em letra pequena: "quem entra, aplaude".' },
       { andar: 0, x: 5, y: 22, texto: 'O livro de quem entrou. Cada nome tem um risquinho do lado: aplaudiu. Alguns nomes não têm risquinho. Esses foram copiados numa outra folha.' },
       { andar: 0, x: 31, y: 22, texto: 'No banco do vestiário, nomes riscados na madeira: um para cada gladiador que sentou aqui antes de entrar na areia. Alguns têm uma estrelinha do lado.' },

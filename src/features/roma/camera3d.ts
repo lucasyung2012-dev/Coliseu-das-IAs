@@ -227,6 +227,17 @@ export const ELEV_CIDADE_MIN = (24 * Math.PI) / 180;
 export const ELEV_CIDADE_MAX = (72 * Math.PI) / 180;
 /** Dentro de casa: a inclinação mais baixa e a mais alta (nunca por cima da cabeça). */
 export const ELEV_DENTRO_MIN = (6 * Math.PI) / 180;
+/**
+ * 11/12/2026 (o Lucas: "quando você entra na arena, tem só um monte de preto em volta"): na arena, a céu aberto,
+ * o dedo também inclina a câmera para OLHAR PARA CIMA (a arquibancada, o velário e o céu). Ela não desce do chão:
+ * quando chegaria embaixo dele, fica rente ao chão e o ponto para onde ela olha sobe.
+ */
+export const ELEV_ARENA_MIN = (-20 * Math.PI) / 180;
+export const CHAO_DA_CAMERA = 0.45;
+export function olharDeBaixo(altoQuer: number, olharY: number): { camY: number; olharY: number } {
+  if (altoQuer >= CHAO_DA_CAMERA) return { camY: altoQuer, olharY };
+  return { camY: CHAO_DA_CAMERA, olharY: olharY + (CHAO_DA_CAMERA - altoQuer) * 2.4 };
+}
 export const ELEV_DENTRO_MAX = (38 * Math.PI) / 180;
 /** Quanto tempo (ms), depois que ele volta a andar, até a câmera seguir atrás dele com toda a força. */
 export const TEMPO_DE_RETOMAR = 900;
