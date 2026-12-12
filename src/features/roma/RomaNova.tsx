@@ -19,6 +19,7 @@ import { cenaAqui, falasDaCena, guardarCenas, lerCenas, type CenaCidade } from '
 import { brutusJaMostrou, licaoAqui, MARCA_BATALHAS } from '@/game/roma/licoesDoBrutus';
 import { MARCA_COLISEU, MARCAS_DAS_ONDAS, ondasAqui, pedidoDasOndas } from '@/game/roma/dicaDasOndas';
 import Icone from '@/ui/pixel/Icones';
+import BarraPixel from '@/ui/pixel/BarraPixel';
 import AbrirGuardado from './AbrirGuardado';
 import DePerto from './DePerto';
 import Luneta from './Luneta';
@@ -254,19 +255,21 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
  * O RELÓGIO DE ROMA, embaixo do minimapa: um mostrador redondo dividido em manhã (dourado),
  * tarde (laranja) e noite (azul), com o sol e a lua desenhados e o ponteiro andando devagar.
  */
-/** O FÔLEGO: uma barrinha em pixel que só aparece quando o gladiador gastou (corre empurrando o joystick até o fim). */
+/**
+ * O FÔLEGO (12/12/2026, o Lucas: "destacar mais o fôlego"): a barra grande em pixel com os pulmões, no meio de
+ * baixo da tela (longe do minimapa e da MOCHILA). Cheia, fica apagadinha; correndo, acende; no fim pisca laranja;
+ * acabou, fica vermelha e avisa SEM FÔLEGO.
+ */
 function Folego({ folego, cansado }: { folego: number; cansado: boolean }) {
   const cheio = folego >= 0.999;
-  const blocos = 10;
-  const acesos = Math.ceil(folego * blocos);
   return (
-    <div className="flex h-14 w-10 flex-col items-center justify-end gap-1 transition-opacity duration-500 lg:h-20 lg:w-12" style={{ opacity: cheio ? 0 : 1 }} aria-label={`Fôlego ${Math.round(folego * 100)}%`} role="meter" aria-valuenow={Math.round(folego * 100)}>
-      <div className={`flex flex-col-reverse gap-[2px] border-2 border-[#c8962a] bg-black/55 p-[2px] ${cansado ? 'folego-cansado' : ''}`}>
-        {Array.from({ length: blocos }, (_, i) => (
-          <div key={i} className="h-[3px] w-4 lg:h-[5px] lg:w-5" style={{ background: i < acesos ? (cansado ? '#c84a3a' : folego < 0.3 ? '#e0a040' : '#8ac850') : '#2a2420' }} />
-        ))}
+    <div className="folego-roma flex min-w-0 flex-1 flex-col items-center gap-1 self-end pb-1 transition-opacity duration-500" style={{ opacity: cheio ? 0.45 : 1, pointerEvents: 'none' }}>
+      <span className={`whitespace-nowrap rounded-sm bg-black/70 px-1.5 font-pixel text-[8px] leading-[1.7] lg:text-[11px] ${cansado ? 'text-[#ff7a5a]' : 'text-[#f4e2b4]'}`}>
+        {cansado ? 'ANDE UM POUCO PARA RECUPERAR' : 'FÔLEGO'}
+      </span>
+      <div className="w-full max-w-[15rem] rounded-md bg-black/55 px-1.5 py-1 lg:max-w-[20rem]">
+        <BarraPixel tipo="folego" valor={folego} max={1} cansado={cansado} alto="clamp(11px, 3vmin, 22px)" />
       </div>
-      <span className="font-pixel text-[6px] text-[#f4e2b4] lg:text-[8px]">{cansado ? 'CANSOU' : 'FÔLEGO'}</span>
     </div>
   );
 }
@@ -1473,8 +1476,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
         <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || elevador || caderno || dePerto || luneta || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
+          <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
           <div className="flex items-end gap-2">
-            <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
             {/* a escada do andar do meio sobe E desce: o botão grande SOBE, este pequeno faz a outra direção */}
             {alvo?.tipo === 'passagem' && alvo.outra && (
               <button

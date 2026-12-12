@@ -244,7 +244,7 @@ export function MapaArena(p: {
   const em = (x: number) => `${(x / p.largura) * 100}%`;
   const altMax = 1;
   return (
-    <div className="pointer-events-none absolute left-1/2 top-[14.5%] z-50 w-[40%] -translate-x-1/2">
+    <div className="pointer-events-none absolute left-1/2 top-[22.5%] z-50 w-[40%] -translate-x-1/2">
       {p.nome && <p className="mb-[0.3vmin] text-center font-pixel text-[1.25vmin] tracking-wider text-[#f4e2b4]/80">{p.nome}</p>}
       <div className="relative h-[3.6vmin] overflow-hidden rounded-md border-[0.3vmin] border-[#f4e2b4]/40 bg-gradient-to-b from-black/40 to-black/70">
         {/* o chão e os degraus (em pé, do tamanho certo) */}

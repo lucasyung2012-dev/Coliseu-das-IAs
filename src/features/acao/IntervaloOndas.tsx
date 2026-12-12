@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
-import { opcoesDoIntervalo, type Vantagem } from '@/game/historia/ondasColiseu';
+import { efeitoDaCarta, nivelDasCartas, opcoesDoIntervalo, romano, type Vantagem } from '@/game/historia/ondasColiseu';
 import { Retrato } from '../coliseu/Cenarios';
 
 /**
@@ -17,8 +17,10 @@ const FALAS_ALBINO = [
   'INTERVALO! Ninguém chegou tão longe sem descansar.',
 ];
 
-export function IntervaloOndas({ onda, vida, vidaMax, onEscolher }: { onda: number; vida: number; vidaMax: number; onEscolher: (id: string) => void }) {
-  const opcoes = opcoesDoIntervalo(onda);
+export function IntervaloOndas({ onda, vida, vidaMax, vantagens = [], onEscolher }: { onda: number; vida: number; vidaMax: number; vantagens?: string[]; onEscolher: (id: string) => void }) {
+  const opcoes = opcoesDoIntervalo(onda, vantagens);
+  const tem = (id: string) => vantagens.filter((v) => v === id).length;
+  const minhas = nivelDasCartas(vantagens);
   const [marcada, setMarcada] = useState<number | null>(null);
   const feito = useRef(false);
   const confirmar = (k: number | null) => {
@@ -63,13 +65,27 @@ export function IntervaloOndas({ onda, vida, vidaMax, onEscolher }: { onda: numb
       {/* as três cartas */}
       <div className="flex w-full max-w-[110vmin] items-stretch justify-center gap-[2.4vmin]">
         {opcoes.map((v, k) => (
-          <Carta key={v.id} v={v} marcada={marcada === k} n={k} onToque={() => {
+          <Carta key={v.id} v={v} nivel={tem(v.id)} marcada={marcada === k} n={k} onToque={() => {
             desbloquear();
             tocar('clique');
             setMarcada(k);
           }} />
         ))}
       </div>
+      {/* AS CARTAS QUE ELE JÁ TEM (12/12/2026): cada uma com o nível (BRAÇO FORTE II) e o total */}
+      {minhas.length > 0 && (
+        <div className="flex max-w-[120vmin] flex-wrap items-center justify-center gap-x-[2vmin] gap-y-[0.6vmin] rounded-lg bg-black/70 px-[1.6vmin] py-[0.7vmin]">
+          <span className="font-pixel text-[1.6vmin] text-white/60">SUAS CARTAS:</span>
+          {minhas.map(({ v, n }) => (
+            <span key={v.id} className="flex items-center gap-[0.6vmin] font-pixel text-[1.7vmin]" style={{ color: v.cor }}>
+              <span className="block w-[2.6vmin] rounded-[0.3vmin] border-[0.3vmin] bg-[#1e1810] p-[0.2vmin]" style={{ borderColor: v.cor }}>
+                <Icone nome={v.icone} className="w-full" />
+              </span>
+              {v.nome} {romano(n)}
+            </span>
+          ))}
+        </div>
+      )}
       <button
         type="button"
         disabled={marcada === null}
@@ -86,7 +102,7 @@ export function IntervaloOndas({ onda, vida, vidaMax, onEscolher }: { onda: numb
   );
 }
 
-function Carta({ v, marcada, n, onToque }: { v: Vantagem; marcada: boolean; n: number; onToque: () => void }) {
+function Carta({ v, nivel, marcada, n, onToque }: { v: Vantagem; nivel: number; marcada: boolean; n: number; onToque: () => void }) {
   return (
     <button
       type="button"
@@ -115,10 +131,19 @@ function Carta({ v, marcada, n, onToque }: { v: Vantagem; marcada: boolean; n: n
           <Icone nome={v.icone} className="w-full" />
         </span>
       </span>
+      {/* já tem: a carta sobe de nível (II, III...) e soma com as outras */}
+      {nivel > 0 && (
+        <span className="absolute -top-[2.2vmin] left-1/2 -translate-x-1/2 whitespace-nowrap rounded-sm border-[0.3vmin] border-black px-[0.8vmin] font-pixel text-[1.6vmin] leading-[1.6] text-black" style={{ background: v.cor }}>
+          VOCÊ TEM {romano(nivel)}
+        </span>
+      )}
       <span className="font-pixel text-[2.5vmin] leading-tight" style={{ color: v.cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
-        {v.nome}
+        {v.nome} {romano(nivel + 1)}
       </span>
       <span className="font-pixel text-[2vmin] leading-snug text-[#f4e2b4]">{v.texto}</span>
+      <span className="rounded-sm bg-black/60 px-[0.8vmin] py-[0.3vmin] font-pixel text-[1.6vmin] leading-snug" style={{ color: v.cor }}>
+        {nivel > 0 ? 'FICA: ' : ''}{efeitoDaCarta(v.id, nivel + 1).toUpperCase()}
+      </span>
     </button>
   );
 }

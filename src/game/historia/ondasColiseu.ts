@@ -1,4 +1,4 @@
-import { ANGULOS_PORTOES, ARENA, ANIMO_MAX, beiraDoOval, dentroDoOval, inimigoDaHistoria, lugarNoPortao, ovalDaArena, novaLutaHistoria, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
+import { ANGULOS_PORTOES, ARENA, ANIMO_MAX, beiraDoOval, CARTA_MAX, CARTAS, dentroDoOval, FOLEGO_MAX, inimigoDaHistoria, lugarNoPortao, ovalDaArena, novaLutaHistoria, quantasVantagens, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
 import { poderesDe } from './arvore';
@@ -245,37 +245,68 @@ export interface Vantagem {
   cor: string;
 }
 export const VANTAGENS: Vantagem[] = [
-  { id: 'forca', nome: 'BRAÇO FORTE', texto: 'Seus golpes tiram mais.', icone: 'gladio', cor: '#d0383c' },
-  { id: 'defesa', nome: 'PELE DE BRONZE', texto: 'Os golpes deles tiram menos.', icone: 'escudo', cor: '#e0782c' },
-  { id: 'vida', nome: 'CORAÇÃO GRANDE', texto: 'Mais vida máxima.', icone: 'coracao', cor: '#4ad46a' },
-  { id: 'animo', nome: 'PLATEIA DO SEU LADO', texto: 'O golpe especial enche mais rápido.', icone: 'estrela', cor: '#f2c14e' },
-  { id: 'folego', nome: 'PULMÃO DE FERRO', texto: 'O fôlego volta mais rápido.', icone: 'gota', cor: '#5ab0ff' },
-  { id: 'cura', nome: 'ÂNIMO DA VITÓRIA', texto: 'Cada inimigo que cai devolve um pouco de vida.', icone: 'mais', cor: '#a8f0d8' },
+  { id: 'forca', nome: 'BRAÇO FORTE', texto: 'Seus golpes tiram +25%.', icone: 'gladio', cor: '#d0383c' },
+  { id: 'defesa', nome: 'PELE DE BRONZE', texto: 'Os golpes deles tiram 20% menos.', icone: 'escudo', cor: '#e0782c' },
+  { id: 'vida', nome: 'CORAÇÃO GRANDE', texto: '+25% de vida máxima, e já cura.', icone: 'coracao', cor: '#4ad46a' },
+  { id: 'animo', nome: 'PLATEIA DO SEU LADO', texto: 'O especial enche +50% mais rápido.', icone: 'estrela', cor: '#f2c14e' },
+  { id: 'folego', nome: 'PULMÃO DE FERRO', texto: '+35% de fôlego, e ele volta mais rápido.', icone: 'pulmao', cor: '#5ab0ff' },
+  { id: 'cura', nome: 'ÂNIMO DA VITÓRIA', texto: 'Cada inimigo que cai devolve vida.', icone: 'mais', cor: '#a8f0d8' },
 ];
 export const vantagemDe = (id: string) => VANTAGENS.find((v) => v.id === id);
 
-/** As 3 vantagens oferecidas neste intervalo (mudam de intervalo para intervalo). */
-export function opcoesDoIntervalo(onda: number): Vantagem[] {
+/** As 3 vantagens oferecidas neste intervalo (mudam de intervalo para intervalo; a carta que já está no máximo sai). */
+export function opcoesDoIntervalo(onda: number, ja: string[] = []): Vantagem[] {
   const semente = (onda * 7919 + 13) % 104729;
-  return [...VANTAGENS]
-    .map((v, k) => ({ v, n: ((k + 1) * semente * 2654435761) % 4294967296 }))
+  const conta = (id: string) => ja.filter((v) => v === id).length;
+  return VANTAGENS.filter((v) => conta(v.id) < (CARTA_MAX[v.id] ?? Infinity))
+    .map((v) => ({ v, n: ((VANTAGENS.indexOf(v) + 1) * semente * 2654435761) % 4294967296 }))
     .sort((a, b) => a.n - b.n)
     .slice(0, 3)
     .map((x) => x.v);
 }
 
-/** Escolheu: a vantagem vale até o fim da ida, o intervalo acaba e a próxima onda entra daqui a pouco. */
+/** O nível de cada carta nesta ida (quantas vezes foi escolhida), na ordem das cartas. */
+export function nivelDasCartas(vantagens: string[] | undefined): { v: Vantagem; n: number }[] {
+  return VANTAGENS.map((v) => ({ v, n: (vantagens ?? []).filter((x) => x === v.id).length })).filter((c) => c.n > 0);
+}
+/** O que a carta faz no total com k cartas iguais (para a tela do intervalo). Rascunho: o Lucas reescreve. */
+export function efeitoDaCarta(id: string, k: number): string {
+  if (id === 'forca') return `+${Math.round((CARTAS.forca(k) - 1) * 100)}% de dano`;
+  if (id === 'defesa') return `-${Math.round((1 - CARTAS.defesa(k)) * 100)}% de dano que entra`;
+  if (id === 'vida') return `+${Math.round((CARTAS.vida(k) - 1) * 100)}% de vida`;
+  if (id === 'animo') return `especial +${Math.round((CARTAS.animo(k) - 1) * 100)}% mais rápido`;
+  if (id === 'folego') return `+${Math.round((CARTAS.folegoMax(k) - 1) * 100)}% de fôlego`;
+  if (id === 'cura') return `${Math.round(CARTAS.cura(k) * 100)}% da vida por inimigo`;
+  return '';
+}
+/** O nível em número romano (BRAÇO FORTE II). */
+export const romano = (n: number) => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X'][n] ?? String(n);
+
+/**
+ * Escolheu: a vantagem vale até o fim da ida, o intervalo acaba e a próxima onda entra daqui a pouco.
+ * Cada carta SOMA com as iguais (12/12/2026, o Lucas: "todas as cartas têm que acumular e fazer diferença"):
+ * os valores estão em motor.ts (CARTAS).
+ */
 export function escolherVantagem(s: EstadoAcao, id: string): EstadoAcao {
   if (!s.intervalo || !vantagemDe(id)) return s;
   const h = { ...s.heroi };
+  const antes = quantasVantagens(s, id);
+  const k = antes + 1;
   let mult = s.mult;
-  if (id === 'forca') mult = { ...mult, dano: mult.dano * 1.15 };
-  if (id === 'defesa') mult = { ...mult, defesa: mult.defesa * 1.15 };
+  // o dano e a defesa trocam o multiplicador desta carta (de k-1 para k), sem mexer no que veio do save
+  if (id === 'forca') mult = { ...mult, dano: (mult.dano * CARTAS.forca(k)) / CARTAS.forca(antes) };
+  if (id === 'defesa') mult = { ...mult, defesa: (mult.defesa * CARTAS.defesa(antes)) / CARTAS.defesa(k) };
   if (id === 'vida') {
-    const mais = Math.round(h.vidaMax * 0.15);
+    const base = h.vidaMax / CARTAS.vida(antes);
+    const mais = Math.round(base * CARTAS.vida(k)) - h.vidaMax;
     h.vidaMax += mais;
-    h.vida += mais;
+    h.vida = Math.min(h.vidaMax, h.vida + mais);
   }
-  if (id === 'animo') h.animo = Math.min(ANIMO_MAX, h.animo + 25);
+  if (id === 'animo') h.animo = Math.min(ANIMO_MAX, h.animo + 35);
+  if (id === 'folego') {
+    h.folegoMax = Math.round(FOLEGO_MAX * CARTAS.folegoMax(k));
+    h.folego = h.folegoMax;
+    h.cansado = false;
+  }
   return { ...s, heroi: h, mult, intervalo: undefined, vantagens: [...(s.vantagens ?? []), id], proximaOndaEm: s.t + 1.6 };
 }

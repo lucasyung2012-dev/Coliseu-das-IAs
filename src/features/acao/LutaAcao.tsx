@@ -6,7 +6,7 @@ import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, folegoMaxDe, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
@@ -28,7 +28,8 @@ import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada'
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { golpeDe as golpeProprio } from '@/game/acao/ataquesProprios';
-import { escolherVantagem, montarOndas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
+import { escolherVantagem, montarOndas, nivelDasCartas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
+import BarraPixel from '@/ui/pixel/BarraPixel';
 import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
 import { AreaNoChao } from './AreaNoChao';
@@ -417,7 +418,12 @@ export default function LutaAcao() {
         inicial={() => {
           const s0 = montarOndas({ ...criarSaveUnica(), teste: true }, 'cassius', Number(ondasTeste));
           // &animo=1: o ânimo enche sozinho (para ver os especiais); &intervalo=1: começa no intervalo (as cartas)
-          const s = { ...s0, animoLivre: /[?&]animo=1/.test(hash) || undefined };
+          let s: EstadoAcao = { ...s0, animoLivre: /[?&]animo=1/.test(hash) || undefined };
+          // &cartas=forca,forca,vida: já começa com essas cartas do intervalo; &folego=N: começa com esse fôlego (0 = cansado)
+          for (const id of /[?&]cartas=([a-z,]+)/.exec(hash)?.[1]?.split(',') ?? []) s = escolherVantagem({ ...s, intervalo: { onda: 5, desde: 0 } }, id);
+          s = { ...s, proximaOndaEm: null };
+          const folegoTeste = /[?&]folego=(\d+)/.exec(hash)?.[1];
+          if (folegoTeste !== undefined) s = { ...s, heroi: { ...s.heroi, folego: Number(folegoTeste), cansado: Number(folegoTeste) === 0 || undefined, gastouEm: 9999 } };
           if (/[?&]intervalo=1/.test(hash)) return { ...s, naoPerde: true, onda: Math.max(5, s.onda), inimigos: s.inimigos.map((i) => ({ ...i, vida: 0, estado: 'morto' as const })), intervalo: { onda: Math.max(5, s.onda), desde: -5 }, proximaOndaEm: Number.POSITIVE_INFINITY };
           if (!so) return { ...s, naoPerde: true };
           const um = s.inimigos.filter((i) => i.id.startsWith(`onda-${so}-`)).slice(0, 1).map((i) => ({ ...i, proprioPronto: 0 }));
@@ -920,7 +926,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // o chão na tela: (x, z) vira um ponto do quadro, de 0 a 100 (para o desenho do losango)
 
   const expressao: Expressao =
-    estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe && h.golpe.momento !== 'seq1' && h.golpe.momento !== 'seq2' ? 'bravo' : h.vida < h.vidaMax * 0.25 ? 'medo' : h.defendendo ? 'determinado' : 'normal';
+    estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe && h.golpe.momento !== 'seq1' && h.golpe.momento !== 'seq2' ? 'bravo' : h.vida < h.vidaMax * 0.25 ? 'medo' : h.cansado ? 'dor' : h.defendendo ? 'determinado' : 'normal';
+  // as cartas do intervalo que ele já tem nesta ida (e quantas de cada)
+  const cartas = nivelDasCartas(estado.vantagens);
+  // sem fôlego (ou quase): ele bufa
+  const ofegante = !!h.cansado || h.folego < folegoMaxDe(h) * 0.25;
   const p = pose(h, t);
   const g = h.golpe ? golpeDe(h, h.golpe.momento) : null;
   const ativo = !!(h.golpe && g && h.golpe.t >= g.antes && h.golpe.t <= g.antes + g.ativo + 0.04);
@@ -1007,11 +1017,6 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     entrada.current.baixo = false;
   };
 
-  const barra = (valor: number, max: number, cor: string) => (
-    <div className="h-[1.6vmin] min-h-[6px] w-full rounded-sm border border-black/80 bg-black/60">
-      <div className="h-full rounded-sm transition-[width] duration-150" style={{ width: `${Math.max(0, (valor / max) * 100)}%`, background: cor }} />
-    </div>
-  );
 
   /** O desenho do inimigo da história (o mesmo da luta antiga), na fase em que ele está. */
   const spriteDaHistoria = (i: Inimigo): EstadoLuta => {
@@ -1182,7 +1187,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     );
   };
 
-  const nomesEvento: Partial<Record<string, string>> = { grade: 'A GRADE CAIU NELE!', empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!', contra: 'CONTRA!', ponto: 'PONTO FRACO!', laco: 'LAÇO!', escorregou: 'ESCORREGOU!', gancho: 'GANCHO!', quicou: 'QUICOU!', costas: 'PELAS COSTAS!', desabou: 'OS LIVROS DESABARAM!', carregou: 'CARREGADO!' };
+  const nomesEvento: Partial<Record<string, string>> = { grade: 'A GRADE CAIU NELE!', empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!', contra: 'CONTRA!', ponto: 'PONTO FRACO!', laco: 'LAÇO!', escorregou: 'ESCORREGOU!', gancho: 'GANCHO!', quicou: 'QUICOU!', costas: 'PELAS COSTAS!', desabou: 'OS LIVROS DESABARAM!', carregou: 'CARREGADO!', semfolego: 'SEM FÔLEGO!', guarda: 'GUARDA QUEBRADA!' };
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
@@ -1520,6 +1525,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             >
               <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
             </div>
+            {/* SEM FÔLEGO: as baforadas saindo da boca (cansado, mais e maiores) */}
+            {ofegante &&
+              [0, 1, 2].slice(0, h.cansado ? 3 : 2).map((n) => (
+                <span key={`sopro-${n}`} className="folego-sopro pointer-events-none absolute block aspect-square rounded-full bg-white/85" style={{ width: h.cansado ? '24%' : '16%', left: `${50 + hd * 30}%`, top: '16%', translate: '-50% -50%', animationDelay: `${n * 0.27}s`, '--dx': `${hd * 1.6}vmin`, boxShadow: '0 0 0 0.25vmin #0004' } as CSSProperties} />
+              ))}
+            {h.cansado && (
+              <span className="pointer-events-none absolute -top-[14%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.9vmin] text-[#ff7a5a]" style={{ textShadow: '0.25vmin 0.25vmin 0 #000', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 6)) }}>
+                SEM FÔLEGO
+              </span>
+            )}
             {/* O PRÊMIO DA HORA CERTA À VISTA (06/12/2026): as páginas do Cassius e a luz do Helios giram grandes em
                 volta dele; o contra-ataque pronto do Octavius brilha laranja */}
             {h.cargas > 0 &&
@@ -1782,11 +1797,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           )}
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto0 = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            const texto0 = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : ev.tipo === 'cura' && ev.valor ? `+${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || ev.tipo === 'semfolego' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
             // no Coliseu das Ondas a plateia só torce: não joga flores (10/12, o Lucas: "sem jogar coisas")
             const texto = ISO && texto0 ? texto0.replace(' FLORES!', '') : texto0;
             if (!texto) return null;
-            const cor = ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
+            const cor = ev.tipo === 'semfolego' || ev.tipo === 'guarda' ? '#ff9a3a' : ev.tipo === 'cura' ? '#6ae88a' : ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;
             return (
               <span key={ev.id} className="pointer-events-none absolute z-40 whitespace-nowrap font-pixel" style={{ left: emXz(ev.x, ev.z), bottom: emY(ev.y + idade * 1.3), translate: '-50% 0', color: cor, fontSize: ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 ? '4.6vmin' : ev.tipo === 'acerto' || ev.tipo === 'dano' ? '3.4vmin' : '2.4vmin', textShadow: '0.3vmin 0.3vmin 0 #000', opacity: Math.max(0, 1 - idade / 1.2), scale: `${idade < 0.08 ? 1.4 : 1}` }}>
@@ -1886,27 +1901,45 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           coisas={estado.aderecos.map((a) => ({ id: a.id, x: a.x, pronta: t >= a.prontoEm, grade: a.def.desenho === 'grade' }))}
         />}
         {/* HUD limpo, em cima */}
-        <div className="pointer-events-none absolute inset-x-[2%] top-[3%] z-50 flex items-start justify-between gap-[2%]">
-          <div className="flex w-[34%] items-center gap-[4%] rounded-lg bg-black/55 p-[1%]">
-            <div className="w-[22%] shrink-0 overflow-hidden rounded-full border-[0.4vmin]" style={{ borderColor: gd.cor, background: '#2a2238' }}>
+        <div className="hud-acao-topo pointer-events-none absolute inset-x-[2%] top-[3%] z-50 flex items-start justify-between gap-[2%]">
+          {/* AS BARRAS (12/12/2026, o Lucas: "destacar mais o fôlego e o especial"): vida, fôlego e especial grandes,
+              cada uma com o seu ícone; embaixo, as cartas do intervalo que ele já tem (x2 quando somou) */}
+          <div className="flex w-[35%] shrink-0 items-center gap-[3%] rounded-lg border border-white/10 bg-black/60 p-[0.9vmin]">
+            <div className="w-[19%] shrink-0 self-start overflow-hidden rounded-full border-[0.4vmin]" style={{ borderColor: gd.cor, background: '#2a2238' }}>
               <div className="translate-y-[8%] scale-[1.6]">
                 <Retrato quem={h.quem} expressao={expressao} />
               </div>
             </div>
-            <div className="flex flex-1 flex-col gap-[0.6vmin]">
-              <div className="flex items-center justify-between font-pixel text-[1.8vmin] text-[#f4e2b4]">
+            <div className="flex min-w-0 flex-1 flex-col gap-[0.55vmin]">
+              <div className="flex items-center justify-between font-pixel text-[1.8vmin] leading-none text-[#f4e2b4]">
                 <span>{gd.nome.toUpperCase()}</span>
                 <span className="text-[#f0dcae]">{'■'.repeat(h.cargas)}{'□'.repeat(3 - h.cargas)}</span>
               </div>
-              {barra(h.vida, h.vidaMax, '#4ad46a')}
-              {barra(h.folego, 100, '#5ab0ff')}
-              {barra(h.animo, ANIMO_MAX, h.animo >= ANIMO_MAX ? '#f2c14e' : '#a8862a')}
+              <BarraPixel tipo="vida" valor={h.vida} max={h.vidaMax} alto="3vmin" />
+              <BarraPixel tipo="folego" valor={h.folego} max={folegoMaxDe(h)} alto="3vmin" cansado={!!h.cansado} pedacos={Math.round(folegoMaxDe(h) / 10)} />
+              <BarraPixel tipo="especial" valor={h.animo} max={ANIMO_MAX} alto="2.6vmin" pedacos={4} />
+              {cartas.length > 0 && (
+                <div className="mt-[0.1vmin] flex flex-wrap items-center gap-x-[1.2vmin] gap-y-[0.4vmin]" aria-label="Cartas do intervalo">
+                  {cartas.map(({ v, n }) => (
+                    <span key={v.id} className="flex items-center gap-[0.3vmin]" title={v.nome}>
+                      <span className="block w-[2.8vmin] rounded-[0.3vmin] border-[0.3vmin] bg-[#1e1810] p-[0.25vmin]" style={{ borderColor: v.cor, boxShadow: n > 1 ? `0 0 0.8vmin ${v.cor}` : undefined }}>
+                        <Icone nome={v.icone} className="w-full" />
+                      </span>
+                      {n > 1 && (
+                        <span className="font-pixel text-[1.5vmin] leading-none" style={{ color: v.cor, textShadow: '1px 1px 0 #000' }}>
+                          x{n}
+                        </span>
+                      )}
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
           <div className="pointer-events-auto flex gap-[1vmin]">
             {/* AS ONDAS DO COLISEU: a onda de agora e o recorde, junto dos botões */}
             {estado.semFim && !estado.fim && (
-              <span className="pointer-events-none flex flex-col items-center justify-center rounded-lg bg-black/70 px-[1.4vmin] py-[0.4vmin] leading-tight">
+              <span className="pointer-events-none flex flex-col items-center justify-center whitespace-nowrap rounded-lg bg-black/70 px-[1.4vmin] py-[0.4vmin] leading-tight">
                 <span className="font-pixel text-[2vmin] text-[#ff8a6a]">{dica && estado.onda === 0 ? 'TREINO' : `ONDA ${estado.onda + 1}`}</span>
                 <span className={`font-pixel text-[1.3vmin] ${recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
                   {recorde !== undefined && estado.onda > recorde ? 'RECORDE NOVO!' : `RECORDE ${recorde ?? 0}`}
@@ -2008,7 +2041,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
         </div>
         {/* troca de gladiador: os retratos */}
-        <div className="controle-toque absolute left-[2%] top-[21%] z-50 flex flex-col gap-[1.4vmin]">
+        <div className="hud-acao-equipe controle-toque absolute left-[2%] z-50 flex flex-col gap-[1.4vmin]" style={{ top: cartas.length ? '26%' : '23%' }}>
           {ORDEM.filter((q) => q !== h.quem && estado.equipe.includes(q)).map((q) => {
             const falta = Math.max(0, h.trocaPronta - t);
             const cor = GLADIADORES_ACAO[q].cor;
@@ -2096,7 +2129,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {apresenta && <EntradaCinema key={apresenta.n} a={apresenta} onPular={pularEntrada} />}
         {/* O INTERVALO das Ondas (de 5 em 5): um instante de calma, depois as três cartas */}
         {estado.intervalo && !estado.fim && !replay && estado.t - estado.intervalo.desde > 1.2 && (
-          <IntervaloOndas key={estado.intervalo.onda} onda={estado.intervalo.onda} vida={h.vida} vidaMax={h.vidaMax} onEscolher={(id) => setEstado((e) => escolherVantagem(e, id))} />
+          <IntervaloOndas key={estado.intervalo.onda} onda={estado.intervalo.onda} vida={h.vida} vidaMax={h.vidaMax} vantagens={estado.vantagens} onEscolher={(id) => setEstado((e) => escolherVantagem(e, id))} />
         )}
         {cinema && (
           <div className="pointer-events-none absolute inset-0 z-[58]">
@@ -2161,7 +2194,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           <>
             <div
               ref={direcional}
-              className="controle-toque absolute bottom-[5%] left-[3%] z-50 h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/40 bg-white/10"
+              className="toque-esq controle-toque absolute bottom-[5%] left-[3%] z-50 h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/40 bg-white/10"
               style={{ touchAction: 'none' }}
               onPointerDown={(ev) => {
                 ev.preventDefault();
@@ -2179,12 +2212,23 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               <span className="absolute left-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">◀</span>
               <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
             </div>
-            <div className="controle-toque absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
+            <div className="toque-dir controle-toque absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
               {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' }, ARMA[h.quem] ?? 'gladio', 'circulo')}
               {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' }, gd.defesa.tipo, 'escudo', horaCerta && h.quem !== 'octavius' ? 'hora-certa' : '')}
-              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' }, 'esquiva', 'losango', horaCerta && h.quem === 'octavius' ? 'hora-certa' : '')}
-              {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' }, 'pular', 'seta')}
+              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' }, 'esquiva', 'losango', h.cansado ? 'botao-cansado' : horaCerta && h.quem === 'octavius' ? 'hora-certa' : '')}
+              {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' }, 'pular', 'seta', h.cansado ? 'botao-cansado' : '')}
               {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 11, { right: '40%', bottom: '70%' }, 'especial', 'octogono', h.animo >= ANIMO_MAX ? 'especial-cheio' : 'opacity-70')}
+              {/* o especial pronto: a plaquinha em cima do botão */}
+              {h.animo >= ANIMO_MAX && (
+                <span className="pointer-events-none absolute whitespace-nowrap rounded-sm border-[0.3vmin] border-black bg-[#f2c14e] px-[0.6vmin] font-pixel text-[1.5vmin] leading-[1.6] text-black" style={{ right: '45.5%', bottom: '93%', translate: '50% 0' }}>
+                  PRONTO!
+                </span>
+              )}
+              {h.cansado && (
+                <span className="pointer-events-none absolute whitespace-nowrap rounded-sm border-[0.3vmin] border-black bg-[#e0402c] px-[0.6vmin] font-pixel text-[1.4vmin] leading-[1.6] text-white" style={{ right: '23%', bottom: '61.5%', translate: '50% 0' }}>
+                  CANSADO
+                </span>
+              )}
             </div>
           </>
         )}
@@ -2386,6 +2430,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                   <span className="block text-xs text-white/70">ESPECIAL, com o Ânimo cheio</span>
                 </li>
               </ul>
+              <p className="text-xs text-[#9fd0ff]">FÔLEGO (a barra azul): pular, esquivar, golpe forte, golpe no ar, investida e segurar pancada na defesa gastam. Parado um instante, ele volta rápido; andando, mais devagar. Acabou: CANSADO (lento, sem pulo, sem esquiva, sem golpe forte, e a guarda quebra) até encher um pouco. Apanhar não gasta fôlego.</p>
               <p className="text-xs text-white/60">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa. Repetir o mesmo golpe 3 vezes faz o Censor aprender: varie!</p>
               <button type="button" className="pixel-box self-center px-4 py-2 font-pixel text-[10px]" onClick={() => setAjuda(false)}>
                 ▶ VOLTAR À LUTA

@@ -25,6 +25,8 @@ const PALETA: Record<string, string> = {
   p: '#6a4aa0',
   T: '#2aa08a',
   E: '#e0782c',
+  L: '#f08aa0',
+  l: '#b04a68',
 };
 
 /** Uma linha diagonal de pixels (para lâminas, cabos e lanças). */
@@ -151,6 +153,8 @@ const desenhos: Record<string, Passo[]> = {
   chave: [['Y', 0, 4, 5, 5], ['K', 2, 6, 1, 1], ['Y', 5, 6, 9, 2], ['Y', 10, 8, 2, 3], ['Y', 12, 8, 2, 2]],
   sino: [['Y', 4, 2, 6, 8], ['Y', 2, 7, 10, 4], ['O', 2, 10, 10, 1], ['Y', 6, 0, 2, 2], ['O', 6, 11, 2, 2]],
   mais: [['G', 5, 1, 4, 12], ['G', 1, 5, 12, 4]],
+  // Os pulmões (o FÔLEGO, 12/12/2026): a traqueia e os dois lados, rosados.
+  pulmao: [['S', 6, 0, 2, 5], ['S', 4, 4, 6, 1], ['L', 2, 3, 4, 1], ['L', 1, 4, 5, 8], ['L', 2, 12, 4, 1], ['L', 8, 3, 4, 1], ['L', 8, 4, 5, 8], ['L', 8, 12, 4, 1], ['l', 1, 10, 5, 2], ['l', 8, 10, 5, 2], ['S', 4, 5, 1, 3], ['S', 9, 5, 1, 3], ['W', 2, 5, 1, 2], ['W', 11, 5, 1, 2]],
   xis: [['R', 1, 1, 3, 3], ['R', 3, 3, 3, 3], ['R', 5, 5, 4, 4], ['R', 8, 3, 3, 3], ['R', 10, 1, 3, 3], ['R', 3, 8, 3, 3], ['R', 1, 10, 3, 3], ['R', 8, 8, 3, 3], ['R', 10, 10, 3, 3]],
   lupa: [['S', 1, 1, 8, 8], ['C', 3, 3, 4, 4], ['B', 8, 8, 3, 3], ['B', 10, 10, 3, 3]],
   // OS OBJETOS DA HISTÓRIA (10/12/2026, objetosDaHistoria.ts): cada um com o seu desenho na mochila.

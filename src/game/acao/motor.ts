@@ -82,6 +82,37 @@ export const SEGURAR_FORTE = 0.35;
 /** Defesa (ou esquiva do Octavius) feita até este tempo antes do golpe chegar = perfeita. */
 export const JANELA_PERFEITA = 0.18;
 export const ANIMO_MAX = 100;
+/**
+ * O FÔLEGO NO CENTRO DA LUTA (12/12/2026, o Lucas: "o fôlego tem que ser mais importante, mas não quero que um golpe
+ * só já tire todo o fôlego"). Pular, esquivar, o golpe forte, o golpe no ar, a investida e segurar um golpe no
+ * escudo gastam fôlego. Ele volta rápido quando você para de agir um instante (parado volta mais que andando; no
+ * ar e defendendo não volta). Apanhar NÃO gasta fôlego. Se ele acaba, o gladiador fica CANSADO: anda mais devagar,
+ * não pula, não esquiva nem dá o golpe forte até o fôlego voltar a uma parte da barra, e a guarda quebra fácil.
+ */
+export const FOLEGO_MAX = 100;
+export const FOLEGO = {
+  /** Cada pulo (o segundo pulo do Octavius gasta um pouco menos). */
+  pulo: 9,
+  puloDuplo: 7,
+  /** Cada golpe segurado no escudo ou no espelho (a defesa perfeita não gasta: devolve um pouco). */
+  bloqueio: 8,
+  perfeita: 6,
+  /** Por segundo: parado, andando, cansado (parado ou andando). No ar e defendendo, nada. */
+  voltaParado: 36,
+  voltaAndando: 24,
+  voltaCansado: 22,
+  /** Depois de pular, esquivar, golpe forte, no ar, investida ou giro: um instante sem voltar. */
+  espera: 0.6,
+  /** Cansado: só sai do cansaço com esta parte da barra cheia. */
+  descansado: 0.4,
+  /** Cansado: anda nesta fração da velocidade. */
+  lento: 0.6,
+  /** Sem fôlego na defesa: a guarda quebra, passa esta parte do golpe e ele fica tonto este tempo. */
+  guardaPassa: 0.5,
+  guardaTonto: 0.45,
+};
+/** O fôlego máximo dele (o PULMÃO DE FERRO das Ondas aumenta). */
+export const folegoMaxDe = (h: Heroi) => h.folegoMax ?? FOLEGO_MAX;
 export const TROCA_RECARGA = 6;
 const RECARGA_REDE = 2.5;
 
@@ -104,6 +135,12 @@ export interface Heroi {
   vida: number;
   vidaMax: number;
   folego: number;
+  /** O fôlego máximo (sem isso, 100; o Pulmão de Ferro das Ondas aumenta). */
+  folegoMax?: number;
+  /** Ficou sem fôlego: anda devagar e não pula, não esquiva nem dá golpe forte até recuperar (FOLEGO.descansado). */
+  cansado?: boolean;
+  /** Quando gastou fôlego pela última vez num movimento grande (o fôlego espera um instante para voltar). */
+  gastouEm?: number;
   animo: number;
   /** Páginas (Cassius) ou luz (Helios): a defesa perfeita guarda; o próximo golpe sai mais forte. */
   cargas: number;
@@ -446,7 +483,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta' | 'semfolego' | 'guarda';
   x: number;
   y: number;
   /** Na diagonal: a fundura onde aconteceu. */
@@ -1028,9 +1065,13 @@ function morreu(s: EstadoAcao, i: Inimigo) {
     i.vida = 0;
     i.estado = 'morto';
     evento(s, 'caiu', i.x, 1);
-    // a vantagem FÔLEGO DE CAMPEÃO (o intervalo das Ondas): cada um que cai devolve um pouco de vida
-    const cura = 3 * quantasVantagens(s, 'cura');
-    if (cura && !i.copia) s.heroi.vida = Math.min(s.heroi.vidaMax, s.heroi.vida + cura);
+    // a carta ÂNIMO DA VITÓRIA (o intervalo das Ondas): cada um que cai devolve um pedaço da vida
+    const kc = quantasVantagens(s, 'cura');
+    const cura = kc ? Math.max(4 * kc, Math.round(s.heroi.vidaMax * CARTAS.cura(kc))) : 0;
+    if (cura && !i.copia && s.heroi.vida > 0) {
+      s.heroi.vida = Math.min(s.heroi.vidaMax, s.heroi.vida + cura);
+      evento(s, 'cura', s.heroi.x, 2.8, cura);
+    }
     if (i.cego > 0) evento(s, 'meta', i.x, 0, undefined, 'caiu-cego');
     soltarPecas(s, i);
     if (i.gen?.familia) FAMILIAS[i.gen.familia]?.morreu?.(s, i);
@@ -1074,8 +1115,16 @@ export function mirar(s: EstadoAcao) {
 function comecarGolpe(s: EstadoAcao, m: Momento) {
   const h = s.heroi;
   const g = golpeDe(h, m);
-  if (h.folego < g.folego) return;
-  h.folego -= g.folego;
+  // cansado: o golpe forte, o do ar, a investida e o giro não saem; a sequência sai (fraquinha, sem gastar), e o
+  // fôlego continua voltando (bater sem parar não deixa ninguém preso no cansaço)
+  if (h.cansado && GOLPE_GRANDE.has(m)) {
+    avisarCansado(s);
+    return;
+  }
+  if (!h.cansado) {
+    if (!podeGastar(h, g.folego)) return;
+    gastarFolego(s, g.folego, GOLPE_GRANDE.has(m));
+  }
   h.golpe = { momento: m, t: 0, acertou: [], caiu: false };
   // na diagonal, o golpe MIRA SOZINHO no inimigo mais perto que está mais ou menos na frente (como no Minecraft Dungeons)
   if (s.profundo) mirar(s);
@@ -1287,6 +1336,65 @@ export const ehIntervalo = (vencidas: number) => vencidas > 0 && vencidas % 5 ==
 export const CURA_INTERVALO = 0.5;
 /** Quantas vezes esta vantagem foi escolhida nesta ida. */
 export const quantasVantagens = (s: EstadoAcao, id: string) => (s.vantagens ?? []).filter((v) => v === id).length;
+/**
+ * O QUE CADA CARTA DO INTERVALO FAZ, por quantas vezes ela foi escolhida (12/12/2026, o Lucas: "todas as cartas
+ * têm que acumular e fazer diferença de verdade, não só um nome"). Cada escolha soma (duas = o dobro).
+ */
+export const CARTAS = {
+  /** BRAÇO FORTE: +25% de dano por carta. */
+  forca: (k: number) => 1 + 0.25 * k,
+  /** PELE DE BRONZE: -20% do dano que entra por carta (no máximo -60%). */
+  defesa: (k: number) => Math.max(0.4, 1 - 0.2 * k),
+  /** CORAÇÃO GRANDE: +25% de vida máxima por carta (e cura isso na hora). */
+  vida: (k: number) => 1 + 0.25 * k,
+  /** PLATEIA DO SEU LADO: o especial enche +50% mais rápido por carta. */
+  animo: (k: number) => 1 + 0.5 * k,
+  /** PULMÃO DE FERRO: +35% de fôlego máximo e +25% de fôlego voltando por carta. */
+  folegoMax: (k: number) => 1 + 0.35 * k,
+  folegoVolta: (k: number) => 1 + 0.25 * k,
+  /** ÂNIMO DA VITÓRIA: cada inimigo que cai devolve 6% da vida máxima por carta. */
+  cura: (k: number) => 0.06 * k,
+};
+/** Até quantas vezes cada carta ainda muda alguma coisa (a Pele de Bronze para em 3). */
+export const CARTA_MAX: Record<string, number> = { defesa: 3 };
+
+/** Os golpes que gastam fôlego como movimento grande (o fôlego espera um instante para voltar; cansado, não saem). */
+const GOLPE_GRANDE = new Set<Momento>(['forte', 'ar', 'correndo', 'giro']);
+/** Dá para gastar? Com fôlego, sempre (a última esquiva sai, mas cansa); cansado, só se tiver o custo inteiro. */
+export const podeGastar = (h: Heroi, custo: number) => (h.cansado ? h.folego >= custo : h.folego > 0);
+/** Gasta o fôlego. Acabou: CANSADO (só sai dele com FOLEGO.descansado da barra). */
+export function gastarFolego(s: EstadoAcao, custo: number, grande: boolean) {
+  const h = s.heroi;
+  h.folego = Math.max(0, h.folego - custo);
+  if (grande) h.gastouEm = s.t;
+  if (h.folego <= 0.5 && !h.cansado) {
+    h.folego = 0;
+    h.cansado = true;
+    h.gastouEm = s.t;
+    evento(s, 'semfolego', h.x, 2.8, undefined, 'SEM FÔLEGO!');
+  }
+}
+/** Apertou o que o cansaço não deixa: o aviso (no máximo um a cada meio segundo). */
+function avisarCansado(s: EstadoAcao) {
+  if (s.eventos.some((ev) => ev.tipo === 'semfolego' && s.t - ev.t < 0.5)) return;
+  evento(s, 'semfolego', s.heroi.x, 2.8, undefined, 'CANSADO!');
+}
+/** O fôlego volta: parado mais, andando menos; no ar, golpeando ou defendendo, não volta. */
+function voltarFolego(s: EstadoAcao, andando: boolean, dt: number) {
+  const h = s.heroi;
+  const max = folegoMaxDe(h);
+  if (h.folego > max) h.folego = max;
+  const espera = s.t - (h.gastouEm ?? -9) < FOLEGO.espera;
+  // a sequência (golpe leve) não para o fôlego: ele volta devagar, como andando
+  const leve = !h.golpe || !GOLPE_GRANDE.has(h.golpe.momento);
+  if (!h.defendendo && leve && h.noChao && !espera) {
+    const base = h.cansado ? FOLEGO.voltaCansado : andando || h.golpe ? FOLEGO.voltaAndando : FOLEGO.voltaParado;
+    const kf = quantasVantagens(s, 'folego');
+    const mult = (tem(s, 'emblema.guardiao-aqueduto') ? 1.35 : 1) * CARTAS.folegoVolta(kf) * (max / FOLEGO_MAX);
+    h.folego = Math.min(max, h.folego + base * mult * dt);
+  }
+  if (h.cansado && h.folego >= max * FOLEGO.descansado) h.cansado = false;
+}
 /** Nas Ondas: quanto tempo a queda do pulo demora para voltar (segundos). */
 export const QUEDA_RECARGA = 1.6;
 /** O raio da roda de livros (a Muralha de Livros nas Ondas). */
@@ -1379,8 +1487,29 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     return 'refletiu';
   }
   if (h.defendendo && deFrente) {
-    h.devolverAte = s.t + 0.6;
     const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1);
+    // SEM FÔLEGO NA DEFESA: a guarda quebra (passa metade do golpe e ele fica tonto um instante)
+    if (!perfeita && (h.cansado || h.folego <= 0)) {
+      const real = Math.round((dano * FOLEGO.guardaPassa * d.fragil) / s.mult.defesa);
+      h.vida = Math.max(s.naoPerde ? 1 : 0, h.vida - real);
+      h.defendendo = false;
+      h.folego = 0;
+      h.cansado = true;
+      h.gastouEm = s.t;
+      h.feridoAte = s.t + FOLEGO.guardaTonto;
+      h.invulAte = s.t + 0.6;
+      h.vx = Math.sign(h.x - deX || -h.dir) * 5;
+      h.golpe = null;
+      s.combo = 0;
+      evento(s, 'guarda', h.x, 2.9, undefined, 'GUARDA QUEBRADA!');
+      evento(s, 'dano', h.x, 2.2, real);
+      if (h.vida <= 0) s.fim = 'derrota';
+      return 'acertou';
+    }
+    h.devolverAte = s.t + 0.6;
+    // a defesa perfeita devolve um pouco de fôlego; a outra gasta
+    if (perfeita) h.folego = Math.min(folegoMaxDe(h), h.folego + FOLEGO.perfeita);
+    else gastarFolego(s, FOLEGO.bloqueio, true);
     // LAMPEJO (Helios luz 1): a defesa perfeita com o espelho solta um clarão que cega quem está na frente
     if (perfeita && d.defesa.tipo === 'espelho' && tem(s, 'helios.luz.1')) {
       evento(s, 'clarao', h.x + h.dir, 2.2, undefined, 'LAMPEJO');
@@ -2441,8 +2570,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
 
   // Esquiva: cada um do seu jeito.
   const custoEsquiva = (tem(s, 'helios.sombra.1') ? 9 : 18) - (tem(s, 'emblema.almirante-ferrugem') ? 5 : 0);
-  if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && h.folego >= custoEsquiva) {
-    h.folego -= custoEsquiva;
+  if (livre && apertou('esquiva') && h.cansado) avisarCansado(s);
+  else if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && podeGastar(h, custoEsquiva)) {
+    gastarFolego(s, custoEsquiva, true);
     // SOMBRA FALSA (Helios sombra 2): fica uma sombra parada, e quem está perto bate nela
     if (tem(s, 'helios.sombra.2')) {
       s.sombraFalsa = { x: h.x, ate: s.t + 1.6 };
@@ -2510,8 +2640,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.defesaDesde = s.t;
     // REDE QUE PUXA (Octavius rede 2): com alguém preso, a REDE puxa ele até você (e quem estiver no caminho leva junto)
     const preso = g0.defesa.tipo === 'rede' && tem(s, 'octavius.rede.2') ? s.inimigos.filter((i) => i.estado !== 'morto' && s.t < i.presoAte && Math.abs(i.x - h.x) > 1.6).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] : undefined;
-    if (preso && livre && !h.golpe && h.folego >= 6) {
-      h.folego -= 6;
+    if (preso && livre && !h.golpe && podeGastar(h, 6)) {
+      gastarFolego(s, 6, true);
       const de = preso.x;
       const para = Math.max(0.6, Math.min(ARENA.largura - 0.6, h.x + Math.sign(de - h.x) * 1.3));
       for (const o of s.inimigos)
@@ -2519,8 +2649,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
           bater(s, o, { ...golpeDe(h, 'forte'), dano: 10, empurra: 3, atordoa: 1 }, 'cenario', Math.sign(h.x - de), false);
       preso.x = para;
       evento(s, 'puxou', para, 2.4, undefined, 'PUXOU!');
-    } else if (g0.defesa.tipo === 'rede' && livre && s.t >= h.redePronta && h.folego >= 12 && !h.golpe) {
-      h.folego -= 12;
+    } else if (g0.defesa.tipo === 'rede' && livre && s.t >= h.redePronta && podeGastar(h, 12) && !h.golpe) {
+      gastarFolego(s, 12, true);
       const longa = tem(s, 'octavius.rede.1');
       h.redePronta = s.t + (longa ? 1.8 : RECARGA_REDE);
       atirar(s, 'rede', 2, 11, longa ? 10 : 7);
@@ -2639,7 +2769,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const caindoDeGolpe = !!(h.golpe && golpeDe(h, h.golpe.momento).queda && !h.golpe.caiu);
   const avancando = !!(h.golpe && golpeDe(h, h.golpe.momento).avanco && h.golpe.t >= golpeDe(h, h.golpe.momento).antes && h.golpe.t <= golpeDe(h, h.golpe.momento).antes + golpeDe(h, h.golpe.momento).ativo);
   if (s.t >= h.esquivaAte && livre && !caindoDeGolpe && !avancando) {
-    const fator = (h.defendendo ? 0.4 : h.golpe ? 0.25 : 1) * (s.t < (h.lentoAte ?? 0) ? 0.45 : 1);
+    const fator = (h.defendendo ? 0.4 : h.golpe ? 0.25 : 1) * (s.t < (h.lentoAte ?? 0) ? 0.45 : 1) * (h.cansado ? FOLEGO.lento : 1);
     h.vx = querAndar * g0.velocidade * fator;
     // A ARENA INCLINADA: para cima e para baixo (um pouco mais devagar que para os lados)
     if (s.profundo) {
@@ -2647,12 +2777,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + qz * g0.velocidade * fator * dt));
     }
   } else if (!livre) h.vx *= Math.pow(0.05, dt);
-  if (livre && apertou('pular') && !h.golpe) {
+  if (livre && apertou('pular') && !h.golpe && h.cansado) avisarCansado(s);
+  else if (livre && apertou('pular') && !h.golpe) {
     if (h.noChao) {
+      if (podeGastar(h, FOLEGO.pulo)) gastarFolego(s, FOLEGO.pulo, true);
       h.vy = g0.pulo;
       h.noChao = false;
       h.pulosNoAr = 0;
     } else if (g0.puloDuplo && h.pulosNoAr < 1) {
+      gastarFolego(s, FOLEGO.puloDuplo, true);
       h.vy = g0.pulo * 0.85;
       h.pulosNoAr += 1;
     }
@@ -2756,7 +2889,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     });
   }
   if (s.animoLivre) h.animo = Math.min(ANIMO_MAX, h.animo + 25 * dt);
-  if (!h.defendendo && !h.golpe) h.folego = Math.min(100, h.folego + 30 * (tem(s, 'emblema.guardiao-aqueduto') ? 1.35 : 1) * dt);
+  voltarFolego(s, querAndar !== 0 || (!!s.profundo && (!!e.cima || !!e.baixo)), dt);
 
   // ACENDER (Helios luz 3): perto da luz acesa, o inimigo fica lento
   if (s.luzes?.length) s.luzes = s.luzes.filter((l) => l.ate > s.t);
@@ -3066,14 +3199,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.z = q.z;
     }
   }
-  // AS VANTAGENS DO INTERVALO: o ânimo (o especial) e o fôlego enchem mais depressa
+  // A CARTA PLATEIA DO SEU LADO: o ânimo (o especial) enche mais depressa (o fôlego é no voltarFolego)
   if (s.vantagens?.length) {
     const ka = quantasVantagens(s, 'animo');
     const ganhoA = h.animo - s0.heroi.animo;
-    if (ka && ganhoA > 0 && h.quem === s0.heroi.quem) h.animo = Math.min(ANIMO_MAX, s0.heroi.animo + ganhoA * (1 + 0.35 * ka));
-    const kf = quantasVantagens(s, 'folego');
-    const ganhoF = h.folego - s0.heroi.folego;
-    if (kf && ganhoF > 0) h.folego = Math.min(100, s0.heroi.folego + ganhoF * (1 + 0.4 * kf));
+    if (ka && ganhoA > 0 && h.quem === s0.heroi.quem) h.animo = Math.min(ANIMO_MAX, s0.heroi.animo + ganhoA * CARTAS.animo(ka));
   }
   s.antes = e;
   return s;

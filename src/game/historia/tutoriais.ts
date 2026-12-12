@@ -50,6 +50,8 @@ export const AULA_ONDAS: AulaLuta = {
     brutus('Escuta aqui. Esta arena é redonda e tem fundo. Anda para cima e para baixo, sente o chão.', (s, c) => Math.abs((s.heroi.z ?? 0) - (c.heroi.z ?? 0)) > 2 || Math.abs(s.heroi.x - c.heroi.x) > 3, 14),
     brutus('Agora bate num deles. Chega perto: o golpe de perto só pega quem está na sua linha.', (s, c) => teve(s, c, 'acerto'), 18),
     brutus('Viu um deles brilhar? Vai atacar. Defende na hora, ou sai da frente.', (s, c) => teve(s, c, 'bloqueio', 'perfeito', 'esquivou'), 16),
+    brutus('Olha a barra azul, a dos pulmões: é o FÔLEGO. Pular, esquivar, golpe forte e segurar pancada no escudo gastam. Para um instante que ele volta.', undefined, 9),
+    brutus('Gastou tudo? Fica CANSADO: lento, sem pulo, sem esquiva, e a guarda quebra. Gladiador esperto respira antes de acabar.', undefined, 8),
     brutus('Aqui ninguém deixa engrenagem no chão. Quem paga é a arena: uma por onda vencida, uma vez por dia.', undefined, 8),
     brutus('Só dois atacam de cada vez. Os outros ficam rondando, esperando a vez. Fica de olho neles.', undefined, 7),
     brutus('Cansou de um? Troca de gladiador. Cada um luta de um jeito.', (s, c) => teve(s, c, 'troca'), 9),
@@ -65,6 +67,7 @@ export const AULA_LUTA: AulaLuta = {
     brutus('Primeira luta de verdade. Respira. Anda para chegar perto dele.', (s, c) => Math.abs(s.heroi.x - c.heroi.x) > 1.5 || Math.abs((s.heroi.z ?? 0) - (c.heroi.z ?? 0)) > 1.5, 10),
     brutus('Bate! Segurando o golpe, ele sai forte.', (s, c) => teve(s, c, 'acerto'), 14),
     brutus('Quando ele brilhar, defende. Na hora certinha, é defesa PERFEITA.', (s, c) => teve(s, c, 'bloqueio', 'perfeito', 'esquivou'), 16),
+    brutus('E olha o FÔLEGO, a barra azul. Pulou e esquivou demais, cansa: fica lento e a guarda quebra. Respira um pouco que ele volta.', undefined, 9),
     brutus('Bater e defender enche o seu Ânimo. Cheio, solta o ESPECIAL.', (s, c) => teve(s, c, 'especial'), 12),
   ],
 };
