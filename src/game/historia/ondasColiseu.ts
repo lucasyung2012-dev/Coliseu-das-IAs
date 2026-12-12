@@ -13,7 +13,7 @@ import { atributosDoSave, diaDeVerdade, type SaveHistoria } from './saves';
  * - SEM FARM (11/12/2026, rebalanceado): nas Ondas ninguém solta peça no chão; a arena paga 1 engrenagem por
  *   onda vencida (o chefão vale 3), só na primeira ida do dia de verdade; bater o recorde paga sempre
  *   (1 por onda acima do recorde antigo). Veja premioDasOndas.
- * - O INTERVALO (11/12/2026): de 5 em 5 ondas a arena para e o jogador escolhe uma vantagem.
+ * - O INTERVALO (11/12/2026): de 5 em 5 ondas (de 10 em 10 nos chefões) a arena para e o jogador escolhe uma vantagem.
  */
 
 /**

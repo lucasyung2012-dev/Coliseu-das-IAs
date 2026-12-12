@@ -23,6 +23,13 @@ describe('O intervalo de 5 em 5 ondas', () => {
     expect([1, 2, 3, 4, 5, 6, 9, 10, 15].map(ehIntervalo)).toEqual([false, false, false, false, true, false, false, true, true]);
   });
 
+  it('nos chefões o intervalo é de 10 em 10 (o Lucas, 12/12/2026)', () => {
+    // a onda 21 (o treino é a 1) é a última dos comuns; a 22 já tem chefão
+    expect(ondaDaLista(20).chefao).toBeUndefined();
+    expect(ondaDaLista(21).chefao).toBeDefined();
+    expect([20, 25, 29, 30, 35, 40, 50].map(ehIntervalo)).toEqual([true, false, false, true, false, true, true]);
+  });
+
   it('a arena para: a vida volta metade e a próxima onda espera a escolha', () => {
     let s = montarOndas(save(), 'cassius', 4);
     // a onda 4 da fila é a 5ª na tela (o treino é a 1)

@@ -53,7 +53,7 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
           falas={[
             albino('O GONGO! Alguém bateu o gongo! Senhoras e senhores, AS ONDAS DO COLISEU!', 'grito'),
             albino('A primeira é de treino, para aquecer. Depois, uma onda atrás da outra, do mais fraco ao mais forte. E os chefões!'),
-            albino('Entre uma e outra, um respiro. De cinco em cinco ondas, o INTERVALO: você descansa e escolhe uma vantagem.'),
+            albino('Entre uma e outra, um respiro. De cinco em cinco ondas, o INTERVALO: você descansa e escolhe uma vantagem. Quando chegam os chefões, de dez em dez.'),
             albino('Acaba quando você cair. Cada onda vencida vale uma engrenagem, e chefão vale mais. Uma vez por dia! Recorde novo vale sempre.'),
             ...(aulas.some((a) => a.id === 'ondas') ? [albino('Primeira vez? O Brutus fica ali na beira da arena e vai te explicando no treino. Escuta ele.')] : []),
             albino(recorde > 0 ? `O recorde da arena é ${recorde} ${recorde === 1 ? 'onda' : 'ondas'}. Vai lá.` : 'Ninguém tem recorde ainda. O primeiro é seu.'),

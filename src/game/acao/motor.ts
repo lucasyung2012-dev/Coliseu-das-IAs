@@ -1330,8 +1330,13 @@ export const grandao = (i: Inimigo) => !!(i.gen?.chefe || i.chefe || i.tipo === 
 /** Na diagonal: até onde o golpe de perto dele alcança no chão. */
 export const alcanceNoChao = (i: Inimigo) => (grandao(i) ? 3.2 : 2);
 
-/** O INTERVALO das Ondas: depois de quantas ondas vencidas (5, 10, 15...; o treino conta como a 1). */
-export const ehIntervalo = (vencidas: number) => vencidas > 0 && vencidas % 5 === 0;
+/**
+ * O INTERVALO das Ondas: depois de quantas ondas vencidas (o treino conta como a 1). De 5 em 5 enquanto vêm os
+ * comuns (5, 10, 15, 20); quando começam os chefões (depois da onda 21), de 10 em 10: 30, 40, 50...
+ * (12/12/2026, o Lucas: "quando começar a aparecer os boss, pode ser de 10 em 10 o intervalo").
+ */
+export const ONDAS_DOS_COMUNS = 21;
+export const ehIntervalo = (vencidas: number) => vencidas > 0 && (vencidas < ONDAS_DOS_COMUNS ? vencidas % 5 === 0 : vencidas % 10 === 0);
 /** No intervalo, a vida volta metade (entre as outras ondas, 20%). */
 export const CURA_INTERVALO = 0.5;
 /** Quantas vezes esta vantagem foi escolhida nesta ida. */
