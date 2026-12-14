@@ -14,6 +14,7 @@ import { guardarMarca, lerMarca } from './marca';
 import type { SaveHistoria } from '@/game/historia/saves';
 import { falasDaMissao, falasDaVolta, falasDoGlauco, fazerMissao, foragidosQueVoltam, idDaMissao, jaPediu, lerMissoes, lerPedidas, missaoAgora, missaoDe, ouvirPedido, premioDaMissao } from '@/game/roma/missoes';
 import { daPremio } from '@/game/roma/escondidos';
+import { guardarTarefas, lerTarefas, tarefaComCoisa, tarefaComPessoa } from '@/game/roma/tarefas';
 import { veuDaHora } from '@/game/roma/veu';
 import { cenaAqui, falasDaCena, guardarCenas, lerCenas, type CenaCidade } from '@/game/roma/cenas';
 import { brutusJaMostrou, licaoAqui, MARCA_BATALHAS } from '@/game/roma/licoesDoBrutus';
@@ -716,6 +717,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do quarto da Lívia
     const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current), horaDe(estado.current.relogio)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
     if (daHistoria) return void mostrar(daHistoria);
+    // os pedidos da beira do rio (o Lino e as páginas, a Túlia e o pão do faroleiro): tarefas.ts
+    const tarefa = alvo.tipo === 'pessoa' ? tarefaComPessoa(lerTarefas(), alvo.p.id) : alvo.tipo === 'coisa' && !alvo.c.guardado ? tarefaComCoisa(lerTarefas(), alvo.c.id) : null;
+    if (tarefa) {
+      guardarTarefas(tarefa.e);
+      tocar(tarefa.fechou ? 'fanfarra' : 'pagina');
+      const p = alvo.tipo === 'pessoa' ? alvo.p : undefined;
+      setConversa({ id: `tarefa-${Date.now()}`, falas: tarefa.falas.map((f): Fala => (f.dela && p ? { quem: p.quem, nome: p.nome, texto: f.texto } : { quem: 'narrador', texto: f.texto })), quem: p?.quem, visual: p?.visual });
+      return;
+    }
     if (alvo.tipo === 'pessoa' && alvo.p.id === 'taurino' && onForja) {
       // o ferreiro do Ludus abre a ÁRVORE DE BRONZE na parede da forja
       tocar('martelo');

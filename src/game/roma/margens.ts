@@ -1,5 +1,6 @@
 import { costa, FAROL, larguraDoRio, meioDoRio } from './geografia';
 import { VISUAIS_MARGENS } from './visuais';
+import { COISAS_MARGENS_NOVAS, ENFEITES_MARGENS_NOVOS, ENFEITES_MOVIDOS, PESSOAS_MARGENS_NOVAS, PREDIOS_MARGENS_NOVOS, ROTAS_MOVIDAS, pintarMargensNovas } from './margensNovas';
 import { RUA, type CoisaRoma, type Enfeite, type PessoaRoma, type Predio, type TipoMovel } from './romaNova';
 
 /**
@@ -40,6 +41,8 @@ export const MARGENS: Predio[] = [
   // de verdade na pedra do mar, no fim do molhe. A porta fica do lado do mar (dá a volta pela plataforma);
   // dentro, a escada em caracol, a lenha e o óleo; de noite o fogo lá em cima acende e a luz gira no mar.
   { id: 'farol', nome: 'Farol de Óstia', x: FAROL.x - 3, w: 7, y: FAROL.y - 3, h: 5, alto: 0, tipo: 'casa', jeito: 'farol', telhado: '#7a7266', parede: '#e8e0cc', porta: FAROL.x },
+  // 14/12/2026: a vila do Pesqueiro, as casas da Margem Velha e as de Óstia (margensNovas.ts)
+  ...PREDIOS_MARGENS_NOVOS,
 ];
 
 /** Os móveis de dentro (contados do canto de dentro; a coluna da porta fica livre). */
@@ -281,6 +284,8 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
     }
   }
   for (let y = 190; y <= Math.floor(costa(0) + 1.5); y++) if (vazio(0, y)) um(0, y, RUA.MURO);
+  // 14/12/2026: as ruas tortas da Margem Velha, a vila do Pesqueiro e o chão das casas novas (margensNovas.ts)
+  pintarMargensNovas(rua, W, R, beiraOeste);
 
   return { pesqueiro, ostia, porto };
 }
@@ -288,22 +293,25 @@ export function montarMargens(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
 /** As coisas que dependem do rio e da costa (o Pesqueiro, o barco, o molhe) já no lugar certo. */
 export function acertarMargens(o: ReturnType<typeof montarMargens>) {
   const enfeites = ENFEITES_MARGENS.map((e) => {
+    const movido = ENFEITES_MOVIDOS[e.id];
+    if (movido) return { ...e, x: movido[0], y: movido[1] };
     if (e.id === 'barco-pesqueiro') return { ...e, ...o.pesqueiro.barco };
     if (e.id === 'cabeco-pesqueiro') return { ...e, ...o.pesqueiro.cabeco };
     if (e.id === 'cabeco-ostia-1') return { ...e, ...o.ostia.cabeco };
     if (e.id === 'barco-praia') return { ...e, ...o.ostia.barco };
     return e;
-  }).concat(o.porto);
+  }).concat(o.porto, ENFEITES_MARGENS_NOVOS);
   const coisas = COISAS_MARGENS.map((c) => {
     if (c.id === 'trapiche') return { ...c, ...o.pesqueiro.trapiche };
     if (c.id === 'praia-ostia') return { ...c, ...o.ostia.praia };
     if (c.id === 'molhe-farol') return { ...c, ...o.ostia.farol };
     return c;
-  });
-  const pessoas = PESSOAS_MARGENS.map((p) => {
+  }).concat(COISAS_MARGENS_NOVAS);
+  const pessoas: PessoaRoma[] = PESSOAS_MARGENS.map((p): PessoaRoma => {
     const v = VISUAIS_MARGENS[p.id];
     if (p.id === 'lino') return { ...p, visual: v, rota: [[o.pesqueiro.x, o.pesqueiro.y], [o.pesqueiro.x - 4, o.pesqueiro.y + 2]] as [number, number][] };
-    return { ...p, visual: v };
-  });
+    const rota = ROTAS_MOVIDAS[p.id];
+    return rota ? { ...p, visual: v, rota } : { ...p, visual: v };
+  }).concat(PESSOAS_MARGENS_NOVAS);
   return { enfeites, coisas, pessoas };
 }
