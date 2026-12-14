@@ -34,7 +34,7 @@ import { FALAS_DOS_NETOS, NETO_DA_PESSOA, NOME_DO_NETO, ORDEM_DAS_PISTAS, PAPO, 
 export const CHAVE_OBJETOS = 'coliseu.roma-nova.objetos';
 
 // ---------------------------------------------------------------------------------------------- os donos
-export type DonoId = 'livia' | 'calpurnia' | 'fio' | 'marcelo' | 'apio' | 'dedala';
+export type DonoId = 'livia' | 'calpurnia' | 'fio' | 'marcelo' | 'apio' | 'dedala' | 'caio' | 'urania';
 export interface Dono {
   /** A pessoa da cidade (o id em ro.pessoas). */
   pessoa: string;
@@ -90,6 +90,9 @@ export const DONOS: Record<DonoId, Dono> = {
   marcelo: { pessoa: 'marcelo', nome: 'Marcelo, o taverneiro', quem: 'cozinheiro', casas: ['taverna'], generico: 'Isso é de um freguês. Ele volta para buscar. Um dia.' },
   apio: { pessoa: 'apio', nome: 'Ápio, o zelador da Cúria', quem: 'zelador', casas: ['senado'], generico: 'Isso é da Cúria. Eu tiro o pó, não empresto.' },
   dedala: { pessoa: 'dedala', nome: 'Dédala, a mestra das engrenagens', quem: 'feirante', casas: ['oficina-engrenagens'], generico: 'Cada peça aqui tem número. Se sumir uma, eu sei qual foi.' },
+  // 14/12/2026 (os bairros a 10): o aquário do Aqueduto e a desenhista do céu do Observatório
+  caio: { pessoa: 'caio-aquario', nome: 'Caio, o aquário', quem: 'arquivista', casas: ['casa-aquario'], generico: 'Isso é da conta da água. Se sair do lugar, a conta não fecha. E ela já não fecha.', ele: true },
+  urania: { pessoa: 'urania', nome: 'Urânia, a desenhista do céu', quem: 'povo', casas: ['mapas-ceu'], generico: 'Isso é um mapa do céu. Ainda não está pronto. O céu também não.' },
 };
 
 // ---------------------------------------------------------------------------------------------- os objetos
@@ -230,6 +233,31 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
       onde: 'Caído no Fórum, perto da escadaria da Cúria.',
       paraQue: 'São do Ápio, o zelador da Cúria. Sem elas ele não abre a porta de manhã.',
       pegar: { livre: 'perdido', achou: 'Um molho de chaves caído no chão. CÚRIA, diz uma etiqueta. Alguém vai levar bronca.' },
+    }),
+    // ---- 8. OS BAIRROS A 10 (14/12/2026): três coisas perdidas, cada uma ligada à história do lugar
+    // o registro da Eco (a irmã do Fio, a IA apagada no prólogo), salvo do monte que vai para o forno do Tabulário
+    O({
+      id: 'registro-da-eco', nome: 'O registro da Eco', icone: 'etiqueta', tipo: 'lembranca', dono: 'fio',
+      texto: 'Uma tábua pequena de bronze, com a borda amassada: ECO. IA DE LIMPEZA. INVENTAVA CANÇÕES. APAGADA. Embaixo, com outra letra, riscado com prego: NÃO APAGADA. GUARDADA.',
+      onde: 'No monte das tábuas velhas, no Pátio dos Registros, atrás do Tabulário. Ia para o forno.',
+      paraQue: 'É o registro da irmã do Fio. Se for para o forno, o nome dela some de vez. Leve para o Fio.',
+      pegar: { livre: 'perdido', achou: 'Uma tábua pequena no meio do monte. Tem um nome: ECO. Essa não vai para o forno.' },
+    }),
+    // a tabuinha de contas do Caio, o aquário: a conta da água que não fecha (o cano novo sem nome)
+    O({
+      id: 'tabuinha-da-agua', nome: 'A tabuinha de contas do Caio', icone: 'gota', tipo: 'lembranca', dono: 'caio',
+      texto: 'Uma tabuinha de cera cheia de números: ENTRA, SAI, ENTRA, SAI. Na última linha, sublinhado três vezes: FALTA UM TERÇO. E uma seta a lápis: CANO NOVO, PARA BAIXO DO FÓRUM?',
+      onde: 'No brejo embaixo dos arcos do Aqueduto, perto da bica. Escorregou da sacola do Caio.',
+      paraQue: 'É do Caio, o aquário. Sem ela ele perde um mês de contas da água. Devolva para ele.',
+      pegar: { livre: 'perdido', achou: 'Uma tabuinha de cera no meio do junco, ainda seca. Cheia de números. Parece importante para alguém.' },
+    }),
+    // a página do mapa do céu da Urânia (a constelação OS TRÊS), que o vento levou para o terraço
+    O({
+      id: 'pagina-do-ceu', nome: 'Uma página do mapa do céu', icone: 'mapa', tipo: 'lembranca', dono: 'urania',
+      texto: 'Uma folha azul-escura com pontinhos brancos, ligados por linhas finas. No meio, três estrelas juntas, uma de cada cor. Embaixo, na letra da Urânia: OS TRÊS. ELES VÃO VOLTAR A OLHAR PARA CIMA.',
+      onde: 'Presa na mureta do Terraço do Céu, na beira do morro do Observatório. O vento trouxe da casa dos mapas.',
+      paraQue: 'É do mapa do céu que a Urânia está desenhando. Devolva para ela.',
+      pegar: { livre: 'perdido', achou: 'Uma folha azul presa na mureta, batendo no vento. Um mapa de estrelas. Alguém deve estar procurando.' },
     }),
     O({
       id: 'caderno-da-livia', nome: 'O caderno queimado da Lívia', icone: 'caderno', tipo: 'lembranca', dono: 'livia',
@@ -549,8 +577,11 @@ export function usarPonto(id: string, e: EstadoObjetos, ctx: Contexto): Resultad
     }
     case 'bilhete-quem-vier':
     case 'cano-no-chao':
-    case 'chaves-no-chao': {
-      const obj = { 'bilhete-quem-vier': 'bilhete-para-quem-vier', 'cano-no-chao': 'cano-fa', 'chaves-no-chao': 'chaves-do-apio' }[id];
+    case 'chaves-no-chao':
+    case 'registro-no-monte':
+    case 'tabuinha-no-brejo':
+    case 'pagina-no-terraco': {
+      const obj = { 'bilhete-quem-vier': 'bilhete-para-quem-vier', 'cano-no-chao': 'cano-fa', 'chaves-no-chao': 'chaves-do-apio', 'registro-no-monte': 'registro-da-eco', 'tabuinha-no-brejo': 'tabuinha-da-agua', 'pagina-no-terraco': 'pagina-do-ceu' }[id];
       const o = OBJETOS[obj]!;
       if (jaPegou(e, o.id)) return null;
       const falas = [doHeroi(h, o.pegar!.achou!), ...(o.tipo === 'carta' ? [narra(o.texto)] : []), narra(`${o.nome.toUpperCase()} foi para a mochila.`)];
@@ -743,6 +774,13 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora
     return com(marcar(largar(e, 'cano-fa'), 'canos-inteiros'), ['O FÁ! Esse cano caiu da janela na noite da ventania. Eu procurei a semana inteira!', 'DÓ, RÉ, MI... FÁ. Era essa. Era essa a nota que faltava na música da minha irmã.', 'Agora a máquina de canos toca a música inteira quando venta. Se um dia você ouvir um cano responder, de noite... me chama. Promete?'], [narra('O CANO DO FÁ voltou para o Fio.')]);
   if (d === 'apio' && e.tem.includes('chaves-do-apio'))
     return com(marcar(largar(e, 'chaves-do-apio'), 'grade-do-porao'), ['As minhas chaves! Sem elas eu não abro a Cúria, e o Censor... bom, o Censor nunca vem. Mas eu levo bronca do mesmo jeito.', 'Obrigado. Escuta: lá embaixo, no porão do Fórum, no meio do que a Lei recolheu, tem um caderno de uma menina. Letra redonda.', 'A grade do fundo é minha. Hoje ela fica só encostada. Eu não vi nada.'], [narra('O MOLHO DE CHAVES voltou para o Ápio. A grade do fundo do porão do Fórum ficou encostada.')]);
+  // 14/12/2026 (os bairros a 10): o registro da Eco, a tabuinha do Caio, a página da Urânia
+  if (d === 'fio' && e.tem.includes('registro-da-eco'))
+    return com(marcar(largar(e, 'registro-da-eco'), 'registro-da-eco-salvo'), ['Isso é... o registro dela. ECO. Estava no monte do forno?', 'NÃO APAGADA. GUARDADA. Alguém lá dentro escreveu isso. Alguém lá dentro sabe de alguma coisa.', 'Eu vou pendurar na máquina de canos, do lado do FÁ. Assim, quando ela tocar, o nome dela está perto. Obrigado.'], [narra('O REGISTRO DA ECO voltou para o Fio.')]);
+  if (d === 'caio' && e.tem.includes('tabuinha-da-agua'))
+    return com(marcar(largar(e, 'tabuinha-da-agua'), 'tabuinha-devolvida'), ['A minha tabuinha! Um mês de contas. Achei que tinha caído no canal.', 'Você leu a última linha? Falta um terço da água. Um terço! E o cano novo, o grosso, desce do castelo e some embaixo do Fórum.', 'Eu não posso escrever isso em lugar nenhum. Mas agora você sabe. E saber é o começo.'], [narra('A TABUINHA DE CONTAS voltou para o Caio.')]);
+  if (d === 'urania' && e.tem.includes('pagina-do-ceu'))
+    return com(marcar(largar(e, 'pagina-do-ceu'), 'pagina-do-ceu-devolvida'), ['A página dos TRÊS! O vento levou da minha mesa. Eu desenhei de novo, mas não ficou igual.', 'Três estrelas juntas, uma de cada cor. Quando elas ficam em cima do Coliseu, apontam para o norte. Para cá.', 'Fica de olho no céu, de noite, lá do terraço. Elas estão chegando mais perto.'], [narra('A PÁGINA DO MAPA DO CÉU voltou para a Urânia.')]);
   if (d === 'dedala' && e.tem.includes('engrenagem-numero-1') && !temMarco(e, 'dedala-viu-a-engrenagem'))
     return com(marcar(e, 'dedala-viu-a-engrenagem'), ['Deixa eu ver isso. A número 1. A primeira de todas! Eu procurei essa engrenagem a vida inteira.', 'Quem fez a primeira máquina de Roma começou por ela. Depois vieram as outras, e as outras, até a maior de todas, lá embaixo da cidade.', 'Não me dá. O bilhete diz: não antes. Guarda bem. Quando a Lei acabar, você traz.']);
   return null;
@@ -780,6 +818,9 @@ export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
   if (e.tem.includes('caderno-da-livia')) l.push({ id: 'caderno', quem: 'Lívia', texto: 'Devolver o caderno queimado para a Lívia.' });
   if (e.tem.includes('cano-fa')) l.push({ id: 'cano-fa', quem: 'Fio', texto: 'Devolver o cano do FÁ para o Fio.' });
   if (e.tem.includes('chaves-do-apio')) l.push({ id: 'chaves-do-apio', quem: 'Ápio', texto: 'Devolver o molho de chaves para o Ápio, o zelador da Cúria.' });
+  if (e.tem.includes('registro-da-eco')) l.push({ id: 'registro-da-eco', quem: 'Fio', texto: 'Levar o registro da Eco para o Fio, na oficina dele na Baixada (de manhã ou de noite).' });
+  if (e.tem.includes('tabuinha-da-agua')) l.push({ id: 'tabuinha-da-agua', quem: 'Caio', texto: 'Devolver a tabuinha de contas para o Caio, o aquário, na rua do Aqueduto.' });
+  if (e.tem.includes('pagina-do-ceu')) l.push({ id: 'pagina-do-ceu', quem: 'Urânia', texto: 'Devolver a página do mapa do céu para a Urânia, no alto do morro do Observatório.' });
   return l;
 }
 

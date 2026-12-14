@@ -425,9 +425,12 @@ export interface Enfeite {
     | 'vapor' // o vapor subindo da piscina quente das Termas
     | 'engrenagem' // uma engrenagem grande de bronze, em pé (o Bairro das Máquinas)
     | 'sucata' // um monte de sucata: rodas, canos, pedaços de armadura
-    | 'poco'; // o poço do Trastevere
+    | 'poco' // o poço do Trastevere
+    | 'peca'; // 14/12: uma peça da rua com o modelo 3D de um móvel (a bigorna da fundição, o guindaste, as tábuas da Lei)
   x: number;
   y: number;
+  /** 14/12 (a 'peca'): o móvel 3D que ela mostra, a pegada (w x h, em quadradinhos) e para onde olha (0 sul, 1 leste, 2 norte, 3 oeste). */
+  modelo?: { tipo: string; w?: number; h?: number; frente?: number };
   /** O varal, o alto do arco e a barricada: até onde vão. */
   ate?: number;
 }

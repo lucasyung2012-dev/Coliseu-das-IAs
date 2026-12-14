@@ -265,8 +265,16 @@ export function montarMapaNovo(antiga: Roma): Roma {
       // o chão logo atrás da faixa (se for rua, a faixa vira essa rua)
       const atras = topoDe(p) - 1;
       if (atras < 0) continue;
-      const v = rua[atras * W + x]!;
-      if (!andavel(v)) continue;
+      // (14/12/2026, caça aos bugs: os postes brancos atrás das oficinas) se atrás tem uma coisa sólida (a
+      // engrenagem, o barril, o banco), a faixa vira o chão do lado dela, e não mais a coisa copiada para baixo
+      const SOLIDO_DE_ENFEITE = [RUA.COLUNA, RUA.ARVORE, RUA.BANCO, RUA.BANCA, RUA.FONTE, RUA.ENTULHO, RUA.PLACA] as number[];
+      let v = rua[atras * W + x]!;
+      for (let d = 1; d <= 3 && SOLIDO_DE_ENFEITE.includes(v); d++)
+        for (const xx of [x - d, x + d]) {
+          const u = rua[atras * W + xx];
+          if (u !== undefined && SOLIDO_DE_ENFEITE.includes(v) && andavel(u) && !SOLIDO_DE_ENFEITE.includes(u)) v = u;
+        }
+      if (!andavel(v) || SOLIDO_DE_ENFEITE.includes(v)) continue;
       for (let y = topoDe(p); y < p.y; y++) if (y >= 0 && !debaixo[y * W + x] && rua[y * W + x] === RUA.PAREDE) rua[y * W + x] = v;
     }
   }

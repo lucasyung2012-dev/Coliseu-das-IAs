@@ -170,6 +170,14 @@ export const VISUAIS_MAQUINAS: Record<string, Visual> = {
   tabulo: { corpo: 'velho', cabelo: 'careca', rosto: 'oculos', roupa: 'toga', carrega: 'livro', pele: '#e0a878', corCabelo: '#d8d8d0', corRoupa: '#e8e4dc', corDetalhe: '#5a5a64', corCoisa: '#7a5a34' },
   severo: { corpo: 'homem', cabelo: 'elmo', rosto: 'bigode', roupa: 'armadura', carrega: 'chave', pele: '#c88a5a', corCabelo: '#2a1a10', corRoupa: '#5a5a64', corDetalhe: '#b8b8c0', corCoisa: '#c8a040' },
   faisca: { corpo: 'crianca', cabelo: 'espetado', rosto: 'sardas', roupa: 'avental', carrega: 'martelo', pele: '#f0c8a0', corCabelo: '#e07a1a', corRoupa: '#8a6a48', corDetalhe: '#3a3a3e', corCoisa: '#8a8a92' },
+  // 14/12/2026 (os bairros a 10): o escriba, a moça da fila, o guarda da esquina, a filha do escriba, o da grua, a das peças, o carregador
+  'decimo-escriba': { corpo: 'magro', cabelo: 'curto', rosto: 'liso', roupa: 'toga', carrega: 'tabua', pele: '#d8a878', corCabelo: '#3a2a1a', corRoupa: '#cfc6b0', corDetalhe: '#6a6a72', corCoisa: '#b8843a' },
+  fabia: { corpo: 'mulher', cabelo: 'lenco', rosto: 'liso', roupa: 'vestido', carrega: 'pergaminho', pele: '#c89068', corCabelo: '#4a6a8a', corRoupa: '#8a5a6a', corDetalhe: '#e8dcc0', corCoisa: '#e8dcb0' },
+  murena: { corpo: 'velho', cabelo: 'elmo', rosto: 'barba', roupa: 'armadura', carrega: 'pergaminho', pele: '#a86a40', corCabelo: '#2a1a10', corRoupa: '#6a3a34', corDetalhe: '#c8b49a', corCoisa: '#8a3a2a' },
+  'quinta-escriba': { corpo: 'crianca', cabelo: 'trancas', rosto: 'sardas', roupa: 'tunica-curta', carrega: 'graveto', pele: '#e0b088', corCabelo: '#5a3a1a', corRoupa: '#c8b878', corDetalhe: '#6a6a72', corCoisa: '#8a6a40' },
+  estacio: { corpo: 'gordo', cabelo: 'gorro', rosto: 'barba', roupa: 'tunica-curta', carrega: 'remo', pele: '#9a6038', corCabelo: '#7a3a2a', corRoupa: '#4a5a6a', corDetalhe: '#c8a060', corCoisa: '#a87a4a' },
+  opimia: { corpo: 'mulher', cabelo: 'rabo', rosto: 'sardas', roupa: 'avental', carrega: 'bolsa', pele: '#e8c09a', corCabelo: '#2a1a14', corRoupa: '#8a7a3a', corDetalhe: '#4a4a52', corCoisa: '#6a4a2a' },
+  gneu: { corpo: 'homem', cabelo: 'espetado', rosto: 'bigode', roupa: 'remendada', carrega: 'pedra', pele: '#b07a4a', corCabelo: '#1a1a1a', corRoupa: '#9a8064', corDetalhe: '#5a4a3a', corCoisa: '#b8843a' },
 };
 
 /** As pessoas da Margem Velha e de Óstia (05/12/2026). */

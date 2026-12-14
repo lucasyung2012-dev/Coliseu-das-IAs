@@ -179,6 +179,22 @@ conversas dos netos.
 - **Recompensa**: a Lívia dá **a pena de carvão** (lembrança: amigo dos Copistas) e fala de ler para o povo no Fórum
   (prepara o Ato 4).
 
+### 11. As três coisas perdidas dos bairros a 10 (14/12/2026)
+
+- **O registro da Eco** (lembrança, do Fio): uma tábua pequena de bronze no monte das tábuas velhas do Pátio dos
+  Registros, atrás do Tabulário, esperando o forno do Depósito. Diz ECO... APAGADA, e embaixo, riscado: NÃO
+  APAGADA. GUARDADA. O escriba Décimo dá a pista ("amanhã derretem o monte"). Devolvendo, o Fio pendura do lado
+  do FÁ (marco `registro-da-eco-salvo`). Liga com a curiosidade dos nomes azuis no Muro dos Apagados.
+- **A tabuinha de contas do Caio** (lembrança, do Caio, o aquário): caída no brejo embaixo dos arcos do Aqueduto.
+  A última linha diz FALTA UM TERÇO e aponta o cano novo que desce para baixo do Fórum. Devolvendo, o Caio conta
+  o que não pode escrever (marco `tabuinha-devolvida`).
+- **A página do mapa do céu** (lembrança, da Urânia): presa na mureta do Terraço do Céu, no morro do
+  Observatório. É a constelação OS TRÊS. Devolvendo, ela explica que as três estrelas apontam para o norte, para
+  o Observatório (marco `pagina-do-ceu-devolvida`).
+
+O Caio e a Urânia viraram donos (`caio`: a Casa do Aquário; `urania`: os Mapas do Céu). Os pedidos aparecem na
+mochila enquanto a coisa está com você. Tudo fica na chave dos objetos, fora do save.
+
 ### Os pontos de olhar de perto
 
 - **O retrato** (no quarto da Lívia, pendurado do lado da cama): um desenho de carvão da Lívia pequena; atrás,

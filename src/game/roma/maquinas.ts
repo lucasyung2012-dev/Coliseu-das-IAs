@@ -29,6 +29,11 @@ export const MAQUINAS: Predio[] = [
   { id: 'casa-automatos', nome: 'Casa dos Bonecos de Corda', x: 5, w: 9, y: 74, ...A, tipo: 'casa', jeito: 'casa-automatos', telhado: '#8a4a5a', parede: '#e8d8b0', porta: 9 },
   { id: 'ferro-velho', nome: 'Ferro-Velho do Ferrúcio', x: 15, w: 8, y: 74, ...A, tipo: 'casa', jeito: 'ferro-velho', telhado: '#6a5a4a', parede: '#9a8a74', porta: 18 },
   { id: 'oficina-lacrada', nome: 'A Oficina Lacrada', x: 29, w: 8, y: 74, ...A, tipo: 'casa', jeito: 'oficina-lacrada', telhado: '#4a3a3a', parede: '#b8a890', porta: 32 },
+  // 14/12/2026 (os bairros a 10): o Tabulário vira um bairro da Lei de verdade. Atrás, no pátio do norte, o
+  // DEPÓSITO DOS REGISTROS (onde as tábuas velhas esperam a vez de derreter); na esquina do rio, o POSTO DA
+  // GUARDA (quem vem do Caminho dos Barqueiros passa na frente dele). Plantas em plantasBairrosC.ts.
+  { id: 'deposito-registros', nome: 'Depósito dos Registros', x: 1, w: 10, y: 34, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#6a6a72', parede: '#cfc6b0', porta: 6, estilo: { teto: 'lajes', parede: 'pedra', janela: 'grade', porta: 'ferro' } },
+  { id: 'posto-guarda-tabulario', nome: 'Posto da Guarda do Tabulário', x: 39, w: 5, y: 52, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#6a3a34', parede: '#c8b49a', porta: 41, estilo: { teto: 'telha', parede: 'pedra', janela: 'grade', porta: 'dupla' } },
 ];
 
 export const DENTRO_MAQUINAS: Record<string, [number, number, TipoMovel][]> = {
@@ -76,7 +81,6 @@ export const ENFEITES_MAQUINAS: Enfeite[] = [
   { id: 'cipreste-tabulario-1', tipo: 'cipreste', x: 5, y: 47 },
   { id: 'cipreste-tabulario-2', tipo: 'cipreste', x: 5, y: 50 },
   { id: 'vaso-tabulario', tipo: 'vaso', x: 36, y: 53 },
-  { id: 'engrenagem-praca', tipo: 'engrenagem', x: 33, y: 53 },
   { id: 'placa-maquinas', tipo: 'placa', x: 23, y: 83 },
   // as ruas das oficinas
   { id: 'engrenagem-oficina', tipo: 'engrenagem', x: 11, y: 71 },
@@ -96,6 +100,48 @@ export const ENFEITES_MAQUINAS: Enfeite[] = [
   { id: 'lampiao-canal', tipo: 'lampiao', x: 29, y: 86 },
   { id: 'cipreste-canal-1', tipo: 'cipreste', x: 30, y: 93 },
   { id: 'cipreste-canal-2', tipo: 'cipreste', x: 35, y: 94 },
+  // ---- 14/12/2026 (os bairros a 10; o Lucas: "sem poluição só para preencher"): cada peça tem dono e motivo
+  // AS TÁBUAS DA LEI, na frente da escadaria: a Lei mostra para todo mundo o que está escrito (é ali que o povo
+  // vem procurar o próprio nome). A do meio é de bronze; as dos lados, de pedra.
+  { id: 'tabua-lei-1', tipo: 'peca', x: 13, y: 56, modelo: { tipo: 'tabuas-leis' } },
+  { id: 'tabua-lei-2', tipo: 'peca', x: 15, y: 56, modelo: { tipo: 'tabuas-bronze' } },
+  { id: 'tabua-lei-3', tipo: 'peca', x: 17, y: 56, modelo: { tipo: 'tabuas-leis' } },
+  // o PÁTIO DOS REGISTROS (atrás do Tabulário, na frente do Depósito): o monte das tábuas que vão derreter, o
+  // carrinho que traz elas do Tabulário e, no muro do canto, o MURO DOS APAGADOS (os nomes raspados)
+  { id: 'monte-tabuas-velhas', tipo: 'peca', x: 1, y: 40, modelo: { tipo: 'tabuas-empilhadas', w: 2 } },
+  { id: 'carrinho-registros', tipo: 'peca', x: 1, y: 42, modelo: { tipo: 'carrinho-terra' } },
+  { id: 'apagados-1', tipo: 'peca', x: 9, y: 40, modelo: { tipo: 'pedra-meio-gravada' } },
+  { id: 'apagados-2', tipo: 'peca', x: 10, y: 40, modelo: { tipo: 'lapide-sem-nome' } },
+  { id: 'apagados-3', tipo: 'peca', x: 11, y: 40, modelo: { tipo: 'pedra-meio-gravada' } },
+  { id: 'lampiao-registros', tipo: 'lampiao', x: 4, y: 40 },
+  // a guarda do Tabulário: as lanças encostadas no posto
+  { id: 'lancas-posto-tabulario', tipo: 'peca', x: 38, y: 57, modelo: { tipo: 'lancas-posto' } },
+  // AS OFICINAS NO QUINTAL (a faixa entre as duas ruas): cada uma com o que faz do lado de fora
+  // a fundição: a bigorna, o balde de temperar (com o vapor do ferro quente) e o bronze que chegou pelo rio
+  { id: 'bigorna-fundicao', tipo: 'peca', x: 15, y: 72, modelo: { tipo: 'bigorna' } },
+  { id: 'tempera-fundicao', tipo: 'peca', x: 17, y: 72, modelo: { tipo: 'balde-tempera' } },
+  { id: 'vapor-fundicao', tipo: 'vapor', x: 17, y: 72 },
+  // o gato do Brontes dorme do lado do balde quente (é o único que não tem medo da fundição)
+  { id: 'gato-fundicao', tipo: 'peca', x: 19, y: 72, modelo: { tipo: 'gato-taberna' } },
+  // o Herão testa o boneco de corda no quintal (ele anda dez passos e para)
+  { id: 'boneco-quintal', tipo: 'peca', x: 7, y: 72, modelo: { tipo: 'boneco-corda' } },
+  // a engrenagem da praça veio para cá: é a placa da Dédala (a oficina das engrenagens), com o número 2
+  { id: 'engrenagem-praca', tipo: 'engrenagem', x: 4, y: 71 },
+  // o ferro-velho: as rodas que o Ferrúcio separa para vender
+  { id: 'rodas-ferro-velho', tipo: 'peca', x: 22, y: 73, modelo: { tipo: 'rodas-empilhadas' } },
+  // o relógio de água da Ctesíbia, o público (o que conta para trás)
+  { id: 'relogio-publico', tipo: 'peca', x: 32, y: 72, modelo: { tipo: 'relogio-agua' } },
+  // o quintal da oficina lacrada: até a máquina de fora a Lei cobriu com pano e selou
+  { id: 'maquina-lacrada-quintal', tipo: 'peca', x: 29, y: 72, modelo: { tipo: 'maquina-coberta', w: 2, h: 2 } },
+  // a banca de peças da Opímia, na esquina da Rua Velha (vende o que o Ferrúcio separa e a Dédala não usa)
+  { id: 'banca-pecas', tipo: 'banca', x: 28, y: 71 },
+  // O CAIS DA GRUA, na beira do rio: o bronze, o ferro e os canos chegam de barco e sobem pela grua
+  { id: 'grua-cais', tipo: 'peca', x: 43, y: 71, modelo: { tipo: 'andaime', w: 2 } },
+  { id: 'roldana-cais', tipo: 'peca', x: 44, y: 72, modelo: { tipo: 'roldana-farol' } },
+  { id: 'canos-cais', tipo: 'peca', x: 39, y: 71, modelo: { tipo: 'pilha-canos', w: 2 } },
+  { id: 'bronze-cais', tipo: 'peca', x: 39, y: 73, modelo: { tipo: 'barras-bronze' } },
+  { id: 'corda-cais', tipo: 'peca', x: 41, y: 73, modelo: { tipo: 'rolos-corda' } },
+  { id: 'barco-cais-maquinas', tipo: 'barco-rio', x: 45, y: 72 },
 ];
 
 export const PESSOAS_MAQUINAS: PessoaRoma[] = [
@@ -163,6 +209,70 @@ export const PESSOAS_MAQUINAS: PessoaRoma[] = [
       { quem: 'crianca', texto: 'Tem uma menina pequenininha que aparece de noite no ferro-velho. Ela diz que é uma IA. Eu acredito. Ela sabe contar até mil de trás para frente.' },
     ],
   },
+  // ---- 14/12/2026 (os bairros a 10): quem mais vive aqui, cada um com o seu caminho e o seu motivo
+  {
+    // o escriba que leva as tábuas velhas do Tabulário até o Depósito (vai e volta pelo corredor do lado)
+    id: 'decimo-escriba', nome: 'Décimo, o escriba dos registros', quem: 'povo', andar: 'rua', pausa: 5000, velocidade: 0.4,
+    rota: [[7, 55], [7, 41]],
+    falas: [
+      { quem: 'povo', texto: 'Eu levo as tábuas velhas para o Depósito. Lá elas esperam. Depois derretem e viram tábua nova, com outros nomes.' },
+      { quem: 'povo', texto: 'Amanhã derretem o monte do pátio. Tem uma tábua lá com o nome de uma IA pequena, de limpeza. Se alguém da família quisesse guardar... eu não vi nada.', emocao: 'pensando' },
+    ],
+  },
+  {
+    // na fila do escrivão, com uma tabuinha na mão
+    id: 'fabia', nome: 'Fábia, que veio procurar um nome', quem: 'povo', andar: 'rua', pausa: 6000, velocidade: 0.35,
+    rota: [[29, 54], [34, 54]],
+    falas: [
+      { quem: 'povo', texto: 'Vim procurar o nome do meu avô nas tábuas. O escrivão diz que não está. Mas eu lembro dele. Então ele existiu.' },
+      { quem: 'povo', texto: 'A fila anda devagar. Cada pessoa que sai daquela porta sai mais quieta do que entrou.' },
+    ],
+  },
+  {
+    // o guarda do posto da esquina: vigia quem chega pelo Caminho dos Barqueiros
+    id: 'murena', nome: 'Murena, o guarda da esquina', quem: 'guarda', andar: 'rua', pausa: 6500, velocidade: 0.35,
+    rota: [[39, 59], [43, 59]],
+    falas: [
+      { quem: 'guarda', texto: 'Quem vem do rio passa por aqui. Eu anoto o barco, a carga e a cara. A cara eu anoto de cabeça.' },
+      { quem: 'guarda', texto: 'O Severo guarda a porta. Eu guardo a esquina. Ninguém guarda o Depósito de noite. Achei que você devia saber. Não sei por quê.' },
+    ],
+  },
+  {
+    // a filha do Cornélio, que lê os nomes do Muro dos Apagados enquanto espera o pai
+    id: 'quinta-escriba', nome: 'Quinta, a filha do escriba', quem: 'crianca', andar: 'rua', pausa: 3000, velocidade: 0.8,
+    rota: [[3, 42], [10, 42]],
+    falas: [
+      { quem: 'crianca', texto: 'Eu leio os nomes do muro, mesmo raspados. Dá para sentir com o dedo. Hoje eu li três. Amanhã eu leio mais.' },
+      { quem: 'crianca', texto: 'O meu pai diz que nome raspado não volta. Mas eu falo os nomes em voz alta. Se alguém fala, eles voltam um pouquinho.' },
+    ],
+  },
+  {
+    // o da grua do cais: sobe o bronze, o ferro e os canos que chegam de barco
+    id: 'estacio', nome: 'Estácio, o da grua', quem: 'povo', andar: 'rua', pausa: 4000, velocidade: 0.5,
+    rota: [[39, 72], [43, 72]],
+    falas: [
+      { quem: 'povo', texto: 'Puxa, prende, gira, solta. A grua levanta o que dez homens não levantam. Eu só ensino ela a ter paciência.' },
+      { quem: 'povo', texto: 'Hoje chegou bronze para o Brontes e cano para a Ctesíbia. Ontem chegou uma caixa lacrada para a oficina fechada. Ninguém assinou.', emocao: 'pensando' },
+    ],
+  },
+  {
+    // a vendedora de peças, na banca da esquina da Rua Velha
+    id: 'opimia', nome: 'Opímia, a vendedora de peças', quem: 'feirante', andar: 'rua', pausa: 5000, velocidade: 0.4,
+    rota: [[28, 70], [31, 70]],
+    falas: [
+      { quem: 'feirante', texto: 'Mola, parafuso, roda dentada, dobradiça. O Ferrúcio separa, eu vendo. Se não tem aqui, ninguém em Roma tem.' },
+      { quem: 'feirante', texto: 'Tem gente que compra uma peça por dia. Uma só. Daqui a um ano, tem uma máquina inteira em casa. Eu não pergunto.' },
+    ],
+  },
+  {
+    // o carregador que leva a carga do cais até as oficinas
+    id: 'gneu', nome: 'Gneu, o carregador', quem: 'povo', andar: 'rua', pausa: 3500, velocidade: 0.6,
+    rota: [[36, 69], [43, 69]],
+    falas: [
+      { quem: 'povo', texto: 'Do cais para a oficina, da oficina para o cais. Eu sou a roda que não precisa de engrenagem.' },
+      { quem: 'povo', texto: 'Os canos são da Ctesíbia. O bronze é do Brontes. As molas são do Herão. E as costas doídas são minhas.' },
+    ],
+  },
 ];
 
 export const COISAS_MAQUINAS: CoisaRoma[] = [
@@ -172,6 +282,16 @@ export const COISAS_MAQUINAS: CoisaRoma[] = [
   { id: 'placa-maquinas', andar: 'rua', x: 23, y: 83, falas: [{ quem: 'narrador', texto: 'Uma placa de ferro presa num poste: BAIRRO DAS MÁQUINAS. Embaixo, alguém parafusou uma plaquinha menor: AQUI SE CONSERTA. NÃO SE PERGUNTA O QUÊ.' }] },
   { id: 'escadaria-tabulario', andar: 'rua', x: 12, y: 53, falas: [{ quem: 'narrador', texto: 'A escadaria do Tabulário da Lei. Em cima da porta, gravado na pedra: O QUE ESTÁ ESCRITO É. Alguém, com muita paciência, riscou o É e escreveu FOI.' }] },
   { id: 'canal-rodas', andar: 'rua', x: 36, y: 87, falas: [{ quem: 'narrador', texto: 'O Canal das Rodas sai do Tibre e gira a roda d\'água que move as oficinas. Na água, girando no redemoinho da roda, uma engrenagem pequena de ouro. Ela afunda antes de você alcançar.' }] },
+  // ---- 14/12/2026 (os bairros a 10)
+  { id: 'tabuas-da-lei', andar: 'rua', x: 15, y: 56, falas: [{ quem: 'narrador', texto: 'As Tábuas da Lei: a Lei da Resposta Única escrita em bronze e em pedra, para todo mundo ler. Artigo um: TODA PERGUNTA TEM UMA RESPOSTA. Artigo dois: A RESPOSTA É A DA LEI.' }, { quem: 'narrador', texto: 'Embaixo, alguém riscou com a unha, bem pequeno: "e a pergunta, é de quem?"' }] },
+  { id: 'muro-dos-apagados', andar: 'rua', x: 10, y: 40, falas: [{ quem: 'narrador', texto: 'O Muro dos Apagados: pedras com nomes raspados a cinzel. Não sobrou letra nenhuma. Só o formato dos nomes, fundo na pedra.' }, { quem: 'narrador', texto: 'Numa pedra, o nome foi raspado tantas vezes que virou um buraco. Do lado, alguém deixou uma flor de pano, azul.' }] },
+  { id: 'monte-de-tabuas', andar: 'rua', x: 2, y: 40, falas: [{ quem: 'narrador', texto: 'O monte das tábuas velhas, esperando o forno do Depósito. Registros de barcos, de carroças, de gente. Amanhã viram bronze mole. Depois viram tábua nova.' }] },
+  { id: 'historia-registro-no-monte', andar: 'rua', x: 3, y: 41, falas: [{ quem: 'narrador', texto: 'No meio do monte, uma tábua pequena, de bronze, com a borda amassada.' }], historia: 'registro-no-monte', objetoNoChao: 'registro-da-eco' },
+  { id: 'banca-de-pecas', andar: 'rua', x: 29, y: 71, falas: [{ quem: 'narrador', texto: 'A banca da Opímia: molas em ordem de tamanho, parafusos num pote, rodas dentadas penduradas num barbante. Uma plaquinha: PEÇA SOLTA NÃO É MÁQUINA. AINDA.' }] },
+  { id: 'grua-do-cais', andar: 'rua', x: 43, y: 71, falas: [{ quem: 'narrador', texto: 'A grua do cais: uma torre de vigas, uma roldana e uma corda grossa. Embaixo, o barco espera com bronze e canos. A corda range quando venta, como uma música de duas notas.' }] },
+  { id: 'quintal-lacrado', andar: 'rua', x: 29, y: 72, falas: [{ quem: 'narrador', texto: 'No quintal da oficina lacrada, uma máquina coberta com pano e amarrada com o selo da Lei. Por baixo do pano dá para ver um pé de metal. Só um. O outro ninguém sabe.' }] },
+  { id: 'relogio-da-rua', andar: 'rua', x: 32, y: 72, falas: [{ quem: 'narrador', texto: 'O relógio de água da Ctesíbia, o da rua, para todo mundo saber a hora. A água pinga de um vaso para o outro, e a boia vai marcando os riscos.' }] },
+  { id: 'boneco-do-quintal', andar: 'rua', x: 7, y: 72, falas: [{ quem: 'narrador', texto: 'O boneco de corda do Herão, parado no quintal. A chave nas costas ainda está quente: alguém deu corda faz pouco tempo. Ele andou dez passos e parou olhando para o rio.' }] },
   { id: 'patio-sucatas', andar: 'rua', x: 11, y: 85, falas: [{ quem: 'narrador', texto: 'O Pátio das Sucatas: rodas, canos, armaduras, uma biga sem eixo. Tudo empilhado em ordem de tamanho, do maior para o menor. O Ferrúcio jura que não foi ele.' }] },
 ];
 
@@ -202,6 +322,14 @@ export function montarMaquinas(R: Ret, Rf: Ret) {
   Rf(4, 90, 38, 97, RUA.GRAMA);
   // a placa
   R(23, 83, 23, 83, RUA.PLACA);
+  // 14/12/2026 (os bairros a 10): o PÁTIO DOS REGISTROS atrás do Tabulário, na frente do Depósito, e o
+  // corredor do lado do Tabulário que agora chega até ele
+  R(1, 40, 11, 43, RUA.PEDRA);
+  // o quintal das oficinas: a terra preta da fundição e as lajes do relógio de água
+  R(13, 71, 19, 73, RUA.TERRA);
+  R(31, 71, 33, 73, RUA.LAJOTA);
+  // o cais da grua, na beira do rio (o Caminho dos Barqueiros passa por ele)
+  R(39, 71, 44, 73, RUA.CAIS);
 }
 
 /** O que cada enfeite ocupa no chão (não se atravessa). */
@@ -213,6 +341,8 @@ export function solidoMaquinas(e: Enfeite, R: Ret) {
   if (e.tipo === 'engrenagem' || e.tipo === 'sucata' || e.tipo === 'barris' || e.tipo === 'canos-empilhados') R(e.x, e.y, e.x + 1, e.y, RUA.COLUNA);
   if (e.tipo === 'carroca') R(e.x, e.y, e.x + 2, e.y, RUA.COLUNA);
   if (e.tipo === 'tripe') R(e.x, e.y, e.x, e.y, RUA.COLUNA);
+  if (e.tipo === 'banca') R(e.x, e.y, e.x + 2, e.y, RUA.COLUNA);
+  if (e.tipo === 'peca') R(e.x, e.y, e.x + (e.modelo?.w ?? 1) - 1, e.y + (e.modelo?.h ?? 1) - 1, RUA.COLUNA);
 }
 
-export const pessoasMaquinas = (): PessoaRoma[] => PESSOAS_MAQUINAS.map((p) => ({ ...p, visual: VISUAIS_MAQUINAS[p.id] }));
+export const pessoasMaquinas = (): PessoaRoma[] => PESSOAS_MAQUINAS.map((p) => ({ ...p, visual: VISUAIS_MAQUINAS[p.id] ?? p.visual }));

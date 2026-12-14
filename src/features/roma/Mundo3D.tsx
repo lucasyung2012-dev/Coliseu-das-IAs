@@ -588,9 +588,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (cx) pintarEnfeite(cx, e);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
-      const modelo = MODELO_DO_ENFEITE[e.tipo];
+      // (14/12) a peça da rua ('peca') traz o móvel dela: a bigorna, o guindaste, as tábuas da Lei
+      const modelo = e.modelo ? { tipo: e.modelo.tipo, w: e.modelo.w ?? 1, h: e.modelo.h ?? 1, frente: e.modelo.frente ?? 0 } : MODELO_DO_ENFEITE[e.tipo] && { ...MODELO_DO_ENFEITE[e.tipo]!, frente: 0 };
       // (10/12) as peças do modelo numa malha só (juntar3d.ts): menos desenhos por quadro
-      const m3 = modelo ? juntarMovel(movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), 0, modelo.w, modelo.h)) : null;
+      const m3 = modelo ? juntarMovel(movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), modelo.frente, modelo.w, modelo.h)) : null;
       if (m3) {
         cena.add(m3);
         continue;
@@ -1226,7 +1227,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const giroAlvo = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : GIRO_DIAGONAL * m.lado * d;
       // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
       m.perto += ((conversando ? 1 : 0) - m.perto) * suave(dt, TEMPO_DO_PERTO);
-      let elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;
+      // (14/12) a zona pode pedir a própria inclinação (o Aqueduto: de cima, para não entrar nos telhados)
+      let elevAlvo = ELEVACAO_FRENTE + ((aqui?.zona.elev ?? ELEVACAO_DIAGONAL) - ELEVACAO_FRENTE) * d - m.perto * 0.22;
       // se o morro fica entre a câmera e ele (atrás de um paredão), a câmera sobe até ver por cima
       if (!foco && s.andar === 'rua') {
         const g = m.giroVisto;
