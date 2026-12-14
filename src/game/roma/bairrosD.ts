@@ -1,6 +1,6 @@
 import type { Visual } from '@/ui/pixel/gente';
 import type { Fala } from '../historia/roteiro';
-import { RUA, topoDe, type CoisaRoma, type Enfeite, type Hora, type PessoaRoma, type Predio } from './romaNova';
+import { RUA, topoDe, type CoisaRoma, type Enfeite, type Guardado, type Hora, type PessoaRoma, type Predio } from './romaNova';
 
 /**
  * OS BAIRROS A 10, GRUPO D (14/12/2026, o Lucas: "Todos têm que ficar com 10." e depois: "Eles podem ter áreas
@@ -54,6 +54,8 @@ export const CASAS_D: CasaNova[] = [
   // a Ilha do Tibre: o dormitório dos romeiros (no lado oeste da praça do templo) e a casa da balsa (no leste)
   { id: 'ilha-romeiros', nome: 'Dormitório dos Romeiros', x: 65, y: 148, w: 7, h: 5, porta: 3, alto: 1, telhado: '#4a7a6a', parede: '#ece6d4', estilo: e('lajes', 'cal', 'arco', 'arco'), atras: RUA.ILHA },
   { id: 'ilha-balsa', nome: 'Casa da Balsa do Fortúnio', x: 76, y: 151, w: 6, h: 4, porta: 3, alto: 1, telhado: '#5a4a3a', parede: '#d8ccb0', estilo: e('tabuas', 'tijolo', 'veneziana', 'tabuas'), atras: RUA.ILHA },
+  // o Célio: a ala que sobrou da villa velha, no patamar plano do alto (a porta abre para o chão de mosaico)
+  { id: 'celio-ala', nome: 'A Ala Velha da Villa', x: 253, y: 165, w: 6, h: 4, porta: 3, alto: 1, telhado: '#8a4a32', parede: '#e4d8bc', estilo: e('lajes', 'pedra', 'arco', 'dupla'), atras: RUA.SEBE },
   // o Cais dos Armazéns (embaixo do Mercado dos Bois)
   { id: 'cais-horreo', nome: 'Armazém do Grão do Lólio', x: 99, y: 166, w: 9, h: 5, porta: 4, alto: 1, telhado: '#8a5a3a', parede: '#e0cca8', estilo: e('telha', 'tijolo', 'grade', 'dupla'), atras: RUA.CAIS },
   { id: 'cais-armazem', nome: 'Armazém das Ânforas da Brísida', x: 109, y: 166, w: 8, h: 5, porta: 3, alto: 1, telhado: '#6a4a3a', parede: '#d4c4a4', estilo: e('velha', 'pedra', 'redonda', 'tabuas'), atras: RUA.CAIS },
@@ -157,7 +159,7 @@ export const PESSOAS_D: PessoaRoma[] = [
   ], { pausa: 5000, velocidade: 0.3 }),
   bicho('celio-ovelha-1', 'Nuvem, a ovelha', [[249, 180], [254, 183], [250, 186]], V('ovelha', 'curto', 'liso', 'tunica', 'nada', '#f0ece0', '#3a3430', '#f0ece0', '#2a2420'), ['Béééé. A ovelha mastiga, olha para você e continua mastigando.']),
   bicho('celio-ovelha-2', 'Bolota, a ovelha', [[240, 183], [236, 185], [244, 186]], V('ovelha', 'comprido', 'rugas', 'tunica', 'nada', '#e0d8c4', '#5a4a3a', '#e0d8c4', '#3a3028'), ['Béééé. Essa tem a lã cheia de carrapicho. Parece que rolou o morro inteiro.']),
-  bicho('celio-ovelha-3', 'Fumaça, a ovelha preta', [[240, 180], [252, 179]], V('ovelha', 'trancas', 'liso', 'tunica', 'nada', '#4a4440', '#1a1614', '#4a4440', '#1a1614'), ['Mééé. A ovelha preta chega perto e cheira a sua sandália. Aprovou.']),
+  bicho('celio-ovelha-3', 'Fumaça, a ovelha preta', [[240, 180], [252, 179]], V('ovelha', 'trancas', 'liso', 'tunica', 'nada', '#4a4440', '#1a1614', '#4a4440', '#1a1614'), ['Mééé. A ovelha preta chega perto e cheira a sua sandália. Aprovou.'], SEMPRE),
   p('celio-fania', 'Fânia, a da vinha', 'povo', [[253, 169], [257, 170]], V('mulher', 'chapeu', 'sardas', 'tunica-curta', 'cesto', '#e8b890', '#8a4a1a', '#6a8a3a', '#e8d8b0', '#7a3a5a'), [
     'As uvas ainda estão verdes. Eu venho todo dia ver se mudaram. Elas não mudam quando eu olho. Só quando eu viro as costas.',
     'Essa vinha era da villa velha, antes das ruínas. Dizem que o dono fazia vinho e perguntas. As duas coisas melhoram com o tempo.',
@@ -256,6 +258,37 @@ export const PESSOAS_D: PessoaRoma[] = [
   p('cais-redeira', 'Dona Lígia, a que conserta redes', 'povo', [[100, 129], [100, 132]], V('velha', 'trancas', 'rugas', 'remendada', 'rede', '#a86a40', '#d8d8d0', '#5a6a54', '#c8b890', '#b8a878'), [
     'Rede rasgada é peixe livre. Eu remendo e o peixe volta a ficar preso. O peixe não gosta de mim.',
   ], { pausa: 8000, velocidade: 0.15 }),
+  // ------------------------------------------------------------------ quem trabalha de noite (cada lugar tem a sua noite)
+  p('beco-lampadio', 'Lampádio, o acendedor', 'povo', [[220, 115], [241, 115]], V('magro', 'gorro', 'bigode', 'tunica', 'tocha', '#c88a5a', '#3a2414', '#5a4a6a', '#8a6a3a', '#e8a040'), [
+    'De noite o beco é meu. Acendo os dois lampiões, confiro as trancas e espanto os ratos do sal.',
+    'O Clávio deixa a porta de trás encostada de noite. Eu finjo que não vejo. Ele finge que não sabe que eu vejo.',
+  ], { turno: ['noite'], pausa: 6000, velocidade: 0.3 }),
+  p('oficios-brasio', 'Brásio, o aprendiz do forno', 'povo', [[143, 101], [148, 101]], V('magro', 'espetado', 'sardas', 'avental', 'graveto', '#e0a878', '#8a4a1a', '#7a5a3a', '#3a2a1a', '#6a4a2a'), [
+    'O forno do vidro não pode apagar nunca. O mestre Ciro dorme, eu alimento. De madrugada eu converso com o fogo.',
+    'Se o forno apaga, o vidro de amanhã sai cheio de bolha. E o Ciro sai cheio de bronca.',
+  ], { turno: ['noite'], pausa: 5000 }),
+  p('oficios-sagara', 'Ságara, a aguadeira', 'povo', [[141, 95], [150, 95], [150, 101], [157, 101], [151, 101], [151, 95]], V('mulher', 'coque', 'liso', 'tunica-curta', 'balde', '#a86a40', '#2a1a10', '#4a6a8a', '#d8c8a0', '#8a9aa8'), [
+    'Água do poço do quarteirão para todo mundo: o Ciro esfria o vidro, a Fausta lava as tintas, o Sérvio molha o vime. Eu carrego.',
+    'Pelo beco do meio é mais perto. Vinte viagens por dia. As minhas pernas já sabem o caminho sozinhas.',
+  ], { pausa: 3500, velocidade: 0.5 }),
+  p('celio-dafnis', 'Dáfnis, o filho do pastor', 'crianca', [[241, 180], [251, 179]], V('crianca', 'cacheado', 'liso', 'remendada', 'lanterna', '#c88a5a', '#3a2414', '#8a7a5a', '#5a4a3a', '#e8c050'), [
+    'De noite eu cuido das ovelhas e o pai dorme. Se o lobo vier, eu grito. Nunca veio. Às vezes eu grito de treino.',
+    'Daqui de cima dá para contar as luzes da cidade. Ontem contei trezentas. A do Coliseu é a maior.',
+  ], { turno: ['noite'], pausa: 6000, velocidade: 0.3 }),
+  p('jardim-lucio', 'Lúcio, o da flauta emprestada', 'povo', [[202, 149], [206, 149]], V('homem', 'cacheado', 'liso', 'tunica', 'flores', '#d8a070', '#2a1a10', '#8a5a7a', '#e8d8b0', '#e86a8a'), [
+    'Pedi a flauta emprestada ao flautista para tocar para a Marcela. Só sei uma música. Toco devagar para durar mais.',
+  ], { turno: ['noite'], pausa: 7000, velocidade: 0.25 }),
+  p('jardim-marcela', 'Marcela, a do banco do lago', 'povo', [[204, 150], [207, 150]], V('mulher', 'coroa-flores', 'sardas', 'vestido', 'nada', '#f0c8a0', '#6a3a1a', '#6a8aa8', '#e8e0cc'), [
+    'O Lúcio toca sempre a mesma música. Eu não falo nada. Se eu falar, ele para.',
+  ], { turno: ['noite'], pausa: 7000, velocidade: 0.25 }),
+  p('ilha-eucliao', 'Euclião, o da vigília', 'sacerdote', [[66, 154], [71, 154]], V('velho', 'careca', 'rugas', 'estola', 'lanterna', '#d8a070', '#e0dcd4', '#e8e0cc', '#6a9a7a', '#e8c050'), [
+    'De noite os romeiros dormem e sonham. Eu passo com a lanterna e vejo se alguém acordou com medo. Quase sempre é o Sálvio, com fome.',
+    'Quem sonha com a cobra do curador sara. Quem sonha com peixe, diz a Fabíola, está é com fome.',
+  ], { turno: ['noite'], pausa: 6000, velocidade: 0.25 }),
+  p('cais-grato', 'Grato, o vigia dos armazéns', 'povo', [[99, 175], [116, 175]], V('gordo', 'capuz', 'barba', 'manto', 'lanterna', '#a86a40', '#3a2414', '#5a5a64', '#3a2a1a', '#e8c050'), [
+    'De noite eu conto os armazéns. São dois. Conto de novo. Continuam dois. É um trabalho tranquilo.',
+    'Às vezes um barco encosta sem lanterna, bem tarde. A Brísida diz que é de pescador. Pescador de quê, de noite, eu não pergunto.',
+  ], { turno: ['noite'], pausa: 5000, velocidade: 0.3 }),
 ];
 
 /** As conversas de cada um com o vizinho (os balões em cima da cabeça). RASCUNHO. */
@@ -273,6 +306,8 @@ export const PAPOS_PROPRIOS: Record<string, [string, string][]> = {
   'jardim-rosalia': [['Versílio, saiu algum verso hoje?', 'Saiu um. Era sobre você regando. Rimava com "balde".']],
   'jardim-apelo': [['Hortênsia, posso pintar a senhora com os patos?', 'Pode. Mas me pinta mais nova. Os patos podem ficar como estão.']],
   'pomar-pomonio': [['Pômona, quantos figos tinha na figueira?', 'Doze, vô. Agora tem nove. Foi passarinho.']],
+  'jardim-lucio': [['Marcela, quer ouvir de novo?', 'Quero. Mas desta vez até o fim.']],
+  'oficios-sagara': [['Fausta, quer água agora ou depois da tinta?', 'Depois. Se vier agora, sai tudo azul.']],
   'ilha-fabiola': [['Sálvio, de volta para a cama!', 'Só mais uma volta na praça. A cobra do sonho deixou.']],
   'ilha-fortunio': [['Cápito, pegou alguma coisa hoje?', 'Peguei sol. Peixe, só amanhã.']],
   'cais-brisida': [['Rufo, cuidado com essa ânfora!', 'Por quê? Tem azeite dentro. Né? Né, Brísida?'], ['Lólio, quantos sacos hoje?', 'Trezentos e doze. E um rato.']],
@@ -307,7 +342,12 @@ export const COISAS_D: CoisaRoma[] = [
   coisa('oficios-pegadas', 177, 101, N('Pegadas roxas no chão de pedra, pequenas, de pé de criança, indo até a porta da Fausta. O roxo das conchas do mar, o mais caro de Roma. Alguém vai ouvir sermão.'), { escondida: true }),
   coisa('oficios-conta-azul', 146, 100, N('Entre duas pedras da calçada, uma conta de vidro azul, perdida. Contra o sol, dentro dela, uma bolhinha de ar em forma de estrela. O Ciro diz que isso só acontece uma vez em mil.'), { escondida: true }),
   coisa('oficios-nos', 125, 100, N('Na argola da porta da cordoeira, uma corda cheia de nós. Um nó por dia, desde a noite do incêndio da Biblioteca. A Restituta diz que vai desatar todos de uma vez, no dia certo.'), { escondida: true }),
-  coisa('oficios-vidros', 146, 102, N('A banca do Ciro: copos, garrafinhas e contas azuis de colar, brilhando no sol. Uma plaquinha: "SE QUEBRAR, É SEU. SE BRILHAR, TAMBÉM".')),
+  coisa('oficios-vidros', 146, 102, N('A banca do Ciro: copos, garrafinhas e contas azuis de colar, brilhando no sol. Uma plaquinha: "SE QUEBRAR, É SEU. SE BRILHAR, TAMBÉM".'), {
+    guardado: { titulo: 'A banca do Ciro', tipo: 'despensa', bilhete: 'Copos, garrafinhas e contas azuis, brilhando no sol. Uma plaquinha: "SE QUEBRAR, É SEU. SE BRILHAR, TAMBÉM".', partes: [
+      { nome: 'em cima', itens: [{ nome: 'Copo verde', icone: 'gota', texto: 'Um copo de vidro verde, com uma bolhinha presa dentro. O Ciro diz que a bolha é de graça.' }, { nome: 'Contas azuis', icone: 'pedrinha', texto: 'Contas de vidro azul, furadas no meio, para colar. Iguais à que caiu na rua, perto da casa dos pentes.' }] },
+      { nome: 'embaixo', itens: [{ nome: 'Garrafinha de perfume', icone: 'gota', texto: 'Uma garrafinha do tamanho de um dedo, com tampa de cera. Encomenda da Termas. Ainda sem perfume.' }] },
+    ] },
+  }),
   coisa('oficios-panos', 174, 102, N('Os panos da Fausta secando por cima da rua: azul de planta, vermelho de bicho, amarelo de terra. Quando venta, a Rua dos Ofícios inteira fica colorida no chão.')),
   coisa('oficios-relogio', 186, 102, N('O relógio de sol do Aurélio, na frente da porta, para os fregueses verem que funciona. Gravado: "ESTE ACERTA". Do lado, menor: "de dia".')),
 
@@ -362,7 +402,70 @@ export const COISAS_D: CoisaRoma[] = [
   ], { depoisDeVer: { vistos: ['cais-brisida', 'cais-anfora-leve', 'cais-marca-fundo'], antes: N('Ânforas de azeite empilhadas na porta do armazém da Brísida, com o selo da Lei: INSPECIONADO. Uma delas está de pé de um jeito diferente das outras.') } }),
   coisa('cais-guindaste', 91, 170, N('O guindaste do cais: um braço de madeira com a corda e o gancho, e embaixo a roda grande, onde dois homens andam por dentro para fazer girar. Levanta saco, ânfora e, uma vez, um boi assustado.')),
   coisa('cais-pier', 82, 174, N('O píer de tábua, onde os barcos de carga encostam. As tábuas rangem. Os estivadores sabem de cor qual tábua range e qual tábua quebra.')),
+  // ------------------------------------------------------------------ o que muda com o dia da semana (DIA DO SOL primeiro)
+  coisa('oficios-poco', 140, 95, N('O poço do quarteirão. Hoje é dia do sol: ninguém tira água para oficina, só para beber. Até o forno do Ciro descansa.'), { porDia: [
+    'O poço do quarteirão. Hoje é dia do sol: ninguém tira água para oficina, só para beber. Até o forno do Ciro descansa.',
+    'O poço do quarteirão. Na tabuinha da vez: "DIA DA LUA: o Sérvio limpa o balde". O balde está limpo. O Sérvio, molhado.',
+    'O poço do quarteirão. "DIA DE MARTE: a Fausta". A água sai azul até o meio da manhã.',
+    'O poço do quarteirão. "DIA DE MERCÚRIO: o Fúlvio troca a corda". A corda nova é da Restituta. A velha virou varal.',
+    'O poço do quarteirão. "DIA DE JÚPITER: o Ciro". Ele tira água para o vidro e devolve um copo para cada vizinho.',
+    'O poço do quarteirão. "DIA DE VÊNUS: a vó Tércia". Ela não carrega nada: senta do lado e conta quem passou.',
+    'O poço do quarteirão. "DIA DE SATURNO: a Ságara lava o poço". Hoje tem fila para tudo, menos para ajudar.',
+  ] }),
+  coisa('pomar-colheita', 212, 177, N('A tabuinha da colheita do Pomônio: "DIA DO SOL: o pomar descansa". Os netos descansam colhendo escondido.'), { porDia: [
+    'A tabuinha da colheita do Pomônio: "DIA DO SOL: o pomar descansa". Os netos descansam colhendo escondido.',
+    'A tabuinha da colheita: "DIA DA LUA: figos". O cesto da Pômona já está pela metade. A barriga do Pomeu também.',
+    'A tabuinha da colheita: "DIA DE MARTE: romãs". Romã madura racha sozinha. O Pomônio diz que é de felicidade.',
+    'A tabuinha da colheita: "DIA DE MERCÚRIO: maçãs do pé velho". O pé velho dá pouco, mas dá doce.',
+    'A tabuinha da colheita: "DIA DE JÚPITER: levar fruta para a Ilha". Um cesto vai para os doentes da Fabíola.',
+    'A tabuinha da colheita: "DIA DE VÊNUS: peras". As de baixo são das crianças, as de cima, dos passarinhos.',
+    'A tabuinha da colheita: "DIA DE SATURNO: podar". Os galhos cortados vão para o forno do vidreiro.',
+  ] }),
+  coisa('jardim-sementes', 185, 139, N('O baú das sementes da Rosália.'), {
+    guardado: { titulo: 'O baú das sementes da Rosália', tipo: 'bau', bilhete: 'Na tampa, com a letra da Rosália: "O que se planta hoje, outro colhe. Planta assim mesmo."', partes: [
+      { nome: 'os saquinhos', itens: [{ nome: 'Sementes de violeta', icone: 'saco', texto: 'Para o canteiro da viúva. Ela pediu violeta porque era a flor do marido.' }, { nome: 'Sementes de girassol', icone: 'sol', texto: 'Para a beira do lago. Os patos comem metade antes de nascer.' }] },
+      { nome: 'no fundo', itens: [{ nome: 'Caderno das mudas', icone: 'caderno', texto: 'Quando cada coisa foi plantada e por quem. A primeira linha é de quarenta anos atrás: "o loureiro do canto, pela minha mãe".' }] },
+    ] },
+  }),
+  coisa('ilha-balsa-tabela', 75, 155, N('A tabuinha de giz do Fortúnio: "DIA DO SOL: balsa de graça para quem vai rezar". A fila é comprida e reza baixinho.'), { porDia: [
+    'A tabuinha de giz do Fortúnio: "DIA DO SOL: balsa de graça para quem vai rezar". A fila é comprida e reza baixinho.',
+    'A tabuinha do Fortúnio: "DIA DA LUA: o rio subiu um palmo". Embaixo, um risco na parede marca o palmo.',
+    'A tabuinha do Fortúnio: "DIA DE MARTE: levei 31 pessoas, 2 cabras e 1 poeta". O poeta não pagou.',
+    'A tabuinha do Fortúnio: "DIA DE MERCÚRIO: remendar a balsa". A balsa está virada de barriga para cima, secando.',
+    'A tabuinha do Fortúnio: "DIA DE JÚPITER: chegam as frutas do Pomar". Um cesto para os doentes, um figo para o barqueiro.',
+    'A tabuinha do Fortúnio: "DIA DE VÊNUS: duas ânforas, de noite. Não perguntei." O giz está meio apagado de propósito.',
+    'A tabuinha do Fortúnio: "DIA DE SATURNO: a Fabíola atravessa para comprar ervas". Volta sempre com mais do que levou.',
+  ] }),
+  coisa('cais-chegadas', 106, 174, N('O quadro das chegadas do cais, escrito pelo Lólio: "DIA DO SOL: nada chega. O rio também descansa."'), { porDia: [
+    'O quadro das chegadas do cais, escrito pelo Lólio: "DIA DO SOL: nada chega. O rio também descansa."',
+    'O quadro das chegadas: "DIA DA LUA: trigo do Egito, de Óstia, no barco grande". Hoje o guindaste não para.',
+    'O quadro das chegadas: "DIA DE MARTE: azeite da Hispânia, para a Brísida". Ela mesma confere cada ânfora. Sozinha.',
+    'O quadro das chegadas: "DIA DE MERCÚRIO: sal de Óstia, para o Salústio do Beco". As gaivotas não se interessam.',
+    'O quadro das chegadas: "DIA DE JÚPITER: vinho da Campânia". O Rufo carrega com muito cuidado. Às vezes prova.',
+    'O quadro das chegadas: "DIA DE VÊNUS: mármore para o Fórum". Quatro homens por bloco e o guindaste gemendo.',
+    'O quadro das chegadas: "DIA DE SATURNO: o barco da Lei inspeciona". Todo mundo arruma tudo duas vezes.',
+  ] }),
+  coisa('cais-descarga', 93, 175, N('Sacos de trigo recém-descarregados, ainda molhados de rio. O Lólio conta, o Rufo carrega, as gaivotas esperam um saco furado.'), { hora: 'manha' }),
 ];
+
+/**
+ * As bancas do Beco que abrem (14/12/2026, "bancas que funcionam"): as três bancas do Beco já falavam
+ * (bancas.ts); agora o botão vira ABRIR e mostra o que cada uma vende de perto. O bilhete é a fala da vendedora.
+ */
+export const BANCAS_D: Record<string, Guardado> = {
+  'fala-recanto-banca-azeitonas': { titulo: 'A banca das azeitonas', tipo: 'despensa', bilhete: 'Azeitona verde, azeitona preta, azeitona com alho! Prova uma. Se não gostar, a próxima é mais salgada.', partes: [
+    { nome: 'os potes', itens: [{ nome: 'Azeitona com alho', icone: 'pedrinha', texto: 'A mais vendida. A Olívia diz que espanta resfriado e namorado chato.' }, { nome: 'Azeitona preta', icone: 'pedrinha', texto: 'Curtida no sal do Salústio, da banca do lado. Os dois brigam pelo preço e dividem o lucro.' }] },
+    { nome: 'embaixo', itens: [{ nome: 'Caderninho da Olívia', icone: 'caderno', texto: 'Quem levou fiado. A lista é comprida. Do lado de muitos nomes: "esse paga quando puder".' }] },
+  ] },
+  'fala-recanto-banca-mel': { titulo: 'A banca do mel', tipo: 'despensa', bilhete: 'Mel do Monte Híbla, o melhor que existe! As abelhas trabalham o dia inteiro e nunca reclamam. Aprende com elas.', partes: [
+    { nome: 'os potes', itens: [{ nome: 'Mel claro', icone: 'gota', texto: 'Mel de flor de laranjeira, quase branco. Caro. A vendedora deixa provar com a ponta do dedo.' }, { nome: 'Favo inteiro', icone: 'presente', texto: 'Um favo de cera inteiro, numa folha de figueira. As crianças do beco ficam olhando de longe.' }] },
+    { nome: 'embaixo', itens: [{ nome: 'Velas de cera', icone: 'vela', texto: 'A cera que sobra vira vela. As melhores vão para o santuário do Célio.' }] },
+  ] },
+  'fala-recanto-banca-cestos': { titulo: 'A banca dos cestos da Quieta', tipo: 'despensa', bilhete: 'Cesto de vime, cesto de junco, cesto com tampa para quem tem segredo. Os grandes servem até de berço.', partes: [
+    { nome: 'pendurados', itens: [{ nome: 'Cesto de pão', icone: 'saco', texto: 'Trançado bem fechado, para o pão não esfriar. A Quieta diz que o do irmão deixa entrar vento.' }, { nome: 'Cesto com tampa', icone: 'cadeado', texto: 'Com uma tampa que encaixa justo. "Para quem tem segredo", diz a Quieta, e olha para a porta do Clávio.' }] },
+    { nome: 'no chão', itens: [{ nome: 'Berço de vime', icone: 'coracao', texto: 'Um cesto grande, com alça. Já embalou três bebês do beco. Volta sempre para a banca, cada vez mais macio.' }] },
+  ] },
+};
 
 /** O que tem em cada lugar (o desenho em pé; o chão embaixo de cada um fica do jeito certo em `montarBairrosD`). */
 export const ENFEITES_D: Enfeite[] = [
@@ -373,12 +476,13 @@ export const ENFEITES_D: Enfeite[] = [
   { id: 'd-oficios-relogio-aurelio', tipo: 'relogio-sol', x: 186, y: 103 },
   { id: 'd-oficios-panos-fausta', tipo: 'varal', x: 171, y: 101, ate: 178 },
   { id: 'd-oficios-cordas-restituta', tipo: 'rede-secando', x: 123, y: 103 },
+  // o poço do quarteirão, na calçada de trás: a água de todas as oficinas (a Ságara carrega pelo beco do meio)
+  { id: 'd-oficios-poco', tipo: 'poco', x: 138, y: 94 },
   // o Célio: o santuário lá no alto e as ruínas da villa
   { id: 'd-celio-altar', tipo: 'altar-esquina', x: 250, y: 174 },
   { id: 'd-celio-loureiro', tipo: 'loureiro', x: 251, y: 175 },
   { id: 'd-celio-coluna-1', tipo: 'coluna', x: 254, y: 171 },
   { id: 'd-celio-coluna-2', tipo: 'coluna', x: 259, y: 170 },
-  { id: 'd-celio-entulho', tipo: 'entulho', x: 253, y: 167 },
   { id: 'd-celio-poco', tipo: 'poco', x: 251, y: 167 },
   // o Pomar: a escada e os cestos da colheita
   { id: 'd-pomar-carrinho', tipo: 'carrinho-farinha', x: 196, y: 175 },

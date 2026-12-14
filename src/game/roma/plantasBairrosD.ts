@@ -1,5 +1,5 @@
 import type { Planta } from './plantas';
-import { montar, pronta, TABUA, TABUA_BARCO, TABUA_VELHA, TABUA_CLARA, TERRA, TERRA_ERVA, PEDRA, PEDRA_RIO, LADRILHO, LADRILHO_AZUL, XADREZ_CURA, MOSAICO_VERDE, MOSAICO_PORTO } from './plantasRecantos';
+import { montar, pronta, TABUA, TABUA_BARCO, TABUA_VELHA, TABUA_CLARA, TERRA, TERRA_ERVA, PEDRA, PEDRA_RIO, LADRILHO, LADRILHO_AZUL, XADREZ_CURA, MOSAICO_VERDE, MOSAICO_PORTO, MARMORE_BRANCO } from './plantasRecantos';
 
 /**
  * AS CASAS NOVAS DA ILHA E DO CAIS (14/12/2026, grupo D). As quatro casas que nasceram em bairrosD.ts abrem
@@ -241,9 +241,70 @@ const ARMAZEM_ANFORAS = pronta(BRISIDA, [0, 'quarto da Brísida', 'cama-palha'],
   ] }),
 ]);
 
+// ---------------------------------------------------------------- a Ala Velha da Villa, no Célio (a Vélia)
+// O pedaço da villa que ficou de pé: o átrio com o tanque da chuva, a sala do mosaico velho, a oficina do
+// construtor (a Vélia deixou tudo como estava) e a casinha dela atrás (o quarto, a cozinha e a latrina).
+const MOSAICO_VILLA = { tipo: 'mosaico' as const, cor: '#e8dcc4', cor2: '#6a5a8a' };
+const VILLA = montar({
+  id: 'celio-ala',
+  porta: 8,
+  parede: '#e4d8bc',
+  paredeEstilo: 'pedra',
+  escadas: [],
+  andares: [
+    {
+      nome: 'a ala velha da villa',
+      w: 34,
+      h: 27,
+      comodos: [
+        { nome: 'átrio da villa', r: [1, 19, 18, 25], piso: MARMORE_BRANCO, principal: true, mais: ['vaso-grande', 'vaso-oliveira', 'banco', 'castical', 'banco-marmore', 'cesto-oferendas', 'banco-marmore', 'lamparina-votiva'],
+          n: ['larario', 3, 'afresco', 4, 'vaso-grande'],
+          s: ['vaso-oliveira', 'banco', 6, 'banco', 'vaso-grande'],
+          m: [[8, 3, 'pedestal-vazio']] },
+        { nome: 'sala do mosaico velho', r: [20, 19, 32, 25], piso: MOSAICO_VILLA, mais: ['vaso-grande', 'castical', 'banco', 'pilha-almofadas', 'braseiro'],
+          n: ['afresco', 2, 'janela-arco', 2, 'estante'],
+          l: [2, 'cadeira'],
+          m: [[4, 3, 'mesa'], [4, 4, 'banco', 'norte'], [5, 4, 'banco', 'norte']] },
+        { nome: 'corredor', r: [1, 15, 32, 17], piso: PEDRA, principal: true,
+          n: [5, 'lamparina-pendurada', 14, 'lamparina-pendurada'],
+          m: [[14, 1, 'passadeira']] },
+        { nome: 'oficina do construtor', r: [1, 1, 12, 13], piso: TABUA_VELHA, mais: ['caixas-velhas', 'tabuas-empilhadas', 'balde-agua', 'caixa-parafusos', 'barril', 'lamparina-pendurada'],
+          n: ['engrenagens-parede', 2, 'ferramentas-parede', 2, 'pilha-mapas'],
+          o: [3, 'caixas-velhas', 'tabuas-empilhadas'],
+          m: [[4, 4, 'mesa-engrenagens'], [4, 5, 'banco', 'norte'], [5, 9, 'caixa-dentes']] },
+        { nome: 'quarto da Vélia', r: [14, 1, 21, 13], piso: TABUA_CLARA, mais: ['cesto-roupa', 'vaso-girassol', 'castical'],
+          n: ['cama', 'comoda'],
+          s: ['bau-remendado', 2, 'cesto-flores'],
+          m: [[3, 6, 'braseiro']] },
+        { nome: 'cozinha', r: [23, 1, 32, 6], piso: LADRILHO,
+          n: ['fogao', 'balcao-potes', 'panelas-penduradas'],
+          l: [2, 'pilha-lenha'],
+          m: [[3, 3, 'mesa-familia'], [3, 4, 'banco', 'norte']] },
+        { nome: 'latrina', r: [23, 8, 32, 13], piso: LADRILHO_AZUL,
+          n: ['latrina', 'pilha-toalhas'],
+          l: [2, 'tanque-agua'],
+          m: [[4, 3, 'banco-banho']] },
+      ],
+      liga: [['átrio da villa', 'corredor'], ['átrio da villa', 'sala do mosaico velho'], ['corredor', 'oficina do construtor'], ['corredor', 'quarto da Vélia'], ['corredor', 'latrina'], ['quarto da Vélia', 'cozinha']],
+    },
+  ],
+});
+const ALA_DA_VILLA = pronta(VILLA, [0, 'quarto da Vélia', 'cama'], [0, 'sala do mosaico velho', 'banco'], [
+  VILLA.olhe(VILLA.achar(0, 'átrio da villa', 'pedestal-vazio'), 'Um pedestal vazio no meio do átrio. Ficou só a marca dos pés de uma estátua. A Vélia diz que era do dono da casa, e que um dia levaram embora, sem dizer para onde.'),
+  VILLA.olhe(VILLA.achar(0, 'átrio da villa', 'larario'), 'O larário da casa, com os deuses da família de quem morou aqui. A Vélia não sabe o nome deles. Põe flor assim mesmo.'),
+  VILLA.olhe(VILLA.achar(0, 'sala do mosaico velho', 'mesa'), 'O chão desta sala é o pedaço do mosaico que sobrou inteiro: o mesmo menino da vinha, agora grande, com a coisa redonda aberta nas mãos e as engrenagens à mostra.'),
+  VILLA.olhe(VILLA.achar(0, 'oficina do construtor', 'mesa-engrenagens'), 'A bancada do construtor, do jeito que ficou. Engrenagens verdes de tão velhas e um desenho a carvão: uma cabeça redonda com um olho só. Embaixo: "ele tem que perguntar".'),
+  VILLA.olhe(VILLA.achar(0, 'oficina do construtor', 'caixa-dentes'), 'Uma caixa de dentes de engrenagem, separados por tamanho. Um dos lugares está vazio, com a marca de uma peça redonda que alguém levou.'),
+  VILLA.abre(VILLA.achar(0, 'quarto da Vélia', 'bau-remendado'), { titulo: 'O baú da Vélia', tipo: 'bau', partes: [
+    { nome: 'em cima', itens: [{ nome: 'Pedrinhas das perguntas', icone: 'pedrinha', texto: 'As pedrinhas do santuário, com as perguntas riscadas. A Vélia guarda as que ninguém respondeu. São quase todas.' }] },
+    { nome: 'no fundo', itens: [{ nome: 'Chave da oficina', icone: 'chave-velha', texto: 'Uma chave de ferro grande. A oficina nunca fica trancada. A Vélia guarda a chave assim mesmo, "para quando alguém vier buscar".' }] },
+  ] }),
+]);
+
 export const PLANTAS_BAIRROS_D: Record<string, Planta> = {
   'ilha-romeiros': DORMITORIO_ROMEIROS,
   'ilha-balsa': CASA_BALSA,
   'cais-horreo': ARMAZEM_GRAO,
   'cais-armazem': ARMAZEM_ANFORAS,
+  'celio-ala': ALA_DA_VILLA,
 };

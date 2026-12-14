@@ -13,7 +13,7 @@ import { montarMorros, montarRelevoDosMorros } from './morros';
 import { BLOCOS } from './blocos';
 import { coisasDasBancas } from './bancas';
 import { montarRecantos } from './recantos';
-import { montarBairrosD } from './bairrosD';
+import { BANCAS_D, montarBairrosD } from './bairrosD';
 
 const LIGAR_CIDADE = false;
 import { ALTURA, BAIXO, CIMA, LARGURA, RUA, SALA, criarGrade, retangulo, ruaSolida, topoDe, type Andar, type Predio, type Roma } from './romaNova';
@@ -312,7 +312,7 @@ export function montarMapaNovo(antiga: Roma): Roma {
     predios: todos,
     enfeites: enfeitesFinais,
     pessoas: [...antiga.pessoas.map((p) => (naRua(p.andar) ? { ...p, rota: p.rota.map(([x, y]) => deAntes(x, y)) } : p)), ...esgoto.pessoas, ...margens.pessoas, ...pessoasMaquinas(), ...pessoasApiaNova(), ...pessoasCampoNorte(), ...pessoasLudus(), ...bairrosD.pessoas],
-    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_FAROL, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...recantos.coisas, ...bairrosD.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais)],
+    coisas: [...antiga.coisas.filter((c) => !esgoto.tira.includes(c.id)).map((c) => mover(c, c.andar)), ...esgoto.coisas, ...margens.coisas, ...COISAS_LUDUS, ...COISAS_FAROL, ...COISAS_MAQUINAS, ...COISAS_APIA_NOVA, ...COISAS_CAMPO_NORTE, ...morros.coisas, ...recantos.coisas, ...bairrosD.coisas, ...coisasDeDentro(novos), ...placas.map((k) => ({ id: k.id, andar: 'rua' as const, x: k.x, y: k.y, falas: [{ quem: 'narrador' as const, texto: k.texto }] })), ...coisasDasBancas(enfeitesFinais).map((c) => (BANCAS_D[c.id] ? { ...c, guardado: BANCAS_D[c.id] } : c))],
     passagens: [...passagens, ...esgoto.passagens, ...PASSAGENS_LUDUS, ...PASSAGENS_FAROL],
     moveis: [...antiga.moveis.map((m) => mover(m)), ...moveisNovos],
     descansos: [...antiga.descansos.map((d) => mover(d, d.andar)), ...descansosDeDentro(novos)],

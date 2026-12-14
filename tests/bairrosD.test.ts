@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { criarRoma } from '@/game/roma/criarRoma';
-import { CASAS_D, COISAS_D, PAPOS_PROPRIOS, PESSOAS_D } from '@/game/roma/bairrosD';
+import { BANCAS_D, CASAS_D, COISAS_D, PAPOS_PROPRIOS, PESSOAS_D } from '@/game/roma/bairrosD';
+import { nivelDoQuadradinho } from '@/game/roma/morros';
 import { PLANTAS_BAIRROS_D } from '@/game/roma/plantasBairrosD';
 import { ERROS_RECANTOS } from '@/game/roma/plantasRecantos';
 import { PLANTAS } from '@/game/roma/plantasDaCidade';
@@ -57,7 +58,7 @@ const AREAS: [number, number, number, number][] = [
 const naArea = (x: number, y: number) => AREAS.some(([a, b, c, d]) => x >= a && x <= c && y >= b && y <= d);
 
 describe('o grupo D: o Beco, os Ofícios, o Célio, o Jardim, a Ilha e o Cais', () => {
-  it('as quatro casas novas abrem da rua, com planta, e o montador não achou nada de errado', () => {
+  it('as cinco casas novas abrem da rua, com planta, e o montador não achou nada de errado', () => {
     expect(ERROS_RECANTOS).toEqual([]);
     for (const c of CASAS_D) {
       expect(PLANTAS[c.id], c.id).toBe(PLANTAS_BAIRROS_D[c.id]);
@@ -118,6 +119,19 @@ describe('o grupo D: o Beco, os Ofícios, o Célio, o Jardim, a Ilha e o Cais', 
       expect(antes, c.id).toEqual(c.depoisDeVer!.antes);
       expect(depois, c.id).not.toEqual(c.depoisDeVer!.antes);
     }
+  });
+
+  it('a Ala Velha da Villa fica num patamar plano do Célio (o desnível fica nas trilhas)', () => {
+    const p = ro.predios.find((q) => q.id === 'celio-ala')!;
+    const n0 = nivelDoQuadradinho(p.porta!, baseDe(p));
+    for (let y = p.y - 1; y <= baseDe(p); y++) for (let x = p.x - 1; x <= p.x + p.w; x++) expect(nivelDoQuadradinho(x, y), `${x},${y}`).toBe(n0);
+  });
+
+  it('cada lugar tem gente de noite, e as bancas do Beco abrem para mostrar o que vendem', () => {
+    const deNoite = PESSOAS_D.filter((p) => p.turno?.includes('noite'));
+    for (const [a, b, c, d] of AREAS) expect(deNoite.some((p) => p.rota.some(([x, y]) => x >= a && x <= c && y >= b && y <= d)), `${a},${b}`).toBe(true);
+    for (const id of Object.keys(BANCAS_D)) expect(ro.coisas.find((c) => c.id === id)?.guardado, id).toBe(BANCAS_D[id]);
+    for (const c of COISAS_D.filter((q) => q.porDia)) expect(c.porDia!.length, c.id).toBe(7);
   });
 
   it('as conversas próprias são de gente que existe', () => {
