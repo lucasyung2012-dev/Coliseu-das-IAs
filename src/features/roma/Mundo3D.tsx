@@ -22,11 +22,12 @@ import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from
 import { criarMirante } from './mirante3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { descartar, desbotar } from './descartar3d';
+import { animarVapor, criarVapor } from './vapor3d';
 import { raiosAteACamera } from './vista3d';
 import { movel3d } from './moveis3d';
 import { animarElevador } from './moveis3d/elevador';
 import { tocar } from '@/ui/somHistoria';
-import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, zonaDaCurva } from './relevo';
+import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, elevDaZona, zonaDaCurva } from './relevo';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -518,6 +519,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     emPe: THREE.Object3D[];
     /** Os arcos e o aqueduto de pedra (arquitetura3d.ts): desbotam quando tapam o gladiador. */
     pedras: THREE.Object3D[];
+    /** (14/12) as colunas de vapor das oficinas (vapor3d.ts), que sobem a cada quadro. */
+    vapores: THREE.Points[];
     predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; esfera: THREE.Sphere; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
     filtro: ReturnType<typeof criarFiltro>;
     poeira: ReturnType<typeof criarPoeira>;
@@ -583,15 +586,23 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // as coisas em pé
     const lista: THREE.Object3D[] = [];
     const pedras: THREE.Object3D[] = [];
+    const vapores: THREE.Points[] = [];
     for (const e of fechado ? [] : ro.enfeites) {
+      // (14/12) o vapor das oficinas sobe de verdade (vapor3d.ts), em vez do desenho parado
+      if (e.tipo === 'vapor-forte') {
+        const v = criarVapor(e.x + 0.5, chao(e.x + 0.5, e.y + 0.5) + (e.alto ?? 0), e.y + 0.5, e.x + e.y);
+        vapores.push(v);
+        cena.add(v);
+        continue;
+      }
       const k = caixaDoEnfeite(e);
       const c = tela(k.w * PX, k.h * PX);
       const cx = c.getContext('2d');
       if (cx) pintarEnfeite(cx, e);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
-      // (14/12) o enfeite 'movel': um móvel de dentro posto na rua (largura por `w` ou até `ate`, fundura `h`)
-      const modelo = e.tipo === 'movel' && e.modelo ? { tipo: e.modelo, w: e.w ?? Math.max(1, (e.ate ?? e.x + 1) - e.x), h: e.h ?? 1 } : MODELO_DO_ENFEITE[e.tipo];
+      // (14/12) o 'movel' e a 'peca': um móvel de dentro posto na rua (largura por `w` ou até `ate`, fundura `h`, virado para `frente`)
+      const modelo = (e.tipo === 'movel' || e.tipo === 'peca') && e.modelo ? { tipo: e.modelo, w: e.w ?? Math.max(1, (e.ate ?? e.x + 1) - e.x), h: e.h ?? 1 } : MODELO_DO_ENFEITE[e.tipo];
       // (10/12) as peças do modelo numa malha só (juntar3d.ts): menos desenhos por quadro
       const m3 = modelo ? juntarMovel(movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), e.frente ?? 0, modelo.w, modelo.h)) : null;
       if (m3) {
@@ -669,6 +680,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       subidas: new Map(),
       emPe: lista,
       pedras,
+      vapores,
       predios: new Map(),
       filtro: criarFiltro(),
       poeira: criarPoeira(cena),
@@ -1229,7 +1241,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const giroAlvo = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : GIRO_DIAGONAL * m.lado * d;
       // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
       m.perto += ((conversando ? 1 : 0) - m.perto) * suave(dt, TEMPO_DO_PERTO);
-      let elevAlvo = ELEVACAO_FRENTE + (ELEVACAO_DIAGONAL - ELEVACAO_FRENTE) * d - m.perto * 0.22;
+      // (14/12) a zona pode pedir a própria inclinação (o Aqueduto: de cima, para não entrar nos telhados)
+      let elevAlvo = ELEVACAO_FRENTE + (((aqui ? elevDaZona(aqui.zona, s.x, s.y) : undefined) ?? ELEVACAO_DIAGONAL) - ELEVACAO_FRENTE) * d - m.perto * 0.22;
       // se o morro fica entre a câmera e ele (atrás de um paredão), a câmera sobe até ver por cima
       if (!foco && s.andar === 'rua') {
         const g = m.giroVisto;
@@ -1346,9 +1359,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const alto = pr.g.getObjectByName('alto-da-torre');
       if (alto) alto.visible = !bate;
     }
+    // (14/12, "os arcos tapam o brejo") no brejo embaixo dos arcos do aqueduto, os arcos perto dele viram vidro
+    // inteiros (não só o pedaço na frente dele): o brejo inteiro aparece, com a bica, a lavadeira e os juncos
+    const sb = s.andar === 'rua' ? zonaDaCurva(s.x, s.y)?.zona.sobeAoNorte : undefined;
+    const noBrejo = sb && s.y < sb.y + 1.5 && s.x > sb.x0 - 1 && s.x < sb.x1 + 1 ? sb : null;
     for (const o of m.pedras) {
       const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));
-      desbotar(o, tapa(cx0));
+      const sobreOBrejo = !!noBrejo && cx0.max.x > s.x - 9 && cx0.min.x < s.x + 9 && cx0.max.z > noBrejo.y - 5 && cx0.min.z < noBrejo.y + 2;
+      desbotar(o, sobreOBrejo || tapa(cx0));
     }
     for (const o of [...(m.sala?.moveis ?? []), ...(m.casa?.i.moveis ?? [])]) {
       const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));
@@ -1365,6 +1383,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       desbotar(o, tapa(b));
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
+    for (const v of m.vapores) animarVapor(v, s.tempo);
     // O FAROL DE NOITE: a luz gira devagar por cima do mar (o farol é um prédio; a torre fica transparente
     // como os outros quando tapa o gladiador)
     const farol = m.predios.get('farol');

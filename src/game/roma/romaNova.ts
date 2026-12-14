@@ -423,13 +423,17 @@ export interface Enfeite {
     | 'anforas-cais' // ânforas empilhadas no cais
     | 'barco-rio' // um barco no rio
     | 'vapor' // o vapor subindo da piscina quente das Termas
+    | 'vapor-forte' // 14/12: o vapor das oficinas, que sobe de verdade (a têmpera da fundição, a eolípila)
     | 'engrenagem' // uma engrenagem grande de bronze, em pé (o Bairro das Máquinas)
     | 'sucata' // um monte de sucata: rodas, canos, pedaços de armadura
     | 'poco' // o poço do Trastevere
     | 'movel' // (14/12/2026, os bairros vivos) um móvel 3D na rua: o `modelo` (a lenha, o tanque, a gaiola das galinhas)
-    | 'guindaste'; // (14/12/2026) o guindaste de roda do Cais dos Armazéns
+    | 'guindaste' // (14/12/2026) o guindaste de roda do Cais dos Armazéns
+    | 'peca'; // 14/12: uma peça da rua com o modelo 3D de um móvel (a bigorna da fundição, o guindaste, as tábuas da Lei)
   x: number;
   y: number;
+  /** 14/12 (o 'vapor-forte'): a altura da boca de onde o vapor sai (sem isso, logo acima do chão). */
+  alto?: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
   ate?: number;
   /** 14/12/2026 (o 'movel'): qual móvel, a pegada (w × h) e para onde fica virado (0 sul, 1 leste, 2 norte, 3 oeste). */
@@ -592,6 +596,7 @@ export type TipoMovel =
   | 'varal-linguicas' | 'varal-ervas' | 'tanque-castelo' | 'carteira-dupla' | 'mo-grande' | 'registros-agua' | 'funil-trigo' | 'balanca-sacos'
   // 10/12: os prédios grandes do rio (moveis3d/grandesRio.ts)
   | 'remos-na-parede' | 'redes-na-parede' | 'redes-votivas-na-parede' | 'serrotes-na-parede' | 'peixe-seco-na-parede' | 'arcos-na-parede' | 'aljavas-na-parede' | 'anzois-na-parede' | 'portas-na-parede' | 'chave-na-parede' | 'alvo-tiro'
+  | 'eolipila' // 14/12: a máquina de vapor da Eólia (o caldeirão no fogo e a bola que gira com o vapor)
   | 'quadro-engrenagens' | 'eixo-engrenagens' | 'fole-grande' | 'cenario-pintado' | 'bastidor-livros' | 'palco-ensaio'
   | 'mascaras-na-parede' | 'relogios-na-parede' | 'lista-na-parede'
   // 10/12: as casas dos recantos (moveis3d/recantos.ts)

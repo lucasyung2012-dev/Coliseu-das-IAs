@@ -30,7 +30,8 @@ const hash = (p: Predio) => {
 };
 
 /** Vira prédio moderno? (a maioria das casas e ínsulas da cidade nova) */
-const TORRES_DA_HISTORIA = new Set(['templo-apolo', 'biblioteca', 'observatorio', 'tabulario']);
+// (14/12: o Tabulário e o Observatório saíram: voltaram a ser de pedra antiga, em classicos3d.ts)
+const TORRES_DA_HISTORIA = new Set(['templo-apolo', 'biblioteca']);
 
 export function ehTorre(p: Predio): boolean {
   if (ANTIGOS.has(p.id) || CASA_SEMPRE.has(p.jeito)) return false;

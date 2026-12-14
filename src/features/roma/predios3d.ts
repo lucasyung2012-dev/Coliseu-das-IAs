@@ -6,6 +6,7 @@ import { montarParede, paredesDaCaixa, relevoDaCaixa, sementeDe, varandas, type 
 import { escurecer, sorteio, tela } from './pixel3d';
 import { alturaDoChao } from './relevo';
 import { ehTorre, montarTorre } from './torres3d';
+import { montarObservatorioAntigo, montarTabulario } from './classicos3d';
 
 /**
  * OS PRÉDIOS DE ROMA EM 3D (passo 2, 05/12/2026). Cada tipo com a sua forma, sempre em pixel:
@@ -22,7 +23,7 @@ import { ehTorre, montarTorre } from './torres3d';
  * por prédio em vez de dezenas.
  */
 
-type Forma = 'torre' | 'casa' | 'insula' | 'templo' | 'curia' | 'basilica' | 'termas' | 'redondo' | 'coliseu' | 'farol';
+type Forma = 'arquivo' | 'observatorio' | 'torre' | 'casa' | 'insula' | 'templo' | 'curia' | 'basilica' | 'termas' | 'redondo' | 'coliseu' | 'farol';
 
 export function formaDe(p: Predio): Forma {
   const j = p.jeito;
@@ -33,6 +34,9 @@ export function formaDe(p: Predio): Forma {
   if (j === 'basilica') return 'basilica';
   if (j.startsWith('termas')) return 'termas';
   if (j === 'senado') return 'curia';
+  // 14/12: o Tabulário de pedra antiga e o Observatório com a cúpula antiga (classicos3d.ts)
+  if (j === 'tabulario') return 'arquivo';
+  if (j === 'observatorio') return 'observatorio';
   if (j.startsWith('templo') || j === 'concordia') return 'templo';
   if (ehTorre(p)) return 'torre';
   if (j.startsWith('insula')) return 'insula';
@@ -45,6 +49,8 @@ export type JeitoDoTelhado = 'duasAguas' | 'quatroAguas' | 'terraco' | 'cupula' 
 export function jeitoDoTelhado(p: Predio): JeitoDoTelhado {
   const f = formaDe(p);
   if (f === 'templo' || f === 'curia') return 'frontao';
+  if (f === 'arquivo') return 'quatroAguas';
+  if (f === 'observatorio') return 'cupula';
   if (f === 'termas') return 'cupula';
   if (f === 'insula' || f === 'torre') return 'terraco';
   if (f === 'basilica') return 'duasAguas';
@@ -612,6 +618,11 @@ export function montarPredio(p: Predio): THREE.Group {
     degraus(obra, x0, x1, z1, frenteChao, 2);
     const t = telhadoDuasAguas(obra, p, x0, x1, z0, z1, topo + 0.3, 0.25);
     void t;
+    return fechar();
+  }
+
+  if (forma === 'arquivo' || forma === 'observatorio') {
+    (forma === 'arquivo' ? montarTabulario : montarObservatorioAntigo)(obra, p, x0, x1, z0, z1, chao, frenteChao, { degraus, cupula });
     return fechar();
   }
 

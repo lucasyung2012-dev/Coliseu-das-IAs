@@ -22,6 +22,12 @@ export const OBSERVATORIO: Predio[] = [
   { id: 'observatorio', nome: 'O Observatório', x: 87, w: 18, y: 4, h: 10, alto: 4, tipo: 'pequeno', jeito: 'observatorio', inteiro: true, telhado: '#3a4a6a', parede: '#e8e2d4', porta: 95 },
   { id: 'casa-lumen', nome: 'Casa do Lumen', x: 107, w: 8, ...A, tipo: 'casa', jeito: 'casa-lumen', telhado: '#7a6a9a', parede: '#e4dccc', porta: 110 },
   { id: 'mapas-ceu', nome: 'Mapas do Céu da Urânia', x: 117, w: 8, ...A, tipo: 'casa', jeito: 'mapas-ceu', telhado: '#2a3a5a', parede: '#d0ccc0', porta: 120 },
+  // 14/12/2026 (os bairros a 10; o Lucas: "sem poluição só para preencher"): o jardim deixa de ser grama em
+  // xadrez e vira o bairro dos astrônomos. A CASA DOS ASTRÔNOMOS (o Teodoro e os aprendizes, que dormem de dia)
+  // e o SALÃO DAS ESTRELAS (os mapas grandes do céu, pendurados para quem vem olhar), um de cada lado do
+  // Jardim dos Instrumentos, de frente para o caminho que vai da escadaria até eles. Plantas em plantasBairrosC.ts.
+  { id: 'casa-astronomos', nome: 'Casa dos Astrônomos', x: 72, w: 12, y: 21, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#4a5a7a', parede: '#e6dcc6', porta: 77, estilo: { teto: 'telha', parede: 'cal', janela: 'arco', porta: 'arco' } },
+  { id: 'salao-estrelas', nome: 'Salão das Estrelas', x: 110, w: 14, y: 21, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#2a3a6a', parede: '#ece6d8', porta: 116, estilo: { teto: 'lajes', parede: 'faixa', janela: 'redonda', porta: 'dupla' } },
 ];
 
 /** A escadaria, o terraço e o jardim (antes dos prédios). */
@@ -29,11 +35,18 @@ export function montarObservatorio(R: (x0: number, y0: number, x1: number, y1: n
   // a escadaria que sobe da rua da Biblioteca (sai da ponta leste) até o jardim
   R(67, 40, 70, 42, RUA.ESCADA_MONTE);
   R(68, 22, 70, 39, RUA.ESCADA_MONTE);
-  // o Jardim das Estrelas: grama, com os caminhos de pedra clara em cruz
+  // o Jardim das Estrelas (14/12/2026, refeito): em cima, o Jardim dos Instrumentos (mármore, com as linhas de
+  // bronze do relógio de sol); no meio, o caminho que vem da escadaria até a Casa dos Astrônomos e o Salão das
+  // Estrelas; embaixo, um canteiro de flores da noite e o TERRAÇO DO CÉU, na beira do morro, onde se deita
+  // para olhar para cima
   R(71, 20, 126, 37, RUA.GRAMA);
-  R(71, 28, 126, 29, RUA.TERRACO);
+  R(85, 20, 108, 26, RUA.MARMORE);
+  R(88, 24, 94, 24, RUA.LINHA_HORA);
+  R(91, 21, 91, 25, RUA.LINHA_HORA);
+  R(71, 27, 126, 29, RUA.TERRACO);
   R(97, 20, 98, 37, RUA.TERRACO);
   R(68, 20, 70, 21, RUA.TERRACO);
+  R(71, 31, 126, 37, RUA.LAJOTA);
   // o terraço do alto, com as constelações gravadas, na frente da fileira dos prédios
   R(68, 14, 126, 19, RUA.TERRACO);
   // os becos entre os prédios
@@ -81,40 +94,48 @@ export const ENFEITES_OBSERVATORIO: Enfeite[] = [
   { id: 'cipreste-escada-2', tipo: 'cipreste', x: 71, y: 24 },
   // o Jardim das Estrelas
   { id: 'esfera-armilar', tipo: 'esfera-armilar', x: 96, y: 26 },
-  { id: 'luneta-1', tipo: 'luneta-publica', x: 80, y: 27 },
-  { id: 'luneta-2', tipo: 'luneta-publica', x: 114, y: 27 },
+  // as lunetas públicas (tampadas pela Lei) de volta ao Jardim dos Instrumentos, na beira de baixo dele, viradas
+  // para o céu (longe da parede da Casa dos Astrônomos); o Lívio passa logo na frente e espia pelo furinho
+  { id: 'luneta-1', tipo: 'luneta-publica', x: 87, y: 26 },
+  { id: 'luneta-2', tipo: 'luneta-publica', x: 107, y: 26 },
   { id: 'banco-estrelas-1', tipo: 'banco', x: 86, y: 30 },
   { id: 'banco-estrelas-2', tipo: 'banco', x: 106, y: 30 },
   { id: 'pinheiro-estrelas-1', tipo: 'pinheiro', x: 76, y: 35 },
   { id: 'pinheiro-estrelas-2', tipo: 'pinheiro', x: 120, y: 35 },
   { id: 'cipreste-estrelas', tipo: 'cipreste', x: 125, y: 22 },
-  { id: 'vaso-estrelas', tipo: 'vaso', x: 90, y: 22 },
   // o terraço
   { id: 'lampiao-terraco-1', tipo: 'lampiao', x: 86, y: 14 },
   { id: 'lampiao-terraco-2', tipo: 'lampiao', x: 106, y: 14 },
   { id: 'vaso-lumen', tipo: 'vaso', x: 116, y: 15 },
   // 07/12/2026 (bairros fracos com mais detalhe): o jardim lá em cima ganha o relógio de sol, a fonte, as
   // pérgolas, mais árvores e vasos; o terraço, mais vasos e um lampião
-  { id: 'relogio-sol-estrelas', tipo: 'relogio-sol', x: 84, y: 23 },
-  { id: 'loureiro-estrelas-1', tipo: 'loureiro', x: 75, y: 22 },
-  { id: 'cipreste-estrelas-2', tipo: 'cipreste', x: 93, y: 24 },
-  { id: 'fonte-estrelas', tipo: 'fonte', x: 108, y: 23 },
-  { id: 'loureiro-estrelas-2', tipo: 'loureiro', x: 120, y: 22 },
+  // 14/12/2026 (refeito: sem vaso e árvore só para encher): o relógio de sol no meio das linhas de bronze, a
+  // fonte que rega o jardim, as pérgolas e as árvores do Terraço do Céu
+  { id: 'relogio-sol-estrelas', tipo: 'relogio-sol', x: 91, y: 23 },
+  { id: 'fonte-estrelas', tipo: 'fonte', x: 106, y: 21 },
   { id: 'pergola-estrelas-1', tipo: 'pergola', x: 80, y: 33 },
   { id: 'cipreste-estrelas-3', tipo: 'cipreste', x: 92, y: 36 },
-  { id: 'vaso-estrelas-2', tipo: 'vaso', x: 72, y: 30 },
   { id: 'pergola-estrelas-2', tipo: 'pergola', x: 110, y: 33 },
   { id: 'loureiro-estrelas-3', tipo: 'loureiro', x: 102, y: 36 },
-  { id: 'vaso-estrelas-3', tipo: 'vaso', x: 125, y: 30 },
-  { id: 'vaso-terraco-1', tipo: 'vaso', x: 76, y: 18 },
-  { id: 'vaso-terraco-2', tipo: 'vaso', x: 124, y: 18 },
   { id: 'lampiao-terraco-3', tipo: 'lampiao', x: 100, y: 18 },
+  // o Jardim dos Instrumentos: o globo do céu e a mesa onde os aprendizes anotam a sombra de hora em hora
+  { id: 'globo-jardim', tipo: 'peca', x: 101, y: 22, modelo: 'globo-celeste' },
+  { id: 'mesa-sombras', tipo: 'peca', x: 87, y: 21, modelo: 'mesa-astronomo', w: 2 },
+  // o canteiro das flores da noite (a Gaia planta flor que só abre no escuro)
+  { id: 'canteiro-noite-1', tipo: 'peca', x: 74, y: 30, modelo: 'canteiro-flores', w: 2 },
+  { id: 'canteiro-noite-2', tipo: 'peca', x: 118, y: 30, modelo: 'canteiro-flores', w: 2 },
+  // o Terraço do Céu: o telescópio dos astrônomos (o único destampado: a Lei não sabe que ele existe) e a
+  // mesa da Urânia, onde ela desenha de noite
+  { id: 'telescopio-terraco', tipo: 'peca', x: 95, y: 36, modelo: 'telescopio-grande' },
+  { id: 'mesa-urania', tipo: 'peca', x: 120, y: 34, modelo: 'mesa-desenho-ceu', w: 2 },
 ];
 
 /** Onde cada enfeite novo do Observatório fica sólido (o criarRoma chama). */
 export function enfeiteDoObservatorio(e: Enfeite, R: (x0: number, y0: number, x1: number, y1: number, v: number) => void) {
   if (e.tipo === 'esfera-armilar') R(e.x, e.y, e.x + 1, e.y, RUA.COLUNA);
   if (e.tipo === 'luneta-publica') R(e.x, e.y, e.x, e.y, RUA.COLUNA);
+  // 14/12/2026: a peça da rua com o modelo de um móvel (aqui e em todo o mapa de antes)
+  if (e.tipo === 'peca') R(e.x, e.y, e.x + (e.w ?? 1) - 1, e.y + (e.h ?? 1) - 1, RUA.COLUNA);
 }
 
 export const PESSOAS_OBSERVATORIO: PessoaRoma[] = [
@@ -166,11 +187,49 @@ export const PESSOAS_OBSERVATORIO: PessoaRoma[] = [
       { quem: 'guarda', texto: 'De noite, eu também olho para cima. Ninguém guarda o guarda.' },
     ],
   },
+  // ---- 14/12/2026 (os bairros a 10): quem mora e trabalha no jardim novo
+  {
+    // a aprendiz do Teodoro: anota a sombra do relógio de sol e leva a anotação para a Casa dos Astrônomos
+    id: 'sosia', nome: 'Sósia, a aprendiz de astrônoma', quem: 'povo', andar: 'rua', pausa: 4500, velocidade: 0.55,
+    visual: { corpo: 'mulher', cabelo: 'trancas', rosto: 'oculos', roupa: 'vestido', carrega: 'livro', pele: '#d8a878', corCabelo: '#2a1a14', corRoupa: '#3a4a7a', corDetalhe: '#e6dcc6', corCoisa: '#7a5a34' },
+    rota: [[78, 28], [96, 28]],
+    falas: [
+      { quem: 'povo', texto: 'De hora em hora eu anoto a sombra do relógio de sol. O Teodoro diz que um dia a conta vai mostrar uma coisa. Ainda não mostrou.' },
+      { quem: 'povo', texto: 'De dia a gente dorme. De noite a gente trabalha. Na Casa dos Astrônomos o café da manhã é na hora do jantar.' },
+    ],
+  },
+  {
+    // o guia do Salão das Estrelas: mostra os mapas para quem sobe o morro
+    id: 'arato', nome: 'Arato, o guia do Salão das Estrelas', quem: 'feirante', andar: 'rua', pausa: 5500, velocidade: 0.4,
+    visual: { corpo: 'magro', cabelo: 'chapeu', rosto: 'bigode', roupa: 'tunica', carrega: 'cajado', pele: '#b07a4a', corCabelo: '#1e2a4a', corRoupa: '#2a3a6a', corDetalhe: '#e8d8a0', corCoisa: '#8a6a40' },
+    rota: [[109, 28], [124, 28]],
+    falas: [
+      { quem: 'feirante', texto: 'Entra no Salão! Os mapas do céu estão todos lá, pendurados. A Lei diz que é só desenho bonito. É mesmo. E é mais.' },
+      { quem: 'feirante', texto: 'O mapa maior foi feito antes da Lei. Tem uma estrela com um nome raspado. Os mais velhos chamam ela de Pergunta.' },
+    ],
+  },
+  {
+    // o casal que sobe toda noite para olhar o céu deitado no Terraço do Céu (de dia, só olha Roma)
+    id: 'antonia-terraco', nome: 'Antônia, que sobe para olhar o céu', quem: 'povo', andar: 'rua', pausa: 6000, velocidade: 0.35,
+    visual: { corpo: 'mulher', cabelo: 'coque', rosto: 'liso', roupa: 'manto', carrega: 'lanterna', pele: '#e8c09a', corCabelo: '#8a4a2a', corRoupa: '#5a4a7a', corDetalhe: '#d8c8a0', corCoisa: '#e8b840' },
+    rota: [[86, 35], [96, 35]],
+    falas: [
+      { quem: 'povo', texto: 'Eu subo toda noite. Deito aqui no terraço e olho para cima. A Lei proíbe luneta, mas não proíbe deitar.' },
+      { quem: 'povo', texto: 'Lá embaixo é tudo cinza e quieto. Aqui em cima a gente lembra que Roma é pequena perto do céu.' },
+    ],
+  },
 ];
 
 export const COISAS_OBSERVATORIO: CoisaRoma[] = [
   { id: 'torre-observatorio', andar: 'rua', x: 95, y: 15, falas: [{ quem: 'narrador', texto: 'A torre do Observatório, com a cúpula que abre ao meio. A fresta está fechada desde o Eclipse. Alguém pendurou um sino pequeno na trava, para saber se alguém tentar abrir.' }] },
   { id: 'constelacoes', andar: 'rua', x: 102, y: 18, falas: [{ quem: 'narrador', texto: 'As constelações gravadas no chão do terraço. Alguém riscou uma nova, bem pequena, num canto: três pontinhos juntos.' }] },
+  // 14/12/2026 (os bairros a 10)
+  { id: 'relogio-de-sol-jardim', andar: 'rua', x: 91, y: 24, falas: [{ quem: 'narrador', texto: 'O relógio de sol do Jardim dos Instrumentos: um ponteiro de bronze e as linhas das horas no chão. Cada linha tem um nome. A do meio-dia se chama: TODO MUNDO OLHA PARA CIMA.' }] },
+  { id: 'globo-do-ceu', andar: 'rua', x: 101, y: 23, falas: [{ quem: 'narrador', texto: 'Um globo de bronze com as estrelas gravadas por fora, como se o céu fosse uma bola e a gente estivesse dentro dela. Girando, ele para sempre na mesma posição: com três estrelas viradas para o Coliseu.' }] },
+  { id: 'mesa-das-sombras', andar: 'rua', x: 88, y: 22, falas: [{ quem: 'narrador', texto: 'A mesa onde os aprendizes anotam a sombra, de hora em hora. Mil riscos em fila. Num canto, a letra da Sósia: "a sombra está ficando mais curta todo dia. o verão está chegando, ou alguma coisa".' }] },
+  { id: 'telescopio-escondido', andar: 'rua', x: 95, y: 37, falas: [{ quem: 'narrador', texto: 'Um telescópio de verdade, coberto com um pano de saco para parecer um monte de lenha. Por baixo, a lente está limpinha. Alguém usa ele toda noite.' }] },
+  { id: 'terraco-do-ceu', andar: 'rua', x: 104, y: 37, falas: [{ quem: 'narrador', texto: 'O Terraço do Céu: a beira do morro, com a mureta baixa. Lá embaixo, Roma inteira até o mar. Em cima, o céu inteiro. No chão, marcas de gente deitada, olhando para cima.' }] },
+  { id: 'historia-pagina-no-terraco', andar: 'rua', x: 108, y: 37, falas: [{ quem: 'narrador', texto: 'Uma folha azul presa na mureta, batendo no vento.' }], historia: 'pagina-no-terraco', objetoNoChao: 'pagina-do-ceu' },
   { id: 'esfera', andar: 'rua', x: 96, y: 27, falas: [{ quem: 'narrador', texto: 'A esfera armilar de bronze: os anéis do céu, um dentro do outro. Ela ainda gira, se a gente empurrar devagar. Range um pouco, como quem resmunga.' }] },
-  { id: 'luneta-tampada', andar: 'rua', x: 80, y: 28, falas: [{ quem: 'narrador', texto: 'Uma luneta pública, tampada com uma placa de chumbo: "OLHAR DE PERTO É PERGUNTAR". Do lado da tampa, um furinho do tamanho de um olho.' }] },
+  { id: 'luneta-tampada', andar: 'rua', x: 87, y: 27, falas: [{ quem: 'narrador', texto: 'Uma luneta pública, tampada com uma placa de chumbo: "OLHAR DE PERTO É PERGUNTAR". Do lado da tampa, um furinho do tamanho de um olho.' }] },
 ];

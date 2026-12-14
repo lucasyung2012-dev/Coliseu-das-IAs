@@ -275,12 +275,24 @@ export function montarMapaNovo(antiga: Roma): Roma {
       // o chão logo atrás da faixa (se for rua, a faixa vira essa rua)
       const atras = topoDe(p) - 1;
       if (atras < 0) continue;
-      const v = rua[atras * W + x]!;
-      if (!andavel(v)) continue;
+      // (14/12/2026, caça aos bugs: os postes brancos atrás das oficinas) se atrás tem uma coisa sólida (a
+      // engrenagem, o barril, o banco), a faixa vira o chão do lado dela, e não mais a coisa copiada para baixo
+      const SOLIDO_DE_ENFEITE = [RUA.COLUNA, RUA.ARVORE, RUA.BANCO, RUA.BANCA, RUA.FONTE, RUA.ENTULHO, RUA.PLACA] as number[];
+      // (14/12/2026, o Posto da Guarda do Tabulário com as árvores do Pesqueiro atrás) a procura anda pela linha de
+      // trás e para num muro: o chão do outro lado de um muro não é o chão daqui (a faixa virava um chão sem chegada)
+      let v = rua[atras * W + x]!;
+      const fechado = [false, false];
+      for (let d = 1; d <= 3 && SOLIDO_DE_ENFEITE.includes(v); d++)
+        [x - d, x + d].forEach((xx, lado) => {
+          const u = rua[atras * W + xx];
+          if (fechado[lado] || !SOLIDO_DE_ENFEITE.includes(v)) return;
+          if (u === undefined || !andavel(u)) fechado[lado] = true;
+          else if (!SOLIDO_DE_ENFEITE.includes(u)) v = u;
+        });
+      if (!andavel(v) || SOLIDO_DE_ENFEITE.includes(v)) continue;
       for (let y = topoDe(p); y < p.y; y++)
         if (y >= 0 && !debaixo[y * W + x] && rua[y * W + x] === RUA.PAREDE) {
-          // (14/12/2026) o que não se atravessa (uma coluna, uma árvore, um banco) logo atrás da faixa virava uma
-          // fileira dele embaixo do telhado: fica anotado aqui, e o teste (tests/faixaAtrasDosPredios.test.ts) confere
+          // o que ainda assim não se atravessa fica anotado (tests/faixaAtrasDosPredios.test.ts confere que não tem nenhum)
           if (ruaSolida(v)) FAIXAS_SOLIDAS.push(`${p.id}: ${x},${y} virou ${v} (o que está em ${x},${atras})`);
           rua[y * W + x] = v;
         }

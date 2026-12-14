@@ -4,6 +4,9 @@ import { alturaDoChao } from './relevo';
 import { escurecer, sorteio, tela, textura } from './pixel3d';
 import { fixar } from './descartar3d';
 
+/** Os enfeites desenhados com mais de um quadradinho de largura na fileira de baixo (o sólido deles é essa fileira). */
+const LARGOS: Record<string, number> = { engrenagem: 2, barris: 2, 'canos-empilhados': 2, sucata: 2, banca: 3, carroca: 3, 'carrinho-farinha': 2 };
+
 /**
  * O QUE BLOQUEIA, EM PÉ (06/12/2026, o Lucas: "tem um monte de barreira invisível"). No 3D, os muros, as
  * muretas, as cercas vivas, as paredes soltas, os bancos, as fontes, as colunas e o entulho eram só pintados
@@ -166,6 +169,12 @@ export function solidosDoPedaco(ro: Roma, px: number, py: number, pedaco: number
       coberto.add(e.y * LARGURA + e.x);
       // o barco puxado para a areia ocupa três quadradinhos: o desenho dele já é o que bloqueia
       if (e.tipo === 'barco-rio') for (let dx = 1; dx < 3; dx++) coberto.add(e.y * LARGURA + e.x + dx);
+      // (14/12) a peça da rua com um móvel maior que um quadradinho: o móvel inteiro é o que bloqueia
+      if (e.tipo === 'peca') for (let dy = 0; dy < (e.h ?? 1); dy++) for (let dx = 0; dx < (e.w ?? 1); dx++) coberto.add((e.y + dy) * LARGURA + e.x + dx);
+      // (14/12, caça aos bugs: os postes brancos do lado da engrenagem e da banca) os desenhos largos já são o que
+      // bloqueia a fileira deles inteira
+      const largura = LARGOS[e.tipo];
+      if (largura) for (let dx = 1; dx < largura; dx++) coberto.add(e.y * LARGURA + e.x + dx);
     }
   for (const o of ro.obstaculos) if (o.andar === 'rua' && o.x >= x0 - 1 && o.x <= x1 && o.y >= y0 - 1 && o.y <= y1) coberto.add(o.y * LARGURA + o.x);
   const porTipo = new Map<Tipo, THREE.Matrix4[]>();

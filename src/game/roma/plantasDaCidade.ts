@@ -18,6 +18,7 @@ import { PLANTAS_NORTE } from './plantasNorte';
 import { PLANTAS_GRANDES_LESTE } from './plantasGrandesLeste';
 import { PLANTAS_DA_HISTORIA } from './plantasDaHistoria';
 import { PLANTAS_BAIRROS_VIVOS } from './plantasBairrosVivos';
+import { PLANTAS_BAIRROS_C } from './plantasBairrosC';
 
 /**
  * AS PLANTAS DE CADA PRÉDIO (o teste, 07/12/2026): primeiro duas, para o Lucas ver o jeito antes de fazer
@@ -56,6 +57,8 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_BAIRROS_VIVOS,
   // 10/12/2026: os lugares da história (o Ludus, a Cúria, o Cofre, o Coliseu, o Observatório...), com as salas dos atos como alas
   ...PLANTAS_DA_HISTORIA,
+  // 14/12/2026: os bairros a 10 (o Depósito dos Registros, o Posto da Guarda, as casas novas do Observatório)
+  ...PLANTAS_BAIRROS_C,
   // A CASA DO RELOJOEIRO (a da Dona Calpúrnia): o protótipo da casa grande (09/12/2026), com porão e sótão
   // (plantaCasaRelojoeiro.ts). Era a "casa da Lívia"; desde 10/12/2026 a Lívia mora na Biblioteca (quartoDaLivia.ts)
   'casa-calpurnia': CASA_RELOJOEIRO,

@@ -188,6 +188,11 @@ export interface ZonaDaCurva {
   olhaAlto?: number;
   /** A câmera vira para um lado fixo (em radianos; Math.PI = olhando para o sul, para o mar). */
   giro?: number;
+  /** 14/12/2026: a inclinação da câmera aqui (em radianos; sem isso, a da diagonal). Mais alta = olha mais de cima. */
+  elev?: number;
+  /** 14/12/2026: um pedaço da zona (ao norte da linha y, entre x0 e x1) onde a câmera sobe até `elev` (o brejo
+   * atrás dos arcos do aqueduto: de cima, ela vê por cima dos arcos e o brejo aparece inteiro). */
+  sobeAoNorte?: { x0: number; x1: number; y: number; elev: number };
 }
 /** Uma zona medida no mapa de antes, levada junto com o bairro dela. */
 const zona = (id: string, bloco: string, x0: number, x1: number, y0: number, y1: number, lado: -1 | 1): ZonaDaCurva => {
@@ -195,6 +200,12 @@ const zona = (id: string, bloco: string, x0: number, x1: number, y0: number, y1:
   return { id, x0: x0 + dx, x1: x1 + dx, y0: y0 + dy, y1: y1 + dy, lado };
 };
 export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
+  // O AQUEDUTO (14/12/2026, caça aos bugs: "a câmera entra embaixo dos telhados"): a rua é uma faixa fina entre
+  // os prédios do aqueduto e os telhados altos da Baixada, logo embaixo. A curva baixa da Baixada deitava a
+  // câmera dentro desses telhados; aqui ela fica de frente e bem mais de cima, e a rua aparece inteira.
+  // No brejo atrás dos arcos (14/12, "o brejo não se lê"), a câmera sobe quase até em cima: vê por cima dos
+  // arcos e o brejo (a bica, a lavadeira, a mula, os juncos) aparece inteiro, sem os arcos na frente.
+  { id: 'aqueduto', x0: 186, x1: 258, y0: 58, y1: 68, lado: 1, giro: 0, elev: (56 * Math.PI) / 180, sobeAoNorte: { x0: 233, x1: 258, y: 64, elev: (74 * Math.PI) / 180 } },
   zona('morro-observatorio', 'observatorio', 67, 130, 0, 44, -1),
   // o Palatino (o morro dos palácios), o Coliseu e o Circo Máximo: lugares grandes, que pedem a curva
   zona('palatino', 'sul', 96, 128, 89, 110, 1),
@@ -209,6 +220,14 @@ export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
   // câmera fica do lado da terra e olha para o sul: o mar, a praia, o porto e o farol ficam na frente
   { id: 'ostia-mar', x0: 2, x1: 46, y0: 190, y1: 231, lado: 1, giro: Math.PI },
 ];
+
+/** A inclinação da câmera numa zona, nesse lugar (a da zona, ou a do pedaço onde ela sobe); sem nenhuma, undefined. */
+export function elevDaZona(z: ZonaDaCurva, x: number, y: number): number | undefined {
+  const s = z.sobeAoNorte;
+  if (!s || z.elev === undefined) return z.elev;
+  const t = suave(s.y + 2, s.y - 1, y) * suave(s.x0 - 2, s.x0 + 1, x) * suave(s.x1 + 2, s.x1 - 1, x);
+  return z.elev + (s.elev - z.elev) * t;
+}
 
 /** A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). */
 export function zonaDaCurva(x: number, y: number): { zona: ZonaDaCurva; peso: number } | null {

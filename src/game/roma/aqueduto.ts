@@ -93,6 +93,17 @@ export const ENFEITES_AQUEDUTO: Enfeite[] = [
   { id: 'lampiao-aqueduto-2', tipo: 'lampiao', x: 176, y: 14 },
   { id: 'cipreste-aqueduto', tipo: 'cipreste', x: 128, y: 12 },
   { id: 'banco-aqueduto', tipo: 'banco', x: 131, y: 12 },
+  // ---- 14/12/2026 (os bairros a 10; o Lucas: "sem poluição só para preencher"): a vida embaixo dos arcos,
+  // toda por causa da água que vaza do canal
+  // a lavadeira usa a água da bica: o tanque de lavar, o cesto e as roupas secando
+  { id: 'tanque-bica', tipo: 'peca', x: 186, y: 7, modelo: 'tanque-lavar', w: 2 },
+  { id: 'cesto-lavadeira', tipo: 'peca', x: 188, y: 7, modelo: 'cesto-roupa' },
+  { id: 'varal-arcos', tipo: 'peca', x: 180, y: 6, modelo: 'varal-roupa', w: 2 },
+  // o consertador do canal: a escada encostada no pilar e os baldes de piche para tapar o furo
+  { id: 'escada-canal', tipo: 'peca', x: 192, y: 10, modelo: 'escada-pedra' },
+  { id: 'piche-canal', tipo: 'peca', x: 193, y: 10, modelo: 'balde-piche' },
+  // a mula da Sérvia bebe na bica antes de subir com os baldes para o alto da Baixada
+  { id: 'mula-aguadeira', tipo: 'peca', x: 176, y: 9, modelo: 'baia-mula', w: 2, h: 2 },
 ];
 
 /** Onde cada enfeite novo do Aqueduto fica sólido (o criarRoma chama). */
@@ -161,12 +172,38 @@ export const PESSOAS_AQUEDUTO: PessoaRoma[] = [
       { quem: 'guarda', texto: 'A terceira ordem é a mais difícil. As pessoas perguntam com os olhos.' },
     ],
   },
+  // ---- 14/12/2026 (os bairros a 10): embaixo dos arcos
+  {
+    // a lavadeira da bica: lava a roupa de meia Baixada com a água que vaza do canal
+    id: 'lavinia', nome: 'Lavínia, a lavadeira da bica', quem: 'povo', andar: 'rua', pausa: 4000, velocidade: 0.45,
+    visual: { corpo: 'mulher', cabelo: 'lenco', rosto: 'sardas', roupa: 'avental', carrega: 'tabua', pele: '#c89068', corCabelo: '#4a7a86', corRoupa: '#d8d0c0', corDetalhe: '#4a7a86', corCoisa: '#c8a060' },
+    rota: [[180, 8], [185, 8]],
+    falas: [
+      { quem: 'povo', texto: 'A água que vaza da bica é a mais limpa de Roma. Vem direto do monte. Eu lavo aqui e a roupa sai cheirando a neve.' },
+      { quem: 'povo', texto: 'Antes vazava pouco. Agora vaza muito. Alguém furou o canal lá em cima. Eu não reclamo: a minha roupa agradece.' },
+    ],
+  },
+  {
+    // o consertador do canal: tapa o furo de dia; de noite alguém fura de novo
+    id: 'poncio', nome: 'Pôncio, o consertador do canal', quem: 'povo', andar: 'rua', pausa: 5000, velocidade: 0.4,
+    visual: { corpo: 'magro', cabelo: 'capuz', rosto: 'barba', roupa: 'tunica-curta', carrega: 'balde', pele: '#a86a40', corCabelo: '#3a3a3a', corRoupa: '#5a5e66', corDetalhe: '#2a2a2a', corCoisa: '#2a2420' },
+    rota: [[188, 10], [191, 10]],
+    falas: [
+      { quem: 'povo', texto: 'Eu tapo o furo do canal com piche. De manhã está tapado. De noite alguém fura de novo. Faz um mês.' },
+      { quem: 'povo', texto: 'O furo é sempre do mesmo tamanho. Do tamanho de uma mão pequena. Quem fura quer que a água caia aqui, para a Baixada. Eu acho que eu também quero.', emocao: 'pensando' },
+    ],
+  },
 ];
 
 export const COISAS_AQUEDUTO: CoisaRoma[] = [
   { id: 'tres-bocas', andar: 'rua', x: 166, y: 12, falas: [{ quem: 'narrador', texto: 'Na frente do castelo, três bocas de bronze com cabeça de leão: FONTES, TERMAS, CASAS. Das duas primeiras sai um fio de água. A das casas está seca e alguém pôs uma flor dentro.' }] },
   { id: 'inscricao-aqueduto', andar: 'rua', x: 185, y: 12, falas: [{ quem: 'narrador', texto: 'No arco do meio, letras grandes: A ÁGUA É DE TODOS. Por cima, mais novo e torto: A ÁGUA É DA LEI. A tinta nova está descascando.' }] },
   { id: 'canaleta-aqueduto', andar: 'rua', x: 152, y: 14, falas: [{ quem: 'narrador', texto: 'A canaleta da rua corre limpa e gelada. Nela boia um barquinho de casca de pinheiro, com uma vela de pano onde alguém desenhou três estrelas.' }] },
+  // 14/12/2026 (os bairros a 10)
+  { id: 'lavadouro-bica', andar: 'rua', x: 186, y: 8, falas: [{ quem: 'narrador', texto: 'O tanque de lavar embaixo da bica. A água cai gelada, faz espuma no sabão de cinza e escorre para o brejo. Os girinos do Névio moram no sabão.' }] },
+  { id: 'furo-do-canal', andar: 'rua', x: 192, y: 9, falas: [{ quem: 'narrador', texto: 'Lá em cima, no canal, uma mancha preta de piche. No meio dela, um furo novo, redondo, do tamanho de uma mão pequena. A água escapa por ele e cai direto na bica.' }] },
+  { id: 'mula-da-bica', andar: 'rua', x: 178, y: 10, falas: [{ quem: 'narrador', texto: 'A mula da Sérvia, bebendo devagar. Nas costas, dois baldes vazios. Ela já sabe o caminho do alto da Baixada sozinha: a Sérvia só vai junto para conversar.' }] },
+  { id: 'historia-tabuinha-no-brejo', andar: 'rua', x: 182, y: 10, falas: [{ quem: 'narrador', texto: 'Uma tabuinha de cera caída no junco, embaixo do arco.' }], historia: 'tabuinha-no-brejo', objetoNoChao: 'tabuinha-da-agua' },
   { id: 'subida-canal', andar: 'rua', x: 196, y: 10, falas: [{ quem: 'narrador', texto: 'Pelo último pilar dá para ver o canal lá em cima, com a água correndo. A única escada fica no beco do Castelo da Água, enrolada lá no alto.' }] },
   { id: 'degraus-tufo', andar: 'rua', x: 146, y: 15, falas: [{ quem: 'narrador', texto: 'Os degraus de tufo que descem para a Baixada. Cada um está gasto no meio, de tanta gente subindo com balde.' }] },
 ];

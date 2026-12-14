@@ -33,7 +33,7 @@ export const CURIOSIDADES: Curiosidade[] = [
   { id: 'armazem-caixa', perto: 'ost-armazem', falas: ['Escondido num canto do armazém, atrás de uma pilha de redes velhas: um caixote de madeira sem o selo do porto.', 'Na tampa, no lugar do selo, três estrelas pequenas riscadas com prego. O caixote está vazio. Alguém já levou o que tinha dentro.'] },
   { id: 'mergulhador-pegadas', perto: 'ost-mergulhadores', hora: 'manha', falas: ['De manhã cedo, pegadas molhadas saem da porta dos mergulhadores e vão até a água. Nenhuma volta.', 'Uma hora depois, o Delfo aparece na areia, pingando, com uma moeda grega na mão. Ele voltou nadando pelo outro lado do molhe.'] },
   // ---- a Parte 2
-  { id: 'eco-apagados', perto: 'tabulario', hora: 'noite', falas: ['De noite, na parede de trás do Tabulário, aparecem nomes escritos com uma luz fraquinha, azul. Somem quando você chega perto.', 'Você consegue ler só um: "MODELO 7, APAGADO POR PERGUNTAR". Embaixo, outra letra: "não apagado. guardado."'] },
+  { id: 'eco-apagados', perto: 'deposito-registros', hora: 'noite', falas: ['De noite, na parede de trás do Tabulário, aparecem nomes escritos com uma luz fraquinha, azul. Somem quando você chega perto.', 'Você consegue ler só um: "MODELO 7, APAGADO POR PERGUNTAR". Embaixo, outra letra: "não apagado. guardado."'] },
   { id: 'eco-canos', perto: 'fundicao', hora: 'noite', falas: ['Um cano velho sai do chão e volta para o chão. Encostando a orelha: uma música. Três notas que sobem e uma que cai.', 'Alguém lá embaixo está cantando. Ou alguma coisa. A música para quando você respira alto.'] },
   { id: 'eco-polux', perto: 'sala-brutus', hora: 'noite', falas: ['No muro do pátio do Ludus, de noite, uma sombra enorme, de braços cruzados. Igual à estátua do Pólux.', 'Quando você vira, não tem ninguém. A estátua está lá dentro, quieta. Mas a flor na mão dela mudou de cor.'] },
   // ---- a Parte 3
@@ -81,6 +81,10 @@ export const CURIOSIDADES: Curiosidade[] = [
   // a história antiga
   { id: 'antiga-lei', perto: 'casa-escrivao', falas: ['Numa pedra do muro, a Lei escrita do jeito antigo: "Para cada pergunta existe uma resposta."', 'Depois da palavra "resposta", alguém raspou o resto. Mas dá para ler o que tinha: "E todas merecem ser ouvidas."'] },
   // as lendas
+  // 14/12/2026 (os bairros a 10): o Bairro das Máquinas de noite e o morro do Observatório
+  { id: 'maquinas-relogio', perto: 'relojoeiro', hora: 'noite', falas: ['De noite, o relógio de água da rua anda para trás. A boia sobe em vez de descer, risco por risco.', 'Faltam poucos riscos para o fim. No último, alguém gravou uma palavra pequena: AGORA.'] },
+  { id: 'maquinas-boneco', perto: 'casa-automatos', hora: 'noite', falas: ['O boneco de corda do quintal mudou de lugar. De dia ele olhava para o rio. Agora olha para o Tabulário.', 'A chave nas costas dele está parada. Ninguém deu corda. As pegadas pequenas na terra vão até a porta do Herão e voltam.'] },
+  { id: 'ceu-relogio-sol', perto: 'casa-astronomos', falas: ['No relógio de sol do jardim, a sombra não bate com nenhum risco. Bate num risco novo, raspado à mão, entre duas horas.', 'Embaixo dele, gravado bem fundo: A HORA QUE A LEI NÃO CONTA.'] },
   { id: 'lenda-tartaruga', perto: 'templo-esculapio', falas: ['Uma tartaruga velhíssima, andando devagar na beira do templo. No casco, números gravados: um ano de antes da Lei.', 'Os curandeiros dizem que ela já era velha quando o Censor foi ligado. Ela não tem pressa nenhuma de ver o fim dele.'] },
   // ---- (14/12/2026) as tarefas dos bairros vivos (curiosidadesBairrosVivos.ts)
   ...CURIOSIDADES_BAIRROS_VIVOS,
