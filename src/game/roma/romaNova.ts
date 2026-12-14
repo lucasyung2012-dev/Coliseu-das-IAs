@@ -430,10 +430,13 @@ export interface Enfeite {
     | 'guindaste'; // (14/12/2026) o guindaste de roda do Cais dos Armazéns
   x: number;
   y: number;
-  /** O móvel 3D do enfeite 'movel' (um tipo de móvel das casas). */
-  modelo?: TipoMovel;
   /** O varal, o alto do arco e a barricada: até onde vão. */
   ate?: number;
+  /** 14/12/2026 (o 'movel'): qual móvel, a pegada (w × h) e para onde fica virado (0 sul, 1 leste, 2 norte, 3 oeste). */
+  modelo?: TipoMovel;
+  w?: number;
+  h?: number;
+  frente?: number;
 }
 
 /** Os chefões que viram troféu e mosaico no fundo do Ludus: os dezesseis da história única, na ordem em que aparecem. */

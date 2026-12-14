@@ -90,7 +90,7 @@ export const ENFEITES_CAMPO: Enfeite[] = [
   { id: 'alvo-2', tipo: 'alvo', x: 62, y: 44 },
   { id: 'pinheiro-campo-2', tipo: 'pinheiro', x: 37, y: 48 },
   { id: 'pinheiro-campo-3', tipo: 'pinheiro', x: 65, y: 49 },
-  { id: 'banco-campo', tipo: 'banco', x: 47, y: 48 },
+  { id: 'banco-campo', tipo: 'banco', x: 47, y: 47 },
   // a rua de baixo
   { id: 'lampiao-campo-sul', tipo: 'lampiao', x: 46, y: 57 },
   { id: 'cipreste-campo', tipo: 'cipreste', x: 25, y: 60 },

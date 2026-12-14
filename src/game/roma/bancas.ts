@@ -58,6 +58,35 @@ const FALAS: Record<string, { quem: 'povo' | 'narrador'; texto: string }[]> = {
     { quem: 'povo', texto: 'Cesto de vime, cesto de junco, cesto com tampa para quem tem segredo. Os grandes servem até de berço.' },
     { quem: 'narrador', texto: 'Dentro de um cesto pequeno, um gato dorme enrolado. O vendedor diz que o gato não está à venda. O gato não diz nada.' },
   ],
+  // a Rua do Teatro e a feira dos livros usados (14/12/2026)
+  'banca-oferendas-panteao': [
+    { quem: 'povo', texto: 'Incenso para Júpiter, mel para Ceres, uma pena de coruja para Minerva! E esse pãozinho redondo é para o deus que você ainda não conhece.' },
+    { quem: 'narrador', texto: 'Num cantinho da banca, flores pequenas amarradas com fita azul. "Essas são para o pedestal vazio", diz a vendedora. "Todo dia alguém leva uma."' },
+  ],
+  'banca-estatuetas-deuses': [
+    { quem: 'povo', texto: 'Deus de barro, pintado à mão! Marte com a lança, Vênus com a concha, Mercúrio com as asinhas no pé. Cabe no bolso e protege do mesmo jeito.' },
+    { quem: 'narrador', texto: 'Uma fileira de estatuetas iguais, todas com o Censor. Estão cheias de poeira. As de Mercúrio acabaram.' },
+  ],
+  'banca-livros-poemas': [
+    { quem: 'povo', texto: 'Poema de amor, poema de guerra, poema de cozinha! Esse aqui é de um poeta que escrevia sobre o próprio gato. Tem quarenta páginas. O gato era gordo.' },
+    { quem: 'narrador', texto: 'Dentro de um livro de poemas, uma flor seca prensada, achatada há muitos anos. O vendedor diz que a flor vai junto, de graça.' },
+  ],
+  'banca-tabuinhas': [
+    { quem: 'povo', texto: 'Tabuinha de cera para a escola! Escreve com o estilete, apaga com o lado chato e escreve de novo. É o caderno que nunca acaba.' },
+    { quem: 'narrador', texto: 'Numa tabuinha usada, mal apagada, ainda se lê com letra de criança: "Por que o céu é azul?". Embaixo, com outra letra: "Pergunta pro Helios".' },
+  ],
+  'banca-livros-mapas': [
+    { quem: 'povo', texto: 'Mapa da Gália, mapa do Egito, mapa do caminho para Óstia com a taverna marcada! Quem tem mapa não se perde. Quem tem dois, discute qual está certo.' },
+    { quem: 'narrador', texto: 'Um mapa de Roma bem antigo. No lugar do Coliseu, só um lago. No lugar do Tabulário, um campo com a palavra: AQUI SE PERGUNTAVA.' },
+  ],
+  'banca-livros-fabia': [
+    { quem: 'povo', texto: 'Livro chamuscado, livro sem capa, livro com bilhete esquecido dentro. Cada um mais barato que um pão, e alimenta mais.' },
+    { quem: 'narrador', texto: 'No fundo da banca, separado, um livro com a capa queimada na ponta e um carimbo redondo: BIBLIOTECA DO CAMPO DE MARTE. A Fábia não põe preço nele.' },
+  ],
+  'banca-livros-criancas': [
+    { quem: 'povo', texto: 'Livro de bicho, livro de figura, livro de adivinha! Para criança é de graça se ela ler a primeira página em voz alta para mim.' },
+    { quem: 'narrador', texto: 'Um livro de figuras aberto: um leão, um menino e uma pergunta escrita embaixo de cada desenho. As respostas foram arrancadas.' },
+  ],
 };
 
 /** As coisas para usar em cada banca (no meio da banca: chega-se pela frente). */

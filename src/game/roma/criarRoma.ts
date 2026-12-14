@@ -648,7 +648,7 @@ export function criarRomaAntiga(): Roma {
       { id: 'beira-da-fonte-estadio', x: 110, y: 122 },
       { id: 'banco-termas', x: 113, y: 135 },
       { id: 'banco-apia', x: 194, y: 136 },
-      { id: 'banco-campo', x: 47, y: 48 },
+      { id: 'banco-campo', x: 47, y: 47 },
       { id: 'banco-estrelas-1', x: 86, y: 30 },
       { id: 'banco-estrelas-2', x: 106, y: 30 },
       { id: 'banco-aqueduto', x: 131, y: 12 },
