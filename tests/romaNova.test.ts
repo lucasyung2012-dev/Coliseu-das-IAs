@@ -308,7 +308,7 @@ describe('a Roma nova: o motor', () => {
       expect(perto, c.id).toBe(true);
     }
     const daqui = ro.pessoas.filter((p) => p.andar === 'rua' && p.rota.every(([x, y]) => doLudus(x, y)));
-    expect(daqui.map((p) => p.id).sort()).toEqual(['brutus', 'cipiao', 'fabricio', 'gala', 'lelia-ludus', 'marcelo-ludus', 'taurino', 'ticio']);
+    expect(daqui.map((p) => p.id).sort()).toEqual(['brutus', 'cipiao', 'diao', 'fabricio', 'gala', 'lelia-ludus', 'lino-areia', 'marcelo-ludus', 'taurino', 'ticio', 'tiria']);
     // CAMINHO CERTO: ninguém atravessa parede, muro, móvel ou enfeite indo de um ponto para o outro
     for (const p of daqui)
       p.rota.forEach(([ax, ay], i) => {

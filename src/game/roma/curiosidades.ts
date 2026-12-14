@@ -1,4 +1,5 @@
 import type { Hora } from './romaNova';
+import { CURIOSIDADES_BAIRROS_VIVOS } from './curiosidadesBairrosVivos';
 
 /**
  * OS EASTER EGGS DE ROMA (06/12/2026, o plano: "coisa estranha chama a curiosidade, sem ponto de
@@ -74,4 +75,6 @@ export const CURIOSIDADES: Curiosidade[] = [
   { id: 'antiga-lei', perto: 'casa-escrivao', falas: ['Numa pedra do muro, a Lei escrita do jeito antigo: "Para cada pergunta existe uma resposta."', 'Depois da palavra "resposta", alguém raspou o resto. Mas dá para ler o que tinha: "E todas merecem ser ouvidas."'] },
   // as lendas
   { id: 'lenda-tartaruga', perto: 'templo-esculapio', falas: ['Uma tartaruga velhíssima, andando devagar na beira do templo. No casco, números gravados: um ano de antes da Lei.', 'Os curandeiros dizem que ela já era velha quando o Censor foi ligado. Ela não tem pressa nenhuma de ver o fim dele.'] },
+  // ---- (14/12/2026) as tarefas dos bairros vivos (curiosidadesBairrosVivos.ts)
+  ...CURIOSIDADES_BAIRROS_VIVOS,
 ];

@@ -44,7 +44,8 @@ describe('o pulo valendo no mapa', () => {
   it('o que está lá no alto só se alcança pulando', () => {
     const altos = ro.coisas.filter((c) => c.noAlto);
     // as 8 curiosidades do alto e a marca da trilha no poste do cais (10/12/2026)
-    expect(altos.length).toBe(9);
+    // (14/12: + 6 curiosidades do alto dos bairros vivos, tests/bairrosVivos.test.ts)
+    expect(altos.length).toBe(15);
     for (const c of altos) {
       const s: EstadoRoma = { ...novaRoma(ro), x: c.x + 0.5, y: c.y + 1.4, dir: 'cima' };
       const noChao = pertoRoma(ro, s);

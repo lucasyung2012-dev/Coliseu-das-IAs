@@ -369,7 +369,7 @@ interface PSpec {
   andares: ASpec[];
 }
 /** A planta montada, com o jeito de achar onde ficou cada móvel (para as falas, a cama e o assento). */
-function montar(p: PSpec) {
+export function montar(p: PSpec) {
   const andares = p.andares.map((a, k) => andar(p.id, k, a, k === 0 ? p.porta : null, p.escadas));
   /** O canto de cima à esquerda do n-ésimo móvel `tipo` do cômodo (no andar k), mais (dx, dy). */
   const achar = (k: number, comodo: string, tipo: TipoMovel, n = 0, dx = 0, dy = 0) => {
@@ -454,7 +454,7 @@ const MOSAICO_ROSA = { tipo: 'mosaico' as const, cor: '#f0e4dc', cor2: '#a85a6a'
 
 /** A planta pronta: a cama, o assento e as falas (o resto vem do montador). */
 type Montada = ReturnType<typeof montar>;
-const pronta = (M: Montada, cama: [number, string, TipoMovel], sentar: [number, string, TipoMovel], olhar: Olhar[]): Planta => ({
+export const pronta = (M: Montada, cama: [number, string, TipoMovel], sentar: [number, string, TipoMovel], olhar: Olhar[]): Planta => ({
   ...M.base,
   camas: [M.achar(cama[0], cama[1], cama[2], 0, 0, 1)],
   sentar: [M.sentarEm(sentar[0], sentar[1], sentar[2])],

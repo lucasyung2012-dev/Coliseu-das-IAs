@@ -588,7 +588,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (cx) pintarEnfeite(cx, e);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
-      const modelo = MODELO_DO_ENFEITE[e.tipo];
+      // (14/12) o enfeite 'movel' dos bairros vivos: o móvel 3D que ele diz (de 1 por 1, ou da largura que vai até `ate`)
+      const modelo = e.tipo === 'movel' && e.modelo ? { tipo: e.modelo, w: Math.max(1, (e.ate ?? e.x + 1) - e.x), h: 1 } : MODELO_DO_ENFEITE[e.tipo];
       // (10/12) as peças do modelo numa malha só (juntar3d.ts): menos desenhos por quadro
       const m3 = modelo ? juntarMovel(movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), 0, modelo.w, modelo.h)) : null;
       if (m3) {

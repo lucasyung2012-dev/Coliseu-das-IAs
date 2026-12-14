@@ -425,9 +425,12 @@ export interface Enfeite {
     | 'vapor' // o vapor subindo da piscina quente das Termas
     | 'engrenagem' // uma engrenagem grande de bronze, em pé (o Bairro das Máquinas)
     | 'sucata' // um monte de sucata: rodas, canos, pedaços de armadura
-    | 'poco'; // o poço do Trastevere
+    | 'poco' // o poço do Trastevere
+    | 'movel'; // (14/12/2026, os bairros vivos) um móvel 3D na rua: o `modelo` (a lenha, o tanque, a gaiola das galinhas)
   x: number;
   y: number;
+  /** O móvel 3D do enfeite 'movel' (um tipo de móvel das casas). */
+  modelo?: TipoMovel;
   /** O varal, o alto do arco e a barricada: até onde vão. */
   ate?: number;
 }

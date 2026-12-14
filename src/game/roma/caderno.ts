@@ -1,6 +1,7 @@
 import type { BairroId } from '../historia/roma';
 import { CENAS_CIDADE } from './cenas';
 import { CURIOSIDADES } from './curiosidades';
+import { TITULOS_BAIRROS_VIVOS } from './curiosidadesBairrosVivos';
 
 /**
  * O CADERNO DO EXPLORADOR (06/12/2026): guarda as marcas da trilha das estrelas com o desenho de cada
@@ -74,6 +75,8 @@ export const TITULO_DA_CURIOSIDADE: Record<string, string> = {
   'curiosidade-lenda-sino': 'O sino sem badalo',
   'curiosidade-antiga-lei': 'A Lei raspada',
   'curiosidade-lenda-tartaruga': 'A tartaruga velha',
+  // (14/12/2026) as tarefas dos bairros vivos
+  ...TITULOS_BAIRROS_VIVOS,
 };
 
 /**

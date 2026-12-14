@@ -786,7 +786,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setAberto(semOsPegos(alvo.c.guardado, objetosRef.current));
     } else if (alvo.tipo === 'coisa') {
       tocar('pagina');
-      const falas = falasDaCoisa(alvo.c, estado.current);
+      // (14/12) a coisa fechada das tarefas dos bairros abre com o que já está no caderno (as curiosidades achadas)
+      const falas = falasDaCoisa(alvo.c, alvo.c.fechadaAte ? { ...estado.current, achados: [...(estado.current.achados ?? []), ...lerCaderno()] } : estado.current);
       // o caderno anota (o Refúgio só depois de aberto)
       if (vaiProCaderno(alvo.c.id) && falas === alvo.c.falas) anotar(alvo.c.id);
       setConversa({ id: alvo.c.id, falas });

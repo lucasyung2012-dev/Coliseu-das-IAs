@@ -5726,6 +5726,8 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 2, h: 2, dx: 0, dy: -1 };
     case 'poco':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'movel':
+      return { w: 1, h: 1, dx: 0, dy: 0 };
   }
 }
 
