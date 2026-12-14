@@ -10,6 +10,7 @@ import { CASA_RELOJOEIRO } from './plantaCasaRelojoeiro';
 import { BIBLIOTECA } from './plantaBiblioteca';
 import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
+import { PLANTAS_MARGENS } from './plantasMargens';
 import { PLANTAS_GRANDES_MAQUINAS } from './plantasGrandesMaquinas';
 import { PLANTAS_RECANTOS } from './plantasRecantos';
 import { PLANTAS_GRANDES_LESTE } from './plantasGrandesLeste';
@@ -37,6 +38,7 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_SUL,
   ...PLANTAS_RECANTOS,
   ...PLANTAS_GRANDES_RIO,
+  ...PLANTAS_MARGENS,
   ...PLANTAS_GRANDES_MAQUINAS,
   ...PLANTAS_GRANDES_LESTE,
   ...PLANTAS_APARTAMENTOS,

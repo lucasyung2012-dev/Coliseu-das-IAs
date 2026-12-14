@@ -49,6 +49,12 @@ export const DESENHO_DA_PISTA: Partial<Record<BairroId, string>> = {
 
 /** O nome curto de cada curiosidade no caderno. */
 export const TITULO_DA_CURIOSIDADE: Record<string, string> = {
+  'curiosidade-pesqueiro-gaivota': 'A gaivota do anel',
+  'curiosidade-pesqueiro-fumaca': 'A fumaça que pergunta',
+  'curiosidade-moinho-meia-noite': 'A volta lenta da roda',
+  'curiosidade-prisca-batente': 'Os riscos do batente',
+  'curiosidade-armazem-caixa': 'O caixote sem selo',
+  'curiosidade-mergulhador-pegadas': 'As pegadas que não voltam',
   'curiosidade-eco-apagados': 'Os nomes azuis do Tabulário',
   'curiosidade-eco-canos': 'A música no cano',
   'curiosidade-eco-polux': 'A sombra no muro do Ludus',

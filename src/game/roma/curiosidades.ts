@@ -24,6 +24,13 @@ export interface Curiosidade {
 }
 
 export const CURIOSIDADES: Curiosidade[] = [
+  // ---- a beira do rio e do mar (14/12/2026): o Pesqueiro, a Margem Velha e Óstia
+  { id: 'pesqueiro-gaivota', perto: 'pesq-lino', falas: ['No beiral da cabana do Lino, uma gaivota velha, de olho em você. Na pata, um anelzinho de bronze.', 'No anel, gravado bem pequeno: "ÓSTIA". Ela veio do mar até aqui, rio acima. O Lino jura que ela vem toda manhã conferir se ele pescou alguma coisa.'] },
+  { id: 'pesqueiro-fumaca', perto: 'pesq-defumadouro', hora: 'noite', falas: ['De noite, a fumaça do defumadouro sai pela fresta do telhado e sobe torta, desenhando no escuro.', 'Por um instante, ela parece um ponto de interrogação. Depois o vento leva. A Cássia diz que a fumaça também tem as perguntas dela.'] },
+  { id: 'moinho-meia-noite', perto: 'mv-moinho', hora: 'noite', falas: ['De noite, a roda do moinho range de um jeito diferente. Contando as voltas, uma delas sai mais devagar, como quem pensa.', 'O Ceto diz que é o rio respirando. Num dos raios da roda, alguém entalhou bem fundo: "o rio não para de perguntar".'] },
+  { id: 'prisca-batente', perto: 'mv-avo-prisca', falas: ['No batente da porta da Avó Prisca, riscos de altura, um em cima do outro, com nomes. São quatro gerações.', 'O risco mais baixo é tão velho que a madeira cresceu por cima. Do lado, um ano escrito: muito antes da Lei. E um nome: Prisca, três anos.'] },
+  { id: 'armazem-caixa', perto: 'ost-armazem', falas: ['Escondido num canto do armazém, atrás de uma pilha de redes velhas: um caixote de madeira sem o selo do porto.', 'Na tampa, no lugar do selo, três estrelas pequenas riscadas com prego. O caixote está vazio. Alguém já levou o que tinha dentro.'] },
+  { id: 'mergulhador-pegadas', perto: 'ost-mergulhadores', hora: 'manha', falas: ['De manhã cedo, pegadas molhadas saem da porta dos mergulhadores e vão até a água. Nenhuma volta.', 'Uma hora depois, o Delfo aparece na areia, pingando, com uma moeda grega na mão. Ele voltou nadando pelo outro lado do molhe.'] },
   // ---- a Parte 2
   { id: 'eco-apagados', perto: 'tabulario', hora: 'noite', falas: ['De noite, na parede de trás do Tabulário, aparecem nomes escritos com uma luz fraquinha, azul. Somem quando você chega perto.', 'Você consegue ler só um: "MODELO 7, APAGADO POR PERGUNTAR". Embaixo, outra letra: "não apagado. guardado."'] },
   { id: 'eco-canos', perto: 'fundicao', hora: 'noite', falas: ['Um cano velho sai do chão e volta para o chão. Encostando a orelha: uma música. Três notas que sobem e uma que cai.', 'Alguém lá embaixo está cantando. Ou alguma coisa. A música para quando você respira alto.'] },
