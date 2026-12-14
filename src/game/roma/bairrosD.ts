@@ -81,7 +81,7 @@ export const PESSOAS_D: PessoaRoma[] = [
     'Azeite da Sabina, prensado a frio! Quem traz a talha de casa paga menos. Quem traz a talha furada paga mais.',
     'Anoto tudo no meu caderninho. Quem não pode pagar hoje, paga depois. O caderninho é grosso, mas o coração é maior.',
   ], { pausa: 6000, velocidade: 0.3 }),
-  p('beco-salustio', 'Salústio, o do sal', 'feirante', [[229, 114], [231, 116]], V('gordo', 'careca', 'bigode', 'avental', 'balde', '#e0a878', '#3a2414', '#f0ece0', '#9a9488', '#d8d8d0'), [
+  p('beco-salustio', 'Salústio, o do sal', 'feirante', [[229, 114], [231, 116]], V('gordo', 'careca', 'bigode', 'avental', 'jarro', '#e0a878', '#3a2414', '#f0ece0', '#9a9488', '#d8d8d0'), [
     'Sabia que o soldado recebia o pagamento em sal? Por isso se chama salário! ... Você já sabia? Todo mundo já sabia.',
     'O sal vem de Óstia, de carroça. Quando chove, o meu depósito chora sal. Eu recolho as lágrimas e vendo de novo.',
   ], { pausa: 5000 }),
@@ -94,7 +94,7 @@ export const PESSOAS_D: PessoaRoma[] = [
     'Um grampo e um assobio. Com isso eu abro qualquer coisa. Mas só a porta de quem perdeu a chave, viu?',
     'Você anda olhando as paredes do beco. Bom. Quem olha parede acha coisa.',
   ], { pausa: 6000, velocidade: 0.3 }),
-  p('beco-hostilio', 'Hostílio, o carregador', 'povo', [[217, 115], [243, 115]], V('homem', 'gorro', 'barba', 'tunica-curta', 'saco', '#8a5030', '#2a1a10', '#7a5a3a', '#4a3a2a', '#a8844e'), [
+  p('beco-hostilio', 'Hostílio, o carregador', 'povo', [[217, 115], [243, 115]], V('homem', 'gorro', 'barba', 'tunica-curta', 'cesto', '#8a5030', '#2a1a10', '#7a5a3a', '#4a3a2a', '#a8844e'), [
     'Do Argileto para o Coliseu, pelo beco, é a metade do caminho. Eu passo aqui vinte vezes por dia. Já conheço cada buraco pelo nome.',
     'Hoje é tábua para o andaime do Colosso. Amanhã também. O Colosso nunca fica pronto e eu nunca fico rico.',
   ], { pausa: 1500, velocidade: 0.7 }),
@@ -201,7 +201,7 @@ export const PESSOAS_D: PessoaRoma[] = [
     'Figo, romã, maçã e uma amendoeira torta. Pode pegar uma fruta. Em troca, deixa uma pergunta no cesto da minha porta.',
     'Os meus netos sobem em todas as árvores. Eu conto as frutas antes e depois. Sempre falta. Eles juram que foi passarinho.',
   ], { pausa: 5500, velocidade: 0.3 }),
-  p('pomar-neta', 'Pômona, a neta do pomareiro', 'crianca', [[186, 175], [192, 175]], V('crianca', 'trancas', 'liso', 'vestido', 'flores', '#d8a070', '#8a4a1a', '#c86a4a', '#f0d890', '#e86a8a'), [
+  p('pomar-neta', 'Pômona, a neta do pomareiro', 'crianca', [[186, 175], [192, 175]], V('crianca', 'trancas', 'liso', 'vestido', 'cesto', '#d8a070', '#8a4a1a', '#c86a4a', '#f0d890', '#e86a8a'), [
     'O vô conta as frutas. Eu conto os passarinhos. Hoje tem mais passarinho que fruta.',
     'A amendoeira torta é a melhor de subir. De lá de cima dá para ver o vapor das Termas.',
   ], { pausa: 1800, velocidade: 0.85 }),
