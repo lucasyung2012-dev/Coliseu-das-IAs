@@ -251,7 +251,55 @@ const SALAO_ESTRELAS: Planta = {
   sentar: [lugar(0, SE.salao, 19, 5)],
 };
 
+// ---------------------------------------------------------------- a Oficina do Vapor (Bairro das Máquinas)
+const OV = {
+  quarto: [1, 1, 7, 4] as R,
+  pecas: [9, 1, 16, 4] as R,
+  oficina: [1, 6, 16, 12] as R,
+};
+const TERRA_VAPOR = { tipo: 'terra' as const, cor: '#7a6a5a', cor2: '#5a4a3e' };
+const TABUA_EOLIA = { tipo: 'tabuas' as const, cor: '#8a7058', cor2: '#6a523e' };
+const PEDRA_PECAS = { tipo: 'pedra' as const, cor: '#7e7a72', cor2: '#5e5a54' };
+const OFICINA_VAPOR: Planta = {
+  porta: 9,
+  parede: '#a87a5a',
+  paredeEstilo: 'tijolo',
+  andares: [
+    {
+      nome: 'a oficina do vapor',
+      w: 18,
+      h: 14,
+      larguraDasPortas: 2,
+      comodos: [
+        // 0: o quarto da Eólia (dorme do lado da oficina, para ouvir se a caldeira chiar)
+        comodo('quarto da Eólia', OV.quarto, TABUA_EOLIA, [[0, 0, 'catre'], [3, 0, 'mesa'], [-1, 0, 'bau-viajante'], [-1, -1, 'castical']]),
+        // 1: as peças: o que ela compra do Ferrúcio (canos, engrenagens, válvulas), separado por tamanho
+        comodo('sala das peças', OV.pecas, PEDRA_PECAS, [
+          [0, 0, 'pilha-canos'], [3, 0, 'engrenagens-caixa'], [-1, 0, 'caixa-dentes'],
+          [3, 2, 'mesa-engrenagens'],
+          [0, -1, 'caixas-velhas', 'norte'], [-1, -1, 'caixa-parafusos', 'norte'],
+        ]),
+        // 2: a oficina: a fornalha e o fole, a eolípila grande no meio, a bancada das válvulas
+        comodo('oficina do vapor', OV.oficina, TERRA_VAPOR, [
+          [0, 0, 'canos-na-parede'], [5, 0, 'forno-pedra'], [7, 0, 'fole-grande'], [13, 0, 'quadro-engrenagens'], [-1, 0, 'pilha-lenha'],
+          [0, 3, 'balde-agua', 'leste'], [-1, 3, 'barril', 'oeste'],
+          [5, 2, 'eolipila'], [11, 3, 'bancada-engrenagens'], [11, 4, 'banco', 'norte'],
+          [0, -1, 'caldeirao', 'norte'], [3, -1, 'barril'], [-1, -1, 'engrenagens-caixa', 'norte'],
+        ], { paredeEstilo: 'tijolo', parede: '#8a5a3e' }),
+      ],
+      semPorta: [[0, 1]],
+    },
+  ],
+  olhar: [
+    olhe(0, OV.oficina, 5, 2, 'A eolípila grande: o caldeirão no fogo, os dois canos e a bola de bronze com os bicos tortos. Quando a água ferve, a bola gira sozinha, chiando. A Eólia diz que é só um brinquedo. Do lado, um desenho dela: a mesma bola, presa numa roda, puxando uma carroça.'),
+    olhe(0, OV.oficina, 11, 3, 'As válvulas da Eólia, cada uma de um tamanho. Uma etiqueta: "PARA A CALDEIRA GRANDE. A LEI DIZ QUE NÃO PODE TER CALDEIRA GRANDE. ENTÃO ESTA É PARA UMA PEQUENA, MUITO FORTE."'),
+  ],
+  camas: [lugar(0, OV.quarto, 0, 1)],
+  sentar: [lugar(0, OV.oficina, 11, 4)],
+};
+
 export const PLANTAS_BAIRROS_C: Record<string, Planta> = {
+  'oficina-vapor': OFICINA_VAPOR,
   'deposito-registros': DEPOSITO_REGISTROS,
   'posto-guarda-tabulario': POSTO_GUARDA_TABULARIO,
   'casa-astronomos': CASA_ASTRONOMOS,

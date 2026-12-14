@@ -4,7 +4,7 @@ import { PLANTAS } from '@/game/roma/plantasDaCidade';
 import { RUA, livreRoma, ruaSolida } from '@/game/roma/romaNova';
 import { NADA, contexto, falarCom, pedidosAtivos, usarPonto } from '@/game/roma/objetosDaHistoria';
 import { CURIOSIDADES } from '@/game/roma/curiosidades';
-import { zonaDaCurva } from '@/features/roma/relevo';
+import { elevDaZona, zonaDaCurva } from '@/features/roma/relevo';
 import { temModelo3d } from '@/features/roma/moveis3d';
 
 /**
@@ -19,7 +19,7 @@ const t = (x: number, y: number) => ro.grades.rua[y * W + x]!;
 
 describe('os bairros a 10 (o grupo C)', () => {
   it('os prédios novos existem, têm planta e dá para entrar pela porta', () => {
-    for (const id of ['deposito-registros', 'posto-guarda-tabulario', 'casa-astronomos', 'salao-estrelas']) {
+    for (const id of ['deposito-registros', 'posto-guarda-tabulario', 'casa-astronomos', 'salao-estrelas', 'oficina-vapor']) {
       const p = ro.predios.find((q) => q.id === id);
       expect(p, id).toBeTruthy();
       expect(PLANTAS[id], id).toBeTruthy();
@@ -94,8 +94,45 @@ describe('os bairros a 10 (o grupo C)', () => {
     expect(zonaDaCurva(220, 90)?.zona.id).toBe('baixada');
   });
 
+  it('no brejo atrás dos arcos a câmera sobe (vê por cima dos arcos); na rua ela fica como estava', () => {
+    const noBrejo = zonaDaCurva(244, 62)!;
+    expect(noBrejo.zona.id).toBe('aqueduto');
+    expect(elevDaZona(noBrejo.zona, 244, 62)!).toBeGreaterThan((70 * Math.PI) / 180);
+    const naRua = zonaDaCurva(244, 67)!;
+    expect(elevDaZona(naRua.zona, 244, 67)).toBeCloseTo(naRua.zona.elev!, 5);
+    // a ponta oeste da rua (longe do brejo) também não muda
+    expect(elevDaZona(noBrejo.zona, 200, 62)).toBeCloseTo(noBrejo.zona.elev!, 5);
+  });
+
+  it('a praça do Tabulário não é um bloco só: meio-fio, o Caminho da Lei e a fila do escrivão', () => {
+    expect(t(10, 57)).toBe(RUA.TRAVERTINO);
+    expect(t(16, 54)).toBe(RUA.BASALTO);
+    expect(t(31, 54)).toBe(RUA.LAJOTA);
+    expect(t(22, 55)).toBe(RUA.MARMORE);
+    // a mesa dos pesos da Lei é sólida e se olha de perto
+    expect(ruaSolida(t(34, 56))).toBe(true);
+    expect(ro.coisas.some((c) => c.id === 'mesa-dos-pesos')).toBe(true);
+  });
+
+  it('o vapor das oficinas: a têmpera da fundição e a eolípila na porta da Oficina do Vapor', () => {
+    const vapores = ro.enfeites.filter((e) => e.tipo === 'vapor-forte');
+    expect(vapores.map((e) => e.id).sort()).toEqual(['vapor-eolipila', 'vapor-fundicao']);
+    expect(ro.enfeites.find((e) => e.id === 'eolipila-patio')?.modelo?.tipo).toBe('eolipila');
+    expect(temModelo3d('eolipila')).toBe(true);
+  });
+
+  it('as lunetas públicas voltaram para a beira do jardim, com a luneta tampada logo na frente', () => {
+    const l = ro.enfeites.find((e) => e.id === 'luneta-1')!;
+    const c = ro.coisas.find((k) => k.id === 'luneta-tampada')!;
+    expect(Math.abs(c.x - l.x) + Math.abs(c.y - l.y)).toBe(1);
+    expect(livreRoma(ro, 'rua', c.x + 0.5, c.y + 0.8)).toBe(true);
+    // e o Lívio, que espia pelo furinho, passa por ali
+    const livio = ro.pessoas.find((p) => p.id === 'livio-luneta')!;
+    expect(livio.rota.some(([x, y]) => Math.abs(x - c.x) <= 2 && Math.abs(y - c.y) <= 2)).toBe(true);
+  });
+
   it('cada pessoa nova tem um caminho e um jeito próprio', () => {
-    const novas = ['decimo-escriba', 'fabia', 'murena', 'quinta-escriba', 'estacio', 'opimia', 'gneu', 'sosia', 'arato', 'antonia-terraco', 'lavinia', 'poncio'];
+    const novas = ['eolia', 'decimo-escriba', 'fabia', 'murena', 'quinta-escriba', 'estacio', 'opimia', 'gneu', 'sosia', 'arato', 'antonia-terraco', 'lavinia', 'poncio'];
     for (const id of novas) {
       const p = ro.pessoas.find((q) => q.id === id)!;
       expect(p, id).toBeTruthy();

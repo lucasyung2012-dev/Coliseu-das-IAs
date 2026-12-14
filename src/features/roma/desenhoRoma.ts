@@ -5720,6 +5720,8 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 3, h: 2, dx: 0, dy: -1 };
     case 'vapor':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'vapor-forte':
+      return { w: 1, h: 1, dx: 0, dy: 0 };
     case 'engrenagem':
       return { w: 2, h: 3, dx: 0, dy: -2 };
     case 'sucata':

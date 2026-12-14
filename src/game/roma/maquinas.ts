@@ -33,6 +33,9 @@ export const MAQUINAS: Predio[] = [
   // DEPÓSITO DOS REGISTROS (onde as tábuas velhas esperam a vez de derreter); na esquina do rio, o POSTO DA
   // GUARDA (quem vem do Caminho dos Barqueiros passa na frente dele). Plantas em plantasBairrosC.ts.
   { id: 'deposito-registros', nome: 'Depósito dos Registros', x: 1, w: 10, y: 34, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#6a6a72', parede: '#cfc6b0', porta: 6, estilo: { teto: 'lajes', parede: 'pedra', janela: 'grade', porta: 'ferro' } },
+  // a OFICINA DO VAPOR da Eólia, no Pátio das Sucatas: ela faz máquina de vapor com o que o Ferrúcio separa
+  // (por isso a oficina fica no pátio dele, e a porta abre para a sucata). Planta em plantasBairrosC.ts.
+  { id: 'oficina-vapor', nome: 'Oficina do Vapor da Eólia', x: 14, w: 8, y: 84, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#5a4a40', parede: '#b8805a', porta: 17, estilo: { teto: 'tabuas', parede: 'tijolo', janela: 'grade', porta: 'ferro' } },
   { id: 'posto-guarda-tabulario', nome: 'Posto da Guarda do Tabulário', x: 39, w: 5, y: 52, h: 6, alto: 2, tipo: 'casa', jeito: 'cidade', telhado: '#6a3a34', parede: '#c8b49a', porta: 41, estilo: { teto: 'telha', parede: 'pedra', janela: 'grade', porta: 'dupla' } },
 ];
 
@@ -90,8 +93,8 @@ export const ENFEITES_MAQUINAS: Enfeite[] = [
   { id: 'lampiao-oficinas-2', tipo: 'lampiao', x: 28, y: 81 },
   // o Pátio das Sucatas
   { id: 'sucata-1', tipo: 'sucata', x: 5, y: 86 },
-  { id: 'sucata-2', tipo: 'sucata', x: 15, y: 85 },
-  { id: 'sucata-3', tipo: 'sucata', x: 19, y: 91 },
+  { id: 'sucata-2', tipo: 'sucata', x: 5, y: 89 },
+  { id: 'sucata-3', tipo: 'sucata', x: 12, y: 93 },
   { id: 'carroca-sucata', tipo: 'carroca', x: 8, y: 92 },
   { id: 'tripe-sucata', tipo: 'tripe', x: 13, y: 89 },
   // o Canal das Rodas
@@ -120,7 +123,7 @@ export const ENFEITES_MAQUINAS: Enfeite[] = [
   // a fundição: a bigorna, o balde de temperar (com o vapor do ferro quente) e o bronze que chegou pelo rio
   { id: 'bigorna-fundicao', tipo: 'peca', x: 15, y: 72, modelo: { tipo: 'bigorna' } },
   { id: 'tempera-fundicao', tipo: 'peca', x: 17, y: 72, modelo: { tipo: 'balde-tempera' } },
-  { id: 'vapor-fundicao', tipo: 'vapor', x: 17, y: 72 },
+  { id: 'vapor-fundicao', tipo: 'vapor-forte', x: 17, y: 72 },
   // o gato do Brontes dorme do lado do balde quente (é o único que não tem medo da fundição)
   { id: 'gato-fundicao', tipo: 'peca', x: 19, y: 72, modelo: { tipo: 'gato-taberna' } },
   // o Herão testa o boneco de corda no quintal (ele anda dez passos e para)
@@ -142,6 +145,11 @@ export const ENFEITES_MAQUINAS: Enfeite[] = [
   { id: 'bronze-cais', tipo: 'peca', x: 39, y: 73, modelo: { tipo: 'barras-bronze' } },
   { id: 'corda-cais', tipo: 'peca', x: 41, y: 73, modelo: { tipo: 'rolos-corda' } },
   { id: 'barco-cais-maquinas', tipo: 'barco-rio', x: 45, y: 72 },
+  // a eolípila de testar, na porta da Oficina do Vapor: a Eólia acende de manhã e o vapor sobe o dia inteiro
+  { id: 'eolipila-patio', tipo: 'peca', x: 19, y: 90, modelo: { tipo: 'eolipila', w: 2, h: 2 } },
+  { id: 'vapor-eolipila', tipo: 'vapor-forte', x: 19, y: 91, alto: 1.7 },
+  // a praça do Tabulário: a MESA DOS PESOS da Lei (a balança oficial: quem vende no bairro vem conferir o peso)
+  { id: 'mesa-pesos-lei', tipo: 'peca', x: 34, y: 56, modelo: { tipo: 'balanca-lei' } },
 ];
 
 export const PESSOAS_MAQUINAS: PessoaRoma[] = [
@@ -179,7 +187,7 @@ export const PESSOAS_MAQUINAS: PessoaRoma[] = [
   },
   {
     id: 'ferrucio', nome: 'Ferrúcio, o sucateiro', quem: 'povo', andar: 'rua', pausa: 3500, velocidade: 0.6,
-    rota: [[9, 87], [18, 88]],
+    rota: [[5, 91], [12, 91]],
     falas: [
       { quem: 'povo', texto: 'Tudo o que Roma joga fora vem parar no meu pátio. Você não imagina o que Roma joga fora.' },
       { quem: 'povo', texto: 'De noite, alguma coisa mexe nas minhas sucatas. Não leva nada. Só arruma. Ontem achei tudo em ordem de tamanho.' },
@@ -265,6 +273,15 @@ export const PESSOAS_MAQUINAS: PessoaRoma[] = [
     ],
   },
   {
+    // a inventora do vapor: testa a eolípila na porta da oficina e vai buscar peça no monte do Ferrúcio
+    id: 'eolia', nome: 'Eólia, a do vapor', quem: 'feirante', andar: 'rua', pausa: 5000, velocidade: 0.45,
+    rota: [[15, 92], [22, 92]],
+    falas: [
+      { quem: 'feirante', texto: 'Água ferve, vira vapor, o vapor empurra. É só isso. Com isso dá para girar uma bola. Com uma bola maior, dá para girar o mundo.' },
+      { quem: 'feirante', texto: 'A Lei diz que máquina de vapor é brinquedo. Ótimo. Eu faço brinquedos. Muito grandes.', emocao: 'pensando' },
+    ],
+  },
+  {
     // o carregador que leva a carga do cais até as oficinas
     id: 'gneu', nome: 'Gneu, o carregador', quem: 'povo', andar: 'rua', pausa: 3500, velocidade: 0.6,
     rota: [[36, 69], [43, 69]],
@@ -292,6 +309,8 @@ export const COISAS_MAQUINAS: CoisaRoma[] = [
   { id: 'quintal-lacrado', andar: 'rua', x: 29, y: 72, falas: [{ quem: 'narrador', texto: 'No quintal da oficina lacrada, uma máquina coberta com pano e amarrada com o selo da Lei. Por baixo do pano dá para ver um pé de metal. Só um. O outro ninguém sabe.' }] },
   { id: 'relogio-da-rua', andar: 'rua', x: 32, y: 72, falas: [{ quem: 'narrador', texto: 'O relógio de água da Ctesíbia, o da rua, para todo mundo saber a hora. A água pinga de um vaso para o outro, e a boia vai marcando os riscos.' }] },
   { id: 'boneco-do-quintal', andar: 'rua', x: 7, y: 72, falas: [{ quem: 'narrador', texto: 'O boneco de corda do Herão, parado no quintal. A chave nas costas ainda está quente: alguém deu corda faz pouco tempo. Ele andou dez passos e parou olhando para o rio.' }] },
+  { id: 'eolipila-da-porta', andar: 'rua', x: 18, y: 91, falas: [{ quem: 'narrador', texto: 'A eolípila da Eólia, chiando na porta da oficina: o caldeirão no fogo e, em cima, a bola de bronze girando com o vapor que sai pelos bicos. Os meninos do bairro contam as voltas. Hoje o recorde é cem.' }] },
+  { id: 'mesa-dos-pesos', andar: 'rua', x: 34, y: 55, falas: [{ quem: 'narrador', texto: 'A mesa dos pesos da Lei: a balança oficial, com os pesos de bronze carimbados. Quem vende no bairro vem aqui conferir o peso. Um dos pesos foi raspado por baixo: está um pouquinho mais leve. Ninguém sabe a favor de quem.' }] },
   { id: 'patio-sucatas', andar: 'rua', x: 11, y: 85, falas: [{ quem: 'narrador', texto: 'O Pátio das Sucatas: rodas, canos, armaduras, uma biga sem eixo. Tudo empilhado em ordem de tamanho, do maior para o menor. O Ferrúcio jura que não foi ele.' }] },
 ];
 
@@ -325,6 +344,18 @@ export function montarMaquinas(R: Ret, Rf: Ret) {
   // 14/12/2026 (os bairros a 10): o PÁTIO DOS REGISTROS atrás do Tabulário, na frente do Depósito, e o
   // corredor do lado do Tabulário que agora chega até ele
   R(1, 40, 11, 43, RUA.PEDRA);
+  // a praça do Tabulário deixa de ser um bloco só de mármore: o meio-fio de travertino na beira da rua e dos
+  // muros, o CAMINHO DA LEI de basalto escuro (da porta do Tabulário até as Tábuas, por onde o arauto passa) e
+  // as lajes gastas da FILA DO ESCRIVÃO, na frente da casa dele
+  R(4, 57, 37, 57, RUA.TRAVERTINO);
+  R(4, 53, 4, 56, RUA.TRAVERTINO);
+  R(37, 53, 37, 56, RUA.TRAVERTINO);
+  R(15, 53, 17, 55, RUA.BASALTO);
+  R(30, 53, 32, 55, RUA.LAJOTA);
+  // e as duas faixas de travertino que cortam a praça em três partes, no ritmo das colunas do Tabulário (a parte
+  // da porta e das Tábuas no meio, a dos bancos de um lado, a do escrivão e da mesa dos pesos do outro)
+  R(10, 53, 10, 56, RUA.TRAVERTINO);
+  R(27, 53, 27, 56, RUA.TRAVERTINO);
   // o quintal das oficinas: a terra preta da fundição e as lajes do relógio de água
   R(13, 71, 19, 73, RUA.TERRA);
   R(31, 71, 33, 73, RUA.LAJOTA);

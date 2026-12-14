@@ -1,5 +1,5 @@
-import { BRONZE, CREME, FERRO, MAD, MAD_CL, MAD_ESC, type Modelo, ci, ciDeitado, cx, nativo, pernas } from './pecas';
-import type * as THREE from 'three';
+import { BRONZE, CREME, FERRO, MAD, MAD_CL, MAD_ESC, type Modelo, brilho, ci, ciDeitado, cx, nativo, pernas } from './pecas';
+import * as THREE from 'three';
 import { MODELOS_LOTE_2 } from './lote2';
 import { MODELOS_LOTE_3 } from './lote3';
 import { MODELOS_LOTE_4 } from './lote4';
@@ -110,6 +110,34 @@ export const MODELOS_GRANDES_MAQUINAS: Record<string, Modelo> = {
       ci(g, 0.06, 0.08, 0.1, (sx * (W - 0.5)) / 2, 0.34, D / 2 - 0.12, '#b8683a', 'liso', 8);
       cx(g, 0.04, 0.08, 0.04, (sx * (W - 0.5)) / 2, 0.44, D / 2 - 0.12, '#f2c14e');
     }
+  }),
+  // 14/12/2026 (os bairros a 10): A EOLÍPILA da Eólia, a máquina de vapor de Alexandria: o fogareiro de tijolo
+  // com o fogo aceso, o caldeirão de bronze em cima, os dois canos que sobem e seguram a bola, e a bola com os
+  // dois bicos tortos (o vapor sai pelos bicos e a bola gira). O vapor que sobe é o enfeite 'vapor-forte'.
+  eolipila: nativo((g, _s, { l, f }) => {
+    const W = Math.min(l, f) - 0.16;
+    cx(g, W, 0.42, W, 0, 0, 0, '#9a5a3a', 'pedra');
+    cx(g, W * 0.5, 0.18, 0.04, 0, 0.08, W / 2, '#2a1a12');
+    brilho(g, W * 0.4, 0.1, 0.03, 0, 0.1, W / 2 + 0.01, '#f08a30');
+    brilho(g, W * 0.2, 0.06, 0.03, 0, 0.13, W / 2 + 0.02, '#f8d060');
+    const r = W * 0.36;
+    ci(g, r * 0.9, r, r * 0.9, 0, 0.42, 0, BRONZE, 'metal', 14);
+    ci(g, r * 0.95, r * 0.95, 0.04, 0, 0.42 + r * 0.9, 0, '#a87a30', 'metal', 14);
+    const topo = 0.42 + r * 0.9 + 0.62;
+    for (const sx of [-1, 1]) {
+      ci(g, 0.035, 0.035, 0.62, sx * r * 0.7, 0.42 + r * 0.9, 0, '#a87a30', 'metal', 6);
+      cx(g, 0.06, 0.06, 0.06, sx * r * 0.62, topo - 0.03, 0, '#a87a30', 'metal');
+    }
+    const bola = new THREE.Mesh(new THREE.SphereGeometry(r * 0.52, 12, 8), new THREE.MeshBasicMaterial({ color: BRONZE }));
+    bola.position.set(0, topo, 0);
+    g.add(bola);
+    for (const sx of [-1, 1]) {
+      ciDeitado(g, 0.03, r * 0.5, sx * r * 0.62, topo, 0, '#a87a30', 'metal');
+      cx(g, 0.05, 0.05, 0.16, sx * r * 0.85, topo - 0.025, sx * 0.07, '#a87a30', 'metal');
+    }
+    // a lenha do lado e o fole pequeno
+    for (let k = 0; k < 3; k++) ciDeitado(g, 0.05, W * 0.4, -W / 2 + 0.1, 0.05 + k * 0.08, -W / 2 + 0.1 + (k % 2) * 0.1, MAD_ESC, 'madeira');
+    cx(g, 0.18, 0.06, 0.12, W / 2 - 0.12, 0.42, W / 2 - 0.1, FERRO, 'metal');
   }),
   // os de pendurar (os mesmos desenhos de antes, finos, agora tratados como coisa da parede: deixam passar embaixo)
   'mascaras-na-parede': MODELOS_LOTE_3['mascaras-parede']!,

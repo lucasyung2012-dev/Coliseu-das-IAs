@@ -251,14 +251,34 @@ export function montarObservatorioAntigo(obra: Obra, p: Predio, x0: number, x1: 
   const MARMORE = '#ece4d2';
   const LINHA = '#cfc4ac';
   const porta = p.porta !== undefined ? p.porta + 0.5 : (x0 + x1) / 2;
-  const base = frenteChao + 0.45;
-  const alas = base + 2.5;
+  // o pódio alto (14/12: mais alto, para a escadaria da frente aparecer de verdade)
+  const base = frenteChao + 0.8;
+  const alas = base + 2.4;
   const larg = x1 - x0;
   const fundo = z1 - z0;
   // 1. O PÓDIO de mármore, com a moldura, e a escadaria na frente da porta
   obra.caixaDe(x0, chao, z0, x1, base, z1, '#d8cfba');
   obra.caixaDe(x0 - 0.08, base - 0.12, z0 - 0.08, x1 + 0.08, base, z1 + 0.08, MARMORE);
-  aj.degraus(obra, porta - 2, porta + 2, z1, frenteChao, 3, '#e0d8c6');
+  // a escadaria inteira (14/12, "os degraus pareciam cortados"): cada degrau vai do chão da rua até a sua altura
+  // (nada de laje boiando), o último chega no alto do pódio, e as duas muretas de mármore fecham os lados
+  {
+    const n = 4;
+    const fundoDegrau = 0.3;
+    const passo = (base - frenteChao) / n;
+    const a0 = porta - 2.2;
+    const a1 = porta + 2.2;
+    for (let k = 0; k < n; k++) {
+      const topoK = frenteChao + passo * (k + 1);
+      const frenteK = z1 + (n - k) * fundoDegrau;
+      obra.caixaDe(a0, frenteChao - 0.05, z1, a1, topoK, frenteK, ['#c4baa2', '#d4cab4', '#e2dac6', '#efe8d6'][k]!);
+      // a quina gasta de cada degrau (a linha escura embaixo do bico): é o que faz o degrau aparecer de cima
+      obra.caixaDe(a0, topoK - passo * 0.45, frenteK, a1, topoK - passo * 0.3, frenteK + 0.015, '#a89c84');
+    }
+    for (const [m0, m1] of [[a0 - 0.32, a0], [a1, a1 + 0.32]] as const) {
+      obra.caixaDe(m0, frenteChao - 0.05, z1, m1, base + 0.22, z1 + n * fundoDegrau + 0.04, MARMORE);
+      obra.caixaDe(m0 - 0.03, base + 0.22, z1, m1 + 0.03, base + 0.3, z1 + n * fundoDegrau + 0.07, LINHA);
+    }
+  }
   // 2. AS ALAS BAIXAS (a caixa inteira), com as janelas altas e estreitas e a porta de bronze
   const pe = Math.round((alas - base) * PX);
   const ala = (frente: boolean, comp: number) => (c: CanvasRenderingContext2D, w: number, h: number) => {

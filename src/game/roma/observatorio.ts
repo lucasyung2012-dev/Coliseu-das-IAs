@@ -94,9 +94,10 @@ export const ENFEITES_OBSERVATORIO: Enfeite[] = [
   { id: 'cipreste-escada-2', tipo: 'cipreste', x: 71, y: 24 },
   // o Jardim das Estrelas
   { id: 'esfera-armilar', tipo: 'esfera-armilar', x: 96, y: 26 },
-  // as lunetas públicas (tampadas pela Lei) ficam no Terraço do Céu, na beira, apontadas para Roma
-  { id: 'luneta-1', tipo: 'luneta-publica', x: 82, y: 37 },
-  { id: 'luneta-2', tipo: 'luneta-publica', x: 114, y: 37 },
+  // as lunetas públicas (tampadas pela Lei) de volta ao Jardim dos Instrumentos, na beira de baixo dele, viradas
+  // para o céu (longe da parede da Casa dos Astrônomos); o Lívio passa logo na frente e espia pelo furinho
+  { id: 'luneta-1', tipo: 'luneta-publica', x: 87, y: 26 },
+  { id: 'luneta-2', tipo: 'luneta-publica', x: 107, y: 26 },
   { id: 'banco-estrelas-1', tipo: 'banco', x: 86, y: 30 },
   { id: 'banco-estrelas-2', tipo: 'banco', x: 106, y: 30 },
   { id: 'pinheiro-estrelas-1', tipo: 'pinheiro', x: 76, y: 35 },
@@ -230,5 +231,5 @@ export const COISAS_OBSERVATORIO: CoisaRoma[] = [
   { id: 'terraco-do-ceu', andar: 'rua', x: 104, y: 37, falas: [{ quem: 'narrador', texto: 'O Terraço do Céu: a beira do morro, com a mureta baixa. Lá embaixo, Roma inteira até o mar. Em cima, o céu inteiro. No chão, marcas de gente deitada, olhando para cima.' }] },
   { id: 'historia-pagina-no-terraco', andar: 'rua', x: 108, y: 37, falas: [{ quem: 'narrador', texto: 'Uma folha azul presa na mureta, batendo no vento.' }], historia: 'pagina-no-terraco', objetoNoChao: 'pagina-do-ceu' },
   { id: 'esfera', andar: 'rua', x: 96, y: 27, falas: [{ quem: 'narrador', texto: 'A esfera armilar de bronze: os anéis do céu, um dentro do outro. Ela ainda gira, se a gente empurrar devagar. Range um pouco, como quem resmunga.' }] },
-  { id: 'luneta-tampada', andar: 'rua', x: 82, y: 36, falas: [{ quem: 'narrador', texto: 'Uma luneta pública, tampada com uma placa de chumbo: "OLHAR DE PERTO É PERGUNTAR". Do lado da tampa, um furinho do tamanho de um olho.' }] },
+  { id: 'luneta-tampada', andar: 'rua', x: 87, y: 27, falas: [{ quem: 'narrador', texto: 'Uma luneta pública, tampada com uma placa de chumbo: "OLHAR DE PERTO É PERGUNTAR". Do lado da tampa, um furinho do tamanho de um olho.' }] },
 ];

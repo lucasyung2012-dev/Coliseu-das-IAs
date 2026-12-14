@@ -87,7 +87,7 @@ const MEDIDAS: Record<string, [number, number]> = {
   // a mó grande do moinho e o banco de registros da água)
   'varal-linguicas': [2, 1], 'varal-ervas': [2, 1], 'tanque-castelo': [6, 4], 'carteira-dupla': [2, 1], 'mo-grande': [3, 3], 'registros-agua': [3, 1], 'funil-trigo': [2, 2], 'balanca-sacos': [2, 1],
   // 10/12: as casas grandes do Bairro das Máquinas e do Campo de Marte (moveis3d/grandesMaquinas.ts)
-  'quadro-engrenagens': [2, 1], 'eixo-engrenagens': [3, 2], 'fole-grande': [2, 1], 'cenario-pintado': [2, 1], 'bastidor-livros': [2, 1], 'palco-ensaio': [3, 2],
+  eolipila: [2, 2], 'quadro-engrenagens': [2, 1], 'eixo-engrenagens': [3, 2], 'fole-grande': [2, 1], 'cenario-pintado': [2, 1], 'bastidor-livros': [2, 1], 'palco-ensaio': [3, 2],
   // 10/12: as casas dos recantos (a roda da cordoeira e os colchões empilhados)
   'roda-cordoeiro': [2, 1], 'colchoes-empilhados': [2, 1],
   // o elevador: o poço na parede, 2 de largura

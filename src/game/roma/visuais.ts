@@ -177,6 +177,7 @@ export const VISUAIS_MAQUINAS: Record<string, Visual> = {
   'quinta-escriba': { corpo: 'crianca', cabelo: 'trancas', rosto: 'sardas', roupa: 'tunica-curta', carrega: 'graveto', pele: '#e0b088', corCabelo: '#5a3a1a', corRoupa: '#c8b878', corDetalhe: '#6a6a72', corCoisa: '#8a6a40' },
   estacio: { corpo: 'gordo', cabelo: 'gorro', rosto: 'barba', roupa: 'tunica-curta', carrega: 'remo', pele: '#9a6038', corCabelo: '#7a3a2a', corRoupa: '#4a5a6a', corDetalhe: '#c8a060', corCoisa: '#a87a4a' },
   opimia: { corpo: 'mulher', cabelo: 'rabo', rosto: 'sardas', roupa: 'avental', carrega: 'bolsa', pele: '#e8c09a', corCabelo: '#2a1a14', corRoupa: '#8a7a3a', corDetalhe: '#4a4a52', corCoisa: '#6a4a2a' },
+  eolia: { corpo: 'mulher', cabelo: 'comprido', rosto: 'oculos', roupa: 'avental', carrega: 'panela', pele: '#c89068', corCabelo: '#6a2a1a', corRoupa: '#5a4a40', corDetalhe: '#d8a838', corCoisa: '#a87a30' },
   gneu: { corpo: 'homem', cabelo: 'espetado', rosto: 'bigode', roupa: 'remendada', carrega: 'pedra', pele: '#b07a4a', corCabelo: '#1a1a1a', corRoupa: '#9a8064', corDetalhe: '#5a4a3a', corCoisa: '#b8843a' },
 };
 
