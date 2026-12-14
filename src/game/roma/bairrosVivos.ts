@@ -240,9 +240,29 @@ export function montarBairrosVivos(rua: Uint8Array, W: number, H: number): { pre
   enf('banca-nozes', 'banca', 250, 135);
   enf('coliseu-cartaz-1', 'cartaz', 229, 137);
   enf('coliseu-cartaz-2', 'cartaz', 257, 137);
-  olhar('coliseu-bilheteria', 240, 162, 'A mesinha da bilheteria: tabuinhas de osso com um número, a fila e o lugar. As da frente são para os senadores. As de cima, lá no alto, para o povo. Um menino pergunta se a de cima vê melhor. O bilheteiro não sabe responder.');
+  olhar('coliseu-bilheteria', 240, 162, 'A mesinha da bilheteria: tabuinhas de osso com um número, a fila e o lugar. As da frente são para os senadores. As de cima, lá no alto, para o povo. Um menino pergunta se a de cima vê melhor. O bilheteiro não sabe responder.', {
+    guardado: {
+      titulo: 'A gaveta da bilheteria',
+      tipo: 'gaveteiro',
+      partes: [
+        { nome: 'gaveta de cima', itens: [{ nome: 'Tabuinha de osso', icone: 'etiqueta', texto: 'Uma tabuinha de osso com um número riscado: setor 4, fila 12, lugar 30. Lá em cima, onde o povo grita mais.' }] },
+        { nome: 'gaveta do meio', itens: [{ nome: 'Lista dos senadores', icone: 'pagina', texto: 'A lista dos lugares da frente, com os nomes dos senadores. Um nome está riscado e reescrito três vezes: ninguém quer sentar do lado dele.' }] },
+        { nome: 'gaveta de baixo', itens: [{ nome: 'Moedas da fila', icone: 'moeda', texto: 'Moedas pequenas, separadas em montinhos. Um montinho tem um bilhete: "para quem não tem como pagar, de um amigo".' }] },
+      ],
+    },
+  });
   olhar('coliseu-nozes', 251, 136, ['Nozes torradas, castanhas, grão-de-bico com sal! Quem assiste aos Jogos com fome grita mais alto.', 'Embaixo da banca, um saco escrito "para o Leão Mecânico". Está cheio de parafusos.']);
-  olhar('coliseu-cartaz-1', 229, 136, 'Um cartaz dos Jogos: "HOJE: OS CONDENADOS DO LUDUS CONTRA AS ONDAS!" Alguém riscou CONDENADOS e escreveu por cima, com carvão: HERÓIS.');
+  olhar('coliseu-cartaz-1', 229, 136, 'Um cartaz dos Jogos: "HOJE: OS CONDENADOS DO LUDUS CONTRA AS ONDAS!" Alguém riscou CONDENADOS e escreveu por cima, com carvão: HERÓIS.', {
+    porDia: [
+      'O cartaz dos Jogos, hoje: "CORRIDA DE BIGAS E ACROBATAS DE ÓSTIA!" Alguém desenhou um cavalo com seis pernas.',
+      'O cartaz dos Jogos, hoje: "SEM JOGOS. A ARENA DESCANSA." Embaixo, com carvão: "a areia também cansa".',
+      'O cartaz dos Jogos, hoje: "OS CONDENADOS DO LUDUS CONTRA AS ONDAS!" Alguém riscou CONDENADOS e escreveu por cima: HERÓIS.',
+      'O cartaz dos Jogos, hoje: "DESFILE DOS LUTADORES E DISTRIBUIÇÃO DE PÃO!" A palavra PÃO está escrita maior que o resto.',
+      'O cartaz dos Jogos, hoje: "CAÇADA: AS FERAS DA ÁFRICA!" Um menino escreveu do lado: "coitadas das feras".',
+      'O cartaz dos Jogos, hoje: "MÚSICA, MÍMICA E O URSO QUE DANÇA!" O urso, dizem, dança melhor que o mímico.',
+      'O cartaz dos Jogos, hoje: "A GRANDE LUTA DA TEMPORADA!" Não diz quem luta. Diz só: "VENHA CEDO".',
+    ],
+  });
   olhar('coliseu-cartaz-2', 257, 136, 'Um cartaz velho, de outra temporada, desbotado de sol. Embaixo dele, um mais velho ainda. E embaixo desse, mais um. O Coliseu é feito de cartazes, um por cima do outro.');
   tarefa('tarefa-coliseu-pena-coroa', 238, 129,
     ['Na porta da casa do arauto, um cartaz em branco, preso com quatro pregos. Num canto, bem pequeno, o desenho de uma pena cruzada com uma coroa. O Lépido, o colador de cartazes, diz que esse desenho aparece de noite nos cartazes dele. Em três, ele não teve coragem de arrancar.'],
@@ -351,6 +371,85 @@ export function montarBairrosVivos(rua: Uint8Array, W: number, H: number): { pre
       'Quando os guardas passam, a gente para e finge que está lavando a mão. Os guardas fingem que acreditam.',
     ], { pausa: 1700, velocidade: 0.85 }),
   );
+
+  // ================================================================ O QUE FALTAVA PARA O 10 (14/12, segunda volta)
+  // Cada bairro destes já tinha todo prédio abrindo; faltava o que fazer na rua e o detalhe do ofício de cada um.
+  // PALATINO: a Sibila dá um oráculo por dia (na porta dela); os braseiros de Apolo na frente do templo; a harpa da escola.
+  movel('palatino-incenso-sibila', 'incensario', 158, 167);
+  olhar('palatino-oraculo', 158, 168, 'Uma tabuinha pendurada na porta da Sibila: o oráculo do dia. Muda toda manhã.', {
+    porDia: [
+      'O oráculo de hoje, na porta da Sibila: "Quem procura uma chave, olhe primeiro no próprio bolso."',
+      'O oráculo de hoje: "A água que corre embaixo sabe mais que a água parada em cima."',
+      'O oráculo de hoje: "Um passo para trás também é um passo."',
+      'O oráculo de hoje: "Pergunte duas vezes. A segunda resposta é a verdadeira."',
+      'O oráculo de hoje: "O pássaro que canta mais alto não é o que voa mais longe."',
+      'O oráculo de hoje: "Quem divide o pão nunca come sozinho."',
+      'O oráculo de hoje: "Hoje não. Amanhã, talvez." Embaixo, com outra letra: "ela estava com preguiça".',
+    ],
+  });
+  movel('palatino-braseiro-1', 'braseiro', 137, 168);
+  movel('palatino-braseiro-2', 'braseiro', 147, 168);
+  olhar('palatino-braseiros', 146, 169, 'Os braseiros de Apolo nunca apagam. Uma menina do templo joga uma pitada de incenso a cada hora; a fumaça sobe reta quando o dia vai ser bom, e torta quando vai chover.');
+  movel('palatino-harpa', 'harpa', 171, 168);
+  olhar('palatino-harpa', 170, 168, 'A harpa de treino da Escola de Música, deixada na porta para pegar sol (a madeira gosta). Uma corda está desafinada de propósito: o mestre diz que é para os alunos aprenderem a ouvir.');
+
+  // COLISEU: o programa do dia no cartaz grande; a gaveta da bilheteria abre; as almofadas da Víbia; o cocho da fila.
+  movel('coliseu-almofadas', 'pilha-almofadas', 247, 129);
+  movel('coliseu-cocho', 'cocho', 257, 163);
+  olhar('coliseu-cocho', 256, 163, 'Um cocho de pedra com água fresca, para a fila dos Jogos. Os guardas enchem de manhã; à tarde já tem uma tampinha de cada torcida boiando.');
+
+  // LUDUS: o altar de Nêmesis no pátio de baixo (cada um deixa uma coisa antes de lutar); as armas de treino no pátio.
+  movel('ludus-altar', 'altar', 281, 183);
+  movel('ludus-braseiro-1', 'braseiro', 279, 183);
+  movel('ludus-braseiro-2', 'braseiro', 283, 183);
+  olhar('ludus-altar', 281, 184, 'O altarzinho de Nêmesis, a deusa da sorte que vira. Antes de lutar, cada um deixa uma coisa aqui.', {
+    porDia: [
+      'No altar de Nêmesis, hoje: uma moeda gasta e um dente de leão (do leão de verdade, jura quem deixou).',
+      'No altar de Nêmesis, hoje: uma tira de couro trançada. Alguém amarrou a sandália com barbante para poder deixar.',
+      'No altar de Nêmesis, hoje: um pão pequeno, ainda morno. O Fabrício finge que não sabe de quem é.',
+      'No altar de Nêmesis, hoje: um desenho de criança, um gladiador grandão segurando uma flor.',
+      'No altar de Nêmesis, hoje: nada. Dia sem luta. Só a fumaça dos braseiros e um gato dormindo em cima.',
+      'No altar de Nêmesis, hoje: uma pedrinha lisa do rio, com um X riscado. "Para voltar", escreveram embaixo.',
+      'No altar de Nêmesis, hoje: três penas de ganso e um bilhete: "para quem escreve sobre nós, escrever bonito".',
+    ],
+  });
+  movel('ludus-armas-1', 'suporte-armas', 300, 152);
+  movel('ludus-armas-2', 'suporte-armas', 300, 153);
+  olhar('ludus-armas', 299, 152, 'As armas de treino: espadas de madeira, escudos de vime, lanças sem ponta. Cada uma com um nome riscado no cabo. A mais gasta não tem nome: é a que todo mundo pega primeiro.');
+
+  // BAIXADA: o muro dos recados (um por dia); a caixa dos achados da fonte; a gaiola dos pombos; as flores da ínsula.
+  enf('baixada-recados', 'cartaz', 213, 93);
+  olhar('baixada-recados', 213, 94, 'O muro dos recados da Baixada: quem não sabe escrever pede para quem sabe. Muda todo dia.', {
+    porDia: [
+      'No muro dos recados, hoje: "PERDI UMA CABRA. ATENDE POR NADA. É BRANCA." Embaixo: "achei uma cabra branca, ela não atendeu".',
+      'No muro dos recados, hoje: "Conserto telha, panela e coração partido. Os dois primeiros com garantia."',
+      'No muro dos recados, hoje: "A água da fonte está boa. Quem jogou o sapato, tira." Assinado: a Velha Ópia.',
+      'No muro dos recados, hoje: "Troco duas galinhas por um banco que não balança."',
+      'No muro dos recados, hoje: "Aula de letras de graça, de noite, na escadinha. Traz a lamparina."',
+      'No muro dos recados, hoje: "O cobrador passa amanhã." Embaixo, várias letras diferentes: "obrigado pelo aviso".',
+      'No muro dos recados, hoje: um coração grande desenhado a carvão e só uma letra dentro. Metade da Baixada acha que é para ela.',
+    ],
+  });
+  movel('baixada-achados', 'bau-remendado', 204, 93);
+  olhar('baixada-achados', 204, 94, 'A caixa dos achados da fonte: o que cai na água ou fica esquecido no banco vem parar aqui. Quem perdeu, pega.', {
+    guardado: {
+      titulo: 'A caixa dos achados',
+      tipo: 'bau',
+      bilhete: 'Na tampa, riscado: "achou, guarda aqui. perdeu, procura aqui. não pega o que não é seu (Tuco, isso é com você)".',
+      partes: [
+        { nome: 'em cima', itens: [
+          { nome: 'Sandália sem par', icone: 'etiqueta', texto: 'Uma sandália esquerda, pequena. Faz três semanas que está aqui. A direita deve estar no fundo da fonte.' },
+          { nome: 'Pião de madeira', icone: 'piao', texto: 'Um pião pintado de vermelho, com o nome BIA queimado embaixo. A Bia diz que não é dela. O Tuco diz que é.' },
+        ] },
+        { nome: 'no fundo', itens: [
+          { nome: 'Moedinha furada', icone: 'moeda', texto: 'Uma moeda com um furo no meio, de pendurar no pescoço. Não vale nada para comprar, e vale muito para alguém.' },
+          { nome: 'Bilhete molhado', icone: 'bilhete', texto: 'Um bilhete que caiu na fonte. Só dá para ler o fim: "...e me espera na ponte".' },
+        ] },
+      ],
+    },
+  });
+  movel('baixada-pombos', 'gaiola-pombos', 196, 81);
+  movel('baixada-flores', 'cesto-flores', 242, 81);
 
   // ---------------------------------------------------------------- as casas das Termas
   const predios: Predio[] = CASAS.map((c) => ({
