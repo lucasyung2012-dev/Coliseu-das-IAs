@@ -12,6 +12,7 @@ import { PLANTAS_GRANDES_BAIXADA_1 } from './plantasGrandesBaixada1';
 import { PLANTAS_GRANDES_RIO } from './plantasGrandesRio';
 import { PLANTAS_GRANDES_MAQUINAS } from './plantasGrandesMaquinas';
 import { PLANTAS_RECANTOS } from './plantasRecantos';
+import { PLANTAS_BAIRROS_D } from './plantasBairrosD';
 import { PLANTAS_GRANDES_LESTE } from './plantasGrandesLeste';
 import { PLANTAS_DA_HISTORIA } from './plantasDaHistoria';
 
@@ -36,6 +37,8 @@ export const PLANTAS: Record<string, Planta> = {
   ...PLANTAS_BAIXADA,
   ...PLANTAS_SUL,
   ...PLANTAS_RECANTOS,
+  // 14/12/2026: as casas novas da Ilha e do Cais dos Armazéns (plantasBairrosD.ts)
+  ...PLANTAS_BAIRROS_D,
   ...PLANTAS_GRANDES_RIO,
   ...PLANTAS_GRANDES_MAQUINAS,
   ...PLANTAS_GRANDES_LESTE,

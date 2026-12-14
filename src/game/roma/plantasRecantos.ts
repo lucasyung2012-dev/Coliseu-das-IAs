@@ -2278,3 +2278,6 @@ export const PLANTAS_RECANTOS: Record<string, Planta> = {
   'recanto-jardim-viuva': CASA_VIUVA,
   'recanto-pomar-pomareiro': CASA_POMAREIRO,
 };
+
+/** (14/12/2026) O montador e alguns pisos, para as casas novas da Ilha e do Cais dos Armazéns (plantasBairrosD.ts). */
+export { montar, pronta, TABUA, TABUA_BARCO, TABUA_VELHA, TABUA_CLARA, TERRA, TERRA_ERVA, PEDRA, PEDRA_RIO, LADRILHO, LADRILHO_AZUL, XADREZ_CURA, MOSAICO_VERDE, MOSAICO_PORTO, MARMORE_BRANCO };

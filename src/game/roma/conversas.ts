@@ -1,5 +1,7 @@
 import { presente, type EstadoRoma, type PessoaRoma, type Roma } from './romaNova';
 import { TERMAS } from './termas';
+import { PAPOS_PROPRIOS } from './bairrosD';
+import { ehBicho } from '@/ui/pixel/bichos';
 
 /**
  * AS PESSOAS CONVERSANDO ENTRE SI (06/12/2026, o Lucas: "pessoas conversando entre si, com balões").
@@ -76,7 +78,7 @@ export function papoAgora(r: Roma, s: EstadoRoma): PapoNaRua | null {
   // um respiro entre uma conversa e outra
   if (dentro > DURA * 0.86) return null;
   const perto = r.pessoas.filter((p) => {
-    if (p.andar !== s.andar || !presente(p, s) || p.quem === 'brutus') return false;
+    if (p.andar !== s.andar || !presente(p, s) || p.quem === 'brutus' || (p.visual && ehBicho(p.visual.corpo))) return false;
     const at = s.pessoas[p.id];
     return !!at && Math.hypot(at.x - s.x, at.y - s.y) < PERTO_DO_HEROI;
   });
@@ -95,7 +97,8 @@ export function papoAgora(r: Roma, s: EstadoRoma): PapoNaRua | null {
   const [a, b] = pares[h % pares.length]!;
   const at = s.pessoas[a.id]!;
   const boato = nasTermas(r, at.x, at.y);
-  const lista = boato ? BOATOS : PAPO;
+  // (14/12/2026) quem tem o seu assunto (o cordoeiro com o tanoeiro, as vendedoras do beco...) fala dele
+  const lista = boato ? BOATOS : PAPOS_PROPRIOS[a.id] ?? PAPOS_PROPRIOS[b.id] ?? PAPO;
   const [fa, fb] = lista[(h >>> 4) % lista.length]!;
   const primeira = dentro < DURA * 0.43;
   return { a, b, fala: primeira ? a : b, texto: primeira ? fa : fb, boato };

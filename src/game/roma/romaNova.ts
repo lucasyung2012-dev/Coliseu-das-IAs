@@ -425,7 +425,8 @@ export interface Enfeite {
     | 'vapor' // o vapor subindo da piscina quente das Termas
     | 'engrenagem' // uma engrenagem grande de bronze, em pé (o Bairro das Máquinas)
     | 'sucata' // um monte de sucata: rodas, canos, pedaços de armadura
-    | 'poco'; // o poço do Trastevere
+    | 'poco' // o poço do Trastevere
+    | 'guindaste'; // (14/12/2026) o guindaste de roda do Cais dos Armazéns
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
@@ -647,6 +648,11 @@ export interface CoisaRoma {
   historia?: string;
   /** O objeto da história que está aqui no chão (o cano caído, as chaves perdidas): some depois de pego. */
   objetoNoChao?: string;
+  /**
+   * (14/12/2026, as tarefas pequenas dos bairros) Só conta o que tem depois de ver tudo isso (coisas olhadas ou
+   * pessoas com quem já falou, pelos ids em `vistos`, que já existe no save); antes, fala as falas de `antes`.
+   */
+  depoisDeVer?: { vistos: string[]; antes: Fala[] };
 }
 /**
  * Uma coisa guardada dentro de um móvel: o desenho (um nome de Icones.tsx) e o que se lê ao tocar.
@@ -667,9 +673,10 @@ export interface Guardado {
 export type ParadaBarco = 'campo' | 'ilha' | 'boario' | 'ostia';
 
 /** As falas da coisa agora (a que está fechada fala outra coisa até achar o que falta). */
-export function falasDaCoisa(c: CoisaRoma, s: Pick<EstadoRoma, 'achados' | 'relogio'>): Fala[] {
+export function falasDaCoisa(c: CoisaRoma, s: Pick<EstadoRoma, 'achados' | 'relogio'> & { vistos?: string[] }): Fala[] {
   if (c.porDia) return [{ quem: 'narrador', texto: c.porDia[((diaDe(s.relogio) % 7) + 7) % 7]! }];
   if (c.fechadaAte && !c.fechadaAte.achados.every((id) => s.achados?.includes(id))) return c.fechadaAte.falas;
+  if (c.depoisDeVer && !c.depoisDeVer.vistos.every((id) => s.vistos?.includes(id))) return c.depoisDeVer.antes;
   return c.falas;
 }
 

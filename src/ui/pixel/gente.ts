@@ -1,4 +1,5 @@
 import { desenhar, type Passo } from './desenho';
+import { ehBicho, montarBicho, type Bicho } from './bichos';
 
 /**
  * A GENTE DE ROMA (05/12/2026, o Lucas: "não reutilizar pessoas"). Antes, as pessoas do mapa eram
@@ -9,7 +10,7 @@ import { desenhar, type Passo } from './desenho';
  * Tudo é desenhado num quadro de 18 × 28, igual ao resto do povo, com o contorno automático.
  */
 
-export type Corpo = 'homem' | 'mulher' | 'velho' | 'velha' | 'gordo' | 'magro' | 'crianca';
+export type Corpo = 'homem' | 'mulher' | 'velho' | 'velha' | 'gordo' | 'magro' | 'crianca' | Bicho;
 export type Cabelo = 'curto' | 'careca' | 'comprido' | 'coque' | 'trancas' | 'cacheado' | 'lenco' | 'capuz' | 'chapeu' | 'elmo' | 'gorro' | 'coroa-flores' | 'espetado' | 'rabo';
 export type Rosto = 'liso' | 'barba' | 'bigode' | 'barba-branca' | 'sardas' | 'cicatriz' | 'oculos' | 'rugas';
 export type Roupa = 'tunica' | 'toga' | 'vestido' | 'avental' | 'armadura' | 'manto' | 'tunica-curta' | 'remendada' | 'estola';
@@ -40,6 +41,8 @@ const tom = (cor: string, k: number) => {
 
 /** Monta o desenho e a paleta de uma pessoa a partir do jeito dela. */
 export function montarPessoa(v: Visual): { grade: string[]; paleta: Record<string, string> } {
+  // (14/12/2026) os bichos da cidade (as ovelhas, os patos, o gato...) têm o desenho deles (bichos.ts)
+  if (ehBicho(v.corpo)) return montarBicho(v);
   const p: Passo[] = [];
   const crianca = v.corpo === 'crianca';
   const largo = v.corpo === 'gordo';

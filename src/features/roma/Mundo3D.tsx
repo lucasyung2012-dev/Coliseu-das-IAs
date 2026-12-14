@@ -554,6 +554,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       return;
     }
     r.setPixelRatio(1);
+    // (14/12/2026) só no modo de desenvolvimento: para medir as chamadas de desenho de cada bairro
+    if (import.meta.env.DEV) (window as unknown as { __rendererRoma?: THREE.WebGLRenderer }).__rendererRoma = r;
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.domElement.style.width = '100%';
     r.domElement.style.height = '100%';

@@ -5726,6 +5726,8 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 2, h: 2, dx: 0, dy: -1 };
     case 'poco':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'guindaste':
+      return { w: 3, h: 5, dx: 0, dy: -4 };
   }
 }
 
@@ -6637,6 +6639,24 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
       r(c, 4, H - 16, W - 8, 8, '#6a4424'); r(c, 2, H - 16, W - 4, 3, '#8a6440'); r(c, 0, H - 18, 6, 4, '#8a6440'); r(c, W - 6, H - 18, 6, 4, '#8a6440');
       r(c, 8, H - 13, W - 16, 3, '#4a2a14');
       r(c, 10, H - 19, W - 20, 2, '#a87a4a');
+      break;
+    }
+    case 'guindaste': {
+      // (14/12/2026) O GUINDASTE DO CAIS: a roda grande de madeira (onde dois homens andam por dentro), o braço
+      // comprido inclinado por cima do rio, a corda descendo e o gancho com um fardo pendurado
+      r(c, 0, H - 4, W, 4, 'rgba(0,0,0,0.25)');
+      const rx = 14;
+      const ry = H - 16;
+      for (let a = 0; a < 24; a++) r(c, Math.round(rx + Math.cos((a / 24) * Math.PI * 2) * 11) - 1, Math.round(ry + Math.sin((a / 24) * Math.PI * 2) * 11) - 1, 3, 3, '#7a5430');
+      for (let k = 0; k < 4; k++) { const a = (k / 4) * Math.PI; r(c, Math.round(rx + Math.cos(a) * 5) - 1, Math.round(ry + Math.sin(a) * 5) - 1, 2, 2, '#5a3a1e'); }
+      r(c, rx - 1, ry - 1, 3, 3, '#3a2414');
+      r(c, rx - 2, ry, 4, H - ry - 3, '#6a4424');
+      for (let k = 0; k < 30; k++) r(c, rx + k, ry - 4 - Math.round(k * 1.2), 3, 3, '#8a6440');
+      const px = rx + 29;
+      const py = ry - 4 - 35;
+      r(c, px, py, 1, 26, '#c8b890');
+      r(c, px - 2, py + 26, 5, 2, '#4a4a50');
+      r(c, px - 5, py + 28, 11, 8, '#c8a878'); r(c, px - 5, py + 28, 11, 2, '#a8885a');
       break;
     }
     case 'poco': {
@@ -7651,8 +7671,8 @@ export function pintarMinimapa(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
       r(c, X, Y, M * 2, M, e.tipo === 'boi-bronze' ? '#5a4a30' : e.tipo === 'anforas-cais' ? '#c87a4a' : e.tipo === 'poco' ? '#9a9284' : '#b8a878');
     } else if (e.tipo === 'engrenagem' || e.tipo === 'sucata') {
       r(c, X, Y, M * 2, M, e.tipo === 'engrenagem' ? '#b8843a' : '#6a6a68');
-    } else if (e.tipo === 'barco-rio') {
-      r(c, X, Y, M * 3, M, '#6a4424');
+    } else if (e.tipo === 'barco-rio' || e.tipo === 'guindaste') {
+      r(c, X, Y, M * 3, M, e.tipo === 'guindaste' ? '#8a6440' : '#6a4424');
     } else if (e.tipo === 'esfera-armilar' || e.tipo === 'luneta-publica') {
       r(c, X, Y, e.tipo === 'esfera-armilar' ? M * 2 : M, M, '#b8843a');
     } else if (e.tipo === 'ara-paz') {
