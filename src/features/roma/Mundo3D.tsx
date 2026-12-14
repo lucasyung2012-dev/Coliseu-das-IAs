@@ -20,6 +20,7 @@ import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
+import { ALTO_DA_TELA, geometriaDoChao, pintarFaixaDePedra } from './chao3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { descartar, desbotar } from './descartar3d';
 import { animarVapor, criarVapor } from './vapor3d';
@@ -799,7 +800,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         const chave = `${px},${py}`;
         quero.add(chave);
         if (m.chao.has(chave)) continue;
-        const c = tela(PEDACO * PX, PEDACO * PX);
+        // (14/12) na cidade, a tela tem uma faixa a mais embaixo: a pedra do pódio dos patamares (chao3d.ts)
+        const c = tela(PEDACO * PX, embaixo ? PEDACO * PX : ALTO_DA_TELA);
         const cx = c.getContext('2d');
         let vazado = false;
         if (cx) {
@@ -820,13 +822,17 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
               vazado = true;
               cx.clearRect(i * PX, j * PX, PX, PX);
             }
+          if (!embaixo) pintarFaixaDePedra(cx);
         }
-        const geo = new THREE.PlaneGeometry(PEDACO, PEDACO, PEDACO, PEDACO);
-        geo.rotateX(-Math.PI / 2);
-        geo.translate(px * PEDACO + PEDACO / 2, 0, py * PEDACO + PEDACO / 2);
-        const pos = geo.attributes.position as THREE.BufferAttribute;
-        for (let i = 0; i < pos.count; i++) pos.setY(i, embaixo ? alturaNoEsgoto(ro, Math.round(pos.getX(i)), Math.round(pos.getZ(i))) : alturaComMorros(ro, pos.getX(i), pos.getZ(i)));
-        const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), alphaTest: vazado ? 0.5 : 0 }));
+        let geo: THREE.BufferGeometry;
+        if (embaixo) {
+          geo = new THREE.PlaneGeometry(PEDACO, PEDACO, PEDACO, PEDACO);
+          geo.rotateX(-Math.PI / 2);
+          geo.translate(px * PEDACO + PEDACO / 2, 0, py * PEDACO + PEDACO / 2);
+          const pos = geo.attributes.position as THREE.BufferAttribute;
+          for (let i = 0; i < pos.count; i++) pos.setY(i, alturaNoEsgoto(ro, Math.round(pos.getX(i)), Math.round(pos.getZ(i))));
+        } else geo = geometriaDoChao(ro, px, py); // os patamares e a pedra do pódio na beira deles
+        const malha = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), alphaTest: vazado ? 0.5 : 0, side: embaixo ? THREE.FrontSide : THREE.DoubleSide }));
         malha.renderOrder = -5;
         // a água do Tibre por cima do fundo do rio (um pouco abaixo da margem); no esgoto, a água verde da Cloaca
         if (embaixo && !m.aguaEsgoto) m.aguaEsgoto = new THREE.MeshBasicMaterial({ map: m.agua.map, color: '#8aa878', transparent: true, opacity: 0.9, depthWrite: false });

@@ -3,7 +3,7 @@ import { ALTURA, LARGURA, RUA, type Roma } from '@/game/roma/romaNova';
 import { PX } from './desenhoRoma';
 import { sorteio, tela, textura } from './pixel3d';
 import { fixar } from './descartar3d';
-import { alturaDoChao } from './relevo';
+import { alturaDoChao, alturaDoChaoNaCelula } from './relevo';
 import { eParedao } from '@/game/roma/morros';
 import { costa, FAROL, larguraDoRio, meioDoRio, naBaciaDoPorto, OSTIA } from '@/game/roma/geografia';
 
@@ -108,11 +108,12 @@ function fundoDoRio(ro: Roma, x: number, y: number) {
   return true;
 }
 
-export function alturaComMorros(ro: Roma, x: number, y: number) {
+export function alturaComMorros(ro: Roma, x: number, y: number, celula?: [number, number]) {
   if (fundoDoRio(ro, x, y)) return -0.7;
   const cx = Math.max(0, Math.min(LARGURA - 0.01, x));
   const cy = Math.max(0, Math.min(ALTURA - 0.01, y));
-  const base = alturaDoChao(cx, cy);
+  // (14/12) visto de dentro de um quadradinho: na beira de um patamar, cada lado tem a sua altura (relevo.ts)
+  const base = celula ? alturaDoChaoNaCelula(cx, cy, celula[0], celula[1]) : alturaDoChao(cx, cy);
   // perto do chão de andar (a praia, o molhe, as ruas de Óstia) fica na altura do chão
   if (longeDaCidade(ro, x, y) < 1) return base;
   const o = oQueTem(x, y);

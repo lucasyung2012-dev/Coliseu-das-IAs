@@ -8,7 +8,10 @@ describe('o relevo de Roma', () => {
   it('o rio fica embaixo, o Palatino lá em cima, e a Baixada acima do Fórum', () => {
     expect(alturaDaCidade(75, 150)).toBeLessThan(0.05); // o rio em volta da ilha
     expect(alturaDaCidade(25, 195)).toBeLessThan(0.05); // Óstia
-    expect(alturaDaCidade(170, 165)).toBeCloseTo(NIVEL_DOS_BAIRROS.palatino!, 1);
+    // (14/12/2026, o relevo na cidade toda) o Palatino em patamares: a fileira de baixo do mapa é a mais alta
+    expect(alturaDaCidade(148, 176)).toBeGreaterThan(NIVEL_DOS_BAIRROS.palatino!);
+    expect(alturaDaCidade(148, 164)).toBeLessThan(NIVEL_DOS_BAIRROS.palatino!);
+    expect(alturaDaCidade(148, 164)).toBeGreaterThan(NIVEL_DOS_BAIRROS.forum! + 2);
     expect(alturaDaCidade(220, 80)).toBeGreaterThan(alturaDaCidade(150, 130));
   });
   it('nunca tem degrau de repente no chão de andar (rampas; as fortes viram degraus desenhados)', () => {

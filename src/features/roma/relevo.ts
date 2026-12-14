@@ -8,7 +8,9 @@
 import { BLOCOS } from '@/game/roma/blocos';
 import { costa, noRio } from '@/game/roma/geografia';
 import { alturaDosMorros } from '@/game/roma/morros';
-import { ALTURA, LARGURA } from '@/game/roma/romaNova';
+import { NIVEL_DE_CADA_BAIRRO, RELEVO_DOS_BAIRROS } from '@/game/roma/patamares';
+import { romaNova } from '@/game/roma/criarRoma';
+import { ALTURA, LARGURA, RUA, baseDe } from '@/game/roma/romaNova';
 
 const suave = (a: number, b: number, v: number) => {
   const t = Math.max(0, Math.min(1, (v - a) / (b - a)));
@@ -41,86 +43,97 @@ export function alturaDoMorro(x: number, y: number): number {
 }
 
 /**
- * O RELEVO DA CIDADE INTEIRA (05/12/2026, o Lucas: "meu objetivo é chegar no relevo pra poder aplicar no
- * mapa inteiro"). Cada bairro fica na sua altura: o rio, a ilha, o Trastevere, a Margem Velha e Óstia lá
- * embaixo, na altura da água; o Campo de Marte um pouco acima; o Fórum, o Coliseu e a Via Ápia no meio;
- * a Baixada mais alta, subindo para o morro do Observatório; e o Palatino, o monte dos palácios, bem lá em
- * cima, com o Circo Máximo no vale embaixo dele. Entre um bairro e o outro o chão vai subindo devagar
- * (rampas compridas pelas ruas que ligam os bairros), nunca um degrau de repente. A caminhada continua a
- * mesma (o mapa do jogo é plano): é o que se vê, e o gladiador sobe e desce junto.
+ * O RELEVO DA CIDADE INTEIRA (05/12/2026; refeito em 14/12/2026, "relevo na cidade toda"). Antes cada bairro
+ * era um bloco plano numa altura só, e entre eles o chão ia subindo devagar. Agora:
+ * 1. cada bairro tem a sua altura e os seus PATAMARES por dentro (src/game/roma/patamares.ts): o Palatino lá
+ *    em cima, a Baixada descendo para o Fórum, o Fórum no vale, a beira do rio embaixo...
+ * 2. cada PRÉDIO fica num patamar plano só dele (o prédio, a calçada da frente e a faixa de trás), na altura
+ *    do lugar. Prédios colados uns nos outros dividem o mesmo patamar. As fontes, as piscinas, os lagos e as
+ *    escadas que descem para o porão também ficam no plano (água torta não existe).
+ * 3. as subidas ficam nas RUAS: o chão entre um patamar e outro vira rampa, e onde sobe muito (mais de 0.34
+ *    por quadradinho) vira degraus de pedra (ladeira3d.ts). Nunca sobe mais de 0.7 de um quadradinho para o
+ *    outro. Na beira de um patamar, o chão da rua pode ficar até um degrau (0.35) mais alto ou mais baixo: ali
+ *    aparece a pedra do pódio (o muro de arrimo em volta do patamar, desenhado junto com o chão).
+ * A caminhada continua a mesma (o mapa do jogo é plano): é o que se vê, e o gladiador sobe e desce junto.
  */
 export const NIVEL_DOS_BAIRROS: Record<string, number> = {
-  // 07/12/2026, o Lucas: "relevo, a gente tem que botar relevo": as alturas dobraram (Roma em cima das colinas)
-  observatorio: 5,
-  baixada: 5,
-  campo: 1,
-  forum: 2.2,
-  leste: 3.4,
-  ludus: 3.4,
-  apia: 2.6,
-  palatino: 6.2,
-  circo: 1.6,
-  trastevere: 0,
-  ilha: 0,
-  porto: 0,
+  ...NIVEL_DE_CADA_BAIRRO,
+  // os nomes de antes (os blocos do mapa de antes)
+  campo: NIVEL_DE_CADA_BAIRRO['campo-de-marte']!,
+  leste: NIVEL_DE_CADA_BAIRRO.coliseu!,
+  trastevere: NIVEL_DE_CADA_BAIRRO['margem-velha']!,
+  porto: NIVEL_DE_CADA_BAIRRO.cais!,
 };
-/** A linha (no mapa de antes) que separa o Palatino (em cima) do Circo (embaixo), dentro do bloco do sul. */
-const FIM_DO_PALATINO = 110;
 
-let campo: Float32Array | null = null;
-function montarRelevo(): Float32Array {
-  const W = LARGURA;
-  const H = ALTURA;
+/** O quanto o chão pode subir de um quadradinho para o outro (o teste deixa até 0.75). */
+export const SUBIDA_MAXIMA = 0.7;
+/** O quanto a rua pode ficar acima ou abaixo da beira de um patamar (um degrau: a pedra do pódio aparece). */
+export const DEGRAU_DO_PATAMAR = 0.35;
+/** Entre dois quadradinhos onde ninguém pisa (o mato, um muro, outro muro): o barranco pode ser mais alto. */
+const BARRANCO = 1.5;
+/** O quanto cada lugar puxa para a altura do patamar dele: bem forte (o chão fica plano no patamar e a subida
+ * fica toda na passagem de um patamar para o outro, curta, com degraus). */
+const PUXA = 1.2;
+
+const RAMPA = new Set<number>([RUA.LADEIRA, RUA.ESCADA_MONTE, RUA.DEGRAU_TUFO, RUA.DEGRAU]);
+const AGUA_PARADA = new Set<number>([RUA.FONTE, RUA.PISCINA, RUA.LAGO]);
+/** Onde o teste do relevo confere a subida (o chão de andar, e o prédio, que é chão também). */
+const andavel = (t: number) => t !== RUA.FORA && t !== RUA.MURO && t !== RUA.RIO;
+
+interface Relevo {
+  /** A altura de cada quadradinho (no meio dele). */
+  v: Float32Array;
+  /** A altura "lisa" (o patamar vira a altura da rua do lado): para o chão fora dos patamares. */
+  liso: Float32Array;
+  /** De qual patamar é cada quadradinho (-1 = de nenhum: rua, campo, rio). */
+  dono: Int32Array;
+  /** A altura de cada patamar. */
+  nivel: number[];
+  /** O alvo de cada quadradinho (a altura do bairro e dos patamares). */
+  alvo: Float32Array;
+  /** O patamar de cada prédio (pelo id). */
+  predio: Map<string, number>;
+  /** Onde não deu para subir sem passar do máximo (os testes conferem que não tem nenhum). */
+  conflitos: { x: number; y: number; quanto: number }[];
+}
+
+let relevo: Relevo | null = null;
+
+/** O alvo do chão: a altura de cada bairro e dos patamares dele (o que não é de bairro nenhum pega o mais perto). */
+function montarAlvo(W: number, H: number): { alvo: Float32Array; fixo: Uint8Array } {
   const alvo = new Float32Array(W * H).fill(NaN);
-  for (const b of BLOCOS)
-    for (const [x0, y0, x1, y1] of b.partes)
-      for (let y = y0; y <= y1; y++)
-        for (let x = x0; x <= x1; x++) {
-          const nivel = b.id === 'sul' ? (y <= FIM_DO_PALATINO ? NIVEL_DOS_BAIRROS.palatino! : NIVEL_DOS_BAIRROS.circo!) : NIVEL_DOS_BAIRROS[b.id]!;
-          alvo[(y + b.d[1]) * W + x + b.d[0]] = nivel;
-        }
-  // o rio, a Margem Velha, Óstia e a praia: na altura da água
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const k = y * W + x;
-      if (noRio(x, y) || y >= costa(x) - 12) alvo[k] = 0;
-      else if (Number.isNaN(alvo[k]!) && x < 50) alvo[k] = 0;
-    }
-  // o miolo de cada bairro fica plano (onde tudo em volta, até 7 quadradinhos, é o mesmo bairro); a beira
-  // dos bairros, as ruas que ligam um no outro e o campo entre eles ficam livres para virar rampa
   const fixo = new Uint8Array(W * H);
-  const M = 7;
-  for (let y = 0; y < H; y++)
-    for (let x = 0; x < W; x++) {
-      const k = y * W + x;
-      const v = alvo[k]!;
-      if (Number.isNaN(v)) continue;
-      if (v === 0 && (noRio(x, y) || y >= costa(x) - 12 || x < 50)) {
-        fixo[k] = 1;
-        continue;
-      }
-      let igual = true;
-      for (let dy = -M; dy <= M && igual; dy++)
-        for (let dx = -M; dx <= M; dx++) {
-          const nx = x + dx;
-          const ny = y + dy;
-          if (nx < 0 || ny < 0 || nx >= W || ny >= H || alvo[ny * W + nx] !== v) {
-            igual = false;
-            break;
-          }
+  const pinta = (x0: number, y0: number, x1: number, y1: number, nivel: number, cantos: [number, number, number, number] | undefined, ondula: number, plano: boolean) => {
+    for (let y = Math.max(0, y0); y <= Math.min(H - 1, y1); y++)
+      for (let x = Math.max(0, x0); x <= Math.min(W - 1, x1); x++) {
+        let h = nivel;
+        if (cantos) {
+          const tx = x1 > x0 ? (x - x0) / (x1 - x0) : 0;
+          const ty = y1 > y0 ? (y - y0) / (y1 - y0) : 0;
+          h = (cantos[0] * (1 - tx) + cantos[1] * tx) * (1 - ty) + (cantos[2] * (1 - tx) + cantos[3] * tx) * ty;
         }
-      if (igual) fixo[k] = 1;
-    }
-  // para começar, cada quadradinho solto pega a altura do miolo mais perto
-  const a = new Float32Array(W * H);
-  const visto = new Uint8Array(W * H);
+        if (ondula) h += ondula * Math.sin(x * 0.33 + 0.7) * Math.cos(y * 0.29 - 0.4);
+        const k = y * W + x;
+        alvo[k] = h;
+        fixo[k] = plano ? 1 : 0;
+      }
+  };
+  for (const b of RELEVO_DOS_BAIRROS) {
+    const [x0, y0, x1, y1] = b.ret;
+    pinta(x0, y0, x1, y1, b.nivel, b.cantos, b.ondula ?? 0, false);
+    for (const p of b.patamares ?? []) pinta(p.x0, p.y0, p.x1, p.y1, p.nivel ?? b.nivel, p.cantos, p.plano ? 0 : b.ondula ?? 0, !!p.plano);
+  }
+  // o rio, a praia e o mar: na altura da água (e fixos). A praia só do lado de Óstia (no leste, a linha da
+  // praia passa embaixo das Termas: lá é o campo, não o mar)
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++)
+      if (noRio(x, y) || (y >= costa(x) - 12 && (x < 70 || Number.isNaN(alvo[y * W + x]!)))) {
+        alvo[y * W + x] = 0;
+        fixo[y * W + x] = 1;
+      }
+  // o resto pega a altura do mais perto
   const fila: number[] = [];
-  for (let k = 0; k < W * H; k++)
-    if (fixo[k]) {
-      a[k] = alvo[k]!;
-      visto[k] = 1;
-      fila.push(k);
-    }
+  for (let k = 0; k < W * H; k++) if (!Number.isNaN(alvo[k]!)) fila.push(k);
   for (let i = 0; i < fila.length; i++) {
     const k = fila[i]!;
     const x = k % W;
@@ -130,28 +143,231 @@ function montarRelevo(): Float32Array {
       const ny = y + dy;
       if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
       const j = ny * W + nx;
-      if (visto[j]) continue;
-      visto[j] = 1;
-      a[j] = a[k]!;
+      if (!Number.isNaN(alvo[j]!)) continue;
+      alvo[j] = alvo[k]!;
       fila.push(j);
     }
   }
-  // e depois as rampas: cada quadradinho solto vira a média dos vizinhos, muitas vezes, até o chão ficar
-  // liso, subindo por igual de um miolo para o outro
-  for (let volta = 0; volta < 260; volta++)
+  return { alvo, fixo };
+}
+
+function montarRelevo(): Relevo {
+  const W = LARGURA;
+  const H = ALTURA;
+  const ro = romaNova();
+  const rua = ro.grades.rua;
+  const { alvo, fixo } = montarAlvo(W, H);
+
+  // 1. os patamares: cada prédio (com a calçada da frente e a faixa de trás), a água parada e as escadas do porão
+  const marca = new Uint8Array(W * H);
+  const podeMarcar = (x: number, y: number) => {
+    if (x < 0 || y < 0 || x >= W || y >= H) return false;
+    const t = rua[y * W + x]!;
+    return t !== RUA.RIO && t !== RUA.FORA && !RAMPA.has(t);
+  };
+  for (const p of ro.predios) {
+    for (let y = p.y; y < p.y + p.h; y++) for (let x = p.x; x < p.x + p.w; x++) if (x >= 0 && y >= 0 && x < W && y < H) marca[y * W + x] = 1;
+    for (const y of [p.y - 1, baseDe(p), baseDe(p) + 1]) for (let x = p.x; x < p.x + p.w; x++) if (podeMarcar(x, y)) marca[y * W + x] = 1;
+  }
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const t = rua[y * W + x]!;
+      if (!AGUA_PARADA.has(t) && t !== RUA.ESCADARIA) continue;
+      for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) if ((dx === 0 && dy === 0) || podeMarcar(x + dx, y + dy)) marca[(y + dy) * W + x + dx] = 1;
+    }
+  // os pedaços que se encostam viram um patamar só, na altura média do alvo deles
+  const dono = new Int32Array(W * H).fill(-1);
+  const nivel: number[] = [];
+  for (let k0 = 0; k0 < W * H; k0++) {
+    if (!marca[k0] || dono[k0]! >= 0) continue;
+    const id = nivel.length;
+    const pilha = [k0];
+    dono[k0] = id;
+    const lista: number[] = [];
+    let soma = 0;
+    let fixoSoma = 0;
+    let fixos = 0;
+    while (pilha.length) {
+      const k = pilha.pop()!;
+      lista.push(k);
+      soma += alvo[k]!;
+      if (fixo[k]) {
+        fixoSoma += alvo[k]!;
+        fixos++;
+      }
+      const x = k % W;
+      const y = (k / W) | 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (marca[j] && dono[j]! < 0) {
+          dono[j] = id;
+          pilha.push(j);
+        }
+      }
+    }
+    // um patamar que pisa num chão fixo (a praça, o pé do morro, a beira do mar) fica na altura dele
+    const media = fixos ? fixoSoma / fixos : soma / lista.length;
+    nivel.push(Math.round(media * 20) / 20);
+  }
+  const predio = new Map<string, number>();
+  for (const p of ro.predios) {
+    const k = Math.min(H - 1, Math.max(0, p.y)) * W + Math.min(W - 1, Math.max(0, p.x));
+    if (dono[k]! >= 0) predio.set(p.id, nivel[dono[k]!]!);
+  }
+
+  // 2. os limites: quanto cada quadradinho pode subir ou descer em relação a tudo o que é fixo (os patamares,
+  // as praças, o rio). Cada passo de um quadradinho para o outro sobe no máximo SUBIDA_MAXIMA; da beira de um
+  // patamar para a rua do lado, no máximo DEGRAU_DO_PATAMAR.
+  const preso = new Uint8Array(W * H);
+  const v = new Float32Array(W * H);
+  for (let k = 0; k < W * H; k++) {
+    if (dono[k]! >= 0) {
+      preso[k] = 1;
+      v[k] = nivel[dono[k]!]!;
+    } else if (fixo[k]) {
+      preso[k] = 1;
+      v[k] = alvo[k]!;
+    }
+  }
+  // o quanto pode subir de cada quadradinho para o da direita (pD) e para o de baixo (pB)
+  const passo = (a: number, b: number) => {
+    const da = dono[a]!;
+    const db = dono[b]!;
+    if (da >= 0 && da === db) return 0;
+    if ((da >= 0) !== (db >= 0) && andavel(rua[da >= 0 ? b : a]!)) return DEGRAU_DO_PATAMAR;
+    // entre dois quadradinhos onde ninguém pisa (o mato, o muro), o chão pode cair mais: o barranco
+    if (!andavel(rua[a]!) && !andavel(rua[b]!)) return BARRANCO;
+    return SUBIDA_MAXIMA;
+  };
+  const pD = new Float32Array(W * H).fill(1e6);
+  const pB = new Float32Array(W * H).fill(1e6);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (x < W - 1) pD[k] = passo(k, k + 1);
+      if (y < H - 1) pB[k] = passo(k, k + W);
+    }
+  const baixo = new Float32Array(W * H);
+  const alto = new Float32Array(W * H);
+  for (let k = 0; k < W * H; k++) {
+    baixo[k] = preso[k] ? v[k]! : -1e6;
+    alto[k] = preso[k] ? v[k]! : 1e6;
+  }
+  // de ida (de cima para baixo, da esquerda para a direita) e de volta, até parar de mudar
+  for (let volta = 0; volta < 60; volta++) {
+    let mudou = false;
+    for (let k = 0; k < W * H; k++) {
+      if (preso[k]) continue;
+      let lb = baixo[k]!;
+      let ua = alto[k]!;
+      if (k % W > 0) {
+        lb = Math.max(lb, baixo[k - 1]! - pD[k - 1]!);
+        ua = Math.min(ua, alto[k - 1]! + pD[k - 1]!);
+      }
+      if (k >= W) {
+        lb = Math.max(lb, baixo[k - W]! - pB[k - W]!);
+        ua = Math.min(ua, alto[k - W]! + pB[k - W]!);
+      }
+      if (lb > baixo[k]! + 1e-5 || ua < alto[k]! - 1e-5) mudou = true;
+      baixo[k] = lb;
+      alto[k] = ua;
+    }
+    for (let k = W * H - 1; k >= 0; k--) {
+      if (preso[k]) continue;
+      let lb = baixo[k]!;
+      let ua = alto[k]!;
+      if (k % W < W - 1) {
+        lb = Math.max(lb, baixo[k + 1]! - pD[k]!);
+        ua = Math.min(ua, alto[k + 1]! + pD[k]!);
+      }
+      if (k < W * (H - 1)) {
+        lb = Math.max(lb, baixo[k + W]! - pB[k]!);
+        ua = Math.min(ua, alto[k + W]! + pB[k]!);
+      }
+      if (lb > baixo[k]! + 1e-5 || ua < alto[k]! - 1e-5) mudou = true;
+      baixo[k] = lb;
+      alto[k] = ua;
+    }
+    if (!mudou) break;
+  }
+  // onde os limites se cruzam (dois fixos perto demais um do outro), anota
+  const conflitos: Relevo['conflitos'] = [];
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (!preso[k] && baixo[k]! > alto[k]! + 1e-4) conflitos.push({ x, y, quanto: baixo[k]! - alto[k]! });
+      if (!preso[k]) continue;
+      for (const [j, w] of [[k + 1, x < W - 1 ? pD[k]! : -1], [k + W, y < H - 1 ? pB[k]! : -1]] as const)
+        if (w >= 0 && preso[j] && Math.abs(v[k]! - v[j]!) > w + 1e-4 && (andavel(rua[k]!) || andavel(rua[j]!))) conflitos.push({ x, y, quanto: Math.abs(v[k]! - v[j]!) - w });
+    }
+
+  // 3. o chão solto (as ruas, o campo): liso, puxado para a altura do patamar dele, sempre dentro dos limites
+  for (let k = 0; k < W * H; k++) if (!preso[k]) v[k] = Math.max(Math.min(baixo[k]!, alto[k]!), Math.min(alto[k]!, alvo[k]!));
+  for (let volta = 0; volta < 90; volta++)
     for (let y = 0; y < H; y++)
       for (let x = 0; x < W; x++) {
         const k = y * W + x;
-        if (fixo[k]) continue;
-        const media = (a[y * W + Math.max(0, x - 1)]! + a[y * W + Math.min(W - 1, x + 1)]! + a[Math.max(0, y - 1) * W + x]! + a[Math.min(H - 1, y + 1) * W + x]!) / 4;
-        a[k] = a[k]! + 1.85 * (media - a[k]!);
+        if (preso[k]) continue;
+        const soma = v[y * W + Math.max(0, x - 1)]! + v[y * W + Math.min(W - 1, x + 1)]! + v[Math.max(0, y - 1) * W + x]! + v[Math.min(H - 1, y + 1) * W + x]!;
+        const n = (soma + PUXA * alvo[k]!) / (4 + PUXA);
+        v[k] = Math.max(Math.min(baixo[k]!, alto[k]!), Math.min(alto[k]!, n));
       }
-  return a;
+  // e a conferência final: nenhum passo entre dois quadradinhos passa do máximo (onde passa, os dois chegam
+  // mais perto um do outro; o fixo não sai do lugar)
+  const acerta = (k: number, j: number, w: number) => {
+    const d = v[j]! - v[k]!;
+    if (d <= w && d >= -w) return 0;
+    if (preso[k] && preso[j]) return 0;
+    const sobra = Math.abs(d) - w;
+    const s = d > 0 ? 1 : -1;
+    if (preso[k]) v[j] = v[j]! - s * sobra;
+    else if (preso[j]) v[k] = v[k]! + s * sobra;
+    else {
+      v[k] = v[k]! + (s * sobra) / 2;
+      v[j] = v[j]! - (s * sobra) / 2;
+    }
+    return sobra;
+  };
+  for (let volta = 0; volta < 80; volta++) {
+    let pior = 0;
+    for (let k = 0; k < W * H; k++) {
+      if (k % W < W - 1) pior = Math.max(pior, acerta(k, k + 1, pD[k]!));
+      if (k < W * (H - 1)) pior = Math.max(pior, acerta(k, k + W, pB[k]!));
+    }
+    if (pior < 1e-4) break;
+  }
+
+  // 4. o chão liso: no patamar, a altura da rua do lado (assim a rua não sobe junto até a beira: o patamar
+  // fica com a beirada de pedra)
+  const liso = new Float32Array(v);
+  for (let y = 0; y < H; y++)
+    for (let x = 0; x < W; x++) {
+      const k = y * W + x;
+      if (dono[k]! < 0) continue;
+      let s = 0;
+      let n = 0;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) {
+        const nx = x + dx;
+        const ny = y + dy;
+        if (nx < 0 || ny < 0 || nx >= W || ny >= H) continue;
+        const j = ny * W + nx;
+        if (dono[j]! >= 0) continue;
+        s += v[j]!;
+        n++;
+      }
+      if (n) liso[k] = s / n;
+    }
+  return { v, liso, dono, nivel, alvo, predio, conflitos };
 }
 
-/** A altura da cidade (sem o morro) num ponto qualquer, suave entre os quadradinhos. */
-export function alturaDaCidade(x: number, y: number): number {
-  campo ??= montarRelevo();
+const pronto = () => (relevo ??= montarRelevo());
+
+/** O chão liso num ponto (sem a beirada dos patamares), suave entre os quadradinhos. */
+export function alturaLisa(x: number, y: number): number {
+  const r = pronto();
   const W = LARGURA;
   const fx = Math.max(0, Math.min(W - 1.001, x - 0.5));
   const fy = Math.max(0, Math.min(ALTURA - 1.001, y - 0.5));
@@ -159,8 +375,44 @@ export function alturaDaCidade(x: number, y: number): number {
   const y0 = Math.floor(fy);
   const tx = fx - x0;
   const ty = fy - y0;
-  const v = (xx: number, yy: number) => campo![yy * W + xx]!;
-  return (v(x0, y0) * (1 - tx) + v(x0 + 1, y0) * tx) * (1 - ty) + (v(x0, y0 + 1) * (1 - tx) + v(x0 + 1, y0 + 1) * tx) * ty;
+  const l = r.liso;
+  const k = y0 * W + x0;
+  return (l[k]! * (1 - tx) + l[k + 1]! * tx) * (1 - ty) + (l[k + W]! * (1 - tx) + l[k + W + 1]! * tx) * ty;
+}
+
+/** A altura do patamar de um quadradinho (ou NaN, se ele não é de patamar nenhum). */
+export function nivelDoPatamar(xi: number, yi: number): number {
+  if (xi < 0 || yi < 0 || xi >= LARGURA || yi >= ALTURA) return NaN;
+  const r = pronto();
+  const d = r.dono[yi * LARGURA + xi]!;
+  return d < 0 ? NaN : r.nivel[d]!;
+}
+
+/** O número do patamar de um quadradinho (-1 = nenhum). */
+export function patamarDe(xi: number, yi: number): number {
+  if (xi < 0 || yi < 0 || xi >= LARGURA || yi >= ALTURA) return -1;
+  return pronto().dono[yi * LARGURA + xi]!;
+}
+
+/** A altura do patamar de cada prédio (pelo id). */
+export const patamarDoPredio = (id: string) => pronto().predio.get(id);
+
+/** Onde o relevo não coube (dois lugares fixos perto demais): os testes conferem que é nenhum. */
+export const conflitosDoRelevo = () => pronto().conflitos;
+
+/** O alvo (a altura que o bairro pediu) num quadradinho. */
+export const alvoDoRelevo = (xi: number, yi: number) => pronto().alvo[Math.max(0, Math.min(ALTURA - 1, yi)) * LARGURA + Math.max(0, Math.min(LARGURA - 1, xi))]!;
+
+/** A altura da cidade (sem o morro) num ponto: plana no patamar, lisa no resto. */
+export function alturaDaCidade(x: number, y: number): number {
+  const p = nivelDoPatamar(Math.floor(x), Math.floor(y));
+  return Number.isNaN(p) ? alturaLisa(x, y) : p;
+}
+
+/** A altura da cidade num ponto, vista de dentro de um quadradinho (na beira de um patamar, cada lado tem a sua). */
+export function alturaDaCidadeNaCelula(x: number, y: number, xi: number, yi: number): number {
+  const p = nivelDoPatamar(xi, yi);
+  return Number.isNaN(p) ? alturaLisa(x, y) : p;
 }
 
 /** A altura do pé do morro (o morro em 3D é montado a partir dela). */
@@ -168,6 +420,12 @@ export const BASE_DO_MORRO = () => alturaDaCidade((ESCADARIA.x0 + MORRO.x1) / 2,
 
 export function alturaDoChao(x: number, y: number): number {
   return alturaDaCidade(x, y) + alturaDoMorro(x, y) + alturaDosMorros(x, y);
+}
+
+/** A altura do chão num ponto, vista de dentro do quadradinho (xi, yi): na beira de um patamar, o lado do
+ * patamar fica na altura dele e o lado da rua na altura da rua (entre os dois, a pedra do pódio). */
+export function alturaDoChaoNaCelula(x: number, y: number, xi: number, yi: number): number {
+  return alturaDaCidadeNaCelula(x, y, xi, yi) + alturaDoMorro(x, y) + alturaDosMorros(x, y);
 }
 
 /**
