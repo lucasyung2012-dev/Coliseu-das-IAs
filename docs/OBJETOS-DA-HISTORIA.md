@@ -183,7 +183,7 @@ conversas dos netos.
 
 - **O registro da Eco** (lembrança, do Fio): uma tábua pequena de bronze no monte das tábuas velhas do Pátio dos
   Registros, atrás do Tabulário, esperando o forno do Depósito. Diz ECO... APAGADA, e embaixo, riscado: NÃO
-  APAGADA. GUARDADA. O escriba Décimo dá a pista ("amanhã derretem o monte"). Devolvendo, o Fio pendura do lado
+  ESQUECIDA. O escriba Décimo dá a pista ("amanhã derretem o monte"). Devolvendo, o Fio pendura do lado
   do FÁ (marco `registro-da-eco-salvo`). Liga com a curiosidade dos nomes azuis no Muro dos Apagados.
 - **A tabuinha de contas do Caio** (lembrança, do Caio, o aquário): caída no brejo embaixo dos arcos do Aqueduto.
   A última linha diz FALTA UM TERÇO e aponta o cano novo que desce para baixo do Fórum. Devolvendo, o Caio conta

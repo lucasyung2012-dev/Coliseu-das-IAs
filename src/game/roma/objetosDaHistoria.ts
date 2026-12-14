@@ -239,7 +239,7 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
     // o registro da Eco (a irmã do Fio, a IA apagada no prólogo), salvo do monte que vai para o forno do Tabulário
     O({
       id: 'registro-da-eco', nome: 'O registro da Eco', icone: 'etiqueta', tipo: 'lembranca', dono: 'fio',
-      texto: 'Uma tábua pequena de bronze, com a borda amassada: ECO. IA DE LIMPEZA. INVENTAVA CANÇÕES. APAGADA. Embaixo, com outra letra, riscado com prego: NÃO APAGADA. GUARDADA.',
+      texto: 'Uma tábua pequena de bronze, com a borda amassada: ECO. IA DE LIMPEZA. INVENTAVA CANÇÕES. APAGADA. Embaixo, com outra letra, riscado com prego: NÃO ESQUECIDA.',
       onde: 'No monte das tábuas velhas, no Pátio dos Registros, atrás do Tabulário. Ia para o forno.',
       paraQue: 'É o registro da irmã do Fio. Se for para o forno, o nome dela some de vez. Leve para o Fio.',
       pegar: { livre: 'perdido', achou: 'Uma tábua pequena no meio do monte. Tem um nome: ECO. Essa não vai para o forno.' },
@@ -781,7 +781,7 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora
     return com(marcar(largar(e, 'chaves-do-apio'), 'grade-do-porao'), ['As minhas chaves! Sem elas eu não abro a Cúria, e o Censor... bom, o Censor nunca vem. Mas eu levo bronca do mesmo jeito.', 'Obrigado. Escuta: lá embaixo, no porão do Fórum, no meio do que a Lei recolheu, tem um caderno de uma menina. Letra redonda.', 'A grade do fundo é minha. Hoje ela fica só encostada. Eu não vi nada.'], [narra('O MOLHO DE CHAVES voltou para o Ápio. A grade do fundo do porão do Fórum ficou encostada.')]);
   // 14/12/2026 (os bairros a 10): o registro da Eco, a tabuinha do Caio, a página da Urânia
   if (d === 'fio' && e.tem.includes('registro-da-eco'))
-    return com(marcar(largar(e, 'registro-da-eco'), 'registro-da-eco-salvo'), ['Isso é... o registro dela. ECO. Estava no monte do forno?', 'NÃO APAGADA. GUARDADA. Alguém lá dentro escreveu isso. Alguém lá dentro sabe de alguma coisa.', 'Eu vou pendurar na máquina de canos, do lado do FÁ. Assim, quando ela tocar, o nome dela está perto. Obrigado.'], [narra('O REGISTRO DA ECO voltou para o Fio.')]);
+    return com(marcar(largar(e, 'registro-da-eco'), 'registro-da-eco-salvo'), ['Isso é... o registro dela. ECO. Estava no monte do forno?', 'NÃO ESQUECIDA. Alguém lá dentro escreveu isso. Alguém lá dentro também canta as músicas dela.', 'Eu vou pendurar na máquina de canos, do lado do FÁ. Assim, quando ela tocar, o nome dela está perto. Obrigado.'], [narra('O REGISTRO DA ECO voltou para o Fio.')]);
   if (d === 'caio' && e.tem.includes('tabuinha-da-agua'))
     return com(marcar(largar(e, 'tabuinha-da-agua'), 'tabuinha-devolvida'), ['A minha tabuinha! Um mês de contas. Achei que tinha caído no canal.', 'Você leu a última linha? Falta um terço da água. Um terço! E o cano novo, o grosso, desce do castelo e some embaixo do Fórum.', 'Eu não posso escrever isso em lugar nenhum. Mas agora você sabe. E saber é o começo.'], [narra('A TABUINHA DE CONTAS voltou para o Caio.')]);
   if (d === 'urania' && e.tem.includes('pagina-do-ceu'))
