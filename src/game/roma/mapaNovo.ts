@@ -46,8 +46,12 @@ function moverPredio(p: Predio): Predio {
   };
 }
 
+/** (14/12/2026) Os quadradinhos da faixa atrás de um prédio que viraram uma coisa que não se atravessa (6b). */
+export const FAIXAS_SOLIDAS: string[] = [];
+
 export function montarMapaNovo(antiga: Roma): Roma {
   const W = LARGURA;
+  FAIXAS_SOLIDAS.length = 0;
   const rua = criarGrade(W, ALTURA, RUA.FORA);
   const telhado = criarGrade(W, ALTURA, CIMA.VAZIO);
   const baixo = criarGrade(W, ALTURA, BAIXO.ROCHA);
@@ -267,7 +271,13 @@ export function montarMapaNovo(antiga: Roma): Roma {
       if (atras < 0) continue;
       const v = rua[atras * W + x]!;
       if (!andavel(v)) continue;
-      for (let y = topoDe(p); y < p.y; y++) if (y >= 0 && !debaixo[y * W + x] && rua[y * W + x] === RUA.PAREDE) rua[y * W + x] = v;
+      for (let y = topoDe(p); y < p.y; y++)
+        if (y >= 0 && !debaixo[y * W + x] && rua[y * W + x] === RUA.PAREDE) {
+          // (14/12/2026) o que não se atravessa (uma coluna, uma árvore, um banco) logo atrás da faixa virava uma
+          // fileira dele embaixo do telhado: fica anotado aqui, e o teste (tests/faixaAtrasDosPredios.test.ts) confere
+          if (ruaSolida(v)) FAIXAS_SOLIDAS.push(`${p.id}: ${x},${y} virou ${v} (o que está em ${x},${atras})`);
+          rua[y * W + x] = v;
+        }
     }
   }
 

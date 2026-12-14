@@ -162,6 +162,9 @@ export const VISUAIS_CAMPO_NORTE: Record<string, Visual> = {
   'atalanta-treino': { corpo: 'mulher', cabelo: 'rabo', rosto: 'cicatriz', roupa: 'tunica-curta', carrega: 'pedra', pele: '#8a5030', corCabelo: '#2a1a10', corRoupa: '#e8e0cc', corDetalhe: '#4a6a8a', corCoisa: '#8a8272' },
   'rufo-obra': { corpo: 'magro', cabelo: 'espetado', rosto: 'sardas', roupa: 'remendada', carrega: 'tabua', pele: '#f0c8a0', corCabelo: '#c8902a', corRoupa: '#9a8a6a', corDetalhe: '#6a5a3a', corCoisa: '#a87a40' },
   'cornelia-leitora': { corpo: 'velha', cabelo: 'lenco', rosto: 'oculos', roupa: 'manto', carrega: 'livro', pele: '#a86a40', corCabelo: '#d8d8d0', corRoupa: '#4a6a5a', corDetalhe: '#e8dcc0', corCoisa: '#8a3a2a' },
+  'decio-treino': { corpo: 'magro', cabelo: 'curto', rosto: 'sardas', roupa: 'tunica-curta', carrega: 'lanca', pele: '#d8a070', corCabelo: '#4a2a1a', corRoupa: '#a8783a', corDetalhe: '#5a3a1a', corCoisa: '#8a6a3a' },
+  'cloe-treino': { corpo: 'mulher', cabelo: 'trancas', rosto: 'liso', roupa: 'armadura', carrega: 'escudo', pele: '#b07850', corCabelo: '#1a1410', corRoupa: '#8a8a8a', corDetalhe: '#6a2a2a', corCoisa: '#9a6a3a' },
+  'piso-aprendiz': { corpo: 'crianca', cabelo: 'cacheado', rosto: 'sardas', roupa: 'tunica', carrega: 'pergaminho', pele: '#e8b890', corCabelo: '#6a3a1a', corRoupa: '#c8b890', corDetalhe: '#3a3a5a', corCoisa: '#e8dcc0' },
 };
 
 /** As pessoas da Via Ápia maior (05/12/2026). */

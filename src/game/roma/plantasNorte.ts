@@ -644,6 +644,136 @@ const CASA_SEBO = pronta(FABIA, [0, 'quarto da Fábia', 'cama'], [0, 'salão dos
   ] }),
 ]);
 
+// ================================================================ O CAMPO DE MARTE
+
+// ---------------------------------------------------------------- o barracão da obra (o Aulo e os pedreiros)
+// Do lado da Biblioteca queimada, o barracão de quem está levantando ela de novo. Na frente o escritório do
+// mestre de obras (o desenho da Biblioteca nova na mesa) e o depósito das ferramentas; o corredor atravessa;
+// atrás, a sala dos desenhos, a cozinha dos pedreiros, o alojamento deles, a latrina e o quarto do Aulo.
+const AULO = montar({
+  id: 'obra-barracao',
+  porta: 6,
+  parede: '#d8c8a8',
+  paredeEstilo: 'madeira',
+  escadas: [],
+  andares: [
+    {
+      nome: 'o barracão da obra',
+      w: 37,
+      h: 28,
+      comodos: [
+        { nome: 'escritório da obra', r: [1, 19, 14, 26], piso: TABUA_VELHA, principal: true, mais: ['caixas-velhas', 'pilha-rolos', 'castical', 'balde-agua', 'banco'],
+          n: ['estante', 'pilha-rolos', 2, 'lamparina-pendurada', 'ferramentas-parede'],
+          s: ['banco-espera', 5, 'placa-precos'],
+          m: [[4, 3, 'mesa-mapa'], [10, 3, 'caixote-livros']] },
+        { nome: 'depósito das ferramentas', r: [16, 19, 35, 26], piso: TERRA, mais: ['tabuas-empilhadas', 'rolos-corda', 'caixas-velhas', 'balde-agua', 'barril', 'pilha-lenha', 'sacos-grao'],
+          n: ['ferramentas-parede', 'tabuas-empilhadas', 'tabuas-empilhadas', 2, 'rolos-corda', 3, 'ferramentas-parede', 2, 'barril'],
+          s: ['caixas-velhas', 'balde-agua', 5, 'sacos-grao', 3, 'rolos-corda'],
+          m: [[4, 3, 'bancada-serra'], [4, 4, 'banco', 'norte'], [11, 3, 'tabuas-empilhadas'], [15, 3, 'estante-obra']] },
+        { nome: 'corredor', r: [1, 15, 35, 17], piso: TABUA, principal: true,
+          n: [4, 'lamparina-pendurada', 14, 'lamparina-pendurada'],
+          m: [[16, 1, 'passadeira']] },
+        { nome: 'sala dos desenhos', r: [1, 1, 11, 13], piso: TABUA_CLARA, mais: ['pilha-rolos', 'castical', 'vaso-grande', 'caixote-livros'],
+          n: ['estante', 'pilha-rolos', 2, 'larario', 'afresco'],
+          o: [3, 'pilha-rolos', 'cesto-penas'],
+          m: [[3, 5, 'mesa-desenho-ceu'], [3, 9, 'tapete'], [7, 9, 'caixote-livros'], [7, 5, 'mesa-escrivao'], [7, 6, 'banco', 'norte'], [3, 7, 'banco', 'norte'], [5, 11, 'cesto-roupa'], [8, 11, 'vaso-grande'], [9, 3, 'castical'], [1, 11, 'barril']] },
+        { nome: 'cozinha dos pedreiros', r: [13, 1, 21, 13], piso: LADRILHO,
+          n: ['fogao', 'caldeirao', 'panelas-penduradas', 'despensa'],
+          l: [3, 'pilha-lenha', 'cesto-legumes'],
+          m: [[3, 5, 'mesa-comprida'], [3, 4, 'banco-comprido', 'sul'], [3, 6, 'banco-comprido', 'norte'], [2, 8, 'tapete']] },
+        { nome: 'quarto dos pedreiros', r: [23, 1, 35, 6], piso: TABUA,
+          n: ['cama-palha', 2, 'cama-palha', 2, 'cama-palha', 2, 'cama-palha'],
+          s: ['bau-viajante', 3, 'cesto-roupa'],
+          m: [[6, 3, 'esteira'], [9, 3, 'banco']] },
+        { nome: 'latrina', r: [23, 8, 28, 13], piso: LADRILHO_AZUL,
+          n: ['latrina', 'pilha-toalhas'],
+          o: [2, 'tanque-agua'],
+          m: [[3, 3, 'banco-banho']] },
+        { nome: 'quarto do Aulo', r: [30, 8, 35, 13], piso: TABUA_MEL,
+          n: ['cama', 'comoda'],
+          s: ['bau-remendado', 'cesto-roupa'],
+          m: [[2, 3, 'braseiro']] },
+      ],
+      liga: [['escritório da obra', 'corredor'], ['depósito das ferramentas', 'corredor'], ['escritório da obra', 'depósito das ferramentas'], ['corredor', 'sala dos desenhos'], ['corredor', 'cozinha dos pedreiros'], ['corredor', 'latrina'], ['corredor', 'quarto do Aulo'], ['cozinha dos pedreiros', 'quarto dos pedreiros']],
+    },
+  ],
+});
+const CASA_BARRACAO = pronta(AULO, [0, 'quarto do Aulo', 'cama'], [0, 'escritório da obra', 'banco'], [
+  AULO.olhe(AULO.achar(0, 'escritório da obra', 'mesa-mapa'), 'O desenho da Biblioteca nova, preso com quatro pedras. É igual à velha, com uma coisa a mais: uma porta grande na frente, sem tranca. Embaixo, o Aulo escreveu: "porta que não fecha não pega fogo por dentro".'),
+  AULO.olhe(AULO.achar(0, 'depósito das ferramentas', 'estante-obra'), 'Uma estante nova, a primeira pronta. O Marcial, da Rua dos Livros, fez de presente. Atrás, escondida, uma tábua preta da estante velha.'),
+  AULO.olhe(AULO.achar(0, 'sala dos desenhos', 'mesa-desenho-ceu'), 'O desenho da cúpula, com as contas de quantas telhas faltam. Num canto, outro desenho, pequeno: a cúpula aberta no meio, com um buraco redondo para o céu, igual à do Panteão. Riscado. Depois desriscado.'),
+  AULO.olhe(AULO.achar(0, 'quarto dos pedreiros', 'esteira'), 'Quatro camas de palha e quatro pares de sandálias de obra, cheias de pó de cal. Na parede, as marcas de quantos dias faltam para a cúpula. Faltam muitos.'),
+  AULO.olhe(AULO.achar(0, 'quarto do Aulo', 'braseiro'), 'Embaixo da cama do Aulo, um tijolo preto do incêndio, embrulhado num pano limpo. Escrito a giz: O PRIMEIRO E O ÚLTIMO.', { escondida: true }),
+  AULO.abre(AULO.achar(0, 'quarto do Aulo', 'bau-remendado'), { titulo: 'O baú do Aulo', tipo: 'bau', partes: [
+    { nome: 'em cima', itens: [{ nome: 'Prumo de chumbo', icone: 'pedra', texto: 'O prumo do Aulo: um peso de chumbo num barbante. Ele diz que parede torta mente e prumo nunca mente.' }] },
+    { nome: 'no fundo', itens: [{ nome: 'Contrato da obra', icone: 'pagina', texto: 'O contrato da obra da Biblioteca. Onde devia estar o nome de quem paga, só tem uma pena desenhada a carvão.' }] },
+  ] }),
+]);
+
+// ---------------------------------------------------------------- o alojamento dos aprendizes de copista
+// Atrás da Casa dos Copistas, onde dormem os aprendizes que vieram de longe. Na frente a sala de estudo (as
+// mesas de treinar a letra) e a sala de secar a tinta; o corredor atravessa; atrás, o dormitório das meninas,
+// o dos meninos, a cozinha, a latrina e o quarto da mestra.
+const APRENDIZES = montar({
+  id: 'copistas-alojamento',
+  porta: 8,
+  parede: '#ece0c8',
+  paredeEstilo: 'reboco',
+  escadas: [],
+  andares: [
+    {
+      nome: 'o alojamento dos aprendizes',
+      w: 35,
+      h: 28,
+      comodos: [
+        { nome: 'sala de estudo', r: [1, 19, 18, 26], piso: TABUA_CLARA, principal: true, mais: ['caixote-livros', 'pilha-rolos', 'castical', 'vaso-grande', 'cesto-penas'],
+          n: ['estante-copias', 'lousa-lino', 2, 'lamparina-pendurada', 'estante', 2, 'pilha-rolos'],
+          s: ['banco-espera', 5, 'potes-tinta-preta'],
+          m: [[3, 3, 'mesa-copiar'], [3, 4, 'banco', 'norte'], [8, 3, 'mesa-copiar'], [8, 4, 'banco', 'norte'], [13, 3, 'mesa-copista'], [13, 4, 'banco', 'norte']] },
+        { nome: 'sala de secar a tinta', r: [20, 19, 33, 26], piso: PEDRA, mais: ['potes-tinta', 'caldeirao-tinta', 'balde-agua', 'pilha-rolos', 'caixas-velhas'],
+          n: ['caldeirao-tinta', 'potes-tinta-preta', 2, 'rolos-copiados', 'rolos-copiados'],
+          s: ['balde-agua', 3, 'pilha-rolos'],
+          m: [[3, 3, 'mesa-raspar'], [8, 3, 'prensa-livros']] },
+        { nome: 'corredor', r: [1, 15, 33, 17], piso: TABUA, principal: true,
+          n: [4, 'lamparina-pendurada', 12, 'lamparina-pendurada'],
+          m: [[14, 1, 'passadeira']] },
+        { nome: 'dormitório das meninas', r: [1, 1, 9, 13], piso: TABUA_MEL,
+          n: ['cama-palha', 2, 'cama-palha', 2, 'cama-palha'],
+          s: ['bau-viajante', 2, 'cesto-roupa'],
+          mais: ['cesto-roupa', 'castical', 'pilha-almofadas', 'caixote-livros', 'banco', 'vaso-girassol'],
+          m: [[3, 7, 'mesa'], [3, 8, 'banco', 'norte'], [2, 10, 'esteira'], [6, 7, 'caixote-livros']] },
+        { nome: 'dormitório dos meninos', r: [11, 1, 19, 13], piso: TABUA,
+          n: ['cama-palha', 2, 'cama-palha', 2, 'cama-palha'],
+          s: ['bau-remendado', 2, 'cesto-roupa'],
+          mais: ['cesto-roupa', 'castical', 'pilha-almofadas', 'caixote-livros', 'banco', 'braseiro'],
+          m: [[3, 7, 'mesa'], [3, 8, 'banco', 'norte'], [2, 10, 'esteira'], [6, 7, 'caixote-livros']] },
+        { nome: 'cozinha', r: [21, 1, 33, 6], piso: LADRILHO_CLARO,
+          n: ['fogao', 'panelas-penduradas', 'despensa', 2, 'caldeirao'],
+          m: [[6, 3, 'mesa-familia'], [6, 2, 'cadeira', 'sul'], [7, 4, 'cadeira', 'norte']] },
+        { nome: 'latrina', r: [21, 8, 26, 13], piso: LADRILHO_AZUL,
+          n: ['latrina', 'pilha-toalhas'],
+          o: [2, 'tanque-agua'],
+          m: [[3, 3, 'banco-banho']] },
+        { nome: 'quarto da mestra', r: [28, 8, 33, 13], piso: MOSAICO,
+          n: ['cama', 'comoda'],
+          s: ['bau-remendado', 'estante'],
+          m: [[2, 3, 'castical']] },
+      ],
+      liga: [['sala de estudo', 'corredor'], ['sala de secar a tinta', 'corredor'], ['sala de estudo', 'sala de secar a tinta'], ['corredor', 'dormitório das meninas'], ['corredor', 'dormitório dos meninos'], ['corredor', 'latrina'], ['corredor', 'quarto da mestra'], ['cozinha', 'quarto da mestra'], ['cozinha', 'dormitório dos meninos']],
+    },
+  ],
+});
+const CASA_APRENDIZES = pronta(APRENDIZES, [0, 'quarto da mestra', 'cama'], [0, 'sala de estudo', 'banco'], [
+  APRENDIZES.olhe(APRENDIZES.achar(0, 'sala de estudo', 'mesa-copiar'), 'As mesas de treinar a letra. Em cada uma, a mesma frase copiada cem vezes, cada vez mais bonita: "Toda pergunta merece uma resposta."'),
+  APRENDIZES.olhe(APRENDIZES.achar(0, 'sala de secar a tinta', 'mesa-raspar'), 'Aqui se raspa o erro do pergaminho com uma pedra lisa. Num canto, um monte de raspas: os erros de um ano inteiro de aprendiz.'),
+  APRENDIZES.olhe(APRENDIZES.achar(0, 'dormitório das meninas', 'mesa'), 'Na mesa das meninas, uma lista: quem copiou mais páginas na semana. A primeira tem um desenho de coroa do lado. A segunda desenhou uma coroa maior.'),
+  APRENDIZES.olhe(APRENDIZES.achar(0, 'dormitório dos meninos', 'mesa'), 'Embaixo de um colchão de palha, uma pena desenhada a carvão num caco de telha. O dono escondeu bem. Não tão bem.', { escondida: true }),
+  APRENDIZES.abre(APRENDIZES.achar(0, 'quarto da mestra', 'bau-remendado'), { titulo: 'O baú da mestra', tipo: 'bau', partes: [
+    { nome: 'em cima', itens: [{ nome: 'A primeira página', icone: 'pagina', texto: 'A primeira página que cada aprendiz copiou, uma em cima da outra, com o nome e o ano. Algumas estão tortas de dar dó. A mestra guarda todas.' }] },
+    { nome: 'no fundo', itens: [{ nome: 'Tinteiro de viagem', icone: 'gota', texto: 'Um tinteirinho de bronze com tampa de rosca, para levar no cinto. Para copiar longe de casa, onde não tem mesa.' }] },
+  ] }),
+]);
+
 export const PLANTAS_NORTE: Record<string, Planta> = {
   'norte-bastidores': CASA_BASTIDORES,
   'norte-oferendas': CASA_OFERENDAS,
@@ -654,4 +784,6 @@ export const PLANTAS_NORTE: Record<string, Planta> = {
   'livros-papiros': CASA_PAPIROS,
   'livros-cartas': CASA_CARTAS,
   'livros-sebo': CASA_SEBO,
+  'obra-barracao': CASA_BARRACAO,
+  'copistas-alojamento': CASA_APRENDIZES,
 };

@@ -57,6 +57,9 @@ export const CAMPO_NORTE: Predio[] = [
   { id: 'livros-papiros', nome: 'Papiros do Anúbio', x: 131, w: 9, y: F2, ...C, telhado: '#a8844a', parede: '#e8d8a8', porta: 135, estilo: e('lajes', 'pedra', 'arco', 'cortina') },
   { id: 'livros-cartas', nome: 'Cartas do Lúcio, o escrevedor', x: 146, w: 7, y: F2, ...C, telhado: '#5a6a4a', parede: '#e4dcc4', porta: 149, estilo: e('terraco', 'reboco', 'tabuas', 'meia') },
   { id: 'livros-sebo', nome: 'O Sebo da Fábia', x: 154, w: 8, y: F2, ...C, telhado: '#7a4a4a', parede: '#e0ccb0', porta: 157, estilo: e('velha', 'tijolo', 'veneziana', 'cortina') },
+  // ---- 14/12/2026: o Campo de Marte: o barracão da obra da Biblioteca e o alojamento dos aprendizes de copista
+  { id: 'obra-barracao', nome: 'Barracão da Obra', x: 104, w: 6, y: 74, ...C, telhado: '#7a6a5a', parede: '#d8c8a8', porta: 106, estilo: e('tabuas', 'enxaimel', 'grade', 'ferro') },
+  { id: 'copistas-alojamento', nome: 'Alojamento dos Aprendizes', x: 69, w: 8, y: 73, ...C, telhado: '#8a6a4a', parede: '#ece0c8', porta: 72, estilo: e('telha', 'cal', 'veneziana', 'tabuas') },
 ];
 
 export const DENTRO_CAMPO_NORTE: Record<string, [number, number, TipoMovel][]> = {
@@ -102,9 +105,11 @@ export const ENFEITES_CAMPO_NORTE: Enfeite[] = [
   { id: 'banca-oferendas-panteao', tipo: 'banca', x: 86, y: 65 },
   { id: 'banca-estatuetas-deuses', tipo: 'banca', x: 102, y: 65 },
   // (14/12) o horto da zeladora, atrás do Panteão (a Vestalina mora na zeladoria, no fundo do templo)
-  { id: 'pergola-horto-panteao', tipo: 'pergola', x: 96, y: 44 },
-  movel('vasos-horto-panteao', 'vasos-mudas', 94, 44),
-  movel('regador-horto-panteao', 'balde-agua', 102, 44),
+  { id: 'pergola-horto-panteao', tipo: 'pergola', x: 88, y: 43 },
+  movel('vasos-horto-panteao', 'vasos-mudas', 86, 43),
+  // (14/12) as mudas na boca da trilha da zeladora, do lado da praça: quem está na praça vê que ali tem horta
+  movel('vasos-trilha-horto', 'vasos-mudas', 90, 58),
+  movel('regador-horto-panteao', 'balde-agua', 94, 43),
   // o Jardim dos Leitores (atrás da Biblioteca)
   { id: 'cipreste-leitores-1', tipo: 'cipreste', x: 82, y: 66 },
   { id: 'cipreste-leitores-2', tipo: 'cipreste', x: 110, y: 67 },
@@ -157,15 +162,23 @@ export const ENFEITES_CAMPO_NORTE: Enfeite[] = [
   { id: 'alvo-norte-2', tipo: 'alvo', x: 175, y: 76 },
   { id: 'pesos-norte', tipo: 'pesos', x: 177, y: 84 },
   { id: 'boneco-norte', tipo: 'boneco', x: 166, y: 84 },
-  movel('lancas-norte', 'suporte-lancas', 181, 79),
+  movel('lancas-norte', 'suporte-lancas', 180, 77),
+  // (14/12) a sombra do campo: a pérgola com o banco embaixo, o bebedouro e as pedras de levantar; os bonecos de couro e de escudo
+  { id: 'pergola-treino-norte', tipo: 'pergola', x: 175, y: 81 },
+  { id: 'banco-treino-norte', tipo: 'banco', x: 176, y: 81 },
+  { id: 'bebedouro-treino-norte', tipo: 'bebedouro', x: 167, y: 77 },
+  { id: 'pedras-treino-norte', tipo: 'pedras-treino', x: 178, y: 77 },
+  { id: 'boneco-couro-norte', tipo: 'boneco-couro', x: 170, y: 84 },
   { id: 'pinheiro-campo-norte-3', tipo: 'pinheiro', x: 164, y: 88 },
   // (14/12) A OBRA DA BIBLIOTECA (Campo de Marte): o andaime na parede, as estantes novas e a viga que sobrou do fogo
   movel('andaime-obra-1', 'andaime', 100, 74),
   movel('andaime-obra-2', 'andaime', 100, 79),
-  movel('estantes-obra', 'estante-obra', 106, 74, 2, 1),
-  movel('tabuas-obra', 'tabuas-empilhadas', 109, 77),
-  movel('viga-obra', 'viga-queimada', 104, 80, 2, 1),
+  movel('estantes-obra', 'estante-obra', 100, 76, 2, 1),
+  movel('tabuas-obra', 'tabuas-empilhadas', 110, 79),
+  movel('viga-obra', 'viga-queimada', 103, 82, 2, 1),
   movel('corda-obra', 'rolos-corda', 109, 81),
+  // (14/12) o quintal do alojamento dos aprendizes: as páginas copiadas secando no varal
+  { id: 'varal-copistas', tipo: 'varal', x: 73, y: 79, ate: 76 },
 ];
 
 export const PESSOAS_CAMPO_NORTE: PessoaRoma[] = [
@@ -213,7 +226,7 @@ export const PESSOAS_CAMPO_NORTE: PessoaRoma[] = [
   {
     // (14/12) de manhã ela rega o horto atrás do templo; depois volta para a praça
     id: 'vestalina', nome: 'Vestalina, a zeladora do Panteão', quem: 'sacerdote', andar: 'rua', pausa: 6500, velocidade: 0.3,
-    rota: [[95, 60], [103, 60], [103, 61], [91, 61], [91, 45], [99, 45], [91, 45], [91, 61], [95, 61]],
+    rota: [[95, 60], [103, 60], [103, 61], [91, 61], [91, 45], [86, 45], [95, 45], [91, 45], [91, 61], [95, 61]],
     falas: [
       { quem: 'sacerdote', texto: 'O Panteão é a casa de todos os deuses. Todos cabem. Até os que ainda não nasceram: por isso tem um lugar vazio.' },
       { quem: 'sacerdote', texto: 'Quando chove, a água entra pelo furo do teto e escorre pelos buracos do chão. Ninguém se molha se ficar na beira. A Lei devia aprender com o Panteão.' },
@@ -343,7 +356,7 @@ export const PESSOAS_CAMPO_NORTE: PessoaRoma[] = [
   },
   {
     id: 'atalanta-treino', nome: 'Atalanta, a que corre com peso', quem: 'povo', andar: 'rua', pausa: 1500, velocidade: 0.9,
-    rota: [[167, 86], [180, 86], [180, 82], [167, 82]],
+    rota: [[167, 86], [180, 86], [180, 83], [167, 83]],
     falas: [
       { quem: 'povo', texto: 'Dez voltas com as pedras nas costas! Quero entrar na guarda da Biblioteca nova. Ninguém mais põe fogo nela comigo de vigia.' },
       { quem: 'povo', texto: 'Ufa. Fala depois. Faltam seis voltas.' },
@@ -352,7 +365,7 @@ export const PESSOAS_CAMPO_NORTE: PessoaRoma[] = [
   // ---- 14/12/2026: o Campo de Marte (a obra e o Jardim dos Leitores)
   {
     id: 'rufo-obra', nome: 'Rufo, o aprendiz de pedreiro', quem: 'capataz', andar: 'rua', pausa: 3500, velocidade: 0.6,
-    rota: [[102, 76], [108, 76], [108, 79], [102, 79]],
+    rota: [[102, 75], [102, 81], [107, 81], [102, 81]],
     falas: [
       { quem: 'capataz', texto: 'O Aulo levanta a parede, eu carrego as tábuas. Já carreguei tanta tábua que sonho com estante.' },
       { quem: 'capataz', texto: 'Aquela viga preta é do teto velho. O Aulo não deixou jogar fora. Disse que vai pôr de volta lá em cima, preta mesmo, para ninguém esquecer.', emocao: 'pensando' },
@@ -364,6 +377,31 @@ export const PESSOAS_CAMPO_NORTE: PessoaRoma[] = [
     falas: [
       { quem: 'povo', texto: 'Toda tarde eu leio em voz alta aqui no jardim, para quem não sabe ler. Hoje é um livro de viagem: um homem que levou dez anos para voltar para casa.' },
       { quem: 'povo', texto: 'Antes eu lia lá dentro da Biblioteca. Depois do incêndio, venho para cá. O livro é o mesmo; o teto agora é o céu.' },
+    ],
+  },
+  // ---- 14/12/2026: os recrutas do campo de treino e o aprendiz de copista
+  {
+    id: 'decio-treino', nome: 'Décio, o recruta', quem: 'povo', andar: 'rua', pausa: 1800, velocidade: 0.7,
+    rota: [[171, 85], [173, 85]],
+    falas: [
+      { quem: 'povo', texto: 'Esquerda, direita, abaixa! O Galo diz que eu bato no boneco como quem pede desculpa.' },
+      { quem: 'povo', texto: 'Quero ser vigia da Biblioteca nova. Para isso tem que aguentar uma noite inteira acordado. E ler a lista dos livros. Ler é a parte difícil.' },
+    ],
+  },
+  {
+    id: 'cloe-treino', nome: 'Cloé, a recruta', quem: 'povo', andar: 'rua', pausa: 2200, velocidade: 0.6,
+    rota: [[166, 85], [168, 85]],
+    falas: [
+      { quem: 'povo', texto: 'Escudo alto, pé firme. Eu já derrubei o boneco três vezes hoje. Ele não revida, mas mesmo assim.' },
+      { quem: 'povo', texto: 'Depois do treino a gente senta embaixo da pérgola e a Atalanta lê o que está escrito na cerca. Ela finge que não sabe ler para a gente ler junto.' },
+    ],
+  },
+  {
+    id: 'piso-aprendiz', nome: 'Piso, o aprendiz de copista', quem: 'crianca', andar: 'rua', pausa: 3500, velocidade: 0.5,
+    rota: [[69, 80], [76, 80]],
+    falas: [
+      { quem: 'crianca', texto: 'Cuidado com o varal! São as páginas de hoje. A tinta tem que secar no sol, senão borra e a Sabina me faz copiar tudo de novo.' },
+      { quem: 'crianca', texto: 'A gente dorme aqui atrás da Casa dos Copistas. De noite dá para ouvir a pena das meninas no outro quarto. Elas copiam mais rápido. Eu copio mais bonito.' },
     ],
   },
 ];
@@ -378,9 +416,10 @@ export const COISAS_CAMPO_NORTE: CoisaRoma[] = [
   { id: 'cartaz-peca', andar: 'rua', x: 110, y: 59, falas: [{ quem: 'narrador', texto: 'Um cartaz velho, desbotado, colado na parede dos bastidores: "HOJE! O GLADIADOR QUE PERGUNTOU POR QUÊ". Alguém colou uma tira por cima: ADIADO. Por cima da tira, outra pessoa desenhou três estrelas.' }] },
   { id: 'cartaz-figurinos', andar: 'rua', x: 149, y: 61, falas: [{ quem: 'narrador', texto: 'Um cartaz da Vênia: CONSERTO DE CAPA, TÚNICA E RABO DE LEÃO. Embaixo, menor: ROUPA DE GLADIADOR, SÓ POR ENCOMENDA.' }] },
   { id: 'altar-fundadores-coisa', andar: 'rua', x: 163, y: 57, falas: [{ quem: 'narrador', texto: 'O altarzinho dos fundadores, com flores frescas. São seis potinhos de barro, um para cada nome da porta. Tem um sétimo potinho, sem nome, e é o que tem mais flor.' }] },
-  { id: 'horto-panteao', andar: 'rua', x: 98, y: 43, falas: [{ quem: 'narrador', texto: 'O horto da zeladora, atrás do Panteão: hortelã, alecrim e uma parreira em cima da pérgola. Uma plaquinha de madeira: AS ERVAS SÃO DOS DEUSES. O CHÁ É DA VESTALINA.' }] },
+  { id: 'horto-panteao', andar: 'rua', x: 90, y: 42, falas: [{ quem: 'narrador', texto: 'O horto da zeladora, atrás do Panteão: hortelã, alecrim e uma parreira em cima da pérgola. Uma plaquinha de madeira: AS ERVAS SÃO DOS DEUSES. O CHÁ É DA VESTALINA.' }] },
   { id: 'feira-livros', andar: 'rua', x: 140, y: 75, falas: [{ quem: 'narrador', texto: 'A FEIRA DOS LIVROS USADOS: livro de poema, de mapa, de bicho, de conta; livro sem capa, livro sem fim, livro com o nome de outro dono escrito na primeira página. Uma placa: LEIA ANTES. COMPRE SE GOSTAR.' }] },
   { id: 'campo-treino-norte', andar: 'rua', x: 172, y: 79, falas: [{ quem: 'narrador', texto: 'O campo de treino do norte, de areia batida. Na cerca, escrito a carvão: QUEM TREINA AQUI TAMBÉM LÊ. E embaixo, com outra letra: OU PELO MENOS OLHA AS FIGURAS.' }] },
+  { id: 'varal-paginas', andar: 'rua', x: 77, y: 80, falas: [{ quem: 'narrador', texto: 'No quintal do alojamento, páginas copiadas secando no varal, presas com prendedor de roupa. Uma delas tem uma letra borrada e, do lado, a mão de uma criança desenhou uma cara triste.' }] },
   { id: 'obra-biblioteca', andar: 'rua', x: 103, y: 77, falas: [{ quem: 'narrador', texto: 'A obra da Biblioteca: o andaime encostado na parede, as estantes novas esperando a vez, cheirando a madeira. No meio, uma viga preta do teto velho, guardada com cuidado. Escrito nela a giz: VOLTA PARA CIMA.' }] },
 ];
 
@@ -397,7 +436,9 @@ export function montarCampoNorte(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
   R(84, 64, 110, 64, RUA.PISADO);
   R(88, 66, 94, 68, RUA.CASCALHO);
   // o horto da zeladora, atrás do Panteão
-  R(93, 43, 103, 48, RUA.PISADO);
+  R(85, 42, 95, 47, RUA.PISADO);
+  // (14/12) a trilha da zeladora: da praça, entre as Oferendas e o Panteão, até o horto
+  R(91, 48, 91, 58, RUA.PISADO);
   // O TEATRO: a meia-lua da arquibancada aberta para a rua, a orquestra de areia e o palco de madeira
   const cx = 128;
   const cy = 60.5;
@@ -433,14 +474,33 @@ export function montarCampoNorte(rua: Uint8Array, W: number, R: Ret, Rf: Ret) {
   R(112, 87, 162, 88, RUA.CALCADA);
   // (14/12) o campo de treino do norte: areia batida, com a grama em volta
   R(165, 75, 181, 87, RUA.AREIA);
+  // (14/12) a mureta baixa em volta do campo, com as três entradas (da calçada, da feira e da Via Lata)
+  R(165, 75, 181, 75, RUA.MURETA);
+  R(165, 87, 181, 87, RUA.MURETA);
+  R(165, 75, 165, 87, RUA.MURETA);
+  R(181, 75, 181, 87, RUA.MURETA);
+  R(172, 75, 174, 75, RUA.AREIA);
+  R(165, 80, 165, 82, RUA.AREIA);
+  R(172, 87, 174, 87, RUA.AREIA);
+  R(181, 80, 181, 82, RUA.AREIA);
   // (14/12) a obra da Biblioteca, do lado leste dela: terra batida
   R(100, 73, 110, 82, RUA.TERRA);
+  // (14/12) o quintal do alojamento dos aprendizes, atrás da Casa dos Copistas (era névoa): o chão pisado e o
+  // portão no muro, para o beco entre a Casa dos Copistas e a Biblioteca
+  R(69, 73, 76, 78, RUA.PISADO);
+  R(68, 79, 78, 80, RUA.PISADO);
+  R(77, 79, 79, 80, RUA.PISADO);
+  // a névoa que sobrou do lado da Casa dos Copistas vira a cerca viva entre o quintal e o bosque
+  R(68, 81, 69, 81, RUA.SEBE);
+  R(67, 82, 69, 88, RUA.SEBE);
   // (14/12) a sebe baixa encostada nas costas da Biblioteca: o jardim acaba antes da parede (a câmera não entra na Biblioteca)
   R(82, 71, 99, 71, RUA.SEBE);
 }
 
 export function solidoCampoNorte(e: Enfeite, R: Ret) {
-  if (e.tipo === 'cipreste' || e.tipo === 'pinheiro' || e.tipo === 'lampiao' || e.tipo === 'boneco') R(e.x, e.y, e.x, e.y, RUA.ARVORE);
+  if (e.tipo === 'cipreste' || e.tipo === 'pinheiro' || e.tipo === 'lampiao' || e.tipo === 'boneco' || e.tipo === 'boneco-couro') R(e.x, e.y, e.x, e.y, RUA.ARVORE);
+  if (e.tipo === 'bebedouro') R(e.x, e.y, e.x + 1, e.y, RUA.FONTE);
+  if (e.tipo === 'pedras-treino') R(e.x, e.y, e.x + 1, e.y, RUA.MOVEL);
   if (e.tipo === 'banco') R(e.x, e.y, e.x + 2, e.y, RUA.BANCO);
   if (e.tipo === 'fonte') R(e.x, e.y, e.x + 1, e.y + 1, RUA.FONTE);
   if (e.tipo === 'obelisco' || e.tipo === 'alvo' || e.tipo === 'altar-esquina' || e.tipo === 'vaso') R(e.x, e.y, e.x, e.y, RUA.COLUNA);

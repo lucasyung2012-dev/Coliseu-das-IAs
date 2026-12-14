@@ -44,8 +44,8 @@ function alcanceDaRua() {
 }
 
 describe('as casas do Campo Norte e da Rua dos Livros', () => {
-  it('são as nove, valem na cidade, e o montador não achou nada de errado', () => {
-    expect(CASAS.sort()).toEqual(['livros-cartas', 'livros-estantes', 'livros-iluminuras', 'livros-papiros', 'livros-sebo', 'norte-bastidores', 'norte-figurinos', 'norte-oferendas', 'norte-taberna']);
+  it('são as onze, valem na cidade, e o montador não achou nada de errado', () => {
+    expect(CASAS.sort()).toEqual(['livros-cartas', 'livros-estantes', 'livros-iluminuras', 'livros-papiros', 'livros-sebo', 'norte-bastidores', 'norte-figurinos', 'norte-oferendas', 'norte-taberna', 'obra-barracao', 'copistas-alojamento'].sort());
     for (const id of CASAS) expect(PLANTAS[id], id).toBe(PLANTAS_NORTE[id]);
     expect(ERROS_RECANTOS).toEqual([]);
   });
