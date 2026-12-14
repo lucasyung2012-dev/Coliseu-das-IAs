@@ -143,6 +143,25 @@ export const VISUAIS_CAMPO_NORTE: Record<string, Visual> = {
   roscio: { corpo: 'magro', cabelo: 'cacheado', rosto: 'bigode', roupa: 'toga', carrega: 'flores', pele: '#e0a878', corCabelo: '#6a2a1a', corRoupa: '#9a3a3a', corDetalhe: '#e8c040', corCoisa: '#e85a7a' },
   quintiliano: { corpo: 'velho', cabelo: 'curto', rosto: 'barba', roupa: 'toga', carrega: 'livro', pele: '#a86a40', corCabelo: '#8a8a80', corRoupa: '#6a5a7a', corDetalhe: '#e4dccc', corCoisa: '#5a3a2a' },
   vestalina: { corpo: 'mulher', cabelo: 'capuz', rosto: 'liso', roupa: 'vestido', carrega: 'lanterna', pele: '#f0c8a0', corCabelo: '#e8e4dc', corRoupa: '#e8e2d4', corDetalhe: '#c8a060', corCoisa: '#e8a040' },
+  // 14/12/2026: a Rua do Teatro, a feira dos livros e a segunda fileira, a obra e o Jardim dos Leitores
+  porcia: { corpo: 'gordo', cabelo: 'coroa-flores', rosto: 'sardas', roupa: 'avental', carrega: 'flores', pele: '#e0a878', corCabelo: '#7a3a1a', corRoupa: '#c8a040', corDetalhe: '#f0e4c8', corCoisa: '#e85a7a' },
+  'peregrina-panteao': { corpo: 'magro', cabelo: 'lenco', rosto: 'rugas', roupa: 'manto', carrega: 'cajado', pele: '#a86a40', corCabelo: '#4a3a2a', corRoupa: '#7a6a4a', corDetalhe: '#c8b890', corCoisa: '#8a6a3a' },
+  talia: { corpo: 'velha', cabelo: 'comprido', rosto: 'rugas', roupa: 'estola', carrega: 'flores', pele: '#f0c8a0', corCabelo: '#e8e4dc', corRoupa: '#8a2a4a', corDetalhe: '#e8c040', corCoisa: '#f0d040' },
+  'caio-teatro': { corpo: 'crianca', cabelo: 'cacheado', rosto: 'liso', roupa: 'tunica-curta', carrega: 'graveto', pele: '#8a5030', corCabelo: '#c8902a', corRoupa: '#c8902a', corDetalhe: '#6a3a1a', corCoisa: '#7a5a34' },
+  'lelia-teatro': { corpo: 'crianca', cabelo: 'curto', rosto: 'sardas', roupa: 'tunica-curta', carrega: 'escudo', pele: '#f4d0b0', corCabelo: '#3a2414', corRoupa: '#a4a8b0', corDetalhe: '#8a2a2a', corCoisa: '#c8a040' },
+  venia: { corpo: 'mulher', cabelo: 'trancas', rosto: 'oculos', roupa: 'avental', carrega: 'tesoura', pele: '#c88a5a', corCabelo: '#2a1a10', corRoupa: '#7a3a6a', corDetalhe: '#f0e0d0', corCoisa: '#b8b8c0' },
+  'tacito-mausoleu': { corpo: 'velho', cabelo: 'chapeu', rosto: 'barba-branca', roupa: 'tunica', carrega: 'tesoura', pele: '#c88a5a', corCabelo: '#e0dcd4', corRoupa: '#4a5a3a', corDetalhe: '#8a7a5a', corCoisa: '#9a9aa0' },
+  'baco-taberna': { corpo: 'gordo', cabelo: 'cacheado', rosto: 'barba', roupa: 'avental', carrega: 'jarro', pele: '#d8a070', corCabelo: '#4a1a2a', corRoupa: '#9a4a2a', corDetalhe: '#e6cfa8', corCoisa: '#7a2a3a' },
+  fabia: { corpo: 'mulher', cabelo: 'rabo', rosto: 'oculos', roupa: 'tunica', carrega: 'livro', pele: '#e0a878', corCabelo: '#8a4a2a', corRoupa: '#7a4a4a', corDetalhe: '#e0ccb0', corCoisa: '#5a3a2a' },
+  'flora-feira': { corpo: 'crianca', cabelo: 'coroa-flores', rosto: 'liso', roupa: 'vestido', carrega: 'livro', pele: '#a86a40', corCabelo: '#140c08', corRoupa: '#4a8a6a', corDetalhe: '#f0e0b0', corCoisa: '#c84a3a' },
+  marcial: { corpo: 'homem', cabelo: 'gorro', rosto: 'bigode', roupa: 'avental', carrega: 'serrote', pele: '#a86a40', corCabelo: '#3a2414', corRoupa: '#8a6a3a', corDetalhe: '#dcc49c', corCoisa: '#b8b8c0' },
+  prisca: { corpo: 'mulher', cabelo: 'coque', rosto: 'sardas', roupa: 'estola', carrega: 'pincel', pele: '#f0c8a0', corCabelo: '#c8501a', corRoupa: '#3a4a7a', corDetalhe: '#e8c040', corCoisa: '#e8c040' },
+  anubio: { corpo: 'magro', cabelo: 'careca', rosto: 'liso', roupa: 'manto', carrega: 'pergaminho', pele: '#6a3a20', corCabelo: '#140c08', corRoupa: '#e8d8a8', corDetalhe: '#3a6ab4', corCoisa: '#e8d8a8' },
+  'lucio-cartas': { corpo: 'velho', cabelo: 'curto', rosto: 'oculos', roupa: 'tunica', carrega: 'pergaminho', pele: '#e0a878', corCabelo: '#b8b8b0', corRoupa: '#5a6a4a', corDetalhe: '#e4dcc4', corCoisa: '#e8dcc0' },
+  'galo-treino': { corpo: 'homem', cabelo: 'espetado', rosto: 'cicatriz', roupa: 'tunica-curta', carrega: 'escudo', pele: '#c88a5a', corCabelo: '#a83a1a', corRoupa: '#8a2a2a', corDetalhe: '#c8a060', corCoisa: '#6a4a2a' },
+  'atalanta-treino': { corpo: 'mulher', cabelo: 'rabo', rosto: 'cicatriz', roupa: 'tunica-curta', carrega: 'pedra', pele: '#8a5030', corCabelo: '#2a1a10', corRoupa: '#e8e0cc', corDetalhe: '#4a6a8a', corCoisa: '#8a8272' },
+  'rufo-obra': { corpo: 'magro', cabelo: 'espetado', rosto: 'sardas', roupa: 'remendada', carrega: 'tabua', pele: '#f0c8a0', corCabelo: '#c8902a', corRoupa: '#9a8a6a', corDetalhe: '#6a5a3a', corCoisa: '#a87a40' },
+  'cornelia-leitora': { corpo: 'velha', cabelo: 'lenco', rosto: 'oculos', roupa: 'manto', carrega: 'livro', pele: '#a86a40', corCabelo: '#d8d8d0', corRoupa: '#4a6a5a', corDetalhe: '#e8dcc0', corCoisa: '#8a3a2a' },
 };
 
 /** As pessoas da Via Ápia maior (05/12/2026). */

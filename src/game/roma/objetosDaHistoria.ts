@@ -2,6 +2,7 @@ import type { Fala, Falante } from '../historia/roteiro';
 import { ehSala, horaDe, livreRoma, presente, ruaSolida, ladrilho, type Andar, type EstadoRoma, type Guardado, type Heroi, type Hora, type ItemGuardado, type Roma } from './romaNova';
 import { QUARTO_DA_LIVIA, SALA_DA_LIVIA } from './quartoDaLivia';
 import { falaDaCoisa } from './falasDaCasa';
+import { OBJETOS_LIVROS, falarDaMissaoLivros, pedidosDosLivros } from './missaoLivros';
 import { FALAS_DOS_NETOS, NETO_DA_PESSOA, NOME_DO_NETO, ORDEM_DAS_PISTAS, PAPO, PEDIDO_PELO_NETO, PESSOAS_NETOS, PISTAS, type NetoId, type QuemDaPista } from './netosDaCasa';
 
 /**
@@ -265,6 +266,8 @@ export const OBJETOS: Record<string, Objeto> = Object.fromEntries(
       id: 'coisas-da-eco', nome: 'As coisas da irmã do Fio', icone: 'som', tipo: 'da-casa', dono: 'fio', texto: '', onde: '', paraQue: '',
       pegar: { comDono: { jeito: 'recusa', falas: ['Isso é da minha irmã. Fica aqui, esperando ela.'] }, deNovo: ['Não. Isso eu não deixo. É dela.'] },
     }),
+    // 14/12/2026: o livro do Fedro (a missão da Rua dos Livros, missaoLivros.ts)
+    ...OBJETOS_LIVROS,
   ].map((o) => [o.id, o]),
 );
 /** Os que vão para a mochila (as coisas "da casa" nunca saem do lugar). */
@@ -687,6 +690,8 @@ function conversaDoNeto(pessoa: string, n: NetoId, e: EstadoObjetos, hora: Hora 
 export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora): Resultado | null {
   const neto = NETO_DA_PESSOA[pessoa];
   if (neto) return conversaDoNeto(pessoa, neto, e, hora);
+  const livros = falarDaMissaoLivros(pessoa, e);
+  if (livros) return livros;
   const d = (Object.keys(DONOS) as DonoId[]).find((k) => DONOS[k].pessoa === pessoa);
   if (!d) return null;
   const fala = (t: string) => doDono(d, t);
@@ -780,6 +785,7 @@ export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
   if (e.tem.includes('caderno-da-livia')) l.push({ id: 'caderno', quem: 'Lívia', texto: 'Devolver o caderno queimado para a Lívia.' });
   if (e.tem.includes('cano-fa')) l.push({ id: 'cano-fa', quem: 'Fio', texto: 'Devolver o cano do FÁ para o Fio.' });
   if (e.tem.includes('chaves-do-apio')) l.push({ id: 'chaves-do-apio', quem: 'Ápio', texto: 'Devolver o molho de chaves para o Ápio, o zelador da Cúria.' });
+  l.push(...pedidosDosLivros(e));
   return l;
 }
 

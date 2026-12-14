@@ -5726,6 +5726,8 @@ export function caixaDoEnfeite(e: Enfeite): { w: number; h: number; dx: number; 
       return { w: 2, h: 2, dx: 0, dy: -1 };
     case 'poco':
       return { w: 2, h: 2, dx: 0, dy: -1 };
+    case 'movel':
+      return { w: e.w ?? 1, h: e.h ?? 1, dx: 0, dy: 0 };
   }
 }
 
@@ -5810,6 +5812,14 @@ export function pintarEnfeite(c: Ctx, e: Enfeite) {
         'banca-sucata': { toldo: '#6a6a5a', coisas: ['#8a8a90', '#a8743a', '#5a5a62', '#7a5a34'] },
         'banca-figurinhas': { toldo: '#a42a2a', coisas: ['#e8dcc0', '#c8a040', '#3a6ab4', '#f2c14e'] },
         'banca-pao-doce': { toldo: '#d8a868', coisas: ['#c8944a', '#e8c070', '#8a5a2a', '#f0e0b0'] },
+        // a Rua do Teatro e a feira dos livros usados (14/12/2026): as oferendas, os deuses de barro e os livros
+        'banca-oferendas-panteao': { toldo: '#e8c040', coisas: ['#f0ece0', '#c84a6a', '#e8b040', '#8a5a2a'] },
+        'banca-estatuetas-deuses': { toldo: '#8a3a2a', coisas: ['#c8784a', '#e8dcc0', '#3a6ab4', '#c8a040'] },
+        'banca-livros-poemas': { toldo: '#7a3a6a', coisas: ['#e8dcc0', '#a42a2a', '#3a5a8a', '#d8c8a0'] },
+        'banca-tabuinhas': { toldo: '#6a5a3a', coisas: ['#c8a050', '#e8c070', '#8a6a3a'] },
+        'banca-livros-mapas': { toldo: '#3a6a5a', coisas: ['#e8d8b0', '#c8a870', '#4a7a9a', '#a87a40'] },
+        'banca-livros-fabia': { toldo: '#a8743a', coisas: ['#5a3a2a', '#e8dcc0', '#7a4a4a', '#2a2420'] },
+        'banca-livros-criancas': { toldo: '#d86a3a', coisas: ['#f2c14e', '#3a6ab4', '#c84a3a', '#5a8a3a'] },
       };
       const b = tipos[e.id] ?? tipos['banca-frutas']!;
       r(c, 0, 0, W, 8, '#e8d8b0');

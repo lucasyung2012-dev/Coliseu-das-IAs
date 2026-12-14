@@ -74,4 +74,9 @@ export const CURIOSIDADES: Curiosidade[] = [
   { id: 'antiga-lei', perto: 'casa-escrivao', falas: ['Numa pedra do muro, a Lei escrita do jeito antigo: "Para cada pergunta existe uma resposta."', 'Depois da palavra "resposta", alguém raspou o resto. Mas dá para ler o que tinha: "E todas merecem ser ouvidas."'] },
   // as lendas
   { id: 'lenda-tartaruga', perto: 'templo-esculapio', falas: ['Uma tartaruga velhíssima, andando devagar na beira do templo. No casco, números gravados: um ano de antes da Lei.', 'Os curandeiros dizem que ela já era velha quando o Censor foi ligado. Ela não tem pressa nenhuma de ver o fim dele.'] },
+  // ---- (14/12/2026) a Rua do Teatro e a Rua dos Livros
+  { id: 'teatro-palma', perto: 'norte-bastidores', hora: 'manha', falas: ['Na porta dos bastidores, de manhã cedo: uma palma sozinha, batida lá de dentro. Depois outra. Depois silêncio.', 'A Tália explica, sem abrir a porta: "É o Róscio ensaiando o aplauso. Ele diz que o público também precisa saber a parte dele."'] },
+  { id: 'feira-dedicatoria', perto: 'livros-sebo', falas: ['Num livro usado da banca da Fábia, uma dedicatória na primeira folha: "Para quem pergunta demais. Continue."', 'Não tem nome de quem deu, nem de quem ganhou. A Fábia diz que é o livro que mais volta para a banca: todo mundo compra, lê e devolve.'] },
+  { id: 'obra-tijolo', perto: 'pergaminheiro', falas: ['Numa pilha de tijolos da obra da Biblioteca, um tijolo diferente: tem uma coruja riscada antes de ir ao forno.', 'O Rufo diz que cada pedreiro risca um tijolo com o que quiser. Esse vai ficar bem no meio da parede nova, virado para dentro, onde ninguém vê.'] },
+  { id: 'aplauso-noite', perto: 'norte-taberna', hora: 'noite', falas: ['De noite, da janela da Taberna do Aplauso, a trupe canta a música do fim da peça. A última nota nunca sai: eles param sempre antes.', 'O Baco diz que a última nota é para a noite da estreia. Os vizinhos já tentaram cantar ela. Ninguém sabe qual é.'] },
 ];

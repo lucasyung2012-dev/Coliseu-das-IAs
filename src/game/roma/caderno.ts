@@ -74,6 +74,11 @@ export const TITULO_DA_CURIOSIDADE: Record<string, string> = {
   'curiosidade-lenda-sino': 'O sino sem badalo',
   'curiosidade-antiga-lei': 'A Lei raspada',
   'curiosidade-lenda-tartaruga': 'A tartaruga velha',
+  // (14/12/2026) a Rua do Teatro e a Rua dos Livros
+  'curiosidade-teatro-palma': 'O aplauso ensaiado',
+  'curiosidade-feira-dedicatoria': 'A dedicatória sem nome',
+  'curiosidade-aplauso-noite': 'A última nota',
+  'curiosidade-obra-tijolo': 'O tijolo da coruja',
 };
 
 /**

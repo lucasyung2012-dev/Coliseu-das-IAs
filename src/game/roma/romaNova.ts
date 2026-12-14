@@ -425,11 +425,17 @@ export interface Enfeite {
     | 'vapor' // o vapor subindo da piscina quente das Termas
     | 'engrenagem' // uma engrenagem grande de bronze, em pé (o Bairro das Máquinas)
     | 'sucata' // um monte de sucata: rodas, canos, pedaços de armadura
-    | 'poco'; // o poço do Trastevere
+    | 'poco' // o poço do Trastevere
+    | 'movel'; // 14/12/2026: um móvel de verdade na rua (o modelo 3D de um móvel de dentro: a banca de livros, o andaime da obra...)
   x: number;
   y: number;
   /** O varal, o alto do arco e a barricada: até onde vão. */
   ate?: number;
+  /** 14/12/2026 (o 'movel'): qual móvel, a pegada (w × h) e para onde fica virado (0 sul, 1 leste, 2 norte, 3 oeste). */
+  modelo?: TipoMovel;
+  w?: number;
+  h?: number;
+  frente?: number;
 }
 
 /** Os chefões que viram troféu e mosaico no fundo do Ludus: os dezesseis da história única, na ordem em que aparecem. */

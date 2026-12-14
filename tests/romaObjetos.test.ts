@@ -40,7 +40,7 @@ describe('os objetos da história', () => {
     const nosMoveis = new Set(ro.coisas.flatMap((c) => c.guardado?.partes.flatMap((pt) => pt.itens.map((it) => it.objeto)) ?? []));
     const noChao = new Set(ro.coisas.map((c) => c.objetoNoChao));
     // os que vêm de uma conversa ou de um ponto (a caixinha, os barris, a escola, o caderno)
-    const deOutroJeito = new Set(['bilhete-do-mestre', 'engrenagem-numero-1', 'pedrinha-2', 'pena-dos-copistas']);
+    const deOutroJeito = new Set(['bilhete-do-mestre', 'engrenagem-numero-1', 'pedrinha-2', 'pena-dos-copistas', 'fabulas-queimadas', 'fabulas-costuradas', 'cartao-de-leitor']);
     for (const o of Object.values(OBJETOS)) expect(nosMoveis.has(o.id) || noChao.has(o.id) || deOutroJeito.has(o.id), o.id).toBe(true);
     for (const p of ['luneta', 'retrato', 'tear', 'cavalinho', 'piao', 'tabuleiro', 'barris-do-avo', 'bilhete-quem-vier', 'entrega-escola', 'caderno-no-porao', 'cano-no-chao', 'chaves-no-chao'])
       expect(coisa(p), p).toBeDefined();
