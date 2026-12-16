@@ -303,6 +303,56 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
   return lista;
 }
 
+/**
+ * AS ÁRVORES DE UM PEDAÇO NUMA MALHA SÓ (16/12/2026): com a câmera baixa olhando para o horizonte, entravam na vista
+ * umas 700 árvores, cada uma com dois desenhos cruzados: mais de 1400 desenhos por quadro só de árvore (pesado no
+ * iPhone). Aqui as do mesmo tipo (o mesmo material) viram uma malha só por pedaço: a cara não muda, e o pedaço
+ * inteiro fica em uns 3 desenhos. Devolve as malhas novas (a geometria é deste pedaço: jogar fora junto).
+ */
+export function juntarArvores(lista: THREE.Mesh[]): THREE.Mesh[] {
+  const porMaterial = new Map<THREE.Material, THREE.Mesh[]>();
+  for (const a of lista) {
+    a.updateMatrixWorld(true);
+    a.traverse((o) => {
+      const m = o as THREE.Mesh;
+      if (!m.isMesh) return;
+      const mat = m.material as THREE.Material;
+      porMaterial.set(mat, [...(porMaterial.get(mat) ?? []), m]);
+    });
+  }
+  const v = new THREE.Vector3();
+  const juntas: THREE.Mesh[] = [];
+  for (const [mat, malhas] of porMaterial) {
+    const pos: number[] = [];
+    const uv: number[] = [];
+    const idx: number[] = [];
+    for (const m of malhas) {
+      const g = m.geometry;
+      const p = g.attributes.position as THREE.BufferAttribute;
+      const u = g.attributes.uv as THREE.BufferAttribute;
+      const base = pos.length / 3;
+      for (let i = 0; i < p.count; i++) {
+        v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
+        pos.push(v.x, v.y, v.z);
+        uv.push(u.getX(i), u.getY(i));
+      }
+      const ix = g.index;
+      if (ix) for (let i = 0; i < ix.count; i++) idx.push(base + ix.getX(i));
+      else for (let i = 0; i < p.count; i++) idx.push(base + i);
+    }
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+    geo.setIndex(idx);
+    geo.computeBoundingSphere();
+    const junta = new THREE.Mesh(geo, mat);
+    // o meio da malha (para a neblina esconder o pedaço inteiro quando ficar longe)
+    junta.userData.meio = geo.boundingSphere ? geo.boundingSphere.center.clone() : new THREE.Vector3();
+    juntas.push(junta);
+  }
+  return juntas;
+}
+
 // ------------------------------------------------------------------ Óstia e o farol (de longe)
 export function montarOstia(): THREE.Group {
   const g = new THREE.Group();

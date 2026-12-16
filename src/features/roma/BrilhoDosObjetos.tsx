@@ -19,6 +19,15 @@ const PIXELS: [number, number, number, number][] = [
   [5, 7, 2, 2.4],
 ];
 
+/** (16/12) O brilho do baú dele: mais pixels, um pouco maiores (o quarto inteiro vê). */
+const PIXELS_DO_BAU: [number, number, number, number][] = [
+  [0, 0, 5, 0],
+  [-10, 6, 4, 0.6],
+  [9, -7, 4, 1.2],
+  [7, 9, 3, 1.9],
+  [-8, -9, 3, 2.5],
+];
+
 export default function BrilhoDosObjetos({ ro, s, objetos, projetorRef }: { ro: Roma; s: EstadoRoma; objetos: EstadoObjetos; projetorRef: MutableRefObject<Projetor | null> }) {
   // (10/12) a conta de quem brilha olha a cidade inteira: só refaz quando ele anda meio quadradinho, muda de andar
   // ou de hora, ou a mochila muda (a tela desenha a cada quadro; a posição na tela, essa sim, é de cada quadro)
@@ -26,8 +35,8 @@ export default function BrilhoDosObjetos({ ro, s, objetos, projetorRef }: { ro: 
   const my = Math.floor(s.y * 2);
   const hora = horaDe(s.relogio);
   const lugares = useMemo(
-    () => brilhosPerto(ro, { andar: s.andar, x: (mx + 0.5) / 2, y: (my + 0.5) / 2, relogio: s.relogio, achados: s.achados }, objetos),
-    [ro, s.andar, mx, my, hora, s.achados, objetos],
+    () => brilhosPerto(ro, { andar: s.andar, x: (mx + 0.5) / 2, y: (my + 0.5) / 2, relogio: s.relogio, achados: s.achados, quem: s.quem }, objetos),
+    [ro, s.andar, mx, my, hora, s.achados, objetos, s.quem],
   );
   if (!lugares.length) return null;
   return (
@@ -37,9 +46,15 @@ export default function BrilhoDosObjetos({ ro, s, objetos, projetorRef }: { ro: 
         if (!p) return null;
         return (
           <span key={l.id} className="pointer-events-none absolute z-[19] block" style={{ left: `${p.x}%`, top: `${p.y}%` }} aria-hidden>
-            {PIXELS.map(([dx, dy, t, atraso], k) => (
+            {(l.bau ? PIXELS_DO_BAU : PIXELS).map(([dx, dy, t, atraso], k) => (
               <span key={k} className="brilho-objeto absolute block bg-[#ffd86a]" style={{ left: dx - t / 2, top: dy - t / 2, width: t, height: t, animationDelay: `${atraso}s` }} />
             ))}
+            {/* (16/12) o baú dele: o nome em cima, para achar ("onde estão os baús") */}
+            {l.bau && (
+              <span className="absolute block -translate-x-1/2 whitespace-nowrap border-2 border-[#c8962a] bg-[#1a120a]/90 px-1.5 py-0.5 font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]" style={{ left: 0, top: -34 }}>
+                SEU BAÚ
+              </span>
+            )}
           </span>
         );
       })}

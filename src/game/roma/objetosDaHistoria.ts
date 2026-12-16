@@ -916,6 +916,24 @@ export function pedidoDoBau(e: EstadoObjetos): Pedido[] {
 }
 
 /**
+ * O LEMBRETE DO BAÚ DESDE O COMEÇO (16/12/2026, o Lucas: "onde estão os baús"): nos PEDIDOS, o Brutus diz onde
+ * fica o baú de quem está andando, desde o começo até a primeira vez que ele abre (antes, só com a mochila quase
+ * cheia). No lugar do lembrete de antes (pedidoDoBau), na lista da Mochila. Fala de rascunho.
+ */
+export function lembreteDoBau(e: EstadoObjetos, h?: Heroi): Pedido[] {
+  if (temMarco(e, MARCO_ABRIU_O_BAU)) return [];
+  const cheia = espacosUsados(e) >= ESPACOS_DA_MOCHILA - 2;
+  const casa = h ? `na casa do ${NOME_DO_HEROI[h]}` : 'na sua casa';
+  return [
+    {
+      id: 'bau',
+      quem: 'Brutus',
+      texto: `${cheia ? 'A mochila está pesando! ' : ''}Seu baú fica ${casa}, aqui no Ludus, no andar de cima. Suba a escada e procure o baú brilhando (no mapa: SEU BAÚ). Guarde lá o que não precisa levar.`,
+    },
+  ];
+}
+
+/**
  * O QUE ME PEDIRAM, contando o que está nos baús (a coisa guardada no baú ainda é do pedido: o texto avisa onde
  * ela está, para ir buscar). E o lembrete do baú do Brutus, com a mochila quase cheia.
  */

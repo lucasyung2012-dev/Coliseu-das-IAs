@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { deAntes } from '@/game/roma/blocos';
 import { createPortal } from 'react-dom';
-import { ALTURA, LARGURA, baseDe, ehSala, presente, type EstadoRoma, type Roma } from '@/game/roma/romaNova';
+import { ALTURA, LARGURA, baseDe, ehSala, presente, type EstadoRoma, type Heroi, type Roma } from '@/game/roma/romaNova';
+import { marcaDoBau } from '@/game/roma/bauDoQuarto';
 import { andaresDoPredio, caixaDaCasa, nomesDosComodos, rotuloDoAndar } from '@/game/roma/mapaDaCasa';
 import Icone from '@/ui/pixel/Icones';
 import CabecaPixel from '@/ui/pixel/CabecaPixel';
@@ -128,7 +129,7 @@ type Vista = 'rua' | 'baixo' | `sala:${string}`;
 /** O ícone de cada andar no botão (o térreo, os de cima e os de baixo da terra). */
 const iconeDoAndar = (nivel: number) => (nivel > 0 ? 'cima' : nivel < 0 ? 'baixo' : 'templo');
 
-export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null }) {
+export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null; heroi?: Heroi }) {
   // dentro de um prédio, o mapa abre na planta do andar onde você está (e dá para trocar de andar)
   const salaAqui = ehSala(s.andar) && ro.salas[s.andar.slice(5)] ? s.andar.slice(5) : null;
   const andares = useMemo(() => (salaAqui ? andaresDoPredio(ro, salaAqui) : []), [ro, salaAqui]);
@@ -264,6 +265,7 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
   const letra = Math.max(9, Math.min(15, 6 + zoom * 2.2));
   const letraComodo = Math.max(7, Math.min(14, esc * 0.42));
   const tamCabeca = Math.max(14, Math.min(30, esc * 2.4));
+  const bau = heroi && vista !== 'baixo' ? marcaDoBau(ro, heroi, vista) : null;
   const pessoasAqui = sala ? ro.pessoas.filter((p) => p.andar === vista && presente(p, s) && s.pessoas[p.id]) : [];
 
   // os botões de trocar o que se vê: os andares da casa (de cima para baixo) e depois a rua e o subsolo
@@ -327,6 +329,22 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota }: { r
               <CabecaPixel quem={c.quem} />
             </span>
           ))}
+        {/* (16/12) SEU BAÚ (bauDoQuarto.ts): na rua, na porta da casa dele no Ludus; no térreo da casa, na escada; no quarto, em cima do baú */}
+        {bau && (
+          <span
+            className={`pointer-events-none absolute flex items-center gap-1 ${sala && bau.x > W * 0.7 ? 'flex-row-reverse' : ''}`}
+            // na rua, do lado direito da cabeça dele (que fica na porta); na casa, do lado que cabe na tela
+            style={{ ...paraTela(bau.x, bau.y), translate: sala && bau.x > W * 0.7 ? '-88% -50%' : sala ? '-12% -50%' : `${tamCabeca * 0.6}px -90%` }}
+            aria-label={bau.rotulo}
+          >
+            <span className="block drop-shadow-[0_0_2px_#000]" style={{ width: tamCabeca }}>
+              <Icone nome="bau" className="w-full" />
+            </span>
+            <span className="whitespace-nowrap border border-[#c8962a] bg-[#2a1808]/90 px-1 font-pixel text-[#f2c14e]" style={{ fontSize: Math.max(8, letraComodo) }}>
+              {bau.rotulo}
+            </span>
+          </span>
+        )}
         {camada &&
           BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
             <span

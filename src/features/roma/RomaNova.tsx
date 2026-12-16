@@ -12,6 +12,7 @@ import { anotar, lerCaderno, vaiProCaderno } from '@/game/roma/caderno';
 import Mochila from './Mochila';
 import Bau from './Bau';
 import { abriuOBau } from '@/game/roma/bau';
+import { marcaDoBau } from '@/game/roma/bauDoQuarto';
 import { guardarMarca, lerMarca } from './marca';
 import type { SaveHistoria } from '@/game/historia/saves';
 import { falasDaMissao, falasDaVolta, falasDoGlauco, fazerMissao, foragidosQueVoltam, idDaMissao, jaPediu, lerMissoes, lerPedidas, missaoAgora, missaoDe, ouvirPedido, premioDaMissao } from '@/game/roma/missoes';
@@ -169,6 +170,9 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
     </div>
   );
   const ponto = (x: number, y: number): CSSProperties => ({ left: `${((x - cx) / JW) * 100}%`, top: `${((y - cy) / JH) * 100}%` });
+  // o baú dele (só quando cai dentro do minimapa)
+  const bm = s.andar === 'baixo' ? null : marcaDoBau(ro, heroiDe(s), s.andar);
+  const bauMini = bm && (bm.x - cx) / JW > 0.03 && (bm.x - cx) / JW < 0.97 && (bm.y - cy) / JH > 0.05 && (bm.y - cy) / JH < 0.95 ? bm : null;
   // a marca do destino: dentro do minimapa, a bandeirinha; longe, uma seta na borda apontando para ela
   const camadaAqui = sala ? null : s.andar === 'baixo' ? 'baixo' : 'rua';
   let marcaDentro: CSSProperties | null = null;
@@ -236,6 +240,12 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
         </span>
       )}
       {/* as Ondas (dicaDasOndas.ts): no térreo do Coliseu, o arco da arena; na arena, o gongo */}
+      {/* (16/12) SEU BAÚ (bauDoQuarto.ts): na rua, a porta da casa dele no Ludus; no térreo, a escada; no quarto, o baú */}
+      {bauMini && (
+        <span className="pointer-events-none absolute block w-[7%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(bauMini.x, bauMini.y), translate: '-50% -50%' }} aria-hidden>
+          <Icone nome="bau" className="w-full" />
+        </span>
+      )}
       {sala && MARCAS_DAS_ONDAS[sala.id] && (
         <span className="pointer-events-none absolute block w-[8%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(MARCAS_DAS_ONDAS[sala.id]!.x + 0.5, MARCAS_DAS_ONDAS[sala.id]!.y + 0.5), translate: '-50% -50%' }} aria-hidden>
           <Icone nome="gongo" className="w-full" />
@@ -1367,7 +1377,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               OLHAR O MAR E ROMA LÁ DE CIMA
             </button>
           )}
-          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} />}
+          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} heroi={heroiDe(s)} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
           {escolhendo && (

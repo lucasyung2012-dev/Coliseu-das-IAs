@@ -7,7 +7,7 @@ import { NOME_DO_HEROI, type Heroi } from '@/game/roma/romaNova';
 import { capacidade, EXTRA_DO_OBJETO, extraDaRara } from '@/game/roma/bau';
 import { BarraDeEspacos } from './Bau';
 import { DesenhoDaRara, EquipadoDoHeroi } from './EquipamentoRaro';
-import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, nomeCurto, pedidosAtivos, type EstadoObjetos, type Objeto, type Pedido, type TipoObjeto } from '@/game/roma/objetosDaHistoria';
+import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, lembreteDoBau, nomeCurto, pedidosAtivos, type EstadoObjetos, type Objeto, type Pedido, type TipoObjeto } from '@/game/roma/objetosDaHistoria';
 import type { Falante } from '@/game/historia/roteiro';
 import Icone from '@/ui/pixel/Icones';
 import { tocar } from '@/ui/somHistoria';
@@ -301,8 +301,9 @@ function Rosto({ quem }: { quem: string }) {
 }
 
 /** A aba dos PEDIDOS: cada pedido que ainda vale, com o rosto de quem pediu, o texto curto e o desenho da coisa. */
-function Pedidos({ e, extras = [] }: { e: EstadoObjetos; extras?: Pedido[] }) {
-  const lista: Pedido[] = [...extras, ...pedidosAtivos(e)];
+function Pedidos({ e, extras = [], heroi }: { e: EstadoObjetos; extras?: Pedido[]; heroi?: Heroi }) {
+  // (16/12) o lembrete do baú do Brutus aparece desde o começo, até a primeira vez que abre (lembreteDoBau)
+  const lista: Pedido[] = [...extras, ...pedidosAtivos(e).filter((p) => p.id !== 'bau'), ...lembreteDoBau(e, heroi)];
   return (
     <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px] lg:text-[11px]">
       {lista.length ? (
@@ -503,7 +504,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
           <div className="relative z-[1] mx-3 mb-3 mt-2 flex min-h-0 flex-1 flex-col overflow-hidden rounded-[6px] border-2 border-[#2a1808] bg-[#efe0bc] shadow-[inset_0_3px_6px_#0006]" style={{ backgroundImage: 'repeating-linear-gradient(0deg, #c8a87014 0 1px, transparent 1px 4px), repeating-linear-gradient(90deg, #c8a87014 0 1px, transparent 1px 4px)' }}>
         {aba === 'caderno' && <PaginasDoCaderno achados={achados} />}
         {aba === 'objetos' && <Objetos e={objetos} />}
-        {aba === 'pedidos' && <Pedidos e={objetos} extras={pedidos} />}
+        {aba === 'pedidos' && <Pedidos e={objetos} extras={pedidos} heroi={heroi} />}
 
         {aba === 'pecas' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">

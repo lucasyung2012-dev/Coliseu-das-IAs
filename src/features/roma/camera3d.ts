@@ -222,8 +222,84 @@ export const GIRO_POR_LARGURA = Math.PI * 1.1;
 export const INCLINA_POR_ALTURA = Math.PI * 0.4;
 /** Na cidade: o quanto ela pode girar para cada lado, a partir da vista de frente (sem limite: a volta inteira). */
 export const LIMITE_DA_CIDADE = Infinity;
-/** Na cidade: a inclinação mais baixa e a mais alta (radianos). */
-export const ELEV_CIDADE_MIN = (24 * Math.PI) / 180;
+/**
+ * Na cidade: a inclinação mais baixa e a mais alta (radianos).
+ * 16/12/2026 (o Lucas: "a câmera trava em um ângulo meio ruim, quero poder ver mais pra cima"): antes parava em 24
+ * graus, olhando sempre meio de cima. Agora o dedo desce até 9 graus, quase atrás do ombro: dá para ver a rua lá
+ * na frente, até o horizonte. Bem baixa, ela chega mais perto dele (`pertoQuandoBaixa`), não entra no chão nem
+ * nos morros (`alturaLivre`), e a cidade é montada mais longe para a frente, com a névoa mais longe (`vistaBaixa`).
+ * Dentro de uma casa pequena (cortada, vista de cima) ela continua parando nos 24 graus de antes.
+ */
+export const ELEV_CIDADE_MIN = (9 * Math.PI) / 180;
+export const ELEV_CASA_MIN = (24 * Math.PI) / 180;
+/** Abaixo desta inclinação a câmera conta como "baixa" (chega mais perto, olha mais longe). */
+export const ELEV_BAIXA = (30 * Math.PI) / 180;
+
+/** O quanto a câmera está baixa: 0 de 30 graus para cima, 1 na mais baixa (suave nas pontas). */
+export function vistaBaixa(elev: number) {
+  const t = limitar((ELEV_BAIXA - elev) / (ELEV_BAIXA - ELEV_CIDADE_MIN), 0, 1);
+  return t * t * (3 - 2 * t);
+}
+/** Bem baixa, a câmera chega mais perto dele (terceira pessoa): a distância vezes isto (1 de cima, 0,7 rente). */
+export const pertoQuandoBaixa = (elev: number) => 1 - 0.3 * vistaBaixa(elev);
+/** Até onde a cidade é montada para a frente da câmera (quadradinhos a mais além do raio) e a névoa. */
+export function alcanceDaVista(elev: number) {
+  const b = vistaBaixa(elev);
+  return { frente: 16 + 18 * b, nevoaPerto: 34 + 12 * b, nevoaLonge: 72 + 26 * b };
+}
+
+/**
+ * A CÂMERA NÃO ATRAVESSA OS PRÉDIOS (16/12/2026): bem baixa, numa rua estreita, o prédio de trás ficava entre ela e
+ * o gladiador. `bate(e, d)` diz a que distância a linha que sai dele, na inclinação `e`, bate no primeiro prédio
+ * (Infinity se não bate até `d`). Se bate longe (mais de `minFrac` do caminho), a câmera só chega mais perto
+ * (`frac`); se bate perto, ela sobe de pouquinho até passar por cima. Devolve a inclinação e a fração da distância.
+ */
+export function bracoDaCamera(bate: (e: number, d: number) => number, quer: number, dist: (e: number) => number, minFrac = 0.5, max = 1.4): { elev: number; frac: number } {
+  let e = quer;
+  for (let k = 0; k < 40; k++) {
+    const d = dist(e);
+    const t = bate(e, d);
+    if (t >= d) return { elev: e, frac: 1 };
+    if (t >= minFrac * d || e >= max) return { elev: e, frac: Math.max(minFrac * 0.7, (t - 0.4) / d) };
+    e = Math.min(max, e + 0.035);
+  }
+  return { elev: e, frac: 1 };
+}
+
+/**
+ * Bem baixa, para onde a câmera olha: ele mais embaixo na tela (`fracao` da parte que aparece, de cima) para a rua
+ * lá na frente aparecer em cima. `visivel` é quanto da tela de desenho aparece (no celular deitado, a parte de
+ * baixo fica escondida); `campo` é o campo de visão (graus). Devolve quanto levantar o olhar (radianos); com
+ * `baixa` 0, nada (o de sempre).
+ */
+export function olharParaCima(baixa: number, visivel: number, campo: number, fracao = 0.68) {
+  if (baixa <= 0) return 0;
+  const q = 0.5 + baixa * (fracao * visivel - 0.5);
+  return Math.atan((2 * q - 1) * Math.tan((campo * Math.PI) / 360));
+}
+
+/**
+ * A CÂMERA NÃO ENTRA NO CHÃO (16/12/2026): com ela baixa, um morro, um patamar ou a subida atrás dele podia ficar
+ * entre a câmera e ele (ou a câmera ficava dentro do chão). Anda do ponto que ela olha (ox, oy, oz) até a câmera,
+ * na inclinação `elev` e no giro `giro`, até `dist`, e devolve a menor inclinação (a partir de `elev`, subindo de
+ * pouquinho) em que a linha passa por cima do chão com `folga`. `altura(x, z)` é a altura do chão.
+ */
+export function alturaLivre(altura: (x: number, z: number) => number, ox: number, oy: number, oz: number, giro: number, elev: number, dist: number, folga = 0.6, max = 1.4) {
+  const sx = Math.sin(giro);
+  const sz = Math.cos(giro);
+  let e = elev;
+  for (let k = 0; k < 40 && e < max; k++) {
+    let tapado = false;
+    const ce = Math.cos(e);
+    const se = Math.sin(e);
+    for (let t = 1.5; t <= dist + 1e-9 && !tapado; t += 1) {
+      if (altura(ox + sx * ce * t, oz + sz * ce * t) + folga > oy + se * t) tapado = true;
+    }
+    if (!tapado) return e;
+    e = Math.min(max, e + 0.035);
+  }
+  return e;
+}
 export const ELEV_CIDADE_MAX = (72 * Math.PI) / 180;
 /** Dentro de casa: a inclinação mais baixa e a mais alta (nunca por cima da cabeça). */
 export const ELEV_DENTRO_MIN = (6 * Math.PI) / 180;

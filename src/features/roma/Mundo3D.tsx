@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
 import { juntarMovel } from './juntar3d';
-import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, ELEV_ARENA_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, olharDeBaixo, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
+import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CASA_MIN, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, alcanceDaVista, alturaLivre, bracoDaCamera, ELEV_BAIXA, olharParaCima, pertoQuandoBaixa, vistaBaixa, ELEV_ARENA_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, olharDeBaixo, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
@@ -18,14 +18,15 @@ import { noTelhado } from './telhado3d';
 import { ladeirasDoPedaco, sobeDoDegrau } from './ladeira3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
-import { alturaComMorros, arvoresDoPedaco, eFora, montarOstia, pintarFora } from './arredores3d';
+import { alturaComMorros, arvoresDoPedaco, eFora, juntarArvores, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
 import { ALTO_DA_TELA, geometriaDoChao, pintarFaixaDePedra } from './chao3d';
 import { material, quad, tela, textura } from './pixel3d';
-import { descartar, desbotar } from './descartar3d';
+import { descartar, desbotar, ehFixo } from './descartar3d';
 import { animarVapor, criarVapor } from './vapor3d';
 import { raiosAteACamera } from './vista3d';
 import { movel3d } from './moveis3d';
+import { jeitoDoEnfeite, peDoQueVira, poseEmPe } from './emPe3d';
 import { animarElevador } from './moveis3d/elevador';
 import { tocar } from '@/ui/somHistoria';
 import Icone from '@/ui/pixel/Icones';
@@ -412,12 +413,11 @@ function emPe(c: HTMLCanvasElement, larg: number, alt: number) {
 /**
  * AS COISAS NÃO GIRAM MAIS ATRÁS DA CÂMERA (08/12/2026, o Lucas: "quando a câmera vira, os vasos, as
  * plantas e as placas viram junto, fica muito estranho"). O que tem modelo 3D (moveis3d.ts) vira 3D de
- * verdade; as plantas viram dois desenhos cruzados (de qualquer lado parecem uma planta); o resto fica
- * parado, de frente para o sul. Só a gente (e o gladiador) continua olhando para a câmera.
+ * verdade; as plantas viram dois desenhos cruzados (de qualquer lado parecem uma planta).
+ * (16/12/2026, o Lucas: "os objetos tão deitados") com a câmera dando a volta inteira, o resto (a banca, a
+ * estátua, a placa) olha para a câmera e fica em pé de qualquer lado; o que é chato de verdade (portão, varal,
+ * cartaz na parede) fica parado, mas nunca deitado (emPe3d.ts).
  */
-const PLANTA_CRUZADA = new Set(['pinheiro', 'cipreste', 'loureiro', 'junco']);
-/** Os desenhos estreitos que ficam de frente mesmo com a câmera dando a volta (encostados numa parede). */
-const SEMPRE_DE_FRENTE = new Set(['cartaz', 'quadro', 'altar-esquina', 'cipo-agua']);
 /** Os enfeites que têm um móvel 3D parecido (o tipo do modelo e a pegada em quadradinhos). */
 const MODELO_DO_ENFEITE: Record<string, { tipo: string; w: number; h: number }> = {
   vaso: { tipo: 'vaso-grande', w: 1, h: 1 },
@@ -605,6 +605,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     farol: THREE.Object3D | null;
     mirante: ReturnType<typeof criarMirante>;
     perto: number;
+    /** (16/12) A câmera baixa da cidade chega mais perto quando um prédio fica atrás (1 = a distância de sempre). */
+    encurta: number;
     trocaVista: number;
     trocaDesde: number;
     olhaFrente: THREE.Vector3;
@@ -693,12 +695,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         continue;
       }
       const m = emPe(c, k.w, k.h);
-      // as plantas cruzadas ficam retas (não inclinam com a câmera): um pouco mais altas, para não achatar
-      if (PLANTA_CRUZADA.has(e.tipo)) cruzar(m).scale.y = 1.2;
-      // (10/12) a câmera da cidade agora dá a volta inteira: o desenho estreito (placa, lampião, vaso, estátua)
-      // vira duas placas cruzadas, como nas salas (de lado não some); o largo (banca, portão, varal) fica de pé
-      // de frente para o sul, como sempre (de lado ele é fino de verdade)
-      else if (k.w <= 2 && !SEMPRE_DE_FRENTE.has(e.tipo)) cruzar(m);
+      // (16/12) o jeito de ficar em pé (emPe3d.ts): as plantas cruzadas ficam retas (um pouco mais altas, para não
+      // achatar); o chato de verdade fica parado; o resto olha para a câmera, com o pé na beirada da pegada do
+      // lado dela (o meio da pegada é meio quadradinho para o norte do pé de sempre)
+      const jeito = jeitoDoEnfeite(e.tipo);
+      if (jeito === 'cruz') cruzar(m).scale.y = 1.2;
+      else if (jeito === 'vira') {
+        m.userData.vira = true;
+        m.userData.meio = { x: px, z: pz - 0.5 };
+      }
       m.position.set(px, chao(px, pz), pz);
       // de frente para onde a câmera fica nesse lugar (em Óstia ela olha para o mar, do norte): fixo
       m.userData.giro = frenteFixa(px, pz);
@@ -716,8 +721,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     if (salaRoma) {
       sala = montarSala(salaRoma, ro.passagens.filter((g) => g.b.andar === andarAqui && g.tipo !== 'barco').map((g) => g.b));
       cena.add(sala.g);
-      // 09/12: a câmera vira em volta dele: o que é desenho em pé vira duas placas cruzadas (de lado não some)
-      for (const o of sala.emPe) if (o instanceof THREE.Mesh && !o.userData.cruz) cruzar(o);
+      // 09/12: a câmera vira em volta dele. (16/12) o desenho em pé olha para ela (antes eram duas placas
+      // cruzadas: de quina, pareciam quebradas)
+      for (const o of sala.emPe) if (!o.userData.cruz) o.userData.vira = true;
       lista.push(...sala.emPe);
       cam.fov = CAMPO_DENTRO;
       cam.near = 0.1;
@@ -765,6 +771,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       farol: null,
       mirante: criarMirante(ro, ceu.material as THREE.Material),
       perto: 0,
+      encurta: 1,
       trocaVista: 0,
       trocaDesde: 0,
       olhaFrente: new THREE.Vector3(),
@@ -859,8 +866,16 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // o chão: os pedaços em volta do gladiador, mais longe para o lado que a câmera olha (ela dá a volta
     // inteira: janelaDaVista). Monta o que entra na janela; só joga fora o que saiu de uma janela um pouco
     // maior (girando a câmera para lá e para cá, nada fica montando e desmontando)
-    const jv = janelaDaVista(s.x, s.y, m.giroVisto, RAIO);
-    const jl = janelaDaVista(s.x, s.y, m.giroVisto, RAIO + PEDACO);
+    // (16/12) com a câmera baixa (olhando para o horizonte), a janela vai mais longe para a frente e a névoa também
+    // (camera3d.ts, alcanceDaVista): de cima, o mesmo de sempre
+    const vista = alcanceDaVista(m.elevVista);
+    if (!fechado) {
+      const nevoa = cena.fog as THREE.Fog;
+      nevoa.near = vista.nevoaPerto;
+      nevoa.far = vista.nevoaLonge;
+    }
+    const jv = janelaDaVista(s.x, s.y, m.giroVisto, RAIO, vista.frente);
+    const jl = janelaDaVista(s.x, s.y, m.giroVisto, RAIO + PEDACO, vista.frente);
     const px0 = Math.floor(jv.x0 / PEDACO);
     const px1 = Math.floor(jv.x1 / PEDACO);
     const py0 = Math.floor(jv.y0 / PEDACO);
@@ -915,7 +930,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         if (agua) malha.add(agua);
         cena.add(malha);
         m.chao.set(chave, malha);
-        const arvores = embaixo ? [] : arvoresDoPedaco(ro, px, py, PEDACO);
+        const arvores = embaixo ? [] : juntarArvores(arvoresDoPedaco(ro, px, py, PEDACO));
         // o que bloqueia fica em pé (muros, muretas, cercas vivas, bancos, fontes...): nada de parede invisível
         for (const o of embaixo ? [] : [...solidosDoPedaco(ro, px, py, PEDACO), ...escadasDoPedaco(ro, px, py, PEDACO), ...ladeirasDoPedaco(ro, px, py, PEDACO)]) {
           cena.add(o);
@@ -934,7 +949,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       mat.map?.dispose();
       mat.dispose();
       m.chao.delete(chave);
-      for (const a of m.arvores.get(chave) ?? []) cena.remove(a);
+      for (const a of m.arvores.get(chave) ?? []) {
+        cena.remove(a);
+        // (16/12) as árvores do pedaço são uma malha só, com a geometria dele (juntarArvores)
+        if (!ehFixo(a.geometry)) a.geometry.dispose();
+      }
       m.arvores.delete(chave);
       for (const o of m.solidos.get(chave) ?? []) {
         cena.remove(o);
@@ -980,6 +999,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       if (casa) {
         const i = montarCasaPorDentro(ro, casa);
+        for (const o of i.emPe) o.userData.vira = true;
         cena.add(i.g);
         m.emPe.push(...i.emPe);
         m.casa = { id: casa.id, i };
@@ -991,6 +1011,25 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const perto = id === 'farol' || pr.esfera.distanceToPoint(cam.position) < longe;
       pr.g.visible = id !== m.casa?.id && perto;
       if (pr.sombra) pr.sombra.visible = perto;
+    }
+    // (16/12) o mesmo para as árvores e as coisas em pé: com a câmera baixa olhando para o horizonte, centenas delas
+    // entravam na vista (mais de 2000 desenhos por quadro, pesado no iPhone), mas além da neblina nem aparecem
+    if (!fechado) {
+      const lx = cam.position.x;
+      const lz = cam.position.z;
+      const l2 = (longe + 3) * (longe + 3);
+      const ver = (o: THREE.Object3D) => {
+        const dx = o.position.x - lx;
+        const dz = o.position.z - lz;
+        o.visible = dx * dx + dz * dz < l2;
+      };
+      for (const l of m.arvores.values())
+        for (const a of l) {
+          const c = a.userData.meio as THREE.Vector3 | undefined;
+          const r = a.geometry.boundingSphere?.radius ?? 0;
+          a.visible = !c || Math.hypot(c.x - lx, c.z - lz) - r < longe + 3;
+        }
+      for (const o of m.emPe) ver(o);
     }
     m.casa?.i.janela?.(fracaoDoDia(s.relogio));
     // (09/12) as paredes das salas ficam inteiras e paradas: quem chega perto, quando precisa, é a câmera
@@ -1347,20 +1386,35 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       m.perto += ((conversando ? 1 : 0) - m.perto) * suave(dt, TEMPO_DO_PERTO);
       // (14/12) a zona pode pedir a própria inclinação (o Aqueduto: de cima, para não entrar nos telhados)
       let elevAlvo = ELEVACAO_FRENTE + (((aqui ? elevDaZona(aqui.zona, s.x, s.y) : undefined) ?? ELEVACAO_DIAGONAL) - ELEVACAO_FRENTE) * d - m.perto * 0.22;
-      // se o morro fica entre a câmera e ele (atrás de um paredão), a câmera sobe até ver por cima
+      // a distância da câmera até o ponto que ela olha (na inclinação `ev`): bem baixa, ela chega mais perto
+      const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
+      const distDa = (ev: number) =>
+        ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10 + (aqui?.zona.longe ?? 0) * d) * (1 - m.perto * 0.35) * (ro.salas[s.andar.slice(5)]?.estilo === 'casa' ? 0.62 : 1) * pertoQuandoBaixa(ev);
+      // se o morro, um patamar ou a subida fica entre a câmera e ele (atrás de um paredão), a câmera sobe até ver
+      // por cima (16/12: com ela bem baixa, olha a linha inteira até a câmera, de pouquinho em pouquinho)
       if (!foco && s.andar === 'rua') {
-        const g = m.giroVisto;
-        const pe0 = chaoAqui + 0.9;
-        for (let k = 0; k < 6; k++) {
-          const e = Math.min(1.4, elevAlvo + man.elev);
-          let tapado = false;
-          for (let t = 1.5; t < 22 && !tapado; t += 1.5) {
-            const px = s.x + Math.sin(g) * Math.cos(e) * t;
-            const pz = s.y + Math.cos(g) * Math.cos(e) * t;
-            if (alturaComMorros(ro, px, pz) > pe0 + Math.sin(e) * t) tapado = true;
-          }
-          if (!tapado) break;
-          elevAlvo = Math.min(1.4, elevAlvo + 0.15);
+        const quer = elevAlvo + man.elev;
+        const livre = alturaLivre((x, z) => alturaComMorros(ro, x, z), s.x, chaoAqui + 0.9, s.y, m.giroVisto, quer, distDa(quer));
+        if (livre > quer) elevAlvo += livre - quer;
+      }
+      // (16/12) e não atravessa os prédios: bate longe, chega mais perto; bate perto, sobe até passar por cima
+      const deOnde = new THREE.Vector3(s.x, chaoAqui + 0.9, heroiZ);
+      const raioCam = new THREE.Ray(deOnde, new THREE.Vector3());
+      const toque = new THREE.Vector3();
+      const bate = (e: number, dmax: number) => {
+        raioCam.direction.set(Math.sin(m.giroVisto) * Math.cos(e), Math.sin(e), Math.cos(m.giroVisto) * Math.cos(e));
+        let t = Infinity;
+        for (const [id, pr] of m.predios) {
+          if (id === m.casa?.id || !pr.g.visible || pr.esfera.distanceToPoint(deOnde) > dmax || pr.caixa.containsPoint(deOnde)) continue;
+          if (raioCam.intersectBox(pr.caixa, toque)) t = Math.min(t, toque.distanceTo(deOnde));
+        }
+        return t;
+      };
+      if (!foco && !noAlto && !casa) {
+        const quer = elevAlvo + man.elev;
+        if (quer < ELEV_BAIXA) {
+          const braco = bracoDaCamera(bate, quer, distDa);
+          if (braco.elev > quer) elevAlvo += braco.elev - quer;
         }
       }
       m.giro += (giroAlvo - m.giro) * suave(dt, TEMPO_DO_GIRO_CIDADE);
@@ -1370,7 +1424,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // e um máximo.
       const frente = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : 0;
       man.giro = giroManualDaCidade(man.giro + dG, m.giro, frente);
-      man.elev = limitar(m.elev + man.elev + dE, Math.min(m.elev, ELEV_CIDADE_MIN), Math.max(m.elev, ELEV_CIDADE_MAX)) - m.elev;
+      // (16/12) bem mais baixa que antes (até quase atrás do ombro); dentro da casa pequena cortada, a de antes
+      man.elev = limitar(m.elev + man.elev + dE, Math.min(m.elev, casa ? ELEV_CASA_MIN : ELEV_CIDADE_MIN), Math.max(m.elev, ELEV_CIDADE_MAX)) - m.elev;
       m.giroVisto = m.giro + man.giro;
       m.elevVista = m.elev + man.elev;
       giroRef.current = m.giroVisto;
@@ -1384,20 +1439,30 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9 + (foco ? 0 : (aqui?.zona.olhaAlto ?? 0) * d), fz);
       if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
       m.alvo.lerp(alvo, suave(dt, foco ? TEMPO_DO_ALVO_CENA : TEMPO_DO_ALVO));
-      const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
-      const dist = ((alturaVisivel * 1.05) / Math.tan(((CAMPO / 2) * Math.PI) / 180) / 2 + d * 3 + alto * 10 + (aqui?.zona.longe ?? 0) * d) * (1 - m.perto * 0.35) * (ro.salas[s.andar.slice(5)]?.estilo === 'casa' ? 0.62 : 1);
       const gv = m.giroVisto;
       const ev = m.elevVista;
+      // o prédio atrás (com a câmera baixa): ela chega mais perto na hora e volta devagar
+      const dLivre = distDa(ev);
+      const t = !foco && !noAlto && !casa && ev < ELEV_BAIXA ? bate(ev, dLivre) : Infinity;
+      const frac = t >= dLivre ? 1 : Math.max(0.35, (t - 0.4) / dLivre);
+      m.encurta = frac < m.encurta ? frac : m.encurta + (frac - m.encurta) * suave(dt, 300);
+      const dist = dLivre * m.encurta;
       cam.position.set(m.alvo.x + Math.sin(gv) * Math.cos(ev) * dist, m.alvo.y + Math.sin(ev) * dist, m.alvo.z + Math.cos(gv) * Math.cos(ev) * dist);
+      // nunca dentro do chão (no meio da subida, enquanto a inclinação ainda está chegando)
+      if (!fechado) cam.position.y = Math.max(cam.position.y, alturaComMorros(ro, cam.position.x, cam.position.z) + 0.8);
       cam.lookAt(m.alvo);
+      // (16/12) bem baixa, ela levanta um pouco o olhar: ele fica mais embaixo na tela e a rua lá na frente (e o
+      // horizonte) aparece em cima
+      const sobe = foco ? 0 : olharParaCima(vistaBaixa(ev), m.visivel, CAMPO);
+      if (sobe !== 0) cam.rotateX(sobe);
     }
     if (arrastou && arrastoRef) arrastoRef.current++;
     m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
     m.ceu.rotation.y = 0;
     // a gente olha para a câmera (só gira em volta do eixo de pé) e inclina para trás junto com ela
     const olhar = new THREE.Euler(-(m.elevVista * INCLINA), m.giroVisto, 0, 'YXZ');
-    // AS COISAS EM PÉ NÃO GIRAM (08/12/2026): ficam de frente para o sul; só inclinam para trás com a câmera
-    // (para não achatar). As plantas cruzadas ficam retas. O balanço quando alguém passa raspando continua.
+    // AS COISAS EM PÉ (16/12/2026, emPe3d.ts): ficam em pé de qualquer lado da câmera. As plantas cruzadas ficam
+    // retas. O balanço quando alguém passa raspando continua.
     for (const o of m.emPe) {
       const mx = o.userData.mexe as { x: number; y: number; forca: number } | undefined;
       let balanco = 0;
@@ -1406,7 +1471,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         mx.forca *= 1 - suave(dt, TEMPO_DO_BALANCO_DA_PLANTA);
         balanco = mx.forca > 0.02 ? Math.sin(s.tempo / 70) * 0.07 * mx.forca : 0;
       }
-      o.rotation.set(o.userData.cruz ? 0 : olhar.x, (o.userData.giro as number | undefined) ?? 0, balanco, 'YXZ');
+      // (16/12) em pé de qualquer lado (emPe3d.ts): o que vira olha para a câmera; o fixo nunca deita
+      const pose = poseEmPe(o.userData.vira ? 'vira' : o.userData.cruz ? 'cruz' : 'fixo', (o.userData.giro as number | undefined) ?? 0, m.giroVisto, olhar.x);
+      o.rotation.set(pose.x, pose.y, balanco, 'YXZ');
+      const meio = o.userData.meio as { x: number; z: number } | undefined;
+      if (meio) {
+        const p = peDoQueVira(meio.x, meio.z, m.giroVisto);
+        o.position.x = p.x;
+        o.position.z = p.z;
+      }
     }
     for (const g of m.gente.values()) {
       const c = g.children[0]!;
@@ -1477,13 +1550,17 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // só o que é alto (a mesa e a cama baixinhas não tapam ninguém); a escada em que ele está subindo não some
       desbotar(o, cx0.max.y - cx0.min.y > 0.9 && !(naEscada !== null && o.userData.escada) && tapa(cx0));
     }
+    // (16/12) a câmera dá a volta e desce: o que pode tapar é o que está entre ele e a câmera, de qualquer lado
+    const camChao = Math.hypot(cam.position.x - s.x, cam.position.z - heroiZ);
     for (const o of m.emPe) {
       const t = o.userData.tam as { w: number; h: number } | undefined;
-      if (!t || t.h < 1.6 || Math.abs(o.position.x - s.x) > 8 || o.position.z < heroiZ || o.position.z > heroiZ + 10) {
+      if (!t || t.h < 1.6 || Math.hypot(o.position.x - s.x, o.position.z - heroiZ) > camChao + 1.5) {
         if (o.userData.desbote) desbotar(o, false);
         continue;
       }
-      const b = new THREE.Box3(new THREE.Vector3(o.position.x - t.w / 2, o.position.y, o.position.z - 0.3), new THREE.Vector3(o.position.x + t.w / 2, o.position.y + t.h, o.position.z + 0.3));
+      // o que vira para a câmera pode estar de qualquer lado: a caixa cobre a largura nos dois sentidos
+      const lz = o.userData.vira ? t.w / 2 : 0.3;
+      const b = new THREE.Box3(new THREE.Vector3(o.position.x - t.w / 2, o.position.y, o.position.z - lz), new THREE.Vector3(o.position.x + t.w / 2, o.position.y + t.h, o.position.z + lz));
       desbotar(o, tapa(b));
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);

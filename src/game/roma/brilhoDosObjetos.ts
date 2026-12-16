@@ -1,5 +1,5 @@
-import { OBJETOS, jaPegou, pegos, temMarco, type EstadoObjetos } from './objetosDaHistoria';
-import { aindaLa, type Andar, type CoisaRoma, type EstadoRoma, type Roma } from './romaNova';
+import { ESPACOS_DA_MOCHILA, MARCO_ABRIU_O_BAU, OBJETOS, espacosUsados, jaPegou, pegos, temMarco, type EstadoObjetos } from './objetosDaHistoria';
+import { aindaLa, type Andar, type CoisaRoma, type EstadoRoma, type Heroi, type Roma } from './romaNova';
 
 /**
  * O BRILHO DOS OBJETOS (10/12/2026, o Lucas: "sinalizar onde tá os objetos que dá pra pegar... ou não sinalizar
@@ -13,6 +13,8 @@ import { aindaLa, type Andar, type CoisaRoma, type EstadoRoma, type Roma } from 
 
 /** De quão perto o brilho aparece (quadradinhos). */
 export const PERTO_DO_BRILHO = 2.5;
+/** De quão perto o baú do gladiador brilha (o quarto inteiro). */
+export const PERTO_DO_BAU = 7;
 
 export interface LugarQueBrilha {
   id: string;
@@ -21,6 +23,8 @@ export interface LugarQueBrilha {
   y: number;
   /** Lá no alto (o brilho sobe junto). */
   noAlto?: boolean;
+  /** (16/12) O baú do gladiador: brilha mais e mostra "SEU BAÚ" em cima. */
+  bau?: boolean;
 }
 
 /** Um objeto da história que ainda dá para levar (as coisas "da casa" nunca saem; o que já foi pego, não). */
@@ -58,14 +62,25 @@ export function coisaVale(c: CoisaRoma, e: EstadoObjetos): boolean {
   return false;
 }
 
+/**
+ * O BAÚ DELE BRILHA (16/12/2026, o Lucas: "onde estão os baús"): o baú do gladiador que está andando brilha até a
+ * primeira vez que ele abre, e de novo quando a mochila está quase cheia (faltando 2 espaços ou menos). O baú dos
+ * outros, não.
+ */
+export function bauBrilha(c: CoisaRoma, e: EstadoObjetos, heroi?: Heroi): boolean {
+  if (!c.bauDe || c.bauDe !== heroi) return false;
+  return !temMarco(e, MARCO_ABRIU_O_BAU) || espacosUsados(e) >= ESPACOS_DA_MOCHILA - 2;
+}
+
 /** Todos os lugares da cidade que valem agora para este jogador (sem olhar a distância). */
-export function lugaresQueBrilham(ro: Pick<Roma, 'coisas'>, e: EstadoObjetos, s?: Pick<EstadoRoma, 'relogio' | 'achados'>): LugarQueBrilha[] {
+export function lugaresQueBrilham(ro: Pick<Roma, 'coisas'>, e: EstadoObjetos, s?: Pick<EstadoRoma, 'relogio' | 'achados'> & { quem?: Heroi }): LugarQueBrilha[] {
   return ro.coisas
-    .filter((c) => coisaVale(c, e) && (!s || aindaLa(c, { ...s, pegos: pegos(e) })))
-    .map((c) => ({ id: c.id, andar: c.andar, x: c.x, y: c.y, ...(c.noAlto ? { noAlto: true } : {}) }));
+    .filter((c) => (coisaVale(c, e) || bauBrilha(c, e, s ? (s.quem ?? 'cassius') : undefined)) && (!s || aindaLa(c, { ...s, pegos: pegos(e) })))
+    .map((c) => ({ id: c.id, andar: c.andar, x: c.x, y: c.y, ...(c.noAlto ? { noAlto: true } : {}), ...(c.bauDe ? { bau: true } : {}) }));
 }
 
 /** Os que brilham AGORA: no mesmo andar do gladiador e perto dele (de longe, nada). */
-export function brilhosPerto(ro: Pick<Roma, 'coisas'>, s: Pick<EstadoRoma, 'andar' | 'x' | 'y' | 'relogio' | 'achados'>, e: EstadoObjetos, raio = PERTO_DO_BRILHO): LugarQueBrilha[] {
-  return lugaresQueBrilham({ coisas: ro.coisas.filter((c) => c.andar === s.andar && Math.hypot(c.x + 0.5 - s.x, c.y + 0.5 - s.y) <= raio) }, e, s);
+export function brilhosPerto(ro: Pick<Roma, 'coisas'>, s: Pick<EstadoRoma, 'andar' | 'x' | 'y' | 'relogio' | 'achados'> & { quem?: Heroi }, e: EstadoObjetos, raio = PERTO_DO_BRILHO): LugarQueBrilha[] {
+  // o baú brilha de mais longe (do outro lado do quarto já se vê)
+  return lugaresQueBrilham({ coisas: ro.coisas.filter((c) => c.andar === s.andar && Math.hypot(c.x + 0.5 - s.x, c.y + 0.5 - s.y) <= (c.bauDe ? Math.max(raio, PERTO_DO_BAU) : raio)) }, e, s);
 }

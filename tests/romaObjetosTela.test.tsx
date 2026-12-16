@@ -1,3 +1,4 @@
+import { abriuOBau } from '../src/game/roma/bau';
 import { fireEvent, render, screen } from '@testing-library/react';
 import Mochila from '@/features/roma/Mochila';
 import Luneta from '@/features/roma/Luneta';
@@ -44,7 +45,13 @@ describe('as telas dos objetos da história', () => {
       expect(screen.getAllByText(p.quem.toUpperCase()).length).toBeGreaterThan(0);
     }
     unmount();
-    render(<Mochila achados={[]} save={null} onFechar={() => {}} />);
+    // (16/12) sem pedido, mas com o baú nunca aberto: o Brutus diz onde fica o baú (lembreteDoBau)
+    const r2 = render(<Mochila achados={[]} save={null} onFechar={() => {}} heroi="octavius" />);
+    fireEvent.click(screen.getByRole('tab', { name: /PEDIDOS/ }));
+    expect(screen.getByText(/Seu baú fica na casa do Octavius/)).toBeTruthy();
+    r2.unmount();
+    // já abriu o baú: aí sim, nenhum pedido
+    render(<Mochila achados={[]} objetos={abriuOBau(NADA)} save={null} onFechar={() => {}} />);
     fireEvent.click(screen.getByRole('tab', { name: /PEDIDOS/ }));
     expect(screen.getByText(/Ninguém pediu nada ainda/)).toBeTruthy();
   });
