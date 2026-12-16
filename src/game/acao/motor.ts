@@ -483,7 +483,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta' | 'semfolego' | 'guarda';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta' | 'semfolego' | 'guarda' | 'emblema';
   x: number;
   y: number;
   /** Na diagonal: a fundura onde aconteceu. */
@@ -530,6 +530,8 @@ export interface EstadoAcao {
   /** O CHÃO EM BRASA (o fogo do Leão na fase 3): queima quem pisa, de `desde` até `ate`. */
   chamas?: { x: number; desde: number; ate: number; z?: number }[];
   pegas?: number;
+  /** OS EMBLEMAS NA LUTA (16/12/2026): quando cada emblema mostrou o aviso por último (para não piscar a toda hora). */
+  emblemaEm?: Record<string, number>;
   /** A ÁRVORE DE BRONZE (06/12/2026): os laços no chão (Armadilha), o chão molhado (Âncora do Porto), as luzes
    *  acesas (Acender: quem está perto fica lento) e a sombra parada (Sombra Falsa). */
   lacos?: { x: number; ate: number }[];
@@ -685,6 +687,22 @@ function lutaAcaoBase(quem: Quem, modo: 'ondas' | 'chefe', qualChefe: QualChefe)
 
 /** O gladiador que está lutando agora tem este poder da árvore? */
 const tem = (s: EstadoAcao, id: string) => !!s.arvore?.[s.heroi.quem]?.poderes.includes(id);
+/**
+ * O EMBLEMA AGIU (16/12/2026, o Lucas: "destaca mais os equipamentos"): solta o evento 'emblema' (o texto é o id
+ * da peça) para a tela piscar "EMBLEMA: <nome>". No máximo um aviso a cada `espera` segundos por emblema.
+ */
+export function avisarEmblema(s: EstadoAcao, id: string, x: number, espera = 6) {
+  const ultimo = s.emblemaEm?.[id];
+  if (ultimo !== undefined && s.t - ultimo < espera) return;
+  s.emblemaEm = { ...(s.emblemaEm ?? {}), [id]: s.t };
+  evento(s, 'emblema', x, 3.2, undefined, id);
+}
+/** Tem o emblema? Se tiver, avisa (com a espera). */
+const emblemaAge = (s: EstadoAcao, id: string, x: number, espera?: number) => {
+  if (!tem(s, `emblema.${id}`)) return false;
+  avisarEmblema(s, id, x, espera);
+  return true;
+};
 const nivelAgora = (s: EstadoAcao) => s.arvore?.[s.heroi.quem]?.nivel ?? 0;
 
 /** Onde o gladiador está no chão (para marcar o chão sem receber o estado). */
@@ -853,7 +871,10 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
       : // o Arquivista precisa de uma LUZ no cenário (ela desfaz as cópias)
         criarAderecos(o.inimigos.some((d) => d.id === 'arquivista') && !ADERECOS[temaDoLugar(o.lugar)].some((a) => a.efeito === 'clarao') ? 'subterraneo' : temaDoLugar(o.lugar)),
   };
-  return naArena(pronto, chefeDaArena);
+  const pronta = naArena(pronto, chefeDaArena);
+  // a ESCAMA DO LEVIATÃ: a vida a mais do começo aparece na tela
+  if (leviata) avisarEmblema(pronta, 'leviata', pronta.heroi.x);
+  return pronta;
 }
 
 /** O "tipo de resposta" de cada golpe (a sequência conta como uma resposta só). */
@@ -912,16 +933,17 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
     evento(s, 'quebrou', i.x, 2.8, undefined, 'ESCUDO QUEBRADO!');
   }
   // OS EMBLEMAS (29/11/2026): as peças raras equipadas
-  if (resposta === 'forte' && tem(s, 'emblema.fornalha')) dano *= 1.2;
-  if (resposta === 'correndo' && tem(s, 'emblema.leao-mecanico')) dano *= 1.25;
-  if (resposta === 'especial' && tem(s, 'emblema.censor-tita')) dano *= 1.2;
-  if (resposta === 'cenario' && tem(s, 'emblema.almirante-aco')) dano *= 1.3;
-  if (resposta === 'ar' && tem(s, 'emblema.censor-tita-octavius')) dano *= 1.2;
-  if (resposta === 'devolver' && tem(s, 'emblema.censor-tita-helios')) dano *= 1.25;
-  if (h.golpe?.momento === 'seq3' && tem(s, 'emblema.feitor-tambor')) dano *= 1.2;
-  if (tem(s, 'emblema.cacador-sombras') && Math.sign(h.x - i.x) !== i.dir) dano *= 1.3;
-  if (tem(s, 'emblema.gigante-sombras') && h.vida < h.vidaMax * 0.3) dano *= 1.2;
-  if (tem(s, 'emblema.nucleo')) dano *= 1.06;
+  // (16/12/2026) cada um que age avisa na tela ("EMBLEMA: <nome>"), com uma espera para não piscar sem parar
+  if (resposta === 'forte' && emblemaAge(s, 'fornalha', i.x)) dano *= 1.2;
+  if (resposta === 'correndo' && emblemaAge(s, 'leao-mecanico', i.x)) dano *= 1.25;
+  if (resposta === 'especial' && emblemaAge(s, 'censor-tita', i.x)) dano *= 1.2;
+  if (resposta === 'cenario' && emblemaAge(s, 'almirante-aco', i.x)) dano *= 1.3;
+  if (resposta === 'ar' && emblemaAge(s, 'censor-tita-octavius', i.x)) dano *= 1.2;
+  if (resposta === 'devolver' && emblemaAge(s, 'censor-tita-helios', i.x)) dano *= 1.25;
+  if (h.golpe?.momento === 'seq3' && emblemaAge(s, 'feitor-tambor', i.x)) dano *= 1.2;
+  if (Math.sign(h.x - i.x) !== i.dir && emblemaAge(s, 'cacador-sombras', i.x)) dano *= 1.3;
+  if (h.vida < h.vidaMax * 0.3 && emblemaAge(s, 'gigante-sombras', i.x)) dano *= 1.2;
+  if (emblemaAge(s, 'nucleo', i.x, 14)) dano *= 1.06;
   // PERFURAR (Helios): a lança passa por qualquer escudo e armadura
   const perfura = tem(s, 'helios.lanca.3') && resposta !== 'cenario';
   const guarda = perfura ? 'especial' : resposta;
@@ -1395,8 +1417,12 @@ function voltarFolego(s: EstadoAcao, andando: boolean, dt: number) {
   if (!h.defendendo && leve && h.noChao && !espera) {
     const base = h.cansado ? FOLEGO.voltaCansado : andando || h.golpe ? FOLEGO.voltaAndando : FOLEGO.voltaParado;
     const kf = quantasVantagens(s, 'folego');
-    const mult = (tem(s, 'emblema.guardiao-aqueduto') ? 1.35 : 1) * CARTAS.folegoVolta(kf) * (max / FOLEGO_MAX);
+    const guardiao = tem(s, 'emblema.guardiao-aqueduto');
+    const mult = (guardiao ? 1.35 : 1) * CARTAS.folegoVolta(kf) * (max / FOLEGO_MAX);
+    const antes = h.folego;
     h.folego = Math.min(max, h.folego + base * mult * dt);
+    // o emblema do Guardião avisa quando o fôlego enche (depois de ter gastado bastante)
+    if (guardiao && antes < max && h.folego >= max) avisarEmblema(s, 'guardiao-aqueduto', h.x, 12);
   }
   if (h.cansado && h.folego >= max * FOLEGO.descansado) h.cansado = false;
 }
@@ -1540,8 +1566,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       h.perfeitaEm = s.t;
       h.cargas = Math.min(3, h.cargas + 1);
       h.animo = Math.min(ANIMO_MAX, h.animo + 12);
-      if (tem(s, 'emblema.arquivista')) h.animo = Math.min(ANIMO_MAX, h.animo + 8);
-      if (de && tem(s, 'emblema.eclipse')) {
+      if (emblemaAge(s, 'arquivista', h.x)) h.animo = Math.min(ANIMO_MAX, h.animo + 8);
+      if (de && emblemaAge(s, 'eclipse', de.x, 3)) {
         de.cego += 1;
         evento(s, 'cego', de.x, 2.2);
       }
@@ -1556,8 +1582,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     if (h.vida <= 0) s.fim = 'derrota';
     return 'falhou';
   }
-  if (tem(s, 'emblema.pretor-de-aco')) dano *= 0.9;
-  if (!de && tem(s, 'emblema.sibila-corrompida')) dano *= 0.85;
+  if (emblemaAge(s, 'pretor-de-aco', h.x, 10)) dano *= 0.9;
+  if (!de && emblemaAge(s, 'sibila-corrompida', h.x)) dano *= 0.85;
   const real = Math.round((dano * d.fragil) / s.mult.defesa);
   h.vida = Math.max(s.naoPerde ? 1 : 0, h.vida - real);
   h.feridoAte = s.t + 0.3;
@@ -2578,6 +2604,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (livre && apertou('esquiva') && h.cansado) avisarCansado(s);
   else if (livre && apertou('esquiva') && s.t >= h.esquivaPronta && podeGastar(h, custoEsquiva)) {
     gastarFolego(s, custoEsquiva, true);
+    emblemaAge(s, 'almirante-ferrugem', h.x, 8);
     // SOMBRA FALSA (Helios sombra 2): fica uma sombra parada, e quem está perto bate nela
     if (tem(s, 'helios.sombra.2')) {
       s.sombraFalsa = { x: h.x, ate: s.t + 1.6 };
@@ -2908,7 +2935,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       .filter((p) => {
         const dx = h.x - p.x;
         const dy = h.y + 0.8 - p.y;
-        if (Math.abs(dx) < (tem(s, 'emblema.cobrador') ? 4 : 2.6) && Math.abs(dy) < 3) {
+        const ima = tem(s, 'emblema.cobrador') ? 4 : 2.6;
+        if (Math.abs(dx) < ima && Math.abs(dy) < 3) {
+          // o ímã do Cobrador puxou de longe (onde o ímã normal não pegava): avisa
+          if (ima > 2.6 && Math.abs(dx) >= 2.6 && Math.abs(p.vx) < 9) avisarEmblema(s, 'cobrador', h.x, 8);
           // o ímã: perto do gladiador, a peça voa até ele
           p.vx = Math.sign(dx) * 9;
           p.vy = Math.sign(dy) * 6;

@@ -2679,3 +2679,18 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   .arena-acao .toque-esq { left: max(3%, calc(env(safe-area-inset-left, 0px) + 0.3rem)); bottom: max(5%, calc(env(safe-area-inset-bottom, 0px) + 0.3rem)); }
   .arena-acao .toque-dir { right: max(3%, calc(env(safe-area-inset-right, 0px) + 0.3rem)); bottom: max(4%, calc(env(safe-area-inset-bottom, 0px) + 0.3rem)); }
 }
+
+/* O EQUIPAMENTO (16/12/2026): a peça lendária pulsa no ombro; os emblemas brilham; o aviso "EMBLEMA: nome" na luta */
+.peca-lendaria { animation: peca-lendaria 1.8s ease-in-out infinite; }
+@keyframes peca-lendaria { 0%, 100% { opacity: 1; } 50% { opacity: 0.86; transform: translateY(-1px); } }
+.emblema-brilho { animation: emblema-brilho 2.2s ease-in-out infinite; }
+@keyframes emblema-brilho { 0%, 100% { box-shadow: 0 0 0.4vmin var(--cor), inset 0 0 0.3vmin var(--cor); } 50% { box-shadow: 0 0 1.3vmin var(--cor), inset 0 0 0.6vmin var(--cor); } }
+.emblema-agiu { animation: emblema-agiu 0.6s ease-out 2; }
+@keyframes emblema-agiu { 0% { transform: scale(1.6); filter: brightness(2.4); } 100% { transform: scale(1); filter: none; } }
+.aviso-emblema { animation: aviso-emblema 1.4s steps(14) forwards; }
+@keyframes aviso-emblema { 0% { transform: translate(-50%, 30%) scale(0.6); opacity: 0; } 12% { transform: translate(-50%, 0) scale(1.12); opacity: 1; } 22% { transform: translate(-50%, 0) scale(1); } 80% { opacity: 1; } 100% { transform: translate(-50%, -40%) scale(1); opacity: 0; } }
+.cartao-rara-brilho { animation: cartao-rara-brilho 2.6s ease-in-out infinite; }
+@keyframes cartao-rara-brilho { 0%, 100% { box-shadow: 0 0 0 2px var(--cor), 0 0 8px var(--cor); } 50% { box-shadow: 0 0 0 2px var(--cor), 0 0 18px var(--cor); } }
+.cartao-rara-reflexo { animation: cartao-rara-reflexo 3.4s linear infinite; }
+@keyframes cartao-rara-reflexo { 0%, 70% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
+@media (prefers-reduced-motion: reduce) { .peca-lendaria, .emblema-brilho, .emblema-agiu, .cartao-rara-brilho, .cartao-rara-reflexo { animation: none; } }

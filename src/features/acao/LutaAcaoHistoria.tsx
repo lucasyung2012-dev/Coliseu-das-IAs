@@ -138,6 +138,7 @@ export function LutaAcaoHistoria({
       onCaiu={() => setQuedas((q) => q + 1)}
       aulas={aulas}
       premio={premio}
+      premioRara={premio ? inimigo : undefined}
       vestidas={vestidas}
       lugar={lugar}
       objetivo={treino ? { eventos: EVENTOS_DO_TREINO[treino.evento] ?? ['acerto'], quantos: treino.quantos, rotulo: treino.rotulo } : undefined}

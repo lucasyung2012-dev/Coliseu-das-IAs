@@ -14,6 +14,7 @@ import DueloOnline from './features/arcade/duelo/DueloOnline';
 import ColiseuHistoria from './features/coliseu/ColiseuHistoria';
 import LutaAcao from './features/acao/LutaAcao';
 import RomaNova from './features/roma/RomaNova';
+import { ForjaDeTeste } from './features/coliseu/ArvoreForja';
 import { TelaOndasDoPrototipo } from './features/coliseu/OndasColiseu';
 import { registrarAbandono } from './game/progresso';
 import AberturaApp, { precisaAbertura } from './features/abertura/AberturaApp';
@@ -47,6 +48,8 @@ export default function App() {
         <Route path="/luta-acao" element={<LutaAcao />} />
         {/* A Roma nova (03/12/2026): o mapa aberto em construção, aberto para todo mundo testar. */}
         <Route path="/roma-nova" element={<RomaNova />} />
+        {/* só no dev: a forja com um save de teste na memória (para ver o equipamento) */}
+        {import.meta.env.DEV && <Route path="/forja-teste" element={<ForjaDeTeste />} />}
         {/* As Ondas do Coliseu sem save (11/12/2026, o Lucas: "bota também de protótipo a onda"). */}
         <Route path="/ondas" element={<TelaOndasDoPrototipo />} />
         <Route path="*" element={<Home />} />

@@ -16,6 +16,9 @@ import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
+import { CartaoDaRara, comEquipamentoDeTeste, EmblemaIcone, PecaIcone } from '../coliseu/CartaoEquipamento';
+import { nomeDaRara } from '@/game/historia/arvore';
+import { COR_DA_RARIDADE, raridadeDaRara } from '@/game/historia/extrasEquipamento';
 import { FrenteArena, FundoArena } from './FundoArena';
 import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia, noMundo } from './EstadioIso';
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
@@ -396,6 +399,8 @@ export interface PropsArena {
   dica?: (s: EstadoAcao) => string | null;
   /** O prêmio raro desta luta (a peça rara do chefão), para mostrar no fim. */
   premio?: string;
+  /** O id da peça rara do prêmio (para o cartão com a raridade, o poder e o extra). */
+  premioRara?: string;
   /** A peça do chefão que cada gladiador veste (aparece no ombro). */
   vestidas?: Partial<Record<Quem, string>>;
   /** Caiu e vai tentar de novo (conta para a nota da plateia). */
@@ -412,11 +417,15 @@ export default function LutaAcao() {
   const hash = import.meta.env.DEV ? window.location.hash : '';
   const so = /[?&]so=([a-z0-9-]+)/.exec(hash)?.[1];
   const ondasTeste = /[?&]ondas=(\d+)/.exec(hash)?.[1] ?? (so ? String(Array.from({ length: ONDAS_NA_FILA }, (_, n) => n).find((n) => ondaDaLista(n).ids.includes(so)) ?? 1) : undefined);
+  const equipTeste = /[?&]equip=1/.test(hash);
   if (ondasTeste !== undefined) {
     return (
       <ArenaAcao
+        vestidas={equipTeste ? comEquipamentoDeTeste({ vestidas: {} }).vestidas : undefined}
         inicial={() => {
-          const s0 = montarOndas({ ...criarSaveUnica(), teste: true }, 'cassius', Number(ondasTeste));
+          // &equip=1: o save de teste vem com peças raras, a vestida e 2 emblemas em cada um (para ver o equipamento)
+          const base = { ...criarSaveUnica(), teste: true };
+          const s0 = montarOndas(equipTeste ? comEquipamentoDeTeste(base) : base, 'cassius', Number(ondasTeste));
           // &animo=1: o ânimo enche sozinho (para ver os especiais); &intervalo=1: começa no intervalo (as cartas)
           let s: EstadoAcao = { ...s0, animoLivre: /[?&]animo=1/.test(hash) || undefined };
           // &cartas=forca,forca,vida: já começa com essas cartas do intervalo; &folego=N: começa com esse fôlego (0 = cansado)
@@ -436,7 +445,7 @@ export default function LutaAcao() {
   return <ArenaAcao />;
 }
 
-export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, vestidas, recorde, dica, aulas, onAula }: PropsArena = {}) {
+export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, premioRara, vestidas, recorde, dica, aulas, onAula }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
   // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
   useEffect(() => {
@@ -929,6 +938,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     estado.fim === 'vitoria' ? 'feliz' : estado.fim === 'derrota' ? 'triste' : t < h.feridoAte ? 'dor' : h.golpe && h.golpe.momento !== 'seq1' && h.golpe.momento !== 'seq2' ? 'bravo' : h.vida < h.vidaMax * 0.25 ? 'medo' : h.cansado ? 'dor' : h.defendendo ? 'determinado' : 'normal';
   // as cartas do intervalo que ele já tem nesta ida (e quantas de cada)
   const cartas = nivelDasCartas(estado.vantagens);
+  // O EQUIPAMENTO de quem luta agora: a peça vestida, os emblemas (da árvore da luta) e o último emblema que agiu
+  const pecaAgora = vestidas?.[h.quem];
+  const emblemasAgora = (estado.arvore?.[h.quem]?.poderes ?? []).filter((x) => x.startsWith('emblema.')).map((x) => x.slice(8));
+  const emblemaAgiu = [...estado.eventos].reverse().find((ev) => ev.tipo === 'emblema' && ev.texto && t - ev.t < 1.4) ?? null;
   // sem fôlego (ou quase): ele bufa
   const ofegante = !!h.cansado || h.folego < folegoMaxDe(h) * 0.25;
   const p = pose(h, t);
@@ -1809,6 +1822,19 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             );
           })}
+          {/* O EMBLEMA AGIU (16/12/2026, o Lucas: "destaca mais"): um aviso curto em pixel, com o desenho e o nome */}
+          {emblemaAgiu?.texto && (() => {
+            const cor = COR_DA_RARIDADE[raridadeDaRara(emblemaAgiu.texto)];
+            return (
+              <span key={emblemaAgiu.id} className="aviso-emblema pointer-events-none absolute left-1/2 top-[31%] z-[45] flex items-center gap-[1vmin] whitespace-nowrap rounded-[0.6vmin] border-[0.5vmin] bg-[#120c1a]/90 py-[0.6vmin] pl-[0.6vmin] pr-[1.6vmin]" style={{ borderColor: cor, boxShadow: `0 0 0 0.3vmin #000, 0 0 2.4vmin ${cor}` }}>
+                <EmblemaIcone rara={emblemaAgiu.texto} className="w-[4.4vmin]" brilha={false} />
+                <span className="flex flex-col leading-none">
+                  <span className="font-pixel text-[1.5vmin] text-white/70">EMBLEMA:</span>
+                  <span className="font-pixel text-[2.4vmin]" style={{ color: cor, textShadow: '0.25vmin 0.25vmin 0 #000' }}>{nomeDaRara(emblemaAgiu.texto)}</span>
+                </span>
+              </span>
+            );
+          })()}
           {/* o COMBO */}
           {estado.combo >= 3 && t < estado.comboAte && (
             <span className="pointer-events-none absolute right-[4%] top-[22%] z-40 font-pixel text-[3vmin] text-[#f2c14e]" style={{ textShadow: '0.3vmin 0.3vmin 0 #000', scale: `${1 + Math.min(0.5, estado.combo * 0.04)}` }}>
@@ -1918,6 +1944,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               <BarraPixel tipo="vida" valor={h.vida} max={h.vidaMax} alto="3vmin" />
               <BarraPixel tipo="folego" valor={h.folego} max={folegoMaxDe(h)} alto="3vmin" cansado={!!h.cansado} pedacos={Math.round(folegoMaxDe(h) / 10)} />
               <BarraPixel tipo="especial" valor={h.animo} max={ANIMO_MAX} alto="2.6vmin" pedacos={4} />
+              {/* O EQUIPAMENTO (16/12/2026): a peça vestida e os 2 emblemas, brilhando; o que acabou de agir pisca */}
+              {(pecaAgora || emblemasAgora.length > 0) && (
+                <div className="mt-[0.2vmin] flex items-center gap-[0.8vmin]" aria-label="Equipamento">
+                  {pecaAgora && <PecaIcone rara={pecaAgora} className="w-[4vmin]" />}
+                  {emblemasAgora.map((e) => (
+                    <EmblemaIcone key={e} rara={e} className="w-[4vmin]" agiu={emblemaAgiu?.texto === e} />
+                  ))}
+                  {emblemasAgora.length > 0 && <span className="font-pixel text-[1.3vmin] leading-none text-white/60">EMBLEMAS</span>}
+                </div>
+              )}
               {cartas.length > 0 && (
                 <div className="mt-[0.1vmin] flex flex-wrap items-center gap-x-[1.2vmin] gap-y-[0.4vmin]" aria-label="Cartas do intervalo">
                   {cartas.map(({ v, n }) => (
@@ -2041,7 +2077,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
         </div>
         {/* troca de gladiador: os retratos */}
-        <div className="hud-acao-equipe controle-toque absolute left-[2%] z-50 flex flex-col gap-[1.4vmin]" style={{ top: cartas.length ? '26%' : '23%' }}>
+        <div className="hud-acao-equipe controle-toque absolute left-[2%] z-50 flex flex-col gap-[1.4vmin]" style={{ top: `calc(${cartas.length ? 26 : 23}% + ${pecaAgora || emblemasAgora.length ? 6.5 : 0}vmin)` }}>
           {ORDEM.filter((q) => q !== h.quem && estado.equipe.includes(q)).map((q) => {
             const falta = Math.max(0, h.trocaPronta - t);
             const cor = GLADIADORES_ACAO[q].cor;
@@ -2358,7 +2394,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 <span className="font-pixel text-[1.7vmin] text-white/60">
                   PEGOU {estado.pegas ?? 0}{(estado.pecas?.length ?? 0) > 0 ? ` · O BRUTUS RECOLHE METADE DAS ${estado.pecas!.length} QUE FICARAM` : ''}
                 </span>
-                {premio && (
+                {premio && premioRara && (
+                  <div className="peca-rara flex w-[min(92vw,62vmin)] flex-col gap-[0.6vmin] text-left">
+                    <span className="text-center font-pixel text-[2.4vmin] text-[#f2c14e]" style={{ textShadow: '0.25vmin 0.25vmin 0 #000' }}>PEÇA RARA NOVA!</span>
+                    <CartaoDaRara rara={premioRara} />
+                  </div>
+                )}
+                {premio && !premioRara && (
                   <span className="peca-rara flex items-center gap-[1vmin] rounded border-2 border-[#a86ad8] bg-[#1a1028] px-[1.6vmin] py-[0.8vmin] font-pixel text-[2.4vmin] text-[#c8a0ff]">
                     <span className="block w-[3.4vmin]"><Icone nome="lampejo" className="w-full" /></span>
                     PEÇA RARA: {premio}

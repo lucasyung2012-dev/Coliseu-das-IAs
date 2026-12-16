@@ -33,6 +33,7 @@ import { Joystick } from '@/ui/Joystick';
 const OndasDoPrototipo = lazy(() => import('../coliseu/OndasColiseu').then((m) => ({ default: m.OndasDoPrototipo })));
 import { desbloquear } from '@/ui/som';
 import type { Projetor } from './Mundo3D';
+import { comEquipamentoDeTeste, FaixaEquipamento } from '../coliseu/CartaoEquipamento';
 import BrilhoDosObjetos from './BrilhoDosObjetos';
 import { noMirante } from './relevo';
 import { FALA_DA_CHEGADA, PARADAS, chegarDeBarco, paradaDe } from '@/game/roma/barco';
@@ -342,6 +343,13 @@ export interface ExtraRoma {
   acao: () => void;
 }
 
+/** O equipamento de um gladiador no save: a peça vestida e os emblemas (só os das peças que ele tem). */
+function equipamentoDe(save: Pick<SaveHistoria, 'raras' | 'vestidas' | 'emblemas'> | null | undefined, quem: Heroi): { peca?: string; emblemas: string[] } {
+  const raras = save?.raras ?? [];
+  const peca = save?.vestidas?.[quem];
+  return { peca: peca && raras.includes(peca) ? peca : undefined, emblemas: (save?.emblemas?.[quem] ?? []).filter((r) => raras.includes(r)) };
+}
+
 /** O save da história única mexido por último (só leitura). */
 function ultimoSave(): SaveHistoria | null {
   try {
@@ -454,6 +462,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [caderno, setCaderno] = useState<string[] | null>(null);
   // a MOCHILA: o save de agora (ou, no protótipo, o último save só para ver)
   const [saveDaMochila, setSaveDaMochila] = useState<SaveHistoria | null>(null);
+  // o save que mostra o equipamento do gladiador (no protótipo, o último save, lido uma vez, só para ver)
+  // (só no dev: #/roma-nova?equip=1 mostra um equipamento de teste, na memória)
+  const [ultimoParaVer] = useState(() => (save ? null : import.meta.env.DEV && /[?&]equip=1/.test(window.location.hash) ? comEquipamentoDeTeste<Pick<SaveHistoria, 'raras' | 'vestidas' | 'emblemas'>>({ raras: [] }) : ultimoSave()));
+  const saveDoEquip = save ?? saveDaMochila ?? ultimoParaVer;
   const cadernoRef = useRef(false);
   cadernoRef.current = !!caderno;
   /** Treinando no pátio do Ludus: a hora passa e no fim o Brutus anota. */
@@ -1001,6 +1013,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const alvo = conversa || aberto || caixaLigada || elevador || naEscada || dePerto || luneta || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   // na escada: onde o gladiador está agora (o 3D mostra ele nos degraus) e o escuro por cima da tela
   const passoEscada = naEscada ? passoNaEscada(naEscada.ex, naEscada.ey, naEscada.fase === 'indo', naEscada.fase === 'indo' ? naEscada.sobe : !naEscada.sobe, Math.min(1, (performance.now() - naEscada.t0) / TEMPO_DA_ESCADA[naEscada.fase]), naEscada.de) : null;
+  // O EQUIPAMENTO de quem anda agora (16/12/2026): a peça vestida e os emblemas (do save; no protótipo, do último save, só para ver)
+  const equipAgora = equipamentoDe(saveDoEquip, heroiDe(s));
   const sVisto = passoEscada ? { ...s, x: passoEscada.x, y: passoEscada.y, dir: passoEscada.dir, andando: true, correndo: false } : s;
   const rotulo = rotuloDe(alvo);
   const dentro = dentroDe(ro, s);
@@ -1062,7 +1076,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} equip={equipAgora} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1241,10 +1255,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             className="hud-esq absolute left-[2%] top-[11%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 py-0.5 pl-0.5 pr-1.5 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
             aria-label={`Trocar de gladiador (agora: ${NOME_DO_HEROI[heroiDe(s)]})`}
           >
-            <span className="block w-5 overflow-hidden sm:w-6">
+            <span className="relative block w-5 overflow-hidden sm:w-6">
               <Retrato quem={heroiDe(s)} />
             </span>
             {NOME_DO_HEROI[heroiDe(s)].toUpperCase()}
+            {/* o equipamento dele: a peça vestida e os 2 emblemas, brilhando */}
+            {(equipAgora.peca || equipAgora.emblemas.length > 0) && <FaixaEquipamento peca={equipAgora.peca} emblemas={equipAgora.emblemas} className="ml-0.5 gap-0.5" tamanho="w-3.5 sm:w-4" />}
           </button>}
           {/* A MOCHILA: o caderno (marcas, pistas, foragidos, curiosidades), as peças, os emblemas e o equipamento */}
           <button

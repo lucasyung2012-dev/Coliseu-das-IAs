@@ -1,8 +1,9 @@
-import { useState, type CSSProperties } from 'react';
+import { useState, type CSSProperties, type ReactNode } from 'react';
 import type { Quem } from '@/game/acao/golpes';
 import { ARVORES, comprarNo, EMBLEMAS, equiparEmblema, MAX_EMBLEMAS, nivelDe, noDe, nomeDaRara, nosDo, podeComprar, PRECO, rarasLivres, TREINO_DO_NIVEL, vestir, type NoArvore } from '@/game/historia/arvore';
-import { GladiadorVestido, visualDaRara } from './PecaVestida';
-import type { SaveHistoria } from '@/game/historia/saves';
+import { GladiadorVestido } from './PecaVestida';
+import { CartaoDaRara, comEquipamentoDeTeste, EmblemaIcone, PecaIcone, usoDasRaras } from './CartaoEquipamento';
+import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -55,6 +56,7 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
   };
   const cor = COR[quem];
   const raras = save.raras ?? [];
+  const uso = usoDasRaras(save.vestidas, save.emblemas);
 
   /** Uma engrenagem (um nível) do ramo. */
   const engrenagem = (n: NoArvore, corRamo: string, icone: string) => {
@@ -89,9 +91,15 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
               <Icone nome="corrente" className="w-full" />
             </span>
           )}
+          {/* (16/12/2026) o selo do canto: já tem (o certo dourado), ou ainda trancado (o cadeado) */}
+          {e !== 'pode' && (
+            <span className="absolute -right-1 -top-1 block w-[38%] rounded-full border border-black p-[3%]" style={{ background: e === 'tem' ? '#3a6a20' : '#2a2018' }} aria-hidden>
+              <Icone nome={e === 'tem' ? 'check' : 'cadeado'} className="w-full" />
+            </span>
+          )}
         </span>
-        <span className="mt-0.5 font-pixel text-[8px]" style={{ color: e === 'longe' ? '#7a6a58' : c }}>
-          {n.nivel}
+        <span className="mt-0.5 rounded-[2px] px-1 font-pixel text-[7px] leading-[10px] sm:text-[8px]" style={{ color: e === 'longe' ? '#7a6a58' : e === 'tem' ? '#1a1008' : c, background: e === 'tem' ? OURO : '#00000088' }}>
+          {['I', 'II', 'III'][n.nivel - 1]}
         </span>
       </button>
     );
@@ -211,9 +219,22 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
 
           {/* O CARTÃO do nível tocado */}
           <div className="pixel-box flex flex-col gap-1.5 p-2.5">
-            <div className="flex flex-wrap items-baseline justify-between gap-2">
-              <p className="font-pixel text-xs" style={{ color: galhoDoNo.cor }}>{no.nome}</p>
-              <p className="font-pixel text-[9px] text-white/60">{galhoDoNo.nome} · NÍVEL {no.nivel}</p>
+            <div className="flex items-center gap-2">
+              {/* o desenho do ramo, grande, na engrenagem da cor dele */}
+              <span className="relative block w-10 shrink-0" aria-hidden>
+                <span className="block w-full" style={{ filter: `drop-shadow(0 0 4px ${tem(no.id) ? OURO : galhoDoNo.cor})` }}>
+                  <Icone nome="engrenagem" className="w-full" />
+                </span>
+                <span className="absolute left-1/2 top-1/2 block w-[48%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#1a120c] p-[2px]" style={{ boxShadow: `0 0 0 2px ${tem(no.id) ? OURO : galhoDoNo.cor}` }}>
+                  <Icone nome={galhoDoNo.icone} className="w-full" />
+                </span>
+              </span>
+              <div className="flex min-w-0 flex-1 flex-col">
+                <p className="font-pixel text-xs" style={{ color: galhoDoNo.cor }}>{no.nome}</p>
+                <p className="font-pixel text-[9px] text-white/60">
+                  {galhoDoNo.nome} · NÍVEL {['I', 'II', 'III'][no.nivel - 1]}
+                </p>
+              </div>
             </div>
             <p className="text-[13px] leading-snug text-white/85">{no.texto}</p>
             {treino && (
@@ -249,69 +270,81 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
           </div>
         </div>
 
-        {/* OS EMBLEMAS: cada peça rara também é um emblema com um poder; 2 por gladiador */}
-        {raras.some((r) => EMBLEMAS[r]) && (
-          <div className="flex flex-col gap-1.5 rounded-md border-2 border-[#3a2a1c] bg-[#120c14] p-2">
-            <p className="font-pixel text-[9px] text-[#f2c14e]">
-              EMBLEMAS DO {NOMES[quem]}: {(save.emblemas?.[quem] ?? []).length}/{MAX_EMBLEMAS} (TOQUE PARA EQUIPAR OU TIRAR)
-            </p>
-            <div className="grid gap-1.5 sm:grid-cols-2">
-              {raras
-                .filter((r) => EMBLEMAS[r])
-                .map((r) => {
-                  const de = (Object.keys(save.emblemas ?? {}) as Quem[]).find((q) => save.emblemas?.[q]?.includes(r));
-                  const v = visualDaRara(r);
-                  return (
-                    <button
-                      key={`em-${r}`}
-                      type="button"
-                      onClick={() => {
-                        tocar(de === quem ? 'selecionar' : 'martelo');
-                        onGravar(equiparEmblema(save, quem, r));
-                        setAviso(de === quem ? `${NOMES[quem]} TIROU O EMBLEMA: ${nomeDaRara(r)}.` : `EMBLEMA EQUIPADO NO ${NOMES[quem]}: ${EMBLEMAS[r]}`);
-                      }}
-                      className="flex items-center gap-2 rounded border bg-[#1a1028] p-1.5 text-left"
-                      style={{ borderColor: de ? COR[de] : '#3a2a4a', boxShadow: de === quem ? `0 0 10px ${COR[quem]}` : undefined, opacity: de && de !== quem ? 0.6 : 1 }}
-                    >
-                      <span className="block w-6 shrink-0 rounded-full border-2 p-0.5" style={{ borderColor: v.cor, background: `${v.cor}33` }}>
-                        <Icone nome={v.icone} className="w-full" />
-                      </span>
-                      <span className="flex flex-col">
-                        <span className="font-pixel text-[8px]" style={{ color: v.cor }}>{nomeDaRara(r)}{de ? ` · ${NOMES[de]}` : ''}</span>
-                        <span className="text-[11px] leading-tight text-white/75">{EMBLEMAS[r]}</span>
-                      </span>
-                    </button>
-                  );
-                })}
-            </div>
-          </div>
-        )}
-        {/* as peças raras ganhas */}
+        {/* O EQUIPAMENTO (16/12/2026, o Lucas: "destaca mais os equipamentos"): o que o gladiador usa agora, em
+            cima; embaixo, cada peça rara num cartão grande, com a raridade, o poder e o EXTRA. */}
         {raras.length > 0 && (
-          <div className="flex flex-col gap-1.5">
-            <p className="font-pixel text-[9px] text-[#c8a0ff]">VESTIR: TOQUE NUMA PEÇA RARA E O {NOMES[quem]} USA NO OMBRO (TOQUE DE NOVO PARA TIRAR)</p>
-            <div className="flex flex-wrap gap-1.5" aria-label="Peças raras ganhas">
-              {raras.map((r) => {
-                const de = (Object.keys(save.vestidas ?? {}) as Quem[]).find((q) => save.vestidas?.[q] === r);
-                const v = visualDaRara(r);
-                return (
-                  <button
-                    key={r}
-                    type="button"
-                    onClick={() => {
-                      tocar('selecionar');
-                      onGravar(vestir(save, quem, r));
-                      setAviso(de === quem ? `${NOMES[quem]} TIROU: ${nomeDaRara(r)}.` : `${NOMES[quem]} VESTIU: ${nomeDaRara(r)}!`);
-                    }}
-                    className="flex items-center gap-1 rounded border bg-[#1a1028] px-2 py-0.5 font-pixel text-[8px] text-[#c8a0ff]"
-                    style={{ borderColor: de ? COR[de] : '#6a4aa0', boxShadow: de === quem ? `0 0 8px ${COR[quem]}` : undefined }}
-                  >
-                    <span className="block w-3 shrink-0 rounded-sm" style={{ background: v.cor }}>
-                      <Icone nome={v.icone} className="w-full" />
+          <div className="flex flex-col gap-2 rounded-md border-2 border-[#3a2a1c] bg-[#120c14] p-2">
+            <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5">
+              <p className="font-pixel text-[10px]" style={{ color: cor }}>EQUIPAMENTO DO {NOMES[quem]}</p>
+              {(() => {
+                const peca = save.vestidas?.[quem];
+                const meus = save.emblemas?.[quem] ?? [];
+                const vaga = (rotulo: string, icone: ReactNode, nome: string | null) => (
+                  <span className="flex items-center gap-1.5 rounded border border-white/10 bg-black/40 py-0.5 pl-0.5 pr-2">
+                    {icone}
+                    <span className="flex flex-col leading-tight">
+                      <span className="font-pixel text-[7px] text-white/55">{rotulo}</span>
+                      <span className="font-pixel text-[8px]" style={{ color: nome ? '#f4e2b4' : '#7a6a58' }}>{nome ?? 'VAZIO'}</span>
                     </span>
-                    {nomeDaRara(r)}
-                    {de && <span style={{ color: COR[de] }}> · {NOMES[de]}</span>}
-                  </button>
+                  </span>
+                );
+                return (
+                  <span className="flex flex-wrap items-center gap-1.5">
+                    {vaga('VESTINDO', <PecaIcone rara={peca} className="w-8" />, peca ? nomeDaRara(peca) : null)}
+                    {Array.from({ length: MAX_EMBLEMAS }, (_, k) => (
+                      <span key={k}>{vaga(`EMBLEMA ${k + 1}`, <EmblemaIcone rara={meus[k]} className="w-8" />, meus[k] ? nomeDaRara(meus[k]!) : null)}</span>
+                    ))}
+                  </span>
+                );
+              })()}
+            </div>
+            <p className="font-pixel text-[8px] leading-relaxed text-[#c8a0ff]">
+              VESTIR: A PEÇA VAI PARA O OMBRO DO {NOMES[quem]}. EMBLEMA: O PODER VALE NA LUTA ({MAX_EMBLEMAS} POR GLADIADOR).
+            </p>
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Peças raras ganhas">
+              {raras.map((r) => {
+                const u = uso[r] ?? {};
+                const veste = u.vestidaPor === quem;
+                const meuEmblema = u.emblemaDe?.quem === quem;
+                return (
+                  <CartaoDaRara
+                    key={r}
+                    rara={r}
+                    uso={u}
+                    quem={quem}
+                    acoes={
+                      <>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            tocar('selecionar');
+                            onGravar(vestir(save, quem, r));
+                            setAviso(veste ? `${NOMES[quem]} TIROU: ${nomeDaRara(r)}.` : `${NOMES[quem]} VESTIU: ${nomeDaRara(r)}!`);
+                          }}
+                          className="flex-1 rounded-[3px] border-2 px-1 py-1 font-pixel text-[8px]"
+                          style={{ borderColor: veste ? cor : '#5a4a6a', background: veste ? `${cor}33` : '#1a1028', color: veste ? '#fff' : '#c8a0ff' }}
+                          aria-pressed={veste}
+                        >
+                          {veste ? 'TIRAR DO OMBRO' : 'VESTIR'}
+                        </button>
+                        {EMBLEMAS[r] && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              tocar(meuEmblema ? 'selecionar' : 'martelo');
+                              onGravar(equiparEmblema(save, quem, r));
+                              setAviso(meuEmblema ? `${NOMES[quem]} TIROU O EMBLEMA: ${nomeDaRara(r)}.` : `EMBLEMA EQUIPADO NO ${NOMES[quem]}: ${EMBLEMAS[r]}`);
+                            }}
+                            className="flex-1 rounded-[3px] border-2 px-1 py-1 font-pixel text-[8px]"
+                            style={{ borderColor: meuEmblema ? OURO : '#5a4a6a', background: meuEmblema ? '#f2c14e33' : '#1a1028', color: meuEmblema ? '#fff' : '#f2c14e' }}
+                            aria-pressed={meuEmblema}
+                          >
+                            {meuEmblema ? 'TIRAR EMBLEMA' : 'EMBLEMA'}
+                          </button>
+                        )}
+                      </>
+                    }
+                  />
                 );
               })}
             </div>
@@ -320,4 +353,10 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
       </div>
     </div>
   );
+}
+
+/** SÓ PARA TESTE (dev, #/forja-teste): a forja com um save de teste que vive só na memória (nada é gravado). */
+export function ForjaDeTeste() {
+  const [save, setSave] = useState<SaveHistoria>(() => comEquipamentoDeTeste({ ...criarSaveUnica(), teste: true, capitulo: 5, pecas: 120, arvore: { nos: ['cassius.escudo.1', 'cassius.escudo.2', 'cassius.livros.1', 'cassius.final.1'] } }));
+  return <ArvoreForja save={save} onGravar={setSave} onFechar={() => window.history.back()} />;
 }

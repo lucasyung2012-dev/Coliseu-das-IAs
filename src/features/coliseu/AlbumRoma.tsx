@@ -7,7 +7,9 @@ import { capitulosDoSave } from '@/game/historia/roteiro4';
 import { chefoesVencidos } from '@/game/historia/historiaUnica';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { CORES_NOTA, NOMES_NOTA } from '@/game/historia/notas';
-import { nomeDaRara, poderesDe } from '@/game/historia/arvore';
+import { EMBLEMAS, nomeDaRara, poderesDe } from '@/game/historia/arvore';
+import { COR_DA_RARIDADE, raridadeDaRara } from '@/game/historia/extrasEquipamento';
+import { FaixaEquipamento } from './CartaoEquipamento';
 import { lembrancasDoSave } from '@/game/historia/lembrancas';
 import { TOTAL_ROMA } from '@/game/historia/roma';
 import { FORAGIDOS } from '@/game/historia/ruas';
@@ -352,11 +354,20 @@ export function GladiadoresDoSave({ save }: { save: SaveHistoria }) {
                 Especial: <b>{g.especial.nome}</b>
               </span>
               <span className="font-pixel text-[8px] text-[#f2c14e]">FORJA: NÍVEL {forja[q]?.nivel ?? 0}</span>
-              {emblemas.length > 0 && (
-                <span className="flex flex-col gap-0.5">
-                  {emblemas.map((e) => (
-                    <span key={e} className="font-pixel text-[7px] text-[#c8a0ff] sm:text-[8px]">
-                      {nomeDaRara(e)}
+              {/* O EQUIPAMENTO (16/12/2026): no mesmo jeito da forja (a peça vestida e os 2 emblemas, com os nomes) */}
+              {(save.vestidas?.[q] || emblemas.length > 0) && (
+                <span className="flex w-full flex-col gap-1 rounded border border-white/10 bg-black/30 p-1">
+                  <FaixaEquipamento peca={save.vestidas?.[q]} emblemas={emblemas} className="justify-center gap-1" tamanho="w-6" />
+                  {save.vestidas?.[q] && (
+                    <span className="font-pixel text-[7px] sm:text-[8px]" style={{ color: COR_DA_RARIDADE[raridadeDaRara(save.vestidas[q]!)] }}>
+                      VESTINDO: {nomeDaRara(save.vestidas[q]!)}
+                    </span>
+                  )}
+                  {emblemas.map((e, k) => (
+                    <span key={e} className="text-[10px] leading-tight text-white/75">
+                      <span className="font-pixel text-[7px] sm:text-[8px]" style={{ color: COR_DA_RARIDADE[raridadeDaRara(e)] }}>EMBLEMA {k + 1}: {nomeDaRara(e)}</span>
+                      <br />
+                      {EMBLEMAS[e]}
                     </span>
                   ))}
                 </span>

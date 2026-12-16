@@ -28,6 +28,9 @@ import { raiosAteACamera } from './vista3d';
 import { movel3d } from './moveis3d';
 import { animarElevador } from './moveis3d/elevador';
 import { tocar } from '@/ui/somHistoria';
+import Icone from '@/ui/pixel/Icones';
+import { svgDaOmbreira, visualDaRara } from '../coliseu/PecaVestida';
+import { COR_DA_RARIDADE, raridadeDaRara } from '@/game/historia/extrasEquipamento';
 import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, elevDaZona, zonaDaCurva } from './relevo';
 
 /**
@@ -175,6 +178,75 @@ interface Props {
   arrastoRef?: MutableRefObject<number>;
   /** Para onde o jogador quer ir agora (no mapa: x e z), ou null parado. Dentro de casa a câmera segue isto. */
   rumoRef?: MutableRefObject<{ x: number; z: number } | null>;
+  /** O EQUIPAMENTO do gladiador (16/12/2026): a peça rara vestida (no ombro) e os emblemas (marquinhas no cinto). */
+  equip?: { peca?: string; emblemas?: string[] };
+}
+
+/**
+ * O EQUIPAMENTO NO DESENHO DO GLADIADOR (16/12/2026, o Lucas: "destaca mais os equipamentos"): a ombreira da
+ * peça vestida vai pintada no próprio desenho (no ombro, como na luta), com o símbolo do chefão; cada emblema vira
+ * uma marquinha brilhante no cinto. Pintado uma vez só (quando troca o gladiador ou o equipamento): não pesa.
+ */
+function camadasDoEquipamento(equip: Props['equip'], W: number, H: number): { svg: string; x: number; y: number; w: number; h: number }[] {
+  if (!equip?.peca) return [];
+  const v = visualDaRara(equip.peca);
+  const px = (n: number) => Math.round(n / 4) * 4;
+  // no ombro de verdade do desenho da cidade (um pouco mais alto e para dentro que na luta)
+  const w = px(W * OMBRO_3D.w);
+  const h = px((w * 14) / 20);
+  const x = px(W * OMBRO_3D.x);
+  const y = px(H * OMBRO_3D.y);
+  const iw = px(w * 0.34);
+  const icone = renderToStaticMarkup(<Icone nome={v.icone} />).match(/<svg[\s\S]*?<\/svg>/)?.[0] ?? '';
+  return [
+    { svg: svgDaOmbreira(v.cor, '', 1.8), x, y, w, h },
+    ...(icone ? [{ svg: icone, x: x + px((w - iw) / 2), y: y + px(h * 0.04), w: iw, h: iw }] : []),
+  ];
+}
+/** Onde fica a ombreira no desenho do gladiador da cidade (de 0 a 1). */
+const OMBRO_3D = { x: 0.3, y: 0.335, w: 0.28 };
+/** As marquinhas dos emblemas no cinto (quadradinhos com a moldura da raridade). Onde ficam, de 0 a 1. */
+const MARCAS_DOS_EMBLEMAS = [
+  { x: 0.42, y: 0.66 },
+  { x: 0.56, y: 0.66 },
+];
+function pintarEmblemas(c: HTMLCanvasElement, emblemas: string[]) {
+  const g = c.getContext('2d');
+  if (!g) return;
+  emblemas.slice(0, 2).forEach((e, k) => {
+    const m = MARCAS_DOS_EMBLEMAS[k]!;
+    const x = Math.round((c.width * m.x) / 4) * 4;
+    const y = Math.round((c.height * m.y) / 4) * 4;
+    g.fillStyle = '#140c22';
+    g.fillRect(x - 4, y - 4, 16, 16);
+    g.fillStyle = COR_DA_RARIDADE[raridadeDaRara(e)];
+    g.fillRect(x, y, 8, 8);
+    g.fillStyle = visualDaRara(e).cor;
+    g.fillRect(x + 2, y + 2, 4, 4);
+    g.fillStyle = '#fff8d0';
+    g.fillRect(x, y, 4, 4);
+  });
+}
+/** Um brilho redondo (para o ombro e os emblemas): branco, a cor vem do material. */
+let telaDoBrilhoEquip: HTMLCanvasElement | null = null;
+function brilhoDoEquip(cor: string, tamanho: number) {
+  if (!telaDoBrilhoEquip) {
+    const n = 32;
+    const c = tela(n, n);
+    const g = c.getContext('2d');
+    if (g) {
+      const gr = g.createRadialGradient(n / 2, n / 2, 0, n / 2, n / 2, n / 2);
+      gr.addColorStop(0, 'rgba(255,255,255,0.9)');
+      gr.addColorStop(0.4, 'rgba(255,255,255,0.35)');
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = gr;
+      g.fillRect(0, 0, n, n);
+    }
+    telaDoBrilhoEquip = c;
+  }
+  const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: textura(telaDoBrilhoEquip), color: new THREE.Color(cor), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.55 }));
+  sp.scale.set(tamanho, tamanho, 1);
+  return sp;
 }
 
 /**
@@ -373,7 +445,7 @@ function cruzar(m: THREE.Mesh) {
 }
 
 /** Um personagem em pixel numa tela (desenho do jogo, por SVG, ou montado do povo). */
-function desenhoDaGente(quem: string, visual: Visual | undefined, pronto: () => void): HTMLCanvasElement {
+function desenhoDaGente(quem: string, visual: Visual | undefined, pronto: () => void, equip?: Props['equip']): HTMLCanvasElement {
   if (visual) {
     const { grade, paleta } = montarPessoa(visual);
     const larg = Math.max(...grade.map((l) => l.length));
@@ -398,12 +470,14 @@ function desenhoDaGente(quem: string, visual: Visual | undefined, pronto: () => 
   const W = (vb[2] ?? 16) * 4;
   const H = (vb[3] ?? 16) * 4;
   const c = tela(W, H);
-  let faltam = svgs.length;
-  const imagens = svgs.map((svg) => {
+  // as camadas do equipamento (a ombreira e o símbolo) vão por cima do corpo, cada uma no seu lugar
+  const camadas = [...svgs.map((svg) => ({ svg, x: 0, y: 0, w: W, h: H })), ...camadasDoEquipamento(equip, W, H)];
+  let faltam = camadas.length;
+  const imagens = camadas.map(({ svg, w: Wc, h: Hc }) => {
     const limpo = svg
       .replace(/^<svg([^>]*?)\swidth="[^"]*"/, '<svg$1')
       .replace(/^<svg([^>]*?)\sheight="[^"]*"/, '<svg$1')
-      .replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"`)
+      .replace(/^<svg/, `<svg xmlns="http://www.w3.org/2000/svg" width="${Wc}" height="${Hc}"`)
       .replace(/^(<svg[^>]*?)\sxmlns="http:\/\/www.w3.org\/2000\/svg"([^>]*?xmlns=)/, '$1$2');
     const img = new Image();
     img.onload = () => {
@@ -412,7 +486,8 @@ function desenhoDaGente(quem: string, visual: Visual | undefined, pronto: () => 
       const cx = c.getContext('2d');
       if (!cx) return;
       cx.imageSmoothingEnabled = false;
-      for (const im of imagens) cx.drawImage(im, 0, 0, W, H);
+      imagens.forEach((im, k) => cx.drawImage(im, camadas[k]!.x, camadas[k]!.y, camadas[k]!.w, camadas[k]!.h));
+      if (equip?.peca || equip?.emblemas?.length) pintarEmblemas(c, equip.emblemas ?? []);
       pronto();
     };
     img.src = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(limpo)}`;
@@ -480,7 +555,7 @@ function pintarCeu(hora: Hora): HTMLCanvasElement {
   return c;
 }
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef, equip }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
@@ -499,7 +574,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     cena: THREE.Scene;
     cam: THREE.PerspectiveCamera;
     chao: Map<string, THREE.Mesh>;
-    heroi: { grupo: THREE.Group; corpo: THREE.Mesh; quem: string; frente: THREE.Texture; costas: THREE.Texture | null; deCostas: boolean } | null;
+    heroi: { grupo: THREE.Group; corpo: THREE.Mesh; quem: string; frente: THREE.Texture; costas: THREE.Texture | null; deCostas: boolean; brilhos: THREE.Sprite[] } | null;
     gente: Map<string, THREE.Group>;
     ceu: THREE.Mesh;
     hora: Hora | null;
@@ -1041,16 +1116,17 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       m.gente.delete(id);
     }
     // o gladiador (e o contorno dourado que aparece através das paredes)
-    const quem = heroiDe(s);
+    // (16/12/2026) o desenho muda também quando troca o equipamento (a peça vestida ou os emblemas)
+    const quem = `${heroiDe(s)}|${equip?.peca ?? ''}|${(equip?.emblemas ?? []).join(',')}`;
     if (!m.heroi || m.heroi.quem !== quem) {
       if (m.heroi) cena.remove(m.heroi.grupo);
       const grupo = new THREE.Group();
       const corpo = new THREE.Mesh();
-      const c = desenhoDaGente(quem, undefined, () => {
+      const c = desenhoDaGente(heroiDe(s), undefined, () => {
         const mat = corpo.material as THREE.MeshBasicMaterial;
         if (mat.map) mat.map.needsUpdate = true;
-      });
-      const largura = altoGente(quem);
+      }, equip);
+      const largura = altoGente(heroiDe(s));
       const alt = (largura * c.height) / c.width;
       const geo = new THREE.PlaneGeometry(largura, alt);
       geo.translate(0, alt / 2, 0);
@@ -1066,8 +1142,25 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       grupo.add(corpo, new THREE.Mesh(sombraGeo, sombraMat));
       cena.add(grupo);
       // de costas (só dentro de casa, com a câmera atrás dele)
-      const cc = naSala ? desenhoDeCostas(quem) : null;
-      m.heroi = { grupo, corpo, quem, frente: t, costas: cc ? textura(cc) : null, deCostas: false };
+      const cc = naSala ? desenhoDeCostas(heroiDe(s)) : null;
+      // O BRILHO DO EQUIPAMENTO: no ombro (na cor da raridade da peça) e um pontinho em cada emblema do cinto
+      const brilhos: THREE.Sprite[] = [];
+      if (equip?.peca) {
+        const b = brilhoDoEquip(COR_DA_RARIDADE[raridadeDaRara(equip.peca)], largura * 0.5);
+        b.position.set((OMBRO_3D.x + OMBRO_3D.w / 2 - 0.5) * largura, alt * (1 - OMBRO_3D.y - 0.07), -0.03);
+        b.userData.forte = raridadeDaRara(equip.peca) === 'lendaria' ? 0.75 : 0.5;
+        brilhos.push(b);
+      }
+      (equip?.emblemas ?? []).slice(0, 2).forEach((e, k) => {
+        const mk = MARCAS_DOS_EMBLEMAS[k]!;
+        const b = brilhoDoEquip(COR_DA_RARIDADE[raridadeDaRara(e)], largura * 0.22);
+        b.position.set((mk.x + 0.03 - 0.5) * largura, alt * (1 - mk.y - 0.03), -0.03);
+        b.userData.forte = 0.6;
+        b.userData.fase = k * 1.7 + 1;
+        brilhos.push(b);
+      });
+      for (const b of brilhos) corpo.add(b);
+      m.heroi = { grupo, corpo, quem, frente: t, costas: cc ? textura(cc) : null, deCostas: false, brilhos };
     }
     const ondeHeroi = pe3(s.x, s.y);
     const chaoAqui = ondeHeroi.alt + (naEscada ?? 0);
@@ -1135,6 +1228,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     const jeito = { andando: !!s.andando, correndo: !!s.correndo, esquerda: mv.esquerda, tempo: s.tempo, pulo, semente: 0 };
     const balancoHeroi = andar(m.heroi.corpo, m.heroi.grupo.children[1], jeito);
+    // o brilho do equipamento pulsa devagar (de costas, dentro de casa, ele some)
+    for (const b of m.heroi.brilhos) {
+      const mat = b.material as THREE.SpriteMaterial;
+      mat.opacity = m.heroi.deCostas ? 0 : (b.userData.forte as number) * (0.65 + 0.35 * Math.sin(s.tempo / 420 + ((b.userData.fase as number | undefined) ?? 0)));
+    }
     m.heroi.grupo.position.set(s.x, chaoAqui, heroiZ);
     // A CÂMERA DE DENTRO DE CASA (09/12/2026): atrás dele, baixa, vira junto quando ele anda para a frente ou
     // para o lado (camera3d.ts). Sempre na mesma inclinação (nunca sobe por cima da cabeça); com parede atrás,
