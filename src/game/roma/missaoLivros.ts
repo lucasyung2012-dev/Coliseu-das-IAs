@@ -44,7 +44,8 @@ const ganhar = (e: EstadoObjetos, id: string): EstadoObjetos => ({ ...e, tem: ma
 const largar = (e: EstadoObjetos, id: string): EstadoObjetos => ({ ...e, tem: sem(e.tem, id), emprestados: sem(e.emprestados, id), foram: mais(e.foram, id) });
 const marcar = (e: EstadoObjetos, m: string): EstadoObjetos => ({ ...e, marcos: mais(e.marcos, m) });
 const tem = (e: EstadoObjetos, id: string) => e.tem.includes(id);
-const jaPegou = (e: EstadoObjetos, id: string) => e.tem.includes(id) || e.foram.includes(id);
+// (16/12/2026: o que está guardado num baú também já foi pego)
+const jaPegou = (e: EstadoObjetos, id: string) => e.tem.includes(id) || e.foram.includes(id) || !!e.bau?.[id];
 const marco = (e: EstadoObjetos, m: string) => e.marcos.includes(m);
 
 const QUEM: Record<string, { quem: Falante; nome: string }> = {

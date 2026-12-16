@@ -10,6 +10,8 @@ import { falaDoDesmaio } from '@/game/roma/desmaio';
 import { papoAgora } from '@/game/roma/conversas';
 import { anotar, lerCaderno, vaiProCaderno } from '@/game/roma/caderno';
 import Mochila from './Mochila';
+import Bau from './Bau';
+import { abriuOBau } from '@/game/roma/bau';
 import { guardarMarca, lerMarca } from './marca';
 import type { SaveHistoria } from '@/game/historia/saves';
 import { falasDaMissao, falasDaVolta, falasDoGlauco, fazerMissao, foragidosQueVoltam, idDaMissao, jaPediu, lerMissoes, lerPedidas, missaoAgora, missaoDe, ouvirPedido, premioDaMissao } from '@/game/roma/missoes';
@@ -319,6 +321,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (!a) return { icone: 'acao', texto: 'INTERAGIR' };
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
   if (a.tipo === 'coisa' && a.c.barco) return { icone: 'barco', texto: 'NAVEGAR' };
+  if (a.tipo === 'coisa' && a.c.bauDe) return { icone: 'bau', texto: 'BAÚ' };
   if (a.tipo === 'coisa' && a.c.guardado) return { icone: 'mao', texto: 'ABRIR' };
   if (a.tipo === 'coisa' && a.c.caixaImagens) return { icone: 'olho', texto: 'LIGAR' };
   if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
@@ -415,6 +418,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   }, [parado, ondasTeste]);
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; quem?: string; visual?: Visual } | null>(null);
   const [aberto, setAberto] = useState<Guardado | null>(null);
+  /** O BAÚ de um gladiador aberto (16/12/2026, bau.ts): de quem é o baú. */
+  const [bauAberto, setBauAberto] = useState<Heroi | null>(null);
   /**
    * OS OBJETOS DA HISTÓRIA (10/12/2026): o que está na mochila, o que foi devolvido e os marcos (numa chave própria
    * do localStorage, fora do save). E as duas telas deles: olhar uma coisa de perto e olhar pela luneta.
@@ -436,7 +441,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [, setQuadroEscada] = useState(0);
   const conversaRef = useRef(conversa);
   // com um móvel aberto na tela (ou o painel do elevador, ou subindo a escada), o jogo para igual numa conversa
-  conversaRef.current = conversa ?? (aberto || caixaLigada || elevador || naEscada || dePerto || luneta ? { id: 'aberto', falas: [] } : null);
+  conversaRef.current = conversa ?? (aberto || bauAberto || caixaLigada || elevador || naEscada || dePerto || luneta ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -791,6 +796,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
     } else if (alvo.tipo === 'coisa' && alvo.c.caixaImagens) {
       setCaixaLigada(true);
+    } else if (alvo.tipo === 'coisa' && alvo.c.bauDe) {
+      // o baú do gladiador, no quarto dele: guardar, a coleção e o equipamento (bau.ts)
+      tocar('portao');
+      mudarObjetos(abriuOBau(objetosRef.current));
+      setSaveDaMochila(save ?? ultimoSave());
+      setBauAberto(alvo.c.bauDe);
     } else if (alvo.tipo === 'coisa' && alvo.c.guardado) {
       tocar('portao');
       setAberto(semOsPegos(alvo.c.guardado, objetosRef.current));
@@ -1278,6 +1289,28 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               }
               onFechar={() => setCaderno(null)}
               pedidos={pedidoDasOndas(!!onOndas, save?.ondas?.recorde)}
+              heroi={heroiDe(s)}
+            />
+          )}
+          {bauAberto && (
+            <Bau
+              quem={bauAberto}
+              heroi={heroiDe(s)}
+              objetos={objetos}
+              onObjetos={mudarObjetos}
+              save={saveDaMochila}
+              onGravar={
+                save && onGravar
+                  ? (novo) => {
+                      onGravar(novo);
+                      setSaveDaMochila(novo);
+                    }
+                  : undefined
+              }
+              missoes={lerMissoes()}
+              tarefas={lerTarefas().feitas}
+              achados={[...new Set([...(s.achados ?? []), ...lerCaderno()])]}
+              onFechar={() => setBauAberto(null)}
             />
           )}
           {/* A PLACA DO ANDAR (08/12/2026, o Lucas: "não tem sinalização de andar"): dentro de um prédio de andares, sempre na tela.

@@ -1,5 +1,5 @@
 import type { Fala, Falante } from '../historia/roteiro';
-import { ehSala, horaDe, livreRoma, presente, ruaSolida, ladrilho, type Andar, type EstadoRoma, type Guardado, type Heroi, type Hora, type ItemGuardado, type Roma } from './romaNova';
+import { ehSala, horaDe, livreRoma, presente, ruaSolida, ladrilho, HEROIS, NOME_DO_HEROI, type Andar, type EstadoRoma, type Guardado, type Heroi, type Hora, type ItemGuardado, type Roma } from './romaNova';
 import { QUARTO_DA_LIVIA, SALA_DA_LIVIA } from './quartoDaLivia';
 import { falaDaCoisa } from './falasDaCasa';
 import { OBJETOS_LIVROS, falarDaMissaoLivros, pedidosDosLivros } from './missaoLivros';
@@ -318,6 +318,13 @@ export interface EstadoObjetos {
    * continua valendo (começa do zero).
    */
   vezes?: Record<string, number>;
+  /**
+   * O BAÚ DE CADA GLADIADOR (16/12/2026, o Lucas: um baú no quarto de cada um, no Ludus): o que saiu da mochila
+   * e ficou guardado no baú, e de quem é o baú. Não está na mochila (não conta para os 12 espaços, e para
+   * devolver ou usar tem que ir buscar), mas também não voltou para o móvel. Opcional: o que já estava guardado
+   * sem isso continua valendo (o baú começa vazio).
+   */
+  bau?: Record<string, Heroi>;
 }
 export const NADA: EstadoObjetos = { tem: [], emprestados: [], foram: [], marcos: [] };
 
@@ -328,6 +335,12 @@ function contagem(v: unknown): Record<string, number> | undefined {
   const ok = Object.entries(v as Record<string, unknown>).filter((kv): kv is [string, number] => typeof kv[1] === 'number' && Number.isInteger(kv[1]) && kv[1] >= 0);
   return ok.length ? Object.fromEntries(ok) : undefined;
 }
+/** O que está nos baús (só gladiador de verdade; o que também está na mochila fica na mochila). Vazio: nada. */
+function doBau(v: unknown, tem: string[]): Record<string, Heroi> | undefined {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return undefined;
+  const ok = Object.entries(v as Record<string, unknown>).filter((kv): kv is [string, Heroi] => HEROIS.includes(kv[1] as Heroi) && !tem.includes(kv[0]));
+  return ok.length ? Object.fromEntries(ok) : undefined;
+}
 /** O estado guardado no aparelho (qualquer coisa estranha vira o começo). */
 export function lerObjetos(): EstadoObjetos {
   try {
@@ -335,7 +348,8 @@ export function lerObjetos(): EstadoObjetos {
     if (!v || typeof v !== 'object') return NADA;
     const e: EstadoObjetos = { tem: lista(v.tem), emprestados: lista(v.emprestados), foram: lista(v.foram), marcos: lista(v.marcos) };
     const vezes = contagem(v.vezes);
-    return vezes ? { ...e, vezes } : e;
+    const bau = doBau(v.bau, e.tem);
+    return { ...e, ...(vezes ? { vezes } : {}), ...(bau ? { bau } : {}) };
   } catch {
     return NADA;
   }
@@ -348,11 +362,41 @@ export function guardarObjetos(e: EstadoObjetos) {
   }
 }
 
-/** Já passou pela mochila (está nela ou já foi devolvido)? */
-export const jaPegou = (e: EstadoObjetos, id: string) => e.tem.includes(id) || e.foram.includes(id);
+/** Está guardado num baú? (E de quem é o baú.) */
+export const noBau = (e: EstadoObjetos, id: string): Heroi | undefined => e.bau?.[id];
+/** Já passou pela mochila (está nela, num baú ou já foi devolvido)? */
+export const jaPegou = (e: EstadoObjetos, id: string) => e.tem.includes(id) || e.foram.includes(id) || !!noBau(e, id);
 export const temMarco = (e: EstadoObjetos, m: string) => e.marcos.includes(m);
 /** Os objetos que já saíram do lugar (a cidade esconde o que estava no chão). */
-export const pegos = (e: EstadoObjetos) => [...e.tem, ...e.foram];
+export const pegos = (e: EstadoObjetos) => [...e.tem, ...e.foram, ...Object.keys(e.bau ?? {})];
+
+// ---------------------------------------------------------------------------------------------- os 12 espaços
+/**
+ * A MOCHILA TEM 12 ESPAÇOS (16/12/2026, o Lucas). Um espaço é um bolsinho: as coisas iguais ficam juntas no
+ * mesmo (as três pedrinhas pretas ocupam um espaço só). O que não cabe vai para o baú do gladiador, no Ludus.
+ * Save antigo com mais de 12: nada some e nada muda de lugar sozinho; só não cabe coisa nova até guardar algumas.
+ */
+export const ESPACOS_DA_MOCHILA = 12;
+export const MENSAGEM_MOCHILA_CHEIA = 'MOCHILA CHEIA: guarde algo no seu baú no Ludus.';
+/** O nome curto (o que cabe no bolsinho): sem o que vem depois dos dois-pontos ou entre parênteses. */
+export const nomeCurto = (nome: string) => nome.split(/ \(|: /)[0]!.trim();
+/** O bolsinho de uma coisa: as iguais (mesmo desenho e mesmo nome curto) ficam no mesmo. */
+export const bolsinhoDe = (id: string) => {
+  const o = OBJETOS[id];
+  return o ? `${o.icone}|${nomeCurto(o.nome)}` : id;
+};
+/** Quantos espaços da mochila estão ocupados. */
+export const espacosUsados = (e: Pick<EstadoObjetos, 'tem'>) => new Set(e.tem.map(bolsinhoDe)).size;
+/** Estas coisas cabem na mochila agora? (Cabe se já tem o bolsinho delas, ou se sobra espaço.) */
+export function cabeNaMochila(e: Pick<EstadoObjetos, 'tem'>, ids: readonly string[]): boolean {
+  const depois = espacosUsados({ tem: [...new Set([...e.tem, ...ids])] });
+  return depois <= ESPACOS_DA_MOCHILA || depois <= espacosUsados(e);
+}
+/** A mochila ficou mais cheia do que pode (com coisa nova que não cabe)? */
+const passouDoLimite = (antes: EstadoObjetos, depois: EstadoObjetos) => {
+  const n = espacosUsados(depois);
+  return n > ESPACOS_DA_MOCHILA && n > espacosUsados(antes);
+};
 
 const sem = (l: string[], id: string) => l.filter((x) => x !== id);
 const mais = (l: string[], id: string) => (l.includes(id) ? l : [...l, id]);
@@ -461,7 +505,7 @@ function falaDoDono(e: EstadoObjetos, d: DonoId, movel: string | undefined, nome
  * com a sua fala); sem ele, o gladiador diz "Não é meu.". Objeto da história: a regra dele (dá, empresta, recusa,
  * favor; perdido ou deixado). `movel`: o título do móvel aberto (para a fala certa daquela coisa).
  */
-export function tentarPegar(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 'objeto'>, ctx: Contexto, movel?: string): Resultado {
+function tentarPegarSemLimite(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 'objeto'>, ctx: Contexto, movel?: string): Resultado {
   const o = item.objeto ? OBJETOS[item.objeto] : undefined;
   const r = o?.pegar;
   if (!o || !r) {
@@ -470,7 +514,7 @@ export function tentarPegar(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 
     return { e: f.e, falas: [doDono(ctx.dono, f.texto)], dono: ctx.dono };
   }
   if (o.tipo !== 'da-casa' && jaPegou(e, o.id)) {
-    const falas = r.depois && temMarco(e, r.depois.marco) && ctx.dono && ctx.emCasa ? r.depois.falas.map((t) => doDono(ctx.dono!, t)) : [doHeroi(ctx.heroi, e.foram.includes(o.id) ? 'Esse já foi para onde tinha que ir.' : 'Esse já está na mochila.')];
+    const falas = r.depois && temMarco(e, r.depois.marco) && ctx.dono && ctx.emCasa ? r.depois.falas.map((t) => doDono(ctx.dono!, t)) : [doHeroi(ctx.heroi, e.foram.includes(o.id) ? 'Esse já foi para onde tinha que ir.' : noBau(e, o.id) ? 'Esse eu já guardei no baú, lá no Ludus.' : 'Esse já está na mochila.')];
     return { e, falas, dono: ctx.dono && ctx.emCasa ? ctx.dono : undefined };
   }
   // com o dono em casa, ele decide
@@ -525,7 +569,7 @@ const TEXTO_DO_BERCO = 'Um berço pequeno, vazio, com um paninho dobrado dentro.
  * TOCAR NUM PONTO DA HISTÓRIA. Devolve o que acontece, ou null (a coisa fala as falas de sempre).
  * `emCasa`: a dona da casa está em casa (a Dona Calpúrnia comenta o tear e o tabuleiro).
  */
-export function usarPonto(id: string, e: EstadoObjetos, ctx: Contexto): Resultado | null {
+function usarPontoSemLimite(id: string, e: EstadoObjetos, ctx: Contexto): Resultado | null {
   const h = ctx.heroi;
   switch (id) {
     case 'luneta':
@@ -718,7 +762,7 @@ function conversaDoNeto(pessoa: string, n: NetoId, e: EstadoObjetos, hora: Hora 
  * A Dona Calpúrnia e os netos sempre têm o que dizer (o pedido, as pistas, a casa); a Lívia dá pista da chavinha.
  * `hora`: a parte do dia (a Clélia fala da luneta de um jeito de dia e de outro de noite).
  */
-export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora): Resultado | null {
+function falarComSemLimite(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora): Resultado | null {
   const neto = NETO_DA_PESSOA[pessoa];
   if (neto) return conversaDoNeto(pessoa, neto, e, hora);
   const livros = falarDaMissaoLivros(pessoa, e);
@@ -791,6 +835,58 @@ export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora
   return null;
 }
 
+// ---------------------------------------------------------------------------------------------- a mochila cheia
+/** A coisa NÃO vai: fica onde estava (no móvel, no chão), e a mensagem diz para guardar algo no baú. */
+function naoCabe(e: EstadoObjetos, h: Heroi, r: Resultado): Resultado {
+  return { e, falas: [doHeroi(h, 'Não cabe mais nada na mochila. Vou deixar isso aqui mesmo, por enquanto.'), narra(MENSAGEM_MOCHILA_CHEIA)], dono: r.dono, pessoa: r.pessoa };
+}
+/**
+ * O que alguém DÁ (um presente, uma troca) não pode ficar "onde estava": com a mochila cheia, vai direto para o
+ * baú do gladiador que está andando agora, e a mensagem avisa. Só o que é novo e não cabe vai para o baú.
+ */
+function paraOBau(antes: EstadoObjetos, r: Resultado, h: Heroi): Resultado {
+  const novos = r.e.tem.filter((id) => !antes.tem.includes(id));
+  let e = r.e;
+  const foram: string[] = [];
+  for (const id of [...novos].reverse()) {
+    if (!passouDoLimite(antes, e)) break;
+    e = { ...e, tem: e.tem.filter((x) => x !== id), emprestados: e.emprestados.filter((x) => x !== id), bau: { ...e.bau, [id]: h } };
+    foram.push(id);
+  }
+  if (!foram.length) return r;
+  const nomes = foram.map((id) => (OBJETOS[id]?.nome ?? id).toUpperCase()).join(', ');
+  return { ...r, e, falas: [...r.falas, narra(`A MOCHILA ESTÁ CHEIA: ${nomes} ${foram.length > 1 ? 'FORAM' : 'FOI'} PARA O BAÚ DO ${NOME_DO_HEROI[h].toUpperCase()}, NO QUARTO DELE NO LUDUS.`)] };
+}
+
+/**
+ * TENTAR PEGAR uma coisa guardada num móvel. Coisa qualquer: com o dono em casa, ele pede para deixar (cada coisa
+ * com a sua fala); sem ele, o gladiador diz "Não é meu.". Objeto da história: a regra dele (dá, empresta, recusa,
+ * favor; perdido ou deixado). `movel`: o título do móvel aberto (para a fala certa daquela coisa).
+ * Com a MOCHILA CHEIA (12 espaços), a coisa fica no móvel e a mensagem manda guardar algo no baú.
+ */
+export function tentarPegar(e: EstadoObjetos, item: Pick<ItemGuardado, 'nome' | 'objeto'>, ctx: Contexto, movel?: string): Resultado {
+  const r = tentarPegarSemLimite(e, item, ctx, movel);
+  return passouDoLimite(e, r.e) ? naoCabe(e, ctx.heroi, r) : r;
+}
+
+/** Os pontos que dão uma coisa que está ali parada (no chão, no barril, no porão): cheia, ela fica lá. */
+const FICA_NO_LUGAR = new Set(['barris-do-avo', 'bilhete-quem-vier', 'cano-no-chao', 'chaves-no-chao', 'registro-no-monte', 'tabuinha-no-brejo', 'pagina-no-terraco', 'caderno-no-porao']);
+/**
+ * TOCAR NUM PONTO DA HISTÓRIA (usarPontoSemLimite). Com a mochila cheia: o que está parado no lugar fica lá
+ * (MOCHILA CHEIA); o que é troca (a pedrinha da mesa do Mestre Lino) vai para o baú.
+ */
+export function usarPonto(id: string, e: EstadoObjetos, ctx: Contexto): Resultado | null {
+  const r = usarPontoSemLimite(id, e, ctx);
+  if (!r || !passouDoLimite(e, r.e)) return r;
+  return FICA_NO_LUGAR.has(id) ? naoCabe(e, ctx.heroi, r) : paraOBau(e, r, ctx.heroi);
+}
+
+/** FALAR COM ALGUÉM (falarComSemLimite). O presente que não cabe na mochila vai direto para o baú. */
+export function falarCom(pessoa: string, e: EstadoObjetos, h: Heroi, hora?: Hora): Resultado | null {
+  const r = falarComSemLimite(pessoa, e, h, hora);
+  return r && passouDoLimite(e, r.e) ? paraOBau(e, r, h) : r;
+}
+
 // ---------------------------------------------------------------------------------------------- o que me pediram
 /** Um pedido (uma missão de alguém): quem pediu (ou para quem é a coisa) e o que fazer. */
 export interface Pedido {
@@ -798,13 +894,47 @@ export interface Pedido {
   /** Quem pediu, ou para quem é a coisa (o nome que aparece). */
   quem: string;
   texto: string;
+  /** A coisa do pedido está guardada num baú (de quem): tem que ir buscar antes. */
+  noBau?: Heroi;
 }
 
 /**
  * O QUE ME PEDIRAM (10/12/2026, o Lucas: "As missões aparecem"): os pedidos que ainda estão valendo, tirados do
  * que já está guardado (os marcos e a mochila; nada novo no save). Para a Mochila mostrar numa lista.
  */
+/** As coisas de cada pedido (para dizer quando a coisa está no baú). */
+const COISAS_DO_PEDIDO: Record<string, string[]> = {
+  pedrinhas: PEDRINHAS, engrenagem: ['engrenagem-numero-1'], chavinha: ['chave-da-caixinha'], copia: ['copia-dos-porques'],
+  caderno: ['caderno-da-livia'], 'cano-fa': ['cano-fa'], 'chaves-do-apio': ['chaves-do-apio'], 'registro-da-eco': ['registro-da-eco'],
+  'tabuinha-da-agua': ['tabuinha-da-agua'], 'pagina-do-ceu': ['pagina-do-ceu'], fedro: ['fabulas-queimadas', 'fabulas-costuradas'],
+};
+/** Com a mochila quase cheia e o baú nunca aberto, o Brutus lembra que cada um tem um baú no quarto. */
+export const MARCO_ABRIU_O_BAU = 'abriu-o-bau';
+export function pedidoDoBau(e: EstadoObjetos): Pedido[] {
+  if (temMarco(e, MARCO_ABRIU_O_BAU) || espacosUsados(e) < ESPACOS_DA_MOCHILA - 2) return [];
+  return [{ id: 'bau', quem: 'Brutus', texto: 'A mochila está pesando. Cada um de vocês tem um baú no próprio quarto, aqui no Ludus (na casa de cada um, no andar de cima). Guarde lá o que não precisa levar.' }];
+}
+
+/**
+ * O QUE ME PEDIRAM, contando o que está nos baús (a coisa guardada no baú ainda é do pedido: o texto avisa onde
+ * ela está, para ir buscar). E o lembrete do baú do Brutus, com a mochila quase cheia.
+ */
 export function pedidosAtivos(e: EstadoObjetos): Pedido[] {
+  const bau = e.bau ?? {};
+  const v = Object.keys(bau).length ? { ...e, tem: [...e.tem, ...Object.keys(bau)] } : e;
+  const l = pedidosDaMochila(v).map((p) => {
+    const no = (COISAS_DO_PEDIDO[p.id] ?? []).map((id) => bau[id]).find((h): h is Heroi => !!h);
+    return no ? { ...p, noBau: no, texto: `${p.texto} (Está no baú do ${NOME_DO_HEROI[no]}, no Ludus: vá buscar.)` } : p;
+  });
+  return [...l, ...pedidoDoBau(e)];
+}
+
+/** Esta coisa é de um pedido que ainda vale (para avisar antes de guardar no baú)? */
+export function deUmPedido(e: EstadoObjetos, id: string): boolean {
+  return pedidosAtivos(e).some((p) => (COISAS_DO_PEDIDO[p.id] ?? []).includes(id));
+}
+
+function pedidosDaMochila(e: EstadoObjetos): Pedido[] {
   const l: Pedido[] = [];
   const noLugar = PEDRINHAS.filter((p) => e.foram.includes(p)).length;
   if ((temMarco(e, 'pedido-moinho') || PEDRINHAS.some((p) => jaPegou(e, p))) && !temMarco(e, 'moinho-inteiro'))

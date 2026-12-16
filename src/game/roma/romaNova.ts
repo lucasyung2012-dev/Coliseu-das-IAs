@@ -651,6 +651,8 @@ export interface CoisaRoma {
   caixaImagens?: boolean;
   /** Um móvel que abre (gaveteiro, baú, estante, despensa): o botão vira ABRIR e a tela mostra ele de perto. */
   guardado?: Guardado;
+  /** O BAÚ de um gladiador, no quarto dele no Ludus (bau.ts): abre a tela do baú, não o móvel comum. */
+  bauDe?: Heroi;
   /**
    * Um ponto da história (10/12/2026, objetosDaHistoria.ts): a luneta, o retrato, o tabuleiro, os barris do avô,
    * a mesa do Mestre Lino... Tocar pergunta primeiro à história o que acontece (e, se ela não tiver nada a dizer,

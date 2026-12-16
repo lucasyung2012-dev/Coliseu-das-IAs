@@ -3,12 +3,16 @@ import type { Quem } from '@/game/acao/golpes';
 import { EMBLEMAS, equiparEmblema, MAX_EMBLEMAS, nomeDaRara, rarasLivres } from '@/game/historia/arvore';
 import { FERREIRO, type SaveHistoria } from '@/game/historia/saves';
 import { AULA_MOCHILA } from '@/game/historia/tutoriais';
-import { NOME_DO_HEROI } from '@/game/roma/romaNova';
-import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, pedidosAtivos, type EstadoObjetos, type Objeto, type Pedido, type TipoObjeto } from '@/game/roma/objetosDaHistoria';
+import { NOME_DO_HEROI, type Heroi } from '@/game/roma/romaNova';
+import { capacidade, EXTRA_DO_OBJETO, extraDaRara } from '@/game/roma/bau';
+import { BarraDeEspacos } from './Bau';
+import { DesenhoDaRara, EquipadoDoHeroi } from './EquipamentoRaro';
+import { DONOS, NADA, NOME_DO_TIPO, OBJETOS, nomeCurto, pedidosAtivos, type EstadoObjetos, type Objeto, type Pedido, type TipoObjeto } from '@/game/roma/objetosDaHistoria';
 import type { Falante } from '@/game/historia/roteiro';
 import Icone from '@/ui/pixel/Icones';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
+import { visualDaRara } from '../coliseu/PecaVestida';
 import { AulaUmaVez } from '../coliseu/Professor';
 import { PaginasDoCaderno } from './Caderno';
 
@@ -169,8 +173,8 @@ function Linha({ icone, children }: { icone: string; children: ReactNode }) {
 /** O desenhinho de cada tipo de objeto (a marquinha do canto). */
 const ICONE_DO_TIPO: Record<TipoObjeto, string> = { chave: 'chave', engrenagem: 'engrenagem', carta: 'carta', lembranca: 'coracao', entrega: 'presente', 'da-casa': 'templo' };
 
-/** O nome curto (o que cabe no bolsinho): sem o que vem depois dos dois-pontos ou entre parênteses. */
-export const nomeCurto = (nome: string) => nome.split(/ \(|: /)[0]!.trim();
+/** O nome curto (o que cabe no bolsinho): agora mora em objetosDaHistoria.ts (os 12 espaços contam por ele). */
+export { nomeCurto };
 
 /** As marquinhas de um objeto: o tipo, EMPRESTADO (a etiqueta) e DEVOLVER (a seta). */
 function marcasDo(o: Objeto, e: EstadoObjetos): Marquinha[] {
@@ -196,11 +200,24 @@ function Objetos({ e }: { e: EstadoObjetos }) {
   const [ficha, setFicha] = useState<{ pilha: Objeto[]; foi: boolean } | null>(null);
   const tem = empilhar(e.tem.map((id) => OBJETOS[id]).filter((o): o is Objeto => !!o));
   const foram = empilhar(e.foram.map((id) => OBJETOS[id]).filter((o): o is Objeto => !!o));
-  const vazios = Math.max(8, Math.ceil((tem.length + 1) / 4) * 4) - tem.length;
+  // 16/12/2026: a mochila tem 12 espaços (os bolsinhos vazios mostram quanto ainda cabe)
+  const cap = capacidade(e);
+  const vazios = Math.max(0, cap.total - tem.length);
   const primeiro = ficha?.pilha[0];
   return (
     <>
       <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
+        {/* OS ESPAÇOS: um quadradinho por bolsinho; e o lembrete do baú */}
+        <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-[4px] border-2 border-[#8a5a2a] bg-[#f8f0d8] px-1.5 py-1">
+          <span className="text-[#7a3a1a]">ESPAÇOS</span>
+          <BarraDeEspacos usados={cap.usados} total={cap.total} claro />
+          <span className="flex min-w-0 flex-1 items-center gap-1 text-[#6a4a2a]">
+            <span className="block w-3 shrink-0 sm:w-4">
+              <Icone nome="bau" className="w-full" />
+            </span>
+            {cap.passou ? 'A mochila passou do limite: nada some, mas nada novo cabe. Guarde algumas coisas no seu baú, no Ludus.' : cap.cheia ? 'MOCHILA CHEIA: guarde algo no seu baú, no quarto, no Ludus.' : 'O que não cabe vai para o seu baú, no quarto, no Ludus.'}
+          </span>
+        </div>
         {!tem.length && (
           <div className="mb-2">
             <Vazio texto="Nada ainda. Nas casas tem chaves, cartas e lembranças: com o dono em casa, peça; sem ele, só dá para pegar o que está perdido ou foi deixado para você." />
@@ -247,6 +264,7 @@ function Objetos({ e }: { e: EstadoObjetos }) {
                 <p>{o.texto}</p>
                 <Linha icone="lupa">ONDE ACHOU: {o.onde}</Linha>
                 <Linha icone="alvo">PARA QUÊ: {o.paraQue}</Linha>
+                {EXTRA_DO_OBJETO[o.id] && <Linha icone="interrogacao">EXTRA: {EXTRA_DO_OBJETO[o.id]}</Linha>}
               </div>
             );
           })}
@@ -302,9 +320,14 @@ function Pedidos({ e, extras = [] }: { e: EstadoObjetos; extras?: Pedido[] }) {
                 </span>
                 <span>{p.texto}</span>
               </span>
-              {COISA_DO_PEDIDO[p.id] && (
+              {p.noBau && (
+                <span className="relative block w-6 shrink-0 lg:w-8" title="Está no baú" aria-label="Está no baú">
+                  <Icone nome="bau" className="w-full" />
+                </span>
+              )}
+              {(COISA_DO_PEDIDO[p.id] || p.id === 'bau') && (
                 <span className="relative block w-8 shrink-0 lg:w-11" aria-hidden>
-                  <Icone nome={COISA_DO_PEDIDO[p.id]!} className="w-full" />
+                  <Icone nome={COISA_DO_PEDIDO[p.id] ?? 'bau'} className="w-full" />
                 </span>
               )}
             </li>
@@ -317,6 +340,9 @@ function Pedidos({ e, extras = [] }: { e: EstadoObjetos; extras?: Pedido[] }) {
   );
 }
 
+/** O símbolo do chefão (o mesmo da ombreira). */
+const visualIcone = (r: string) => visualDaRara(r).icone;
+
 /** As peças raras dos chefões, nos bolsinhos (tocar mostra o poder dela, que é o emblema). */
 function PecasRaras({ raras }: { raras: string[] }) {
   const [aberta, setAberta] = useState<string | null>(null);
@@ -324,13 +350,14 @@ function PecasRaras({ raras }: { raras: string[] }) {
     <>
       <Bolsinhos pequeno vazios={Math.max(0, 4 - raras.length)}>
         {raras.map((r) => (
-          <Bolsinho key={r} icone="peca" nome={nomeDaRara(r)} pequeno onAbrir={() => setAberta(r)} />
+          <Bolsinho key={r} icone={visualIcone(r)} nome={nomeDaRara(r)} pequeno onAbrir={() => setAberta(r)} />
         ))}
       </Bolsinhos>
       {aberta && (
         <Ficha icone="peca" titulo={nomeDaRara(aberta)} marcas={[{ icone: 'estrela', diz: 'PEÇA RARA' }]} onFechar={() => setAberta(null)}>
           <p>Uma peça rara de um chefão vencido. Abre os degraus de cima da forja e também é um emblema.</p>
           {EMBLEMAS[aberta] && <Linha icone="estrela">PODER DO EMBLEMA: {EMBLEMAS[aberta]}</Linha>}
+          <Linha icone="interrogacao">EXTRA: {extraDaRara(aberta)}</Linha>
         </Ficha>
       )}
     </>
@@ -362,8 +389,37 @@ function Equipamentos({ save }: { save: SaveHistoria | null }) {
   );
 }
 
-export default function Mochila({ achados, objetos = NADA, save, onGravar, onFechar, pedidos }: {
+/**
+ * O QUE O GLADIADOR USA AGORA (16/12/2026): a peça que ele veste e os 2 emblemas, em destaque, com o poder e o
+ * EXTRA de cada um (tocar abre a ficha). Trocar é na forja ou no baú do quarto dele.
+ */
+function OQueUsa({ save, quem }: { save: SaveHistoria | null; quem: Quem }) {
+  const [aberta, setAberta] = useState<string | null>(null);
+  return (
+    <>
+      <div className="mb-2 flex flex-wrap items-center gap-2 rounded-[6px] border-2 border-[#c8962a] p-1.5" style={{ background: 'radial-gradient(ellipse at 20% 50%, #fff4d0, #f0dca8)', boxShadow: '0 0 0 2px #f2c14e55, inset 0 -3px 0 #c8a87055' }}>
+        <EquipadoDoHeroi save={save} quem={quem} deitado onAbrir={(r) => { tocar('pagina'); setAberta(r); }} />
+        <span className="min-w-0 flex-1 text-[#6a4a2a]">
+          <span className="block text-[#7a3a1a]">O QUE O {NOME_DO_HEROI[quem].toUpperCase()} USA AGORA</span>
+          Toque numa peça para ver o poder. Para trocar: a forja do Taurino ou o baú, no quarto dele no Ludus.
+        </span>
+      </div>
+      {aberta && (
+        <Ficha icone={visualDaRara(aberta).icone} titulo={nomeDaRara(aberta)} marcas={[{ icone: 'estrela', diz: 'PEÇA RARA' }]} onFechar={() => setAberta(null)}>
+          <span className="mb-1 block w-10 sm:w-12"><DesenhoDaRara id={aberta} className="w-full" /></span>
+          {save?.vestidas?.[quem] === aberta && <Linha icone="capa">VESTINDO (aparece no ombro)</Linha>}
+          {EMBLEMAS[aberta] && <Linha icone="estrela">PODER DO EMBLEMA: {EMBLEMAS[aberta]}</Linha>}
+          <Linha icone="interrogacao">EXTRA: {extraDaRara(aberta)}</Linha>
+        </Ficha>
+      )}
+    </>
+  );
+}
+
+export default function Mochila({ achados, objetos = NADA, save, onGravar, onFechar, pedidos, heroi }: {
   achados: string[];
+  /** Quem está andando agora (a mochila mostra o que ele veste e os emblemas dele). */
+  heroi?: Heroi;
   /** Pedidos que não vêm dos objetos da história (o do Brutus: as Ondas do Coliseu, dicaDasOndas.ts). */
   pedidos?: Pedido[];
   objetos?: EstadoObjetos;
@@ -377,7 +433,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
   const emblemas = raras.filter((r) => EMBLEMAS[r]);
   const donoDo = (r: string) => TRES.find((q) => save?.emblemas?.[q]?.includes(r));
   return (
-    <div className="absolute inset-0 z-[497] flex items-center justify-center bg-black/60 p-2" role="dialog" aria-label="A mochila" onPointerDown={(ev) => ev.stopPropagation()}>
+    <div className="fixed inset-0 z-[497] flex items-center justify-center bg-black/60 p-2" role="dialog" aria-label="A mochila" onPointerDown={(ev) => ev.stopPropagation()}>
       <AulaUmaVez id="mochila" falas={AULA_MOCHILA} />
       {/* a MOCHILA DE COURO: a alça de cima, as alças dos lados, a aba com as fivelas e os bolsos */}
       <div className="relative flex h-full max-h-full w-full max-w-[36rem] flex-col pt-[14px] lg:max-w-[46rem]">
@@ -460,6 +516,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
                 <span className="text-[#6a4a2a]">Caem nas lutas, nos segredos e nos foragidos. O ferreiro do Ludus troca por golpe novo.</span>
               </span>
             </div>
+            {heroi && save && (save.raras ?? []).length > 0 && <div className="mt-2"><OQueUsa save={save} quem={heroi} /></div>}
             <h3 className="mb-1 mt-3 flex items-center gap-1.5 text-[9px] text-[#7a3a1a] sm:text-[11px]">
               PEÇAS RARAS DOS CHEFÕES
               <span className="ml-auto text-[#8a6a3a]">{save ? `${rarasLivres(save)} sem usar` : ''}</span>
@@ -532,6 +589,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
 
         {aba === 'equipamento' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
+            {heroi && save && <OQueUsa save={save} quem={heroi} />}
             <p className="mb-1 text-[#6a4a2a]">O equipamento vale para os três, sempre. O que falta, o ferreiro faz com engrenagens.</p>
             <Equipamentos save={save} />
           </div>

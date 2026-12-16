@@ -38,7 +38,7 @@ const TROFEU_NOVO: Partial<Record<ChefeLudus, string>> = {
   leviata: 'Uma escama de cobre do Leviatã, maior que um escudo. Ainda cheira a mar.',
   nucleo: 'Uma engrenagem pequena, apagada, do coração do Núcleo. Às vezes ela gira sozinha, só um dente.',
 };
-const historiaDoTrofeu = (id: ChefeLudus) => TROFEU_NOVO[id] ?? HISTORIA_DO_TROFEU[id] ?? '';
+export const historiaDoTrofeu = (id: ChefeLudus) => TROFEU_NOVO[id] ?? HISTORIA_DO_TROFEU[id] ?? '';
 
 /** O que o Brutus fala da nota (rascunho). */
 export function falaDoBrutus(nota: number): string {
