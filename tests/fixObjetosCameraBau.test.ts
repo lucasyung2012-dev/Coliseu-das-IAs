@@ -56,7 +56,7 @@ describe('as coisas em pé ficam em pé de qualquer lado (16/12, "os objetos tã
 describe('a câmera da cidade desce mais (16/12, "quero poder ver mais pra cima")', () => {
   it('desce até perto de 9 graus (antes 24); dentro da casa cortada, os 24 de antes', () => {
     expect(ELEV_CIDADE_MIN).toBeLessThanOrEqual(graus(10));
-    expect(ELEV_CIDADE_MIN).toBeGreaterThanOrEqual(graus(8));
+    expect(ELEV_CIDADE_MIN).toBeGreaterThanOrEqual(graus(3));
     expect(ELEV_CASA_MIN).toBeCloseTo(graus(24));
     expect(ELEV_CIDADE_MAX).toBeGreaterThan(ELEV_BAIXA);
   });

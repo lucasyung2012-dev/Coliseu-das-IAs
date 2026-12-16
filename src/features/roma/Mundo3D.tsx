@@ -1470,7 +1470,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (!foco && !noAlto && !casa) {
         const quer = elevAlvo + man.elev;
         if (quer < ELEV_BAIXA) {
-          const braco = bracoDaCamera(bate, quer, distDa);
+          const braco = bracoDaCamera(bate, quer, distDa, 0.2, 0.7);
           if (braco.elev > quer) elevAlvo += braco.elev - quer;
         }
       }
@@ -1501,7 +1501,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // o prédio atrás (com a câmera baixa): ela chega mais perto na hora e volta devagar
       const dLivre = distDa(ev);
       const t = !foco && !noAlto && !casa && ev < ELEV_BAIXA ? bate(ev, dLivre) : Infinity;
-      const frac = t >= dLivre ? 1 : Math.max(0.35, (t - 0.4) / dLivre);
+      const frac = t >= dLivre ? 1 : Math.max(0.18, (t - 0.4) / dLivre);
       m.encurta = frac < m.encurta ? frac : m.encurta + (frac - m.encurta) * suave(dt, 300);
       const dist = dLivre * m.encurta;
       cam.position.set(m.alvo.x + Math.sin(gv) * Math.cos(ev) * dist, m.alvo.y + Math.sin(ev) * dist, m.alvo.z + Math.cos(gv) * Math.cos(ev) * dist);

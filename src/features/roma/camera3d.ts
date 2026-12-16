@@ -230,7 +230,9 @@ export const LIMITE_DA_CIDADE = Infinity;
  * nos morros (`alturaLivre`), e a cidade é montada mais longe para a frente, com a névoa mais longe (`vistaBaixa`).
  * Dentro de uma casa pequena (cortada, vista de cima) ela continua parando nos 24 graus de antes.
  */
-export const ELEV_CIDADE_MIN = (9 * Math.PI) / 180;
+// 16/12 (o Lucas: "a câmera poder descer, ver o céu mas não tudo"): desce até 4 graus, quase rente ao chão.
+// Com um prédio atrás, ela chega mais perto (até 20% da distância) em vez de subir; sobe no máximo até 40 graus.
+export const ELEV_CIDADE_MIN = (4 * Math.PI) / 180;
 export const ELEV_CASA_MIN = (24 * Math.PI) / 180;
 /** Abaixo desta inclinação a câmera conta como "baixa" (chega mais perto, olha mais longe). */
 export const ELEV_BAIXA = (30 * Math.PI) / 180;
