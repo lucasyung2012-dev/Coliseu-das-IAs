@@ -1,6 +1,7 @@
 import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type LadoDaEscada, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
 import { NUM_FRENTE, deixaPassar, ehDeParede, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
 import { guardadoDaCasa } from './guardadosDaCasa';
+import { bauDoMovel } from './bauDoQuarto';
 import type { Livro } from './livrosDaEstante';
 
 /**
@@ -319,8 +320,11 @@ function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRom
       // a estante que a planta escreveu: os livros dela no lugar dos sorteados (o resto continua)
       const escrita = tipo === 'estante' ? pl.estantes?.find((e) => e.andar === k && e.x === m.x && e.y === m.y) : undefined;
       const g = escrita ? { ...sorteado, ...(escrita.titulo ? { titulo: escrita.titulo } : {}), partes: sorteado.partes.map((pt, i) => ({ ...pt, livros: escrita.livros[i] ?? [] })) } : sorteado;
+      // 16/12: o baú de cada gladiador, no quarto dele (bau.ts), abre a tela do baú
+      const bau = bauDoMovel(p.id, k, m.tipo);
+      const deQuem = bau ? { bauDe: bau } : {};
       if (livre) {
-        novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: livre[0], y: livre[1], falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g });
+        novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: livre[0], y: livre[1], falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g, ...deQuem });
         continue;
       }
       // o móvel pequeno com um texto de olhar em cima: o texto vira o bilhete de cima do que tem dentro
@@ -328,10 +332,13 @@ function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRom
       // (com um segredo escondido em cima: a coisa de abrir fica no chão da frente dele)
       const frente = m.frente === 'sul' ? [m.x, m.y + 1] : m.frente === 'norte' ? [m.x, m.y - 1] : m.frente === 'leste' ? [m.x + 1, m.y] : [m.x - 1, m.y];
       if (!c && sala.grade[frente[1]! * sala.w + frente[0]!] === SALA.PISO && !aqui.some((q) => q.x === frente[0] && q.y === frente[1])) {
-        novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: frente[0]!, y: frente[1]!, falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g });
+        novas.push({ id: `guardado-${p.id}-${k}-${m.x}-${m.y}`, andar, x: frente[0]!, y: frente[1]!, falas: [{ quem: 'narrador', texto: g.titulo }], guardado: g, ...deQuem });
         continue;
       }
-      if (c) c.guardado = comBilhete(g, c.falas.map((f) => f.texto).join(' '));
+      if (c) {
+        c.guardado = comBilhete(g, c.falas.map((f) => f.texto).join(' '));
+        if (bau) c.bauDe = bau;
+      }
     }
   });
   return novas;

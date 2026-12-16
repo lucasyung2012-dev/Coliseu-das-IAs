@@ -1,4 +1,4 @@
-import { OBJETOS, jaPegou, temMarco, type EstadoObjetos } from './objetosDaHistoria';
+import { OBJETOS, jaPegou, pegos, temMarco, type EstadoObjetos } from './objetosDaHistoria';
 import { aindaLa, type Andar, type CoisaRoma, type EstadoRoma, type Roma } from './romaNova';
 
 /**
@@ -61,7 +61,7 @@ export function coisaVale(c: CoisaRoma, e: EstadoObjetos): boolean {
 /** Todos os lugares da cidade que valem agora para este jogador (sem olhar a distância). */
 export function lugaresQueBrilham(ro: Pick<Roma, 'coisas'>, e: EstadoObjetos, s?: Pick<EstadoRoma, 'relogio' | 'achados'>): LugarQueBrilha[] {
   return ro.coisas
-    .filter((c) => coisaVale(c, e) && (!s || aindaLa(c, { ...s, pegos: [...e.tem, ...e.foram] })))
+    .filter((c) => coisaVale(c, e) && (!s || aindaLa(c, { ...s, pegos: pegos(e) })))
     .map((c) => ({ id: c.id, andar: c.andar, x: c.x, y: c.y, ...(c.noAlto ? { noAlto: true } : {}) }));
 }
 
