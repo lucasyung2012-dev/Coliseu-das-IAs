@@ -266,8 +266,23 @@ function comEnfeite(ro: Roma): Set<number> {
   return s;
 }
 
+const materiaisDaArvore = () =>
+  (matsArvore ??= (['cipreste', 'pinheiro', 'oliveira'] as const).map((t) => fixar(new THREE.MeshBasicMaterial({ map: fixar(textura(pintarArvore(t))), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }))));
+
+/**
+ * (16/12/2026) Uma árvore solta (0 cipreste, 1 pinheiro, 2 oliveira), cruzada, com o pé em (x, y, z): a vista dos
+ * mirantes (mirante3d.ts) põe as árvores das ruas e junta tudo numa malha só (juntarArvores).
+ */
+export function arvoreSolta(tipo: 0 | 1 | 2, x: number, y: number, z: number, escala = 1): THREE.Mesh {
+  const m = new THREE.Mesh(geoArvore, materiaisDaArvore()[tipo]!);
+  m.scale.setScalar(escala);
+  cruzada(m);
+  m.position.set(x, y, z);
+  return m;
+}
+
 export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number): THREE.Mesh[] {
-  matsArvore ??= (['cipreste', 'pinheiro', 'oliveira'] as const).map((t) => fixar(new THREE.MeshBasicMaterial({ map: fixar(textura(pintarArvore(t))), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide })));
+  const mats = materiaisDaArvore();
   const lista: THREE.Mesh[] = [];
   for (let j = 0; j < pedaco; j++) {
     for (let i = 0; i < pedaco; i++) {
@@ -276,7 +291,7 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
       // AS ÁRVORES DA CIDADE (06/12/2026): o quadradinho de árvore era só pintado no chão (e bloqueava)
       if (x >= 0 && y >= 0 && x < LARGURA && y < ALTURA && ro.grades.rua[y * LARGURA + x] === RUA.ARVORE && !comEnfeite(ro).has(y * LARGURA + x)) {
         const t = ruido(x, y) < 0.5 ? 0 : ruido(x, y) < 0.8 ? 1 : 2;
-        const m = new THREE.Mesh(geoArvore, matsArvore[t]!);
+        const m = new THREE.Mesh(geoArvore, mats[t]!);
         m.scale.setScalar(0.62 + ruido(x + 2, y) * 0.2);
         cruzada(m);
         m.position.set(x + 0.5, alturaDoChao(x + 0.5, y + 0.8), y + 0.8);
@@ -290,7 +305,7 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
       const denso = o === 'campo' ? 0.1 : 0.03;
       if (r > denso) continue;
       const tipo = r < 0.04 ? 0 : r < 0.07 ? 1 : 2;
-      const m = new THREE.Mesh(geoArvore, matsArvore[tipo]!);
+      const m = new THREE.Mesh(geoArvore, mats[tipo]!);
       const ax = x + 0.5 + (ruido(x, y + 3) - 0.5) * 0.6;
       const az = y + 0.5 + (ruido(x + 5, y) - 0.5) * 0.6;
       const tam = 0.85 + ruido(x + 1, y + 1) * 0.6;

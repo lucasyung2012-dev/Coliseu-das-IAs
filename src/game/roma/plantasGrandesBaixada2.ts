@@ -2059,7 +2059,7 @@ const CASTELO_AGUA: Planta = {
         ), { paredeEstilo: 'reboco', parede: '#e8dcc4' }),
         // o mirante: as janelas em arco, de onde se vê o aqueduto chegando
         comodo('mirante do aqueduto', CT.mirante, PEDRA, mv(ANDAR,
-          [30, 1, 'lampada-azul'], [31, 1, 'janela-arco'], [32, 1, 'janela-arco'], [33, 1, 'janela-arco'], [34, 1, 'janela-arco'],
+          [30, 1, 'lampada-azul'], [31, 1, 'janela-arco'], [32, 1, 'janela-arco'], [33, 1, 'janela-arco'], [34, 1, 'luneta-mirante'],
           [40, 1, 'janela-arco'], [41, 1, 'janela-arco'], [42, 1, 'janela-arco'], [43, 1, 'janela-arco'], [44, 1, 'janela-arco'], [46, 1, 'vaso-grande'],
           [30, 5, 'mapa-galerias'], [30, 9, 'banco-espera', 'leste'], [46, 4, 'telescopio-pequeno'], [46, 8, 'banco-marmore', 'oeste'], [46, 11, 'relogio-agua'],
           [30, 14, 'vaso-grande'], [33, 14, 'banco-marmore'], [40, 14, 'banco-espera'], [46, 14, 'lanterna-fossor'],
@@ -2083,7 +2083,7 @@ const CASTELO_AGUA: Planta = {
     { ...em(1, CT.termas, 4, 7), texto: 'O cano das termas. Grosso e cheio, quase transbordando. Uma placa nova diz: TERMAS DO PALÁCIO. PRIORIDADE.' },
     { ...em(1, CT.casas, 4, 5), texto: 'O cano das casas. Quase seco. Encostando o ouvido dá para ouvir só um fiozinho de água, lá no fundo, como alguém sussurrando.' },
     { ...em(2, CT.engenheiro, 6, 4), texto: 'A mesa de cálculos do engenheiro, cheia de contas e desenhos de canos. Num canto, uma esfera desenhada com canos saindo para todos os lados.' },
-    { ...em(2, CT.mirante, 2, 0), texto: 'Do terraço do Castelo se vê o aqueduto chegando dos montes, arco depois de arco, trazendo a água de longe. Lá embaixo, a Baixada inteira espera por ela.' },
+    { ...em(2, CT.mirante, 4, 0), mirante: 'aqueduto', texto: 'Do terraço do Castelo se vê o aqueduto chegando dos montes, arco depois de arco, trazendo a água de longe. Lá embaixo, a Baixada inteira espera por ela.' },
     { ...em(2, CT.guardaAgua, 0, 3), texto: 'Embaixo do baú do guarda-água, uma placa de pedra arrancada da parede. Está escrito: CASAS. É a placa que alguém virou lá embaixo. A de lá é falsa.', escondida: true },
     {
       ...em(0, CT.comportas, 5, 0), texto: '',

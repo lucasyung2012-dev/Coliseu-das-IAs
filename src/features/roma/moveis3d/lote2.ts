@@ -243,6 +243,26 @@ const luneta = (cor: string, alta: number): Modelo => (g) => {
   brilho(g, 0.04, 0.04, 0.02, 0, alta * 0.95, 0.43, '#a8d8f8');
 };
 
+/**
+ * (16/12/2026, lunetas.ts) A LUNETA DOS MIRANTES: o pé de pedra com o degrau, a forquilha de bronze e o tubo comprido
+ * apontado para longe e um pouco para cima (a ocular do lado de quem chega, a lente lá na frente).
+ */
+const lunetaDoMirante: Modelo = (g) => {
+  ci(g, 0.27, 0.31, 0.12, 0, 0, 0, PEDRA, 'pedra', 8);
+  ci(g, 0.15, 0.19, 0.68, 0, 0.12, 0, PEDRA, 'pedra', 8);
+  ci(g, 0.2, 0.2, 0.06, 0, 0.8, 0, BRONZE, 'metal', 10);
+  cx(g, 0.05, 0.3, 0.05, -0.11, 0.84, 0, BRONZE, 'metal');
+  cx(g, 0.05, 0.3, 0.05, 0.11, 0.84, 0, BRONZE, 'metal');
+  const t = new THREE.Group();
+  ci(t, 0.07, 0.09, 0.8, 0, -0.42, 0, BRONZE, 'metal', 12);
+  ci(t, 0.1, 0.1, 0.1, 0, 0.28, 0, '#8a6424', 'metal', 12);
+  ci(t, 0.09, 0.09, 0.05, 0, -0.06, 0, '#8a6424', 'metal', 12);
+  ci(t, 0.04, 0.04, 0.12, 0, -0.52, 0, '#3a3028', 'metal', 8);
+  t.rotation.x = -Math.PI / 2 + 0.35;
+  t.position.set(0, 1.1, 0);
+  g.add(t);
+};
+
 /** Lingotes empilhados. */
 const lingotes = (cor: string): Modelo => (g, s) => {
   cx(g, 0.9, 0.06, 0.6, 0, 0, 0, MAD_ESC, 'madeira');
@@ -776,6 +796,7 @@ export const MODELOS_LOTE_2: Record<string, Modelo> = {
   'lousa-lino': lousa('#3a3a4a', '#a8d0f0'),
   'lousa-vapor': lousa('#2e3a3e', '#e8e8f0'),
   'luneta-farol': luneta(BRONZE, 1.1),
+  'luneta-mirante': lunetaDoMirante,
   'luneta-helios': luneta('#c89a38', 1.3),
   'lupa-pe': (g) => {
     ci(g, 0.14, 0.18, 0.05, 0, 0.0, 0.0, MAD_ESC, 'madeira', 10);

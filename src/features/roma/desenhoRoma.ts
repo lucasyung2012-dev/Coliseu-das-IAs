@@ -1,6 +1,6 @@
 import { pisoDe, type Piso } from '@/game/roma/interiores';
 import { BAIXO, CIMA, FACHADA, LARGURA, ALTURA, PEDACO, RUA, SALA, baseDe, ladrilho, topoDe, type TipoMovel, type Andar, type Enfeite, type Obstaculo, type Predio, type Roma, type SalaRoma } from '@/game/roma/romaNova';
-import { costa as costaDoMar } from '@/game/roma/geografia';
+import { costa as costaDoMar, naBaciaDoPorto } from '@/game/roma/geografia';
 import { MOVEIS_DETALHE } from './moveisDetalhe';
 import { MOVEL_DO_ESGOTO, enfeiteDeParede, sujeiraDoChao } from './esgotoDetalhe';
 import { MOVEIS_ESGOTO } from '@/game/roma/esgoto';
@@ -649,7 +649,27 @@ function bueiro(c: Ctx, X: number, Y: number, x: number, y: number) {
   r(c, X + 2, Y + 2, 12, 1, '#6a6a72');
 }
 
+/**
+ * O MAR E A AREIA ONDE NÃO SE ANDA (16/12/2026, o Lucas: "o minimapa fica escuro, parece de dentro de casa"): em
+ * Óstia, o mar em volta do farol e do molhe vinha pintado com a planta azul da Roma por fazer, e o minimapa do
+ * molhe ficava quase todo escuro. Agora o mar é mar (com a espuma) e a beira é areia, igual ao que se vê em 3D.
+ */
+export function aguaDeFora(x: number, y: number): 'mar' | 'praia' | null {
+  const c = costaDoMar(x);
+  if (y > c + 1.5 || naBaciaDoPorto(x, y)) return 'mar';
+  if (y > c - 2.5) return 'praia';
+  return null;
+}
+
 function fora(c: Ctx, X: number, Y: number, x: number, y: number) {
+  const agua = aguaDeFora(x, y);
+  if (agua) {
+    const s = (k: number) => sorte(x, y, 700 + k);
+    r(c, X, Y, PX, PX, agua === 'mar' ? escolhe(['#3a6c98', '#356690', '#3f72a0'], s(0)) : escolhe(['#e4d2a0', '#dcc894', '#e8d8aa'], s(0)));
+    if (agua === 'mar' && s(1) < 0.5) r(c, X + Math.floor(s(2) * 11), Y + Math.floor(s(3) * 14), 4, 1, '#9cc4e0');
+    if (agua === 'praia' && aguaDeFora(x, y + 1) === 'mar') r(c, X, Y + PX - 3, PX, 2, '#f4f0e4');
+    return;
+  }
   // A ROMA QUE AINDA NÃO FOI FEITA: uma planta azul, com as linhas do desenho da cidade por vir
   r(c, X, Y, PX, PX, '#141a26');
   if (x % 4 === 0) r(c, X, Y, 1, PX, '#1c2638');

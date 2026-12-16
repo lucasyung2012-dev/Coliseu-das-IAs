@@ -245,7 +245,8 @@ export const pertoQuandoBaixa = (elev: number) => 1 - 0.3 * vistaBaixa(elev);
 /** Até onde a cidade é montada para a frente da câmera (quadradinhos a mais além do raio) e a névoa. */
 export function alcanceDaVista(elev: number) {
   const b = vistaBaixa(elev);
-  return { frente: 16 + 18 * b, nevoaPerto: 34 + 12 * b, nevoaLonge: 72 + 26 * b };
+  // (16/12, "a névoa bege lava tudo") bem baixa, a névoa começa bem mais longe (antes 46): a rua lá na frente aparece
+  return { frente: 16 + 18 * b, nevoaPerto: 34 + 22 * b, nevoaLonge: 72 + 26 * b };
 }
 
 /**

@@ -1,4 +1,5 @@
 import type { Livro } from './livrosDaEstante';
+import type { IdMirante } from './lunetas';
 import type { Visual } from '@/ui/pixel/gente';
 import { alturaDosMorros } from './morros';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
@@ -461,6 +462,7 @@ export type TipoMovel =
   | 'cama-abandonada' | 'mesa-pratos' | 'berco-vazio' | 'cortina-rasgada'
   | 'escora-viga' | 'beliche-rachado' | 'balde-rachada' | 'reboco-caido'
   | 'lousa-lino' | 'bancos-escola' | 'mesa-mestre' | 'abaco-escola'
+  | 'luneta-mirante'
   | 'barril' | 'mesa' | 'balcao' | 'banco' | 'mesa-cambio' | 'coluna-interna' | 'altar' | 'estatua-maos' | 'estante' | 'cama' | 'escrivaninha' | 'mesa-oficina' | 'canos'
   // 05/12: os de dentro de todos os prédios abertos
   | 'estante-lamparinas' | 'mesa-pavio' | 'jarra-oleo'
@@ -666,6 +668,11 @@ export interface CoisaRoma {
    * pessoas com quem já falou, pelos ids em `vistos`, que já existe no save); antes, fala as falas de `antes`.
    */
   depoisDeVer?: { vistos: string[]; antes: Fala[] };
+  /**
+   * (16/12/2026, lunetas.ts) A luneta de um mirante: o botão vira OLHAR e a tela mostra a vista lá do alto, com
+   * zoom (o farol, o Terraço do Céu do Observatório, o Castelo da Água).
+   */
+  mirante?: IdMirante;
 }
 /**
  * Uma coisa guardada dentro de um móvel: o desenho (um nome de Icones.tsx) e o que se lê ao tocar.

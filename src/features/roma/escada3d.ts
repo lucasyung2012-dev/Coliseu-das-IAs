@@ -210,3 +210,17 @@ export function escadasDoPedaco(ro: Roma, px: number, py: number, pedaco: number
     return grupo;
   });
 }
+
+/**
+ * A ESCADA ENCOSTADA NA PAREDE (16/12/2026, o Lucas mandou a foto: "uma escada gigante subindo do chão até o céu" no
+ * farol de Óstia). Só a escada da rua até o telhado é desenhada em pé na parede, com a altura de quadradinhos entre
+ * o pé e o alto. A escada de subir o farol (da rua para a sala de cima) e as escadas de dentro dos prédios (de uma
+ * sala para outra) são de dentro: na rua elas viravam uma tira de centenas de quadradinhos, da rua até o céu.
+ * Devolve a altura (1 a 12) ou null quando não é uma escada de parede.
+ */
+export function alturaDaEscadaNaParede(g: { tipo: string; a: { andar: string; x: number; y: number }; b: { andar: string; x: number; y: number } }): number | null {
+  if (g.tipo !== 'escada' && g.tipo !== 'escadaMao') return null;
+  if (g.a.andar !== 'rua' || g.b.andar !== 'telhado') return null;
+  const altura = g.a.y - g.b.y + 1;
+  return altura >= 1 && altura <= 12 ? altura : null;
+}

@@ -182,6 +182,10 @@ const desenhos: Record<string, Passo[]> = {
   'livro-copia': [['r', 2, 1, 10, 12], ['R', 3, 1, 9, 11], ['W', 3, 12, 9, 1], ['Y', 6, 3, 3, 1], ['Y', 8, 4, 1, 2], ['Y', 6, 6, 2, 1], ['Y', 6, 8, 2, 1]],
   // a luneta do sótão, no tripé
   luneta: [...diagonal('O', 2, 8, 9, 1, -1, 2), ['Y', 10, 0, 3, 3], ['B', 5, 9, 1, 5], ['B', 3, 12, 1, 2], ['B', 8, 12, 1, 2], ['B', 3, 11, 6, 1], ['C', 11, 1, 1, 1]],
+  // (16/12) a luneta dos mirantes: o tubo de bronze comprido no pé de pedra, a lente brilhando lá na ponta
+  'luneta-mirante': [...diagonal('O', 1, 9, 10, 1, -1, 3), ...diagonal('Y', 2, 9, 9, 1, -1), ['C', 11, 0, 2, 2], ['W', 12, 0, 1, 1], ['K', 0, 10, 2, 2], ['D', 5, 9, 4, 3], ['S', 6, 9, 2, 3], ['D', 3, 12, 8, 2], ['S', 4, 12, 6, 1]],
+  // o sinal de menos (o zoom de volta)
+  menos: [['G', 1, 5, 12, 4]],
   // o pião de madeira, com a corda
   piao: [['R', 3, 3, 8, 5], ['B', 4, 8, 6, 2], ['B', 6, 10, 2, 3], ['Y', 3, 5, 8, 1], ['O', 6, 0, 2, 3]],
   // o tear com o pano azul de três estrelas

@@ -479,6 +479,8 @@ export function montarPredio(p: Predio): THREE.Group {
     faixa.position.y = -0.3 - (y + 0.8);
     feixe.add(faixa);
     feixe.visible = false;
+    // a luz não conta na caixa do prédio (Mundo3D: a câmera e o "o que tapa desbota")
+    feixe.userData.semCaixa = true;
     g.add(feixe);
     const pronto = fechar();
     // a torre não some na névoa: de longe, de qualquer canto de Óstia, ela continua lá (o farol é o marco)

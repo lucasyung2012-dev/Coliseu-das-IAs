@@ -47,7 +47,7 @@ export function salaDoFogoDoFarol(): SalaRoma {
     { x: 4, y: 3, tipo: 'braseiro-farol' },
     { x: 4, y: 7, tipo: 'escada-caracol' }, // a que desce
     { x: 2, y: 3, tipo: 'lenha-farol' },
-    { x: 6, y: 3, tipo: 'luneta-farol' },
+    { x: 6, y: 3, tipo: 'luneta-mirante' }, // (16/12) a luneta do mirante: anda até ela e OLHA (lunetas.ts)
     { x: 2, y: 6, tipo: 'oleo-farol' },
   ], 2);
 }
@@ -61,5 +61,5 @@ export const COISAS_FAROL: CoisaRoma[] = [
   { id: 'farol-janela', andar: 'sala:farol-meio', x: 3, y: 3, falas: [{ quem: 'narrador', texto: 'Pela janelinha da torre, só o mar, de todos os lados. Lá embaixo, as ondas batem na pedra do farol e voltam brancas.' }] },
   { id: 'farol-roldana', andar: 'sala:farol-meio', x: 3, y: 5, falas: [{ quem: 'narrador', texto: 'A corda da roldana passa por um buraco no chão e some por um buraco no teto. É por ela que a lenha sobe até o fogo, um feixe de cada vez. Alguém amarrou um laço vermelho na corda, na altura de uma mão pequena.' }] },
   { id: 'farol-fogo', andar: 'sala:farol-fogo', x: 3, y: 4, falas: [{ quem: 'narrador', texto: 'O braseiro do farol, quente de não dar para chegar perto. Atrás dele, o espelho de bronze gira devagar e joga a luz no mar, longe, para os barcos acharem o caminho de casa.' }] },
-  { id: 'farol-luneta', andar: 'sala:farol-fogo', x: 5, y: 4, falas: [{ quem: 'narrador', texto: 'Uma luneta velha, presa na janela. Apontada para longe no mar, para onde o mapa acaba. Na madeira, riscado: ELE VOLTA.' }] },
+  { id: 'farol-luneta', andar: 'sala:farol-fogo', x: 5, y: 4, mirante: 'farol', falas: [{ quem: 'narrador', texto: 'Uma luneta velha, presa na janela. Apontada para longe no mar, para onde o mapa acaba. Na madeira, riscado: ELE VOLTA.' }] },
 ];

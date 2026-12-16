@@ -1,4 +1,5 @@
 import { LARGURA, RUA, SALA, baseDe, criarGrade, type CoisaRoma, type Descanso, type Elevador, type Guardado, type LadoDaEscada, type Passagem, type Predio, type Roma, type SalaRoma, type TipoMovel } from './romaNova';
+import type { IdMirante } from './lunetas';
 import { NUM_FRENTE, deixaPassar, ehDeParede, ehDePisar, pegadaNoComodo, tipoDeGuardado, type Frente } from './tamanhoMovel';
 import { guardadoDaCasa } from './guardadosDaCasa';
 import { bauDoMovel } from './bauDoQuarto';
@@ -78,7 +79,7 @@ export interface Planta {
    */
   elevador?: { x: number; y: number; foraDeServico?: string };
   /** O que olhar (em cada andar). `escondida`: um easter egg, só um brilho fraco de perto. */
-  olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean; abrir?: Guardado }[];
+  olhar?: { andar: number; x: number; y: number; texto: string; escondida?: boolean; abrir?: Guardado; mirante?: IdMirante }[];
   /**
    * As estantes da história (10/12/2026): os livros escritos à mão de uma estante da planta (o canto de cima
    * à esquerda dela), prateleira por prateleira, de cima para baixo. As outras estantes ganham livros
@@ -396,7 +397,7 @@ export function comPlantas(ro: Roma, plantas: Record<string, Planta>): Roma {
         andares: pl.andares.map((a, k) => ({ andar: `sala:${idDoAndar(p, k)}` as const, nome: a.nome, ...(a.moradores?.length ? { moradores: a.moradores } : {}) })),
         ...(pl.elevador.foraDeServico ? { foraDeServico: pl.elevador.foraDeServico } : {}),
       });
-    (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}) }));
+    (pl.olhar ?? []).forEach((o, i) => coisas.push({ id: `planta-${p.id}-${i}`, andar: `sala:${idDoAndar(p, o.andar)}`, x: o.x, y: o.y, falas: [{ quem: 'narrador', texto: o.texto }], ...(o.escondida ? { escondida: true } : {}), ...(o.abrir ? { guardado: o.abrir } : {}), ...(o.mirante ? { mirante: o.mirante } : {}) }));
     (pl.camas ?? []).forEach((c, i) => descansos.push({ id: `cama-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y, cama: true }));
     (pl.sentar ?? []).forEach((c, i) => descansos.push({ id: `sentar-${p.id}-${i}`, andar: `sala:${idDoAndar(p, c.andar)}`, x: c.x, y: c.y }));
     coisas.push(...guardadosDosMoveis(p, pl, salas, coisas, descansos, ro.coisas));

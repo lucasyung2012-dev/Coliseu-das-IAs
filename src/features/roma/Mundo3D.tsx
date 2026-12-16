@@ -1,4 +1,4 @@
-import { useEffect, useRef, type MutableRefObject, type PointerEvent as EventoDoDedo } from 'react';
+import { memo, useEffect, useRef, useState, type MutableRefObject, type PointerEvent as EventoDoDedo } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
@@ -13,13 +13,15 @@ import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pinta
 import { montarPredio } from './predios3d';
 import { montarArquitetura } from './arquitetura3d';
 import { solidosDoPedaco } from './solidos3d';
-import { afundaDaEscada, eEscada, escadasDoPedaco } from './escada3d';
+import { afundaDaEscada, alturaDaEscadaNaParede, eEscada, escadasDoPedaco } from './escada3d';
 import { noTelhado } from './telhado3d';
 import { ladeirasDoPedaco, sobeDoDegrau } from './ladeira3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, juntarArvores, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
+import { criarCeu, type Ceu } from './ceu3d';
+import { PASSO_DO_ZOOM, arrastoDaLuneta, lenteVisivel, zoomDaPinca, type IdMirante } from '@/game/roma/lunetas';
 import { ALTO_DA_TELA, geometriaDoChao, pintarFaixaDePedra } from './chao3d';
 import { material, quad, tela, textura } from './pixel3d';
 import { descartar, desbotar, ehFixo } from './descartar3d';
@@ -155,8 +157,8 @@ interface Props {
   projetorRef: MutableRefObject<Projetor | null>;
   /** O giro da câmera agora (radianos), para o controle seguir a tela. */
   giroRef: MutableRefObject<number>;
-  /** O mirante do Observatório aberto (a câmera mostra a cidade inteira até o mar). */
-  mirante?: false | 'observatorio' | 'farol';
+  /** A luneta de um mirante (lunetas.ts): a câmera mostra a cidade lá do alto, com zoom. */
+  mirante?: false | IdMirante;
   onSairMirante?: () => void;
   /** Para onde a câmera olha numa cena da cidade (ou nada: o gladiador). */
   foco?: [number, number] | null;
@@ -496,64 +498,74 @@ function desenhoDaGente(quem: string, visual: Visual | undefined, pronto: () => 
   return c;
 }
 
-/** O céu em volta, de longe: o céu da hora, as montanhas, o aqueduto, as torres e (a sudoeste) o mar. */
-function pintarCeu(hora: Hora): HTMLCanvasElement {
-  const c = tela(2048, 512);
-  const g = c.getContext('2d');
-  if (!g) return c;
-  const noite = hora === 'noite';
-  const tarde = hora === 'tarde';
-  const ceu = g.createLinearGradient(0, 0, 0, 512);
-  ceu.addColorStop(0, noite ? '#0e1230' : tarde ? '#4a5aa0' : '#4f84d0');
-  ceu.addColorStop(0.62, noite ? '#2c3066' : tarde ? '#f09a5a' : '#cfe0ec');
-  ceu.addColorStop(1, noite ? '#3a3e72' : tarde ? '#e0b48a' : '#ddd6c0');
-  g.fillStyle = ceu;
-  g.fillRect(0, 0, 2048, 512);
-  if (noite) {
-    g.fillStyle = '#e8ecff';
-    for (let k = 0; k < 160; k++) g.fillRect((k * 397) % 2048, (k * 131) % 260, 2, 2);
-  }
-  const serra = (base: number, amp: number, cor: string, seed: number) => {
-    g.fillStyle = cor;
-    g.beginPath();
-    g.moveTo(0, 512);
-    for (let x = 0; x <= 2048; x += 16) {
-      const y = base - amp * (0.5 + 0.3 * Math.sin(x * 0.006 + seed) + 0.2 * Math.sin(x * 0.019 + seed * 2));
-      g.lineTo(x, Math.round(y / 4) * 4);
-    }
-    g.lineTo(2048, 512);
-    g.fill();
-  };
-  // o mar fica do lado de Óstia (sudoeste): nesse pedaço, sem montanha, a linha do mar
-  serra(380, 120, noite ? '#1e2236' : tarde ? '#7a5a8a' : '#8a96b8', 1);
-  serra(410, 70, noite ? '#22283a' : tarde ? '#6a4a6a' : '#6a7a96', 4);
-  // o mar: de 1250 a 1650 (sudoeste, atrás de quem olha para o norte)
-  g.fillStyle = noite ? '#1a2a4a' : '#3a78a8';
-  g.fillRect(1250, 398, 400, 114);
-  g.fillStyle = noite ? '#2a3a5a' : '#8ac8e8';
-  for (let x = 1260; x < 1640; x += 22) g.fillRect(x, 404 + ((x * 7) % 18), 8, 2);
-  // o aqueduto sumindo no campo (leste)
-  g.fillStyle = noite ? '#454a5e' : '#d0c6aa';
-  for (let k = 0; k < 16; k++) g.fillRect(560 + k * 22, 396 - (16 - k), 6, 40 + (16 - k));
-  g.fillRect(560, 380, 352, 6);
-  // as torres de bronze
-  for (const [x, a] of [
-    [240, 90],
-    [262, 70],
-    [1880, 84],
-  ] as const) {
-    g.fillStyle = noite ? '#3a3238' : '#9a7a48';
-    g.fillRect(x, 420 - a, 8, a + 20);
-    g.fillStyle = noite ? '#ff5a50' : '#e0b860';
-    g.fillRect(x, 418 - a, 8, 4);
-  }
-  const nevoa = g.createLinearGradient(0, 400, 0, 512);
-  nevoa.addColorStop(0, 'rgba(0,0,0,0)');
-  nevoa.addColorStop(1, noite ? '#3a3e72' : tarde ? '#e0b48a' : '#ddd6c0');
-  g.fillStyle = nevoa;
-  g.fillRect(0, 400, 2048, 112);
-  return c;
+/**
+ * Para que lados (direção no chão, a partir da cidade) fica o mar: lá o horizonte do céu não tem morro (ceu3d.ts).
+ * O mar fica para o sul e o sudoeste (Óstia).
+ */
+export const ladoDoMar = (x: number, z: number) => z > 0.5 && x < 0.45;
+
+/**
+ * A caixa de um prédio para a câmera e para o "o que tapa desbota" (16/12/2026): sem o que não é parede, como a
+ * luz do farol (um cone de 34 quadradinhos por cima do mar). Antes a caixa do farol pegava a luz inteira e o farol
+ * ficava transparente (e a câmera baixa subia) de qualquer lugar perto dele.
+ */
+function caixaDoPredio(g: THREE.Object3D) {
+  const fora = g.children.filter((o) => o.userData.semCaixa);
+  for (const o of fora) g.remove(o);
+  const caixa = new THREE.Box3().setFromObject(g);
+  for (const o of fora) g.add(o);
+  return caixa;
 }
+
+/**
+ * A MOLDURA DA LENTE (16/12/2026): o círculo da luneta em pixel, com o aro de bronze, as marquinhas de mirar e o
+ * escuro em volta. Uma grade de 64 × 64 (cada linha é um retângulo escuro de cada lado e o aro), desenhada uma vez.
+ */
+const N_LENTE = 64;
+const LenteDaLuneta = memo(function LenteDaLuneta() {
+  const R = 29;
+  const R2 = 31.6;
+  const linhas: JSX.Element[] = [];
+  for (let y = 0; y < N_LENTE; y++) {
+    const dy = y + 0.5 - N_LENTE / 2;
+    const meia = (r: number) => (Math.abs(dy) < r ? Math.round(Math.sqrt(r * r - dy * dy)) : 0);
+    const dentro = meia(R);
+    const aro = meia(R2);
+    const m = N_LENTE / 2;
+    if (!aro) {
+      linhas.push(<rect key={`e${y}`} x={0} y={y} width={N_LENTE} height={1} fill="#05060c" />);
+      continue;
+    }
+    linhas.push(<rect key={`e${y}`} x={0} y={y} width={m - aro} height={1} fill="#05060c" />, <rect key={`d${y}`} x={m + aro} y={y} width={m - aro} height={1} fill="#05060c" />);
+    const claro = dy < 0 ? '#e0b858' : '#a8803a';
+    if (!dentro) linhas.push(<rect key={`a${y}`} x={m - aro} y={y} width={aro * 2} height={1} fill={claro} />);
+    else {
+      linhas.push(<rect key={`a${y}`} x={m - aro} y={y} width={aro - dentro} height={1} fill={claro} />, <rect key={`b${y}`} x={m + dentro} y={y} width={aro - dentro} height={1} fill={dy < 0 ? '#c8962a' : '#7a5a22'} />);
+      // a beirada escura de dentro do aro
+      linhas.push(<rect key={`s${y}`} x={m - dentro} y={y} width={1} height={1} fill="#3a2a12" />, <rect key={`t${y}`} x={m + dentro - 1} y={y} width={1} height={1} fill="#3a2a12" />);
+    }
+  }
+  const m = N_LENTE / 2;
+  return (
+    <>
+      <div className="h-full flex-1 bg-[#05060c]" />
+      <svg viewBox={`0 0 ${N_LENTE} ${N_LENTE}`} className="aspect-square h-full flex-none" shapeRendering="crispEdges">
+        {linhas}
+        {/* as marquinhas de mirar */}
+        <rect x={m - 0.5} y={m - R + 2} width={1} height={3} fill="#1a140c" opacity={0.7} />
+        <rect x={m - 0.5} y={m + R - 5} width={1} height={3} fill="#1a140c" opacity={0.7} />
+        <rect x={m - R + 2} y={m - 0.5} width={3} height={1} fill="#1a140c" opacity={0.7} />
+        <rect x={m + R - 5} y={m - 0.5} width={3} height={1} fill="#1a140c" opacity={0.7} />
+        <rect x={m - 1} y={m - 0.5} width={2} height={1} fill="#1a140c" opacity={0.45} />
+        <rect x={m - 0.5} y={m - 1} width={1} height={2} fill="#1a140c" opacity={0.45} />
+        {/* o brilho do vidro, em cima à esquerda */}
+        <rect x={m - 20} y={m - 21} width={6} height={1} fill="#ffffff" opacity={0.22} />
+        <rect x={m - 22} y={m - 19} width={3} height={1} fill="#ffffff" opacity={0.18} />
+      </svg>
+      <div className="h-full flex-1 bg-[#05060c]" />
+    </>
+  );
+});
 
 export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef, equip }: Props) {
   const caixa = useRef<HTMLDivElement>(null);
@@ -576,7 +588,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     chao: Map<string, THREE.Mesh>;
     heroi: { grupo: THREE.Group; corpo: THREE.Mesh; quem: string; frente: THREE.Texture; costas: THREE.Texture | null; deCostas: boolean; brilhos: THREE.Sprite[] } | null;
     gente: Map<string, THREE.Group>;
-    ceu: THREE.Mesh;
+    ceu: Ceu;
     hora: Hora | null;
     giro: number;
     elev: number;
@@ -646,15 +658,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const perdeu = (ev: Event) => ev.preventDefault();
     r.domElement.addEventListener('webglcontextlost', perdeu);
     const cena = new THREE.Scene();
-    cena.background = new THREE.Color(embaixo ? '#08070a' : naSala ? '#0e0a08' : '#ddd6c0');
-    cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : naSala ? new THREE.Fog('#0e0a08', 40, 90) : new THREE.Fog('#ddd6c0', 34, 72);
+    cena.background = new THREE.Color(embaixo ? '#08070a' : naSala ? '#0e0a08' : '#cddcec');
+    cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : naSala ? new THREE.Fog('#0e0a08', 40, 90) : new THREE.Fog('#cddcec', 34, 72);
     const cam = new THREE.PerspectiveCamera(CAMPO, 1, 1, 400);
-    // o céu: um cilindro bem grande em volta da câmera
-    const ceuGeo = new THREE.CylinderGeometry(300, 300, 260, 48, 1, true);
-    const ceu = new THREE.Mesh(ceuGeo, new THREE.MeshBasicMaterial({ side: THREE.BackSide, fog: false, depthWrite: false }));
-    ceu.renderOrder = -10;
-    cena.add(ceu);
-    ceu.visible = !fechado;
+    // o céu (16/12/2026, ceu3d.ts): o domo pintado em volta da câmera, com as nuvens, os morros longe e o sol
+    const ceu = criarCeu(300, ladoDoMar);
+    cena.add(ceu.grupo);
+    ceu.grupo.visible = !fechado;
     const ostia = montarOstia();
     if (!fechado) {
       cena.add(ostia);
@@ -769,7 +779,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       arvores: new Map(),
       solidos: new Map(),
       farol: null,
-      mirante: criarMirante(ro, ceu.material as THREE.Material),
+      mirante: criarMirante(ro),
       perto: 0,
       encurta: 1,
       trocaVista: 0,
@@ -815,25 +825,72 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     };
   }, [ro, projetorRef, giroRef]);
 
-  // o mirante: um laço próprio de desenho enquanto está aberto (o jogo fica parado)
-  const arrasto = useRef<{ x: number; y: number } | null>(null);
+  // A LUNETA DO MIRANTE (16/12/2026, mirante3d.ts e lunetas.ts): um laço próprio de desenho enquanto está aberta (o
+  // jogo fica parado). Arrastar olha em volta; dois dedos, a rodinha ou + e - dão o zoom; a lente aparece de perto.
+  const lente = useRef<HTMLDivElement>(null);
+  const rotuloZoom = useRef<HTMLSpanElement>(null);
+  const dedos = useRef(new Map<number, { x: number; y: number }>());
+  const pinca = useRef<{ dist: number; zoom: number } | null>(null);
+  const [legenda, setLegenda] = useState(true);
+  /** Quanto da altura do desenho aparece (no celular deitado, a parte de baixo fica fora da tela): a tela da luneta fica na parte que aparece. */
+  const [visivelMirante, setVisivelMirante] = useState(1);
+  const sairDoMirante = useRef(onSairMirante);
+  sairDoMirante.current = onSairMirante;
   useEffect(() => {
     const m = motor.current;
     if (!m || !mirante) return;
+    setLegenda(true);
+    // o quanto do desenho aparece agora (medido na hora: a tela pode ter mudado de lugar depois de montar)
+    const medirVisivel = () => {
+      const r = m.r.domElement.getBoundingClientRect();
+      if (r.height > 0) m.visivel = Math.max(0.35, Math.min(1, (window.innerHeight - r.top) / r.height));
+      setVisivelMirante(m.visivel);
+    };
+    medirVisivel();
+    window.addEventListener('resize', medirVisivel);
+    dedos.current.clear();
+    pinca.current = null;
     m.mirante.preparar();
     m.mirante.ponto(mirante);
-    // de dentro de uma sala (o farol) o fundo é escuro: a névoa toma a cor do céu da hora
     const h = horaDe(s.relogio);
-    m.mirante.cor(fechado ? new THREE.Color(h === 'noite' ? '#2c3066' : h === 'tarde' ? '#e0b48a' : '#cfe0ec') : (m.cena.background as THREE.Color));
+    m.mirante.hora(h, fracaoDoDia(s.relogio));
+    m.filtro.hora(h);
     const abriu = performance.now();
+    let antes = abriu;
     let id = 0;
     const quadro = (agora: number) => {
-      m.mirante.desenhar(m.r, m.filtro, agora, abriu);
+      m.mirante.desenhar(m.r, m.filtro, agora, abriu, Math.min(100, agora - antes), m.visivel);
+      antes = agora;
+      const z = m.mirante.zoomVisto();
+      if (lente.current) lente.current.style.opacity = String(lenteVisivel(z));
+      if (rotuloZoom.current) rotuloZoom.current.textContent = z < 1.05 ? 'OLHO' : `ZOOM ${Math.round(z * 10) / 10}X`;
       id = requestAnimationFrame(quadro);
     };
     id = requestAnimationFrame(quadro);
-    return () => cancelAnimationFrame(id);
+    // no computador: + e - (zoom), as setas (olhar em volta) e Esc (voltar)
+    const tecla = (ev: KeyboardEvent) => {
+      const mm = motor.current?.mirante;
+      if (!mm) return;
+      if (ev.key === '+' || ev.key === '=') mm.zoomPara(mm.zoomAlvo() * PASSO_DO_ZOOM);
+      else if (ev.key === '-' || ev.key === '_') mm.zoomPara(mm.zoomAlvo() / PASSO_DO_ZOOM);
+      else if (ev.key === 'Escape') sairDoMirante.current?.();
+      else if (ev.key.startsWith('Arrow')) {
+        const passo = 0.12 / mm.zoomVisto();
+        mm.arrastar(ev.key === 'ArrowLeft' ? passo : ev.key === 'ArrowRight' ? -passo : 0, ev.key === 'ArrowUp' ? passo : ev.key === 'ArrowDown' ? -passo : 0);
+      } else return;
+      ev.preventDefault();
+      setLegenda(false);
+    };
+    window.addEventListener('keydown', tecla);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('keydown', tecla);
+      window.removeEventListener('resize', medirVisivel);
+      // de volta: a luz da hora de antes (dentro de uma sala, a de sempre)
+      m.filtro.hora(fechado ? 'manha' : (m.hora ?? h));
+    };
   }, [mirante]);
+  const fraseDoMirante = mirante ? ro.coisas.find((c) => c.mirante === mirante)?.falas[0]?.texto : undefined;
 
   // a cada quadro: chão por perto, gente, gladiador, câmera e o desenho. Um erro num quadro não derruba o
   // mundo inteiro (antes: a tela preta); fica no console uma vez e o próximo quadro tenta de novo.
@@ -852,16 +909,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const { cena, cam } = m;
     // o céu da hora
     const hora = horaDe(s.relogio);
-    if (!fechado && m.hora !== hora) {
-      m.hora = hora;
-      const mat = m.ceu.material as THREE.MeshBasicMaterial;
-      mat.map?.dispose();
-      mat.map = textura(pintarCeu(hora));
-      mat.needsUpdate = true;
-      const cor = hora === 'noite' ? '#3a3e72' : hora === 'tarde' ? '#e0b48a' : '#ddd6c0';
-      (cena.background as THREE.Color).set(cor);
-      (cena.fog as THREE.Fog).color.set(cor);
-      m.filtro.hora(hora);
+    if (!fechado) {
+      // o sol anda com o relógio; a névoa e o fundo ficam da cor do horizonte do céu (o que some longe some no céu)
+      m.ceu.hora(hora, fracaoDoDia(s.relogio));
+      if (m.hora !== hora) {
+        m.hora = hora;
+        (cena.background as THREE.Color).copy(m.ceu.horizonte);
+        (cena.fog as THREE.Fog).color.copy(m.ceu.horizonte);
+        m.filtro.hora(hora);
+      }
     }
     // o chão: os pedaços em volta do gladiador, mais longe para o lado que a câmera olha (ela dá a volta
     // inteira: janelaDaVista). Monta o que entra na janela; só joga fora o que saiu de uma janela um pouco
@@ -973,7 +1029,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         montados++;
         const g = montarPredio(p);
         cena.add(g);
-        const caixa = new THREE.Box3().setFromObject(g);
+        const caixa = caixaDoPredio(g);
         m.predios.set(p.id, { g, caixa, esfera: caixa.getBoundingSphere(new THREE.Sphere()), apagado: false, sombra: null, horaSombra: null });
       } else if (longe && tem) {
         cena.remove(tem.g);
@@ -1094,7 +1150,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     }
     // as escadas encostadas nas paredes
     for (const g of fechado ? [] : ro.passagens) {
-      if (g.tipo !== 'escada' && g.tipo !== 'escadaMao') continue;
+      // (16/12) só a escada da rua até o telhado fica em pé na parede (a do farol e as de dentro dos prédios não)
+      const altura = alturaDaEscadaNaParede(g);
+      if (altura === null) continue;
       const livre = passagemLivre(ro, s, g);
       const tem = m.subidas.get(g.id);
       if (!livre) {
@@ -1106,7 +1164,6 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         continue;
       }
       if (tem) continue;
-      const altura = g.a.y - g.b.y + 1;
       const c = tela(PX, altura * PX);
       const cx = c.getContext('2d');
       if (cx) pintarSubida(cx, g.tipo === 'escada' ? 'escada' : 'escadaMao', altura);
@@ -1457,8 +1514,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (sobe !== 0) cam.rotateX(sobe);
     }
     if (arrastou && arrastoRef) arrastoRef.current++;
-    m.ceu.position.set(cam.position.x, cam.position.y - 40, cam.position.z);
-    m.ceu.rotation.y = 0;
+    m.ceu.seguir(cam.position, s.tempo);
     // a gente olha para a câmera (só gira em volta do eixo de pé) e inclina para trás junto com ela
     const olhar = new THREE.Euler(-(m.elevVista * INCLINA), m.giroVisto, 0, 'YXZ');
     // AS COISAS EM PÉ (16/12/2026, emPe3d.ts): ficam em pé de qualquer lado da câmera. As plantas cruzadas ficam
@@ -1647,31 +1703,107 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       />
       {mirante && (
         <div
-          className="absolute inset-0 z-[600] touch-none select-none"
+          className="absolute inset-x-0 top-0 z-[600] touch-none select-none"
+          style={{ height: `${visivelMirante * 100}%` }}
+          role="dialog"
+          aria-label="Olhando pela luneta"
           onPointerDown={(ev) => {
-            arrasto.current = { x: ev.clientX, y: ev.clientY };
-            (ev.target as HTMLElement).setPointerCapture?.(ev.pointerId);
+            dedos.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            try {
+              (ev.currentTarget as HTMLElement).setPointerCapture?.(ev.pointerId);
+            } catch {
+              // segue sem a captura
+            }
+            const mm = motor.current?.mirante;
+            if (dedos.current.size === 2 && mm) {
+              const [a, b] = [...dedos.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+              pinca.current = { dist: Math.hypot(a.x - b.x, a.y - b.y), zoom: mm.zoomAlvo() };
+            }
           }}
           onPointerMove={(ev) => {
-            if (!arrasto.current) return;
-            motor.current?.mirante.arrastar(ev.clientX - arrasto.current.x, ev.clientY - arrasto.current.y);
-            arrasto.current = { x: ev.clientX, y: ev.clientY };
+            const antes = dedos.current.get(ev.pointerId);
+            const mm = motor.current?.mirante;
+            if (!antes || !mm) return;
+            dedos.current.set(ev.pointerId, { x: ev.clientX, y: ev.clientY });
+            if (dedos.current.size >= 2 && pinca.current) {
+              // A PINÇA: afastar os dedos aproxima
+              const [a, b] = [...dedos.current.values()] as [{ x: number; y: number }, { x: number; y: number }];
+              mm.zoomPara(zoomDaPinca(pinca.current.zoom, pinca.current.dist, Math.hypot(a.x - b.x, a.y - b.y), mm.zoomMax()));
+            } else {
+              const r = ev.currentTarget.getBoundingClientRect();
+              const d = arrastoDaLuneta(ev.clientX - antes.x, ev.clientY - antes.y, r.width, r.height, mm.zoomVisto());
+              mm.arrastar(d.giro, d.incl);
+            }
+            setLegenda(false);
           }}
-          onPointerUp={() => (arrasto.current = null)}
-          onPointerCancel={() => (arrasto.current = null)}
+          onPointerUp={(ev) => {
+            dedos.current.delete(ev.pointerId);
+            if (dedos.current.size < 2) pinca.current = null;
+          }}
+          onPointerCancel={(ev) => {
+            dedos.current.delete(ev.pointerId);
+            if (dedos.current.size < 2) pinca.current = null;
+          }}
+          onWheel={(ev) => {
+            const mm = motor.current?.mirante;
+            if (!mm || ev.deltaY === 0) return;
+            mm.zoomPara(mm.zoomAlvo() * (ev.deltaY < 0 ? 1.2 : 1 / 1.2));
+            setLegenda(false);
+          }}
         >
-          <div className="pointer-events-none absolute left-1/2 top-[4%] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/60 px-3 py-1 text-center font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]">
-            {mirante === 'farol' ? 'NO ALTO DO FAROL' : 'MIRANTE DO OBSERVATÓRIO'}
-            <div className="mt-0.5 text-[7px] text-[#f4e2b4] sm:text-[9px]">ARRASTE PARA OLHAR EM VOLTA</div>
+          {/* a moldura redonda da lente (em pixel): aparece quando se chega perto */}
+          <div ref={lente} className="pointer-events-none absolute inset-0 flex" style={{ opacity: 0 }} aria-hidden>
+            <LenteDaLuneta />
           </div>
+          <div className="pointer-events-none absolute bottom-[3%] left-1/2 flex max-w-[56%] -translate-x-1/2 flex-col items-center gap-1 text-center">
+            {legenda && fraseDoMirante && <p className="rounded bg-black/70 px-2 py-1 text-[9px] leading-snug text-[#f4e2b4] sm:text-xs">{fraseDoMirante}</p>}
+            <div className="rounded border-2 border-[#c8962a] bg-black/65 px-2 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]">
+              <span className="flex items-center justify-center gap-1.5">
+                <span className="block w-3 sm:w-4">
+                  <Icone nome="luneta-mirante" className="w-full" />
+                </span>
+                {motor.current?.mirante.nome() ?? ''}
+              </span>
+              <span ref={rotuloZoom} className="mt-0.5 block text-[7px] text-[#f4e2b4] sm:text-[9px]">
+                OLHO
+              </span>
+            </div>
+            {legenda && <p className="rounded bg-black/60 px-1.5 py-0.5 font-pixel text-[6px] leading-relaxed text-[#f4e2b4] sm:text-[8px]">ARRASTE PARA OLHAR. DOIS DEDOS, A RODINHA OU + E - PARA O ZOOM</p>}
+          </div>
+          {/* VOLTAR: tira o olho da luneta e volta a andar */}
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
             onClick={() => onSairMirante?.()}
-            className="absolute bottom-[5%] left-1/2 -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/70 px-4 py-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]"
+            className="pixel-hover absolute bottom-[4%] left-[3%] flex items-center gap-1.5 rounded border-2 border-[#c8962a] bg-black/75 px-2.5 py-1.5 font-pixel text-[9px] text-[#f2c14e] sm:text-[12px]"
           >
-            {mirante === 'farol' ? 'DESCER A ESCADA' : 'VOLTAR AO CAMINHO'}
+            <span className="block w-3.5 sm:w-5">
+              <Icone nome="voltar" className="w-full" />
+            </span>
+            VOLTAR
           </button>
+          {/* o zoom: + e - */}
+          <div className="absolute right-[3%] top-1/2 flex -translate-y-1/2 flex-col gap-2">
+            {(['mais', 'menos'] as const).map((qual) => (
+              <button
+                key={qual}
+                type="button"
+                aria-label={qual === 'mais' ? 'Aproximar' : 'Afastar'}
+                onPointerDown={(ev) => ev.stopPropagation()}
+                onClick={() => {
+                  const mm = motor.current?.mirante;
+                  if (!mm) return;
+                  mm.zoomPara(qual === 'mais' ? mm.zoomAlvo() * PASSO_DO_ZOOM : mm.zoomAlvo() / PASSO_DO_ZOOM);
+                  setLegenda(false);
+                }}
+                className="pixel-hover flex h-10 w-10 items-center justify-center rounded border-2 border-[#c8962a] bg-black/75 sm:h-12 sm:w-12"
+              >
+                <span className="block w-5 sm:w-6">
+                  <Icone nome={qual} className="w-full" />
+                </span>
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </>

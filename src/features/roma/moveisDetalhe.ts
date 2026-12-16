@@ -295,6 +295,12 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
     r(c, X, Y + 5, PX, 7, '#4a3a2a'); r(c, X, Y + 5, PX, 2, '#6a5a44'); pernas(c, X, Y);
     r(c, X + 3, Y + 2, 9, 5, '#e8dcc0'); r(c, X + 7, Y + 2, 1, 5, '#a89878'); r(c, X + 12, Y, 1, 5, '#f0e8d8');
   },
+  // (16/12) a luneta dos mirantes: o pé de pedra e o tubo de bronze apontado para cima
+  'luneta-mirante': (c, X, Y) => {
+    r(c, X + 4, Y + 13, 8, 3, '#8a8478'); r(c, X + 6, Y + 6, 4, 8, '#a8a294'); r(c, X + 5, Y + 5, 6, 2, '#a8803a');
+    for (let k = 0; k < 6; k++) r(c, X + 2 + k * 2, Y + 6 - k, 4, 3, k === 5 ? '#d8b860' : '#a8803a');
+    r(c, X + 1, Y + 7, 2, 2, '#3a3028');
+  },
   'luneta-farol': (c, X, Y) => {
     r(c, X + 7, Y + 6, 2, 9, '#5a4a3a'); r(c, X + 4, Y + 14, 8, 2, '#5a4a3a'); for (let k = 0; k < 5; k++) r(c, X + 3 + k * 2, Y + 4 - k, 4, 3, '#a8803a');
   },

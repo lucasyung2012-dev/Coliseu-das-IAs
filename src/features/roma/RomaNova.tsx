@@ -4,6 +4,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
 import { ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, irDeElevador, passoNaEscada, ehEscadaDaCasa, TEMPO_DA_ESCADA, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Elevador, type Passagem, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
+import type { IdMirante } from '@/game/roma/lunetas';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
 import { falaDoDesmaio } from '@/game/roma/desmaio';
@@ -38,7 +39,6 @@ import { desbloquear } from '@/ui/som';
 import type { Projetor } from './Mundo3D';
 import { comEquipamentoDeTeste, FaixaEquipamento } from '../coliseu/CartaoEquipamento';
 import BrilhoDosObjetos from './BrilhoDosObjetos';
-import { noMirante } from './relevo';
 import { FALA_DA_CHEGADA, PARADAS, chegarDeBarco, paradaDe } from '@/game/roma/barco';
 import { tocar } from '@/ui/somHistoria';
 import FalaRoma from './FalaRoma';
@@ -335,6 +335,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'coisa' && a.c.bauDe) return { icone: 'bau', texto: 'BAÚ' };
   if (a.tipo === 'coisa' && a.c.guardado) return { icone: 'mao', texto: 'ABRIR' };
   if (a.tipo === 'coisa' && a.c.caixaImagens) return { icone: 'olho', texto: 'LIGAR' };
+  if (a.tipo === 'coisa' && a.c.mirante) return { icone: 'luneta-mirante', texto: 'OLHAR' };
   if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
   if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
@@ -545,7 +546,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const mapaRef = useRef(mapaAberto);
   mapaRef.current = mapaAberto;
   // o mirante do Observatório (só na Roma 3D): enquanto está aberto, o gladiador fica parado
-  const [mirante, setMirante] = useState<false | 'observatorio' | 'farol'>(false);
+  const [mirante, setMirante] = useState<false | IdMirante>(false);
   const miranteRef = useRef(mirante);
   miranteRef.current = mirante;
   const [marca, setMarca] = useState<MarcaRoma | null>(lerMarca);
@@ -818,6 +819,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
     } else if (alvo.tipo === 'coisa' && alvo.c.caixaImagens) {
       setCaixaLigada(true);
+    } else if (alvo.tipo === 'coisa' && alvo.c.mirante) {
+      // A LUNETA DO MIRANTE (lunetas.ts): olha a cidade lá de cima, com zoom; o caderno anota como as outras coisas
+      tocar('passos');
+      if (vaiProCaderno(alvo.c.id)) anotar(alvo.c.id);
+      entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+      setMirante(alvo.c.mirante);
     } else if (alvo.tipo === 'coisa' && alvo.c.bauDe) {
       // o baú do gladiador, no quarto dele: guardar, a coleção e o equipamento (bau.ts)
       tocar('portao');
@@ -1352,31 +1359,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           </div>
 
           {mirante && <style>{'.z-\\[480\\]{visibility:hidden}'}</style>}
-          {/* O MIRANTE: lá no alto do Observatório, olhar a cidade inteira até o mar */}
-          {em3D && !mirante && !conversa && !cena && noMirante(s.x, s.y) && (
-            <button
-              type="button"
-              onPointerDown={(ev) => ev.stopPropagation()}
-              onClick={() => setMirante('observatorio')}
-              className="absolute left-1/2 top-[13%] z-[480] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/65 px-3 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]"
-            >
-              OLHAR A CIDADE DO MIRANTE
-            </button>
-          )}
-          {/* O ALTO DO FAROL: na sala do fogo (subindo os andares pela escada em caracol), olha pela janela */}
-          {em3D && !mirante && !conversa && !cena && s.andar === 'sala:farol-fogo' && (
-            <button
-              type="button"
-              onPointerDown={(ev) => ev.stopPropagation()}
-              onClick={() => {
-                tocar('passos');
-                setMirante('farol');
-              }}
-              className="absolute left-1/2 top-[13%] z-[480] -translate-x-1/2 rounded border-2 border-[#c8962a] bg-black/65 px-3 py-1 font-pixel text-[8px] text-[#f2c14e] sm:text-[11px]"
-            >
-              OLHAR O MAR E ROMA LÁ DE CIMA
-            </button>
-          )}
+          {/* (16/12/2026) O MIRANTE não tem mais botão em cima da tela: cada mirante tem a sua luneta em pé no lugar
+              (lunetas.ts). Chegando perto dela, o botão de usar vira OLHAR. */}
           {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} heroi={heroiDe(s)} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
