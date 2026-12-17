@@ -11,12 +11,11 @@ describe('A plateia do Coliseu', () => {
     seq = 0;
   });
 
-  it('começa murmurando, e o murmúrio de fundo volta sozinho', () => {
+  it('começa murmurando, mas sem o chiado de fundo (soava como mar)', () => {
     const p = novaPlateia();
     expect(reacaoAgora(p, 0)).toBe('murmura');
-    expect(passo(p, 0).sons).toEqual(['murmurio']);
-    expect(passo(p, 1).sons).toEqual([]);
-    expect(passo(p, MURMURIO_CADA + 0.01).sons).toEqual(['murmurio']);
+    expect(passo(p, 0).sons).toEqual([]);
+    expect(passo(p, MURMURIO_CADA + 0.01).sons).toEqual([]);
   });
 
   it('defesa perfeita: a plateia vibra e grita', () => {

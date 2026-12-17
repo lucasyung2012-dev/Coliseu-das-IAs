@@ -151,10 +151,6 @@ export function passoPlateia(p: EstadoPlateia, e: EntradaPlateia): SaidaPlateia 
   else if (caidos > 0) reagir('vibra', 'viva', null);
   // apanhou forte: "ohhh"
   if (forte) reagir('oh', 'oh', 'oh');
-  // o murmúrio de fundo, sempre (baixinho)
-  if (t - p.ultimoMurmurio >= MURMURIO_CADA) {
-    p.ultimoMurmurio = t;
-    sons.push('murmurio');
-  }
+  // (17/12/2026, o Lucas: o murmúrio de fundo soava como mar/ondas nas batalhas, então saiu)
   return { sons, gritos };
 }
