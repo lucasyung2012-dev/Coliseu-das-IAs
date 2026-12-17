@@ -9,6 +9,7 @@ import CabecaPixel from '@/ui/pixel/CabecaPixel';
 import { MORADAS_IMPORTANTES } from '@/game/roma/moradasImportantes';
 import { PX, REAL, pintarFoto } from './desenhoRoma';
 import { pintarPlanta } from './plantaNoMapa';
+import { anguloDaVista } from './minimapaGiro';
 
 /**
  * O MAPA DE ROMA (04/12/2026, pedido do Lucas): tocar no minimapa abre a cidade inteira. Dá para
@@ -94,6 +95,29 @@ export function VoceNoMapa() {
   );
 }
 
+/** O cone da vista da câmera, em pixel: um leque claro que abre para cima, a partir do ponto de baixo. */
+export function ConeDaVista() {
+  // 13 de largura, 9 de altura: a ponta embaixo (nele), abrindo para cima; borda escura, miolo claro
+  const linhas = [
+    '.OOOOOOOOOOO.',
+    '.OWWWWWWWWWO.',
+    '..OWWWWWWWO..',
+    '..OWWWWWWWO..',
+    '...OWWWWWO...',
+    '...OWWWWWO...',
+    '....OWWWO....',
+    '.....OWO.....',
+    '......O......',
+  ];
+  return (
+    <svg viewBox="0 0 13 9" className="block w-full" shapeRendering="crispEdges" aria-hidden>
+      {linhas.flatMap((l, y) =>
+        [...l].map((c, x) => (c === '.' ? null : <rect key={`${x}-${y}`} x={x} y={y} width={1} height={1} fill={c === 'O' ? '#1a1410' : '#fff6d0'} fillOpacity={c === 'O' ? 0.55 : 0.3 + (y / 9) * 0.5} />)),
+      )}
+    </svg>
+  );
+}
+
 const ZOOMS = [1, 5];
 
 /** A linha do GPS: pontinhos dourados com a borda escura, do gladiador até a marca. */
@@ -129,7 +153,7 @@ type Vista = 'rua' | 'baixo' | `sala:${string}`;
 /** O ícone de cada andar no botão (o térreo, os de cima e os de baixo da terra). */
 const iconeDoAndar = (nivel: number) => (nivel > 0 ? 'cima' : nivel < 0 ? 'baixo' : 'templo');
 
-export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null; heroi?: Heroi }) {
+export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi, giroCamera }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null; heroi?: Heroi; giroCamera?: number }) {
   // dentro de um prédio, o mapa abre na planta do andar onde você está (e dá para trocar de andar)
   const salaAqui = ehSala(s.andar) && ro.salas[s.andar.slice(5)] ? s.andar.slice(5) : null;
   const andares = useMemo(() => (salaAqui ? andaresDoPredio(ro, salaAqui) : []), [ro, salaAqui]);
@@ -358,6 +382,13 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
         {m && (
           <span className="pointer-events-none absolute block" style={{ ...m, width: tamIcone, translate: '-15% -95%' }} aria-label="Marca">
             <BandeiraMarca />
+          </span>
+        )}
+        {/* (17/12) para onde a câmera está olhando: um cone claro saindo dele (o mapa grande fica com o norte para
+            cima; é o mesmo "para cima" do minimapa, que gira) */}
+        {eu && giroCamera !== undefined && (camada ? !ehSala(s.andar) : true) && (
+          <span className="pointer-events-none absolute block" style={{ ...eu, width: tamIcone * 2.2, translate: '-50% -100%', transformOrigin: '50% 100%', rotate: `${anguloDaVista(giroCamera)}deg` }} aria-hidden>
+            <ConeDaVista />
           </span>
         )}
         {eu && (
