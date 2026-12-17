@@ -1,5 +1,5 @@
 import { GladiadorVestido } from '../coliseu/PecaVestida';
-import { lazy, Suspense, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
@@ -50,7 +50,7 @@ import { rotaGps } from '@/game/roma/gps';
 import { BandeiraMarca, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
 import { PX, REAL, pintarFoto } from './desenhoRoma';
 import { pintarPlanta } from './plantaNoMapa';
-import { comodoEm } from '@/game/roma/mapaDaCasa';
+import { caixaDaCasa, comodoEm } from '@/game/roma/mapaDaCasa';
 
 /**
  * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
@@ -72,6 +72,7 @@ function Tela({ largura, altura, pintar, className, style }: { largura: number; 
 
 import { Acordou, SonoNaCama } from './Sono';
 import { entradaRelativa, travarGiro } from './camera3d';
+import { cabeGirando, giroDoMapa, giroDoRotulo, janelaDaSalaGirando, marcaDoNorte, setaNaBorda } from './minimapaGiro';
 import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from '@/game/roma/vitoriasLudus';
 import { obterProgresso } from '@/game/progresso';
 import type { ChefeLudus, Guardado } from '@/game/roma/romaNova';
@@ -149,86 +150,166 @@ function guardarCaminhos(quem: Heroi, abertos: string[]) {
 /**
  * O MINIMAPA (estilo, não cópia, do GTA): o bairro em volta, desenhado com detalhe, e o gladiador
  * como uma seta que aponta para onde ele está olhando. As pessoas são pontinhos.
+ *
+ * (17/12/2026, o Lucas: "eu viro a câmera, só que o minimapa não vira junto") O minimapa GIRA com a câmera
+ * (minimapaGiro.ts): a frente da câmera fica sempre para cima, igual ao "para cima" do joystick. O mapa fica
+ * com ele no meio; o norte vira um "N" que anda pela borda. Os ícones (baú, gongo, bandeira) ficam em pé.
+ * O giro é só um transform de CSS na camada (não pinta nada de novo), lido da câmera a cada quadro.
  */
 const GIRO: Record<Direcao, number> = { cima: 0, dir: 90, baixo: 180, esq: 270 };
 type RotaGps = ReturnType<typeof rotaGps>;
 
-function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null }) {
+/** O "N" do norte, em pixel: a letra clara numa plaquinha escura com a borda dourada. */
+function NortePixel() {
+  const n = ['X...X', 'XX..X', 'X.X.X', 'X..XX', 'X...X'];
+  return (
+    <svg viewBox="0 0 9 9" className="block w-full" shapeRendering="crispEdges" aria-hidden>
+      <rect x={0} y={0} width={9} height={9} fill="#c8962a" />
+      <rect x={1} y={1} width={7} height={7} fill="#1a1410" />
+      {n.flatMap((l, y) => [...l].map((c, x) => (c === 'X' ? <rect key={`${x}-${y}`} x={x + 2} y={y + 2} width={1} height={1} fill="#ffe9b0" /> : null)))}
+    </svg>
+  );
+}
+
+function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null; giroRef: MutableRefObject<number> }) {
   const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
   const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'baixo'), [ro]);
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarPlanta(c, ro, sala) : null), [ro, sala]);
-  const [w, h] = tamanhoDo(ro, s.andar);
-  // numa sala, o minimapa mostra a sala inteira, grande; na rua, 34 × 23 quadradinhos em volta
-  const JW = sala ? Math.max(w + 2, ((h + 2) * 34) / 23) : 34;
-  const JH = (JW * 23) / 34;
-  const cx = sala ? (w - JW) / 2 : Math.max(0, Math.min(LARGURA - JW, s.x - JW / 2));
-  const cy = sala ? (h - JH) / 2 : Math.max(0, Math.min(ALTURA - JH, s.y - JH / 2));
+  // numa sala, o minimapa mostra a casa inteira (as paredes de fora em volta do chão, do tamanho que cabe em
+  // qualquer giro); na rua, 34 × 23 quadradinhos em volta dele, com ele sempre no meio (o mapa gira em volta dele)
+  const casa = useMemo(() => (sala ? caixaDaCasa(sala) : null), [sala]);
+  const cw = casa ? casa.x1 - casa.x0 + 3 : 0;
+  const ch = casa ? casa.y1 - casa.y0 + 3 : 0;
+  const { JW, JH } = casa ? janelaDaSalaGirando(cw, ch) : { JW: 34, JH: 23 };
+  const meioX = casa ? casa.x0 - 1 + cw / 2 : s.x;
+  const meioY = casa ? casa.y0 - 1 + ch / 2 : s.y - 0.3;
+  const cx = meioX - JW / 2;
+  const cy = meioY - JH / 2;
   const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void, px = PX, style?: CSSProperties) => (
     <div className="absolute left-0 top-0" style={{ width: `${(largura / JW) * 100}%`, height: `${(altura / JH) * 100}%`, transform: `translate(${(-cx / largura) * 100}%, ${(-cy / altura) * 100}%)` }}>
       <Tela largura={largura * px} altura={altura * px} pintar={pintar} className="inset-0 h-full w-full" style={style} />
     </div>
   );
   const ponto = (x: number, y: number): CSSProperties => ({ left: `${((x - cx) / JW) * 100}%`, top: `${((y - cy) / JH) * 100}%` });
-  // o baú dele (só quando cai dentro do minimapa)
+  // os ícones por cima do mapa girado giram ao contrário, para ficarem em pé
+  const emPe: CSSProperties = { rotate: 'var(--rotulo, 0deg)' };
+  const dentro = (x: number, y: number) => cabeGirando(x - meioX, y - meioY, JH);
+  // o baú dele (só quando cai dentro do minimapa, em qualquer giro)
   const bm = s.andar === 'baixo' ? null : marcaDoBau(ro, heroiDe(s), s.andar);
-  const bauMini = bm && (bm.x - cx) / JW > 0.03 && (bm.x - cx) / JW < 0.97 && (bm.y - cy) / JH > 0.05 && (bm.y - cy) / JH < 0.95 ? bm : null;
+  const bauMini = bm && dentro(bm.x, bm.y) ? bm : null;
   // a marca do destino: dentro do minimapa, a bandeirinha; longe, uma seta na borda apontando para ela
   const camadaAqui = sala ? null : s.andar === 'baixo' ? 'baixo' : 'rua';
   let marcaDentro: CSSProperties | null = null;
-  let seta: { left: string; top: string; giro: number } | null = null;
+  let rumoDaSeta: { dx: number; dy: number } | null = null;
   if (marca) {
-    const fx = sala ? null : (marca.x - cx) / JW;
-    const fy = sala ? null : (marca.y - cy) / JH;
-    if (marca.andar === camadaAqui && fx !== null && fy !== null && fx > 0.04 && fx < 0.96 && fy > 0.06 && fy < 0.94) marcaDentro = ponto(marca.x, marca.y);
+    if (marca.andar === camadaAqui && dentro(marca.x, marca.y)) marcaDentro = ponto(marca.x, marca.y);
     else {
       const de = ondeNaCidade(ro, s);
-      if (de) {
-        const dx = marca.x - de.x;
-        const dy = marca.y - de.y;
-        const k = Math.max(Math.abs(dx) / 0.44, Math.abs(dy) / 0.4) || 1;
-        seta = { left: `${(0.5 + dx / k) * 100}%`, top: `${(0.5 + dy / k) * 100}%`, giro: (Math.atan2(dy, dx) * 180) / Math.PI + 90 };
-      }
+      if (de) rumoDaSeta = { dx: marca.x - de.x, dy: marca.y - de.y };
     }
   }
+
+  // O GIRO, A CADA QUADRO: só mexe no transform (a camada do mapa, o N e a seta), sem desenhar de novo
+  const caixaRef = useRef<HTMLButtonElement>(null);
+  const giraRef = useRef<HTMLDivElement>(null);
+  const norteRef = useRef<HTMLSpanElement>(null);
+  const setaRef = useRef<HTMLSpanElement>(null);
+  const setaAgora = useRef(rumoDaSeta);
+  setaAgora.current = rumoDaSeta;
+  const visto = useRef<number | null>(null);
+  const aplicar = useRef((g: number) => {
+    visto.current = g;
+    caixaRef.current?.style.setProperty('--rotulo', `${giroDoRotulo(g)}deg`);
+    if (giraRef.current) giraRef.current.style.transform = `rotate(${giroDoMapa(g)}deg)`;
+    const n = norteRef.current;
+    if (n) {
+      const p = marcaDoNorte(g);
+      n.style.left = `${p.x * 100}%`;
+      n.style.top = `${p.y * 100}%`;
+    }
+    const sa = setaRef.current;
+    const r = setaAgora.current;
+    if (sa && r) {
+      const p = setaNaBorda(r.dx, r.dy, g);
+      sa.style.left = `${p.x * 100}%`;
+      sa.style.top = `${p.y * 100}%`;
+      sa.style.rotate = `${p.angulo}deg`;
+    }
+  });
+  // depois de cada desenho (a seta pode ter acabado de aparecer): põe o giro de agora
+  useLayoutEffect(() => aplicar.current(giroRef.current));
+  useEffect(() => {
+    let id = 0;
+    const quadro = () => {
+      const g = giroRef.current;
+      if (visto.current === null || Math.abs(g - visto.current) > 0.0005) aplicar.current(g);
+      id = requestAnimationFrame(quadro);
+    };
+    id = requestAnimationFrame(quadro);
+    return () => cancelAnimationFrame(id);
+  }, [giroRef]);
+
   return (
     <button
+      ref={caixaRef}
       type="button"
       onPointerDown={(ev) => ev.stopPropagation()}
       onClick={onAbrir}
       className="relative block aspect-[34/23] w-full overflow-hidden rounded-[3px] border-2 border-[#c8962a] bg-[#121826]"
       aria-label="Abrir o mapa de Roma"
     >
-      {sala && pintarSalaMini ? (
-        camada(sala.w, sala.h, pintarSalaMini)
-      ) : s.andar === 'baixo' ? (
-        <>
-          {camada(LARGURA, ALTURA, pintarRua, REAL, { filter: 'brightness(0.3) saturate(0.3)' })}
-          {camada(LARGURA, ALTURA, pintarBaixo, REAL)}
-        </>
-      ) : (
-        camada(LARGURA, ALTURA, pintarRua, REAL)
-      )}
-      {rota && !sala && rota.andar === camadaAqui && <LinhaGps pontos={rota.pontos} caixa={[cx, cy, JW, JH]} grossura={2.5} />}
-      {ro.pessoas
-        .filter((p) => p.andar === s.andar && presente(p, s))
-        .map((p) => {
-          const at = s.pessoas[p.id]!;
-          return <span key={p.id} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
-        })}
-      <span className="absolute block w-[9%]" style={{ ...ponto(s.x, s.y - 0.3), translate: '-50% -50%', rotate: `${GIRO[s.dir]}deg` }}>
-        <svg viewBox="0 0 10 10" className="block w-full drop-shadow-[0_0_1px_#000]">
-          <path d="M5 0 L9.5 9 L5 7 L0.5 9 Z" fill="#f2c14e" stroke="#1a1410" strokeWidth="0.8" />
-        </svg>
-      </span>
-      {s.andar === 'telhado' && <span className="absolute inset-0 bg-[#9ab8ff]/10" aria-hidden />}
-      {marcaDentro && (
-        <span className="pointer-events-none absolute block w-[8%]" style={{ ...marcaDentro, translate: '-15% -95%' }} aria-hidden>
-          <BandeiraMarca />
+      {/* a camada que gira (em volta do meio): o mapa, a linha do GPS, as pessoas e ele */}
+      <div ref={giraRef} className="pointer-events-none absolute inset-0" style={{ transformOrigin: '50% 50%', willChange: 'transform' }}>
+        {sala && pintarSalaMini ? (
+          camada(sala.w, sala.h, pintarSalaMini)
+        ) : s.andar === 'baixo' ? (
+          <>
+            {camada(LARGURA, ALTURA, pintarRua, REAL, { filter: 'brightness(0.3) saturate(0.3)' })}
+            {camada(LARGURA, ALTURA, pintarBaixo, REAL)}
+          </>
+        ) : (
+          camada(LARGURA, ALTURA, pintarRua, REAL)
+        )}
+        {/* a linha do GPS numa caixa três vezes maior: girando, os cantos também mostram a linha */}
+        {rota && !sala && rota.andar === camadaAqui && (
+          <div className="absolute" style={{ left: '-100%', top: '-100%', width: '300%', height: '300%' }}>
+            <LinhaGps pontos={rota.pontos} caixa={[cx - JW, cy - JH, JW * 3, JH * 3]} grossura={2.5} />
+          </div>
+        )}
+        {ro.pessoas
+          .filter((p) => p.andar === s.andar && presente(p, s))
+          .map((p) => {
+            const at = s.pessoas[p.id]!;
+            return <span key={p.id} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
+          })}
+        {/* ele: a seta aponta para onde ele olha no mapa; girando junto, fica certo em relação à câmera */}
+        <span className="absolute block w-[9%]" style={{ ...ponto(s.x, s.y - 0.3), translate: '-50% -50%', rotate: `${GIRO[s.dir]}deg` }}>
+          <svg viewBox="0 0 10 10" className="block w-full drop-shadow-[0_0_1px_#000]">
+            <path d="M5 0 L9.5 9 L5 7 L0.5 9 Z" fill="#f2c14e" stroke="#1a1410" strokeWidth="0.8" />
+          </svg>
         </span>
-      )}
-      {seta && (
-        <span className="pointer-events-none absolute block w-[9%]" style={{ left: seta.left, top: seta.top, translate: '-50% -50%', rotate: `${seta.giro}deg` }} aria-hidden>
+        {marcaDentro && (
+          <span className="absolute block w-[8%]" style={{ ...marcaDentro, translate: '-15% -95%', transformOrigin: '15% 95%', ...emPe }} aria-hidden>
+            <BandeiraMarca />
+          </span>
+        )}
+        {/* as Ondas (dicaDasOndas.ts): no térreo do Coliseu, o arco da arena; na arena, o gongo */}
+        {/* (16/12) SEU BAÚ (bauDoQuarto.ts): na rua, a porta da casa dele no Ludus; no térreo, a escada; no quarto, o baú */}
+        {bauMini && (
+          <span className="absolute block w-[7%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(bauMini.x, bauMini.y), translate: '-50% -50%', ...emPe }} aria-hidden>
+            <Icone nome="bau" className="w-full" />
+          </span>
+        )}
+        {sala && MARCAS_DAS_ONDAS[sala.id] && (
+          <span className="absolute block w-[8%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(MARCAS_DAS_ONDAS[sala.id]!.x + 0.5, MARCAS_DAS_ONDAS[sala.id]!.y + 0.5), translate: '-50% -50%', ...emPe }} aria-hidden>
+            <Icone nome="gongo" className="w-full" />
+          </span>
+        )}
+      </div>
+      {s.andar === 'telhado' && <span className="absolute inset-0 bg-[#9ab8ff]/10" aria-hidden />}
+      {rumoDaSeta && (
+        <span ref={setaRef} className="pointer-events-none absolute block w-[9%]" style={{ translate: '-50% -50%' }} aria-hidden>
           <svg viewBox="0 0 7 7" className="block w-full" shapeRendering="crispEdges">
             <rect x={3} y={0} width={1} height={1} fill="#1a1410" />
             <rect x={2} y={1} width={3} height={1} fill="#e8402a" />
@@ -239,18 +320,10 @@ function Minimapa({ ro, s, marca, onAbrir, rota }: { ro: Roma; s: EstadoRoma; ma
           </svg>
         </span>
       )}
-      {/* as Ondas (dicaDasOndas.ts): no térreo do Coliseu, o arco da arena; na arena, o gongo */}
-      {/* (16/12) SEU BAÚ (bauDoQuarto.ts): na rua, a porta da casa dele no Ludus; no térreo, a escada; no quarto, o baú */}
-      {bauMini && (
-        <span className="pointer-events-none absolute block w-[7%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(bauMini.x, bauMini.y), translate: '-50% -50%' }} aria-hidden>
-          <Icone nome="bau" className="w-full" />
-        </span>
-      )}
-      {sala && MARCAS_DAS_ONDAS[sala.id] && (
-        <span className="pointer-events-none absolute block w-[8%] drop-shadow-[0_0_1px_#000]" style={{ ...ponto(MARCAS_DAS_ONDAS[sala.id]!.x + 0.5, MARCAS_DAS_ONDAS[sala.id]!.y + 0.5), translate: '-50% -50%' }} aria-hidden>
-          <Icone nome="gongo" className="w-full" />
-        </span>
-      )}
+      {/* o norte: um N pequeno na borda, que anda quando o mapa gira */}
+      <span ref={norteRef} className="pointer-events-none absolute block w-[8%] drop-shadow-[0_0_1px_#000]" style={{ translate: '-50% -50%' }} aria-hidden>
+        <NortePixel />
+      </span>
       {/* dentro da casa: o nome do cômodo onde você está */}
       {sala && comodoEm(sala, s.x, s.y) && (
         <span className="pointer-events-none absolute bottom-0 left-0 max-w-[82%] truncate bg-black/70 px-1 font-pixel text-[6px] leading-[10px] text-[#ffe9b0] sm:text-[8px] sm:leading-3" aria-hidden>
@@ -1354,14 +1427,14 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </p>
           )}
           <div className="hud-dir absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
-            <Minimapa ro={ro} s={s} marca={marca} rota={rota} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
+            <Minimapa ro={ro} s={s} marca={marca} rota={rota} giroRef={giroRef} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
 
           {mirante && <style>{'.z-\\[480\\]{visibility:hidden}'}</style>}
           {/* (16/12/2026) O MIRANTE não tem mais botão em cima da tela: cada mirante tem a sua luneta em pé no lugar
               (lunetas.ts). Chegando perto dela, o botão de usar vira OLHAR. */}
-          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} heroi={heroiDe(s)} />}
+          {mapaAberto && <MapaRoma ro={ro} s={s} marca={marca} onMarcar={marcar} onFechar={() => setMapaAberto(false)} extras={extras} rota={rota} heroi={heroiDe(s)} giroCamera={giroRef.current} />}
 
           {/* ESPERAR: sentado, escolhe até quando (o relógio corre e a luz vai mudando na frente de você) */}
           {escolhendo && (
