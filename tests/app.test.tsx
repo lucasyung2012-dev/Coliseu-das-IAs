@@ -2,12 +2,18 @@ import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import App from '@/App';
 
-function abrir(rota: string) {
-  return render(
+/** Abre o app numa rota e espera as telas que baixam separado (o site carrega cada parte quando precisa). */
+async function abrir(rota: string) {
+  const r = render(
     <MemoryRouter initialEntries={[rota]}>
       <App />
     </MemoryRouter>,
   );
+  for (let i = 0; i < 20 && document.querySelector('[aria-busy="true"]'); i++)
+    await act(async () => {
+      await vi.dynamicImportSettled();
+    });
+  return r;
 }
 
 /** Marca os tutoriais como vistos, para os testes irem direto ao jogo. */
@@ -16,15 +22,30 @@ function tutoriaisVistos() {
   localStorage.setItem('coliseu.tutorial.duelo', '1');
 }
 
+// as telas que baixam separado: carrega todas antes (a primeira vez demora para compilar)
+beforeAll(async () => {
+  await Promise.all([
+    import('@/features/arcade/ArcadeHub'),
+    import('@/features/arcade/EntradaCombate'),
+    import('@/features/config/Configuracoes'),
+    import('@/features/arcade/PerfilCombatente'),
+    import('@/features/arcade/MapaTrofeus'),
+    import('@/features/arcade/duelo/MeuBaralho'),
+    import('@/features/arcade/duelo/DoisJogadores'),
+    import('@/features/arcade/duelo/DueloOnline'),
+    import('@/features/coliseu/ColiseuHistoria'),
+  ]);
+}, 120_000);
+
 describe('App', () => {
   beforeEach(() => {
     sessionStorage.clear();
     tutoriaisVistos();
   });
 
-  it('o tutorial do Tribunal abre sozinho na primeira vez e depois pelo botão', () => {
+  it('o tutorial do Tribunal abre sozinho na primeira vez e depois pelo botão', async () => {
     localStorage.removeItem('coliseu.tutorial.tribunal');
-    abrir('/arena/tribunal');
+    await abrir('/arena/tribunal');
     fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
     fireEvent.click(screen.getByRole('button', { name: /ENTRAR NA SESSÃO/ }));
     const dialogo = screen.getByRole('dialog', { name: /Como jogar: TRIBUNAL/ });
@@ -36,15 +57,15 @@ describe('App', () => {
     expect(screen.getByRole('dialog', { name: /Como jogar: TRIBUNAL/ })).toBeInTheDocument();
   });
 
-  it('mostra os portais na tela inicial (o Ludus fica dentro do Coliseu)', () => {
-    abrir('/');
+  it('mostra os portais na tela inicial (o Ludus fica dentro do Coliseu)', async () => {
+    await abrir('/');
     expect(screen.getByRole('heading', { level: 1, name: 'Coliseu das IAs' })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /Imperium Arcade/ })).toHaveAttribute('href', '/arena');
     expect(screen.getByRole('link', { name: /Coliseu/ })).toHaveAttribute('href', '/coliseu');
   });
 
-  it('Coliseu (modo História): saves; toda história nova começa pelo prólogo e segue direto para a Parte 1', () => {
-    abrir('/coliseu');
+  it('Coliseu (modo História): saves; toda história nova começa pelo prólogo e segue direto para a Parte 1', async () => {
+    await abrir('/coliseu');
     expect(screen.queryByRole('button', { name: /VER O PRÓLOGO/ })).not.toBeInTheDocument();
     // As Partes como cartazes: a Parte 1 aberta, a 2 com cadeado até terminar a 1.
     expect(screen.getByRole('list', { name: 'As partes da história' })).toBeInTheDocument();
@@ -67,29 +88,29 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: /CONTINUAR/ })).toBeInTheDocument();
   });
 
-  it('mostra a entrada do fliperama na primeira visita: a moeda cai e a máquina liga', () => {
-    abrir('/arena');
+  it('mostra a entrada do fliperama na primeira visita: a moeda cai e a máquina liga', async () => {
+    await abrir('/arena');
     expect(screen.getByRole('dialog', { name: /Entrada do Imperium Arcade/ })).toBeInTheDocument();
   });
 
-  it('o botão de pular sai da sala de fliperama e lembra nesta visita', () => {
-    abrir('/arena');
+  it('o botão de pular sai da sala de fliperama e lembra nesta visita', async () => {
+    await abrir('/arena');
     fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
     expect(screen.queryByRole('dialog', { name: /Entrada do Imperium Arcade/ })).not.toBeInTheDocument();
     expect(sessionStorage.getItem('coliseu.boot.vista')).toBe('1');
   });
 
-  it('o botão de som liga e desliga', () => {
-    abrir('/');
+  it('o botão de som liga e desliga', async () => {
+    await abrir('/');
     const botao = screen.getByRole('button', { name: 'Desligar sons' });
     fireEvent.click(botao);
     expect(screen.getByRole('button', { name: 'Ligar sons' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Ligar sons' }));
   });
 
-  it('abre o Arcade com o gladiador em destaque, os dois modos e o histórico vazio', () => {
+  it('abre o Arcade com o gladiador em destaque, os dois modos e o histórico vazio', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
-    abrir('/arena');
+    await abrir('/arena');
     expect(screen.queryByRole('button', { name: /Fliperama ligando/ })).not.toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 1, name: 'Imperium Arcade' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'CASSIUS' })).toBeInTheDocument();
@@ -98,31 +119,31 @@ describe('App', () => {
     expect(screen.getByText(/primeira glória/)).toBeInTheDocument();
   });
 
-  it('troca o gladiador em destaque ao escolher outra IA', () => {
+  it('troca o gladiador em destaque ao escolher outra IA', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
-    abrir('/arena');
+    await abrir('/arena');
     fireEvent.click(screen.getByRole('radio', { name: /Helios/ }));
     expect(screen.getByRole('heading', { level: 2, name: 'HELIOS' })).toBeInTheDocument();
   });
 
-  it('roda a entrada do Duelo e, ao pular, mostra o fim com "ver de novo"', () => {
-    abrir('/arena/duelo/jogar');
+  it('roda a entrada do Duelo e, ao pular, mostra o fim com "ver de novo"', async () => {
+    await abrir('/arena/duelo/jogar');
     fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
     expect(screen.getByText('VS')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /VER DE NOVO/ })).toBeInTheDocument();
   });
 
-  it('roda a entrada do Tribunal com 5 jurados', () => {
-    abrir('/arena/tribunal');
+  it('roda a entrada do Tribunal com 5 jurados', async () => {
+    await abrir('/arena/tribunal');
     fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
     expect(screen.getByRole('list', { name: 'Jurados desta sessão' }).children).toHaveLength(5);
     expect(screen.getByText('A SESSÃO ESTÁ ABERTA')).toBeInTheDocument();
   });
 
-  it('joga um Tribunal inteiro: briefing, 3 tempos, veredito e histórico', () => {
+  it('joga um Tribunal inteiro: briefing, 3 tempos, veredito e histórico', async () => {
     vi.useFakeTimers();
     try {
-      abrir('/arena/tribunal');
+      await abrir('/arena/tribunal');
       fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
       fireEvent.click(screen.getByRole('button', { name: /ENTRAR NA SESSÃO/ }));
       expect(screen.getByRole('region', { name: 'O que cada jurado gosta' })).toBeInTheDocument();
@@ -153,8 +174,8 @@ describe('App', () => {
     }
   });
 
-  it('sair no meio da partida pede confirmação e conta como derrota', () => {
-    abrir('/arena/tribunal');
+  it('sair no meio da partida pede confirmação e conta como derrota', async () => {
+    await abrir('/arena/tribunal');
     fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
     fireEvent.click(screen.getByRole('button', { name: /ENTRAR NA SESSÃO/ }));
     fireEvent.click(screen.getByRole('button', { name: /COMEÇAR/ }));
@@ -165,10 +186,10 @@ describe('App', () => {
     expect(salvo.partidas[0]).toMatchObject({ modo: 'tribunal', venceu: false, abandono: true });
   });
 
-  it('o tempo esgotado joga uma carta pelo jogador', () => {
+  it('o tempo esgotado joga uma carta pelo jogador', async () => {
     vi.useFakeTimers();
     try {
-      abrir('/arena/tribunal');
+      await abrir('/arena/tribunal');
       fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
       fireEvent.click(screen.getByRole('button', { name: /ENTRAR NA SESSÃO/ }));
       fireEvent.click(screen.getByRole('button', { name: /COMEÇAR/ }));
@@ -184,13 +205,13 @@ describe('App', () => {
 });
 
 describe('apagar progresso', () => {
-  it('pede duas confirmações e só apaga depois de digitar APAGAR', () => {
+  it('pede duas confirmações e só apaga depois de digitar APAGAR', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
     localStorage.setItem(
       'coliseu.progresso.v1',
       JSON.stringify({ versao: 1, iaAtual: 'claude', trofeus: { claude: 120, chatgpt: 0, gemini: 0 }, xp: { claude: 0, chatgpt: 0, gemini: 0 }, partidas: [] }),
     );
-    abrir('/configuracoes');
+    await abrir('/configuracoes');
     fireEvent.click(screen.getByRole('button', { name: /APAGAR PROGRESSO/ }));
     fireEvent.click(screen.getByRole('button', { name: 'CONTINUAR' }));
     const apagar = screen.getByRole('button', { name: 'APAGAR TUDO' });
@@ -203,8 +224,8 @@ describe('apagar progresso', () => {
 });
 
 describe('configurações', () => {
-  it('tem conta, treino, som, animações, progresso e sobre, e os interruptores funcionam', () => {
-    abrir('/configuracoes');
+  it('tem conta, treino, som, animações, progresso e sobre, e os interruptores funcionam', async () => {
+    await abrir('/configuracoes');
     for (const nome of ['CONTA', 'MODO TREINO', 'SOM', 'ANIMAÇÕES', 'PROGRESSO', 'SOBRE']) {
       expect(screen.getByRole('region', { name: nome })).toBeInTheDocument();
     }
@@ -218,21 +239,21 @@ describe('configurações', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Entrada do fliperama/ }));
   });
 
-  it('o Arcade leva às Configurações e mostra o subtítulo novo', () => {
+  it('o Arcade leva às Configurações e mostra o subtítulo novo', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
-    abrir('/arena');
+    await abrir('/arena');
     expect(screen.getByText('ONDE AS LENDAS DO COLISEU GANHAM VIDA')).toBeInTheDocument();
     expect(screen.getByRole('link', { name: 'Configurações' })).toHaveAttribute('href', '/configuracoes');
   });
 });
 
 describe('perfil do combatente', () => {
-  it('abre pelo Arcade e mostra troféus, Maestria com títulos e estatísticas', () => {
+  it('abre pelo Arcade e mostra troféus, Maestria com títulos e estatísticas', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
-    abrir('/arena');
+    await abrir('/arena');
     const link = screen.getByRole('link', { name: /VER PERFIL DE CASSIUS/ });
     expect(link).toHaveAttribute('href', '/arena/perfil/claude');
-    abrir('/arena/perfil/gemini');
+    await abrir('/arena/perfil/gemini');
     expect(screen.getByRole('heading', { level: 1, name: 'HELIOS' })).toBeInTheDocument();
     // Perfil em abas: GERAL abre primeiro; cada aba mostra o seu assunto.
     expect(screen.getByRole('region', { name: 'ESTATÍSTICAS' })).toBeInTheDocument();
@@ -247,16 +268,16 @@ describe('perfil do combatente', () => {
     expect(screen.getByRole('region', { name: /QUEM É HELIOS/ })).toBeInTheDocument();
   });
 
-  it('um endereço de perfil inválido volta para o Arcade', () => {
+  it('um endereço de perfil inválido volta para o Arcade', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
-    abrir('/arena/perfil/xyz');
+    await abrir('/arena/perfil/xyz');
     expect(screen.getByRole('heading', { level: 1, name: 'Imperium Arcade' })).toBeInTheDocument();
   });
 });
 
 describe('mapa de troféus na tela', () => {
-  it('abre pelo perfil e mostra o gladiador no mapa', () => {
-    abrir('/arena/mapa/chatgpt');
+  it('abre pelo perfil e mostra o gladiador no mapa', async () => {
+    await abrir('/arena/mapa/chatgpt');
     expect(screen.getByRole('heading', { name: /MAPA DE TROFÉUS/ })).toBeInTheDocument();
     expect(screen.getByRole('img', { name: /Octavius está com \d+ troféus/ })).toBeInTheDocument();
     expect(screen.getByText(/IMPERADORES · 7000/)).toBeInTheDocument();
@@ -264,9 +285,9 @@ describe('mapa de troféus na tela', () => {
 });
 
 describe('duelo jogável (protótipo)', () => {
-  it('2 jogadores: o Jogador 2 escolhe a IA e a partida mostra os dois lados', () => {
+  it('2 jogadores: o Jogador 2 escolhe a IA e a partida mostra os dois lados', async () => {
     localStorage.setItem('coliseu.tutorial.duelo', '1');
-    abrir('/arena/duelo/2j');
+    await abrir('/arena/duelo/2j');
     fireEvent.click(screen.getAllByRole('button', { name: /Jogador 2 com/ })[0]!);
     expect(screen.getByText(/JOGADOR 1 ·/)).toBeInTheDocument();
     expect(screen.getByText(/JOGADOR 2 ·/)).toBeInTheDocument();
@@ -275,8 +296,8 @@ describe('duelo jogável (protótipo)', () => {
     expect(screen.getByRole('region', { name: 'Cartas do Jogador 2' })).toBeInTheDocument();
   });
 
-  it('sala do Duelo: baralho à esquerda, organizar por gotas, Jogar e 2 jogadores', () => {
-    abrir('/arena/duelo');
+  it('sala do Duelo: baralho à esquerda, organizar por gotas, Jogar e 2 jogadores', async () => {
+    await abrir('/arena/duelo');
     expect(screen.getByRole('region', { name: 'Seu baralho' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: /POR GOTAS/ }));
     expect(screen.getByRole('region', { name: /Do mais barato ao mais caro/ })).toBeInTheDocument();
@@ -285,8 +306,8 @@ describe('duelo jogável (protótipo)', () => {
     expect(screen.getByRole('button', { name: /Duelo online/ })).toBeEnabled();
   });
 
-  it('Duelo online: a sala abre com CRIAR SALA e ENTRAR NA SALA, e avisa código errado', () => {
-    abrir('/arena/duelo/online');
+  it('Duelo online: a sala abre com CRIAR SALA e ENTRAR NA SALA, e avisa código errado', async () => {
+    await abrir('/arena/duelo/online');
     expect(screen.getByRole('heading', { name: /DUELO ONLINE/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /CRIAR SALA/ })).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(/ENTRAR NA SALA/), { target: { value: '42' } });
@@ -294,20 +315,20 @@ describe('duelo jogável (protótipo)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent(/LEAO-42/);
   });
 
-  it('Tribunal online fica no Tribunal: botão no Arcade e sala própria', () => {
+  it('Tribunal online fica no Tribunal: botão no Arcade e sala própria', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
-    abrir('/arena');
+    await abrir('/arena');
     expect(screen.getByRole('link', { name: /TRIBUNAL ONLINE/ })).toHaveAttribute('href', '/arena/tribunal/online');
-    abrir('/arena/tribunal/online');
+    await abrir('/arena/tribunal/online');
     expect(screen.getByRole('heading', { name: /TRIBUNAL ONLINE/ })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /CRIAR SALA/ })).toBeInTheDocument();
   });
 
-  it('tutorial na primeira vez, golpes no toque e no teclado, e o polegar do César no fim das rodadas', () => {
+  it('tutorial na primeira vez, golpes no toque e no teclado, e o polegar do César no fim das rodadas', async () => {
     localStorage.removeItem('coliseu.tutorial.duelo');
     vi.useFakeTimers();
     try {
-      abrir('/arena/duelo/jogar');
+      await abrir('/arena/duelo/jogar');
       fireEvent.click(screen.getByRole('button', { name: /PULAR/ }));
       fireEvent.click(screen.getByRole('button', { name: /LUTAR/ }));
       const dialogo = screen.getByRole('dialog', { name: /Como jogar: DUELO/ });
