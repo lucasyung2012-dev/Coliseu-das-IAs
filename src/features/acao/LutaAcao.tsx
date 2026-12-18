@@ -431,8 +431,8 @@ export default function LutaAcao() {
         inicial={() => {
           // &equip=1: o save de teste vem com peças raras, a vestida e 2 emblemas em cada um (para ver o equipamento)
           const base = { ...criarSaveUnica(), teste: true };
-          const s0 = montarOndas(equipTeste ? comEquipamentoDeTeste(base) : base, 'cassius', Number(ondasTeste));
-          // &animo=1: o ânimo enche sozinho (para ver os especiais); &intervalo=1: começa no intervalo (as cartas)
+          const s0 = montarOndas(equipTeste ? comEquipamentoDeTeste(base) : base, (/[?&]quem=(cassius|octavius|helios)/.exec(hash)?.[1] as Quem | undefined) ?? 'cassius', Number(ondasTeste));
+          // &quem=octavius: começa com esse gladiador; &animo=1: o ânimo enche sozinho (para ver os especiais); &intervalo=1: começa no intervalo (as cartas)
           let s: EstadoAcao = { ...s0, animoLivre: /[?&]animo=1/.test(hash) || undefined };
           // &cartas=forca,forca,vida: já começa com essas cartas do intervalo; &folego=N: começa com esse fôlego (0 = cansado)
           for (const id of /[?&]cartas=([a-z,]+)/.exec(hash)?.[1]?.split(',') ?? []) s = escolherVantagem({ ...s, intervalo: { onda: 5, desde: 0 } }, id);
