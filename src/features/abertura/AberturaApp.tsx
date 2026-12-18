@@ -106,8 +106,8 @@ const CAMADAS = [
 const ease = (x: number) => 1 - Math.pow(1 - Math.min(1, Math.max(0, x)), 3);
 const entre = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 
-type Geo = { W: number; H: number; chao: number; cs: number; colX: number; colY: number; olhoX: number; olhoY: number; quedaX: number[]; alvoY: number };
-function geometria(W: number, H: number, alvoY: number): Geo {
+export type Geo = { W: number; H: number; chao: number; cs: number; colX: number; colY: number; olhoX: number; olhoY: number; quedaX: number[]; alvoY: number };
+export function geometria(W: number, H: number, alvoY: number): Geo {
   const deitado = W > H;
   const chao = deitado ? H - Math.max(8, Math.round(H * 0.07)) : Math.round(H * 0.68);
   const cs = Math.max(1, Math.floor(Math.min((W * (deitado ? 0.62 : 0.92)) / 80, (H * 0.5) / COLISEU.length)));
@@ -119,7 +119,7 @@ function geometria(W: number, H: number, alvoY: number): Geo {
   return { W, H, chao, cs, colX, colY, olhoX, olhoY, quedaX, alvoY };
 }
 
-function desenhar(c: CanvasRenderingContext2D, g: Geo, t: number) {
+export function desenhar(c: CanvasRenderingContext2D, g: Geo, t: number) {
   const { W, H, chao, cs, colX, colY, olhoX, olhoY } = g;
   // tremor do impacto das estrelas
   const tremor = t > 4900 && t < 5400 ? Math.round(Math.sin(t * 0.09) * 2 * (1 - entre(t, 4900, 5400))) : 0;

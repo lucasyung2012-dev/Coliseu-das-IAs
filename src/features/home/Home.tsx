@@ -1,66 +1,206 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
-import { IAS } from '@/game/personagens';
+import { IAS, type IaId } from '@/game/personagens';
+import { useConta, contaConfigurada } from '@/game/conta';
+import { temVolta } from '@/services/dropbox';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
+import Icone from '@/ui/pixel/Icones';
 import { prefereMenosMovimento } from '@/ui/movimento';
-import { desbloquear, tocar } from '@/ui/som';
+import { alternarSom, desbloquear, tocar, useSomLigado } from '@/ui/som';
 import { tocar as tocarHistoria } from '@/ui/somHistoria';
-import { CenarioHistoria } from '../coliseu/Cenarios';
 import { Portoes } from '../coliseu/Portoes';
-import CenaPortalColiseu from './CenaPortalColiseu';
-import SecaoConta from '../config/SecaoConta';
+import { desenhar, geometria, type Geo } from '../abertura/AberturaApp';
 import { PORTAIS } from './areas';
 
 /**
- * A tela inicial (refeita em 21/11/2026, o Lucas achou genérica): Roma Eterna à noite
- * no alto, com o nome do jogo bem grande; depois o Coliseu (o modo História, primeiro)
- * e o Imperium Arcade embaixo. Entrar no Coliseu abre os portões de pedra.
+ * A tela inicial (refeita em 18/12/2026, o Lucas: "essa interface não me pega a atenção").
+ * Continua de onde a abertura para: a mesma Roma à noite, com o Coliseu aceso e os três
+ * na arena. Estrelas piscam, às vezes passa uma estrela cadente, e lá longe o feixe do
+ * Censor ainda procura alguém. Tocar num herói faz ele mostrar o golpe dele. Embaixo, as
+ * duas portas: o portão do Coliseu (a História) e a máquina do Arcade. Quase sem texto.
  */
+
+const COR: Record<IaId, string> = { claude: 'rgb(240 140 80)', chatgpt: 'rgb(64 220 170)', gemini: 'rgb(110 150 255)' };
+const NOME: Record<IaId, string> = { claude: 'Cassius', chatgpt: 'Octavius', gemini: 'Helios' };
+
+/** Os extras da tela inicial por cima da cidade da abertura. */
+function desenharExtras(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  // estrela cadente a cada 6 s, cada vez num lugar
+  const ciclo = Math.floor(t / 6000);
+  const fase = (t % 6000) / 700;
+  if (fase < 1) {
+    const x0 = ((ciclo * 97) % 70) / 100 * g.W + g.W * 0.15;
+    const y0 = 4 + ((ciclo * 31) % 20);
+    const x = Math.round(x0 + fase * 38),
+      y = Math.round(y0 + fase * 14);
+    for (let k = 0; k < 10; k++) {
+      c.fillStyle = `rgba(255,246,200,${((1 - k / 10) * (1 - fase) * 0.9).toFixed(2)})`;
+      c.fillRect(x - k * 2, y - Math.round(k * 0.75), 2, 1);
+    }
+  }
+  // lá longe, o feixe do Censor varre o horizonte (a cada 11 s, do lado que não tem porta)
+  const fb = (t % 11000) / 2200;
+  if (fb < 1) {
+    const lado = Math.floor(t / 11000) % 2 === 0 ? 0.04 : 0.96;
+    const xTopo = Math.round(g.W * lado);
+    const xChao = Math.round(g.W * (lado < 0.5 ? 0.1 + fb * 0.18 : 0.9 - fb * 0.18));
+    const a = Math.sin(fb * Math.PI) * 0.16;
+    c.fillStyle = `rgba(255,40,40,${a.toFixed(2)})`;
+    c.beginPath();
+    c.moveTo(xTopo - 1, 0);
+    c.lineTo(xChao - 8, g.chao - 10);
+    c.lineTo(xChao + 8, g.chao - 10);
+    c.lineTo(xTopo + 1, 0);
+    c.closePath();
+    c.fill();
+  }
+}
+
 export default function Home() {
+  const navegar = useNavigate();
+  const tela = useRef<HTMLCanvasElement>(null);
+  const [layout, setLayout] = useState({ chao: 7, largura: 62, deitado: true });
+  const [golpe, setGolpe] = useState<IaId | null>(null);
   const arcade = PORTAIS.find((p) => p.area === 'arcade');
   const coliseu = PORTAIS.find((p) => p.area === 'coliseu');
+
+  // Voltou do login do Dropbox: termina nas Configurações (lá a conta conclui sozinha).
+  useEffect(() => {
+    if (temVolta()) navegar('/configuracoes', { replace: true });
+  }, [navegar]);
+
+  useEffect(() => {
+    const cv = tela.current;
+    const c = cv?.getContext('2d');
+    if (!cv || !c) return;
+    let geo: Geo | null = null;
+    const medir = () => {
+      const w = window.innerWidth,
+        h = window.innerHeight;
+      const escala = Math.max(2, Math.round(Math.min(w, h) / (w > h ? 150 : 200)));
+      cv.width = Math.ceil(w / escala);
+      cv.height = Math.ceil(h / escala);
+      const fonte = w > h ? Math.min(0.06 * h, 0.05 * w) : 0.075 * w;
+      geo = geometria(cv.width, cv.height, Math.round(((w > h ? 0.03 : 0.13) * h + fonte * 1.1) / escala));
+      setLayout({ chao: 100 * (1 - geo.chao / cv.height), largura: (100 * 80 * geo.cs * escala) / w, deitado: w > h });
+    };
+    medir();
+    window.addEventListener('resize', medir);
+    const parado = prefereMenosMovimento();
+    let id = 0;
+    const inicio = performance.now();
+    const passo = (agora: number) => {
+      // a cidade da abertura já parada (depois dos 8 s), só com o céu vivo
+      const t = 9000 + (parado ? 0 : agora - inicio);
+      if (geo) {
+        desenhar(c, geo, t);
+        if (!parado) desenharExtras(c, geo, t);
+      }
+      if (!parado) id = requestAnimationFrame(passo);
+    };
+    id = requestAnimationFrame(passo);
+    return () => {
+      cancelAnimationFrame(id);
+      window.removeEventListener('resize', medir);
+    };
+  }, []);
+
+  const tocarHeroi = (ia: IaId) => {
+    desbloquear();
+    tocar('espadas');
+    setGolpe(null);
+    requestAnimationFrame(() => setGolpe(ia));
+    window.setTimeout(() => setGolpe((g) => (g === ia ? null : g)), 700);
+  };
+
+  const portas = layout.deitado ? 'bottom-[3vh] w-[min(23vw,40vh)]' : 'bottom-[2.5vh] w-[44vw]';
+
   return (
-    <main className="flex min-h-screen flex-col">
-      {/* O topo: Roma Eterna à noite e o nome do jogo */}
-      <header className="relative h-[46vh] min-h-[260px] w-full overflow-hidden sm:h-[52vh]">
-        <CenarioHistoria lugar="roma-noite" />
-        <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(5,3,20,0.1)_0%,rgba(5,3,20,0.05)_50%,#0c0a10_100%)]" aria-hidden />
-        <div className="absolute inset-x-0 top-[10%] flex flex-col items-center px-3 text-center">
-          <p className="animate-fade-up font-pixel text-[9px] tracking-[0.35em] text-[#f2c14e] [text-shadow:2px_2px_0_#000] sm:text-xs">A ARENA DAS GRANDES IDEIAS</p>
-          <h1 className="titulo-jogo abertura-pedra mt-3 font-pixel text-[2.1rem] leading-[1.15] text-[#f2c14e] sm:text-7xl" aria-label="Coliseu das IAs">
-            COLISEU
-            <span className="block text-[1.35rem] text-white sm:text-5xl">DAS IAS</span>
-          </h1>
-          <p className="animate-fade-up mt-3 max-w-md text-sm text-white/85 [text-shadow:1px_1px_0_#000] sm:text-base" style={{ animationDelay: '300ms' }}>
-            Cassius, Octavius e Helios: três IAs que se recusam a pensar igual.
-          </p>
-        </div>
-      </header>
+    <main className="tela-inicial fixed inset-0 select-none overflow-hidden bg-[#070414]">
+      <canvas ref={tela} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated' }} aria-hidden />
 
-      <nav aria-label="Áreas do jogo" className="mx-auto -mt-10 flex w-full max-w-4xl flex-col gap-6 px-4 pb-10 sm:px-8">
-        {coliseu && <PortalColiseu rota={coliseu.rota} frase={coliseu.frase} />}
-        {arcade && <PortalArcade rota={arcade.rota} frase={arcade.frase} />}
+      {/* o nome do jogo, pequeno, no alto */}
+      <h1
+        className="pointer-events-none absolute inset-x-0 flex flex-col items-center font-pixel leading-none"
+        style={{ top: layout.deitado ? '3vh' : '13vh', fontSize: layout.deitado ? 'min(6vmin, 5vw)' : '7.5vw' }}
+        aria-label="Coliseu das IAs"
+      >
+        <span className="text-[#f2c14e] [text-shadow:3px_3px_0_#5a2a12,0_0_14px_rgb(255_208_74/0.5)]" aria-hidden>
+          COLISEU DAS IAS
+        </span>
+        <span className="mt-[0.7em] text-[#53e6d2] [text-shadow:2px_2px_0_#000]" style={{ fontSize: '0.36em' }} aria-hidden>
+          PENSAR DIFERENTE NÃO É CRIME
+        </span>
+      </h1>
+
+      {/* nuvem (salvo ou não) e engrenagem (configurações) e som */}
+      <BarraDoTopo />
+
+      {/* os três na arena: tocar faz o golpe */}
+      <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ bottom: `${layout.chao - 0.4}%` }}>
+        <div className="relative flex items-end justify-center gap-[9%]" style={{ width: `${layout.largura}vw` }}>
+          {IAS.map((ia, i) => (
+            <button
+              key={ia}
+              type="button"
+              aria-label={`${NOME[ia]}: mostrar o golpe`}
+              onClick={() => tocarHeroi(ia)}
+              className={`pointer-events-auto relative w-[12%] ${golpe === ia ? 'heroi-golpe' : ''}`}
+            >
+              <div className="respirar" style={{ animationDelay: `${i * 220}ms` }}>
+                <GladiadorPixel ia={ia} espelhar={i === 2} />
+              </div>
+              {golpe === ia && <span className="heroi-clarao pointer-events-none absolute inset-[-30%] rounded-full" style={{ background: `radial-gradient(circle, ${COR[ia]} 0%, transparent 65%)` }} aria-hidden />}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <nav aria-label="Áreas do jogo">
+        {coliseu && <PortaHistoria rota={coliseu.rota} frase={coliseu.frase} className={`left-[3vw] ${portas}`} />}
+        {arcade && <PortaArcade rota={arcade.rota} frase={arcade.frase} className={`right-[3vw] ${portas}`} />}
       </nav>
-
-      {/* A CONTA (22/11/2026): o Dropbox guarda tudo (a História e o Arcade), então fica aqui na tela inicial. */}
-      <section aria-label="Sua conta" className="mx-auto w-full max-w-4xl px-4 pb-10 sm:px-8">
-        <div className="pixel-box flex flex-col gap-2 p-4">
-          <h2 className="font-pixel text-[10px] text-[#f2c14e] sm:text-xs">SUA CONTA · TUDO SALVO NA NUVEM</h2>
-          <p className="text-xs text-muted">Conecte o Dropbox para guardar a História e o Arcade, continuar em qualquer aparelho e jogar valendo troféus.</p>
-          <SecaoConta />
-        </div>
-      </section>
-
-      <footer className="mt-auto pb-6 text-center text-xs text-muted">Coliseu das IAs · feito pelo Lucas</footer>
     </main>
   );
 }
 
-/**
- * O portão do Coliseu (o modo História): o Coliseu sob as três estrelas, com o Olho do
- * Censor no alto e os três condenados na frente. Ao tocar, os portões de pedra se abrem.
- */
-function PortalColiseu({ rota, frase }: { rota: string; frase: string }) {
+function BarraDoTopo() {
+  const c = useConta();
+  const ligado = useSomLigado();
+  const salvo = !!c.conta && (c.situacao === 'ok' || (c.situacao === 'parado' && !!c.conta.jaSincronizou));
+  const cor = !contaConfigurada() || !c.conta ? '#6a6478' : c.situacao === 'erro' ? '#ff5a5a' : c.situacao === 'sincronizando' ? '#f2c14e' : salvo ? '#53e68a' : '#6a6478';
+  const rotulo = !c.conta ? 'Nuvem: não conectada' : c.situacao === 'erro' ? 'Nuvem: deu erro' : c.situacao === 'sincronizando' ? 'Nuvem: salvando' : salvo ? 'Nuvem: salvo' : 'Nuvem: ainda não salvo';
+  const botao = 'pointer-events-auto grid h-[max(40px,7vmin)] w-[max(40px,7vmin)] place-items-center border-2 border-[#c8962a] bg-black/65 hover:bg-black/85';
+  return (
+    <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between" style={{ padding: 'max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))' }}>
+      <Link to="/configuracoes" onClick={() => tocar('clique')} aria-label={rotulo} title={rotulo} className={botao}>
+        <span className={`block w-[62%] ${c.situacao === 'sincronizando' ? 'piscar' : ''}`} style={{ color: cor }}>
+          <Icone nome="nuvem" className="block w-full" />
+        </span>
+      </Link>
+      <div className="flex gap-2">
+        <button
+          type="button"
+          onClick={() => {
+            alternarSom();
+            tocar('clique');
+          }}
+          aria-label={ligado ? 'Desligar sons' : 'Ligar sons'}
+          aria-pressed={ligado}
+          className={botao}
+        >
+          <Icone nome={ligado ? 'som' : 'mudo'} className="block w-[62%]" />
+        </button>
+        <Link to="/configuracoes" onClick={() => tocar('clique')} aria-label="Configurações" className={botao}>
+          <Icone nome="engrenagem" className="block w-[62%]" />
+        </Link>
+      </div>
+    </div>
+  );
+}
+
+/** O portão do Coliseu: a grade sobe quando passa o dedo; ao tocar, os portões de pedra fecham. */
+function PortaHistoria({ rota, frase, className }: { rota: string; frase: string; className: string }) {
   const navegar = useNavigate();
   const [abrindo, setAbrindo] = useState(false);
   return (
@@ -77,28 +217,39 @@ function PortalColiseu({ rota, frase }: { rota: string; frase: string }) {
           setAbrindo(true);
           window.setTimeout(() => navegar(rota, { state: { portao: true } }), 750);
         }}
-        className="portal-coliseu group animate-fade-up relative block overflow-hidden border-4 border-[#c8962a] bg-black text-fg"
-        style={{ animationDelay: '150ms' }}
+        className={`porta-inicial group absolute flex flex-col border-4 border-[#c8962a] bg-[#120806] shadow-[0_0_0_3px_#000,0_0_24px_rgb(242_193_78/0.35)] ${className}`}
       >
-        {/* A cena: a grade sobe e os três saem do túnel para a areia */}
-        <div className="relative aspect-[16/11] w-full sm:aspect-[2/1]">
-          <CenaPortalColiseu />
-        </div>
-        <div className="flex flex-col items-center gap-1 border-t-4 border-[#c8962a] bg-[linear-gradient(180deg,#2a140c,#120806)] p-3 text-center sm:p-5">
-          <p className="font-pixel text-[8px] tracking-[0.3em] text-[#ff5a5a] sm:text-[10px]">MODO HISTÓRIA</p>
-          <h2 className="font-pixel text-xl text-[#f2c14e] [text-shadow:3px_3px_0_#5a2a12] sm:text-4xl">O COLISEU</h2>
-          <p className="max-w-md text-xs text-white/80 sm:text-sm">{frase}</p>
-          <p className="piscar mt-1 border-2 border-[#f2c14e] bg-black/70 px-3 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">▶ ENTRAR NO COLISEU</p>
-        </div>
+        <svg viewBox="0 0 48 30" shapeRendering="crispEdges" className="block w-full" aria-hidden>
+          <rect width="48" height="30" fill="#2a140c" />
+          {/* pedras */}
+          {Array.from({ length: 6 }, (_, y) => Array.from({ length: 7 }, (_, x) => <rect key={`${x}-${y}`} x={x * 7 + (y % 2) * 3 - 2} y={y * 5} width="6" height="4" fill={(x + y) % 3 ? '#a07a58' : '#8a6448'} />))}
+          {/* o arco aceso por dentro */}
+          <path d="M14 30 V14 Q14 6 24 6 Q34 6 34 14 V30 Z" fill="#140c22" />
+          <path d="M16 30 V15 Q16 9 24 9 Q32 9 32 15 V30 Z" fill="#ffcf6a" opacity="0.85" />
+          {/* a grade que sobe */}
+          <g className="porta-grade" fill="#3a2a1e">
+            {[17, 20, 23, 26, 29].map((x) => <rect key={x} x={x} y="8" width="1" height="22" />)}
+            {[13, 18, 23].map((y) => <rect key={y} x="16" y={y} width="16" height="1" />)}
+          </g>
+          {/* tochas */}
+          {[9, 38].map((x) => (
+            <g key={x}>
+              <rect x={x} y="14" width="1" height="5" fill="#5a3a22" />
+              <rect className="tocha" x={x - 1} y="11" width="3" height="3" fill="#ff9a2a" />
+            </g>
+          ))}
+        </svg>
+        <span className="border-t-4 border-[#c8962a] bg-[linear-gradient(180deg,#3a1c0e,#160a06)] py-[1.2vmin] text-center font-pixel text-[#f2c14e] [text-shadow:2px_2px_0_#5a2a12]" style={{ fontSize: 'max(12px, min(3.6vmin, 3vw))' }}>
+          HISTÓRIA
+        </span>
       </Link>
-      {/* Os portões de pedra fechando (dentro do Coliseu, eles abrem) */}
       {abrindo && <Portoes modo="fecha" />}
     </>
   );
 }
 
-/** Botão do Arcade em forma de tela de fliperama: neon, linhas de TV, gladiadores e "PRESS START". */
-function PortalArcade({ rota, frase }: { rota: string; frase: string }) {
+/** A máquina do Arcade: tela acesa com os três pequenos. */
+function PortaArcade({ rota, frase, className }: { rota: string; frase: string; className: string }) {
   return (
     <Link
       to={rota}
@@ -110,30 +261,35 @@ function PortalArcade({ rota, frase }: { rota: string; frase: string }) {
       }}
       data-area="arcade"
       aria-label={`Imperium Arcade. ${frase}`}
-      className="maquina-arcade group animate-fade-up relative block overflow-hidden bg-bg p-5 text-fg sm:p-8"
-      style={{ animationDelay: '260ms' }}
+      className={`porta-inicial group absolute flex flex-col border-4 border-[#ff4fd8] bg-[#0c0618] shadow-[0_0_0_3px_#000,0_0_24px_rgb(255_79_216/0.45)] ${className}`}
     >
-      <div className="tela-crt pointer-events-none absolute inset-0" aria-hidden />
-      <div className="relative flex flex-col items-center gap-4 text-center">
-        <p className="font-pixel text-[9px] tracking-[0.3em] text-accent-2 sm:text-[10px]">1 OU 2 JOGADORES </p>
-        <h2 className="neon letreiro font-pixel text-2xl leading-snug text-accent sm:text-4xl">Imperium Arcade</h2>
-        <p className="-mt-2 font-pixel text-[8px] tracking-[0.2em] text-[rgb(242_193_78)] sm:text-[10px]">ONDE AS LENDAS DO COLISEU GANHAM VIDA</p>
-        <div className="flex items-end gap-4 sm:gap-10">
-          {IAS.map((id, i) => (
-            <div key={id} className="w-12 transition-transform duration-200 group-hover:-translate-y-2 sm:w-20" style={{ transitionDelay: `${i * 60}ms` }}>
-              <div className="respirar" style={{ animationDelay: `${i * 200}ms` }}>
-                <GladiadorPixel ia={id} espelhar={i === 2} />
-              </div>
+      <div className="relative w-full" style={{ aspectRatio: '48 / 30' }}>
+        <svg viewBox="0 0 48 30" shapeRendering="crispEdges" className="absolute inset-0 block h-full w-full" aria-hidden>
+          <rect width="48" height="30" fill="#1a0c2e" />
+          {/* o gabinete */}
+          <rect x="12" y="1" width="24" height="29" fill="#3a1a5a" />
+          <rect x="13" y="2" width="22" height="4" fill="#ff4fd8" />
+          <rect x="15" y="7" width="18" height="13" fill="#050310" />
+          <rect x="16" y="8" width="16" height="11" fill="#1e3a6a" className="tela-arcade" />
+          <rect x="13" y="21" width="22" height="4" fill="#2a1240" />
+          <rect x="17" y="22" width="2" height="2" fill="#f2c14e" />
+          <rect x="27" y="22" width="2" height="2" fill="#ff5a5a" />
+          <rect x="30" y="22" width="2" height="2" fill="#53e6d2" />
+          {/* luzes do chão */}
+          {[2, 6, 40, 44].map((x) => <rect key={x} x={x} y="27" width="2" height="1" fill="#ff4fd8" opacity="0.6" />)}
+        </svg>
+        {/* os três na tela da máquina */}
+        <div className="absolute left-[34%] top-[30%] flex h-[34%] w-[32%] items-end justify-center gap-[6%]" aria-hidden>
+          {IAS.map((ia, i) => (
+            <div key={ia} className="w-[26%] transition-transform duration-200 group-hover:-translate-y-1" style={{ transitionDelay: `${i * 60}ms` }}>
+              <GladiadorPixel ia={ia} espelhar={i === 2} />
             </div>
           ))}
         </div>
-        <p className="max-w-md text-sm text-muted">{frase}</p>
-        <p className="piscar font-pixel text-xs text-[rgb(242_193_78)] sm:text-sm">▶ PRESS START</p>
-        <div className="mt-1 flex items-center gap-2 font-pixel text-[8px] text-muted sm:text-[9px]">
-          <span className="inline-block h-4 w-2 border-2 border-[rgb(242_193_78)] bg-black" aria-hidden />
-          INSERT COIN · CRÉDITOS 00
-        </div>
       </div>
+      <span className="neon border-t-4 border-[#ff4fd8] bg-[#12082a] py-[1.2vmin] text-center font-pixel text-[#ff9af0]" style={{ fontSize: 'max(12px, min(3.6vmin, 3vw))' }}>
+        ARCADE
+      </span>
     </Link>
   );
 }

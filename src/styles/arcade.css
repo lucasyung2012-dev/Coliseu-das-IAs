@@ -2709,3 +2709,19 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   100% { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .abertura-surgir, .abertura-acender { animation: none; opacity: 1; } }
+
+/* Tela inicial (18/12/2026) */
+body:has(.tela-inicial) .botao-som { display: none; }
+@keyframes heroi-golpe { 0% { transform: translateY(0) scale(1); } 30% { transform: translateY(-38%) scale(1.12); } 55% { transform: translateY(0) scale(1.05, 0.92); } 75% { transform: translateX(8%) scale(1); } 100% { transform: none; } }
+.heroi-golpe { animation: heroi-golpe 0.65s ease-out; }
+@keyframes heroi-clarao { from { opacity: 0.9; transform: scale(0.4); } to { opacity: 0; transform: scale(1.4); } }
+.heroi-clarao { animation: heroi-clarao 0.6s ease-out forwards; }
+.porta-inicial { transition: transform 0.15s ease-out, filter 0.15s; }
+.porta-inicial:hover, .porta-inicial:focus-visible { transform: translateY(-4px) scale(1.03); filter: brightness(1.15); }
+.porta-inicial .porta-grade { transition: transform 0.35s ease-out; }
+.porta-inicial:hover .porta-grade, .porta-inicial:focus-visible .porta-grade { transform: translateY(-12px); }
+@keyframes tocha { 0%, 100% { opacity: 1; } 50% { opacity: 0.55; } }
+.porta-inicial .tocha { animation: tocha 0.5s steps(2) infinite; }
+@keyframes tela-arcade { 0%, 100% { fill: #1e3a6a; } 50% { fill: #2a2a7a; } }
+.porta-inicial .tela-arcade { animation: tela-arcade 1.6s steps(4) infinite; }
+@media (prefers-reduced-motion: reduce) { .heroi-golpe, .heroi-clarao, .porta-inicial .tocha, .porta-inicial .tela-arcade { animation: none; } }

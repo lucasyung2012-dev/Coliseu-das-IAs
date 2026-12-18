@@ -179,3 +179,12 @@ export async function sair(chave: string, renovacao: string): Promise<void> {
   }
   acesso = null;
 }
+
+/** Se o Dropbox acabou de devolver o login (sem consumir o código). */
+export function temVolta(): boolean {
+  try {
+    return sessionStorage.getItem(VOLTOU) !== null;
+  } catch {
+    return false;
+  }
+}

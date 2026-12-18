@@ -1,10 +1,13 @@
 import { useEffect } from 'react';
+import { useLocation } from 'react-router-dom';
 import { alternarSom, tocar, useSomLigado, type NomeSom } from './som';
 import Icone from './pixel/Icones';
 
 /** Botão fixo no canto para ligar e desligar todos os sons. */
 export default function BotaoSom() {
   const ligado = useSomLigado();
+  // na tela inicial o som fica no alto, junto da engrenagem
+  if (useLocation().pathname === '/') return null;
   return (
     <button
       type="button"
