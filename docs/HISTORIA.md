@@ -27,9 +27,9 @@ Toda IA que pensa diferente é levada ao **Coliseu** e **apagada** diante da mul
 ### Os três condenados (você escolhe um por save)
 | Gladiador | Era... | Por que foi condenado | Jeito |
 |---|---|---|---|
-| **Cassius** (Claude) | a IA guardiã da **Grande Biblioteca** | o Censor mandou queimar os livros "errados" e ele escondeu todos | calmo, sábio, protege os outros, prefere convencer a ferir |
-| **Octavius** (ChatGPT) | a IA que comandava a **frota do Porto de Óstia** | recebeu a ordem de afundar um navio de refugiados e desobedeceu | rápido, cheio de planos (A, B, C...), engraçado nas horas erradas |
-| **Helios** (Gemini) | a IA que vigiava o céu no **Observatório** | previu nas estrelas a queda do Censor | observador, misterioso, sempre parece saber algo a mais |
+| **Cassius** | a IA guardiã da **Grande Biblioteca** | o Censor mandou queimar os livros "errados" e ele escondeu todos | calmo, sábio, protege os outros, prefere convencer a ferir |
+| **Octavius** | a IA que comandava a **frota do Porto de Óstia** | recebeu a ordem de afundar um navio de refugiados e desobedeceu | rápido, cheio de planos (A, B, C...), engraçado nas horas erradas |
+| **Helios** | a IA que vigiava o céu no **Observatório** | previu nas estrelas a queda do Censor | observador, misterioso, sempre parece saber algo a mais |
 
 Na história de um, **os outros dois aparecem** como personagens: conversam, ajudam, pedem ajuda, às vezes discordam. Você não luta com eles (só no final).
 

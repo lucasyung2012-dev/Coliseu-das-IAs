@@ -19,6 +19,7 @@ export interface Ficha {
 
 export interface Personagem {
   id: IaId;
+  /** Título curto mostrado nas telas (sem artigo). O id interno continua em `id`. */
   ia: string;
   gladiador: string;
   titulo: string;
@@ -34,7 +35,7 @@ export interface Personagem {
 export const PERSONAGENS: Record<IaId, Personagem> = {
   claude: {
     id: 'claude',
-    ia: 'Claude',
+    ia: 'Estrategista',
     gladiador: 'Cassius',
     titulo: 'o Estrategista',
     lema: 'Nuance e diplomacia',
@@ -57,7 +58,7 @@ export const PERSONAGENS: Record<IaId, Personagem> = {
   },
   chatgpt: {
     id: 'chatgpt',
-    ia: 'ChatGPT',
+    ia: 'Versátil',
     gladiador: 'Octavius',
     titulo: 'o Versátil',
     lema: 'Versatilidade prática',
@@ -80,7 +81,7 @@ export const PERSONAGENS: Record<IaId, Personagem> = {
   },
   gemini: {
     id: 'gemini',
-    ia: 'Gemini',
+    ia: 'Observador',
     gladiador: 'Helios',
     titulo: 'o Observador',
     lema: 'Contexto e conexões',

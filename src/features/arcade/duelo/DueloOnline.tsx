@@ -356,7 +356,7 @@ export default function DueloOnline({ modo }: { modo: ModoOnline }) {
                   </p>
                 ) : iaRepetida && !anfitriao ? (
                   <div className="pixel-box flex flex-col items-center gap-3 p-4 text-center">
-                    <p className="font-pixel text-[10px] text-[rgb(242_193_78)]">O SEU AMIGO JÁ ESTÁ COM {PERSONAGENS[minhaIa].ia.toUpperCase()}. ESCOLHA OUTRA IA:</p>
+                    <p className="font-pixel text-[10px] text-[rgb(242_193_78)]">O SEU AMIGO JÁ ESTÁ COM {PERSONAGENS[minhaIa].gladiador.toUpperCase()}. ESCOLHA OUTRA IA:</p>
                     <div className="flex flex-wrap justify-center gap-3">
                       {IAS.filter((x) => x !== minhaIa).map((x) => (
                         <button
@@ -370,7 +370,7 @@ export default function DueloOnline({ modo }: { modo: ModoOnline }) {
                           className="pixel-box pixel-hover px-3 py-2 font-pixel text-[10px]"
                           style={{ color: `rgb(${PERSONAGENS[x].cor})` }}
                         >
-                          {PERSONAGENS[x].ia.toUpperCase()}
+                          {PERSONAGENS[x].gladiador.toUpperCase()}
                         </button>
                       ))}
                     </div>

@@ -4,8 +4,8 @@ import type { IaId } from './personagens';
  * Maestria: cada combatente sobe de nível com o XP das partidas que valem
  * (vitória +40, empate +20, derrota +20). Pedido do Lucas (20/11/2026): tudo
  * personalizado por combatente. Cada um tem o seu tema:
- * Cassius (Claude) = o Sábio do Fórum; Octavius (ChatGPT) = o General do Porto;
- * Helios (Gemini) = o Vidente das Estrelas. Os níveis são os mesmos para os três.
+ * Cassius = o Sábio do Fórum; Octavius = o General do Porto;
+ * Helios = o Vidente das Estrelas. Os níveis são os mesmos para os três.
  */
 export interface Titulo {
   nivel: number;

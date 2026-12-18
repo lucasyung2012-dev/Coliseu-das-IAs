@@ -202,7 +202,7 @@ describe('duelo v7: gladiador, habilidades e Tribuna', () => {
     expect(golpeDoGladiador(s, 'eu')).toBe(s);
   });
 
-  it('Escudo (Claude), Carta grátis (ChatGPT) e Raio (Gemini)', () => {
+  it('Escudo (Cassius), Carta grátis (Octavius) e Raio (Helios)', () => {
     let s = usarHabilidade({ ...base(), eu: { ...base().eu, carga: 4 } }, 'eu', 'claude');
     s = avancar({ ...s, tropas: [tropa('rival', 20.5, 3)] }, 300);
     expect(s.tribunas.eu).toBe(TRIBUNA_VIDA);

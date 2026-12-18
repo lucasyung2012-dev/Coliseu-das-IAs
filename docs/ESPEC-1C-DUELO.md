@@ -23,9 +23,9 @@ Um combate **rápido**: você junta **2 cartas** num discurso só, o rival faz o
 - A estratégia está em **combinar as 2 cartas**: uma carta forte para uma torcida e outra que agrade as outras duas, sem irritar ninguém.
 
 ## Habilidades no Duelo (uma vez por partida)
-- **Claude, Diplomacia:** se der empate, a vitória é sua.
-- **ChatGPT, Improviso:** troca 1 das 5 cartas por uma nova.
-- **Gemini, Visão:** vê **1 das 2 cartas** do rival antes de escolher as suas.
+- **Cassius, Diplomacia:** se der empate, a vitória é sua.
+- **Octavius, Improviso:** troca 1 das 5 cartas por uma nova.
+- **Helios, Visão:** vê **1 das 2 cartas** do rival antes de escolher as suas.
 
 ## O rival
 - Escolhe a **melhor dupla** de cartas para as 3 torcidas, com o mesmo acerto por liga do Tribunal (40% em Recrutas até 90% em Imperadores). No Modo Treino, pela dificuldade escolhida.

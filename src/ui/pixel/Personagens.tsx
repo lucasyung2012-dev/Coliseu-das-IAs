@@ -23,7 +23,7 @@ export function GladiadorPixel({ ia, armadura, liga = 0, className, escala, espe
   const p = PERSONAGENS[ia];
   return (
     <span className={`relative block ${className ?? ''}`} style={escala ? { width: 23 * escala } : undefined}>
-      <Sprite grade={grade(ia, liga, expressao)} paleta={paletaGladiador(p.cor, armadura, ia)} titulo={`${p.gladiador} (${p.ia})`} espelhar={espelhar} />
+      <Sprite grade={grade(ia, liga, expressao)} paleta={paletaGladiador(p.cor, armadura, ia)} titulo={`${p.gladiador}, ${p.titulo}`} espelhar={espelhar} />
     </span>
   );
 }

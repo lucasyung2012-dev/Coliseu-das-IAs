@@ -71,7 +71,7 @@ export default function DoisJogadores() {
                         tocar('start');
                         setJogador2(id);
                       }}
-                      aria-label={`Jogador 2 com ${PERSONAGENS[id].ia}`}
+                      aria-label={`Jogador 2 com ${PERSONAGENS[id].gladiador}`}
                       className="pixel-box pixel-hover flex flex-col items-center gap-1 p-3"
                       style={{ boxShadow: `0 0 0 2px rgb(${PERSONAGENS[id].cor})` }}
                     >
@@ -79,7 +79,7 @@ export default function DoisJogadores() {
                         <GladiadorPixel ia={id} />
                       </span>
                       <span className="font-pixel text-[9px]" style={{ color: `rgb(${PERSONAGENS[id].cor})` }}>
-                        {PERSONAGENS[id].ia.toUpperCase()}
+                        {PERSONAGENS[id].gladiador.toUpperCase()}
                       </span>
                       <span className="text-[10px] text-muted">Baralho {ESTILOS[ESTILO_PREFERIDO[id]].nome}</span>
                     </button>

@@ -21,7 +21,7 @@ Lá dentro fica só um arquivo: `progresso.json` (troféus, Maestria e históric
    - **OAuth 2 → Redirect URIs:** adicione `https://lucasyung2012-dev.github.io/Coliseu-das-IAs/` e clique em **Add**.
    - **Allow public clients (Implicit Grant & PKCE):** deixe em **Allow**.
    - Copie o **App key** (letras e números). O **App secret** não é usado: não copie nem mande para ninguém.
-5. Mande o **App key** para o Claude. Ele coloca a chave em `src/config.ts` (ela não é segredo) e publica.
+5. Mande o **App key** para o assistente que programa o jogo. Ele coloca a chave em `src/config.ts` (ela não é segredo) e publica.
 
 O app fica em "Development" no Dropbox, o que basta para a família (até 500 contas).
 

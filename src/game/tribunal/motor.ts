@@ -92,7 +92,7 @@ export interface EstadoTribunal {
   rivalRespondeDepois: boolean;
   habilidadeUsada: boolean;
   habilidadeRivalUsada: boolean;
-  /** Visão do Gemini ativa neste tempo: a carta do rival aparece. */
+  /** Visão do Helios ativa neste tempo: a carta do rival aparece. */
   visao: boolean;
   /** O que aconteceu antes da escolha deste tempo (ex.: habilidade do rival). */
   avisos: string[];

@@ -68,9 +68,9 @@ Cada jurado **ama** um tema (+2), **gosta** de outro (+1) e **não gosta** de um
 - **Tempo 3, Alegações finais:** cartas de fechamento, mais fortes. **Neste tempo os efeitos valem 1,5×**, para a virada ser possível até o fim.
 
 ## 8. Habilidade da IA (uma vez por partida)
-- **Claude, Diplomacia:** escolhe um jurado que está do lado do rival e o traz de volta ao meio (0).
-- **ChatGPT, Improviso:** troca **1 carta** da mão por uma nova (decidido pelo Lucas em 18/11/2026).
-- **Gemini, Visão:** vê a carta do rival **antes** de escolher a sua, neste tempo.
+- **Cassius, Diplomacia:** escolhe um jurado que está do lado do rival e o traz de volta ao meio (0).
+- **Octavius, Improviso:** troca **1 carta** da mão por uma nova (decidido pelo Lucas em 18/11/2026).
+- **Helios, Visão:** vê a carta do rival **antes** de escolher a sua, neste tempo.
 
 ## 9. O rival (IA do jogo)
 - Ele olha os jurados e calcula qual carta rende mais.
@@ -104,4 +104,4 @@ Cada jurado **ama** um tema (+2), **gosta** de outro (+1) e **não gosta** de um
 2. O **Tempo 3 valendo 1,5×** é uma boa?
 3. **Empate** sem troféus está bom?
 4. Quer **outros dilemas** no lugar de algum dos 10?
-5. A habilidade do ChatGPT: **trocar a mão inteira** ou **trocar 1 carta**?
+5. A habilidade do Octavius: **trocar a mão inteira** ou **trocar 1 carta**?

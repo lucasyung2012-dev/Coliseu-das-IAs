@@ -312,13 +312,13 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
           <div className="grid gap-3 sm:grid-cols-2">
             <div>
               <p className="mb-1 font-pixel text-[9px]" style={{ color: VERDE }}>
-                ▶ VOCÊ · {voce.ia.toUpperCase()} ({voce.gladiador.toUpperCase()})
+                ▶ VOCÊ · {voce.gladiador.toUpperCase()} · {voce.ia.toUpperCase()}
               </p>
               <CartaView carta={ultima.cartaJogador} e={e} cor={VERDE} tempoFixo={ultima.tempo} revelada />
             </div>
             <div>
               <p className="mb-1 font-pixel text-[9px]" style={{ color: VERMELHO }}>
-                ◀ RIVAL · {dele.ia.toUpperCase()} ({dele.gladiador.toUpperCase()})
+                ◀ RIVAL · {dele.gladiador.toUpperCase()} · {dele.ia.toUpperCase()}
               </p>
               <CartaView carta={ultima.cartaRival} e={e} cor={VERMELHO} tempoFixo={ultima.tempo} doRival revelada />
             </div>
@@ -570,10 +570,10 @@ function Combatente({
           {quem === 'voce' ? 'VOCÊ' : 'RIVAL'}
         </p>
         <p className="mt-1 truncate text-sm font-semibold sm:text-base">
-          <span style={{ color: corDe(id) }}>{p.emblema}</span> {p.ia}
+          <span style={{ color: corDe(id) }}>{p.emblema}</span> {p.gladiador}
         </p>
         <p className="truncate text-[11px] text-muted sm:text-xs">
-          {PATENTES[liga]} {p.gladiador}
+          {PATENTES[liga]} · {p.ia}
         </p>
         <p className="mt-1 inline-block px-1.5 py-0.5 font-pixel text-[7px] text-black sm:text-[9px]" style={{ background: cor }}>
           {lado.nome.toUpperCase()}

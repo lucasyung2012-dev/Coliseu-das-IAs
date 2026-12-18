@@ -121,7 +121,7 @@ describe('partida', () => {
 });
 
 describe('habilidades', () => {
-  it('Claude (Diplomacia) traz de volta ao meio um jurado do lado do rival, uma vez só', () => {
+  it('Cassius (Diplomacia) traz de volta ao meio um jurado do lado do rival, uma vez só', () => {
     let e = partida({ ia: 'claude' });
     e = { ...e, ponteiros: { ...e.ponteiros, cetico: -3 } };
     e = usarHabilidade(e, { tipo: 'diplomacia', jurado: 'cetico' });
@@ -131,7 +131,7 @@ describe('habilidades', () => {
     expect(ponteiro(de_novo, 'logico')).toBe(-2);
   });
 
-  it('ChatGPT (Improviso) troca 1 carta da mão pela primeira da reserva', () => {
+  it('Octavius (Improviso) troca 1 carta da mão pela primeira da reserva', () => {
     const e = partida({ ia: 'chatgpt', rival: 'claude' });
     const sai = e.mao[1]!;
     const entra = e.reserva[0]!;
@@ -141,13 +141,13 @@ describe('habilidades', () => {
     expect(depois.mao).toHaveLength(4);
   });
 
-  it('Gemini (Visão) revela a carta do rival neste tempo', () => {
+  it('Helios (Visão) revela a carta do rival neste tempo', () => {
     const e = usarHabilidade(partida({ ia: 'gemini', rival: 'claude' }), { tipo: 'visao' });
     expect(e.visao).toBe(true);
     expect(e.cartaRival).not.toBeNull();
   });
 
-  it('o rival Gemini responde depois do jogador no 3º tempo', () => {
+  it('o rival Helios responde depois do jogador no 3º tempo', () => {
     let e = partida({ ia: 'claude', rival: 'gemini' });
     e = avancar(jogarAleatoria(e, fixo), fixo);
     e = avancar(jogarAleatoria(e, fixo), fixo);

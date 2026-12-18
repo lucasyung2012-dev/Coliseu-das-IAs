@@ -1,6 +1,6 @@
 # O plano grande: o Ludus, a forja, as habilidades, os treinos e o começo da história (06/12/2026)
 
-Tudo o que o Lucas e o Claude decidiram juntos em 06/12/2026. Todas as falas são rascunho: o Lucas reescreve.
+Tudo o que o Lucas e o assistente decidiram juntos em 06/12/2026. Todas as falas são rascunho: o Lucas reescreve.
 
 ---
 

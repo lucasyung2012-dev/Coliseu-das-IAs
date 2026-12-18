@@ -104,7 +104,7 @@ describe('App', () => {
   it('troca o gladiador em destaque ao escolher outra IA', () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
     abrir('/arena');
-    fireEvent.click(screen.getByRole('radio', { name: /Gemini/ }));
+    fireEvent.click(screen.getByRole('radio', { name: /Helios/ }));
     expect(screen.getByRole('heading', { level: 2, name: 'HELIOS' })).toBeInTheDocument();
   });
 

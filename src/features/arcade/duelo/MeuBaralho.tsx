@@ -87,7 +87,7 @@ export default function SalaDoDuelo() {
         <header className="text-center">
           <h1 className="neon font-pixel text-xl text-accent sm:text-3xl">⚔ SALA DO DUELO</h1>
           <p className="mt-2 text-sm text-muted">
-            Monte o seu baralho e escolha como jogar. <span style={{ color: forte }}>{ia.ia}</span> gosta de jogar com{' '}
+            Monte o seu baralho e escolha como jogar. <span style={{ color: forte }}>{ia.gladiador}</span> gosta de jogar com{' '}
             <strong className="text-[rgb(242_193_78)]">{estilo}</strong>: o baralho inicial dele é desse estilo.
           </p>
         </header>
@@ -131,7 +131,7 @@ export default function SalaDoDuelo() {
                   }}
                   className="font-pixel text-[8px] text-muted hover:text-accent"
                 >
-                  ↺ BARALHO INICIAL DO {ia.ia.toUpperCase()} ({estilo.toUpperCase()})
+                  ↺ BARALHO INICIAL DO {ia.gladiador.toUpperCase()} ({estilo.toUpperCase()})
                 </button>
               </div>
             </section>

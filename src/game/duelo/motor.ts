@@ -605,7 +605,7 @@ function moverTropas(s0: EstadoDuelo): EstadoDuelo {
   return s;
 }
 
-/** Golpe numa Tribuna (o Escudo do Claude segura). Conta para a habilidade de quem bateu. */
+/** Golpe numa Tribuna (o Escudo do Cassius segura). Conta para a habilidade de quem bateu. */
 function baterNaTribuna(s0: EstadoDuelo, alvo: Lado, dano: number): EstadoDuelo {
   let s = s0;
   if (s[alvo].escudo > 0) {
@@ -713,7 +713,7 @@ export function resultadoFinal(s: EstadoDuelo): 'vitoria' | 'derrota' | 'empate'
   return s.tribunas.eu > s.tribunas.rival ? 'vitoria' : s.tribunas.rival > s.tribunas.eu ? 'derrota' : 'empate';
 }
 
-/** Baralho inicial de cada IA: o do estilo que ela gosta (Claude = Muralha, ChatGPT = Pressa, Gemini = Artilharia). */
+/** Baralho inicial de cada IA: o do estilo que ela gosta (Cassius = Muralha, Octavius = Pressa, Helios = Artilharia). */
 export function baralhoInicial(ia: IaId): TipoCarta[] {
   return [...ESTILOS[ESTILO_PREFERIDO[ia]].cartas];
 }

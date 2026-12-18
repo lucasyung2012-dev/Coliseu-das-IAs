@@ -177,7 +177,7 @@ export default function ArcadeHub() {
                   type="button"
                   role="radio"
                   aria-checked={ativo}
-                  aria-label={`${PERSONAGENS[id].ia}: ${PERSONAGENS[id].gladiador}`}
+                  aria-label={`${PERSONAGENS[id].gladiador}, ${PERSONAGENS[id].titulo}`}
                   onClick={() => trocarPara(id)}
                   style={varIa(id)}
                   className={`pixel-box flex flex-col items-center gap-2 p-3 transition hover:-translate-y-0.5 ${
@@ -187,7 +187,7 @@ export default function ArcadeHub() {
                   <div key={ativo ? `ativo-${troca.n}` : 'parado'} className={`w-10 sm:w-14 ${ativo && troca.n > 0 ? 'pulo' : ''}`}>
                     <GladiadorPixel ia={id} liga={indiceLiga(p.trofeus[id])} />
                   </div>
-                  <span className="font-pixel text-[9px] sm:text-[10px]">{PERSONAGENS[id].ia}</span>
+                  <span className="font-pixel text-[9px] sm:text-[10px]">{PERSONAGENS[id].gladiador}</span>
                   <span className="text-[11px] tabular-nums text-muted">🏆 {p.trofeus[id]}</span>
                 </button>
               );
@@ -403,7 +403,7 @@ function Historico({ partidas }: { partidas: Partida[] }) {
                       </p>
                       <p className="text-muted">"{pt.dilema}"</p>
                       <p>
-                        {PERSONAGENS[pt.ia].gladiador} ({PERSONAGENS[pt.ia].ia}) contra {PERSONAGENS[pt.rival].gladiador} ({PERSONAGENS[pt.rival].ia})
+                        {PERSONAGENS[pt.ia].gladiador} contra {PERSONAGENS[pt.rival].gladiador}
                       </p>
                       <p>
                         {pt.treino ? 'Treino: não valeu troféus nem XP.' : `Troféus: ${pt.trofeus > 0 ? '+' : ''}${pt.trofeus} · XP de Maestria: +${pt.xp}`}
