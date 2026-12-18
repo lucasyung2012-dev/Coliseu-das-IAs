@@ -23,6 +23,7 @@ import { FrenteArena, FundoArena } from './FundoArena';
 import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia, noMundo } from './EstadioIso';
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
+import EscudoCassius from './EscudoCassius';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
 import { novaPlateia, passoPlateia, reacaoAgora, type GritoPlateia } from '@/game/acao/plateia';
@@ -1577,7 +1578,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             )}
             {/* defesa: escudo ou espelho */}
-            {h.defendendo && (
+            {h.defendendo && gd.defesa.tipo === 'escudo' && (
+              <span className="absolute top-[8%] block w-[58%]" style={{ [hd > 0 ? 'right' : 'left']: '-26%', zIndex: 2 } as CSSProperties} aria-hidden>
+                <EscudoCassius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />
+              </span>
+            )}
+            {h.defendendo && gd.defesa.tipo !== 'escudo' && (
               <span
                 className="absolute top-[24%] block h-[52%] w-[22%] rounded-md border-[0.4vmin] border-black"
                 style={{ [hd > 0 ? 'right' : 'left']: '-14%', background: gd.defesa.tipo === 'espelho' ? 'linear-gradient(135deg, #fff8, #9fe8ff, #fff8)' : `linear-gradient(90deg, ${gd.cor}, #f2c14e 50%, ${gd.cor})`, boxShadow: t - h.defesaDesde < 0.18 ? '0 0 2vmin #fff' : undefined } as CSSProperties}
