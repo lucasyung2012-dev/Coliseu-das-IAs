@@ -90,9 +90,9 @@ export default function BootArcade({ onFim }: { onFim: () => void }) {
             <div className="absolute left-[12.5%] top-[20%] h-[43.3%] w-[75%] overflow-hidden bg-[#050310]">
               {fase !== 'moeda' && <div className="boot-ligar absolute inset-0 bg-[#e8f8ff]" />}
               {fase !== 'moeda' && (
-                <div className="absolute inset-0 flex items-end justify-center gap-[8%] bg-[#1e3a6a] pb-[10%] opacity-0 [animation:boot-aparece_0.2s_0.25s_forwards]">
+                <div className="absolute inset-0 flex items-end justify-center gap-[4%] bg-[#1e3a6a] pb-[10%] opacity-0 [animation:boot-aparece_0.2s_0.25s_forwards]">
                   {IAS.map((ia, i) => (
-                    <div key={ia} className="w-[18%]">
+                    <div key={ia} className="w-[27%]">
                       <GladiadorPixel ia={ia} espelhar={i === 2} />
                     </div>
                   ))}

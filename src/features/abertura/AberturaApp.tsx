@@ -452,9 +452,9 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
 
       {/* os três gladiadores, onde as estrelas caíram */}
       <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ bottom: `${layout.chao - 0.4}%` }} aria-hidden>
-        <div className="relative flex items-end justify-center gap-[9%]" style={{ width: `${layout.largura}vw` }}>
+        <div className="relative flex items-end justify-center gap-[5%]" style={{ width: `${layout.largura}vw` }}>
           {IAS.map((ia, i) => (
-            <div key={ia} className={`w-[12%] ${gladiadores ? 'abertura-surgir' : 'opacity-0'}`} style={{ animationDelay: `${i * 140}ms` }}>
+            <div key={ia} className={`w-[18%] min-w-[17vw] sm:min-w-0 ${gladiadores ? 'abertura-surgir' : 'opacity-0'}`} style={{ animationDelay: `${i * 140}ms` }}>
               <GladiadorPixel ia={ia} espelhar={i === 2} />
             </div>
           ))}

@@ -137,14 +137,14 @@ export default function Home() {
 
       {/* os três na arena: tocar faz o golpe */}
       <div className="pointer-events-none absolute inset-x-0 flex justify-center" style={{ bottom: `${layout.chao - 0.4}%` }}>
-        <div className="relative flex items-end justify-center gap-[9%]" style={{ width: `${layout.largura}vw` }}>
+        <div className="relative flex items-end justify-center gap-[5%]" style={{ width: `${layout.largura}vw` }}>
           {IAS.map((ia, i) => (
             <button
               key={ia}
               type="button"
               aria-label={`${NOME[ia]}: mostrar o golpe`}
               onClick={() => tocarHeroi(ia)}
-              className={`pointer-events-auto relative w-[12%] ${golpe === ia ? 'heroi-golpe' : ''}`}
+              className={`pointer-events-auto relative w-[18%] min-w-[17vw] sm:min-w-0 ${golpe === ia ? 'heroi-golpe' : ''}`}
             >
               <div className="respirar" style={{ animationDelay: `${i * 220}ms` }}>
                 <GladiadorPixel ia={ia} espelhar={i === 2} />

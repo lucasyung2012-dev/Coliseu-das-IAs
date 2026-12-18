@@ -280,7 +280,7 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
       {fase >= 1 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[5%] flex justify-center gap-[8vmin]" aria-hidden>
           {IAS.map((ia, i) => (
-            <div key={ia} className="abertura-surgir w-[max(56px,14vmin)]" style={{ animationDelay: `${i * 120}ms` }}>
+            <div key={ia} className="abertura-surgir w-[max(76px,20vmin)]" style={{ animationDelay: `${i * 120}ms` }}>
               <GladiadorPixel ia={ia} espelhar={i === 2} />
             </div>
           ))}
