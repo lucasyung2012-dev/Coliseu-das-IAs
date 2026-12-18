@@ -26,7 +26,7 @@ import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fa
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import EscudoCassius from './EscudoCassius';
-import { EspelhoHelios, RedeOctavius } from './DefesasPixel';
+import { RedeOctavius } from './DefesasPixel';
 import { AlvoBarril, BarrilPixel, LivrosDesabando, NoiteEclipse, PilhaLivros, TabuasVoando, TransicaoFundura } from './EfeitosEspecial';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
@@ -1659,23 +1659,38 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 <EscudoCassius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />
               </span>
             )}
-            {h.defendendo && gd.defesa.tipo !== 'escudo' && (
+            {/* a REDE do Octavius enrolada no braço, subindo girando */}
+            {h.defendendo && gd.defesa.tipo === 'rede' && (
               <span
-                className={`absolute block ${gd.defesa.tipo === 'espelho' ? 'top-[14%] w-[46%]' : 'top-[30%] w-[38%]'}`}
+                className="absolute top-[30%] block w-[38%]"
                 style={{
-                  [hd > 0 ? 'right' : 'left']: gd.defesa.tipo === 'espelho' ? '-22%' : '-12%',
+                  [hd > 0 ? 'right' : 'left']: '-12%',
                   zIndex: 2,
-                  // levantar: vem de baixo girando (o espelho ainda vira de frente, como uma moeda)
                   transform: (() => {
                     const k = ease3(Math.min(1, (t - h.defesaDesde) / 0.13));
-                    return `translateY(${(1 - k) * 40}%) rotate(${(1 - k) * 40 * hd}deg) scale(${gd.defesa.tipo === 'espelho' ? Math.max(0.15, k) : 0.7 + 0.3 * k}, ${0.7 + 0.3 * k})`;
+                    return `translateY(${(1 - k) * 40}%) rotate(${(1 - k) * 40 * hd}deg) scale(${0.7 + 0.3 * k})`;
                   })(),
                   transformOrigin: '50% 90%',
                 } as CSSProperties}
                 aria-hidden
               >
-                {gd.defesa.tipo === 'espelho' ? <EspelhoHelios brilho={t - h.defesaDesde < 0.18} /> : <RedeOctavius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />}
+                <RedeOctavius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />
               </span>
+            )}
+            {/* o ESPELHO do Helios: é o que ele já leva no braço; defendendo, ele acende (e estoura de luz no bloqueio perfeito) */}
+            {h.defendendo && gd.defesa.tipo === 'espelho' && (
+              <span
+                className="pointer-events-none absolute top-[50%] block aspect-square w-[30%] rounded-full"
+                style={{
+                  [hd > 0 ? 'left' : 'right']: '-4%',
+                  translate: '0 -50%',
+                  zIndex: 2,
+                  background: t - h.defesaDesde < 0.18 ? 'radial-gradient(circle, #ffffff 0 30%, #fff6c0cc 45%, transparent 70%)' : 'radial-gradient(circle, #e8fbffaa 0 28%, #9fe8ff55 45%, transparent 70%)',
+                  opacity: Math.min(1, (t - h.defesaDesde) / 0.08) * (0.85 + 0.15 * Math.sin(t * 18)),
+                  scale: `${t - h.defesaDesde < 0.18 ? 1.5 : 1}`,
+                }}
+                aria-hidden
+              />
             )}
             {/* o rastro do golpe */}
             {ativo && g && h.golpe && !g.tiro && !g.queda && (
