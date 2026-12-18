@@ -22,6 +22,7 @@ export const EMOJI_ICONE: Record<string, string> = {
   '🚫': 'proibido', '✕': 'xis', '✖': 'xis', '✗': 'xis', '🗼': 'torre', '🏰': 'torre', '🔑': 'chave', '🏹': 'flecha', '🔔': 'sino',
   '▶': 'dir', '►': 'dir', '◀': 'esq', '◄': 'esq', '→': 'dir', '←': 'esq', '↓': 'baixo', '↑': 'cima', '⤒': 'pular', '×': 'xis',
   '🪞': 'espelho', '⛵': 'barco', '❤': 'coracao', '➕': 'mais', '🔱': 'tridente', '💪': 'mao', '🌍': 'globo', '🎵': 'som', '♪': 'som',
+  '◈': 'eclipse', '📱': 'celular', '●': 'bola', '○': 'anel', '■': 'cheio', '□': 'vazio', '▼': 'baixo', '▾': 'baixo', '▴': 'cima', '▲': 'cima',
 };
 
 // Os emojis do mapa (com ou sem o "seletor de emoji" U+FE0F logo depois).

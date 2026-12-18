@@ -1,3 +1,4 @@
+import Icone from '@/ui/pixel/Icones';
 import { useState, type ReactNode } from 'react';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { CAPITULOS } from '@/game/historia/roteiro';
@@ -235,9 +236,15 @@ export function LinhaDoTempo({ saves, segredos, ato }: { saves: SaveHistoria[]; 
                   style={{ transformOrigin: `${p.x}px ${p.y}px` }}
                 >
                   <circle cx={p.x} cy={p.y} r="6.2" fill={st === 'nao' ? '#efe0b8' : cor} stroke={st === 'aqui' ? '#ffffff' : st === 'nao' ? '#a08060' : '#3a2410'} strokeWidth={st === 'aqui' ? 2 : 1.3} />
-                  <text x={p.x} y={p.y + 2.5} textAnchor="middle" fontSize="7" className="font-pixel" fill={st === 'nao' ? '#a08060' : '#1a0e06'}>
-                    {st === 'feito' ? '✓' : n}
-                  </text>
+                  {st === 'feito' ? (
+                    <foreignObject x={p.x - 4} y={p.y - 4} width={8} height={8}>
+                      <Icone nome="check" className="block w-full" />
+                    </foreignObject>
+                  ) : (
+                    <text x={p.x} y={p.y + 2.5} textAnchor="middle" fontSize="7" className="font-pixel" fill={st === 'nao' ? '#a08060' : '#1a0e06'}>
+                      {n}
+                    </text>
+                  )}
                 </g>
               );
             }),

@@ -10,6 +10,7 @@ import GladiadorEnfeitado, { useAparencia } from '@/ui/pixel/GladiadorEnfeitado'
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { tocar } from '@/ui/som';
 import { Faiscas } from './cenas/Palco';
+import Icone from '@/ui/pixel/Icones';
 import { Animados, Bandeira, Marco, Terreno } from './mapa/MapaArte';
 
 const L = 360;
@@ -139,9 +140,9 @@ export default function MapaTrofeus() {
                     <Marco liga={pa.liga} x={pa.x + ladoDoMarco * 62} y={pa.y - 4} alcancado={alcancada} />
                     <circle cx={pa.x} cy={pa.y} r={19} fill={alcancada ? '#f2c14e' : '#d9c49a'} stroke="#5a3414" strokeWidth={3} filter={alcancada ? 'url(#brilho-ouro)' : undefined} />
                     <circle cx={pa.x} cy={pa.y} r={13} fill="none" stroke="#5a3414" strokeWidth={1.5} strokeDasharray="3 3" />
-                    <text x={pa.x} y={pa.y + 6} textAnchor="middle" fontSize={16}>
-                      {alcancada ? '🏆' : '🔒'}
-                    </text>
+                    <foreignObject x={pa.x - 9} y={pa.y - 9} width={18} height={18}>
+                      <Icone nome={alcancada ? 'trofeu' : 'cadeado'} className="block w-full" />
+                    </foreignObject>
                     {alcancada && <Bandeira x={pa.x + 14} y={pa.y - 14} />}
                   </g>
                 );
