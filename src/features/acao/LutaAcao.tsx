@@ -282,6 +282,7 @@ function telaParaChao(e: Entrada, sx: number, sy: number) {
 }
 const TROCAS: Record<string, Quem> = { '1': 'cassius', '2': 'octavius', '3': 'helios' };
 const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
+const ease3 = (x: number) => 1 - Math.pow(1 - x, 3);
 const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'golpe', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
 
 /** A pose do gladiador agora: deslocamento, giro e esticada (tudo calculado do estado, quadro a quadro). */
@@ -1593,7 +1594,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             )}
             {/* defesa: escudo ou espelho */}
             {h.defendendo && gd.defesa.tipo === 'escudo' && (
-              <span className="absolute top-[8%] block w-[58%]" style={{ [hd > 0 ? 'right' : 'left']: '-26%', zIndex: 2 } as CSSProperties} aria-hidden>
+              <span
+                className="absolute top-[8%] block w-[58%]"
+                style={{
+                  [hd > 0 ? 'right' : 'left']: '-26%',
+                  zIndex: 2,
+                  // levantar o escudo: vem de baixo, girando, até ficar firme na frente
+                  transform: (() => {
+                    const k = ease3(Math.min(1, (t - h.defesaDesde) / 0.13));
+                    return `translateY(${(1 - k) * 38}%) rotate(${(1 - k) * 32 * (hd > 0 ? 1 : -1)}deg) scale(${0.7 + 0.3 * k})`;
+                  })(),
+                  transformOrigin: '50% 90%',
+                } as CSSProperties}
+                aria-hidden
+              >
                 <EscudoCassius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />
               </span>
             )}

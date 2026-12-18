@@ -24,7 +24,10 @@ const PARTES = [
   { nome: 'PARTE 2', sub: 'EM BREVE', acesa: false },
   { nome: 'PARTE 3', sub: 'EM BREVE', acesa: false },
 ];
-const COR_POVO = ['#c86a3a', '#e0c08a', '#7a4a8a', '#3a8a7a', '#d0a040', '#a03a3a', '#e8e0d0', '#5a7ac8'];
+const POVO_COR = (n: number, k: number) => {
+  const [r = 0, g = 0, b = 0] = [[200, 106, 58], [224, 192, 138], [122, 74, 138], [58, 138, 122], [208, 160, 64], [160, 58, 58], [232, 224, 208], [90, 122, 200]][n % 8]!;
+  return `rgb(${Math.round(r * k)},${Math.round(g * k)},${Math.round(b * k)})`;
+};
 
 const entre = (t: number, a: number, b: number) => Math.min(1, Math.max(0, (t - a) / (b - a)));
 const ease = (x: number) => 1 - Math.pow(1 - x, 3);
@@ -35,58 +38,102 @@ function lugarEstrelas(W: number, H: number) {
   return [0.25, 0.5, 0.75].map((f, i) => ({ x: Math.round(W * f), y: y + (i === 1 ? -4 : 2) }));
 }
 
+function arco(c: CanvasRenderingContext2D, cx: number, base: number, w: number, h: number) {
+  const r = w / 2;
+  c.moveTo(cx - r, base);
+  c.lineTo(cx - r, base - h + r);
+  c.arc(cx, base - h + r, r, Math.PI, 0);
+  c.lineTo(cx + r, base);
+  c.closePath();
+}
+
 function desenharTunel(c: CanvasRenderingContext2D, W: number, H: number, t: number) {
+  const cx = W / 2,
+    vy = H * 0.5; // ponto de fuga
+  const chao = H; // a base dos arcos perto da câmera
   c.fillStyle = '#0a0604';
   c.fillRect(0, 0, W, H);
-  const cx = W / 2,
-    cy = H * 0.55;
-  // a luz no fim do túnel (cresce)
-  const luz = ease(entre(t, 300, 1900));
-  const lw = 6 + luz * W * 0.5,
-    lh = 8 + luz * H * 0.6;
+  // chão de areia batida, com riscos que fogem para o fundo
+  c.fillStyle = '#2a1a10';
+  c.beginPath();
+  c.moveTo(0, H);
+  c.lineTo(cx - 6, vy + 6);
+  c.lineTo(cx + 6, vy + 6);
+  c.lineTo(W, H);
+  c.closePath();
+  c.fill();
+  // juntas do chão (faixas que ficam mais finas no fundo)
+  c.fillStyle = '#22150c';
+  for (let k = 1; k < 9; k++) {
+    const y = Math.round(vy + 6 + (H - vy) * Math.pow(k / 9, 1.8));
+    c.fillRect(0, y, W, 1);
+  }
+  // a luz da arena no fim (cresce)
+  const luz = ease(entre(t, 200, 1850));
+  const lw = 8 + luz * W * 0.32,
+    lh = 10 + luz * H * 0.42;
+  c.fillStyle = 'rgba(255,220,150,0.18)';
+  c.beginPath();
+  arco(c, cx, vy + 6 + lh * 0.15, lw * 1.35, lh * 1.25);
+  c.fill();
   c.fillStyle = '#ffe9b0';
-  c.fillRect(Math.round(cx - lw / 2), Math.round(cy - lh * 0.65), Math.round(lw), Math.round(lh));
-  c.fillStyle = 'rgba(255,220,150,0.25)';
-  c.fillRect(Math.round(cx - lw), Math.round(cy - lh), Math.round(lw * 2), Math.round(lh * 1.6));
-  // arcos de pedra vindo na direção da câmera (do longe para o perto)
-  const vel = t / 520;
-  const arcos: number[] = [];
-  for (let k = 0; k < 7; k++) arcos.push(((k - vel) % 7 + 7) % 7);
-  arcos.sort((a, b) => b - a);
-  for (const d of arcos) {
-    const z = 0.35 + d * 0.9; // distância
-    const s = 1 / z;
-    const aw = W * 0.55 * s,
-      ah = H * 0.75 * s;
-    const x0 = Math.round(cx - aw / 2),
-      y0 = Math.round(cy - ah * 0.7);
-    const g = Math.round(Math.max(1, 9 * s));
-    const tom = Math.max(0, Math.min(1, 1.2 - d * 0.18));
-    const pedra = `rgb(${Math.round(90 * tom)},${Math.round(66 * tom)},${Math.round(48 * tom)})`;
-    c.fillStyle = pedra;
-    // laterais e o alto (arco feito em degraus)
-    c.fillRect(x0 - g, y0, g, Math.round(ah));
-    c.fillRect(x0 + Math.round(aw), y0, g, Math.round(ah));
-    for (let i = 0; i < 4; i++) {
-      const recuo = Math.round((aw / 2) * (1 - Math.cos(((i + 1) / 5) * (Math.PI / 2))));
-      c.fillRect(x0 + recuo - g, y0 - g - Math.round(i * g * 0.6), Math.round(aw) - recuo * 2 + g * 2, g);
+  c.beginPath();
+  arco(c, cx, vy + 6 + lh * 0.12, lw, lh);
+  c.fill();
+  // os arcos de pedra, do fundo para a frente (anéis grossos com blocos)
+  const vel = t / 430;
+  const lista: number[] = [];
+  for (let k = 0; k < 8; k++) lista.push((((k - vel) % 8) + 8) % 8);
+  lista.sort((p, q) => q - p);
+  for (const d of lista) {
+    const s = 1 / (0.28 + d * 0.62);
+    const base = vy + (chao - vy) * Math.min(1.6, s * 0.95);
+    const aw = W * 0.5 * s,
+      ah = H * 0.72 * s;
+    const g = Math.max(2, 15 * s);
+    const tom = Math.max(0.12, Math.min(1, 1.25 - d * 0.16));
+    const cor = (r: number, gg: number, b: number) => `rgb(${Math.round(r * tom)},${Math.round(gg * tom)},${Math.round(b * tom)})`;
+    c.fillStyle = cor(104, 78, 56);
+    c.beginPath();
+    arco(c, cx, base, aw + g * 2, ah + g);
+    arco(c, cx, base, aw, ah);
+    c.fill('evenodd');
+    // juntas entre os blocos do arco
+    if (s > 0.45) {
+      c.fillStyle = cor(56, 40, 28);
+      for (let y = base - g; y > base - ah + aw / 2; y -= g * 1.4) {
+        c.fillRect(Math.round(cx - aw / 2 - g), Math.round(y), Math.round(g), 1);
+        c.fillRect(Math.round(cx + aw / 2), Math.round(y), Math.round(g), 1);
+      }
+      c.fillStyle = cor(140, 108, 78);
+      c.fillRect(Math.round(cx - aw / 2 - g), Math.round(base - ah), 1, Math.round(ah));
     }
-    // tocha em cada arco
-    if (s > 0.5) {
-      const fogo = (Math.floor(t / 90) + d) % 2 ? '#ffb030' : '#ff7a1a';
-      const tx = x0 - g * 2,
-        ty = Math.round(cy - ah * 0.25);
-      c.fillStyle = '#3a2416';
-      c.fillRect(tx, ty, Math.max(1, Math.round(g * 0.5)), Math.round(g * 1.6));
-      c.fillStyle = fogo;
-      c.fillRect(tx - Math.round(g * 0.3), ty - g, Math.round(g * 1.1), g);
-      c.fillStyle = `rgba(255,140,40,${(0.12 * s).toFixed(2)})`;
-      c.fillRect(tx - g * 3, ty - g * 3, g * 7, g * 7);
+    // tocha na parede de cada lado, com a luz no chão
+    if (s > 0.35 && s < 3) {
+      for (const lado of [-1, 1]) {
+        const tx = Math.round(cx + lado * (aw / 2 + g * 1.6));
+        const ty = Math.round(base - ah * 0.45);
+        const f = (Math.floor(t / 80) + Math.round(d * 3) + (lado > 0 ? 1 : 0)) % 3;
+        c.fillStyle = `rgba(255,140,40,${(0.1 * Math.min(1, s)).toFixed(2)})`;
+        c.beginPath();
+        c.ellipse(tx, ty, g * 4, g * 4, 0, 0, Math.PI * 2);
+        c.fill();
+        c.fillStyle = '#3a2416';
+        c.fillRect(tx - Math.round(g * 0.25), ty, Math.max(1, Math.round(g * 0.5)), Math.round(g * 1.5));
+        c.fillStyle = f === 0 ? '#ffd04a' : f === 1 ? '#ff9a2a' : '#ff6a1a';
+        c.fillRect(tx - Math.round(g * 0.5), ty - Math.round(g), Math.max(1, Math.round(g)), Math.round(g));
+        c.fillStyle = '#fff0b0';
+        c.fillRect(tx - Math.round(g * 0.2), ty - Math.round(g * 0.7), Math.max(1, Math.round(g * 0.4)), Math.max(1, Math.round(g * 0.4)));
+      }
     }
   }
-  // chão
-  c.fillStyle = '#1a100a';
-  c.fillRect(0, Math.round(cy + H * 0.2), W, H);
+  // poeira no ar, contra a luz
+  for (let i = 0; i < 18; i++) {
+    const x = (i * 37 + t * 0.01 * (i % 3 + 1)) % W,
+      y = vy - 20 + ((i * 23 + t * 0.006) % 50);
+    c.fillStyle = 'rgba(255,240,200,0.35)';
+    c.fillRect(Math.round(x), Math.round(y), 1, 1);
+  }
 }
 
 function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: number) {
@@ -104,22 +151,32 @@ function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: num
     c.fillStyle = `rgba(255,255,255,${(0.3 + 0.6 * Math.abs(Math.sin(t / 600 + i))).toFixed(2)})`;
     c.fillRect(x, y, 1, 1);
   }
-  // arquibancadas em degraus com a plateia acenando
+  // arquibancadas em degraus; a plateia de gente de verdade (cabeça, corpo, braço) faz a "ola"
   const topo = Math.round(H * 0.42);
-  const linhas = 7;
-  const lh = Math.max(3, Math.floor((chao - topo - 8) / linhas));
+  const linhas = 6;
+  const lh = Math.max(5, Math.floor((chao - topo - 8) / linhas));
   for (let r = 0; r < linhas; r++) {
     const y = topo + r * lh;
-    c.fillStyle = r % 2 ? '#6a4a34' : '#7a5a40';
+    const sombra = 0.55 + (r / linhas) * 0.45; // as fileiras do fundo ficam mais escuras
+    const tom = (v: number) => Math.round(v * sombra);
+    c.fillStyle = `rgb(${tom(122)},${tom(90)},${tom(64)})`;
     c.fillRect(0, y, W, lh);
-    for (let x = (r % 2) * 3; x < W; x += 6) {
-      const pulo = Math.sin(t / 140 + x * 0.3 + r) > 0.55 ? 1 : 0;
-      c.fillStyle = COR_POVO[(x * 7 + r * 3) % COR_POVO.length]!;
-      c.fillRect(x, y + 1 - pulo, 2, 2);
-      c.fillStyle = '#e8c8a0';
-      c.fillRect(x, y - 1 - pulo, 2, 1);
-      // braço para cima
-      if (pulo && (x + r) % 3 === 0) c.fillRect(x + 2, y - 2, 1, 2);
+    c.fillStyle = `rgb(${tom(80)},${tom(58)},${tom(40)})`;
+    c.fillRect(0, y + lh - 1, W, 1);
+    for (let x = 1 + (r % 2) * 2; x < W - 1; x += 5) {
+      const n = (x * 7 + r * 13) % 11;
+      if (n === 0) continue; // um lugar vazio de vez em quando
+      const ola = Math.sin(t / 170 - x * 0.06) > 0.82; // a ola passa de um lado ao outro
+      const pulo = ola ? 2 : Math.sin(t / 130 + x * 0.9 + r) > 0.92 ? 1 : 0;
+      const by = y + lh - 4 - pulo;
+      c.fillStyle = POVO_COR(n, sombra);
+      c.fillRect(x, by, 3, 3); // corpo
+      c.fillStyle = `rgb(${tom(232)},${tom(196)},${tom(150)})`;
+      c.fillRect(x + 1, by - 2, 2, 2); // cabeça
+      if (ola || n % 4 === 0) {
+        c.fillRect(x - 1, by - 3, 1, 3); // braços para cima
+        c.fillRect(x + 3, by - 3, 1, 3);
+      }
     }
   }
   // o muro da arena e a areia

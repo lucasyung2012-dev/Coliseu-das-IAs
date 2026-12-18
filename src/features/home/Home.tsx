@@ -22,8 +22,58 @@ import { PORTAIS } from './areas';
 const COR: Record<IaId, string> = { claude: 'rgb(240 140 80)', chatgpt: 'rgb(64 220 170)', gemini: 'rgb(110 150 255)' };
 const NOME: Record<IaId, string> = { claude: 'Cassius', chatgpt: 'Octavius', gemini: 'Helios' };
 
+const COR_TRES = ['rgb(240 140 80)', 'rgb(64 220 170)', 'rgb(110 150 255)'];
+const POVO = ['#c86a3a', '#e0c08a', '#7a4a8a', '#3a8a7a', '#d0a040', '#e8e0d0'];
+
+/** A vida no Coliseu: gente no alto, bandeiras, tochas na frente e as três estrelas no céu. */
+function desenharVida(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  const { colX, colY, cs, chao } = g;
+  // gente espiando no alto do Coliseu (a parte de cima vai até a coluna 56)
+  for (let x = 2; x < 55; x += 2) {
+    const pulo = Math.sin(t / 260 + x * 1.7) > 0.6 ? 1 : 0;
+    c.fillStyle = POVO[(x * 5) % POVO.length]!;
+    c.fillRect(colX + x * cs, colY - 1 - pulo, Math.max(1, cs), 1);
+  }
+  // bandeiras no alto, balançando, nas cores dos três e do ouro
+  ['#e0782c', '#2aa08a', '#5a7ac8', '#f2c14e'].forEach((cor, i) => {
+    const bx = colX + [5, 19, 34, 49][i]! * cs;
+    c.fillStyle = '#2a1a10';
+    c.fillRect(bx, colY - 9, 1, 9);
+    const onda = Math.round(Math.sin(t / 220 + i * 1.3));
+    c.fillStyle = cor;
+    c.fillRect(bx + 1, colY - 9 + onda, 4, 2);
+    c.fillRect(bx + 1, colY - 7 + Math.round(Math.sin(t / 220 + i * 1.3 + 0.8)), 3, 1);
+  });
+  // tochas na frente da arena
+  for (let k = 0; k < 5; k++) {
+    const tx = colX + Math.round((8 + k * 16) * cs);
+    c.fillStyle = '#2a1a10';
+    c.fillRect(tx, chao - 5, 1, 5);
+    const f = (Math.floor(t / 110) + k) % 3;
+    c.fillStyle = f === 0 ? '#ffd04a' : f === 1 ? '#ff9a2a' : '#ff7a1a';
+    c.fillRect(tx - 1, chao - 7, 3, 2);
+    c.fillRect(tx, chao - 8 - (f === 0 ? 1 : 0), 1, 1);
+    c.fillStyle = 'rgba(255,150,40,0.12)';
+    c.fillRect(tx - 4, chao - 11, 9, 9);
+  }
+  // as três estrelas sobre o Coliseu (as cores de Cassius, Octavius e Helios)
+  const ey = Math.max(g.alvoY + 10, colY - 22);
+  [-1, 0, 1].forEach((d, i) => {
+    const x = Math.round(g.W / 2 + d * 18),
+      y = ey + (d === 0 ? -3 : 0);
+    const p = 2 + Math.round(Math.abs(Math.sin(t / 400 + i * 2)) * 2);
+    c.fillStyle = COR_TRES[i]!;
+    c.fillRect(x - p, y, p * 2 + 1, 1);
+    c.fillRect(x, y - p, 1, p * 2 + 1);
+    c.fillRect(x - 1, y - 1, 3, 3);
+    c.fillStyle = '#ffffff';
+    c.fillRect(x, y, 1, 1);
+  });
+}
+
 /** Os extras da tela inicial por cima da cidade da abertura. */
 function desenharExtras(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  desenharVida(c, g, t);
   // estrela cadente a cada 6 s, cada vez num lugar
   const ciclo = Math.floor(t / 6000);
   const fase = (t % 6000) / 700;
@@ -94,6 +144,7 @@ export default function Home() {
       if (geo) {
         desenhar(c, geo, t);
         if (!parado) desenharExtras(c, geo, t);
+        else desenharVida(c, geo, t);
       }
       if (!parado) id = requestAnimationFrame(passo);
     };

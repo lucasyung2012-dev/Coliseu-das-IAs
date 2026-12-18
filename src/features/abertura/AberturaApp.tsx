@@ -110,7 +110,7 @@ export type Geo = { W: number; H: number; chao: number; cs: number; colX: number
 export function geometria(W: number, H: number, alvoY: number): Geo {
   const deitado = W > H;
   const chao = deitado ? H - Math.max(8, Math.round(H * 0.07)) : Math.round(H * 0.68);
-  const cs = Math.max(1, Math.floor(Math.min((W * (deitado ? 0.62 : 0.92)) / 80, (H * 0.5) / COLISEU.length)));
+  const cs = Math.max(1, Math.floor(Math.min((W * (deitado ? 0.62 : 1.2)) / 80, (H * 0.5) / COLISEU.length)));
   const colX = Math.round(W / 2 - (80 * cs) / 2);
   const colY = chao - COLISEU.length * cs;
   const olhoX = Math.round(W / 2);
@@ -122,7 +122,7 @@ export function geometria(W: number, H: number, alvoY: number): Geo {
 export function desenhar(c: CanvasRenderingContext2D, g: Geo, t: number) {
   const { W, H, chao, cs, colX, colY, olhoX, olhoY } = g;
   // tremor do impacto das estrelas
-  const tremor = t > 4900 && t < 5400 ? Math.round(Math.sin(t * 0.09) * 2 * (1 - entre(t, 4900, 5400))) : 0;
+  const tremor = t > 4870 && t < 5700 ? Math.round(Math.sin(t * 0.09) * 4 * (1 - entre(t, 4870, 5700))) : 0;
   c.save();
   c.translate(tremor, 0);
 
@@ -224,6 +224,7 @@ export function desenhar(c: CanvasRenderingContext2D, g: Geo, t: number) {
   }
   desenharOlho(c, g, t);
   desenharEstrelas(c, g, t);
+  desenharImpacto(c, g, t);
 
   // circuitos dourados nas bordas
   desenharCircuitos(c, g, t);
@@ -293,18 +294,28 @@ function desenharEstrelas(c: CanvasRenderingContext2D, g: Geo, t: number) {
       y1 = g.chao - 6;
     const x = Math.round(x0 + (x1 - x0) * cai),
       y = Math.round(y0 + (y1 - y0) * cai);
-    // rastro
+    // rastro: grosso, afinando, com faíscas soltas (18/12/2026: o momento mais marcante da abertura)
     if (cai > 0 && cai < 1) {
-      c.strokeStyle = COR_ESTRELA[i] ?? '#fff';
-      c.globalAlpha = 0.55;
-      c.lineWidth = 3;
-      c.beginPath();
-      c.moveTo(x, y);
-      c.lineTo(x - (x1 - x0) * 0.25, y - (y1 - y0) * 0.25);
-      c.stroke();
+      const cor = COR_ESTRELA[i] ?? '#fff';
+      for (let k = 0; k < 4; k++) {
+        c.strokeStyle = k === 3 ? '#ffffff' : cor;
+        c.globalAlpha = 0.25 + k * 0.18;
+        c.lineWidth = 7 - k * 2;
+        c.beginPath();
+        c.moveTo(x, y);
+        const f = 0.45 - k * 0.09;
+        c.lineTo(x - (x1 - x0) * f, y - (y1 - y0) * f);
+        c.stroke();
+      }
       c.globalAlpha = 1;
+      const r = semente(i * 31 + Math.floor(t / 40));
+      for (let k = 0; k < 6; k++) {
+        const b = r() * 0.4;
+        c.fillStyle = r() > 0.5 ? '#ffffff' : cor;
+        c.fillRect(Math.round(x - (x1 - x0) * b + (r() - 0.5) * 8), Math.round(y - (y1 - y0) * b + (r() - 0.5) * 8), 1, 1);
+      }
     }
-    const pulso = 3 + Math.round(Math.abs(Math.sin(t / 120 + i)) * 2);
+    const pulso = 3 + Math.round(cai * 5) + Math.round(Math.abs(Math.sin(t / 120 + i)) * 2);
     c.fillStyle = COR_ESTRELA[i] ?? '#fff';
     c.fillRect(x - pulso, y, 2 * pulso + 1, 1);
     c.fillRect(x, y - pulso, 1, 2 * pulso + 1);
@@ -317,6 +328,47 @@ function desenharEstrelas(c: CanvasRenderingContext2D, g: Geo, t: number) {
     c.globalAlpha = 1;
     c.fillStyle = '#ffffff';
     c.fillRect(x, y, 1, 1);
+  }
+}
+
+/** A chegada das estrelas: colunas de luz nas cores dos três, onda de choque no chão e poeira. */
+function desenharImpacto(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  if (t < 4800 || t > 6200) return;
+  for (let i = 0; i < 3; i++) {
+    const x = g.quedaX[i] ?? 0;
+    const cor = COR_ESTRELA[i] ?? '#fff';
+    const k = entre(t, 4850 + i * 40, 6000);
+    // coluna de luz do céu até o chão (some devagar)
+    if (k < 0.5) {
+      const a = (1 - k * 2) * 0.55;
+      const w = Math.round(3 + (1 - k * 2) * 5);
+      c.globalAlpha = a;
+      c.fillStyle = cor;
+      c.fillRect(x - w, 0, w * 2 + 1, g.chao);
+      c.fillStyle = '#ffffff';
+      c.fillRect(x - 1, 0, 3, g.chao);
+      c.globalAlpha = 1;
+    }
+    // onda de choque: um anel achatado que abre no chão
+    const raio = Math.round(4 + ease(k) * g.W * 0.18);
+    c.globalAlpha = 1 - k;
+    c.strokeStyle = cor;
+    c.lineWidth = 2;
+    c.beginPath();
+    c.ellipse(x, g.chao, raio, Math.max(1, raio * 0.18), 0, 0, Math.PI * 2);
+    c.stroke();
+    // poeira e pedrinhas voando
+    const r = semente(i * 7 + 3);
+    for (let n = 0; n < 14; n++) {
+      const ang = Math.PI * (0.1 + r() * 0.8);
+      const v = 10 + r() * 26;
+      const px = x + Math.cos(ang) * v * k * 2 * (r() > 0.5 ? 1 : -1);
+      const py = g.chao - Math.sin(ang) * v * k * 2 + k * k * 40;
+      if (py > g.chao) continue;
+      c.fillStyle = n % 3 ? '#c8a070' : cor;
+      c.fillRect(Math.round(px), Math.round(py), 1 + (n % 2), 1 + (n % 2));
+    }
+    c.globalAlpha = 1;
   }
 }
 
