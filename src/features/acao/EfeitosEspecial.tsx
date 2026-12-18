@@ -1,4 +1,4 @@
-import type { CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 
 /**
  * OS DESENHOS DOS ESPECIAIS (18/12/2026, o Lucas: "refazer os especiais, a animação, o dano, como funciona").
@@ -114,6 +114,48 @@ export function NoiteEclipse({ desde, resta, t }: { desde: number; resta: number
       ))}
       <span className="absolute left-[70%] top-[18%] block aspect-square w-[11%] -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ boxShadow: `0 0 ${3 + Math.sin(t * 3)}vmin 1.4vmin #fff6c0, 0 0 7vmin 3vmin #ffd04a66` }} />
       <span className="absolute left-[70%] top-[18%] block aspect-square w-[10%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#05040c]" />
+    </div>
+  );
+}
+
+/**
+ * A ARENA GANHA FUNDURA (18/12/2026, o Lucas: "integrar melhor o de lado com o das Ondas"): no começo das Ondas,
+ * o chão visto de lado deita para trás até virar o chão com fundura, com as linhas da areia correndo para longe.
+ * (k de 0 a 1; só desenho, não segura a luta.)
+ */
+export function TransicaoFundura() {
+  // o relógio é o de verdade (a luta pode estar parada na apresentação dos inimigos)
+  const [k, setK] = useState(0);
+  useEffect(() => {
+    const t0 = performance.now();
+    let id = 0;
+    const passo = () => {
+      const kk = Math.min(1, (performance.now() - t0) / 1400);
+      setK(kk);
+      if (kk < 1) id = requestAnimationFrame(passo);
+    };
+    id = requestAnimationFrame(passo);
+    return () => cancelAnimationFrame(id);
+  }, []);
+  if (k >= 1) return null;
+  const deita = Math.min(1, k / 0.7);
+  const e = deita * deita * (3 - 2 * deita);
+  return (
+    <div className="pointer-events-none absolute inset-0 z-[63] overflow-hidden" style={{ opacity: 1 - Math.max(0, k - 0.7) / 0.3, perspective: '60vmin' }} aria-hidden>
+      <div className="absolute inset-0 bg-[#120c08]" style={{ opacity: 1 - e * 0.6 }} />
+      <div
+        className="absolute inset-x-[-30%] bottom-0 h-[70%]"
+        style={{
+          transform: `rotateX(${e * 62}deg)`,
+          transformOrigin: '50% 100%',
+          background: 'repeating-linear-gradient(90deg, #d8b878 0 9.5%, #b89858 9.5% 10%), linear-gradient(#e8c888, #c8a060)',
+          backgroundBlendMode: 'multiply',
+          boxShadow: 'inset 0 2vmin 4vmin #0006',
+        }}
+      />
+      <span className="absolute left-1/2 top-[22%] -translate-x-1/2 whitespace-nowrap font-pixel text-[3.6vmin] text-[#f2c14e]" style={{ textShadow: '0.4vmin 0.4vmin 0 #000', opacity: Math.min(1, k * 3) }}>
+        AS ONDAS DO COLISEU
+      </span>
     </div>
   );
 }

@@ -26,7 +26,8 @@ import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fa
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import EscudoCassius from './EscudoCassius';
-import { AlvoBarril, BarrilPixel, LivrosDesabando, NoiteEclipse, PilhaLivros, TabuasVoando } from './EfeitosEspecial';
+import { EspelhoHelios, RedeOctavius } from './DefesasPixel';
+import { AlvoBarril, BarrilPixel, LivrosDesabando, NoiteEclipse, PilhaLivros, TabuasVoando, TransicaoFundura } from './EfeitosEspecial';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
 import { novaPlateia, passoPlateia, reacaoAgora, type GritoPlateia } from '@/game/acao/plateia';
@@ -831,16 +832,28 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const tremeMuralha = bateuMuralha ? 1 - (t - bateuMuralha.t) / 0.25 : 0;
   // os quadros do golpe (por enquanto só o Cassius): preparo, golpe e o fim do movimento
   const gq = h.golpe ? golpeDe(h, h.golpe.momento) : null;
+  // o golpe girando (esquiva + golpe), a investida correndo e o tiro: a arma fica esticada no ataque;
+  // a queda do alto (pulo + golpe para baixo): a arma apontando para baixo até cair
   const quadroGolpe: QuadroGolpe | undefined =
-    h.golpe && gq && !gq.ambos && !gq.queda && !gq.tiro && t >= h.feridoAte
-      ? h.golpe.t < gq.antes
-        ? 'prepara'
-        : h.golpe.t <= gq.antes + gq.ativo * 0.6
-          ? 'golpe'
-          : h.golpe.t <= gq.antes + gq.ativo + gq.depois * 0.6
-            ? 'segue'
-            : undefined
-      : undefined;
+    !h.golpe || !gq || t < h.feridoAte
+      ? undefined
+      : gq.queda
+        ? h.golpe.caiu
+          ? undefined
+          : 'segue'
+        : gq.ambos || gq.avanco || gq.tiro
+          ? h.golpe.t < gq.antes
+            ? 'prepara'
+            : h.golpe.t <= gq.antes + gq.ativo + gq.depois * 0.4
+              ? 'golpe'
+              : undefined
+          : h.golpe.t < gq.antes
+            ? 'prepara'
+            : h.golpe.t <= gq.antes + gq.ativo * 0.6
+              ? 'golpe'
+              : h.golpe.t <= gq.antes + gq.ativo + gq.depois * 0.6
+                ? 'segue'
+                : undefined;
   const aulaAgora = useAulasDaLuta(aulas, estadoVivo, !!apresenta || !!replay || !!cinema, onAula ?? marcarAula);
   // a arena desta luta: a largura e a altura do chão em cada ponto (os degraus)
   const L = estado.largura ?? 20;
@@ -1648,10 +1661,21 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             )}
             {h.defendendo && gd.defesa.tipo !== 'escudo' && (
               <span
-                className="absolute top-[24%] block h-[52%] w-[22%] rounded-md border-[0.4vmin] border-black"
-                style={{ [hd > 0 ? 'right' : 'left']: '-14%', background: gd.defesa.tipo === 'espelho' ? 'linear-gradient(135deg, #fff8, #9fe8ff, #fff8)' : `linear-gradient(90deg, ${gd.cor}, #f2c14e 50%, ${gd.cor})`, boxShadow: t - h.defesaDesde < 0.18 ? '0 0 2vmin #fff' : undefined } as CSSProperties}
+                className={`absolute block ${gd.defesa.tipo === 'espelho' ? 'top-[14%] w-[46%]' : 'top-[30%] w-[38%]'}`}
+                style={{
+                  [hd > 0 ? 'right' : 'left']: gd.defesa.tipo === 'espelho' ? '-22%' : '-12%',
+                  zIndex: 2,
+                  // levantar: vem de baixo girando (o espelho ainda vira de frente, como uma moeda)
+                  transform: (() => {
+                    const k = ease3(Math.min(1, (t - h.defesaDesde) / 0.13));
+                    return `translateY(${(1 - k) * 40}%) rotate(${(1 - k) * 40 * hd}deg) scale(${gd.defesa.tipo === 'espelho' ? Math.max(0.15, k) : 0.7 + 0.3 * k}, ${0.7 + 0.3 * k})`;
+                  })(),
+                  transformOrigin: '50% 90%',
+                } as CSSProperties}
                 aria-hidden
-              />
+              >
+                {gd.defesa.tipo === 'espelho' ? <EspelhoHelios brilho={t - h.defesaDesde < 0.18} /> : <RedeOctavius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />}
+              </span>
             )}
             {/* o rastro do golpe */}
             {ativo && g && h.golpe && !g.tiro && !g.queda && (
@@ -2245,6 +2269,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             </span>
           </div>
         )}
+        {/* a passagem do chão de lado para o chão com fundura (antes da apresentação dos inimigos) */}
+        {ISO && !prefereMenosMovimento() && <TransicaoFundura />}
         {apresenta && <EntradaCinema key={apresenta.n} a={apresenta} onPular={pularEntrada} />}
         {/* O INTERVALO das Ondas (de 5 em 5): um instante de calma, depois as três cartas */}
         {estado.intervalo && !estado.fim && !replay && estado.t - estado.intervalo.desde > 1.2 && (

@@ -456,9 +456,9 @@ export function Retrato({ quem, espelhar = false, azul = false, expressao, quadr
     case 'cassius':
       return <GladiadorPixel ia="claude" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
     case 'octavius':
-      return <GladiadorPixel ia="chatgpt" espelhar={espelhar} expressao={expressao} />;
+      return <GladiadorPixel ia="chatgpt" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
     case 'helios':
-      return <GladiadorPixel ia="gemini" espelhar={espelhar} expressao={expressao} />;
+      return <GladiadorPixel ia="gemini" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
     case 'livia':
     case 'livia-pequena':
       return <Sprite grade={LIVIA} paleta={PALETA_LIVIA} espelhar={espelhar} />;

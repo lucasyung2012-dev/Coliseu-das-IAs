@@ -13,6 +13,8 @@ interface Props {
   titulo?: string;
   className?: string;
   style?: CSSProperties;
+  /** O tamanho da moldura (largura, altura): o que passar dela aparece por fora (a arma esticada no golpe). */
+  vista?: [number, number];
 }
 
 // Junta pixels vizinhos da mesma cor numa faixa só: bem menos retângulos no SVG.
@@ -32,9 +34,9 @@ function faixas(grade: string[], paleta: Paleta) {
   return out;
 }
 
-export default function Sprite({ grade, paleta, escala, espelhar, titulo, className, style }: Props) {
-  const largura = Math.max(...grade.map((l) => l.length));
-  const altura = grade.length;
+export default function Sprite({ grade, paleta, escala, espelhar, titulo, className, style, vista }: Props) {
+  const largura = vista?.[0] ?? Math.max(...grade.map((l) => l.length));
+  const altura = vista?.[1] ?? grade.length;
   return (
     <svg
       viewBox={`0 0 ${largura} ${altura}`}
@@ -42,7 +44,7 @@ export default function Sprite({ grade, paleta, escala, espelhar, titulo, classN
       height={escala ? altura * escala : undefined}
       shapeRendering="crispEdges"
       className={className}
-      style={{ ...(espelhar ? { transform: 'scaleX(-1)' } : null), display: 'block', ...style }}
+      style={{ ...(espelhar ? { transform: 'scaleX(-1)' } : null), display: 'block', ...(vista ? { overflow: 'visible' } : null), ...style }}
       role={titulo ? 'img' : undefined}
       aria-label={titulo}
       aria-hidden={titulo ? undefined : true}

@@ -23,31 +23,40 @@ import { comRosto, type Expressao } from './expressoes';
 /** Os quadros do golpe (18/12/2026, a raiz "a luta não tem peso"): o braço da espada gira em volta do ombro. */
 export type QuadroGolpe = 'prepara' | 'golpe' | 'segue';
 // [ombro x, ombro y, coluna onde o braço começa, linha de cima, linha de baixo] na grade 44 × 50, e os ângulos de cada quadro
-const BRACO: Partial<Record<IaId, { pivo: [number, number]; x0: number; y0: number; y1: number; ang: Record<QuadroGolpe, number> }>> = {
-  claude: { pivo: [34, 31], x0: 33, y0: 20, y1: 36, ang: { prepara: -55, golpe: 80, segue: 115 } },
+/**
+ * A ARMA QUE GIRA (golpes em 3 tempos): as áreas da arma (x0, y0, x1, y1) giram em volta da mão (pivo).
+ * `corta`: o que fica abaixo dessa linha some no giro (o cabo comprido da lança/cajado fica atrás do corpo).
+ */
+const BRACO: Partial<Record<IaId, { pivo: [number, number]; areas: [number, number, number, number][]; corta?: number; ang: Record<QuadroGolpe, number> }>> = {
+  claude: { pivo: [34, 31], areas: [[33, 20, 60, 36]], ang: { prepara: -55, golpe: 80, segue: 115 } },
+  chatgpt: { pivo: [35, 31], areas: [[30, 0, 60, 12], [33, 13, 60, 49]], corta: 39, ang: { prepara: -10, golpe: 72, segue: 88 } },
+  gemini: { pivo: [36, 31], areas: [[32, 0, 60, 12], [34, 13, 60, 49]], corta: 39, ang: { prepara: -10, golpe: 72, segue: 88 } },
 };
 
 export function girarBraco(arte: string[], ia: IaId, quadro: QuadroGolpe): string[] {
   const b = BRACO[ia];
   if (!b) return arte;
-  const g = arte.map((l) => [...l]);
+  // a arma pode passar da borda (a lança esticada): a grade ganha 24 colunas à direita (o Sprite mostra com a vista antiga)
+  const g = arte.map((l) => [...l, ...Array<string>(24).fill('.')]);
   const braco = new Map<string, string>();
-  for (let y = b.y0; y <= b.y1; y++)
-    for (let x = b.x0; x < (g[y]?.length ?? 0); x++) {
-      const c = g[y]![x]!;
-      if (c === '.') continue;
-      braco.set(`${x},${y}`, c);
-      g[y]![x] = '.';
-    }
+  for (const [x0, y0, x1, y1] of b.areas)
+    for (let y = y0; y <= y1; y++)
+      for (let x = x0; x <= Math.min(x1, (g[y]?.length ?? 0) - 1); x++) {
+        const c = g[y]![x]!;
+        if (c === '.') continue;
+        if (b.corta === undefined || y <= b.corta) braco.set(`${x},${y}`, c);
+        g[y]![x] = '.';
+      }
   const a = (-b.ang[quadro] * Math.PI) / 180; // volta do destino para a origem
   const [px, py] = b.pivo;
   for (let y = 0; y < g.length; y++)
     for (let x = 0; x < g[y]!.length; x++) {
       const dx = x - px,
         dy = y - py;
-      const sx = Math.round(px + dx * Math.cos(a) - dy * Math.sin(a));
-      const sy = Math.round(py + dx * Math.sin(a) + dy * Math.cos(a));
-      const c = braco.get(`${sx},${sy}`);
+      const fx = px + dx * Math.cos(a) - dy * Math.sin(a);
+      const fy = py + dx * Math.sin(a) + dy * Math.cos(a);
+      // o mais perto primeiro; sem nada ali, os vizinhos (a lâmina fina girada não fica com buracos)
+      const c = braco.get(`${Math.round(fx)},${Math.round(fy)}`) ?? braco.get(`${Math.floor(fx)},${Math.floor(fy)}`) ?? braco.get(`${Math.ceil(fx)},${Math.ceil(fy)}`);
       if (c) g[y]![x] = c;
     }
   return g.map((l) => l.join(''));
