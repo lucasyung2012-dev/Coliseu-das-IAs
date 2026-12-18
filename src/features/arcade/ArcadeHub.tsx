@@ -125,9 +125,6 @@ export default function ArcadeHub() {
             </div>
           </div>
           <div key={`info-${troca.n}`} className="min-w-0">
-            <p className="font-pixel text-[10px] text-[rgb(var(--ia))]">
-              {pers.emblema} {pers.ia.toUpperCase()}
-            </p>
             <p className="mt-2 font-pixel text-[10px] text-[rgb(242_193_78)]">{patenteDe(trofeus).toUpperCase()}</p>
             <h2 className="nome-troca mt-2 font-pixel text-2xl text-fg sm:text-3xl">{pers.gladiador.toUpperCase()}</h2>
             <p className="mt-1 text-sm text-muted">

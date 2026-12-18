@@ -111,7 +111,7 @@ export default function Configuracoes() {
           <p className="text-sm">
             <strong>Coliseu das IAs</strong> · versão {VERSAO}
           </p>
-          <p className="text-sm text-muted">Criado por Lucas Yung, com a ajuda do Claude.</p>
+          <p className="text-sm text-muted">Criado por Lucas Yung.</p>
         </Secao>
       </div>
     </main>

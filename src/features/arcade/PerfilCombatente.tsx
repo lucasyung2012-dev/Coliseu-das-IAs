@@ -61,9 +61,6 @@ export default function PerfilCombatente() {
             </div>
           </div>
           <div className="min-w-0">
-            <p className="font-pixel text-[10px] text-[rgb(var(--ia))]">
-              {pers.emblema} {pers.ia.toUpperCase()}
-            </p>
             <p className="mt-2 font-pixel text-xs text-[rgb(242_193_78)]">{patenteDe(trofeus).toUpperCase()}</p>
             <h1 className="mt-2 font-pixel text-3xl sm:text-4xl">{pers.gladiador.toUpperCase()}</h1>
             <p className="mt-1 text-sm text-muted">
