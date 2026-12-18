@@ -1,3 +1,4 @@
+import type { QuadroGolpe } from '@/ui/pixel/sprites';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
@@ -822,6 +823,18 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
   const h = estado.heroi;
   const t = estado.t;
+  // os quadros do golpe (por enquanto só o Cassius): preparo, golpe e o fim do movimento
+  const gq = h.golpe ? golpeDe(h, h.golpe.momento) : null;
+  const quadroGolpe: QuadroGolpe | undefined =
+    h.golpe && gq && !gq.ambos && !gq.queda && !gq.tiro && t >= h.feridoAte
+      ? h.golpe.t < gq.antes
+        ? 'prepara'
+        : h.golpe.t <= gq.antes + gq.ativo * 0.6
+          ? 'golpe'
+          : h.golpe.t <= gq.antes + gq.ativo + gq.depois * 0.6
+            ? 'segue'
+            : undefined
+      : undefined;
   const aulaAgora = useAulasDaLuta(aulas, estadoVivo, !!apresenta || !!replay || !!cinema, onAula ?? marcarAula);
   // a arena desta luta: a largura e a altura do chão em cada ponto (os degraus)
   const L = estado.largura ?? 20;
@@ -1211,6 +1224,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             PRÓXIMO: {Math.abs(h.x - i.x) > 3 || i.vez % 3 === 2 ? 'FOGO' : 'SOCO'}
           </span>
         )}
+        {/* tonto: estrelinhas girando em volta da cabeça (a pose de "apanhou" que todo inimigo tem) */}
+        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso &&
+          [0, 1, 2].map((n) => {
+            const a = t * 5 + (n * Math.PI * 2) / 3;
+            return (
+              <span key={`tonto-${n}`} className="pointer-events-none absolute block aspect-square w-[12%]" style={{ left: `${50 + Math.cos(a) * 34}%`, top: `${4 + Math.sin(a) * 6}%`, translate: '-50% -50%', zIndex: Math.sin(a) > 0 ? 3 : 0 }} aria-hidden>
+                <svg viewBox="0 0 5 5" shapeRendering="crispEdges" className="block w-full"><rect x="2" y="0" width="1" height="5" fill="#ffe08a" /><rect x="0" y="2" width="5" height="1" fill="#ffe08a" /><rect x="2" y="2" width="1" height="1" fill="#fff" /></svg>
+              </span>
+            );
+          })}
         {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.8vmin] text-[#ffe08a]">{i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe ? 'CANSADO! BATA AGORA!' : 'TONTO'}</span>}
       </div>
     );
@@ -1552,7 +1575,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? 'brightness(2.4) saturate(0)' : undefined,
               }}
             >
-              <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} />
+              <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} quadro={quadroGolpe} />
             </div>
             {/* SEM FÔLEGO: as baforadas saindo da boca (cansado, mais e maiores) */}
             {ofegante &&

@@ -1,3 +1,4 @@
+import type { QuadroGolpe } from '@/ui/pixel/sprites';
 import type { Falante, Lugar } from '@/game/historia/roteiro';
 import type { Expressao } from '@/ui/pixel/expressoes';
 import { ARAUTO, FEIRANTE, PALETA_ARAUTO, PALETA_FEIRANTE, PALETA_PINTORA, PALETA_POVO, PALETA_ZELADOR, PINTORA, POVO, ZELADOR } from '@/ui/pixel/povo';
@@ -450,10 +451,10 @@ export const escalaDe = (quem: Falante): number => ESCALA[quem] ?? 1;
 
 /** O boneco de quem fala ou aparece em cena. */
 /** O retrato de cada personagem. Os três gladiadores mudam a expressão do rosto (`expressao`). */
-export function Retrato({ quem, espelhar = false, azul = false, expressao }: { quem: Falante; espelhar?: boolean; azul?: boolean; expressao?: Expressao }) {
+export function Retrato({ quem, espelhar = false, azul = false, expressao, quadro }: { quem: Falante; espelhar?: boolean; azul?: boolean; expressao?: Expressao; quadro?: QuadroGolpe }) {
   switch (quem) {
     case 'cassius':
-      return <GladiadorPixel ia="claude" espelhar={espelhar} expressao={expressao} />;
+      return <GladiadorPixel ia="claude" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
     case 'octavius':
       return <GladiadorPixel ia="chatgpt" espelhar={espelhar} expressao={expressao} />;
     case 'helios':

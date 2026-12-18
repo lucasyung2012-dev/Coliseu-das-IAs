@@ -20,7 +20,40 @@ import { comRosto, type Expressao } from './expressoes';
  * Centurião ganha capa vermelha, Pretoriano ombreiras douradas e Imperador o
  * manto roxo com faixa dourada na cabeça. Cada liga mantém o que veio antes.
  */
-export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'normal'): string[] {
+/** Os quadros do golpe (18/12/2026, a raiz "a luta não tem peso"): o braço da espada gira em volta do ombro. */
+export type QuadroGolpe = 'prepara' | 'golpe' | 'segue';
+// [ombro x, ombro y, coluna onde o braço começa, linha de cima, linha de baixo] na grade 44 × 50, e os ângulos de cada quadro
+const BRACO: Partial<Record<IaId, { pivo: [number, number]; x0: number; y0: number; y1: number; ang: Record<QuadroGolpe, number> }>> = {
+  claude: { pivo: [34, 31], x0: 33, y0: 20, y1: 36, ang: { prepara: -55, golpe: 80, segue: 115 } },
+};
+
+export function girarBraco(arte: string[], ia: IaId, quadro: QuadroGolpe): string[] {
+  const b = BRACO[ia];
+  if (!b) return arte;
+  const g = arte.map((l) => [...l]);
+  const braco = new Map<string, string>();
+  for (let y = b.y0; y <= b.y1; y++)
+    for (let x = b.x0; x < (g[y]?.length ?? 0); x++) {
+      const c = g[y]![x]!;
+      if (c === '.') continue;
+      braco.set(`${x},${y}`, c);
+      g[y]![x] = '.';
+    }
+  const a = (-b.ang[quadro] * Math.PI) / 180; // volta do destino para a origem
+  const [px, py] = b.pivo;
+  for (let y = 0; y < g.length; y++)
+    for (let x = 0; x < g[y]!.length; x++) {
+      const dx = x - px,
+        dy = y - py;
+      const sx = Math.round(px + dx * Math.cos(a) - dy * Math.sin(a));
+      const sy = Math.round(py + dx * Math.sin(a) + dy * Math.cos(a));
+      const c = braco.get(`${sx},${sy}`);
+      if (c) g[y]![x] = c;
+    }
+  return g.map((l) => l.join(''));
+}
+
+export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'normal', quadro?: QuadroGolpe): string[] {
   // O equipamento da liga (capa, manto, ombreiras, faixa), no dobro do tamanho da grade antiga.
   const atras: Passo[] = [];
   const frente: Passo[] = [];
@@ -28,7 +61,8 @@ export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'norma
   else if (liga >= 2) atras.push(['V', 10, 20, 24, 22]);
   if (liga >= 3) frente.push(['G', 26, 20, 7, 4], ['G', 8, 20, 6, 4]);
   if (liga >= 4) frente.push(['G', 16, 6, 12, 2]);
-  return compor(comRosto(GLADIADORES_HD[ia], ia, expressao), atras, frente);
+  const arte = comRosto(GLADIADORES_HD[ia], ia, expressao);
+  return compor(quadro ? girarBraco(arte, ia, quadro) : arte, atras, frente);
 }
 
 /**

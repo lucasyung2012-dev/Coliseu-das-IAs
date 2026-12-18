@@ -1,5 +1,5 @@
 import Sprite from './Sprite';
-import { gradeGladiador, JURADOS_PIXEL, PRETOR, paletaBusto, paletaGladiador, type Armadura } from './sprites';
+import { gradeGladiador, JURADOS_PIXEL, PRETOR, paletaBusto, paletaGladiador, type Armadura, type QuadroGolpe } from './sprites';
 import type { Expressao } from './expressoes';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { JURADOS, type JuradoId } from '@/game/jurados';
@@ -12,18 +12,18 @@ interface Base {
 
 // As grades mudam pouco (3 IAs × 5 ligas × 9 expressões): guardadas depois de desenhadas.
 const cache = new Map<string, string[]>();
-function grade(ia: IaId, liga: number, expressao: Expressao) {
-  const k = `${ia}-${liga}-${expressao}`;
-  if (!cache.has(k)) cache.set(k, gradeGladiador(ia, liga, expressao));
+function grade(ia: IaId, liga: number, expressao: Expressao, quadro?: QuadroGolpe) {
+  const k = `${ia}-${liga}-${expressao}-${quadro ?? ''}`;
+  if (!cache.has(k)) cache.set(k, gradeGladiador(ia, liga, expressao, quadro));
   return cache.get(k)!;
 }
 
 /** Gladiador em pixel. `liga` (0 a 4) muda o equipamento; `armadura` vem da Maestria. */
-export function GladiadorPixel({ ia, armadura, liga = 0, className, escala, espelhar, expressao = 'normal' }: Base & { ia: IaId; armadura?: Armadura; liga?: number; expressao?: Expressao }) {
+export function GladiadorPixel({ ia, armadura, liga = 0, className, escala, espelhar, expressao = 'normal', quadro }: Base & { ia: IaId; armadura?: Armadura; liga?: number; expressao?: Expressao; quadro?: QuadroGolpe }) {
   const p = PERSONAGENS[ia];
   return (
     <span className={`relative block ${className ?? ''}`} style={escala ? { width: 23 * escala } : undefined}>
-      <Sprite grade={grade(ia, liga, expressao)} paleta={paletaGladiador(p.cor, armadura, ia)} titulo={`${p.gladiador}, ${p.titulo}`} espelhar={espelhar} />
+      <Sprite grade={grade(ia, liga, expressao, quadro)} paleta={paletaGladiador(p.cor, armadura, ia)} titulo={`${p.gladiador}, ${p.titulo}`} espelhar={espelhar} />
     </span>
   );
 }
