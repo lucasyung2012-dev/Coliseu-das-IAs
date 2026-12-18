@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import { escolherDificuldade, modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade, type Dificuldade } from '@/game/conta';
 import { alternarSom, desbloquear, mudarVolume, tocar, useSomLigado, useVolume } from '@/ui/som';
 import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
@@ -17,12 +17,14 @@ export default function Configuracoes() {
   const volume = useVolume();
   const pref = usePreferencias();
 
+  const de = (useLocation().state as { de?: string } | null)?.de === '/' ? '/' : '/arena';
   return (
     <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
       <div className="crt-overlay" />
       <div className="relative mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-8">
-        <Link to="/arena" onClick={() => tocar('clique')} className="self-start font-pixel text-[10px] text-muted hover:text-accent">
-          ◀ ARCADE
+        {/* volta para onde veio: da tela inicial volta para ela; do Arcade, para o Arcade */}
+        <Link to={de} onClick={() => tocar('clique')} className="self-start font-pixel text-[10px] text-muted hover:text-accent">
+          ◀ {de === '/' ? 'INÍCIO' : 'ARCADE'}
         </Link>
         <h1 className="neon font-pixel text-xl text-accent sm:text-2xl">⚙ Configurações</h1>
 

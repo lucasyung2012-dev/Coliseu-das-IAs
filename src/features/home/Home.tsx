@@ -115,7 +115,7 @@ export default function Home() {
 
   // Voltou do login do Dropbox: termina nas Configurações (lá a conta conclui sozinha).
   useEffect(() => {
-    if (temVolta()) navegar('/configuracoes', { replace: true });
+    if (temVolta()) navegar('/configuracoes', { replace: true, state: { de: '/' } });
   }, [navegar]);
 
   useEffect(() => {
@@ -223,7 +223,7 @@ function BarraDoTopo() {
   const botao = 'pointer-events-auto grid h-[max(40px,7vmin)] w-[max(40px,7vmin)] place-items-center border-2 border-[#c8962a] bg-black/65 hover:bg-black/85';
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between" style={{ padding: 'max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))' }}>
-      <Link to="/configuracoes" onClick={() => tocar('clique')} aria-label={rotulo} title={rotulo} className={botao}>
+      <Link to="/configuracoes" state={{ de: '/' }} onClick={() => tocar('clique')} aria-label={rotulo} title={rotulo} className={botao}>
         <span className={`block w-[62%] ${c.situacao === 'sincronizando' ? 'piscar' : ''}`} style={{ color: cor }}>
           <Icone nome="nuvem" className="block w-full" />
         </span>
@@ -241,7 +241,7 @@ function BarraDoTopo() {
         >
           <Icone nome={ligado ? 'som' : 'mudo'} className="block w-[62%]" />
         </button>
-        <Link to="/configuracoes" onClick={() => tocar('clique')} aria-label="Configurações" className={botao}>
+        <Link to="/configuracoes" state={{ de: '/' }} onClick={() => tocar('clique')} aria-label="Configurações" className={botao}>
           <Icone nome="engrenagem" className="block w-[62%]" />
         </Link>
       </div>
