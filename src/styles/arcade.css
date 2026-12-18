@@ -2725,3 +2725,19 @@ body:has(.tela-inicial) .botao-som { display: none; }
 @keyframes tela-arcade { 0%, 100% { fill: #1e3a6a; } 50% { fill: #2a2a7a; } }
 .porta-inicial .tela-arcade { animation: tela-arcade 1.6s steps(4) infinite; }
 @media (prefers-reduced-motion: reduce) { .heroi-golpe, .heroi-clarao, .porta-inicial .tocha, .porta-inicial .tela-arcade { animation: none; } }
+@keyframes entrar-escuro { from { opacity: 0; } to { opacity: 1; } }
+.entrar-escuro { animation: entrar-escuro 0.4s ease-in forwards; }
+
+/* Entrada do Arcade (18/12/2026) */
+@keyframes boot-moeda { 0% { top: -12%; } 75% { top: 84%; opacity: 1; } 100% { top: 86%; opacity: 0; } }
+.boot-moeda { animation: boot-moeda 0.75s cubic-bezier(.5,0,.9,.6) forwards; }
+@keyframes boot-ligar { 0% { transform: scale(0.9, 0.02); opacity: 1; } 45% { transform: scale(1, 0.02); opacity: 1; } 75% { transform: scale(1, 1); opacity: 1; } 100% { transform: scale(1, 1); opacity: 0; } }
+.boot-ligar { animation: boot-ligar 0.4s ease-out forwards; z-index: 2; }
+@keyframes boot-aparece { to { opacity: 1; } }
+@keyframes boot-mergulho { to { transform: scale(7); } }
+.boot-mergulho { transform-origin: 50% 41.7%; animation: boot-mergulho 0.4s cubic-bezier(.6,0,.9,.4) forwards; }
+@keyframes boot-estalo { 0% { opacity: 0.85; } 100% { opacity: 0; } }
+.boot-estalo { animation: boot-estalo 0.18s ease-out forwards; pointer-events: none; }
+@keyframes boot-linhas { from { background-position: 0 -30vh; } to { background-position: 0 130vh; } }
+.boot-linhas { background: linear-gradient(180deg, transparent 0, rgb(255 255 255 / 0.07) 50%, transparent 100%) no-repeat; background-size: 100% 18vh; animation: boot-linhas 1.6s linear infinite; }
+@media (prefers-reduced-motion: reduce) { .boot-linhas, .boot-moeda, .boot-mergulho { animation: none; } }

@@ -26,7 +26,7 @@ import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Cutscene, Explorar, Falas, Palco } from './Cenas';
 import { CenarioHistoria } from './Cenarios';
-import { Portoes } from './Portoes';
+import EntradaHistoria from './EntradaHistoria';
 import Icone from '@/ui/pixel/Icones';
 import RomaNova from '../roma/RomaNova';
 import { HEROIS, type Heroi } from '@/game/roma/romaNova';
@@ -125,11 +125,6 @@ export default function ColiseuHistoria() {
   // Chegou pela tela inicial: os portões de pedra (fechados lá) se abrem aqui.
   const veioPeloPortao = !!(useLocation().state as { portao?: boolean } | null)?.portao;
   const [portao, setPortao] = useState(veioPeloPortao);
-  useEffect(() => {
-    if (!portao) return;
-    const id = window.setTimeout(() => setPortao(false), 1200);
-    return () => window.clearTimeout(id);
-  }, []);
 
   // Toda história nova começa pelo prólogo (pedido do Lucas); no fim dele, escolhe o condenado.
   // Versão 2 (22/11/2026): a história é uma só (os três juntos). Depois do prólogo, ela começa direto.
@@ -234,7 +229,7 @@ export default function ColiseuHistoria() {
   return (
     <RegistroLuta.Provider value={registrarNoQuadro}>
     <main data-area="coliseu" className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
-      {portao && <Portoes modo="abre" />}
+      {portao && <EntradaHistoria onFim={() => setPortao(false)} />}
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
         {tela.tipo === 'teste' && tela.n !== undefined && hudNoQuadro === 0 && (
           <div className="topo-historia flex items-center justify-between">

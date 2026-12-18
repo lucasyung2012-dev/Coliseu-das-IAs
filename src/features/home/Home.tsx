@@ -8,7 +8,6 @@ import Icone from '@/ui/pixel/Icones';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { alternarSom, desbloquear, tocar, useSomLigado } from '@/ui/som';
 import { tocar as tocarHistoria } from '@/ui/somHistoria';
-import { Portoes } from '../coliseu/Portoes';
 import { desenhar, geometria, type Geo } from '../abertura/AberturaApp';
 import { PORTAIS } from './areas';
 
@@ -215,7 +214,7 @@ function PortaHistoria({ rota, frase, className }: { rota: string; frase: string
           if (prefereMenosMovimento()) return;
           ev.preventDefault();
           setAbrindo(true);
-          window.setTimeout(() => navegar(rota, { state: { portao: true } }), 750);
+          window.setTimeout(() => navegar(rota, { state: { portao: true } }), 420);
         }}
         className={`porta-inicial group absolute flex flex-col border-4 border-[#c8962a] bg-[#120806] shadow-[0_0_0_3px_#000,0_0_24px_rgb(242_193_78/0.35)] ${className}`}
       >
@@ -243,7 +242,7 @@ function PortaHistoria({ rota, frase, className }: { rota: string; frase: string
           HISTÓRIA
         </span>
       </Link>
-      {abrindo && <Portoes modo="fecha" />}
+      {abrindo && <div className="entrar-escuro pointer-events-none fixed inset-0 z-[100] bg-[#0a0604]" aria-hidden />}
     </>
   );
 }

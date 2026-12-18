@@ -67,12 +67,9 @@ describe('App', () => {
     expect(screen.getByRole('button', { name: /CONTINUAR/ })).toBeInTheDocument();
   });
 
-  it('mostra a sala de fliperama na primeira visita: a moeda entra e o crédito sobe', () => {
+  it('mostra a entrada do fliperama na primeira visita: a moeda cai e a máquina liga', () => {
     abrir('/arena');
     expect(screen.getByRole('dialog', { name: /Entrada do Imperium Arcade/ })).toBeInTheDocument();
-    expect(screen.getByText('CRÉDITOS 00')).toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Inserir moeda' }));
-    expect(screen.getByText('CRÉDITOS 01')).toBeInTheDocument();
   });
 
   it('o botão de pular sai da sala de fliperama e lembra nesta visita', () => {

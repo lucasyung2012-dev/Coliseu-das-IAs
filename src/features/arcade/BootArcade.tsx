@@ -1,82 +1,126 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Sprite from '@/ui/pixel/Sprite';
 import { LOUROS, PALETA_OURO } from '@/ui/pixel/sprites';
+import { IAS } from '@/game/personagens';
+import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { desbloquear, tocar } from '@/ui/som';
 
 /**
- * Entrada do Arcade: uma sala de fliperama com a máquina em 3D. O jogador põe a
- * moeda, a máquina liga, a câmera dá zoom na tela, a tela "buga" e aparece o
- * PRESS START. Fases, em ordem:
+ * Entrada do Arcade (refeita em 18/12/2026, o Lucas queria mais curta e mais forte, e que
+ * combinasse com a máquina rosa da tela inicial). Uns 3 segundos, sozinha:
+ *   0,0 s  a máquina rosa no escuro; a moeda de ouro cai na fenda (tlim)
+ *   0,8 s  ESTALO: a tela liga como TV antiga (um risco branco que abre)
+ *   1,2 s  a câmera mergulha na tela
+ *   1,6 s  IMPERIUM ARCADE com linhas de TV e um tremido; PRESS START
+ *   3,4 s  entra sozinha (um toque entra antes; dois toques pulam desde o começo)
  */
-type Fase = 'sala' | 'moeda' | 'ligando' | 'zoom' | 'falha' | 'pronto' | 'saindo';
-const ORDEM: Fase[] = ['sala', 'moeda', 'ligando', 'zoom', 'falha', 'pronto', 'saindo'];
-const depois = (a: Fase, b: Fase) => ORDEM.indexOf(a) >= ORDEM.indexOf(b);
+type Fase = 'moeda' | 'estalo' | 'mergulho' | 'tela' | 'saindo';
+const DOIS_TOQUES_MS = 380;
 
 export default function BootArcade({ onFim }: { onFim: () => void }) {
-  const [fase, setFase] = useState<Fase>(() => (prefereMenosMovimento() ? 'pronto' : 'sala'));
-  const [camera, setCamera] = useState<CSSProperties>({});
-  const tela = useRef<HTMLDivElement>(null);
+  const [fase, setFase] = useState<Fase>(() => (prefereMenosMovimento() ? 'tela' : 'moeda'));
   const timers = useRef<number[]>([]);
-
-  useEffect(() => () => timers.current.forEach((t) => window.clearTimeout(t)), []);
-  const agendar = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
-
-  // Zoom: leva o centro da tela da máquina ao centro da janela e amplia até cobrir tudo.
-  const darZoom = () => {
-    const r = tela.current?.getBoundingClientRect();
-    if (r && r.width > 0) {
-      const vw = window.innerWidth;
-      const vh = window.innerHeight;
-      const ox = r.left + r.width / 2;
-      const oy = r.top + r.height / 2;
-      const escala = Math.max(vw / r.width, vh / r.height) * 1.1;
-      setCamera({ transformOrigin: `${ox}px ${oy}px`, transform: `translate(${vw / 2 - ox}px, ${vh / 2 - oy}px) scale(${escala})` });
-    }
-    setFase('zoom');
-  };
-
-  const inserirMoeda = () => {
-    if (fase !== 'sala') return;
-    desbloquear();
-    tocar('moeda');
-    setFase('moeda');
-    agendar(950, () => {
-      tocar('ligar');
-      setFase('ligando');
-    });
-    agendar(2100, darZoom);
-    agendar(3250, () => {
-      tocar('falha');
-      setFase('falha');
-    });
-    agendar(4400, () => setFase('pronto'));
-  };
+  const ultimoToque = useRef(-Infinity);
+  const faseRef = useRef(fase);
+  faseRef.current = fase;
 
   const entrar = () => {
+    if (faseRef.current === 'saindo') return;
     desbloquear();
     tocar('start');
     setFase('saindo');
-    agendar(450, onFim);
+    timers.current.push(window.setTimeout(onFim, 380));
   };
 
-  const ligada = depois(fase, 'ligando');
-  const naTela = depois(fase, 'falha');
+  useEffect(() => {
+    const ag = (ms: number, f: () => void) => timers.current.push(window.setTimeout(f, ms));
+    if (!prefereMenosMovimento()) {
+      ag(80, () => tocar('moeda'));
+      ag(800, () => {
+        tocar('ligar');
+        setFase('estalo');
+      });
+      ag(1200, () => setFase('mergulho'));
+      ag(1600, () => {
+        tocar('falha');
+        setFase('tela');
+      });
+      ag(3400, entrar);
+    }
+    return () => timers.current.forEach((t) => window.clearTimeout(t));
+  }, []);
+
+  const toque = () => {
+    desbloquear();
+    const agora = performance.now();
+    const duplo = agora - ultimoToque.current < DOIS_TOQUES_MS;
+    ultimoToque.current = agora;
+    if (duplo || faseRef.current === 'tela') entrar();
+  };
+
+  const naTela = fase === 'tela' || fase === 'saindo';
 
   return (
-    <div data-area="arcade" className="fixed inset-0 z-50 overflow-hidden bg-[#07040f]" role="dialog" aria-label="Entrada do Imperium Arcade">
-      {/* Câmera: tudo da sala fica aqui dentro para o zoom */}
-      <div className="absolute inset-0 transition-transform duration-[1100ms] ease-[cubic-bezier(.65,0,.3,1)]" style={camera}>
-        <SalaDeFliperama ligada={ligada} />
-        <div className="absolute inset-0 flex items-end justify-center pb-[3vh]">
-          <Maquina telaRef={tela} fase={fase} ligada={ligada} onMoeda={inserirMoeda} />
+    <div data-area="arcade" className="fixed inset-0 z-50 select-none overflow-hidden bg-[#07040f]" role="dialog" aria-label="Entrada do Imperium Arcade" onPointerDown={toque}>
+      {/* a máquina no escuro, com a luz rosa no chão */}
+      {!naTela && (
+        <div className="absolute inset-0 flex items-end justify-center" aria-hidden>
+          <div className="absolute inset-x-0 bottom-0 h-[30%] bg-[radial-gradient(ellipse_at_50%_100%,rgb(255_79_216/0.35),transparent_65%)]" />
+          <div className={`boot-maquina relative mb-[4vh] h-[86vh] ${fase === 'mergulho' ? 'boot-mergulho' : ''}`} style={{ aspectRatio: '24 / 30' }}>
+            <svg viewBox="0 0 24 30" shapeRendering="crispEdges" className="absolute inset-0 h-full w-full">
+              <rect x="0" y="0" width="24" height="30" fill="#3a1a5a" />
+              <rect x="0" y="0" width="1" height="30" fill="#5a2a80" />
+              <rect x="23" y="0" width="1" height="30" fill="#24103a" />
+              <rect x="1" y="1" width="22" height="4" fill="#ff4fd8" />
+              <rect x="2" y="2" width="20" height="2" fill="#ff9af0" opacity="0.5" />
+              <rect x="3" y="6" width="18" height="13" fill="#050310" />
+              <rect x="1" y="20" width="22" height="4" fill="#2a1240" />
+              <rect x="4" y="21" width="3" height="2" fill="#140a20" />
+              <rect x="5" y="20" width="1" height="2" fill="#d0383c" />
+              <rect x="14" y="21" width="2" height="2" fill="#f2c14e" />
+              <rect x="17" y="21" width="2" height="2" fill="#ff5a5a" />
+              <rect x="20" y="21" width="2" height="2" fill="#53e6d2" />
+              {/* a porta da moeda */}
+              <rect x="8" y="25" width="8" height="4" fill="#24103a" />
+              <rect x="11" y="26" width="2" height="2" fill="#f2c14e" className={fase === 'moeda' ? 'piscar' : ''} />
+              <rect x="11.5" y="26.3" width="1" height="1.4" fill="#140a20" />
+            </svg>
+            {/* a tela: apagada, depois o risco branco que abre */}
+            <div className="absolute left-[12.5%] top-[20%] h-[43.3%] w-[75%] overflow-hidden bg-[#050310]">
+              {fase !== 'moeda' && <div className="boot-ligar absolute inset-0 bg-[#e8f8ff]" />}
+              {fase !== 'moeda' && (
+                <div className="absolute inset-0 flex items-end justify-center gap-[8%] bg-[#1e3a6a] pb-[10%] opacity-0 [animation:boot-aparece_0.2s_0.25s_forwards]">
+                  {IAS.map((ia, i) => (
+                    <div key={ia} className="w-[18%]">
+                      <GladiadorPixel ia={ia} espelhar={i === 2} />
+                    </div>
+                  ))}
+                </div>
+              )}
+              <div className="crt-overlay" />
+            </div>
+            {/* a moeda caindo na fenda */}
+            {fase === 'moeda' && (
+              <div className="boot-moeda absolute left-[45.8%] top-[-12%] w-[8.4%]">
+                <svg viewBox="0 0 8 8" shapeRendering="crispEdges" className="block w-full">
+                  <rect x="2" y="0" width="4" height="8" fill="#c8862a" />
+                  <rect x="0" y="2" width="8" height="4" fill="#c8862a" />
+                  <rect x="1" y="1" width="6" height="6" fill="#f2c14e" />
+                  <rect x="3" y="2" width="2" height="4" fill="#c8862a" />
+                  <rect x="2" y="1" width="1" height="1" fill="#fff6c8" />
+                </svg>
+              </div>
+            )}
+          </div>
+          {fase === 'estalo' && <div className="boot-estalo absolute inset-0 bg-white" />}
         </div>
-      </div>
+      )}
 
-      {/* A tela da máquina, agora ocupando tudo */}
+      {/* a tela da máquina ocupando tudo */}
       {naTela && (
         <div className={`absolute inset-0 flex items-center justify-center bg-black ${fase === 'saindo' ? 'sumir' : ''}`}>
-          <div className={`flex w-full flex-col items-center gap-6 px-4 text-center ${fase === 'falha' ? 'crt-falha' : 'crt-acender'}`}>
+          <div className="crt-falha flex w-full flex-col items-center gap-6 px-4 text-center" style={{ animationDuration: '480ms' }}>
             <div className="flex items-center gap-3 sm:gap-6">
               <Sprite grade={LOUROS} paleta={PALETA_OURO} escala={5} />
               <div>
@@ -89,25 +133,13 @@ export default function BootArcade({ onFim }: { onFim: () => void }) {
               </div>
               <Sprite grade={LOUROS} paleta={PALETA_OURO} escala={5} espelhar />
             </div>
-            {depois(fase, 'pronto') && (
-              <button
-                type="button"
-                autoFocus
-                onClick={entrar}
-                className="piscar font-pixel text-sm text-[rgb(242_193_78)] outline-none focus-visible:underline sm:text-lg"
-              >
-                ▶ PRESS START
-              </button>
-            )}
+            <button type="button" autoFocus onClick={entrar} className="piscar font-pixel text-sm text-[rgb(242_193_78)] outline-none focus-visible:underline sm:text-lg">
+              ▶ PRESS START
+            </button>
           </div>
           <div className="crt-overlay" />
+          <div className="boot-linhas pointer-events-none absolute inset-0" aria-hidden />
         </div>
-      )}
-
-      {fase === 'sala' && (
-        <p className="dica-moeda pointer-events-none absolute inset-x-0 top-[3vh] px-16 text-center font-pixel text-[9px] leading-relaxed text-[rgb(242_193_78)] sm:text-xs">
-          TOQUE NA FENDA DA MOEDA ▼
-        </p>
       )}
 
       {fase !== 'saindo' && (
@@ -120,148 +152,6 @@ export default function BootArcade({ onFim }: { onFim: () => void }) {
           PULAR ▶▶
         </button>
       )}
-    </div>
-  );
-}
-
-/**
- * Fundo: um fliperama antigo e meio esquecido. Luz fraca de uma luminária com
- * poeira no ar, placas de neon com letras queimadas, máquinas velhas apagadas
- * (uma só com chiado na tela) e o carpete colorido gasto.
- */
-function SalaDeFliperama({ ligada }: { ligada: boolean }) {
-  return (
-    <div className="sala-fliperama absolute inset-0" aria-hidden>
-      <div className="parede-velha absolute inset-x-0 top-0 h-[68%]" />
-
-      <p className="absolute left-[5%] top-[9%] -rotate-3 font-pixel text-lg text-[#ff4fc8] sm:text-3xl">
-        <span className="neon-velho">ARC</span>
-        <span className="neon-queimado">A</span>
-        <span className="neon-velho">DE</span>
-      </p>
-      <p className="absolute right-[5%] top-[13%] rotate-2 font-pixel text-[10px] text-[#4ef0dc] sm:text-base">
-        <span className="neon-velho neon-velho-2">HIGH</span> <span className="neon-queimado">SCORE</span>
-      </p>
-      <div className="cartaz-velho absolute left-[7%] top-[24%] hidden w-[16%] max-w-[120px] p-2 text-center sm:block">
-        <p className="font-pixel text-[8px] text-[#c9a46a]">TORNEIO</p>
-        <p className="mt-1 font-pixel text-[11px] text-[#e0b070]">MCMLXXXVI</p>
-      </div>
-
-      {/* luminária pendurada */}
-      <div className="absolute left-1/2 top-0 h-[7%] w-[2px] -translate-x-1/2 bg-[#2a2236]" />
-      <div className="absolute left-1/2 top-[7%] h-3 w-14 -translate-x-1/2 rounded-b-full bg-[#3a3048]" />
-      <div className="cone-luz absolute left-1/2 top-[8%] h-[92%] w-[80%] -translate-x-1/2" />
-      {POEIRA.map(([x, y, d], i) => (
-        <span key={i} className="poeira absolute h-[2px] w-[2px] bg-[#fff3d0]" style={{ left: `${x}%`, top: `${y}%`, animationDelay: `${d}s` }} />
-      ))}
-
-      <MaquinaVelha className="bottom-[9%] left-[-5%] h-[50%]" tela="estatica" />
-      <MaquinaVelha className="bottom-[17%] left-[13%] hidden h-[37%] sm:block" tela="apagada" />
-      <MaquinaVelha className="bottom-[9%] right-[-5%] h-[50%]" tela="apagada" />
-      <MaquinaVelha className="bottom-[17%] right-[13%] hidden h-[37%] sm:block" tela="fraca" />
-
-      <div className="carpete absolute inset-x-0 bottom-0 h-[34%]" />
-      <div className="vinheta-pesada absolute inset-0" />
-      <div
-        className={`absolute inset-0 transition-opacity duration-700 ${ligada ? 'opacity-100' : 'opacity-0'}`}
-        style={{ background: 'radial-gradient(ellipse at 50% 55%, rgb(78 240 220 / 0.25), transparent 50%)' }}
-      />
-    </div>
-  );
-}
-
-// Grãos de poeira dentro do cone de luz: [x%, y%, atraso em s].
-const POEIRA: [number, number, number][] = [
-  [44, 20, 0],
-  [52, 28, 1.2],
-  [48, 40, 2.1],
-  [57, 46, 0.6],
-  [40, 52, 1.7],
-  [61, 33, 2.8],
-  [46, 62, 0.3],
-  [55, 70, 1.4],
-  [38, 74, 2.4],
-  [63, 58, 3.1],
-];
-
-function MaquinaVelha({ className, tela }: { className: string; tela: 'estatica' | 'apagada' | 'fraca' }) {
-  return (
-    <div className={`maquina-velha absolute w-[19%] max-w-[150px] ${className}`}>
-      <div className="mx-[8%] mt-[6%] h-[10%] bg-[#1a1226]" />
-      <div className={`mx-[10%] mt-[8%] h-[32%] rounded-sm ${tela === 'estatica' ? 'tela-estatica' : tela === 'fraca' ? 'tela-fraca' : 'tela-apagada'}`} />
-      <div className="mx-[6%] mt-[10%] h-[8%] bg-[#1c1430]" />
-    </div>
-  );
-}
-
-/** A máquina de fliperama, de frente: letreiro, tela, painel com controle e botões, porta da moeda. */
-function Maquina({
-  telaRef,
-  fase,
-  ligada,
-  onMoeda,
-}: {
-  telaRef: RefObject<HTMLDivElement>;
-  fase: Fase;
-  ligada: boolean;
-  onMoeda: () => void;
-}) {
-  return (
-    <div className="maquina-palco">
-      <div className="maquina-3d">
-        <div className={`maquina-frente ${ligada ? 'ligada' : ''}`}>
-          {/* letreiro */}
-          <div className={`maquina-letreiro ${ligada ? 'aceso' : ''}`}>
-            <span className="font-pixel">IMPERIUM ARCADE</span>
-          </div>
-          {/* tela */}
-          <div className="maquina-moldura">
-            <div ref={telaRef} className={`maquina-tela ${ligada ? 'ligada' : ''}`}>
-              {ligada && (
-                // Ao ligar: o logo do jogo e a barra de carregar; depois vem o zoom.
-                <div className={`flex h-full flex-col items-center justify-center gap-[8%] px-[8%] ${fase === 'ligando' ? 'crt-linha' : ''}`}>
-                  <p className="neon text-center font-pixel text-[8px] leading-snug text-accent sm:text-xs">
-                    IMPERIUM
-                    <br />
-                    ARCADE
-                  </p>
-                  <div className="h-[8%] w-[80%] border-2 border-accent p-[2px]">
-                    <div className="barra-carregar h-full bg-accent" />
-                  </div>
-                  <span className="font-pixel text-[5px] text-[rgb(242_193_78)] sm:text-[7px]">CARREGANDO · CRÉDITO 01</span>
-                </div>
-              )}
-            </div>
-          </div>
-          {/* painel de controle inclinado */}
-          <div className="maquina-painel">
-            <span className="maquina-manche" />
-            <span className="maquina-botao bg-[#ff4fc8]" />
-            <span className="maquina-botao bg-[#4ef0dc]" />
-            <span className="maquina-botao bg-[#f2c14e]" />
-          </div>
-          {/* porta da moeda */}
-          <div className="maquina-porta">
-            <button
-              type="button"
-              onClick={onMoeda}
-              disabled={fase !== 'sala'}
-              aria-label="Inserir moeda"
-              className={`maquina-fenda ${fase === 'sala' ? 'piscar-suave' : ''}`}
-            >
-              <span className="maquina-fenda-risco" />
-              {fase === 'moeda' && (
-                <span className="moeda-voo" aria-hidden>
-                  <span className="moeda-gira">✦</span>
-                </span>
-              )}
-            </button>
-            <p className="font-pixel text-[6px] text-[rgb(242_193_78)] sm:text-[8px]">INSERT COIN</p>
-            <p className="font-pixel text-[6px] text-muted sm:text-[8px]">CRÉDITOS {fase === 'sala' ? '00' : '01'}</p>
-          </div>
-          <div className="maquina-faixa" />
-        </div>
-      </div>
     </div>
   );
 }
