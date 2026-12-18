@@ -168,6 +168,8 @@ export interface Heroi {
   muralhaDesaba?: boolean;
   /** O eclipse do Helios: até quando dura (o Eclipse Total clareia no fim) e se ele está escondido. */
   eclipseAte?: number;
+  /** O desabamento da muralha é o forte (treino O Desabamento: 22) ou o fraco (8). */
+  muralhaForte?: boolean;
   eclipseFlash?: boolean;
   escondidoAte?: number;
   /** O PLANO ESCOLHIDO do Octavius: a mira do barril andando, até quando. */
@@ -906,6 +908,8 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   }
   // A ÁRVORE DE BRONZE (06/12/2026): os níveis que mudam o golpe
   dano *= 1 + 0.04 * nivelAgora(s);
+  // NO ESCURO DO ECLIPSE (18/12/2026): o Helios tira 50% a mais em quem está cego
+  if (h.quem === 'helios' && resposta !== 'especial' && i.cego > 0 && s.t < (h.eclipseAte ?? 0)) dano *= 1.5;
   // PONTO FRACO (Cassius 3): o tonto mostra o ponto brilhando; ali tira o dobro (e uma engrenagem a mais por tonto)
   if (tem(s, 'cassius.livros.3') && i.estado === 'atordoado' && i.tipo !== 'boneco') {
     dano *= 2;
@@ -2630,6 +2634,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   // Especial (Ânimo cheio).
   if (livre && apertou('especial') && h.animo >= ANIMO_MAX) {
     h.animo = 0;
+    // O ESPECIAL DEVOLVE O FÔLEGO (18/12/2026, o Lucas: "o fôlego tem que ser mais crucial"): soltar enche tudo
+    h.folego = folegoMaxDe(h);
+    h.cansado = false;
     evento(s, 'especial', h.x, 2.4, undefined, g0.especial.tipo);
     if (g0.especial.tipo === 'muralha') {
       // MURALHA DE LIVROS: fica onde nasceu (a Muralha que Anda vai junto e dura mais); a Biblioteca Inteira pega em volta
@@ -2638,7 +2645,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.muralhaAte = s.t + (anda ? 5.5 : 3.5);
       h.muralhaX = h.x;
       h.muralhaZ = h.z;
-      h.muralhaDesaba = tem(s, 'cassius.final.2');
+      // no fim os livros SEMPRE desabam para a frente; o treino O Desabamento deixa forte (8 → 22)
+      h.muralhaDesaba = true;
+      h.muralhaForte = tem(s, 'cassius.final.2');
       // na diagonal, a roda de livros nasce empurrando quem está em volta (um pouco mais longe)
       const raio = (inteira ? 3.6 : 2.6) + (s.profundo ? RAIO_MURALHA - 1.2 : 0);
       if (s.profundo) h.muralhaAte = s.t + (anda ? 5.5 : 4.5);
@@ -2893,9 +2902,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (h.muralhaDesaba && s.t >= h.muralhaAte) {
     h.muralhaDesaba = false;
     const x0 = tem(s, 'cassius.final.1') ? h.x : h.muralhaX ?? h.x;
-    evento(s, 'desabou', x0 + h.dir * 2.2, 0, 2.4, 'OS LIVROS DESABARAM!');
+    evento(s, 'desabou', x0 + h.dir * 2.2, 0, h.muralhaForte ? 2.4 : 1.4, 'OS LIVROS DESABARAM!');
     for (const i of s.inimigos)
-      if (i.estado !== 'morto' && (i.x - x0) * h.dir > -0.3 && Math.abs(i.x - x0) < 4.6) bater(s, i, { ...golpeDe(h, 'forte'), nome: 'DESABOU', dano: 22, empurra: 5, atordoa: 1.4 }, 'especial', h.dir, false);
+      if (i.estado !== 'morto' && (i.x - x0) * h.dir > -0.3 && Math.abs(i.x - x0) < 4.6) bater(s, i, { ...golpeDe(h, 'forte'), nome: 'DESABOU', dano: h.muralhaForte ? 22 : 8, empurra: h.muralhaForte ? 5 : 3, atordoa: h.muralhaForte ? 1.4 : 0.7 }, 'especial', h.dir, false);
   }
   // ECLIPSE TOTAL (Helios final 3): a luz volta num clarão que derruba todos
   if (h.eclipseFlash && s.t >= (h.eclipseAte ?? 0)) {
@@ -3040,12 +3049,21 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     // O PLANO B NA DIAGONAL (11/12/2026): o barril que chega no chão arrebenta em roda (pega quem andou para o lado)
     if (s.profundo && p.tipo === 'barril' && p.de === 'heroi' && p.y <= 0.15 && p.z !== undefined) {
       evento(s, 'explosao', p.x, 0, 1.9, 'PLANO B', p.z);
+      s.molhadoAte = Math.max(s.molhadoAte ?? 0, s.t + 3);
       const g = { ...golpeDe(h, 'forte'), nome: 'barril', dano: p.dano, empurra: 2.5, atordoa: 1.2 };
       for (const o of s.inimigos)
         if (o.estado !== 'morto' && !p.acertou.includes(o.id) && noChao(o, p) < 1.9 + (grandao(o) ? 0.7 : 0)) {
           p.acertou.push(o.id);
-          bater(s, o, g, 'forte', Math.sign(o.x - p.x || 1), false);
+          // em cheio tira tudo; quem estava do lado leva a metade (12) e cai
+          const cheio = noChao(o, p) < 0.9 + (grandao(o) ? 0.7 : 0);
+          bater(s, o, cheio ? g : { ...g, dano: 12, empurra: 3 }, 'forte', Math.sign(o.x - p.x || 1), false);
         }
+      return false;
+    }
+    // DE LADO: o barril que chega no chão sem acertar ninguém arrebenta ali mesmo (e molha o chão)
+    if (!s.profundo && p.tipo === 'barril' && p.de === 'heroi' && p.y <= 0.1) {
+      evento(s, 'explosao', p.x, 0, 1.3, 'PLANO B');
+      s.molhadoAte = Math.max(s.molhadoAte ?? 0, s.t + 3);
       return false;
     }
     if (p.resta <= 0 || p.x < -1 || p.x > ARENA.largura + 1 || p.y < -0.5 || p.y > 9) return false;
@@ -3142,11 +3160,15 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       bater(s, i, g, p.tipo === 'fogo' ? 'reflexo' : 'forte', Math.sign(p.vx || 1), false);
       if (p.tipo === 'barril') {
         evento(s, 'impacto', i.x, 0, 1.2);
-        // o barril arrebenta e pega quem está colado (até 1,3 de distância)
+        if (p.de === 'heroi') {
+          evento(s, 'explosao', i.x, 0, 1.3, 'PLANO B');
+          s.molhadoAte = Math.max(s.molhadoAte ?? 0, s.t + 3);
+        }
+        // o barril arrebenta e pega quem está colado (até 1,3 de distância): a metade (12) e cai
         for (const o of s.inimigos)
           if (o !== i && o.estado !== 'morto' && !p.acertou.includes(o.id) && (s.profundo ? noChao(o, i) < 1.6 : Math.abs(o.x - i.x) < 1.3)) {
             p.acertou.push(o.id);
-            bater(s, o, g, 'forte', Math.sign(o.x - i.x || 1), false);
+            bater(s, o, { ...g, dano: 12, empurra: 3 }, 'forte', Math.sign(o.x - i.x || 1), false);
           }
         return false;
       }

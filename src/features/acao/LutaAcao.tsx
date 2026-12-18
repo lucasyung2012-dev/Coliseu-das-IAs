@@ -26,6 +26,7 @@ import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fa
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import EscudoCassius from './EscudoCassius';
+import { AlvoBarril, BarrilPixel, LivrosDesabando, NoiteEclipse, PilhaLivros, TabuasVoando } from './EfeitosEspecial';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
 import { novaPlateia, passoPlateia, reacaoAgora, type GritoPlateia } from '@/game/acao/plateia';
@@ -823,6 +824,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
   const h = estado.heroi;
   const t = estado.t;
+  // a muralha: quanto tempo desde que ela nasceu (os livros caem um por um) e se algo bateu nela agora (os livros tremem)
+  const evMuralha = [...estado.eventos].reverse().find((e) => e.tipo === 'especial' && e.texto === 'muralha');
+  const kMuralha = evMuralha ? t - evMuralha.t : 9;
+  const bateuMuralha = t < estado.heroi.muralhaAte ? [...estado.eventos].reverse().find((e) => e.tipo === 'reflexo' && t - e.t < 0.25) : undefined;
+  const tremeMuralha = bateuMuralha ? 1 - (t - bateuMuralha.t) / 0.25 : 0;
   // os quadros do golpe (por enquanto só o Cassius): preparo, golpe e o fim do movimento
   const gq = h.golpe ? golpeDe(h, h.golpe.momento) : null;
   const quadroGolpe: QuadroGolpe | undefined =
@@ -1503,6 +1509,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               const k = (t - ev.t) / 0.7;
               if (ev.tipo === 'clarao') return <div key={ev.id} className="pointer-events-none absolute inset-0 z-[33]" style={{ background: `radial-gradient(circle at ${((ev.x - cam) / vista) * 100}% 60%, #fff8 0, #fff4 ${20 + k * 30}%, transparent ${40 + k * 40}%)`, opacity: 1 - k }} />;
               if (ev.tipo === 'queda') return <span key={ev.id} className="pointer-events-none absolute block rounded-sm border-[0.4vmin] border-black bg-[#8a6a4a]" style={{ left: emXz(ev.x, ev.z), bottom: `${CHAO + Math.max(0, 1 - k * 3) * 70}%`, width: larg(1.2), height: '9%', translate: '-50% 0', zIndex: 32 }} />;
+              if (ev.texto === 'PLANO B')
+                return (
+                  <span key={ev.id} className="pointer-events-none absolute block" style={{ left: emXz(ev.x, ev.z), bottom: emYz(cx(ev.x), ev.z), width: larg(4), height: '30%', translate: '-50% 0', zIndex: 32 }}>
+                    <TabuasVoando k={k} />
+                  </span>
+                );
               return <span key={ev.id} className="pointer-events-none absolute block rounded-full" style={{ left: emXz(ev.x, ev.z), bottom: emY(0.6), width: larg(4.4 * (0.4 + k)), aspectRatio: '1', translate: '-50% 50%', background: 'radial-gradient(circle, #fff6c0, #ff8a3a 40%, #c0283c88 65%, transparent 70%)', opacity: 1 - k, zIndex: 32 }} />;
             })}
           {/* O FUNDO QUE MEXE NA LUTA: as marcas de onde vai cair e o corredor que atravessa a arena */}
@@ -1648,6 +1660,15 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
 
           {/* a MURALHA DE LIVROS: uma parede de livros na frente do Cassius enquanto dura */}
+          {(() => {
+            const ev = [...estado.eventos].reverse().find((e) => e.tipo === 'desabou' && t - e.t < 0.8);
+            if (!ev) return null;
+            return (
+              <div className="pointer-events-none absolute z-[22]" style={{ left: emXz(ev.x - h.dir * 2.2, ev.z), bottom: emY(cx(ev.x)), width: larg(4.4), height: '40%', translate: '-50% 0' }}>
+                <LivrosDesabando k={(t - ev.t) / 0.8} dir={h.dir} forte={(ev.valor ?? 0) > 2} />
+              </div>
+            );
+          })()}
           {/* NA DIAGONAL (as Ondas, 11/12/2026): a muralha é uma RODA de pilhas de livros em volta do Cassius */}
           {t < h.muralhaAte &&
             ISO &&
@@ -1656,13 +1677,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               const a = (k / 12) * Math.PI * 2;
               const x = cxz.x + Math.cos(a) * RAIO_MURALHA;
               const z = cxz.z + Math.sin(a) * RAIO_MURALHA;
-              const cores = ['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040'];
               const sobe = Math.min(1, (t - (h.muralhaAte - 4.5)) * 4);
               return (
-                <div key={`muralha-${k}`} className="pointer-events-none absolute flex flex-col-reverse" style={{ left: emXz(x, z), bottom: emYz(cx(x), z), width: larg(0.62), height: `${8 * Math.max(0.1, sobe)}%`, translate: '-50% 0', zIndex: 10 + zi(z, x), opacity: Math.min(1, (h.muralhaAte - t) * 2) }}>
-                  {[0, 1, 2].map((n) => (
-                    <span key={n} className="block w-full flex-1 border border-black" style={{ background: cores[(k + n * 2) % cores.length], translate: `${Math.sin(t * 6 + k + n) * 5}% 0` }} />
-                  ))}
+                <div key={`muralha-${k}`} className="pointer-events-none absolute" style={{ left: emXz(x, z), bottom: emYz(cx(x), z), width: larg(0.7), height: '17%', translate: '-50% 0', zIndex: 10 + zi(z, x) }}>
+                  <PilhaLivros n={4} k={kMuralha} semente={k} treme={tremeMuralha} some={Math.min(1, (h.muralhaAte - t) * 2) * Math.max(0.2, sobe)} />
                 </div>
               );
             })}
@@ -1672,9 +1690,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               // sem a Muralha que Anda, ela fica onde nasceu
               const mx = (temP('cassius.final.1') ? h.x : h.muralhaX ?? h.x) + h.dir * lado * 1.1;
               return (
-                <div key={`muralha-${lado}`} className="pointer-events-none absolute z-[21] flex flex-col-reverse" style={{ left: emX(mx), bottom: emY(cx(mx)), width: larg(0.5), height: '42%', translate: '-50% 0' }}>
-                  {['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0'].map((c, k) => (
-                    <span key={k} className="block w-full flex-1 border border-black" style={{ background: c, translate: `${Math.sin(t * 6 + k) * 6}% 0`, opacity: Math.min(1, (h.muralhaAte - t) * 2) }} />
+                <div key={`muralha-${lado}`} className="pointer-events-none absolute z-[21] flex" style={{ left: emX(mx), bottom: emY(cx(mx)), width: larg(0.95), height: '50%', translate: '-50% 0', filter: 'drop-shadow(0.6vmin 0.6vmin 0 #0006)' }}>
+                  {[0, 1].map((c) => (
+                    <PilhaLivros key={c} n={9} k={kMuralha} semente={c * 5 + (lado > 0 ? 0 : 2)} treme={tremeMuralha} some={Math.min(1, (h.muralhaAte - t) * 2)} />
                   ))}
                 </div>
               );
@@ -1760,7 +1778,19 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               );
             if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
             if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
-            if (q.tipo === 'barril') return <span key={q.id} className="absolute block aspect-[3/4] w-[5%] rounded-md border-[0.4vmin] border-black" style={{ ...estilo, background: 'repeating-linear-gradient(#8a5a2a 0 30%, #3a3a44 30% 36%)' }} />;
+            if (q.tipo === 'barril')
+              return (
+                <span key={q.id}>
+                  {q.de === 'heroi' && q.y > 0.3 && (
+                    <span className="pointer-events-none absolute block" style={{ ...marca(q.x, q.z, 1.8), height: ISO ? 'auto' : '4%', zIndex: 9 }}>
+                      <AlvoBarril t={t} perto={Math.max(0, 1 - q.y / 7)} />
+                    </span>
+                  )}
+                  <span className="absolute block aspect-[6/7] w-[6%]" style={{ ...estilo, filter: 'drop-shadow(0.5vmin 0.5vmin 0 #0006)' }}>
+                    <BarrilPixel girando={(q.y * 40) % 360} />
+                  </span>
+                </span>
+              );
             return <span key={q.id} className="absolute block aspect-square w-[3.4%] rounded-full" style={{ ...estilo, background: q.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 1.5vmin #ff8a3a' }} />;
           })}
 
@@ -1847,11 +1877,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               return <span key={`${ev.id}-${lado}-${n}`} className="pointer-events-none absolute block aspect-square rounded-full bg-[#e8d8b0]" style={{ left: emXz(ev.x + lado * k * (1 + n * 0.6), ev.z), bottom: emY(0.15 + Math.sin(k * Math.PI) * (0.4 + n * 0.2)), width: `${2.4 - n * 0.5}%`, opacity: 1 - k, zIndex: 26 }} />;
             })}
           {/* o eclipse escurece tudo por um instante */}
-          {estado.eventos.some((ev) => ev.tipo === 'especial' && ev.texto === 'eclipse' && t - ev.t < 2.5) && (
-            <div className="pointer-events-none absolute inset-0 z-[35]" style={{ background: 'radial-gradient(circle at 70% 18%, #0000 0 5%, #fff6c055 6%, #000a 12%, #000c 60%)' }}>
-              <span className="absolute left-[70%] top-[18%] block aspect-square w-[9%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#0a0814] shadow-[0_0_3vmin_1vmin_#fff6c0]" />
-            </div>
-          )}
+          {t < (h.eclipseAte ?? 0) && <NoiteEclipse desde={t - (h.eclipseAte! - 4)} resta={h.eclipseAte! - t} t={t} />}
 
           {/* o treino: a linha de chegada (listrada) e a corda que não pode passar (com os dois postes) */}
           {objetivo?.chegarX !== undefined && (
