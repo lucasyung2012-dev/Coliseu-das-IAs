@@ -44,6 +44,8 @@ export type SomHistoria =
   | 'martelo'
   // luta
   | 'espadas'
+  | 'golpe'
+  | 'golpeForte'
   | 'escudoMetal'
   | 'esquiva'
   | 'dano'
@@ -367,6 +369,20 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
     ruido(a, { dur: 0.08, vol: 0.16, freq: 4000, ate: 1500, q: 1 });
     metal(a, 620, 0.25, 0.08, 0.05);
     baque(a, 140, 0.3, 0.05, 0.12);
+  },
+  golpe: (a) => {
+    // Acerto (18/12/2026, o Lucas achou o som fino): estalo curto + baque grave + "crunch" de metal
+    ruido(a, { dur: 0.05, vol: 0.2, freq: 3000, ate: 900, q: 1 });
+    baque(a, 95, 0.5, 0, 0.14);
+    ruido(a, { dur: 0.09, vol: 0.2, filtro: 'lowpass', freq: 1200, ate: 300 });
+    metal(a, 420, 0.18, 0.06, 0.02);
+  },
+  golpeForte: (a) => {
+    // Golpe forte: o mesmo, mais grave e mais longo, com o chão tremendo
+    ruido(a, { dur: 0.07, vol: 0.24, freq: 2600, ate: 700, q: 1 });
+    baque(a, 62, 0.7, 0, 0.3);
+    ruido(a, { dur: 0.22, vol: 0.24, filtro: 'lowpass', freq: 700, ate: 120 });
+    metal(a, 300, 0.25, 0.1, 0.02);
   },
   escudoMetal: (a) => {
     // Bloqueio: o escudo toca como um sino.

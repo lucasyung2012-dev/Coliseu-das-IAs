@@ -1,3 +1,4 @@
+import { prefereMenosMovimento } from '@/ui/movimento';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { chavesDoEvento, type MetaTreino as Objetivo } from '@/game/historia/treinos';
@@ -281,7 +282,7 @@ function telaParaChao(e: Entrada, sx: number, sy: number) {
 }
 const TROCAS: Record<string, Quem> = { '1': 'cassius', '2': 'octavius', '3': 'helios' };
 const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
-const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'espadas', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
+const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'golpe', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
 
 /** A pose do gladiador agora: deslocamento, giro e esticada (tudo calculado do estado, quadro a quadro). */
 function pose(h: Heroi, t: number) {
@@ -513,6 +514,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const [pausado, setPausado] = useState(false);
   const [modo, setModo] = useState<'ondas' | 'chefe' | 'historia' | null>(inicial ? 'historia' : null);
   const [ajuda, setAjuda] = useState(false);
+  const pausaAcerto = useRef({ ate: 0, visto: 0 });
   const vistos = useRef(0);
   const camRef = useRef(0);
   const vistaRef = useRef(VISTA_PERTO);
@@ -577,13 +579,21 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     let id = 0;
     let antes = performance.now();
     const quadro = (agora: number) => {
-      const dt = Math.max(0, Math.min(0.05, (agora - antes) / 1000));
+      let dt = Math.max(0, Math.min(0.05, (agora - antes) / 1000));
       antes = agora;
+      // PAUSA NO ACERTO (o "peso" do golpe): o tempo para um instante quando o golpe pega
+      if (agora < pausaAcerto.current.ate) dt = 0;
       const e = intervaloRef.current ? { ...SEM_ENTRADA } : { ...entrada.current };
       entrada.current.troca = null;
       if (!cinemaRef.current && !apresentaRef.current)
         setEstado((s) => {
+          if (dt === 0) return s;
           const novo = passoAcao(s, e, dt);
+          for (const ev of novo.eventos) {
+            if (ev.tipo !== 'acerto' || ev.id <= pausaAcerto.current.visto) continue;
+            pausaAcerto.current.visto = ev.id;
+            if (!prefereMenosMovimento()) pausaAcerto.current.ate = Math.max(pausaAcerto.current.ate, performance.now() + ((ev.valor ?? 0) >= 14 ? 110 : 55));
+          }
           if (novo !== s) {
             const g = gravacao.current;
             if (g.length && novo.t < g[g.length - 1]!.t) g.length = 0; // luta nova (tentar de novo)
@@ -673,7 +683,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   useEffect(() => {
     for (const ev of estadoVivo.eventos) {
       if (ev.id <= vistos.current) continue;
-      const som = SONS[ev.tipo];
+      const som = ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 ? 'golpeForte' : SONS[ev.tipo];
       if (som) tocar(som);
       if (ev.tipo === 'perfeito') perfeitas.current += 1;
       if (ev.tipo === 'especial') {
@@ -867,8 +877,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const festa = showEv ? Math.max(0, 1 - (t - showEv.t) / 1) : 0;
   const florEv = [...estado.eventos].reverse().find((ev) => ev.tipo === 'plateia');
   const rugindo = estado.inimigos.some((i) => i.tipo === 'leao' && i.ataque === 'rugido' && (i.estado === 'aviso' || i.estado === 'ataca'));
-  const tremor = rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0;
-  const treme = tremor ? `translate(${Math.sin(t * 90) * tremor}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
+  const ultAcerto = [...estado.eventos].reverse().find((ev) => ev.tipo === 'acerto');
+  // o acerto também sacode a tela (mais forte no golpe forte), puxando para o lado do golpe
+  const tremAcerto = ultAcerto && t - ultAcerto.t < 0.22 ? (1 - (t - ultAcerto.t) / 0.22) * ((ultAcerto.valor ?? 0) >= 14 ? 1 : 0.5) : 0;
+  const tremor = Math.max(rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0, tremAcerto);
+  const ladoAcerto = ultAcerto ? Math.sign(ultAcerto.x - estado.heroi.x) || 1 : 0;
+  const treme = tremor ? `translate(${Math.sin(t * 90) * tremor + (tremAcerto ? ladoAcerto * tremAcerto * 0.6 : 0)}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
   // A ARENA NA DIAGONAL (as Ondas, 06/12/2026, o Lucas: "Minecraft Dungeons na diagonal"): o chão é um losango
   // de blocos visto de cima e de lado; quem está mais no fundo fica mais alto na tela e atrás. A câmera segue o gladiador.
   const P = estado.profundo ?? 0;
@@ -1142,10 +1156,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
             transform: sa
               ? `scaleX(${(sa.olha > 0 ? -1 : 1) * sa.sx}) scaleY(${sa.sy}) rotate(${sa.giro}deg)`
-              : `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.06) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * idir + recuo * 9}deg)`,
+              : `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.12 + recuo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.16) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * idir + recuo * 14}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
-            filter: sa && sa.escuro > 0.01 ? `brightness(${1 - sa.escuro * 0.95}) drop-shadow(0 0 ${sa.escuro * 1.5}vmin #8a4ad8)` : i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : apanhou ? 'brightness(3)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
+            filter: sa && sa.escuro > 0.01 ? `brightness(${1 - sa.escuro * 0.95}) drop-shadow(0 0 ${sa.escuro * 1.5}vmin #8a4ad8)` : i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : t - i.apanhouEm < 0.06 ? 'brightness(0) invert(1)' : apanhou ? 'brightness(2.2)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
             translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
           }}
         >
