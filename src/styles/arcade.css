@@ -2694,3 +2694,18 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .cartao-rara-reflexo { animation: cartao-rara-reflexo 3.4s linear infinite; }
 @keyframes cartao-rara-reflexo { 0%, 70% { transform: translateX(-120%) skewX(-20deg); } 100% { transform: translateX(260%) skewX(-20deg); } }
 @media (prefers-reduced-motion: reduce) { .peca-lendaria, .emblema-brilho, .emblema-agiu, .cartao-rara-brilho, .cartao-rara-reflexo { animation: none; } }
+
+/* Abertura nova (18/12/2026): gladiadores surgem onde as estrelas caíram; letras acendem */
+.abertura-surgir { animation: abertura-surgir 520ms steps(5) both; }
+@keyframes abertura-surgir {
+  0% { opacity: 0; transform: translateY(30%) scale(0.6); filter: brightness(3); }
+  60% { opacity: 1; transform: translateY(-6%) scale(1.06); filter: brightness(1.6); }
+  100% { opacity: 1; transform: none; filter: none; }
+}
+.abertura-acender { animation: abertura-acender 420ms steps(4) both; }
+@keyframes abertura-acender {
+  0% { opacity: 0; transform: translateY(-12%); }
+  50% { opacity: 1; color: #fff6c8; }
+  100% { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .abertura-surgir, .abertura-acender { animation: none; opacity: 1; } }
