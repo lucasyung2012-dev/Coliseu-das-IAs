@@ -321,17 +321,16 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
       <canvas ref={tela} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated' }} aria-hidden />
       {fase >= 2 &&
         estrelas.map((p, i) => (
-          <div
-            key={i}
-            className="abertura-acender pointer-events-none absolute flex -translate-x-1/2 flex-col items-center text-center font-pixel"
-            style={{ left: `${p.x}%`, top: `calc(${p.y}% + 6vmin)`, animationDelay: `${i * 350}ms` }}
-          >
+          // o centro fica no wrapper (a animação de acender mexe no transform e não pode tirar o -50%)
+          <div key={i} className="pointer-events-none absolute w-[30vw] -translate-x-1/2" style={{ left: `${p.x}%`, top: `calc(${p.y}% + 6vmin)` }}>
+          <div className="abertura-acender flex flex-col items-center text-center font-pixel leading-tight" style={{ animationDelay: `${i * 350}ms` }}>
             <span className={PARTES[i]!.acesa ? 'text-[#f2c14e] [text-shadow:2px_2px_0_#5a2a12]' : 'text-[#8a849a]'} style={{ fontSize: 'max(12px, min(3.6vmin, 3vw))' }}>
               {PARTES[i]!.nome}
             </span>
             <span className={`mt-[0.6vmin] ${PARTES[i]!.acesa ? 'text-white' : 'text-[#6a6478]'}`} style={{ fontSize: 'max(9px, min(2.4vmin, 2vw))' }}>
               {PARTES[i]!.sub}
             </span>
+          </div>
           </div>
         ))}
       {fase >= 1 && (
