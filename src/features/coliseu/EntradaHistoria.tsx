@@ -8,8 +8,9 @@ import { tocar } from '@/ui/somHistoria';
 /**
  * Entrada do modo História (refeita em 18/12/2026, pedido do Lucas: a entrada antiga eram
  * dois retângulos de pedra deslizando). A mesma Roma da abertura, agora de dentro:
- *   0,0 s  o túnel escuro do Coliseu: arcos passando, tochas dos lados, passos
- *   1,7 s  a luz do fim do túnel cresce e explode na arena
+ *   0,0 s  o túnel do Coliseu visto de lado (19/12): os três andando, pilares e tochas passando,
+ *          a grade da saída subindo e a luz da arena entrando
+ *   1,7 s  a luz da saída explode na arena
  *   2,0 s  a arena cheia: a plateia acena e grita
  *   2,6 s  no céu, as três partes da história acendem como estrelas (a Parte 1 brilha;
  *          as Partes 2 e 3 ainda estão apagadas, em breve)
@@ -38,154 +39,124 @@ function lugarEstrelas(W: number, H: number) {
   return [0.25, 0.5, 0.75].map((f, i) => ({ x: Math.round(W * f), y: y + (i === 1 ? -4 : 2) }));
 }
 
-function arco(c: CanvasRenderingContext2D, cx: number, base: number, w: number, h: number) {
-  const r = w / 2;
-  c.moveTo(cx - r, base);
-  c.lineTo(cx - r, base - h + r);
-  c.arc(cx, base - h + r, r, Math.PI, 0);
-  c.lineTo(cx + r, base);
-  c.closePath();
-}
+/** Quanto o túnel já andou (em pixels do canvas): anda rápido e freia chegando na saída. */
+const andouTunel = (W: number, t: number) => W * 0.62 * ease(entre(t, 0, 1650));
 
+/**
+ * O TÚNEL VISTO DE LADO (19/12/2026, o Lucas: "o túnel tá muito ruim"). Antes era o único lugar com perspectiva
+ * de "3D falso" num jogo todo de lado. Agora é como a abertura: um corredor de pedra visto de lado, os três
+ * andando para a direita (desenhados por cima, no componente), a parede do fundo passando devagar, os pilares
+ * com tochas passando mais rápido, e na frente a saída: a grade sobe e a luz da arena entra.
+ */
 function desenharTunel(c: CanvasRenderingContext2D, W: number, H: number, t: number) {
-  const cx = W / 2,
-    vy = H * 0.5; // ponto de fuga
-  const chao = H; // a base dos arcos perto da câmera
-  c.fillStyle = '#0a0604';
+  const andou = andouTunel(W, t);
+  const teto = Math.round(H * 0.2);
+  const chao = Math.round(H * (W > H ? 0.8 : 0.66));
+  const saidaX = Math.round(W * 1.2 - andou); // a beirada esquerda da saída
+  const luz = ease(entre(t, 700, 1700));
+  // a parede do fundo: fiadas de blocos, passando devagar (está mais longe)
+  c.fillStyle = '#1c120b';
   c.fillRect(0, 0, W, H);
-  // chão de areia batida, com riscos que fogem para o fundo
-  c.fillStyle = '#2a1a10';
-  c.beginPath();
-  c.moveTo(0, H);
-  c.lineTo(cx - 6, vy + 6);
-  c.lineTo(cx + 6, vy + 6);
-  c.lineTo(W, H);
-  c.closePath();
-  c.fill();
-  // juntas do chão (faixas que ficam mais finas no fundo), andando junto com os passos
-  c.fillStyle = '#22150c';
-  const avanco = (t / 430) % 1;
-  for (let k = 1; k < 10; k++) {
-    const y = Math.round(vy + 6 + (H - vy) * Math.pow((k - 1 + avanco) / 9, 1.8));
-    c.fillRect(0, y, W, 1);
+  const bloco = Math.max(6, Math.round(H * 0.05));
+  const fundo = andou * 0.45;
+  for (let y = teto, f = 0; y < chao; y += bloco, f++) {
+    c.fillStyle = f % 2 ? '#2a1b11' : '#2e1e13';
+    c.fillRect(0, y, W, bloco - 1);
+    c.fillStyle = '#150d08';
+    const off = (f % 2 ? bloco : 0) - (fundo % (bloco * 2));
+    for (let x = off; x < W; x += bloco * 2) c.fillRect(Math.round(x), y, 1, bloco);
   }
-  // e as linhas das lajes fugindo para o fundo
-  c.strokeStyle = '#22150c';
-  c.lineWidth = 1;
-  c.beginPath();
-  for (const k of [-0.75, -0.42, -0.14, 0.14, 0.42, 0.75]) {
-    c.moveTo(cx + k * 6, vy + 6);
-    c.lineTo(cx + k * W * 1.1, H);
+  // musgo e manchas de umidade escorrendo
+  for (let i = 0; i < 9; i++) {
+    const x = Math.round(((i * 97 - fundo) % (W + 60) + W + 60) % (W + 60)) - 30;
+    c.fillStyle = 'rgba(40,60,30,0.35)';
+    c.fillRect(x, teto, 2 + (i % 3), Math.round((chao - teto) * (0.2 + (i % 4) * 0.12)));
   }
-  c.stroke();
-  // a luz da arena no fim (cresce)
-  const luz = ease(entre(t, 200, 1850));
-  const lw = 8 + luz * W * 0.32,
-    lh = 10 + luz * H * 0.42;
-  c.fillStyle = 'rgba(255,220,150,0.18)';
-  c.beginPath();
-  arco(c, cx, vy + 6 + lh * 0.15, lw * 1.35, lh * 1.25);
-  c.fill();
-  c.fillStyle = '#ffe9b0';
-  c.beginPath();
-  arco(c, cx, vy + 6 + lh * 0.12, lw, lh);
-  c.fill();
-  // os arcos de pedra, do fundo para a frente (anéis grossos com blocos)
-  const vel = t / 430;
-  const lista: number[] = [];
-  for (let k = 0; k < 8; k++) lista.push((((k - vel) % 8) + 8) % 8);
-  lista.sort((p, q) => q - p);
-  for (const d of lista) {
-    const s = 1 / (0.28 + d * 0.62);
-    const base = vy + (chao - vy) * Math.min(1.6, s * 0.95);
-    const aw = W * 0.5 * s,
-      ah = H * 0.72 * s;
-    const g = Math.max(2, 15 * s);
-    const tom = Math.max(0.12, Math.min(1, 1.25 - d * 0.16));
-    const cor = (r: number, gg: number, b: number) => `rgb(${Math.round(r * tom)},${Math.round(gg * tom)},${Math.round(b * tom)})`;
-    c.fillStyle = cor(104, 78, 56);
+  // o chão de areia batida, com as juntas das lajes passando junto com os pilares
+  c.fillStyle = '#3a2616';
+  c.fillRect(0, chao, W, H - chao);
+  c.fillStyle = '#5a3c22';
+  c.fillRect(0, chao, W, 2);
+  c.fillStyle = '#2a1a0e';
+  const laje = Math.max(10, Math.round(W * 0.09));
+  for (let x = -(andou % laje); x < W; x += laje) c.fillRect(Math.round(x), chao + 2, 1, H - chao);
+  // o teto: a abóbada escura com arcos entre os pilares
+  c.fillStyle = '#0c0705';
+  c.fillRect(0, 0, W, teto);
+  const vao = Math.max(60, Math.round(W * 0.42));
+  const pilar = Math.max(8, Math.round(W * 0.045));
+  const primeiro = -(andou % vao) - vao;
+  for (let x0 = primeiro; x0 < W + vao; x0 += vao) {
+    if (x0 > saidaX - pilar) break;
+    // o arco entre este pilar e o próximo (a beirada de baixo do teto)
+    c.fillStyle = '#0c0705';
     c.beginPath();
-    arco(c, cx, base, aw + g * 2, ah + g);
-    arco(c, cx, base, aw, ah);
-    c.fill('evenodd');
-    // juntas entre os blocos do arco
-    if (s > 0.45) {
-      c.fillStyle = cor(56, 40, 28);
-      for (let y = base - g; y > base - ah + aw / 2; y -= g * 1.4) {
-        c.fillRect(Math.round(cx - aw / 2 - g), Math.round(y), Math.round(g), 1);
-        c.fillRect(Math.round(cx + aw / 2), Math.round(y), Math.round(g), 1);
-      }
-      // as aduelas: juntas em leque no alto do arco
-      c.strokeStyle = cor(56, 40, 28);
-      c.lineWidth = 1;
-      c.beginPath();
-      const ry = base - ah + aw / 2;
-      for (let a = 1; a < 9; a++) {
-        const ang = Math.PI + (a * Math.PI) / 9;
-        c.moveTo(cx + Math.cos(ang) * (aw / 2), ry + Math.sin(ang) * (aw / 2));
-        c.lineTo(cx + Math.cos(ang) * (aw / 2 + g), ry + Math.sin(ang) * (aw / 2 + g));
-      }
-      c.stroke();
-      c.fillStyle = cor(140, 108, 78);
-      c.fillRect(Math.round(cx - aw / 2 - g), Math.round(base - ah), 1, Math.round(ah));
-    }
-    // tocha na parede de cada lado, com a luz no chão
-    if (s > 0.35 && s < 3) {
-      for (const lado of [-1, 1]) {
-        const tx = Math.round(cx + lado * (aw / 2 + g * 1.6));
-        const ty = Math.round(base - ah * 0.45);
-        const f = (Math.floor(t / 80) + Math.round(d * 3) + (lado > 0 ? 1 : 0)) % 3;
-        c.fillStyle = `rgba(255,140,40,${(0.1 * Math.min(1, s)).toFixed(2)})`;
-        c.beginPath();
-        c.ellipse(tx, ty, g * 4, g * 4, 0, 0, Math.PI * 2);
-        c.fill();
-        c.fillStyle = '#3a2416';
-        c.fillRect(tx - Math.round(g * 0.25), ty, Math.max(1, Math.round(g * 0.5)), Math.round(g * 1.5));
-        c.fillStyle = f === 0 ? '#ffd04a' : f === 1 ? '#ff9a2a' : '#ff6a1a';
-        c.fillRect(tx - Math.round(g * 0.5), ty - Math.round(g), Math.max(1, Math.round(g)), Math.round(g));
-        c.fillStyle = '#fff0b0';
-        c.fillRect(tx - Math.round(g * 0.2), ty - Math.round(g * 0.7), Math.max(1, Math.round(g * 0.4)), Math.max(1, Math.round(g * 0.4)));
-      }
-    }
-  }
-  // raios de luz saindo do fim do túnel (bem fracos, crescem com a luz)
-  c.fillStyle = `rgba(255,226,160,${(0.05 + luz * 0.07).toFixed(3)})`;
-  for (const k of [-0.7, -0.25, 0.25, 0.7]) {
-    c.beginPath();
-    c.moveTo(cx + k * lw * 0.35, vy + 6 - lh * 0.4);
-    c.lineTo(cx + k * W * 0.9 - W * 0.05, H);
-    c.lineTo(cx + k * W * 0.9 + W * 0.05, H);
+    c.moveTo(x0, teto - 1);
+    c.lineTo(x0 + vao, teto - 1);
+    c.lineTo(x0 + vao, teto + Math.round(H * 0.07));
+    c.quadraticCurveTo(x0 + vao / 2, teto - Math.round(H * 0.05), x0, teto + Math.round(H * 0.07));
     c.closePath();
     c.fill();
+    // o pilar de pedra (blocos, a beirada clara do lado da luz)
+    c.fillStyle = '#4a3220';
+    c.fillRect(Math.round(x0), teto, pilar, chao - teto);
+    c.fillStyle = '#2c1d12';
+    for (let y = teto + bloco; y < chao; y += Math.round(bloco * 1.5)) c.fillRect(Math.round(x0), y, pilar, 1);
+    c.fillStyle = `rgba(255,200,130,${(0.25 + luz * 0.35).toFixed(2)})`;
+    c.fillRect(Math.round(x0 + pilar - 1), teto, 1, chao - teto);
+    // a tocha presa no pilar, com a luz em volta
+    const tx = Math.round(x0 + pilar / 2);
+    const ty = Math.round(teto + (chao - teto) * 0.38);
+    const fl = (Math.floor(t / 70) + Math.round(x0)) % 3;
+    const brilho = c.createRadialGradient(tx, ty, 1, tx, ty, H * 0.32);
+    brilho.addColorStop(0, 'rgba(255,150,50,0.32)');
+    brilho.addColorStop(1, 'rgba(255,150,50,0)');
+    c.fillStyle = brilho;
+    c.fillRect(tx - H * 0.32, ty - H * 0.32, H * 0.64, H * 0.64);
+    c.fillStyle = '#2a1a0e';
+    c.fillRect(tx - 1, ty, 3, Math.round(bloco * 1.3));
+    c.fillStyle = fl === 0 ? '#ffd04a' : fl === 1 ? '#ff9a2a' : '#ff6a1a';
+    c.fillRect(tx - 2, ty - Math.round(bloco * 0.9) - (fl === 1 ? 1 : 0), 5, Math.round(bloco * 0.9));
+    c.fillStyle = '#fff0b0';
+    c.fillRect(tx, ty - Math.round(bloco * 0.6), 1, 2);
   }
-  // os três andando para a luz, de costas, em silhueta (Cassius com o escudo, Octavius com o
-  // tridente, Helios com o cajado), balançando a cada passo
-  const alt = Math.round(Math.min(H * 0.26, W * 0.3));
-  const pe = H - Math.round(Math.min(H * 0.06, W * 0.07));
-  [-1, 0, 1].forEach((lado, i) => {
-    const x = Math.round(cx + lado * alt * 0.62);
-    const passo = Math.abs(Math.sin(t / 190 + i * 1.1));
-    const y = pe - Math.round(passo * alt * 0.03);
-    const larg = Math.round(alt * 0.3);
-    c.fillStyle = '#070403';
-    c.fillRect(x - Math.round(larg * 0.35), y - Math.round(alt * 0.42), Math.round(larg * 0.25), Math.round(alt * 0.42)); // perna
-    c.fillRect(x + Math.round(larg * 0.1), y - Math.round(alt * 0.42) + Math.round(passo * 2), Math.round(larg * 0.25), Math.round(alt * 0.42)); // perna
-    c.fillRect(x - Math.round(larg / 2), y - Math.round(alt * 0.82), larg, Math.round(alt * 0.44)); // tronco
-    c.fillRect(x - Math.round(larg * 0.3), y - alt, Math.round(larg * 0.6), Math.round(alt * 0.2)); // cabeça
-    if (i === 0) c.fillRect(x - Math.round(larg * 0.95), y - Math.round(alt * 0.8), Math.round(larg * 0.45), Math.round(alt * 0.5)); // escudo
-    if (i === 1) c.fillRect(x + Math.round(larg * 0.6), y - Math.round(alt * 1.25), Math.max(1, Math.round(larg * 0.1)), Math.round(alt * 1.1)); // tridente
-    if (i === 1) c.fillRect(x + Math.round(larg * 0.45), y - Math.round(alt * 1.25), Math.round(larg * 0.4), Math.max(1, Math.round(larg * 0.08)));
-    if (i === 2) c.fillRect(x + Math.round(larg * 0.6), y - Math.round(alt * 1.15), Math.max(1, Math.round(larg * 0.1)), Math.round(alt * 1.1)); // cajado
-    // contorno de luz em volta (a luz do fim bate neles)
-    c.fillStyle = `rgba(255,226,160,${(0.25 + luz * 0.4).toFixed(2)})`;
-    c.fillRect(x - Math.round(larg * 0.3), y - alt, Math.round(larg * 0.6), 1);
-    c.fillRect(x - Math.round(larg / 2), y - Math.round(alt * 0.82), larg, 1);
-  });
-  // poeira no ar, contra a luz
-  for (let i = 0; i < 18; i++) {
-    const x = (i * 37 + t * 0.01 * (i % 3 + 1)) % W,
-      y = vy - 20 + ((i * 23 + t * 0.006) % 50);
-    c.fillStyle = 'rgba(255,240,200,0.35)';
+  // A SAÍDA: o arco claro, a arena lá fora e a grade subindo
+  if (saidaX < W + 20) {
+    const altSaida = chao - teto + Math.round(H * 0.04);
+    const larg = W - saidaX + 40;
+    c.fillStyle = '#fff2cc';
+    c.fillRect(saidaX, teto - Math.round(H * 0.04), larg, altSaida);
+    // a arena ao longe pela abertura: areia e a plateia, estourada de luz
+    c.fillStyle = '#f0d49a';
+    c.fillRect(saidaX, chao - Math.round(H * 0.02), larg, H);
+    for (let i = 0; i < larg; i += 3) {
+      c.fillStyle = POVO_COR(i, 1.35);
+      c.fillRect(saidaX + i, Math.round(teto + altSaida * 0.25 + ((i * 7) % 5)), 2, 2);
+    }
+    c.fillStyle = 'rgba(255,248,225,0.6)';
+    c.fillRect(saidaX, teto - Math.round(H * 0.04), larg, altSaida);
+    // a moldura de pedra da saída
+    c.fillStyle = '#5a3c26';
+    c.fillRect(saidaX - pilar, teto - Math.round(H * 0.06), pilar, chao - teto + Math.round(H * 0.06));
+    // a grade de ferro subindo (começa fechada e sobe até sumir no teto)
+    const sobe = ease(entre(t, 650, 1500));
+    const baseGrade = Math.round(chao - (chao - teto) * sobe * 1.05);
+    c.fillStyle = '#1a1410';
+    for (let x = saidaX + 3; x < W; x += Math.max(5, Math.round(W * 0.025))) c.fillRect(x, teto, 2, Math.max(0, baseGrade - teto));
+    for (let y = teto + 4; y < baseGrade; y += Math.max(6, Math.round(H * 0.06))) c.fillRect(saidaX, y, larg, 2);
+    if (baseGrade > teto) for (let x = saidaX + 3; x < W; x += Math.max(5, Math.round(W * 0.025))) c.fillRect(x - 1, baseGrade - 3, 4, 3);
+    // a luz da arena entrando no túnel pelo chão
+    const raio = c.createLinearGradient(saidaX, 0, saidaX - W * 0.6, 0);
+    raio.addColorStop(0, `rgba(255,230,170,${(0.15 + luz * 0.4).toFixed(2)})`);
+    raio.addColorStop(1, 'rgba(255,230,170,0)');
+    c.fillStyle = raio;
+    c.fillRect(saidaX - W * 0.6, teto, W * 0.6, H - teto);
+  }
+  // poeira no ar, brilhando na luz
+  for (let i = 0; i < 22; i++) {
+    const x = (((i * 53 - andou * 0.8 + t * 0.004 * ((i % 3) + 1)) % W) + W) % W;
+    const y = teto + ((i * 31 + t * 0.005 * ((i % 2) + 1)) % (chao - teto));
+    c.fillStyle = `rgba(255,236,190,${(0.15 + luz * 0.3).toFixed(2)})`;
     c.fillRect(Math.round(x), Math.round(y), 1, 1);
   }
 }
@@ -316,6 +287,9 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
   const ultimoToque = useRef(-Infinity);
   const feito = useRef(false);
 
+  // onde fica o chão do túnel na tela (o mesmo de desenharTunel)
+  const tunelPe = typeof window !== 'undefined' && window.innerWidth > window.innerHeight ? '81%' : '67%';
+
   const sair = () => {
     if (feito.current) return;
     feito.current = true;
@@ -412,6 +386,16 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
           </div>
           </div>
         ))}
+      {fase === 0 && (
+        // os três andando pelo túnel, de lado, escurecidos (a luz da saída vai clareando)
+        <div className="pointer-events-none absolute left-[8%] flex items-end gap-[3vmin]" style={{ top: tunelPe, transform: 'translateY(-100%)' }} aria-hidden>
+          {IAS.map((ia, i) => (
+            <div key={ia} className="entrada-passo w-[max(64px,17vmin)]" style={{ animationDelay: `${i * 140}ms`, filter: 'brightness(0.55) sepia(0.5)' }}>
+              <GladiadorPixel ia={ia} />
+            </div>
+          ))}
+        </div>
+      )}
       {fase >= 1 && (
         <div className="pointer-events-none absolute inset-x-0 bottom-[5%] flex justify-center gap-[8vmin]" aria-hidden>
           {IAS.map((ia, i) => (

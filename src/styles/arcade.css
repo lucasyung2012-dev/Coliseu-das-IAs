@@ -2709,6 +2709,10 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
   100% { opacity: 1; transform: none; }
 }
 @media (prefers-reduced-motion: reduce) { .abertura-surgir, .abertura-acender { animation: none; opacity: 1; } }
+/* (19/12/2026) os três andando pelo túnel da entrada: sobe e desce a cada passo */
+.entrada-passo { animation: entrada-passo 380ms steps(2) infinite; }
+@keyframes entrada-passo { 0% { transform: translateY(0) rotate(-2deg); } 50% { transform: translateY(-4%) rotate(2deg); } 100% { transform: translateY(0) rotate(-2deg); } }
+@media (prefers-reduced-motion: reduce) { .entrada-passo { animation: none; } }
 
 /* Tela inicial (18/12/2026) */
 body:has(.tela-inicial) .botao-som { display: none; }
