@@ -62,12 +62,22 @@ function desenharTunel(c: CanvasRenderingContext2D, W: number, H: number, t: num
   c.lineTo(W, H);
   c.closePath();
   c.fill();
-  // juntas do chão (faixas que ficam mais finas no fundo)
+  // juntas do chão (faixas que ficam mais finas no fundo), andando junto com os passos
   c.fillStyle = '#22150c';
-  for (let k = 1; k < 9; k++) {
-    const y = Math.round(vy + 6 + (H - vy) * Math.pow(k / 9, 1.8));
+  const avanco = (t / 430) % 1;
+  for (let k = 1; k < 10; k++) {
+    const y = Math.round(vy + 6 + (H - vy) * Math.pow((k - 1 + avanco) / 9, 1.8));
     c.fillRect(0, y, W, 1);
   }
+  // e as linhas das lajes fugindo para o fundo
+  c.strokeStyle = '#22150c';
+  c.lineWidth = 1;
+  c.beginPath();
+  for (const k of [-0.75, -0.42, -0.14, 0.14, 0.42, 0.75]) {
+    c.moveTo(cx + k * 6, vy + 6);
+    c.lineTo(cx + k * W * 1.1, H);
+  }
+  c.stroke();
   // a luz da arena no fim (cresce)
   const luz = ease(entre(t, 200, 1850));
   const lw = 8 + luz * W * 0.32,
@@ -105,6 +115,17 @@ function desenharTunel(c: CanvasRenderingContext2D, W: number, H: number, t: num
         c.fillRect(Math.round(cx - aw / 2 - g), Math.round(y), Math.round(g), 1);
         c.fillRect(Math.round(cx + aw / 2), Math.round(y), Math.round(g), 1);
       }
+      // as aduelas: juntas em leque no alto do arco
+      c.strokeStyle = cor(56, 40, 28);
+      c.lineWidth = 1;
+      c.beginPath();
+      const ry = base - ah + aw / 2;
+      for (let a = 1; a < 9; a++) {
+        const ang = Math.PI + (a * Math.PI) / 9;
+        c.moveTo(cx + Math.cos(ang) * (aw / 2), ry + Math.sin(ang) * (aw / 2));
+        c.lineTo(cx + Math.cos(ang) * (aw / 2 + g), ry + Math.sin(ang) * (aw / 2 + g));
+      }
+      c.stroke();
       c.fillStyle = cor(140, 108, 78);
       c.fillRect(Math.round(cx - aw / 2 - g), Math.round(base - ah), 1, Math.round(ah));
     }
@@ -127,6 +148,39 @@ function desenharTunel(c: CanvasRenderingContext2D, W: number, H: number, t: num
       }
     }
   }
+  // raios de luz saindo do fim do túnel (bem fracos, crescem com a luz)
+  c.fillStyle = `rgba(255,226,160,${(0.05 + luz * 0.07).toFixed(3)})`;
+  for (const k of [-0.7, -0.25, 0.25, 0.7]) {
+    c.beginPath();
+    c.moveTo(cx + k * lw * 0.35, vy + 6 - lh * 0.4);
+    c.lineTo(cx + k * W * 0.9 - W * 0.05, H);
+    c.lineTo(cx + k * W * 0.9 + W * 0.05, H);
+    c.closePath();
+    c.fill();
+  }
+  // os três andando para a luz, de costas, em silhueta (Cassius com o escudo, Octavius com o
+  // tridente, Helios com o cajado), balançando a cada passo
+  const alt = Math.round(Math.min(H * 0.26, W * 0.3));
+  const pe = H - Math.round(Math.min(H * 0.06, W * 0.07));
+  [-1, 0, 1].forEach((lado, i) => {
+    const x = Math.round(cx + lado * alt * 0.62);
+    const passo = Math.abs(Math.sin(t / 190 + i * 1.1));
+    const y = pe - Math.round(passo * alt * 0.03);
+    const larg = Math.round(alt * 0.3);
+    c.fillStyle = '#070403';
+    c.fillRect(x - Math.round(larg * 0.35), y - Math.round(alt * 0.42), Math.round(larg * 0.25), Math.round(alt * 0.42)); // perna
+    c.fillRect(x + Math.round(larg * 0.1), y - Math.round(alt * 0.42) + Math.round(passo * 2), Math.round(larg * 0.25), Math.round(alt * 0.42)); // perna
+    c.fillRect(x - Math.round(larg / 2), y - Math.round(alt * 0.82), larg, Math.round(alt * 0.44)); // tronco
+    c.fillRect(x - Math.round(larg * 0.3), y - alt, Math.round(larg * 0.6), Math.round(alt * 0.2)); // cabeça
+    if (i === 0) c.fillRect(x - Math.round(larg * 0.95), y - Math.round(alt * 0.8), Math.round(larg * 0.45), Math.round(alt * 0.5)); // escudo
+    if (i === 1) c.fillRect(x + Math.round(larg * 0.6), y - Math.round(alt * 1.25), Math.max(1, Math.round(larg * 0.1)), Math.round(alt * 1.1)); // tridente
+    if (i === 1) c.fillRect(x + Math.round(larg * 0.45), y - Math.round(alt * 1.25), Math.round(larg * 0.4), Math.max(1, Math.round(larg * 0.08)));
+    if (i === 2) c.fillRect(x + Math.round(larg * 0.6), y - Math.round(alt * 1.15), Math.max(1, Math.round(larg * 0.1)), Math.round(alt * 1.1)); // cajado
+    // contorno de luz em volta (a luz do fim bate neles)
+    c.fillStyle = `rgba(255,226,160,${(0.25 + luz * 0.4).toFixed(2)})`;
+    c.fillRect(x - Math.round(larg * 0.3), y - alt, Math.round(larg * 0.6), 1);
+    c.fillRect(x - Math.round(larg / 2), y - Math.round(alt * 0.82), larg, 1);
+  });
   // poeira no ar, contra a luz
   for (let i = 0; i < 18; i++) {
     const x = (i * 37 + t * 0.01 * (i % 3 + 1)) % W,
@@ -153,7 +207,8 @@ function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: num
   }
   // arquibancadas em degraus; a plateia de gente de verdade (cabeça, corpo, braço) faz a "ola"
   const topo = Math.round(H * 0.42);
-  const linhas = 6;
+  // fileiras de 7 px: com o celular em pé cabem muito mais (antes eram sempre 6, e ficava vazio)
+  const linhas = Math.max(6, Math.floor((chao - topo - 8) / 7));
   const lh = Math.max(5, Math.floor((chao - topo - 8) / linhas));
   for (let r = 0; r < linhas; r++) {
     const y = topo + r * lh;
@@ -163,7 +218,7 @@ function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: num
     c.fillRect(0, y, W, lh);
     c.fillStyle = `rgb(${tom(80)},${tom(58)},${tom(40)})`;
     c.fillRect(0, y + lh - 1, W, 1);
-    for (let x = 1 + (r % 2) * 2; x < W - 1; x += 5) {
+    for (let x = 1 + (r % 2) * 2; x < W - 1; x += 4) {
       const n = (x * 7 + r * 13) % 11;
       if (n === 0) continue; // um lugar vazio de vez em quando
       const ola = Math.sin(t / 170 - x * 0.06) > 0.82; // a ola passa de um lado ao outro
@@ -177,6 +232,30 @@ function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: num
         c.fillRect(x - 1, by - 3, 1, 3); // braços para cima
         c.fillRect(x + 3, by - 3, 1, 3);
       }
+    }
+  }
+  // a cada 4 fileiras, uma faixa de pedra com arcos escuros (as passagens entre os setores)
+  for (let r = 4; r < linhas; r += 4) {
+    const y = topo + r * lh - 2;
+    c.fillStyle = '#8a6448';
+    c.fillRect(0, y, W, 3);
+    c.fillStyle = '#2a1a10';
+    for (let x = 6 + (r % 8); x < W; x += 22) c.fillRect(x, y, 4, 3);
+  }
+  // o toldo (velário) listrado no alto, balançando de leve
+  for (let x = 0; x < W; x += 6) {
+    const cai = 3 + Math.round(Math.sin(t / 400 + x * 0.2) * 1);
+    c.fillStyle = Math.floor(x / 6) % 2 ? '#c8402a' : '#e8d8b0';
+    c.fillRect(x, topo - 4, 6, cai);
+  }
+  // pétalas jogadas pela plateia quando os três entram
+  if (t > 1900 && t < 4400) {
+    for (let i = 0; i < 40; i++) {
+      const v = ((t - 1900) / 2500 + (i * 0.137) % 1) % 1;
+      const px = Math.round(((i * 71) % W) + Math.sin(t / 260 + i) * 4);
+      const py = Math.round(topo + v * (chao - topo + 10));
+      c.fillStyle = ['#ff6a8a', '#f2c14e', '#ffffff', '#e0782c'][i % 4]!;
+      c.fillRect(px, py, 2, 1 + (i % 2));
     }
   }
   // o muro da arena e a areia
