@@ -28,11 +28,20 @@ const POVO = ['#c86a3a', '#e0c08a', '#7a4a8a', '#3a8a7a', '#d0a040', '#e8e0d0'];
 /** A vida no Coliseu: gente no alto, bandeiras, tochas na frente e as três estrelas no céu. */
 function desenharVida(c: CanvasRenderingContext2D, g: Geo, t: number) {
   const { colX, colY, cs, chao } = g;
-  // gente espiando no alto do Coliseu (a parte de cima vai até a coluna 56)
+  // gente espiando no alto do Coliseu (a parte de cima vai até a coluna 56); de vez em quando
+  // passa uma "ola": cada um levanta os braços quando a onda chega nele
+  const ola = ((t % 9000) / 2600) * 60 - 4; // posição da ola (coluna), passa a cada 9 s
   for (let x = 2; x < 55; x += 2) {
-    const pulo = Math.sin(t / 260 + x * 1.7) > 0.6 ? 1 : 0;
+    const naOla = Math.abs(x - ola) < 3;
+    const pulo = naOla ? 2 : Math.sin(t / 260 + x * 1.7) > 0.6 ? 1 : 0;
     c.fillStyle = POVO[(x * 5) % POVO.length]!;
-    c.fillRect(colX + x * cs, colY - 1 - pulo, Math.max(1, cs), 1);
+    const px = colX + x * cs;
+    c.fillRect(px, colY - 1 - pulo, Math.max(1, cs), 1 + pulo);
+    if (naOla) {
+      c.fillStyle = '#e8c8a0';
+      c.fillRect(px - 1, colY - 3 - pulo, 1, 1);
+      c.fillRect(px + Math.max(1, cs), colY - 3 - pulo, 1, 1);
+    }
   }
   // bandeiras no alto, balançando, nas cores dos três e do ouro
   ['#e0782c', '#2aa08a', '#5a7ac8', '#f2c14e'].forEach((cor, i) => {
@@ -71,8 +80,54 @@ function desenharVida(c: CanvasRenderingContext2D, g: Geo, t: number) {
   });
 }
 
+/** Nuvens baixas passando devagar na frente das estrelas, morcegos e as faíscas das tochas. */
+function desenharCeuVivo(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  const { W, chao, colX, cs } = g;
+  // nuvens: blocos de pixel roxos, mais claros embaixo (a luz da cidade)
+  [
+    { y: 0.18, larg: 26, vel: 0.004, fase: 0 },
+    { y: 0.32, larg: 18, vel: 0.0065, fase: 0.45 },
+    { y: 0.1, larg: 14, vel: 0.003, fase: 0.8 },
+  ].forEach((n, i) => {
+    const x = Math.round((((t * n.vel) / 10 + n.fase * (W + 60)) % (W + 60)) - 40);
+    const y = Math.round(chao * n.y);
+    c.fillStyle = 'rgba(58,30,90,0.55)';
+    c.fillRect(x, y, n.larg, 3);
+    c.fillRect(x + 4, y - 2, n.larg - 9, 2);
+    c.fillRect(x + 8 + (i % 2) * 3, y - 4, Math.max(4, n.larg - 18), 2);
+    c.fillStyle = 'rgba(120,60,110,0.35)';
+    c.fillRect(x + 2, y + 3, n.larg - 4, 1);
+  });
+  // morcegos: um bando cruza o céu a cada 13 s
+  const fm = (t % 13000) / 3800;
+  if (fm < 1) {
+    const base = Math.round(chao * 0.38 + Math.sin(Math.floor(t / 13000)) * chao * 0.1);
+    for (let k = 0; k < 4; k++) {
+      const x = Math.round(-10 + fm * (W + 30) - k * 7 - (k % 2) * 3);
+      const y = base + Math.round(Math.sin(t / 180 + k) * 2) + (k % 2) * 4;
+      const asa = Math.floor(t / 90 + k) % 2;
+      c.fillStyle = '#0a0612';
+      c.fillRect(x, y, 1, 1);
+      c.fillRect(x - 2, y - 1 + asa, 2, 1);
+      c.fillRect(x + 1, y - 1 + asa, 2, 1);
+    }
+  }
+  // faíscas subindo das tochas
+  for (let k = 0; k < 5; k++) {
+    const tx = colX + Math.round((8 + k * 16) * cs);
+    for (let j = 0; j < 2; j++) {
+      const v = ((t / 1400 + k * 0.37 + j * 0.5) % 1 + 1) % 1;
+      const fx = tx + Math.round(Math.sin(t / 300 + k + j * 2) * 2);
+      const fy = chao - 9 - Math.round(v * 16);
+      c.fillStyle = `rgba(255,${180 - Math.round(v * 80)},60,${(0.9 * (1 - v)).toFixed(2)})`;
+      c.fillRect(fx, fy, 1, 1);
+    }
+  }
+}
+
 /** Os extras da tela inicial por cima da cidade da abertura. */
 function desenharExtras(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  desenharCeuVivo(c, g, t);
   desenharVida(c, g, t);
   // estrela cadente a cada 6 s, cada vez num lugar
   const ciclo = Math.floor(t / 6000);
@@ -129,8 +184,9 @@ export default function Home() {
       const escala = Math.max(2, Math.round(Math.min(w, h) / (w > h ? 150 : 200)));
       cv.width = Math.ceil(w / escala);
       cv.height = Math.ceil(h / escala);
-      const fonte = w > h ? Math.min(0.06 * h, 0.05 * w) : 0.075 * w;
-      geo = geometria(cv.width, cv.height, Math.round(((w > h ? 0.03 : 0.13) * h + fonte * 1.1) / escala));
+      const fonte = w > h ? Math.min(0.06 * h, 0.05 * w) : 0.1 * w;
+      // em pé o título tem duas linhas (e o subtítulo embaixo)
+      geo = geometria(cv.width, cv.height, Math.round(((w > h ? 0.03 : 0.11) * h + fonte * (w > h ? 1.1 : 2.7)) / escala));
       setLayout({ chao: 100 * (1 - geo.chao / cv.height), largura: (100 * 80 * geo.cs * escala) / w, deitado: w > h });
     };
     medir();
@@ -172,11 +228,19 @@ export default function Home() {
       {/* o nome do jogo, pequeno, no alto */}
       <h1
         className="pointer-events-none absolute inset-x-0 flex flex-col items-center font-pixel leading-none"
-        style={{ top: layout.deitado ? '3vh' : '13vh', fontSize: layout.deitado ? 'min(6vmin, 5vw)' : '7.5vw' }}
+        style={{ top: layout.deitado ? '3vh' : '11vh', fontSize: layout.deitado ? 'min(6vmin, 5vw)' : '10vw' }}
         aria-label="Coliseu das IAs"
       >
-        <span className="text-[#f2c14e] [text-shadow:3px_3px_0_#5a2a12,0_0_14px_rgb(255_208_74/0.5)]" aria-hidden>
-          COLISEU DAS IAS
+        {/* em pé o nome não cabe numa linha: vira duas, como na abertura */}
+        <span className="flex flex-col items-center gap-[0.18em] text-[#f2c14e] [text-shadow:3px_3px_0_#5a2a12,0_0_14px_rgb(255_208_74/0.5)]" aria-hidden>
+          {layout.deitado ? (
+            'COLISEU DAS IAS'
+          ) : (
+            <>
+              <span>COLISEU</span>
+              <span>DAS IAS</span>
+            </>
+          )}
         </span>
         <span className="mt-[0.7em] text-[#53e6d2] [text-shadow:2px_2px_0_#000]" style={{ fontSize: '0.36em' }} aria-hidden>
           PENSAR DIFERENTE NÃO É CRIME
