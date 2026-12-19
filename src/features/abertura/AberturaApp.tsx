@@ -18,7 +18,13 @@ import { desbloquear, tocar } from '@/ui/som';
  * Tudo em pixel, desenhado por código num canvas pequeno e ampliado sem borrar.
  */
 const CHAVE_FERRAMENTA = 'coliseu.abertura.vista'; // só as ferramentas de foto/trailer põem isto
-const FIM = 8000;
+const FIM = 8000; // tempo da CENA (os marcos acima); no relógio de verdade a abertura dura FIM + ESTICA_CIDADE
+// 19/12/2026 (Lucas): a cidade passando dura 3 s de verdade em vez de 1,7 s, para caber a
+// repetição do violão dele antes da quebra no Coliseu. Só esse trecho fica mais lento.
+const CIDADE_CENA = 1700;
+const CIDADE_REAL = 3000;
+const ESTICA_CIDADE = CIDADE_REAL - CIDADE_CENA;
+const tempoDaCena = (real: number) => (real < CIDADE_REAL ? (real * CIDADE_CENA) / CIDADE_REAL : real - ESTICA_CIDADE);
 const DOIS_TOQUES_MS = 380;
 const TITULO = ['COLISEU', 'DAS IAS'];
 
@@ -448,7 +454,7 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
     let id = 0;
     let faseAnt = -1;
     const passo = (agora: number) => {
-      const tt = parado ? FIM + 600 : agora - inicio.current;
+      const tt = parado ? FIM + 600 : tempoDaCena(agora - inicio.current);
       tempoRef.current = tt;
       if (geo) desenhar(c, geo, tt);
       // o React só muda nos marcos (gladiadores, título, toque)
