@@ -132,6 +132,7 @@ import { PrimeiroPlano } from './PrimeiroPlano';
 import { usePausado } from './Pausa';
 import Icone from '@/ui/pixel/Icones';
 import { Retrato } from './Cenarios';
+import { BarrilPixel, Livro } from '@/features/acao/EfeitosEspecial';
 
 /** O desenho e o tamanho de cada inimigo (em % da largura da cena). */
 const VISUAL: Record<string, { grade: string[]; paleta: Paleta; largura: number }> = {
@@ -490,37 +491,105 @@ function EfeitoEntrada({ entrada }: { entrada: EntradaInimigo }) {
  * enormes e o efeito de cada um. Muralha: livros caindo do céu. Plano B: o plano desenhado a giz
  * (setas e o X). Eclipse: a lua cobrindo o sol e as estrelas aparecendo.
  */
+/** Um disco em pixel (para o sol e a lua do Eclipse): uma linha de quadradinhos por altura. */
+function discoPixel(r: number): string {
+  let d = '';
+  for (let y = -r; y < r; y++) {
+    const meio = y + 0.5;
+    const w = Math.round(Math.sqrt(r * r - meio * meio));
+    if (w > 0) d += `M${r - w} ${y + r}h${w * 2}v1h${-w * 2}z`;
+  }
+  return d;
+}
+const SOL_PIXEL = discoPixel(9);
+const COR_LIVROS = ['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#5a3a2a', '#2a8a8a'];
+
+/**
+ * O CINEMA DO ESPECIAL (refeito em 19/12/2026, o Lucas: "pode fazer os especiais").
+ * 1,6 s: clarão branco, linhas de velocidade na cor do herói, o tremor, o herói entrando e o nome carimbado.
+ * - MURALHA DE LIVROS: livros de verdade caem um por um e montam um muro, com poeira no chão;
+ * - PLANO B: a lousa verde com a jogada em giz (X, O e a seta) e o barril rolando por baixo;
+ * - ECLIPSE: o sol em pixel, a lua cobrindo, a coroa de raios e as estrelas acendendo.
+ */
 export function CinemaEspecial({ tipo, heroi, cor }: { tipo: EventoLuta['tipo']; heroi: Falante; cor: string }) {
-  const livros = ['#c0283c', '#2a6aa0', '#e0782c', '#3a8a4a', '#8a3aa0', '#d0a040', '#c0283c', '#2a6aa0', '#3a8a4a', '#e0782c'];
   return (
     <div className="cinema-especial pointer-events-none absolute inset-0 z-[26] overflow-hidden" aria-hidden>
-      <div className="absolute inset-0 bg-black/80" />
-      {tipo === 'muralha' &&
-        livros.map((c, k) => (
-          <span key={k} className="livro-cai absolute top-0 block h-[16%] w-[5%] border-2 border-black" style={{ left: `${8 + k * 9}%`, background: c, animationDelay: `${(k * 97) % 500}ms` }} />
-        ))}
-      {tipo === 'planob' && (
-        <svg viewBox="0 0 100 56" className="absolute inset-0 h-full w-full">
-          <path className="giz" d="M10 44 Q 30 10 52 30 T 88 16" fill="none" stroke="#f4f0e0" strokeWidth="1.2" strokeDasharray="3 2" />
-          <path className="giz" style={{ animationDelay: '250ms' }} d="M84 12 L 89 16 L 83 19" fill="none" stroke="#f4f0e0" strokeWidth="1.2" />
-          <path className="giz" style={{ animationDelay: '450ms' }} d="M66 36 L 74 44 M 74 36 L 66 44" stroke="#ff6a5a" strokeWidth="1.6" />
-          <circle className="giz" style={{ animationDelay: '150ms' }} cx="20" cy="40" r="4" fill="none" stroke="#f4f0e0" strokeWidth="1" />
-        </svg>
-      )}
-      {tipo === 'eclipse' && (
-        <>
-          <span className="sol-eclipse absolute left-1/2 top-[22%] block aspect-square w-[22%] -translate-x-1/2 rounded-full bg-[#ffd04a] shadow-[0_0_40px_#ffb03a]" />
-          <span className="lua-eclipse absolute top-[22%] block aspect-square w-[22%] rounded-full bg-[#0a0814]" />
-          {Array.from({ length: 14 }, (_, k) => (
-            <span key={k} className="estrela-eclipse absolute block h-[3px] w-[3px] bg-white" style={{ left: `${(k * 37) % 96 + 2}%`, top: `${(k * 23) % 80 + 5}%`, animationDelay: `${600 + k * 40}ms` }} />
-          ))}
-        </>
-      )}
-      <div className="corte-faixa absolute inset-x-0 top-[62%] h-[26%]" style={{ background: `linear-gradient(100deg, transparent 0%, ${cor}dd 12%, #120806ee 45%, ${cor}dd 88%, transparent 100%)` }} />
-      <div className="cinema-heroi absolute bottom-[4%] left-[4%] w-[30%]">
-        <Retrato quem={heroi} expressao="bravo" />
+      <div className="cinema-treme absolute inset-0">
+        <div className="absolute inset-0" style={{ background: tipo === 'eclipse' ? '#05040c' : 'rgba(0,0,0,0.86)' }} />
+        <div className="cinema-linhas absolute left-1/2 top-[40%] aspect-square w-[160%] -translate-x-1/2 -translate-y-1/2" style={{ background: `repeating-conic-gradient(from 0deg, ${cor}55 0deg 2deg, transparent 2deg 9deg)`, maskImage: 'radial-gradient(circle, transparent 18%, #000 45%)', WebkitMaskImage: 'radial-gradient(circle, transparent 18%, #000 45%)' }} />
+
+        {tipo === 'muralha' && (
+          <div className="absolute bottom-[38%] left-1/2 flex h-[min(50%,62vw)] w-[min(62%,26rem)] -translate-x-1/2 gap-[1%]">
+            {Array.from({ length: 5 }, (_, c) => (
+              <div key={c} className="flex h-full flex-1 flex-col-reverse">
+                {Array.from({ length: 7 }, (_, j) => (
+                  <span key={j} className="livro-muro flex flex-1" style={{ animationDelay: `${120 + j * 70 + ((c * 3) % 5) * 28}ms`, rotate: `${(((c + j) * 37) % 7) - 3}deg` }}>
+                    <Livro cor={COR_LIVROS[(c * 3 + j) % COR_LIVROS.length]!} largura={82 + ((c * 7 + j * 13) % 18)} />
+                  </span>
+                ))}
+              </div>
+            ))}
+            {Array.from({ length: 9 }, (_, k) => (
+              <span key={k} className="poeira-muro absolute -bottom-[4%] block aspect-square w-[5%] bg-[#d8c8a0]" style={{ left: `${k * 11}%`, animationDelay: `${520 + (k % 3) * 60}ms`, ['--vx' as string]: `${(k - 4) * 18}%` }} />
+            ))}
+          </div>
+        )}
+
+        {tipo === 'planob' && (
+          <>
+            <div className="lousa-entra absolute left-1/2 top-[6%] h-[52%] w-[min(70%,30rem)] -translate-x-1/2 border-[1.2vmin] border-[#6a4220] bg-[#1f4a34] shadow-[inset_0_0_0_0.5vmin_#0006,0_1vmin_0_#000]">
+              <svg viewBox="0 0 100 56" className="h-full w-full" fill="none" strokeLinecap="square" strokeLinejoin="miter">
+                {[[18, 16], [18, 40], [34, 28]].map(([x, y], k) => (
+                  <circle key={k} className="giz" style={{ animationDelay: `${200 + k * 90}ms` }} cx={x} cy={y} r="4.5" stroke="#f4f0e0" strokeWidth="1.6" />
+                ))}
+                {[[72, 14], [80, 30], [70, 44]].map(([x, y], k) => (
+                  <path key={k} className="giz" style={{ animationDelay: `${420 + k * 90}ms` }} d={`M${x! - 4} ${y! - 4} L${x! + 4} ${y! + 4} M${x! + 4} ${y! - 4} L${x! - 4} ${y! + 4}`} stroke="#ff7a62" strokeWidth="1.8" />
+                ))}
+                <path className="giz" style={{ animationDelay: '700ms' }} d="M38 30 Q 54 6 66 22" stroke="#f2c14e" strokeWidth="1.6" strokeDasharray="3 2" />
+                <path className="giz" style={{ animationDelay: '880ms' }} d="M60 18 L67 23 L59 26" stroke="#f2c14e" strokeWidth="1.6" />
+                <rect className="giz" style={{ animationDelay: '950ms' }} x="61" y="6" width="24" height="46" stroke="#f4f0e0" strokeWidth="0.8" strokeDasharray="2 2" />
+              </svg>
+              <span className="absolute -bottom-[1.6vmin] right-[8%] block h-[1vmin] w-[12%] bg-[#f4f0e0]" />
+            </div>
+            <div className="barril-atravessa absolute top-[50%] z-[1] h-[22%] w-[min(13%,6rem)]">
+              <div className="barril-gira h-full w-full">
+                <BarrilPixel girando={0} />
+              </div>
+            </div>
+          </>
+        )}
+
+        {tipo === 'eclipse' && (
+          <>
+            {Array.from({ length: 18 }, (_, k) => (
+              <svg key={k} viewBox="0 0 3 3" className="estrela-pisca absolute block w-[1.6vmin]" shapeRendering="crispEdges" style={{ left: `${(k * 37) % 94 + 3}%`, top: `${(k * 23) % 56 + 4}%`, animationDelay: `${650 + (k % 6) * 70}ms, ${900 + (k % 4) * 180}ms` }}>
+                <path d="M1 0h1v3h-1zM0 1h3v1h-3z" fill="#fff" />
+              </svg>
+            ))}
+            <div className="absolute left-1/2 top-[30%] aspect-square w-[min(30%,13rem)] -translate-x-1/2 -translate-y-1/2">
+              <div className="coroa-eclipse absolute inset-[-45%]" style={{ background: 'repeating-conic-gradient(from 0deg, #ffe48a 0deg 4deg, transparent 4deg 15deg)', maskImage: 'radial-gradient(circle, transparent 32%, #000 36%, transparent 70%)', WebkitMaskImage: 'radial-gradient(circle, transparent 32%, #000 36%, transparent 70%)' }} />
+              <svg viewBox="0 0 18 18" className="sol-pixel absolute inset-0 h-full w-full" shapeRendering="crispEdges">
+                <path d={SOL_PIXEL} fill="#ffd04a" />
+                <path d="M4 4h3v2h-3zM3 6h2v2h-2z" fill="#fff4c0" />
+              </svg>
+              <svg viewBox="0 0 18 18" className="lua-pixel absolute inset-0 h-full w-full" shapeRendering="crispEdges">
+                <path d={SOL_PIXEL} fill="#0a0814" />
+                <path d="M12 3h2v1h-2zM14 4h1v2h-1z" fill="#2a2440" />
+              </svg>
+            </div>
+          </>
+        )}
+
+        <div className="corte-faixa absolute inset-x-0 top-[62%] h-[28%]" style={{ background: `linear-gradient(100deg, transparent 0%, ${cor}ee 10%, #120806f2 42%, ${cor}ee 90%, transparent 100%)` }} />
+        <div className="cinema-heroi absolute bottom-[2%] left-[3%] w-[34%] max-w-[15rem]">
+          <Retrato quem={heroi} expressao="bravo" />
+        </div>
+        <div className="cinema-nome absolute left-[38%] top-[64%] flex flex-col">
+          <span className="font-pixel text-[9px] tracking-widest sm:text-sm" style={{ color: cor, textShadow: '2px 2px 0 #000' }}>ESPECIAL</span>
+          <span className="font-pixel text-lg text-white [text-shadow:3px_3px_0_#000,-1px_-1px_0_#000] sm:text-5xl">{NOME_ESPECIAL[tipo]}!</span>
+        </div>
       </div>
-      <span className="cinema-nome absolute left-[38%] top-[66%] font-pixel text-base text-white [text-shadow:3px_3px_0_#000] sm:text-4xl">{NOME_ESPECIAL[tipo]}!</span>
+      <div className="cinema-clarao absolute inset-0 bg-white" />
     </div>
   );
 }
