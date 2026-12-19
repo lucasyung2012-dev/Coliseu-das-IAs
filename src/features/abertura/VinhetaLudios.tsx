@@ -1,12 +1,12 @@
 import { useEffect, useId, useRef } from 'react';
-import { COR_ESTRELA, DEGRADE_L, ESTRELA, ESTRELA_ONDE, FUNDO_LUDIOS, L_CENTRO, L_MAO, NOME_MARCA } from '@/brand/ludios';
+import { COR_ESTRELA, DEGRADE_L, ESTRELA, ESTRELA_ONDE, FUNDO_MARCA, L_CENTRO, L_MAO, NOME_MARCA } from '@/brand/ludios';
 import { prefereMenosMovimento } from '@/ui/movimento';
 
 /*
- * A VINHETA DA LUDIOS (19/12/2026, pedido do Lucas): o logo dele aparece antes da abertura,
+ * A VINHETA DA L. YUDIOS (19/12/2026, pedido do Lucas): o logo dele aparece antes da abertura,
  * como o logo do estúdio no começo dos jogos grandes.
  * - Primeira vez neste aparelho: versão longa (4 s), o L se desenha de cima até a ponta da onda,
- *   a estrela gira e o nome LUDIOS aparece. NÃO dá para pular.
+ *   a estrela gira e o nome L. YUDIOS aparece. NÃO dá para pular.
  * - Nas próximas vezes: versão curta (1 s), o logo só acende e apaga. Um toque pula.
  * Depois some no preto e começa a abertura.
  */
@@ -90,7 +90,7 @@ export default function VinhetaLudios({ onFim }: { onFim: () => void }) {
       <svg ref={raiz} viewBox="-100 -60 300 220" preserveAspectRatio="xMidYMid slice" className="absolute inset-0 h-full w-full" aria-label={`Logo ${NOME_MARCA}`}>
         <defs>
           <radialGradient id={b} cx="50" cy="50" r="125" gradientUnits="userSpaceOnUse">
-            {FUNDO_LUDIOS.map(([o, c]) => (
+            {FUNDO_MARCA.map(([o, c]) => (
               <stop key={o} offset={o} stopColor={c} />
             ))}
           </radialGradient>
@@ -115,7 +115,7 @@ export default function VinhetaLudios({ onFim }: { onFim: () => void }) {
           <g transform={`translate(${ESTRELA_ONDE.x} ${ESTRELA_ONDE.y}) scale(${ESTRELA_ONDE.escala})`}>
             <path data-v="estrela" d={ESTRELA} fill={COR_ESTRELA} opacity="0" />
           </g>
-          <text data-v="nome" x="52" y="100" textAnchor="middle" fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="11" fill="#f3eedf" opacity="0">
+          <text data-v="nome" x="52" y="100" textAnchor="middle" fontFamily="system-ui, sans-serif" fontWeight="700" fontSize="9.5" fill="#f3eedf" opacity="0">
             {NOME_MARCA}
           </text>
         </g>

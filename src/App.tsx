@@ -24,7 +24,7 @@ import VinhetaLudios, { precisaVinheta } from './features/abertura/VinhetaLudios
 
 export default function App() {
   const [abertura, setAbertura] = useState(precisaAbertura);
-  // o logo LUDIOS vem antes da abertura (19/12/2026)
+  // o logo L. YUDIOS vem antes da abertura (19/12/2026)
   const [vinheta, setVinheta] = useState(() => precisaAbertura() && precisaVinheta());
   const fimVinheta = useCallback(() => setVinheta(false), []);
   // Fechou o app ou recarregou no meio de uma partida? Ela vale como derrota.

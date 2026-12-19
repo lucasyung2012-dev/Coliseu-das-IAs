@@ -1,7 +1,7 @@
 /*
- * A MARCA DO LUCAS: LUDIOS (19/12/2026).
- * O nome: o "St" de Studios trocado pelo L de Lucas, e lembra "ludus" (jogo, em latim; e a escola
- * dos gladiadores). O desenho: um L cursivo cujo pé vira uma ONDA (do app Onda), azul embaixo
+ * A MARCA DO LUCAS: L. YUDIOS (19/12/2026).
+ * O nome: o L de Lucas + "Yung" misturado com "studios" (antes era LUDIOS; trocado porque já existia).
+ * O desenho: um L cursivo cujo pé vira uma ONDA (do app Onda), azul embaixo
  * passando bem suave para roxo em cima, com a estrela dourada das estrelas do Coliseu no alto.
  * O traço é de pena, com grossura que varia e um leve tremido, para parecer desenhado à mão.
  * É para usar também nos outros apps do Lucas: a cópia pronta fica em public/brand/ e docs/MARCA.md.
@@ -40,7 +40,7 @@ export const DEGRADE_L = {
 export const COR_ESTRELA = '#F2C14E';
 
 /** O brilho roxo atrás do L, sumindo devagar no preto. */
-export const FUNDO_LUDIOS = [
+export const FUNDO_MARCA = [
   [0, '#3f1d63'],
   [0.1, '#381a58'],
   [0.2, '#2e1549'],
@@ -53,4 +53,4 @@ export const FUNDO_LUDIOS = [
   [1, '#000000'],
 ] as const;
 
-export const NOME_MARCA = 'LUDIOS';
+export const NOME_MARCA = 'L. YUDIOS';

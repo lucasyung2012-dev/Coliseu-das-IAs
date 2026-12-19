@@ -1,11 +1,11 @@
-# LUDIOS: a marca do Lucas
+# L. YUDIOS: a marca do Lucas
 
 Criada em 19/12/2026. É a marca pessoal do Lucas Yung, para usar em todos os apps dele (Coliseu das IAs, Onda, ROUTIG...).
 
 ## O nome
-LUDIOS = "studios" com o **St** trocado pelo **L** de Lucas. Lembra *ludus* (jogo, em latim, e a escola dos gladiadores).
-Pesquisa de 19/12/2026: não há estúdio de jogos famoso com esse nome, mas existe um **pedido de marca LUDIOS no Reino Unido**
-(UK00004404705, junho de 2026, classes 9, 41 e 42). Antes de vender o jogo em loja, pesquisar no INPI.
+**L. YUDIOS**: o **L** de Lucas + "Yung" misturado com "studios".
+Antes foi LUDIOS (o St de Studios trocado pelo L), trocado no mesmo dia porque já existiam Ludios/Lodios (até um cassino)
+e um pedido de marca LUDIOS no Reino Unido. Antes de vender o jogo em loja, pesquisar o nome novo no INPI.
 
 ## O desenho
 - Um **L cursivo** cujo pé vira uma **onda** (do app Onda).
