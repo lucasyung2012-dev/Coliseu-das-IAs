@@ -6,6 +6,7 @@ import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
 import ApagarProgresso from '../arcade/ApagarProgresso';
 import SecaoConta from './SecaoConta';
 import SecaoAplicativo from './SecaoAplicativo';
+import { MarcaLudios } from '@/brand/MarcaLudios';
 
 const VERSAO = '0.3';
 
@@ -113,7 +114,12 @@ export default function Configuracoes() {
           <p className="text-sm">
             <strong>Coliseu das IAs</strong> · versão {VERSAO}
           </p>
-          <p className="text-sm text-muted">Criado por Lucas Yung.</p>
+          <div className="flex items-center gap-3">
+            <MarcaLudios tamanho={44} />
+            <p className="text-sm text-muted">
+              Criado por Lucas Yung · <strong className="tracking-[0.2em]">LUDIOS</strong>
+            </p>
+          </div>
         </Secao>
       </div>
     </main>

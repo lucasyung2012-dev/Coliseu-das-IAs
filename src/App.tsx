@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes } from 'react-router-dom';
 import Home from './features/home/Home';
 const ArcadeHub = lazy(() => import('./features/arcade/ArcadeHub'));
@@ -18,11 +18,15 @@ const ForjaDeTeste = lazy(() => import('./features/coliseu/ArvoreForja').then((m
 const TelaOndasDoPrototipo = lazy(() => import('./features/coliseu/OndasColiseu').then((m) => ({ default: m.TelaOndasDoPrototipo })));
 import { registrarAbandono } from './game/progresso';
 import AberturaApp, { precisaAbertura } from './features/abertura/AberturaApp';
+import VinhetaLudios, { precisaVinheta } from './features/abertura/VinhetaLudios';
 
 // O SITE MAIS LEVE (18/12/2026): só a tela inicial e a abertura vêm junto; o resto baixa quando você entra
 
 export default function App() {
   const [abertura, setAbertura] = useState(precisaAbertura);
+  // o logo LUDIOS vem antes da abertura (19/12/2026)
+  const [vinheta, setVinheta] = useState(() => precisaAbertura() && precisaVinheta());
+  const fimVinheta = useCallback(() => setVinheta(false), []);
   // Fechou o app ou recarregou no meio de uma partida? Ela vale como derrota.
   useEffect(() => {
     registrarAbandono();
@@ -60,7 +64,8 @@ export default function App() {
       </Suspense>
       <BotaoSom />
       <AvisoSemInternet />
-      {abertura && <AberturaApp onFim={() => setAbertura(false)} />}
+      {abertura && !vinheta && <AberturaApp onFim={() => setAbertura(false)} />}
+      {vinheta && <VinhetaLudios onFim={fimVinheta} />}
     </>
   );
 }
