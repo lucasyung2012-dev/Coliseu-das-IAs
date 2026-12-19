@@ -16,6 +16,7 @@ import { solidosDoPedaco } from './solidos3d';
 import { afundaDaEscada, alturaDaEscadaNaParede, eEscada, escadasDoPedaco } from './escada3d';
 import { noTelhado } from './telhado3d';
 import { ladeirasDoPedaco, sobeDoDegrau } from './ladeira3d';
+import { montarEscadaria, sobeNaEscadaria } from './escadaria3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, juntarArvores, montarOstia, pintarFora } from './arredores3d';
@@ -580,7 +581,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
   // altura do telhado, e a linha do mapa vira a linha em cima da caixa do prédio (telhado3d.ts)
   const noAlto = andarAqui === 'telhado';
   const pe3 = (x: number, y: number, andar: string = andarAqui) => (noAlto && andar === 'telhado' ? noTelhado(ro, x, y) : { z: y, alt: chao(x, y) });
-  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y) - afundaDaEscada(ro, x, y) + sobeDoDegrau(ro, x, y));
+  const chao = (x: number, y: number) => (fechado ? 0 : alturaDoChao(x, y) - afundaDaEscada(ro, x, y) + sobeDoDegrau(ro, x, y) + sobeNaEscadaria(x, y));
   const motor = useRef<{
     r: THREE.WebGLRenderer;
     cena: THREE.Scene;
@@ -670,6 +671,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cena.add(ostia);
       // o morro (os prédios são montados aos poucos, perto do gladiador)
       cena.add(montarMorro());
+      // a escadaria do Observatório com degraus de verdade (escadaria3d.ts)
+      cena.add(montarEscadaria());
     }
     // as coisas em pé
     const lista: THREE.Object3D[] = [];

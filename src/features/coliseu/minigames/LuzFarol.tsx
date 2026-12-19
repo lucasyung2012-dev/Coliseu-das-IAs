@@ -21,6 +21,8 @@ import {
   type Trecho,
 } from '@/game/historia/minigames/farol';
 import Icone from '@/ui/pixel/Icones';
+import { gradeGladiador, paletaGladiador } from '@/ui/pixel/sprites';
+import { PERSONAGENS } from '@/game/personagens';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Falas, Palco } from '../Cenas';
@@ -36,29 +38,23 @@ import { useTamanho } from './MeioMuralha';
  */
 
 const CEL = 2.5;
-/** O Octavius visto DE CIMA (o mapa é de cima), virado para onde anda: a capa atrás, as duas ombreiras,
- *  o capacete com a crista verde de trás para a frente, o rosto na frente e o tridente deitado na mão. */
-const OCT_CIMA = [
-  '......KKK.........',
-  '.....KaaaK........',
-  '..cc.KaTaK........',
-  '.cCcKKKKKKK.......',
-  '.cCKhhhhhhhK......',
-  '.cCKTTTTTTTsK.....',
-  '.cCKhhhhhhhK......',
-  '.cCcKKKKKKK.......',
-  '..cc.KaTaK....PPP.',
-  '.....KaaaKbbbbP...',
-  '......KKK.....PPP.',
-];
-const PE_A = { 3: '.cCcKKKKKKKFF.....', 7: '.cCcKKKKKKK.......' };
-const PE_B = { 3: '.cCcKKKKKKK.......', 7: '.cCcKKKKKKKFF.....' };
-const PAL_CIMA = { K: '#141824', h: '#e8ecf4', T: '#4ef0dc', a: '#a8b0c0', s: '#e0a878', c: '#0e4a48', C: '#1f8a80', b: '#d8a860', P: '#e8ecf4', F: '#5a3a1a' };
-const ESC_OCT = 1.3;
+/** O Octavius no cais. (19/12/2026) O Lucas: "não parece o Octavius de cima". O desenho visto de cima
+ *  virava uma mancha; agora é o mesmo Octavius do resto do jogo, de frente e meio de cima, como nos
+ *  jogos clássicos vistos do alto: dá para reconhecer o capacete, a crista e o tridente. Andando, ele
+ *  balança de um pé para o outro. */
+const GRADE_OCT = gradeGladiador('chatgpt');
+const PAL_OCT = paletaGladiador(PERSONAGENS.chatgpt.cor, undefined, 'chatgpt');
+const ALT_OCT = 14;
+const ESC_OCT = ALT_OCT / GRADE_OCT.length;
+const LARG_OCT = Math.max(...GRADE_OCT.map((l) => l.length)) * ESC_OCT;
 function OctCima({ x, y, passo, pulo, esq = false }: { x: number; y: number; passo: number; pulo: number; esq?: boolean }) {
-  const pes: Record<number, string> = passo % 2 ? PE_B : PE_A;
-  const grade = OCT_CIMA.map((l, k) => pes[k] ?? l);
-  return <SpriteG grade={grade} paleta={PAL_CIMA} x={x - (esq ? 11 : 7) * ESC_OCT} y={y - 5.5 * ESC_OCT - pulo} escala={ESC_OCT} espelhar={esq} />;
+  const balanco = passo % 2 ? 0.6 : 0;
+  const inclina = passo === 0 ? 0 : passo % 2 ? 4 : -4;
+  return (
+    <g transform={`rotate(${inclina} ${x} ${y + 5.5})`}>
+      <SpriteG grade={GRADE_OCT} paleta={PAL_OCT} x={x - LARG_OCT / 2} y={y + 5.5 - ALT_OCT - pulo - balanco} escala={ESC_OCT} espelhar={esq} />
+    </g>
+  );
 }
 
 function ObstaculoPx({ o }: { o: Obstaculo }) {

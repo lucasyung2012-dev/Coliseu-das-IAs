@@ -7,7 +7,7 @@ import { CHAVES_HABILIDADE, type Contagem } from '@/game/historia/desafios';
 import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
-import { COMO_FAZER, GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
+import { GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
 import { ANIMO_MAX, folegoMaxDe, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
@@ -26,6 +26,7 @@ import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fa
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
 import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
 import EscudoCassius from './EscudoCassius';
+import ListaGolpes from './ListaGolpes';
 import { RedeOctavius } from './DefesasPixel';
 import { AlvoBarril, BarrilPixel, LivrosDesabando, NoiteEclipse, PilhaLivros, TabuasVoando, TransicaoFundura } from './EfeitosEspecial';
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
@@ -2572,38 +2573,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
         )}
         {/* a lista de golpes do gladiador */}
-        {ajuda && (
-          <div className="absolute inset-0 z-[65] overflow-y-auto bg-black/90 p-[3%] text-[#f4e2b4]">
-            <div className="mx-auto flex max-w-2xl flex-col gap-2">
-              <p className="font-pixel text-xs text-[#f2c14e]">OS GOLPES DE {gd.nome.toUpperCase()}</p>
-              <ul className="grid gap-1 text-sm sm:grid-cols-2">
-                {(['seq1', 'forte', 'devolver', 'correndo', 'ar', 'giro'] as Momento[]).map((m) => (
-                  <li key={m} className="rounded bg-white/5 px-2 py-1">
-                    <b style={{ color: gd.cor }}>{m === 'seq1' ? `${gd.golpes.seq1.nome}, ${gd.golpes.seq2.nome}, ${gd.golpes.seq3.nome}` : gd.golpes[m].nome}</b>
-                    <span className="block text-xs text-white/70">{COMO_FAZER[m]}</span>
-                  </li>
-                ))}
-                <li className="rounded bg-white/5 px-2 py-1">
-                  <b style={{ color: gd.cor }}>{gd.defesa.nome}</b>
-                  <span className="block text-xs text-white/70">{gd.defesa.tipo === 'rede' ? 'DEFESA: atira a rede e prende de longe' : 'DEFESA (segurar). Na hora certa = PERFEITO'}</span>
-                </li>
-                <li className="rounded bg-white/5 px-2 py-1">
-                  <b style={{ color: gd.cor }}>{gd.esquiva.nome}</b>
-                  <span className="block text-xs text-white/70">ESQUIVA{gd.puloDuplo ? ' · e ele tem PULO DUPLO' : ''}</span>
-                </li>
-                <li className="rounded bg-white/5 px-2 py-1">
-                  <b style={{ color: gd.cor }}>{gd.especial.nome}</b>
-                  <span className="block text-xs text-white/70">ESPECIAL, com o Ânimo cheio</span>
-                </li>
-              </ul>
-              <p className="text-xs text-[#9fd0ff]">FÔLEGO (a barra azul): pular, esquivar, golpe forte, golpe no ar, investida e segurar pancada na defesa gastam. Parado um instante, ele volta rápido; andando, mais devagar. Acabou: CANSADO (lento, sem pulo, sem esquiva, sem golpe forte, e a guarda quebra) até encher um pouco. Apanhar não gasta fôlego.</p>
-              <p className="text-xs text-white/60">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa. Repetir o mesmo golpe 3 vezes faz o Censor aprender: varie!</p>
-              <button type="button" className="pixel-box self-center px-4 py-2 font-pixel text-[10px]" onClick={() => setAjuda(false)}>
-                ▶ VOLTAR À LUTA
-              </button>
-            </div>
-          </div>
-        )}
+        {ajuda && <ListaGolpes gd={gd} onVoltar={() => setAjuda(false)} />}
       </div>
 
       {!toque && (
