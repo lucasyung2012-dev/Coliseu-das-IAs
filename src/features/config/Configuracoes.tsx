@@ -117,7 +117,7 @@ export default function Configuracoes() {
           <div className="flex items-center gap-3">
             <MarcaLudios tamanho={44} />
             <p className="text-sm text-muted">
-              Criado por Lucas Yung · <strong className="tracking-[0.2em]">L. YUDIOS</strong>
+              Criado por Lucas Yung · <strong className="tracking-[0.2em]">LYUDIOS</strong>
             </p>
           </div>
         </Secao>

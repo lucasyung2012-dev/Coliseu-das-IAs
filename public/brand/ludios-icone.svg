@@ -1,5 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="L. YUDIOS">
-  <!-- Ícone quadrado L. YUDIOS (para app): brilho roxo sumindo no preto, L de onda no meio. Sem cantos arredondados (o celular arredonda). -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="1024" height="1024" role="img" aria-label="LYUDIOS">
+  <!-- Ícone quadrado LYUDIOS (para app): brilho roxo sumindo no preto, L de onda no meio. Sem cantos arredondados (o celular arredonda). -->
   <defs>
     <radialGradient id="f" cx="50" cy="48" r="62" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#3f1d63"/><stop offset=".2" stop-color="#2e1549"/><stop offset=".4" stop-color="#1a0b2b"/><stop offset=".6" stop-color="#0a0411"/><stop offset=".85" stop-color="#010002"/><stop offset="1" stop-color="#000"/></radialGradient>
     <linearGradient id="t" gradientUnits="userSpaceOnUse" x1="0" y1="80" x2="0" y2="14"><stop offset="0" stop-color="#6FE3D8"/><stop offset=".14" stop-color="#22A3BA"/><stop offset=".3" stop-color="#2F86C9"/><stop offset=".46" stop-color="#4F70E6"/><stop offset=".62" stop-color="#6C63F0"/><stop offset=".8" stop-color="#7B3FF6"/><stop offset="1" stop-color="#A845D8"/></linearGradient>

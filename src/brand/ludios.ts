@@ -1,5 +1,5 @@
 /*
- * A MARCA DO LUCAS: L. YUDIOS (19/12/2026).
+ * A MARCA DO LUCAS: LYUDIOS (19/12/2026).
  * O nome: o L de Lucas + "Yung" misturado com "studios" (antes era LUDIOS; trocado porque já existia).
  * O desenho: um L cursivo cujo pé vira uma ONDA (do app Onda), azul embaixo
  * passando bem suave para roxo em cima, com a estrela dourada das estrelas do Coliseu no alto.
@@ -53,4 +53,4 @@ export const FUNDO_MARCA = [
   [1, '#000000'],
 ] as const;
 
-export const NOME_MARCA = 'L. YUDIOS';
+export const NOME_MARCA = 'LYUDIOS';

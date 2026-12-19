@@ -3,10 +3,10 @@ import { COR_ESTRELA, DEGRADE_L, ESTRELA, ESTRELA_ONDE, FUNDO_MARCA, L_CENTRO, L
 import { prefereMenosMovimento } from '@/ui/movimento';
 
 /*
- * A VINHETA DA L. YUDIOS (19/12/2026, pedido do Lucas): o logo dele aparece antes da abertura,
+ * A VINHETA DA LYUDIOS (19/12/2026, pedido do Lucas): o logo dele aparece antes da abertura,
  * como o logo do estúdio no começo dos jogos grandes.
  * - Primeira vez neste aparelho: versão longa (4 s), o L se desenha de cima até a ponta da onda,
- *   a estrela gira e o nome L. YUDIOS aparece. NÃO dá para pular.
+ *   a estrela gira e o nome LYUDIOS aparece. NÃO dá para pular.
  * - Nas próximas vezes: versão curta (1 s), o logo só acende e apaga. Um toque pula.
  * Depois some no preto e começa a abertura.
  */
