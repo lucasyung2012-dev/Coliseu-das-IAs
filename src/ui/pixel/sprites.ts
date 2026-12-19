@@ -21,7 +21,9 @@ import { comRosto, type Expressao } from './expressoes';
  * manto roxo com faixa dourada na cabeça. Cada liga mantém o que veio antes.
  */
 /** Os quadros do golpe (18/12/2026, a raiz "a luta não tem peso"): o braço da espada gira em volta do ombro. */
-export type QuadroGolpe = 'prepara' | 'golpe' | 'segue';
+/** (19/12/2026, "golpes com mais quadros") um número é o ângulo do braço em graus: a luta passa o giro
+ * quadro a quadro (de 10 em 10 graus), em vez de só três poses. */
+export type QuadroGolpe = 'prepara' | 'golpe' | 'segue' | number;
 // [ombro x, ombro y, coluna onde o braço começa, linha de cima, linha de baixo] na grade 44 × 50, e os ângulos de cada quadro
 /**
  * A ARMA QUE GIRA (golpes em 3 tempos): as áreas da arma (x0, y0, x1, y1) giram em volta da mão (pivo).
@@ -32,6 +34,11 @@ const BRACO: Partial<Record<IaId, { pivo: [number, number]; areas: [number, numb
   chatgpt: { pivo: [35, 31], areas: [[30, 0, 60, 12], [33, 13, 60, 49]], corta: 39, ang: { prepara: -10, golpe: 72, segue: 88 } },
   gemini: { pivo: [36, 31], areas: [[32, 0, 60, 12], [34, 13, 60, 49]], corta: 39, ang: { prepara: -10, golpe: 72, segue: 88 } },
 };
+
+/** Os ângulos de preparo, golpe e fim de cada arma (a luta anima entre eles). */
+export function angulosDoBraco(ia: IaId): Record<'prepara' | 'golpe' | 'segue', number> | null {
+  return BRACO[ia]?.ang ?? null;
+}
 
 export function girarBraco(arte: string[], ia: IaId, quadro: QuadroGolpe): string[] {
   const b = BRACO[ia];
@@ -47,7 +54,7 @@ export function girarBraco(arte: string[], ia: IaId, quadro: QuadroGolpe): strin
         if (b.corta === undefined || y <= b.corta) braco.set(`${x},${y}`, c);
         g[y]![x] = '.';
       }
-  const a = (-b.ang[quadro] * Math.PI) / 180; // volta do destino para a origem
+  const a = (-(typeof quadro === 'number' ? quadro : b.ang[quadro]) * Math.PI) / 180; // volta do destino para a origem
   const [px, py] = b.pivo;
   for (let y = 0; y < g.length; y++)
     for (let x = 0; x < g[y]!.length; x++) {
@@ -71,7 +78,7 @@ export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'norma
   if (liga >= 3) frente.push(['G', 26, 20, 7, 4], ['G', 8, 20, 6, 4]);
   if (liga >= 4) frente.push(['G', 16, 6, 12, 2]);
   const arte = comRosto(GLADIADORES_HD[ia], ia, expressao);
-  return compor(quadro ? girarBraco(arte, ia, quadro) : arte, atras, frente);
+  return compor(quadro !== undefined && quadro !== 0 ? girarBraco(arte, ia, quadro) : arte, atras, frente);
 }
 
 /**

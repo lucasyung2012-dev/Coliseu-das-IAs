@@ -1,4 +1,5 @@
-import type { QuadroGolpe } from '@/ui/pixel/sprites';
+import { angulosDoBraco, type QuadroGolpe } from '@/ui/pixel/sprites';
+import type { IaId } from '@/game/personagens';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
@@ -289,6 +290,51 @@ const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
 const ease3 = (x: number) => 1 - Math.pow(1 - x, 3);
 const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'golpe', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
 
+const IA_DE: Record<Quem, IaId> = { cassius: 'claude', octavius: 'chatgpt', helios: 'gemini' };
+
+/**
+ * O BRAÇO DA ARMA QUADRO A QUADRO (19/12/2026, o Lucas: "golpes com mais quadros"). Antes eram 3 poses
+ * (preparo, golpe, fim). Agora o braço gira de verdade, de 10 em 10 graus: puxa para trás no preparo, desce
+ * passando um pouco do ponto (como uma mola) e volta devagar. Cada golpe tem o seu caminho:
+ * o 1º corta de cima para baixo, o 2º volta de baixo para cima, o 3º e o devolver são estocadas retas,
+ * o golpe forte puxa bem para trás antes. Apanhando, a arma cai e balança.
+ */
+function anguloDoBraco(h: Heroi, gq: ReturnType<typeof golpeDe> | null, t: number): QuadroGolpe | undefined {
+  const ang = angulosDoBraco(IA_DE[h.quem]);
+  if (!ang) return undefined;
+  const q = (v: number) => Math.round(v / 10) * 10;
+  if (t < h.feridoAte) {
+    const resta = Math.max(0, Math.min(1, (h.feridoAte - t) / 0.35));
+    return q(55 * resta + Math.sin(t * 38) * 12 * resta) || undefined;
+  }
+  if (!h.golpe || !gq) return undefined;
+  const p = h.golpe.t;
+  const macio = (k: number) => k * k * (3 - 2 * k);
+  const sai = (k: number) => 1 - (1 - k) * (1 - k);
+  const mola = (k: number) => 1 + 2.2 * Math.pow(k - 1, 3) + 1.2 * Math.pow(k - 1, 2);
+  const m = h.golpe.momento;
+  if (gq.queda) return h.golpe.caiu ? undefined : ang.segue;
+  // a arma esticada (girando, correndo, atirando): puxa e fica esticada no ataque
+  if (gq.ambos || gq.avanco || gq.tiro) {
+    if (p < gq.antes) return q(ang.prepara * sai(p / Math.max(0.01, gq.antes)));
+    if (p <= gq.antes + gq.ativo + gq.depois * 0.4) return ang.golpe;
+    const k = macio(Math.min(1, (p - gq.antes - gq.ativo - gq.depois * 0.4) / Math.max(0.01, gq.depois * 0.6)));
+    return q(ang.golpe * (1 - k)) || undefined;
+  }
+  // de onde para onde vai o braço em cada golpe
+  const forte = m === 'forte';
+  const estocada = m === 'seq3' || m === 'devolver';
+  const de = m === 'seq2' ? ang.segue * 0.85 : estocada ? ang.prepara * 0.6 : ang.prepara * (forte ? 1.5 : 1);
+  const ate = m === 'seq2' ? ang.prepara * 0.7 : estocada ? ang.golpe : ang.segue;
+  if (p < gq.antes) return q(de * sai(p / Math.max(0.01, gq.antes))) || undefined;
+  if (p <= gq.antes + gq.ativo) {
+    const k = Math.min(1, (p - gq.antes) / Math.max(0.01, gq.ativo));
+    return q(de + (ate - de) * mola(k));
+  }
+  const k = macio(Math.min(1, (p - gq.antes - gq.ativo) / Math.max(0.01, gq.depois)));
+  return q(ate * (1 - k)) || undefined;
+}
+
 /** A pose do gladiador agora: deslocamento, giro e esticada (tudo calculado do estado, quadro a quadro). */
 function pose(h: Heroi, t: number) {
   let dx = 0;
@@ -305,9 +351,12 @@ function pose(h: Heroi, t: number) {
   const macio = (k: number) => k * k * (3 - 2 * k);
   if (t < h.feridoAte) {
     const resta = Math.max(0, Math.min(1, (h.feridoAte - t) / 0.35));
-    rot = -12 * resta + Math.sin(t * 40) * 3 * resta;
-    dx = -0.14 * resta;
-    sy = 1 - 0.05 * resta;
+    // (19/12/2026) a pose de apanhou: joga o corpo para trás, encolhe e treme, e volta assentando
+    rot = -18 * resta + Math.sin(t * 40) * 4 * resta;
+    dx = -0.24 * resta;
+    dy = 0.04 * resta;
+    sx = 1 + 0.06 * resta;
+    sy = 1 - 0.09 * resta;
   } else if (h.golpe && g) {
     const p = h.golpe.t;
     if (p < g.antes) {
@@ -835,26 +884,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const gq = h.golpe ? golpeDe(h, h.golpe.momento) : null;
   // o golpe girando (esquiva + golpe), a investida correndo e o tiro: a arma fica esticada no ataque;
   // a queda do alto (pulo + golpe para baixo): a arma apontando para baixo até cair
-  const quadroGolpe: QuadroGolpe | undefined =
-    !h.golpe || !gq || t < h.feridoAte
-      ? undefined
-      : gq.queda
-        ? h.golpe.caiu
-          ? undefined
-          : 'segue'
-        : gq.ambos || gq.avanco || gq.tiro
-          ? h.golpe.t < gq.antes
-            ? 'prepara'
-            : h.golpe.t <= gq.antes + gq.ativo + gq.depois * 0.4
-              ? 'golpe'
-              : undefined
-          : h.golpe.t < gq.antes
-            ? 'prepara'
-            : h.golpe.t <= gq.antes + gq.ativo * 0.6
-              ? 'golpe'
-              : h.golpe.t <= gq.antes + gq.ativo + gq.depois * 0.6
-                ? 'segue'
-                : undefined;
+  const quadroGolpe: QuadroGolpe | undefined = anguloDoBraco(h, gq, t);
   const aulaAgora = useAulasDaLuta(aulas, estadoVivo, !!apresenta || !!replay || !!cinema, onAula ?? marcarAula);
   // a arena desta luta: a largura e a altura do chão em cada ponto (os degraus)
   const L = estado.largura ?? 20;
@@ -1598,7 +1628,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 transform: `perspective(400px) rotateY(${p.giroY}deg) rotate(${p.rot * hd}deg) scale(${p.sx}, ${p.sy})`,
                 transformOrigin: 'bottom center',
                 opacity: t < (h.escondidoAte ?? 0) ? 0.22 : t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
-                filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? 'brightness(2.4) saturate(0)' : undefined,
+                filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? (Math.floor(t * 28) % 2 ? 'brightness(2.4) saturate(0)' : 'sepia(1) saturate(4) hue-rotate(-30deg)') : undefined,
               }}
             >
               <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} quadro={quadroGolpe} />
