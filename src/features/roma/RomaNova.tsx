@@ -279,9 +279,9 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: Estad
         )}
         {ro.pessoas
           .filter((p) => p.andar === s.andar && presente(p, s))
-          .map((p) => {
+          .map((p, i) => {
             const at = s.pessoas[p.id]!;
-            return <span key={p.id} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
+            return <span key={`${p.id}-${i}`} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
           })}
         {/* ele: a seta aponta para onde ele olha no mapa; girando junto, fica certo em relação à câmera */}
         <span className="absolute block w-[9%]" style={{ ...ponto(s.x, s.y - 0.3), translate: '-50% -50%', rotate: `${GIRO[s.dir]}deg` }}>
