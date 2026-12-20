@@ -2659,7 +2659,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
         {/* o começo: escolher a luta */}
         {!modo && (
-          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[1.4vmin] overflow-y-auto overscroll-contain bg-[#0c0a10] p-[3%] pb-[max(3%,env(safe-area-inset-bottom))] text-center">
+          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[1.4vmin] overflow-y-auto overscroll-contain bg-[#0c0a10] p-[3%] pt-[max(3%,env(safe-area-inset-top))] pb-[max(3%,env(safe-area-inset-bottom))] text-center">
             <Link to="/configuracoes" state={{ de: '/coliseu', aba: 'testes' }} className="flex min-h-[44px] shrink-0 items-center self-start rounded bg-[#c0283c] px-[max(10px,2vmin)] font-pixel text-[max(11px,2vmin)] text-white shadow-[2px_2px_0_#000]">
               ◀ VOLTAR
             </Link>
