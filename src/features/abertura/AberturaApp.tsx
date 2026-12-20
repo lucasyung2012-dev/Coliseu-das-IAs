@@ -76,7 +76,7 @@ function desenharColiseu(): string[] {
       .join(''),
   );
 }
-const COLISEU = desenharColiseu();
+export const COLISEU = desenharColiseu();
 const COR_COLISEU: Record<string, string> = { K: '#140c22', P: '#d9b48a', p: '#8a6448', Q: '#a07a58', a: '#2a1240' };
 // 20/12/2026 (Lucas: "o momento mais marcante é a queda das estrelas"): cada estrela tem
 // três tons (escuro, meio, claro) para o rastro em pixel. Cassius bronze e dourado, Octavius
