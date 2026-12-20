@@ -1341,7 +1341,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => (onSair ? onSair() : navegar('/coliseu'))}
+            onClick={() => (onSair ? onSair() : navegar('/configuracoes'))}
             className="hud-esq absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
           >
             <span className="block w-3 sm:w-3.5">

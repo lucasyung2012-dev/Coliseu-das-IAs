@@ -6,6 +6,7 @@ import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
 import ApagarProgresso from '../arcade/ApagarProgresso';
 import SecaoConta from './SecaoConta';
 import SecaoAplicativo from './SecaoAplicativo';
+import SecaoPrototipos from './SecaoPrototipos';
 import { MarcaLudios } from '@/brand/MarcaLudios';
 
 const VERSAO = '0.3';
@@ -108,6 +109,10 @@ export default function Configuracoes() {
         <Secao titulo="🗑 PROGRESSO">
           <p className="text-sm text-muted">Apaga troféus, ligas, Maestria e histórico. Pede duas confirmações.</p>
           <ApagarProgresso />
+        </Secao>
+
+        <Secao titulo="PROTÓTIPOS">
+          <SecaoPrototipos />
         </Secao>
 
         <Secao titulo="ℹ SOBRE">

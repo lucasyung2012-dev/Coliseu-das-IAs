@@ -13,7 +13,7 @@
  * As animações de ambiente usam as classes "c4-" de capitulos4.css; os ids de <defs> começam com "c4-".
  */
 import './capitulos4.css';
-import type { CSSProperties } from 'react';
+import { pincel, sorte, entre, de, atraso, linha, padrao, ceu, arco, disco, halo, type Ponto, type Pincel } from './ferramentas';
 
 export function desenhoCapitulo4(lugar: string): JSX.Element | null {
   switch (lugar) {
@@ -39,123 +39,6 @@ export function desenhoCapitulo4(lugar: string): JSX.Element | null {
 /* ------------------------------------------------------------------ */
 /* Ferramentas de desenho                                              */
 /* ------------------------------------------------------------------ */
-
-/** Ponto (x, y) em unidades do desenho. */
-type Ponto = readonly [number, number];
-
-/** Junta os elementos de um desenho; a chave de cada um é a sua posição na lista. */
-interface Pincel {
-  itens: JSX.Element[];
-  /** Retângulo simples. */
-  r(x: number, y: number, w: number, h: number, fill: string, opacity?: number): void;
-  /** Retângulo animado (classe e estilo próprios, sem opacity fixa). */
-  ra(x: number, y: number, w: number, h: number, fill: string, className: string | undefined, style?: CSSProperties): void;
-  /** Grupo, com classe e estilo opcionais, desenhado por outro pincel. */
-  g(className: string | undefined, style: CSSProperties | undefined, desenhar: (s: Pincel) => void): void;
-  /** Qualquer outro elemento. */
-  el(criar: (key: number) => JSX.Element): void;
-}
-
-function pincel(): Pincel {
-  const itens: JSX.Element[] = [];
-  return {
-    itens,
-    r(x, y, w, h, fill, opacity) {
-      itens.push(<rect key={itens.length} x={x} y={y} width={w} height={h} fill={fill} opacity={opacity} />);
-    },
-    ra(x, y, w, h, fill, className, style) {
-      itens.push(<rect key={itens.length} x={x} y={y} width={w} height={h} fill={fill} className={className} style={style} />);
-    },
-    g(className, style, desenhar) {
-      const sub = pincel();
-      desenhar(sub);
-      itens.push(
-        <g key={itens.length} className={className} style={style}>
-          {sub.itens}
-        </g>,
-      );
-    },
-    el(criar) {
-      itens.push(criar(itens.length));
-    },
-  };
-}
-
-/** Número "aleatório" fixo entre 0 e 1 a partir de uma semente: o desenho sai igual em toda renderização. */
-function sorte(n: number): number {
-  const s = Math.sin(n * 127.1 + 311.7) * 43758.5453;
-  return s - Math.floor(s);
-}
-
-/** Inteiro fixo entre a e b (inclusive) a partir de uma semente. */
-function entre(n: number, a: number, b: number): number {
-  return a + Math.floor(sorte(n) * (b - a + 1));
-}
-
-/** Item da lista pela posição, dando a volta. */
-function de(lista: readonly string[], n: number): string {
-  const i = ((Math.round(n) % lista.length) + lista.length) % lista.length;
-  return lista[i] ?? '#000000';
-}
-
-function atraso(ms: number): CSSProperties {
-  return { animationDelay: `${ms}ms` };
-}
-
-/** Linha (cordas, varais, cabos); largura em unidades do desenho. */
-function linha(t: Pincel, x1: number, y1: number, x2: number, y2: number, cor: string, largura = 1): void {
-  t.el((k) => <line key={k} x1={x1} y1={y1} x2={x2} y2={y2} stroke={cor} strokeWidth={largura} />);
-}
-
-/** Padrão de textura (telha, tijolo, pedra, tábua) que se repete pelo desenho todo; o id deve começar com "c4-". */
-function padrao(t: Pincel, id: string, w: number, h: number, desenhar: (s: Pincel) => void): void {
-  const sub = pincel();
-  desenhar(sub);
-  t.el((k) => (
-    <defs key={k}>
-      <pattern id={id} x={0} y={0} width={w} height={h} patternUnits="userSpaceOnUse">
-        {sub.itens}
-      </pattern>
-    </defs>
-  ));
-}
-
-/** Céu em faixas (degradê em degraus) de y0 até y1. */
-function ceu(t: Pincel, cores: readonly string[], y0: number, y1: number): void {
-  const h = Math.ceil((y1 - y0) / cores.length);
-  cores.forEach((c, i) => t.r(0, y0 + i * h, 320, h, c));
-}
-
-/** Arco em degraus (semicírculo de raio r com o topo em y) e o corpo reto embaixo (altura base). */
-function arco(t: Pincel, cx: number, y: number, r: number, base: number, cor: string, passo = 2): void {
-  for (let dy = 0; dy < r; dy += passo) {
-    const h = Math.min(passo, r - dy);
-    const meio = Math.round(Math.sqrt(Math.max(0, r * r - (r - dy - h / 2) ** 2)));
-    if (meio > 0) t.r(cx - meio, y + dy, meio * 2, h, cor);
-  }
-  if (base > 0) t.r(cx - r, y + r, r * 2, base, cor);
-}
-
-/** Disco cheio em faixas de altura passo (o número de retângulos é 2r / passo). */
-function disco(t: Pincel, cx: number, cy: number, r: number, cor: string, passo = 2): void {
-  for (let dy = -r; dy < r; dy += passo) {
-    const h = Math.min(passo, r - dy);
-    const meio = Math.round(Math.sqrt(Math.max(0, r * r - (dy + h / 2) ** 2)));
-    if (meio > 0) t.r(cx - meio, cy + dy, meio * 2, h, cor);
-  }
-}
-
-/** Halo de luz em degraus: cruzes concêntricas bem transparentes. */
-function halo(t: Pincel, cx: number, cy: number, r: number, cor: string, op: number, className?: string, style?: CSSProperties): void {
-  t.g(className, style, (s) => {
-    for (const f of [1, 0.66, 0.36]) {
-      const a = Math.max(1, Math.round(r * f));
-      const b = Math.max(1, Math.round(a * 0.55));
-      s.r(cx - a, cy - b, a * 2, b * 2, cor, op);
-      s.r(cx - b, cy - a, b * 2, a * 2, cor, op);
-    }
-  });
-}
 
 /** Olho do Censor: (cx, cy) é o centro e e é a escala inteira (1 = 12 × 6). */
 function olho(t: Pincel, cx: number, cy: number, e: number, atrasoMs: number): void {
