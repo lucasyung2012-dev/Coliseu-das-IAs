@@ -102,12 +102,16 @@ export default function SalaDoDuelo() {
                 </p>
                 <p className="font-pixel text-[9px] text-muted">GOTAS EM MÉDIA {media.toFixed(1)}</p>
               </div>
+              {/* A dica fica em cima das cartas, numa linha própria (20/12/2026: embaixo ela ficava por cima das cartas) */}
+              <p className="min-h-[1.25rem] text-xs sm:text-sm" aria-live="polite" style={{ color: mensagem.startsWith('✔') ? OURO : undefined }}>
+                {mensagem || (completo ? 'Toque numa carta do seu baralho para tirar.' : `Faltam ${TAMANHO_BARALHO - escolhidas.length} cartas: escolha embaixo.`)}
+              </p>
               {/* As 8 cartas do baralho, grandes (2 fileiras de 4) para dar para ler */}
-              <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <ul className="grid grid-cols-4 gap-2 sm:gap-3">
                 {Array.from({ length: TAMANHO_BARALHO }, (_, i) => {
                   const c = escolhidas[i];
                   return (
-                    <li key={c ?? `vazio-${i}`} className="min-h-[9rem]">
+                    <li key={c ?? `vazio-${i}`} className="min-h-[8rem]">
                       {c ? (
                         <button type="button" onClick={() => tirar(c)} aria-label={`Tirar ${CARTAS[c].nome}`} className="surgir h-full w-full transition hover:-translate-y-1">
                           <CartaVisual tipo={c} paleta={paleta} corNome={forte} />
@@ -119,17 +123,14 @@ export default function SalaDoDuelo() {
                   );
                 })}
               </ul>
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <p className="text-xs" aria-live="polite" style={{ color: mensagem.startsWith('✔') ? OURO : undefined }}>
-                  {mensagem || (completo ? 'Toque numa carta do baralho para tirar.' : `Faltam ${TAMANHO_BARALHO - escolhidas.length} cartas.`)}
-                </p>
+              <div className="flex flex-wrap items-center justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => {
                     tocar('clique');
                     setEscolhidas([...inicial]);
                   }}
-                  className="font-pixel text-[8px] text-muted hover:text-accent"
+                  className="font-pixel text-[9px] text-muted hover:text-accent"
                 >
                   ↺ BARALHO INICIAL DO {ia.gladiador.toUpperCase()} ({estilo.toUpperCase()})
                 </button>
@@ -164,7 +165,7 @@ export default function SalaDoDuelo() {
             {grupos.map((g) => (
               <section key={g.titulo} aria-label={g.titulo} className="flex flex-col gap-2">
                 <h2 className="font-pixel text-[10px] text-accent-2 sm:text-xs">{g.titulo.toUpperCase()}</h2>
-                <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+                <ul className="grid grid-cols-2 gap-3 min-[400px]:grid-cols-3 sm:grid-cols-4 lg:grid-cols-5">
                   {g.cartas.map((c) => {
                     const no = escolhidas.includes(c);
                     return (
@@ -201,8 +202,10 @@ export default function SalaDoDuelo() {
           </div>
 
           {/* Direita: como jogar */}
-          <aside className="flex flex-col gap-4 lg:sticky lg:top-6 lg:self-start">
-            <section aria-label="Seu combatente" className="pixel-box flex items-center gap-3 p-4">
+          {/* No celular e no iPad em pé, os botões de jogar vêm ANTES do baralho (20/12/2026: antes era preciso
+              rolar a tela inteira para achar o JOGAR); no computador e no iPad deitado ficam à direita, sempre à vista. */}
+          <aside className="order-first grid grid-cols-2 gap-3 sm:grid-cols-4 lg:sticky lg:top-6 lg:order-none lg:flex lg:flex-col lg:gap-4 lg:self-start">
+            <section aria-label="Seu combatente" className="pixel-box flex items-center gap-3 p-3 lg:p-4">
               <div className="w-16 shrink-0">
                 <GladiadorEnfeitado ia={p.iaAtual} parado />
               </div>
@@ -224,7 +227,7 @@ export default function SalaDoDuelo() {
                 tocar('start');
                 navegar('/arena/duelo/jogar');
               }}
-              className="pixel-box pixel-hover flex flex-col items-center gap-1 px-4 py-6 disabled:opacity-40"
+              className="pixel-box pixel-hover flex flex-col items-center justify-center gap-1 px-3 py-3 disabled:opacity-40 lg:px-4 lg:py-6"
               style={completo ? { boxShadow: `0 0 0 3px ${OURO}, 0 0 28px -6px ${OURO}` } : undefined}
             >
               <span className="neon font-pixel text-xl text-accent sm:text-2xl">▶ JOGAR</span>
@@ -237,11 +240,11 @@ export default function SalaDoDuelo() {
                 tocar('start');
                 navegar('/arena/duelo/2j');
               }}
-              className="pixel-box pixel-hover flex flex-col items-center gap-1 px-4 py-4"
+              className="pixel-box pixel-hover flex flex-col items-center justify-center gap-1 px-3 py-3 lg:px-4 lg:py-4"
               aria-label="2 jogadores no mesmo aparelho"
             >
               <span className="font-pixel text-sm text-fg">👥 2 JOGADORES</span>
-              <span className="font-pixel text-[8px] text-[rgb(242_193_78)]">NO MESMO APARELHO · AMISTOSO</span>
+              <span className="text-center font-pixel text-[8px] leading-relaxed text-[rgb(242_193_78)]">NO MESMO APARELHO · AMISTOSO</span>
             </button>
             <button
               type="button"
@@ -251,13 +254,13 @@ export default function SalaDoDuelo() {
                 tocar('start');
                 navegar('/arena/duelo/online');
               }}
-              className="pixel-box pixel-hover flex flex-col items-center gap-1 px-4 py-4 disabled:opacity-40"
+              className="pixel-box pixel-hover flex flex-col items-center justify-center gap-1 px-3 py-3 disabled:opacity-40 lg:px-4 lg:py-4"
               aria-label="Duelo online com um amigo"
             >
               <span className="font-pixel text-sm text-fg">🌐 ONLINE</span>
-              <span className="font-pixel text-[8px] text-[rgb(242_193_78)]">CADA UM NO SEU APARELHO · AMISTOSO</span>
+              <span className="text-center font-pixel text-[8px] leading-relaxed text-[rgb(242_193_78)]">CADA UM NO SEU APARELHO · AMISTOSO</span>
             </button>
-            <p className="text-center text-xs text-muted">Sair no meio de uma partida conta como derrota.</p>
+            <p className="col-span-full text-center text-xs text-muted">Sair no meio de uma partida conta como derrota.</p>
           </aside>
         </div>
       </div>

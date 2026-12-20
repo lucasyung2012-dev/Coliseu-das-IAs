@@ -80,7 +80,7 @@ export function CartaVisual({
       <span className={rolo} style={{ background: 'linear-gradient(180deg, #8a5a2e, #5e3a1a)' }} />
       {/* Faixa da classe, na cor dela */}
       {!mini && (
-        <span className="block py-0.5 font-pixel text-[6px] tracking-wider text-black sm:text-[8px]" style={{ background: moldura }}>
+        <span className="block py-0.5 font-pixel text-[7px] tracking-wider text-black sm:text-[9px]" style={{ background: moldura }}>
           {PAPEIS[info.papel].toUpperCase()}
         </span>
       )}
@@ -104,7 +104,7 @@ export function CartaVisual({
       </span>
       {/* Nome escrito no pergaminho */}
       <span
-        className={`mx-1 mt-1 px-0.5 font-pixel leading-snug text-[#3a2410] ${mini ? 'text-[5px] sm:text-[6px]' : 'text-[7px] sm:text-[10px]'}`}
+        className={`mx-1 mt-1 px-0.5 font-pixel leading-snug text-[#3a2410] [overflow-wrap:anywhere] ${mini ? 'text-[6px] sm:text-[7px]' : 'text-[8px] sm:text-[11px]'}`}
         style={{ textShadow: `0 0 1px ${corNome}` }}
       >
         {info.nome.toUpperCase()}
@@ -113,14 +113,14 @@ export function CartaVisual({
         <>
           {/* Personalidade e força, escritas por extenso */}
           <span className="mt-1 flex flex-wrap items-center justify-center gap-1 px-1">
-            <span className="rounded-sm px-1 py-0.5 font-pixel text-[6px] text-black sm:text-[8px]" style={{ background: moldura }}>
+            <span className="rounded-sm px-1 py-0.5 font-pixel text-[7px] text-black sm:text-[9px]" style={{ background: moldura }}>
               ★ {info.jeito.toUpperCase()}
             </span>
             {info.forca > 0 && (
-              <span className="rounded-sm bg-[#3a2410] px-1 py-0.5 font-pixel text-[6px] text-[#f3e6c4] sm:text-[8px]">FORÇA {info.forca}</span>
+              <span className="rounded-sm bg-[#3a2410] px-1 py-0.5 font-pixel text-[7px] text-[#f3e6c4] sm:text-[9px]">FORÇA {info.forca}</span>
             )}
           </span>
-          {mostrarDica && <span className="mt-1 px-1.5 text-[10px] leading-snug text-[#3a2410] sm:text-[11px]">{info.dica}</span>}
+          {mostrarDica && <span className="mt-1 px-1.5 text-[11px] leading-snug text-[#3a2410] sm:text-xs">{info.dica}</span>}
         </>
       )}
       {rodape}

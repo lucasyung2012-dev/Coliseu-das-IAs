@@ -149,6 +149,6 @@ export const TUTORIAL_TRIBUNAL: Slide[] = [
   { icone: 'balanca', titulo: 'CONVENÇA O JÚRI', curto: 'Cinco jurados. Ganhe a maioria.', texto: 'Um dilema, dois lados: você (verde) contra o rival (vermelho). Cinco jurados decidem quem argumentou melhor em 3 tempos.' },
   { icone: 'peca', titulo: 'CADA CARTA TEM 2 TEMAS', curto: 'Cada jurado ama um tema.', texto: 'Lógica, Prova, Pessoas, Tradição, Viabilidade, Custo, Inovação, Imagem. Cada jurado ama um tema, gosta de outro e não gosta de um terceiro.' },
   { icone: 'polegar', titulo: 'LEIA OS JURADOS', curto: 'Escolha a carta que mais jurados aprovam.', texto: 'Na carta aparece o polegar para cima para quem vai gostar e para baixo para quem não vai. Escolha a carta que agrada mais jurados sem irritar os outros.' },
-  { icone: 'relogio', titulo: '90 SEGUNDOS POR TEMPO', curto: 'O último tempo vale mais.', texto: 'Se o tempo acabar, o tribunal joga uma carta por você. O último tempo vale 1,5×: guarde uma carta boa para ele!' },
+  { icone: 'relogio', titulo: '150 SEGUNDOS POR TEMPO', curto: 'O último tempo vale mais.', texto: 'Se o tempo acabar, o tribunal joga uma carta por você. O último tempo vale 1,5×: guarde uma carta boa para ele!' },
   { icone: 'especial', titulo: 'SUA HABILIDADE', curto: 'Use uma vez por partida.', texto: 'Cada IA tem uma habilidade que pode usar uma vez por partida. Use na hora certa para virar o jogo.' },
 ];
