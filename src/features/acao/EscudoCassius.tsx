@@ -54,7 +54,28 @@ function desenhar(): string[] {
 }
 const GRADE = desenhar();
 
-export default function EscudoCassius({ cor, brilho }: { cor: string; brilho?: boolean }) {
+/** O BRILHO NO BRONZE: uma faixa na diagonal acende só as partes de metal (borda, faixas, umbo, rebites). */
+const METAL = new Set(['M', 'm', 'U', 'u', 'G', 'g', 'R']);
+const comReflexo = new Map<number, string[]>();
+function gradeComReflexo(passo: number): string[] {
+  const pronta = comReflexo.get(passo);
+  if (pronta) return pronta;
+  const pos = -2 + passo * 8;
+  const g = GRADE.map((l, y) =>
+    [...l]
+      .map((c, x) => {
+        const d = Math.abs(x + y - pos);
+        if (METAL.has(c)) return d <= 1 ? 'W' : d <= 2.5 ? 'Y' : c;
+        // a madeira pintada pega só um fio de luz
+        return (c === 'O' || c === 'L' || c === 'o') && d <= 0.5 ? 'L' : c;
+      })
+      .join(''),
+  );
+  comReflexo.set(passo, g);
+  return g;
+}
+
+export default function EscudoCassius({ cor, brilho, reflexo, forte }: { cor: string; brilho?: boolean; reflexo?: number; forte?: boolean }) {
   const paleta = {
     K: '#1a1008',
     M: '#d8d0c0',
@@ -68,10 +89,11 @@ export default function EscudoCassius({ cor, brilho }: { cor: string; brilho?: b
     W: '#ffffff',
     u: '#6a6050',
     R: '#f8e8a0',
+    Y: '#fff2a0',
   };
   return (
-    <span className="block h-full w-full" style={{ filter: brilho ? 'drop-shadow(0 0 1.4vmin #fff8d0)' : 'drop-shadow(0.3vmin 0.4vmin 0 #0007)' }}>
-      <Sprite grade={GRADE} paleta={paleta} />
+    <span className="block h-full w-full" style={{ filter: forte ? 'drop-shadow(0 0 1.2vmin #fff) drop-shadow(0 0 3vmin #f2c14e)' : brilho ? 'drop-shadow(0 0 1.4vmin #fff8d0)' : 'drop-shadow(0.3vmin 0.4vmin 0 #0007)' }}>
+      <Sprite grade={forte ? gradeComReflexo(2) : reflexo !== undefined ? gradeComReflexo(reflexo) : GRADE} paleta={paleta} />
     </span>
   );
 }

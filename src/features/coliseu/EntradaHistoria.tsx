@@ -163,6 +163,95 @@ function desenharTunel(c: CanvasRenderingContext2D, W: number, H: number, t: num
   }
 }
 
+/** Um número que parece sorteado, mas é sempre o mesmo para o mesmo lugar (cada torcedor fica igual). */
+const misturar = (x: number, r: number) => (((x * 73856093) ^ (r * 19349663)) >>> 0) % 1000;
+const PELES = [[244, 208, 166], [224, 172, 120], [190, 128, 84], [140, 90, 56], [100, 64, 40]] as const;
+const CABELOS = ['#1a120c', '#3a2416', '#6a3a1a', '#c8962a', '#e8e0d0', '#8a2a1a'] as const;
+const BANDEIRAS = ['#e0782c', '#2aa08a', '#5a7ac8', '#f2c14e', '#c8402a'] as const;
+const tomDe = (rgb: readonly number[], k: number) => `rgb(${Math.round(rgb[0]! * k)},${Math.round(rgb[1]! * k)},${Math.round(rgb[2]! * k)})`;
+
+/**
+ * UM TORCEDOR (20/12/2026, a plateia mais viva): cabeça com cabelo e pele de cores diferentes, os braços
+ * subindo em ONDAS (duas olas cruzando a arquibancada), alguns com bandeirinha e, de vez em quando,
+ * um ROBÔ torcendo também (cinza, olho azul e a antena piscando).
+ */
+function desenharTorcedor(c: CanvasRenderingContext2D, x: number, base: number, q: number, n: number, sombra: number, t: number, r: number) {
+  const ola1 = Math.sin(t / 170 - x * 0.06 + r * 0.25);
+  const ola2 = Math.sin(t / 260 + x * 0.045 - r * 0.4);
+  const onda = Math.max(ola1, ola2 * 0.9);
+  const braco = onda > 0.78 ? 3 : onda > 0.5 ? 2 : q % 5 === 0 ? 1 : 0; // 3 = braços lá em cima
+  const pulo = onda > 0.86 ? 2 : Math.sin(t / 130 + x * 0.9 + r) > 0.93 ? 1 : 0;
+  const by = base - pulo;
+  const robo = q % 23 === 7;
+  if (robo) {
+    c.fillStyle = tomDe([138, 148, 168], sombra);
+    c.fillRect(x, by, 3, 3); // corpo de lata
+    c.fillStyle = tomDe([170, 180, 196], sombra);
+    c.fillRect(x, by - 2, 3, 2); // cabeça quadrada
+    c.fillStyle = '#5ae0ff';
+    c.fillRect(x + 1 + (Math.floor(t / 400 + q) % 2), by - 2, 1, 1); // o olho olhando para os lados
+    c.fillStyle = tomDe([90, 96, 110], sombra);
+    c.fillRect(x + 1, by - 4, 1, 2); // a antena
+    c.fillStyle = Math.floor(t / 250 + q) % 2 ? '#ff4a3a' : '#5a1a14';
+    c.fillRect(x + 1, by - 5, 1, 1);
+  } else {
+    c.fillStyle = POVO_COR(n, sombra);
+    c.fillRect(x, by, 3, 3); // corpo (a túnica)
+    c.fillStyle = tomDe(PELES[q % PELES.length]!, sombra);
+    c.fillRect(x + 1, by - 2, 2, 2); // cabeça
+    if (q % 7 !== 0) {
+      c.fillStyle = CABELOS[(q >> 3) % CABELOS.length]!;
+      c.fillRect(x + 1, by - 3, 2, 1); // cabelo (uns são carecas)
+    }
+  }
+  // os braços: sobem com a onda
+  if (braco > 0) {
+    c.fillStyle = robo ? tomDe([138, 148, 168], sombra) : tomDe(PELES[q % PELES.length]!, sombra);
+    c.fillRect(x - 1, by + 1 - braco, 1, braco);
+    c.fillRect(x + 3, by + 1 - braco, 1, braco);
+  }
+  // a bandeirinha: o pau na mão e o pano balançando
+  if (!robo && q % 9 === 4) {
+    const mao = by + 1 - Math.max(braco, 2);
+    c.fillStyle = '#3a2416';
+    c.fillRect(x + 3, mao - 4, 1, 4);
+    c.fillStyle = BANDEIRAS[(q >> 2) % BANDEIRAS.length]!;
+    const vento = Math.floor(t / 150 + q) % 2;
+    c.fillRect(x + 4, mao - 4 + vento, 3, 2);
+    c.fillRect(x + 4, mao - 2 + vento, 2 - vento, 1);
+  }
+}
+
+/**
+ * A POEIRA DOURADA (20/12/2026): quando os três saem do túnel para a luz, a areia levantada brilha no ar,
+ * sobe devagar e some. Pontinhos de 1 px; alguns piscam em cruz.
+ */
+function desenharPoeira(c: CanvasRenderingContext2D, W: number, H: number, t: number) {
+  const k = entre(t, 1750, 2050) * (1 - entre(t, 3700, 4400));
+  if (k <= 0) return;
+  const chao = Math.round(H * 0.82);
+  // um véu de luz dourada saindo da areia
+  const veu = c.createLinearGradient(0, chao + 6, 0, chao - H * 0.4);
+  veu.addColorStop(0, `rgba(255,214,120,${(0.28 * k).toFixed(2)})`);
+  veu.addColorStop(1, 'rgba(255,214,120,0)');
+  c.fillStyle = veu;
+  c.fillRect(0, Math.round(chao - H * 0.4), W, Math.round(H * 0.4) + 6);
+  for (let i = 0; i < 140; i++) {
+    const vida = ((t - 1750) / (1600 + (i % 5) * 320) + (i * 0.173) % 1) % 1;
+    const x0 = W * (0.06 + ((i * 0.618) % 1) * 0.88);
+    const x = Math.round(x0 + Math.sin(t / 500 + i) * 5 + (i % 2 ? 1 : -1) * vida * 12);
+    const y = Math.round(chao + 6 - vida * H * (0.3 + (i % 4) * 0.09));
+    const a = k * Math.min(1, Math.sin(vida * Math.PI) * 1.6) * (0.65 + 0.35 * Math.abs(Math.sin(t / 120 + i * 1.7)));
+    c.fillStyle = `rgba(${i % 3 ? '255,206,90' : '255,248,210'},${a.toFixed(2)})`;
+    const grande = i % 4 === 0 ? 2 : 1;
+    c.fillRect(x, y, grande, grande);
+    if (i % 9 === 0 && a > 0.5) {
+      c.fillRect(x - 1, y, 3, 1);
+      c.fillRect(x, y - 1, 1, 3);
+    }
+  }
+}
+
 function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: number) {
   // céu da noite em faixas
   const chao = Math.round(H * 0.82);
@@ -180,31 +269,23 @@ function desenharArena(c: CanvasRenderingContext2D, W: number, H: number, t: num
   }
   // arquibancadas em degraus; a plateia de gente de verdade (cabeça, corpo, braço) faz a "ola"
   const topo = Math.round(H * 0.42);
-  // fileiras de 7 px: com o celular em pé cabem muito mais (antes eram sempre 6, e ficava vazio)
-  const linhas = Math.max(6, Math.floor((chao - topo - 8) / 7));
+  // fileiras de 8 px: com o celular em pé cabem muito mais (antes eram sempre 6, e ficava vazio)
+  const linhas = Math.max(6, Math.floor((chao - topo - 8) / 8));
   const lh = Math.max(5, Math.floor((chao - topo - 8) / linhas));
   for (let r = 0; r < linhas; r++) {
     const y = topo + r * lh;
-    const sombra = 0.55 + (r / linhas) * 0.45; // as fileiras do fundo ficam mais escuras
+    const sombra = 0.45 + (r / linhas) * 0.55; // as fileiras do fundo ficam mais escuras
     const tom = (v: number) => Math.round(v * sombra);
     c.fillStyle = `rgb(${tom(122)},${tom(90)},${tom(64)})`;
     c.fillRect(0, y, W, lh);
     c.fillStyle = `rgb(${tom(80)},${tom(58)},${tom(40)})`;
     c.fillRect(0, y + lh - 1, W, 1);
-    for (let x = 1 + (r % 2) * 2; x < W - 1; x += 4) {
+    // um torcedor a cada 5 px (com 1 px de folga entre eles, dá para ver cada um)
+    for (let x = 1 + (r % 2) * 2; x < W - 1; x += 5) {
       const n = (x * 7 + r * 13) % 11;
       if (n === 0) continue; // um lugar vazio de vez em quando
-      const ola = Math.sin(t / 170 - x * 0.06) > 0.82; // a ola passa de um lado ao outro
-      const pulo = ola ? 2 : Math.sin(t / 130 + x * 0.9 + r) > 0.92 ? 1 : 0;
-      const by = y + lh - 4 - pulo;
-      c.fillStyle = POVO_COR(n, sombra);
-      c.fillRect(x, by, 3, 3); // corpo
-      c.fillStyle = `rgb(${tom(232)},${tom(196)},${tom(150)})`;
-      c.fillRect(x + 1, by - 2, 2, 2); // cabeça
-      if (ola || n % 4 === 0) {
-        c.fillRect(x - 1, by - 3, 1, 3); // braços para cima
-        c.fillRect(x + 3, by - 3, 1, 3);
-      }
+      const q = misturar(x, r);
+      desenharTorcedor(c, x, y + lh - 4, q, n, sombra, t, r);
     }
   }
   // a cada 4 fileiras, uma faixa de pedra com arcos escuros (as passagens entre os setores)
@@ -308,7 +389,8 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
     const medir = () => {
       const w = window.innerWidth,
         h = window.innerHeight;
-      const escala = Math.max(2, Math.round(Math.min(w, h) / (w > h ? 150 : 200)));
+      // pixels grandes também com o celular em pé (a plateia fica legível: dá para ver cada cabecinha)
+      const escala = Math.max(2, Math.round(Math.min(w, h) / 150));
       W = cv.width = Math.ceil(w / escala);
       H = cv.height = Math.ceil(h / escala);
       setEstrelas(lugarEstrelas(W, H).map((p) => ({ x: (100 * p.x) / W, y: (100 * p.y) / H })));
@@ -325,6 +407,7 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
       if (t < 1900) desenharTunel(c, W, H, t);
       else {
         desenharArena(c, W, H, t);
+        desenharPoeira(c, W, H, t);
         desenharEstrelas(c, W, H, t);
       }
       // clarão da saída do túnel
