@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { baseDe, FACHADA, LARGURA, ALTURA, PEDACO, RUA, type Hora, type Predio, type Roma } from '@/game/roma/romaNova';
 import { MIRANTES, campoDoZoom, limitarGiro, limitarZoom, type DadosDoMirante, type IdMirante } from '@/game/roma/lunetas';
-import { alturaComMorros, arvoreSolta, arvoresDoPedaco, COR, costa, dentro, eFora, FAROL, juntarArvores, oQueTem } from './arredores3d';
+import { alturaComMorros, arvoreSolta, arvoresDoPedaco, COR, costa, dentro, eFora, FAROL, juntarArvores, oQueTem, type ArvoreSolta } from './arredores3d';
 import { tela, textura } from './pixel3d';
 import { alturaDoChao } from './relevo';
 import { criarCeu, type Ceu } from './ceu3d';
@@ -523,15 +523,15 @@ function montarMaquete(ro: Roma): Maquete {
   }
   g.add(montarAquedutoLonge(ro));
   // as árvores: as do campo e dos jardins (por pedaço) e as das ruas, tudo numa malha por tipo
-  const arvores: THREE.Mesh[] = [];
+  const arvores: ArvoreSolta[] = [];
   for (let py = Math.floor(AREA.y0 / PEDACO); py < Math.ceil(AREA.y1 / PEDACO); py++)
     for (let px = Math.floor(AREA.x0 / PEDACO); px < Math.ceil(AREA.x1 / PEDACO); px++) arvores.push(...arvoresDoPedaco(ro, px, py, PEDACO));
   for (const e of ro.enfeites) {
     const tipo = e.tipo === 'cipreste' ? 0 : e.tipo === 'pinheiro' ? 1 : e.tipo === 'loureiro' ? 2 : -1;
     if (tipo < 0) continue;
-    arvores.push(arvoreSolta(tipo as 0 | 1 | 2, e.x + 0.5, alturaDoChao(e.x + 0.5, e.y + 0.8), e.y + 0.8, tipo === 1 ? 1.15 : 0.95));
+    arvores.push(arvoreSolta(tipo as 0 | 1 | 2, e.x + 0.5, alturaDoChao(e.x + 0.5, e.y + 0.5), e.y + 0.5, tipo === 1 ? 1.15 : 0.95));
   }
-  for (const a of juntarArvores(arvores)) g.add(a);
+  for (const a of juntarArvores(arvores, true)) g.add(a);
   // os barcos
   const barcos = montarBarcos(ro);
   g.add(barcos.fixos, ...barcos.mar);

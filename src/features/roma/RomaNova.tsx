@@ -1204,7 +1204,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} equip={equipAgora} apresentar={apresentar} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} trilha={rota && rota.andar === s.andar ? rota.pontos : null} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} equip={equipAgora} apresentar={apresentar} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {

@@ -3,7 +3,9 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
 import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
-import { juntarMovel } from './juntar3d';
+import { Juntador, devolver, formaDe, separar, type Juntado } from './juntarRua3d';
+import { emBlocos, enfeite3d } from './rua3d';
+import { criarTrilha } from './trilha3d';
 import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CASA_MIN, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, alcanceDaVista, alturaLivre, bracoDaCamera, ELEV_BAIXA, olharParaCima, pertoQuandoBaixa, vistaBaixa, ELEV_ARENA_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, olharDeBaixo, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
@@ -151,6 +153,8 @@ const menosMovimento = () => {
 
 interface Props {
   ro: Roma;
+  /** (20/12) O caminho do GPS até o destino marcado (as curvas, em quadradinhos): as setinhas no chão (trilha3d.ts). */
+  trilha?: readonly { x: number; y: number }[] | null;
   s: EstadoRoma;
   /** Quantos quadradinhos a tela mostra de altura (a câmera se afasta para caber). */
   alturaVisivel: number;
@@ -584,7 +588,7 @@ const LenteDaLuneta = memo(function LenteDaLuneta() {
   );
 });
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef, equip, apresentar = false }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef, equip, apresentar = false, trilha = null }: Props) {
   const apresentacao = useRef<number | null>(apresentar && !menosMovimento() ? -300 : null);
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
@@ -623,6 +627,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     obstaculos: Map<string, { m: THREE.Object3D; abriu: boolean }>;
     subidas: Map<string, THREE.Object3D>;
     emPe: THREE.Object3D[];
+    /** (20/12) As coisas da rua em 3D, numa malha só por pedaço (rua3d.ts, juntarRua3d.ts). */
+    rua3d: Juntado[];
+    /** (20/12) As setinhas de luz no chão até o destino (trilha3d.ts). */
+    trilha: ReturnType<typeof criarTrilha>;
     /** Os arcos e o aqueduto de pedra (arquitetura3d.ts): desbotam quando tapam o gladiador. */
     pedras: THREE.Object3D[];
     /** (14/12) as colunas de vapor das oficinas (vapor3d.ts), que sobem a cada quadro. */
@@ -695,9 +703,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const lista: THREE.Object3D[] = [];
     const pedras: THREE.Object3D[] = [];
     const vapores: THREE.Points[] = [];
+    const juntadores = new Map<string, Juntador>();
     for (const e of fechado ? [] : ro.enfeites) {
-      // (14/12) o vapor das oficinas sobe de verdade (vapor3d.ts), em vez do desenho parado
-      if (e.tipo === 'vapor-forte') {
+      // (14/12) o vapor das oficinas sobe de verdade (vapor3d.ts), em vez do desenho parado; (20/12) o do caldário também
+      if (e.tipo === 'vapor-forte' || e.tipo === 'vapor') {
         const v = criarVapor(e.x + 0.5, chao(e.x + 0.5, e.y + 0.5) + (e.alto ?? 0), e.y + 0.5, e.x + e.y);
         vapores.push(v);
         cena.add(v);
@@ -709,12 +718,20 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (cx) pintarEnfeite(cx, e);
       const px = e.x + k.dx + k.w / 2;
       const pz = e.y + k.dy + k.h;
+      // (20/12) as coisas da rua de um pedaço numa malha só (juntarRua3d.ts)
+      const juntador = () => {
+        const chave = `${Math.floor(px / PEDACO)},${Math.floor((pz - 0.5) / PEDACO)}`;
+        let j = juntadores.get(chave);
+        if (!j) juntadores.set(chave, (j = new Juntador()));
+        return j;
+      };
       // (14/12) o 'movel' e a 'peca': um móvel de dentro posto na rua (largura por `w` ou até `ate`, fundura `h`, virado para `frente`)
       const modelo = (e.tipo === 'movel' || e.tipo === 'peca') && e.modelo ? { tipo: e.modelo, w: e.w ?? Math.max(1, (e.ate ?? e.x + 1) - e.x), h: e.h ?? 1 } : MODELO_DO_ENFEITE[e.tipo];
-      // (10/12) as peças do modelo numa malha só (juntar3d.ts): menos desenhos por quadro
-      const m3 = modelo ? juntarMovel(movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), e.frente ?? 0, modelo.w, modelo.h)) : null;
+      const m3 = modelo ? movel3d(modelo.tipo, e.x, e.y, chao(e.x + 0.5, e.y + 0.5), e.frente ?? 0, modelo.w, modelo.h) : null;
       if (m3) {
-        cena.add(m3);
+        const raiz = new THREE.Group();
+        raiz.add(m3);
+        juntador().por(formaDe(raiz), new THREE.Matrix4());
         continue;
       }
       // (10/12) os arcos e o aqueduto viram pedra de verdade, em 3D (arquitetura3d.ts): a câmera dá a volta
@@ -722,6 +739,12 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (arq) {
         cena.add(arq);
         pedras.push(arq);
+        continue;
+      }
+      // (20/12) TUDO EM 3D (rua3d.ts): a banca, a fonte, as árvores, o lampião... ficam parados no mundo, com corpo
+      const r3 = enfeite3d(e, k, chao, frenteFixa(px, pz), () => c);
+      if (r3) {
+        juntador().por(r3.forma, r3.matriz);
         continue;
       }
       const m = emPe(c, k.w, k.h);
@@ -741,6 +764,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (MEXE.has(e.tipo)) m.userData.mexe = { x: e.x + 0.5, y: e.y + 0.5, forca: 0 };
       lista.push(m);
       cena.add(m);
+    }
+    const setas = criarTrilha();
+    cena.add(setas.grupo);
+    const rua3d: Juntado[] = [];
+    for (const j of juntadores.values()) {
+      const jj = j.montar();
+      cena.add(jj.malha);
+      rua3d.push(jj);
     }
     const sombraGeo = new THREE.CircleGeometry(0.42, 12);
     sombraGeo.rotateX(-Math.PI / 2);
@@ -791,6 +822,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       obstaculos: new Map(),
       subidas: new Map(),
       emPe: lista,
+      rua3d,
+      trilha: setas,
       pedras,
       vapores,
       predios: new Map(),
@@ -1108,6 +1141,11 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           a.visible = !c || Math.hypot(c.x - lx, c.z - lz) - r < longe + 3;
         }
       for (const o of m.emPe) ver(o);
+      for (const j of m.rua3d) {
+        const c = j.malha.userData.meio as THREE.Vector3;
+        const r = j.malha.geometry.boundingSphere?.radius ?? 0;
+        j.malha.visible = Math.hypot(c.x - lx, c.z - lz) - r < longe + 3;
+      }
     }
     m.casa?.i.janela?.(fracaoDoDia(s.relogio));
     // (09/12) as paredes das salas ficam inteiras e paradas: quem chega perto, quando precisa, é a câmera
@@ -1161,11 +1199,18 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const c = tela(k.w * PX, k.h * PX);
       const cx = c.getContext('2d');
       if (cx) pintarObstaculo(cx, o, abriu);
-      const malha = emPe(c, k.w, k.h);
+      // (20/12) o caminho fechado também com corpo: o desenho em blocos (rua3d.ts), parado no mundo
+      const bl = emBlocos(c, k.w, k.h, 0.35);
+      const malha = bl ?? emPe(c, k.w, k.h);
       const ax = o.x + k.dx + k.w / 2;
       const az = o.y + k.dy + k.h;
-      malha.position.set(ax, chao(ax, az), az);
+      malha.position.set(ax, chao(ax, az), az - (bl ? 0.25 : 0));
       if (!fechado) malha.userData.giro = frenteFixa(ax, az);
+      if (bl) {
+        bl.userData.solido = true;
+        bl.userData.tam = { w: k.w, h: k.h };
+        bl.rotation.y = (bl.userData.giro as number | undefined) ?? 0;
+      }
       cena.add(malha);
       m.emPe.push(malha);
       m.obstaculos.set(o.id, { m: malha, abriu });
@@ -1284,6 +1329,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const chaoAqui = ondeHeroi.alt + (naEscada ?? 0);
     const heroiZ = ondeHeroi.z;
     const pulo = alturaDoPulo(s);
+    // (20/12) as setinhas do caminho no chão (só na rua, fora de conversa e de cena)
+    m.trilha.mostrar(fechado || noAlto || foco || conversando ? null : trilha, s.x, s.y - 0.3, chao, s.tempo);
     // O TEMPO DE VERDADE DESTE QUADRO: pelo relógio do jogo (o mesmo que anda com ele), não pelo número de quadros
     const dt = m.relogio === null ? 1000 / 60 : limitar(s.tempo - m.relogio, 0, 100);
     // a cidade já está aparecendo (a dica da primeira vez espera por isto: DicasDaCidade.tsx)
@@ -1553,6 +1600,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     // AS COISAS EM PÉ (16/12/2026, emPe3d.ts): ficam em pé de qualquer lado da câmera. As plantas cruzadas ficam
     // retas. O balanço quando alguém passa raspando continua.
     for (const o of m.emPe) {
+      if (o.userData.solido) continue;
       const mx = o.userData.mexe as { x: number; y: number; forca: number } | undefined;
       let balanco = 0;
       if (mx) {
@@ -1651,6 +1699,25 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const lz = o.userData.vira ? t.w / 2 : 0.3;
       const b = new THREE.Box3(new THREE.Vector3(o.position.x - t.w / 2, o.position.y, o.position.z - lz), new THREE.Vector3(o.position.x + t.w / 2, o.position.y + t.h, o.position.z + lz));
       desbotar(o, tapa(b));
+    }
+    // (20/12) as coisas da rua em 3D: a alta que tapa o gladiador sai da malha juntada e fica de vidro (juntarRua3d.ts)
+    for (const j of m.rua3d) {
+      const c = j.malha.userData.meio as THREE.Vector3;
+      const perto = j.malha.visible && Math.hypot(c.x - s.x, c.z - heroiZ) - (j.malha.geometry.boundingSphere?.radius ?? 0) < camChao + 2;
+      if (!perto && !j.itens.some((it) => it.copia)) continue;
+      for (const it of j.itens) {
+        const b = it.caixa;
+        let bate = false;
+        if (perto && b.max.y - b.min.y >= 1.6 && Math.hypot((b.min.x + b.max.x) / 2 - s.x, (b.min.z + b.max.z) / 2 - heroiZ) <= camChao + 1.5) bate = tapa(b);
+        if (bate && !it.copia) cena.add(separar(j, it));
+        if (it.copia) {
+          const cp = it.copia;
+          if (desbotar(cp, bate) >= 1 && !bate) {
+            cena.remove(cp);
+            devolver(j, it);
+          }
+        }
+      }
     }
     m.agua.map!.offset.set(Math.sin(s.tempo / 4000) * 0.03, -s.tempo / 9000);
     for (const v of m.vapores) animarVapor(v, s.tempo);
