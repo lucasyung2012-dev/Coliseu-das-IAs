@@ -11,6 +11,7 @@ import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
+import { montarDecalques, segredosDosPredios } from './decalques3d';
 import { montarArquitetura } from './arquitetura3d';
 import { solidosDoPedaco } from './solidos3d';
 import { afundaDaEscada, alturaDaEscadaNaParede, eEscada, escadasDoPedaco } from './escada3d';
@@ -1031,6 +1032,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (perto && !tem && montados < 4) {
         montados++;
         const g = montarPredio(p);
+        // (20/12) os detalhes colados nas paredes de fora: cartazes, avisos da Lei, grafites, varais (decalques3d.ts)
+        const dec = montarDecalques(p, segredosDosPredios(ro.predios).get(p.id));
+        if (dec) g.add(dec);
         cena.add(g);
         const caixa = caixaDoPredio(g);
         m.predios.set(p.id, { g, caixa, esfera: caixa.getBoundingSphere(new THREE.Sphere()), apagado: false, sombra: null, horaSombra: null });
