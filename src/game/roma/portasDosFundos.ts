@@ -1,4 +1,4 @@
-import { SALA, baseDe, livreRoma, type Predio, type Roma, type SalaRoma } from './romaNova';
+import { LARGURA, RUA, SALA, baseDe, livreRoma, type Predio, type Roma, type SalaRoma } from './romaNova';
 
 /**
  * AS PORTAS DOS FUNDOS QUE FUNCIONAM (20/12/2026, o Lucas: "muitas casas têm duas portas e a de trás não
@@ -74,6 +74,16 @@ function ondeNaRua(p: Predio, lado: LadoDaPorta, u: number): { ponto: [number, n
 
 const anda = (v: number | undefined) => v === SALA.PISO || v === SALA.TAPETE;
 
+/** Algum móvel ocupa o chão da frente (cx, cy) (o pendurado mora ali, com a parede px, py atrás) ou a própria parede? */
+function perto(sala: SalaRoma, px: number, py: number, cx: number, cy: number): boolean {
+  return sala.moveis.some((m) => {
+    const w = (m as { w?: number }).w ?? 1;
+    const h = (m as { h?: number }).h ?? 1;
+    const dentro = (x: number, y: number) => x >= m.x && x < m.x + w && y >= m.y && y < m.y + h;
+    return dentro(cx, cy) || dentro(px, py);
+  });
+}
+
 /**
  * A parede do térreo que fica atrás daquela porta: a da parede de cima (fundos), da direita (leste) ou da
  * esquerda (oeste) do mapa da casa, na mesma altura da porta (o mais perto que der), com chão livre na frente e
@@ -96,6 +106,9 @@ function paredeDeDentro(sala: SalaRoma, lado: LadoDaPorta, frac: number): { pare
         const [dx, dy] = lado === 'fundo' ? [0, 1] : lado === 'leste' ? [-1, 0] : [1, 0];
         const [lx, ly] = lado === 'fundo' ? [1, 0] : [0, 1];
         if (!anda(t(x + dx, y + dy))) break;
+        // (20/12) nada de móvel no chão da frente nem encostado nesta parede (o quadro, a prateleira, o véu
+        // pendurado precisam da parede atrás deles; e quem entra não pode chegar dentro de um móvel)
+        if (perto(sala, x, y, x + dx, y + dy)) break;
         if (t(x + lx, y + ly) !== SALA.PAREDE || t(x - lx, y - ly) !== SALA.PAREDE) break;
         // fora da casa (o outro lado da parede) não pode ser chão: seria uma parede de dentro
         if (anda(t(x - dx, y - dy))) break;
@@ -130,6 +143,9 @@ export function portasDeForaDo(ro: Roma, p: Predio, salas: Record<string, SalaRo
     const { ponto, rua, frac } = ondeNaRua(p, lado, u);
     // do lado de fora: chão de rua de verdade, fora de qualquer prédio
     if (!livreRoma(ro, 'rua', rua[0] + 0.5, rua[1] + 0.8)) continue;
+    // (20/12) nem em cima da grama: o número dela na rua é o mesmo da SAÍDA das salas, e a caça aos bugs
+    // (tests/romaCacaAosBugs.test.ts) confere que ninguém chega em cima de uma saída
+    if (ro.grades.rua[rua[1] * LARGURA + rua[0]] === RUA.GRAMA) continue;
     if (ro.predios.some((q) => rua[0] >= q.x && rua[0] < q.x + q.w && rua[1] >= q.y && rua[1] < baseDe(q))) continue;
     const dentro = paredeDeDentro(sala, lado, frac);
     if (!dentro) continue;
