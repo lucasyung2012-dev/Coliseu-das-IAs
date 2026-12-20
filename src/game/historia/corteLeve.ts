@@ -125,4 +125,7 @@ export const CORTE_LEVE: ReadonlyMap<string, string | null> = new Map<string, st
   ["h6-escuridao|É agora. Tudo o que vier daqui pra frente vem do escuro. LUZ quando precisar.", "É agora. Daqui pra frente, tudo vem do escuro. LUZ quando precisar."], // h6-escuridao: mesma ideia, mais curta
   ["h6-gigante|O chão da arena se abre. Da escuridão sobe um gigante feito de sombra e placas de ferro, com rachaduras de luz vermelha.", "O chão da arena se abre. Sobe um gigante de sombra e placas de ferro, com rachaduras de luz vermelha."], // h6-gigante: enxuga a descrição
   ["fh-desfecho|Helios ensina as estrelas para quem pergunta. A Sibila conta histórias. E Lumen guarda os mapas, agora copiados mil vezes.", "Helios ensina as estrelas para quem pergunta. A Sibila conta histórias. E Lumen guarda os mapas."], // fh-desfecho: "copiados mil vezes" volta logo depois
+  // 20/12/2026 (a Parte 1 jogada inteira): na história única, trocar de gladiador já vale desde o Encontro (Ato 3);
+  // o aviso "daqui para a frente" do capítulo secreto ficava errado no Ato 6. Só sai a dica de botão.
+  ["s-tres-juntos|Daqui para a frente, você troca de gladiador quando quiser: teclas 1, 2 e 3, ou toque nos retratos.", null],
 ]);
