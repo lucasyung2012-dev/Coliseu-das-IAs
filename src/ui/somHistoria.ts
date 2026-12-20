@@ -1,5 +1,5 @@
 import type { Falante } from '@/game/historia/roteiro';
-import { saidaDeAudio } from './som';
+import { abrirVoz, aoPararTudo, saidaDeAudio } from './som';
 
 /**
  * Os sons próprios do modo História (pedido do Lucas, 21/11/2026: nada reaproveitado do
@@ -73,7 +73,16 @@ export type SomHistoria =
   | 'elevadorSino'
   | 'degrau';
 
-type Audio = { c: AudioContext; saida: GainNode };
+type Audio = { c: BaseAudioContext; saida: AudioNode };
+
+/**
+ * O CORTE DO COMEÇO (20/12/2026, o Lucas: "tem um delay no começo... aparece o chiado e aí começa"):
+ * quantos segundos do começo de cada som são pulados (o pedaço quase mudo, só com chiado subindo).
+ * Tudo é agendado esse tanto mais cedo: o som já começa no ponto em que dá para ouvir.
+ */
+let adianta = 0;
+/** Variação de tom do som de agora (os repetidos mudam um tiquinho; 1 = normal). */
+let variacao = 1;
 
 // ---------- Peças ----------
 
@@ -96,7 +105,7 @@ interface Nota {
 
 function nota(a: Audio, { freq, ate, dur, tipo = 'triangle', vol = 0.25, atraso = 0, ataque = 0.005, corte, coro, vibrato }: Nota, destino?: AudioNode) {
   const { c } = a;
-  const t = c.currentTime + atraso;
+  const t = c.currentTime + atraso - adianta;
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + ataque);
@@ -114,9 +123,9 @@ function nota(a: Audio, { freq, ate, dur, tipo = 'triangle', vol = 0.25, atraso 
   for (const d of vozes) {
     const o = c.createOscillator();
     o.type = tipo;
-    o.frequency.setValueAtTime(freq, t);
+    o.frequency.setValueAtTime(freq * variacao, t);
     o.detune.value = d;
-    if (ate) o.frequency.exponentialRampToValueAtTime(ate, t + dur);
+    if (ate) o.frequency.exponentialRampToValueAtTime(ate * variacao, t + dur);
     if (vibrato) {
       const lfo = c.createOscillator();
       const lg = c.createGain();
@@ -151,15 +160,15 @@ function ruido(a: Audio, { dur, vol = 0.25, atraso = 0, filtro = 'bandpass', fre
     const d = ruidoBuf.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const t = c.currentTime + atraso;
+  const t = c.currentTime + atraso - adianta;
   const s = c.createBufferSource();
   s.buffer = ruidoBuf;
   s.loop = true;
   const f = c.createBiquadFilter();
   f.type = filtro;
   f.Q.value = q;
-  f.frequency.setValueAtTime(freq, t);
-  if (ate) f.frequency.exponentialRampToValueAtTime(ate, t + dur);
+  f.frequency.setValueAtTime(freq * variacao, t);
+  if (ate) f.frequency.exponentialRampToValueAtTime(ate * variacao, t + dur);
   const g = c.createGain();
   g.gain.setValueAtTime(0.0001, t);
   g.gain.exponentialRampToValueAtTime(vol, t + ataque);
@@ -475,16 +484,82 @@ const SONS: Record<SomHistoria, (a: Audio) => void> = {
   },
 };
 
+/**
+ * O AJUSTE DE VOLUME de cada som (20/12/2026, desenhado com desenharSom num OfflineAudioContext e medido em LUFS): cada som foi desenhado
+ * e medido (LUFS) e ganhou um multiplicador para ficar parecido com os do mesmo grupo: interface
+ * baixinha, golpes no meio, vitória e fanfarra mais altos.
+ */
+const GANHO: Partial<Record<SomHistoria, number>> = { aliado: 1.06, aplausos: 4.0, armario: 3.21, cansado: 4.0, catapulta: 1.38, chiado: 0.75, clique: 4.0, contra: 1.78, dano: 0.78, degrau: 0.48, derrota: 1.62, elevadorEngrenagem: 3.02, elevadorPorta: 1.19, elevadorSino: 0.61, escudoMetal: 1.52, espadas: 1.42, especial: 0.69, esquiva: 4.0, falha: 1.4, fanfarra: 2.45, fase: 4.0, finta: 4.0, galope: 2.49, gaveta: 1.3, gavetaFecha: 0.78, golpe: 0.84, golpeForte: 0.61, grito: 1.73, guarda: 2.14, martelo: 1.3, murmurio: 4.0, oh: 2.47, ola: 4.0, onda: 4.0, pagina: 2.02, palmas: 4.0, passos: 1.09, pegar: 1.38, pergunta: 0.98, pesada: 0.75, plano: 1.36, plateia: 3.07, portao: 1.93, quebra: 0.61, reflexo: 1.12, refuta: 2.57, remo: 4.0, riposta: 0.89, rugido: 1.29, selecionar: 0.92, senador: 2.82, start: 0.54, tambor: 0.63, tampa: 0.64, tlin: 1.02, trombeta: 2.75, vitoria: 1.41, viva: 3.63 };
+/** Quanto tempo (s) cada som fica tocando, já sem o começo cortado (no fim ele some em 10 ms: corta o chiado do final). */
+const DURA: Partial<Record<SomHistoria, number>> = { aliado: 1.38, aplausos: 2.072, armario: 0.521, cansado: 0.32, catapulta: 0.853, chiado: 0.366, clique: 0.042, contra: 0.201, dano: 0.139, degrau: 0.072, derrota: 2.026, elevadorEngrenagem: 1.112, elevadorPorta: 0.629, elevadorSino: 0.877, escudoMetal: 0.44, espadas: 0.203, especial: 0.906, esquiva: 0.172, falha: 0.158, fanfarra: 1.454, fase: 0.668, finta: 0.121, galope: 0.767, gaveta: 0.338, gavetaFecha: 0.286, golpe: 0.122, golpeForte: 0.179, grito: 0.909, guarda: 0.059, martelo: 0.339, murmurio: 2.948, oh: 0.759, ola: 2.299, onda: 0.653, pagina: 0.079, palmas: 0.98, passos: 0.509, pegar: 0.063, pergunta: 0.279, pesada: 0.258, plano: 0.225, plateia: 1.252, portao: 1.285, quebra: 0.249, reflexo: 0.591, refuta: 0.791, remo: 0.211, riposta: 0.275, rugido: 1.691, selecionar: 0.188, senador: 0.98, start: 0.786, tambor: 0.207, tampa: 0.59, tlin: 0.184, trombeta: 1.567, vitoria: 1.734, viva: 0.473 };
+/** O começo de cada som que é pulado (s); ver `adianta`. */
+const CORTE: Partial<Record<SomHistoria, number>> = { armario: 0.046, cansado: 0.145, esquiva: 0.009, fase: 0.089, gaveta: 0.008, grito: 0.081, murmurio: 0.698, oh: 0.054, ola: 0.135, onda: 0.436, plateia: 0.454, portao: 0.101, remo: 0.024, senador: 0.143, tampa: 0.045, trombeta: 0.023, viva: 0.011 };
+
+/** Liga o som `nome` num ganho próprio, já com o corte do começo e do fim e o volume ajustado. */
+function desenhar(nome: SomHistoria, c: BaseAudioContext, g: GainNode, ganho: number) {
+  envelope(c, g, ganho, DURA[nome]);
+  adianta = Math.min(CORTE[nome] ?? 0, c.currentTime);
+  try {
+    SONS[nome]({ c, saida: g });
+  } finally {
+    adianta = 0;
+  }
+}
+
+/**
+ * O volume do som: entra em 6 ms (sem estalo) e, se a duração for conhecida, sai em 10 ms no fim
+ * (o resto era só chiado e eco quase mudos, mais de 40 dB abaixo do pico).
+ */
+export function envelope(c: BaseAudioContext, g: GainNode, ganho: number, dura?: number) {
+  const t = c.currentTime;
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(ganho, t + 0.006);
+  if (dura) {
+    g.gain.setValueAtTime(ganho, t + Math.max(0.016, dura - 0.01));
+    g.gain.linearRampToValueAtTime(0, t + Math.max(0.026, dura));
+  }
+}
+
+const tocando = new Map<SomHistoria, number[]>();
+
 /** Toca um som do modo História (silêncio se o som estiver desligado). */
 export function tocar(nome: SomHistoria) {
   const a = saidaDeAudio();
   if (!a) return;
   try {
-    SONS[nome](a);
+    // no máximo 3 iguais ao mesmo tempo; o repetido sai com o tom um tiquinho diferente
+    const v = abrirVoz(a.c, tocando, nome, DURA[nome] ?? 0.6, GANHO[nome] ?? 1, a.saida);
+    if (!v) return;
+    variacao = v.variacao;
+    desenhar(nome, a.c, v.g, GANHO[nome] ?? 1);
   } catch {
     /* som é enfeite: nunca pode quebrar o jogo */
+  } finally {
+    variacao = 1;
   }
 }
+aoPararTudo(() => tocando.clear());
+
+/** Para medir os sons (desenhar num OfflineAudioContext e medir): desenha um som num contexto qualquer. */
+export function desenharSom(nome: SomHistoria, c: BaseAudioContext, destino: AudioNode, comAjuste = true) {
+  const g = c.createGain();
+  g.connect(destino);
+  if (comAjuste) desenhar(nome, c, g, GANHO[nome] ?? 1);
+  else SONS[nome]({ c, saida: g });
+}
+export const NOMES_SONS_HISTORIA = Object.keys(SONS) as SomHistoria[];
+/** Para medir as vozes (desenhar num OfflineAudioContext e medir): uma sílaba de cada personagem. */
+export function desenharVoz(quem: Falante, c: BaseAudioContext, destino: AudioNode, comAjuste = true) {
+  const v = VOZES[quem];
+  if (!v) return;
+  const a = { c, saida: destino };
+  const ajuste = comAjuste ? GANHO_VOZ[quem] ?? 1 : 1;
+  nota(a, { freq: v.escala ? v.escala[0]! : v.base, dur: v.dur, tipo: v.tipo, vol: Math.min(v.vol, 0.2) * ajuste, corte: v.corte, coro: v.coro, vibrato: v.vibrato, ataque: 0.004 });
+  if (v.sopro) ruido(a, { dur: v.dur, vol: v.vol * 0.8 * ajuste, freq: v.base * 3, q: 2 });
+}
+/** O ajuste de volume de cada voz (medido): as vozes ficam parecidas entre si; o narrador, mais baixo. */
+const GANHO_VOZ: Partial<Record<Falante, number>> = { almirante: 0.63, arauto: 1.84, arquivista: 0.39, brutus: 1.11, cacador: 1.41, caio: 1.04, capataz: 1.37, capitao: 2.32, cassius: 0.83, censor: 0.61, cobrador: 0.6, contramestre: 1.26, copista: 1.06, cozinheiro: 1.39, crianca: 1.24, decuriao: 1.26, eco: 0.91, feirante: 1.04, feitor: 1.21, fio: 0.88, gaivota: 1.36, guarda: 1.46, guardiao: 0.63, helios: 0.82, imediato: 1.18, leao: 1.21, livia: 1.26, 'livia-pequena': 1.23, lumen: 1.55, marco: 0.89, marinheiro: 1.47, narrador: 1.43, nina: 1.24, nucleo: 0.54, octavius: 1.08, pintora: 1.02, pistao: 1.22, povo: 1.66, pretor: 1.14, rufus: 1.21, sacerdote: 1.24, sargento: 1.18, sibila: 0.46, sucata: 1.21, zelador: 1.08 };
+export const FALANTES_COM_VOZ = (): Falante[] => Object.keys(VOZES) as Falante[];
 
 // ---------- As vozes ----------
 
@@ -565,7 +640,7 @@ export function voz(quem: Falante | undefined, letra: string, indice: number, j:
   if (!/[\p{L}\p{N}]/u.test(letra) || indice % passo !== 0) return;
   const v = VOZES[quem];
   if (!v) return;
-  const a = saidaDeAudio();
+  const a = saidaDeAudio('vozes');
   if (!a) return;
   try {
     // A mesma letra sempre dá o mesmo tom (a fala parece ter "jeito", não sorteio puro).
@@ -608,8 +683,9 @@ export function voz(quem: Falante | undefined, letra: string, indice: number, j:
     } else if (j.emocao === 'feliz') freq *= 1.1;
     else if (j.emocao === 'medo') vibrato = 10;
     else if (j.emocao === 'surpreso') freq *= 1.18;
-    nota(a, { freq, dur, tipo: v.tipo, vol: Math.min(vol, 0.2), corte, coro: v.coro, vibrato, ataque: 0.004 });
-    if (sopro) ruido(a, { dur, vol: vol * 0.8, freq: freq * 3, q: 2 });
+    const ajuste = GANHO_VOZ[quem] ?? 1;
+    nota(a, { freq, dur, tipo: v.tipo, vol: Math.min(vol, 0.2) * ajuste, corte, coro: v.coro, vibrato, ataque: 0.004 });
+    if (sopro) ruido(a, { dur, vol: vol * 0.8 * ajuste, freq: freq * 3, q: 2 });
   } catch {
     /* enfeite */
   }

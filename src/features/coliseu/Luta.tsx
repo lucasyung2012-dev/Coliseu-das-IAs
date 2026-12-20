@@ -126,7 +126,7 @@ import { GUARDIAO_NUCLEO, NUCLEO, PALETA_GUARDIAO_NUCLEO, paletaNucleo } from '@
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import type { Expressao } from '@/ui/pixel/expressoes';
 import type { IaId } from '@/game/personagens';
-import { desbloquear } from '@/ui/som';
+import { desbloquear, pararTodosOsSons } from '@/ui/som';
 import { tocar, type SomHistoria } from '@/ui/somHistoria';
 import { Falas, Palco } from './Cenas';
 import { PrimeiroPlano } from './PrimeiroPlano';
@@ -453,7 +453,7 @@ export const SONS_ENTRADA: Record<EntradaInimigo, [SomHistoria, number][]> = {
   voando: [['galope', 200], ['escudoMetal', 1350]],
   pesado: [['pesada', 150], ['pesada', 650], ['pesada', 1150], ['pesada', 1650]],
   rapido: [['galope', 0]],
-  agua: [['onda', 100]],
+  agua: [['remo', 100], ['remo', 520]], // (20/12) sem o som de onda do mar nas lutas: só o espirro da água
   andando: [['passos', 0], ['passos', 700]],
   sombra: [['reflexo', 100], ['finta', 1200]],
   teto: [['esquiva', 200], ['pesada', 800]],
@@ -762,6 +762,8 @@ export function LutaHistoria({
 
   // O menu de pausa (MENU ou Esc) para o relógio da luta.
   const pausado = usePausado();
+  // saiu da luta: os golpes que ainda estavam soando param
+  useEffect(() => () => pararTodosOsSons(), []);
   useEffect(() => {
     if (fase !== 'luta' || pausado) return;
     const id = window.setInterval(() => setE((s) => passoLuta(s, atributosRef.current)), TICK_LUTA);

@@ -15,7 +15,7 @@ import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
 import type { Lugar } from '@/game/historia/roteiro';
 import type { Expressao } from '@/ui/pixel/expressoes';
-import { desbloquear } from '@/ui/som';
+import { desbloquear, pararTodosOsSons } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Retrato } from '../coliseu/Cenarios';
 import { GladiadorVestido } from '../coliseu/PecaVestida';
@@ -612,6 +612,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     apertou.current.add(k);
   };
   const [pausado, setPausado] = useState(false);
+  // pausou (Esc, o botão de pausa ou o menu de fora) ou saiu da luta: os sons param na hora
+  useEffect(() => {
+    if (pausado || pausaExterna) pararTodosOsSons();
+  }, [pausado, pausaExterna]);
+  useEffect(() => () => pararTodosOsSons(), []);
   const [modo, setModo] = useState<'ondas' | 'chefe' | 'historia' | null>(inicial ? 'historia' : null);
   const [ajuda, setAjuda] = useState(false);
   const pausaAcerto = useRef({ ate: 0, visto: 0 });

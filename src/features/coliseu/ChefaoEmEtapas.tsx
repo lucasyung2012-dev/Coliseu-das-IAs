@@ -60,7 +60,7 @@ export function ChefaoEmEtapas({ def, heroi, antes, duelo }: { def: DefChefe; he
   useEffect(() => {
     const sons: [Parameters<typeof tocar>[0], number][] =
       def.chegada === 'cai' ? [['catapulta', 300], ['pesada', 900], ['pesada', 1050]] :
-      def.chegada === 'sobe' ? [['onda', 200], ['onda', 900]] :
+      def.chegada === 'sobe' ? [['remo', 200], ['remo', 900]] :
       def.chegada === 'sombra' ? [['reflexo', 300], ['reflexo', 900]] :
       def.chegada === 'corre' ? [['galope', 200], ['escudoMetal', 1000]] :
       [['especial', 300], ['quebra', 1100]];

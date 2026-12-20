@@ -3,7 +3,8 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { escolherDificuldade, modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade, type Dificuldade } from '@/game/conta';
 import { gravarSaveHistoria } from '@/game/progresso';
 import { temVolta } from '@/services/dropbox';
-import { alternarSom, desbloquear, mudarVolume, tocar, useSomLigado, useVolume } from '@/ui/som';
+import { alternarSom, desbloquear, tocar, useSomLigado } from '@/ui/som';
+import { ControlesDeVolume } from '@/ui/ControlesDeVolume';
 import { corAviso, mudarPreferencia, usePreferencias, type TamanhoTexto, type VelocidadeTexto } from '@/ui/preferencias';
 import ApagarProgresso from '../arcade/ApagarProgresso';
 import { ModoTeste } from '../coliseu/ModoTeste';
@@ -51,7 +52,6 @@ export default function Configuracoes() {
   const ranqueado = modoRanqueado(useConta());
   const dificuldade = useDificuldade();
   const somLigado = useSomLigado();
-  const volume = useVolume();
   const pref = usePreferencias();
   const navegar = useNavigate();
 
@@ -120,21 +120,7 @@ export default function Configuracoes() {
                     tocar('clique');
                   }}
                 />
-                <label htmlFor="volume" className="flex items-center gap-3 text-sm">
-                  Volume
-                  <input
-                    id="volume"
-                    type="range"
-                    min={0}
-                    max={100}
-                    value={Math.round(volume * 100)}
-                    disabled={!somLigado}
-                    onChange={(ev) => mudarVolume(Number(ev.target.value) / 100)}
-                    onPointerUp={() => tocar('moeda')}
-                    className="flex-1 accent-[rgb(var(--accent))]"
-                  />
-                  <span className="w-10 text-right font-pixel text-[9px] tabular-nums">{Math.round(volume * 100)}</span>
-                </label>
+                <ControlesDeVolume />
               </Secao>
               <Secao titulo="ANIMAÇÕES" icone="estrela">
                 <Chave
