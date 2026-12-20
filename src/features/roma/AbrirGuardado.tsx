@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import type { Guardado, ItemGuardado } from '@/game/roma/romaNova';
 import { foiLido, livrosDaPrateleira, type Livro } from '@/game/roma/livrosDaEstante';
+import { corDoRecheio } from '@/game/roma/guardadosDaCasa';
 import { tocar } from '@/ui/somHistoria';
 import Icone from '@/ui/pixel/Icones';
 import { BRONZE, CREME, FERRO, MAD_ESC, ci, ciDeitado, cx, brilho, encherPrateleira, livroEmPe, matsCaixa } from './moveis3d/pecas';
@@ -349,9 +350,15 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
     corpo.position.y = H / 2;
     grupo.add(corpo);
     ci(grupo, R * 0.88, R * 0.88, 0.03, 0, 0.02, 0, escura, 'madeira');
-    for (const y of [0.08, H / 2 - 0.05, H - 0.14]) ci(grupo, R + 0.02, R + 0.02, 0.07, 0, y, 0, FERRO, 'metal', 16);
-    // o que tem dentro fica num fundo falso alto (para dar para ver de cima)
-    ci(grupo, R * 0.92, R * 0.92, 0.02, 0, H - 0.34, 0, escura, 'madeira', 16);
+    // 20/12/2026 (o Lucas: "abri o barril e não tinha nada"): os aros de ferro eram cilindros FECHADOS, e a
+    // tampa do aro de cima tapava a boca inteira do barril (o disco cinza do print). Agora são só o anel.
+    for (const y of [0.08, H / 2 - 0.05, H - 0.14]) {
+      const aro = new THREE.Mesh(new THREE.CylinderGeometry(R + 0.02, R + 0.02, 0.07, 16, 1, true), matsCaixa(FERRO, 'metal')[4]!);
+      aro.position.y = y + 0.035;
+      grupo.add(aro);
+    }
+    // o que tem dentro fica num fundo falso alto (para dar para ver de cima), da cor do que enche o barril
+    ci(grupo, R * 0.92, R * 0.92, 0.02, 0, H - 0.34, 0, corDoRecheio(g.partes.flatMap((p) => p.itens)) ?? escura, 'madeira', 16);
     const itens = porItens(grupo, g.partes.flatMap((p) => p.itens), -R + 0.2, R - 0.2, H - 0.32, 0, base, 1.0);
     itens.forEach((o) => o.traverse((c) => (c.userData.parte = 0)));
     // a tampa: um disco de tábuas com a alça, presa atrás

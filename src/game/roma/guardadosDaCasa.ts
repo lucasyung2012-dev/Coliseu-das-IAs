@@ -194,6 +194,36 @@ const BARRIL: Item[] = [
   ['Trigo', 'saco', 'O barril está cheio de trigo até a boca. Um ratinho fugiu quando a tampa abriu.'],
   ['Mel', 'gota', 'Mel grosso e escuro. Tem uma colher grudada no fundo.'],
   ['Maçãs', 'saco', 'Maçãs guardadas na palha, para não estragar.'],
+  ['Vinho tinto', 'gota', 'Vinho escuro até quase a boca. O cheiro é tão forte que dá para ficar tonto só de olhar.'],
+  ['Azeite', 'gota', 'Azeite verde-dourado, grosso. Uma gota escorreu pela beirada e virou trilha de formiga.'],
+  ['Cevada', 'saco', 'Cevada para o mingau e para os cavalos. Tem uma pá de madeira enterrada no meio.'],
+  ['Lentilhas', 'saco', 'Lentilhas até a metade. Embaixo, alguém escondeu um pão inteiro.'],
+  ['Água da chuva', 'gota', 'Água da chuva, guardada para lavar o chão. Uma folha boia bem no meio.'],
+];
+/** O barril que não tem nada: mas sempre diz alguma coisa (o Lucas: "abrir e não ter nada é chato"). */
+const BARRIL_VAZIO: Item[] = [
+  ['Cheiro de vinho', 'gota', 'Vazio. Só ficou o cheiro de vinho velho, e uma mancha roxa no fundo.'],
+  ['Teia de aranha', 'corda', 'Vazio, a não ser por uma aranha que olhou para você muito ofendida.'],
+  ['Eco', 'sino', 'Vazio. Você fala OI lá dentro e o barril responde OI, OI, oi.'],
+];
+/** O barril da oficina, da forja e do depósito (lá dentro não tem comida). */
+const BARRIL_OFICINA: Item[] = [
+  ['Pregos', 'saco', 'Pregos de ferro de todos os tamanhos, misturados. Achar o certo leva a manhã inteira.'],
+  ['Serragem', 'saco', 'Serragem cheirosa até a boca. Boa para forrar o chão quando a cola derrama.'],
+  ['Água de esfriar', 'gota', 'Água escura para esfriar o ferro quente. Faz TSSSS quando o ferreiro mergulha.'],
+  ['Piche', 'gota', 'Piche preto e grudento, para tapar o casco dos barcos. Não ponha o dedo!'],
+  ['Sucata', 'engrenagem', 'Pedaços de ferro velho: dobradiças, argolas, um prego que parece um peixe.'],
+  ['Cavacos de madeira', 'folha', 'Lascas e cavacos de madeira. Acendem o fogo num instante.'],
+  ['Água fresca', 'gota', 'Água fresquinha para quem trabalha no calor. Tem um caneco pendurado na beirada.'],
+];
+/** O barril da adega, da taberna e da cozinha grande (vinho, azeite, comida guardada). */
+const BARRIL_ADEGA: Item[] = [
+  ['Vinho tinto', 'gota', 'Vinho escuro até quase a boca. O cheiro é tão forte que dá para ficar tonto só de olhar.'],
+  ['Vinho branco', 'gota', 'Vinho claro e doce, guardado para as festas. O taberneiro marcou o nível com um risco.'],
+  ['Azeite', 'gota', 'Azeite verde-dourado, grosso. Uma gota escorreu pela beirada e virou trilha de formiga.'],
+  ['Peixe salgado', 'saco', 'Peixe no sal, em camadas. Dura o inverno inteiro.'],
+  ['Azeitonas', 'saco', 'Azeitonas na salmoura, pretas e verdes. Tem uma faltando: alguém já provou.'],
+  ['Vinagre', 'gota', 'Vinagre forte. Só de abrir a tampa, o nariz arde.'],
 ];
 const FORNO: Item[] = [
   ['Pão redondo', 'saco', 'Um pão redondo, cortado em oito pedaços antes de assar. Ainda quente.'],
@@ -227,7 +257,7 @@ export const DENTRO_DE: Record<JeitoDoGuardado, Item[]> = {
   ferramentas: FERRAMENTAS,
   viagem: VIAGEM,
   cofre: COFRE,
-  barril: BARRIL,
+  barril: [...BARRIL, ...BARRIL_VAZIO, ...BARRIL_OFICINA, ...BARRIL_ADEGA],
   forno: FORNO,
 };
 
@@ -237,6 +267,11 @@ function listaDo(predio: string, comodo: string, movel: string, tipo: Guardado['
   const pr = predio.toLowerCase();
   const jeito = jeitoDoMovel(movel, tipo);
   if (jeito === 'livros') return [...LIVROS, ...(LIVRO_DO_COMODO.find(([re]) => re.test(n))?.[1] ?? [])];
+  if (jeito === 'barril') {
+    if (/oficina|forja|ferraria|serraria|ateli|depósito|deposito|armazém|armazem|trabalho|olaria|marcen|carpint|encanad|moinho|funil|roda|máquina|maquina/.test(n) || /oficina|forja|ferraria|carpint|olaria|moinho/.test(pr)) return BARRIL_OFICINA;
+    if (/adega|taberna|taverna|caneco|cozinha|copa|despensa/.test(n) || /taberna|taverna|hospedaria/.test(pr)) return BARRIL_ADEGA;
+    return BARRIL;
+  }
   if (jeito !== 'roupa' && jeito !== 'bau') return DENTRO_DE[jeito];
   const banho = /banho|terma|vestiá|vestia|massag|vapor|piscina/.test(n) || /termas/.test(pr);
   if (jeito === 'roupa') {
@@ -300,9 +335,12 @@ export function guardadoDaCasa(predio: string, comodo: string, movel: string, ti
     const j = Math.floor(s() * (i + 1));
     [lista[i], lista[j]] = [lista[j]!, lista[i]!];
   }
+  // o barril: de vez em quando está vazio, mas diz alguma coisa com graça (nunca abre sem nada)
+  const vazio = tipo === 'barril' && s() < 0.2;
+  if (vazio) lista.unshift(BARRIL_VAZIO[Math.floor(s() * BARRIL_VAZIO.length)]!);
   const partes = PARTES[tipo].map((nome, i, todas) => {
     // a última parte às vezes fica vazia (nem todo canto tem coisa guardada)
-    const n = todas.length > 1 && i === todas.length - 1 && s() < 0.3 ? 0 : 1 + Math.floor(s() * 2);
+    const n = vazio ? 1 : todas.length > 1 && i === todas.length - 1 && s() < 0.3 ? 0 : 1 + Math.floor(s() * 2);
     const itens: ItemGuardado[] = lista.splice(0, n).map(([nomeItem, icone, texto]) => ({ nome: nomeItem, icone, texto }));
     return { nome, itens };
   });
@@ -314,4 +352,23 @@ export function guardadoDaCasa(predio: string, comodo: string, movel: string, ti
     return { titulo: `${nomeDoMovel(movel, tipo)} ${de} ${comodo}`, tipo, partes: partes.map((pt, i) => ({ ...pt, livros: livros[i] ?? [] })) };
   }
   return { titulo: `${nomeDoMovel(movel, tipo)} ${de} ${comodo}`, tipo, partes };
+}
+
+/**
+ * A cor do que enche o barril (o fundo que se vê por baixo das coisas): vinho roxo, azeite dourado, água
+ * azul, grão palha... Pelo nome da primeira coisa de dentro; sem nada que combine, fica a madeira escura.
+ */
+export function corDoRecheio(itens: Pick<ItemGuardado, 'nome'>[]): string | null {
+  const n = (itens.find((i) => i.nome !== 'De perto')?.nome ?? '').toLowerCase();
+  if (/vinho|uva/.test(n)) return '#5a1e3a';
+  if (/azeite|óleo|oleo|mel/.test(n)) return '#b8902a';
+  if (/água|agua|chuva/.test(n)) return '#3a6a8a';
+  if (/vinagre|salmoura|azeitona/.test(n)) return '#6a6a3a';
+  if (/trigo|grão|grao|cevada|farinha|lentilha|feijão|feijao/.test(n)) return '#c8a860';
+  if (/peixe|sal\b|garum/.test(n)) return '#c8c0b0';
+  if (/maçã|maca|palha/.test(n)) return '#c8a050';
+  if (/prego|ferro|sucata/.test(n)) return '#5a5650';
+  if (/serragem|lasca|cavaco/.test(n)) return '#d8b070';
+  if (/piche|breu/.test(n)) return '#1e1a18';
+  return null;
 }
