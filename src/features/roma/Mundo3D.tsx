@@ -3,7 +3,7 @@ import { prefereMenosMovimento } from '@/ui/movimento';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
-import { montarCasaPorDentro, montarSala, type Interior } from './interiores3d';
+import { abaixarParedesNaFrente, montarCasaPorDentro, montarSala, velarComodos, type Interior } from './interiores3d';
 import { Juntador, devolver, formaDe, separar, type Juntado } from './juntarRua3d';
 import { emBlocos, enfeite3d } from './rua3d';
 import { criarTrilha } from './trilha3d';
@@ -1522,11 +1522,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           if (outro !== undefined) m.lado = outro;
         }
       }
-      const giroAlvo = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : GIRO_DIAGONAL * m.lado * d;
+      // (20/12) o giro fixo vale pelo `pesoGiro` (o farol dentro de Óstia: a câmera não dá meia-volta na beirada)
+      const dGiro = aqui?.pesoGiro ?? 0;
+      const giroAlvo = aqui?.zona.giro !== undefined ? aqui.zona.giro * dGiro : GIRO_DIAGONAL * m.lado * d;
       // numa conversa, a câmera desce um pouco e chega perto (cena de cinema); numa cena da cidade, vai até o lugar
       m.perto += ((conversando ? 1 : 0) - m.perto) * suave(dt, TEMPO_DO_PERTO);
       // (14/12) a zona pode pedir a própria inclinação (o Aqueduto: de cima, para não entrar nos telhados)
-      let elevAlvo = ELEVACAO_FRENTE + (((aqui ? elevDaZona(aqui.zona, s.x, s.y) : undefined) ?? ELEVACAO_DIAGONAL) - ELEVACAO_FRENTE) * d - m.perto * 0.22;
+      let elevAlvo = ELEVACAO_FRENTE + (((aqui ? elevDaZona(aqui.zona, s.x, s.y) : undefined) ?? ELEVACAO_DIAGONAL) - ELEVACAO_FRENTE) * (aqui?.zona.giro !== undefined ? dGiro : d) - m.perto * 0.22;
       // a distância da câmera até o ponto que ela olha (na inclinação `ev`): bem baixa, ela chega mais perto
       const alto = Math.min(1, alturaDoMorro(s.x, s.y) / ALTURA_DO_MORRO);
       const distDa = (ev: number) =>
@@ -1567,7 +1569,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // (10/12) O DEDO GIRA A CIDADE TAMBÉM, a volta inteira: os prédios têm os quatro lados e o telhado de
       // verdade (predios3d.ts). O giro do dedo fica (não volta sozinho); a inclinação também, entre um mínimo
       // e um máximo.
-      const frente = aqui?.zona.giro !== undefined ? aqui.zona.giro * d : 0;
+      const frente = aqui?.zona.giro !== undefined ? aqui.zona.giro * dGiro : 0;
       man.giro = giroManualDaCidade(man.giro + dG, m.giro, frente);
       // (16/12) bem mais baixa que antes (até quase atrás do ombro); dentro da casa pequena cortada, a de antes
       man.elev = limitar(m.elev + man.elev + dE, Math.min(m.elev, casa ? ELEV_CASA_MIN : ELEV_CIDADE_MIN), Math.max(m.elev, ELEV_CIDADE_MAX)) - m.elev;
@@ -1703,6 +1705,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const cx0 = (o.userData.caixa as THREE.Box3 | undefined) ?? (o.userData.caixa = new THREE.Box3().setFromObject(o));
       // só o que é alto (a mesa e a cama baixinhas não tapam ninguém); a escada em que ele está subindo não some
       desbotar(o, cx0.max.y - cx0.min.y > 0.9 && !(naEscada !== null && o.userData.escada) && tapa(cx0));
+    }
+    // (20/12/2026, o Lucas: "dentro de casa eu sumo" e "vejo por cima das paredes os outros cômodos") a parede
+    // entre ele e a câmera abaixa até o rodapé (de qualquer lado que a câmera esteja), e os outros cômodos da casa
+    // grande ficam com um véu escuro (interiores3d.ts)
+    if (m.sala) {
+      abaixarParedesNaFrente(m.sala, s.x, heroiZ - MEIO_DO_CORPO, cam.position.x, cam.position.z);
+      velarComodos(m.sala, s.x, s.y - 0.3);
     }
     // (16/12) a câmera dá a volta e desce: o que pode tapar é o que está entre ele e a câmera, de qualquer lado
     const camChao = Math.hypot(cam.position.x - s.x, cam.position.z - heroiZ);
