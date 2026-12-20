@@ -415,7 +415,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
       {etapa !== 'antes' && etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-xs">
-          PUXE NO TUM COM QUEM É DA COR · {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
+          PUXE NO TUM COM QUEM TEM A COR · {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
           {Array.from({ length: VIDAS }, (_, k) => (
@@ -597,7 +597,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
             {morreu && (
               <DerrotaTreino
                 titulo={causa.current === 'errado' ? 'ERA A VEZ DE OUTRO' : causa.current === 'escapou' ? 'A CATRACA ESCAPOU' : 'A ÁGUA VENCEU'}
-                linha={causa.current === 'errado' ? 'TROQUE PARA QUEM É DA COR DA LUZ.' : causa.current === 'escapou' ? 'PUXE QUANDO A LUZ CHEGAR NO CORAÇÃO.' : 'NÃO DEIXE O TUM PASSAR.'}
+                linha={causa.current === 'errado' ? 'TROQUE PARA QUEM TEM A COR DA LUZ.' : causa.current === 'escapou' ? 'PUXE QUANDO A LUZ CHEGAR NO CORAÇÃO.' : 'NÃO DEIXE O TUM PASSAR.'}
                 desenho={causa.current === 'errado' ? <DicaTroca /> : causa.current === 'escapou' ? <DicaComporta /> : <DicaEnchente />}
                 onDeNovo={() => {
                   // volta do começo da parte em que estava (a comporta não desce o que subiu)

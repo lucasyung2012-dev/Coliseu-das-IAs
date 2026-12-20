@@ -534,7 +534,7 @@ export function LabirintoPenas({ lugar, antes, onFim }: { lugar: Lugar; antes?: 
     <div className="flex flex-col gap-2">
       {(fase === 'jogo' || fase === 'descendo') && (
       <div className="flex items-center justify-between gap-3">
-        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">ANDAR {numero}/3</p>
+        <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-sm">SIGA A PENA DE VERDADE · {numero}/3</p>
         {/* o óleo da lamparina */}
         <span className="flex shrink-0 items-center gap-1.5" aria-label={`Óleo da lamparina: ${Math.round(jogo.oleo)}%`}>
           <Icone nome="lanterna" className="w-4 lg:w-6" />

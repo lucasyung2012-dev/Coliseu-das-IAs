@@ -631,7 +631,7 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
       {emJogo && (
       <div className="flex items-center justify-between gap-3">
         <p className="flex items-center gap-2 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-[14px]">
-          ANÉIS
+          PULE DE BARCO EM BARCO RUMO AO MEIO
           {/* as bandeiras tomadas: uma por anel (cada uma é um ponto de controle) */}
           <span className="inline-flex items-center gap-0.5" aria-label={`${jogo.melhor + 1} de ${N_ANEIS} bandeiras`}>
             {Array.from({ length: N_ANEIS }, (_, k) => k).map((k) => (
