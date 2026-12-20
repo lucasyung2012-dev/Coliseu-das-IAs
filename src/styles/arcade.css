@@ -2685,7 +2685,7 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
 .barra-cansado .barra-trilho { animation: barra-pisca 0.22s steps(2) infinite; }
 .barra-pronta .barra-trilho { animation: barra-pronta 1s ease-in-out infinite; }
 .barra-pronta .barra-icone { animation: barra-pulsa-ouro 1.1s ease-in-out infinite; }
-.barra-brilho { left: -30%; background: linear-gradient(90deg, transparent, #fffbe0dd, transparent); animation: barra-brilho 1.1s linear infinite; }
+.barra-brilho { left: -12%; background: #fffbe0; animation: barra-brilho 1.1s steps(12) infinite; } /* um bloco claro andando em passos (pixel), sem degradê */
 @keyframes barra-pisca { 50% { filter: brightness(1.7) saturate(1.3); } }
 @keyframes barra-pulsa { 50% { scale: 1.25; } }
 @keyframes barra-pulsa-ouro { 50% { scale: 1.3; filter: drop-shadow(0 0 0.8vmin #f2c14e); } }

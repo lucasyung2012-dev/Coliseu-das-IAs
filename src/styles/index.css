@@ -90,6 +90,8 @@ body {
 
 /* SEGURAR O BOTÃO NÃO SELECIONA NEM DÁ ZOOM (28/11/2026): no jogo inteiro, no iPad e no celular.
    Só os campos de digitar continuam selecionáveis. */
+/* UMA GRADE SÓ (20/12/2026): toda tela desenhada (canvas) amplia em pixel duro, nunca borrada. */
+canvas { image-rendering: pixelated; }
 html, body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; touch-action: manipulation; -webkit-text-size-adjust: 100%; }
 input, textarea, [contenteditable='true'] { -webkit-user-select: text; user-select: text; -webkit-touch-callout: default; }
 button, a, [role='button'] { touch-action: manipulation; }

@@ -131,6 +131,7 @@ import { Falas, Palco } from './Cenas';
 import { PrimeiroPlano } from './PrimeiroPlano';
 import { usePausado } from './Pausa';
 import Icone from '@/ui/pixel/Icones';
+import { degraus } from '@/ui/pixel/BarraPixel';
 import { Retrato } from './Cenarios';
 import { BarrilPixel, Livro } from '@/features/acao/EfeitosEspecial';
 
@@ -234,6 +235,33 @@ const LARGURA_ESPECIAL: Record<string, number> = { fornalha: 30, arquivista: 20,
 /** A largura do inimigo na luta (em % do palco); o mapa usa para desenhar do tamanho certo. */
 export const larguraDoInimigo = (id: string) => Math.min(52, (LARGURA_ESPECIAL[id] ?? VISUAL[id]?.largura ?? 13) * 1.32);
 
+/** Os chefões com desenho próprio (o mesmo de SpriteInimigo), para medir o pixel. */
+const GRADE_CHEFAO: Record<string, string[]> = {
+  fornalha: FORNALHA,
+  arquivista: ARQUIVISTA,
+  'leao-mecanico': LEAO_MECANICO,
+  eclipse: ECLIPSE,
+  'guardiao-aqueduto': GUARDIAO_AQUEDUTO,
+  'sibila-corrompida': SIBILA_CORROMPIDA,
+  'gigante-sombras': GIGANTE_SOMBRAS,
+  'censor-tita': CENSOR_TITA,
+  'censor-tita-octavius': CENSOR_TITA,
+  'censor-tita-helios': CENSOR_TITA,
+  cobrador: COBRADOR,
+  leviata: LEVIATA,
+  'almirante-aco': ALMIRANTE_ACO,
+  nucleo: NUCLEO,
+  'guardiao-nucleo': GUARDIAO_NUCLEO,
+};
+
+/** Quantas colunas de pixel tem o desenho do inimigo (null: é um gladiador, do tamanho do herói). A luta de ação
+ *  usa isso para o pixel do inimigo ser do mesmo tamanho do pixel do herói (ou o dobro, o triplo: sempre inteiro). */
+export function colunasDoInimigo(e: EstadoLuta): number | null {
+  if (SOMBRAS[e.def.id]) return null;
+  const g = GRADE_CHEFAO[e.def.id] ?? (VISUAL[e.def.id] ?? VISUAL.incinerador!).grade;
+  return Math.max(...g.map((l) => l.length));
+}
+
 export function SpriteInimigo({ e }: { e: EstadoLuta }) {
   const sinalFogo = e.inimigo.estado === 'sinal' && ataqueAtual(e).tipo === 'fogo';
   if (e.def.id === 'fornalha') return <Sprite grade={FORNALHA} paleta={paletaFornalha(sinalFogo, e.inimigo.fase)} espelhar />;
@@ -259,7 +287,7 @@ export function SpriteInimigo({ e }: { e: EstadoLuta }) {
 function Barra({ valor, max, cor, rotulo, fina = false }: { valor: number; max: number; cor: string; rotulo: string; fina?: boolean }) {
   return (
     <div role="meter" aria-label={rotulo} aria-valuenow={Math.round(valor)} aria-valuemin={0} aria-valuemax={max} className={`w-full border border-black bg-black/60 ${fina ? 'h-1.5 sm:h-2' : 'h-2.5 sm:h-3'}`}>
-      <div className="h-full transition-[width] duration-150" style={{ width: `${(valor / max) * 100}%`, background: cor }} />
+      <div className="h-full transition-[width] duration-150" style={{ width: `${(valor / max) * 100}%`, background: degraus(cor) }} />
     </div>
   );
 }
@@ -956,7 +984,7 @@ export function LutaHistoria({
               // A barra do chefão: moldura dourada, a vida "fantasma" que escorre devagar e as marcas das fases.
               <div role="meter" aria-label={`Vida de ${def.nome}`} aria-valuenow={Math.round(i.vida)} aria-valuemin={0} aria-valuemax={def.vida} className="relative h-3 w-full border-2 border-[#c8962a] bg-black/75 shadow-[0_0_0_1px_#000] sm:h-4">
                 <div className="absolute inset-y-0 right-0 bg-[#fff4d0] transition-[width] delay-300 duration-700" style={{ width: `${(i.vida / def.vida) * 100}%` }} />
-                <div className="absolute inset-y-0 right-0 transition-[width] duration-100" style={{ width: `${(i.vida / def.vida) * 100}%`, background: 'linear-gradient(180deg, #ff7a5a, #c0281e 60%, #8a1a14)' }} />
+                <div className="absolute inset-y-0 right-0 transition-[width] duration-100" style={{ width: `${(i.vida / def.vida) * 100}%`, background: degraus('#d8342a') }} />
                 {(def.trocaDeFase ?? []).map((l) => (
                   <span key={l} className="absolute inset-y-0 block w-[2px] bg-[#f2c14e]" style={{ right: `${l * 100}%` }} />
                 ))}

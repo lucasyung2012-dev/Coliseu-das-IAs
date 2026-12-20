@@ -4,6 +4,7 @@ import { createContext, useContext, useEffect, useRef, useState, type ReactNode 
 import { HudNoQuadro } from './HudJogo';
 import { NOMES, type EmCena, type Emocao, type Fala, type Falante, type JeitoFala, type Lugar, type PontoExplorar, type Quadro, type ZoomFala } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
+import { PixelInteiro } from '@/ui/pixel/PixelInteiro';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { desbloquear } from '@/ui/som';
 import { tocar, voz } from '@/ui/somHistoria';
@@ -65,7 +66,10 @@ export function RetratoGrande({ quem, emocao }: { quem: Falante; emocao: Emocao 
           <Emote emocao={emocao} />
         </span>
       )}
-      <Retrato quem={quem} expressao={emocao} />
+      {/* pixel inteiro: o retrato nunca fica com pixel de 4,3 px (4 e 5 misturados) */}
+      <PixelInteiro>
+        <Retrato quem={quem} expressao={emocao} />
+      </PixelInteiro>
     </span>
   );
 }
