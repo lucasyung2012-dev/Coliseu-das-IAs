@@ -243,6 +243,8 @@ export interface Generico {
   trocas: number[];
 }
 export const VIDA_DA_HISTORIA = 3.2;
+/** Nas Ondas, a batida (o tempo quase parado quando um golpe pega) dura esta parte da batida da história. */
+export const PARADA_NAS_ONDAS = 0.3;
 
 export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera = 1.4): Inimigo {
   const forte = Math.max(8, ...def.fases.flatMap((f) => f.ataques.map((a) => a.dano)));
@@ -363,6 +365,13 @@ export interface Inimigo {
   forcaGolpe?: number;
   /** A posição dele na lista das Ondas e o tamanho da lista (a curva do aviso). */
   lista?: [number, number];
+  /** Nas Ondas: segundos a mais (ou a menos) no aviso do ataque próprio (o acerto de cada um, ondasColiseu.ts). */
+  avisoMais?: number;
+  /**
+   * Nas Ondas: quanto TUDO que ele faz machuca (o golpe, o golpe da família, o ataque próprio, os tiros dele),
+   * em relação aos números da história. A curva das Ondas (ondasColiseu.ts) acerta isto onda a onda.
+   */
+  danoMult?: number;
   /**
    * A VEZ DE ATACAR nas Ondas (11/12/2026): até quando ele tem a vez, se já usou (atacou) e até quando descansa
    * depois (aí a vez vai para outro). Sem a vez, ele ronda em volta do gladiador, longe.
@@ -1012,7 +1021,9 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
       }
     }
   }
-  s.paradaAte = s.t + (g.dano >= 12 ? 0.08 : 0.045);
+  // A BATIDA: o tempo anda a 12% por este tanto (0,045 aqui = quase 0,4 s de verdade). Nas Ondas, com a arena cheia
+  // e golpe o tempo todo, ela é bem mais curta (20/12/2026: os robôs de teste mostraram ondas que se arrastavam)
+  s.paradaAte = s.t + (g.dano >= 12 ? 0.08 : 0.045) * (s.semFim ? PARADA_NAS_ONDAS : 1);
   s.combo = s.t < s.comboAte ? s.combo + 1 : 1;
   s.comboAte = s.t + 1.6;
   dano = Math.max(1, Math.round(dano * s.mult.dano));
@@ -1487,6 +1498,8 @@ function segurarNaMuralha(s: EstadoAcao) {
 export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
   const d = def(h);
+  // nas Ondas, a força dele naquela onda (a curva)
+  if (de?.danoMult) dano *= de.danoMult;
   // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
   if (de && (de.ultimo ?? 0) > 0) dano = Math.round(dano * 1.25);
   // na arena inclinada, o golpe de perto (que sai do corpo dele) não pega quem está em outra linha
@@ -1595,7 +1608,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   h.vx = Math.sign(h.x - deX || -h.dir) * 4;
   h.golpe = null;
   s.combo = 0;
-  s.paradaAte = s.t + 0.06;
+  s.paradaAte = s.t + 0.06 * (s.semFim ? PARADA_NAS_ONDAS : 1);
   evento(s, 'dano', h.x, 2.2, real);
   if (h.vida <= 0) s.fim = 'derrota';
   return 'acertou';
@@ -2935,7 +2948,12 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   // ACENDER (Helios luz 3): perto da luz acesa, o inimigo fica lento
   if (s.luzes?.length) s.luzes = s.luzes.filter((l) => l.ate > s.t);
   distribuirVez(s);
-  for (const i of s.inimigos) passoInimigo(s, i, s.luzes?.some((l) => Math.abs(l.x - i.x) < 3.2) ? dt * 0.5 : dt);
+  for (const i of s.inimigos) {
+    const antes = s.projeteis.length;
+    passoInimigo(s, i, s.luzes?.some((l) => Math.abs(l.x - i.x) < 3.2) ? dt * 0.5 : dt);
+    // os tiros que ele soltou agora saem com a força dele naquela onda
+    if (i.danoMult) for (let k = antes; k < s.projeteis.length; k++) if (s.projeteis[k]!.de === 'inimigo') s.projeteis[k]!.dano = Math.max(1, Math.round(s.projeteis[k]!.dano * i.danoMult));
+  }
   separar(s);
   segurarNaMuralha(s);
   if (s.pecas?.length) {

@@ -81,26 +81,113 @@ export function ondaDaLista(n: number): OndaDaLista {
 /**
  * A DIFICULDADE sobe um pouquinho a cada onda (os bichos da lista já vão ficando mais fortes e vêm mais deles).
  * Nas Ondas eles vêm em turma, então começam com metade da vida da história; o treino é bem mais fraco.
+ * (Só o treino usa estas duas contas; as outras ondas seguem A CURVA, logo abaixo.)
  */
 // 11/12/2026 (o Lucas: "fácil demais"): um pouco mais de vida e de dano; o treino continua fraquinho
 export const forcaDaOnda = (n: number) => (n === 0 ? 0.3 : 0.55 + 0.015 * n);
 export const danoDaOnda = (n: number) => (n === 0 ? 0.5 : 0.85 + 0.012 * n);
 
+/**
+ * A CURVA DAS ONDAS (20/12/2026). Os robôs de teste jogaram todas as ondas (tests/ondasEquilibrioRelatorio.test.ts)
+ * e a conta antiga (a vida da história vezes um número que sobe) fazia a dificuldade dar pulos: a lista vai de 42
+ * a 240 de vida, então a onda 21 tinha mais de 2000 de vida para tirar e nem o robô bom acabava em 2 minutos.
+ * Agora cada onda tem um TAMANHO certo (a vida de um comum e o golpe médio), que sobe um pouquinho a cada onda;
+ * dentro da onda, quem é mais forte na lista continua com mais vida e golpe mais forte que os outros.
+ * A ordem, a quantidade de ondas e quem vem em cada uma não mudam.
+ */
+export const CURVA = {
+  /** A vida de um comum na onda n (n = 1 a 20): começa em `vida` e sobe `vidaSobe` por onda. */
+  vida: 70,
+  vidaSobe: 4.5,
+  /** O golpe médio dos comuns: começa em `golpe` e sobe `golpeSobe` por onda. */
+  golpe: 8,
+  golpeSobe: 0.4,
+  /** Nas ondas dos chefões (b = 0 para o Eclipse até 15 para o Núcleo): os comuns que vêm junto... */
+  vidaComumChefe: 55,
+  vidaComumChefeSobe: 3.5,
+  golpeComumChefe: 9.5,
+  golpeComumChefeSobe: 0.4,
+  /** ...e o chefão (a vida dele e o golpe dele). */
+  vidaChefe: 280,
+  vidaChefeSobe: 16,
+  golpeChefe: 13,
+  golpeChefeSobe: 0.5,
+  /** Depois do Núcleo (cada volta inteira): quanto tudo cresce a mais por volta. */
+  volta: 0.12,
+};
+
+/** Onde a onda n está na curva: o número da onda dos comuns, ou qual chefão e qual volta. */
+function lugarNaCurva(n: number): { comum: number } | { chefe: number; volta: number } {
+  const comuns = Math.ceil(COMUNS.length / 4);
+  if (n <= comuns) return { comum: n };
+  const resto = n - comuns - 1;
+  return { chefe: resto % CHEFOES.length, volta: Math.floor(resto / CHEFOES.length) };
+}
+
+/** O tamanho da onda n: a vida e o golpe de um comum, e a vida e o golpe do chefão (se tiver). */
+export function tamanhoDaOnda(n: number): { vida: number; golpe: number; vidaChefe?: number; golpeChefe?: number } {
+  const C = CURVA;
+  const l = lugarNaCurva(n);
+  if ('comum' in l) return { vida: C.vida + C.vidaSobe * (l.comum - 1), golpe: C.golpe + C.golpeSobe * (l.comum - 1) };
+  const m = 1 + C.volta * l.volta;
+  return {
+    vida: (C.vidaComumChefe + C.vidaComumChefeSobe * l.chefe) * m,
+    golpe: (C.golpeComumChefe + C.golpeComumChefeSobe * l.chefe) * m,
+    vidaChefe: (C.vidaChefe + C.vidaChefeSobe * l.chefe) * m,
+    golpeChefe: (C.golpeChefe + C.golpeChefeSobe * l.chefe) * m,
+  };
+}
+
+/**
+ * O ACERTO DE CADA UM NAS ONDAS (20/12/2026): alguns saíram da curva nos robôs de teste (o jeito deles de lutar
+ * os deixa mais fortes ou mais fracos que os números dizem). Aqui, só nas Ondas (a história não muda): vida e dano
+ * multiplicam; aviso soma segundos no aviso dos golpes (mais = mais tempo para reagir).
+ */
+export const ACERTO_NAS_ONDAS: Record<string, { vida?: number; dano?: number; aviso?: number }> = {
+  // comuns que batiam muito mais que os vizinhos de lista
+  'sombra-cassius': { dano: 0.55 },
+  'guardiao-nucleo': { dano: 0.6, vida: 0.8 },
+  // a armadura do mirmilão já deixa o golpe comum pela metade
+  'mirmilao-bronze': { vida: 0.75 },
+  // os chefões que tiravam mais de 100 de vida por minuto do robô bom (o Censor tirava mais de 300)
+  'cacador-sombras': { dano: 0.85 },
+  'pretor-de-aco': { dano: 0.65, vida: 0.85 },
+  'feitor-tambor': { dano: 0.4 },
+  fornalha: { dano: 0.75, vida: 0.85 },
+  'almirante-aco': { dano: 0.65 },
+  // o Gigante só apanha perto de um espelho aceso, e o Censor tem fases em que não apanha: menos vida
+  'gigante-sombras': { dano: 0.55, vida: 0.6 },
+  'censor-tita': { dano: 0.3, vida: 0.7 },
+};
+
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
 export function inimigosDaOnda(n: number): Inimigo[] {
   const onda = ondaDaLista(n);
-  const f = forcaDaOnda(n);
-  const d = danoDaOnda(n);
-  return onda.ids.map((id, k) => {
+  const crus = onda.ids.map((id, k) => inimigoDaHistoria(INIMIGOS[id]!, 12 + k * 1.6, `onda-${id}`, 1.4 + k * 0.4));
+  // o treino: a conta de sempre (fraquinho, com dicas)
+  const treino = n === 0;
+  const tam = tamanhoDaOnda(n);
+  const comuns = crus.filter((_, k) => !INIMIGOS[onda.ids[k]!]!.chefao);
+  const media = (xs: number[]) => xs.reduce((a, b) => a + b, 0) / Math.max(1, xs.length);
+  // quanto cada comum desta onda tem de vida e de golpe (a média da onda fica no tamanho certo)
+  const kVida = tam.vida / Math.max(1, media(comuns.map((i) => i.vidaMax)));
+  const kGolpe = tam.golpe / Math.max(1, media(comuns.map((i) => i.forcaGolpe ?? 12)));
+  return crus.map((i, k) => {
+    const id = onda.ids[k]!;
     const def = INIMIGOS[id]!;
-    const i = inimigoDaHistoria(def, 12 + k * 1.6, `onda-${id}`, 1.4 + k * 0.4);
-    // o chefão vem com um pouco mais de vida que os comuns da onda (ele aguenta a turma toda)
-    const vida = Math.max(1, Math.round(i.vidaMax * (def.chefao ? Math.min(1, f + 0.2) : f)));
-    const gen = i.gen && { ...i.gen, fases: i.gen.fases.map((fase) => fase.map((a) => ({ ...a, dano: Math.max(1, Math.round(a.dano * d)) }))) };
-    // o ataque próprio (ataquesProprios.ts) fica mais forte com a onda, e avisa conforme o lugar dele na lista
-    const forcaGolpe = Math.max(1, Math.round((i.forcaGolpe ?? 12) * d));
+    const acerto = ACERTO_NAS_ONDAS[id] ?? {};
+    const mais = acerto.aviso ?? 0;
+    const kv = treino ? forcaDaOnda(0) : def.chefao ? (tam.vidaChefe ?? i.vidaMax) / i.vidaMax : kVida;
+    const kd = (treino ? danoDaOnda(0) : def.chefao ? (tam.golpeChefe ?? 12) / (i.forcaGolpe ?? 12) : kGolpe) * (acerto.dano ?? 1);
+    const vida = Math.max(1, Math.round(i.vidaMax * kv * (acerto.vida ?? 1)));
+    // o treino: o dano dos golpes já vem diminuído (a conta antiga). As outras: TUDO que ele faz passa pelo
+    // danoMult (os golpes, o da família, o ataque próprio e os tiros, até os dos chefões feitos à mão)
+    const kg = treino ? kd : 1;
+    const gen = i.gen && { ...i.gen, fases: i.gen.fases.map((fase) => fase.map((a) => ({ ...a, dano: Math.max(1, Math.round(a.dano * kg)), aviso: Math.max(0.35, a.aviso + mais) }))) };
+    // o ataque próprio (ataquesProprios.ts) avisa conforme o lugar dele na lista
+    const forcaGolpe = Math.max(1, Math.round((i.forcaGolpe ?? 12) * kg));
     const lista: [number, number] = [Math.max(0, LISTA_DAS_ONDAS.indexOf(id)), LISTA_DAS_ONDAS.length];
-    return { ...i, vida, vidaMax: vida, forcaGolpe, lista, ...(gen ? { gen } : {}) };
+    return { ...i, vida, vidaMax: vida, forcaGolpe, lista, ...(gen ? { gen } : {}), ...(mais ? { avisoMais: mais } : {}), ...(treino ? {} : { danoMult: Math.round(kd * 1000) / 1000 }) };
   });
 }
 

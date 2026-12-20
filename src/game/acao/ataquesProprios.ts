@@ -803,7 +803,7 @@ export function passoProprio(s: EstadoAcao, i: Inimigo, dist: number): boolean {
   if (dist > (a?.longe ?? (g.chefe ? 10 : 7)) || dist < (a?.perto ?? 0)) return false;
   if (!vezDeAtacar(s, i)) return false;
   const [pos, total] = posicaoDe(i);
-  const aviso = avisoDe(idDaLista(i)!, pos, total, g.fase);
+  const aviso = Math.max(AVISO_MINIMO, avisoDe(idDaLista(i)!, pos, total, g.fase) + (i.avisoMais ?? 0));
   const c = ctxDe(s, i);
   i.areas = montarAreas(g.partes(c), s.t, aviso, g.fx);
   i.estado = 'aviso';
