@@ -1,6 +1,6 @@
 import type { Comodo, MovelDaPlanta, Planta } from './plantas';
 import type { TipoMovel } from './romaNova';
-import type { Frente } from './tamanhoMovel';
+import { pegadaNoComodo, type Frente } from './tamanhoMovel';
 
 /**
  * AS CASAS DO LUDUS E OS LUGARES PEQUENOS DA HISTÓRIA POR DENTRO (10/12/2026, o Lucas: "deixar 3D todas as
@@ -172,7 +172,7 @@ function com(nome: string, piso: Sala['piso'], lugares: Lugar[], tipos: (string 
   return { nome, piso, moveis, ...extra };
 }
 
-export const PLANTAS_LUDUS_CASAS: Record<string, Planta> = {
+const CASAS_DO_LUDUS: Record<string, Planta> = {
   // A COZINHA DO LUDUS (o Fabrício): o refeitório na entrada, a padaria, a cozinha grande do caldeirão, o
   // depósito de lenha, o quarto do ajudante. Em cima: a sala das receitas, a sala das ervas, o dormitório dos
   // ajudantes da cozinha e a sala de jantar do Brutus (quando vem visita).
@@ -711,4 +711,51 @@ export const PLANTAS_LUDUS_CASAS: Record<string, Planta> = {
       { andar: 1, x: 7, y: 17, texto: 'O tesouro do templo: coroas de louro dos poetas e uma caixinha com a plaquinha "a pergunta que salvou a cidade". Ainda vazia.' },
     ],
   }),
+};
+
+/**
+ * AS CASAS DO LUDUS NÃO SAEM TODAS IGUAIS (20/12/2026, o Lucas: "na direita no final tem uma escadinha pra subir
+ * pro sótão"). A armaria sai no espelho: a escada e o corredor do outro lado, cada coisa da história no mesmo
+ * cômodo. As outras ficam como estavam (os quartos dos três, a casa do Brutus e os lugares da história também).
+ */
+type Ret = [number, number, number, number];
+/** Vira a casa no espelho (a esquerda vira a direita): os cômodos, os móveis (e a frente deles), a escada e as falas. */
+function espelhar(pl: Planta): Planta {
+  const vira = (f: Frente): Frente => (f === 'leste' ? 'oeste' : f === 'oeste' ? 'leste' : f);
+  const W = (k: number) => pl.andares[k]!.w;
+  const ponto = <T extends { andar: number; x: number; y: number }>(o: T): T => ({ ...o, x: W(o.andar) - 1 - o.x });
+  // a estante escrita é achada pelo canto de cima à esquerda: depois do espelho, o canto é o outro
+  const estantes = pl.estantes?.map((e) => {
+    const a = pl.andares[e.andar]!;
+    const c = a.comodos.find((q) => (q.moveis ?? []).some((m) => m[0] === e.x && m[1] === e.y))!;
+    const m = (c.moveis ?? []).find((q) => q[0] === e.x && q[1] === e.y)!;
+    const pg = pegadaNoComodo(m, c.r);
+    return { ...e, x: W(e.andar) - (e.x + pg.w) };
+  });
+  return {
+    ...pl,
+    porta: W(0) - 1 - pl.porta,
+    escadas: (pl.escadas ?? []).map((e) => ({ ...e, x: W(e.de) - 1 - e.x })),
+    andares: pl.andares.map((a) => ({
+      ...a,
+      comodos: a.comodos.map((c) => ({
+        ...c,
+        r: [a.w - 1 - c.r[2], c.r[1], a.w - 1 - c.r[0], c.r[3]] as Ret,
+        moveis: (c.moveis ?? []).map((m) => {
+          const pg = pegadaNoComodo(m, c.r);
+          return [a.w - (m[0] + pg.w), m[1], m[2], vira(pg.frente)] as MovelDaPlanta;
+        }),
+      })),
+    })),
+    ...(pl.olhar ? { olhar: pl.olhar.map(ponto) } : {}),
+    ...(pl.camas ? { camas: pl.camas.map(ponto) } : {}),
+    ...(pl.sentar ? { sentar: pl.sentar.map(ponto) } : {}),
+    ...(estantes ? { estantes } : {}),
+    ...(pl.mover ? { mover: Object.fromEntries(Object.entries(pl.mover).map(([id, o]) => [id, ponto(o)])) } : {}),
+  };
+}
+
+export const PLANTAS_LUDUS_CASAS: Record<string, Planta> = {
+  ...CASAS_DO_LUDUS,
+  armaria: espelhar(CASAS_DO_LUDUS.armaria!),
 };

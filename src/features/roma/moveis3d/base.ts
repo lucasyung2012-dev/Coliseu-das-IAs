@@ -153,6 +153,22 @@ export const MODELOS_BASE: Record<string, Modelo> = {
     for (const x of [-0.04, 0.04]) cx(g, 0.03, 0.14, 0.04, x, 0.85, z + 0.31, BRONZE, 'metal');
     for (let k = 0; k < 3; k++) ci(g, 0.07, 0.09, 0.16 + s() * 0.1, -0.28 + k * 0.28, 1.91, z, [BARRO, '#d8c8a0', '#6a8a3a'][k]!);
   },
+  // 20/12/2026 (o Lucas: "a geladeira tem que ser maior ou do tamanho do herói"): o armário da comida da
+  // cozinha, alto (um pouco mais que o gladiador), de duas portas com as frestas de ventilar e o pote de barro
+  // com água fria em cima (era assim que se guardava comida fresca)
+  'armario-comida': (g) => {
+    const z = -0.18;
+    cx(g, 0.86, 1.72, 0.56, 0, 0, z, '#9a7a52', 'madeira');
+    cx(g, 0.92, 0.06, 0.62, 0, 1.72, z, '#b08a5a', 'madeira');
+    for (const x of [-0.21, 0.21]) {
+      cx(g, 0.39, 1.5, 0.03, x, 0.12, z + 0.29, '#86663e', 'madeira');
+      for (let k = 0; k < 4; k++) cx(g, 0.28, 0.025, 0.035, x, 1.2 + k * 0.07, z + 0.3, '#5a4026', 'madeira');
+    }
+    for (const x of [-0.035, 0.035]) cx(g, 0.03, 0.16, 0.04, x, 0.82, z + 0.32, BRONZE, 'metal');
+    for (const x of [-0.36, 0.36]) cx(g, 0.08, 0.1, 0.08, x, -0.02, z + 0.22, MAD_ESC, 'madeira');
+    ci(g, 0.12, 0.16, 0.26, 0.16, 1.78, z, BARRO);
+    ci(g, 0.06, 0.08, 0.05, 0.16, 2.04, z, '#8a4a2a');
+  },
   'bau-livia': bau('#7a4a2a', BRONZE),
   'bau-viajante': bau('#5a3a24'),
   'bau-remendado': bau('#6a5040', '#7a6a50'),

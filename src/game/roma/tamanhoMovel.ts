@@ -144,10 +144,13 @@ export function pegadaNoComodo(m: readonly [number, number, string, Frente?], r:
  * Os móveis que guardam coisas (baú, cômoda, despensa, armário, gaveteiro, estante, cofrinho): todos abrem
  * (o botão vira ABRIR e a tela mostra o móvel de perto).
  */
-export function tipoDeGuardado(tipo: string): 'bau' | 'gaveteiro' | 'estante' | 'despensa' | null {
+export function tipoDeGuardado(tipo: string): 'bau' | 'gaveteiro' | 'estante' | 'despensa' | 'barril' | 'forno' | null {
   if (/^bau/.test(tipo) || tipo === 'bauleiros' || tipo === 'cofrinho' || tipo === 'caixa-lembrancas' || tipo === 'caixote-livros' || tipo === 'malas-viajantes') return 'bau';
   if (tipo === 'comoda' || tipo === 'arquivo-gaveteiro' || tipo === 'gaveta-lacrada' || tipo === 'arquivo-processos') return 'gaveteiro';
   if (tipo === 'despensa' || /^armario/.test(tipo)) return 'despensa';
   if (/^estante/.test(tipo) && tipo !== 'estante-queimada') return 'estante';
+  // 20/12/2026 (o Lucas: "barris... tudo que conseguir abrir"): o barril abre a tampa e o forno da casa abre a porta
+  if (tipo === 'barril' || tipo === 'barril-azul') return 'barril';
+  if (tipo === 'forno' || /^forno-(pao|pedra|redondo|pequeno-barro|tulia)$/.test(tipo)) return 'forno';
   return null;
 }

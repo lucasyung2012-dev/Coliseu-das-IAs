@@ -122,6 +122,8 @@ export const lancesDaEscada = (e: Escada): [number, number][] => (e.direta ? [[e
 export const nivelDoAndar = (pl: Planta, k: number) => pl.andares[k]?.nivel ?? (pl.paraBaixo ? -k : k);
 
 export { DE_PISAR } from './tamanhoMovel';
+/** A mesa com o tabuleiro de xadrez (dá para jogar: Xadrez.tsx). */
+export const ehDeJogo = (tipo: string) => tipo === 'mesa-xadrez';
 /** A largura do elevador (o poço na parede). */
 export const LARGURA_DO_ELEVADOR = 2;
 
@@ -302,6 +304,15 @@ function guardadosDosMoveis(p: Predio, pl: Planta, salas: Record<string, SalaRom
     // 10/12: as coisas da história que já moram nesta sala com o que tem dentro (a estante e o baú da Lívia, na
     // Biblioteca: quartoDaLivia.ts) já são o móvel de abrir: nada de um segundo em cima
     const jaAbrem = daCidade.filter((c) => c.andar === andar && c.guardado);
+    // 20/12/2026: a mesa com o tabuleiro de xadrez: um lugar do lado dela (de onde se joga) com o JOGAR
+    for (const m of moveisDoAndar(a)) {
+      if (!ehDeJogo(m.tipo)) continue;
+      const lados: [number, number][] = [];
+      for (let x = m.x; x < m.x + m.w; x++) lados.push([x, m.y + m.h], [x, m.y - 1]);
+      for (let y = m.y; y < m.y + m.h; y++) lados.push([m.x - 1, y], [m.x + m.w, y]);
+      const livre = lados.find(([x, y]) => sala.grade[y * sala.w + x] === SALA.PISO && ![...aqui, ...novas].some((c) => c.andar === andar && c.x === x && c.y === y));
+      if (livre) novas.push({ id: `jogo-${p.id}-${k}-${m.x}-${m.y}`, andar, x: livre[0], y: livre[1], falas: [{ quem: 'narrador', texto: 'Um tabuleiro de xadrez, com as peças arrumadas. Dá para jogar uma partida.' }], jogo: 'xadrez' });
+    }
     for (const m of moveisDoAndar(a)) {
       const tipo = tipoDeGuardado(m.tipo);
       if (!tipo) continue;

@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import type { LadoDaEscada, SalaRoma } from '@/game/roma/romaNova';
-import { ALTO_DA_ESCADA, FUNDO_DA_ESCADA } from '@/game/roma/romaNova';
+import { ALTO_DA_CASA, ALTO_DA_ESCADA, FUNDO_DA_ESCADA } from '@/game/roma/romaNova';
 import { MAD, MAD_ESC, ci, cx, matsCaixa, tom, type Tex } from './pecas';
 
 /**
@@ -124,8 +124,9 @@ function subida(g: THREE.Group, mat: MaterialDaEscada) {
     }
   }
   // A ABERTURA DO TETO: em cima do patamar, as vigas do piso de cima em volta do buraco e o escuro lá dentro
-  const yTeto = ALTO_DA_ESCADA + 1.45;
-  cx(g, LARG + 0.3, 1.45, 0.06, 0, ALTO_DA_ESCADA, fundo + 0.02, '#0c0806'); // o escuro do vão (na parede)
+  // (20/12: o teto é o alto da parede da casa, que baixou)
+  const yTeto = Math.max(ALTO_DA_ESCADA + 0.4, ALTO_DA_CASA - 0.1);
+  cx(g, LARG + 0.3, yTeto - ALTO_DA_ESCADA, 0.06, 0, ALTO_DA_ESCADA, fundo + 0.02, '#0c0806'); // o escuro do vão (na parede)
   for (const sx of [-1, 1]) {
     cx(g, 0.14, 0.16, 1.0, sx * (LARG / 2 + 0.12), yTeto, -0.05, '#4a3020', 'madeira'); // as vigas dos lados
     cx(g, 0.3, 0.06, 1.0, sx * (LARG / 2 + 0.34), yTeto + 0.1, -0.05, '#7a5430', 'madeira'); // o pedaço de assoalho

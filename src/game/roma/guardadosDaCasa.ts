@@ -185,9 +185,29 @@ const GUARDA: Item[] = [
   ['Capa da guarda', 'capa', 'A capa vermelha da guarda, com o remendo de uma briga antiga.'],
 ];
 
+// ---------------------------------------------------------------- 20/12: o barril e o forno
+const BARRIL: Item[] = [
+  ['Água fresca', 'gota', 'Água de poço, fresquinha. Tem uma concha boiando para quem tiver sede.'],
+  ['Azeitonas', 'saco', 'Azeitonas na salmoura, pretas e verdes. Tem uma faltando: alguém já provou.'],
+  ['Vinagre', 'gota', 'Vinagre forte. Só de abrir a tampa, o nariz arde.'],
+  ['Peixe salgado', 'saco', 'Peixe no sal, em camadas. Dura o inverno inteiro.'],
+  ['Trigo', 'saco', 'O barril está cheio de trigo até a boca. Um ratinho fugiu quando a tampa abriu.'],
+  ['Mel', 'gota', 'Mel grosso e escuro. Tem uma colher grudada no fundo.'],
+  ['Maçãs', 'saco', 'Maçãs guardadas na palha, para não estragar.'],
+];
+const FORNO: Item[] = [
+  ['Pão redondo', 'saco', 'Um pão redondo, cortado em oito pedaços antes de assar. Ainda quente.'],
+  ['Bolo de mel', 'saco', 'Um bolinho de mel e queijo. Cheira tão bem que dá vontade de pegar.'],
+  ['Lentilha', 'gota', 'Uma panela de lentilha esquecida no canto. Já está quase grudando.'],
+  ['Brasas', 'estrela', 'Só brasas vermelhas e cinza. O forno está esquentando para amanhã.'],
+  ['Figos assados', 'saco', 'Figos assados com mel. A casca está queimadinha de propósito.'],
+];
+
 /** O tipo de móvel: o que se guarda nele. */
-export type JeitoDoGuardado = 'livros' | 'roupa' | 'bau' | 'comida' | 'papeis' | 'ferramentas' | 'viagem' | 'cofre';
+export type JeitoDoGuardado = 'livros' | 'roupa' | 'bau' | 'comida' | 'papeis' | 'ferramentas' | 'viagem' | 'cofre' | 'barril' | 'forno';
 export function jeitoDoMovel(movel: string, tipo: Guardado['tipo']): JeitoDoGuardado {
+  if (tipo === 'barril') return 'barril';
+  if (tipo === 'forno') return 'forno';
   if (tipo === 'despensa') return 'comida';
   if (tipo === 'estante' || movel === 'caixote-livros') return 'livros';
   if (movel === 'arquivo-gaveteiro' || movel === 'arquivo-processos' || movel === 'gaveta-lacrada') return 'papeis';
@@ -207,6 +227,8 @@ export const DENTRO_DE: Record<JeitoDoGuardado, Item[]> = {
   ferramentas: FERRAMENTAS,
   viagem: VIAGEM,
   cofre: COFRE,
+  barril: BARRIL,
+  forno: FORNO,
 };
 
 /** Qual lista combina com o móvel e o cômodo (pelo nome dele e o do prédio). */
@@ -234,6 +256,9 @@ function listaDo(predio: string, comodo: string, movel: string, tipo: Guardado['
 function nomeDoMovel(movel: string, tipo: Guardado['tipo']): string {
   if (movel === 'comoda') return 'A cômoda';
   if (movel === 'despensa') return 'A despensa';
+  if (movel === 'armario-comida') return 'O armário da comida';
+  if (tipo === 'barril') return 'O barril';
+  if (tipo === 'forno') return 'O forno';
   if (movel.startsWith('armario')) return 'O armário';
   if (movel === 'arquivo-gaveteiro' || movel === 'arquivo-processos') return 'O arquivo';
   if (movel === 'gaveta-lacrada') return 'O gaveteiro lacrado';
@@ -250,6 +275,8 @@ const PARTES: Record<Guardado['tipo'], string[]> = {
   gaveteiro: ['gaveta de cima', 'gaveta do meio', 'gaveta de baixo'],
   estante: ['em cima', 'no meio', 'embaixo'],
   despensa: ['prateleira de cima', 'prateleira do meio', 'no chão'],
+  barril: ['dentro'],
+  forno: ['na pedra quente'],
 };
 
 /** Um número da sorte que é sempre o mesmo para o mesmo texto. */
@@ -275,7 +302,7 @@ export function guardadoDaCasa(predio: string, comodo: string, movel: string, ti
   }
   const partes = PARTES[tipo].map((nome, i, todas) => {
     // a última parte às vezes fica vazia (nem todo canto tem coisa guardada)
-    const n = i === todas.length - 1 && s() < 0.3 ? 0 : 1 + Math.floor(s() * 2);
+    const n = todas.length > 1 && i === todas.length - 1 && s() < 0.3 ? 0 : 1 + Math.floor(s() * 2);
     const itens: ItemGuardado[] = lista.splice(0, n).map(([nomeItem, icone, texto]) => ({ nome: nomeItem, icone, texto }));
     return { nome, itens };
   });

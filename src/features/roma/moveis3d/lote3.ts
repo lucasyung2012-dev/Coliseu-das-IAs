@@ -438,6 +438,18 @@ export const MODELOS_LOTE_3: Record<string, Modelo> = {
     for (let k = 0; k < 4; k++) cx(g, 0.06, 0.012, 0.03, -0.38 + s() * 0.76, y, 0.25 + s() * 0.08, '#4a7a34', 'pano');
     cx(g, 0.1, 0.012, 0.1, 0.35, y, 0.15, '#e84a6a', 'pano');
   }, 0.92, '#5a3418'),
+  // 20/12/2026: a mesa do xadrez (dá para jogar): o tabuleiro de 8 x 8 e as peças arrumadas nas duas pontas
+  'mesa-xadrez': mesa((g, _s, y) => {
+    const L = 0.5;
+    const q = L / 8;
+    cx(g, L + 0.06, 0.02, L + 0.06, 0, y, 0, '#4a2e18', 'madeira');
+    for (let i = 0; i < 8; i++) for (let j = 0; j < 8; j++) cx(g, q, 0.012, q, -L / 2 + q / 2 + i * q, y + 0.02, -L / 2 + q / 2 + j * q, (i + j) % 2 ? '#3a2414' : '#e8d8b0');
+    for (let i = 0; i < 8; i++)
+      for (const [j, cor] of [[0, '#2a1e16'], [1, '#2a1e16'], [6, '#f2ead4'], [7, '#f2ead4']] as const) {
+        const alto = j === 1 || j === 6 ? 0.035 : i === 3 || i === 4 ? 0.06 : 0.045;
+        ci(g, q * 0.3, q * 0.36, alto, -L / 2 + q / 2 + i * q, y + 0.032, -L / 2 + q / 2 + j * q, cor, 'liso', 6);
+      }
+  }, 0.92, '#7a5a3a'),
   'mesa-jogo-dados': mesa((g, _s, y) => {
     cx(g, 0.62, 0.015, 0.5, 0, y, 0, '#5a3a1e', 'madeira');
     cx(g, 0.56, 0.01, 0.44, 0, y + 0.015, 0, '#2a5a3a', 'pano');

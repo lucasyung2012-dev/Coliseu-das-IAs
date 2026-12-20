@@ -339,6 +339,60 @@ function montarMovel(g: Guardado): { grupo: THREE.Group; partes: Parte[]; alto: 
 
   if (g.tipo === 'estante') return montarEstante(g, madeira, clara, escura);
 
+  // 20/12/2026 (o Lucas: "barris... tudo que conseguir abrir"): o barril, com a tampa de tábuas que levanta
+  if (g.tipo === 'barril') {
+    const R = 0.55;
+    const H = 1.05;
+    const corpo = new THREE.Mesh(new THREE.CylinderGeometry(R, R * 0.9, H, 16, 1, true), matsCaixa(madeira, 'madeira')[0]!);
+    (corpo.material as THREE.MeshBasicMaterial).side = THREE.DoubleSide;
+    corpo.position.y = H / 2;
+    grupo.add(corpo);
+    ci(grupo, R * 0.88, R * 0.88, 0.03, 0, 0.02, 0, escura, 'madeira');
+    for (const y of [0.08, H / 2 - 0.05, H - 0.14]) ci(grupo, R + 0.02, R + 0.02, 0.07, 0, y, 0, FERRO, 'metal', 16);
+    // o que tem dentro fica num fundo falso alto (para dar para ver de cima)
+    ci(grupo, R * 0.92, R * 0.92, 0.02, 0, H - 0.34, 0, escura, 'madeira', 16);
+    const itens = porItens(grupo, g.partes.flatMap((p) => p.itens), -R + 0.2, R - 0.2, H - 0.32, 0, base, 1.0);
+    itens.forEach((o) => o.traverse((c) => (c.userData.parte = 0)));
+    // a tampa: um disco de tábuas com a alça, presa atrás
+    const tampa = new THREE.Group();
+    ci(tampa, R + 0.03, R + 0.03, 0.06, 0, 0, R, clara, 'madeira', 16);
+    for (const x of [-0.2, 0, 0.2]) cx(tampa, 0.02, 0.065, R * 1.8, x, 0.001, R, escura, 'madeira');
+    cx(tampa, 0.3, 0.06, 0.06, 0, 0.06, R, FERRO, 'metal');
+    tampa.position.set(0, H, -R);
+    tampa.traverse((o) => (o.userData.parte = 0));
+    grupo.add(tampa);
+    partes.push({ mexe: tampa, jeito: 'tampa', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, H - 0.25, 0), elev: 1.1, perto: 1.5 } });
+    return { grupo, partes, alto: H + 0.2, largo: R * 2 };
+  }
+
+  // e o forno de barro (a boca com a porta de ferro; dentro, na pedra quente, o que está assando)
+  if (g.tipo === 'forno') {
+    const W = 1.5;
+    const D = 1.1;
+    const H = 0.9;
+    const barro = g.cor ?? '#b86a3a';
+    const claro = '#' + new THREE.Color(barro).multiplyScalar(1.2).getHexString();
+    cx(grupo, W + 0.2, 0.45, D + 0.2, 0, 0, 0, '#8a7a6a', 'pedra');
+    // a cúpula: caixas cada vez menores (parece barro de pixel)
+    for (let k = 0; k < 5; k++) cx(grupo, W - k * 0.22, 0.16, D - k * 0.14, 0, 0.45 + H * 0.5 + k * 0.16, -0.05, k % 2 ? claro : barro, 'pedra');
+    for (const x of [-W / 2 + 0.1, W / 2 - 0.1]) cx(grupo, 0.2, H * 0.5, D, x, 0.45, 0, barro, 'pedra');
+    cx(grupo, W, H * 0.5, 0.1, 0, 0.45, -D / 2 + 0.05, barro, 'pedra');
+    cx(grupo, W - 0.4, 0.02, D - 0.2, 0, 0.45, 0, '#5a4a3a', 'pedra'); // a pedra quente
+    for (const x of [-0.35, 0, 0.35]) brilho(grupo, 0.12, 0.04, 0.1, x, 0.47, -D / 2 + 0.22, '#f08a2a'); // as brasas do fundo
+    ci(grupo, 0.12, 0.14, 0.4, 0.35, 0.45 + H * 0.5 + 0.8, -0.25, '#6a5a4a', 'pedra', 8); // a chaminé
+    const itens = porItens(grupo, g.partes.flatMap((p) => p.itens), -W / 2 + 0.35, W / 2 - 0.35, 0.47, 0.05, base, 1.0);
+    itens.forEach((o) => o.traverse((c) => (c.userData.parte = 0)));
+    // a porta de ferro da boca: gira na dobradiça da esquerda
+    const porta = new THREE.Group();
+    cx(porta, W - 0.4, H * 0.5 - 0.04, 0.05, (W - 0.4) / 2, 0, 0, '#3a3a40', 'metal');
+    cx(porta, 0.08, 0.1, 0.06, W - 0.5, H * 0.25 - 0.05, 0.05, BRONZE, 'metal');
+    porta.position.set(-(W - 0.4) / 2, 0.47, D / 2 + 0.03);
+    porta.traverse((o) => (o.userData.parte = 0));
+    grupo.add(porta);
+    partes.push({ mexe: porta, jeito: 'porta', alvo: 0, prog: 0, itens, vista: { foco: new THREE.Vector3(0, 0.6, 0.1), elev: 0.42, perto: 1.25 } });
+    return { grupo, partes, alto: 0.45 + H + 0.8, largo: W };
+  }
+
   // a despensa: um armário de prateleiras, cada prateleira com a sua portinha
   const W = 1.3;
   const D = 0.55;
@@ -541,7 +595,7 @@ export default function AbrirGuardado({ g, onFechar, onPegar }: { g: Guardado; o
     const meio = new THREE.Vector3(0, alto * 0.45, 0);
     const longe = Math.max(alto * 1.25, largo * 1.15) * 1.55 + 0.5;
     // a câmera de longe (o móvel inteiro): o quanto olha de cima depende do móvel
-    const deCima = g.tipo === 'gaveteiro' ? 0.72 : g.tipo === 'bau' ? 0.62 : g.tipo === 'estante' ? 0.18 : 0.4;
+    const deCima = g.tipo === 'gaveteiro' ? 0.72 : g.tipo === 'bau' ? 0.62 : g.tipo === 'estante' ? 0.18 : g.tipo === 'barril' ? 0.85 : g.tipo === 'forno' ? 0.3 : 0.4;
     const geral: VistaGuardado = { foco: new THREE.Vector3(meio.x, meio.y - 0.05, meio.z), elev: Math.atan(deCima), dist: longe * Math.hypot(1, deCima) };
     /** A ordem em que as partes foram abertas (a câmera olha a última aberta). */
     const ordem: number[] = [];
@@ -758,7 +812,7 @@ export default function AbrirGuardado({ g, onFechar, onPegar }: { g: Guardado; o
     };
   }, [g, ehEstante]);
 
-  const dica = g.tipo === 'gaveteiro' ? 'Toque numa gaveta para puxar.' : g.tipo === 'bau' ? 'Toque no baú para abrir a tampa.' : g.tipo === 'despensa' ? 'Toque numa portinha para abrir.' : 'Toque numa prateleira para ver os livros de perto.';
+  const dica = g.tipo === 'gaveteiro' ? 'Toque numa gaveta para puxar.' : g.tipo === 'bau' ? 'Toque no baú para abrir a tampa.' : g.tipo === 'despensa' ? 'Toque numa portinha para abrir.' : g.tipo === 'barril' ? 'Toque no barril para tirar a tampa.' : g.tipo === 'forno' ? 'Toque na porta do forno para abrir.' : 'Toque numa prateleira para ver os livros de perto.';
   const largura = 'max-w-[640px] lg:max-w-[880px]';
   const botao = 'flex min-h-[36px] items-center gap-1.5 border-2 border-[#c8962a] bg-black/60 px-2 font-pixel text-[8px] text-[#f4e2b4] active:bg-[#c8962a]/40 lg:min-h-[44px] lg:px-3 lg:text-[11px]';
   const podePegar = !!onPegar && !!lendo && lendo.nome !== 'De perto';

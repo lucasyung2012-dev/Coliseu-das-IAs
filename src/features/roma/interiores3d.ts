@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { juntarMovel } from './juntar3d';
-import { baseDe, portasNaParede, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
+import { ALTO_DA_CASA, ALTO_DO_PREDIO, baseDe, portasNaParede, SALA, type Predio, type Roma, type SalaRoma, type TipoMovel } from '@/game/roma/romaNova';
 import { movelDaCasa, pintarPredioAberto, pintarSala, PX } from './desenhoRoma';
 import { alturaDoChao } from './relevo';
 import { ehTorre } from './torres3d';
@@ -24,7 +24,7 @@ import { arredoresDaArena, pintarChaoDaArena } from './arena3d';
 export const ALTO_DA_PAREDE = 2.4;
 
 /** Os móveis que são do chão (ficam deitados, pintados no piso). */
-const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore', 'mosaico-pano', 'impluvio']);
+const DEITADO = new Set<string>(['piscina', 'serragem', 'alcapao-arena', 'fenda-vapor', 'banheira-marmore', 'mosaico-pano']);
 const ehDeitado = (t: string) => DEITADO.has(t) || t.startsWith('mosaico-');
 
 /** Um desenho deitado no chão (16 × 16, com folga para os maiores). */
@@ -507,8 +507,9 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
   const t = (x: number, y: number) => (x < 0 || y < 0 || x >= sala.w || y >= sala.h ? SALA.NADA : sala.grade[y * sala.w + x]!);
   const naCasa = sala.estilo === 'casa';
   const tex = textura(naCasa ? telaDaParedeDaCasa(sala.paredeEstilo ?? 'reboco', sala.parede ?? '#e4d0b0', sala.w * 13 + sala.h) : telaDaParede(sala.w * 13 + sala.h, TIJOLO.has(sala.estilo)));
-  // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço
-  const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? 4.6 : ALTO_DA_PAREDE;
+  // 07/12 (Lucas): nas casas a parede passa do alto da tela, para dar fundo e espaço; 20/12: baixou para quase
+  // o dobro do gladiador (era quase o triplo)
+  const alto = sala.estilo === 'arena' ? 1.6 : sala.estilo === 'casa' ? (sala.moveis.some((m) => m.tipo.startsWith('elevador')) ? ALTO_DO_PREDIO : ALTO_DA_CASA) : ALTO_DA_PAREDE;
   // 11/12: no Coliseu, a parede de pedra vira arcada de travertino (os arcos seguem a parede, sem esticar)
   const arcada = (estilo: SalaRoma['paredeEstilo'], cor: string) => (doColiseu && estilo === 'pedra' ? materialDaArcada(cor, alto) : null);
   const mat = arcada(sala.paredeEstilo, sala.parede ?? '#c8b898') ?? new THREE.MeshBasicMaterial({ map: tex, vertexColors: true });

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { ALTO_DO_PREDIO } from '@/game/roma/romaNova';
 import { tela, textura } from '../pixel3d';
 import { ponteiroGuardado } from '../ponteiroElevador';
 import { FERRO, MAD, MAD_ESC, ci, cx, matsCaixa, nativo, type Modelo } from './pecas';
@@ -26,8 +27,8 @@ const BRONZE_CL = '#e8c060';
 const LATAO = '#e0b850';
 const PEDRA = '#b8ae9c';
 const PEDRA_ESC = '#8a8070';
-/** Até o teto das casas (a parede tem 4,6). */
-const TETO = 4.6;
+/** Até o alto da parede das casas. */
+const TETO = ALTO_DO_PREDIO;
 /** A altura da porta. */
 const PORTA = 2.05;
 /** A frente do poço (quanto ele sai da parede). */
