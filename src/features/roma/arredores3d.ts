@@ -1,8 +1,9 @@
 import * as THREE from 'three';
 import { ALTURA, LARGURA, RUA, type Roma } from '@/game/roma/romaNova';
 import { PX } from './desenhoRoma';
-import { sorteio, tela, textura } from './pixel3d';
-import { fixar } from './descartar3d';
+import { sorteio } from './pixel3d';
+import { formaDaArvore, type TipoArvore } from './rua3d';
+import { Juntador } from './juntarRua3d';
 import { alturaDoChao, alturaDoChaoNaCelula } from './relevo';
 import { eParedao } from '@/game/roma/morros';
 import { costa, FAROL, larguraDoRio, meioDoRio, naBaciaDoPorto, OSTIA } from '@/game/roma/geografia';
@@ -191,68 +192,24 @@ export function pintarFora(c: CanvasRenderingContext2D, X: number, Y: number, x:
 }
 
 // ------------------------------------------------------------------ as árvores
-function pintarArvore(tipo: 'cipreste' | 'pinheiro' | 'oliveira'): HTMLCanvasElement {
-  const c = tela(24, 48);
-  const g = c.getContext('2d');
-  if (!g) return c;
-  if (tipo === 'cipreste') {
-    g.fillStyle = '#5a3e2a';
-    g.fillRect(11, 40, 2, 8);
-    g.fillStyle = '#2f5a34';
-    for (let y = 4; y < 42; y++) {
-      const w = Math.round(Math.sin(((y - 4) / 38) * Math.PI) * 5 + 1);
-      g.fillRect(12 - w, y, w * 2, 1);
-    }
-    g.fillStyle = '#3f7044';
-    for (let y = 8; y < 38; y += 3) g.fillRect(10, y, 2, 2);
-    g.fillStyle = '#244a2a';
-    for (let y = 10; y < 40; y += 4) g.fillRect(14, y, 2, 2);
-  } else if (tipo === 'pinheiro') {
-    g.fillStyle = '#6a4a32';
-    g.fillRect(11, 18, 2, 30);
-    g.fillRect(8, 22, 3, 1);
-    g.fillRect(13, 20, 3, 1);
-    g.fillStyle = '#3d6a3a';
-    g.fillRect(2, 10, 20, 7);
-    g.fillRect(5, 7, 14, 3);
-    g.fillRect(4, 17, 16, 2);
-    g.fillStyle = '#4f8048';
-    g.fillRect(5, 8, 10, 3);
-    g.fillStyle = '#2c5230';
-    g.fillRect(3, 16, 18, 2);
-  } else {
-    g.fillStyle = '#6a5a44';
-    g.fillRect(10, 32, 4, 16);
-    g.fillRect(8, 30, 2, 4);
-    g.fillStyle = '#7a8c5a';
-    g.fillRect(3, 18, 18, 14);
-    g.fillRect(6, 14, 12, 4);
-    g.fillStyle = '#93a46c';
-    g.fillRect(6, 17, 6, 4);
-    g.fillRect(13, 22, 5, 3);
-    g.fillStyle = '#62744a';
-    g.fillRect(4, 28, 16, 3);
-  }
-  return c;
-}
-
-let matsArvore: THREE.MeshBasicMaterial[] | null = null;
-const geoArvore = (() => {
-  const g = fixar(new THREE.PlaneGeometry(1.6, 3.2));
-  g.translate(0, 1.6, 0);
-  return g;
-})();
-
 /**
- * A árvore fica parada (08/12/2026, o Lucas não gosta das coisas girando atrás da câmera): dois desenhos
- * cruzados, retos, um pouco mais altos (antes inclinavam para trás junto com a câmera).
+ * AS ÁRVORES EM 3D (20/12/2026, o Lucas: "tudo 3D pixelado... sem cara de árvore de papel"). Antes cada árvore eram
+ * dois desenhos cruzados; agora é o tronco e a copa em blocos (rua3d.ts), a mesma forma para todas as do mesmo
+ * tipo, e as de um pedaço viram uma malha só (juntarArvores): o celular desenha poucas coisas por pedaço.
  */
-function cruzada(m: THREE.Mesh) {
-  const outro = new THREE.Mesh(m.geometry, m.material);
-  outro.rotation.y = Math.PI / 2;
-  m.add(outro);
-  m.scale.y *= 1.15;
+export interface ArvoreSolta {
+  tipo: 0 | 1 | 2;
+  x: number;
+  y: number;
+  z: number;
+  escala: number;
+  giro: number;
 }
+
+/** Os tipos: 0 cipreste, 1 pinheiro, 2 oliveira. */
+const TIPOS_ARVORE: TipoArvore[] = ['cipreste', 'pinheiro', 'oliveira'];
+/** O desenho antigo tinha 3,2 de altura esticado 1,15: a árvore em blocos fica do mesmo tamanho. */
+const ALTURA_DA_ARVORE = 1.15;
 
 /** As árvores de um pedaço do campo (sempre as mesmas no mesmo lugar). */
 const enfeitados = new WeakMap<Roma, Set<number>>();
@@ -266,24 +223,16 @@ function comEnfeite(ro: Roma): Set<number> {
   return s;
 }
 
-const materiaisDaArvore = () =>
-  (matsArvore ??= (['cipreste', 'pinheiro', 'oliveira'] as const).map((t) => fixar(new THREE.MeshBasicMaterial({ map: fixar(textura(pintarArvore(t))), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }))));
-
 /**
- * (16/12/2026) Uma árvore solta (0 cipreste, 1 pinheiro, 2 oliveira), cruzada, com o pé em (x, y, z): a vista dos
- * mirantes (mirante3d.ts) põe as árvores das ruas e junta tudo numa malha só (juntarArvores).
+ * (16/12/2026) Uma árvore solta (0 cipreste, 1 pinheiro, 2 oliveira), com o pé em (x, y, z): a vista dos mirantes
+ * (mirante3d.ts) põe as árvores das ruas e junta tudo numa malha só (juntarArvores).
  */
-export function arvoreSolta(tipo: 0 | 1 | 2, x: number, y: number, z: number, escala = 1): THREE.Mesh {
-  const m = new THREE.Mesh(geoArvore, materiaisDaArvore()[tipo]!);
-  m.scale.setScalar(escala);
-  cruzada(m);
-  m.position.set(x, y, z);
-  return m;
+export function arvoreSolta(tipo: 0 | 1 | 2, x: number, y: number, z: number, escala = 1): ArvoreSolta {
+  return { tipo, x, y, z, escala, giro: ruido(x * 3, z * 5) * Math.PI * 2 };
 }
 
-export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number): THREE.Mesh[] {
-  const mats = materiaisDaArvore();
-  const lista: THREE.Mesh[] = [];
+export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number): ArvoreSolta[] {
+  const lista: ArvoreSolta[] = [];
   for (let j = 0; j < pedaco; j++) {
     for (let i = 0; i < pedaco; i++) {
       const x = px * pedaco + i;
@@ -291,11 +240,7 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
       // AS ÁRVORES DA CIDADE (06/12/2026): o quadradinho de árvore era só pintado no chão (e bloqueava)
       if (x >= 0 && y >= 0 && x < LARGURA && y < ALTURA && ro.grades.rua[y * LARGURA + x] === RUA.ARVORE && !comEnfeite(ro).has(y * LARGURA + x)) {
         const t = ruido(x, y) < 0.5 ? 0 : ruido(x, y) < 0.8 ? 1 : 2;
-        const m = new THREE.Mesh(geoArvore, mats[t]!);
-        m.scale.setScalar(0.62 + ruido(x + 2, y) * 0.2);
-        cruzada(m);
-        m.position.set(x + 0.5, alturaDoChao(x + 0.5, y + 0.8), y + 0.8);
-        lista.push(m);
+        lista.push(arvoreSolta(t, x + 0.5, alturaDoChao(x + 0.5, y + 0.5), y + 0.5, 0.62 + ruido(x + 2, y) * 0.2));
         continue;
       }
       const o = oQueTem(x, y);
@@ -305,67 +250,31 @@ export function arvoresDoPedaco(ro: Roma, px: number, py: number, pedaco: number
       const denso = o === 'campo' ? 0.1 : 0.03;
       if (r > denso) continue;
       const tipo = r < 0.04 ? 0 : r < 0.07 ? 1 : 2;
-      const m = new THREE.Mesh(geoArvore, mats[tipo]!);
       const ax = x + 0.5 + (ruido(x, y + 3) - 0.5) * 0.6;
       const az = y + 0.5 + (ruido(x + 5, y) - 0.5) * 0.6;
       const tam = 0.85 + ruido(x + 1, y + 1) * 0.6;
-      m.scale.setScalar(tipo === 0 ? tam * 1.15 : tam);
-      cruzada(m);
-      m.position.set(ax, alturaComMorros(ro, ax, az), az);
-      lista.push(m);
+      lista.push(arvoreSolta(tipo, ax, alturaComMorros(ro, ax, az), az, tipo === 0 ? tam * 1.15 : tam));
     }
   }
   return lista;
 }
 
 /**
- * AS ÁRVORES DE UM PEDAÇO NUMA MALHA SÓ (16/12/2026): com a câmera baixa olhando para o horizonte, entravam na vista
- * umas 700 árvores, cada uma com dois desenhos cruzados: mais de 1400 desenhos por quadro só de árvore (pesado no
- * iPhone). Aqui as do mesmo tipo (o mesmo material) viram uma malha só por pedaço: a cara não muda, e o pedaço
- * inteiro fica em uns 3 desenhos. Devolve as malhas novas (a geometria é deste pedaço: jogar fora junto).
+ * AS ÁRVORES DE UM PEDAÇO NUMA MALHA SÓ (16/12/2026): com a câmera baixa olhando para o horizonte, entram na vista
+ * centenas de árvores. Aqui todas viram uma malha só por pedaço (um desenho por textura: o tronco e a copa).
  */
-export function juntarArvores(lista: THREE.Mesh[]): THREE.Mesh[] {
-  const porMaterial = new Map<THREE.Material, THREE.Mesh[]>();
+export function juntarArvores(lista: ArvoreSolta[], longe = false): THREE.Mesh[] {
+  if (!lista.length) return [];
+  const j = new Juntador();
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const eixo = new THREE.Vector3(0, 1, 0);
   for (const a of lista) {
-    a.updateMatrixWorld(true);
-    a.traverse((o) => {
-      const m = o as THREE.Mesh;
-      if (!m.isMesh) return;
-      const mat = m.material as THREE.Material;
-      porMaterial.set(mat, [...(porMaterial.get(mat) ?? []), m]);
-    });
+    const e = a.escala * ALTURA_DA_ARVORE;
+    m.compose(new THREE.Vector3(a.x, a.y, a.z), q.setFromAxisAngle(eixo, a.giro), new THREE.Vector3(e, e, e));
+    j.por(formaDaArvore(TIPOS_ARVORE[a.tipo]!, Math.floor(a.x * 3 + a.z * 7), longe), m);
   }
-  const v = new THREE.Vector3();
-  const juntas: THREE.Mesh[] = [];
-  for (const [mat, malhas] of porMaterial) {
-    const pos: number[] = [];
-    const uv: number[] = [];
-    const idx: number[] = [];
-    for (const m of malhas) {
-      const g = m.geometry;
-      const p = g.attributes.position as THREE.BufferAttribute;
-      const u = g.attributes.uv as THREE.BufferAttribute;
-      const base = pos.length / 3;
-      for (let i = 0; i < p.count; i++) {
-        v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld);
-        pos.push(v.x, v.y, v.z);
-        uv.push(u.getX(i), u.getY(i));
-      }
-      const ix = g.index;
-      if (ix) for (let i = 0; i < ix.count; i++) idx.push(base + ix.getX(i));
-      else for (let i = 0; i < p.count; i++) idx.push(base + i);
-    }
-    const geo = new THREE.BufferGeometry();
-    geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    geo.setIndex(idx);
-    geo.computeBoundingSphere();
-    const junta = new THREE.Mesh(geo, mat);
-    // o meio da malha (para a neblina esconder o pedaço inteiro quando ficar longe)
-    junta.userData.meio = geo.boundingSphere ? geo.boundingSphere.center.clone() : new THREE.Vector3();
-    juntas.push(junta);
-  }
-  return juntas;
+  return [j.montar().malha];
 }
 
 // ------------------------------------------------------------------ Óstia e o farol (de longe)

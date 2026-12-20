@@ -17,7 +17,7 @@ import { ehFixo, fixar } from './descartar3d';
 
 /** O material de cor de vértice para cada textura (guardado para todos, como os dos móveis). */
 const MATS_VERTICE = new Map<string, THREE.MeshBasicMaterial>();
-function materialDeVertice(map: THREE.Texture | null, side: THREE.Side): THREE.MeshBasicMaterial {
+export function materialDeVertice(map: THREE.Texture | null, side: THREE.Side): THREE.MeshBasicMaterial {
   const k = `${map?.uuid ?? '-'}|${side}`;
   let m = MATS_VERTICE.get(k);
   if (!m) {
@@ -28,7 +28,7 @@ function materialDeVertice(map: THREE.Texture | null, side: THREE.Side): THREE.M
 }
 
 /** Pode ir para a cor do vértice? (O básico, opaco, sem recorte e sem desenho próprio que não seja de todos.) */
-function simples(m: THREE.Material): m is THREE.MeshBasicMaterial {
+export function simples(m: THREE.Material): m is THREE.MeshBasicMaterial {
   const b = m as THREE.MeshBasicMaterial;
   return (
     b.isMeshBasicMaterial === true && !b.transparent && b.opacity === 1 && b.alphaTest === 0 && !b.vertexColors && !b.alphaMap && !b.aoMap && !b.envMap && !b.lightMap &&
