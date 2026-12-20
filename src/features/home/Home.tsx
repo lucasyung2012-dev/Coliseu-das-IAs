@@ -8,7 +8,7 @@ import Icone from '@/ui/pixel/Icones';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { alternarSom, desbloquear, tocar, useSomLigado } from '@/ui/som';
 import { tocar as tocarHistoria } from '@/ui/somHistoria';
-import { desenhar, geometria, type Geo } from '../abertura/AberturaApp';
+import { COLISEU, TONS_ESTRELA, desenhar, geometria, type Geo } from '../abertura/AberturaApp';
 import { PORTAIS } from './areas';
 
 /**
@@ -22,7 +22,7 @@ import { PORTAIS } from './areas';
 const COR: Record<IaId, string> = { claude: 'rgb(240 140 80)', chatgpt: 'rgb(64 220 170)', gemini: 'rgb(110 150 255)' };
 const NOME: Record<IaId, string> = { claude: 'Cassius', chatgpt: 'Octavius', gemini: 'Helios' };
 
-const COR_TRES = ['rgb(240 140 80)', 'rgb(64 220 170)', 'rgb(110 150 255)'];
+const COR_TRES = TONS_ESTRELA.map((t) => t[1]); // as mesmas três estrelas que caem na abertura
 const POVO = ['#c86a3a', '#e0c08a', '#7a4a8a', '#3a8a7a', '#d0a040', '#e8e0d0'];
 
 /** A vida no Coliseu: gente no alto, bandeiras, tochas na frente e as três estrelas no céu. */
@@ -43,16 +43,38 @@ function desenharVida(c: CanvasRenderingContext2D, g: Geo, t: number) {
       c.fillRect(px + Math.max(1, cs), colY - 3 - pulo, 1, 1);
     }
   }
-  // bandeiras no alto, balançando, nas cores dos três e do ouro
-  ['#e0782c', '#2aa08a', '#5a7ac8', '#f2c14e'].forEach((cor, i) => {
+  // bandeiras no alto, tremulando: cada coluna do pano sobe e desce um pouco depois da
+  // anterior (a onda corre do mastro para a ponta). Cores dos três e do ouro.
+  [
+    ['#e0782c', '#9a4a14'],
+    ['#2aa08a', '#14604e'],
+    ['#5a7ac8', '#2a3e7a'],
+    ['#f2c14e', '#a07a1a'],
+  ].forEach(([cor, sombra], i) => {
     const bx = colX + [5, 19, 34, 49][i]! * cs;
+    const alto = colY - 13;
     c.fillStyle = '#2a1a10';
-    c.fillRect(bx, colY - 9, 1, 9);
-    const onda = Math.round(Math.sin(t / 220 + i * 1.3));
-    c.fillStyle = cor;
-    c.fillRect(bx + 1, colY - 9 + onda, 4, 2);
-    c.fillRect(bx + 1, colY - 7 + Math.round(Math.sin(t / 220 + i * 1.3 + 0.8)), 3, 1);
+    c.fillRect(bx, alto, 1, 13);
+    c.fillStyle = '#f2c14e';
+    c.fillRect(bx, alto - 1, 1, 1);
+    for (let k = 0; k < 7; k++) {
+      const onda = Math.round(Math.sin(t / 170 - k * 0.9 + i * 1.7) * Math.min(1.5, k * 0.4));
+      const alt = k === 6 ? 2 : 4;
+      c.fillStyle = Math.sin(t / 170 - k * 0.9 + i * 1.7 + 0.6) > 0.3 ? sombra! : cor!;
+      c.fillRect(bx + 1 + k, alto + onda + (k === 6 ? 1 : 0), 1, alt);
+    }
   });
+  // janelas do Coliseu com luz de tocha lá dentro: algumas piscam devagar
+  for (let y = 0; y < COLISEU.length; y++) {
+    const linha = COLISEU[y] ?? '';
+    for (let x = 0; x < linha.length; x++) {
+      if (linha[x] !== 'a' || (x * 13 + y * 7) % 17 !== 0) continue;
+      const f = Math.sin(t / 380 + x * 0.7 + y);
+      if (f < -0.2) continue;
+      c.fillStyle = f > 0.75 ? '#fff0a0' : f > 0.3 ? '#ffcf6a' : '#c87a2a';
+      c.fillRect(colX + x * cs, colY + y * cs, cs, cs);
+    }
+  }
   // tochas na frente da arena
   for (let k = 0; k < 5; k++) {
     const tx = colX + Math.round((8 + k * 16) * cs);
@@ -125,10 +147,81 @@ function desenharCeuVivo(c: CanvasRenderingContext2D, g: Geo, t: number) {
   }
 }
 
+/** Pombos passando, poeira na areia e alguém pequeno andando na frente do Coliseu. */
+function desenharGente(c: CanvasRenderingContext2D, g: Geo, t: number) {
+  const { W, chao } = g;
+  // um bando de pombos cruza o céu a cada 10 s (da direita para a esquerda), batendo as asas
+  const fp = (t % 10000) / 4200;
+  if (fp < 1) {
+    const volta = Math.floor(t / 10000);
+    const base = Math.round(chao * (0.3 + ((volta * 37) % 20) / 100));
+    for (let k = 0; k < 6; k++) {
+      const x = Math.round(W + 12 - fp * (W + 50) + k * 6 + (k % 2) * 3);
+      const y = base + Math.round(Math.sin(t / 260 + k * 1.3) * 2) + (k % 3) * 3 - (k === 0 ? 2 : 0);
+      const asa = Math.floor(t / 110 + k * 2) % 3; // 0 em cima, 1 no meio, 2 embaixo
+      c.fillStyle = '#c8c0d8';
+      c.fillRect(x, y, 2, 1);
+      c.fillStyle = '#7a7090';
+      c.fillRect(x - 1, y, 1, 1);
+      c.fillStyle = '#a8a0bc';
+      const dy = asa === 0 ? -1 : asa === 1 ? 0 : 1;
+      c.fillRect(x - 2, y + dy, 2, 1);
+      c.fillRect(x + 2, y + dy, 2, 1);
+    }
+  }
+  // poeira: grãos claros que passeiam devagar pela areia, e uma lufada de vento a cada 14 s
+  const lufada = Math.max(0, Math.sin((((t % 14000) / 2400) * Math.PI) / 2) * ((t % 14000) < 2400 ? 1 : 0));
+  for (let k = 0; k < 18; k++) {
+    const vel = 0.004 + ((k * 7) % 5) * 0.0015 + lufada * 0.02;
+    const x = Math.round((((t * vel + k * 53) % (W + 20)) + (W + 20)) % (W + 20) - 10);
+    const y = chao - 1 - ((k * 5) % 7) - Math.round(Math.abs(Math.sin(t / 900 + k)) * (2 + lufada * 4));
+    const a = 0.25 + 0.35 * Math.abs(Math.sin(t / 700 + k * 1.9));
+    c.fillStyle = `rgba(232,200,150,${a.toFixed(2)})`;
+    c.fillRect(x, y, 1, 1);
+  }
+  // alguém pequeno passa na frente do Coliseu com uma lanterna (e um cachorrinho atrás)
+  const ciclo = 26000;
+  const fa = (t % ciclo) / 18000;
+  if (fa < 1) {
+    const ida = Math.floor(t / ciclo) % 2 === 0; // uma vez para cada lado
+    const x = Math.round(ida ? -8 + fa * (W + 16) : W + 8 - fa * (W + 16));
+    const passo = Math.floor(t / 180) % 2;
+    const pe = chao - 1 + Math.round((g.H - chao) * 0.15); // em pé ele anda na areia, na frente
+    // pernas, túnica, cabeça, braço com a lanterna
+    c.fillStyle = '#2a1a10';
+    c.fillRect(x - 1 + passo, pe - 1, 1, 2);
+    c.fillRect(x + 1 - passo, pe - 1, 1, 2);
+    c.fillStyle = '#1a1028'; // contorno escuro, para não sumir na pedra clara do Coliseu
+    c.fillRect(x - 2, pe - 6, 5, 6);
+    c.fillStyle = '#3a5ab0';
+    c.fillRect(x - 1, pe - 5, 3, 4);
+    c.fillStyle = '#e0b088';
+    c.fillRect(x, pe - 7, 1, 2);
+    c.fillStyle = '#3a2a1a';
+    c.fillRect(x - 1, pe - 8, 3, 1);
+    const frente = ida ? 2 : -2;
+    c.fillStyle = Math.floor(t / 140) % 3 === 0 ? '#fff0a0' : '#ffb84a';
+    c.fillRect(x + frente, pe - 4, 1, 2);
+    c.fillStyle = 'rgba(255,190,80,0.16)';
+    c.fillRect(x + frente - 3, pe - 7, 7, 7);
+    // o cachorrinho
+    const cx = x - (ida ? 7 : -7);
+    const pulo = Math.floor(t / 120) % 2;
+    c.fillStyle = '#c89a5a';
+    c.fillRect(cx - 1, pe - 2 - pulo, 3, 1);
+    c.fillRect(cx + (ida ? 2 : -2), pe - 3 - pulo, 1, 2);
+    c.fillStyle = '#7a5a30';
+    c.fillRect(cx - 1, pe - 1 - pulo, 1, 1 + pulo);
+    c.fillRect(cx + 1, pe - 1 - pulo, 1, 1 + pulo);
+    c.fillRect(cx + (ida ? -2 : 2), pe - 3 - pulo, 1, 1);
+  }
+}
+
 /** Os extras da tela inicial por cima da cidade da abertura. */
 function desenharExtras(c: CanvasRenderingContext2D, g: Geo, t: number) {
   desenharCeuVivo(c, g, t);
   desenharVida(c, g, t);
+  desenharGente(c, g, t);
   // estrela cadente a cada 6 s, cada vez num lugar
   const ciclo = Math.floor(t / 6000);
   const fase = (t % 6000) / 700;
@@ -160,6 +253,19 @@ function desenharExtras(c: CanvasRenderingContext2D, g: Geo, t: number) {
   }
 }
 
+/**
+ * Celular em pé (20/12/2026, o Lucas: "o celular em pé mais bonito"): o Coliseu fica maior
+ * (um pixel a mais por bloco, cortado nas laterais como numa foto de perto) e desce, para
+ * a arena ficar perto dos botões grandes lá embaixo, sem aquele chão vazio no meio.
+ */
+function geometriaEmPe(g: Geo): Geo {
+  const cs = g.cs + 1;
+  const chao = Math.round(g.H * 0.73);
+  const colX = Math.round(g.W / 2 - (80 * cs) / 2) - Math.round(cs * 5); // um pouco para a esquerda: aparece o muro quebrado
+  const colY = chao - COLISEU.length * cs;
+  return { ...g, cs, chao, colX, colY, olhoY: Math.max(g.alvoY + 40, Math.round(colY * 0.62)), quedaX: [-0.22, 0, 0.22].map((f) => Math.round(g.W / 2 + f * 80 * g.cs)) };
+}
+
 export default function Home() {
   const navegar = useNavigate();
   const tela = useRef<HTMLCanvasElement>(null);
@@ -186,8 +292,10 @@ export default function Home() {
       cv.height = Math.ceil(h / escala);
       const fonte = w > h ? Math.min(0.06 * h, 0.05 * w) : 0.1 * w;
       // em pé o título tem duas linhas (e o subtítulo embaixo)
-      geo = geometria(cv.width, cv.height, Math.round(((w > h ? 0.03 : 0.11) * h + fonte * (w > h ? 1.1 : 2.7)) / escala));
-      setLayout({ chao: 100 * (1 - geo.chao / cv.height), largura: (100 * 80 * geo.cs * escala) / w, deitado: w > h });
+      const base = geometria(cv.width, cv.height, Math.round(((w > h ? 0.03 : 0.11) * h + fonte * (w > h ? 1.1 : 2.7)) / escala));
+      geo = w > h ? base : geometriaEmPe(base);
+      // os heróis continuam do tamanho de antes (largura medida pelo Coliseu da abertura)
+      setLayout({ chao: 100 * (1 - geo.chao / cv.height), largura: (100 * 80 * base.cs * escala) / w, deitado: w > h });
     };
     medir();
     window.addEventListener('resize', medir);
@@ -219,7 +327,7 @@ export default function Home() {
     window.setTimeout(() => setGolpe((g) => (g === ia ? null : g)), 700);
   };
 
-  const portas = layout.deitado ? 'bottom-[3vh] w-[min(23vw,40vh)]' : 'bottom-[2.5vh] w-[44vw]';
+  const portas = layout.deitado ? 'bottom-[3vh] w-[min(23vw,40vh)]' : 'bottom-[max(2.5vh,calc(env(safe-area-inset-bottom)+8px))] w-[45vw]';
 
   return (
     <main className="tela-inicial fixed inset-0 select-none overflow-hidden bg-[#070414]">
@@ -228,7 +336,7 @@ export default function Home() {
       {/* o nome do jogo, pequeno, no alto */}
       <h1
         className="pointer-events-none absolute inset-x-0 flex flex-col items-center font-pixel leading-none"
-        style={{ top: layout.deitado ? '3vh' : '11vh', fontSize: layout.deitado ? 'min(6vmin, 5vw)' : '10vw' }}
+        style={{ top: layout.deitado ? '3vh' : 'calc(env(safe-area-inset-top, 0px) + 11vh)', fontSize: layout.deitado ? 'min(6vmin, 5vw)' : '10vw' }}
         aria-label="Coliseu das IAs"
       >
         {/* em pé o nome não cabe numa linha: vira duas, como na abertura */}
@@ -353,7 +461,7 @@ function PortaHistoria({ rota, frase, className }: { rota: string; frase: string
             </g>
           ))}
         </svg>
-        <span className="border-t-4 border-[#c8962a] bg-[linear-gradient(180deg,#3a1c0e,#160a06)] py-[1.2vmin] text-center font-pixel text-[#f2c14e] [text-shadow:2px_2px_0_#5a2a12]" style={{ fontSize: 'max(12px, min(3.6vmin, 3vw))' }}>
+        <span className="border-t-4 border-[#c8962a] bg-[linear-gradient(180deg,#3a1c0e,#160a06)] py-[1.2vmin] text-center font-pixel text-[#f2c14e] [text-shadow:2px_2px_0_#5a2a12]" style={{ fontSize: 'max(12px, min(3.6vmin, 3vw), min(4.2vw, 2.4vh))' }}>
           HISTÓRIA
         </span>
       </Link>
@@ -401,7 +509,7 @@ function PortaArcade({ rota, frase, className }: { rota: string; frase: string; 
           ))}
         </div>
       </div>
-      <span className="neon border-t-4 border-[#ff4fd8] bg-[#12082a] py-[1.2vmin] text-center font-pixel text-[#ff9af0]" style={{ fontSize: 'max(12px, min(3.6vmin, 3vw))' }}>
+      <span className="neon border-t-4 border-[#ff4fd8] bg-[#12082a] py-[1.2vmin] text-center font-pixel text-[#ff9af0]" style={{ fontSize: 'max(12px, min(3.6vmin, 3vw), min(4.2vw, 2.4vh))' }}>
         ARCADE
       </span>
     </Link>
