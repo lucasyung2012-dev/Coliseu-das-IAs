@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { prefereMenosMovimento } from '@/ui/movimento';
 import type { Elevador } from '@/game/roma/romaNova';
 import Icone from '@/ui/pixel/Icones';
 import { tocar } from '@/ui/somHistoria';
@@ -19,9 +20,10 @@ const VIAJA = 1150;
 const ABRE = 400;
 const TOTAL = FECHA + VIAJA + ABRE + 100;
 
+// (20/12/2026) também a opção "Reduzir animações" das Configurações
 const menosMovimento = () => {
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return prefereMenosMovimento();
   } catch {
     return false;
   }

@@ -260,6 +260,21 @@ describe('configurações', () => {
     fireEvent.click(screen.getByRole('switch', { name: /Entrada do fliperama/ }));
   });
 
+  it('tem a seção ACESSIBILIDADE e as escolhas ficam só no aparelho', async () => {
+    await abrir('/configuracoes');
+    expect(screen.getByRole('region', { name: 'ACESSIBILIDADE' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('radio', { name: 'GRANDE' }));
+    expect(screen.getByRole('radio', { name: 'GRANDE' })).toHaveAttribute('aria-checked', 'true');
+    expect(document.documentElement.classList.contains('texto-grande')).toBe(true);
+    fireEvent.click(screen.getByRole('switch', { name: /daltônicos/ }));
+    expect(document.documentElement.classList.contains('daltonico')).toBe(true);
+    expect(JSON.parse(localStorage.getItem('coliseu.preferencias')!)).toMatchObject({ tamanhoTexto: 'grande', daltonico: true });
+    // volta ao padrão para não afetar os outros testes
+    fireEvent.click(screen.getAllByRole('radio', { name: 'NORMAL' })[0]!);
+    fireEvent.click(screen.getByRole('switch', { name: /daltônicos/ }));
+    expect(document.documentElement.classList.contains('texto-grande')).toBe(false);
+  });
+
   it('o Arcade leva às Configurações e mostra o subtítulo novo', async () => {
     sessionStorage.setItem('coliseu.boot.vista', '1');
     await abrir('/arena');

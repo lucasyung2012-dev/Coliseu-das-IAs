@@ -4,13 +4,14 @@ import { escolherDificuldade, modoRanqueado, NOMES_DIFICULDADE, useConta, useDif
 import { gravarSaveHistoria } from '@/game/progresso';
 import { temVolta } from '@/services/dropbox';
 import { alternarSom, desbloquear, mudarVolume, tocar, useSomLigado, useVolume } from '@/ui/som';
-import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
-import Icone from '@/ui/pixel/Icones';
+import { corAviso, mudarPreferencia, usePreferencias, type TamanhoTexto, type VelocidadeTexto } from '@/ui/preferencias';
 import ApagarProgresso from '../arcade/ApagarProgresso';
 import { ModoTeste } from '../coliseu/ModoTeste';
 import SecaoConta from './SecaoConta';
 import SecaoAplicativo from './SecaoAplicativo';
 import { MarcaLudios } from '@/brand/MarcaLudios';
+import Icone from '@/ui/pixel/Icones';
+import BarraPixel from '@/ui/pixel/BarraPixel';
 
 const VERSAO = '0.3';
 
@@ -18,9 +19,10 @@ const VERSAO = '0.3';
  * AS CONFIGURAÇÕES EM ABAS (20/12/2026, o Lucas: "deixe mais organizado e mais fácil de eu achar"). Cada aba é
  * um assunto. Todas ficam montadas (só as outras escondidas): assim a volta do login do Dropbox termina sozinha.
  */
-export type Aba = 'som' | 'salvar' | 'arcade' | 'assistir' | 'testes' | 'sobre';
+export type Aba = 'som' | 'acessibilidade' | 'salvar' | 'arcade' | 'assistir' | 'testes' | 'sobre';
 export const ABAS: { id: Aba; nome: string; icone: string }[] = [
   { id: 'som', nome: 'SOM E TELA', icone: 'som' },
+  { id: 'acessibilidade', nome: 'ACESSIBILIDADE', icone: 'mao' },
   { id: 'salvar', nome: 'SALVAR E NUVEM', icone: 'nuvem' },
   { id: 'arcade', nome: 'ARCADE', icone: 'trofeu' },
   { id: 'assistir', nome: 'ASSISTIR DE NOVO', icone: 'olho' },
@@ -141,7 +143,39 @@ export default function Configuracoes() {
                   ligado={pref.entradaFliperama}
                   onMudar={() => mudarPreferencia('entradaFliperama', !pref.entradaFliperama)}
                 />
-                <Chave id="menos-movimento" rotulo="Reduzir animações" ligado={pref.menosMovimento} onMudar={() => mudarPreferencia('menosMovimento', !pref.menosMovimento)} />
+              </Secao>
+            </Painel>
+
+            <Painel id="acessibilidade" aba={aba}>
+              <Secao titulo="ACESSIBILIDADE" icone="mao">
+                <p className="text-sm text-muted">Vale só neste aparelho. Não muda o seu progresso.</p>
+                <Escolha<TamanhoTexto>
+                  rotulo="Tamanho do texto"
+                  valor={pref.tamanhoTexto}
+                  opcoes={[
+                    ['normal', 'NORMAL'],
+                    ['grande', 'GRANDE'],
+                  ]}
+                  onMudar={(v) => mudarPreferencia('tamanhoTexto', v)}
+                />
+                <Escolha<VelocidadeTexto>
+                  rotulo="Velocidade das falas"
+                  valor={pref.velocidadeTexto}
+                  opcoes={[
+                    ['lenta', 'LENTA'],
+                    ['normal', 'NORMAL'],
+                    ['rapida', 'RÁPIDA'],
+                  ]}
+                  onMudar={(v) => mudarPreferencia('velocidadeTexto', v)}
+                />
+                <Chave id="avanco-auto" rotulo="Falas seguem sozinhas" ligado={pref.avancoAuto} onMudar={() => mudarPreferencia('avancoAuto', !pref.avancoAuto)} />
+                <Chave id="daltonico" rotulo="Modo para daltônicos (avisos com forma e cores azul/laranja)" ligado={pref.daltonico} onMudar={() => mudarPreferencia('daltonico', !pref.daltonico)} />
+                <Chave id="sem-flashes" rotulo="Sem clarões na tela" ligado={pref.semFlashes} onMudar={() => mudarPreferencia('semFlashes', !pref.semFlashes)} />
+                <Chave id="menos-movimento" rotulo="Reduzir animações (sem tremor, sem clarões, câmera calma)" ligado={pref.menosMovimento} onMudar={() => mudarPreferencia('menosMovimento', !pref.menosMovimento)} />
+                <Chave id="botoes-grandes" rotulo="Botões de toque maiores" ligado={pref.botoesGrandes} onMudar={() => mudarPreferencia('botoesGrandes', !pref.botoesGrandes)} />
+                <Chave id="lados-trocados" rotulo="Trocar lados (joystick na direita, botões na esquerda)" ligado={pref.ladosTrocados} onMudar={() => mudarPreferencia('ladosTrocados', !pref.ladosTrocados)} />
+                {/* o exemplo: mostra como fica com o que está ligado */}
+                <ExemploAcessibilidade />
               </Secao>
             </Painel>
 
@@ -287,6 +321,61 @@ function Atalho({ icone, nome, texto, onClick }: { icone: string; nome: string; 
         <span className="text-xs text-muted">{texto}</span>
       </span>
     </button>
+  );
+}
+
+/** Escolher uma entre poucas opções (os botões do modo treino). */
+function Escolha<T extends string>({ rotulo, valor, opcoes, onMudar }: { rotulo: string; valor: T; opcoes: [T, string][]; onMudar: (v: T) => void }) {
+  return (
+    <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+      <span>{rotulo}</span>
+      <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={rotulo}>
+        {opcoes.map(([v, nome]) => (
+          <button
+            key={v}
+            type="button"
+            role="radio"
+            aria-checked={valor === v}
+            onClick={() => {
+              desbloquear();
+              tocar('clique');
+              onMudar(v);
+            }}
+            className={`px-3 py-2 font-pixel text-[9px] ${valor === v ? 'bg-[rgb(242_193_78)] text-black' : 'pixel-box pixel-hover text-muted'}`}
+          >
+            {nome}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/** Uma fala e um aviso de exemplo, com o tamanho do texto e as cores escolhidas. */
+function ExemploAcessibilidade() {
+  const pref = usePreferencias();
+  return (
+    <div className="flex flex-col gap-2 border-2 border-dashed border-white/20 p-2" aria-hidden>
+      <span className="font-pixel text-[8px] text-muted">EXEMPLO</span>
+      <div className="border-4 border-double border-[#e8d8b0] bg-black/90 p-2 text-left">
+        <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]">
+          <span className="texto-acess">BRUTUS</span>
+        </span>
+        <span className="mt-1 block text-sm leading-snug text-white sm:text-base">
+          <span className="texto-acess">Olhe o aviso em cima do inimigo antes de agir.</span>
+        </span>
+      </div>
+      <div className="flex flex-wrap items-center gap-2 font-pixel text-[8px] sm:text-[10px]">
+        <span className="border-2 border-black px-1 text-black" style={{ background: corAviso('cuidado', pref.daltonico) }}>
+          <span className="texto-acess">{pref.daltonico ? <Icone nome="escudo" className="mr-0.5 inline-block w-3 align-middle" /> : '! '}DEFENDA</span>
+        </span>
+        <span className="border-2 border-black px-1 text-black" style={{ background: corAviso('perigo', pref.daltonico) }}>
+          <span className="texto-acess">{pref.daltonico ? <Icone nome="esquiva" className="mr-0.5 inline-block w-3 align-middle" /> : '! '}ESQUIVE</span>
+        </span>
+        <span className="aviso-listrado inline-block h-4 w-16 rounded-[50%] border-2 border-transparent" style={{ backgroundColor: `${corAviso('perigo', pref.daltonico)}aa`, borderColor: pref.daltonico ? corAviso('perigo', true) : undefined }} />
+      </div>
+      <BarraPixel tipo="vida" valor={2} max={10} alto="12px" />
+    </div>
   );
 }
 

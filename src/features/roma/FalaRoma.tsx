@@ -3,6 +3,7 @@ import { NOMES, type Fala } from '@/game/historia/roteiro';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { fonteDe } from '@/ui/fontes';
+import { esperaAvancoAuto, usePreferencias } from '@/ui/preferencias';
 import { emocaoDa, TextoComEmocao, useDigitando } from '../coliseu/Cenas';
 
 /**
@@ -20,6 +21,7 @@ const ESTILO = `
 .fala-roma-falando { animation: fala-roma-fala 260ms steps(2) infinite }
 .fala-roma-seta { animation: fala-roma-seta 600ms steps(2) infinite }
 @media (prefers-reduced-motion: reduce) { .fala-roma, .fala-roma-falando, .fala-roma-seta { animation: none } }
+.menos-movimento .fala-roma, .menos-movimento .fala-roma-falando, .menos-movimento .fala-roma-seta { animation: none }
 `;
 
 /** Os rebites de bronze nos quatro cantos. */
@@ -42,6 +44,13 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
   // tela pulava para baixo e cortava o alto do jogo (10/12/2026)
   const caixa = useRef<HTMLButtonElement>(null);
   useEffect(() => caixa.current?.focus({ preventScroll: true }), []);
+  // avanço automático (Configurações): depois de ler, a fala segue sozinha
+  const { avancoAuto } = usePreferencias();
+  useEffect(() => {
+    if (!avancoAuto || !completo) return;
+    const id = window.setTimeout(onSeguir, esperaAvancoAuto(fala.texto));
+    return () => window.clearTimeout(id);
+  }, [avancoAuto, completo]);
   return (
     <div className={`absolute inset-x-[3%] bottom-[4%] z-20 flex items-end gap-2 sm:gap-3 ${primeira ? 'fala-roma' : ''}`}>
       {retrato && !narrador && (
@@ -66,7 +75,7 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
         <Rebites />
         {nome && !narrador && (
           <span className="absolute -top-[0.9rem] left-3 border-2 border-[#c8962a] bg-[#5a2a1a] px-2 py-0.5 font-pixel text-[8px] text-[#f8e2a0] shadow-[2px_2px_0_#000] sm:-top-4 sm:text-[10px]">
-            {nome.toUpperCase()}
+            <span className="texto-acess">{nome.toUpperCase()}</span>
           </span>
         )}
         <span className={`relative block leading-snug ${narrador ? 'italic text-[#e8d8b0]/80' : 'text-[#fbf2dc]'} ${jeito === 'sussurro' ? 'text-xs italic sm:text-sm' : jeito === 'grito' ? 'text-base font-bold sm:text-lg' : 'text-sm sm:text-base'}`}>

@@ -5,9 +5,12 @@ import { obterPreferencias } from './preferencias';
  * Respeita o "reduzir movimento" do aparelho e a opção "Reduzir animações" das
  * Configurações. O jsdom dos testes não tem matchMedia.
  */
+let consulta: MediaQueryList | null | undefined;
 export function prefereMenosMovimento(): boolean {
   if (obterPreferencias().menosMovimento) return true;
-  return typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  // a consulta fica guardada (a Roma 3D pergunta a cada quadro)
+  if (consulta === undefined) consulta = typeof window !== 'undefined' && typeof window.matchMedia === 'function' ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  return !!consulta?.matches;
 }
 
 /**

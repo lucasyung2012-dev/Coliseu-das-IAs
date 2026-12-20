@@ -88,6 +88,40 @@ body {
   transition-duration: 1ms !important;
 }
 
+/* ACESSIBILIDADE (20/12/2026, Configurações > ACESSIBILIDADE). As classes vêm de src/ui/preferencias.ts. */
+/* Tamanho do texto: as falas, as dicas e os avisos da luta usam "texto-acess" (cresce junto com o pai). */
+:root { --escala-texto: 1; }
+html.texto-grande { --escala-texto: 1.28; }
+.texto-acess { font-size: calc(1em * var(--escala-texto)); }
+html.texto-grande .dica-luta, html.texto-grande .dica-teclado { font-size: 13px; line-height: 1.35; }
+@media (min-width: 640px) { html.texto-grande .dica-luta { font-size: 15px; } }
+
+/* Sem flashes (e Menos movimento): nenhum clarão branco/vermelho na tela, nem relâmpago no cenário. */
+:is(.sem-flashes, .menos-movimento) :is(.clarao, .cinema-clarao, .fase-clarao, .clarao-entrada, .clarao-surge, .clarao-vermelho, .heroi-clarao, .relampago, .c2-relampago, .c3-relampago, .c4-clarao, .flash-tela) {
+  display: none !important;
+}
+/* Menos movimento: a tela não treme. */
+.menos-movimento :is(.tremer-forte, .tremer-t, .tela-treme) { animation: none !important; translate: none !important; }
+
+/* Modo para daltônicos: os avisos ganham listras e borda tracejada (não só cor). */
+.daltonico .aviso-listrado {
+  background-image: repeating-linear-gradient(45deg, rgb(0 0 0 / 0.55) 0 0.5vmin, transparent 0.5vmin 1.2vmin) !important;
+  border-style: dashed !important;
+}
+.daltonico .vida-listrada {
+  background-image: repeating-linear-gradient(135deg, rgb(0 0 0 / 0.45) 0 3px, transparent 3px 7px);
+}
+
+/* Botões maiores: os controles de toque crescem (cada um a partir do canto em que fica). */
+.botoes-grandes .toque-esq { scale: 1.22; transform-origin: bottom left; }
+.botoes-grandes .toque-dir { scale: 1.15; transform-origin: bottom right; }
+.botoes-grandes .joystick { scale: 1.2; }
+.botoes-grandes .controles-jogo button.controle-toque, .botoes-grandes .controles-jogo .botao-interagir { scale: 1.2; }
+/* Trocar lados: joystick na direita e botões na esquerda. */
+.lados-trocados .controles-jogo { flex-direction: row-reverse; }
+.lados-trocados .toque-esq { left: auto !important; right: max(3%, calc(env(safe-area-inset-right, 0px) + 0.3rem)) !important; transform-origin: bottom right; }
+.lados-trocados .toque-dir { right: auto !important; left: max(3%, calc(env(safe-area-inset-left, 0px) + 0.3rem)) !important; transform-origin: bottom left; }
+
 /* SEGURAR O BOTÃO NÃO SELECIONA NEM DÁ ZOOM (28/11/2026): no jogo inteiro, no iPad e no celular.
    Só os campos de digitar continuam selecionáveis. */
 /* UMA GRADE SÓ (20/12/2026): toda tela desenhada (canvas) amplia em pixel duro, nunca borrada. */

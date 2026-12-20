@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState, type MutableRefObject, type PointerEvent as EventoDoDedo } from 'react';
+import { prefereMenosMovimento } from '@/ui/movimento';
 import { renderToStaticMarkup } from 'react-dom/server';
 import * as THREE from 'three';
 import { SALA, andarDoElevador, aberto, presente, alturaDoPulo, baseDe, dentroDe, ehSala, heroiDe, passagemLivre, PEDACO, LARGURA, ALTURA, type EstadoRoma, type Hora, type Roma, horaDe, fracaoDoDia, RUA, BAIXO } from '@/game/roma/romaNova';
@@ -144,9 +145,10 @@ function aguaDoEsgoto(ro: Roma, px: number, py: number, mat: THREE.MeshBasicMate
 }
 
 /** O aparelho pediu menos movimento (as portas do elevador abrem de uma vez). */
+// (20/12/2026) também a opção "Reduzir animações" das Configurações
 const menosMovimento = () => {
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return prefereMenosMovimento();
   } catch {
     return false;
   }
@@ -1549,8 +1551,12 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           if (braco.elev > quer) elevAlvo += braco.elev - quer;
         }
       }
-      m.giro += (giroAlvo - m.giro) * suave(dt, TEMPO_DO_GIRO_CIDADE);
-      m.elev += (elevAlvo - m.elev) * suave(dt, TEMPO_DA_ELEVACAO);
+      // (20/12/2026) "Menos movimento": a câmera não fica girando sozinha ao entrar num lugar (vira de uma vez) e,
+      // nas cenas da cidade, corta direto (sem voar até lá)
+      const calmo = menosMovimento();
+      const corta = !!foco && calmo;
+      m.giro += (giroAlvo - m.giro) * (calmo ? 1 : suave(dt, TEMPO_DO_GIRO_CIDADE));
+      m.elev += (elevAlvo - m.elev) * (corta ? 1 : suave(dt, TEMPO_DA_ELEVACAO));
       // (10/12) O DEDO GIRA A CIDADE TAMBÉM, a volta inteira: os prédios têm os quatro lados e o telhado de
       // verdade (predios3d.ts). O giro do dedo fica (não volta sozinho); a inclinação também, entre um mínimo
       // e um máximo.
@@ -1579,7 +1585,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const fz = foco ? foco[1] : heroiZ - 0.4 + m.olhaFrente.z;
       const alvo = new THREE.Vector3(fx, (foco ? chao(fx, fz) : chaoAqui) + 0.9 + (foco ? 0 : (aqui?.zona.olhaAlto ?? 0) * d), fz);
       if (m.alvo.lengthSq() === 0) m.alvo.copy(alvo);
-      m.alvo.lerp(alvo, suave(dt, foco ? TEMPO_DO_ALVO_CENA : TEMPO_DO_ALVO));
+      m.alvo.lerp(alvo, corta ? 1 : suave(dt, foco ? TEMPO_DO_ALVO_CENA : TEMPO_DO_ALVO));
       const gv = m.giroVisto;
       const ev = m.elevVista;
       // o prédio atrás (com a câmera baixa): ela chega mais perto na hora e volta devagar
