@@ -6,6 +6,7 @@ import { tocar } from '@/ui/somHistoria';
 import Icone from '@/ui/pixel/Icones';
 import { BRONZE, CREME, FERRO, MAD_ESC, ci, ciDeitado, cx, brilho, encherPrateleira, livroEmPe, matsCaixa } from './moveis3d/pecas';
 import { sorteio } from './pixel3d';
+import { descartar } from './descartar3d';
 import LeitorDeLivro from './LeitorDeLivro';
 import { MiniPrateleira, PrateleiraDeLombadas } from './Lombadas';
 
@@ -750,10 +751,11 @@ export default function AbrirGuardado({ g, onFechar, onPegar }: { g: Guardado; o
       delete w.__tocarCoisa;
       tocado.current = null;
       ro.disconnect();
-      cena.traverse((o) => {
-        if (o instanceof THREE.Mesh && o.geometry !== undefined) o.geometry.dispose();
-      });
+      // joga fora só o que é deste móvel: a caixa e os materiais guardados para a cidade toda ficam (descartar3d.ts)
+      descartar(cena);
       renderer.dispose();
+      // devolve o desenho 3D agora (senão, abrindo muitos móveis, o navegador derruba o mais antigo: o da cidade)
+      renderer.forceContextLoss();
       cv.remove();
     };
   }, [g, ehEstante]);

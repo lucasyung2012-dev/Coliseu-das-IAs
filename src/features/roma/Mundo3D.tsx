@@ -840,6 +840,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // o material pode ser uma lista (uma caixa com um desenho por face) e o que é de todos fica (descartar3d.ts)
       descartar(cena);
       r.dispose();
+      // devolve o desenho 3D na hora (ir e voltar da cidade várias vezes não junta telas 3D presas)
+      r.forceContextLoss();
       r.domElement.remove();
       motor.current = null;
     };
