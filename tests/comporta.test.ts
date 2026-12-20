@@ -1,11 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import { ANTES, DEPOIS, FASES, VIDAS, altura, gerarBatidas, luzDe, novoJogo, passo, veiaEco, veias, type Jogo } from '@/game/historia/minigames/comporta';
+import { ANTES, DEPOIS, FASES, QUEM_INICIO, TROCA_FOLGA, VIDAS, altura, gerarBatidas, luzDe, novoJogo, passo, proximoTum, veiaEco, veias, type Jogo, type Quem } from '@/game/historia/minigames/comporta';
 
 const DT = 1 / 60;
 
-function rodar(semente: number, bot: (j: Jogo) => boolean, fase = 0, max = 300) {
+/** Troca quem está na alavanca para a cor do próximo TUM, um tempo de reação depois do TUM anterior. */
+function trocaQuemVe(reacao = 0.3) {
+  return (j: Jogo): Quem | null => {
+    const p = proximoTum(j);
+    if (!p || p.quem === j.naAlavanca) return null;
+    const ant = j.batidas.filter((b) => b.tipo !== 'eco' && b.t < p.t).pop();
+    return !ant || j.t >= ant.t + reacao ? p.quem : null;
+  };
+}
+
+function rodar(semente: number, bot: (j: Jogo) => boolean, fase = 0, max = 300, troca: (j: Jogo) => Quem | null = trocaQuemVe()) {
   let j = novoJogo(semente, fase);
-  for (let k = 0; k < 60 * max && !j.fim; k++) j = passo(j, bot(j), DT);
+  for (let k = 0; k < 60 * max && !j.fim; k++) j = passo(j, bot(j), DT, troca(j));
   return j;
 }
 
@@ -212,5 +222,33 @@ describe('A Comporta do TUM', () => {
     expect(f3.some((b) => b.tipo === 'falta')).toBe(true);
     expect(f3.some((b) => b.parada > 0)).toBe(true);
     expect(f3.some((b) => b.tipo === 'eco')).toBe(true);
+  });
+
+  it('a alavanca a três: cada TUM tem a cor de um herói, a cor fica uns TUM e muda com tempo para trocar', () => {
+    for (let s = 1; s <= 10; s++)
+      for (const f of FASES) {
+        const bs = gerarBatidas(f, 0, s).filter((b) => b.tipo === 'tum');
+        expect(bs[0]!.quem).toBe(QUEM_INICIO);
+        expect(new Set(bs.map((b) => b.quem)).size).toBe(3);
+        for (let k = 1; k < bs.length; k++) if (bs[k]!.quem !== bs[k - 1]!.quem) expect(bs[k]!.t - bs[k - 1]!.t).toBeGreaterThanOrEqual(TROCA_FOLGA - 1e-9);
+      }
+  });
+
+  it('quem nunca troca de herói não abre a comporta (mesmo puxando em cada TUM)', () => {
+    for (let s = 1; s <= 8; s++) expect(rodar(s, esperto(), 0, 300, () => null).fim, `semente ${s}`).toBe('perdeu');
+  });
+
+  it('puxar com o herói errado escapa e perde um coração; trocando, o puxão espera ele chegar', () => {
+    const j = novoJogo(4);
+    const b = j.batidas.find((x) => x.tipo === 'tum')!;
+    const outro = ((b.quem + 1) % 3) as Quem;
+    const errado = passo({ ...j, t: b.t - 0.05, naAlavanca: outro }, true, DT);
+    expect(errado.vidas).toBe(VIDAS - 1);
+    expect(errado.avisos.some((a) => a.tipo === 'errado')).toBe(true);
+    // trocou agora: o puxão logo em seguida não sai (nem erra)
+    const trocando = passo({ ...j, t: b.t - 0.05, naAlavanca: outro }, true, DT, b.quem);
+    expect(trocando.naAlavanca).toBe(b.quem);
+    expect(trocando.vidas).toBe(VIDAS);
+    expect(trocando.progresso).toBe(0);
   });
 });

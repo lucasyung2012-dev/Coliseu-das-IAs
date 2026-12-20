@@ -642,7 +642,7 @@ export function Luneta({ lugar, antes, depois, onFim }: { lugar: Lugar; antes?: 
       {etapa === 'jogo' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#ffe08a] sm:text-[10px] lg:text-sm">
-          A LUNETA - {Math.min(jogo.achados + 1, ALVOS)}/{ALVOS}
+          ACHE A DO MAPA E SEGURE · {Math.min(jogo.achados + 1, ALVOS)}/{ALVOS}
         </p>
         <span className="inline-flex shrink-0 items-center gap-1" aria-label={`Falta ${Math.round(noite * 100)}% da noite`}>
           <Icone nome="lua" className="inline-block w-3.5 align-middle lg:w-5" />

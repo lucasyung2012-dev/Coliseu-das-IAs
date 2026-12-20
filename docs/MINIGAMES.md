@@ -28,6 +28,7 @@ Nota de 1 a 10. "Feito" = já refeito.
 | proteger | cap 4, Fórum | 6 | você não é o Cassius | FEITO (lote 4m): Escudo da Tribuna: mover o escudo, ondas por pergunta |
 | memoria, corrida, torre | cap 3 (caminhos por herói) | - | - | FEITO (lotes 4n-4p): Memória dos Golpes, Corrida do Pátio, Torre de Caixotes |
 | mapa-ceu | cap 3 do Helios, pátio à noite | 4 | o desenho apagado mostrava onde tocar; usava símbolo de texto | FEITO (lote 4q): Mapa do Céu: cartão em pé, constelação girada no céu |
+| comporta | história única, hipogeu | 9 (repetia a Manivela e o Tambor) | só ritmo de toque | FEITO (rodada 3, 20/12): A Alavanca a Três: a luz de cada TUM tem a cor de um herói e só ele puxa; escolher quem vai na alavanca (1, 2, 3) e puxar no TUM; eco virou roxo |
 
 Correções que valem para todos (feitas): corações em linha (o ícone é display:block, então a linha usa inline-flex), minimapa some nos minigames.
 Falta em quase todos: teclado. Cada minigame refeito já vem com teclado.
