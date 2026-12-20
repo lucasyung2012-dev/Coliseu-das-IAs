@@ -645,7 +645,7 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
     <div
       role="dialog"
       aria-label="Abertura do Coliseu das IAs"
-      className={`fixed inset-0 z-[100] cursor-pointer select-none overflow-hidden bg-[#070414] transition-opacity duration-500 ${saindo ? 'opacity-0' : 'opacity-100'}`}
+      className={`fixed inset-0 z-[100] cursor-pointer select-none overflow-hidden bg-[#070414] transition-opacity duration-500 ${saindo ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
       onPointerDown={toque}
     >
       <canvas ref={tela} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated' }} aria-hidden />

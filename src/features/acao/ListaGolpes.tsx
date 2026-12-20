@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { COMO_FAZER, ordemDaSequencia, type DefGladiador, type Momento } from '@/game/acao/golpes';
 
@@ -87,6 +88,20 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
   const arma = ICONE_ARMA[gd.defesa.tipo] ?? 'gladio';
   const alcanceDe = (m: Momento) => (g[m].alcance || (g[m].queda?.raio ?? 0) || (g[m].tiro?.alcance ?? 0) / 3);
   const momentos = ['forte', 'devolver', 'correndo', 'ar', 'giro'] as const;
+  // ESC FECHA A ABA (20/12/2026, o Caio: "Esc abre a PAUSA por cima e o painel continua lá"). Escuta antes de todo
+  // mundo (captura) e não deixa o Esc chegar na pausa da luta nem na pausa da história.
+  const voltar = useRef(onVoltar);
+  voltar.current = onVoltar;
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => {
+      if (ev.key !== 'Escape') return;
+      ev.preventDefault();
+      ev.stopImmediatePropagation();
+      voltar.current();
+    };
+    window.addEventListener('keydown', tecla, true);
+    return () => window.removeEventListener('keydown', tecla, true);
+  }, []);
   return (
     <div className="fixed inset-0 z-[65] overflow-y-auto bg-black/95 text-[#f4e2b4]" style={{ padding: 'max(3%, env(safe-area-inset-top)) max(3%, env(safe-area-inset-right)) 3% max(3%, env(safe-area-inset-left))' }}>
       <div className="mx-auto flex max-w-3xl flex-col gap-2">
@@ -153,7 +168,7 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
           <span className="block w-4 shrink-0"><Icone nome="olho" className="w-full" /></span>
           Repetir o mesmo golpe 3 vezes faz o Censor aprender: varie!
         </p>
-        <p className="text-[10px] text-white/50">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa.</p>
+        <p className="text-[10px] text-white/50">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa (aqui, Esc volta à luta).</p>
         <button type="button" className="pixel-box flex items-center gap-2 self-center px-4 py-2 font-pixel text-[10px]" onClick={onVoltar}>
           <span className="block w-3"><Icone nome="dir" className="w-full" /></span> VOLTAR À LUTA
         </button>

@@ -36,9 +36,12 @@ export function PrologoNovo({ onFim }: { onFim: () => void }) {
       </span>
     </button>
   );
+  // O FILME EM TELA CHEIA (20/12/2026, a Fernanda, celular deitado: "a cena vira uma caixa de ~500x290 no meio da
+  // tela, e o toque só vale dentro dela"): no celular (e em qualquer tela deitada baixinha) o filme enche a tela, a fala
+  // fica por cima da cena e tocar em qualquer lugar segue (.filme-tela-cheia, arcade.css).
   if (etapa.tipo === 'filme')
     return (
-      <div className="relative flex flex-col gap-2">
+      <div className="filme-tela-cheia relative flex flex-col gap-2">
         {pularEm('filme')}
         <Cutscene quadros={ROMA_ETERNA} onFim={() => setEtapa({ tipo: 'licao', n: 0 })} />
       </div>
@@ -65,7 +68,7 @@ export function PrologoNovo({ onFim }: { onFim: () => void }) {
     );
   }
   return (
-    <div className="relative flex flex-col gap-2">
+    <div className="filme-tela-cheia relative flex flex-col gap-2">
       {pularEm('filme')}
       <Cutscene quadros={EXPLOSAO_E_VOLTA} onFim={onFim} />
     </div>

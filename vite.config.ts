@@ -47,6 +47,19 @@ export default defineConfig(({ command }) => ({
         : []),
     ],
   },
+  /**
+   * O TREINO QUE VOLTAVA PARA "CARREGANDO" (20/12/2026, o Caio, nas Ondas): as cópias de trabalho em .claude/worktrees
+   * ficam dentro da pasta do jogo. Cada cópia nova (um index.html e um tsconfig.json a mais) fazia o servidor de
+   * desenvolvimento recarregar a página de TODO mundo no meio da luta ("changed tsconfig file detected... full-reload"),
+   * e com o servidor cheio a página ficava presa no CARREGANDO. O servidor não olha mais essas pastas, e procura as
+   * bibliotecas só a partir do index.html do jogo (não dos index.html das cópias).
+   */
+  server: {
+    watch: { ignored: ['**/.claude/**', '**/dist/**', '**/coverage/**'] },
+  },
+  optimizeDeps: {
+    entries: ['index.html'],
+  },
   build: {
     rollupOptions: {
       output: {
