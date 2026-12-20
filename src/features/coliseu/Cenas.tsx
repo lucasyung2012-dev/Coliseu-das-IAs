@@ -5,6 +5,7 @@ import { HudNoQuadro } from './HudJogo';
 import { NOMES, type EmCena, type Emocao, type Fala, type Falante, type JeitoFala, type Lugar, type PontoExplorar, type Quadro, type ZoomFala } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import { prefereMenosMovimento } from '@/ui/movimento';
+import { esperaAvancoAuto, fatorVelocidadeTexto, mudarPreferencia, semClaroes, usePreferencias } from '@/ui/preferencias';
 import { desbloquear } from '@/ui/som';
 import { tocar, voz } from '@/ui/somHistoria';
 import { CenarioHistoria, escalaDe, Retrato } from './Cenarios';
@@ -28,18 +29,19 @@ export function emocaoDa(f: { quem?: Falante; texto: string; emocao?: Emocao; je
 /** O texto com emoção: no grito, cada letra treme. */
 export function TextoComEmocao({ texto, n, jeito }: { texto: string; n: number; jeito?: JeitoFala }) {
   // O texto inteiro já ocupa o lugar (o que falta digitar fica invisível), então a caixa não muda de tamanho.
+  // (20/12/2026) "texto-acess": cresce com a opção "Tamanho do texto" das Configurações.
   if (jeito !== 'grito')
     return (
-      <>
+      <span className="texto-acess">
         {texto.slice(0, n)}
         <span className="invisible">{texto.slice(n)}</span>
-      </>
+      </span>
     );
   // No grito cada PALAVRA treme (06/12/2026, o Lucas: as letras tremendo uma por uma separavam as letras,
   // "bat eu"). A palavra é um pedaço só: o que já foi digitado e o que falta (invisível), sem cortar letra.
   let k = 0;
   return (
-    <>
+    <span className="texto-acess">
       {texto.split(/(\s+)/).map((parte, p) => {
         const ini = k;
         k += parte.length;
@@ -52,7 +54,7 @@ export function TextoComEmocao({ texto, n, jeito }: { texto: string; n: number; 
           </span>
         );
       })}
-    </>
+    </span>
   );
 }
 
@@ -81,6 +83,13 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
     mudarZoom(fala.zoom ?? null);
     return () => mudarZoom(null);
   }, []);
+  // avanço automático (Configurações): depois de ler, a fala segue sozinha
+  const { avancoAuto } = usePreferencias();
+  useEffect(() => {
+    if (!avancoAuto || !completo) return;
+    const id = window.setTimeout(onSeguir, esperaAvancoAuto(fala.texto));
+    return () => window.clearTimeout(id);
+  }, [avancoAuto, completo]);
   const comRetrato = fala.quem !== 'narrador' && fala.quem !== 'povo';
   return (
     <div className="linha-fala absolute inset-x-2 bottom-2 z-20 flex items-end gap-2 sm:inset-x-4 sm:bottom-4 sm:gap-3">
@@ -101,7 +110,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
         }}
         className={`caixa-fala min-w-0 flex-1 border-4 border-double bg-black/90 p-2 text-left sm:p-3 ${jeito === 'grito' ? 'border-[#ff7a5a]' : 'border-[#e8d8b0]'}`}
       >
-        {(fala.nome ?? NOMES[fala.quem]) && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]">{(fala.nome ?? NOMES[fala.quem]!).toUpperCase()}</span>}
+        {(fala.nome ?? NOMES[fala.quem]) && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]"><span className="texto-acess">{(fala.nome ?? NOMES[fala.quem]!).toUpperCase()}</span></span>}
         <span
           className={`mt-1 block leading-snug ${fala.quem === 'narrador' ? 'italic text-white/70' : 'text-white'} ${jeito === 'sussurro' ? 'text-xs italic text-white/70 sm:text-sm' : jeito === 'grito' ? 'text-base font-bold sm:text-lg' : 'text-sm sm:text-base'}`}
         >
@@ -151,7 +160,8 @@ export function useDigitando(texto: string, chave: number, quem?: Falante, msPor
       setN(texto.length);
       return;
     }
-    const id = window.setInterval(() => setN((x) => (x >= texto.length ? x : x + 1)), msPorLetra);
+    // a velocidade do texto das Configurações (rápida / normal / lenta)
+    const id = window.setInterval(() => setN((x) => (x >= texto.length ? x : x + 1)), Math.max(8, Math.round(msPorLetra * fatorVelocidadeTexto())));
     return () => window.clearInterval(id);
   }, [chave, texto]);
   // Cada letra nova faz a "voz" (só enquanto está digitando, não quando o toque completa).
@@ -248,21 +258,16 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
   const q = quadros[i];
   const emocaoQ = q ? emocaoDa(q) : { emocao: 'normal' as Emocao, jeito: undefined };
   const [mostrado, completo, completar] = useDigitando(q?.texto ?? '', i, q?.quem ?? (q ? 'narrador' : undefined), emocaoQ.jeito === 'devagar' ? 70 : emocaoQ.jeito === 'grito' ? 22 : 28, { jeito: emocaoQ.jeito, emocao: emocaoQ.emocao });
-  // AUTO: a cena segue sozinha depois de ler (fica lembrado neste aparelho).
-  const [auto, setAuto] = useState(() => {
-    try {
-      return localStorage.getItem('coliseu.cutscene.auto') === '1';
-    } catch {
-      return false;
-    }
-  });
+  // AUTO: a cena segue sozinha depois de ler (é o "avanço automático" das Configurações, lembrado neste aparelho).
+  const auto = usePreferencias().avancoAuto;
+  const semClarao = semClaroes();
   useEffect(() => {
     if (!q) onFim();
     else if (q.som) tocar(q.som);
   }, [q]);
   useEffect(() => {
     if (!auto || !completo || !q) return;
-    const id = window.setTimeout(() => setI((n) => n + 1), 1400 + q.texto.length * 22);
+    const id = window.setTimeout(() => setI((n) => n + 1), esperaAvancoAuto(q.texto));
     return () => window.clearTimeout(id);
   }, [auto, completo, i]);
   if (!q) return null;
@@ -282,7 +287,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
   const variosEmCena = elenco.length > 1 && !!q.quem;
   return (
     <div className="flex flex-col gap-2">
-    <div className={`pixel-box palco-historia relative w-full overflow-hidden ${q.efeito === "tremor" || q.zoom === "susto" ? "tremer-forte" : ""}`}>
+    <div className={`pixel-box palco-historia relative w-full overflow-hidden ${(q.efeito === "tremor" || q.zoom === "susto") && !prefereMenosMovimento() ? "tremer-forte" : ""}`}>
       {/* o cenário, com a câmera se mexendo devagar durante o plano inteiro */}
       <div key={`bg-${plano}`} className={`absolute inset-0 transition-transform duration-700 ease-out ${q.zoom === "perto" ? "scale-[1.18]" : q.zoom === "susto" ? "scale-[1.28] duration-150" : ""} ${efeitoPlano === 'zoom' ? 'cena-aproxima' : efeitoPlano === 'panoramica' ? 'cena-panorama' : 'cena-respira'}`}>
         <CenarioHistoria lugar={q.lugar} />
@@ -295,7 +300,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
       {/* troca de lugar: escurece e clareia */}
       <div key={`fade-${plano}`} className="troca-plano pointer-events-none absolute inset-0 z-[16] bg-black" aria-hidden />
       {/* efeitos */}
-      {q.efeito === 'clarao' && <div key={`fx-${i}`} className="clarao pointer-events-none absolute inset-0 z-20 bg-white" />}
+      {q.efeito === 'clarao' && !semClarao && <div key={`fx-${i}`} className="clarao pointer-events-none absolute inset-0 z-20 bg-white" />}
       {q.efeito === 'escuro' && <div className="pointer-events-none absolute inset-0 z-[5] bg-[radial-gradient(circle,transparent_30%,rgba(0,0,0,0.85))]" />}
       {(q.efeito === 'fogo' || q.efeito === 'faiscas' || q.efeito === 'festa') &&
         Array.from({ length: 16 }, (_, k) => (
@@ -323,15 +328,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
       <div className="absolute bottom-[0.6%] right-2 z-30 flex gap-1">
         <button
           type="button"
-          onClick={() => {
-            const novo = !auto;
-            setAuto(novo);
-            try {
-              localStorage.setItem('coliseu.cutscene.auto', novo ? '1' : '0');
-            } catch {
-              /* sem armazenamento: vale só agora */
-            }
-          }}
+          onClick={() => mudarPreferencia('avancoAuto', !auto)}
           aria-pressed={auto}
           className={`px-2 py-1 font-pixel text-[8px] ${auto ? 'bg-[#f2c14e] text-black' : 'bg-black/60 text-white/70 hover:text-white'}`}
         >
@@ -355,7 +352,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
           </span>
         )}
         <span className={`min-w-0 flex-1 ${q.quem && q.quem !== 'narrador' ? '' : 'text-center'}`}>
-          {q.quem && NOMES[q.quem] && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]">{NOMES[q.quem].toUpperCase()}</span>}
+          {q.quem && NOMES[q.quem] && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]"><span className="texto-acess">{NOMES[q.quem].toUpperCase()}</span></span>}
           <span
             className={`block min-h-[3.9em] leading-snug sm:min-h-[2.6em] ${q.quem ? 'text-white' : 'italic text-white/90'} ${emocaoQ.jeito === 'sussurro' ? 'text-xs italic text-white/70 sm:text-base' : emocaoQ.jeito === 'grito' ? 'text-base font-bold sm:text-xl' : 'text-sm sm:text-lg'}`}
           >

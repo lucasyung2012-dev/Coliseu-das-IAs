@@ -40,6 +40,7 @@ import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { golpeDe as golpeProprio } from '@/game/acao/ataquesProprios';
 import { escolherVantagem, montarOndas, nivelDasCartas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
 import BarraPixel from '@/ui/pixel/BarraPixel';
+import { corAviso, usePreferencias } from '@/ui/preferencias';
 import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
 import { AreaNoChao } from './AreaNoChao';
@@ -503,6 +504,8 @@ export default function LutaAcao() {
 
 export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, premio, premioRara, vestidas, recorde, dica, aulas, onAula }: PropsArena = {}) {
   const [estadoVivo, setEstado] = useState<EstadoAcao>(() => inicial?.() ?? novaLutaAcao());
+  // (20/12/2026) Configurações > ACESSIBILIDADE: avisos com forma e cores seguras
+  const { daltonico } = usePreferencias();
   // O PROTÓTIPO COM A ÁRVORE TODA (06/12/2026): #/luta-acao?arvore=tudo liga todos os níveis dos três, para testar
   useEffect(() => {
     if (inicial || estadoVivo.arvore || !/[?&]arvore=tudo/.test(window.location.hash)) return;
@@ -946,7 +949,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const tremAcerto = ultAcerto && t - ultAcerto.t < 0.22 ? (1 - (t - ultAcerto.t) / 0.22) * ((ultAcerto.valor ?? 0) >= 14 ? 1 : 0.5) : 0;
   const tremor = Math.max(rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0, tremAcerto);
   const ladoAcerto = ultAcerto ? Math.sign(ultAcerto.x - estado.heroi.x) || 1 : 0;
-  const treme = tremor ? `translate(${Math.sin(t * 90) * tremor + (tremAcerto ? ladoAcerto * tremAcerto * 0.6 : 0)}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
+  // (20/12/2026) "Menos movimento" nas Configurações: a tela não treme
+  const treme = tremor && !prefereMenosMovimento() ? `translate(${Math.sin(t * 90) * tremor + (tremAcerto ? ladoAcerto * tremAcerto * 0.6 : 0)}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
   // A ARENA NA DIAGONAL (as Ondas, 06/12/2026, o Lucas: "Minecraft Dungeons na diagonal"): o chão é um losango
   // de blocos visto de cima e de lado; quem está mais no fundo fica mais alto na tela e atrás. A câmera segue o gladiador.
   const P = estado.profundo ?? 0;
@@ -1184,7 +1188,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const sa = saidaAgora(i);
     const ch = sa ? { ...ch0, dx: ch0.dx + sa.dx, dy: ch0.dy + sa.alto, opacidade: ch0.opacidade * sa.opacidade } : ch0;
     const aviso = i.estado === 'aviso';
-    const cor = i.golpe === 'proprio' ? (golpeProprio(i)?.cor ?? '#ffd04a') : i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
+    // o golpe que não dá para segurar parado (vermelho) e o que dá (amarelo); no modo para daltônicos, laranja e azul
+    const forte = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote';
+    const cor = i.golpe === 'proprio' && !daltonico ? (golpeProprio(i)?.cor ?? '#ffd04a') : corAviso(forte ? 'perigo' : 'cuidado', daltonico);
     const apanhou = t - i.apanhouEm < 0.12;
     const preso = i.presoAte > 0 && t < i.presoAte && i.estado !== 'morto';
     const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
@@ -1205,8 +1211,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {/* onde o golpe vai pegar: a área pisca no chão */}
         {aviso && !ISO && (
           <span
-            className="pointer-events-none absolute -bottom-[4%] block h-[9%] rounded-[50%]"
+            className="aviso-listrado pointer-events-none absolute -bottom-[4%] block h-[9%] rounded-[50%] border-[0.3vmin] border-transparent"
             style={{
+              borderColor: daltonico ? cor : undefined,
               width: i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'fogo3' ? '420%' : i.ataque === 'investida' ? '600%' : i.ataque === 'lanca' ? '150%' : i.ataque === 'garra' ? '80%' : i.ataque === 'pulo' ? '220%' : i.ataque === 'bote' || i.ataque === 'rugido' ? '0%' : '110%',
               [i.dir > 0 ? 'left' : 'right']: '40%',
               background: `linear-gradient(${i.dir > 0 ? 90 : 270}deg, ${cor}cc, ${cor}22)`,
@@ -1244,8 +1251,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         )}
         {aviso && (
           <span className="absolute -top-[22%] left-1/2 flex -translate-x-1/2 flex-col items-center font-pixel" style={{ color: cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
-            <span style={{ fontSize: `${4 + preparo * 3}vmin` }}>!</span>
-            {!(i.tipo === 'feito' && !i.copia) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.golpe === 'proprio' ? golpeProprio(i)?.nome : i.tipo === 'generico' && i.golpe === 'familia' ? ((i.ultimo ?? 0) > 0 ? `${ULTIMO_RECURSO[i.gen?.familia ?? ''] ?? 'FÚRIA'}: CUIDADO, SÃO TRÊS!` : FAMILIAS[i.gen?.familia ?? '']?.texto) : i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
+            {/* no modo para daltônicos, a forma também diz: "!!" num losango = golpe forte (fuja); "!" num quadrado = dá para defender */}
+            <span className={daltonico ? `flex items-center justify-center border-[0.5vmin] bg-black/70 leading-none ${forte ? 'rotate-45' : ''}` : undefined} style={daltonico ? { fontSize: `${3 + preparo * 2}vmin`, borderColor: cor, width: '1.7em', height: '1.7em' } : { fontSize: `${4 + preparo * 3}vmin` }}>
+              <span className={daltonico && forte ? '-rotate-45' : undefined}>{daltonico && forte ? '!!' : '!'}</span>
+            </span>
+            {!(i.tipo === 'feito' && !i.copia) && <span className="texto-acess whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]">{i.golpe === 'proprio' ? golpeProprio(i)?.nome : i.tipo === 'generico' && i.golpe === 'familia' ? ((i.ultimo ?? 0) > 0 ? `${ULTIMO_RECURSO[i.gen?.familia ?? ''] ?? 'FÚRIA'}: CUIDADO, SÃO TRÊS!` : FAMILIAS[i.gen?.familia ?? '']?.texto) : i.tipo === 'feito' ? (CHEFES_ACAO[i.chefe ?? '']?.avisos[i.golpe ?? ''] ?? (i.copia ? 'CÓPIA: CUIDADO COM O TIRO' : '!')) : {fogo: 'FOGO: PULE OU DEFENDA', soco: 'SOCO: DEFENDA OU ESQUIVE', pulo: 'PULO: ESQUIVE OU BATA NO AR', lanca: 'LANÇA: DEFENDA OU ESQUIVE', virote: 'VIROTE: PULE OU DEFENDA', garra: 'GARRA: DEFENDA OU ESQUIVE', finta: 'SOCO: DEFENDA OU ESQUIVE', bote: 'BOTE: SAIA DA MARCA!', rugido: 'RUGIDO: PULE AS ONDAS!', investida: 'INVESTIDA: PULE OU ESQUIVE!', fogo3: 'FOGO DO PEITO: ACHE O BURACO!', bafo: 'BAFO: SAIA DAS MARCAS!', rolar: 'ROLANDO: PULE OU ESQUIVE!', brasas: 'BRASAS: CORRA!', onda: 'ONDA DE CALOR: PULE!', explosao: 'VAI EXPLODIR: FUJA PARA LONGE!', paginas: 'PÁGINAS: PULE AS BAIXAS, FIQUE NO CHÃO NAS ALTAS!', gavetas: 'GAVETAS: SAIA DAS MARCAS!', copias: 'VAI SE COPIAR: OLHE A SOMBRA!', apagao: 'APAGÃO: CUIDADO NO ESCURO!' }[i.ataque ?? 'soco']}</span>}
           </span>
         )}
         {/* O ÚLTIMO RECURSO: uma aura vermelha e dourada pulsando em volta dele enquanto dura */}
@@ -1325,7 +1335,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                   const w = ((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) > 2.6 ? 1.6 : 1.1) / 2;
                   const nx = -e.z;
                   const nz = e.x;
-                  const cor = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' ? '#ff3a3a' : '#ffd04a';
+                  const cor = corAviso(i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' ? 'perigo' : 'cuidado', daltonico);
                   const z0 = i.z ?? 0;
                   const pts = [
                     [i.x + e.x * 0.4 + nx * w, z0 + e.z * 0.4 + nz * w],
@@ -1337,7 +1347,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                   const preparo = Math.max(0, Math.min(1, 1 - (i.estadoAte - t) / 0.7));
                   return (
                     <g key={`aviso-${i.id}`} opacity={0.45 + 0.4 * Math.abs(Math.sin(t * 16))}>
-                      <polygon points={pts.map((p) => p.join(',')).join(' ')} fill={cor} fillOpacity={0.22} stroke={cor} strokeWidth={2} vectorEffect="non-scaling-stroke" />
+                      <polygon points={pts.map((p) => p.join(',')).join(' ')} fill={cor} fillOpacity={0.22} stroke={cor} strokeWidth={daltonico ? 3 : 2} strokeDasharray={daltonico ? '6 4' : undefined} vectorEffect="non-scaling-stroke" />
                       {/* a faixa enche conforme o golpe chega */}
                       <polygon points={[pts[0], [i.x + e.x * (0.4 + (comp - 0.4) * preparo) + nx * w, z0 + e.z * (0.4 + (comp - 0.4) * preparo) + nz * w], [i.x + e.x * (0.4 + (comp - 0.4) * preparo) - nx * w, z0 + e.z * (0.4 + (comp - 0.4) * preparo) - nz * w], pts[4]].map((p) => p!.join(',')).join(' ')} fill={cor} fillOpacity={0.35} />
                     </g>
@@ -1551,7 +1561,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             .filter((ev) => (ev.tipo === 'explosao' || ev.tipo === 'queda' || ev.tipo === 'clarao') && t - ev.t < 0.7)
             .map((ev) => {
               const k = (t - ev.t) / 0.7;
-              if (ev.tipo === 'clarao') return <div key={ev.id} className="pointer-events-none absolute inset-0 z-[33]" style={{ background: `radial-gradient(circle at ${((ev.x - cam) / vista) * 100}% 60%, #fff8 0, #fff4 ${20 + k * 30}%, transparent ${40 + k * 40}%)`, opacity: 1 - k }} />;
+              if (ev.tipo === 'clarao') return <div key={ev.id} className="flash-tela pointer-events-none absolute inset-0 z-[33]" style={{ background: `radial-gradient(circle at ${((ev.x - cam) / vista) * 100}% 60%, #fff8 0, #fff4 ${20 + k * 30}%, transparent ${40 + k * 40}%)`, opacity: 1 - k }} />;
               if (ev.tipo === 'queda') return <span key={ev.id} className="pointer-events-none absolute block rounded-sm border-[0.4vmin] border-black bg-[#8a6a4a]" style={{ left: emXz(ev.x, ev.z), bottom: `${CHAO + Math.max(0, 1 - k * 3) * 70}%`, width: larg(1.2), height: '9%', translate: '-50% 0', zIndex: 32 }} />;
               if (ev.texto === 'PLANO B')
                 return (
@@ -1912,7 +1922,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             .filter((ev) => ev.tipo === 'perfeito' && t - ev.t < 0.5)
             .map((ev) => <BrilhoPerfeito key={`bp-${ev.id}`} x={emXz(ev.x + h.dir * 0.5, ev.z)} y={emY(cx(ev.x) + 1.1)} idade={t - ev.t} />)}
           {/* golpe forte que acertou: a tela pisca de branco por um instante */}
-          {estado.eventos.some((ev) => ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 && t - ev.t < 0.07) && <div className="pointer-events-none absolute inset-0 z-[37] bg-white/25" />}
+          {estado.eventos.some((ev) => ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 && t - ev.t < 0.07) && <div className="flash-tela pointer-events-none absolute inset-0 z-[37] bg-white/25" />}
           {/* o impacto no chão */}
           {estado.eventos
             .filter((ev) => (ev.tipo === 'impacto' || (ev.tipo === 'pousou' && ev.valor)) && t - ev.t < 0.5)

@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
 import Icone from './Icones';
+import { usePreferencias } from '../preferencias';
 
 /**
  * AS BARRAS EM PIXEL (12/12/2026, o Lucas: "destacar mais o fôlego, a barra do fôlego, a do especial, deixar
@@ -13,7 +14,10 @@ export type TipoBarra = 'vida' | 'folego' | 'especial';
 const ICONE: Record<TipoBarra, string> = { vida: 'coracao', folego: 'pulmao', especial: 'estrela' };
 
 /** A cor de cada barra agora (muda quando está no fim). */
-export function corDaBarra(tipo: TipoBarra, frac: number, cansado = false): string {
+export function corDaBarra(tipo: TipoBarra, frac: number, cansado = false, daltonico = false): string {
+  // modo para daltônicos (Configurações): sem verde/vermelho; azul cheia, clara no meio, laranja (e listrada) no fim
+  if (daltonico && tipo === 'vida') return frac < 0.25 ? '#ff8a1a' : frac < 0.5 ? '#d8e4f0' : '#3a8cff';
+  if (daltonico && tipo === 'folego' && cansado) return '#ff8a1a';
   if (tipo === 'vida') return frac < 0.25 ? '#e0402c' : frac < 0.5 ? '#e8c040' : '#4ad46a';
   if (tipo === 'folego') return cansado ? '#e0402c' : frac < 0.25 ? '#ff9a3a' : '#5ab0ff';
   return frac >= 1 ? '#f2c14e' : '#b8902a';
@@ -68,7 +72,8 @@ export default function BarraPixel({
 }) {
   const frac = Math.max(0, Math.min(1, max > 0 ? valor / max : 0));
   const fantasma = useFantasma(frac);
-  const cor = corDaBarra(tipo, frac, cansado);
+  const { daltonico } = usePreferencias();
+  const cor = corDaBarra(tipo, frac, cansado, daltonico);
   const pronto = tipo === 'especial' && frac >= 1;
   const fim = (tipo === 'folego' && (cansado || frac < 0.25)) || (tipo === 'vida' && frac < 0.25);
   const texto = rotulo ?? (tipo === 'folego' && cansado ? 'SEM FÔLEGO!' : pronto ? 'ESPECIAL PRONTO' : '');
@@ -93,7 +98,7 @@ export default function BarraPixel({
         {/* o pedaço que acabou de sair (fica branco um instante e desce) */}
         <div className="absolute inset-y-0 left-0" style={{ width: `${fantasma * 100}%`, background: tipo === 'vida' ? '#fff0e0' : '#fff6c0', opacity: 0.85 }} />
         {/* o enchimento, com o brilho em cima e a sombra embaixo */}
-        <div className="barra-enche absolute inset-y-0 left-0" style={{ width: `${frac * 100}%`, background: `linear-gradient(180deg, ${cor} 0 55%, color-mix(in srgb, ${cor} 70%, #000) 55% 100%)` }}>
+        <div className="barra-enche absolute inset-y-0 left-0" style={{ width: `${frac * 100}%`, background: `${daltonico && fim ? 'repeating-linear-gradient(135deg, #0007 0 0.5vmin, #0000 0.5vmin 1.2vmin), ' : ''}linear-gradient(180deg, ${cor} 0 55%, color-mix(in srgb, ${cor} 70%, #000) 55% 100%)` }}>
           <span className="absolute inset-x-0 top-[12%] block h-[18%] bg-white/45" />
           {pronto && <span className="barra-brilho absolute inset-y-0 block w-[30%]" />}
         </div>
@@ -101,7 +106,7 @@ export default function BarraPixel({
         <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${100 / pedacos}% - max(1px, 0.25vmin)), #000a calc(${100 / pedacos}% - max(1px, 0.25vmin)) ${100 / pedacos}%)` }} />
         {texto && (
           <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap font-pixel leading-none text-white" style={{ fontSize: `calc(${alto} * 0.62)`, textShadow: '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' }}>
-            {texto}
+            <span className="texto-acess">{texto}</span>
           </span>
         )}
       </div>

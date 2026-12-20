@@ -131,6 +131,7 @@ import { Falas, Palco } from './Cenas';
 import { PrimeiroPlano } from './PrimeiroPlano';
 import { usePausado } from './Pausa';
 import Icone from '@/ui/pixel/Icones';
+import { corAviso, usePreferencias } from '@/ui/preferencias';
 import { Retrato } from './Cenarios';
 import { BarrilPixel, Livro } from '@/features/acao/EfeitosEspecial';
 
@@ -256,10 +257,10 @@ export function SpriteInimigo({ e }: { e: EstadoLuta }) {
   return <Sprite grade={v.grade} paleta={v.paleta} espelhar />;
 }
 
-function Barra({ valor, max, cor, rotulo, fina = false }: { valor: number; max: number; cor: string; rotulo: string; fina?: boolean }) {
+function Barra({ valor, max, cor, rotulo, fina = false, listrada = false }: { valor: number; max: number; cor: string; rotulo: string; fina?: boolean; listrada?: boolean }) {
   return (
     <div role="meter" aria-label={rotulo} aria-valuenow={Math.round(valor)} aria-valuemin={0} aria-valuemax={max} className={`w-full border border-black bg-black/60 ${fina ? 'h-1.5 sm:h-2' : 'h-2.5 sm:h-3'}`}>
-      <div className="h-full transition-[width] duration-150" style={{ width: `${(valor / max) * 100}%`, background: cor }} />
+      <div className={`h-full transition-[width] duration-150 ${listrada ? 'vida-listrada' : ''}`} style={{ width: `${(valor / max) * 100}%`, backgroundColor: cor }} />
     </div>
   );
 }
@@ -682,6 +683,7 @@ export function LutaHistoria({
   // Antes de tudo, o inimigo CHEGA (inteiro, com animação): ninguém aparece do nada.
   const entrada = treino || semEntrada ? null : entradaPedida ?? entradaDe(inimigo, !!def.chefao);
   const [fase, setFase] = useState<'chegada' | 'antes' | 'luta' | 'depois' | 'derrota'>(entrada ? 'chegada' : antes?.length ? 'antes' : 'luta');
+  const { daltonico } = usePreferencias();
   useEffect(() => {
     if (!entrada) return;
     const sons = SONS_ENTRADA[entrada];
@@ -840,7 +842,9 @@ export function LutaHistoria({
   const i = e.inimigo;
   const at = ataqueAtual(e);
   const sinal = i.estado === 'sinal';
-  const corSinal = at.tipo === 'corpo' ? '#ffd04a' : at.tipo === 'finta' ? '#ffd04a' : '#ff3a3a';
+  // (20/12/2026) no modo para daltônicos: azul (defenda) e laranja (esquive), e cada aviso com o ícone dele
+  const defendeSinal = at.tipo === 'corpo' || at.tipo === 'finta';
+  const corSinal = corAviso(defendeSinal ? 'cuidado' : 'perigo', daltonico);
   const cheio = e.animo >= ANIMO_MAX;
   const acaoJ = e.tempo < j.acaoAte ? j.acao : 'parado';
   // Os inimigos também ficaram maiores (pedido do Lucas: "os bonecos estão muito pequenininhos").
@@ -915,7 +919,7 @@ export function LutaHistoria({
         <div className="absolute inset-x-2 top-2 z-20 grid grid-cols-2 gap-3">
           <div className="flex flex-col gap-1">
             <span className="font-pixel text-[7px] text-white [text-shadow:1px_1px_0_#000] sm:text-[9px]">{heroi.toUpperCase()}</span>
-            <Barra valor={j.vida} max={j.vidaMax} cor="#4ad46a" rotulo="Sua vida" />
+            <Barra valor={j.vida} max={j.vidaMax} cor={daltonico ? '#3a8cff' : '#4ad46a'} rotulo="Sua vida" listrada={daltonico && j.vida < j.vidaMax * 0.25} />
             <Barra valor={j.folego} max={FOLEGO_MAX} cor={j.folego < 25 ? '#ff8a3a' : '#5ab0ff'} rotulo="Fôlego" fina />
             <Barra valor={e.animo} max={ANIMO_MAX} cor={cheio ? '#f2c14e' : '#c8962a'} rotulo={noColiseu ? 'Plateia' : 'Ânimo'} />
             <span className={`font-pixel text-[6px] sm:text-[8px] ${cheio ? 'piscar text-[#f2c14e]' : 'text-white/70'}`}>
@@ -1058,12 +1062,14 @@ export function LutaHistoria({
               className="absolute -top-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap border-2 border-black px-1 font-pixel text-[7px] text-black sm:text-[10px]"
               style={{ background: corSinal }}
             >
-              ! {at.tipo === 'corpo' || at.tipo === 'finta' ? 'DEFENDA' : 'ESQUIVE'}
+              {daltonico ? <Icone nome={defendeSinal ? 'escudo' : 'esquiva'} className="mr-0.5 inline-block w-2.5 align-middle sm:w-3.5" /> : '! '}
+              {defendeSinal ? 'DEFENDA' : 'ESQUIVE'}
               {i.contra && ' (RÁPIDO!)'}
             </span>
           )}
           {(i.estado === 'aberto' || i.estado === 'atordoado') && (
-            <span className="absolute -top-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap border-2 border-black bg-[#4ad46a] px-1 font-pixel text-[7px] text-black sm:text-[10px]">
+            <span className="absolute -top-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap border-2 border-black px-1 font-pixel text-[7px] text-black sm:text-[10px]" style={{ background: corAviso('bom', daltonico), color: daltonico ? '#fff' : undefined }}>
+              {daltonico && <Icone nome="gladio" className="mr-0.5 inline-block w-2.5 align-middle sm:w-3.5" />}
               {i.estado === 'atordoado' ? (naRede ? 'PRESO!' : 'TONTO!') : 'ABERTO!'}
             </span>
           )}
@@ -1457,12 +1463,14 @@ export function LutaHistoria({
       )}
       <p className="dica-luta text-center text-[10px] text-muted">
         {estilo === 'guardiao'
-          ? 'Amarelo ou vermelho: SEGURE O ESCUDO (na hora certa segura tudo) · depois, DEVOLVER · GLÁDIO no ABERTO · '
+          ? (daltonico ? 'Qualquer aviso' : 'Amarelo ou vermelho') + ': SEGURE O ESCUDO (na hora certa segura tudo) · depois, DEVOLVER · GLÁDIO no ABERTO · '
           : estilo === 'estrategista'
             ? 'Qualquer aviso: ROLAR (ou a REDE, que cancela o ataque) · TRIDENTE no ABERTO · '
             : estilo === 'vidente'
               ? 'Fogo: ESPELHO · o resto: PASSO DE SOMBRA · com luz, LAMPEJO no aviso · '
-              : `Amarelo: ${bot.escudo[1]} · Vermelho: ${bot.esquiva[1]} · ${bot.golpe[1]} no ABERTO · `}cada ação gasta fôlego (barra azul) · cuidado com as fintas<span className="dica-teclado"> · teclado: J, K, L e espaço</span>
+              : daltonico
+                ? `Azul (DEFENDA): ${bot.escudo[1]} · Laranja (ESQUIVE): ${bot.esquiva[1]} · ${bot.golpe[1]} no ABERTO · `
+                : `Amarelo: ${bot.escudo[1]} · Vermelho: ${bot.esquiva[1]} · ${bot.golpe[1]} no ABERTO · `}cada ação gasta fôlego (barra azul) · cuidado com as fintas<span className="dica-teclado"> · teclado: J, K, L e espaço</span>
       </p>
     </div>
   );

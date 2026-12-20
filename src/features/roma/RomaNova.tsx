@@ -1,4 +1,5 @@
 import { GladiadorVestido } from '../coliseu/PecaVestida';
+import { prefereMenosMovimento } from '@/ui/movimento';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
@@ -78,9 +79,10 @@ import { obterProgresso } from '@/game/progresso';
 import type { ChefeLudus, Guardado } from '@/game/roma/romaNova';
 const Mundo3D = lazy(() => import('./Mundo3D'));
 /** O aparelho pediu menos movimento (a escada vira só o escurecer rápido de antes). */
+// (20/12/2026) também a opção "Reduzir animações" das Configurações
 const menosMovimento = () => {
   try {
-    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return prefereMenosMovimento();
   } catch {
     return false;
   }
@@ -746,7 +748,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   useEffect(() => {
     if (!cena) return;
     if (cena.fase === 'indo') {
-      const id = window.setTimeout(() => setCena((v) => (v ? { ...v, fase: 'falando' } : v)), 1600);
+      const id = window.setTimeout(() => setCena((v) => (v ? { ...v, fase: 'falando' } : v)), menosMovimento() ? 250 : 1600);
       return () => window.clearTimeout(id);
     }
     if (cena.fase === 'voltando') {
@@ -754,7 +756,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       if (cena.c.id === 'brutus-batalhas' && !lerMarca()) marcar(MARCA_BATALHAS);
       // a lição das Ondas deixa o Coliseu marcado (a porta grande)
       if (cena.c.id === 'brutus-ondas' && !lerMarca()) marcar(MARCA_COLISEU);
-      const id = window.setTimeout(() => setCena(null), 1000);
+      const id = window.setTimeout(() => setCena(null), menosMovimento() ? 200 : 1000);
       return () => window.clearTimeout(id);
     }
   }, [cena]);
