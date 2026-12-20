@@ -69,7 +69,36 @@ export function girarBraco(arte: string[], ia: IaId, quadro: QuadroGolpe): strin
   return g.map((l) => l.join(''));
 }
 
-export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'normal', quadro?: QuadroGolpe): string[] {
+/**
+ * A POSE PARADA VIVA (20/12/2026, "a luta parece parada"): o quadro 1 da respiração balança o enfeite do alto
+ * (a pluma do Cassius, os cabos e a antena do Octavius, as pontas da coroa do Helios) 1 pixel para trás, e `PISCA` fecha
+ * os olhos. Regiões na grade 44 x 50: [linha de cima, linha de baixo, coluna da esquerda, coluna da direita, dx, dy].
+ */
+export const VIVO_BALANCA = 1;
+export const VIVO_PISCA = 2;
+const ENFEITE: Record<IaId, [number, number, number, number, number, number]> = {
+  claude: [0, 5, 14, 30, -1, 0],
+  chatgpt: [2, 7, 12, 28, -1, 0],
+  gemini: [0, 5, 13, 30, -1, 0],
+};
+function balancarEnfeite(arte: string[], ia: IaId): string[] {
+  const [y0, y1, x0, x1, dx, dy] = ENFEITE[ia];
+  const g = arte.map((l) => [...l]);
+  const pedaco: [number, number, string][] = [];
+  for (let y = y0; y <= y1; y++)
+    for (let x = x0; x <= x1; x++) {
+      const c = arte[y]?.[x];
+      if (c && c !== '.') {
+        pedaco.push([x, y, c]);
+        g[y]![x] = '.';
+      }
+    }
+  // o que ficou embaixo do enfeite (o capacete) não pode virar buraco: só pinta onde ficou vazio ou onde era enfeite
+  for (const [x, y, c] of pedaco) if (g[y + dy]?.[x + dx] !== undefined) g[y + dy]![x + dx] = c;
+  return g.map((l) => l.join(''));
+}
+
+export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'normal', quadro?: QuadroGolpe, vivo = 0): string[] {
   // O equipamento da liga (capa, manto, ombreiras, faixa), no dobro do tamanho da grade antiga.
   const atras: Passo[] = [];
   const frente: Passo[] = [];
@@ -77,7 +106,8 @@ export function gradeGladiador(ia: IaId, liga = 0, expressao: Expressao = 'norma
   else if (liga >= 2) atras.push(['V', 10, 20, 24, 22]);
   if (liga >= 3) frente.push(['G', 26, 20, 7, 4], ['G', 8, 20, 6, 4]);
   if (liga >= 4) frente.push(['G', 16, 6, 12, 2]);
-  const arte = comRosto(GLADIADORES_HD[ia], ia, expressao);
+  const base = vivo & VIVO_BALANCA ? balancarEnfeite(GLADIADORES_HD[ia], ia) : GLADIADORES_HD[ia];
+  const arte = comRosto(base, ia, expressao, !!(vivo & VIVO_PISCA));
   return compor(quadro !== undefined && quadro !== 0 ? girarBraco(arte, ia, quadro) : arte, atras, frente);
 }
 

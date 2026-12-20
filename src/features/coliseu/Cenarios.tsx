@@ -451,14 +451,14 @@ export const escalaDe = (quem: Falante): number => ESCALA[quem] ?? 1;
 
 /** O boneco de quem fala ou aparece em cena. */
 /** O retrato de cada personagem. Os três gladiadores mudam a expressão do rosto (`expressao`). */
-export function Retrato({ quem, espelhar = false, azul = false, expressao, quadro }: { quem: Falante; espelhar?: boolean; azul?: boolean; expressao?: Expressao; quadro?: QuadroGolpe }) {
+export function Retrato({ quem, espelhar = false, azul = false, expressao, quadro, vivo }: { quem: Falante; espelhar?: boolean; azul?: boolean; expressao?: Expressao; quadro?: QuadroGolpe; vivo?: number }) {
   switch (quem) {
     case 'cassius':
-      return <GladiadorPixel ia="claude" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
+      return <GladiadorPixel ia="claude" espelhar={espelhar} expressao={expressao} quadro={quadro} vivo={vivo} />;
     case 'octavius':
-      return <GladiadorPixel ia="chatgpt" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
+      return <GladiadorPixel ia="chatgpt" espelhar={espelhar} expressao={expressao} quadro={quadro} vivo={vivo} />;
     case 'helios':
-      return <GladiadorPixel ia="gemini" espelhar={espelhar} expressao={expressao} quadro={quadro} />;
+      return <GladiadorPixel ia="gemini" espelhar={espelhar} expressao={expressao} quadro={quadro} vivo={vivo} />;
     case 'livia':
     case 'livia-pequena':
       return <Sprite grade={LIVIA} paleta={PALETA_LIVIA} espelhar={espelhar} />;

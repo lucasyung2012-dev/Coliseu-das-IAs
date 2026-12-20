@@ -1,7 +1,7 @@
 import { angulosDoBraco, type QuadroGolpe } from '@/ui/pixel/sprites';
 import type { IaId } from '@/game/personagens';
 import { prefereMenosMovimento } from '@/ui/movimento';
-import { useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
+import { Fragment, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { chavesDoEvento, type MetaTreino as Objetivo } from '@/game/historia/treinos';
 import { CHAVES_HABILIDADE, type Contagem } from '@/game/historia/desafios';
@@ -25,7 +25,9 @@ import { COR_DA_RARIDADE, raridadeDaRara } from '@/game/historia/extrasEquipamen
 import { FrenteArena, FundoArena } from './FundoArena';
 import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia, noMundo } from './EstadioIso';
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
-import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
+import { BrilhoPerfeito, FaiscasAcerto, PreparoInimigo, RastroGolpe, SoltaInimigo } from './EfeitosGolpe';
+import { VIVO_BALANCA, VIVO_PISCA } from '@/ui/pixel/sprites';
+import { pausaDoAcerto, piscando, respiraQuadro } from '@/game/acao/animacao';
 import EscudoCassius from './EscudoCassius';
 import ListaGolpes from './ListaGolpes';
 import { RedeOctavius } from './DefesasPixel';
@@ -335,6 +337,9 @@ function anguloDoBraco(h: Heroi, gq: ReturnType<typeof golpeDe> | null, t: numbe
   return q(ate * (1 - k)) || undefined;
 }
 
+/** O contorno preto dos números da luta (dos quatro lados e a sombra), para ler em cima do fogo e do clarão. */
+const CONTORNO_NUMERO = '0.35vmin 0.35vmin 0 #000, -0.2vmin 0 0 #000, 0.2vmin 0 0 #000, 0 -0.2vmin 0 #000, 0 0.2vmin 0 #000';
+
 /** A pose do gladiador agora: deslocamento, giro e esticada (tudo calculado do estado, quadro a quadro). */
 function pose(h: Heroi, t: number) {
   let dx = 0;
@@ -405,10 +410,10 @@ function pose(h: Heroi, t: number) {
     sy = 1 - Math.abs(passo) * 0.035;
     sx = 1 + Math.abs(passo) * 0.015;
   } else {
-    // parado: respira (o peito sobe e desce) e balança um tiquinho
-    sy = 1 + Math.sin(t * 2.6) * 0.018;
-    sx = 1 - Math.sin(t * 2.6) * 0.006;
-    rot = Math.sin(t * 1.3) * 0.8;
+    // parado: respira em 2 quadros (20/12/2026, pixel de verdade: o peito sobe 1 pixel e desce, sem esticar macio)
+    const q = respiraQuadro(t);
+    sy = q ? 1.021 : 1;
+    sx = q ? 0.994 : 1;
   }
   const desdePouso = t - h.pousouEm;
   if (h.noChao && desdePouso < 0.14 && !h.golpe) {
@@ -575,6 +580,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // quando cada inimigo apareceu e quando caiu (para a ENTRADA e a QUEDA de cada família)
   const apareceu = useRef(new Map<string, number>());
   const caiuEm = useRef(new Map<string, number>());
+  /** Desde quando cada inimigo está no estado de agora (para a animação de soltar o golpe). */
+  const estadoDesde = useRef(new Map<string, { estado: string; desde: number; x: number; z: number; mexeu: number }>());
   const [toque, setToque] = useState(false);
   const [emPe, setEmPe] = useState(false);
   // A forma da arena na tela (altura ÷ largura): 9/16 no computador; no toque ela enche a tela.
@@ -644,9 +651,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           if (dt === 0) return s;
           const novo = passoAcao(s, e, dt);
           for (const ev of novo.eventos) {
-            if (ev.tipo !== 'acerto' || ev.id <= pausaAcerto.current.visto) continue;
+            if ((ev.tipo !== 'acerto' && ev.tipo !== 'dano') || ev.id <= pausaAcerto.current.visto) continue;
             pausaAcerto.current.visto = ev.id;
-            if (!prefereMenosMovimento()) pausaAcerto.current.ate = Math.max(pausaAcerto.current.ate, performance.now() + ((ev.valor ?? 0) >= 14 ? 110 : 55));
+            if (!prefereMenosMovimento()) pausaAcerto.current.ate = Math.max(pausaAcerto.current.ate, performance.now() + pausaDoAcerto(ev.tipo, ev.valor ?? 0));
           }
           if (novo !== s) {
             const g = gravacao.current;
@@ -943,7 +950,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const rugindo = estado.inimigos.some((i) => i.tipo === 'leao' && i.ataque === 'rugido' && (i.estado === 'aviso' || i.estado === 'ataca'));
   const ultAcerto = [...estado.eventos].reverse().find((ev) => ev.tipo === 'acerto');
   // o acerto também sacode a tela (mais forte no golpe forte), puxando para o lado do golpe
-  const tremAcerto = ultAcerto && t - ultAcerto.t < 0.22 ? (1 - (t - ultAcerto.t) / 0.22) * ((ultAcerto.valor ?? 0) >= 14 ? 1 : 0.5) : 0;
+  // (20/12/2026) proporcional ao dano: golpe fraco quase nada, golpe forte sacode de verdade
+  const tremAcerto = ultAcerto && t - ultAcerto.t < 0.22 ? (1 - (t - ultAcerto.t) / 0.22) * Math.max(0.3, Math.min(1.15, (ultAcerto.valor ?? 0) / 13)) : 0;
   const tremor = Math.max(rugindo ? 0.5 : impacto && t - impacto.t < 0.3 ? (1 - (t - impacto.t) / 0.3) * (impacto.tipo === 'impacto' ? 1.2 : 0.6) : 0, tremAcerto);
   const ladoAcerto = ultAcerto ? Math.sign(ultAcerto.x - estado.heroi.x) || 1 : 0;
   const treme = tremor ? `translate(${Math.sin(t * 90) * tremor + (tremAcerto ? ladoAcerto * tremAcerto * 0.6 : 0)}%, ${Math.cos(t * 70) * tremor}%)` : undefined;
@@ -1025,6 +1033,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const ofegante = !!h.cansado || h.folego < folegoMaxDe(h) * 0.25;
   const p = pose(h, t);
   const g = h.golpe ? golpeDe(h, h.golpe.momento) : null;
+  // A POSE PARADA VIVA (20/12/2026): a pluma (ou os cabos, ou a coroa) balança no quadro 1 da respiração, voa para
+  // trás no ar e acompanha o passo; os olhos piscam de vez em quando
+  const passoQ = Math.floor((t * 13) / Math.PI) % 2;
+  const vivoHeroi =
+    ((!h.golpe && (!h.noChao || (Math.abs(h.vx) > 0.5 ? passoQ : !h.defendendo && t >= h.feridoAte && respiraQuadro(t)))) ? VIVO_BALANCA : 0) |
+    (piscando(t) && expressao !== 'dor' && expressao !== 'triste' && expressao !== 'medo' ? VIVO_PISCA : 0);
   const ativo = !!(h.golpe && g && h.golpe.t >= g.antes && h.golpe.t <= g.antes + g.ativo + 0.04);
   const ultimoGolpe = [...estado.eventos].reverse().find((ev) => ev.tipo === 'golpe');
   // na diagonal: o lado da tela para onde o gladiador olha (vem de para onde ele está virado no chão)
@@ -1187,10 +1201,30 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const cor = i.golpe === 'proprio' ? (golpeProprio(i)?.cor ?? '#ffd04a') : i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'lanca' || i.ataque === 'investida' || i.ataque === 'fogo3' || i.ataque === 'bote' ? '#ff3a3a' : '#ffd04a';
     const apanhou = t - i.apanhouEm < 0.12;
     const preso = i.presoAte > 0 && t < i.presoAte && i.estado !== 'morto';
-    const anda = i.estado === 'anda' && i.tipo !== 'boneco' ? Math.abs(Math.sin(t * 9)) * 0.05 : 0;
+    // (20/12/2026) desde quando está neste estado e se está andando de verdade (cada um no seu ritmo, não todos juntos)
+    let reg = estadoDesde.current.get(i.id);
+    if (!reg || reg.estado !== i.estado || t < reg.desde) {
+      reg = { estado: i.estado, desde: t, x: i.x, z: i.z ?? 0, mexeu: reg?.mexeu ?? -9 };
+      estadoDesde.current.set(i.id, reg);
+    }
+    if (Math.abs(i.x - reg.x) + Math.abs((i.z ?? 0) - reg.z) > 0.001) reg.mexeu = t;
+    reg.x = i.x;
+    reg.z = i.z ?? 0;
+    const noEstado = t - reg.desde;
+    const fase = ((i.id.charCodeAt(i.id.length - 1) * 7 + i.id.length * 3) % 17) * 0.13;
+    const andando = t - reg.mexeu < 0.1;
+    const vivo = i.estado !== 'morto' && i.tipo !== 'boneco' && !preso;
+    // andando: sobe e desce em passos (2 quadros); parado: respira em 2 quadros (cansado respira mais fundo)
+    const anda = i.estado === 'anda' && vivo && andando ? (Math.floor((t + fase) * 7) % 2) * 0.06 : 0;
+    const respira = vivo && !aviso && i.estado !== 'ataca' && !andando ? respiraQuadro(t, fase) * (i.estado === 'atordoado' ? 0.05 : 0.028) : 0;
     // preparando o golpe: encolhe para trás; na hora do golpe, avança
     const preparo = aviso ? Math.max(0, Math.min(1, 1 - (i.estadoAte - t) / (i.ataque === 'fogo' ? 0.75 : 0.6))) : 0;
-    const avanca = (i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : 0) - (t - i.apanhouEm < 0.25 && i.estado !== 'morto' ? (1 - (t - i.apanhouEm) / 0.25) * 0.18 : 0);
+    // SOLTAR O GOLPE (20/12/2026): no começo do ataque, quem bate de perto dá um bote para a frente e estica; quem
+    // atira dá um tranco para trás (o coice). Dura uns 0,25 s.
+    const deLonge = i.ataque === 'fogo' || i.ataque === 'virote' || i.ataque === 'fogo3' || i.ataque === 'paginas' || i.ataque === 'copias' || i.ataque === 'bafo' || i.ataque === 'brasas' || i.ataque === 'onda';
+    const solta = i.estado === 'ataca' && vivo ? Math.max(0, 1 - noEstado / 0.25) : 0;
+    const bote = solta > 0 ? Math.sin(Math.min(1, (1 - solta) * 1.6) * Math.PI) * (deLonge ? -0.14 : 0.3) : 0;
+    const avanca = (i.estado === 'ataca' && i.ataque === 'soco' ? 0.35 : bote) - (t - i.apanhouEm < 0.25 && i.estado !== 'morto' ? (1 - (t - i.apanhouEm) / 0.25) * 0.18 : 0);
     // o recuo do golpe: inclina para trás e amassa um pouco, voltando macio
     const recuo = t - i.apanhouEm < 0.3 && i.estado !== 'morto' && i.tipo !== 'boneco' ? Math.pow(1 - (t - i.apanhouEm) / 0.3, 2) : 0;
     // na diagonal: o lado da tela para onde ele olha vem do caminho dele no chão
@@ -1220,11 +1254,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             opacity: i.escondido ? 0 : i.tipo === 'arquivista' && !i.copia && apagao && i.estado !== 'atordoado' ? 0.06 : undefined,
             transform: sa
               ? `scaleX(${(sa.olha > 0 ? -1 : 1) * sa.sx}) scaleY(${sa.sy}) rotate(${sa.giro}deg)`
-              : `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.12 + recuo * 0.12)}) scaleY(${(1 + preparo * 0.08 - recuo * 0.16) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + preparo * -6 * idir + recuo * 14}deg)`,
+              : `scaleX(${(i.tipo === 'boneco' ? 1 : idir > 0 ? -1 : 1) * (1 - preparo * 0.14 + recuo * 0.12 + solta * 0.14 - respira * 0.3)}) scaleY(${(1 + preparo * 0.1 - recuo * 0.16 - solta * 0.1 + respira) * ch.sobe}) rotate(${i.estado === 'morto' ? 85 : balanco + Math.round(preparo * 3) * -3 * idir + recuo * 14 + solta * 5 * idir}deg)`,
             transformOrigin: 'bottom center',
             transition: i.estado === 'morto' ? 'transform 500ms ease-in' : undefined,
             filter: sa && sa.escuro > 0.01 ? `brightness(${1 - sa.escuro * 0.95}) drop-shadow(0 0 ${sa.escuro * 1.5}vmin #8a4ad8)` : i.estado === 'morto' ? (ch.queda < 0.08 ? 'brightness(3)' : 'grayscale(1) brightness(0.5)') : t - i.apanhouEm < 0.06 ? 'brightness(0) invert(1)' : apanhou ? 'brightness(2.2)' : i.tipo === 'fornalha' && i.superAte !== undefined ? `brightness(${Math.floor(t * 12) % 2 ? 2.4 : 1.2}) drop-shadow(0 0 2vmin #ff3a1a)` : i.tipo === 'fornalha' && i.estado === 'atordoado' ? 'saturate(0.4) brightness(0.8)' : i.tipo === 'fornalha' && !aviso ? `drop-shadow(0 0 ${((i.calor ?? 0) / 100) * 2}vmin #ff6a2a)` : i.tipo === 'arquivista' && !i.copia && h.quem === 'helios' && copiasVivas > 0 ? 'drop-shadow(0 0 0.8vmin #ffe08a)' : aviso ? `drop-shadow(0 0 1.2vmin ${cor}) drop-shadow(0 0 0.6vmin ${cor})` : undefined,
-            translate: aviso ? `${Math.sin(t * 60) * 1.5}% 0` : undefined,
+            // o tremor do preparo cresce até a hora (em passos de pixel, não macio)
+            translate: aviso ? `${(Math.floor(t * 30) % 2 ? 1 : -1) * (1 + preparo * 2.5)}% 0` : undefined,
           }}
         >
           {(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma) ? <DesenhoForma forma={(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma)!} /> : i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
@@ -1252,6 +1287,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {(i.ultimo ?? 0) > 0 && i.estado !== 'morto' && (
           <span className="pointer-events-none absolute -inset-[18%] block rounded-full" style={{ background: 'radial-gradient(circle, transparent 35%, #ff3a1a55 55%, #f2c14e33 70%, transparent 75%)', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 10)), zIndex: -1 }} />
         )}
+        {/* O PODER DO INIMIGO (20/12/2026): o anel no chão que fecha, os pontinhos subindo e o brilho de "vai agora"; e,
+            ao soltar, o anel que abre e os quadradinhos espirrando para a frente */}
+        {aviso && vivo && <PreparoInimigo k={preparo} cor={cor} t={t} />}
+        {solta > 0 && <SoltaInimigo k={1 - solta} cor={cor} dir={idir} />}
         {/* PREPARANDO O GOLPE (29/11/2026, mais detalhe): faíscas da cor do ataque sendo puxadas para ele, cada vez mais perto */}
         {aviso &&
           i.tipo !== 'boneco' &&
@@ -1631,7 +1670,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? (Math.floor(t * 28) % 2 ? 'brightness(2.4) saturate(0)' : 'sepia(1) saturate(4) hue-rotate(-30deg)') : undefined,
               }}
             >
-              <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} quadro={quadroGolpe} />
+              <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} quadro={quadroGolpe} vivo={vivoHeroi} />
             </div>
             {/* SEM FÔLEGO: as baforadas saindo da boca (cansado, mais e maiores) */}
             {ofegante &&
@@ -1814,54 +1853,72 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             // para onde o tiro aponta na tela (na diagonal, o caminho no chão vira uma linha inclinada)
             const vz = q.vz ?? 0;
             const giro = ISO ? `${Math.atan2(-((q.vx + vz) * B_ISO + (q.gravidade ? q.vy : 0)), (q.vx - vz) * A_ISO) * (180 / Math.PI)}deg` : q.gravidade ? `${Math.atan2(-q.vy, q.vx) * (180 / Math.PI)}deg` : q.vx < 0 ? '180deg' : undefined;
+            // O RASTRO (20/12/2026, "os poderes quase não se mexem"): quadradinhos ficando para trás do tiro, em passos
+            const corRastro = q.tipo === 'pagina' ? '#c8a0ff' : q.tipo === 'raio' ? '#ffe08a' : q.tipo === 'rede' ? '#d8cfb4' : q.tipo === 'tiro' ? (q.acertou.includes('segue') ? '#c8a0ff' : '#ffd04a') : q.de === 'heroi' ? '#9fe8ff' : '#ff8a3a';
+            const rastro =
+              q.tipo === 'onda' || q.tipo === 'barril' || q.tipo === 'arpao'
+                ? null
+                : [1, 2, 3].map((n) => {
+                    const atras = n * 0.045;
+                    const zq = (q.z ?? h.z ?? 0) - (q.vz ?? 0) * atras;
+                    return <span key={`r-${q.id}-${n}`} className="pointer-events-none absolute block aspect-square" style={{ left: emXz(q.x - q.vx * atras, zq), bottom: emYz(q.y - (q.gravidade ? q.vy * atras : 0), zq), width: `${1.5 - n * 0.35}vmin`, translate: '-50% 50%', background: n === 1 ? '#fff6c0' : corRastro, opacity: 0.75 - n * 0.2, zIndex: P ? 12 + zi(zq, q.x) : 29 }} />;
+                  });
             const estilo: CSSProperties = { left: emXz(q.x, q.z ?? h.z), bottom: emYz(q.y, q.z ?? h.z), translate: '-50% 50%', zIndex: P ? 12 + zi(q.z ?? h.z, q.x) : 30 };
-            if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : undefined, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
-            if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
-            if (q.tipo === 'tiro')
-              return (
-                <span
-                  key={q.id}
-                  className={`absolute block ${q.acertou.includes('segue') ? 'w-[4.5%]' : 'w-[3%]'}`}
-                  style={{
-                    ...estilo,
-                    rotate: giro,
-                    // os orbes que seguem (Eclipse): brilham em roxo para dar para ver no escuro
-                    filter: q.acertou.includes('segue') ? `drop-shadow(0 0 1.4vmin #c8a0ff) brightness(${1.4 + 0.4 * Math.sin(t * 12)})` : undefined,
-                  }}
-                >
-                  <DesenhoForma forma={q.forma ?? 'bola'} />
-                </span>
-              );
-            if (q.tipo === 'pagina') return <span key={q.id} className="absolute block aspect-[4/3] w-[2.8%] rounded-[0.3vmin] border-[0.3vmin] border-[#5a4a3a]" style={{ ...estilo, background: 'repeating-linear-gradient(#f4ecd8 0 22%, #b8a888 22% 30%)', rotate: `${Math.sin(t * 20 + q.id) * 25}deg`, boxShadow: '0 0 1vmin #a86ad8' }} />;
-            if (q.tipo === 'brasa') return <span key={q.id} className="absolute block aspect-square w-[2.6%] rounded-full" style={{ ...estilo, background: 'radial-gradient(circle, #fff6c0, #ff8a3a 50%, #c0283c)', boxShadow: '0 0 1.6vmin #ff6a1a' }} />;
-            if (q.tipo === 'onda')
-              return (
-                <span key={q.id} className="absolute block" style={{ left: emXz(q.x, q.z), bottom: emY(cx(q.x)), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: P ? 12 + zi(q.z ?? h.z, q.x) : 30 }}>
-                  {/* o rastro de poeira atrás */}
-                  <span className="absolute bottom-0 block h-[30%] w-[160%] rounded-full" style={{ [q.vx > 0 ? 'right' : 'left']: '40%', background: `linear-gradient(${q.vx > 0 ? 270 : 90}deg, #e8d8b0aa, transparent)` } as CSSProperties} />
-                  {/* a onda: um arco alto e brilhante */}
-                  <span className="absolute inset-0 block rounded-t-[50%] border-x-[0.6vmin] border-t-[0.8vmin] border-[#fff2a0]" style={{ background: 'linear-gradient(#ffe08a00, #ffb04a99 60%, #ff6a2acc)', boxShadow: '0 0 2.4vmin #ff8a3a, inset 0 0 1.4vmin #fff2a0', scale: `1 ${0.85 + 0.15 * Math.abs(Math.sin(t * 20))}`, transformOrigin: 'bottom' }} />
-                  <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 font-pixel text-[2vmin] text-[#fff2a0]" style={{ textShadow: '0.3vmin 0.3vmin 0 #000' }}>
-                    PULE!
+            const desenho = (() => {
+              if (q.tipo === 'raio') return <span key={q.id} className="absolute block h-[1.6vmin] w-[9%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : undefined, background: 'linear-gradient(90deg, transparent, #fff8c0, #ffe08a, transparent)', boxShadow: '0 0 2vmin #ffe08a' }} />;
+              if (q.tipo === 'rede') return <span key={q.id} className="absolute block aspect-square w-[5%] rounded-sm border-2 border-[#d8cfb4]" style={{ ...estilo, backgroundImage: 'repeating-linear-gradient(45deg, #d8cfb455 0 2px, transparent 2px 6px), repeating-linear-gradient(-45deg, #d8cfb455 0 2px, transparent 2px 6px)', rotate: `${t * 400}deg` }} />;
+              if (q.tipo === 'tiro')
+                return (
+                  <span
+                    key={q.id}
+                    className={`absolute block ${q.acertou.includes('segue') ? 'w-[4.5%]' : 'w-[3%]'}`}
+                    style={{
+                      ...estilo,
+                      rotate: giro,
+                      // os orbes que seguem (Eclipse): brilham em roxo para dar para ver no escuro
+                      filter: q.acertou.includes('segue') ? `drop-shadow(0 0 1.4vmin #c8a0ff) brightness(${1.4 + 0.4 * Math.sin(t * 12)})` : undefined,
+                    }}
+                  >
+                    <DesenhoForma forma={q.forma ?? 'bola'} />
                   </span>
-                </span>
-              );
-            if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
-            if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
-            if (q.tipo === 'barril')
-              return (
-                <span key={q.id}>
-                  {q.de === 'heroi' && q.y > 0.3 && (
-                    <span className="pointer-events-none absolute block" style={{ ...marca(q.x, q.z, 1.8), height: ISO ? 'auto' : '4%', zIndex: 9 }}>
-                      <AlvoBarril t={t} perto={Math.max(0, 1 - q.y / 7)} />
+                );
+              if (q.tipo === 'pagina') return <span key={q.id} className="absolute block aspect-[4/3] w-[2.8%] rounded-[0.3vmin] border-[0.3vmin] border-[#5a4a3a]" style={{ ...estilo, background: 'repeating-linear-gradient(#f4ecd8 0 22%, #b8a888 22% 30%)', rotate: `${Math.sin(t * 20 + q.id) * 25}deg`, boxShadow: '0 0 1vmin #a86ad8' }} />;
+              if (q.tipo === 'brasa') return <span key={q.id} className="absolute block aspect-square w-[2.6%] rounded-full" style={{ ...estilo, background: 'radial-gradient(circle, #fff6c0, #ff8a3a 50%, #c0283c)', boxShadow: '0 0 1.6vmin #ff6a1a' }} />;
+              if (q.tipo === 'onda')
+                return (
+                  <span key={q.id} className="absolute block" style={{ left: emXz(q.x, q.z), bottom: emY(cx(q.x)), width: larg(1.1), height: '16%', translate: '-50% 0', zIndex: P ? 12 + zi(q.z ?? h.z, q.x) : 30 }}>
+                    {/* o rastro de poeira atrás */}
+                    <span className="absolute bottom-0 block h-[30%] w-[160%] rounded-full" style={{ [q.vx > 0 ? 'right' : 'left']: '40%', background: `linear-gradient(${q.vx > 0 ? 270 : 90}deg, #e8d8b0aa, transparent)` } as CSSProperties} />
+                    {/* a onda: um arco alto e brilhante */}
+                    <span className="absolute inset-0 block rounded-t-[50%] border-x-[0.6vmin] border-t-[0.8vmin] border-[#fff2a0]" style={{ background: 'linear-gradient(#ffe08a00, #ffb04a99 60%, #ff6a2acc)', boxShadow: '0 0 2.4vmin #ff8a3a, inset 0 0 1.4vmin #fff2a0', scale: `1 ${0.85 + 0.15 * Math.abs(Math.sin(t * 20))}`, transformOrigin: 'bottom' }} />
+                    <span className="absolute -top-[30%] left-1/2 -translate-x-1/2 font-pixel text-[2vmin] text-[#fff2a0]" style={{ textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+                      PULE!
                     </span>
-                  )}
-                  <span className="absolute block aspect-[6/7] w-[6%]" style={{ ...estilo, filter: 'drop-shadow(0.5vmin 0.5vmin 0 #0006)' }}>
-                    <BarrilPixel girando={(q.y * 40) % 360} />
                   </span>
-                </span>
-              );
-            return <span key={q.id} className="absolute block aspect-square w-[3.4%] rounded-full" style={{ ...estilo, background: q.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 1.5vmin #ff8a3a' }} />;
+                );
+              if (q.tipo === 'virote') return <span key={q.id} className="absolute block h-[0.7vmin] w-[5%] rounded-full" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #c8962a, #e8e0d0)', boxShadow: '0 0 1vmin #ff5a3a' }} />;
+              if (q.tipo === 'arpao') return <span key={q.id} className="absolute block h-[0.8vmin] w-[6%]" style={{ ...estilo, rotate: ISO ? giro : q.vx < 0 ? '180deg' : undefined, background: 'linear-gradient(90deg, #6a4220, #b9c2dc)' }} />;
+              if (q.tipo === 'barril')
+                return (
+                  <span key={q.id}>
+                    {q.de === 'heroi' && q.y > 0.3 && (
+                      <span className="pointer-events-none absolute block" style={{ ...marca(q.x, q.z, 1.8), height: ISO ? 'auto' : '4%', zIndex: 9 }}>
+                        <AlvoBarril t={t} perto={Math.max(0, 1 - q.y / 7)} />
+                      </span>
+                    )}
+                    <span className="absolute block aspect-[6/7] w-[6%]" style={{ ...estilo, filter: 'drop-shadow(0.5vmin 0.5vmin 0 #0006)' }}>
+                      <BarrilPixel girando={(q.y * 40) % 360} />
+                    </span>
+                  </span>
+                );
+              return <span key={q.id} className="absolute block aspect-square w-[3.4%] rounded-full" style={{ ...estilo, background: q.de === 'heroi' ? 'radial-gradient(circle, #fff, #9fe8ff 50%, #2a8ac0)' : 'radial-gradient(circle, #fff6c0, #ff8a3a 45%, #c0283c)', boxShadow: '0 0 1.5vmin #ff8a3a' }} />;
+            })();
+            return (
+              <Fragment key={q.id}>
+                {rastro}
+                {desenho}
+              </Fragment>
+            );
           })}
 
           {/* A CHEGADA E A QUEDA DOS INIMIGOS COMUNS: poeira de quem cai do alto, fumaça de quem sobe do chão, riscos de
@@ -1969,8 +2026,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             if (!texto) return null;
             const cor = ev.tipo === 'semfolego' || ev.tipo === 'guarda' ? '#ff9a3a' : ev.tipo === 'cura' ? '#6ae88a' : ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;
+            // os números de dano pulam (grande, encolhe, assenta) e têm contorno dos quatro lados (dá para ler em cima de tudo)
+            const numero = ev.tipo === 'acerto' || ev.tipo === 'dano';
             return (
-              <span key={ev.id} className="pointer-events-none absolute z-40 whitespace-nowrap font-pixel" style={{ left: emXz(ev.x, ev.z), bottom: emY(ev.y + idade * 1.3), translate: '-50% 0', color: cor, fontSize: ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 ? '4.6vmin' : ev.tipo === 'acerto' || ev.tipo === 'dano' ? '3.4vmin' : '2.4vmin', textShadow: '0.3vmin 0.3vmin 0 #000', opacity: Math.max(0, 1 - idade / 1.2), scale: `${idade < 0.08 ? 1.4 : 1}` }}>
+              <span key={ev.id} className="pointer-events-none absolute z-40 whitespace-nowrap font-pixel" style={{ left: emXz(ev.x, ev.z), bottom: emY(ev.y + idade * 1.3), translate: '-50% 0', color: cor, fontSize: ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 ? '4.6vmin' : ev.tipo === 'acerto' || ev.tipo === 'dano' ? '3.4vmin' : '2.4vmin', textShadow: CONTORNO_NUMERO, opacity: Math.max(0, 1 - idade / 1.2), scale: `${numero ? (idade < 0.06 ? 1.6 : idade < 0.13 ? 0.9 : 1) : idade < 0.08 ? 1.4 : 1}` }}>
                 {texto}
               </span>
             );

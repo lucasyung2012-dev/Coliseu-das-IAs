@@ -64,10 +64,10 @@ export function PecaVestida({ rara, espelhar = false }: { rara?: string; espelha
 }
 
 /** O gladiador com a peça que ele está vestindo. */
-export function GladiadorVestido({ quem, espelhar, expressao, peca, quadro }: { quem: Falante; espelhar?: boolean; expressao?: Expressao; peca?: string; quadro?: QuadroGolpe }) {
+export function GladiadorVestido({ quem, espelhar, expressao, peca, quadro, vivo }: { quem: Falante; espelhar?: boolean; expressao?: Expressao; peca?: string; quadro?: QuadroGolpe; vivo?: number }) {
   return (
     <div className="relative">
-      <Retrato quem={quem} espelhar={espelhar} expressao={expressao} quadro={quadro} />
+      <Retrato quem={quem} espelhar={espelhar} expressao={expressao} quadro={quadro} vivo={vivo} />
       <PecaVestida rara={peca} espelhar={espelhar} />
     </div>
   );

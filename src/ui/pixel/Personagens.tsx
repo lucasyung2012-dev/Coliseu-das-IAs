@@ -12,19 +12,19 @@ interface Base {
 
 // As grades mudam pouco (3 IAs × 5 ligas × 9 expressões): guardadas depois de desenhadas.
 const cache = new Map<string, string[]>();
-function grade(ia: IaId, liga: number, expressao: Expressao, quadro?: QuadroGolpe) {
-  const k = `${ia}-${liga}-${expressao}-${quadro ?? ''}`;
-  if (!cache.has(k)) cache.set(k, gradeGladiador(ia, liga, expressao, quadro));
+function grade(ia: IaId, liga: number, expressao: Expressao, quadro?: QuadroGolpe, vivo = 0) {
+  const k = `${ia}-${liga}-${expressao}-${quadro ?? ''}-${vivo}`;
+  if (!cache.has(k)) cache.set(k, gradeGladiador(ia, liga, expressao, quadro, vivo));
   return cache.get(k)!;
 }
 
 /** Gladiador em pixel. `liga` (0 a 4) muda o equipamento; `armadura` vem da Maestria. */
-export function GladiadorPixel({ ia, armadura, liga = 0, className, escala, espelhar, expressao = 'normal', quadro }: Base & { ia: IaId; armadura?: Armadura; liga?: number; expressao?: Expressao; quadro?: QuadroGolpe }) {
+export function GladiadorPixel({ ia, armadura, liga = 0, className, escala, espelhar, expressao = 'normal', quadro, vivo = 0 }: Base & { ia: IaId; armadura?: Armadura; liga?: number; expressao?: Expressao; quadro?: QuadroGolpe; vivo?: number }) {
   const p = PERSONAGENS[ia];
   return (
     <span className={`relative block ${className ?? ''}`} style={escala ? { width: 23 * escala } : undefined}>
       <Sprite
-        grade={grade(ia, liga, expressao, quadro)}
+        grade={grade(ia, liga, expressao, quadro, vivo)}
         vista={quadro ? [Math.max(...grade(ia, liga, expressao).map((l) => l.length)), grade(ia, liga, expressao).length] : undefined}
         paleta={paletaGladiador(p.cor, armadura, ia)}
         titulo={`${p.gladiador}, ${p.titulo}`}

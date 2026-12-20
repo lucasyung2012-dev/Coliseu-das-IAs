@@ -45,10 +45,14 @@ function carimbar(g: string[][], x: number, y: number, linhas: string[]) {
 }
 const espelho = (linhas: string[]) => linhas.map((l) => [...l].reverse().join(''));
 
-/** O desenho com o rosto da expressão. */
-export function comRosto(arte: string[], ia: 'claude' | 'chatgpt' | 'gemini', expressao: Expressao = 'normal'): string[] {
+/** O olho fechado (piscando): só o risco do meio. */
+export const OLHO_FECHADO = ['...', 'KKK', '...'];
+
+/** O desenho com o rosto da expressão. `piscando`: os olhos fechados por um quadro (a pose parada viva). */
+export function comRosto(arte: string[], ia: 'claude' | 'chatgpt' | 'gemini', expressao: Expressao = 'normal', piscando = false): string[] {
   const r = ROSTO[ia];
-  const e = EXPRESSOES[expressao] ?? EXPRESSOES.normal;
+  const e0 = EXPRESSOES[expressao] ?? EXPRESSOES.normal;
+  const e = piscando ? { ...e0, olho: OLHO_FECHADO, olhoD: undefined } : e0;
   const g = arte.map((l) => [...l]);
   if (r.sobY !== undefined) {
     carimbar(g, r.xl, r.sobY, e.sob);
