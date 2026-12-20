@@ -60,7 +60,8 @@ export interface OndaDaLista {
 /**
  * A ORDEM DAS ONDAS (06/12/2026, o Lucas: "vem os 4 primeiros. Aí depois vem os próximos 4 até chegar no último.
  * Aí depois vem os 4 com o chefão [...] quando acabar, vai aumentando o número").
- * - onda 1: o TREINO, com os 4 primeiros bem fracos (para aprender);
+ * - onda 1: o TREINO, com os 3 primeiros bem fracos (para aprender): entram 2 e, quando sobra 1, chega o terceiro
+ *   (20/12/2026, os jogadores de teste: "o treino com 4 de uma vez é difícil demais");
  * - depois os comuns de 4 em 4, na ordem da lista, até o fim (20 ondas);
  * - depois cada chefão (do mais fraco ao Núcleo) com mais 4 comuns: 1 a 4 + o 1º chefão, 5 a 8 + o 2º...;
  * - acabou o Núcleo: 5 comuns + cada chefão, depois 6, depois 7... para sempre.
@@ -68,7 +69,7 @@ export interface OndaDaLista {
 export function ondaDaLista(n: number): OndaDaLista {
   const C = COMUNS.length;
   const pega = (de: number, quantos: number) => Array.from({ length: quantos }, (_, k) => COMUNS[(de + k) % C]!);
-  if (n === 0) return { ids: pega(0, 4), treino: true };
+  if (n === 0) return { ids: pega(0, TREINO.total), treino: true };
   const comuns = Math.ceil(C / 4);
   if (n <= comuns) return { ids: pega((n - 1) * 4, 4) };
   const resto = n - comuns - 1;
@@ -83,8 +84,11 @@ export function ondaDaLista(n: number): OndaDaLista {
  * Nas Ondas eles vêm em turma, então começam com metade da vida da história; o treino é bem mais fraco.
  */
 // 11/12/2026 (o Lucas: "fácil demais"): um pouco mais de vida e de dano; o treino continua fraquinho
-export const forcaDaOnda = (n: number) => (n === 0 ? 0.3 : 0.55 + 0.015 * n);
-export const danoDaOnda = (n: number) => (n === 0 ? 0.5 : 0.85 + 0.012 * n);
+// 20/12/2026 (os jogadores de teste perderam no treino): o treino ficou bem mais fraco, mais lento e avisa com mais calma
+export const forcaDaOnda = (n: number) => (n === 0 ? 0.22 : 0.55 + 0.015 * n);
+export const danoDaOnda = (n: number) => (n === 0 ? 0.35 : 0.85 + 0.012 * n);
+/** A ONDA DE TREINO: quantos ao todo, quantos entram de começo, e quanto mais devagar eles andam e avisam. */
+export const TREINO = { total: 3, deComeco: 2, vel: 0.7, aviso: 1.5 };
 
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
 export function inimigosDaOnda(n: number): Inimigo[] {
@@ -96,7 +100,8 @@ export function inimigosDaOnda(n: number): Inimigo[] {
     const i = inimigoDaHistoria(def, 12 + k * 1.6, `onda-${id}`, 1.4 + k * 0.4);
     // o chefão vem com um pouco mais de vida que os comuns da onda (ele aguenta a turma toda)
     const vida = Math.max(1, Math.round(i.vidaMax * (def.chefao ? Math.min(1, f + 0.2) : f)));
-    const gen = i.gen && { ...i.gen, fases: i.gen.fases.map((fase) => fase.map((a) => ({ ...a, dano: Math.max(1, Math.round(a.dano * d)) }))) };
+    const calmo = n === 0;
+    const gen = i.gen && { ...i.gen, vel: calmo ? i.gen.vel * TREINO.vel : i.gen.vel, fases: i.gen.fases.map((fase) => fase.map((a) => ({ ...a, dano: Math.max(1, Math.round(a.dano * d)), ...(calmo ? { aviso: a.aviso * TREINO.aviso } : {}) }))) };
     // o ataque próprio (ataquesProprios.ts) fica mais forte com a onda, e avisa conforme o lugar dele na lista
     const forcaGolpe = Math.max(1, Math.round((i.forcaGolpe ?? 12) * d));
     const lista: [number, number] = [Math.max(0, LISTA_DAS_ONDAS.indexOf(id)), LISTA_DAS_ONDAS.length];
@@ -164,11 +169,15 @@ export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoA
   for (let n = 0; n < ONDAS_NA_FILA; n++) cenas[n] ??= arena;
   const fila = Array.from({ length: ONDAS_NA_FILA }, (_, n) => inimigosDaOnda(n));
   const primeira = cenas[comeco] ?? arena;
+  // o treino: entram 2, o resto vem de reforço (motor.ts: chegarReforco)
+  const deComeco = comeco === 0 ? fila[0]!.slice(0, TREINO.deComeco) : fila[comeco]!;
+  const reforcos = comeco === 0 ? fila[0]!.slice(TREINO.deComeco) : [];
   return {
     ...s,
     nomeArena: 'AS ONDAS DO COLISEU',
     heroi: { ...s.heroi, x: COMECO_ONDAS.x, dir: 1, z: COMECO_ONDAS.z },
-    inimigos: fila[comeco]!.map((i, n) => {
+    ...(reforcos.length ? { reforcos } : {}),
+    inimigos: deComeco.map((i, n) => {
       const lugar = lugarNoPortao(largura, FUNDURA, n, COMECO_ONDAS.x, COMECO_ONDAS.z);
       return { ...i, id: `${i.id}-${comeco}-${n}`, ...lugar, dir: (lugar.x > COMECO_ONDAS.x ? -1 : 1) as 1 | -1 };
     }),

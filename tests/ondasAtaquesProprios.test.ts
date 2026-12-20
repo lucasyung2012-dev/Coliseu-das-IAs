@@ -110,7 +110,8 @@ describe('ataque próprio no motor', () => {
   const DT = 1 / 30;
   const save = () => ({ ...criarSaveUnica(), teste: true, pecas: 0 });
   const ondaDe = (id: string) => {
-    for (let n = 0; n < ONDAS_NA_FILA; n++) if (ondaDaLista(n).ids.includes(id)) return n;
+    // da onda 1 em diante (no treino, o terceiro só entra de reforço; a onda 1 tem os mesmos e mais)
+    for (let n = 1; n < ONDAS_NA_FILA; n++) if (ondaDaLista(n).ids.includes(id)) return n;
     return 1;
   };
   for (const id of LISTA_DAS_ONDAS)

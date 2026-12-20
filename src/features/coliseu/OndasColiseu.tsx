@@ -28,17 +28,19 @@ export function falasDoFim(ondas: number, p: PremioOndas): Fala[] {
 }
 
 /** A ONDA DE TREINO: as dicas, uma depois da outra (rascunho). */
+// 20/12/2026: dicas curtas; a primeira é a que ninguém tinha entendido (o golpe só pega na frente)
 export const DICAS_DO_TREINO = [
-  'ONDA DE TREINO: ESTES QUATRO ESTÃO FRACOS. APRENDA COM ELES.',
-  'A ARENA TEM FUNDO: ANDE PARA CIMA E PARA BAIXO. O GOLPE DE PERTO SÓ PEGA QUEM ESTÁ NA SUA LINHA.',
-  'SÓ DOIS ATACAM DE CADA VEZ. OS OUTROS ESPERAM RONDANDO.',
+  'O GOLPE PEGA NA SUA FRENTE: VIRE PARA O INIMIGO.',
+  'ONDA DE TREINO: ESTES ESTÃO FRACOS. APRENDA COM ELES.',
   'QUEM VAI ATACAR BRILHA ANTES. DEFENDA OU SAIA DA FRENTE.',
-  'OLHE O FÔLEGO (OS PULMÕES): PULAR, ESQUIVAR E O GOLPE FORTE GASTAM. PARE UM INSTANTE E ELE VOLTA.',
+  'BATER ENCHE A ESTRELA. CHEIA: ESPECIAL!',
+  'A ARENA TEM FUNDO: ANDE PARA CIMA E PARA BAIXO.',
+  'PULAR E ESQUIVAR GASTAM FÔLEGO. PARE UM INSTANTE E ELE VOLTA.',
   'TROQUE DE GLADIADOR QUANDO QUISER. CADA UM TEM SEU JEITO.',
-  'ENTRE UMA ONDA E OUTRA VOLTA UM POUCO DE VIDA.',
   'DE 5 EM 5 ONDAS VEM O INTERVALO: DESCANSE E ESCOLHA UMA VANTAGEM.',
 ];
-export const dicaDoTreino = (s: EstadoAcao) => (s.onda === 0 ? DICAS_DO_TREINO[Math.floor(s.t / 6) % DICAS_DO_TREINO.length]! : null);
+/** A dica fica 4,5 s na tela e some por 2,5 s (a tela respira entre uma e outra). */
+export const dicaDoTreino = (s: EstadoAcao) => (s.onda === 0 && s.t % 7 < 4.5 ? DICAS_DO_TREINO[Math.floor(s.t / 7) % DICAS_DO_TREINO.length]! : null);
 
 export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistoria; quem: Quem; onGravar: (s: SaveHistoria) => void; onFim: () => void }) {
   const [fase, setFase] = useState<'conversa' | 'luta' | 'fim'>('conversa');
