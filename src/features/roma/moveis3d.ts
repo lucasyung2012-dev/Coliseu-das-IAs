@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { sorteio } from './pixel3d';
-import { brilho, ci, cx, type Modelo } from './moveis3d/pecas';
+import { brilho, ci, cx, nativo, type Modelo } from './moveis3d/pecas';
 import { MODELOS_BASE } from './moveis3d/base';
 import { MODELOS_LOTE_0 } from './moveis3d/lote0';
 import { MODELOS_LOTE_1 } from './moveis3d/lote1';
@@ -35,6 +35,29 @@ const trofeu: Modelo = (g) => {
   for (const x of [-0.22, 0.22]) cx(g, 0.05, 0.14, 0.03, x, 1.02, -0.1, '#d8a838', 'metal');
   brilho(g, 0.3, 0.02, 0.1, 0, 0.4, 0.16, '#f2c14e');
 };
+
+/**
+ * 20/12/2026 (as casas com átrio): a coluna de dentro e o tanque da chuva no meio do átrio (o implúvio), de
+ * pé em 3D de verdade (o tanque era só pintado no chão).
+ */
+const colunaInterna: Modelo = (g) => {
+  cx(g, 0.7, 0.14, 0.7, 0, 0, 0, '#c8bea8', 'pedra');
+  ci(g, 0.26, 0.3, 2.3, 0, 0.14, 0, '#efe8da', 'pedra', 12);
+  cx(g, 0.66, 0.16, 0.66, 0, 2.44, 0, '#d8d0c0', 'pedra');
+};
+const impluvio: Modelo = nativo((g, _s, { l, f }) => {
+  const W = l - 0.12;
+  const D = f - 0.12;
+  // a borda de mármore, baixinha, e a água no fundo
+  cx(g, W, 0.16, 0.14, 0, 0, -D / 2 + 0.07, '#e8e0d0', 'pedra');
+  cx(g, W, 0.16, 0.14, 0, 0, D / 2 - 0.07, '#e8e0d0', 'pedra');
+  cx(g, 0.14, 0.16, D, -W / 2 + 0.07, 0, 0, '#e8e0d0', 'pedra');
+  cx(g, 0.14, 0.16, D, W / 2 - 0.07, 0, 0, '#e8e0d0', 'pedra');
+  cx(g, W - 0.28, 0.06, D - 0.28, 0, 0, 0, '#3a7a9a', 'liso');
+  cx(g, (W - 0.28) * 0.5, 0.062, (D - 0.28) * 0.3, -0.1, 0, -0.05, '#6aa8c8', 'liso');
+});
+MODELOS['coluna-interna'] = colunaInterna;
+MODELOS.impluvio = impluvio;
 
 /** Tem modelo 3D para esse móvel? */
 export const temModelo3d = (tipo: string) => tipo in MODELOS;

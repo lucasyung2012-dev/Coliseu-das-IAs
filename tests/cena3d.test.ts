@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { descartar, desbotar, ehFixo, fixar, VIDRO } from '@/features/roma/descartar3d';
 import { raiosAteACamera } from '@/features/roma/vista3d';
 import { montarSala } from '@/features/roma/interiores3d';
-import { SALA, type SalaRoma } from '@/game/roma/romaNova';
+import { ALTO_DA_CASA, SALA, type SalaRoma } from '@/game/roma/romaNova';
 import { movel3d } from '@/features/roma/moveis3d';
 import { GEO_CAIXA, matsCaixa } from '@/features/roma/moveis3d/pecas';
 import { vistaDoGuardado } from '@/features/roma/AbrirGuardado';
@@ -95,9 +95,10 @@ describe('a cena 3D de Roma: jogar fora, desbotar e a câmera', () => {
     const sala = { w, h, grade, estilo: 'casa', moveis: [] } as unknown as SalaRoma;
     const i = montarSala(sala, []);
     expect(i.fileiras.length).toBeGreaterThan(0);
-    // todas na altura cheia (4,6 nas casas), inclusive a da frente (a do sul, a mais perto da câmera de antes)
+    // todas na altura cheia (20/12: 3,0 nas casas, quase o dobro do gladiador), inclusive a da frente (a do sul, a
+    // mais perto da câmera de antes)
     for (const f of i.fileiras) {
-      expect(f.alto).toBe(4.6);
+      expect(f.alto).toBe(ALTO_DA_CASA);
       expect(f.m.scale.y).toBe(1);
     }
     expect(i.fileiras.some((f) => f.z === h - 1)).toBe(true);

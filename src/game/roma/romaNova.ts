@@ -545,7 +545,7 @@ export type TipoMovel =
   | 'escada-caracol' | 'braseiro-farol' | 'espelho-farol' | 'lenha-farol' | 'roldana-farol'
   // os detalhes a mais dos interiores que estavam vazios
   | 'pomba-pedestal' | 'oferendas-concordia' | 'banco-marmore' | 'vaso-oliveira' | 'tribuna-juiz' | 'arquivo-processos' | 'banco-espera-basilica' | 'tabuas-leis' | 'cano-chumbo' | 'balde-agua' | 'medidor-agua' | 'ferramentas-aguadeiro' | 'louros-pendurados' | 'disco-sol' | 'banco-templo' | 'cesto-louro' | 'varal-peixe-seco' | 'cama-pescador' | 'lampiao-pescador' | 'rolos-pergaminho' | 'tina-cal' | 'facas-raspar' | 'sino-leilao' | 'cocho-boi' | 'placa-precos' | 'nivel-agua' | 'bacia-amostras' | 'telescopio-pequeno' | 'bau-lumen' | 'mesa-chas' | 'bandeira-verde' | 'escova-cavalo' | 'trofeu-verde' | 'pilha-mapas' | 'banco-desenhista' | 'tinteiro-azul' | 'partituras-parede' | 'bancos-alunos' | 'cimbalos' | 'engrenagem-moinho' | 'pedra-afiar-mo' | 'cesto-trigo' | 'jarros-perfume' | 'toalhas-termas' | 'mosaico-golfinho' | 'estante-copias' | 'lamparina-copista' | 'varal-dentro' | 'bercinho' | 'pilha-canos' | 'ferramentas-encanador' | 'cristais-brutos' | 'lupa-pe' | 'lamparina-pendurada' | 'cesto-pavios' | 'molde-lamparina'
-  | 'mapa-rotas-pombo' | 'cesto-penas' | 'jarros-agua-flor' | 'cesto-petalas' | 'retrato-livia' | 'bau-livia' | 'comoda' | 'despensa' | 'caixa-imagens' | 'impluvio' | 'larario' | 'leito-mesa' | 'ceu-augure' | 'banco-augure' | 'pendulo-sibila' | 'engrenagens-caixa' | 'escada-pintor' | 'baldes-cal' | 'esbocos-chao' | 'panelas-penduradas' | 'cesto-legumes' | 'escudo-guarda' | 'balde-agua-guarda' | 'sementes-saquinhos' | 'carrinho-terra' | 'velas-penduradas' | 'tacho-cera' | 'pes-barro-parede' | 'forno-pequeno-barro' | 'espelho-termas' | 'unguentos-termas' | 'sandalias-banho' | 'capacete-auriga' | 'botas-auriga' | 'pao-pedra' | 'lamparina-tumba' | 'lanterna-fossor' | 'picareta-fossor' | 'alvo-palha' | 'penas-flecha' | 'jarros-fuligem' | 'penas-escrever' | 'redes-votivas' | 'lampada-portuno' | 'boia-cortica' | 'lanterna-barco' | 'frascos-remedio' | 'bacia-curas'
+  | 'mapa-rotas-pombo' | 'cesto-penas' | 'jarros-agua-flor' | 'cesto-petalas' | 'retrato-livia' | 'bau-livia' | 'comoda' | 'despensa' | 'armario-comida' | 'mesa-xadrez' | 'caixa-imagens' | 'impluvio' | 'larario' | 'leito-mesa' | 'ceu-augure' | 'banco-augure' | 'pendulo-sibila' | 'engrenagens-caixa' | 'escada-pintor' | 'baldes-cal' | 'esbocos-chao' | 'panelas-penduradas' | 'cesto-legumes' | 'escudo-guarda' | 'balde-agua-guarda' | 'sementes-saquinhos' | 'carrinho-terra' | 'velas-penduradas' | 'tacho-cera' | 'pes-barro-parede' | 'forno-pequeno-barro' | 'espelho-termas' | 'unguentos-termas' | 'sandalias-banho' | 'capacete-auriga' | 'botas-auriga' | 'pao-pedra' | 'lamparina-tumba' | 'lanterna-fossor' | 'picareta-fossor' | 'alvo-palha' | 'penas-flecha' | 'jarros-fuligem' | 'penas-escrever' | 'redes-votivas' | 'lampada-portuno' | 'boia-cortica' | 'lanterna-barco' | 'frascos-remedio' | 'bacia-curas'
   | 'rosas-secando' | 'pilao-perfume' | 'moedas-cunho' | 'carvao-bronze' | 'sabao-cinza' | 'varal-lencois' | 'sandalias-parede' | 'banco-couro' | 'ferraduras-parede' | 'carvao-ferraria' | 'paes-prateleira' | 'lenha-padaria' | 'lampadas-barro' | 'jarra-agua-oleiro' | 'tesouras-parede' | 'toalhas-barbeiro' | 'rolos-fio' | 'caixa-ferramentas-fio' | 'panos-remendo' | 'balde-goteira' | 'raizes-penduradas' | 'cesto-cogumelos' | 'serrotes-parede' | 'cola-quente' | 'quadrinhos-coliseu' | 'caixa-lembrancas' | 'tabela-corridas' | 'dados-ossos' | 'trombeta-parede' | 'rolos-anuncios' | 'tecidos-coloridos' | 'agulhas-almofada' | 'guirlanda-parede' | 'velas-mortos' | 'chaves-quartos' | 'malas-viajantes' | 'pratos-barro' | 'pao-cesto-refeitorio' | 'escudo-brutus' | 'armadura-brutus' | 'sementes-aves' | 'ninho-palha' | 'chicotes-bigas' | 'graxa-rodas' | 'escudo-azul' | 'canecas-azuis' | 'serpentes-bronze' | 'ex-voto-cura' | 'bacia-sagrada' | 'quadro-vinhos' | 'barril-pequeno-tras' | 'gato-taberna'
   // as Termas
   | 'nichos-roupa' | 'banco-vestiario' | 'cesto-esquecidos' | 'prateleira-vidrinhos' | 'jarras-flavia' | 'alambique-flavia' | 'maca-ticio' | 'braseiro-pedras' | 'anforas-vapor' | 'balcao-vapor' | 'mesa-dados-vapor' | 'ganchos-toalha' | 'sandalias-fila' | 'espelho-vestiario' | 'ramos-secando' | 'frascos-cores' | 'pote-mirra' | 'pedras-quentes' | 'toalhas-mornas' | 'lousa-vapor' | 'barrilete-vapor'
@@ -651,6 +651,8 @@ export interface CoisaRoma {
   barco?: ParadaBarco;
   /** A caixa de imagens do Bairro das Máquinas: o botão vira LIGAR e ela mostra as lutas já vencidas. */
   caixaImagens?: boolean;
+  /** 20/12/2026: o tabuleiro de xadrez em cima da mesa: o botão vira JOGAR e abre o jogo (Xadrez.tsx). */
+  jogo?: 'xadrez';
   /** Um móvel que abre (gaveteiro, baú, estante, despensa): o botão vira ABRIR e a tela mostra ele de perto. */
   guardado?: Guardado;
   /** O BAÚ de um gladiador, no quarto dele no Ludus (bau.ts): abre a tela do baú, não o móvel comum. */
@@ -682,7 +684,7 @@ export interface ItemGuardado { nome: string; icone: string; texto: string; obje
 /** O móvel de perto: cada parte é uma gaveta, uma prateleira, uma porta ou o fundo do baú. */
 export interface Guardado {
   titulo: string;
-  tipo: 'gaveteiro' | 'bau' | 'estante' | 'despensa';
+  tipo: 'gaveteiro' | 'bau' | 'estante' | 'despensa' | 'barril' | 'forno';
   cor?: string;
   /** Na estante, os livros de cada prateleira (ver livrosDaEstante.ts): tocar num deles abre o livro. */
   partes: { nome: string; itens: ItemGuardado[]; livros?: Livro[] }[];
@@ -837,6 +839,14 @@ export type LadoDaEscada = 'sobe' | 'desce' | 'ambos';
 export const TEMPO_DA_ESCADA = { indo: 1000, chegando: 650 };
 /** A altura do alto da escada (o patamar) e a fundura do buraco que desce. */
 export const ALTO_DA_ESCADA = 2.4;
+/**
+ * A altura da parede de dentro das casas com planta (20/12/2026, o Lucas: "as paredes não podem ser
+ * extremamente gigantes"). O gladiador tem uns 1,6 de altura: a parede fica com quase o dobro dele (era 4,6,
+ * quase o triplo). Sem teto: a câmera vem de cima e de trás, e a parede da frente abaixa quando tapa.
+ */
+export const ALTO_DA_CASA = 3.0;
+/** Nos prédios de apartamento (com o poço do elevador na parede, que precisa da roldana lá em cima), um pouco mais. */
+export const ALTO_DO_PREDIO = 4.0;
 export const FUNDO_DA_ESCADA = 1.8;
 /** A passagem é a escada de dentro de uma casa com planta (dos dois lados, um andar da casa)? */
 export const ehEscadaDaCasa = (r: Roma, g: Passagem) => g.tipo === 'escada' && [g.a.andar, g.b.andar].every((a) => ehSala(a) && r.salas[a.slice(5)]?.estilo === 'casa');

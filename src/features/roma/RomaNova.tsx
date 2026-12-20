@@ -34,6 +34,7 @@ import { DONOS, aindaNoMovel, contexto, donoDoLugar, donoEmCasa, falarCom, guard
 import PainelElevador from './PainelElevador';
 import { guardarPonteiro } from './ponteiroElevador';
 const CaixaDeImagens = lazy(() => import('./CaixaDeImagens'));
+const Xadrez = lazy(() => import('./Xadrez'));
 import { Joystick } from '@/ui/Joystick';
 // as Ondas no protótipo (sem save): só carrega quando bate no gongo
 const OndasDoPrototipo = lazy(() => import('../coliseu/OndasColiseu').then((m) => ({ default: m.OndasDoPrototipo })));
@@ -420,6 +421,7 @@ function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
   if (a.tipo === 'coisa' && a.c.bauDe) return { icone: 'bau', texto: 'BAÚ' };
   if (a.tipo === 'coisa' && a.c.guardado) return { icone: 'mao', texto: 'ABRIR' };
   if (a.tipo === 'coisa' && a.c.caixaImagens) return { icone: 'olho', texto: 'LIGAR' };
+  if (a.tipo === 'coisa' && a.c.jogo) return { icone: 'coroa', texto: 'JOGAR' };
   if (a.tipo === 'coisa' && a.c.mirante) return { icone: 'luneta-mirante', texto: 'OLHAR' };
   if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
   if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
@@ -534,6 +536,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [dePerto, setDePerto] = useState<CoisaDePerto | null>(null);
   const [luneta, setLuneta] = useState<ReturnType<typeof vistaDaLuneta> | null>(null);
   const [caixaLigada, setCaixaLigada] = useState(false);
+  // 20/12/2026: o xadrez da mesa (o nome de quem joga com você: o dono da casa)
+  const [xadrez, setXadrez] = useState<string | null>(null);
   /** O painel do elevador aberto (o elevador e o andar em que embarcou). */
   const [elevador, setElevador] = useState<{ e: Elevador; de: number } | null>(null);
   /**
@@ -545,7 +549,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [, setQuadroEscada] = useState(0);
   const conversaRef = useRef(conversa);
   // com um móvel aberto na tela (ou o painel do elevador, ou subindo a escada), o jogo para igual numa conversa
-  conversaRef.current = conversa ?? (aberto || bauAberto || caixaLigada || elevador || naEscada || dePerto || luneta ? { id: 'aberto', falas: [] } : null);
+  conversaRef.current = conversa ?? (aberto || bauAberto || caixaLigada || xadrez !== null || elevador || naEscada || dePerto || luneta ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
   // esperar no banco: primeiro a escolha (até quando), depois o relógio correndo
   const [escolhendo, setEscolhendo] = useState<false | 'banco' | 'cama' | { barco: ParadaBarco } | { reviver: string }>(false);
@@ -921,6 +925,10 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       setConversa({ id: alvo.c.id, falas: m ? falasDaMissao(m, conheceu, feita) : alvo.c.falas });
     } else if (alvo.tipo === 'coisa' && alvo.c.caixaImagens) {
       setCaixaLigada(true);
+    } else if (alvo.tipo === 'coisa' && alvo.c.jogo === 'xadrez') {
+      tocar('selecionar');
+      entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+      setXadrez(alvo.c.falas[0]?.texto ?? '');
     } else if (alvo.tipo === 'coisa' && alvo.c.mirante) {
       // A LUNETA DO MIRANTE (lunetas.ts): olha a cidade lá de cima, com zoom; o caderno anota como as outras coisas
       tocar('passos');
@@ -1140,7 +1148,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const t = window.setTimeout(() => setAcordando(false), 2600);
     return () => window.clearTimeout(t);
   }, [acordando]);
-  const alvo = conversa || aberto || caixaLigada || elevador || naEscada || dePerto || luneta || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
+  const alvo = conversa || aberto || caixaLigada || xadrez !== null || elevador || naEscada || dePerto || luneta || escolhendo || esperando || acordando ? null : pertoRoma(ro, s);
   // na escada: onde o gladiador está agora (o 3D mostra ele nos degraus) e o escuro por cima da tela
   const passoEscada = naEscada ? passoNaEscada(naEscada.ex, naEscada.ey, naEscada.fase === 'indo', naEscada.fase === 'indo' ? naEscada.sobe : !naEscada.sobe, Math.min(1, (performance.now() - naEscada.t0) / TEMPO_DA_ESCADA[naEscada.fase]), naEscada.de) : null;
   // O EQUIPAMENTO de quem anda agora (16/12/2026): a peça vestida e os emblemas (do save; no protótipo, do último save, só para ver)
@@ -1628,6 +1636,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               }}
             />
           )}
+          {xadrez !== null && (
+            <Suspense fallback={null}>
+              <Xadrez onSair={() => setXadrez(null)} />
+            </Suspense>
+          )}
           {caixaLigada && (
             <Suspense fallback={null}>
               <CaixaDeImagens vitorias={vitorias} heroi={heroiDe(s)} onFechar={() => setCaixaLigada(false)} />
@@ -1640,7 +1653,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || elevador || caderno || dePerto || luneta || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
+        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || xadrez !== null || elevador || caderno || dePerto || luneta || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
           <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
           <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
           <div className="flex items-end gap-2">

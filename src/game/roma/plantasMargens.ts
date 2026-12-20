@@ -482,32 +482,310 @@ function fileira(salas: Sala[], y0: number, y1: number, W: number): CSpec[] {
   });
 }
 
-function casa(c: CasaSpec): Montada {
-  const W = c.W ?? 2 + c.frente.reduce((n, s) => n + s.w, 0) + c.frente.length - 1;
+// ================================================================ OS JEITOS DE CASA (20/12/2026)
+/**
+ * AS PLANTAS DIFERENTES (20/12/2026, o Lucas: "as plantas de todas as casas tem que ser diferente... tá tudo
+ * igual: tem a sala principal, aí no meio tem um corredor, na direita no final tem uma escadinha pra subir pro
+ * sótão"). As casas da beira do rio eram todas a mesma: a fileira do fundo, o corredor comprido e a fileira da
+ * frente. Agora cada casa escolhe, pelo id (sempre a mesma para a mesma casa), um dos jeitos:
+ *
+ * - `atrio`: a casa romana de verdade. Entra-se no átrio (com o tanque da chuva no meio e as colunas), e os
+ *   quartos abrem dos dois lados dele.
+ * - `espinha`: o corredor sobe no meio da casa, de pé, com os cômodos dos dois lados (a escada no fim dele).
+ * - `ele`: a casa em L. A frente pega a largura toda; atrás, só uma ala comprida, com o corredor na beirada.
+ * - `enfiada`: sem corredor nos fundos: um cômodo abre para o outro, em fila (como nas casas velhas).
+ * - `corredor`: o jeito de antes (fica para poucas).
+ *
+ * Metade delas sai espelhada (o que era da esquerda vai para a direita, a escada junto). Se o jeito escolhido
+ * não couber (um móvel que não entra, um cômodo que fica sem porta), a casa tenta o próximo, e no fim o de
+ * antes: o montador confere tudo e nenhuma casa fica quebrada.
+ */
+export type JeitoDeCasa = 'atrio' | 'espinha' | 'ele' | 'enfiada' | 'corredor';
+const JEITOS: JeitoDeCasa[] = ['atrio', 'espinha', 'ele', 'enfiada', 'corredor'];
+/** O jeito que cada casa ganhou (para os testes e para conferir). */
+export const JEITO_DAS_CASAS: Record<string, { jeito: JeitoDeCasa; espelho: boolean }> = {};
+
+/** O térreo de toda casa tem pelo menos isto de chão (largura × fundura), como as de antes. */
+const TERREO_MINIMO = 780;
+/** Os desenhos de térreo já usados (duas casas nunca saem iguais). */
+const DESENHOS_USADOS = new Set<string>();
+
+/** Um número fixo para o id (a mesma casa sempre cai no mesmo jeito). */
+function sementeDoId(id: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < id.length; i++) h = Math.imul(h ^ id.charCodeAt(i), 16777619) >>> 0;
+  return h;
+}
+
+/** O quanto de parede uma sequência pede. */
+const tamanhoDaSeq = (seq: Seq | undefined, f: Frente) =>
+  (seq ?? []).reduce<number>((n, it) => n + (typeof it === 'number' ? it : f === 'sul' || f === 'norte' ? pegada(0, 0, it, f).w : pegada(0, 0, it, f).h), 0);
+/** A menor largura e a menor fundura que o cômodo pede (pelo que encosta nas paredes e pelo que fica no meio). */
+function menorLargura(s: Sala): number {
+  let w = Math.max(6, tamanhoDaSeq(s.n, 'sul'), tamanhoDaSeq(s.s, 'norte'));
+  for (const [dx, , t, f] of s.m ?? []) w = Math.max(w, dx >= 0 ? dx + pegada(0, 0, t, f ?? 'sul').w + 1 : 1 - dx);
+  return w;
+}
+function menorFundura(s: Sala): number {
+  let h = Math.max(6, tamanhoDaSeq(s.o, 'leste'), tamanhoDaSeq(s.l, 'oeste'));
+  for (const [, dy, t, f] of s.m ?? []) h = Math.max(h, dy >= 0 ? dy + pegada(0, 0, t, f ?? 'sul').h + 1 : 1 - dy);
+  return h;
+}
+/** Reparte `total` entre os cômodos: cada um com o seu mínimo, o resto pelo peso. */
+function repartir(pesos: number[], minimos: number[], total: number): number[] | null {
+  const base = minimos.reduce((n, m) => n + m, 0);
+  if (base > total) return null;
+  const soma = pesos.reduce((n, p) => n + p, 0) || 1;
+  const r = minimos.map((m, i) => m + Math.floor(((total - base) * pesos[i]!) / soma));
+  for (let i = 0, falta = total - r.reduce((n, v) => n + v, 0); falta > 0; i = (i + 1) % r.length, falta--) r[i]! += 1;
+  return r;
+}
+/** Quanto dois cômodos encostam (pela parede de 1 que fica entre eles); 0 se não encostam. */
+function encosto(a: R, b: R): number {
+  if (a[2] + 2 === b[0] || b[2] + 2 === a[0]) return Math.max(0, Math.min(a[3], b[3]) - Math.max(a[1], b[1]) + 1);
+  if (a[3] + 2 === b[1] || b[3] + 2 === a[1]) return Math.max(0, Math.min(a[2], b[2]) - Math.max(a[0], b[0]) + 1);
+  return 0;
+}
+const semR = (s: Sala): Omit<CSpec, 'r'> => {
+  const { w: _w, ...resto } = s;
+  return resto;
+};
+/** Empilha os cômodos de cima para baixo, entre x0 e x1, de y0 em diante, com as funduras dadas. */
+function pilha(salas: Sala[], x0: number, x1: number, y0: number, hs: number[]): CSpec[] {
+  let y = y0;
+  return salas.map((s, i) => {
+    const c: CSpec = { ...semR(s), r: [x0, y, x1, y + hs[i]! - 1] };
+    y += hs[i]! + 1;
+    return c;
+  });
+}
+/** Põe os cômodos lado a lado, da esquerda para a direita, de x0 em diante, com as larguras dadas. */
+function lado(salas: Sala[], x0: number, y0: number, y1: number, ws: number[]): CSpec[] {
+  let x = x0;
+  return salas.map((s, i) => {
+    const c: CSpec = { ...semR(s), r: [x, y0, x + ws[i]! - 1, y1] };
+    x += ws[i]! + 1;
+    return c;
+  });
+}
+
+interface Desenho {
+  W: number;
+  H: number;
+  comodos: CSpec[];
+  liga: [string, string][];
+  /** Onde fica a escada do outro andar (sempre na fileira de cima, y = 1). */
+  escada?: number;
+}
+
+/** A fileira da frente na largura W, com o cômodo da porta onde ele encostar no `alvo` (x0..x1) pelo menos 3. */
+function frenteQueEncosta(c: CasaSpec, W: number, y0: number, alvo: [number, number] | null): CSpec[] | null {
+  const ordens = [c.frente, [...c.frente.slice(1), c.frente[0]!], c.frente.length > 2 ? [c.frente[1]!, c.frente[0]!, ...c.frente.slice(2)] : null].filter((o): o is Sala[] => !!o);
+  for (const ordem of ordens) {
+    const f = fileira(ordem, y0, y0 + c.dFrente - 1, W);
+    const f0 = f.find((s) => s.nome === c.frente[0]!.nome)!;
+    if (!alvo || Math.min(f0.r[2], alvo[1]) - Math.max(f0.r[0], alvo[0]) + 1 >= 3) return f;
+  }
+  return null;
+}
+
+function desenhoAtrio(c: CasaSpec, W0: number): Desenho | null {
+  const nE = Math.ceil(c.fundo.length / 2);
+  const esq = c.fundo.slice(0, nE);
+  const dir = c.fundo.slice(nE);
+  const colE = Math.max(8, ...esq.map(menorLargura));
+  const colD = Math.max(8, ...dir.map(menorLargura));
+  const wa = Math.max(10, W0 - 2 - colE - colD - 2);
+  const W = 2 + colE + colD + wa + 2;
+  const hb = Math.max(24 - c.dFrente - 3, Math.ceil(TERREO_MINIMO / W) - c.dFrente - 3, esq.reduce((n, s) => n + menorFundura(s) + 1, -1), dir.reduce((n, s) => n + menorFundura(s) + 1, -1));
+  const hsE = repartir(esq.map(() => 1), esq.map(menorFundura), hb - (esq.length - 1));
+  const hsD = repartir(dir.map(() => 1), dir.map(menorFundura), hb - (dir.length - 1));
+  if (!hsE || !hsD) return null;
+  const xa0 = 1 + colE + 1;
+  const xa1 = xa0 + wa - 1;
+  const ladoE = pilha(esq, 1, colE, 1, hsE);
+  const ladoD = pilha(dir, xa1 + 2, xa1 + 1 + colD, 1, hsD);
+  const yF = hb + 2;
+  const frente = frenteQueEncosta(c, W, yF, [xa0, xa1]);
+  if (!frente) return null;
+  const cx = Math.floor((xa0 + xa1) / 2);
+  const cy = Math.floor((1 + hb) / 2);
+  const atrio: CSpec = {
+    nome: 'átrio',
+    r: [xa0, 1, xa1, hb],
+    piso: c.corredor?.piso ?? { tipo: 'mosaico', cor: '#e8dcc4', cor2: '#8a3a2a' },
+    principal: true,
+    m: [[cx - 1 - xa0, cy - 1 - 1, 'canteiro-flores'], [cx - 1 - xa0, cy - 1, 'canteiro-flores'], [cx - 3 - xa0, cy - 3 - 1, 'coluna-interna'], [cx + 2 - xa0, cy - 3 - 1, 'coluna-interna'], [cx - 3 - xa0, cy + 2 - 1, 'vaso-oliveira'], [cx + 2 - xa0, cy + 2 - 1, 'vaso-oliveira']],
+    mais: ['larario', 'vaso-grande', 'banco', 'vaso-girassol', 'estatua-ninfa', 'tocheiro', 'vaso-papiro', 'cadeira', 'banco-marmore'],
+  };
+  const liga: [string, string][] = [[frente.find((s) => s.nome === c.frente[0]!.nome)!.nome, 'átrio'], ...[...ladoE, ...ladoD].map((s) => [s.nome, 'átrio'] as [string, string])];
+  for (let i = 0; i + 1 < frente.length; i++) liga.push([frente[i]!.nome, frente[i + 1]!.nome]);
+  return { W, H: yF + c.dFrente + 1, comodos: [...frente, atrio, ...ladoE, ...ladoD], liga, escada: xa0 + 1 };
+}
+
+function desenhoEspinha(c: CasaSpec, W0: number): Desenho | null {
+  const nE = Math.ceil(c.fundo.length / 2);
+  const esq = c.fundo.slice(0, nE);
+  const dir = c.fundo.slice(nE);
+  const minE = Math.max(9, ...esq.map(menorLargura));
+  const minD = Math.max(9, ...dir.map(menorLargura));
+  const W = Math.max(W0, 2 + minE + minD + 3 + 2);
+  const hb = Math.max(24 - c.dFrente - 3, Math.ceil(TERREO_MINIMO / W) - c.dFrente - 3, esq.reduce((n, s) => n + menorFundura(s) + 1, -1), dir.reduce((n, s) => n + menorFundura(s) + 1, -1));
+  const yF = hb + 2;
+  // o corredor tem que sair do cômodo da porta: tenta as ordens da frente e as posições do corredor
+  const ordens = [c.frente, [...c.frente.slice(1), c.frente[0]!]];
+  for (const ordem of ordens) {
+    const frente = fileira(ordem, yF, yF + c.dFrente - 1, W);
+    const f0 = frente.find((s) => s.nome === c.frente[0]!.nome)!;
+    const meio = Math.floor(W / 2) - 1;
+    const xs = Array.from({ length: f0.r[2] - f0.r[0] - 1 }, (_, i) => f0.r[0] + i).sort((a, b) => Math.abs(a - meio) - Math.abs(b - meio));
+    for (const xc of xs) {
+      const colE = xc - 2;
+      const colD = W - 2 - (xc + 3) - 1 + 1;
+      if (colE < minE || colD < minD) continue;
+      const hsE = repartir(esq.map(() => 1), esq.map(menorFundura), hb - (esq.length - 1));
+      const hsD = repartir(dir.map(() => 1), dir.map(menorFundura), hb - (dir.length - 1));
+      if (!hsE || !hsD) return null;
+      const ladoE = pilha(esq, 1, colE, 1, hsE);
+      const ladoD = pilha(dir, xc + 4, W - 2, 1, hsD);
+      const corredor: CSpec = { nome: 'corredor', r: [xc, 1, xc + 2, hb], piso: c.corredor?.piso ?? TABUA, principal: true, m: [[0, 0, 'vaso-grande'], [2, 0, 'vaso-girassol'], [1, Math.max(3, Math.floor(hb / 2) - 2), 'passadeira', 'leste']] };
+      const liga: [string, string][] = [[f0.nome, 'corredor'], ...[...ladoE, ...ladoD].map((s) => [s.nome, 'corredor'] as [string, string])];
+      for (let i = 0; i + 1 < frente.length; i++) liga.push([frente[i]!.nome, frente[i + 1]!.nome]);
+      return { W, H: yF + c.dFrente + 1, comodos: [...frente, corredor, ...ladoE, ...ladoD], liga, escada: xc + 1 };
+    }
+  }
+  return null;
+}
+
+function desenhoEle(c: CasaSpec, W0: number): Desenho | null {
+  const col = Math.max(10, ...c.fundo.map(menorLargura));
+  const W = Math.max(W0, 1 + 3 + 1 + col + 1 + 8);
+  const hs = c.fundo.map(menorFundura);
+  const hb = Math.max(24 - c.dFrente - 3, Math.ceil(TERREO_MINIMO / W) - c.dFrente - 3, hs.reduce((n, h) => n + h + 1, -1));
+  const hsR = repartir(c.fundo.map(() => 1), hs, hb - (c.fundo.length - 1));
+  if (!hsR) return null;
+  const ala = pilha(c.fundo, 5, 4 + col, 1, hsR);
+  const yF = hb + 2;
+  const frente = frenteQueEncosta(c, W, yF, [1, 3]);
+  if (!frente) return null;
+  const f0 = frente.find((s) => s.nome === c.frente[0]!.nome)!;
+  const corredor: CSpec = { nome: 'corredor', r: [1, 1, 3, hb], piso: c.corredor?.piso ?? TABUA, principal: true, m: [[0, 0, 'vaso-grande'], [2, 0, 'vaso-girassol'], [1, Math.max(3, Math.floor(hb / 2) - 2), 'passadeira', 'leste']] };
+  const liga: [string, string][] = [[f0.nome, 'corredor'], ...ala.map((s) => [s.nome, 'corredor'] as [string, string])];
+  for (let i = 0; i + 1 < frente.length; i++) liga.push([frente[i]!.nome, frente[i + 1]!.nome]);
+  return { W, H: yF + c.dFrente + 1, comodos: [...frente, corredor, ...ala], liga, escada: 2 };
+}
+
+function desenhoEnfiada(c: CasaSpec, W0: number): Desenho | null {
+  const ws = c.fundo.map(menorLargura);
+  const W = Math.max(W0, 1 + 3 + 1 + ws.reduce((n, w) => n + w + 1, 0));
+  const hb = Math.max(24 - c.dFrente - 3, Math.ceil(TERREO_MINIMO / W) - c.dFrente - 3, c.dFundo, ...c.fundo.map(menorFundura));
+  const wsR = repartir(c.fundo.map((s) => s.w), ws, W - 5 - c.fundo.length);
+  if (!wsR) return null;
+  const fila = lado(c.fundo, 5, 1, hb, wsR);
+  const yF = hb + 2;
+  const frente = frenteQueEncosta(c, W, yF, [1, 3]);
+  if (!frente) return null;
+  const f0 = frente.find((s) => s.nome === c.frente[0]!.nome)!;
+  const corredor: CSpec = { nome: 'corredor', r: [1, 1, 3, hb], piso: c.corredor?.piso ?? TABUA, principal: true, m: [[0, 0, 'vaso-grande'], [2, 0, 'vaso-girassol'], [1, Math.max(3, Math.floor(hb / 2) - 2), 'passadeira', 'leste']] };
+  const liga: [string, string][] = [[f0.nome, 'corredor'], [fila[0]!.nome, 'corredor']];
+  for (let i = 0; i + 1 < fila.length; i++) liga.push([fila[i]!.nome, fila[i + 1]!.nome]);
+  for (let i = 0; i + 1 < frente.length; i++) liga.push([frente[i]!.nome, frente[i + 1]!.nome]);
+  return { W, H: yF + c.dFrente + 1, comodos: [...frente, corredor, ...fila], liga, escada: 2 };
+}
+
+/** O jeito de antes: a fileira do fundo, o corredor comprido e a fileira da frente. */
+function desenhoCorredor(c: CasaSpec, W: number): Desenho {
   const yCor = c.dFundo + 2;
   const yFr = c.dFundo + 6;
-  const H = yFr + c.dFrente + 1;
   const fundo = fileira(c.fundo, 1, c.dFundo, W);
   const corredor: CSpec = { nome: 'corredor', r: [1, yCor, W - 2, yCor + 2], piso: c.corredor?.piso ?? TABUA, principal: true, n: c.corredor?.n ?? [3, 'lamparina-pendurada', Math.max(2, Math.floor(W / 2) - 5), 'afresco'], m: c.corredor?.m ?? [[Math.floor(W / 2) - 2, 1, 'passadeira']] };
   const frente = fileira(c.frente, yFr, yFr + c.dFrente - 1, W);
-  frente[0] = { ...frente[0]!, principal: true };
   const liga: [string, string][] = [...frente.map((s) => [s.nome, 'corredor'] as [string, string]), ...fundo.map((s) => [s.nome, 'corredor'] as [string, string])];
   if (frente.length > 1 && !c.semVizinho?.includes('frente')) liga.push([frente[0]!.nome, frente[1]!.nome]);
   if (fundo.length > 1 && !c.semVizinho?.includes('fundo')) liga.push([fundo[0]!.nome, fundo[1]!.nome]);
-  liga.push(...(c.liga ?? []));
-  const porta = Math.floor((frente[0]!.r[0] + frente[0]!.r[2]) / 2);
-  const andares: ASpec[] = [{ nome: c.nome, w: W, h: H, comodos: [frente[0]!, corredor, ...frente.slice(1), ...fundo], liga }];
+  const esc = c.outro ? fundo.find((s) => s.nome === c.outro!.escadaEm) : undefined;
+  return { W, H: yFr + c.dFrente + 1, comodos: [frente[0]!, corredor, ...frente.slice(1), ...fundo], liga, ...(esc ? { escada: esc.r[0] + c.outro!.dx } : {}) };
+}
+
+/** Monta a casa num jeito (ou null se não couber, sem deixar erro para trás). */
+/** As paredes compridas deitadas de um andar: as linhas sem chão em 60% da largura ou mais. */
+function paredesDeitadas(w: number, h: number, rs: R[]): number[] {
+  const ys: number[] = [];
+  for (let y = 2; y < h - 2; y++) {
+    let n = 0;
+    for (let x = 1; x < w - 1; x++) if (!rs.some((r) => x >= r[0] && x <= r[2] && y >= r[1] && y <= r[3])) n++;
+    if (n >= 0.6 * (w - 2)) ys.push(y);
+  }
+  return ys;
+}
+
+function montarNoJeito(c: CasaSpec, jeito: JeitoDeCasa, espelho: boolean): Montada | null {
+  const W0 = c.W ?? 2 + c.frente.reduce((n, s) => n + s.w, 0) + c.frente.length - 1;
+  const d = jeito === 'atrio' ? desenhoAtrio(c, W0) : jeito === 'espinha' ? desenhoEspinha(c, W0) : jeito === 'ele' ? desenhoEle(c, W0) : jeito === 'enfiada' ? desenhoEnfiada(c, W0) : desenhoCorredor(c, W0);
+  if (!d) return null;
+  // o cômodo da porta é o primeiro da lista e é o principal; as portas a mais da planta, só se encostam
+  const i0 = d.comodos.findIndex((s) => s.nome === c.frente[0]!.nome);
+  const comodos = [{ ...d.comodos[i0]!, principal: true }, ...d.comodos.filter((_, i) => i !== i0)];
+  const rDe = new Map(comodos.map((s) => [s.nome, s.r]));
+  const liga = [...d.liga];
+  for (const [p, q] of c.liga ?? []) if (rDe.has(p) && rDe.has(q) && encosto(rDe.get(p)!, rDe.get(q)!) >= 2) liga.push([p, q]);
+  const porta = Math.floor((comodos[0]!.r[0] + comodos[0]!.r[2]) / 2);
+  const andares: ASpec[] = [{ nome: c.nome, w: d.W, h: d.H, comodos, liga }];
   const escadas: Escada[] = [];
   if (c.outro) {
     const o = c.outro;
-    const ondeEsc = fundo.find((s) => s.nome === o.escadaEm)!;
-    const ex = ondeEsc.r[0] + o.dx;
+    if (d.escada === undefined) return null;
+    const ex = d.escada;
     escadas.push({ x: ex, y: 1, de: 0, ate: 1, ...(o.tipo ? { tipo: o.tipo } : {}) });
-    const cima = fileira(o.comodos, 5, 4 + o.d, W);
-    const corCima: CSpec = { nome: o.nivel < 0 ? 'corredor de baixo' : 'corredor de cima', r: [1, 1, W - 2, 3], piso: o.corredor ?? TABUA_VELHA, principal: true, n: [ex + 2 < W - 6 ? ex + 2 : 1, 'lamparina-pendurada'] };
-    andares.push({ nome: o.nome, nivel: o.nivel, w: W, h: o.d + 6, comodos: [corCima, ...cima], liga: cima.map((s) => [s.nome, corCima.nome] as [string, string]) });
+    const cima = fileira(o.comodos, 5, 4 + o.d, d.W);
+    const corCima: CSpec = { nome: o.nivel < 0 ? 'corredor de baixo' : 'corredor de cima', r: [1, 1, d.W - 2, 3], piso: o.corredor ?? TABUA_VELHA, principal: true, n: [ex + 2 < d.W - 6 ? ex + 2 : 1, 'lamparina-pendurada'] };
+    andares.push({ nome: o.nome, nivel: o.nivel, w: d.W, h: o.d + 6, comodos: [corCima, ...cima], liga: cima.map((s) => [s.nome, corCima.nome] as [string, string]) });
   }
-  return montar({ id: c.id, porta, parede: c.parede, paredeEstilo: c.paredeEstilo, escadas, andares });
+  if (espelho) {
+    const vira = (r: R, W: number): R => [W - 1 - r[2], r[1], W - 1 - r[0], r[3]];
+    for (const a of andares) a.comodos = a.comodos.map((s) => ({ ...s, r: vira(s.r, a.w) }));
+    for (const e of escadas) e.x = d.W - 1 - e.x;
+  }
+  const portaFinal = espelho ? d.W - 1 - porta : porta;
+  // dois andares não podem ter a parede comprida deitada na mesma altura (o Lucas: "a mesma planta nos andares")
+  const deitadas = andares.map((a) => paredesDeitadas(a.w, a.h, a.comodos.map((s) => s.r)));
+  for (let i = 0; i < deitadas.length; i++)
+    for (let j = i + 1; j < deitadas.length; j++) if (deitadas[i]!.some((y) => deitadas[j]!.some((z) => Math.abs(y - z) <= 1))) return null;
+  const antes = ERROS_MARGENS_NOVAS.length;
+  const m = montar({ id: c.id, porta: portaFinal, parede: c.parede, paredeEstilo: c.paredeEstilo, escadas, andares });
+  // e cada cama e cada assento de cada cômodo com um chão livre na frente (a planta pronta pede um deles)
+  if (ERROS_MARGENS_NOVAS.length === antes)
+    m.base.andares.forEach((a, k) => {
+      for (const cm of a.comodos) for (const t of new Set((cm.moveis ?? []).filter((q) => q[1] + pegada(0, 0, q[2], q[3] ?? 'sul').h - 1 < cm.r[3]).map((q) => q[2]).filter((t) => /^(banco|cadeira|cama|rede-cama)/.test(t)))) m.sentarEm(k, cm.nome, t);
+    });
+  if (ERROS_MARGENS_NOVAS.length > antes) {
+    ERROS_MARGENS_NOVAS.splice(antes);
+    return null;
+  }
+  return m;
+}
+
+function casa(c: CasaSpec): Montada {
+  const h = sementeDoId(c.id);
+  const primeiro = h % JEITOS.length;
+  const espelho = ((h >>> 7) & 1) === 1;
+  for (let k = 0; k < JEITOS.length; k++) {
+    const jeito = JEITOS[(primeiro + k) % JEITOS.length]!;
+    for (const esp of [espelho, !espelho]) {
+      const m = montarNoJeito(c, jeito, esp);
+      const desenho = m?.base.andares[0]!.comodos.map((q) => q.r.join(',')).join('|');
+      if (m && desenho && !DESENHOS_USADOS.has(desenho)) {
+        DESENHOS_USADOS.add(desenho);
+        JEITO_DAS_CASAS[c.id] = { jeito, espelho: esp };
+        return m;
+      }
+    }
+  }
+  // (nunca devia chegar aqui: o jeito de antes sempre coube) — monta assim mesmo, para o erro aparecer no teste
+  JEITO_DAS_CASAS[c.id] = { jeito: 'corredor', espelho: false };
+  const d = desenhoCorredor(c, c.W ?? 2 + c.frente.reduce((n, s) => n + s.w, 0) + c.frente.length - 1);
+  const porta = Math.floor((d.comodos[0]!.r[0] + d.comodos[0]!.r[2]) / 2);
+  return montar({ id: c.id, porta, parede: c.parede, paredeEstilo: c.paredeEstilo, escadas: [], andares: [{ nome: c.nome, w: d.W, h: d.H, comodos: [{ ...d.comodos[0]!, principal: true }, ...d.comodos.slice(1)], liga: d.liga }] });
 }
 
 // os cômodos de sempre (cada casa troca o piso e um ou outro móvel)
@@ -515,11 +793,11 @@ const quarto = (nome: string, w: number, piso: Piso, cama: TipoMovel = 'cama', b
   nome, w, piso, n: [1, cama, 'comoda', 1, 'castical'], s: [bau, 'cesto-roupa'], m: [[Math.floor(w / 2), 3, 'braseiro']], ...mais,
 });
 const cozinha = (w: number, piso: Piso = LADRILHO, mais: Partial<Sala> = {}): Sala => ({
-  nome: 'cozinha', w, piso, n: ['fogao', 'panelas-penduradas', 'balcao-potes'], m: [[2, 4, 'mesa-familia'], [2, 5, 'cadeira', 'norte']], ...mais,
+  nome: 'cozinha', w, piso, n: ['fogao', 'panelas-penduradas', 'balcao-potes'], m: [[2, 4, 'mesa-familia'], [2, 5, 'cadeira', 'norte']], mais: ['armario-comida'], ...mais,
 });
 const latrina = (w: number, piso: Piso = LADRILHO_AZUL): Sala => ({ nome: 'latrina', w, piso, n: ['latrina', 'pilha-toalhas'], m: [[2, 3, 'banco-banho']] });
 const sala = (w: number, piso: Piso, mais: Partial<Sala> = {}): Sala => ({
-  nome: 'sala', w, piso, n: ['janela-arco', 'vaso-grande', 2, 'larario'], m: [[2, 3, 'mesa'], [2, 4, 'banco', 'norte'], [2, 2, 'tapete']], ...mais,
+  nome: 'sala', w, piso, n: ['janela-arco', 'vaso-grande', 2, 'larario'], m: [[2, 3, 'mesa'], [2, 4, 'banco', 'norte'], [2, 2, 'tapete']], mais: ['mesa-xadrez'], ...mais,
 });
 
 const bau = (M: Montada, k: number, comodo: string, tipo: TipoMovel, titulo: string, cima: [string, string, string], fundo: [string, string, string]) =>

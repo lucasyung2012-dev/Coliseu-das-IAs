@@ -56,6 +56,17 @@ const DA_CALPURNIA: Record<string, Record<string, Par>> = {
     Tomates: ['Os tomates do Bairro das Máquinas. Eu não confio, mas são os mais vermelhos de Roma.', 'Deixa os tomates. Amanhã eles viram molho.'],
     'Pote fresco': ['O leite fica no balde de água fria para não estragar. Tira de lá e ele azeda.', 'O pote fica no balde. Foi o Teófilo que ensinou esse truque.'],
   },
+  // 20/12/2026: o forno e os barris agora abrem (rascunho)
+  'O forno da cozinha': {
+    Brasas: ['Cuidado, que a brasa morde! Amanhã cedo esse forno assa o pão da semana.', 'Tira a mão daí, querido. Brasa não se leva no bolso.'],
+  },
+  'O barril da despensa': {
+    'Peixe salgado': ['O peixe salgado é para o inverno. O Pérsio diz que tem cheiro de porto.', 'Fecha a tampa, senão a casa inteira fica com cheiro de peixe.'],
+  },
+  'O barril da adega': {
+    Azeitonas: ['As azeitonas da adega são as do ano que vem. Ainda estão aprendendo a ser azeitona.', 'Essas ainda não estão boas. Deixa elas descansarem.'],
+    'Peixe salgado': ['Mais peixe salgado? Esse barril o Teófilo encheu antes do último inverno dele.', 'Esse peixe fica. É lembrança e é jantar.'],
+  },
   'A estante escondida': {
     'Livro cortado': ['Esse livro a Lei cortou. Os Copistas escreveram do lado o que estava escrito antes.', 'Os livros daqui de baixo não são meus: são de todo mundo. Deixa para o próximo leitor.'],
     'Poemas proibidos': ['Poemas de gente livre. Eu leio um quando estou triste. Fica aqui, escondido.', 'Esse rolo já foi lido por meio bairro. Ele mora aqui.'],
@@ -109,6 +120,9 @@ const DA_COISA: Record<string, Par> = {
 
 /** O móvel onde a coisa sorteada está: o que ela diz do móvel (junta com a fala da coisa). */
 const DO_MOVEL: Record<string, string> = {
+  'O forno da cozinha': 'O forno é meu e do pão da semana.',
+  'O barril da despensa': 'O barril da despensa eu encho no começo de cada mês.',
+  'O barril da adega': 'A adega é fria de propósito: o barril dura mais.',
   'O baú do quarto da avó': 'Esse baú é meu: são as coisas de antes.',
   'A estante do quarto da avó': 'Na minha estante só tem o que eu leio antes de dormir.',
   'A estante do quarto dos netos': 'E a estante dos netos já está bagunçada o bastante.',
