@@ -19,7 +19,7 @@ import { MiniRoma } from '../roma/MapaRoma';
 import { romaNova as criarRomaNova } from '@/game/roma/criarRoma';
 import { ModoTeste } from './ModoTeste';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
-import { proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
+import { proximaCena, type Cena, type Falante } from '@/game/historia/roteiro';
 import { capitulosDoSave, chaveCompleta, equipeDoSecreto, PEDACOS_DA_CHAVE, saveCompleto } from '@/game/historia/roteiro4';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import { desbloquear } from '@/ui/som';
