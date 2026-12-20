@@ -187,3 +187,25 @@ export function BrilhoPerfeito({ x, y, idade }: { x: string; y: string; idade: n
     </span>
   );
 }
+
+/**
+ * A FAÍSCA NA DEFESA (20/12/2026): o golpe bateu no escudo (ou no espelho). Faíscas quadradinhas, em pixel,
+ * espirram para frente e caem; na defesa perfeita são mais e maiores.
+ */
+export function FaiscaDefesa({ x, y, idade, lado, perfeita, cor = '#f2c14e' }: { x: string; y: string; idade: number; lado: number; perfeita?: boolean; cor?: string }) {
+  const k = idade / 0.35;
+  if (k < 0 || k > 1) return null;
+  const n = perfeita ? 12 : 8;
+  const tam = perfeita ? 1.7 : 1.3;
+  return (
+    <span className="pointer-events-none absolute z-[32] block" style={{ left: x, bottom: y, width: 0, height: 0 }} aria-hidden>
+      {k < 0.3 && <span className="absolute block aspect-square -translate-x-1/2 translate-y-1/2" style={{ width: `${(4 + k * 10) * tam}vmin`, background: 'radial-gradient(circle, #fff 0 30%, #fff6c0aa 50%, transparent 72%)', opacity: 1 - k * 3.3 }} />}
+      {Array.from({ length: n }, (_, i) => {
+        const ang = (lado > 0 ? 0 : Math.PI) + ((i / (n - 1)) - 0.5) * 2.6 * lado;
+        const d = k * (4 + (i % 3) * 2.4) * tam;
+        const lado2 = i % 3 === 0 ? 1.1 : 0.8;
+        return <span key={i} className="absolute block" style={{ width: `${lado2 * tam}vmin`, height: `${lado2 * tam}vmin`, left: `${Math.cos(ang) * d}vmin`, bottom: `${Math.sin(ang) * d - k * k * 4}vmin`, background: i % 2 ? '#fff6c0' : cor, boxShadow: `0 0 0.5vmin ${cor}`, opacity: 1 - k }} />;
+      })}
+    </span>
+  );
+}

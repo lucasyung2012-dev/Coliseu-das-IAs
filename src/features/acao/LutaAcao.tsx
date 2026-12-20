@@ -25,7 +25,8 @@ import { COR_DA_RARIDADE, raridadeDaRara } from '@/game/historia/extrasEquipamen
 import { FrenteArena, FundoArena } from './FundoArena';
 import { A_ISO, ALCAPOES, alturaDoChao, B_ISO, BASE_ISO, ChaoIso, EstadioIso, fatia, noMundo } from './EstadioIso';
 import { DURA_GESTO, DURA_SAIDA, poseDaSaida, poseDoGesto, saidaDe, type EfeitoDeSaida, type Saida } from '@/game/acao/saidaPortao';
-import { BrilhoPerfeito, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
+import { BrilhoPerfeito, FaiscaDefesa, FaiscasAcerto, RastroGolpe } from './EfeitosGolpe';
+import { batidaNaDefesa, poseDefesa } from './levantarDefesa';
 import EscudoCassius from './EscudoCassius';
 import ListaGolpes from './ListaGolpes';
 import { RedeOctavius } from './DefesasPixel';
@@ -885,6 +886,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   // o golpe girando (esquiva + golpe), a investida correndo e o tiro: a arma fica esticada no ataque;
   // a queda do alto (pulo + golpe para baixo): a arma apontando para baixo até cair
   const quadroGolpe: QuadroGolpe | undefined = anguloDoBraco(h, gq, t);
+  // LEVANTAR A DEFESA EM QUADROS: lembra quando ele soltou o botão (para abaixar em 2 quadros)
+  const defesaAntes = useRef({ def: false, soltou: -9 });
+  if (defesaAntes.current.def && !h.defendendo) defesaAntes.current.soltou = t;
+  defesaAntes.current.def = h.defendendo;
+  const poseEscudo = poseDefesa(t, h.defesaDesde, h.defendendo, defesaAntes.current.soltou);
+  const batida = h.defendendo ? batidaNaDefesa(estado.eventos, t) : null;
   const aulaAgora = useAulasDaLuta(aulas, estadoVivo, !!apresenta || !!replay || !!cinema, onAula ?? marcarAula);
   // a arena desta luta: a largura e a altura do chão em cada ponto (os degraus)
   const L = estado.largura ?? 20;
@@ -1672,22 +1679,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             )}
             {/* defesa: escudo ou espelho */}
-            {h.defendendo && gd.defesa.tipo === 'escudo' && (
+            {poseEscudo && gd.defesa.tipo === 'escudo' && (
               <span
                 className="absolute top-[8%] block w-[58%]"
                 style={{
                   [hd > 0 ? 'right' : 'left']: '-26%',
                   zIndex: 2,
-                  // levantar o escudo: vem de baixo, girando, até ficar firme na frente
-                  transform: (() => {
-                    const k = ease3(Math.min(1, (t - h.defesaDesde) / 0.13));
-                    return `translateY(${(1 - k) * 38}%) rotate(${(1 - k) * 32 * (hd > 0 ? 1 : -1)}deg) scale(${0.7 + 0.3 * k})`;
-                  })(),
+                  // levantar o escudo em quadros: vem de baixo, girando, até ficar firme na frente;
+                  // quando um golpe bate, ele recua 1 quadro para trás
+                  transform: `translate(${batida ? -9 * hd : 0}%, ${(1 - poseEscudo.k) * 38 + (batida ? 3 : 0)}%) rotate(${(1 - poseEscudo.k) * 32 * (hd > 0 ? 1 : -1) + (batida ? -6 * hd : 0)}deg) scale(${0.7 + 0.3 * poseEscudo.k})`,
                   transformOrigin: '50% 90%',
                 } as CSSProperties}
                 aria-hidden
               >
-                <EscudoCassius cor={gd.cor} brilho={t - h.defesaDesde < 0.18} />
+                <EscudoCassius cor={gd.cor} brilho={poseEscudo.fase === 'subindo' || batida === 'bloqueio'} reflexo={poseEscudo.reflexo} forte={batida === 'perfeito' || t - (h.perfeitaEm ?? -9) < 0.2} />
               </span>
             )}
             {/* a REDE do Octavius enrolada no braço, subindo girando */}
@@ -1709,16 +1714,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             )}
             {/* o ESPELHO do Helios: é o que ele já leva no braço; defendendo, ele acende (e estoura de luz no bloqueio perfeito) */}
-            {h.defendendo && gd.defesa.tipo === 'espelho' && (
+            {poseEscudo && gd.defesa.tipo === 'espelho' && (
               <span
                 className="pointer-events-none absolute top-[50%] block aspect-square w-[30%] rounded-full"
                 style={{
                   [hd > 0 ? 'left' : 'right']: '-4%',
-                  translate: '0 -50%',
                   zIndex: 2,
                   background: t - h.defesaDesde < 0.18 ? 'radial-gradient(circle, #ffffff 0 30%, #fff6c0cc 45%, transparent 70%)' : 'radial-gradient(circle, #e8fbffaa 0 28%, #9fe8ff55 45%, transparent 70%)',
-                  opacity: Math.min(1, (t - h.defesaDesde) / 0.08) * (0.85 + 0.15 * Math.sin(t * 18)),
-                  scale: `${t - h.defesaDesde < 0.18 ? 1.5 : 1}`,
+                  // acende em quadros, como o escudo (e apaga em 2 quadros ao soltar); o golpe batendo dá um tranco
+                  opacity: poseEscudo.k * (0.85 + 0.15 * Math.sin(t * 18)),
+                  scale: `${batida === 'perfeito' || t - (h.perfeitaEm ?? -9) < 0.2 ? 1.9 : t - h.defesaDesde < 0.18 && h.defendendo ? 1.5 : 0.6 + 0.4 * poseEscudo.k}`,
+                  translate: `${batida ? -10 * hd : 0}% -50%`,
                 }}
                 aria-hidden
               />
@@ -1907,6 +1913,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               const lado = Math.sign(ev.x - h.x) || h.dir;
               return <FaiscasAcerto key={`fa-${ev.id}`} x={emXz(ev.x - lado * 0.35, ev.z)} y={emY(cx(ev.x) + 1.1)} idade={t - ev.t} dano={ev.valor ?? 0} lado={lado} cor={gd.cor} />;
             })}
+          {/* A DEFESA: o golpe bateu no escudo (ou no espelho): faíscas em pixel para frente */}
+          {estado.eventos
+            .filter((ev) => (ev.tipo === 'bloqueio' || ev.tipo === 'perfeito') && t - ev.t < 0.35 && Math.abs(ev.x - h.x) < 1.2)
+            .map((ev) => <FaiscaDefesa key={`fd-${ev.id}`} x={emXz(h.x + h.dir * 1.0, ev.z)} y={emY(cx(h.x) + 1.2)} idade={t - ev.t} lado={h.dir} perfeita={ev.tipo === 'perfeito'} cor={gd.defesa.tipo === 'espelho' ? '#9fe8ff' : '#f2c14e'} />)}
           {/* a DEFESA PERFEITA: o anel dourado */}
           {estado.eventos
             .filter((ev) => ev.tipo === 'perfeito' && t - ev.t < 0.5)
