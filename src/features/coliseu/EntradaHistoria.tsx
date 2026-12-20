@@ -20,7 +20,8 @@ import { tocar } from '@/ui/somHistoria';
  */
 
 const FIM = 4400;
-const DOIS_TOQUES_MS = 380;
+// (20/12/2026) 380 -> 700 ms: dois toques de criança (ou de dedo devagar) também contam
+const DOIS_TOQUES_MS = 700;
 const PARTES = [
   { nome: 'PARTE 1', sub: 'A LEI DA RESPOSTA ÚNICA', acesa: true },
   { nome: 'PARTE 2', sub: 'EM BREVE', acesa: false },

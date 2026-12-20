@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import Icone from '@/ui/pixel/Icones';
+import { golpeLonge, pertoDoInimigo } from '@/game/historia/golpeLonge';
 import { nomeDaRara } from '@/game/historia/arvore';
 import type { EstadoAcao } from '@/game/acao/motor';
 import type { Quem } from '@/game/acao/golpes';
@@ -87,6 +89,30 @@ export function LutaAcaoHistoria({
   const def = INIMIGOS[inimigo];
   const premio = def?.chefao && rarasJa && !rarasJa.includes(inimigo) ? nomeDaRara(inimigo) : undefined;
   const quem: Quem = (TRES as string[]).includes(heroi) ? (heroi as Quem) : 'cassius';
+  // O GOLPE NO AR (20/12/2026, golpeLonge.ts): no treino de bater, golpe de longe mostra CHEGUE MAIS PERTO e uma
+  // seta para o lado do inimigo. A arena chama `dica` a cada quadro: aqui só anota (não mostra nada lá dentro).
+  const longeRef = useRef<{ lado: 1 | -1; ate: number } | null>(null);
+  const [longe, setLonge] = useState<1 | -1 | null>(null);
+  const contaAcerto = !!treino && (EVENTOS_DO_TREINO[treino.evento] ?? ['acerto']).includes('acerto');
+  const olharGolpe = contaAcerto
+    ? (s: EstadoAcao) => {
+        const lado = golpeLonge(s);
+        if (lado) longeRef.current = { lado, ate: s.t + 2.5 };
+        else if (longeRef.current && (s.t > longeRef.current.ate || pertoDoInimigo(s))) longeRef.current = null;
+        return null;
+      }
+    : undefined;
+  useEffect(() => {
+    if (!contaAcerto || fase !== 'luta') return;
+    let id = 0;
+    const olhar = () => {
+      const agora = longeRef.current?.lado ?? null;
+      setLonge((antes) => (antes === agora ? antes : agora));
+      id = window.requestAnimationFrame(olhar);
+    };
+    id = window.requestAnimationFrame(olhar);
+    return () => window.cancelAnimationFrame(id);
+  }, [contaAcerto, fase]);
 
   if (fase === 'antes' && antes?.length)
     return (
@@ -119,7 +145,22 @@ export function LutaAcaoHistoria({
       </Palco>
     );
   return (
+    <>
+    {longe && (
+      <div className="aviso-perto pointer-events-none fixed inset-x-0 top-[30%] z-[600] flex justify-center" role="status">
+        <div className={`flex items-center gap-2 rounded border-2 border-[#f2c14e] bg-black/85 px-3 py-2 ${longe < 0 ? 'flex-row-reverse' : ''}`}>
+          <span className="flex flex-col items-center text-center">
+            <span className="font-pixel text-[11px] text-[#f2c14e] sm:text-sm">CHEGUE MAIS PERTO!</span>
+            <span className="mt-1 font-pixel text-[7px] leading-relaxed text-[#f4e2b4] sm:text-[9px]">ARRASTE O JOYSTICK PARA ANDAR ATÉ ELE</span>
+          </span>
+          <span className="dica-mao block w-6 sm:w-8" aria-hidden>
+            <Icone nome={longe > 0 ? 'dir' : 'esq'} className="w-full" />
+          </span>
+        </div>
+      </div>
+    )}
     <ArenaAcao
+      dica={olharGolpe}
       inicial={() =>
         novaLutaHistoria({
           quem,
@@ -155,5 +196,6 @@ export function LutaAcaoHistoria({
         else onFim();
       }}
     />
+    </>
   );
 }

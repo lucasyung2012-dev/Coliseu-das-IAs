@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
 import { deAntes } from '@/game/roma/blocos';
 import { createPortal } from 'react-dom';
-import { ALTURA, LARGURA, baseDe, ehSala, presente, type EstadoRoma, type Heroi, type Roma } from '@/game/roma/romaNova';
+import { ALTURA, LARGURA, baseDe, ehSala, novaRoma, presente, type EstadoRoma, type Heroi, type Roma } from '@/game/roma/romaNova';
 import { marcaDoBau } from '@/game/roma/bauDoQuarto';
 import { andaresDoPredio, caixaDaCasa, nomesDosComodos, rotuloDoAndar } from '@/game/roma/mapaDaCasa';
 import Icone from '@/ui/pixel/Icones';
@@ -336,9 +336,9 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
           </span>
         ))}
         {/* quem está no mesmo andar da casa */}
-        {pessoasAqui.map((p) => {
+        {pessoasAqui.map((p, i) => {
           const at = s.pessoas[p.id]!;
-          return <span key={p.id} className="pointer-events-none absolute block aspect-square rounded-full border border-black/70 bg-[#e8f4ff]" style={{ ...paraTela(at.x, at.y - 0.3), width: Math.max(6, esc * 0.45), translate: '-50% -50%' }} />;
+          return <span key={`${p.id}-${i}`} className="pointer-events-none absolute block aspect-square rounded-full border border-black/70 bg-[#e8f4ff]" style={{ ...paraTela(at.x, at.y - 0.3), width: Math.max(6, esc * 0.45), translate: '-50% -50%' }} />;
         })}
         {/* onde mora cada um: só a cabeça, na porta (embaixo dos nomes dos bairros, da marca e de você) */}
         {camada === 'rua' &&
@@ -514,4 +514,22 @@ export function MiniRoma({ ro, onde, proximo }: { ro: () => Roma; onde?: string;
       <span className="absolute bottom-0 left-0 bg-black/70 px-1 font-pixel text-[6px] leading-[10px] text-[#f2c14e] sm:text-[8px] sm:leading-3">ROMA</span>
     </span>
   );
+}
+
+/**
+ * O MAPA GRANDE NO MEIO DA HISTÓRIA (20/12/2026, o Lucas: "tava no meio da história, clicava no minimapa e eu ia
+ * pro protótipo da cidade de 3D"). Tocar no minimapa do canto, numa cena, abre só o MAPA daquela Roma (você no
+ * lugar da cena e a bandeira no próximo lugar), sem sair da história. Para andar pela cidade, o botão
+ * ANDAR POR ROMA embaixo do mapa (ou o do menu).
+ */
+export function MapaDaHistoria({ ro, onde, proximo, onFechar, onAndar }: { ro: () => Roma; onde?: string; proximo?: string | null; onFechar: () => void; onAndar?: () => void }) {
+  const cidade = (cidadeDoCanto ??= ro());
+  const eu = onde ? LUGAR_NA_ROMA[onde] : undefined;
+  const ir = proximo && proximo !== onde ? LUGAR_NA_ROMA[proximo] : undefined;
+  const [s] = useState<EstadoRoma>(() => {
+    const s0 = novaRoma(cidade);
+    return eu ? { ...s0, x: eu.x, y: eu.y } : s0;
+  });
+  const [marca, setMarca] = useState<MarcaRoma | null>(() => (ir ? { x: ir.x, y: ir.y, andar: 'rua' } : null));
+  return <MapaRoma ro={cidade} s={s} marca={marca} onMarcar={setMarca} onFechar={onFechar} extras={onAndar ? [{ nome: 'ANDAR POR ROMA', acao: onAndar }] : undefined} />;
 }

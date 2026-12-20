@@ -26,7 +26,8 @@ const CIDADE_CENA = 1700;
 const CIDADE_REAL = 3000;
 const ESTICA_CIDADE = CIDADE_REAL - CIDADE_CENA;
 const tempoDaCena = (real: number) => (real < CIDADE_REAL ? (real * CIDADE_CENA) / CIDADE_REAL : real - ESTICA_CIDADE);
-const DOIS_TOQUES_MS = 380;
+// (20/12/2026, o Pedro: "precisou de 2 toques, o primeiro não fez nada") 380 -> 700 ms, e o primeiro toque avisa
+const DOIS_TOQUES_MS = 700;
 const TITULO = ['COLISEU', 'DAS IAS'];
 
 export function precisaAbertura(): boolean {
@@ -429,6 +430,8 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
   const [saindo, setSaindo] = useState(false);
   const [layout, setLayout] = useState({ chao: 7, largura: 62 });
   const ultimoToque = useRef(-Infinity);
+  // tocou uma vez antes do fim: o aviso de baixo acende ("TOQUE DE NOVO PARA PULAR")
+  const [tocouUma, setTocouUma] = useState(false);
   const inicio = useRef(0);
   const tempoRef = useRef(t);
 
@@ -493,6 +496,10 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
     ultimoToque.current = agora;
     desbloquear();
     if (duplo || tempoRef.current >= FIM) entrar();
+    else {
+      setTocouUma(true);
+      window.setTimeout(() => setTocouUma(false), DOIS_TOQUES_MS + 200);
+    }
   };
 
   const gladiadores = t >= 5100;
@@ -540,8 +547,8 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
         </span>
       </h1>
 
-      <p className={`pointer-events-none absolute inset-x-0 bottom-[1.6vh] text-center font-pixel text-white ${pronto ? 'piscar' : 'text-white/45'}`} style={{ fontSize: 'max(9px, min(2.4vmin, 14px))' }}>
-        {dica(pronto ? 'TOQUE PARA ENTRAR' : 'TOQUE 2 VEZES PARA PULAR')}
+      <p className={`pointer-events-none absolute inset-x-0 bottom-[1.6vh] text-center font-pixel ${pronto ? 'piscar text-white' : tocouUma ? 'text-[#f2c14e]' : 'text-white/45'}`} style={{ fontSize: 'max(9px, min(2.4vmin, 14px))' }}>
+        {dica(pronto ? 'TOQUE PARA ENTRAR' : tocouUma ? 'TOQUE DE NOVO PARA PULAR' : 'TOQUE 2 VEZES PARA PULAR')}
       </p>
     </div>
   );

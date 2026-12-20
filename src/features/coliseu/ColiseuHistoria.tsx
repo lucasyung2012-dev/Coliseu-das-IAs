@@ -16,7 +16,7 @@ import { CartaoTempo } from './CartaoTempo';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma } from './MapaRoma';
-import { MiniRoma } from '../roma/MapaRoma';
+import { MapaDaHistoria, MiniRoma } from '../roma/MapaRoma';
 import { romaNova as criarRomaNova } from '@/game/roma/criarRoma';
 import { NOME_MINIGAME } from '@/game/historia/nomesCenas';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
@@ -183,6 +183,14 @@ export default function ColiseuHistoria() {
     tocar('passos');
     setRomaNova(true);
   };
+  // (20/12/2026, o Lucas: o minimapa no meio da história levava para a cidade de andar) o minimapa abre só o MAPA
+  // grande desta Roma; andar pela cidade fica no botão ANDAR POR ROMA (no mapa e no menu).
+  const [mapaHistoria, setMapaHistoria] = useState(false);
+  const abrirMapaHistoria = () => {
+    desbloquear();
+    tocar('clique');
+    setMapaHistoria(true);
+  };
   const [ruas, setRuas] = useState<{ inicio: BairroId; semente: number; noite?: boolean } | null>(null);
   const ruasMundo = useRef<{ chave: object; mundo: Mundo } | null>(null);
   useEffect(() => {
@@ -274,7 +282,7 @@ export default function ColiseuHistoria() {
             <button
               type="button"
               onClick={() => {
-                abrirRoma();
+                abrirMapaHistoria();
               }}
               className="minimapa pixel-box w-24 p-0.5 sm:w-36"
               aria-label="Abrir o mapa de Roma"
@@ -457,7 +465,7 @@ export default function ColiseuHistoria() {
         )}
 
         {tela.tipo === 'jogo' && save && (
-          <PausaContexto.Provider value={pausado || !!ruas || romaNova || !!passeio || ludusAberto || !!revivendo}>
+          <PausaContexto.Provider value={pausado || !!ruas || romaNova || !!passeio || ludusAberto || !!revivendo || mapaHistoria}>
             <HudContexto.Provider
               value={{
                 registrar: registrarHud,
@@ -468,7 +476,7 @@ export default function ColiseuHistoria() {
                   setPausado(true);
                 },
                 abrirMapa: save.unica
-                  ? abrirRoma
+                  ? abrirMapaHistoria
                   : undefined,
                 mini: save.unica ? <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} /> : undefined,
               }}
@@ -519,6 +527,18 @@ export default function ColiseuHistoria() {
             onSaves={() => {
               setPausado(false);
               setTela({ tipo: 'saves' });
+            }}
+          />
+        )}
+        {tela.tipo === 'jogo' && save?.unica && mapaHistoria && !romaNova && (
+          <MapaDaHistoria
+            ro={criarRomaNova}
+            onde={estadoRoma(save.capitulo, save.cena).atual}
+            proximo={estadoRoma(save.capitulo, save.cena).proximo}
+            onFechar={() => setMapaHistoria(false)}
+            onAndar={() => {
+              setMapaHistoria(false);
+              abrirRoma();
             }}
           />
         )}
