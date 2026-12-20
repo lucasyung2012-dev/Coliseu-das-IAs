@@ -82,7 +82,17 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
     return () => mudarZoom(null);
   }, []);
   const comRetrato = fala.quem !== 'narrador' && fala.quem !== 'povo';
+  const seguir = () => {
+    desbloquear();
+    if (!completo) return completar();
+    tocar('pagina');
+    onSeguir();
+  };
   return (
+    <>
+    {/* (20/12/2026, os jogadores de teste: "tocar na imagem não passa o texto") tocar em QUALQUER lugar da cena
+        segue; os botões (MENU, minimapa, PULAR) ficam por cima e continuam funcionando */}
+    <div className="toque-segue absolute inset-0 z-[19]" onClick={seguir} aria-hidden />
     <div className="linha-fala absolute inset-x-2 bottom-2 z-20 flex items-end gap-2 sm:inset-x-4 sm:bottom-4 sm:gap-3">
       {/* O personagem grande, do lado da caixa (no zoom, ele fica ainda maior) */}
       {comRetrato && (
@@ -93,12 +103,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
       <button
         type="button"
         autoFocus
-        onClick={() => {
-          desbloquear();
-          if (!completo) return completar();
-          tocar('pagina');
-          onSeguir();
-        }}
+        onClick={seguir}
         className={`caixa-fala min-w-0 flex-1 border-4 border-double bg-black/90 p-2 text-left sm:p-3 ${jeito === 'grito' ? 'border-[#ff7a5a]' : 'border-[#e8d8b0]'}`}
       >
         {(fala.nome ?? NOMES[fala.quem]) && <span className="block font-pixel text-[8px] text-[#f2c14e] sm:text-[10px]">{(fala.nome ?? NOMES[fala.quem]!).toUpperCase()}</span>}
@@ -110,6 +115,7 @@ export function CaixaFala({ fala, onSeguir }: { fala: Fala; onSeguir: () => void
         <span className={`mt-1 block text-right font-pixel text-[9px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}><Icone nome="baixo" className="ml-auto inline-block w-2.5" /></span>
       </button>
     </div>
+    </>
   );
 }
 
@@ -282,7 +288,14 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
   const variosEmCena = elenco.length > 1 && !!q.quem;
   return (
     <div className="flex flex-col gap-2">
-    <div className={`pixel-box palco-historia relative w-full overflow-hidden ${q.efeito === "tremor" || q.zoom === "susto" ? "tremer-forte" : ""}`}>
+    <div
+      className={`pixel-box palco-historia relative w-full overflow-hidden ${q.efeito === "tremor" || q.zoom === "susto" ? "tremer-forte" : ""}`}
+      // (20/12/2026) tocar na imagem também segue o texto (não só a caixa de baixo); os botões não contam
+      onClick={(ev) => {
+        if ((ev.target as HTMLElement).closest('button, a')) return;
+        seguir();
+      }}
+    >
       {/* o cenário, com a câmera se mexendo devagar durante o plano inteiro */}
       <div key={`bg-${plano}`} className={`absolute inset-0 transition-transform duration-700 ease-out ${q.zoom === "perto" ? "scale-[1.18]" : q.zoom === "susto" ? "scale-[1.28] duration-150" : ""} ${efeitoPlano === 'zoom' ? 'cena-aproxima' : efeitoPlano === 'panoramica' ? 'cena-panorama' : 'cena-respira'}`}>
         <CenarioHistoria lugar={q.lugar} />

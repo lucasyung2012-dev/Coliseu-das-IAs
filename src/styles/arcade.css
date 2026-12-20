@@ -2775,3 +2775,17 @@ body:has(.palco-historia) .botao-som { display: none; }
 @keyframes boot-linhas { from { background-position: 0 -30vh; } to { background-position: 0 130vh; } }
 .boot-linhas { background: linear-gradient(180deg, transparent 0, rgb(255 255 255 / 0.07) 50%, transparent 100%) no-repeat; background-size: 100% 18vh; animation: boot-linhas 1.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .boot-linhas, .boot-moeda, .boot-mergulho { animation: none; } }
+
+/* A dica da primeira vez na cidade (DicasDaCidade.tsx): a bolinha do joystick sobe e desce, a mão vai e volta */
+@keyframes dica-joystick { 0%, 100% { top: 18%; } 50% { top: 42%; } }
+@keyframes dica-mao { 0%, 100% { transform: translateX(-3px); } 50% { transform: translateX(3px); } }
+.dica-joystick { animation: dica-joystick 1.2s steps(4) infinite; }
+.dica-mao { animation: dica-mao 1.2s steps(4) infinite; }
+@media (prefers-reduced-motion: reduce) { .dica-joystick, .dica-mao { animation: none; } }
+
+/* CARREGANDO (App.tsx): os três quadradinhos acendem um de cada vez (aparece depois de um instante, sem piscar) */
+@keyframes carregando-aparece { 0%, 60% { opacity: 0; } 100% { opacity: 1; } }
+@keyframes carregando-ponto { 0%, 100% { opacity: 0.2; } 40% { opacity: 1; } }
+.carregando > * { animation: carregando-aparece 0.5s steps(2) both; }
+.carregando-ponto { animation: carregando-ponto 0.9s steps(3) infinite; }
+@media (prefers-reduced-motion: reduce) { .carregando-ponto { animation: none; opacity: 0.8; } }
