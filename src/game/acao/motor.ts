@@ -203,6 +203,11 @@ export interface Heroi {
   muralhaZ?: number;
   /** AS ONDAS (11/12/2026, o Lucas: "só pulava e batia"): a queda do pulo só volta depois disto. */
   quedaPronta?: number;
+  /**
+   * O ESPECIAL GUARDADO (20/12/2026, o Thiago: "apertei U 4 vezes com ESPECIAL PRONTO na tela"): apertou o especial
+   * com o Ânimo cheio enquanto ainda estava tonto de um golpe; o pedido fica valendo até aqui e sai assim que puder.
+   */
+  especialPedidoAte?: number;
 }
 
 /**
@@ -461,6 +466,11 @@ function passoFundo(s: EstadoAcao, dt: number) {
   // do Leão; nas Ondas ele só vem na onda dele (com o portão da jaula), não correndo em toda onda
   const def = s.semFim && def0?.forma === 'leao' ? undefined : def0;
   if (!def || s.naoPerde) return;
+  // no respiro do começo o cenário também espera (o próximo evento vem depois dele)
+  if (s.preparoAte !== undefined && s.t < s.preparoAte && !s.fundo?.atual) {
+    if (s.fundo) s.fundo.proximo = Math.max(s.fundo.proximo, s.preparoAte + 2);
+    return;
+  }
   const h = s.heroi;
   const chefao = s.inimigos.some((i) => i.estado !== 'morto' && (i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe));
   s.fundo = s.fundo ?? { proximo: 9 };
@@ -558,6 +568,11 @@ export interface EstadoAcao {
   pecas?: { id: number; x: number; y: number; vx: number; vy: number }[];
   /** O FUNDO QUE MEXE NA LUTA (29/11/2026): o próximo evento do cenário de trás e o de agora. */
   fundo?: { proximo: number; atual?: EventoFundo };
+  /**
+   * O RESPIRO DEPOIS DA APRESENTAÇÃO (20/12/2026, o Thiago: "-11 nos primeiros 3 s na Fornalha"): até aqui os
+   * inimigos ficam parados esperando (não andam nem atacam); o gladiador já pode se mexer.
+   */
+  preparoAte?: number;
   /** O CHÃO EM BRASA (o fogo do Leão na fase 3): queima quem pisa, de `desde` até `ate`. */
   chamas?: { x: number; desde: number; ate: number; z?: number }[];
   pegas?: number;
@@ -789,14 +804,21 @@ export function ovalDaArena(L: number, P: number) {
   return { cx: L / 2, cz: P / 2, ru: 0.575 * m, rv: 0.375 * m };
 }
 const R2 = Math.SQRT1_2;
-/** Leva o ponto (x, z) para dentro da oval (a `m` da beirada). */
+/**
+ * A BEIRADA DA FRENTE (20/12/2026, o Roberto e o Paulo: "o boneco ficou em cima da arquibancada, no meio do público"):
+ * na frente da tela, o muro do pódio e a primeira fila da plateia tapam uma faixa do chão. Quem anda até ali parecia
+ * em pé em cima do público. Do lado da frente (v < 0), a beirada fica esta conta mais para dentro.
+ */
+export const FRENTE_DO_OVAL = 2;
+/** Leva o ponto (x, z) para dentro da oval (a `m` da beirada; na frente, mais FRENTE_DO_OVAL). */
 export function dentroDoOval(L: number, P: number, x: number, z: number, m = 0.7): { x: number; z: number; fora: boolean } {
   const o = ovalDaArena(L, P);
   const dx = x - o.cx;
   const dz = z - o.cz;
   let u = (dx - dz) * R2;
   let v = (dx + dz) * R2;
-  const k = (u / (o.ru - m)) ** 2 + (v / (o.rv - m)) ** 2;
+  const rv = o.rv - m - (v < 0 ? FRENTE_DO_OVAL : 0);
+  const k = (u / (o.ru - m)) ** 2 + (v / rv) ** 2;
   if (k <= 1) return { x, z, fora: false };
   const f = 1 / Math.sqrt(k);
   u *= f;
@@ -1178,6 +1200,24 @@ export function mirar(s: EstadoAcao) {
   h.fx = vx / d;
   h.fz = vz / d;
   if (Math.abs(vx) > 0.05) h.dir = vx > 0 ? 1 : -1;
+}
+
+/**
+ * NA LUTA DE LADO: vira o gladiador para o inimigo mais perto quando não tem ninguém na frente e tem alguém logo atrás
+ * (20/12/2026, o Thiago: "o bote do Leão passa por cima e você fica batendo no vento virado para o lado errado").
+ * É a mesma regra da diagonal (mirar), só que de lado: vale no golpe, quando nenhuma seta está apertada.
+ */
+export function virarNaLinha(s: EstadoAcao, alcance = 4.5) {
+  const h = s.heroi;
+  let atras: Inimigo | undefined;
+  for (const i of s.inimigos) {
+    if (i.estado === 'morto' || i.escondido || i.tipo === 'boneco' || i.vida <= 0) continue;
+    const dx = i.x - h.x;
+    if (Math.abs(dx) > alcance) continue;
+    if (dx * h.dir > -0.2) return; // tem alguém na frente: fica como está
+    if (!atras || Math.abs(dx) < Math.abs(atras.x - h.x)) atras = i;
+  }
+  if (atras) h.dir = atras.x > h.x ? 1 : -1;
 }
 
 function comecarGolpe(s: EstadoAcao, m: Momento) {
@@ -2757,7 +2797,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   }
   // Especial (Ânimo cheio). Antes da hora: avisa quanto já tem ("ÂNIMO: 40%"), sem gastar nada.
   if (livre && apertou('especial') && h.animo < ANIMO_MAX) avisarSemAnimo(s);
-  if (livre && apertou('especial') && h.animo >= ANIMO_MAX) {
+  // apertou ainda tonto do golpe que levou: o pedido fica guardado e sai no primeiro instante livre
+  if (!livre && apertou('especial') && h.animo >= ANIMO_MAX) h.especialPedidoAte = Math.max(s.t + 0.3, h.feridoAte + 0.05);
+  const especialGuardado = h.especialPedidoAte !== undefined && s.t <= h.especialPedidoAte;
+  if (h.especialPedidoAte !== undefined && (livre || !especialGuardado)) h.especialPedidoAte = undefined;
+  if (livre && (apertou('especial') || especialGuardado) && h.animo >= ANIMO_MAX) {
     h.animo = 0;
     // O ESPECIAL DEVOLVE O FÔLEGO (18/12/2026, o Lucas: "o fôlego tem que ser mais crucial"): soltar enche tudo
     h.folego = folegoMaxDe(h);
@@ -2838,10 +2882,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (querAndar !== 0 && h.noChao && !h.defendendo) h.correndoDesde = h.correndoDesde ?? s.t;
   else if (querAndar === 0) h.correndoDesde = null;
   // Golpe: soltou rápido = sequência, contra-ataque ou combinação; segurou = golpe forte.
-  if (apertou('golpe')) h.segurandoDesde = s.t;
-  if (soltou('golpe') && h.segurandoDesde !== null) {
-    const segurou = s.t - h.segurandoDesde;
-    h.segurandoDesde = null;
+  // (20/12/2026, o Thiago: "o J leva uns 300 ms para sair") o golpe sai quando o botão SOBE, porque é aí que dá para
+  // saber se foi toque (rápido) ou segurar (forte). Sair no aperto foi testado e estraga o forte: o corte rápido
+  // derruba a estante em cima do gladiador antes da pancada de escudo, e o chefe aprende golpes que ele não quis dar.
+  const golpeRapido = (segurou: number) => {
     const longe = (dist: number) => !s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - h.x) < dist);
     const alvoLonge = () => s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && !i.copia).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
     if (livre && !h.golpe && !h.defendendo && s.t < (h.miraAte ?? 0)) {
@@ -2900,6 +2944,14 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         h.comboIndice = (idx + 1) % (quatro ? 4 : ordem.length);
       }
     }
+  };
+  if (apertou('golpe')) h.segurandoDesde = s.t;
+  if (soltou('golpe') && h.segurandoDesde !== null) {
+    const segurou = s.t - h.segurandoDesde;
+    h.segurandoDesde = null;
+    // de lado: não tem ninguém na frente e tem alguém logo atrás (o Leão depois do bote), ele vira antes de bater
+    if (livre && !h.golpe && !h.defendendo && !s.profundo && !e.esq && !e.dir) virarNaLinha(s);
+    golpeRapido(segurou);
   }
   // O golpe anda no tempo.
   if (h.golpe) {
@@ -3065,7 +3117,10 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   // ACENDER (Helios luz 3): perto da luz acesa, o inimigo fica lento
   if (s.luzes?.length) s.luzes = s.luzes.filter((l) => l.ate > s.t);
   distribuirVez(s);
+  // o respiro depois da apresentação: os inimigos esperam parados (nem andam nem atacam)
+  const preparando = s.preparoAte !== undefined && s.t < s.preparoAte;
   for (const i of s.inimigos) {
+    if (preparando && i.estado !== 'morto') continue;
     const antes = s.projeteis.length;
     passoInimigo(s, i, s.luzes?.some((l) => Math.abs(l.x - i.x) < 3.2) ? dt * 0.5 : dt);
     // os tiros que ele soltou agora saem com a força dele naquela onda

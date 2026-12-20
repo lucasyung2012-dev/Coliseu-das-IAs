@@ -43,9 +43,12 @@ const bater: Robo = (s, k) => {
 };
 /** Bate variando: toque, segurar (forte), pular e bater, esquivar e bater. */
 const variado: Robo = (s, k) => {
+  const f = k % 160;
+  // (20/12/2026) o segurar continua seguro até soltar, mesmo se o inimigo recuou um pouco com o golpe (senão o robô
+  // soltava antes da hora e o forte nunca saía; com o gladiador virando sozinho para quem está atrás, isso aparecia)
+  if (f >= 40 && f < 70 && s.heroi.segurandoDesde !== null) return { golpe: true };
   const b = bater(s, k);
   if (b.golpe === undefined) return b;
-  const f = k % 160;
   if (f < 40) return { golpe: f % 14 < 2 };
   if (f < 80) return { golpe: f < 70 };
   if (f < 120) return { pular: f < 83, golpe: f > 95 && f < 98 };
