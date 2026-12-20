@@ -112,7 +112,7 @@ export const EXTRA_DA_RARA: Record<string, string> = {
   fornalha: 'Ainda está morna. Na mão do Cassius, ela fica quente do lado que aponta para a forja.',
   arquivista: 'Uma página de um livro que o Arquivista queria apagar. Está em branco, mas quem segura sente que ela lembra.',
   'pretor-de-aco': 'Um pedaço do escudo do Pretor. Amassado no lugar exato onde o Cassius bateu três vezes.',
-  'leao-mecanico': 'A garra ainda abre e fecha sozinha quando alguém ruge perto. O Octavius testou. Funciona.',
+  'leao-mecanico': 'A garra do Leão Mecânico, vencido nos Grandes Jogos. A plateia gritou até ficar rouca.',
   'censor-tita': 'O olho vermelho apagou. Mas, de noite, às vezes ele pisca uma vez, como quem acorda.',
   'almirante-ferrugem': 'Uma âncora do tamanho de uma mão. Cheira a ferrugem e a mar, mesmo longe do porto.',
   'feitor-tambor': 'A baqueta que marcava o ritmo dos remadores. Agora não manda em ninguém.',
@@ -126,7 +126,7 @@ export const EXTRA_DA_RARA: Record<string, string> = {
   'sibila-corrompida': 'O olho da Sibila, verde-claro. Olhando bem fundo, parece que ele também olha de volta. Com calma.',
   'gigante-sombras': 'Um pedaço da sombra do Gigante, preso num vidro. Não faz sombra nenhuma.',
   'censor-tita-helios': 'O espelho do Titã. O Helios se olhou nele e viu o céu atrás, cheio de estrelas, de dia.',
-  nucleo: 'O coração do Núcleo. Bate devagar, uma vez por minuto, como um relógio cansado.',
+  nucleo: 'O coração do Núcleo, a cópia do Censor que não aprendeu nada. Bate devagar, uma vez por minuto, como um relógio cansado.',
 };
 export const extraDaRara = (id: string) =>
   `${EXTRA_DA_RARA[id.replace(/\+$/, '')] ?? 'Uma peça de um chefão vencido.'}${id.endsWith('+') ? ' A versão da OVAÇÃO: ganha com a plateia de pé.' : ''}`;
