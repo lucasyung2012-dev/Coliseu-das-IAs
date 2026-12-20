@@ -751,7 +751,15 @@ export function Naumaquia({ lugar, antes, depois, onFim }: { lugar: Lugar; antes
             <JoystickLado onLado={(l) => ((lados.current.esq = l < 0), (lados.current.dir = l > 0), atualizar())} />
           </div>
           <div className="flex flex-col items-end gap-2">
-            {botao(<><Icone nome="cima" className="w-4" />PULAR</>, 'Pular para dentro', () => (ent.current.dentro = true), 'border-[#f2c14e] text-[#f2c14e]')}
+            <div className="relative">
+              {botao(<><Icone nome="cima" className="w-4" />PULAR</>, 'Pular para dentro', () => (ent.current.dentro = true), 'border-[#f2c14e] text-[#f2c14e]')}
+              {/* o primeiro pulo: com barco chegando na marca, a mãozinha mostra o PULAR */}
+              {jogo.anel < 0 && jogo.melhor < 0 && marca?.acesa && (
+                <span className="piscar pointer-events-none absolute -left-8 top-1/2 block w-7 -translate-y-1/2 -rotate-90" aria-hidden>
+                  <Icone nome="mao" className="w-full" />
+                </span>
+              )}
+            </div>
             {botao(<><Icone nome="baixo" className="w-4" />VOLTAR</>, 'Pular para fora', () => (ent.current.fora = true), jogo.anel >= 0 ? '' : 'opacity-40')}
           </div>
         </div>
