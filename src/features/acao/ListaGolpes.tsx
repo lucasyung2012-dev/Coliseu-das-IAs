@@ -166,7 +166,7 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
 
         <p className="flex items-start gap-2 rounded bg-[#f2c14e14] p-2 text-[11px] text-[#f2c14e]">
           <span className="block w-4 shrink-0"><Icone nome="olho" className="w-full" /></span>
-          Repetir o mesmo golpe 3 vezes faz o Censor aprender: varie!
+          Repetir o mesmo golpe 3 vezes faz o inimigo aprender: varie!
         </p>
         <p className="text-[10px] text-white/50">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa (aqui, Esc volta à luta).</p>
         <button type="button" className="pixel-box flex items-center gap-2 self-center px-4 py-2 font-pixel text-[10px]" onClick={onVoltar}>
