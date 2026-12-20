@@ -10,7 +10,7 @@ const ONDE_ACHOU = [
   'Um guarda ia te levar por dormir na escada do Senado. Eu disse que você era um saco de batata meu.',
   'Te carreguei da ponte até aqui. Você falou dormindo o caminho inteiro. Não vou contar o quê.',
   'Você estava abraçado num pombo na fonte. O pombo também dormia. Deixei o pombo lá.',
-  'Dormiu dentro de um barril vazio na Subura. Precisei de dois homens para tirar. Um era eu, duas vezes.',
+  'Dormiu dentro de um barril vazio na Baixada. Precisei de dois homens para tirar. Um era eu, duas vezes.',
   'Encontrei você na beira do rio contando estrelas. Parou no três e apagou.',
 ];
 

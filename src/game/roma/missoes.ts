@@ -42,7 +42,7 @@ export const MISSOES: Missao[] = [
   {
     foragido: 'foragido-ferrolho',
     ajuda: 'o portão de tranca do Ludus ficou aberto',
-    pedido: 'Perdi a minha chave-mestra num beco da Subura, perto de um bueiro. Acha para mim? Eu te devo um portão.',
+    pedido: 'Perdi a minha chave-mestra num beco da Baixada, perto de um bueiro. Acha para mim? Eu te devo um portão.',
     perto: [146, 36],
     antes: 'Uma chave de ferro enorme, cheia de dentes, caída perto do bueiro. Grande demais para qualquer porta daqui.',
     feito: ['A chave-mestra do Ferrolho! Ela é tão pesada que puxa a mão para baixo.', 'De noite, alguém pega a chave do seu cinto sem você ver. De manhã, o portão de tranca do Ludus está aberto, e um bilhete preso nele: "Te devia um portão. F."'],
