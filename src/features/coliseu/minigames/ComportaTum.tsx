@@ -1,11 +1,12 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Fala, Falante, Lugar } from '@/game/historia/roteiro';
-import { DEIXOU_MAX, FASES, VIDAS, altura, novoJogo, passo, veiaEco, veias, type Jogo } from '@/game/historia/minigames/comporta';
+import { DEIXOU_MAX, FASES, TROCA, VIDAS, altura, novoJogo, passo, proximoTum, veiaEco, veias, type Jogo, type Quem } from '@/game/historia/minigames/comporta';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { gradeGladiador } from '@/ui/pixel/sprites';
 import { Falas, Palco } from '../Cenas';
+import { Retrato } from '../Cenarios';
 import { usePausado } from '../Pausa';
 import { BotaoSegurar } from './Controles';
 import { DerrotaTreino, SpriteG, VitoriaTreino, gladiadorSemArma, paletaDe } from './PixelTreino';
@@ -17,6 +18,8 @@ import { DerrotaTreino, SpriteG, VitoriaTreino, gladiadorSemArma, paletaDe } fro
  * eco das pedras do lado (que tem a sua veia falsa). A água no chão (e as quatro gotas em cima da
  * comporta) mostram os TUM perdidos. O Cassius e o Helios olham (e torcem).
  * Lógica em game/historia/minigames/comporta.ts.
+ * (Rodada 3, 20/12/2026) A alavanca a três: a luz de cada TUM tem a cor de um herói e só ele puxa.
+ * Os três botões de retrato (ou 1, 2, 3) escolhem quem vai na alavanca; os outros dois esperam no canto.
  *
  * Um <svg> só, em pixels de arte: altura 180, largura acompanhando a tela. O chão (e a base da
  * comporta) fica acima da faixa do botão de toque.
@@ -29,6 +32,17 @@ const HEL = gradeGladiador('gemini');
 const PAL_OCT = paletaDe('chatgpt');
 const PAL_CAS = paletaDe('claude');
 const PAL_HEL = paletaDe('gemini');
+/** Os três, na ordem do jogo (0 Cassius, 1 Octavius, 2 Helios): sem arma na alavanca, com arma esperando. */
+const LIVRE = [gladiadorSemArma('claude'), OCT, gladiadorSemArma('gemini')];
+const ARMADO = [CAS, gradeGladiador('chatgpt'), HEL];
+const PALS = [PAL_CAS, PAL_OCT, PAL_HEL];
+const NOMES = ['Cassius', 'Octavius', 'Helios'] as const;
+const QUEM_FALA = ['cassius', 'octavius', 'helios'] as const;
+/** A cor de cada um na luz das veias (acesa e apagada). */
+const COR = ['#ff9a3a', '#3ae0a0', '#6ab8ff'];
+const COR_ESCURA = ['#5a2a10', '#0e4a34', '#1a3a6a'];
+/** O eco é roxo: não é a cor de ninguém. */
+const ECO = '#b07aff';
 
 /** A proporção da caixa do jogo (ref de callback: a caixa só aparece no jogo). */
 function useTamanho() {
@@ -166,18 +180,18 @@ function PedraEco({ x, eco, lado }: { x: number; eco: number; lado: 1 | -1 }) {
   return (
     <g>
       <rect x={x - 9} y={y} width={18} height={44} fill="#0e0a10" />
-      <rect x={x - 8} y={y + 1} width={16} height={42} fill={aceso ? '#3a5a8a' : '#3a3240'} />
-      <rect x={x - 8} y={y + 1} width={16} height={2} fill={aceso ? '#8ac8ff' : '#55495c'} />
+      <rect x={x - 8} y={y + 1} width={16} height={42} fill={aceso ? '#4a3a7a' : '#3a3240'} />
+      <rect x={x - 8} y={y + 1} width={16} height={2} fill={aceso ? '#c8a0ff' : '#55495c'} />
       <rect x={x - 8} y={y + 41} width={16} height={2} fill="#221c26" />
       {/* a espiral entalhada */}
       {[[-4, 10, 8, 2], [2, 10, 2, 10], [-4, 18, 8, 2], [-4, 14, 2, 6], [-1, 14, 3, 2], [-4, 26, 8, 2], [-4, 26, 2, 8], [-4, 32, 8, 2]].map(([dx, dy, w, h], k) => (
-        <rect key={k} x={x + dx!} y={y + dy!} width={w} height={h} fill={aceso ? '#cfe8ff' : '#251e2a'} />
+        <rect key={k} x={x + dx!} y={y + dy!} width={w} height={h} fill={aceso ? '#e8d8ff' : '#251e2a'} />
       ))}
       {/* as ondas do eco saindo para o lado de fora */}
       {aceso &&
         [0, 1, 2].map((k) => {
           const d = 12 + (1 - f) * 22 + k * 6;
-          return <rect key={k} x={x + lado * d - 1} y={y + 8 + k * 10} width={2} height={10 - k * 2} fill="#8ac8ff" opacity={f} />;
+          return <rect key={k} x={x + lado * d - 1} y={y + 8 + k * 10} width={2} height={10 - k * 2} fill="#c8a0ff" opacity={f} />;
         })}
     </g>
   );
@@ -260,7 +274,8 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const [jogo, setJogo] = useState<Jogo>(() => novoJogo());
   const jogoRef = useRef(jogo);
   const puxar = useRef(false);
-  const causa = useRef<'escapou' | 'enchente'>('escapou');
+  const trocar = useRef<Quem | null>(null);
+  const causa = useRef<'escapou' | 'enchente' | 'errado'>('escapou');
   const pausado = usePausado();
   const [caixa, ar] = useTamanho();
   const toque = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
@@ -268,7 +283,14 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   useEffect(() => {
     const baixo = (ev: KeyboardEvent) => {
       if ((ev.target as HTMLElement | null)?.closest?.('button, input, textarea')) return;
-      if (ev.repeat || ![' ', 'arrowdown', 'arrowup', 's', 'j'].includes(ev.key.toLowerCase())) return;
+      const k = ev.key.toLowerCase();
+      const q = ({ '1': 0, z: 0, '2': 1, x: 1, '3': 2, c: 2 } as Record<string, Quem>)[k];
+      if (!ev.repeat && q !== undefined) {
+        ev.preventDefault();
+        trocar.current = q;
+        return;
+      }
+      if (ev.repeat || ![' ', 'arrowdown', 'arrowup', 's', 'j'].includes(k)) return;
       ev.preventDefault();
       desbloquear();
       puxar.current = true;
@@ -296,8 +318,9 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
         return;
       }
       const velho = jogoRef.current;
-      const novo = passo(velho, puxar.current, dt);
+      const novo = passo(velho, puxar.current, dt, trocar.current);
       puxar.current = false;
+      trocar.current = null;
       for (const av of novo.avisos) {
         if (av.t <= velho.t) continue;
         if (av.tipo === 'tum') tocar('tambor');
@@ -306,6 +329,11 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
         if (av.tipo === 'tarde') tocar('finta');
         if (av.tipo === 'deixou') tocar('cansado');
         if (av.tipo === 'fase') tocar('portao');
+        if (av.tipo === 'trocou') tocar('passos');
+        if (av.tipo === 'errado') {
+          tocar('quebra');
+          causa.current = 'errado';
+        }
         if (av.tipo === 'escapou') {
           tocar('quebra');
           causa.current = 'escapou';
@@ -335,6 +363,9 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const j = jogo;
   const W = Math.round(VH * ar);
   const v = veias(j);
+  const prox = proximoTum(j);
+  const q = prox?.quem ?? j.naAlavanca;
+  const chegando = Math.max(0, j.trocaAte - j.t) / TROCA; // 1 quando acabou de trocar, 0 quando chegou
   const idade = (tipo: string) => {
     const a = [...j.avisos].reverse().find((x) => x.tipo === tipo);
     return a ? j.t - a.t : 99;
@@ -342,7 +373,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const tum = idade('tum');
   const eco = idade('eco');
   const puxou = idade('puxou');
-  const escapou = idade('escapou');
+  const escapou = Math.min(idade('escapou'), idade('errado'));
   const tarde = idade('tarde');
   const deixouIdade = idade('deixou');
   const enchente = idade('enchente');
@@ -361,7 +392,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
   const pulsa = tum < 0.25 ? 1 - tum / 0.25 : 0;
   const esc = 2 + pulsa * 0.35 + (v.luz > 0.6 ? (v.luz - 0.6) * 0.3 : 0);
   const tremor = v.treme && !v.apagada ? (Math.floor(j.t * 24) % 2 ? 1 : -1) : 0;
-  const corRacha = v.apagada ? '#3a3a40' : pulsa > 0 ? '#fff0a0' : v.treme ? (Math.floor(j.t * 10) % 2 ? '#ff2a2a' : '#5a1010') : v.luz > 0.05 ? '#ff7a3a' : '#5a2010';
+  const corRacha = v.apagada ? '#3a3a40' : pulsa > 0 ? '#fff0a0' : v.treme ? (Math.floor(j.t * 10) % 2 ? '#ff2a2a' : '#5a1010') : v.luz > 0.05 ? COR[q]! : COR_ESCURA[q]!;
   const palCor = { K: '#140c10', P: v.apagada ? '#3a3a42' : pulsa > 0 ? '#9a4a3a' : '#6a3a34', p: '#4a2a26', R: corRacha };
   const solta = escapou < 0.6;
   const caminhos = caminhosVeias(cx, cy, W);
@@ -384,7 +415,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
       {etapa !== 'antes' && etapa !== 'fim' && (
       <div className="flex items-center justify-between gap-3">
         <p className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px] lg:text-xs">
-          A COMPORTA - {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
+          PUXE NO TUM COM QUEM É DA COR · {Math.min(j.fase + 1, FASES.length)}/{FASES.length}
         </p>
         <span className="inline-flex items-center gap-0.5" aria-label={`Vidas: ${j.vidas} de ${VIDAS}`}>
           {Array.from({ length: VIDAS }, (_, k) => (
@@ -417,7 +448,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                 const acesas = ve.lado === i ? Math.round(cam.length * ve.luz) : 0;
                 return cam.map(([px, py], k) => {
                   const cabeca = acesas > 0 && k >= acesas - 3 && k < acesas;
-                  return <rect key={`f${i}-${k}`} x={px} y={py} width={2} height={2} fill={cabeca ? '#fff0b0' : k < acesas ? '#ff6a3a' : '#3a1414'} />;
+                  return <rect key={`f${i}-${k}`} x={px} y={py} width={2} height={2} fill={cabeca ? '#f0e0ff' : k < acesas ? ECO : '#2a1a3a'} />;
                 });
               })}
               {/* as veias: a luz corre de fora para dentro e o TUM é quando ela chega no coração */}
@@ -430,7 +461,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                     ? '#2e2e34'
                     : cabeca
                       ? v.parada ? (Math.floor(j.t * 12) % 2 ? '#ff2a2a' : '#ffffff') : '#fff0b0'
-                      : acesa ? (v.treme ? (Math.floor(j.t * 10 + k) % 2 ? '#ff3a2a' : '#7a1a10') : pulsa > 0 ? '#ffd07a' : '#ff6a3a') : '#3a1414';
+                      : acesa ? (v.treme ? (Math.floor(j.t * 10 + k) % 2 ? '#ff3a2a' : '#7a1a10') : pulsa > 0 ? '#ffd07a' : COR[q]!) : COR_ESCURA[q]!;
                   return <rect key={`${i}-${k}`} x={px} y={py} width={2} height={2} fill={cor} />;
                 });
               })}
@@ -534,11 +565,22 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
                   const a = (k / 8) * Math.PI * 2;
                   return <rect key={k} x={Math.round(gateX - 8 + Math.cos(a) * (6 + escapou * 40))} y={Math.round(gateTopo + 4 + Math.sin(a) * (6 + escapou * 40))} width={2} height={2} fill={k % 2 ? '#ff5a3a' : '#ffd04a'} opacity={1 - escapou / 0.6} />;
                 })}
-              {/* o Octavius na alavanca (dá o puxão no TUM) */}
-              <SpriteG grade={OCT} paleta={PAL_OCT} x={octX - 15 - (puxou < 0.15 ? 2 : 0)} y={CHAO - 52 + (puxou < 0.15 ? 2 : 0)} />
-              {/* o Cassius e o Helios olhando o coração */}
-              <SpriteG grade={CAS} paleta={PAL_CAS} x={Math.round(W * 0.06)} y={CHAO - 52 + (pulsa > 0.5 ? -1 : 0)} />
-              <SpriteG grade={HEL} paleta={PAL_HEL} x={Math.round(W * 0.06) + 34} y={CHAO - 52} />
+              {/* quem está na alavanca (dá o puxão no TUM); acabou de trocar: ainda vem chegando */}
+              <SpriteG grade={LIVRE[j.naAlavanca]!} paleta={PALS[j.naAlavanca]!} x={Math.round(octX - 15 - (puxou < 0.15 ? 2 : 0) - chegando * 40)} y={CHAO - 52 + (puxou < 0.15 ? 2 : 0)} />
+              <rect x={Math.round(octX - 3 - chegando * 40)} y={CHAO - 60} width={6} height={4} fill={COR[j.naAlavanca]} />
+              {/* os outros dois esperando no canto (cada um com a sua cor em cima da cabeça) */}
+              {([0, 1, 2] as Quem[])
+                .filter((k) => k !== j.naAlavanca)
+                .map((k, i) => {
+                  const x = Math.round(W * 0.06) + i * 34;
+                  const vez = prox?.quem === k;
+                  return (
+                    <g key={k}>
+                      <SpriteG grade={ARMADO[k]!} paleta={PALS[k]!} x={x} y={CHAO - 52 + (vez && Math.floor(j.t * 6) % 2 ? -2 : 0)} />
+                      <rect x={x + 12} y={CHAO - 60} width={6} height={4} fill={COR[k]} opacity={vez ? 1 : 0.5} />
+                    </g>
+                  );
+                })}
               {/* a enchente: a água passa por cima */}
               {enchente < 0.6 && <rect x={0} y={CHAO - 20 + enchente * 30} width={W} height={40} fill="#2a6a9a" opacity={0.7 * (1 - enchente / 0.6)} />}
               {/* subindo um terço: a comporta range e o TUM respira */}
@@ -554,9 +596,9 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
             {fimJogo && <VitoriaTreino titulo="ABRIU!" onFim={() => setEtapa('fim')} />}
             {morreu && (
               <DerrotaTreino
-                titulo={causa.current === 'escapou' ? 'A CATRACA ESCAPOU' : 'A ÁGUA VENCEU'}
-                linha={causa.current === 'escapou' ? 'PUXE QUANDO A LUZ CHEGAR NO CORAÇÃO.' : 'NÃO DEIXE O TUM PASSAR.'}
-                desenho={causa.current === 'escapou' ? <DicaComporta /> : <DicaEnchente />}
+                titulo={causa.current === 'errado' ? 'ERA A VEZ DE OUTRO' : causa.current === 'escapou' ? 'A CATRACA ESCAPOU' : 'A ÁGUA VENCEU'}
+                linha={causa.current === 'errado' ? 'TROQUE PARA QUEM É DA COR DA LUZ.' : causa.current === 'escapou' ? 'PUXE QUANDO A LUZ CHEGAR NO CORAÇÃO.' : 'NÃO DEIXE O TUM PASSAR.'}
+                desenho={causa.current === 'errado' ? <DicaTroca /> : causa.current === 'escapou' ? <DicaComporta /> : <DicaEnchente />}
                 onDeNovo={() => {
                   // volta do começo da parte em que estava (a comporta não desce o que subiu)
                   const nj = novoJogo(undefined, j.fase);
@@ -571,12 +613,38 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
         {etapa === 'fim' && <Falas falas={depois} onFim={onFim} />}
       </Palco>
       {etapa === 'jogo' && (
-        <div className="flex items-end justify-end gap-3">
+        <div className="flex items-end justify-between gap-3">
+          <div className="flex gap-1.5" role="group" aria-label="Quem vai na alavanca">
+            {([0, 1, 2] as Quem[]).map((k) => {
+              const ativo = j.naAlavanca === k;
+              const vez = prox?.quem === k && !ativo;
+              return (
+                <button
+                  key={k}
+                  type="button"
+                  aria-label={`${NOMES[k]} na alavanca`}
+                  aria-pressed={ativo}
+                  onPointerDown={(ev) => {
+                    ev.preventDefault();
+                    desbloquear();
+                    trocar.current = k;
+                  }}
+                  className={`controle-toque relative flex select-none flex-col items-center justify-end border-4 bg-black/60 p-1 ${vez ? 'piscar' : ''}`}
+                  style={{ touchAction: 'none', borderColor: ativo ? COR[k] : COR_ESCURA[k], minHeight: '3.75rem', width: '3.4rem', background: ativo ? `${COR_ESCURA[k]}` : undefined }}
+                >
+                  <span className="block w-8">
+                    <Retrato quem={QUEM_FALA[k]} />
+                  </span>
+                  {!toque && <span className="absolute left-0.5 top-0 font-pixel text-[9px] text-white/80">{k + 1}</span>}
+                </button>
+              );
+            })}
+          </div>
           <BotaoSegurar
             aria="Puxar"
             onDown={() => (puxar.current = true)}
             className={`controle-toque relative flex select-none items-center justify-center gap-2 rounded-lg border-2 bg-black/55 px-4 font-pixel text-xs ${v.luz > 0.5 && !v.apagada ? 'border-[#ff7a3a] text-[#ff7a3a]' : 'border-[#f2c14e] text-[#f2c14e]'}`}
-            style={{ touchAction: 'none', minHeight: '3.75rem', minWidth: '7.5rem' }}
+            style={{ touchAction: 'none', minHeight: '3.75rem', minWidth: '6.5rem' }}
           >
             <IconeAlavanca puxada={puxou < 0.2} /> PUXAR
             {j.fase === 0 && j.progresso < 2 && (
@@ -587,7 +655,7 @@ export function ComportaTum({ lugar, antes, depois, onFim }: { lugar: Lugar; her
           </BotaoSegurar>
         </div>
       )}
-      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">Espaço (ou clique) puxa a alavanca no TUM</p>}
+      {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">1, 2, 3: quem vai na alavanca - Espaço (ou clique): puxar no TUM</p>}
     </div>
   );
 }
@@ -610,14 +678,38 @@ function DicaComporta() {
         <rect key={`v${px}`} x={px} y={py} width={3} height={3} fill="#9fe8a0" />
       ))}
       {/* o eco azul: não */}
-      <rect x={70} y={6} width={10} height={30} fill="#3a5a8a" />
+      <rect x={70} y={6} width={10} height={30} fill="#4a3a7a" />
       {[[72, 9, 6, 1], [77, 9, 1, 6], [72, 14, 6, 1], [72, 11, 1, 4], [72, 24, 6, 1], [72, 24, 1, 6], [72, 29, 6, 1]].map(([x, y, w, h], k) => (
-        <rect key={`e${k}`} x={x} y={y} width={w} height={h} fill="#cfe8ff" />
+        <rect key={`e${k}`} x={x} y={y} width={w} height={h} fill="#e8d8ff" />
       ))}
-      <rect x={84} y={14} width={2} height={8} fill="#8ac8ff" />
-      <rect x={88} y={12} width={2} height={12} fill="#8ac8ff" opacity={0.6} />
+      <rect x={84} y={14} width={2} height={8} fill="#c8a0ff" />
+      <rect x={88} y={12} width={2} height={12} fill="#c8a0ff" opacity={0.6} />
       <rect x={66} y={18} width={22} height={3} fill="#ff5a4a" />
     </svg>
+  );
+}
+
+/** A dica do herói errado: a luz azul chega no coração e quem puxa é o Helios (o azul), não o Cassius. */
+function DicaTroca() {
+  return (
+    <div className="flex items-end justify-center gap-[3cqw]" aria-label="A luz azul é do Helios: troque para ele antes do TUM">
+      <svg viewBox="0 0 40 24" className="h-[24cqh] w-auto" shapeRendering="crispEdges" aria-hidden>
+        <rect x={0} y={0} width={40} height={24} fill="#16121a" />
+        {Array.from({ length: 9 }, (_, k) => (
+          <rect key={k} x={2 + k * 2} y={4 + k} width={2} height={2} fill={COR[2]} />
+        ))}
+        <g transform="translate(16 2)">
+          <SpriteG grade={CORACAO} paleta={{ K: '#140c10', P: '#6a3a34', p: '#4a2a26', R: COR[2]! }} x={0} y={0} escala={0.9} />
+        </g>
+      </svg>
+      <div className="relative w-[9cqh] opacity-60 grayscale">
+        <Retrato quem="cassius" />
+        <span className="absolute inset-0 flex items-center justify-center font-pixel text-[6cqh] text-[#ff4a3a]">X</span>
+      </div>
+      <div className="w-[9cqh] border-4 p-0.5" style={{ borderColor: COR[2] }}>
+        <Retrato quem="helios" />
+      </div>
+    </div>
   );
 }
 
