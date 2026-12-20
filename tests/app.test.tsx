@@ -237,6 +237,7 @@ describe('configurações', () => {
     // Em abas por assunto: cada seção mora numa aba.
     const abas: [string, string[]][] = [
       ['SOM E TELA', ['SOM', 'ANIMAÇÕES']],
+      ['ACESSIBILIDADE', ['ACESSIBILIDADE']],
       ['SALVAR E NUVEM', ['CONTA', 'PROGRESSO']],
       ['ARCADE', ['MODO TREINO']],
       ['ASSISTIR DE NOVO', ['ASSISTIR DE NOVO']],
@@ -266,6 +267,7 @@ describe('configurações', () => {
 
   it('tem a seção ACESSIBILIDADE e as escolhas ficam só no aparelho', async () => {
     await abrir('/configuracoes');
+    fireEvent.click(screen.getByRole('tab', { name: 'ACESSIBILIDADE' }));
     expect(screen.getByRole('region', { name: 'ACESSIBILIDADE' })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('radio', { name: 'GRANDE' }));
     expect(screen.getByRole('radio', { name: 'GRANDE' })).toHaveAttribute('aria-checked', 'true');
