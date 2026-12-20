@@ -118,6 +118,10 @@ const VISTA_ISO = 30;
 /** O espaço da linha dos controles do teclado embaixo da arena (a arena encolhe um pouco para ela caber na tela). */
 const LINHA_TECLAS = '2.6rem';
 /** Quantos inimigos faltam (os de pé e os que ainda vão chegar de reforço). */
+/** O treino que não se perde fecha sozinho depois disto (segundos), se não foi feito antes. */
+const TREINO_SEM_FIM = 150;
+/** A frase quando a vida chega no mínimo num treino que não se perde. */
+const FRASE_DE_PE = 'Ainda de pé! Esta luta você não perde: aprenda os golpes.'; // RASCUNHO
 const quantosFaltam = (n: number) => `${n} ${n === 1 ? 'INIMIGO' : 'INIMIGOS'}`;
 /** No toque: quanto da largura da tela fica para a luta (o resto, na direita, é dos botões). */
 const UTIL_TOQUE = 0.74;
@@ -864,6 +868,29 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     if (inicial) setEstado(inicial());
   };
   const tempoAcabou = !!objetivo?.tempo && estado.t > objetivo.tempo && feitos < objetivo.quantos && !estado.fim;
+  /**
+   * A LUTA QUE NÃO SE PERDE (20/12/2026, o Roberto e o Paulo: "a minha barra de vida ficou vazia e a luta continuou,
+   * e eu não soube se tinha perdido"). Nos treinos da história (naoPerde) a vida para em 1: agora isso aparece. A barra
+   * muda (DE PÉ!, pulsando), uma frase curta explica, e a vida volta pela metade um instante depois. Na segunda vez
+   * (ou passados 2 minutos e meio) o treino conta como feito, para a luta nunca ficar sem fim.
+   */
+  const [dePe, setDePe] = useState<{ vezes: number; t: number } | null>(null);
+  const treinoAberto = !!objetivo && !!estadoVivo.naoPerde && feitos < objetivo.quantos && !estadoVivo.fim;
+  const noMinimo = treinoAberto && estadoVivo.heroi.vida <= 1;
+  useEffect(() => {
+    if (!noMinimo || !objetivo) return;
+    const vezes = (dePe?.vezes ?? 0) + 1;
+    setDePe({ vezes, t: estadoVivo.t });
+    const id = window.setTimeout(() => {
+      setEstado((e) => ({ ...e, heroi: { ...e.heroi, vida: Math.max(e.heroi.vida, Math.round(e.heroi.vidaMax * 0.5)) } }));
+      if (vezes >= 2) setFeitos(objetivo.quantos);
+    }, 2200);
+    return () => window.clearTimeout(id);
+  }, [noMinimo]);
+  useEffect(() => {
+    if (treinoAberto && objetivo && !objetivo.tempo && estadoVivo.t > TREINO_SEM_FIM) setFeitos(objetivo.quantos);
+  }, [treinoAberto && estadoVivo.t > TREINO_SEM_FIM]);
+  const mostraDePe = !!dePe && estado.t - dePe.t < 3.2 && !estado.fim;
 
   /** O quadro da FOTO: logo depois do último golpe que tirou vida do chefão. */
   const quadroDaFoto = () => {
@@ -2305,7 +2332,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 <span>{gd.nome.toUpperCase()}</span>
                 <span className="text-[#f0dcae]">{'■'.repeat(h.cargas)}{'□'.repeat(3 - h.cargas)}</span>
               </div>
-              <BarraPixel tipo="vida" valor={h.vida} max={h.vidaMax} alto="3vmin" />
+              {/* RASCUNHO: o rótulo DE PÉ! (a luta que não se perde) */}
+              <BarraPixel tipo="vida" valor={h.vida} max={h.vidaMax} alto="3vmin" rotulo={mostraDePe ? 'DE PÉ!' : undefined} className={mostraDePe ? 'barra-de-pe' : ''} />
               <BarraPixel tipo="folego" valor={h.folego} max={folegoMaxDe(h)} alto="3vmin" cansado={!!h.cansado} pedacos={Math.round(folegoMaxDe(h) / 10)} />
               <BarraPixel tipo="especial" valor={h.animo} max={ANIMO_MAX} alto="2.6vmin" pedacos={4} className={estado.eventos.some((ev) => ev.tipo === 'semanimo' && t - ev.t < 0.5) ? 'barra-no-fim' : ''} />
               {/* O EQUIPAMENTO (16/12/2026): a peça vestida e os 2 emblemas, brilhando; o que acabou de agir pisca */}
@@ -2565,6 +2593,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             {avisoMeta && estado.t - avisoMeta.t < 1.6 && (
               <span className="rounded bg-black/80 px-[1.2vmin] py-[0.5vmin] font-pixel text-[max(11px,2vmin)] text-[#ff7a5a]">{avisoMeta.texto}</span>
             )}
+          </div>
+        )}
+        {/* RASCUNHO: a frase da luta que não se perde (o Lucas reescreve) */}
+        {mostraDePe && (
+          <div className="pointer-events-none absolute inset-x-0 top-[44%] z-[55] flex justify-center px-[3%]" role="status">
+            <span className="max-w-[80%] rounded border-[0.4vmin] border-[#f2c14e] bg-black/85 px-[1.8vmin] py-[1vmin] text-center font-pixel text-[max(11px,2.1vmin)] leading-snug text-[#f2c14e]">{FRASE_DE_PE}</span>
           </div>
         )}
         {tempoAcabou && (

@@ -2825,3 +2825,45 @@ main[data-menu='jogo'] {
   .filme-tela-cheia .caixa-cutscene { padding: 0.45rem 0.7rem; }
   .filme-tela-cheia .caixa-cutscene .min-h-\[3\.9em\] { min-height: 2.6em; }
 }
+
+/* A LUTA QUE NÃO SE PERDE (20/12/2026): a vida no mínimo num treino da história fica dourada e pulsando, com DE PÉ! */
+.barra-de-pe .barra-trilho { animation: barra-pisca 0.5s steps(2) infinite; outline: 0.35vmin solid #f2c14e; }
+.barra-de-pe .barra-icone { animation: barra-pulsa 0.5s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) {
+  .barra-de-pe .barra-trilho, .barra-de-pe .barra-icone { animation: none; }
+}
+
+/* A TELA DOS SAVES EM CADA APARELHO (20/12/2026, o Roberto no iPad deitado: "+ NOVA HISTÓRIA aparece cortado no pé
+   da tela"). Deitado, os cartazes das Partes ficam mais baixos e o título encolhe nas telas baixinhas, para o botão
+   caber inteiro sem rolar; em pé no iPhone, o topo desce para fora do relógio e da ilha. */
+@media (orientation: landscape) {
+  .tela-saves .cartao-parte { aspect-ratio: 16 / 10 !important; }
+  .tela-saves .cadeado { width: 19%; translate: 0 -22%; }
+}
+@media (orientation: landscape) and (max-height: 900px) {
+  .tela-saves .titulo-saves { aspect-ratio: 16 / 5 !important; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  .tela-saves .titulo-saves { aspect-ratio: 16 / 4.6 !important; }
+  .tela-saves .cartao-parte { aspect-ratio: 16 / 9 !important; }
+  .tela-saves .cadeado { width: 11%; translate: 0 -75%; }
+  .tela-saves { gap: 0.5rem !important; }
+  .tela-saves .botao-nova-historia { padding-top: 0.6rem; padding-bottom: 0.6rem; }
+}
+main[data-area='coliseu']:has(.tela-saves) .coliseu-conteudo {
+  padding-top: max(1.25rem, calc(env(safe-area-inset-top) + 0.4rem));
+  padding-left: max(0.75rem, env(safe-area-inset-left));
+  padding-right: max(0.75rem, env(safe-area-inset-right));
+  padding-bottom: max(4rem, calc(env(safe-area-inset-bottom) + 3rem));
+}
+@media (min-width: 640px) {
+  main[data-area='coliseu']:has(.tela-saves) .coliseu-conteudo { padding-left: max(1.5rem, env(safe-area-inset-left)); padding-right: max(1.5rem, env(safe-area-inset-right)); }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  main[data-area='coliseu']:has(.tela-saves) .coliseu-conteudo { padding-top: max(0.25rem, env(safe-area-inset-top)) !important; }
+}
+
+/* O aviso JOGO SALVO: em cima, no meio, fora do relógio do iPhone */
+.aviso-salvo { top: max(0.5rem, calc(env(safe-area-inset-top) + 0.3rem)); left: 50%; translate: -50% 0; animation: aviso-salvo-sobe 1.8s ease-out both; }
+@keyframes aviso-salvo-sobe { 0% { opacity: 0; transform: translateY(-6px); } 12% { opacity: 1; transform: none; } 80% { opacity: 1; } 100% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aviso-salvo { animation: none; } }

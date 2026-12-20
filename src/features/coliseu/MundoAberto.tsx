@@ -30,7 +30,7 @@ export function MundoAberto({
   pecaHeroi,
   onFim,
   onSegredo,
-  onCoisa, lutar }: {
+  onCoisa, lutar, vistosIniciais, onVistos }: {
   mundo: Mundo;
   heroi: Falante;
   /** A peça do chefão que o gladiador veste (aparece no ombro). */
@@ -41,10 +41,18 @@ export function MundoAberto({
   onCoisa?: (id: string) => boolean;
   /** O duelo com um inimigo de ronda (sem isso, o mapa não tem ronda). Chama onVenceu quando ganhar. */
   lutar?: (inimigo: string, pelasCostas: boolean, onVenceu: () => void) => ReactNode;
+  /** O que já tinha sido visto aqui (voltou pelo CONTINUAR): a Lívia já achada continua achada. */
+  vistosIniciais?: readonly string[];
+  /** Viu algo novo (falou, examinou): para guardar e voltar daqui no CONTINUAR. */
+  onVistos?: (vistos: string[]) => void;
 }) {
   const W = mundo.mapa[0]!.length;
   const H = mundo.mapa.length;
-  const [s, setS] = useState<EstadoMundo>(() => novoMundo(mundo));
+  const [s, setS] = useState<EstadoMundo>(() => {
+    const novo = novoMundo(mundo);
+    const ja = (vistosIniciais ?? []).filter((id) => !novo.vistos.includes(id));
+    return ja.length ? { ...novo, vistos: [...novo.vistos, ...ja] } : novo;
+  });
   const estado = useRef(s);
   const entrada = useRef<EntradaMundo>({ cima: false, baixo: false, esq: false, dir: false });
   const [conversa, setConversa] = useState<{ id: string; falas: Fala[]; segredo?: string } | null>(null);
@@ -190,6 +198,17 @@ export function MundoAberto({
 
   const alvo = conversa ? null : pertoDe(mundo, s);
   const aberta = saidaAbertaMundo(mundo, s);
+  // guarda o que foi visto (a cada coisa nova), para o CONTINUAR voltar daqui
+  const vistosAntes = useRef(s.vistos.length);
+  useEffect(() => {
+    if (s.vistos.length === vistosAntes.current) return;
+    vistosAntes.current = s.vistos.length;
+    onVistos?.([...s.vistos]);
+  }, [s.vistos.length]);
+  // (20/12/2026, a Dani: "depois que eu já tinha achado a Lívia, o topo continuou dizendo encontre a Lívia") com o
+  // que era preciso já feito, o objetivo vira o caminho até a saída
+  const temObrigatorio = mundo.coisas.some((c) => c.obrigatorio) || mundo.pessoas.some((p) => p.obrigatorio);
+  const objetivoAgora = aberta && temObrigatorio && mundo.saida && mundo.mapa.some((l) => l.includes('P')) ? `Agora siga a seta até a saída: ${mundo.saida.rotulo}.` : mundo.objetivo; // RASCUNHO (o texto de depois)
   // Onde ficam as saídas, quem ainda precisa ser visto e a seta da beirada (saída fora da tela).
   const saidas = mundo.mapa.flatMap((linha, y) => linha.split('').flatMap((t, x) => (t === 'P' ? [[x, y] as [number, number]] : [])));
   const obrigatorios = [
@@ -244,7 +263,7 @@ export function MundoAberto({
   return (
     <div className="tela-jogo flex flex-col gap-2">
       <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-        {mundo.objetivo}{aberta && mundo.mapa.some((l) => l.includes('P')) ? ' · a saída está aberta' : ''}
+        {objetivoAgora}{aberta && objetivoAgora === mundo.objetivo && mundo.mapa.some((l) => l.includes('P')) ? ' · a saída está aberta' : ''}
       </p>
       <div className="area-jogo relative flex flex-col gap-2">
       <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-black" style={{ touchAction: 'none' }}>
