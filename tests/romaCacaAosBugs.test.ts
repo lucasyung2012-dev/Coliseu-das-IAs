@@ -1,10 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import { criarRoma } from '@/game/roma/criarRoma';
-import { ALTURA, LARGURA, RUA, SALA, baseDe, ehSala, solido, tamanhoDo, type Andar } from '@/game/roma/romaNova';
+import { ALTURA, CAMA_DE, CIMA, FACHADA, LARGURA, RUA, SALA, baseDe, ehSala, ladrilho, livreRoma, solido, tamanhoDo, topoDe, type Andar } from '@/game/roma/romaNova';
 import { PARADAS } from '@/game/roma/barco';
 import { BAIRROS } from '@/features/roma/MapaRoma';
 import { oQueTem } from '@/features/roma/arredores3d';
 import { caixaDoEnfeite } from '@/features/roma/desenhoRoma';
+import { noTelhado } from '@/features/roma/telhado3d';
+import { alturaDoChao } from '@/features/roma/relevo';
 
 /**
  * A CAÇA AOS BUGS, BAIRRO POR BAIRRO (10/12/2026, o Lucas: "barreiras invisíveis, sobreposições, Coliseu, Ludus,
@@ -35,8 +37,8 @@ const bairro = (x: number, y: number) => {
 };
 const onde = (a: Andar, x: number, y: number) => (ehSala(a) ? `${a} ${x},${y}` : `${a} ${x},${y} (${bairro(x, y)})`);
 
-/** Tudo o que se alcança andando do começo, usando escadas, bueiros, portas, elevadores e o barco. */
-function alcance() {
+/** Tudo o que se alcança andando do começo, usando escadas, bueiros, portas, elevadores e (se `barco`) o barco. */
+function alcance(barco = true, de: [number, number] = ro.inicio) {
   const chave = (a: Andar, x: number, y: number) => `${a}|${x}|${y}`;
   const pulos = new Map<string, [Andar, number, number][]>();
   const liga = (a: [Andar, number, number], b: [Andar, number, number]) => {
@@ -64,7 +66,7 @@ function alcance() {
       if (ala) for (let y = 0; y < ala.h; y++) for (let x = 0; x < ala.w; x++) if (ala.grade[y * ala.w + x] === SALA.SAIDA) liga([q.para.andar, x, y], [`sala:${id}`, q.x, q.y]);
     }
   for (const e of ro.elevadores ?? []) for (const a of e.andares) for (const b of e.andares) if (a !== b) liga([a.andar, e.x, e.y + 1], [b.andar, e.x, e.y + 1]);
-  for (const a of PARADAS) for (const b of PARADAS) if (a !== b) liga(['rua', a.x, a.y], ['rua', b.x, b.y]);
+  if (barco) for (const a of PARADAS) for (const b of PARADAS) if (a !== b) liga(['rua', a.x, a.y], ['rua', b.x, b.y]);
   const visto = new Set<string>();
   const fila: [Andar, number, number][] = [];
   const poe = (a: Andar, x: number, y: number) => {
@@ -74,7 +76,7 @@ function alcance() {
     visto.add(k);
     fila.push([a, x, y]);
   };
-  poe('rua', ro.inicio[0], ro.inicio[1]);
+  poe('rua', de[0], de[1]);
   while (fila.length) {
     const [a, x, y] = fila.pop()!;
     for (const [dx, dy] of VIZ) poe(a, x + dx, y + dy);
@@ -220,5 +222,70 @@ describe('a caça aos bugs da Roma nova, bairro por bairro', () => {
       for (let y = b.y - 12; y <= b.y + 12 && !achou; y++) for (let x = b.x - 12; x <= b.x + 12 && !achou; x++) achou = chega(a, x, y);
       expect(achou, b.nome).toBe(true);
     }
+  });
+  // 20/12/2026 (o passeio pelos bairros): o que a varredura de cima ainda não pegava
+  it('todo bairro se alcança A PÉ a partir do Ludus (sem o barco)', () => {
+    const ludus = BAIRROS.find((b) => b.nome === 'LUDUS')!;
+    const aPe = alcance(false, [ludus.x, ludus.y]);
+    expect(aPe('rua', ludus.x, ludus.y), 'o Ludus tem chão onde se pisa').toBe(true);
+    const longe = BAIRROS.filter((b) => {
+      const a: Andar = b.andar ?? 'rua';
+      for (let y = b.y - 12; y <= b.y + 12; y++) for (let x = b.x - 12; x <= b.x + 12; x++) if (aPe(a, x, y)) return false;
+      return true;
+    }).map((b) => b.nome);
+    expect(longe).toEqual([]);
+  });
+
+  it('chegar não prende: toda escada, bueiro, porta, elevador, barco e cama deixa o gladiador num lugar livre', () => {
+    const erros: string[] = [];
+    const livre = (o: string, a: Andar, x: number, y: number) => {
+      if (!livreRoma(ro, a, x, y)) erros.push(`${o}: chega preso em ${onde(a, Math.floor(x), Math.floor(y))}`);
+    };
+    livre('o começo', 'rua', ro.inicio[0] + 0.5, ro.inicio[1] + 0.8);
+    for (const g of ro.passagens) for (const p of [g.a, g.b]) livre(`${g.id} (${g.tipo})`, p.andar, p.x + 0.5, p.y + 0.8);
+    for (const p of ro.predios) {
+      if (p.porta === undefined || p.tipo === 'fundo') continue;
+      if (p.tipo === 'pequeno') livre(`entrar em ${p.id}`, 'rua', p.porta + 0.5, baseDe(p) - 1.2);
+      const s = p.sala ? ro.salas[p.sala] : undefined;
+      if (!s) continue;
+      livre(`entrar em ${s.id}`, `sala:${s.id}`, s.entrada[0] + 0.5, s.entrada[1] + 0.8);
+      livre(`sair de ${s.id}`, 'rua', p.porta + 0.5, baseDe(p) + 0.85);
+      // entrar em cima da saída: a sala devolve o gladiador para a rua no mesmo instante (vai e volta)
+      if (ladrilho(ro, `sala:${s.id}`, s.entrada[0] + 0.5, s.entrada[1] + 0.7) === SALA.SAIDA) erros.push(`${s.id}: a entrada fica em cima da saída`);
+    }
+    for (const [id, s] of Object.entries(ro.salas))
+      for (const q of s.portas ?? []) {
+        livre(`porta de dentro de ${id}`, q.para.andar, q.para.x + 0.5, q.para.y + 0.8);
+        if (ladrilho(ro, q.para.andar, q.para.x + 0.5, q.para.y + 0.7) === SALA.SAIDA) erros.push(`porta de dentro de ${id}: chega em cima de uma saída`);
+      }
+    for (const e of ro.elevadores ?? []) for (const a of e.andares) livre(`elevador ${e.id}`, a.andar, e.x + (e.w ?? 1) / 2, e.y + 1.8);
+    for (const p of PARADAS) livre(`barco ${p.id}`, 'rua', p.x + 0.5, p.y + 0.8);
+    for (const [h, c] of Object.entries(CAMA_DE)) livre(`cama de ${h}`, c.andar, c.x + 0.5, c.y + 1.8);
+    expect(erros).toEqual([]);
+  });
+
+  it('lá em cima não se anda no ar nem no chão: todo chão do andar de cima fica num telhado, numa tábua ou no canal', () => {
+    const erros: string[] = [];
+    const emCima = new Set<number>();
+    for (const p of ro.predios) if (p.andavel) for (let y = Math.max(0, Math.ceil(topoDe(p))); y < baseDe(p) - FACHADA; y++) for (let x = p.x; x < p.x + p.w; x++) emCima.add(y * LARGURA + x);
+    for (let y = 0; y < ALTURA; y++)
+      for (let x = 0; x < LARGURA; x++) {
+        const t = ro.grades.telhado[y * LARGURA + x]!;
+        if (emCima.has(y * LARGURA + x) || t === CIMA.CANAL || solido(ro, 'telhado', x + 0.5, y + 0.5)) continue;
+        const n = noTelhado(ro, x + 0.5, y + 0.5);
+        if (Math.abs(n.alt - alturaDoChao(x + 0.5, y + 0.5)) < 0.5) erros.push(`telhado ${x},${y} (${bairro(x, y)}): fica na altura do chão`);
+        else if (t === CIMA.TELHA) erros.push(`telhado ${x},${y} (${bairro(x, y)}): telha sem prédio de telhado andável`);
+      }
+    expect(erros).toEqual([]);
+  });
+
+  it('ninguém fala em branco: toda pessoa e toda coisa de tocar tem o que dizer', () => {
+    const erros: string[] = [];
+    for (const p of ro.pessoas) if (!p.falas.length || p.falas.some((f) => !f.texto.trim())) erros.push(`${p.id} (${onde(p.andar, p.rota[0]![0], p.rota[0]![1])})`);
+    for (const c of ro.coisas) {
+      if (c.guardado || c.mirante || c.porDia?.length || c.treino || c.barco) continue;
+      if (!c.falas.length || c.falas.some((f) => !f.texto.trim())) erros.push(`${c.id} (${onde(c.andar, c.x, c.y)})`);
+    }
+    expect(erros).toEqual([]);
   });
 });

@@ -954,6 +954,14 @@ export function bate(r: Roma, a: Andar, x: number, y: number): boolean {
   return fx >= caixa[0] && fx <= caixa[1] && fy >= caixa[2] && fy <= caixa[3];
 }
 
+/** Um quadradinho de corredor estreito: dá para andar nele, mas as paredes apertam dos dois lados. */
+export function corredorEstreito(r: Roma, a: Andar, x: number, y: number): boolean {
+  const xi = Math.floor(x) + 0.5;
+  const yi = Math.floor(y) + 0.5;
+  if (solido(r, a, xi, yi)) return false;
+  return (solido(r, a, xi - 1, yi) && solido(r, a, xi + 1, yi)) || (solido(r, a, xi, yi - 1) && solido(r, a, xi, yi + 1));
+}
+
 export interface EstadoPessoa {
   x: number;
   y: number;
@@ -1222,7 +1230,14 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       const sobe = s.andar === 'rua' ? (alturaDosMorros(x + dx * 0.35, y + dy * 0.35) - alturaDosMorros(x, y)) / 0.35 : 0;
       const ladeira = sobe > 0 ? Math.max(0.55, 1 - sobe * 1.6) : 1;
       const passo = VELOCIDADE * seg * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1) * ladeira;
-      const presentes = r.pessoas.filter((p) => presente(p, s));
+      // (20/12/2026, o passeio pelos bairros) quem já está em cima do gladiador não segura: ao sair de uma porta,
+      // bueiro ou barco bem onde alguém está parado (e a pessoa para de andar quando ele chega perto), ele ficava
+      // preso para sempre. Agora dá para sair andando de dentro da pessoa.
+      const presentes = r.pessoas.filter((p) => {
+        if (!presente(p, s)) return false;
+        const at = s.pessoas[p.id];
+        return !(p.andar === s.andar && at && Math.abs(at.x - x) < 0.55 && Math.abs(at.y - y) < 0.32);
+      });
       const pulando = noAr(s);
       const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes, pulando) && !fechadoEm(r, s, s.andar, nx, ny);
       // anda o máximo que der (chega colado na parede, sem ficar um vão)
@@ -1274,8 +1289,9 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
         if (at.andando) pessoas[p.id] = { ...at, andando: false };
         continue;
       }
-      // Perto do gladiador (no mesmo andar), a pessoa para e olha para ele.
-      if (p.andar === s.andar && Math.hypot(at.x - x, at.y - y) < 1.6) {
+      // Perto do gladiador (no mesmo andar), a pessoa para e olha para ele. (20/12/2026) Menos num corredor de um
+      // quadradinho só (o beco dos fundos das Termas): parada ali, ela fechava a passagem; então segue andando.
+      if (p.andar === s.andar && Math.hypot(at.x - x, at.y - y) < 1.6 && !corredorEstreito(r, p.andar, at.x, at.y - 0.3)) {
         const virar: Direcao = Math.abs(x - at.x) > Math.abs(y - at.y) ? (x > at.x ? 'dir' : 'esq') : y > at.y ? 'baixo' : 'cima';
         pessoas[p.id] = { ...at, dir: virar, andando: false };
         continue;
