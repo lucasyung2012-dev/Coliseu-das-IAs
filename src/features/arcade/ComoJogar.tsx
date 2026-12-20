@@ -65,7 +65,7 @@ export default function ComoJogar({ titulo, slides, onFechar }: { titulo: string
   };
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label={`Como jogar: ${titulo}`}>
-      <div className="pixel-box flex w-full max-w-md flex-col items-center gap-4 bg-[rgb(var(--bg))] p-5 text-center">
+      <div className="pixel-box flex max-h-full w-full max-w-md flex-col items-center gap-4 overflow-y-auto overscroll-contain bg-[rgb(var(--bg))] p-5 text-center">
         <div className="flex w-full items-center justify-between">
           <p className="font-pixel text-[9px] text-[rgb(242_193_78)]">COMO JOGAR · {titulo}</p>
           <button type="button" onClick={onFechar} className="font-pixel text-[8px] text-muted hover:text-accent">

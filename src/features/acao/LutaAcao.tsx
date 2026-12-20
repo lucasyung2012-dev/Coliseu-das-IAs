@@ -577,6 +577,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const caiuEm = useRef(new Map<string, number>());
   const [toque, setToque] = useState(false);
   const [emPe, setEmPe] = useState(false);
+  // SAIR no meio da luta pergunta antes (o dedo escorrega fácil no celular). A luta fica parada enquanto isso.
+  const [sairPedido, setSairPedido] = useState<(() => void) | null>(null);
+  const pedirSair = (sair?: () => void) => {
+    if (!sair) return;
+    if (estado.fim) return sair();
+    setPausado(true);
+    setSairPedido(() => sair);
+  };
   // A forma da arena na tela (altura ÷ largura): 9/16 no computador; no toque ela enche a tela.
   const arenaRef = useRef<HTMLDivElement>(null);
   const [proporcao, setProporcao] = useState(9 / 16);
@@ -1061,7 +1069,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       type="button"
       aria-label={nome}
       className={`absolute flex select-none flex-col items-center justify-center font-pixel text-white active:scale-95 ${extra}`}
-      style={{ ...pos, width: `${tam}vmin`, height: `${tam}vmin`, touchAction: 'none' }}
+      style={{ ...pos, width: `calc(var(--u, 1vmin) * ${tam})`, height: `calc(var(--u, 1vmin) * ${tam})`, touchAction: 'none' }}
       onPointerDown={(ev) => {
         ev.preventDefault();
         desbloquear();
@@ -1077,7 +1085,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       <span className="pointer-events-none relative block w-[44%]">
         <Icone nome={icone} className="w-full" />
       </span>
-      <span className="pointer-events-none relative mt-[3%] leading-none" style={{ fontSize: `${Math.max(1.3, tam / 9)}vmin`, textShadow: '1px 1px 0 #000' }}>
+      <span className="pointer-events-none relative mt-[3%] leading-none" style={{ fontSize: `calc(var(--u, 1vmin) * ${Math.max(2.2, tam / 8)})`, textShadow: '1px 1px 0 #000' }}>
         {nome}
       </span>
     </button>
@@ -2018,7 +2026,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           })()}
           {/* o nome do golpe de combinação */}
           {ultimoGolpe && t - ultimoGolpe.t < 0.8 && !['seq1', 'seq2'].includes(ultimoGolpe.texto ?? '') && (
-            <span className="pointer-events-none absolute left-1/2 top-[22%] z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[3.6vmin]" style={{ color: gd.cor, textShadow: '0.4vmin 0.4vmin 0 #000', opacity: 1 - (t - ultimoGolpe.t) / 0.8 }}>
+            <span className="pointer-events-none absolute left-1/2 top-[34%] z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[3.6vmin]" style={{ color: gd.cor, textShadow: '0.4vmin 0.4vmin 0 #000', opacity: 1 - (t - ultimoGolpe.t) / 0.8 }}>
               {golpeDe(h, ultimoGolpe.texto as Momento).nome}!
             </span>
           )}
@@ -2135,20 +2143,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 </span>
               </span>
             )}
-            <button type="button" className="rounded-lg bg-black/55 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => setAjuda(true)}>
+            <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-black/55 text-[#f4e2b4]" onClick={() => setAjuda(true)}>
               GOLPES
             </button>
-            <button type="button" className="rounded-lg bg-black/55 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-[#f4e2b4]" onClick={() => setPausado(true)} aria-label="Pausa">
+            <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-black/55 text-[#f4e2b4]" onClick={() => setPausado(true)} aria-label="Pausa">
               II
             </button>
             {/* fora da história: SAIR sempre à vista (o Lucas: "não consegui sair do protótipo") */}
             {(onSair || estado.semFim) && !estado.fim && (
-              <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={estado.semFim ? () => setEstado((e) => ({ ...e, fim: 'derrota' })) : onSair} aria-label="Sair">
+              <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-[#c0283c]/80 text-white" onClick={() => pedirSair(estado.semFim ? () => setEstado((e) => ({ ...e, fim: 'derrota' })) : onSair)} aria-label="Sair">
                 SAIR
               </button>
             )}
             {!historia && (
-              <button type="button" className="rounded-lg bg-[#c0283c]/80 px-[1.6vmin] py-[1vmin] font-pixel text-[1.8vmin] text-white" onClick={() => { setPausado(false); setModo(null); }} aria-label="Sair desta luta">
+              <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-[#c0283c]/80 text-white" onClick={() => pedirSair(() => setModo(null))} aria-label="Sair desta luta">
                 SAIR
               </button>
             )}
@@ -2230,7 +2238,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           </div>
         </div>
         {/* troca de gladiador: os retratos */}
-        <div className="hud-acao-equipe controle-toque absolute left-[2%] z-50 flex flex-col gap-[1.4vmin]" style={{ top: `calc(${cartas.length ? 26 : 23}% + ${pecaAgora || emblemasAgora.length ? 6.5 : 0}vmin)` }}>
+        <div className="hud-acao-equipe controle-toque absolute left-[2%] z-50 flex flex-col gap-[1.4vmin] opacity-[0.65] transition-opacity active:opacity-100" style={{ top: `calc(${cartas.length ? 26 : 23}% + ${pecaAgora || emblemasAgora.length ? 6.5 : 0}vmin)` }}>
           {ORDEM.filter((q) => q !== h.quem && estado.equipe.includes(q)).map((q) => {
             const falta = Math.max(0, h.trocaPronta - t);
             const cor = GLADIADORES_ACAO[q].cor;
@@ -2246,7 +2254,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                   entrada.current.troca = q;
                 }}
               >
-                <span className="relative block w-[10vmin] overflow-hidden rounded-full border-[0.5vmin] bg-[#2a2238]" style={{ borderColor: cor, boxShadow: falta ? undefined : `0 0 1.6vmin ${cor}` }}>
+                <span className="relative block w-[8.5vmin] min-w-[40px] overflow-hidden rounded-full border-[0.5vmin] bg-[#2a2238]" style={{ borderColor: cor, boxShadow: falta ? undefined : `0 0 1.6vmin ${cor}` }}>
                   <span className="block translate-y-[8%] scale-[1.6]">
                     <Retrato quem={q} />
                   </span>
@@ -2332,13 +2340,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {/* as Ondas: a dica da onda de treino (com professor falando, a dica espera) */}
         {dica && !aulaAgora && !estado.fim && dica(estado) && (
           <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 flex justify-center text-center">
-            <span className="max-w-[80%] rounded bg-black/75 px-[1.6vmin] py-[0.8vmin] font-pixel text-[2vmin] text-[#9fe8ff]">{dica(estado)}</span>
+            <span className="max-w-[80%] rounded bg-black/75 px-[1.6vmin] py-[0.8vmin] font-pixel text-[max(11px,2vmin)] leading-snug text-[#9fe8ff]">{dica(estado)}</span>
           </div>
         )}
         {/* o treino: o que falta fazer */}
         {objetivo && (
           <div className={`pointer-events-none absolute inset-x-0 ${aulaAgora ? 'top-[37%]' : 'top-[20%]'} z-50 flex flex-col items-center gap-[0.8vmin] text-center`}>
-            <span className="rounded bg-black/75 px-[1.4vmin] py-[0.8vmin] font-pixel text-[2vmin] text-[#9fe8ff]">
+            <span className="rounded bg-black/75 px-[1.4vmin] py-[0.8vmin] font-pixel text-[max(11px,2vmin)] text-[#9fe8ff]">
               {objetivo.vencer || objetivo.chegarX !== undefined ? objetivo.rotulo : `${objetivo.rotulo}: ${Math.min(feitos, objetivo.quantos)}/${objetivo.quantos}`}
             </span>
             {objetivo.tempo && !tempoAcabou && feitos < objetivo.quantos && (
@@ -2348,7 +2356,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             )}
             {avisoMeta && estado.t - avisoMeta.t < 1.6 && (
-              <span className="rounded bg-black/80 px-[1.2vmin] py-[0.5vmin] font-pixel text-[2vmin] text-[#ff7a5a]">{avisoMeta.texto}</span>
+              <span className="rounded bg-black/80 px-[1.2vmin] py-[0.5vmin] font-pixel text-[max(11px,2vmin)] text-[#ff7a5a]">{avisoMeta.texto}</span>
             )}
           </div>
         )}
@@ -2385,7 +2393,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           <>
             <div
               ref={direcional}
-              className="toque-esq controle-toque absolute bottom-[5%] left-[3%] z-50 h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/40 bg-white/10"
+              className="toque-esq controle-toque absolute bottom-[5%] left-[3%] z-[55] h-[30vmin] w-[30vmin] rounded-full border-[0.5vmin] border-white/60 bg-black/45 shadow-[0_0_0_0.4vmin_rgba(0,0,0,0.45)]"
               style={{ touchAction: 'none' }}
               onPointerDown={(ev) => {
                 ev.preventDefault();
@@ -2399,24 +2407,27 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               onPointerUp={soltarDirecional}
               onPointerCancel={soltarDirecional}
             >
-              <span className="absolute left-1/2 top-1/2 h-[45%] w-[45%] rounded-full bg-white/35" style={{ translate: `calc(-50% + ${polegar * 60}%) calc(-50% + ${polegarY * 60}%)` }} />
+              <span className="absolute left-1/2 top-1/2 h-[45%] w-[45%] rounded-full border-[0.4vmin] border-white/80 bg-white/45" style={{ translate: `calc(-50% + ${polegar * 60}%) calc(-50% + ${polegarY * 60}%)` }} />
               <span className="absolute left-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">◀</span>
               <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
             </div>
-            <div className="toque-dir controle-toque absolute bottom-[4%] right-[3%] z-50 h-[46vmin] w-[46vmin]">
-              {botao('golpe', 'GOLPE', gd.cor, 17, { right: '4%', bottom: '4%' }, ARMA[h.quem] ?? 'gladio', 'circulo')}
-              {botao('defesa', gd.defesa.nome, '#5ab0ff', 12, { right: '46%', bottom: '2%' }, gd.defesa.tipo, 'escudo', horaCerta && h.quem !== 'octavius' ? 'hora-certa' : '')}
-              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 12, { right: '40%', bottom: '36%' }, 'esquiva', 'losango', h.cansado ? 'botao-cansado' : horaCerta && h.quem === 'octavius' ? 'hora-certa' : '')}
-              {botao('pular', 'PULAR', '#f4e2b4', 12, { right: '6%', bottom: '48%' }, 'pular', 'seta', h.cansado ? 'botao-cansado' : '')}
-              {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 11, { right: '40%', bottom: '70%' }, 'especial', 'octogono', h.animo >= ANIMO_MAX ? 'especial-cheio' : 'opacity-70')}
+            {/* OS BOTÕES EM ARCO (20/12/2026, teste de toque: "pequenos e amontoados"): o GOLPE grande no canto, onde o
+                polegar descansa; DEFESA, ESQUIVA e PULAR em volta dele, com folga entre eles; o ESPECIAL mais longe (é raro).
+                A unidade --u é o vmin, mas com limite: no celular deitado dá uns 64 px por botão, no iPad não fica gigante. */}
+            <div className="toque-dir controle-toque pointer-events-none absolute bottom-[4%] right-[3%] z-50" style={{ '--u': 'clamp(4px, 1vmin, 5px)', width: 'calc(var(--u) * 50)', height: 'calc(var(--u) * 56)' } as CSSProperties}>
+              {botao('golpe', 'GOLPE', gd.cor, 20, { right: 'calc(var(--u) * 2)', bottom: 'calc(var(--u) * 2)' }, ARMA[h.quem] ?? 'gladio', 'circulo', 'pointer-events-auto')}
+              {botao('defesa', gd.defesa.nome, '#5ab0ff', 15, { right: 'calc(var(--u) * 28.5)', bottom: 'calc(var(--u) * 4.5)' }, gd.defesa.tipo, 'escudo', `pointer-events-auto ${horaCerta && h.quem !== 'octavius' ? 'hora-certa' : ''}`)}
+              {botao('esquiva', 'ESQUIVA', '#4ad4a8', 15, { right: 'calc(var(--u) * 21.5)', bottom: 'calc(var(--u) * 21.5)' }, 'esquiva', 'losango', `pointer-events-auto ${h.cansado ? 'botao-cansado' : horaCerta && h.quem === 'octavius' ? 'hora-certa' : ''}`)}
+              {botao('pular', 'PULAR', '#f4e2b4', 15, { right: 'calc(var(--u) * 4.5)', bottom: 'calc(var(--u) * 28.5)' }, 'pular', 'seta', `pointer-events-auto ${h.cansado ? 'botao-cansado' : ''}`)}
+              {botao('especial', 'ESPECIAL', h.animo >= ANIMO_MAX ? '#f2c14e' : '#6a645a', 14, { right: 'calc(var(--u) * 25.5)', bottom: 'calc(var(--u) * 40.5)' }, 'especial', 'octogono', `pointer-events-auto ${h.animo >= ANIMO_MAX ? 'especial-cheio' : 'opacity-70'}`)}
               {/* o especial pronto: a plaquinha em cima do botão */}
               {h.animo >= ANIMO_MAX && (
-                <span className="pointer-events-none absolute whitespace-nowrap rounded-sm border-[0.3vmin] border-black bg-[#f2c14e] px-[0.6vmin] font-pixel text-[1.5vmin] leading-[1.6] text-black" style={{ right: '45.5%', bottom: '93%', translate: '50% 0' }}>
+                <span className="pointer-events-none absolute whitespace-nowrap rounded-sm border-[0.3vmin] border-black bg-[#f2c14e] px-[0.6vmin] font-pixel leading-[1.6] text-black" style={{ fontSize: 'calc(var(--u) * 2.2)', right: 'calc(var(--u) * 32.5)', bottom: 'calc(var(--u) * 55)', translate: '50% 0' }}>
                   PRONTO!
                 </span>
               )}
               {h.cansado && (
-                <span className="pointer-events-none absolute whitespace-nowrap rounded-sm border-[0.3vmin] border-black bg-[#e0402c] px-[0.6vmin] font-pixel text-[1.4vmin] leading-[1.6] text-white" style={{ right: '23%', bottom: '61.5%', translate: '50% 0' }}>
+                <span className="pointer-events-none absolute whitespace-nowrap rounded-sm border-[0.3vmin] border-black bg-[#e0402c] px-[0.6vmin] font-pixel leading-[1.6] text-white" style={{ fontSize: 'calc(var(--u) * 2.2)', right: 'calc(var(--u) * 12)', bottom: 'calc(var(--u) * 44)', translate: '50% 0' }}>
                   CANSADO
                 </span>
               )}
@@ -2425,7 +2436,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         )}
 
         {/* celular em pé */}
-        {toque && emPe && (
+        {toque && emPe && modo && (
           <div className="absolute inset-0 z-[70] flex flex-col items-center justify-center gap-2 bg-black/90 p-4 text-center">
             <span className="font-pixel text-sm text-[#f2c14e]">VIRE O CELULAR</span>
             <span className="text-xs text-white/70">Deitado, a arena e os botões cabem melhor.</span>
@@ -2434,38 +2445,38 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
         {/* o começo: escolher a luta */}
         {!modo && (
-          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[2.4vmin] overflow-y-auto bg-black/80 p-[3%] text-center">
-            <Link to="/coliseu" className="self-start rounded bg-[#c0283c] px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-white shadow-[2px_2px_0_#000]">
+          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[2.4vmin] overflow-y-auto overscroll-contain bg-[#0c0a10] p-[3%] pb-[max(3%,env(safe-area-inset-bottom))] text-center">
+            <Link to="/coliseu" className="flex min-h-[44px] shrink-0 items-center self-start rounded bg-[#c0283c] px-[max(10px,2vmin)] font-pixel text-[max(11px,2vmin)] text-white shadow-[2px_2px_0_#000]">
               ◀ SAIR DO PROTÓTIPO
             </Link>
-            <p className="font-pixel text-[4vmin] text-[#f2c14e]">ESCOLHA A LUTA</p>
-            <div className="flex flex-wrap justify-center gap-[2vmin]">
+            <p className="font-pixel text-[max(14px,4vmin)] text-[#f2c14e]">ESCOLHA A LUTA</p>
+            <div className="flex flex-wrap justify-center gap-3">
               {/* 11/12/2026 (o Lucas: "bota também de protótipo a onda"): as Ondas de verdade, as do gongo da arena */}
-              <Link to="/ondas" onClick={() => desbloquear()} className="pixel-box flex items-center gap-[1.2vmin] px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f2c14e]">
+              <Link to="/ondas" onClick={() => desbloquear()} className="pixel-box flex min-h-[48px] items-center gap-[1.2vmin] px-[3vmin] py-[2vmin] font-pixel text-[max(11px,2.4vmin)] text-[#f2c14e]">
                 <span className="block w-[3.4vmin] shrink-0">
                   <Icone nome="estadio" className="w-full" />
                 </span>
                 AS ONDAS DO COLISEU
               </Link>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
+              <button type="button" className="pixel-box min-h-[48px] px-[3vmin] py-[2vmin] font-pixel text-[max(11px,2.4vmin)] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
                 TREINO: 3 ONDAS
               </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ff8a6a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('leao'); setEstado(novaLutaAcao(h.quem, 'chefe', 'leao')); setModo('chefe'); }}>
+              <button type="button" className="pixel-box min-h-[48px] px-[3vmin] py-[2vmin] font-pixel text-[max(11px,2.4vmin)] text-[#ff8a6a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('leao'); setEstado(novaLutaAcao(h.quem, 'chefe', 'leao')); setModo('chefe'); }}>
                 CHEFÃO: LEÃO MECÂNICO
               </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ffb04a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('fornalha'); setEstado(novaLutaAcao(h.quem, 'chefe', 'fornalha')); setModo('chefe'); }}>
+              <button type="button" className="pixel-box min-h-[48px] px-[3vmin] py-[2vmin] font-pixel text-[max(11px,2.4vmin)] text-[#ffb04a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('fornalha'); setEstado(novaLutaAcao(h.quem, 'chefe', 'fornalha')); setModo('chefe'); }}>
                 CHEFÃO: A FORNALHA
               </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#c8a0ff]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('arquivista'); setEstado(novaLutaAcao(h.quem, 'chefe', 'arquivista')); setModo('chefe'); }}>
+              <button type="button" className="pixel-box min-h-[48px] px-[3vmin] py-[2vmin] font-pixel text-[max(11px,2.4vmin)] text-[#c8a0ff]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('arquivista'); setEstado(novaLutaAcao(h.quem, 'chefe', 'arquivista')); setModo('chefe'); }}>
                 CHEFÃO: O ARQUIVISTA
               </button>
               {Object.keys(CHEFES_ACAO).map((id) => (
-                <button key={id} type="button" className="pixel-box px-[2vmin] py-[1.4vmin] font-pixel text-[2vmin]" style={{ color: CHEFES_ACAO[id]!.cor }} onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe(id); setEstado(novaLutaAcao(h.quem, 'chefe', id)); setModo('chefe'); }}>
+                <button key={id} type="button" className="pixel-box min-h-[48px] px-[max(12px,2vmin)] py-[1.4vmin] font-pixel text-[max(11px,2vmin)]" style={{ color: CHEFES_ACAO[id]!.cor }} onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe(id); setEstado(novaLutaAcao(h.quem, 'chefe', id)); setModo('chefe'); }}>
                   {(INIMIGOS[id]?.nome ?? id).toUpperCase()}{id.endsWith('-octavius') ? ' (OCTAVIUS)' : id.endsWith('-helios') ? ' (HELIOS)' : ''}
                 </button>
               ))}
             </div>
-            <p className="max-w-[80%] text-[1.8vmin] text-white/60">O Arquivista se copia: só o verdadeiro tem sombra (a luz do cenário desfaz as cópias). A Fornalha esquenta sem parar: quando o CALOR enche, ela explode (fuja!) e depois cansa. Os barris de água esfriam ela na hora. O Leão tem 3 fases. Depois do bote e da investida, ele cansa: é a hora de bater. Bata na garra de frente para quebrar.</p>
+            <p className="max-w-[90%] text-[max(12px,1.8vmin)] text-white/60">O Arquivista se copia: só o verdadeiro tem sombra (a luz do cenário desfaz as cópias). A Fornalha esquenta sem parar: quando o CALOR enche, ela explode (fuja!) e depois cansa. Os barris de água esfriam ela na hora. O Leão tem 3 fases. Depois do bote e da investida, ele cansa: é a hora de bater. Bata na garra de frente para quebrar.</p>
           </div>
         )}
         {/* pausa e fim */}
@@ -2600,6 +2611,19 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 </Link>
               </>
             )}
+          </div>
+        )}
+        {sairPedido && (
+          <div className="absolute inset-0 z-[68] flex flex-col items-center justify-center gap-[3vmin] bg-black/85 p-4 text-center" role="dialog" aria-label="Sair da luta?">
+            <p className="font-pixel text-[max(14px,4vmin)] text-[#f2c14e]">SAIR DA LUTA?</p>
+            <div className="flex gap-4">
+              <button type="button" className="pixel-box min-h-[48px] min-w-[96px] px-4 font-pixel text-[max(11px,2.2vmin)] text-[#f4e2b4]" onClick={() => { setSairPedido(null); setPausado(false); }}>
+                CONTINUAR
+              </button>
+              <button type="button" className="min-h-[48px] min-w-[96px] rounded bg-[#c0283c] px-4 font-pixel text-[max(11px,2.2vmin)] text-white shadow-[2px_2px_0_#000]" onClick={() => { const sair = sairPedido; setSairPedido(null); setPausado(false); sair(); }}>
+                SAIR
+              </button>
+            </div>
           </div>
         )}
         {/* a lista de golpes do gladiador */}

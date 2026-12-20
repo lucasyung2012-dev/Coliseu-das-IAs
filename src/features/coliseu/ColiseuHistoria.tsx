@@ -1127,7 +1127,7 @@ function PrateleiraPartes({ saves }: { saves: SaveHistoria[] }) {
         const aberta = pt.n === 1;
         const destravada = pt.n === 1 || (pt.n === 2 && terminouParte1);
         return (
-          <li key={pt.n} className="pixel-box relative aspect-[3/4] overflow-hidden bg-black" style={{ boxShadow: `0 0 0 2px ${destravada ? pt.cor : '#2a2630'}` }}>
+          <li key={pt.n} className="pixel-box relative aspect-[3/4] overflow-hidden bg-black [@media(max-height:520px)]:aspect-[4/3]" style={{ boxShadow: `0 0 0 2px ${destravada ? pt.cor : '#2a2630'}` }}>
             <div className={`absolute inset-0 ${destravada ? '' : 'brightness-[0.25] grayscale'}`} aria-hidden>
               <CenarioHistoria lugar={pt.lugar} />
             </div>

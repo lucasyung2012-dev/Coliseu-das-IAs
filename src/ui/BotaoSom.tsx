@@ -6,8 +6,10 @@ import Icone from './pixel/Icones';
 /** Botão fixo no canto para ligar e desligar todos os sons. */
 export default function BotaoSom() {
   const ligado = useSomLigado();
-  // na tela inicial o som fica no alto, junto da engrenagem
-  if (useLocation().pathname === '/') return null;
+  // na tela inicial o som fica no alto, junto da engrenagem; nas Configurações o som já tem a sua chave
+  // (e o botão fixo cobria botões no celular deitado)
+  const caminho = useLocation().pathname;
+  if (caminho === '/' || caminho === '/configuracoes') return null;
   return (
     <button
       type="button"
