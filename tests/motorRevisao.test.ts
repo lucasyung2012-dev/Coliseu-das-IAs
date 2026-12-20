@@ -106,3 +106,11 @@ describe('revisão das Ondas: quem nasce de outro nasce no lugar dele', () => {
     for (const p of pedacos) expect(Math.abs((p.z ?? 0) - 9)).toBeLessThan(3);
   });
 });
+
+describe('revisão das Ondas: montar a partir de qualquer onda', () => {
+  it('pedir uma onda além da fila (ou um número quebrado) não quebra: começa na última da fila', () => {
+    expect(montarOndas(save(), 'cassius', ONDAS_NA_FILA + 50).onda).toBe(ONDAS_NA_FILA - 1);
+    expect(montarOndas(save(), 'cassius', -3).onda).toBe(0);
+    expect(montarOndas(save(), 'cassius', 2.7).onda).toBe(2);
+  });
+});

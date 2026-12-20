@@ -145,7 +145,9 @@ export const FUNDURA = 36;
 export const COMECO_ONDAS = { x: LARGURA_ONDAS / 2 - 3.6, z: FUNDURA / 2 - 3.6 };
 
 /** Uma luta das Ondas a partir de uma onda qualquer (para testar e para o modo teste). */
-export function montarOndas(save: SaveHistoria, quem: Quem, comeco = 0): EstadoAcao {
+export function montarOndas(save: SaveHistoria, quem: Quem, comeco0 = 0): EstadoAcao {
+  // a onda do começo sempre existe na fila (o modo teste pode pedir ?ondas=999)
+  const comeco = Math.max(0, Math.min(ONDAS_NA_FILA - 1, Math.floor(Number.isFinite(comeco0) ? comeco0 : 0)));
   const atr = atributosDoSave(save);
   // primeiro o cenário de cada chefão (montar a luta dele mexe na largura da arena), depois a arena das Ondas
   const largura = LARGURA_ONDAS;
