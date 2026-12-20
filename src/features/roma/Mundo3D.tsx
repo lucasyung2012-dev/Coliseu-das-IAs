@@ -787,7 +787,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cena.add(sala.g);
       // 09/12: a câmera vira em volta dele. (16/12) o desenho em pé olha para ela (antes eram duas placas
       // cruzadas: de quina, pareciam quebradas)
-      for (const o of sala.emPe) if (!o.userData.cruz) o.userData.vira = true;
+      // (20/12) o desenho que virou blocos (interiores3d.ts) fica parado: só a placa de sobra (sem tela) vira
+      for (const o of sala.emPe) if (!o.userData.cruz && !o.userData.solido) o.userData.vira = true;
       lista.push(...sala.emPe);
       cam.fov = CAMPO_DENTRO;
       cam.near = 0.1;
@@ -1116,7 +1117,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       }
       if (casa) {
         const i = montarCasaPorDentro(ro, casa);
-        for (const o of i.emPe) o.userData.vira = true;
+        for (const o of i.emPe) if (!o.userData.solido) o.userData.vira = true;
         cena.add(i.g);
         m.emPe.push(...i.emPe);
         m.casa = { id: casa.id, i };
@@ -1240,8 +1241,14 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const c = tela(PX, altura * PX);
       const cx = c.getContext('2d');
       if (cx) pintarSubida(cx, g.tipo === 'escada' ? 'escada' : 'escadaMao', altura);
-      const malha = emPe(c, 1, altura);
-      malha.position.set(g.a.x + 0.5, chao(g.a.x, g.a.y), g.a.y + 1.4);
+      // (20/12) a escada encostada na parede também com corpo (rua3d.ts): parada, não inclina mais com a câmera
+      const blEsc = emBlocos(c, 1, altura, 0.16);
+      if (blEsc) {
+        blEsc.userData.solido = true;
+        blEsc.userData.tam = { w: 1, h: altura };
+      }
+      const malha = blEsc ?? emPe(c, 1, altura);
+      malha.position.set(g.a.x + 0.5, chao(g.a.x, g.a.y), g.a.y + 1.4 - (blEsc ? 0.08 : 0));
       cena.add(malha);
       m.emPe.push(malha);
       m.subidas.set(g.id, malha);

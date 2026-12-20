@@ -9,6 +9,7 @@ import { frenteDoMovel, movel3d } from './moveis3d';
 import { BURACO_DA_DESCIDA, escadaDaCasa } from './moveis3d/escadaCasa';
 import { ehDoColiseu, enfeitarColiseu, materialDaArcada, pintarChaoDoColiseu } from './coliseu3d';
 import { arredoresDaArena, pintarChaoDaArena } from './arena3d';
+import { emBlocos } from './rua3d';
 
 /**
  * OS INTERIORES EM 3D (06/12/2026, o Lucas: "o interior de todas as casas agora é 3D também").
@@ -54,8 +55,21 @@ function coluna(x: number, y: number, chao: number, alto: number) {
   return g;
 }
 
-/** Um desenho em pé, virado para a câmera (a âncora é o pé). */
-function emPe(c: HTMLCanvasElement, larg: number, alt: number) {
+/**
+ * Um desenho em pé (a âncora é o pé, a frente para o sul).
+ * (20/12/2026, o Lucas: "as coisas ainda mexem com a minha câmera") antes era uma placa que virava para a câmera;
+ * agora o desenho vira blocos com grossura (rua3d.ts, `emBlocos`) e fica PARADO no mundo, como os móveis 3D:
+ * girando a câmera, se vê o lado e as costas dele. `fundo` é a grossura; a frente fica no pé.
+ * Sem tela de verdade (os testes), fica a placa de antes.
+ */
+function emPe(c: HTMLCanvasElement, larg: number, alt: number, fundo = Math.min(0.6, Math.max(0.2, larg * 0.3))) {
+  const bl = emBlocos(c, larg, alt, fundo);
+  if (bl) {
+    bl.geometry.translate(0, 0, -fundo / 2);
+    bl.userData.solido = true;
+    bl.userData.tam = { w: larg, h: alt };
+    return bl;
+  }
   const geo = new THREE.PlaneGeometry(larg, alt);
   geo.translate(0, alt / 2, 0);
   return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
@@ -402,7 +416,7 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
       ct.fillStyle = '#fff0b0';
       ct.fillRect(3, 12, 1, 1);
     }
-    const lamp = emPe(t, 0.4, 1.2);
+    const lamp = emPe(t, 0.4, 1.2, 0.12);
     lamp.position.set((x0 + x1) / 2, chao + H - 1.25, z0 + 1 + (z1 - z0 - 2) * 0.35);
     g.add(lamp);
     lista.push(lamp);

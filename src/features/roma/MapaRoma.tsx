@@ -309,6 +309,9 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
       <div
         ref={caixa}
         className="relative min-h-0 flex-1 cursor-grab touch-none overflow-hidden"
+        // (20/12/2026, o Lucas no iPhone deitado: "a ilha fica em cima do mapa") o mapa sai de baixo da ilha da
+        // câmera e dos cantos (sem ilha, o recuo é zero e nada muda)
+        style={{ marginLeft: 'env(safe-area-inset-left, 0px)', marginRight: 'env(safe-area-inset-right, 0px)', marginTop: 'env(safe-area-inset-top, 0px)' }}
         onPointerDown={baixou}
         onPointerMove={moveu}
         onPointerUp={soltou}
@@ -406,7 +409,8 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
         )}
       </div>
       {/* os botões, numa faixa embaixo (não cobrem o mapa) */}
-      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#c8962a] bg-[#140e08] px-2 py-1.5 lg:px-4 lg:py-2.5">
+      {/* a faixa vai até a beirada, mas os botões ficam fora da ilha e da barrinha de baixo do iPhone */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-t-2 border-[#c8962a] bg-[#140e08] pb-[max(0.375rem,env(safe-area-inset-bottom))] pl-[max(0.5rem,env(safe-area-inset-left))] pr-[max(0.5rem,env(safe-area-inset-right))] pt-1.5 lg:pb-[max(0.625rem,env(safe-area-inset-bottom))] lg:pl-[max(1rem,env(safe-area-inset-left))] lg:pr-[max(1rem,env(safe-area-inset-right))] lg:pt-2.5">
         <button type="button" onClick={onFechar} className={`${botao} h-10 px-3 lg:h-14 lg:px-5`}>
           <span className="block w-3.5 lg:w-5">
             <Icone nome="voltar" className="w-full" />

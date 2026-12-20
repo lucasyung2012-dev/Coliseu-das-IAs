@@ -2435,6 +2435,9 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
    VOLTAR, a MOCHILA e a placa do andar. Os botões dos lados saem da área dela. */
 .tela-jogo .hud-esq { left: max(2%, calc(env(safe-area-inset-left, 0px) + 0.3rem)); }
 .tela-jogo .hud-dir { right: max(2%, calc(env(safe-area-inset-right, 0px) + 0.3rem)); }
+/* (20/12/2026) e de cima também: em pé, o recorte da câmera e a barra do iPhone ficam no alto; os botões e o
+   objetivo descem o recuo de cima (deitado o recuo de cima é zero e nada muda) */
+.tela-jogo :is(.hud-esq, .hud-dir, .objetivo-cidade) { margin-top: env(safe-area-inset-top, 0px); }
 
 /* Nos minigames o minimapa sai (ele cobria peças do jogo); o mapa continua no MENU. */
 .em-desafio .hud-minimapa { display: none; }
