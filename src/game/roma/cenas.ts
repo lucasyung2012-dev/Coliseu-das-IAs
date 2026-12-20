@@ -2,6 +2,7 @@ import type { Fala } from '@/game/historia/roteiro';
 import { deAntes } from './blocos';
 import { CENA_LUDUS } from './ludus';
 import type { Heroi } from './romaNova';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * AS CENAS DA CIDADE (04/12/2026, pedido do Lucas): na primeira vez que você chega num bairro grande,
@@ -275,6 +276,7 @@ export function lerCenas(): string[] {
 export function guardarCenas(v: string[]) {
   try {
     localStorage.setItem(CHAVE_CENAS, JSON.stringify(v));
+    avisarMudancaRoma();
   } catch {
     /* sem guardar: tudo bem */
   }

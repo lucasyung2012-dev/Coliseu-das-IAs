@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { desbloquear, tocar } from '@/ui/som';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * Tutorial em slides ("Como jogar"), pedido pelo Lucas para o Duelo e o Tribunal.
@@ -24,6 +25,7 @@ function jaViu(modo: string): boolean {
 function marcarVisto(modo: string) {
   try {
     localStorage.setItem(chave(modo), '1');
+    avisarMudancaRoma();
   } catch {
     /* sem armazenamento: o tutorial só volta a abrir sozinho na próxima vez */
   }

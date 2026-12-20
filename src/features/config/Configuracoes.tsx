@@ -106,7 +106,7 @@ export default function Configuracoes() {
         </Secao>
 
         <Secao titulo="🗑 PROGRESSO">
-          <p className="text-sm text-muted">Apaga troféus, ligas, Maestria e histórico. Pede duas confirmações.</p>
+          <p className="text-sm text-muted">Apaga troféus, Maestria, saves da História e o progresso da Roma. Pede duas confirmações.</p>
           <ApagarProgresso />
         </Secao>
 
