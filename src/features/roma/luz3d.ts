@@ -478,6 +478,8 @@ export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: Sal
     porCima,
     /** As janelas da casa (para os testes). */
     janelasSala,
+    /** Para conferir (testes e navegador): o clima que está valendo, o quanto chegou e a cor do fundo agora. */
+    estado: () => ({ clima: climaVisto, k: climaK, fundo: fundo.getHexString(), janelas: vidros?.visible ? vidros.count : 0, halos: halosRua.filter((h) => h.visible).length }),
     /** A cada quadro, antes de desenhar: o fundo do lugar, as poças de luz e os halos. */
     quadro(op: QuadroDaLuz) {
       const parado = semClaroes();
@@ -511,7 +513,7 @@ export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: Sal
       } else alvo.copy(fundoDoLugar(lugar, op.hora));
       fundoComClima(alvo, climaVisto, climaK, alvo);
       if (primeiro) fundo.copy(alvo);
-      else fundo.lerp(alvo, 0.05);
+      else fundo.lerp(alvo, 1 - Math.exp(-dt / 330)); // devagar (o mesmo de antes a 60 quadros por segundo)
       primeiro = false;
       op.filtro.base(fundo);
       luzes.length = 0;
@@ -555,7 +557,7 @@ export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: Sal
         const pos = fj.facho.geometry.getAttribute('position') as THREE.BufferAttribute;
         fa.cantos.forEach(([x, z], i) => pos.setXYZ(i, x, 0.02, z));
         pos.needsUpdate = true;
-        (fj.facho.material as THREE.MeshBasicMaterial).color.copy(fa.cor).multiplyScalar(forca * 1.15);
+        (fj.facho.material as THREE.MeshBasicMaterial).color.copy(fa.cor).multiplyScalar(forca * 2.2);
         fj.facho.visible = forca > 0.01;
         (fj.vidro.material as THREE.MeshBasicMaterial).color.copy(corDoVidro(f, tmp)).lerp(tmp.set(FUNDO_DO_ECLIPSE), climaVisto === 'eclipse' ? climaK * 0.8 : 0);
         // a janela some junto quando a parede dela abaixa (a parede entre a câmera e ele)

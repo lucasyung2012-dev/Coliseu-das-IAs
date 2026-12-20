@@ -84,7 +84,7 @@ export function fundoComClima(base: THREE.Color, c: ClimaDeLuz, k: number, saida
     return saida.lerp(alvo, k);
   }
   // o Censor: a mesma claridade de antes, mas fria
-  const cinza = (base.r * 0.3 + base.g * 0.59 + base.b * 0.11) * 0.85;
+  const cinza = (base.r * 0.3 + base.g * 0.59 + base.b * 0.11) * 0.62;
   const frio = new THREE.Color(FUNDO_DO_CENSOR);
   const kf = cinza / (frio.r * 0.3 + frio.g * 0.59 + frio.b * 0.11);
   return saida.lerp(frio.multiplyScalar(kf), k);

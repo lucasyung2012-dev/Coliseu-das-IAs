@@ -130,7 +130,7 @@ export function fachoDaJanela(j: Pick<JanelaDaSala, 'x' | 'z' | 'nx' | 'nz'>, f:
   const desvio = Math.max(-1.2, Math.min(1.2, lado * L * 0.6));
   const cor = q < 0.5 ? COR_MANHA.clone().lerp(COR_MEIO, q / 0.5) : COR_MEIO.clone().lerp(COR_TARDE, (q - 0.5) / 0.5);
   // a luz do céu entra por qualquer janela; o sol direto, só pela janela virada para ele
-  const forca = 0.12 + 0.3 * Math.max(0, alinh) * (0.45 + 0.55 * Math.max(sol, 0.3));
+  const forca = 0.16 + 0.32 * Math.max(0, alinh) * (0.45 + 0.55 * Math.max(sol, 0.3));
   const fx = j.nx * L + ux * desvio;
   const fz = j.nz * L + uz * desvio;
   const cantos: [number, number][] = [
