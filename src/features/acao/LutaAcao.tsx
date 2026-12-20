@@ -39,7 +39,7 @@ import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { golpeDe as golpeProprio } from '@/game/acao/ataquesProprios';
 import { escolherVantagem, montarOndas, nivelDasCartas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
-import BarraPixel from '@/ui/pixel/BarraPixel';
+import BarraPixel, { useFantasma } from '@/ui/pixel/BarraPixel';
 import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
 import { AreaNoChao } from './AreaNoChao';
@@ -288,7 +288,14 @@ function telaParaChao(e: Entrada, sx: number, sy: number) {
 const TROCAS: Record<string, Quem> = { '1': 'cassius', '2': 'octavius', '3': 'helios' };
 const ORDEM: Quem[] = ['cassius', 'octavius', 'helios'];
 const ease3 = (x: number) => 1 - Math.pow(1 - x, 3);
-const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'golpe', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin' };
+const SONS: Partial<Record<string, Parameters<typeof tocar>[0]>> = { acerto: 'golpe', dano: 'dano', bloqueio: 'escudoMetal', perfeito: 'reflexo', esquivou: 'esquiva', especial: 'especial', aprendeu: 'fase', caiu: 'vitoria', impacto: 'pesada', preso: 'plano', troca: 'selecionar', reflexo: 'reflexo', peca: 'tlin', semanimo: 'falha', espera: 'falha' };
+
+/** No menu ESCOLHA A LUTA: as três lutas do Censor são variações (cada uma com uma regra a mais). */
+const NOME_NO_MENU: Record<string, string> = {
+  'censor-tita': 'O CENSOR, TITÃ',
+  'censor-tita-octavius': 'O CENSOR, TITÃ: COM CORRENTES',
+  'censor-tita-helios': 'O CENSOR, TITÃ: NO ESCURO',
+};
 
 const IA_DE: Record<Quem, IaId> = { cassius: 'claude', octavius: 'chatgpt', helios: 'gemini' };
 
@@ -893,6 +900,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const lutadores = estado.inimigos.filter((i) => i.tipo !== 'boneco');
   const vidaInimigos = lutadores.reduce((n, i) => n + Math.max(0, i.vida), 0);
   const vidaMaxInimigos = Math.max(1, lutadores.reduce((n, i) => n + i.vidaMax, 0));
+  // O DANO RECENTE NA BARRA DO INIMIGO (20/12/2026, jogadores de teste: "não sinto se machuca"): o pedaço que
+  // acabou de sair fica branco um instante e desce devagar
+  const fantasmaInimigo = useFantasma(Math.max(0, vidaInimigos / vidaMaxInimigos));
   const chefe = estado.inimigos.find((i) => i.tipo === 'leao');
   const forno = estado.inimigos.find((i) => i.tipo === 'fornalha');
   const arq = estado.inimigos.find((i) => i.tipo === 'arquivista' && !i.copia);
@@ -1963,11 +1973,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           )}
           {/* números e avisos */}
           {estado.eventos.map((ev) => {
-            const texto0 = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : ev.tipo === 'cura' && ev.valor ? `+${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || ev.tipo === 'semfolego' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
+            const texto0 = ev.tipo === 'acerto' || ev.tipo === 'dano' ? `-${ev.valor}` : ev.tipo === 'cura' && ev.valor ? `+${ev.valor}` : (ev.tipo === 'bateu' || ev.tipo === 'quebrou' || ev.tipo === 'plateia' || ev.tipo === 'grade' || ev.tipo === 'ultimo' || ev.tipo === 'contra' || ev.tipo === 'laco' || ev.tipo === 'reflexo' || ev.tipo === 'puxou' || ev.tipo === 'onda' || ev.tipo === 'semfolego' || ev.tipo === 'semanimo' || ev.tipo === 'espera' || (ev.tipo === 'carga' && ev.texto === 'FEIXE!') || (ev.tipo === 'clarao' && ev.texto && ev.texto !== ev.texto.toLowerCase())) && ev.texto ? ev.texto : nomesEvento[ev.tipo];
             // no Coliseu das Ondas a plateia só torce: não joga flores (10/12, o Lucas: "sem jogar coisas")
             const texto = ISO && texto0 ? texto0.replace(' FLORES!', '') : texto0;
             if (!texto) return null;
-            const cor = ev.tipo === 'semfolego' || ev.tipo === 'guarda' ? '#ff9a3a' : ev.tipo === 'cura' ? '#6ae88a' : ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
+            const cor = ev.tipo === 'semfolego' || ev.tipo === 'guarda' || ev.tipo === 'espera' ? '#ff9a3a' : ev.tipo === 'semanimo' ? '#c8a040' : ev.tipo === 'cura' ? '#6ae88a' : ev.tipo === 'dano' ? '#ff5a5a' : ev.tipo === 'acerto' ? ((ev.valor ?? 0) >= 14 ? '#ffe08a' : '#fff') : ev.tipo === 'previsto' ? '#ff8a6a' : '#f2c14e';
             const idade = t - ev.t;
             return (
               <span key={ev.id} className="pointer-events-none absolute z-40 whitespace-nowrap font-pixel" style={{ left: emXz(ev.x, ev.z), bottom: emY(ev.y + idade * 1.3), translate: '-50% 0', color: cor, fontSize: ev.tipo === 'acerto' && (ev.valor ?? 0) >= 14 ? '4.6vmin' : ev.tipo === 'acerto' || ev.tipo === 'dano' ? '3.4vmin' : '2.4vmin', textShadow: '0.3vmin 0.3vmin 0 #000', opacity: Math.max(0, 1 - idade / 1.2), scale: `${idade < 0.08 ? 1.4 : 1}` }}>
@@ -2096,7 +2106,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </div>
               <BarraPixel tipo="vida" valor={h.vida} max={h.vidaMax} alto="3vmin" />
               <BarraPixel tipo="folego" valor={h.folego} max={folegoMaxDe(h)} alto="3vmin" cansado={!!h.cansado} pedacos={Math.round(folegoMaxDe(h) / 10)} />
-              <BarraPixel tipo="especial" valor={h.animo} max={ANIMO_MAX} alto="2.6vmin" pedacos={4} />
+              <BarraPixel tipo="especial" valor={h.animo} max={ANIMO_MAX} alto="2.6vmin" pedacos={4} className={estado.eventos.some((ev) => ev.tipo === 'semanimo' && t - ev.t < 0.5) ? 'barra-no-fim' : ''} />
               {/* O EQUIPAMENTO (16/12/2026): a peça vestida e os 2 emblemas, brilhando; o que acabou de agir pisca */}
               {(pecaAgora || emblemasAgora.length > 0) && (
                 <div className="mt-[0.2vmin] flex items-center gap-[0.8vmin]" aria-label="Equipamento">
@@ -2171,6 +2181,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 <>
                   {/* a barra em pedaços: cada pedaço é uma fase (o pedaço de agora pisca de leve) */}
                   <div className="relative h-[1.8vmin] overflow-hidden rounded-sm border-[0.25vmin] border-black bg-black/70">
+                    <div className="absolute inset-y-0 left-0" style={{ width: `${Math.max(fr, fantasmaInimigo) * 100}%`, background: '#fff0e0', opacity: 0.9 }} />
                     <div className="absolute inset-y-0 left-0 transition-[width] duration-150" style={{ width: `${fr * 100}%`, background: `linear-gradient(${cor}, ${cor}aa)` }} />
                     {cortes.map((m) => (
                       <span key={m} className="absolute inset-y-0 block w-[0.35vmin] bg-black" style={{ left: `${m * 100}%` }} />
@@ -2190,7 +2201,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                       <span className="font-pixel text-[1.3vmin] text-white/60">{historia ? (lutadores.length > 1 ? `${lutadores.filter((i) => i.estado !== 'morto').length} INIMIGOS` : '') : `ONDA ${estado.onda + 1}/${ONDAS.length}`}</span>
                     )}
                     {/* as etiquetas do que está acontecendo com ele */}
-                    <span className="flex flex-wrap justify-end gap-[0.5vmin]">
+                    <span className="flex flex-wrap items-center justify-end gap-[0.5vmin]">
+                      {ehChefe && <span className="font-pixel text-[1.3vmin] leading-tight text-white/80">{Math.ceil(fr * 100)}%</span>}
                       {chefe?.garraQuebrada && <span className="rounded-sm bg-[#3a8a2a] px-[0.6vmin] font-pixel text-[1.2vmin] text-white">GARRA QUEBRADA</span>}
                       {[chefe, forno, arq, feito].some((c) => c && c.estado === 'atordoado') && <span className="rounded-sm bg-[#c8962a] px-[0.6vmin] font-pixel text-[1.2vmin] text-black">CANSADO</span>}
                     </span>
@@ -2434,37 +2446,50 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
         {/* o começo: escolher a luta */}
         {!modo && (
-          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[2.4vmin] overflow-y-auto bg-black/80 p-[3%] text-center">
+          <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[1.4vmin] overflow-y-auto bg-[#0c0810]/95 p-[3%] text-center">
             <Link to="/coliseu" className="self-start rounded bg-[#c0283c] px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-white shadow-[2px_2px_0_#000]">
               ◀ SAIR DO PROTÓTIPO
             </Link>
             <p className="font-pixel text-[4vmin] text-[#f2c14e]">ESCOLHA A LUTA</p>
-            <div className="flex flex-wrap justify-center gap-[2vmin]">
-              {/* 11/12/2026 (o Lucas: "bota também de protótipo a onda"): as Ondas de verdade, as do gongo da arena */}
-              <Link to="/ondas" onClick={() => desbloquear()} className="pixel-box flex items-center gap-[1.2vmin] px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f2c14e]">
-                <span className="block w-[3.4vmin] shrink-0">
-                  <Icone nome="estadio" className="w-full" />
-                </span>
-                AS ONDAS DO COLISEU
-              </Link>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
-                TREINO: 3 ONDAS
-              </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ff8a6a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('leao'); setEstado(novaLutaAcao(h.quem, 'chefe', 'leao')); setModo('chefe'); }}>
-                CHEFÃO: LEÃO MECÂNICO
-              </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#ffb04a]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('fornalha'); setEstado(novaLutaAcao(h.quem, 'chefe', 'fornalha')); setModo('chefe'); }}>
-                CHEFÃO: A FORNALHA
-              </button>
-              <button type="button" className="pixel-box px-[3vmin] py-[2vmin] font-pixel text-[2.4vmin] text-[#c8a0ff]" onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe('arquivista'); setEstado(novaLutaAcao(h.quem, 'chefe', 'arquivista')); setModo('chefe'); }}>
-                CHEFÃO: O ARQUIVISTA
-              </button>
-              {Object.keys(CHEFES_ACAO).map((id) => (
-                <button key={id} type="button" className="pixel-box px-[2vmin] py-[1.4vmin] font-pixel text-[2vmin]" style={{ color: CHEFES_ACAO[id]!.cor }} onClick={() => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe(id); setEstado(novaLutaAcao(h.quem, 'chefe', id)); setModo('chefe'); }}>
-                  {(INIMIGOS[id]?.nome ?? id).toUpperCase()}{id.endsWith('-octavius') ? ' (OCTAVIUS)' : id.endsWith('-helios') ? ' (HELIOS)' : ''}
-                </button>
-              ))}
-            </div>
+            {/* 20/12/2026 (jogadores de teste: "21 botões e o Censor 3 vezes"): separado por tipo, e as variações com nome próprio */}
+            {(() => {
+              const lutarChefe = (id: QualChefe) => { desbloquear(); tocar('trombeta'); vistos.current = 0; setQualChefe(id); setEstado(novaLutaAcao(h.quem, 'chefe', id)); setModo('chefe'); };
+              const titulo = (texto: string) => <p className="mt-[1vmin] w-full max-w-[90%] border-b border-white/15 pb-[0.6vmin] text-left font-pixel text-[2vmin] text-white/60">{texto}</p>;
+              const chefes: { id: QualChefe; nome: string; cor: string }[] = [
+                { id: 'leao', nome: 'LEÃO MECÂNICO', cor: '#ff8a6a' },
+                { id: 'fornalha', nome: 'A FORNALHA', cor: '#ffb04a' },
+                { id: 'arquivista', nome: 'O ARQUIVISTA', cor: '#c8a0ff' },
+                ...Object.keys(CHEFES_ACAO).map((id) => ({ id: id as QualChefe, nome: NOME_NO_MENU[id] ?? (INIMIGOS[id]?.nome ?? id).toUpperCase(), cor: CHEFES_ACAO[id]!.cor })),
+              ];
+              return (
+                <>
+                  {titulo('TREINO')}
+                  <div className="flex flex-wrap justify-center gap-[2vmin]">
+                    <button type="button" className="pixel-box px-[3vmin] py-[1.6vmin] font-pixel text-[2.2vmin] text-[#f4e2b4]" onClick={() => { desbloquear(); vistos.current = 0; setEstado(novaLutaAcao(h.quem, 'ondas')); setModo('ondas'); }}>
+                      TREINO: 3 ONDAS
+                    </button>
+                  </div>
+                  {titulo('ONDAS')}
+                  <div className="flex flex-wrap justify-center gap-[2vmin]">
+                    {/* 11/12/2026 (o Lucas: "bota também de protótipo a onda"): as Ondas de verdade, as do gongo da arena */}
+                    <Link to="/ondas" onClick={() => desbloquear()} className="pixel-box flex items-center gap-[1.2vmin] px-[3vmin] py-[1.6vmin] font-pixel text-[2.2vmin] text-[#f2c14e]">
+                      <span className="block w-[3.4vmin] shrink-0">
+                        <Icone nome="estadio" className="w-full" />
+                      </span>
+                      AS ONDAS DO COLISEU
+                    </Link>
+                  </div>
+                  {titulo(`CHEFES (${chefes.length})`)}
+                  <div className="grid w-full max-w-[90%] grid-cols-2 gap-[1.4vmin] sm:grid-cols-3">
+                    {chefes.map((c) => (
+                      <button key={c.id} type="button" className="pixel-box px-[1.4vmin] py-[1.2vmin] font-pixel text-[1.8vmin] leading-snug" style={{ color: c.cor }} onClick={() => lutarChefe(c.id)}>
+                        {c.nome}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              );
+            })()}
             <p className="max-w-[80%] text-[1.8vmin] text-white/60">O Arquivista se copia: só o verdadeiro tem sombra (a luz do cenário desfaz as cópias). A Fornalha esquenta sem parar: quando o CALOR enche, ela explode (fuja!) e depois cansa. Os barris de água esfriam ela na hora. O Leão tem 3 fases. Depois do bote e da investida, ele cansa: é a hora de bater. Bata na garra de frente para quebrar.</p>
           </div>
         )}

@@ -1,5 +1,5 @@
 import type { DefInimigo } from '../historia/luta';
-import { GLADIADORES_ACAO, type DefGolpe, type Momento, type Quem } from './golpes';
+import { GLADIADORES_ACAO, ordemDaSequencia, type DefGolpe, type Momento, type Quem } from './golpes';
 import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
 import { CHEFES_ACAO, novoChefeFeito, passoFeito } from './chefesAcao';
 import { FAMILIAS, familiaDe, passoFamilia } from './familias';
@@ -82,6 +82,26 @@ export const SEGURAR_FORTE = 0.35;
 /** Defesa (ou esquiva do Octavius) feita até este tempo antes do golpe chegar = perfeita. */
 export const JANELA_PERFEITA = 0.18;
 export const ANIMO_MAX = 100;
+/**
+ * O QUE ENCHE O ÂNIMO (20/12/2026, depois dos jogadores de teste: "em 70 s a barra ficou vazia"). A conta é para o
+ * especial sair mais ou menos uma vez a cada 30 a 45 s de luta boa: acertar, defender na hora, esquivar perto e até
+ * apanhar um pouco (quem apanha fica com raiva). Apertar o especial antes da hora avisa quanto falta.
+ */
+export const ANIMO_GANHO = {
+  acerto: 7,
+  /** Golpe que bateu no escudo do inimigo (ele defendeu). */
+  defendido: 3,
+  bloqueio: 6,
+  perfeita: 16,
+  /** Esquivou de um golpe de verdade (a esquiva perfeita do Octavius conta como defesa perfeita). */
+  esquiva: 6,
+  /** Apanhou: um pouco de raiva. */
+  apanhou: 5,
+};
+/** Somar Ânimo (nunca passa do máximo). */
+export function ganharAnimo(h: { animo: number }, quanto: number) {
+  h.animo = Math.min(ANIMO_MAX, h.animo + quanto);
+}
 /**
  * O FÔLEGO NO CENTRO DA LUTA (12/12/2026, o Lucas: "o fôlego tem que ser mais importante, mas não quero que um golpe
  * só já tire todo o fôlego"). Pular, esquivar, o golpe forte, o golpe no ar, a investida e segurar um golpe no
@@ -485,7 +505,7 @@ function passoFundo(s: EstadoAcao, dt: number) {
 export interface EventoAcao {
   id: number;
   t: number;
-  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta' | 'semfolego' | 'guarda' | 'emblema';
+  tipo: 'acerto' | 'dano' | 'bloqueio' | 'perfeito' | 'esquivou' | 'carga' | 'aprendeu' | 'esqueceu' | 'previsto' | 'especial' | 'reflexo' | 'caiu' | 'golpe' | 'impacto' | 'preso' | 'puxou' | 'cego' | 'errou' | 'troca' | 'pousou' | 'defendeu' | 'onda' | 'fase' | 'quebrou' | 'cansado' | 'finta' | 'cura' | 'clarao' | 'queda' | 'explosao' | 'armado' | 'pilar' | 'superaquecida' | 'esfriou' | 'falsa' | 'achou' | 'sumiu' | 'gaveta' | 'apagao' | 'cai' | 'bateu' | 'escuro' | 'batida' | 'roubou' | 'peca' | 'empurrou' | 'fisgou' | 'acendeu' | 'fundo' | 'rolou' | 'disparou' | 'plateia' | 'grade' | 'ultimo' | 'contra' | 'ponto' | 'derrubou' | 'laco' | 'escorregou' | 'gancho' | 'quicou' | 'costas' | 'desabou' | 'carregou' | 'meta' | 'semfolego' | 'guarda' | 'emblema' | 'semanimo' | 'espera';
   x: number;
   y: number;
   /** Na diagonal: a fundura onde aconteceu. */
@@ -929,6 +949,9 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
       evento(s, 'contra', i.x, 2.8, undefined, 'FINALIZOU!');
     } else dano *= 1.5;
   }
+  // O CONTROLE (o jeito do Octavius): quem está preso na rede leva mais
+  const presoBonus = GLADIADORES_ACAO[h.quem].presoBonus;
+  if (presoBonus && s.t < i.presoAte && i.tipo !== 'boneco') dano *= presoBonus;
   // ECLIPSE ESCONDIDO (Helios final 2): escondido no escuro, os golpes saem mais fortes
   if (s.t < (h.escondidoAte ?? 0)) dano *= 1.5;
   // GOLPE CARREGADO (Cassius 2): com os 3 brilhos, quebra o escudo
@@ -960,7 +983,7 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
   if ((i.tipo === 'pretoriano' || i.gen?.escudo) && !i.semEscudo && i.estado !== 'atordoado' && s.t >= i.presoAte && deFrente && !QUEBRA_GUARDA.has(guarda)) {
     i.vx = dir * 1;
     evento(s, 'defendeu', i.x, 2.2);
-    h.animo = Math.min(ANIMO_MAX, h.animo + 2);
+    ganharAnimo(h, ANIMO_GANHO.defendido);
     return;
   }
   if (i.copia) {
@@ -1056,7 +1079,8 @@ function bater(s: EstadoAcao, i: Inimigo, g0: DefGolpe, resposta: string, dir: n
     i.estadoAte = s.t + g.atordoa;
     i.ataque = null;
   }
-  h.animo = Math.min(ANIMO_MAX, h.animo + 6);
+  // o especial não enche o próprio Ânimo (senão ele volta antes da muralha cair)
+  if (resposta !== 'especial') ganharAnimo(h, ANIMO_GANHO.acerto);
   evento(s, 'acerto', i.x, 1.8, dano);
   // para os TREINOS: o que acertou (o jeito e o nome do golpe)
   evento(s, 'meta', i.x, 0, undefined, `${resposta}|${g.nome}`);
@@ -1296,6 +1320,9 @@ function golpeDaArvore(s: EstadoAcao, m: Momento): DefGolpe {
   const h = s.heroi;
   let g = golpeDe(h, m);
   const seq = m === 'seq1' || m === 'seq2' || m === 'seq3';
+  // O CONTRA PESADO (o jeito do Cassius): logo depois da defesa perfeita, o contra-ataque pesa mais e deixa tonto
+  const dh = GLADIADORES_ACAO[h.quem];
+  if (m === 'devolver' && dh.contraForte && s.t - (h.perfeitaEm ?? -9) < (dh.contraDura ?? 0.6) + 0.3) g = { ...g, nome: 'CONTRA PESADO', dano: g.dano * dh.contraForte, atordoa: Math.max(g.atordoa, 1) };
   // CONTRA-GOLPE (Cassius escudo 3): logo depois da defesa perfeita, o contra vira pancada de escudo que deixa tonto
   if (m === 'devolver' && h.quem === 'cassius' && tem(s, 'cassius.escudo.3') && s.t - (h.perfeitaEm ?? -9) < 0.9) g = { ...g, nome: 'CONTRA-GOLPE', dano: g.dano * 1.3, empurra: 6, atordoa: 1.6 };
   // GOLPE CARREGADO (Cassius gládio 2): quanto mais brilhos, mais forte; com 3, quebra escudo
@@ -1406,6 +1433,12 @@ export function gastarFolego(s: EstadoAcao, custo: number, grande: boolean) {
   }
 }
 /** Apertou o que o cansaço não deixa: o aviso (no máximo um a cada meio segundo). */
+/** Apertou o especial sem o Ânimo cheio: um aviso curto com quanto já tem (no máximo um a cada 0,4 s). */
+function avisarSemAnimo(s: EstadoAcao) {
+  if (s.eventos.some((ev) => ev.tipo === 'semanimo' && s.t - ev.t < 0.4)) return;
+  const pct = Math.floor((s.heroi.animo / ANIMO_MAX) * 100);
+  evento(s, 'semanimo', s.heroi.x, 2.8, pct, `ÂNIMO: ${pct}%`);
+}
 function avisarCansado(s: EstadoAcao) {
   if (s.eventos.some((ev) => ev.tipo === 'semfolego' && s.t - ev.t < 0.5)) return;
   evento(s, 'semfolego', s.heroi.x, 2.8, undefined, 'CANSADO!');
@@ -1501,10 +1534,14 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     // ESQUIVA PERFEITA do Octavius (rolar bem na hora): o próximo golpe vira contra-ataque.
     if (d.esquiva.tipo === 'rolar' && s.t - h.esquivaDesde <= JANELA_PERFEITA + 0.1) {
       h.devolverAte = s.t + 0.7;
+      ganharAnimo(h, ANIMO_GANHO.perfeita);
       evento(s, 'perfeito', h.x, 2.4);
       // CONTRA-ATAQUE À VISTA (Octavius tridente 1): o brilho verde
       if (tem(s, 'octavius.tridente.1')) evento(s, 'contra', h.x, 3, undefined, 'CONTRA!');
-    } else evento(s, 'esquivou', h.x, 2.2);
+    } else {
+      if (s.t < h.esquivaAte) ganharAnimo(h, ANIMO_GANHO.esquiva);
+      evento(s, 'esquivou', h.x, 2.2);
+    }
     return 'falhou';
   }
   const deFrente = Math.sign(deX - h.x) === h.dir || deX === h.x;
@@ -1522,7 +1559,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     return 'refletiu';
   }
   if (h.defendendo && deFrente) {
-    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1);
+    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1) * (d.janelaPerfeita ?? 1);
     // SEM FÔLEGO NA DEFESA: a guarda quebra (passa metade do golpe e ele fica tonto um instante)
     if (!perfeita && (h.cansado || h.folego <= 0)) {
       const real = Math.round((dano * FOLEGO.guardaPassa * d.fragil) / s.mult.defesa);
@@ -1538,10 +1575,11 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       s.combo = 0;
       evento(s, 'guarda', h.x, 2.9, undefined, 'GUARDA QUEBRADA!');
       evento(s, 'dano', h.x, 2.2, real);
+      ganharAnimo(h, ANIMO_GANHO.apanhou);
       if (h.vida <= 0) s.fim = 'derrota';
       return 'acertou';
     }
-    h.devolverAte = s.t + 0.6;
+    h.devolverAte = s.t + (d.contraDura ?? 0.6);
     // a defesa perfeita devolve um pouco de fôlego; a outra gasta
     if (perfeita) h.folego = Math.min(folegoMaxDe(h), h.folego + FOLEGO.perfeita);
     else gastarFolego(s, FOLEGO.bloqueio, true);
@@ -1569,7 +1607,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     if (perfeita) {
       h.perfeitaEm = s.t;
       h.cargas = Math.min(3, h.cargas + 1);
-      h.animo = Math.min(ANIMO_MAX, h.animo + 12);
+      ganharAnimo(h, ANIMO_GANHO.perfeita);
       if (emblemaAge(s, 'arquivista', h.x)) h.animo = Math.min(ANIMO_MAX, h.animo + 8);
       if (de && emblemaAge(s, 'eclipse', de.x, 3)) {
         de.cego += 1;
@@ -1578,7 +1616,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       evento(s, 'perfeito', h.x, 2.4, h.cargas);
       return 'falhou';
     }
-    h.animo = Math.min(ANIMO_MAX, h.animo + 5);
+    ganharAnimo(h, ANIMO_GANHO.bloqueio);
     // O escudo do Cassius segura o soco inteiro e 75% do fogo; o espelho do Helios segura metade do soco.
     const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * 0.5 : fogo ? dano * 0.25 : 0);
     if (passa) h.vida = Math.max(0, h.vida - passa);
@@ -1597,6 +1635,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   s.combo = 0;
   s.paradaAte = s.t + 0.06;
   evento(s, 'dano', h.x, 2.2, real);
+  ganharAnimo(h, ANIMO_GANHO.apanhou);
   if (h.vida <= 0) s.fim = 'derrota';
   return 'acertou';
 }
@@ -2600,6 +2639,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.trocaPronta = s.t + TROCA_RECARGA;
     s.memoria = { ultimos: [], aprendidos: [] };
     evento(s, 'troca', h.x, 2.4, undefined, h.quem);
+  } else if (e.troca && e.troca !== h.quem && s0.equipe.includes(e.troca) && s.t < h.trocaPronta && !s.eventos.some((ev) => ev.tipo === 'espera' && s.t - ev.t < 0.6)) {
+    // apertou o número antes da hora: avisa quanto falta (antes não acontecia nada e parecia que a tecla não funcionava)
+    evento(s, 'espera', h.x, 2.8, Math.ceil(h.trocaPronta - s.t), `TROCA EM ${Math.ceil(h.trocaPronta - s.t)}s`);
   }
   const g0 = GLADIADORES_ACAO[h.quem];
 
@@ -2631,7 +2673,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.vx = 0;
     } else h.vx = lado * g0.esquiva.vel;
   }
-  // Especial (Ânimo cheio).
+  // Especial (Ânimo cheio). Antes da hora: avisa quanto já tem ("ÂNIMO: 40%"), sem gastar nada.
+  if (livre && apertou('especial') && h.animo < ANIMO_MAX) avisarSemAnimo(s);
   if (livre && apertou('especial') && h.animo >= ANIMO_MAX) {
     h.animo = 0;
     // O ESPECIAL DEVOLVE O FÔLEGO (18/12/2026, o Lucas: "o fôlego tem que ser mais crucial"): soltar enche tudo
@@ -2768,9 +2811,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
           evento(s, 'carga', h.x + h.dir, 2.2, h.cargas, 'FEIXE!');
           h.cargas = 0;
         }
-        if (idx === 3) comecarGolpe(s, 'giro');
-        else comecarGolpe(s, (['seq1', 'seq2', 'seq3'] as const)[Math.min(idx, 2)]!);
-        h.comboIndice = (idx + 1) % (quatro ? 4 : 3);
+        // O COMBO LONGO (o jeito do Helios): 5 golpes rápidos, o último cega
+        const ordem = ordemDaSequencia(g0);
+        if (quatro && idx === 3) comecarGolpe(s, 'giro');
+        else comecarGolpe(s, ordem[Math.min(idx, ordem.length - 1)]!);
+        h.comboIndice = (idx + 1) % (quatro ? 4 : ordem.length);
       }
     }
   }

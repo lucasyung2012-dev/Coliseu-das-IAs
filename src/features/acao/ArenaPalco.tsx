@@ -191,11 +191,9 @@ export function PortaoJaula({ x, lado, aberta, pronta, avisar, olhos, t, emX, la
       {/* a corrente que segura a grade */}
       <span className="absolute left-1/2 top-0 block w-[5%] -translate-x-1/2" style={{ height: `${10 + (1 - aberta) * 6}%`, backgroundImage: 'repeating-linear-gradient(#c8c0a8 0 4px, #3a3a44 4px 6px)' }} />
       {avisar && pronta && (
-        // o aviso fica do lado de DENTRO da arena (não some atrás dos retratos do canto)
-        <span className="absolute top-[38%] whitespace-nowrap rounded bg-black/75 px-[0.8vmin] py-[0.2vmin] font-pixel text-[1.4vmin] leading-snug text-[#f2c14e]" style={{ [lado === 'esq' ? 'left' : 'right']: '92%', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 4)) } as CSSProperties}>
+        // 20/12/2026 (jogadores de teste: o aviso cobria a luta): curto, numa linha, em cima do arco, colado na parede
+        <span className="absolute bottom-[102%] whitespace-nowrap rounded bg-black/70 px-[0.6vmin] py-[0.1vmin] font-pixel text-[1.15vmin] leading-snug text-[#f2c14e]" style={{ [lado === 'esq' ? 'left' : 'right']: '0', opacity: 0.7 + 0.3 * Math.abs(Math.sin(t * 3)) } as CSSProperties}>
           GRADE PRONTA
-          <br />
-          FAÇA O LEÃO BATER AQUI
         </span>
       )}
     </div>

@@ -20,7 +20,7 @@ export function corDaBarra(tipo: TipoBarra, frac: number, cansado = false): stri
 }
 
 /** O pedaço "fantasma": fica no valor de antes um instante quando a barra cai e depois desce devagar. */
-function useFantasma(frac: number): number {
+export function useFantasma(frac: number): number {
   const r = useRef({ v: frac, desde: 0, ultimo: 0 });
   const [, setN] = useState(0);
   const agora = typeof performance !== 'undefined' ? performance.now() : 0;
