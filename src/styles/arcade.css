@@ -2825,3 +2825,9 @@ main[data-menu='jogo'] {
   .filme-tela-cheia .caixa-cutscene { padding: 0.45rem 0.7rem; }
   .filme-tela-cheia .caixa-cutscene .min-h-\[3\.9em\] { min-height: 2.6em; }
 }
+
+/* A FILA DE AVISOS DA LUTA (20/12/2026): o aviso do meio entra pulando um pouco (na faixa de cima, sem translate) */
+.aviso-meio { animation: aviso-fundo 0.3s ease-out; }
+.aviso-meio-emblema { animation: aviso-meio-emblema 1.4s steps(14) forwards; }
+@keyframes aviso-meio-emblema { 0% { transform: translateY(30%) scale(0.6); opacity: 0; } 12% { transform: scale(1.12); opacity: 1; } 22% { transform: scale(1); } 80% { opacity: 1; } 100% { transform: translateY(-40%); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .aviso-meio, .aviso-meio-emblema { animation: none; } }

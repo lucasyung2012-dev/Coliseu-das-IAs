@@ -1,4 +1,5 @@
 import { ANIMO_MAX, dentroDoOval, FRENTE_DO_OVAL, novaLutaAcao, novoInimigo, ovalDaArena, passoAcao, SEM_ENTRADA, virarNaLinha, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { areaLivreDaTela, avisoDaVez, palavrasDaVez, PRIORIDADE, setaNaBeirada, type AvisoLuta } from '@/game/acao/filaAvisos';
 
 /** O que os jogadores de teste da rodada 3 acharam na luta e nas Ondas (20/12/2026). */
 const DT = 1 / 60;
@@ -101,5 +102,56 @@ describe('a beirada da arena das Ondas', () => {
     const o = ovalDaArena(L, P);
     const v = ((s.heroi.x - o.cx) + ((s.heroi.z ?? 0) - o.cz)) * Math.SQRT1_2;
     expect(v).toBeGreaterThanOrEqual(-(o.rv - 0.6 - FRENTE_DO_OVAL) - 0.01);
+  });
+});
+
+describe('a fila de avisos da luta', () => {
+  const a = (chave: string, prioridade: AvisoLuta['prioridade'], desde: number, ate: number): AvisoLuta => ({ chave, texto: chave.toUpperCase(), prioridade, desde, ate });
+  it('no meio fica um aviso só: o perigo ganha do estado, que ganha do elogio', () => {
+    const lista = [a('golpe', PRIORIDADE.elogio, 1, 2), a('especial', PRIORIDADE.estado, 1, 3), a('saia do leque', PRIORIDADE.perigo, 1.2, 2.5)];
+    expect(avisoDaVez(lista, 1.5, false)?.chave).toBe('saia do leque');
+    // o perigo passou: o estado que ainda vale aparece (esperou a vez)
+    expect(avisoDaVez(lista, 2.7, false)?.chave).toBe('especial');
+    // o elogio que já passou da hora não volta
+    expect(avisoDaVez([a('golpe', PRIORIDADE.elogio, 1, 2)], 2.1, false)).toBeNull();
+  });
+  it('empatou: o mais novo', () => {
+    expect(avisoDaVez([a('onda', PRIORIDADE.estado, 1, 3), a('troca', PRIORIDADE.estado, 1.5, 3)], 2, false)?.chave).toBe('troca');
+  });
+  it('com a luta acabada (CAIU, VENCEU), nenhum aviso', () => {
+    expect(avisoDaVez([a('saia', PRIORIDADE.perigo, 0, 9)], 1, true)).toBeNull();
+  });
+  it('as palavras que sobem: no máximo 2, sem repetir, e nenhuma com perigo no meio', () => {
+    const evs = [
+      { id: 1, t: 1, texto: 'PERFEITO!' },
+      { id: 2, t: 1.1, texto: 'PERFEITO!' },
+      { id: 3, t: 1.2, texto: 'ESQUIVOU!' },
+      { id: 4, t: 1.3, texto: 'CONTRA!' },
+    ];
+    expect(palavrasDaVez(evs, 1.4, null)).toEqual([4, 3]);
+    expect(palavrasDaVez(evs, 1.4, a('saia', PRIORIDADE.perigo, 1, 2))).toEqual([]);
+    // a palavra igual ao aviso do meio não aparece de novo
+    expect(palavrasDaVez(evs, 1.4, { ...a('x', PRIORIDADE.estado, 1, 2), texto: 'CONTRA!' })).toEqual([3, 2]);
+  });
+});
+
+describe('a seta de quem não dá para ver (as Ondas)', () => {
+  const livre = areaLivreDaTela(true, false, false);
+  it('à vista, sem seta', () => {
+    expect(setaNaBeirada(40, 45, livre)).toBeNull();
+    // no vão entre as barras de cima também está à vista
+    expect(setaNaBeirada(50, 18, livre)).toBeNull();
+  });
+  it('escondido atrás do retrato da esquerda: a seta fica na beirada da parte livre, fora do retrato', () => {
+    const s = setaNaBeirada(5, 40, livre)!;
+    expect(s).not.toBeNull();
+    expect(s.x).toBeGreaterThanOrEqual(livre.x0 - 0.001);
+    expect(s.y).toBeGreaterThanOrEqual(livre.y0);
+    expect(s.y).toBeLessThanOrEqual(livre.y1);
+  });
+  it('lá embaixo, fora da tela: a seta não fica embaixo dos botões', () => {
+    const s = setaNaBeirada(60, 140, livre)!;
+    expect(s.y).toBeLessThanOrEqual(livre.y1 + 0.001);
+    expect(s.x).toBeLessThanOrEqual(livre.x1);
   });
 });
