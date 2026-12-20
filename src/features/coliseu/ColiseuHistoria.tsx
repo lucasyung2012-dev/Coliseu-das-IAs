@@ -22,7 +22,7 @@ import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
 import { CAPITULOS, proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
 import { capitulosDoSave, chaveCompleta, equipeDoSecreto, PEDACOS_DA_CHAVE, saveCompleto } from '@/game/historia/roteiro4';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
-import { desbloquear } from '@/ui/som';
+import { desbloquear, pararTodosOsSons } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Cutscene, Explorar, Falas, Palco } from './Cenas';
 import { CenarioHistoria } from './Cenarios';
@@ -205,7 +205,13 @@ export default function ColiseuHistoria() {
     return { tema: temaDoLugar(lugarDaCena(c)), luta };
   })();
   useMusica(musica?.tema ?? null, musica?.luta ?? false);
-  useEffect(() => abafarMusica(pausado), [pausado]);
+  useEffect(() => {
+    abafarMusica(pausado);
+    // abriu o menu de pausa: os efeitos que estavam tocando param na hora (a música só abaixa)
+    if (pausado) pararTodosOsSons();
+  }, [pausado]);
+  // saiu da História: nada continua tocando
+  useEffect(() => () => pararTodosOsSons(), []);
   // O save aberto sumiu (apagado em outro aparelho, por exemplo): volta para a lista em vez de ficar em branco.
   useEffect(() => {
     if (tela.tipo === 'jogo' && !save) setTela({ tipo: 'saves' });

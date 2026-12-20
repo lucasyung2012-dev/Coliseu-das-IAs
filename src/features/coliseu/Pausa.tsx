@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
 import { Link } from 'react-router-dom';
-import { alternarSom, desbloquear, mudarVolume, useSomLigado, useVolume } from '@/ui/som';
+import { alternarSom, desbloquear, useSomLigado } from '@/ui/som';
+import { ControlesDeVolume } from '@/ui/ControlesDeVolume';
 import { ligarVozes, tocar, vozesEstaoLigadas } from '@/ui/somHistoria';
 import { ligarLutaAcao, lutaAcaoLigada } from '../acao/modoLuta';
 import { alternarMusica, useMusicaLigada } from '@/ui/musica';
@@ -38,7 +39,6 @@ export function MenuPausa({
   const [acao, setAcao] = useState(() => lutaAcaoLigada());
   const [salvo, setSalvo] = useState(false);
   const som = useSomLigado();
-  const volume = useVolume();
   const musica = useMusicaLigada();
   const [auto, setAuto] = useState(() => {
     try {
@@ -196,10 +196,7 @@ export function MenuPausa({
             <button type="button" className={item} onClick={() => (alternarMusica(), clique())}>
               {musica ? 'MÚSICA: LIGADA' : 'MÚSICA: DESLIGADA'}
             </button>
-            <label className="flex flex-col gap-1 font-pixel text-[9px] text-[#f4e2b4]">
-              VOLUME: {Math.round(volume * 100)}%
-              <input type="range" min={0} max={100} value={Math.round(volume * 100)} onChange={(ev) => mudarVolume(Number(ev.target.value) / 100)} className="accent-[#f2c14e]" />
-            </label>
+            <ControlesDeVolume jeito="pausa" />
             <button
               type="button"
               className={item}

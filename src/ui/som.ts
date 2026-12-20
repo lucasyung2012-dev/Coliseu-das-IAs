@@ -52,6 +52,32 @@ let ctx: AudioContext | null = null;
 let saida: GainNode | null = null;
 let ruidoBuffer: AudioBuffer | null = null;
 
+/**
+ * OS VOLUMES POR TIPO (20/12/2026): além do volume geral, a música, os efeitos e as vozes têm
+ * cada um o seu controle (Configurações e menu de pausa). Cada tipo tem um "fio" próprio que
+ * passa pelo volume geral antes de sair.
+ */
+export type TipoDeSom = 'efeitos' | 'musica' | 'vozes';
+const TIPOS: TipoDeSom[] = ['efeitos', 'musica', 'vozes'];
+const CHAVE_TIPO = (t: TipoDeSom) => `coliseu.som.volume.${t}`;
+function lerVolumeTipo(t: TipoDeSom): number {
+  try {
+    const bruto = localStorage.getItem(CHAVE_TIPO(t));
+    const v = Number(bruto);
+    return bruto !== null && v >= 0 && v <= 1 ? v : 1;
+  } catch {
+    return 1;
+  }
+}
+const volumesTipo: Record<TipoDeSom, number> = { efeitos: lerVolumeTipo('efeitos'), musica: lerVolumeTipo('musica'), vozes: lerVolumeTipo('vozes') };
+const fiosTipo: Partial<Record<TipoDeSom, GainNode>> = {};
+/** Alvo de agora dos sons do Arcade (o ganho próprio de cada som que está tocando). */
+let alvo: AudioNode | null = null;
+/** Variação de tom do som de agora (1 = o tom normal). */
+let variacaoArcade = 1;
+/** O começo do som de agora que é pulado (s): ver CORTE_ARCADE. */
+let adiantaArcade = 0;
+
 function lerDesligado(): boolean {
   try {
     return localStorage.getItem(CHAVE) === '1';
@@ -82,7 +108,36 @@ function contexto(): AudioContext | null {
     ctx = new Ctor();
     saida = ctx.createGain();
     saida.gain.value = VOLUME_MAXIMO * volume;
-    saida.connect(ctx.destination);
+    // Um limitador no fim (20/12/2026): quando muitos sons batem juntos, abaixa só o pico em vez de estourar.
+    const limite = ctx.createDynamicsCompressor?.();
+    if (limite) {
+      limite.threshold.value = -4;
+      limite.knee.value = 2;
+      limite.ratio.value = 16;
+      limite.attack.value = 0.002;
+      limite.release.value = 0.12;
+      saida.connect(limite).connect(ctx.destination);
+    } else saida.connect(ctx.destination);
+    for (const t of TIPOS) {
+      const g = ctx.createGain();
+      g.gain.value = volumesTipo[t];
+      g.connect(saida);
+      fiosTipo[t] = g;
+    }
+    // Saiu da aba ou fechou o celular: o som para na hora (e volta quando voltar).
+    if (typeof document !== 'undefined' && document.addEventListener) {
+      document.addEventListener('visibilitychange', () => {
+        if (!ctx) return;
+        try {
+          if (document.hidden) {
+            pararTodosOsSons();
+            void ctx.suspend?.();
+          } else if (desbloqueado) void ctx.resume?.();
+        } catch {
+          /* enfeite */
+        }
+      });
+    }
   } catch {
     ctx = null;
   }
@@ -190,15 +245,15 @@ interface Tom {
 }
 
 function tom(c: AudioContext, { freq, ate, dur, tipo = 'square', vol = 0.3, atraso = 0 }: Tom) {
-  const t = c.currentTime + atraso;
+  const t = c.currentTime + atraso - adiantaArcade;
   const osc = c.createOscillator();
   const g = c.createGain();
   osc.type = tipo;
-  osc.frequency.setValueAtTime(freq, t);
-  if (ate) osc.frequency.exponentialRampToValueAtTime(ate, t + dur);
+  osc.frequency.setValueAtTime(freq * variacaoArcade, t);
+  if (ate) osc.frequency.exponentialRampToValueAtTime(ate * variacaoArcade, t + dur);
   g.gain.setValueAtTime(vol, t);
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  osc.connect(g).connect(saida!);
+  osc.connect(g).connect(alvo ?? saida!);
   osc.start(t);
   osc.stop(t + dur + 0.02);
 }
@@ -220,14 +275,14 @@ function ruido(c: AudioContext, { dur, vol = 0.3, atraso = 0, filtro = 'lowpass'
     const d = ruidoBuffer.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   }
-  const t = c.currentTime + atraso;
+  const t = c.currentTime + atraso - adiantaArcade;
   const src = c.createBufferSource();
   src.buffer = ruidoBuffer;
   src.loop = true;
   const f = c.createBiquadFilter();
   f.type = filtro;
-  f.frequency.setValueAtTime(freq, t);
-  if (freqAte) f.frequency.exponentialRampToValueAtTime(freqAte, t + dur);
+  f.frequency.setValueAtTime(freq * variacaoArcade, t);
+  if (freqAte) f.frequency.exponentialRampToValueAtTime(freqAte * variacaoArcade, t + dur);
   const g = c.createGain();
   if (crescer) {
     g.gain.setValueAtTime(0.0001, t);
@@ -236,7 +291,7 @@ function ruido(c: AudioContext, { dur, vol = 0.3, atraso = 0, filtro = 'lowpass'
     g.gain.setValueAtTime(vol, t);
   }
   g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
-  src.connect(f).connect(g).connect(saida!);
+  src.connect(f).connect(g).connect(alvo ?? saida!);
   src.start(t);
   src.stop(t + dur + 0.02);
 }
@@ -393,6 +448,103 @@ const SONS: Record<NomeSom, (c: AudioContext) => void> = {
   },
 };
 
+/**
+ * O AJUSTE DE VOLUME de cada som (20/12/2026, desenhado com desenharSom num OfflineAudioContext e medido em LUFS): cada som foi
+ * desenhado e medido (LUFS) e ganhou um multiplicador para ficar parecido com os do mesmo grupo:
+ * cliques baixinhos, golpes no meio, vitória e fanfarra mais altos.
+ */
+const GANHO_ARCADE: Partial<Record<NomeSom, number>> = { arco: 1.51, catapulta: 4.0, clique: 0.91, derrota: 2.35, escudoMetal: 1.7, espadas: 0.85, falha: 1.88, fanfarra: 3.35, galope: 2.26, gelo: 1.39, jurado: 0.77, leve: 4.0, ligar: 4.0, martelo: 0.82, moeda: 0.41, palmas: 2.53, passarMouse: 2.05, passos: 0.96, pedra: 0.82, pergunta: 2.37, pesada: 0.72, plateia: 2.83, portao: 2.48, pretor: 3.98, refuta: 1.1, risada: 2.22, roleta: 1.79, selecionar: 1.47, senador: 3.02, start: 0.41, trombeta: 2.92, vitoria: 1.7, vs: 0.58 };
+/** Quanto tempo (s) cada som fica tocando (para contar quantos iguais tocam juntos). */
+const DURA_ARCADE: Partial<Record<NomeSom, number>> = { arco: 0.118, catapulta: 0.4, clique: 0.045, derrota: 1.595, escudoMetal: 0.165, espadas: 0.262, falha: 0.787, fanfarra: 0.775, galope: 0.609, gelo: 0.313, jurado: 0.069, leve: 0.205, ligar: 0.973, martelo: 0.462, moeda: 0.442, palmas: 0.663, passarMouse: 0.036, passos: 1.063, pedra: 0.177, pergunta: 0.367, pesada: 0.202, plateia: 0.783, portao: 0.845, pretor: 1.246, refuta: 0.186, risada: 0.318, roleta: 0.032, selecionar: 0.231, senador: 0.338, start: 0.568, trombeta: 0.702, vitoria: 1.431, vs: 0.329 };
+/** O começo quase mudo de cada som que é pulado (s). */
+const CORTE_ARCADE: Partial<Record<NomeSom, number>> = { plateia: 0.618 };
+
+function desenharArcade(nome: NomeSom, c: BaseAudioContext, g: GainNode, ganho: number) {
+  const t = c.currentTime;
+  const dura = DURA_ARCADE[nome];
+  // entra em 6 ms (sem estalo) e some em 10 ms no fim (o resto era só cauda quase muda)
+  g.gain.setValueAtTime(0, t);
+  g.gain.linearRampToValueAtTime(ganho, t + 0.006);
+  if (dura) {
+    g.gain.setValueAtTime(ganho, t + Math.max(0.016, dura - 0.01));
+    g.gain.linearRampToValueAtTime(0, t + Math.max(0.026, dura));
+  }
+  alvo = g;
+  adiantaArcade = Math.min(CORTE_ARCADE[nome] ?? 0, c.currentTime);
+  try {
+    SONS[nome](c as AudioContext);
+  } finally {
+    alvo = null;
+    adiantaArcade = 0;
+  }
+}
+
+const tocandoArcade = new Map<NomeSom, number[]>();
+const ativos = new Set<GainNode>();
+/** No máximo tantos sons iguais ao mesmo tempo (golpes repetidos viram barulho). */
+export const MAX_SONS_IGUAIS = 3;
+
+/** Quem mais tem sons para parar (o banco do modo História e a música se registram aqui). */
+const paradores = new Set<() => void>();
+export function aoPararTudo(f: () => void) {
+  paradores.add(f);
+}
+
+/** Para na hora todos os efeitos que estão tocando (pausa, sair da tela, sair da aba). */
+export function pararTodosOsSons() {
+  const c = ctx;
+  for (const g of ativos) silenciar(c, g);
+  ativos.clear();
+  tocandoArcade.clear();
+  paradores.forEach((f) => {
+    try {
+      f();
+    } catch {
+      /* enfeite */
+    }
+  });
+}
+
+/** Abaixa um ganho bem rápido (sem estalo) e desliga. */
+export function silenciar(c: BaseAudioContext | null, g: GainNode) {
+  try {
+    if (c && g.gain.cancelScheduledValues) {
+      const t = c.currentTime;
+      g.gain.cancelScheduledValues(t);
+      g.gain.setValueAtTime(g.gain.value, t);
+      g.gain.linearRampToValueAtTime(0, t + 0.03);
+      window.setTimeout(() => g.disconnect(), 60);
+    } else g.disconnect();
+  } catch {
+    /* enfeite */
+  }
+}
+
+/**
+ * Prepara um som: devolve o ganho dele (já ligado no tipo certo) e a variação de tom, ou null
+ * se já tem MAX_SONS_IGUAIS iguais tocando. Repetido ganha uma variação pequena de tom, para
+ * não soar como a mesma gravação colada.
+ */
+export function abrirVoz<T extends string>(c: BaseAudioContext, lista: Map<T, number[]>, nome: T, dura: number, ganho: number, destino: AudioNode): { g: GainNode; variacao: number } | null {
+  const agora = c.currentTime;
+  const vivos = (lista.get(nome) ?? []).filter((f) => f > agora);
+  if (vivos.length >= MAX_SONS_IGUAIS) {
+    lista.set(nome, vivos);
+    return null;
+  }
+  vivos.push(agora + dura);
+  lista.set(nome, vivos);
+  const g = c.createGain();
+  g.gain.value = ganho;
+  g.connect(destino);
+  ativos.add(g);
+  window.setTimeout(() => {
+    if (ativos.delete(g)) g.disconnect();
+  }, (dura + 1.5) * 1000);
+  const variacao = vivos.length > 1 ? 1 + (Math.random() * 2 - 1) * 0.045 : 1 + (Math.random() * 2 - 1) * 0.012;
+  return { g, variacao };
+}
+
 export function tocar(nome: NomeSom) {
   if (desligado) return;
   const c = contexto();
@@ -400,11 +552,30 @@ export function tocar(nome: NomeSom) {
   // não sair tudo de uma vez quando o áudio for liberado.
   if (!c || !saida || (!desbloqueado && c.state !== 'running')) return;
   try {
-    SONS[nome](c);
+    const voz = abrirVoz(c, tocandoArcade, nome, DURA_ARCADE[nome] ?? 0.5, GANHO_ARCADE[nome] ?? 1, fiosTipo.efeitos ?? saida);
+    if (!voz) return;
+    variacaoArcade = voz.variacao;
+    desenharArcade(nome, c, voz.g, GANHO_ARCADE[nome] ?? 1);
   } catch {
     /* áudio é enfeite: nunca pode quebrar o jogo */
+  } finally {
+    variacaoArcade = 1;
   }
 }
+
+/** Para medir os sons (desenhar num OfflineAudioContext e medir): desenha um som do Arcade num contexto qualquer. */
+export function desenharSomArcade(nome: NomeSom, c: BaseAudioContext, destino: AudioNode, comAjuste = true) {
+  const g = c.createGain();
+  g.connect(destino);
+  if (comAjuste) return desenharArcade(nome, c, g, GANHO_ARCADE[nome] ?? 1);
+  alvo = g;
+  try {
+    SONS[nome](c as AudioContext);
+  } finally {
+    alvo = null;
+  }
+}
+export const NOMES_SONS_ARCADE = Object.keys(SONS) as NomeSom[];
 
 // ---------- Volume (aba Configurações) ----------
 
@@ -435,9 +606,37 @@ export function useVolume(): number {
  * devolve o áudio e a saída só se puder tocar agora (som ligado e áudio liberado),
  * para o botão de som e o volume valerem para tudo.
  */
-export function saidaDeAudio(): { c: AudioContext; saida: GainNode } | null {
+export function saidaDeAudio(tipo: TipoDeSom = 'efeitos'): { c: AudioContext; saida: GainNode } | null {
   if (desligado) return null;
   const c = contexto();
   if (!c || !saida || (!desbloqueado && c.state !== 'running')) return null;
-  return { c, saida };
+  return { c, saida: fiosTipo[tipo] ?? saida };
+}
+
+/** O volume de um tipo de som (0 a 1). */
+export function volumeDoTipo(t: TipoDeSom): number {
+  return volumesTipo[t];
+}
+
+export function mudarVolumeDoTipo(t: TipoDeSom, v: number) {
+  volumesTipo[t] = Math.max(0, Math.min(1, v));
+  const g = fiosTipo[t];
+  if (g) g.gain.value = volumesTipo[t];
+  try {
+    localStorage.setItem(CHAVE_TIPO(t), String(volumesTipo[t]));
+  } catch {
+    /* vale só nesta visita */
+  }
+  ouvintes.forEach((f) => f());
+}
+
+export function useVolumeDoTipo(t: TipoDeSom): number {
+  return useSyncExternalStore(
+    (f) => {
+      ouvintes.add(f);
+      return () => ouvintes.delete(f);
+    },
+    () => volumesTipo[t],
+    () => volumesTipo[t],
+  );
 }

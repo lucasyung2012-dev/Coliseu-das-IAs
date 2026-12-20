@@ -217,25 +217,30 @@ let pedido: { tema: TemaMusica; luta: boolean } | null = null;
 let abafada = false;
 /** Volume da música em relação aos efeitos (fica por baixo). */
 const VOLUME_MUSICA = 0.32;
+/** Entrada e saída curtinhas (antes eram 1,2 s e 0,8 s: parecia que demorava para começar e para acabar). */
+export const FADE_ENTRADA = 0.15;
+export const FADE_SAIDA = 0.25;
 
 function pararAtual() {
   if (!atual) return;
   const t = atual;
   atual = null;
   window.clearInterval(t.relogio);
-  const a = saidaDeAudio();
+  const a = saidaDeAudio('musica');
+  // (20/12/2026, o Lucas: "tem um delay no começo e no final") a saída era de 0,8 s e ficava o chiado
+  // do fundo sozinho; agora some em 0,25 s.
   if (a) {
     t.ganho.gain.cancelScheduledValues(a.c.currentTime);
     t.ganho.gain.setValueAtTime(t.ganho.gain.value, a.c.currentTime);
-    t.ganho.gain.linearRampToValueAtTime(0, a.c.currentTime + 0.8);
+    t.ganho.gain.linearRampToValueAtTime(0, a.c.currentTime + FADE_SAIDA);
   }
-  window.setTimeout(() => t.ganho.disconnect(), 1000);
+  window.setTimeout(() => t.ganho.disconnect(), FADE_SAIDA * 1000 + 150);
 }
 
 function comecar(tema: TemaMusica, luta: boolean) {
   pararAtual();
   if (desligada) return;
-  const a = saidaDeAudio();
+  const a = saidaDeAudio('musica');
   // O áudio ainda não acordou (precisa de um toque): tenta de novo daqui a pouco.
   if (!a) {
     window.setTimeout(() => {
@@ -245,9 +250,9 @@ function comecar(tema: TemaMusica, luta: boolean) {
   }
   const ganho = a.c.createGain();
   ganho.gain.setValueAtTime(0, a.c.currentTime);
-  ganho.gain.linearRampToValueAtTime(abafada ? VOLUME_MUSICA * 0.3 : VOLUME_MUSICA, a.c.currentTime + 1.2);
+  ganho.gain.linearRampToValueAtTime(abafada ? VOLUME_MUSICA * 0.3 : VOLUME_MUSICA, a.c.currentTime + FADE_ENTRADA);
   ganho.connect(a.saida);
-  const t: Tocando = { tema, luta, ganho, relogio: 0, passo: 0, proximo: a.c.currentTime + 0.1 };
+  const t: Tocando = { tema, luta, ganho, relogio: 0, passo: 0, proximo: a.c.currentTime + 0.03 };
   t.relogio = window.setInterval(() => agendar(t), 60);
   atual = t;
 }
@@ -263,7 +268,7 @@ export function tocarMusica(tema: TemaMusica | null, luta = false) {
 /** No menu de pausa a música fica baixinha. */
 export function abafarMusica(sim: boolean) {
   abafada = sim;
-  const a = saidaDeAudio();
+  const a = saidaDeAudio('musica');
   if (!atual || !a) return;
   atual.ganho.gain.cancelScheduledValues(a.c.currentTime);
   atual.ganho.gain.linearRampToValueAtTime(sim ? VOLUME_MUSICA * 0.3 : VOLUME_MUSICA, a.c.currentTime + 0.3);
@@ -282,7 +287,7 @@ export function useMusica(tema: TemaMusica | null, luta = false) {
 const freqDo = (tm: Tema, grau: number, oitava = 0) => tm.raiz * 2 ** ((tm.escala[((grau % tm.escala.length) + tm.escala.length) % tm.escala.length]! + oitava * 12) / 12);
 
 function agendar(t: Tocando) {
-  const a = saidaDeAudio();
+  const a = saidaDeAudio('musica');
   if (!a || atual !== t) return;
   const tm = TEMAS[t.tema];
   const bpm = t.luta && t.tema !== 'chefao' ? tm.bpm * 1.25 : tm.bpm;
@@ -303,7 +308,7 @@ function tocarPasso(c: AudioContext, t: Tocando, tm: Tema, passo: number, quando
   if (s === 0) {
     const grau = tm.baixo[compasso % tm.baixo.length]!;
     som(c, t.ganho, { freq: freqDo(tm, grau, -1), quando, dur: passoS * 15, tipo: 'triangle', vol: 0.22, corte: 500 });
-    if (tm.ambiente) ruido(c, t.ganho, quando, passoS * 16, tm.ambiente);
+    if (temAmbiente(tm, t.luta, compasso)) ruido(c, t.ganho, quando, passoS * 16, tm.ambiente!);
   }
   // Melodia
   const m = tm.melodia[(compasso % (tm.melodia.length / 16)) * 16 + s];
@@ -318,6 +323,15 @@ function tocarPasso(c: AudioContext, t: Tocando, tm: Tema, passo: number, quando
   if (batida === 'x') som(c, t.ganho, { freq: 90, ate: 45, quando, dur: 0.18, tipo: 'sine', vol: t.luta ? 0.5 : 0.35 });
   else if (batida === 'o') ruido(c, t.ganho, quando, 0.06, 'caixa');
   if (t.luta && s % 2 === 1) ruido(c, t.ganho, quando, 0.03, 'chimbal');
+}
+
+/**
+ * O RUÍDO DE FUNDO (ondas, vento, fogo) só fora da luta (20/12/2026, o Lucas: "tem o som de mar/onda
+ * durante as batalhas, tire") e só a partir do segundo compasso: antes, a música começava com o chiado
+ * sozinho e só depois vinham as notas.
+ */
+export function temAmbiente(tm: { ambiente?: string }, luta: boolean, compasso: number): boolean {
+  return !!tm.ambiente && !luta && compasso >= 1;
 }
 
 function som(c: AudioContext, destino: AudioNode, n: { freq: number; ate?: number; quando: number; dur: number; tipo: OscillatorType; vol: number; corte?: number }) {
