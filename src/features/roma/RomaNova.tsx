@@ -71,6 +71,7 @@ function Tela({ largura, altura, pintar, className, style }: { largura: number; 
 }
 
 import { Acordou, SonoNaCama } from './Sono';
+import { useEsperas } from './esperas';
 import { entradaRelativa, travarGiro } from './camera3d';
 import { cabeGirando, giroDoMapa, giroDoRotulo, janelaDaSalaGirando, marcaDoNorte, setaNaBorda } from './minimapaGiro';
 import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from '@/game/roma/vitoriasLudus';
@@ -575,6 +576,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [brutusLiberado] = useState(() => brutusJaMostrou(save));
   // correr (segurar o botão ou o Shift) e pular (botão ou espaço)
   const correrRef = useRef(false);
+  // as esperas (o pulo, o desmaio, o barco) param se o jogador sair da Roma antes do fim
+  const aoTempo = useEsperas();
   const pularAgora = () => {
     if (mapaRef.current || cadernoRef.current || cenaRef.current || conversaRef.current || escolhendoRef.current) return;
     const antes = estado.current;
@@ -586,7 +589,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       const noAlto = pertoRoma(ro, { ...depois, pulo: PULO_MS / 2 });
       if (noAlto?.tipo === 'coisa' && noAlto.c.noAlto) {
         const c = noAlto.c;
-        window.setTimeout(() => {
+        aoTempo(() => {
           if (conversaRef.current) return;
           tocar('pagina');
           anotar(c.id);
@@ -697,7 +700,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         desmaioRef.current = true;
         setDesmaio(true);
         tocar('pagina');
-        window.setTimeout(() => {
+        aoTempo(() => {
           const acordou = acordarNoLudus(estado.current);
           estado.current = acordou;
           setS(acordou);
@@ -1025,7 +1028,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     setEscolhendo(false);
     tocar('portao');
     setNavegando({ de, para });
-    window.setTimeout(() => {
+    aoTempo(() => {
       estado.current = chegarDeBarco(estado.current, de, para);
       setS(estado.current);
       setNavegando(null);

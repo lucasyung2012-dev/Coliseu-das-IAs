@@ -90,7 +90,27 @@ export function validarProgresso(bruto: unknown): Progresso | null {
     xp: { ...zerado(), ...p.xp },
     estatisticas: Object.fromEntries(IAS.map((ia) => [ia, { ...estatisticasZeradas(), ...p.estatisticas?.[ia] }])) as Record<IaId, Estatisticas>,
     partidas: Array.isArray(p.partidas) ? p.partidas : [],
+    historia: savesValidos(p.historia),
+    historiaSegredos: Array.isArray(p.historiaSegredos) ? p.historiaSegredos.filter((x): x is string => typeof x === 'string') : undefined,
   } as Progresso;
+}
+
+/**
+ * Os saves da História conferidos: o que não é save (null, número, sem id) sai da lista, e o save sem
+ * as datas ou sem a lista de capítulos terminados ganha o que falta (o resto fica igual). Um save
+ * estragado não derruba mais a tela da História.
+ */
+function savesValidos(bruto: unknown): SaveHistoria[] | undefined {
+  if (bruto === undefined) return undefined;
+  const lista = Array.isArray(bruto) ? bruto : bruto && typeof bruto === 'object' ? Object.values(bruto) : [];
+  return lista
+    .filter((s): s is SaveHistoria => !!s && typeof s === 'object' && !Array.isArray(s) && typeof (s as { id?: unknown }).id === 'string')
+    .map((s) => {
+      const certo = Array.isArray(s.concluidos) && typeof s.criadoEm === 'string' && typeof s.atualizadoEm === 'string';
+      if (certo) return s;
+      const criadoEm = typeof s.criadoEm === 'string' ? s.criadoEm : typeof s.atualizadoEm === 'string' ? s.atualizadoEm : '';
+      return { ...s, concluidos: Array.isArray(s.concluidos) ? s.concluidos : [], criadoEm, atualizadoEm: typeof s.atualizadoEm === 'string' ? s.atualizadoEm : criadoEm };
+    });
 }
 
 // O progresso fica salvo neste aparelho e, com a conta do Dropbox, também na nuvem.
@@ -300,7 +320,7 @@ export function juntarProgresso(local: Progresso, nuvem: Progresso, primeiraVez:
     historia: Object.values(
       Object.fromEntries(
         [...(nuvem.historia ?? []), ...(local.historia ?? [])]
-          .sort((a, b) => a.atualizadoEm.localeCompare(b.atualizadoEm))
+          .sort((a, b) => (a.atualizadoEm ?? '').localeCompare(b.atualizadoEm ?? ''))
           .map((s) => [s.id, s]),
       ),
     ),
