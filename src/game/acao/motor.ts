@@ -1487,6 +1487,9 @@ function segurarNaMuralha(s: EstadoAcao) {
 export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boolean, de?: Inimigo): 'acertou' | 'refletiu' | 'falhou' {
   const h = s.heroi;
   const d = def(h);
+  // NO INTERVALO DAS ONDAS (20/12/2026): as cartas estão na tela e o gladiador não pode andar; o fogo que ficou no
+  // chão, o tiro que ainda voava ou a pedra do fundo não pegam nele
+  if (s.intervalo) return 'falhou';
   // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
   if (de && (de.ultimo ?? 0) > 0) dano = Math.round(dano * 1.25);
   // na arena inclinada, o golpe de perto (que sai do corpo dele) não pega quem está em outra linha
@@ -1581,7 +1584,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     h.animo = Math.min(ANIMO_MAX, h.animo + 5);
     // O escudo do Cassius segura o soco inteiro e 75% do fogo; o espelho do Helios segura metade do soco.
     const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * 0.5 : fogo ? dano * 0.25 : 0);
-    if (passa) h.vida = Math.max(0, h.vida - passa);
+    if (passa) h.vida = Math.max(s.naoPerde ? 1 : 0, h.vida - passa);
     evento(s, 'bloqueio', h.x, 2.2, passa || undefined);
     if (h.vida <= 0) s.fim = 'derrota';
     return 'falhou';
@@ -2936,6 +2939,19 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   if (s.luzes?.length) s.luzes = s.luzes.filter((l) => l.ate > s.t);
   distribuirVez(s);
   for (const i of s.inimigos) passoInimigo(s, i, s.luzes?.some((l) => Math.abs(l.x - i.x) < 3.2) ? dt * 0.5 : dt);
+  // QUEM CAIU FICA CAÍDO (20/12/2026): a muralha devolve o golpe e derruba quem bateu no meio do golpe dele; o resto
+  // do passo dele não pode levantá-lo de novo com vida 0 (senão a onda nunca acaba)
+  for (const i of s.inimigos)
+    if (i.vida <= 0 && i.tipo !== 'boneco' && i.estado !== 'morto') {
+      i.vida = 0;
+      i.estado = 'morto';
+      i.ataque = null;
+      i.golpe = undefined;
+      i.areas = undefined;
+      i.corre = undefined;
+      i.escondido = false;
+      i.vx = 0;
+    }
   separar(s);
   segurarNaMuralha(s);
   if (s.pecas?.length) {
@@ -3228,6 +3244,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         return { ...i, id: `${i.id}-${s.onda}-${s.seq}-${k}`, ...lugar, dir: (lugar.x > h.x ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 + k * 0.35 };
       });
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...novos];
+      // o que caía do fundo na onda que acabou não cai sem aviso nesta (o relógio do fundo começa de novo)
+      if (s.fundo) s.fundo = { proximo: s.t + 9 };
       evento(s, 'onda', h.x, 3, s.onda + 1);
     }
   } else if (!s.fim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
