@@ -31,7 +31,8 @@ import { desbloquear, tocar } from '@/ui/som';
 import VereditoTribunal from './VereditoTribunal';
 import ComoJogar, { BotaoComoJogar, TUTORIAL_TRIBUNAL, useTutorial } from '../ComoJogar';
 
-const SEGUNDOS = 90;
+// 150 s por tempo (20/12/2026: com 90 s uma criança de 8 anos não dava conta de ler as 4 cartas).
+const SEGUNDOS = 150;
 const NOMES_TEMPO = ['Sustentação oral', 'Réplica', 'Alegações finais'];
 
 const corDe = (id: IaId) => `rgb(${PERSONAGENS[id].cor})`;
@@ -73,7 +74,7 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
   const tutorial = useTutorial('tribunal');
   const modalTutorial = tutorial.aberto && <ComoJogar titulo="TRIBUNAL" slides={TUTORIAL_TRIBUNAL} onFechar={tutorial.fechar} />;
 
-  // Cronômetro de 90 s por tempo; ao zerar, o tribunal joga uma carta por você.
+  // Cronômetro de 150 s por tempo; ao zerar, o tribunal joga uma carta por você.
   // O relógio é zerado nos botões que abrem um tempo (Começar e Próximo tempo),
   // nunca aqui, para o efeito de "tempo esgotado" não ver o valor velho.
   // Com o tutorial aberto, o relógio para.
@@ -197,11 +198,11 @@ export default function PartidaTribunal({ ia, rival, jurados, onRevanche, onSair
           <PretorPixel />
         </div>
         <div className="min-w-0 flex-1">
-          <p className="font-pixel text-[9px] text-[rgb(242_193_78)]">
+          <p className="font-pixel text-[9px] text-[rgb(242_193_78)] sm:text-[11px]">
             TEMPO {e.tempo + 1}/{TOTAL_TEMPOS} · {NOMES_TEMPO[e.tempo]!.toUpperCase()}
             {e.tempo === TOTAL_TEMPOS - 1 && ' · VALE 1,5×'}
           </p>
-          <p className="mt-1 text-sm font-semibold">{e.dilema.pergunta}</p>
+          <p className="mt-1 text-sm font-semibold sm:text-base">{e.dilema.pergunta}</p>
           <p className="text-xs italic text-muted">Pretor: "{FALAS_DO_TEMPO[e.tempo]}"</p>
         </div>
         {e.fase === 'escolha' && (
@@ -400,15 +401,15 @@ function CadeiraJurado(props: {
       <div className="mx-auto w-9 sm:w-14">
         <JuradoPixel jurado={props.jurado} />
       </div>
-      <p className="mt-1 truncate font-pixel text-[6px] sm:text-[8px]" style={{ color: j.toga }}>
+      <p className="mt-1 truncate font-pixel text-[7px] sm:text-[9px]" style={{ color: j.toga }}>
         {j.nome.toUpperCase()}
       </p>
-      <p className="mt-0.5 text-[9px] leading-tight text-muted sm:text-[10px]" title="Ama · gosta · não gosta">
+      <p className="mt-0.5 text-[11px] leading-tight text-muted sm:text-xs" title="Ama · gosta · não gosta">
         {TEMAS[g.ama].icone}
         {TEMAS[g.gosta].icone} <span className="opacity-60">✗{TEMAS[g.naoGosta].icone}</span>
       </p>
       <Ponteiro valor={props.valor} corVoce={props.corVoce} corRival={props.corRival} />
-      <p className="mt-1 font-pixel text-[6px] sm:text-[8px]" style={{ color: lado === 'voce' ? props.corVoce : lado === 'rival' ? props.corRival : undefined }}>
+      <p className="mt-1 font-pixel text-[7px] sm:text-[9px]" style={{ color: lado === 'voce' ? props.corVoce : lado === 'rival' ? props.corRival : undefined }}>
         {lado === 'voce' ? 'SEU LADO ▶' : lado === 'rival' ? '◀ RIVAL' : 'NO MEIO'}
       </p>
       {props.alvo && <p className="piscar mt-1 text-sm">✋</p>}
@@ -478,7 +479,7 @@ function CartaView(props: {
   const corpo = (
     <>
       <div className="flex items-center justify-between gap-2">
-        <p className="text-xs">
+        <p className="text-xs sm:text-sm">
           {carta.temas.map((t) => (
             <span key={t} className="mr-2 whitespace-nowrap">
               {TEMAS[t].icone} {TEMAS[t].nome}
@@ -487,12 +488,12 @@ function CartaView(props: {
         </p>
         {props.trocar && <span className="font-pixel text-[8px] text-accent">↻ TROCAR</span>}
       </div>
-      <h3 className="mt-2 font-pixel text-[10px] leading-relaxed sm:text-xs" style={{ color: props.cor }}>
+      <h3 className="mt-2 font-pixel text-[11px] leading-relaxed sm:text-sm" style={{ color: props.cor }}>
         {carta.titulo}
       </h3>
-      <p className="mt-1 text-sm leading-snug">{carta.texto}</p>
+      <p className="mt-1 text-sm leading-snug sm:text-base">{carta.texto}</p>
       {efeitos.length > 0 && (
-        <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-[11px] text-muted">
+        <p className="mt-2 flex flex-wrap gap-x-2 gap-y-1 text-xs text-muted">
           {efeitos.map(({ j, v }) => (
             <span key={j} className={v > 0 ? 'text-fg' : 'opacity-70'}>
               {v > 0 ? '👍' : '👎'} {JURADOS[j].nome}
@@ -601,8 +602,8 @@ function Briefing({ e, onComecar }: { e: EstadoTribunal; onComecar: () => void }
                 <div className="w-10 shrink-0">
                   <JuradoPixel jurado={j} />
                 </div>
-                <div className="min-w-0 text-xs">
-                  <p className="font-pixel text-[8px]" style={{ color: JURADOS[j].toga }}>
+                <div className="min-w-0 text-xs sm:text-sm">
+                  <p className="font-pixel text-[9px]" style={{ color: JURADOS[j].toga }}>
                     {JURADOS[j].nome.toUpperCase()}
                   </p>
                   <p className="mt-1">
@@ -622,7 +623,7 @@ function Briefing({ e, onComecar }: { e: EstadoTribunal; onComecar: () => void }
       </section>
       <p className="text-sm text-muted">
         Em cada um dos 3 tempos, escolha 1 de 4 cartas. Ela puxa para o seu lado os jurados que gostam dos temas dela. Ganha quem tiver mais jurados no fim. O 3º
-        tempo vale 1,5×.
+        tempo vale 1,5×. Você tem {SEGUNDOS} segundos em cada tempo: dá para ler com calma.
       </p>
       <button type="button" autoFocus onClick={onComecar} className="pixel-box pixel-hover self-center px-6 py-3 font-pixel text-sm text-accent">
         ⚖ COMEÇAR

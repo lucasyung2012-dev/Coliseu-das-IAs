@@ -124,6 +124,6 @@ export const TUTORIAL_TRIBUNAL: Slide[] = [
   { icone: '⚖️', titulo: 'CONVENÇA O JÚRI', texto: 'Um dilema, dois lados: você (verde) contra o rival (vermelho). Cinco jurados decidem quem argumentou melhor em 3 tempos.' },
   { icone: '🧩', titulo: 'CADA CARTA TEM 2 TEMAS', texto: 'Lógica, Prova, Pessoas, Tradição, Viabilidade, Custo, Inovação, Imagem. Cada jurado ama um tema, gosta de outro e não gosta de um terceiro.' },
   { icone: '👍', titulo: 'LEIA OS JURADOS', texto: 'Na carta aparece 👍 para quem vai gostar e 👎 para quem não vai. Escolha a carta que agrada mais jurados sem irritar os outros.' },
-  { icone: '⏱️', titulo: '90 SEGUNDOS POR TEMPO', texto: 'Se o tempo acabar, o tribunal joga uma carta por você. O último tempo vale 1,5×: guarde uma carta boa para ele!' },
+  { icone: '⏱️', titulo: '150 SEGUNDOS POR TEMPO', texto: 'Se o tempo acabar, o tribunal joga uma carta por você. O último tempo vale 1,5×: guarde uma carta boa para ele!' },
   { icone: '✨', titulo: 'SUA HABILIDADE', texto: 'Cada IA tem uma habilidade que pode usar uma vez por partida. Use na hora certa para virar o jogo.' },
 ];

@@ -194,7 +194,7 @@ describe('App', () => {
       fireEvent.click(screen.getByRole('button', { name: /ENTRAR NA SESSÃO/ }));
       fireEvent.click(screen.getByRole('button', { name: /COMEÇAR/ }));
       act(() => {
-        vi.advanceTimersByTime(91_000);
+        vi.advanceTimersByTime(151_000);
       });
       expect(screen.getByText(/Silêncio não é argumento/)).toBeInTheDocument();
       expect(screen.getByRole('button', { name: /TEMPO 2/ })).toBeInTheDocument();
@@ -285,10 +285,24 @@ describe('mapa de troféus na tela', () => {
 });
 
 describe('duelo jogável (protótipo)', () => {
-  it('2 jogadores: o Jogador 2 escolhe a IA e a partida mostra os dois lados', async () => {
+  it('2 jogadores: os dois escolhem herói e baralho, e a partida mostra os dois lados e o placar', async () => {
     localStorage.setItem('coliseu.tutorial.duelo', '1');
+    sessionStorage.removeItem('coliseu.duelo2j.placar');
     await abrir('/arena/duelo/2j');
-    fireEvent.click(screen.getAllByRole('button', { name: /Jogador 2 com/ })[0]!);
+    // os dois têm a mesma escolha de heróis e de baralhos
+    expect(screen.getAllByRole('radio', { name: /Jogador 1 com/ })).toHaveLength(3);
+    expect(screen.getAllByRole('radio', { name: /Jogador 2 com/ })).toHaveLength(3);
+    const baralhoJ2 = screen.getByRole('radiogroup', { name: 'Baralho do Jogador 2' });
+    fireEvent.click(within(baralhoJ2).getByRole('radio', { name: /MURALHA/ }));
+    expect(within(baralhoJ2).getByRole('radio', { name: /MURALHA/ })).toHaveAttribute('aria-checked', 'true');
+    // escolher para o Jogador 2 o mesmo herói do Jogador 1 troca o do Jogador 1 (cada um com a sua cor)
+    const j1 = screen.getAllByRole('radio', { name: /Jogador 1 com/ }).find((b) => b.getAttribute('aria-checked') === 'true')!;
+    const nome = j1.getAttribute('aria-label')!.replace('Jogador 1 com ', '');
+    fireEvent.click(screen.getByRole('radio', { name: `Jogador 2 com ${nome}` }));
+    expect(screen.getByRole('radio', { name: `Jogador 1 com ${nome}` })).toHaveAttribute('aria-checked', 'false');
+    expect(screen.getByLabelText(/Placar: Jogador 1 0, Jogador 2 0/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /COMEÇAR/ }));
+    expect(screen.getByText(/BARALHO: MURALHA/)).toBeInTheDocument();
     expect(screen.getByText(/JOGADOR 1 ·/)).toBeInTheDocument();
     expect(screen.getByText(/JOGADOR 2 ·/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /ESTOU PRONTO/ }));

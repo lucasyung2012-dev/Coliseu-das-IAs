@@ -40,7 +40,6 @@ import {
   type CartaDuelo,
   type EfeitoVisual,
   type EstadoDuelo,
-  type EstiloIa,
   type Lado,
   type TipoCarta,
   type Lutador,
@@ -116,6 +115,9 @@ export default function PartidaDuelo({
   doisJogadores = false,
   online,
   pausadoExterno = false,
+  baralhos2j,
+  onFim,
+  rotuloSair = 'SALA DO DUELO',
 }: {
   ia: IaId;
   rival: IaId;
@@ -125,6 +127,12 @@ export default function PartidaDuelo({
   pausadoExterno?: boolean;
   /** Modo 2 jogadores no mesmo aparelho: o "rival" é o Jogador 2. */
   doisJogadores?: boolean;
+  /** 2 jogadores: o baralho que cada um escolheu (os dois escolhem do mesmo jeito). */
+  baralhos2j?: { eu: TipoCarta[]; rival: TipoCarta[]; nomeEu: string; nomeRival: string };
+  /** Avisado uma vez quando a partida acaba: quem venceu (null = empate). */
+  onFim?: (vencedor: Lado | null) => void;
+  /** O nome do botão de sair no fim da partida. */
+  rotuloSair?: string;
   /**
    * Duelo online: quem criou a sala é o juiz (lado "eu" do motor) e roda a partida;
    * o convidado (lado "rival") só manda as jogadas e desenha o que o juiz manda.
@@ -158,11 +166,12 @@ export default function PartidaDuelo({
   const ladoRival: LadoId = config.lado === 'favor' ? 'contra' : 'favor';
   const cores = useMemo<Record<Lado, Cores>>(() => ({ eu: coresDaIa(ia), rival: coresDaIa(rival) }), [ia, rival]);
   // Meu baralho salvo contra o baralho do estilo que a IA rival sorteou.
-  // No modo 2 jogadores, o Jogador 2 joga com o baralho inicial da IA que escolheu.
-  const [baralhos] = useState(() => ({
-    eu: validarBaralho(p.baralhoDuelo, baralhoInicial(ia)),
-    rival: doisJogadores ? { estilo: ESTILO_PREFERIDO[rival], cartas: baralhoInicial(rival) } : baralhoDaIa(rival),
-  }));
+  // No modo 2 jogadores, cada um joga com o baralho que escolheu.
+  const [baralhos] = useState(() => {
+    if (baralhos2j) return { eu: baralhos2j.eu, rival: { nome: baralhos2j.nomeRival, cartas: baralhos2j.rival } };
+    const dele = doisJogadores ? { estilo: ESTILO_PREFERIDO[rival], cartas: baralhoInicial(rival) } : baralhoDaIa(rival);
+    return { eu: validarBaralho(p.baralhoDuelo, baralhoInicial(ia)), rival: { nome: ESTILOS[dele.estilo].nome, cartas: dele.cartas } };
+  });
   const [e, setE] = useState<EstadoDuelo>(() =>
     online?.inicial ??
     novoDuelo({
@@ -255,6 +264,7 @@ export default function PartidaDuelo({
     if (e.fase === 'fim') {
       const r = resultadoFinal(e);
       tocar(r === 'vitoria' ? 'vitoria' : r === 'derrota' ? 'derrota' : 'martelo');
+      onFim?.(r === 'vitoria' ? 'eu' : r === 'derrota' ? 'rival' : null);
       // Com conta, o Duelo vale troféus e XP de Maestria, como o Tribunal.
       // A partida de 2 jogadores é amistosa: não entra no histórico.
       // A online também é amistosa.
@@ -355,6 +365,7 @@ export default function PartidaDuelo({
         cores={cores}
         onDeNovo={onDeNovo}
         onSair={onSair}
+        rotuloSair={rotuloSair}
         doisJogadores={doisJogadores}
       />
     );
@@ -404,7 +415,7 @@ export default function PartidaDuelo({
     // A carta na manga: a próxima que entra na mão, reta e inteira, com o nome em cima.
     const naManga = manga && (
       <div className={`flex flex-col items-center gap-1 ${doisJogadores ? 'w-14 sm:w-16' : 'w-16 sm:w-20'}`} aria-label={`Carta na manga: ${CARTAS[manga.tipo].nome}`}>
-        <span className="w-full text-center font-pixel text-[6px] text-[rgb(242_193_78)] sm:text-[8px]">NA MANGA</span>
+        <span className="w-full text-center font-pixel text-[7px] text-[rgb(242_193_78)] sm:text-[9px]">NA MANGA</span>
         <span key={manga.id} className="surgir block w-full opacity-90">
           <CartaVisual tipo={manga.tipo} paleta={c.paleta} corNome={c.cor} tamanho="mini" />
         </span>
@@ -504,7 +515,8 @@ export default function PartidaDuelo({
           iaDele={rival}
           liga={liga}
           baralhoEu={baralhos.eu}
-          estiloRival={baralhos.rival.estilo}
+          nomeBaralhoRival={baralhos.rival.nome}
+          nomeBaralhoEu={baralhos2j?.nomeEu}
           paletaEu={cores.eu.paleta}
           doisJogadores={doisJogadores}
           onPronto={() => {
@@ -549,12 +561,13 @@ export default function PartidaDuelo({
         <div className={`dp-arena pixel-box relative w-full overflow-hidden ${doisJogadores ? (mesa ? 'aspect-[4/1] min-[600px]:aspect-[3/1]' : 'aspect-[16/9] sm:aspect-[5/2]') : 'aspect-[3/2] sm:aspect-[5/2]'}`}>
           <CenaColiseu corA={cores[meu].cor} corB={cores[outro].cor} viva festa={tribunaBatida('eu') || tribunaBatida('rival')} arena={(inv ? visRival : visEu).arena} tema={inv ? rival : ia} historia={online && inv ? undefined : historiaDe(p, inv ? rival : ia).arena} />
 
-          <p className="absolute inset-x-0 top-[3%] z-10 truncate px-3 text-center text-[9px] text-white/80 [text-shadow:1px_1px_0_#000] sm:text-xs">
-            {dilema.pergunta}{' '}
-            <span style={{ color: cores[meu].cor }}>
-              {doisJogadores ? (inv ? 'Jogador 2' : 'Jogador 1') : 'Você'}: {lados[meu].lado.toUpperCase()}
+          {/* O lado de quem olha esta arena, bem grande e na cor dele; o tema ao lado, menor (20/12/2026) */}
+          <div className="absolute inset-x-0 top-[3%] z-10 flex items-center justify-center gap-2 px-2">
+            <span className="shrink-0 rounded-sm px-1.5 py-0.5 font-pixel text-[9px] text-black shadow-[0_2px_0_rgb(0_0_0/0.6)] sm:text-sm" style={{ background: cores[meu].cor }}>
+              {doisJogadores ? (inv ? 'J2' : 'J1') : 'VOCÊ'}: {lados[meu].lado.toUpperCase()}
             </span>
-          </p>
+            <span className="min-w-0 truncate text-[10px] font-semibold text-white [text-shadow:1px_1px_0_#000] sm:text-sm">{dilema.pergunta}</span>
+          </div>
 
           {/* Alcance do gladiador: um círculo de luz no chão */}
           {(['eu', 'rival'] as Lado[]).map((l) => (
@@ -681,7 +694,7 @@ export default function PartidaDuelo({
           {e.aviso && e.fase === 'luta' && (
             <p
               key={e.aviso.texto + e.aviso.ate}
-              className="pancada neon absolute left-1/2 top-[16%] z-20 max-w-[94%] -translate-x-1/2 bg-black/60 px-2 py-1 text-center font-pixel text-[9px] leading-snug sm:text-sm"
+              className="pancada neon absolute left-1/2 top-[22%] z-20 max-w-[94%] -translate-x-1/2 bg-black/60 px-2 py-1 text-center font-pixel text-[9px] leading-snug sm:text-sm"
               style={{ color: e.aviso.lado ? cores[e.aviso.lado].cor : OURO }}
             >
               {e.aviso.texto}
@@ -750,7 +763,7 @@ export default function PartidaDuelo({
           a SUA arena (a mesma luta, com a Tribuna dele à esquerda) e o seu painel, tudo
           girado para o lado dele; o Jogador 1 fica embaixo, do jeito normal. */}
       {doisJogadores && (
-        <div className="dp-metade flex rotate-180 flex-col gap-3 border-t-4 border-dashed border-white/15 pt-3">
+        <div className="dp-metade dp-j2 flex rotate-180 flex-col gap-3 border-t-4 border-dashed border-white/15 pt-3">
           {cena(true)}
           {controles('rival')}
         </div>
@@ -790,7 +803,8 @@ function BriefingDuelo({
   iaDele,
   liga,
   baralhoEu,
-  estiloRival,
+  nomeBaralhoRival,
+  nomeBaralhoEu,
   paletaEu,
   onPronto,
   onComoJogar,
@@ -803,7 +817,8 @@ function BriefingDuelo({
   iaDele: IaId;
   liga: number;
   baralhoEu: TipoCarta[];
-  estiloRival: EstiloIa;
+  nomeBaralhoRival: string;
+  nomeBaralhoEu?: string;
   paletaEu: Paleta;
   onPronto: () => void;
   onComoJogar: () => void;
@@ -847,7 +862,7 @@ function BriefingDuelo({
             <p className="mt-1 font-pixel text-sm text-white sm:text-lg">{dele.lado.toUpperCase()}</p>
             <p className="mt-1 text-xs italic leading-snug text-muted sm:text-sm">"{dele.tese}"</p>
             <p className="mt-2 font-pixel text-[7px] text-[rgb(242_193_78)] sm:text-[8px]">
-              {doisJogadores ? 'BARALHO' : 'BARALHO DO RIVAL'}: ESTILO {ESTILOS[estiloRival].nome.toUpperCase()}
+              {doisJogadores ? 'BARALHO' : 'BARALHO DO RIVAL'}: {nomeBaralhoRival.toUpperCase()}
             </p>
           </div>
         </section>
@@ -857,17 +872,17 @@ function BriefingDuelo({
       <section aria-label="Meu baralho nesta luta" className="pixel-box flex flex-col gap-2 p-3">
         <div className="flex items-center justify-between gap-2">
           <p className="font-pixel text-[8px] sm:text-[10px]" style={{ color: voce.cor }}>
-            🃏 SEU BARALHO
+            🃏 {doisJogadores ? `BARALHO DO JOGADOR 1: ${(nomeBaralhoEu ?? '').toUpperCase()}` : 'SEU BARALHO'}
           </p>
-          <Link to="/arena/duelo" onClick={() => tocar('clique')} className="font-pixel text-[8px] text-accent hover:underline sm:text-[9px]">
+          {!doisJogadores && <Link to="/arena/duelo" onClick={() => tocar('clique')} className="font-pixel text-[8px] text-accent hover:underline sm:text-[9px]">
             ✎ TROCAR CARTAS
-          </Link>
+          </Link>}
         </div>
         <ul className="grid grid-cols-8 gap-1">
           {baralhoEu.map((c) => (
             <li key={c} className="flex flex-col items-center" title={`${CARTAS[c].nome}: ${CARTAS[c].dica}`}>
               <Arte tipo={c} paleta={paletaEu} pequena />
-              <span className="font-pixel text-[5px] text-muted sm:text-[7px]">💨{CARTAS[c].custo}</span>
+              <span className="font-pixel text-[7px] text-muted sm:text-[8px]">💨{CARTAS[c].custo}</span>
             </li>
           ))}
         </ul>
@@ -936,7 +951,7 @@ function CartaNaMao(props: {
     >
       {/* Selo nas cartas que dá para carregar: avisa que segurar dá +1 de força */}
       {carrega && !carregando && (
-        <span className="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm border-2 border-black bg-[rgb(242_193_78)] px-1 font-pixel text-[6px] text-black sm:text-[8px]" aria-hidden>
+        <span className="pointer-events-none absolute -top-2 left-1/2 z-20 -translate-x-1/2 whitespace-nowrap rounded-sm border-2 border-black bg-[rgb(242_193_78)] px-1 font-pixel text-[7px] text-black sm:text-[9px]" aria-hidden>
           ✊ SEGURE +1
         </span>
       )}
@@ -963,7 +978,7 @@ function CartaNaMao(props: {
             {carrega && (
               <span className="relative mt-auto block h-3 w-full border border-black bg-black/60 sm:h-4" aria-hidden>
                 {carregando && <span className="carga-enchendo absolute inset-y-0 left-0" style={{ animationDuration: `${CARGA_MS}ms` } as CSSProperties} />}
-                <span className="absolute inset-0 grid place-items-center font-pixel text-[5px] text-white [text-shadow:1px_1px_0_#000] sm:text-[7px]">
+                <span className="absolute inset-0 grid place-items-center font-pixel text-[6px] text-white [text-shadow:1px_1px_0_#000] sm:text-[8px]">
                   {carregando ? 'SEGURANDO…' : '+1 FORÇA · +1 💧'}
                 </span>
               </span>
@@ -1061,6 +1076,7 @@ function FimDuelo({
   cores,
   onDeNovo,
   onSair,
+  rotuloSair,
   doisJogadores = false,
 }: {
   e: EstadoDuelo;
@@ -1074,6 +1090,7 @@ function FimDuelo({
   cores: Record<Lado, Cores>;
   onDeNovo: () => void;
   onSair: () => void;
+  rotuloSair: string;
   doisJogadores?: boolean;
 }) {
   const r = papel ? resultadoDe(papel, resultadoFinal(e)) : resultadoFinal(e);
@@ -1142,7 +1159,7 @@ function FimDuelo({
           ↻ JOGAR DE NOVO
         </button>
         <button type="button" onClick={onSair} className="pixel-box pixel-hover px-4 py-2 font-pixel text-[10px]">
-          ◀ ARCADE
+          ◀ {rotuloSair}
         </button>
       </div>
     </div>
