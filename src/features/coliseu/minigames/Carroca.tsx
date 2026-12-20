@@ -497,7 +497,7 @@ function Parelha({ j, empina, desce }: { j: Jogo; empina: number; desce: boolean
 }
 
 /** De lado: o Cassius cravando os pés na frente dos cavalos. */
-function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; forca: boolean; folga: string; chao: number; largura: number; ganhou?: boolean }) {
+function Segurar({ j, forca, folga, chao, largura, ganhou = false, ensinar = false }: { j: Jogo; forca: boolean; folga: string; chao: number; largura: number; ganhou?: boolean; ensinar?: boolean }) {
   const falta = Math.max(0, MENINO - j.carrocaY);
   const longe = Math.min(1, falta / Math.max(1, MENINO - j.yPegou));
   const p = puxao(j, j.t - j.tSegurar);
@@ -536,6 +536,10 @@ function Segurar({ j, forca, folga, chao, largura, ganhou = false }: { j: Jogo; 
             {/* aguentou o tranco: FIRME! em cima do equilíbrio (fora do capacete) */}
             {aguentou && <span className="pointer-events-none absolute bottom-[calc(100%+4px)] left-1/2 z-10 -translate-x-1/2 bg-black/75 px-2 py-0.5 font-pixel text-[10px] text-[#4ad46a] lg:text-base">FIRME!</span>}
             <Equilibrio eq={j.equilibrio} puxa={p} arrastado={arrastado} tranco={tr ? tr.lado : 0} />
+            {/* na 1ª fase, o jogo ensina desenhando: fora do verde, uma seta verde mostra para onde inclinar */}
+            {ensinar && !tr && Math.abs(j.equilibrio) >= LIMITE_EQUILIBRIO * 0.6 && (
+              <SetaPx lado={j.equilibrio > 0 ? -1 : 1} cor="#4ad46a" className={`piscar absolute top-0 w-[16%] ${j.equilibrio > 0 ? '-left-[18%]' : '-right-[18%]'}`} />
+            )}
             <div className="mx-auto mt-[5%] w-[40%]">
               <Folego folego={j.folego} forca={forca} />
             </div>
@@ -822,7 +826,7 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
             {/* no toque, o joystick fica na esquerda: a rua começa depois dele (ali ficam os telhados) */}
             {!segurando && toque && <div className="absolute inset-0" style={{ backgroundImage: TELHADOS, backgroundSize: '48px 48px', imageRendering: 'pixelated' }} aria-hidden />}
             {segurando ? (
-              <Segurar j={jogo} forca={forca} ganhou={etapa === 'parou'} folga={toque ? (curto ? 'max(2%, 10.5rem)' : '2%') : '4%'} chao={chao} largura={curto ? 54 : 64} />
+              <Segurar j={jogo} forca={forca} ganhou={etapa === 'parou'} ensinar={faseSegurar(jogo.t - jogo.tSegurar) === 1} folga={toque ? (curto ? 'max(2%, 10.5rem)' : '2%') : '4%'} chao={chao} largura={curto ? 54 : 64} />
             ) : (
               <Rua j={jogo} folga={toque ? 'min(10.5rem, 30%)' : '0px'} topo={topo} m={escalaRua(jogo, topo)} />
             )}
@@ -855,7 +859,17 @@ export function CarrocaDesgovernada({ lugar, antes, onFim }: { lugar: Lugar; ant
           <div className="flex gap-2">
             <JoystickLado onLado={(l) => ((lados.current.e = l < 0), (lados.current.d = l > 0), l !== 0 && (ent.current.trocar = l), atualizar())} />
           </div>
-          {segurando && botao('FORÇA', 'Cravar os pés (segure)', () => darForca(true), () => darForca(false), `min-w-[6rem] ${forca ? 'border-[#f2c14e] bg-[#c8962a]/40 text-[#f2c14e]' : ''}`)}
+          {segurando && (
+            <div className="relative">
+              {botao('FORÇA', 'Cravar os pés (segure)', () => darForca(true), () => darForca(false), `min-w-[6rem] ${forca ? 'border-[#f2c14e] bg-[#c8962a]/40 text-[#f2c14e]' : ''}`)}
+              {/* na 1ª fase, com o ponteiro no verde e sem força: a mãozinha mostra o botão */}
+              {!forca && faseSegurar(jogo.t - jogo.tSegurar) === 1 && Math.abs(jogo.equilibrio) < LIMITE_EQUILIBRIO && (
+                <span className="piscar pointer-events-none absolute -top-9 left-1/2 block w-7 -translate-x-1/2 -scale-y-100" aria-hidden>
+                  <Icone nome="mao" className="w-full" />
+                </span>
+              )}
+            </div>
+          )}
         </div>
       )}
       {!toque && etapa === 'jogo' && <p className="text-center text-[10px] text-muted">{segurando ? 'Setas: inclinar - Espaço: força' : 'Setas: trocar de faixa'}</p>}
