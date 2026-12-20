@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { dica } from '@/ui/toque';
 import type { Apresentacao } from '@/game/acao/entrada';
 
 /**
@@ -38,7 +39,7 @@ export function EntradaCinema({ a, onPular }: { a: Apresentacao; onPular: () => 
           </span>
         </div>
       )}
-      <span className="pointer-events-none absolute bottom-[3%] right-[3%] font-pixel text-[1.6vmin] text-white/60">TOQUE PARA PULAR</span>
+      <span className="pointer-events-none absolute bottom-[3%] right-[3%] font-pixel text-[1.6vmin] text-white/60">{dica('TOQUE PARA PULAR')}</span>
     </div>
   );
 }

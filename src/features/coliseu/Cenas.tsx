@@ -1,4 +1,5 @@
 import Icone from '@/ui/pixel/Icones';
+import { dica } from '@/ui/toque';
 import { fonteDe } from '@/ui/fontes';
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from 'react';
 import { HudNoQuadro } from './HudJogo';
@@ -317,7 +318,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
         <button type="button" autoFocus onClick={seguir} className="absolute inset-0 z-20 flex flex-col items-center justify-center gap-2 text-center">
           <span className="abertura-pedra font-pixel text-xl text-[#f2c14e] [text-shadow:3px_3px_0_#5a2a12] sm:text-4xl">COLISEU DAS IAS</span>
           <span className="surgir font-pixel text-[9px] text-white sm:text-sm">PARTE 1 · A LEI DA RESPOSTA ÚNICA</span>
-          <span className="piscar mt-4 font-pixel text-[8px] text-[#f2c14e]">TOQUE PARA COMEÇAR ▶</span>
+          <span className="piscar mt-4 font-pixel text-[8px] text-[#f2c14e]">{dica('TOQUE PARA COMEÇAR')} ▶</span>
         </button>
       )}
       <div className="absolute bottom-[0.6%] right-2 z-30 flex gap-1">
@@ -361,7 +362,7 @@ export function Cutscene({ quadros, onFim }: { quadros: Quadro[]; onFim: () => v
           >
             <TextoComEmocao texto={q.texto} n={mostrado.length} jeito={emocaoQ.jeito} />
           </span>
-          <span className={`mt-1 block font-pixel text-[8px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}>{auto ? 'AUTO' : <>TOQUE PARA SEGUIR <Icone nome="baixo" className="inline-block w-2.5 align-middle" /></>}</span>
+          <span className={`mt-1 block font-pixel text-[8px] text-[#f2c14e] ${completo ? 'piscar' : 'opacity-0'}`}>{auto ? 'AUTO' : <>{dica('TOQUE PARA SEGUIR')} <Icone nome="baixo" className="inline-block w-2.5 align-middle" /></>}</span>
         </span>
       </button>
     )}
@@ -453,7 +454,7 @@ export function Explorar({
         </div>
         {/* SEM BOTÕES EMBAIXO (29/11/2026): a dica e a placa de seguir ficam dentro da cena */}
         {!falando && faltam.length > 0 && (
-          <span className="pointer-events-none absolute left-[3%] top-[4%] z-20 rounded bg-black/60 px-2 py-1 font-pixel text-[8px] text-[#f4e2b4] sm:text-[10px]">TOQUE NOS PONTOS PARA ANDAR ATÉ ELES</span>
+          <span className="pointer-events-none absolute left-[3%] top-[4%] z-20 rounded bg-black/60 px-2 py-1 font-pixel text-[8px] text-[#f4e2b4] sm:text-[10px]">{dica('TOQUE NOS PONTOS PARA ANDAR ATÉ ELES')}</span>
         )}
         {!falando && faltam.length === 0 && (
           <button

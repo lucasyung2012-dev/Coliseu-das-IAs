@@ -110,7 +110,7 @@ export function TelaOndasDoPrototipo() {
   return (
     <div className="fixed inset-0 z-[90] flex items-center justify-center overflow-y-auto bg-[#0c0a10]">
       <div className="w-full max-w-5xl">
-        <OndasDoPrototipo onFim={() => (window.history.length > 1 ? navegar(-1) : navegar('/coliseu'))} />
+        <OndasDoPrototipo onFim={() => (window.history.length > 1 ? navegar(-1) : navegar('/configuracoes'))} />
       </div>
     </div>
   );

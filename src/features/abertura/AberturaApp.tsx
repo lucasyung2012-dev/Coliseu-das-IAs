@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { dica } from '@/ui/toque';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import { IAS } from '@/game/personagens';
 import { prefereMenosMovimento } from '@/ui/movimento';
@@ -540,7 +541,7 @@ export default function AberturaApp({ onFim }: { onFim: () => void }) {
       </h1>
 
       <p className={`pointer-events-none absolute inset-x-0 bottom-[1.6vh] text-center font-pixel text-white ${pronto ? 'piscar' : 'text-white/45'}`} style={{ fontSize: 'max(9px, min(2.4vmin, 14px))' }}>
-        {pronto ? 'TOQUE PARA ENTRAR' : 'TOQUE 2 VEZES PARA PULAR'}
+        {dica(pronto ? 'TOQUE PARA ENTRAR' : 'TOQUE 2 VEZES PARA PULAR')}
       </p>
     </div>
   );

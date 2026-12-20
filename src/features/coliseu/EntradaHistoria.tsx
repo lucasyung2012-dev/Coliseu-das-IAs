@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { dica } from '@/ui/toque';
 import { IAS } from '@/game/personagens';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import { prefereMenosMovimento } from '@/ui/movimento';
@@ -411,7 +412,7 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
         </p>
       )}
       <p className="pointer-events-none absolute inset-x-0 bottom-[1.6vh] text-center font-pixel text-white/45" style={{ fontSize: 'max(9px, min(2.2vmin, 13px))' }}>
-        {fase >= 3 ? 'TOQUE PARA ENTRAR' : 'TOQUE 2 VEZES PARA PULAR'}
+        {dica(fase >= 3 ? 'TOQUE PARA ENTRAR' : 'TOQUE 2 VEZES PARA PULAR')}
       </p>
     </div>
   );

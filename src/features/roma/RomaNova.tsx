@@ -1,4 +1,5 @@
 import { GladiadorVestido } from '../coliseu/PecaVestida';
+import { dica } from '@/ui/toque';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
@@ -1162,7 +1163,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && !mirante && !elevador && !ondasTeste && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
+      {!onSair && !mirante && !elevador && !ondasTeste && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{dica('ROMA - TOQUE NO MAPA PARA ABRIR')}</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         {/* AS ONDAS NO PROTÓTIPO: por cima de tudo; no fim volta para a arena */}
         {ondasTeste && (
@@ -1341,7 +1342,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => (onSair ? onSair() : navegar('/coliseu'))}
+            onClick={() => (onSair ? onSair() : navegar('/configuracoes', { state: { de: '/coliseu', aba: 'testes' } }))}
             className="hud-esq absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
           >
             <span className="block w-3 sm:w-3.5">

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { IAS, PERSONAGENS } from '@/game/personagens';
 import { parte1 } from '@/game/historia/historiaUnica';
 import { CAPITULOS } from '@/game/historia/roteiro';
+import { rotuloDaCena } from '@/game/historia/nomesCenas';
 import { criarSave, criarSaveSecreto, criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -95,7 +96,7 @@ export function ModoTeste({ onIr }: { onIr: (s: SaveHistoria) => void }) {
         }}
       >
         <label htmlFor="senha-teste" className="text-xs text-muted">
-          Modo teste: digite a senha para liberar todos os atos e partes.
+          Pular para qualquer parte da história: digite a senha do modo teste.
         </label>
         <div className="flex gap-2">
           <input id="senha-teste" type="password" autoComplete="off" value={senha} onChange={(e) => setSenha(e.target.value)} className="pixel-box min-w-0 flex-1 bg-black/60 px-2 py-1 text-sm text-white" />
@@ -111,10 +112,11 @@ export function ModoTeste({ onIr }: { onIr: (s: SaveHistoria) => void }) {
   return (
     <div className="flex flex-col gap-3 text-xs">
       <p className="font-pixel text-[9px] text-[#4ad46a]">MODO TESTE LIBERADO (até fechar a aba)</p>
+      <p className="text-white/70">Escolha o ato e a cena e aperte IR. Abre um save marcado TESTE (não mexe nos seus).</p>
       <div className="flex flex-col gap-2">
         <p className="font-pixel text-[9px] text-[#ff5a5a]">PARTE 1 · A LEI DA RESPOSTA ÚNICA</p>
         {parte1().map((a) => (
-          <AtoTeste key={a.numero} titulo={a.titulo} cenas={a.cenas.map((c) => `${c.id} (${c.tipo})`)} sel={sel} onIr={(cena) => ir({ ...criarSaveUnica(), capitulo: a.numero, cena })} />
+          <AtoTeste key={a.numero} titulo={`ATO ${a.numero} · ${a.titulo}`} cenas={a.cenas.map(rotuloDaCena)} sel={sel} onIr={(cena) => ir({ ...criarSaveUnica(), capitulo: a.numero, cena })} />
         ))}
       </div>
       <p className="font-pixel text-[9px] text-[#5ab0ff]">PARTES 2 E 3: ainda não existem.</p>
@@ -148,7 +150,7 @@ function AtoTeste({ titulo, cenas, sel, onIr }: { titulo: string; cenas: string[
       <select aria-label={`Cena de ${titulo}`} value={cena} onChange={(e) => setCena(Number(e.target.value))} className={sel}>
         {cenas.map((c, k) => (
           <option key={k} value={k}>
-            {k}: {c}
+            {k + 1}. {c}
           </option>
         ))}
       </select>

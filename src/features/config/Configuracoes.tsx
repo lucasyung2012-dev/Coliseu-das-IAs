@@ -1,137 +1,292 @@
-import type { ReactNode } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { useState, type ReactNode } from 'react';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { escolherDificuldade, modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade, type Dificuldade } from '@/game/conta';
+import { gravarSaveHistoria } from '@/game/progresso';
+import { temVolta } from '@/services/dropbox';
 import { alternarSom, desbloquear, mudarVolume, tocar, useSomLigado, useVolume } from '@/ui/som';
 import { mudarPreferencia, usePreferencias } from '@/ui/preferencias';
+import Icone from '@/ui/pixel/Icones';
 import ApagarProgresso from '../arcade/ApagarProgresso';
+import { ModoTeste } from '../coliseu/ModoTeste';
 import SecaoConta from './SecaoConta';
 import SecaoAplicativo from './SecaoAplicativo';
 import { MarcaLudios } from '@/brand/MarcaLudios';
 
 const VERSAO = '0.3';
 
-/** Aba de Configurações: conta, treino, som, animações, progresso e sobre. */
+/**
+ * AS CONFIGURAÇÕES EM ABAS (20/12/2026, o Lucas: "deixe mais organizado e mais fácil de eu achar"). Cada aba é
+ * um assunto. Todas ficam montadas (só as outras escondidas): assim a volta do login do Dropbox termina sozinha.
+ */
+export type Aba = 'som' | 'salvar' | 'arcade' | 'assistir' | 'testes' | 'sobre';
+export const ABAS: { id: Aba; nome: string; icone: string }[] = [
+  { id: 'som', nome: 'SOM E TELA', icone: 'som' },
+  { id: 'salvar', nome: 'SALVAR E NUVEM', icone: 'nuvem' },
+  { id: 'arcade', nome: 'ARCADE', icone: 'trofeu' },
+  { id: 'assistir', nome: 'ASSISTIR DE NOVO', icone: 'olho' },
+  { id: 'testes', nome: 'PROTÓTIPOS E TESTES', icone: 'engrenagem' },
+  { id: 'sobre', nome: 'SOBRE', icone: 'interrogacao' },
+];
+const CHAVE_ABA = 'coliseu.config.aba';
+const ehAba = (x: unknown): x is Aba => ABAS.some((a) => a.id === x);
+
+function abaInicial(pedida: unknown): Aba {
+  if (ehAba(pedida)) return pedida;
+  if (temVolta()) return 'salvar';
+  try {
+    const salva = localStorage.getItem(CHAVE_ABA);
+    if (ehAba(salva)) return salva;
+  } catch {
+    /* sem armazenamento */
+  }
+  return 'som';
+}
+
+const VOLTAS: Record<string, string> = { '/': 'INÍCIO', '/arena': 'ARCADE', '/coliseu': 'HISTÓRIA' };
+
+/** Tela de Configurações: som e tela, salvar, arcade, assistir de novo, protótipos e sobre. */
 export default function Configuracoes() {
   const ranqueado = modoRanqueado(useConta());
   const dificuldade = useDificuldade();
   const somLigado = useSomLigado();
   const volume = useVolume();
   const pref = usePreferencias();
+  const navegar = useNavigate();
 
-  const de = (useLocation().state as { de?: string } | null)?.de === '/' ? '/' : '/arena';
+  const estado = useLocation().state as { de?: string; aba?: string } | null;
+  const de = estado?.de && VOLTAS[estado.de] ? estado.de : '/arena';
+  const [aba, setAba] = useState<Aba>(() => abaInicial(estado?.aba));
+  const escolher = (a: Aba) => {
+    desbloquear();
+    tocar('clique');
+    setAba(a);
+    try {
+      localStorage.setItem(CHAVE_ABA, a);
+    } catch {
+      /* sem armazenamento */
+    }
+  };
+
   return (
     <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
       <div className="crt-overlay" />
-      <div className="relative mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-8">
-        {/* volta para onde veio: da tela inicial volta para ela; do Arcade, para o Arcade */}
-        <Link to={de} onClick={() => tocar('clique')} className="self-start font-pixel text-[10px] text-muted hover:text-accent">
-          ◀ {de === '/' ? 'INÍCIO' : 'ARCADE'}
-        </Link>
-        <h1 className="neon font-pixel text-xl text-accent sm:text-2xl">⚙ Configurações</h1>
+      <div className="relative mx-auto flex max-w-4xl flex-col gap-4 px-4 pb-16 pt-5 sm:px-8">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          {/* volta para onde veio: tela inicial, Arcade ou História */}
+          <Link to={de} onClick={() => tocar('clique')} className="font-pixel text-[10px] text-muted hover:text-accent">
+            ◀ {VOLTAS[de]}
+          </Link>
+          <h1 className="neon flex items-center gap-2 font-pixel text-lg text-accent sm:text-2xl">
+            <span className="block w-5 shrink-0 sm:w-6">
+              <Icone nome="engrenagem" className="w-full" />
+            </span>
+            Configurações
+          </h1>
+        </div>
 
-        <Secao titulo="☁ CONTA">
-          <SecaoConta />
-        </Secao>
-
-        <Secao titulo="📱 INSTALAR E JOGAR SEM INTERNET">
-          <SecaoAplicativo />
-        </Secao>
-
-        <Secao titulo="🎯 MODO TREINO">
-          <p className="text-sm text-muted">
-            {ranqueado
-              ? 'Com a conta conectada, as partidas valem troféus e o rival joga pela sua liga. A dificuldade abaixo vale quando você jogar sem conta.'
-              : 'Sem conta, as partidas são treino: não valem troféus nem XP. Escolha o quanto o rival é esperto.'}
-          </p>
-          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Dificuldade do treino">
-            {(['facil', 'medio', 'dificil'] as Dificuldade[]).map((d) => (
+        <div className="flex flex-col gap-4 sm:grid sm:grid-cols-[12rem_1fr] sm:items-start">
+          {/* As abas: em pé, uma grade em cima; deitado, uma coluna do lado */}
+          <nav aria-label="Assuntos" className="grid grid-cols-2 gap-2 sm:sticky sm:top-4 sm:grid-cols-1" role="tablist">
+            {ABAS.map((a) => (
               <button
-                key={d}
+                key={a.id}
                 type="button"
-                role="radio"
-                aria-checked={dificuldade === d}
-                onClick={() => {
-                  desbloquear();
-                  tocar('clique');
-                  escolherDificuldade(d);
-                }}
-                className={`px-3 py-2 font-pixel text-[9px] ${dificuldade === d ? 'bg-[rgb(242_193_78)] text-black' : 'pixel-box pixel-hover text-muted'}`}
+                role="tab"
+                id={`aba-${a.id}`}
+                aria-selected={aba === a.id}
+                aria-controls={`painel-${a.id}`}
+                onClick={() => escolher(a.id)}
+                className={`flex items-center gap-2 px-2 py-2 text-left font-pixel text-[8px] leading-tight sm:text-[9px] ${aba === a.id ? 'bg-[rgb(242_193_78)] text-black' : 'pixel-box pixel-hover text-muted'}`}
               >
-                {NOMES_DIFICULDADE[d].toUpperCase()}
+                <span className="block w-4 shrink-0">
+                  <Icone nome={a.icone} className="w-full" />
+                </span>
+                {a.nome}
               </button>
             ))}
+          </nav>
+
+          <div className="min-w-0">
+            <Painel id="som" aba={aba}>
+              <Secao titulo="SOM" icone="som">
+                <Chave
+                  id="som-ligado"
+                  rotulo="Sons do jogo"
+                  ligado={somLigado}
+                  onMudar={() => {
+                    alternarSom();
+                    tocar('clique');
+                  }}
+                />
+                <label htmlFor="volume" className="flex items-center gap-3 text-sm">
+                  Volume
+                  <input
+                    id="volume"
+                    type="range"
+                    min={0}
+                    max={100}
+                    value={Math.round(volume * 100)}
+                    disabled={!somLigado}
+                    onChange={(ev) => mudarVolume(Number(ev.target.value) / 100)}
+                    onPointerUp={() => tocar('moeda')}
+                    className="flex-1 accent-[rgb(var(--accent))]"
+                  />
+                  <span className="w-10 text-right font-pixel text-[9px] tabular-nums">{Math.round(volume * 100)}</span>
+                </label>
+              </Secao>
+              <Secao titulo="ANIMAÇÕES" icone="estrela">
+                <Chave
+                  id="entrada-fliperama"
+                  rotulo="Entrada do fliperama (moeda, máquina ligando e zoom)"
+                  ligado={pref.entradaFliperama}
+                  onMudar={() => mudarPreferencia('entradaFliperama', !pref.entradaFliperama)}
+                />
+                <Chave id="menos-movimento" rotulo="Reduzir animações" ligado={pref.menosMovimento} onMudar={() => mudarPreferencia('menosMovimento', !pref.menosMovimento)} />
+              </Secao>
+            </Painel>
+
+            <Painel id="salvar" aba={aba}>
+              <Secao titulo="CONTA" icone="nuvem">
+                <SecaoConta />
+              </Secao>
+              <Secao titulo="INSTALAR E JOGAR SEM INTERNET" icone="celular">
+                <SecaoAplicativo />
+              </Secao>
+              <Secao titulo="PROGRESSO" icone="lixo">
+                <p className="text-sm text-muted">Apaga troféus, ligas, Maestria e histórico. Pede duas confirmações.</p>
+                <ApagarProgresso />
+              </Secao>
+            </Painel>
+
+            <Painel id="arcade" aba={aba}>
+              <Secao titulo="MODO TREINO" icone="alvo">
+                <p className="text-sm text-muted">
+                  {ranqueado
+                    ? 'Com a conta conectada, as partidas valem troféus e o rival joga pela sua liga. A dificuldade abaixo vale quando você jogar sem conta.'
+                    : 'Sem conta, as partidas são treino: não valem troféus nem XP. Escolha o quanto o rival é esperto.'}
+                </p>
+                <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Dificuldade do treino">
+                  {(['facil', 'medio', 'dificil'] as Dificuldade[]).map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={dificuldade === d}
+                      onClick={() => {
+                        desbloquear();
+                        tocar('clique');
+                        escolherDificuldade(d);
+                      }}
+                      className={`px-3 py-2 font-pixel text-[9px] ${dificuldade === d ? 'bg-[rgb(242_193_78)] text-black' : 'pixel-box pixel-hover text-muted'}`}
+                    >
+                      {NOMES_DIFICULDADE[d].toUpperCase()}
+                    </button>
+                  ))}
+                </div>
+              </Secao>
+            </Painel>
+
+            <Painel id="assistir" aba={aba}>
+              <Secao titulo="ASSISTIR DE NOVO" icone="olho">
+                <p className="text-sm text-muted">As aberturas, para ver outra vez.</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Atalho
+                    icone="estadio"
+                    nome="A abertura do jogo"
+                    texto="O Coliseu, a cidade e o título."
+                    onClick={() => {
+                      window.location.hash = '#/';
+                      window.location.reload();
+                    }}
+                  />
+                  <Atalho icone="templo" nome="A entrada da História" texto="O túnel e os portões abrindo." onClick={() => navegar('/coliseu', { state: { portao: true } })} />
+                </div>
+              </Secao>
+            </Painel>
+
+            <Painel id="testes" aba={aba}>
+              <Secao titulo="PROTÓTIPOS" icone="engrenagem">
+                <p className="text-sm text-muted">Coisas novas que ainda estão sendo feitas. Nada aqui mexe nos seus saves.</p>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <Atalho icone="gladio" nome="A luta de ação" texto="Os três contra a arena, com os golpes novos." onClick={() => navegar('/luta-acao')} />
+                  <Atalho icone="mapa" nome="Andar pela cidade" texto="Roma inteira, para passear." onClick={() => navegar('/roma-nova')} />
+                  <Atalho icone="gongo" nome="As Ondas do Coliseu" texto="Onda atrás de onda de inimigos." onClick={() => navegar('/ondas')} />
+                  <Atalho icone="alvo" nome="Todos os minigames" texto="Escolha qualquer minigame da história." onClick={() => navegar('/coliseu', { state: { minigames: true } })} />
+                </div>
+              </Secao>
+              <Secao titulo="MODO TESTE DA HISTÓRIA" icone="cadeado">
+                <ModoTeste
+                  onIr={(s) => {
+                    gravarSaveHistoria(s);
+                    navegar('/coliseu', { state: { abrir: s.id } });
+                  }}
+                />
+              </Secao>
+            </Painel>
+
+            <Painel id="sobre" aba={aba}>
+              <Secao titulo="SOBRE" icone="interrogacao">
+                <p className="text-sm">
+                  <strong>Coliseu das IAs</strong> · versão {VERSAO}
+                </p>
+                <div className="flex items-center gap-3">
+                  <MarcaLudios tamanho={44} />
+                  <p className="text-sm text-muted">
+                    Criado por Lucas Yung · <strong className="tracking-[0.2em]">LYUDIOS</strong>
+                  </p>
+                </div>
+              </Secao>
+            </Painel>
           </div>
-        </Secao>
-
-        <Secao titulo="🔊 SOM">
-          <Chave
-            id="som-ligado"
-            rotulo="Sons do jogo"
-            ligado={somLigado}
-            onMudar={() => {
-              alternarSom();
-              tocar('clique');
-            }}
-          />
-          <label htmlFor="volume" className="flex items-center gap-3 text-sm">
-            Volume
-            <input
-              id="volume"
-              type="range"
-              min={0}
-              max={100}
-              value={Math.round(volume * 100)}
-              disabled={!somLigado}
-              onChange={(ev) => mudarVolume(Number(ev.target.value) / 100)}
-              onPointerUp={() => tocar('moeda')}
-              className="flex-1 accent-[rgb(var(--accent))]"
-            />
-            <span className="w-10 text-right font-pixel text-[9px] tabular-nums">{Math.round(volume * 100)}</span>
-          </label>
-        </Secao>
-
-        <Secao titulo="✨ ANIMAÇÕES">
-          <Chave
-            id="entrada-fliperama"
-            rotulo="Entrada do fliperama (moeda, máquina ligando e zoom)"
-            ligado={pref.entradaFliperama}
-            onMudar={() => mudarPreferencia('entradaFliperama', !pref.entradaFliperama)}
-          />
-          <Chave
-            id="menos-movimento"
-            rotulo="Reduzir animações"
-            ligado={pref.menosMovimento}
-            onMudar={() => mudarPreferencia('menosMovimento', !pref.menosMovimento)}
-          />
-        </Secao>
-
-        <Secao titulo="🗑 PROGRESSO">
-          <p className="text-sm text-muted">Apaga troféus, ligas, Maestria e histórico. Pede duas confirmações.</p>
-          <ApagarProgresso />
-        </Secao>
-
-        <Secao titulo="ℹ SOBRE">
-          <p className="text-sm">
-            <strong>Coliseu das IAs</strong> · versão {VERSAO}
-          </p>
-          <div className="flex items-center gap-3">
-            <MarcaLudios tamanho={44} />
-            <p className="text-sm text-muted">
-              Criado por Lucas Yung · <strong className="tracking-[0.2em]">LYUDIOS</strong>
-            </p>
-          </div>
-        </Secao>
+        </div>
       </div>
     </main>
   );
 }
 
-function Secao({ titulo, children }: { titulo: string; children: ReactNode }) {
+/** Uma aba: fica montada sempre, só escondida quando não é a escolhida. */
+function Painel({ id, aba, children }: { id: Aba; aba: Aba; children: ReactNode }) {
   return (
-    <section aria-label={titulo.replace(/^[^A-Za-zÀ-ÿ\s]+\s/, '')} className="pixel-box flex flex-col gap-3 p-4">
-      <h2 className="font-pixel text-[10px] text-accent-2">{titulo}</h2>
+    <div id={`painel-${id}`} role="tabpanel" aria-labelledby={`aba-${id}`} hidden={aba !== id} className={aba === id ? 'flex flex-col gap-4' : 'hidden'}>
+      {children}
+    </div>
+  );
+}
+
+function Secao({ titulo, icone, children }: { titulo: string; icone: string; children: ReactNode }) {
+  return (
+    <section aria-label={titulo} className="pixel-box flex flex-col gap-3 p-4">
+      <h2 className="flex items-center gap-2 font-pixel text-[10px] text-accent-2">
+        <span className="block w-4 shrink-0">
+          <Icone nome={icone} className="w-full" />
+        </span>
+        {titulo}
+      </h2>
       {children}
     </section>
+  );
+}
+
+/** Um botão grande que leva a outra tela (protótipos, aberturas). */
+function Atalho({ icone, nome, texto, onClick }: { icone: string; nome: string; texto: string; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      onClick={() => {
+        desbloquear();
+        tocar('selecionar');
+        onClick();
+      }}
+      className="pixel-box pixel-hover flex items-center gap-3 p-3 text-left"
+    >
+      <span className="block w-7 shrink-0">
+        <Icone nome={icone} className="w-full" />
+      </span>
+      <span className="flex min-w-0 flex-col gap-1">
+        <span className="font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{nome}</span>
+        <span className="text-xs text-muted">{texto}</span>
+      </span>
+    </button>
   );
 }
 

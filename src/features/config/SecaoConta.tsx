@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { concluirLogin, contaConfigurada, desconectar, entrarNoDropbox, modoRanqueado, sincronizar, useConta } from '@/game/conta';
 import { pegarVolta } from '@/services/dropbox';
 import { desbloquear, tocar } from '@/ui/som';
+import Icone from '@/ui/pixel/Icones';
 
 const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 
@@ -30,8 +31,11 @@ export default function SecaoConta() {
 
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <p className={`font-pixel text-[10px] ${ranqueado ? 'text-accent' : 'text-[rgb(242_193_78)]'}`}>
-        {ranqueado ? '🏆 VALENDO TROFÉUS' : '🎯 MODO TREINO · SEM TROFÉUS'}
+      <p className={`flex items-center gap-2 font-pixel text-[10px] ${ranqueado ? 'text-accent' : 'text-[rgb(242_193_78)]'}`}>
+        <span className="block w-4 shrink-0">
+          <Icone nome={ranqueado ? 'trofeu' : 'alvo'} className="w-full" />
+        </span>
+        {ranqueado ? 'VALENDO TROFÉUS' : 'MODO TREINO · SEM TROFÉUS'}
       </p>
 
       {c.conta ? (
@@ -73,7 +77,7 @@ export default function SecaoConta() {
           </p>
           <div className="flex flex-wrap gap-2">
             <button type="button" onClick={clique(() => void entrarNoDropbox('voltar'))} className={`${botao} text-accent`}>
-              ☁ ENTRAR COM O DROPBOX
+              ENTRAR COM O DROPBOX
             </button>
             <button
               type="button"

@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { dica } from '@/ui/toque';
 import { luzDaLua, nomeDaLua, pixelsDaLua, type CartaoTempo as Cartao } from '@/game/historia/cartoesTempo';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -55,7 +56,7 @@ export function CartaoTempo({ cartao, onFim }: { cartao: Cartao; onFim: () => vo
         <span className="cartao-tempo-frase relative max-w-[80%] bg-[#05060c] px-[2vmin] py-[1vmin] font-pixel text-[3vmin] leading-relaxed text-[#f1ead2] [text-shadow:0.3vmin_0.3vmin_0_#000]">
           {cartao.frase.toUpperCase()}
         </span>
-        <span className="cartao-tempo-toque absolute bottom-[5%] font-pixel text-[1.7vmin] text-white/40">TOQUE PARA SEGUIR</span>
+        <span className="cartao-tempo-toque absolute bottom-[5%] font-pixel text-[1.7vmin] text-white/40">{dica('TOQUE PARA SEGUIR')}</span>
       </button>
     </Palco>
   );
