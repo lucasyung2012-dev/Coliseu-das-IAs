@@ -2587,7 +2587,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {avisoMemoria && t - avisoMemoria.t < 2 && (
           <div className="pointer-events-none absolute inset-x-0 top-[32%] z-50 text-center">
             <span className="rounded bg-black/80 px-[1.4vmin] py-[0.8vmin] font-pixel text-[2.2vmin]" style={{ color: avisoMemoria.tipo === 'aprendeu' ? '#ff5a3a' : '#4ad46a' }}>
-              {avisoMemoria.tipo === 'aprendeu' ? 'O CENSOR APRENDEU ESSE GOLPE! VARIE!' : 'ELE ESQUECEU! TRÊS RESPOSTAS DIFERENTES.'}
+              {avisoMemoria.tipo === 'aprendeu' ? 'ELE APRENDEU ESSE GOLPE! VARIE!' : 'ELE ESQUECEU! TRÊS RESPOSTAS DIFERENTES.'}
             </span>
           </div>
         )}
