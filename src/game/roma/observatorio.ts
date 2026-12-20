@@ -7,7 +7,7 @@ import { RUA, type CoisaRoma, type Enfeite, type PessoaRoma, type Predio, type T
  * - embaixo, o Jardim das Estrelas: a esfera armilar, as lunetas públicas (tampadas pela Lei), os
  *   bancos de quem vem olhar o céu e os caminhos de pedra clara;
  * - em cima, o terraço com as constelações gravadas no chão e a fileira do alto: a oficina de lentes, o
- *   Observatório (a torre e a cúpula, com o telescópio grande dentro), a casa do Lumen e a casa dos
+ *   Observatório (a torre e a cúpula, com o telescópio grande dentro), a casa da Lumen e a casa dos
  *   mapas do céu.
  *
  * Do jeito de sempre: tudo junto, ninguém passa por trás dos prédios, toda porta é de verdade, cada
@@ -20,7 +20,7 @@ const A = { y: 8, h: 6, alto: 2 };
 export const OBSERVATORIO: Predio[] = [
   { id: 'oficina-lentes', nome: 'Lentes do Pólio', x: 76, w: 9, ...A, tipo: 'casa', jeito: 'oficina-lentes', telhado: '#5a6a7a', parede: '#dcd4c4', porta: 80 },
   { id: 'observatorio', nome: 'O Observatório', x: 87, w: 18, y: 4, h: 10, alto: 4, tipo: 'pequeno', jeito: 'observatorio', inteiro: true, telhado: '#3a4a6a', parede: '#e8e2d4', porta: 95 },
-  { id: 'casa-lumen', nome: 'Casa do Lumen', x: 107, w: 8, ...A, tipo: 'casa', jeito: 'casa-lumen', telhado: '#7a6a9a', parede: '#e4dccc', porta: 110 },
+  { id: 'casa-lumen', nome: 'Casa da Lumen', x: 107, w: 8, ...A, tipo: 'casa', jeito: 'casa-lumen', telhado: '#7a6a9a', parede: '#e4dccc', porta: 110 },
   { id: 'mapas-ceu', nome: 'Mapas do Céu da Urânia', x: 117, w: 8, ...A, tipo: 'casa', jeito: 'mapas-ceu', telhado: '#2a3a5a', parede: '#d0ccc0', porta: 120 },
   // 14/12/2026 (os bairros a 10; o Lucas: "sem poluição só para preencher"): o jardim deixa de ser grama em
   // xadrez e vira o bairro dos astrônomos. A CASA DOS ASTRÔNOMOS (o Teodoro e os aprendizes, que dormem de dia)
@@ -83,7 +83,7 @@ export const PISOS_OBSERVATORIO: Record<string, { tipo: 'tabuas' | 'ladrilho' | 
 export const OLHAR_OBSERVATORIO: Record<string, [number, number, string]> = {
   'oficina-lentes': [5, 2, 'Lentes de todos os tamanhos. A maior está guardada num pano: "para quando a Lei deixar olhar de perto de novo".'],
   observatorio: [13, 3, 'O telescópio dourado, apontado para o lugar onde o Sol sumiu no dia do Eclipse. Ninguém teve coragem de mudar a direção dele.'],
-  'casa-lumen': [4, 2, 'Uma lamparina azul que nunca apaga. Do lado, os cadernos do Lumen: em cada página, a mesma estrela, noite após noite. Ela está chegando mais perto.'],
+  'casa-lumen': [4, 2, 'Uma lamparina azul que nunca apaga. Do lado, os cadernos da Lumen: em cada página, a mesma estrela, noite após noite. Ela está chegando mais perto.'],
   'mapas-ceu': [4, 2, 'O mapa do céu que a Urânia está desenhando. Tem uma constelação nova, que ela inventou: três estrelas juntas. Embaixo: OS TRÊS.'],
 };
 

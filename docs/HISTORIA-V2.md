@@ -88,11 +88,11 @@ Os três na cela, desconfiados (cada um acha que o outro é espião do Censor). 
 Os três começam a achar o **desenho de um olho** em todo lugar. Cada um persegue o seu **pedaço da chave** (a fraqueza do Censor), com o aliado do seu caminho e o **Lumen** guiando as noites (ele enxerga no escuro: mostra patrulhas e segredos). Ordem livre, como no Mega Man; algumas missões obrigatórias.
 - **Cassius e Lívia:** as Catacumbas; o **Arquivista** guarda **a página rasgada**; lá descobrem que o Censor já foi o guardião da biblioteca.
 - **Octavius e Marco Remo (e a Bússola):** o Mercado das Engrenagens (**Cobrador**) e a Frota Fantasma (**Almirante de Aço**): **a moeda do olho riscado**.
-- **Helios e a Sibila:** o Aqueduto (**Guardião do Aqueduto**) e o Oráculo de Bronze (**Sibila Corrompida**): **o pedaço do mapa do Lumen**.
+- **Helios e a Sibila:** o Aqueduto (**Guardião do Aqueduto**) e o Oráculo de Bronze (**Sibila Corrompida**): **o pedaço do mapa da Lumen**.
 - **Última missão: o Fórum** (**Pretor de Aço**): a Lívia lê para o povo, as pessoas começam a perguntar em voz alta (e a cantar a música da Eco), e o Censor convoca os Grandes Jogos.
 
 ### Ato 5: Os Grandes Jogos
-Três noites de espetáculo do Censor para desmascarar os três em público: o **Leão Mecânico** (a centésima vitória do Brutus), a **Naumaquia** (o **Leviatã**) e o **Eclipse total** (o **Gigante das Sombras**, com o Lumen). Na última, a plateia descobre quem eles são e fica do lado deles. O **Editor** aparece só como a voz que anuncia as lutas (ninguém presta atenção nele).
+Três noites de espetáculo do Censor para desmascarar os três em público: o **Leão Mecânico** (a centésima vitória do Brutus), a **Naumaquia** (o **Leviatã**) e o **Eclipse total** (o **Gigante das Sombras**, com a Lumen). Na última, a plateia descobre quem eles são e fica do lado deles. O **Editor** aparece só como a voz que anuncia as lutas (ninguém presta atenção nele).
 
 ### Ato 6: A Queda do Censor
 - **Um Titã só, em três fases** (a arena, a arena inundada, a arena no escuro), em que trocar de gladiador é o segredo.

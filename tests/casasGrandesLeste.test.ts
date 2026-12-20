@@ -12,7 +12,7 @@ import { movel3d } from '@/features/roma/moveis3d';
 /**
  * OS PRÉDIOS GRANDES DO LESTE (10/12/2026): a praça do Coliseu (lembranças, apostas, o arauto, as almofadas), a
  * Via Ápia (o columbário, o túmulo do padeiro, o coveiro, as flores, o posto da Porta, a pousada, o túmulo dos
- * gladiadores, o lapidário, as carpideiras) e o Monte do Observatório (as lentes, a casa do Lumen, os mapas do
+ * gladiadores, o lapidário, as carpideiras) e o Monte do Observatório (as lentes, a casa da Lumen, os mapas do
  * céu), do tamanho da casa da Lívia. As mesmas regras que o Lucas tirou testando a casa da Lívia:
  * - todo chão livre se alcança da porta da rua, em todo andar; nenhum vão em diagonal entre dois móveis;
  * - o 3D de cada móvel tem o tamanho da pegada que bate; o que é pendurado fica encostado numa parede;
@@ -354,7 +354,7 @@ describe('os prédios grandes do leste (Coliseu, Via Ápia e Observatório)', ()
     });
   });
 
-  it('a casa do Lumen e os mapas do céu têm estantes de verdade, com livros escritos à mão', () => {
+  it('a casa da Lumen e os mapas do céu têm estantes de verdade, com livros escritos à mão', () => {
     for (const id of ['casa-lumen', 'mapas-ceu'].filter((q) => FEITOS.includes(q))) {
       const pl = PLANTAS_GRANDES_LESTE[id]!;
       expect((pl.estantes ?? []).length, id).toBeGreaterThanOrEqual(2);

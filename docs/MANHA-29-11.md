@@ -99,7 +99,7 @@ Os golpes que vários chefões copiavam (o raio que varre, as três marcas em vo
 - **A chave**: um pedaço no fim de cada linha do Ato 4:
   - a página rasgada (Catacumbas);
   - a moeda do olho riscado (Subura);
-  - o pedaço do mapa do Lumen (Aqueduto).
+  - o pedaço do mapa da Lumen (Aqueduto).
 - **O olho pintado**: um olho vermelho numa parede das Catacumbas, da Subura, do Aqueduto e do Templo. Não é obrigatório, e juntos eles mostram o caminho até debaixo do Coliseu.
 - Nada disso mudou a ordem das cenas: o save do Lucas continua na mesma cena.
 

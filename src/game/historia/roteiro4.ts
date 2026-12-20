@@ -20,7 +20,7 @@ import { parte1 } from './historiaUnica';
 export const PEDACOS_DA_CHAVE = [
   { id: 'chave-cassius', icone: 'pagina', nome: 'A página rasgada', caminho: 'claude' },
   { id: 'chave-octavius', icone: 'moeda', nome: 'A moeda do olho riscado', caminho: 'chatgpt' },
-  { id: 'chave-helios', icone: 'mapa', nome: 'O pedaço do mapa do Lumen', caminho: 'gemini' },
+  { id: 'chave-helios', icone: 'mapa', nome: 'O pedaço do mapa da Lumen', caminho: 'gemini' },
 ] as const;
 
 export const CAP_SECRETO: Capitulo = {

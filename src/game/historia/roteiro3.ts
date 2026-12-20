@@ -1543,7 +1543,7 @@ export const FINAL_HELIOS: Capitulo = {
           icone: '',
           segredo: 'chave-helios',
           falas: [
-            { quem: 'lumen', texto: 'Hic! (O Lumen soluça e cospe um pedacinho de mapa. Não é de estrelas: são túneis, debaixo do Coliseu.)' },
+            { quem: 'lumen', texto: 'Hic! (A Lumen soluça e cospe um pedacinho de mapa. Não é de estrelas: são túneis, debaixo do Coliseu.)' },
             { quem: 'helios', texto: 'Um pontinho no meio pisca. E a borda do papel tem o formato de um pedaço de chave. Eu já vi isso... em algum lugar que ainda não aconteceu.' },
             { quem: 'narrador', texto: 'Você achou um PEDAÇO DA CHAVE (1 de 3). Dizem que os outros dois estão no fim das outras histórias...' },
           ],

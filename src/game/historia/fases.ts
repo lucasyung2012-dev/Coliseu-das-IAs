@@ -499,7 +499,7 @@ export const FASES: Record<string, Fase> = {
     ],
     saida: { x: 292, rotulo: 'A ESCADA DA TORRE' },
     precisa: 3,
-    fim: { coisa: 'MAPAS DO CÉU SALVOS', todos: 'Todos os mapas do céu! O Lumen ia sorrir.', alguns: 'Alguns mapas queimaram... mas o céu continua lá em cima.' },
+    fim: { coisa: 'MAPAS DO CÉU SALVOS', todos: 'Todos os mapas do céu! A Lumen ia sorrir.', alguns: 'Alguns mapas queimaram... mas o céu continua lá em cima.' },
   },
   // Capítulo 2: os telhados no ESCURO. Só se vê em volta do Helios; cada lanterna acesa fica brilhando.
   'telhados-escuros': {
@@ -649,10 +649,10 @@ export const FASES: Record<string, Fase> = {
       { x: 250, w: 8, tipo: 'queda', figura: 'meteoro', altura: 14, acesoMs: 1000, apagadoMs: 2000, atrasoMs: 1300 },
     ],
     coletaveis: [
-      { id: 'espelho-1', x: 112, y: 34, icone: 'espelho', nome: 'Espelho do Lumen' },
-      { id: 'espelho-2', x: 134, y: 25, icone: 'espelho', nome: 'Espelho do Lumen' },
-      { id: 'espelho-3', x: 178, y: 27, icone: 'espelho', nome: 'Espelho do Lumen' },
-      { id: 'espelho-4', x: 224, y: 30, icone: 'espelho', nome: 'Espelho do Lumen' },
+      { id: 'espelho-1', x: 112, y: 34, icone: 'espelho', nome: 'Espelho da Lumen' },
+      { id: 'espelho-2', x: 134, y: 25, icone: 'espelho', nome: 'Espelho da Lumen' },
+      { id: 'espelho-3', x: 178, y: 27, icone: 'espelho', nome: 'Espelho da Lumen' },
+      { id: 'espelho-4', x: 224, y: 30, icone: 'espelho', nome: 'Espelho da Lumen' },
     ],
     comentarios: [
       { id: 'eclipse', x: 6, quem: 'helios', texto: 'O eclipse apagou o Coliseu. Cada espelho que eu pegar reflete luz.' },

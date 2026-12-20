@@ -12,7 +12,7 @@ import type { Livro } from './livrosDaEstante';
  * - na Via Ápia: o Columbário, o Túmulo do Padeiro e o Túmulo dos Gladiadores (lugares de lembrar: quietos,
  *   cheios de nomes, com o quarto de quem cuida), a casa do Coveiro, as Flores da Dona Pompônia, o Posto da Porta,
  *   a Pousada da Última Milha, o Lapidário do Ápio e a Casa das Carpideiras;
- * - no Monte do Observatório: as Lentes do Pólio, a casa do Lumen (a coruja de bronze do Helios, que olha a luz do
+ * - no Monte do Observatório: as Lentes do Pólio, a casa da Lumen (a coruja de bronze do Helios, que olha a luz do
  *   Observatório) e os Mapas do Céu da Urânia (as duas com estantes de livros escritos à mão).
  *
  * As regras que o Lucas tirou testando a casa da Lívia valem em todos (tests/casasGrandesLeste.test.ts):
@@ -2216,9 +2216,9 @@ const OFICINA_LENTES: Planta = {
 };
 
 // ================================================================ A CASA DO LUMEN (a coruja de bronze)
-// Na frente o vestíbulo das penas e a sala dos cadernos (as noites do Lumen, uma por página, e a lamparina azul
+// Na frente o vestíbulo das penas e a sala dos cadernos (as noites da Lumen, uma por página, e a lamparina azul
 // que nunca apaga); o corredor atravessa. No meio a cozinha, a sala e a sala das engrenagens (o óleo das juntas,
-// e a escada da torre); no fundo a despensa, o quarto do Lumen (o telescópio pequeno, apontado para a luz do
+// e a escada da torre); no fundo a despensa, o quarto da Lumen (o telescópio pequeno, apontado para a luz do
 // Observatório) e o lavatório. Em cima o quarto de hóspedes, a sala das noites anotadas e a torre do telescópio.
 const LU = {
   vestibulo: [1, 23, 14, 30] as R,
@@ -2250,8 +2250,8 @@ const LIVROS_DA_CORUJA: Livro[][] = [
 ];
 const NOITES_ANOTADAS: Livro[][] = [
   [
-    { id: 'lumen-antes', titulo: 'Noites de antes do Eclipse', cor: '#6a5a4a', forma: 'rolo', paginas: ['Céu limpo. Nada de novo.', 'Céu limpo. Nada de novo.', 'Céu limpo. O Lumen ficou olhando mesmo assim.'] },
-    { id: 'lumen-eclipse', titulo: 'A noite do Eclipse', cor: '#1a1a2a', forma: 'livro', paginas: ['O Sol sumiu de dia.', 'Todo mundo olhou para cima ao mesmo tempo.', 'Foi a primeira vez que o Lumen não teve medo de ficar sozinho no escuro.'] },
+    { id: 'lumen-antes', titulo: 'Noites de antes do Eclipse', cor: '#6a5a4a', forma: 'rolo', paginas: ['Céu limpo. Nada de novo.', 'Céu limpo. Nada de novo.', 'Céu limpo. A Lumen ficou olhando mesmo assim.'] },
+    { id: 'lumen-eclipse', titulo: 'A noite do Eclipse', cor: '#1a1a2a', forma: 'livro', paginas: ['O Sol sumiu de dia.', 'Todo mundo olhou para cima ao mesmo tempo.', 'Foi a primeira vez que a Lumen não teve medo de ficar sozinha no escuro.'] },
     { id: 'lumen-depois', titulo: 'Noites de depois', cor: '#4a6a8a', forma: 'rolo', paginas: ['A estrela nova apareceu.', 'Ela não está nos mapas da Lei.', 'Está nos mapas da Urânia.'] },
   ],
 ];
@@ -2262,7 +2262,7 @@ const CASA_LUMEN: Planta = {
   escadas: [{ x: 38, y: 10, de: 0, ate: 1 }],
   andares: [
     {
-      nome: 'a casa do Lumen',
+      nome: 'a casa da Lumen',
       w: 40,
       h: 32,
       larguraDasPortas: 2,
@@ -2277,7 +2277,7 @@ const CASA_LUMEN: Planta = {
           [0, -1, 'pilha-almofadas', 'norte'], [2, -1, 'cesto-roupa', 'norte'], [4, -1, 'lampadas-barro', 'norte'], [-4, -1, 'banco-espera', 'norte'], [-1, -1, 'cesto-flores', 'norte'],
         ], { paredeEstilo: 'reboco', parede: '#9a8aba' }),
         // 1: a sala dos cadernos (e a lamparina azul)
-        comodo('sala dos cadernos do Lumen', LU.cadernos, XADREZ_CEU, [
+        comodo('sala dos cadernos da Lumen', LU.cadernos, XADREZ_CEU, [
           [0, 0, 'estante-cadernos'], [2, 0, 'estante-cadernos'], [5, 0, 'estante'], [-5, 0, 'estante-astro'], [-3, 0, 'janela-arco'], [-1, 0, 'lampada-azul'],
           [4, 3, 'mesa-astronomo'], [4, 4, 'banco', 'norte'], [13, 3, 'mesa-mapa'], [12, 3, 'cadeira', 'leste'], [-1, 3, 'globo-celeste'], [-1, 4, 'cesto-estrelas'],
           [0, -1, 'caixote-livros', 'norte'], [1, -1, 'pilha-mapas', 'norte'], [3, -1, 'estante', 'norte'], [6, -1, 'castical', 'norte'], [-6, -1, 'pilha-rolos', 'norte'], [-3, -1, 'banco-comprido', 'norte'], [-1, -1, 'vaso-grande', 'norte'],
@@ -2298,8 +2298,8 @@ const CASA_LUMEN: Planta = {
           [7, 2, 'mesa-chas'], [7, 3, 'sofa', 'norte'], [-1, 3, 'cadeira-balanco', 'oeste'], [-1, 5, 'braseiro'],
           [0, -1, 'pilha-almofadas', 'norte'], [1, -1, 'cesto-flores', 'norte'], [-3, -1, 'prateleira-vasos', 'norte'], [-1, -1, 'vaso-grande', 'norte'],
         ], { paredeEstilo: 'afresco', parede: '#d8d0e4' }),
-        // 5: a sala das engrenagens do Lumen (e a escada da torre)
-        comodo('sala das engrenagens do Lumen', LU.engrenagens, PEDRA, [
+        // 5: a sala das engrenagens da Lumen (e a escada da torre)
+        comodo('sala das engrenagens da Lumen', LU.engrenagens, PEDRA, [
           [0, 0, 'mesa-oficina'], [2, 0, 'engrenagens-na-parede'], [3, 0, 'caixa-parafusos'], [5, 0, 'jarra-oleo'], [6, 0, 'jarros-oleo'], [8, 0, 'janela-arco'],
           [0, 3, 'barril', 'leste'], [-1, 3, 'tabuas-bronze'], [-1, 4, 'barras-bronze'], [4, 3, 'mesa-oficina'], [4, 4, 'banco', 'norte'],
           [0, -1, 'caixas-velhas', 'norte'], [1, -1, 'cesto-roupa', 'norte'], [-1, -1, 'bau-pecas', 'norte'],
@@ -2310,8 +2310,8 @@ const CASA_LUMEN: Planta = {
           [0, 0, 'despensa'], [2, 0, 'sacos-grao'], [3, 0, 'sacos-grao'], [5, 0, 'barril'], [-1, 0, 'anforas-vinho'],
           [0, 3, 'cesto-legumes', 'leste'], [-1, 3, 'jarros-oleo'], [0, -1, 'caixas-velhas', 'norte'], [-1, -1, 'caixas-velhas', 'norte'],
         ]),
-        // 7: o quarto do Lumen
-        comodo('quarto do Lumen', LU.quarto, LADRILHO_ROXO, [
+        // 7: o quarto da Lumen
+        comodo('quarto da Lumen', LU.quarto, LADRILHO_ROXO, [
           [0, 0, 'cama-lumen'], [1, 0, 'comoda'], [3, 0, 'janela-arco'], [4, 0, 'telescopio-pequeno'], [6, 0, 'estante-cadernos'], [8, 0, 'janela-arco'], [-3, 0, 'castical'], [-1, 0, 'vaso-grande'],
           [0, 4, 'bau-lumen', 'leste'], [-1, 7, 'cesto-estrelas'], [5, 4, 'mesa-chas'], [5, 5, 'banco', 'norte'],
           [0, -1, 'pilha-almofadas', 'norte'], [2, -1, 'cesto-penas', 'norte'], [-3, -1, 'prateleira-vasos', 'norte'],
@@ -2327,7 +2327,7 @@ const CASA_LUMEN: Planta = {
     },
     {
       // EM CIMA: o quarto de hóspedes, as noites anotadas e a torre do telescópio
-      nome: 'a torre do Lumen',
+      nome: 'a torre da Lumen',
       nivel: 1,
       w: 40,
       h: 14,
@@ -2359,20 +2359,20 @@ const CASA_LUMEN: Planta = {
   sentar: [lugar(0, LU.cadernos, 4, 4)],
   mover: { 'dentro-casa-lumen': lugar(0, LU.cadernos, -1, 0) },
   estantes: [
-    estante(0, LU.quarto, 6, 0, 'Os cadernos do Lumen', CADERNOS_DO_LUMEN),
+    estante(0, LU.quarto, 6, 0, 'Os cadernos da Lumen', CADERNOS_DO_LUMEN),
     estante(0, LU.cadernos, 0, 0, 'A estante da coruja', LIVROS_DA_CORUJA),
     estante(1, LU.noites, 0, 0, 'As noites anotadas', NOITES_ANOTADAS),
   ],
   olhar: [
-    olhe(0, LU.vestibulo, 0, 0, 'Um cesto de penas de bronze. O Lumen troca de pena de vez em quando, que nem coruja de verdade. Elas fazem tlim quando caem.'),
-    olhe(0, LU.engrenagens, 0, 0, 'A mesa onde o Lumen é lubrificado. Uma gota de óleo em cada junta, e ele diz: Uuh.'),
-    olhe(0, LU.quarto, 4, 0, 'O telescópio pequeno do Lumen, apontado pela janela para o alto do monte: para a luz do Observatório.'),
+    olhe(0, LU.vestibulo, 0, 0, 'Um cesto de penas de bronze. A Lumen troca de pena de vez em quando, que nem coruja de verdade. Elas fazem tlim quando caem.'),
+    olhe(0, LU.engrenagens, 0, 0, 'A mesa onde a Lumen é lubrificada. Uma gota de óleo em cada junta, e ela diz: Uuh.'),
+    olhe(0, LU.quarto, 4, 0, 'O telescópio pequeno da Lumen, apontado pela janela para o alto do monte: para a luz do Observatório.'),
     olhe(1, LU.noites, 4, 4, 'As noites anotadas: uma página por noite, uma estrela por página. A data mais antiga é de antes do Eclipse.'),
     olhe(1, LU.torre, 5, 5, 'Num caderno aberto, desenhadas com a ponta da pata: três estrelas em cima do Coliseu. Uma seta sai delas e aponta para o norte.', { escondida: true }),
     olhe(0, LU.quarto, 0, 4, '', {
-      abrir: { titulo: 'O baú do Lumen', tipo: 'bau', cor: '#7a6a9a', partes: [
-        { nome: 'em cima', itens: [{ nome: 'Parafuso dourado', icone: 'moeda', texto: 'Um parafuso dourado, guardado como tesouro. O Lumen não deixa ninguém pegar. Uuh.' }] },
-        { nome: 'no fundo', itens: [{ nome: 'Desenho do Helios', icone: 'pagina', texto: 'Um desenho do Helios com o Lumen no ombro. Embaixo, com letra torta: AMIGOS.' }] },
+      abrir: { titulo: 'O baú da Lumen', tipo: 'bau', cor: '#7a6a9a', partes: [
+        { nome: 'em cima', itens: [{ nome: 'Parafuso dourado', icone: 'moeda', texto: 'Um parafuso dourado, guardado como tesouro. A Lumen não deixa ninguém pegar. Uuh.' }] },
+        { nome: 'no fundo', itens: [{ nome: 'Desenho do Helios', icone: 'pagina', texto: 'Um desenho do Helios com a Lumen no ombro. Embaixo, com letra torta: AMIGOS.' }] },
       ] },
     }),
   ],

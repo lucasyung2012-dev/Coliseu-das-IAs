@@ -417,7 +417,7 @@ const U4_AQ_FIM = junto('u4-aq-fim', 'templo-apolo', [
   { quem: 'cassius', texto: 'As fontes voltaram. Olha as crianças lá embaixo.' },
   { quem: 'helios', texto: 'A Sibila espera uma IA de luz há quinhentos anos. Vai ter que se contentar com três.' },
   // A CHAVE (29/11/2026): o terceiro pedaço. Rascunho: o Lucas reescreve.
-  { quem: 'helios', texto: '(Preso na grade da comporta, um pedaço de mapa com o traço do Lumen e um olho no meio.) Uma página, uma moeda e um mapa. Juntos, têm forma de chave.' },
+  { quem: 'helios', texto: '(Preso na grade da comporta, um pedaço de mapa com o traço da Lumen e um olho no meio.) Uma página, uma moeda e um mapa. Juntos, têm forma de chave.' },
   { quem: 'octavius', texto: 'Chave de quê? Toda vez que eu acho uma chave, aparece uma porta pior.' },
   { quem: 'narrador', texto: 'PEDAÇO DA CHAVE 3 DE 3: O PEDAÇO DO MAPA DO LUMEN.' },
 ]);

@@ -290,7 +290,7 @@ export type JeitoPredio =
   // o Monte do Observatório (Lote 9)
   | 'oficina-lentes' // a oficina do polidor de lentes
   | 'observatorio' // o Observatório: a torre com a cúpula (o Eclipse, Ato 1)
-  | 'casa-lumen' // a casa do Lumen
+  | 'casa-lumen' // a casa da Lumen
   | 'mapas-ceu' // a casa dos mapas do céu
   // o Aqueduto (Lote 10)
   | 'oficina-canos' // o fazedor de canos de chumbo

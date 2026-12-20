@@ -2986,7 +2986,7 @@ const MOVEIS: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: number) => void>>
     for (let k = 0; k < 2; k++) { r(c, X + 10 + k * 3, Y - 1 + k, 2, 5, '#f0ece0'); r(c, X + 10 + k * 3, Y - 3 + k, 2, 2, '#f8d060'); }
     r(c, X + 2, Y + 12, 2, 4, '#2a1a0e'); r(c, X + 12, Y + 12, 2, 4, '#2a1a0e');
   },
-  // ---- a casa do Lumen
+  // ---- a casa da Lumen
   'cama-lumen': (c, X, Y) => {
     r(c, X, Y + 6, PX, 7, '#5a4a6a'); r(c, X + 1, Y + 6, 14, 3, '#7a6a9a');
     r(c, X + 1, Y + 5, 4, 3, '#e4dccc');

@@ -39,7 +39,7 @@ const DO_CAMINHO: Record<IaId, PremioHistoria[]> = {
   ],
   gemini: [
     { id: 'h-arena-gemini', tipo: 'arena', requer: 'gemini', valor: 'coliseu-eclipse', icone: '🌑', nome: 'O Coliseu do Eclipse', descricao: 'Lute na arena do eclipse, com o anel de fogo no céu.' },
-    { id: 'h-comp-gemini', tipo: 'companheiro', requer: 'gemini', valor: 'lumen', icone: '🔭', nome: 'Lumen no ombro', descricao: 'O Lumen vai junto, piscando a luzinha.' },
+    { id: 'h-comp-gemini', tipo: 'companheiro', requer: 'gemini', valor: 'lumen', icone: '🔭', nome: 'Lumen no ombro', descricao: 'A Lumen vai junto, piscando a luzinha.' },
     { id: 'h-titulo-gemini', tipo: 'titulo', requer: 'gemini', valor: 'Vidente das Três Estrelas', icone: '🏷️', nome: 'Título: Vidente das Três Estrelas', descricao: 'Aparece no lugar do título de Maestria.' },
   ],
 };

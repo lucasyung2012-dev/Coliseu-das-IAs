@@ -433,7 +433,7 @@ export const MOVEIS_DETALHE: Partial<Record<TipoMovel, (c: Ctx, X: number, Y: nu
   'bacia-amostras': (c, X, Y) => {
     r(c, X + 1, Y + 9, 14, 6, '#a8a090'); for (let k = 0; k < 3; k++) { r(c, X + 2 + k * 5, Y + 4, 3, 6, 'rgba(160,200,230,0.7)'); r(c, X + 2 + k * 5, Y + 3, 3, 1, '#8a6440'); }
   },
-  // ---- a casa do Lumen
+  // ---- a casa da Lumen
   'telescopio-pequeno': (c, X, Y) => {
     r(c, X + 4, Y + 14, 8, 2, '#5a4a6a'); r(c, X + 5, Y + 6, 1, 9, '#5a4a6a'); r(c, X + 10, Y + 6, 1, 9, '#5a4a6a');
     for (let k = 0; k < 5; k++) r(c, X + 3 + k * 2, Y + 6 - k * 2, 4, 3, '#8a8ab0');

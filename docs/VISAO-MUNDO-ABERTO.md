@@ -55,7 +55,7 @@ Já existe uma **Roma caminhável** (desde 25/11/2026): um mapa de **64 x 40 qua
 | Bairro | Onde fica | O que tem lá (da história e novo) | Prédios para entrar | Marco que se vê de longe |
 |---|---|---|---|---|
 | **Campo de Marte** | norte, na curva do Tibre | a **Biblioteca** (Ato 1, o fogo; depois, reaberta), campo aberto, colunas | Biblioteca (salão, estantes, escada), casa dos Copistas | a cúpula da Biblioteca |
-| **Monte do Observatório** | nordeste, no alto | o **Observatório** (Ato 1, o Eclipse), escadarias, jardins | Observatório (dentro, a cúpula), casa do Lumen | **a torre do Observatório** |
+| **Monte do Observatório** | nordeste, no alto | o **Observatório** (Ato 1, o Eclipse), escadarias, jardins | Observatório (dentro, a cúpula), casa da Lumen | **a torre do Observatório** |
 | **Subura** | norte do Fórum | a **feira** e o **Cobrador** (Ato 4), becos, varais, **telhados**, o **esgoto** | taverna, cofre do Cobrador, casa da Lívia, oficina do Fio | os varais coloridos |
 | **Fórum** | centro | a praça, o **Pretor de Aço** (Ato 4), o palanque do Censor, estátuas | o Senado, o porão do Fórum | a estátua do Censor |
 | **Coliseu** | leste do Fórum, pela **Via Sacra** | a arena (Atos 2, 5 e 6), o **Hipogeu** e o **Núcleo** embaixo | os túneis, o camarote, o Hipogeu | **o Coliseu** (de qualquer lugar) |
@@ -121,10 +121,10 @@ Hoje o Ato 5 são três lutas seguidas (Leão Mecânico, Leviatã, Gigante das S
 - **Lívia:** salvar livros proibidos espalhados pelos bairros antes que os guardas recolham. **Agrega:** cada livro conta um pedaço de quem era o Guardião Zero, e a Lívia lê para o povo na arena.
 - **Noite 2:** a Naumaquia e o Leviatã.
 
-### Dia 3: o Fio e a Eco, a Sibila e o Lumen
+### Dia 3: o Fio e a Eco, a Sibila e a Lumen
 - **O que acontece:** o Censor vai apagar o sol (o Eclipse total). Se der certo, ninguém em Roma vê mais nada de noite.
 - **Fio e Eco:** juntar os versos da música da Eco, espalhados pela cidade (pichados, cantados por um mendigo, escondidos num cano). **Agrega:** na última noite, a plateia canta a música da Eco, e é isso que faz o povo descobrir quem os três são (já está no roteiro).
-- **Sibila e Lumen:** consertar os relógios de água que o Censor usa para vigiar a cidade. Cada um consertado tira patrulhas de um bairro. **Agrega:** na luta do Gigante das Sombras, o Lumen enxerga melhor.
+- **Sibila e Lumen:** consertar os relógios de água que o Censor usa para vigiar a cidade. Cada um consertado tira patrulhas de um bairro. **Agrega:** na luta do Gigante das Sombras, a Lumen enxerga melhor.
 - **Noite 3:** o Eclipse e o Gigante das Sombras. A plateia descobre quem eles são.
 
 ## 6. O Ato 6 detalhado: A Queda do Censor
@@ -136,7 +136,7 @@ Roma inteira sabe quem eles são. A cidade muda: bandeiras das três estrelas na
 |---|---|
 | **1. A arena** | o Brutus entra na luta com o capacete do Pólux |
 | **2. A arena inundada** | o Marco Remo abre as comportas e esvazia parte da arena |
-| **3. A arena no escuro** | o Lumen e a Sibila acendem os relógios de água; a plateia canta a música da Eco e a voz do Censor falha |
+| **3. A arena no escuro** | a Lumen e a Sibila acendem os relógios de água; a plateia canta a música da Eco e a voz do Censor falha |
 
 ### Depois do Titã
 - **O Hipogeu:** a chave completa abre o caminho para baixo do Coliseu.
