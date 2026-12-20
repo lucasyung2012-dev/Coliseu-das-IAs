@@ -161,11 +161,16 @@ export function criarFiltro() {
       u.n.value = n;
       u.aspecto.value = k.aspect;
     },
-    desenhar(r: THREE.WebGLRenderer, cenaPrincipal: THREE.Scene, camPrincipal: THREE.Camera) {
+    /**
+     * Desenha a cena e o filtro por cima. `porCima` (20/12, segunda parte da luz: luz3d.ts): o que brilha depois do
+     * filtro (não escurece com a noite), usando a profundidade da cena (o que está atrás de parede não aparece).
+     */
+    desenhar(r: THREE.WebGLRenderer, cenaPrincipal: THREE.Scene, camPrincipal: THREE.Camera, porCima?: THREE.Scene) {
       r.autoClear = false;
       r.clear();
       r.render(cenaPrincipal, camPrincipal);
       r.render(cena, cam);
+      if (porCima && porCima.children.some((o) => o.visible)) r.render(porCima, camPrincipal);
     },
   };
 }

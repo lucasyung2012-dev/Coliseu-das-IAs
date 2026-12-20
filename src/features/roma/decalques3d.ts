@@ -755,7 +755,7 @@ const DENSIDADE = (nome: NomeDoDecalque) => (nome.startsWith('luta-') || nome.st
 const tamanho = (nome: NomeDoDecalque) => ({ w: DESENHOS[nome]!.w / DENSIDADE(nome), h: DESENHOS[nome]!.h / DENSIDADE(nome) });
 
 /** As paredes do prédio, do mesmo jeito que predios3d.ts monta (só as formas que têm parede reta de fora). */
-function paredesDoPredio(p: Predio): { lista: Parede[]; estilo: EstiloParede } | null {
+export function paredesDoPredio(p: Predio): { lista: Parede[]; estilo: EstiloParede } | null {
   const forma = formaDe(p);
   if (!['casa', 'insula', 'curia', 'basilica', 'termas'].includes(forma)) return null;
   const x0 = p.x;
