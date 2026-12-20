@@ -1775,8 +1775,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         cam.setViewOffset(w, h, e.x, e.y, w, h);
       }
     }
-    m.luz.quadro({ filtro: m.filtro, cam, hx: s.x, hy: chaoAqui + 0.8, hz: heroiZ, tempo: s.tempo, hora, veus: m.sala?.veus });
-    m.filtro.desenhar(m.r, cena, cam);
+    m.luz.quadro({ filtro: m.filtro, cam, hx: s.x, hy: chaoAqui + 0.8, hz: heroiZ, tempo: s.tempo, hora, fracao: fracaoDoDia(s.relogio), veus: m.sala?.veus, paredes: m.sala?.fileiras });
+    m.filtro.desenhar(m.r, cena, cam, m.luz.porCima);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();
     projetorRef.current = (x, y, z = 0) => {

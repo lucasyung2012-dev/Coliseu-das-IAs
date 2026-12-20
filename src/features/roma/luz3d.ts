@@ -3,6 +3,24 @@ import { ALTURA, BAIXO, LARGURA, SALA, type Andar, type Hora, type Roma, type Sa
 import { semClaroes } from '@/ui/preferencias';
 import { temLamparinaNaParede } from './esgotoDetalhe';
 import { LUZ, type criarFiltro } from './sombras3d';
+import {
+  climaDeLuz,
+  escolherLuzes,
+  fontesDaRua,
+  FUNDO_DO_ECLIPSE,
+  fundoComClima,
+  janelaAcesa,
+  janelasDaCidade,
+  luzAcesa,
+  luzesComClima,
+  maisPerto,
+  NOITE_DA_RUA,
+  olhosDoCensor,
+  VERMELHO_DO_CENSOR,
+  type ClimaDeLuz,
+  type JanelaDaCidade,
+} from './luzDaCidade';
+import { corDoVidro, fachoDaJanela, janelasDaSala } from './luzDaJanela';
 
 /**
  * A LUZ DOS LUGARES ESCUROS (20/12/2026, o Lucas, com o relatório da luz: "o porão fica claro demais").
@@ -244,6 +262,57 @@ interface Acesa {
 
 /** Quantas fontes acendem de uma vez (halos e poças): as mais perto do gladiador. */
 const ACESAS = 12;
+/** Na rua de noite: quantas poças de luz (no filtro) e quantos halos (por cima) de uma vez. */
+const POCAS_DA_RUA = 12;
+const HALOS_DA_RUA = 20;
+/** Quantas janelas acesas brilham de uma vez (as mais perto). */
+const JANELAS_ACESAS = 260;
+const LONGE_DAS_JANELAS = 36;
+
+/** O desenho da janela vista de dentro (16 × 14): a moldura e a cruz de madeira, o vidro branco (a cor vem do céu). */
+function telaDaJanela(): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 16;
+  c.height = 14;
+  const g = c.getContext('2d');
+  if (g) {
+    g.fillStyle = '#ffffff';
+    g.fillRect(0, 0, 16, 14);
+    g.fillStyle = '#5a3a1e';
+    g.fillRect(0, 0, 16, 2);
+    g.fillRect(0, 12, 16, 2);
+    g.fillRect(0, 0, 2, 14);
+    g.fillRect(14, 0, 2, 14);
+    g.fillRect(7, 0, 2, 14);
+    g.fillRect(0, 6, 16, 2);
+    g.fillStyle = '#c8b090';
+    g.fillRect(0, 13, 16, 1);
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.magFilter = THREE.NearestFilter;
+  t.minFilter = THREE.NearestFilter;
+  t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+/** O quadro de cada passo (o que Mundo3D.tsx passa). */
+export interface QuadroDaLuz {
+  filtro: ReturnType<typeof criarFiltro>;
+  cam: THREE.PerspectiveCamera;
+  hx: number;
+  hy: number;
+  hz: number;
+  tempo: number;
+  hora: Hora;
+  /** A fração do dia (0 = amanhecer, 2/3 = pôr do sol): as janelas e a noite da rua seguem ela. */
+  fracao?: number;
+  veus?: { m: THREE.Object3D; k: number; x0?: number; y0?: number; x1?: number; y1?: number }[];
+  /** As fileiras de parede da sala (para a janela sumir quando a parede abaixa na frente da câmera). */
+  paredes?: { z: number; cel?: number[]; k?: Float32Array }[];
+}
+
+/** A fração do meio de cada hora (quando ninguém passa a fração). */
+const MEIO_DA_HORA: Record<Hora, number> = { manha: 0.17, tarde: 0.5, noite: 0.83 };
 
 /**
  * Monta as luzes do lugar (uma vez, quando a cena é montada) e devolve o que roda a cada quadro.
@@ -251,7 +320,10 @@ const ACESAS = 12;
 export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: SalaRoma) {
   const lugar = lugarDe(andar, sala);
   const escuro = ESCURO.has(lugar);
+  /** A cidade de verdade (não a arena nem Óstia, que também contam como "rua"). */
+  const cidade = lugar === 'rua' && !sala;
   const fontes: Fonte[] = lugar === 'esgoto' ? fontesDoEsgoto(ro) : sala && lugar !== 'rua' ? fontesDaSala(sala, lugar) : [];
+  const fontesRua: Fonte[] = cidade ? fontesDaRua(ro) : [];
   // as saídas: as portas da sala e os pés das escadas e bueiros deste andar
   const saidas: { x: number; z: number }[] = [];
   if (sala) for (let y = 0; y < sala.h; y++) for (let x = 0; x < sala.w; x++) if (sala.grade[y * sala.w + x] === SALA.SAIDA) saidas.push({ x: x + 0.5, z: y + 0.5 });
@@ -259,13 +331,22 @@ export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: Sal
   const grupo = new THREE.Group();
   grupo.name = 'luzes-do-lugar';
   cena.add(grupo);
+  /**
+   * O QUE BRILHA POR CIMA (segunda parte): desenhado depois do filtro (sombras3d.ts), então não escurece com a
+   * noite: os halos dos lampiões, as janelas acesas e o olho do Censor. Usa a profundidade da cena (o que está atrás
+   * de uma parede não aparece).
+   */
+  const porCima = new THREE.Scene();
+  porCima.name = 'brilho-por-cima';
   const acesas: Acesa[] = [];
   const tochas: THREE.Group[] = [];
+  let texHalo: THREE.CanvasTexture | null = null;
+  const halo = () => (texHalo ??= telaDoHalo());
   if (fontes.length) {
-    const halo = new THREE.SpriteMaterial({ map: telaDoHalo(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
+    const halo0 = new THREE.SpriteMaterial({ map: halo(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false });
     const chama = new THREE.SpriteMaterial({ map: telaDaChama(), transparent: true, alphaTest: 0.5, depthWrite: true, fog: false });
     for (let i = 0; i < Math.min(ACESAS, fontes.length); i++) {
-      const h = new THREE.Sprite(halo.clone());
+      const h = new THREE.Sprite(halo0.clone());
       h.renderOrder = 5;
       const c = new THREE.Sprite(chama);
       c.renderOrder = 4;
@@ -281,6 +362,53 @@ export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: Sal
       tochas.push(t);
     }
   }
+  // ---- a rua de noite: os halos dos lampiões e as janelas acesas (por cima do filtro)
+  const halosRua: THREE.Sprite[] = [];
+  let vidros: THREE.InstancedMesh | null = null;
+  let janelasCidade: JanelaDaCidade[] = [];
+  if (cidade) {
+    const base = new THREE.SpriteMaterial({ map: halo(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, depthTest: true, fog: false });
+    for (let i = 0; i < HALOS_DA_RUA; i++) {
+      const h = new THREE.Sprite(base.clone());
+      h.visible = false;
+      porCima.add(h);
+      halosRua.push(h);
+    }
+    janelasCidade = janelasDaCidade(ro);
+    vidros = new THREE.InstancedMesh(
+      new THREE.PlaneGeometry(1, 1),
+      new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, fog: false }),
+      JANELAS_ACESAS,
+    );
+    vidros.count = 0;
+    vidros.frustumCulled = false;
+    vidros.visible = false;
+    vidros.name = 'janelas-acesas';
+    porCima.add(vidros);
+  }
+  // ---- o olho do Censor (o clima 'censor'): um halo vermelho parado
+  const olhos: THREE.Sprite[] = [];
+  for (let i = 0; i < 3; i++) {
+    const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: halo(), blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, fog: false }));
+    o.visible = false;
+    porCima.add(o);
+    olhos.push(o);
+  }
+  // ---- a casa por dentro: as janelas nas paredes de fora e o facho de sol no chão
+  const janelasSala = lugar === 'casa' && sala ? janelasDaSala(sala) : [];
+  const fachos = janelasSala.map((j) => {
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.Float32BufferAttribute(new Float32Array(12), 3));
+    geo.setIndex([0, 2, 1, 0, 3, 2]);
+    const facho = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
+    facho.renderOrder = 2;
+    facho.frustumCulled = false;
+    const vidro = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.78), new THREE.MeshBasicMaterial({ map: telaDaJanela() }));
+    vidro.position.set(j.x + j.nx * 0.015, 1.55, j.z + j.nz * 0.015);
+    vidro.rotation.y = Math.atan2(j.nx, j.nz);
+    grupo.add(facho, vidro);
+    return { j, facho, vidro, parede: null as null | { p: { k?: Float32Array }; n: number }, procurou: false };
+  });
   const corHeroi = new THREE.Color('#ffe8c8');
   const fundo = fundoDoLugar(lugar, 'manha');
   let primeiro = true;
@@ -292,81 +420,257 @@ export function criarLuzes(cena: THREE.Scene, ro: Roma, andar: Andar, sala?: Sal
     return k;
   };
   const corDaSaida = { manha: new THREE.Color('#fff0d0'), tarde: new THREE.Color('#ffd8a8'), noite: new THREE.Color('#a8b4e8') };
+  const vermelho = new THREE.Color(VERMELHO_DO_CENSOR);
+  const noiteDaRua = new THREE.Color(NOITE_DA_RUA);
+  const alvo = new THREE.Color();
+  const tmp = new THREE.Color();
+  const frente = new THREE.Vector3();
   let ultimoChao = '';
   let perto: Fonte[] = [];
+  // a rua: as mais perto (a lista só muda quando ele anda) e os pesos da troca devagar
+  let pertoPocas: Fonte[] = [];
+  let pertoHalos: Fonte[] = [];
+  const pesosPocas = new Map<Fonte, number>();
+  const pesosHalos = new Map<Fonte, number>();
+  let janelasEm = { x: -999, z: -999, f: -1 };
+  // o clima: o que está valendo e o quanto já chegou (0 a 1, devagar)
+  let climaVisto: ClimaDeLuz = 'normal';
+  let climaK = 0;
+  let antes = -1;
+
+  /** Monta de novo as janelas acesas perto dele (só quando ele anda uns quadradinhos ou a hora passa um pouco). */
+  const acenderJanelas = (x: number, z: number, f: number) => {
+    if (!vidros) return;
+    janelasEm = { x, z, f };
+    const mm = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    const eixo = new THREE.Vector3(0, 1, 0);
+    const pos = new THREE.Vector3();
+    const esc = new THREE.Vector3();
+    const cor = new THREE.Color();
+    const quente = new THREE.Color('#ffb84a');
+    const claro = new THREE.Color('#ffe08a');
+    const lista = janelasCidade
+      .map((j) => ({ j, d: Math.hypot(j.x - x, j.z - z) }))
+      .filter((a) => a.d < LONGE_DAS_JANELAS && janelaAcesa(a.j.predio, a.j.chave, f))
+      .sort((a, b) => a.d - b.d)
+      .slice(0, JANELAS_ACESAS);
+    lista.forEach(({ j, d }, i) => {
+      q.setFromAxisAngle(eixo, Math.atan2(j.nx, j.nz));
+      pos.set(j.x + j.nx * 0.02, j.y, j.z + j.nz * 0.02);
+      esc.set(j.w * 0.92, j.h * 0.9, 1);
+      mm.compose(pos, q, esc);
+      vidros!.setMatrixAt(i, mm);
+      // as de longe um pouco mais fracas (a névoa)
+      cor.copy(quente).lerp(claro, j.tom).multiplyScalar(1 - Math.max(0, d - 18) / (LONGE_DAS_JANELAS - 10));
+      vidros!.setColorAt(i, cor);
+    });
+    vidros.count = lista.length;
+    vidros.instanceMatrix.needsUpdate = true;
+    if (vidros.instanceColor) vidros.instanceColor.needsUpdate = true;
+  };
 
   return {
     lugar,
     escuro,
     fontes,
+    /** O que brilha por cima do filtro (Mundo3D.tsx desenha depois do filtro). */
+    porCima,
+    /** As janelas da casa (para os testes). */
+    janelasSala,
     /** A cada quadro, antes de desenhar: o fundo do lugar, as poças de luz e os halos. */
-    quadro(op: { filtro: ReturnType<typeof criarFiltro>; cam: THREE.PerspectiveCamera; hx: number; hy: number; hz: number; tempo: number; hora: Hora; veus?: { m: THREE.Object3D; k: number }[] }) {
-      if (lugar === 'rua') return;
+    quadro(op: QuadroDaLuz) {
       const parado = semClaroes();
+      const t = op.tempo;
+      const dt = antes < 0 ? 16 : Math.max(0, Math.min(200, t - antes));
+      antes = t;
+      const f = op.fracao ?? MEIO_DA_HORA[op.hora];
+      // o clima da história: troca devagar (o de antes some até 0 e o novo sobe até 1)
+      const pedido = climaDeLuz();
+      if (pedido.clima !== climaVisto) {
+        climaK = Math.max(0, climaK - dt / 900);
+        if (climaK <= 0) climaVisto = pedido.clima;
+      } else climaK = climaVisto === 'normal' ? 0 : Math.min(1, climaK + dt / 1500);
+      const comClima = climaVisto !== 'normal' && climaK > 0;
+      // a arena e Óstia (contam como rua, mas são salas): do jeito de sempre, a não ser que a história peça clima
+      if (lugar === 'rua' && !cidade && !comClima) {
+        if (!primeiro) {
+          op.filtro.base(tmp.set(LUZ.manha));
+          op.filtro.luzes([], op.cam);
+          primeiro = true;
+        }
+        return;
+      }
+      // a noite da rua (0 a 1) e quanto as luzes quentes acendem (no eclipse, todas)
+      const noite = cidade ? luzAcesa(f) : 0;
+      const acesa = luzesComClima(noite, climaVisto, climaK);
       // o fundo do lugar chega devagar na cor da hora (sem pulo)
-      const alvo = fundoDoLugar(lugar, op.hora);
+      if (lugar === 'rua') {
+        alvo.set(sala ? LUZ.manha : LUZ[op.hora]);
+        if (op.hora === 'noite') alvo.lerp(noiteDaRua, noite);
+      } else alvo.copy(fundoDoLugar(lugar, op.hora));
+      fundoComClima(alvo, climaVisto, climaK, alvo);
       if (primeiro) fundo.copy(alvo);
       else fundo.lerp(alvo, 0.05);
       primeiro = false;
       op.filtro.base(fundo);
-      // as fontes mais perto (a lista só muda quando ele anda um quadradinho)
-      const chao = `${Math.floor(op.hx)},${Math.floor(op.hz)}`;
-      if (chao !== ultimoChao) {
-        ultimoChao = chao;
-        perto = fontes
-          .map((f) => ({ f, d: Math.hypot(f.x - op.hx, f.z - op.hz) }))
-          .filter((q) => q.d < 18)
-          .sort((a, b) => a.d - b.d)
-          .slice(0, ACESAS)
-          .map((q) => q.f);
-        // as tochas de parede (o desenho do suporte) vão para as tochas mais perto
-        let k = 0;
-        for (const f of perto) {
-          if (!f.tocha || k >= tochas.length) continue;
-          const t = tochas[k++]!;
-          t.visible = true;
-          t.position.set(f.x, f.y, f.z);
-          t.rotation.y = Math.atan2(f.tocha.nx, f.tocha.nz);
-        }
-        for (; k < tochas.length; k++) tochas[k]!.visible = false;
-      }
       luzes.length = 0;
-      // o brilho do gladiador: perto dele nunca fica mais escuro que ~65%
-      // (0.6 linear: uns 80% na tela)
-      // (no esgoto, mais: a névoa de lá já apaga um pouco o gladiador)
-      const falta = Math.max(0, (lugar === 'esgoto' ? 0.8 : 0.6) - claridadeLinear(fundo));
-      if (falta > 0.01) luzes.push({ x: op.hx, y: op.hy, z: op.hz, raio: lugar === 'esgoto' ? 3.6 : escuro ? 3.0 : 2.4, forca: falta * 1.3, cor: corHeroi });
-      // as saídas mais perto, um pouco mais claras
-      const cs = corDaSaida[op.hora];
-      const forcaSaida = escuro ? 0.32 : 0.14;
-      saidas
-        .map((q) => ({ q, d: Math.hypot(q.x - op.hx, q.z - op.hz) }))
-        .filter((a) => a.d < 14)
+      // o brilho do gladiador: perto dele nunca fica mais escuro que ~65% (0.6 linear: uns 80% na tela); no esgoto,
+      // mais (a névoa de lá já apaga um pouco o gladiador); na rua de noite, um pouco menos (a câmera está longe)
+      const quer = lugar === 'esgoto' ? 0.8 : lugar === 'rua' ? 0.45 : 0.6;
+      const falta = Math.max(0, quer - claridadeLinear(fundo));
+      if (falta > 0.01) luzes.push({ x: op.hx, y: op.hy, z: op.hz, raio: lugar === 'esgoto' ? 3.6 : lugar === 'rua' ? 3.0 : escuro ? 3.0 : 2.4, forca: falta * 1.3, cor: corHeroi });
+      // o Censor: o vermelho só em volta dele (o olho e uma poça vermelha), o resto fica frio
+      const censor = climaVisto === 'censor' ? climaK : 0;
+      const daCena = censor > 0 ? (pedido.focos ?? (cidade ? olhosDoCensor(ro) : [])) : [];
+      const olhosPerto = daCena
+        .map((o) => ({ o, d: Math.hypot(o.x - op.hx, o.z - op.hz) }))
+        .filter((a) => a.d < 34)
         .sort((a, b) => a.d - b.d)
-        .slice(0, 3)
-        .forEach(({ q }) => luzes.push({ x: q.x, y: 0.8, z: q.z, raio: 2.2, forca: forcaSaida, cor: cs }));
-      // as chamas: na casa de dia elas quase não aparecem (o sol já clareia); de noite e no escuro, sim
-      const vale = escuro ? 1 : op.hora === 'noite' ? 0.9 : op.hora === 'tarde' ? 0.45 : 0.25;
-      const t = op.tempo;
-      acesas.forEach((a, i) => {
-        const f = perto[i];
-        a.halo.visible = !!f;
-        a.chama.visible = !!f && f.chama.fogo && !!f.tocha;
-        if (!f) return;
-        // o tremido: devagar e pequeno; com "sem clarões", parado
-        const treme = parado || !f.chama.fogo ? 1 : 1 + Math.sin(t * 0.009 + f.fase) * 0.06 + Math.sin(t * 0.021 + f.fase * 1.7) * 0.04;
-        const r = f.chama.raio * 0.55 * treme;
-        a.halo.position.set(f.x, f.y + 0.05, f.z);
-        a.halo.scale.set(r, r, 1);
-        const mh = a.halo.material as THREE.SpriteMaterial;
-        mh.color.copy(corDe(f.chama)).multiplyScalar(0.28 * vale);
-        if (a.chama.visible) {
-          a.chama.position.set(f.x, f.y + 0.12, f.z);
-          const sobe = parado ? 1 : 1 + Math.sin(t * 0.013 + f.fase) * 0.08;
-          a.chama.scale.set(0.2, 0.3 * sobe, 1);
-        }
-        luzes.push({ x: f.x, y: f.y, z: f.z, raio: f.chama.raio, forca: f.chama.forca * vale * treme, cor: corDe(f.chama) });
+        .slice(0, olhos.length);
+      olhos.forEach((s, i) => {
+        const a = olhosPerto[i];
+        s.visible = !!a;
+        if (!a) return;
+        s.position.set(a.o.x, a.o.y, a.o.z);
+        s.scale.set(1.4, 1.4, 1);
+        (s.material as THREE.SpriteMaterial).color.copy(vermelho).multiplyScalar(0.55 * censor);
+        luzes.push({ x: a.o.x, y: a.o.y - 1.6, z: a.o.z, raio: 3.6, forca: 0.55 * censor, cor: vermelho });
       });
+      // ---- a casa por dentro: o facho de sol de cada janela (a poça no filtro e o desenho no chão)
+      const dia = f < 2 / 3;
+      const pocasJanela: typeof luzes = [];
+      for (const fj of fachos) {
+        const fa = fachoDaJanela(fj.j, f, 1);
+        // a janela num cômodo velado (casa grande) quase não aparece
+        let veu = 1;
+        for (const v of op.veus ?? []) {
+          if (v.x0 === undefined || v.y0 === undefined || v.x1 === undefined || v.y1 === undefined) continue;
+          const cx = fj.j.px + fj.j.nx;
+          const cy = fj.j.py + fj.j.nz;
+          if (cx >= v.x0 && cx <= v.x1 && cy >= v.y0 && cy <= v.y1) veu = Math.min(veu, 1 - Math.min(1, v.k / 0.62) * 0.85);
+        }
+        // no eclipse, nada de sol entrando
+        const forca = fa.forca * veu * (climaVisto === 'eclipse' ? 1 - climaK : 1);
+        const pos = fj.facho.geometry.getAttribute('position') as THREE.BufferAttribute;
+        fa.cantos.forEach(([x, z], i) => pos.setXYZ(i, x, 0.02, z));
+        pos.needsUpdate = true;
+        (fj.facho.material as THREE.MeshBasicMaterial).color.copy(fa.cor).multiplyScalar(forca * 1.15);
+        fj.facho.visible = forca > 0.01;
+        (fj.vidro.material as THREE.MeshBasicMaterial).color.copy(corDoVidro(f, tmp)).lerp(tmp.set(FUNDO_DO_ECLIPSE), climaVisto === 'eclipse' ? climaK * 0.8 : 0);
+        // a janela some junto quando a parede dela abaixa (a parede entre a câmera e ele)
+        if (!fj.procurou && op.paredes) {
+          fj.procurou = true;
+          for (const p of op.paredes) {
+            if (p.z !== fj.j.py || !p.cel) continue;
+            const n = p.cel.indexOf(fj.j.px);
+            if (n >= 0) fj.parede = { p, n };
+          }
+        }
+        const k = fj.parede?.p.k?.[fj.parede.n] ?? 1;
+        fj.vidro.visible = k > 0.85;
+        if (forca > 0.01) pocasJanela.push({ x: fa.cx, y: 0.05, z: fa.cz, raio: fa.raio, forca: forca * 0.85, cor: fa.cor });
+      }
+      if (dia) luzes.push(...pocasJanela);
+      // as saídas mais perto, um pouco mais claras
+      if (lugar !== 'rua') {
+        const cs = corDaSaida[op.hora];
+        const forcaSaida = escuro ? 0.32 : 0.14;
+        saidas
+          .map((q) => ({ q, d: Math.hypot(q.x - op.hx, q.z - op.hz) }))
+          .filter((a) => a.d < 14)
+          .sort((a, b) => a.d - b.d)
+          .slice(0, 3)
+          .forEach(({ q }) => luzes.push({ x: q.x, y: 0.8, z: q.z, raio: 2.2, forca: forcaSaida, cor: cs }));
+      }
+      // ---- as chamas da sala (do jeito da primeira parte)
+      if (fontes.length) {
+        const chao = `${Math.floor(op.hx)},${Math.floor(op.hz)}`;
+        if (chao !== ultimoChao) {
+          ultimoChao = chao;
+          perto = maisPerto(fontes, (q) => q, op.hx, op.hz, ACESAS, 18);
+          // as tochas de parede (o desenho do suporte) vão para as tochas mais perto
+          let k = 0;
+          for (const fo of perto) {
+            if (!fo.tocha || k >= tochas.length) continue;
+            const tc = tochas[k++]!;
+            tc.visible = true;
+            tc.position.set(fo.x, fo.y, fo.z);
+            tc.rotation.y = Math.atan2(fo.tocha.nx, fo.tocha.nz);
+          }
+          for (; k < tochas.length; k++) tochas[k]!.visible = false;
+        }
+        // as chamas: na casa de dia elas quase não aparecem (o sol já clareia); de noite e no escuro, sim; no
+        // eclipse, como de noite
+        const vale0 = escuro ? 1 : op.hora === 'noite' ? 0.9 : op.hora === 'tarde' ? 0.45 : 0.25;
+        const vale = luzesComClima(vale0, climaVisto, climaK);
+        acesas.forEach((a, i) => {
+          const fo = perto[i];
+          a.halo.visible = !!fo;
+          a.chama.visible = !!fo && fo.chama.fogo && !!fo.tocha;
+          if (!fo) return;
+          // o tremido: devagar e pequeno; com "sem clarões", parado
+          const treme = parado || !fo.chama.fogo ? 1 : 1 + Math.sin(t * 0.009 + fo.fase) * 0.06 + Math.sin(t * 0.021 + fo.fase * 1.7) * 0.04;
+          const r = fo.chama.raio * 0.55 * treme;
+          a.halo.position.set(fo.x, fo.y + 0.05, fo.z);
+          a.halo.scale.set(r, r, 1);
+          const mh = a.halo.material as THREE.SpriteMaterial;
+          mh.color.copy(corDe(fo.chama)).multiplyScalar(0.28 * vale);
+          if (a.chama.visible) {
+            a.chama.position.set(fo.x, fo.y + 0.12, fo.z);
+            const sobe = parado ? 1 : 1 + Math.sin(t * 0.013 + fo.fase) * 0.08;
+            a.chama.scale.set(0.2, 0.3 * sobe, 1);
+          }
+          luzes.push({ x: fo.x, y: fo.y, z: fo.z, raio: fo.chama.raio, forca: fo.chama.forca * vale * treme, cor: corDe(fo.chama) });
+        });
+      }
+      if (!dia) luzes.push(...pocasJanela);
+      // ---- a rua de noite: os lampiões (poças e halos) e as janelas acesas
+      if (cidade) {
+        const liga = acesa > 0.005;
+        // o ponto de onde se mede o "mais perto": ele, um pouco para a frente da câmera (o que se vê)
+        op.cam.getWorldDirection(frente);
+        const fl = Math.hypot(frente.x, frente.z) || 1;
+        const px = op.hx + (frente.x / fl) * 3;
+        const pz = op.hz + (frente.z / fl) * 3;
+        const chao = `${Math.floor(px / 2)},${Math.floor(pz / 2)}`;
+        if (liga && chao !== ultimoChao) {
+          ultimoChao = chao;
+          pertoPocas = maisPerto(fontesRua, (q) => q, px, pz, POCAS_DA_RUA - 2, 26);
+          pertoHalos = maisPerto(fontesRua, (q) => q, px, pz, HALOS_DA_RUA - 2, 38);
+        }
+        const passo = Math.min(0.25, dt / 450);
+        const pocas = liga ? escolherLuzes(fontesRua, (q) => q, px, pz, POCAS_DA_RUA, pesosPocas, passo, { escolhidas: pertoPocas }) : [];
+        const hs = liga ? escolherLuzes(fontesRua, (q) => q, px, pz, HALOS_DA_RUA, pesosHalos, passo, { escolhidas: pertoHalos }) : [];
+        if (!liga) {
+          pesosPocas.clear();
+          pesosHalos.clear();
+          ultimoChao = '';
+        }
+        for (const { f: fo, peso } of pocas) {
+          const treme = parado ? 1 : 1 + Math.sin(t * 0.008 + fo.fase) * 0.04;
+          luzes.push({ x: fo.x, y: fo.y - 0.4, z: fo.z, raio: fo.chama.raio, forca: fo.chama.forca * acesa * peso * treme, cor: corDe(fo.chama) });
+        }
+        halosRua.forEach((h, i) => {
+          const a = hs[i];
+          h.visible = !!a;
+          if (!a) return;
+          const treme = parado ? 1 : 1 + Math.sin(t * 0.009 + a.f.fase) * 0.05;
+          const r = a.f.chama.raio * 0.42 * treme;
+          h.position.set(a.f.x, a.f.y, a.f.z);
+          h.scale.set(r, r, 1);
+          (h.material as THREE.SpriteMaterial).color.copy(corDe(a.f.chama)).multiplyScalar(0.3 * acesa * a.peso);
+        });
+        // as janelas: acendem com a noite (no eclipse também); a lista muda quando ele anda 3 quadradinhos
+        if (vidros) {
+          vidros.visible = liga;
+          if (liga) {
+            const fj = climaVisto === 'eclipse' && noite < 0.5 ? 0.75 : f;
+            if (Math.hypot(op.hx - janelasEm.x, op.hz - janelasEm.z) > 3 || Math.abs(fj - janelasEm.f) > 0.004) acenderJanelas(op.hx, op.hz, fj);
+            (vidros.material as THREE.MeshBasicMaterial).color.setScalar(0.85 * acesa);
+          }
+        }
+      }
       op.filtro.luzes(luzes, op.cam);
       // o véu dos outros cômodos (interiores3d.ts) já escurece: no lugar escuro ele fica mais leve, para não
       // escurecer em dobro
