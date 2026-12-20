@@ -473,10 +473,16 @@ export const ZONAS_DA_CURVA: ZonaDaCurva[] = [
   // a beira do Tibre: a câmera vai para o leste e mostra o rio, a ilha e a Margem Velha do outro lado
   { id: 'beira-do-tibre', x0: 30, x1: 114, y0: 108, y1: 180, lado: 1 },
   // o farol de Óstia: a câmera deita e vai para o lado, para a torre aparecer inteira
-  { id: 'farol', x0: 6, x1: 20, y0: 214, y1: 228, lado: 1, longe: 22, olhaAlto: 15 },
+  // (20/12/2026, o Lucas: "na praia a câmera sempre buga") o farol fica DENTRO de Óstia: sem o giro do mar, na
+  // beirada sul da praia a câmera dava meia-volta (do lado da terra para o lado do mar) a cada passo. Agora ela
+  // continua do lado da terra, olhando para o mar, e só se afasta um pouco perto da torre (olhando muito para
+  // cima, como antes, o gladiador saía da tela por baixo).
+  { id: 'farol', x0: 6, x1: 20, y0: 214, y1: 228, lado: 1, longe: 12, olhaAlto: 1, giro: Math.PI },
   // ÓSTIA VIRADA PARA O MAR (06/12/2026, combinado com o Lucas): na cidade de Óstia, na praia e no porto a
   // câmera fica do lado da terra e olha para o sul: o mar, a praia, o porto e o farol ficam na frente
-  { id: 'ostia-mar', x0: 2, x1: 46, y0: 190, y1: 231, lado: 1, giro: Math.PI },
+  // (20/12) até a beirada do mapa (a oeste e ao sul não tem mais nada): antes a beirada oeste da praia (x 1 a 6)
+  // ficava no "meio do caminho" e a câmera virava de lado ali; e a virada do norte termina antes da areia (y 192)
+  { id: 'ostia-mar', x0: -10, x1: 46, y0: 188, y1: 245, lado: 1, giro: Math.PI },
 ];
 
 /** A inclinação da câmera numa zona, nesse lugar (a da zona, ou a do pedaço onde ela sobe); sem nenhuma, undefined. */
@@ -487,11 +493,22 @@ export function elevDaZona(z: ZonaDaCurva, x: number, y: number): number | undef
   return z.elev + (s.elev - z.elev) * t;
 }
 
-/** A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). */
-export function zonaDaCurva(x: number, y: number): { zona: ZonaDaCurva; peso: number } | null {
-  for (const z of ZONAS_DA_CURVA) {
-    const peso = suave(z.y1 + 3, z.y1 - 4, y) * suave(z.y0 - 4, z.y0 + 3, y) * suave(z.x0 - 4, z.x0 + 4, x) * suave(z.x1 + 4, z.x1 - 4, x);
-    if (peso > 0) return { zona: z, peso };
+const pesoNaZona = (z: ZonaDaCurva, x: number, y: number) => suave(z.y1 + 3, z.y1 - 4, y) * suave(z.y0 - 4, z.y0 + 3, y) * suave(z.x0 - 4, z.x0 + 4, x) * suave(z.x1 + 4, z.x1 - 4, x);
+
+/**
+ * A zona aqui (ou nenhuma) e o quanto já se está dentro dela (0 a 1, suave na beirada). `pesoGiro`: o quanto vale
+ * o giro fixo dela; quando ela fica dentro de outra com o MESMO giro (o farol dentro de Óstia), é o maior dos dois
+ * (entrando no farol, a câmera não volta para a frente no meio do caminho).
+ */
+export function zonaDaCurva(x: number, y: number): { zona: ZonaDaCurva; peso: number; pesoGiro: number } | null {
+  for (let i = 0; i < ZONAS_DA_CURVA.length; i++) {
+    const z = ZONAS_DA_CURVA[i]!;
+    const peso = pesoNaZona(z, x, y);
+    if (peso <= 0) continue;
+    let pesoGiro = peso;
+    if (z.giro !== undefined)
+      for (const f of ZONAS_DA_CURVA.slice(i + 1)) if (f.giro === z.giro) pesoGiro = Math.max(pesoGiro, pesoNaZona(f, x, y));
+    return { zona: z, peso, pesoGiro };
   }
   return null;
 }
