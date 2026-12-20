@@ -1,4 +1,4 @@
-import { angulosDoBraco, type QuadroGolpe } from '@/ui/pixel/sprites';
+import { angulosDoBraco, gradeGladiador, type QuadroGolpe } from '@/ui/pixel/sprites';
 import type { IaId } from '@/game/personagens';
 import { prefereMenosMovimento } from '@/ui/movimento';
 import { Fragment, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
@@ -36,13 +36,13 @@ import { AlvoBarril, BarrilPixel, LivrosDesabando, NoiteEclipse, PilhaLivros, Ta
 import { Arquibancada, DegrausArena, FloresDaPlateia, MapaArena, ParedesArena, PortaoJaula } from './ArenaPalco';
 import { DesenhoAdereco } from './Aderecos';
 import { novaPlateia, passoPlateia, reacaoAgora, type GritoPlateia } from '@/game/acao/plateia';
-import { CinemaEspecial, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
+import { CinemaEspecial, colunasDoInimigo, SONS_ENTRADA, SpriteInimigo } from '../coliseu/Luta';
 import { apresentacaoDe, defIdDe, type Apresentacao } from '@/game/acao/entrada';
 import { CHEFES_ACAO } from '@/game/acao/chefesAcao';
 import { FAMILIAS, ULTIMO_RECURSO } from '@/game/acao/familias';
 import { golpeDe as golpeProprio } from '@/game/acao/ataquesProprios';
 import { escolherVantagem, montarOndas, nivelDasCartas, ondaDaLista, ONDAS_NA_FILA } from '@/game/historia/ondasColiseu';
-import BarraPixel, { useFantasma } from '@/ui/pixel/BarraPixel';
+import BarraPixel, { degraus, useFantasma } from '@/ui/pixel/BarraPixel';
 import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
 import { AreaNoChao } from './AreaNoChao';
@@ -101,6 +101,16 @@ const VISTA_LONGE = 19;
 const MARGEM = 1.6;
 /** O tamanho de cada inimigo (em unidades da arena). */
 const TAMANHO: Record<string, number> = { boneco: 0.9, incinerador: 2, rato: 1, pretoriano: 1.8, besteiro: 1.6, leao: 3.6, fornalha: 3.4, arquivista: 2.6 };
+/** A LARGURA DO HERÓI na arena (em unidades) e o tamanho do pixel dele: o desenho do gladiador tem 46 colunas. */
+const LARGURA_HEROI = 1.8;
+const PX_HEROI = LARGURA_HEROI / Math.max(...gradeGladiador('claude', 0, 'normal').map((l) => l.length));
+/** UMA GRADE SÓ (o Igor, artista de pixel: "o chefão é duas vezes mais grosso que o herói"): o tamanho do inimigo
+ *  vira um múltiplo inteiro do pixel do herói (1x, 2x, 3x), o mais perto do tamanho que ele tinha. */
+function naGradeDoHeroi(tamanho: number, colunas: number | null | undefined): number {
+  if (!colunas) return tamanho;
+  const vezes = Math.max(1, Math.round(tamanho / (colunas * PX_HEROI)));
+  return colunas * PX_HEROI * vezes;
+}
 const CHAO = 17; // % da altura onde fica o chão
 /** A ARENA NA DIAGONAL: quanto do chão cabe na tela, e como o chão vira tela (x vai para a direita e para cima; z para a esquerda e para cima). */
 const VISTA_ISO = 30;
@@ -1270,6 +1280,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     return fora;
   })();
   const desenhoInimigo = (i: Inimigo) => {
+    const formaDele = i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma;
+    const spr: EstadoLuta | undefined = i.tipo === 'boneco' || formaDele ? undefined : i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo as keyof typeof sprites];
     const ch0 = chegadaDe(i);
     const sa = saidaAgora(i);
     const ch = sa ? { ...ch0, dx: ch0.dx + sa.dx, dy: ch0.dy + sa.alto, opacidade: ch0.opacidade * sa.opacidade } : ch0;
@@ -1309,7 +1321,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const idir = ISO ? ((Math.sign(ex - ez) || i.dir) as 1 | -1) : i.dir;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
     return (
-      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), width: larg((TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
+      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), width: larg(naGradeDoHeroi(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2, spr ? colunasDoInimigo(spr) : null) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
@@ -1338,7 +1350,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             translate: aviso ? `${(Math.floor(t * 30) % 2 ? 1 : -1) * (1 + preparo * 2.5)}% 0` : undefined,
           }}
         >
-          {(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma) ? <DesenhoForma forma={(i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma)!} /> : i.tipo === 'boneco' ? <BonecoDePalha /> : <SpriteInimigo e={i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo]} />}
+          {formaDele ? <DesenhoForma forma={formaDele} /> : i.tipo === 'boneco' || !spr ? <BonecoDePalha /> : <SpriteInimigo e={spr} />}
         </div>
         {i.tipo === 'pretoriano' && i.estado !== 'atordoado' && i.estado !== 'morto' && !preso && (
           <span className="pointer-events-none absolute top-[28%] block h-[46%] w-[22%] rounded-md border-[0.4vmin] border-black" style={{ [idir > 0 ? 'right' : 'left']: '-6%', background: 'linear-gradient(90deg, #8a2a2a, #c8962a 50%, #8a2a2a)', boxShadow: t - i.apanhouEm < 0.2 ? '0 0 2vmin #fff' : undefined } as CSSProperties} />
@@ -1758,8 +1770,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               style={{
                 transform: `perspective(400px) rotateY(${p.giroY}deg) rotate(${p.rot * hd}deg) scale(${p.sx}, ${p.sy})`,
                 transformOrigin: 'bottom center',
-                opacity: t < (h.escondidoAte ?? 0) ? 0.22 : t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : t < h.invulAte && Math.floor(t * 20) % 2 ? 0.6 : 1,
-                filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? (Math.floor(t * 28) % 2 ? 'brightness(2.4) saturate(0)' : 'sepia(1) saturate(4) hue-rotate(-30deg)') : undefined,
+                // O "FANTASMA" (o Igor viu o Cassius meio transparente sumindo contra o Leão): depois de apanhar, o
+                // piscar era opacidade 0,6, e junto com o clarão branco do dano ele virava um vulto. Agora o piscar
+                // é de brilho (pixel cheio, sempre opaco); só a esquiva de sombra e o esconderijo deixam transparente.
+                opacity: t < (h.escondidoAte ?? 0) ? 0.22 : t < h.esquivaAte && gd.esquiva.tipo === 'sombra' ? 0.25 : 1,
+                filter: t < h.muralhaAte ? `drop-shadow(0 0 1.5vmin ${gd.cor})` : t < h.feridoAte ? (Math.floor(t * 28) % 2 ? 'brightness(1.9) saturate(0.4)' : 'sepia(1) saturate(4) hue-rotate(-30deg)') : t < h.invulAte && Math.floor(t * 12) % 2 ? 'brightness(1.45)' : undefined,
               }}
             >
               <GladiadorVestido quem={h.quem} espelhar={hd < 0} expressao={expressao} peca={vestidas?.[h.quem]} quadro={quadroGolpe} vivo={vivoHeroi} />
@@ -2353,9 +2368,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               return (
                 <>
                   {/* a barra em pedaços: cada pedaço é uma fase (o pedaço de agora pisca de leve) */}
-                  <div className="relative h-[1.8vmin] overflow-hidden rounded-sm border-[0.25vmin] border-black bg-black/70">
+                  <div className="relative h-[1.8vmin] overflow-hidden border-[0.25vmin] border-black bg-[#140e18]">
                     <div className="absolute inset-y-0 left-0" style={{ width: `${Math.max(fr, fantasmaInimigo) * 100}%`, background: '#fff0e0', opacity: 0.9 }} />
-                    <div className="absolute inset-y-0 left-0 transition-[width] duration-150" style={{ width: `${fr * 100}%`, background: `linear-gradient(${cor}, ${cor}aa)` }} />
+                    <div className="absolute inset-y-0 left-0 transition-[width] duration-150" style={{ width: `${fr * 100}%`, background: degraus(cor) }} />
                     {cortes.map((m) => (
                       <span key={m} className="absolute inset-y-0 block w-[0.35vmin] bg-black" style={{ left: `${m * 100}%` }} />
                     ))}
@@ -2406,8 +2421,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             {forno && (
               <div className="flex items-center gap-[0.8vmin]">
                 <span className="font-pixel text-[1.4vmin] text-[#ffb04a]">CALOR</span>
-                <div className="h-[1.2vmin] flex-1 rounded-sm border border-black bg-black/60">
-                  <div className="h-full rounded-sm" style={{ width: `${forno.calor ?? 0}%`, background: forno.superAte !== undefined ? (Math.floor(t * 12) % 2 ? '#fff' : '#ff3a1a') : 'linear-gradient(90deg, #ffd04a, #ff6a1a, #c0283c)' }} />
+                <div className="h-[1.2vmin] flex-1 border border-black bg-[#140e18]">
+                  <div className="h-full" style={{ width: `${forno.calor ?? 0}%`, background: forno.superAte !== undefined ? (Math.floor(t * 12) % 2 ? '#fff' : '#ff3a1a') : degraus((forno.calor ?? 0) > 66 ? '#c0283c' : (forno.calor ?? 0) > 33 ? '#ff6a1a' : '#ffd04a') }} />
                 </div>
               </div>
             )}

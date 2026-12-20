@@ -22,7 +22,9 @@ export default {
         arcade: ['"Chakra Petch"', 'system-ui', 'sans-serif'],
         // a fonte de pixel: Silkscreen ampliada (src/styles/index.css); a Silkscreen do Google fica de reserva
         pixel: ['"Pixel Coliseu"', 'Silkscreen', '"Courier New"', 'monospace'],
-        sans: ['Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
+        // O TEXTO CORRIDO TAMBÉM É PIXEL (20/12/2026, o Igor: "título em pixel e descrição em Inter parece site com
+        // tema pixel, não jogo"): a Pixelify Sans (a letra de Roma), que lê bem em frase longa; a Inter fica de reserva.
+        sans: ['"Pixelify Sans"', 'Inter', 'system-ui', '-apple-system', 'Segoe UI', 'Roboto', 'sans-serif'],
       },
       keyframes: {
         'fade-up': { from: { opacity: '0', transform: 'translateY(8px)' }, to: { opacity: '1', transform: 'none' } },

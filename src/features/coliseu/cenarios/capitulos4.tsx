@@ -145,14 +145,16 @@ function disco(t: Pincel, cx: number, cy: number, r: number, cor: string, passo 
   }
 }
 
-/** Halo de luz em degraus: cruzes concêntricas bem transparentes. */
+/** Halo de luz em pixel: três discos em degraus de 2 (a mesma grade do cenário), do maior e mais fraco ao menor.
+ *  Antes eram cruzes de retângulos, que o Igor (artista de pixel) viu como "blocos translúcidos de outra grade". */
 function halo(t: Pincel, cx: number, cy: number, r: number, cor: string, op: number, className?: string, style?: CSSProperties): void {
   t.g(className, style, (s) => {
     for (const f of [1, 0.66, 0.36]) {
-      const a = Math.max(1, Math.round(r * f));
-      const b = Math.max(1, Math.round(a * 0.55));
-      s.r(cx - a, cy - b, a * 2, b * 2, cor, op);
-      s.r(cx - b, cy - a, b * 2, a * 2, cor, op);
+      const raio = Math.max(2, Math.round((r * f) / 2) * 2);
+      for (let dy = -raio; dy < raio; dy += 2) {
+        const meio = Math.round(Math.sqrt(Math.max(0, raio * raio - (dy + 1) * (dy + 1))) / 2) * 2;
+        if (meio > 0) s.r(Math.round(cx) - meio, Math.round(cy) + dy, meio * 2, 2, cor, op);
+      }
     }
   });
 }

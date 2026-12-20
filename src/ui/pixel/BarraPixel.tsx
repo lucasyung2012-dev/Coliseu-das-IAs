@@ -41,6 +41,13 @@ export function useFantasma(frac: number): number {
   return g.v;
 }
 
+/** Os 3 tons duros de uma barra: claro (em cima), a cor, e a sombra (embaixo). Paradas iguais = sem degradê. */
+export function degraus(cor: string): string {
+  const claro = `color-mix(in srgb, ${cor} 55%, #fff)`;
+  const escuro = `color-mix(in srgb, ${cor} 62%, #000)`;
+  return `linear-gradient(180deg, ${claro} 0 22%, ${cor} 22% 62%, ${escuro} 62% 100%)`;
+}
+
 export default function BarraPixel({
   tipo,
   valor,
@@ -88,17 +95,17 @@ export default function BarraPixel({
       </span>
       <div
         className="barra-trilho relative min-w-0 flex-1 overflow-hidden"
-        style={{ height: alto, background: '#140e18', border: 'max(2px, 0.35vmin) solid #000', boxShadow: `0 0 0 max(1px, 0.18vmin) ${fim || pronto ? cor : '#ffffff30'}, inset 0 max(2px, 0.4vmin) 0 #0008` }}
+        style={{ height: alto, background: '#140e18', border: 'max(2px, 0.35vmin) solid #000', boxShadow: `0 0 0 max(1px, 0.18vmin) ${fim || pronto ? cor : '#5a4a3a'}` }}
       >
         {/* o pedaço que acabou de sair (fica branco um instante e desce) */}
-        <div className="absolute inset-y-0 left-0" style={{ width: `${fantasma * 100}%`, background: tipo === 'vida' ? '#fff0e0' : '#fff6c0', opacity: 0.85 }} />
-        {/* o enchimento, com o brilho em cima e a sombra embaixo */}
-        <div className="barra-enche absolute inset-y-0 left-0" style={{ width: `${frac * 100}%`, background: `linear-gradient(180deg, ${cor} 0 55%, color-mix(in srgb, ${cor} 70%, #000) 55% 100%)` }}>
-          <span className="absolute inset-x-0 top-[12%] block h-[18%] bg-white/45" />
-          {pronto && <span className="barra-brilho absolute inset-y-0 block w-[30%]" />}
+        <div className="absolute inset-y-0 left-0" style={{ width: `${fantasma * 100}%`, background: tipo === 'vida' ? '#f0dcc8' : '#f0e6b0' }} />
+        {/* o enchimento em 3 tons duros, como pixel (o Igor: "brilho liso por cima quebra o flat pixel"): a faixa
+            clara em cima, a cor no meio e a sombra embaixo, sem degradê nem transparência */}
+        <div className="barra-enche absolute inset-y-0 left-0" style={{ width: `${frac * 100}%`, background: degraus(cor) }}>
+          {pronto && <span className="barra-brilho absolute inset-y-0 block w-[12%]" />}
         </div>
         {/* os pedacinhos */}
-        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${100 / pedacos}% - max(1px, 0.25vmin)), #000a calc(${100 / pedacos}% - max(1px, 0.25vmin)) ${100 / pedacos}%)` }} />
+        <div className="pointer-events-none absolute inset-0" style={{ backgroundImage: `repeating-linear-gradient(90deg, transparent 0 calc(${100 / pedacos}% - max(1px, 0.25vmin)), #000 calc(${100 / pedacos}% - max(1px, 0.25vmin)) ${100 / pedacos}%)` }} />
         {texto && (
           <span className="absolute inset-0 flex items-center justify-center whitespace-nowrap font-pixel leading-none text-white" style={{ fontSize: `calc(${alto} * 0.62)`, textShadow: '1px 1px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000' }}>
             {texto}
