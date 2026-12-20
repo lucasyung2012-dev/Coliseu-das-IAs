@@ -1,5 +1,5 @@
 import Icone from '@/ui/pixel/Icones';
-import { COMO_FAZER, type DefGladiador, type Momento } from '@/game/acao/golpes';
+import { COMO_FAZER, ordemDaSequencia, type DefGladiador, type Momento } from '@/game/acao/golpes';
 
 /**
  * A aba GOLPES da luta (19/12/2026: o Lucas achou "muito básica"). Cada golpe vira um cartão
@@ -91,17 +91,24 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
     <div className="fixed inset-0 z-[65] overflow-y-auto bg-black/95 text-[#f4e2b4]" style={{ padding: 'max(3%, env(safe-area-inset-top)) max(3%, env(safe-area-inset-right)) 3% max(3%, env(safe-area-inset-left))' }}>
       <div className="mx-auto flex max-w-3xl flex-col gap-2">
         <p className="font-pixel text-xs" style={{ color: gd.cor }}>OS GOLPES DE {gd.nome.toUpperCase()}</p>
+        {/* o jeito de lutar dele (o que muda dos outros dois) */}
+        <p className="rounded border-2 bg-black/40 p-2 text-[11px] leading-snug text-white/80" style={{ borderColor: gd.cor }}>
+          <b className="font-pixel text-[9px]" style={{ color: gd.cor }}>{gd.jeito.titulo}: </b>
+          {gd.jeito.texto}
+        </p>
 
         <p className="font-pixel text-[7px] text-white/50">ATAQUES</p>
         <ul className="grid gap-1.5 sm:grid-cols-2">
           <Cartao
-            icone={arma} cor={gd.cor} fichas={FICHAS.seq1} texto={`${COMO_FAZER.seq1}: dois golpes rápidos e o terceiro mais forte.`}
-            nome={`${g.seq1.nome}, ${g.seq2.nome}, ${g.seq3.nome}`}
+            icone={arma} cor={gd.cor} fichas={ordemDaSequencia(gd).map(() => 'GOLPE')}
+            texto={gd.comboLongo ? 'GOLPE 5 vezes: quatro golpes rápidos e o quinto cega.' : `${COMO_FAZER.seq1}: dois golpes rápidos e o terceiro mais forte.`}
+            nome={ordemDaSequencia(gd).map((m) => g[m].nome).join(', ')}
             dano={g.seq1.dano + g.seq2.dano + g.seq3.dano > 0 ? g.seq3.dano : 0} alcance={g.seq3.alcance} folego={g.seq3.folego}
           />
           {momentos.map((m) => (
             <Cartao
-              key={m} icone={ICONE_MOMENTO[m] ?? arma} cor={gd.cor} fichas={FICHAS[m]} texto={COMO_FAZER[m]}
+              key={m} icone={ICONE_MOMENTO[m] ?? arma} cor={gd.cor} fichas={FICHAS[m]}
+              texto={m === 'devolver' && gd.contraForte ? `${COMO_FAZER[m]}. Depois da defesa perfeita vira CONTRA PESADO.` : COMO_FAZER[m]}
               nome={g[m].nome} dano={g[m].dano} alcance={alcanceDe(m)} folego={g[m].folego}
             />
           ))}
@@ -111,7 +118,7 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
         <ul className="grid gap-1.5 sm:grid-cols-2">
           <Cartao
             icone={ICONE_DEFESA[gd.defesa.tipo] ?? 'escudo'} cor={gd.cor} nome={gd.defesa.nome} fichas={['DEFESA']}
-            texto={gd.defesa.tipo === 'rede' ? 'DEFESA: atira a rede e prende de longe' : 'DEFESA (segurar). Na hora certa = PERFEITO'}
+            texto={gd.defesa.tipo === 'rede' ? 'DEFESA: atira a rede e prende de longe. Preso leva mais dano.' : gd.janelaPerfeita ? 'DEFESA (segurar). Na hora certa = PERFEITO (com ele é mais fácil)' : 'DEFESA (segurar). Na hora certa = PERFEITO'}
           />
           <Cartao
             icone={ICONE_ESQUIVA[gd.esquiva.tipo] ?? 'esquiva'} cor={gd.cor} nome={gd.esquiva.nome} fichas={['ESQUIVA']}
@@ -119,7 +126,7 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
           />
           <Cartao
             icone={ICONE_ESPECIAL[gd.especial.tipo] ?? 'especial'} cor={gd.cor} nome={gd.especial.nome} fichas={['ESPECIAL']}
-            texto="ESPECIAL, com o Ânimo cheio" destaque
+            texto="ESPECIAL, com o Ânimo cheio. Enche acertando, defendendo na hora, esquivando e até apanhando." destaque
           />
         </ul>
 
