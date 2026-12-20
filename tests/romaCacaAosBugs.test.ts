@@ -266,11 +266,12 @@ describe('a caça aos bugs da Roma nova, bairro por bairro', () => {
 
   it('lá em cima não se anda no ar nem no chão: todo chão do andar de cima fica num telhado, numa tábua ou no canal', () => {
     const erros: string[] = [];
+    const emCima = new Set<number>();
+    for (const p of ro.predios) if (p.andavel) for (let y = Math.max(0, Math.ceil(topoDe(p))); y < baseDe(p) - FACHADA; y++) for (let x = p.x; x < p.x + p.w; x++) emCima.add(y * LARGURA + x);
     for (let y = 0; y < ALTURA; y++)
       for (let x = 0; x < LARGURA; x++) {
         const t = ro.grades.telhado[y * LARGURA + x]!;
-        if (solido(ro, 'telhado', x + 0.5, y + 0.5) || t === CIMA.CANAL) continue;
-        if (ro.predios.some((p) => p.andavel && x >= p.x && x < p.x + p.w && y >= topoDe(p) && y < baseDe(p) - FACHADA)) continue;
+        if (emCima.has(y * LARGURA + x) || t === CIMA.CANAL || solido(ro, 'telhado', x + 0.5, y + 0.5)) continue;
         const n = noTelhado(ro, x + 0.5, y + 0.5);
         if (Math.abs(n.alt - alturaDoChao(x + 0.5, y + 0.5)) < 0.5) erros.push(`telhado ${x},${y} (${bairro(x, y)}): fica na altura do chão`);
         else if (t === CIMA.TELHA) erros.push(`telhado ${x},${y} (${bairro(x, y)}): telha sem prédio de telhado andável`);
