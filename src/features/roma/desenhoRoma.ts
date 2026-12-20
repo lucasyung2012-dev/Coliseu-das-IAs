@@ -8249,3 +8249,28 @@ export function pintarFoto(c: Ctx, ro: Roma, andar: 'rua' | 'baixo') {
   c.clearRect(0, 0, LARGURA * REAL, ALTURA * REAL);
   c.drawImage(fotoDaCidade(ro, andar), 0, 0);
 }
+
+/**
+ * O MINIMAPA MAIS LEVE (20/12/2026): só o pedaço da foto em volta dele (x, y, largura e altura em quadradinhos),
+ * com os mesmos REAL pixels por quadradinho. Antes o minimapa tinha a cidade inteira (2560 × 1856) e só mostrava
+ * um cantinho; no celular isso gasta muita memória. O que fica fora da cidade fica transparente, como antes.
+ */
+export function pintarPedacoDaFoto(c: Ctx, ro: Roma, andar: 'rua' | 'baixo', x: number, y: number, l: number, a: number) {
+  c.clearRect(0, 0, l * REAL, a * REAL);
+  const x0 = Math.max(0, x);
+  const y0 = Math.max(0, y);
+  const x1 = Math.min(LARGURA, x + l);
+  const y1 = Math.min(ALTURA, y + a);
+  if (x1 <= x0 || y1 <= y0) return;
+  const w = (x1 - x0) * REAL;
+  const h = (y1 - y0) * REAL;
+  c.drawImage(fotoDaCidade(ro, andar), x0 * REAL, y0 * REAL, w, h, (x0 - x) * REAL, (y0 - y) * REAL, w, h);
+}
+
+/** A cidade inteira em pequeno (o minimapa da História, de 100 a 150 pixels de largura): `px` pixels por quadradinho. */
+export function pintarFotoPequena(c: Ctx, ro: Roma, andar: 'rua' | 'baixo', px: number) {
+  c.clearRect(0, 0, LARGURA * px, ALTURA * px);
+  c.imageSmoothingEnabled = true;
+  c.imageSmoothingQuality = 'high';
+  c.drawImage(fotoDaCidade(ro, andar), 0, 0, LARGURA * px, ALTURA * px);
+}

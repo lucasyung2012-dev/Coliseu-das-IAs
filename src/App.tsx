@@ -1,5 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { Navigate, Route, Routes } from 'react-router-dom';
+import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
+import { carregarHistoria, carregarRoma, preCarregarQuandoOcioso } from './ui/preCarregar';
 import Home from './features/home/Home';
 const ArcadeHub = lazy(() => import('./features/arcade/ArcadeHub'));
 const EntradaCombate = lazy(() => import('./features/arcade/EntradaCombate'));
@@ -11,9 +12,9 @@ const MapaTrofeus = lazy(() => import('./features/arcade/MapaTrofeus'));
 const SalaDoDuelo = lazy(() => import('./features/arcade/duelo/MeuBaralho'));
 const DoisJogadores = lazy(() => import('./features/arcade/duelo/DoisJogadores'));
 const DueloOnline = lazy(() => import('./features/arcade/duelo/DueloOnline'));
-const ColiseuHistoria = lazy(() => import('./features/coliseu/ColiseuHistoria'));
+const ColiseuHistoria = lazy(carregarHistoria);
 const LutaAcao = lazy(() => import('./features/acao/LutaAcao'));
-const RomaNova = lazy(() => import('./features/roma/RomaNova'));
+const RomaNova = lazy(carregarRoma);
 const ForjaDeTeste = lazy(() => import('./features/coliseu/ArvoreForja').then((m) => ({ default: m.ForjaDeTeste })));
 const TelaOndasDoPrototipo = lazy(() => import('./features/coliseu/OndasColiseu').then((m) => ({ default: m.TelaOndasDoPrototipo })));
 import { registrarAbandono } from './game/progresso';
@@ -31,6 +32,10 @@ export default function App() {
   useEffect(() => {
     registrarAbandono();
   }, []);
+  // na tela inicial, parado: a História (o botão mais usado) já vai baixando
+  const { pathname } = useLocation();
+  const telaInicial = pathname === '/' && !abertura && !vinheta;
+  useEffect(() => (telaInicial ? preCarregarQuandoOcioso(carregarHistoria) : undefined), [telaInicial]);
 
   return (
     <>

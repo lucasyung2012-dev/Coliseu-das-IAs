@@ -20,10 +20,15 @@ ouvirInstalacao();
 // Funcionar sem internet: depois da primeira visita, o jogo fica guardado no aparelho (public/sw.js).
 // Só no site publicado: no desenvolvimento e nos testes, o service worker atrapalharia.
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  // (20/12/2026) só depois que a página abriu e o navegador ficou ocioso: guardar o jogo inteiro na primeira
+  // visita não disputa a internet com a tela que o jogador está abrindo
   window.addEventListener('load', () => {
-    navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
-      /* sem service worker: o jogo funciona, só não fica guardado */
-    });
+    const registrar = () =>
+      navigator.serviceWorker.register(`${import.meta.env.BASE_URL}sw.js`).catch(() => {
+        /* sem service worker: o jogo funciona, só não fica guardado */
+      });
+    const w = window as Window & { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => number };
+    window.setTimeout(() => (w.requestIdleCallback ? w.requestIdleCallback(registrar, { timeout: 5000 }) : registrar()), 3000);
   });
 }
 

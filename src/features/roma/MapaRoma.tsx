@@ -7,7 +7,9 @@ import { andaresDoPredio, caixaDaCasa, nomesDosComodos, rotuloDoAndar } from '@/
 import Icone from '@/ui/pixel/Icones';
 import CabecaPixel from '@/ui/pixel/CabecaPixel';
 import { MORADAS_IMPORTANTES } from '@/game/roma/moradasImportantes';
-import { PX, REAL, pintarFoto } from './desenhoRoma';
+import { PX, REAL, pintarFoto, pintarFotoPequena } from './desenhoRoma';
+/** Pixels por quadradinho no minimapa pequenininho da História. */
+const PX_MINI = 3;
 import { pintarPlanta } from './plantaNoMapa';
 import { anguloDaVista } from './minimapaGiro';
 
@@ -494,13 +496,15 @@ let cidadeDoCanto: Roma | null = null;
  */
 export function MiniRoma({ ro, onde, proximo }: { ro: () => Roma; onde?: string; proximo?: string | null }) {
   const cidade = (cidadeDoCanto ??= ro());
-  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, cidade, 'rua'), [cidade]);
+  // (20/12/2026) a cidade inteira cabe em 100 a 150 pixels: 3 pixels por quadradinho bastam (antes 8, uma tela de
+  // 2560 × 1856 só para isso)
+  const pintar = useMemo(() => (c: CanvasRenderingContext2D) => pintarFotoPequena(c, cidade, 'rua', PX_MINI), [cidade]);
   const eu = onde ? LUGAR_NA_ROMA[onde] : undefined;
   const ir = proximo && proximo !== onde ? LUGAR_NA_ROMA[proximo] : undefined;
   const pos = (p: { x: number; y: number }): CSSProperties => ({ left: `${(p.x / LARGURA) * 100}%`, top: `${(p.y / ALTURA) * 100}%` });
   return (
     <span className="relative block w-full overflow-hidden" style={{ aspectRatio: `${LARGURA} / ${ALTURA}` }}>
-      <Tela largura={LARGURA * REAL} altura={ALTURA * REAL} pintar={pintar} />
+      <Tela largura={LARGURA * PX_MINI} altura={ALTURA * PX_MINI} pintar={pintar} />
       {ir && (
         <span className="absolute block w-[11%]" style={{ ...pos(ir), translate: '-15% -95%' }}>
           <BandeiraMarca />
