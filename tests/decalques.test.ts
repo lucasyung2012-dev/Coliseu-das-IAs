@@ -22,7 +22,7 @@ describe('decalques nas paredes', () => {
   });
 
   it('cada tipo de lugar tem os seus detalhes', () => {
-    const todos = ro.predios.flatMap((p) => decalquesDoPredio(p).map((d) => ({ p, d })));
+    const todos = ro.predios.flatMap((p) => decalquesDoPredio(p, null, ro.predios).map((d) => ({ p, d })));
     const de = (f: (n: string) => boolean) => todos.filter((x) => f(x.d.nome));
     expect(de((n) => n.startsWith('luta-')).every((x) => ['arena', 'comum'].includes(caraterDe(x.p)))).toBe(true);
     expect(de((n) => n.startsWith('luta-')).length).toBeGreaterThan(5);
@@ -37,13 +37,25 @@ describe('decalques nas paredes', () => {
 
   it('nada fica em cima de janela ou porta, nem sai da parede', () => {
     for (const p of ro.predios)
-      for (const d of decalquesDoPredio(p)) {
+      for (const d of decalquesDoPredio(p, null, ro.predios)) {
         if (!d.parede || d.floreira) continue;
         const { larg } = medidas(d.parede);
         expect(d.u!).toBeGreaterThanOrEqual(0.3);
         expect(d.u! + d.w).toBeLessThanOrEqual(larg - 0.3 + 1e-6);
         expect(d.parede.y0 + d.v! + d.h).toBeLessThanOrEqual(d.parede.y1 + 1e-6);
         expect(d.v!).toBeGreaterThanOrEqual(d.parede.chao - d.parede.y0);
+      }
+  });
+
+  it('nada fica numa parede encostada no vizinho (ninguém veria)', () => {
+    const dentro = (x: number, z: number, q: (typeof ro.predios)[number]) => x > q.x && x < q.x + q.w && z > q.y && z < q.y + q.h;
+    for (const p of ro.predios)
+      for (const d of decalquesDoPredio(p, null, ro.predios)) {
+        if (!d.parede) continue;
+        const { ux, uz, nx, nz } = medidas(d.parede);
+        const x = d.parede.a[0] + ux * (d.u! + d.w / 2) + nx * 0.45;
+        const z = d.parede.a[1] + uz * (d.u! + d.w / 2) + nz * 0.45;
+        expect(ro.predios.some((q) => q !== p && dentro(x, z, q))).toBe(false);
       }
   });
 

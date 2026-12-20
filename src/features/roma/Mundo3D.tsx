@@ -1033,7 +1033,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         montados++;
         const g = montarPredio(p);
         // (20/12) os detalhes colados nas paredes de fora: cartazes, avisos da Lei, grafites, varais (decalques3d.ts)
-        const dec = montarDecalques(p, segredosDosPredios(ro.predios).get(p.id));
+        const dec = montarDecalques(p, segredosDosPredios(ro.predios).get(p.id), ro.predios);
         if (dec) g.add(dec);
         cena.add(g);
         const caixa = caixaDoPredio(g);

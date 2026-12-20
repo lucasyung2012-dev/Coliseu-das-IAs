@@ -7,6 +7,7 @@ import { Malha, type Recorte } from './malha3d';
 import { SOMBRA } from './obra3d';
 import { medidas, paredesDaCaixa, pontoDaParede, sementeDe, vaosDaParede, type EstiloParede, type Parede, type Vao } from './paredes3d';
 import { formaDe } from './predios3d';
+import { estiloDe } from './desenhoRoma';
 import { sorteio, tela, textura } from './pixel3d';
 import { alturaDoChao } from './relevo';
 
@@ -259,16 +260,16 @@ const TRES_ESTRELAS: Desenho = {
 };
 
 const RACHADURA: Desenho = {
-  w: 14,
+  w: 9,
   h: 30,
   pintar: (c, x, y) => {
     const s = sorteio(17);
-    let cx = 7;
+    let cx = 4;
     for (let j = 0; j < 30; j++) {
-      cx = Math.max(1, Math.min(12, cx + Math.round((s() - 0.5) * 2.4)));
+      cx = Math.max(1, Math.min(6, cx + Math.round((s() - 0.5) * 2.4)));
       r(c, x + cx, y + j, 1, 1, 'rgba(26,18,12,0.85)');
       if (j % 3 === 0) r(c, x + cx + 1, y + j, 1, 1, 'rgba(255,240,220,0.25)');
-      if (j === 11 || j === 21) for (let k = 1; k < 5; k++) r(c, x + cx + (j === 11 ? k : -k), y + j + Math.floor(k / 2), 1, 1, 'rgba(26,18,12,0.7)');
+      if (j === 11 || j === 21) for (let k = 1; k < 3; k++) r(c, x + cx + (j === 11 ? k : -k), y + j + Math.floor(k / 2), 1, 1, 'rgba(26,18,12,0.7)');
     }
   },
 };
@@ -471,19 +472,13 @@ const AMASSADO: Desenho = {
         if (d < 7.5 && d > 6.2) r(c, x + i, y + j, 1, 1, i + j < 15 ? 'rgba(30,22,16,0.7)' : 'rgba(255,248,230,0.4)');
         else if (d < 6.2) r(c, x + i, y + j, 1, 1, 'rgba(30,22,16,0.16)');
       }
-    for (const [a, b] of [
-      [0, 2],
-      [15, 13],
-      [14, 1],
-    ] as const) {
-      let px = 7;
-      let py = 7;
-      for (let k = 0; k < 9; k++) {
-        px += Math.sign(a - 7.5);
-        py += Math.sign(b - 7.5) * (k % 2);
-        r(c, x + px, y + py, 1, 1, 'rgba(26,18,12,0.8)');
-      }
-    }
+    // três rachadinhas curtas saindo da beirada
+    for (const [dx, dy] of [
+      [1, -1],
+      [-1, 1],
+      [1, 1],
+    ] as const)
+      for (let k = 0; k < 3; k++) r(c, x + 8 + dx * (5 + k), y + 8 + dy * (5 + k), 1, 1, 'rgba(26,18,12,0.8)');
   },
 };
 
@@ -790,10 +785,31 @@ class Ocupado {
   private mapa = new Map<Parede, Caixa[]>();
   /** Quantas caixas do começo de cada lista são janelas e portas. */
   private nVaos = new Map<Parede, number>();
+  /** Os pedaços de cada parede (de 0,25 em 0,25) que ficam colados num vizinho (ninguém vê). */
+  private tapado = new Map<Parede, boolean[]>();
   constructor(
     readonly p: Predio,
     readonly estilo: EstiloParede,
+    readonly vizinhos: readonly Predio[] = [],
   ) {}
+  private tapadoDe(pa: Parede): boolean[] {
+    let t = this.tapado.get(pa);
+    if (t) return t;
+    const { larg } = medidas(pa);
+    t = [];
+    for (let k = 0; k * 0.25 <= larg; k++) {
+      const [x, , z] = pontoDaParede(pa, k * 0.25, 0, 0.45);
+      t.push(this.vizinhos.some((q) => q !== this.p && q.id !== this.p.id && x > q.x && x < q.x + q.w && z > q.y && z < baseDe(q)));
+    }
+    this.tapado.set(pa, t);
+    return t;
+  }
+  /** Ninguém vê esse pedaço da parede (um vizinho encostado)? */
+  escondido(pa: Parede, u0: number, u1: number) {
+    const t = this.tapadoDe(pa);
+    for (let k = Math.max(0, Math.floor(u0 / 0.25)); k <= Math.min(t.length - 1, Math.ceil(u1 / 0.25)); k++) if (t[k]) return true;
+    return false;
+  }
   vaos(pa: Parede): { janelas: Vao[]; caixas: Caixa[] } {
     const { janelas, porta } = vaosDaParede(this.p, pa, this.estilo);
     if (!this.mapa.has(pa)) {
@@ -823,6 +839,7 @@ class Ocupado {
         const v = baixo + (((iv + b) % (passosV + 1)) * (cima - baixo)) / passosV;
         const cx: Caixa = { u0: u - 0.06, u1: u + w + 0.06, v0: v - 0.06, v1: v + h + 0.06 };
         if (ocup.some((o, i) => i >= pula && bate(o, cx))) continue;
+        if (this.escondido(pa, u, u + w)) continue;
         ocup.push(cx);
         return { u, v };
       }
@@ -831,12 +848,12 @@ class Ocupado {
 }
 
 /** Os detalhes de um prédio (sem desenhar nada: só onde vai cada um). Sempre o mesmo para o mesmo prédio. */
-export function decalquesDoPredio(p: Predio, segredo?: NomeDoDecalque | null): Decalque[] {
+export function decalquesDoPredio(p: Predio, segredo?: NomeDoDecalque | null, vizinhos: readonly Predio[] = []): Decalque[] {
   const pr = paredesDoPredio(p);
   if (!pr) return [];
   const { lista, estilo } = pr;
   const s = sorteio(sementeDe(p) * 3 + 101);
-  const ocupado = new Ocupado(p, estilo);
+  const ocupado = new Ocupado(p, estilo, vizinhos);
   const fora: Decalque[] = [];
   const carater = caraterDe(p);
   const bairro = bairroDoPredio(p);
@@ -849,6 +866,13 @@ export function decalquesDoPredio(p: Predio, segredo?: NomeDoDecalque | null): D
     return [0, 9];
   };
   const lados = lista.filter((pa) => pa.lado !== 'frente');
+  if (estilo === 'arcos') {
+    const so = lista.filter((pa) => pa.lado === 'leste' || pa.lado === 'oeste');
+    lista.length = 0;
+    lista.push(...so);
+    lados.length = 0;
+    lados.push(...so);
+  }
   const embaralhado = <T,>(l: T[]) => l.map((x) => [s(), x] as const).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
   // o varal passa na frente das janelas (é assim mesmo: a roupa seca na frente da janela de cima)
   const colar = (nome: NomeDoDecalque, paredes: Parede[], vmin = 0, vmax = 9, foraDaParede = 0.035, passaNaFrente = false): boolean => {
@@ -874,7 +898,7 @@ export function decalquesDoPredio(p: Predio, segredo?: NomeDoDecalque | null): D
     colar(batalha, lista, 0.3, 9);
     if (s() < 0.6) colar(batalha, lista, 0.3, 9);
     const pa = lados.find((x) => x.lado === 'leste' || x.lado === 'oeste');
-    if (pa && (batalha === 'queimado' || batalha === 'queimado-estrela' || batalha === 'buraco')) {
+    if (pa && !ocupado.escondido(pa, 0, medidas(pa).larg) && (batalha === 'queimado' || batalha === 'queimado-estrela' || batalha === 'buraco')) {
       const { larg } = medidas(pa);
       const [x, , z] = pontoDaParede(pa, larg * (0.3 + s() * 0.4), 0, 0.75);
       const t = batalha === 'buraco' ? 'queimado' : batalha;
@@ -883,13 +907,13 @@ export function decalquesDoPredio(p: Predio, segredo?: NomeDoDecalque | null): D
   }
 
   if (carater === 'governo') {
-    colar(um(['lei-resposta', 'lei-uma'] as const), lista, 0.5, 2.6);
-    colar(um(['lei-aplaudir', 'lei-resposta', 'lei-uma'] as const), lados, 0.5, 2.6);
+    colar(um(['lei-resposta', 'lei-uma'] as const), lista, 0.5, 3.4);
+    colar(um(['lei-aplaudir', 'lei-resposta', 'lei-uma'] as const), lista, 0.5, 3.4);
   }
   if (carater === 'arena') {
     colar(um(['luta-leao', 'luta-sucata', 'luta-leviata', 'luta-caes'] as const), lista, 0.4, 2.6);
-    if (s() < 0.5) colar(um(['luta-leao', 'luta-sucata', 'luta-leviata', 'luta-caes'] as const), lados, 0.4, 2.6);
-    if (s() < 0.25) colar(um(['lei-aplaudir', 'lei-resposta'] as const), lados, 0.5, 2.6);
+    if (s() < 0.8) colar(um(['luta-leao', 'luta-sucata', 'luta-leviata', 'luta-caes'] as const), lados, 0.4, 2.6);
+    if (s() < 0.45) colar(um(['lei-aplaudir', 'lei-resposta'] as const), lista, 0.5, 3.2);
   }
   if (carater === 'pobre') {
     const baixada = bairro === 'BAIXADA' || bairro === 'AQUEDUTO';
@@ -897,26 +921,27 @@ export function decalquesDoPredio(p: Predio, segredo?: NomeDoDecalque | null): D
     if (s() < (baixada ? 0.8 : 0.3)) colar(um(['grafite-perguntar', 'grafite-dono', 'grafite-eco', 'grafite-ese', 'tres-estrelas', 'tres-estrelas'] as const), lados, 0.3, 2.2);
     if (baixada && s() < 0.35) colar(um(['grafite-perguntar', 'grafite-dono', 'tres-estrelas'] as const), lados, 0.3, 2.2);
     // a Lei colada na parede do pobre; na Baixada, quase sempre rasgada
-    if (s() < 0.3) colar(baixada && s() < 0.7 ? 'lei-rasgado' : um(['lei-resposta', 'lei-aplaudir'] as const), lista, 0.4, 2.4);
+    if (s() < 0.55) colar(baixada && s() < 0.6 ? 'lei-rasgado' : um(['lei-resposta', 'lei-aplaudir'] as const), lista, 0.4, 2.4);
     // a roupa no varal (as ínsulas sempre; as casas, às vezes)
     if (insula || s() < 0.5) colar('varal', insula ? lados.filter((x) => x.lado !== 'fundo') : lados, 1.25, 2.6, 0.17, true);
     if (insula && s() < 0.6) colar('varal', lados.filter((x) => x.lado !== 'fundo'), 2.7, 4.2, 0.17, true);
     // o tempo e a pobreza: rachaduras, reboco caído, tábuas, mofo (um a três por parede)
     for (const pa of lista) {
       const n = 1 + Math.floor(s() * (p.jeito === 'insula-rachada' || p.jeito === 'insula-remendada' ? 3.5 : 2.2));
-      for (let k = 0; k < n; k++) colar(um(['rachadura', 'rachadura-galho', 'remendo-tijolo', 'remendo-tijolo', 'tabuas', 'mofo'] as const), [pa], 0.2, 9);
+      const tijolo = estiloDe(p).parede === 'tijolo';
+      for (let k = 0; k < n; k++) colar(um(tijolo ? (['rachadura', 'rachadura-galho', 'tabuas', 'mofo'] as const) : (['rachadura', 'rachadura-galho', 'remendo-tijolo', 'remendo-tijolo', 'tabuas', 'mofo'] as const)), [pa], 0.2, 9);
     }
   }
   if (carater === 'rico') {
     // as floreiras debaixo de cada janela (de todo lado)
     for (const pa of lista) {
       const { janelas } = ocupado.vaos(pa);
-      for (const j of janelas) fora.push({ nome: 'flores', w: 0.66, h: 0.36, parede: pa, u: j.u + j.w / 2 - 0.33, v: j.v - 0.3, fora: 0.16, floreira: true });
+      for (const j of janelas) if (!ocupado.escondido(pa, j.u, j.u + j.w)) fora.push({ nome: 'flores', w: 0.66, h: 0.36, parede: pa, u: j.u + j.w / 2 - 0.33, v: j.v - 0.3, fora: 0.16, floreira: true });
     }
     if (s() < 0.15) colar('lei-uma', lados, 0.5, 2.4);
   }
   if (carater === 'comum') {
-    if (s() < 0.25) colar(um(['lei-resposta', 'lei-aplaudir', 'lei-uma'] as const), lista, 0.4, 2.4);
+    if (s() < 0.55) colar(um(['lei-resposta', 'lei-aplaudir', 'lei-uma'] as const), lista, 0.4, 3.2);
     if (['RUA DOS LIVROS', 'TEATRO', 'PANTEÃO'].includes(bairro) && s() < 0.25) colar(um(['luta-leao', 'luta-sucata'] as const), lados, 0.4, 2.4);
     if (s() < 0.12) colar(um(['grafite-ese', 'tres-estrelas'] as const), lados, 0.3, 2);
     if (s() < 0.35) colar(um(['rachadura', 'mofo'] as const), lista, 0.2, 9);
@@ -935,7 +960,7 @@ export function segredosDosPredios(predios: readonly Predio[]): Map<string, Nome
     const b = bairroDoPredio(p);
     const seg = SEGREDO_DO_BAIRRO[b];
     if (!seg || feito.has(b) || caraterDe(p) === 'governo') continue;
-    if (!decalquesDoPredio(p, seg).some((d) => d.nome === seg)) continue;
+    if (!decalquesDoPredio(p, seg, predios).some((d) => d.nome === seg)) continue;
     m.set(p.id, seg);
     feito.add(b);
   }
@@ -943,8 +968,8 @@ export function segredosDosPredios(predios: readonly Predio[]): Map<string, Nome
 }
 
 /** A malha dos detalhes de um prédio (uma só, com o atlas da cidade); null se não tiver nada (ou sem tela). */
-export function montarDecalques(p: Predio, segredo?: NomeDoDecalque | null): THREE.Mesh | null {
-  const lista = decalquesDoPredio(p, segredo);
+export function montarDecalques(p: Predio, segredo?: NomeDoDecalque | null, vizinhos: readonly Predio[] = []): THREE.Mesh | null {
+  const lista = decalquesDoPredio(p, segredo, vizinhos);
   if (!lista.length) return null;
   const a = atlas();
   if (!a) return null;
