@@ -57,7 +57,7 @@ export default function DoisJogadores() {
 
   const painel = (quem: 1 | 2, j: Jogador, setJ: (j: Jogador) => void) => {
     const cor = `rgb(${PERSONAGENS[j.ia].cor})`;
-    const cartas = cartasDaEscolha(j.baralho, p.baralhoDuelo, j.ia);
+    const cartas = cartasDaEscolha(j.baralho, p.baralhoDuelo, p.iaAtual);
     const paleta = paletaDe(j.ia);
     return (
       <section aria-label={`Jogador ${quem}`} className="pixel-box flex min-w-0 flex-col gap-3 p-3 sm:p-4" style={{ boxShadow: `0 0 0 3px ${cor}` }}>
@@ -146,8 +146,8 @@ export default function DoisJogadores() {
             rival={j2.ia}
             doisJogadores
             baralhos2j={{
-              eu: cartasDaEscolha(j1.baralho, p.baralhoDuelo, j1.ia),
-              rival: cartasDaEscolha(j2.baralho, p.baralhoDuelo, j2.ia),
+              eu: cartasDaEscolha(j1.baralho, p.baralhoDuelo, p.iaAtual),
+              rival: cartasDaEscolha(j2.baralho, p.baralhoDuelo, p.iaAtual),
               nomeEu: nomeDaEscolha(j1.baralho),
               nomeRival: nomeDaEscolha(j2.baralho),
             }}

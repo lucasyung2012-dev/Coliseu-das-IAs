@@ -15,7 +15,7 @@ export function nomeDaEscolha(escolha: EscolhaBaralho): string {
   return escolha === 'salvo' ? 'Montado na Sala' : ESTILOS[escolha].nome;
 }
 
-/** As 8 cartas de uma escolha. O "salvo" é o baralho da Sala do Duelo (ou o inicial da IA, se não houver). */
+/** As 8 cartas de uma escolha. O "salvo" é o baralho da Sala do Duelo (ou o inicial da IA da Sala, se não houver): igual para os dois jogadores. */
 export function cartasDaEscolha(escolha: EscolhaBaralho, salvo: unknown, ia: IaId): TipoCarta[] {
   return escolha === 'salvo' ? validarBaralho(salvo, baralhoInicial(ia)) : [...ESTILOS[escolha].cartas];
 }

@@ -2292,6 +2292,9 @@ body.luta-acao-aberta .coliseu-conteudo .minimapa { width: 5.5rem; }
 @media (min-width: 600px) {
   /* o cabeçalho do painel (jogador, ânfora, manga e golpe) quebra a linha em vez de vazar para fora */
   .duelo-2j-mesa .dp-metade .dp-painel > div:first-child { flex-wrap: wrap; justify-content: center; }
+  /* ânfora, manga e golpe um pouco menores e sem o número da tecla (é toque): as cartas cabem inteiras na tela */
+  .duelo-2j-mesa .dp-metade .dp-painel > div:first-child > div { zoom: 0.78; }
+  .duelo-2j-mesa .dp-cartas .num-tecla { display: none !important; }
 }
 @media (min-width: 600px) and (orientation: portrait) {
   /* iPad em pé: sobra altura, então a arena de cada um fica mais alta */

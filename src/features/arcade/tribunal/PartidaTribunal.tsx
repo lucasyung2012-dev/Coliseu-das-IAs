@@ -401,8 +401,9 @@ function CadeiraJurado(props: {
       <div className="mx-auto w-9 sm:w-14">
         <JuradoPixel jurado={props.jurado} />
       </div>
-      <p className="mt-1 truncate font-pixel text-[7px] sm:text-[9px]" style={{ color: j.toga }}>
-        {j.nome.toUpperCase()}
+      {/* Nome inteiro (20/12/2026: em letra de pixel ele era cortado, "ESTRAT…"), na letra normal, que é mais estreita */}
+      <p className="mt-1 hyphens-auto text-[10px] font-semibold leading-tight [overflow-wrap:anywhere] sm:text-[11px] lg:text-xs" style={{ color: j.toga }}>
+        {j.nome}
       </p>
       <p className="mt-0.5 text-[11px] leading-tight text-muted sm:text-xs" title="Ama · gosta · não gosta">
         {TEMAS[g.ama].icone}

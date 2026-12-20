@@ -104,7 +104,7 @@ export function CartaVisual({
       </span>
       {/* Nome escrito no pergaminho */}
       <span
-        className={`mx-1 mt-1 px-0.5 font-pixel leading-snug text-[#3a2410] ${mini ? 'text-[6px] sm:text-[7px]' : 'text-[8px] sm:text-[11px]'}`}
+        className={`mx-1 mt-1 px-0.5 font-pixel leading-snug text-[#3a2410] [overflow-wrap:anywhere] ${mini ? 'text-[6px] sm:text-[7px]' : 'text-[8px] sm:text-[11px]'}`}
         style={{ textShadow: `0 0 1px ${corNome}` }}
       >
         {info.nome.toUpperCase()}

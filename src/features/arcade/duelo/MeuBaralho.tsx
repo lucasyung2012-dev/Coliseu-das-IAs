@@ -107,7 +107,7 @@ export default function SalaDoDuelo() {
                 {mensagem || (completo ? 'Toque numa carta do seu baralho para tirar.' : `Faltam ${TAMANHO_BARALHO - escolhidas.length} cartas: escolha embaixo.`)}
               </p>
               {/* As 8 cartas do baralho, grandes (2 fileiras de 4) para dar para ler */}
-              <ul className="grid grid-cols-4 gap-2 sm:gap-3 md:grid-cols-8">
+              <ul className="grid grid-cols-4 gap-2 sm:gap-3">
                 {Array.from({ length: TAMANHO_BARALHO }, (_, i) => {
                   const c = escolhidas[i];
                   return (

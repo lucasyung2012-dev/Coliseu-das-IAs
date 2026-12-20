@@ -973,7 +973,7 @@ function CartaNaMao(props: {
         tamanho={props.compacto ? 'colecao' : 'mao'}
         rodape={
           <>
-            <span className="mt-auto hidden pb-0.5 font-pixel text-[7px] text-muted sm:block">[{numero}]</span>
+            <span className="num-tecla mt-auto hidden pb-0.5 font-pixel text-[7px] text-muted sm:block">[{numero}]</span>
             {/* Barra de carga: cheia = +1 de força (custa +1 gota) */}
             {carrega && (
               <span className="relative mt-auto block h-3 w-full border border-black bg-black/60 sm:h-4" aria-hidden>
