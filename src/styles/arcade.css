@@ -2435,6 +2435,9 @@ body:has([aria-modal='true'] .area-jogo) .area-jogo:not([aria-modal='true'] .are
    VOLTAR, a MOCHILA e a placa do andar. Os botões dos lados saem da área dela. */
 .tela-jogo .hud-esq { left: max(2%, calc(env(safe-area-inset-left, 0px) + 0.3rem)); }
 .tela-jogo .hud-dir { right: max(2%, calc(env(safe-area-inset-right, 0px) + 0.3rem)); }
+/* (20/12/2026) e de cima também: em pé, o recorte da câmera e a barra do iPhone ficam no alto; os botões e o
+   objetivo descem o recuo de cima (deitado o recuo de cima é zero e nada muda) */
+.tela-jogo :is(.hud-esq, .hud-dir, .objetivo-cidade) { margin-top: env(safe-area-inset-top, 0px); }
 
 /* Nos minigames o minimapa sai (ele cobria peças do jogo); o mapa continua no MENU. */
 .em-desafio .hud-minimapa { display: none; }
@@ -2799,3 +2802,26 @@ main[data-menu='jogo'] {
 }
 /* A tela velha de fliperama (as linhas do CRT) fica bem fraquinha nos menus. */
 [data-menu='jogo'] .crt-overlay { opacity: 0.35; }
+
+/* O FILME DO COMEÇO EM TELA CHEIA (20/12/2026, a Fernanda, celular deitado 932x430: "a cutscene vira uma caixa de
+   ~500x290 no meio da tela, e o toque só vale dentro dela"). No celular e no iPad (como as cenas do jogo, .cena-jogo)
+   e em qualquer tela deitada baixinha: a cena enche a tela, a fala fica por cima dela, embaixo, e tocar em qualquer
+   lugar da cena segue o texto. O PULAR O COMEÇO fica no canto de cima, longe do recorte da câmera. */
+@media (hover: none) and (pointer: coarse), (orientation: landscape) and (max-height: 560px) {
+  .filme-tela-cheia { position: fixed !important; inset: 0; z-index: 40; display: block !important; background: #000; overflow: hidden; }
+  .filme-tela-cheia .palco-historia { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; aspect-ratio: auto !important; border: 0; border-radius: 0; box-shadow: none; }
+  .filme-tela-cheia .palco-historia > .bg-black.h-\[7\%\] { display: none; }
+  .filme-tela-cheia .caixa-cutscene {
+    position: absolute; z-index: 35; width: auto; max-width: 46rem; margin-inline: auto; background: rgb(0 0 0 / 0.82);
+    left: max(0.6rem, env(safe-area-inset-left)); right: max(0.6rem, env(safe-area-inset-right));
+    bottom: calc(max(0.4rem, env(safe-area-inset-bottom)) + 1.7rem);
+  }
+  .filme-tela-cheia .palco-historia > .absolute.bottom-\[0\.6\%\] { bottom: max(0.3rem, env(safe-area-inset-bottom)); right: max(0.5rem, env(safe-area-inset-right)); }
+  .filme-tela-cheia > .pular-comeco { top: max(0.4rem, env(safe-area-inset-top)); right: max(0.5rem, env(safe-area-inset-right)); }
+  body:has(.filme-tela-cheia) .botao-som { display: none; }
+}
+@media (orientation: landscape) and (max-height: 560px) {
+  /* deitado: a fala mais baixinha (sobra mais cena) */
+  .filme-tela-cheia .caixa-cutscene { padding: 0.45rem 0.7rem; }
+  .filme-tela-cheia .caixa-cutscene .min-h-\[3\.9em\] { min-height: 2.6em; }
+}

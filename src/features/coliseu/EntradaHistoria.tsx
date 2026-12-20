@@ -454,7 +454,7 @@ export default function EntradaHistoria({ onFim }: { onFim: () => void }) {
       role="dialog"
       aria-label="Entrada do Coliseu"
       onPointerDown={toque}
-      className={`fixed inset-0 z-[100] cursor-pointer select-none overflow-hidden bg-[#0a0604] transition-opacity duration-300 ${saindo ? 'opacity-0' : 'opacity-100'}`}
+      className={`fixed inset-0 z-[100] cursor-pointer select-none overflow-hidden bg-[#0a0604] transition-opacity duration-300 ${saindo ? 'pointer-events-none opacity-0' : 'opacity-100'}`}
     >
       <canvas ref={tela} className="absolute inset-0 h-full w-full" style={{ imageRendering: 'pixelated' }} aria-hidden />
       {fase >= 2 &&

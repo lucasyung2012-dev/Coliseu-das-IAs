@@ -1,13 +1,35 @@
 import { useEffect, useState } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { dicaJaVista, guardarDicaVista } from '@/game/roma/dicasCidade';
+import { dica, temToque } from '@/ui/toque';
+
+/**
+ * Os textos da dica: no celular e no iPad falam do dedo; no computador, do teclado e do mouse (20/12/2026, o Caio
+ * no notebook: "ela só fala de roda da esquerda e arraste o dedo").
+ */
+export function textosDaDica(toque: boolean = temToque()) {
+  return toque
+    ? {
+        andar: 'ANDAR: ARRASTE A RODA DA ESQUERDA (TECLADO: WASD OU SETAS)',
+        camera: 'GIRAR A CÂMERA: ARRASTE O DEDO NA TELA',
+        usar: 'O BOTÃO DA DIREITA ACENDE PERTO DE PESSOAS E PORTAS',
+        fechar: dica('TOQUE PARA FECHAR', true),
+      }
+    : {
+        andar: 'ANDAR: WASD OU SETAS (SHIFT CORRE, ESPAÇO PULA)',
+        camera: 'GIRAR A CÂMERA: SEGURE O BOTÃO DIREITO DO MOUSE E ARRASTE',
+        usar: 'PERTO DE PESSOAS E PORTAS, APERTE E (OU O BOTÃO DA DIREITA)',
+        fechar: dica('APERTE UMA TECLA OU TOQUE PARA FECHAR', false),
+      };
+}
 
 /**
  * A DICA DA PRIMEIRA VEZ NA CIDADE (20/12/2026, dicasCidade.ts): três desenhos pequenos (andar, girar a câmera,
- * o botão de usar). Não tapa o jogo: qualquer toque ou tecla fecha, e não volta mais.
+ * o botão de usar). Não tapa o jogo: qualquer toque ou tecla (Esc, Enter, andar) fecha, e não volta mais.
  * Os textos são RASCUNHO para o Lucas.
  */
 export function DicaDaCidade({ pausada = false, depoisDe = 2600 }: { pausada?: boolean; depoisDe?: number }) {
+  const [textos] = useState(() => textosDaDica());
   const [fase, setFase] = useState<'esperando' | 'mostrando' | 'fim'>(() => (dicaJaVista() ? 'fim' : 'esperando'));
   // espera a cidade aparecer (o desenho 3D demora um pouco para montar) e a câmera da entrada terminar
   const [pronta, setPronta] = useState(false);
@@ -32,12 +54,20 @@ export function DicaDaCidade({ pausada = false, depoisDe = 2600 }: { pausada?: b
       guardarDicaVista();
       setFase('fim');
     };
+    // Esc e Enter só fecham a dica (não abrem mais nada atrás dela); as outras teclas fecham e já andam
+    const tecla = (ev: KeyboardEvent) => {
+      if (ligado && (ev.key === 'Escape' || ev.key === 'Enter')) {
+        ev.preventDefault();
+        ev.stopImmediatePropagation();
+      }
+      fechar();
+    };
     window.addEventListener('pointerdown', fechar, true);
-    window.addEventListener('keydown', fechar, true);
+    window.addEventListener('keydown', tecla, true);
     return () => {
       window.clearTimeout(pronto);
       window.removeEventListener('pointerdown', fechar, true);
-      window.removeEventListener('keydown', fechar, true);
+      window.removeEventListener('keydown', tecla, true);
     };
   }, [fase]);
   if (fase !== 'mostrando' || pausada) return null;
@@ -52,7 +82,7 @@ export function DicaDaCidade({ pausada = false, depoisDe = 2600 }: { pausada?: b
           <span className="relative block h-6 w-6 shrink-0 rounded-full border-2 border-[#c8962a] bg-black/60 lg:h-9 lg:w-9" aria-hidden>
             <span className="dica-joystick absolute left-1/2 top-[18%] block h-3 w-3 -translate-x-1/2 rounded-full border border-[#5a3a10] bg-[#f2c14e] lg:h-4 lg:w-4" />
           </span>
-          <span className={texto}>ANDAR: ARRASTE A RODA DA ESQUERDA (TECLADO: WASD OU SETAS)</span>
+          <span className={texto}>{textos.andar}</span>
         </div>
         <div className={linha}>
           <span className="relative flex h-6 w-6 shrink-0 items-center justify-center lg:h-9 lg:w-9" aria-hidden>
@@ -66,7 +96,7 @@ export function DicaDaCidade({ pausada = false, depoisDe = 2600 }: { pausada?: b
               <Icone nome="dir" className="w-full" />
             </span>
           </span>
-          <span className={texto}>GIRAR A CÂMERA: ARRASTE O DEDO NA TELA</span>
+          <span className={texto}>{textos.camera}</span>
         </div>
         <div className={linha}>
           <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full border-2 border-[#f2c14e] bg-black/60 lg:h-9 lg:w-9" aria-hidden>
@@ -74,10 +104,10 @@ export function DicaDaCidade({ pausada = false, depoisDe = 2600 }: { pausada?: b
               <Icone nome="balao" className="w-full" />
             </span>
           </span>
-          <span className={texto}>O BOTÃO DA DIREITA ACENDE PERTO DE PESSOAS E PORTAS</span>
+          <span className={texto}>{textos.usar}</span>
         </div>
       </div>
-      <p className="mt-1 text-center font-pixel text-[6px] text-[#c8b890] sm:text-[8px]">TOQUE PARA FECHAR</p>
+      <p className="mt-1 text-center font-pixel text-[6px] text-[#c8b890] sm:text-[8px]">{textos.fechar}</p>
     </div>
   );
 }

@@ -9,6 +9,7 @@ import { frenteDoMovel, movel3d } from './moveis3d';
 import { BURACO_DA_DESCIDA, escadaDaCasa } from './moveis3d/escadaCasa';
 import { ehDoColiseu, enfeitarColiseu, materialDaArcada, pintarChaoDoColiseu } from './coliseu3d';
 import { arredoresDaArena, pintarChaoDaArena } from './arena3d';
+import { emBlocos } from './rua3d';
 
 /**
  * OS INTERIORES EM 3D (06/12/2026, o Lucas: "o interior de todas as casas agora é 3D também").
@@ -54,8 +55,21 @@ function coluna(x: number, y: number, chao: number, alto: number) {
   return g;
 }
 
-/** Um desenho em pé, virado para a câmera (a âncora é o pé). */
-function emPe(c: HTMLCanvasElement, larg: number, alt: number) {
+/**
+ * Um desenho em pé (a âncora é o pé, a frente para o sul).
+ * (20/12/2026, o Lucas: "as coisas ainda mexem com a minha câmera") antes era uma placa que virava para a câmera;
+ * agora o desenho vira blocos com grossura (rua3d.ts, `emBlocos`) e fica PARADO no mundo, como os móveis 3D:
+ * girando a câmera, se vê o lado e as costas dele. `fundo` é a grossura; a frente fica no pé.
+ * Sem tela de verdade (os testes), fica a placa de antes.
+ */
+function emPe(c: HTMLCanvasElement, larg: number, alt: number, fundo = Math.min(0.6, Math.max(0.2, larg * 0.3))) {
+  const bl = emBlocos(c, larg, alt, fundo);
+  if (bl) {
+    bl.geometry.translate(0, 0, -fundo / 2);
+    bl.userData.solido = true;
+    bl.userData.tam = { w: larg, h: alt };
+    return bl;
+  }
   const geo = new THREE.PlaneGeometry(larg, alt);
   geo.translate(0, alt / 2, 0);
   return new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: textura(c), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide }));
@@ -205,7 +219,9 @@ export interface Interior {
   /** O que fica virado para a câmera. */
   emPe: THREE.Object3D[];
   /** As fileiras de parede (inteiras e fixas); `alto` é a altura delas. */
-  fileiras: { z: number; m: THREE.Object3D; alto?: number }[];
+  fileiras: { z: number; m: THREE.Object3D; alto?: number; cel?: number[]; k?: Float32Array }[];
+  /** 20/12: o véu escuro de cada cômodo da casa grande (cobre o cômodo onde ele não está). */
+  veus?: { x0: number; y0: number; x1: number; y1: number; m: THREE.Mesh; k: number }[];
   /** Os móveis e colunas em pé (desbotam quando ficam entre a câmera e o gladiador). */
   moveis: THREE.Object3D[];
   /** A janela de verdade (os quartos do Ludus): pinta o céu da hora (fração do dia, de 0 a 1). */
@@ -402,7 +418,7 @@ export function montarCasaPorDentro(ro: Roma, p: Predio): Interior {
       ct.fillStyle = '#fff0b0';
       ct.fillRect(3, 12, 1, 1);
     }
-    const lamp = emPe(t, 0.4, 1.2);
+    const lamp = emPe(t, 0.4, 1.2, 0.12);
     lamp.position.set((x0 + x1) / 2, chao + H - 1.25, z0 + 1 + (z1 - z0 - 2) * 0.35);
     g.add(lamp);
     lista.push(lamp);
@@ -598,7 +614,7 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
       linha.instanceMatrix.needsUpdate = true;
       if (linha.instanceColor) linha.instanceColor.needsUpdate = true;
       g.add(linha);
-      fileiras.push({ z: y, m: linha, alto: altoAqui });
+      fileiras.push({ z: y, m: linha, alto: altoAqui, cel });
       // a beirada de pedra em cima do muro (sobe e desce junto com ele: fica dentro da fileira)
       if (muro) {
         const beira = new THREE.InstancedMesh(bloco, matBeira, cel.length);
@@ -690,7 +706,27 @@ export function montarSala(sala: SalaRoma, saidas: { x: number; y: number }[]): 
           arena?.janela(f, performance.now());
         }
       : doJardim;
-  return { g, emPe: lista, fileiras, moveis, janela, ...(arena ? { fundo: arena.fundo } : {}) };
+  // 20/12/2026 (o Lucas: "na cozinha eu vejo por cima das paredes os outros cômodos e lá fora"): na casa grande,
+  // cada cômodo tem um véu escuro (uma caixa do chão até o alto da parede). O cômodo onde ele está fica limpo; os
+  // outros escurecem, como o "corte" dos jogos de câmera de cima: dá para ver que tem um cômodo ali, mas a
+  // atenção fica no cômodo dele (velarComodos)
+  const veus: NonNullable<Interior['veus']> = [];
+  if (naCasa)
+    for (const cm of sala.comodos ?? []) {
+      const w = cm.x1 - cm.x0 + 1;
+      const h = cm.y1 - cm.y0 + 1;
+      if (w < 1 || h < 1) continue;
+      const geo = new THREE.BoxGeometry(w, alto + 0.06, h);
+      geo.translate(cm.x0 + w / 2, (alto + 0.06) / 2, cm.y0 + h / 2);
+      // só a face de fora (com a câmera dentro do cômodo de outro, ele não escurece a tela inteira) e desenhado
+      // antes das coisas transparentes: o gladiador e a gente nunca ficam escuros atrás de um véu
+      const veu = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ color: '#0b0806', transparent: true, opacity: 0, depthWrite: false, side: THREE.FrontSide }));
+      veu.visible = false;
+      veu.renderOrder = -1;
+      g.add(veu);
+      veus.push({ x0: cm.x0, y0: cm.y0, x1: cm.x1, y1: cm.y1, m: veu, k: 0 });
+    }
+  return { g, emPe: lista, fileiras, moveis, janela, ...(veus.length ? { veus } : {}), ...(arena ? { fundo: arena.fundo } : {}) };
 }
 
 /** O desenho do vão da porta (16 × 32): o arco de pedra, o corredor escuro e a luz lá no fim. */
@@ -961,6 +997,72 @@ export function cortarFrente(i: Interior, zHeroi: number) {
     const alvo = tapaOPe(f.z, zHeroi) ? Math.min(1, PAREDE_CORTADA / (f.alto ?? ALTO_DA_PAREDE)) : 1;
     f.m.scale.y += (alvo - f.m.scale.y) * 0.2;
   }
+}
+
+/** O quanto o cômodo onde ele não está escurece (0 = nada; o véu nunca fica preto: a planta continua se lendo). */
+export const VEU_DO_COMODO = 0.62;
+
+/**
+ * Os véus dos cômodos (a casa grande): o cômodo onde ele está (x, y no chão da sala) clareia, os outros escurecem,
+ * devagar. Fora de todo cômodo (no corredor, na porta) ficam todos um pouco escuros. `passo`: o quanto anda neste
+ * quadro (0 a 1).
+ */
+export function velarComodos(i: Interior, x: number, y: number, passo = 0.12) {
+  const xi = Math.floor(x);
+  const yi = Math.floor(y);
+  for (const v of i.veus ?? []) {
+    const aqui = xi >= v.x0 && xi <= v.x1 && yi >= v.y0 && yi <= v.y1;
+    v.k += ((aqui ? 0 : VEU_DO_COMODO) - v.k) * passo;
+    if (Math.abs(v.k) < 0.005) v.k = 0;
+    v.m.visible = v.k > 0;
+    (v.m.material as THREE.MeshBasicMaterial).opacity = v.k;
+  }
+}
+
+/**
+ * A parede entre a câmera e ele abaixa (20/12/2026, o Lucas: "dentro de casa o herói some"). Antes só as fileiras
+ * ao sul abaixavam (a câmera ficava sempre no sul); com a câmera dando a volta, cada bloco de parede que fica na
+ * faixa entre ele (hx, hz) e a câmera (cx, cz) desce até o rodapé, devagar, e sobe de volta quando sai da faixa.
+ * Devolve quantos blocos estão abaixando (os testes conferem).
+ */
+export function abaixarParedesNaFrente(i: Interior, hx: number, hz: number, cx: number, cz: number, passo = 0.2, largura = 1.35) {
+  const dx = cx - hx;
+  const dz = cz - hz;
+  const dist = Math.hypot(dx, dz);
+  const ux = dist > 0.01 ? dx / dist : 0;
+  const uz = dist > 0.01 ? dz / dist : 1;
+  const mm = new THREE.Matrix4();
+  let baixos = 0;
+  for (const f of i.fileiras) {
+    if (!f.cel || !(f.m as THREE.InstancedMesh).isInstancedMesh) continue;
+    const alto = f.alto ?? ALTO_DA_PAREDE;
+    if (alto <= 1.3) continue; // o muro baixo do jardim não tapa ninguém
+    const malha = f.m as THREE.InstancedMesh;
+    const k = (f.k ??= new Float32Array(f.cel.length).fill(1));
+    const corte = Math.min(1, PAREDE_CORTADA / alto);
+    let mudou = false;
+    f.cel.forEach((x, n) => {
+      const vx = x + 0.5 - hx;
+      const vz = f.z + 0.5 - hz;
+      const ao = vx * ux + vz * uz;
+      const lado = Math.abs(vx * uz - vz * ux);
+      const tapa = ao > -0.55 && ao < dist + 0.5 && lado < largura;
+      const alvo = tapa ? corte : 1;
+      if (tapa) baixos++;
+      const antes = k[n]!;
+      let agora = antes + (alvo - antes) * passo;
+      if (Math.abs(agora - alvo) < 0.004) agora = alvo;
+      if (agora === antes) return;
+      k[n] = agora;
+      mm.makeScale(1, alto * agora, 1).setPosition(x + 0.5, 0, f.z + 0.5);
+      malha.setMatrixAt(n, mm);
+      mudou = true;
+    });
+    if (mudou) {
+      malha.instanceMatrix.needsUpdate = true;
+    }
+  }
+  return baixos;
 }
 
 export type { TipoMovel };

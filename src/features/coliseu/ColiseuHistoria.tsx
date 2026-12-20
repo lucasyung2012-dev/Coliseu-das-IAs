@@ -137,6 +137,12 @@ export default function ColiseuHistoria() {
     gravarSaveHistoria(novo);
     setTela({ tipo: 'jogo', id: novo.id });
   };
+  /** "+ NOVA HISTÓRIA" (o botão e o cartão da Parte 1): começa pelo prólogo. */
+  const novaHistoria = () => {
+    desbloquear();
+    tocar('selecionar');
+    setTela({ tipo: 'prologo' });
+  };
 
   // O segredo: com os três pedaços da chave, aparece uma grade no chão do título. Três toques abrem.
   const temChave = chaveCompleta(p.historiaSegredos);
@@ -351,16 +357,12 @@ export default function ColiseuHistoria() {
             </header>
 
             {/* As Partes da história, como cartazes de filme */}
-            <PrateleiraPartes saves={saves} />
+            <PrateleiraPartes saves={saves} onNova={novaHistoria} />
 
             <>
             <button
               type="button"
-              onClick={() => {
-                desbloquear();
-                tocar('selecionar');
-                setTela({ tipo: 'prologo' });
-              }}
+              onClick={novaHistoria}
               className="pixel-box pixel-hover flex items-center justify-center gap-3 py-4 font-pixel text-sm text-[#f2c14e] sm:text-base"
             >
               + NOVA HISTÓRIA
@@ -1129,7 +1131,7 @@ const PARTES: { n: number; nome: string; cor: string; lugar: Lugar }[] = [
 ];
 const COR_DA_PARTE = (n: number) => PARTES.find((x) => x.n === n)?.cor ?? '#f2c14e';
 
-function PrateleiraPartes({ saves }: { saves: SaveHistoria[] }) {
+function PrateleiraPartes({ saves, onNova }: { saves: SaveHistoria[]; onNova: () => void }) {
   const terminouParte1 = saves.some((s) => s.unica && saveCompleto(s));
   const temSave = saves.some((s) => s.unica && !saveCompleto(s));
   return (
@@ -1138,7 +1140,7 @@ function PrateleiraPartes({ saves }: { saves: SaveHistoria[] }) {
         const aberta = pt.n === 1;
         const destravada = pt.n === 1 || (pt.n === 2 && terminouParte1);
         return (
-          <li key={pt.n} className="pixel-box relative aspect-[3/4] overflow-hidden bg-black [@media(max-height:520px)]:aspect-[4/3]" style={{ boxShadow: `0 0 0 2px ${destravada ? pt.cor : '#2a2630'}` }}>
+          <li key={pt.n} className={`pixel-box relative aspect-[3/4] overflow-hidden bg-black [@media(max-height:520px)]:aspect-[4/3] ${aberta ? 'pixel-hover cursor-pointer' : ''}`} style={{ boxShadow: `0 0 0 2px ${destravada ? pt.cor : '#2a2630'}` }}>
             <div className={`absolute inset-0 ${destravada ? '' : 'brightness-[0.25] grayscale'}`} aria-hidden>
               <CenarioHistoria lugar={pt.lugar} />
             </div>
@@ -1164,6 +1166,9 @@ function PrateleiraPartes({ saves }: { saves: SaveHistoria[] }) {
                 {aberta ? (terminouParte1 ? 'terminada: jogue de novo' : temSave ? 'continue abaixo' : 'jogue já: nova história') : destravada ? 'chega em breve' : pt.n === 2 ? 'abre quando terminar a Parte 1' : 'abre depois da Parte 2'}
               </span>
             </div>
+            {/* O CARTÃO DA PARTE 1 É UM BOTÃO (20/12/2026, a Karina: "clicar no cartão da Parte 1 não fez nada, só o
+                botão de baixo"). O cartão inteiro faz o mesmo que o "+ NOVA HISTÓRIA". */}
+            {aberta && <button type="button" className="absolute inset-0 z-[2] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f2c14e]" aria-label={`Parte ${pt.n}, ${pt.nome}: nova história`} onClick={onNova} />}
           </li>
         );
       })}

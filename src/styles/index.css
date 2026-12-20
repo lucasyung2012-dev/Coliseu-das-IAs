@@ -52,16 +52,48 @@
   --accent-2: 255 64 200;
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
+/* A TELA PARADA (20/12/2026, o Lucas no iPhone em pé e no iPad: "tem uma rebarba preta embaixo e dá pra rolar a
+   tela e dar zoom"). A causa: o body tinha o espaço da ilha e da barrinha de baixo (safe area) como padding e as
+   telas tinham min-height 100vh; no iPhone isso soma mais que a tela, a página inteira rolava e embaixo sobrava uma
+   faixa do fundo do body. Agora:
+   - a página (html/body) fica presa do tamanho da tela e nunca rola nem "balança";
+   - quem rola é o #root, por dentro (telas compridas: Configurações, listas, mapa de troféus...);
+   - o espaço da ilha e da barrinha vira uma borda transparente da própria tela (o fundo dela continua até a borda
+     do aparelho, sem faixa de outra cor). As telas presas (fixed: tela inicial, lutas, cenas) cuidam do seu. */
+html {
+  height: 100%;
+  overflow: hidden;
+  overscroll-behavior: none;
+  background: rgb(var(--bg));
 }
 
 body {
   @apply bg-bg font-sans text-fg antialiased;
-  padding-top: env(safe-area-inset-top, 0px);
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+  position: fixed;
+  inset: 0;
+  margin: 0;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+#root {
+  height: 100%;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: none;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* min-h-screen (100vh) no iPhone é maior que a parte que aparece: vira a altura do #root. */
+#root > .min-h-screen,
+#root > .min-h-\[100dvh\] {
+  min-height: 100%;
+}
+
+#root > :not(.fixed):not(.absolute) {
+  border-top: env(safe-area-inset-top, 0px) solid transparent;
+  border-bottom: env(safe-area-inset-bottom, 0px) solid transparent;
+  background-origin: border-box;
 }
 
 :focus-visible {

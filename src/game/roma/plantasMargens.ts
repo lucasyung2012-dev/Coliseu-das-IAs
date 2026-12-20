@@ -797,7 +797,7 @@ const cozinha = (w: number, piso: Piso = LADRILHO, mais: Partial<Sala> = {}): Sa
 });
 const latrina = (w: number, piso: Piso = LADRILHO_AZUL): Sala => ({ nome: 'latrina', w, piso, n: ['latrina', 'pilha-toalhas'], m: [[2, 3, 'banco-banho']] });
 const sala = (w: number, piso: Piso, mais: Partial<Sala> = {}): Sala => ({
-  nome: 'sala', w, piso, n: ['janela-arco', 'vaso-grande', 2, 'larario'], m: [[2, 3, 'mesa'], [2, 4, 'banco', 'norte'], [2, 2, 'tapete']], mais: ['mesa-xadrez'], ...mais,
+  nome: 'sala', w, piso, n: ['janela-arco', 'vaso-grande', 2, 'larario'], m: [[2, 3, 'mesa'], [2, 4, 'banco', 'norte'], [2, 2, 'tapete']], ...mais,
 });
 
 const bau = (M: Montada, k: number, comodo: string, tipo: TipoMovel, titulo: string, cima: [string, string, string], fundo: [string, string, string]) =>
@@ -865,7 +865,7 @@ const BARQUEIROS = casa({
     { nome: 'sala dos remos', w: 12, piso: TABUA_BARCO, mais: ['rolos-corda', 'boia-cortica', 'barril', 'barril', 'rolos-corda', 'caixas-velhas', 'sacos-grao', 'tabuas-empilhadas', 'banco'], n: ['remos-na-parede', 'remos-na-parede', 2, 'mapa-mar', 'lamparina-pendurada'], s: ['banco-espera', 4, 'barril'], m: [[4, 3, 'mesa-barqueiro'], [4, 4, 'banco', 'norte'], [5, 4, 'banco', 'norte']] },
     { nome: 'sala das cordas', w: 10, piso: TERRA, mais: ['barril', 'rolos-corda', 'caixas-velhas', 'sacos-grao', 'tabuas-empilhadas', 'banco'], n: ['rolos-corda', 'rolos-corda', 'boias'], m: [[3, 3, 'barril']] },
   ],
-  fundo: [{ nome: 'quarto dos barqueiros', w: 12, piso: TABUA, n: ['cama-palha', 1, 'cama-palha', 1, 'cama-palha'], s: ['bau-viajante', 'cesto-roupa'], m: [[5, 4, 'mesa']] }, cozinha(7, LADRILHO_CLARO), latrina(8), sala(9, PEDRA_RIO)],
+  fundo: [{ nome: 'quarto dos barqueiros', w: 12, piso: TABUA, n: ['cama-palha', 1, 'cama-palha', 1, 'cama-palha'], s: ['bau-viajante', 'cesto-roupa'], m: [[5, 4, 'mesa']] }, cozinha(7, LADRILHO_CLARO), latrina(8), sala(9, PEDRA_RIO, { mais: ['mesa-xadrez'] })],
 });
 const CASA_BARQUEIROS = pronta(BARQUEIROS, [0, 'quarto dos barqueiros', 'cama-palha'], [0, 'sala dos remos', 'banco'], [
   BARQUEIROS.olhe(BARQUEIROS.achar(0, 'sala dos remos', 'mesa-barqueiro'), 'Na mesa, o mapa do Caminho dos Barqueiros: do Pesqueiro até Óstia, com cada pedra do rio marcada. Uma pedra tem um nome: "A QUE COME BARCO".'),
@@ -952,7 +952,7 @@ const OPIMIO = casa({
     { nome: 'sala das histórias', w: 15, piso: MOSAICO, mais: ['pilha-almofadas', 'castical', 'vaso-grande', ...MAIS_OFICIO], n: ['afresco', 2, 'larario', 2, 'janela-arco'], m: [[3, 2, 'banco-comprido', 'sul'], [3, 5, 'banco-comprido', 'norte'], [10, 3, 'cadeira-balanco']] },
     { nome: 'sala dos mapas velhos', w: 11, piso: TABUA_ESCURA, mais: ['livros-chao', 'caixote-livros', ...MAIS_OFICIO], n: ['estante', 2, 'pilha-mapas'], m: [[3, 3, 'mesa-mapa']] },
   ],
-  fundo: [quarto('quarto do Opímio', 8, TABUA_VELHA, 'cama', 'caixa-lembrancas'), cozinha(8, LADRILHO_CLARO), sala(7, TABUA_MEL), latrina(7)],
+  fundo: [quarto('quarto do Opímio', 8, TABUA_VELHA, 'cama', 'caixa-lembrancas'), cozinha(8, LADRILHO_CLARO), sala(7, TABUA_MEL, { mais: ['mesa-xadrez'] }), latrina(7)],
 });
 const CASA_OPIMIO = pronta(OPIMIO, [0, 'quarto do Opímio', 'cama'], [0, 'sala das histórias', 'banco-comprido'], [
   OPIMIO.olhe(OPIMIO.achar(0, 'sala das histórias', 'cadeira-balanco'), 'A cadeira do Opímio. De noite, as crianças da Margem sentam nos bancos e ele conta da Roma de antes, quando todo mundo podia perguntar o que quisesse.'),
@@ -1147,7 +1147,7 @@ const TONDIO = casa({
     { nome: 'sala do barbeiro', w: 14, piso: XADREZ_PEIXE, mais: ['toalhas-barbeiro', 'balde-agua', 'banco', 'pilha-toalhas', ...MAIS_CASA], n: ['pentes-na-parede', 2, 'espelho-bronze', 'tesouras-na-parede'], m: [[3, 3, 'cadeira-barbeiro'], [9, 3, 'bacia-barbeiro']] },
     { nome: 'sala de espera', w: 12, piso: LADRILHO_CLARO, mais: ['banco', 'vaso-grande', 'castical', ...MAIS_CASA], n: ['banco-espera', 2, 'afresco'], m: [[3, 3, 'mesa-jogo-dados'], [3, 4, 'banco', 'norte']] },
   ],
-  fundo: [quarto('quarto do Tôndio', 8, TABUA_CLARA), cozinha(8, LADRILHO_AZUL), sala(7, MOSAICO_OSTIA), latrina(7)],
+  fundo: [quarto('quarto do Tôndio', 8, TABUA_CLARA), cozinha(8, LADRILHO_AZUL), sala(7, MOSAICO_OSTIA, { mais: ['mesa-xadrez'] }), latrina(7)],
 });
 const CASA_TONDIO = pronta(TONDIO, [0, 'quarto do Tôndio', 'cama'], [0, 'sala de espera', 'banco'], [
   TONDIO.olhe(TONDIO.achar(0, 'sala do barbeiro', 'cadeira-barbeiro'), 'A cadeira do Tôndio. Quem senta aqui conta tudo: o barbeiro sabe mais da Margem do que o templo de Jano.'),

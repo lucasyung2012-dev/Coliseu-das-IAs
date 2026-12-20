@@ -16,8 +16,19 @@ export function semSelecaoNemZoom() {
   document.addEventListener('contextmenu', (ev) => {
     if (!ehCampo(ev.target)) ev.preventDefault();
   });
-  // iOS: a pinça (gesture) e o toque duplo não dão zoom.
-  document.addEventListener('gesturestart', (ev) => ev.preventDefault());
+  // iOS: a pinça (gesture) e o toque duplo não dão zoom. (20/12/2026) Todas as fases do gesto do Safari, e também
+  // o touchmove de dois dedos que tenta ampliar (o Safari ignora o user-scalable=no fora do app instalado).
+  for (const tipo of ['gesturestart', 'gesturechange', 'gestureend']) {
+    document.addEventListener(tipo, (ev) => ev.preventDefault(), { passive: false });
+  }
+  document.addEventListener(
+    'touchmove',
+    (ev) => {
+      const escala = (ev as TouchEvent & { scale?: number }).scale;
+      if (escala !== undefined && escala !== 1) ev.preventDefault();
+    },
+    { passive: false },
+  );
   document.addEventListener('dblclick', (ev) => {
     if (!ehCampo(ev.target)) ev.preventDefault();
   });
