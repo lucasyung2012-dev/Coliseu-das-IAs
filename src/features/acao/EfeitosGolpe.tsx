@@ -155,7 +155,14 @@ export function FaiscasAcerto({ x, y, idade, dano, lado, cor }: { x: string; y: 
       {Array.from({ length: forte ? 10 : 7 }, (_, n) => {
         const ang = (lado > 0 ? 0 : Math.PI) + (n / (forte ? 9 : 6) - 0.5) * 2.2;
         const d = k * (5 + (n % 3) * 2.4) * tam;
-        return <span key={n} className="absolute block h-[0.45vmin] rounded-full" style={{ width: `${(2.4 - k * 1.8) * tam}vmin`, left: `${Math.cos(ang) * d}vmin`, bottom: `${Math.sin(ang) * d - k * k * 3}vmin`, rotate: `${-ang}rad`, background: n % 2 ? '#fff6c0' : '#ffb04a', boxShadow: '0 0 0.6vmin #ffb04a', opacity: 1 - k }} />;
+        return <span key={n} className="absolute block h-[0.45vmin]" style={{ width: `${(2.4 - k * 1.8) * tam}vmin`, left: `${Math.cos(ang) * d}vmin`, bottom: `${Math.sin(ang) * d - k * k * 3}vmin`, rotate: `${-ang}rad`, background: n % 2 ? '#fff6c0' : '#ffb04a', opacity: 1 - k }} />;
+      })}
+      {/* (20/12/2026) as faíscas em PIXEL: quadradinhos que pulam em passos (sem borrão), caindo com o peso */}
+      {Array.from({ length: forte ? 8 : 5 }, (_, n) => {
+        const ang = (lado > 0 ? 0.15 : Math.PI - 0.15) + ((n * 0.61) % 1 - 0.5) * 2.6;
+        const d = k * (4 + (n % 4) * 1.8) * tam;
+        const px = (v: number) => Math.round(v / 0.6) * 0.6;
+        return <span key={`px-${n}`} className="absolute block aspect-square" style={{ width: `${(n % 3 ? 0.8 : 1.2) * tam}vmin`, left: `${px(Math.cos(ang) * d)}vmin`, bottom: `${px(Math.sin(ang) * d + 2 * k - k * k * 6)}vmin`, background: n % 3 === 0 ? '#fff' : n % 2 ? cor : '#ffd04a', opacity: k > 0.75 ? (Math.floor(k * 20) % 2 ? 1 : 0) : 1 }} />;
       })}
       {/* os pedacinhos de máquina: saem voando e caem */}
       {Array.from({ length: forte ? 5 : 3 }, (_, n) => {
@@ -207,5 +214,48 @@ export function FaiscaDefesa({ x, y, idade, lado, perfeita, cor = '#f2c14e' }: {
         return <span key={i} className="absolute block" style={{ width: `${lado2 * tam}vmin`, height: `${lado2 * tam}vmin`, left: `${Math.cos(ang) * d}vmin`, bottom: `${Math.sin(ang) * d - k * k * 4}vmin`, background: i % 2 ? '#fff6c0' : cor, boxShadow: `0 0 0.5vmin ${cor}`, opacity: 1 - k }} />;
       })}
     </span>
+  );
+}
+
+/**
+ * O PODER DO INIMIGO (20/12/2026, "os poderes quase não se mexem"): o PREPARO (telegraph) e o SOLTAR.
+ * - Preparo (`k` de 0 a 1 até a hora): um anel em pixel no chão que fecha em volta dele, pontinhos subindo e, no
+ *   finalzinho, o brilho de "vai agora" em cima da cabeça.
+ * - Soltar (`k` de 0 a 1 logo depois): um anel que abre de uma vez e quadradinhos espirrando para a frente dele.
+ * Tudo dentro da caixa do inimigo (as posições em % dele), para servir na luta de lado e na diagonal.
+ */
+export function PreparoInimigo({ k, cor, t }: { k: number; cor: string; t: number }) {
+  const passo = Math.floor(t * 12);
+  const anel = 150 - k * 70;
+  return (
+    <>
+      <span className="pointer-events-none absolute left-1/2 block -translate-x-1/2 translate-y-1/2 rounded-[50%]" style={{ bottom: '0%', width: `${anel}%`, aspectRatio: '3 / 1', border: `0.5vmin dashed ${cor}`, opacity: 0.35 + k * 0.55, rotate: `${(passo % 4) * 6}deg`, zIndex: -1 }} />
+      {Array.from({ length: 5 }, (_, n) => {
+        const sobe = ((t * 1.6 + n * 0.21) % 1);
+        return <span key={n} className="pointer-events-none absolute block aspect-square w-[7%] min-w-[2px]" style={{ left: `${12 + n * 19}%`, bottom: `${Math.round(sobe * 8) * 10}%`, background: n % 2 ? '#fff' : cor, opacity: (1 - sobe) * (0.3 + k * 0.7) }} />;
+      })}
+      {k > 0.82 && (
+        <svg viewBox="-5 -5 10 10" className="pointer-events-none absolute left-1/2 block -translate-x-1/2" style={{ top: '-14%', width: `${26 + (passo % 2) * 8}%`, zIndex: 3 }} shapeRendering="crispEdges" aria-hidden>
+          <rect x="-0.5" y="-5" width="1" height="10" fill="#fff" />
+          <rect x="-5" y="-0.5" width="10" height="1" fill="#fff" />
+          <rect x="-1.5" y="-1.5" width="3" height="3" fill={cor} />
+        </svg>
+      )}
+    </>
+  );
+}
+
+export function SoltaInimigo({ k, cor, dir }: { k: number; cor: string; dir: number }) {
+  if (k <= 0 || k >= 1) return null;
+  return (
+    <>
+      <span className="pointer-events-none absolute left-1/2 top-1/2 block aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: `${60 + k * 120}%`, border: `${(1 - k) * 1.2 + 0.2}vmin solid ${cor}`, opacity: 1 - k, zIndex: 4 }} />
+      {k < 0.3 && <span className="pointer-events-none absolute left-1/2 top-1/2 block aspect-square -translate-x-1/2 -translate-y-1/2 rounded-full" style={{ width: '70%', background: `radial-gradient(circle, #fff 0 20%, ${cor}aa 45%, transparent 70%)`, opacity: 1 - k / 0.3, zIndex: 4 }} />}
+      {Array.from({ length: 6 }, (_, n) => {
+        const ang = (n / 5 - 0.5) * 1.8;
+        const d = Math.round(k * 9) * 10;
+        return <span key={n} className="pointer-events-none absolute block aspect-square w-[9%] min-w-[2px]" style={{ left: `${50 + dir * Math.cos(ang) * d}%`, top: `${45 + Math.sin(ang) * d * 0.6}%`, background: n % 2 ? '#fff' : cor, opacity: 1 - k, zIndex: 4 }} />;
+      })}
+    </>
   );
 }
