@@ -66,7 +66,7 @@ export default function SecaoConta() {
             </button>
           </div>
           <p className="text-xs text-muted">
-            Desconectar deixa o progresso neste aparelho e na nuvem. As próximas partidas aqui viram treino, até alguém conectar uma conta.
+            Desconectar não apaga nada: o progresso continua neste aparelho e na nuvem. As próximas partidas aqui viram treino, até alguém conectar uma conta.
           </p>
         </>
       ) : (
@@ -116,6 +116,26 @@ export default function SecaoConta() {
         </>
       )}
       {c.erro && <p className="text-xs text-[rgb(255_74_90)]">{c.erro}</p>}
+      <OndeFicaSalvo conectado={!!c.conta} />
+    </div>
+  );
+}
+
+/** O que é salvo onde: o progresso vai para a nuvem (com conta); as preferências ficam em cada aparelho. */
+function OndeFicaSalvo({ conectado }: { conectado: boolean }) {
+  return (
+    <div className="flex flex-col gap-2 border-t-2 border-line pt-3 text-xs">
+      <p className="font-pixel text-[9px] text-accent-2">O QUE FICA SALVO ONDE</p>
+      <p>
+        <strong>Progresso</strong>: troféus, Maestria, saves da História e, na Roma, caderno, missões, pedidos, objetos, baú, treinos, portas abertas e
+        explicações já vistas.{' '}
+        {conectado ? 'Fica neste aparelho e vai para a nuvem sozinho.' : 'Fica só neste aparelho. Com a conta, vai também para a nuvem.'}
+      </p>
+      <p>
+        <strong>Preferências</strong>: volume, sons, música, vozes, animações, tipo de luta e dificuldade do treino. Ficam só neste aparelho: cada
+        aparelho tem as suas.
+      </p>
+      <p className="text-muted">Limpar os dados do navegador apaga o que está só no aparelho. Ao entrar na conta num aparelho novo, o jogo junta os dois sem perder nada.</p>
     </div>
   );
 }

@@ -1,7 +1,8 @@
 import { useSyncExternalStore } from 'react';
 import { DROPBOX_APP_KEY } from '@/config';
 import { abrirLogin, capturarVolta, gravarArquivo, lerArquivo, quemSou, sair, terminarLogin, tokenDeAcesso, type ModoLogin } from '@/services/dropbox';
-import { aoMudarProgresso, juntarProgresso, obterProgresso, substituirProgresso, validarProgresso } from './progresso';
+import { aoMudarProgresso, obterProgresso, planejarSincronizacao, substituirProgresso } from './progresso';
+import { aoMudarRoma, desempacotarRoma, empacotarRoma } from './dadosRoma';
 
 /**
  * Conta do jogador pelo Dropbox (mesmo esquema do ROUTIG) e sincronização do
@@ -134,16 +135,15 @@ export function sincronizar(): Promise<void> {
     mudar({ situacao: 'sincronizando' });
     try {
       const token = await tokenDeAcesso(DROPBOX_APP_KEY, conta.renovacao);
-      const local = obterProgresso();
       const texto = await lerArquivo(token, ARQUIVO);
-      const nuvem = texto ? validarProgresso(JSON.parse(texto)) : null;
-      if (!nuvem) {
-        await gravarArquivo(token, ARQUIVO, JSON.stringify(local));
-      } else {
-        const junto = juntarProgresso(local, nuvem, !conta.jaSincronizou);
-        if (junto !== local) substituirProgresso(junto);
-        if (junto !== nuvem) await gravarArquivo(token, ARQUIVO, JSON.stringify(junto));
-      }
+      // Lido só depois da nuvem responder (o que foi jogado durante a espera também entra). Daqui até gravar no
+      // aparelho é tudo sem esperar: nada do jogador fica para trás.
+      const local = obterProgresso();
+      // O progresso principal (Arcade e saves da História) e o pedaço da Roma 3D, que mora em chaves próprias.
+      const plano = planejarSincronizacao(local, empacotarRoma(), texto ? JSON.parse(texto) : null, !conta.jaSincronizou);
+      if (plano.progresso !== local) substituirProgresso(plano.progresso);
+      desempacotarRoma(plano.roma);
+      if (plano.enviar) await gravarArquivo(token, ARQUIVO, plano.enviar);
       mudar({ conta: { ...conta, jaSincronizou: true }, situacao: 'ok', erro: null, sincronizadoEm: new Date().toISOString() });
     } catch (e) {
       if (e instanceof Error && e.message === 'dbx-expirado') {
@@ -168,9 +168,14 @@ export function iniciarConta() {
   capturarVolta();
   void sincronizar();
   let espera: number | undefined;
-  aoMudarProgresso(() => {
+  const depois = () => {
     window.clearTimeout(espera);
     espera = window.setTimeout(() => void sincronizar(), ESPERA_ENVIO);
+  };
+  aoMudarProgresso(depois);
+  // A Roma 3D grava nas chaves dela: também sobe (o que veio da própria nuvem não precisa voltar).
+  aoMudarRoma((deFora) => {
+    if (!deFora) depois();
   });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState === 'visible') void sincronizar();

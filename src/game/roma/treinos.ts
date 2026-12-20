@@ -1,5 +1,6 @@
 import type { Fala } from '../historia/roteiro';
 import type { Heroi, Treino } from './romaNova';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * OS TREINOS DO PÁTIO DO LUDUS (06/12/2026, versão simples; os detalhes ficam para decidir com o Lucas).
@@ -29,6 +30,7 @@ export function contarTreino(quem: Heroi): number {
   const n = (conta[quem] ?? 0) + 1;
   try {
     localStorage.setItem(CHAVE_TREINOS, JSON.stringify({ ...conta, [quem]: n }));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar: conta só agora
   }

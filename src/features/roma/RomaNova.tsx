@@ -81,6 +81,7 @@ import { cabeGirando, giroDoMapa, giroDoRotulo, janelaDaSalaGirando, marcaDoNort
 import { comVitorias, textoDoMosaico, vitoriasDoSave, type VitoriasLudus } from '@/game/roma/vitoriasLudus';
 import { obterProgresso } from '@/game/progresso';
 import type { ChefeLudus, Guardado } from '@/game/roma/romaNova';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 const Mundo3D = lazy(() => import('./Mundo3D'));
 /** O aparelho pediu menos movimento (a escada vira só o escurecer rápido de antes). */
 const menosMovimento = () => {
@@ -140,6 +141,7 @@ function lerDia(): number {
 function guardarDia(dia: number) {
   try {
     localStorage.setItem(CHAVE_DIA, String(((dia % 7) + 7) % 7));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar
   }
@@ -147,6 +149,7 @@ function guardarDia(dia: number) {
 function guardarCaminhos(quem: Heroi, abertos: string[]) {
   try {
     localStorage.setItem(CHAVE_CAMINHOS, JSON.stringify({ quem, abertos }));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar: segue sem guardar
   }

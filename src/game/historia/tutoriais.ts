@@ -1,5 +1,6 @@
 import type { EstadoAcao } from '@/game/acao/motor';
 import type { Falante } from './roteiro';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * OS TUTORIAIS (07/12/2026, o Lucas: "tudo que a gente for fazer, pegar engrenagem ou até outras batalhas, tem
@@ -118,6 +119,7 @@ export function marcarAula(id: string) {
   try {
     const v = aulasVistas();
     if (!v.includes(id)) localStorage.setItem(CHAVE, JSON.stringify([...v, id]));
+    avisarMudancaRoma();
   } catch {
     /* sem armazenamento: explica de novo na próxima vez */
   }

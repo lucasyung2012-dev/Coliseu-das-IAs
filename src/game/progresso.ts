@@ -4,6 +4,7 @@ import { variacaoTrofeus, type Modo } from './ligas';
 import { coliseuEmUso, premiosNovos, type EscolhaColiseu, type TipoPremio, type VisualColiseu } from './coliseu';
 import type { SaveHistoria } from './historia/saves';
 import { historiaEmUso, type TipoPremioHistoria, type UsoHistoria, type VisualHistoria } from './premiosHistoria';
+import { mesclarRoma, pacotesIguais, validarPacoteRoma, zerarRoma, type PacoteRoma } from './dadosRoma';
 
 export interface Partida {
   id: string;
@@ -59,6 +60,11 @@ export interface Progresso {
   historiaUso?: Partial<Record<IaId, UsoHistoria>>;
   /** Quando o progresso mudou pela última vez (ISO). Decide qual cópia vale ao sincronizar. */
   atualizadoEm?: string;
+  /**
+   * Só na cópia da NUVEM (opcional, 20/12/2026): o progresso da Roma 3D que fica em chaves próprias do aparelho
+   * (caderno, missões, objetos...). Ver dadosRoma.ts. No aparelho ele continua nas chaves de sempre.
+   */
+  roma?: PacoteRoma;
 }
 
 const CHAVE = 'coliseu.progresso.v1';
@@ -291,6 +297,8 @@ export function totalPartidas(e: Estatisticas): number {
 
 /** Apaga tudo (com conta, a cópia zerada também vai para a nuvem, por ser a mais nova). */
 export function redefinirProgresso() {
+  // Também o progresso da Roma 3D (caderno, missões, objetos...). As preferências do aparelho ficam.
+  zerarRoma();
   salvar(progressoInicial());
 }
 
@@ -331,6 +339,40 @@ export function juntarProgresso(local: Progresso, nuvem: Progresso, primeiraVez:
     partidas,
     atualizadoEm: new Date().toISOString(),
   };
+}
+
+export interface PlanoSincronizacao {
+  /** O progresso que fica neste aparelho (é o mesmo objeto `local` quando nada mudou). */
+  progresso: Progresso;
+  /** O pedaço da Roma juntado (gravar no aparelho com desempacotarRoma). */
+  roma: PacoteRoma;
+  /** O texto para gravar na nuvem, ou null se a nuvem já está igual. */
+  enviar: string | null;
+}
+
+/**
+ * Decide o que fica no aparelho e o que vai para a nuvem (sem tocar em nada: quem grava é a conta).
+ * `nuvemBruta` é o progress.json lido (já com JSON.parse), ou null se ainda não existe.
+ * Progresso velho sem o pedaço `roma` continua valendo: a Roma do aparelho sobe junto.
+ */
+export function planejarSincronizacao(local: Progresso, romaLocal: PacoteRoma, nuvemBruta: unknown, primeiraVez: boolean): PlanoSincronizacao {
+  const nuvemToda = validarProgresso(nuvemBruta);
+  if (!nuvemToda) return { progresso: local, roma: romaLocal, enviar: JSON.stringify({ ...semRoma(local), roma: romaLocal }) };
+  const romaNuvem = validarPacoteRoma(nuvemToda.roma);
+  const nuvem = semRoma(nuvemToda);
+  const localLimpo = semRoma(local);
+  const junto = juntarProgresso(localLimpo, nuvem, primeiraVez);
+  const roma = mesclarRoma(romaLocal, romaNuvem, primeiraVez);
+  const progresso = junto === localLimpo ? local : junto;
+  const enviar = junto !== nuvem || !pacotesIguais(roma, romaNuvem) ? JSON.stringify({ ...junto, roma }) : null;
+  return { progresso, roma, enviar };
+}
+
+function semRoma(p: Progresso): Progresso {
+  if (!('roma' in p)) return p;
+  const resto = { ...p };
+  delete resto.roma;
+  return resto;
 }
 
 // ---------- Sair no meio = derrota ----------

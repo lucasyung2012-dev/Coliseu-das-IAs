@@ -4,6 +4,7 @@ import { QUARTO_DA_LIVIA, SALA_DA_LIVIA } from './quartoDaLivia';
 import { falaDaCoisa } from './falasDaCasa';
 import { OBJETOS_LIVROS, falarDaMissaoLivros, pedidosDosLivros } from './missaoLivros';
 import { FALAS_DOS_NETOS, NETO_DA_PESSOA, NOME_DO_NETO, ORDEM_DAS_PISTAS, PAPO, PEDIDO_PELO_NETO, PESSOAS_NETOS, PISTAS, type NetoId, type QuemDaPista } from './netosDaCasa';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * OS OBJETOS DA HISTÓRIA (10/12/2026, o Lucas: "todo objeto tem que fazer sentido para a história, ou pelo menos
@@ -357,6 +358,7 @@ export function lerObjetos(): EstadoObjetos {
 export function guardarObjetos(e: EstadoObjetos) {
   try {
     localStorage.setItem(CHAVE_OBJETOS, JSON.stringify(e));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar: fica só enquanto o jogo está aberto
   }

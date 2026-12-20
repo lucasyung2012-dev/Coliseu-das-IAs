@@ -2,6 +2,7 @@ import type { BairroId } from '../historia/roma';
 import { CENAS_CIDADE } from './cenas';
 import { CURIOSIDADES } from './curiosidades';
 import { TITULOS_BAIRROS_VIVOS } from './curiosidadesBairrosVivos';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * O CADERNO DO EXPLORADOR (06/12/2026): guarda as marcas da trilha das estrelas com o desenho de cada
@@ -26,6 +27,7 @@ export function anotar(id: string): string[] {
   const novo = [...tem, id];
   try {
     localStorage.setItem(CHAVE_CADERNO, JSON.stringify(novo));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar
   }

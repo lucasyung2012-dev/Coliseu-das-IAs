@@ -1,3 +1,5 @@
+import { avisarMudancaRoma } from '@/game/dadosRoma';
+
 /**
  * OS PEDIDOS DA BEIRA DO RIO (14/12/2026, o Lucas: "Todos têm que ficar com 10"). Coisas pequenas que o povo
  * pede, sem prêmio de luta: só a história do lugar andando. Ficam numa chave própria, fora do save (igual aos
@@ -42,6 +44,7 @@ export function lerTarefas(): EstadoTarefas {
 export function guardarTarefas(e: EstadoTarefas) {
   try {
     localStorage.setItem(CHAVE_TAREFAS, JSON.stringify(e));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar: o pedido continua só até fechar o jogo
   }

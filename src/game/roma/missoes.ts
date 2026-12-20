@@ -1,4 +1,5 @@
 import type { Fala } from '../historia/roteiro';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * AS MISSÕES DOS FORAGIDOS (06/12/2026, o plano: "os foragidos como os Estranhos do Red Dead").
@@ -258,6 +259,7 @@ export function ouvirPedido(id: string): string[] {
   const novas = [...ja, id];
   try {
     localStorage.setItem(CHAVE_PEDIDAS, JSON.stringify(novas));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar
   }
@@ -289,6 +291,7 @@ export function fazerMissao(foragido: string): string[] {
   const novas = [...feitas, foragido];
   try {
     localStorage.setItem(CHAVE_MISSOES, JSON.stringify(novas));
+    avisarMudancaRoma();
   } catch {
     // sem lugar para guardar
   }

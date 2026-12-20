@@ -1,4 +1,5 @@
 import type { MarcaRoma } from './MapaRoma';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 /**
  * A MARCA DO DESTINO no mapa de Roma: uma chave só da Roma nova, no aparelho (não mexe em nenhum save).
@@ -17,6 +18,7 @@ export function guardarMarca(m: MarcaRoma | null) {
   try {
     if (m) localStorage.setItem(CHAVE_MARCA, JSON.stringify(m));
     else localStorage.removeItem(CHAVE_MARCA);
+    avisarMudancaRoma();
   } catch {
     /* sem guardar: tudo bem */
   }

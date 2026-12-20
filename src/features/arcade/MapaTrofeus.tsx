@@ -13,6 +13,7 @@ import { tocar } from '@/ui/som';
 import { Faiscas } from './cenas/Palco';
 import Icone from '@/ui/pixel/Icones';
 import { Animados, Bandeira, Marco, Terreno } from './mapa/MapaArte';
+import { avisarMudancaRoma } from '@/game/dadosRoma';
 
 const L = 360;
 const A = 900;
@@ -52,6 +53,7 @@ export default function MapaTrofeus() {
     const fim = () => {
       try {
         localStorage.setItem(chaveVisto(id), String(ate));
+        avisarMudancaRoma();
       } catch {
         /* sem armazenamento: anda de novo na próxima vez */
       }
