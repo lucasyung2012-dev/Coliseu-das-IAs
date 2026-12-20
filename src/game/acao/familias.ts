@@ -431,7 +431,8 @@ export const FAMILIAS: Record<string, Familia> = {
     morreu: (s, i) => {
       for (const lado of [-0.7, 0.7]) {
         s.seq += 1;
-        s.inimigos.push({ ...novoInimigo('rato', naArena(i.x + lado), `pedaco-${s.seq}`, s.t + 0.6), vida: 22, vidaMax: 22 });
+        // na diagonal (as Ondas), os pedaços caem na mesma fundura dele (não no meio da arena)
+        s.inimigos.push({ ...novoInimigo('rato', naArena(i.x + lado), `pedaco-${s.seq}`, s.t + 0.6), vida: 22, vidaMax: 22, ...(i.z !== undefined ? { z: i.z } : {}) });
       }
       evento(s, 'quebrou', i.x, 2.6, undefined, 'DESMONTOU EM PEDAÇOS!');
     },

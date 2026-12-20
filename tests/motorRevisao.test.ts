@@ -90,3 +90,19 @@ describe('revisão das Ondas: o intervalo e a troca de onda', () => {
     expect(s.fundo?.atual).toBeUndefined();
   });
 });
+
+describe('revisão das Ondas: quem nasce de outro nasce no lugar dele', () => {
+  it('o Gladiador de Sucata desmonta em pedaços onde ele caiu (não no meio da arena)', () => {
+    const id = 'gladiador-de-sucata';
+    const s0 = montarOndas(save(), 'cassius', ondaDe(id));
+    const um = s0.inimigos.find((i) => i.id.startsWith(`onda-${id}-`))!;
+    const h = { ...s0.heroi, x: 14, z: 9, dir: 1 as const, fx: 1, fz: 0 };
+    // ele está tonto bem na frente do gladiador, com 1 de vida, longe do meio da arena (z 9; o meio é 18)
+    let s: EstadoAcao = { ...s0, heroi: h, inimigos: [{ ...um, x: 15.2, z: 9, vida: 1, estado: 'atordoado', estadoAte: 99 }] };
+    s = passoAcao(s, { ...SEM_ENTRADA, golpe: true }, DT);
+    for (let k = 0; k < 20; k++) s = passoAcao(s, SEM_ENTRADA, DT);
+    const pedacos = s.inimigos.filter((i) => i.id.startsWith('pedaco-'));
+    expect(pedacos.length).toBe(2);
+    for (const p of pedacos) expect(Math.abs((p.z ?? 0) - 9)).toBeLessThan(3);
+  });
+});
