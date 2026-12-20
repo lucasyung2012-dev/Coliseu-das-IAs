@@ -146,7 +146,7 @@ export default function ArcadeHub() {
             <p className="mt-2 font-pixel text-[10px] text-[rgb(242_193_78)]">{patenteDe(trofeus).toUpperCase()}</p>
             <h2 className="nome-troca mt-2 font-pixel text-2xl text-fg sm:text-3xl">{pers.gladiador.toUpperCase()}</h2>
             <p className="mt-1 text-sm text-muted">
-              {pers.titulo} · {pers.lema}
+              {pers.titulo}
             </p>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">

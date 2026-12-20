@@ -572,7 +572,7 @@ function Combatente({
           {quem === 'voce' ? 'VOCÊ' : 'RIVAL'}
         </p>
         <p className="mt-1 truncate text-sm font-semibold sm:text-base">
-          <span style={{ color: corDe(id) }}>{p.emblema}</span> {p.gladiador}
+          <span style={{ color: corDe(id) }}>{p.gladiador}</span>
         </p>
         <p className="truncate text-[11px] text-muted sm:text-xs">
           {PATENTES[liga]} · {p.ia}

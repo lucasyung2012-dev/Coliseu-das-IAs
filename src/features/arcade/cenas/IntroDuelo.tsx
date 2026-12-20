@@ -141,7 +141,7 @@ function NomePlaca({ lado, id, patente, titulo }: { lado: 'esq' | 'dir'; id: IaI
         {p.gladiador.toUpperCase()}
       </p>
       <p className="mt-1 font-pixel text-[7px] text-fg sm:text-[10px]">
-        {p.emblema} {p.ia.toUpperCase()}
+        {p.ia.toUpperCase()}
       </p>
       {titulo && <p className="mt-1 font-pixel text-[6px] text-accent sm:text-[9px]">★ {titulo.toUpperCase()}</p>}
     </div>

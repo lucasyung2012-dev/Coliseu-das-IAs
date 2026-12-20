@@ -23,8 +23,6 @@ export interface Personagem {
   ia: string;
   gladiador: string;
   titulo: string;
-  lema: string;
-  emblema: string;
   /** Cor da IA em RGB separado por espaço, no mesmo formato dos tokens CSS. */
   cor: string;
   habilidade: Habilidade;
@@ -38,8 +36,6 @@ export const PERSONAGENS: Record<IaId, Personagem> = {
     ia: 'Estrategista',
     gladiador: 'Cassius',
     titulo: 'o Estrategista',
-    lema: 'Nuance e diplomacia',
-    emblema: '❋',
     cor: '240 140 80',
     habilidade: {
       nome: 'Diplomacia',
@@ -61,8 +57,6 @@ export const PERSONAGENS: Record<IaId, Personagem> = {
     ia: 'Versátil',
     gladiador: 'Octavius',
     titulo: 'o Versátil',
-    lema: 'Versatilidade prática',
-    emblema: '✦',
     cor: '64 220 170',
     habilidade: {
       nome: 'Improviso',
@@ -84,8 +78,6 @@ export const PERSONAGENS: Record<IaId, Personagem> = {
     ia: 'Observador',
     gladiador: 'Helios',
     titulo: 'o Observador',
-    lema: 'Contexto e conexões',
-    emblema: '◈',
     cor: '110 150 255',
     habilidade: {
       nome: 'Visão',

@@ -65,7 +65,7 @@ export default function PerfilCombatente() {
             <p className="mt-2 font-pixel text-xs text-[rgb(242_193_78)]">{patenteDe(trofeus).toUpperCase()}</p>
             <h1 className="mt-2 font-pixel text-3xl sm:text-4xl">{pers.gladiador.toUpperCase()}</h1>
             <p className="mt-1 text-sm text-muted">
-              {pers.titulo} · {pers.lema}
+              {pers.titulo}
             </p>
             <p className="mt-3 inline-block bg-[rgb(var(--ia))] px-2 py-1 font-pixel text-[9px] text-black">★ {(hist.titulo ?? titulo.nome).toUpperCase()}</p>
             <p className="mt-3 text-sm italic">"{pers.ficha.frase}"</p>
