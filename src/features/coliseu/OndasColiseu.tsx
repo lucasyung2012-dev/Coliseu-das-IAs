@@ -29,8 +29,13 @@ export function falasDoFim(ondas: number, p: PremioOndas): Fala[] {
 
 /** A ONDA DE TREINO: as dicas, uma depois da outra (rascunho). */
 // 20/12/2026: dicas curtas; a primeira é a que ninguém tinha entendido (o golpe só pega na frente)
+// 20/12/2026 (rodada 3, o Roberto: "aparece VIRE PARA O INIMIGO, mas eu não sabia como virar"): a primeira dica diz
+// como (o golpe já vira sozinho para quem está perto); o jeito de andar muda no toque e no teclado. RASCUNHO
+export const DICA_VIRAR = { toque: 'CHEGUE PERTO: ARRASTE A RODA PARA O LADO DO INIMIGO. O GOLPE VIRA SOZINHO PARA ELE.', teclado: 'CHEGUE PERTO: ANDE COM WASD OU AS SETAS. O GOLPE VIRA SOZINHO PARA O INIMIGO.' };
+let dicaNoToque: boolean | null = null;
+const noToque = () => (dicaNoToque ??= typeof window !== 'undefined' && !!window.matchMedia?.('(pointer: coarse)').matches);
 export const DICAS_DO_TREINO = [
-  'O GOLPE PEGA NA SUA FRENTE: VIRE PARA O INIMIGO.',
+  DICA_VIRAR.teclado,
   'ONDA DE TREINO: ESTES ESTÃO FRACOS. APRENDA COM ELES.',
   'QUEM VAI ATACAR BRILHA ANTES. DEFENDA OU SAIA DA FRENTE.',
   'BATER ENCHE A ESTRELA. CHEIA: ESPECIAL!',
@@ -40,7 +45,11 @@ export const DICAS_DO_TREINO = [
   'DE 5 EM 5 ONDAS VEM O INTERVALO: DESCANSE E ESCOLHA UMA VANTAGEM.',
 ];
 /** A dica fica 4,5 s na tela e some por 2,5 s (a tela respira entre uma e outra). */
-export const dicaDoTreino = (s: EstadoAcao) => (s.onda === 0 && s.t % 7 < 4.5 ? DICAS_DO_TREINO[Math.floor(s.t / 7) % DICAS_DO_TREINO.length]! : null);
+export const dicaDoTreino = (s: EstadoAcao) => {
+  if (s.onda !== 0 || s.t % 7 >= 4.5) return null;
+  const d = DICAS_DO_TREINO[Math.floor(s.t / 7) % DICAS_DO_TREINO.length]!;
+  return d === DICA_VIRAR.teclado && noToque() ? DICA_VIRAR.toque : d;
+};
 
 export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistoria; quem: Quem; onGravar: (s: SaveHistoria) => void; onFim: () => void }) {
   const [fase, setFase] = useState<'conversa' | 'luta' | 'fim'>('conversa');

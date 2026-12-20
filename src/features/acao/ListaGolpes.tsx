@@ -103,9 +103,22 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
     return () => window.removeEventListener('keydown', tecla, true);
   }, []);
   return (
-    <div className="fixed inset-0 z-[65] overflow-y-auto bg-black/95 text-[#f4e2b4]" style={{ padding: 'max(3%, env(safe-area-inset-top)) max(3%, env(safe-area-inset-right)) 3% max(3%, env(safe-area-inset-left))' }}>
+    <div className="lista-golpes fixed inset-0 z-[65] overflow-y-auto bg-black/95 text-[#f4e2b4]" style={{ padding: '0 max(3%, env(safe-area-inset-right)) 3% max(3%, env(safe-area-inset-left))' }}>
+      {/* O VOLTAR SEMPRE À VISTA (20/12/2026, a Sofia e o Roberto: "o VOLTAR À LUTA fica lá embaixo, tem que arrastar",
+          "tocar de novo em GOLPES não fecha"): a barra de cima fica presa no topo enquanto rola, com o GOLPES aceso
+          (tocar nele fecha, igual ao botão da luta) e o VOLTAR À LUTA */}
+      <div className="sticky top-0 z-10 -mx-[3%] mb-2 flex items-center justify-between gap-2 border-b border-white/15 bg-black/95 px-[3%] pb-2" style={{ paddingTop: 'max(10px, env(safe-area-inset-top))' }}>
+        <p className="min-w-0 truncate font-pixel text-xs" style={{ color: gd.cor }}>OS GOLPES DE {gd.nome.toUpperCase()}</p>
+        <span className="flex shrink-0 gap-2">
+          <button type="button" aria-label="Fechar os golpes" aria-pressed className="flex min-h-[44px] items-center gap-1.5 rounded-lg border-2 border-[#f2c14e] bg-[#f2c14e22] px-3 font-pixel text-[10px] text-[#f2c14e]" onClick={onVoltar}>
+            GOLPES <span className="block w-3"><Icone nome="xis" className="w-full" /></span>
+          </button>
+          <button type="button" className="pixel-box flex min-h-[44px] items-center gap-2 px-3 font-pixel text-[10px]" onClick={onVoltar}>
+            <span className="block w-3"><Icone nome="dir" className="w-full" /></span> VOLTAR À LUTA
+          </button>
+        </span>
+      </div>
       <div className="mx-auto flex max-w-3xl flex-col gap-2">
-        <p className="font-pixel text-xs" style={{ color: gd.cor }}>OS GOLPES DE {gd.nome.toUpperCase()}</p>
         {/* o jeito de lutar dele (o que muda dos outros dois) */}
         <p className="rounded border-2 bg-black/40 p-2 text-[11px] leading-snug text-white/80" style={{ borderColor: gd.cor }}>
           <b className="font-pixel text-[9px]" style={{ color: gd.cor }}>{gd.jeito.titulo}: </b>
@@ -166,6 +179,7 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
 
         <p className="flex items-start gap-2 rounded bg-[#f2c14e14] p-2 text-[11px] text-[#f2c14e]">
           <span className="block w-4 shrink-0"><Icone nome="olho" className="w-full" /></span>
+          {/* RASCUNHO (20/12/2026, o Thiago: "o Censor" aparecia lutando contra o Leão) */}
           Repetir o mesmo golpe 3 vezes faz o inimigo aprender: varie!
         </p>
         <p className="text-[10px] text-white/50">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa (aqui, Esc volta à luta).</p>

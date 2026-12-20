@@ -47,6 +47,7 @@ import { corAviso, usePreferencias } from '@/ui/preferencias';
 import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
 import { AreaNoChao } from './AreaNoChao';
+import { areaLivreDaTela, avisoDaVez, palavrasDaVez, PRIORIDADE, setaNaBeirada, type AvisoLuta } from '@/game/acao/filaAvisos';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
 import { EntradaCinema } from './EntradaCinema';
 import { usePausado } from '../coliseu/Pausa';
@@ -122,6 +123,8 @@ const LINHA_TECLAS = '2.6rem';
 const TREINO_SEM_FIM = 150;
 /** A frase quando a vida chega no mínimo num treino que não se perde. */
 const FRASE_DE_PE = 'Ainda de pé! Esta luta você não perde: aprenda os golpes.'; // RASCUNHO
+/** O respiro depois da apresentação (segundos em que os inimigos esperam). */
+const RESPIRO = 1.5;
 const quantosFaltam = (n: number) => `${n} ${n === 1 ? 'INIMIGO' : 'INIMIGOS'}`;
 /** No toque: quanto da largura da tela fica para a luta (o resto, na direita, é dos botões). */
 const UTIL_TOQUE = 0.74;
@@ -473,6 +476,42 @@ function BonecoDePalha() {
 }
 
 /** A arena também serve para as lutas da história (28/11/2026, "levar para a história"). */
+/**
+ * O AVISO DO MEIO (a fila de avisos): um de cada vez. A fase e a onda nova ficam grandes, sem caixa; o perigo vem
+ * numa faixa com a borda acesa; o resto, numa caixinha. O emblema que agiu mostra o desenho dele.
+ */
+function AvisoDoMeio({ a, t }: { a: AvisoLuta; t: number }) {
+  const cor = a.cor ?? '#f2c14e';
+  const some = Number.isFinite(a.ate) ? Math.max(0, Math.min(1, (a.ate - t) / 0.3)) : 1;
+  if (a.chave.startsWith('emblema:')) {
+    // O EMBLEMA AGIU (16/12/2026, o Lucas: "destaca mais"): o desenho e o nome, na cor da raridade
+    const rara = a.chave.split(':')[1]!;
+    const corR = COR_DA_RARIDADE[raridadeDaRara(rara)];
+    return (
+      <span key={a.chave} className="aviso-meio-emblema flex items-center gap-[1vmin] whitespace-nowrap rounded-[0.6vmin] border-[0.5vmin] bg-[#120c1a]/90 py-[0.6vmin] pl-[0.6vmin] pr-[1.6vmin]" style={{ borderColor: corR, boxShadow: `0 0 0 0.3vmin #000, 0 0 2.4vmin ${corR}` }}>
+        <EmblemaIcone rara={rara} className="w-[4.4vmin]" brilha={false} />
+        <span className="flex flex-col items-start leading-none">
+          <span className="font-pixel text-[1.5vmin] text-white/70">EMBLEMA:</span>
+          <span className="font-pixel text-[2.4vmin]" style={{ color: corR, textShadow: '0.25vmin 0.25vmin 0 #000' }}>{a.texto}</span>
+        </span>
+      </span>
+    );
+  }
+  const grande = a.chave.startsWith('fase-') || a.chave.startsWith('onda-') || a.chave.startsWith('troca-');
+  if (grande || a.chave.startsWith('golpe-'))
+    return (
+      <span key={a.chave} className="aviso-meio whitespace-nowrap font-pixel leading-none" style={{ color: cor, fontSize: grande ? '5vmin' : '3.6vmin', textShadow: '0.4vmin 0.4vmin 0 #000, -0.2vmin -0.2vmin 0 #000', opacity: some }}>
+        {a.texto}
+      </span>
+    );
+  const perigo = a.prioridade >= PRIORIDADE.perigo;
+  return (
+    <span key={a.chave} className={`aviso-meio max-w-[80%] rounded font-pixel leading-snug ${perigo ? 'aviso-fundo border-[0.4vmin] bg-black/85 px-[1.6vmin] py-[0.7vmin]' : 'bg-black/80 px-[1.4vmin] py-[0.6vmin]'}`} style={{ color: perigo ? '#fff6e0' : cor, borderColor: perigo ? cor : undefined, fontSize: perigo ? 'max(11px, 2.3vmin)' : 'max(11px, 2.1vmin)', textShadow: '0.3vmin 0.3vmin 0 #000', opacity: some }}>
+      {a.texto}
+    </span>
+  );
+}
+
 export interface PropsArena {
   /** A luta já montada (a da história). Sem isso, é o protótipo, com o menu de ondas e chefão. */
   inicial?: () => EstadoAcao;
@@ -592,6 +631,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const [apresenta, setApresenta] = useState<(Apresentacao & { n: number }) | null>(null);
   const apresentaRef = useRef(false);
   apresentaRef.current = !!apresenta;
+  const apresentaAgora = useRef<(Apresentacao & { n: number }) | null>(null);
+  apresentaAgora.current = apresenta;
+  /**
+   * O RESPIRO (20/12/2026, o Thiago: "-11 nos primeiros 3 s, logo depois de pular a apresentação"): a apresentação
+   * acabou (ou foi pulada), os inimigos esperam 1,5 s parados antes de lutar. Nas Ondas, só depois da do chefão.
+   */
+  const darRespiro = (a: Apresentacao | null) => {
+    if (!a) return;
+    setEstado((e) => (e.semFim && !a.chefao ? e : { ...e, preparoAte: e.t + RESPIRO }));
+  };
   const apresentados = useRef(new Set<string>());
   // O INTERVALO das Ondas: enquanto ele está na tela, o gladiador não recebe os botões (a arena descansa)
   const intervaloRef = useRef(false);
@@ -600,6 +649,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const pularEntrada = () => {
     sonsEntrada.current.forEach((id) => window.clearTimeout(id));
     sonsEntrada.current = [];
+    darRespiro(apresentaAgora.current);
     setApresenta(null);
   };
   // A pausa de fora (o MENU da história, o mapa, Roma à noite por cima): a luta espera.
@@ -755,7 +805,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     setApresenta({ ...a, n });
     const ids = [...(a.chefao ? ([['trombeta', 0]] as const) : []), ...SONS_ENTRADA[a.estilo]].map(([som, ms]) => window.setTimeout(() => tocar(som), ms));
     sonsEntrada.current = ids;
-    window.setTimeout(() => setApresenta((x) => (x?.n === n ? null : x)), a.dura * 1000);
+    window.setTimeout(() => {
+      if (apresentaAgora.current?.n !== n) return;
+      darRespiro(apresentaAgora.current);
+      setApresenta(null);
+    }, a.dura * 1000);
     return () => ids.forEach((id) => window.clearTimeout(id));
     // só no começo e a cada onda nova: quem entra no meio da luta (escudeiros, pedaços da sucata) não ganha entrada
   }, [modo, estadoVivo.onda, primeiroDaOnda]);
@@ -797,7 +851,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       const lista = GRITOS[tipo];
       const n = tipo === 'oh' || tipo === 'ola' ? 2 : 3;
       for (let k = 0; k < n; k++)
-        pl.gritos.push({ texto: lista[Math.floor(Math.random() * lista.length)]!, x: 12 + Math.random() * 76, y: 16 + Math.random() * 14, t0: performance.now() + k * 180, cor: ['#ffe08a', '#ff8a6a', '#9fe8ff', '#f4f0e0'][k % 4]! });
+        // (20/12/2026, rodada 3) só no vão entre as barras de cima, nunca por cima delas
+        pl.gritos.push({ texto: lista[Math.floor(Math.random() * lista.length)]!, x: 40 + Math.random() * 20, y: 14 + Math.random() * 5, t0: performance.now() + k * 180, cor: ['#ffe08a', '#ff8a6a', '#9fe8ff', '#f4f0e0'][k % 4]! });
     }
     pl.gritos = pl.gritos.slice(-8);
   }, [estadoVivo.t, apresenta]);
@@ -1315,6 +1370,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     }
     return fora;
   })();
+  // os rótulos dos avisos de ataque ("SAIA DO LEQUE"): anotados ao desenhar cada inimigo e desenhados depois, numa
+  // camada por cima de todos os bonecos (antes ficavam dentro do inimigo e o boneco da frente cortava o texto)
+  const rotulosAgora: { id: string; x: number; z?: number; y: number; cor: string; texto: string }[] = [];
   const desenhoInimigo = (i: Inimigo) => {
     const formaDele = i.copia ? CHEFES_ACAO[i.chefe ?? '']?.copia?.forma : i.forma;
     const spr: EstadoLuta | undefined = i.tipo === 'boneco' || formaDele ? undefined : i.tipo === 'generico' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' ? spriteDaHistoria(i) : i.tipo === 'leao' ? { ...sprites.leao, inimigo: { ...sprites.leao.inimigo, fase: i.fase ?? 0 } } : sprites[i.tipo as keyof typeof sprites];
@@ -1358,8 +1416,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
     const ez = i.eixo?.z ?? 0;
     const idir = ISO ? ((Math.sign(ex - ez) || i.dir) as 1 | -1) : i.dir;
     const balanco = i.tipo === 'boneco' && t - i.apanhouEm < 0.5 ? Math.sin((t - i.apanhouEm) * 30) * 12 * (1 - (t - i.apanhouEm) / 0.5) : 0;
+    const larguraNoChao = naGradeDoHeroi(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2, spr ? colunasDoInimigo(spr) : null);
+    if (aviso && !(i.tipo === 'feito' && !i.copia) && !rotuloEscondido.has(i.id) && !estado.fim) {
+      const texto = rotuloDoAviso(i);
+      if (texto) rotulosAgora.push({ id: i.id, x: i.x, z: i.z, y: i.y + cx(i.x) + larguraNoChao * 1.05 + 0.9, cor, texto });
+    }
     return (
-      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), width: larg(naGradeDoHeroi(TAMANHO[i.tipo] ?? (i.tipo === 'feito' ? CHEFES_ACAO[i.chefe ?? '']?.tamanho : undefined) ?? i.gen?.tamanho ?? 2, spr ? colunasDoInimigo(spr) : null) * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
+      <div key={i.id} className="absolute" style={{ opacity: ch.opacidade, left: emXz(i.x + (ISO ? avanca * ex : avanca * i.dir) + ch.dx, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), bottom: emYz(i.y + anda + cx(i.x) + ch.dy - ch.afunda, (i.z ?? 0) + (ISO ? avanca * ez : 0) + (sa?.dz ?? 0)), width: larg(larguraNoChao * esc(i.z)), translate: '-50% 0', zIndex: 10 + zi(i.z, i.x) }}>
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* onde o golpe vai pegar: a área pisca no chão */}
@@ -1410,7 +1473,6 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             <span className={daltonico ? `flex items-center justify-center border-[0.5vmin] bg-black/70 leading-none ${forte ? 'rotate-45' : ''}` : undefined} style={daltonico ? { fontSize: `${3 + preparo * 2}vmin`, borderColor: cor, width: '1.7em', height: '1.7em' } : { fontSize: `${4 + preparo * 3}vmin` }}>
               <span className={daltonico && forte ? '-rotate-45' : undefined}>{daltonico && forte ? '!!' : '!'}</span>
             </span>
-            {!(i.tipo === 'feito' && !i.copia) && !rotuloEscondido.has(i.id) && <span className="whitespace-nowrap rounded bg-black/70 px-[0.6vmin] text-[1.6vmin]"><span className="texto-acess">{rotuloDoAviso(i)}</span></span>}
           </span>
         )}
         {/* O ÚLTIMO RECURSO: uma aura vermelha e dourada pulsando em volta dele enquanto dura */}
@@ -1453,12 +1515,46 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             );
           })}
-        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.8vmin] text-[#ffe08a]">{i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe ? 'CANSADO! BATA AGORA!' : 'TONTO'}</span>}
+        {i.estado === 'atordoado' && i.tipo !== 'boneco' && !preso && !estado.fim && <span className="absolute -top-[10%] left-1/2 -translate-x-1/2 whitespace-nowrap font-pixel text-[1.8vmin] text-[#ffe08a]">{i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'feito' || i.gen?.chefe ? 'CANSADO! BATA AGORA!' : 'TONTO'}</span>}
       </div>
     );
   };
 
   const nomesEvento: Partial<Record<string, string>> = { grade: 'A GRADE CAIU NELE!', empurrou: 'EMPURROU!', fisgou: 'FISGOU!', acendeu: 'ACENDEU!', bateu: 'BATEU NA COLUNA! AGORA!', escuro: 'NO ESCURO NÃO ENTRA!', roubou: 'ROUBOU SEU ÂNIMO!', perfeito: 'PERFEITO!', bloqueio: 'BLOQUEOU', esquivou: 'ESQUIVOU!', carga: h.quem === 'helios' ? 'LUZ!' : 'CITAÇÃO!', previsto: 'ELE JÁ ESPERAVA!', reflexo: 'VOLTOU!', preso: 'PRESO NA REDE!', cura: 'CUROU!', clarao: 'CLARÃO!', queda: 'DESPENCOU!', explosao: 'BUM!', defendeu: 'DEFENDEU! QUEBRE A GUARDA', quebrou: 'GARRA QUEBRADA!', superaquecida: 'SUPERAQUECEU!', esfriou: 'ESFRIOU! BATA AGORA!', falsa: 'ERA FALSA!', achou: 'ACHOU O VERDADEIRO! BATA!', apagao: 'APAGÃO!', cansado: 'CANSOU! AGORA!', puxou: 'PUXOU!', cego: 'CEGO!', errou: 'ERROU!', especial: gd.especial.nome + '!', contra: 'CONTRA!', ponto: 'PONTO FRACO!', laco: 'LAÇO!', escorregou: 'ESCORREGOU!', gancho: 'GANCHO!', quicou: 'QUICOU!', costas: 'PELAS COSTAS!', desabou: 'OS LIVROS DESABARAM!', carregou: 'CARREGADO!', semfolego: 'SEM FÔLEGO!', guarda: 'GUARDA QUEBRADA!' };
+
+  /**
+   * A FILA DE AVISOS (20/12/2026, os jogadores da rodada 3: "frase demais ao mesmo tempo, uma por cima da outra"): no
+   * meio, logo abaixo do objetivo, fica UM aviso grande de cada vez (filaAvisos.ts). O aviso de ataque perigoso ganha
+   * do estado (fase, onda, troca, o chefe aprendeu), que ganha do elogio (o nome do golpe). Com a luta acabada, nenhum.
+   */
+  const evFundo = [...estado.eventos].reverse().find((ev) => ev.tipo === 'fundo');
+  const evFase = [...estado.eventos].reverse().find((x) => x.tipo === 'fase');
+  const evOnda = [...estado.eventos].reverse().find((x) => x.tipo === 'onda' && x.valor !== undefined);
+  const evTroca = [...estado.eventos].reverse().find((ev) => ev.tipo === 'troca');
+  const quemTrocou = evTroca ? GLADIADORES_ACAO[(evTroca.texto ?? h.quem) as Quem] : null;
+  const avisoFeito = feito && feito.estado === 'aviso' && defFeito && !apresenta ? ((feito.golpe === 'proprio' ? golpeProprio(feito)?.nome : defFeito.avisos[feito.golpe ?? '']) ?? '') : '';
+  const avisoMeio: AvisoLuta | null = avisoDaVez(
+    [
+      !!estado.fundo?.atual && t < estado.fundo.atual.em && { chave: 'fundo', texto: estado.fundo.atual.texto, prioridade: PRIORIDADE.perigo, desde: evFundo?.t ?? 0, ate: estado.fundo.atual.em, cor: '#ffcf8a' },
+      !!avisoFeito && !!feito && { chave: `feito-${feito.id}-${feito.golpe}`, texto: avisoFeito, prioridade: PRIORIDADE.perigo, desde: feito.estadoAte - 1, ate: feito.estadoAte, cor: defFeito?.cor ?? '#ff8a6a' },
+      !!evFase && { chave: `fase-${evFase.id}`, texto: `FASE ${evFase.valor}!`, prioridade: PRIORIDADE.estado, desde: evFase.t, ate: evFase.t + 1.6, cor: '#ff5a3a' },
+      !!evOnda && { chave: `onda-${evOnda.id}`, texto: `ONDA ${evOnda.valor}!`, prioridade: PRIORIDADE.estado, desde: evOnda.t, ate: evOnda.t + 1.4, cor: '#ff8a6a' },
+      !!evTroca && !!quemTrocou && { chave: `troca-${evTroca.id}`, texto: `${quemTrocou.nome.toUpperCase()} ENTRA!`, prioridade: PRIORIDADE.estado, desde: evTroca.t, ate: evTroca.t + 0.9, cor: quemTrocou.cor },
+      // RASCUNHO (o Thiago: "O CENSOR APRENDEU" aparecia contra o Leão): agora é quem está na luta
+      !!avisoMemoria && { chave: `memoria-${avisoMemoria.id}`, texto: avisoMemoria.tipo === 'aprendeu' ? 'ELE APRENDEU ESSE GOLPE! VARIE!' : 'ELE ESQUECEU! TRÊS RESPOSTAS DIFERENTES.', prioridade: PRIORIDADE.estado, desde: avisoMemoria.t, ate: avisoMemoria.t + 2, cor: avisoMemoria.tipo === 'aprendeu' ? '#ff5a3a' : '#4ad46a' },
+      // RASCUNHO: o respiro depois da apresentação
+      estado.preparoAte !== undefined && t < estado.preparoAte && !apresenta && { chave: 'preparo', texto: 'PREPARE-SE!', prioridade: PRIORIDADE.estado, desde: estado.preparoAte - RESPIRO, ate: estado.preparoAte, cor: '#9fe8ff' },
+      copiasVivas > 0 && !apresenta && { chave: 'copias', texto: `${copiasVivas + 1} ARQUIVISTAS: SÓ O VERDADEIRO TEM SOMBRA${h.quem === 'helios' ? ' (O HELIOS VÊ O BRILHO)' : ''}`, prioridade: PRIORIDADE.estado, desde: 0, ate: Infinity, cor: '#c8a0ff' },
+      !!emblemaAgiu?.texto && { chave: `emblema:${emblemaAgiu.texto}:${emblemaAgiu.id}`, texto: nomeDaRara(emblemaAgiu.texto), prioridade: PRIORIDADE.elogio, desde: emblemaAgiu.t, ate: emblemaAgiu.t + 1.4 },
+      !!ultimoGolpe && !['seq1', 'seq2'].includes(ultimoGolpe.texto ?? '') && { chave: `golpe-${ultimoGolpe.id}`, texto: `${golpeDe(h, ultimoGolpe.texto as Momento).nome}!`, prioridade: PRIORIDADE.elogio, desde: ultimoGolpe.t, ate: ultimoGolpe.t + 0.8, cor: gd.cor },
+    ],
+    t,
+    !!estado.fim || !!replay,
+  );
+  // perigo no ar (alguém vai atacar, ou o aviso do meio é de perigo): as falas de luta esperam
+  const perigoAgora = (avisoMeio?.prioridade ?? 0) >= PRIORIDADE.perigo || estado.inimigos.some((i) => i.estado === 'aviso' && i.tipo !== 'boneco');
+  // a faixa de cima (o objetivo, o aviso do meio, o professor, a dica das Ondas), logo abaixo das barras
+  const topoFaixa = `calc(${cartas.length ? 28 : 24.5}% + ${pecaAgora || emblemasAgora.length ? 6 : 0}vmin)`;
 
   return (
     <main className={historia ? 'flex w-full flex-col items-center gap-2' : 'mx-auto flex min-h-[100dvh] max-w-[1400px] flex-col items-center gap-2 bg-[#0c0a10] p-0 sm:p-3'}>
@@ -1781,6 +1877,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             <span key={`brasa-${k}-${c.desde}`} className="pointer-events-none absolute block" style={{ left: emXz(c.x, c.z), bottom: emY(cx(c.x)), width: larg(1.6), height: t < c.desde ? '3%' : '9%', translate: '-50% 30%', zIndex: 8, borderRadius: '50% 50% 20% 20%', background: t < c.desde ? '#ff5a2a55' : `radial-gradient(ellipse at 50% 100%, #fff6c0, #ffb04a 35%, #ff5a1a 60%, transparent 75%)`, opacity: t < c.desde ? 0.5 + 0.5 * Math.abs(Math.sin(t * 14)) : 0.75 + 0.25 * Math.sin(t * 20 + k), transform: t < c.desde ? undefined : `scaleY(${1 + 0.15 * Math.sin(t * 17 + k)})`, transformOrigin: 'bottom' }} />
           ))}
           {estado.inimigos.filter((i) => !(i.copia && i.estado === 'morto')).map(desenhoInimigo)}
+          {rotulosAgora.map((r) => (
+            <span key={`rotulo-${r.id}`} className="pointer-events-none absolute z-[49] whitespace-nowrap rounded bg-black/75 px-[0.6vmin] font-pixel text-[1.6vmin]" style={{ left: `clamp(8%, ${emXz(r.x, r.z)}, 92%)`, bottom: `min(66%, ${emYz(r.y, r.z)})`, translate: '-50% 0', color: r.cor, textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+              <span className="texto-acess">{r.texto}</span>
+            </span>
+          ))}
           {/* a SAÍDA PELO PORTÃO: o efeito de cada um no portão (quando sai) e no lugar (quando chega) */}
           {agenda &&
             [...agenda.entries()].flatMap(([id, a]) => {
@@ -2179,20 +2280,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               // no Coliseu das Ondas a plateia só torce: não joga flores (10/12, o Lucas: "sem jogar coisas")
               return ISO && texto0 ? texto0.replace(' FLORES!', '') : texto0;
             };
+            // (20/12/2026, rodada 3) no máximo 2 de cada vez; o CANSOU! não sobe (o CANSADO! BATA AGORA! já fica em
+            // cima dele), o nome do especial também não (o cinema mostra); com aviso de perigo no meio, nenhuma
+            if (estado.fim) return null;
             const palavras = new Map<number, number>();
-            const vistos = new Set<string>();
-            const recentes = estado.eventos.filter((ev) => ev.tipo !== 'acerto' && ev.tipo !== 'dano' && !(ev.tipo === 'cura' && ev.valor) && t - ev.t < 1.2 && !!textoDe(ev)).sort((a, b) => b.id - a.id);
-            for (const ev of recentes) {
-              const chave = textoDe(ev)!;
-              if (vistos.has(chave) || palavras.size >= 3) continue;
-              vistos.add(chave);
-              palavras.set(ev.id, 0);
-            }
+            const sobem = estado.eventos.filter((ev) => ev.tipo !== 'acerto' && ev.tipo !== 'dano' && !(ev.tipo === 'cura' && ev.valor) && ev.tipo !== 'cansado' && ev.tipo !== 'especial');
+            for (const id of palavrasDaVez(sobem.map((ev) => ({ id: ev.id, t: ev.t, texto: textoDe(ev) })), t, avisoMeio)) palavras.set(id, 0);
             // a altura de cada uma: a mais velha fica no lugar dela, a mais nova procura um lugar livre
             const ocupadas: number[] = [];
             for (const id of [...palavras.keys()].sort((a, b) => a - b)) {
               let k = id % 3;
-              while (ocupadas.includes(k)) k = (k + 1) % 3;
+              while (ocupadas.includes(k) && ocupadas.length < 3) k = (k + 1) % 3;
               ocupadas.push(k);
               palavras.set(id, k);
             }
@@ -2213,21 +2311,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             );
           });
           })()}
-          {/* O EMBLEMA AGIU (16/12/2026, o Lucas: "destaca mais"): um aviso curto em pixel, com o desenho e o nome */}
-          {emblemaAgiu?.texto && (() => {
-            const cor = COR_DA_RARIDADE[raridadeDaRara(emblemaAgiu.texto)];
-            return (
-              <span key={emblemaAgiu.id} className="aviso-emblema pointer-events-none absolute left-1/2 top-[31%] z-[45] flex items-center gap-[1vmin] whitespace-nowrap rounded-[0.6vmin] border-[0.5vmin] bg-[#120c1a]/90 py-[0.6vmin] pl-[0.6vmin] pr-[1.6vmin]" style={{ borderColor: cor, boxShadow: `0 0 0 0.3vmin #000, 0 0 2.4vmin ${cor}` }}>
-                <EmblemaIcone rara={emblemaAgiu.texto} className="w-[4.4vmin]" brilha={false} />
-                <span className="flex flex-col leading-none">
-                  <span className="font-pixel text-[1.5vmin] text-white/70">EMBLEMA:</span>
-                  <span className="font-pixel text-[2.4vmin]" style={{ color: cor, textShadow: '0.25vmin 0.25vmin 0 #000' }}>{nomeDaRara(emblemaAgiu.texto)}</span>
-                </span>
-              </span>
-            );
-          })()}
           {/* o COMBO */}
-          {estado.combo >= 3 && t < estado.comboAte && (
+          {estado.combo >= 3 && t < estado.comboAte && !estado.fim && (
             <span className="pointer-events-none absolute right-[4%] top-[22%] z-40 font-pixel text-[3vmin] text-[#f2c14e]" style={{ textShadow: '0.3vmin 0.3vmin 0 #000', scale: `${1 + Math.min(0.5, estado.combo * 0.04)}` }}>
               COMBO x{estado.combo}
             </span>
@@ -2237,29 +2322,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             const ev = [...estado.eventos].reverse().find((x) => x.tipo === 'fase');
             if (!ev || t - ev.t > 1.6) return null;
             return (
-              <div className="pointer-events-none absolute inset-0 z-40 flex items-center justify-center" style={{ background: `rgba(255,40,40,${Math.max(0, 0.35 - (t - ev.t) * 0.4)})` }}>
-                <span className="font-pixel text-[7vmin] text-[#ff5a3a]" style={{ textShadow: '0.5vmin 0.5vmin 0 #000', opacity: 1 - (t - ev.t) / 1.6 }}>
-                  FASE {ev.valor}!
-                </span>
-              </div>
+              // o nome da fase vai para a fila de avisos; aqui fica só o clarão vermelho
+              <div className="pointer-events-none absolute inset-0 z-40" style={{ background: `rgba(255,40,40,${Math.max(0, 0.35 - (t - ev.t) * 0.4)})` }} />
             );
           })()}
-          {/* a onda nova chegando */}
-          {(() => {
-            const ev = [...estado.eventos].reverse().find((x) => x.tipo === 'onda' && x.valor !== undefined);
-            if (!ev || t - ev.t > 1.4) return null;
-            return (
-              <span className="pointer-events-none absolute left-1/2 top-[40%] z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[5vmin] text-[#ff8a6a]" style={{ textShadow: '0.4vmin 0.4vmin 0 #000', opacity: 1 - (t - ev.t) / 1.4 }}>
-                ONDA {ev.valor}!
-              </span>
-            );
-          })()}
-          {/* o nome do golpe de combinação */}
-          {ultimoGolpe && t - ultimoGolpe.t < 0.8 && !['seq1', 'seq2'].includes(ultimoGolpe.texto ?? '') && (
-            <span className="pointer-events-none absolute left-1/2 top-[34%] z-40 -translate-x-1/2 whitespace-nowrap font-pixel text-[3.6vmin]" style={{ color: gd.cor, textShadow: '0.4vmin 0.4vmin 0 #000', opacity: 1 - (t - ultimoGolpe.t) / 0.8 }}>
-              {golpeDe(h, ultimoGolpe.texto as Momento).nome}!
-            </span>
-          )}
         </div>
 
         {/* quem está fora da tela: uma seta na beirada, com a distância */}
@@ -2269,7 +2335,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             const esquerda = i.x < cam;
             const dist = Math.round(Math.abs(i.x - h.x));
             return (
-              <div key={`seta-${i.id}`} className="pointer-events-none absolute top-[48%] z-50 flex items-center gap-[0.6vmin] rounded bg-black/60 px-[1vmin] py-[0.6vmin] font-pixel text-[1.8vmin] text-[#ff8a6a]" style={{ [esquerda ? 'left' : 'right']: '1%', opacity: 0.65 + 0.35 * Math.abs(Math.sin(t * 6)) } as CSSProperties}>
+              <div key={`seta-${i.id}`} className="pointer-events-none absolute top-[58%] z-50 flex items-center gap-[0.6vmin] rounded bg-black/60 px-[1vmin] py-[0.6vmin] font-pixel text-[1.8vmin] text-[#ff8a6a]" style={{ [esquerda ? 'left' : 'right']: '1%', opacity: 0.65 + 0.35 * Math.abs(Math.sin(t * 6)) } as CSSProperties}>
                 {esquerda && <span className="text-[3vmin]">◀</span>}
                 <span>{dist}m</span>
                 {!esquerda && <span className="text-[3vmin]">▶</span>}
@@ -2277,7 +2343,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             );
           })}
         {/* NO COLISEU: os gritos da plateia (as palavras sobem da arquibancada e somem) */}
-        {ISO &&
+        {ISO && !estado.fim && !avisoMeio &&
           plateia.current.gritos.map((g, k) => {
             const v = (performance.now() - g.t0) / 1300;
             if (v < 0 || v > 1) return null;
@@ -2287,20 +2353,20 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               </span>
             );
           })}
-        {/* NO COLISEU: quem está fora da tela ganha uma seta na beirada, apontando para onde ele está */}
-        {ISO &&
+        {/* NO COLISEU: quem está fora da tela (ou escondido embaixo das barras, dos retratos e dos botões) ganha uma
+            seta na beirada da parte livre da tela, apontando para onde ele está (20/12/2026, o Thiago e o Paulo: "o
+            inimigo nasceu atrás do retrato", "só um 15m cortado na beirada") */}
+        {ISO && !estado.fim &&
           vivos.map((i) => {
             const px = ((sxIso(i.x, i.z ?? 0) - ic.x) / vista) * 100;
             const py = 100 - (BASE_ISO + ((syIso(i.x, i.z ?? 0) - ic.y + 1) / VISTA_ALT) * 100);
-            if (px > -2 && px < 102 && py > -2 && py < 102) return null;
-            const ox = px - 50;
-            const oy = py - 55;
-            const k = Math.min(44 / Math.max(0.01, Math.abs(ox)), 38 / Math.max(0.01, Math.abs(oy)));
-            const ang = Math.atan2(oy * proporcao, ox);
+            const livre = areaLivreDaTela(toque, cartas.length > 0, !!(pecaAgora || emblemasAgora.length));
+            const s0 = setaNaBeirada(px, py, livre);
+            if (!s0) return null;
             const chefe = !!(i.gen?.chefe || i.tipo === 'feito' || i.tipo === 'leao' || i.tipo === 'fornalha' || i.tipo === 'arquivista');
             return (
-              <div key={`seta-${i.id}`} className="pointer-events-none absolute z-50 flex flex-col items-center" style={{ left: `${50 + ox * k}%`, top: `${55 + oy * k}%`, translate: '-50% -50%', opacity: 0.7 + 0.3 * Math.abs(Math.sin(t * 6)) }}>
-                <span className="block border-y-[1.2vmin] border-l-[2vmin] border-y-transparent" style={{ borderLeftColor: chefe ? '#ff3a3a' : '#ff8a6a', rotate: `${ang}rad`, filter: 'drop-shadow(0 0 0.4vmin #000)' }} />
+              <div key={`seta-${i.id}`} className="pointer-events-none absolute z-50 flex flex-col items-center" style={{ left: `${s0.x}%`, top: `${s0.y}%`, translate: '-50% -50%', opacity: 0.7 + 0.3 * Math.abs(Math.sin(t * 6)) }}>
+                <span className="block border-y-[1.2vmin] border-l-[2vmin] border-y-transparent" style={{ borderLeftColor: chefe ? '#ff3a3a' : '#ff8a6a', rotate: `${Math.atan2((py - s0.y0) * proporcao, px - s0.x0)}rad`, filter: 'drop-shadow(0 0 0.4vmin #000)' }} />
                 <span className="font-pixel text-[1.5vmin] text-[#ffcf8a]" style={{ textShadow: '0.2vmin 0.2vmin 0 #000' }}>{Math.round(Math.hypot(i.x - h.x, (i.z ?? 0) - (h.z ?? 0)))}m</span>
               </div>
             );
@@ -2374,7 +2440,7 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 </span>
               </span>
             )}
-            <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-black/55 text-[#f4e2b4]" onClick={() => setAjuda(true)}>
+            <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-black/55 text-[#f4e2b4]" onClick={() => setAjuda((a) => !a)} aria-pressed={ajuda}>
               GOLPES
             </button>
             {!pausaDoQuadro && (
@@ -2514,33 +2580,14 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           return (
             <>
               <div className="pointer-events-none absolute inset-0 z-[45]" style={{ background: `radial-gradient(circle at ${((h.x - cam) / vista) * 100}% 70%, ${quem.cor}aa, transparent 55%)`, opacity: 1 - k }} />
-              <div className="pointer-events-none absolute inset-x-0 top-[38%] z-[55] text-center">
-                <span className="font-pixel text-[6vmin]" style={{ color: quem.cor, textShadow: '0.5vmin 0.5vmin 0 #000', opacity: k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3, scale: `${k < 0.15 ? 1.6 - k * 4 : 1}` }}>
-                  {quem.nome.toUpperCase()} ENTRA!
-                </span>
-              </div>
             </>
           );
         })()}
 
-        {/* o aviso do chefão feito à mão: uma faixa no alto, no meio, com a cor dele */}
-        {feito && feito.estado === 'aviso' && defFeito && !apresenta && (
-          <div className="pointer-events-none absolute inset-x-0 top-[19%] z-50 flex justify-center px-[2%]">
-            <span className="rounded border-[0.4vmin] bg-black/85 px-[1.6vmin] py-[0.8vmin] text-center font-pixel text-[2.3vmin]" style={{ borderColor: defFeito.cor, color: '#fff6e0', textShadow: '0.3vmin 0.3vmin 0 #000' }}>
-              {feito.golpe === 'proprio' ? golpeProprio(feito)?.nome : (defFeito.avisos[feito.golpe ?? ''] ?? '!')}
-            </span>
-          </div>
-        )}
         {/* a fala de luta, num balão em cima do gladiador */}
-        {fala && estado.t < fala.ate && !apresenta && (
+        {fala && estado.t < fala.ate && !apresenta && !estado.fim && !perigoAgora && (
           <div key={fala.n} className="fala-luta pointer-events-none absolute z-40 -translate-x-1/2 whitespace-nowrap rounded border-2 border-black bg-[#f4f0e0] px-[1vmin] py-[0.4vmin] font-pixel text-[1.7vmin] text-[#140c22]" style={{ left: emX(h.x), bottom: emY(h.y + cx(h.x) + 2.7) }}>
             {fala.texto}
-          </div>
-        )}
-        {/* o aviso do fundo: o que vai acontecer (pule ou saia das marcas) */}
-        {estado.fundo?.atual && t < estado.fundo.atual.em && !estado.fim && (
-          <div className="aviso-fundo pointer-events-none absolute left-1/2 top-[22%] z-50 -translate-x-1/2 whitespace-nowrap rounded border-2 border-[#ff5a2a] bg-black/80 px-[1.6vmin] py-[0.6vmin] font-pixel text-[2vmin] text-[#ffcf8a]">
-            {estado.fundo.atual.texto}
           </div>
         )}
         {/* quantas peças você já pegou nesta luta */}
@@ -2548,14 +2595,6 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
           <div key={`pegas-${estado.pegas}`} className="contador-pula pointer-events-none absolute right-[2%] top-[14%] z-50 flex items-center gap-[1vmin] rounded border-2 border-[#c8962a] bg-black/70 px-[1.4vmin] py-[0.6vmin] font-pixel text-[3vmin] text-[#f2c14e]">
             <span className="block w-[3.6vmin]" style={{ rotate: `${(t * 120) % 360}deg` }}><Icone nome="engrenagem" className="w-full" /></span>
             {estado.pegas}
-          </div>
-        )}
-        {/* as cópias: a dica de como achar o verdadeiro */}
-        {copiasVivas > 0 && !apresenta && (
-          <div className="pointer-events-none absolute inset-x-0 top-[13%] z-50 text-center">
-            <span className="rounded bg-black/75 px-[1.4vmin] py-[0.6vmin] font-pixel text-[1.9vmin] text-[#c8a0ff]">
-              {copiasVivas + 1} ARQUIVISTAS: SÓ O VERDADEIRO TEM SOMBRA{h.quem === 'helios' ? ' (O HELIOS VÊ O BRILHO)' : ''}
-            </span>
           </div>
         )}
         {/* a passagem do chão de lado para o chão com fundura (antes da apresentação dos inimigos) */}
@@ -2570,28 +2609,33 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             <CinemaEspecial key={cinema.id} tipo={cinema.tipo} heroi={h.quem} cor={gd.cor} />
           </div>
         )}
-        {/* O PROFESSOR: a aula de agora (fala no canto e espera o jogador fazer) */}
-        {aulaAgora && <BalaoProfessor {...aulaAgora} />}
-        {/* as Ondas: a dica da onda de treino (com professor falando, a dica espera) */}
-        {dica && !aulaAgora && !estado.fim && dica(estado) && (
-          <div className="pointer-events-none absolute inset-x-0 top-[20%] z-50 flex justify-center text-center">
-            <span className="max-w-[80%] rounded bg-black/75 px-[1.6vmin] py-[0.8vmin] font-pixel text-[max(11px,2vmin)] leading-snug text-[#9fe8ff]">{dica(estado)}</span>
-          </div>
-        )}
-        {/* o treino: o que falta fazer */}
-        {objetivo && (
-          <div className={`pointer-events-none absolute inset-x-0 ${aulaAgora ? 'top-[37%]' : 'top-[20%]'} z-50 flex flex-col items-center gap-[0.8vmin] text-center`}>
-            <span className="rounded bg-black/75 px-[1.4vmin] py-[0.8vmin] font-pixel text-[max(11px,2vmin)] text-[#9fe8ff]">
-              {objetivo.vencer || objetivo.chegarX !== undefined ? objetivo.rotulo : `${objetivo.rotulo}: ${Math.min(feitos, objetivo.quantos)}/${objetivo.quantos}`}
-            </span>
-            {objetivo.tempo && !tempoAcabou && feitos < objetivo.quantos && (
-              <span className="flex items-center gap-[0.8vmin] rounded bg-black/75 px-[1.2vmin] py-[0.5vmin] font-pixel text-[1.8vmin]" style={{ color: objetivo.tempo - estado.t < 8 ? '#ff7a5a' : '#f2c14e' }}>
-                <span className="block w-[2.4vmin]"><Icone nome="relogio" className="w-full" /></span>
-                {Math.max(0, Math.ceil(objetivo.tempo - estado.t))}
-              </span>
+        {/* A FAIXA DE CIMA (20/12/2026, a rodada 3: "a dica da Lívia fica por cima do CITAÇÃO"): o objetivo, o aviso do
+            meio (um só, da fila), o professor e a dica das Ondas, um embaixo do outro, logo abaixo das barras: nada
+            fica por cima de nada. Com a luta acabada, some tudo (só fica o CAIU ou o VENCEU). */}
+        {!estado.fim && !replay && (
+          <div className="faixa-avisos pointer-events-none absolute inset-x-0 z-[56] flex flex-col items-center gap-[0.8vmin] px-[2%] text-center" style={{ top: topoFaixa }}>
+            {objetivo && (
+              <div className="flex flex-col items-center gap-[0.8vmin]">
+                <span className="rounded bg-black/75 px-[1.4vmin] py-[0.8vmin] font-pixel text-[max(11px,2vmin)] text-[#9fe8ff]">
+                  {objetivo.vencer || objetivo.chegarX !== undefined ? objetivo.rotulo : `${objetivo.rotulo}: ${Math.min(feitos, objetivo.quantos)}/${objetivo.quantos}`}
+                </span>
+                {objetivo.tempo && !tempoAcabou && feitos < objetivo.quantos && (
+                  <span className="flex items-center gap-[0.8vmin] rounded bg-black/75 px-[1.2vmin] py-[0.5vmin] font-pixel text-[1.8vmin]" style={{ color: objetivo.tempo - estado.t < 8 ? '#ff7a5a' : '#f2c14e' }}>
+                    <span className="block w-[2.4vmin]"><Icone nome="relogio" className="w-full" /></span>
+                    {Math.max(0, Math.ceil(objetivo.tempo - estado.t))}
+                  </span>
+                )}
+                {avisoMeta && estado.t - avisoMeta.t < 1.6 && (
+                  <span className="rounded bg-black/80 px-[1.2vmin] py-[0.5vmin] font-pixel text-[max(11px,2vmin)] text-[#ff7a5a]">{avisoMeta.texto}</span>
+                )}
+              </div>
             )}
-            {avisoMeta && estado.t - avisoMeta.t < 1.6 && (
-              <span className="rounded bg-black/80 px-[1.2vmin] py-[0.5vmin] font-pixel text-[max(11px,2vmin)] text-[#ff7a5a]">{avisoMeta.texto}</span>
+            {avisoMeio && <AvisoDoMeio a={avisoMeio} t={t} />}
+            {/* O PROFESSOR: a aula de agora (fala e espera o jogador fazer) */}
+            {aulaAgora && <BalaoProfessor {...aulaAgora} naFaixa />}
+            {/* as Ondas: a dica da onda de treino (com professor falando, a dica espera) */}
+            {dica && !aulaAgora && dica(estado) && (
+              <span className="max-w-[80%] rounded bg-black/75 px-[1.6vmin] py-[0.8vmin] font-pixel text-[max(11px,2vmin)] leading-snug text-[#9fe8ff]">{dica(estado)}</span>
             )}
           </div>
         )}
@@ -2615,14 +2659,6 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             <button type="button" className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]" onClick={() => { registrar({ treino: onSair ? 1 : 0 }); onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) }); }}>
               CONTINUAR ▶
             </button>
-          </div>
-        )}
-        {/* a Resposta Única */}
-        {avisoMemoria && t - avisoMemoria.t < 2 && (
-          <div className="pointer-events-none absolute inset-x-0 top-[32%] z-50 text-center">
-            <span className="rounded bg-black/80 px-[1.4vmin] py-[0.8vmin] font-pixel text-[2.2vmin]" style={{ color: avisoMemoria.tipo === 'aprendeu' ? '#ff5a3a' : '#4ad46a' }}>
-              {avisoMemoria.tipo === 'aprendeu' ? 'ELE APRENDEU ESSE GOLPE! VARIE!' : 'ELE ESQUECEU! TRÊS RESPOSTAS DIFERENTES.'}
-            </span>
           </div>
         )}
 
@@ -2658,6 +2694,17 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               <span className="absolute left-1/2 top-1/2 h-[45%] w-[45%] rounded-full border-[0.4vmin] border-white/80 bg-white/45" style={{ translate: `calc(-50% + ${polegar * 60}%) calc(-50% + ${polegarY * 60}%)` }} />
               <span className="absolute left-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">◀</span>
               <span className="absolute right-[6%] top-1/2 -translate-y-1/2 font-pixel text-[3vmin] text-white/70">▶</span>
+              {/* O JOYSTICK DAS OITO DIREÇÕES (20/12/2026, o Roberto: "a roda só mostra ← →, mas a arena é vista de cima"):
+                  na arena das Ondas ele anda para cima e para baixo também, e na diagonal (os tracinhos) */}
+              {estado.profundo ? (
+                <>
+                  <span className="absolute left-1/2 top-[5%] -translate-x-1/2 font-pixel text-[3vmin] leading-none text-white/70">▲</span>
+                  <span className="absolute bottom-[5%] left-1/2 -translate-x-1/2 font-pixel text-[3vmin] leading-none text-white/70">▼</span>
+                  {[45, 135, 225, 315].map((a) => (
+                    <span key={a} className="pointer-events-none absolute left-1/2 top-1/2 block h-[2.4vmin] w-[0.9vmin] rounded-[0.2vmin] bg-white/50" style={{ transform: `translate(-50%, -50%) rotate(${a}deg) translateY(-12vmin)` }} />
+                  ))}
+                </>
+              ) : null}
             </div>
             {/* OS BOTÕES EM ARCO (20/12/2026, teste de toque: "pequenos e amontoados"): o GOLPE grande no canto, onde o
                 polegar descansa; DEFESA, ESQUIVA e PULAR em volta dele, com folga entre eles; o ESPECIAL mais longe (é raro).

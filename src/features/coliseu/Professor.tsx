@@ -40,10 +40,12 @@ export function AulaUmaVez({ id, falas }: { id: string; falas: FalaAula[] }) {
  * O balão do professor durante a luta (não pega o toque: a luta continua). Se o jogador acabou de errar, o
  * professor reage (`erro`). JÁ SEI pula a aula inteira (quem já sabe não precisa ouvir).
  */
-export function BalaoProfessor({ passo, n, total, erro, onPular }: { passo: PassoAula; n: number; total: number; erro?: string | null; onPular?: () => void }) {
+export function BalaoProfessor({ passo, n, total, erro, onPular, naFaixa }: { passo: PassoAula; n: number; total: number; erro?: string | null; onPular?: () => void; naFaixa?: boolean }) {
   return (
-    // 20/12/2026 (os jogadores: "a dica do Brutus cobre a vida e o especial"): no meio, logo abaixo das barras de cima
-    <div className="balao-professor pointer-events-none absolute left-1/2 top-[27%] z-[60] flex w-max max-w-[58%] -translate-x-1/2 items-end gap-[1vmin]" role="status" aria-live="polite">
+    // 20/12/2026 (os jogadores: "a dica do Brutus cobre a vida e o especial"): no meio, logo abaixo das barras de cima.
+    // naFaixa (a luta de ação, rodada 3: "a dica da Lívia cobre o objetivo"): entra na fila da faixa de cima, embaixo
+    // do objetivo, em vez de ficar solto por cima
+    <div className={`balao-professor pointer-events-none flex w-max max-w-[58%] items-end gap-[1vmin] text-left ${naFaixa ? 'relative' : 'absolute left-1/2 top-[27%] z-[60] -translate-x-1/2'}`} role="status" aria-live="polite">
       <span className="block w-[7vmin] shrink-0 drop-shadow-[0_0.4vmin_0_#000]">
         <Retrato quem={passo.quem} />
       </span>

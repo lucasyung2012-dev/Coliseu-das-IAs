@@ -615,7 +615,7 @@ export function CinemaEspecial({ tipo, heroi, cor }: { tipo: EventoLuta['tipo'];
           <Retrato quem={heroi} expressao="bravo" />
         </div>
         <div className="cinema-nome absolute left-[38%] top-[64%] flex flex-col">
-          <span className="font-pixel text-[9px] tracking-widest sm:text-sm" style={{ color: cor, textShadow: '2px 2px 0 #000' }}>ESPECIAL</span>
+          <span className="font-pixel text-[9px] tracking-widest sm:text-sm" style={{ color: cor, textShadow: '2px 2px 0 #000' }}>ESPECIAL</span>{' '}
           <span className="font-pixel text-lg text-white [text-shadow:3px_3px_0_#000,-1px_-1px_0_#000] sm:text-5xl">{NOME_ESPECIAL[tipo]}!</span>
         </div>
       </div>
