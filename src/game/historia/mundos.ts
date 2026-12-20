@@ -65,11 +65,15 @@ export const MUNDOS: Record<string, Mundo> = {
         id: 'livia',
         quem: 'livia',
         obrigatorio: true,
+        // (20/12/2026, a Dani: "a Lívia aparece de pé por cima de uma estante") a volta pela linha de cima passava
+        // logo atrás das estantes (a estante é alta e a Lívia era desenhada por cima dela). Agora ela anda pela linha
+        // de baixo e só sobe pelo vão do meio, onde não tem estante.
         rota: [
           [18, 12],
-          [12, 12],
+          [11, 12],
+          [11, 10],
           [12, 10],
-          [18, 10],
+          [12, 12],
         ],
         falas: [
           { quem: 'livia', texto: 'Mestre Cass! Mestre Cass!', emocao: 'surpreso', jeito: 'grito' },

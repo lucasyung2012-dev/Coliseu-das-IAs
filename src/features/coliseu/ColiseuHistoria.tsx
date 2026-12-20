@@ -10,6 +10,7 @@ import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterProgresso, useProgresso } from '@/game/progresso';
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, pagarMissao, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
+import { comecoPendente, lembrarVistos, marcarComecoPendente, ordenarSaves, saveIntocado, saveParaContinuar, tirarComecoPendente, vistosDaCena } from '@/game/historia/continuar';
 import { cartaoAntesDe } from '@/game/historia/cartoesTempo';
 import { professorDaCena } from '@/game/historia/professores';
 import { CartaoTempo } from './CartaoTempo';
@@ -114,14 +115,14 @@ const CRIME: Record<IaId, string> = {
   gemini: 'Vigia do Observatório. Previu nas estrelas a queda do Censor.',
 };
 
-type Tela = { tipo: 'prologo' } | { tipo: 'saves' } | { tipo: 'escolher' } | { tipo: 'jogo'; id: string } | { tipo: 'teste'; n?: number };
+type Tela = { tipo: 'prologo'; id: string } | { tipo: 'saves' } | { tipo: 'escolher' } | { tipo: 'jogo'; id: string } | { tipo: 'teste'; n?: number };
 
 /** A peça do chefão que o gladiador desta cena está vestindo (aparece no ombro dele). */
 const pecaVestida = (s: SaveHistoria, f: Falante) => s.vestidas?.[f === 'octavius' || f === 'helios' ? f : 'cassius'];
 
 export default function ColiseuHistoria() {
   const p = useProgresso();
-  const saves = [...(p.historia ?? [])].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
+  const saves = ordenarSaves(p.historia ?? []);
   // Das Configurações: abrir um save do modo teste ({ abrir: id }) ou a lista de todos os minigames ({ minigames: true }).
   const pedido = useLocation().state as { abrir?: string; minigames?: boolean } | null;
   const [tela, setTela] = useState<Tela>(() => (pedido?.abrir ? { tipo: 'jogo', id: pedido.abrir } : pedido?.minigames ? { tipo: 'teste' } : { tipo: 'saves' }));
@@ -130,18 +131,53 @@ export default function ColiseuHistoria() {
   const veioPeloPortao = !!(useLocation().state as { portao?: boolean } | null)?.portao;
   const [portao, setPortao] = useState(veioPeloPortao);
 
-  // Toda história nova começa pelo prólogo (pedido do Lucas); no fim dele, escolhe o condenado.
+  // O aviso JOGO SALVO (20/12/2026, a Sofia: "o progresso não salvou"): aparece um instante a cada gravação.
+  const [salvoEm, setSalvoEm] = useState(0);
+  const avisarSalvo = useCallback(() => setSalvoEm(Date.now()), []);
+
+  // Toda história nova começa pelo prólogo (pedido do Lucas).
   // Versão 2 (22/11/2026): a história é uma só (os três juntos). Depois do prólogo, ela começa direto.
-  const fimDoPrologo = () => {
-    const novo = criarSaveUnica();
-    gravarSaveHistoria(novo);
-    setTela({ tipo: 'jogo', id: novo.id });
+  // (20/12/2026, a Sofia: jogou o começo e o treino do Brutus, voltou e estava "Nenhuma história ainda") O SAVE NASCE
+  // AO TOCAR EM NOVA HISTÓRIA, e não no fim do começo: já aparece na lista ("Parte 1", no começo). Quem sai no meio
+  // do começo volta para o começo (continuar.ts). Um save que ainda não saiu do lugar é usado de novo (a Dani: "dois
+  // saves iguais").
+  const fimDoPrologo = (id: string) => {
+    tirarComecoPendente(id);
+    const ja = obterProgresso().historia?.find((x) => x.id === id);
+    const s = ja ? { ...ja, atualizadoEm: new Date().toISOString() } : criarSaveUnica();
+    gravarSaveHistoria(s);
+    setTela({ tipo: 'jogo', id: s.id });
   };
-  /** "+ NOVA HISTÓRIA" (o botão e o cartão da Parte 1): começa pelo prólogo. */
+  /** "+ NOVA HISTÓRIA": grava o save novo na hora e começa pelo prólogo. */
   const novaHistoria = () => {
     desbloquear();
     tocar('selecionar');
-    setTela({ tipo: 'prologo' });
+    const parado = ordenarSaves(obterProgresso().historia ?? []).find(saveIntocado);
+    const novo = parado ? { ...parado, atualizadoEm: new Date().toISOString() } : criarSaveUnica();
+    gravarSaveHistoria(novo);
+    marcarComecoPendente(novo.id);
+    avisarSalvo();
+    setTela({ tipo: 'prologo', id: novo.id });
+  };
+  /** O CONTINUAR de um save (e o cartão da Parte 1, com save no meio): abre do ponto onde parou. */
+  const continuar = (s: SaveHistoria) => {
+    desbloquear();
+    tocar('start');
+    // o começo (o filme e o treino do Brutus) ficou no meio: volta para ele
+    if (s.unica && s.capitulo === 1 && s.cena === 0 && comecoPendente(s.id)) return setTela({ tipo: 'prologo', id: s.id });
+    // Save de antes da ordem nova do capítulo 1: acha a cena equivalente.
+    let ajustado = ajustarOrdem(ajustarUnica(s));
+    // A forja nova (29/11/2026): os chefões já vencidos viram peças raras (uma vez só).
+    if (ajustado.unica && !ajustado.raras) ajustado = rarasDoPassado(ajustado, chefoesVencidos(ajustado.capitulo, ajustado.cena));
+    if (ajustado !== s) gravarSaveHistoria(ajustado);
+    setTela({ tipo: 'jogo', id: s.id });
+  };
+  /** O cartão da Parte 1 (o Roberto: "tocar na PARTE 1 não faz nada"): com uma história no meio, continua a mais
+   *  recente; sem nenhuma, faz o mesmo que o NOVA HISTÓRIA. */
+  const tocarParte1 = () => {
+    const meio = saveParaContinuar(saves, saveCompleto);
+    if (meio) continuar(meio);
+    else novaHistoria();
   };
 
   // O segredo: com os três pedaços da chave, aparece uma grade no chão do título. Três toques abrem.
@@ -210,6 +246,14 @@ export default function ColiseuHistoria() {
   }, [tela.tipo]);
 
   const save = tela.tipo === 'jogo' ? saves.find((s) => s.id === tela.id) : undefined;
+  // A história andou (o jogo salva no começo de cada cena): o aviso JOGO SALVO. Abrir um save não conta.
+  const ultimoPonto = useRef<string | null>(null);
+  useEffect(() => {
+    const k = tela.tipo === 'jogo' && save ? `${save.id}:${save.capitulo}:${save.cena}` : null;
+    const antes = ultimoPonto.current;
+    if (k && antes && antes !== k && save && antes.startsWith(`${save.id}:`)) avisarSalvo();
+    ultimoPonto.current = k;
+  }, [tela.tipo, save?.id, save?.capitulo, save?.cena]);
   // jogando a história única (a que tem o minimapa): a cidade vai baixando enquanto ele está parado
   const temCidade = !!save?.unica;
   useEffect(() => (temCidade ? preCarregarQuandoOcioso(carregarRoma, 4000) : undefined), [temCidade]);
@@ -257,6 +301,7 @@ export default function ColiseuHistoria() {
     <RegistroLuta.Provider value={registrarNoQuadro}>
     <main data-area="coliseu" data-menu={tela.tipo === 'saves' || tela.tipo === 'escolher' || (tela.tipo === 'teste' && tela.n === undefined) ? 'jogo' : undefined} className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
       {portao && <EntradaHistoria onFim={() => setPortao(false)} />}
+      <AvisoSalvo em={salvoEm} />
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
         {tela.tipo === 'teste' && tela.n !== undefined && hudNoQuadro === 0 && (
           <div className="topo-historia flex items-center justify-between">
@@ -311,12 +356,12 @@ export default function ColiseuHistoria() {
         </div>
         )}
 
-        {tela.tipo === 'prologo' && <PrologoNovo onFim={fimDoPrologo} />}
+        {tela.tipo === 'prologo' && <PrologoNovo onFim={() => fimDoPrologo(tela.id)} />}
 
         {tela.tipo === 'saves' && (
-          <section aria-label="Saves" className="flex flex-col gap-4">
+          <section aria-label="Saves" className="tela-saves flex flex-col gap-4">
             {/* O título sobre a cena do Coliseu, com o Olho e as três estrelas */}
-            <header className="pixel-box relative aspect-[16/9] w-full overflow-hidden sm:aspect-[16/6]">
+            <header className="titulo-saves pixel-box relative aspect-[16/9] w-full overflow-hidden sm:aspect-[16/6]">
               <CenarioHistoria lugar="titulo" />
               <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(180deg,rgba(0,0,0,0.1)_30%,rgba(0,0,0,0.85)_100%)]" aria-hidden />
               <div className="absolute inset-x-0 bottom-0 flex flex-col items-center gap-1 p-3 text-center sm:p-5">
@@ -357,13 +402,13 @@ export default function ColiseuHistoria() {
             </header>
 
             {/* As Partes da história, como cartazes de filme */}
-            <PrateleiraPartes saves={saves} onNova={novaHistoria} />
+            <PrateleiraPartes saves={saves} onParte1={tocarParte1} />
 
             <>
             <button
               type="button"
               onClick={novaHistoria}
-              className="pixel-box pixel-hover flex items-center justify-center gap-3 py-4 font-pixel text-sm text-[#f2c14e] sm:text-base"
+              className="botao-nova-historia pixel-box pixel-hover flex items-center justify-center gap-3 py-4 font-pixel text-sm text-[#f2c14e] sm:text-base"
             >
               + NOVA HISTÓRIA
             </button>
@@ -378,16 +423,7 @@ export default function ColiseuHistoria() {
                       s={s}
                       numero={numeroDoSave(s, p.historia ?? [])}
                       apagando={apagando === s.id}
-                      onContinuar={() => {
-                        desbloquear();
-                        tocar('start');
-                        // Save de antes da ordem nova do capítulo 1: acha a cena equivalente.
-                        let ajustado = ajustarOrdem(ajustarUnica(s));
-                        // A forja nova (29/11/2026): os chefões já vencidos viram peças raras (uma vez só).
-                        if (ajustado.unica && !ajustado.raras) ajustado = rarasDoPassado(ajustado, chefoesVencidos(ajustado.capitulo, ajustado.cena));
-                        if (ajustado !== s) gravarSaveHistoria(ajustado);
-                        setTela({ tipo: 'jogo', id: s.id });
-                      }}
+                      onContinuar={() => continuar(s)}
                       onPedirApagar={() => setApagando(s.id)}
                       onApagar={() => {
                         apagarSaveHistoria(s.id);
@@ -494,7 +530,7 @@ export default function ColiseuHistoria() {
               }}
             >
               <div className={`cena-jogo ${capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]?.tipo === 'desafio' ? 'em-desafio' : ''}`}>
-                <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} />
+                <Jogo key={`${save.id}-${save.capitulo}-${save.cena}`} save={save} onSair={() => setTela({ tipo: 'saves' })} onSalvo={avisarSalvo} />
               </div>
             </HudContexto.Provider>
           </PausaContexto.Provider>
@@ -801,7 +837,7 @@ function lugarDaCena(c: Cena | undefined): Lugar {
 }
 
 /** Roda a cena atual do save; ao terminar, salva o avanço (a próxima cena ou o próximo capítulo). */
-function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
+function Jogo({ save, onSair, onSalvo }: { save: SaveHistoria; onSair: () => void; onSalvo?: () => void }) {
   const p = useProgresso();
   const capitulos = capitulosDoSave(save);
   const cap = capitulos[save.capitulo - 1];
@@ -859,6 +895,18 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     const fimDoCapitulo = i >= cap.cenas.length;
     gravarSaveHistoria(fimDoCapitulo ? avancarSave(s, s.capitulo + 1, 0) : avancarSave(s, s.capitulo, i));
   };
+
+  // O MAPA DA CENA LEMBRA O QUE JÁ FOI VISTO (20/12/2026, a Dani achou a Lívia, saiu, e o CONTINUAR voltou para antes):
+  // cada coisa nova vista fica guardada neste aparelho e o save ganha a hora de agora (vira o mais recente da lista).
+  const lembrarMapa = (cenaId: string) => ({
+    vistosIniciais: vistosDaCena(save.id, cenaId),
+    onVistos: (v: string[]) => {
+      lembrarVistos(save.id, cenaId, v);
+      const atual = obterProgresso().historia?.find((x) => x.id === save.id);
+      if (atual) gravarSaveHistoria({ ...atual, atualizadoEm: new Date().toISOString() });
+      onSalvo?.();
+    },
+  });
 
   if (cartao && verCartao) return <CartaoTempo cartao={cartao} onFim={() => setVerCartao(false)} />;
 
@@ -921,6 +969,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
       <MundoAberto
         key={cena.id}
         mundo={mundoDoExplorar(cena, MAPAS[cena.mapa]!)}
+        {...lembrarMapa(cena.id)}
         heroi={heroi}
         pecaHeroi={pecaVestida(save, heroi)}
         onSegredo={ganharSegredoHistoria}
@@ -1090,7 +1139,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
     );
   if (cena.tipo === 'mundo') {
     const mundo = MUNDOS[cena.mundo];
-    return mundo ? <MundoAberto key={cena.id} mundo={mundo} heroi={heroi} pecaHeroi={pecaVestida(save, heroi)} onSegredo={ganharSegredoHistoria} onFim={() => proxima()} /> : null;
+    return mundo ? <MundoAberto key={cena.id} mundo={mundo} {...lembrarMapa(cena.id)} heroi={heroi} pecaHeroi={pecaVestida(save, heroi)} onSegredo={ganharSegredoHistoria} onFim={() => proxima()} /> : null;
   }
   if (cena.tipo === 'fase') {
     const fase = FASES[cena.fase];
@@ -1114,6 +1163,26 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
   return null;
 }
 
+/** O aviso pequeno JOGO SALVO (20/12/2026): aparece um instante, em cima no meio, sem pegar toque. */
+function AvisoSalvo({ em }: { em: number }) {
+  const [vivo, setVivo] = useState(false);
+  useEffect(() => {
+    if (!em) return;
+    setVivo(true);
+    const id = window.setTimeout(() => setVivo(false), 1800);
+    return () => window.clearTimeout(id);
+  }, [em]);
+  if (!vivo) return null;
+  return (
+    <div className="aviso-salvo pointer-events-none fixed z-[900] flex items-center gap-1.5 rounded border-2 border-[#f2c14e] bg-black/85 px-2.5 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]" role="status">
+      <span className="block w-3 shrink-0" aria-hidden>
+        <Icone nome="estrela" className="w-full" />
+      </span>
+      JOGO SALVO
+    </div>
+  );
+}
+
 /** Qual história deste gladiador é (pela ordem em que foi criada): "História nº 2 do Octavius". */
 function numeroDoSave(s: SaveHistoria, todos: SaveHistoria[]): number {
   return todos.filter((x) => x.gladiador === s.gladiador && !!x.secreto === !!s.secreto && x.criadoEm <= s.criadoEm).length;
@@ -1131,16 +1200,17 @@ const PARTES: { n: number; nome: string; cor: string; lugar: Lugar }[] = [
 ];
 const COR_DA_PARTE = (n: number) => PARTES.find((x) => x.n === n)?.cor ?? '#f2c14e';
 
-function PrateleiraPartes({ saves, onNova }: { saves: SaveHistoria[]; onNova: () => void }) {
+function PrateleiraPartes({ saves, onParte1 }: { saves: SaveHistoria[]; onParte1: () => void }) {
   const terminouParte1 = saves.some((s) => s.unica && saveCompleto(s));
-  const temSave = saves.some((s) => s.unica && !saveCompleto(s));
+  // o mesmo save que o toque no cartão continua (continuar.ts)
+  const temSave = !!saveParaContinuar(saves, saveCompleto);
   return (
     <ul className="grid grid-cols-3 gap-2" aria-label="As partes da história">
       {PARTES.map((pt) => {
         const aberta = pt.n === 1;
         const destravada = pt.n === 1 || (pt.n === 2 && terminouParte1);
         return (
-          <li key={pt.n} className={`pixel-box relative aspect-[3/4] overflow-hidden bg-black [@media(max-height:520px)]:aspect-[4/3] ${aberta ? 'pixel-hover cursor-pointer' : ''}`} style={{ boxShadow: `0 0 0 2px ${destravada ? pt.cor : '#2a2630'}` }}>
+          <li key={pt.n} className={`cartao-parte pixel-box relative aspect-[3/4] overflow-hidden bg-black ${aberta ? 'pixel-hover cursor-pointer' : ''}`} style={{ boxShadow: `0 0 0 2px ${destravada ? pt.cor : '#2a2630'}` }}>
             <div className={`absolute inset-0 ${destravada ? '' : 'brightness-[0.25] grayscale'}`} aria-hidden>
               <CenarioHistoria lugar={pt.lugar} />
             </div>
@@ -1148,7 +1218,7 @@ function PrateleiraPartes({ saves, onNova }: { saves: SaveHistoria[]; onNova: ()
             {!destravada && (
               <div className="absolute inset-0 flex items-center justify-center" aria-hidden>
                 {/* o cadeado em pixel */}
-                <svg viewBox="0 0 10 12" className="w-[28%]" shapeRendering="crispEdges">
+                <svg viewBox="0 0 10 12" className="cadeado w-[28%]" shapeRendering="crispEdges">
                   <rect x="2" y="0" width="6" height="1" fill="#8a8276" />
                   <rect x="1" y="1" width="1" height="4" fill="#8a8276" />
                   <rect x="8" y="1" width="1" height="4" fill="#8a8276" />
@@ -1163,12 +1233,12 @@ function PrateleiraPartes({ saves, onNova }: { saves: SaveHistoria[]; onNova: ()
               </span>
               <span className="font-pixel text-[6px] leading-tight text-white sm:text-[9px]">{destravada ? pt.nome : '???'}</span>
               <span className="mt-0.5 text-[8px] text-white/60 sm:text-[10px]">
-                {aberta ? (terminouParte1 ? 'terminada: jogue de novo' : temSave ? 'continue abaixo' : 'jogue já: nova história') : destravada ? 'chega em breve' : pt.n === 2 ? 'abre quando terminar a Parte 1' : 'abre depois da Parte 2'}
+                {aberta ? (terminouParte1 ? 'terminada: jogue de novo' : temSave ? 'toque para continuar' : 'jogue já: nova história') : destravada ? 'chega em breve' : pt.n === 2 ? 'abre quando terminar a Parte 1' : 'abre depois da Parte 2'}
               </span>
             </div>
-            {/* O CARTÃO DA PARTE 1 É UM BOTÃO (20/12/2026, a Karina: "clicar no cartão da Parte 1 não fez nada, só o
-                botão de baixo"). O cartão inteiro faz o mesmo que o "+ NOVA HISTÓRIA". */}
-            {aberta && <button type="button" className="absolute inset-0 z-[2] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f2c14e]" aria-label={`Parte ${pt.n}, ${pt.nome}: nova história`} onClick={onNova} />}
+            {/* O CARTÃO DA PARTE 1 É UM BOTÃO (20/12/2026, a Karina e o Roberto: "tocar no cartão da Parte 1 não fez
+                nada"). Com uma história no meio, continua a mais recente; sem nenhuma, faz o mesmo que o NOVA HISTÓRIA. */}
+            {aberta && <button type="button" className="absolute inset-0 z-[2] cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#f2c14e]" aria-label={`Parte ${pt.n}, ${pt.nome}: ${temSave ? 'continuar' : 'nova história'}`} onClick={onParte1} />}
           </li>
         );
       })}
