@@ -551,6 +551,11 @@ export interface EstadoAcao {
    */
   semFim?: Inimigo[][];
   /**
+   * OS REFORÇOS (20/12/2026, a onda de treino mais fácil): quem ainda vai entrar nesta onda. Entra um quando só
+   * sobra um de pé (o treino começa com dois fracos e depois chega mais um).
+   */
+  reforcos?: Inimigo[];
+  /**
    * A ARENA INCLINADA (06/12/2026, o Lucas: "estilo Minecraft Dungeons, mas pouco inclinado"). Só nas Ondas:
    * o chão tem FUNDURA (de 0, na frente, até este número, lá no fundo). Dá para andar para cima e para baixo;
    * um golpe de perto só pega quem está na mesma linha (mais ou menos), então dá para sair da frente andando.
@@ -884,6 +889,8 @@ const respostaDe = (m: Momento) => (m === 'seq1' || m === 'seq2' || m === 'seq3'
 
 /** Lembra a resposta; 3 iguais seguidas = a máquina aprende; 3 diferentes seguidas = ela esquece. */
 function lembrar(s: EstadoAcao, r: string) {
+  // a onda de TREINO das Ondas não aprende nada (20/12/2026: quem está aprendendo a bater não leva "ELE JÁ ESPERAVA!")
+  if (s.semFim && s.onda === 0) return;
   const m = s.memoria;
   m.ultimos = [...m.ultimos, r].slice(-3);
   if (m.ultimos.length === 3 && m.ultimos.every((x) => x === r) && !m.aprendidos.includes(r)) {
@@ -1323,6 +1330,63 @@ function naFrente(h: Heroi, o: { x: number; z?: number }, alcance: number, emVol
   if (d > alcance) return false;
   if (emVolta || d < 0.6) return true;
   return (vx * (h.fx ?? h.dir) + vz * (h.fz ?? 0)) / d > 0.34;
+}
+
+/** Na onda de treino, o ânimo enche este tanto mais rápido. */
+export const ANIMO_TREINO = 2;
+
+/**
+ * BATEU NO AR (20/12/2026, os jogadores: "batia e a barra não baixava"): o golpe de perto acabou sem pegar ninguém,
+ * mas tinha inimigo por perto. Um ERROU! pequeno no gladiador (no máximo um a cada 1,2 s) mostra que faltou chegar.
+ */
+function golpeNoAr(s: EstadoAcao, g: DefGolpe) {
+  const h = s.heroi;
+  if (!h.golpe || g.tiro || g.queda) return;
+  if (h.golpe.acertou.some((id) => s.inimigos.some((i) => i.id === id))) return;
+  if (!s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && !i.escondido && noChao(i, h) < 4.5)) return;
+  if (s.eventos.some((ev) => ev.tipo === 'errou' && ev.texto === 'heroi' && s.t - ev.t < 1.2)) return;
+  evento(s, 'errou', h.x, 2.4, undefined, 'heroi', h.z);
+}
+
+/** OS REFORÇOS: quando só sobra um de pé, entra o próximo (por um portão, longe do gladiador). */
+export function chegarReforco(s: EstadoAcao) {
+  if (!s.reforcos?.length) return;
+  const vivos = s.inimigos.filter((i) => i.estado !== 'morto' && i.tipo !== 'boneco').length;
+  if (vivos > 1) return;
+  const [i, ...resto] = s.reforcos;
+  s.reforcos = resto;
+  const h = s.heroi;
+  const L = s.largura ?? ARENA.largura;
+  const lugar = s.profundo ? lugarNoPortao(L, s.profundo, 0, h.x, h.z ?? 0) : { x: h.x < L / 2 ? L - 1.2 : 1.2 };
+  s.inimigos = [...s.inimigos, { ...i!, id: `${i!.id}-r${s.seq}`, ...lugar, dir: (lugar.x > h.x ? -1 : 1) as 1 | -1, estadoAte: s.t + 1 }];
+  evento(s, 'onda', h.x, 3, undefined, 'MAIS UM!');
+}
+
+/**
+ * NINGUÉM ATRAVESSA NINGUÉM (20/12/2026, os jogadores: "o Cassius passa por dentro deles"): nas Ondas, quem
+ * encosta no gladiador é empurrado de leve para fora (o chefão, grande, empurra o gladiador).
+ */
+export function empurrarDoHeroi(s: EstadoAcao) {
+  const h = s.heroi;
+  if (h.y > 0.5) return;
+  for (const i of s.inimigos) {
+    if (i.estado === 'morto' || i.tipo === 'boneco' || i.escondido || i.y > 0.5) continue;
+    const min = grandao(i) ? 1.5 : 0.9;
+    const dx = i.x - h.x;
+    const dz = (i.z ?? 0) - (h.z ?? 0);
+    const d = Math.hypot(dx, dz);
+    if (d >= min) continue;
+    const ux = d > 0.001 ? dx / d : (h.fx ?? h.dir);
+    const uz = d > 0.001 ? dz / d : (h.fz ?? 0);
+    const falta = (min - d) * 0.5;
+    if (grandao(i)) {
+      h.x -= ux * falta;
+      h.z = (h.z ?? 0) - uz * falta;
+    } else {
+      i.x += ux * falta;
+      i.z = (i.z ?? 0) + uz * falta;
+    }
+  }
 }
 
 function acertarDePerto(s: EstadoAcao) {
@@ -1849,7 +1913,8 @@ export function vezDeAtacar(s: EstadoAcao, i: Inimigo): boolean {
 /** Quantos comuns atacam ao mesmo tempo nas Ondas: 2 (3 depois da onda 20); com chefão na arena, só 1. */
 export function maxAtacantes(s: EstadoAcao): number {
   const chefe = s.inimigos.some((o) => o.estado !== 'morto' && !o.copia && grandao(o));
-  return chefe ? 1 : s.onda >= 20 ? 3 : 2;
+  // a onda de TREINO: um de cada vez (é para aprender)
+  return chefe || s.onda === 0 ? 1 : s.onda >= 20 ? 3 : 2;
 }
 const semente = (i: Inimigo) => [...i.id].reduce((n, c) => (n * 31 + c.charCodeAt(0)) % 9973, 7);
 /** Comum das Ondas (não é chefão, cópia nem boneco): é quem precisa da vez. */
@@ -1874,7 +1939,8 @@ export function distribuirVez(s: EstadoAcao) {
     if (i.vezUsou || s.t >= i.vezAte) {
       i.vezAte = undefined;
       i.vezUsou = false;
-      i.descansaAte = s.t + 1.4 + (semente(i) % 10) / 10;
+      // no treino, quem atacou descansa mais (dá tempo de bater de volta)
+      i.descansaAte = s.t + 1.4 + (semente(i) % 10) / 10 + (s.onda === 0 ? 1.4 : 0);
     }
   }
   // quem está no meio de um golpe sem a vez (ficou tonto e voltou, por exemplo) também conta
@@ -2792,6 +2858,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     }
     acertarDePerto(s);
     if (h.golpe && h.golpe.t >= g.antes + g.ativo + g.depois) {
+      if (s.profundo) golpeNoAr(s, g);
       h.golpe = null;
       h.comboAte = s.t + 0.35;
     }
@@ -3177,6 +3244,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     return true;
   });
 
+  if (s.semFim && !s.fim) chegarReforco(s);
+  if (s.semFim && s.profundo) empurrarDoHeroi(s);
   const lutadores = s.inimigos.filter((i) => i.tipo !== 'boneco');
   if (!s.fim && s.renasce && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
     // O TREINO: todos caíram; um instante depois, levantam de novo (o treino só acaba quando a meta for feita)
@@ -3186,7 +3255,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       s.inimigos = [...s.inimigos.filter((i) => i.tipo === 'boneco'), ...s.renasce.map((i) => ({ ...i, id: `${i.id}-${s.seq}` }))];
       evento(s, 'onda', h.x, 3, undefined, 'DE PÉ DE NOVO!');
     }
-  } else if (!s.fim && s.semFim && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
+  } else if (!s.fim && s.semFim && !s.reforcos?.length && lutadores.length > 0 && lutadores.every((i) => i.estado === 'morto')) {
     // AS ONDAS DO COLISEU: todos caíram; um respiro, um pouco de vida de volta, e entra a próxima onda
     if (s.proximaOndaEm === null) {
       s.proximaOndaEm = s.t + 2.2;
@@ -3256,6 +3325,8 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.z = q.z;
     }
   }
+  // A ONDA DE TREINO (20/12/2026): o ânimo enche bem mais depressa, para dar para ver o especial logo
+  if (s.semFim && s.onda === 0 && h.quem === s0.heroi.quem && h.animo > s0.heroi.animo) h.animo = Math.min(ANIMO_MAX, s0.heroi.animo + (h.animo - s0.heroi.animo) * ANIMO_TREINO);
   // A CARTA PLATEIA DO SEU LADO: o ânimo (o especial) enche mais depressa (o fôlego é no voltarFolego)
   if (s.vantagens?.length) {
     const ka = quantasVantagens(s, 'animo');

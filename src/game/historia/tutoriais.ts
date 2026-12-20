@@ -46,17 +46,15 @@ const brutus = (texto: string, feito?: PassoAula['feito'], dura?: number): Passo
 export const AULA_ONDAS: AulaLuta = {
   id: 'ondas',
   comeca: (s) => s.onda === 0,
+  // 20/12/2026 (os jogadores de teste: "muito texto com bicho batendo"): menos passos, falas curtas, e o que
+  // ninguém tinha entendido (o golpe só pega na FRENTE) vem logo no começo. Rascunho: o Lucas reescreve.
   passos: [
-    brutus('Escuta aqui. Esta arena é redonda e tem fundo. Anda para cima e para baixo, sente o chão.', (s, c) => Math.abs((s.heroi.z ?? 0) - (c.heroi.z ?? 0)) > 2 || Math.abs(s.heroi.x - c.heroi.x) > 3, 14),
-    brutus('Agora bate num deles. Chega perto: o golpe de perto só pega quem está na sua linha.', (s, c) => teve(s, c, 'acerto'), 18),
-    brutus('Viu um deles brilhar? Vai atacar. Defende na hora, ou sai da frente.', (s, c) => teve(s, c, 'bloqueio', 'perfeito', 'esquivou'), 16),
-    brutus('Olha a barra azul, a dos pulmões: é o FÔLEGO. Pular, esquivar, golpe forte e segurar pancada no escudo gastam. Para um instante que ele volta.', undefined, 9),
-    brutus('Gastou tudo? Fica CANSADO: lento, sem pulo, sem esquiva, e a guarda quebra. Gladiador esperto respira antes de acabar.', undefined, 8),
-    brutus('Aqui ninguém deixa engrenagem no chão. Quem paga é a arena: uma por onda vencida, uma vez por dia.', undefined, 8),
-    brutus('Só dois atacam de cada vez. Os outros ficam rondando, esperando a vez. Fica de olho neles.', undefined, 7),
-    brutus('Cansou de um? Troca de gladiador. Cada um luta de um jeito.', (s, c) => teve(s, c, 'troca'), 9),
-    brutus('E a plateia gosta de show. Defesa perfeita, empurrão, golpe bonito: escuta o grito.', undefined, 6),
-    brutus('Depois do treino vem onda atrás de onda. Só acaba quando você cair. Vai!', undefined, 5),
+    brutus('Escuta aqui. A arena tem fundo: anda para cima e para baixo.', (s, c) => Math.abs((s.heroi.z ?? 0) - (c.heroi.z ?? 0)) > 2 || Math.abs(s.heroi.x - c.heroi.x) > 3, 10),
+    brutus('Agora bate. O golpe pega só na sua FRENTE: chega perto e vira para ele.', (s, c) => teve(s, c, 'acerto'), 14),
+    brutus('Viu um brilhar? Vai atacar. Defende ou sai da frente.', (s, c) => teve(s, c, 'bloqueio', 'perfeito', 'esquivou'), 12),
+    brutus('Bater enche a ESTRELA, o seu ânimo. Cheia, solta o ESPECIAL!', (s, c) => teve(s, c, 'especial'), 14),
+    brutus('A barra azul é o FÔLEGO. Pular e esquivar gastam. Para um pouco que ele volta.', undefined, 6),
+    brutus('Depois do treino, onda atrás de onda. Vai!', undefined, 4),
   ],
 };
 

@@ -11,7 +11,8 @@ const save = (): SaveHistoria => ({ ...criarSaveUnica(), teste: true, pecas: 0 }
 const DT = 1 / 60;
 
 /** Derruba todo mundo na arena (como se o gladiador tivesse vencido a onda). */
-const derrubar = (s: EstadoAcao): EstadoAcao => ({ ...s, inimigos: s.inimigos.map((i) => ({ ...i, vida: 0, estado: 'morto' as const })) });
+// a onda inteira cai (os reforços do treino também)
+const derrubar = (s: EstadoAcao): EstadoAcao => ({ ...s, reforcos: [], inimigos: s.inimigos.map((i) => ({ ...i, vida: 0, estado: 'morto' as const })) });
 const rodar = (s: EstadoAcao, segundos: number) => {
   for (let k = 0; k < segundos / DT; k++) s = passoAcao(s, SEM_ENTRADA, DT);
   return s;
@@ -26,7 +27,8 @@ describe('As Ondas do Coliseu', () => {
   });
 
   it('a ordem: treino, de 4 em 4, 4 + chefão, depois 5 + chefão, 6 + chefão...', () => {
-    expect(ondaDaLista(0)).toEqual({ ids: COMUNS.slice(0, 4), treino: true });
+    // o treino (20/12/2026): 3 fracos (2 de começo e 1 de reforço)
+    expect(ondaDaLista(0)).toEqual({ ids: COMUNS.slice(0, 3), treino: true });
     expect(ondaDaLista(1).ids).toEqual(COMUNS.slice(0, 4));
     expect(ondaDaLista(2).ids).toEqual(COMUNS.slice(4, 8));
     expect(ondaDaLista(20).ids).toEqual(COMUNS.slice(76, 80));
