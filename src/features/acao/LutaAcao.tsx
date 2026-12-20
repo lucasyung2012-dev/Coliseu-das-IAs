@@ -2435,8 +2435,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {/* o começo: escolher a luta */}
         {!modo && (
           <div className="absolute inset-0 z-[66] flex flex-col items-center gap-[2.4vmin] overflow-y-auto bg-black/80 p-[3%] text-center">
-            <Link to="/coliseu" className="self-start rounded bg-[#c0283c] px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-white shadow-[2px_2px_0_#000]">
-              ◀ SAIR DO PROTÓTIPO
+            <Link to="/configuracoes" state={{ de: '/coliseu', aba: 'testes' }} className="self-start rounded bg-[#c0283c] px-[2vmin] py-[1vmin] font-pixel text-[2vmin] text-white shadow-[2px_2px_0_#000]">
+              ◀ VOLTAR
             </Link>
             <p className="font-pixel text-[4vmin] text-[#f2c14e]">ESCOLHA A LUTA</p>
             <div className="flex flex-wrap justify-center gap-[2vmin]">
@@ -2595,8 +2595,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                 <button type="button" className="font-pixel text-[9px] text-[#f4e2b4] underline" onClick={() => { setPausado(false); setModo(null); }}>
                   TROCAR DE LUTA
                 </button>
-                <Link to="/coliseu" className="font-pixel text-[9px] text-white/70 underline">
-                  SAIR DO PROTÓTIPO
+                <Link to="/configuracoes" state={{ de: '/coliseu', aba: 'testes' }} className="font-pixel text-[9px] text-white/70 underline">
+                  VOLTAR
                 </Link>
               </>
             )}

@@ -69,9 +69,12 @@ describe('App', () => {
     expect(screen.queryByRole('button', { name: /VER O PRÓLOGO/ })).not.toBeInTheDocument();
     // As Partes como cartazes: a Parte 1 aberta, a 2 com cadeado até terminar a 1.
     expect(screen.getByRole('list', { name: 'As partes da história' })).toBeInTheDocument();
-    expect(screen.getByText('termine a Parte 1')).toBeInTheDocument();
-    // O modo teste fica nas configurações do modo História, atrás de uma senha.
-    expect(screen.getByLabelText(/Modo teste: digite a senha/)).toHaveAttribute('type', 'password');
+    expect(screen.getByText('abre quando terminar a Parte 1')).toBeInTheDocument();
+    expect(screen.getByText('jogue já: nova história')).toBeInTheDocument();
+    // Os protótipos e o modo teste saíram do menu da História (agora ficam nas Configurações).
+    expect(screen.queryByText(/PROTÓTIPO|TODOS OS MINIGAMES/)).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/senha do modo teste/)).not.toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /CONFIGURAÇÕES/ })).toHaveAttribute('href', '/configuracoes');
     fireEvent.click(screen.getByRole('button', { name: /NOVA HISTÓRIA/ }));
     // O começo (o filme da Roma Eterna e o treino do Brutus) dá para pular inteiro.
     fireEvent.click(screen.getByRole('button', { name: /PULAR O COMEÇO/ }));
@@ -212,11 +215,12 @@ describe('apagar progresso', () => {
       JSON.stringify({ versao: 1, iaAtual: 'claude', trofeus: { claude: 120, chatgpt: 0, gemini: 0 }, xp: { claude: 0, chatgpt: 0, gemini: 0 }, partidas: [] }),
     );
     await abrir('/configuracoes');
+    fireEvent.click(screen.getByRole('tab', { name: /SALVAR E NUVEM/ }));
     fireEvent.click(screen.getByRole('button', { name: /APAGAR PROGRESSO/ }));
     fireEvent.click(screen.getByRole('button', { name: 'CONTINUAR' }));
     const apagar = screen.getByRole('button', { name: 'APAGAR TUDO' });
     expect(apagar).toBeDisabled();
-    fireEvent.change(screen.getByLabelText(/digite/), { target: { value: 'apagar' } });
+    fireEvent.change(screen.getByLabelText(/Para apagar, digite/), { target: { value: 'apagar' } });
     fireEvent.click(apagar);
     expect(screen.getByText(/PROGRESSO APAGADO/)).toBeInTheDocument();
     expect(JSON.parse(localStorage.getItem('coliseu.progresso.v1')!).trofeus.claude).toBe(0);
@@ -226,15 +230,32 @@ describe('apagar progresso', () => {
 describe('configurações', () => {
   it('tem conta, treino, som, animações, progresso e sobre, e os interruptores funcionam', async () => {
     await abrir('/configuracoes');
-    for (const nome of ['CONTA', 'MODO TREINO', 'SOM', 'ANIMAÇÕES', 'PROGRESSO', 'SOBRE']) {
-      expect(screen.getByRole('region', { name: nome })).toBeInTheDocument();
+    // Em abas por assunto: cada seção mora numa aba.
+    const abas: [string, string[]][] = [
+      ['SOM E TELA', ['SOM', 'ANIMAÇÕES']],
+      ['SALVAR E NUVEM', ['CONTA', 'PROGRESSO']],
+      ['ARCADE', ['MODO TREINO']],
+      ['ASSISTIR DE NOVO', ['ASSISTIR DE NOVO']],
+      ['PROTÓTIPOS E TESTES', ['PROTÓTIPOS', 'MODO TESTE DA HISTÓRIA']],
+      ['SOBRE', ['SOBRE']],
+    ];
+    for (const [aba, secoes] of abas) {
+      fireEvent.click(screen.getByRole('tab', { name: aba }));
+      for (const nome of secoes) expect(screen.getByRole('region', { name: nome })).toBeInTheDocument();
     }
+    // Os protótipos têm atalho, e o modo teste continua com senha.
+    fireEvent.click(screen.getByRole('tab', { name: 'PROTÓTIPOS E TESTES' }));
+    for (const nome of [/luta de ação/, /Andar pela cidade/, /Ondas do Coliseu/, /Todos os minigames/]) expect(screen.getByRole('button', { name: nome })).toBeInTheDocument();
+    expect(screen.getByLabelText(/senha do modo teste/)).toHaveAttribute('type', 'password');
+    fireEvent.click(screen.getByRole('tab', { name: 'SOM E TELA' }));
     const entrada = screen.getByRole('switch', { name: /Entrada do fliperama/ });
     expect(entrada).toHaveAttribute('aria-checked', 'true');
     fireEvent.click(entrada);
     expect(screen.getByRole('switch', { name: /Entrada do fliperama/ })).toHaveAttribute('aria-checked', 'false');
+    fireEvent.click(screen.getByRole('tab', { name: 'ARCADE' }));
     fireEvent.click(screen.getByRole('radio', { name: 'DIFÍCIL' }));
     expect(screen.getByRole('radio', { name: 'DIFÍCIL' })).toHaveAttribute('aria-checked', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'SOM E TELA' }));
     // volta ao padrão para não afetar os outros testes
     fireEvent.click(screen.getByRole('switch', { name: /Entrada do fliperama/ }));
   });

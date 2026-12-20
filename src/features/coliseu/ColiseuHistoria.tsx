@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { dica } from '@/ui/toque';
 import { MARCA_LUDUS, marcarSeVazio } from '../roma/marca';
 import { missaoDe } from '@/game/roma/missoes';
 import { HudContexto } from './HudJogo';
@@ -17,7 +18,7 @@ import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, ty
 import { LegendaRoma } from './MapaRoma';
 import { MiniRoma } from '../roma/MapaRoma';
 import { romaNova as criarRomaNova } from '@/game/roma/criarRoma';
-import { ModoTeste } from './ModoTeste';
+import { NOME_MINIGAME } from '@/game/historia/nomesCenas';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
 import { CAPITULOS, proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
 import { capitulosDoSave, chaveCompleta, equipeDoSecreto, PEDACOS_DA_CHAVE, saveCompleto } from '@/game/historia/roteiro4';
@@ -120,7 +121,9 @@ const pecaVestida = (s: SaveHistoria, f: Falante) => s.vestidas?.[f === 'octaviu
 export default function ColiseuHistoria() {
   const p = useProgresso();
   const saves = [...(p.historia ?? [])].sort((a, b) => b.atualizadoEm.localeCompare(a.atualizadoEm));
-  const [tela, setTela] = useState<Tela>({ tipo: 'saves' });
+  // Das Configurações: abrir um save do modo teste ({ abrir: id }) ou a lista de todos os minigames ({ minigames: true }).
+  const pedido = useLocation().state as { abrir?: string; minigames?: boolean } | null;
+  const [tela, setTela] = useState<Tela>(() => (pedido?.abrir ? { tipo: 'jogo', id: pedido.abrir } : pedido?.minigames ? { tipo: 'teste' } : { tipo: 'saves' }));
   const [apagando, setApagando] = useState<string | null>(null);
   // Chegou pela tela inicial: os portões de pedra (fechados lá) se abrem aqui.
   const veioPeloPortao = !!(useLocation().state as { portao?: boolean } | null)?.portao;
@@ -240,7 +243,11 @@ export default function ColiseuHistoria() {
         )}
         {!(tela.tipo === 'jogo' && hudNoQuadro > 0) && !(tela.tipo === 'teste' && tela.n !== undefined) && (
         <div className={`flex items-center justify-between ${tela.tipo === 'jogo' ? 'topo-historia' : ''}`}>
-          {tela.tipo === 'teste' ? (
+          {tela.tipo === 'teste' && pedido?.minigames ? (
+            <Link to="/configuracoes" state={{ de: '/coliseu', aba: 'testes' }} className="font-pixel text-[10px] text-muted hover:text-accent">
+              ◀ CONFIGURAÇÕES
+            </Link>
+          ) : tela.tipo === 'teste' ? (
             <button type="button" onClick={() => setTela({ tipo: 'saves' })} className="font-pixel text-[10px] text-muted hover:text-accent">
               ◀ HISTÓRIA
             </button>
@@ -340,29 +347,6 @@ export default function ColiseuHistoria() {
             >
               + NOVA HISTÓRIA
             </button>
-            <Link to="/luta-acao" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#9fe8ff] sm:text-[10px]">
-              PROTÓTIPO: A LUTA DE AÇÃO (TESTE COM O CASSIUS)
-            </Link>
-            <Link to="/roma-nova" className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#a8f0d8] sm:text-[10px]">
-              ROMA: ANDAR PELA CIDADE (TESTE)
-            </Link>
-            <Link to="/ondas" className="pixel-box pixel-hover flex items-center justify-center gap-2 py-2 text-center font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">
-              <span className="block w-4 shrink-0">
-                <Icone nome="estadio" className="w-full" />
-              </span>
-              PROTÓTIPO: AS ONDAS DO COLISEU
-            </Link>
-            <button
-              type="button"
-              onClick={() => {
-                desbloquear();
-                tocar('selecionar');
-                setTela({ tipo: 'teste' });
-              }}
-              className="pixel-box pixel-hover py-2 text-center font-pixel text-[9px] text-[#ffb0e0] sm:text-[10px]"
-            >
-              TESTE: TODOS OS MINIGAMES (SEM SAVE)
-            </button>
 
             {saves.length === 0 && <p className="text-center text-sm text-muted">Nenhuma história ainda. Comece uma nova: a história de Cassius, Octavius e Helios.</p>}
             {saves.length > 0 && (
@@ -395,18 +379,13 @@ export default function ColiseuHistoria() {
                 </ul>
               </>
             )}
-            {/* As configurações do modo História (o modo teste, com senha) */}
-            <details className="pixel-box p-3">
-              <summary className="cursor-pointer font-pixel text-[10px] text-[#f4e2b4]">CONFIGURAÇÕES</summary>
-              <div className="mt-3">
-                <ModoTeste
-                  onIr={(s) => {
-                    gravarSaveHistoria(s);
-                    setTela({ tipo: 'jogo', id: s.id });
-                  }}
-                />
-              </div>
-            </details>
+            {/* Os protótipos e o modo teste moraram aqui; agora ficam nas Configurações (20/12/2026, pedido do Lucas). */}
+            <Link to="/configuracoes" state={{ de: '/coliseu' }} onClick={() => tocar('selecionar')} className="flex items-center justify-center gap-2 self-center py-1 font-pixel text-[9px] text-muted hover:text-accent">
+              <span className="block w-3.5 shrink-0">
+                <Icone nome="engrenagem" className="w-full" />
+              </span>
+              CONFIGURAÇÕES
+            </Link>
             </>
           </section>
         )}
@@ -434,7 +413,7 @@ export default function ColiseuHistoria() {
                 ))}
               </span>
               <span className="font-pixel text-sm text-[#f2c14e]">OS TRÊS JUNTOS</span>
-              <span className="font-pixel text-[8px] text-[#7ad0ff]">A HISTÓRIA ÚNICA · EM CONSTRUÇÃO</span>
+              <span className="font-pixel text-[8px] text-[#7ad0ff]">PARTE 1 · A LEI DA RESPOSTA ÚNICA</span>
               <span className="text-xs text-muted">A história dos três, contada como um filme: Cassius, Octavius e Helios, na mesma noite.</span>
               <span className="font-pixel text-[9px]">▶ COMEÇAR</span>
             </button>
@@ -869,7 +848,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
           <span className="font-pixel text-base text-[#f2c14e] sm:text-2xl" style={save.unica ? { color: COR_DA_PARTE(1) } : undefined}>{save.unica ? 'A LEI DA RESPOSTA ÚNICA' : save.secreto ? 'CAPÍTULO SECRETO' : `CAPÍTULO ${cap.numero}`}</span>
           <span className="font-pixel text-sm text-white sm:text-xl">{cap.titulo.toUpperCase()}</span>
           <span className="text-xs text-white/60">{cap.lugar}</span>
-          <span className="piscar mt-3 font-pixel text-[9px] text-[#f2c14e]">TOQUE PARA COMEÇAR ▶</span>
+          <span className="piscar mt-3 font-pixel text-[9px] text-[#f2c14e]">{dica('TOQUE PARA COMEÇAR')} ▶</span>
         </button>
       </Palco>
     );
@@ -1121,6 +1100,7 @@ const COR_DA_PARTE = (n: number) => PARTES.find((x) => x.n === n)?.cor ?? '#f2c1
 
 function PrateleiraPartes({ saves }: { saves: SaveHistoria[] }) {
   const terminouParte1 = saves.some((s) => s.unica && saveCompleto(s));
+  const temSave = saves.some((s) => s.unica && !saveCompleto(s));
   return (
     <ul className="grid grid-cols-3 gap-2" aria-label="As partes da história">
       {PARTES.map((pt) => {
@@ -1150,7 +1130,7 @@ function PrateleiraPartes({ saves }: { saves: SaveHistoria[] }) {
               </span>
               <span className="font-pixel text-[6px] leading-tight text-white sm:text-[9px]">{destravada ? pt.nome : '???'}</span>
               <span className="mt-0.5 text-[8px] text-white/60 sm:text-[10px]">
-                {aberta ? (terminouParte1 ? 'terminada' : 'em construção') : destravada ? 'em breve' : pt.n === 2 ? 'termine a Parte 1' : 'em segredo'}
+                {aberta ? (terminouParte1 ? 'terminada: jogue de novo' : temSave ? 'continue abaixo' : 'jogue já: nova história') : destravada ? 'chega em breve' : pt.n === 2 ? 'abre quando terminar a Parte 1' : 'abre depois da Parte 2'}
               </span>
             </div>
           </li>
@@ -1304,7 +1284,7 @@ function CartaoSecreto({
         </div>
         <div className="absolute left-2 top-2 flex flex-col gap-1 sm:left-3 sm:top-3">
           <span className="w-fit border-2 border-black px-1.5 py-0.5 font-pixel text-[8px] text-black sm:text-[9px]" style={{ background: cor }}>{s.teste ? 'TESTE · ' : ''}{s.unica ? 'PARTE 1' : 'CAPÍTULO SECRETO'}</span>
-          <span className="font-pixel text-[8px] text-[#7ad0ff] [text-shadow:1px_1px_0_#000] sm:text-[9px]">{s.unica ? '"A LEI DA RESPOSTA ÚNICA" · EM CONSTRUÇÃO' : '"OS TRÊS"'}</span>
+          <span className="font-pixel text-[8px] text-[#7ad0ff] [text-shadow:1px_1px_0_#000] sm:text-[9px]">{s.unica ? '"A LEI DA RESPOSTA ÚNICA"' : '"OS TRÊS"'}</span>
         </div>
         <div className="absolute bottom-2 left-2 sm:bottom-3 sm:left-3">
           <span className="block font-pixel text-[11px] text-white [text-shadow:2px_2px_0_#000] sm:text-sm">{s.unica ? (completo ? 'FIM DA PARTE 1' : (atoAtual?.titulo.toUpperCase() ?? '')) : completo ? 'SEGREDO COMPLETO' : (LUGAR_SECRETO[lugar] ?? 'O HIPOGEU')}</span>
@@ -1410,12 +1390,6 @@ export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena,
  * TESTE DOS MINIGAMES (03/12/2026, pedido do Lucas): todos os minigames da história numa lista,
  * como os botões de protótipo. Abre direto, com as falas de verdade da cena, e não grava nada em save.
  */
-const NOME_MINIGAME: Record<string, string> = {
-  'esconder-livros': 'A Corrente de Livros', 'segurar-carroca': 'A Carroça Desgovernada', 'ler-marcas': 'O Labirinto das Penas', 'escolher-plano': 'A Mesa do Estrategista',
-  furtivo: 'As Sombras', ritmo: 'A Manivela', proteger: 'O Escudo da Tribuna', armadilhas: 'A Dança dos Espetos', forja: 'Martelo a Dois', memoria: 'A Memória dos Golpes', corrida: 'A Corrida do Pátio', torre: 'A Torre de Caixotes',
-  trio: 'A Muralha de Palha', remar: 'O Tambor do Feitor', tempestade: 'A Tempestade', perseguicao: 'A Fuga pela Baixada', canhoes: 'A Bordada', estrelas: 'A Rota de Óstia', barcos: 'A Naumaquia',
-  telescopio: 'A Luneta', saltos: 'Os Saltos do Helios', espelhos: 'O Feixe de Sol', 'mapa-ceu': 'O Mapa do Céu', 'trio-meio': 'O Meio da Muralha', 'trio-escuro': 'Bonecos no Escuro', 'varal': 'O Varal do Vento', 'pedras-aqueduto': 'As Pedras do Aqueduto', 'farol': 'A Luz do Farol', 'chamines': 'As Sombras das Chaminés', 'roda-sol': 'A Roda de Sol', 'espelhos-povo': 'Os Espelhos do Povo', 'comporta': 'A Comporta do TUM', enigmas: 'As Portas da Sibila', revezamento: 'O Túnel das Três Trancas',
-};
 const REFEITOS = ['ler-marcas', 'furtivo', 'barcos', 'escolher-plano', 'telescopio', 'segurar-carroca', 'tempestade', 'ritmo', 'trio', 'perseguicao', 'espelhos', 'enigmas', 'estrelas', 'canhoes', 'remar', 'saltos', 'forja', 'esconder-livros', 'armadilhas', 'revezamento', 'proteger', 'memoria', 'corrida', 'torre', 'mapa-ceu', 'trio-meio', 'trio-escuro', 'varal', 'pedras-aqueduto', 'farol', 'chamines', 'roda-sol', 'espelhos-povo', 'comporta'];
 
 type CenaDesafio = Extract<Cena, { tipo: 'desafio' }>;
@@ -1441,8 +1415,8 @@ const MINIGAMES_TESTE: { cena: CenaDesafio; heroi: Falante; todos: boolean; onde
 function ListaMinigames({ onEscolher }: { onEscolher: (n: number) => void }) {
   return (
     <section aria-label="Minigames" className="flex flex-col gap-3">
-      <h1 className="font-pixel text-sm text-[#ffb0e0] sm:text-base">TESTE: TODOS OS MINIGAMES</h1>
-      <p className="text-xs text-muted">Toque num para jogar. Nada aqui mexe nos saves. Os marcados NOVO já foram refeitos.</p>
+      <h1 className="font-pixel text-sm text-[#ffb0e0] sm:text-base">TODOS OS MINIGAMES</h1>
+      <p className="text-xs text-muted">{dica('Toque num para jogar.')} Nada aqui mexe nos saves. Os marcados NOVO já foram refeitos.</p>
       <ul className="grid gap-2 sm:grid-cols-2">
         {MINIGAMES_TESTE.map((m, n) => (
           <li key={n}>

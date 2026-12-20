@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { dica } from '@/ui/toque';
 import { cobrarDoQuadro, desafiosDaSemana, diasParaTrocar, feitoDe, quadroDe } from '@/game/historia/desafios';
 import type { SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
@@ -59,7 +60,7 @@ export function QuadroBrutus({ save, onGravar, onFechar }: { save: SaveHistoria;
                   <span className="block h-full bg-[#c8962a]" style={{ width: `${(feito / d.quantos) * 100}%` }} />
                 </span>
                 <span className="flex items-center justify-between font-pixel text-[9px]">
-                  <span>{riscado ? 'PAGO' : pronto ? 'TOQUE PARA RECEBER' : `${feito}/${d.quantos}`}</span>
+                  <span>{riscado ? 'PAGO' : pronto ? dica('TOQUE PARA RECEBER') : `${feito}/${d.quantos}`}</span>
                   <span className="flex items-center gap-1">
                     <span className="block w-4"><Icone nome="engrenagem" className="w-full" /></span>+{d.pecas}
                   </span>

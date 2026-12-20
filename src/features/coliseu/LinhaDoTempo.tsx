@@ -1,4 +1,5 @@
 import Icone from '@/ui/pixel/Icones';
+import { dica } from '@/ui/toque';
 import { useState, type ReactNode } from 'react';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { CAPITULOS } from '@/game/historia/roteiro';
@@ -276,7 +277,7 @@ export function LinhaDoTempo({ saves, segredos, ato }: { saves: SaveHistoria[]; 
         ) : ato ? (
           <p className="text-xs text-muted">
             <span className="font-pixel text-[9px] text-[#f2c14e]">AGORA: {ato.toUpperCase()}</span>
-            <span className="block">Toque num ponto para ver o lugar.</span>
+            <span className="block">{dica('Toque num ponto para ver o lugar.')}</span>
           </p>
         ) : (
           <p className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted">
@@ -287,7 +288,7 @@ export function LinhaDoTempo({ saves, segredos, ato }: { saves: SaveHistoria[]; 
                 {chegou[ia].terminou ? ' · completo' : chegou[ia].capitulo > 0 ? ` · capítulo ${Math.min(7, chegou[ia].capitulo)}` : ' · não começou'}
               </span>
             ))}
-            <span className="w-full">Toque num ponto para ver o capítulo.</span>
+            <span className="w-full">{dica('Toque num ponto para ver o capítulo.')}</span>
           </p>
         )}
       </div>
