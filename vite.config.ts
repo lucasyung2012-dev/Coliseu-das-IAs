@@ -32,12 +32,35 @@ function listaOffline(): Plugin {
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   base,
   // jsxImportSource: o JSX do projeto troca todo emoji por ícone de pixel (src/pixeljsx; regra do Lucas: nunca emoji).
   plugins: [react({ jsxImportSource: '@/pixeljsx' }), listaOffline()],
   resolve: {
-    alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
+    alias: [
+      { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
+      // O SITE MAIS LEVE (20/12/2026): a cidade 3D só usa o renderToStaticMarkup (o retrato vira desenho num canvas).
+      // O 'react-dom/server' do navegador traz duas cópias do servidor do React (a antiga e a de streaming); no site
+      // publicado vem só a antiga, que tem o renderToStaticMarkup. No desenvolvimento e nos testes, nada muda.
+      ...(command === 'build'
+        ? [{ find: /^react-dom\/server$/, replacement: fileURLToPath(new URL('./node_modules/react-dom/cjs/react-dom-server-legacy.browser.production.min.js', import.meta.url)) }]
+        : []),
+    ],
+  },
+  build: {
+    rollupOptions: {
+      output: {
+        // O SITE MAIS LEVE (20/12/2026): o React e o three.js em pedaços próprios. Eles quase nunca mudam, então o
+        // navegador reaproveita o que já baixou quando sai uma versão nova do jogo.
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/')) return 'three';
+          // o servidor do React (só a cidade 3D usa) fica com a cidade, não com a tela inicial
+          if (id.includes('react-dom-server')) return undefined;
+          if (/\/node_modules\/(react|react-dom|scheduler|react-router|react-router-dom|@remix-run)\//.test(id)) return 'react';
+          return undefined;
+        },
+      },
+    },
   },
   test: {
     globals: true,
@@ -45,4 +68,4 @@ export default defineConfig({
     setupFiles: ['./tests/setup.ts'],
     include: ['tests/**/*.test.{ts,tsx}'],
   },
-});
+}));

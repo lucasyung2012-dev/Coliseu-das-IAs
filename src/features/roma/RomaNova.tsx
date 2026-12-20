@@ -5,7 +5,7 @@ import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, 
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
-import { ALTURA, BAIXO, ladrilho, HEROIS, LARGURA, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, irDeElevador, passoNaEscada, ehEscadaDaCasa, TEMPO_DA_ESCADA, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Elevador, type Passagem, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
+import { BAIXO, ladrilho, HEROIS, NOME_DA_HORA, NOME_DO_HEROI, abrirObstaculo, pular, heroiDe, trocarHeroi, type Heroi, VISIVEL, atravessar, baseDe, dentroDe, ehSala, entrarNaSala, entrarNoPredio, fracaoDoDia, horaDe, livreRoma, aindaLa, presente, luzDoDia, marcarVistoRoma, naSaida, novaRoma, passoRoma, pertoRoma, proximasHoras, relogioAte, sairDaSala, tamanhoDo, NOME_DO_TREINO, PULO_MS, falasDaCoisa, irDeElevador, passoNaEscada, ehEscadaDaCasa, TEMPO_DA_ESCADA, acordarNoLudus, diaDe, eMadrugada, nomeDoDia, DIA, type Treino, type ParadaBarco, type Elevador, type Passagem, type Andar, type AlvoRoma, type EstadoRoma, type Hora, type Roma } from '@/game/roma/romaNova';
 import type { IdMirante } from '@/game/roma/lunetas';
 import { romaNova } from '@/game/roma/criarRoma';
 import { contarTreino, falaDoTreino } from '@/game/roma/treinos';
@@ -27,7 +27,8 @@ import { brutusJaMostrou, licaoAqui, MARCA_BATALHAS } from '@/game/roma/licoesDo
 import { MARCA_COLISEU, MARCAS_DAS_ONDAS, ondasAqui, pedidoDasOndas } from '@/game/roma/dicaDasOndas';
 import Icone from '@/ui/pixel/Icones';
 import BarraPixel from '@/ui/pixel/BarraPixel';
-import AbrirGuardado from './AbrirGuardado';
+// a gaveta aberta em 3D usa o three.js: só baixa quando abre (junto com a cidade 3D)
+const AbrirGuardado = lazy(() => import('./AbrirGuardado'));
 import DePerto from './DePerto';
 import Luneta from './Luneta';
 import { DONOS, aindaNoMovel, contexto, donoDoLugar, donoEmCasa, falarCom, guardarObjetos, lerObjetos, pegos, semOsPegos, tentarPegar, usarPonto, vistaDaLuneta, type DePerto as CoisaDePerto, type EstadoObjetos, type Resultado } from '@/game/roma/objetosDaHistoria';
@@ -54,7 +55,7 @@ import { BandeiraMarca, LUGAR_NA_ROMA, LinhaGps, MapaRoma, ondeNaCidade, type Ma
 import { DicaDaCidade } from './DicasDaCidade';
 import { objetivoDaHistoria } from '@/game/roma/dicasCidade';
 import { estadoRoma as lugaresDaHistoria } from '@/game/historia/roma';
-import { PX, REAL, pintarFoto } from './desenhoRoma';
+import { PX, REAL, pintarPedacoDaFoto } from './desenhoRoma';
 import { pintarPlanta } from './plantaNoMapa';
 import { caixaDaCasa, comodoEm } from '@/game/roma/mapaDaCasa';
 
@@ -183,8 +184,6 @@ function NortePixel() {
 }
 
 function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null; giroRef: MutableRefObject<number> }) {
-  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'rua'), [ro]);
-  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarFoto(c, ro, 'baixo'), [ro]);
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarPlanta(c, ro, sala) : null), [ro, sala]);
   // numa sala, o minimapa mostra a casa inteira (as paredes de fora em volta do chão, do tamanho que cabe em
@@ -197,6 +196,20 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: Estad
   const meioY = casa ? casa.y0 - 1 + ch / 2 : s.y - 0.3;
   const cx = meioX - JW / 2;
   const cy = meioY - JH / 2;
+  // (20/12/2026) na rua e no esgoto, a tela do minimapa tem só o pedaço da cidade em volta dele: o dobro da janela
+  // (cabe em qualquer giro), preso de 4 em 4 quadradinhos (só repinta quando ele anda 4). Antes era a cidade inteira.
+  const PASSO_MINI = 4;
+  const pl = 2 * JW + PASSO_MINI;
+  const pa = 2 * JH + PASSO_MINI;
+  const px0 = Math.floor((cx - JW / 2) / PASSO_MINI) * PASSO_MINI;
+  const py0 = Math.floor((cy - JH / 2) / PASSO_MINI) * PASSO_MINI;
+  const pintarRua = useMemo(() => (c: CanvasRenderingContext2D) => pintarPedacoDaFoto(c, ro, 'rua', px0, py0, pl, pa), [ro, px0, py0, pl, pa]);
+  const pintarBaixo = useMemo(() => (c: CanvasRenderingContext2D) => pintarPedacoDaFoto(c, ro, 'baixo', px0, py0, pl, pa), [ro, px0, py0, pl, pa]);
+  const pedaco = (pintar: (c: CanvasRenderingContext2D) => void, style?: CSSProperties) => (
+    <div className="absolute" style={{ left: `${((px0 - cx) / JW) * 100}%`, top: `${((py0 - cy) / JH) * 100}%`, width: `${(pl / JW) * 100}%`, height: `${(pa / JH) * 100}%` }}>
+      <Tela largura={pl * REAL} altura={pa * REAL} pintar={pintar} className="inset-0 h-full w-full" style={style} />
+    </div>
+  );
   const camada = (largura: number, altura: number, pintar: (c: CanvasRenderingContext2D) => void, px = PX, style?: CSSProperties) => (
     <div className="absolute left-0 top-0" style={{ width: `${(largura / JW) * 100}%`, height: `${(altura / JH) * 100}%`, transform: `translate(${(-cx / largura) * 100}%, ${(-cy / altura) * 100}%)` }}>
       <Tela largura={largura * px} altura={altura * px} pintar={pintar} className="inset-0 h-full w-full" style={style} />
@@ -276,11 +289,11 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: Estad
           camada(sala.w, sala.h, pintarSalaMini)
         ) : s.andar === 'baixo' ? (
           <>
-            {camada(LARGURA, ALTURA, pintarRua, REAL, { filter: 'brightness(0.3) saturate(0.3)' })}
-            {camada(LARGURA, ALTURA, pintarBaixo, REAL)}
+            {pedaco(pintarRua, { filter: 'brightness(0.3) saturate(0.3)' })}
+            {pedaco(pintarBaixo)}
           </>
         ) : (
-          camada(LARGURA, ALTURA, pintarRua, REAL)
+          pedaco(pintarRua)
         )}
         {/* a linha do GPS numa caixa três vezes maior: girando, os cantos também mostram a linha */}
         {rota && !sala && rota.andar === camadaAqui && (
@@ -1603,6 +1616,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </div>
           )}
           {aberto && (
+            <Suspense fallback={null}>
             <AbrirGuardado
               g={aberto}
               onFechar={() => setAberto(null)}
@@ -1617,6 +1631,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
                   : undefined
               }
             />
+            </Suspense>
           )}
           {dePerto && <DePerto coisa={dePerto} onFechar={() => setDePerto(null)} />}
           {luneta && <Luneta noite={luneta.noite} texto={luneta.texto} fala={luneta.fala} onFechar={() => setLuneta(null)} />}

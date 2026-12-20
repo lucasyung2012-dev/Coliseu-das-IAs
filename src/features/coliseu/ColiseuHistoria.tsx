@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import { dica } from '@/ui/toque';
 import { MARCA_LUDUS, marcarSeVazio } from '../roma/marca';
 import { missaoDe } from '@/game/roma/missoes';
@@ -16,8 +16,6 @@ import { CartaoTempo } from './CartaoTempo';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
 import { LegendaRoma } from './MapaRoma';
-import { MapaDaHistoria, MiniRoma } from '../roma/MapaRoma';
-import { romaNova as criarRomaNova } from '@/game/roma/criarRoma';
 import { NOME_MINIGAME } from '@/game/historia/nomesCenas';
 import { ESTILO_DO_HEROI, type AtributosLuta } from '@/game/historia/luta';
 import { CAPITULOS, proximaCena, type Cena, type Falante, type Lugar } from '@/game/historia/roteiro';
@@ -29,7 +27,10 @@ import { Cutscene, Explorar, Falas, Palco } from './Cenas';
 import { CenarioHistoria } from './Cenarios';
 import EntradaHistoria from './EntradaHistoria';
 import Icone from '@/ui/pixel/Icones';
-import RomaNova from '../roma/RomaNova';
+// A ROMA NOVA e o minimapa só baixam quando aparecem (a cidade é o pedaço mais pesado do site)
+const RomaNova = lazy(carregarRoma);
+import { carregarRoma, preCarregarQuandoOcioso } from '@/ui/preCarregar';
+import { MapaDaHistoriaLeve as MapaDaHistoria, MiniRomaLeve as MiniRoma } from '../roma/MiniRomaLeve';
 import { HEROIS, type Heroi } from '@/game/roma/romaNova';
 import { LinhaDoTempo } from './LinhaDoTempo';
 import { FaseAberta } from './FaseAberta';
@@ -52,12 +53,12 @@ const FALA_HABILIDADE: Partial<Record<Falante, string>> = {
   octavius: 'E a REDE: de perto, prende ele na hora e some com as cópias.',
   helios: 'E o PASSO DE SOMBRA: sumo e apareço mais à frente, sem levar nada.',
 };
-import { CarrocaDesgovernada } from './minigames/Carroca';
-import { LabirintoPenas } from './minigames/LabirintoPenas';
-import { MesaEstrategista } from './minigames/MesaEstrategista';
-import { Manivela } from './minigames/Manivela';
-import { Sombras } from './minigames/Sombras';
-import { Naumaquia } from './minigames/Naumaquia';
+const CarrocaDesgovernada = lazy(() => import('./minigames/Carroca').then((m) => ({ default: m.CarrocaDesgovernada })));
+const LabirintoPenas = lazy(() => import('./minigames/LabirintoPenas').then((m) => ({ default: m.LabirintoPenas })));
+const MesaEstrategista = lazy(() => import('./minigames/MesaEstrategista').then((m) => ({ default: m.MesaEstrategista })));
+const Manivela = lazy(() => import('./minigames/Manivela').then((m) => ({ default: m.Manivela })));
+const Sombras = lazy(() => import('./minigames/Sombras').then((m) => ({ default: m.Sombras })));
+const Naumaquia = lazy(() => import('./minigames/Naumaquia').then((m) => ({ default: m.Naumaquia })));
 import { Ludus } from './Ludus';
 import { CasaLudus } from './CasaLudus';
 import { ArvoreForja } from './ArvoreForja';
@@ -72,34 +73,34 @@ import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
 import { lutaAcaoLigada } from '../acao/modoLuta';
 import type { Quem } from '@/game/acao/golpes';
 import { EscolhaRota } from './EscolhaRota';
-import { Bordada } from './minigames/Bordada';
-import { RotaOstia } from './minigames/RotaOstia';
-import { FugaSubura } from './minigames/FugaSubura';
-import { MapaCeu } from './minigames/MapaCeu';
-import { MeioMuralha } from './minigames/MeioMuralha';
-import { BonecosEscuro } from './minigames/BonecosEscuro';
-import { VaralVento } from './minigames/VaralVento';
-import { PedrasAqueduto } from './minigames/PedrasAqueduto';
-import { LuzFarol } from './minigames/LuzFarol';
-import { SombrasChamines } from './minigames/SombrasChamines';
-import { RodaSol } from './minigames/RodaSol';
-import { EspelhosPovo } from './minigames/EspelhosPovo';
-import { ComportaTum } from './minigames/ComportaTum';
-import { SaltosHelios } from './minigames/SaltosHelios';
-import { PortasSibila } from './minigames/PortasSibila';
-import { FeixeSol } from './minigames/FeixeSol';
-import { Luneta } from './minigames/Luneta';
-import { MarteloDois } from './minigames/MarteloDois';
-import { CorrenteLivros } from './minigames/CorrenteLivros';
-import { DancaEspetos } from './minigames/DancaEspetos';
-import { MuralhaPalha } from './minigames/MuralhaPalha';
-import { TunelTrancas } from './minigames/TunelTrancas';
-import { EscudoTribuna } from './minigames/EscudoTribuna';
-import { MemoriaGolpes } from './minigames/MemoriaGolpes';
-import { CorridaPatio } from './minigames/CorridaPatio';
-import { TorreCaixotes } from './minigames/TorreCaixotes';
-import { TamborFeitor } from './minigames/TamborFeitor';
-import { Tempestade } from './minigames/Tempestade';
+const Bordada = lazy(() => import('./minigames/Bordada').then((m) => ({ default: m.Bordada })));
+const RotaOstia = lazy(() => import('./minigames/RotaOstia').then((m) => ({ default: m.RotaOstia })));
+const FugaSubura = lazy(() => import('./minigames/FugaSubura').then((m) => ({ default: m.FugaSubura })));
+const MapaCeu = lazy(() => import('./minigames/MapaCeu').then((m) => ({ default: m.MapaCeu })));
+const MeioMuralha = lazy(() => import('./minigames/MeioMuralha').then((m) => ({ default: m.MeioMuralha })));
+const BonecosEscuro = lazy(() => import('./minigames/BonecosEscuro').then((m) => ({ default: m.BonecosEscuro })));
+const VaralVento = lazy(() => import('./minigames/VaralVento').then((m) => ({ default: m.VaralVento })));
+const PedrasAqueduto = lazy(() => import('./minigames/PedrasAqueduto').then((m) => ({ default: m.PedrasAqueduto })));
+const LuzFarol = lazy(() => import('./minigames/LuzFarol').then((m) => ({ default: m.LuzFarol })));
+const SombrasChamines = lazy(() => import('./minigames/SombrasChamines').then((m) => ({ default: m.SombrasChamines })));
+const RodaSol = lazy(() => import('./minigames/RodaSol').then((m) => ({ default: m.RodaSol })));
+const EspelhosPovo = lazy(() => import('./minigames/EspelhosPovo').then((m) => ({ default: m.EspelhosPovo })));
+const ComportaTum = lazy(() => import('./minigames/ComportaTum').then((m) => ({ default: m.ComportaTum })));
+const SaltosHelios = lazy(() => import('./minigames/SaltosHelios').then((m) => ({ default: m.SaltosHelios })));
+const PortasSibila = lazy(() => import('./minigames/PortasSibila').then((m) => ({ default: m.PortasSibila })));
+const FeixeSol = lazy(() => import('./minigames/FeixeSol').then((m) => ({ default: m.FeixeSol })));
+const Luneta = lazy(() => import('./minigames/Luneta').then((m) => ({ default: m.Luneta })));
+const MarteloDois = lazy(() => import('./minigames/MarteloDois').then((m) => ({ default: m.MarteloDois })));
+const CorrenteLivros = lazy(() => import('./minigames/CorrenteLivros').then((m) => ({ default: m.CorrenteLivros })));
+const DancaEspetos = lazy(() => import('./minigames/DancaEspetos').then((m) => ({ default: m.DancaEspetos })));
+const MuralhaPalha = lazy(() => import('./minigames/MuralhaPalha').then((m) => ({ default: m.MuralhaPalha })));
+const TunelTrancas = lazy(() => import('./minigames/TunelTrancas').then((m) => ({ default: m.TunelTrancas })));
+const EscudoTribuna = lazy(() => import('./minigames/EscudoTribuna').then((m) => ({ default: m.EscudoTribuna })));
+const MemoriaGolpes = lazy(() => import('./minigames/MemoriaGolpes').then((m) => ({ default: m.MemoriaGolpes })));
+const CorridaPatio = lazy(() => import('./minigames/CorridaPatio').then((m) => ({ default: m.CorridaPatio })));
+const TorreCaixotes = lazy(() => import('./minigames/TorreCaixotes').then((m) => ({ default: m.TorreCaixotes })));
+const TamborFeitor = lazy(() => import('./minigames/TamborFeitor').then((m) => ({ default: m.TamborFeitor })));
+const Tempestade = lazy(() => import('./minigames/Tempestade').then((m) => ({ default: m.Tempestade })));
 
 /**
  * O Coliseu: o modo História (docs/HISTORIA.md). Prólogo, saves (quantos quiser,
@@ -203,6 +204,9 @@ export default function ColiseuHistoria() {
   }, [tela.tipo]);
 
   const save = tela.tipo === 'jogo' ? saves.find((s) => s.id === tela.id) : undefined;
+  // jogando a história única (a que tem o minimapa): a cidade vai baixando enquanto ele está parado
+  const temCidade = !!save?.unica;
+  useEffect(() => (temCidade ? preCarregarQuandoOcioso(carregarRoma, 4000) : undefined), [temCidade]);
 
   // A música de fundo: o tema do lugar da cena (na luta, mais rápida; contra chefão, o tema dele).
   // Fica aqui (e não em cada cena) para não recomeçar a cada fala: só troca quando o tema muda.
@@ -293,7 +297,7 @@ export default function ColiseuHistoria() {
               className="minimapa pixel-box w-24 p-0.5 sm:w-36"
               aria-label="Abrir o mapa de Roma"
             >
-              <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
+              <MiniRoma onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
             </button>
           ) : (
             <p className="font-pixel text-[10px] text-[#f2c14e]">COLISEU · MODO HISTÓRIA</p>
@@ -484,7 +488,7 @@ export default function ColiseuHistoria() {
                 abrirMapa: save.unica
                   ? abrirMapaHistoria
                   : undefined,
-                mini: save.unica ? <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} /> : undefined,
+                mini: save.unica ? <MiniRoma onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} /> : undefined,
               }}
             >
               <div className={`cena-jogo ${capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]?.tipo === 'desafio' ? 'em-desafio' : ''}`}>
@@ -517,7 +521,7 @@ export default function ColiseuHistoria() {
                     className="pixel-box relative block w-full p-0.5"
                     aria-label="Andar por Roma"
                   >
-                    <MiniRoma ro={criarRomaNova} onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
+                    <MiniRoma onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
                     <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">ANDAR POR ROMA</span>
                   </button>
                   <LegendaRoma estado={estadoRoma(save.capitulo, save.cena)} ato={capitulosDoSave(save)[save.capitulo - 1]?.titulo} roma={{ segredos: save.roma?.segredos?.length ?? 0, pedidos: save.roma?.pedidos?.length ?? 0, total: TOTAL_ROMA }} />
@@ -538,7 +542,6 @@ export default function ColiseuHistoria() {
         )}
         {tela.tipo === 'jogo' && save?.unica && mapaHistoria && !romaNova && (
           <MapaDaHistoria
-            ro={criarRomaNova}
             onde={estadoRoma(save.capitulo, save.cena).atual}
             proximo={estadoRoma(save.capitulo, save.cena).proximo}
             onFechar={() => setMapaHistoria(false)}
@@ -697,6 +700,7 @@ export default function ColiseuHistoria() {
                     </div>
                   </div>
                 )}
+                <Suspense fallback={<div className="min-h-full w-full" aria-busy="true" />}>
                 <RomaNova
                   save={save}
                   onGravar={(s) => gravarSaveHistoria({ ...s, atualizadoEm: new Date().toISOString() })}
@@ -744,6 +748,7 @@ export default function ColiseuHistoria() {
                       : []),
                   ]}
                 />
+                </Suspense>
               </div>
             );
           })()}
@@ -1360,7 +1365,16 @@ const LUGAR_SECRETO: Partial<Record<Lugar, string>> = {
 };
 
 /** Um minigame da história (usado no jogo e na tela de teste dos minigames). */
-export function TelaDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena, { tipo: 'desafio' }>; heroi: Falante; todos: boolean; onFim: () => void }) {
+/** Os minigames baixam um por um, quando o desafio começa (o fundo escuro segura o lugar enquanto isso). */
+export function TelaDesafio(p: { cena: Extract<Cena, { tipo: 'desafio' }>; heroi: Falante; todos: boolean; onFim: () => void }) {
+  return (
+    <Suspense fallback={<div className="min-h-[60vh] w-full bg-[#0c0a10]" aria-busy="true" />}>
+      <MinigameDoDesafio {...p} />
+    </Suspense>
+  );
+}
+
+function MinigameDoDesafio({ cena, heroi, todos, onFim }: { cena: Extract<Cena, { tipo: 'desafio' }>; heroi: Falante; todos: boolean; onFim: () => void }) {
   if (cena.desafio === 'trio-meio') return <MeioMuralha lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'trio-escuro') return <BonecosEscuro lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;
   if (cena.desafio === 'varal') return <VaralVento lugar={cena.lugar} heroi={heroi} antes={cena.antes} depois={cena.depois ?? []} onFim={onFim} />;

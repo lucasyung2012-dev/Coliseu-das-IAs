@@ -34,6 +34,10 @@ beforeAll(async () => {
     import('@/features/arcade/duelo/DoisJogadores'),
     import('@/features/arcade/duelo/DueloOnline'),
     import('@/features/coliseu/ColiseuHistoria'),
+    // o minimapa e a cidade da História também baixam separado (MiniRomaLeve.tsx)
+    import('@/features/roma/MapaRoma'),
+    import('@/game/roma/criarRoma'),
+    import('@/features/roma/RomaNova'),
   ]);
 }, 120_000);
 
