@@ -7,6 +7,7 @@ import { lerMissoes, missoesDe, situacaoDoForagido } from '@/game/roma/missoes';
 import { lerTreinos } from '@/game/roma/treinos';
 import { NOME_DO_HEROI } from '@/game/roma/romaNova';
 import Icone from '@/ui/pixel/Icones';
+import VerMais from '@/ui/pixel/VerMais';
 
 /**
  * O CADERNO DO EXPLORADOR (06/12/2026): a trilha das estrelas com o desenho de cada pista, o Refúgio,
@@ -63,7 +64,9 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
   return (
   <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
     <Titulo icone="estrela" texto="A TRILHA DAS ESTRELAS" conta={`${marcas}/9`} />
-    <p className="mb-1 text-[#6a4a2a]">Nove marcas, uma em cada canto de Roma. Cada uma desenha onde fica a próxima. A primeira mora no Fórum.</p>
+    <VerMais tema="papel" icone="mapa" className="mb-1 text-[#6a4a2a]" curto="A primeira mora no Fórum.">
+      Nove marcas, uma em cada canto de Roma. Cada uma desenha onde fica a próxima. A primeira mora no Fórum.
+    </VerMais>
     <div className="grid grid-cols-3 gap-1">
       {ORDEM_DA_TRILHA.map((b, k) => {
         const achou = tem(`roma-segredo-${b}`);
@@ -86,7 +89,6 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
     </p>
 
     <Titulo icone="mapa" texto="OS BAIRROS" conta={`${bairros.filter((b) => b.visto).length}/${bairros.length}`} />
-    <p className="mb-1 text-[#6a4a2a]">Cada bairro novo que você chega fica anotado aqui.</p>
     <ul className="grid grid-cols-3 gap-x-2 gap-y-0.5">
       {bairros.map((b) => (
         <li key={b.id} className={`flex items-center gap-1 ${b.visto ? '' : 'text-[#a88a5a]'}`}>
@@ -98,6 +100,8 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
       ))}
     </ul>
 
+    {/* UM DE CADA VEZ (20/12/2026): os foragidos só entram no caderno depois do primeiro achado. */}
+    {FORAGIDOS.some((f) => tem(f.id)) && (<>
     <Titulo icone="olho" texto="OS FORAGIDOS" conta={`${FORAGIDOS.filter((f) => tem(f.id)).length}/${FORAGIDOS.length}`} />
     <ul className="flex flex-col gap-0.5">
       {FORAGIDOS.map((f) => {
@@ -113,6 +117,7 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
         );
       })}
     </ul>
+    </>)}
 
     <Titulo icone="lupa" texto="CURIOSIDADES" conta={`${achadas.length}/${curiosas.length}`} />
     {dica && <p className="mb-1 text-[#6a4a2a]">Faltam: {dica}.</p>}
@@ -128,13 +133,19 @@ export function PaginasDoCaderno({ achados }: { achados: string[] }) {
         ))}
       </ul>
     ) : (
-      <p className="text-[#6a4a2a]">Nenhuma ainda. Coisas estranhas não têm ponto de exclamação: só um brilho fraco, às vezes só de noite, às vezes lá no alto.</p>
+      <VerMais tema="papel" icone="lupa" className="text-[#6a4a2a]" curto="Procure um brilho fraco.">
+        Nenhuma ainda. Coisas estranhas não têm ponto de exclamação: só um brilho fraco, às vezes só de noite, às vezes lá no alto.
+      </VerMais>
     )}
 
-    <Titulo icone="gladio" texto="OS TREINOS NO LUDUS" />
-    <p>
-      {(['cassius', 'octavius', 'helios'] as const).map((h) => `${NOME_DO_HEROI[h].toUpperCase()}: ${treinos[h] ?? 0}`).join('   ')}
-    </p>
+    {(['cassius', 'octavius', 'helios'] as const).some((h) => (treinos[h] ?? 0) > 0) && (
+      <>
+        <Titulo icone="gladio" texto="OS TREINOS NO LUDUS" />
+        <p>
+          {(['cassius', 'octavius', 'helios'] as const).map((h) => `${NOME_DO_HEROI[h].toUpperCase()}: ${treinos[h] ?? 0}`).join('   ')}
+        </p>
+      </>
+    )}
   </div>
   );
 }

@@ -68,7 +68,7 @@ export default function Configuracoes() {
   };
 
   return (
-    <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
+    <main data-area="arcade" data-menu="jogo" className="fundo-arcade relative min-h-screen text-fg">
       <div className="crt-overlay" />
       <div className="relative mx-auto flex max-w-4xl flex-col gap-4 px-4 pb-16 pt-5 sm:px-8">
         <div className="flex flex-wrap items-center justify-between gap-2">

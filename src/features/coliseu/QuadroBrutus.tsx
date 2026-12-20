@@ -1,5 +1,7 @@
 import { useState } from 'react';
 import { dica } from '@/ui/toque';
+
+import VerMais from '@/ui/pixel/VerMais';
 import { cobrarDoQuadro, desafiosDaSemana, diasParaTrocar, feitoDe, quadroDe } from '@/game/historia/desafios';
 import type { SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
@@ -71,7 +73,9 @@ export function QuadroBrutus({ save, onGravar, onFechar }: { save: SaveHistoria;
             );
           })}
         </div>
-        <p className="mt-3 text-xs text-[#f4e2b4]/85">Conta tudo o que vocês fazem nas lutas de ação: história, treinos da forja e sala das batalhas.</p>
+        <VerMais icone="grafico" className="mt-3 text-xs text-[#f4e2b4]/85" curto="Conta todas as lutas de ação.">
+          Conta tudo o que vocês fazem nas lutas de ação: história, treinos da forja e sala das batalhas.
+        </VerMais>
         <div className="mt-3 flex justify-end">
           <button type="button" onClick={onFechar} className="pixel-box px-4 py-2 font-pixel text-[10px] text-[#f4e2b4]">
             FECHAR

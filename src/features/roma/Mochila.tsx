@@ -15,6 +15,8 @@ import { Retrato } from '../coliseu/Cenarios';
 import { visualDaRara } from '../coliseu/PecaVestida';
 import { AulaUmaVez } from '../coliseu/Professor';
 import { PaginasDoCaderno } from './Caderno';
+import VerMais from '@/ui/pixel/VerMais';
+import { abasDaMochila } from '@/game/historia/aosPoucos';
 
 /**
  * A MOCHILA (07/12/2026, o Lucas: "um botão tipo mochila, que dá pra ver lá dentro o caderno, a peça, os
@@ -37,8 +39,16 @@ const TRES: Quem[] = ['cassius', 'octavius', 'helios'];
 /** O equipamento que pode estar na mochila: o do ferreiro e o presente do Brutus. */
 const TODO_EQUIPAMENTO = [...FERREIRO, { id: 'elmo-brutus' as const, nome: 'Elmo do Brutus', icone: 'coroa', custo: 0, efeito: '+20 Vida e +1 Defesa (presente, não se compra)' }];
 
-function Vazio({ texto }: { texto: string }) {
-  return <p className="border-2 border-dashed border-[#c8a870] p-2 text-center text-[#6a4a2a]">{texto}</p>;
+/** Bolso vazio: a frase curta e o desenho; o texto de antes fica no VER MAIS (20/12/2026). */
+function Vazio({ texto, curto, icone = 'interrogacao' }: { texto: string; curto?: string; icone?: string }) {
+  if (!curto) return <p className="border-2 border-dashed border-[#c8a870] p-2 text-center text-[#6a4a2a]">{texto}</p>;
+  return (
+    <div className="border-2 border-dashed border-[#c8a870] p-2 text-[#6a4a2a]">
+      <VerMais tema="papel" icone={icone} curto={curto}>
+        {texto}
+      </VerMais>
+    </div>
+  );
 }
 
 // ------------------------------------------------------------------------------- os bolsinhos (os slots)
@@ -220,7 +230,7 @@ function Objetos({ e }: { e: EstadoObjetos }) {
         </div>
         {!tem.length && (
           <div className="mb-2">
-            <Vazio texto="Nada ainda. Nas casas tem chaves, cartas e lembranças: com o dono em casa, peça; sem ele, só dá para pegar o que está perdido ou foi deixado para você." />
+            <Vazio icone="chave" curto="Nada ainda. Procure nas casas." texto="Nada ainda. Nas casas tem chaves, cartas e lembranças: com o dono em casa, peça; sem ele, só dá para pegar o que está perdido ou foi deixado para você." />
           </div>
         )}
         <Bolsinhos vazios={vazios}>
@@ -335,7 +345,7 @@ function Pedidos({ e, extras = [], heroi }: { e: EstadoObjetos; extras?: Pedido[
           ))}
         </ul>
       ) : (
-        <Vazio texto="Ninguém pediu nada ainda. Converse com o povo da cidade: tem gente precisando de ajuda." />
+        <Vazio icone="balao" curto="Ninguém pediu nada ainda." texto="Ninguém pediu nada ainda. Converse com o povo da cidade: tem gente precisando de ajuda." />
       )}
     </div>
   );
@@ -428,7 +438,11 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
   onGravar?: (s: SaveHistoria) => void;
   onFechar: () => void;
 }) {
-  const [aba, setAba] = useState<Aba>('caderno');
+  // UM BOLSO DE CADA VEZ (20/12/2026): cada aba só aparece depois que você tem algo dela (nada muda no save).
+  const visiveis = abasDaMochila({ save, objetos, pedidosExtras: pedidos?.length ?? 0 });
+  const abas = ABAS.filter((a) => visiveis.includes(a.id));
+  const [abaEscolhida, setAba] = useState<Aba>('caderno');
+  const aba: Aba = visiveis.includes(abaEscolhida) ? abaEscolhida : 'caderno';
   const [aviso, setAviso] = useState<string | null>(null);
   const raras = [...new Set((save?.raras ?? []).map((r) => r.replace(/\+$/, '')))];
   const emblemas = raras.filter((r) => EMBLEMAS[r]);
@@ -473,7 +487,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
           </div>
           {/* OS BOLSOS (as abas): cada um com costura e um botão de pressão; o aberto fica mais claro e levanta */}
           <div className="relative z-[1] flex gap-1.5 px-3 pt-2" role="tablist">
-            {ABAS.map((a) => {
+            {abas.map((a) => {
               const aberto = aba === a.id;
               return (
                 <button
@@ -512,9 +526,11 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
               <span className="block w-8 sm:w-10">
                 <Icone nome="engrenagem" className="w-full" />
               </span>
-              <span className="flex flex-col">
+              <span className="flex min-w-0 flex-1 flex-col">
                 <span className="text-[12px] sm:text-base">{save?.pecas ?? 0} ENGRENAGENS</span>
-                <span className="text-[#6a4a2a]">Caem nas lutas, nos segredos e nos foragidos. O ferreiro do Ludus troca por golpe novo.</span>
+                <VerMais tema="papel" icone="fogo" curto="Troque no ferreiro do Ludus.">
+                  Caem nas lutas, nos segredos e nos foragidos. O ferreiro do Ludus troca por golpe novo.
+                </VerMais>
               </span>
             </div>
             {heroi && save && (save.raras ?? []).length > 0 && <div className="mt-2"><OQueUsa save={save} quem={heroi} /></div>}
@@ -525,14 +541,20 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
             {raras.length ? (
               <PecasRaras raras={raras} />
             ) : (
-              <Vazio texto="Nenhuma ainda. Cada chefão vencido deixa uma peça rara. Elas abrem os degraus de cima da forja e viram emblemas." />
+              <div className="border-2 border-dashed border-[#c8a870] p-2 text-[#6a4a2a]">
+                <VerMais tema="papel" icone="coroa" curto="Vença um chefão para ganhar uma.">
+                  Nenhuma ainda. Cada chefão vencido deixa uma peça rara. Elas abrem os degraus de cima da forja e viram emblemas.
+                </VerMais>
+              </div>
             )}
           </div>
         )}
 
         {aba === 'emblemas' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
-            <p className="mb-1 text-[#6a4a2a]">Cada peça rara também é um emblema com um poder. Cada gladiador usa até {MAX_EMBLEMAS}.{onGravar ? ' Toque num emblema e escolha quem usa.' : ''}</p>
+            <VerMais tema="papel" icone="estrela" className="mb-1 text-[#6a4a2a]" curto={`Até ${MAX_EMBLEMAS} por gladiador.`}>
+              Cada peça rara também é um emblema com um poder. Cada gladiador usa até {MAX_EMBLEMAS}.{onGravar ? ' Toque num emblema e escolha quem usa.' : ''}
+            </VerMais>
             <div className="mb-2 grid grid-cols-3 gap-1">
               {TRES.map((q) => (
                 <div key={q} className="flex flex-col items-center gap-0.5 border-2 border-[#8a5a2a] bg-[#f8f0d8] p-1 text-center">
@@ -582,7 +604,7 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
                 })}
               </ul>
             ) : (
-              <Vazio texto="Nenhum emblema ainda. Vença um chefão: a peça rara dele vira emblema." />
+              <Vazio icone="estrela" curto="Vença um chefão." texto="Nenhum emblema ainda. Vença um chefão: a peça rara dele vira emblema." />
             )}
             {aviso && <p className="mt-1 text-center text-[#7a3a1a]">{aviso}</p>}
           </div>
@@ -591,7 +613,9 @@ export default function Mochila({ achados, objetos = NADA, save, onGravar, onFec
         {aba === 'equipamento' && (
           <div className="overflow-y-auto px-3 py-2 font-pixel text-[7px] leading-snug text-[#3a2410] sm:text-[9px]">
             {heroi && save && <OQueUsa save={save} quem={heroi} />}
-            <p className="mb-1 text-[#6a4a2a]">O equipamento vale para os três, sempre. O que falta, o ferreiro faz com engrenagens.</p>
+            <VerMais tema="papel" icone="escudo" className="mb-1 text-[#6a4a2a]" curto="Vale para os três.">
+              O equipamento vale para os três, sempre. O que falta, o ferreiro faz com engrenagens.
+            </VerMais>
             <Equipamentos save={save} />
           </div>
         )}

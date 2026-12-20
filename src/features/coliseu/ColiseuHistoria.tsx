@@ -239,7 +239,7 @@ export default function ColiseuHistoria() {
 
   return (
     <RegistroLuta.Provider value={registrarNoQuadro}>
-    <main data-area="coliseu" className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
+    <main data-area="coliseu" data-menu={tela.tipo === 'saves' || tela.tipo === 'escolher' || (tela.tipo === 'teste' && tela.n === undefined) ? 'jogo' : undefined} className="relative min-h-screen bg-[#0c0a10] text-fg" style={tela.tipo === 'jogo' && hudNoQuadro > 0 ? ({ '--topo-luta': '0.9rem' } as CSSProperties) : undefined}>
       {portao && <EntradaHistoria onFim={() => setPortao(false)} />}
       <div className="coliseu-conteudo relative mx-auto flex max-w-4xl flex-col gap-4 px-3 pb-16 pt-5 sm:px-6">
         {tela.tipo === 'teste' && tela.n !== undefined && hudNoQuadro === 0 && (

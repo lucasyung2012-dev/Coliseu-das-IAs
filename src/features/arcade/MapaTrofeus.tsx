@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import VerMais from '@/ui/pixel/VerMais';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { coliseuDe, escolherPremio, recordeDe, useProgresso } from '@/game/progresso';
@@ -90,7 +91,7 @@ export default function MapaTrofeus() {
   const percorrido = alcancadas.length && mostrado > 0 ? caminhoSvg([...alcancadas, pos]) : null;
 
   return (
-    <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
+    <main data-area="arcade" data-menu="jogo" className="fundo-arcade relative min-h-screen text-fg">
       <div className="relative mx-auto flex max-w-xl flex-col gap-4 px-4 pb-16 pt-6 sm:px-8">
         <Link to={`/arena/perfil/${id}`} onClick={() => tocar('clique')} className="self-start font-pixel text-[10px] text-muted hover:text-accent">
           ◀ PERFIL DE {pers.gladiador.toUpperCase()}
@@ -200,7 +201,9 @@ export default function MapaTrofeus() {
           )}
         </div>
         <PremiosDoCaminho ia={id} />
-        <p className="text-center text-xs text-muted">Os prêmios são só visuais: deixam o seu Coliseu mais bonito, mas não dão vantagem na partida.</p>
+        <VerMais icone="presente" className="mx-auto text-xs text-muted" curto="Prêmios só deixam tudo mais bonito.">
+          Os prêmios são só visuais: deixam o seu Coliseu mais bonito, mas não dão vantagem na partida.
+        </VerMais>
       </div>
     </main>
   );

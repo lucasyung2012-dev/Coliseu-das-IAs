@@ -1,4 +1,5 @@
 import { useState, type CSSProperties, type ReactNode } from 'react';
+import VerMais from '@/ui/pixel/VerMais';
 import { Link, Navigate, useParams } from 'react-router-dom';
 import { IAS, PERSONAGENS, type IaId } from '@/game/personagens';
 import { indiceLiga, LIGAS, ligaDe, PATENTES, patenteDe, proximaLiga } from '@/game/ligas';
@@ -45,7 +46,7 @@ export default function PerfilCombatente() {
   const hist = historiaDe(p, id);
 
   return (
-    <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg" style={estilo}>
+    <main data-area="arcade" data-menu="jogo" className="fundo-arcade relative min-h-screen text-fg" style={estilo}>
       <div className="crt-overlay" />
       <div className="relative mx-auto flex max-w-3xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-8">
         <Link to="/arena" onClick={() => tocar('clique')} className="self-start font-pixel text-[10px] text-muted hover:text-accent">
@@ -266,7 +267,9 @@ export default function PerfilCombatente() {
               );
             })}
           </ol>
-          <p className="text-xs text-muted">Como ganhar XP: vitória +40, empate +20, derrota +20. Treino não dá XP.</p>
+          <VerMais icone="grafico" className="text-xs text-muted" curto="Toda partida dá XP.">
+            Como ganhar XP: vitória +40, empate +20, derrota +20. Treino não dá XP.
+          </VerMais>
         </Bloco>
 
         <Bloco titulo="🎁 RECOMPENSAS DE MAESTRIA">

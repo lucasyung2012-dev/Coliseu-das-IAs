@@ -13,6 +13,16 @@ import BootArcade from './BootArcade';
 import { modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade } from '@/game/conta';
 import { usePreferencias } from '@/ui/preferencias';
 import { desbloquear, tocar } from '@/ui/som';
+import Icone from '@/ui/pixel/Icones';
+
+/** Um desenho em pixel no meio do texto (no lugar dos emojis de antes; 20/12/2026, o mesmo jogo da História). */
+function Ic({ n, c = 'w-3.5' }: { n: string; c?: string }) {
+  return (
+    <span className={`inline-block align-[-0.15em] ${c}`} aria-hidden>
+      <Icone nome={n} className="w-full" />
+    </span>
+  );
+}
 
 const CHAVE_BOOT = 'coliseu.boot.vista';
 
@@ -64,14 +74,14 @@ export default function ArcadeHub() {
   const xpNivel = p.xp[ia] % XP_POR_NIVEL;
 
   return (
-    <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
+    <main data-area="arcade" data-menu="jogo" className="fundo-arcade relative min-h-screen text-fg">
       {boot && <BootArcade onFim={fimBoot} />}
       <div className="crt-overlay" />
 
       <div className="relative mx-auto flex max-w-5xl flex-col gap-7 px-4 pb-12 pt-6 sm:px-8">
         <div className="flex items-center justify-between gap-3">
           <Link to="/" onClick={() => tocar('clique')} className="font-pixel text-[10px] text-muted hover:text-accent">
-            ◀ INÍCIO
+            <Ic n="voltar" c="w-3" /> INÍCIO
           </Link>
           <Link
             to="/configuracoes"
@@ -79,7 +89,7 @@ export default function ArcadeHub() {
             aria-label="Configurações"
             className="pixel-box pixel-hover px-2.5 py-1.5 font-pixel text-[10px] text-muted hover:text-accent"
           >
-            ⚙ CONFIG
+            <Ic n="engrenagem" c="w-3" /> CONFIG
           </Link>
         </div>
 
@@ -98,7 +108,15 @@ export default function ArcadeHub() {
           onClick={() => tocar('clique')}
           className={`-mt-3 self-center px-3 py-1 text-center font-pixel text-[9px] leading-relaxed hover:underline ${treino ? 'text-[rgb(242_193_78)]' : 'text-accent'}`}
         >
-          {treino ? `🎯 TREINO · ${NOMES_DIFICULDADE[dificuldade].toUpperCase()} · CONECTE A CONTA PARA VALER TROFÉUS` : '🏆 VALENDO TROFÉUS'}
+          {treino ? (
+            <span title="Conecte a conta (nas Configurações) para valer troféus.">
+              <Ic n="alvo" c="w-3" /> TREINO · {NOMES_DIFICULDADE[dificuldade].toUpperCase()} · SEM TROFÉUS
+            </span>
+          ) : (
+            <span>
+              <Ic n="trofeu" c="w-3" /> VALENDO TROFÉUS
+            </span>
+          )}
         </Link>
 
         {/* Gladiador em destaque */}
@@ -132,10 +150,10 @@ export default function ArcadeHub() {
             </p>
 
             <div className="mt-4 flex flex-wrap items-baseline gap-x-3 gap-y-1">
-              <span className="font-pixel text-lg tabular-nums">🏆 {trofeus}</span>
+              <span className="font-pixel text-lg tabular-nums"><Ic n="trofeu" c="w-4" /> {trofeus}</span>
               <span className="pixel-box px-2 py-1 font-pixel text-[9px] text-accent">{ligaDe(trofeus).nome.toUpperCase()}</span>
               <Link to={`/arena/mapa/${ia}`} onClick={() => tocar('selecionar')} className="font-pixel text-[9px] text-[rgb(242_193_78)] hover:underline">
-                🗺 MAPA
+                <Ic n="mapa" c="w-3" /> MAPA
               </Link>
             </div>
             <Barra valor={prox ? prox.progresso : 1} rotulo="Progresso até a próxima liga" />
@@ -185,7 +203,7 @@ export default function ArcadeHub() {
                     <GladiadorPixel ia={id} liga={indiceLiga(p.trofeus[id])} />
                   </div>
                   <span className="font-pixel text-[9px] sm:text-[10px]">{PERSONAGENS[id].gladiador}</span>
-                  <span className="text-[11px] tabular-nums text-muted">🏆 {p.trofeus[id]}</span>
+                  <span className="text-[11px] tabular-nums text-muted"><Ic n="trofeu" c="w-3" /> {p.trofeus[id]}</span>
                 </button>
               );
             })}
@@ -200,7 +218,7 @@ export default function ArcadeHub() {
           <div className="flex flex-col gap-5">
             <CartaoModo
               rota="/arena/tribunal"
-              icone="⚖"
+              icone={<Ic n="balanca" c="w-[1em]" />}
               titulo="Tribunal"
               frase="Três tempos. Cinco jurados. Conquiste a maioria."
               arte={<ArteTribunal />}
@@ -218,12 +236,12 @@ export default function ArcadeHub() {
               }}
               className="pixel-box pixel-hover -mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 py-3 text-center"
             >
-              <span className="font-pixel text-xs text-fg">🌐 TRIBUNAL ONLINE</span>
-              <span className="font-pixel text-[8px] text-[rgb(242_193_78)]">COM UM AMIGO · CADA UM NO SEU APARELHO · AMISTOSO</span>
+              <span className="font-pixel text-xs text-fg"><Ic n="globo" c="w-3.5" /> TRIBUNAL ONLINE</span>
+              <span className="font-pixel text-[9px] text-[rgb(242_193_78)]">COM UM AMIGO</span>
             </Link>
             <CartaoModo
               rota="/arena/duelo"
-              icone="⚔"
+              icone={<Ic n="gladio" c="w-[1em]" />}
               titulo="Duelo"
               frase="Monte seu baralho. Tropas de argumentos. Derrube a Tribuna do rival."
               arte={<ArteDuelo ia={ia} />}
@@ -377,7 +395,7 @@ function Historico({ partidas }: { partidas: Partida[] }) {
                     }}
                     className="flex w-full items-center gap-2 px-3 py-2 text-left text-xs hover:bg-black/20"
                   >
-                    <span aria-hidden>{pt.modo === 'duelo' ? '⚔' : '⚖'}</span>
+                    <Ic n={pt.modo === 'duelo' ? 'gladio' : 'balanca'} c="w-3.5" />
                     <span className="w-5 shrink-0">
                       <GladiadorPixel ia={pt.ia} />
                     </span>
@@ -387,7 +405,7 @@ function Historico({ partidas }: { partidas: Partida[] }) {
                     </span>
                     <span className={`ml-1 font-pixel text-[9px] ${COR_RESULTADO(pt)}`}>{ROTULO_RESULTADO(pt).toUpperCase()}</span>
                     <span className="ml-auto shrink-0 font-pixel text-[9px] tabular-nums text-muted">
-                      {pt.treino ? 'TREINO' : `${pt.trofeus > 0 ? '+' : ''}${pt.trofeus} 🏆`}
+                      {pt.treino ? 'TREINO' : <>{`${pt.trofeus > 0 ? '+' : ''}${pt.trofeus} `}<Ic n="trofeu" c="w-3" /></>}
                     </span>
                     <span className="text-muted" aria-hidden>
                       {aberto ? '▴' : '▾'}
