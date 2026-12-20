@@ -2775,3 +2775,74 @@ body:has(.palco-historia) .botao-som { display: none; }
 @keyframes boot-linhas { from { background-position: 0 -30vh; } to { background-position: 0 130vh; } }
 .boot-linhas { background: linear-gradient(180deg, transparent 0, rgb(255 255 255 / 0.07) 50%, transparent 100%) no-repeat; background-size: 100% 18vh; animation: boot-linhas 1.6s linear infinite; }
 @media (prefers-reduced-motion: reduce) { .boot-linhas, .boot-moeda, .boot-mergulho { animation: none; } }
+
+/* ---------- UM JOGO SÓ (20/12/2026, árvore: "Arcade e História parecem jogos diferentes") ----------
+   Os MENUS do Arcade e da História usam a mesma cara: a ponte "Roma com IA do futuro". Pedra escura, moldura de
+   bronze, destaque em ouro e um brilho ciano de máquina. Vale em todo <main data-menu="jogo"> (as lutas não mudam). */
+[data-menu='jogo'] {
+  --bg: 14 11 16;
+  --surface: 30 22 24;
+  --line: 138 100 40;
+  --fg: 244 236 222;
+  --muted: 190 172 146;
+  --accent: 242 193 78;
+  --accent-2: 80 220 230;
+}
+main[data-menu='jogo'] {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgb(80 220 230 / 0.16), transparent 60%),
+    linear-gradient(rgb(138 100 40 / 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
+    linear-gradient(90deg, rgb(138 100 40 / 0.08) 1px, transparent 1px) 0 0 / 24px 24px,
+    #0e0b10;
+}
+/* As caixas: pedra com moldura de bronze em relevo (a mesma dos botões da História). */
+[data-menu='jogo'] .pixel-box:not(.pixel-ia):not(button):not(a) {
+  background: linear-gradient(180deg, #241a1a 0%, #1a1214 100%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 214, 140, 0.1),
+    0 -3px 0 0 #8a6428,
+    0 3px 0 0 #5a3e16,
+    -3px 0 0 0 #8a6428,
+    3px 0 0 0 #6a4a1c;
+}
+/* Os botões: os mesmos do modo História, que afundam quando você aperta. */
+[data-menu='jogo'] button.pixel-box:not(.pixel-ia),
+[data-menu='jogo'] a.pixel-box:not(.pixel-ia) {
+  background:
+    repeating-linear-gradient(90deg, rgba(255, 255, 255, 0.025) 0 2px, transparent 2px 7px),
+    linear-gradient(180deg, #3a2a1e 0%, #241812 60%, #1a100a 100%);
+  box-shadow:
+    inset 2px 2px 0 rgba(255, 214, 140, 0.22),
+    inset -2px -3px 0 rgba(0, 0, 0, 0.55),
+    0 -3px 0 0 #8a6428,
+    0 3px 0 0 #5a3e16,
+    -3px 0 0 0 #8a6428,
+    3px 0 0 0 #6a4a1c,
+    0 6px 0 0 rgba(0, 0, 0, 0.45);
+  transition: translate 80ms, filter 120ms;
+}
+[data-menu='jogo'] button.pixel-box:hover:not(:disabled),
+[data-menu='jogo'] a.pixel-box:hover,
+[data-menu='jogo'] button.pixel-box:focus-visible,
+[data-menu='jogo'] a.pixel-box:focus-visible {
+  filter: brightness(1.18) drop-shadow(0 0 6px rgba(242, 193, 78, 0.45));
+}
+[data-menu='jogo'] button.pixel-box:not(.pixel-ia):active:not(:disabled),
+[data-menu='jogo'] a.pixel-box:not(.pixel-ia):active {
+  translate: 0 3px;
+  box-shadow:
+    inset 2px 3px 0 rgba(0, 0, 0, 0.5),
+    0 -3px 0 0 #8a6428,
+    0 3px 0 0 #5a3e16,
+    -3px 0 0 0 #8a6428,
+    3px 0 0 0 #6a4a1c;
+}
+/* O título em ouro com a sombra ciano da máquina (no Arcade era ciano com magenta). */
+[data-menu='jogo'] .neon {
+  text-shadow:
+    0 0 6px rgb(242 193 78 / 0.7),
+    0 0 18px rgb(242 193 78 / 0.35),
+    3px 3px 0 rgb(20 90 100 / 0.95);
+}
+/* A tela velha de fliperama (as linhas do CRT) fica bem fraquinha nos menus. */
+[data-menu='jogo'] .crt-overlay { opacity: 0.35; }

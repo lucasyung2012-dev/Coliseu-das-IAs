@@ -19,6 +19,8 @@ import { mundoDoLudus } from '@/game/historia/mundos';
 import { nivelDe, rarasLivres } from '@/game/historia/arvore';
 import type { Quem } from '@/game/acao/golpes';
 import { ArvoreForja } from './ArvoreForja';
+import { contadoresDoLudus } from '@/game/historia/aosPoucos';
+import VerMais from '@/ui/pixel/VerMais';
 
 /** O gladiador da forja: o herói da cena (o povo e os outros caem no Cassius). */
 const quemDe = (f: Falante): Quem => (f === 'octavius' || f === 'helios' ? f : 'cassius');
@@ -163,6 +165,7 @@ export function Ludus({
   }, []);
 
   const at = atributosDoSave(save);
+  const mostra = contadoresDoLudus(save, quemDe(heroi));
   const falta = obrigatorio && !(save.tecnicas ?? []).includes(obrigatorio);
   const golpes: DefTreino[] = (Object.keys(TREINOS_GOLPE) as Tecnica[])
     .filter((t) => t === obrigatorio || (save.tecnicas ?? []).includes(t))
@@ -213,10 +216,20 @@ export function Ludus({
       />
       {/* o que tem no Ludus e o que você já juntou (dentro da tela, sem botões embaixo) */}
       <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 font-pixel text-[8px] text-white/70 sm:text-[9px]">
-        <span className="text-[#f2c14e]">PEÇAS {save.pecas ?? 0}</span>
-        <span className="text-[#c8a0ff]">RARAS {rarasLivres(save)}</span>
-        <span>NV {nivelDe(save, quemDe(heroi))}</span>
-        <span className="text-white/45">· BONECO: treinos · FORJA: a árvore{mundo ? ' · POSTE: revezamento · QUADRO: desafio · PORTÃO: revanche' : ''}</span>
+        {/* UM DE CADA VEZ (20/12/2026): cada contador só aparece depois que você tem a coisa. */}
+        {mostra.pecas && <span className="text-[#f2c14e]">PEÇAS {save.pecas ?? 0}</span>}
+        {mostra.raras && <span className="text-[#c8a0ff]">RARAS {rarasLivres(save)}</span>}
+        {mostra.nivel && <span>NV {nivelDe(save, quemDe(heroi))}</span>}
+        <span className="flex items-center gap-1 text-white/45">
+          <span className="block w-3" aria-hidden>
+            <Icone nome="boneco" className="w-full" />
+          </span>
+          TREINOS
+          <span className="ml-1.5 block w-3" aria-hidden>
+            <Icone nome="fogo" className="w-full" />
+          </span>
+          FORJA
+        </span>
       </div>
 
       {/* os treinos com o Brutus: abre quando você examina o boneco */}
@@ -230,7 +243,9 @@ export function Ludus({
                 </span>
                 <div>
                   <p className="font-pixel text-sm text-[#f2c14e] sm:text-base">O BONECO DO BRUTUS</p>
-                  <p className="text-[11px] text-white/60">Golpes novos e treinos do dia. Cada treino vale uma vez por ato.</p>
+                  <VerMais icone="relogio" className="text-[11px] text-white/60" curto="Um treino de cada por ato.">
+                    Golpes novos e treinos do dia. Cada treino vale uma vez por ato.{mundo ? ' No pátio também tem: o POSTE (revezamento), o QUADRO (desafio) e o PORTÃO (revanche).' : ''}
+                  </VerMais>
                 </div>
               </div>
               <button type="button" onClick={() => setPainel(null)} className="pixel-box px-3 py-1.5 font-pixel text-[10px] text-[#f4e2b4]">

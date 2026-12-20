@@ -5,6 +5,7 @@ import { GladiadorVestido } from './PecaVestida';
 import { CartaoDaRara, comEquipamentoDeTeste, EmblemaIcone, PecaIcone, usoDasRaras } from './CartaoEquipamento';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
 import Icone from '@/ui/pixel/Icones';
+import VerMais from '@/ui/pixel/VerMais';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { AULA_FORJA } from '@/game/historia/tutoriais';
@@ -298,9 +299,9 @@ export function ArvoreForja({ save, quemInicial = 'cassius', onGravar, onFechar,
                 );
               })()}
             </div>
-            <p className="font-pixel text-[8px] leading-relaxed text-[#c8a0ff]">
+            <VerMais icone="estrela" className="font-pixel text-[9px] leading-relaxed text-[#c8a0ff]" curto="VESTIR OU USAR COMO EMBLEMA.">
               VESTIR: A PEÇA VAI PARA O OMBRO DO {NOMES[quem]}. EMBLEMA: O PODER VALE NA LUTA ({MAX_EMBLEMAS} POR GLADIADOR).
-            </p>
+            </VerMais>
             <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" aria-label="Peças raras ganhas">
               {raras.map((r) => {
                 const u = uso[r] ?? {};

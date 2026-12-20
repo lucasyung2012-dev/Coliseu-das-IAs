@@ -20,7 +20,7 @@ export default function Configuracoes() {
 
   const de = (useLocation().state as { de?: string } | null)?.de === '/' ? '/' : '/arena';
   return (
-    <main data-area="arcade" className="fundo-arcade relative min-h-screen text-fg">
+    <main data-area="arcade" data-menu="jogo" className="fundo-arcade relative min-h-screen text-fg">
       <div className="crt-overlay" />
       <div className="relative mx-auto flex max-w-2xl flex-col gap-5 px-4 pb-16 pt-6 sm:px-8">
         {/* volta para onde veio: da tela inicial volta para ela; do Arcade, para o Arcade */}

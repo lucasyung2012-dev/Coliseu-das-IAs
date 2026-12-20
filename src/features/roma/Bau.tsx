@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
+import VerMais from '@/ui/pixel/VerMais';
 import type { SaveHistoria } from '@/game/historia/saves';
 import {
   capacidade, colecao, doBau, emblemaNoBau, EXTRA_DO_OBJETO, guardarNoBau, NOME_DO_TIPO_DE_LEMBRANCA, pecasDoBau, tirarDoBau, vestirNoBau, type Lembranca,
@@ -239,8 +240,10 @@ function Guardar({ quem, heroi, objetos, onObjetos }: { quem: Heroi; heroi: Hero
           </Painel>
         ) : (
           <Painel desenho={<Icone nome="bau" className="w-full" />} titulo={`O baú do ${NOME_DO_HEROI[quem]}`}>
-            <p>Toque numa coisa da mochila para guardar aqui, ou numa coisa do baú para levar de volta.</p>
-            <p className="mt-1 text-[#6a4a2a]">A mochila tem {cap.total} espaços. As coisas iguais ficam juntas num espaço só. O que é emprestado não se guarda: tem que voltar para o dono.</p>
+            <VerMais tema="papel" icone="mao" curto="Toque numa coisa para guardar ou levar.">
+              <p>Toque numa coisa da mochila para guardar aqui, ou numa coisa do baú para levar de volta.</p>
+              <p className="mt-1">A mochila tem {cap.total} espaços. As coisas iguais ficam juntas num espaço só. O que é emprestado não se guarda: tem que voltar para o dono.</p>
+            </VerMais>
             {heroi !== quem && <p className="mt-1 text-[#7a3a1a]">Este é o baú do {NOME_DO_HEROI[quem]}. O que for guardado aqui, fica aqui.</p>}
           </Painel>
         )}
@@ -331,7 +334,9 @@ function Colecao({ lista }: { lista: Lembranca[] }) {
         </Painel>
       ) : (
         <Painel desenho={<Icone nome="trofeu" className="w-full" />} titulo="A coleção">
-          <p>Aqui ficam as lembranças do que já acabou: o que você devolveu, os presentes, os foragidos ajudados, os troféus dos chefões e os recordes.</p>
+          <VerMais tema="papel" icone="trofeu" curto="As lembranças do que já acabou.">
+            Aqui ficam as lembranças do que já acabou: o que você devolveu, os presentes, os foragidos ajudados, os troféus dos chefões e os recordes.
+          </VerMais>
         </Painel>
       )}
     </div>
@@ -395,7 +400,11 @@ function Equipamento({ quem, save, onGravar }: { quem: Heroi; save: SaveHistoria
             </p>
             <Extra texto={p.extra} />
             {!onGravar && <p className="mt-1 text-[#8a6a3a]">(Só para ver: fora da história, nada muda.)</p>}
-            {onGravar && <p className="mt-1 text-[#8a6a3a]">Vestir é só enfeite (aparece no ombro). Cada gladiador usa até 2 emblemas: com 2, o mais antigo sai. Igual à forja.</p>}
+            {onGravar && (
+              <VerMais tema="papel" icone="capa" className="mt-1 text-[#8a6a3a]" curto="Vestir é só enfeite.">
+                Vestir é só enfeite (aparece no ombro). Cada gladiador usa até 2 emblemas: com 2, o mais antigo sai. Igual à forja.
+              </VerMais>
+            )}
           </Painel>
         ) : (
           <Painel desenho={<Icone nome="escudo" className="w-full" />} titulo="Equipamento">
