@@ -240,6 +240,17 @@ export const MOVEL_DO_ESGOTO: Record<MovelEsgoto, (c: Ctx, X: number, Y: number,
  * O que fica preso na parede (o quadradinho de rocha logo acima de um chão), escolhido pelo chão que está
  * embaixo: cada galeria tem o seu jeito.
  */
+/**
+ * (20/12/2026) Tem lamparina pendurada nesta parede (o mesmo sorteio do desenho de baixo)? A luz do esgoto
+ * (luz3d.ts) acende um halo em cada uma.
+ */
+export function temLamparinaNaParede(x: number, y: number, chao: number) {
+  const s = sorte(x, y, 31);
+  if (chao === BAIXO.CALCADA || chao === BAIXO.PASSARELA) return s < 0.08;
+  if (chao === BAIXO.TIJOLO || chao === BAIXO.POCA) return s < 0.07;
+  return false;
+}
+
 export function enfeiteDeParede(c: Ctx, X: number, Y: number, x: number, y: number, chao: number) {
   const s = sorte(x, y, 31);
   if (chao === BAIXO.CALCADA || chao === BAIXO.PASSARELA) {

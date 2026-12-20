@@ -22,6 +22,7 @@ import { noTelhado } from './telhado3d';
 import { ladeirasDoPedaco, sobeDoDegrau } from './ladeira3d';
 import { montarEscadaria, sobeNaEscadaria } from './escadaria3d';
 import { criarFiltro, sombraDoPredio } from './sombras3d';
+import { criarLuzes } from './luz3d';
 import { andar, criarPoeira } from './andar3d';
 import { alturaComMorros, arvoresDoPedaco, eFora, juntarArvores, montarOstia, pintarFora } from './arredores3d';
 import { criarMirante } from './mirante3d';
@@ -640,6 +641,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     vapores: THREE.Points[];
     predios: Map<string, { g: THREE.Group; caixa: THREE.Box3; esfera: THREE.Sphere; apagado: boolean; sombra: THREE.Mesh | null; horaSombra: Hora | null }>;
     filtro: ReturnType<typeof criarFiltro>;
+    /** (20/12) a luz dos lugares escuros: porão, esgoto, casa por dentro (luz3d.ts) */
+    luz: ReturnType<typeof criarLuzes>;
     poeira: ReturnType<typeof criarPoeira>;
     arvores: Map<string, THREE.Mesh[]>;
     solidos: Map<string, THREE.Object3D[]>;
@@ -832,6 +835,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       vapores,
       predios: new Map(),
       filtro: criarFiltro(),
+      luz: criarLuzes(cena, ro, andarAqui, salaRoma),
       poeira: criarPoeira(cena),
       arvores: new Map(),
       solidos: new Map(),
@@ -1771,6 +1775,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         cam.setViewOffset(w, h, e.x, e.y, w, h);
       }
     }
+    m.luz.quadro({ filtro: m.filtro, cam, hx: s.x, hy: chaoAqui + 0.8, hz: heroiZ, tempo: s.tempo, hora, veus: m.sala?.veus });
     m.filtro.desenhar(m.r, cena, cam);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();

@@ -3,6 +3,7 @@ import { romaNova } from '../src/game/roma/criarRoma';
 import { SALA, baseDe, portasNaParede, entrarNaSala, livreRoma, naSaida, novaRoma, pertoRoma, sairDaSala, type EstadoRoma } from '../src/game/roma/romaNova';
 import { portaSorteada } from '../src/game/roma/portasDosFundos';
 import { paredesDaCaixa, vaosDaParede } from '../src/features/roma/paredes3d';
+import { formaDe } from '../src/features/roma/predios3d';
 
 /**
  * AS PORTAS DOS FUNDOS (20/12/2026, o Lucas: "a porta de trás não funciona, só existe"): toda porta de trás ou
@@ -81,5 +82,9 @@ describe('as portas dos fundos', () => {
       }
     }
     expect(desenhadas).toBeGreaterThan(0);
+  });
+
+  it('só tem porta de trás quem tem parede reta pintada (no redondo, no templo e na torre ela nem apareceria)', () => {
+    for (const p of comPortas) expect(['casa', 'insula', 'termas', 'curia', 'farol'], `${p.id} ${formaDe(p)}`).toContain(formaDe(p));
   });
 });

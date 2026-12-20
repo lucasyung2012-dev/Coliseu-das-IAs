@@ -121,7 +121,8 @@ describe('os prédios de Roma em 3D, de todo lado', () => {
       const topo = Math.max(alturaDoChao(p.x, z1), alturaDoChao(p.x + p.w, z1)) + alto;
       const fundo = paredesDaCaixa(p.x, p.x + p.w, p.y, z1, chao, topo, alturaDoChao).find((pa) => pa.lado === 'fundo')!;
       const v = vaosDaParede(p, fundo, forma === 'insula' ? 'insula' : 'casa');
-      if (p.w >= 3) expect(v.porta, `${p.id}: porta dos fundos`).not.toBeNull();
+      // (20/12) a porta dos fundos só fica se funciona (portasDosFundos.ts; tests/portasDosFundos.test.ts)
+      expect(!!v.porta, `${p.id}: porta dos fundos`).toBe(!!p.portasDeFora?.some((q) => q.lado === 'fundo'));
       if (fundo.y1 - fundo.chao > 3) expect(v.janelas.length, `${p.id}: janelas nos fundos`).toBeGreaterThan(0);
       // a porta dos fundos fica no chão dos fundos, dentro da parede
       if (v.porta) {

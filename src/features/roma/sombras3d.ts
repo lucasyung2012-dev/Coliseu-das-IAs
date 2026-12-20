@@ -76,14 +76,90 @@ export function sombraDoPredio(p: Predio, hora: Hora): THREE.Mesh {
 }
 
 /** O filtro da hora: uma tela por cima de tudo que multiplica as cores. */
+/** Quantas luzes o filtro acende de uma vez (as mais perto do gladiador: luz3d.ts escolhe). */
+export const LUZES_DO_FILTRO = 16;
+
+/**
+ * O FILTRO DA HORA, agora com POÇAS DE LUZ (20/12/2026, o Lucas: "o porão fica claro demais"). Continua sendo uma
+ * tela só por cima de tudo que multiplica as cores (nada de luz de verdade do three.js), mas a cor não é mais
+ * igual na tela inteira: em volta de cada luz (a tocha, a lamparina, o forno, o próprio gladiador, a porta de
+ * saída) ela clareia, num círculo com uns degraus de pixel. Sem luzes, é o filtro de sempre (só a cor da hora).
+ */
 export function criarFiltro() {
   const cena = new THREE.Scene();
   const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1);
-  const mat = new THREE.MeshBasicMaterial({ color: LUZ.manha, blending: THREE.MultiplyBlending, transparent: true, premultipliedAlpha: true, depthTest: false, depthWrite: false });
+  const luz = Array.from({ length: LUZES_DO_FILTRO }, () => new THREE.Vector4());
+  const cor = Array.from({ length: LUZES_DO_FILTRO }, () => new THREE.Vector3());
+  const u = {
+    base: { value: new THREE.Color(LUZ.manha) },
+    n: { value: 0 },
+    luz: { value: luz },
+    cor: { value: cor },
+    aspecto: { value: 1 },
+  };
+  const mat = new THREE.ShaderMaterial({
+    uniforms: u,
+    vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `
+      uniform vec3 base; uniform int n; uniform vec4 luz[${LUZES_DO_FILTRO}]; uniform vec3 cor[${LUZES_DO_FILTRO}]; uniform float aspecto;
+      varying vec2 vUv;
+      void main() {
+        vec2 p = vUv * 2.0 - 1.0;
+        vec3 c = base;
+        for (int i = 0; i < ${LUZES_DO_FILTRO}; i++) {
+          if (i >= n) break;
+          vec2 d = p - luz[i].xy;
+          d.x *= aspecto;
+          float t = clamp(1.0 - length(d) / luz[i].z, 0.0, 1.0);
+          t = t * t * (3.0 - 2.0 * t);
+          t = mix(t, floor(t * 5.0 + 0.5) / 5.0, 0.35); // uns degraus de pixel
+          c += cor[i] * (luz[i].w * t);
+        }
+        // as cores chegam lineares (THREE.Color); a tela é sRGB, como no MeshBasicMaterial de antes
+        c = min(c, vec3(1.0));
+        c = mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(vec3(0.0031308), c));
+        gl_FragColor = vec4(c, 1.0);
+      }`,
+    blending: THREE.MultiplyBlending,
+    transparent: true,
+    premultipliedAlpha: true,
+    depthTest: false,
+    depthWrite: false,
+  });
   cena.add(new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mat));
+  const v = new THREE.Vector3();
+  const frente = new THREE.Vector3();
   return {
     hora(h: Hora) {
-      mat.color.set(LUZ[h]);
+      u.base.value.set(LUZ[h]);
+      u.n.value = 0;
+    },
+    /** A cor de fundo (onde não chega luz nenhuma): a da hora na rua, a escura do porão. */
+    base(c: THREE.Color) {
+      u.base.value.copy(c);
+    },
+    /**
+     * As poças de luz deste quadro: posição no mundo, raio (em quadradinhos), força (0 a 1) e cor. Nada (ou uma
+     * lista vazia): sem poças.
+     */
+    luzes(lista: readonly { x: number; y: number; z: number; raio: number; forca: number; cor: THREE.Color }[], k: THREE.PerspectiveCamera) {
+      let n = 0;
+      k.getWorldDirection(frente);
+      const tg = Math.tan(((k.fov / 2) * Math.PI) / 180);
+      for (const l of lista) {
+        if (n >= LUZES_DO_FILTRO) break;
+        v.set(l.x - k.position.x, l.y - k.position.y, l.z - k.position.z);
+        const fundo = v.dot(frente);
+        if (fundo < 0.2) continue;
+        const r = l.raio / (fundo * tg);
+        v.set(l.x, l.y, l.z).project(k);
+        if (Math.abs(v.x) > 1 + r * 1.2 || Math.abs(v.y) > 1 + r * 1.2) continue;
+        luz[n]!.set(v.x, v.y, r, l.forca);
+        cor[n]!.set(l.cor.r, l.cor.g, l.cor.b);
+        n++;
+      }
+      u.n.value = n;
+      u.aspecto.value = k.aspect;
     },
     desenhar(r: THREE.WebGLRenderer, cenaPrincipal: THREE.Scene, camPrincipal: THREE.Camera) {
       r.autoClear = false;

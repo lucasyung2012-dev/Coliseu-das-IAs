@@ -105,9 +105,22 @@ function paredeDeDentro(sala: SalaRoma, lado: LadoDaPorta, frac: number): { pare
   return null;
 }
 
+/**
+ * Os prédios de parede reta pintada (casa, loja, ínsula, termas, a Cúria, a base do farol: paredes3d.ts). Os
+ * redondos, os templos, a basílica, o Tabulário, o Observatório e as torres têm o desenho deles, sem porta de trás
+ * (o mesmo que predios3d.ts formaDe; o teste confere que os dois combinam).
+ */
+export function temParedePintada(p: Predio): boolean {
+  const j = p.jeito;
+  if (j === 'coliseu' || j === 'vesta' || j === 'panteao' || j === 'basilica' || j === 'tabulario' || j === 'observatorio' || j === 'concordia') return false;
+  if (j.startsWith('templo')) return false;
+  if (p.id === 'templo-apolo' || p.id === 'biblioteca') return false; // as torres da história
+  return true;
+}
+
 /** As portas de trás e do lado que funcionam, de um prédio (nenhuma: as paredes ficam sem porta). */
 export function portasDeForaDo(ro: Roma, p: Predio, salas: Record<string, SalaRoma> = ro.salas): PortaDeFora[] {
-  if (p.tipo !== 'grande' || !p.sala || p.porta === undefined) return [];
+  if (p.tipo !== 'grande' || !p.sala || p.porta === undefined || !temParedePintada(p)) return [];
   const sala = salas[p.sala];
   if (!sala || sala.estilo !== 'casa' || sala.embaixo) return [];
   const res: PortaDeFora[] = [];
