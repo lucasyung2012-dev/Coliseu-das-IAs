@@ -256,7 +256,8 @@ describe('a caça aos bugs da Roma nova, bairro por bairro', () => {
     for (const [id, s] of Object.entries(ro.salas))
       for (const q of s.portas ?? []) {
         livre(`porta de dentro de ${id}`, q.para.andar, q.para.x + 0.5, q.para.y + 0.8);
-        if (ladrilho(ro, q.para.andar, q.para.x + 0.5, q.para.y + 0.7) === SALA.SAIDA) erros.push(`porta de dentro de ${id}: chega em cima de uma saída`);
+        // a SAÍDA só existe dentro das salas (na rua o mesmo número é a GRAMA)
+        if (q.para.andar.startsWith('sala:') && ladrilho(ro, q.para.andar, q.para.x + 0.5, q.para.y + 0.7) === SALA.SAIDA) erros.push(`porta de dentro de ${id}: chega em cima de uma saída`);
       }
     for (const e of ro.elevadores ?? []) for (const a of e.andares) livre(`elevador ${e.id}`, a.andar, e.x + (e.w ?? 1) / 2, e.y + 1.8);
     for (const p of PARADAS) livre(`barco ${p.id}`, 'rua', p.x + 0.5, p.y + 0.8);

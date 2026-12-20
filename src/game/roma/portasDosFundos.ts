@@ -1,4 +1,4 @@
-import { LARGURA, RUA, SALA, baseDe, livreRoma, type Predio, type Roma, type SalaRoma } from './romaNova';
+import { SALA, baseDe, livreRoma, type Predio, type Roma, type SalaRoma } from './romaNova';
 
 /**
  * AS PORTAS DOS FUNDOS QUE FUNCIONAM (20/12/2026, o Lucas: "muitas casas têm duas portas e a de trás não
@@ -143,9 +143,6 @@ export function portasDeForaDo(ro: Roma, p: Predio, salas: Record<string, SalaRo
     const { ponto, rua, frac } = ondeNaRua(p, lado, u);
     // do lado de fora: chão de rua de verdade, fora de qualquer prédio
     if (!livreRoma(ro, 'rua', rua[0] + 0.5, rua[1] + 0.8)) continue;
-    // (20/12) nem em cima da grama: o número dela na rua é o mesmo da SAÍDA das salas, e a caça aos bugs
-    // (tests/romaCacaAosBugs.test.ts) confere que ninguém chega em cima de uma saída
-    if (ro.grades.rua[rua[1] * LARGURA + rua[0]] === RUA.GRAMA) continue;
     if (ro.predios.some((q) => rua[0] >= q.x && rua[0] < q.x + q.w && rua[1] >= q.y && rua[1] < baseDe(q))) continue;
     const dentro = paredeDeDentro(sala, lado, frac);
     if (!dentro) continue;
