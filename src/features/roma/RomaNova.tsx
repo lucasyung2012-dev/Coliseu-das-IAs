@@ -1,4 +1,5 @@
 import { GladiadorVestido } from '../coliseu/PecaVestida';
+import { dica } from '@/ui/toque';
 import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
@@ -47,7 +48,10 @@ import Sprite from '@/ui/pixel/Sprite';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { VISUAIS } from '@/game/roma/visuais';
 import { rotaGps } from '@/game/roma/gps';
-import { BandeiraMarca, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
+import { BandeiraMarca, LUGAR_NA_ROMA, LinhaGps, MapaRoma, ondeNaCidade, type MarcaRoma } from './MapaRoma';
+import { DicaDaCidade } from './DicasDaCidade';
+import { objetivoDaHistoria } from '@/game/roma/dicasCidade';
+import { estadoRoma as lugaresDaHistoria } from '@/game/historia/roma';
 import { PX, REAL, pintarFoto } from './desenhoRoma';
 import { pintarPlanta } from './plantaNoMapa';
 import { caixaDaCasa, comodoEm } from '@/game/roma/mapaDaCasa';
@@ -279,9 +283,10 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: Estad
         )}
         {ro.pessoas
           .filter((p) => p.andar === s.andar && presente(p, s))
-          .map((p) => {
+          .map((p, i) => {
             const at = s.pessoas[p.id]!;
-            return <span key={p.id} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
+            // (20/12) a mesma pessoa pode estar em mais de um lugar da lista (o horário dela): a chave leva o número
+            return <span key={`${p.id}-${i}`} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
           })}
         {/* ele: a seta aponta para onde ele olha no mapa; girando junto, fica certo em relação à câmera */}
         <span className="absolute block w-[9%]" style={{ ...ponto(s.x, s.y - 0.3), translate: '-50% -50%', rotate: `${GIRO[s.dir]}deg` }}>
@@ -402,7 +407,8 @@ function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) 
 
 /** O botão de usar: o desenho e a palavra mudam com o que está na frente. */
 function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
-  if (!a) return { icone: 'acao', texto: 'INTERAGIR' };
+  // (20/12) apagado, ele diz o que fazer: chegar perto de alguém ou de uma porta
+  if (!a) return { icone: 'acao', texto: 'CHEGUE PERTO' };
   if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
   if (a.tipo === 'coisa' && a.c.barco) return { icone: 'barco', texto: 'NAVEGAR' };
   if (a.tipo === 'coisa' && a.c.bauDe) return { icone: 'bau', texto: 'BAÚ' };
@@ -622,7 +628,22 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [mirante, setMirante] = useState<false | IdMirante>(false);
   const miranteRef = useRef(mirante);
   miranteRef.current = mirante;
-  const [marca, setMarca] = useState<MarcaRoma | null>(lerMarca);
+  // O OBJETIVO DA HISTÓRIA (20/12/2026): dentro da história, o próximo lugar dela; sem marca no aparelho, a
+  // bandeira do minimapa já começa lá (o GPS mostra o caminho)
+  const [destinoDaHistoria] = useState(() => {
+    if (!save) return null;
+    const proximo = lugaresDaHistoria(save.capitulo, save.cena).proximo;
+    const lugar = proximo ? LUGAR_NA_ROMA[proximo] : undefined;
+    const texto = objetivoDaHistoria(proximo);
+    return lugar && texto ? { texto, x: lugar.x, y: lugar.y } : null;
+  });
+  const [marca, setMarca] = useState<MarcaRoma | null>(() => lerMarca() ?? (destinoDaHistoria ? { x: destinoDaHistoria.x, y: destinoDaHistoria.y, andar: 'rua' } : null));
+  // A APRESENTAÇÃO (20/12/2026): só na primeira vez que a rua aparece (saindo de uma casa, não repete)
+  const [apresentar, setApresentar] = useState(true);
+  const andarInicial = useRef(s.andar);
+  useEffect(() => {
+    if (s.andar !== andarInicial.current) setApresentar(false);
+  }, [s.andar]);
   const marcar = (m: MarcaRoma | null) => {
     setMarca(m);
     guardarMarca(m);
@@ -1162,7 +1183,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && !mirante && !elevador && !ondasTeste && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">ROMA - TOQUE NO MAPA PARA ABRIR</p>}
+      {!onSair && !mirante && !elevador && !ondasTeste && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{dica('ROMA - TOQUE NO MAPA PARA ABRIR')}</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         {/* AS ONDAS NO PROTÓTIPO: por cima de tudo; no fim volta para a arena */}
         {ondasTeste && (
@@ -1177,7 +1198,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         <div ref={palcoRef} className="pixel-box mundo-aberto relative w-full select-none overflow-hidden bg-[#141a26]" style={{ touchAction: 'none' }}>
           {em3D && (
             <Suspense fallback={null}>
-              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} equip={equipAgora} />
+              <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} equip={equipAgora} apresentar={apresentar} />
             </Suspense>
           )}
           {em3D && !mirante && pontoAlvo && (() => {
@@ -1341,7 +1362,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => (onSair ? onSair() : navegar('/coliseu'))}
+            onClick={() => (onSair ? onSair() : navegar('/configuracoes', { state: { de: '/coliseu', aba: 'testes' } }))}
             className="hud-esq absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
           >
             <span className="block w-3 sm:w-3.5">
@@ -1431,6 +1452,16 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
 
+          {/* O OBJETIVO, no meio de cima (curto); some perto do lugar */}
+          {destinoDaHistoria && !mirante && !conversa && s.andar === 'rua' && Math.hypot(s.x - destinoDaHistoria.x, s.y - destinoDaHistoria.y) > 6 && (
+            <p className="objetivo-cidade pointer-events-none absolute left-1/2 top-[2.5%] z-[480] flex max-w-[44%] -translate-x-1/2 items-center gap-1 rounded border-2 border-[#c8962a] bg-black/70 px-1.5 py-1 font-pixel text-[7px] leading-none text-[#f4e2b4] sm:text-[9px]" aria-live="polite">
+              <span className="block w-2.5 shrink-0 sm:w-3">
+                <Icone nome="bandeira" className="w-full" />
+              </span>
+              <span className="truncate">{destinoDaHistoria.texto}</span>
+            </p>
+          )}
+          <DicaDaCidade pausada={!!conversa || !!cena || mapaAberto || !!caderno || mirante !== false} />
           {mirante && <style>{'.z-\\[480\\]{visibility:hidden}'}</style>}
           {/* (16/12/2026) O MIRANTE não tem mais botão em cima da tela: cada mirante tem a sua luneta em pé no lugar
               (lunetas.ts). Chegando perto dela, o botão de usar vira OLHAR. */}
@@ -1645,7 +1676,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             disabled={!alvo}
             className={`botao-interagir controle-toque flex flex-col items-center gap-1 disabled:opacity-35 ${alvo ? 'pronto' : ''}`}
             style={{ '--cor': '#f2c14e' } as CSSProperties}
-            aria-label={rotulo.texto === 'INTERAGIR' ? 'Interagir' : rotulo.texto}
+            aria-label={rotulo.texto === 'CHEGUE PERTO' ? 'Interagir (chegue perto de alguém ou de uma porta)' : rotulo.texto}
           >
             <span className="interagir-roda">
               <Icone nome={rotulo.icone} className="w-[55%]" />

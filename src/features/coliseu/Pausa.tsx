@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from 'react';
+import { dica } from '@/ui/toque';
 import { Link } from 'react-router-dom';
 import { alternarSom, desbloquear, mudarVolume, useSomLigado, useVolume } from '@/ui/som';
 import { ligarVozes, tocar, vozesEstaoLigadas } from '@/ui/somHistoria';
@@ -143,7 +144,7 @@ export function MenuPausa({
             <p>Andar: <b>A</b> e <b>D</b> (ou as setas)  ·  Pular: <b>W</b> ou <b>espaço</b></p>
             <p className="text-xs text-muted">No celular, use os botões ◀ ▶ e PULAR embaixo da tela.</p>
             <p className="mt-1 font-pixel text-[9px] text-[#f2c14e]">CONVERSAS E CENAS</p>
-            <p>Toque (ou Enter) para completar o texto e seguir. AUTO segue sozinho; PULAR pula a cena.</p>
+            <p>{dica('Toque (ou Enter)')} para completar o texto e seguir. AUTO segue sozinho; PULAR pula a cena.</p>
             <button type="button" className={`${item} mt-2 text-center`} onClick={() => (clique(), setAba('menu'))}>
               ◀ VOLTAR
             </button>

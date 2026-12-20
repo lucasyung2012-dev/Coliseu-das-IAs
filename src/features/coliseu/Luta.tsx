@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { dica } from '@/ui/toque';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { agir, defDoTime, modoDaLuta, noTerreno, podeTrocar, trocar, TROCA_RECARGA_MS, usarPlano, ANIMO_MAX, ataqueAtual, ATRIBUTOS_INICIAIS, FOLEGO_MAX, novaLuta, passoLuta, TICK_LUTA, type AtributosLuta, type Estilo, type EstadoLuta, type EventoLuta } from '@/game/historia/luta';
 import { CLIMA_DO_LUGAR, ClimaDaArena } from './Clima';
@@ -1137,7 +1138,7 @@ export function LutaHistoria({
         {/* No escuro: o aviso no começo e o botão da LUZ grande, dentro da tela (antes ficava escondido lá embaixo) */}
         {escuro && fase === 'luta' && e.tempo < 4000 && !aceso && (
           <span className="aviso-escuro pointer-events-none absolute left-1/2 top-[18%] z-30 whitespace-nowrap border-2 border-[#ffe08a] bg-black/85 px-2 py-1 font-pixel text-[8px] text-[#ffe08a] sm:text-sm" style={{ translate: '-50% 0' }}>
-            ESTÁ ESCURO! TOQUE NA LUZ PARA VER O ATAQUE
+            {dica('ESTÁ ESCURO! TOQUE NA LUZ PARA VER O ATAQUE')}
           </span>
         )}
         {escuro && fase === 'luta' && (
@@ -1302,7 +1303,7 @@ export function LutaHistoria({
                 Toda vez que você vence um chefão, a plateia dá uma nota de 1 a 7. Conta a vida que sobrou, a rapidez, as defesas perfeitas e se você caiu. Vai do Silêncio ao Polegar do Imperador.
               </span>
             )}
-            <span className="piscar mt-1 font-pixel text-[9px] text-[#f2c14e]">TOQUE PARA SEGUIR ▶</span>
+            <span className="piscar mt-1 font-pixel text-[9px] text-[#f2c14e]">{dica('TOQUE PARA SEGUIR')} ▶</span>
           </button>
         )}
         {fase === 'depois' && (nota === null || !notaAberta) && <Falas falas={depois ?? []} onFim={onFim} />}

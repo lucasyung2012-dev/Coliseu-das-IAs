@@ -4,6 +4,7 @@ import { EXPLOSAO_E_VOLTA, LICOES_DO_BRUTUS, ROMA_ETERNA } from '@/game/historia
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
 import { Cutscene } from './Cenas';
+import Icone from '@/ui/pixel/Icones';
 import { LutaAcaoHistoria } from '../acao/LutaAcaoHistoria';
 
 /**
@@ -15,7 +16,9 @@ type Etapa = { tipo: 'filme' } | { tipo: 'licao'; n: number } | { tipo: 'explosa
 
 export function PrologoNovo({ onFim }: { onFim: () => void }) {
   const [etapa, setEtapa] = useState<Etapa>({ tipo: 'filme' });
-  const pular = (
+  // (20/12/2026) por cima da cena (antes ficava em cima dela e, no celular deitado, saía da tela): no filme, no
+  // canto de cima; no treino, embaixo no meio (entre o joystick e os botões da luta)
+  const pularEm = (onde: 'filme' | 'treino') => (
     <button
       type="button"
       onClick={() => {
@@ -23,15 +26,20 @@ export function PrologoNovo({ onFim }: { onFim: () => void }) {
         tocar('pagina');
         onFim();
       }}
-      className="pixel-box pixel-hover self-end px-3 py-1 font-pixel text-[9px] text-[#c8b890] sm:text-[10px]"
+      // (20/12/2026, os jogadores de teste: o começo é longo) maior e dourado, para quem já viu achar fácil
+      className={`pular-comeco pixel-box pixel-hover z-[700] flex items-center gap-2 border-[#f2c14e] bg-[#140e08]/90 px-4 py-2 font-pixel text-[11px] text-[#f2c14e] sm:text-sm ${onde === 'filme' ? 'absolute right-1 top-1' : 'fixed bottom-2 left-1/2 -translate-x-1/2'}`}
     >
       PULAR O COMEÇO
+      <span className="flex w-5 sm:w-6" aria-hidden>
+        <Icone nome="dir" className="w-1/2" />
+        <Icone nome="dir" className="-ml-px w-1/2" />
+      </span>
     </button>
   );
   if (etapa.tipo === 'filme')
     return (
-      <div className="flex flex-col gap-2">
-        {pular}
+      <div className="relative flex flex-col gap-2">
+        {pularEm('filme')}
         <Cutscene quadros={ROMA_ETERNA} onFim={() => setEtapa({ tipo: 'licao', n: 0 })} />
       </div>
     );
@@ -40,7 +48,7 @@ export function PrologoNovo({ onFim }: { onFim: () => void }) {
     const seguir = () => setEtapa(etapa.n + 1 < LICOES_DO_BRUTUS.length ? { tipo: 'licao', n: etapa.n + 1 } : { tipo: 'explosao' });
     return (
       <div className="flex flex-col gap-2">
-        {pular}
+        {pularEm('treino')}
         <LutaAcaoHistoria
           key={l.id}
           lugar="ludus-patio-noite"
@@ -57,8 +65,8 @@ export function PrologoNovo({ onFim }: { onFim: () => void }) {
     );
   }
   return (
-    <div className="flex flex-col gap-2">
-      {pular}
+    <div className="relative flex flex-col gap-2">
+      {pularEm('filme')}
       <Cutscene quadros={EXPLOSAO_E_VOLTA} onFim={onFim} />
     </div>
   );

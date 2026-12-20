@@ -1,4 +1,5 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as PE, type ReactNode, type SVGProps } from 'react';
+import { dica } from '@/ui/toque';
 import type { IaId } from '@/game/personagens';
 import { BAIRROS, type BairroId, type EstadoRoma, type HeroiRoma } from '@/game/historia/roma';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
@@ -829,7 +830,7 @@ export function MapaDeRoma({ estado, titulo, roma, total, entrar, onEntrar, onLu
               </>
             ) : null}
           </p>
-          <p className="text-[10px] italic text-[#6a5a44]">Toque num lugar para ver. Use + e − para aproximar.</p>
+          <p className="text-[10px] italic text-[#6a5a44]">{dica('Toque num lugar para ver. Use + e − para aproximar.')}</p>
           {onRuas && estado.juntos && (
             <button type="button" onClick={onRuas} className="pointer-events-auto mt-1 w-full border-2 border-[#3a2412] bg-[#3a8a4a] px-2 py-1.5 font-pixel text-[8px] text-white shadow-[2px_2px_0_#000] sm:text-[9px]">
               ANDAR PELAS RUAS DE ROMA

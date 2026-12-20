@@ -42,8 +42,9 @@ export function AulaUmaVez({ id, falas }: { id: string; falas: FalaAula[] }) {
  */
 export function BalaoProfessor({ passo, n, total, erro, onPular }: { passo: PassoAula; n: number; total: number; erro?: string | null; onPular?: () => void }) {
   return (
-    <div className="pointer-events-none absolute left-[11%] top-[17%] z-[60] flex max-w-[56%] items-end gap-[1vmin]" role="status" aria-live="polite">
-      <span className="block w-[9vmin] shrink-0 drop-shadow-[0_0.4vmin_0_#000]">
+    // 20/12/2026 (os jogadores: "a dica do Brutus cobre a vida e o especial"): no meio, logo abaixo das barras de cima
+    <div className="balao-professor pointer-events-none absolute left-1/2 top-[27%] z-[60] flex w-max max-w-[58%] -translate-x-1/2 items-end gap-[1vmin]" role="status" aria-live="polite">
+      <span className="block w-[7vmin] shrink-0 drop-shadow-[0_0.4vmin_0_#000]">
         <Retrato quem={passo.quem} />
       </span>
       <span className="rounded-[0.6vmin] border-[0.5vmin] border-double border-[#e8d8b0] bg-black/85 px-[1.4vmin] py-[0.9vmin]">
@@ -66,7 +67,7 @@ export function BalaoProfessor({ passo, n, total, erro, onPular }: { passo: Pass
             )}
           </span>
         </span>
-        <span className={`mt-[0.4vmin] block text-[2.3vmin] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
+        <span className={`mt-[0.4vmin] block text-[2.2vmin] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
       </span>
     </div>
   );

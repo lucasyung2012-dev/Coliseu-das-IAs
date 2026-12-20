@@ -1,4 +1,5 @@
 import type { CSSProperties } from 'react';
+import { dica } from '@/ui/toque';
 import type { Apresentacao } from '@/game/acao/entrada';
 
 /**
@@ -6,6 +7,9 @@ import type { Apresentacao } from '@/game/acao/entrada';
  * Chefão: cartão grande embaixo, com o nome enorme e o título. Comum: faixa curta em cima.
  * O inimigo chegando (cai do teto, sai da sombra...) é desenhado na própria arena, com a classe `entrada-*`.
  */
+/** O tamanho da letra da faixa CHEGOU: 3vmin, ou menos para caber numa linha (a letra pixel tem 1em de largura). */
+export const tamanhoDaFaixa = (nome: string) => `min(3vmin, calc(88cqw / ${('CHEGOU: ' + nome).length + 2}))`;
+
 export function EntradaCinema({ a, onPular }: { a: Apresentacao; onPular: () => void }) {
   return (
     <div
@@ -32,13 +36,15 @@ export function EntradaCinema({ a, onPular }: { a: Apresentacao; onPular: () => 
           </div>
         </>
       ) : (
-        <div className="entra-faixa pointer-events-none absolute inset-x-0 top-[15%] flex justify-center">
-          <span className="border-y-[0.5vmin] bg-black/80 px-[3vmin] py-[1vmin] font-pixel text-[3vmin]" style={{ borderColor: a.cor, color: '#f4e2b4', textShadow: '0.3vmin 0.3vmin 0 #000' }}>
+        // 20/12/2026 (os jogadores: "o CHEGOU quebra em duas linhas por cima do título"): sempre uma linha só; a letra
+        // diminui quando a lista de nomes é comprida (a faixa ocupa no máximo 92% da largura da arena)
+        <div className="entra-faixa pointer-events-none absolute inset-x-0 top-[15%] flex justify-center" style={{ containerType: 'inline-size' }}>
+          <span className="whitespace-nowrap border-y-[0.5vmin] bg-black/80 px-[2vmin] py-[1vmin] font-pixel" style={{ fontSize: tamanhoDaFaixa(a.nome), borderColor: a.cor, color: '#f4e2b4', textShadow: '0.3vmin 0.3vmin 0 #000' }}>
             CHEGOU: <span style={{ color: a.cor }}>{a.nome}</span>
           </span>
         </div>
       )}
-      <span className="pointer-events-none absolute bottom-[3%] right-[3%] font-pixel text-[1.6vmin] text-white/60">TOQUE PARA PULAR</span>
+      <span className="pointer-events-none absolute bottom-[3%] right-[3%] font-pixel text-[1.6vmin] text-white/60">{dica('TOQUE PARA PULAR')}</span>
     </div>
   );
 }

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { dica } from '@/ui/toque';
 import Icone from '@/ui/pixel/Icones';
 import { desbloquear } from '@/ui/som';
 import { tocar } from '@/ui/somHistoria';
@@ -96,7 +97,7 @@ export function IntervaloOndas({ onda, vida, vidaMax, vantagens = [], onEscolher
           confirmar(marcada);
         }}
       >
-        {marcada === null ? 'TOQUE NUMA CARTA' : 'VAMOS! PRÓXIMA ONDA'}
+        {marcada === null ? dica('TOQUE NUMA CARTA') : 'VAMOS! PRÓXIMA ONDA'}
       </button>
     </div>
   );

@@ -184,6 +184,8 @@ interface Props {
   rumoRef?: MutableRefObject<{ x: number; z: number } | null>;
   /** O EQUIPAMENTO do gladiador (16/12/2026): a peça rara vestida (no ombro) e os emblemas (marquinhas no cinto). */
   equip?: { peca?: string; emblemas?: string[] };
+  /** Entrou agora na cidade: a câmera faz a apresentação (desce girando) uma vez. */
+  apresentar?: boolean;
 }
 
 /**
@@ -261,7 +263,21 @@ function brilhoDoEquip(cor: string, tamanho: number) {
 const GIRO_DIAGONAL = (38 * Math.PI) / 180;
 /** Quanto tempo andando para um lado até a câmera trocar de lado (ms). */
 const TROCA_DE_LADO = 900;
-const ELEVACAO_FRENTE = (50 * Math.PI) / 180;
+// (20/12/2026) 50 -> 42 graus: os jogadores de teste achavam que a cidade era "2D vista de cima". Um pouco mais
+// baixa, aparecem mais as fachadas (o dedo continua subindo e descendo a câmera como antes).
+const ELEVACAO_FRENTE = (42 * Math.PI) / 180;
+/**
+ * A APRESENTAÇÃO DA CIDADE (20/12/2026): na entrada, a câmera começa mais alta e virada para o lado e desce
+ * girando até o lugar dela (APRESENTA_MS). Mostra que é 3D. Não mexe no giro do dedo (é só um a mais que some).
+ */
+const APRESENTA_MS = 1700;
+const APRESENTA_GIRO = 1.0;
+const APRESENTA_ELEV = 0.38;
+/** O quanto falta da apresentação (1 no começo, 0 no fim), com uma saída suave. */
+function faltaDaApresentacao(passou: number) {
+  const k = Math.max(0, Math.min(1, passou / APRESENTA_MS));
+  return Math.pow(1 - k, 3);
+}
 const ELEVACAO_DIAGONAL = (30 * Math.PI) / 180;
 const CAMPO = 28;
 const ESCALA_GENTE = 1.3;
@@ -568,7 +584,8 @@ const LenteDaLuneta = memo(function LenteDaLuneta() {
   );
 });
 
-export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef, equip }: Props) {
+export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mirante = false, onSairMirante, foco = null, conversando = false, deitado = null, espreguica = false, troca = 0, naEscada = null, noElevador = false, arrastoRef, rumoRef, equip, apresentar = false }: Props) {
+  const apresentacao = useRef<number | null>(apresentar && !menosMovimento() ? -300 : null);
   const caixa = useRef<HTMLDivElement>(null);
   // POR BAIXO DE ROMA (05/12/2026): o esgoto também em 3D. O jogo monta o mundo de novo ao descer ou subir
   // um bueiro; lá embaixo não tem céu, nem prédio, nem campo: só os corredores cavados na rocha e a água.
@@ -1267,6 +1284,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const pulo = alturaDoPulo(s);
     // O TEMPO DE VERDADE DESTE QUADRO: pelo relógio do jogo (o mesmo que anda com ele), não pelo número de quadros
     const dt = m.relogio === null ? 1000 / 60 : limitar(s.tempo - m.relogio, 0, 100);
+    // a cidade já está aparecendo (a dica da primeira vez espera por isto: DicasDaCidade.tsx)
+    if (!m.r.domElement.dataset.pronto) m.r.domElement.dataset.pronto = '1';
     m.relogio = s.tempo;
     // COMO ELE ANDA (cidade e casa): o passo de verdade (pela posição, suavizado) diz para onde ele vai; o lado
     // da tela para onde o desenho olha vem disso e do giro da câmera (andando para a direita no mapa pode ser a
@@ -1488,6 +1507,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       man.elev = limitar(m.elev + man.elev + dE, Math.min(m.elev, casa ? ELEV_CASA_MIN : ELEV_CIDADE_MIN), Math.max(m.elev, ELEV_CIDADE_MAX)) - m.elev;
       m.giroVisto = m.giro + man.giro;
       m.elevVista = m.elev + man.elev;
+      if (apresentacao.current !== null && !foco && s.andar === 'rua') {
+        // conta pelo tempo de cada quadro (os primeiros, pesados, carregando, não comem a apresentação); começa
+        // depois de uns quadros desenhados
+        apresentacao.current += Math.min(dt, 34);
+        const f = faltaDaApresentacao(apresentacao.current);
+        m.giroVisto += APRESENTA_GIRO * f;
+        m.elevVista += APRESENTA_ELEV * f;
+        if (f <= 0) apresentacao.current = null;
+      }
       giroRef.current = m.giroVisto;
       // a câmera olha um pouco à frente para onde ele anda (pelo passo de verdade, suave: antes ia pela direção
       // mais forte do controle e pulava de um lado para o outro andando na diagonal)
