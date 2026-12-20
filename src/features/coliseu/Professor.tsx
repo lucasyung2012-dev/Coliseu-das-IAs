@@ -48,14 +48,14 @@ export function BalaoProfessor({ passo, n, total, erro, onPular }: { passo: Pass
         <Retrato quem={passo.quem} />
       </span>
       <span className="rounded-[0.6vmin] border-[0.5vmin] border-double border-[#e8d8b0] bg-black/85 px-[1.4vmin] py-[0.9vmin]">
-        <span className="flex items-center justify-between gap-[2vmin] font-pixel text-[1.7vmin] text-[#f2c14e]">
+        <span className="flex items-center justify-between gap-[2vmin] font-pixel text-[max(10px,1.7vmin)] text-[#f2c14e]">
           {passo.nome.toUpperCase()}
           <span className="flex items-center gap-[1.2vmin] text-white/50">
             {n}/{total}
             {onPular && (
               <button
                 type="button"
-                className="pointer-events-auto rounded-[0.4vmin] border-[0.3vmin] border-white/40 bg-white/10 px-[0.9vmin] py-[0.3vmin] font-pixel text-[1.5vmin] text-white/85"
+                className="pointer-events-auto relative rounded-[0.4vmin] border-[0.3vmin] border-white/40 bg-white/10 px-[max(8px,0.9vmin)] py-[max(4px,0.3vmin)] font-pixel text-[max(10px,1.5vmin)] text-white/85 before:absolute before:-inset-x-[6px] before:-inset-y-[14px] before:content-['']"
                 onPointerDown={(ev) => ev.stopPropagation()}
                 onClick={(ev) => {
                   ev.stopPropagation();
@@ -67,7 +67,7 @@ export function BalaoProfessor({ passo, n, total, erro, onPular }: { passo: Pass
             )}
           </span>
         </span>
-        <span className={`mt-[0.4vmin] block text-[2.2vmin] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
+        <span className={`mt-[0.4vmin] block text-[max(12px,2.3vmin)] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
       </span>
     </div>
   );

@@ -105,7 +105,7 @@ export default function EntradaCombate({ modo }: { modo: 'duelo' | 'tribunal' })
         </div>
         {confirmarSaida && (
           <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4" role="dialog" aria-modal="true" aria-label="Sair da partida?">
-            <div className="pixel-box flex max-w-sm flex-col items-center gap-4 bg-[rgb(var(--bg))] p-5 text-center">
+            <div className="pixel-box flex max-h-full max-w-sm flex-col items-center gap-4 overflow-y-auto bg-[rgb(var(--bg))] p-5 text-center">
               <p className="font-pixel text-xs text-accent-2">SAIR DA PARTIDA?</p>
               <p className="text-sm">
                 A partida ainda não acabou. Se você sair agora, ela conta como <strong className="text-accent-2">DERROTA</strong>.
