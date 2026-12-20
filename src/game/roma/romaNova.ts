@@ -1,3 +1,4 @@
+import type { PortaDeFora } from './portasDosFundos';
 import type { Livro } from './livrosDaEstante';
 import type { IdMirante } from './lunetas';
 import type { Visual } from '@/ui/pixel/gente';
@@ -24,9 +25,19 @@ export const ALTURA = 232;
 export const PEDACO = 16;
 /** Quantos quadradinhos de largura cabem na tela. */
 export const VISIVEL = 16;
-export const VELOCIDADE = 3.4;
-/** Correndo, o gladiador anda bem mais rápido. */
-export const CORRIDA = 1.75;
+// (20/12/2026, o Lucas: "correr é devagar demais") andar um tiquinho mais rápido e correr BEM mais rápido
+export const VELOCIDADE = 3.8;
+/** Correndo, o gladiador anda bem mais rápido (3.8 x 2.1 = 8 quadradinhos por segundo). */
+export const CORRIDA = 2.1;
+/**
+ * A ACELERAÇÃO (20/12/2026): o gladiador chega na velocidade em ~80 ms e para em ~60 ms (rápido, sem
+ * escorregar). No ar ele muda de rumo bem mais devagar (só um pouco de controle no ar).
+ */
+export const ACELERA_MS = 80;
+export const FREIA_MS = 60;
+export const ACELERA_NO_AR_MS = 260;
+/** O maior pedaço de passo de uma vez (correndo rápido não atravessa parede fininha). */
+const PEDACO_DO_PASSO = 0.18;
 /**
  * O FÔLEGO (05/12/2026, o Lucas: "dá pra correr pra sempre"). Corre quem empurra o joystick até o fim
  * (ou segura o Shift no teclado). Correndo, o fôlego acaba em uns 5 segundos; andando ou parado, volta.
@@ -40,9 +51,20 @@ export const FOLEGO_VOLTA_ANDANDO = 0.16;
 export const FOLEGO_VOLTA_PARADO = 0.3;
 export const FOLEGO_CANSADO_VOLTA = 0.45; // cansado, volta nessa fração da velocidade normal
 export const FOLEGO_DESCANSADO = 0.6; // cansado, só corre de novo a partir daqui
-/** Quanto dura um pulo (ms) e quão alto ele vai (em quadradinhos). */
-export const PULO_MS = 520;
-export const PULO_ALTO = 0.55;
+/**
+ * Quanto dura um pulo (ms) e quão alto ele vai (em quadradinhos). (20/12/2026, o Lucas: "o pulo é ruim") o
+ * pulo era um seno (sobe e desce devagar, parecendo flutuar). Agora: sobe rápido (metade do tempo), fica só um
+ * tiquinho lá em cima e cai mais rápido do que subiu (a gravidade da descida é maior).
+ */
+export const PULO_MS = 480;
+export const PULO_ALTO = 0.6;
+/** As partes do pulo (fração do tempo): até SOBE subindo, até TOPO parado lá em cima, depois caindo. */
+const PULO_SOBE = 0.5;
+const PULO_TOPO = 0.6;
+/** Apertar PULAR um pouquinho antes de cair: o pulo fica guardado e sai assim que ele pisa. */
+export const PULO_GUARDADO_MS = 150;
+/** Saiu de cima da mureta andando: ainda dá para pular por um tiquinho ("coyote time"). */
+export const COIOTE_MS = 110;
 
 /** Os andares de Roma. As salas dos prédios grandes têm o próprio mapa. */
 export type Andar = 'rua' | 'telhado' | 'baixo' | `sala:${string}`;
@@ -158,8 +180,10 @@ export function portasNaParede(sala: SalaRoma): { x: number; y: number; fundo: r
   for (let y = 0; y < sala.h; y++)
     for (let x = 0; x < sala.w; x++) {
       if (t(x, y) !== SALA.SAIDA) continue;
-      // o fundo é a parede do lado contrário ao chão de onde se chega
-      const fundo = lados.find(([dx, dy]) => t(x + dx, y + dy) === SALA.PAREDE && anda(t(x - dx, y - dy)));
+      // o fundo é a parede do lado contrário ao chão de onde se chega. (20/12) A porta dos fundos que dá para a
+      // rua (portasDosFundos.ts) fica na parede de fora: atrás dela é o fim do mapa da sala (ou o nada)
+      const praRua = sala.portas?.some((q) => q.x === x && q.y === y && q.para.andar === 'rua');
+      const fundo = lados.find(([dx, dy]) => (t(x + dx, y + dy) === SALA.PAREDE || (praRua && t(x + dx, y + dy) <= SALA.NADA)) && anda(t(x - dx, y - dy)));
       if (fundo) res.push({ x, y, fundo });
     }
   return res;
@@ -343,6 +367,8 @@ export interface Predio {
   lanterna?: boolean;
   /** A fachada própria (as casas da cidade em volta, que não têm jeito só delas). */
   estilo?: { teto: string; parede: string; janela: string; porta: string };
+  /** (20/12) As portas de trás e do lado que funcionam (portasDosFundos.ts); só essas aparecem no desenho. */
+  portasDeFora?: PortaDeFora[];
 }
 
 /** Linha de baixo do prédio (a frente) e o topo do desenho. */
@@ -1108,6 +1134,14 @@ export interface EstadoRoma {
   bateu?: boolean;
   /** Quanto falta do pulo (ms); sem pulo, 0 ou nada. */
   pulo?: number;
+  /** (20/12) A velocidade de agora (quadradinhos por segundo), para acelerar e frear sem tranco. Não vai no save. */
+  vel?: { x: number; y: number };
+  /** (20/12) O pulo apertado antes de cair (ms que ainda vale). Não vai no save. */
+  puloGuardado?: number;
+  /** (20/12) Quanto ainda vale o "coyote time" (ms) depois de sair de cima da mureta. Não vai no save. */
+  coiote?: number;
+  /** (20/12) Em pé, equilibrado em cima da mureta ou do banco. Não vai no save. */
+  emCima?: boolean;
   /** Os foragidos e segredos já achados (vem do save; não é guardado aqui). */
   achados?: string[];
   /** Os foragidos já achados que voltaram ao beco para pedir a próxima missão (missoes.ts). */
@@ -1132,10 +1166,31 @@ export const aindaLa = (c: CoisaRoma, s: Pick<EstadoRoma, 'achados'> & Partial<P
 export const PULAVEL = new Set<number>([RUA.MURETA, RUA.BANCO]);
 /** No ar o bastante para passar por cima do que é baixo. */
 export const noAr = (s: EstadoRoma) => alturaDoPulo(s) > 0.12;
-/** Começa um pulo (se não estiver pulando). */
-export const pular = (s: EstadoRoma): EstadoRoma => ((s.pulo ?? 0) > 0 ? s : { ...s, pulo: PULO_MS });
+/** Em pé em cima da mureta ou do banco (o pulo fica parado lá em cima, ver passoRoma). */
+const equilibrado = (s: EstadoRoma) => (s.pulo ?? 0) > 0 && (s.pulo ?? 0) <= 80 && !!s.emCima;
+/**
+ * Começa um pulo. No ar, perto de cair, o pulo fica GUARDADO e sai quando ele pisa; em pé em cima da mureta
+ * (ou logo depois de sair dela: o "coyote time"), pula de novo na hora.
+ */
+export const pular = (s: EstadoRoma): EstadoRoma => {
+  const p = s.pulo ?? 0;
+  if (p <= 0 || equilibrado(s) || (s.coiote ?? 0) > 0) return { ...s, pulo: PULO_MS, puloGuardado: 0, coiote: 0, emCima: false };
+  if (p <= PULO_GUARDADO_MS) return { ...s, puloGuardado: PULO_GUARDADO_MS };
+  return s;
+};
+/** A altura do pulo numa fração t do tempo (0 saindo do chão, 1 de volta nele). */
+export function alturaNoPulo(t: number): number {
+  if (t <= 0 || t >= 1) return 0;
+  if (t < PULO_SOBE) {
+    const u = t / PULO_SOBE;
+    return (1 - (1 - u) * (1 - u)) * PULO_ALTO; // sobe rápido e vai freando
+  }
+  if (t < PULO_TOPO) return PULO_ALTO;
+  const v = (t - PULO_TOPO) / (1 - PULO_TOPO);
+  return (1 - v * v) * PULO_ALTO; // cai cada vez mais rápido
+}
 /** A altura do pulo agora (0 no chão, PULO_ALTO no alto). */
-export const alturaDoPulo = (s: EstadoRoma) => ((s.pulo ?? 0) > 0 ? Math.sin(Math.PI * (1 - (s.pulo ?? 0) / PULO_MS)) * PULO_ALTO : 0);
+export const alturaDoPulo = (s: EstadoRoma) => ((s.pulo ?? 0) > 0 ? alturaNoPulo(1 - (s.pulo ?? 0) / PULO_MS) : 0);
 
 export const heroiDe = (s: EstadoRoma): Heroi => s.quem ?? 'cassius';
 export const aberto = (s: EstadoRoma, id: string) => !!s.abertos?.includes(id);
@@ -1221,6 +1276,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
   let folego = s.folego ?? 1;
   let cansado = !!s.cansado;
   let querCorrer = false;
+  let velAgora = s.vel ?? { x: 0, y: 0 };
   if (!parado) {
     let dx = (e.dir ? 1 : 0) - (e.esq ? 1 : 0);
     let dy = (e.baixo ? 1 : 0) - (e.cima ? 1 : 0);
@@ -1234,12 +1290,34 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       querCorrer = correr || forca >= JOYSTICK_CORRE;
     }
     querCorrer = querCorrer && !cansado && folego > 0;
+    // A VELOCIDADE QUE ELE QUER (quadradinhos por segundo) e a de agora, que chega nela rápido (20/12/2026)
+    let rapidez = 0;
     if (dx || dy) {
-      andando = true;
       // morro acima cansa: quanto mais íngreme, mais devagar (descer não muda)
       const sobe = s.andar === 'rua' ? (alturaDosMorros(x + dx * 0.35, y + dy * 0.35) - alturaDosMorros(x, y)) / 0.35 : 0;
       const ladeira = sobe > 0 ? Math.max(0.55, 1 - sobe * 1.6) : 1;
-      const passo = VELOCIDADE * seg * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1) * ladeira;
+      rapidez = VELOCIDADE * n * (querCorrer ? CORRIDA : cansado ? 0.85 : 1) * ladeira;
+    }
+    const pulandoAgora = (s.pulo ?? 0) > 0 && !s.emCima;
+    const v0 = s.vel ?? { x: 0, y: 0 };
+    const quer = { x: dx * rapidez, y: dy * rapidez };
+    const tempoK = pulandoAgora ? ACELERA_NO_AR_MS : rapidez > 0 ? ACELERA_MS : FREIA_MS;
+    const k = Math.min(1, dt / tempoK);
+    let vel = { x: v0.x + (quer.x - v0.x) * k, y: v0.y + (quer.y - v0.y) * k };
+    // começando do parado no chão, já sai com metade (o primeiro passo não fica mole)
+    if (!pulandoAgora && rapidez > 0 && Math.hypot(v0.x, v0.y) < 0.05) vel = { x: quer.x * Math.max(k, 0.5), y: quer.y * Math.max(k, 0.5) };
+    // no ar, solto o controle: ele continua indo para onde ia (mais devagarinho) até cair
+    if (Math.hypot(vel.x, vel.y) < 0.02) vel = { x: 0, y: 0 };
+    velAgora = vel;
+    const veloz = Math.hypot(vel.x, vel.y);
+    if (veloz > 0) {
+      andando = rapidez > 0 || pulandoAgora;
+      const fx = vel.x / veloz;
+      const fy = vel.y / veloz;
+      const total = veloz * seg;
+      // (20/12/2026, o Lucas: "o pulo atravessou a parede"? nunca): o passo vai em pedacinhos
+      const pedacos = Math.max(1, Math.ceil(total / PEDACO_DO_PASSO));
+      const passo = total / pedacos;
       // (20/12/2026, o passeio pelos bairros) quem já está em cima do gladiador não segura: ao sair de uma porta,
       // bueiro ou barco bem onde alguém está parado (e a pessoa para de andar quando ele chega perto), ele ficava
       // preso para sempre. Agora dá para sair andando de dentro da pessoa.
@@ -1250,47 +1328,63 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       });
       const pulando = noAr(s);
       const livre = (nx: number, ny: number) => livreRoma(r, s.andar, nx, ny, s.pessoas, presentes, pulando) && !fechadoEm(r, s, s.andar, nx, ny);
-      // anda o máximo que der (chega colado na parede, sem ficar um vão)
-      const ate = (fx: number, fy: number) => {
-        if (livre(x + fx * passo, y + fy * passo)) return 1;
-        let lo = 0;
-        let hi = 1;
-        for (let k = 0; k < 5; k++) {
-          const m = (lo + hi) / 2;
-          if (livre(x + fx * passo * m, y + fy * passo * m)) lo = m;
-          else hi = m;
-        }
-        return lo;
-      };
-      const antes = [x, y];
-      if (dx) x += dx * passo * ate(dx, 0);
-      if (dy) y += dy * passo * ate(0, dy);
-      // NÃO PRENDER NA QUINA: andando reto contra a pontinha de uma parede, escorrega para o lado livre
-      const preso = Math.hypot(x - antes[0]!, y - antes[1]!) < passo * 0.2;
-      if (preso && (Math.abs(dx) < 0.35 || Math.abs(dy) < 0.35)) {
-        const horizontal = Math.abs(dx) >= Math.abs(dy);
-        const ax = horizontal ? Math.sign(dx) : 0;
-        const ay = horizontal ? 0 : Math.sign(dy);
-        for (const d of [0.15, 0.3, 0.45]) {
-          for (const lado of [1, -1]) {
-            const ox = horizontal ? 0 : d * lado;
-            const oy = horizontal ? d * lado : 0;
-            if (livre(x + ox, y + oy) && livre(x + ox + ax * passo, y + oy + ay * passo)) {
-              const n2 = Math.min(passo, d);
-              if (livre(x + Math.sign(ox) * n2, y + Math.sign(oy) * n2)) {
-                x += Math.sign(ox) * n2;
-                y += Math.sign(oy) * n2;
-              }
-              break;
-            }
+      const comeco = [x, y];
+      let parouX = false;
+      let parouY = false;
+      for (let pd = 0; pd < pedacos; pd++) {
+        // anda o máximo que der (chega colado na parede, sem ficar um vão)
+        const ate = (ax: number, ay: number) => {
+          if (livre(x + ax * passo, y + ay * passo)) return 1;
+          let lo = 0;
+          let hi = 1;
+          for (let kk = 0; kk < 5; kk++) {
+            const m = (lo + hi) / 2;
+            if (livre(x + ax * passo * m, y + ay * passo * m)) lo = m;
+            else hi = m;
           }
-          if (Math.hypot(x - antes[0]!, y - antes[1]!) >= passo * 0.2) break;
+          return lo;
+        };
+        const antes = [x, y];
+        if (fx) {
+          const a = ate(fx, 0);
+          x += fx * passo * a;
+          if (a < 1) parouX = true;
+        }
+        if (fy) {
+          const a = ate(0, fy);
+          y += fy * passo * a;
+          if (a < 1) parouY = true;
+        }
+        // NÃO PRENDER NA QUINA: andando reto contra a pontinha de uma parede, escorrega para o lado livre
+        const preso = Math.hypot(x - antes[0]!, y - antes[1]!) < passo * 0.2;
+        if (preso && (Math.abs(fx) < 0.35 || Math.abs(fy) < 0.35)) {
+          const horizontal = Math.abs(fx) >= Math.abs(fy);
+          const ax = horizontal ? Math.sign(fx) : 0;
+          const ay = horizontal ? 0 : Math.sign(fy);
+          for (const d of [0.15, 0.3, 0.45]) {
+            for (const lado of [1, -1]) {
+              const ox = horizontal ? 0 : d * lado;
+              const oy = horizontal ? d * lado : 0;
+              if (livre(x + ox, y + oy) && livre(x + ox + ax * passo, y + oy + ay * passo)) {
+                const n2 = Math.min(passo, d);
+                if (livre(x + Math.sign(ox) * n2, y + Math.sign(oy) * n2)) {
+                  x += Math.sign(ox) * n2;
+                  y += Math.sign(oy) * n2;
+                }
+                break;
+              }
+            }
+            if (Math.hypot(x - antes[0]!, y - antes[1]!) >= passo * 0.2) break;
+          }
         }
       }
-      bateu = Math.hypot(x - antes[0]!, y - antes[1]!) < passo * 0.2;
-      dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
+      bateu = rapidez > 0 && Math.hypot(x - comeco[0]!, y - comeco[1]!) < total * 0.2;
+      // bateu na parede: a velocidade daquele lado acaba (não fica "empurrando" e soltando de repente)
+      if (parouX) velAgora = { ...velAgora, x: 0 };
+      if (parouY) velAgora = { ...velAgora, y: 0 };
+      if (rapidez > 0) dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'dir' : 'esq') : dy > 0 ? 'baixo' : 'cima';
     }
-  }
+  } else velAgora = { x: 0, y: 0 };
   const pessoas = { ...s.pessoas };
   if (!parado) {
     for (const p of r.pessoas) {
@@ -1320,7 +1414,21 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
   }
   let pulo = parado ? s.pulo : Math.max(0, (s.pulo ?? 0) - dt);
   // caiu em cima de uma mureta ou de um banco: fica lá em cima, equilibrado, até sair andando
-  if (!parado && (s.pulo ?? 0) > 0 && (pulo ?? 0) < 80 && s.andar === 'rua' && !livreRoma(r, 'rua', x, y)) pulo = 80;
+  let emCima = parado ? s.emCima : false;
+  if (!parado && (s.pulo ?? 0) > 0 && (pulo ?? 0) < 80 && s.andar === 'rua' && !livreRoma(r, 'rua', x, y)) {
+    pulo = 80;
+    emCima = true;
+  }
+  // (20/12) saiu de cima da mureta andando: um tiquinho de tempo em que ainda dá para pular ("coyote time")
+  let coiote = parado ? s.coiote : Math.max(0, (s.coiote ?? 0) - dt);
+  if (!parado && s.emCima && !emCima) coiote = COIOTE_MS;
+  // (20/12) o pulo guardado: apertou antes de cair, pula de novo assim que pisa
+  let puloGuardado = parado ? s.puloGuardado : Math.max(0, (s.puloGuardado ?? 0) - dt);
+  if (!parado && (puloGuardado ?? 0) > 0 && (s.pulo ?? 0) > 0 && !pulo) {
+    pulo = PULO_MS;
+    puloGuardado = 0;
+    emCima = false;
+  }
   const correndo = andando && querCorrer && !bateu;
   if (!parado) {
     if (correndo) folego = Math.max(0, folego - FOLEGO_GASTA * seg);
@@ -1328,7 +1436,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
     if (folego <= 0) cansado = true;
     else if (cansado && folego >= FOLEGO_DESCANSADO) cansado = false;
   }
-  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo, folego, cansado, pulo, bateu };
+  return { ...s, tempo, relogio: parado ? s.relogio : s.relogio + dt, x, y, dir, andando, pessoas, correndo, folego, cansado, pulo, bateu, vel: velAgora, emCima, coiote, puloGuardado };
 }
 
 /** O prédio pequeno em que o gladiador está dentro (o telhado dele some). */
@@ -1363,7 +1471,7 @@ export type AlvoRoma =
   | { tipo: 'coisa'; c: CoisaRoma }
   /** `outra`: no andar do meio, a mesma escada sobe e desce (a outra direção, para escolher). */
   | { tipo: 'passagem'; g: Passagem; sobe: boolean; outra?: { g: Passagem; sobe: boolean } }
-  | { tipo: 'porta'; predio: Predio }
+  | { tipo: 'porta'; predio: Predio; pelos?: PortaDeFora }
   | { tipo: 'descanso'; d: Descanso }
   | { tipo: 'obstaculo'; o: Obstaculo }
   | { tipo: 'elevador'; e: Elevador; andar: number };
@@ -1440,7 +1548,12 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
   for (const d of r.descansos) if ((d.andar ?? 'rua') === s.andar) tenta(Math.hypot(d.x + 0.5 - fx, d.y + 0.5 - fy), { tipo: 'descanso', d });
   // as portas: a do prédio grande leva para a sala; a do pequeno, para dentro (quem já está dentro, só sai andando)
   if (s.andar === 'rua' && !dentroDe(r, s))
-    for (const p of r.predios) if (p.tipo !== 'casa' && p.tipo !== 'fundo' && p.porta !== undefined) tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
+    for (const p of r.predios) {
+      if (p.tipo === 'casa' || p.tipo === 'fundo' || p.porta === undefined) continue;
+      tenta(Math.hypot(p.porta + 0.5 - fx, baseDe(p) - 0.2 - fy), { tipo: 'porta', predio: p });
+      // (20/12) a porta dos fundos e a do lado (portasDosFundos.ts) também entram
+      for (const q of p.portasDeFora ?? []) tenta(Math.hypot(q.ponto[0] - fx, q.ponto[1] - fy), { tipo: 'porta', predio: p, pelos: q });
+    }
   return (melhor as { d: number; r: AlvoRoma } | null)?.r ?? null;
 }
 
@@ -1460,6 +1573,9 @@ export function entrarNoPredio(s: EstadoRoma, p: Predio): EstadoRoma {
 export function entrarNaSala(r: Roma, s: EstadoRoma, p: Predio): EstadoRoma {
   const sala = p.sala ? r.salas[p.sala] : undefined;
   if (!sala) return s;
+  // (20/12) entrando pela porta dos fundos (ou do lado): aparece lá dentro, na frente da saída dos fundos
+  const pelos = s.andar === 'rua' ? p.portasDeFora?.find((q) => Math.hypot(q.rua[0] + 0.5 - s.x, q.rua[1] + 0.8 - s.y) < 1.3) : undefined;
+  if (pelos) return { ...s, andar: `sala:${sala.id}`, x: pelos.dentro[0] + 0.5, y: pelos.dentro[1] + 0.8, dir: pelos.lado === 'fundo' ? 'baixo' : pelos.lado === 'leste' ? 'esq' : 'dir', andando: false, vel: { x: 0, y: 0 } };
   return { ...s, andar: `sala:${sala.id}`, x: sala.entrada[0] + 0.5, y: sala.entrada[1] + 0.8, dir: 'cima', andando: false };
 }
 export function sairDaSala(r: Roma, s: EstadoRoma): EstadoRoma {

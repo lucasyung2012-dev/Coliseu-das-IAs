@@ -1,3 +1,4 @@
+import { ligarPortasDeFora } from './portasDosFundos';
 import { abrir, coisasDeDentro, descansosDeDentro, moveisDeDentro } from './interiores';
 import { comRotinas } from './rotinas';
 import { VISUAIS } from './visuais';
@@ -665,7 +666,8 @@ export function criarRoma(): Roma {
   const cidade = montarMapaNovo(criarRomaAntiga());
   // os foragidos (à noite) e os segredos de cada bairro, nos cantos mais escondidos
   const esc = montarEscondidos(cidade);
-  return comObjetosDaHistoria(comPlantas(comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas, ...coisasDoBarco()], enfeites: [...abrirCaisDoCampo(cidade.grades.rua, cidade.enfeites), ...enfeitesDoBarco()] }), PLANTAS));
+  // (20/12) as portas dos fundos que funcionam (portasDosFundos.ts): por último, com as casas já com planta
+  return ligarPortasDeFora(comObjetosDaHistoria(comPlantas(comRotinas({ ...cidade, pessoas: [...cidade.pessoas, ...esc.pessoas], coisas: [...cidade.coisas, ...esc.coisas, ...coisasDoBarco()], enfeites: [...abrirCaisDoCampo(cidade.grades.rua, cidade.enfeites), ...enfeitesDoBarco()] }), PLANTAS)));
 }
 
 let romaPronta: Roma | null = null;

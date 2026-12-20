@@ -1,4 +1,5 @@
 import { FACHADA, type Predio } from '@/game/roma/romaNova';
+import { portaDaParede } from '@/game/roma/portasDosFundos';
 import { estiloDe, pecasDaFachada, PX, tom } from './desenhoRoma';
 import { Obra, SOMBRA } from './obra3d';
 import { escurecer, sorteio } from './pixel3d';
@@ -94,6 +95,12 @@ export function vaosDaParede(p: Predio, pa: Parede, estilo: EstiloParede): { jan
   if (pa.lado === 'fundo' && larg >= 3) porta = { u: Math.round(larg * (0.2 + s() * 0.5) - 0.5), v: chao, w: 1, h: 1.4 };
   else if (pa.lado !== 'frente' && larg >= 6 && s() < 0.3) porta = { u: Math.round(larg * (0.3 + s() * 0.3)), v: chao, w: 1, h: 1.4 };
   if (porta) porta.u = Math.max(0.4, Math.min(larg - 1.4, porta.u));
+  // (20/12/2026, o Lucas: "a porta de trás não funciona, só existe") o sorteio de cima continua (as janelas
+  // saem iguais), mas a porta de trás e a do lado só ficam se funcionam de verdade (portasDosFundos.ts)
+  if (pa.lado !== 'frente') {
+    const q = portaDaParede(p, pa.lado);
+    porta = q ? { u: q.u, v: chao, w: 1, h: 1.4 } : null;
+  }
   const janelas: Vao[] = [];
   if (estilo === 'marmore' || estilo === 'arcos' || estilo === 'tijolo') return { janelas, porta: estilo === 'tijolo' ? porta : null };
   const lado = pa.lado === 'leste' || pa.lado === 'oeste';

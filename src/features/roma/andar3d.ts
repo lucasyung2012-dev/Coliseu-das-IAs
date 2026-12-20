@@ -72,13 +72,15 @@ export function criarPoeira(cena: THREE.Scene) {
     quadro(x: number, y: number, z: number, j: Jeito, olhar: THREE.Euler) {
       const dt = Math.max(0, Math.min(80, j.tempo - ultimo));
       ultimo = j.tempo;
-      const soltar = (n: number) => {
+      const soltar = (n: number, roda = false) => {
         for (let k = 0; k < n; k++) {
           const nv = nuvens[proxima]!;
           proxima = (proxima + 1) % nuvens.length;
           nv.vida = 1;
-          nv.vx = (Math.random() - 0.5) * 0.0016;
-          nv.vz = (Math.random() - 0.5) * 0.0008;
+          // (20/12) caindo do pulo, a poeira abre numa rodinha para os lados (dá para sentir o "tum")
+          const a = (k / n) * Math.PI * 2 + Math.random() * 0.5;
+          nv.vx = roda ? Math.cos(a) * 0.0024 : (Math.random() - 0.5) * 0.0016;
+          nv.vz = roda ? Math.sin(a) * 0.0012 : (Math.random() - 0.5) * 0.0008;
           nv.m.position.set(x + (Math.random() - 0.5) * 0.3, y + 0.05, z + 0.05);
           nv.m.visible = true;
         }
@@ -88,7 +90,7 @@ export function criarPoeira(cena: THREE.Scene) {
         fase += dt / 70;
         if (Math.floor(fase / Math.PI) !== antes) soltar(1);
       }
-      if (noAr && !j.pulo) soltar(3); // caiu do pulo
+      if (noAr && !j.pulo) soltar(6, true); // caiu do pulo
       noAr = j.pulo > 0;
       for (const nv of nuvens) {
         if (nv.vida <= 0) continue;

@@ -43,6 +43,8 @@ describe('as portas de dentro das salas', () => {
         const v = sala.grade[p.y * sala.w + p.x];
         expect(v, `${sala.id} ${p.x},${p.y}`).toBe(SALA.SAIDA);
         expect(livreRoma(ro, `sala:${sala.id}`, p.x + 0.5, p.y + 0.5), `${sala.id} ${p.x},${p.y}`).toBe(true);
+        // (20/12) a porta dos fundos que dá para a rua tem o teste dela (portasDosFundos.test.ts)
+        if (p.para.andar === 'rua') continue;
         // o destino também é chão
         const [, alvo] = p.para.andar.split(':');
         const d = ro.salas[alvo!]!;
@@ -75,6 +77,7 @@ describe('as portas de dentro das salas', () => {
     expect(alas.length).toBeGreaterThanOrEqual(5);
     for (const casa of alas)
       for (const p of casa.portas!) {
+        if (p.para.andar === 'rua') continue;
         const pd = portasNaParede(casa).find((q) => q.x === p.x && q.y === p.y)!;
         expect(pd, `${casa.id} ${p.x},${p.y}`).toBeTruthy();
         // começa no chão da frente da porta e anda para ela

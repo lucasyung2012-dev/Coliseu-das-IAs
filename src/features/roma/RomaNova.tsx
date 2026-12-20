@@ -610,7 +610,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (mapaRef.current || cadernoRef.current || cenaRef.current || conversaRef.current || escolhendoRef.current) return;
     const antes = estado.current;
     const depois = pular(antes);
-    if (depois !== antes) {
+    // (20/12) só guardou o pulo para quando pisar (ver pular): sem som agora
+    if (depois !== antes && depois.pulo === antes.pulo) estado.current = depois;
+    else if (depois !== antes) {
       estado.current = depois;
       tocar('esquiva');
       // lá no alto (o ninho, a moeda no toldo...): pulando de frente para ela, no meio do pulo já dá para ver
@@ -1199,7 +1201,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       : alvo.tipo === 'coisa'
         ? [alvo.c.x + 0.5, alvo.c.y]
         : alvo.tipo === 'porta'
-          ? [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
+          ? alvo.pelos ? [alvo.pelos.ponto[0], alvo.pelos.ponto[1] - 1.2] : [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
           : alvo.tipo === 'descanso'
             ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
             : alvo.tipo === 'obstaculo'
