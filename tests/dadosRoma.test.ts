@@ -149,7 +149,7 @@ describe('APAGAR PROGRESSO e a nuvem', () => {
   it('zerar tira só o progresso e marca a hora; preferências ficam', () => {
     const g = falso({ 'coliseu.roma-nova.caderno': J(['a']), 'coliseu.tutorial.duelo': '1', 'coliseu.som.volume': '0.3', 'coliseu.luta.modo': 'acao' });
     zerarRoma(g, '2026-12-20T10:00:00Z');
-    expect(empacotarRoma(g)).toEqual(pac({}, '2026-12-20T10:00:00Z'));
+    expect(empacotarRoma(g)).toEqual(pac({ 'coliseu.tutorial.duelo': '1' }, '2026-12-20T10:00:00Z'));
     expect(g.getItem('coliseu.som.volume')).toBe('0.3');
     expect(g.getItem('coliseu.luta.modo')).toBe('acao');
   });

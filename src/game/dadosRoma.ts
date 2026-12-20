@@ -252,11 +252,14 @@ export function desempacotarRoma(p: PacoteRoma, g: Guardado | null = guardado())
   return mudou;
 }
 
-/** APAGAR PROGRESSO: zera as chaves de progresso deste aparelho (as preferências ficam) e marca a hora. */
+/**
+ * APAGAR PROGRESSO: zera as chaves de progresso deste aparelho e marca a hora. As preferências ficam, e o
+ * "como jogar" do Arcade já visto também (é explicação de botão, não progresso).
+ */
 export function zerarRoma(g: Guardado | null = guardado(), agora = new Date().toISOString()) {
   if (!g) return;
   try {
-    for (const k of chavesPresentes(g)) g.removeItem(k);
+    for (const k of chavesPresentes(g)) if (jeitoDe(k) !== 'visto') g.removeItem(k);
     g.setItem(CHAVE_ZERADO, agora);
   } catch {
     /* nada a fazer */
