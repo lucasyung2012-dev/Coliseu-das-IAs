@@ -225,7 +225,9 @@ export const FAMILIAS: Record<string, Familia> = {
     cada: 2, aviso: 0.6, dura: 0.8, cor: '#c8a0ff',
     passivo: (s, i) => {
       if (i.golpe || i.estado === 'morto') return false;
-      i.y = 2.3 + Math.sin(s.t * 4 + i.x) * 0.25;
+      // nas Ondas (20/12/2026) voam mais baixo: o golpe de perto alcança (antes, lá no alto, só a queda do pulo
+      // pegava, e os robôs de teste nunca derrubavam um morcego)
+      i.y = (s.semFim ? 1.35 : 2.3) + Math.sin(s.t * 4 + i.x) * 0.25;
       i.vy = 0;
       return false;
     },
