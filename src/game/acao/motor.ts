@@ -2888,11 +2888,13 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
         // na diagonal, a queda pega em roda no chão (não a coluna inteira da arena)
         const longe = (i: Inimigo) => (s.profundo ? noChao(i, h) - (grandao(i) ? 0.6 : 0) : Math.abs(i.x - h.x));
         const pegos = s.inimigos.filter((i) => i.estado !== 'morto' && longe(i) <= g.queda!.raio).sort((a, b) => longe(a) - longe(b));
+        // guardado antes: um dos pegos pode devolver o golpe e acabar com o golpe dele no meio da roda
+        const momento = h.golpe.momento;
         pegos.forEach((i, n) => {
           // AS ONDAS (11/12/2026, o Lucas: "só pulava e batia e matava todo mundo"): a queda pega dois em cheio;
           // os outros da pilha levam metade e não ficam tontos
           const fraco = !!s.semFim && n >= 2;
-          bater(s, i, fraco ? { ...g, dano: g.dano / 2, atordoa: 0, empurra: g.empurra / 2 } : g, respostaDe(h.golpe!.momento), Math.sign(i.x - h.x || h.dir), false);
+          bater(s, i, fraco ? { ...g, dano: g.dano / 2, atordoa: 0, empurra: g.empurra / 2 } : g, respostaDe(momento), Math.sign(i.x - h.x || h.dir), false);
         });
         // e ela demora para voltar (pular e cair sem parar não vence a onda sozinho)
         if (s.semFim) h.quedaPronta = s.t + QUEDA_RECARGA;

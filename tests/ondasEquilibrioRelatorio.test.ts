@@ -98,7 +98,7 @@ export function tabela(pasta: string, titulo: string): string {
   out.push('|---|---|---|---|---|---|---|---|');
   for (const l of linhas) {
     const o = ondaDaLista(l.n);
-    const quem = o.treino ? 'treino' : o.chefao ? `${INIMIGOS[o.chefao]!.nome} + ${o.ids.length - 1}` : `${o.ids.map((id) => INIMIGOS[id]!.nome.split(' ')[0]).join(', ')}`;
+    const quem = o.treino ? 'treino' : o.chefao ? `${INIMIGOS[o.chefao]!.nome} + ${o.ids.length - 1}` : `${o.ids.map((id) => INIMIGOS[id]!.nome.replace(/^(O|A|Os|As) /, '').split(/[ ,]/)[0]).join(', ')}`;
     const cel = (h: Habilidade) => {
       const rs = l.r[h] ?? [];
       const v = rs.filter((x) => x.venceu);

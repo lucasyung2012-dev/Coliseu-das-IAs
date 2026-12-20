@@ -156,8 +156,8 @@ export const ACERTO_NAS_ONDAS: Record<string, { vida?: number; dano?: number; av
   fornalha: { dano: 0.75, vida: 0.85 },
   'almirante-aco': { dano: 0.65 },
   // o Gigante só apanha perto de um espelho aceso, e o Censor tem fases em que não apanha: menos vida
-  'gigante-sombras': { dano: 0.55, vida: 0.6 },
-  'censor-tita': { dano: 0.3, vida: 0.7 },
+  'gigante-sombras': { dano: 0.55, vida: 0.45 },
+  'censor-tita': { dano: 0.3, vida: 0.5 },
 };
 
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
