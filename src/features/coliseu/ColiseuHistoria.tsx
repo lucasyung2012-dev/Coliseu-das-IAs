@@ -28,8 +28,8 @@ import { CenarioHistoria } from './Cenarios';
 import EntradaHistoria from './EntradaHistoria';
 import Icone from '@/ui/pixel/Icones';
 // A ROMA NOVA e o minimapa só baixam quando aparecem (a cidade é o pedaço mais pesado do site)
-const RomaNova = lazy(carregarRoma);
-import { carregarRoma, preCarregarQuandoOcioso } from '@/ui/preCarregar';
+const RomaNova = lazy(carregarCidade);
+import { carregarCidade, carregarRoma, preCarregarQuandoOcioso } from '@/ui/preCarregar';
 import { MapaDaHistoriaLeve as MapaDaHistoria, MiniRomaLeve as MiniRoma } from '../roma/MiniRomaLeve';
 import { HEROIS, type Heroi } from '@/game/roma/romaNova';
 import { LinhaDoTempo } from './LinhaDoTempo';

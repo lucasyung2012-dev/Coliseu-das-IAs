@@ -1,6 +1,6 @@
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { carregarHistoria, carregarRoma, preCarregarQuandoOcioso } from './ui/preCarregar';
+import { carregarCidade, carregarHistoria, preCarregarQuandoOcioso } from './ui/preCarregar';
 import Home from './features/home/Home';
 const ArcadeHub = lazy(() => import('./features/arcade/ArcadeHub'));
 const EntradaCombate = lazy(() => import('./features/arcade/EntradaCombate'));
@@ -14,7 +14,7 @@ const DoisJogadores = lazy(() => import('./features/arcade/duelo/DoisJogadores')
 const DueloOnline = lazy(() => import('./features/arcade/duelo/DueloOnline'));
 const ColiseuHistoria = lazy(carregarHistoria);
 const LutaAcao = lazy(() => import('./features/acao/LutaAcao'));
-const RomaNova = lazy(carregarRoma);
+const RomaNova = lazy(carregarCidade);
 const ForjaDeTeste = lazy(() => import('./features/coliseu/ArvoreForja').then((m) => ({ default: m.ForjaDeTeste })));
 const TelaOndasDoPrototipo = lazy(() => import('./features/coliseu/OndasColiseu').then((m) => ({ default: m.TelaOndasDoPrototipo })));
 import { registrarAbandono } from './game/progresso';

@@ -251,19 +251,36 @@ function andar(id: string, k: number, a: ASpec, porta: number | null, escadas: E
   const ini: [number, number] | undefined = porta !== null ? [porta, a.h - 2] : minhas[0] ? [minhas[0].x, minhas[0].y + 1] : undefined;
   const livre = (x: number, y: number) => dentro(x, y) && chao[y * W + x] === 1 && ocupado[y * W + x] !== 1;
   /** Quantos quadradinhos livres se alcançam da entrada. */
+  // (21/12/2026, a cidade demorava para abrir) a conta é a mesma, numa pilha de números (sem criar listas a cada passo)
+  const vistoAlc = new Uint8Array(a.w * a.h);
+  const pilhaAlc = new Int32Array(a.w * a.h * 8 + 2);
   const alcancados = () => {
-    const v = new Uint8Array(a.w * a.h);
-    const f: [number, number][] = ini ? [ini] : [];
+    vistoAlc.fill(0);
+    let topo = 0;
+    if (ini) {
+      pilhaAlc[topo++] = ini[0];
+      pilhaAlc[topo++] = ini[1];
+    }
     let n = 0;
-    while (f.length) {
-      const [x, y] = f.pop()!;
-      if (!livre(x, y) || v[y * W + x]) continue;
-      v[y * W + x] = 1;
+    while (topo > 0) {
+      const y = pilhaAlc[--topo]!;
+      const x = pilhaAlc[--topo]!;
+      if (!livre(x, y) || vistoAlc[y * W + x]) continue;
+      vistoAlc[y * W + x] = 1;
       n++;
-      f.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+      pilhaAlc[topo++] = x + 1;
+      pilhaAlc[topo++] = y;
+      pilhaAlc[topo++] = x - 1;
+      pilhaAlc[topo++] = y;
+      pilhaAlc[topo++] = x;
+      pilhaAlc[topo++] = y + 1;
+      pilhaAlc[topo++] = x;
+      pilhaAlc[topo++] = y - 1;
     }
     return n;
   };
+  // quantos se alcançam agora (guardado: só muda quando um móvel entra ou sai; -1 = contar de novo)
+  let alcAgora = -1;
   const cobertura = (ci: number) => {
     const r = a.comodos[ci]!.r;
     const area = (r[2] - r[0] + 1) * (r[3] - r[1] + 1);
@@ -297,11 +314,16 @@ function andar(id: string, k: number, a: ASpec, porta: number | null, escadas: E
           else if (f === 'leste') [x, y, atras] = [x0, p, Array.from({ length: pg.h }, (_, i) => [x0 - 1, p + i] as [number, number])];
           else [x, y, atras] = [x1 - pg.w + 1, p, Array.from({ length: pg.h }, (_, i) => [x1 + 1, p + i] as [number, number])];
           if (!cabe(ci, x, y, pg.w, pg.h, pr, atras)) continue;
-          const antes = alcancados();
+          const antes = alcAgora >= 0 ? alcAgora : (alcAgora = alcancados());
           por(ci, x, y, it, f);
-          if (!pr && alcancados() !== antes - pg.w * pg.h) {
-            tirar(ci);
-            continue;
+          if (pr) alcAgora = -1;
+          else {
+            const depois = alcancados();
+            if (depois !== antes - pg.w * pg.h) {
+              tirar(ci);
+              continue;
+            }
+            alcAgora = depois;
           }
           feito = true;
         }
