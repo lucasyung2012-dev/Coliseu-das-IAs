@@ -554,13 +554,16 @@ export default function ColiseuHistoria() {
                     type="button"
                     onClick={() => {
                       setPausado(false);
-                      abrirRoma();
+                      // (21/12/2026, o Lucas: "eu sou foragido" e "tá de noite na biblioteca") andar à vontade
+                      // pela cidade só depois do Encontro no Ludus (Ato 3); antes, o botão abre só o mapa.
+                      if (estadoRoma(save.capitulo, save.cena).juntos) abrirRoma();
+                      else abrirMapaHistoria();
                     }}
                     className="pixel-box relative block w-full p-0.5"
-                    aria-label="Andar por Roma"
+                    aria-label={estadoRoma(save.capitulo, save.cena).juntos ? 'Andar por Roma' : 'Ver o mapa de Roma'}
                   >
                     <MiniRoma onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
-                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">ANDAR POR ROMA</span>
+                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">{estadoRoma(save.capitulo, save.cena).juntos ? 'ANDAR POR ROMA' : 'VER O MAPA'}</span>
                   </button>
                   <LegendaRoma estado={estadoRoma(save.capitulo, save.cena)} ato={capitulosDoSave(save)[save.capitulo - 1]?.titulo} roma={{ segredos: save.roma?.segredos?.length ?? 0, pedidos: save.roma?.pedidos?.length ?? 0, total: TOTAL_ROMA }} />
                 </div>
@@ -583,10 +586,14 @@ export default function ColiseuHistoria() {
             onde={estadoRoma(save.capitulo, save.cena).atual}
             proximo={estadoRoma(save.capitulo, save.cena).proximo}
             onFechar={() => setMapaHistoria(false)}
-            onAndar={() => {
-              setMapaHistoria(false);
-              abrirRoma();
-            }}
+            onAndar={
+              estadoRoma(save.capitulo, save.cena).juntos
+                ? () => {
+                    setMapaHistoria(false);
+                    abrirRoma();
+                  }
+                : undefined
+            }
           />
         )}
         {/* O Ludus, a casa dos três (por cima do mapa) */}
