@@ -4,10 +4,16 @@
  * ou internet muito lenta, não baixa nada antes da hora.
  */
 
-/** A cidade 3D: o código da Roma e o desenho 3D (com o three.js) baixam juntos, sem um esperar o outro. */
+/**
+ * A cidade 3D: o código da Roma e o desenho 3D (com o three.js) baixam juntos, sem um esperar o outro. A tela que
+ * abre é a pequena da carga (CidadeComCarga.tsx): a barra aparece antes do código pesado chegar.
+ */
+export const carregarCidade = () => import('@/features/roma/CidadeComCarga');
+/** Para baixar antes da hora (o navegador parado): a tela da carga e o código pesado da cidade. */
 export const carregarRoma = () => {
   void import('@/features/roma/Mundo3D');
-  return import('@/features/roma/RomaNova');
+  void import('@/features/roma/RomaNova');
+  return carregarCidade();
 };
 
 export const carregarHistoria = () => import('@/features/coliseu/ColiseuHistoria');

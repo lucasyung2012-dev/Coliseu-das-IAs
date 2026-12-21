@@ -58,6 +58,8 @@ import { estadoRoma as lugaresDaHistoria } from '@/game/historia/roma';
 import { PX, REAL, pintarPedacoDaFoto } from './desenhoRoma';
 import { pintarPlanta } from './plantaNoMapa';
 import { caixaDaCasa, comodoEm } from '@/game/roma/mapaDaCasa';
+import { chaveDoAlvo, escolherAlvo, interativosPerto, rotuloDoAlvo } from '@/game/roma/interativos';
+import IconesPerto from './IconesPerto';
 
 /**
  * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
@@ -425,24 +427,27 @@ function Relogio({ relogio, correndo }: { relogio: number; correndo: boolean }) 
   );
 }
 
-/** O botão de usar: o desenho e a palavra mudam com o que está na frente. */
-function rotuloDe(a: AlvoRoma | null): { icone: string; texto: string } {
-  // (20/12) apagado, ele diz o que fazer: chegar perto de alguém ou de uma porta
-  if (!a) return { icone: 'acao', texto: 'CHEGUE PERTO' };
-  if (a.tipo === 'pessoa') return { icone: 'balao', texto: 'FALAR' };
-  if (a.tipo === 'coisa' && a.c.barco) return { icone: 'barco', texto: 'NAVEGAR' };
-  if (a.tipo === 'coisa' && a.c.bauDe) return { icone: 'bau', texto: 'BAÚ' };
-  if (a.tipo === 'coisa' && a.c.guardado) return { icone: 'mao', texto: 'ABRIR' };
-  if (a.tipo === 'coisa' && a.c.caixaImagens) return { icone: 'olho', texto: 'LIGAR' };
-  if (a.tipo === 'coisa' && a.c.jogo) return { icone: 'coroa', texto: 'JOGAR' };
-  if (a.tipo === 'coisa' && a.c.mirante) return { icone: 'luneta-mirante', texto: 'OLHAR' };
-  if (a.tipo === 'coisa') return a.c.treino ? { icone: 'gladio', texto: 'TREINAR' } : { icone: 'lupa', texto: 'EXAMINAR' };
-  if (a.tipo === 'porta') return { icone: 'templo', texto: 'ENTRAR' };
-  if (a.tipo === 'descanso') return a.d.cama ? { icone: 'lua', texto: 'DEITAR' } : { icone: 'relogio', texto: 'ESPERAR' };
-  if (a.tipo === 'obstaculo') return { icone: a.o.quem === 'cassius' ? 'mao' : a.o.quem === 'octavius' ? 'corda' : 'olho', texto: a.o.quem === 'cassius' ? 'EMPURRAR' : a.o.quem === 'octavius' ? 'SUBIR' : 'REPARAR' };
-  if (a.tipo === 'elevador') return a.e.foraDeServico ? { icone: 'lupa', texto: 'LER PLACA' } : { icone: 'engrenagem', texto: 'ELEVADOR' };
-  if (a.g.tipo === 'barco') return { icone: 'barco', texto: 'EMBARCAR' };
-  return { icone: a.sobe ? 'cima' : 'baixo', texto: a.sobe ? 'SUBIR' : 'DESCER' };
+/**
+ * O AVISO "TOQUE NO MAPA" (21/12/2026): só nas 3 primeiras vezes que a cidade abre (e nunca mais depois de abrir o
+ * mapa). Guardado no aparelho, numa chave própria, fora do save.
+ */
+const CHAVE_AVISO_MAPA = 'coliseu.roma-nova.aviso-mapa';
+function avisoDoMapaAgora(): boolean {
+  try {
+    const n = Number(localStorage.getItem(CHAVE_AVISO_MAPA) ?? 0) || 0;
+    if (n >= 3) return false;
+    localStorage.setItem(CHAVE_AVISO_MAPA, String(n + 1));
+    return true;
+  } catch {
+    return true;
+  }
+}
+function mapaJaAberto() {
+  try {
+    localStorage.setItem(CHAVE_AVISO_MAPA, '99');
+  } catch {
+    /* sem guardar: tudo bem */
+  }
 }
 
 /** Esperando no banco: o relógio corre 240 vezes mais rápido (uma parte do dia em uns 5 segundos). */
@@ -478,7 +483,7 @@ function vitoriasDoUltimoSave(): VitoriasLudus | null {
   return ultimo ? vitoriasDoSave(ultimo) : null;
 }
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado, save, onGravar }: {
+export interface PropsRoma {
   /** O save da história (a MOCHILA mostra as peças, os emblemas e o equipamento dele). */
   save?: SaveHistoria;
   /** Trocou um emblema na mochila: guardar. */
@@ -504,7 +509,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   onReviver?: (chefe: string) => void;
   /** Tocou no ferreiro do Ludus: abre a árvore de bronze de quem está andando. */
   onForja?: (quem: Heroi) => void;
-} = {}) {
+}
+
+/** Monta o mapa de Roma (uma vez só): a tela de carregamento (CidadeComCarga.tsx) chama antes de mostrar a cidade. */
+export const prepararMapa = () => void romaNova();
+
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado, save, onGravar }: PropsRoma = {}) {
   // sem save da história (o protótipo): lê o último save da história única, só para mostrar (não grava nada)
   const [vitorias] = useState<VitoriasLudus | null>(() => ludus ?? vitoriasDoUltimoSave());
   const [ro] = useState(() => comVitorias(romaNova(), vitorias));
@@ -561,6 +571,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const [naEscada, setNaEscada] = useState<{ g: Passagem; ex: number; ey: number; fase: 'indo' | 'chegando'; t0: number; sobe: boolean; de: { x: number; y: number } } | null>(null);
   const [, setQuadroEscada] = useState(0);
   const conversaRef = useRef(conversa);
+  /** Uma conversa de verdade aberta (não um móvel nem um painel): andar com o joystick fecha. */
+  const conversaAberta = useRef(false);
+  conversaAberta.current = !!conversa;
   // com um móvel aberto na tela (ou o painel do elevador, ou subindo a escada), o jogo para igual numa conversa
   conversaRef.current = conversa ?? (aberto || bauAberto || caixaLigada || xadrez !== null || elevador || naEscada || dePerto || luneta ? { id: 'aberto', falas: [] } : null);
   const [escuro, setEscuro] = useState(0);
@@ -649,6 +662,18 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     return () => window.clearTimeout(id);
   }, [troca]);
   const [mapaAberto, setMapaAberto] = useState(false);
+  const [avisoDoMapa, setAvisoDoMapa] = useState(() => avisoDoMapaAgora());
+  useEffect(() => {
+    if (!avisoDoMapa) return;
+    const id = window.setTimeout(() => setAvisoDoMapa(false), 9000);
+    return () => window.clearTimeout(id);
+  }, [avisoDoMapa]);
+  useEffect(() => {
+    if (!mapaAberto) return;
+    // abriu o mapa: já sabe como, o aviso não volta mais
+    mapaJaAberto();
+    setAvisoDoMapa(false);
+  }, [mapaAberto]);
   const mapaRef = useRef(mapaAberto);
   mapaRef.current = mapaAberto;
   // o mirante do Observatório (só na Roma 3D): enquanto está aberto, o gladiador fica parado
@@ -791,6 +816,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     setCena({ c: { ...c, falas: falasDaCena(c, heroiDe(estado.current)) }, fase: 'indo' });
     tocar('trombeta');
   });
+  // o nome do lugar da cena fica uns 2 segundos na faixa de cima
+  const [tituloDaCena, setTituloDaCena] = useState<string | null>(null);
+  const idDaCena = cena?.c.id ?? null;
+  useEffect(() => {
+    if (!idDaCena) return;
+    setTituloDaCena(idDaCena);
+    const id = window.setTimeout(() => setTituloDaCena(null), 2200);
+    return () => window.clearTimeout(id);
+  }, [idDaCena]);
   useEffect(() => {
     if (!cena) return;
     if (cena.fase === 'indo') {
@@ -856,11 +890,15 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     setConversa({ id: `objetos-${Date.now()}`, falas: r.falas, quem: p?.quem, visual: p?.visual });
   };
 
+  /** O que o botão de usar está mostrando agora (o último desenho). */
+  const alvoMostrado = useRef<AlvoRoma | null>(null);
   /** Usar o que está na frente. `outraDirecao`: na escada do andar do meio, o botão pequeno (DESCER). */
   const interagir = (outraDirecao = false) => {
     if (mapaRef.current || cenaRef.current) return;
     if (conversaRef.current || escolhendoRef.current || cadernoRef.current || navegandoRef.current || esperaAte.current !== null) return;
-    const alvo = pertoRoma(ro, estado.current);
+    // (21/12, a Sofia: "encostei numa porta e fui parar nos esgotos") o botão usa o que ele MOSTRA: num aparelho
+    // lento, entre o desenho do botão e o toque, ele escorregava e a porta virava o bueiro do lado
+    const alvo = escolherAlvo(ro, estado.current, alvoMostrado.current, pertoRoma(ro, estado.current));
     if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
     // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do quarto da Lívia
@@ -1169,7 +1207,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // O EQUIPAMENTO de quem anda agora (16/12/2026): a peça vestida e os emblemas (do save; no protótipo, do último save, só para ver)
   const equipAgora = equipamentoDe(saveDoEquip, heroiDe(s));
   const sVisto = passoEscada ? { ...s, x: passoEscada.x, y: passoEscada.y, dir: passoEscada.dir, andando: true, correndo: false } : s;
-  const rotulo = rotuloDe(alvo);
+  const rotulo = rotuloDoAlvo(ro, alvo, s);
+  // (21/12) o botão usa o que ele mostra (ver interagir)
+  alvoMostrado.current = alvo;
+  // OS ÍCONES DO QUE DÁ PARA USAR (interativos.ts): as 1 a 3 coisas mais perto, a poucos passos
+  const pertinhos = (conversa || aberto || caixaLigada || xadrez !== null || elevador || naEscada || dePerto || luneta || escolhendo || esperando || acordando || cena || mirante || mapaAberto || caderno) ? [] : interativosPerto(ro, s);
   const dentro = dentroDe(ro, s);
   // SÓ 3D (07/12/2026, o Lucas: "não vai ser mais 2D, é só 3D agora"): a rua, os telhados, o esgoto e as salas
   const em3D = true;
@@ -1195,26 +1237,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   /** Onde um ponto do mapa aparece na tela (em %), e o quanto ele encolhe na câmera inclinada. */
   const naTelaAgora = (x: number, y: number) => projetorRef.current?.(x, y) ?? { x: -50, y: -50, s: 1 };
   const heroiNaTela = naTelaAgora(s.x, s.y - 0.6);
-  const pontoAlvo: [number, number] | null =
-    !alvo || alvo.tipo === 'pessoa' || (alvo.tipo === 'coisa' && alvo.c.escondida)
-      ? null
-      : alvo.tipo === 'coisa'
-        ? [alvo.c.x + 0.5, alvo.c.y]
-        : alvo.tipo === 'porta'
-          ? alvo.pelos ? [alvo.pelos.ponto[0], alvo.pelos.ponto[1] - 1.2] : [alvo.predio.porta! + 0.5, baseDe(alvo.predio) - 1.6]
-          : alvo.tipo === 'descanso'
-            ? [alvo.d.x + 0.5, alvo.d.y - 0.2]
-            : alvo.tipo === 'obstaculo'
-              ? [alvo.o.x + 0.5, alvo.o.y - 0.8]
-              : alvo.tipo === 'elevador'
-                ? [alvo.e.x + 0.5, alvo.e.y - 1.2]
-                : [s.x, s.y - 1.7];
   // duas pessoas conversando perto do gladiador (um balão em cima de quem fala)
   const papo = conversa || cena || mirante || esperando || navegando ? null : papoAgora(ro, s);
 
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
-      {!onSair && !mirante && !elevador && !ondasTeste && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{dica('ROMA - TOQUE NO MAPA PARA ABRIR')}</p>}
+      {/* (21/12, a Sofia: "fica o tempo todo no topo") o aviso do mapa só nas primeiras vezes, uns segundos */}
+      {!onSair && !mirante && !elevador && !ondasTeste && avisoDoMapa && !mapaAberto && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{dica('ROMA - TOQUE NO MAPA PARA ABRIR')}</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         {/* AS ONDAS NO PROTÓTIPO: por cima de tudo; no fim volta para a arena */}
         {ondasTeste && (
@@ -1232,15 +1261,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               <Mundo3D key={s.andar === 'rua' ? 'rua' : s.andar} ro={ro} s={sVisto} trilha={rota && rota.andar === s.andar ? rota.pontos : null} naEscada={passoEscada?.alt ?? null} noElevador={!!elevador} alturaVisivel={alturaVisivel} projetorRef={projetorRef} giroRef={giroRef} arrastoRef={arrastoRef} rumoRef={rumoRef} mirante={mirante} onSairMirante={() => setMirante(false)} foco={cena && cena.fase !== 'voltando' ? cena.c.foco : null} conversando={!!conversa || !!aberto || !!elevador} deitado={dormindo && esperando ? camaRef.current : null} espreguica={acordando} troca={troca?.n ?? 0} equip={equipAgora} apresentar={apresentar} />
             </Suspense>
           )}
-          {em3D && !mirante && pontoAlvo && (() => {
-            // se o gladiador está em cima da coisa (o farol, a praia...), o "!" vai para cima da cabeça dele, não no peito
-            const encima = Math.hypot(s.x - pontoAlvo[0], s.y - (pontoAlvo[1] + 1.4)) < 1.6;
-            const p = encima ? projetorRef.current?.(s.x, s.y, 2.5) : projetorRef.current?.(pontoAlvo[0], pontoAlvo[1] + 1.4, 1.6);
-            return p ? (
-              // 07/12 (o Lucas não gosta do "!"): só um losango dourado pequeno, pulsando devagar
-              <span className="marca-perto pointer-events-none absolute z-[20] block h-[7px] w-[7px] border border-[#5a3a10] bg-[#f2c14e]" style={{ left: `${p.x}%`, top: `${p.y}%`, transform: 'translate(-50%, -100%) rotate(45deg)' }} aria-hidden />
-            ) : null;
-          })()}
+          {/* (21/12) o que dá para usar a poucos passos: um ícone pequeno em pixel em cima de cada coisa (IconesPerto.tsx) */}
+          {em3D && !mirante && pertinhos.length > 0 && <IconesPerto itens={pertinhos} atual={alvo ? chaveDoAlvo(alvo) : null} projetorRef={projetorRef} />}
           {/* os objetos da história: um brilhinho dourado só de perto (BrilhoDosObjetos.tsx) */}
           {em3D && !mirante && !conversa && <BrilhoDosObjetos ro={ro} s={s} objetos={objetos} projetorRef={projetorRef} />}
           {/* os easter eggs: sem "!", só um brilho fraco piscando quando o gladiador chega perto */}
@@ -1586,9 +1608,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             <div className="pointer-events-none absolute inset-0 z-[496]" aria-live="polite">
               <div className={`absolute inset-x-0 top-0 bg-black transition-all duration-700 ${cena.fase === 'voltando' ? 'h-0' : 'h-[11%]'}`} />
               <div className={`absolute inset-x-0 bottom-0 bg-black transition-all duration-700 ${cena.fase === 'voltando' ? 'h-0' : 'h-[11%]'}`} />
-              {cena.fase !== 'voltando' && (
-                <div className="surgir absolute inset-x-0 top-[15%] flex justify-center">
-                  <p className="border-y-2 border-[#c8962a] bg-black/75 px-5 py-1.5 font-pixel text-sm text-[#ffe9b0] sm:text-lg lg:text-2xl" style={{ textShadow: '2px 2px 0 #000' }}>
+              {/* (21/12, a Sofia: "o título OS ESGOTOS fica bem em cima do boneco") o nome do lugar vai na faixa preta de
+                  cima, longe do herói, e some depois de uns 2 segundos */}
+              {cena.fase !== 'voltando' && tituloDaCena === cena.c.id && (
+                <div className="titulo-lugar surgir absolute inset-x-0 top-0 flex h-[11%] items-center justify-center">
+                  <p className="border-y border-[#c8962a] px-4 font-pixel text-[10px] leading-[1.6] text-[#ffe9b0] sm:text-sm lg:text-lg" style={{ textShadow: '2px 2px 0 #000' }}>
                     {cena.c.nome}
                   </p>
                 </div>
@@ -1665,13 +1689,23 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           )}
           {conversa && (
             <div className={aberto ? 'fixed inset-0 z-[650]' : 'absolute inset-0 z-[500]'}>
-              <FalaRoma key={conversa.id} falas={conversa.falas} retratoDe={retratoDe} onFim={fimDaConversa} />
+              <FalaRoma key={conversa.id} falas={conversa.falas} retratoDe={retratoDe} onFim={fimDaConversa} comJoystick={!aberto} />
             </div>
           )}
         </div>
 
-        <div className="controles-jogo flex items-center justify-between gap-3" style={mirante || conversa || aberto || caixaLigada || xadrez !== null || elevador || caderno || dePerto || luneta || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
-          <Joystick onMover={(x, y) => { entrada.current = { ...entrada.current, vx: x, vy: y }; }} />
+        {/* (21/12, o Paulo: "o joystick sumiu enquanto a caixa estava aberta") numa conversa o joystick continua na
+            tela (o resto some) e andar fecha a caixa */}
+        <div className={`controles-jogo flex items-center justify-between gap-3 ${conversa && !aberto ? 'com-conversa' : ''}`} style={mirante || aberto || caixaLigada || xadrez !== null || elevador || caderno || dePerto || luneta || cena?.fase === 'falando' ? { visibility: 'hidden' } : undefined}>
+          <Joystick
+            onMover={(x, y) => {
+              entrada.current = { ...entrada.current, vx: x, vy: y };
+              if (conversaAberta.current && Math.hypot(x, y) > 0.35) {
+                conversaAberta.current = false;
+                fimDaConversa();
+              }
+            }}
+          />
           <Folego folego={s.folego ?? 1} cansado={!!s.cansado} />
           <div className="flex items-end gap-2">
             {/* a escada do andar do meio sobe E desce: o botão grande SOBE, este pequeno faz a outra direção */}
@@ -1719,7 +1753,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             <span className="interagir-roda">
               <Icone nome={rotulo.icone} className="w-[55%]" />
             </span>
-            <span className="rounded bg-black/70 px-1.5 py-0.5 font-pixel text-[9px] text-[#f4e2b4]">{rotulo.texto}</span>
+            <span className="max-w-[8rem] rounded bg-black/70 px-1.5 py-0.5 text-center font-pixel text-[9px] leading-tight text-[#f4e2b4]">{rotulo.texto}</span>
           </button>
           </div>
         </div>

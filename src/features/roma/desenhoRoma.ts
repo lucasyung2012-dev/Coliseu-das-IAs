@@ -8163,17 +8163,22 @@ export function pintarObstaculo(c: Ctx, o: Obstaculo, aberto: boolean) {
 
 /** Quantos pixels cada quadradinho tem no mapa feito da cidade (o jogo usa 16). */
 export const REAL = 8;
-const fotos = new Map<string, HTMLCanvasElement>();
+/** A foto de um andar sendo pintada aos poucos: a tela, quais pedaços do chão já foram, e o que vai por cima. */
+interface FotoAosPoucos {
+  tela: HTMLCanvasElement;
+  c: CanvasRenderingContext2D;
+  aux: HTMLCanvasElement;
+  a: CanvasRenderingContext2D;
+  feitos: Uint8Array;
+  colunas: number;
+  linhas: number;
+  /** Os prédios e os enfeites (só na rua), de trás para a frente, com a caixa de cada um em quadradinhos. */
+  coisas: { base: number; x0: number; y0: number; x1: number; y1: number; pintar: () => void }[];
+  faltam: number;
+}
+const fotosAosPoucos = new Map<string, FotoAosPoucos>();
 
-/**
- * A CIDADE DE VERDADE, EM PEQUENO (04/12/2026, o Lucas: o mapa tem que ser a cidade nova mesmo, cada coisa
- * no lugar, o rio, e não um esquema). Pinta o chão, os prédios e os enfeites com os mesmos desenhos do
- * jogo, diminuídos pela metade. Fica guardado: pinta uma vez só por andar.
- */
-export function fotoDaCidade(ro: Roma, andar: 'rua' | 'baixo'): HTMLCanvasElement {
-  const chave = andar;
-  const pronta = fotos.get(chave);
-  if (pronta) return pronta;
+function comecarFoto(ro: Roma, andar: 'rua' | 'baixo'): FotoAosPoucos {
   const tela = document.createElement('canvas');
   tela.width = LARGURA * REAL;
   tela.height = ALTURA * REAL;
@@ -8184,20 +8189,18 @@ export function fotoDaCidade(ro: Roma, andar: 'rua' | 'baixo'): HTMLCanvasElemen
   aux.width = PEDACO * PX;
   aux.height = PEDACO * PX;
   const a = aux.getContext('2d')!;
-  // o chão, pedaço por pedaço
-  for (let py = 0; py * PEDACO < ALTURA; py++)
-    for (let px = 0; px * PEDACO < LARGURA; px++) {
-      pintarPedaco(a, ro, andar, px, py);
-      c.drawImage(aux, px * PEDACO * REAL, py * PEDACO * REAL, PEDACO * REAL, PEDACO * REAL);
-    }
+  const coisas: FotoAosPoucos['coisas'] = [];
   if (andar === 'rua') {
     // os prédios e os enfeites, de trás para a frente (quem está mais embaixo cobre quem está atrás)
-    const coisas: { base: number; pintar: () => void }[] = [];
     for (const p of ro.predios) {
+      const alto = p.h + p.alto;
       coisas.push({
         base: baseDe(p),
+        x0: p.x,
+        y0: topoDe(p),
+        x1: p.x + p.w,
+        y1: topoDe(p) + alto,
         pintar: () => {
-          const alto = p.h + p.alto;
           aux.width = p.w * PX;
           aux.height = alto * PX;
           pintarPredio(a, p);
@@ -8210,6 +8213,10 @@ export function fotoDaCidade(ro: Roma, andar: 'rua' | 'baixo'): HTMLCanvasElemen
       const cx = caixaDoEnfeite(e);
       coisas.push({
         base: e.y + cx.dy + cx.h,
+        x0: e.x + cx.dx,
+        y0: e.y + cx.dy,
+        x1: e.x + cx.dx + cx.w,
+        y1: e.y + cx.dy + cx.h,
         pintar: () => {
           aux.width = cx.w * PX;
           aux.height = cx.h * PX;
@@ -8218,30 +8225,85 @@ export function fotoDaCidade(ro: Roma, andar: 'rua' | 'baixo'): HTMLCanvasElemen
         },
       });
     }
+    // (a ordem é a mesma de antes: sort estável pela base)
     coisas.sort((x, y) => x.base - y.base);
-    for (const q of coisas) {
-      try {
-        q.pintar();
-      } catch {
-        /* um desenho que falhar não apaga o mapa inteiro */
+  }
+  const colunas = Math.ceil(LARGURA / PEDACO);
+  const linhas = Math.ceil(ALTURA / PEDACO);
+  return { tela, c, aux, a, feitos: new Uint8Array(colunas * linhas), colunas, linhas, coisas, faltam: colunas * linhas };
+}
+
+/**
+ * Garante pintado o pedaço da foto entre os quadradinhos (x0, y0) e (x1, y1) (21/12/2026: antes a cidade inteira
+ * era pintada de uma vez na abertura, só para o minimapa mostrar um cantinho; levava mais de um segundo). Cada
+ * pedaço do chão novo é pintado, e por cima, recortado só nele, tudo o que passa por ele, na mesma ordem de
+ * sempre: o resultado é igual ao da foto pintada inteira.
+ */
+function pintarRegiaoDaFoto(ro: Roma, andar: 'rua' | 'baixo', x0: number, y0: number, x1: number, y1: number): FotoAosPoucos {
+  let f = fotosAosPoucos.get(andar);
+  if (!f) fotosAosPoucos.set(andar, (f = comecarFoto(ro, andar)));
+  if (!f.faltam) return f;
+  const { c, aux, a } = f;
+  const px0 = Math.max(0, Math.floor(x0 / PEDACO));
+  const py0 = Math.max(0, Math.floor(y0 / PEDACO));
+  const px1 = Math.min(f.colunas - 1, Math.floor((x1 - 1) / PEDACO));
+  const py1 = Math.min(f.linhas - 1, Math.floor((y1 - 1) / PEDACO));
+  const novos: [number, number][] = [];
+  for (let py = py0; py <= py1; py++)
+    for (let px = px0; px <= px1; px++) {
+      if (f.feitos[py * f.colunas + px]) continue;
+      f.feitos[py * f.colunas + px] = 1;
+      f.faltam--;
+      novos.push([px, py]);
+      // o chão do pedaço
+      aux.width = PEDACO * PX;
+      aux.height = PEDACO * PX;
+      pintarPedaco(a, ro, andar, px, py);
+      c.drawImage(aux, px * PEDACO * REAL, py * PEDACO * REAL, PEDACO * REAL, PEDACO * REAL);
+      if (andar === 'baixo') {
+        // no subsolo, a rocha fica vazada: embaixo aparece a rua apagada (para saber onde você está)
+        for (let y = py * PEDACO; y < Math.min(ALTURA, (py + 1) * PEDACO); y++)
+          for (let x = px * PEDACO; x < Math.min(LARGURA, (px + 1) * PEDACO); x++) {
+            if (ladrilho(ro, 'baixo', x, y) !== BAIXO.ROCHA) continue;
+            c.clearRect(x * REAL, y * REAL, REAL, REAL);
+            const borda = (dx: number, dy: number) => ladrilho(ro, 'baixo', x + dx, y + dy) !== BAIXO.ROCHA;
+            c.fillStyle = '#1a1410';
+            if (borda(0, -1)) c.fillRect(x * REAL, y * REAL, REAL, 2);
+            if (borda(0, 1)) c.fillRect(x * REAL, y * REAL + REAL - 2, REAL, 2);
+            if (borda(-1, 0)) c.fillRect(x * REAL, y * REAL, 2, REAL);
+            if (borda(1, 0)) c.fillRect(x * REAL + REAL - 2, y * REAL, 2, REAL);
+          }
       }
     }
-  } else {
-    // no subsolo, a rocha fica vazada: embaixo aparece a rua apagada (para saber onde você está)
-    for (let y = 0; y < ALTURA; y++)
-      for (let x = 0; x < LARGURA; x++) {
-        if (ladrilho(ro, 'baixo', x, y) !== BAIXO.ROCHA) continue;
-        c.clearRect(x * REAL, y * REAL, REAL, REAL);
-        const borda = (dx: number, dy: number) => ladrilho(ro, 'baixo', x + dx, y + dy) !== BAIXO.ROCHA;
-        c.fillStyle = '#1a1410';
-        if (borda(0, -1)) c.fillRect(x * REAL, y * REAL, REAL, 2);
-        if (borda(0, 1)) c.fillRect(x * REAL, y * REAL + REAL - 2, REAL, 2);
-        if (borda(-1, 0)) c.fillRect(x * REAL, y * REAL, 2, REAL);
-        if (borda(1, 0)) c.fillRect(x * REAL + REAL - 2, y * REAL, 2, REAL);
-      }
+  if (!novos.length || !f.coisas.length) return f;
+  // por cima dos pedaços novos (e só neles): os prédios e os enfeites que passam por eles
+  const nx0 = Math.min(...novos.map(([px]) => px)) * PEDACO;
+  const ny0 = Math.min(...novos.map(([, py]) => py)) * PEDACO;
+  const nx1 = (Math.max(...novos.map(([px]) => px)) + 1) * PEDACO;
+  const ny1 = (Math.max(...novos.map(([, py]) => py)) + 1) * PEDACO;
+  c.save();
+  c.beginPath();
+  for (const [px, py] of novos) c.rect(px * PEDACO * REAL, py * PEDACO * REAL, PEDACO * REAL, PEDACO * REAL);
+  c.clip();
+  for (const q of f.coisas) {
+    if (q.x1 <= nx0 || q.x0 >= nx1 || q.y1 <= ny0 || q.y0 >= ny1) continue;
+    try {
+      q.pintar();
+    } catch {
+      /* um desenho que falhar não apaga o mapa inteiro */
+    }
   }
-  fotos.set(chave, tela);
-  return tela;
+  c.restore();
+  return f;
+}
+
+/**
+ * A CIDADE DE VERDADE, EM PEQUENO (04/12/2026, o Lucas: o mapa tem que ser a cidade nova mesmo, cada coisa
+ * no lugar, o rio, e não um esquema). Pinta o chão, os prédios e os enfeites com os mesmos desenhos do
+ * jogo, diminuídos pela metade. Fica guardado: pinta uma vez só por andar (e o minimapa pinta só o pedaço dele).
+ */
+export function fotoDaCidade(ro: Roma, andar: 'rua' | 'baixo'): HTMLCanvasElement {
+  return pintarRegiaoDaFoto(ro, andar, 0, 0, LARGURA, ALTURA).tela;
 }
 
 /** Copia a cidade de verdade para um canvas (do tamanho da foto). */
@@ -8264,7 +8326,7 @@ export function pintarPedacoDaFoto(c: Ctx, ro: Roma, andar: 'rua' | 'baixo', x: 
   if (x1 <= x0 || y1 <= y0) return;
   const w = (x1 - x0) * REAL;
   const h = (y1 - y0) * REAL;
-  c.drawImage(fotoDaCidade(ro, andar), x0 * REAL, y0 * REAL, w, h, (x0 - x) * REAL, (y0 - y) * REAL, w, h);
+  c.drawImage(pintarRegiaoDaFoto(ro, andar, x0, y0, x1, y1).tela, x0 * REAL, y0 * REAL, w, h, (x0 - x) * REAL, (y0 - y) * REAL, w, h);
 }
 
 /** A cidade inteira em pequeno (o minimapa da História, de 100 a 150 pixels de largura): `px` pixels por quadradinho. */

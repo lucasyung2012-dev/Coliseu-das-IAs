@@ -35,9 +35,12 @@ function Rebites() {
   );
 }
 
-function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato: ReactNode | null; primeira: boolean; onSeguir: () => void }) {
+/** (21/12/2026, a Dani: "uns 4 segundos para uma frase") quantos ms cada letra leva para aparecer: o dobro de rápido. */
+export const MS_POR_LETRA_ROMA = { normal: 14, devagar: 34, grito: 11 };
+
+function CaixaRoma({ fala, retrato, primeira, onSeguir, comJoystick }: { fala: Fala; retrato: ReactNode | null; primeira: boolean; onSeguir: () => void; comJoystick?: boolean }) {
   const { jeito } = emocaoDa(fala);
-  const [mostrado, completo, completar] = useDigitando(fala.texto, 0, fala.quem, jeito === 'devagar' ? 70 : jeito === 'grito' ? 22 : 28, { jeito });
+  const [mostrado, completo, completar] = useDigitando(fala.texto, 0, fala.quem, jeito === 'devagar' ? MS_POR_LETRA_ROMA.devagar : jeito === 'grito' ? MS_POR_LETRA_ROMA.grito : MS_POR_LETRA_ROMA.normal, { jeito });
   const nome = fala.nome ?? NOMES[fala.quem];
   const narrador = fala.quem === 'narrador';
   // o foco vai para a caixa (Enter/espaço seguem), mas sem rolar a página: com autoFocus, no celular deitado a
@@ -46,13 +49,42 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
   useEffect(() => caixa.current?.focus({ preventScroll: true }), []);
   // avanço automático (Configurações): depois de ler, a fala segue sozinha
   const { avancoAuto } = usePreferencias();
+  // (21/12/2026, o Paulo e a Sofia: "tocar na tela não fechava, só tocando na própria caixa") um toque em
+  // qualquer lugar (ou E, espaço, Enter) mostra a frase inteira; o próximo segue (ou fecha na última)
+  const completoRef = useRef(completo);
+  completoRef.current = completo;
+  const ultimo = useRef(0);
+  const avancar = () => {
+    const t = performance.now();
+    if (t - ultimo.current < 120) return;
+    ultimo.current = t;
+    desbloquear();
+    if (!completoRef.current) return completar();
+    tocar('pagina');
+    onSeguir();
+  };
+  const avancarRef = useRef(avancar);
+  avancarRef.current = avancar;
+  useEffect(() => {
+    const tecla = (ev: KeyboardEvent) => {
+      const k = ev.key.toLowerCase();
+      if (ev.repeat || !(k === 'e' || k === 'z' || k === 'enter' || k === ' ')) return;
+      ev.preventDefault();
+      avancarRef.current();
+    };
+    window.addEventListener('keydown', tecla);
+    return () => window.removeEventListener('keydown', tecla);
+  }, []);
   useEffect(() => {
     if (!avancoAuto || !completo) return;
     const id = window.setTimeout(onSeguir, esperaAvancoAuto(fala.texto));
     return () => window.clearTimeout(id);
   }, [avancoAuto, completo]);
   return (
-    <div className={`absolute inset-x-[3%] bottom-[4%] z-20 flex items-end gap-2 sm:gap-3 ${primeira ? 'fala-roma' : ''}`}>
+    <>
+    {/* a tela inteira em volta da caixa também segue a conversa */}
+    <div className="fala-roma-fundo absolute inset-0 z-10" onClick={avancar} aria-hidden />
+    <div className={`absolute inset-x-[3%] bottom-[4%] z-20 flex items-end gap-2 sm:gap-3 ${primeira ? 'fala-roma' : ''} ${comJoystick ? 'fala-roma-linha' : ''}`}>
       {retrato && !narrador && (
         <span className="relative block w-[17%] max-w-[9rem] shrink-0 border-4 border-[#c8962a] bg-[radial-gradient(circle_at_50%_40%,#5a4030,#24160e)] p-[3%] shadow-[3px_3px_0_#000]">
           <Rebites />
@@ -62,12 +94,7 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
       <button
         ref={caixa}
         type="button"
-        onClick={() => {
-          desbloquear();
-          if (!completo) return completar();
-          tocar('pagina');
-          onSeguir();
-        }}
+        onClick={avancar}
         className={`relative min-w-0 flex-1 border-4 bg-[linear-gradient(180deg,#2e1f16,#1a110b)] px-3 pb-2 pt-3 text-left shadow-[3px_3px_0_#000] sm:px-4 sm:pt-4 ${jeito === 'grito' ? 'border-[#e8603a]' : 'border-[#c8962a]'}`}
       >
         {/* a moldura de dentro, fininha */}
@@ -90,11 +117,12 @@ function CaixaRoma({ fala, retrato, primeira, onSeguir }: { fala: Fala; retrato:
         </span>
       </button>
     </div>
+    </>
   );
 }
 
 /** Uma conversa em Roma: uma fala depois da outra. `retratoDe` desenha quem fala (ou nada). */
-export default function FalaRoma({ falas, onFim, retratoDe }: { falas: Fala[]; onFim: () => void; retratoDe: (f: Fala) => ReactNode | null }) {
+export default function FalaRoma({ falas, onFim, retratoDe, comJoystick }: { falas: Fala[]; onFim: () => void; retratoDe: (f: Fala) => ReactNode | null; comJoystick?: boolean }) {
   const [i, setI] = useState(0);
   const fala = falas[i];
   return (
@@ -105,6 +133,7 @@ export default function FalaRoma({ falas, onFim, retratoDe }: { falas: Fala[]; o
           key={i}
           fala={fala}
           primeira={i === 0}
+          comJoystick={comJoystick}
           retrato={retratoDe(fala)}
           onSeguir={() => {
             if (i + 1 >= falas.length) onFim();

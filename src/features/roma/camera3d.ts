@@ -46,10 +46,13 @@ export const TEMPO_DO_GIRO = 480;
  * O próximo giro da câmera: `mov` é para onde ele anda agora (no chão: x e z), ou null parado.
  * O giro devolvido é contínuo (pode passar de pi), para a câmera nunca pular.
  */
-export function proximoGiro(giro: number, mov: { x: number; z: number } | null, dt: number, forca = 1) {
+export function proximoGiro(giro: number, mov: { x: number; z: number } | null, dt: number, forca = 1, limite?: number) {
   if (!mov || Math.hypot(mov.x, mov.z) < 1e-4 || forca <= 0) return giro;
-  const d = difAngulo(giro, giroAtras(mov.x, mov.z));
+  const atras = giroAtras(mov.x, mov.z);
+  let d = difAngulo(giro, atras);
   if (Math.abs(d) > LIMITE_DE_FRENTE || Math.abs(d) < ZONA_MORTA) return giro;
+  // (21/12) dentro de casa: a câmera nunca passa do `limite` para um lado ou para o outro do norte
+  if (limite !== undefined) d = difAngulo(giro, Math.max(-limite, Math.min(limite, atras)));
   // `forca` (0 a 1): logo depois do dedo, ela volta a seguir devagarinho (retomarSeguir)
   const k = 1 - Math.exp((-Math.max(0, dt) * Math.min(1, forca)) / TEMPO_DO_GIRO);
   return giro + d * k;
@@ -405,4 +408,20 @@ export function encaixeNoPixel(ndcX: number, ndcY: number, largura: number, altu
   const px = ((ndcX + 1) / 2) * largura;
   const py = ((1 - ndcY) / 2) * altura;
   return { x: px - Math.round(px), y: py - Math.round(py) };
+}
+
+/**
+ * A CÂMERA DE DENTRO NÃO DÁ MEIA-VOLTA (21/12/2026, a Sofia: "dentro de outra casa a câmera ficou invertida, o N do
+ * minimapa ficou embaixo, o joystick parecia andar pro lado errado e eu fiquei presa num canto"). Ela continua
+ * virando atrás dele, mas no máximo 90 graus para cada lado do norte (o mesmo "para cima" da rua): o norte do
+ * minimapa nunca fica embaixo. O dedo ainda gira para onde quiser; quando ele volta a andar, a câmera volta devagar.
+ */
+export const LIMITE_DENTRO = Math.PI / 2;
+
+/** Puxa o giro de volta para dentro do limite (devagar, pelo `peso` de seguir: 0 = o dedo segurando, não puxa). */
+export function giroDentroDoLimite(giro: number, dt: number, peso = 1, limite = LIMITE_DENTRO) {
+  const d = difAngulo(0, giro);
+  if (Math.abs(d) <= limite || peso <= 0) return giro;
+  const k = 1 - Math.exp((-Math.max(0, dt) * Math.min(1, peso)) / TEMPO_DO_GIRO);
+  return giro + (Math.sign(d) * limite - d) * k;
 }

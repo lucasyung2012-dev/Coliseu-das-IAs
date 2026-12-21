@@ -7,6 +7,7 @@ import { andaresDoPredio, caixaDaCasa, nomesDosComodos, rotuloDoAndar } from '@/
 import Icone from '@/ui/pixel/Icones';
 import CabecaPixel from '@/ui/pixel/CabecaPixel';
 import { MORADAS_IMPORTANTES } from '@/game/roma/moradasImportantes';
+import { infoDoPredio, lugaresDoMapa, lugarTocado, type Tocado } from '@/game/roma/lugaresDoMapa';
 import { PX, REAL, pintarFoto, pintarFotoPequena } from './desenhoRoma';
 /** Pixels por quadradinho no minimapa pequenininho da História. */
 const PX_MINI = 3;
@@ -121,6 +122,9 @@ export function ConeDaVista() {
 }
 
 const ZOOMS = [1, 5];
+/** (21/12) A partir de que zoom aparecem os nomes dos lugares importantes e, mais perto, os de todos os prédios. */
+const ZOOM_DOS_NOMES = 2.6;
+const ZOOM_DOS_PREDIOS = 3.9;
 
 /** A linha do GPS: pontinhos dourados com a borda escura, do gladiador até a marca. */
 export function LinhaGps({ pontos, caixa, grossura = 3 }: { pontos: { x: number; y: number }[]; caixa: [number, number, number, number]; grossura?: number }) {
@@ -225,6 +229,14 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
     setZoom(novo);
   };
 
+  // o lugar tocado por último (o nome aparece uns segundos em cima do mapa)
+  const [tocado, setTocado] = useState<Tocado | null>(null);
+  useEffect(() => {
+    if (!tocado) return;
+    const id = window.setTimeout(() => setTocado(null), 5000);
+    return () => window.clearTimeout(id);
+  }, [tocado]);
+  const lugares = useMemo(() => lugaresDoMapa(ro), [ro]);
   // arrastar (um dedo), pinça (dois dedos), tocar (marcar)
   const dedos = useRef(new Map<number, [number, number]>());
   const inicio = useRef<{ x: number; y: number; cx: number; cy: number; moveu: boolean; dist?: number; zoom?: number } | null>(null);
@@ -268,8 +280,18 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
     // um toque: marca (ou tira a marca, se tocou nela)
     const [x, y] = paraMapa(...local(ev));
     if (x < 0 || y < 0 || x >= LARGURA || y >= ALTURA) return;
-    if (marca && marca.andar === camada && Math.hypot(marca.x - x, marca.y - y) * esc < 28) onMarcar(null);
-    else onMarcar({ x: Math.round(x), y: Math.round(y), andar: camada });
+    if (marca && marca.andar === camada && Math.hypot(marca.x - x, marca.y - y) * esc < 28) {
+      onMarcar(null);
+      setTocado(null);
+      return;
+    }
+    // (21/12) o que foi tocado: o nome do lugar aparece, e a marca vai para a porta dele (o caminho na rua leva lá)
+    const t = lugarTocado(ro, x, y, camada, Math.max(0.8, 24 / esc));
+    const bairro = t ? null : BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).find((b) => Math.hypot(b.x - x, b.y - y) * esc < 40);
+    const m: MarcaRoma = t?.marca ?? { x: Math.round(x), y: Math.round(y), andar: camada };
+    onMarcar(m);
+    // RASCUNHO: o nome de um ponto qualquer
+    setTocado(t ?? { nome: bairro?.nome ?? (camada === 'baixo' ? 'UM TÚNEL' : 'UM PONTO DA RUA'), linhas: [], marca: m });
   };
 
   // teclado: Esc ou M fecham, + e - aproximam (nunca o Enter)
@@ -291,6 +313,7 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
   const letra = Math.max(9, Math.min(15, 6 + zoom * 2.2));
   const letraComodo = Math.max(7, Math.min(14, esc * 0.42));
   const tamCabeca = Math.max(14, Math.min(30, esc * 2.4));
+  const tamLugar = Math.max(12, Math.min(24, esc * 1.8));
   const bau = heroi && vista !== 'baixo' ? marcaDoBau(ro, heroi, vista) : null;
   const pessoasAqui = sala ? ro.pessoas.filter((p) => p.andar === vista && presente(p, s) && s.pessoas[p.id]) : [];
 
@@ -356,6 +379,11 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
               style={{ ...paraTela(c.x + 0.5, c.y + 0.2), width: tamCabeca, height: tamCabeca, translate: '-50% -85%' }}
             >
               <CabecaPixel quem={c.quem} />
+              {zoom >= ZOOM_DOS_NOMES && (
+                <span className="absolute left-1/2 top-full mt-px -translate-x-1/2 whitespace-nowrap border border-[#c8962a]/60 bg-black/75 px-0.5 font-pixel leading-tight text-[#ffe9b0]" style={{ fontSize: Math.max(7, letra - 3) }}>
+                  {c.nome.toUpperCase()}
+                </span>
+              )}
             </span>
           ))}
         {/* (16/12) SEU BAÚ (bauDoQuarto.ts): na rua, na porta da casa dele no Ludus; no térreo da casa, na escada; no quarto, em cima do baú */}
@@ -374,6 +402,41 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
             </span>
           </span>
         )}
+        {/* (21/12) os nomes dos prédios, só bem de perto (o zoom), e só os que aparecem na tela */}
+        {camada === 'rua' &&
+          zoom >= ZOOM_DOS_PREDIOS &&
+          ro.predios.map((p) => {
+            if (p.porta === undefined || p.tipo === 'casa' || p.tipo === 'fundo') return null;
+            const pt = paraTela(p.x + p.w / 2, baseDe(p) - p.h / 2);
+            if (pt.left < -60 || pt.top < -20 || pt.left > tam.w + 60 || pt.top > tam.h + 20) return null;
+            const i = infoDoPredio(ro, p.id);
+            return (
+              <span key={`n-${p.id}`} className="nome-no-mapa pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/50 bg-[#1a1208]/75 px-0.5 font-pixel leading-tight text-[#f4e2b4]" style={{ ...pt, translate: '-50% -50%', fontSize: Math.max(7, letra - 3) }}>
+                {p.nome.toUpperCase()}
+                {i?.porao ? ' +PORÃO' : ''}
+              </span>
+            );
+          })}
+        {/* (21/12) o que tem ícone: as mesas de xadrez, as entradas do esgoto e dos porões (o nome com zoom) */}
+        {camada &&
+          lugares
+            .filter((l) => l.andar === camada)
+            .map((l) => {
+              const pt = paraTela(l.x, l.y);
+              if (pt.left < -40 || pt.top < -40 || pt.left > tam.w + 40 || pt.top > tam.h + 40) return null;
+              return (
+                <span key={l.id} className="lugar-no-mapa pointer-events-none absolute flex flex-col items-center" style={{ ...pt, translate: '-50% -50%' }} aria-label={l.nome}>
+                  <span className="block rounded-sm border border-[#1a1410] bg-[#f2e2b8]/90 p-px shadow-[0_0_0_1px_#c8962a]" style={{ width: tamLugar }}>
+                    <Icone nome={l.icone} className="block w-full" />
+                  </span>
+                  {zoom >= ZOOM_DOS_NOMES && (
+                    <span className="mt-px whitespace-nowrap border border-[#c8962a]/60 bg-black/75 px-0.5 font-pixel leading-tight text-[#ffe9b0]" style={{ fontSize: Math.max(7, letra - 3) }}>
+                      {l.nome}
+                    </span>
+                  )}
+                </span>
+              );
+            })}
         {camada &&
           BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
             <span
@@ -400,6 +463,22 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
           <span className="pointer-events-none absolute block animate-pulse" style={{ ...eu, width: tamIcone * 0.8, translate: '-50% -50%' }} aria-label="Você">
             <VoceNoMapa />
           </span>
+        )}
+        {/* (21/12) o lugar tocado: o nome, o que tem nele e que a marca foi para lá */}
+        {tocado && camada && (
+          <div className="lugar-tocado pointer-events-none absolute left-1/2 top-2 z-[2] flex max-w-[86%] -translate-x-1/2 items-start gap-2 border-2 border-[#c8962a] bg-[#140e08]/95 px-2 py-1.5 shadow-[3px_3px_0_#000]" role="status" aria-live="polite">
+            <span className="mt-0.5 block w-4 shrink-0 sm:w-5">{tocado.icone ? <Icone nome={tocado.icone} className="w-full" /> : <BandeiraMarca />}</span>
+            <span className="flex min-w-0 flex-col gap-0.5">
+              <span className="font-pixel text-[9px] leading-tight text-[#f2c14e] sm:text-[11px]">{tocado.nome}</span>
+              {tocado.linhas.map((l) => (
+                <span key={l} className="font-pixel text-[7px] leading-tight text-[#f4e2b4] sm:text-[9px]">
+                  {l}
+                </span>
+              ))}
+              {/* RASCUNHO */}
+              <span className="font-pixel text-[7px] leading-tight text-[#c8b890] sm:text-[8px]">DESTINO MARCADO: SIGA AS SETAS NA RUA</span>
+            </span>
+          </div>
         )}
         {/* o nome do prédio e do andar, em cima à esquerda */}
         {sala && (

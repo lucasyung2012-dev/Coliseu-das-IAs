@@ -199,6 +199,22 @@ const desenhos: Record<string, Passo[]> = {
   cheio: [['Y', 3, 3, 8, 8], ['W', 4, 4, 2, 2]],
   vazio: [['S', 3, 3, 8, 1], ['S', 3, 10, 8, 1], ['S', 3, 3, 1, 8], ['S', 10, 3, 1, 8]],
   bau: [['B', 2, 1, 10, 1], ['B', 1, 2, 12, 4], ['O', 2, 2, 10, 1], ['b', 1, 6, 12, 1], ['B', 1, 7, 12, 6], ['b', 1, 12, 12, 1], ['D', 3, 1, 1, 12], ['D', 10, 1, 1, 12], ['S', 3, 2, 1, 1], ['S', 10, 2, 1, 1], ['Y', 6, 5, 2, 3], ['K', 6, 6, 2, 1]],
+  // (21/12/2026) OS ÍCONES DO QUE DÁ PARA USAR NA CIDADE (interativos.ts): aparecem pequenos em cima da coisa.
+  // a porta de madeira no batente de pedra, com a argola dourada
+  porta: [['S', 3, 2, 8, 12], ['S', 4, 1, 6, 1], ['B', 4, 3, 6, 11], ['O', 4, 3, 6, 1], ['b', 6, 4, 1, 10], ['b', 8, 4, 1, 10], ['Y', 8, 8, 1, 2]],
+  // a porta dos fundos tem o mesmo desenho (o botão diz ENTRAR PELOS FUNDOS)
+  // o tabuleiro de xadrez com um peão em cima
+  xadrez: [['W', 1, 6, 12, 7], ['b', 1, 6, 3, 2], ['b', 7, 6, 3, 2], ['b', 4, 8, 3, 2], ['b', 10, 8, 3, 2], ['b', 1, 10, 3, 3], ['b', 7, 10, 3, 3], ['B', 1, 12, 12, 1], ['D', 6, 0, 2, 2], ['D', 5, 2, 4, 1], ['D', 6, 3, 2, 2], ['D', 4, 5, 6, 1]],
+  // o bueiro: a tampa redonda de ferro com as grades
+  bueiro: [['D', 3, 2, 8, 10], ['D', 2, 3, 10, 8], ['S', 4, 4, 6, 1], ['S', 4, 6, 6, 1], ['S', 4, 8, 6, 1], ['W', 4, 3, 2, 1]],
+  // o alçapão de madeira no chão, com a seta para baixo
+  alcapao: [['B', 1, 8, 12, 5], ['b', 1, 10, 12, 1], ['S', 2, 9, 1, 1], ['S', 11, 9, 1, 1], ['Y', 6, 0, 2, 4], ['Y', 4, 4, 6, 1], ['Y', 5, 5, 4, 1], ['Y', 6, 6, 2, 1]],
+  // a escada de madeira (de mão)
+  escada: [['B', 3, 0, 2, 14], ['B', 9, 0, 2, 14], ['O', 5, 2, 4, 1], ['O', 5, 5, 4, 1], ['O', 5, 8, 4, 1], ['O', 5, 11, 4, 1]],
+  // a placa no poste (o que dá para examinar)
+  placa: [['B', 6, 8, 2, 6], ['O', 1, 1, 12, 7], ['Y', 1, 1, 12, 1], ['b', 3, 3, 8, 1], ['b', 3, 5, 6, 1]],
+  // o armário de duas portas (despensa, gaveteiro)
+  armario: [['B', 2, 1, 10, 13], ['O', 2, 1, 10, 1], ['b', 6, 2, 1, 12], ['Y', 5, 7, 1, 2], ['Y', 7, 7, 1, 2], ['b', 2, 13, 10, 1]],
   // A mão de interagir (examinar, falar).
   acao: [['W', 3, 6, 9, 7], ['W', 3, 2, 2, 5], ['W', 5, 1, 2, 6], ['W', 7, 1, 2, 6], ['W', 9, 2, 2, 5], ['W', 1, 7, 2, 3], ['S', 4, 10, 7, 1], ['S', 11, 7, 1, 5]],
 };

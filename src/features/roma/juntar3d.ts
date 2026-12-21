@@ -71,7 +71,6 @@ export function juntarPecas<T extends THREE.Object3D>(g: T): T {
   const baldes = new Map<string, Balde>();
   const pecas: THREE.Mesh[] = [];
   const rel = new THREE.Matrix4();
-  const v = new THREE.Vector3();
   g.traverse((o) => {
     const mesh = o as THREE.Mesh;
     if (!mesh.isMesh) return;
@@ -97,17 +96,27 @@ export function juntarPecas<T extends THREE.Object3D>(g: T): T {
       }
       const c = cor ? mat.color : null;
       const fim = Math.min(pt.start + pt.count, total);
+      // (21/12/2026, a cidade demorava para abrir) a mesma conta do applyMatrix4, sem criar nada a cada vértice
+      const e = rel.elements;
+      const bp = b.pos;
+      const bu = b.uv;
+      const bc = b.col;
+      const vertice = (k: number) => {
+        const i = idx ? idx.getX(k) : k;
+        const x = pos.getX(i);
+        const y = pos.getY(i);
+        const z = pos.getZ(i);
+        const w = 1 / (e[3]! * x + e[7]! * y + e[11]! * z + e[15]!);
+        bp.push((e[0]! * x + e[4]! * y + e[8]! * z + e[12]!) * w, (e[1]! * x + e[5]! * y + e[9]! * z + e[13]!) * w, (e[2]! * x + e[6]! * y + e[10]! * z + e[14]!) * w);
+        if (uv) bu.push(uv.getX(i), uv.getY(i));
+        else bu.push(0, 0);
+        if (c) bc.push(c.r, c.g, c.b);
+      };
       for (let t = pt.start; t + 2 < fim; t += 3) {
         // a volta do triângulo: espelhado, ao contrário (senão a face fica do lado errado)
-        const ordem = espelha ? [t, t + 2, t + 1] : [t, t + 1, t + 2];
-        for (const k of ordem) {
-          const i = idx ? idx.getX(k) : k;
-          v.fromBufferAttribute(pos, i).applyMatrix4(rel);
-          b.pos.push(v.x, v.y, v.z);
-          if (uv) b.uv.push(uv.getX(i), uv.getY(i));
-          else b.uv.push(0, 0);
-          if (c) b.col.push(c.r, c.g, c.b);
-        }
+        vertice(t);
+        vertice(espelha ? t + 2 : t + 1);
+        vertice(espelha ? t + 1 : t + 2);
       }
     }
   });
