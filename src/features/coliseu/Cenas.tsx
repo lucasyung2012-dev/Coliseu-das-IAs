@@ -172,7 +172,11 @@ export function useDigitando(texto: string, chave: number, quem?: Falante, msPor
       return;
     }
     // a velocidade do texto das Configurações (rápida / normal / lenta)
-    const id = window.setInterval(() => setN((x) => (x >= texto.length ? x : x + 1)), Math.max(8, Math.round(msPorLetra * fatorVelocidadeTexto())));
+    const ms = Math.max(8, Math.round(msPorLetra * fatorVelocidadeTexto()));
+    // (21/12/2026, a Dani num notebook lento: "4 segundos para uma frase") pelo relógio de verdade: se o aparelho
+    // atrasou os passos, as letras que faltavam aparecem juntas (nunca mais devagar do que o pedido)
+    const desde = Date.now();
+    const id = window.setInterval(() => setN((x) => (x >= texto.length ? x : Math.min(texto.length, Math.max(x + 1, Math.floor((Date.now() - desde) / ms))))), ms);
     return () => window.clearInterval(id);
   }, [chave, texto]);
   // Cada letra nova faz a "voz" (só enquanto está digitando, não quando o toque completa).

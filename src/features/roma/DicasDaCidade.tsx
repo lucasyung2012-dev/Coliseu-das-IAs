@@ -45,31 +45,38 @@ export function DicaDaCidade({ pausada = false, depoisDe = 2600 }: { pausada?: b
     const id = window.setTimeout(() => setFase('mostrando'), depoisDe);
     return () => window.clearTimeout(id);
   }, [fase, pausada, depoisDe, pronta]);
+  // (21/12/2026, o Thiago e a Dani: o painel "comia" a primeira tecla, X e E não fechavam e o Esc às vezes não)
+  // Antes havia meio segundo em que nada fechava, contado por um relógio que, num aparelho lento, atrasava muito.
+  // Agora QUALQUER tecla ou toque depois de o painel aparecer fecha, e a tecla segue para a cidade (a de andar já
+  // anda); só o Esc e o Enter ficam no painel (não abrem nada atrás dele). Escondido (numa conversa), nada fecha.
   useEffect(() => {
-    if (fase !== 'mostrando') return;
-    let ligado = false;
-    const pronto = window.setTimeout(() => (ligado = true), 500);
+    if (fase !== 'mostrando' || pausada) return;
+    const desde = performance.now();
+    // o momento do evento (no mesmo relógio do performance.now; nos testes, o evento pode não ter)
+    const depois = (ev: Event, folga: number) => !(ev.timeStamp > 0 && ev.timeStamp < 1e11) || ev.timeStamp >= desde + folga;
     const fechar = () => {
-      if (!ligado) return;
       guardarDicaVista();
       setFase('fim');
     };
-    // Esc e Enter só fecham a dica (não abrem mais nada atrás dela); as outras teclas fecham e já andam
+    // o toque que veio junto com o painel aparecendo (o dedo já estava descendo) não conta
+    const toque = (ev: PointerEvent) => {
+      if (depois(ev, 150)) fechar();
+    };
     const tecla = (ev: KeyboardEvent) => {
-      if (ligado && (ev.key === 'Escape' || ev.key === 'Enter')) {
+      if (!depois(ev, 0)) return;
+      if (ev.key === 'Escape' || ev.key === 'Enter') {
         ev.preventDefault();
         ev.stopImmediatePropagation();
       }
       fechar();
     };
-    window.addEventListener('pointerdown', fechar, true);
+    window.addEventListener('pointerdown', toque, true);
     window.addEventListener('keydown', tecla, true);
     return () => {
-      window.clearTimeout(pronto);
-      window.removeEventListener('pointerdown', fechar, true);
+      window.removeEventListener('pointerdown', toque, true);
       window.removeEventListener('keydown', tecla, true);
     };
-  }, [fase]);
+  }, [fase, pausada]);
   if (fase !== 'mostrando' || pausada) return null;
   const linha = 'flex items-center gap-2';
   const texto = 'font-pixel text-[7px] leading-[1.5] text-[#f4e2b4] sm:text-[9px] lg:text-[11px]';

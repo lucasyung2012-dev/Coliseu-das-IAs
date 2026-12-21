@@ -7,7 +7,7 @@ import { abaixarParedesNaFrente, montarCasaPorDentro, montarSala, velarComodos, 
 import { Juntador, devolver, formaDe, separar, type Juntado } from './juntarRua3d';
 import { emBlocos, enfeite3d } from './rua3d';
 import { criarTrilha } from './trilha3d';
-import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CASA_MIN, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, alcanceDaVista, alturaLivre, bracoDaCamera, ELEV_BAIXA, olharParaCima, pertoQuandoBaixa, vistaBaixa, ELEV_ARENA_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, olharDeBaixo, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
+import { arrastoParaGiro, deCostas, distanciaLivre, ELEV_CASA_MIN, ELEV_CIDADE_MAX, ELEV_CIDADE_MIN, alcanceDaVista, alturaLivre, bracoDaCamera, ELEV_BAIXA, olharParaCima, pertoQuandoBaixa, vistaBaixa, ELEV_ARENA_MIN, ELEV_DENTRO_MAX, ELEV_DENTRO_MIN, encaixeNoPixel, folgaDaParede, giroAtras, giroComEspaco, giroDentroDoLimite, LIMITE_DENTRO, giroManualDaCidade, janelaDaVista, limitar, molaCritica, olhaParaEsquerda, olharDeBaixo, opacidadeDePerto, pesoDeRetomar, proximoGiro, retomarSeguir, seguirComFolga, suave } from './camera3d';
 import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
@@ -41,6 +41,7 @@ import Icone from '@/ui/pixel/Icones';
 import { svgDaOmbreira, visualDaRara } from '../coliseu/PecaVestida';
 import { COR_DA_RARIDADE, raridadeDaRara } from '@/game/historia/extrasEquipamento';
 import { ALTURA_DO_MORRO, alturaDoChao, alturaDoMorro, BASE_DO_MORRO, ENCOSTA, ESCADARIA, MORRO, elevDaZona, zonaDaCurva } from './relevo';
+import { marcarEtapa } from './cargaRoma';
 
 /**
  * ROMA EM 3D, COM CARA DE PIXEL (teste, 04/12/2026).
@@ -666,6 +667,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     casa: { id: string; i: Interior } | null;
     /** A câmera de dentro de casa: o passo dele (suavizado), a distância livre e o relógio do quadro. */
     dentro: { eParede: (x: number, y: number) => boolean; ceuAberto?: boolean; dist: number; distV: number; ponto: { x: number; z: number } | null; alvoV: { x: number; z: number } } | null;
+    /** (21/12) A carga (cargaRoma.ts): o chão do primeiro quadro já contou; quando os prédios por perto ficaram prontos. */
+    cargaChao: boolean;
+    cargaPredios: number;
   } | null>(null);
 
   // monta a cidade uma vez
@@ -693,10 +697,19 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     cena.background = new THREE.Color(embaixo ? '#08070a' : naSala ? '#0e0a08' : '#cddcec');
     cena.fog = embaixo ? new THREE.Fog('#08070a', 12, 30) : naSala ? new THREE.Fog('#0e0a08', 40, 90) : new THREE.Fog('#cddcec', 34, 72);
     const cam = new THREE.PerspectiveCamera(CAMPO, 1, 1, 400);
+    // (21/12) quanto cada pedaço da montagem leva (só no console do modo de desenvolvimento: cargaRoma.ts)
+    const tempos: string[] = [];
+    let tMedida = performance.now();
+    const medida = (nome: string) => {
+      const t = performance.now();
+      tempos.push(`${nome}=${Math.round(t - tMedida)}`);
+      tMedida = t;
+    };
     // o céu (16/12/2026, ceu3d.ts): o domo pintado em volta da câmera, com as nuvens, os morros longe e o sol
     const ceu = criarCeu(300, ladoDoMar);
     cena.add(ceu.grupo);
     ceu.grupo.visible = !fechado;
+    medida('ceu');
     const ostia = montarOstia();
     if (!fechado) {
       cena.add(ostia);
@@ -705,6 +718,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       // a escadaria do Observatório com degraus de verdade (escadaria3d.ts)
       cena.add(montarEscadaria());
     }
+    medida('ostia+morro+escadaria');
     // as coisas em pé
     const lista: THREE.Object3D[] = [];
     const pedras: THREE.Object3D[] = [];
@@ -771,6 +785,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       lista.push(m);
       cena.add(m);
     }
+    medida(`enfeites(${fechado ? 0 : ro.enfeites.length})`);
     const setas = criarTrilha();
     cena.add(setas.grupo);
     const rua3d: Juntado[] = [];
@@ -779,6 +794,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cena.add(jj.malha);
       rua3d.push(jj);
     }
+    medida('juntar');
     const sombraGeo = new THREE.CircleGeometry(0.42, 12);
     sombraGeo.rotateX(-Math.PI / 2);
     const sombraMat = new THREE.MeshBasicMaterial({ color: '#000000', transparent: true, opacity: 0.35, depthWrite: false });
@@ -796,6 +812,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       cam.fov = CAMPO_DENTRO;
       cam.near = 0.1;
     }
+    if (salaRoma) medida('sala');
     // as paredes da sala, para a câmera não entrar nelas (em Óstia, o "muro" de baixo é o mar)
     const dentro = salaRoma
       ? {
@@ -856,8 +873,12 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       sala,
       casa: null,
       dentro,
+      cargaChao: false,
+      cargaPredios: 0,
     };
     (motor.current as unknown as { sombra: [THREE.BufferGeometry, THREE.Material] }).sombra = [sombraGeo, sombraMat];
+    medida('motor');
+    marcarEtapa('rua', `${andarAqui}: ${tempos.join(' ')}`);
     const medir = () => {
       const w = el.clientWidth;
       const h = el.clientHeight;
@@ -1000,6 +1021,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     const py0 = Math.floor(jv.y0 / PEDACO);
     const py1 = Math.floor(jv.y1 / PEDACO);
     const quero = new Set<string>();
+    const t0Chao = performance.now();
+    let novosChao = 0;
     const fica = (chave: string) => {
       const [cx0, cy0] = chave.split(',').map(Number) as [number, number];
       return (cx0 + 1) * PEDACO > jl.x0 && cx0 * PEDACO < jl.x1 && (cy0 + 1) * PEDACO > jl.y0 && cy0 * PEDACO < jl.y1;
@@ -1009,6 +1032,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         const chave = `${px},${py}`;
         quero.add(chave);
         if (m.chao.has(chave)) continue;
+        novosChao++;
         // (14/12) na cidade, a tela tem uma faixa a mais embaixo: a pedra do pódio dos patamares (chao3d.ts)
         const c = tela(PEDACO * PX, embaixo ? PEDACO * PX : ALTO_DA_TELA);
         const cx = c.getContext('2d');
@@ -1059,6 +1083,10 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         m.arvores.set(chave, arvores);
       }
     }
+    if (!m.cargaChao) {
+      m.cargaChao = true;
+      marcarEtapa('chao', `${novosChao} pedaços em ${Math.round(performance.now() - t0Chao)} ms`);
+    }
     for (const [chave, malha] of m.chao) {
       if (quero.has(chave) || (!naSala && fica(chave))) continue;
       cena.remove(malha);
@@ -1088,7 +1116,8 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       const perto = ehFarol || (p.x + p.w > jv.x0 && p.x < jv.x1 && baseDe(p) > jv.y0 && p.y < jv.y1);
       const longe = !ehFarol && !(p.x + p.w > jl.x0 && p.x < jl.x1 && baseDe(p) > jl.y0 && p.y < jl.y1);
       const tem = m.predios.get(p.id);
-      if (perto && !tem && montados < 4) {
+      // (21/12) atrás da tela de carregamento ninguém vê o quadro travar: monta mais de uma vez
+      if (perto && !tem && montados < (m.cargaPredios === -1 ? 4 : 12)) {
         montados++;
         const g = montarPredio(p);
         // (20/12) os detalhes colados nas paredes de fora: cartazes, avisos da Lei, grafites, varais (decalques3d.ts)
@@ -1107,6 +1136,13 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         descartar(tem.g);
         m.predios.delete(p.id);
       }
+    }
+    // (21/12) todos os prédios por perto montados: a tela de carregamento já pode sair (no próximo quadro)
+    if (m.cargaPredios === 0 && montados === 0) m.cargaPredios = performance.now();
+    else if (m.cargaPredios > 0 && m.cargaPredios !== -1) {
+      m.cargaPredios = -1;
+      marcarEtapa('predios', `${m.predios.size} prédios`);
+      marcarEtapa('pronto');
     }
     // DENTRO DE UMA CASA PEQUENA: o prédio de fora some e aparece a casa cortada, com os móveis em pé
     const casa = fechado ? null : dentroDe(ro, s);
@@ -1437,7 +1473,9 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (andandoMesmo && !man.arrastando) man.segura = false;
       if (!man.segura && !man.arrastando) man.forca = retomarSeguir(man.forca, andandoMesmo, dt);
       const peso = man.segura || man.arrastando ? 0 : pesoDeRetomar(man.forca);
-      m.giro = proximoGiro(m.giro, andandoMesmo ? mv.rumo : null, dt, peso);
+      // (21/12) no máximo 90 graus para cada lado do norte (camera3d.ts, LIMITE_DENTRO): nada de câmera ao contrário
+      const lim = dd.ceuAberto ? undefined : LIMITE_DENTRO;
+      m.giro = proximoGiro(m.giro, andandoMesmo ? mv.rumo : null, dt, peso, lim);
       // entrando numa porta de lado, ela vira um pouco para o lado que tem espaço (em vez de colar nele)
       if (andandoMesmo && peso > 0 && m.alvo.lengthSq() > 0) {
         const quer0 = LONGE_DENTRO * (1 - m.perto * 0.3);
@@ -1451,6 +1489,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
           m.giro += Math.max(-max, Math.min(max, g - m.giro));
         }
       }
+      if (lim !== undefined) m.giro = giroDentroDoLimite(m.giro, dt, peso, lim);
       m.giroVisto = m.giro;
       giroRef.current = m.giro;
       const elevDentro = (dd.ceuAberto ? ELEVACAO_ARENA : ELEVACAO_DENTRO) + man.elev;

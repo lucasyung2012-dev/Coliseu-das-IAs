@@ -2825,3 +2825,24 @@ main[data-menu='jogo'] {
   .filme-tela-cheia .caixa-cutscene { padding: 0.45rem 0.7rem; }
   .filme-tela-cheia .caixa-cutscene .min-h-\[3\.9em\] { min-height: 2.6em; }
 }
+
+/* OS ÍCONES DO QUE DÁ PARA USAR NA CIDADE (21/12/2026, IconesPerto.tsx): pequenos, numa plaquinha escura, pulsando de leve */
+.icone-perto { width: clamp(18px, 4.4vmin, 26px); padding: 2px; translate: -50% -100%; background: rgb(20 12 8 / 0.72); border: 1px solid #c8962a; border-radius: 3px; image-rendering: pixelated; opacity: 0.8; }
+.icone-perto-aceso { width: clamp(22px, 5.2vmin, 32px); border: 2px solid #f2c14e; opacity: 1; box-shadow: 0 0 0 1px #1a1410; }
+.icone-perto-pulsa { animation: icone-perto 1.6s steps(4) infinite; }
+@keyframes icone-perto { 0%, 100% { margin-top: 0; } 50% { margin-top: -3px; } }
+@media (prefers-reduced-motion: reduce) { .icone-perto-pulsa { animation: none; } }
+.menos-movimento .icone-perto-pulsa, .sem-flashes .icone-perto-pulsa { animation: none; }
+
+/* A CAIXA DE FALA DA CIDADE COM O JOYSTICK À VISTA (21/12/2026): no celular e no iPad o joystick fica por cima do
+   jogo, no canto de baixo; a caixa sai de cima dele (deitado: para o lado; em pé: para cima). Andar fecha a caixa. */
+@media (hover: none) and (pointer: coarse) {
+  .tela-jogo .fala-roma-linha { left: calc(max(3%, calc(env(safe-area-inset-left) + 0.5rem)) + 9.75rem); }
+  .controles-jogo.com-conversa > :not(.joystick) { visibility: hidden; }
+}
+@media (hover: none) and (pointer: coarse) and (max-height: 500px) {
+  .tela-jogo .fala-roma-linha { left: calc(max(3%, calc(env(safe-area-inset-left) + 0.5rem)) + 8.25rem); }
+}
+@media (hover: none) and (pointer: coarse) and (orientation: portrait) {
+  .tela-jogo .fala-roma-linha { left: 3%; bottom: calc(max(4%, calc(env(safe-area-inset-bottom) + 0.6rem)) + 9.75rem); }
+}
