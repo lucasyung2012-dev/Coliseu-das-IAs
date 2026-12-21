@@ -62,6 +62,17 @@ const defenderNaHora: Robo = (s) => {
   return { defesa: tiro || golpe };
 };
 
+/** Carrega o GOLPE CARREGADO até encher e solta; quando vem tiro, larga e defende (apanhar carregando perde a carga). */
+const carregarEntreTiros: Robo = (s) => {
+  const h = s.heroi;
+  if (defenderNaHora(s, 0).defesa) return { defesa: true };
+  // cansado ou logo depois da defesa perfeita (o golpe ali vira contra-ataque): espera
+  if (h.cansado || h.folego < 45 || (s.t < h.devolverAte && h.segurandoDesde === null)) return {};
+  // (a página voa com qualquer carga: solta logo)
+  const carregou = h.carregandoDesde != null && s.t - h.carregandoDesde > 0.3;
+  return { golpe: !carregou };
+};
+
 describe('os 36 treinos da forja', () => {
   it('todo nível da árvore tem o seu treino, e a luta do treino já vem com o nível novo', () => {
     for (const a of Object.values(ARVORES))
@@ -126,11 +137,8 @@ describe('os 36 treinos da forja', () => {
     expect(jogar('octavius.final.2', (_s, k) => ({ especial: k === 30 }), 5).feitos).toBeGreaterThanOrEqual(6);
   });
   it('Helios, A fila de bonecos: 5 num feixe só', () => {
-    // guarda luz com uma defesa perfeita e solta o feixe
-    const r = jogar('helios.luz.2', (s, k) => {
-      if (s.heroi.cargas > 0) return { golpe: k % 10 < 2 };
-      return defenderNaHora(s, k);
-    });
+    // segura o golpe até a barra encher e solta: com o poder, o raio vira o FEIXE
+    const r = jogar('helios.luz.2', (_s, k) => ({ golpe: k % 120 < 70 }));
     expect(r.feitos).toBeGreaterThanOrEqual(5);
   });
   it('Helios, As tochas: as quatro antes da vela acabar', () => {
@@ -171,7 +179,7 @@ describe('os 36 treinos da forja', () => {
   });
 
   it('Cassius, Alvos longe: 4 páginas sem passar da corda', () => {
-    const r = jogar('cassius.livros.2', (s, k) => (s.heroi.cargas > 0 ? { golpe: k % 10 < 2 } : defenderNaHora(s, k)), 60);
+    const r = jogar('cassius.livros.2', carregarEntreTiros, 60);
     expect(r.feitos).toBeGreaterThanOrEqual(4);
   });
   it('Cassius, Debaixo da chuva: atravessa com a muralha que anda', () => {
@@ -261,7 +269,9 @@ describe('os 36 treinos da forja', () => {
   it('Octavius, Por baixo do golpe: 5 rolagens na hora', () => {
     const r = jogar('octavius.tridente.1', (s, k) => {
       const i = perto(s);
-      return { esquiva: !!i && i.estado === 'ataca' && Math.abs(i.x - s.heroi.x) < 2.6 && k % 8 < 2 };
+      // (o ataque forte e o terrível: rola no fim do aviso amarelo/vermelho)
+      const fimDoAviso = !!i?.pesado && i.pesado.fase === 'aviso' && i.pesado.ate - s.t < 0.08;
+      return { esquiva: fimDoAviso || (!!i && i.estado === 'ataca' && !i.pesado && Math.abs(i.x - s.heroi.x) < 2.6 && k % 8 < 2) };
     }, 90);
     expect(r.feitos).toBeGreaterThanOrEqual(5);
   });

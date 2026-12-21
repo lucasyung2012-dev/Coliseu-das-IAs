@@ -105,7 +105,7 @@ describe('o Titã (Censor)', () => {
   });
   it('a Resposta Única: o golpe aprendido não entra e ele revida', () => {
     let s = arena('censor-tita', { estado: 'atordoado', estadoAte: 99 }, 9, 8);
-    s = { ...s, memoria: { ultimos: [], aprendidos: ['golpe'] } };
+    s = { ...s, memoria: { vistos: { golpe: [s.t, s.t] } } };
     s = rodar(tocar(s), {}, 0.2);
     expect(chefe(s).vida).toBe(CHEFES_ACAO['censor-tita']!.vida);
     expect(s.heroi.vida).toBeLessThan(s.heroi.vidaMax);

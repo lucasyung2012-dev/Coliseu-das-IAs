@@ -1,4 +1,4 @@
-import { ANIMO_MAX, dentroDoOval, ehIntervalo, passoAcao, SEM_ENTRADA, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { ANIMO_MAX, CARGA_CHEIA, CARREGADO, dentroDoOval, ehIntervalo, passoAcao, SEM_ENTRADA, vezesVisto, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 import { dentroDaArea } from '@/game/acao/ataquesProprios';
 import { escolherVantagem, montarOndas, ondaDaLista, opcoesDoIntervalo } from '@/game/historia/ondasColiseu';
 import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
@@ -17,7 +17,16 @@ import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
  *   saber o que fazer e não chega tão perto quanto devia.
  * Cada robô demora um pouco para reagir (um tempo que varia com a semente), então a mesma onda dá resultados diferentes.
  */
-export type Habilidade = 'fraco' | 'medio' | 'bom' | 'queda' | 'forte' | 'iniciante';
+export type Habilidade = 'fraco' | 'medio' | 'bom' | 'queda' | 'forte' | 'iniciante' | 'leitor' | 'spam' | 'spamAr' | 'carregado';
+/**
+ * Os robôs que LEEM o inimigo (21/12/2026, os três tipos de ataque e a memória nova). Todos defendem igual ao "bom"
+ * e ainda leem o ATAQUE FORTE (amarelo: defesa na hora certa) e o GOLPE TERRÍVEL (vermelho: pula ou sai de perto);
+ * muda só o jeito de bater:
+ * - leitor: varia (sequência, golpe no ar, golpe carregado) olhando o que o inimigo já viu, e guarda o golpe
+ *   carregado para quando ele está tonto ou cansado;
+ * - spam: só a sequência, sem parar; spamAr: só pula e bate no ar; carregado: só o golpe carregado (cheio).
+ */
+const LEEM: Habilidade[] = ['leitor', 'spam', 'spamAr', 'carregado'];
 export const HABILIDADES: Habilidade[] = ['fraco', 'medio', 'bom'];
 export const TRUQUES: Habilidade[] = ['queda', 'forte'];
 
@@ -138,9 +147,19 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
   // o iniciante: o que ele está apertando agora e até quando
   let acao: 'nada' | 'golpe' | 'defesa' | 'esquiva' = 'nada';
   let acaoAte = 0;
+  // os que leem: o jeito de bater de agora e até quando
+  let jeito: 'golpe' | 'ar' | 'forte' | 'correndo' | 'recua' | null = null;
+  let afastou = false;
+  let jeitoAte = 0;
+  const le = LEEM.includes(hab);
+  const ehBom = hab === 'bom' || le;
   return (s: EstadoAcao) => {
     quadro++;
     if (hab === 'iniciante') return iniciante(s);
+    if (le) {
+      const p = lerPesado(s);
+      if (p) return p;
+    }
     const e: Entrada = { ...SEM_ENTRADA, cima: false, baixo: false };
     const h = s.heroi;
     const hz = h.z ?? 0;
@@ -151,7 +170,7 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
 
     // as ameaças que ele já percebeu (cada uma só depois do tempo de reação)
     let perigo: Ameaca[] = [];
-    if (hab === 'medio' || hab === 'bom') {
+    if (hab === 'medio' || ehBom) {
       for (const a of ameacas(s)) {
         if (!visto.has(a.chave)) visto.set(a.chave, s.t + reacao());
         if (s.t >= visto.get(a.chave)!) perigo.push(a);
@@ -160,7 +179,7 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
       perigo = perigo.sort((a, b) => a.em - b.em);
     }
 
-    if (hab === 'bom') {
+    if (ehBom) {
       // o especial: com gente perto (ou um chefão)
       if (h.animo >= ANIMO_MAX && alvo && (alvos.filter((i) => dist(i.x, i.z ?? 0, h.x, hz) < 4).length >= 2 || alvo.gen?.chefe || alvo.chefe) && d < 4) {
         e.especial = !tecla;
@@ -232,7 +251,7 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
       }
       return e;
     }
-    if (hab === 'bom') {
+    if (ehBom) {
       const chefe = s.inimigos.find((i) => vivo(i) && (i.gen?.chefe || i.chefe || i.tipo === 'fornalha' || i.tipo === 'arquivista' || i.tipo === 'leao'));
       if (chefe) {
         if (chefe.vida !== vidaChefe) {
@@ -281,6 +300,7 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
         return e;
       }
     }
+    if (le) return bater(s, e, alvo, d);
     if (hab === 'forte') {
       if (d < 2.4) {
         segurando += DT;
@@ -295,6 +315,137 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
     }
     return e;
   };
+  /** O ATAQUE FORTE (amarelo) e o GOLPE TERRÍVEL (vermelho) de quem está perto: o que fazer agora (ou nada). */
+  function lerPesado(s: EstadoAcao): Entrada | null {
+    const h = s.heroi;
+    const hz = h.z ?? 0;
+    const i = s.inimigos.find((x) => vivo(x) && x.pesado && !x.pesado.acertou && dist(x.x, x.z ?? 0, h.x, hz) < 6);
+    const p = i?.pesado;
+    if (!i || !p) return null;
+    // percebe o brilho depois do tempo de reação (como os outros avisos)
+    // (cada golpe pesado remarca o próximo: forteEm e terrivelEm mudam, então a chave é de um golpe só)
+    const chave = `pesado|${i.id}|${i.forteEm}|${i.terrivelEm}`;
+    if (!visto.has(chave)) visto.set(chave, s.t + reacao());
+    if (s.t < visto.get(chave)!) return null;
+    jeito = null;
+    segurando = 0;
+    const e: Entrada = { ...SEM_ENTRADA, cima: false, baixo: false };
+    const d = dist(i.x, i.z ?? 0, h.x, hz);
+    const falta = p.fase === 'aviso' ? p.ate - s.t : 0;
+    if (p.tipo === 'terrivel') {
+      // contra o golpe no ar: fica no chão e sai de perto; no chão: pula bem na hora (ou sai de perto, se dá tempo)
+      if (p.alto || (falta > 0.5 && d < 4.2)) {
+        andarPara(e, s, h.x + (h.x - i.x || 1) * 3, hz);
+        return e;
+      }
+      if (falta < 0.22 && h.noChao) e.pular = true;
+      return e;
+    }
+    // o forte: a defesa na hora certa (quando o golpe vai chegar: o fim do aviso e o passo até encostar)
+    const chega = falta + Math.max(0, d - 2.1) / 7;
+    if (chega < 0.1) {
+      e.defesa = true;
+      e.dir = i.x > h.x + 0.05;
+      e.esq = i.x < h.x - 0.05;
+    }
+    return e;
+  }
+  /** Os que leem: o jeito de bater de cada um. */
+  function bater(s: EstadoAcao, e: Entrada, alvo: Inimigo, d: number): Entrada {
+    const h = s.heroi;
+    const perto = d < (alvo.gen?.chefe || alvo.chefe ? 2.6 : 1.8);
+    const tonto = alvo.estado === 'atordoado' && alvo.estadoAte - s.t > CARGA_CHEIA + 0.3;
+    const podeCarregar = !h.cansado && h.folego >= CARREGADO.folego + 5;
+    // segurando o carregado: solta quando enche (ou se o inimigo acordou)
+    if (h.segurandoDesde !== null && (jeito === 'forte' || hab === 'carregado')) {
+      const cheio = h.carregandoDesde != null && s.t - h.carregandoDesde >= CARGA_CHEIA;
+      e.golpe = !cheio;
+      if (cheio) jeito = null;
+      return e;
+    }
+    if (hab === 'carregado') {
+      if (perto && podeCarregar) e.golpe = true;
+      return e;
+    }
+    if (hab === 'spam') {
+      if (perto) {
+        e.golpe = !tecla;
+        tecla = !tecla;
+      }
+      return e;
+    }
+    if (hab === 'spamAr') {
+      if (d < 2.6) {
+        if (h.noChao) e.pular = quadro % 2 === 0;
+        else if (h.vy < 2) {
+          e.golpe = !tecla;
+          tecla = !tecla;
+        }
+      }
+      return e;
+    }
+    // o leitor: depois da defesa na hora certa, o contra-ataque (não conta na memória)
+    if (s.t < h.devolverAte && perto && jeito !== 'forte') {
+      e.golpe = !tecla;
+      tecla = !tecla;
+      return e;
+    }
+    if (jeito && s.t >= jeitoAte) jeito = null;
+    // tonto: bate (tonto não defende nada); tonto por bastante tempo, o golpe carregado
+    if (alvo.estado === 'atordoado' && jeito !== 'forte') {
+      if (tonto && podeCarregar) {
+        jeito = 'forte';
+        jeitoAte = s.t + 2;
+      } else if (perto) {
+        e.golpe = !tecla;
+        tecla = !tecla;
+        return e;
+      }
+    }
+    // escolhe o jeito que o inimigo menos viu
+    if (!jeito) {
+      const ops = (['golpe', 'correndo', 'ar'] as const).filter((j) => vezesVisto(s, j) < 2);
+      if (podeCarregar && vezesVisto(s, 'forte') === 0) ops.push('forte' as never);
+      jeito = ops.length ? [...ops].sort((a, b) => vezesVisto(s, a) - vezesVisto(s, b))[0]! : 'recua';
+      afastou = false;
+      jeitoAte = s.t + (jeito === 'golpe' ? 0.6 : jeito === 'ar' ? 0.9 : jeito === 'recua' ? 0.8 : jeito === 'correndo' ? 2.5 : 2);
+    }
+    if (jeito === 'recua') {
+      // sem jeito novo: dá um passo para trás e espera ele esquecer (ou se abrir)
+      if (d < 2.4) andarPara(e, s, h.x + (h.x - alvo.x || 1) * 2, h.z ?? 0);
+      return e;
+    }
+    if (jeito === 'correndo') {
+      // afasta um pouco e volta correndo (o golpe correndo)
+      if (!afastou && d < 3.4) {
+        andarPara(e, s, h.x + (h.x - alvo.x || 1) * 2, h.z ?? 0);
+        return e;
+      }
+      afastou = true;
+      andarPara(e, s, alvo.x, alvo.z ?? 0, 0);
+      if (perto && h.correndoDesde !== null && s.t - h.correndoDesde >= 0.45) {
+        e.golpe = true;
+        jeito = null;
+      }
+      return e;
+    }
+    if (!perto) return e;
+    if (jeito === 'forte') {
+      e.golpe = true;
+      return e;
+    }
+    if (jeito === 'ar') {
+      if (h.noChao) e.pular = quadro % 2 === 0;
+      else if (h.vy < 2) {
+        e.golpe = !tecla;
+        tecla = !tecla;
+      }
+      return e;
+    }
+    e.golpe = !tecla;
+    tecla = !tecla;
+    return e;
+  }
   function iniciante(s: EstadoAcao): Entrada {
     const e: Entrada = { ...SEM_ENTRADA, cima: false, baixo: false };
     const h = s.heroi;

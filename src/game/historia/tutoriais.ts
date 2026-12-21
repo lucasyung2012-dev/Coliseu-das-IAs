@@ -23,6 +23,8 @@ export interface PassoAula {
   dura?: number;
   /** O professor reage quando o jogador erra (o texto troca por um instante): os tipos de evento e a fala. */
   erros?: { tipos: string[]; texto: string }[];
+  /** Um desenho em pixel junto da fala: o botão do GOLPE sendo SEGURADO (a barrinha enchendo) ou SOLTO. */
+  desenho?: 'segurar' | 'soltar';
 }
 
 export interface AulaLuta {

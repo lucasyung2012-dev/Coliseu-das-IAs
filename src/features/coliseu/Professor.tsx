@@ -69,9 +69,53 @@ export function BalaoProfessor({ passo, n, total, erro, onPular, naFaixa }: { pa
             )}
           </span>
         </span>
-        <span className={`mt-[0.4vmin] block text-[max(12px,2.3vmin)] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
+        <span className="mt-[0.4vmin] flex items-center gap-[1.2vmin]">
+          {passo.desenho && <DesenhoBotaoSegurado jeito={passo.desenho} />}
+          <span className={`block text-[max(12px,2.3vmin)] leading-snug ${erro ? 'text-[#ffb070]' : 'text-white'}`}>{erro ?? passo.texto}</span>
+        </span>
       </span>
     </div>
+  );
+}
+
+/**
+ * O DESENHO DO BOTÃO SEGURADO (21/12/2026, a aula do golpe carregado): em pixel, o botão redondo do GOLPE com o dedo
+ * em cima e a barrinha embaixo enchendo (segurar) ou o dedo subindo e o estouro (soltar). Anima sozinho (SVG).
+ */
+export function DesenhoBotaoSegurado({ jeito }: { jeito: 'segurar' | 'soltar' }) {
+  const segurar = jeito === 'segurar';
+  return (
+    <svg viewBox="0 0 24 24" shapeRendering="crispEdges" className="block w-[max(34px,6vmin)] shrink-0" role="img" aria-label={segurar ? 'segure o botão do golpe' : 'solte o botão do golpe'} data-desenho={jeito}>
+      {/* o botão do GOLPE (redondo, vermelho, com o gládio) */}
+      <rect x="5" y="6" width="12" height="2" fill="#7a1a1a" />
+      <rect x="3" y="8" width="16" height="8" fill="#c0283c" />
+      <rect x="5" y="16" width="12" height="2" fill="#7a1a1a" />
+      <rect x="3" y="8" width="2" height="8" fill="#7a1a1a" />
+      <rect x="17" y="8" width="2" height="8" fill="#7a1a1a" />
+      <rect x="10" y="8" width="2" height="6" fill="#f4e2b4" />
+      <rect x="8" y="12" width="6" height="1" fill="#f4e2b4" />
+      {/* o dedo: apertado (segurar) ou subindo (soltar) */}
+      <g>
+        <rect x="12" y="2" width="4" height="7" fill="#f0c090" stroke="#000" strokeWidth="0.5" />
+        <rect x="12" y="2" width="4" height="2" fill="#f8dcc0" />
+        {segurar ? null : <animateTransform attributeName="transform" type="translate" values="0 2;0 -2;0 -2" dur="1s" repeatCount="indefinite" />}
+      </g>
+      {/* a barrinha do golpe carregado */}
+      <rect x="2" y="20" width="20" height="4" fill="#000" />
+      <rect x="3" y="21" width="18" height="2" fill="#2a1a10" />
+      <rect x="3" y="21" width={segurar ? 0 : 18} height="2" fill="#ffd04a">
+        {segurar ? <animate attributeName="width" values="0;6;12;18;18" dur="1.4s" repeatCount="indefinite" calcMode="discrete" /> : <animate attributeName="opacity" values="1;0.3;1" dur="0.5s" repeatCount="indefinite" />}
+      </rect>
+      {/* soltou: o estouro em volta */}
+      {!segurar && (
+        <g fill="#fff2a0">
+          <rect x="0" y="10" width="2" height="2" />
+          <rect x="20" y="10" width="2" height="2" />
+          <rect x="10" y="3" width="2" height="2" opacity="0.6" />
+          <animate attributeName="opacity" values="0;1;0" dur="1s" repeatCount="indefinite" />
+        </g>
+      )}
+    </svg>
   );
 }
 

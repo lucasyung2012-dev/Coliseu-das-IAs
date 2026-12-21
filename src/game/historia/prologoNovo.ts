@@ -66,9 +66,11 @@ export const LICOES_DO_BRUTUS: LicaoBrutus[] = [
     treino: { evento: 'pagina', quantos: 2, rotulo: 'DEFESAS NA HORA CERTA' },
     antes: [
       { quem: 'brutus', texto: 'Eu vou bater. Quando aparecer o sinal AMARELO, levanta o ESCUDO. Nem antes, nem depois.' },
-      { quem: 'brutus', texto: 'Defesa na hora certa vira PÁGINA. Página guardada é força para depois. Duas.' },
+      // RASCUNHO (21/12/2026: as páginas saíram; a defesa na hora certa deixa o inimigo tonto)
+      { quem: 'brutus', texto: 'Defesa na hora certa deixa o outro TONTO. Aí você bate. Duas.' },
     ],
-    depois: [{ quem: 'cassius', texto: 'Duas páginas. Eu sinto elas pesando, do jeito bom.' }],
+    // RASCUNHO
+    depois: [{ quem: 'cassius', texto: 'Duas! Ele ficou zonzo, do jeito bom.' }],
   },
   {
     id: 'esquivar',

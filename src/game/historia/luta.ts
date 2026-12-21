@@ -74,6 +74,21 @@ export interface DefInimigo {
   pecas?: number;
   /** Luta no escuro (Helios): a tela fica escura e o sinal só aparece com a LUZ. */
   escuro?: boolean;
+  /**
+   * OS TRÊS TIPOS DE ATAQUE da luta de ação (golpesPesados.ts): o ATAQUE FORTE (brilha amarelo, quebra a defesa
+   * comum) e o GOLPE TERRÍVEL (brilha vermelho, não dá para defender). Sem isso, saem do golpe mais forte dele.
+   * A luta clássica não usa.
+   */
+  forte?: GolpePesado;
+  terrivel?: GolpePesado;
+}
+
+/** O ataque forte ou o golpe terrível de um inimigo (só a luta de ação usa). */
+export interface GolpePesado {
+  nome: string;
+  dano: number;
+  /** Quanto tempo ele brilha antes de bater. */
+  sinalMs: number;
 }
 
 /** Golpes que o Brutus ensina no Ludus. */

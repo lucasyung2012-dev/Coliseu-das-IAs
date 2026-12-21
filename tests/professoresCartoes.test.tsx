@@ -126,8 +126,8 @@ describe('os cartões de tempo', () => {
 });
 
 /** Um estado de luta só com o que a aula olha. */
-const estado = (t: number, eventos: { tipo: string; t: number; texto?: string }[] = [], inimigos: { presoAte?: number }[] = []) =>
-  ({ t, eventos: eventos.map((e, i) => ({ id: i + 1, x: 0, y: 0, ...e })), inimigos, heroi: { x: 0, z: 0 } }) as unknown as EstadoAcao;
+const estado = (t: number, eventos: { tipo: string; t: number; texto?: string }[] = [], inimigos: { presoAte?: number }[] = [], carregandoDesde: number | null = null) =>
+  ({ t, eventos: eventos.map((e, i) => ({ id: i + 1, x: 0, y: 0, ...e })), inimigos, heroi: { x: 0, z: 0, carregandoDesde } }) as unknown as EstadoAcao;
 
 describe('os professores dos capítulos 1 e 2', () => {
   it('cada professor ensina na cena certa: Lívia e Sibila no Ato 1, o Vovô Pistão no Ato 2, com o gladiador dele', () => {
@@ -151,9 +151,13 @@ describe('os professores dos capítulos 1 e 2', () => {
     expect(professorDaCena('c1-luta1')).toBeUndefined();
   });
 
-  it('a Lívia leva a luta das páginas até a CITAÇÃO', () => {
-    const c = ondeEsta('c1-treino-paginas')!.cena;
-    expect(c.tipo === 'luta' && c.treino?.evento).toBe('citacao');
+  it('a Lívia e a Sibila levam a luta até o GOLPE CARREGADO (dois)', () => {
+    for (const id of ['c1-treino-paginas', 'h1-treino-luz']) {
+      const c = ondeEsta(id)!.cena;
+      expect(c.tipo === 'luta' && c.treino?.evento, id).toBe('quebra');
+      expect(c.tipo === 'luta' && c.treino?.quantos, id).toBe(2);
+      expect(c.tipo === 'luta' && c.treino?.rotulo, id).toMatch(/GOLPE CARREGADO/);
+    }
   });
 
   /** Anda a aula pelos estados, um de cada vez; devolve o passo de cada momento. */
@@ -165,37 +169,39 @@ describe('os professores dos capítulos 1 e 2', () => {
     });
   }
 
-  it('a aula da Lívia espera o jogador fazer: página, página, citação', () => {
-    const passos = andar(AULA_LIVIA, [
-      estado(0),
-      estado(5),
-      estado(6, [{ tipo: 'perfeito', t: 5.5 }]),
-      estado(9, [{ tipo: 'perfeito', t: 8 }]),
-      estado(12, [{ tipo: 'carga', t: 11 }]),
-    ]);
-    expect(passos).toEqual([0, 0, 1, 2, 3]);
-  });
+  for (const [nome, aula] of [['Lívia', AULA_LIVIA], ['Sibila', AULA_SIBILA]] as const)
+    it(`a aula da ${nome} em 2 passos, com o desenho do botão: SEGURE (a barra enche) e SOLTE`, () => {
+      expect(aula.passos.map((p) => p.desenho)).toEqual(['segurar', 'soltar']);
+      const passos = andar(aula, [
+        estado(0),
+        estado(2, [], [], 1.9),
+        estado(4, [], [], 3.5),
+        estado(6),
+        estado(8, [{ tipo: 'carregou', t: 7.5 }]),
+      ]);
+      expect(passos).toEqual([0, 0, 1, 1, 2]);
+    });
 
-  it('o Vovô Pistão: rolar na hora, contra-atacar e pescar com a rede', () => {
+  it('o Vovô Pistão: rolar na hora, contra-atacar, pescar com a rede, e depois o GOLPE CARREGADO', () => {
     const passos = andar(AULA_PISTAO, [
       estado(0),
       estado(4, [{ tipo: 'perfeito', t: 3 }]),
       estado(8, [{ tipo: 'golpe', t: 7, texto: 'devolver' }]),
       estado(9),
       estado(12, [], [{ presoAte: 13 }]),
+      estado(17),
+      estado(20, [], [], 19.5),
+      estado(24, [{ tipo: 'carregou', t: 23 }]),
     ]);
-    expect(passos).toEqual([0, 1, 2, 2, 3]);
-  });
-
-  it('a Sibila: duas defesas com o espelho', () => {
-    expect(andar(AULA_SIBILA, [estado(0), estado(4, [{ tipo: 'perfeito', t: 3 }]), estado(8, [{ tipo: 'perfeito', t: 7 }])])).toEqual([0, 1, 2]);
+    expect(passos).toEqual([0, 1, 2, 2, 3, 4, 5, 6]);
+    expect(AULA_PISTAO.passos.slice(-2).map((p) => p.desenho)).toEqual(['segurar', 'soltar']);
   });
 
   it('o professor reage quando o jogador erra (e a reação passa)', () => {
     const p = AULA_LIVIA.passos[0]!;
-    expect(erroDoPasso(p, estado(2, [{ tipo: 'bloqueio', t: 1.5 }]), estado(0))).toMatch(/Cedo demais/);
-    expect(erroDoPasso(p, estado(2, [{ tipo: 'dano', t: 1.5 }]), estado(0))).toMatch(/Levanta o escudo/);
-    expect(erroDoPasso(p, estado(6, [{ tipo: 'bloqueio', t: 1.5 }]), estado(0))).toBeNull();
+    expect(erroDoPasso(p, estado(2, [{ tipo: 'descarregou', t: 1.5 }]), estado(0))).toMatch(/bateu enquanto/);
+    expect(erroDoPasso(AULA_LIVIA.passos[1]!, estado(2, [{ tipo: 'semfolego', t: 1.5 }]), estado(0))).toMatch(/Sem fôlego/);
+    expect(erroDoPasso(p, estado(6, [{ tipo: 'descarregou', t: 1.5 }]), estado(0))).toBeNull();
     expect(erroDoPasso(AULA_PISTAO.passos[0]!, estado(2, [{ tipo: 'esquivou', t: 1.9 }]), estado(0))).toMatch(/Cedo/);
   });
 
@@ -206,7 +212,7 @@ describe('os professores dos capítulos 1 e 2', () => {
     rerender({ s: estado(0.1) });
     expect(result.current?.passo.quem).toBe('livia');
     act(() => result.current!.onPular());
-    expect(onAula).toHaveBeenCalledWith('prof-livia');
+    expect(onAula).toHaveBeenCalledWith('prof-livia-carregado');
     rerender({ s: estado(0.2) });
     expect(result.current).toBeNull();
     expect(aulasQueFaltam([AULA_LIVIA, AULA_PISTAO]).map((a) => a.id)).toEqual(['prof-pistao']);

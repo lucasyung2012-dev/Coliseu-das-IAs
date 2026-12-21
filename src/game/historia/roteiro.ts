@@ -517,12 +517,14 @@ const CAP1_CASSIUS: Capitulo = {
         { quem: 'narrador', texto: 'Na base da estátua do Guardião Zero, uma frase quase apagada: "O escudo certo, na hora certa, vira página de história."' },
         { quem: 'cassius', texto: 'Na hora certa... Não antes. Bem quando o golpe chega.' },
         { quem: 'narrador', texto: 'Um Incinerador pequeno, sozinho, vem pelo corredor. Hora de testar.' },
-        { quem: 'narrador', texto: 'TREINO DO GUARDIÃO: espere o sinal AMARELO e levante o ESCUDO NA ÚLTIMA HORA, quase quando o golpe bate. Cada bloqueio assim guarda uma PÁGINA.' },
+        // RASCUNHO (21/12/2026: as páginas saíram; o treino agora é o golpe carregado)
+        { quem: 'narrador', texto: 'TREINO DO GUARDIÃO: SEGURE o GOLPE (o Cassius brilha e a barrinha enche) e SOLTE perto do inimigo.' },
       ],
-      treino: { evento: 'pagina', quantos: 2, rotulo: 'PÁGINAS (bloqueie na última hora)' },
+      treino: { evento: 'quebra', quantos: 2, rotulo: 'GOLPE CARREGADO (segure o GOLPE e solte)' },
       depois: [
-        { quem: 'cassius', texto: 'Duas páginas! Elas ficam girando em volta de mim...' },
-        { quem: 'narrador', texto: 'Com páginas guardadas, o próximo GLÁDIO no inimigo ABERTO faz uma CITAÇÃO: bate muito mais forte (até 3 páginas).' },
+        // RASCUNHO
+        { quem: 'cassius', texto: 'Segurei, esperei, soltei. Ele voou longe!' },
+        { quem: 'narrador', texto: 'Cuidado: segurando o GOLPE, o Cassius fica parado. Se apanhar, perde a carga.' },
       ],
     },
     {

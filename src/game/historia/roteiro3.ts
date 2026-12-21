@@ -205,11 +205,13 @@ export const CAP1_HELIOS: Capitulo = {
         { quem: 'helios', texto: 'A lente rachada junta a luz num ponto só... e eu enxergo. Não o que é. O que VAI SER.' },
         { quem: 'narrador', texto: 'Em cima do Apagador aparece um olho: PRÓXIMO. Helios vê o próximo golpe antes do sinal. Até as fintas.' },
         { quem: 'helios', texto: 'Se eu sei o que vem, não preciso fugir cedo. Posso sumir no último instante, num passo de sombra.' },
-        { quem: 'narrador', texto: 'TREINO DO VIDENTE: olhe o PRÓXIMO, espere o golpe e aperte PASSO DE SOMBRA NA ÚLTIMA HORA. Cada passo assim junta uma LUZ.' },
+        // RASCUNHO (21/12/2026: a luz guardada saiu; o treino agora é o golpe carregado)
+        { quem: 'narrador', texto: 'TREINO DO VIDENTE: SEGURE o GOLPE (a lança junta luz) e SOLTE: a luz vai longe.' },
       ],
-      treino: { evento: 'luz', quantos: 2, rotulo: 'LUZ (lampejo na última hora)' },
+      treino: { evento: 'quebra', quantos: 2, rotulo: 'GOLPE CARREGADO (segure o GOLPE e solte)' },
       depois: [
-        { quem: 'helios', texto: 'Duas luzes girando em volta de mim. Quentes, como a lente.' },
+        // RASCUNHO
+        { quem: 'helios', texto: 'A luz saiu da lança e foi longe. Quente, como a lente.' },
         { quem: 'narrador', texto: 'Cuidado: Helios tem menos vida que os outros. Ele não aguenta apanhar muito. Enxergar antes é a defesa dele.' },
       ],
     },
@@ -220,7 +222,7 @@ export const CAP1_HELIOS: Capitulo = {
       falas: [
         { quem: 'lumen', texto: 'Uuh-uuh! (A Lumen pisca a luzinha três vezes, animado.)' },
         { quem: 'helios', texto: 'Eu sei, Lumen. A luz não serve só para ver. Serve para cegar quem quer apagar as estrelas.' },
-        { quem: 'narrador', texto: 'Quando o Ânimo encher, o especial do Helios é o ECLIPSE: os 3 próximos golpes do inimigo erram, e cada luz guardada vira um raio de sol.' },
+        { quem: 'narrador', texto: 'Quando o Ânimo encher, o especial do Helios é o ECLIPSE: os 3 próximos golpes do inimigo erram.' }, // RASCUNHO (a luz guardada saiu)
       ],
     },
     {

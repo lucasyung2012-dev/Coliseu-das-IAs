@@ -32,7 +32,8 @@ const EVENTOS_DO_TREINO: Partial<Record<EventoLuta['tipo'], string[]>> = {
   muralha: ['especial'],
   planob: ['especial'],
   eclipse: ['especial'],
-  citacao: ['carga'],
+  // a CITAÇÃO saiu (21/12/2026): quem ainda tiver esse treino conta o golpe carregado
+  citacao: ['golpe:forte'],
   arremate: ['acerto'],
   lampejo: ['golpe:forte'],
   revezamento: ['troca'],
@@ -81,7 +82,7 @@ export function LutaAcaoHistoria({
   vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
   /** OS PROFESSORES dos Atos 1 e 2 (professores.ts): a Lívia, a Sibila ou o Vovô Pistão ensinando no canto. */
   professor?: AulaLuta;
-  /** A primeira luta da História (motor.ts: COMECO): mais curta e a CITAÇÃO sai mais fácil. */
+  /** A primeira luta da História (motor.ts: COMECO): mais curta e mais calma. */
   comeco?: boolean;
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');

@@ -28,14 +28,20 @@ const fogo = (nome: string, sinalMs: number, dano: number, abertoMs: number, com
 const investida = (nome: string, sinalMs: number, dano: number, abertoMs: number): AtaqueInimigo => ({ nome, tipo: 'investida', sinalMs, dano, abertoMs });
 const finta = (sinalMs: number): AtaqueInimigo => ({ nome: 'Finta', tipo: 'finta', sinalMs, dano: 0, abertoMs: 0 });
 
+/*
+ * OS TRÊS TIPOS DE ATAQUE (21/12/2026, golpesPesados.ts): os golpes das fases são o ATAQUE FRACO. `forte` (brilha
+ * amarelo, quebra a defesa comum) e `terrivel` (brilha vermelho, não dá para defender) estão escritos à mão nas
+ * primeiras lutas (o Incinerador, os bonecos de treino, os primeiros guardas e o Leão); os outros saem do golpe
+ * mais forte de cada um. RASCUNHO: os nomes dos golpes fortes e terríveis (o Lucas troca).
+ */
 export const INIMIGOS: Record<string, DefInimigo> = {
   // ---------- Capítulo 1 do Cassius: os Incineradores e a Fornalha ----------
   // Luta 1: ensina o escudo (golpes de corpo, um pouco mais rápidos que antes).
-  incinerador: { id: 'incinerador', nome: 'Incinerador', vida: 42, contra: 10, fases: [{ ataques: [golpe('Faísca', 800, 12, 900)], pausaMs: [1000, 1500] }] },
+  incinerador: { id: 'incinerador', nome: 'Incinerador', forte: { nome: 'Soco de brasa', dano: 16, sinalMs: 950 }, terrivel: { nome: 'Caldeira estourando', dano: 24, sinalMs: 1500 }, vida: 42, contra: 10, fases: [{ ataques: [golpe('Faísca', 800, 12, 900)], pausaMs: [1000, 1500] }] },
   // Luta 2: rápido e com golpe duplo.
   'incinerador-veloz': {
     id: 'incinerador-veloz',
-    nome: 'Incinerador Veloz',
+    nome: 'Incinerador Veloz', forte: { nome: 'Faísca com tudo', dano: 15, sinalMs: 850 }, terrivel: { nome: 'Chuva de faíscas', dano: 22, sinalMs: 1400 },
     vida: 46,
     contra: 11,
     fases: [{ ataques: [golpe('Faísca rápida', 560, 11, 750), golpe('Faísca dupla', 700, 10, 800, 2, 380)], pausaMs: [800, 1200] }],
@@ -102,14 +108,14 @@ export const INIMIGOS: Record<string, DefInimigo> = {
   // A Guarda Pretoriana: soldados de aço que marcham no mesmo passo.
   'pretoriano-batedor': {
     id: 'pretoriano-batedor',
-    nome: 'Pretoriano Batedor',
+    nome: 'Pretoriano Batedor', forte: { nome: 'Clava pesada', dano: 20, sinalMs: 900 }, terrivel: { nome: 'Clava no chão', dano: 28, sinalMs: 1400 },
     vida: 70,
     contra: 14,
     fases: [{ ataques: [golpe('Clava', 700, 14, 850), golpe('Clava dupla', 650, 11, 850, 2, 350), finta(600)], pausaMs: [800, 1200] }],
   },
   'pretoriano-lanceiro': {
     id: 'pretoriano-lanceiro',
-    nome: 'Pretoriano Lanceiro',
+    nome: 'Pretoriano Lanceiro', forte: { nome: 'Lança com tudo', dano: 24, sinalMs: 900 }, terrivel: { nome: 'Lança girando', dano: 32, sinalMs: 1400 },
     vida: 78,
     contra: 15,
     fases: [{ ataques: [investida('Estocada de lança', 750, 18, 1000), finta(550), golpe('Cabo da lança', 600, 12, 750), investida('Estocada de lança', 650, 18, 950), golpe('Varredura', 650, 10, 900, 3, 330)], pausaMs: [700, 1100] }],
@@ -146,18 +152,18 @@ export const INIMIGOS: Record<string, DefInimigo> = {
   // O boneco de treino do Brutus (só nos treinos: bate fraco e devagar).
   'boneco-de-treino': {
     id: 'boneco-de-treino',
-    nome: 'Brutus (treino)',
+    nome: 'Brutus (treino)', forte: { nome: 'Espadada com força', dano: 6, sinalMs: 1000 }, terrivel: { nome: 'Rodopio do Brutus', dano: 9, sinalMs: 1500 },
     vida: 999,
     contra: 4,
     pecas: 0,
     fases: [{ ataques: [golpe('Espada de pau', 1000, 4, 1100), golpe('Espada de pau', 900, 4, 1000), finta(800)], pausaMs: [700, 1100] }],
   },
   // ---------- Os treinos da forja (06/12/2026): os bonecos do Ludus, os aprendizes e o Brutus de verdade ----------
-  'boneco-palha': { id: 'boneco-palha', nome: 'Boneco de palha', vida: 22, contra: 0, pecas: 0, fases: [{ ataques: [golpe('Braço de pau', 1000, 4, 1200)], pausaMs: [1200, 1800] }] },
-  'boneco-arqueiro': { id: 'boneco-arqueiro', nome: 'Arqueiro de palha', vida: 26, contra: 0, pecas: 0, fases: [{ ataques: [fogo('Pedrinha', 900, 6, 1000)], pausaMs: [900, 1400] }] },
-  'boneco-blindado': { id: 'boneco-blindado', nome: 'Boneco blindado', vida: 40, contra: 4, pecas: 0, escudoGigante: true, fases: [{ ataques: [golpe('Tranco de bronze', 950, 5, 1100)], pausaMs: [1100, 1600] }] },
-  'guarda-de-treino': { id: 'guarda-de-treino', nome: 'Guarda de treino', vida: 30, contra: 4, pecas: 0, fases: [{ ataques: [golpe('Espada de pau', 800, 6, 900), golpe('Duas pauladas', 750, 5, 900, 2, 380)], pausaMs: [800, 1200] }] },
-  'aprendiz-ludus': { id: 'aprendiz-ludus', nome: 'Aprendiz', vida: 45, contra: 6, pecas: 0, fases: [{ ataques: [golpe('Gládio de pau', 700, 7, 850), finta(600), golpe('Dois golpes', 650, 6, 850, 2, 340)], pausaMs: [700, 1100] }] },
+  'boneco-palha': { id: 'boneco-palha', nome: 'Boneco de palha', forte: { nome: 'Braço girando', dano: 6, sinalMs: 1050 }, terrivel: { nome: 'Palha voando', dano: 8, sinalMs: 1500 }, vida: 22, contra: 0, pecas: 0, fases: [{ ataques: [golpe('Braço de pau', 1000, 4, 1200)], pausaMs: [1200, 1800] }] },
+  'boneco-arqueiro': { id: 'boneco-arqueiro', nome: 'Arqueiro de palha', forte: { nome: 'Pedra grande', dano: 8, sinalMs: 1000 }, terrivel: { nome: 'Chuva de pedrinhas', dano: 10, sinalMs: 1500 }, vida: 26, contra: 0, pecas: 0, fases: [{ ataques: [fogo('Pedrinha', 900, 6, 1000)], pausaMs: [900, 1400] }] },
+  'boneco-blindado': { id: 'boneco-blindado', nome: 'Boneco blindado', forte: { nome: 'Tranco forte', dano: 8, sinalMs: 1050 }, terrivel: { nome: 'Pisão de bronze', dano: 10, sinalMs: 1500 }, vida: 40, contra: 4, pecas: 0, escudoGigante: true, fases: [{ ataques: [golpe('Tranco de bronze', 950, 5, 1100)], pausaMs: [1100, 1600] }] },
+  'guarda-de-treino': { id: 'guarda-de-treino', nome: 'Guarda de treino', forte: { nome: 'Paulada forte', dano: 9, sinalMs: 950 }, terrivel: { nome: 'Roda de pauladas', dano: 12, sinalMs: 1500 }, vida: 30, contra: 4, pecas: 0, fases: [{ ataques: [golpe('Espada de pau', 800, 6, 900), golpe('Duas pauladas', 750, 5, 900, 2, 380)], pausaMs: [800, 1200] }] },
+  'aprendiz-ludus': { id: 'aprendiz-ludus', nome: 'Aprendiz', forte: { nome: 'Gládio com força', dano: 10, sinalMs: 900 }, terrivel: { nome: 'Pulo do aprendiz', dano: 14, sinalMs: 1450 }, vida: 45, contra: 6, pecas: 0, fases: [{ ataques: [golpe('Gládio de pau', 700, 7, 850), finta(600), golpe('Dois golpes', 650, 6, 850, 2, 340)], pausaMs: [700, 1100] }] },
   'brutus-prova': {
     id: 'brutus-prova',
     nome: 'Brutus',
@@ -318,7 +324,7 @@ export const INIMIGOS: Record<string, DefInimigo> = {
   // Chefão: o Leão Mecânico. O RUGIDO (vermelho) atravessa o escudo; as garras vêm em combo.
   'leao-mecanico': {
     id: 'leao-mecanico',
-    nome: 'O Leão Mecânico',
+    nome: 'O Leão Mecânico', forte: { nome: 'Patada de bronze', dano: 18, sinalMs: 1000 }, terrivel: { nome: 'Rugido terrível', dano: 26, sinalMs: 1500 },
     vida: 280,
     chefao: true,
     contra: 24,
@@ -400,7 +406,7 @@ export const INIMIGOS: Record<string, DefInimigo> = {
   // ---------- Caminho do Octavius: Capítulo 2, As Galés ----------
   'guarda-chicote': {
     id: 'guarda-chicote',
-    nome: 'Guarda do Chicote',
+    nome: 'Guarda do Chicote', forte: { nome: 'Chicotada forte', dano: 22, sinalMs: 900 }, terrivel: { nome: 'Chicote em roda', dano: 30, sinalMs: 1400 },
     vida: 70,
     contra: 13,
     fases: [{ ataques: [investida('Chicotada longa', 750, 16, 950), golpe('Lanterna', 650, 12, 800), finta(600), golpe('Chicote duplo', 650, 9, 850, 2, 360)], pausaMs: [800, 1200] }],
@@ -700,7 +706,7 @@ export const INIMIGOS: Record<string, DefInimigo> = {
   // ---------- Caminho do Helios: Capítulo 1, O Céu Proibido (Observatório) ----------
   apagador: {
     id: 'apagador',
-    nome: 'Apagador de Estrelas',
+    nome: 'Apagador de Estrelas', forte: { nome: 'Abafador pesado', dano: 17, sinalMs: 950 }, terrivel: { nome: 'Nuvem de fuligem', dano: 24, sinalMs: 1450 },
     vida: 48,
     contra: 10,
     fases: [{ ataques: [golpe('Abafador', 800, 12, 950), fogo('Fumaça preta', 900, 14, 1000), finta(750)], pausaMs: [1000, 1400] }],

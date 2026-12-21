@@ -111,13 +111,14 @@ describe('o golpe na hora', () => {
     expect(f.heroi.folego).toBeLessThanOrEqual(100 - 18);
   });
 
-  it('a memória do inimigo: o forte conta como forte (o rápido do mesmo aperto não conta)', () => {
-    let s = comAlvo('cassius', 5);
-    for (let k = 0; k < 3; k++) s = rodar(segurarESoltar(s), {}, 0.7);
-    expect(s.memoria.aprendidos).toEqual(['forte']);
-    let t = comAlvo('cassius', 5);
-    for (let k = 0; k < 3; k++) t = rodar(passo(t, { golpe: true }), {}, 0.6);
-    expect(t.memoria.aprendidos).toEqual(['golpe']);
+  it('a memória do inimigo: dois carregados seguidos já são lidos; o rápido do mesmo aperto não conta', () => {
+    let s: EstadoAcao = { ...comAlvo('cassius', 3), comeco: false };
+    for (let k = 0; k < 2; k++) s = rodar(segurarESoltar(s), {}, 0.7);
+    expect(s.memoria.resposta?.tipo).toBe('forte');
+    let t: EstadoAcao = { ...comAlvo('cassius', 3), comeco: false };
+    t = rodar(segurarESoltar(t), {}, 0.7);
+    expect(t.memoria.vistos.golpe ?? []).toEqual([]);
+    expect(t.memoria.vistos.forte?.length).toBe(1);
   });
 
   it('o golpe forte de perto dá um passo até quem o golpe rápido empurrou (e acerta)', () => {
@@ -125,16 +126,15 @@ describe('o golpe na hora', () => {
     const f = rodar(segurarESoltar(s), {}, 0.5);
     const golpes = f.eventos.filter((ev) => ev.tipo === 'acerto').length;
     expect(golpes).toBeGreaterThanOrEqual(2);
-    expect(999 - f.inimigos[0]!.vida).toBeGreaterThan(9 + 12);
+    // (carregado só um instante, o golpe carregado fica pouco acima de um golpe normal)
+    expect(999 - f.inimigos[0]!.vida).toBeGreaterThan(9 + 9);
   });
 
-  it('o Golpe Carregado do Cassius conta os brilhos pelo tempo carregando', () => {
-    const base = sozinho();
-    const s0: EstadoAcao = { ...base, arvore: { cassius: { nivel: 0, poderes: ['cassius.gladio.2'] } } };
-    let s = passo(s0, { golpe: true });
-    s = rodar(s, { golpe: true }, 1.4);
+  it('o Golpe Carregado guarda quanto carregou (0 a 1, cheio em ~0,9 s)', () => {
+    let s = passo(sozinho(), { golpe: true });
+    s = rodar(s, { golpe: true }, 1.6);
     s = passo(s, {});
     expect(s.heroi.golpe?.momento).toBe('forte');
-    expect(s.heroi.golpe?.carga).toBe(3);
+    expect(s.heroi.golpe?.carga).toBe(1);
   });
 });

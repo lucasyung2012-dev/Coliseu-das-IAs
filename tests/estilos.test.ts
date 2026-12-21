@@ -154,9 +154,10 @@ describe('sem estilo, a luta continua igual', () => {
 
 describe('o capítulo 1 ensina o jeito de lutar de cada um', () => {
   it.each([
-    ['claude', 'pagina'],
+    // (21/12/2026: as páginas e a luz saíram; o capítulo 1 do Cassius e do Helios ensina o GOLPE CARREGADO)
+    ['claude', 'quebra'],
     ['chatgpt', 'tropeco'],
-    ['gemini', 'luz'],
+    ['gemini', 'quebra'],
   ] as const)('%s: treino de %s', (ia, evento) => {
     const cap1 = CAPITULOS[ia][0]!;
     const treino = cap1.cenas.find((c) => c.tipo === 'luta' && c.treino);

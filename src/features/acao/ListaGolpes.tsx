@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { COMO_FAZER, ordemDaSequencia, type DefGladiador, type Momento } from '@/game/acao/golpes';
+import { CARREGADO } from '@/game/acao/motor';
 
 /**
  * A aba GOLPES da luta (19/12/2026: o Lucas achou "muito básica"). Cada golpe vira um cartão
@@ -9,6 +10,8 @@ import { COMO_FAZER, ordemDaSequencia, type DefGladiador, type Momento } from '@
  */
 
 type Ficha = string;
+/** RASCUNHO: como fazer o golpe carregado (o mesmo jeito nos três). */
+const TEXTO_CARREGADO = 'Segure GOLPE: a barrinha enche. Solte perto dele. Parado enquanto segura, e se apanhar perde a carga.';
 const FICHAS: Record<'seq1' | 'forte' | 'devolver' | 'correndo' | 'ar' | 'giro', Ficha[]> = {
   seq1: ['GOLPE', 'GOLPE', 'GOLPE'],
   forte: ['SEGURAR GOLPE', 'SOLTAR'],
@@ -136,8 +139,8 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
           {momentos.map((m) => (
             <Cartao
               key={m} icone={ICONE_MOMENTO[m] ?? arma} cor={gd.cor} fichas={FICHAS[m]}
-              texto={m === 'devolver' && gd.contraForte ? `${COMO_FAZER[m]}. Depois da defesa perfeita vira CONTRA PESADO.` : COMO_FAZER[m]}
-              nome={g[m].nome} dano={g[m].dano} alcance={alcanceDe(m)} folego={g[m].folego}
+              texto={m === 'forte' ? TEXTO_CARREGADO : m === 'devolver' && gd.contraForte ? `${COMO_FAZER[m]}. Depois da defesa perfeita vira CONTRA PESADO.` : COMO_FAZER[m]}
+              nome={m === 'forte' ? `GOLPE CARREGADO: ${g[m].nome}` : g[m].nome} dano={m === 'forte' ? Math.round(g.seq1.dano * CARREGADO.max) : g[m].dano} alcance={alcanceDe(m)} folego={g[m].folego}
             />
           ))}
         </ul>
@@ -179,9 +182,16 @@ export default function ListaGolpes({ gd, onVoltar }: { gd: DefGladiador; onVolt
 
         <p className="flex items-start gap-2 rounded bg-[#f2c14e14] p-2 text-[11px] text-[#f2c14e]">
           <span className="block w-4 shrink-0"><Icone nome="olho" className="w-full" /></span>
-          {/* RASCUNHO (20/12/2026, o Thiago: "o Censor" aparecia lutando contra o Leão) */}
-          Repetir o mesmo golpe 3 vezes faz o inimigo aprender: varie!
+          {/* RASCUNHO (21/12/2026: a memória refeita; ele defende o golpe repetido e responde com o ataque forte) */}
+          Repetir o mesmo golpe faz o inimigo ler você: ele defende esse golpe e responde com o ATAQUE FORTE. Varie, ou espere ele esquecer.
         </p>
+        {/* OS TRÊS TIPOS DE ATAQUE DOS INIMIGOS. RASCUNHO */}
+        <div className="flex flex-col gap-1 rounded border-2 border-white/15 bg-black/40 p-2 text-[11px] leading-snug">
+          <b className="font-pixel text-[9px] text-white/70">OS ATAQUES DELES</b>
+          <span><b className="text-white">FRACO</b> (sem brilho): o escudo segura.</span>
+          <span><b className="text-[#ffd04a]">FORTE</b> (brilha amarelo): quebra o escudo. Defenda na hora certa ou esquive.</span>
+          <span><b className="text-[#ff5a3a]">TERRÍVEL</b> (brilha vermelho): não dá para defender. Pule ou esquive. Depois ele cansa: bata!</span>
+        </div>
         <p className="text-[10px] text-white/50">Teclado: A/D anda · W pula · J golpe · K defesa · L esquiva · U especial · 1, 2, 3 troca · Esc pausa (aqui, Esc volta à luta).</p>
         <button type="button" className="pixel-box flex items-center gap-2 self-center px-4 py-2 font-pixel text-[10px]" onClick={onVoltar}>
           <span className="block w-3"><Icone nome="dir" className="w-full" /></span> VOLTAR À LUTA

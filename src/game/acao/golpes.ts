@@ -73,7 +73,8 @@ export const GLADIADORES_ACAO: Record<Quem, DefGladiador> = {
       seq1: { nome: 'CORTE', dano: 9, alcance: 1.4, antes: 0.09, ativo: 0.1, depois: 0.18, empurra: 1.8, atordoa: 0.3, folego: 8 },
       seq2: { nome: 'CORTE', dano: 9, alcance: 1.4, antes: 0.09, ativo: 0.1, depois: 0.18, empurra: 1.8, atordoa: 0.3, folego: 8 },
       seq3: { nome: 'ESTOCADA', dano: 15, alcance: 1.9, antes: 0.14, ativo: 0.12, depois: 0.3, empurra: 3.5, atordoa: 0.5, folego: 10 },
-      forte: { nome: 'PANCADA DE ESCUDO', dano: 13, alcance: 1.3, antes: 0.18, ativo: 0.12, depois: 0.3, empurra: 6, atordoa: 0.8, folego: 20 },
+      // O GOLPE CARREGADO (segurar GOLPE e soltar): o dano e o empurrão saem da carga (motor.ts: golpeCarregado)
+      forte: { nome: 'ESMAGADA DE GLÁDIO', dano: 13, alcance: 1.6, antes: 0.16, ativo: 0.12, depois: 0.32, empurra: 8, atordoa: 0.8, folego: 40 },
       devolver: { nome: 'DEVOLVER', dano: 18, alcance: 1.6, antes: 0.04, ativo: 0.12, depois: 0.2, empurra: 4, atordoa: 0.6, folego: 6 },
       correndo: { nome: 'INVESTIDA', dano: 11, alcance: 1.3, antes: 0.08, ativo: 0.24, depois: 0.25, empurra: 5, atordoa: 0.6, folego: 14, avanco: 9 },
       ar: { nome: 'QUEDA DE ESCUDO', dano: 13, alcance: 0, antes: 0.1, ativo: 0.05, depois: 0.3, empurra: 4, atordoa: 0.9, folego: 14, queda: { vy: -18, raio: 2.2 } },
@@ -98,7 +99,8 @@ export const GLADIADORES_ACAO: Record<Quem, DefGladiador> = {
       seq1: { nome: 'VARREDURA', dano: 6, alcance: 2.1, antes: 0.08, ativo: 0.1, depois: 0.14, empurra: 1.5, atordoa: 0.25, folego: 7 },
       seq2: { nome: 'VARREDURA', dano: 6, alcance: 2.1, antes: 0.08, ativo: 0.1, depois: 0.14, empurra: 1.5, atordoa: 0.25, folego: 7 },
       seq3: { nome: 'ESTOCADA TRIPLA', dano: 11, alcance: 2.5, antes: 0.12, ativo: 0.14, depois: 0.24, empurra: 3, atordoa: 0.4, folego: 10 },
-      forte: { nome: 'ARPÃO', dano: 6, alcance: 0, antes: 0.14, ativo: 0.06, depois: 0.25, empurra: 0, atordoa: 0.6, folego: 18, tiro: { tipo: 'arpao', vel: 15, alcance: 6 } },
+      // O GOLPE CARREGADO: gira o tridente (pega em volta) e a corrente do arpão puxa o inimigo até ele
+      forte: { nome: 'GIRO DO TRIDENTE', dano: 6, alcance: 0, antes: 0.14, ativo: 0.06, depois: 0.3, empurra: 0, atordoa: 0.6, folego: 40, tiro: { tipo: 'arpao', vel: 15, alcance: 6 } },
       devolver: { nome: 'CONTRA-ATAQUE', dano: 14, alcance: 1.9, antes: 0.04, ativo: 0.12, depois: 0.2, empurra: 3, atordoa: 0.6, folego: 6 },
       correndo: { nome: 'ESTOCADA CORRIDA', dano: 10, alcance: 2, antes: 0.08, ativo: 0.22, depois: 0.22, empurra: 4, atordoa: 0.5, folego: 12, avanco: 10 },
       ar: { nome: 'MERGULHO DO TRIDENTE', dano: 12, alcance: 0, antes: 0.08, ativo: 0.05, depois: 0.26, empurra: 3, atordoa: 0.7, folego: 12, queda: { vy: -16, vx: 6, raio: 1.6 } },
@@ -120,7 +122,8 @@ export const GLADIADORES_ACAO: Record<Quem, DefGladiador> = {
       seq1: { nome: 'LANÇA', dano: 5, alcance: 1.7, antes: 0.05, ativo: 0.08, depois: 0.1, empurra: 1, atordoa: 0.25, folego: 5 },
       seq2: { nome: 'LANÇA', dano: 5, alcance: 1.7, antes: 0.05, ativo: 0.08, depois: 0.1, empurra: 1, atordoa: 0.25, folego: 5 },
       seq3: { nome: 'ESTOCADA DE LUZ', dano: 10, alcance: 2.1, antes: 0.1, ativo: 0.12, depois: 0.24, empurra: 3, atordoa: 0.4, folego: 9, cega: 0.8 },
-      forte: { nome: 'RAIO DE LUZ', dano: 12, alcance: 0, antes: 0.2, ativo: 0.06, depois: 0.25, empurra: 2, atordoa: 0.4, folego: 20, tiro: { tipo: 'raio', vel: 18, alcance: 14 } },
+      // O GOLPE CARREGADO: a lança vira um raio de luz (mais carga, mais longe)
+      forte: { nome: 'RAIO DE LUZ', dano: 12, alcance: 0, antes: 0.2, ativo: 0.06, depois: 0.25, empurra: 2, atordoa: 0.4, folego: 40, tiro: { tipo: 'raio', vel: 18, alcance: 14 } },
       devolver: { nome: 'LAMPEJO DE VOLTA', dano: 14, alcance: 2.2, antes: 0.04, ativo: 0.12, depois: 0.2, empurra: 3, atordoa: 0.6, folego: 6 },
       correndo: { nome: 'ARREMETIDA DE LUZ', dano: 10, alcance: 2.2, antes: 0.08, ativo: 0.2, depois: 0.22, empurra: 4, atordoa: 0.5, folego: 12, avanco: 11 },
       ar: { nome: 'LANÇA DO CÉU', dano: 15, alcance: 0, antes: 0.12, ativo: 0.05, depois: 0.28, empurra: 3, atordoa: 0.8, folego: 13, queda: { vy: -20, raio: 1.3 } },

@@ -8,7 +8,7 @@ import { criarBot, DT, jogarOnda, type Habilidade } from './botsOndas';
 /**
  * AS PRIMEIRAS LUTAS MAIS FÁCEIS (21/12/2026, o Lucas: "o começo está difícil"). Os robôs de teste jogam as 3
  * primeiras lutas que quase todo mundo vê, no NORMAL:
- * - a Biblioteca (a primeira luta da História: o Incinerador, treino que não se perde; acaba na CITAÇÃO ou
+ * - a Biblioteca (a primeira luta da História: o Incinerador, treino que não se perde; acaba no 2º GOLPE CARREGADO ou
  *   quando ele cai): uns 40 a 60 s para quem joga normal;
  * - a onda de treino das Ondas (3 fraquinhos): uns 60 s;
  * - o Leão Mecânico (o primeiro chefão: na História, o duelo começa com 55% da vida; no modo ação, inteiro).
@@ -30,15 +30,21 @@ export interface Medida {
   vida: number;
 }
 
-/** Joga até acabar: a vitória, a derrota, o tempo ou (no treino da Biblioteca) a primeira CITAÇÃO. */
-export function jogar(s0: EstadoAcao, hab: Habilidade, semente: number, o: { citacao?: boolean; limite?: number } = {}): Medida {
+/** Joga até acabar: a vitória, a derrota, o tempo ou (no treino da Biblioteca) o segundo GOLPE CARREGADO. */
+export function jogar(s0: EstadoAcao, hab: Habilidade, semente: number, o: { carregados?: boolean; limite?: number } = {}): Medida {
   let s = s0;
   const bot = criarBot(hab, semente * 17 + 3);
   const limite = o.limite ?? 300;
+  let carregados = 0;
+  let ultimo = 0;
   for (let t = 0; t < limite; t += DT) {
     s = passoAcao(s, bot(s), DT);
-    const citou = o.citacao && s.eventos.some((ev) => ev.tipo === 'carga');
-    if (citou || s.fim === 'vitoria') return { venceu: true, tempo: t, vida: s.heroi.vida / s.heroi.vidaMax };
+    for (const ev of s.eventos) if (ev.id > ultimo) {
+      ultimo = ev.id;
+      if (ev.tipo === 'golpe' && ev.texto === 'forte') carregados++;
+    }
+    const treinou = o.carregados && carregados >= 2;
+    if (treinou || s.fim === 'vitoria') return { venceu: true, tempo: t, vida: s.heroi.vida / s.heroi.vidaMax };
     if (s.fim === 'derrota') return { venceu: false, tempo: t, vida: 0 };
   }
   return { venceu: false, tempo: limite, vida: s.heroi.vida / s.heroi.vidaMax };
@@ -58,7 +64,7 @@ export function media(f: (semente: number) => Medida) {
 }
 
 export const LUTAS = {
-  biblioteca: (hab: Habilidade, k: number) => jogar(biblioteca(), hab, k, { citacao: true }),
+  biblioteca: (hab: Habilidade, k: number) => jogar(biblioteca(), hab, k, { carregados: true }),
   ondasTreino: (hab: Habilidade, k: number) => {
     const r = jogarOnda(0, hab, k, { limite: 300, vantagens: [] });
     return { venceu: r.venceu, tempo: r.tempo, vida: r.venceu ? 1 - r.perdeu : 0 };
@@ -86,7 +92,7 @@ const LIMITES: Record<string, { venceu: number; tempo: number }> = {
 };
 
 describe('as primeiras lutas: o que mudou', () => {
-  it('a Biblioteca: o Incinerador com metade da vida, sem aprender, e qualquer escudo guarda página', () => {
+  it('a Biblioteca: o Incinerador com metade da vida, sem aprender, e qualquer escudo segura o ataque forte', () => {
     const s = biblioteca();
     const i = s.inimigos[0]!;
     expect(i.vidaMax).toBe(Math.round(Math.round(INIMIGOS.incinerador!.vida * VIDA_DA_HISTORIA) * COMECO.vida));

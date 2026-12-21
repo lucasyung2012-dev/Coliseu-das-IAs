@@ -1,5 +1,5 @@
 import { GLADIADORES_ACAO, type Quem } from '@/game/acao/golpes';
-import { inimigoDaHistoria, novaLutaHistoria, novaFornalha, novoArquivista, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
+import { inimigoDaHistoria, novaLutaHistoria, novaFornalha, novoArquivista, novoInimigo, novaLutaAcao, VIDA_DA_HISTORIA, passoAcao, SEGURAR_FORTE, SEM_ENTRADA, VIDA_INIMIGO, vezesVisto, type Entrada, type EstadoAcao, type Inimigo } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 
 /** A luta de ação, protótipo 2 (28/11/2026): os três gladiadores e os golpes por combinação. */
@@ -123,15 +123,18 @@ describe('cada um do seu jeito', () => {
 });
 
 describe('defesa, troca e Resposta Única', () => {
-  it('Cassius: bloqueio perfeito guarda uma página e o golpe seguinte vira DEVOLVER', () => {
+  it('Cassius: bloqueio perfeito deixa o inimigo tonto (não guarda mais nada)', () => {
     let s = novaLutaAcao();
-    s = { ...s, heroi: { ...s.heroi, x: 13.6, dir: 1 }, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, x: 15, estado: 'aviso' as const, ataque: 'soco' as const, estadoAte: 0.1 } : i)) };
-    s = rodar(s, { defesa: true }, 0.3);
-    expect(s.heroi.cargas).toBe(1);
+    s = { ...s, comeco: false, heroi: { ...s.heroi, x: 13.6, dir: 1 }, inimigos: s.inimigos.map((i) => (i.tipo === 'incinerador' ? { ...i, x: 15, estado: 'aviso' as const, ataque: 'soco' as const, estadoAte: 0.1 } : i)) };
+    let viuTonto = false;
+    for (let k = 0; k < 18; k++) {
+      s = passoAcao(s, { ...SEM_ENTRADA, defesa: true }, DT);
+      if (s.eventos.some((ev) => ev.tipo === 'tonto')) viuTonto = true;
+    }
+    expect(viuTonto).toBe(true);
     expect(s.heroi.vida).toBe(120);
-    s = rodar(s, {}, 0.02);
-    s = tocar(s);
-    expect(s.heroi.golpe?.momento).toBe('devolver');
+    expect(s.inimigos.find((i) => i.tipo === 'incinerador')!.estado).toBe('atordoado');
+    expect('cargas' in s.heroi).toBe(false);
   });
   it('trocar de gladiador (1, 2, 3) tem recarga', () => {
     let s = sozinho();
@@ -140,15 +143,21 @@ describe('defesa, troca e Resposta Única', () => {
     s = rodar(s, { troca: 'octavius' }, 0.05);
     expect(s.heroi.quem).toBe('helios');
   });
-  it('três golpes iguais: a máquina aprende; três diferentes: esquece', () => {
-    let s = sozinho();
-    for (let k = 0; k < 3; k++) s = rodar(tocar(s), {}, 0.45);
-    expect(s.memoria.aprendidos).toContain('golpe');
-    s = rodar(rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05), {}, 0.7);
-    s = rodar(s, { pular: true }, 0.2);
-    s = rodar(tocar(s), {}, 0.8);
-    s = rodar(tocar(s), {}, 0.45);
-    expect(s.memoria.aprendidos).toEqual([]);
+  it('três golpes iguais: a máquina lê e responde com o ATAQUE FORTE; com o tempo ela esquece', () => {
+    let s = alvo(sozinho(), 1.4, 999);
+    s = { ...s, comeco: false };
+    for (let k = 0; k < 3; k++) s = rodar(tocar(s), {}, 1);
+    expect(s.memoria.resposta?.tipo).toBe('forte');
+    // sem repetir, ela esquece sozinha (pelo tempo, não trocando de golpe)
+    let t = alvo(sozinho(), 1.4, 999);
+    t = { ...t, comeco: false };
+    for (let k = 0; k < 2; k++) t = rodar(tocar(t), {}, 1);
+    expect(vezesVisto(t, 'golpe')).toBe(2);
+    t = rodar(t, {}, 7);
+    expect(vezesVisto(t, 'golpe')).toBe(0);
+    // e o terceiro depois de esquecer não é lido
+    t = rodar(tocar(t), {}, 0.5);
+    expect(t.memoria.resposta).toBeUndefined();
   });
   it('o Incinerador cai e a luta termina em vitória', () => {
     let s = novaLutaAcao();

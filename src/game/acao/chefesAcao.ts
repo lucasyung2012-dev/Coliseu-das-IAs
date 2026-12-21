@@ -1,4 +1,4 @@
-import { ARENA, evento, golpearHeroi, naMarca, novoInimigo, zDasMarcas, type Adereco, type EstadoAcao, type Inimigo, type Projetil, marcarSombra, pertoNoChao, seguirSombra } from './motor';
+import { ARENA, conhece, evento, golpearHeroi, naMarca, novoInimigo, zDasMarcas, type Adereco, type EstadoAcao, type Inimigo, type Projetil, marcarSombra, pertoNoChao, seguirSombra } from './motor';
 import type { DefAdereco, TemaArena } from './temas';
 
 /**
@@ -294,10 +294,11 @@ function tita(versao: 'cassius' | 'octavius' | 'helios'): ChefeAcao {
       reflexos: 'REFLEXOS DOS DOIS LADOS: PULE O BAIXO, FIQUE NO CHÃO NO ALTO!',
     },
     copia: { tiro: (s, c) => tiroReto(s, c, 0.6, 6, 'olho', 7) },
-    // A RESPOSTA ÚNICA: o golpe que ele já aprendeu não entra, e ele revida na hora
+    // A RESPOSTA ÚNICA: o golpe que ele acabou de ver duas vezes (a memória, que esquece com o tempo) não entra,
+    // e ele revida na hora
     apanhou: (s, i, dano, resposta) => {
-      if (s.memoria.aprendidos.includes(resposta)) {
-        evento(s, 'previsto', i.x, 2.6);
+      if (resposta !== 'especial' && resposta !== 'cenario' && conhece(s, resposta)) {
+        evento(s, 'defendeu', i.x, 2.6);
         golpearHeroi(s, 10, i.x, false, i);
         return 0;
       }
