@@ -1,3 +1,4 @@
+import { DIFICULDADES, type DificuldadeLuta } from './dificuldade';
 import type { DefInimigo } from '../historia/luta';
 import { GLADIADORES_ACAO, ordemDaSequencia, type DefGolpe, type Momento, type Quem } from './golpes';
 import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
@@ -407,6 +408,8 @@ export interface Inimigo {
   lista?: [number, number];
   /** Nas Ondas: segundos a mais (ou a menos) no aviso do ataque próprio (o acerto de cada um, ondasColiseu.ts). */
   avisoMais?: number;
+  /** A vida dele já foi ajustada pela dificuldade (FÁCIL ou DIFÍCIL). */
+  difVida?: boolean;
   /**
    * Nas Ondas: quanto TUDO que ele faz machuca (o golpe, o golpe da família, o ataque próprio, os tiros dele),
    * em relação aos números da história. A curva das Ondas (ondasColiseu.ts) acerta isto onda a onda.
@@ -625,6 +628,8 @@ export interface EstadoAcao {
   naoPerde: boolean;
   /** A primeira luta da História (COMECO): o inimigo não aprende e qualquer defesa guarda página. */
   comeco?: boolean;
+  /** A DIFICULDADE DAS LUTAS (dificuldade.ts): sem isso, NORMAL. A tela põe a escolhida quando a luta começa. */
+  dificuldade?: DificuldadeLuta;
   /** Luta no escuro (o Helios enxerga melhor). */
   escuro: boolean;
   /** O lugar da arena e as coisas do cenário que dá para usar. */
@@ -1673,6 +1678,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   // NO INTERVALO DAS ONDAS (20/12/2026): as cartas estão na tela e o gladiador não pode andar; o fogo que ficou no
   // chão, o tiro que ainda voava ou a pedra do fundo não pegam nele
   if (s.intervalo) return 'falhou';
+  // A DIFICULDADE: no FÁCIL bate mais fraco, no DIFÍCIL mais forte
+  dano *= dificuldadeDe(s).dano;
   // nas Ondas, a força dele naquela onda (a curva)
   if (de?.danoMult) dano *= de.danoMult;
   // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
@@ -1687,7 +1694,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   }
   if (s.t < h.invulAte || s.t < h.esquivaAte) {
     // ESQUIVA PERFEITA do Octavius (rolar bem na hora): o próximo golpe vira contra-ataque.
-    if (d.esquiva.tipo === 'rolar' && s.t - h.esquivaDesde <= JANELA_PERFEITA + 0.1) {
+    if (d.esquiva.tipo === 'rolar' && s.t - h.esquivaDesde <= (JANELA_PERFEITA + 0.1) * dificuldadeDe(s).janela) {
       h.devolverAte = s.t + 0.7;
       ganharAnimo(h, ANIMO_GANHO.perfeita);
       evento(s, 'perfeito', h.x, 2.4);
@@ -1714,7 +1721,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     return 'refletiu';
   }
   if (h.defendendo && deFrente) {
-    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1) * (d.janelaPerfeita ?? 1);
+    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1) * (d.janelaPerfeita ?? 1) * dificuldadeDe(s).janela;
     // SEM FÔLEGO NA DEFESA: a guarda quebra (passa metade do golpe e ele fica tonto um instante)
     if (!perfeita && (h.cansado || h.folego <= 0)) {
       const real = Math.round((dano * FOLEGO.guardaPassa * d.fragil) / s.mult.defesa);
@@ -3554,6 +3561,33 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     const ganhoA = h.animo - s0.heroi.animo;
     if (ka && ganhoA > 0 && h.quem === s0.heroi.quem) h.animo = Math.min(ANIMO_MAX, s0.heroi.animo + ganhoA * CARTAS.animo(ka));
   }
+  ajustarDificuldade(s, s0);
   s.antes = e;
   return s;
+}
+
+/** Os multiplicadores da dificuldade desta luta (NORMAL se ela não tem). */
+export const dificuldadeDe = (s: Pick<EstadoAcao, 'dificuldade'>) => DIFICULDADES[s.dificuldade ?? 'normal'];
+
+/**
+ * A DIFICULDADE NO QUE OS INIMIGOS FAZEM (21/12/2026): a vida de cada um (uma vez, quando ele aparece: os reforços,
+ * as ondas novas e os filhotes também) e o aviso de cada ataque que começa neste passo (o brilho e os desenhos no
+ * chão duram mais no FÁCIL e menos no DIFÍCIL). O dano e a janela da defesa perfeita ficam no golpearHeroi.
+ */
+function ajustarDificuldade(s: EstadoAcao, s0: EstadoAcao) {
+  const m = dificuldadeDe(s);
+  if (m.vida === 1 && m.aviso === 1) return;
+  const antes = new Map(s0.inimigos.map((i) => [i.id, i]));
+  for (const i of s.inimigos) {
+    if (!i.difVida && i.tipo !== 'boneco' && i.estado !== 'morto' && m.vida !== 1) {
+      i.difVida = true;
+      i.vidaMax = Math.max(1, Math.round(i.vidaMax * m.vida));
+      i.vida = Math.max(1, Math.round(i.vida * m.vida));
+    }
+    const a = antes.get(i.id);
+    if (m.aviso === 1 || i.estado !== 'aviso' || (a && a.estado === 'aviso')) continue;
+    if (i.estadoAte > s.t) i.estadoAte = s.t + (i.estadoAte - s.t) * m.aviso;
+    // os desenhos no chão que nasceram agora (ataquesProprios.ts)
+    if (i.areas) i.areas = i.areas.map((ar) => (ar.desde >= s.t - 1e-9 && !ar.feito ? { ...ar, em: ar.desde + (ar.em - ar.desde) * m.aviso } : ar));
+  }
 }

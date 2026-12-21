@@ -1,3 +1,4 @@
+import { contaRecorde, dificuldadeLuta } from '@/game/acao/dificuldade';
 import { useEffect, useRef, useState } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { golpeLonge, pertoDoInimigo } from '@/game/historia/golpeLonge';
@@ -192,7 +193,8 @@ export function LutaAcaoHistoria({
         if (professor) marcarAula(professor.id);
         if (treino) return depois?.length ? setFase('depois') : onFim();
         const n = def?.chefao ? notaDosPontos(pontosDaLuta({ vidaPct: r.vidaPct, segundos: r.segundos, perfeitas: r.perfeitas, quedas })) : undefined;
-        onVitoria?.(r.pecas, n, quedas);
+        // no FÁCIL, a nota da plateia aparece mas não fica guardada (a DIFICULDADE DAS LUTAS)
+        onVitoria?.(r.pecas, contaRecorde(r.dificuldade ?? dificuldadeLuta()) ? n : undefined, quedas);
         if (n) {
           setNota(n);
           setFase('nota');

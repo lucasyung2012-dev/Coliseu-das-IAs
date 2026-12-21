@@ -1,3 +1,4 @@
+import { contaRecorde, dificuldadeLuta } from '@/game/acao/dificuldade';
 import { useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Quem } from '@/game/acao/golpes';
@@ -19,6 +20,8 @@ const albino = (texto: string, jeito?: Fala['jeito']): Fala => ({ quem: 'arauto'
 export function falasDoFim(ondas: number, p: PremioOndas): Fala[] {
   const f: Fala[] = [];
   if (ondas === 0) f.push(albino('Nenhuma onda? A plateia nem tinha sentado ainda. Bate o gongo de novo, vai.'));
+  // RASCUNHO: o Lucas reescreve
+  else if (p.semRecorde) f.push(albino(`${ondas} ${ondas === 1 ? 'onda' : 'ondas'} no FÁCIL! No FÁCIL o recorde não vale, mas a plateia aplaudiu de pé.`));
   else if (p.recordeNovo && p.recordeAntes > 0) f.push(albino(`${ondas} ONDAS! RECORDE NOVO! O antigo era ${p.recordeAntes}. Alguém escreve isso no muro!`, 'grito'));
   else if (p.recordeNovo) f.push(albino(`${ondas} ${ondas === 1 ? 'ONDA' : 'ONDAS'}! O primeiro recorde da arena é seu. Agora todo mundo vai querer bater.`, 'grito'));
   else f.push(albino(`${ondas} ${ondas === 1 ? 'onda' : 'ondas'}. O recorde continua ${p.recordeAntes}. A plateia gostou mesmo assim.`));
@@ -86,9 +89,11 @@ export function OndasColiseu({ save, quem, onGravar, onFim }: { save: SaveHistor
       aulas={aulas}
       onFim={(r) => {
         const ondas = r.ondas ?? 0;
-        const premio = premioDasOndas(save, ondas);
+        // no FÁCIL o recorde não conta (a DIFICULDADE DAS LUTAS)
+        const vale = contaRecorde(r.dificuldade ?? dificuldadeLuta());
+        const premio = premioDasOndas(save, ondas, undefined, vale);
         resultado.current = { ondas, premio };
-        onGravar(guardarOndas(save, ondas));
+        onGravar(guardarOndas(save, ondas, undefined, vale));
         tocar(premio.recordeNovo ? 'fanfarra' : 'palmas');
         setFase('fim');
       }}

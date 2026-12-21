@@ -9,6 +9,7 @@ import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
+import { contaRecorde, type DificuldadeLuta, dificuldadeLuta, escolherDificuldadeLuta, NOMES_DIFICULDADE_LUTA, ofereceuFacil, perdeuLuta, venceuLuta } from '@/game/acao/dificuldade';
 import { ANIMO_MAX, brilhosDaCarga, CARGA_MIN, folegoMaxDe, grandao, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
@@ -68,6 +69,18 @@ import type { EventoLuta } from '@/game/historia/luta';
 /** A largura da vista: 10 perto; a câmera abre até 16 para mostrar você e o inimigo ao mesmo tempo. */
 /** As falas de luta de cada gladiador (rascunho: o Lucas reescreve do jeito dele). */
 /** O nome de cada resposta (o que a máquina aprendeu), para a Anotação do Cassius. */
+/** A cor do nome da dificuldade no canto da luta. */
+const COR_DIFICULDADE = { facil: '#9fe85a', normal: '#f4e2b4', dificil: '#ff7a5a' } as const;
+/**
+ * A LUTA, para contar as derrotas seguidas (FICOU DIFÍCIL?): o modo, o lugar e quem começou a luta. Nas Ondas, só o
+ * treino conta (toda ida às Ondas acaba quando ele cai).
+ */
+export function chaveDaLuta(s: EstadoAcao, lugar?: string): string | null {
+  if (s.semFim) return 'ondas-treino';
+  const quem = [...new Set(s.inimigos.filter((i) => i.tipo !== 'boneco' && !i.copia && !i.id.startsWith('filhote') && !i.id.includes('-r')).map((i) => i.gen?.defId ?? i.chefe ?? i.tipo))].sort();
+  return `${s.modo}:${lugar ?? ''}:${quem.join(',')}`;
+}
+
 const NOME_DA_RESPOSTA: Record<string, string> = { golpe: 'SEQUÊNCIA', forte: 'GOLPE FORTE', devolver: 'CONTRA', correndo: 'CORRENDO', ar: 'NO AR', giro: 'GIRO' };
 
 const FALAS_DE_LUTA: Record<Quem, Record<'entrar' | 'perfeito' | 'cenario' | 'especial' | 'dano', string[]>> = {
@@ -479,7 +492,7 @@ export interface PropsArena {
   /** Sair sem terminar (o treino da forja: não gasta nada). */
   onSair?: () => void;
   /** Venceu (ou terminou o treino): quanto tempo levou. */
-  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number; ondas?: number }) => void;
+  onFim?: (r: { segundos: number; vidaPct: number; perfeitas: number; pecas: number; ondas?: number; dificuldade?: DificuldadeLuta }) => void;
   /** As Ondas do Coliseu: o recorde de antes (aparece em cima, do lado da onda de agora). */
   recorde?: number;
   /** Uma dica na tela agora (a onda de treino das Ondas), ou nada. */
@@ -553,6 +566,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const [quadroReplay, setQuadroReplay] = useState(0);
   const estado: EstadoAcao = replay ? (gravacao.current[Math.min(quadroReplay, gravacao.current.length - 1)] ?? estadoVivo) : estadoVivo;
   const historia = !!inicial;
+  // FICOU DIFÍCIL? A luta em que ele perdeu 3 vezes seguidas (o FÁCIL é oferecido uma vez só por luta)
+  const [ofertaFacil, setOfertaFacil] = useState<string | null>(null);
+  useEffect(() => {
+    const f = estadoVivo.fim;
+    if (!f) return;
+    const chave = chaveDaLuta(estadoVivo, lugar);
+    if (!chave) return;
+    if (f === 'vitoria' || (estadoVivo.semFim && estadoVivo.onda > 0)) venceuLuta(chave);
+    else if (perdeuLuta(chave)) setOfertaFacil(chave);
+  }, [estadoVivo.fim]);
   // UMA PAUSA SÓ (20/12/2026, os jogadores: "dois botões de pausa lado a lado"): na história, o MENU do quadro já
   // é a pausa; o II da luta só aparece quando não tem esse MENU (o protótipo das Ondas, as lutas soltas)
   const hudDoQuadro = useContext(HudContexto);
@@ -707,7 +730,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
       if (anda)
         setEstado((s) => {
           if (dt === 0) return s;
-          const novo = passoAcao(s, e, dt);
+          // A DIFICULDADE DAS LUTAS: a luta pega a escolhida nas Configurações no primeiro passo (e fica com ela até o fim)
+          const novo = passoAcao(s.dificuldade ? s : { ...s, dificuldade: dificuldadeLuta() }, e, dt);
           for (const ev of novo.eventos) {
             if ((ev.tipo !== 'acerto' && ev.tipo !== 'dano') || ev.id <= pausaAcerto.current.visto) continue;
             pausaAcerto.current.visto = ev.id;
@@ -941,6 +965,8 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
 
   const h = estado.heroi;
   const t = estado.t;
+  // no FÁCIL, o recorde das Ondas não conta (dificuldade.ts: contaRecorde)
+  const recordeVale = contaRecorde(estado.dificuldade ?? dificuldadeLuta());
   // a muralha: quanto tempo desde que ela nasceu (os livros caem um por um) e se algo bateu nela agora (os livros tremem)
   const evMuralha = [...estado.eventos].reverse().find((e) => e.tipo === 'especial' && e.texto === 'muralha');
   const kMuralha = evMuralha ? t - evMuralha.t : 9;
@@ -2347,11 +2373,16 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             {estado.semFim && !estado.fim && (
               <span className="pointer-events-none flex flex-col items-center justify-center whitespace-nowrap rounded-lg bg-black/70 px-[1.4vmin] py-[0.4vmin] leading-tight">
                 <span className="font-pixel text-[2vmin] text-[#ff8a6a]">{dica && estado.onda === 0 ? 'TREINO' : `ONDA ${estado.onda + 1}`}</span>
-                <span className={`font-pixel text-[1.3vmin] ${recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
-                  {recorde !== undefined && estado.onda > recorde ? 'RECORDE NOVO!' : `RECORDE ${recorde ?? 0}`}
+                <span className={`font-pixel text-[1.3vmin] ${recordeVale && recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
+                  {/* RASCUNHO: o Lucas reescreve */}
+                  {!recordeVale ? 'SEM RECORDE NO FÁCIL' : recorde !== undefined && estado.onda > recorde ? 'RECORDE NOVO!' : `RECORDE ${recorde ?? 0}`}
                 </span>
               </span>
             )}
+            {/* A DIFICULDADE, pequena no canto (21/12/2026) */}
+            <span className="dificuldade-luta pointer-events-none flex items-center rounded-lg bg-black/55 px-[1vmin] font-pixel text-[max(7px,1.2vmin)]" style={{ color: COR_DIFICULDADE[estado.dificuldade ?? dificuldadeLuta()] }} title="Dificuldade (muda nas Configurações)">
+              {NOMES_DIFICULDADE_LUTA[estado.dificuldade ?? dificuldadeLuta()]}
+            </span>
             <button type="button" className="flex min-h-[44px] min-w-[44px] items-center justify-center rounded-lg px-[1.6vmin] font-pixel text-[max(10px,1.8vmin)] bg-black/55 text-[#f4e2b4]" onClick={() => setAjuda(true)}>
               GOLPES
             </button>
@@ -2769,12 +2800,29 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             {estado.semFim && estado.fim === 'derrota' && (
               <div className="conta-pecas flex flex-col items-center gap-[1vmin]">
                 <span className="font-pixel text-[3.4vmin] text-[#ff8a6a]">ONDAS VENCIDAS: {estado.onda}</span>
-                <span className={`font-pixel text-[2.2vmin] ${recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
-                  {recorde !== undefined && estado.onda > recorde ? `RECORDE NOVO! (ANTES: ${recorde})` : `RECORDE: ${recorde ?? 0}`}
+                <span className={`font-pixel text-[2.2vmin] ${recordeVale && recorde !== undefined && estado.onda > recorde ? 'text-[#f2c14e]' : 'text-white/70'}`}>
+                  {/* RASCUNHO: o Lucas reescreve */}
+                  {!recordeVale ? `NO FÁCIL O RECORDE NÃO CONTA (RECORDE: ${recorde ?? 0})` : recorde !== undefined && estado.onda > recorde ? `RECORDE NOVO! (ANTES: ${recorde})` : `RECORDE: ${recorde ?? 0}`}
                 </span>
                 <span className="flex items-center gap-[1vmin] font-pixel text-[2vmin] text-[#f2c14e]">
                   <span className="block w-[3vmin]"><Icone nome="engrenagem" className="w-full" /></span>
                   PEGOU {estado.pegas ?? 0}
+                </span>
+              </div>
+            )}
+            {/* FICOU DIFÍCIL? (21/12/2026): 3 derrotas seguidas na mesma luta, oferece o FÁCIL uma vez só */}
+            {ofertaFacil && estado.fim === 'derrota' && (
+              <div className="oferta-facil flex w-[min(92vw,64vmin)] flex-col items-center gap-[1.2vmin] rounded border-2 border-[#9fe85a] bg-black/80 px-[2vmin] py-[1.4vmin] text-center" role="dialog" aria-label="Jogar no fácil?">
+                {/* RASCUNHO: o Lucas reescreve */}
+                <span className="font-pixel text-[2.4vmin] text-[#9fe85a]">FICOU DIFÍCIL? QUER JOGAR NO FÁCIL?</span>
+                <span className="text-[1.8vmin] text-white/80">Inimigos mais fracos e avisos mais longos. Dá para mudar de volta nas Configurações.</span>
+                <span className="flex gap-[2vmin]">
+                  <button type="button" className="pixel-box px-3 py-2 font-pixel text-[9px] text-[#9fe85a]" onClick={() => { tocar('clique'); escolherDificuldadeLuta('facil'); ofereceuFacil(ofertaFacil); setOfertaFacil(null); }}>
+                    SIM, FÁCIL
+                  </button>
+                  <button type="button" className="pixel-box px-3 py-2 font-pixel text-[9px] text-[#f4e2b4]" onClick={() => { tocar('clique'); ofereceuFacil(ofertaFacil); setOfertaFacil(null); }}>
+                    NÃO, OBRIGADO
+                  </button>
                 </span>
               </div>
             )}
@@ -2813,12 +2861,12 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
               onClick={() => {
                 if (estado.semFim && estado.fim === 'derrota') {
                   registrar({});
-                  onFim?.({ segundos: estado.t, vidaPct: 0, perfeitas: perfeitas.current, pecas: estado.pegas ?? 0, ondas: estado.onda });
+                  onFim?.({ segundos: estado.t, vidaPct: 0, perfeitas: perfeitas.current, pecas: estado.pegas ?? 0, ondas: estado.onda, dificuldade: estado.dificuldade });
                   return;
                 }
                 if (historia && estado.fim === 'vitoria') {
                   registrar({ vitoria: 1, 'vitoria-inteira': h.vida / h.vidaMax > 0.8 ? 1 : 0, treino: objetivo?.vencer && onSair ? 1 : 0 });
-                  onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado) });
+                  onFim?.({ segundos: estado.t, vidaPct: h.vida / h.vidaMax, perfeitas: perfeitas.current, pecas: pecasDoFim(estado), dificuldade: estado.dificuldade });
                   return;
                 }
                 if (estado.fim) {
