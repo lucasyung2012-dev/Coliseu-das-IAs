@@ -9,7 +9,7 @@ import { RegistroLuta } from './registroLuta';
 import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
-import { ANIMO_MAX, folegoMaxDe, grandao, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, brilhosDaCarga, CARGA_MIN, folegoMaxDe, grandao, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
@@ -1140,9 +1140,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const temP = (id: string) => !!estado.arvore?.[h.quem]?.poderes.includes(id);
   // (o Escudo Firme do Cassius dá mais tempo: o aviso começa antes)
   const horaCerta = estado.inimigos.some((i) => i.estado === 'aviso' && i.estadoAte - t < (h.quem === 'cassius' && temP('cassius.escudo.1') ? 0.42 : 0.28) && Math.abs(i.x - h.x) < 3.5);
-  // GOLPE CARREGADO: quantos brilhos a espada já tem enquanto segura
-  const segurando = h.segurandoDesde !== null && h.segurandoDesde !== undefined ? t - h.segurandoDesde : 0;
-  const brilhos = h.quem === 'cassius' && temP('cassius.gladio.2') && segurando > 0 ? (segurando >= 1.05 ? 3 : segurando >= 0.7 ? 2 : segurando >= 0.35 ? 1 : 0) : 0;
+  // CARREGANDO O GOLPE FORTE (21/12/2026: o golpe rápido sai no aperto; segurando depois dele, carrega)
+  const carga = h.carregandoDesde !== null && h.carregandoDesde !== undefined ? t - h.carregandoDesde : -1;
+  const carregado = carga >= CARGA_MIN;
+  // GOLPE CARREGADO: quantos brilhos a espada já tem enquanto carrega
+  const brilhos = h.quem === 'cassius' && temP('cassius.gladio.2') && carregado ? brilhosDaCarga(carga) : 0;
   const botao = (k: Botao, nome: string, cor: string, tam: number, pos: CSSProperties, icone: string, forma: keyof typeof FORMAS, extra = ''): ReactNode => (
     <button
       key={k}
@@ -1823,6 +1825,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             )}
             {h.quem === 'octavius' && t < h.devolverAte && (
               <span className="pointer-events-none absolute -inset-[10%] block rounded-full" style={{ boxShadow: '0 0 3vmin #ffb04a inset', opacity: 0.6 + 0.4 * Math.abs(Math.sin(t * 14)) }} />
+            )}
+            {/* CARREGANDO O GOLPE FORTE: um brilho pulsando em volta (soltar agora = golpe forte) */}
+            {carregado && (
+              <span className="pointer-events-none absolute -inset-[12%] block rounded-full" aria-hidden style={{ boxShadow: `0 0 ${2 + Math.min(1, carga / 0.4) * 2}vmin ${gd.cor} inset`, opacity: 0.55 + 0.35 * Math.abs(Math.sin(t * 12)) }} />
             )}
             {/* GOLPE CARREGADO: os brilhos da espada (3 = quebra escudo) */}
             {brilhos > 0 && (

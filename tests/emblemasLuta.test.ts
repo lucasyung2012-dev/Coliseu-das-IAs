@@ -17,7 +17,8 @@ const alvo = (s: EstadoAcao, dx: number): EstadoAcao => {
   const i: Inimigo = { ...novoInimigo('incinerador', s.heroi.x + dx, 'alvo'), vida: 500, vidaMax: 500, estado: 'atordoado', estadoAte: 999 };
   return { ...s, inimigos: [i] };
 };
-const forte = (s: EstadoAcao) => rodar(rodar(s, { golpe: true }, SEGURAR_FORTE + 0.05), {}, 0.5);
+// (21/12/2026) o golpe rápido sai no aperto e a batida dele segura o tempo um instante: segura mais para carregar
+const forte = (s: EstadoAcao) => rodar(rodar(s, { golpe: true }, SEGURAR_FORTE + 0.5), {}, 0.5);
 const avisos = (s: EstadoAcao) => s.eventos.filter((ev) => ev.tipo === 'emblema').map((ev) => ev.texto);
 
 describe('os emblemas na luta de ação', () => {
