@@ -234,7 +234,7 @@ export interface Heroi {
  * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
  */
 export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'arquivista' | 'feito' | 'generico';
-export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, arquivista: 340, feito: 360, generico: 100 };
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 330, fornalha: 380, arquivista: 340, feito: 360, generico: 100 };
 /**
  * O ARQUIVISTA SOMBRIO, feito à mão (29/11/2026, o segundo chefão da história). Ele apaga os nomes e se COPIA:
  * - CÓPIAS: some numa nuvem de tinta e aparece em 2, 3 ou 4 lugares (mais a cada fase). Só o VERDADEIRO tem
@@ -623,6 +623,8 @@ export interface EstadoAcao {
   vantagens?: string[];
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
+  /** A primeira luta da História (COMECO): o inimigo não aprende e qualquer defesa guarda página. */
+  comeco?: boolean;
   /** Luta no escuro (o Helios enxerga melhor). */
   escuro: boolean;
   /** O lugar da arena e as coisas do cenário que dá para usar. */
@@ -892,7 +894,13 @@ export function zPerto(s: EstadoAcao, x: number): number {
 export const noChao = (a: { x: number; z?: number }, b: { x: number; z?: number }) => Math.hypot(a.x - b.x, (a.z ?? 0) - (b.z ?? 0));
 
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
-export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore'] }): EstadoAcao {
+/**
+ * A PRIMEIRA LUTA DA HISTÓRIA (21/12/2026, os jogadores de teste: "mais de 2 minutos e a barra do Incinerador quase
+ * não desce"): na Biblioteca, o Incinerador tem só esta parte da vida, não aprende os golpes ("ELE JÁ ESPERAVA!")
+ * e qualquer defesa com o escudo guarda uma página (não só a perfeita), para a CITAÇÃO sair logo.
+ */
+export const COMECO = { vida: 0.5 };
+export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore']; comeco?: boolean }): EstadoAcao {
   const s = novaLutaAcao(o.quem, 'ondas');
   const chefeDaArena = o.inimigos.find((d) => CHEFES_ACAO[d.id] || d.id === 'leao-mecanico' || d.id === 'fornalha' || d.id === 'arquivista')?.id;
   const equipe = o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe];
@@ -905,7 +913,8 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     equipe: o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe],
     heroi: { ...s.heroi, vida, vidaMax: vida },
     inimigos: o.inimigos.map((d, k) => {
-      const i = inimigoDaHistoria(d, 11 + k * 1.8, `${d.id}-${k}`, 1.4 + k * 0.5);
+      const i0 = inimigoDaHistoria(d, 11 + k * 1.8, `${d.id}-${k}`, 1.4 + k * 0.5);
+      const i = o.comeco ? { ...i0, vida: Math.round(i0.vida * COMECO.vida), vidaMax: Math.round(i0.vidaMax * COMECO.vida) } : i0;
       // O duelo do chefão começa com ele já enfraquecido (a armadura caiu na primeira etapa), na fase certa.
       if (o.vidaInicial === undefined || o.vidaInicial >= 1) return i;
       const vida = Math.round(i.vidaMax * o.vidaInicial);
@@ -916,6 +925,7 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     mult: { dano: 1 + ((o.forca ?? 1) - 1) * 0.2, defesa: 1 + ((o.defesa ?? 1) - 1) * 0.15 },
     arvore: o.arvore,
     naoPerde: !!o.treino,
+    ...(o.comeco ? { comeco: true } : {}),
     escuro: !!o.escuro || o.inimigos.some((d) => CHEFES_ACAO[d.id]?.escuro),
     tema: temaDoLugar(o.lugar),
     aderecos: o.inimigos.some((d) => d.id === 'fornalha')
@@ -940,6 +950,8 @@ const respostaDe = (m: Momento) => (m === 'seq1' || m === 'seq2' || m === 'seq3'
 function lembrar(s: EstadoAcao, r: string) {
   // a onda de TREINO das Ondas não aprende nada (20/12/2026: quem está aprendendo a bater não leva "ELE JÁ ESPERAVA!")
   if (s.semFim && s.onda === 0) return;
+  // nem a primeira luta da História (COMECO)
+  if (s.comeco) return;
   const m = s.memoria;
   m.ultimos = [...m.ultimos, r].slice(-3);
   if (m.ultimos.length === 3 && m.ultimos.every((x) => x === r) && !m.aprendidos.includes(r)) {
@@ -1760,6 +1772,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       return 'falhou';
     }
     ganharAnimo(h, ANIMO_GANHO.bloqueio);
+    // a primeira luta da História: qualquer defesa com o escudo guarda uma página (COMECO)
+    if (s.comeco && d.defesa.tipo === 'escudo' && h.cargas < 1) h.cargas = 1;
     // O escudo do Cassius segura o soco inteiro e 75% do fogo; o espelho do Helios segura metade do soco.
     const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * 0.5 : fogo ? dano * 0.25 : 0);
     if (passa) h.vida = Math.max(s.naoPerde ? 1 : 0, h.vida - passa);
@@ -2565,10 +2579,15 @@ function plateiaDoLeao(s: EstadoAcao, i: Inimigo) {
   }
   i.plateia = Math.max(0, p);
 }
+/** A fase 1 do Leão Mecânico: o aviso dura esta conta a mais e a pausa entre ataques também. */
+export const LEAO_FASE1 = { aviso: 1.4, pausa: 1.6 };
 function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   const h = s.heroi;
   const fase = i.fase ?? 0;
   const rapido = fase === 2 ? 0.8 : 1;
+  // O PRIMEIRO CHEFÃO MAIS CALMO (21/12/2026, os jogadores de teste: "o Leão me derrubou em 40 segundos"): na fase 1
+  // ele avisa mais devagar (LEAO_FASE1.aviso) e espera mais entre um ataque e outro (LEAO_FASE1.pausa)
+  const calmo = fase === 0 ? LEAO_FASE1 : { aviso: 1, pausa: 1 };
   plateiaDoLeao(s, i);
   // FASE 3: os portões abrem e saem os filhotes
   if (fase === 2 && !i.filhotes) {
@@ -2600,7 +2619,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
     i.ataque = ataque;
     i.acertou = false;
     i.vx = 0;
-    i.estadoAte = s.t + { garra: 0.65, bote: 0.8, rugido: 0.9, investida: 0.8, fogo3: 0.7 }[ataque as 'garra'] * rapido;
+    i.estadoAte = s.t + { garra: 0.65, bote: 0.8, rugido: 0.9, investida: 0.8, fogo3: 0.7 }[ataque as 'garra'] * rapido * calmo.aviso;
     if (ataque === 'bote') {
       i.alvoX = h.x;
       i.alvoZ = h.z;
@@ -2703,7 +2722,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   if (s.t >= i.estadoAte && i.estado === 'ataca') {
     i.estado = 'anda';
     i.ataque = null;
-    i.estadoAte = s.t + 0.9 * rapido;
+    i.estadoAte = s.t + 0.9 * rapido * calmo.pausa;
   }
 }
 

@@ -11,7 +11,7 @@ import { apagarSaveHistoria, ganharSegredoHistoria, gravarSaveHistoria, obterPro
 import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave, criarSaveSecreto, criarSaveUnica, ganharPecas, guardarNota, guardarQuedas, ganharEquipamento, aprender, achouEmRoma, acharForagido, pagarMissao, NOME_DO_CAMINHO, type SaveHistoria } from '@/game/historia/saves';
 import { comLembranca } from '@/game/historia/lembrancas';
 import { cartaoAntesDe } from '@/game/historia/cartoesTempo';
-import { professorDaCena } from '@/game/historia/professores';
+import { LUTA_DO_COMECO, professorDaCena } from '@/game/historia/professores';
 import { CartaoTempo } from './CartaoTempo';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
@@ -1062,6 +1062,7 @@ function Jogo({ save, onSair }: { save: SaveHistoria; onSair: () => void }) {
         depois={cena.depois}
         treino={cena.treino}
         professor={save.unica ? professorDaCena(cena.id) : undefined}
+        comeco={cena.id === LUTA_DO_COMECO}
         onVitoria={(n, nota, quedas) => gravarSaveHistoria(guardarQuedas(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo), cena.inimigo, quedas))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />

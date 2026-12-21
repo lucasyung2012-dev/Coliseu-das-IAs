@@ -13,7 +13,8 @@ import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
  * - queda: só pula e bate no ar (o truque de que o Lucas reclamou);
  * - forte: só segura e solta o golpe forte.
  * - iniciante (21/12/2026): quem está começando: anda até o inimigo e aperta GOLPE, ESCUDO ou ESQUIVA ao acaso;
- *   percebe o aviso tarde e só às vezes levanta o escudo (quase nunca na hora certa).
+ *   percebe o aviso tarde e só às vezes levanta o escudo (quase nunca na hora certa), às vezes fica parado sem
+ *   saber o que fazer e não chega tão perto quanto devia.
  * Cada robô demora um pouco para reagir (um tempo que varia com a semente), então a mesma onda dá resultados diferentes.
  */
 export type Habilidade = 'fraco' | 'medio' | 'bom' | 'queda' | 'forte' | 'iniciante';
@@ -323,13 +324,18 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
       acao = 'nada';
       // escolhe a próxima tecla ao acaso: muito GOLPE, um pouco de ESCUDO e de ESQUIVA
       const x = r();
-      if (d < (alvo.gen?.chefe || alvo.chefe || alvo.tipo === 'leao' ? 2.8 : 2)) {
-        acao = x < 0.65 ? 'golpe' : x < 0.85 ? 'defesa' : 'esquiva';
+      if (x < 0.22) {
+        // fica parado olhando, sem saber o que fazer
+        acaoAte = s.t + 0.5 + r() * 1;
+      } else if (d < (alvo.gen?.chefe || alvo.chefe || alvo.tipo === 'leao' ? 3.2 : 2.6)) {
+        const y = r();
+        acao = y < 0.65 ? 'golpe' : y < 0.85 ? 'defesa' : 'esquiva';
         acaoAte = s.t + (acao === 'golpe' ? 0.1 : acao === 'defesa' ? 0.25 + r() * 0.3 : 0.07) + r() * 0.25;
       } else acaoAte = s.t + 0.1;
     }
-    const encosta = alvo.gen?.chefe || alvo.chefe || alvo.tipo === 'leao' ? 2 : 1.2;
-    if (d > encosta && acao !== 'defesa') andarPara(e, s, alvo.x, alvo.z ?? 0);
+    // não chega tão perto quanto devia (parte dos golpes pega no ar)
+    const encosta = alvo.gen?.chefe || alvo.chefe || alvo.tipo === 'leao' ? 2.4 : 1.7;
+    if (d > encosta && acao !== 'defesa' && acaoAte - s.t < 0.5) andarPara(e, s, alvo.x, alvo.z ?? 0);
     if (acao === 'golpe') {
       e.golpe = !tecla;
       tecla = !tecla;

@@ -56,6 +56,7 @@ export function LutaAcaoHistoria({
   rarasJa,
   vestidas,
   professor,
+  comeco,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -79,6 +80,8 @@ export function LutaAcaoHistoria({
   vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
   /** OS PROFESSORES dos Atos 1 e 2 (professores.ts): a Lívia, a Sibila ou o Vovô Pistão ensinando no canto. */
   professor?: AulaLuta;
+  /** A primeira luta da História (motor.ts: COMECO): mais curta e a CITAÇÃO sai mais fácil. */
+  comeco?: boolean;
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
@@ -174,6 +177,7 @@ export function LutaAcaoHistoria({
           vidaInicial,
           lugar,
           arvore,
+          comeco,
         })
       }
       onCaiu={() => setQuedas((q) => q + 1)}

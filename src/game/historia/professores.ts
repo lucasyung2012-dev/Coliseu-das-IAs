@@ -94,6 +94,9 @@ export const PROFESSOR_DA_CENA: Record<string, { aula: AulaLuta; heroi: 'cassius
   'o2-luta1': { aula: AULA_PISTAO, heroi: 'octavius', ato: 2 },
 };
 
+/** A PRIMEIRA LUTA DA HISTÓRIA (21/12/2026): mais curta e a CITAÇÃO sai mais fácil (motor.ts: COMECO). */
+export const LUTA_DO_COMECO = 'c1-treino-paginas';
+
 /** A aula do professor nesta cena (ou nada). */
 export const professorDaCena = (id: string | undefined): AulaLuta | undefined => (id ? PROFESSOR_DA_CENA[id]?.aula : undefined);
 

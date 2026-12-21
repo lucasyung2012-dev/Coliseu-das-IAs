@@ -86,7 +86,8 @@ export function ondaDaLista(n: number): OndaDaLista {
  */
 // 11/12/2026 (o Lucas: "fácil demais"): um pouco mais de vida e de dano; o treino continua fraquinho
 // 20/12/2026 (os jogadores de teste perderam no treino): o treino ficou bem mais fraco, mais lento e avisa com mais calma
-export const forcaDaOnda = (n: number) => (n === 0 ? 0.22 : 0.55 + 0.015 * n);
+// 21/12/2026 (os jogadores de teste: "quase 3 minutos e continuou com 3 inimigos"): o treino com bem menos vida
+export const forcaDaOnda = (n: number) => (n === 0 ? 0.1 : 0.55 + 0.015 * n);
 export const danoDaOnda = (n: number) => (n === 0 ? 0.35 : 0.85 + 0.012 * n);
 /** A ONDA DE TREINO: quantos ao todo, quantos entram de começo, e quanto mais devagar eles andam e avisam. */
 export const TREINO = { total: 3, deComeco: 2, vel: 0.7, aviso: 1.5 };
