@@ -404,8 +404,10 @@ export function MundoAberto({
           </span>
         )}
 
-        {avisoSaida && (
-          <span className="aviso-saida placa-ponto pointer-events-none absolute left-1/2 top-[8%] z-[460] whitespace-nowrap px-2 py-1 font-pixel text-[9px] sm:text-xs" style={{ translate: '-50% 0' }} aria-live="polite">
+        {/* (21/12/2026, o Lucas: o aviso ficava embaixo do minimapa e repetia o topo) só quando o topo ainda não diz a
+            saída, e estreito no meio da tela, longe do minimapa do canto */}
+        {avisoSaida && objetivoAgora === mundo.objetivo && (
+          <span className="aviso-saida placa-ponto pointer-events-none absolute left-1/2 top-[16%] z-[460] max-w-[46%] px-2 py-1 text-center font-pixel text-[9px] sm:text-xs" style={{ translate: '-50% 0' }} aria-live="polite">
             SIGA A SETA: {mundo.saida?.rotulo ?? 'SAÍDA'}
           </span>
         )}
