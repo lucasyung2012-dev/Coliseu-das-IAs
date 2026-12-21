@@ -1,3 +1,4 @@
+import { DIFICULDADES, type DificuldadeLuta } from './dificuldade';
 import type { DefInimigo } from '../historia/luta';
 import { GLADIADORES_ACAO, ordemDaSequencia, type DefGolpe, type Momento, type Quem } from './golpes';
 import { ADERECOS, PARADOS, temaDoLugar, type DefAdereco, type TemaArena } from './temas';
@@ -21,6 +22,8 @@ export interface Adereco {
   prontoEm: number;
   /** Armado: explode (ou cai) quando chegar a hora, no centro marcado. */
   armadoAte?: number;
+  /** O Cassius já empurrou com o golpe forte (a estante cai longe). */
+  empurrado?: boolean;
   /** O BARRIL ROLANDO (29/11/2026): sai rolando para o lado do golpe e explode quando encosta num inimigo. */
   rolando?: { vx: number; ate: number; vz?: number };
   /** Onde a coisa fica (o barril volta para cá depois de explodir). */
@@ -77,8 +80,19 @@ export const SEM_ENTRADA: Entrada = { esq: false, dir: false, pular: false, golp
 
 export const ARENA = { largura: 20 };
 const GRAVIDADE = 26;
-/** Segurar o golpe por este tempo e soltar = golpe forte. */
-export const SEGURAR_FORTE = 0.35;
+/**
+ * O GOLPE NA HORA (21/12/2026): apertar GOLPE solta o golpe rápido no mesmo quadro; continuar segurando CARREGA
+ * (a partir de CARREGAR_DEPOIS depois do aperto, e só quando o golpe rápido acabou); soltar com pelo menos
+ * CARGA_MIN de carga = golpe forte. SEGURAR_FORTE: segurando parado por este tempo e soltando, o forte sai com
+ * qualquer gladiador (o golpe rápido mais longo da sequência acaba antes).
+ */
+export const SEGURAR_FORTE = 0.5;
+export const CARREGAR_DEPOIS = 0.25;
+export const CARGA_MIN = 0.05;
+/** Apertou no meio de outro golpe: o aperto fica guardado por este tempo (sai quando o golpe acaba). */
+export const GUARDA_APERTO = 0.2;
+/** Os brilhos do Golpe Carregado (Cassius gládio 2) pelo tempo carregando: 1, 2 (0,35 s) ou 3 (0,7 s). */
+export const brilhosDaCarga = (carga: number) => (carga >= 0.7 ? 3 : carga >= 0.35 ? 2 : 1);
 /** Defesa (ou esquiva do Octavius) feita até este tempo antes do golpe chegar = perfeita. */
 export const JANELA_PERFEITA = 0.18;
 export const ANIMO_MAX = 100;
@@ -164,10 +178,17 @@ export interface Heroi {
   animo: number;
   /** Páginas (Cassius) ou luz (Helios): a defesa perfeita guarda; o próximo golpe sai mais forte. */
   cargas: number;
-  golpe: null | { momento: Momento; t: number; acertou: string[]; caiu: boolean; carga?: number };
+  golpe: null | { momento: Momento; t: number; acertou: string[]; caiu: boolean; carga?: number; passo?: { vx: number; vz: number } };
   comboAte: number;
   comboIndice: number;
+  /** Desde quando ele segura o GOLPE (o aperto). */
   segurandoDesde: number | null;
+  /** Segurando depois do golpe rápido: desde quando está CARREGANDO o golpe forte. */
+  carregandoDesde?: number | null;
+  /** Apertou GOLPE no meio de outro golpe: quando (sai assim que o golpe acaba, se for logo). */
+  golpeGuardado?: number;
+  /** A resposta do golpe rápido deste aperto, que só vai para a memória do inimigo se não virar golpe forte. */
+  respostaPendente?: string;
   correndoDesde: number | null;
   defendendo: boolean;
   defesaDesde: number;
@@ -219,7 +240,7 @@ export interface Heroi {
  * - Besteiro: fica longe e atira virotes retos (chegue perto, defenda ou pule).
  */
 export type TipoInimigo = 'boneco' | 'incinerador' | 'rato' | 'pretoriano' | 'besteiro' | 'leao' | 'fornalha' | 'arquivista' | 'feito' | 'generico';
-export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 420, fornalha: 380, arquivista: 340, feito: 360, generico: 100 };
+export const VIDA_INIMIGO: Record<TipoInimigo, number> = { boneco: 999, incinerador: 140, rato: 30, pretoriano: 110, besteiro: 60, leao: 330, fornalha: 380, arquivista: 340, feito: 360, generico: 100 };
 /**
  * O ARQUIVISTA SOMBRIO, feito à mão (29/11/2026, o segundo chefão da história). Ele apaga os nomes e se COPIA:
  * - CÓPIAS: some numa nuvem de tinta e aparece em 2, 3 ou 4 lugares (mais a cada fase). Só o VERDADEIRO tem
@@ -392,6 +413,8 @@ export interface Inimigo {
   lista?: [number, number];
   /** Nas Ondas: segundos a mais (ou a menos) no aviso do ataque próprio (o acerto de cada um, ondasColiseu.ts). */
   avisoMais?: number;
+  /** A vida dele já foi ajustada pela dificuldade (FÁCIL ou DIFÍCIL). */
+  difVida?: boolean;
   /**
    * Nas Ondas: quanto TUDO que ele faz machuca (o golpe, o golpe da família, o ataque próprio, os tiros dele),
    * em relação aos números da história. A curva das Ondas (ondasColiseu.ts) acerta isto onda a onda.
@@ -618,6 +641,10 @@ export interface EstadoAcao {
   vantagens?: string[];
   /** Luta de treino: não dá para perder (a vida não passa de 1). */
   naoPerde: boolean;
+  /** A primeira luta da História (COMECO): o inimigo não aprende e qualquer defesa guarda página. */
+  comeco?: boolean;
+  /** A DIFICULDADE DAS LUTAS (dificuldade.ts): sem isso, NORMAL. A tela põe a escolhida quando a luta começa. */
+  dificuldade?: DificuldadeLuta;
   /** Luta no escuro (o Helios enxerga melhor). */
   escuro: boolean;
   /** O lugar da arena e as coisas do cenário que dá para usar. */
@@ -894,7 +921,13 @@ export function zPerto(s: EstadoAcao, x: number): number {
 export const noChao = (a: { x: number; z?: number }, b: { x: number; z?: number }) => Math.hypot(a.x - b.x, (a.z ?? 0) - (b.z ?? 0));
 
 /** Uma luta da história: quem luta, quem pode trocar, os inimigos e os atributos do save. */
-export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore'] }): EstadoAcao {
+/**
+ * A PRIMEIRA LUTA DA HISTÓRIA (21/12/2026, os jogadores de teste: "mais de 2 minutos e a barra do Incinerador quase
+ * não desce"): na Biblioteca, o Incinerador tem só esta parte da vida, não aprende os golpes ("ELE JÁ ESPERAVA!")
+ * e qualquer defesa com o escudo guarda uma página (não só a perfeita), para a CITAÇÃO sair logo.
+ */
+export const COMECO = { vida: 0.5 };
+export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefInimigo[]; vida?: number; forca?: number; defesa?: number; treino?: boolean; escuro?: boolean; vidaInicial?: number; lugar?: string; arvore?: EstadoAcao['arvore']; comeco?: boolean }): EstadoAcao {
   const s = novaLutaAcao(o.quem, 'ondas');
   const chefeDaArena = o.inimigos.find((d) => CHEFES_ACAO[d.id] || d.id === 'leao-mecanico' || d.id === 'fornalha' || d.id === 'arquivista')?.id;
   const equipe = o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe];
@@ -907,7 +940,8 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     equipe: o.equipe.includes(o.quem) ? o.equipe : [o.quem, ...o.equipe],
     heroi: { ...s.heroi, vida, vidaMax: vida },
     inimigos: o.inimigos.map((d, k) => {
-      const i = inimigoDaHistoria(d, 11 + k * 1.8, `${d.id}-${k}`, 1.4 + k * 0.5);
+      const i0 = inimigoDaHistoria(d, 11 + k * 1.8, `${d.id}-${k}`, 1.4 + k * 0.5);
+      const i = o.comeco ? { ...i0, vida: Math.round(i0.vida * COMECO.vida), vidaMax: Math.round(i0.vidaMax * COMECO.vida) } : i0;
       // O duelo do chefão começa com ele já enfraquecido (a armadura caiu na primeira etapa), na fase certa.
       if (o.vidaInicial === undefined || o.vidaInicial >= 1) return i;
       const vida = Math.round(i.vidaMax * o.vidaInicial);
@@ -918,6 +952,7 @@ export function novaLutaHistoria(o: { quem: Quem; equipe: Quem[]; inimigos: DefI
     mult: { dano: 1 + ((o.forca ?? 1) - 1) * 0.2, defesa: 1 + ((o.defesa ?? 1) - 1) * 0.15 },
     arvore: o.arvore,
     naoPerde: !!o.treino,
+    ...(o.comeco ? { comeco: true } : {}),
     escuro: !!o.escuro || o.inimigos.some((d) => CHEFES_ACAO[d.id]?.escuro),
     tema: temaDoLugar(o.lugar),
     aderecos: o.inimigos.some((d) => d.id === 'fornalha')
@@ -942,6 +977,8 @@ const respostaDe = (m: Momento) => (m === 'seq1' || m === 'seq2' || m === 'seq3'
 function lembrar(s: EstadoAcao, r: string) {
   // a onda de TREINO das Ondas não aprende nada (20/12/2026: quem está aprendendo a bater não leva "ELE JÁ ESPERAVA!")
   if (s.semFim && s.onda === 0) return;
+  // nem a primeira luta da História (COMECO)
+  if (s.comeco) return;
   const m = s.memoria;
   m.ultimos = [...m.ultimos, r].slice(-3);
   if (m.ultimos.length === 3 && m.ultimos.every((x) => x === r) && !m.aprendidos.includes(r)) {
@@ -1220,7 +1257,7 @@ export function virarNaLinha(s: EstadoAcao, alcance = 4.5) {
   if (atras) h.dir = atras.x > h.x ? 1 : -1;
 }
 
-function comecarGolpe(s: EstadoAcao, m: Momento) {
+function comecarGolpe(s: EstadoAcao, m: Momento, lembrarAgora = true) {
   const h = s.heroi;
   const g = golpeDe(h, m);
   // cansado: o golpe forte, o do ar, a investida e o giro não saem; a sequência sai (fraquinha, sem gastar), e o
@@ -1236,7 +1273,7 @@ function comecarGolpe(s: EstadoAcao, m: Momento) {
   h.golpe = { momento: m, t: 0, acertou: [], caiu: false };
   // na diagonal, o golpe MIRA SOZINHO no inimigo mais perto que está mais ou menos na frente (como no Minecraft Dungeons)
   if (s.profundo) mirar(s);
-  lembrar(s, respostaDe(m));
+  if (lembrarAgora) lembrar(s, respostaDe(m));
   evento(s, 'golpe', h.x, 1, undefined, m);
   if (g.queda) {
     h.vy = g.queda.vy;
@@ -1326,13 +1363,45 @@ function usarAdereco(s: EstadoAcao, a: Adereco) {
   a.armadoAte = s.t + AVISO_ADERECO;
   a.centro = efeito === 'explode' ? a.x : a.x + h.dir * 1.2;
   // O JEITO DO CASSIUS (29/11/2026): com o escudo, ele EMPURRA o que cai para longe, e cai mais rápido
-  if (efeito === 'cai' && h.quem === 'cassius' && h.golpe?.momento === 'forte') {
-    a.centro = a.x + h.dir * 2.8;
-    a.armadoAte = s.t + 0.4;
-    evento(s, 'empurrou', a.x, 2.4, undefined, a.def.nome);
-  }
+  if (efeito === 'cai' && h.quem === 'cassius' && h.golpe?.momento === 'forte') empurrarEstante(s, a);
   evento(s, 'armado', a.centro, 2, raioDe(a), a.def.nome);
   void golpe;
+}
+
+/**
+ * O PASSO DO FORTE (21/12/2026): com o golpe na hora, o golpe rápido do aperto empurra o inimigo antes do forte
+ * sair; o golpe forte de perto dá um passo até ele (até 1,8 a mais que o alcance) durante o "antes" do golpe.
+ */
+function passoDoForte(s: EstadoAcao) {
+  const h = s.heroi;
+  if (h.golpe?.momento !== 'forte') return;
+  const g = golpeDaArvore(s, 'forte');
+  if (g.tiro || g.queda) return;
+  const fx = s.profundo ? (h.fx ?? h.dir) : h.dir;
+  const fz = s.profundo ? (h.fz ?? 0) : 0;
+  const perto = s.inimigos
+    .filter((i) => i.estado !== 'morto' && !i.escondido && !i.copia)
+    .map((i) => {
+      const dx = i.x - h.x;
+      const dz = s.profundo ? (i.z ?? 0) - (h.z ?? 0) : 0;
+      return { i, dx, dz, d: Math.hypot(dx, dz) };
+    })
+    .filter((o) => (o.dx * fx + o.dz * fz) / Math.max(0.01, o.d) > 0.5)
+    .sort((a, b) => a.d - b.d)[0];
+  if (!perto) return;
+  const alcance = g.alcance + 0.3 + (s.profundo && grandao(perto.i) ? 0.9 : 0);
+  if (perto.d <= alcance || perto.d > alcance + 1.8) return;
+  const k = (perto.d - alcance) / Math.max(0.05, g.antes);
+  h.golpe.passo = { vx: (perto.dx / perto.d) * k, vz: (perto.dz / perto.d) * k };
+}
+
+/** O Cassius empurra com o escudo o que vai cair: cai longe, para a frente, e mais rápido. */
+function empurrarEstante(s: EstadoAcao, a: Adereco) {
+  const h = s.heroi;
+  a.centro = a.x + h.dir * 2.8;
+  a.armadoAte = s.t + 0.4;
+  a.empurrado = true;
+  evento(s, 'empurrou', a.x, 2.4, undefined, a.def.nome);
 }
 
 const raioDe = (a: Adereco) => (a.def.efeito === 'explode' ? 2.2 : 1.7);
@@ -1346,6 +1415,7 @@ function detonar(s: EstadoAcao, a: Adereco) {
   const explode = a.def.efeito === 'explode';
   const dano = explode ? 18 : 22;
   a.armadoAte = undefined;
+  a.empurrado = undefined;
   // na diagonal a explosão é um círculo no chão em volta da coisa
   const cz = s.profundo ? a.z : undefined;
   const longe = (x: number, z?: number) => (cz !== undefined ? Math.hypot(x - centro, (z ?? 0) - cz) : Math.abs(x - centro));
@@ -1475,6 +1545,16 @@ function acertarDePerto(s: EstadoAcao) {
   if (g.queda || g.tiro) return;
   if (golpe.t < g.antes || golpe.t > g.antes + g.ativo) return;
   for (const a of s.aderecos) {
+    // O GOLPE NA HORA (21/12/2026): segurando para o forte, o golpe rápido do aperto já derrubou a estante; o golpe
+    // forte do Cassius que pega nela ainda caindo EMPURRA para longe (como quando o forte era o primeiro a pegar)
+    if (a.armadoAte !== undefined && !a.empurrado && golpe.momento === 'forte' && h.quem === 'cassius' && a.def.efeito === 'cai' && !golpe.acertou.includes(a.id)) {
+      const dx = (a.x - h.x) * h.dir;
+      if (s.profundo ? naFrente(h, a, g.alcance + 0.8, false) : dx > -0.3 && dx <= g.alcance + 0.6) {
+        golpe.acertou.push(a.id);
+        empurrarEstante(s, a);
+      }
+      continue;
+    }
     if (s.t < a.prontoEm || a.armadoAte !== undefined || golpe.acertou.includes(a.id) || PARADOS.includes(a.def.efeito)) continue;
     const dx = (a.x - h.x) * h.dir;
     if (s.profundo ? naFrente(h, a, g.alcance + 0.8, false) : dx > -0.3 && dx <= g.alcance + 0.6) {
@@ -1638,6 +1718,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   // NO INTERVALO DAS ONDAS (20/12/2026): as cartas estão na tela e o gladiador não pode andar; o fogo que ficou no
   // chão, o tiro que ainda voava ou a pedra do fundo não pegam nele
   if (s.intervalo) return 'falhou';
+  // A DIFICULDADE: no FÁCIL bate mais fraco, no DIFÍCIL mais forte
+  dano *= dificuldadeDe(s).dano;
   // nas Ondas, a força dele naquela onda (a curva)
   if (de?.danoMult) dano *= de.danoMult;
   // no ÚLTIMO RECURSO, o inimigo bate 25% mais forte
@@ -1652,7 +1734,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
   }
   if (s.t < h.invulAte || s.t < h.esquivaAte) {
     // ESQUIVA PERFEITA do Octavius (rolar bem na hora): o próximo golpe vira contra-ataque.
-    if (d.esquiva.tipo === 'rolar' && s.t - h.esquivaDesde <= JANELA_PERFEITA + 0.1) {
+    if (d.esquiva.tipo === 'rolar' && s.t - h.esquivaDesde <= (JANELA_PERFEITA + 0.1) * dificuldadeDe(s).janela) {
       h.devolverAte = s.t + 0.7;
       ganharAnimo(h, ANIMO_GANHO.perfeita);
       evento(s, 'perfeito', h.x, 2.4);
@@ -1679,7 +1761,7 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
     return 'refletiu';
   }
   if (h.defendendo && deFrente) {
-    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1) * (d.janelaPerfeita ?? 1);
+    const perfeita = s.t - h.defesaDesde <= JANELA_PERFEITA * (tem(s, 'cassius.escudo.1') ? 1.5 : 1) * (d.janelaPerfeita ?? 1) * dificuldadeDe(s).janela;
     // SEM FÔLEGO NA DEFESA: a guarda quebra (passa metade do golpe e ele fica tonto um instante)
     if (!perfeita && (h.cansado || h.folego <= 0)) {
       const real = Math.round((dano * FOLEGO.guardaPassa * d.fragil) / s.mult.defesa);
@@ -1737,6 +1819,8 @@ export function golpearHeroi(s: EstadoAcao, dano: number, deX: number, fogo: boo
       return 'falhou';
     }
     ganharAnimo(h, ANIMO_GANHO.bloqueio);
+    // a primeira luta da História: qualquer defesa com o escudo guarda uma página (COMECO)
+    if (s.comeco && d.defesa.tipo === 'escudo' && h.cargas < 1) h.cargas = 1;
     // O escudo do Cassius segura o soco inteiro e 75% do fogo; o espelho do Helios segura metade do soco.
     const passa = Math.round(d.defesa.tipo === 'espelho' ? dano * 0.5 : fogo ? dano * 0.25 : 0);
     if (passa) h.vida = Math.max(s.naoPerde ? 1 : 0, h.vida - passa);
@@ -2542,10 +2626,15 @@ function plateiaDoLeao(s: EstadoAcao, i: Inimigo) {
   }
   i.plateia = Math.max(0, p);
 }
+/** A fase 1 do Leão Mecânico: o aviso dura esta conta a mais e a pausa entre ataques também. */
+export const LEAO_FASE1 = { aviso: 1.4, pausa: 1.6 };
 function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   const h = s.heroi;
   const fase = i.fase ?? 0;
   const rapido = fase === 2 ? 0.8 : 1;
+  // O PRIMEIRO CHEFÃO MAIS CALMO (21/12/2026, os jogadores de teste: "o Leão me derrubou em 40 segundos"): na fase 1
+  // ele avisa mais devagar (LEAO_FASE1.aviso) e espera mais entre um ataque e outro (LEAO_FASE1.pausa)
+  const calmo = fase === 0 ? LEAO_FASE1 : { aviso: 1, pausa: 1 };
   plateiaDoLeao(s, i);
   // FASE 3: os portões abrem e saem os filhotes
   if (fase === 2 && !i.filhotes) {
@@ -2577,7 +2666,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
     i.ataque = ataque;
     i.acertou = false;
     i.vx = 0;
-    i.estadoAte = s.t + { garra: 0.65, bote: 0.8, rugido: 0.9, investida: 0.8, fogo3: 0.7 }[ataque as 'garra'] * rapido;
+    i.estadoAte = s.t + { garra: 0.65, bote: 0.8, rugido: 0.9, investida: 0.8, fogo3: 0.7 }[ataque as 'garra'] * rapido * calmo.aviso;
     if (ataque === 'bote') {
       i.alvoX = h.x;
       i.alvoZ = h.z;
@@ -2680,7 +2769,7 @@ function passoLeao(s: EstadoAcao, i: Inimigo, dist: number) {
   if (s.t >= i.estadoAte && i.estado === 'ataca') {
     i.estado = 'anda';
     i.ataque = null;
-    i.estadoAte = s.t + 0.9 * rapido;
+    i.estadoAte = s.t + 0.9 * rapido * calmo.pausa;
   }
 }
 
@@ -2760,6 +2849,9 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     h.golpe = null;
     h.trocaPronta = s.t + TROCA_RECARGA;
     s.memoria = { ultimos: [], aprendidos: [] };
+    h.respostaPendente = undefined;
+    h.segurandoDesde = null;
+    h.carregandoDesde = null;
     evento(s, 'troca', h.x, 2.4, undefined, h.quem);
   } else if (e.troca && e.troca !== h.quem && s0.equipe.includes(e.troca) && s.t < h.trocaPronta && !s.eventos.some((ev) => ev.tipo === 'espera' && s.t - ev.t < 0.6)) {
     // apertou o número antes da hora: avisa quanto falta (antes não acontecia nada e parecia que a tecla não funcionava)
@@ -2881,78 +2973,110 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
   const querAndar = livre && s.t >= h.esquivaAte && !mirando ? (e.dir ? 1 : 0) - (e.esq ? 1 : 0) : 0;
   if (querAndar !== 0 && h.noChao && !h.defendendo) h.correndoDesde = h.correndoDesde ?? s.t;
   else if (querAndar === 0) h.correndoDesde = null;
-  // Golpe: soltou rápido = sequência, contra-ataque ou combinação; segurou = golpe forte.
-  // (20/12/2026, o Thiago: "o J leva uns 300 ms para sair") o golpe sai quando o botão SOBE, porque é aí que dá para
-  // saber se foi toque (rápido) ou segurar (forte). Sair no aperto foi testado e estraga o forte: o corte rápido
-  // derruba a estante em cima do gladiador antes da pancada de escudo, e o chefe aprende golpes que ele não quis dar.
-  const golpeRapido = (segurou: number) => {
-    const longe = (dist: number) => !s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - h.x) < dist);
-    const alvoLonge = () => s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && !i.copia).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
-    if (livre && !h.golpe && !h.defendendo && s.t < (h.miraAte ?? 0)) {
+  // O GOLPE NA HORA (21/12/2026, o Lucas: "o golpe só sai quando eu solto"): apertou = o golpe rápido sai NESTE
+  // quadro (a sequência, o contra-ataque ou a combinação: correndo, no ar, ESQUIVA + GOLPE). Continuou segurando =
+  // depois que o golpe rápido acaba (e pelo menos CARREGAR_DEPOIS depois do aperto) ele CARREGA; soltou carregado =
+  // GOLPE FORTE (como as artes de espada do Hollow Knight). Apertou no meio de outro golpe: o aperto fica guardado
+  // um instante e sai quando o golpe acaba.
+  const longe = (dist: number) => !s.inimigos.some((i) => i.estado !== 'morto' && i.tipo !== 'boneco' && Math.abs(i.x - h.x) < dist);
+  const alvoLonge = () => s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && !i.copia).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0];
+  /** A memória do inimigo: o golpe rápido de um aperto só conta quando se sabe que ele não virou golpe forte. */
+  const lembrarPendente = () => {
+    if (h.respostaPendente) lembrar(s, h.respostaPendente);
+    h.respostaPendente = undefined;
+  };
+  const pararDeCarregar = () => {
+    lembrarPendente();
+    h.segurandoDesde = null;
+    h.carregandoDesde = null;
+  };
+  /** O golpe rápido (sem o forte). Devolve se saiu alguma coisa. */
+  const golpeRapido = (): boolean => {
+    if (s.t < (h.miraAte ?? 0)) {
       // o Plano Escolhido: GOLPE solta o barril onde a mira está
       soltarPlanoB(s, h.miraX);
       h.miraAte = 0;
-    } else if (livre && !h.golpe && !h.defendendo) {
-      if (segurou >= SEGURAR_FORTE) {
-        comecarGolpe(s, 'forte');
-        // GOLPE CARREGADO (Cassius gládio 2): 1, 2 ou 3 brilhos
-        const gg = h.golpe as Heroi['golpe'];
-        if (gg && h.quem === 'cassius' && tem(s, 'cassius.gladio.2')) {
-          gg.carga = segurou >= 1.05 ? 3 : segurou >= 0.7 ? 2 : 1;
-          if (gg.carga >= 3) evento(s, 'carregou', h.x, 2.8, 3, 'CARREGADO!');
-        }
-      } else if (h.quem === 'cassius' && h.cargas > 0 && tem(s, 'cassius.livros.2') && h.noChao && s.t >= h.devolverAte && longe(3) && alvoLonge()) {
-        // PÁGINA VOADORA (Cassius estratégia 2): o inimigo longe, a página voa atrás dele
-        const alvo = alvoLonge()!;
-        h.dir = alvo.x > h.x ? 1 : -1;
-        s.seq += 1;
-        s.projeteis.push({ id: s.seq, tipo: 'pagina', x: h.x + h.dir * 0.6, y: 1.5, vx: h.dir * 9, vy: 2, dano: 16, de: 'heroi', resta: 30, acertou: [], persegue: alvo.id });
-        h.cargas -= 1;
-        evento(s, 'golpe', h.x, 1, undefined, 'pagina');
-      } else if (s.t < h.devolverAte) {
-        h.devolverAte = 0;
-        comecarGolpe(s, 'devolver');
-      } else if (!h.noChao) {
-        // nas Ondas, a queda tem recarga: antes dela voltar, o golpe no ar não sai
-        if (!s.semFim || s.t >= (h.quedaPronta ?? 0)) comecarGolpe(s, 'ar');
-      }
-      else if (s.t - h.esquivaDesde < 0.45) {
-        // GOLPE DA SOMBRA (Helios sombra 3): aparece atrás do inimigo e bate nas costas
-        const perto = h.quem === 'helios' && tem(s, 'helios.sombra.3') ? s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && Math.abs(i.x - h.x) < 5).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] : undefined;
-        if (perto) {
-          const costas = perto.tipo === 'boneco' ? Math.sign(perto.x - h.x || 1) : -perto.dir;
-          h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, perto.x + costas * 1));
-          h.dir = perto.x > h.x ? 1 : -1;
-          evento(s, 'costas', h.x, 2.6, undefined, 'PELAS COSTAS!');
-        }
-        comecarGolpe(s, 'giro');
-      } else if (h.correndoDesde !== null && s.t - h.correndoDesde >= 0.4) comecarGolpe(s, 'correndo');
-      else {
-        // SEQUÊNCIA COMPLETA (Cassius gládio 1): o 4º golpe é um giro dos dois lados
-        const quatro = h.quem === 'cassius' && tem(s, 'cassius.gladio.1');
-        const idx = s.t < h.comboAte ? h.comboIndice : 0;
-        // FEIXE (Helios luz 2): a luz guardada sai como um raio que atravessa a fila
-        if (h.quem === 'helios' && h.cargas > 0 && tem(s, 'helios.luz.2')) {
-          atirar(s, 'raio', 10 + 8 * h.cargas, 18, 14);
-          evento(s, 'carga', h.x + h.dir, 2.2, h.cargas, 'FEIXE!');
-          h.cargas = 0;
-        }
-        // O COMBO LONGO (o jeito do Helios): 5 golpes rápidos, o último cega
-        const ordem = ordemDaSequencia(g0);
-        if (quatro && idx === 3) comecarGolpe(s, 'giro');
-        else comecarGolpe(s, ordem[Math.min(idx, ordem.length - 1)]!);
-        h.comboIndice = (idx + 1) % (quatro ? 4 : ordem.length);
-      }
+      return true;
     }
+    lembrarPendente();
+    if (h.quem === 'cassius' && h.cargas > 0 && tem(s, 'cassius.livros.2') && h.noChao && s.t >= h.devolverAte && longe(3) && alvoLonge()) {
+      // PÁGINA VOADORA (Cassius estratégia 2): o inimigo longe, a página voa atrás dele
+      const alvo = alvoLonge()!;
+      h.dir = alvo.x > h.x ? 1 : -1;
+      s.seq += 1;
+      s.projeteis.push({ id: s.seq, tipo: 'pagina', x: h.x + h.dir * 0.6, y: 1.5, vx: h.dir * 9, vy: 2, dano: 16, de: 'heroi', resta: 30, acertou: [], persegue: alvo.id });
+      h.cargas -= 1;
+      evento(s, 'golpe', h.x, 1, undefined, 'pagina');
+      return true;
+    } else if (s.t < h.devolverAte) {
+      h.devolverAte = 0;
+      comecarGolpe(s, 'devolver', false);
+    } else if (!h.noChao) {
+      // nas Ondas, a queda tem recarga: antes dela voltar, o golpe no ar não sai
+      if (!s.semFim || s.t >= (h.quedaPronta ?? 0)) comecarGolpe(s, 'ar', false);
+    } else if (s.t - h.esquivaDesde < 0.45) {
+      // GOLPE DA SOMBRA (Helios sombra 3): aparece atrás do inimigo e bate nas costas
+      const perto = h.quem === 'helios' && tem(s, 'helios.sombra.3') ? s.inimigos.filter((i) => i.estado !== 'morto' && !i.escondido && Math.abs(i.x - h.x) < 5).sort((a, b) => Math.abs(a.x - h.x) - Math.abs(b.x - h.x))[0] : undefined;
+      if (perto) {
+        const costas = perto.tipo === 'boneco' ? Math.sign(perto.x - h.x || 1) : -perto.dir;
+        h.x = Math.max(0.5, Math.min(ARENA.largura - 0.5, perto.x + costas * 1));
+        h.dir = perto.x > h.x ? 1 : -1;
+        evento(s, 'costas', h.x, 2.6, undefined, 'PELAS COSTAS!');
+      }
+      comecarGolpe(s, 'giro', false);
+    } else if (h.correndoDesde !== null && s.t - h.correndoDesde >= 0.4) comecarGolpe(s, 'correndo', false);
+    else {
+      // SEQUÊNCIA COMPLETA (Cassius gládio 1): o 4º golpe é um giro dos dois lados
+      const quatro = h.quem === 'cassius' && tem(s, 'cassius.gladio.1');
+      const idx = s.t < h.comboAte ? h.comboIndice : 0;
+      // FEIXE (Helios luz 2): a luz guardada sai como um raio que atravessa a fila
+      if (h.quem === 'helios' && h.cargas > 0 && tem(s, 'helios.luz.2')) {
+        atirar(s, 'raio', 10 + 8 * h.cargas, 18, 14);
+        evento(s, 'carga', h.x + h.dir, 2.2, h.cargas, 'FEIXE!');
+        h.cargas = 0;
+      }
+      // O COMBO LONGO (o jeito do Helios): 5 golpes rápidos, o último cega
+      const ordem = ordemDaSequencia(g0);
+      if (quatro && idx === 3) comecarGolpe(s, 'giro', false);
+      else comecarGolpe(s, ordem[Math.min(idx, ordem.length - 1)]!, false);
+      if (h.golpe) h.comboIndice = (idx + 1) % (quatro ? 4 : ordem.length);
+    }
+    if (h.golpe && h.golpe.t === 0) h.respostaPendente = respostaDe(h.golpe.momento);
+    return !!h.golpe;
   };
-  if (apertou('golpe')) h.segurandoDesde = s.t;
-  if (soltou('golpe') && h.segurandoDesde !== null) {
-    const segurou = s.t - h.segurandoDesde;
-    h.segurandoDesde = null;
-    // de lado: não tem ninguém na frente e tem alguém logo atrás (o Leão depois do bote), ele vira antes de bater
-    if (livre && !h.golpe && !h.defendendo && !s.profundo && !e.esq && !e.dir) virarNaLinha(s);
-    golpeRapido(segurou);
+  const podeGolpear = () => livre && !h.golpe && !h.defendendo;
+  if (apertou('golpe')) {
+    pararDeCarregar();
+    h.segurandoDesde = s.t;
+    h.golpeGuardado = undefined;
+    if (podeGolpear()) {
+      const mira = s.t < (h.miraAte ?? 0);
+      // de lado: não tem ninguém na frente e tem alguém logo atrás (o Leão depois do bote), ele vira antes de bater
+      if (!mira && !s.profundo && !e.esq && !e.dir) virarNaLinha(s);
+      golpeRapido();
+      // o barril do Plano Escolhido não carrega golpe forte
+      if (mira) h.segurandoDesde = null;
+    } else if (livre && h.golpe) h.golpeGuardado = s.t;
   }
+  if (soltou('golpe') && h.segurandoDesde !== null) {
+    const carga = h.carregandoDesde !== null && h.carregandoDesde !== undefined ? s.t - h.carregandoDesde : -1;
+    if (carga >= CARGA_MIN && livre && !h.golpe && !h.defendendo) {
+      // soltou carregado: o GOLPE FORTE (o golpe rápido deste aperto não conta na memória: a resposta foi o forte)
+      h.respostaPendente = undefined;
+      h.segurandoDesde = null;
+      h.carregandoDesde = null;
+      comecarGolpe(s, 'forte');
+      passoDoForte(s);
+      // GOLPE CARREGADO (Cassius gládio 2): 1, 2 ou 3 brilhos (pelo tempo carregando)
+      const gg = h.golpe as Heroi['golpe'];
+      if (gg && h.quem === 'cassius' && tem(s, 'cassius.gladio.2')) {
+        gg.carga = brilhosDaCarga(carga);
+        if (gg.carga >= 3) evento(s, 'carregou', h.x, 2.8, 3, 'CARREGADO!');
+      }
+    } else pararDeCarregar();
+  }
+  // apanhou, trocou de gladiador ou esquivou: perde a carga
+  if (h.segurandoDesde !== null && (!livre || s.t < h.esquivaAte || !e.golpe)) pararDeCarregar();
   // O golpe anda no tempo.
   if (h.golpe) {
     const g = golpeDaArvore(s, h.golpe.momento);
@@ -2960,6 +3084,11 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       // Caindo com tudo: o golpe espera chegar no chão.
       h.golpe.t = Math.min(h.golpe.t + dt, g.antes);
     } else h.golpe.t += dt;
+    // o passo do golpe forte (até o inimigo que o golpe rápido empurrou)
+    if (h.golpe.passo && h.golpe.t <= g.antes) {
+      h.x = Math.max(0.5, Math.min((s.largura ?? ARENA.largura) - 0.5, h.x + h.golpe.passo.vx * dt));
+      if (s.profundo) h.z = Math.max(0, Math.min(s.profundo, (h.z ?? 0) + h.golpe.passo.vz * dt));
+    }
     if (g.tiro && h.golpe.t >= g.antes && !h.golpe.acertou.includes('atirou')) {
       h.golpe.acertou.push('atirou');
       atirar(s, g.tiro.tipo, g.dano, g.tiro.vel, g.tiro.alcance);
@@ -2976,6 +3105,16 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
       h.comboAte = s.t + 0.35;
     }
   }
+  // o aperto guardado (no meio de outro golpe) sai assim que o golpe acaba
+  if (h.golpeGuardado !== undefined) {
+    if (s.t - h.golpeGuardado > GUARDA_APERTO || !livre) h.golpeGuardado = undefined;
+    else if (podeGolpear()) {
+      h.golpeGuardado = undefined;
+      golpeRapido();
+    }
+  }
+  // segurando o GOLPE: carrega quando o golpe rápido acabou (e passou um tempinho do aperto)
+  if (h.segurandoDesde !== null && e.golpe && livre && !h.golpe && (h.carregandoDesde === null || h.carregandoDesde === undefined) && s.t - h.segurandoDesde >= CARREGAR_DEPOIS) h.carregandoDesde = s.t;
   // Andar e pular.
   if (querAndar !== 0 && !h.golpe) h.dir = querAndar > 0 ? 1 : -1;
   // na diagonal: para onde ele está virado no chão (o lado que ele anda)
@@ -3471,6 +3610,33 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
     const ganhoA = h.animo - s0.heroi.animo;
     if (ka && ganhoA > 0 && h.quem === s0.heroi.quem) h.animo = Math.min(ANIMO_MAX, s0.heroi.animo + ganhoA * CARTAS.animo(ka));
   }
+  ajustarDificuldade(s, s0);
   s.antes = e;
   return s;
+}
+
+/** Os multiplicadores da dificuldade desta luta (NORMAL se ela não tem). */
+export const dificuldadeDe = (s: Pick<EstadoAcao, 'dificuldade'>) => DIFICULDADES[s.dificuldade ?? 'normal'];
+
+/**
+ * A DIFICULDADE NO QUE OS INIMIGOS FAZEM (21/12/2026): a vida de cada um (uma vez, quando ele aparece: os reforços,
+ * as ondas novas e os filhotes também) e o aviso de cada ataque que começa neste passo (o brilho e os desenhos no
+ * chão duram mais no FÁCIL e menos no DIFÍCIL). O dano e a janela da defesa perfeita ficam no golpearHeroi.
+ */
+function ajustarDificuldade(s: EstadoAcao, s0: EstadoAcao) {
+  const m = dificuldadeDe(s);
+  if (m.vida === 1 && m.aviso === 1) return;
+  const antes = new Map(s0.inimigos.map((i) => [i.id, i]));
+  for (const i of s.inimigos) {
+    if (!i.difVida && i.tipo !== 'boneco' && i.estado !== 'morto' && m.vida !== 1) {
+      i.difVida = true;
+      i.vidaMax = Math.max(1, Math.round(i.vidaMax * m.vida));
+      i.vida = Math.max(1, Math.round(i.vida * m.vida));
+    }
+    const a = antes.get(i.id);
+    if (m.aviso === 1 || i.estado !== 'aviso' || (a && a.estado === 'aviso')) continue;
+    if (i.estadoAte > s.t) i.estadoAte = s.t + (i.estadoAte - s.t) * m.aviso;
+    // os desenhos no chão que nasceram agora (ataquesProprios.ts)
+    if (i.areas) i.areas = i.areas.map((ar) => (ar.desde >= s.t - 1e-9 && !ar.feito ? { ...ar, em: ar.desde + (ar.em - ar.desde) * m.aviso } : ar));
+  }
 }

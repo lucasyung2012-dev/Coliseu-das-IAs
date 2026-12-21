@@ -1,3 +1,4 @@
+import { contaRecorde, dificuldadeLuta } from '@/game/acao/dificuldade';
 import { useEffect, useRef, useState } from 'react';
 import Icone from '@/ui/pixel/Icones';
 import { golpeLonge, pertoDoInimigo } from '@/game/historia/golpeLonge';
@@ -56,6 +57,7 @@ export function LutaAcaoHistoria({
   rarasJa,
   vestidas,
   professor,
+  comeco,
 }: {
   lugar: Lugar;
   inimigo: string;
@@ -79,6 +81,8 @@ export function LutaAcaoHistoria({
   vestidas?: Partial<Record<'cassius' | 'octavius' | 'helios', string>>;
   /** OS PROFESSORES dos Atos 1 e 2 (professores.ts): a Lívia, a Sibila ou o Vovô Pistão ensinando no canto. */
   professor?: AulaLuta;
+  /** A primeira luta da História (motor.ts: COMECO): mais curta e a CITAÇÃO sai mais fácil. */
+  comeco?: boolean;
 }) {
   const [fase, setFase] = useState<'antes' | 'luta' | 'nota' | 'depois'>(antes?.length ? 'antes' : 'luta');
   const [nota, setNota] = useState<number | null>(null);
@@ -174,6 +178,7 @@ export function LutaAcaoHistoria({
           vidaInicial,
           lugar,
           arvore,
+          comeco,
         })
       }
       onCaiu={() => setQuedas((q) => q + 1)}
@@ -188,7 +193,8 @@ export function LutaAcaoHistoria({
         if (professor) marcarAula(professor.id);
         if (treino) return depois?.length ? setFase('depois') : onFim();
         const n = def?.chefao ? notaDosPontos(pontosDaLuta({ vidaPct: r.vidaPct, segundos: r.segundos, perfeitas: r.perfeitas, quedas })) : undefined;
-        onVitoria?.(r.pecas, n, quedas);
+        // no FÁCIL, a nota da plateia aparece mas não fica guardada (a DIFICULDADE DAS LUTAS)
+        onVitoria?.(r.pecas, contaRecorde(r.dificuldade ?? dificuldadeLuta()) ? n : undefined, quedas);
         if (n) {
           setNota(n);
           setFase('nota');

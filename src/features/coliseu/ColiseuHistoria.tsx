@@ -12,7 +12,7 @@ import { ajustarOrdem, atributosDoSave, avancarSave, CAMINHOS_ABERTOS, criarSave
 import { comLembranca } from '@/game/historia/lembrancas';
 import { comecoPendente, lembrarVistos, marcarComecoPendente, ordenarSaves, saveIntocado, saveParaContinuar, tirarComecoPendente, vistosDaCena } from '@/game/historia/continuar';
 import { cartaoAntesDe } from '@/game/historia/cartoesTempo';
-import { professorDaCena } from '@/game/historia/professores';
+import { LUTA_DO_COMECO, professorDaCena } from '@/game/historia/professores';
 import { CartaoTempo } from './CartaoTempo';
 import { ajustarUnica, chefoesVencidos, heroiDaCena, parte1, semTroca, TIME_DESDE_O_ATO } from '@/game/historia/historiaUnica';
 import { BAIRROS, bairrosParaPassear, estadoRoma, mundoDePasseio, TOTAL_ROMA, type BairroId } from '@/game/historia/roma';
@@ -1111,6 +1111,7 @@ function Jogo({ save, onSair, onSalvo }: { save: SaveHistoria; onSair: () => voi
         depois={cena.depois}
         treino={cena.treino}
         professor={save.unica ? professorDaCena(cena.id) : undefined}
+        comeco={cena.id === LUTA_DO_COMECO}
         onVitoria={(n, nota, quedas) => gravarSaveHistoria(guardarQuedas(ganharRara(guardarNota(ganharPecas(save, n), cena.inimigo, nota), cena.inimigo), cena.inimigo, quedas))}
         onFim={() => proxima(cena.aprende ? aprender(save, cena.aprende) : save)}
       />

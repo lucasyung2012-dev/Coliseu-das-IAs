@@ -12,9 +12,12 @@ import { criarSaveUnica, type SaveHistoria } from '@/game/historia/saves';
  *   descansa quando o fôlego acaba e solta o especial;
  * - queda: só pula e bate no ar (o truque de que o Lucas reclamou);
  * - forte: só segura e solta o golpe forte.
+ * - iniciante (21/12/2026): quem está começando: anda até o inimigo e aperta GOLPE, ESCUDO ou ESQUIVA ao acaso;
+ *   percebe o aviso tarde e só às vezes levanta o escudo (quase nunca na hora certa), às vezes fica parado sem
+ *   saber o que fazer e não chega tão perto quanto devia.
  * Cada robô demora um pouco para reagir (um tempo que varia com a semente), então a mesma onda dá resultados diferentes.
  */
-export type Habilidade = 'fraco' | 'medio' | 'bom' | 'queda' | 'forte';
+export type Habilidade = 'fraco' | 'medio' | 'bom' | 'queda' | 'forte' | 'iniciante';
 export const HABILIDADES: Habilidade[] = ['fraco', 'medio', 'bom'];
 export const TRUQUES: Habilidade[] = ['queda', 'forte'];
 
@@ -132,8 +135,12 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
   let vidaChefe = -1;
   let mudouEm = 0;
   let cenarioAte = 0;
+  // o iniciante: o que ele está apertando agora e até quando
+  let acao: 'nada' | 'golpe' | 'defesa' | 'esquiva' = 'nada';
+  let acaoAte = 0;
   return (s: EstadoAcao) => {
     quadro++;
+    if (hab === 'iniciante') return iniciante(s);
     const e: Entrada = { ...SEM_ENTRADA, cima: false, baixo: false };
     const h = s.heroi;
     const hz = h.z ?? 0;
@@ -288,6 +295,58 @@ export function criarBot(hab: Habilidade, semente: number): (s: EstadoAcao) => E
     }
     return e;
   };
+  function iniciante(s: EstadoAcao): Entrada {
+    const e: Entrada = { ...SEM_ENTRADA, cima: false, baixo: false };
+    const h = s.heroi;
+    const hz = h.z ?? 0;
+    const alvo = s.inimigos.filter((i) => vivo(i) && !i.escondido).sort((a, b) => dist(a.x, a.z ?? 0, h.x, hz) - dist(b.x, b.z ?? 0, h.x, hz))[0];
+    if (!alvo) return e;
+    const d = dist(alvo.x, alvo.z ?? 0, h.x, hz);
+    // percebe o aviso tarde (0,35 a 0,9 s) e, metade das vezes, levanta o escudo (segura um tempo)
+    for (const a of ameacas(s)) {
+      if (visto.has(a.chave)) continue;
+      visto.set(a.chave, s.t);
+      if (r() < 0.5) {
+        acao = 'defesa';
+        acaoAte = -(s.t + 0.35 + r() * 0.55);
+      }
+    }
+    if (visto.size > 400) for (const k of [...visto.keys()].slice(0, 200)) visto.delete(k);
+    // a defesa "marcada" (negativa) começa quando ele percebe
+    if (acaoAte < 0 && s.t >= -acaoAte) acaoAte = s.t + 0.3 + r() * 0.4;
+    if (acao === 'defesa' && acaoAte > s.t) {
+      e.defesa = true;
+      e.dir = alvo.x > h.x + 0.05;
+      e.esq = alvo.x < h.x - 0.05;
+      return e;
+    }
+    if (acaoAte >= 0 && s.t >= acaoAte) {
+      acao = 'nada';
+      // escolhe a próxima tecla ao acaso: muito GOLPE, um pouco de ESCUDO e de ESQUIVA
+      const x = r();
+      if (x < 0.22) {
+        // fica parado olhando, sem saber o que fazer
+        acaoAte = s.t + 0.5 + r() * 1;
+      } else if (d < (alvo.gen?.chefe || alvo.chefe || alvo.tipo === 'leao' ? 3.2 : 2.6)) {
+        const y = r();
+        acao = y < 0.65 ? 'golpe' : y < 0.85 ? 'defesa' : 'esquiva';
+        acaoAte = s.t + (acao === 'golpe' ? 0.1 : acao === 'defesa' ? 0.25 + r() * 0.3 : 0.07) + r() * 0.25;
+      } else acaoAte = s.t + 0.1;
+    }
+    // não chega tão perto quanto devia (parte dos golpes pega no ar)
+    const encosta = alvo.gen?.chefe || alvo.chefe || alvo.tipo === 'leao' ? 2.4 : 1.7;
+    if (d > encosta && acao !== 'defesa' && acaoAte - s.t < 0.5) andarPara(e, s, alvo.x, alvo.z ?? 0);
+    if (acao === 'golpe') {
+      e.golpe = !tecla;
+      tecla = !tecla;
+    } else tecla = false;
+    if (acao === 'defesa') e.defesa = true;
+    if (acao === 'esquiva') {
+      e.esquiva = !tecla;
+      tecla = !tecla;
+    }
+    return e;
+  }
 }
 
 export const saveDeTeste = (): SaveHistoria => ({ ...criarSaveUnica(new Date(2026, 11, 20)), teste: true, pecas: 0 });

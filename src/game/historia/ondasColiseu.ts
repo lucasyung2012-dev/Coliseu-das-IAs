@@ -86,7 +86,8 @@ export function ondaDaLista(n: number): OndaDaLista {
  */
 // 11/12/2026 (o Lucas: "fácil demais"): um pouco mais de vida e de dano; o treino continua fraquinho
 // 20/12/2026 (os jogadores de teste perderam no treino): o treino ficou bem mais fraco, mais lento e avisa com mais calma
-export const forcaDaOnda = (n: number) => (n === 0 ? 0.22 : 0.55 + 0.015 * n);
+// 21/12/2026 (os jogadores de teste: "quase 3 minutos e continuou com 3 inimigos"): o treino com bem menos vida
+export const forcaDaOnda = (n: number) => (n === 0 ? 0.1 : 0.55 + 0.015 * n);
 export const danoDaOnda = (n: number) => (n === 0 ? 0.35 : 0.85 + 0.012 * n);
 /** A ONDA DE TREINO: quantos ao todo, quantos entram de começo, e quanto mais devagar eles andam e avisam. */
 export const TREINO = { total: 3, deComeco: 2, vel: 0.7, aviso: 1.5 };
@@ -308,25 +309,31 @@ export interface PremioOndas {
   doRecorde: number;
   recordeAntes: number;
   recordeNovo: boolean;
+  /** Jogou no FÁCIL: o recorde não contou. */
+  semRecorde?: boolean;
 }
 
 /** Quanto ganha (veja ENGRENAGENS_ONDAS). */
-export function premioDasOndas(save: SaveHistoria, ondas: number, hoje = diaDeVerdade()): PremioOndas {
+/**
+ * `contaRecorde` (21/12/2026, a DIFICULDADE DAS LUTAS): no FÁCIL, o recorde não conta (nem o prêmio do recorde);
+ * as engrenagens do dia valem igual.
+ */
+export function premioDasOndas(save: SaveHistoria, ondas: number, hoje = diaDeVerdade(), contaRecorde = true): PremioOndas {
   const E = ENGRENAGENS_ONDAS;
   const recordeAntes = save.ondas?.recorde ?? 0;
   const pegasValeram = save.ondas?.dia !== hoje && ondas > 0;
   const doDia = pegasValeram ? Math.min(E.maxDoDia, ondas * E.porOnda + chefoesVencidos(ondas) * E.porChefao) : 0;
-  const doRecorde = Math.min(E.maxRecorde, E.porRecorde * Math.max(0, ondas - recordeAntes));
-  return { pecas: doDia + doRecorde, pegasValeram, doDia, doRecorde, recordeAntes, recordeNovo: ondas > recordeAntes };
+  const doRecorde = contaRecorde ? Math.min(E.maxRecorde, E.porRecorde * Math.max(0, ondas - recordeAntes)) : 0;
+  return { pecas: doDia + doRecorde, pegasValeram, doDia, doRecorde, recordeAntes, recordeNovo: contaRecorde && ondas > recordeAntes, ...(contaRecorde ? {} : { semRecorde: true }) };
 }
 
-/** Guarda o recorde e as engrenagens (o dia só conta se venceu ao menos uma onda). */
-export function guardarOndas(save: SaveHistoria, ondas: number, hoje = diaDeVerdade()): SaveHistoria {
-  const p = premioDasOndas(save, ondas, hoje);
+/** Guarda o recorde e as engrenagens (o dia só conta se venceu ao menos uma onda; no FÁCIL o recorde fica igual). */
+export function guardarOndas(save: SaveHistoria, ondas: number, hoje = diaDeVerdade(), contaRecorde = true): SaveHistoria {
+  const p = premioDasOndas(save, ondas, hoje, contaRecorde);
   return {
     ...save,
     pecas: (save.pecas ?? 0) + p.pecas,
-    ondas: { recorde: Math.max(p.recordeAntes, ondas), dia: p.pegasValeram ? hoje : save.ondas?.dia },
+    ondas: { recorde: contaRecorde ? Math.max(p.recordeAntes, ondas) : p.recordeAntes, dia: p.pegasValeram ? hoje : save.ondas?.dia },
   };
 }
 

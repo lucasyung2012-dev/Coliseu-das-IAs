@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { escolherDificuldade, modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade, type Dificuldade } from '@/game/conta';
 import { gravarSaveHistoria } from '@/game/progresso';
+import { DIFICULDADES_LUTA, escolherDificuldadeLuta, EXPLICA_DIFICULDADE_LUTA, NOMES_DIFICULDADE_LUTA, useDificuldadeLuta } from '@/game/acao/dificuldade';
 import { temVolta } from '@/services/dropbox';
 import { alternarSom, desbloquear, tocar, useSomLigado } from '@/ui/som';
 import { ControlesDeVolume } from '@/ui/ControlesDeVolume';
@@ -20,9 +21,10 @@ const VERSAO = '0.3';
  * AS CONFIGURAÇÕES EM ABAS (20/12/2026, o Lucas: "deixe mais organizado e mais fácil de eu achar"). Cada aba é
  * um assunto. Todas ficam montadas (só as outras escondidas): assim a volta do login do Dropbox termina sozinha.
  */
-export type Aba = 'som' | 'acessibilidade' | 'salvar' | 'arcade' | 'assistir' | 'testes' | 'sobre';
+export type Aba = 'som' | 'lutas' | 'acessibilidade' | 'salvar' | 'arcade' | 'assistir' | 'testes' | 'sobre';
 export const ABAS: { id: Aba; nome: string; icone: string }[] = [
   { id: 'som', nome: 'SOM E TELA', icone: 'som' },
+  { id: 'lutas', nome: 'LUTAS', icone: 'gladio' },
   { id: 'acessibilidade', nome: 'ACESSIBILIDADE', icone: 'mao' },
   { id: 'salvar', nome: 'SALVAR E NUVEM', icone: 'nuvem' },
   { id: 'arcade', nome: 'ARCADE', icone: 'trofeu' },
@@ -47,10 +49,11 @@ function abaInicial(pedida: unknown): Aba {
 
 const VOLTAS: Record<string, string> = { '/': 'INÍCIO', '/arena': 'ARCADE', '/coliseu': 'HISTÓRIA' };
 
-/** Tela de Configurações: som e tela, salvar, arcade, assistir de novo, protótipos e sobre. */
+/** Tela de Configurações: som e tela, lutas (a dificuldade), salvar, arcade, assistir de novo, protótipos e sobre. */
 export default function Configuracoes() {
   const ranqueado = modoRanqueado(useConta());
   const dificuldade = useDificuldade();
+  const dificuldadeLuta = useDificuldadeLuta();
   const somLigado = useSomLigado();
   const pref = usePreferencias();
   const navegar = useNavigate();
@@ -129,6 +132,32 @@ export default function Configuracoes() {
                   ligado={pref.entradaFliperama}
                   onMudar={() => mudarPreferencia('entradaFliperama', !pref.entradaFliperama)}
                 />
+              </Secao>
+            </Painel>
+
+            <Painel id="lutas" aba={aba}>
+              <Secao titulo="DIFICULDADE DAS LUTAS" icone="gladio">
+                {/* RASCUNHO: o Lucas reescreve */}
+                <p className="text-sm text-muted">Vale para as lutas da História, as Ondas e o modo ação. Fica só neste aparelho e não muda o seu progresso.</p>
+                <div className="flex flex-col gap-2" role="radiogroup" aria-label="Dificuldade das lutas">
+                  {DIFICULDADES_LUTA.map((d) => (
+                    <button
+                      key={d}
+                      type="button"
+                      role="radio"
+                      aria-checked={dificuldadeLuta === d}
+                      onClick={() => {
+                        desbloquear();
+                        tocar('clique');
+                        escolherDificuldadeLuta(d);
+                      }}
+                      className={`flex flex-col gap-1 px-3 py-2 text-left ${dificuldadeLuta === d ? 'bg-[rgb(242_193_78)] text-black' : 'pixel-box pixel-hover text-muted'}`}
+                    >
+                      <span className="font-pixel text-[10px]">{NOMES_DIFICULDADE_LUTA[d]}{d === 'normal' ? ' (PADRÃO)' : ''}</span>
+                      <span className="text-xs">{EXPLICA_DIFICULDADE_LUTA[d]}</span>
+                    </button>
+                  ))}
+                </div>
               </Secao>
             </Painel>
 
