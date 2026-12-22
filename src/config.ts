@@ -19,4 +19,4 @@ export const GOOGLE_CLIENT_ID = '1071738123167-tfbvohut10nlhokqk6ksbqq4acfl98cr.
  * para reconectar a cada hora). Vazio = o login de antes (janelinha do Google, reconectar a cada hora).
  * Passo a passo: worker/LEIA-ME.md
  */
-export const ROBO_URL = '';
+export const ROBO_URL = 'https://coliseu-robo.lucasyung2012.workers.dev';

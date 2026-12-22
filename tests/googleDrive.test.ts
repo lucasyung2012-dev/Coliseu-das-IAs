@@ -2,6 +2,7 @@ import { _recarregarContaParaTestes, desconectar, entrarNoGoogle, estadoDaConta,
 import { obterProgresso, progressoInicial, substituirProgresso, type Progresso } from '@/game/progresso';
 import * as gd from '@/services/googleDrive';
 import { GOOGLE_CLIENT_ID } from '@/config';
+vi.mock('@/config', async (original) => ({ ...(await original<typeof import('@/config')>()), ROBO_URL: '' }));
 
 /**
  * A nuvem do Google Drive (22/12/2026) sem internet: o google.accounts.oauth2 e o fetch são de mentira.
