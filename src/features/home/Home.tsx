@@ -390,8 +390,8 @@ function BarraDoTopo() {
   const c = useConta();
   const ligado = useSomLigado();
   const salvo = !!c.conta && (c.situacao === 'ok' || (c.situacao === 'parado' && !!c.conta.jaSincronizou));
-  const cor = !contaConfigurada() || !c.conta ? '#6a6478' : c.situacao === 'erro' ? '#ff5a5a' : c.situacao === 'sincronizando' ? '#f2c14e' : salvo ? '#53e68a' : '#6a6478';
-  const rotulo = !c.conta ? 'Nuvem: não conectada' : c.situacao === 'erro' ? 'Nuvem: deu erro' : c.situacao === 'sincronizando' ? 'Nuvem: salvando' : salvo ? 'Nuvem: salvo' : 'Nuvem: ainda não salvo';
+  const cor = !contaConfigurada() || !c.conta ? '#6a6478' : c.situacao === 'erro' ? '#ff5a5a' : c.situacao === 'sincronizando' || c.situacao === 'reconectar' ? '#f2c14e' : salvo ? '#53e68a' : '#6a6478';
+  const rotulo = !c.conta ? 'Nuvem: não conectada' : c.situacao === 'erro' ? 'Nuvem: deu erro' : c.situacao === 'reconectar' ? 'Nuvem: toque para reconectar' : c.situacao === 'sincronizando' ? 'Nuvem: salvando' : salvo ? 'Nuvem: salvo' : 'Nuvem: ainda não salvo';
   const botao = 'pointer-events-auto grid h-[max(40px,7vmin)] w-[max(40px,7vmin)] place-items-center border-2 border-[#c8962a] bg-black/65 hover:bg-black/85';
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between" style={{ padding: 'max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))' }}>

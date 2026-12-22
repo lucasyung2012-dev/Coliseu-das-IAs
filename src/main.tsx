@@ -8,7 +8,8 @@ import { ouvirInstalacao } from './ui/instalar';
 import './styles/index.css';
 import './styles/arcade.css';
 
-// Antes do roteador: a volta do login do Dropbox chega no endereço e precisa ser lida primeiro.
+// Antes do roteador: a volta do login do Dropbox chega no endereço e precisa ser lida primeiro (o Google não volta
+// pelo endereço: entra numa janelinha).
 iniciarConta();
 
 // Segurar o dedo num botÃ£o nÃ£o seleciona texto nem dÃ¡ zoom (iPad e celular).
