@@ -1,6 +1,7 @@
 import { ANGULOS_PORTOES, ARENA, ANIMO_MAX, beiraDoOval, CARTA_MAX, CARTAS, dentroDoOval, FOLEGO_MAX, inimigoDaHistoria, lugarNoPortao, ovalDaArena, novaLutaHistoria, quantasVantagens, type Adereco, type EstadoAcao, type Inimigo } from '../acao/motor';
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
+import { pesadosDaOnda, ritmoPesadoDaOnda } from '../acao/pesadosOndas';
 import { poderesDe } from './arvore';
 import { atributosDoSave, diaDeVerdade, type SaveHistoria } from './saves';
 
@@ -165,6 +166,25 @@ export const ACERTO_NAS_ONDAS: Record<string, { vida?: number; dano?: number; av
   'censor-tita': { dano: 0.3, vida: 0.5 },
 };
 
+/**
+ * O forte e o terrível de um comum na onda n (pesadosOndas.ts): os nomes da turma dele, o dano (em relação ao golpe
+ * mais forte dele) e o ritmo da onda. O relógio começa quando ele entra (motor.ts: passoPesado).
+ */
+function pesadosNasOndas(id: string, n: number, forcaGolpe: number, i: Inimigo): Partial<Inimigo> {
+  const p = pesadosDaOnda(id);
+  if (!p || !i.pesados) return {};
+  const r = ritmoPesadoDaOnda(n);
+  return {
+    pesados: {
+      forte: { nome: p.forte.nome, dano: Math.max(5, Math.round(forcaGolpe * p.forte.dano * (r.forte?.forca ?? 1))), aviso: r.forte?.aviso ?? i.pesados.forte.aviso },
+      terrivel: { nome: p.terrivel.nome, dano: Math.max(8, Math.round(forcaGolpe * p.terrivel.dano * (r.terrivel?.forca ?? 1))), aviso: r.terrivel?.aviso ?? i.pesados.terrivel.aviso },
+    },
+    ritmoPesado: r,
+    forteEm: undefined,
+    terrivelEm: undefined,
+  };
+}
+
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
 export function inimigosDaOnda(n: number): Inimigo[] {
   const onda = ondaDaLista(n);
@@ -193,7 +213,9 @@ export function inimigosDaOnda(n: number): Inimigo[] {
     // o ataque próprio (ataquesProprios.ts) avisa conforme o lugar dele na lista
     const forcaGolpe = Math.max(1, Math.round((i.forcaGolpe ?? 12) * kg));
     const lista: [number, number] = [Math.max(0, LISTA_DAS_ONDAS.indexOf(id)), LISTA_DAS_ONDAS.length];
-    return { ...i, vida, vidaMax: vida, forcaGolpe, lista, ...(gen ? { gen } : {}), ...(mais ? { avisoMais: mais } : {}), ...(treino ? {} : { danoMult: Math.round(kd * 1000) / 1000 }) };
+    // O FORTE E O TERRÍVEL NAS ONDAS (pesadosOndas.ts): o da turma dele e o ritmo desta onda (os chefões, não)
+    const pesados = def.chefao ? {} : pesadosNasOndas(id, n, forcaGolpe, i);
+    return { ...i, vida, vidaMax: vida, forcaGolpe, lista, ...(gen ? { gen } : {}), ...(mais ? { avisoMais: mais } : {}), ...(treino ? {} : { danoMult: Math.round(kd * 1000) / 1000 }), ...pesados };
   });
 }
 

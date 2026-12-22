@@ -86,9 +86,13 @@ describe('os robôs nas Ondas', () => {
   }, 120000);
 
   it('as cartas fazem diferença: com dois Braço Forte e duas Pele de Bronze a mesma onda fica bem mais fácil', () => {
-    const sem = jogarOnda(15, 'medio', 1);
-    const com = jogarOnda(15, 'medio', 1, { vantagens: ['forca', 'forca', 'defesa', 'defesa'] });
-    expect(com.venceu).toBe(true);
-    if (sem.venceu) expect(com.tempo + com.perdeu * 60).toBeLessThan(sem.tempo + sem.perdeu * 60);
+    // (22/12/2026: com o forte e o terrível nas Ondas, uma semente só variava demais; agora a média de 6)
+    const custo = (r: ReturnType<typeof jogarOnda>) => r.tempo + r.perdeu * 60;
+    const sementes = [1, 2, 3, 4, 5, 6];
+    const sem = sementes.map((k) => jogarOnda(15, 'medio', k));
+    const com = sementes.map((k) => jogarOnda(15, 'medio', k, { vantagens: ['forca', 'forca', 'defesa', 'defesa'] }));
+    expect(com.filter((r) => r.venceu).length).toBeGreaterThanOrEqual(Math.max(5, sem.filter((r) => r.venceu).length));
+    const soma = (rs: ReturnType<typeof jogarOnda>[]) => rs.reduce((a, r) => a + custo(r), 0);
+    expect(soma(com)).toBeLessThan(soma(sem));
   }, 120000);
 });

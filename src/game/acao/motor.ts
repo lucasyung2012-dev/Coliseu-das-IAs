@@ -7,6 +7,7 @@ import { FAMILIAS, familiaDe, passoFamilia } from './familias';
 import { passoProprio, type Area } from './ataquesProprios';
 import { arenaDe, chaoNos, SOBE_ANDANDO, type Degrau } from './arenas';
 import { golpesPesados } from '../historia/golpesPesados';
+import type { RitmoPesado } from './pesadosOndas';
 
 /**
  * Uma coisa do cenário que dá para usar batendo nela. MACHUCA DE FORMA JUSTA (28/11/2026, decidido com o Lucas):
@@ -340,7 +341,8 @@ export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera
  * - o GOLPE TERRÍVEL: para, brilha VERMELHO (com som) e bate no chão em volta. Não dá para defender: só pular
  *   (ou esquivar). Contra quem fica pulando, o terrível pega no ar também (aí só esquivando ou saindo de perto).
  *   Depois ele fica CANSADO um tempo (a hora do golpe carregado).
- * Nas Ondas, só quando ele lê você (os golpes próprios das Ondas ficam para depois).
+ * Nas Ondas, os comuns soltam sozinhos no ritmo da onda (pesadosOndas.ts: sem terrível nas primeiras, um pesado de
+ * cada vez na arena); os chefões, só quando leem você.
  */
 export const PESADO = {
   forte: { primeiro: 7, cada: 10, varia: 3, avisoLido: 0.55, ataca: 0.25, alcance: 2.1, chega: 3.2, passo: 7 },
@@ -490,6 +492,12 @@ export interface Inimigo {
   abertoAte?: number;
   forteEm?: number;
   terrivelEm?: number;
+  /**
+   * Nas Ondas (pesadosOndas.ts): o ritmo do forte e do terrível dele sozinho naquela onda (sem o campo, nas Ondas
+   * ele só solta o pesado respondendo à memória). `pesadoDesde`: quando ele entrou na arena (o relógio começa aí).
+   */
+  ritmoPesado?: { forte?: RitmoPesado; terrivel?: RitmoPesado };
+  pesadoDesde?: number;
 }
 /** O ataque forte ou o golpe terrível de um inimigo, já na luta de ação. */
 export interface Pesado {
@@ -670,6 +678,8 @@ export interface EstadoAcao {
   eventos: EventoAcao[];
   seq: number;
   memoria: Memoria;
+  /** Nas Ondas: até quando a arena inteira espera para o próximo forte e para o próximo terrível (pesadosOndas.ts). */
+  pesadoArena?: { forte: number; terrivel: number };
   fim: null | 'vitoria' | 'derrota';
   antes: Entrada;
   /** Em que onda está (0, 1, 2) e quando chega a próxima. */
@@ -823,8 +833,18 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
     return true;
   }
   // começar um agora?
-  if (i.estado !== 'anda' || i.golpe || i.escondido || i.y > 0.05 || s.t < i.presoAte || i.superAte !== undefined) return false;
+  // (os morcegos das Ondas voam baixo o tempo todo: soltam o pesado lá mesmo)
+  const voando = i.y > 0.05 && !(s.semFim && i.gen?.familia === 'morcego' && !i.golpe);
+  if (i.estado !== 'anda' || i.golpe || i.escondido || voando || s.t < i.presoAte || i.superAte !== undefined) return false;
   if (s.inimigos.some((o) => o !== i && o.pesado && o.estado !== 'morto')) return false;
+  const rp = s.semFim ? i.ritmoPesado : undefined;
+  if (rp && i.pesadoDesde === undefined) {
+    // NAS ONDAS: o relógio do forte e do terrível dele começa quando ele entra (cada um num tempo um pouco diferente)
+    const k0 = (semente(i) % 100) / 100;
+    i.pesadoDesde = s.t;
+    i.forteEm = rp.forte ? s.t + rp.forte.primeiro + k0 * 4 : undefined;
+    i.terrivelEm = rp.terrivel ? s.t + rp.terrivel.primeiro + k0 * 6 : undefined;
+  }
   const r = s.memoria.resposta;
   let tipo: 'forte' | 'terrivel' | undefined;
   let alto = false;
@@ -832,10 +852,21 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
   if (resposta) {
     tipo = r!.tipo;
     alto = !!r!.alto;
+    // nas primeiras Ondas não tem terrível (pesadosOndas.ts): a resposta vira o forte
+    if (rp && tipo === 'terrivel' && !rp.terrivel) {
+      tipo = 'forte';
+      alto = false;
+    }
   } else if (!s.semFim) {
-    // sozinho, de tempos em tempos (só nas lutas da História; nas Ondas, só respondendo à memória)
+    // sozinho, de tempos em tempos (nas lutas da História)
     if (!s.comeco && s.t >= (i.terrivelEm ?? Infinity)) tipo = 'terrivel';
     else if (s.t >= (i.forteEm ?? Infinity)) tipo = 'forte';
+  } else if (rp) {
+    // NAS ONDAS (pesadosOndas.ts): sozinho só os comuns, no ritmo da onda, e esperando a vez da arena (um pesado
+    // de cada vez, nada de terrível colado em outro)
+    const arena = s.pesadoArena ?? { forte: 0, terrivel: 0 };
+    if (rp.terrivel && s.t >= (i.terrivelEm ?? Infinity) && s.t >= arena.terrivel && s.t >= arena.forte) tipo = 'terrivel';
+    else if (rp.forte && s.t >= (i.forteEm ?? Infinity) && s.t >= arena.forte) tipo = 'forte';
   }
   if (!tipo) return false;
   if (dist > (tipo === 'forte' ? PESADO.forte.chega : PESADO.terrivel.chega)) return false;
@@ -858,6 +889,14 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
     i.forteEm = Math.max(i.forteEm ?? 0, s.t + PESADO.entre + pd.aviso);
   }
   if (tipo === 'forte') i.terrivelEm = Math.max(i.terrivelEm ?? 0, s.t + PESADO.entre + pd.aviso);
+  if (rp) {
+    // nas Ondas: o próximo dele no ritmo da onda, e a arena inteira espera um pouco
+    if (tipo === 'forte' && rp.forte) i.forteEm = s.t + pd.aviso + rp.forte.cada + k * PESADO.forte.varia;
+    if (tipo === 'terrivel' && rp.terrivel) i.terrivelEm = s.t + pd.aviso + rp.terrivel.cada + k * PESADO.terrivel.varia;
+    const a = s.pesadoArena ?? { forte: 0, terrivel: 0 };
+    const pausaForte = (rp.forte?.arena ?? 6) + pd.aviso;
+    s.pesadoArena = tipo === 'forte' ? { forte: s.t + pausaForte, terrivel: Math.max(a.terrivel, s.t + PESADO.entre * 2 + pd.aviso) } : { forte: s.t + pausaForte + PESADO.terrivel.cansa, terrivel: s.t + (rp.terrivel?.arena ?? 30) + pd.aviso };
+  }
   evento(s, 'pesado', i.x, 3.2, tipo === 'forte' ? 1 : 2, pd.nome);
   return true;
 }
@@ -3908,7 +3947,7 @@ export function passoAcao(s0: EstadoAcao, e: Entrada, dt0: number): EstadoAcao {
           s.escuro = cena.escuro;
         }
       }
-      const molde = m === 1 ? base : base.map((i) => ({ ...i, vida: Math.round(i.vidaMax * m), vidaMax: Math.round(i.vidaMax * m), ...(i.gen ? { gen: { ...i.gen, fases: i.gen.fases.map((f) => f.map((a) => ({ ...a, dano: Math.round(a.dano * m) }))) } } : {}) }));
+      const molde = m === 1 ? base : base.map((i) => ({ ...i, vida: Math.round(i.vidaMax * m), vidaMax: Math.round(i.vidaMax * m), ...(i.gen ? { gen: { ...i.gen, fases: i.gen.fases.map((f) => f.map((a) => ({ ...a, dano: Math.round(a.dano * m) }))) } } : {}), ...(i.pesados ? { pesados: { forte: { ...i.pesados.forte, dano: Math.round(i.pesados.forte.dano * m) }, terrivel: { ...i.pesados.terrivel, dano: Math.round(i.pesados.terrivel.dano * m) } } } : {}) }));
       const L = s.largura ?? ARENA.largura;
       const daDireita = h.x < L / 2;
       const P = s.profundo;
