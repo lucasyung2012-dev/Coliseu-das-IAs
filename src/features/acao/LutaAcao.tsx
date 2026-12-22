@@ -10,7 +10,7 @@ import { HudNoQuadro } from '../coliseu/HudJogo';
 import { Link } from 'react-router-dom';
 import { GLADIADORES_ACAO, type Momento, type Quem } from '@/game/acao/golpes';
 import { contaRecorde, type DificuldadeLuta, dificuldadeLuta, escolherDificuldadeLuta, NOMES_DIFICULDADE_LUTA, ofereceuFacil, perdeuLuta, venceuLuta } from '@/game/acao/dificuldade';
-import { ANIMO_MAX, cargaDoHeroi, folegoMaxDe, MEMORIA, vezesVisto, grandao, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, novaLutaHistoria, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
+import { ANIMO_MAX, raioDoTerrivel, cargaDoHeroi, folegoMaxDe, MEMORIA, vezesVisto, grandao, RAIO_MURALHA, chaoEm, golpeDe, ovalDaArena, portoesDaArena, pecasDoFim, ONDAS, novaLutaAcao, novaLutaHistoria, passoAcao, SEM_ENTRADA, TROCA_RECARGA, type Entrada, type EstadoAcao, type Heroi, type Inimigo, type QualChefe } from '@/game/acao/motor';
 import { INIMIGOS } from '@/game/historia/inimigos';
 import { ARVORES } from '@/game/historia/arvore';
 import { novaLuta, type EstadoLuta } from '@/game/historia/luta';
@@ -47,7 +47,7 @@ import BarraPixel, { degraus, useFantasma } from '@/ui/pixel/BarraPixel';
 import { corAviso, usePreferencias } from '@/ui/preferencias';
 import { IntervaloOndas } from './IntervaloOndas';
 import { criarSaveUnica } from '@/game/historia/saves';
-import { AreaNoChao } from './AreaNoChao';
+import { AreaNoChao, TerrivelNoChao } from './AreaNoChao';
 import { areaLivreDaTela, avisoDaVez, palavrasDaVez, PRIORIDADE, setaNaBeirada, type AvisoLuta } from '@/game/acao/filaAvisos';
 import { DesenhoForma, FORMA_PILAR } from './Formas';
 import { EntradaCinema } from './EntradaCinema';
@@ -1464,10 +1464,10 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
         {/* a SOMBRA no chão (as cópias do Arquivista não têm: é assim que se acha o verdadeiro) */}
         {!i.copia && <span className={`absolute -bottom-[3%] left-1/2 h-[7%] -translate-x-1/2 rounded-[50%] ${i.tipo === 'arquivista' ? 'w-[100%] bg-black/70' : 'w-[80%] bg-black/40'}`} />}
         {/* O GOLPE TERRÍVEL: o chão em volta dele marca até onde vai pegar (pule ou saia de perto) */}
-        {pes?.tipo === 'terrivel' && (
+        {pes?.tipo === 'terrivel' && !ISO && (
           <span
             className="pointer-events-none absolute -bottom-[5%] left-1/2 block h-[12%] -translate-x-1/2 rounded-[50%] border-[0.5vmin]"
-            style={{ width: `${((pes.alto ? 2.6 : 3.4) * 2 * 100) / Math.max(0.5, larguraNoChao)}%`, borderColor: cor, background: `radial-gradient(ellipse, ${cor}55, ${cor}11 70%, transparent 72%)`, opacity: pes.fase === 'ataca' ? 1 : 0.35 + 0.5 * pesK * Math.abs(Math.sin(t * 16)), zIndex: -1 }}
+            style={{ width: `${(raioDoTerrivel(pes) * 2 * 100) / Math.max(0.5, larguraNoChao)}%`, borderColor: cor, background: `radial-gradient(ellipse, ${cor}55, ${cor}11 70%, transparent 72%)`, opacity: pes.fase === 'ataca' ? 1 : 0.35 + 0.5 * pesK * Math.abs(Math.sin(t * 16)), zIndex: -1 }}
           />
         )}
         {/* o brilho do ataque forte (amarelo) e do golpe terrível (vermelho): em volta do corpo inteiro, crescendo */}
@@ -1582,8 +1582,11 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
   const evTroca = [...estado.eventos].reverse().find((ev) => ev.tipo === 'troca');
   const quemTrocou = evTroca ? GLADIADORES_ACAO[(evTroca.texto ?? h.quem) as Quem] : null;
   const avisoFeito = feito && feito.estado === 'aviso' && defFeito && !apresenta ? ((feito.golpe === 'proprio' ? golpeProprio(feito)?.nome : defFeito.avisos[feito.golpe ?? '']) ?? '') : '';
+  // O GOLPE TERRÍVEL DO CHEFÃO (pesadosChefes.ts): o nome dele no meio da tela enquanto se prepara (a hora dele)
+  const terrivelChefe = estado.inimigos.find((i) => i.ritmoFases && i.pesado?.tipo === 'terrivel' && i.pesado.fase === 'aviso' && i.estado !== 'morto');
   const avisoMeio: AvisoLuta | null = avisoDaVez(
     [
+      !!terrivelChefe?.pesado && !!terrivelChefe.pesados && { chave: `terrivel-${terrivelChefe.id}-${terrivelChefe.pesado.ate}`, texto: `${terrivelChefe.pesados.terrivel.nome.toUpperCase()}!`, prioridade: PRIORIDADE.perigo, desde: terrivelChefe.pesado.ate - terrivelChefe.pesados.terrivel.aviso - 0.05, ate: terrivelChefe.pesado.ate + 0.25, cor: corAviso('perigo', daltonico) },
       !!estado.fundo?.atual && t < estado.fundo.atual.em && { chave: 'fundo', texto: estado.fundo.atual.texto, prioridade: PRIORIDADE.perigo, desde: evFundo?.t ?? 0, ate: estado.fundo.atual.em, cor: '#ffcf8a' },
       !!avisoFeito && !!feito && { chave: `feito-${feito.id}-${feito.golpe}`, texto: avisoFeito, prioridade: PRIORIDADE.perigo, desde: feito.estadoAte - 1, ate: feito.estadoAte, cor: defFeito?.cor ?? '#ff8a6a' },
       !!evFase && { chave: `fase-${evFase.id}`, texto: `FASE ${evFase.valor}!`, prioridade: PRIORIDADE.estado, desde: evFase.t, ate: evFase.t + 1.6, cor: '#ff5a3a' },
@@ -1655,6 +1658,13 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
                     </g>
                   );
                 })}
+              {/* O GOLPE TERRÍVEL (vermelho): o círculo no chão em volta dele, do tamanho que pega (o do chefão, maior) */}
+              {estado.inimigos.map((i) => {
+                const p = i.pesado;
+                if (!p || p.tipo !== 'terrivel' || i.estado === 'morto') return null;
+                const k = p.fase === 'aviso' ? Math.max(0, Math.min(1, 1 - (p.ate - t) / (i.pesados?.terrivel.aviso ?? 1))) : 1;
+                return <TerrivelNoChao key={`terrivel-${i.id}`} x={i.x} z={i.z ?? 0} r={raioDoTerrivel(p)} k={k} bate={p.fase === 'ataca'} cor={corAviso('perigo', daltonico)} t={t} chefe={!!i.ritmoFases} />;
+              })}
               {/* O ATAQUE PRÓPRIO de cada um (ataquesProprios.ts): o desenho no chão enche até a hora; quando cai, pisca */}
               {estado.inimigos.flatMap((i) => (i.areas ?? []).filter((a) => t < a.em + 0.3).map((a, k) => <AreaNoChao key={`area-${i.id}-${k}`} a={a} cor={golpeProprio(i)?.cor ?? '#ffd04a'} t={t} />))}
               {/* O ALCANCE DO GOLPE (20/12/2026, os jogadores: "batia no ar"): um leque bem fraco no chão, na frente dele,
@@ -2264,7 +2274,9 @@ export function ArenaAcao({ inicial, lugar, objetivo, onFim, onCaiu, onSair, pre
             .filter((ev) => (ev.tipo === 'impacto' || (ev.tipo === 'pousou' && ev.valor)) && t - ev.t < 0.5)
             .map((ev) => {
               const k = (t - ev.t) / 0.5;
-              return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={{ left: emXz(ev.x, ev.z), bottom: emY(cx(ev.x)), width: `${(ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k) * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
+              // (na diagonal: a elipse do chão, do tamanho do mundo; antes era um risco fino)
+              const diam = (ev.tipo === 'impacto' ? (ev.valor ?? 1.5) * 2 : 1.2) * (0.4 + k);
+              return <span key={ev.id} className="pointer-events-none absolute rounded-[50%] border-[0.6vmin]" style={ISO ? { ...marca(ev.x, ev.z, diam), borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 } : { left: emXz(ev.x, ev.z), bottom: emY(cx(ev.x)), width: `${diam * 10}%`, height: '5%', translate: '-50% 50%', borderColor: '#fff8e0', opacity: 1 - k, zIndex: 25 }} />;
             })}
           {estado.aderecos
             .filter((a) => (a.luzAte ?? 0) > t)

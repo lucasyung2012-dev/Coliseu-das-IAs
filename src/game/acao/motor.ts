@@ -342,7 +342,7 @@ export function inimigoDaHistoria(def: DefInimigo, x: number, id: string, espera
  *   (ou esquivar). Contra quem fica pulando, o terrível pega no ar também (aí só esquivando ou saindo de perto).
  *   Depois ele fica CANSADO um tempo (a hora do golpe carregado).
  * Nas Ondas, os comuns soltam sozinhos no ritmo da onda (pesadosOndas.ts: sem terrível nas primeiras, um pesado de
- * cada vez na arena); os chefões, só quando leem você.
+ * cada vez na arena); os chefões têm os seus (pesadosChefes.ts: o terrível avisa mais, pega mais longe e cansa mais).
  */
 export const PESADO = {
   forte: { primeiro: 7, cada: 10, varia: 3, avisoLido: 0.55, ataca: 0.25, alcance: 2.1, chega: 3.2, passo: 7 },
@@ -486,7 +486,7 @@ export interface Inimigo {
   /** OS TRÊS TIPOS DE ATAQUE (golpesPesados.ts): o ataque forte (amarelo) e o golpe terrível (vermelho) dele. */
   pesados?: { forte: Pesado; terrivel: Pesado };
   /** O forte ou o terrível de agora: o aviso (brilhando, parado) e depois o golpe. `alto`: pega também no ar. */
-  pesado?: { tipo: 'forte' | 'terrivel'; fase: 'aviso' | 'ataca'; ate: number; acertou: boolean; alto?: boolean; dano: number };
+  pesado?: { tipo: 'forte' | 'terrivel'; fase: 'aviso' | 'ataca'; ate: number; acertou: boolean; alto?: boolean; dano: number; raio?: number };
   /** Quando ele pode soltar o próximo forte e o próximo terrível sozinho (sem ser resposta à memória). */
   /** ABERTO até: tonto de verdade (defesa na hora certa, cansado do terrível): aí nem o golpe lido ele defende. */
   abertoAte?: number;
@@ -498,6 +498,8 @@ export interface Inimigo {
    */
   ritmoPesado?: { forte?: RitmoPesado; terrivel?: RitmoPesado };
   pesadoDesde?: number;
+  /** Os CHEFÕES das Ondas (pesadosChefes.ts): o ritmo do forte e do terrível em cada fase (no lugar de `ritmoPesado`). */
+  ritmoFases?: { forte?: RitmoPesado; terrivel?: RitmoPesado }[];
 }
 /** O ataque forte ou o golpe terrível de um inimigo, já na luta de ação. */
 export interface Pesado {
@@ -505,6 +507,9 @@ export interface Pesado {
   dano: number;
   /** Segundos brilhando antes de bater. */
   aviso: number;
+  /** Só o terrível dos chefões das Ondas (pesadosChefes.ts): o círculo no chão e quanto tempo fica cansado depois. */
+  raio?: number;
+  cansa?: number;
 }
 
 export interface Projetil {
@@ -679,7 +684,7 @@ export interface EstadoAcao {
   seq: number;
   memoria: Memoria;
   /** Nas Ondas: até quando a arena inteira espera para o próximo forte e para o próximo terrível (pesadosOndas.ts). */
-  pesadoArena?: { forte: number; terrivel: number };
+  pesadoArena?: { forte: number; terrivel: number; fim?: number };
   fim: null | 'vitoria' | 'derrota';
   antes: Entrada;
   /** Em que onda está (0, 1, 2) e quando chega a próxima. */
@@ -775,6 +780,15 @@ function maisPerto(s: EstadoAcao): Inimigo | undefined {
   }
   return melhor;
 }
+/** O terrível do chefão pode vir agora? (a arena não espera outro terrível e já faz um tempo do último pesado) */
+function vezDoTerrivelDoChefe(s: EstadoAcao, respostaNoAr = false): boolean {
+  const a = s.pesadoArena;
+  return !a || ((respostaNoAr || s.t >= a.terrivel) && s.t >= (a.fim ?? 0) + PESADO.entre);
+}
+/** Até onde o terrível pega no chão (o círculo vermelho): o do chefão é maior; no ar, menor. */
+export function raioDoTerrivel(p: NonNullable<Inimigo['pesado']>): number {
+  return p.raio ?? (p.alto ? PESADO.terrivel.raioAlto : PESADO.terrivel.raio);
+}
 /**
  * O ATAQUE FORTE E O GOLPE TERRÍVEL (PESADO). Roda antes do jeito de cada um: começa quando ele está andando (entre
  * um golpe e outro) e perto o bastante; no meio do pesado, só ele manda. Devolve se cuidou do inimigo neste passo.
@@ -797,7 +811,7 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
       i.estado = 'ataca';
       p.ate = s.t + (p.tipo === 'forte' ? PESADO.forte.ataca : PESADO.terrivel.ataca);
       i.estadoAte = p.ate;
-      if (p.tipo === 'terrivel') evento(s, 'impacto', i.x, 0, p.alto ? PESADO.terrivel.raioAlto : PESADO.terrivel.raio);
+      if (p.tipo === 'terrivel') evento(s, 'impacto', i.x, 0, raioDoTerrivel(p), undefined, i.z);
     }
     // o forte dá um passo com o golpe (até encostar)
     if (p.tipo === 'forte') i.vx = dist > 1.3 && !p.acertou ? i.dir * PESADO.forte.passo : 0;
@@ -806,7 +820,7 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
       const pega =
         p.tipo === 'forte'
           ? (s.profundo ? pertoNoChao(s, i, PESADO.forte.alcance) : dx > -0.3 && dx < PESADO.forte.alcance) && h.y < 1.5
-          : (s.profundo ? pertoNoChao(s, i, p.alto ? PESADO.terrivel.raioAlto : PESADO.terrivel.raio) : Math.abs(h.x - i.x) < (p.alto ? PESADO.terrivel.raioAlto : PESADO.terrivel.raio)) && (p.alto || h.y < PESADO.terrivel.altura);
+          : (s.profundo ? pertoNoChao(s, i, raioDoTerrivel(p)) : Math.abs(h.x - i.x) < raioDoTerrivel(p)) && (p.alto || h.y < PESADO.terrivel.altura);
       if (pega) {
         p.acertou = true;
         golpearHeroi(s, p.dano, i.x, false, i, p.tipo);
@@ -822,7 +836,7 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
       if (p.tipo === 'terrivel') {
         // CANSADO depois do terrível: a hora do golpe carregado
         i.estado = 'atordoado';
-        i.estadoAte = s.t + PESADO.terrivel.cansa;
+        i.estadoAte = s.t + (i.pesados.terrivel.cansa ?? PESADO.terrivel.cansa);
         i.abertoAte = i.estadoAte;
         evento(s, 'cansado', i.x, 3);
       } else {
@@ -837,7 +851,8 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
   const voando = i.y > 0.05 && !(s.semFim && i.gen?.familia === 'morcego' && !i.golpe);
   if (i.estado !== 'anda' || i.golpe || i.escondido || voando || s.t < i.presoAte || i.superAte !== undefined) return false;
   if (s.inimigos.some((o) => o !== i && o.pesado && o.estado !== 'morto')) return false;
-  const rp = s.semFim ? i.ritmoPesado : undefined;
+  // (os chefões das Ondas: o ritmo da fase em que estão; o terrível fica mais frequente a cada fase)
+  const rp = !s.semFim ? undefined : i.ritmoFases ? i.ritmoFases[Math.max(0, Math.min(i.ritmoFases.length - 1, i.fase ?? 0))] : i.ritmoPesado;
   if (rp && i.pesadoDesde === undefined) {
     // NAS ONDAS: o relógio do forte e do terrível dele começa quando ele entra (cada um num tempo um pouco diferente)
     const k0 = (semente(i) % 100) / 100;
@@ -845,6 +860,8 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
     i.forteEm = rp.forte ? s.t + rp.forte.primeiro + k0 * 4 : undefined;
     i.terrivelEm = rp.terrivel ? s.t + rp.terrivel.primeiro + k0 * 6 : undefined;
   }
+  // com o chefão na arena, o terrível é só dele (a hora dele): os comuns ficam no forte
+  const chefeNaArena = !!rp && !i.ritmoFases && s.inimigos.some((o) => o.ritmoFases && o.estado !== 'morto');
   const r = s.memoria.resposta;
   let tipo: 'forte' | 'terrivel' | undefined;
   let alto = false;
@@ -852,8 +869,10 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
   if (resposta) {
     tipo = r!.tipo;
     alto = !!r!.alto;
-    // nas primeiras Ondas não tem terrível (pesadosOndas.ts): a resposta vira o forte
-    if (rp && tipo === 'terrivel' && !rp.terrivel) {
+    // nas primeiras Ondas não tem terrível (pesadosOndas.ts): a resposta vira o forte; o chefão também troca pelo
+    // forte se o terrível ia vir colado no pesado de antes (contra quem pula, ele responde no ar mesmo assim: só não
+    // colado)
+    if (rp && tipo === 'terrivel' && (!rp.terrivel || (chefeNaArena && !alto) || (i.ritmoFases && !vezDoTerrivelDoChefe(s, alto)))) {
       tipo = 'forte';
       alto = false;
     }
@@ -865,16 +884,17 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
     // NAS ONDAS (pesadosOndas.ts): sozinho só os comuns, no ritmo da onda, e esperando a vez da arena (um pesado
     // de cada vez, nada de terrível colado em outro)
     const arena = s.pesadoArena ?? { forte: 0, terrivel: 0 };
-    if (rp.terrivel && s.t >= (i.terrivelEm ?? Infinity) && s.t >= arena.terrivel && s.t >= arena.forte) tipo = 'terrivel';
+    // (o chefão não espera a vez do forte dos comuns: só o terrível de antes e um respiro depois do último pesado)
+    if (rp.terrivel && !chefeNaArena && s.t >= (i.terrivelEm ?? Infinity) && (i.ritmoFases ? vezDoTerrivelDoChefe(s) : s.t >= arena.terrivel && s.t >= arena.forte)) tipo = 'terrivel';
     else if (rp.forte && s.t >= (i.forteEm ?? Infinity) && s.t >= arena.forte) tipo = 'forte';
   }
   if (!tipo) return false;
-  if (dist > (tipo === 'forte' ? PESADO.forte.chega : PESADO.terrivel.chega)) return false;
-  if (!vezDeAtacar(s, i)) return false;
   const pd = i.pesados[tipo];
+  if (dist > (tipo === 'forte' ? PESADO.forte.chega : Math.max(PESADO.terrivel.chega, (pd.raio ?? 0) + 0.6))) return false;
+  if (!vezDeAtacar(s, i)) return false;
   // a resposta ao golpe que ele LEU vem mais rápida (ele já esperava): o brilho amarelo é mais curto
   const aviso = resposta && tipo === 'forte' ? Math.min(pd.aviso, PESADO.forte.avisoLido) : pd.aviso;
-  i.pesado = { tipo, fase: 'aviso', ate: s.t + aviso, acertou: false, alto, dano: pd.dano };
+  i.pesado = { tipo, fase: 'aviso', ate: s.t + aviso, acertou: false, alto, dano: pd.dano, ...(tipo === 'terrivel' && pd.raio ? { raio: alto ? pd.raio * (PESADO.terrivel.raioAlto / PESADO.terrivel.raio) : pd.raio } : {}) };
   i.estado = 'aviso';
   i.estadoAte = i.pesado.ate;
   i.ataque = null;
@@ -895,7 +915,8 @@ function passoPesado(s: EstadoAcao, i: Inimigo, dist: number): boolean {
     if (tipo === 'terrivel' && rp.terrivel) i.terrivelEm = s.t + pd.aviso + rp.terrivel.cada + k * PESADO.terrivel.varia;
     const a = s.pesadoArena ?? { forte: 0, terrivel: 0 };
     const pausaForte = (rp.forte?.arena ?? 6) + pd.aviso;
-    s.pesadoArena = tipo === 'forte' ? { forte: s.t + pausaForte, terrivel: Math.max(a.terrivel, s.t + PESADO.entre * 2 + pd.aviso) } : { forte: s.t + pausaForte + PESADO.terrivel.cansa, terrivel: s.t + (rp.terrivel?.arena ?? 30) + pd.aviso };
+    const fim = s.t + pd.aviso + (tipo === 'forte' ? PESADO.forte.ataca : PESADO.terrivel.ataca);
+    s.pesadoArena = tipo === 'forte' ? { forte: s.t + pausaForte, terrivel: Math.max(a.terrivel, s.t + PESADO.entre * 2 + pd.aviso), fim } : { forte: s.t + pausaForte + (pd.cansa ?? PESADO.terrivel.cansa), terrivel: s.t + (rp.terrivel?.arena ?? 30) + pd.aviso, fim };
   }
   evento(s, 'pesado', i.x, 3.2, tipo === 'forte' ? 1 : 2, pd.nome);
   return true;
