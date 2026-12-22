@@ -101,7 +101,7 @@ recorde no mesmo dia dá só o recorde, no dia seguinte vale de novo...
 Este testa a regra da Aula 11: depois da primeira sincronização, vale a cópia **mais nova**, mesmo que seja
 uma cópia "apagada" (com 0 troféus). Se alguém mudasse o `juntarProgresso` para "fica sempre com mais
 troféus", este teste falharia. E isso estaria errado: se você apagasse seu progresso de propósito, ele
-voltaria do Dropbox como um fantasma!
+voltaria da nuvem como um fantasma!
 
 ## Como rodar os testes
 

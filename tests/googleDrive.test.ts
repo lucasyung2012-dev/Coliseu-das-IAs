@@ -1,4 +1,4 @@
-import { _recarregarContaParaTestes, desconectar, entrarNoGoogle, estadoDaConta, impressaoDaConta, modoRanqueado, provedorDa, roboLigado, sincronizar } from '@/game/conta';
+import { _recarregarContaParaTestes, desconectar, entrarNoGoogle, estadoDaConta, impressaoDaConta, modoRanqueado, roboLigado, sincronizar } from '@/game/conta';
 import { obterProgresso, progressoInicial, substituirProgresso, type Progresso } from '@/game/progresso';
 import * as gd from '@/services/googleDrive';
 import { GOOGLE_CLIENT_ID } from '@/config';
@@ -294,10 +294,5 @@ describe('Google Drive: a conta no jogo', () => {
     expect(localStorage.getItem('coliseu.conta')).toBeNull();
     expect(obterProgresso().trofeus.claude).toBe(12);
     expect(d.arquivos.size).toBe(1);
-  });
-
-  it('conta antiga do Dropbox (sem "provedor") continua sendo do Dropbox', async () => {
-    expect(provedorDa({})).toBe('dropbox');
-    expect(provedorDa({ provedor: 'google' })).toBe('google');
   });
 });

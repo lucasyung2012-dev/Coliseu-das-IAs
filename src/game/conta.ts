@@ -1,6 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { DROPBOX_APP_KEY, GOOGLE_CLIENT_ID, ROBO_URL } from '@/config';
-import * as dbx from '@/services/dropbox';
+import { GOOGLE_CLIENT_ID, ROBO_URL } from '@/config';
 import * as gd from '@/services/googleDrive';
 import { aoMudarProgresso, obterProgresso, planejarSincronizacao, substituirProgresso } from './progresso';
 import { aoMudarRoma, desempacotarRoma, empacotarRoma } from './dadosRoma';
@@ -9,25 +8,29 @@ import { aoMudarRoma, desempacotarRoma, empacotarRoma } from './dadosRoma';
  * Conta do jogador na nuvem e sincronização do progresso. Com conta: partidas valendo troféus e progresso na
  * nuvem. Sem conta: Modo Treino, com dificuldade escolhida e sem troféus.
  *
- * Dois lugares para salvar (22/12/2026): o GOOGLE DRIVE (o principal) e o DROPBOX (o de antes, continua igual).
- * O resto do jogo fala só com este arquivo: os dois guardam o mesmo progresso.json, do mesmo jeito, e a junção
- * com o aparelho é a mesma (planejarSincronizacao). A sincronização só copia: nunca apaga um save do aparelho.
+ * A nuvem é o GOOGLE DRIVE (22/12/2026: o Dropbox saiu do jogo). O resto do jogo fala só com este arquivo. O
+ * Drive guarda o progresso.json e a junção com o aparelho é a de sempre (planejarSincronizacao). A sincronização
+ * só copia: nunca apaga um save do aparelho.
+ *
+ * Quem tinha uma conta do Dropbox guardada: ao abrir o jogo, o jogo esquece SÓ essa conta (nada do progresso) e
+ * mostra uma vez um aviso na seção da conta (ver migrarContaDoDropbox).
  */
 
 const CHAVE_CONTA = 'coliseu.conta';
 const CHAVE_DIFICULDADE = 'coliseu.dificuldade';
 const ARQUIVO = 'progresso.json';
 const ESPERA_ENVIO = 2000;
-
-export type Provedor = 'dropbox' | 'google';
-export const NOME_PROVEDOR: Record<Provedor, string> = { google: 'Google Drive', dropbox: 'Dropbox' };
+/** Marca de "mostrar o aviso de que o Dropbox saiu" (some depois que o jogador vê o aviso). */
+const CHAVE_AVISO_DROPBOX = 'coliseu.aviso.dropbox';
+/** Restos do login do Dropbox (só o login; nada de progresso). */
+const CHAVES_LOGIN_DROPBOX = ['coliseu.dbx.pendente'];
 
 interface Conta {
-  /** Onde fica a nuvem. Contas antigas (sem o campo) são do Dropbox. */
-  provedor?: Provedor;
+  /** Sempre 'google'. Contas antigas sem o campo (ou com 'dropbox') eram do Dropbox: são esquecidas ao abrir. */
+  provedor?: 'google' | 'dropbox';
   /**
-   * Token de renovação: o do Dropbox, ou o do Google quando o robô está ligado (ROBO_URL). Vazio no Google sem
-   * o robô (o login de antes não tem renovação). Fica só neste aparelho.
+   * Token de renovação do Google quando o robô está ligado (ROBO_URL). Vazio sem o robô (o login de antes não
+   * tem renovação). Fica só neste aparelho.
    */
   renovacao: string;
   nome: string;
@@ -46,19 +49,52 @@ export interface EstadoConta {
   situacao: Situacao;
   erro: string | null;
   sincronizadoEm: string | null;
+  /** O jogador usava o Dropbox: mostrar (uma vez) que ele saiu e que o progresso continua aqui. */
+  avisoDropbox: boolean;
 }
 
-export const provedorDa = (c: Pick<Conta, 'provedor'>): Provedor => (c.provedor === 'google' ? 'google' : 'dropbox');
+/**
+ * O Dropbox saiu do jogo (22/12/2026). Uma conta do Dropbox guardada (provedor 'dropbox', ou sem provedor, como
+ * as contas de antes do Google) é esquecida: só a conta, nunca o progresso, que continua todo neste aparelho.
+ * Não chama o Dropbox (sem internet também funciona). Deixa marcado para mostrar o aviso uma vez.
+ */
+function migrarContaDoDropbox(c: Conta | null): Conta | null {
+  if (!c || typeof c !== 'object' || c.provedor === 'google') return c;
+  try {
+    localStorage.removeItem(CHAVE_CONTA);
+    CHAVES_LOGIN_DROPBOX.forEach((k) => localStorage.removeItem(k));
+    localStorage.setItem(CHAVE_AVISO_DROPBOX, '1');
+  } catch {
+    /* sem armazenamento */
+  }
+  return null;
+}
 
 function lerConta(): Conta | null {
+  let c: Conta | null;
   try {
-    return JSON.parse(localStorage.getItem(CHAVE_CONTA) ?? 'null') as Conta | null;
+    c = JSON.parse(localStorage.getItem(CHAVE_CONTA) ?? 'null') as Conta | null;
   } catch {
     return null;
   }
+  return migrarContaDoDropbox(c);
 }
 
-let estado: EstadoConta = { conta: lerConta(), situacao: 'parado', erro: null, sincronizadoEm: null };
+function lerAvisoDropbox(): boolean {
+  try {
+    return localStorage.getItem(CHAVE_AVISO_DROPBOX) === '1';
+  } catch {
+    return false;
+  }
+}
+
+/** Lê a conta antes do aviso: a migração é quem deixa o aviso marcado. */
+function estadoInicial(): EstadoConta {
+  const conta = lerConta();
+  return { conta, situacao: 'parado', erro: null, sincronizadoEm: null, avisoDropbox: lerAvisoDropbox() };
+}
+
+let estado: EstadoConta = estadoInicial();
 const ouvintes = new Set<() => void>();
 
 function mudar(parcial: Partial<EstadoConta>) {
@@ -91,10 +127,27 @@ export function useConta(): EstadoConta {
 export const googleConfigurado = () => GOOGLE_CLIENT_ID.length > 0;
 /** O login do Google que dura (o robô na Cloudflare renova o acesso sozinho). */
 export const roboLigado = () => ROBO_URL.length > 0;
-export const dropboxConfigurado = () => DROPBOX_APP_KEY.length > 0;
 
-/** A conta só existe depois que o app for registrado no Google ou no Dropbox (chaves em src/config.ts). */
-export const contaConfigurada = () => googleConfigurado() || dropboxConfigurado();
+/** A conta só existe com o app registrado no Google (GOOGLE_CLIENT_ID em src/config.ts). */
+export const contaConfigurada = googleConfigurado;
+
+/**
+ * O jogador viu o aviso de que o Dropbox saiu: não mostra de novo nas próximas visitas. Nesta visita o aviso
+ * continua na tela (até ele fechar ou entrar com o Google).
+ */
+export function avisoDropboxVisto() {
+  try {
+    localStorage.removeItem(CHAVE_AVISO_DROPBOX);
+  } catch {
+    /* sem armazenamento */
+  }
+}
+
+/** Fecha o aviso de que o Dropbox saiu (o botão ENTENDI, ou entrou com o Google). */
+export function fecharAvisoDropbox() {
+  avisoDropboxVisto();
+  if (estado.avisoDropbox) mudar({ avisoDropbox: false });
+}
 
 /** Partidas valendo troféus: com conta conectada (ou enquanto a conta nem existe no jogo). */
 export function modoRanqueado(e: EstadoConta = estado): boolean {
@@ -118,20 +171,16 @@ export async function impressaoDaConta(): Promise<string | null> {
   const c = estado.conta;
   if (!c) return null;
   try {
-    if (provedorDa(c) === 'google') {
-      let id = c.id ?? '';
-      const t = id ? null : gd.tokenValido();
-      if (!id && t) id = (await gd.quemSou(t)).id;
-      return id ? await resumo(`coliseu:google:${id}`) : null;
-    }
-    const { id } = await dbx.quemSou(await dbx.tokenDeAcesso(DROPBOX_APP_KEY, c.renovacao));
-    return id ? await resumo(`coliseu:${id}`) : null;
+    let id = c.id ?? '';
+    const t = id ? null : gd.tokenValido();
+    if (!id && t) id = (await gd.quemSou(t)).id;
+    return id ? await resumo(`coliseu:google:${id}`) : null;
   } catch {
     return null;
   }
 }
 
-// ---------- A nuvem (os dois lugares com a mesma cara) ----------
+// ---------- A nuvem (o Google Drive) ----------
 
 interface Nuvem {
   ler(nome: string): Promise<string | null>;
@@ -142,10 +191,10 @@ interface Nuvem {
 async function renovarGoogle(conta: Conta): Promise<string> {
   try {
     const r = await gd.renovarAcesso(ROBO_URL, conta.renovacao);
-    if (r.renovacao !== conta.renovacao && estado.conta && provedorDa(estado.conta) === 'google') mudar({ conta: { ...estado.conta, renovacao: r.renovacao } });
+    if (r.renovacao !== conta.renovacao && estado.conta) mudar({ conta: { ...estado.conta, renovacao: r.renovacao } });
     return r.token;
   } catch (e) {
-    if (e instanceof Error && e.message === gd.ERRO_RECONECTAR && estado.conta && provedorDa(estado.conta) === 'google') {
+    if (e instanceof Error && e.message === gd.ERRO_RECONECTAR && estado.conta) {
       mudar({ conta: { ...estado.conta, renovacao: '' } });
     }
     throw e;
@@ -153,12 +202,12 @@ async function renovarGoogle(conta: Conta): Promise<string> {
 }
 
 /**
- * Abre a nuvem da conta. No Google, sem token válido: com o robô, renova em silêncio (sem toque, sem janela);
+ * Abre o Drive da conta. Sem token válido: com o robô, renova em silêncio (sem toque, sem janela);
  * sem o robô, com um toque do jogador (`porToque`) tenta de novo em silêncio (a janelinha abre ainda dentro do
  * toque) e, sem toque, pede para reconectar (nunca abre janela sozinho).
  */
 async function abrirNuvem(conta: Conta, porToque: boolean): Promise<Nuvem> {
-  if (provedorDa(conta) === 'google' && roboLigado()) {
+  if (roboLigado()) {
     // Sem renovação (nunca entrou pelo robô, ou o Google tirou o acesso): só entrando de novo.
     if (!conta.renovacao && !gd.tokenValido()) throw new Error(gd.ERRO_RECONECTAR);
     let token = gd.tokenValido() ?? (await renovarGoogle(conta));
@@ -176,39 +225,16 @@ async function abrirNuvem(conta: Conta, porToque: boolean): Promise<Nuvem> {
     };
     return { ler: (n) => tentar((t) => gd.lerArquivo(t, n)), gravar: (n, x) => tentar((t) => gd.gravarArquivo(t, n, x)) };
   }
-  if (provedorDa(conta) === 'google') {
-    let t = gd.tokenValido();
-    if (!t) {
-      if (!porToque) throw new Error(gd.ERRO_RECONECTAR);
-      t = await gd.pedirAcesso(GOOGLE_CLIENT_ID, '', conta.email || undefined);
-    }
-    const token = t;
-    return { ler: (n) => gd.lerArquivo(token, n), gravar: (n, x) => gd.gravarArquivo(token, n, x) };
+  let t = gd.tokenValido();
+  if (!t) {
+    if (!porToque) throw new Error(gd.ERRO_RECONECTAR);
+    t = await gd.pedirAcesso(GOOGLE_CLIENT_ID, '', conta.email || undefined);
   }
-  const t = await dbx.tokenDeAcesso(DROPBOX_APP_KEY, conta.renovacao);
-  return { ler: (n) => dbx.lerArquivo(t, n), gravar: (n, x) => dbx.gravarArquivo(t, n, x) };
+  const token = t;
+  return { ler: (n) => gd.lerArquivo(token, n), gravar: (n, x) => gd.gravarArquivo(token, n, x) };
 }
 
 // ---------- Login ----------
-
-export async function entrarNoDropbox(modo: dbx.ModoLogin) {
-  if (!dropboxConfigurado()) return;
-  mudar({ erro: null });
-  await dbx.abrirLogin(DROPBOX_APP_KEY, modo);
-}
-
-/** Termina o login do Dropbox com o código (o que voltou sozinho ou o colado pelo jogador). */
-export async function concluirLogin(code: string) {
-  try {
-    mudar({ situacao: 'sincronizando', erro: null });
-    const renovacao = await dbx.terminarLogin(DROPBOX_APP_KEY, code);
-    const quem = await dbx.quemSou(await dbx.tokenDeAcesso(DROPBOX_APP_KEY, renovacao)).catch(() => ({ nome: '', email: '' }));
-    mudar({ conta: { provedor: 'dropbox', renovacao, nome: quem.nome, email: quem.email, jaSincronizou: false } });
-    await sincronizar();
-  } catch {
-    mudar({ situacao: 'erro', erro: 'Não deu para entrar no Dropbox. Tente de novo ou use "Entrar com código".' });
-  }
-}
 
 const MENSAGEM_GOOGLE: Record<string, string> = {
   [gd.ERRO_JANELA]: 'O navegador não abriu a janela do Google. Toque de novo em ENTRAR COM GOOGLE.',
@@ -217,16 +243,18 @@ const MENSAGEM_GOOGLE: Record<string, string> = {
 
 /**
  * Com o acesso do Google na mão: guarda a conta e sincroniza. Na primeira vez, o progresso do aparelho é JUNTADO
- * com o que já estiver no Drive (jaSincronizou: false), como no Dropbox: nada some de nenhum dos dois lados.
+ * com o que já estiver no Drive (jaSincronizou: false): nada some de nenhum dos dois lados.
  */
 async function conectarGoogle(t: string, renovacao: string) {
   mudar({ situacao: 'sincronizando' });
   const quem = await gd.quemSou(t).catch(() => ({ nome: '', email: '', id: '' }));
   const antes = estado.conta;
-  const mesma = !!antes && provedorDa(antes) === 'google' && !!quem.id && antes.id === quem.id;
-  // Outra conta (ou outro lugar): os IDs de arquivo guardados eram da conta de antes.
+  const mesma = !!antes && !!quem.id && antes.id === quem.id;
+  // Outra conta: os IDs de arquivo guardados eram da conta de antes.
   if (!mesma) gd.esquecerArquivos();
   mudar({ conta: { provedor: 'google', renovacao, nome: quem.nome, email: quem.email, id: quem.id || undefined, jaSincronizou: mesma && antes!.jaSincronizou } });
+  // Quem vinha do Dropbox voltou a ter nuvem: o aviso já não precisa ficar.
+  fecharAvisoDropbox();
   await sincronizar(true);
 }
 
@@ -240,7 +268,7 @@ export async function entrarNoGoogle(trocar = false) {
     mudar({ erro: null });
     if (roboLigado()) {
       const antes = estado.conta;
-      const dica = antes && provedorDa(antes) === 'google' ? antes.email || undefined : undefined;
+      const dica = antes ? antes.email || undefined : undefined;
       await gd.abrirLoginComRobo(GOOGLE_CLIENT_ID, { trocar, dica });
       return;
     }
@@ -275,22 +303,20 @@ export async function concluirVoltaDoGoogle() {
  * página do Google. Sem o robô: tenta em silêncio pela janelinha.
  */
 export function reconectar(): Promise<void> {
-  if (estado.conta && provedorDa(estado.conta) === 'google' && roboLigado()) return entrarNoGoogle();
+  if (estado.conta && roboLigado()) return entrarNoGoogle();
   return sincronizar(true);
 }
 
 /** Deixa a janelinha do Google pronta para abrir na hora do toque (só para quem já escolheu o Google, sem o robô). */
 export function prepararGoogle() {
   if (roboLigado()) return;
-  if (estado.conta && provedorDa(estado.conta) === 'google') void gd.carregarGoogle().catch(() => undefined);
+  if (estado.conta) void gd.carregarGoogle().catch(() => undefined);
 }
 
 export async function desconectar() {
   const c = estado.conta;
   mudar({ conta: null, situacao: 'parado', erro: null, sincronizadoEm: null });
-  if (!c) return;
-  if (provedorDa(c) === 'google') await gd.sair(c.renovacao);
-  else await dbx.sair(DROPBOX_APP_KEY, c.renovacao);
+  if (c) await gd.sair(c.renovacao);
 }
 
 // ---------- Sincronização ----------
@@ -306,7 +332,6 @@ export function sincronizar(porToque = false): Promise<void> {
   if (emAndamento) return emAndamento;
   emAndamento = (async () => {
     const conta = estado.conta!;
-    const google = provedorDa(conta) === 'google';
     mudar({ situacao: 'sincronizando' });
     try {
       const nuvem = await abrirNuvem(conta, porToque);
@@ -320,21 +345,19 @@ export function sincronizar(porToque = false): Promise<void> {
       desempacotarRoma(plano.roma);
       if (plano.enviar) await nuvem.gravar(ARQUIVO, plano.enviar);
       // A conta pode ter sido trocada ou desconectada durante a espera: aí não mexe nela.
-      if (estado.conta && provedorDa(estado.conta) === provedorDa(conta)) {
+      if (estado.conta) {
         mudar({ conta: { ...estado.conta, jaSincronizou: true }, situacao: 'ok', erro: null, sincronizadoEm: new Date().toISOString() });
       }
     } catch (e) {
       const msg = e instanceof Error ? e.message : '';
       if (!estado.conta) {
         mudar({ situacao: 'parado' });
-      } else if (msg === 'dbx-expirado') {
-        mudar({ conta: null, situacao: 'erro', erro: 'O acesso ao Dropbox expirou. Entre de novo.' });
-      } else if (google && (msg === gd.ERRO_RECONECTAR || msg === gd.ERRO_CANCELADO || msg === gd.ERRO_JANELA)) {
+      } else if (msg === gd.ERRO_RECONECTAR || msg === gd.ERRO_CANCELADO || msg === gd.ERRO_JANELA) {
         // Sem o robô, o Google pede um toque de vez em quando (o acesso dura cerca de 1 hora); com o robô, só se o
         // jogador tirar o acesso. Nada se perde: continua tudo aqui.
         mudar({ situacao: 'reconectar', erro: null });
       } else {
-        mudar({ situacao: 'erro', erro: `Sem conexão com o ${NOME_PROVEDOR[provedorDa(conta)]} agora. O progresso continua salvo aqui e sobe depois.` });
+        mudar({ situacao: 'erro', erro: `Sem conexão com o Google Drive agora. O progresso continua salvo aqui e sobe depois.` });
       }
     } finally {
       emAndamento = null;
@@ -344,14 +367,11 @@ export function sincronizar(porToque = false): Promise<void> {
 }
 
 /**
- * Chamado uma vez ao abrir o jogo, antes do roteador: pega a volta do login do Google (com o robô) ou do
- * Dropbox, sincroniza ao abrir, depois de cada mudança (com uma pequena espera) e ao voltar para o jogo.
+ * Chamado uma vez ao abrir o jogo, antes do roteador: pega a volta do login do Google (com o robô), sincroniza ao abrir, depois de cada mudança (com uma pequena espera) e ao voltar para o jogo.
  */
 export function iniciarConta() {
   if (!contaConfigurada()) return;
-  // O Google primeiro: a volta dele também traz ?code=&state= (o Dropbox ignora um estado que não é o dele).
-  const voltouDoGoogle = googleConfigurado() && roboLigado() && gd.capturarVoltaDoGoogle();
-  if (dropboxConfigurado()) dbx.capturarVolta();
+  const voltouDoGoogle = roboLigado() && gd.capturarVoltaDoGoogle();
   void (voltouDoGoogle ? concluirVoltaDoGoogle() : sincronizar());
   let espera: number | undefined;
   const depois = () => {
@@ -373,7 +393,7 @@ export function iniciarConta() {
 /** Só para os testes: relê a conta guardada e zera o estado. */
 export function _recarregarContaParaTestes() {
   emAndamento = null;
-  estado = { conta: lerConta(), situacao: 'parado', erro: null, sincronizadoEm: null };
+  estado = estadoInicial();
 }
 
 // ---------- Dificuldade do Modo Treino ----------

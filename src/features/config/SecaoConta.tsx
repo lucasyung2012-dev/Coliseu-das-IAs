@@ -1,22 +1,17 @@
-import { useEffect, useState } from 'react';
+import { useEffect } from 'react';
 import {
-  concluirLogin,
+  avisoDropboxVisto,
   contaConfigurada,
   desconectar,
-  dropboxConfigurado,
-  entrarNoDropbox,
   entrarNoGoogle,
-  googleConfigurado,
+  fecharAvisoDropbox,
   modoRanqueado,
-  NOME_PROVEDOR,
   prepararGoogle,
-  provedorDa,
   reconectar,
   roboLigado,
   sincronizar,
   useConta,
 } from '@/game/conta';
-import { pegarVolta } from '@/services/dropbox';
 import { desbloquear, tocar } from '@/ui/som';
 import Icone from '@/ui/pixel/Icones';
 
@@ -24,28 +19,21 @@ const hora = (iso: string) => new Date(iso).toLocaleTimeString('pt-BR', { hour: 
 
 const botao = 'pixel-box pixel-hover px-3 py-2 font-pixel text-[9px]';
 
-/**
- * A conta na nuvem: conectar, trocar, salvar agora e desconectar. O Google Drive vem primeiro (22/12/2026);
- * o Dropbox continua em "Outras opções" para quem já usava.
- */
+/** A conta na nuvem: conectar, trocar, salvar agora e desconectar. Só o Google Drive (o Dropbox saiu em 22/12/2026). */
 export default function SecaoConta() {
   const c = useConta();
   const ranqueado = modoRanqueado(c);
-  const [codigo, setCodigo] = useState('');
-  const [esperandoCodigo, setEsperandoCodigo] = useState(false);
-  const [outras, setOutras] = useState(false);
-  const provedor = c.conta ? provedorDa(c.conta) : null;
+  const conectado = !!c.conta;
 
-  // Voltou do login do Dropbox (ele devolve para esta tela): termina sozinho.
+  // Conectado: deixa a janelinha do Google pronta, para o "reconectar" abrir na hora do toque.
   useEffect(() => {
-    const volta = pegarVolta();
-    if (volta?.code) void concluirLogin(volta.code);
-  }, []);
+    if (conectado) prepararGoogle();
+  }, [conectado]);
 
-  // Conectado ao Google: deixa a janelinha pronta, para o "reconectar" abrir na hora do toque.
+  // O aviso de que o Dropbox saiu aparece uma vez: visto aqui, não volta nas próximas visitas.
   useEffect(() => {
-    if (provedor === 'google') prepararGoogle();
-  }, [provedor]);
+    if (c.avisoDropbox) avisoDropboxVisto();
+  }, [c.avisoDropbox]);
 
   if (!contaConfigurada()) return <p className="text-sm text-muted">A conta ainda não está disponível neste jogo.</p>;
 
@@ -54,48 +42,6 @@ export default function SecaoConta() {
     tocar('clique');
     f();
   };
-
-  const formDoCodigo = esperandoCodigo && (
-    <form
-      className="flex flex-wrap items-end gap-2"
-      onSubmit={(ev) => {
-        ev.preventDefault();
-        if (codigo.trim()) void concluirLogin(codigo);
-      }}
-    >
-      <label htmlFor="codigo-dropbox" className="w-full text-xs text-muted">
-        O Dropbox abriu em outra aba e mostrou um código. Copie e cole aqui:
-      </label>
-      <input
-        id="codigo-dropbox"
-        value={codigo}
-        onChange={(ev) => setCodigo(ev.target.value)}
-        autoComplete="off"
-        className="min-w-0 flex-1 border-2 border-line bg-bg px-3 py-2 text-sm text-fg outline-none focus:border-accent"
-      />
-      <button type="submit" className={`${botao} text-accent`}>
-        CONFIRMAR
-      </button>
-    </form>
-  );
-
-  const botoesDropbox = (
-    <div className="flex flex-wrap gap-2">
-      <button type="button" onClick={clique(() => void entrarNoDropbox('voltar'))} className={botao}>
-        ENTRAR COM O DROPBOX
-      </button>
-      <button
-        type="button"
-        onClick={clique(() => {
-          setEsperandoCodigo(true);
-          void entrarNoDropbox('codigo');
-        })}
-        className={botao}
-      >
-        ENTRAR COM CÓDIGO
-      </button>
-    </div>
-  );
 
   return (
     <div className="flex flex-col gap-3 text-sm">
@@ -106,24 +52,27 @@ export default function SecaoConta() {
         {ranqueado ? 'VALENDO TROFÉUS' : 'MODO TREINO · SEM TROFÉUS'}
       </p>
 
-      {c.conta && provedor ? (
+      {c.avisoDropbox && !c.conta && (
+        <div role="status" className="flex flex-col gap-2 border-2 border-[rgb(242_193_78)] p-3">
+          {/* RASCUNHO: texto do aviso para quem salvava no Dropbox (revisar com o Lucas). */}
+          <p className="text-xs">
+            O Dropbox saiu do jogo. Seu progresso continua aqui. Toque em <strong>ENTRAR COM GOOGLE</strong> para salvar na nuvem de novo.
+          </p>
+          <button type="button" onClick={clique(fecharAvisoDropbox)} className={`${botao} self-start`}>
+            ENTENDI
+          </button>
+        </div>
+      )}
+
+      {c.conta ? (
         <>
           <p className="flex items-center gap-2">
             <span className="block w-5 shrink-0 text-accent">
               <Icone nome="nuvem" className="w-full" />
             </span>
             <span>
-              {provedor === 'google' ? (
-                <>
-                  <strong>Google Drive conectado</strong>
-                  {c.conta.nome && <span className="text-muted"> ({c.conta.nome})</span>}.
-                </>
-              ) : (
-                <>
-                  Conectado ao Dropbox como <strong>{c.conta.nome || 'você'}</strong>
-                  {c.conta.email && <span className="text-muted"> ({c.conta.email})</span>}.
-                </>
-              )}
+              <strong>Google Drive conectado</strong>
+              {c.conta.nome && <span className="text-muted"> ({c.conta.nome})</span>}.
             </span>
           </p>
           {c.situacao === 'reconectar' ? (
@@ -141,9 +90,7 @@ export default function SecaoConta() {
           ) : (
             <p className="text-xs text-muted">
               {c.situacao === 'sincronizando' ? 'Salvando…' : c.sincronizadoEm ? `Salvo na nuvem às ${hora(c.sincronizadoEm)}.` : 'Ainda não salvo nesta visita.'}{' '}
-              {provedor === 'google'
-                ? 'O jogo só usa uma pasta escondida dele no seu Google Drive. Nenhum outro arquivo é lido.'
-                : 'O jogo só usa a pasta do app no seu Dropbox. Nenhum outro arquivo é lido.'}
+              O jogo só usa uma pasta escondida dele no seu Google Drive. Nenhum outro arquivo é lido.
             </p>
           )}
           <div className="flex flex-wrap gap-2">
@@ -152,10 +99,7 @@ export default function SecaoConta() {
             </button>
             <button
               type="button"
-              onClick={clique(() => {
-                if (provedor === 'google') void entrarNoGoogle(true);
-                else void desconectar().then(() => entrarNoDropbox('voltar'));
-              })}
+              onClick={clique(() => void entrarNoGoogle(true))}
               className={botao}
             >
               ⇄ TROCAR DE CONTA
@@ -165,56 +109,24 @@ export default function SecaoConta() {
             </button>
           </div>
           <p className="text-xs text-muted">
-            Desconectar não apaga nada: o progresso continua neste aparelho e no {NOME_PROVEDOR[provedor]}. As próximas partidas aqui viram treino, até
+            Desconectar não apaga nada: o progresso continua neste aparelho e no Google Drive. As próximas partidas aqui viram treino, até
             alguém conectar uma conta.
           </p>
         </>
       ) : (
         <>
-          {googleConfigurado() && (
-            <>
-              <p>
-                Entre com a sua conta do Google para jogar <strong>valendo troféus</strong> e salvar o progresso no Google Drive. Se você já jogou em
-                outro aparelho, o jogo junta os dois sem perder nada.
-              </p>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" onClick={clique(() => void entrarNoGoogle())} className={`${botao} flex items-center gap-2 text-accent`}>
-                  <span className="block w-4 shrink-0">
-                    <Icone nome="nuvem" className="w-full" />
-                  </span>
-                  ENTRAR COM GOOGLE
-                </button>
-              </div>
-            </>
-          )}
-          {dropboxConfigurado() &&
-            (googleConfigurado() ? (
-              <div className="flex flex-col gap-2">
-                <button
-                  type="button"
-                  aria-expanded={outras || esperandoCodigo}
-                  onClick={clique(() => setOutras((v) => !v))}
-                  className="self-start font-pixel text-[9px] text-muted underline underline-offset-4 hover:text-fg"
-                >
-                  {outras || esperandoCodigo ? '▼' : '▶'} OUTRAS OPÇÕES
-                </button>
-                {(outras || esperandoCodigo) && (
-                  <div className="flex flex-col gap-2 border-l-2 border-line pl-3">
-                    <p className="text-xs text-muted">Já salvava no Dropbox? Continue por lá (a conta do Dropbox é grátis).</p>
-                    {botoesDropbox}
-                    {formDoCodigo}
-                  </div>
-                )}
-              </div>
-            ) : (
-              <>
-                <p>
-                  Conecte a sua conta do Dropbox para jogar <strong>valendo troféus</strong> e salvar o progresso na nuvem. Conta do Dropbox é grátis.
-                </p>
-                {botoesDropbox}
-                {formDoCodigo}
-              </>
-            ))}
+          <p>
+            Entre com a sua conta do Google para jogar <strong>valendo troféus</strong> e salvar o progresso no Google Drive. Se você já jogou em outro
+            aparelho, o jogo junta os dois sem perder nada.
+          </p>
+          <div className="flex flex-wrap gap-2">
+            <button type="button" onClick={clique(() => void entrarNoGoogle())} className={`${botao} flex items-center gap-2 text-accent`}>
+              <span className="block w-4 shrink-0">
+                <Icone nome="nuvem" className="w-full" />
+              </span>
+              ENTRAR COM GOOGLE
+            </button>
+          </div>
         </>
       )}
       {c.erro && <p className="text-xs text-[rgb(255_74_90)]">{c.erro}</p>}

@@ -13,7 +13,7 @@ As palavras difíceis, em ordem alfabética, cada uma com a aula onde ela aparec
 | **`%`** | resto da divisão: `85 % 80 = 5`. Faz listas "darem a volta". | 6 |
 | **`...` (espalhar)** | copia tudo de dentro de uma lista ou objeto: `{ ...s, pecas: 3 }`. | 9 |
 | **`+=`, `-=`, `*=`** | aumentar, diminuir, multiplicar a própria variável: `vida -= dano`. | 3, 4 |
-| **API** | o "cardápio" de comandos que um sistema oferece (a Web Audio API, a API do Dropbox). | 11, 12 |
+| **API** | o "cardápio" de comandos que um sistema oferece (a Web Audio API, a API do Google Drive). | 11, 12 |
 | **array (lista)** | vários valores em ordem, entre colchetes: `['a', 'b', 'c']`. | 2 |
 | **arrow function** | função curta sem nome: `(x) => x * 2`. | 1 |
 | **async / await** | esperar uma coisa demorada (a internet) sem travar o jogo. | 11 |
@@ -31,7 +31,7 @@ As palavras difíceis, em ordem alfabética, cada uma com a aula onde ela aparec
 | **componente** | uma peça da tela no React (o botão, a barra). Nome com letra maiúscula. | 1 |
 | **const / let** | criar uma variável. `const` não muda; `let` pode mudar. | 1, 4 |
 | **CSS** | a língua que diz como as coisas ficam (cor, tamanho). | 0 |
-| **debounce** | esperar a pessoa parar de mexer antes de agir (o envio para o Dropbox). | 11 |
+| **debounce** | esperar a pessoa parar de mexer antes de agir (o envio para a nuvem). | 11 |
 | **dt** | quanto tempo passou desde o último quadro. Tudo que se mexe é multiplicado por ele. | 3 |
 | **envelope** | como o volume de um som começa e termina. | 12 |
 | **estado** | a "memória" de uma tela ou da luta, que muda com o tempo. | 1, 4 |

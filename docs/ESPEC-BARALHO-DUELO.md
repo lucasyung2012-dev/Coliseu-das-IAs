@@ -53,7 +53,7 @@ A cada partida a IA sorteia um **estilo** e monta 8 cartas daquele estilo, troca
   Frase rápida pressiona (chega primeiro) · Exemplos distraem (dois corpos) · Analogia **pula** a primeira tropa inimiga · Piada faz rir (quem luta com ela para 0,6 s) · Tese é firme (flecha tira metade) · Discurso épico empolga (enquanto vivo, seu fôlego volta mais rápido) · Citação de autoridade lidera (+1 nas suas tropas perto) · Fato atira de longe · Estatística é posto fixo · Prova é cerco (só ataca a torre) · Muralha de lógica segura · Contra-argumento devolve 1 a cada golpe (some em 15 s) · Refutação é precisa · Pergunta retórica é em área · Pausa dramática congela · Aplauso empurra.
 - **Estatística mais fraca** (o Lucas achou que parada atirando seria forte demais): atira só 4 vezes ou some em 10 s, tem só 2 de vida, máximo 1 em campo, custa 5. *(proposta, aguardando OK)*
 - **Arena continua deitada** (visão de lado = essência própria, não cópia do Clash Royale), mais detalhada e organizada.
-- **Meu baralho:** aba onde se monta as 8 cartas uma vez; fica salvo (progresso e Dropbox) para os próximos duelos.
+- **Meu baralho:** aba onde se monta as 8 cartas uma vez; fica salvo (progresso e nuvem) para os próximos duelos.
 - **Estatística: aprovada** (4 tiros ou 10 s, 2 de vida, máx. 1 em campo, 5 de fôlego).
 - **Rodadas (decisão do Lucas, revista):** 2 rodadas de 1 min 30 s; **Prorrogação só se as Tribunas empatarem na vida**: 20 s com gotas +25% para os dois. Não existe mais a "virada" (quem perdia ganhava +25% na rodada final). Empate na vida no fim = empate.
 - **Trocar a torre** (não existia no Coliseu): opções Rostra (tribuna dos oradores, recomendada: combina com debate), Águia da legião (estandarte) ou Portão do Coliseu. Aguardando a escolha do Lucas.

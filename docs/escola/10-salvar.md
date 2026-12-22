@@ -87,8 +87,8 @@ E toda mudança do jogador passa por aqui:
 (arquivo `src/game/progresso.ts`, linhas 127 a 130)
 
 - **Linha 128**: carimba **a hora** da mudança (`atualizadoEm`). Isso vai ser muito importante na nuvem
-  (Aula 11): é como o Dropbox decide qual cópia é a mais nova.
-- **Linha 129**: avisa a sincronização (que manda para o Dropbox).
+  (Aula 11): é como a nuvem decide qual cópia é a mais nova.
+- **Linha 129**: avisa a sincronização (que manda para a nuvem).
 
 ## Ler
 

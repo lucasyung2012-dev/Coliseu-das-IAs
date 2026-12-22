@@ -35,7 +35,7 @@ describe('modo treino', () => {
     expect(pt.treino).toBe(true);
   });
 
-  it('com a chave do Dropbox no jogo e sem conta conectada, as partidas são treino', () => {
+  it('com o Google no jogo e sem conta conectada, as partidas são treino', () => {
     expect(contaConfigurada()).toBe(true);
     expect(modoRanqueado()).toBe(false);
   });

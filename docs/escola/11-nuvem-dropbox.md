@@ -1,5 +1,9 @@
 # Aula 11: A nuvem (Dropbox e login)
 
+> **Atenção (22/12/2026):** o Dropbox saiu do jogo. Hoje a nuvem é o **Google Drive** (`src/services/googleDrive.ts`
+> e o robô em `worker/`). Esta aula continua valendo para as ideias (o `progresso.json`, juntar as cópias, esperar
+> antes de enviar), mas o arquivo `dropbox.ts` não existe mais.
+
 ## A ideia: o save viaja entre o iPad e o computador
 
 O `localStorage` (Aula 10) fica **dentro de um aparelho só**. Se você joga no iPad e depois abre no

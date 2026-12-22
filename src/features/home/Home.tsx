@@ -2,7 +2,6 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { IAS, type IaId } from '@/game/personagens';
 import { useConta, contaConfigurada } from '@/game/conta';
-import { temVolta } from '@/services/dropbox';
 import { GladiadorPixel } from '@/ui/pixel/Personagens';
 import Icone from '@/ui/pixel/Icones';
 import { prefereMenosMovimento } from '@/ui/movimento';
@@ -267,17 +266,11 @@ function geometriaEmPe(g: Geo): Geo {
 }
 
 export default function Home() {
-  const navegar = useNavigate();
   const tela = useRef<HTMLCanvasElement>(null);
   const [layout, setLayout] = useState({ chao: 7, largura: 62, deitado: true });
   const [golpe, setGolpe] = useState<IaId | null>(null);
   const arcade = PORTAIS.find((p) => p.area === 'arcade');
   const coliseu = PORTAIS.find((p) => p.area === 'coliseu');
-
-  // Voltou do login do Dropbox: termina nas Configurações (lá a conta conclui sozinha).
-  useEffect(() => {
-    if (temVolta()) navegar('/configuracoes', { replace: true, state: { de: '/' } });
-  }, [navegar]);
 
   useEffect(() => {
     const cv = tela.current;
@@ -390,8 +383,9 @@ function BarraDoTopo() {
   const c = useConta();
   const ligado = useSomLigado();
   const salvo = !!c.conta && (c.situacao === 'ok' || (c.situacao === 'parado' && !!c.conta.jaSincronizou));
-  const cor = !contaConfigurada() || !c.conta ? '#6a6478' : c.situacao === 'erro' ? '#ff5a5a' : c.situacao === 'sincronizando' || c.situacao === 'reconectar' ? '#f2c14e' : salvo ? '#53e68a' : '#6a6478';
-  const rotulo = !c.conta ? 'Nuvem: não conectada' : c.situacao === 'erro' ? 'Nuvem: deu erro' : c.situacao === 'reconectar' ? 'Nuvem: toque para reconectar' : c.situacao === 'sincronizando' ? 'Nuvem: salvando' : salvo ? 'Nuvem: salvo' : 'Nuvem: ainda não salvo';
+  // Quem salvava no Dropbox: a nuvem fica amarela até ele ver o aviso (nas Configurações).
+  const cor = c.avisoDropbox && !c.conta ? '#f2c14e' : !contaConfigurada() || !c.conta ? '#6a6478' : c.situacao === 'erro' ? '#ff5a5a' : c.situacao === 'sincronizando' || c.situacao === 'reconectar' ? '#f2c14e' : salvo ? '#53e68a' : '#6a6478';
+  const rotulo = c.avisoDropbox && !c.conta ? 'Nuvem: o Dropbox saiu, toque para ver' : !c.conta ? 'Nuvem: não conectada' : c.situacao === 'erro' ? 'Nuvem: deu erro' : c.situacao === 'reconectar' ? 'Nuvem: toque para reconectar' : c.situacao === 'sincronizando' ? 'Nuvem: salvando' : salvo ? 'Nuvem: salvo' : 'Nuvem: ainda não salvo';
   const botao = 'pointer-events-auto grid h-[max(40px,7vmin)] w-[max(40px,7vmin)] place-items-center border-2 border-[#c8962a] bg-black/65 hover:bg-black/85';
   return (
     <div className="pointer-events-none absolute inset-x-0 top-0 flex items-start justify-between" style={{ padding: 'max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 0 max(10px, env(safe-area-inset-left))' }}>

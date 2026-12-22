@@ -2,7 +2,7 @@
 
 Oi, Lucas! Esta é a **Escola do Código**. Aqui você vai aprender a programar usando o jogo que **você mesmo**
 criou: o Coliseu das IAs. Nada de exemplo chato de livro. Cada aula pega um pedaço de verdade do jogo
-(a luta, o 3D, a mochila, o save, o Dropbox) e explica linha por linha.
+(a luta, o 3D, a mochila, o save, a nuvem) e explica linha por linha.
 
 Você não precisa ler tudo de uma vez. Uma aula por dia já é ótimo. Leia com o código aberto do lado.
 
@@ -128,7 +128,7 @@ Coliseu-das-IAs/
       historia/       o modo História: saves.ts, arvore.ts (forja e emblemas), ondasColiseu.ts, inimigos.ts
       roma/           a cidade: romaNova.ts (andar, bater na parede), plantas das casas, bairros
       progresso.ts    o save geral (troféus, XP, os saves da História)
-      conta.ts        a conta do Dropbox e a sincronização
+      conta.ts        a conta do Google Drive e a sincronização
     features/         AS TELAS (o que você vê)
       acao/           a tela da luta (LutaAcao.tsx)
       roma/           a Roma 3D (Mundo3D.tsx, a câmera, os móveis 3D, a mochila)
@@ -141,7 +141,7 @@ Coliseu-das-IAs/
       somHistoria.ts  os sons do modo História
       musica.ts       a música de fundo
     services/         CONVERSA COM A INTERNET
-      dropbox.ts      falar com o Dropbox
+      googleDrive.ts  falar com o Google Drive
       sala.ts         o jogo online
     pixeljsx/         o truque que troca emoji por ícone de pixel (sua regra: nunca emoji!)
 ```
@@ -177,7 +177,7 @@ Esses comandos estão escritos no `package.json`, nas linhas 7 a 13 (a parte `"s
 | 8 | Andar em Roma: colisão, escada e câmera | [08-andar-colisao-camera.md](08-andar-colisao-camera.md) |
 | 9 | Equipamento, emblemas e mochila | [09-equipamento-e-mochila.md](09-equipamento-e-mochila.md) |
 | 10 | Salvar o jogo | [10-salvar.md](10-salvar.md) |
-| 11 | A nuvem: Dropbox e login | [11-nuvem-dropbox.md](11-nuvem-dropbox.md) |
+| 11 | A nuvem e o login (era o Dropbox; hoje é o Google Drive) | [11-nuvem-dropbox.md](11-nuvem-dropbox.md) |
 | 12 | Os sons e a música | [12-sons.md](12-sons.md) |
 | 13 | Testes: o robô que protege o jogo | [13-testes.md](13-testes.md) |
 | 14 | Git: a máquina do tempo | [14-git.md](14-git.md) |

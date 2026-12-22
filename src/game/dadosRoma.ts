@@ -1,7 +1,7 @@
 /**
  * O PROGRESSO QUE FICAVA SÓ NO APARELHO (20/12/2026). Para nunca mexer num save, cada sistema novo da Roma 3D
  * guardou o que é seu numa chave própria do navegador (caderno, missões, objetos, treinos, cenas vistas, portas
- * abertas, dia da semana...). Esse progresso não ia para o Dropbox. Agora ele vai num pedaço opcional `roma`
+ * abertas, dia da semana...). Esse progresso não ia para a nuvem. Agora ele vai num pedaço opcional `roma`
  * dentro do progresso.json da nuvem.
  *
  * Regras (o Lucas: "nunca mexa nos saves de ninguém"):

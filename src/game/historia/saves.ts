@@ -8,7 +8,7 @@ export const ESTILO_DA_IA: Record<IaId, Estilo> = { claude: 'guardiao', chatgpt:
 /**
  * Saves do modo História (docs/HISTORIA.md). Quantos o jogador quiser; cada save é
  * uma história com um gladiador. Ficam dentro do Progresso, então vão junto com a
- * conta da nuvem (Google Drive ou Dropbox). O jogo salva sozinho no começo de cada cena.
+ * conta da nuvem (Google Drive). O jogo salva sozinho no começo de cada cena.
  * A partir do Capítulo 3 (o Ludus), o save guarda também os atributos, os golpes
  * aprendidos com o Brutus, as peças de máquina e o equipamento do ferreiro.
  */

@@ -1,9 +1,8 @@
 import { useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { escolherDificuldade, modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade, type Dificuldade } from '@/game/conta';
+import { escolherDificuldade, estadoDaConta, modoRanqueado, NOMES_DIFICULDADE, useConta, useDificuldade, type Dificuldade } from '@/game/conta';
 import { gravarSaveHistoria } from '@/game/progresso';
 import { DIFICULDADES_LUTA, escolherDificuldadeLuta, EXPLICA_DIFICULDADE_LUTA, NOMES_DIFICULDADE_LUTA, useDificuldadeLuta } from '@/game/acao/dificuldade';
-import { temVolta } from '@/services/dropbox';
 import { alternarSom, desbloquear, tocar, useSomLigado } from '@/ui/som';
 import { ControlesDeVolume } from '@/ui/ControlesDeVolume';
 import { corAviso, mudarPreferencia, usePreferencias, type TamanhoTexto, type VelocidadeTexto } from '@/ui/preferencias';
@@ -19,7 +18,7 @@ const VERSAO = '0.3';
 
 /**
  * AS CONFIGURAÇÕES EM ABAS (20/12/2026, o Lucas: "deixe mais organizado e mais fácil de eu achar"). Cada aba é
- * um assunto. Todas ficam montadas (só as outras escondidas): assim a volta do login do Dropbox termina sozinha.
+ * um assunto. Todas ficam montadas (só as outras escondidas).
  */
 export type Aba = 'som' | 'lutas' | 'acessibilidade' | 'salvar' | 'arcade' | 'assistir' | 'testes' | 'sobre';
 export const ABAS: { id: Aba; nome: string; icone: string }[] = [
@@ -37,7 +36,8 @@ const ehAba = (x: unknown): x is Aba => ABAS.some((a) => a.id === x);
 
 function abaInicial(pedida: unknown): Aba {
   if (ehAba(pedida)) return pedida;
-  if (temVolta()) return 'salvar';
+  // Quem salvava no Dropbox abre direto em SALVAR E NUVEM, onde está o aviso de que ele saiu.
+  if (estadoDaConta().avisoDropbox) return 'salvar';
   try {
     const salva = localStorage.getItem(CHAVE_ABA);
     if (ehAba(salva)) return salva;

@@ -3,7 +3,7 @@ import { obterProgresso, progressoInicial, substituirProgresso, type Progresso }
 import * as gd from '@/services/googleDrive';
 import { GOOGLE_CLIENT_ID } from '@/config';
 
-vi.mock('@/config', async (original) => ({ ...(await original<typeof import('@/config')>()), ROBO_URL: 'https://robo.exemplo', DROPBOX_APP_KEY: '' }));
+vi.mock('@/config', async (original) => ({ ...(await original<typeof import('@/config')>()), ROBO_URL: 'https://robo.exemplo' }));
 
 /**
  * O login do Google que dura, com o robô (ROBO_URL ligado): a ida para a página do Google (código + PKCE +

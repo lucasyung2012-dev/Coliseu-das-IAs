@@ -84,7 +84,7 @@ Na história de um, **os outros dois aparecem** como personagens: conversam, aju
 5. **Desafios de cada caminho:** além das lutas, cada gladiador tem tarefas do jeito dele: esconder livros (Cassius), remar no ritmo e escolher planos (Octavius), refletir a luz e ler as estrelas (Helios).
 6. **O Ludus (a partir do capítulo 3):** a base. Ver a seção 6.
 
-**Saves:** quantos você quiser. Cada save é **uma história com um gladiador**. O jogo salva sozinho no começo de cada cena importante e vai junto com a conta do Dropbox.
+**Saves:** quantos você quiser. Cada save é **uma história com um gladiador**. O jogo salva sozinho no começo de cada cena importante e vai junto com a conta do Google Drive.
 
 ---
 

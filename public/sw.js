@@ -5,7 +5,7 @@
  * - Página: tenta a internet primeiro (para pegar a versão nova) e, sem conexão, usa a guardada.
  * - Código e imagens (/assets/, com nome que muda a cada versão): guardados para sempre.
  * - Fontes do Google: usa a guardada e atualiza por trás.
- * - Dropbox (a conta): nunca guarda; sem internet, o progresso espera e sincroniza depois.
+ * - A conta (Google Drive e o robô): nunca guarda (só o que é do jogo e as fontes passam por aqui); sem internet, o progresso espera e sincroniza depois.
  */
 const CACHE = 'coliseu-v2';
 // O build troca este carimbo a cada versão publicada (vite.config.ts): o sw.js muda, o navegador reinstala e guarda
@@ -67,9 +67,6 @@ self.addEventListener('fetch', (evento) => {
   const pedido = evento.request;
   if (pedido.method !== 'GET') return;
   const url = new URL(pedido.url);
-
-  // A conta do Dropbox nunca passa pelo que está guardado.
-  if (url.hostname.endsWith('dropboxapi.com') || url.hostname.endsWith('dropbox.com')) return;
 
   // A página: internet primeiro; sem conexão, a guardada.
   if (pedido.mode === 'navigate') {

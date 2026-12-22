@@ -13,7 +13,7 @@
  *
  * COM O ROBÔ (ROBO_URL em src/config.ts, worker/robo.js): o login que dura. O jogo sai para a página do Google
  * (código + PKCE, "acesso offline") e volta com um código; o robô, que guarda a chave secreta, troca o código por
- * um acesso e uma renovação. A renovação fica neste aparelho (na conta, como a do Dropbox) e o robô renova o
+ * um acesso e uma renovação. A renovação fica neste aparelho (na conta) e o robô renova o
  * acesso em silêncio quando ele vence. O progresso nunca passa pelo robô: o jogo fala direto com o Drive.
  */
 
