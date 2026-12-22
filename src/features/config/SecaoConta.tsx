@@ -11,6 +11,8 @@ import {
   NOME_PROVEDOR,
   prepararGoogle,
   provedorDa,
+  reconectar,
+  roboLigado,
   sincronizar,
   useConta,
 } from '@/game/conta';
@@ -127,10 +129,12 @@ export default function SecaoConta() {
           {c.situacao === 'reconectar' ? (
             <div className="flex flex-col gap-2 border-2 border-[rgb(242_193_78)] p-3">
               <p className="text-xs">
-                O Google pede para confirmar de vez em quando. Pode continuar jogando: o progresso fica salvo aqui e vai para a nuvem
-                quando você reconectar.
+                {roboLigado()
+                  ? 'O Google pediu para você entrar de novo.'
+                  : 'O Google pede para confirmar de vez em quando.'}{' '}
+                Pode continuar jogando: o progresso fica salvo aqui e vai para a nuvem quando você reconectar.
               </p>
-              <button type="button" onClick={clique(() => void sincronizar(true))} className={`${botao} self-start text-[rgb(242_193_78)]`}>
+              <button type="button" onClick={clique(() => void reconectar())} className={`${botao} self-start text-[rgb(242_193_78)]`}>
                 TOQUE PARA RECONECTAR
               </button>
             </div>

@@ -8,8 +8,9 @@ import { ouvirInstalacao } from './ui/instalar';
 import './styles/index.css';
 import './styles/arcade.css';
 
-// Antes do roteador: a volta do login do Dropbox chega no endereço e precisa ser lida primeiro (o Google não volta
-// pelo endereço: entra numa janelinha).
+// Antes do roteador: a volta do login do Google (com o robô) e a do Dropbox chegam no endereço (?code=…) e precisam
+// ser lidas primeiro. A do Google limpa o endereço e volta para a tela em que o jogador estava. Sem o robô, o
+// Google não volta pelo endereço: entra numa janelinha.
 iniciarConta();
 
 // Segurar o dedo num botÃ£o nÃ£o seleciona texto nem dÃ¡ zoom (iPad e celular).

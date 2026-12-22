@@ -1,4 +1,4 @@
-import { _recarregarContaParaTestes, desconectar, entrarNoGoogle, estadoDaConta, impressaoDaConta, modoRanqueado, provedorDa, sincronizar } from '@/game/conta';
+import { _recarregarContaParaTestes, desconectar, entrarNoGoogle, estadoDaConta, impressaoDaConta, modoRanqueado, provedorDa, roboLigado, sincronizar } from '@/game/conta';
 import { obterProgresso, progressoInicial, substituirProgresso, type Progresso } from '@/game/progresso';
 import * as gd from '@/services/googleDrive';
 import { GOOGLE_CLIENT_ID } from '@/config';
@@ -190,6 +190,8 @@ describe('Google Drive: o serviço', () => {
 
 describe('Google Drive: a conta no jogo', () => {
   it('entrar: pede só o escopo do app, salva o progresso no Drive e passa a valer troféus', async () => {
+    // Sem o robô (ROBO_URL vazio), o login é o de antes: a janelinha do Google.
+    expect(roboLigado()).toBe(false);
     const d = driveFalso();
     vi.stubGlobal('fetch', d.fetchFalso);
     const g = googleFalso();

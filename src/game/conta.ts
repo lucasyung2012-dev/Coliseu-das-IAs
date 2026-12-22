@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from 'react';
-import { DROPBOX_APP_KEY, GOOGLE_CLIENT_ID } from '@/config';
+import { DROPBOX_APP_KEY, GOOGLE_CLIENT_ID, ROBO_URL } from '@/config';
 import * as dbx from '@/services/dropbox';
 import * as gd from '@/services/googleDrive';
 import { aoMudarProgresso, obterProgresso, planejarSincronizacao, substituirProgresso } from './progresso';
@@ -25,7 +25,10 @@ export const NOME_PROVEDOR: Record<Provedor, string> = { google: 'Google Drive',
 interface Conta {
   /** Onde fica a nuvem. Contas antigas (sem o campo) são do Dropbox. */
   provedor?: Provedor;
-  /** Token de renovação do Dropbox (vazio no Google, que não tem). */
+  /**
+   * Token de renovação: o do Dropbox, ou o do Google quando o robô está ligado (ROBO_URL). Vazio no Google sem
+   * o robô (o login de antes não tem renovação). Fica só neste aparelho.
+   */
   renovacao: string;
   nome: string;
   email: string;
@@ -86,6 +89,8 @@ export function useConta(): EstadoConta {
 }
 
 export const googleConfigurado = () => GOOGLE_CLIENT_ID.length > 0;
+/** O login do Google que dura (o robô na Cloudflare renova o acesso sozinho). */
+export const roboLigado = () => ROBO_URL.length > 0;
 export const dropboxConfigurado = () => DROPBOX_APP_KEY.length > 0;
 
 /** A conta só existe depois que o app for registrado no Google ou no Dropbox (chaves em src/config.ts). */
@@ -133,11 +138,44 @@ interface Nuvem {
   gravar(nome: string, texto: string): Promise<void>;
 }
 
+/** Pega um acesso novo do Google pelo robô, em silêncio. Se a renovação não vale mais, esquece ela. */
+async function renovarGoogle(conta: Conta): Promise<string> {
+  try {
+    const r = await gd.renovarAcesso(ROBO_URL, conta.renovacao);
+    if (r.renovacao !== conta.renovacao && estado.conta && provedorDa(estado.conta) === 'google') mudar({ conta: { ...estado.conta, renovacao: r.renovacao } });
+    return r.token;
+  } catch (e) {
+    if (e instanceof Error && e.message === gd.ERRO_RECONECTAR && estado.conta && provedorDa(estado.conta) === 'google') {
+      mudar({ conta: { ...estado.conta, renovacao: '' } });
+    }
+    throw e;
+  }
+}
+
 /**
- * Abre a nuvem da conta. No Google, sem token válido: com um toque do jogador (`porToque`), tenta de novo em
- * silêncio (a janelinha abre ainda dentro do toque); sem toque, pede para reconectar (nunca abre janela sozinho).
+ * Abre a nuvem da conta. No Google, sem token válido: com o robô, renova em silêncio (sem toque, sem janela);
+ * sem o robô, com um toque do jogador (`porToque`) tenta de novo em silêncio (a janelinha abre ainda dentro do
+ * toque) e, sem toque, pede para reconectar (nunca abre janela sozinho).
  */
 async function abrirNuvem(conta: Conta, porToque: boolean): Promise<Nuvem> {
+  if (provedorDa(conta) === 'google' && roboLigado()) {
+    // Sem renovação (nunca entrou pelo robô, ou o Google tirou o acesso): só entrando de novo.
+    if (!conta.renovacao && !gd.tokenValido()) throw new Error(gd.ERRO_RECONECTAR);
+    let token = gd.tokenValido() ?? (await renovarGoogle(conta));
+    let renovou = false;
+    // O Drive recusou o acesso no meio (401): renova uma vez e tenta de novo.
+    const tentar = async <T>(f: (t: string) => Promise<T>): Promise<T> => {
+      try {
+        return await f(token);
+      } catch (e) {
+        if (renovou || !conta.renovacao || !(e instanceof Error) || e.message !== gd.ERRO_RECONECTAR) throw e;
+        renovou = true;
+        token = await renovarGoogle(conta);
+        return f(token);
+      }
+    };
+    return { ler: (n) => tentar((t) => gd.lerArquivo(t, n)), gravar: (n, x) => tentar((t) => gd.gravarArquivo(t, n, x)) };
+  }
   if (provedorDa(conta) === 'google') {
     let t = gd.tokenValido();
     if (!t) {
@@ -178,31 +216,72 @@ const MENSAGEM_GOOGLE: Record<string, string> = {
 };
 
 /**
- * Entra com o Google (chamar direto do toque: com o script carregado, a janelinha abre na hora). Na primeira
- * vez, o progresso do aparelho é JUNTADO com o que já estiver no Drive (jaSincronizou: false), como no Dropbox:
- * nada some de nenhum dos dois lados.
+ * Com o acesso do Google na mão: guarda a conta e sincroniza. Na primeira vez, o progresso do aparelho é JUNTADO
+ * com o que já estiver no Drive (jaSincronizou: false), como no Dropbox: nada some de nenhum dos dois lados.
+ */
+async function conectarGoogle(t: string, renovacao: string) {
+  mudar({ situacao: 'sincronizando' });
+  const quem = await gd.quemSou(t).catch(() => ({ nome: '', email: '', id: '' }));
+  const antes = estado.conta;
+  const mesma = !!antes && provedorDa(antes) === 'google' && !!quem.id && antes.id === quem.id;
+  // Outra conta (ou outro lugar): os IDs de arquivo guardados eram da conta de antes.
+  if (!mesma) gd.esquecerArquivos();
+  mudar({ conta: { provedor: 'google', renovacao, nome: quem.nome, email: quem.email, id: quem.id || undefined, jaSincronizou: mesma && antes!.jaSincronizou } });
+  await sincronizar(true);
+}
+
+/**
+ * Entra com o Google (chamar direto do toque). Sem o robô: com o script carregado, a janelinha abre na hora.
+ * Com o robô: a página sai para o Google e volta sozinha para a mesma tela (concluirVoltaDoGoogle termina).
  */
 export async function entrarNoGoogle(trocar = false) {
   if (!googleConfigurado()) return;
   try {
     mudar({ erro: null });
+    if (roboLigado()) {
+      const antes = estado.conta;
+      const dica = antes && provedorDa(antes) === 'google' ? antes.email || undefined : undefined;
+      await gd.abrirLoginComRobo(GOOGLE_CLIENT_ID, { trocar, dica });
+      return;
+    }
     const t = await gd.pedirAcesso(GOOGLE_CLIENT_ID, trocar ? 'select_account' : '');
-    mudar({ situacao: 'sincronizando' });
-    const quem = await gd.quemSou(t).catch(() => ({ nome: '', email: '', id: '' }));
-    const antes = estado.conta;
-    const mesma = !!antes && provedorDa(antes) === 'google' && !!quem.id && antes.id === quem.id;
-    // Outra conta (ou outro lugar): os IDs de arquivo guardados eram da conta de antes.
-    if (!mesma) gd.esquecerArquivos();
-    mudar({ conta: { provedor: 'google', renovacao: '', nome: quem.nome, email: quem.email, id: quem.id || undefined, jaSincronizou: mesma && antes!.jaSincronizou } });
-    await sincronizar(true);
+    await conectarGoogle(t, '');
   } catch (e) {
     const m = e instanceof Error ? MENSAGEM_GOOGLE[e.message] : undefined;
     mudar({ situacao: estado.situacao === 'sincronizando' ? 'parado' : estado.situacao, erro: m ?? 'Não deu para entrar no Google agora. Tente de novo daqui a pouco.' });
   }
 }
 
-/** Deixa a janelinha do Google pronta para abrir na hora do toque (só para quem já escolheu o Google). */
+/** Voltou da página do Google (com o robô): troca o código pelo acesso e a renovação, e sincroniza. */
+export async function concluirVoltaDoGoogle() {
+  const volta = gd.pegarVoltaDoGoogle();
+  if (!volta) return;
+  if (!volta.codigo || !volta.prova) {
+    mudar({ erro: volta.erro === 'access_denied' ? MENSAGEM_GOOGLE[gd.ERRO_CANCELADO]! : 'Não deu para entrar no Google agora. Tente de novo.' });
+    return;
+  }
+  try {
+    mudar({ situacao: 'sincronizando', erro: null });
+    const r = await gd.trocarCodigo(ROBO_URL, { codigo: volta.codigo, prova: volta.prova });
+    await conectarGoogle(r.token, r.renovacao);
+  } catch (e) {
+    const m = e instanceof Error ? MENSAGEM_GOOGLE[e.message] : undefined;
+    mudar({ situacao: 'parado', erro: m ?? 'Não deu para entrar no Google agora. Tente de novo daqui a pouco.' });
+  }
+}
+
+/**
+ * "TOQUE PARA RECONECTAR". Com o robô, a renovação não vale mais (o jogador tirou o acesso): entra de novo pela
+ * página do Google. Sem o robô: tenta em silêncio pela janelinha.
+ */
+export function reconectar(): Promise<void> {
+  if (estado.conta && provedorDa(estado.conta) === 'google' && roboLigado()) return entrarNoGoogle();
+  return sincronizar(true);
+}
+
+/** Deixa a janelinha do Google pronta para abrir na hora do toque (só para quem já escolheu o Google, sem o robô). */
 export function prepararGoogle() {
+  if (roboLigado()) return;
   if (estado.conta && provedorDa(estado.conta) === 'google') void gd.carregarGoogle().catch(() => undefined);
 }
 
@@ -210,7 +289,7 @@ export async function desconectar() {
   const c = estado.conta;
   mudar({ conta: null, situacao: 'parado', erro: null, sincronizadoEm: null });
   if (!c) return;
-  if (provedorDa(c) === 'google') await gd.sair();
+  if (provedorDa(c) === 'google') await gd.sair(c.renovacao);
   else await dbx.sair(DROPBOX_APP_KEY, c.renovacao);
 }
 
@@ -251,7 +330,8 @@ export function sincronizar(porToque = false): Promise<void> {
       } else if (msg === 'dbx-expirado') {
         mudar({ conta: null, situacao: 'erro', erro: 'O acesso ao Dropbox expirou. Entre de novo.' });
       } else if (google && (msg === gd.ERRO_RECONECTAR || msg === gd.ERRO_CANCELADO || msg === gd.ERRO_JANELA)) {
-        // O Google pede um toque de vez em quando (o acesso dura cerca de 1 hora). Nada se perde: continua tudo aqui.
+        // Sem o robô, o Google pede um toque de vez em quando (o acesso dura cerca de 1 hora); com o robô, só se o
+        // jogador tirar o acesso. Nada se perde: continua tudo aqui.
         mudar({ situacao: 'reconectar', erro: null });
       } else {
         mudar({ situacao: 'erro', erro: `Sem conexão com o ${NOME_PROVEDOR[provedorDa(conta)]} agora. O progresso continua salvo aqui e sobe depois.` });
@@ -264,13 +344,15 @@ export function sincronizar(porToque = false): Promise<void> {
 }
 
 /**
- * Chamado uma vez ao abrir o jogo, antes do roteador: pega a volta do login do Dropbox,
- * sincroniza ao abrir, depois de cada mudança (com uma pequena espera) e ao voltar para o jogo.
+ * Chamado uma vez ao abrir o jogo, antes do roteador: pega a volta do login do Google (com o robô) ou do
+ * Dropbox, sincroniza ao abrir, depois de cada mudança (com uma pequena espera) e ao voltar para o jogo.
  */
 export function iniciarConta() {
   if (!contaConfigurada()) return;
+  // O Google primeiro: a volta dele também traz ?code=&state= (o Dropbox ignora um estado que não é o dele).
+  const voltouDoGoogle = googleConfigurado() && roboLigado() && gd.capturarVoltaDoGoogle();
   if (dropboxConfigurado()) dbx.capturarVolta();
-  void sincronizar();
+  void (voltouDoGoogle ? concluirVoltaDoGoogle() : sincronizar());
   let espera: number | undefined;
   const depois = () => {
     window.clearTimeout(espera);
