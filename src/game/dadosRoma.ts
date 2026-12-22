@@ -54,6 +54,7 @@ export const CHAVES_DO_APARELHO: readonly string[] = [
   'coliseu.dificuldade',
   'coliseu.conta',
   'coliseu.dbx.pendente',
+  'coliseu.gd.arquivos',
   'coliseu.partida.aberta',
   'coliseu.boot.vista',
   'ludios.vinheta.vista',

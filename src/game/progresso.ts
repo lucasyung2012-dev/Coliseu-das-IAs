@@ -119,7 +119,7 @@ function savesValidos(bruto: unknown): SaveHistoria[] | undefined {
     });
 }
 
-// O progresso fica salvo neste aparelho e, com a conta do Dropbox, também na nuvem.
+// O progresso fica salvo neste aparelho e, com a conta (Google Drive ou Dropbox), também na nuvem.
 // Se o navegador bloquear o armazenamento, o jogo segue funcionando e só não guarda.
 function ler(): Progresso {
   try {
