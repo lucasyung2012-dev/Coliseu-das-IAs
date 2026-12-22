@@ -2,6 +2,7 @@ import { ANGULOS_PORTOES, ARENA, ANIMO_MAX, beiraDoOval, CARTA_MAX, CARTAS, dent
 import type { Quem } from '../acao/golpes';
 import { INIMIGOS } from './inimigos';
 import { pesadosDaOnda, ritmoPesadoDaOnda } from '../acao/pesadosOndas';
+import { PESADOS_DE_CHEFE, ritmoDoChefe } from '../acao/pesadosChefes';
 import { poderesDe } from './arvore';
 import { atributosDoSave, diaDeVerdade, type SaveHistoria } from './saves';
 
@@ -185,6 +186,25 @@ function pesadosNasOndas(id: string, n: number, forcaGolpe: number, i: Inimigo):
   };
 }
 
+/**
+ * O forte e o terrível de um CHEFÃO nas Ondas (pesadosChefes.ts): os dele, feitos à mão (o terrível avisa mais, pega
+ * num círculo maior e deixa ele cansado mais tempo), com o ritmo de cada fase. O golpe de arena dele continua.
+ */
+function pesadosDoChefeNasOndas(id: string, forcaGolpe: number, i: Inimigo): Partial<Inimigo> {
+  const p = PESADOS_DE_CHEFE[id];
+  const fases = ritmoDoChefe(id);
+  if (!p || !fases || !i.pesados) return {};
+  return {
+    pesados: {
+      forte: { nome: p.forte.nome, dano: Math.max(5, Math.round(forcaGolpe * p.forte.dano)), aviso: Math.max(0.85, i.pesados.forte.aviso) },
+      terrivel: { nome: p.terrivel.nome, dano: Math.max(8, Math.round(forcaGolpe * p.terrivel.dano)), aviso: p.terrivel.aviso, raio: p.terrivel.raio, cansa: p.terrivel.cansa },
+    },
+    ritmoFases: fases,
+    forteEm: undefined,
+    terrivelEm: undefined,
+  };
+}
+
 /** Os inimigos prontos de uma onda (o motor põe cada um no lado certo quando ela entra). */
 export function inimigosDaOnda(n: number): Inimigo[] {
   const onda = ondaDaLista(n);
@@ -213,8 +233,9 @@ export function inimigosDaOnda(n: number): Inimigo[] {
     // o ataque próprio (ataquesProprios.ts) avisa conforme o lugar dele na lista
     const forcaGolpe = Math.max(1, Math.round((i.forcaGolpe ?? 12) * kg));
     const lista: [number, number] = [Math.max(0, LISTA_DAS_ONDAS.indexOf(id)), LISTA_DAS_ONDAS.length];
-    // O FORTE E O TERRÍVEL NAS ONDAS (pesadosOndas.ts): o da turma dele e o ritmo desta onda (os chefões, não)
-    const pesados = def.chefao ? {} : pesadosNasOndas(id, n, forcaGolpe, i);
+    // O FORTE E O TERRÍVEL NAS ONDAS: o da turma dele e o ritmo desta onda (pesadosOndas.ts); o chefão, os dele
+    // (pesadosChefes.ts), menos no treino
+    const pesados = def.chefao ? (treino ? {} : pesadosDoChefeNasOndas(id, forcaGolpe, i)) : pesadosNasOndas(id, n, forcaGolpe, i);
     return { ...i, vida, vidaMax: vida, forcaGolpe, lista, ...(gen ? { gen } : {}), ...(mais ? { avisoMais: mais } : {}), ...(treino ? {} : { danoMult: Math.round(kd * 1000) / 1000 }), ...pesados };
   });
 }

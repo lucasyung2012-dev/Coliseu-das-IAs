@@ -81,3 +81,30 @@ export function AreaNoChao({ a, cor, t }: { a: Area; cor: string; t: number }) {
     }
   }
 }
+
+/**
+ * O GOLPE TERRÍVEL NO CHÃO DA DIAGONAL (22/12/2026, parte 3): o círculo vermelho em volta de quem vai bater, do
+ * tamanho que pega (antes era um risco fino na tela: a elipse do boneco achatada). Enche até a hora; na hora, pisca
+ * claro. O do chefão é maior e tem o anel de fora tracejado e as marcas em volta (é a hora dele).
+ */
+export function TerrivelNoChao({ x, z, r, k, bate, cor, t, chefe }: { x: number; z: number; r: number; k: number; bate: boolean; cor: string; t: number; chefe?: boolean }) {
+  const pisca = bate ? 1 : 0.7 + 0.3 * Math.abs(Math.sin(t * (k > 0.7 ? 20 : 10)));
+  const tinta = bate ? '#fff6d0' : cor;
+  const fino = { vectorEffect: 'non-scaling-stroke' as const };
+  return (
+    <g data-terrivel={chefe ? 'chefe' : 'comum'} opacity={pisca}>
+      <circle cx={x} cy={z} r={r} fill="#1a0404" fillOpacity={bate ? 0 : 0.22} stroke="#1a0404" strokeWidth={chefe ? 8 : 6} strokeOpacity={0.75} {...fino} />
+      <circle cx={x} cy={z} r={r} fill={tinta} fillOpacity={bate ? 0.6 : 0.2} stroke={tinta} strokeWidth={chefe ? 4 : 3} {...fino} />
+      {!bate && <circle cx={x} cy={z} r={Math.max(0.01, r * k)} fill={cor} fillOpacity={0.42} />}
+      {chefe && (
+        <>
+          <circle cx={x} cy={z} r={r + 0.35} fill="none" stroke={tinta} strokeWidth={2} strokeDasharray="0.5 0.35" {...fino} />
+          {Array.from({ length: 8 }, (_, n) => {
+            const a = (n / 8) * Math.PI * 2 + (bate ? 0 : t * 0.6);
+            return <line key={n} x1={x + Math.cos(a) * (r - 0.45)} y1={z + Math.sin(a) * (r - 0.45)} x2={x + Math.cos(a) * (r + 0.1)} y2={z + Math.sin(a) * (r + 0.1)} stroke={tinta} strokeWidth={3} {...fino} />;
+          })}
+        </>
+      )}
+    </g>
+  );
+}
