@@ -10,6 +10,11 @@
  *   sem toque, só avisa "toque para reconectar". O progresso nunca para de ser salvo no aparelho.
  * - O script do Google (accounts.google.com/gsi/client) só é carregado quando precisa: ao tocar em
  *   "Entrar com Google" (ou ao abrir a seção da conta já conectada ao Google, para o "reconectar" ser na hora).
+ *
+ * COM O ROBÔ (ROBO_URL em src/config.ts, worker/robo.js): o login que dura. O jogo sai para a página do Google
+ * (código + PKCE, "acesso offline") e volta com um código; o robô, que guarda a chave secreta, troca o código por
+ * um acesso e uma renovação. A renovação fica neste aparelho (na conta, como a do Dropbox) e o robô renova o
+ * acesso em silêncio quando ele vence. O progresso nunca passa pelo robô: o jogo fala direto com o Drive.
  */
 
 export const ESCOPO_DRIVE = 'https://www.googleapis.com/auth/drive.appdata';
@@ -27,6 +32,8 @@ export const ERRO_RECONECTAR = 'gd-reconectar';
 export const ERRO_JANELA = 'gd-janela';
 /** O jogador fechou a janelinha sem entrar. */
 export const ERRO_CANCELADO = 'gd-cancelado';
+/** O robô não respondeu direito (sem internet, fora do ar): o progresso fica aqui e sobe depois. */
+export const ERRO_ROBO = 'gd-robo';
 
 // ---------------------------------------------------------------------------------------- o pedaço do Google
 // Só o que o jogo usa do google.accounts.oauth2 (para não depender de tipos de fora).
@@ -304,11 +311,22 @@ export async function quemSou(t: string): Promise<{ nome: string; email: string;
   return { nome: j.user?.displayName ?? '', email: j.user?.emailAddress ?? '', id: j.user?.permissionId ?? '' };
 }
 
-/** Sai do Google neste aparelho: devolve a permissão (se der) e esquece o token. Os arquivos ficam no Drive. */
-export async function sair(): Promise<void> {
+/**
+ * Sai do Google neste aparelho: devolve a permissão (se der) e esquece o token. Os arquivos ficam no Drive.
+ * Com a renovação do robô, devolve ela (isso desliga também o acesso que ela gerou).
+ */
+export async function sair(renovacao = ''): Promise<void> {
   const t = token?.valor ?? lerTokenGuardado()?.valor ?? null;
   esquecerToken();
   esquecerArquivos();
+  if (renovacao) {
+    try {
+      await fetch(`${REVOGAR}?token=${encodeURIComponent(renovacao)}`, { method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' } });
+    } catch {
+      /* sem internet: só esquece neste aparelho */
+    }
+    return;
+  }
   if (!t) return;
   try {
     const g = oauth2();
@@ -334,10 +352,163 @@ export function esquecerArquivos() {
   }
 }
 
+// ------------------------------------------------------------------------- o login que dura (com o robô)
+
+const AUTH_URL = 'https://accounts.google.com/o/oauth2/v2/auth';
+/** O login em andamento (a página saiu para o Google). No localStorage: no app instalado do iPhone, a volta
+ * do Google pode abrir numa sessão nova do navegador, e o sessionStorage se perderia. */
+const CHAVE_PENDENTE = 'coliseu.gd.pendente';
+/** O código que voltou do Google, ainda não trocado (lido uma vez, na abertura). */
+const CHAVE_VOLTOU = 'coliseu.gd.voltou';
+/** Um login esquecido no meio não vale para sempre. */
+const PENDENTE_VALE = 30 * 60_000;
+
+interface LoginPendente {
+  estado: string;
+  prova: string;
+  /** A tela em que o jogador estava (o # do endereço), para voltar a ela. */
+  tela: string;
+  em: number;
+}
+
+export interface VoltaDoGoogle {
+  codigo?: string;
+  prova?: string;
+  erro?: string;
+}
+
+const b64url = (bytes: Uint8Array) =>
+  btoa(String.fromCharCode(...bytes))
+    .replace(/\+/g, '-')
+    .replace(/\//g, '_')
+    .replace(/=+$/, '');
+
+/** Endereço de volta do login: o endereço do jogo, exatamente (cadastrado no Google Cloud e no robô). */
+export function enderecoDoJogo(): string {
+  return `${location.origin}${import.meta.env.BASE_URL}`;
+}
+
+/** Endereço da página de login do Google (exportado para os testes). */
+export function urlDoLogin(clientId: string, estado: string, desafio: string, opcoes: { trocar?: boolean; dica?: string } = {}): string {
+  const q = new URLSearchParams({
+    client_id: clientId,
+    redirect_uri: enderecoDoJogo(),
+    response_type: 'code',
+    scope: ESCOPO_DRIVE,
+    state: estado,
+    // "offline" + "consent": só assim o Google entrega a renovação (a que faz o login durar).
+    access_type: 'offline',
+    prompt: opcoes.trocar ? 'select_account consent' : 'consent',
+    code_challenge: desafio,
+    code_challenge_method: 'S256',
+  });
+  if (opcoes.dica && !opcoes.trocar) q.set('login_hint', opcoes.dica);
+  return `${AUTH_URL}?${q}`;
+}
+
+/** Sai do jogo para a página de login do Google (a volta é lida por capturarVoltaDoGoogle). */
+export async function abrirLoginComRobo(
+  clientId: string,
+  opcoes: { trocar?: boolean; dica?: string } = {},
+  ir: (url: string) => void = (u) => location.assign(u),
+): Promise<void> {
+  const estado = b64url(crypto.getRandomValues(new Uint8Array(16)));
+  const prova = b64url(crypto.getRandomValues(new Uint8Array(48)));
+  const desafio = b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(prova))));
+  localStorage.setItem(CHAVE_PENDENTE, JSON.stringify({ estado, prova, tela: location.hash, em: Date.now() } satisfies LoginPendente));
+  ir(urlDoLogin(clientId, estado, desafio, opcoes));
+}
+
+/**
+ * Chamado ao abrir o jogo, antes do roteador: se a página voltou do Google (?code=…&state=… com o estado do
+ * login pendente), guarda o código para trocar, limpa o endereço e volta para a tela em que o jogador estava.
+ * Devolve true se havia uma volta do Google.
+ */
+export function capturarVoltaDoGoogle(): boolean {
+  try {
+    const q = new URLSearchParams(location.search);
+    const estado = q.get('state');
+    if (!estado || (!q.get('code') && !q.get('error'))) return false;
+    const p = JSON.parse(localStorage.getItem(CHAVE_PENDENTE) ?? 'null') as LoginPendente | null;
+    if (!p || p.estado !== estado) return false;
+    localStorage.removeItem(CHAVE_PENDENTE);
+    const tela = typeof p.tela === 'string' && p.tela.startsWith('#') ? p.tela : '';
+    history.replaceState(null, '', `${location.pathname}${tela}`);
+    const codigo = q.get('code');
+    const valeAinda = Date.now() - p.em < PENDENTE_VALE;
+    const volta: VoltaDoGoogle = codigo && valeAinda ? { codigo, prova: p.prova } : { erro: q.get('error') ?? 'vencido' };
+    sessionStorage.setItem(CHAVE_VOLTOU, JSON.stringify(volta));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** A volta do Google guardada por capturarVoltaDoGoogle (lida uma vez). */
+export function pegarVoltaDoGoogle(): VoltaDoGoogle | null {
+  try {
+    const v = sessionStorage.getItem(CHAVE_VOLTOU);
+    if (!v) return null;
+    sessionStorage.removeItem(CHAVE_VOLTOU);
+    return JSON.parse(v) as VoltaDoGoogle;
+  } catch {
+    return null;
+  }
+}
+
+interface RespostaRobo {
+  access?: string;
+  dura?: number;
+  renovar?: string;
+  escopo?: string;
+  erro?: string;
+}
+
+async function pedirAoRobo(robo: string, caminho: string, corpo: Record<string, string>): Promise<RespostaRobo> {
+  let r: Response;
+  try {
+    r = await fetch(`${robo}${caminho}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+  } catch {
+    throw new Error(ERRO_ROBO);
+  }
+  const j = (await r.json().catch(() => ({}))) as RespostaRobo;
+  // O Google disse que a renovação (ou o código) não vale mais: precisa entrar de novo.
+  if (r.status === 401 && j.erro === 'entrar-de-novo') throw new Error(ERRO_RECONECTAR);
+  if (!r.ok || typeof j.access !== 'string' || !j.access) throw new Error(ERRO_ROBO);
+  const segundos = Number(j.dura) > 0 ? Number(j.dura) : 3600;
+  guardarToken({ valor: j.access, ate: Date.now() + segundos * 1000 });
+  return j;
+}
+
+/** Troca o código da volta do login por um acesso e a renovação (que fica neste aparelho). */
+export async function trocarCodigo(robo: string, volta: { codigo: string; prova: string }): Promise<{ token: string; renovacao: string }> {
+  const j = await pedirAoRobo(robo, '/google/entrar', { codigo: volta.codigo, prova: volta.prova, volta: enderecoDoJogo() });
+  // Na tela do Google o jogador pode desmarcar a permissão: sem ela, não dá para salvar.
+  if (j.escopo !== undefined && j.escopo !== '' && !j.escopo.split(' ').includes(ESCOPO_DRIVE)) {
+    esquecerToken();
+    throw new Error(ERRO_CANCELADO);
+  }
+  return { token: j.access!, renovacao: j.renovar ?? '' };
+}
+
+let renovando: Promise<{ token: string; renovacao: string }> | null = null;
+
+/**
+ * Acesso novo pelo robô, sem janela e sem toque. Pedidos ao mesmo tempo usam a mesma ida. `renovacao` volta
+ * diferente só se o Google mandar uma nova (quase nunca).
+ */
+export function renovarAcesso(robo: string, renovacao: string): Promise<{ token: string; renovacao: string }> {
+  renovando ??= pedirAoRobo(robo, '/google/renovar', { renovar: renovacao })
+    .then((j) => ({ token: j.access!, renovacao: j.renovar || renovacao }))
+    .finally(() => (renovando = null));
+  return renovando;
+}
+
 /** Só para os testes: volta ao começo (sem token, sem cliente, sem pedido pendente). */
 export function _zerarGoogleParaTestes() {
   token = null;
   cliente = null;
   pendente = null;
   carregando = null;
+  renovando = null;
 }
