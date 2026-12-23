@@ -55,8 +55,8 @@ export const enfeitesDoColiseu: Enfeite[] = [
 export const passagensDoColiseu: Passagem[] = [
   // o túnel sobe na arena (o alçapão do Ludus fica em ludus.ts). (23/12/2026) No meio do caminho, o túnel dos
   // gladiadores (catacumbasFundas.ts): do túnel de baixo, a escada sobe para ele; o portão de grade dá na arena.
-  { id: 'tunel-arena', tipo: 'descida', a: { andar: 'sala:arena', x: 3, y: 12 }, b: { andar: 'sala:tunel-gladiadores', x: 19, y: 4 } },
-  { id: 'escada-tunel-gladiadores', tipo: 'escada', a: { andar: 'sala:tunel-gladiadores', x: 1, y: 4 }, b: { andar: 'baixo', x: 189, y: 88 } },
+  { id: 'tunel-arena', tipo: 'descida', a: { andar: 'sala:arena', x: 3, y: 12 }, b: { andar: 'sala:tunel-gladiadores', x: 19, y: 5 } },
+  { id: 'escada-tunel-gladiadores', tipo: 'escada', a: { andar: 'sala:tunel-gladiadores', x: 1, y: 5 }, b: { andar: 'baixo', x: 189, y: 88 } },
 ];
 
 /** A ARENA (dentro do Coliseu): a areia oval no meio e a arquibancada em volta, com o camarote. */

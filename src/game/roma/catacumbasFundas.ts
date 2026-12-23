@@ -17,10 +17,10 @@ const solidos = (g: Uint8Array, w: number, moveis: Movel[]) => {
   for (const m of moveis) if (m.tipo !== 'tocha') g[m.y * w + m.x] = SALA.MOVEL;
 };
 
-/** O OSSÁRIO: 24 × 13, os nichos de ossos em cima, um pilar de pedra no meio e o ninho de sucata no canto. */
+/** O OSSÁRIO: 24 × 15, os nichos de ossos em cima, um pilar de pedra no meio e o ninho de sucata no canto. */
 export function salaDoOssario(): SalaRoma {
   const w = 24;
-  const h = 13;
+  const h = 15;
   const g = criarGrade(w, h, SALA.PAREDE);
   retangulo(g, w, 1, 2, w - 2, h - 2, SALA.PISO);
   // o pilar de pedra que divide o ossário em dois (em cima)
@@ -38,7 +38,7 @@ export function salaDoOssario(): SalaRoma {
     { x: 3, y: 1, tipo: 'tocha' }, { x: 8, y: 1, tipo: 'tocha' }, { x: 15, y: 1, tipo: 'tocha' }, { x: 20, y: 1, tipo: 'tocha' },
   ];
   solidos(g, w, moveis);
-  return { id: 'catacumbas-ossario', nome: 'O Ossário', estilo: 'catacumbas', embaixo: true, nivel: -1, w, h, grade: g, entrada: [2, 10], moveis };
+  return { id: 'catacumbas-ossario', nome: 'O Ossário', estilo: 'catacumbas', embaixo: true, nivel: -1, w, h, grade: g, entrada: [2, 12], moveis };
 }
 
 /** O NINHO DOS RATOS: 16 × 11, as quatro colunas (a arena do Rato-Rei) e a sucata roída pelos cantos. */
@@ -56,10 +56,13 @@ export function salaDoNinho(): SalaRoma {
   return { id: 'catacumbas-ninho', nome: 'O Ninho dos Ratos', estilo: 'catacumbas', embaixo: true, nivel: -2, w, h, grade: g, entrada: [2, 8], moveis };
 }
 
-/** O TÚNEL DOS GLADIADORES: 22 × 8, a parede dos nomes, a armadura do Brutus e o portão de grade da arena no fim. */
+/**
+ * O TÚNEL DOS GLADIADORES: 22 × 11 (largo, para a câmera caber atrás do gladiador), a parede dos nomes, a armadura do
+ * Brutus e o portão de grade da arena no fim.
+ */
 export function salaDoTunelDosGladiadores(): SalaRoma {
   const w = 22;
-  const h = 8;
+  const h = 11;
   const g = criarGrade(w, h, SALA.PAREDE);
   retangulo(g, w, 1, 2, w - 2, h - 2, SALA.PISO);
   const moveis: Movel[] = [
@@ -71,17 +74,19 @@ export function salaDoTunelDosGladiadores(): SalaRoma {
     { x: 12, y: 2, tipo: 'armadura-brutus' },
     { x: 15, y: 2, tipo: 'escudo-na-parede' }, { x: 16, y: 2, tipo: 'suporte-armas' },
     // o portão de grade da arena, no fim do túnel
-    { x: 20, y: 4, tipo: 'portao-tunel' },
+    { x: 20, y: 5, tipo: 'portao-tunel' },
+    // os bancos de espera e as tochas de baixo
+    { x: 6, y: 9, tipo: 'banco-espera' }, { x: 13, y: 9, tipo: 'banco-espera' },
     { x: 2, y: 1, tipo: 'tocha' }, { x: 7, y: 1, tipo: 'tocha' }, { x: 13, y: 1, tipo: 'tocha' }, { x: 18, y: 1, tipo: 'tocha' },
   ];
   solidos(g, w, moveis);
-  return { id: 'tunel-gladiadores', nome: 'O Túnel dos Gladiadores', estilo: 'celas', embaixo: true, nivel: 1, w, h, grade: g, entrada: [2, 4], moveis };
+  return { id: 'tunel-gladiadores', nome: 'O Túnel dos Gladiadores', estilo: 'celas', embaixo: true, nivel: 1, w, h, grade: g, entrada: [2, 5], moveis };
 }
 
 /** As passagens: catacumbas, ossário, ninho e de volta ao Arquivo; e o túnel de baixo até o túnel dos gladiadores. */
 export const PASSAGENS_FUNDAS: Passagem[] = [
-  { id: 'descida-ossario', tipo: 'descida', a: { andar: 'sala:catacumbas', x: 2, y: 12 }, b: { andar: 'sala:catacumbas-ossario', x: 2, y: 10 } },
-  { id: 'tunel-ninho', tipo: 'descida', a: { andar: 'sala:catacumbas-ossario', x: 21, y: 10 }, b: { andar: 'sala:catacumbas-ninho', x: 2, y: 8 } },
+  { id: 'descida-ossario', tipo: 'descida', a: { andar: 'sala:catacumbas', x: 2, y: 12 }, b: { andar: 'sala:catacumbas-ossario', x: 2, y: 12 } },
+  { id: 'tunel-ninho', tipo: 'descida', a: { andar: 'sala:catacumbas-ossario', x: 21, y: 12 }, b: { andar: 'sala:catacumbas-ninho', x: 2, y: 8 } },
   { id: 'escada-ninho-arquivo', tipo: 'escada', a: { andar: 'sala:catacumbas-ninho', x: 13, y: 3 }, b: { andar: 'sala:catacumbas', x: 20, y: 12 } },
 ];
 

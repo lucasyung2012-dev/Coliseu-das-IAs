@@ -47,7 +47,9 @@ export default function HudDaCena({ ch, e, ro, s, conversando, projetorRef, onSe
       const [fx, fy] = FRENTE[r.dir];
       const ponto = (dx: number, dy: number) => p?.(r.x + dx, r.y - 0.3 + dy, 0.04) ?? null;
       const leque = [ponto(0, 0), ponto(fx * 3 - fy * 1.3, fy * 3 + fx * 1.3), ponto(fx * 3 + fy * 1.3, fy * 3 - fx * 1.3)];
-      return { id: q.id, r, leque: leque.every(Boolean) ? (leque as { x: number; y: number }[]) : null, cabeca: p?.(r.x, r.y, 2.2) ?? null };
+      // (perto demais da câmera, a conta do desenho estica: aí não desenha o leque)
+      const naTela = leque.every((q) => q && q.x > -30 && q.x < 130 && q.y > -30 && q.y < 130);
+      return { id: q.id, r, leque: naTela ? (leque as { x: number; y: number }[]) : null, cabeca: p?.(r.x, r.y, 2.2) ?? null };
     });
   return (
     <>
@@ -60,14 +62,14 @@ export default function HudDaCena({ ch, e, ro, s, conversando, projetorRef, onSe
         />
       )}
       {/* o olhar das rondas: um leque vermelho no chão, na frente de cada uma */}
-      {vivas.some((v) => v.leque) && (
+      {!conversando && vivas.some((v) => v.leque) && (
         <svg className="pointer-events-none absolute inset-0 z-[16] h-full w-full" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden>
           {vivas.map((v) =>
             v.leque ? <polygon key={`leque-${v.id}`} points={v.leque.map((q) => `${q.x},${q.y}`).join(' ')} fill={v.r.persegue !== undefined ? '#ff3a2a' : '#ff6a3a'} fillOpacity={v.r.persegue !== undefined ? 0.34 : 0.22} stroke="#ff8a5a" strokeOpacity={0.5} strokeWidth={0.25} /> : null,
           )}
         </svg>
       )}
-      {vivas.map((v) => {
+      {!conversando && vivas.map((v) => {
         const emocao = pegou === v.id || v.r.persegue !== undefined ? 'bravo' : v.r.perdeu !== undefined && !v.r.andando ? 'pensando' : null;
         return emocao && v.cabeca ? (
           <span key={`emote-${v.id}`} className="emote-pula pointer-events-none absolute z-[22] block w-[3%] min-w-[16px] max-w-[30px]" style={{ left: `${v.cabeca.x}%`, top: `${v.cabeca.y}%`, translate: '-50% -100%' }} aria-hidden>

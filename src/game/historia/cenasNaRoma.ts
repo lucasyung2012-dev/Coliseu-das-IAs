@@ -106,13 +106,13 @@ export const CENAS_NA_ROMA: Record<string, LugarDaCena> = {
   // descida do canto de baixo, para o Ossário.
   'c4-tuneis': {
     salas: ['sala:catacumbas'],
-    inicio: [12, 9],
+    inicio: [12, 8],
     olhando: 'cima',
-    pontos: { parede: [15, 3], ossos: [2, 7], copista: [4, 10], 'olho-pintado': [9, 3], 'ronda-rato': [7, 7] },
+    pontos: { parede: [15, 3], ossos: [2, 7], copista: [4, 10], 'olho-pintado': [9, 3], 'ronda-rato': [7, 5] },
     rotas: {
       'ronda-rato': [
-        [7, 7],
-        [15, 7],
+        [7, 5],
+        [15, 5],
       ],
     },
     saida: { passagem: 'descida-ossario' },
@@ -128,7 +128,7 @@ export const CENAS_NA_ROMA: Record<string, LugarDaCena> = {
   // A saída (NINHO DOS RATOS) é o túnel do canto, para a câmara do Rato-Rei (a luta continua na tela do chefão).
   'c4-ossario': {
     salas: ['sala:catacumbas-ossario'],
-    inicio: [3, 10],
+    inicio: [7, 8],
     olhando: 'cima',
     pontos: { pegadas: [7, 5], bilhete: [10, 9], ninho: [18, 8], 'pista-c4-ossario': [6, 3], 'ronda-rato': [3, 6] },
     rotas: {
@@ -150,8 +150,8 @@ export const CENAS_NA_ROMA: Record<string, LugarDaCena> = {
   // Mapa 2D: MAPAS['catacumbas-arquivo']. Duas rondas: a patrulha e o coveiro mecânico. Sai pelo botão.
   'c4-gavetas': {
     salas: ['sala:catacumbas'],
-    inicio: [20, 11],
-    olhando: 'cima',
+    inicio: [12, 4],
+    olhando: 'dir',
     pontos: { 'gaveta-eco': [19, 3], 'gaveta-polux': [22, 9], maquina: [21, 3], 'ronda-patrulha': [18, 8], 'ronda-coveiro': [22, 5] },
     rotas: {
       'ronda-patrulha': [
@@ -175,7 +175,7 @@ export const CENAS_NA_ROMA: Record<string, LugarDaCena> = {
   'c5-povo': {
     salas: ['rua'],
     limites: [[119, 118, 170, 138]],
-    inicio: [122, 128],
+    inicio: [138, 129],
     olhando: 'dir',
     pontos: { vendedora: [140, 133], 'guarda-cansado': [150, 124], estatua: [145, 128], 'pista-c5-povo': [133, 127] },
     rotas: {
@@ -198,9 +198,9 @@ export const CENAS_NA_ROMA: Record<string, LugarDaCena> = {
   // que vem do Ludus e a arena. Mapa 2D: MAPAS['coliseu-tunel']. A saída (PORTÃO DA ARENA) é a grade do fim.
   'c6-nomes': {
     salas: ['sala:tunel-gladiadores'],
-    inicio: [2, 4],
-    olhando: 'dir',
-    pontos: { parede: [4, 3], armadura: [12, 3], portao: [19, 3] },
+    inicio: [6, 5],
+    olhando: 'cima',
+    pontos: { parede: [4, 3], armadura: [12, 3], portao: [19, 4] },
     saida: { passagem: 'tunel-arena' },
     noite: true,
     porque: {
