@@ -60,6 +60,12 @@ import { pintarPlanta } from './plantaNoMapa';
 import { caixaDaCasa, comodoEm } from '@/game/roma/mapaDaCasa';
 import { chaveDoAlvo, escolherAlvo, interativosPerto, rotuloDoAlvo } from '@/game/roma/interativos';
 import IconesPerto from './IconesPerto';
+import type { Mundo } from '@/game/historia/mundo';
+import type { LugarDaCena } from '@/game/historia/cenasNaRoma';
+import type { VersoesRoma } from '@/game/roma/versoes';
+import { comVersoes } from '@/game/roma/versoesDosPredios';
+import { barreiraDoAlvo, comecoDaCena, montarCena, novaCena, podeSairPelaSala, pontoDaCena, saidaAberta, tentarSair, verNaCena, type CenaMontada, type EstadoCena } from '@/game/roma/cenaNaRoma';
+import HudDaCena from './HudDaCena';
 
 /**
  * A ROMA NOVA (03/12/2026). Lote 1: o motor (ruas, passar atrás dos prédios, casa em que o
@@ -185,7 +191,7 @@ function NortePixel() {
   );
 }
 
-function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null; giroRef: MutableRefObject<number> }) {
+function Minimapa({ ro, s, marca, onAbrir, rota, giroRef, semAbrir }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onAbrir: () => void; rota: RotaGps | null; giroRef: MutableRefObject<number>; semAbrir?: boolean }) {
   const sala = ehSala(s.andar) ? ro.salas[s.andar.slice(5)] : undefined;
   const pintarSalaMini = useMemo(() => (sala ? (c: CanvasRenderingContext2D) => pintarPlanta(c, ro, sala) : null), [ro, sala]);
   // numa sala, o minimapa mostra a casa inteira (as paredes de fora em volta do chão, do tamanho que cabe em
@@ -283,7 +289,8 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: Estad
       onPointerDown={(ev) => ev.stopPropagation()}
       onClick={onAbrir}
       className="relative block aspect-[34/23] w-full overflow-hidden rounded-[3px] border-2 border-[#c8962a] bg-[#121826]"
-      aria-label="Abrir o mapa de Roma"
+      aria-label={semAbrir ? 'O mapa deste lugar' : 'Abrir o mapa de Roma'}
+      disabled={semAbrir}
     >
       {/* a camada que gira (em volta do meio): o mapa, a linha do GPS, as pessoas e ele */}
       <div ref={giraRef} className="pointer-events-none absolute inset-0" style={{ transformOrigin: '50% 50%', willChange: 'transform' }}>
@@ -357,10 +364,12 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef }: { ro: Roma; s: Estad
           {comodoEm(sala, s.x, s.y)}
         </span>
       )}
-      {/* o canto que diz: dá para abrir */}
-      <span className="pointer-events-none absolute bottom-0 right-0 block w-[16%] bg-black/70 p-[1.5%]" aria-hidden>
-        <Icone nome="mais" className="w-full" />
-      </span>
+      {/* o canto que diz: dá para abrir (numa cena da história, o mapa não abre) */}
+      {!semAbrir && (
+        <span className="pointer-events-none absolute bottom-0 right-0 block w-[16%] bg-black/70 p-[1.5%]" aria-hidden>
+          <Icone nome="mais" className="w-full" />
+        </span>
+      )}
     </button>
   );
 }
@@ -509,15 +518,47 @@ export interface PropsRoma {
   onReviver?: (chefe: string) => void;
   /** Tocou no ferreiro do Ludus: abre a árvore de bronze de quem está andando. */
   onForja?: (quem: Heroi) => void;
+  /** (23/12/2026) A versão de cada prédio neste ponto da história (a Biblioteca em obra, reaberta...): versoes.ts. */
+  versoes?: VersoesRoma;
+  /**
+   * (23/12/2026) UMA CENA DA HISTÓRIA DENTRO DA ROMA (historia/cenasNaRoma.ts): a cena de explorar que ia para o mapa
+   * 2D acontece aqui, no lugar de verdade, presa nas salas dela. Sem a cidade em volta, sem mapa e sem a mochila.
+   */
+  cenaHistoria?: CenaHistoria;
+}
+
+/** A cena da história na Roma: o mesmo Mundo do mapa 2D, o lugar dela na cidade e o que avisar. */
+export interface CenaHistoria {
+  mundo: Mundo;
+  lugar: LugarDaCena;
+  vistosIniciais?: readonly string[];
+  onVistos?: (vistos: string[]) => void;
+  onSegredo?: (id: string) => void;
+  /** Saiu pela saída da cena: o roteiro segue (chamado uma vez só). */
+  onFim: () => void;
+  /** O botão MENU (a pausa da História). */
+  onMenu: () => void;
 }
 
 /** Monta o mapa de Roma (uma vez só): a tela de carregamento (CidadeComCarga.tsx) chama antes de mostrar a cidade. */
 export const prepararMapa = () => void romaNova();
 
-export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado, save, onGravar }: PropsRoma = {}) {
+export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras, achados, onAchou, ludus, onReviver, onForja, onQuadro, onOndas, parado, save, onGravar, versoes, cenaHistoria }: PropsRoma = {}) {
   // sem save da história (o protótipo): lê o último save da história única, só para mostrar (não grava nada)
   const [vitorias] = useState<VitoriasLudus | null>(() => ludus ?? vitoriasDoUltimoSave());
-  const [ro] = useState(() => comVitorias(romaNova(), vitorias));
+  // (23/12) a cidade com os prédios na versão da história; numa cena da história, montada para a cena (cenaNaRoma.ts)
+  const [montada] = useState<CenaMontada>(() => {
+    const base = comVitorias(romaNova(), vitorias);
+    return cenaHistoria ? montarCena(base, cenaHistoria.mundo, cenaHistoria.lugar) : { ro: comVersoes(base, versoes), pontos: [], segredos: {} };
+  });
+  const ro = montada.ro;
+  const ch = cenaHistoria ?? null;
+  const chRef = useRef(ch);
+  chRef.current = ch;
+  // o que já foi visto na cena e a saída (as regras do mapa 2D)
+  const [estadoCena, setEstadoCena] = useState<EstadoCena | null>(() => (cenaHistoria ? novaCena(cenaHistoria.mundo, cenaHistoria.vistosIniciais) : null));
+  const estadoCenaRef = useRef(estadoCena);
+  estadoCenaRef.current = estadoCena;
   const navegar = useNavigate();
   // Para conferir um lugar direto: #/roma-nova?x=93&y=52&andar=telhado&hora=noite (começa ali).
   const [busca] = useSearchParams();
@@ -531,6 +572,12 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     s0 = { ...s0, relogio: s0.relogio + lerDia() * DIA };
     const x = Number(busca.get('x'));
     const y = Number(busca.get('y'));
+    if (cenaHistoria) {
+      const c0 = comecoDaCena(s0, cenaHistoria.lugar);
+      // (só no dev, para conferir) #/coliseu?x=24&y=27 começa a cena ali, dentro da sala dela
+      if (!import.meta.env.DEV || !busca.get('x') || !Number.isFinite(x) || !Number.isFinite(y)) return c0;
+      return livreRoma(ro, c0.andar, x + 0.5, y + 0.8) ? { ...c0, x: x + 0.5, y: y + 0.8, dir: (busca.get('dir') as EstadoRoma['dir'] | null) ?? c0.dir } : c0;
+    }
     const andar = (busca.get('andar') ?? 'rua') as Andar;
     if (!busca.get('x') || !Number.isFinite(x) || !Number.isFinite(y)) return s0;
     const tenta = { ...s0, andar, x: x + 0.5, y: y + 0.8 };
@@ -683,13 +730,13 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   // O OBJETIVO DA HISTÓRIA (20/12/2026): dentro da história, o próximo lugar dela; sem marca no aparelho, a
   // bandeira do minimapa já começa lá (o GPS mostra o caminho)
   const [destinoDaHistoria] = useState(() => {
-    if (!save) return null;
+    if (!save || cenaHistoria) return null;
     const proximo = lugaresDaHistoria(save.capitulo, save.cena).proximo;
     const lugar = proximo ? LUGAR_NA_ROMA[proximo] : undefined;
     const texto = objetivoDaHistoria(proximo);
     return lugar && texto ? { texto, x: lugar.x, y: lugar.y } : null;
   });
-  const [marca, setMarca] = useState<MarcaRoma | null>(() => lerMarca() ?? (destinoDaHistoria ? { x: destinoDaHistoria.x, y: destinoDaHistoria.y, andar: 'rua' } : null));
+  const [marca, setMarca] = useState<MarcaRoma | null>(() => (cenaHistoria ? null : lerMarca() ?? (destinoDaHistoria ? { x: destinoDaHistoria.x, y: destinoDaHistoria.y, andar: 'rua' } : null)));
   // A APRESENTAÇÃO (20/12/2026): só na primeira vez que a rua aparece (saindo de uma casa, não repete)
   const [apresentar, setApresentar] = useState(true);
   const andarInicial = useRef(s.andar);
@@ -697,6 +744,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (s.andar !== andarInicial.current) setApresentar(false);
   }, [s.andar]);
   const marcar = (m: MarcaRoma | null) => {
+    if (chRef.current) return;
     setMarca(m);
     guardarMarca(m);
     tocar(m ? 'pagina' : 'clique');
@@ -758,7 +806,9 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
       const entradaGirada = girarEntrada(e0, giroTravado.current ?? giroRef.current);
       rumoRef.current = rumoDe(entradaGirada);
-      let novo = passoRoma(ro, estado.current, entradaGirada, dt, !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
+      let novo = passoRoma(ro, estado.current, entradaGirada, dt, paradoRef.current || !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
+      // (23/12) numa cena da história, o relógio fica parado (a noite do Ato 1 não vira dia, nem madrugada)
+      if (chRef.current) novo = { ...novo, relogio: estado.current.relogio };
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -781,8 +831,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         }, 1700);
       }
       if (naSaida(ro, novo)) {
-        novo = sairDaSala(ro, novo);
-        trocou();
+        const cenaAgora = chRef.current;
+        if (cenaAgora && !podeSairPelaSala(ro, cenaAgora.lugar, novo).pode) {
+          // presa na cena: volta um passo para dentro e diz por quê (uma vez, até fechar a fala)
+          novo = { ...novo, x: estado.current.x, y: Math.min(estado.current.y, Math.floor(novo.y - 0.1) - 0.05), vel: { x: 0, y: 0 }, andando: false };
+          entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+          if (!conversaRef.current) {
+            conversaRef.current = { id: 'cena-fechado', falas: [] };
+            setConversa({ id: 'cena-fechado', falas: [{ quem: 'narrador', texto: cenaAgora.lugar.porque.rua }] });
+          }
+        } else {
+          novo = sairDaSala(ro, novo);
+          trocou();
+        }
       }
       estado.current = novo;
       setS(novo);
@@ -807,7 +868,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
 
   // chegou num bairro grande pela primeira vez: começa a cena
   useEffect(() => {
-    if (cena || conversa || aberto || escolhendo || mapaAberto || esperaAte.current !== null) return;
+    if (ch || cena || conversa || aberto || escolhendo || mapaAberto || esperaAte.current !== null) return;
     const c = cenaAqui(s.x, s.y, s.andar, cenasVistas.current) ?? licaoAqui(s.x, s.y, s.andar, cenasVistas.current, heroiDe(s), brutusLiberado) ?? ondasAqui(s.x, s.y, s.andar, cenasVistas.current, heroiDe(s), !!onOndas);
     if (!c) return;
     cenasVistas.current = [...cenasVistas.current, c.id];
@@ -901,6 +962,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const alvo = escolherAlvo(ro, estado.current, alvoMostrado.current, pertoRoma(ro, estado.current));
     if (!alvo || (outraDirecao && !(alvo.tipo === 'passagem' && alvo.outra))) return;
     desbloquear();
+    // (23/12) NUMA CENA DA HISTÓRIA: a saída da cena, ou um caminho fechado (com o porquê)
+    const naCena = chRef.current;
+    const barreira = naCena ? barreiraDoAlvo(naCena.lugar, estado.current, alvo) : null;
+    if (naCena && barreira?.tipo === 'saida') {
+      sairDaCena();
+      return;
+    }
+    if (barreira?.tipo === 'fechado') {
+      tocar('pagina');
+      entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+      setConversa({ id: 'cena-fechado', falas: [{ quem: 'narrador', texto: barreira.texto }] });
+      return;
+    }
     // os objetos da história primeiro: devolver ou entregar a quem é dono, e os pontos da casa e do quarto da Lívia
     const daHistoria = alvo.tipo === 'pessoa' ? falarCom(alvo.p.id, objetosRef.current, heroiDe(estado.current), horaDe(estado.current.relogio)) : alvo.tipo === 'coisa' && alvo.c.historia && !alvo.c.guardado ? usarPonto(alvo.c.historia, objetosRef.current, ctxAgora()) : null;
     if (daHistoria) return void mostrar(daHistoria);
@@ -1097,8 +1171,43 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (f.quem === 'povo') return null;
     return <Retrato quem={f.quem} />;
   };
+  /** Usou a saída da cena: com o que precisava visto, o roteiro segue (uma vez só); antes, o objetivo de novo. */
+  const sairDaCena = () => {
+    const naCena = chRef.current;
+    const e = estadoCenaRef.current;
+    if (!naCena || !e) return;
+    const r = tentarSair(naCena.mundo, e);
+    if (!r.sai) {
+      if (e.fim) return;
+      tocar('pagina');
+      entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+      // RASCUNHO
+      setConversa({ id: 'cena-fechado', falas: [{ quem: 'narrador', texto: `Ainda não. ${naCena.mundo.objetivo}` }] });
+      return;
+    }
+    estadoCenaRef.current = r.e;
+    setEstadoCena(r.e);
+    entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+    tocar('portao');
+    trocou();
+    aoTempo(() => naCena.onFim(), 500);
+  };
   const fimDaConversa = () => {
     const c = conversaRef.current;
+    // (23/12) um ponto da cena da história: fica visto (para a saída e para o CONTINUAR) e, se tem segredo, ganha
+    const ponto = c ? pontoDaCena(c.id) : null;
+    const naCena = chRef.current;
+    if (ponto && naCena && montada.pontos.includes(ponto) && estadoCenaRef.current) {
+      const antes = estadoCenaRef.current;
+      const depois = verNaCena(antes, ponto);
+      if (depois !== antes) {
+        estadoCenaRef.current = depois;
+        setEstadoCena(depois);
+        naCena.onVistos?.([...depois.vistos]);
+        if (montada.segredos[ponto]) naCena.onSegredo?.(montada.segredos[ponto]!);
+        if (saidaAberta(naCena.mundo, depois) && !saidaAberta(naCena.mundo, antes)) tocar('fanfarra');
+      }
+    }
     if (c) {
       estado.current = marcarVistoRoma(estado.current, c.id);
       // achou um foragido ou um segredo: some da rua e vai para o save
@@ -1151,7 +1260,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
         pularAgora();
         return;
       }
-      if (valor && k === 'm' && !ev.repeat && !conversaRef.current && !escolhendoRef.current && !cenaRef.current) {
+      if (valor && k === 'm' && !ev.repeat && !conversaRef.current && !escolhendoRef.current && !cenaRef.current && !chRef.current) {
         setMapaAberto(true);
         return;
       }
@@ -1243,7 +1352,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   return (
     <main className="tela-jogo mx-auto flex min-h-screen w-full max-w-5xl flex-col gap-2 p-2 sm:p-4">
       {/* (21/12, a Sofia: "fica o tempo todo no topo") o aviso do mapa só nas primeiras vezes, uns segundos */}
-      {!onSair && !mirante && !elevador && !ondasTeste && avisoDoMapa && !mapaAberto && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{dica('ROMA - TOQUE NO MAPA PARA ABRIR')}</p>}
+      {!onSair && !ch && !mirante && !elevador && !ondasTeste && avisoDoMapa && !mapaAberto && <p className="faixa-jogo font-pixel text-[9px] text-[#f2c14e] sm:text-[10px]">{dica('ROMA - TOQUE NO MAPA PARA ABRIR')}</p>}
       <div className="area-jogo relative flex flex-col gap-2">
         {/* AS ONDAS NO PROTÓTIPO: por cima de tudo; no fim volta para a arena */}
         {ondasTeste && (
@@ -1415,13 +1524,23 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
           <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
-            onClick={() => (onSair ? onSair() : navegar('/configuracoes', { state: { de: '/coliseu', aba: 'testes' } }))}
+            onClick={(ev) => {
+              // (23/12) numa cena da história, este botão é o MENU (a pausa da História): não sai da cena
+              if (ch) {
+                ev.currentTarget.blur();
+                entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+                return ch.onMenu();
+              }
+              if (onSair) onSair();
+              else navegar('/configuracoes', { state: { de: '/coliseu', aba: 'testes' } });
+            }}
             className="hud-esq absolute left-[2%] top-[2.5%] z-[480] flex items-center gap-1 rounded border-2 border-[#c8962a] bg-black/60 px-1.5 py-1 font-pixel text-[8px] text-[#f2c14e] opacity-85 hover:opacity-100 sm:text-[10px]"
+            aria-label={ch ? 'Abrir o menu (pausa)' : undefined}
           >
             <span className="block w-3 sm:w-3.5">
-              <Icone nome="voltar" className="w-full" />
+              <Icone nome={ch ? 'pausa' : 'voltar'} className="w-full" />
             </span>
-            VOLTAR
+            {ch ? 'MENU' : 'VOLTAR'}
           </button>
           {/* TROCAR: anda com outro gladiador (cada um abre um tipo de caminho) */}
           {herois.length > 1 && <button
@@ -1438,7 +1557,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             {(equipAgora.peca || equipAgora.emblemas.length > 0) && <FaixaEquipamento peca={equipAgora.peca} emblemas={equipAgora.emblemas} className="ml-0.5 gap-0.5" tamanho="w-3.5 sm:w-4" />}
           </button>}
           {/* A MOCHILA: o caderno (marcas, pistas, foragidos, curiosidades), as peças, os emblemas e o equipamento */}
-          <button
+          {/* (23/12) numa cena da história, não: só a cena */}
+          {!ch && <button
             type="button"
             onPointerDown={(ev) => ev.stopPropagation()}
             onClick={() => {
@@ -1453,7 +1573,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               <Icone nome="mochila" className="w-full" />
             </span>
             MOCHILA
-          </button>
+          </button>}
           {caderno && (
             <Mochila
               achados={caderno}
@@ -1501,7 +1621,7 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </p>
           )}
           <div className="hud-dir absolute right-[2%] top-[2.5%] z-[480] flex w-[24%] min-w-[6rem] max-w-[12rem] flex-col items-end gap-1 opacity-90">
-            <Minimapa ro={ro} s={s} marca={marca} rota={rota} giroRef={giroRef} onAbrir={() => !conversa && !escolhendo && setMapaAberto(true)} />
+            <Minimapa ro={ro} s={s} marca={marca} rota={rota} giroRef={giroRef} onAbrir={() => !ch && !conversa && !escolhendo && setMapaAberto(true)} semAbrir={!!ch} />
             <Relogio relogio={s.relogio} correndo={esperando} />
           </div>
 
@@ -1514,7 +1634,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
               <span className="truncate">{destinoDaHistoria.texto}</span>
             </p>
           )}
-          <DicaDaCidade pausada={!!conversa || !!cena || mapaAberto || !!caderno || mirante !== false} />
+          {!ch && <DicaDaCidade pausada={!!conversa || !!cena || mapaAberto || !!caderno || mirante !== false} />}
+          {ch && estadoCena && <HudDaCena ch={ch} e={estadoCena} ro={ro} s={s} conversando={!!conversa} projetorRef={projetorRef} onSeguir={sairDaCena} />}
           {mirante && <style>{'.z-\\[480\\]{visibility:hidden}'}</style>}
           {/* (16/12/2026) O MIRANTE não tem mais botão em cima da tela: cada mirante tem a sua luneta em pé no lugar
               (lunetas.ts). Chegando perto dela, o botão de usar vira OLHAR. */}

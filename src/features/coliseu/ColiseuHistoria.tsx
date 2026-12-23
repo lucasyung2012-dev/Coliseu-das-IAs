@@ -1,4 +1,5 @@
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { createPortal } from 'react-dom';
 import { dica } from '@/ui/toque';
 import { MARCA_LUDUS, marcarSeVazio } from '../roma/marca';
 import { missaoDe } from '@/game/roma/missoes';
@@ -41,6 +42,10 @@ import { INIMIGOS } from '@/game/historia/inimigos';
 import { FASES } from '@/game/historia/fases';
 import { MAPAS, MUNDOS, mundoDoExplorar } from '@/game/historia/mundos';
 import { MundoAberto } from './MundoAberto';
+import { lugarNaRoma, podeAndarPorRoma, type LugarDaCena } from '@/game/historia/cenasNaRoma';
+import { faseDaBiblioteca } from '@/game/roma/versoes';
+import { HudJogoNaRoma } from './HudJogo';
+import { usePausado } from './Pausa';
 import { FORAGIDOS, mundoDasRuas, mundoDasRuasNoite } from '@/game/historia/ruas';
 import type { Mundo } from '@/game/historia/mundo';
 import { LutaHistoria } from './Luta';
@@ -556,14 +561,15 @@ export default function ColiseuHistoria() {
                       setPausado(false);
                       // (21/12/2026, o Lucas: "eu sou foragido" e "tá de noite na biblioteca") andar à vontade
                       // pela cidade só depois do Encontro no Ludus (Ato 3); antes, o botão abre só o mapa.
-                      if (estadoRoma(save.capitulo, save.cena).juntos) abrirRoma();
+                      // (23/12/2026) e nunca no meio de uma cena que já acontece dentro da Roma 3D (cenasNaRoma.ts)
+                      if (andarPorRoma(save)) abrirRoma();
                       else abrirMapaHistoria();
                     }}
                     className="pixel-box relative block w-full p-0.5"
-                    aria-label={estadoRoma(save.capitulo, save.cena).juntos ? 'Andar por Roma' : 'Ver o mapa de Roma'}
+                    aria-label={andarPorRoma(save) ? 'Andar por Roma' : 'Ver o mapa de Roma'}
                   >
                     <MiniRoma onde={estadoRoma(save.capitulo, save.cena).atual} proximo={estadoRoma(save.capitulo, save.cena).proximo} />
-                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">{estadoRoma(save.capitulo, save.cena).juntos ? 'ANDAR POR ROMA' : 'VER O MAPA'}</span>
+                    <span className="absolute bottom-1.5 right-1.5 flex items-center gap-1.5 border-2 border-[#c8962a] bg-black/80 px-2 py-1 font-pixel text-[9px] text-[#f2c14e] sm:text-xs">{andarPorRoma(save) ? 'ANDAR POR ROMA' : 'VER O MAPA'}</span>
                   </button>
                   <LegendaRoma estado={estadoRoma(save.capitulo, save.cena)} ato={capitulosDoSave(save)[save.capitulo - 1]?.titulo} roma={{ segredos: save.roma?.segredos?.length ?? 0, pedidos: save.roma?.pedidos?.length ?? 0, total: TOTAL_ROMA }} />
                 </div>
@@ -587,7 +593,7 @@ export default function ColiseuHistoria() {
             proximo={estadoRoma(save.capitulo, save.cena).proximo}
             onFechar={() => setMapaHistoria(false)}
             onAndar={
-              estadoRoma(save.capitulo, save.cena).juntos
+              andarPorRoma(save)
                 ? () => {
                     setMapaHistoria(false);
                     abrirRoma();
@@ -762,6 +768,7 @@ export default function ColiseuHistoria() {
                   heroi={heroi}
                   herois={e.juntos ? HEROIS : [heroi]}
                   noite={save.capitulo === 4}
+                  versoes={{ biblioteca: faseDaBiblioteca(capitulosDoSave(save), save.capitulo, save.cena) }}
                   achados={[...(save.roma?.foragidos ?? []), ...(save.roma?.segredos ?? []).map((b) => `roma-segredo-${b}`)]}
                   onAchou={(id) => {
                     // lê o save de agora (pode ter achado outro há pouco) e guarda do jeito da Roma antiga
@@ -844,6 +851,36 @@ function lugarDaCena(c: Cena | undefined): Lugar {
 }
 
 /** Roda a cena atual do save; ao terminar, salva o avanço (a próxima cena ou o próximo capítulo). */
+/** Andar à vontade pela Roma 3D agora? Depois do Encontro (Ato 3), e não no meio de uma cena que já é na Roma 3D. */
+function andarPorRoma(save: SaveHistoria): boolean {
+  return podeAndarPorRoma(estadoRoma(save.capitulo, save.cena).juntos, capitulosDoSave(save)[save.capitulo - 1]?.cenas[save.cena]?.id);
+}
+
+/**
+ * UMA CENA DE EXPLORAR DENTRO DA ROMA 3D (23/12/2026): a cidade por cima da tela, presa no lugar da cena (só o herói da
+ * cena, sem mapa e sem a mochila). O MENU é a pausa da História; a saída chama o mesmo onFim do mapa 2D.
+ */
+function CenaNaRoma3D({ save, heroi, mundo, lugar, vistosIniciais, onVistos, onSegredo, onFim }: { save: SaveHistoria; heroi: Falante; mundo: Mundo; lugar: LugarDaCena; vistosIniciais?: readonly string[]; onVistos?: (v: string[]) => void; onSegredo?: (id: string) => void; onFim: () => void }) {
+  const pausado = usePausado();
+  const quem: Heroi = heroi === 'octavius' || heroi === 'helios' ? heroi : 'cassius';
+  const [cenaHistoria] = useState(() => ({ mundo, lugar, vistosIniciais, onVistos, onSegredo, onFim, onMenu: () => {} }));
+  return (
+    <HudJogoNaRoma>
+      {(abrirMenu) =>
+        // direto no body (como a Roma de andar): as regras do quadro das cenas (.cena-jogo) não valem para a cidade
+        createPortal(
+          <div className="fixed inset-0 z-[55] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="A cena, em Roma">
+            <Suspense fallback={<div className="min-h-full w-full" aria-busy="true" />}>
+              <RomaNova save={save} heroi={quem} herois={[quem]} noite={!!lugar.noite} parado={pausado} cenaHistoria={{ ...cenaHistoria, onMenu: abrirMenu }} />
+            </Suspense>
+          </div>,
+          document.body,
+        )
+      }
+    </HudJogoNaRoma>
+  );
+}
+
 function Jogo({ save, onSair, onSalvo }: { save: SaveHistoria; onSair: () => void; onSalvo?: () => void }) {
   const p = useProgresso();
   const capitulos = capitulosDoSave(save);
@@ -971,6 +1008,12 @@ function Jogo({ save, onSair, onSalvo }: { save: SaveHistoria; onSair: () => voi
       </Palco>
     );
   }
+  // (23/12/2026) A CENA DENTRO DA ROMA 3D: as cenas da tabela (cenasNaRoma.ts) acontecem no lugar de verdade da cidade,
+  // com o mesmo Mundo que iria para o mapa 2D. As outras continuam no mapa 2D, logo abaixo.
+  const lugar3d = save.unica ? lugarNaRoma(cena.id) : undefined;
+  const mundo3d = !lugar3d ? undefined : cena.tipo === 'mundo' ? MUNDOS[cena.mundo] : cena.tipo === 'explorar' && cena.mapa && MAPAS[cena.mapa] ? mundoDoExplorar(cena, MAPAS[cena.mapa]!) : undefined;
+  if (lugar3d && mundo3d)
+    return <CenaNaRoma3D key={cena.id} save={save} heroi={heroi} mundo={mundo3d} lugar={lugar3d} {...lembrarMapa(cena.id)} onSegredo={ganharSegredoHistoria} onFim={() => proxima()} />;
   if (cena.tipo === 'explorar' && cena.mapa && MAPAS[cena.mapa])
     return (
       <MundoAberto
