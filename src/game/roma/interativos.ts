@@ -209,7 +209,7 @@ export function interativosPerto(r: Roma, s: EstadoRoma, max = 3, raio = RAIO_DO
     lista.push({ id: chaveDoAlvo(a), x, y, alt, icone: iconeDoAlvo(r, a, s), d, alvo: a });
   };
   for (const p of r.pessoas) {
-    if (p.andar !== s.andar || !presente(p, s)) continue;
+    if (p.inimigo || p.andar !== s.andar || !presente(p, s)) continue;
     const at = s.pessoas[p.id];
     if (!at) continue;
     // (23/12) o ícone da pessoa vai no PÉ dela (a tela põe em cima da cabeça, no desenho inclinado: IconesPerto)

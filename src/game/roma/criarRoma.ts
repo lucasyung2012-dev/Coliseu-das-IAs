@@ -7,6 +7,7 @@ import { COISAS_OSTIA, COISAS_TIBRE, ENFEITES_TIBRE, PASSAGENS_TIBRE, PESSOAS_OS
 import { AQUEDUTO, COISAS_AQUEDUTO, ENFEITES_AQUEDUTO, PESSOAS_AQUEDUTO, enfeiteDoAqueduto, montarAqueduto } from './aqueduto';
 import { COISAS_OBSERVATORIO, ENFEITES_OBSERVATORIO, OBSERVATORIO, PESSOAS_OBSERVATORIO, enfeiteDoObservatorio, montarObservatorio } from './observatorio';
 import { CAMPO_MARTE, COISAS_CAMPO, ENFEITES_CAMPO, PESSOAS_CAMPO, enfeiteDoCampo, montarCampoMarte } from './campoMarte';
+import { COISAS_FUNDAS, PASSAGENS_FUNDAS, salaDoNinho, salaDoOssario, salaDoTunelDosGladiadores } from './catacumbasFundas';
 import { COISAS_APIA, ENFEITES_APIA, PASSAGENS_APIA, PESSOAS_APIA, VIA_APIA, enfeiteDaApia, montarViaApia, salaDasCatacumbas } from './viaApia';
 import { TERMAS, COISAS_TERMAS, ENFEITES_TERMAS, PESSOAS_TERMAS, montarTermas } from './termas';
 import { COISAS_PALATINO, ENFEITES_PALATINO, PALATINO, PASSAGENS_PALATINO, PESSOAS_PALATINO, montarPalatino, salaDoOraculo } from './palatino';
@@ -420,6 +421,7 @@ export function criarRomaAntiga(): Roma {
     ...passagensDoColiseu,
     ...PASSAGENS_PALATINO,
     ...PASSAGENS_APIA,
+    ...PASSAGENS_FUNDAS,
     ...PASSAGENS_TIBRE,
     ...PASSAGENS_CAMINHOS,
     // a Cloaca Máxima: o esgoto grande, que liga o esgoto da Subura ao Fórum e sai no cais do Tibre
@@ -599,6 +601,7 @@ export function criarRomaAntiga(): Roma {
     ...COISAS_PALATINO,
     ...COISAS_TERMAS,
     ...COISAS_APIA,
+    ...COISAS_FUNDAS,
     ...COISAS_CAMPO,
     ...COISAS_OBSERVATORIO,
     ...COISAS_AQUEDUTO,
@@ -628,7 +631,7 @@ export function criarRomaAntiga(): Roma {
     pessoas: pessoas.map((p) => (VISUAIS[p.id] ? { ...p, visual: VISUAIS[p.id] } : p)),
     coisas,
     passagens,
-    salas: { 'farol-meio': salaDoMeioDoFarol(), 'farol-fogo': salaDoFogoDoFarol(), senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), forja: salaDaForja(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), ostia: salaDeOstia() },
+    salas: { 'farol-meio': salaDoMeioDoFarol(), 'farol-fogo': salaDoFogoDoFarol(), senado: salaDoSenado(), porao: salaDoPorao(), cofre: salaDoCofre(), arena: salaDaArena(), celas: salaDasCelas(), forja: salaDaForja(), oraculo: salaDoOraculo(), catacumbas: salaDasCatacumbas(), 'catacumbas-ossario': salaDoOssario(), 'catacumbas-ninho': salaDoNinho(), 'tunel-gladiadores': salaDoTunelDosGladiadores(), ostia: salaDeOstia() },
     moveis,
     descansos: [
       // as camas das celas do Ludus (a de cada um)

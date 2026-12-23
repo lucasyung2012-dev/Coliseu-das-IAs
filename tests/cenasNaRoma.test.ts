@@ -5,10 +5,13 @@ import type { Mundo } from '@/game/historia/mundo';
 import type { Cena } from '@/game/historia/roteiro';
 import { CENAS_NA_ROMA, lugarNaRoma, podeAndarPorRoma } from '@/game/historia/cenasNaRoma';
 import { romaNova } from '@/game/roma/criarRoma';
-import { SALA, novaRoma, type AlvoRoma, type Roma, type SalaRoma } from '@/game/roma/romaNova';
-import { barreiraDoAlvo, comecoDaCena, idNaCidade, montarCena, novaCena, objetivoDaCena, podeSairPelaSala, saidaAberta, tentarSair, verNaCena } from '@/game/roma/cenaNaRoma';
+import { SALA, bate, ehSala, novaRoma, type AlvoRoma, type Andar, type Roma, type SalaRoma } from '@/game/roma/romaNova';
+import { barreiraDoAlvo, comecoDaCena, foraDaCena, idNaCidade, montarCena, naCena, novaCena, objetivoDaCena, podeSairPelaSala, saidaAberta, tentarSair, verNaCena } from '@/game/roma/cenaNaRoma';
 import { comBiblioteca } from '@/game/roma/versoesDosPredios';
 import { faseDaBiblioteca } from '@/game/roma/versoes';
+import { RONDAS } from '@/game/historia/mundos';
+import { obrigatoriosDa, rondasDaCena } from '@/game/roma/cenaNaRoma';
+import { escondidoNaRoma, novasRondas, passoRondas, rondaQuePegou, rondasDe, vencerRonda, type EstadoRonda } from '@/game/roma/rondas';
 
 /**
  * AS CENAS DA HISTÓRIA DENTRO DA ROMA 3D (23/12/2026, o Lucas: "um mundo só"). A cena de explorar troca só de TELA
@@ -25,7 +28,9 @@ function mundoDa(id: string): Mundo {
 }
 const salaDe = (r: Roma, andar: string): SalaRoma => r.salas[andar.slice(5)]!;
 const chao = (s: SalaRoma, x: number, y: number) => [SALA.PISO, SALA.TAPETE].includes(s.grade[y * s.w + x] as 1 | 5);
-const pertoDoChao = (s: SalaRoma, x: number, y: number) => chao(s, x, y) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => chao(s, x + dx!, y + dy!));
+/** O chão de qualquer andar (a sala, a rua do Fórum, o túnel de baixo). */
+const chaoEm = (r: Roma, a: Andar, x: number, y: number) => (ehSala(a) ? chao(salaDe(r, a), x, y) : !bate(r, a, x + 0.5, y + 0.5));
+const pertoDoChaoEm = (r: Roma, a: Andar, x: number, y: number) => chaoEm(r, a, x, y) || [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dx, dy]) => chaoEm(r, a, x + dx!, y + dy!));
 
 describe('a ordem das cenas (os saves guardam a posição)', () => {
   it('a lista de cenas da história única, ato por ato, é exatamente a de antes', () => {
@@ -43,18 +48,24 @@ describe('a tabela: cada cena no seu lugar da Roma 3D', () => {
     it(`${id}: a cena existe, todo ponto tem lugar e tudo cai no chão da sala`, () => {
       const mundo = mundoDa(id);
       const { ro: r } = montarCena(ro, mundo, lugar);
-      const sala = salaDe(r, lugar.salas[0]!);
-      expect(sala).toBeTruthy();
-      expect(chao(sala, lugar.inicio[0], lugar.inicio[1])).toBe(true);
+      const a = lugar.salas[0]!;
+      if (ehSala(a)) expect(salaDe(r, a)).toBeTruthy();
+      expect(chaoEm(r, a, lugar.inicio[0], lugar.inicio[1])).toBe(true);
+      expect(naCena(lugar, a, lugar.inicio[0], lugar.inicio[1])).toBe(true);
       for (const p of [...mundo.coisas, ...mundo.pessoas]) {
         const onde = lugar.pontos[p.id];
         expect(onde, `o ponto ${p.id}`).toBeTruthy();
-        expect(pertoDoChao(sala, onde![0], onde![1]), `o ponto ${p.id} perto do chão`).toBe(true);
+        expect(pertoDoChaoEm(r, a, onde![0], onde![1]), `o ponto ${p.id} perto do chão`).toBe(true);
+        expect(naCena(lugar, a, onde![0], onde![1]), `o ponto ${p.id} dentro da cena`).toBe(true);
       }
-      for (const [quem, rota] of Object.entries(lugar.rotas ?? {})) for (const [x, y] of rota) expect(chao(sala, x, y), `a rota de ${quem} em ${x},${y}`).toBe(true);
+      for (const [quem, rota] of Object.entries(lugar.rotas ?? {}))
+        for (const [x, y] of rota) {
+          expect(chaoEm(r, a, x, y), `a rota de ${quem} em ${x},${y}`).toBe(true);
+          expect(naCena(lugar, a, x, y), `a rota de ${quem} dentro da cena`).toBe(true);
+        }
       if (lugar.saida) {
         const g = r.passagens.find((q) => q.id === lugar.saida!.passagem);
-        expect(g && (lugar.salas as string[]).includes(g.a.andar)).toBe(true);
+        expect(g && ((lugar.salas as string[]).includes(g.a.andar) || (lugar.salas as string[]).includes(g.b.andar))).toBe(true);
       } else expect(mundo.saida?.rotulo).toBeTruthy();
     });
     it(`${id}: as mesmas falas e os mesmos obrigatórios do mapa 2D`, () => {
@@ -65,15 +76,14 @@ describe('a tabela: cada cena no seu lugar da Roma 3D', () => {
         expect(na3d?.falas).toEqual(c.falas);
       }
       for (const p of mundo.pessoas) expect(r.pessoas.find((q) => q.id === idNaCidade(p.id))?.falas).toEqual(p.falas);
-      // nas salas da cena só tem a gente da cena, nada de missão nem banco de esperar
-      const salas = new Set<string>(lugar.salas);
-      expect(r.pessoas.filter((p) => salas.has(p.andar)).every((p) => p.id.startsWith('cena-'))).toBe(true);
-      expect(r.descansos.some((d) => salas.has(d.andar ?? 'rua'))).toBe(false);
-      expect(r.coisas.some((c) => salas.has(c.andar) && (c.missao || c.historia || c.bauDe))).toBe(false);
+      // nas salas da cena (na rua, dentro dos limites) só tem a gente da cena, nada de missão nem banco de esperar
+      expect(r.pessoas.filter((p) => p.rota.some(([x, y]) => naCena(lugar, p.andar, x, y))).every((p) => p.id.startsWith('cena-'))).toBe(true);
+      expect(r.descansos.some((d) => naCena(lugar, d.andar ?? 'rua', d.x, d.y))).toBe(false);
+      expect(r.coisas.some((c) => naCena(lugar, c.andar, c.x, c.y) && (c.missao || c.historia || c.bauDe))).toBe(false);
     });
   }
   it('cena que não está na tabela continua no mapa 2D', () => {
-    expect(lugarNaRoma('c4-tuneis')).toBeUndefined();
+    expect(lugarNaRoma('o4-feira')).toBeUndefined();
     expect(lugarNaRoma('o1-cais')).toBeUndefined();
     expect(lugarNaRoma(undefined)).toBeUndefined();
   });
@@ -181,7 +191,7 @@ describe('o modo foragido (presa no prédio da cena)', () => {
     expect(podeAndarPorRoma(true, 'c1-estantes')).toBe(false);
     expect(podeAndarPorRoma(true, 'f-biblioteca')).toBe(false);
     // fora delas, as regras de sempre: só depois do Encontro
-    expect(podeAndarPorRoma(true, 'c5-povo')).toBe(true);
+    expect(podeAndarPorRoma(true, 'h5-oraculo')).toBe(true);
     expect(podeAndarPorRoma(false, 'o1-cais')).toBe(false);
   });
 });
@@ -219,6 +229,184 @@ describe('a saída da cena (o roteiro segue uma vez só)', () => {
     expect(mundo.saida?.rotulo).toBe('FECHAR O LIVRO');
     expect(tentarSair(mundo, novaCena(mundo, ['brutus', 'fio'])).sai).toBe(false);
     expect(tentarSair(mundo, novaCena(mundo, ['livia'])).sai).toBe(true);
+  });
+});
+
+describe('as cenas do Cassius na Roma 3D (catacumbas, Fórum e o túnel dos gladiadores)', () => {
+  const CASSIUS = ['c4-tuneis', 'c4-ossario', 'c4-gavetas', 'c5-povo', 'c6-nomes'];
+  const OBRIGATORIOS: Record<string, string[]> = { 'c4-tuneis': ['copista'], 'c4-ossario': ['pegadas', 'bilhete', 'ninho'], 'c4-gavetas': ['maquina'], 'c5-povo': ['estatua'], 'c6-nomes': ['portao'] };
+  const SALA_DA_CENA: Record<string, string> = { 'c4-tuneis': 'sala:catacumbas', 'c4-ossario': 'sala:catacumbas-ossario', 'c4-gavetas': 'sala:catacumbas', 'c5-povo': 'rua', 'c6-nomes': 'sala:tunel-gladiadores' };
+  it('as cinco cenas estão na tabela, cada uma no seu lugar', () => {
+    for (const id of CASSIUS) expect(CENAS_NA_ROMA[id]?.salas[0], id).toBe(SALA_DA_CENA[id]);
+  });
+  it('os pontos obrigatórios são os mesmos do mapa 2D (nenhum a mais, nenhum a menos)', () => {
+    for (const id of CASSIUS) {
+      const mundo = mundoDa(id);
+      expect(obrigatoriosDa(mundo).sort(), id).toEqual([...OBRIGATORIOS[id]!].sort());
+      // e todo ponto do mapa 2D (as coisas, a gente, o olho pintado, a pista e as rondas) está na cena 3D
+      const r = montarCena(ro, mundo, CENAS_NA_ROMA[id]!).ro;
+      for (const p of [...mundo.coisas, ...mundo.pessoas]) expect(r.coisas.some((c) => c.id === idNaCidade(p.id)) || r.pessoas.some((q) => q.id === idNaCidade(p.id)), `${id} ${p.id}`).toBe(true);
+    }
+  });
+  it('a saída de cada uma: a passagem certa (ou o botão), e só com os obrigatórios vistos, uma vez só', () => {
+    const SAI: Record<string, string | null> = { 'c4-tuneis': 'descida-ossario', 'c4-ossario': 'tunel-ninho', 'c4-gavetas': null, 'c5-povo': null, 'c6-nomes': 'tunel-arena' };
+    for (const id of CASSIUS) {
+      const mundo = mundoDa(id);
+      const lugar = CENAS_NA_ROMA[id]!;
+      expect(lugar.saida?.passagem ?? null, id).toBe(SAI[id]);
+      let e = novaCena(mundo);
+      expect(tentarSair(mundo, e).sai).toBe(false);
+      // os não obrigatórios sozinhos não abrem a saída
+      for (const p of [...mundo.coisas, ...mundo.pessoas]) if (!OBRIGATORIOS[id]!.includes(p.id)) e = verNaCena(e, p.id);
+      expect(tentarSair(mundo, e).sai, id).toBe(false);
+      for (const o of OBRIGATORIOS[id]!) e = verNaCena(e, o);
+      let vezes = 0;
+      for (let k = 0; k < 3; k++) {
+        const r = tentarSair(mundo, e);
+        e = r.e;
+        if (r.sai) vezes++;
+      }
+      expect(vezes, id).toBe(1);
+    }
+  });
+  it('presas no lugar: as outras escadas e passagens ficam fechadas (com o porquê); a saída é a saída', () => {
+    for (const id of CASSIUS) {
+      const lugar = CENAS_NA_ROMA[id]!;
+      const r = montarCena(ro, mundoDa(id), lugar).ro;
+      const s = comecoDaCena({ ...novaRoma(r), quem: 'cassius' }, lugar);
+      for (const g of r.passagens.filter((q) => (lugar.salas as string[]).includes(q.a.andar) || (lugar.salas as string[]).includes(q.b.andar))) {
+        const lado = (lugar.salas as string[]).includes(g.a.andar) ? g.a : g.b;
+        if (!naCena(lugar, lado.andar, lado.x, lado.y)) continue;
+        const b = barreiraDoAlvo(lugar, { andar: lado.andar }, { tipo: 'passagem', g, sobe: true });
+        if (g.id === lugar.saida?.passagem) expect(b, `${id} ${g.id}`).toEqual({ tipo: 'saida' });
+        else expect(b, `${id} ${g.id}`).toEqual({ tipo: 'fechado', texto: lugar.porque.outras });
+      }
+      expect(s.andar).toBe(lugar.salas[0]);
+      // nenhuma delas é foragida (são do Ato 4 e do Ato 5, com o grupo junto): só o herói da cena, presa no lugar
+      expect(lugar.foragido).toBeFalsy();
+      expect(podeAndarPorRoma(true, id)).toBe(false);
+    }
+  });
+  it('as catacumbas e o túnel são de noite; o Fórum é ao meio-dia (de dia)', () => {
+    for (const id of ['c4-tuneis', 'c4-ossario', 'c4-gavetas', 'c6-nomes']) expect(CENAS_NA_ROMA[id]!.noite, id).toBe(true);
+    expect(CENAS_NA_ROMA['c5-povo']!.noite).toBeFalsy();
+  });
+  it('o Fórum: só a praça (fora dela, volta), e as portas dos prédios ficam fechadas', () => {
+    const lugar = CENAS_NA_ROMA['c5-povo']!;
+    const r = montarCena(ro, mundoDa('c5-povo'), lugar).ro;
+    const s = comecoDaCena({ ...novaRoma(r), quem: 'cassius' }, lugar);
+    expect(foraDaCena(lugar, s)).toBe(false);
+    expect(foraDaCena(lugar, { andar: 'rua', x: 100.5, y: 128.8 })).toBe(true);
+    expect(foraDaCena(lugar, { andar: 'rua', x: 145.5, y: 140.8 })).toBe(true);
+    const senado = r.predios.find((p) => p.id === 'senado')!;
+    expect(barreiraDoAlvo(lugar, s, { tipo: 'porta', predio: senado })).toEqual({ tipo: 'fechado', texto: lugar.porque.rua });
+    // o povo de sempre da praça sai (só a gente da cena); o de fora da praça continua lá
+    expect(r.pessoas.some((p) => p.id === 'tibulo')).toBe(false);
+    expect(r.pessoas.length).toBeGreaterThan(100);
+    // a vendedora (um ponto da barraca no mapa 2D) fica em pé, com as mesmas falas
+    const vendedora = r.pessoas.find((p) => p.id === idNaCidade('vendedora'))!;
+    expect(vendedora.falas).toEqual(mundoDa('c5-povo').coisas.find((c) => c.id === 'vendedora')!.falas);
+  });
+  it('os lugares novos: catacumbas, ossário, ninho e de volta ao Arquivo; e o túnel dos gladiadores, entre o túnel de baixo e a arena', () => {
+    const passa = (id: string) => ro.passagens.find((g) => g.id === id)!;
+    expect([passa('descida-ossario').a.andar, passa('descida-ossario').b.andar]).toEqual(['sala:catacumbas', 'sala:catacumbas-ossario']);
+    expect([passa('tunel-ninho').a.andar, passa('tunel-ninho').b.andar]).toEqual(['sala:catacumbas-ossario', 'sala:catacumbas-ninho']);
+    expect([passa('escada-ninho-arquivo').a.andar, passa('escada-ninho-arquivo').b.andar]).toEqual(['sala:catacumbas-ninho', 'sala:catacumbas']);
+    // em cada sala nova, todo chão se alcança de cada ponta de passagem (nada preso)
+    for (const nome of ['catacumbas', 'catacumbas-ossario', 'catacumbas-ninho', 'tunel-gladiadores']) {
+      const sala = ro.salas[nome]!;
+      const anda = (x: number, y: number) => [SALA.PISO, SALA.TAPETE].includes(sala.grade[y * sala.w + x] as 1);
+      for (const g of ro.passagens.filter((q) => q.a.andar === `sala:${nome}` || q.b.andar === `sala:${nome}`)) {
+        const pe = g.a.andar === `sala:${nome}` ? g.a : g.b;
+        expect(anda(pe.x, pe.y), `${nome} ${g.id}`).toBe(true);
+        const visto = new Set<number>();
+        const fila: [number, number][] = [[pe.x, pe.y]];
+        while (fila.length) {
+          const [x, y] = fila.pop()!;
+          if (x < 0 || y < 0 || x >= sala.w || y >= sala.h || visto.has(y * sala.w + x) || !anda(x, y)) continue;
+          visto.add(y * sala.w + x);
+          fila.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
+        }
+        let soltos = 0;
+        for (let y = 0; y < sala.h; y++) for (let x = 0; x < sala.w; x++) if (anda(x, y) && !visto.has(y * sala.w + x)) soltos++;
+        expect(soltos, `${nome} ${g.id}`).toBe(0);
+      }
+    }
+  });
+});
+
+describe('as rondas na Roma 3D (as mesmas do mapa 2D)', () => {
+  it('as cenas com ronda levam as mesmas rondas (o mesmo inimigo) para a Roma 3D', () => {
+    for (const id of ['c4-tuneis', 'c4-ossario', 'c4-gavetas']) {
+      const mundo = mundoDa(id);
+      const r = montarCena(ro, mundo, CENAS_NA_ROMA[id]!).ro;
+      const na3d = rondasDe(r).map((p) => [p.id, p.inimigo]);
+      expect(na3d.sort(), id).toEqual((RONDAS[id] ?? []).map((x) => [idNaCidade(x.id), x.inimigo]).sort());
+      expect(rondasDaCena(mundo).sort()).toEqual((RONDAS[id] ?? []).map((x) => x.id).sort());
+      // a ronda não conversa (não é alvo) e não segura o passo
+      const ronda = rondasDe(r)[0]!;
+      expect(ronda.falas).toEqual([]);
+    }
+  });
+  const lugar = CENAS_NA_ROMA['c4-ossario']!;
+  const r = montarCena(ro, mundoDa('c4-ossario'), lugar).ro;
+  const rondas = rondasDe(r);
+  const andar = lugar.salas[0]!;
+  const longe = { x: 3.5, y: 10.8, andar, escondido: false };
+  const rodar = (est: Record<string, EstadoRonda>, h: typeof longe, ms: number, t0 = 0) => {
+    let e = est;
+    let t = t0;
+    for (let k = 0; k < ms / 50; k++) {
+      t += 50;
+      e = passoRondas(r, rondas, e, h, t, 50);
+    }
+    return { e, t };
+  };
+  it('vai e volta na rota, parando nas pontas', () => {
+    const id = rondas[0]!.id;
+    const { e } = rodar(novasRondas(rondas), longe, 4000);
+    expect(e[id]!.x).toBeGreaterThan(5);
+    expect(e[id]!.dir).toBe('dir');
+    const volta = rodar(e, longe, 14000, 4000).e;
+    expect(volta[id]!.x).toBeLessThan(e[id]!.x + 12);
+  });
+  it('viu o gladiador na frente: corre atrás e encosta (ele te viu); por trás, ATAQUE SURPRESA', () => {
+    const id = rondas[0]!.id;
+    const comeco = novasRondas(rondas);
+    const at = { ...comeco[id]!, dir: 'dir' as const, esperaAte: 99999 };
+    // na frente dela, a dois passos
+    const frente = { x: at.x + 2, y: at.y, andar, escondido: false };
+    let e = passoRondas(r, rondas, { [id]: at }, frente, 100, 50);
+    expect(e[id]!.persegue).toBeDefined();
+    e = rodar(e, frente, 1500, 100).e;
+    const pegou = rondaQuePegou(rondas, e, frente);
+    expect(pegou).toEqual({ id, inimigo: 'rato-engrenagem', pelasCostas: false });
+    // encostando por trás (ela olhando para o outro lado, sem correr)
+    const atras = { x: at.x - 0.5, y: at.y, andar, escondido: false };
+    expect(rondaQuePegou(rondas, { [id]: at }, atras)).toEqual({ id, inimigo: 'rato-engrenagem', pelasCostas: true });
+  });
+  it('escondido (parado, colado num móvel), ela passa e não vê; correndo atrás, perde ele de longe', () => {
+    const id = rondas[0]!.id;
+    // colado na coluna de ossos (4,7), parado
+    expect(escondidoNaRoma(r, andar, 5.5, 7.8, false)).toBe(true);
+    expect(escondidoNaRoma(r, andar, 5.5, 7.8, true)).toBe(false);
+    expect(escondidoNaRoma(r, andar, 8.5, 9.8, false)).toBe(false);
+    const at = { ...novasRondas(rondas)[id]!, x: 3.5, y: 7.8, dir: 'dir' as const, esperaAte: 99999 };
+    const escondido = { x: 5.5, y: 7.8, andar, escondido: true };
+    expect(passoRondas(r, rondas, { [id]: at }, escondido, 100, 50)[id]!.persegue).toBeUndefined();
+    expect(rondaQuePegou(rondas, { [id]: { ...at, x: 5.2 } }, escondido)).toBeNull();
+    const correndo = { ...at, persegue: 5000 };
+    const fugiu = passoRondas(r, rondas, { [id]: correndo }, { x: 20.5, y: 10.8, andar, escondido: false }, 200, 50);
+    expect(fugiu[id]!.persegue).toBeUndefined();
+    expect(fugiu[id]!.perdeu).toBeDefined();
+  });
+  it('vencida, some e não pega mais (e o CONTINUAR lembra)', () => {
+    const id = rondas[0]!.id;
+    const e = vencerRonda(novasRondas(rondas), id);
+    expect(e[id]!.vencida).toBe(true);
+    const h = { x: e[id]!.x, y: e[id]!.y, andar, escondido: false };
+    expect(rondaQuePegou(rondas, e, h)).toBeNull();
+    expect(novasRondas(rondas, [id])[id]!.vencida).toBe(true);
   });
 });
 

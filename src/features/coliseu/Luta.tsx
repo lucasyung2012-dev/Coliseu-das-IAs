@@ -256,6 +256,9 @@ const GRADE_CHEFAO: Record<string, string[]> = {
   'guardiao-nucleo': GUARDIAO_NUCLEO,
 };
 
+/** (23/12/2026) O desenho de um inimigo comum (a grade e as cores): a Roma 3D desenha as rondas com ele (rondas.ts). */
+export const desenhoDoInimigo = (id: string): { grade: string[]; paleta: Paleta } | null => VISUAL[id] ?? null;
+
 /** Quantas colunas de pixel tem o desenho do inimigo (null: é um gladiador, do tamanho do herói). A luta de ação
  *  usa isso para o pixel do inimigo ser do mesmo tamanho do pixel do herói (ou o dobro, o triplo: sempre inteiro). */
 export function colunasDoInimigo(e: EstadoLuta): number | null {

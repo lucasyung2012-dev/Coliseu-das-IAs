@@ -278,10 +278,17 @@ describe('a Roma nova: o motor', () => {
     s = anda(s, { baixo: true }, 10, vazia);
     expect(naSaida(ro, s)).toBe(true);
     expect(sairDaSala(ro, s).andar).toBe('sala:casa-coliseu');
-    // o alçapão do pátio desce no túnel, e o túnel vai dar embaixo da arena
+    // o alçapão do pátio desce no túnel, e o túnel vai dar embaixo da arena (23/12/2026: passando pelo túnel dos
+    // gladiadores, a sala da parede dos nomes, que sobe do túnel de baixo e tem o portão da arena no fim)
     const alcapao = ro.passagens.find((g) => g.id === 'alcapao-ludus')!;
     const tunel = ro.passagens.find((g) => g.id === 'tunel-arena')!;
-    expect(alcance('baixo', alcapao.b.x, alcapao.b.y)(tunel.b.x, tunel.b.y)).toBe(true);
+    const escada = ro.passagens.find((g) => g.id === 'escada-tunel-gladiadores')!;
+    expect(escada.b.andar).toBe('baixo');
+    expect(alcance('baixo', alcapao.b.x, alcapao.b.y)(escada.b.x, escada.b.y)).toBe(true);
+    expect(escada.a.andar).toBe('sala:tunel-gladiadores');
+    expect(tunel.b.andar).toBe('sala:tunel-gladiadores');
+    expect(solido(ro, 'sala:tunel-gladiadores', escada.a.x + 0.5, escada.a.y + 0.5)).toBe(false);
+    expect(solido(ro, 'sala:tunel-gladiadores', tunel.b.x + 0.5, tunel.b.y + 0.5)).toBe(false);
     expect(solido(ro, 'sala:arena', tunel.a.x + 0.5, tunel.a.y + 0.5)).toBe(false);
     const embaixo = atravessar(em(novaRoma(vazia), alcapao.a.x, alcapao.a.y), alcapao);
     expect(embaixo.andar).toBe('baixo');

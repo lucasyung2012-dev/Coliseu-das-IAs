@@ -649,6 +649,11 @@ export interface PessoaRoma {
   soNoite?: boolean;
   /** A rotina: em que partes do dia está na rua (sem nada, o dia todo). Feita em rotinas.ts. */
   turno?: Hora[];
+  /**
+   * (23/12/2026) UM INIMIGO DE RONDA (rondas.ts): o id do inimigo (INIMIGOS). Não conversa, não segura o passo e
+   * não anda pela rota sozinho: quem anda com ele é a ronda (rondas.ts), e encostar nele começa a luta.
+   */
+  inimigo?: string;
 }
 
 export interface CoisaRoma {
@@ -1324,7 +1329,7 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
       // bueiro ou barco bem onde alguém está parado (e a pessoa para de andar quando ele chega perto), ele ficava
       // preso para sempre. Agora dá para sair andando de dentro da pessoa.
       const presentes = r.pessoas.filter((p) => {
-        if (!presente(p, s)) return false;
+        if (p.inimigo || !presente(p, s)) return false;
         const at = s.pessoas[p.id];
         return !(p.andar === s.andar && at && Math.abs(at.x - x) < 0.55 && Math.abs(at.y - y) < 0.32);
       });
@@ -1391,6 +1396,8 @@ export function passoRoma(r: Roma, s: EstadoRoma, e: EntradaMundo, dt: number, p
   if (!parado) {
     for (const p of r.pessoas) {
       const at = pessoas[p.id]!;
+      // (23/12) a ronda anda do jeito dela (rondas.ts)
+      if (p.inimigo) continue;
       if (p.rota.length < 2 || tempo < at.esperaAte) {
         if (at.andando) pessoas[p.id] = { ...at, andando: false };
         continue;
@@ -1507,7 +1514,7 @@ export function pertoRoma(r: Roma, s: EstadoRoma): AlvoRoma | null {
     if (d < raio && (!melhor || d < melhor.d)) melhor = { d, r: alvo };
   };
   for (const p of r.pessoas) {
-    if (p.andar !== s.andar || !presente(p, s)) continue;
+    if (p.inimigo || p.andar !== s.andar || !presente(p, s)) continue;
     const at = s.pessoas[p.id]!;
     tenta(Math.hypot(at.x - fx, at.y - 0.3 - fy), { tipo: 'pessoa', p });
   }

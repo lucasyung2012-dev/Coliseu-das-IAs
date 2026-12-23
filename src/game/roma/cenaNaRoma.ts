@@ -2,7 +2,8 @@ import type { Mundo } from '../historia/mundo';
 import type { LugarDaCena } from '../historia/cenasNaRoma';
 import type { Falante } from '../historia/roteiro';
 import { NOMES } from '../historia/roteiro';
-import { sairDaSala, type AlvoRoma, type Andar, type CoisaRoma, type EstadoRoma, type PessoaRoma, type Roma } from './romaNova';
+import { INIMIGOS } from '../historia/inimigos';
+import { ehSala, sairDaSala, type AlvoRoma, type Andar, type CoisaRoma, type EstadoRoma, type PessoaRoma, type Roma } from './romaNova';
 import { comVersoes } from './versoesDosPredios';
 
 /**
@@ -29,11 +30,23 @@ export interface CenaMontada {
 /** O que tira das salas da cena: o que leva para fora da cena (missão, baú, objeto de levar, treino, barco...). */
 const daCidade = (c: CoisaRoma) => !!(c.historia || c.missao || c.segredo || c.objetoNoChao || c.bauDe || c.treino || c.barco || c.reviver || c.caixaImagens || c.jogo || c.mirante || c.fechadaAte || c.depoisDeVer || c.porDia);
 
+/**
+ * Este lugar (o andar e o quadradinho) é da cena? Numa sala da cena, sempre; na rua ou no túnel de baixo (o Fórum),
+ * só dentro dos limites dela.
+ */
+export function naCena(lugar: LugarDaCena, andar: Andar, x: number, y: number): boolean {
+  if (!(lugar.salas as string[]).includes(andar)) return false;
+  if (ehSala(andar) || !lugar.limites) return true;
+  return lugar.limites.some(([x0, y0, x1, y1]) => x >= x0 && x < x1 + 1 && y >= y0 && y < y1 + 1);
+}
+
 /** Monta a cidade da cena: as versões dos prédios, e, nas salas da cena, só a cena. */
 export function montarCena(base: Roma, mundo: Mundo, lugar: LugarDaCena): CenaMontada {
   const ro0 = comVersoes(base, lugar.versoes);
-  const salas = new Set<string>(lugar.salas);
   const sala = lugar.salas[0]!;
+  // o que fica no lugar da cena (numa sala, a sala inteira; na rua, só dentro dos limites)
+  const pessoaNaCena = (p: PessoaRoma) => p.rota.some(([x, y]) => naCena(lugar, p.andar, x, y));
+  const coisaNaCena = (c: { andar?: Andar; x: number; y: number }) => naCena(lugar, c.andar ?? 'rua', c.x, c.y);
   const onde = (id: string, x: number, y: number): [number, number] => lugar.pontos[id] ?? [x, y];
   const ocupados = new Set(Object.values(lugar.pontos).map(([x, y]) => `${x}|${y}`));
   const coisas: CoisaRoma[] = [];
@@ -44,14 +57,18 @@ export function montarCena(base: Roma, mundo: Mundo, lugar: LugarDaCena): CenaMo
     const [x, y] = onde(c.id, lugar.inicio[0], lugar.inicio[1]);
     const ep = lugar.emPe?.[c.id];
     if (ep) {
-      pessoas.push({ id: idNaCidade(c.id), nome: ep.nome, quem: ep.quem as Falante, andar: sala, rota: [[x, y]], pausa: 6000, velocidade: 0.4, falas: c.falas });
+      pessoas.push({ id: idNaCidade(c.id), nome: ep.nome, quem: ep.quem as Falante, andar: sala, rota: [[x, y]], pausa: 6000, velocidade: 0.4, falas: c.falas, ...(ep.visual ? { visual: ep.visual } : {}) });
       continue;
     }
     coisas.push({ id: idNaCidade(c.id), andar: sala, x, y, falas: c.falas });
   }
   for (const p of mundo.pessoas) {
-    // as rondas (inimigos que andam) ainda não existem na 3D: as cenas com ronda continuam no mapa 2D
-    if (p.inimigo) continue;
+    // AS RONDAS (rondas.ts): o inimigo anda pela rota da tabela; encostar nele começa a mesma luta do mapa 2D
+    if (p.inimigo) {
+      const rota = lugar.rotas?.[p.id] ?? [onde(p.id, lugar.inicio[0], lugar.inicio[1])];
+      pessoas.push({ id: idNaCidade(p.id), nome: INIMIGOS[p.inimigo]?.nome ?? p.inimigo, quem: p.quem, andar: sala, rota, pausa: 1400, velocidade: 1.2, falas: [], inimigo: p.inimigo });
+      continue;
+    }
     if (p.segredo) segredos[p.id] = p.segredo;
     const [x, y] = onde(p.id, p.rota[0]?.[0] ?? lugar.inicio[0], p.rota[0]?.[1] ?? lugar.inicio[1]);
     const rota = lugar.rotas?.[p.id] ?? [[x, y]];
@@ -60,11 +77,11 @@ export function montarCena(base: Roma, mundo: Mundo, lugar: LugarDaCena): CenaMo
   const ro: Roma = {
     ...ro0,
     // nas salas da cena: só a gente da cena
-    pessoas: [...ro0.pessoas.filter((p) => !salas.has(p.andar)), ...pessoas],
+    pessoas: [...ro0.pessoas.filter((p) => !pessoaNaCena(p)), ...pessoas],
     // e só as coisas de olhar e de abrir do próprio lugar (nada que leve para fora), nunca em cima de um ponto da cena
-    coisas: [...ro0.coisas.filter((c) => !salas.has(c.andar) || (!daCidade(c) && !ocupados.has(`${c.x}|${c.y}`))), ...coisas],
+    coisas: [...ro0.coisas.filter((c) => !coisaNaCena(c) || (!daCidade(c) && !ocupados.has(`${c.x}|${c.y}`))), ...coisas],
     // sem banco nem cama (o relógio da cena não anda)
-    descansos: ro0.descansos.filter((d) => !salas.has(d.andar ?? 'rua')),
+    descansos: ro0.descansos.filter((d) => !coisaNaCena(d)),
   };
   return { ro, pontos: [...mundo.coisas.map((c) => c.id), ...mundo.pessoas.filter((p) => !p.inimigo).map((p) => p.id)], segredos };
 }
@@ -73,6 +90,9 @@ export function montarCena(base: Roma, mundo: Mundo, lugar: LugarDaCena): CenaMo
 export function comecoDaCena(s: EstadoRoma, lugar: LugarDaCena): EstadoRoma {
   return { ...s, andar: lugar.salas[0]!, x: lugar.inicio[0] + 0.5, y: lugar.inicio[1] + 0.8, dir: lugar.olhando ?? 'cima', andando: false, vel: { x: 0, y: 0 } };
 }
+
+/** As rondas da cena (o id do ponto no mapa 2D). */
+export const rondasDaCena = (mundo: Mundo) => mundo.pessoas.filter((p) => p.inimigo).map((p) => p.id);
 
 // ---------------------------------------------------------------- o que já foi visto e a saída
 
@@ -121,6 +141,9 @@ export function barreiraDoAlvo(lugar: LugarDaCena, s: Pick<EstadoRoma, 'andar'>,
   if (alvo.tipo === 'elevador' || alvo.tipo === 'descanso' || alvo.tipo === 'obstaculo') return { tipo: 'fechado', texto: lugar.porque.outras };
   return null;
 }
+
+/** Na rua (o Fórum): saiu dos limites da cena? Aí volta um passo e aparece o porquê. */
+export const foraDaCena = (lugar: LugarDaCena, s: Pick<EstadoRoma, 'andar' | 'x' | 'y'>) => !naCena(lugar, s.andar, Math.floor(s.x), Math.floor(s.y - 0.3));
 
 /** Pisou numa saída da sala (a porta da rua, uma porta de dentro): para onde iria, e se pode ir. */
 export function podeSairPelaSala(ro: Roma, lugar: LugarDaCena, s: EstadoRoma): { pode: boolean; para: Andar } {

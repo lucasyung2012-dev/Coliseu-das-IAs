@@ -1,7 +1,8 @@
 import { GladiadorVestido } from '../coliseu/PecaVestida';
 import { dica } from '@/ui/toque';
 import { prefereMenosMovimento } from '@/ui/movimento';
-import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MutableRefObject, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import type { Direcao, EntradaMundo } from '@/game/historia/mundo';
 import type { Fala } from '@/game/historia/roteiro';
@@ -64,7 +65,8 @@ import type { Mundo } from '@/game/historia/mundo';
 import type { LugarDaCena } from '@/game/historia/cenasNaRoma';
 import type { VersoesRoma } from '@/game/roma/versoes';
 import { comVersoes } from '@/game/roma/versoesDosPredios';
-import { barreiraDoAlvo, comecoDaCena, montarCena, novaCena, podeSairPelaSala, pontoDaCena, saidaAberta, tentarSair, verNaCena, type CenaMontada, type EstadoCena } from '@/game/roma/cenaNaRoma';
+import { barreiraDoAlvo, comecoDaCena, foraDaCena, idNaCidade, montarCena, novaCena, podeSairPelaSala, pontoDaCena, saidaAberta, tentarSair, verNaCena, type CenaMontada, type EstadoCena } from '@/game/roma/cenaNaRoma';
+import { escondidoNaRoma, novasRondas, passoRondas, rondaQuePegou, rondasDe, vencerRonda, type EstadoRonda } from '@/game/roma/rondas';
 import HudDaCena from './HudDaCena';
 
 /**
@@ -315,7 +317,8 @@ function Minimapa({ ro, s, marca, onAbrir, rota, giroRef, semAbrir }: { ro: Roma
           .map((p, i) => {
             const at = s.pessoas[p.id]!;
             // (20/12) a mesma pessoa pode estar em mais de um lugar da lista (o horário dela): a chave leva o número
-            return <span key={`${p.id}-${i}`} className="absolute block aspect-square w-[3.5%] rounded-full border border-black/60 bg-[#e8f4ff]" style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
+            // (23/12) a ronda (rondas.ts): um ponto vermelho
+            return <span key={`${p.id}-${i}`} className={`absolute block aspect-square w-[3.5%] rounded-full border border-black/60 ${p.inimigo ? 'bg-[#ff5a3a]' : 'bg-[#e8f4ff]'}`} style={{ ...ponto(at.x, at.y - 0.3), translate: '-50% -50%' }} />;
           })}
         {/* ele: a seta aponta para onde ele olha no mapa; girando junto, fica certo em relação à câmera */}
         <span className="absolute block w-[9%]" style={{ ...ponto(s.x, s.y - 0.3), translate: '-50% -50%', rotate: `${GIRO[s.dir]}deg` }}>
@@ -538,6 +541,13 @@ export interface CenaHistoria {
   onFim: () => void;
   /** O botão MENU (a pausa da História). */
   onMenu: () => void;
+  /**
+   * (23/12/2026) A luta com uma ronda (rondas.ts): a mesma do mapa 2D (o lutar do MundoAberto). Chama onVenceu quando
+   * ganhar. Sem isso, a cena não tem ronda.
+   */
+  lutar?: (inimigo: string, pelasCostas: boolean, onVenceu: () => void) => ReactNode;
+  /** Onde a luta aparece (a tela da História mostra no quadro dela, no lugar da cidade). Sem isso, por cima de tudo. */
+  mostrarLuta?: (luta: ReactNode | null) => void;
 }
 
 /** Monta o mapa de Roma (uma vez só): a tela de carregamento (CidadeComCarga.tsx) chama antes de mostrar a cidade. */
@@ -587,8 +597,19 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
   const entrada = useRef<EntradaMundo>({ cima: false, baixo: false, esq: false, dir: false });
   /** As Ondas abertas no protótipo (bateu no gongo sem save da história): com quem está lutando. */
   const [ondasTeste, setOndasTeste] = useState<Heroi | null>(null);
+  /**
+   * (23/12/2026) AS RONDAS DA CENA (rondas.ts): onde cada uma está e a luta com a que encostou (primeiro o "!" em
+   * cima dela, depois a luta por cima da cidade). As vencidas (o CONTINUAR lembra) já começam fora.
+   */
+  const [rondas] = useState(() => (cenaHistoria?.lutar ? rondasDe(ro) : []));
+  const rondasRef = useRef<Record<string, EstadoRonda> | null>(null);
+  rondasRef.current ??= novasRondas(rondas, (cenaHistoria?.vistosIniciais ?? []).map(idNaCidade));
+  const tempoRondas = useRef(0);
+  const [luta, setLuta] = useState<{ id: string; inimigo: string; pelasCostas: boolean; ja: boolean } | null>(null);
+  const lutaRef = useRef(luta);
+  lutaRef.current = luta;
   const paradoRef = useRef(!!parado);
-  paradoRef.current = !!parado || !!ondasTeste;
+  paradoRef.current = !!parado || !!ondasTeste || !!luta;
   useEffect(() => {
     if (parado || ondasTeste) entrada.current = { cima: false, baixo: false, esq: false, dir: false };
   }, [parado, ondasTeste]);
@@ -787,6 +808,11 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     const quadro = (agora: number) => {
       const dt = Math.min(50, agora - ultimo);
       ultimo = agora;
+      // (23/12) lutando com uma ronda: a cidade fica quieta embaixo da luta (nem anda, nem redesenha)
+      if (lutaRef.current?.ja) {
+        id = requestAnimationFrame(quadro);
+        return;
+      }
       const esperando = esperaAte.current !== null;
       const e0 = entrada.current;
       const segurando = e0.cima || e0.baixo || e0.esq || e0.dir || Math.hypot(e0.vx ?? 0, e0.vy ?? 0) > 0.05;
@@ -806,9 +832,44 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
       else if (giroTravado.current === null) giroTravado.current = giroRef.current;
       const entradaGirada = girarEntrada(e0, giroTravado.current ?? giroRef.current);
       rumoRef.current = rumoDe(entradaGirada);
-      let novo = passoRoma(ro, estado.current, entradaGirada, dt, paradoRef.current || !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current, correrRef.current);
+      const pausaAgora = paradoRef.current || !!lutaRef.current || !!conversaRef.current || !!escolhendoRef.current || navegandoRef.current || esperando || desmaioRef.current || cadernoRef.current || mapaRef.current || !!miranteRef.current || !!cenaRef.current;
+      let novo = passoRoma(ro, estado.current, entradaGirada, dt, pausaAgora, correrRef.current);
       // (23/12) numa cena da história, o relógio fica parado (a noite do Ato 1 não vira dia, nem madrugada)
       if (chRef.current) novo = { ...novo, relogio: estado.current.relogio };
+      // (23/12) NA RUA (o Fórum): fora dos limites da cena, volta um passo e diz por quê
+      const cenaLimite = chRef.current;
+      if (cenaLimite?.lugar.limites && foraDaCena(cenaLimite.lugar, novo) && !foraDaCena(cenaLimite.lugar, estado.current)) {
+        novo = { ...novo, x: estado.current.x, y: estado.current.y, vel: { x: 0, y: 0 }, andando: false };
+        entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+        if (!conversaRef.current) {
+          conversaRef.current = { id: 'cena-fechado', falas: [] };
+          setConversa({ id: 'cena-fechado', falas: [{ quem: 'narrador', texto: cenaLimite.lugar.porque.rua }] });
+        }
+      }
+      // (23/12) AS RONDAS: andam (com as regras do mapa 2D) e, se uma encostar nele, começa a luta
+      if (rondas.length > 0) {
+        if (!pausaAgora) {
+          tempoRondas.current += dt;
+          const h = { x: novo.x, y: novo.y, andar: novo.andar, escondido: escondidoNaRoma(ro, novo.andar, novo.x, novo.y, novo.andando) };
+          rondasRef.current = passoRondas(ro, rondas, rondasRef.current!, h, tempoRondas.current, dt);
+          const pegou = chRef.current?.lutar ? rondaQuePegou(rondas, rondasRef.current!, h) : null;
+          if (pegou) {
+            tocar(pegou.pelasCostas ? 'escudoMetal' : 'pergunta');
+            entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+            const l = { ...pegou, ja: false };
+            lutaRef.current = l;
+            setLuta(l);
+            aoTempo(() => setLuta((x) => (x && x.id === l.id ? { ...x, ja: true } : x)), 650);
+          }
+        }
+        const pessoas = { ...novo.pessoas };
+        for (const p of rondas) {
+          const r = rondasRef.current![p.id];
+          const at = pessoas[p.id];
+          if (r && at) pessoas[p.id] = { ...at, x: r.vencida ? -99 : r.x, y: r.vencida ? -99 : r.y, dir: r.dir, andando: r.andando };
+        }
+        novo = { ...novo, pessoas };
+      }
       if (esperando) {
         const alvo = esperaAte.current!;
         const relogio = Math.min(alvo, novo.relogio + dt * ACELERA);
@@ -1171,6 +1232,29 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
     if (f.quem === 'povo') return null;
     return <Retrato quem={f.quem} />;
   };
+  /** (23/12) Ganhou a luta com a ronda: ela some e fica vencida (no CONTINUAR também), e a cidade volta a andar. */
+  const venceuRonda = (id: string) => {
+    rondasRef.current = vencerRonda(rondasRef.current!, id);
+    entrada.current = { cima: false, baixo: false, esq: false, dir: false };
+    const ponto = pontoDaCena(id);
+    const naCena = chRef.current;
+    const e = estadoCenaRef.current;
+    if (ponto && naCena && e) {
+      const depois = verNaCena(e, ponto);
+      estadoCenaRef.current = depois;
+      setEstadoCena(depois);
+      naCena.onVistos?.([...depois.vistos]);
+    }
+    lutaRef.current = null;
+    setLuta(null);
+  };
+  // a luta (feita uma vez por luta: a cidade redesenha, a luta não). A tela da História mostra no quadro dela; sem
+  // isso, por cima de tudo
+  const noDaLuta = useMemo(() => (luta?.ja && ch?.lutar ? ch.lutar(luta.inimigo, luta.pelasCostas, () => venceuRonda(luta.id)) : null), [luta?.ja, luta?.id]);
+  useEffect(() => {
+    chRef.current?.mostrarLuta?.(noDaLuta);
+  }, [noDaLuta]);
+  const telaDaLuta = noDaLuta && !ch?.mostrarLuta ? createPortal(<div className="fixed inset-0 z-[90] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="Luta">{noDaLuta}</div>, document.body) : null;
   /** Usou a saída da cena: com o que precisava visto, o roteiro segue (uma vez só); antes, o objetivo de novo. */
   const sairDaCena = () => {
     const naCena = chRef.current;
@@ -1635,7 +1719,8 @@ export default function RomaNova({ onSair, heroi, herois = HEROIS, noite, extras
             </p>
           )}
           {!ch && <DicaDaCidade pausada={!!conversa || !!cena || mapaAberto || !!caderno || mirante !== false} />}
-          {ch && estadoCena && <HudDaCena ch={ch} e={estadoCena} ro={ro} s={s} conversando={!!conversa} projetorRef={projetorRef} onSeguir={sairDaCena} />}
+          {ch && estadoCena && <HudDaCena ch={ch} e={estadoCena} ro={ro} s={s} conversando={!!conversa} projetorRef={projetorRef} onSeguir={sairDaCena} rondas={rondasRef.current ?? {}} pegou={luta?.id ?? null} escondido={rondas.length > 0 && escondidoNaRoma(ro, s.andar, s.x, s.y, s.andando)} />}
+          {telaDaLuta}
           {mirante && <style>{'.z-\\[480\\]{visibility:hidden}'}</style>}
           {/* (16/12/2026) O MIRANTE não tem mais botão em cima da tela: cada mirante tem a sua luneta em pé no lugar
               (lunetas.ts). Chegando perto dela, o botão de usar vira OLHAR. */}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import { dica } from '@/ui/toque';
 import { MARCA_LUDUS, marcarSeVazio } from '../roma/marca';
@@ -860,16 +860,21 @@ function andarPorRoma(save: SaveHistoria): boolean {
  * UMA CENA DE EXPLORAR DENTRO DA ROMA 3D (23/12/2026): a cidade por cima da tela, presa no lugar da cena (só o herói da
  * cena, sem mapa e sem a mochila). O MENU é a pausa da História; a saída chama o mesmo onFim do mapa 2D.
  */
-function CenaNaRoma3D({ save, heroi, mundo, lugar, vistosIniciais, onVistos, onSegredo, onFim }: { save: SaveHistoria; heroi: Falante; mundo: Mundo; lugar: LugarDaCena; vistosIniciais?: readonly string[]; onVistos?: (v: string[]) => void; onSegredo?: (id: string) => void; onFim: () => void }) {
+function CenaNaRoma3D({ save, heroi, mundo, lugar, vistosIniciais, onVistos, onSegredo, onFim, lutar }: { save: SaveHistoria; heroi: Falante; mundo: Mundo; lugar: LugarDaCena; vistosIniciais?: readonly string[]; onVistos?: (v: string[]) => void; onSegredo?: (id: string) => void; onFim: () => void; lutar?: (inimigo: string, pelasCostas: boolean, onVenceu: () => void) => ReactNode }) {
   const pausado = usePausado();
   const quem: Heroi = heroi === 'octavius' || heroi === 'helios' ? heroi : 'cassius';
-  const [cenaHistoria] = useState(() => ({ mundo, lugar, vistosIniciais, onVistos, onSegredo, onFim, onMenu: () => {} }));
+  // (23/12) a luta com as rondas (só nas cenas que têm ronda: rondas.ts) aparece aqui, no quadro da cena (igual ao mapa
+  // 2D), e a cidade fica escondida embaixo, parada
+  const [luta, setLuta] = useState<ReactNode | null>(null);
+  const [cenaHistoria] = useState(() => ({ mundo, lugar, vistosIniciais, onVistos, onSegredo, onFim, onMenu: () => {}, ...(lutar && mundo.pessoas.some((p) => p.inimigo) ? { lutar, mostrarLuta: setLuta } : {}) }));
   return (
+    <>
+    {luta}
     <HudJogoNaRoma>
       {(abrirMenu) =>
         // direto no body (como a Roma de andar): as regras do quadro das cenas (.cena-jogo) não valem para a cidade
         createPortal(
-          <div className="fixed inset-0 z-[55] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="A cena, em Roma">
+          <div className="fixed inset-0 z-[55] overflow-y-auto bg-[#0c0a10]" role="dialog" aria-modal="true" aria-label="A cena, em Roma" style={luta ? { visibility: 'hidden' } : undefined}>
             <Suspense fallback={<div className="min-h-full w-full" aria-busy="true" />}>
               <RomaNova save={save} heroi={quem} herois={[quem]} noite={!!lugar.noite} parado={pausado} cenaHistoria={{ ...cenaHistoria, onMenu: abrirMenu }} />
             </Suspense>
@@ -878,6 +883,7 @@ function CenaNaRoma3D({ save, heroi, mundo, lugar, vistosIniciais, onVistos, onS
         )
       }
     </HudJogoNaRoma>
+    </>
   );
 }
 
@@ -1008,12 +1014,51 @@ function Jogo({ save, onSair, onSalvo }: { save: SaveHistoria; onSair: () => voi
       </Palco>
     );
   }
+  /** A luta com um inimigo de ronda (a mesma no mapa 2D e na Roma 3D: rondas.ts). */
+  const lutaDeRonda = (inimigo: string, pelasCostas: boolean, onVenceu: () => void): ReactNode =>
+      lutaAcaoLigada() ? (
+        <LutaAcaoHistoria
+          arvore={poderesDe(save)}
+          rarasJa={save.raras ?? []}
+          vestidas={save.vestidas}
+          key={`ronda-${inimigo}`}
+          lugar={cena.lugar}
+          inimigo={inimigo}
+          heroi={heroi}
+          equipe={equipe ? (Object.keys(equipe) as Quem[]) : [heroi as Quem]}
+          atributos={equipe?.[heroi as 'cassius'] ?? atributos}
+          vidaInicial={pelasCostas ? 0.7 : undefined}
+          antes={[
+            pelasCostas
+              ? { quem: 'narrador', texto: 'ATAQUE SURPRESA! Você chegou por trás: ele começa a luta com menos vida.' }
+              : { quem: 'narrador', texto: 'Ele te viu! Da próxima, passe por trás dele, sem ele olhar.' },
+          ]}
+          onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+          onFim={onVenceu}
+        />
+      ) : (
+      <LutaHistoria
+        key={`ronda-${inimigo}`}
+        lugar={cena.lugar}
+        inimigo={inimigo}
+        heroi={heroi}
+        vantagem={pelasCostas}
+        antes={[
+          pelasCostas
+            ? { quem: 'narrador', texto: 'ATAQUE SURPRESA! Você chegou por trás: ele começa a luta com menos vida.' }
+            : { quem: 'narrador', texto: 'Ele te viu! Da próxima, passe por trás dele, sem ele olhar.' },
+        ]}
+        atributos={atributos}
+        onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
+        onFim={onVenceu}
+      />
+    );
   // (23/12/2026) A CENA DENTRO DA ROMA 3D: as cenas da tabela (cenasNaRoma.ts) acontecem no lugar de verdade da cidade,
   // com o mesmo Mundo que iria para o mapa 2D. As outras continuam no mapa 2D, logo abaixo.
   const lugar3d = save.unica ? lugarNaRoma(cena.id) : undefined;
   const mundo3d = !lugar3d ? undefined : cena.tipo === 'mundo' ? MUNDOS[cena.mundo] : cena.tipo === 'explorar' && cena.mapa && MAPAS[cena.mapa] ? mundoDoExplorar(cena, MAPAS[cena.mapa]!) : undefined;
   if (lugar3d && mundo3d)
-    return <CenaNaRoma3D key={cena.id} save={save} heroi={heroi} mundo={mundo3d} lugar={lugar3d} {...lembrarMapa(cena.id)} onSegredo={ganharSegredoHistoria} onFim={() => proxima()} />;
+    return <CenaNaRoma3D key={cena.id} save={save} heroi={heroi} mundo={mundo3d} lugar={lugar3d} {...lembrarMapa(cena.id)} onSegredo={ganharSegredoHistoria} lutar={lutaDeRonda} onFim={() => proxima()} />;
   if (cena.tipo === 'explorar' && cena.mapa && MAPAS[cena.mapa])
     return (
       <MundoAberto
@@ -1024,44 +1069,7 @@ function Jogo({ save, onSair, onSalvo }: { save: SaveHistoria; onSair: () => voi
         pecaHeroi={pecaVestida(save, heroi)}
         onSegredo={ganharSegredoHistoria}
         onFim={() => proxima()}
-        lutar={(inimigo, pelasCostas, onVenceu) =>
-          lutaAcaoLigada() ? (
-            <LutaAcaoHistoria
-              arvore={poderesDe(save)}
-              rarasJa={save.raras ?? []}
-              vestidas={save.vestidas}
-              key={`ronda-${inimigo}`}
-              lugar={cena.lugar}
-              inimigo={inimigo}
-              heroi={heroi}
-              equipe={equipe ? (Object.keys(equipe) as Quem[]) : [heroi as Quem]}
-              atributos={equipe?.[heroi as 'cassius'] ?? atributos}
-              vidaInicial={pelasCostas ? 0.7 : undefined}
-              antes={[
-                pelasCostas
-                  ? { quem: 'narrador', texto: 'ATAQUE SURPRESA! Você chegou por trás: ele começa a luta com menos vida.' }
-                  : { quem: 'narrador', texto: 'Ele te viu! Da próxima, passe por trás dele, sem ele olhar.' },
-              ]}
-              onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
-              onFim={onVenceu}
-            />
-          ) : (
-          <LutaHistoria
-            key={`ronda-${inimigo}`}
-            lugar={cena.lugar}
-            inimigo={inimigo}
-            heroi={heroi}
-            vantagem={pelasCostas}
-            antes={[
-              pelasCostas
-                ? { quem: 'narrador', texto: 'ATAQUE SURPRESA! Você chegou por trás: ele começa a luta com menos vida.' }
-                : { quem: 'narrador', texto: 'Ele te viu! Da próxima, passe por trás dele, sem ele olhar.' },
-            ]}
-            atributos={atributos}
-            onVitoria={(n) => gravarSaveHistoria(ganharPecas(save, n))}
-            onFim={onVenceu}
-          />
-        )}
+        lutar={lutaDeRonda}
       />
     );
   if (cena.tipo === 'explorar')

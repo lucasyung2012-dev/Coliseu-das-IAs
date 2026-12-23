@@ -12,6 +12,7 @@ import { gradeGladiadorDeCostas, paletaGladiador } from '@/ui/pixel/sprites';
 import { PERSONAGENS, type IaId } from '@/game/personagens';
 import { montarPessoa, type Visual } from '@/ui/pixel/gente';
 import { escalaDe, Retrato } from '../coliseu/Cenarios';
+import { desenhoDoInimigo } from '../coliseu/Luta';
 import { caixaDoEnfeite, caixaDoObstaculo, pintarEnfeite, pintarObstaculo, pintarPedaco, pintarSubida, PX } from './desenhoRoma';
 import { montarPredio } from './predios3d';
 import { montarDecalques, segredosDosPredios } from './decalques3d';
@@ -474,6 +475,34 @@ function cruzar(m: THREE.Mesh) {
   m.add(outro);
   m.userData.cruz = true;
   return m;
+}
+
+/**
+ * (23/12/2026) Um inimigo de ronda (rondas.ts) numa tela: o mesmo desenho da luta, com o contorno vermelho do mapa 2D
+ * (quem é inimigo se vê de longe). Sem desenho conhecido, nada (fica o desenho do guarda).
+ */
+function desenhoDoInimigoNaTela(id: string): HTMLCanvasElement | null {
+  const d = desenhoDoInimigo(id);
+  if (!d) return null;
+  const larg = Math.max(...d.grade.map((l) => l.length));
+  const P = 4;
+  const c = tela((larg + 2) * P, (d.grade.length + 2) * P);
+  const cx = c.getContext('2d');
+  if (!cx) return c;
+  const cheio = (x: number, y: number) => !!d.paleta[d.grade[y]?.[x] ?? ''];
+  cx.fillStyle = '#ff5a3a';
+  d.grade.forEach((linha, y) => {
+    for (let x = 0; x < linha.length; x++) if (cheio(x, y)) for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]] as const) if (!cheio(x + dx, y + dy)) cx.fillRect((x + dx + 1) * P, (y + dy + 1) * P, P, P);
+  });
+  d.grade.forEach((linha, y) => {
+    for (let x = 0; x < linha.length; x++) {
+      const cor = d.paleta[linha[x]!];
+      if (!cor) continue;
+      cx.fillStyle = cor;
+      cx.fillRect((x + 1) * P, (y + 1) * P, P, P);
+    }
+  });
+  return c;
 }
 
 /** Um personagem em pixel numa tela (desenho do jogo, por SVG, ou montado do povo). */
@@ -1309,11 +1338,15 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
       if (!grupo) {
         grupo = new THREE.Group();
         const corpoMesh = new THREE.Mesh();
-        const c = desenhoDaGente(p.quem, p.visual, () => {
-          const mat = corpoMesh.material as THREE.MeshBasicMaterial;
-          if (mat.map) mat.map.needsUpdate = true;
-        });
-        const largura = p.visual ? (p.visual.corpo === 'crianca' ? 0.6 : 0.8) * 1.15 * ESCALA_GENTE : altoGente(p.quem);
+        const doInimigo = p.inimigo ? desenhoDoInimigoNaTela(p.inimigo) : null;
+        const c =
+          doInimigo ??
+          desenhoDaGente(p.quem, p.visual, () => {
+            const mat = corpoMesh.material as THREE.MeshBasicMaterial;
+            if (mat.map) mat.map.needsUpdate = true;
+          });
+        // o inimigo: o pixel do mesmo tamanho do pixel da gente (o desenho de 16 colunas tem a largura de uma pessoa)
+        const largura = doInimigo ? (doInimigo.width / 4 / 16) * 1.15 * ESCALA_GENTE : p.visual ? (p.visual.corpo === 'crianca' ? 0.6 : 0.8) * 1.15 * ESCALA_GENTE : altoGente(p.quem);
         const alt = (largura * c.height) / c.width;
         const geo = new THREE.PlaneGeometry(largura, alt);
         geo.translate(0, alt / 2, 0);

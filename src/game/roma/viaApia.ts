@@ -122,6 +122,9 @@ export function salaDasCatacumbas(): SalaRoma {
     { x: 19, y: 2, tipo: 'arquivo-gaveteiro' }, { x: 20, y: 2, tipo: 'escada-arquivo' }, { x: 21, y: 2, tipo: 'maquina-olho' },
     { x: 22, y: 2, tipo: 'arquivo-gaveteiro' }, { x: 23, y: 2, tipo: 'arquivo-gaveteiro' },
     { x: 23, y: 4, tipo: 'caixa-esquecidos' }, { x: 23, y: 5, tipo: 'caixa-esquecidos' }, { x: 20, y: 6, tipo: 'lira-escondida' },
+    // (23/12/2026) mais gaveteiros na parede da direita (a gaveta "P" da cena c4-gavetas) e, no canto de baixo, a
+    // escada que sobe do Ninho dos Ratos (catacumbasFundas.ts)
+    { x: 23, y: 8, tipo: 'arquivo-gaveteiro' }, { x: 23, y: 9, tipo: 'arquivo-gaveteiro' }, { x: 23, y: 10, tipo: 'arquivo-gaveteiro' },
     { x: 3, y: 1, tipo: 'tocha' }, { x: 9, y: 1, tipo: 'tocha' }, { x: 15, y: 1, tipo: 'tocha' }, { x: 21, y: 1, tipo: 'tocha' },
   ];
   for (const m of moveis) if (m.tipo !== 'tocha') g[m.y * w + m.x] = SALA.MOVEL;
