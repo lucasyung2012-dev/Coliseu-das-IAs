@@ -35,6 +35,7 @@ import { animarVapor, criarVapor } from './vapor3d';
 import { raiosAteACamera } from './vista3d';
 import { movel3d } from './moveis3d';
 import { jeitoDoEnfeite, peDoQueVira, poseEmPe } from './emPe3d';
+import { INCLINA, topoInclinado } from './iconeNaTela';
 import { animarElevador } from './moveis3d/elevador';
 import { tocar } from '@/ui/somHistoria';
 import Icone from '@/ui/pixel/Icones';
@@ -52,7 +53,12 @@ import { marcarEtapa } from './cargaRoma';
  * A câmera fica inclinada de frente nas ruas e vira sozinha para a diagonal quando sobe o morro.
  */
 
-export type Projetor = (x: number, y: number, z?: number) => { x: number; y: number; s: number } | null;
+/**
+ * Do mapa para a tela (em % da caixa do jogo). `z` é a altura; com `emPe`, a altura é medida NO desenho em pé
+ * inclinado para trás (a gente, iconeNaTela.ts), não reta para cima. `altoDe` diz a altura do desenho de cada
+ * pessoa que está à vista (para o ícone ir bem em cima da cabeça).
+ */
+export type Projetor = ((x: number, y: number, z?: number, emPe?: boolean) => { x: number; y: number; s: number } | null) & { altoDe?: (id: string) => number | undefined };
 
 /** As coisas em pé que balançam quando alguém passa perto. */
 const MEXE = new Set(['pinheiro', 'cipreste', 'loureiro', 'vaso', 'banca', 'varal', 'bandeira', 'cartaz', 'boneco', 'boneco-couro', 'lamina', 'pergola']);
@@ -291,8 +297,6 @@ const ELEVACAO_DIAGONAL = (30 * Math.PI) / 180;
 const CAMPO = 28;
 const ESCALA_GENTE = 1.3;
 const RAIO = 40;
-/** O quanto o que é em pé inclina para trás, acompanhando a câmera (1 = de frente para a câmera). */
-const INCLINA = 0.75;
 /** Quanto o desenho da gente vem na direção da câmera (para não entrar na subida nem na parede de trás). */
 const PUXA_PARA_CAMERA = 1.6;
 
@@ -1314,6 +1318,7 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
         const geo = new THREE.PlaneGeometry(largura, alt);
         geo.translate(0, alt / 2, 0);
         corpoMesh.geometry = geo;
+        grupo.userData.alto = alt;
         corpoMesh.material = new THREE.MeshBasicMaterial({ map: textura(c), transparent: true, alphaTest: 0.5, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -8 });
         corpoMesh.name = 'corpo';
         grupo.add(corpoMesh);
@@ -1818,13 +1823,19 @@ export default function Mundo3D({ ro, s, alturaVisivel, projetorRef, giroRef, mi
     m.filtro.desenhar(m.r, cena, cam, m.luz.porCima);
     // para o jogo pôr as luzes e o "!" no lugar certo
     const v = new THREE.Vector3();
-    projetorRef.current = (x, y, z = 0) => {
+    const elevDaGente = m.elevVista;
+    const giroDaGente = m.giroVisto;
+    const projetor: Projetor = (x, y, z = 0, emPe = false) => {
       const o = noAlto && ro.grades.telhado[Math.floor(y) * LARGURA + Math.floor(x)] ? noTelhado(ro, x, y) : { z: y, alt: chao(x, y) };
-      v.set(x, o.alt + z, o.z).project(cam);
+      // em pé: o ponto vai no desenho inclinado (o mesmo `olhar` da gente, lá em cima), não reto para cima
+      const d = emPe ? topoInclinado(z, elevDaGente, giroDaGente) : { dx: 0, dy: z, dz: 0 };
+      v.set(x + d.dx, o.alt + d.dy, o.z + d.dz).project(cam);
       if (v.z > 1) return null;
-      const longe = cam.position.distanceTo(new THREE.Vector3(x, o.alt + z, o.z));
+      const longe = cam.position.distanceTo(new THREE.Vector3(x + d.dx, o.alt + d.dy, o.z + d.dz));
       return { x: ((v.x + 1) / 2) * 100, y: ((1 - v.y) / 2) * 100, s: Math.max(0.2, Math.min(2.5, 22 / longe)) };
     };
+    projetor.altoDe = (id) => m.gente.get(id)?.userData.alto as number | undefined;
+    projetorRef.current = projetor;
   };
 
   // MEXER A CÂMERA (10/12/2026, o Lucas): arrastando o dedo na tela (o joystick e os botões ficam por cima e

@@ -149,6 +149,43 @@ export function ladrilhoEm(m: Mundo, x: number, y: number): string {
   return m.mapa[Math.floor(y)]?.[Math.floor(x)] ?? '#';
 }
 
+/**
+ * QUEM FICA NA FRENTE (23/12/2026, bug do Lucas na Biblioteca: o herói aparecia por cima das estantes). Tudo o que é
+ * em pé (gente, a estante alta, a coluna) é desenhado na ordem do PÉ: quem tem o pé mais embaixo na tela fica
+ * na frente. A estante tem o pé na beirada de baixo do ladrilho dela.
+ */
+export function zDoPe(y: number): number {
+  return 5 + Math.floor(y * 10);
+}
+
+/** As peças do mapa que sobem acima do próprio ladrilho (a estante e a coluna): o gladiador passa atrás delas. */
+export const PECAS_ALTAS = 'Ep';
+
+/** Um pedaço de peças altas iguais lado a lado numa linha do mapa (de x0 a x1), com o z do pé delas. */
+export interface PecaAlta {
+  tipo: string;
+  x0: number;
+  x1: number;
+  y: number;
+  z: number;
+}
+
+/** As peças altas do mapa, juntando as iguais lado a lado (uma camada por fileira de estantes). */
+export function pecasAltas(m: Pick<Mundo, 'mapa'>): PecaAlta[] {
+  const lista: PecaAlta[] = [];
+  m.mapa.forEach((linha, y) => {
+    for (let x = 0; x < linha.length; x++) {
+      const c = linha[x]!;
+      if (!PECAS_ALTAS.includes(c)) continue;
+      let x1 = x;
+      while (linha[x1 + 1] === c) x1++;
+      lista.push({ tipo: c, x0: x, x1, y, z: zDoPe(y + 1) });
+      x = x1;
+    }
+  });
+  return lista;
+}
+
 /** Dá para estar com os pés em (x, y)? (Paredes, móveis e pessoas seguram.) */
 export function livre(m: Mundo, x: number, y: number, pessoas: EstadoMundo['pessoas'] = {}): boolean {
   const meio = 0.3;

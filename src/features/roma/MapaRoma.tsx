@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as PE, type ReactNode, type RefObject } from 'react';
 import { deAntes } from '@/game/roma/blocos';
 import { createPortal } from 'react-dom';
 import { ALTURA, LARGURA, baseDe, ehSala, novaRoma, presente, type EstadoRoma, type Heroi, type Roma } from '@/game/roma/romaNova';
@@ -13,6 +13,7 @@ import { PX, REAL, pintarFoto, pintarFotoPequena } from './desenhoRoma';
 const PX_MINI = 3;
 import { pintarPlanta } from './plantaNoMapa';
 import { anguloDaVista } from './minimapaGiro';
+import { empurrarParaDentro } from './rotuloPreso';
 
 /**
  * O MAPA DE ROMA (04/12/2026, pedido do Lucas): tocar no minimapa abre a cidade inteira. Dá para
@@ -158,6 +159,35 @@ type Vista = 'rua' | 'baixo' | `sala:${string}`;
 
 /** O ícone de cada andar no botão (o térreo, os de cima e os de baixo da terra). */
 const iconeDoAndar = (nivel: number) => (nivel > 0 ? 'cima' : nivel < 0 ? 'baixo' : 'templo');
+
+/**
+ * Um nome no mapa grande que nunca fica cortado na beirada (rotuloPreso.ts): mede onde caiu e, se só um pedaço
+ * aparece, anda para dentro até caber. `base` é o translate de sempre (o meio do nome no ponto, por exemplo).
+ */
+function NomePreso({ caixa, base = ['-50%', '-50%'], className, style, children }: { caixa: RefObject<HTMLDivElement>; base?: [string, string]; className?: string; style?: CSSProperties; children: ReactNode }) {
+  const ref = useRef<HTMLSpanElement>(null);
+  const [d, setD] = useState({ dx: 0, dy: 0 });
+  const dRef = useRef(d);
+  // a cada desenho (arrastou, aproximou, girou a tela): sem o empurrão de agora, onde ele ficaria?
+  useLayoutEffect(() => {
+    const el = ref.current;
+    const cx = caixa.current;
+    if (!el || !cx) return;
+    const r = el.getBoundingClientRect();
+    const c = cx.getBoundingClientRect();
+    const ja = dRef.current;
+    const novo = empurrarParaDentro({ x0: r.left - c.left - ja.dx, y0: r.top - c.top - ja.dy, x1: r.right - c.left - ja.dx, y1: r.bottom - c.top - ja.dy }, c.width, c.height);
+    if (Math.abs(novo.dx - ja.dx) > 0.5 || Math.abs(novo.dy - ja.dy) > 0.5) {
+      dRef.current = novo;
+      setD(novo);
+    }
+  });
+  return (
+    <span ref={ref} className={className} style={{ ...style, translate: `calc(${base[0]} + ${Math.round(d.dx)}px) calc(${base[1]} + ${Math.round(d.dy)}px)` }}>
+      {children}
+    </span>
+  );
+}
 
 export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi, giroCamera }: { ro: Roma; s: EstadoRoma; marca: MarcaRoma | null; onMarcar: (m: MarcaRoma | null) => void; onFechar: () => void; extras?: { nome: string; acao: () => void }[]; rota?: { pontos: { x: number; y: number }[]; andar: 'rua' | 'baixo' } | null; heroi?: Heroi; giroCamera?: number }) {
   // dentro de um prédio, o mapa abre na planta do andar onde você está (e dá para trocar de andar)
@@ -355,13 +385,14 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
         </div>
         {/* dentro da casa: o nome de cada cômodo, no meio dele */}
         {nomes.map((n) => (
-          <span
+          <NomePreso
             key={`${n.nome}-${n.x}-${n.y}`}
+            caixa={caixa}
             className="pointer-events-none absolute border border-[#c8962a]/70 bg-black/70 px-1 text-center font-pixel leading-tight text-[#ffe9b0]"
-            style={{ ...paraTela(n.x, n.y), translate: '-50% -50%', fontSize: letraComodo, maxWidth: Math.max(48, n.w * esc - 4), width: 'max-content' }}
+            style={{ ...paraTela(n.x, n.y), fontSize: letraComodo, maxWidth: Math.max(48, n.w * esc - 4), width: 'max-content' }}
           >
             {n.nome}
-          </span>
+          </NomePreso>
         ))}
         {/* quem está no mesmo andar da casa */}
         {pessoasAqui.map((p, i) => {
@@ -380,9 +411,9 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
             >
               <CabecaPixel quem={c.quem} />
               {zoom >= ZOOM_DOS_NOMES && (
-                <span className="absolute left-1/2 top-full mt-px -translate-x-1/2 whitespace-nowrap border border-[#c8962a]/60 bg-black/75 px-0.5 font-pixel leading-tight text-[#ffe9b0]" style={{ fontSize: Math.max(7, letra - 3) }}>
+                <NomePreso caixa={caixa} base={['-50%', '0px']} className="absolute left-1/2 top-full mt-px whitespace-nowrap border border-[#c8962a]/60 bg-black/75 px-0.5 font-pixel leading-tight text-[#ffe9b0]" style={{ fontSize: Math.max(7, letra - 3) }}>
                   {c.nome.toUpperCase()}
-                </span>
+                </NomePreso>
               )}
             </span>
           ))}
@@ -411,10 +442,10 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
             if (pt.left < -60 || pt.top < -20 || pt.left > tam.w + 60 || pt.top > tam.h + 20) return null;
             const i = infoDoPredio(ro, p.id);
             return (
-              <span key={`n-${p.id}`} className="nome-no-mapa pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/50 bg-[#1a1208]/75 px-0.5 font-pixel leading-tight text-[#f4e2b4]" style={{ ...pt, translate: '-50% -50%', fontSize: Math.max(7, letra - 3) }}>
+              <NomePreso key={`n-${p.id}`} caixa={caixa} className="nome-no-mapa pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/50 bg-[#1a1208]/75 px-0.5 font-pixel leading-tight text-[#f4e2b4]" style={{ ...pt, fontSize: Math.max(7, letra - 3) }}>
                 {p.nome.toUpperCase()}
                 {i?.porao ? ' +PORÃO' : ''}
-              </span>
+              </NomePreso>
             );
           })}
         {/* (21/12) o que tem ícone: as mesas de xadrez, as entradas do esgoto e dos porões (o nome com zoom) */}
@@ -430,22 +461,23 @@ export function MapaRoma({ ro, s, marca, onMarcar, onFechar, extras, rota, heroi
                     <Icone nome={l.icone} className="block w-full" />
                   </span>
                   {zoom >= ZOOM_DOS_NOMES && (
-                    <span className="mt-px whitespace-nowrap border border-[#c8962a]/60 bg-black/75 px-0.5 font-pixel leading-tight text-[#ffe9b0]" style={{ fontSize: Math.max(7, letra - 3) }}>
+                    <NomePreso caixa={caixa} base={['0px', '0px']} className="mt-px whitespace-nowrap border border-[#c8962a]/60 bg-black/75 px-0.5 font-pixel leading-tight text-[#ffe9b0]" style={{ fontSize: Math.max(7, letra - 3) }}>
                       {l.nome}
-                    </span>
+                    </NomePreso>
                   )}
                 </span>
               );
             })}
         {camada &&
           BAIRROS.filter((b) => (b.andar ?? 'rua') === camada).map((b) => (
-            <span
+            <NomePreso
               key={b.nome}
+              caixa={caixa}
               className="pointer-events-none absolute whitespace-nowrap border border-[#c8962a]/70 bg-black/70 px-1 font-pixel text-[#ffe9b0]"
-              style={{ ...paraTela(b.x, b.y), translate: '-50% -50%', fontSize: letra }}
+              style={{ ...paraTela(b.x, b.y), fontSize: letra }}
             >
               {b.nome}
-            </span>
+            </NomePreso>
           ))}
         {m && (
           <span className="pointer-events-none absolute block" style={{ ...m, width: tamIcone, translate: '-15% -95%' }} aria-label="Marca">

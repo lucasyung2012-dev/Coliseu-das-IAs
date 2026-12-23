@@ -96,7 +96,7 @@ export function rotuloDoAlvo(r: Roma, a: AlvoRoma | null, s: Pick<EstadoRoma, 'a
 export interface Interativo {
   /** Um nome único (para a tela). */
   id: string;
-  /** Onde fica no mapa (o ícone vai em cima) e a altura dele. */
+  /** Onde fica no mapa (o ícone vai em cima) e a altura dele. A pessoa: o pé dela (a tela põe o ícone em cima da cabeça). */
   x: number;
   y: number;
   alt: number;
@@ -211,7 +211,11 @@ export function interativosPerto(r: Roma, s: EstadoRoma, max = 3, raio = RAIO_DO
   for (const p of r.pessoas) {
     if (p.andar !== s.andar || !presente(p, s)) continue;
     const at = s.pessoas[p.id];
-    if (at) por({ tipo: 'pessoa', p }, at.x, at.y - 0.3, 2.4, RAIO_DAS_PESSOAS);
+    if (!at) continue;
+    // (23/12) o ícone da pessoa vai no PÉ dela (a tela põe em cima da cabeça, no desenho inclinado: IconesPerto)
+    const d = Math.hypot(at.x - hx, at.y - 0.3 - hy);
+    const a: AlvoRoma = { tipo: 'pessoa', p };
+    if (d <= RAIO_DAS_PESSOAS) lista.push({ id: chaveDoAlvo(a), x: at.x, y: at.y, alt: 0, icone: iconeDoAlvo(r, a, s), d, alvo: a });
   }
   for (const c of r.coisas) {
     if (c.andar !== s.andar || c.escondida || c.noAlto || c.segredo || !aindaLa(c, s)) continue;

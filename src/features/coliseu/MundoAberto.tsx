@@ -1,5 +1,5 @@
 import { memo, useEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type PointerEvent, type ReactNode } from 'react';
-import { inimigoQueViu, livre, marcarVisto, novoMundo, vencerInimigo, passoMundo, pertoDe, saidaAbertaMundo, type EntradaMundo, type EstadoMundo, type EstiloSaida, type Mundo, type TemaMundo } from '@/game/historia/mundo';
+import { inimigoQueViu, livre, marcarVisto, novoMundo, pecasAltas, vencerInimigo, passoMundo, pertoDe, saidaAbertaMundo, zDoPe, type EntradaMundo, type EstadoMundo, type EstiloSaida, type Mundo, type TemaMundo } from '@/game/historia/mundo';
 import type { Fala, Falante } from '@/game/historia/roteiro';
 import Emote from '@/ui/pixel/Emotes';
 import Icone from '@/ui/pixel/Icones';
@@ -245,6 +245,9 @@ export function MundoAberto({
     const id = window.setTimeout(() => setAvisoSaida(false), 3500);
     return () => window.clearTimeout(id);
   }, [aberta]);
+  // (23/12/2026, bug do Lucas: encostado na estante, o herói ficava apagado, parecendo atrás dela) o gladiador só
+  // fica apagado (escondido) quando tem ronda no mapa para se esconder dela; sem ninguém procurando, nada muda
+  const escondidoDeAlguem = !!s.escondido && mundo.pessoas.some((x) => x.inimigo && !s.vistos.includes(x.id));
   const emMundo = (x: number, y: number): CSSProperties => ({ left: `${(x / W) * 100}%`, top: `${(y / H) * 100}%` });
 
 
@@ -277,6 +280,8 @@ export function MundoAberto({
           }}
         >
           <MapaDesenhado mundo={mundo} />
+          {/* as estantes e as colunas de novo, cada uma com o z do pé dela: o gladiador passa atrás delas */}
+          <PecasAltasNaOrdem mundo={mundo} />
           {/* a vida no mapa: aprendizes no Ludus, gente e carroças em Roma (só enfeite) */}
           <VidaNoMapa mundo={mundo} />
 
@@ -287,9 +292,9 @@ export function MundoAberto({
           ]
             .sort((a, b) => a.y - b.y)
             .map((p) => (
-              <div key={p.id} className="absolute" style={{ ...emMundo(p.x, p.y), width: `${((p.inimigo ? Math.max(0.95, (1.15 * larguraDoInimigo(p.inimigo)) / 21) : 1.15 * escalaDe(p.quem)) / W) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: 5 + Math.floor(p.y * 10) }}>
+              <div key={p.id} className="absolute" style={{ ...emMundo(p.x, p.y), width: `${((p.inimigo ? Math.max(0.95, (1.15 * larguraDoInimigo(p.inimigo)) / 21) : 1.15 * escalaDe(p.quem)) / W) * 100}%`, transform: 'translate(-50%, -100%)', zIndex: zDoPe(p.y) }}>
                 <span className="absolute bottom-[-4%] left-1/2 h-[10%] w-[70%] -translate-x-1/2 rounded-[50%] bg-black/45" />
-                <div className={p.andando || p.inimigo ? 'andar' : 'respirar'} style={p.id === '__heroi' && s.escondido ? { opacity: 0.45, filter: 'brightness(0.6)' } : undefined}>
+                <div className={p.andando || p.inimigo ? 'andar' : 'respirar'} style={p.id === '__heroi' && escondidoDeAlguem ? { opacity: 0.45, filter: 'brightness(0.6)' } : undefined}>
                   {p.inimigo ? <InimigoNoMapa id={p.inimigo} espelhar={p.dir !== 'esq'} /> : p.id === '__heroi' ? <GladiadorVestido quem={p.quem} espelhar={p.dir === 'esq'} peca={pecaHeroi} /> : <Retrato quem={p.quem} espelhar={p.dir === 'esq'} />}
                 </div>
                 {/* O inimigo que te pegou: o "!" bravo em cima dele */}
@@ -309,7 +314,7 @@ export function MundoAberto({
                     <Emote emocao="pensando" />
                   </span>
                 )}
-                {p.id === '__heroi' && s.escondido && mundo.pessoas.some((x) => x.inimigo && !s.vistos.includes(x.id)) && (
+                {p.id === '__heroi' && escondidoDeAlguem && (
                   <span className="absolute -top-[22%] left-1/2 -translate-x-1/2 whitespace-nowrap rounded bg-black/70 px-1 font-pixel text-[6px] text-[#a8f0d8] sm:text-[8px]">ESCONDIDO</span>
                 )}
                 {/* O "!" de quando dá para interagir */}
@@ -637,6 +642,96 @@ function DesenhoSaida({ estilo, X, Y }: { estilo: EstiloSaida; X: number; Y: num
   }
 }
 
+/** A estante é ALTA (mais alta que o gladiador): sobe 12 pixels acima do ladrilho, com coroa e 5 prateleiras. */
+function DesenhoEstante({ x, y }: { x: number; y: number }) {
+  const X = x * PX;
+  const Y = y * PX;
+  const cores = ['#b83a2a', '#2a6aa0', '#d8a83a', '#3a8a4a', '#8a3aa0', '#e0782c'];
+  return (
+    <g>
+      <rect x={X} y={Y - 12} width={PX} height={PX + 12} fill="#4a2a14" />
+      <rect x={X} y={Y - 14} width={PX} height="3" fill="#6a4220" />
+      <rect x={X} y={Y - 14} width={PX} height="1" fill="#8a5a2a" />
+      {[-10, -4, 2, 8, 13].map((r, j) => (
+        <g key={r}>
+          <rect x={X + 1} y={Y + r + 3} width="14" height="1.2" fill="#2a160a" />
+          {[0, 1, 2, 3, 4, 5].map((b) => {
+            const alto = (b + x + j) % 3;
+            return (
+              <g key={b}>
+                <rect x={X + 1.5 + b * 2.3} y={Y + r - 1 + alto} width="2" height={4 - alto} fill={cores[(b + x * 3 + y + j) % cores.length]} />
+                <rect x={X + 1.5 + b * 2.3} y={Y + r + alto} width="2" height="0.6" fill="#f2c14e" opacity="0.6" />
+              </g>
+            );
+          })}
+        </g>
+      ))}
+      <rect x={X} y={Y - 12} width="1" height={PX + 12} fill="#6a4220" />
+      <rect x={X + PX - 1} y={Y - 12} width="1" height={PX + 12} fill="#2a160a" />
+    </g>
+  );
+}
+
+/** A coluna de mármore: sombra no chão, base em degraus, fuste com caneluras e capitel com volutas. */
+function DesenhoColuna({ x, y, sombra = true }: { x: number; y: number; sombra?: boolean }) {
+  const X = x * PX;
+  const Y = y * PX;
+  return (
+    <g>
+      {sombra && <ellipse cx={X + 8} cy={Y + 15} rx="8" ry="2" fill="#000" opacity="0.3" />}
+      <rect x={X} y={Y + 12} width="16" height="3" fill="#b8a880" />
+      <rect x={X + 1} y={Y + 10} width="14" height="2" fill="#d0c098" />
+      <rect x={X + 3} y={Y - 14} width="10" height="24" fill="#e8dcc0" />
+      <rect x={X + 3} y={Y - 14} width="2" height="24" fill="#f8f0dc" />
+      <rect x={X + 6} y={Y - 14} width="1" height="24" fill="#c8b890" />
+      <rect x={X + 9} y={Y - 14} width="1" height="24" fill="#c8b890" />
+      <rect x={X + 11} y={Y - 14} width="2" height="24" fill="#b8a880" />
+      <rect x={X + 1} y={Y - 16} width="14" height="2" fill="#d8c8a0" />
+      <rect x={X} y={Y - 19} width="16" height="3" fill="#e8dcc0" />
+      <rect x={X - 1} y={Y - 18} width="3" height="3" fill="#c8b890" />
+      <rect x={X + 14} y={Y - 18} width="3" height="3" fill="#c8b890" />
+    </g>
+  );
+}
+
+/** Quanto as peças altas sobem acima do ladrilho (a coluna: 19 pixels) e passam dos lados (as volutas: 1). */
+const ACIMA_DA_PECA = 20;
+const LADO_DA_PECA = 1;
+
+/**
+ * AS PEÇAS ALTAS NA ORDEM CERTA (23/12/2026, bug do Lucas: o herói aparecia por cima das estantes): o mapa é um desenho
+ * só, embaixo de todo mundo; então cada fileira de estantes (e cada coluna) é desenhada de novo numa camada
+ * própria, com o z do pé dela (mundo.ts pecasAltas). Quem está atrás (o pé mais em cima) fica escondido atrás
+ * da estante; quem está na frente, na frente.
+ */
+const PecasAltasNaOrdem = memo(function PecasAltasNaOrdem({ mundo }: { mundo: Mundo }) {
+  const W = mundo.mapa[0]!.length;
+  const H = mundo.mapa.length;
+  const pecas = useMemo(() => pecasAltas(mundo), [mundo]);
+  return (
+    <>
+      {pecas.map((p) => {
+        const larg = p.x1 - p.x0 + 1;
+        const x0 = p.x0 - LADO_DA_PECA / PX;
+        const y0 = p.y - ACIMA_DA_PECA / PX;
+        return (
+          <svg
+            key={`${p.x0}-${p.y}`}
+            viewBox={`${p.x0 * PX - LADO_DA_PECA} ${p.y * PX - ACIMA_DA_PECA} ${larg * PX + 2 * LADO_DA_PECA} ${PX + ACIMA_DA_PECA}`}
+            preserveAspectRatio="none"
+            className="pointer-events-none absolute block"
+            style={{ left: `${(x0 / W) * 100}%`, top: `${(y0 / H) * 100}%`, width: `${((larg + (2 * LADO_DA_PECA) / PX) / W) * 100}%`, height: `${((1 + ACIMA_DA_PECA / PX) / H) * 100}%`, zIndex: p.z }}
+            shapeRendering="crispEdges"
+            aria-hidden
+          >
+            {Array.from({ length: larg }, (_, i) => (p.tipo === 'E' ? <DesenhoEstante key={i} x={p.x0 + i} y={p.y} /> : <DesenhoColuna key={i} x={p.x0 + i} y={p.y} sombra={false} />))}
+          </svg>
+        );
+      })}
+    </>
+  );
+});
+
 /**
  * O mapa desenhado em pixel, ladrilho por ladrilho (feito uma vez só: memo). Cada ladrilho
  * tem o seu desenho: pedra, tapete com borda dourada, parede com tijolos e a face de frente,
@@ -902,33 +997,7 @@ export const MapaDesenhado = memo(function MapaDesenhado({ mundo }: { mundo: Mun
         if (c === 'J' && t(x, y + 1) !== '#')
           luzes.push(<path key={`l${k}`} d={`M${X + 4} ${Y + 13} L${X + 12} ${Y + 13} L${X + 22} ${Y + 52} L${X + 6} ${Y + 52} Z`} fill={mundo.claro ? '#fff0a0' : '#bcd4ff'} opacity={mundo.claro ? 0.28 : 0.13} className="luz-lua" />);
       }
-      if (c === 'E') {
-        const cores = ['#b83a2a', '#2a6aa0', '#d8a83a', '#3a8a4a', '#8a3aa0', '#e0782c'];
-        // A estante é ALTA (mais alta que o gladiador): sobe 12 pixels acima do ladrilho, com coroa e 5 prateleiras.
-        pecas.push(
-          <g key={`e${k}`}>
-            <rect x={X} y={Y - 12} width={PX} height={PX + 12} fill="#4a2a14" />
-            <rect x={X} y={Y - 14} width={PX} height="3" fill="#6a4220" />
-            <rect x={X} y={Y - 14} width={PX} height="1" fill="#8a5a2a" />
-            {[-10, -4, 2, 8, 13].map((r, j) => (
-              <g key={r}>
-                <rect x={X + 1} y={Y + r + 3} width="14" height="1.2" fill="#2a160a" />
-                {[0, 1, 2, 3, 4, 5].map((b) => {
-                  const alto = (b + x + j) % 3;
-                  return (
-                    <g key={b}>
-                      <rect x={X + 1.5 + b * 2.3} y={Y + r - 1 + alto} width="2" height={4 - alto} fill={cores[(b + x * 3 + y + j) % cores.length]} />
-                      <rect x={X + 1.5 + b * 2.3} y={Y + r + alto} width="2" height="0.6" fill="#f2c14e" opacity="0.6" />
-                    </g>
-                  );
-                })}
-              </g>
-            ))}
-            <rect x={X} y={Y - 12} width="1" height={PX + 12} fill="#6a4220" />
-            <rect x={X + PX - 1} y={Y - 12} width="1" height={PX + 12} fill="#2a160a" />
-          </g>,
-        );
-      }
+      if (c === 'E') pecas.push(<DesenhoEstante key={`e${k}`} x={x} y={y} />);
       if (c === 'T') {
         const esq = t(x - 1, y) !== 'T';
         // A mesa de leitura (2 ladrilhos): tampo com borda, toalha vermelha no meio, um livro
@@ -967,25 +1036,8 @@ export const MapaDesenhado = memo(function MapaDesenhado({ mundo }: { mundo: Mun
         );
         if (!esq) luzes.push(<circle key={`v${k}`} cx={X + 5} cy={Y + 3} r="14" fill="#ffb03a" opacity="0.12" className="luz-vela" />);
       }
-      if (c === 'p') {
-        pecas.push(
-          // A coluna de mármore: sombra no chão, base em degraus, fuste com caneluras e capitel com volutas.
-          <g key={`co${k}`}>
-            <ellipse cx={X + 8} cy={Y + 15} rx="8" ry="2" fill="#000" opacity="0.3" />
-            <rect x={X} y={Y + 12} width="16" height="3" fill="#b8a880" />
-            <rect x={X + 1} y={Y + 10} width="14" height="2" fill="#d0c098" />
-            <rect x={X + 3} y={Y - 14} width="10" height="24" fill="#e8dcc0" />
-            <rect x={X + 3} y={Y - 14} width="2" height="24" fill="#f8f0dc" />
-            <rect x={X + 6} y={Y - 14} width="1" height="24" fill="#c8b890" />
-            <rect x={X + 9} y={Y - 14} width="1" height="24" fill="#c8b890" />
-            <rect x={X + 11} y={Y - 14} width="2" height="24" fill="#b8a880" />
-            <rect x={X + 1} y={Y - 16} width="14" height="2" fill="#d8c8a0" />
-            <rect x={X} y={Y - 19} width="16" height="3" fill="#e8dcc0" />
-            <rect x={X - 1} y={Y - 18} width="3" height="3" fill="#c8b890" />
-            <rect x={X + 14} y={Y - 18} width="3" height="3" fill="#c8b890" />
-          </g>,
-        );
-      }
+      // A coluna de mármore: sombra no chão, base em degraus, fuste com caneluras e capitel com volutas.
+      if (c === 'p') pecas.push(<DesenhoColuna key={`co${k}`} x={x} y={y} />);
       if (c === 'v') {
         pecas.push(
           <g key={`ca${k}`}>
