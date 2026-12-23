@@ -37,7 +37,7 @@ export type MovelEsgoto =
   | 'coluna-eco' | 'anfora-eco'
   // o Corredor das Feras
   | 'carrinho-carne' | 'ossos-feras' | 'balde-feras'
-  // o Ossuário
+  // a Cripta Velha (antes chamada Ossuário; o Ossário da história fica nas catacumbas)
   | 'pilha-cranios' | 'altar-ossos'
   // as Raízes do Campo
   | 'saco-raiz' | 'cogumelos-raiz' | 'caixote-raiz'
@@ -66,7 +66,7 @@ export const MOVEIS_ESGOTO: { x: number; y: number; tipo: MovelEsgoto }[] = [
   { x: 129, y: 183, tipo: 'anfora-eco' }, { x: 134, y: 183, tipo: 'anfora-eco' },
   // o Corredor das Feras (240..252 × 150..156)
   { x: 249, y: 156, tipo: 'carrinho-carne' }, { x: 243, y: 156, tipo: 'ossos-feras' }, { x: 241, y: 156, tipo: 'balde-feras' }, { x: 251, y: 152, tipo: 'ossos-feras' },
-  // o Ossuário (244..258 × 196..203)
+  // a Cripta Velha (antes chamada Ossuário; o Ossário da história fica nas catacumbas) (244..258 × 196..203)
   { x: 245, y: 197, tipo: 'pilha-cranios' }, { x: 257, y: 197, tipo: 'pilha-cranios' }, { x: 257, y: 202, tipo: 'pilha-cranios' }, { x: 251, y: 202, tipo: 'altar-ossos' }, { x: 247, y: 203, tipo: 'pilha-cranios' }, { x: 255, y: 203, tipo: 'pilha-cranios' },
   // as Raízes do Campo (82..97 × 95..105)
   { x: 87, y: 96, tipo: 'saco-raiz' }, { x: 82, y: 97, tipo: 'caixote-raiz' }, { x: 92, y: 101, tipo: 'cogumelos-raiz' }, { x: 85, y: 104, tipo: 'cogumelos-raiz' },
@@ -180,7 +180,7 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
   B(255, 163, 308, 164, BAIXO.TUNEL);
   B(307, 142, 308, 164, BAIXO.TUNEL); // sobe até a escada atrás da forja (o Ludus novo)
   pocas(240, 108, 252, 156, 7);
-  // 5. A VIA ÁPIA: o Ossuário (do fim do túnel do Ludus para o sul)
+  // 5. A VIA ÁPIA: a Cripta Velha (do fim do túnel do Ludus para o sul)
   caminho([[253, 179], [253, 195]], 2, BAIXO.TUNEL);
   B(244, 196, 258, 203, BAIXO.OSSOS);
   // 6. O CAMPO DE MARTE: a Galeria das Raízes (as raízes do pinheiro velho atravessam o teto)
@@ -258,7 +258,7 @@ export function montarEsgoto(baixo: Uint8Array, rua: Uint8Array): { passagens: P
     { id: 'sala-eco', andar: 'baixo', x: 131, y: 176, falas: [n('A Sala do Eco: um mosaico redondo, velho, com um peixe no meio. Qualquer barulho aqui volta três vezes. Riscado no chão: "Fale baixo. A sala conta tudo para o Palatino lá em cima."')] },
     { id: 'jaulas-feras', andar: 'baixo', x: 245, y: 151, falas: [n('Jaulas velhas, de quando os leões subiam daqui para a arena. Numa delas, arranhões fundos na pedra. Noutra, alguém deixou um pote de água fresca.')] },
     { id: 'grade-hipogeu', andar: 'baixo', x: 240, y: 153, falas: [n('Uma grade grossa, trancada com corrente nova. Do outro lado, o Hipogeu, embaixo da arena. Encostando o ouvido: tum. Tum. Como um coração de ferro.')] },
-    { id: 'ossuario', andar: 'baixo', x: 250, y: 198, falas: [n('O Ossuário: ossos arrumados nas paredes, em desenhos. Cada nicho tem um nome riscado. Num deles, bem novo, alguém escreveu: "Esperem por nós."')] },
+    { id: 'ossuario', andar: 'baixo', x: 250, y: 198, falas: [n('A Cripta Velha: ossos arrumados nas paredes, em desenhos. Cada nicho tem um nome riscado. Num deles, bem novo, alguém escreveu: "Esperem por nós."')] },
     { id: 'raizes-campo', andar: 'baixo', x: 88, y: 99, falas: [n('As raízes do pinheiro velho do Campo atravessam o teto. Amarrados nelas, sacos de pano bem fechados, longe da água. Dentro de um deles, um livro de poesia.')] },
     { id: 'cisterna-velha', andar: 'baixo', x: 270, y: 44, falas: [n('A Cisterna Velha: água parada, limpa e funda, embaixo do Observatório. No fundo, moedas. Na borda, gravado na pedra: "A água corre para todos."')] },
     { id: 'escada-agua', andar: 'baixo', x: 263, y: 70, falas: [n('A Escada da Água: o túnel desce do morro até a Baixada, em degraus gastos. Escorre um fio de água pelo meio, que nunca para.')] },

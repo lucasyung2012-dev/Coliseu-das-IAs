@@ -54,6 +54,13 @@ function rotuloDaPassagem(r: Roma, g: Passagem, sobe: boolean, para: Andar): { i
   if (para === 'telhado') return { icone: 'escada', texto: 'SUBIR AO TELHADO' };
   if (para === 'rua' && !sobe) return { icone: 'escada', texto: 'DESCER À RUA' };
   if (para === 'rua') return { icone: g.tipo === 'bueiro' ? 'bueiro' : 'escada', texto: 'SUBIR À RUA' };
+  // RASCUNHO: nas catacumbas, o botão diz o nome do lugar ("DESCER AO OSSÁRIO"), não "porão"
+  const salaDestino = ehSala(para) ? r.salas[para.slice(5)] : undefined;
+  if (!sobe && salaDestino?.estilo === 'catacumbas') {
+    const m = /^(O|A|Os|As) (.+)$/.exec(salaDestino.nome);
+    const artigo = m ? { O: 'AO', A: 'À', Os: 'AOS', As: 'ÀS' }[m[1] as 'O' | 'A' | 'Os' | 'As'] : 'PARA';
+    return { icone: 'alcapao', texto: `DESCER ${artigo} ${(m?.[2] ?? salaDestino.nome).toUpperCase()}` };
+  }
   if (!sobe && ehPorao(r, para)) return { icone: 'alcapao', texto: 'DESCER AO PORÃO' };
   return { icone: g.tipo === 'descida' && !sobe ? 'alcapao' : 'escada', texto: sobe ? 'SUBIR' : 'DESCER' };
 }

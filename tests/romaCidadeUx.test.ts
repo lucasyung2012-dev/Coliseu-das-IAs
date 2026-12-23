@@ -51,11 +51,20 @@ describe('o botão diz o verbo e o nome', () => {
     const g = ro.passagens.find((q) => {
       const [de, para] = [q.a.andar, q.b.andar];
       const sala = (a: string) => (a.startsWith('sala:') ? ro.salas[a.slice(5)] : undefined);
-      return (sala(para)?.nivel ?? 0) < 0 && (sala(de)?.nivel ?? 0) === 0;
+      return (sala(para)?.nivel ?? 0) < 0 && (sala(de)?.nivel ?? 0) === 0 && sala(para)?.estilo !== 'catacumbas';
     })!;
     expect(g).toBeTruthy();
     const s = em(g.a.andar, g.a.x + 0.5, g.a.y + 0.6);
     expect(rotuloDoAlvo(ro, { tipo: 'passagem', g, sobe: false }, s).texto).toBe('DESCER AO PORÃO');
+  });
+
+  it('nas catacumbas a descida diz o nome do lugar, não porão', () => {
+    const g = ro.passagens.find((q) => q.id === 'descida-ossario')!;
+    expect(g).toBeTruthy();
+    const s = em(g.a.andar, g.a.x + 0.5, g.a.y + 0.6);
+    expect(rotuloDoAlvo(ro, { tipo: 'passagem', g, sobe: false }, s).texto).toBe('DESCER AO OSSÁRIO');
+    const n = ro.passagens.find((q) => q.id === 'tunel-ninho')!;
+    expect(rotuloDoAlvo(ro, { tipo: 'passagem', g: n, sobe: false }, em(n.a.andar, n.a.x + 0.5, n.a.y + 0.6)).texto).toBe('DESCER AO NINHO DOS RATOS');
   });
 });
 

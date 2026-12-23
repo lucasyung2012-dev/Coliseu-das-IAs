@@ -318,7 +318,7 @@ export function enfeiteDeParede(c: Ctx, X: number, Y: number, x: number, y: numb
     return;
   }
   if (chao === BAIXO.OSSOS) {
-    // o Ossuário: nichos com crânios em fila
+    // a Cripta Velha: nichos com crânios em fila
     if (s < 0.6) {
       r(c, X + 2, Y + 3, 12, 9, '#2a2420');
       r(c, X + 4, Y + 6, 4, 4, '#e8dcc0');
