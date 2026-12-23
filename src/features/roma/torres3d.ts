@@ -203,6 +203,8 @@ function parede(obra: Obra, a: [number, number], b: [number, number], y0: number
  */
 function cupulaDoTopo(obra: Obra, p: Predio, x: number, z: number, y: number, r: number) {
   const fogo = p.jeito === 'biblioteca';
+  // (23/12) a Biblioteca reaberta (o fim da história): a cúpula limpa, sem as marcas do fogo
+  const marcas = fogo && !p.reaberta;
   obra.cilindro(x, z, y, y + 0.9, r * 1.02, r * 1.02, 16, '#ece4d0', { tampa: false });
   obra.cilindro(x, z, y + 0.9, y + 1.05, r * 1.1, r * 1.1, 16, '#d8cfbc', { tampa: true });
   const ped = obra.pedaco(96, 40, (c, w, h) => {
@@ -214,7 +216,7 @@ function cupulaDoTopo(obra: Obra, p: Predio, x: number, z: number, y: number, r:
     }
     c.fillStyle = escurecer(p.telhado, 0.72);
     for (let xx = 0; xx < w; xx += 8) c.fillRect(xx, 0, 1, h);
-    if (fogo) {
+    if (marcas) {
       const s = sorteio(hash(p));
       for (let k = 0; k < 9; k++) {
         const fx = Math.floor(s() * w);
@@ -223,7 +225,7 @@ function cupulaDoTopo(obra: Obra, p: Predio, x: number, z: number, y: number, r:
           c.fillRect(fx + Math.round(Math.sin(yy + k) * 2), h - 1 - yy, 5 - Math.floor(yy / 4), 1);
         }
       }
-    } else {
+    } else if (!fogo) {
       // a fresta do telescópio (fechada), de cima a baixo, virada para a frente
       c.fillStyle = '#141020';
       c.fillRect(Math.round(w * 0.25) - 3, 0, 6, h);
