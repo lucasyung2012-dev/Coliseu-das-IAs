@@ -62,3 +62,14 @@ export function HudNoQuadro({ luta = false }: { luta?: boolean }) {
     </>
   );
 }
+
+/**
+ * (23/12/2026) A cena da história dentro da Roma 3D (cenasNaRoma.ts): a cidade desenha o próprio MENU (no lugar do
+ * VOLTAR). Aqui ela só avisa que o HUD está no quadro (a barra de cima some) e recebe o abrir da pausa.
+ */
+export function HudJogoNaRoma({ children }: { children: (abrirMenu: () => void) => ReactNode }) {
+  const hud = useContext(HudContexto);
+  const registrar = hud?.registrar;
+  useEffect(() => registrar?.(), [registrar]);
+  return <>{children(() => hud?.abrirMenu())}</>;
+}

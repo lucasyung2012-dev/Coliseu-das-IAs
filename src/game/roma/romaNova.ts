@@ -369,6 +369,8 @@ export interface Predio {
   estilo?: { teto: string; parede: string; janela: string; porta: string };
   /** (20/12) As portas de trás e do lado que funcionam (portasDosFundos.ts); só essas aparecem no desenho. */
   portasDeFora?: PortaDeFora[];
+  /** (23/12) A Biblioteca consertada, no fim da história (versoesDosPredios.ts): sem as marcas do fogo, a faixa e o andaime. */
+  reaberta?: boolean;
 }
 
 /** Linha de baixo do prédio (a frente) e o topo do desenho. */

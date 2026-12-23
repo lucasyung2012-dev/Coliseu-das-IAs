@@ -5256,8 +5256,8 @@ function pintarBiblioteca(c: Ctx, p: Predio, w: number, total: number) {
   r(c, 0, 10 + raio, w, base - 10 - raio, '#ece4d0');
   r(c, 0, 10 + raio, w, 2, '#fbf6ec');
   for (let k = 4; k < w; k += 10) r(c, k, 14 + raio, 6, 3, '#d4cab6');
-  // as marcas do fogo (preto subindo pela parede, das janelas de baixo)
-  for (let k = 0; k < 7; k++) {
+  // as marcas do fogo (preto subindo pela parede, das janelas de baixo); (23/12) a reaberta, do fim, já está limpa
+  for (let k = 0; k < (p.reaberta ? 0 : 7); k++) {
     const fx = 10 + Math.floor(sorte(k, 1, 350) * (w - 30));
     for (let y = 0; y < 14; y++) r(c, fx + Math.round(Math.sin(y + k) * 2), base - 2 - y * 2, 8 - Math.floor(y / 3), 2, `rgba(30,24,20,${0.5 - y * 0.03})`);
   }
@@ -5267,12 +5267,13 @@ function pintarBiblioteca(c: Ctx, p: Predio, w: number, total: number) {
   r(c, portaX - 2, base + 4, PX + 4, 2 * PX - 8, '#140e0a');
   r(c, portaX + 2, base + 10, PX - 4, 2 * PX - 16, 'rgba(255,220,150,0.25)');
   colunata(c, 4, w - 4, base, total - 4, 6, '#f2ece0', portaX + 8);
-  // a faixa REABRE EM BREVE, amarrada nas colunas
-  r(c, 20, base + 6, w - 40, 6, '#e8dcc0');
-  for (let k = 0; k < 10; k++) r(c, 26 + k * Math.floor((w - 54) / 9), base + 8, 3, 2, '#a42a2a');
-  // o andaime do lado direito
-  for (let k = 0; k < 4; k++) r(c, w - 18, base - 14 - k * 10, 14, 2, '#8a6a3a');
-  r(c, w - 18, base - 46, 2, 46, '#6a4424'); r(c, w - 6, base - 46, 2, 46, '#6a4424');
+  // a faixa REABRE EM BREVE, amarrada nas colunas, e o andaime do lado direito (a reaberta, do fim, não tem mais)
+  if (!p.reaberta) {
+    r(c, 20, base + 6, w - 40, 6, '#e8dcc0');
+    for (let k = 0; k < 10; k++) r(c, 26 + k * Math.floor((w - 54) / 9), base + 8, 3, 2, '#a42a2a');
+    for (let k = 0; k < 4; k++) r(c, w - 18, base - 14 - k * 10, 14, 2, '#8a6a3a');
+    r(c, w - 18, base - 46, 2, 46, '#6a4424'); r(c, w - 6, base - 46, 2, 46, '#6a4424');
+  }
   for (let k = 0; k < 2; k++) r(c, 0, total - 4 + k * 2, w, 2, k ? '#cfc6b4' : '#e2dac8');
   soleira(c, portaX, total);
 }
